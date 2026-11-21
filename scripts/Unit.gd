@@ -2056,9 +2056,9 @@ func _physics_process(delta: float) -> void:
 	_facing_turn_step = 0.0
 
 	_think(delta)
-	# A unit riding a router down strikes the runners its men reach (SoldierPursuitStep.strike).
+	# A unit riding a router down strikes the runners its men reach (SoldierPursuitStrike.strike).
 	var strike_t0: int = Time.get_ticks_usec()
-	if _attack_cd <= 0.0 and SoldierPursuitStep.strike(self):
+	if _attack_cd <= 0.0 and SoldierPursuitStrike.strike(self):
 		_start_attack_cd(melee_attack_interval())
 	SoldierFlight.work_usec += Time.get_ticks_usec() - strike_t0
 	_advance_grid_lag(delta)
@@ -4525,6 +4525,7 @@ func _face_for_action(point: Vector2, delta: float, enemy_unit: Unit = null) -> 
 	# (RoutedFront, which says what would replace it). With that centre among its ranks
 	# it keeps its heading too. Any other unit keeps its heading, and its men strike the routed
 	# men in their reach.
+	# TODO(#1996): a man is a runner by what he does, not by his regiment's state.
 	if enemy_unit != null and enemy_unit.state == State.ROUTING:
 		var follows: bool = SoldierPursuitStep.is_pursuing(self) or target_enemy == enemy_unit
 		if follows:

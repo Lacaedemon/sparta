@@ -13,6 +13,7 @@ enum Mode { FOLLOW, SHORT }
 ## Whether foot unit `u` breaks off following its routed target `t` (UnitTargeting.current_target):
 ## under SHORT, once no enemy is within its contact any more; never for horse or under FOLLOW.
 static func breaks_off(u: Unit, t: Unit) -> bool:
+	# TODO(#1996): a man is a runner by what he does, not by his regiment's state.
 	return u.foot_pursuit == Mode.SHORT and not u.is_cavalry and t.state == Unit.State.ROUTING \
 			and not u._in_enemy_contact
 
@@ -20,4 +21,5 @@ static func breaks_off(u: Unit, t: Unit) -> bool:
 ## The candidates a foot unit that has broken off may take up again (UnitTargeting.nearest_enemy's
 ## predicate): anything but a routed unit.
 static func not_routed(e: Unit) -> bool:
+	# TODO(#1996): a man is a runner by what he does, not by his regiment's state.
 	return e.state != Unit.State.ROUTING

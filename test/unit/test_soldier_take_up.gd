@@ -190,7 +190,7 @@ func test_only_a_rider_riding_a_runner_strikes_on_the_move() -> void:
 	p._sim_chase_dir = PackedVector2Array([Vector2.UP, Vector2.ZERO])   # rider 0 rides elsewhere
 	var hp: float = r._sim_soldier_hp[0]
 	for _k in range(80):
-		SoldierPursuitStep.strike(p)
+		SoldierPursuitStrike.strike(p)
 	assert_true(r._sim_soldier_hp.size() == 1 and r._sim_soldier_hp[0] == hp,
 			"rider 1, on his place, does not strike on the move")
 
@@ -239,7 +239,7 @@ func test_a_chasing_rider_of_a_standing_unit_strikes() -> void:
 	p._sim_chase_dir = PackedVector2Array([Vector2.UP, Vector2.ZERO])
 	var struck := false
 	for _k in range(80):
-		struck = SoldierPursuitStep.strike(p) or struck
+		struck = SoldierPursuitStrike.strike(p) or struck
 	assert_true(struck, "the rider riding the runner down strikes")
 
 
@@ -268,3 +268,17 @@ func test_a_troop_is_scattered_when_most_of_its_men_stand_off_their_places() -> 
 	assert_false(SoldierTakeUp.scattered(p, 3), "one man of three off his place: the ranks stand")
 	p._sim_soldier_pos[1] = slots[1] + Vector2(0, -400)
 	assert_true(SoldierTakeUp.scattered(p, 3), "two of three off: the ranks are where the men are not")
+
+
+func test_a_chasing_rider_strikes_no_foe_in_good_order() -> void:
+	var s: Array = _scene()
+	var p: Unit = s[1]
+	var formed := _unit(0, 1, p._sim_soldier_pos[0] + Vector2(0, -10), 3)   # a foe not broken
+	formed._sim_soldier_pos[0] = p._sim_soldier_pos[0] + Vector2(0, -10)
+	p._sim_soldier_facing[0] = Vector2.UP
+	p._sim_chase_dir = PackedVector2Array([Vector2.UP, Vector2.ZERO])
+	var hp: float = formed._sim_soldier_hp[0]
+	for _k in range(80):
+		SoldierPursuitStrike.strike(p)
+	assert_true(formed._sim_soldier_hp.size() == 1 and formed._sim_soldier_hp[0] == hp,
+			"his blows on the move fall on runners only")

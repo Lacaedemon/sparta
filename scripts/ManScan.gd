@@ -61,6 +61,7 @@ static func scan(unit: Unit, index: int, radius: float, rule: Dictionary, foes: 
 	var nearest_sq: float = INF
 	var perceived: int = 0
 	for foe in foes.candidates(pos, radius):
+		# TODO(#1996): a man is a runner by what he does, not by his regiment's state.
 		if foe.team == unit.team or foe.state == Unit.State.DEAD \
 				or (routed_only and foe.state != Unit.State.ROUTING):
 			continue

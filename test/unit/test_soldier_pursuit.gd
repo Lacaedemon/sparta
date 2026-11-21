@@ -103,14 +103,14 @@ func test_riders_strike_the_runners_within_reach_while_on_the_move() -> void:
 	p._sim_chase_dir = PackedVector2Array([Vector2.UP])   # he rides at the runner
 	var struck: bool = false
 	for _k in range(40):
-		struck = SoldierPursuitStep.strike(p) or struck
+		struck = SoldierPursuitStrike.strike(p) or struck
 	assert_true(struck, "a rider on the move among the runners strikes")
 	var other := _unit(0, 1, p._sim_soldier_pos[0] + Vector2(10, 0))   # a routed foe not his target
 	other._sim_soldier_pos[0] = p._sim_soldier_pos[0] + Vector2(10, 0)
 	other._rout()
 	var other_hp: float = other._sim_soldier_hp[0]
 	for _k in range(80):
-		SoldierPursuitStep.strike(p)
+		SoldierPursuitStrike.strike(p)
 	assert_true(other._sim_soldier_pos.is_empty() or other._sim_soldier_hp[0] < other_hp,
 		"he strikes the routed men of any routed foe in his reach")
 	var after: float = 0.0
@@ -118,7 +118,12 @@ func test_riders_strike_the_runners_within_reach_while_on_the_move() -> void:
 		after += hp
 	assert_lt(after, before, "and his blows land")
 	p.state = Unit.State.FIGHTING
-	assert_false(SoldierPursuitStep.strike(p), "once FIGHTING, the unit's own strike takes over")
+	p._engaged_indices_cache = PackedInt32Array([0])   # the melee pass picked him this tick
+	p._engaged_indices_cache_frame = Engine.get_physics_frames()
+	p._engaged_indices_cache_engaged = true
+	assert_false(SoldierPursuitStrike.strike(p), "a rider the melee pass strikes with does not strike again")
+	p._engaged_indices_cache_frame = -1
+	assert_true(SoldierPursuitStrike.strike(p), "out of its pick, a fighting unit's chasing rider strikes")
 
 
 func test_a_rider_turns_onto_a_new_runner_at_his_pace_rather_than_pulling_up() -> void:

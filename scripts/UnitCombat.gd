@@ -143,6 +143,7 @@ static func strike(u: Unit, enemy: Unit) -> void:
 	# with no soldier layer still fall through to the formula.
 	if Unit.INDIVIDUAL_COLLISION and not u.is_ranged and u.is_engaged() \
 			and not u._sim_soldier_pos.is_empty() and not enemy._sim_soldier_pos.is_empty():
+		# TODO(#1996): a man is a runner by what he does, not by his regiment's state.
 		if enemy.state == Unit.State.ROUTING:
 			# A routed unit's men run where they will: the men with a runner in reach strike.
 			var t0: int = Time.get_ticks_usec()
