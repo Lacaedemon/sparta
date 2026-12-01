@@ -1,11 +1,11 @@
 class_name SoldierPursuitStep
 extends RefCounted
-## Horse riding a router down, rider by rider. A rider under an order to pursue
-## (SoldierTakeUp) rides at the nearest routed man he sees, looking round once a reaction time
+## Horse riding a router down, rider by rider. A rider under an order to pursue (SoldierTakeUp)
+## rides at the nearest routed man he sees, looking round once a reaction time
 ## (Unit.rout_reaction_ticks) on a battle tick of his own (SoldierFlight.tick), while he sees one
-## (Unit._sim_chase_dir not ZERO), and strikes the routed men in his reach (SoldierPursuitStrike). A rider who
-## sees none keeps to his order, on his place in the ranks (SoldierBodies.step). At Cannae the
-## Numidian horse cut most of the fleeing Roman cavalry down (Polybius 3.116); riding at the
+## (Unit._sim_chase_dir not ZERO), and strikes the routed men in his reach (SoldierPursuitStrike). A
+## rider who sees none keeps to his order, on his place in the ranks (SoldierBodies.step). At Cannae
+## the Numidian horse cut most of the fleeing Roman cavalry down (Polybius 3.116); riding at the
 ## nearest is the sim's choice. Foot follow a rout in their ranks (SoldierFootPursuit).
 
 

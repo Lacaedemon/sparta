@@ -1866,9 +1866,9 @@ var _sim_chase_dir: PackedVector2Array = PackedVector2Array()
 var _sim_touching_foe: PackedByteArray = PackedByteArray()
 # True from a rally until its grid is laid out where its men have pulled up
 # (_reform_where_men_stand): while it holds, each man still running slows on his own
-# (SoldierBodies.pull_up_rallied) and `position` reads the men, as for a router. Set by _rally
-# for a close-tier unit; cleared when the grid is laid out (_reform_where_men_stand: once the men have pulled up, or at
-# once on a fresh order) and by _rout.
+# (SoldierBodies.pull_up_rallied) and `position` reads the men, as for a router. Set by _rally for a
+# close-tier unit; cleared when the grid is laid out (_reform_where_men_stand: once the men have
+# pulled up, or at once on a fresh order) and by _rout.
 var _rally_pending: bool = false
 var team_color: Color = Color.WHITE
 # Collision footprint for _separate(); assigned per type in _ready().
@@ -11660,13 +11660,14 @@ func _rally() -> void:
 	queue_redraw()
 
 
-## Lay a rallied unit's grid out where its men stand: square to the heading they face, which couple() read off them while they
-## ran and pulled up, at their centroid, where couple() left `position`. The re-deal is stamped
-## (_last_redeal_tick), so the demo defect scan judges the men's walk to their places as a transit,
-## and it arms the standoff settle window as every other re-slot does, so the men walking to
-## their places keep apart by the same body contact (SoldierBodies._separate_same_unit).
-## With rally_deal STAND each man is then dealt the place nearest where he stands
-## (deal_slots_where_men_stand); with OWN each keeps his own place in his own file.
+## Lay a rallied unit's grid out where its men stand: square to the heading they face, which
+## couple() read off them while they ran and pulled up, at their centroid, where couple() left
+## `position`. The re-deal is stamped (_last_redeal_tick), so the demo defect scan judges the men's
+## walk to their places as a transit, and it arms the standoff settle window as every other re-slot
+## does, so the men walking to their places keep apart by the same body contact
+## (SoldierBodies._separate_same_unit). With rally_deal STAND each man is then dealt the place
+## nearest where he stands (deal_slots_where_men_stand); with OWN each keeps his own place in his
+## own file.
 func _reform_where_men_stand() -> void:
 	_rally_pending = false
 	_sim_flight_dir = PackedVector2Array()
