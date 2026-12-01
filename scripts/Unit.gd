@@ -6573,6 +6573,7 @@ func _begin_explicatio(dealt: Dictionary, old_files: int, held_flank: int, drill
 	_explicatio_start = _sim_soldier_pos.slice(0, soldiers)
 	_explicatio_seen_at = _explicatio_start.duplicate()
 	_explicatio_word_passed = PackedByteArray()
+	_explicatio_standing = PackedByteArray()
 	_explicatio_drill = drill
 	_explicatio_follow_frame = -1
 
@@ -7006,41 +7007,47 @@ func _advance_explicatio_drill() -> void:
 
 
 ## Which of the men still following stand this tick (_advance_explicatio_drill): 1 for each man
-## whose leader has stopped following or stands, and who stands on his place, is pressed by a
-## man of another regiment with room where he is, `held` (_explicatio_held_men), or waiting on a
-## lane (`_explicatio_lanes`) every man of which has stopped following or stands. A man still in
-## his unopened old file (files first) never stands: he goes once the man ahead of him has
-## settled and passed the word back, or steps out (ExplicatioOpening.hold_unopened). Read down
-## each follow chain from the front, so a man stands only once the man he dresses on does. Each
+## whose leader has stopped following or stood on the last tick, and who stands on his place, is
+## pressed by a man of another regiment with room where he is, `held` (_explicatio_held_men),
+## waiting on a lane (`_explicatio_lanes`) every man of which has stopped following or stood on
+## the last tick, or touching a man who stood on the last tick directly in his way
+## (ExplicatioSettled.stood_in_way), who will not give however slowly he creeps from him. A man still in his unopened old file (files first) never stands: he goes once
+## the man ahead of him has settled and passed the word back, or steps out
+## (ExplicatioOpening.hold_unopened). A man sees the men he waits on stand a tick after they do,
+## from the last tick's standing (`_explicatio_standing`, which rides a snapshot and closes up
+## with a casualty), so standing passes back a man a tick, never along a whole file at once. Each
 ## man's lane and press are this tick's, read from where the men stand.
 func _explicatio_standing_men(held: PackedByteArray) -> PackedByteArray:
 	var stand := PackedByteArray()
 	stand.resize(soldiers)
-	var changed: bool = true
-	while changed:
-		changed = false
-		for i in range(soldiers):
-			if stand[i] == 1 or _explicatio_following[i] == 0:
-				continue
-			if _explicatio_waiting.size() == soldiers and _explicatio_waiting[i] == 1:
-				continue   # still in his unopened file: he goes once the man ahead settles
-			var a: int = _explicatio_leaders[i]
-			if not (a < 0 or _explicatio_following[a] == 0 or stand[a] == 1):
-				continue
-			var free: bool = _explicatio_rooms[i] >= 1.0
-			var pressed: bool = i < _sim_steer.size() and _sim_steer[i] != Vector2.ZERO and free
-			var lane_stood: bool = false
-			if _explicatio_lanes.has(i):
-				lane_stood = true
-				for j in _explicatio_lanes[i]:
-					if _explicatio_following[j] == 1 and stand[j] == 0:
-						lane_stood = false
-						break
-			var placed: bool = _sim_soldier_pos[i].distance_to(_explicatio_places[i]) \
-					<= REFORM_SETTLE_EPS
-			if placed or pressed or held[i] == 1 or lane_stood:
-				stand[i] = 1
-				changed = true
+	var stood: PackedByteArray = _explicatio_standing
+	if stood.size() != soldiers:
+		stood = PackedByteArray()
+		stood.resize(soldiers)
+	for i in range(soldiers):
+		if _explicatio_following[i] == 0:
+			continue
+		if _explicatio_waiting.size() == soldiers and _explicatio_waiting[i] == 1:
+			continue   # still in his unopened file: he goes once the man ahead settles
+		var a: int = _explicatio_leaders[i]
+		if not (a < 0 or _explicatio_following[a] == 0 or stood[a] == 1):
+			continue
+		var free: bool = _explicatio_rooms[i] >= 1.0
+		var pressed: bool = i < _sim_steer.size() and _sim_steer[i] != Vector2.ZERO and free
+		var lane_stood: bool = false
+		if _explicatio_lanes.has(i):
+			lane_stood = true
+			for j in _explicatio_lanes[i]:
+				if _explicatio_following[j] == 1 and stood[j] == 0:
+					lane_stood = false
+					break
+		var placed: bool = _sim_soldier_pos[i].distance_to(_explicatio_places[i]) \
+				<= REFORM_SETTLE_EPS
+		if placed or pressed or held[i] == 1 or lane_stood:
+			stand[i] = 1
+		elif ExplicatioSettled.stood_in_way(i, _explicatio_places[i], _sim_soldier_pos, stood,
+				_explicatio_leaders, soldier_body_radius(), REFORM_SETTLE_EPS):
+			stand[i] = 1   # a man who stood is in his way and will not give
 	return stand
 
 
@@ -7717,8 +7724,9 @@ var _explicatio_stepped_vel: PackedVector2Array = PackedVector2Array()
 # 1 for each man held this tick (_explicatio_held_men), written by each advance and read by
 # nothing in the sim before the next rewrites it, so a restore needs none (the tests read it).
 var _explicatio_men_held: PackedByteArray = PackedByteArray()
-# 1 for each man who stands this tick (_explicatio_standing_men), written by each advance and read
-# by nothing in the sim before the next rewrites it, so a restore needs none.
+# 1 for each man who stands this tick (_explicatio_standing_men), written by each advance. The next
+# tick's standing reads it, each man seeing the men he waits on stand a tick later, so it rides a
+# snapshot and closes up with a casualty (SoldierMelee.reap).
 var _explicatio_standing: PackedByteArray = PackedByteArray()
 # This tick's lane of each man waiting on one, by index: the men of other files in his lane
 # (_refresh_explicatio_follow), or the men of the other part of the block on his way in the
@@ -13622,6 +13630,7 @@ func to_snapshot_dict() -> Dictionary:
 		"explicatio_start": _explicatio_start.duplicate(),
 		"explicatio_seen_at": _explicatio_seen_at.duplicate(),
 		"explicatio_word_passed": _explicatio_word_passed.duplicate(),
+		"explicatio_standing": _explicatio_standing.duplicate(),
 		"explicatio_released": _explicatio_released.duplicate(),
 		"explicatio_stand_file": _explicatio_stand_file,
 		"explicatio_stand_point": _explicatio_stand_point,
@@ -14046,6 +14055,9 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 			as PackedVector2Array).duplicate()
 	_explicatio_word_passed = (d.get("explicatio_word_passed", PackedByteArray()) \
 			as PackedByteArray).duplicate()
+	# Who stood on the last tick, which the men waiting on them read on the next.
+	_explicatio_standing = (d.get("explicatio_standing", PackedByteArray()) as PackedByteArray) \
+			.duplicate()
 	_explicatio_released = (d.get("explicatio_released", PackedByteArray()) as PackedByteArray) \
 			.duplicate()
 	_explicatio_stand_file = int(d.get("explicatio_stand_file", -1))

@@ -347,6 +347,26 @@ func test_a_body_in_his_way_is_ahead_of_him_and_touching() -> void:
 			PackedInt32Array([0]), 1.0, 1.0), "nor himself")
 
 
+## A man who stood on the last tick and touches a man directly in his way, of any file, will not
+## give (Unit._explicatio_standing_men); a man who did not stand, who stands behind him or beside
+## the way, or who follows the man himself and gives when he goes, is no such man.
+func test_a_man_who_stood_in_his_way_will_not_give() -> void:
+	var place := Vector2(10, 0)
+	var bodies := PackedVector2Array([Vector2.ZERO, Vector2(2.5, 0)])
+	var apart := PackedInt32Array([-1, -1])
+	assert_true(ExplicatioSettled.stood_in_way(0, place, bodies, PackedByteArray([0, 1]), apart,
+			1.0, 1.0), "a man who stood, touching him straight ahead")
+	assert_false(ExplicatioSettled.stood_in_way(0, place, bodies, PackedByteArray([0, 0]), apart,
+			1.0, 1.0), "a man who did not stand")
+	assert_false(ExplicatioSettled.stood_in_way(0, place, bodies, PackedByteArray([0, 1]),
+			PackedInt32Array([-1, 0]), 1.0, 1.0), "a man who follows him")
+	for at in [Vector2(-2.5, 0), Vector2(1.0, 2.5), Vector2(3.5, 0)]:
+		assert_false(ExplicatioSettled.stood_in_way(0, place, PackedVector2Array([Vector2.ZERO, at]),
+				PackedByteArray([0, 1]), apart, 1.0, 1.0), "a man who stood at %s, not in his way" % str(at))
+	assert_false(ExplicatioSettled.stood_in_way(0, place, bodies, PackedByteArray([1]), apart, 1.0,
+			1.0), "a reading that does not line up reaches no further than it goes")
+
+
 ## Two men facing each other are not each the man ahead of the other: a man is ahead of another
 ## only when each is behind the other by his own facing too, so they cannot wait on each other and
 ## hold the drill for ever. The man facing the front still waits on his leader.

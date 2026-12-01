@@ -23,17 +23,18 @@ const FRIEND_STANDS := 240
 ## Ticks for the drill to play out: the half-file drill measured on this build ends by tick 620
 ## centred and tick 737 held on a flank, the alternate-rank drill by ticks 389 and 476.
 const DRILL_TICKS := 800
-## The x 1090 terrain drill after it ends, measured 2026-11-20 on this build (seed 1948): in the
-## 240 ticks after, the front walks back 26.4721 wu together and 25.6637 wu files first, and the
-## nearest two men come 1.0180 wu apart together and 1.0042 wu files first. Each bound is the
+## The x 1090 terrain drill after it ends, measured 2026-12-01 on this build (seed 1948): in the
+## 240 ticks after, the front walks back 26.2096 wu together and 25.6637 wu files first, and the
+## nearest two men come 1.0155 wu apart together and 1.0042 wu files first. Each bound is the
 ## together measurement plus a deliberate tolerance, a quarter wu on the walk back and a twentieth
 ## of a wu on the spacing, which the files-first readings fall inside, so "no worse" allows run to
 ## run noise from a later change and no more. These are bounds the walk back may not exceed, not
 ## values it must keep: it is a defect, and keeping each man's place from the men around him
 ## rather than from a slot should shrink it.
-# TODO(#1954): the walk back after the drill, the post-drill shape #1954 requires (#1990).
-const TERRAIN_FELL := 26.4721 + 0.25
-const TERRAIN_CLOSEST := 1.0180 - 0.05
+# TODO(#1954): the walk back after the drill, the post-drill shape relational keeping fixes.
+# TODO(#1990): the walk back after the drill.
+const TERRAIN_FELL := 26.2096 + 0.25
+const TERRAIN_CLOSEST := 1.0155 - 0.05
 const HALF_FILE := UnitFormation.ExplicatioDrill.HALF_FILE
 const ALTERNATE_RANK := UnitFormation.ExplicatioDrill.ALTERNATE_RANK
 
@@ -1063,7 +1064,8 @@ func test_a_drill_crowded_by_a_friendly_block_still_ends() -> void:
 ## the grid's slots of the men held short lie on the rock, they press on for them, and the block
 ## walks back after them: a defect of the drill now ending, bounded here (TERRAIN_FELL,
 ## TERRAIN_CLOSEST) so it cannot grow, and left for relational formation keeping to remove.
-# TODO(#1954): the walk back after the drill, the post-drill shape #1954 requires (#1990).
+# TODO(#1954): the walk back after the drill, the post-drill shape relational keeping fixes.
+# TODO(#1990): the walk back after the drill.
 func test_a_drill_held_off_its_places_by_terrain_still_ends() -> void:
 	var r: Dictionary = await _held_by_terrain(ExplicatioOpening.Reading.TOGETHER)
 	assert_lte(r["fell"], TERRAIN_FELL,
@@ -1076,7 +1078,8 @@ func test_a_drill_held_off_its_places_by_terrain_still_ends() -> void:
 ## man behind him sees him stand and moves off, and so on back, so that file opens too and the
 ## drill ends with men short of their places, as it does together. The walk back after it is
 ## bounded likewise.
-# TODO(#1954): the walk back after the drill, the post-drill shape #1954 requires (#1990).
+# TODO(#1954): the walk back after the drill, the post-drill shape relational keeping fixes.
+# TODO(#1990): the walk back after the drill.
 func test_a_files_first_drill_held_off_its_places_by_terrain_still_ends() -> void:
 	var r: Dictionary = await _held_by_terrain(ExplicatioOpening.Reading.FILES_FIRST)
 	assert_lte(r["fell"], TERRAIN_FELL,

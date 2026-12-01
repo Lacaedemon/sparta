@@ -13,8 +13,9 @@ class_name ExplicatioSettled
 ##   file directly in his way ("blocked", body_in_way).
 ## Sight alone cannot tell a man settled on his place from one trailing at a rank pitch, which is
 ## his place too, so the word passes back man by man, a tick each: the sim's inference. Aelian 35
-## (Tactiks, 1616) has directions given by voice, visible sign and trumpet, and says nothing of a
-## word passed along a file. Gone and at rest alone does not settle a man of the column: the men
+## (Tactiks, 1616, p. 143) and Asclepiodotus 12.10-11 give commands by voice, visible sign and
+## trumpet and say nothing of a word passed along a file; Arrian's Tactica was not read for it.
+## Gone and at rest alone does not settle a man of the column: the men
 ## trailing a file as it opens come to rest with it. Settles nobody when the readings do not line
 ## up.
 static func men(leaders: PackedInt32Array, is_head: PackedByteArray, seen: Dictionary,
@@ -46,8 +47,25 @@ static func body_in_way(j: int, place: Vector2, bodies: PackedVector2Array,
 		old_files: PackedInt32Array, r: float, reach: float) -> bool:
 	var way: Vector2 = (place - bodies[j]).normalized()
 	for k in range(mini(bodies.size(), old_files.size())):
-		var d: Vector2 = bodies[k] - bodies[j]
-		if old_files[k] != old_files[j] and d.dot(way) > 0.0 and absf(d.cross(way)) < 2.0 * r \
-				and d.length() <= 2.0 * r + reach:
+		if old_files[k] != old_files[j] and _touching_ahead(bodies[k] - bodies[j], way, r, reach):
 			return true
 	return false
+
+
+## Whether a man who stood on the last tick (`stood`, by index) stands directly in man `j`'s way to
+## `place`, touching him as body_in_way reads it: a man that will not give. Not a man who follows
+## `j` himself (`leaders`, by index), who stood on `j`'s standing and gives when `j` goes.
+static func stood_in_way(j: int, place: Vector2, bodies: PackedVector2Array,
+		stood: PackedByteArray, leaders: PackedInt32Array, r: float, reach: float) -> bool:
+	var way: Vector2 = (place - bodies[j]).normalized()
+	for k in range(mini(bodies.size(), mini(stood.size(), leaders.size()))):
+		if stood[k] == 1 and leaders[k] != j \
+				and _touching_ahead(bodies[k] - bodies[j], way, r, reach):
+			return true
+	return false
+
+
+## Whether a body at offset `d` from a man stands ahead of him along `way`, within a body's
+## breadth (twice `r`) of it and no more than twice `r` and `reach` off.
+static func _touching_ahead(d: Vector2, way: Vector2, r: float, reach: float) -> bool:
+	return d.dot(way) > 0.0 and absf(d.cross(way)) < 2.0 * r and d.length() <= 2.0 * r + reach

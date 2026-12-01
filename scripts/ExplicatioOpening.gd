@@ -23,10 +23,10 @@ const NAMES := {Reading.TOGETHER: "together", Reading.FILES_FIRST: "files first"
 ## of his old file within a file pitch (`file_pitch`) of his line and ahead of him by both men's
 ## facings (`facings`), so no two men wait on each other. A man waits until that man settles and
 ## passes the word back (ExplicatioSettled.men, `seen`) or steps out: a man of the interval file
-## by the deal, over half a file pitch off his line (the motion cannot tell him from a man trailing
-## sideways: 8061 step-out offsets, 0 to 4.6 wu, within the 5.64 wu trailing men reached). A man
-## gone and over half a file pitch off his leader's line has stepped out (`released`) and never
-## waits again. Adds "waiting", "released" (with this tick's added) and "word_passed".
+## by the deal, over half a file pitch off his line (motion cannot tell him from a man trailing
+## sideways: traced on 2fbd9c88, 8061 step-out offsets, 0 to 4.6 wu, within the 5.64 wu trailing
+## men reached). A man gone and over half a file pitch off his leader's line has stepped out
+## (`released`) and never waits again. Adds "waiting", "released" (this tick's too), "word_passed".
 static func hold_unopened(plan: Dictionary, file_ids: PackedInt32Array, ranks: PackedInt32Array,
 		bodies: PackedVector2Array, facings: PackedVector2Array, lane_split: int, inward: bool,
 		following: PackedByteArray, seen: Dictionary, released: PackedByteArray,
