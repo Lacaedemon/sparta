@@ -11,11 +11,26 @@ extends RefCounted
 ## (Unit.soldier_reach), in ascending order.
 static func men_in_reach(attacker: Unit, router: Unit) -> PackedInt32Array:
 	var out := PackedInt32Array()
-	var reach_sq: float = attacker.soldier_reach() * attacker.soldier_reach()
+	if router._sim_soldier_pos.is_empty():
+		return out
+	var reach: float = attacker.soldier_reach()
+	var reach_sq: float = reach * reach
+	# A man outside the box round the runners, grown by his reach, has none in reach.
+	var box := Rect2(router._sim_soldier_pos[0], Vector2.ZERO)
+	for p in router._sim_soldier_pos:
+		box = box.expand(p)
+	box = box.grow(reach)
 	for i in range(attacker._sim_soldier_pos.size()):
 		var pos: Vector2 = attacker._sim_soldier_pos[i]
+		if not _in_box(box, pos):
+			continue
 		for p in router._sim_soldier_pos:
 			if pos.distance_squared_to(p) <= reach_sq:
 				out.push_back(i)
 				break
 	return out
+
+
+## Whether `p` lies in `box`, its edges included (Rect2.has_point leaves the far edges out).
+static func _in_box(box: Rect2, p: Vector2) -> bool:
+	return p.x >= box.position.x and p.y >= box.position.y and p.x <= box.end.x and p.y <= box.end.y

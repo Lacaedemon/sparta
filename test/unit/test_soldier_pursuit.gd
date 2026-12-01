@@ -118,14 +118,16 @@ func test_riders_strike_the_runners_within_reach_while_on_the_move() -> void:
 		after += hp
 	assert_lt(after, before, "and his blows land")
 	p.state = Unit.State.FIGHTING
-	p._engaged_indices_cache = PackedInt32Array([0])   # the melee pass picked him this tick
+	p._struck_men = PackedInt32Array([0])   # the melee pass struck with him this tick
+	p._struck_frame = Engine.get_physics_frames()
+	assert_false(SoldierPursuitStrike.strike(p),
+			"a rider the melee pass struck with does not strike again")
+	p._engaged_indices_cache = PackedInt32Array([0])   # in the engaged pick, but not struck with
 	p._engaged_indices_cache_frame = Engine.get_physics_frames()
 	p._engaged_indices_cache_engaged = true
-	assert_false(SoldierPursuitStrike.strike(p),
-			"a rider the melee pass strikes with does not strike again")
-	p._engaged_indices_cache_frame = -1
+	p._struck_frame = -1
 	assert_true(SoldierPursuitStrike.strike(p),
-			"out of its pick, a fighting unit's chasing rider strikes")
+			"a chasing rider the melee pass did not strike with strikes, picked or not")
 
 
 func test_a_rider_turns_onto_a_new_runner_at_his_pace_rather_than_pulling_up() -> void:

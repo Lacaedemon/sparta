@@ -255,52 +255,6 @@ func test_routing_samples_are_exempt_from_grid_checks() -> void:
 			"a routing mob has no grid to deviate from")
 
 
-func test_a_pursuing_unit_is_judged_for_men_on_one_spot_but_not_for_its_shape() -> void:
-	# Riders after a rout chase the runners off their places (SoldierPursuitStep): the bunch a
-	# formed block would fail as a blob is no defect then, but two riders on one spot still are.
-	var slots: Array = _grid(6, 4, SPACING)
-	var bunch: Array = _grid(6, 4, SPACING * 0.35)
-	var snaps: Array = []
-	for t in [0, 60, 120]:
-		var snap: Dictionary = _snapshot(t, bunch, slots)
-		snap["units"][0]["pursuing"] = true
-		snaps.append(snap)
-	var result: Dictionary = DemoDefects.analyze(snaps)
-	assert_true(bool(_verdict(result, "blob")["pass"]), "a pursuing bunch is not a blob")
-	assert_true(bool(_verdict(result, "follow_error")["pass"]), "nor off its places")
-	var formed: Array = []
-	for snap in snaps:
-		var copy: Dictionary = snap.duplicate(true)
-		copy["units"][0]["pursuing"] = false
-		formed.append(copy)
-	assert_false(bool(_verdict(DemoDefects.analyze(formed), "blob")["pass"]),
-			"the same bunch in a formed block is")
-	var press: Array = _grid(6, 4, SPACING * 0.2)   # under the single-sample overlap floor
-	for snap in snaps:
-		snap["units"][0]["soldiers_full"]["pos"] = press
-	assert_false(bool(_verdict(DemoDefects.analyze(snaps), "overlap")["pass"]),
-			"riders on one spot fail while they pursue")
-	for snap in formed:
-		snap["units"][0]["rally_halting"] = true   # rallied men still pulling up on their own
-	assert_true(bool(_verdict(DemoDefects.analyze(formed), "blob")["pass"]),
-			"nor is a rallied bunch whose men still pull up from their flight")
-
-
-func test_a_pursuing_unit_s_facing_is_not_judged_for_flutter() -> void:
-	# Its facing is its aim at a quarry whose men scatter, not a formed block's facing.
-	var slots: Array = _grid(6, 4, SPACING)
-	var snaps: Array = []
-	for k in range(12):
-		var a: float = 0.05 if k % 2 == 0 else -0.05
-		snaps.append(_snapshot(k * 2, slots.duplicate(), slots, false, "MOVING", [sin(a), cos(a)]))
-	assert_false(bool(_verdict(DemoDefects.analyze(snaps), "facing_flutter")["pass"]),
-			"setup: the same flips on a formed block flutter")
-	for snap in snaps:
-		snap["units"][0]["pursuing"] = true
-	assert_true(bool(_verdict(DemoDefects.analyze(snaps), "facing_flutter")["pass"]),
-			"a pursuing unit's aim is not judged")
-
-
 func test_samples_adjacent_to_an_engagement_flip_are_exempt() -> void:
 	# The transition window: a block charging into contact legitimately compresses
 	# in the sampled moment just before `engaged` flips. The same compression far
@@ -1204,6 +1158,22 @@ func test_check_expectations_passes_and_fails_on_field_values() -> void:
 	assert_true(bool(verdicts[0]["pass"]), "a matching field value passes")
 	assert_false(bool(verdicts[1]["pass"]), "a mismatched field value fails")
 	assert_eq(str(verdicts[1]["worst"]), "MOVING", "the failure reports the actual value")
+
+
+func test_check_expectations_bound_claims_hold_each_component_to_its_side() -> void:
+	var snaps: Array = [{"tick": 60, "units": [{"uid": 0, "position": [400.0, 900.0]}]}]
+	var verdicts: Array = DemoDefects.check_expectations([
+		{"tick": 60, "uid": 0, "field": "position", "max": [674.0, null]},
+		{"tick": 60, "uid": 0, "field": "position", "min": [500.0, null]},
+		{"tick": 60, "uid": 0, "field": "position", "min": [0.0, 800.0], "max": [null, 950.0]},
+	], snaps)
+	assert_true(bool(verdicts[0]["pass"]), "x at or below its max passes, y unbounded")
+	assert_false(bool(verdicts[1]["pass"]), "x below its min fails")
+	assert_true(bool(verdicts[2]["pass"]), "each component held to its own bounds")
+	assert_eq(DemoDefects.expect_entry_error({"tick": 1, "uid": 0, "field": "x", "min": 1,
+			"value": 2}), "a min/max entry takes no value or tol")
+	assert_ne(DemoDefects.expect_entry_error({"tick": 1, "uid": 0, "field": "x", "max": "a"}), "",
+			"a bound must be numeric")
 
 
 func test_check_expectations_range_passes_on_any_snapshot_inside_it() -> void:

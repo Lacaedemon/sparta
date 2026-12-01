@@ -108,7 +108,8 @@ func test_men_pulling_up_part_from_a_friend_they_touch() -> void:
 	u._sim_soldier_pos[1] = AT + Vector2(gap, 0)
 	u._sim_body_vel[0] = Vector2(0, -u.jog_speed * 2.0)   # both still running north
 	u._sim_body_vel[1] = Vector2(0, -u.jog_speed * 2.0)
-	assert_true(SoldierBodies.pull_up_rallied(u, 2, 60.0, DT), "setup: still running")
+	SoldierBodies.pull_up(u, 2, 60.0, DT)
+	assert_true(u.pulling_up(0) and u.pulling_up(1), "setup: still running")
 	assert_gt(u._sim_soldier_pos[1].x - u._sim_soldier_pos[0].x, gap,
 			"they part sideways as they slow")
 	assert_almost_eq(u._sim_body_vel[1].x, 0.0, 0.001, "the contact moves him, his run is his own")
@@ -181,14 +182,18 @@ func test_rallied_men_pull_up_at_their_braking_rate() -> void:
 	u._sim_body_vel[1] = Vector2(0, 0.5 * u.jog_speed)
 	u._sim_soldier_pos[1] = AT + Vector2(0, 500)
 	var rate: float = 100.0
+	u._sim_pulling_up = PackedByteArray([1, 1])
 	var x0: float = u._sim_soldier_pos[0].x
-	assert_true(SoldierBodies.pull_up_rallied(u, 2, rate, DT),
-			"a man faster than a jog still pulls up")
+	var walker: Vector2 = u._sim_soldier_pos[1]
+	SoldierBodies.pull_up(u, 2, rate, DT)
+	assert_true(u.pulling_up(0), "a man faster than a jog still pulls up")
 	assert_almost_eq(u._sim_body_vel[0].x, fast - rate * DT, 0.001, "he slows at the braking rate")
 	assert_almost_eq(u._sim_soldier_pos[0].x, x0 + (fast - rate * DT) * DT, 0.001,
 		"and runs on at what he kept")
+	assert_false(u.pulling_up(1), "a man already under a jog is done on his own")
+	assert_eq(u._sim_soldier_pos[1], walker, "and the pull-up leaves him where he is")
 	u._sim_body_vel[0] = Vector2(0.5 * u.jog_speed, 0)
 	var at: Vector2 = u._sim_soldier_pos[0]
-	assert_false(SoldierBodies.pull_up_rallied(u, 2, rate, DT),
-			"once none is faster than a jog, done")
+	SoldierBodies.pull_up(u, 2, rate, DT)
+	assert_true(u._sim_pulling_up.is_empty(), "once none is faster than a jog, done")
 	assert_eq(u._sim_soldier_pos[0], at, "touching nobody")

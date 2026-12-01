@@ -2,8 +2,8 @@ extends GutTest
 ## The routed and rallied unit's per-man rules and readouts, on bare units outside a battle:
 ## the escape once every man has left the field (Unit._fled_clear), the far tier's aggregate
 ## flight (Unit._far_flight), the stamina a routed man is billed at his own pace
-## (Unit.man_stamina_flow_per_s), the pull-up of a rallied unit's men still running
-## (SoldierBodies.pull_up_rallied), the state dump's readout of it (Unit.shedding_flight), and the
+## (Unit.man_stamina_flow_per_s), the pull-up of each rallied man still running
+## (SoldierBodies.pull_up), the state dump's readout of it (Unit.shedding_flight), and the
 ## rally's deal from where the men stand in each layout (Unit.deal_slots_where_men_stand).
 
 const TICK := 1.0 / 60.0
@@ -61,31 +61,31 @@ func test_a_routed_man_is_billed_stamina_at_his_own_pace() -> void:
 	assert_eq(u.man_stamina_flow_per_s(7), u.man_stamina_flow_per_s(0), "no body reads as resting")
 
 
-func test_a_rallied_unit_s_men_pull_up_on_their_own_then_it_re_forms() -> void:
+func test_a_rally_lays_the_grid_at_once_and_each_man_pulls_up_on_his_own() -> void:
 	var u := _unit(2)
 	u._rout()
 	u._formation_angle = 0.5
 	u._rally()
-	assert_true(u._rally_pending, "a rally waits for its men to pull up")
+	assert_eq(u._formation_angle, 0.0, "the grid is laid at once, square to the men's heading")
+	assert_eq(u._last_redeal_tick, Engine.get_physics_frames(), "stamped as a re-deal for the dump")
+	assert_true(u.pulling_up(0) and u.pulling_up(1), "every man starts pulling up from his run")
 	assert_true(u.shedding_flight(), "and the dump reads them as shedding their flight")
 	u._sim_body_vel[0] = Vector2(0, -u.jog_speed * 2.0)   # still running north
 	u._sim_body_vel[1] = Vector2(u.jog_speed * 0.5, 0)    # already down to a walk
 	var before: Vector2 = u._sim_soldier_pos[0]
-	assert_true(SoldierBodies.pull_up_rallied(u, 2, 60.0, TICK), "a man still faster than a jog")
+	var walker_vel: Vector2 = u._sim_body_vel[1]
+	SoldierBodies.pull_up(u, 2, 60.0, TICK)
 	assert_almost_eq(u._sim_body_vel[0].length(), u.jog_speed * 2.0 - 1.0, 0.0001,
-			"slows by one tick of the rate along his run")
+			"the runner slows by one tick of the rate along his run")
 	assert_almost_eq(before.distance_to(u._sim_soldier_pos[0]), u._sim_body_vel[0].length() * TICK,
 			0.0001, "and runs on at what he kept")
 	assert_almost_eq(u.soldier_facing(0).y, -1.0, 0.0001, "facing his run")
-	assert_almost_eq(u._sim_body_vel[1].length(), u.jog_speed * 0.5 - 1.0, 0.0001,
-			"the walking man slows too")
+	assert_true(u.pulling_up(0), "he still pulls up")
+	assert_false(u.pulling_up(1), "the man already under a jog walks to his place")
+	assert_eq(u._sim_body_vel[1], walker_vel, "and the pull-up leaves him to the slotted step")
 	u._sim_body_vel[0] = Vector2(0, -u.jog_speed)
-	assert_false(SoldierBodies.pull_up_rallied(u, 2, 60.0, TICK),
-			"none above a jog: they have pulled up")
-	u.step_sim_soldiers(TICK)
-	assert_false(u._rally_pending, "so the step lays the grid out where they stand")
-	assert_eq(u._formation_angle, 0.0, "square to their heading")
-	assert_eq(u._last_redeal_tick, Engine.get_physics_frames(), "stamped as a re-deal for the dump")
+	SoldierBodies.pull_up(u, 2, 60.0, TICK)
+	assert_true(u._sim_pulling_up.is_empty(), "the last man under a jog: none pulls up")
 	assert_false(u.shedding_flight(), "and nothing is shed any more")
 
 
@@ -103,8 +103,8 @@ func test_a_rallying_unit_stays_in_the_close_tier_until_its_men_have_pulled_up()
 	u._rout()
 	u._rally()
 	assert_false(TierTransition.can_demote(u), "its men are still running on their own")
-	u._reform_where_men_stand()
-	assert_true(TierTransition.can_demote(u), "once re-formed it may demote like any idle unit")
+	u._sim_pulling_up = PackedByteArray()
+	assert_true(TierTransition.can_demote(u), "once none pulls up it may demote like any idle unit")
 
 
 func test_a_far_tier_rally_leaves_no_pull_up_pending_and_a_demotion_no_chosen_ways() -> void:
@@ -114,7 +114,7 @@ func test_a_far_tier_rally_leaves_no_pull_up_pending_and_a_demotion_no_chosen_wa
 	TierTransition.demote(u)
 	assert_true(u._sim_flight_dir.is_empty(), "the aggregate record has no men to run")
 	u._rally()
-	assert_false(u._rally_pending, "a far-tier unit has no men to pull up")
+	assert_true(u._sim_pulling_up.is_empty(), "a far-tier unit has no men to pull up")
 
 
 func test_a_horse_unit_riding_a_rout_down_does_not_demote() -> void:
@@ -132,12 +132,12 @@ func test_a_horse_unit_riding_a_rout_down_does_not_demote() -> void:
 	assert_true(TierTransition.can_demote(p), "foot following in their ranks may")
 
 
-func test_an_order_re_forms_a_rallying_unit_at_once() -> void:
+func test_a_rout_ends_every_man_s_pull_up() -> void:
 	var u := _unit(2)
 	u._rout()
 	u._rally()
-	u.set_current_order(null)
-	assert_false(u._rally_pending, "the order lays the grid out where the men stand")
+	u._rout()
+	assert_true(u._sim_pulling_up.is_empty(), "a man who runs again is not pulling up")
 
 
 func test_a_rally_marks_a_square_and_a_file_major_block_to_deal_from_the_bodies() -> void:

@@ -108,8 +108,8 @@ const STANDOFF_MAX_SPEED: float = 2.0 * WorldScaleRef.WU_PER_M
 # a press after a rout, 1.60 wu against 2.25). The rule is the pair's own, in a REFORM hold as
 # anywhere: a closing pair takes it when one of the two is walking back to his place, more than
 # Unit.standoff_off_slot_pitches file pitches off it with no fighting foe man within twice his
-# reach (SoldierPress: an engaged man, or one standing with his body touching an enemy body;
-# a running man fights no one), and its stopping reaches the speed the block's men may move at,
+# reach (SoldierPress: a man standing with his body touching an enemy body; a running man
+# fights no one), and its stopping reaches the speed the block's men may move at,
 # so a man coming back from far off at a jog or a gallop cannot walk through another. A pair
 # near its places, or in the press of a fight, takes the overlap push alone, so the pushes a
 # march or a fight carries are left as they were: the march moves both men alike, a man held
@@ -263,28 +263,27 @@ static func step(unit: Unit, delta: float) -> void:
 	# facings (_per_soldier_facing) keeps its own values until it releases them. A routed man
 	# faces the way he runs (SoldierFlightStep), so a router's facings are his own.
 	var routing: bool = unit.state == Unit.State.ROUTING
-	# A rallied man still pulling up faces his run too (pull_up_rallied).
-	var pulling_up: bool = unit._rally_pending and unit.state == Unit.State.IDLE
-	# So does a rider riding a router down (SoldierPursuitStep): he faces the way he rides, set as
-	# he is stepped below.
+	# A rallied man still pulling up (pull_up) and a rider riding a router down
+	# (SoldierPursuitStep) each face the way he moves, set as he is stepped below.
 	SoldierTakeUp.look_round(unit, n)
 	var pursuing: bool = SoldierPursuitStep.is_pursuing(unit)
-	var all_chase: bool = SoldierPursuitStep.all_chasing(unit, n)
-	if not unit._per_soldier_facing and not routing and not pulling_up and not all_chase:
+	if not unit._per_soldier_facing and not routing:
 		unit._sim_soldier_facing = unit.soldier_world_facings(n)
 	# A felled body rises on its own: decay its prone timer toward 0 each tick. Stamina
 	# follows the regiment's pace during the same pass (Unit.stamina_flow_per_s: regen at
 	# rest, neutral at a walk, a drain at a jog or sprint -- one reading per regiment per
 	# tick, since every body shares its unit's pace); rising from prone costs KAPPA_P on
 	# the tick it happens. The body still arrives at its slot below (it's down, not removed).
-	# A routed man runs at his own pace, so he is billed at the pace he ran last tick
-	# (Unit.man_stamina_flow_per_s).
+	# A man off the unit's pace -- a routed man, a rider riding a runner down, a rallied man still
+	# pulling up -- is billed at the pace he moved last tick (Unit.man_stamina_flow_per_s).
 	var stamina_flow: float = unit.stamina_flow_per_s() * delta
 	for p in range(n):
 		var was_prone: bool = unit._sim_prone[p] > 0.0
 		unit._sim_prone[p] = maxf(0.0, unit._sim_prone[p] - delta)
 		var just_rose: bool = was_prone and unit._sim_prone[p] == 0.0
-		var flow: float = unit.man_stamina_flow_per_s(p) * delta if routing else stamina_flow
+		var own_pace: bool = routing or unit.pulling_up(p) \
+				or (pursuing and SoldierPursuitStep.chasing(unit, p))
+		var flow: float = unit.man_stamina_flow_per_s(p) * delta if own_pace else stamina_flow
 		unit._sim_soldier_stamina[p] = clampf(
 			unit._sim_soldier_stamina[p] + flow
 				- (SoldierCombat.KAPPA_P if just_rose else 0.0),
@@ -298,18 +297,13 @@ static func step(unit: Unit, delta: float) -> void:
 		_keep_out_of_terrain(unit, n, flight_guard, delta)
 		SoldierFlight.work_usec += Time.get_ticks_usec() - flight_t0
 		return
-	# A rallied unit's men pull up from their flight on their own, and its grid is laid out where
-	# they come to rest (Unit._reform_where_men_stand); a rallying unit taken out of IDLE by
-	# anything else re-forms at once.
-	if unit._rally_pending:
+	# Each man of a rallied unit still faster than a jog pulls up along his own run on his own
+	# braking (pull_up); the rest walk to their places below.
+	var pulling: bool = not unit._sim_pulling_up.is_empty()
+	if pulling:
 		var pull_t0: int = Time.get_ticks_usec()
-		var pulled: bool = pulling_up \
-				and pull_up_rallied(unit, n, maxf(body_brake_accel_for(unit), unit.decel), delta)
+		pull_up(unit, n, maxf(body_brake_accel_for(unit), unit.decel), delta)
 		SoldierFlight.work_usec += Time.get_ticks_usec() - pull_t0
-		if pulled:
-			_keep_out_of_terrain(unit, n, _terrain_entry_guard(unit, n), delta)
-			return
-		unit._reform_where_men_stand()
 	# Each rider riding a router down chases the runner nearest him (SoldierPursuitStep); the
 	# rest keep to their order on their places below.
 	if pursuing:
@@ -318,8 +312,6 @@ static func step(unit: Unit, delta: float) -> void:
 		SoldierPursuitStep.step(unit, n, chase_guard, delta)
 		_keep_out_of_terrain(unit, n, chase_guard, delta)
 		SoldierFlight.work_usec += Time.get_ticks_usec() - chase_t0
-		if all_chase:
-			return
 	# A rider whose chase has ended rides back to his own place in the ranks, on the steps below.
 	# The BODY-DYNAMICS tier, not the melee-resolution one: identical geometry and gate, but
 	# capped so it never covers the whole block. Everything below this line -- the dropped
@@ -459,6 +451,8 @@ static func step(unit: Unit, delta: float) -> void:
 	for i in range(n):
 		if pursuing and SoldierPursuitStep.chasing(unit, i):
 			continue   # a rider riding a runner down was stepped above
+		if pulling and unit.pulling_up(i):
+			continue   # so was a rallied man still pulling up
 		# The desired velocity is a feed-forward plus an arrival term toward the slot. The
 		# feed-forward is what the slot itself is doing: for the marching bulk that is the
 		# unit's march velocity (the rate its formation slots translate), so a body keeps up
@@ -720,32 +714,36 @@ static func march_share_frac(dist: float, pitch: float, from_pitches: float,
 	return (dist - lo) / (hi - lo)
 
 
-## One tick of a rallied unit's men pulling up from their flight: each slows along his own run
-## at `rate` (world units/s^2, his braking rate), faces it while he still moves, and runs on at
-## what he kept, and the same body contact as a pursuing rider's (standoff_free) keeps two men
-## who meet from running through each other. Returns false, touching nobody, once no man of the
-## first `n` is faster than a jog: the men have pulled up, and the caller lays the grid out where
-## they stand.
-static func pull_up_rallied(unit: Unit, n: int, rate: float, delta: float) -> bool:
+## One tick of a rallied unit's men pulling up from their flight (Unit._sim_pulling_up), each on
+## his own: a man whose own speed is no more than a jog stops pulling up and walks to his place
+## on the slotted step; any other slows along his own run at `rate` (world units/s^2, his braking
+## rate), faces it, and runs on at what he kept, and the same body contact as a pursuing rider's
+## (standoff_free) keeps two men who meet from running through each other. The array empties once
+## no man pulls up.
+static func pull_up(unit: Unit, n: int, rate: float, delta: float) -> void:
+	if unit._sim_pulling_up.size() != n:
+		unit._sim_pulling_up.resize(n)   # a man added since the rally walks to his place
 	var jog_sq: float = unit.jog_speed * unit.jog_speed
-	var running: bool = false
-	for i in range(n):
-		if unit._sim_body_vel[i].length_squared() > jog_sq:
-			running = true
-			break
-	if not running:
-		return false
 	var cap: float = unit.move_speed * unit.superphysical_speed_frac
-	var contact: PackedVector2Array = standoff_free(unit, n, cap)
+	var contact := PackedVector2Array()
+	var left: int = 0
 	for i in range(n):
+		if unit._sim_pulling_up[i] == 0:
+			continue
+		if unit._sim_body_vel[i].length_squared() <= jog_sq:
+			unit._sim_pulling_up[i] = 0
+			continue
+		if contact.is_empty():
+			contact = standoff_free(unit, n, cap)
 		var v: Vector2 = unit._sim_body_vel[i].move_toward(Vector2.ZERO, rate * delta)
 		unit._sim_body_vel[i] = v
 		var shove: Vector2 = contact[i] if not contact.is_empty() else Vector2.ZERO
 		unit._sim_soldier_pos[i] += with_contact(v, shove, maxf(cap, v.length())) * delta
-		if v.length_squared() > REST_SPEED * REST_SPEED:
-			unit._sim_soldier_facing[i] = v.normalized()
+		unit._sim_soldier_facing[i] = v.normalized()
+		left += 1
+	if left == 0:
+		unit._sim_pulling_up = PackedByteArray()
 	unit._render_dirty = true
-	return true
 
 
 ## The rate this unit's bodies may shed speed at: their ordinary max(unit.accel,
@@ -1128,7 +1126,7 @@ static func _separate_same_unit(unit: Unit, n: int, target_slots: PackedVector2A
 
 
 ## Body contact for men who run free of any slot: a pursuing rider (SoldierPursuitStep) and a
-## rallied man pulling up (pull_up_rallied). The same pair pass as _separate_same_unit, with
+## rallied man pulling up (pull_up). The same pair pass as _separate_same_unit, with
 ## no slot to be settled on, so every living, unbroken pair closer than min_sep is pushed
 ## apart, and with the contact band on, so a pair still closing inside it has its closing
 ## cancelled. `man_cap` is both the push at full overlap and the most this contact may change
@@ -1358,13 +1356,13 @@ static func couple(unit: Unit, delta: float) -> void:
 			unit._body_follow_vel = (unit.explicatio_grid_position() - unit.position) / delta
 		unit.position = unit.explicatio_grid_position()
 		return
-	# A routed unit has no grid, nor a rallied one whose men are still pulling up, nor a horse unit
-	# every rider of which is riding a router down (SoldierPursuitStep): its `position` is where
-	# its men are (their centroid) and its heading the way they face, which is the way each runs
-	# (SoldierFlightStep, pull_up_rallied), both read off the men each tick and never fed back to
-	# them. TODO(#1954): while only some of its riders chase, they drag the grid along with them.
-	if unit.state == Unit.State.ROUTING or (unit._rally_pending and unit.state == Unit.State.IDLE) \
-			or SoldierPursuitStep.all_chasing(unit, n):
+	# A routed unit has no grid: its `position` is where its men are (their centroid) and its
+	# heading the way they face, which is the way each runs (SoldierFlightStep), both read off the
+	# men each tick and never fed back to them.
+	# TODO(#1954): a horse unit's riders riding runners down, and a rallied unit's men still
+	# pulling up, drag its grid along with them below; a unit that falls in on its own men, its
+	# `position` a readout, would not.
+	if unit.state == Unit.State.ROUTING:
 		_read_router_off_men(unit, n, delta)
 		return
 	# During a wheel the maneuver authoritatively slides `position` along the hinge arc while the

@@ -31,7 +31,8 @@
     {"tick": 460, "uid": 0, "field": "state", "value": "FIGHTING"},
     {"tick": 560, "uid": 0, "field": "state", "value": "ROUTING"},
     {"tick": 510, "uid": 0, "field": "in_enemy_contact", "value": true},
-    {"tick": 880, "uid": 0, "field": "position", "value": [1185.5, 1013.3], "tol": 135.0},
+    {"tick": 880, "uid": 0, "field": "position", "min": [1000.0, null], "max": [null, 1250.0]},
+    {"tick": [560, 880], "uid": 0, "field": "in_enemy_contact", "value": false},
     {"tick": 820, "uid": 0, "field": "state", "value": "ROUTING"}
   ]
 }

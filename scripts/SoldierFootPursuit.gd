@@ -5,21 +5,28 @@ extends RefCounted
 ## (Unit.foot_pursuit).
 
 ## FOLLOW: the sim's choice, the default; the block follows its routed target for as long as it
-## has one, as any attack does. SHORT: the block breaks off once the runners are out of its
-## reach, as the Spartans pursued for a short time and not far (Thucydides 5.73.4).
+## has one, as any attack does. SHORT: the block breaks off a rout it has fought once the runners
+## are out of its reach, as the Spartans pursued for a short time and not far (Thucydides 5.73.4).
 enum Mode { FOLLOW, SHORT }
 
 
+## Record that unit `u` stands in contact with its target `t` (Unit._fought_uids): the rout it may
+## later break off is one it has fought, not one that broke before it closed.
+static func note_contact(u: Unit, t: Unit) -> void:
+	if t != null and u._in_enemy_contact and not u._fought_uids.has(t.uid):
+		u._fought_uids.append(t.uid)
+
+
 ## Whether foot unit `u` breaks off following its routed target `t` (UnitTargeting.current_target):
-## under SHORT, once no enemy is within its contact any more; never for horse or under FOLLOW.
+## under SHORT, once it is out of contact with a rout it has fought; never for horse or under FOLLOW.
 static func breaks_off(u: Unit, t: Unit) -> bool:
 	# TODO(#1996): a man is a runner by what he does, not by his regiment's state.
 	return u.foot_pursuit == Mode.SHORT and not u.is_cavalry and t.state == Unit.State.ROUTING \
-			and not u._in_enemy_contact
+			and not u._in_enemy_contact and u._fought_uids.has(t.uid)
 
 
-## The candidates a foot unit that has broken off may take up again (UnitTargeting.nearest_enemy's
-## predicate): anything but a routed unit.
-static func not_routed(e: Unit) -> bool:
+## Whether foot unit `u`, under SHORT, may take enemy `e` up (UnitTargeting.nearest_enemy's
+## predicate): anything but a rout it has fought and broken off.
+static func may_take_up(u: Unit, e: Unit) -> bool:
 	# TODO(#1996): a man is a runner by what he does, not by his regiment's state.
-	return e.state != Unit.State.ROUTING
+	return e.state != Unit.State.ROUTING or not u._fought_uids.has(e.uid)

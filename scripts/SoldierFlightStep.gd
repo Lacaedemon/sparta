@@ -31,6 +31,13 @@ static func step(unit: Unit, n: int, guard: Dictionary, delta: float) -> void:
 	var period: int = unit.rout_reaction_ticks()
 	var grown: Array[Rect2] = guard["grown"] if not guard.is_empty() else ([] as Array[Rect2])
 	_size_choices(unit, n)
+	# Every man looks at where his mates stood and how they ran at the start of the tick
+	# (SoldierLookRound, with_mate, _mate_ahead, SoldierFlightWay.own_side read the unit's arrays),
+	# so the new positions and velocities are written once every man has stepped.
+	var new_pos := PackedVector2Array()
+	new_pos.resize(n)
+	var new_vels := PackedVector2Array()
+	new_vels.resize(n)
 	for i in range(n):
 		var pos: Vector2 = unit._sim_soldier_pos[i]
 		var vel: Vector2 = unit._sim_body_vel[i]
@@ -49,12 +56,15 @@ static func step(unit: Unit, n: int, guard: Dictionary, delta: float) -> void:
 		var damped: Vector2 = SoldierCollision.apply_kinetic_friction(vel, mass, 0.0, delta)
 		var cap: float = maxf(cap_floor, pre)
 		var new_vel: Vector2 = damped.move_toward(desired, body_accel * delta).limit_length(cap)
-		unit._sim_body_vel[i] = new_vel
-		unit._sim_soldier_pos[i] = pos + new_vel * delta
+		new_vels[i] = new_vel
+		new_pos[i] = pos + new_vel * delta
 		if new_vel.length_squared() > SoldierBodies.REST_SPEED * SoldierBodies.REST_SPEED:
 			if own != Vector2.ZERO:   # a man standing to fight keeps facing his foe
 				unit._sim_soldier_facing[i] = new_vel.normalized()
 			unit._render_dirty = true
+	for i in range(n):
+		unit._sim_body_vel[i] = new_vels[i]
+		unit._sim_soldier_pos[i] = new_pos[i]
 	SimOps.add(SimOps.BODY_STEP, n)
 
 

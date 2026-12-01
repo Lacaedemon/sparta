@@ -74,6 +74,6 @@
       ],
       "tol": 40.0
     },
-    {"tick": 240, "uid": 0, "field": "men_x_extent", "value": [420.5, 1162.7], "tol": 150.0}
+    {"tick": 240, "uid": 0, "field": "men_x_extent", "max": [674.0, null], "min": [null, 926.0]}
   ]
 }

@@ -24,16 +24,6 @@ static func chasing(unit: Unit, i: int) -> bool:
 	return i < unit._sim_chase_dir.size() and unit._sim_chase_dir[i] != Vector2.ZERO
 
 
-## Whether every one of `unit`'s first `n` riders is riding at a routed man.
-static func all_chasing(unit: Unit, n: int) -> bool:
-	if unit._sim_chase_dir.size() < n or n == 0:
-		return false
-	for i in range(n):
-		if unit._sim_chase_dir[i] == Vector2.ZERO:
-			return false
-	return true
-
-
 ## Step those of `unit`'s first `n` riders who are riding a routed man down by `delta`; `guard`
 ## as SoldierFlightStep.step's. The others are stepped on their places (SoldierBodies.step).
 static func step(unit: Unit, n: int, guard: Dictionary, delta: float) -> void:

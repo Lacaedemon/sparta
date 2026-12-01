@@ -72,7 +72,6 @@ func test_an_attack_on_the_routed_unit_sends_each_rider_who_sees_a_runner() -> v
 	await _look_once(p, s)
 	assert_true(SoldierPursuitStep.chasing(p, 0), "the rider who sees the runner rides at him")
 	assert_false(SoldierPursuitStep.chasing(p, 1), "the one who sees none keeps his place")
-	assert_false(SoldierPursuitStep.all_chasing(p, 2), "so the troop is not all off its grid")
 	p._sim_body_vel[1] = Vector2(50, 0)   # rider 1 is on the move with his troop
 	var at: Vector2 = p._sim_soldier_pos[1]
 	SoldierPursuitStep.step(p, 2, {}, TICK)
@@ -116,16 +115,18 @@ func test_the_chase_ends_when_no_rider_sees_a_runner() -> void:
 	assert_true(p._sim_chase_dir.is_empty(), "the runner gone from sight, nothing is remembered")
 
 
-func test_a_troop_whose_every_rider_rides_is_read_off_its_men() -> void:
+func test_a_troop_whose_every_rider_rides_couples_as_any_other() -> void:
 	var s: Array = _scene()
 	var p: Unit = s[1]
 	var slots: PackedVector2Array = p.soldier_world_slots(p.soldiers)
 	p._sim_soldier_pos[0] = slots[0] + Vector2(0, -300)   # rider 0 rides off after a runner
 	p._sim_soldier_pos[1] = slots[1]
 	p._sim_chase_dir = PackedVector2Array([Vector2.UP, Vector2.UP])
+	var at: Vector2 = p.position
 	SoldierBodies.couple(p, TICK)
-	assert_almost_eq(p.position, (p._sim_soldier_pos[0] + p._sim_soldier_pos[1]) / 2.0,
-			Vector2(0.001, 0.001), "with every rider riding, the troop is read off its men")
+	assert_lt(p.position.distance_to(at), Unit.MAX_FOLLOW_SPEED * TICK + 0.001,
+			"the grid follows its men at the coupling's pace, not read off them at once")
+	assert_lt(p.position.y, at.y, "and it is drawn after the rider riding off")
 
 
 func _end_chase_by_step(p: Unit, s: Array, state: int, on_place: bool = false) -> void:
@@ -245,4 +246,4 @@ func test_a_troop_whose_riders_all_rode_off_rides_back_to_its_places() -> void:
 	await _end_chase_by_step(p, s, Unit.State.MOVING)
 	assert_true(p._sim_chase_dir.is_empty(), "the chase is over")
 	assert_eq(p._last_redeal_tick, -1, "no re-form: each rider rides back to his own place")
-	assert_false(p._rally_pending, "and none waits to pull up as from a rout")
+	assert_true(p._sim_pulling_up.is_empty(), "and none pulls up as from a rout")

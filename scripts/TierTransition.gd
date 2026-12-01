@@ -70,9 +70,9 @@ static func can_demote(u: Unit, is_reinforce_target: bool = false) -> bool:
 	# REFORM leaf order mechanism. Plain MARCH is aggregate-safe.
 	if u._per_soldier_facing or u._reform_holding():
 		return false
-	# A rallied unit whose men are still pulling up from their flight: each runs on his own, and
-	# the aggregate record has no grid to put them on until they have stopped.
-	if u._rally_pending:
+	# A rallied unit a man of which still pulls up from his flight: he runs on his own, and the
+	# aggregate record has no place to put him on until he has slowed.
+	if u.shedding_flight():
 		return false
 	# A horse unit riding a rout down: its riders are scattered after their runners
 	# (SoldierPursuitStep), off any place, and the aggregate record has none to put them on.
@@ -158,6 +158,7 @@ static func demote(u: Unit) -> void:
 	# And each routed man's or rider's chosen way: the aggregate record has no men to run.
 	u._sim_flight_dir = PackedVector2Array()
 	u._sim_chase_dir = PackedVector2Array()
+	u._sim_pulling_up = PackedByteArray()
 	u._render_dirty = true   # the render swaps to the aggregate (formation-grid) marks
 
 

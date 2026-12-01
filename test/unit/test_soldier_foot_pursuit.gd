@@ -9,6 +9,7 @@ func _unit(team: int, count: int, at: Vector2) -> Unit:
 	var u: Unit = Unit.new()
 	u.max_soldiers = count
 	u.team = team
+	u.uid = team
 	add_child_autofree(u)
 	u.position = at
 	u.seed_sim_soldiers()
@@ -38,9 +39,19 @@ func test_under_short_foot_break_off_once_the_runners_are_out_of_reach() -> void
 	assert_eq(UnitTargeting.current_target(f), pair[1], "in reach of them it fights on")
 	f._in_enemy_contact = false
 	assert_null(UnitTargeting.current_target(f), "out of reach it breaks off")
-	assert_null(f.target_enemy, "and takes up no routed unit again")
+	assert_null(f.target_enemy, "and does not take that rout up again")
 	f.target_enemy = pair[1]
 	f.is_cavalry = true
 	assert_eq(UnitTargeting.current_target(f), pair[1],
 			"horse ride the rout down whatever the reading")
+
+
+func test_under_short_foot_follow_a_target_that_routs_before_they_reach_it() -> void:
+	var pair: Array = _foot_after_a_rout()
+	var f: Unit = pair[0]
+	f.foot_pursuit = SoldierFootPursuit.Mode.SHORT
+	assert_eq(UnitTargeting.current_target(f), pair[1],
+			"a target that broke before the block closed is not one it has fought: it closes on")
+	f.target_enemy = null
+	assert_eq(UnitTargeting.current_target(f), pair[1], "and a rout it never fought may be taken up")
 

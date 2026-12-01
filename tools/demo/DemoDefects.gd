@@ -414,7 +414,7 @@ static func analyze(snapshots: Array) -> Dictionary:
 			if not series.has(uid):
 				series[uid] = {
 					"ticks": [], "engaged": [], "in_enemy_contact": [],
-					"moving": [], "routing": [], "rally_halting": [], "pursuing": [], "counts": [],
+					"moving": [], "routing": [], "rally_halting": [], "counts": [],
 					"formation": [], "frontage": [],
 					"last_reshape_tick": [], "last_redeal_tick": [], "anchor_held": [],
 					"nnd_min": [], "nnd_med": [], "facing_angle": [], "pos": [],
@@ -434,8 +434,6 @@ static func analyze(snapshots: Array) -> Dictionary:
 			s["routing"].append(String(u.get("state", "")) == "ROUTING")
 			# Absent from transcripts dumped before the field existed: false there.
 			s["rally_halting"].append(bool(u.get("rally_halting", false)))
-			# Absent from transcripts dumped before the field existed: false there.
-			s["pursuing"].append(bool(u.get("pursuing", false)))
 			s["counts"].append(bodies.size())
 			s["formation"].append(String(u.get("formation", "")))
 			s["frontage"].append(int(u.get("frontage", 0)))
@@ -450,9 +448,9 @@ static func analyze(snapshots: Array) -> Dictionary:
 			# read as an error. A dump without relations carries no edges and is not judged.
 			var spacing_now: float = float(u["motion_ref"]["formation_spacing"])
 			var rel = u["soldiers_full"].get("relations", {})
-			# A rider riding a runner down is off his place by design: the shape is read off the
-			# rest (DemoChasers), as it is not read at all while every rider rides (shape_mask).
-			var kept: Array = DemoChasers.drop(bodies, rel, u["soldiers_full"].get("chasing", []))
+			# A rider riding a runner down, or a rallied man still pulling up, is off his place by
+			# design: the shape is read off the rest (DemoChasers).
+			var kept: Array = DemoChasers.drop(bodies, rel, DemoChasers.off_place(u["soldiers_full"]))
 			var rd: Dictionary = DemoRelational.read(kept[0], kept[1],
 					spacing_now * MISSLOT_SETTLED_FRAC,
 					0.5 * float(u["motion_ref"].get("file_pitch", spacing_now)))
@@ -541,24 +539,6 @@ static func judged_mask(s: Dictionary) -> Array:
 		if ok and i + 1 < n and contact[i + 1]:
 			ok = false
 		mask.append(ok)
-	return mask
-
-
-## Which samples are judged for a formation's shape (blob, follow error, misslot, crossing
-## routes): judged_mask(), less the samples where every rider of the unit rides a router down
-## (SoldierPursuitStep.all_chasing, the dump's `pursuing`): each then chases the runner nearest
-## him, off any place, as a routed man runs off his, and the unit has no grid. While only some of
-## its riders chase, the rest keep their places, and the shape is judged. So are the samples
-## where a rallied unit's men still pull up from their flight (`rally_halting`,
-## Unit.shedding_flight): each slows along his own run, and the unit has
-## no grid until they have stopped. A transcript dumped before a field existed reads none.
-static func shape_mask(s: Dictionary) -> Array:
-	var mask: Array = judged_mask(s)
-	for key in ["pursuing", "rally_halting"]:
-		var off: Array = s.get(key, [])
-		for i in range(mini(mask.size(), off.size())):
-			if bool(off[i]):
-				mask[i] = false
 	return mask
 
 
@@ -693,18 +673,16 @@ static func _unit_verdicts(uid: int, s: Dictionary) -> Array:
 			"soldier_body_radius", spacing * 0.5))
 	var sprint: float = float(s["motion_ref"]["move_speed"])
 	var n: int = s["ticks"].size()
-	# Overlap: any single judged sample with two soldiers effectively co-located. Judged on a
-	# pursuing unit too: its riders chase runners off their places, but never ride through
-	# each other (SoldierBodies.standoff_free).
-	out.append(_sustained_verdict(uid, "overlap", s, "nnd_min",
-			two_bodies * OVERLAP_BODY_FRAC, judged_mask(s), 1))
-	var mask: Array = shape_mask(s)
+	var mask: Array = judged_mask(s)
 	var judged_relations: bool = int(s["edges"].max()) > 0
 
 	# Blob: median-neighbour compression, sustained -- bodies stacked well inside
 	# each other on median, floored at a pitch fraction for roomy-grid collapse.
 	out.append(_sustained_verdict(uid, "blob", s, "nnd_med",
 			maxf(two_bodies * BLOB_BODY_FRAC, spacing * BLOB_PITCH_FRAC), mask, MIN_SUSTAIN))
+	# Overlap: any single judged sample with two soldiers effectively co-located.
+	out.append(_sustained_verdict(uid, "overlap", s, "nnd_min",
+			two_bodies * OVERLAP_BODY_FRAC, mask, 1))
 	# The men against the men they follow (DemoRelational), judged only for a dump that
 	# carries relations. Follow error is the scramble/smear check: RMS error from the place
 	# behind each man's leader and from his interval to his dressing man, sustained. Pitch-based
@@ -719,14 +697,12 @@ static func _unit_verdicts(uid: int, s: Dictionary) -> Array:
 		out.append(_sustained_verdict(uid, "misslotted", s, "misslotted",
 				MISSLOT_MAX_FRAC, follow_error_mask(s, mask, true), MIN_SUSTAIN, true))
 
-	# Facing whipsaw while marching. A unit every rider of which rides a router down has no formed
-	# facing to judge: its facing is read off riders whose quarry scatters (SoldierPursuitStep).
+	# Facing whipsaw while marching.
 	var moving_angles: Array = []
 	var flutter_angles: Array = []
 	var flutter_ticks: Array = []
-	var pursuing: Array = s.get("pursuing", [])
 	for i in range(n):
-		if s["moving"][i] and not (i < pursuing.size() and bool(pursuing[i])):
+		if s["moving"][i]:
 			moving_angles.append(s["facing_angle"][i])
 			if not (bool(s["engaged"][i]) or bool(s["in_enemy_contact"][i])):
 				flutter_angles.append(s["facing_angle"][i])
@@ -935,6 +911,14 @@ static func expect_entry_error(e) -> String:
 		return ""
 	if str(e.get("field", "")) == "":
 		return "missing field"
+	if e.has("min") or e.has("max"):
+		# A bound claim ("past this line"): the reading at or above `min` and at or below `max`.
+		if e.has("value") or e.has("tol"):
+			return "a min/max entry takes no value or tol"
+		for key in ["min", "max"]:
+			if e.has(key) and not _is_bound_value(e.get(key)):
+				return "%s must be a number or an array of numbers and nulls" % key
+		return ""
 	if not e.has("value"):
 		return "missing value"
 	if e.has("tol"):
@@ -954,6 +938,19 @@ static func _is_numeric_value(v) -> bool:
 		return false
 	for x in v:
 		if not (x is float or x is int):
+			return false
+	return true
+
+
+## Whether `v` is a number, or a non-empty array of numbers and nulls (no bound on that component)
+## -- what a `min` or `max` can bound.
+static func _is_bound_value(v) -> bool:
+	if v is float or v is int:
+		return true
+	if not (v is Array) or (v as Array).is_empty():
+		return false
+	for x in v:
+		if not (x is float or x is int or x == null):
 			return false
 	return true
 
@@ -1169,7 +1166,10 @@ static func _slots_beyond_flanks(slots: Array, centre: Vector2, ref: Dictionary)
 ## Evaluate declared demo intent against a dumped transcript: each expectation is
 ## {tick: N or [lo, hi], uid, field, value} and passes when the named unit's dumped
 ## record field equals the value at that tick (or at ANY snapshot inside the range --
-## ranges express drift-tolerant claims like "engages between 780 and 840"). Returns
+## ranges express drift-tolerant claims like "engages between 780 and 840"). An entry with
+## `min` and/or `max` in place of `value` is a bound claim ("its westmost man stands west of
+## the block"): it passes when the reading, component by component, is at or above `min` and at
+## or below `max`, a null component or a missing key bounding nothing. Returns
 ## one verdict per expectation, shaped like analyze()'s own verdicts so callers gate
 ## the same way. A missing snapshot, unit, or field is a failure, not a skip: an
 ## expectation that cannot be checked is an authoring error the run must surface.
@@ -1192,7 +1192,8 @@ static func check_expectations(expects: Array, snapshots: Array) -> Array:
 			out.append(_check_absent(uid, lo, hi, when, snapshots))
 			continue
 		var field: String = str(e.get("field", ""))
-		var expected = e.get("value")
+		var bounded: bool = e.has("min") or e.has("max")
+		var expected = {"min": e.get("min"), "max": e.get("max")} if bounded else e.get("value")
 		var tol: float = float(e.get("tol", 0.0))
 		var probed := false
 		var passed := false
@@ -1213,7 +1214,8 @@ static func check_expectations(expects: Array, snapshots: Array) -> Array:
 						continue
 				probed = true
 				actual = value
-				if _values_match(expected, actual, tol):
+				if (bounded and _within_bounds(e.get("min"), e.get("max"), actual)) \
+						or (not bounded and _values_match(expected, actual, tol)):
 					passed = true
 			if passed:
 				break
@@ -1304,6 +1306,25 @@ static func _exempts_uid(entry: Dictionary, uid: int) -> bool:
 		if int(u) == uid:
 			return true
 	return false
+
+
+## Whether `actual` (a number, or an array of numbers read component by component) is at or above
+## `lo` and at or below `hi`, each null for no bound on that side.
+static func _within_bounds(lo, hi, actual) -> bool:
+	var vals: Array = actual if actual is Array else [actual]
+	for side in [-1, 1]:
+		var bound = lo if side < 0 else hi
+		if bound == null:
+			continue
+		var bs: Array = bound if bound is Array else [bound]
+		if bs.size() != vals.size():
+			return false
+		for i in range(vals.size()):
+			if not (vals[i] is float or vals[i] is int):
+				return false
+			if bs[i] != null and float(side) * (float(vals[i]) - float(bs[i])) > 0.0:
+				return false
+	return true
 
 
 static func _values_match(expected, actual, tol: float = 0.0) -> bool:

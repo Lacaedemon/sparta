@@ -5,20 +5,20 @@ extends RefCounted
 
 ## Each of `unit`'s riders riding a runner down (SoldierPursuitStep.chasing) strikes the routed men
 ## of any routed foe within his reach, as a fighting rank does (SoldierMelee.resolve_men), whatever
-## his unit's state. A rider in this tick's engaged pick (Unit.engaged_soldier_indices' cache)
-## strikes with the unit's melee pass instead (UnitCombat.strike), so he does not strike twice; the
-## two passes also share the unit's cooldown (Unit._attack_cd). Returns whether any rider struck,
-## so the caller arms the next cooldown.
+## his unit's state. The pass runs on the tick the unit's cooldown (Unit._attack_cd) comes round,
+## as its melee pass does (UnitCombat.strike); a rider that melee pass struck with this tick
+## (Unit._struck_men, the men in reach of a routed target, or the engaged pick against a formed one)
+## does not strike again, and every other rider with a runner in reach does. Returns whether any
+## rider struck, so the caller arms the next cooldown.
 static func strike(unit: Unit) -> bool:
 	if not SoldierPursuitStep.is_pursuing(unit) or unit._sim_soldier_pos.is_empty():
 		return false
-	var picked := PackedInt32Array()
-	if unit._engaged_indices_cache_frame == Engine.get_physics_frames() \
-			and unit._engaged_indices_cache_engaged:
-		picked = unit._engaged_indices_cache
+	var struck := PackedInt32Array()
+	if unit._struck_frame == Engine.get_physics_frames():
+		struck = unit._struck_men
 	var men := PackedInt32Array()
 	for i in range(unit._sim_soldier_pos.size()):
-		if SoldierPursuitStep.chasing(unit, i) and not picked.has(i):
+		if SoldierPursuitStep.chasing(unit, i) and not struck.has(i):
 			men.push_back(i)
 	if men.is_empty():
 		return false

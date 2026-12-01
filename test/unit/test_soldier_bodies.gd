@@ -937,10 +937,10 @@ func test_a_man_near_a_fighting_foe_man_is_in_the_press() -> void:
 	var probe := _make_unit(42, 2)
 	var reach: float = probe.soldier_reach()
 	var touching: float = probe.soldier_body_radius()   # nearer than the two bodies' radii
-	assert_almost_eq(_band_cut(Unit.State.FIGHTING, 1.5 * reach), 0.0, 0.001,
-		"an engaged foe man within twice the reach holds the pair in the press")
 	assert_almost_eq(_band_cut(Unit.State.IDLE, touching), 0.0, 0.001,
-		"so does one standing body to body with a man of the block")
+		"a foe man standing body to body with a man of the block holds the pair in the press")
+	assert_almost_eq(_band_cut(Unit.State.FIGHTING, touching), 0.0, 0.001,
+		"so does an engaged one")
 	assert_almost_eq(_band_cut(Unit.State.ROUTING, touching), 0.0, 0.001,
 		"and a routed man standing to fight")
 
@@ -957,8 +957,10 @@ func test_a_man_near_no_fighting_foe_man_is_walking_back() -> void:
 		"the block marching on him does not make him fight")
 	assert_almost_eq(_band_cut(Unit.State.ROUTING, probe.soldier_body_radius(), true), -5.0, 0.001,
 		"a routed man running fights no one, even body to body")
+	assert_almost_eq(_band_cut(Unit.State.FIGHTING, 1.5 * reach), -5.0, 0.001,
+		"an engaged foe man touching no body is not seen to fight: his block's pick is not his")
 	assert_almost_eq(_band_cut(Unit.State.FIGHTING, 2.0 * reach + d + 1.0), -5.0, 0.001,
-		"an engaged foe man past twice the reach presses no one")
+		"nor one past twice the reach")
 
 
 func test_same_unit_standoff_leaves_closing_speed_outside_the_contact_band() -> void:

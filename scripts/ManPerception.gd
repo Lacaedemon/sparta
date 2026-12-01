@@ -105,10 +105,27 @@ func perceive(unit: Unit, index: int, frame: int, routed_only: bool = false) -> 
 ## Whether man `index` of `unit` can see the point `target` this frame: within his sight and
 ## along his own line of sight (ManSight), as he sees a foe.
 func sees(unit: Unit, index: int, target: Vector2) -> bool:
-	var pos: Vector2 = unit._sim_soldier_pos[index]
-	var radius: float = sight_radius if sight_radius > 0.0 else unit.sight_range
-	return not _sight.is_empty() \
-			and Sight.line_of_sight(pos, radius, target, Sight.near(_sight, pos, radius))
+	return sees_from(sight_near(unit, index), unit, index, target)
+
+
+## The part of the sight rule that can touch man `index` of `unit`'s sightlines this frame
+## (ManSight.near), empty with no rule bound: read once for a man who looks at many points
+## (sees_from).
+func sight_near(unit: Unit, index: int) -> Dictionary:
+	if _sight.is_empty():
+		return {}
+	return Sight.near(_sight, unit._sim_soldier_pos[index], sight_of(unit))
+
+
+## sees(), with man `index`'s `near` rule (sight_near) already read.
+func sees_from(near: Dictionary, unit: Unit, index: int, target: Vector2) -> bool:
+	return not near.is_empty() \
+			and Sight.line_of_sight(unit._sim_soldier_pos[index], sight_of(unit), target, near)
+
+
+## The sight radius a man of `unit` sees by: sight_radius, or with none set the unit's own.
+func sight_of(unit: Unit) -> float:
+	return sight_radius if sight_radius > 0.0 else unit.sight_range
 
 
 func _public(r: Dictionary) -> Dictionary:

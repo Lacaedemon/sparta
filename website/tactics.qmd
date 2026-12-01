@@ -182,7 +182,9 @@ a little over two seconds after they break.
   so the block forms up out of the crowd
   rather than each man hunting through it for his old place.
   A man still running when his unit rallies cannot stop dead:
-  he pulls up at his own braking rate first, then walks to his place.
+  he pulls up along his run at his own braking rate,
+  and once he is down to a jog he walks to his place,
+  each man on his own, without waiting for the rest.
   The sources describe both ways of re-forming.
   Xenophon says the Spartans, even when thrown into disorder,
   fought on with whoever stood beside each man
@@ -266,11 +268,11 @@ returns to your control. (The regression guard for this behavior is
 ```
 
 The same recovery for a **Row-major** regiment.
-Its men pull up from their run on their own,
-and it re-forms where they come to rest:
+It re-forms where its men stand when it rallies:
 its grid is laid out at their centre, square to the way they were running,
 and each man is dealt the place nearest where he stands,
 row by row with the short rear rank dealt on its own.
+Each man pulls up from his run on his own and then walks to his place.
 :::
 
 ::: {#fig-square-rally-reform .demo}
@@ -286,7 +288,7 @@ row by row with the short rear rank dealt on its own.
 
 The same recovery once more, for a regiment holding **square**.
 A square keeps its own assignment of men to cells,
-so the rally deals the square's own cells from where the men come to rest,
+so the rally deals the square's own cells from where the men stand when it rallies,
 and the block forms up where it stands instead of each man hunting through it for his old cell.
 :::
 

@@ -169,6 +169,9 @@ var _cached_combat_profile: Dictionary = {}
 # How far this unit, if foot, follows a rout it has broken (SoldierFootPursuit.Mode: FOLLOW, the
 # sim's choice, or SHORT, breaking off once the runners are out of reach, Thucydides 5.73.4).
 @export var foot_pursuit: int = SoldierFootPursuit.Mode.FOLLOW
+# The uids of the enemy units this unit has stood in contact with while they were its target
+# (SoldierFootPursuit.note_contact): under SHORT a foot unit breaks off only a rout it has fought.
+var _fought_uids: PackedInt32Array = PackedInt32Array()
 # Whether this unit, if horse, rides a rout down only under an order to (SoldierTakeUp.Mode:
 # ORDERED, the default) or whenever its riders see routed men off HOLD (ON_SIGHT); both the
 # sim's inference, the sources reached being silent.
@@ -1864,12 +1867,15 @@ var _sim_chase_dir: PackedVector2Array = PackedVector2Array()
 # with the bodies: cleared and filled by SoldierTouch.mark before the bodies step (SoldierPress
 # reads it); empty for a unit with no enemy body near its own.
 var _sim_touching_foe: PackedByteArray = PackedByteArray()
-# True from a rally until its grid is laid out where its men have pulled up
-# (_reform_where_men_stand): while it holds, each man still running slows on his own
-# (SoldierBodies.pull_up_rallied) and `position` reads the men, as for a router. Set by _rally for a
-# close-tier unit; cleared when the grid is laid out (_reform_where_men_stand: once the men have
-# pulled up, or at once on a fresh order) and by _rout.
-var _rally_pending: bool = false
+# The men the unit's melee pass struck with (UnitCombat.strike) on the physics frame
+# _struck_frame, so the pursuit's pass that tick (SoldierPursuitStrike) gives none a second blow.
+var _struck_men: PackedInt32Array = PackedInt32Array()
+var _struck_frame: int = -1
+# Per man, 1 while he still pulls up from his flight after a rally, index-aligned with the bodies
+# (SoldierBodies.pull_up): he slows along his own run at his braking rate until his own speed is
+# under a jog, and from then walks to his place. Filled by _rally for a close-tier unit, emptied by
+# _rout; SoldierMelee.reap trims a dead man's entry.
+var _sim_pulling_up: PackedByteArray = PackedByteArray()
 var team_color: Color = Color.WHITE
 # Collision footprint for _separate(); assigned per type in _ready().
 var separation_radius: float = SEPARATION_RADIUS_INFANTRY
@@ -2055,9 +2061,13 @@ func _physics_process(delta: float) -> void:
 	_facing_turn_step = 0.0
 
 	_think(delta)
-	# A unit riding a router down strikes the runners its men reach (SoldierPursuitStrike.strike).
+	# A unit riding a router down strikes the runners its men reach (SoldierPursuitStrike.strike):
+	# when its cooldown comes round, or on the tick its melee pass struck, with the riders that pass
+	# did not strike with.
 	var strike_t0: int = Time.get_ticks_usec()
-	if _attack_cd <= 0.0 and SoldierPursuitStrike.strike(self):
+	var melee_struck: bool = _struck_frame == Engine.get_physics_frames()
+	if (_attack_cd <= 0.0 or melee_struck) and SoldierPursuitStrike.strike(self) \
+			and not melee_struck:
 		_start_attack_cd(melee_attack_interval())
 	SoldierFlight.work_usec += Time.get_ticks_usec() - strike_t0
 	_advance_grid_lag(delta)
@@ -2184,8 +2194,6 @@ func _tick_idle_coast(delta: float) -> void:
 ## makes `order` current immediately. Mirrors the legacy "a fresh order discards the queued
 ## route" rule (see Battle._apply_order_cmd).
 func set_current_order(order: Order) -> void:
-	if _rally_pending:
-		_reform_where_men_stand()   # an order re-forms a rallying unit at once, where it stands
 	_interrupt_current_order()
 	var q: Array[Order] = []
 	if order != null:
@@ -3939,11 +3947,17 @@ func idle_brake_rate() -> float:
 	return arrival_brake_rate()
 
 
-## Whether this rallied unit's men are still pulling up from their flight
-## (SoldierBodies.pull_up_rallied), before its grid is laid out where they stop. A readout for
-## the state dump, whose speed check allows such men the flee pace they are shedding.
+## Whether man `i` of this rallied unit still pulls up from his flight (SoldierBodies.pull_up).
+func pulling_up(i: int) -> bool:
+	return i < _sim_pulling_up.size() and _sim_pulling_up[i] != 0
+
+
+## Whether any man of this rallied unit still pulls up from his flight (SoldierBodies.pull_up).
+## A readout for the state dump, whose speed check allows such men the flee pace they are
+## shedding, and for the tier switch (TierTransition.can_demote), which has no grid place to put a
+## running man on.
 func shedding_flight() -> bool:
-	return _rally_pending and state != State.ROUTING
+	return _sim_pulling_up.has(1) and state != State.ROUTING
 
 
 ## Whether the current order is a genuine click-count-driven run/sprint MOVE -- too urgent
@@ -11453,7 +11467,7 @@ func _rout() -> void:
 	# frozen through the rout and coast the rallied unit off along it on its first idle tick.
 	_approach_velocity = Vector2.ZERO
 	_current_speed = 0.0
-	_rally_pending = false
+	_sim_pulling_up = PackedByteArray()
 	_sim_flight_dir = PackedVector2Array()
 	_sim_chase_dir = PackedVector2Array()
 	state = State.ROUTING
@@ -11640,9 +11654,9 @@ func _can_rally() -> bool:
 ## Recover from a rout: the unit reforms under the player's control at low,
 ## fragile morale and rejoins the fightable units -- the inverse of the state/group
 ## changes _rout() made. It can be re-ordered, and can break again, from here.
-## Each man first pulls up from his run on his own, at his braking rate
-## (SoldierBodies.pull_up_rallied), and the unit re-forms where they come to rest
-## (_reform_where_men_stand); a fresh order re-forms it at once.
+## The unit's grid is laid at once where its men stand (_reform_where_men_stand), and each man
+## pulls up from his run on his own, at his braking rate, until his own speed is under a jog, then
+## walks to his place (SoldierBodies.pull_up).
 func _rally() -> void:
 	state = State.IDLE
 	# Keep whatever nerve the unit steadied to while fleeing, but never below the fragile
@@ -11650,9 +11664,13 @@ func _rally() -> void:
 	morale = maxf(morale, RALLY_MORALE)
 	_rout_timer = 0.0
 	_far_flee_pace = 0.0
-	# A close-tier unit's men pull up from their run on their own before it re-forms; a far-tier
-	# unit has no men to pull up, and its aggregate flight stops where it rallies.
-	_rally_pending = tier != FormationTier.FAR
+	# A close-tier unit's men pull up from their run each on his own; a far-tier unit has no men to
+	# pull up, and its aggregate flight stops where it rallies.
+	if tier != FormationTier.FAR:
+		_reform_where_men_stand()
+		_sim_pulling_up = PackedByteArray()
+		_sim_pulling_up.resize(_sim_soldier_pos.size())
+		_sim_pulling_up.fill(1)
 	# The orders queue (route legs included) was already dropped by _rout()'s
 	# clear_orders(), so a rallied unit reforms with no orders.
 	remove_from_group("routers")
@@ -11661,15 +11679,15 @@ func _rally() -> void:
 
 
 ## Lay a rallied unit's grid out where its men stand: square to the heading they face, which
-## couple() read off them while they ran and pulled up, at their centroid, where couple() left
-## `position`. The re-deal is stamped (_last_redeal_tick), so the demo defect scan judges the men's
-## walk to their places as a transit, and it arms the standoff settle window as every other re-slot
-## does, so the men walking to their places keep apart by the same body contact
+## couple() read off them while they ran, at their centroid, where couple() left `position`. The
+## re-deal is stamped (_last_redeal_tick), so the demo defect scan judges the men's walk to their
+## places as a transit, and it arms the standoff settle window as every other re-slot does, so the
+## men walking to their places keep apart by the same body contact
 ## (SoldierBodies._separate_same_unit). With rally_deal STAND each man is then dealt the place
 ## nearest where he stands (deal_slots_where_men_stand); with OWN each keeps his own place in his
 ## own file.
+## TODO(#1954): a unit that falls in on its own men, rather than on a grid laid while they still run.
 func _reform_where_men_stand() -> void:
-	_rally_pending = false
 	_sim_flight_dir = PackedVector2Array()
 	_sim_chase_dir = PackedVector2Array()
 	_fold_grid_lag()
@@ -12538,7 +12556,8 @@ func to_snapshot_dict() -> Dictionary:
 		"line_index": line_index,
 		"withdrawal_peeling": _withdrawal_peeling,
 		"separation_velocity": _separation_velocity,
-		"far_flee_pace": _far_flee_pace, "rally_pending": _rally_pending,
+		"far_flee_pace": _far_flee_pace, "sim_pulling_up": _sim_pulling_up.duplicate(),
+		"fought_uids": _fought_uids.duplicate(),
 		"sim_flight_dir": _sim_flight_dir.duplicate(),
 		"sim_chase_dir": _sim_chase_dir.duplicate(),
 		"body_march_ff_prev": _body_march_ff_prev, "body_march_orderly": _body_march_orderly,
@@ -12823,7 +12842,8 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	_withdrawal_peeling = bool(d.get("withdrawal_peeling", _withdrawal_peeling))
 	_separation_velocity = d.get("separation_velocity", _separation_velocity)
 	_far_flee_pace = float(d.get("far_flee_pace", _far_flee_pace))
-	_rally_pending = bool(d.get("rally_pending", _rally_pending))
+	_sim_pulling_up = PackedByteArray(d.get("sim_pulling_up", PackedByteArray()))
+	_fought_uids = PackedInt32Array(d.get("fought_uids", PackedInt32Array()))
 	_sim_flight_dir = PackedVector2Array(d.get("sim_flight_dir", PackedVector2Array()))
 	_sim_chase_dir = PackedVector2Array(d.get("sim_chase_dir", PackedVector2Array()))
 	_body_march_ff_prev = d.get("body_march_ff_prev", _body_march_ff_prev)

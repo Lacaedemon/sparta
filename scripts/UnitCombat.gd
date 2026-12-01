@@ -148,10 +148,16 @@ static func strike(u: Unit, enemy: Unit) -> void:
 			# A routed unit's men run where they will: the men with a runner in reach strike.
 			var t0: int = Time.get_ticks_usec()
 			var routed: Array[Unit] = [enemy]
-			SoldierMelee.resolve_men(u, SoldierRoutReach.men_in_reach(u, enemy), routed)
+			u._struck_men = SoldierRoutReach.men_in_reach(u, enemy)
+			SoldierMelee.resolve_men(u, u._struck_men, routed)
 			SoldierFlight.work_usec += Time.get_ticks_usec() - t0
 		else:
 			u.resolve_soldier_melee(enemy)
+			# The men resolve_soldier_melee struck with, read only for a unit whose riders the
+			# pursuit's pass may also strike with this tick (SoldierPursuitStrike).
+			u._struck_men = u.engaged_soldier_indices(u._sim_soldier_pos.size()) \
+					if SoldierPursuitStep.is_pursuing(u) else PackedInt32Array()
+		u._struck_frame = Engine.get_physics_frames()
 		u._approach_velocity = Vector2.ZERO   # spend the charge on this contact strike
 		Sfx.play(&"hit")
 		return

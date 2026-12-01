@@ -1,13 +1,11 @@
 class_name SoldierPress
 extends RefCounted
 ## Which men of a block stand in the press of a fight: within a given distance of an enemy man who
-## fights. He fights when he is one of the men his block's melee strikes with this tick
-## (Unit.engaged_soldier_indices: a pick its melee makes only while the block is engaged, a unit
-## state; see prepare for which picks count), or when, standing and not running, his body touches
-## an enemy body (Unit._sim_touching_foe, which SoldierTouch.mark fills: an enemy body within the
-## two bodies' radii, whatever his unit's state or his place). So a foe man pressing a flank
-## fights, whichever block his own is set against; a foe man only passing within weapon's reach of
-## the block does not; and a running man (Unit._sim_flight_dir) fights no one.
+## fights. He fights when, not running, his body touches an enemy body (Unit._sim_touching_foe,
+## which SoldierTouch.mark fills: an enemy body within the two bodies' radii, whatever his unit's
+## state or his place). So a foe man pressing a flank fights, whichever block his own is set
+## against; a foe man only passing within weapon's reach of the block does not; and a running man
+## (Unit._sim_flight_dir) fights no one.
 ## Battle files the fighting men once a tick before the bodies step (prepare); a test that rebuilds
 ## the field within one frame calls reset(), and an ask with nothing filed this frame files then.
 
@@ -43,13 +41,9 @@ static func _build(unit: Unit) -> void:
 		prepare(tree.get_nodes_in_group("units") + tree.get_nodes_in_group("routers"))
 
 
-## File this tick's fighting close-tier men of `units` by team and cell: the touching men, and the
-## engaged men of each block whose pick one of this tick's passes before the bodies step made
-## (Unit.engaged_soldier_indices' cache, filled by SoldierSteering, SoldierMeleeStandoff and
-## SoldierEncirclement as they need it). A block none of them asked counts its touching men only:
-## making its pick here as well (measured 2026-11-19) brought back general-doctrine-reserves'
-## 1.34 wu overlap, and counting an engaged man only within his own reach moved last-unit-rally's
-## breaks (seed 0 at 1192 against main's 976).
+## File this tick's fighting close-tier men of `units` by team and cell: each man whose own body
+## touches an enemy body (Unit._sim_touching_foe), and who is not running. What a man sees of a foe
+## man is that foe's body against his own, not which men the foe's block picked to strike with.
 static func prepare(units: Array) -> void:
 	_frame = Engine.get_physics_frames()
 	_cells = {}
@@ -58,10 +52,6 @@ static func prepare(units: Array) -> void:
 		reach_max = maxf(reach_max, u.soldier_reach())
 	_cell = 2.0 * reach_max
 	for u: Unit in units:
-		if u.tier != FormationTier.FAR and u._engaged_indices_cache_frame == _frame \
-				and u._engaged_indices_cache_engaged:
-			for j in u._engaged_indices_cache:
-				_file(u, j)
 		for j in range(u._sim_touching_foe.size()):
 			if u._sim_touching_foe[j] == 1 \
 					and (j >= u._sim_flight_dir.size() or u._sim_flight_dir[j] == Vector2.ZERO):

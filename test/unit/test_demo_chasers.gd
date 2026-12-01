@@ -21,3 +21,9 @@ func test_with_no_chaser_the_men_are_judged_as_they_stand() -> void:
 	assert_eq(out[0], pos)
 	assert_eq(out[1], rel)
 	assert_eq(DemoChasers.drop(pos, rel, [])[0], pos, "a dump before the field existed reads none")
+
+
+func test_a_rider_riding_off_and_a_man_still_pulling_up_are_both_off_their_places() -> void:
+	assert_eq(DemoChasers.off_place({"chasing": [1, 0, 0], "pulling_up": [0, 0, 1]}), [1, 0, 1])
+	assert_eq(DemoChasers.off_place({"chasing": [0, 1]}), [0, 1], "a dump without pull-ups")
+	assert_eq(DemoChasers.off_place({}), [], "a dump before either field existed reads none")

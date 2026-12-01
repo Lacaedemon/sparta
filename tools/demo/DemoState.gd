@@ -373,12 +373,6 @@ static func unit_record(u: Node, order_mode_names: Dictionary, speed_scale: floa
 		# DemoDefects' speed ceiling then allows them the flee pace they are still running at,
 		# as for a router.
 		"rally_halting": u.shedding_flight(),
-		# True while every rider of the unit rides a router down (SoldierPursuitStep.all_chasing):
-		# each chases the runner nearest him, off any place, and the unit has no grid, so
-		# DemoDefects judges no formation shape on it then, as for a router, though it still judges
-		# two of its men on one spot. While only some ride, the rest keep their places and the
-		# shape is judged.
-		"pursuing": SoldierPursuitStep.all_chasing(u, u._sim_soldier_pos.size()),
 		"soldiers": u.soldiers,
 		"current_speed": round_to(u._current_speed, 1),
 		"current_speed_mps": mps(u._current_speed, WorldScaleRef.WU_PER_M, speed_scale),
@@ -512,10 +506,13 @@ static func soldier_arrays(u: Node) -> Dictionary:
 		broken.append(int(b))
 	# 1 for a rider riding a runner down (SoldierPursuitStep.chasing): off his place by design, so
 	# DemoDefects leaves him out of the shape it judges (DemoChasers).
+	# So is a rallied man still pulling up from his flight (Unit.pulling_up).
 	var chasing: Array = []
+	var pulling_up: Array = []
 	for i in range(u._sim_soldier_pos.size()):
 		chasing.append(1 if i < u._sim_chase_dir.size() and u._sim_chase_dir[i] != Vector2.ZERO
 				else 0)
+		pulling_up.append(1 if u.pulling_up(i) else 0)
 	return {
 		"pos": positions,
 		"facing": facings,
@@ -525,6 +522,7 @@ static func soldier_arrays(u: Node) -> Dictionary:
 		"stamina": rounded_floats(u._sim_soldier_stamina),
 		"broken": broken,
 		"chasing": chasing,
+		"pulling_up": pulling_up,
 		"relations": relations(u),
 	}
 
