@@ -816,7 +816,8 @@ func _standoff_push_on_first_of_pair(d: float, v0: Vector2, v1: Vector2,
 		foe._sim_soldier_pos[0] = foe.position
 		foe.state = foe_state
 		foe.engaged_soldier_indices(1)   # as its melee picks them, each tick it fights
-		SoldierFightingMen.remember(foe)   # and saves the pick at the end of its tick
+		SoldierFightingMen.remember(foe)   # and saves the pick at the end of its tick,
+		foe._fighting_tick = SoldierFlight.tick - 1   # as though on the battle tick before this one
 		if foe_running:
 			foe._sim_flight_dir = PackedVector2Array([Vector2.UP])
 		elif foe_gap <= u.soldier_body_radius() + foe.soldier_body_radius():

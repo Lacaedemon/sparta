@@ -22,6 +22,32 @@ func _pressed(unit: Unit) -> bool:
 	return SoldierPress.mask(unit, want)[0] == 1
 
 
+var _tick_was: int = 0
+
+
+func before_each() -> void:
+	_tick_was = SoldierFlight.tick
+	SoldierFlight.tick = 10   # the battle tick these tests run on
+
+
+func after_each() -> void:
+	SoldierFlight.tick = _tick_was
+
+
+## As though `foe`'s melee picked `men` on the battle tick before this one.
+func _fought_last_tick(foe: Unit, men: PackedInt32Array) -> void:
+	foe._fighting_men = men
+	foe._fighting_tick = SoldierFlight.tick - 1
+
+
+## The foe's pick of this tick, as his own tick's end saves it (SoldierFightingMen.remember).
+func _foe_runs_his_tick(foe: Unit) -> void:
+	foe.target_enemy = _unit(0, AT + Vector2(5000, 0))
+	foe.state = Unit.State.FIGHTING
+	foe.engaged_soldier_indices(foe._sim_soldier_pos.size())
+	SoldierFightingMen.remember(foe)
+
+
 func test_a_foe_man_who_fought_last_tick_presses_a_man_within_his_reach() -> void:
 	var ours := _unit(0, AT)
 	var foe := _unit(1, AT + Vector2(0.5 * ours.soldier_reach(), 0))
@@ -29,11 +55,29 @@ func test_a_foe_man_who_fought_last_tick_presses_a_man_within_his_reach() -> voi
 	foe.state = Unit.State.FIGHTING
 	foe.engaged_soldier_indices(1)   # this tick's pick, which the press never reads
 	assert_false(_pressed(ours), "this tick's pick is not what a man next to him sees")
-	SoldierFightingMen.remember(foe)   # the end of the foe's tick saves the pick for the next
-	assert_eq(foe._fighting_men, PackedInt32Array([0]), "his pick is saved")
+	_fought_last_tick(foe, PackedInt32Array([0]))
 	assert_true(_pressed(ours), "a foe man who fought last tick, within his reach, presses him")
 	foe._sim_soldier_pos[0] = AT + Vector2(ours.soldier_reach() + 1.0, 0)
 	assert_false(_pressed(ours), "past his reach he does not")
+
+
+func test_the_press_reads_the_same_last_tick_whichever_unit_ran_first() -> void:
+	var ours := _unit(0, AT)
+	var foe := _unit(1, AT + Vector2(0.5 * ours.soldier_reach(), 0))
+	_fought_last_tick(foe, PackedInt32Array([0]))
+	var before: bool = _pressed(ours)   # our unit runs before the foe's this tick
+	_foe_runs_his_tick(foe)   # the foe runs his tick: this tick's pick saved
+	assert_eq(foe._fighting_tick, SoldierFlight.tick, "setup: the foe saved this tick's pick")
+	var after: bool = _pressed(ours)   # our unit runs after the foe's
+	assert_true(before, "setup: he fought last tick")
+	assert_eq(after, before, "the press reads last tick's pick either way")
+	_fought_last_tick(foe, PackedInt32Array())   # the foe did not fight last tick
+	before = _pressed(ours)
+	_foe_runs_his_tick(foe)   # but fights this one
+	assert_false(before, "setup: nobody fought last tick")
+	assert_eq(_pressed(ours), before, "this tick's pick waits for the next tick either way")
+	SoldierFlight.tick += 1
+	assert_true(_pressed(ours), "and on the next tick it is last tick's")
 
 
 func test_a_foe_body_touching_his_own_presses_him() -> void:
@@ -47,7 +91,7 @@ func test_a_foe_body_touching_his_own_presses_him() -> void:
 func test_a_running_man_presses_no_one() -> void:
 	var ours := _unit(0, AT)
 	var foe := _unit(1, AT + Vector2(0.5 * ours.soldier_reach(), 0))
-	foe._fighting_men = PackedInt32Array([0])
+	_fought_last_tick(foe, PackedInt32Array([0]))
 	foe._sim_flight_dir = PackedVector2Array([Vector2.RIGHT])
 	assert_false(_pressed(ours), "running, he fights no one")
 	foe._sim_flight_dir[0] = Vector2.ZERO
@@ -56,27 +100,31 @@ func test_a_running_man_presses_no_one() -> void:
 	assert_false(_pressed(ours), "a dead man presses no one")
 
 
-func test_last_tick_s_fighting_men_survive_a_snapshot_and_answer_alike() -> void:
+func test_the_fighting_men_buffers_survive_a_snapshot_and_answer_alike() -> void:
 	var ours := _unit(0, AT)
 	var foe := _unit(1, AT + Vector2(0.5 * ours.soldier_reach(), 0))
-	foe._fighting_men = PackedInt32Array([0])
+	_fought_last_tick(foe, PackedInt32Array([0]))
+	_foe_runs_his_tick(foe)   # both buffers hold a pick
 	var before: bool = _pressed(ours)
 	var d: Dictionary = foe.to_snapshot_dict()
 	remove_child(foe)
 	foe.queue_free()
 	var restored := _unit(1, AT + Vector2(0.5 * ours.soldier_reach(), 0))
 	restored.apply_snapshot_dict(d)
-	assert_eq(restored._fighting_men, PackedInt32Array([0]), "the saved pick is restored")
+	assert_eq(restored._fighting_men_prev, PackedInt32Array([0]), "last tick's pick is restored")
+	assert_eq(restored._fighting_tick, SoldierFlight.tick, "with the tick it was saved on")
 	assert_true(before, "setup: he was in the press")
 	assert_eq(_pressed(ours), before, "and the press answers as before the restore")
 
 
-func test_reap_shifts_the_fighting_men_with_the_bodies() -> void:
+func test_reap_shifts_both_fighting_men_buffers_with_the_bodies() -> void:
 	var u := _unit(0, AT, 3)
 	u._fighting_men = PackedInt32Array([0, 1, 2])
+	u._fighting_men_prev = PackedInt32Array([1, 2])
 	u._sim_soldier_hp[1] = 0.0
 	SoldierMelee.reap(u, null)
 	assert_eq(u._fighting_men, PackedInt32Array([0, 1]), "the fallen man drops, the next steps down")
+	assert_eq(u._fighting_men_prev, PackedInt32Array([1]), "in last tick's pick as well")
 
 
 func test_touch_marks_every_man_whose_body_touches_a_foe_wherever_he_stands() -> void:

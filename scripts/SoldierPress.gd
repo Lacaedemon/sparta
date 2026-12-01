@@ -3,9 +3,9 @@ extends RefCounted
 ## Which men of a block stand in the press of a fight, by what each man sees of the foe men next to
 ## him: a foe body touching his own (Unit._sim_touching_foe, which SoldierTouch.mark fills), or a foe
 ## man who fought last tick standing within his reach. A foe man fought last tick when he was one of
-## the men his block's melee picked to strike with (Unit._fighting_men, which each unit saves at the
-## end of its own tick, SoldierFightingMen.remember), so the answer does not hang on which pass this tick happens to
-## make the pick first. A running man (Unit._sim_flight_dir) fights no one.
+## the men his block's melee picked to strike with on the previous battle tick
+## (SoldierFightingMen.last_tick), so the answer does not hang on which unit or pass runs first this
+## tick. A running man (Unit._sim_flight_dir) fights no one.
 ## Battle files the fighting men once a tick before the bodies step (prepare); a test that rebuilds
 ## the field within one frame calls reset(), and an ask with nothing filed this frame files then.
 
@@ -45,8 +45,8 @@ static func _build(unit: Unit) -> void:
 		prepare(tree.get_nodes_in_group("units") + tree.get_nodes_in_group("routers"))
 
 
-## File the men of `units` who fought last tick (Unit._fighting_men), by team and cell, leaving
-## out a man now running.
+## File the men of `units` who fought on the previous battle tick (SoldierFightingMen.last_tick),
+## by team and cell, leaving out a man now running.
 static func prepare(units: Array) -> void:
 	_frame = Engine.get_physics_frames()
 	_cells = {}
@@ -55,7 +55,7 @@ static func prepare(units: Array) -> void:
 		reach_max = maxf(reach_max, u.soldier_reach())
 	_cell = reach_max
 	for u: Unit in units:
-		for j in u._fighting_men:
+		for j in SoldierFightingMen.last_tick(u):
 			if j >= u._sim_flight_dir.size() or u._sim_flight_dir[j] == Vector2.ZERO:
 				_file(u, j)
 

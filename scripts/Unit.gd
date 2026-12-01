@@ -1871,9 +1871,12 @@ var _sim_touching_foe: PackedByteArray = PackedByteArray()
 # _struck_frame, so the pursuit's pass that tick (SoldierPursuitStrike) gives none a second blow.
 var _struck_men: PackedInt32Array = PackedInt32Array()
 var _struck_frame: int = -1
-# The men this unit's melee picked to strike with on its last tick (SoldierFightingMen.remember, at the
-# end of _physics_process), which a foe man next to one of them sees fighting (SoldierPress).
+# The men this unit's melee picked to strike with, saved at the end of its _physics_process per
+# battle tick (SoldierFightingMen): the pick of battle tick _fighting_tick, and the one of the tick
+# before it. A foe man next to one of them sees him fighting (SoldierPress).
 var _fighting_men: PackedInt32Array = PackedInt32Array()
+var _fighting_men_prev: PackedInt32Array = PackedInt32Array()
+var _fighting_tick: int = -1
 # Per man, 1 while he still pulls up from his flight after a rally, index-aligned with the bodies
 # (SoldierBodies.pull_up): he slows along his own run at his braking rate until his own speed is
 # under a jog, and from then walks to his place. Filled by _rally for a close-tier unit, emptied by
@@ -11473,6 +11476,7 @@ func _rout() -> void:
 	_current_speed = 0.0
 	_sim_pulling_up = PackedByteArray()
 	_fighting_men = PackedInt32Array()   # a routed man fights only when cornered (SoldierBreakOut)
+	_fighting_men_prev = PackedInt32Array()
 	_sim_flight_dir = PackedVector2Array()
 	_sim_chase_dir = PackedVector2Array()
 	state = State.ROUTING
@@ -12601,6 +12605,7 @@ func to_snapshot_dict() -> Dictionary:
 		"separation_velocity": _separation_velocity,
 		"far_flee_pace": _far_flee_pace, "sim_pulling_up": _sim_pulling_up.duplicate(),
 		"fought_uids": _fought_uids.duplicate(), "fighting_men": _fighting_men.duplicate(),
+		"fighting_men_prev": _fighting_men_prev.duplicate(), "fighting_tick": _fighting_tick,
 		"sim_flight_dir": _sim_flight_dir.duplicate(),
 		"sim_chase_dir": _sim_chase_dir.duplicate(),
 		"body_march_ff_prev": _body_march_ff_prev, "body_march_orderly": _body_march_orderly,
@@ -12888,6 +12893,8 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	_sim_pulling_up = PackedByteArray(d.get("sim_pulling_up", PackedByteArray()))
 	_fought_uids = PackedInt32Array(d.get("fought_uids", PackedInt32Array()))
 	_fighting_men = PackedInt32Array(d.get("fighting_men", PackedInt32Array()))
+	_fighting_men_prev = PackedInt32Array(d.get("fighting_men_prev", PackedInt32Array()))
+	_fighting_tick = int(d.get("fighting_tick", -1))
 	_sim_flight_dir = PackedVector2Array(d.get("sim_flight_dir", PackedVector2Array()))
 	_sim_chase_dir = PackedVector2Array(d.get("sim_chase_dir", PackedVector2Array()))
 	_body_march_ff_prev = d.get("body_march_ff_prev", _body_march_ff_prev)

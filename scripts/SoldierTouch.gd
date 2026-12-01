@@ -42,6 +42,8 @@ static func mark(units: Array) -> void:
 		var by_cell: Dictionary = _cells.get_or_add(u.team, {})
 		var r: float = u.soldier_body_radius()
 		var hp: PackedFloat32Array = u._sim_soldier_hp
+		# TODO(#1996): a man is a runner by what he does, not by his regiment's state (the flight
+		# ways are kept only while his regiment routs).
 		var ways: PackedVector2Array = u._sim_flight_dir
 		for i in range(u._sim_soldier_pos.size()):
 			var q: Vector2 = u._sim_soldier_pos[i]
