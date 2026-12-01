@@ -656,7 +656,7 @@ func test_a_casualty_keeps_last_ticks_standing_lined_up() -> void:
 	assert_eq(u._explicatio_seen_at, last, "and where each stood on the last tick")
 	assert_eq(u._explicatio_word_passed, word, "and who had passed the word back")
 	assert_eq(u._explicatio_pressed, pressed, "and who was pressed")
-	for key in ["seen_at", "word", "pressed"]:
+	for key in ["seen_at", "word", "pressed", "following"]:
 		var men = read[key]
 		men.remove_at(0)
 		assert_eq(u._explicatio_last_tick()[key], men, "and this frame's reading of the last tick")

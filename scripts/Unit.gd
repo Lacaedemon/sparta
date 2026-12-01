@@ -6644,24 +6644,26 @@ func _explicatio_seen(count: int) -> Dictionary:
 
 
 ## What each man of the drill under way showed on the last tick, as the men behind him read it
-## this tick: where he stood ("seen_at"), whether he had passed the word back ("word") and whether
-## another regiment pressed him ("pressed"). Taken from _explicatio_seen_at,
-## _explicatio_word_passed and _explicatio_pressed on the first read of each physics frame, before
-## this tick writes them, so a second refresh in the same frame (a casualty changes the count)
-## reads the same last tick and not this one (_explicatio_memory).
+## this tick: where he stood ("seen_at"), whether he had passed the word back ("word"), whether
+## another regiment pressed him ("pressed") and whether he still followed ("following"). Taken
+## from _explicatio_seen_at, _explicatio_word_passed, _explicatio_pressed and
+## _explicatio_following on the first read of each physics frame, before this tick writes them, so
+## a second refresh in the same frame (a casualty changes the count) reads the same last tick and
+## not this one (_explicatio_memory).
 func _explicatio_last_tick() -> Dictionary:
 	var frame: int = Engine.get_physics_frames()
 	if int(_explicatio_memory.get("frame", -1)) != frame:
 		_explicatio_memory = {"frame": frame, "seen_at": _explicatio_seen_at.duplicate(),
 				"word": _explicatio_word_passed.duplicate(),
-				"pressed": _explicatio_pressed.duplicate()}
+				"pressed": _explicatio_pressed.duplicate(),
+				"following": _explicatio_following.duplicate()}
 	return _explicatio_memory
 
 
 ## Close man `i`'s entries up out of this frame's reading of the last tick (_explicatio_last_tick)
 ## when he falls (SoldierMelee.reap), so a refresh later in the frame lines up with the men left.
 func explicatio_memory_drop(i: int) -> void:
-	for key in ["seen_at", "word", "pressed"]:
+	for key in ["seen_at", "word", "pressed", "following"]:
 		if not _explicatio_memory.has(key):
 			continue
 		var men = _explicatio_memory[key]
@@ -6741,7 +6743,9 @@ func _refresh_explicatio_follow(count: int) -> bool:
 	var clear: float = explicatio_lane_clear()
 	var reach: float = maxf(rank_pitch_wu(), clear)
 	var cells: Dictionary = _explicatio_cells(bodies, reach)
-	var lined_up: bool = _explicatio_following.size() == count
+	# Who of his lane followed as the tick began, however often the frame refreshes.
+	var was_following: PackedByteArray = _explicatio_last_tick()["following"]
+	var lined_up: bool = was_following.size() == count
 	for i in range(count):
 		var f: int = _sim_soldier_file[i]
 		if UnitFormation.explicatio_file_stays(f, _explicatio_lane_split, _explicatio_inward) \
@@ -6763,7 +6767,7 @@ func _refresh_explicatio_follow(count: int) -> bool:
 		_explicatio_lanes[i] = lane
 		var moving: bool = not lined_up
 		for j in lane:
-			if lined_up and _explicatio_following[j] == 1:
+			if lined_up and was_following[j] == 1:
 				moving = true
 		_explicatio_shut[i] = 0 if moving else 1
 	return true
@@ -6836,7 +6840,9 @@ func _refresh_duplicatio_follow(count: int) -> bool:
 	_explicatio_shut.fill(0)
 	var clear: float = explicatio_lane_clear()
 	var cells: Dictionary = _explicatio_cells(bodies, maxf(rank_pitch_wu(), clear))
-	var lined_up: bool = _explicatio_following.size() == count
+	# Who of his way followed as the tick began, however often the frame refreshes.
+	var was_following: PackedByteArray = _explicatio_last_tick()["following"]
+	var lined_up: bool = was_following.size() == count
 	for i in range(count):
 		var front: Vector2 = fronts[i].normalized()
 		var right: Vector2 = SoldierFollow.right_of(front)
@@ -6852,7 +6858,7 @@ func _refresh_duplicatio_follow(count: int) -> bool:
 			var a: float = (bodies[j] - bodies[i]).dot(right) * signf(across)
 			if a > 0.0 and a < absf(across) + clear:
 				blocked = true
-				moving = moving or _explicatio_following[j] == 1
+				moving = moving or was_following[j] == 1
 				lane.push_back(j)
 		if not blocked:
 			continue

@@ -48,8 +48,9 @@ const EXCLUDED := {
 	"_explicatio_shut": "this tick's whether each man's lane is held by men who have stopped following, read afresh each tick from the men (_refresh_explicatio_follow)",
 	"_explicatio_memory":
 		"this frame's reading of what each man showed on the last tick, taken on the frame's " +
-		"first read from the captured _explicatio_seen_at, _explicatio_word_passed and " +
-		"_explicatio_pressed (_explicatio_last_tick); the restore clears it so it is taken afresh",
+		"first read from the captured _explicatio_seen_at, _explicatio_word_passed, " +
+		"_explicatio_pressed and _explicatio_following (_explicatio_last_tick); the restore " +
+		"clears it so it is taken afresh",
 	"_explicatio_lanes":
 		"this tick's lane of each man waiting on one, read afresh each tick from where the " +
 		"men stand (_refresh_explicatio_follow, which a restore makes run afresh)",

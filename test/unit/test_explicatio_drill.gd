@@ -933,6 +933,7 @@ func test_a_man_in_his_lane_holds_him_back_and_a_settled_one_shuts_it() -> void:
 	u._sim_soldier_pos[b] = u._sim_soldier_pos[h] + right * line_off + front * 4.0
 	u._explicatio_following[u._explicatio_leaders[h]] = 0   # his leader has taken his place
 	u._explicatio_follow_frame = -1
+	u._explicatio_memory = {}   # each staged state is read as a fresh tick
 	u._refresh_explicatio_follow(u.soldiers)
 	assert_eq(u._explicatio_rooms[h], 0.0, "a man in his lane leaves him no room")
 	assert_eq(u._explicatio_shut[h], 0, "while that man still follows, the lane is not shut")
@@ -945,6 +946,7 @@ func test_a_man_in_his_lane_holds_him_back_and_a_settled_one_shuts_it() -> void:
 	for j in lane:
 		u._explicatio_following[j] = 0   # every man in his lane has taken his place
 	u._explicatio_follow_frame = -1
+	u._explicatio_memory = {}
 	u._advance_explicatio_drill()
 	assert_eq(u._explicatio_shut[h], 1, "that man settled, the lane is shut")
 	assert_eq(u._explicatio_following[h], 0, "and he stops following where he stands")
