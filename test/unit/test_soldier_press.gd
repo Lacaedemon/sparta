@@ -29,7 +29,7 @@ func test_a_foe_man_who_fought_last_tick_presses_a_man_within_his_reach() -> voi
 	foe.state = Unit.State.FIGHTING
 	foe.engaged_soldier_indices(1)   # this tick's pick, which the press never reads
 	assert_false(_pressed(ours), "this tick's pick is not what a man next to him sees")
-	SoldierPress.remember(foe)   # the end of the foe's tick saves the pick for the next
+	SoldierFightingMen.remember(foe)   # the end of the foe's tick saves the pick for the next
 	assert_eq(foe._fighting_men, PackedInt32Array([0]), "his pick is saved")
 	assert_true(_pressed(ours), "a foe man who fought last tick, within his reach, presses him")
 	foe._sim_soldier_pos[0] = AT + Vector2(ours.soldier_reach() + 1.0, 0)

@@ -79,7 +79,7 @@ static func _size_choices(unit: Unit, n: int) -> void:
 
 
 ## The file-mate ahead of man `i` along `own`: of the men in front of and behind him in his
-## file (`mates`, SoldierFileNeighbours.compute) that he can see (_sees), the one
+## file (`mates`, SoldierFileNeighbours.compute) that he can see (RouterSight.sees), the one
 ## farther ahead along his line, or -1 when neither is ahead of him in sight.
 static func _mate_ahead(unit: Unit, i: int, own: Vector2, mates: Array[PackedInt32Array],
 		frame: int) -> int:
@@ -91,15 +91,7 @@ static func _mate_ahead(unit: Unit, i: int, own: Vector2, mates: Array[PackedInt
 		if j < 0:
 			continue
 		var ahead: float = (unit._sim_soldier_pos[j] - pos).dot(own)
-		if ahead > best_ahead and _sees(unit, i, unit._sim_soldier_pos[j], frame):
+		if ahead > best_ahead and RouterSight.sees(unit, i, unit._sim_soldier_pos[j], frame):
 			best_ahead = ahead
 			best = j
 	return best
-
-
-## Whether man `i` of `unit` can see `target` (ManPerception.sees: his sight and his line of
-## sight), or, with perception off or unbound this frame, whether it lies within his sight.
-static func _sees(unit: Unit, i: int, target: Vector2, frame: int) -> bool:
-	if SoldierFlight.perceive_threats and frame == SoldierFlight._frame:
-		return SoldierFlight.perception().sees(unit, i, target)
-	return unit._sim_soldier_pos[i].distance_to(target) <= unit.sight_range

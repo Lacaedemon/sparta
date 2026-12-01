@@ -3,8 +3,7 @@ extends RefCounted
 ## Which men's bodies touch an enemy body this tick: each close-tier man of every unit, whatever
 ## his unit's state or his place in it, is marked (Unit._sim_touching_foe) when an enemy body
 ## lies within the two bodies' radii of his, a man running from a rout counting for no one. Battle
-## runs it once a tick before the bodies step,
-## and SoldierPress reads the marks. A unit with no enemy body near its own skips the per-man look
+## runs it once a tick before the bodies step, and SoldierPress reads the marks. A unit with no enemy body near its own skips the per-man look
 ## (SoldierCornered.foes_near).
 
 ## The men of one frame, by team and cell: team -> {cell key -> PackedInt32Array of man ids}.
@@ -35,22 +34,7 @@ static func mark(units: Array) -> void:
 	_cells = {}
 	_pos = PackedVector2Array()
 	_radius = PackedFloat32Array()
-	# Broad phase: the box round each unit's men, and for each unit the boxes of the foe units,
-	# grown by the two radii, inside which alone one of its men can touch a foe body.
-	var boxes: Array[Rect2] = []
-	for u in near:
-		var box := Rect2(u._sim_soldier_pos[0], Vector2.ZERO)
-		for q in u._sim_soldier_pos:
-			box = box.expand(q)
-		boxes.append(box)
-	var foe_boxes: Array = []   # per unit of `near`, Array[Rect2]
-	for k in range(near.size()):
-		var grown: Array[Rect2] = []
-		var r: float = near[k].soldier_body_radius()
-		for m in range(near.size()):
-			if near[m].team != near[k].team:
-				grown.append(boxes[m].grow(r + r_max))
-		foe_boxes.append(grown)
+	var foe_boxes: Array = TouchBoxes.foe_boxes(near, r_max)   # the broad phase
 	# File the living men who can touch a foe, by team and cell. A man running from a rout
 	# (Unit._sim_flight_dir) is filed for no one: his body brushing past holds no one in a fight.
 	for k in range(near.size()):
@@ -61,7 +45,7 @@ static func mark(units: Array) -> void:
 		var ways: PackedVector2Array = u._sim_flight_dir
 		for i in range(u._sim_soldier_pos.size()):
 			var q: Vector2 = u._sim_soldier_pos[i]
-			if (i < hp.size() and hp[i] <= 0.0) or not _near_any(q, foe_boxes[k]) \
+			if (i < hp.size() and hp[i] <= 0.0) or not TouchBoxes.near_any(q, foe_boxes[k]) \
 					or (i < ways.size() and ways[i] != Vector2.ZERO):
 				continue
 			var key: int = (floori(q.x / cell) << 32) ^ (floori(q.y / cell) & 0xFFFFFFFF)
@@ -82,17 +66,9 @@ static func mark(units: Array) -> void:
 		var hp: PackedFloat32Array = u._sim_soldier_hp
 		for i in range(u._sim_soldier_pos.size()):
 			var p: Vector2 = u._sim_soldier_pos[i]
-			if (i >= hp.size() or hp[i] > 0.0) and _near_any(p, foe_boxes[k]) \
+			if (i >= hp.size() or hp[i] > 0.0) and TouchBoxes.near_any(p, foe_boxes[k]) \
 					and _touches(p, foes, r, cell):
 				u._sim_touching_foe[i] = 1
-
-
-## Whether `p` lies in any of `boxes`, edges included.
-static func _near_any(p: Vector2, boxes: Array[Rect2]) -> bool:
-	for b in boxes:
-		if p.x >= b.position.x and p.y >= b.position.y and p.x <= b.end.x and p.y <= b.end.y:
-			return true
-	return false
 
 
 ## Whether a body filed in `foes` (cell dictionaries) lies within the two radii of a body of

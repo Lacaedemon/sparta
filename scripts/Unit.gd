@@ -1871,7 +1871,7 @@ var _sim_touching_foe: PackedByteArray = PackedByteArray()
 # _struck_frame, so the pursuit's pass that tick (SoldierPursuitStrike) gives none a second blow.
 var _struck_men: PackedInt32Array = PackedInt32Array()
 var _struck_frame: int = -1
-# The men this unit's melee picked to strike with on its last tick (SoldierPress.remember, at the
+# The men this unit's melee picked to strike with on its last tick (SoldierFightingMen.remember, at the
 # end of _physics_process), which a foe man next to one of them sees fighting (SoldierPress).
 var _fighting_men: PackedInt32Array = PackedInt32Array()
 # Per man, 1 while he still pulls up from his flight after a rally, index-aligned with the bodies
@@ -2073,7 +2073,7 @@ func _physics_process(delta: float) -> void:
 			and not melee_struck:
 		_start_attack_cd(melee_attack_interval())
 	SoldierFlight.work_usec += Time.get_ticks_usec() - strike_t0
-	SoldierPress.remember(self)   # the men its melee picked this tick, for next tick's press
+	SoldierFightingMen.remember(self)   # the men its melee picked this tick, for next tick's press
 	_advance_grid_lag(delta)
 	_tick_intermixing(delta)
 

@@ -4,7 +4,7 @@ extends RefCounted
 ## him: a foe body touching his own (Unit._sim_touching_foe, which SoldierTouch.mark fills), or a foe
 ## man who fought last tick standing within his reach. A foe man fought last tick when he was one of
 ## the men his block's melee picked to strike with (Unit._fighting_men, which each unit saves at the
-## end of its own tick, remember), so the answer does not hang on which pass this tick happens to
+## end of its own tick, SoldierFightingMen.remember), so the answer does not hang on which pass this tick happens to
 ## make the pick first. A running man (Unit._sim_flight_dir) fights no one.
 ## Battle files the fighting men once a tick before the bodies step (prepare); a test that rebuilds
 ## the field within one frame calls reset(), and an ask with nothing filed this frame files then.
@@ -33,29 +33,6 @@ static func mask(unit: Unit, want: PackedByteArray) -> PackedByteArray:
 ## Forget this frame's filing, so the next ask files the field again.
 static func reset() -> void:
 	_frame = -1
-
-
-## Save the men `unit`'s melee picked to strike with this tick (Unit.engaged_soldier_indices'
-## pick, as Unit._fighting_men), none when it made no pick. The unit calls it at the end of its own
-## tick, once every pass that could make the pick has run, and the press reads it on the next.
-static func remember(unit: Unit) -> void:
-	if unit._engaged_indices_cache_frame == Engine.get_physics_frames() \
-			and unit._engaged_indices_cache_engaged:
-		unit._fighting_men = unit._engaged_indices_cache.duplicate()
-	else:
-		unit._fighting_men = PackedInt32Array()
-
-
-## Drop man `i` of `unit`, reaped out of its arrays, from the men who fought last tick, and
-## shift the men after him down one to their new indices.
-static func forget_man(unit: Unit, i: int) -> void:
-	if unit._fighting_men.is_empty():
-		return
-	var kept := PackedInt32Array()
-	for j in unit._fighting_men:
-		if j != i:
-			kept.push_back(j - 1 if j > i else j)
-	unit._fighting_men = kept
 
 
 static func _build(unit: Unit) -> void:

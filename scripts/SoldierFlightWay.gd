@@ -36,7 +36,7 @@ static func choose(unit: Unit, i: int, threat: Vector2,
 
 
 ## Which way along `across` (+1 or -1) man `i` of `unit` turns when nothing else chooses for him:
-## away from the bulk of the men of his own unit he can see (SoldierFlightStep._sees: within his
+## away from the bulk of the men of his own unit he can see (RouterSight.sees: within his
 ## sight and his line of sight), so a block's files part to either side, else the way he is
 ## already moving, else along `across`. He goes by the men he sees, not by where his unit's
 ## centre lies.
@@ -46,7 +46,7 @@ static func own_side(unit: Unit, i: int, across: Vector2) -> float:
 	var perceive: bool = SoldierFlight.perceive_threats and frame == SoldierFlight._frame
 	# His sight rule is read once (ManPerception.sight_near), and a mate past the farthest he can
 	# see is passed over before any sightline is traced to him.
-	var seer: RefCounted = SoldierFlight.perception()
+	var seer: RefCounted = RouterSight.perception()
 	var near: Dictionary = seer.sight_near(unit, i) if perceive else {}
 	var reach: float = unit.sight_range
 	if perceive:
