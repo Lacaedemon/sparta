@@ -810,6 +810,64 @@ func test_a_man_pressed_by_another_regiment_stands_while_pressed() -> void:
 	assert_eq(u._explicatio_following[pressed], 1, "and goes on following")
 
 
+## A man pressed by another regiment stands only while he is free to step for his place
+## (Unit._explicatio_free): in the reverse, a man the other part of the block holds back to head
+## elsewhere (_duplicatio_steer off his place) is not standing for the press, as the advance and
+## the held men read him too.
+func test_a_man_the_reverse_holds_back_does_not_stand_for_a_press() -> void:
+	var units: Array = await _stage([_spearmen()])
+	var u: Unit = units[0]
+	_battle.enqueue_file_double([u.uid], 1)
+	await get_tree().physics_frame
+	var pressed: int = -1
+	for i in range(u.soldiers):
+		var a: int = u._explicatio_leaders[i]
+		if u._explicatio_following[i] == 1 and (a < 0 or u._explicatio_following[a] == 0) \
+				and u._explicatio_rooms[i] >= 1.0 \
+				and u._sim_soldier_pos[i].distance_to(u._explicatio_places[i]) > Unit.REFORM_SETTLE_EPS:
+			pressed = i
+			break
+	assert_gte(pressed, 0, "precondition: a man off his place, free, whose leader is done")
+	u._sim_steer[pressed] = Vector2(5.0, 0.0)
+	var none := PackedByteArray()
+	none.resize(u.soldiers)
+	u._duplicatio_steer = u._explicatio_places.duplicate()
+	assert_eq(u._explicatio_standing_men(none)[pressed], 1, "free to step, he stands pressed")
+	u._duplicatio_steer[pressed] += Vector2(20.0, 0.0)
+	assert_eq(u._explicatio_standing_men(none)[pressed], 0,
+		"held back by the other part of the block, he does not stand for the press")
+
+
+## A file whose men are numbered front to back, every man on his place as the tick begins, does
+## not stop following all at once: a man stops only once the man he follows had stopped as the
+## tick began, so the file stops a man a tick from the front. Tracked over a whole drill, no man
+## ever stops on the tick the man he follows does.
+func test_a_file_stops_following_a_man_a_tick() -> void:
+	var units: Array = await _stage([_spearmen()])
+	var u: Unit = units[0]
+	_battle.enqueue_file_double([u.uid], 1)
+	var stopped: int = 0
+	var with_leader: int = 0
+	for _t in range(2 * DRILL_TICKS):
+		var before: PackedByteArray = u._explicatio_following.duplicate()
+		var leaders: PackedInt32Array = u._explicatio_leaders.duplicate()
+		await get_tree().physics_frame
+		if not u.explicatio_drill_active():
+			break
+		if before.size() != u.soldiers or leaders.size() != u.soldiers \
+				or u._explicatio_leaders.size() != u.soldiers:
+			continue
+		for i in range(u.soldiers):
+			if before[i] == 0 or u._explicatio_following[i] == 1:
+				continue
+			stopped += 1
+			var a: int = u._explicatio_leaders[i]
+			if a >= 0 and before[a] == 1:
+				with_leader += 1
+	assert_gt(stopped, 0, "precondition: men stopped following")
+	assert_eq(with_leader, 0, "no man stopped on the tick the man he follows did")
+
+
 ## A man of another file standing in a hemilochites' lane, a little ahead of him on his line,
 ## takes his room away; while that man still follows, the lane may yet clear, and once he has
 ## stopped following it is shut, and the hemilochites stops following where he stands.

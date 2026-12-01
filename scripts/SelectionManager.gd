@@ -565,7 +565,8 @@ func _dispatch_explicatio_choice(event: InputEventKey) -> bool:
 	return true
 
 
-## The chosen explicatio worded for the HUD and the toast ("half-file, outward, lengthen").
+## The chosen explicatio worded for the HUD and the toast ("half-file, outward, lengthen,
+## together").
 func get_explicatio_summary() -> String:
 	return ExplicatioChoice.summary(explicatio_drill, explicatio_side, explicatio_ground,
 			explicatio_opening)

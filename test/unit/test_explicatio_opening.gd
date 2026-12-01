@@ -305,6 +305,11 @@ func test_a_man_is_seen_settled_only_from_his_body_and_the_deal() -> void:
 		PackedByteArray([0, 0, 0]), "nor one whose heads do not")
 	assert_eq(ExplicatioSettled.men(PackedInt32Array([-1]), head, all, 3),
 		PackedByteArray([0, 0, 0]), "nor one whose leaders do not")
+	var placed_men := {"at_rest": PackedByteArray([1, 1, 1]), "moved": PackedByteArray([0, 0, 0]),
+			"blocked": PackedByteArray([0, 0, 0]), "placed": PackedByteArray([1, 1, 1]),
+			"word": PackedByteArray([1, 1, 1])}
+	assert_eq(ExplicatioSettled.men(PackedInt32Array([-1, 7, 1]), head, placed_men, 3),
+		PackedByteArray([1, 0, 1]), "a man whose leader is out of range has no word from him")
 
 
 ## The word goes back a man a tick: six men of a file, every one at rest on his place, each
@@ -628,22 +633,26 @@ func _release_flags_matter(u: Unit) -> bool:
 
 ## A man killed while what the men remember of the men ahead decides who waits: reap closes that
 ## memory up with the men (SoldierMelee.reap), each man keeping where he stood when the drill began
-## and on the last tick, and whether he had passed the word back.
+## and on the last tick, whether he had passed the word back, and whether he was pressed.
 func test_a_casualty_keeps_last_ticks_standing_lined_up() -> void:
 	var u: Unit = await _stage_against_rock()
 	await _run_until_standing_and_waiting(u, "seen")
 	var start: PackedVector2Array = u._explicatio_start.duplicate()
 	var last: PackedVector2Array = u._explicatio_seen_at.duplicate()
 	var word: PackedByteArray = u._explicatio_word_passed.duplicate()
+	var pressed: PackedByteArray = u._explicatio_pressed.duplicate()
 	assert_eq(start.size(), u.soldiers, "precondition: the memory lines up with the men")
+	assert_eq(pressed.size(), u.soldiers, "precondition: one press flag for each man")
 	u._sim_soldier_hp[0] = 0.0   # the first man stored falls
 	SoldierMelee.reap(u, null)
 	start.remove_at(0)
 	last.remove_at(0)
 	word.remove_at(0)
+	pressed.remove_at(0)
 	assert_eq(u._explicatio_start, start, "where each man stood when the drill began closes up")
 	assert_eq(u._explicatio_seen_at, last, "and where each stood on the last tick")
 	assert_eq(u._explicatio_word_passed, word, "and who had passed the word back")
+	assert_eq(u._explicatio_pressed, pressed, "and who was pressed")
 
 
 ## Walk `u`'s drill to its end, recording who waits and who stands on every tick, then 30 ticks
@@ -814,6 +823,73 @@ func test_files_first_with_a_man_killed_mid_drill_follows_the_man_actually_ahead
 	assert_eq(behind, 0, "no waiting man followed a man behind him")
 	assert_gte(ended, 0, "the drill ended")
 	assert_gte(closest, u.soldier_body_radius(), "the nearest two men came within %.2f wu" % closest)
+
+
+## Files first, with a friendly block standing where the west wing opens and pressing its men: a
+## man held short of his place by the press, not his file's leader, is held there by what he
+## feels, settles, and passes the word back, so the men behind him go on and the drill ends. Who
+## was pressed on the last tick rides a snapshot: taken while a man waits on a man pressed, the
+## restored battle (both blocks) plays on alike.
+func test_files_first_a_man_pressed_short_lets_the_men_behind_him_go() -> void:
+	var u: Unit = await _stage_pressed_by_a_friend()
+	var waited_on_pressed: int = 0
+	var snap: Dictionary = {}
+	for _t in range(DRILL_TICKS):
+		await get_tree().physics_frame
+		if not u.explicatio_drill_active():
+			break
+		var n: int = _waiting_on_a_pressed_man(u)
+		waited_on_pressed += n
+		if n > 0:
+			for other in _battle._units.get_children():
+				if other is Unit:
+					snap[other] = (other as Unit).to_snapshot_dict()
+			break
+	assert_gt(waited_on_pressed, 0, "precondition: men waited on a man of their file pressed")
+	var first: Dictionary = await _play_out(u)
+	assert_gte(first["ended"], 0, "the drill ended")
+	for other in snap:
+		(other as Unit).apply_snapshot_dict(snap[other])
+	var again: Dictionary = await _play_out(u)
+	assert_eq(again["ended"], first["ended"], "restored, it ends on the same tick")
+	assert_eq(again["waiting"], first["waiting"], "with the same men waiting on every tick")
+
+
+## A centred files-first half-file drill under way with a friendly block standing where its west
+## wing opens, pressing its men (test_explicatio_drill.gd's crowded drill).
+func _stage_pressed_by_a_friend() -> Unit:
+	Replay.forced_seed = 1948
+	_battle = load("res://scenes/Battle.tscn").instantiate()
+	_battle.drill_mode = true
+	_battle.scenario = [
+		{"team": 0, "type": "Spearmen", "x": SPAWN.x, "y": SPAWN.y, "count": SPEARMEN,
+				"facing": [0, 1]},
+		{"team": 0, "type": "Spearmen", "x": SPAWN.x - 110.0, "y": SPAWN.y, "count": SPEARMEN,
+				"facing": [0, 1]}]
+	add_child(_battle)
+	for _i in range(40):
+		await get_tree().physics_frame
+	var u: Unit = null
+	for child in _battle._units.get_children():
+		if child is Unit and (child as Unit).position.distance_to(SPAWN) < 50.0:
+			u = child
+	_battle.enqueue_file_double([u.uid], 1, UnitFormation.Anchor.CENTRE, HALF_FILE, OUTWARD,
+			LENGTHEN, DuplicatioMarch.Reading.WALK, FILES_FIRST)
+	return u
+
+
+## How many men of `u` wait on a man of their file, not its leader, whom another regiment
+## pressed on the last tick.
+func _waiting_on_a_pressed_man(u: Unit) -> int:
+	var n: int = 0
+	if u._explicatio_waiting.size() != u.soldiers or u._explicatio_pressed.size() != u.soldiers:
+		return n
+	for i in range(u.soldiers):
+		var a: int = u._explicatio_leaders[i]
+		if u._explicatio_waiting[i] == 1 and a >= 0 and u._sim_soldier_rank[a] > 0 \
+				and u._explicatio_pressed[a] == 1:
+			n += 1
+	return n
 
 
 ## Together, the default, nobody waits in his old file.

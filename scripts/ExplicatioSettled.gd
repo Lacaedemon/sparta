@@ -7,10 +7,11 @@ class_name ExplicatioSettled
 ## Each of `n` men has settled, and passes the word back to the man behind him, when:
 ## - he is at rest on his own place by the deal (`seen` "at_rest", "placed") and has had the word
 ##   from the man he dresses on by the deal (`leaders`; "word", that man's word as passed on the
-##   last tick; a man who dresses on a point needs none); or
+##   last tick; a man who dresses on a point, -1, needs none; a leader out of range tells
+##   nobody); or
 ## - he is at rest, gone from where he stood when the drill began ("moved"), and either the leader
-##   of his file (`is_head`), held short of his place, or a man with rock or a man of another old
-##   file directly in his way ("blocked", body_in_way).
+##   of his file (`is_head`), held short of his place, or a man with something in his way
+##   ("blocked": a press by another regiment, rock, or a man of another old file, body_in_way).
 ## Sight alone cannot tell a man settled on his place from one trailing at a rank pitch, which is
 ## his place too, so the word passes back man by man, a tick each: the sim's inference. Aelian 35
 ## (Tactiks, 1616, p. 143) and Asclepiodotus 12.10-11 give commands by voice, visible sign and
@@ -32,7 +33,7 @@ static func men(leaders: PackedInt32Array, is_head: PackedByteArray, seen: Dicti
 	var word: PackedByteArray = seen.get("word", PackedByteArray())
 	for i in range(n):
 		var j: int = leaders[i]
-		var told: bool = j < 0 or j >= n or (word.size() == n and word[j] == 1)
+		var told: bool = j < 0 or (j < n and word.size() == n and word[j] == 1)
 		var held: bool = moved[i] == 1 and (is_head[i] == 1 or blocked[i] == 1)
 		if at_rest[i] == 1 and ((placed[i] == 1 and told) or held):
 			out[i] = 1

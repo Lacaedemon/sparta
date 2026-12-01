@@ -196,7 +196,7 @@ When the files open, against when the men step into the intervals (`ExplicatioOp
   or stands at rest away from where he stood when the drill began,
   when he is the file's leader or has rock or a man of another file touching him on his way to his place.
   A man trailing at a rank pitch already stands on his place by the deal, so sight alone cannot tell him from a man settled there;
-  the word passes back along the file a man at a time, each man hearing it from the man directly ahead of him.
+  the word passes back along the file a man at a time, each man hearing it from the man he dresses on by the deal.
   That passed word is the sim's inference.
   Aelian 35 (*The Tactiks of Aelian*, 1616, p. 143) has directions given by voice, by visible signs and by trumpet,
   and says nothing of a word passed along a file.
