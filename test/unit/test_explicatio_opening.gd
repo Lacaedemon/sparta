@@ -743,8 +743,8 @@ func test_the_reading_rides_the_live_order_and_a_snapshot() -> void:
 ## rank pitch) for 140 Spearmen 9 files by 16 centred and 1.24 wu held on the right, measured
 ## 2026-11-19. Files first, each file opens out with its men still in it and only then does its
 ## epistates step in beside the leader, so no file leader gets a fortieth of a rank pitch ahead.
-## The column leaders still come up into line past it before they settle, 1.38 wu centred, a
-## little further ahead than together, and 0.31 wu held on the right (measured 2026-11-20), within
+## The column leaders still come up into line past it before they settle, 1.35 wu centred, a
+## little further ahead than together, and 0.31 wu held on the right (measured 2026-12-01), within
 ## a quarter of a rank pitch, the bound every other reading keeps.
 ## The men wait in their files on the way, and the drill ends with the files doubled and nobody
 ## closer than a body radius to another man.

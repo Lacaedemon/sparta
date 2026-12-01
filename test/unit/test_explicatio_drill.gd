@@ -1168,19 +1168,23 @@ func test_a_friendly_block_that_presses_and_goes_leaves_nobody_short() -> void:
 	assert_eq(rest["short"], 0, "nobody ended short of his place")
 
 
-## A snapshot taken while men are held restores a drill that plays on exactly as before: each
-## tick's held men and standing men are judged afresh from the restored men and the steps they
-## last took, which ride the snapshot, so they are the same on every tick, the drill ends on the
-## same tick with the same men short, and every man stands where he stood.
+## A snapshot taken while men are held and stand restores a drill that plays on exactly as before:
+## each tick's held men and standing men are judged afresh from the restored men, the steps they
+## last took and who stood on the last tick, which ride the snapshot, so they are the same on
+## every tick, the drill ends on the same tick with the same men short, and every man stands where
+## he stood. The snapshot is taken on a tick when a man stands whose leader stood the tick before,
+## so the men behind him read the standing it carries.
 func test_a_drill_with_men_standing_plays_on_alike_after_a_restore() -> void:
 	var units: Array = await _stage([_spearmen([0, 1], Vector2(1090, 470))])
 	var u: Unit = units[0]
 	_battle.enqueue_file_double([u.uid], 1)
 	var waited: int = 0
-	while u._explicatio_men_held.count(1) == 0 and waited < 2 * DRILL_TICKS:
+	while not (u._explicatio_men_held.count(1) > 0 and _stands_on_a_stood_leader(u)) \
+			and waited < 2 * DRILL_TICKS:
 		await get_tree().physics_frame
 		waited += 1
 	assert_gt(u._explicatio_men_held.count(1), 0, "precondition: men are held")
+	assert_true(_stands_on_a_stood_leader(u), "precondition: a man stands on his leader's standing")
 	var snap: Dictionary = u.to_snapshot_dict()
 	var first: Dictionary = await _play_out(u)
 	assert_gt(first["standing"].size(), 0, "precondition: the drill ran on after the snapshot")
@@ -1202,6 +1206,19 @@ func test_a_drill_with_men_standing_plays_on_alike_after_a_restore() -> void:
 	assert_lt(worst, 0.001, "every man stands where he stood the first time (%.4f wu off)" % worst)
 
 
+## Whether a man of `u` stands this tick whose leader is still following and stood too, so the
+## men behind him read the standing on the next tick.
+func _stands_on_a_stood_leader(u: Unit) -> bool:
+	if u._explicatio_standing.size() != u.soldiers or u._explicatio_leaders.size() != u.soldiers:
+		return false
+	for i in range(u.soldiers):
+		var a: int = u._explicatio_leaders[i]
+		if u._explicatio_standing[i] == 1 and a >= 0 and u._explicatio_following[a] == 1 \
+				and u._explicatio_standing[a] == 1:
+			return true
+	return false
+
+
 ## Walk `u`'s drill to its end, recording the held and standing men on every tick, then 30 ticks
 ## more; return them, the tick it ended (-1 if it did not), the men short and where each man stood.
 func _play_out(u: Unit) -> Dictionary:
@@ -1220,7 +1237,8 @@ func _play_out(u: Unit) -> Dictionary:
 
 
 ## A man killed while men stand leaves every per-man array of the drill lined up with the men
-## left, and the drill plays on to its end.
+## left, last tick's standing closed up with them so the men behind read it on the next tick, and
+## the drill plays on to its end.
 func test_a_casualty_while_men_stand_keeps_the_drill_lined_up() -> void:
 	var units: Array = await _stage([_spearmen([0, 1], Vector2(1090, 470))])
 	var u: Unit = units[0]
@@ -1231,9 +1249,12 @@ func test_a_casualty_while_men_stand_keeps_the_drill_lined_up() -> void:
 		waited += 1
 	assert_gt(u._explicatio_standing.count(1), 0, "precondition: men stand")
 	var victim: int = u._explicatio_standing.find(1)
+	var stood: PackedByteArray = u._explicatio_standing.duplicate()
 	u._sim_soldier_hp[victim] = 0.0
 	SoldierMelee.reap(u, null)
 	assert_eq(u.soldiers, SPEARMEN - 1, "precondition: a man fell")
+	stood.remove_at(victim)
+	assert_eq(u._explicatio_standing, stood, "last tick's standing closes up with the men")
 	await get_tree().physics_frame
 	assert_eq(u._explicatio_following.size(), u.soldiers, "one following flag for each man left")
 	assert_eq(u._explicatio_standing.size(), u.soldiers, "one standing flag for each man left")

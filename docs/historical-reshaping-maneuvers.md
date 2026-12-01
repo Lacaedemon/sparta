@@ -205,7 +205,7 @@ When the files open, against when the men step into the intervals (`ExplicatioOp
   A man of the column merely at rest behind the man ahead is not settled, since the column comes to rest as a whole, and every man stands at rest before the drill moves.
   While he waits he trails the man ahead of him, a rank pitch behind.
   What he sees of that man's motion cannot tell a man stepping out from one trailing the file sideways as it opens
-  (in a centred alternate-rank drill all 8061 offsets of men stepping out, 0 to 4.6 wu, lay within the 5.64 wu trailing men reached, measured 2026-11-20),
+  (in a centred alternate-rank drill all 8061 offsets of men stepping out, 0 to 4.6 wu, lay within the 5.64 wu trailing men reached, traced on commit 2fbd9c88),
   so the step-out is read from the deal: a man the deal put in the interval file who stands over half a file pitch off the line has stepped out,
   and a man of the file that stays only trails.
   Once a man has gone and stands off his leader's line he has stepped out and never falls back to wait in his file,
@@ -222,14 +222,14 @@ When the files open, against when the men step into the intervals (`ExplicatioOp
   In the alternate-rank drill this keeps every file leader on the line he stood on.
   Together, each epistates steps out from right behind his file leader while the leader is still opening out and presses him ahead:
   1.07 wu for 140 Spearmen 9 files by 16 widened about the middle, and 1.24 wu held on the right.
-  Files first, the file leaders stay within 0.06 wu of it (0.08 wu held on the right, measured 2026-11-20).
+  Files first, the file leaders stay within 0.05 wu of it (0.08 wu held on the right).
   But files first does not keep the front as a whole on its line.
   The epistates coming up into line beside his file leader runs past it before he settles,
-  1.38 wu widened about the middle, a little further than the file leaders run ahead together,
+  1.35 wu widened about the middle, a little further than the file leaders run ahead together,
   and 0.31 wu held on the right
   ([#1989](https://github.com/Lacaedemon/sparta/issues/1989)).
   These figures are measurements, not asserted values: the farthest the front stood ahead of the line it began on,
-  taken 2026-11-19 by `test/unit/test_explicatio_opening.gd`'s `_walk` (seed 1967),
+  all taken 2026-12-01 by `test/unit/test_explicatio_opening.gd`'s `_walk` (seed 1967),
   whose tests assert only that the file leaders stay within a fortieth of a rank pitch files first and the front within a quarter.
   So the front's run ahead in the alternate-rank drill moves from the file leaders to the column leaders and is not removed.
 
