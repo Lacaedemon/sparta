@@ -1,11 +1,11 @@
 class_name SoldierPress
 extends RefCounted
-## Which men of a block stand in the press of a fight: within a given distance of an enemy man who
-## fights. He fights when, not running, his body touches an enemy body (Unit._sim_touching_foe,
-## which SoldierTouch.mark fills: an enemy body within the two bodies' radii, whatever his unit's
-## state or his place). So a foe man pressing a flank fights, whichever block his own is set
-## against; a foe man only passing within weapon's reach of the block does not; and a running man
-## (Unit._sim_flight_dir) fights no one.
+## Which men of a block stand in the press of a fight, by what each man sees of the foe men next to
+## him: a foe body touching his own (Unit._sim_touching_foe, which SoldierTouch.mark fills), or a foe
+## man who fought last tick standing within his reach. A foe man fought last tick when he was one of
+## the men his block's melee picked to strike with (Unit._fighting_men, which each unit saves at the
+## end of its own tick, remember), so the answer does not hang on which pass this tick happens to
+## make the pick first. A running man (Unit._sim_flight_dir) fights no one.
 ## Battle files the fighting men once a tick before the bodies step (prepare); a test that rebuilds
 ## the field within one frame calls reset(), and an ask with nothing filed this frame files then.
 
@@ -14,14 +14,18 @@ static var _cell: float = 1.0
 static var _cells: Dictionary = {}   # team -> {cell key -> PackedVector2Array of fighting men}
 
 
-## Per man of `unit`, 1 when `want` has him and a fighting enemy man stands within `dist` of him
-## (`dist` no more than twice the longest reach on the field).
-static func mask(unit: Unit, want: PackedByteArray, dist: float) -> PackedByteArray:
+## Per man of `unit`, 1 when `want` has him and he is in the press: a foe body touches his, or a
+## foe man who fought last tick stands within his reach (Unit.soldier_reach).
+static func mask(unit: Unit, want: PackedByteArray) -> PackedByteArray:
 	var out := PackedByteArray()
 	out.resize(unit._sim_soldier_pos.size())
 	_build(unit)
+	var reach: float = unit.soldier_reach()
 	for i in range(mini(out.size(), want.size())):
-		if want[i] == 1 and _near(unit._sim_soldier_pos[i], unit.team, dist):
+		if want[i] != 1:
+			continue
+		if (i < unit._sim_touching_foe.size() and unit._sim_touching_foe[i] == 1) \
+				or _near(unit._sim_soldier_pos[i], unit.team, reach):
 			out[i] = 1
 	return out
 
@@ -29,6 +33,29 @@ static func mask(unit: Unit, want: PackedByteArray, dist: float) -> PackedByteAr
 ## Forget this frame's filing, so the next ask files the field again.
 static func reset() -> void:
 	_frame = -1
+
+
+## Save the men `unit`'s melee picked to strike with this tick (Unit.engaged_soldier_indices'
+## pick, as Unit._fighting_men), none when it made no pick. The unit calls it at the end of its own
+## tick, once every pass that could make the pick has run, and the press reads it on the next.
+static func remember(unit: Unit) -> void:
+	if unit._engaged_indices_cache_frame == Engine.get_physics_frames() \
+			and unit._engaged_indices_cache_engaged:
+		unit._fighting_men = unit._engaged_indices_cache.duplicate()
+	else:
+		unit._fighting_men = PackedInt32Array()
+
+
+## Drop man `i` of `unit`, reaped out of its arrays, from the men who fought last tick, and
+## shift the men after him down one to their new indices.
+static func forget_man(unit: Unit, i: int) -> void:
+	if unit._fighting_men.is_empty():
+		return
+	var kept := PackedInt32Array()
+	for j in unit._fighting_men:
+		if j != i:
+			kept.push_back(j - 1 if j > i else j)
+	unit._fighting_men = kept
 
 
 static func _build(unit: Unit) -> void:
@@ -41,20 +68,18 @@ static func _build(unit: Unit) -> void:
 		prepare(tree.get_nodes_in_group("units") + tree.get_nodes_in_group("routers"))
 
 
-## File this tick's fighting close-tier men of `units` by team and cell: each man whose own body
-## touches an enemy body (Unit._sim_touching_foe), and who is not running. What a man sees of a foe
-## man is that foe's body against his own, not which men the foe's block picked to strike with.
+## File the men of `units` who fought last tick (Unit._fighting_men), by team and cell, leaving
+## out a man now running.
 static func prepare(units: Array) -> void:
 	_frame = Engine.get_physics_frames()
 	_cells = {}
 	var reach_max: float = 1.0
 	for u: Unit in units:
 		reach_max = maxf(reach_max, u.soldier_reach())
-	_cell = 2.0 * reach_max
+	_cell = reach_max
 	for u: Unit in units:
-		for j in range(u._sim_touching_foe.size()):
-			if u._sim_touching_foe[j] == 1 \
-					and (j >= u._sim_flight_dir.size() or u._sim_flight_dir[j] == Vector2.ZERO):
+		for j in u._fighting_men:
+			if j >= u._sim_flight_dir.size() or u._sim_flight_dir[j] == Vector2.ZERO:
 				_file(u, j)
 
 
@@ -71,7 +96,8 @@ static func _file(u: Unit, j: int) -> void:
 	by_cell[key].append(q)
 
 
-## Whether a filed fighting man of a team other than `team` stands within `dist` of `p`.
+## Whether a filed fighting man of a team other than `team` stands within `dist` of `p` (`dist` no
+## more than the longest reach on the field, the cell size).
 static func _near(p: Vector2, team: int, dist: float) -> bool:
 	var cx: int = floori(p.x / _cell)
 	var cy: int = floori(p.y / _cell)

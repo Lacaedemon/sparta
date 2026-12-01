@@ -89,6 +89,25 @@ func test_a_rally_lays_the_grid_at_once_and_each_man_pulls_up_on_his_own() -> vo
 	assert_false(u.shedding_flight(), "and nothing is shed any more")
 
 
+func test_a_rally_lays_the_grid_on_where_each_man_will_stop() -> void:
+	var u := _unit(2)
+	u._rout()
+	var fast: float = u.jog_speed * 3.0
+	u._sim_body_vel[0] = Vector2(0, -fast)   # running north
+	u._sim_body_vel[1] = Vector2(u.jog_speed * 0.5, 0)   # already under a jog: stops where he is
+	var rate: float = maxf(SoldierBodies.body_brake_accel_for(u), u.decel)
+	var p0: Vector2 = u._sim_soldier_pos[0]
+	var p1: Vector2 = u._sim_soldier_pos[1]
+	var stops: PackedVector2Array = u.rally_stops()
+	assert_almost_eq(stops[0], p0 + Vector2(0, -fast * fast / (2.0 * rate)), Vector2(0.001, 0.001),
+			"the runner stops v^2 / 2a along his run")
+	assert_eq(stops[1], p1, "the walker where he stands")
+	u._rally()
+	assert_almost_eq(u.position, (stops[0] + stops[1]) / 2.0, Vector2(0.001, 0.001),
+			"the grid is laid on their stopping points")
+	assert_eq(u._sim_soldier_pos[0], p0, "and the men themselves have not moved")
+
+
 func test_shedding_flight_is_a_rallying_unit_only() -> void:
 	var u := _unit(2)
 	assert_false(u.shedding_flight(), "a unit that never routed is not shedding a flight")

@@ -101,5 +101,5 @@ static func _mate_ahead(unit: Unit, i: int, own: Vector2, mates: Array[PackedInt
 ## sight), or, with perception off or unbound this frame, whether it lies within his sight.
 static func _sees(unit: Unit, i: int, target: Vector2, frame: int) -> bool:
 	if SoldierFlight.perceive_threats and frame == SoldierFlight._frame:
-		return SoldierFlight._perception.sees(unit, i, target)
+		return SoldierFlight.perception().sees(unit, i, target)
 	return unit._sim_soldier_pos[i].distance_to(target) <= unit.sight_range

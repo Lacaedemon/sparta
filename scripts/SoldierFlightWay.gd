@@ -46,19 +46,20 @@ static func own_side(unit: Unit, i: int, across: Vector2) -> float:
 	var perceive: bool = SoldierFlight.perceive_threats and frame == SoldierFlight._frame
 	# His sight rule is read once (ManPerception.sight_near), and a mate past the farthest he can
 	# see is passed over before any sightline is traced to him.
-	var near: Dictionary = SoldierFlight._perception.sight_near(unit, i) if perceive else {}
+	var seer: RefCounted = SoldierFlight.perception()
+	var near: Dictionary = seer.sight_near(unit, i) if perceive else {}
 	var reach: float = unit.sight_range
 	if perceive:
-		reach = SoldierFlight._perception.sight_of(unit)
+		reach = seer.sight_of(unit)
 		for f in near.get("factors", PackedFloat64Array()):
-			reach = maxf(reach, SoldierFlight._perception.sight_of(unit) * f)
+			reach = maxf(reach, seer.sight_of(unit) * f)
 	var reach_sq: float = reach * reach
 	var lean: float = 0.0
 	for j in range(unit._sim_soldier_pos.size()):
 		var q: Vector2 = unit._sim_soldier_pos[j]
 		if j == i or pos.distance_squared_to(q) > reach_sq:
 			continue
-		if not perceive or SoldierFlight._perception.sees_from(near, unit, i, q):
+		if not perceive or seer.sees_from(near, unit, i, q):
 			lean -= (q - pos).dot(across)
 	if absf(lean) <= 0.000001 and i < unit._sim_body_vel.size():
 		lean = unit._sim_body_vel[i].dot(across)

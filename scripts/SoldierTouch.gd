@@ -2,7 +2,8 @@ class_name SoldierTouch
 extends RefCounted
 ## Which men's bodies touch an enemy body this tick: each close-tier man of every unit, whatever
 ## his unit's state or his place in it, is marked (Unit._sim_touching_foe) when an enemy body
-## lies within the two bodies' radii of his. Battle runs it once a tick before the bodies step,
+## lies within the two bodies' radii of his, a man running from a rout counting for no one. Battle
+## runs it once a tick before the bodies step,
 ## and SoldierPress reads the marks. A unit with no enemy body near its own skips the per-man look
 ## (SoldierCornered.foes_near).
 
@@ -50,15 +51,18 @@ static func mark(units: Array) -> void:
 			if near[m].team != near[k].team:
 				grown.append(boxes[m].grow(r + r_max))
 		foe_boxes.append(grown)
-	# File the living men who can touch a foe, by team and cell.
+	# File the living men who can touch a foe, by team and cell. A man running from a rout
+	# (Unit._sim_flight_dir) is filed for no one: his body brushing past holds no one in a fight.
 	for k in range(near.size()):
 		var u: Unit = near[k]
 		var by_cell: Dictionary = _cells.get_or_add(u.team, {})
 		var r: float = u.soldier_body_radius()
 		var hp: PackedFloat32Array = u._sim_soldier_hp
+		var ways: PackedVector2Array = u._sim_flight_dir
 		for i in range(u._sim_soldier_pos.size()):
 			var q: Vector2 = u._sim_soldier_pos[i]
-			if (i < hp.size() and hp[i] <= 0.0) or not _near_any(q, foe_boxes[k]):
+			if (i < hp.size() and hp[i] <= 0.0) or not _near_any(q, foe_boxes[k]) \
+					or (i < ways.size() and ways[i] != Vector2.ZERO):
 				continue
 			var key: int = (floori(q.x / cell) << 32) ^ (floori(q.y / cell) & 0xFFFFFFFF)
 			var bucket: Variant = by_cell.get(key)

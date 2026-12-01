@@ -2428,7 +2428,7 @@ func _on_soldier_tick() -> void:
 	# it can't share that key without silently reusing the wrong grid.
 	SoldierEnemyContact.accumulate(units, -frame - 1)
 	SoldierTouch.mark(units)   # which men's bodies touch a foe, for SoldierPress
-	SoldierPress.prepare(units)   # the fighting men, filed once before the bodies step
+	SoldierPress.prepare(units)   # the men who fought last tick, filed before the bodies step
 	SoldierFlight.tick = _tick + 1   # ticks run, this one included: a seek rewinds it
 	# A routed man runs from the foes he perceives (SoldierFlight), so perception is bound for
 	# this frame before the bodies step, and only while some unit routs: nobody else asks.

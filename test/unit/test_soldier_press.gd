@@ -19,35 +19,64 @@ func _unit(team: int, at: Vector2, count: int = 1) -> Unit:
 func _pressed(unit: Unit) -> bool:
 	SoldierPress.reset()
 	var want := PackedByteArray([1])
-	return SoldierPress.mask(unit, want, 2.0 * unit.soldier_reach())[0] == 1
+	return SoldierPress.mask(unit, want)[0] == 1
 
 
-func test_a_foe_man_touching_a_foe_body_presses_whoever_is_near_him() -> void:
+func test_a_foe_man_who_fought_last_tick_presses_a_man_within_his_reach() -> void:
 	var ours := _unit(0, AT)
-	var foe := _unit(1, AT + Vector2(1.5 * ours.soldier_reach(), 0))
-	ours.target_enemy = foe
+	var foe := _unit(1, AT + Vector2(0.5 * ours.soldier_reach(), 0))
 	foe.target_enemy = _unit(0, AT + Vector2(5000, 0))
 	foe.state = Unit.State.FIGHTING
-	foe.engaged_soldier_indices(1)   # as a pass before the bodies step picks them
-	assert_false(_pressed(ours), "his block's melee pick is not what a man near him sees")
-	foe.state = Unit.State.IDLE
-	assert_false(_pressed(ours), "touching no one, he presses no one")
-	foe._sim_touching_foe = PackedByteArray([1])   # as SoldierTouch marks him
-	assert_true(_pressed(ours), "touching a foe body, he fights, whichever block he touches")
-	foe._sim_soldier_pos[0] = AT + Vector2(2.0 * ours.soldier_reach() + 5.0, 0)
-	assert_false(_pressed(ours), "past twice the reach he presses no one")
+	foe.engaged_soldier_indices(1)   # this tick's pick, which the press never reads
+	assert_false(_pressed(ours), "this tick's pick is not what a man next to him sees")
+	SoldierPress.remember(foe)   # the end of the foe's tick saves the pick for the next
+	assert_eq(foe._fighting_men, PackedInt32Array([0]), "his pick is saved")
+	assert_true(_pressed(ours), "a foe man who fought last tick, within his reach, presses him")
+	foe._sim_soldier_pos[0] = AT + Vector2(ours.soldier_reach() + 1.0, 0)
+	assert_false(_pressed(ours), "past his reach he does not")
 
 
-func test_a_running_man_presses_no_one_even_touching_a_foe() -> void:
+func test_a_foe_body_touching_his_own_presses_him() -> void:
 	var ours := _unit(0, AT)
-	var foe := _unit(1, AT + Vector2(ours.soldier_body_radius(), 0))
-	foe._sim_touching_foe = PackedByteArray([1])
+	_unit(1, AT + Vector2(ours.soldier_body_radius(), 0))
+	assert_false(_pressed(ours), "unmarked, nothing presses him")
+	ours._sim_touching_foe = PackedByteArray([1])   # as SoldierTouch marks him
+	assert_true(_pressed(ours), "a foe body against his own, whatever its block does")
+
+
+func test_a_running_man_presses_no_one() -> void:
+	var ours := _unit(0, AT)
+	var foe := _unit(1, AT + Vector2(0.5 * ours.soldier_reach(), 0))
+	foe._fighting_men = PackedInt32Array([0])
 	foe._sim_flight_dir = PackedVector2Array([Vector2.RIGHT])
 	assert_false(_pressed(ours), "running, he fights no one")
 	foe._sim_flight_dir[0] = Vector2.ZERO
 	assert_true(_pressed(ours), "standing his ground, he does")
 	foe._sim_soldier_hp[0] = 0.0
 	assert_false(_pressed(ours), "a dead man presses no one")
+
+
+func test_last_tick_s_fighting_men_survive_a_snapshot_and_answer_alike() -> void:
+	var ours := _unit(0, AT)
+	var foe := _unit(1, AT + Vector2(0.5 * ours.soldier_reach(), 0))
+	foe._fighting_men = PackedInt32Array([0])
+	var before: bool = _pressed(ours)
+	var d: Dictionary = foe.to_snapshot_dict()
+	remove_child(foe)
+	foe.queue_free()
+	var restored := _unit(1, AT + Vector2(0.5 * ours.soldier_reach(), 0))
+	restored.apply_snapshot_dict(d)
+	assert_eq(restored._fighting_men, PackedInt32Array([0]), "the saved pick is restored")
+	assert_true(before, "setup: he was in the press")
+	assert_eq(_pressed(ours), before, "and the press answers as before the restore")
+
+
+func test_reap_shifts_the_fighting_men_with_the_bodies() -> void:
+	var u := _unit(0, AT, 3)
+	u._fighting_men = PackedInt32Array([0, 1, 2])
+	u._sim_soldier_hp[1] = 0.0
+	SoldierMelee.reap(u, null)
+	assert_eq(u._fighting_men, PackedInt32Array([0, 1]), "the fallen man drops, the next steps down")
 
 
 func test_touch_marks_every_man_whose_body_touches_a_foe_wherever_he_stands() -> void:
@@ -72,8 +101,12 @@ func test_touch_marks_a_cornered_router_standing_against_a_foe() -> void:
 	var foe := _unit(1, AT + Vector2(router.soldier_body_radius(), 0))
 	SoldierTouch.mark([router, foe])
 	assert_eq(router._sim_touching_foe, PackedByteArray([1]), "a cornered router is marked")
-	var ours := _unit(1, AT + Vector2(1.5 * router.soldier_reach(), 0))
-	assert_true(_pressed(ours), "and, standing, he presses a block near him")
+	assert_eq(foe._sim_touching_foe, PackedByteArray([1]), "and, standing, his body holds the foe")
+	assert_true(_pressed(foe), "in the press")
+	router._sim_flight_dir[0] = Vector2.RIGHT   # running again
+	SoldierTouch.mark([router, foe])
+	assert_eq(foe._sim_touching_foe, PackedByteArray([0]), "running, his body holds no one")
+	router._sim_flight_dir[0] = Vector2.ZERO
 	router._sim_soldier_hp[0] = 0.0
 	SoldierTouch.mark([router, foe])
 	assert_eq(router._sim_touching_foe, PackedByteArray([0]), "a dead man touches no one")

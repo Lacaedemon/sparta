@@ -24,7 +24,10 @@ enum Follow { HERD, COLUMN, ALONE }
 ## Whether routers query ManPerception at all; off, they flee toward refuge alone. The cost
 ## instrument (test_router_perception_cost.gd) flips it to measure the queries' cost.
 static var perceive_threats: bool = true
-static var _perception: RefCounted = ManPerceptionRef.new()
+## Made on first use (perception) rather than in the static initializer: building it there runs
+## while the class is still being loaded, before ManPerception's own preloads are compiled, when
+## a test or tool loads this class first.
+static var _perception_made: RefCounted = null
 static var _frame: int = -1
 ## The routing work done so far, for the cost instrument: how many times a man looked round
 ## (perceived), and the microseconds spent binding perception (prepare), stepping routed,
@@ -36,13 +39,20 @@ static var work_usec: int = 0
 static var tick: int = 0
 
 
+## The routers' ManPerception, made on its first use.
+static func perception() -> RefCounted:
+	if _perception_made == null:
+		_perception_made = ManPerceptionRef.new()
+	return _perception_made
+
+
 ## Bind this frame's perception inputs, as ManPerception.prepare. Battle calls it once a tick
 ## before the bodies step, and only while some unit is routing.
 static func prepare(frame: int, units: Array, terrain: Array, path_field: Object) -> void:
 	_frame = frame
 	if perceive_threats:
 		var t0: int = Time.get_ticks_usec()
-		_perception.prepare(frame, units, terrain, path_field)
+		perception().prepare(frame, units, terrain, path_field)
 		work_usec += Time.get_ticks_usec() - t0
 
 
@@ -55,7 +65,7 @@ static func perceived(unit: Unit, i: int, frame: int, routed_only: bool = false)
 	if not perceive_threats or frame != _frame:
 		return {"threat": Vector2.ZERO, "nearest_unit": null, "nearest_index": -1,
 				"nearest_distance": INF}
-	return _perception.perceive(unit, i, frame, routed_only)
+	return perception().perceive(unit, i, frame, routed_only)
 
 
 ## The unit direction from `pos` toward the refuge `unit`'s men know.

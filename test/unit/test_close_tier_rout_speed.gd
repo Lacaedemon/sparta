@@ -349,7 +349,7 @@ func test_a_rally_deals_the_men_places_from_where_they_stand() -> void:
 			% stand + " each going back to his own place in his file (%.0f wu)" % own)
 
 
-func test_a_rallied_unit_re_forms_where_its_men_stand_and_each_pulls_up_on_his_own() -> void:
+func test_a_rallied_unit_re_forms_at_once_and_each_man_pulls_up_on_his_own() -> void:
 	var router: Unit = await _spawn()
 	_rout_and_hold(router)
 	await _advance_ticks(RALLY_AFTER_TICKS)
@@ -363,8 +363,6 @@ func test_a_rallied_unit_re_forms_where_its_men_stand_and_each_pulls_up_on_his_o
 	assert_eq(router.state, Unit.State.IDLE, "the unit rallied")
 	assert_true(router.shedding_flight(), "its men are still pulling up")
 	assert_almost_eq(router._formation_angle, 0.0, 0.0001, "its grid is laid at once, square")
-	assert_lt(router.position.distance_to(_centroid(router)), router.rank_pitch_wu(),
-			"where its men stood when it rallied")
 	var brake: float = maxf(maxf(router.accel, SoldierBodies.BODY_ACCEL_FLOOR), router.decel)
 	var worst_drop: float = 0.0
 	for t in range(RALLY_WATCH_TICKS * 4):

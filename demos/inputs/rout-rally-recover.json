@@ -22,12 +22,8 @@
   ],
   "defect_exemptions": {
     "follow_error": {
-      "uids": [1, 2, 3],
-      "reason": "This is a regression from the riders' own pursuit (#1949), measured 2026-12-01 against 30 (uids 2 and 3) and 6.75 (uid 1). uid 2 reads 97.70, 146.00, 93.60, 99.08 and 121.50 on seeds 0 to 4 and uid 3 138.43, 170.26, 143.30, 159.56 and 187.55, failing on every seed (main 6d65b227: 17.57 and 31.75 on every seed). A rider whose chase ends rides back to his own place in the ranks, and the unit does not re-form. While every rider of the troop rides, the troop is read off its men, so its grid stands where they were when the last of them rode off; while only some ride, the couple anchors on every man as on main, so the riders still riding drag the grid along with them; and the troop's order carries the grid on. The places the riders ride back to stand far off them; the riders still riding are left out of the shape (DemoChasers). A unit that falls in on its own men rather than on a laid grid is #1954. The spearmen (uid 1) read 0.00, 0.00, 16.40, 0.00 and 0.00 on seeds 0 to 4, failing on seed 2 (main 6d65b227: 0.00 on every seed). On seed 2 the battle takes a course main never reaches: the squadrons turn on the spearmen and fight them from tick 608, and the spearmen's men stand off their places during main's unit-level melee re-face, before any rout (median 24 to 30 wu off, the farthest 75, at ticks 720 to 760; uid 2 routs at tick 1036 and uid 3 at 1144). A facing read off what the men see, which removes the whole-block re-face, is #1955."
-    },
-    "overlap": {
-      "uids": [2],
-      "reason": "This is a regression from the riders' own pursuit (#1949), measured 2026-12-01: the second squadron (uid 2) reads 8.56, 8.00, 4.69, 8.49 and 8.10 on seeds 0 to 4 against 5, failing on seed 2 (main 6d65b227: 20.69 on every seed): riders riding back to their places when the chase ends cross. A rider who gives way to a crossing rider before contact is #1956."
+      "uids": [2, 3],
+      "reason": "This is a regression from the riders' own pursuit (#1949), measured 2026-12-01 against 30: uid 2 reads 83.73, 89.39, 212.95, 82.46 and 213.58 on seeds 0 to 4 and uid 3 111.10, 109.90, 156.24, 116.19 and 11.44, failing on every seed but seed 4 for uid 3 (main 6d65b227: 17.57 and 31.75 on every seed). A rider whose chase ends rides back to his own place in the ranks, and the unit does not re-form. While some of the troop's riders ride, the couple anchors on every man as on main, so the riders still riding drag the grid along with them, and the troop's order carries the grid on. The places the riders ride back to stand far off them; the riders still riding are left out of the shape (DemoChasers). A unit that falls in on its own men rather than on a laid grid is #1954."
     }
   }
 }

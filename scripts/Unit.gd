@@ -1871,6 +1871,9 @@ var _sim_touching_foe: PackedByteArray = PackedByteArray()
 # _struck_frame, so the pursuit's pass that tick (SoldierPursuitStrike) gives none a second blow.
 var _struck_men: PackedInt32Array = PackedInt32Array()
 var _struck_frame: int = -1
+# The men this unit's melee picked to strike with on its last tick (SoldierPress.remember, at the
+# end of _physics_process), which a foe man next to one of them sees fighting (SoldierPress).
+var _fighting_men: PackedInt32Array = PackedInt32Array()
 # Per man, 1 while he still pulls up from his flight after a rally, index-aligned with the bodies
 # (SoldierBodies.pull_up): he slows along his own run at his braking rate until his own speed is
 # under a jog, and from then walks to his place. Filled by _rally for a close-tier unit, emptied by
@@ -2070,6 +2073,7 @@ func _physics_process(delta: float) -> void:
 			and not melee_struck:
 		_start_attack_cd(melee_attack_interval())
 	SoldierFlight.work_usec += Time.get_ticks_usec() - strike_t0
+	SoldierPress.remember(self)   # the men its melee picked this tick, for next tick's press
 	_advance_grid_lag(delta)
 	_tick_intermixing(delta)
 
@@ -11468,6 +11472,7 @@ func _rout() -> void:
 	_approach_velocity = Vector2.ZERO
 	_current_speed = 0.0
 	_sim_pulling_up = PackedByteArray()
+	_fighting_men = PackedInt32Array()   # a routed man fights only when cornered (SoldierBreakOut)
 	_sim_flight_dir = PackedVector2Array()
 	_sim_chase_dir = PackedVector2Array()
 	state = State.ROUTING
@@ -11654,9 +11659,9 @@ func _can_rally() -> bool:
 ## Recover from a rout: the unit reforms under the player's control at low,
 ## fragile morale and rejoins the fightable units -- the inverse of the state/group
 ## changes _rout() made. It can be re-ordered, and can break again, from here.
-## The unit's grid is laid at once where its men stand (_reform_where_men_stand), and each man
-## pulls up from his run on his own, at his braking rate, until his own speed is under a jog, then
-## walks to his place (SoldierBodies.pull_up).
+## The unit's grid is laid at once where its men will stop (_reform_where_men_will_stop), and each
+## man pulls up from his run on his own, at his braking rate, until his own speed is under a jog,
+## then walks to his place (SoldierBodies.pull_up).
 func _rally() -> void:
 	state = State.IDLE
 	# Keep whatever nerve the unit steadied to while fleeing, but never below the fragile
@@ -11667,7 +11672,7 @@ func _rally() -> void:
 	# A close-tier unit's men pull up from their run each on his own; a far-tier unit has no men to
 	# pull up, and its aggregate flight stops where it rallies.
 	if tier != FormationTier.FAR:
-		_reform_where_men_stand()
+		_reform_where_men_will_stop()
 		_sim_pulling_up = PackedByteArray()
 		_sim_pulling_up.resize(_sim_soldier_pos.size())
 		_sim_pulling_up.fill(1)
@@ -11678,6 +11683,45 @@ func _rally() -> void:
 	queue_redraw()
 
 
+## Lay a rallied unit's grid out on where its men will stop (rally_stops): its centre on their
+## centroid, and each man dealt from his own stopping point (_reform_where_men_stand, which reads
+## the bodies, reads the stopping points in their place for the deal). Every man counts, and no
+## man waits on another: each then pulls up on his own (SoldierBodies.pull_up).
+## TODO(#1954): a unit that falls in on its own men, rather than on a grid laid while they still run.
+func _reform_where_men_will_stop() -> void:
+	var stops: PackedVector2Array = rally_stops()
+	if stops.is_empty():
+		_reform_where_men_stand()
+		return
+	var here: PackedVector2Array = _sim_soldier_pos
+	_sim_soldier_pos = stops
+	var centre := Vector2.ZERO
+	for p in stops:
+		centre += p
+	position = centre / float(stops.size())
+	_reform_where_men_stand()
+	formation_slots(soldiers, false)   # a square or file-major deal is made now, from the stops
+	_sim_soldier_pos = here
+
+
+## Where each man will come to rest running on along his velocity at his braking rate
+## (SoldierBodies.body_brake_accel_for or decel, the faster): v^2 / (2 a) ahead of him, or where
+## he stands when he is already under a jog, whom the pull-up leaves at once.
+func rally_stops() -> PackedVector2Array:
+	var out := PackedVector2Array()
+	var rate: float = maxf(SoldierBodies.body_brake_accel_for(self), decel)
+	if rate <= 0.0:
+		return out
+	var jog_sq: float = jog_speed * jog_speed
+	out.resize(_sim_soldier_pos.size())
+	for i in range(out.size()):
+		var v: Vector2 = _sim_body_vel[i] if i < _sim_body_vel.size() else Vector2.ZERO
+		var speed_sq: float = v.length_squared()
+		out[i] = _sim_soldier_pos[i] if speed_sq <= jog_sq \
+				else _sim_soldier_pos[i] + v * (sqrt(speed_sq) / (2.0 * rate))
+	return out
+
+
 ## Lay a rallied unit's grid out where its men stand: square to the heading they face, which
 ## couple() read off them while they ran, at their centroid, where couple() left `position`. The
 ## re-deal is stamped (_last_redeal_tick), so the demo defect scan judges the men's walk to their
@@ -11686,7 +11730,6 @@ func _rally() -> void:
 ## (SoldierBodies._separate_same_unit). With rally_deal STAND each man is then dealt the place
 ## nearest where he stands (deal_slots_where_men_stand); with OWN each keeps his own place in his
 ## own file.
-## TODO(#1954): a unit that falls in on its own men, rather than on a grid laid while they still run.
 func _reform_where_men_stand() -> void:
 	_sim_flight_dir = PackedVector2Array()
 	_sim_chase_dir = PackedVector2Array()
@@ -12557,7 +12600,7 @@ func to_snapshot_dict() -> Dictionary:
 		"withdrawal_peeling": _withdrawal_peeling,
 		"separation_velocity": _separation_velocity,
 		"far_flee_pace": _far_flee_pace, "sim_pulling_up": _sim_pulling_up.duplicate(),
-		"fought_uids": _fought_uids.duplicate(),
+		"fought_uids": _fought_uids.duplicate(), "fighting_men": _fighting_men.duplicate(),
 		"sim_flight_dir": _sim_flight_dir.duplicate(),
 		"sim_chase_dir": _sim_chase_dir.duplicate(),
 		"body_march_ff_prev": _body_march_ff_prev, "body_march_orderly": _body_march_orderly,
@@ -12844,6 +12887,7 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	_far_flee_pace = float(d.get("far_flee_pace", _far_flee_pace))
 	_sim_pulling_up = PackedByteArray(d.get("sim_pulling_up", PackedByteArray()))
 	_fought_uids = PackedInt32Array(d.get("fought_uids", PackedInt32Array()))
+	_fighting_men = PackedInt32Array(d.get("fighting_men", PackedInt32Array()))
 	_sim_flight_dir = PackedVector2Array(d.get("sim_flight_dir", PackedVector2Array()))
 	_sim_chase_dir = PackedVector2Array(d.get("sim_chase_dir", PackedVector2Array()))
 	_body_march_ff_prev = d.get("body_march_ff_prev", _body_march_ff_prev)

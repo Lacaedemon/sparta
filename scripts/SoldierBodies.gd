@@ -107,9 +107,9 @@ const STANDOFF_MAX_SPEED: float = 2.0 * WorldScaleRef.WU_PER_M
 # within 1.7 wu, against 9 wu for two bodies, with the pass running; a foot block coming out of
 # a press after a rout, 1.60 wu against 2.25). The rule is the pair's own, in a REFORM hold as
 # anywhere: a closing pair takes it when one of the two is walking back to his place, more than
-# Unit.standoff_off_slot_pitches file pitches off it with no fighting foe man within twice his
-# reach (SoldierPress: a man standing with his body touching an enemy body; a running man
-# fights no one), and its stopping reaches the speed the block's men may move at,
+# Unit.standoff_off_slot_pitches file pitches off it and not in the press (SoldierPress: no foe
+# body touching his, and no foe man who fought last tick within his reach; a running man fights
+# no one), and its stopping reaches the speed the block's men may move at,
 # so a man coming back from far off at a jog or a gallop cannot walk through another. A pair
 # near its places, or in the press of a fight, takes the overlap push alone, so the pushes a
 # march or a fight carries are left as they were: the march moves both men alike, a man held
@@ -1102,8 +1102,7 @@ static func _separate_same_unit(unit: Unit, n: int, target_slots: PackedVector2A
 	# A pair still closing inside the contact band has its closing stopped as well (see
 	# STANDOFF_CONTACT_SEP_FRAC) when one of the two is walking back to his place: farther off it
 	# than the distance that marks a block out of good order above, and not in the press of a
-	# fight, with no fighting foe man within twice his reach (SoldierPress): a man held there by
-	# the fight is not walking back. Its stopping reaches the speed the block's men may move at.
+	# fight (SoldierPress): a man held there by the fight is not walking back. Its stopping reaches the speed the block's men may move at.
 	var off_place := PackedByteArray()
 	off_place.resize(n)
 	var off_sq: float = pow(unit.standoff_off_slot_pitches * unit.file_pitch_wu(), 2.0)
@@ -1116,8 +1115,7 @@ static func _separate_same_unit(unit: Unit, n: int, target_slots: PackedVector2A
 			off_place[i] = 1
 			any_off = true
 	if any_off:
-		var pressed: PackedByteArray = SoldierPress.mask(unit, off_place,
-				2.0 * unit.soldier_reach())
+		var pressed: PackedByteArray = SoldierPress.mask(unit, off_place)
 		for i in range(n):
 			if pressed[i] == 1:
 				off_place[i] = 0
