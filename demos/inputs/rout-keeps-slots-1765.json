@@ -34,11 +34,7 @@
   "defect_exemptions": {
     "follow_error": {
       "uids": [2],
-      "reason": "This is a regression from the riders' own pursuit (#1949), measured 2026-12-01: the enemy cavalry (uid 2) reads 140.19, 137.57, 130.71, 134.82 and 119.25 on seeds 0 to 4 against 30 (main 6d65b227: 37.74, 54.08, 36.59, 47.00 and 50.97, under its own exemption). On seed 0 its chase ends at about tick 540 with 25 of its 48 riders more than 100 wu off their places, and they fall further behind (the farthest 193 wu off at tick 560, 290 at 700) as the troop marches on its attack, until it drops to the far tier. A rider whose chase ends rides back to his own place, and with no re-form of the unit the places stand on a grid laid where the troop's riders were while every one of them rode, or on a grid the troop's order is carrying on, hundreds of wu off; the riders still riding are left out of the shape (DemoChasers). A unit that falls in on its own men rather than on a laid grid is #1954."
-    },
-    "overlap": {
-      "uids": [2],
-      "reason": "This is a regression from the riders' own pursuit (#1949), measured 2026-12-01: the enemy cavalry (uid 2) reads 8.78, 3.55, 8.14, 7.63 and 7.77 on seeds 0 to 4 against 5, failing on seed 1 (main 6d65b227: 15.28, 15.76, 17.36, 15.02 and 11.58): riders riding runners down cross riders riding back to their places. A rider who gives way to a crossing rider before contact is #1956."
+      "reason": "This is a regression from the riders' own pursuit (#1949), measured 2026-12-01: the enemy cavalry (uid 2) reads 153.85, 154.57, 162.35, 174.48 and 126.20 on seeds 0 to 4 against 30, failing on every seed (main 6d65b227: 37.74, 54.08, 36.59, 47.00 and 50.97, over 30 on every seed under its own exemption). A rider whose chase ends rides back to his own place in the ranks, and the unit does not re-form. While every rider of the troop rides, the troop is read off its men, so its grid stands where they were when the last of them rode off; while only some ride, the couple anchors on every man as on main, so the riders still riding drag the grid along with them; and the troop's order carries the grid on. The places the riders ride back to stand far off them; the riders still riding are left out of the shape (DemoChasers). A unit that falls in on its own men rather than on a laid grid is #1954."
     }
   }
 }
