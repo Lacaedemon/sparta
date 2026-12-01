@@ -1228,14 +1228,11 @@ The drill is for a block standing still, whether or not its men have settled int
 and facing the way its formation does.
 A block on the march widens as it always has ([#1967](https://github.com/Lacaedemon/sparta/issues/1967)), and so does a block that has about-faced
 ([#1968](https://github.com/Lacaedemon/sparta/issues/1968)).
-Each man is done once he stands on his place behind or beside the man he follows, after that man is done.
+Each man is done once he stands on his place behind or beside the man he follows, and sees that man standing at rest.
 A man who cannot get there, held off it by rock or pressed by a friendly block, stands where he is
-while each step brings him no nearer or the friend presses him, and he goes on the moment it stops;
-the men behind him wait on him.
-So a block widened against a hill still finishes its drill.
-Once it has, the men whose places lie on the rock press on for them and the block slowly walks back after them.
-That is a known defect, and it waits on the men keeping their formation from one another rather than from slots
-([#1954](https://github.com/Lacaedemon/sparta/issues/1954), [#1990](https://github.com/Lacaedemon/sparta/issues/1990)).
+and goes on the moment nothing holds him; the men behind him dress on him where he stands.
+The drill ends only once every man has taken his place, so the block's grid is laid where the men already stand.
+A block widened against a hill whose rock holds some of its men short stays in the drill, standing where the rock holds it.
 
 ::: {#fig-explicatio-held-by-terrain .demo}
 
@@ -1250,7 +1247,7 @@ That is a known defect, and it waits on the men keeping their formation from one
 
 A block of 140 spearmen widens beside a hill.
 The men of the wing it opens toward the rock are held off their places,
-the men behind them dress on them where they stand, and the drill ends.
+and the men behind them dress on them where they stand.
 :::
 
 ::: {#fig-explicatio-held-against-rock .demo}
@@ -1264,10 +1261,9 @@ the men behind them dress on them where they stand, and the drill ends.
 </video>
 ```
 
-The same block widened right against the hill: the drill ends,
-and then, a known defect, the men whose places lie on the rock press on for them and the block walks back after them.
-The men should keep the shape they ended in, from one another rather than from slots
-([#1954](https://github.com/Lacaedemon/sparta/issues/1954), [#1990](https://github.com/Lacaedemon/sparta/issues/1990)).
+The same block widened right against the hill:
+the rock holds the men of the outer files short of their places, they stand where it holds them,
+and the block stays in the drill rather than walking back.
 :::
 
 Press <kbd>N</kbd> for

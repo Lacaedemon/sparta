@@ -15,7 +15,8 @@ class_name ExplicatioSettled
 ## Sight alone cannot tell a man settled on his place from one trailing at a rank pitch, which is
 ## his place too, so the word passes back man by man, a tick each: the sim's inference. Aelian 35
 ## (Tactiks, 1616, p. 143) and Asclepiodotus 12.10-11 give commands by voice, visible sign and
-## trumpet and say nothing of a word passed along a file; Arrian's Tactica was not read for it.
+## trumpet and say nothing of a word passed along a file; whether Arrian's Tactica does was not
+## checked (that covers only the passed word).
 ## Gone and at rest alone does not settle a man of the column: the men
 ## trailing a file as it opens come to rest with it. Settles nobody when the readings do not line
 ## up.
@@ -49,19 +50,6 @@ static func body_in_way(j: int, place: Vector2, bodies: PackedVector2Array,
 	var way: Vector2 = (place - bodies[j]).normalized()
 	for k in range(mini(bodies.size(), old_files.size())):
 		if old_files[k] != old_files[j] and _touching_ahead(bodies[k] - bodies[j], way, r, reach):
-			return true
-	return false
-
-
-## Whether a man who stood on the last tick (`stood`, by index) stands directly in man `j`'s way to
-## `place`, touching him as body_in_way reads it: a man that will not give. Not a man who follows
-## `j` himself (`leaders`, by index), who stood on `j`'s standing and gives when `j` goes.
-static func stood_in_way(j: int, place: Vector2, bodies: PackedVector2Array,
-		stood: PackedByteArray, leaders: PackedInt32Array, r: float, reach: float) -> bool:
-	var way: Vector2 = (place - bodies[j]).normalized()
-	for k in range(mini(bodies.size(), mini(stood.size(), leaders.size()))):
-		if stood[k] == 1 and leaders[k] != j \
-				and _touching_ahead(bodies[k] - bodies[j], way, r, reach):
 			return true
 	return false
 

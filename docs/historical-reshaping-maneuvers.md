@@ -203,7 +203,8 @@ When the files open, against when the men step into the intervals (`ExplicatioOp
   Aelian 35 (*The Tactiks of Aelian*, 1616, p. 143) has directions given by voice, by visible signs and by trumpet,
   and says nothing of a word passed along a file.
   Asclepiodotus 12.10 to 12.11 gives commands by voice, visible signals and bugle, and is silent on it too.
-  Arrian's *Tactica* was not read for it.
+  Whether Arrian's *Tactica* says anything of a word passed along a file was not checked;
+  that gap covers only the passed word, and chapter 25's doubling is read below.
   A man of the column merely at rest behind the man ahead is not settled, since the column comes to rest as a whole, and every man stands at rest before the drill moves.
   While he waits he trails the man ahead of him, a rank pitch behind.
   What he sees of that man's motion cannot tell a man stepping out from one trailing the file sideways as it opens
@@ -237,7 +238,9 @@ When the files open, against when the men step into the intervals (`ExplicatioOp
 
 Arrian's *Tactica* (25.3 to 25.5, Hercher's Greek text on [classics.andrewgadsden.com](https://classics.andrewgadsden.com/library/arrian/tactica/25)) runs the other way:
 the men from the depth are first put into the spaces between the hoplites, and the front "is made dense" (πυκνοῦται),
-and only to double the ground as well are they then ordered to wheel out (ἐξελίσσεσθαι), half to the right and half to the left.
+and only to double the ground as well are they then ordered to wheel out (ἐξελίσσεσθαι, 25.5):
+the men put in from the depth to the right, and "the rest and half of them" (τοὺς δὲ λοιποὺς καὶ ἡμίσεας αὐτῶν) to the left,
+beginning from the second companies at the wings.
 Asclepiodotus 10.18 likewise doubles the ground of an inserted line "when the interjected men counter-march by rank".
 That order is the same-ground reading followed by an opening of the order, both of which the sim already deals,
 so it is not a third reading here.
@@ -269,34 +272,30 @@ Nobody walks to a slot laid out from the unit's centre: each man follows a man h
 - If a leader falls, the man behind him takes his place and his role.
   The roles belong to the files the explicatio dealt, and a later re-deal of the files, such as a duplicatio, takes them away.
 
-- Each man stops following for good once he has taken his place and the man he follows has stopped:
-  when he stands within the reform settle distance of his place,
-  or, for a man in an interval, when every man standing in his lane has stopped following, so it will open no further.
+- Each man stops following for good once he stands within the reform settle distance of his place
+  and the man he dresses on stands at rest, read from that man's body:
+  he has gone no further since the last tick than a body the sim counts at rest goes in a tick,
+  or a man of another regiment presses him.
+  A man on his place stands at rest, so this is all a man reads of the man ahead; never what the drill made of him.
   From then on he keeps to his place as he would to his slot.
 
-- Every other man is judged afresh on every tick, and keeps following.
-  While the man he follows has stopped or stands, he stands too, for that tick,
-  when he is on his place,
-  when a man of another regiment presses on him (a man in an interval, only once his lane has room for him),
-  when he is held: the step he took toward his place brought him no nearer it and he is going toward it no faster,
-  so something he cannot pass, a face of rock or a friend's body, holds him off his place,
-  or when every man of the lane he waits on has stopped or stands.
-  In the files-first reading a man still waiting in his unopened old file never stands: he goes once the man ahead of him in his line has settled and passed the word back, or has stepped out.
-  A man still shedding a way he carried off his place gains pace toward it each step, so he is not held.
-  A man who stands goes on pressing for his place, and on the tick nothing holds him he is going again, and so are the men behind him.
+- Every other man keeps following.
+  A man held off his place, by a face of rock, a friend's body, or a man of another regiment pressing him,
+  stands where it holds him because his body can go no further, and goes on the tick nothing holds him;
+  the men behind him dress on him where he stands.
   A friendly block that presses men and then marches off leaves them to go on to their places.
+  In the files-first reading a man still waiting in his unopened old file goes once the man ahead of him in his line has settled and passed the word back, or has stepped out.
   Two things are for good: taking one's place, and, files first, stepping out of one's old file.
-  When the drill ends the grid is laid on every man where he stands, as before,
-  and a held man's slot then lies near the place he could not reach.
-  The men whose slots lie on the rock press on for them, and the block walks back after them:
-  that is a regression of the drill now ending, which waits on relational formation keeping
-  ([#1954](https://github.com/Lacaedemon/sparta/issues/1954), [#1990](https://github.com/Lacaedemon/sparta/issues/1990)).
   So each file is dressed from the front back, each man once the man ahead of him is,
-  by what each man sees of his own place and his own way to it.
+  by what each man sees of his own place and of the man ahead.
   Nothing measures the block against its slots, and nothing times it.
 
 The block's position is read off its men while the drill runs.
-When every man is done, the drill ends, and the slot grid is laid on the men where they stand.
+The drill ends only once every man has taken his place,
+and the slot grid is then laid on the men where they stand,
+so no man's target moves further than he already stands from it: the end only reads off what the men have done.
+A block widened against a hill whose rock holds a file short of its places stays in the drill,
+its men standing where the rock holds them, and never walks back.
 
 The drill is for a block standing still, from wherever its men stand, settled on their slots or not.
 A block on the march widens with the lateral deal ([#1967](https://github.com/Lacaedemon/sparta/issues/1967)),

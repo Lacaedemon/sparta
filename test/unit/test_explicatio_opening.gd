@@ -329,6 +329,29 @@ func test_the_word_reaches_the_rear_man_one_man_a_tick() -> void:
 		assert_eq(word[5], 1 if t == 5 else 0, "tick %d: the rear man" % t)
 
 
+## Whether a man stands at rest is read from his body against where he stood on the last tick
+## (Unit._explicatio_rest), or a press on him; with no reading of the last tick that lines up with
+## the men (a casualty, an older snapshot), it fails closed and nobody is at rest, pressed or not,
+## rather than every man at rest against his own body.
+func test_nobody_is_at_rest_without_a_reading_of_the_last_tick() -> void:
+	var u: Unit = await _stage()
+	_battle.enqueue_file_double([u.uid], 1, UnitFormation.Anchor.CENTRE, HALF_FILE, OUTWARD,
+			LENGTHEN, DuplicatioMarch.Reading.WALK, FILES_FIRST)
+	await get_tree().physics_frame
+	var n: int = u.soldiers
+	u._explicatio_seen_at = u._sim_soldier_pos.slice(0, n)
+	u._explicatio_pressed = PackedByteArray()
+	u._explicatio_memory = {}
+	assert_eq(u._explicatio_rest(n).count(1), n, "precondition: seen where they stand, all at rest")
+	u._explicatio_seen_at = u._sim_soldier_pos.slice(0, n - 1)
+	u._explicatio_pressed.resize(n)
+	u._explicatio_pressed.fill(1)
+	u._explicatio_memory = {}
+	assert_eq(u._explicatio_rest(n).count(1), 0, "out of line with the men, nobody is at rest")
+	assert_eq((u._explicatio_seen(n)["at_rest"] as PackedByteArray).count(1), 0,
+			"nor does the files-first reading see anybody at rest")
+
+
 ## A body is in a man's way to his place only when it is a man of another old file standing ahead
 ## of him along that way, within a body's breadth of it, and touching him; never the man himself or
 ## a man of his own old file, whose column he trails, nor a man behind him, one beside the way, or
@@ -350,26 +373,6 @@ func test_a_body_in_his_way_is_ahead_of_him_and_touching() -> void:
 		"nor a man of his own old file, touching him straight ahead")
 	assert_false(ExplicatioSettled.body_in_way(0, place, PackedVector2Array([Vector2.ZERO]),
 			PackedInt32Array([0]), 1.0, 1.0), "nor himself")
-
-
-## A man who stood on the last tick and touches a man directly in his way, of any file, will not
-## give (Unit._explicatio_standing_men); a man who did not stand, who stands behind him or beside
-## the way, or who follows the man himself and gives when he goes, is no such man.
-func test_a_man_who_stood_in_his_way_will_not_give() -> void:
-	var place := Vector2(10, 0)
-	var bodies := PackedVector2Array([Vector2.ZERO, Vector2(2.5, 0)])
-	var apart := PackedInt32Array([-1, -1])
-	assert_true(ExplicatioSettled.stood_in_way(0, place, bodies, PackedByteArray([0, 1]), apart,
-			1.0, 1.0), "a man who stood, touching him straight ahead")
-	assert_false(ExplicatioSettled.stood_in_way(0, place, bodies, PackedByteArray([0, 0]), apart,
-			1.0, 1.0), "a man who did not stand")
-	assert_false(ExplicatioSettled.stood_in_way(0, place, bodies, PackedByteArray([0, 1]),
-			PackedInt32Array([-1, 0]), 1.0, 1.0), "a man who follows him")
-	for at in [Vector2(-2.5, 0), Vector2(1.0, 2.5), Vector2(3.5, 0)]:
-		assert_false(ExplicatioSettled.stood_in_way(0, place, PackedVector2Array([Vector2.ZERO, at]),
-				PackedByteArray([0, 1]), apart, 1.0, 1.0), "a man who stood at %s, not in his way" % str(at))
-	assert_false(ExplicatioSettled.stood_in_way(0, place, bodies, PackedByteArray([1]), apart, 1.0,
-			1.0), "a reading that does not line up reaches no further than it goes")
 
 
 ## Two men facing each other are not each the man ahead of the other: a man is ahead of another
@@ -463,8 +466,8 @@ func test_the_rear_of_a_file_moves_off_after_its_front() -> void:
 	assert_gt(later, 0, "precondition: files whose men waited")
 
 
-## Live, files first, alternate rank: a man waiting in his old file never stands, and a man who has
-## stepped out of it never waits in it again. The test keeps its own record of who has stepped out
+## Live, files first, alternate rank: a man who has stepped out of his old file never waits in it
+## again. The test keeps its own record of who has stepped out
 ## (Unit._explicatio_released as it was each tick), closed up by hand when a man falls, so a reap
 ## that left the drill's own flags out of step could not hide a man waiting again. With `kill_after`
 ## men out, a man still waiting is killed then (SoldierMelee.reap).
@@ -475,7 +478,6 @@ func _assert_nobody_waits_again(kill_after: int) -> void:
 	var out := PackedByteArray()
 	out.resize(u.soldiers)
 	var again: int = 0
-	var stood_waiting: int = 0
 	var killed: bool = kill_after < 0
 	for _t in range(DRILL_TICKS):
 		await get_tree().physics_frame
@@ -487,8 +489,6 @@ func _assert_nobody_waits_again(kill_after: int) -> void:
 			if u._explicatio_waiting[i] == 1:
 				if out[i] == 1:
 					again += 1
-				if u._explicatio_standing.size() == u.soldiers and u._explicatio_standing[i] == 1:
-					stood_waiting += 1
 			if u._explicatio_released.size() == u.soldiers and u._explicatio_released[i] == 1:
 				out[i] = 1
 		if not killed and out.count(1) >= kill_after:
@@ -501,7 +501,6 @@ func _assert_nobody_waits_again(kill_after: int) -> void:
 	assert_gt(out.count(1), 0, "precondition: men stepped out of their files")
 	assert_true(killed, "precondition: the man was killed while men waited")
 	assert_eq(again, 0, "no man who had stepped out of his file waited in it again")
-	assert_eq(stood_waiting, 0, "no man stood while he waited")
 	assert_false(u.explicatio_drill_active(), "the drill ended")
 
 
@@ -514,10 +513,10 @@ func test_a_casualty_after_men_have_stepped_out_brings_none_of_them_back() -> vo
 
 
 ## A snapshot taken files first while men wait in their old files restores a drill that plays on
-## exactly as before: who waits and who stands on every tick, the tick it ends, and where every
-## man stands after. What the men behind remember of each man's body, where he stood when the drill
-## began and on the last tick, rides the snapshot, and so do the release flags: the snapshot is
-## taken on a tick when each decides the next (_run_until_standing_and_waiting).
+## exactly as before: who waits and who follows on every tick, the tick it ends (if it does), and
+## where every man stands after. What the men behind remember of each man's body, where he stood
+## when the drill began and on the last tick, rides the snapshot, and so do the release flags: the
+## snapshot is taken on a tick when each decides the next (_run_until_standing_and_waiting).
 func test_a_files_first_drill_with_men_waiting_plays_on_alike_after_a_restore() -> void:
 	await _assert_plays_on_alike("seen")
 
@@ -536,16 +535,16 @@ func _assert_plays_on_alike(want: String) -> void:
 	assert_gt(u._explicatio_waiting.count(1), 0, "precondition: men wait in their files")
 	var snap: Dictionary = u.to_snapshot_dict()
 	var first: Dictionary = await _play_out(u)
-	assert_gte(first["ended"], 0, "precondition: the drill ended")
 	u.apply_snapshot_dict(snap)
 	var again: Dictionary = await _play_out(u)
-	assert_eq(again["ended"], first["ended"], "the drill ends on the same tick")
+	assert_eq(again["ended"], first["ended"], "the drill ends on the same tick, or goes on alike")
 	var unlike: int = -1
 	for t in range(mini(first["waiting"].size(), again["waiting"].size())):
-		if first["waiting"][t] != again["waiting"][t] or first["standing"][t] != again["standing"][t]:
+		if first["waiting"][t] != again["waiting"][t] \
+				or first["following"][t] != again["following"][t]:
 			unlike = t
 			break
-	assert_eq(unlike, -1, "the same men wait and stand on every tick")
+	assert_eq(unlike, -1, "the same men wait and follow on every tick")
 	var worst: float = 0.0
 	for i in range(u.soldiers):
 		worst = maxf(worst, first["pos"][i].distance_to(u._sim_soldier_pos[i]))
@@ -656,23 +655,24 @@ func test_a_casualty_keeps_last_ticks_standing_lined_up() -> void:
 	assert_eq(u._explicatio_seen_at, last, "and where each stood on the last tick")
 	assert_eq(u._explicatio_word_passed, word, "and who had passed the word back")
 	assert_eq(u._explicatio_pressed, pressed, "and who was pressed")
-	for key in ["seen_at", "word", "pressed", "following"]:
+	for key in ["seen_at", "word", "pressed"]:
 		var men = read[key]
 		men.remove_at(0)
 		assert_eq(u._explicatio_last_tick()[key], men, "and this frame's reading of the last tick")
 
 
-## Walk `u`'s drill to its end, recording who waits and who stands on every tick, then 30 ticks
-## more; return them, the tick it ended (-1 if it did not) and where each man stood.
+## Walk `u`'s drill to its end, or DRILL_TICKS, recording who waits and who follows on every
+## tick, then 30 ticks more; return them, the tick it ended (-1 if it did not) and where each man
+## stood.
 func _play_out(u: Unit) -> Dictionary:
-	var out := {"waiting": [], "standing": [], "ended": -1}
+	var out := {"waiting": [], "following": [], "ended": -1}
 	for t in range(DRILL_TICKS):
 		await get_tree().physics_frame
 		if not u.explicatio_drill_active():
 			out["ended"] = t
 			break
 		out["waiting"].append(u._explicatio_waiting.duplicate())
-		out["standing"].append(u._explicatio_standing.duplicate())
+		out["following"].append(u._explicatio_following.duplicate())
 	for _t in range(30):
 		await get_tree().physics_frame
 	out["pos"] = u._sim_soldier_pos.duplicate()
@@ -834,9 +834,10 @@ func test_files_first_with_a_man_killed_mid_drill_follows_the_man_actually_ahead
 
 ## Files first, with a friendly block standing where the west wing opens and pressing its men: a
 ## man held short of his place by the press, not his file's leader, is held there by what he
-## feels, settles, and passes the word back, so the men behind him go on and the drill ends. Who
-## was pressed on the last tick rides a snapshot: taken while a man waits on a man pressed, the
-## restored battle (both blocks) plays on alike.
+## feels, settles, and passes the word back, so the men behind him go on: every file opens, though
+## the drill goes on while the press holds him short. Who was pressed on the last tick rides a
+## snapshot: taken while a man waits on a man pressed, the restored battle (both blocks) plays on
+## alike.
 func test_files_first_a_man_pressed_short_lets_the_men_behind_him_go() -> void:
 	var u: Unit = await _stage_pressed_by_a_friend()
 	var waited_on_pressed: int = 0
@@ -854,11 +855,14 @@ func test_files_first_a_man_pressed_short_lets_the_men_behind_him_go() -> void:
 			break
 	assert_gt(waited_on_pressed, 0, "precondition: men waited on a man of their file pressed")
 	var first: Dictionary = await _play_out(u)
-	assert_gte(first["ended"], 0, "the drill ended")
+	var opened: bool = false
+	for waiting in first["waiting"]:
+		opened = opened or (waiting as PackedByteArray).count(1) == 0
+	assert_true(opened, "every man who waited went on, the file behind the pressed man too")
 	for other in snap:
 		(other as Unit).apply_snapshot_dict(snap[other])
 	var again: Dictionary = await _play_out(u)
-	assert_eq(again["ended"], first["ended"], "restored, it ends on the same tick")
+	assert_eq(again["ended"], first["ended"], "restored, it ends on the same tick or goes on alike")
 	assert_eq(again["waiting"], first["waiting"], "with the same men waiting on every tick")
 
 

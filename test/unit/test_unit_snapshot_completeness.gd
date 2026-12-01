@@ -45,15 +45,11 @@ const EXCLUDED := {
 	"_duplicatio_steer": "this tick's point each man of a duplicatio under way heads for, read afresh each tick from the men (_refresh_duplicatio_follow)",
 	"_duplicatio_fronts": "this tick's front each man of a face-about duplicatio steers by, read afresh each tick from the men (_refresh_duplicatio_follow)",
 	"_explicatio_follow_frame": "the tick _explicatio_leaders and _explicatio_places were read on; the restore clears it so they are read afresh",
-	"_explicatio_shut": "this tick's whether each man's lane is held by men who have stopped following, read afresh each tick from the men (_refresh_explicatio_follow)",
 	"_explicatio_memory":
 		"this frame's reading of what each man showed on the last tick, taken on the frame's " +
 		"first read from the captured _explicatio_seen_at, _explicatio_word_passed, " +
 		"_explicatio_pressed and _explicatio_following (_explicatio_last_tick); the restore " +
 		"clears it so it is taken afresh",
-	"_explicatio_lanes":
-		"this tick's lane of each man waiting on one, read afresh each tick from where the " +
-		"men stand (_refresh_explicatio_follow, which a restore makes run afresh)",
 	"_explicatio_waiting":
 		"this tick's whether each man's old file has yet to open in the files-first reading, " +
 		"read afresh each tick (_refresh_explicatio_follow, ExplicatioOpening.hold_unopened) " +
