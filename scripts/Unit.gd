@@ -154,9 +154,12 @@ var _cached_combat_profile: Dictionary = {}
 # (SoldierFlight.Follow: HERD, COLUMN or ALONE).
 @export var rout_follow: int = SoldierFlight.Follow.HERD
 # Helbing's herding weight p (SoldierComrades.line), 0 to 1: how much of his direction a
-# routed man takes from the comrades he sees ahead of him. 0.4 lies inside the range of p over which
-# Helbing, Farkas and Vicsek (Nature 407, 2000) found mixed individual and herd behaviour.
+# routed man takes from the comrades he sees ahead of him. 0.4 lies inside the range of p over
+# which Helbing, Farkas and Vicsek (Nature 407, 2000) found mixed individual and herd behaviour.
 @export var rout_herding: float = ROUT_HERDING
+# Helbing's herding radius R_i (SoldierComrades.ahead), world units: a routed man takes his line
+# only from the comrades he sees ahead of him within it. See ROUT_HERD_RADIUS.
+@export var rout_herd_radius: float = ROUT_HERD_RADIUS
 # How strongly a routed man's refuge pulls against the foes he perceives
 # (SoldierFlightWay.choose), on the scale of one perceived foe at his elbow.
 @export var rout_refuge_weight: float = ROUT_REFUGE_WEIGHT
@@ -1438,6 +1441,11 @@ const ROUT_REACTION_TIME: float = 0.2
 # Defaults for rout_herding and rout_refuge_weight (see those).
 const ROUT_HERDING: float = 0.4
 const ROUT_REFUGE_WEIGHT: float = 1.0
+# Default for rout_herd_radius: the herding radius of Helbing, Farkas and Vicsek, "a pedestrian's
+# walking direction is influenced by the average direction of the neighbours within a radius of,
+# for example, R_i = R = 5 m" (Fig. 3 caption, arXiv cond-mat/0009448, the preprint of Nature 407
+# (2000) 487-490), at the repo's scale (WorldScale.WU_PER_M): 100 wu.
+const ROUT_HERD_RADIUS: float = 5.0 * WorldScaleRef.WU_PER_M
 # How a rally deals its men their places (rally_deal). STAND: from where they stand, as a
 # Spartan line re-formed with whoever was beside a man (Xenophon, Constitution of the
 # Lacedaemonians 11.7). OWN: each to his own place in his own file, as Vegetius has the
@@ -12627,6 +12635,7 @@ func to_snapshot_dict() -> Dictionary:
 		"rearguard_delay_sec": rearguard_delay_sec,
 		"rout_time": rout_time, "rout_refuge": rout_refuge, "rout_follow": rout_follow,
 		"rout_herding": rout_herding, "rout_refuge_weight": rout_refuge_weight,
+		"rout_herd_radius": rout_herd_radius,
 		"rally_deal": rally_deal, "rout_reaction_time": rout_reaction_time,
 		"foot_pursuit": foot_pursuit, "horse_pursuit": horse_pursuit,
 		"cornered": cornered,
@@ -12915,6 +12924,7 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	rout_refuge = int(d.get("rout_refuge", rout_refuge))
 	rout_follow = int(d.get("rout_follow", rout_follow))
 	rout_herding = float(d.get("rout_herding", rout_herding))
+	rout_herd_radius = float(d.get("rout_herd_radius", rout_herd_radius))
 	rout_refuge_weight = float(d.get("rout_refuge_weight", rout_refuge_weight))
 	rally_deal = int(d.get("rally_deal", rally_deal))
 	foot_pursuit = int(d.get("foot_pursuit", foot_pursuit))

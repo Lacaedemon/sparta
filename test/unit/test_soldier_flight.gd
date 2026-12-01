@@ -189,9 +189,9 @@ func test_he_goes_only_with_comrades_he_can_see() -> void:
 	assert_eq(SoldierComrades.ahead(u, 0, Vector2.UP, frame), PackedInt32Array(),
 			"rock between them hides him")
 	SoldierFlight.prepare(frame, [u], [], null)
-	u._sim_soldier_pos[1] = at + Vector2(0, -(u.sight_range + 10.0))
+	u._sim_soldier_pos[1] = at + Vector2(0, -(u.rout_herd_radius + 1.0))
 	assert_eq(SoldierComrades.ahead(u, 0, Vector2.UP, frame), PackedInt32Array(),
-			"nor a comrade past his sight")
+			"nor a comrade in sight but past the herding radius R_i")
 
 
 func test_a_routed_man_looks_round_once_a_reaction_time_on_a_tick_of_his_own() -> void:

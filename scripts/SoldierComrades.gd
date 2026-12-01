@@ -1,13 +1,13 @@
 class_name SoldierComrades
 extends RefCounted
 ## The comrades a routed man takes his line from: the men of his own unit he can see running ahead
-## of him. The files have broken up in a rout; a man sees comrades running ahead and goes with
-## them (SoldierFlight.Follow).
+## of him within his herding radius (Unit.rout_herd_radius, Helbing's R_i). The files have broken up
+## in a rout; a man sees the comrades running near him and goes with them (SoldierFlight.Follow).
 
 
 ## The body indices of the men of `unit` that man `i` can see (RouterSight: his sight and his line of
-## sight) and that stand ahead of him along `own`. A man past his sight, or not ahead, is passed
-## over before any sightline is traced to him.
+## sight), that stand ahead of him along `own` and within Unit.rout_herd_radius of him. A man past
+## that radius or his sight, or not ahead, is passed over before any sightline is traced to him.
 static func ahead(unit: Unit, i: int, own: Vector2, frame: int) -> PackedInt32Array:
 	var out := PackedInt32Array()
 	var pos: Vector2 = unit._sim_soldier_pos[i]
@@ -17,6 +17,7 @@ static func ahead(unit: Unit, i: int, own: Vector2, frame: int) -> PackedInt32Ar
 	var reach: float = seer.sight_of(unit) if perceive else unit.sight_range
 	for f in near.get("factors", PackedFloat64Array()):
 		reach = maxf(reach, seer.sight_of(unit) * f)
+	reach = minf(reach, unit.rout_herd_radius)
 	var reach_sq: float = reach * reach
 	for j in range(unit._sim_soldier_pos.size()):
 		var q: Vector2 = unit._sim_soldier_pos[j]
