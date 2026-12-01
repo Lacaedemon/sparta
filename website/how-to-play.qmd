@@ -1269,6 +1269,7 @@ and then, a known defect, the men whose places lie on the rock press on for them
 The men should keep the shape they ended in, from one another rather than from slots
 ([#1954](https://github.com/Lacaedemon/sparta/issues/1954), [#1990](https://github.com/Lacaedemon/sparta/issues/1990)).
 :::
+
 Press <kbd>N</kbd> for
 **duplicatio**: alternate files tuck in behind their neighbours, so the frontage halves and
 the depth doubles --- a wide line folds into a deep, narrow column, good for punching through

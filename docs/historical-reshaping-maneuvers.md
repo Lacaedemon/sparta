@@ -194,7 +194,9 @@ When the files open, against when the men step into the intervals (`ExplicatioOp
   and each man behind him once the man ahead of him in his line has settled and passed the word back, or has stepped out.
   A man has settled when he stands at rest on his own place and has the word from the man he dresses on,
   or stands at rest away from where he stood when the drill began,
-  when he is the file's leader or has rock or a man of another file touching him on his way to his place.
+  when he is the file's leader or has rock or a man of another file touching him on his way to his place,
+  or is pressed by a man of another regiment.
+  A man pressed counts as at rest and held where the press holds him, however it jostles him.
   A man trailing at a rank pitch already stands on his place by the deal, so sight alone cannot tell him from a man settled there;
   the word passes back along the file a man at a time, each man hearing it from the man he dresses on by the deal.
   That passed word is the sim's inference.

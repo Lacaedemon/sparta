@@ -445,6 +445,7 @@ static func reap(unit: Unit, killer: Unit, morale_flank: float = 1.0) -> void:
 				unit._explicatio_pressed.remove_at(i)   # and whether he was pressed last tick
 			if i < unit._explicatio_word_passed.size():
 				unit._explicatio_word_passed.remove_at(i)   # and whether he had passed the word back
+			unit.explicatio_memory_drop(i)   # and this frame's reading of his last tick
 			if i < unit._explicatio_standing.size():
 				unit._explicatio_standing.remove_at(i)   # and whether he stood last tick
 			if i < unit._duplicatio_returning.size():

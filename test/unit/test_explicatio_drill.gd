@@ -203,7 +203,7 @@ func _walk(u: Unit, ticks: int, kill_tick: int = -1, kill_index: int = -1) -> Di
 		out["ahead"] = maxf(out["ahead"], front)
 		out["behind"] = minf(out["behind"], front)
 		out["closest"] = minf(out["closest"], _nearest_pair(u._sim_soldier_pos))
-		out["held"] = maxi(out["held"], u._explicatio_men_held.count(1))
+		out["held"] = maxi(out["held"], _held(u).count(1))
 		var standing: PackedByteArray = u._explicatio_standing
 		if u.explicatio_drill_active():
 			out["last_waiting"] = u._explicatio_waiting.count(1)
@@ -868,6 +868,46 @@ func test_a_file_stops_following_a_man_a_tick() -> void:
 	assert_eq(with_leader, 0, "no man stopped on the tick the man he follows did")
 
 
+## A man steps for his place once the man he dresses on stood on the last tick, never on that
+## man's standing this tick: against the rock, where men stand, every man who steps behind a man
+## still following saw him stand the tick before, while men whose leader first stands this tick
+## wait a tick.
+func test_a_man_steps_on_his_leaders_standing_a_tick_later() -> void:
+	var units: Array = await _stage([_spearmen([0, 1], Vector2(1090, 470))])
+	var u: Unit = units[0]
+	_battle.enqueue_file_double([u.uid], 1)
+	var on_stood: int = 0
+	var early: int = 0
+	var fresh: int = 0
+	for _t in range(2 * DRILL_TICKS):
+		var stood: PackedByteArray = u._explicatio_standing.duplicate()
+		var following: PackedByteArray = u._explicatio_following.duplicate()
+		await get_tree().physics_frame
+		if not u.explicatio_drill_active():
+			break
+		var stepped: PackedVector2Array = u._explicatio_stepped_from
+		var leaders: PackedInt32Array = u._explicatio_leaders
+		var standing: PackedByteArray = u._explicatio_standing
+		if stood.size() != u.soldiers or following.size() != u.soldiers \
+				or stepped.size() != u.soldiers or leaders.size() != u.soldiers:
+			continue
+		for i in range(u.soldiers):
+			var a: int = leaders[i]
+			if a < 0 or following[a] == 0 or following[i] == 0:
+				continue
+			if standing[a] == 1 and stood[a] == 0:
+				fresh += 1
+			if stepped[i] == Vector2.INF:
+				continue
+			if stood[a] == 1:
+				on_stood += 1
+			else:
+				early += 1
+	assert_gt(fresh, 0, "precondition: a leader stood on a tick he had not stood the tick before")
+	assert_gt(on_stood, 0, "precondition: men stepped behind a leader who had stood")
+	assert_eq(early, 0, "no man stepped on his leader's standing of the same tick")
+
+
 ## A man of another file standing in a hemilochites' lane, a little ahead of him on his line,
 ## takes his room away; while that man still follows, the lane may yet clear, and once he has
 ## stopped following it is shut, and the hemilochites stops following where he stands.
@@ -1237,11 +1277,11 @@ func test_a_drill_with_men_standing_plays_on_alike_after_a_restore() -> void:
 	var u: Unit = units[0]
 	_battle.enqueue_file_double([u.uid], 1)
 	var waited: int = 0
-	while not (u._explicatio_men_held.count(1) > 0 and _stands_on_a_stood_leader(u)) \
+	while not (_held(u).count(1) > 0 and _stands_on_a_stood_leader(u)) \
 			and waited < 2 * DRILL_TICKS:
 		await get_tree().physics_frame
 		waited += 1
-	assert_gt(u._explicatio_men_held.count(1), 0, "precondition: men are held")
+	assert_gt(_held(u).count(1), 0, "precondition: men are held")
 	assert_true(_stands_on_a_stood_leader(u), "precondition: a man stands on his leader's standing")
 	var snap: Dictionary = u.to_snapshot_dict()
 	var first: Dictionary = await _play_out(u)
@@ -1262,6 +1302,14 @@ func test_a_drill_with_men_standing_plays_on_alike_after_a_restore() -> void:
 	for i in range(u.soldiers):
 		worst = maxf(worst, first["pos"][i].distance_to(u._sim_soldier_pos[i]))
 	assert_lt(worst, 0.001, "every man stands where he stood the first time (%.4f wu off)" % worst)
+
+
+## Who of `u`'s men is held as this tick begins (Unit._explicatio_held_men), from this tick's
+## follow plan (read once a tick; the advance reads the same), empty with no drill under way.
+func _held(u: Unit) -> PackedByteArray:
+	if not u.explicatio_drill_active() or not u._refresh_explicatio_follow(u.soldiers):
+		return PackedByteArray()
+	return u._explicatio_held_men()
 
 
 ## Whether a man of `u` stands this tick whose leader is still following and stood too, so the
@@ -1288,7 +1336,7 @@ func _play_out(u: Unit) -> Dictionary:
 			out["short"] = _short(u)
 			break
 		out["standing"].append(u._explicatio_standing.duplicate())
-		out["held"].append(u._explicatio_men_held.duplicate())
+		out["held"].append(_held(u))
 	await _run(30)
 	out["pos"] = u._sim_soldier_pos.duplicate()
 	return out
@@ -1316,7 +1364,7 @@ func test_a_casualty_while_men_stand_keeps_the_drill_lined_up() -> void:
 	await get_tree().physics_frame
 	assert_eq(u._explicatio_following.size(), u.soldiers, "one following flag for each man left")
 	assert_eq(u._explicatio_standing.size(), u.soldiers, "one standing flag for each man left")
-	assert_eq(u._explicatio_men_held.size(), u.soldiers, "one held flag for each man left")
+	assert_eq(_held(u).size(), u.soldiers, "one held flag for each man left")
 	var walk: Dictionary = await _walk(u, 2 * DRILL_TICKS)
 	assert_gte(walk["ended"], 0, "the drill ended")
 

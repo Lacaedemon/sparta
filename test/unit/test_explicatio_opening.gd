@@ -596,10 +596,12 @@ func _memory_matters(u: Unit) -> bool:
 	u._explicatio_start = PackedVector2Array()
 	u._explicatio_seen_at = PackedVector2Array()
 	u._explicatio_word_passed = PackedByteArray()
+	u._explicatio_memory = {}   # read the last tick afresh, without the memory
 	var without: PackedByteArray = _hold_now(u, u._explicatio_released)["waiting"]
 	u._explicatio_start = start
 	u._explicatio_seen_at = last
 	u._explicatio_word_passed = word
+	u._explicatio_memory = {}
 	return with != without
 
 
@@ -618,7 +620,7 @@ func _hold_now(u: Unit, released: PackedByteArray) -> Dictionary:
 ## What `u`'s first `n` men show now, with the word each passed on the last tick.
 func _seen_now(u: Unit, n: int) -> Dictionary:
 	var seen: Dictionary = u._explicatio_seen(n)
-	seen["word"] = u._explicatio_word_passed
+	seen["word"] = u._explicatio_last_tick()["word"]
 	return seen
 
 
@@ -641,6 +643,7 @@ func test_a_casualty_keeps_last_ticks_standing_lined_up() -> void:
 	var last: PackedVector2Array = u._explicatio_seen_at.duplicate()
 	var word: PackedByteArray = u._explicatio_word_passed.duplicate()
 	var pressed: PackedByteArray = u._explicatio_pressed.duplicate()
+	var read: Dictionary = u._explicatio_last_tick().duplicate(true)
 	assert_eq(start.size(), u.soldiers, "precondition: the memory lines up with the men")
 	assert_eq(pressed.size(), u.soldiers, "precondition: one press flag for each man")
 	u._sim_soldier_hp[0] = 0.0   # the first man stored falls
@@ -653,6 +656,10 @@ func test_a_casualty_keeps_last_ticks_standing_lined_up() -> void:
 	assert_eq(u._explicatio_seen_at, last, "and where each stood on the last tick")
 	assert_eq(u._explicatio_word_passed, word, "and who had passed the word back")
 	assert_eq(u._explicatio_pressed, pressed, "and who was pressed")
+	for key in ["seen_at", "word", "pressed"]:
+		var men = read[key]
+		men.remove_at(0)
+		assert_eq(u._explicatio_last_tick()[key], men, "and this frame's reading of the last tick")
 
 
 ## Walk `u`'s drill to its end, recording who waits and who stands on every tick, then 30 ticks
@@ -853,6 +860,34 @@ func test_files_first_a_man_pressed_short_lets_the_men_behind_him_go() -> void:
 	var again: Dictionary = await _play_out(u)
 	assert_eq(again["ended"], first["ended"], "restored, it ends on the same tick")
 	assert_eq(again["waiting"], first["waiting"], "with the same men waiting on every tick")
+
+
+## A second read of the files-first hold in the same frame (a casualty changes the count and the
+## plan is read afresh) reads the same last tick as the first: who waits, the word passed back and
+## where each man stood come out the same, never every man at rest nor the word a man too far.
+func test_a_second_refresh_in_a_frame_reads_the_same_last_tick() -> void:
+	var u: Unit = await _stage_against_rock()
+	var moving: int = 0
+	var unlike: int = 0
+	for _t in range(DRILL_TICKS):
+		await get_tree().physics_frame
+		if not u.explicatio_drill_active():
+			break
+		u._explicatio_follow_frame = -1
+		if not u._refresh_explicatio_follow(u.soldiers):
+			continue
+		var waiting: PackedByteArray = u._explicatio_waiting.duplicate()
+		var word: PackedByteArray = u._explicatio_word_passed.duplicate()
+		var seen_at: PackedVector2Array = u._explicatio_seen_at.duplicate()
+		if (u._explicatio_seen(u.soldiers)["at_rest"] as PackedByteArray).count(0) > 0:
+			moving += 1
+		u._explicatio_follow_frame = -1
+		u._refresh_explicatio_follow(u.soldiers)
+		if u._explicatio_waiting != waiting or u._explicatio_word_passed != word \
+				or u._explicatio_seen_at != seen_at:
+			unlike += 1
+	assert_gt(moving, 0, "precondition: men were seen moving")
+	assert_eq(unlike, 0, "the second read in a frame reads as the first")
 
 
 ## A centred files-first half-file drill under way with a friendly block standing where its west
