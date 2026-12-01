@@ -58,9 +58,10 @@ A man who finds his way ahead and to either side shut within his weapon's reach,
 by rock or by enemy soldiers,
 turns to the enemy soldier nearest him and fights,
 and runs again once a way opens.
-He also takes part of his line from the man of his file running ahead of him,
-while he can see him,
+He also takes part of his line from the comrades he can see running ahead of him,
+whichever file they stood in, since the files have broken up,
 so the rout streams away as a crowd rather than scattering at random.
+Comrades streaming round both sides of a block pull him toward neither.
 The unit's flag and marker stand at the centre of its fleeing men,
 and its facing is the way they run.
 Fleeing men made for a place of safety, and not all for the same one:

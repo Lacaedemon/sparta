@@ -36,7 +36,7 @@ static func choose(unit: Unit, i: int, threat: Vector2,
 
 
 ## Which way along `across` (+1 or -1) man `i` of `unit` turns when nothing else chooses for him:
-## away from the bulk of the men of his own unit he can see (RouterSight.sees: within his
+## away from the bulk of the men of his own unit he can see (ManPerception.sees: within his
 ## sight and his line of sight), so a block's files part to either side, else the way he is
 ## already moving, else along `across`. He goes by the men he sees, not by where his unit's
 ## centre lies.

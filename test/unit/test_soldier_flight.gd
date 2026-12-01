@@ -85,45 +85,65 @@ func _pair_with_mate(ahead: float, follow: int) -> Unit:
 	return u
 
 
-func test_a_man_takes_part_of_his_line_from_a_mate_ahead() -> void:
+func test_a_man_takes_part_of_his_line_from_a_comrade_ahead() -> void:
 	var u := _pair_with_mate(100.0, SoldierFlight.Follow.HERD)
 	var pitch: float = 50.0
-	var d: Vector2 = SoldierFlight.with_mate(u, 1, Vector2.UP, 0, pitch)
+	var d: Vector2 = SoldierComrades.line(u, 1, Vector2.UP, PackedInt32Array([0]), pitch)
 	var want: Vector2 = (Vector2.UP * (1.0 - u.rout_herding)
 			+ Vector2.RIGHT * u.rout_herding).normalized()
 	assert_almost_eq(d.x, want.x, 0.0001,
-			"a full pitch ahead, he mixes in rout_herding of the mate's run")
+			"a full pitch ahead, he mixes in rout_herding of the comrade's run")
 	assert_almost_eq(d.y, want.y, 0.0001, "both components")
 	var half := _pair_with_mate(25.0, SoldierFlight.Follow.HERD)
-	var dh: Vector2 = SoldierFlight.with_mate(half, 1, Vector2.UP, 0, pitch)
+	var dh: Vector2 = SoldierComrades.line(half, 1, Vector2.UP, PackedInt32Array([0]), pitch)
 	assert_gt(dh.x, 0.0, "half a pitch ahead, still some")
 	assert_lt(dh.x, d.x, "but less")
-	var behind := _pair_with_mate(-30.0, SoldierFlight.Follow.HERD)
-	assert_eq(SoldierFlight.with_mate(behind, 1, Vector2.UP, 0, pitch), Vector2.UP,
-			"a mate behind him lends him no line")
 
 
-func test_no_line_from_no_mate_a_still_mate_or_the_alone_reading() -> void:
+func test_he_goes_with_the_mean_run_of_the_comrades_he_sees_ahead() -> void:
+	var u := _unit(0, Vector2(500, 500), 3)
+	u.rout_follow = SoldierFlight.Follow.HERD
+	u._sim_soldier_pos[2] = Vector2(500, 500)
+	u._sim_soldier_pos[0] = Vector2(460, 400)   # a pitch and more ahead, to his left
+	u._sim_soldier_pos[1] = Vector2(540, 400)   # and to his right
+	u._sim_body_vel[0] = Vector2(80, -80)   # north-east
+	u._sim_body_vel[1] = Vector2(0, -80)    # north
+	var d: Vector2 = SoldierComrades.line(u, 2, Vector2.UP, PackedInt32Array([0, 1]), 50.0)
+	var mean: Vector2 = (Vector2(1, -1).normalized() + Vector2.UP) / 2.0
+	var want: Vector2 = (Vector2.UP * (1.0 - u.rout_herding) + mean * u.rout_herding).normalized()
+	assert_almost_eq(d, want, Vector2(0.0001, 0.0001), "toward their mean run")
+	u._sim_body_vel[0] = Vector2(80, 0)   # east
+	u._sim_body_vel[1] = Vector2(-80, 0)   # west: split round both sides
+	assert_almost_eq(SoldierComrades.line(u, 2, Vector2.UP, PackedInt32Array([0, 1]), 50.0),
+			Vector2.UP, Vector2(0.0001, 0.0001), "comrades split both ways pull him into neither")
+
+
+func test_no_line_from_no_comrade_a_still_one_or_the_alone_reading() -> void:
 	var u := _pair_with_mate(100.0, SoldierFlight.Follow.HERD)
-	assert_eq(SoldierFlight.with_mate(u, 1, Vector2.UP, -1, 50.0), Vector2.UP, "no mate")
-	assert_eq(SoldierFlight.with_mate(u, 1, Vector2.UP, 0, 0.0), Vector2.UP, "no pitch")
+	assert_eq(SoldierComrades.line(u, 1, Vector2.UP, PackedInt32Array(), 50.0), Vector2.UP,
+			"no comrade")
+	assert_eq(SoldierComrades.line(u, 1, Vector2.UP, PackedInt32Array([0]), 0.0), Vector2.UP,
+			"no pitch")
 	var alone := _pair_with_mate(100.0, SoldierFlight.Follow.ALONE)
-	assert_eq(SoldierFlight.with_mate(alone, 1, Vector2.UP, 0, 50.0), Vector2.UP, "ALONE")
+	assert_eq(SoldierComrades.line(alone, 1, Vector2.UP, PackedInt32Array([0]), 50.0), Vector2.UP,
+			"ALONE")
 	u._sim_body_vel[0] = Vector2.ZERO
-	assert_eq(SoldierFlight.with_mate(u, 1, Vector2.UP, 0, 50.0), Vector2.UP,
-			"a mate standing still")
+	assert_eq(SoldierComrades.line(u, 1, Vector2.UP, PackedInt32Array([0]), 50.0), Vector2.UP,
+			"a comrade standing still")
 
 
-func test_the_column_reading_heads_for_the_place_behind_the_mate() -> void:
-	var u := _pair_with_mate(100.0, SoldierFlight.Follow.COLUMN)
-	u._sim_body_vel[0] = Vector2(0, -80)   # the mate runs north
-	u._sim_soldier_pos[0] = Vector2(560, 400)   # a pitch north and 60 wu east of him
-	var d: Vector2 = SoldierFlight.with_mate(u, 1, Vector2.UP, 0, 50.0)
-	var place := Vector2(560, 450)   # one pitch behind the mate along his run
-	var to_place: Vector2 = (place - Vector2(500, 500)).normalized()
+func test_the_column_reading_heads_for_the_place_behind_the_nearest_comrade() -> void:
+	var u := _unit(0, Vector2(500, 500), 3)
+	u.rout_follow = SoldierFlight.Follow.COLUMN
+	u._sim_soldier_pos[1] = Vector2(500, 500)
+	u._sim_soldier_pos[0] = Vector2(560, 400)   # the nearer, a pitch north and 60 wu east
+	u._sim_body_vel[0] = Vector2(0, -80)
+	u._sim_soldier_pos[2] = Vector2(300, 200)   # a farther one
+	u._sim_body_vel[2] = Vector2(-80, 0)
+	var d: Vector2 = SoldierComrades.line(u, 1, Vector2.UP, PackedInt32Array([0, 2]), 50.0)
+	var to_place: Vector2 = (Vector2(560, 450) - Vector2(500, 500)).normalized()
 	var want: Vector2 = (Vector2.UP * (1.0 - u.rout_herding) + to_place * u.rout_herding).normalized()
-	assert_almost_eq(d.x, want.x, 0.0001, "he turns toward his place in the mate's file")
-	assert_almost_eq(d.y, want.y, 0.0001, "both components")
+	assert_almost_eq(d, want, Vector2(0.0001, 0.0001), "toward his place behind the nearest")
 
 
 func test_a_routed_man_builds_his_run_at_his_own_acceleration_and_faces_it() -> void:
@@ -142,36 +162,36 @@ func test_a_routed_man_builds_his_run_at_his_own_acceleration_and_faces_it() -> 
 			"he tops out at his flee pace")
 
 
-func test_a_man_takes_his_line_from_whichever_file_mate_is_ahead() -> void:
+func test_his_comrades_are_the_men_of_his_unit_he_sees_ahead() -> void:
 	var u := _unit(0, Vector2(500, 500), 12)
-	var mates: Array[PackedInt32Array] = SoldierFileNeighbours.compute(u, 12, 6)
-	assert_eq(mates[0][6], 0, "man 6's file-mate in front is man 0")
-	assert_eq(mates[1][0], 6, "and man 0's behind him is man 6")
-	u._sim_soldier_pos[6] = u._sim_soldier_pos[0] + Vector2(0, -40)   # man 6 runs out in front
-	assert_eq(SoldierFlightStep._mate_ahead(u, 0, Vector2.UP, mates, -1), 6,
-			"man 0 now follows man 6")
-	assert_eq(SoldierFlightStep._mate_ahead(u, 6, Vector2.UP, mates, -1), -1,
-		"and man 6 follows nobody")
-
-
-func test_a_man_follows_a_file_mate_only_while_he_can_see_him() -> void:
-	var u := _unit(0, Vector2(500, 500), 12)
-	var mates: Array[PackedInt32Array] = SoldierFileNeighbours.compute(u, 12, 6)
 	var at: Vector2 = u._sim_soldier_pos[0]
-	u._sim_soldier_pos[6] = at + Vector2(0, -40)   # man 6 runs out in front
+	u._sim_soldier_pos[6] = at + Vector2(0, -40)   # ahead, in his file
+	u._sim_soldier_pos[3] = at + Vector2(80, -60)   # ahead, in another file
+	var frame: int = -1   # nothing prepared: within his sight is seen
+	var c: PackedInt32Array = SoldierComrades.ahead(u, 0, Vector2.UP, frame)
+	assert_true(c.has(6) and c.has(3), "comrades ahead of him, in his file or not")
+	assert_false(c.has(0), "not himself")
+	for j in c:
+		assert_gt((u._sim_soldier_pos[j] - at).dot(Vector2.UP), 0.0, "every one ahead")
+
+
+func test_he_goes_only_with_comrades_he_can_see() -> void:
+	var u := _unit(0, Vector2(500, 500), 2)
+	var at: Vector2 = u._sim_soldier_pos[0]
+	u._sim_soldier_pos[1] = at + Vector2(0, -40)
 	var frame: int = Engine.get_physics_frames()
 	SoldierFlight.prepare(frame, [u], [], null)
-	assert_eq(SoldierFlightStep._mate_ahead(u, 0, Vector2.UP, mates, frame), 6,
-			"in sight, he follows")
+	assert_eq(SoldierComrades.ahead(u, 0, Vector2.UP, frame), PackedInt32Array([1]),
+			"in sight, he goes with him")
 	var wall := {"rect": Rect2(at + Vector2(-50, -25), Vector2(100, 10)), "kind": "block",
 		"sight": "block"}
 	SoldierFlight.prepare(frame, [u], [wall], null)
-	assert_eq(SoldierFlightStep._mate_ahead(u, 0, Vector2.UP, mates, frame), -1,
-		"rock between them hides the mate, and he follows no one")
+	assert_eq(SoldierComrades.ahead(u, 0, Vector2.UP, frame), PackedInt32Array(),
+			"rock between them hides him")
 	SoldierFlight.prepare(frame, [u], [], null)
-	u._sim_soldier_pos[6] = at + Vector2(0, -(u.sight_range + 10.0))
-	assert_eq(SoldierFlightStep._mate_ahead(u, 0, Vector2.UP, mates, frame), -1,
-		"nor a mate past his sight")
+	u._sim_soldier_pos[1] = at + Vector2(0, -(u.sight_range + 10.0))
+	assert_eq(SoldierComrades.ahead(u, 0, Vector2.UP, frame), PackedInt32Array(),
+			"nor a comrade past his sight")
 
 
 func test_a_routed_man_looks_round_once_a_reaction_time_on_a_tick_of_his_own() -> void:

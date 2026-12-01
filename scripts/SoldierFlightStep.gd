@@ -23,17 +23,15 @@ static func step(unit: Unit, n: int, guard: Dictionary, delta: float) -> void:
 	var body_accel: float = maxf(unit.accel, SoldierBodies.BODY_ACCEL_FLOOR)
 	var mass: float = unit.combat_profile()["mass"]
 	var pitch: float = unit.rank_pitch_wu()
-	var mates: Array[PackedInt32Array] = SoldierFileNeighbours.compute(
-			unit, n, unit.formation_files(n))
 	var field: PathField = PathField.active
 	var top: float = unit.flee_speed()
 	var cap_floor: float = top * unit.superphysical_speed_frac
 	var period: int = unit.rout_reaction_ticks()
 	var grown: Array[Rect2] = guard["grown"] if not guard.is_empty() else ([] as Array[Rect2])
 	_size_choices(unit, n)
-	# Every man looks at where his mates stood and how they ran at the start of the tick
-	# (SoldierLookRound, with_mate, _mate_ahead, SoldierFlightWay.own_side read the unit's arrays),
-	# so the new positions and velocities are written once every man has stepped.
+	# Every man looks at where his comrades stood and how they ran at the start of the tick
+	# (SoldierLookRound, SoldierComrades, SoldierFlightWay.own_side read the unit's arrays), so the
+	# new positions and velocities are written once every man has stepped.
 	var new_pos := PackedVector2Array()
 	new_pos.resize(n)
 	var new_vels := PackedVector2Array()
@@ -46,8 +44,10 @@ static func step(unit: Unit, n: int, guard: Dictionary, delta: float) -> void:
 		var own: Vector2 = unit._sim_flight_dir[i]
 		var desired: Vector2 = unit._sim_steer[i]
 		if own != Vector2.ZERO:
-			var mate: int = _mate_ahead(unit, i, own, mates, frame)
-			var dir: Vector2 = SoldierFlight.with_mate(unit, i, own, mate, pitch)
+			var comrades: PackedInt32Array = PackedInt32Array() \
+					if unit.rout_follow == SoldierFlight.Follow.ALONE \
+					else SoldierComrades.ahead(unit, i, own, frame)
+			var dir: Vector2 = SoldierComrades.line(unit, i, own, comrades, pitch)
 			desired += dir * top * (field.speed_at(pos) if field != null else 1.0)
 		if own != Vector2.ZERO and not guard.is_empty() and guard["inside"][i] == 0:
 			desired = SoldierBodies.router_terrain_avoid(pos, vel, pos + own * LOOK_AHEAD,
@@ -77,21 +77,3 @@ static func _size_choices(unit: Unit, n: int) -> void:
 	for i in range(have, n):
 		unit._sim_flight_dir[i] = SoldierFlight.refuge_direction(unit, unit._sim_soldier_pos[i])
 
-
-## The file-mate ahead of man `i` along `own`: of the men in front of and behind him in his
-## file (`mates`, SoldierFileNeighbours.compute) that he can see (RouterSight.sees), the one
-## farther ahead along his line, or -1 when neither is ahead of him in sight.
-static func _mate_ahead(unit: Unit, i: int, own: Vector2, mates: Array[PackedInt32Array],
-		frame: int) -> int:
-	var pos: Vector2 = unit._sim_soldier_pos[i]
-	var best: int = -1
-	var best_ahead: float = 0.0
-	for side in mates:
-		var j: int = side[i]
-		if j < 0:
-			continue
-		var ahead: float = (unit._sim_soldier_pos[j] - pos).dot(own)
-		if ahead > best_ahead and RouterSight.sees(unit, i, unit._sim_soldier_pos[j], frame):
-			best_ahead = ahead
-			best = j
-	return best

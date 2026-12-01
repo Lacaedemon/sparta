@@ -2,8 +2,7 @@ class_name SoldierFileNeighbours
 extends RefCounted
 ## Who stands next to a man in his own file: the man in front of him and the man behind him,
 ## by identity (his file and rank), not by where anyone stands. The lane follower
-## (SoldierBodies.step) keeps a man from running through the file-mate ahead of him, and a
-## routed man takes his line from the file-mate running ahead of him (SoldierFlight).
+## (SoldierBodies.step) keeps a man from running through the file-mate ahead of him.
 
 
 ## [front, rear]: for each of `unit`'s first `n` men, the body index of the man one rank in

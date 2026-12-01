@@ -150,11 +150,11 @@ var _cached_combat_profile: Dictionary = {}
 # Which refuge this unit's routed men run for (SoldierFlight.Refuge: EDGE, their own rear edge,
 # or LINES, the nearest formed friendly unit).
 @export var rout_refuge: int = SoldierFlight.Refuge.EDGE
-# How a routed man takes his line from the file-mate running ahead of him (SoldierFlight.Follow:
-# HERD, COLUMN or ALONE).
+# How a routed man takes his line from the comrades he sees running ahead of him
+# (SoldierFlight.Follow: HERD, COLUMN or ALONE).
 @export var rout_follow: int = SoldierFlight.Follow.HERD
-# Helbing's herding weight p (SoldierFlight.with_mate), 0 to 1: how much of his direction a
-# routed man takes from the file-mate ahead of him. 0.4 lies inside the range of p over which
+# Helbing's herding weight p (SoldierComrades.line), 0 to 1: how much of his direction a
+# routed man takes from the comrades he sees ahead of him. 0.4 lies inside the range of p over which
 # Helbing, Farkas and Vicsek (Nature 407, 2000) found mixed individual and herd behaviour.
 @export var rout_herding: float = ROUT_HERDING
 # How strongly a routed man's refuge pulls against the foes he perceives

@@ -2,7 +2,8 @@ class_name SoldierFlight
 extends RefCounted
 ## Where one routed man runs. A routed unit is not a formation: each man flees on his own,
 ## from the foes he perceives (ManPerception) toward a refuge he knows, and he takes his line
-## partly from the comrades of his file running ahead of him. SoldierFlightStep moves him.
+## partly from the comrades of his unit he sees running ahead of him (SoldierComrades): the files
+## have broken up, and a man goes with the comrades he sees ahead. SoldierFlightStep moves him.
 ##
 ## Sources. Routed men made for a known place of safety, and not all for the same one: after
 ## Delium "some made for Delium and the sea, some for Oropus, and others for Mount Parnes"
@@ -15,9 +16,9 @@ extends RefCounted
 ## its line, straight back from where he stands. LINES: the nearest formed friendly unit (the
 ## Delium men making for the fort and their friends), falling back to EDGE when there is none.
 enum Refuge { EDGE, LINES }
-## Crowd readings. HERD: Helbing's mixed direction, toward the run of the file-mate ahead.
-## COLUMN: he falls in one rank pitch behind that file-mate (SoldierFollow.place), so the rout
-## streams in files. ALONE: he takes no line from anyone (Helbing's p = 0).
+## Crowd readings. HERD: Helbing's mixed direction, toward the mean run of the comrades he sees
+## ahead. COLUMN: he falls in one rank pitch behind the nearest of them (SoldierFollow.place), so
+## the rout streams in files. ALONE: he takes no line from anyone (Helbing's p = 0).
 enum Follow { HERD, COLUMN, ALONE }
 
 ## Whether routers query ManPerception at all; off, they flee toward refuge alone. The cost
@@ -75,24 +76,3 @@ static func refuge_direction(unit: Unit, pos: Vector2) -> Vector2:
 	# Team 0 deploys from the top edge and team 1 from the bottom, so a man's camp lies that way.
 	return Vector2.UP if unit.team == 0 else Vector2.DOWN
 
-
-## His direction once he takes a line from `mate` (a file-mate's body index, or -1): `own`
-## turned toward the mate's run (HERD) or toward the place a rank pitch behind him (COLUMN),
-## by rout_herding times how far ahead of him the mate is, up to one rank `pitch` (0 beside or
-## behind him, so there is no switch in who leads).
-static func with_mate(unit: Unit, i: int, own: Vector2, mate: int, pitch: float) -> Vector2:
-	if mate < 0 or unit.rout_follow == Follow.ALONE or pitch <= 0.0:
-		return own
-	var pos: Vector2 = unit._sim_soldier_pos[i]
-	var ahead: float = (unit._sim_soldier_pos[mate] - pos).dot(own)
-	var w: float = unit.rout_herding * clampf(ahead / pitch, 0.0, 1.0)
-	var run: Vector2 = unit._sim_body_vel[mate]
-	if w <= 0.0 or run.length_squared() <= 0.000001:
-		return own
-	var line: Vector2 = run.normalized()
-	if unit.rout_follow == Follow.COLUMN:
-		var to_place: Vector2 = SoldierFollow.place(unit._sim_soldier_pos[mate],
-				Vector2(0.0, pitch), line) - pos
-		line = to_place.normalized() if to_place.length_squared() > 0.000001 else line
-	var mixed: Vector2 = own * (1.0 - w) + line * w
-	return mixed.normalized() if mixed.length_squared() > 0.000001 else own
