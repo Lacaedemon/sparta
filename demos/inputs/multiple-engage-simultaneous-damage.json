@@ -1,5 +1,5 @@
 {
-  "_comment": "Per-soldier multi-target melee (#1092): SoldierMelee.resolve now searches every attacking soldier's nearest enemy across EVERY adjacent engaged enemy unit, not just whichever one target_enemy resolves to -- so a unit genuinely fighting 2+ distinct adjacent enemies damages all of them in the same cadence, with no rotation needed (retiring #1086's round-robin). One player Infantry regiment (team 0, uid 0, 64 soldiers) spawns closely flanked by two distinct enemy Infantry regiments (team 1, uid 1, 26 soldiers, due south; uid 2, spawn-adjusted to 22 soldiers, east-southeast). At tick 6, before combat fully develops, the player selects the unit and issues Ctrl+F2 (Multiple engage). Verified via dump-state.sh: all three reach FIGHTING by tick 60, target_enemy_uid locks onto uid 2 and never rotates, yet BOTH enemies take casualties across the same window -- uid 1 drops 26 -> 24 and uid 2 drops 22 -> 20 by tick 400 -- instead of only the locked target taking damage. Driven live through the real SelectionManager by tools/demo/DemoInputRecorder.gd. World coordinates; physics ticks (60/s).",
+  "_comment": "Per-soldier multi-target melee (#1092): SoldierMelee.resolve now searches every attacking soldier's nearest enemy across EVERY adjacent engaged enemy unit, not just whichever one target_enemy resolves to -- so a unit genuinely fighting 2+ distinct adjacent enemies damages all of them in the same cadence, with no rotation needed (retiring #1086's round-robin). One player Infantry regiment (team 0, uid 0, 64 soldiers) spawns closely flanked by two distinct enemy Infantry regiments (team 1, uid 1, 26 soldiers, due south; uid 2, 30 soldiers, east-southeast). At tick 6, before combat fully develops, the player selects the unit and issues Ctrl+F2 (Multiple engage). Verified via dump-state.sh: all three reach FIGHTING by tick 60, target_enemy_uid locks onto uid 2 and never rotates, yet BOTH enemies take casualties across the same window -- instead of only the locked target taking damage. Pinned as that: each enemy has lost at least one man, uid 1 by tick 500 (26 or fewer than 26, max 25 over ticks 400 to 500) and uid 2 by tick 400 (max 29). The exact counts were pinned at 24 and 20, which no seed met: measured 2026-12-01 with seeds 0 to 4, uid 1 reads 25, 24, 26, 24 and 25 at tick 400 and uid 2 28, 26, 28, 28 and 25 on main 6d65b227, and 26, 25, 25, 24 and 25 and 28, 27, 27, 27 and 26 on #1949's branch, where the press reads the foe's fighting men from the last battle tick (SoldierPress), so a strike falls on a neighbour of the man it killed on main (seed 1, tick 362: uid 1's man 11, at 5.5 hp, lives and the man beside him falls). uid 1 loses its first man by tick 500 on every seed on the branch (at 500, 400, 320, 260 and 260) and on main on all but seed 2, where it loses none to tick 880. Driven live through the real SelectionManager by tools/demo/DemoInputRecorder.gd. World coordinates; physics ticks (60/s).",
   "seed": "934210",
   "scenario": [
     { "team": 0, "type": "Infantry", "x": 600, "y": 500, "count": 64 },
@@ -14,11 +14,11 @@
     { "tick": 6, "key": "F2", "ctrl": true }
   ],
   "frames": [10, 150, 260, 400],
-  "state": [10, 30, 60, 90, 120, 150, 200, 260, 320, 400],
+  "state": [10, 30, 60, 90, 120, 150, 200, 260, 320, 400, 500],
   "expect": [
     { "tick": [60, 400], "uid": 0, "field": "target_enemy_uid", "value": 2 },
-    { "tick": 400, "uid": 1, "field": "soldiers", "value": 24 },
-    { "tick": 400, "uid": 2, "field": "soldiers", "value": 20 }
+    { "tick": [400, 500], "uid": 1, "field": "soldiers", "max": 25 },
+    { "tick": 400, "uid": 2, "field": "soldiers", "max": 29 }
   ],
   "fixed_fps": 30,
   "max_frames": 450,

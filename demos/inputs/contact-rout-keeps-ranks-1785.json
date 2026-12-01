@@ -25,7 +25,7 @@
   "defect_exemptions": {
     "follow_error": {
       "uids": [1],
-      "reason": "This is a regression from the riders' own pursuit (#1949), measured 2026-12-01: the pursuing cavalry (uid 1) reads 0.01, 0.01, 123.68, 0.01 and 332.40 on seeds 0 to 4 against 30, failing on seeds 2 and 4 (main 6d65b227: 19.25, 19.58, 19.27, 19.23 and 19.33). A rider whose chase ends rides back to his own place in the ranks, and the unit does not re-form. While some of the troop's riders ride, the couple anchors on every man as on main, so the riders still riding drag the grid along with them, and the troop's order carries the grid on. The places the riders ride back to stand far off them; the riders still riding are left out of the shape (DemoChasers). A unit that falls in on its own men rather than on a laid grid is #1954."
+      "reason": "This is a regression from the riders' own pursuit (#1949), measured 2026-12-01: the pursuing cavalry (uid 1) reads 189.70, 0.01, 199.52, 0.01 and 84.11 on seeds 0 to 4 against 30, failing on seeds 0, 2 and 4 (main 6d65b227: 19.25, 19.58, 19.27, 19.23 and 19.33). A rider whose chase ends rides back to his own place in the ranks, and the unit does not re-form. While some of the troop's riders ride, the couple anchors on every man as on main, so the riders still riding drag the grid along with them, and the troop's order carries the grid on. The places the riders ride back to stand far off them; the riders still riding are left out of the shape (DemoChasers). A unit that falls in on its own men rather than on a laid grid is #1954."
     }
   }
 }
