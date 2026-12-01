@@ -6600,8 +6600,7 @@ func _explicatio_seen(count: int) -> Dictionary:
 	points.fill(_explicatio_stand_point)
 	var own: PackedVector2Array = SoldierFollow.places(bodies, facings, plan["leaders"],
 			plan["offsets"], points, plan["guides"])
-	var at_rest := PackedByteArray()
-	at_rest.resize(count)
+	var at_rest: PackedByteArray = _explicatio_rest(count)
 	var blocked := PackedByteArray()
 	blocked.resize(count)
 	var placed := PackedByteArray()
@@ -6612,11 +6611,8 @@ func _explicatio_seen(count: int) -> Dictionary:
 	for j in range(count):
 		old_files.append(_sim_soldier_file[j] >> 1)
 	var was_pressed: PackedByteArray = _explicatio_last_tick()["pressed"]
-	at_rest = _explicatio_rest(count)
-	for j in range(count):
+	for j in range(count if own.size() == count else 0):
 		var pressed: bool = was_pressed.size() == count and was_pressed[j] == 1
-		if own.size() != count:
-			continue
 		var to_place: Vector2 = own[j] - bodies[j]
 		placed[j] = 1 if to_place.length() <= REFORM_SETTLE_EPS else 0
 		if placed[j] == 1 or at_rest[j] == 0:
@@ -6639,22 +6635,19 @@ func _explicatio_seen(count: int) -> Dictionary:
 ## What the first `count` men's bodies show of whether each stands at rest this tick, the one
 ## reading every man of the drill takes of another: 1 for a man gone no further since the last tick
 ## (_explicatio_last_tick's "seen_at") than a body at SoldierBodies.REST_SPEED, the speed the
-## bodies themselves count as at rest, carries in a tick, or pressed on the last tick by a man of
-## another regiment ("pressed"), which holds him however it jostles him. A man on his place stands
-## at rest, so a man behind him reads that too from the body. Fails closed: with no reading of
-## where the men stood on the last tick that lines up with them, nobody is seen at rest.
+## bodies themselves count as at rest, carries in a tick: read from his body alone. A man on his
+## place stands at rest, so a man behind him reads that too from the body. Fails closed: with no
+## reading of where the men stood on the last tick that lines up with them, nobody is seen at
+## rest.
 func _explicatio_rest(count: int) -> PackedByteArray:
 	var rest := PackedByteArray()
 	rest.resize(count)
-	var memory: Dictionary = _explicatio_last_tick()
-	var seen_at: PackedVector2Array = memory["seen_at"]
-	var was_pressed: PackedByteArray = memory["pressed"]
+	var seen_at: PackedVector2Array = _explicatio_last_tick()["seen_at"]
 	if seen_at.size() != count or _sim_soldier_pos.size() < count:
 		return rest
 	var still: float = SoldierBodies.REST_SPEED / float(Engine.physics_ticks_per_second)
 	for j in range(count):
-		var pressed: bool = was_pressed.size() == count and was_pressed[j] == 1
-		rest[j] = 1 if pressed or _sim_soldier_pos[j].distance_to(seen_at[j]) <= still else 0
+		rest[j] = 1 if _sim_soldier_pos[j].distance_to(seen_at[j]) <= still else 0
 	return rest
 
 
@@ -6975,12 +6968,17 @@ func follow_line_width() -> float:
 ## regiment pressing him, stands where it holds him and goes on the tick nothing does, as the
 ## bodies make him. Files first, a man still in his unopened old file waits
 ## (ExplicatioOpening.hold_unopened). A man who is done still dresses on the man he follows
-## (follow_leader). The drill ends once no man is still following and every man stands on his
-## place this tick, so laying the slot grid on the men where they stand (_end_explicatio_drill,
-## explicatio_grid_position) moves no man's target further than he already stands from it: the
-## end is a readout. A file the rock holds short never ends the drill. It also ends at once when
-## the block marches, fights, routs, squares, changes width, loses its file-major grid, or its men
-## no longer line up with the roles the drill dealt them (a reinforcement re-deals the block).
+## (follow_leader). The drill ends once no man is still following and every man stands within
+## REFORM_SETTLE_EPS of his place this tick; the slot grid is then laid on the men where they stand
+## (_end_explicatio_drill, explicatio_grid_position). Each place hangs off the man ahead and the
+## grid is fitted by centroid, so the move of a man's target as it ends is a measurement, not a
+## bound: at most 0.10 wu in the cases the tests walk (measured 2026-12-01, the half-file and
+## alternate-rank drills centred and held, files first, a man killed mid-drill, a friend pressing
+## and going, a block freed from rock), but 67.65 wu once the guide's whole file has fallen. A
+## man the rock or a friend holds short keeps the drill going until a new order or contact ends
+## it. It also ends at once when the block marches, fights, routs, squares, changes width, loses
+## its file-major grid, or its men no longer line up with the roles the drill dealt them (a
+## reinforcement re-deals the block).
 ## What each man shows the men behind on the next tick, where he stands and whether another
 ## regiment presses him, is kept here, once a tick (_explicatio_seen_at, _explicatio_pressed).
 func _advance_explicatio_drill() -> void:

@@ -293,10 +293,16 @@ Nobody walks to a slot laid out from the unit's centre: each man follows a man h
 
 The block's position is read off its men while the drill runs.
 The drill ends only once every man has taken his place,
-and the slot grid is then laid on the men where they stand,
-so no man's target moves further than he already stands from it: the end only reads off what the men have done.
+and the slot grid is then laid on the men where they stand.
+Each man's place hangs off the man ahead of him and the grid is fitted to the men by its centre,
+so how far a man's target moves as the drill ends is measured, not guaranteed:
+at most 0.10 wu in every case the tests walk
+(the half-file and alternate-rank drills centred and held on a flank, files first, a man killed mid-drill,
+a friendly block pressing and then marching off, a block freed from the rock; measured 2026-12-01),
+but 67.65 wu once the guide's whole file has fallen.
 A block widened against a hill whose rock holds a file short of its places stays in the drill,
 its men standing where the rock holds them, and never walks back.
+It stays in the drill until a new order or contact ends it.
 
 The drill is for a block standing still, from wherever its men stand, settled on their slots or not.
 A block on the march widens with the lateral deal ([#1967](https://github.com/Lacaedemon/sparta/issues/1967)),

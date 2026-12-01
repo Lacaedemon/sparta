@@ -1231,8 +1231,9 @@ A block on the march widens as it always has ([#1967](https://github.com/Lacaede
 Each man is done once he stands on his place behind or beside the man he follows, and sees that man standing at rest.
 A man who cannot get there, held off it by rock or pressed by a friendly block, stands where he is
 and goes on the moment nothing holds him; the men behind him dress on him where he stands.
-The drill ends only once every man has taken his place, so the block's grid is laid where the men already stand.
-A block widened against a hill whose rock holds some of its men short stays in the drill, standing where the rock holds it.
+The drill ends only once every man has taken his place, and the block's grid is then laid where the men stand.
+A block widened against a hill whose rock holds some of its men short stays in the drill, standing where the rock holds it,
+until you give it a new order or it comes into contact.
 
 ::: {#fig-explicatio-held-by-terrain .demo}
 

@@ -68,16 +68,21 @@ func _nearest_pair(points: PackedVector2Array) -> float:
 ## Widen `u` by `drill` held on `anchor` with `opening`, and walk the drill: the farthest the
 ## front stood ahead of where it began ("ahead") and behind it ("behind"), the closest two men
 ## came ("closest"), the tick the drill ended ("ended", -1 if it did not), the most men held in
-## their old files on any tick ("held"), and the farthest the leader of any file that stays, the
-## front of an old file, stood ahead of where the front began ("leaders_ahead").
+## their old files on any tick ("held"), the farthest the leader of any file that stays, the
+## front of an old file, stood ahead of where the front began ("leaders_ahead"), and the farthest
+## any man's target moved as the drill ended, from his place on the last tick read to the slot the
+## grid then lays for him ("jump", -1 if it did not end; _jump).
 func _walk(u: Unit, drill: int, anchor: int, opening: int) -> Dictionary:
 	var forward: Vector2 = u.facing
 	var front0: float = _front(u, forward)
 	_battle.enqueue_file_double([u.uid], 1, anchor, drill, OUTWARD, LENGTHEN,
 			DuplicatioMarch.Reading.WALK, opening)
 	var out := {"ahead": -INF, "behind": INF, "closest": INF, "ended": -1, "held": 0,
-			"leaders_ahead": -INF}
+			"leaders_ahead": -INF, "jump": -1.0}
+	var places := PackedVector2Array()
 	for t in range(DRILL_TICKS):
+		if u.explicatio_drill_active():
+			places = u._explicatio_places.duplicate()
 		await get_tree().physics_frame
 		var front: float = _front(u, forward) - front0
 		out["ahead"] = maxf(out["ahead"], front)
@@ -96,8 +101,23 @@ func _walk(u: Unit, drill: int, anchor: int, opening: int) -> Dictionary:
 		out["held"] = maxi(out["held"], held)
 		if not u.explicatio_drill_active():
 			out["ended"] = t
+			out["jump"] = _jump(u, places)
+			gut.p("ended %d, jump %.4f wu" % [t, out["jump"]])
 			break
 	return out
+
+
+## The farthest any man of `u`'s target moved as the drill ended: from his place on the last tick
+## read (`places`, Unit._explicatio_places as the refresh left it) to the slot the grid lays for
+## him; INF when the two do not line up.
+func _jump(u: Unit, places: PackedVector2Array) -> float:
+	var slots: PackedVector2Array = u.soldier_world_slots(u.soldiers)
+	if places.size() != slots.size():
+		return INF
+	var worst: float = 0.0
+	for i in range(slots.size()):
+		worst = maxf(worst, slots[i].distance_to(places[i]))
+	return worst
 
 
 # --- The man ahead of him in his old file, and the hold ----------------------------
@@ -329,10 +349,10 @@ func test_the_word_reaches_the_rear_man_one_man_a_tick() -> void:
 		assert_eq(word[5], 1 if t == 5 else 0, "tick %d: the rear man" % t)
 
 
-## Whether a man stands at rest is read from his body against where he stood on the last tick
-## (Unit._explicatio_rest), or a press on him; with no reading of the last tick that lines up with
-## the men (a casualty, an older snapshot), it fails closed and nobody is at rest, pressed or not,
-## rather than every man at rest against his own body.
+## Whether a man stands at rest is read from his body alone, against where he stood on the last
+## tick (Unit._explicatio_rest), however a press holds him; with no reading of the last tick that
+## lines up with the men (a casualty, an older snapshot), it fails closed and nobody is at rest,
+## pressed or not, rather than every man at rest against his own body.
 func test_nobody_is_at_rest_without_a_reading_of_the_last_tick() -> void:
 	var u: Unit = await _stage()
 	_battle.enqueue_file_double([u.uid], 1, UnitFormation.Anchor.CENTRE, HALF_FILE, OUTWARD,
@@ -776,6 +796,8 @@ func test_files_first_keeps_the_alternate_rank_file_leaders_on_their_line() -> v
 		u = await _stage()
 		var walk: Dictionary = await _walk(u, ALTERNATE_RANK, anchor, FILES_FIRST)
 		assert_gte(walk["ended"], 0, "anchor %d: the drill ended" % anchor)
+		assert_lte(walk["jump"], Unit.REFORM_SETTLE_EPS,
+				"anchor %d: no man's target moved more than %.3f wu as it ended" % [anchor, walk["jump"]])
 		assert_eq(UnitFormation.frontage(u), 18, "the explicatio doubled 9 files to 18")
 		assert_gt(walk["held"], 0, "anchor %d: men waited in their files" % anchor)
 		assert_lt(walk["leaders_ahead"], 0.025 * u.rank_pitch_wu(),
@@ -812,7 +834,9 @@ func test_files_first_with_a_man_killed_mid_drill_follows_the_man_actually_ahead
 	var behind: int = 0
 	var closest: float = INF
 	var ended: int = -1
+	var places := PackedVector2Array()
 	for t in range(DRILL_TICKS):
+		places = u._explicatio_places.duplicate()
 		await get_tree().physics_frame
 		if not u.explicatio_drill_active():
 			ended = t
@@ -829,6 +853,9 @@ func test_files_first_with_a_man_killed_mid_drill_follows_the_man_actually_ahead
 	assert_gt(checked, 0, "precondition: men waited after the casualty")
 	assert_eq(behind, 0, "no waiting man followed a man behind him")
 	assert_gte(ended, 0, "the drill ended")
+	var jump: float = _jump(u, places)
+	assert_lte(jump, Unit.REFORM_SETTLE_EPS,
+			"no man's target moved more than %.3f wu as it ended" % jump)
 	assert_gte(closest, u.soldier_body_radius(), "the nearest two men came within %.2f wu" % closest)
 
 
@@ -936,6 +963,8 @@ func test_together_holds_nobody_in_his_file() -> void:
 	var u: Unit = await _stage()
 	var walk: Dictionary = await _walk(u, ALTERNATE_RANK, UnitFormation.Anchor.CENTRE, TOGETHER)
 	assert_gte(walk["ended"], 0, "the drill ended")
+	assert_lte(walk["jump"], Unit.REFORM_SETTLE_EPS,
+			"no man's target moved more than %.3f wu as it ended" % walk["jump"])
 	assert_eq(walk["held"], 0, "nobody waited in his file")
 
 
@@ -945,6 +974,8 @@ func test_files_first_half_file_ends_with_the_front_on_its_line() -> void:
 	var u: Unit = await _stage()
 	var walk: Dictionary = await _walk(u, HALF_FILE, UnitFormation.Anchor.CENTRE, FILES_FIRST)
 	assert_gte(walk["ended"], 0, "the drill ended")
+	assert_lte(walk["jump"], Unit.REFORM_SETTLE_EPS,
+			"no man's target moved more than %.3f wu as it ended" % walk["jump"])
 	assert_gt(walk["held"], 0, "men waited in their files")
 	assert_lt(walk["ahead"], 0.25 * u.rank_pitch_wu(), "the front went %.2f wu ahead"
 			% walk["ahead"])

@@ -216,6 +216,7 @@ func _walk(u: Unit, ticks: int, kill_tick: int = -1, kill_index: int = -1) -> Di
 			out["end_line"] = end_line
 			out["short"] = _short(u)
 			out["jump"] = _jump(u, places)
+			gut.p("ended %d, jump %.4f wu" % [t, out["jump"]])
 			break
 		var ahead_of: PackedInt32Array = _man_ahead(u)
 		for i in range(u.soldiers):
@@ -1024,6 +1025,11 @@ func test_a_guide_shot_down_with_his_file_hands_the_line_to_the_next_file_leader
 			u._explicatio_lane_split), "and it is a file that stays")
 	var walk: Dictionary = await _walk(u, DRILL_TICKS)
 	assert_gte(walk["ended"], 0, "the drill ended")
+	# Not a readout here: with the guide's whole file fallen, the grid laid as the drill ends moves
+	# a man's target 67.65 wu (measured 2026-12-01, seed 1967), reported on #1991 rather than
+	# bounded. A single man's casualty ends as a readout
+	# (test_files_first_with_a_man_killed_mid_drill_follows_the_man_actually_ahead).
+	gut.p("guide's file fallen: jump %.4f wu" % walk["jump"])
 
 
 ## A man who falls takes his entry in the follow flags with him, and the plan is read afresh for
@@ -1072,6 +1078,25 @@ func test_a_drill_held_off_its_places_by_terrain_stays_in_it() -> void:
 ## drill likewise.
 func test_a_files_first_drill_held_off_its_places_by_terrain_stays_in_it() -> void:
 	await _held_by_terrain(ExplicatioOpening.Reading.FILES_FIRST)
+
+
+## The x 1090 block held short by the rock, freed of it (the field's block terrain lifted), goes
+## on to its places and the drill ends, laying the grid where the men already stand: no man's
+## target moves further than the reform settle distance as it ends, and nobody ends short.
+func test_a_block_freed_from_the_rock_ends_its_drill_as_a_readout() -> void:
+	var units: Array = await _stage([_spearmen([0, 1], Vector2(1090, 470))])
+	var u: Unit = units[0]
+	_battle.enqueue_file_double([u.uid], 1)
+	await _run(600)
+	assert_true(u.explicatio_drill_active(), "precondition: the rock holds the drill")
+	var field: PathField = PathField.active
+	PathField.active = null
+	var walk: Dictionary = await _walk(u, 2 * DRILL_TICKS)
+	PathField.active = field
+	assert_gte(walk["ended"], 0, "freed, the drill ended")
+	assert_eq(walk["short"], 0, "with nobody short of his place")
+	assert_lte(walk["jump"], Unit.REFORM_SETTLE_EPS,
+			"no man's target moved more than %.3f wu as it ended" % walk["jump"])
 
 
 ## Widen 140 Spearmen at x 1090, 24 wu short of the field's hill, by `opening`, walk it twice
