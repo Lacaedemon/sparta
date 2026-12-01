@@ -276,8 +276,9 @@ Nobody walks to a slot laid out from the unit's centre: each man follows a man h
   and the man he dresses on stands at rest, read from that man's body:
   he has gone no further since the last tick than a body the sim counts at rest goes in a tick,
   or a man of another regiment presses him.
-  A man on his place stands at rest, so this is all a man reads of the man ahead; never what the drill made of him.
-  From then on he keeps to his place as he would to his slot.
+  A man on his place stands at rest, so this is all a man reads of the man ahead,
+  never what the drill made of him.
+  Until the drill ends he goes on dressing on that man, so he keeps his place as the man ahead settles.
 
 - Every other man keeps following.
   A man held off his place, by a face of rock, a friend's body, or a man of another regiment pressing him,
