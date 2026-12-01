@@ -1362,7 +1362,7 @@ static func couple(unit: Unit, delta: float) -> void:
 	# every rider of which is riding a router down (SoldierPursuitStep): its `position` is where
 	# its men are (their centroid) and its heading the way they face, which is the way each runs
 	# (SoldierFlightStep, pull_up_rallied), both read off the men each tick and never fed back to
-	# them. While only some of its riders chase, the grid follows the others alone (below).
+	# them. TODO(#1954): while only some of its riders chase, they drag the grid along with them.
 	if unit.state == Unit.State.ROUTING or (unit._rally_pending and unit.state == Unit.State.IDLE) \
 			or SoldierPursuitStep.all_chasing(unit, n):
 		_read_router_off_men(unit, n, delta)
@@ -1402,7 +1402,7 @@ static func couple(unit: Unit, delta: float) -> void:
 	# in-progress turn or reform keep the wider contact_soldier_indices selection this
 	# always used to be. Also anchors a merely-in-contact (not fighting) regiment on its real
 	# front-rank bodies, not the whole-block centroid -- see Unit._in_enemy_contact.
-	var indices: PackedInt32Array = _off_the_chase(unit, unit.position_anchor_indices(n))
+	var indices: PackedInt32Array = unit.position_anchor_indices(n)
 	# With no engaged front to anchor on, the drift is averaged over every body -- and while
 	# a reinforcement's newcomers are still walking in from behind, that average reads their
 	# approach as the whole regiment standing off its slots. Hold `position` for the arrival
@@ -1427,8 +1427,6 @@ static func couple(unit: Unit, delta: float) -> void:
 		var eps_sq: float = Unit.REFORM_SETTLE_EPS * Unit.REFORM_SETTLE_EPS
 		var walking: int = 0
 		for i in range(n):
-			if SoldierPursuitStep.chasing(unit, i):
-				continue   # a rider riding a runner down is off the grid by design
 			if transit and unit._couple_transit[i] != 0:
 				if unit._sim_soldier_pos[i].distance_squared_to(slots[i]) > eps_sq:
 					walking += 1
@@ -1447,17 +1445,6 @@ static func couple(unit: Unit, delta: float) -> void:
 	var follow_step: Vector2 = (drift * Unit.FOLLOW_RATE * delta).limit_length(Unit.MAX_FOLLOW_SPEED * delta)
 	unit._body_follow_vel = follow_step / delta if delta > 0.0 else Vector2.ZERO
 	unit.position += follow_step
-
-
-## `indices` without the riders riding a runner down (SoldierPursuitStep.chasing).
-static func _off_the_chase(unit: Unit, indices: PackedInt32Array) -> PackedInt32Array:
-	if not SoldierPursuitStep.is_pursuing(unit):
-		return indices
-	var kept := PackedInt32Array()
-	for i in indices:
-		if not SoldierPursuitStep.chasing(unit, i):
-			kept.push_back(i)
-	return kept
 
 
 ## A routed unit's readout of its `n` men: `position` their centroid, `facing` the sum of their

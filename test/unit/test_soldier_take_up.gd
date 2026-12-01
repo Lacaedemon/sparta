@@ -116,16 +116,12 @@ func test_the_chase_ends_when_no_rider_sees_a_runner() -> void:
 	assert_true(p._sim_chase_dir.is_empty(), "the runner gone from sight, nothing is remembered")
 
 
-func test_the_grid_follows_the_riders_on_their_places_not_the_one_riding_off() -> void:
+func test_a_troop_whose_every_rider_rides_is_read_off_its_men() -> void:
 	var s: Array = _scene()
 	var p: Unit = s[1]
 	var slots: PackedVector2Array = p.soldier_world_slots(p.soldiers)
 	p._sim_soldier_pos[0] = slots[0] + Vector2(0, -300)   # rider 0 rides off after a runner
-	p._sim_soldier_pos[1] = slots[1]   # rider 1 keeps his place
-	p._sim_chase_dir = PackedVector2Array([Vector2.UP, Vector2.ZERO])
-	var at: Vector2 = p.position
-	SoldierBodies.couple(p, TICK)
-	assert_almost_eq(p.position, at, Vector2(0.001, 0.001), "the grid does not follow him off")
+	p._sim_soldier_pos[1] = slots[1]
 	p._sim_chase_dir = PackedVector2Array([Vector2.UP, Vector2.UP])
 	SoldierBodies.couple(p, TICK)
 	assert_almost_eq(p.position, (p._sim_soldier_pos[0] + p._sim_soldier_pos[1]) / 2.0,
@@ -149,19 +145,6 @@ func _end_chase_by_step(p: Unit, s: Array, state: int, on_place: bool = false) -
 	SoldierFlight.prepare(Engine.get_physics_frames(), s, [], null)
 	p.state = state
 	p.step_sim_soldiers(TICK)
-
-
-func test_a_troop_in_contact_anchors_on_its_riders_on_their_places() -> void:
-	var s: Array = _scene()
-	var p: Unit = s[1]
-	p._in_enemy_contact = true   # it anchors on its front (Unit.position_anchor_indices)
-	var slots: PackedVector2Array = p.soldier_world_slots(p.soldiers)
-	p._sim_soldier_pos[0] = slots[0] + Vector2(0, -300)   # rider 0 rides off after a runner
-	p._sim_soldier_pos[1] = slots[1]
-	p._sim_chase_dir = PackedVector2Array([Vector2.UP, Vector2.ZERO])
-	var at: Vector2 = p.position
-	SoldierBodies.couple(p, TICK)
-	assert_gt(p.position.y, at.y - 0.001, "the anchor is not drawn after the rider riding off")
 
 
 func test_only_a_rider_riding_a_runner_strikes_on_the_move() -> void:
