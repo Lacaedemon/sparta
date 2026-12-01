@@ -22,16 +22,16 @@
   ],
   "defect_exemptions": {
     "follow_error": {
-      "uids": [1, 2, 3],
-      "reason": "This is a regression from the riders' own pursuit (#1949), measured 2026-11-20 against 6.75 (uid 1) and 30: uid 2 reads 29.90, 29.82, 58.80, 83.62 and 64.25 on seeds 0 to 4 and uid 3 123.39, 132.83, 29.79, 111.27 and 210.32 (main 6d65b227: 17.57 and 31.75 on every seed). Riders who stop riding while others of the troop still ride ride back to their places on a grid laid where the troop's riders were when every one of them rode (couple reads a troop off its men then), hundreds of wu off, and the shape is read off them (the chasers are left out, DemoChasers). A unit that falls in on its own men rather than on a laid grid is #1954. The spearmen (uid 1) read 20.71 on seed 0 and 0.00 on the rest (main 0.00): with the company cut down sooner, the squadrons turn on them, break at tick 988, and the spearmen follow the rout in their ranks, turning onto the routed squadron's centre while it stands clear of them (RoutedFront), which swings their grid: a facing read off what the men see is #1955."
+      "uids": [2, 3],
+      "reason": "This is a regression from the riders' own pursuit (#1949), measured 2026-12-01 against 30: uid 2 reads 106.84, 122.64, 278.54, 84.93 and 130.24 on seeds 0 to 4 and uid 3 109.86, 151.96, 438.50, 141.20 and 213.29 (main 6d65b227: 17.57 and 31.75 on every seed). On seed 2 ten of uid 3's twelve riders stand 300 to 490 wu off their places at tick 500 and walk back at the troop's 34 wu/s, all in place by tick 1100. A rider whose chase ends rides back to his own place, and with no re-form of the unit the places stand on a grid laid where the troop's riders were while every one of them rode, or on a grid the troop's order is carrying on, hundreds of wu off; the riders still riding are left out of the shape (DemoChasers). A unit that falls in on its own men rather than on a laid grid is #1954."
     },
     "overlap": {
       "uids": [2],
-      "reason": "This is a regression from the riders' own pursuit (#1949), measured 2026-11-20: the second squadron (uid 2) reads 7.01, 8.69, 4.72, 13.50 and 5.21 on seeds 0 to 4 against 5, failing on seed 2 (main 6d65b227: 20.69): riders forming up where they stood when the chase ended cross. A rider who gives way to a crossing rider before contact is #1956."
+      "reason": "This is a regression from the riders' own pursuit (#1949), measured 2026-12-01: the second squadron (uid 2) reads 6.71, 8.05, 4.93, 8.83 and 5.08 on seeds 0 to 4 against 5, failing on seed 2 (main 6d65b227: 20.69): riders riding back to their places when the chase ends cross. A rider who gives way to a crossing rider before contact is #1956."
     },
     "misslotted": {
-      "uids": [3],
-      "reason": "Measured 2026-11-20: the lead squadron (uid 3) reads 0.00, 0.42, 0.08, 0.00 and 0.83 on seeds 0 to 4 against 0.25, failing on seed 1 (main 6d65b227: 0.00), after the squadron re-forms where its riders stand once the chase has left most of them off their places, as for morale-recovery.json: the relational misslot of a block re-formed where its men stand is #1981."
+      "uids": [2],
+      "reason": "This is a regression from the riders' own pursuit (#1949), measured 2026-12-01: the second squadron (uid 2) reads 0.00, 0.00, 0.00, 0.00 and 0.83 on seeds 0 to 4 against 0.25, failing on seed 4 (main 6d65b227: 0.00): riders come back to their places from all sides, and while they settle they stand behind other men than their own leaders. A rider whose chase ends rides back to his own place, and with no re-form of the unit the places stand on a grid laid where the troop's riders were while every one of them rode, or on a grid the troop's order is carrying on, hundreds of wu off; the riders still riding are left out of the shape (DemoChasers). A unit that falls in on its own men rather than on a laid grid is #1954."
     }
   }
 }

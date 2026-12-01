@@ -15,16 +15,16 @@ enum Mode { ORDERED, ON_SIGHT }
 ## Each of `unit`'s first `n` riders whose look-round falls on this tick (his reaction time,
 ## Unit.rout_reaction_ticks, on a battle tick of his own) looks for a routed man he may ride at:
 ## Unit._sim_chase_dir holds his way, ZERO when he sees none. The array is empty while no rider
-## rides, and is emptied when the last one stops; returns whether that happened this tick.
-static func look_round(unit: Unit, n: int) -> bool:
+## rides, and is emptied when the last one stops.
+static func look_round(unit: Unit, n: int) -> void:
 	if not unit.is_cavalry or unit.state == Unit.State.ROUTING:
 		if not unit._sim_chase_dir.is_empty():
 			unit._sim_chase_dir = PackedVector2Array()
-		return false
+		return
 	var quarry: int = _quarry_uid(unit)
 	var any: bool = _any_routed(unit)
 	if quarry < 0 and not any and unit._sim_chase_dir.is_empty():
-		return false
+		return
 	if not unit._sim_chase_dir.is_empty() and unit._sim_chase_dir.size() != n:
 		unit._sim_chase_dir.resize(n)
 	var frame: int = Engine.get_physics_frames()
@@ -41,24 +41,8 @@ static func look_round(unit: Unit, n: int) -> bool:
 				unit._sim_chase_dir[i] = way
 		riding = riding or (not unit._sim_chase_dir.is_empty() \
 				and unit._sim_chase_dir[i] != Vector2.ZERO)
-	if riding or unit._sim_chase_dir.is_empty():
-		return false
-	unit._sim_chase_dir = PackedVector2Array()
-	return true
-
-
-## Whether most of `unit`'s first `n` men stand off their own places, each judged on his own:
-## farther from his slot than the out-of-good-order distance (Unit.standoff_off_slot_pitches file
-## pitches). Then the ranks are where the men are not, and the unit forms up where they stand.
-static func scattered(unit: Unit, n: int) -> bool:
-	var slots: PackedVector2Array = unit.soldier_world_slots(unit.soldiers)
-	var near: float = unit.standoff_off_slot_pitches * unit.file_pitch_wu()
-	var m: int = mini(n, slots.size())
-	var off: int = 0
-	for i in range(m):
-		if unit._sim_soldier_pos[i].distance_squared_to(slots[i]) > near * near:
-			off += 1
-	return 2 * off > m
+	if not riding:
+		unit._sim_chase_dir = PackedVector2Array()
 
 
 ## The way rider `i` rides: at the nearest running man he sees (ManPerception's routed-only

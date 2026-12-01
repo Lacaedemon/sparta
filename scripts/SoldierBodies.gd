@@ -267,7 +267,7 @@ static func step(unit: Unit, delta: float) -> void:
 	var pulling_up: bool = unit._rally_pending and unit.state == Unit.State.IDLE
 	# So does a rider riding a router down (SoldierPursuitStep): he faces the way he rides, set as
 	# he is stepped below.
-	var chase_over: bool = SoldierTakeUp.look_round(unit, n)
+	SoldierTakeUp.look_round(unit, n)
 	var pursuing: bool = SoldierPursuitStep.is_pursuing(unit)
 	var all_chase: bool = SoldierPursuitStep.all_chasing(unit, n)
 	if not unit._per_soldier_facing and not routing and not pulling_up and not all_chase:
@@ -320,17 +320,7 @@ static func step(unit: Unit, delta: float) -> void:
 		SoldierFlight.work_usec += Time.get_ticks_usec() - chase_t0
 		if all_chase:
 			return
-	# A rider whose chase has ended rides back to his own place in the ranks. Only when the chase
-	# has left most men off their places (SoldierTakeUp.scattered, judged man by man) does the unit
-	# form up where its men stand, as a rally does, rather than each man riding back through the
-	# others to a place the chase has left behind. A unit left
-	# standing (IDLE) first lets its riders pull up from the gallop (pull_up_rallied); one given
-	# somewhere to go forms up at once.
-	if chase_over and SoldierTakeUp.scattered(unit, n):
-		if unit.state == Unit.State.IDLE:
-			unit._rally_pending = true
-		else:
-			unit._reform_where_men_stand()
+	# A rider whose chase has ended rides back to his own place in the ranks, on the steps below.
 	# The BODY-DYNAMICS tier, not the melee-resolution one: identical geometry and gate, but
 	# capped so it never covers the whole block. Everything below this line -- the dropped
 	# march feed-forward, the canonical-slot re-pairing -- is written relative to an unengaged

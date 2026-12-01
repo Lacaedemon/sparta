@@ -151,23 +151,6 @@ func _end_chase_by_step(p: Unit, s: Array, state: int, on_place: bool = false) -
 	p.step_sim_soldiers(TICK)
 
 
-func test_a_troop_left_standing_when_its_chase_ends_pulls_up_first() -> void:
-	var s: Array = _scene()
-	var p: Unit = s[1]
-	await _end_chase_by_step(p, s, Unit.State.IDLE)
-	assert_true(p._sim_chase_dir.is_empty(), "no rider sees a runner: the chase is over")
-	assert_true(p._rally_pending, "its riders pull up from the gallop before it forms up")
-
-
-func test_a_troop_with_somewhere_to_go_when_its_chase_ends_forms_up_at_once() -> void:
-	var s: Array = _scene()
-	var p: Unit = s[1]
-	await _end_chase_by_step(p, s, Unit.State.MOVING)
-	assert_true(p._sim_chase_dir.is_empty(), "the chase is over")
-	assert_false(p._rally_pending, "it does not wait for its riders to pull up")
-	assert_eq(p._last_redeal_tick, Engine.get_physics_frames(), "it forms up where they stand")
-
-
 func test_a_troop_in_contact_anchors_on_its_riders_on_their_places() -> void:
 	var s: Array = _scene()
 	var p: Unit = s[1]
@@ -259,17 +242,6 @@ func test_the_slotted_step_leaves_a_chasing_rider_to_the_pursuit() -> void:
 	assert_almost_eq(p._sim_soldier_pos[0].x, x0, 0.0001, "nothing draws him east toward his place")
 
 
-func test_a_troop_is_scattered_when_most_of_its_men_stand_off_their_places() -> void:
-	var p := _unit(1, 3, AT, 2)
-	var slots: PackedVector2Array = p.soldier_world_slots(p.soldiers)
-	for i in range(3):
-		p._sim_soldier_pos[i] = slots[i]
-	p._sim_soldier_pos[0] = slots[0] + Vector2(0, -400)
-	assert_false(SoldierTakeUp.scattered(p, 3), "one man of three off his place: the ranks stand")
-	p._sim_soldier_pos[1] = slots[1] + Vector2(0, -400)
-	assert_true(SoldierTakeUp.scattered(p, 3), "two of three off: the ranks are where the men are not")
-
-
 func test_a_chasing_rider_strikes_no_foe_in_good_order() -> void:
 	var s: Array = _scene()
 	var p: Unit = s[1]
@@ -282,3 +254,12 @@ func test_a_chasing_rider_strikes_no_foe_in_good_order() -> void:
 		SoldierPursuitStrike.strike(p)
 	assert_true(formed._sim_soldier_hp.size() == 1 and formed._sim_soldier_hp[0] == hp,
 			"his blows on the move fall on runners only")
+
+
+func test_a_troop_whose_riders_all_rode_off_rides_back_to_its_places() -> void:
+	var s: Array = _scene()
+	var p: Unit = s[1]
+	await _end_chase_by_step(p, s, Unit.State.MOVING)
+	assert_true(p._sim_chase_dir.is_empty(), "the chase is over")
+	assert_eq(p._last_redeal_tick, -1, "no re-form: each rider rides back to his own place")
+	assert_false(p._rally_pending, "and none waits to pull up as from a rout")
