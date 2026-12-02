@@ -200,21 +200,23 @@ jobs:
           CLIPS: ${{ inputs.clips }}
         run: |
           # The backticks in the printf and string literals below are literal
-          # Markdown, not command substitutions.
-          # shellcheck disable=SC2016
+          # Markdown, not command substitutions (each is marked SC2016).
           set -euo pipefail
           MARKER="<!-- sparta-demo-defect-sweep -->"
           # A narrowed dispatch that still reports must say so: its table covers the named
           # clips only, and reads as diagnostic rather than as the catalog's weekly health.
           if [ -n "$CLIPS" ]; then
+            # shellcheck disable=SC2016
             SCOPE=$(printf '> [!NOTE]\n> Narrowed dispatch: only `clips=%s` were dumped and judged, on their own rather than against a diff (#1147). A diagnostic entry, not the catalog'"'"'s weekly health -- the row counts below are for this selection.' "$CLIPS")
           else
+            # shellcheck disable=SC2016
             SCOPE='Every row of `website/tools/demo-catalog.sh`, judged on its own rather than against a diff (#1147).'
           fi
           # A partial dump would otherwise render as a wall of "no transcript" rows that
           # read like mass defects rather than missing data.
           NOTE=""
           if [ "$DUMP_OUTCOME" != "success" ]; then
+            # shellcheck disable=SC2016
             NOTE=$(printf '\n> [!WARNING]\n> The catalog dump did not complete (`%s`), so this sweep judged only the clips dumped before it stopped. Rows reading `no transcript` below are undumped, not necessarily defective.\n' "$DUMP_OUTCOME")
           fi
           TITLE="Website demo catalog: absolute defect sweep"
@@ -222,6 +224,7 @@ jobs:
           # the sim is bit-exact only within one build and platform, so a verdict is
           # reproduced by re-running the analyzer over THIS run's transcripts, never by
           # re-dumping the clip on another machine.
+          # shellcheck disable=SC2016
           BODY=$(printf '%s\n## Absolute DemoDefects sweep of the website demo catalog\n\n%s\nCommit: %s\nRun: %s\nJudged on %s with Godot %s. The transcripts behind every row are the run'"'"'s `%s` artifact (kept 90 days) -- see "Reproducing a sweep verdict" in `demos/README.md`.\n%s\n%s\n\n<sub>Informational only -- never a merge gate. Re-run on demand via this workflow'"'"'s `workflow_dispatch`, or wait for the Monday sweep; each run threads onto this issue as a comment so the catalog'"'"'s health is diffable week to week. A `defect` row is a real DemoDefects verdict on a published clip; a `malformed` row means that clip'"'"'s own `expect`/`defect_exemptions` block is broken and NOTHING was judged for it.</sub>' \
             "$MARKER" "$SCOPE" "$SHA" "$RUN_URL" "$RUNNER_OS" "$GODOT_VERSION" "$ARTIFACT" "$NOTE" "$(cat /tmp/sweep/sweep.md)")
           tools/ci/upsert-issue.sh \
