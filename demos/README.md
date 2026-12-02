@@ -591,7 +591,8 @@ Prefer them for any new claim about a formation:
 
 A dump without `soldiers_full.relations` cannot supply any of these,
 and `rank_off_facing` also needs the per-man facings to line up with the bodies
-(on a casualty's own tick the facings can still carry the fallen; sample a tick later).
+(on a casualty's own tick the facings can still carry the fallen,
+so sample it a tick later).
 
 Seven more fields are derived from a FULL dump rather than read from the compact record (`DemoDefects.derived_field`).
 The slot-based ones among them (the first five) measure a deal of the slot grid, which is what the sim
