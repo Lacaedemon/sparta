@@ -167,10 +167,10 @@ func test_a_man_cutting_out_strikes_only_the_foe_in_his_way() -> void:
 	r._rout()
 	r.cornered = SoldierBreakOut.Mode.CUT
 	r._sim_flight_dir = PackedVector2Array([Vector2.UP])
-	assert_false(SoldierBreakOut.has_foe_to_strike(r, 0, Vector2.UP),
+	assert_false(SoldierBreakOut.has_foe_to_strike(r, 0, Vector2.UP, []),
 			"a foe behind is not in his way")
 	assert_false(SoldierBreakOut.fight(r), "so he does not stop to strike him")
-	assert_true(SoldierBreakOut.has_foe_to_strike(r, 0, Vector2.DOWN), "running at him, he is")
+	assert_true(SoldierBreakOut.has_foe_to_strike(r, 0, Vector2.DOWN, []), "running at him, he is")
 	r._sim_flight_dir[0] = Vector2.DOWN
 	assert_true(SoldierBreakOut.fight(r), "and he strikes the foe in his way")
 	r.cornered = SoldierBreakOut.Mode.STAND
@@ -206,3 +206,67 @@ func test_a_foe_that_gains_a_body_in_the_frame_is_measured_again() -> void:
 			"setup: nothing of the foe is near")
 	f._sim_soldier_pos.append(far)   # a newcomer standing there, in the same frame
 	assert_true(SoldierCornered.foes_near(r, far, 10.0).has(f), "his new body is counted")
+
+
+func test_while_the_bodies_step_a_man_reads_the_foe_where_he_stood_when_the_step_began() -> void:
+	var d: float = 20.0
+	var pair: Array = _router_and_foes([Vector2(0, -d), Vector2(-d, 0), Vector2(d, 0)])
+	var r: Unit = pair[0]
+	var f: Unit = pair[1]
+	var none: Array[Rect2] = []
+	var seen: Dictionary = _seen(r, f, 0)   # what he perceived when the step began
+	BodyStep.begin([r, f])
+	for k in range(3):
+		f._sim_soldier_pos[k] += Vector2(1000, 0)   # the foe's unit stepped first this tick
+	assert_true(SoldierCornered.is_cornered(r, 0, Vector2.UP, seen, none),
+			"he reads the foes where they stood when the step began, whichever unit stepped first")
+	BodyStep.end()
+	assert_false(SoldierCornered.is_cornered(r, 0, Vector2.UP, seen, none),
+			"once the step is done he reads them where they stand")
+
+
+func test_a_thin_wall_inside_his_reach_shuts_the_way_and_hides_the_foe_beyond() -> void:
+	var d: float = 20.0
+	var pair: Array = _router_and_foes([Vector2(-d, 0), Vector2(d, 0)])
+	var r: Unit = pair[0]
+	var f: Unit = pair[1]
+	var reach: float = r.soldier_reach()
+	# A wall 20 wu thick, 5 wu ahead of him: his reach ends past its far side.
+	var wall: Array[Rect2] = [Rect2(AT + Vector2(-100, -25), Vector2(200, 20))]
+	assert_gt(reach, 25.0, "setup: his reach runs past the wall's far face")
+	assert_true(SoldierCornered.is_cornered(r, 0, Vector2.UP, _seen(r, f, 0), wall),
+			"the wall across his way shuts it, though his reach ends beyond it")
+	f._sim_soldier_pos[0] = AT + Vector2(0, -30)   # a foe on the wall's far side, within reach
+	f._sim_soldier_pos[1] = AT + Vector2(0, -35)
+	assert_false(SoldierBreakOut.has_foe_to_strike(r, 0, Vector2.ZERO, wall),
+			"a foe beyond the wall is no foe to strike")
+
+
+func test_a_man_cutting_out_strikes_the_foe_ahead_not_the_nearer_one_behind() -> void:
+	var pair: Array = _router_and_foes([Vector2(0, -25), Vector2(0, 10)])
+	var r: Unit = pair[0]
+	var f: Unit = pair[1]
+	r._rout()
+	r.cornered = SoldierBreakOut.Mode.CUT
+	r._sim_flight_dir = PackedVector2Array([Vector2.UP])
+	var behind_hp: float = f._sim_soldier_hp[1]
+	var ahead_hp: float = f._sim_soldier_hp[0]
+	for _k in range(80):
+		SoldierBreakOut.fight(r)
+	var behind_left := false
+	var ahead_hurt := true
+	for k in range(f._sim_soldier_pos.size()):
+		if f._sim_soldier_pos[k] == AT + Vector2(0, 10):
+			behind_left = f._sim_soldier_hp[k] == behind_hp
+		if f._sim_soldier_pos[k] == AT + Vector2(0, -25):
+			ahead_hurt = f._sim_soldier_hp[k] < ahead_hp
+	assert_true(behind_left, "the nearer foe behind him is not struck")
+	assert_true(ahead_hurt, "the foe in his way is (wounded or cut down)")
+
+
+func test_a_cornered_man_with_no_foe_in_reach_strikes_no_blow() -> void:
+	var pair: Array = _router_and_foes([Vector2(0, -300)])
+	var r: Unit = pair[0]
+	r._rout()
+	r._sim_flight_dir = PackedVector2Array([Vector2.ZERO])   # he stands
+	assert_false(SoldierBreakOut.fight(r), "no foe in reach: no blow, so no cooldown is armed")

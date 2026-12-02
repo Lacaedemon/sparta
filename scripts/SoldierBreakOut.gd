@@ -28,14 +28,14 @@ static func way_out(unit: Unit, i: int, own: Vector2, grown: Array[Rect2]) -> Ve
 	var counts := PackedInt32Array()
 	counts.resize(WAYS)
 	for k in range(WAYS):
-		if PathField.inside_any_rect(pos + Vector2.RIGHT.rotated(TAU * k / WAYS) * unit.soldier_reach(),
-				grown):
+		if SoldierLookRound.rock_between(pos,
+				pos + Vector2.RIGHT.rotated(TAU * k / WAYS) * unit.soldier_reach(), grown):
 			counts[k] = ROCK
 	for foe in SoldierCornered.foes_near(unit, pos, look):
-		for p in foe._sim_soldier_pos:
+		for p in foe.seen_bodies():
 			var to: Vector2 = p - pos
 			var d: float = to.length()
-			if d > look or d <= 0.0:
+			if d > look or d <= 0.0 or SoldierLookRound.rock_between(pos, p, grown):
 				continue
 			for k in range(WAYS):
 				if to.dot(Vector2.RIGHT.rotated(TAU * k / WAYS)) >= cos_half * d:
@@ -53,31 +53,36 @@ static func way_out(unit: Unit, i: int, own: Vector2, grown: Array[Rect2]) -> Ve
 
 
 ## Whether man `i` of `unit`, running along `way` (ZERO: standing), has a foe to strike: within
-## his reach, and, while he forces his way out, in his way (within SoldierCornered's sector of it).
-static func has_foe_to_strike(unit: Unit, i: int, way: Vector2) -> bool:
+## his reach with no rock (`grown`) between them, and, while he forces his way out, in his way
+## (within SoldierCornered's sector of it).
+static func has_foe_to_strike(unit: Unit, i: int, way: Vector2, grown: Array[Rect2]) -> bool:
 	var pos: Vector2 = unit._sim_soldier_pos[i]
 	var reach: float = unit.soldier_reach()
 	var cos_half: float = cos(SoldierCornered.SECTOR_HALF_ANGLE)
 	for foe in SoldierCornered.foes_near(unit, pos, reach):
-		for p in foe._sim_soldier_pos:
+		for p in foe.seen_bodies():
 			var to: Vector2 = p - pos
 			var d: float = to.length()
-			if d <= reach and d > 0.0 and (way == Vector2.ZERO or to.dot(way) >= cos_half * d):
+			if d <= reach and d > 0.0 and (way == Vector2.ZERO or to.dot(way) >= cos_half * d) \
+					and not SoldierLookRound.rock_between(pos, p, grown):
 				return true
 	return false
 
 
 ## The routed men of `unit` who stand cornered (their chosen way ZERO) strike the foes within their
-## reach, and under CUT so does a man running with a foe in his way, as a fighting rank does
-## (SoldierMelee.resolve_men). Returns whether any man struck, so the caller arms the next blow's
-## cooldown.
+## reach, and under CUT so does a man running with a foe in his way, at a foe in his way only
+## (SoldierMelee.resolve_men's sector), as a fighting rank does. Returns whether any man struck at
+## a foe, so the caller arms the next blow's cooldown.
 static func fight(unit: Unit) -> bool:
 	var men := PackedInt32Array()
+	var ways := PackedVector2Array()
 	var cut: bool = unit.cornered == Mode.CUT
+	var grown: Array[Rect2] = SoldierLookRound.grown_rock(unit)
 	for i in range(mini(unit._sim_flight_dir.size(), unit._sim_soldier_pos.size())):
 		var way: Vector2 = unit._sim_flight_dir[i]
-		if way == Vector2.ZERO or (cut and has_foe_to_strike(unit, i, way)):
+		if way == Vector2.ZERO or (cut and has_foe_to_strike(unit, i, way, grown)):
 			men.push_back(i)
+			ways.push_back(way)
 	if men.is_empty():
 		return false
 	var defenders: Array[Unit] = []
@@ -85,5 +90,4 @@ static func fight(unit: Unit) -> bool:
 		for foe in SoldierCornered.foes_near(unit, unit._sim_soldier_pos[i], unit.soldier_reach()):
 			if not defenders.has(foe):
 				defenders.append(foe)
-	SoldierMelee.resolve_men(unit, men, defenders)
-	return true
+	return SoldierMelee.resolve_men(unit, men, defenders, ways, SoldierCornered.SECTOR_HALF_ANGLE)

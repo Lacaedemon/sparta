@@ -298,20 +298,17 @@ static func step(unit: Unit, delta: float) -> void:
 		SoldierFlight.work_usec += Time.get_ticks_usec() - flight_t0
 		return
 	# Each man of a rallied unit still faster than a jog pulls up along his own run on his own
-	# braking (pull_up); the rest walk to their places below.
+	# braking (pull_up), and each rider riding a router down chases the runner nearest him
+	# (SoldierPursuitStep); the rest walk to their places below. Each is stepped from where every
+	# man of the unit stood when the step began, and his new place is written after the slotted
+	# step (SoldierFreeSteps), so no man reads another's step of the same tick, and the terrain
+	# backstop at the end covers every man.
 	var pulling: bool = not unit._sim_pulling_up.is_empty()
-	if pulling:
-		var pull_t0: int = Time.get_ticks_usec()
-		pull_up(unit, n, maxf(body_brake_accel_for(unit), unit.decel), delta)
-		SoldierFlight.work_usec += Time.get_ticks_usec() - pull_t0
-	# Each rider riding a router down chases the runner nearest him (SoldierPursuitStep); the
-	# rest keep to their order on their places below.
-	if pursuing:
-		var chase_t0: int = Time.get_ticks_usec()
-		var chase_guard: Dictionary = _terrain_entry_guard(unit, n)
-		SoldierPursuitStep.step(unit, n, chase_guard, delta)
-		_keep_out_of_terrain(unit, n, chase_guard, delta)
-		SoldierFlight.work_usec += Time.get_ticks_usec() - chase_t0
+	var free: Array[PackedVector2Array] = []
+	if pulling or pursuing:
+		var free_t0: int = Time.get_ticks_usec()
+		free = SoldierFreeSteps.step(unit, n, pulling, pursuing, delta)
+		SoldierFlight.work_usec += Time.get_ticks_usec() - free_t0
 	# A rider whose chase has ended rides back to his own place in the ranks, on the steps below.
 	# The BODY-DYNAMICS tier, not the melee-resolution one: identical geometry and gate, but
 	# capped so it never covers the whole block. Everything below this line -- the dropped
@@ -661,6 +658,11 @@ static func step(unit: Unit, delta: float) -> void:
 	# One arrival integration per body, each with exactly one `to_slot.length()`.
 	SimOps.add(SimOps.BODY_STEP, n)
 	SimOps.add(SimOps.SQRT_EVAL, n)
+	if not free.is_empty():
+		for i in range(n):
+			if (pursuing and SoldierPursuitStep.chasing(unit, i)) or (pulling and unit.pulling_up(i)):
+				unit._sim_soldier_pos[i] = free[0][i]
+				unit._sim_body_vel[i] = free[1][i]
 	_keep_out_of_terrain(unit, n, terrain_guard, delta)
 
 
@@ -718,7 +720,8 @@ static func march_share_frac(dist: float, pitch: float, from_pitches: float,
 ## his own: a man whose own speed is no more than a jog stops pulling up and walks to his place
 ## on the slotted step; any other slows along his own run at `rate` (world units/s^2, his braking
 ## rate), faces it, and runs on at what he kept, and the same body contact as a pursuing rider's
-## (standoff_free) keeps two men who meet from running through each other. The array empties once
+## (standoff_free) keeps two men who meet from running through each other. A rider riding a runner
+## down (SoldierPursuitStep.chasing) is passed over: the chase steps him. The array empties once
 ## no man pulls up.
 static func pull_up(unit: Unit, n: int, rate: float, delta: float) -> void:
 	if unit._sim_pulling_up.size() != n:
@@ -733,6 +736,9 @@ static func pull_up(unit: Unit, n: int, rate: float, delta: float) -> void:
 		if unit._sim_body_vel[i].length_squared() <= jog_sq:
 			unit._sim_pulling_up[i] = 0
 			continue
+		left += 1
+		if SoldierPursuitStep.chasing(unit, i):
+			continue   # a rider riding a runner down is stepped by the chase, once
 		if contact.is_empty():
 			contact = standoff_free(unit, n, cap)
 		var v: Vector2 = unit._sim_body_vel[i].move_toward(Vector2.ZERO, rate * delta)
@@ -740,7 +746,6 @@ static func pull_up(unit: Unit, n: int, rate: float, delta: float) -> void:
 		var shove: Vector2 = contact[i] if not contact.is_empty() else Vector2.ZERO
 		unit._sim_soldier_pos[i] += with_contact(v, shove, maxf(cap, v.length())) * delta
 		unit._sim_soldier_facing[i] = v.normalized()
-		left += 1
 	if left == 0:
 		unit._sim_pulling_up = PackedByteArray()
 	unit._render_dirty = true
@@ -1103,6 +1108,8 @@ static func _separate_same_unit(unit: Unit, n: int, target_slots: PackedVector2A
 	# STANDOFF_CONTACT_SEP_FRAC) when one of the two is walking back to his place: farther off it
 	# than the distance that marks a block out of good order above, and not in the press of a
 	# fight (SoldierPress): a man held there by the fight is not walking back. Its stopping reaches the speed the block's men may move at.
+	# TODO(#1954): a man is off his place by where his slot on the grid lies, as the hold's own
+	# trigger above reads it; a unit that falls in on its own men retires the slot reading.
 	var off_place := PackedByteArray()
 	off_place.resize(n)
 	var off_sq: float = pow(unit.standoff_off_slot_pitches * unit.file_pitch_wu(), 2.0)

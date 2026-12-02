@@ -56,6 +56,8 @@ static func prepare(units: Array) -> void:
 	_cell = reach_max
 	for u: Unit in units:
 		for j in SoldierFightingMen.last_tick(u):
+			# TODO(#1996): a man is a runner by what he does (running, not fighting), which a foe
+			# sees, not by his own chosen way.
 			if j >= u._sim_flight_dir.size() or u._sim_flight_dir[j] == Vector2.ZERO:
 				_file(u, j)
 

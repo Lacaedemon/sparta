@@ -22,7 +22,7 @@ static func look(unit: Unit, i: int, frame: int, grown: Array[Rect2]) -> void:
 			way = SoldierBreakOut.way_out(unit, i, own, grown)   # he forces his way out
 		own = way
 		if own == Vector2.ZERO:   # he stands
-			var to_foe: Vector2 = foe._sim_soldier_pos[seen["nearest_index"]] - unit._sim_soldier_pos[i]
+			var to_foe: Vector2 = foe.seen_bodies()[seen["nearest_index"]] - unit._sim_soldier_pos[i]
 			if to_foe.length_squared() > 0.0:
 				unit._sim_soldier_facing[i] = to_foe.normalized()
 	else:
@@ -59,5 +59,41 @@ static func way_round_rock(unit: Unit, i: int, own: Vector2, grown: Array[Rect2]
 static func _clear(pos: Vector2, way: Vector2, sight: float, grown: Array[Rect2]) -> float:
 	var t: float = 1.0
 	for g in grown:
-		t = minf(t, PathField.segment_rect_entry(pos, pos + way * sight, g))
+		t = minf(t, open_entry(pos, pos + way * sight, g))
 	return t
+
+
+## Whether grown rock lies between `a` and `b`: the segment enters the inside of one of `grown`.
+static func rock_between(a: Vector2, b: Vector2, grown: Array[Rect2]) -> bool:
+	return _clear(a, b - a, 1.0, grown) < 1.0
+
+
+## The fraction of the segment `from`..`to` at which it first enters the inside of `rect` (0 when
+## it starts inside), or INF when it never does. A segment leaving from the rect's edge, running
+## along it or touching a corner does not enter it: a body on the grown rock's edge stands against
+## the rock, and may turn away from it. Liang-Barsky on the open rect.
+static func open_entry(from: Vector2, to: Vector2, rect: Rect2) -> float:
+	var d: Vector2 = to - from
+	var t_min: float = 0.0
+	var t_max: float = 1.0
+	for axis in 2:
+		var lo: float = rect.position[axis] - from[axis]
+		var hi: float = rect.end[axis] - from[axis]
+		if d[axis] == 0.0:
+			if lo >= 0.0 or hi <= 0.0:
+				return INF
+			continue
+		var t0: float = minf(lo / d[axis], hi / d[axis])
+		var t1: float = maxf(lo / d[axis], hi / d[axis])
+		t_min = maxf(t_min, t0)
+		t_max = minf(t_max, t1)
+	return t_min if t_min < t_max else INF
+
+
+## The impassable ground grown by `unit`'s body radius, as the bodies' step uses it; none on a map
+## with no block terrain.
+static func grown_rock(unit: Unit) -> Array[Rect2]:
+	var field: PathField = PathField.active
+	if field == null or not field.has_block_terrain():
+		return []
+	return field.grown_block_rects(unit.soldier_body_radius())

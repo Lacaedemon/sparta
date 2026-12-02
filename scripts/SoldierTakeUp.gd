@@ -53,7 +53,7 @@ static func _look(unit: Unit, i: int, frame: int, quarry: int, any: bool) -> Vec
 	var foe: Unit = seen["nearest_unit"]
 	if foe == null or not (any or foe.uid == quarry):
 		return Vector2.ZERO
-	return (foe._sim_soldier_pos[seen["nearest_index"]] - unit._sim_soldier_pos[i]).normalized()
+	return (foe.seen_bodies()[seen["nearest_index"]] - unit._sim_soldier_pos[i]).normalized()
 
 
 ## The uid of the unit `unit`'s order attacks (Order.Type.ATTACK), or -1: read off the order, not

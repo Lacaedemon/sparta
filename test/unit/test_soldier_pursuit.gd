@@ -126,8 +126,16 @@ func test_riders_strike_the_runners_within_reach_while_on_the_move() -> void:
 	p._engaged_indices_cache_frame = Engine.get_physics_frames()
 	p._engaged_indices_cache_engaged = true
 	p._struck_frame = -1
+	var fresh := _unit(0, 1, p._sim_soldier_pos[0] + Vector2(0, -10))   # a runner in his reach
+	fresh._sim_soldier_pos[0] = p._sim_soldier_pos[0] + Vector2(0, -10)
+	fresh._rout()
+	var fresh_hp: float = fresh._sim_soldier_hp[0]
 	assert_true(SoldierPursuitStrike.strike(p),
 			"a chasing rider the melee pass did not strike with strikes, picked or not")
+	for _k in range(80):
+		SoldierPursuitStrike.strike(p)
+	assert_true(fresh._sim_soldier_pos.is_empty() or fresh._sim_soldier_hp[0] < fresh_hp,
+			"and his blows land")
 
 
 func test_a_rider_turns_onto_a_new_runner_at_his_pace_rather_than_pulling_up() -> void:

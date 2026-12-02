@@ -2427,14 +2427,20 @@ func _on_soldier_tick() -> void:
 	# pairs, no friendly-contact-tier expansion) than SoldierSteering's own rebuild above, so
 	# it can't share that key without silently reusing the wrong grid.
 	SoldierEnemyContact.accumulate(units, -frame - 1)
+	# Ticks run, this one included: set first, so the press below reads the men who fought on
+	# the tick just run, and a seek (which rewinds _tick) rewinds it before anything reads it.
+	SoldierFlight.tick = _tick + 1
 	SoldierTouch.mark(units)   # which men's bodies touch a foe, for SoldierPress
 	SoldierPress.prepare(units)   # the men who fought last tick, filed before the bodies step
-	SoldierFlight.tick = _tick + 1   # ticks run, this one included: a seek rewinds it
 	# A routed man runs from the foes he perceives (SoldierFlight), so perception is bound for
 	# this frame before the bodies step, and only while some unit routs: nobody else asks.
 	if not get_tree().get_nodes_in_group("routers").is_empty():
 		SoldierFlight.prepare(frame, units, terrain, _sight_path_field)
+	# While the bodies step, a man reads another unit's men where they stood when the step began
+	# (Unit.seen_bodies), so no answer hangs on which unit steps first.
+	BodyStep.begin(units)
 	UnitRef.step_all_sim_soldiers(units, delta)
+	BodyStep.end()
 	UnitRef.couple_all_sim_soldiers(units, delta)
 	# Advance in-flight volleys and land any that arrived this tick (resolved in launch order,
 	# one seeded shield roll per arrow -- see ProjectileField). After the bodies settle so a

@@ -31,10 +31,10 @@ static func still_valid(unit: Unit, index: int, cached: Dictionary) -> bool:
 		return false
 	for c in cached["contributors"]:
 		var foe: Unit = c[0]
-		if foe.state == Unit.State.DEAD or foe._sim_soldier_pos.size() != int(c[1]):
+		if foe.state == Unit.State.DEAD or foe.seen_bodies().size() != int(c[1]):
 			return false
 	var nearest: Variant = cached["nearest_unit"]
-	return nearest == null or (nearest as Unit)._sim_soldier_pos[cached["nearest_index"]] == cached["nearest_pos"]
+	return nearest == null or (nearest as Unit).seen_bodies()[cached["nearest_index"]] == cached["nearest_pos"]
 
 
 ## Returns the dictionary ManPerception.perceive documents, plus four keys that still_valid
@@ -68,7 +68,7 @@ static func scan(unit: Unit, index: int, radius: float, rule: Dictionary, foes: 
 		var reach_out: float = radius + foes.reach_of(foe)
 		if foe.position.distance_squared_to(pos) > reach_out * reach_out:
 			continue
-		var bodies: PackedVector2Array = foe._sim_soldier_pos
+		var bodies: PackedVector2Array = foe.seen_bodies()
 		var before: int = perceived
 		for j in range(bodies.size()):
 			var d_sq: float = pos.distance_squared_to(bodies[j])

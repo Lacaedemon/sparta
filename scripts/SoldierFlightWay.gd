@@ -29,8 +29,8 @@ static func choose(unit: Unit, i: int, threat: Vector2,
 		side = away.orthogonal() * own_side(unit, i, away.orthogonal())
 	side = side.normalized()
 	var stride: float = unit.soldier_reach()
-	if PathField.inside_any_rect(pos + side * stride, grown) \
-			and not PathField.inside_any_rect(pos - side * stride, grown):
+	if SoldierLookRound.rock_between(pos, pos + side * stride, grown) \
+			and not SoldierLookRound.rock_between(pos, pos - side * stride, grown):
 		side = -side
 	return (side + away * minf(1.0, threat.length())).normalized()
 

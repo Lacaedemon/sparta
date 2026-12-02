@@ -1,0 +1,97 @@
+extends GutTest
+## In a running battle the press (SoldierPress.prepare) files the men each block's melee picked on
+## the tick just run, not the one before it, and still does on the first tick after a seek: the
+## battle tick (SoldierFlight.tick) is set before the press reads it.
+
+var _battle: Node = null
+var _expected: Dictionary = {}   # team -> positions of the men who fought on the tick just run
+var _checked: int = 0   # ticks checked on which some man had fought
+var _fighting: bool = false
+var _mismatch: Array = []
+
+
+func _units() -> Array:
+	var out: Array = []
+	for group in ["units", "routers"]:
+		out.append_array(_battle.get_tree().get_nodes_in_group(group))
+	return out
+
+
+## Runs first on each physics frame, before Battle's soldier tick: the picks saved on the tick
+## just run are the ones the press should file.
+func _before_soldier_tick() -> void:
+	if _battle == null or not is_instance_valid(_battle) or not _battle.is_inside_tree():
+		return
+	_expected = {}
+	_fighting = false
+	for o in _units():
+		var u: Unit = o as Unit
+		if u == null or u._fighting_tick != _battle.current_tick():
+			continue
+		var list: Array = _expected.get_or_add(u.team, [])
+		for j in u._fighting_men:
+			if j < u._sim_soldier_pos.size() and u._sim_soldier_hp[j] > 0.0:
+				list.append(u._sim_soldier_pos[j])
+				_fighting = true
+
+
+## Runs after Battle's soldier tick: every expected man is filed, and no other.
+func _after_soldier_tick() -> void:
+	if _battle == null or not is_instance_valid(_battle) or _expected.is_empty():
+		return
+	if _fighting:
+		_checked += 1
+	for team: int in _expected:
+		var filed: int = 0
+		var by_cell: Dictionary = SoldierPress._cells.get(team, {})
+		for key in by_cell:
+			filed += (by_cell[key] as PackedVector2Array).size()
+		var want: Array = _expected[team]
+		var all_there := true
+		for q: Vector2 in want:
+			all_there = all_there and SoldierPress._near(q, 1 - team, 0.0)
+		if filed != want.size() or not all_there:
+			_mismatch.append([_battle.current_tick(), team, filed, want.size()])
+
+
+func test_the_press_files_the_men_who_fought_on_the_tick_just_run_even_after_a_seek() -> void:
+	var prev_mode: int = Replay.mode
+	Replay.forced_seed = 424242
+	Replay.start_recording()
+	Replay.mode = Replay.Mode.PLAYBACK
+	get_tree().physics_frame.connect(_before_soldier_tick)
+	_battle = load("res://scenes/Battle.tscn").instantiate()
+	_battle.scenario = [
+		{"team": 0, "type": "Infantry", "x": 500, "y": 470, "count": 20},
+		{"team": 1, "type": "Infantry", "x": 500, "y": 560, "count": 20, "facing": [0, -1]},
+	]
+	_battle.replay_snapshot_interval_ticks = 1000
+	add_child_autofree(_battle)
+	get_tree().physics_frame.connect(_after_soldier_tick)
+	var a: Unit = null
+	var b: Unit = null
+	while _battle.current_tick() < 5:
+		await get_tree().physics_frame
+	for o in _units():
+		if (o as Unit).team == 0:
+			a = o
+		else:
+			b = o
+	_battle._apply_order_cmd({"units": [a.uid], "x": 0.0, "y": 0.0, "target": b.uid})
+	_battle._apply_order_cmd({"units": [b.uid], "x": 0.0, "y": 0.0, "target": a.uid})
+	while _battle.current_tick() < 900 and _checked < 30:
+		await get_tree().physics_frame
+	assert_gt(_checked, 0, "setup: the blocks fought")
+	var snap: Dictionary = _battle.capture_snapshot()
+	var at: int = _battle.current_tick()
+	while _battle.current_tick() < at + 15:
+		await get_tree().physics_frame
+	var before_seek: int = _checked
+	_battle.restore_snapshot(snap)
+	while _battle.current_tick() < at + 3:
+		await get_tree().physics_frame
+	assert_gt(_checked, before_seek, "setup: the press was checked after the seek")
+	assert_eq(_mismatch, [], "each tick the press files exactly the men who fought on the last")
+	get_tree().physics_frame.disconnect(_before_soldier_tick)
+	get_tree().physics_frame.disconnect(_after_soldier_tick)
+	Replay.mode = prev_mode

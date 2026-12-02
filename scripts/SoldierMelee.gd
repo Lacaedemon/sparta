@@ -34,10 +34,13 @@ static func resolve(attacker: Unit, defenders: Array[Unit]) -> void:
 
 ## resolve() for the striking men `attackers` (body indices of `attacker`) named by the caller:
 ## a fighting unit's engaged front, or a routed unit's cornered men (SoldierBreakOut.fight).
-static func resolve_men(attacker: Unit, attackers: PackedInt32Array,
-		defenders: Array[Unit]) -> void:
+## `ways`, when given, is index-aligned with `attackers`: a man with a way other than ZERO strikes
+## only a foe within `half_angle` of it (the foe in his way). Returns whether any man struck at a
+## foe.
+static func resolve_men(attacker: Unit, attackers: PackedInt32Array, defenders: Array[Unit],
+		ways: PackedVector2Array = PackedVector2Array(), half_angle: float = PI) -> bool:
 	if attackers.is_empty() or defenders.is_empty():
-		return
+		return false
 
 	# Sorted by uid (not array/instance order, which the caller's contact-query iteration
 	# doesn't guarantee stable) so an exact-distance tie in the nearest-target search below
@@ -82,7 +85,7 @@ static func resolve_men(attacker: Unit, attackers: PackedInt32Array,
 		if not di.is_empty():
 			any_candidates = true
 	if not any_candidates:
-		return
+		return false
 
 	var my_prof: Dictionary = attacker.combat_profile()
 	var reach: float = attacker.soldier_reach()
@@ -104,11 +107,15 @@ static func resolve_men(attacker: Unit, attackers: PackedInt32Array,
 	for di_list in def_indices:
 		candidates_per_attacker += di_list.size()
 	var searchers: int = 0
-	for ai in attackers:
+	var struck := false
+	var cos_half: float = cos(half_angle)
+	for k in range(attackers.size()):
+		var ai: int = attackers[k]
 		if ai < attacker._sim_prone.size() and attacker._sim_prone[ai] > 0.0:
 			continue   # a felled attacker can't strike (no target search, no RNG — order stays stable)
 		searchers += 1
 		var apos: Vector2 = attacker._sim_soldier_pos[ai]
+		var way: Vector2 = ways[k] if k < ways.size() else Vector2.ZERO
 		# An individually broken attacker (Unit.is_soldier_broken, driven by SoldierEncirclement)
 		# fights as an unmodified individual: it no longer earns (or suffers) its unit's own
 		# stance melee-output modifier -- TESTUDO's "head-down, can barely swing" penalty is
@@ -134,7 +141,8 @@ static func resolve_men(attacker: Unit, attackers: PackedInt32Array,
 					continue
 				# OPTIMIZATION: Use distance_squared_to instead of distance_to to avoid expensive sqrt
 				var d_sq: float = apos.distance_squared_to(d._sim_soldier_pos[di])
-				if d_sq <= best_d_sq:
+				if d_sq <= best_d_sq and (way == Vector2.ZERO \
+						or (d._sim_soldier_pos[di] - apos).dot(way) >= cos_half * sqrt(d_sq)):
 					best_d_sq = d_sq
 					target = di
 					target_def = dj
@@ -143,6 +151,7 @@ static func resolve_men(attacker: Unit, attackers: PackedInt32Array,
 
 		_strike(attacker, ai, my_prof, live_defenders[target_def], target, def_prof[target_def],
 				def_mods[target_def], atk_formation_scale, atk_melee_scale)
+		struck = true
 
 	SimOps.add(SimOps.MELEE_CHECK, searchers * candidates_per_attacker)
 
@@ -150,8 +159,9 @@ static func resolve_men(attacker: Unit, attackers: PackedInt32Array,
 	# out of their reach, so every other man of the block within reach of him strikes him
 	# (SoldierInteriorStrike). It runs after the striking ranks, so their draws keep their
 	# order, and draws nothing when no enemy is inside.
-	_strike_interior(attacker, attackers, live_defenders, def_indices, def_prof, def_mods,
-			my_prof, reach, atk_formation_scale)
+	if _strike_interior(attacker, attackers, live_defenders, def_indices, def_prof, def_mods,
+			my_prof, reach, atk_formation_scale):
+		struck = true
 
 	# reap() no-ops immediately when a given unit had zero deaths this cadence, so it's safe
 	# (and simplest) to call it once per distinct defender in the candidate set, unconditionally
@@ -159,20 +169,22 @@ static func resolve_men(attacker: Unit, attackers: PackedInt32Array,
 	# always made once regardless of whether that one defender actually lost anyone this tick.
 	for d in live_defenders:
 		reap(d, attacker)
+	return struck
 
 
 ## The interior pass of resolve(): each man of `attacker` outside the striking set `front`
 ## strikes the nearest living enemy soldier within reach that is inside the block behind
 ## that set (SoldierInteriorStrike.inside_candidates), in soldier-id order, with the same
 ## per-strike resolution as the striking ranks. Nothing is searched or drawn when no enemy
-## is inside.
+## is inside. Returns whether any man struck.
 static func _strike_interior(attacker: Unit, front: PackedInt32Array, live_defenders: Array[Unit],
 		def_indices: Array[PackedInt32Array], def_prof: Array[Dictionary], def_mods: Array[Vector2],
-		my_prof: Dictionary, reach: float, atk_formation_scale: float) -> void:
+		my_prof: Dictionary, reach: float, atk_formation_scale: float) -> bool:
 	var inside: Array[PackedInt32Array] = SoldierInteriorStrike.inside_candidates(
 			attacker, front, live_defenders, def_indices)
 	if inside.is_empty():
-		return
+		return false
+	var struck := false
 	var inside_count: int = 0
 	for di_list in inside:
 		inside_count += di_list.size()
@@ -201,7 +213,9 @@ static func _strike_interior(attacker: Unit, front: PackedInt32Array, live_defen
 				else attacker.formation_melee_attack_factor()
 		_strike(attacker, ai, my_prof, live_defenders[target_def], target, def_prof[target_def],
 				def_mods[target_def], atk_formation_scale, atk_melee_scale)
+		struck = true
 	SimOps.add(SimOps.MELEE_CHECK, searchers * inside_count)
+	return struck
 
 
 ## One strike of `attacker`'s soldier `ai` on `defender`'s soldier `target`: the seeded land

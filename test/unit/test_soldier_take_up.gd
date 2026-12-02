@@ -204,10 +204,18 @@ func test_a_chasing_rider_of_a_standing_unit_strikes() -> void:
 	r._sim_soldier_pos[0] = p._sim_soldier_pos[0] + Vector2(0, -10)   # a runner by rider 0
 	p._sim_soldier_facing[0] = Vector2.UP
 	p._sim_chase_dir = PackedVector2Array([Vector2.UP, Vector2.ZERO])
+	var hp_before: float = r._sim_soldier_hp[0]
 	var struck := false
 	for _k in range(80):
 		struck = SoldierPursuitStrike.strike(p) or struck
 	assert_true(struck, "the rider riding the runner down strikes")
+	assert_true(r._sim_soldier_pos.is_empty() or r._sim_soldier_hp[0] < hp_before,
+			"and his blows land: the runner is wounded or cut down")
+	var far := _unit(0, 1, AT + Vector2(0, -900), 4)   # the only runner now far out of his reach
+	far._sim_soldier_pos[0] = AT + Vector2(0, -900)
+	far._rout()
+	r.state = Unit.State.IDLE
+	assert_false(SoldierPursuitStrike.strike(p), "with no runner in his reach he strikes no blow")
 
 
 func test_the_slotted_step_leaves_a_chasing_rider_to_the_pursuit() -> void:

@@ -15,6 +15,10 @@ extends RefCounted
 ## Refuge readings. EDGE: his own rear edge of the field, where the army's camp lies behind
 ## its line, straight back from where he stands. LINES: the nearest formed friendly unit (the
 ## Delium men making for the fort and their friends), falling back to EDGE when there is none.
+## Both are a place he knows rather than one he sees: he marched out past his own lines and from
+## his camp, so he knows where they lie, as he knows the camp edge. That he knows where a friendly
+## unit stands now, unseen and after it has moved, is the sim's inference; LINES reads the unit's
+## present position.
 enum Refuge { EDGE, LINES }
 ## Crowd readings. HERD: Helbing's mixed direction, toward the mean run of his comrades, read over
 ## the comrades he sees ahead rather than all round him (the sim's inference, SoldierComrades).

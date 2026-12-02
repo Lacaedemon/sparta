@@ -1872,6 +1872,9 @@ var _sim_flight_dir: PackedVector2Array = PackedVector2Array()
 # direction he rides in until he next looks round. Empty outside a chase; SoldierMelee.reap
 # trims a dead man's entry.
 var _sim_chase_dir: PackedVector2Array = PackedVector2Array()
+# Where the men stood when this tick's bodies step began (BodyStep.begin); read through
+# seen_bodies only while the step runs.
+var _pos_at_step: PackedVector2Array = PackedVector2Array()
 # Per man, 1 when an enemy body lies within the two bodies' radii of his this tick, index-aligned
 # with the bodies: cleared and filled by SoldierTouch.mark before the bodies step (SoldierPress
 # reads it); empty for a unit with no enemy body near its own.
@@ -3961,6 +3964,13 @@ func arrival_brake_rate() -> float:
 ## The rate the idle coast-to-stop sheds speed with: the orderly arrival brake.
 func idle_brake_rate() -> float:
 	return arrival_brake_rate()
+
+
+## This unit's men as a man of another unit sees them: while the bodies step
+## (BodyStep.stepping), where they stood when the step began, so no man reads a step another
+## unit took earlier in the same tick; at any other time, where they stand.
+func seen_bodies() -> PackedVector2Array:
+	return _pos_at_step if BodyStep.stepping else _sim_soldier_pos
 
 
 ## Whether man `i` of this rallied unit still pulls up from his flight (SoldierBodies.pull_up).

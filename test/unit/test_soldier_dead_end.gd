@@ -109,3 +109,21 @@ func test_a_unit_routed_in_a_dead_end_with_no_foe_in_sight_gets_away() -> void:
 func test_a_unit_routed_in_a_dead_end_with_a_distant_foe_gets_away() -> void:
 	var pair: Array = await _spawn(Vector2(1150, 1600))
 	assert_true(await _gets_away(pair[0]), "its men back out of the U and away")
+
+
+func test_a_man_pushed_onto_the_rock_s_face_turns_away_from_it() -> void:
+	var u: Unit = Unit.new()
+	u.max_soldiers = 1
+	add_child_autofree(u)
+	u.position = Vector2(710, 1290)
+	u.seed_sim_soldiers()
+	var grown: Array[Rect2] = [Rect2(595.5, 1175.5, 229, 29), Rect2(595.5, 1175.5, 29, 229),
+			Rect2(795.5, 1175.5, 29, 229)]   # the walls grown by a body radius
+	u._sim_soldier_pos[0] = Vector2(710, grown[0].end.y)   # exactly on the north wall's face
+	var way: Vector2 = SoldierLookRound.way_round_rock(u, 0, Vector2.UP, grown)
+	assert_almost_eq(way, Vector2.DOWN, Vector2(0.0001, 0.0001),
+			"standing on the face, he backs out the way he came, not into the rock")
+	assert_false(SoldierLookRound.rock_between(u._sim_soldier_pos[0],
+			u._sim_soldier_pos[0] + Vector2(50, 0), grown), "running along the face is open")
+	assert_true(SoldierLookRound.rock_between(u._sim_soldier_pos[0],
+			u._sim_soldier_pos[0] + Vector2(0, -1), grown), "a step into it is not")

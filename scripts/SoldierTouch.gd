@@ -16,6 +16,11 @@ static var _radius := PackedFloat32Array()
 static func mark(units: Array) -> void:
 	var near: Array[Unit] = []
 	var r_max: float = 0.0
+	var r_all: float = 0.0   # the largest body on the field, so the broad phase misses no touch
+	for o in units:
+		var u: Unit = o as Unit
+		if u != null:
+			r_all = maxf(r_all, u.soldier_body_radius())
 	for o in units:
 		var u: Unit = o as Unit
 		if u == null:
@@ -23,7 +28,8 @@ static func mark(units: Array) -> void:
 		u._sim_touching_foe = PackedByteArray()
 		if u.state == Unit.State.DEAD or u.tier == FormationTier.FAR or u._sim_soldier_pos.is_empty():
 			continue
-		if SoldierCornered.foes_near(u, u.position, SoldierCornered._spread(u)).is_empty():
+		var touch: float = u.soldier_body_radius() + r_all
+		if SoldierCornered.foes_near(u, u.position, SoldierCornered._spread(u) + touch).is_empty():
 			continue
 		u._sim_touching_foe.resize(u._sim_soldier_pos.size())
 		near.append(u)

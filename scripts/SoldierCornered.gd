@@ -9,17 +9,16 @@ extends RefCounted
 ## Half the width of a direction's sector, in radians: ahead, left and right each cover a
 ## quarter-turn, so the three cover everything but the way he came.
 const SECTOR_HALF_ANGLE: float = PI / 4.0
-## How far a body may step past its read spread in a tick; a solver margin, tuned in wu.
-const SPREAD_PAD: float = 10.0
 
-static var _spread_frame: int = -1
-static var _spreads: Dictionary = {}   # foe unit -> [body count, spread] for _spread_frame
+static var _spread_key: Vector2i = Vector2i(-1, -1)
+static var _spreads: Dictionary = {}   # foe unit -> [body count, spread] for _spread_key
 
 
 ## Whether man `i` of `unit`, who wants to run along `own`, is cornered: ahead, left and right of
 ## `own` are each shut within his reach (Unit.soldier_reach) by `grown` (impassable rects grown by
-## a body radius) or by a body of an enemy unit, and a foe stands within his reach. `seen` is what
-## he perceives (SoldierFlight.perceived); with no foe in reach he is not, however rock shuts him.
+## a body radius) lying across the way, or by a body of an enemy unit he sees (no rock between
+## them), and a foe stands within his reach. `seen` is what he perceives
+## (SoldierFlight.perceived); with no foe in reach he is not, however rock shuts him.
 static func is_cornered(unit: Unit, i: int, own: Vector2, seen: Dictionary,
 		grown: Array[Rect2]) -> bool:
 	var pos: Vector2 = unit._sim_soldier_pos[i]
@@ -27,15 +26,15 @@ static func is_cornered(unit: Unit, i: int, own: Vector2, seen: Dictionary,
 	var dirs: Array[Vector2] = [own, own.orthogonal(), -own.orthogonal()]
 	var shut: Array[bool] = [false, false, false]
 	for k in range(3):
-		shut[k] = PathField.inside_any_rect(pos + dirs[k] * reach, grown)
+		shut[k] = SoldierLookRound.rock_between(pos, pos + dirs[k] * reach, grown)
 	if seen["nearest_unit"] == null or float(seen["nearest_distance"]) > reach:
 		return false
 	var cos_half: float = cos(SECTOR_HALF_ANGLE)
 	for foe in foes_near(unit, pos, reach):
-		for p in foe._sim_soldier_pos:
+		for p in foe.seen_bodies():
 			var to: Vector2 = p - pos
 			var d: float = to.length()
-			if d > reach or d <= 0.0:
+			if d > reach or d <= 0.0 or SoldierLookRound.rock_between(pos, p, grown):
 				continue
 			for k in range(3):
 				if to.dot(dirs[k]) >= cos_half * d:
@@ -44,8 +43,7 @@ static func is_cornered(unit: Unit, i: int, own: Vector2, seen: Dictionary,
 
 
 ## Enemy units of `unit` with a body that could lie within `reach` of `pos`: alive, with bodies,
-## and their position no farther than `reach` plus their farthest body from it (_spread, read
-## once a frame per unit and body count, padded by SPREAD_PAD for the bodies that step after).
+## and their position no farther than `reach` plus their farthest body from it (_spread).
 static func foes_near(unit: Unit, pos: Vector2, reach: float) -> Array[Unit]:
 	var out: Array[Unit] = []
 	if not unit.is_inside_tree():
@@ -54,7 +52,7 @@ static func foes_near(unit: Unit, pos: Vector2, reach: float) -> Array[Unit]:
 		for o in unit.get_tree().get_nodes_in_group(group):
 			var foe: Unit = o as Unit
 			if foe == null or foe.team == unit.team or foe.state == Unit.State.DEAD \
-					or foe._sim_soldier_pos.is_empty():
+					or foe.seen_bodies().is_empty():
 				continue
 			var bound: float = reach + _spread(foe)
 			if foe.position.distance_squared_to(pos) <= bound * bound:
@@ -62,20 +60,27 @@ static func foes_near(unit: Unit, pos: Vector2, reach: float) -> Array[Unit]:
 	return out
 
 
-## How far a body of `foe` stands from its position, read once a frame and body count and padded
-## by SPREAD_PAD.
+## How far a body of `foe` (as seen, Unit.seen_bodies) stands from its position, read once per
+## frame, body count and stretch of the frame (BodyStep.epoch). While the bodies step it is
+## exact: they are read where they stood when the step began, and the position moves only after.
+## Outside the step a wheel can carry a body, and the unit's own tick move its position, each by up
+## to one tick's travel at the body speed ceiling after it is read: the spread adds both.
 static func _spread(foe: Unit) -> float:
-	var frame: int = Engine.get_physics_frames()
-	if frame != _spread_frame:
-		_spread_frame = frame
+	var key := Vector2i(Engine.get_physics_frames(), BodyStep.epoch)
+	if key != _spread_key:
+		_spread_key = key
 		_spreads.clear()
-	var count: int = foe._sim_soldier_pos.size()
+	var bodies: PackedVector2Array = foe.seen_bodies()
 	var known: Variant = _spreads.get(foe)
-	if known != null and int(known[0]) == count:
+	if known != null and int(known[0]) == bodies.size():
 		return float(known[1])
 	var far_sq: float = 0.0
-	for p in foe._sim_soldier_pos:
+	for p in bodies:
 		far_sq = maxf(far_sq, foe.position.distance_squared_to(p))
-	var spread: float = sqrt(far_sq) + SPREAD_PAD
-	_spreads[foe] = [count, spread]
+	var drift: float = 0.0
+	if not BodyStep.stepping:
+		drift = 2.0 * foe.move_speed * foe.superphysical_speed_frac \
+				/ float(Engine.physics_ticks_per_second)
+	var spread: float = sqrt(far_sq) + drift
+	_spreads[foe] = [bodies.size(), spread]
 	return spread
