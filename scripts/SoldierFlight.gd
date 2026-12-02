@@ -16,8 +16,8 @@ extends RefCounted
 ## its line, straight back from where he stands. LINES: the nearest formed friendly unit (the
 ## Delium men making for the fort and their friends), falling back to EDGE when there is none.
 enum Refuge { EDGE, LINES }
-## Crowd readings. HERD: Helbing's mixed direction, toward the mean run of the comrades he sees
-## ahead. COLUMN: he falls in one rank pitch behind the nearest of them (SoldierFollow.place), so
+## Crowd readings. HERD: Helbing's mixed direction, toward the mean run of his comrades, read over
+## the comrades he sees ahead rather than all round him (the sim's inference, SoldierComrades). COLUMN: he falls in one rank pitch behind the nearest of them (SoldierFollow.place), so
 ## the rout streams in files. ALONE: he takes no line from anyone (Helbing's p = 0).
 enum Follow { HERD, COLUMN, ALONE }
 

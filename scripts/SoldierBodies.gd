@@ -1175,8 +1175,8 @@ static func with_contact(vel: Vector2, shove: Vector2, cap: float) -> Vector2:
 ## slots, is pushed apart along its axis by depth of overlap, each man's push bounded at
 ## `push_speed`. A pair inside the contact band (STANDOFF_CONTACT_SEP_FRAC of `min_sep`) that is
 ## still closing, at least one of whom is off his place (`off_place`), has its closing stopped
-## as well, half by each man, or all by one when the other cannot give way (SoldierGiveWay), each
-## man's stopping bounded at `stop_cap`. The rule is the pair's own, decided by where the two
+## as well, split by how far each man can give way (SoldierGiveWay), each man's stopping bounded
+## at `stop_cap`. The rule is the pair's own, decided by where the two
 ## stand and how they move.
 static func _standoff_pairs(unit: Unit, n: int, is_engaged: PackedByteArray,
 		is_settled: PackedByteArray, off_place: PackedByteArray, min_sep: float,
@@ -1210,9 +1210,7 @@ static func _standoff_pairs(unit: Unit, n: int, is_engaged: PackedByteArray,
 	var min_sep_sq: float = min_sep * min_sep
 	var inv_min_sep: float = 1.0 / min_sep
 	var has_vel: bool = unit._sim_body_vel.size() == n
-	# The bodies each man touches (unit vectors toward them, within min_sep) and the closing pairs
-	# whose closing is stopped, settled once every touch is known (SoldierGiveWay).
-	var touching: Dictionary[int, PackedVector2Array] = {}
+	# The closing pairs whose closing is stopped, settled after the pair pass (SoldierGiveWay).
 	var closing_pairs: Array[Vector2i] = []
 	var closing_axes := PackedVector2Array()
 	var closing_speeds := PackedFloat64Array()
@@ -1256,12 +1254,6 @@ static func _standoff_pairs(unit: Unit, n: int, is_engaged: PackedByteArray,
 						# direction is fixed; push/reaction below stays equal-and-opposite.
 						axis = -Vector2.RIGHT.rotated(angle)
 					var push: Vector2 = axis * (max_sep_speed * overlap)
-					if not touching.has(i):
-						touching[i] = PackedVector2Array()
-					if not touching.has(j):
-						touching[j] = PackedVector2Array()
-					touching[i].append(-axis)
-					touching[j].append(axis)
 					# Inside the contact band a pair one of whom is off his place (`off_place`)
 					# and that is still closing has its closing stopped too, below. Motion
 					# across the axis is left alone, so the two still slide round each other.
@@ -1274,27 +1266,29 @@ static func _standoff_pairs(unit: Unit, n: int, is_engaged: PackedByteArray,
 					sep_vel[i] += push
 					sep_vel[j] -= push
 
-	# Each closing pair's closing is stopped, half by each man; a man who cannot give way along
-	# the axis this tick (SoldierGiveWay.held: a body he touches, or terrain, that way) takes none
-	# of it and the other man all of it. Both held, they split it as before.
+	# Each closing pair's closing is stopped, split by how far each man can give way along the axis
+	# this tick (SoldierGiveWay.hold: the bodies of his unit he touches, settled, fighting or
+	# broken alike, and the terrain he stands against): a man held that way passes his share to the
+	# other, two held alike split it evenly.
 	# TODO(#1999): the closing is read off each man's stored drive (_sim_body_vel), not his motion;
-	# the stop starts only inside the contact band; and two men both held still split it.
+	# the stop starts only inside the contact band; two men held alike still split it, so a column
+	# pressed between bodies on both sides still closes; and only the man's own unit's bodies and
+	# the terrain hold him, not a foreign unit's bodies.
 	var grown: Array[Rect2] = []
-	if PathField.active != null and PathField.active.has_block_terrain():
+	if not closing_pairs.is_empty() and PathField.active != null \
+			and PathField.active.has_block_terrain():
 		grown = PathField.active.grown_block_rects(unit.soldier_body_radius())
+	var bodies: Dictionary = SoldierGiveWay.grid(unit, n, min_sep) \
+			if not closing_pairs.is_empty() else {}
 	for k in range(closing_pairs.size()):
 		var i: int = closing_pairs[k].x
 		var j: int = closing_pairs[k].y
 		var axis: Vector2 = closing_axes[k]
-		var held_i: bool = SoldierGiveWay.held(unit._sim_soldier_pos[i], axis,
-				touching.get(i, PackedVector2Array()), grown)
-		var held_j: bool = SoldierGiveWay.held(unit._sim_soldier_pos[j], -axis,
-				touching.get(j, PackedVector2Array()), grown)
-		var share_i: float = 0.5
-		if held_i and not held_j:
-			share_i = 0.0
-		elif held_j and not held_i:
-			share_i = 1.0
+		var hold_i: float = SoldierGiveWay.hold(unit._sim_soldier_pos[i], axis,
+				SoldierGiveWay.touching(unit, i, bodies, min_sep), grown)
+		var hold_j: float = SoldierGiveWay.hold(unit._sim_soldier_pos[j], -axis,
+				SoldierGiveWay.touching(unit, j, bodies, min_sep), grown)
+		var share_i: float = clampf(0.5 + 0.5 * (hold_j - hold_i), 0.0, 1.0)
 		stop_vel[i] += axis * (closing_speeds[k] * share_i)
 		stop_vel[j] -= axis * (closing_speeds[k] * (1.0 - share_i))
 

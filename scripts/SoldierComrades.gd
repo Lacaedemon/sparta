@@ -1,8 +1,12 @@
 class_name SoldierComrades
 extends RefCounted
 ## The comrades a routed man takes his line from: the men of his own unit he can see running ahead
-## of him within his herding radius (Unit.rout_herd_radius, Helbing's R_i). The files have broken up
-## in a rout; a man sees the comrades running near him and goes with them (SoldierFlight.Follow).
+## of him within his herding radius (Unit.rout_herd_radius, the R_i of Helbing, Farkas and Vicsek).
+## The files have broken up in a rout; a man sees the comrades running near him and goes with them
+## (SoldierFlight.Follow). Only the radius is theirs: they average the neighbours within R_i in
+## every direction, weighted by the herding p alone. That he heeds only the men ahead of him, those
+## he can see, each weighted by how far ahead of him he stands, is the sim's inference: a running
+## man follows the backs he sees, not the men at his heels.
 
 
 ## The body indices of the men of `unit` that man `i` can see (RouterSight: his sight and his line of
@@ -30,9 +34,10 @@ static func ahead(unit: Unit, i: int, own: Vector2, frame: int) -> PackedInt32Ar
 
 ## Man `i`'s direction once he takes a line from his comrades ahead (`comrades`, ahead): `own`
 ## turned by rout_herding times how far ahead of him they are, each up to one rank `pitch` (0
-## beside him, so there is no switch in who leads). HERD turns him toward their mean run (Helbing's
-## mixed direction), the less the more they disagree; COLUMN toward the place a rank pitch behind
-## the nearest of them.
+## beside him, so there is no switch in who leads; the ramp is the sim's inference). HERD turns him
+## toward their mean run (the mixed direction of Helbing, Farkas and Vicsek, over the comrades
+## ahead rather than all round), the less the more they disagree; COLUMN toward the place a rank
+## pitch behind the nearest of them.
 static func line(unit: Unit, i: int, own: Vector2, comrades: PackedInt32Array,
 		pitch: float) -> Vector2:
 	if comrades.is_empty() or unit.rout_follow == SoldierFlight.Follow.ALONE or pitch <= 0.0:

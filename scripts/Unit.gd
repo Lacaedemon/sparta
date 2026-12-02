@@ -158,7 +158,8 @@ var _cached_combat_profile: Dictionary = {}
 # which Helbing, Farkas and Vicsek (Nature 407, 2000) found mixed individual and herd behaviour.
 @export var rout_herding: float = ROUT_HERDING
 # Helbing's herding radius R_i (SoldierComrades.ahead), world units: a routed man takes his line
-# only from the comrades he sees ahead of him within it. See ROUT_HERD_RADIUS.
+# only from the comrades within it (those he sees ahead of him: the sim's inference, where
+# Helbing averages all round). See ROUT_HERD_RADIUS.
 @export var rout_herd_radius: float = ROUT_HERD_RADIUS
 # How strongly a routed man's refuge pulls against the foes he perceives
 # (SoldierFlightWay.choose), on the scale of one perceived foe at his elbow.
