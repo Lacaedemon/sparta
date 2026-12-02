@@ -61,7 +61,7 @@
   "defect_exemptions": {
     "follow_error": {
       "uids": [0],
-      "reason": "Measured 2026-12-02 at bb622da2: the square (uid 0) reads 11.15 on every seed against the threshold, and main 6d65b227 fails it too (11.88 on every seed). A rallied unit's grid is laid at once on where its men will stop (Unit.rally_stops: each man's run carried out to rest at his own braking rate), and each man pulls up on his own and walks to his place; the couple then draws the grid toward the men still pulling up behind it, so they walk to places that moved. A unit that falls in on its own men rather than on a laid grid is #1954."
+      "reason": "Measured 2026-12-02 at 834664d1: the square (uid 0) reads 11.22 on every seed against the threshold, and main 6d65b227 fails it too (11.88 on every seed). A rallied unit's grid is laid at once on where its men will stop (Unit.rally_stops: each man's run carried out to rest at his own braking rate), and each man pulls up on his own and walks to his place; the couple then draws the grid toward the men still pulling up behind it, so they walk to places that moved. A unit that falls in on its own men rather than on a laid grid is #1954."
     },
     "misslotted": {
       "uids": [0],
