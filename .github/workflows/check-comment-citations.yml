@@ -27,6 +27,8 @@ jobs:
           # (default) checkout has no origin/main ref and no shared history to
           # compute a merge-base against, so fetch everything.
           fetch-depth: 0
+          # Every check only reads local history; none pushes or fetches.
+          persist-credentials: false
 
       - name: Check for issue/PR-number citations in GDScript comments
         env:

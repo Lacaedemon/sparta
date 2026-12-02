@@ -49,6 +49,10 @@ jobs:
       MACOS_NOTARY_API_KEY_JSON: ${{ secrets.MACOS_NOTARY_API_KEY_JSON }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          # The only remote write is `gh release create/upload`, which uses GH_TOKEN
+          # directly; no git push or fetch runs in this job.
+          persist-credentials: false
 
       - name: Stamp the build's commit SHA
         # Overwrite BuildInfo.gd's checked-in "dev" fallback with the real commit this
