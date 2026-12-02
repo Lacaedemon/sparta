@@ -1086,7 +1086,7 @@ A remembered province reports the strength it had when last observed.
 A headless campaign turn sequence is deterministic with visibility active.
 
 **Demo.**
-Skip manifest if the campaign map has no clip harness at the time; otherwise a
+Skip manifest if the campaign map has no clip recorder at the time; otherwise a
 short campaign-map clip showing a province resolving as an army moves adjacent.
 
 ### Phase 5 -- saga-scale knowledge

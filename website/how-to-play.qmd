@@ -1754,8 +1754,7 @@ The enemy AI's own *decisions* honor the same fog you see when picking a FRESH t
 an AI side can't engage, or auto-march toward, an enemy none of its own units currently perceives,
 and reacts on the first AI decision after one of them does
 --- the same visibility rules driving your own view, never an omniscient shortcut.
-This is not only an enemy-AI rule:
-it applies to YOUR OWN units too, wherever the game would otherwise auto-engage or auto-acquire a fresh target on your behalf.
+The rule covers YOUR OWN units too, not just the enemy AI, wherever the game would otherwise auto-engage or auto-acquire a fresh target on your behalf.
 An idle ranged unit of yours holds its fire rather than loosing a volley at an enemy your side has not sighted, even one well within its bow's reach
 --- and a unit you put on **Support** won't peel off to fire on, or chase, such an enemy near the ally it's guarding either.
 Your own troops can't newly shoot at, or newly give chase to, what your own fog is hiding from you.

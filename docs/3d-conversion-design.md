@@ -48,7 +48,7 @@ order of magnitude beyond ours.
 
 - **The expensive, load-bearing 60% of this codebase is engine-portable only
   in theory.** The deterministic sim, replay format, 138-file GUT suite,
-  benchmark harness, scripted-input demo recorder, and CI pipeline would all
+  benchmark runner, scripted-input demo recorder, and CI pipeline would all
   need rewriting in C# and re-verifying from scratch. Inside Godot, the same
   work is a bounded render-layer swap (see *Architecture: planar authoritative
   sim + 3D projection shell*).
