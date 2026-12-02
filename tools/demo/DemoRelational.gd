@@ -107,8 +107,9 @@ static func _behind_wrong_man(pos: Array, i: int, leader: int, turn: float,
 ## behind his leader and his interval to his dressing man) and the whole block's, the RMS walk of
 ## every man to his fitted place (DemoRelationalFit). `far`: the farthest walk. `behind_wrong`:
 ## men behind another man than their leader, or in the place of their dressing man as he is in
-## theirs, each read in his own turn (local_turns), of the men not `walking`: the count of men
-## still walking to their places in a drill, who are left out. `settled`: the larger of the mean distance from each man to the nearest fitted place
+## theirs, each read in his own turn (local_turns); men still walking to their places in a drill
+## are neither judged nor counted. `walking`: how many men are still walking to their places in a
+## drill (the dump's `following`), and so left out. `settled`: the larger of the mean distance from each man to the nearest fitted place
 ## of any man and from each place to the nearest man (DemoGridMatch): small for men on the grid
 ## whoever stands where, large for men in transit or trailing off the grid.
 static func read(pos: Array, rel: Dictionary, stand: float, half_width: float) -> Dictionary:
@@ -121,15 +122,21 @@ static func read(pos: Array, rel: Dictionary, stand: float, half_width: float) -
 	var fit: Dictionary = DemoRelationalFit.fit(pos, grid["places"], grid["piece"], stand)
 	var cells: PackedVector2Array = fit["cells"]
 	var turn: float = angle(list)
-	var own_turn: PackedFloat32Array = local_turns(list, n)
+	# A man's turn is read only from relations between men who have taken their places: a man
+	# still walking to his does not yet stand in the finished grid, so his edges would pull the
+	# turn of the men beside him round.
+	var placed: Array = []
+	for e in list:
+		if not walking(rel, e[2]) and not walking(rel, e[3]):
+			placed.append(e)
+	var own_turn: PackedFloat32Array = local_turns(placed, n)
 	var sq: float = 0.0
 	var wrong: Dictionary = {}
 	for e in list:
 		sq += ((e[0] as Vector2) - (e[1] as Vector2).rotated(turn)).length_squared()
-		# A man still walking to his place in a drill is judged once he has taken it: until then
-		# the relations of the finished grid are not yet his, and he is left out (`walking`).
-		if walking(rel, e[2]) or walking(rel, e[3]):
-			continue
+	# A man still walking to his place in a drill is judged once he has taken it: until then
+	# the relations of the finished grid are not yet his, and he is left out (`walking`).
+	for e in placed:
 		var theta: float = own_turn[e[2]]
 		if e[4] == 1:
 			if ((e[0] as Vector2) + (e[1] as Vector2).rotated(theta)).length() < stand:

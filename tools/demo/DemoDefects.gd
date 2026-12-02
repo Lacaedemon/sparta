@@ -463,8 +463,9 @@ static func analyze(snapshots: Array) -> Dictionary:
 				restless = median_relative_speed(s["pos"][-1], bodies,
 						int(s["ticks"][-1]) - int(s["ticks"][-2]))
 			var still: bool = restless <= MISSLOT_STILL_FRAC * float(u["motion_ref"].get("walk_speed", 34.0))
-			# A man still walking to his place in a drill is left out, of the men judged as of the
-			# men counted wrong (DemoRelational.walking): the finished grid is not yet his.
+			# A man still walking to his place in a drill is left out of both the men judged (the
+			# denominator) and the men counted wrong (DemoRelational.walking): the finished grid
+			# is not yet his.
 			s["misslotted"].append(
 					float(rd["behind_wrong"]) / maxf(1.0, float(bodies.size() - int(rd["walking"])))
 					if still and float(rd["settled"]) <= spacing_now * MISSLOT_SETTLED_FRAC else 0.0)

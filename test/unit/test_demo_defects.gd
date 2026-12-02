@@ -648,6 +648,47 @@ func test_men_still_walking_to_their_places_in_a_drill_are_left_out_of_misslot()
 			"the traded pair and the two men behind them, of the twelve who have finished")
 
 
+## The relations of `slots` (an axis-aligned grid) with `walkers` still following in a drill.
+func _drill_relations(slots: Array, walkers: Array) -> Dictionary:
+	var rel: Dictionary = _relations_of(slots, {"formation_spacing": SPACING})
+	var following: Array = []
+	for i in range(slots.size()):
+		following.append(1 if walkers.has(i) else 0)
+	rel["following"] = following
+	return rel
+
+
+func test_a_man_walking_up_between_two_placed_men_of_a_file_puts_neither_behind_the_wrong_man() -> void:
+	# A man of the next file, still walking to his place, passes between man 18 and his leader
+	# 12, who have both taken theirs. He stands in 18's column nearer than 12, but he is passing
+	# through, not standing in the file: 18 still stands behind his own leader.
+	var slots: Array = _grid(6, 4, SPACING)
+	var men: Array = slots.duplicate()
+	men[13] = [float(slots[12][0]), float(slots[12][1]) + SPACING * 0.5]
+	var rel: Dictionary = _drill_relations(slots, [13])
+	var read: Dictionary = DemoRelational.read(men, rel, SPACING * 0.25, SPACING * 0.5)
+	assert_eq(int(read["behind_wrong"]), 0, "no placed man stands behind the wrong man")
+	assert_eq(int(read["walking"]), 1, "the walker is counted as left out")
+	rel["following"] = []
+	assert_gt(int(DemoRelational.read(men, rel, SPACING * 0.25, SPACING * 0.5)["behind_wrong"]), 0,
+			"precondition: read as placed, he puts 18 behind him")
+
+
+func test_men_walking_off_to_one_side_do_not_turn_the_placed_men_beside_them() -> void:
+	# Two files of eight; the rear four ranks are still walking and stand well off to the left.
+	# Their relations are not yet theirs, so they must not turn the frame the placed men ahead of
+	# them are read in: turned, man 6's column runs into the next file.
+	var slots: Array = _grid(2, 8, SPACING)
+	var men: Array = slots.duplicate()
+	var walkers: Array = []
+	for i in range(8, 16):
+		men[i] = [float(slots[i][0]) - 6.0 * SPACING, slots[i][1]]
+		walkers.append(i)
+	var rel: Dictionary = _drill_relations(slots, walkers)
+	var read: Dictionary = DemoRelational.read(men, rel, SPACING * 0.25, SPACING * 0.5)
+	assert_eq(int(read["behind_wrong"]), 0, "every placed man is read in his placed neighbours' frame")
+
+
 func test_teleporting_soldier_fails_superphysical_only_when_sustained() -> void:
 	var slots: Array = _grid(6, 4, SPACING)
 	var far1: Array = _grid(6, 4, SPACING, Vector2(0, 200))

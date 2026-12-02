@@ -548,6 +548,25 @@ func _assert_men_stand_in_their_relations(u: Unit, what: String) -> void:
 	assert_eq(read["behind_wrong"], 0, "%s: nobody stands behind the wrong man" % what)
 
 
+func test_relations_carry_who_is_still_following_only_while_a_drill_is_under_way() -> void:
+	var u := _footprint_unit(60, 6, Unit.ReformMode.FILE_MAJOR)
+	assert_eq(DemoState.relations(u)["following"], [], "no drill under way, no man is following")
+	u._explicatio_drill = UnitFormation.ExplicatioDrill.HALF_FILE
+	var flags := PackedByteArray()
+	flags.resize(u.soldiers)
+	flags.fill(0)
+	flags[7] = 1
+	u._explicatio_following = flags
+	var following: Array = DemoState.relations(u)["following"]
+	assert_eq(following.size(), u.soldiers, "one flag per man")
+	assert_eq(int(following[7]), 1, "the man still walking to his place")
+	assert_eq(following.count(1), 1, "and only him")
+	u._explicatio_following = PackedByteArray([1, 1])
+	assert_eq(DemoState.relations(u)["following"], [], "flags that no longer line up with the men are not dumped")
+	u._explicatio_drill = UnitFormation.ExplicatioDrill.NONE
+	u._explicatio_following = PackedByteArray()
+
+
 func test_relations_hold_for_the_men_on_every_layout_however_it_is_turned_or_mirrored() -> void:
 	var file_major := _footprint_unit(60, 6, Unit.ReformMode.FILE_MAJOR)
 	_assert_men_stand_in_their_relations(file_major, "file major")
