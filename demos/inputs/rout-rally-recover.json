@@ -23,7 +23,7 @@
   "defect_exemptions": {
     "follow_error": {
       "uids": [2, 3],
-      "reason": "This is a regression from the riders' own pursuit (#1949), measured 2026-12-01 against 30: uid 2 reads 138.00, 106.37, 217.87, 122.39 and 175.81 on seeds 0 to 4 and uid 3 197.08, 135.60, 177.09, 421.55 and 8.84, failing on every seed but seed 4 for uid 3 (main 6d65b227: 17.57 and 31.75 on every seed). A rider whose chase ends rides back to his own place in the ranks, and the unit does not re-form. While some of the troop's riders ride, the couple anchors on every man as on main, so the riders still riding drag the grid along with them, and the troop's order carries the grid on. The places the riders ride back to stand far off them; the riders still riding are left out of the shape (DemoChasers). A unit that falls in on its own men rather than on a laid grid is #1954."
+      "reason": "This is a regression from the riders' own pursuit (#1949), measured 2026-12-01 against 30: uid 2 reads 138.00, 106.51, 217.81, 132.44 and 175.83 on seeds 0 to 4 and uid 3 197.08, 135.77, 128.27, 421.65 and 222.57, failing on every seed (main 6d65b227: 17.57 and 31.75 on every seed). A rider whose chase ends rides back to his own place in the ranks, and the unit does not re-form. While some of the troop's riders ride, the couple anchors on every man as on main, so the riders still riding drag the grid along with them, and the troop's order carries the grid on. The places the riders ride back to stand far off them; the riders still riding are left out of the shape (DemoChasers). A unit that falls in on its own men rather than on a laid grid is #1954."
     }
   }
 }
