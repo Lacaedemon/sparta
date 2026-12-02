@@ -1026,7 +1026,7 @@ func test_a_guide_shot_down_with_his_file_hands_the_line_to_the_next_file_leader
 	var walk: Dictionary = await _walk(u, DRILL_TICKS)
 	assert_gte(walk["ended"], 0, "the drill ended")
 	# Not a readout here: with the guide's whole file fallen, the grid laid as the drill ends moves
-	# a man's target 67.65 wu (measured 2026-12-01, seed 1967), reported on #1991 rather than
+	# a man's target 67.65 wu (measured 2026-12-01, seed 1967), reported in review rather than
 	# bounded. A single man's casualty ends as a readout
 	# (test_files_first_with_a_man_killed_mid_drill_follows_the_man_actually_ahead).
 	gut.p("guide's file fallen: jump %.4f wu" % walk["jump"])
