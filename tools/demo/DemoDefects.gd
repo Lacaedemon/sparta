@@ -125,6 +125,10 @@ const CONTACT_SETTLE_SAMPLES := 2
 ## place to the nearest man, is within MISSLOT_SETTLED_FRAC of the spacing: DemoGridMatch), and
 ## so can still read a scramble, which a gate on each man's own error would hide.
 const MISSLOT_MAX_FRAC := 0.25
+## A man whose own frame, fitted from his neighbours' relations (DemoRelational.local_turns), lies
+## more than this (radians) from the grid's front stands turned against his file: a part of the
+## block standing turned round in place (DemoRelational.read's `turn_bound`).
+const MISSLOT_TURN_BOUND: float = INF
 const MISSLOT_SETTLED_FRAC := 0.25
 ## ...and only while the men stand still among themselves: the median speed of a man relative to
 ## the block's own drift (wu/s) is within this fraction of the unit's walk speed. Men walking up
@@ -421,7 +425,8 @@ static func analyze(snapshots: Array) -> Dictionary:
 					"last_reshape_tick": [], "last_redeal_tick": [], "anchor_held": [],
 					"nnd_min": [], "nnd_med": [], "facing_angle": [], "pos": [],
 					"edges": [], "follow_rms": [], "follow_far": [], "misslotted": [], "files": [], "deal": [], "pieces": [],
-					"misslot_judged": [], "walking": [],
+					"misslot_judged": [], "walking": [], "following_men": [], "front_missing": [],
+				"turn_gap": [], "misslot_read": [],
 					"motion_ref": u["motion_ref"],
 				}
 			var s: Dictionary = series[uid]
@@ -456,7 +461,16 @@ static func analyze(snapshots: Array) -> Dictionary:
 			var front_pair: Array = u["motion_ref"].get("slot_grid", {}).get("front", [0.0, 0.0])
 			var rd: Dictionary = DemoRelational.read(bodies, rel, spacing_now * MISSLOT_SETTLED_FRAC,
 					0.5 * float(u["motion_ref"].get("file_pitch", spacing_now)),
-					Vector2(float(front_pair[0]), float(front_pair[1])))
+					Vector2(float(front_pair[0]), float(front_pair[1])), MISSLOT_TURN_BOUND)
+			# Without the front, a part of the block standing half or a quarter turn round in place
+			# cannot be told from men in their places: count the samples, so the verdict says so.
+			s["front_missing"].append(int(rd["edges"]) > 0 and float(front_pair[0]) == 0.0
+					and float(front_pair[1]) == 0.0)
+			s["turn_gap"].append(rd["turn_gap"])
+			var following_men: int = 0
+			for flag in rel.get("following", []):
+				following_men += 1 if int(flag) != 0 else 0
+			s["following_men"].append(following_men)
 			s["edges"].append(rd["edges"])
 			s["follow_rms"].append(rd["rms"])
 			s["follow_far"].append(rd["far"])
@@ -475,9 +489,10 @@ static func analyze(snapshots: Array) -> Dictionary:
 			var judged_men: int = int(rd["judged"])
 			s["misslot_judged"].append(judged_men > 0)
 			s["walking"].append(int(rd["walking"]))
+			var misslot_read: bool = still and float(rd["settled"]) <= spacing_now * MISSLOT_SETTLED_FRAC
+			s["misslot_read"].append(misslot_read)
 			s["misslotted"].append(
-					float(rd["behind_wrong"]) / float(maxi(1, judged_men))
-					if still and float(rd["settled"]) <= spacing_now * MISSLOT_SETTLED_FRAC else 0.0)
+					float(rd["behind_wrong"]) / float(maxi(1, judged_men)) if misslot_read else 0.0)
 			s["files"].append(DemoRelations.files(rel.get("leaders", [])))
 			s["deal"].append(rel.get("leaders", []))
 			s["pieces"].append(rd["pieces"])
@@ -712,11 +727,23 @@ static func _unit_verdicts(uid: int, s: Dictionary) -> Array:
 		var misslot: Dictionary = _sustained_verdict(uid, "misslotted", s, "misslotted",
 				MISSLOT_MAX_FRAC, follow_error_mask(s, mask, true), MIN_SUSTAIN, true, nothing_read)
 		# The men left out, walking to their places in a drill: the most at any sample, and how
-		# many still were at the last, so a drill that never ends shows in the report. A man left
-		# out is not judged, so a drill stalled with its men out of place is reported, not failed.
+		# many still were at the last.
 		misslot["walking_max"] = int(s["walking"].max()) if not s["walking"].is_empty() else 0
 		misslot["walking_last"] = int(s["walking"][-1]) if not s["walking"].is_empty() else 0
+		# Samples read without the grid's front, which cannot see a part of the block standing
+		# turned round in place: the reading is weaker there, and the verdict says so.
+		misslot["front_missing"] = s["front_missing"].count(true)
+		if int(misslot["front_missing"]) > 0:
+			push_warning("DemoDefects: uid %d has %d sample(s) with relations but no slot_grid front; misslotted cannot read a part of the block turned round in place there" % [
+					uid, int(misslot["front_missing"])])
 		out.append(misslot)
+		# A drill under way at the last sample: its men still following are left out of misslotted,
+		# so a drill that stalls with them out of place would pass unread. It fails here instead,
+		# naming how many still follow; a clip that holds a drill short on purpose (terrain, say)
+		# exempts it with its reason.
+		var following_last: int = int(s["following_men"][-1]) if not s["following_men"].is_empty() else 0
+		out.append({"uid": uid, "metric": "drill_unfinished", "pass": following_last == 0,
+				"worst": following_last, "threshold": 0})
 
 	# Facing whipsaw while marching.
 	var moving_angles: Array = []
@@ -863,7 +890,8 @@ const CONVERGING_IMPROVEMENT_FRAC := 0.05
 ## convergence test is what separates them without any knowledge of maneuvers.
 ## `carry` marks samples that hold no reading at all (true) and are passed over: unlike a masked
 ## sample, which ends a run, a run carries across them, so readings that fail on both sides of
-## a sample with nothing to read still sustain.
+## a sample with nothing to read still sustain. The mask comes first: a masked sample ends the
+## run whether or not it holds a reading.
 static func _sustained_verdict(uid: int, metric: String, s: Dictionary, key: String,
 		threshold: float, mask: Array, sustain: int, above: bool = false,
 		carry: Array = []) -> Dictionary:
@@ -872,11 +900,11 @@ static func _sustained_verdict(uid: int, metric: String, s: Dictionary, key: Str
 	var worst := INF if not above else 0.0
 	var prev_v := NAN
 	for i in range(s["ticks"].size()):
-		if i < carry.size() and bool(carry[i]):
-			continue
 		if not mask.is_empty() and not bool(mask[i]):
 			run = 0
 			prev_v = NAN
+			continue
+		if i < carry.size() and bool(carry[i]):
 			continue
 		var v: float = float(s[key][i])
 		worst = maxf(worst, v) if above else minf(worst, v)
@@ -1231,7 +1259,7 @@ static func check_expectations(expects: Array, snapshots: Array) -> Array:
 ## keyed on any other name (a retired metric, a typo) forgives nothing and would sit unnoticed.
 const EXEMPTABLE_METRICS: Array[String] = [
 	"blob", "overlap", "follow_error", "misslotted", "facing_whipsaw", "facing_flutter",
-	"superphysical_speed", "path_crossing", "file_crossing",
+	"superphysical_speed", "path_crossing", "file_crossing", "drill_unfinished",
 ]
 
 
