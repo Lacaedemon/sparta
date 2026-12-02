@@ -534,22 +534,15 @@ static func relations(u: Node) -> Dictionary:
 	# 1 for each man of an explicatio or duplicatio drill under way who has not yet taken his place
 	# (Unit._explicatio_following), empty when no drill is under way: the relations above are
 	# the finished grid's, which a man still walking to his place does not yet stand in.
-	# `drill_leaders`, alongside it, is whom each man follows in the drill, as the drill last
-	# read it (Unit._explicatio_leaders: an index, or a negative SoldierFollow code for a man who
-	# follows nobody), empty when it does not line up with the men.
 	var following: Array = []
-	var drill_leaders: Array = []
 	if u.explicatio_drill_active() and u._explicatio_following.size() == u.soldiers:
 		following = Array(u._explicatio_following)
-		if u._explicatio_leaders.size() == u.soldiers:
-			drill_leaders = Array(u._explicatio_leaders)
 	return {
 		"leaders": Array(plan["leaders"]),
 		"offsets": offsets,
 		"dress": Array(plan["dress"]),
 		"dress_offsets": dress_offsets,
 		"following": following,
-		"drill_leaders": drill_leaders,
 	}
 
 

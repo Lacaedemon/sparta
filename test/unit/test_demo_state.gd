@@ -541,7 +541,11 @@ func _assert_men_stand_in_their_relations(u: Unit, what: String) -> void:
 	var full: Dictionary = rec["soldiers_full"]
 	var rel: Dictionary = full["relations"]
 	assert_eq(rel["leaders"].size(), u.soldiers, "%s: one leader entry per man" % what)
-	var read: Dictionary = DemoRelational.read(full["pos"], rel, 1.0, 1.0)
+	# Read the way round the grid's front the dump carries, as the analyzer reads it: a front that
+	# disagreed with the relations' frame would turn every man round and read him wrong.
+	var front: Array = rec["motion_ref"]["slot_grid"]["front"]
+	var read: Dictionary = DemoRelational.read(full["pos"], rel, 1.0, 1.0,
+			Vector2(float(front[0]), float(front[1])))
 	assert_gt(read["edges"], 0, "%s: the grid names who stands behind and beside whom" % what)
 	assert_lt(float(read["rms"]), 0.05,
 			"%s: men on their grid read no error from the men they follow" % what)
@@ -550,31 +554,22 @@ func _assert_men_stand_in_their_relations(u: Unit, what: String) -> void:
 
 func test_relations_carry_who_is_still_following_only_while_a_drill_is_under_way() -> void:
 	var u := _footprint_unit(60, 6, Unit.ReformMode.FILE_MAJOR)
-	assert_eq(DemoState.relations(u)["following"], [], "no drill under way, no man is following")
-	u._explicatio_drill = UnitFormation.ExplicatioDrill.HALF_FILE
 	var flags := PackedByteArray()
 	flags.resize(u.soldiers)
 	flags.fill(0)
 	flags[7] = 1
 	u._explicatio_following = flags
+	assert_eq(DemoState.relations(u)["following"], [], "no drill under way, so no man is following, whatever the flags")
+	u._explicatio_drill = UnitFormation.ExplicatioDrill.HALF_FILE
 	var following: Array = DemoState.relations(u)["following"]
 	assert_eq(following.size(), u.soldiers, "one flag per man")
 	assert_eq(int(following[7]), 1, "the man still walking to his place")
 	assert_eq(following.count(1), 1, "and only him")
-	assert_eq(DemoState.relations(u)["drill_leaders"], [], "no follow plan read yet, so whom he follows is not dumped")
-	var leaders := PackedInt32Array()
-	leaders.resize(u.soldiers)
-	leaders.fill(SoldierFollow.NOT_FOLLOWING)
-	leaders[7] = 1
-	u._explicatio_leaders = leaders
-	assert_eq(int(DemoState.relations(u)["drill_leaders"][7]), 1, "whom the drill has him follow")
 	# A reinforcement joining mid-drill adds men the flags do not cover, until the drill ends.
 	u._explicatio_following = PackedByteArray([1, 1])
 	assert_eq(DemoState.relations(u)["following"], [], "flags that no longer line up with the men are not dumped")
-	assert_eq(DemoState.relations(u)["drill_leaders"], [], "nor whom they follow")
 	u._explicatio_drill = UnitFormation.ExplicatioDrill.NONE
 	u._explicatio_following = PackedByteArray()
-	u._explicatio_leaders = PackedInt32Array()
 
 
 func test_relations_hold_for_the_men_on_every_layout_however_it_is_turned_or_mirrored() -> void:
@@ -590,6 +585,10 @@ func test_relations_hold_for_the_men_on_every_layout_however_it_is_turned_or_mir
 	var folded := _footprint_unit(60, 6, Unit.ReformMode.ROW_MAJOR)
 	folded._formation_angle = PI * 0.5
 	_assert_men_stand_in_their_relations(folded, "a quarter fold")
+	# Faced about: the men turned and the grid folded half a turn under them, as after a rout.
+	var about := _footprint_unit(60, 6, Unit.ReformMode.ROW_MAJOR)
+	about._formation_angle = PI
+	_assert_men_stand_in_their_relations(about, "a block faced about")
 	var mirrored := _footprint_unit(60, 8, Unit.ReformMode.ROW_MAJOR)
 	mirrored._formation_mirror_x = true
 	_assert_men_stand_in_their_relations(mirrored, "a mirrored reform")

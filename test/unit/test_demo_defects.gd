@@ -691,78 +691,72 @@ func test_men_still_walking_to_their_places_in_a_drill_are_left_out_of_misslot()
 			"the traded pair and the two men behind them, of the twelve who have finished")
 
 
-## Three still samples of `men` on `slots` in a drill: `following` and `drill_leaders` as dumped,
-## every man facing `face` (the grid's front, -y, unless given).
-func _drill_snaps(men: Array, slots: Array, following: Array, drill_leaders: Array,
-		face: Array = [0.0, -1.0]) -> Array:
-	var facings: Array = []
-	for i in range(men.size()):
-		facings.append(face)
-	var snaps: Array = []
-	for tick in [0, 30, 60]:
-		var snap: Dictionary = _snapshot(tick, men, slots, false, "IDLE")
-		snap["units"][0]["soldiers_full"]["facing"] = facings
-		snap["units"][0]["soldiers_full"]["relations"]["following"] = following
-		snap["units"][0]["soldiers_full"]["relations"]["drill_leaders"] = drill_leaders
-		snaps.append(snap)
-	return snaps
+## A still sample of `men` on `slots` at `tick`, with `following` as a drill under way dumps it.
+func _drill_snap(tick: int, men: Array, slots: Array, following: Array) -> Dictionary:
+	var snap: Dictionary = _snapshot(tick, men, slots, false, "IDLE")
+	snap["units"][0]["soldiers_full"]["relations"]["following"] = following
+	return snap
 
 
-func test_men_stopped_in_a_drill_are_judged_by_the_man_the_drill_has_them_follow() -> void:
-	# The two rear ranks are still following, each man behind the man ahead of him in his file,
-	# and have stopped. Standing behind those men, they are where the drill has them. Stopped
-	# with each pair of the third rank traded, each of those men stands beside his drill leader's
-	# file, and each man behind them behind the wrong man: the drill has stalled with them so, and
-	# the verdict reads them.
+func test_a_man_behind_a_man_still_walking_is_left_out_with_him() -> void:
+	# The third rank is still walking up, two of its men passing each other on the way, and the
+	# two rear-rank men behind them have passed each other to follow them. A rear-rank man will
+	# stand behind his leader, and beside his dressing man, only once his leader arrives, so he is
+	# left out with him: not read as behind the wrong man, nor on the wrong side of his neighbour.
 	var slots: Array = _grid(6, 4, SPACING)
+	var men: Array = slots.duplicate()
+	men[12] = slots[13]
+	men[13] = slots[12]
+	men[18] = slots[19]
+	men[19] = slots[18]
 	var following: Array = []
-	var drill_leaders: Array = []
 	for i in range(24):
-		following.append(1 if i >= 12 else 0)
-		drill_leaders.append(i - 6 if i >= 12 else SoldierFollow.NOT_FOLLOWING)
-	var waiting: Dictionary = _verdict(DemoDefects.analyze(_drill_snaps(slots, slots, following, drill_leaders)),
-			"misslotted")
-	assert_almost_eq(float(waiting["worst"]), 0.0, 0.001, "men stopped behind the men they follow are right")
-	assert_eq(int(waiting["walking_last"]), 0, "and none is left out once there is a walk to read")
-	var stalled: Array = slots.duplicate()
-	for k in range(3):
-		stalled[12 + 2 * k] = slots[12 + 2 * k + 1]
-		stalled[12 + 2 * k + 1] = slots[12 + 2 * k]
-	var verdict: Dictionary = _verdict(DemoDefects.analyze(_drill_snaps(stalled, slots, following, drill_leaders)),
-			"misslotted")
-	assert_false(bool(verdict["pass"]), "a drill stalled with its men traded is misslotted")
-	assert_almost_eq(float(verdict["worst"]), 12.0 / 24.0, 0.001, "each of the twelve behind the wrong man")
+		following.append(1 if i >= 12 and i < 18 else 0)
+	var read: Dictionary = DemoRelational.read(men, _drill_snap(0, men, slots, following)["units"][0]["soldiers_full"]["relations"],
+			SPACING * 0.25, SPACING * 0.5, Vector2(0.0, -1.0))
+	assert_eq(int(read["walking"]), 12, "the six walking and the six behind them")
+	assert_eq(int(read["judged"]), 12, "the twelve ahead are judged")
+	assert_eq(int(read["behind_wrong"]), 0, "no man judged stands behind the wrong man")
 
 
-func test_a_man_faced_about_in_a_drill_is_judged_along_his_own_front() -> void:
-	# The rear rank has faced about to march back, following the man behind it by the grid's front
-	# (ahead of it by its own). Stopped there, each man stands behind the man he follows.
-	var slots: Array = _grid(6, 4, SPACING)
-	var following: Array = []
-	var drill_leaders: Array = []
-	for i in range(24):
-		following.append(1 if i < 6 else 0)
-		drill_leaders.append(i + 6 if i < 6 else SoldierFollow.NOT_FOLLOWING)
-	var verdict: Dictionary = _verdict(DemoDefects.analyze(_drill_snaps(slots, slots, following, drill_leaders,
-			[0.0, 1.0])), "misslotted")
-	assert_almost_eq(float(verdict["worst"]), 0.0, 0.001, "each faced-about man is behind the man he follows")
-
-
-func test_a_sample_with_every_man_still_walking_is_not_judged_and_the_walkers_are_reported() -> void:
-	# Every man is still walking to his place, and the block is out of shape: there is no man to
-	# judge, so no sample is judged, and the verdict says how many were left out.
+func test_a_sample_with_every_man_still_walking_holds_no_reading_and_the_walkers_are_reported() -> void:
+	# Every man is still walking to his place, so no man is judged, and the verdict says how many
+	# were left out.
 	var slots: Array = _grid(6, 4, SPACING)
 	var men: Array = slots.duplicate()
 	for k in range(12):
 		men[2 * k] = slots[2 * k + 1]
 		men[2 * k + 1] = slots[2 * k]
-	var following: Array = []
+	var all: Array = []
 	for i in range(24):
-		following.append(1)
-	var verdict: Dictionary = _verdict(DemoDefects.analyze(_drill_snaps(men, slots, following, [])), "misslotted")
+		all.append(1)
+	var verdict: Dictionary = _verdict(DemoDefects.analyze([_drill_snap(0, men, slots, all),
+			_drill_snap(30, men, slots, all), _drill_snap(60, men, slots, all)]), "misslotted")
 	assert_true(bool(verdict["pass"]), "with no man judged, nothing is read")
 	assert_eq(int(verdict["walking_max"]), 24, "every man left out is reported")
 	assert_eq(int(verdict["walking_last"]), 24, "still so at the last sample: the drill never ended")
+	# Traded men on both sides of a sample where every man walks: that sample holds no reading, so
+	# it neither reads 0 nor breaks the run of the two around it.
+	var none: Array = []
+	for i in range(24):
+		none.append(0)
+	verdict = _verdict(DemoDefects.analyze([_drill_snap(0, men, slots, none), _drill_snap(30, men, slots, all),
+			_drill_snap(60, men, slots, none)]), "misslotted")
+	assert_false(bool(verdict["pass"]), "the misslot sustains across the sample with nothing to read")
+
+
+func test_a_file_whose_front_two_men_traded_places_reads_both_of_them() -> void:
+	# One file of four, its front two men traded: the front man stands with a man ahead of him,
+	# who has his own leader behind him. No dressing man and no third man in the column decides
+	# it: each of the two is read only by the rule for him.
+	var slots: Array = _grid(1, 4, SPACING)
+	var men: Array = slots.duplicate()
+	men[0] = slots[1]
+	men[1] = slots[0]
+	var rel: Dictionary = _relations_of(slots, {"formation_spacing": SPACING})
+	var read: Dictionary = DemoRelational.read(men, rel, SPACING * 0.25, SPACING * 0.5, Vector2(0.0, -1.0))
+	assert_eq(int(read["behind_wrong"]), 3,
+			"the front man with a man ahead, the man with his leader behind, and the man behind them")
 
 
 ## The relations of `slots` (an axis-aligned grid) with `walkers` still following in a drill.
@@ -785,7 +779,7 @@ func test_a_man_walking_up_between_two_placed_men_of_a_file_puts_neither_behind_
 	var rel: Dictionary = _drill_relations(slots, [13])
 	var read: Dictionary = DemoRelational.read(men, rel, SPACING * 0.25, SPACING * 0.5)
 	assert_eq(int(read["behind_wrong"]), 0, "no placed man stands behind the wrong man")
-	assert_eq(int(read["walking"]), 1, "the walker is counted as left out")
+	assert_eq(int(read["walking"]), 2, "the walker and the man behind him are counted as left out")
 	rel["following"] = []
 	var turns: PackedFloat32Array = DemoRelational.local_turns(DemoRelational.edges(men, rel), men.size())
 	assert_true(DemoRelational._behind_wrong_man(men, 18, 12, turns[18], SPACING * 0.5, rel),

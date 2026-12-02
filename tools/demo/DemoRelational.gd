@@ -100,10 +100,14 @@ static func walking(rel: Dictionary, k: int) -> bool:
 	return k < following.size() and int(following[k]) != 0
 
 
-## Whether man `k` is still walking to his place in a drill: following (walking) and not at rest
-## (`resting`, index-aligned with the men; a man with no entry is taken as moving).
-static func moving(rel: Dictionary, resting: Array, k: int) -> bool:
-	return walking(rel, k) and not (k < resting.size() and bool(resting[k]))
+## Whether man `k` is left out of the misslot reading: he is still walking to his place in a drill
+## (walking), or the man ahead of him in his file is (his finished-grid leader, `rel`'s
+## `leaders`), so the man he will stand behind is not yet there to stand behind.
+static func left_out(rel: Dictionary, k: int) -> bool:
+	if walking(rel, k):
+		return true
+	var leaders: Array = rel.get("leaders", [])
+	return k < leaders.size() and int(leaders[k]) >= 0 and walking(rel, int(leaders[k]))
 
 
 ## Whether man `i` stands behind the wrong man: some man other than `leader` stands in his column
@@ -111,10 +115,11 @@ static func moving(rel: Dictionary, resting: Array, k: int) -> bool:
 ## or his leader stands in his column behind him. A man with no leader (`leader` negative: the
 ## front of his file) stands behind the wrong man when any man stands in his column within
 ## `reach` ahead of him. The column runs along the grid's ahead axis turned by `turn`,
-## `half_width` to either side. A man still walking to his place in a drill (`moving`) stands
-## behind nobody yet, so he is no man's man ahead: he is passing, not standing in the column.
+## `half_width` to either side. A man still walking to his place in a drill (`rel`'s
+## `following`) stands behind nobody yet, so he is no man's man ahead: he is passing, not
+## standing in the column.
 static func _behind_wrong_man(pos: Array, i: int, leader: int, turn: float,
-		half_width: float, rel: Dictionary = {}, resting: Array = [], reach: float = INF) -> bool:
+		half_width: float, rel: Dictionary = {}, reach: float = INF) -> bool:
 	var ahead: Vector2 = Vector2.UP.rotated(turn)
 	var me := Vector2(pos[i][0], pos[i][1])
 	var nearest_other: float = INF
@@ -122,7 +127,7 @@ static func _behind_wrong_man(pos: Array, i: int, leader: int, turn: float,
 	for k in range(pos.size()):
 		var d := Vector2(pos[k][0], pos[k][1]) - me
 		var along: float = d.dot(ahead)
-		if k == i or absf(d.dot(ahead.orthogonal())) > half_width or moving(rel, resting, k):
+		if k == i or absf(d.dot(ahead.orthogonal())) > half_width or walking(rel, k):
 			continue
 		if k == leader and along <= 0.0:
 			return true
@@ -142,17 +147,14 @@ static func _behind_wrong_man(pos: Array, i: int, leader: int, turn: float,
 ## every man to his fitted place (DemoRelationalFit). `far`: the farthest walk. `behind_wrong`:
 ## men behind another man than their leader, or in the place of their dressing man as he is in
 ## theirs, each read in his own turn (local_turns, the way round `front` faces: fronted_turns).
-## A man still following in a drill is judged by what the drill gives him at that tick: at rest
-## (`resting`), he must stand behind the man the drill has him follow (the dump's
-## `drill_leaders`), with no other man nearer ahead in his column, ahead being where he himself
-## faces (`facing`, index-aligned [x, y] pairs); walking, he is left out.
-## `walking`: how many men are left out so, walking to their places in a drill. `judged`: how
-## many men are judged, the men `behind_wrong` is a share of. `settled`: the larger of the mean
-## distance from each man to the nearest fitted place of any man and from each place to the
-## nearest man (DemoGridMatch): small for men on the grid whoever stands where, large for men in
-## transit or trailing off the grid.
+## The men `left_out` are not judged: a man still walking to his place in a drill, and a man
+## whose leader is, since the relations are the finished grid's and he does not yet stand in it.
+## `walking`: how many men are left out so. `judged`: how many men are judged, the men
+## `behind_wrong` is a share of. `settled`: the larger of the mean distance from each man to the
+## nearest fitted place of any man and from each place to the nearest man (DemoGridMatch): small
+## for men on the grid whoever stands where, large for men in transit or trailing off the grid.
 static func read(pos: Array, rel: Dictionary, stand: float, half_width: float,
-		front: Vector2 = Vector2.ZERO, resting: Array = [], facing: Array = []) -> Dictionary:
+		front: Vector2 = Vector2.ZERO) -> Dictionary:
 	var list: Array = edges(pos, rel)
 	if list.is_empty():
 		return {"edges": 0, "rms": 0.0, "far": 0.0, "behind_wrong": 0, "settled": 0.0, "pieces": 0,
@@ -176,12 +178,14 @@ static func read(pos: Array, rel: Dictionary, stand: float, half_width: float,
 		sq += ((e[0] as Vector2) - (e[1] as Vector2).rotated(turn)).length_squared()
 	# The relations of the finished grid are judged between men who have taken their places.
 	for e in placed:
+		if left_out(rel, e[2]) or left_out(rel, e[3]):
+			continue
 		var theta: float = own_turn[e[2]]
 		if e[4] == 1:
 			if ((e[0] as Vector2) + (e[1] as Vector2).rotated(theta)).length() < stand:
 				wrong[e[2]] = true
 				wrong[e[3]] = true
-		elif _behind_wrong_man(pos, e[2], e[3], theta, half_width, rel, resting):
+		elif _behind_wrong_man(pos, e[2], e[3], theta, half_width, rel):
 			wrong[e[2]] = true
 	# The front man of a file has no leader: no man may stand in his column within the reach a
 	# leader would stand at (DemoRelations.plan's), the rank pitch and half again.
@@ -193,28 +197,13 @@ static func read(pos: Array, rel: Dictionary, stand: float, half_width: float,
 	if rank_pitch > 0.0:
 		for i in range(mini(n, leaders.size())):
 			if int(leaders[i]) < 0 and not walking(rel, i) and not is_nan(own_turn[i]) \
-					and _behind_wrong_man(pos, i, -1, own_turn[i], half_width, rel, resting,
+					and _behind_wrong_man(pos, i, -1, own_turn[i], half_width, rel,
 							(1.0 + DemoRelations.REACH_FRAC) * rank_pitch):
 				wrong[i] = true
-	# A man still following who has stopped is judged by the man the drill has him follow; a man
-	# still walking to his place is left out until he stops or takes it.
-	var drill_leaders: Array = rel.get("drill_leaders", [])
 	var walkers: int = 0
 	for i in range(n):
-		if not walking(rel, i):
-			continue
-		# With no word of whom the drill has him follow (a dump from before the field) or of where
-		# he faces, a man stopped in a drill cannot be judged either, and is left out with the men
-		# walking.
-		if moving(rel, resting, i) or i >= drill_leaders.size() or i >= facing.size():
+		if left_out(rel, i):
 			walkers += 1
-			continue
-		# Ahead is where he faces: the drill turns a man about to march back, so it gives him his
-		# own front, not the grid's.
-		var j: int = int(drill_leaders[i])
-		var theta: float = atan2(float(facing[i][0]), -float(facing[i][1]))
-		if j >= 0 and j < n and _behind_wrong_man(pos, i, j, theta, half_width, rel, resting):
-			wrong[i] = true
 	var walk_sq: float = 0.0
 	var far: float = 0.0
 	var near_sum: float = 0.0

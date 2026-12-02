@@ -319,18 +319,6 @@ static func median_relative_speed(prev: Array, cur: Array, dt_ticks: int, tps: f
 	return speeds[floori(n / 2.0)]
 
 
-## Which men (index-aligned bools) moved no faster than `cap` (wu/s) between two body samples
-## `dt_ticks` apart: each man by his own walk, not the block's. Empty with no interval to read.
-static func men_at_rest(prev: Array, cur: Array, dt_ticks: int, cap: float,
-		tps: float = 60.0) -> Array:
-	var out: Array = []
-	if dt_ticks <= 0:
-		return out
-	for i in range(mini(prev.size(), cur.size())):
-		out.append(_vec(prev[i]).distance_to(_vec(cur[i])) * tps / float(dt_ticks) <= cap)
-	return out
-
-
 ## Worst-case speed error (wu/s) introduced by two rounded position endpoints sampled
 ## `dt_ticks` physics ticks apart. Each coordinate rounds to POSITION_QUANTUM, so each
 ## endpoint can drift by up to half a quantum in x and y (worst-case Euclidean error
@@ -462,30 +450,28 @@ static func analyze(snapshots: Array) -> Dictionary:
 			# the unit's grid in its own frame, so a turn, a fold or a shift of the grid cannot
 			# read as an error. A dump without relations carries no edges and is not judged.
 			var spacing_now: float = float(u["motion_ref"]["formation_spacing"])
-			var walk_cap: float = MISSLOT_STILL_FRAC * float(u["motion_ref"].get("walk_speed", 34.0))
 			var rel = u["soldiers_full"].get("relations", {})
+			# The direction the grid's front rank faces, which the relations' frame is read by
+			# (DemoRelational.fronted_turns): absent from dumps before the field, read as none.
+			var front_pair: Array = u["motion_ref"].get("slot_grid", {}).get("front", [0.0, 0.0])
+			var rd: Dictionary = DemoRelational.read(bodies, rel, spacing_now * MISSLOT_SETTLED_FRAC,
+					0.5 * float(u["motion_ref"].get("file_pitch", spacing_now)),
+					Vector2(float(front_pair[0]), float(front_pair[1])))
+			s["edges"].append(rd["edges"])
+			s["follow_rms"].append(rd["rms"])
+			s["follow_far"].append(rd["far"])
 			# Behind the wrong man counts only once the men stand in their places (see
 			# MISSLOT_SETTLED_FRAC): a man still walking is near no man's place, so who he
 			# stands behind is noise, not a swap.
 			var restless: float = 0.0
-			var resting: Array = []
 			if not s["pos"].is_empty() and s["pos"][-1].size() == bodies.size():
-				var dt_ticks: int = int(s["ticks"][-1]) - int(s["ticks"][-2])
-				restless = median_relative_speed(s["pos"][-1], bodies, dt_ticks)
-				resting = men_at_rest(s["pos"][-1], bodies, dt_ticks, walk_cap)
-			var still: bool = restless <= walk_cap
-			var front_pair: Array = u["motion_ref"].get("slot_grid", {}).get("front", [0.0, 0.0])
-			var rd: Dictionary = DemoRelational.read(bodies, rel, spacing_now * MISSLOT_SETTLED_FRAC,
-					0.5 * float(u["motion_ref"].get("file_pitch", spacing_now)),
-					Vector2(float(front_pair[0]), float(front_pair[1])), resting,
-					u["soldiers_full"].get("facing", []))
-			s["edges"].append(rd["edges"])
-			s["follow_rms"].append(rd["rms"])
-			s["follow_far"].append(rd["far"])
-			# A man still walking to his place in a drill is left out of both the men judged (the
-			# denominator) and the men counted wrong (DemoRelational.moving), and counted in
-			# `walking`: the finished grid is not yet his, and he has not stopped where the drill
-			# has him follow. A sample with no man judged is not judged at all.
+				restless = median_relative_speed(s["pos"][-1], bodies,
+						int(s["ticks"][-1]) - int(s["ticks"][-2]))
+			var still: bool = restless <= MISSLOT_STILL_FRAC * float(u["motion_ref"].get("walk_speed", 34.0))
+			# A man still walking to his place in a drill, or behind a man who is, is left out of
+			# both the men judged (the denominator) and the men counted wrong
+			# (DemoRelational.left_out), and counted in `walking`: the finished grid is not yet his.
+			# A sample with no man judged is not judged at all (_unit_verdicts).
 			var judged_men: int = int(rd["judged"])
 			s["misslot_judged"].append(judged_men > 0)
 			s["walking"].append(int(rd["walking"]))
@@ -718,15 +704,16 @@ static func _unit_verdicts(uid: int, s: Dictionary) -> Array:
 		follow["pieces"] = int(s["pieces"].max())
 		out.append(follow)
 		# Misslot: the fraction of soldiers standing behind another man than their leader.
-		# A sample where no man is judged (every man still walking in a drill) is not judged.
-		var misslot_mask: Array = follow_error_mask(s, mask, true)
-		for i in range(misslot_mask.size()):
-			if i < s["misslot_judged"].size() and not bool(s["misslot_judged"][i]):
-				misslot_mask[i] = false
+		# A sample where no man is judged (every man left out in a drill) holds no reading: it is
+		# passed over, so it neither reads 0 nor ends a run of failing samples around it.
+		var nothing_read: Array = []
+		for judged_any in s["misslot_judged"]:
+			nothing_read.append(not bool(judged_any))
 		var misslot: Dictionary = _sustained_verdict(uid, "misslotted", s, "misslotted",
-				MISSLOT_MAX_FRAC, misslot_mask, MIN_SUSTAIN, true)
+				MISSLOT_MAX_FRAC, follow_error_mask(s, mask, true), MIN_SUSTAIN, true, nothing_read)
 		# The men left out, walking to their places in a drill: the most at any sample, and how
-		# many still were at the last, so a drill whose men never stop shows.
+		# many still were at the last, so a drill that never ends shows in the report. A man left
+		# out is not judged, so a drill stalled with its men out of place is reported, not failed.
 		misslot["walking_max"] = int(s["walking"].max()) if not s["walking"].is_empty() else 0
 		misslot["walking_last"] = int(s["walking"][-1]) if not s["walking"].is_empty() else 0
 		out.append(misslot)
@@ -874,13 +861,19 @@ const CONVERGING_IMPROVEMENT_FRAC := 0.05
 ## men onto a new grid, a big commanded turn) reads far out of tolerance for many
 ## samples while steadily converging on it; a genuine defect holds or worsens. The
 ## convergence test is what separates them without any knowledge of maneuvers.
+## `carry` marks samples that hold no reading at all (true) and are passed over: unlike a masked
+## sample, which ends a run, a run carries across them, so readings that fail on both sides of
+## a sample with nothing to read still sustain.
 static func _sustained_verdict(uid: int, metric: String, s: Dictionary, key: String,
-		threshold: float, mask: Array, sustain: int, above: bool = false) -> Dictionary:
+		threshold: float, mask: Array, sustain: int, above: bool = false,
+		carry: Array = []) -> Dictionary:
 	var run := 0
 	var worst_run := 0
 	var worst := INF if not above else 0.0
 	var prev_v := NAN
 	for i in range(s["ticks"].size()):
+		if i < carry.size() and bool(carry[i]):
+			continue
 		if not mask.is_empty() and not bool(mask[i]):
 			run = 0
 			prev_v = NAN
