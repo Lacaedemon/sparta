@@ -40,14 +40,6 @@ func _units_by_uid(battle: Node) -> Dictionary:
 	return out
 
 
-## The hit points `unit`'s living men hold between them.
-func _hp_total(unit: Unit) -> float:
-	var total: float = 0.0
-	for hp in unit._sim_soldier_hp:
-		total += maxf(hp, 0.0)
-	return total
-
-
 ## A clash close enough that the two sides are already engaged (target_enemy set,
 ## state FIGHTING) within a handful of ticks -- disengage_with_sacrifice only acts on a
 ## FIGHTING unit.
@@ -265,7 +257,7 @@ func test_pursuer_is_physically_blocked_by_the_rearguard_while_the_main_body_esc
 		return
 	var rearguard_uid: int = rearguard.uid
 	var initial_rearguard_soldiers: int = rearguard.soldiers
-	var initial_rearguard_hp: float = _hp_total(rearguard)
+	var initial_rearguard_wounds: float = rearguard._melee_wounds_taken
 
 	# Track across the rearguard's whole lifetime (measured ~120 ticks from the dispatch
 	# default; capped well past it in case a retune lengthens it). Measured under the
@@ -286,11 +278,13 @@ func test_pursuer_is_physically_blocked_by_the_rearguard_while_the_main_body_esc
 			break   # destroyed or timed out -- the proof window is over
 		if pursuer.target_enemy == rearguard:
 			pursuer_targeted_rearguard = true
-		# A blow landing is the evidence, not a man falling: when the first man dies is
-		# chance, and a small change to how two of the pursuer's men part moves every
-		# later blow (a closing pair's stop split by how firmly each man is held).
+		# A melee blow landing is the evidence, not a man falling, and not collision damage
+		# from a shove (Unit._melee_wounds_taken counts melee wounds alone): when the first
+		# man dies is chance, and a small change to how two of the pursuer's men part moves
+		# every later blow (a closing pair's stop split by how firmly each man is held).
+		# FIRSTDEATH
 		if rearguard.soldiers < initial_rearguard_soldiers \
-				or _hp_total(rearguard) < initial_rearguard_hp:
+				or rearguard._melee_wounds_taken > initial_rearguard_wounds:
 			rearguard_took_casualties = true
 		worst_advance = maxf(worst_advance,
 				pursuer.position.distance_to(pursuer_start))

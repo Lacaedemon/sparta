@@ -366,8 +366,10 @@ static func _strike(attacker: Unit, ai: int, my_prof: Dictionary, defender: Unit
 	# (SoldierCombat.capped_knockback_velocity) -- a pile-on in an intermixed press
 	# knocks a man back body-lengths, never launches him across the field.
 	if landed:
-		defender._sim_soldier_hp[target] -= \
+		var wound: float = \
 				SoldierCombat.wound(lethality_a, c, en_prof["armour"], cond_a, is_piercing) * wound_scale
+		defender._sim_soldier_hp[target] -= wound
+		defender._melee_wounds_taken += wound
 	# Going prone: a big enough impulse delivers tipping torque that fells the defender
 	# (docs/combat-model.md "Going prone and getting up" and "Coupling the slide and the fall").
 	# The fall roll is a second seeded draw per striking attacker, ALWAYS drawn (after the
