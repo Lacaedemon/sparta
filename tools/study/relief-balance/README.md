@@ -146,10 +146,10 @@ samples this study produces.
 The last snapshot separates the two cases: a decided battle has at most one team left
 on the field.
 Both the runner and `summarize.py` classify a short seed that way -- DECIDED is kept
-as a complete sample, TRUNCATED is
-dropped/excluded. `run-study.sh` counts the snapshots against the number of
-ticks it asked for, which is what actually catches it, and drops the seed when they
-disagree. `summarize.py` prints each seed's final tick, marks any that falls short, and
+as a complete sample, TRUNCATED is dropped/excluded.
+`run-study.sh` counts the snapshots against the number of ticks it asked for, which is
+what actually catches it, and drops the seed when they disagree.
+`summarize.py` prints each seed's final tick, marks any that falls short, and
 **excludes those rows from every aggregate** -- a warning printed beside a contaminated
 mean is worse than no warning, since it reads as a caveat while the number under it is
 still wrong.
