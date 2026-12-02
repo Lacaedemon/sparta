@@ -1175,8 +1175,9 @@ static func with_contact(vel: Vector2, shove: Vector2, cap: float) -> Vector2:
 ## slots, is pushed apart along its axis by depth of overlap, each man's push bounded at
 ## `push_speed`. A pair inside the contact band (STANDOFF_CONTACT_SEP_FRAC of `min_sep`) that is
 ## still closing, at least one of whom is off his place (`off_place`), has its closing stopped
-## as well, half by each man, each man's stopping bounded at `stop_cap`. The rule is the pair's
-## own, decided by where the two stand and how they move.
+## as well, half by each man, or all by one when the other cannot give way (SoldierGiveWay), each
+## man's stopping bounded at `stop_cap`. The rule is the pair's own, decided by where the two
+## stand and how they move.
 static func _standoff_pairs(unit: Unit, n: int, is_engaged: PackedByteArray,
 		is_settled: PackedByteArray, off_place: PackedByteArray, min_sep: float,
 		push_speed: float, stop_cap: float) -> PackedVector2Array:
@@ -1209,6 +1210,12 @@ static func _standoff_pairs(unit: Unit, n: int, is_engaged: PackedByteArray,
 	var min_sep_sq: float = min_sep * min_sep
 	var inv_min_sep: float = 1.0 / min_sep
 	var has_vel: bool = unit._sim_body_vel.size() == n
+	# The bodies each man touches (unit vectors toward them, within min_sep) and the closing pairs
+	# whose closing is stopped, settled once every touch is known (SoldierGiveWay).
+	var touching: Dictionary[int, PackedVector2Array] = {}
+	var closing_pairs: Array[Vector2i] = []
+	var closing_axes := PackedVector2Array()
+	var closing_speeds := PackedFloat64Array()
 
 	for i in range(n):
 		if i < unit._sim_soldier_hp.size() and unit._sim_soldier_hp[i] <= 0.0:
@@ -1249,19 +1256,47 @@ static func _standoff_pairs(unit: Unit, n: int, is_engaged: PackedByteArray,
 						# direction is fixed; push/reaction below stays equal-and-opposite.
 						axis = -Vector2.RIGHT.rotated(angle)
 					var push: Vector2 = axis * (max_sep_speed * overlap)
+					if not touching.has(i):
+						touching[i] = PackedVector2Array()
+					if not touching.has(j):
+						touching[j] = PackedVector2Array()
+					touching[i].append(-axis)
+					touching[j].append(axis)
 					# Inside the contact band a pair one of whom is off his place (`off_place`)
-					# and that is still closing has its closing stopped too: each takes half of
-					# the speed at which the two are still walking into each other. Motion
+					# and that is still closing has its closing stopped too, below. Motion
 					# across the axis is left alone, so the two still slide round each other.
-					var stop := Vector2.ZERO
 					if d < contact_sep and has_vel and (off_place[i] == 1 or off_place[j] == 1):
 						var closing: float = (unit._sim_body_vel[j] - unit._sim_body_vel[i]).dot(axis)
 						if closing > 0.0:
-							stop = axis * (closing * 0.5)
-					stop_vel[i] += stop
-					stop_vel[j] -= stop
+							closing_pairs.append(Vector2i(i, j))
+							closing_axes.append(axis)
+							closing_speeds.append(closing)
 					sep_vel[i] += push
 					sep_vel[j] -= push
+
+	# Each closing pair's closing is stopped, half by each man; a man who cannot give way along
+	# the axis this tick (SoldierGiveWay.held: a body he touches, or terrain, that way) takes none
+	# of it and the other man all of it. Both held, they split it as before.
+	# TODO(#1999): the closing is read off each man's stored drive (_sim_body_vel), not his motion;
+	# the stop starts only inside the contact band; and two men both held still split it.
+	var grown: Array[Rect2] = []
+	if PathField.active != null and PathField.active.has_block_terrain():
+		grown = PathField.active.grown_block_rects(unit.soldier_body_radius())
+	for k in range(closing_pairs.size()):
+		var i: int = closing_pairs[k].x
+		var j: int = closing_pairs[k].y
+		var axis: Vector2 = closing_axes[k]
+		var held_i: bool = SoldierGiveWay.held(unit._sim_soldier_pos[i], axis,
+				touching.get(i, PackedVector2Array()), grown)
+		var held_j: bool = SoldierGiveWay.held(unit._sim_soldier_pos[j], -axis,
+				touching.get(j, PackedVector2Array()), grown)
+		var share_i: float = 0.5
+		if held_i and not held_j:
+			share_i = 0.0
+		elif held_j and not held_i:
+			share_i = 1.0
+		stop_vel[i] += axis * (closing_speeds[k] * share_i)
+		stop_vel[j] -= axis * (closing_speeds[k] * (1.0 - share_i))
 
 	# Bound each man's push and his stopping, each to its own cap:
 	var max_sep_sq: float = max_sep_speed * max_sep_speed
