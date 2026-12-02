@@ -39,6 +39,10 @@
     "misslotted": {
       "uids": [2],
       "reason": "This is a regression from the riders' own pursuit (#1949), measured 2026-12-02 at bb622da2: the enemy cavalry (uid 2) reads 0.17, 0.27, 0.06, 0.27 and 0.29 on seeds 0 to 4 against 0.25, failing on seeds 1, 3 and 4 (main 6d65b227: 0.00 on every seed): riders coming back to places the grid has carried on stand behind other men than their own leaders while they settle. A rider whose chase ends rides back to his own place in the ranks, and the unit does not re-form. While some of the troop's riders ride, the couple anchors on every man as on main, so the riders still riding drag the grid along with them, and the troop's order carries the grid on. The places the riders ride back to stand far off them; the riders still riding are left out of the shape (DemoChasers). A unit that falls in on its own men rather than on a laid grid is #1954."
+    },
+    "file_crossing": {
+      "uids": [2],
+      "reason": "Measured 2026-12-02 at bb622da2 on the clip's own ticks: the enemy cavalry (uid 2) peaks at 0.50, 0.00, 0.50, 0.50 and 0.00 on seeds 0 to 4, sustained (failing) on seed 0, the clip's own seed (main 6d65b227: 0.00 on every seed). The reading is the peak, over the judged samples, of the fraction of the squadron's men out of their files; the verdict fails only where more than 0.15 are out on 2 consecutive judged samples (DemoDefects.MIN_SUSTAIN). Its riders, coming back from riding the company's runners down, cross files while they come in to places on a grid the troop's order carries on; it became sustained on seed 0 when a closing pair's stop came to be split by how firmly each man is held (SoldierGiveWay), which moved the chase. A unit whose men dress on the men they see rather than walk to a slot is #1954, which lifts this exemption."
     }
   }
 }

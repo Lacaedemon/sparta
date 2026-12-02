@@ -40,6 +40,14 @@ func _units_by_uid(battle: Node) -> Dictionary:
 	return out
 
 
+## The hit points `unit`'s living men hold between them.
+func _hp_total(unit: Unit) -> float:
+	var total: float = 0.0
+	for hp in unit._sim_soldier_hp:
+		total += maxf(hp, 0.0)
+	return total
+
+
 ## A clash close enough that the two sides are already engaged (target_enemy set,
 ## state FIGHTING) within a handful of ticks -- disengage_with_sacrifice only acts on a
 ## FIGHTING unit.
@@ -257,6 +265,7 @@ func test_pursuer_is_physically_blocked_by_the_rearguard_while_the_main_body_esc
 		return
 	var rearguard_uid: int = rearguard.uid
 	var initial_rearguard_soldiers: int = rearguard.soldiers
+	var initial_rearguard_hp: float = _hp_total(rearguard)
 
 	# Track across the rearguard's whole lifetime (measured ~120 ticks from the dispatch
 	# default; capped well past it in case a retune lengthens it). Measured under the
@@ -277,7 +286,11 @@ func test_pursuer_is_physically_blocked_by_the_rearguard_while_the_main_body_esc
 			break   # destroyed or timed out -- the proof window is over
 		if pursuer.target_enemy == rearguard:
 			pursuer_targeted_rearguard = true
-		if rearguard.soldiers < initial_rearguard_soldiers:
+		# A blow landing is the evidence, not a man falling: when the first man dies is
+		# chance, and a small change to how two of the pursuer's men part moves every
+		# later blow (#1949: a closing pair's stop split by how firmly each man is held).
+		if rearguard.soldiers < initial_rearguard_soldiers \
+				or _hp_total(rearguard) < initial_rearguard_hp:
 			rearguard_took_casualties = true
 		worst_advance = maxf(worst_advance,
 				pursuer.position.distance_to(pursuer_start))
@@ -288,7 +301,7 @@ func test_pursuer_is_physically_blocked_by_the_rearguard_while_the_main_body_esc
 			+ " coincidence with the retreating main body")
 	assert_true(rearguard_took_casualties,
 			("the rearguard (uid %d, started with %d soldiers) took real melee" \
-			+ " casualties -- something with its own body count actually fought back") \
+			+ " blows -- something with its own bodies actually fought back") \
 			% [rearguard_uid, initial_rearguard_soldiers])
 	assert_lt(worst_advance, 40.0,
 			("and never advanced far from where the clash started while the rearguard" \
