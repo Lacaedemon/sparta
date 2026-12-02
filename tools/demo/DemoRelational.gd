@@ -40,8 +40,10 @@ static func angle(edge_list: Array) -> float:
 ## see (2-D Kabsch over edge vectors) -- his own, and those of the men he follows or dresses on and
 ## of the men who follow or dress on him. It is read from his neighbours alone, never from the
 ## block as a whole: a grid that looks the same half a turn round (a rank centred under the one
-## ahead, say) cannot turn it, since a man's leader still stands ahead of him in his file. NAN for
-## a man no edge reaches. `n` is the number of men.
+## ahead, say) cannot turn it, since a man's leader still stands ahead of him in his file. The
+## window is small, so a man's own edges weigh in it: in a piece of two or three men, a man
+## standing off his place can turn his own frame toward where he stands. NAN for a man no edge
+## reaches. `n` is the number of men.
 static func local_turns(edge_list: Array, n: int) -> PackedFloat32Array:
 	var touching: Array = []
 	var near: Array = []
@@ -109,9 +111,10 @@ static func _behind_wrong_man(pos: Array, i: int, leader: int, turn: float,
 ## men behind another man than their leader, or in the place of their dressing man as he is in
 ## theirs, each read in his own turn (local_turns); men still walking to their places in a drill
 ## are neither judged nor counted. `walking`: how many men are still walking to their places in a
-## drill (the dump's `following`), and so left out. `settled`: the larger of the mean distance from each man to the nearest fitted place
-## of any man and from each place to the nearest man (DemoGridMatch): small for men on the grid
-## whoever stands where, large for men in transit or trailing off the grid.
+## drill (the dump's `following`), and so left out. `settled`: the larger of the mean distance
+## from each man to the nearest fitted place of any man and from each place to the nearest man
+## (DemoGridMatch): small for men on the grid whoever stands where, large for men in transit or
+## trailing off the grid.
 static func read(pos: Array, rel: Dictionary, stand: float, half_width: float) -> Dictionary:
 	var list: Array = edges(pos, rel)
 	if list.is_empty():

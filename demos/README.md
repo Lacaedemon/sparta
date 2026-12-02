@@ -532,7 +532,7 @@ in his rank (`dress`), `-1` for none, with the matching `offsets` and `dress_off
 `following` is 1 for each man of an explicatio or duplicatio drill under way who has not yet taken his place,
 and empty when no drill is under way.
 It is also empty while the drill's flags no longer line up with the men (a casualty taken during the drill);
-the drill ends on that tick (`Unit._advance_explicatio_drill`), so at most the one sample judges every man.
+the drill ends on that tick (`Unit._advance_explicatio_drill`), so at most that one sample judges men still walking to their places.
 A man's place is his identity, so the relational defect metrics below judge the men against these
 men and never against a point of the grid in the world.
 

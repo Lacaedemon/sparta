@@ -670,7 +670,8 @@ func test_a_man_walking_up_between_two_placed_men_of_a_file_puts_neither_behind_
 	assert_eq(int(read["behind_wrong"]), 0, "no placed man stands behind the wrong man")
 	assert_eq(int(read["walking"]), 1, "the walker is counted as left out")
 	rel["following"] = []
-	assert_gt(int(DemoRelational.read(men, rel, SPACING * 0.25, SPACING * 0.5)["behind_wrong"]), 0,
+	var turns: PackedFloat32Array = DemoRelational.local_turns(DemoRelational.edges(men, rel), men.size())
+	assert_true(DemoRelational._behind_wrong_man(men, 18, 12, turns[18], SPACING * 0.5, rel),
 			"precondition: read as placed, he puts 18 behind him")
 
 
