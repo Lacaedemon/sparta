@@ -703,10 +703,12 @@ The verdict reports the most men left out at any sample (`walking_max`) and at t
 A sample with no man judged holds no reading: it reads neither 0 nor ends a run of failing samples around it.
 Judging a man by what the drill gives him while he is still in it needs the drill's own offsets and front,
 which the dump does not carry (#2007).
-So a drill still under way at the clip's last sample fails its own verdict, `drill_unfinished`,
+So a drill stalled at the clip's last sample fails its own verdict, `drill_stalled`,
 whose worst is the number of men still following:
-a drill that stalls with its men out of place cannot pass unread,
-and a clip that holds a drill short on purpose (against terrain, say) exempts it with its reason.
+it fails when men still follow at the last sample and not one of them took his place since the sample before.
+A drill that stalls with its men out of place cannot pass unread.
+A drill still under way, its men taking their places sample by sample, passes: the clip only stopped sampling early.
+A clip that holds a drill short on purpose (against terrain, say) exempts it with its reason.
 It is only judged while the men stand on the grid whoever stands where
 (each man near some place, each place near some man) and still among themselves,
 so a scramble, a block with every file reversed or a single rank traded in places is read,

@@ -739,10 +739,17 @@ func test_a_sample_with_every_man_still_walking_holds_no_reading_and_the_walkers
 	assert_true(bool(verdict["pass"]), "with no man judged, nothing is read")
 	assert_eq(int(verdict["walking_max"]), 24, "every man left out is reported")
 	assert_eq(int(verdict["walking_last"]), 24, "still so at the last sample: the drill never ended")
-	var unfinished: Dictionary = _verdict(DemoDefects.analyze([_drill_snap(0, men, slots, all),
-			_drill_snap(30, men, slots, all), _drill_snap(60, men, slots, all)]), "drill_unfinished")
-	assert_false(bool(unfinished["pass"]), "a drill still under way at the clip's end fails, not passes unread")
-	assert_eq(int(unfinished["worst"]), 24, "naming the men still following")
+	var stalled: Dictionary = _verdict(DemoDefects.analyze([_drill_snap(0, men, slots, all),
+			_drill_snap(30, men, slots, all), _drill_snap(60, men, slots, all)]), "drill_stalled")
+	assert_false(bool(stalled["pass"]), "a drill no man of which has moved on by the clip's end fails, not passes unread")
+	assert_eq(int(stalled["worst"]), 24, "naming the men still following")
+	# The same drill with its men taking their places sample by sample is under way, not stalled:
+	# the clip only stopped sampling before it ended.
+	var fewer: Array = all.duplicate()
+	for i in range(12):
+		fewer[i] = 0
+	assert_true(bool(_verdict(DemoDefects.analyze([_drill_snap(0, men, slots, all), _drill_snap(30, men, slots, all),
+			_drill_snap(60, men, slots, fewer)]), "drill_stalled")["pass"]), "a drill still moving on passes")
 	# Traded men on both sides of a sample where every man walks: that sample holds no reading, so
 	# it neither reads 0 nor breaks the run of the two around it.
 	var none: Array = []
@@ -752,7 +759,7 @@ func test_a_sample_with_every_man_still_walking_holds_no_reading_and_the_walkers
 			_drill_snap(60, men, slots, none)]), "misslotted")
 	assert_false(bool(verdict["pass"]), "the misslot sustains across the sample with nothing to read")
 	assert_true(bool(_verdict(DemoDefects.analyze([_drill_snap(0, men, slots, none), _drill_snap(30, men, slots, all),
-			_drill_snap(60, men, slots, none)]), "drill_unfinished")["pass"]), "a drill over by the last sample passes")
+			_drill_snap(60, men, slots, none)]), "drill_stalled")["pass"]), "a drill over by the last sample passes")
 
 
 func test_a_masked_sample_ends_a_run_even_when_it_holds_no_reading() -> void:

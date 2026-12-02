@@ -743,12 +743,17 @@ static func _unit_verdicts(uid: int, s: Dictionary) -> Array:
 			push_warning("DemoDefects: uid %d has %d sample(s) with relations but no slot_grid front; misslotted cannot read a part of the block turned round in place there" % [
 					uid, int(misslot["front_missing"])])
 		out.append(misslot)
-		# A drill under way at the last sample: its men still following are left out of misslotted,
-		# so a drill that stalls with them out of place would pass unread. It fails here instead,
-		# naming how many still follow; a clip that holds a drill short on purpose (terrain, say)
-		# exempts it with its reason.
-		var following_last: int = int(s["following_men"][-1]) if not s["following_men"].is_empty() else 0
-		out.append({"uid": uid, "metric": "drill_unfinished", "pass": following_last == 0,
+		# A drill stalled at the last sample: men still following, and not one of them has taken his
+		# place since the sample before. Its men are left out of misslotted, so a drill that stalls
+		# with them out of place would pass unread; it fails here instead, naming how many still
+		# follow. A drill still under way, its men taking their places sample by sample, passes: the
+		# clip only stopped sampling before it ended. A clip that holds a drill short on purpose
+		# (against terrain, say) exempts it with its reason.
+		var fm: Array = s["following_men"]
+		var following_last: int = int(fm[-1]) if not fm.is_empty() else 0
+		var following_before: int = int(fm[-2]) if fm.size() >= 2 else following_last
+		out.append({"uid": uid, "metric": "drill_stalled",
+				"pass": following_last == 0 or following_last < following_before,
 				"worst": following_last, "threshold": 0})
 
 	# Facing whipsaw while marching.
@@ -1265,7 +1270,7 @@ static func check_expectations(expects: Array, snapshots: Array) -> Array:
 ## keyed on any other name (a retired metric, a typo) forgives nothing and would sit unnoticed.
 const EXEMPTABLE_METRICS: Array[String] = [
 	"blob", "overlap", "follow_error", "misslotted", "facing_whipsaw", "facing_flutter",
-	"superphysical_speed", "path_crossing", "file_crossing", "drill_unfinished",
+	"superphysical_speed", "path_crossing", "file_crossing", "drill_stalled",
 ]
 
 
