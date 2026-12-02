@@ -122,7 +122,8 @@ army plan, while team 0's delegated group has no General and waits for contact (
 deliberately stands none up for team 0), so the two sides' behaviour differs by
 construction even on identical rosters and ground. Check the mirror arm's own margin
 before reading anything into any other number, and treat a non-zero mean there as the
-setup's floor of asymmetry rather than as a finding. A pre-versus-post comparison is
+setup's floor of asymmetry rather than as a finding.
+A pre-versus-post comparison is
 unaffected -- the same asymmetry sits on both sides and cancels -- but **no single-arm
 margin from this setup means anything**, and neither does a single-arm survivor count.
 
@@ -141,7 +142,8 @@ would bias the study.** A battle that ends decisively freezes `Battle`'s tick co
 so dumping stops at the moment of victory and the seed arrives short -- mechanically
 identical to a wall-clock truncation. Decisiveness correlates with the very quantities
 under study, so excluding those seeds would select against the most informative
-samples the setup produces. The last snapshot separates the two cases: a decided
+samples the setup produces.
+The last snapshot separates the two cases: a decided
 battle has at most one team left on the field. Both the runner and `summarize.py`
 classify a short seed that way -- DECIDED is kept as a complete sample, TRUNCATED is
 dropped/excluded. `run-study.sh` counts the snapshots against the number of
