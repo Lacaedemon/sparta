@@ -345,6 +345,11 @@ func test_a_man_is_seen_settled_only_from_his_body_and_the_deal() -> void:
 			"pinned": PackedByteArray([1, 0, 1])}
 	assert_eq(ExplicatioSettled.men(leaders, head, pinned, 3), PackedByteArray([1, 0, 1]),
 		"rock or another regiment holds a man short however little he has moved, jostled or not")
+	var led := {"at_rest": PackedByteArray([1, 1, 1]), "moved": PackedByteArray([1, 1, 1]),
+			"blocked": PackedByteArray([0, 0, 0]), "placed": PackedByteArray([1, 1, 1]),
+			"word": PackedByteArray([0, 0, 0])}
+	assert_eq(ExplicatioSettled.men(leaders, PackedByteArray([0, 1, 0]), led, 3)[1], 0,
+		"a file leader gone and now on his place still waits for the word of the man he dresses on")
 	var unheard := {"at_rest": PackedByteArray([1, 1, 1]), "moved": PackedByteArray([0, 0, 0]),
 			"blocked": PackedByteArray([0, 0, 0]), "placed": PackedByteArray([1, 1, 1]),
 			"word": PackedByteArray([1])}
@@ -1098,10 +1103,14 @@ func test_files_first_leaders_the_rock_stops_at_once_still_let_their_files_go() 
 			left = t
 			break
 	assert_gt(waited, 0, "precondition: men waited in their files")
-	var stuck: int = 0   # file leaders the rock stopped within a body radius of their ground
-	for i in range(u.soldiers):
-		if u._sim_soldier_rank[i] == 0 and start.size() == u.soldiers \
-				and u._sim_soldier_pos[i].distance_to(start[i]) <= r:
+	# File leaders, not the guide's, the rock stopped off their places within a body radius of
+	# their ground.
+	var stuck: int = 0
+	var places: PackedVector2Array = u._explicatio_places
+	for i in range(u.soldiers if places.size() == u.soldiers else 0):
+		if u._sim_soldier_rank[i] == 0 and u._sim_soldier_file[i] != u._explicatio_stand_file \
+				and start.size() == u.soldiers and u._sim_soldier_pos[i].distance_to(start[i]) <= r \
+				and u._sim_soldier_pos[i].distance_to(places[i]) > Unit.REFORM_SETTLE_EPS:
 			stuck += 1
 	assert_gt(stuck, 0, "precondition: a file leader stopped within a body radius of his ground")
 	assert_gte(left, 0, "every man who waited in his file has gone on")

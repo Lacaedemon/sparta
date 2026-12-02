@@ -12,9 +12,10 @@ class_name ExplicatioSettled
 ## - he is held short of his place by what no man of the drill can move ("pinned": rock his way
 ##   runs into, or, at rest, a body of another regiment against him), however far he has gone,
 ##   so a leader the rock or a press holds from the first tick still lets his file go; or
-## - he is at rest and either the leader of his file (`is_head`), gone from where he stood when
-##   the drill began ("moved") and held short of his place, or a man with a man of another old
-##   file standing in his way, gone from his own ground ("blocked", body_in_way).
+## - he is at rest short of his place and either the leader of his file (`is_head`), gone from
+##   where he stood when the drill began ("moved"), or a man with a man of another old file
+##   standing in his way, gone from his own ground ("blocked", body_in_way). On his place he needs
+##   the word, leader or not.
 ## Sight alone cannot tell a man settled on his place from one trailing at a rank pitch, which is
 ## his place too, so the word passes back man by man, a tick each: the sim's inference. Aelian 35
 ## (Tactiks, 1616, p. 143) and Asclepiodotus 12.10-11 give commands by voice, visible sign and
@@ -39,7 +40,7 @@ static func men(leaders: PackedInt32Array, is_head: PackedByteArray, seen: Dicti
 	for i in range(n):
 		var j: int = leaders[i]
 		var told: bool = j < 0 or (j < n and word.size() == n and word[j] == 1)
-		var held: bool = (moved[i] == 1 and is_head[i] == 1) or blocked[i] == 1
+		var held: bool = placed[i] == 0 and ((moved[i] == 1 and is_head[i] == 1) or blocked[i] == 1)
 		if (pinned.size() == n and pinned[i] == 1) \
 				or (at_rest[i] == 1 and ((placed[i] == 1 and told) or held)):
 			out[i] = 1
