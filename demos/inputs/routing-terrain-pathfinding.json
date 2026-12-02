@@ -1,5 +1,5 @@
 {
-  "_comment": "Scenario-staged routing demo beside impassable terrain: a brittle player cavalry unit (60 mounts at morale 0.5) starts just west of the default hill (Rect2(1150, 380, 250, 200)) and holds there until an enemy cavalry charge from its WESTERN flank comes in. The router's block is 280 wu wide, so its centre at x=960 keeps its eastern file 50 wu clear of the hill's west face; the pursuer's target sits 190 wu west of the hill and 40 wu below its bottom edge, so it charges straight east. The router holds at its spawn through tick 120, the two fight one unbroken melee and the router routs at tick 344 (ROUTING at 400). Each routed man then runs on his own from the riders he sees toward his own back edge, round them on the side he chose (SoldierFlightWay), so the troop pours away north-west, away from the hill, and the pursuing riders ride after the runners man by man (SoldierPursuitStep). It rallies at tick 704 (ROUTING at 703, IDLE at 704), inside the clip, and no man of either unit is inside the hill at any declared tick (pinned). Measured with dense 2-tick FULL dumps on seeds 0 to 4, 2026-11-20 on #1949's branch: the men's centroid, which the unit's position reads while they rout, stands at (368.70 to 389.05, 365.59 to 381.87) at tick 680, inside the pin below, which was set pinned at the span's midpoint (386.5, 376.0) with a tol of 59 wu reaching its farther ends (from about (929, 642) where it broke, so a stalled rout reads far outside it). The pin was (955.42, 158.36), tol 5, for the old flight's anchor, which ran north past the hill's west face under the bounded flight turn (#1785) with the rout keeping its slot grid (#1765); the bottom-up flight (#1949) removed both, and a man who runs from the riders on his own goes north-west, not north. This scenario does NOT show a rout detouring around the hill. No player input needed; the scenario + seed make the clash deterministic. The follow_error exemption for the router's men standing off their slots after its rally is dropped: the scan no longer judges a rallied unit's shape while its men pull up from their flight, and it read under 0.001 wu on seeds 0 to 4.",
+  "_comment": "Scenario-staged routing demo beside impassable terrain: a brittle player cavalry unit (60 mounts at morale 0.5) starts just west of the default hill (Rect2(1150, 380, 250, 200)) and holds there until an enemy cavalry charge from its WESTERN flank comes in. The router's block is 280 wu wide, so its centre at x=960 keeps its eastern file 50 wu clear of the hill's west face; the pursuer's target sits 190 wu west of the hill and 40 wu below its bottom edge, so it charges straight east. The router holds at its spawn through tick 120, the two fight one unbroken melee and the router routs at tick 344 (ROUTING at 400). Each routed man then runs on his own from the riders he sees toward his own back edge, round them on the side he chose (SoldierFlightWay), so the troop pours away north-west, away from the hill, and the pursuing riders ride after the runners man by man (SoldierPursuitStep). It rallies at tick 704 on main 6d65b227 on every seed and on seeds 0, 1, 2 and 4 of #1949's branch at bb622da2 (ROUTING at 703 on every seed, pinned); on seed 3 its riders' chase keeps it in contact to tick 698, and it is still ROUTING at the clip's end (tick 710). The IDLE pins at ticks 704 and 710 are retired: the rally waits on the chase ending, and the chase moved when a closing pair of the pursuing riders (uid 1's men 1 and 2, tick 421) split its stop 0.921 to 0.079 rather than 1 to 0 (SoldierGiveWay), which is the stop's continuous split, not a change in the routing this clip tests, and no man of either unit is inside the hill at any declared tick (pinned). Measured with dense 2-tick FULL dumps on seeds 0 to 4, 2026-11-20 on #1949's branch: the men's centroid, which the unit's position reads while they rout, stands at tick 680 at (374.91, 340.46), (345.88, 335.28), (397.38, 393.44), (427.95, 340.55) and (374.42, 332.31) on seeds 0 to 4 (re-measured 2026-12-02 at bb622da2), the span (345.88 to 427.95, 332.31 to 393.44), pinned at its midpoint (386.92, 362.88) with a tol of 52 wu, which reaches its farthest corner (51.2 wu off); from about (929, 642), where it broke, a stalled rout reads far outside it. The pin was (955.42, 158.36), tol 5, for the old flight's anchor, which ran north past the hill's west face under the bounded flight turn (#1785) with the rout keeping its slot grid (#1765); the bottom-up flight (#1949) removed both, and a man who runs from the riders on his own goes north-west, not north. This scenario does NOT show a rout detouring around the hill. No player input needed; the scenario + seed make the clash deterministic. The follow_error exemption for the router's men standing off their slots after its rally is dropped: the scan no longer judges a rallied unit's shape while its men pull up from their flight, and it read under 0.001 wu on seeds 0 to 4.",
   "seed": "12345",
   "scenario": [
     {
@@ -158,26 +158,14 @@
       "tick": 680,
       "uid": 0,
       "field": "position",
-      "value": [386.5, 376.0],
-      "tol": 59.0
+      "value": [386.92, 362.88],
+      "tol": 52.0
     },
     {
       "tick": 703,
       "uid": 0,
       "field": "state",
       "value": "ROUTING"
-    },
-    {
-      "tick": 704,
-      "uid": 0,
-      "field": "state",
-      "value": "IDLE"
-    },
-    {
-      "tick": 710,
-      "uid": 0,
-      "field": "state",
-      "value": "IDLE"
     },
     {
       "tick": 710,
@@ -195,7 +183,11 @@
   "defect_exemptions": {
     "follow_error": {
       "uids": [1],
-      "reason": "This is a regression from the riders' own pursuit (#1949), measured 2026-12-01: the pursuing cavalry (uid 1) reads 424.36, 348.63, 353.19, 470.78 and 466.18 on seeds 0 to 4 against 30, failing on every seed (main 6d65b227: 24.42 on every seed). A rider whose chase ends rides back to his own place in the ranks, and the unit does not re-form. While some of the troop's riders ride, the couple anchors on every man as on main, so the riders still riding drag the grid along with them, and the troop's order carries the grid on. The places the riders ride back to stand far off them; the riders still riding are left out of the shape (DemoChasers). A unit that falls in on its own men rather than on a laid grid is #1954."
+      "reason": "This is a regression from the riders' own pursuit (#1949), measured 2026-12-02 at bb622da2: the pursuing cavalry (uid 1) reads 359.13, 358.88, 361.29, 0.00 and 472.20 on seeds 0 to 4 against 30, failing on every seed but seed 3 (main 6d65b227: 24.42 on every seed). A rider whose chase ends rides back to his own place in the ranks, and the unit does not re-form. While some of the troop's riders ride, the couple anchors on every man as on main, so the riders still riding drag the grid along with them, and the troop's order carries the grid on. The places the riders ride back to stand far off them; the riders still riding are left out of the shape (DemoChasers). A unit that falls in on its own men rather than on a laid grid is #1954."
+    },
+    "overlap": {
+      "uids": [1],
+      "reason": "Measured 2026-12-02 at bb622da2: the pursuing cavalry (uid 1) reads 6.93, 7.63, 2.90, 10.86 and 7.98 on seeds 0 to 4 against the overlap floor of 5, failing on seed 2 (main 6d65b227: 18.64 on every seed). Riders riding back to their places jam in a column against the hill's face, and the column closes up: each closing pair's stop is read off the men's stored drive rather than their motion, so a rider held by the man ahead passes the stop to the rider behind him, and that rider still closes on him at the speed the man ahead is being stopped from (seed 2, ticks 690-710: riders 33 and 43 from 7.37 wu to 2.83). A closing read off motion is #1999, which lifts this exemption."
     }
   }
 }

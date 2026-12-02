@@ -1301,6 +1301,15 @@ func test_derived_men_x_extent_reads_the_men_alone() -> void:
 	assert_null(DemoDefects.derived_field(u, "men_x_extent"), "no men is uncheckable")
 
 
+func test_derived_men_hp_total_sums_the_living_mens_hit_points() -> void:
+	var u: Dictionary = _derived_record([[0.0, 0.0], [10.0, 0.0], [20.0, 0.0]], [])
+	u["soldiers_full"]["hp"] = [110.0, 36.84, 5.5]
+	assert_eq(DemoDefects.derived_field(u, "men_hp_total"), 152.3,
+			"every living man's hit points, to 0.1: the unit has taken blows before any man falls")
+	u["soldiers_full"]["hp"] = []
+	assert_null(DemoDefects.derived_field(u, "men_hp_total"), "no hit points is uncheckable")
+
+
 func test_derived_slot_excess_measures_an_outside_man_from_the_block_edge() -> void:
 	# A narrowing: the man at x 40 stands outside the new block (half-width 10), so his walk in
 	# to its near edge is not excess; the man at the centre stepping out to -10 is.

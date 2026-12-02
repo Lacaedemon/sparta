@@ -959,7 +959,7 @@ static func _is_bound_value(v) -> bool:
 const DERIVED_FIELDS: Array[String] = [
 	"slots_across_centreline", "slot_lateral_excess", "slots_beyond_flanks", "grid_off_heading",
 	"slot_distance_max", "pairs_within_body_radius", "front_rank_line", "men_facing_about",
-	"men_x_extent",
+	"men_x_extent", "men_hp_total",
 ]
 
 
@@ -1007,6 +1007,10 @@ const DERIVED_FIELDS: Array[String] = [
 ## - men_x_extent: [farthest west, farthest east] the unit's men stand along the world x axis, in
 ##   world units to 0.1, read off their bodies alone, so a rout with no slots reads it: a squadron
 ##   that has run round both sides of a block has men west of its west end and east of its east.
+## - men_hp_total: the hit points the unit's living men have left between them
+##   (soldiers_full.hp), to 0.1: below the unit's full strength once any blow has landed, whether
+##   or not a man has fallen yet, so a claim that a unit took damage does not hang on when the
+##   first man dies.
 ## - men_facing_about: how many of the unit's men face more than a right angle off its heading,
 ##   read off each man's own facing (soldiers_full.facing): the men of a countermarch on their way
 ##   back (DuplicatioMarch). An exact count.
@@ -1028,6 +1032,14 @@ static func derived_field(u: Dictionary, field: String):
 			return null
 		var xs: Array = pos.map(func(q: Array) -> float: return float(q[0]))
 		return [snappedf(xs.min(), 0.1), snappedf(xs.max(), 0.1)]
+	if field == "men_hp_total":
+		var hp: Array = full.get("hp", [])
+		if hp.is_empty():
+			return null
+		var total: float = 0.0
+		for h in hp:
+			total += float(h)
+		return snappedf(total, 0.1)
 	var slots: Array = full.get("slots", [])
 	# Nothing to measure, or bodies and slots out of step (a dump taken while the body layer
 	# lags the headcount): a claim about either would pass on nothing, so it is uncheckable.
