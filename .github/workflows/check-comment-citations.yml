@@ -68,4 +68,3 @@ jobs:
         # way `lint` runs over the whole tracked *.gd tree. No Godot needed, so this
         # job (already Godot-free) is the natural home for it.
         run: tools/check.sh shell_tests
-
