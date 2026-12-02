@@ -1928,9 +1928,6 @@ var _block_extent: float = RADIUS       # block half-size; sizes the ring/halo/b
 # one -- see _move_to()'s own doc comment). Never read by production code; incrementing
 # an int is cheap enough to leave live rather than gate behind a build flag.
 var _formation_slots_call_count: int = 0
-# Instrumentation, read only by tests: the hit points melee blows have taken off this unit's men
-# (SoldierMelee), apart from collision damage, so a test can tell a melee wound from a shove.
-var _melee_wounds_taken: float = 0.0
 # Test-only instrumentation, same contract as _formation_slots_call_count above: counts
 # _relief_swap_partner()'s whole-group reverse scans, so a test can check that the
 # scan is skipped when no link-arming order is live.

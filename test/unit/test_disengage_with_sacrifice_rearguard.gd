@@ -257,7 +257,6 @@ func test_pursuer_is_physically_blocked_by_the_rearguard_while_the_main_body_esc
 		return
 	var rearguard_uid: int = rearguard.uid
 	var initial_rearguard_soldiers: int = rearguard.soldiers
-	var initial_rearguard_wounds: float = rearguard._melee_wounds_taken
 
 	# Track across the rearguard's whole lifetime (measured ~120 ticks from the dispatch
 	# default; capped well past it in case a retune lengthens it). Measured under the
@@ -278,15 +277,7 @@ func test_pursuer_is_physically_blocked_by_the_rearguard_while_the_main_body_esc
 			break   # destroyed or timed out -- the proof window is over
 		if pursuer.target_enemy == rearguard:
 			pursuer_targeted_rearguard = true
-		# A melee blow landing is the evidence, not a man falling, and not collision damage
-		# from a shove (Unit._melee_wounds_taken counts melee wounds alone): when the first
-		# man dies is chance, and a small change to how two of the pursuer's men part moves
-		# every later blow (a closing pair's stop split by how firmly each man is held).
-		# Measured 2026-12-02 with this test's seed: on main 6d65b227 the first rearguard man
-		# dies 71 ticks after the order; on #1949's branch at 9b05489f melee blows land on the
-		# rearguard but no man of it dies in its lifetime.
-		if rearguard.soldiers < initial_rearguard_soldiers \
-				or rearguard._melee_wounds_taken > initial_rearguard_wounds:
+		if rearguard.soldiers < initial_rearguard_soldiers:
 			rearguard_took_casualties = true
 		worst_advance = maxf(worst_advance,
 				pursuer.position.distance_to(pursuer_start))
@@ -297,7 +288,7 @@ func test_pursuer_is_physically_blocked_by_the_rearguard_while_the_main_body_esc
 			+ " coincidence with the retreating main body")
 	assert_true(rearguard_took_casualties,
 			("the rearguard (uid %d, started with %d soldiers) took real melee" \
-			+ " blows -- something with its own bodies actually fought back") \
+			+ " casualties -- something with its own body count actually fought back") \
 			% [rearguard_uid, initial_rearguard_soldiers])
 	assert_lt(worst_advance, 40.0,
 			("and never advanced far from where the clash started while the rearguard" \
