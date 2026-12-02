@@ -6586,10 +6586,10 @@ func _begin_explicatio(dealt: Dictionary, old_files: int, held_flank: int, drill
 ## hold (ExplicatioSettled.men), each man's place read from the deal (explicatio_follow_plan) before
 ## anyone is held in his file: "at_rest" (_explicatio_rest); "moved", over a
 ## body radius from where he stood when the drill began (_explicatio_start); "placed", within
-## REFORM_SETTLE_EPS of his place; "blocked", at rest off it, touched by a body of another
-## regiment on the last tick (_explicatio_last_tick's "touched"), or with rock or a man of another
-## old file directly in his way to it (ExplicatioSettled.body_in_way). No man's drill state is
-## read.
+## REFORM_SETTLE_EPS of his place; "pinned", off it with rock directly in his way to it, or at
+## rest off it touched by a body of another regiment on the last tick (_explicatio_last_tick's
+## "touched"); "blocked", at rest off it with a man of another old file, gone from his own starting
+## ground, directly in his way to it (ExplicatioSettled.body_in_way). No man's drill state is read.
 func _explicatio_seen(count: int) -> Dictionary:
 	var plan: Dictionary = UnitFormation.explicatio_follow_plan(_sim_soldier_file,
 			_sim_soldier_rank, _sim_soldier_role, _explicatio_lane_split, _explicatio_stand_file,
@@ -6612,25 +6612,30 @@ func _explicatio_seen(count: int) -> Dictionary:
 	for j in range(count):
 		old_files.append(_sim_soldier_file[j] >> 1)
 	var touched: PackedByteArray = _explicatio_last_tick()["touched"]
-	for j in range(count if own.size() == count else 0):
-		var foreign: bool = touched.size() == count and touched[j] == 1
-		var to_place: Vector2 = own[j] - bodies[j]
-		placed[j] = 1 if to_place.length() <= REFORM_SETTLE_EPS else 0
-		if placed[j] == 1 or at_rest[j] == 0:
-			continue
-		var way: Vector2 = to_place.normalized()
-		if foreign:
-			blocked[j] = 1   # a body of another regiment against him
-		elif field != null and field.has_block_terrain() and field.is_blocked(bodies[j] + way * r, r):
-			blocked[j] = 1   # rock directly in his way
-		elif ExplicatioSettled.body_in_way(j, own[j], bodies, old_files, r, REFORM_SETTLE_EPS):
-			blocked[j] = 1
+	var pinned := PackedByteArray()
+	pinned.resize(count)
 	var moved := PackedByteArray()
 	moved.resize(count)
 	if _explicatio_start.size() == count:
 		for j in range(count):
 			moved[j] = 1 if bodies[j].distance_to(_explicatio_start[j]) > r else 0
-	return {"at_rest": at_rest, "moved": moved, "blocked": blocked, "placed": placed}
+	for j in range(count if own.size() == count else 0):
+		var to_place: Vector2 = own[j] - bodies[j]
+		placed[j] = 1 if to_place.length() <= REFORM_SETTLE_EPS else 0
+		if placed[j] == 1:
+			continue
+		var way: Vector2 = to_place.normalized()
+		if field != null and field.has_block_terrain() and field.is_blocked(bodies[j] + way * r, r):
+			pinned[j] = 1   # rock directly in his way: however he jostles on it, he goes no further
+		elif at_rest[j] == 0:
+			continue
+		elif touched.size() == count and touched[j] == 1:
+			pinned[j] = 1   # at rest, a body of another regiment against him
+		elif ExplicatioSettled.body_in_way(j, own[j], bodies, old_files, moved, r,
+				REFORM_SETTLE_EPS):
+			blocked[j] = 1
+	return {"at_rest": at_rest, "moved": moved, "blocked": blocked, "placed": placed,
+			"pinned": pinned}
 
 
 ## What the first `count` men's bodies show of whether each stands at rest this tick, the one

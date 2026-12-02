@@ -142,8 +142,19 @@ func _two_old_files() -> Dictionary:
 
 
 ## hold_unopened on `f` (_two_old_files) with the men at `bodies`, `following`, what their
-## bodies show (`seen`, _seen) and `released`.
+## bodies show (`seen`, _seen) and `released`, those readings held for two ticks: the word a man
+## passes back on the first (a man waits on the word passed on the last tick) reaches the man
+## behind him on the second, as when a man has been seen so for a tick. Returns the second.
 func _hold(f: Dictionary, bodies: PackedVector2Array, following: PackedByteArray,
+		seen: Dictionary = {}, released: PackedByteArray = PackedByteArray()) -> Dictionary:
+	var first: Dictionary = _hold_once(f, bodies, following, seen, released)
+	var next: Dictionary = seen.duplicate()
+	next["word"] = first.get("word_passed", PackedByteArray())
+	return _hold_once(f, bodies, following, next, released)
+
+
+## hold_unopened on `f` for one tick (_hold).
+func _hold_once(f: Dictionary, bodies: PackedVector2Array, following: PackedByteArray,
 		seen: Dictionary = {}, released: PackedByteArray = PackedByteArray()) -> Dictionary:
 	var plan: Dictionary = f["plan"]
 	return ExplicatioOpening.hold_unopened(plan.duplicate(true), f["files"], f["ranks"], bodies,
@@ -197,6 +208,25 @@ func test_the_men_of_a_file_not_yet_opened_keep_their_places_in_it() -> void:
 		assert_eq(offsets[i], Vector2(0.0, 9.0), "man %d a rank behind the man ahead" % i)
 	assert_eq((held["guides"] as PackedInt32Array)[5], SoldierFollow.NOT_FOLLOWING,
 		"dressing on nobody's line")
+
+
+## The word a man passes back reaches the man behind him on the next tick: a leader who settles
+## this tick passes it, but the man behind him reads only the word passed on the last tick, so he
+## goes a tick later, never on the tick the man ahead settles (ExplicatioOpening.hold_unopened).
+func test_a_man_goes_the_tick_after_the_man_ahead_settles() -> void:
+	var f: Dictionary = _two_old_files()
+	var following := PackedByteArray([1, 1, 1, 1, 1, 1, 1, 1])
+	var held: Dictionary = _hold_once(f, f["bodies"], following, _seen(8, [0]))
+	assert_eq((held["word_passed"] as PackedByteArray)[0], 1, "the leader settles this tick")
+	assert_eq((held["waiting"] as PackedByteArray)[1], 1,
+		"the man behind him has no word from him yet: he waits")
+	var word: Array = []
+	for i in range(8):
+		if (held["word_passed"] as PackedByteArray)[i] == 1:
+			word.append(i)
+	held = _hold_once(f, f["bodies"], following, _seen(8, [0], [], word))
+	assert_eq((held["waiting"] as PackedByteArray)[1], 0, "the next tick he has it, and goes")
+	assert_eq((held["waiting"] as PackedByteArray)[2], 1, "and the man behind him still waits")
 
 
 ## A man goes once he sees the man ahead of him in his line settle, on his place or held
@@ -275,7 +305,8 @@ func test_the_man_ahead_is_read_the_same_in_any_order() -> void:
 	var plan: Dictionary = UnitFormation.explicatio_follow_plan(files, ranks, roles, 0, 0, 9.0,
 			9.0)
 	var held: Dictionary = ExplicatioOpening.hold_unopened(plan, files, ranks, bodies, facings,
-			0, false, PackedByteArray([1, 1, 1]), _seen(3, [0]), PackedByteArray(), 9.0, 9.0)
+			0, false, PackedByteArray([1, 1, 1]), _seen(3, [0], [], [0]), PackedByteArray(), 9.0,
+			9.0)
 	assert_eq(held["waiting"], PackedByteArray([0, 1, 0]),
 		"the man between goes, the leader placed; the rear man, stored first, waits on him")
 
@@ -283,10 +314,10 @@ func test_the_man_ahead_is_read_the_same_in_any_order() -> void:
 ## Who has settled and passes the word back, from each man's body, the deal, and the word of the
 ## man he dresses on as passed on the last tick. Three men in a chain (man 1 dresses on man 0, the
 ## head, man 2 on man 1): a man at rest on his place settles once he has that man's word, the head
-## needing none; a man gone from where he stood and at rest settles if he is the head, or another
-## with rock or a man of another file in his way, whatever word he has; a man of the column merely
-## at rest behind it does not, nor a man at rest where he began with a man in his way, nor a man
-## still going.
+## needing none; a man at rest settles if he is the head gone from where he stood, or has a man
+## of another file who has himself gone (ExplicatioSettled.body_in_way) in his way, whatever word he
+## has; a man held short by rock or another regiment ("pinned") settles however little he has
+## moved; a man of the column merely at rest behind it does not, nor a man still going.
 func test_a_man_is_seen_settled_only_from_his_body_and_the_deal() -> void:
 	var leaders := PackedInt32Array([-1, 0, 1])
 	var head := PackedByteArray([1, 0, 0])
@@ -301,13 +332,19 @@ func test_a_man_is_seen_settled_only_from_his_body_and_the_deal() -> void:
 		[[1, 1, 1], [0, 1, 0], [0, 0, 0], [0, 0, 0], [1, 1, 1], [0, 0, 0], "a column man at rest"],
 		[[1, 1, 1], [0, 1, 0], [0, 1, 0], [0, 0, 0], [0, 0, 0], [0, 1, 0], "gone, a man in his way"],
 		[[0, 0, 0], [0, 1, 0], [0, 1, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], "in his way, going"],
-		[[1, 1, 1], [0, 0, 0], [0, 1, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], "in his way where he began"],
+		[[1, 1, 1], [0, 0, 0], [0, 1, 0], [0, 0, 0], [0, 0, 0], [0, 1, 0], "where he began, in his way"],
+		[[1, 1, 1], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], "where he began, free"],
 	]
 	for c in cases:
 		var seen := {"at_rest": PackedByteArray(c[0]), "moved": PackedByteArray(c[1]),
 				"blocked": PackedByteArray(c[2]), "placed": PackedByteArray(c[3]),
 				"word": PackedByteArray(c[4])}
 		assert_eq(ExplicatioSettled.men(leaders, head, seen, 3), PackedByteArray(c[5]), c[6])
+	var pinned := {"at_rest": PackedByteArray([0, 0, 1]), "moved": PackedByteArray([0, 0, 0]),
+			"blocked": PackedByteArray([0, 0, 0]), "placed": PackedByteArray([0, 0, 0]),
+			"pinned": PackedByteArray([1, 0, 1])}
+	assert_eq(ExplicatioSettled.men(leaders, head, pinned, 3), PackedByteArray([1, 0, 1]),
+		"rock or another regiment holds a man short however little he has moved, jostled or not")
 	var unheard := {"at_rest": PackedByteArray([1, 1, 1]), "moved": PackedByteArray([0, 0, 0]),
 			"blocked": PackedByteArray([0, 0, 0]), "placed": PackedByteArray([1, 1, 1]),
 			"word": PackedByteArray([1])}
@@ -385,14 +422,18 @@ func test_a_body_in_his_way_is_ahead_of_him_and_touching() -> void:
 		[Vector2(3.5, 0), false, "a man ahead, not touching"],
 	]
 	var other := PackedInt32Array([0, 1])
+	var gone := PackedByteArray([1, 1])
 	for c in cases:
 		var bodies := PackedVector2Array([Vector2.ZERO, c[0]])
-		assert_eq(ExplicatioSettled.body_in_way(0, place, bodies, other, 1.0, 1.0), c[1], c[2])
-	assert_false(ExplicatioSettled.body_in_way(0, place,
-			PackedVector2Array([Vector2.ZERO, Vector2(2.5, 0)]), PackedInt32Array([0, 0]), 1.0, 1.0),
-		"nor a man of his own old file, touching him straight ahead")
+		assert_eq(ExplicatioSettled.body_in_way(0, place, bodies, other, gone, 1.0, 1.0), c[1],
+			c[2])
+	var ahead := PackedVector2Array([Vector2.ZERO, Vector2(2.5, 0)])
+	assert_false(ExplicatioSettled.body_in_way(0, place, ahead, PackedInt32Array([0, 0]), gone,
+			1.0, 1.0), "nor a man of his own old file, touching him straight ahead")
+	assert_false(ExplicatioSettled.body_in_way(0, place, ahead, other, PackedByteArray([1, 0]),
+			1.0, 1.0), "nor a man still on his own starting ground, who will go as his file opens")
 	assert_false(ExplicatioSettled.body_in_way(0, place, PackedVector2Array([Vector2.ZERO]),
-			PackedInt32Array([0]), 1.0, 1.0), "nor himself")
+			PackedInt32Array([0]), PackedByteArray([1]), 1.0, 1.0), "nor himself")
 
 
 ## Two men facing each other are not each the man ahead of the other: a man is ahead of another
@@ -956,6 +997,45 @@ func _waiting_on_a_pressed_man(u: Unit) -> int:
 				and u._explicatio_touched[a] == 1:
 			n += 1
 	return n
+
+
+## Files first, a block whose east flank stands 1.5 wu clear of the rock, its intervals opening
+## toward the middle: the rock stops the leaders of the east files within a body radius of where
+## they began, so they never count as gone from their ground. The rock in a man's way holds him
+## however little he has moved, and a man of another file who has gone and stands in his way does
+## too, so every file still opens: within the walk no man is left waiting in his file.
+func test_files_first_leaders_the_rock_stops_at_once_still_let_their_files_go() -> void:
+	var u: Unit = await _stage(Vector2(1108, 470), 1948)
+	var r: float = u.soldier_body_radius()
+	var east: int = 0
+	for i in range(u.soldiers):
+		if u._sim_soldier_pos[i].x > u._sim_soldier_pos[east].x:
+			east = i
+	assert_not_null(PathField.active, "precondition: the field has its rock")
+	assert_true(PathField.active.is_blocked(u._sim_soldier_pos[east] + Vector2(r, 0), r),
+		"precondition: the east flank stands within a body radius of the rock")
+	_battle.enqueue_file_double([u.uid], 1, UnitFormation.Anchor.CENTRE, HALF_FILE,
+			UnitFormation.ExplicatioSide.INWARD, LENGTHEN, DuplicatioMarch.Reading.WALK,
+			FILES_FIRST)
+	await get_tree().physics_frame
+	var start: PackedVector2Array = u._explicatio_start.duplicate()
+	var waited: int = 0
+	var left: int = -1
+	for t in range(DRILL_TICKS):
+		await get_tree().physics_frame
+		var now: int = u._explicatio_waiting.count(1) if u.explicatio_drill_active() else 0
+		waited = maxi(waited, now)
+		if now == 0 and waited > 0:
+			left = t
+			break
+	assert_gt(waited, 0, "precondition: men waited in their files")
+	var stuck: int = 0   # file leaders the rock stopped within a body radius of their ground
+	for i in range(u.soldiers):
+		if u._sim_soldier_rank[i] == 0 and start.size() == u.soldiers \
+				and u._sim_soldier_pos[i].distance_to(start[i]) <= r:
+			stuck += 1
+	assert_gt(stuck, 0, "precondition: a file leader stopped within a body radius of his ground")
+	assert_gte(left, 0, "every man who waited in his file has gone on")
 
 
 ## Together, the default, nobody waits in his old file.

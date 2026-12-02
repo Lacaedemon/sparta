@@ -801,7 +801,9 @@ func test_a_man_pressed_by_another_regiment_stays_in_the_drill() -> void:
 
 ## What the men behind see of another regiment holding a man is a body of that regiment against
 ## his (ExplicatioTouch.men), never the steering that body's push leaves on him: a friend's man
-## set within the two radii of one of ours touches him and nobody else.
+## set within the two radii of one of ours touches him and nobody else. The friend's regiment stands
+## 400 wu off, so the body that touches stands far outside its slot grid: only where the bodies
+## stand decides, and reading it asks neither regiment for its slots (formation_slots).
 func test_a_man_is_touched_only_by_a_body_of_another_regiment() -> void:
 	var units: Array = await _stage([_spearmen(), _spearmen([0, 1], SPAWN + Vector2(-400, 0))])
 	var u: Unit = units[0]
@@ -813,15 +815,21 @@ func test_a_man_is_touched_only_by_a_body_of_another_regiment() -> void:
 		if u._sim_soldier_pos[i].x > u._sim_soldier_pos[edge].x:
 			edge = i
 	friend._sim_soldier_pos[0] = u._sim_soldier_pos[edge] + Vector2(0.9 * reach, 0.0)
-	friend.position = u.position
+	assert_gt(friend.position.distance_to(u.position),
+		u.soldier_block_extent() + friend.soldier_block_extent() + reach,
+		"precondition: the two slot grids are nowhere near each other")
+	var slot_reads: int = u._formation_slots_call_count + friend._formation_slots_call_count
 	var touched: PackedByteArray = ExplicatioTouch.men(u, units)
+	assert_eq(u._formation_slots_call_count + friend._formation_slots_call_count, slot_reads,
+		"reading the touches asks neither regiment for its slots")
 	assert_eq(touched[edge], 1, "the man a friend's body stands against is touched")
 	assert_eq(touched.count(1), 1, "and nobody else")
 	var other: int = 0 if edge != 0 else 1
 	u._sim_steer[other] = Vector2(5.0, 0.0)
 	assert_eq(ExplicatioTouch.men(u, units)[other], 0, "a steering push alone touches nobody")
 	friend._sim_soldier_pos[0] = u._sim_soldier_pos[edge] + Vector2(1.1 * reach, 0.0)
-	assert_eq(ExplicatioTouch.men(u, units).count(1), 0, "a body just past the two radii touches nobody")
+	assert_eq(ExplicatioTouch.men(u, units).count(1), 0,
+		"a body just past the two radii touches nobody")
 
 
 ## The touches are read for every regiment before any of them moves this tick, so the order the
@@ -866,8 +874,8 @@ func _touch_ticks(a: Unit, b: Unit, order: Array) -> Array:
 
 
 ## A man stops following once he stands on his place and the man he dresses on stands at rest,
-## read from that man's body (Unit._explicatio_rest): where he stood on the last tick against where
-## he stands now, or a press holding him. Never from what the drill made of that man: over a drill,
+## read from that man's body alone (Unit._explicatio_rest): where he stood on the last tick against
+## where he stands now. Never from what the drill made of that man: over a drill,
 ## every man who stops does so with the man he dresses on seen at rest, men stop behind a man the
 ## drill still has following, and no man stops behind a man his eyes see going.
 func test_a_man_stops_on_what_the_man_ahead_shows() -> void:
@@ -881,7 +889,6 @@ func test_a_man_stops_on_what_the_man_ahead_shows() -> void:
 	for _t in range(2 * DRILL_TICKS):
 		var following: PackedByteArray = u._explicatio_following.duplicate()
 		var seen: PackedVector2Array = u._explicatio_seen_at.duplicate()
-		var pressed: PackedByteArray = u._explicatio_touched.duplicate()
 		var pos: PackedVector2Array = u._sim_soldier_pos.duplicate()
 		await get_tree().physics_frame
 		if not u.explicatio_drill_active():
@@ -896,9 +903,7 @@ func test_a_man_stops_on_what_the_man_ahead_shows() -> void:
 			var a: int = u._explicatio_leaders[i]
 			if a < 0:
 				continue
-			var at_rest: bool = (pressed.size() == n and pressed[a] == 1) \
-					or pos[a].distance_to(seen[a]) <= still
-			if not at_rest:
+			if pos[a].distance_to(seen[a]) > still:
 				behind_going += 1
 			if following[a] == 1:
 				behind_following += 1

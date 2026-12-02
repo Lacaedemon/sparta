@@ -191,12 +191,15 @@ When the files open, against when the men step into the intervals (`ExplicatioOp
 - **`files_first`** (also the sim's inference).
   Each old file opens out to its distance as a whole, every man keeping his place in it behind the man ahead of him,
   and only once its file leader settles, on his place or held short of it, does the man behind him step out into the interval beside it and come up,
-  and each man behind him once the man ahead of him in his line has settled and passed the word back, or has stepped out.
-  A man has settled when he stands at rest on his own place and has the word from the man he dresses on,
-  or stands at rest away from where he stood when the drill began,
-  when he is the file's leader or has rock or a man of another file touching him on his way to his place,
-  or is pressed by a man of another regiment.
-  A man pressed counts as at rest and held where the press holds him, however it jostles him.
+  and each man behind him once the man ahead of him in his line has settled and passed the word back on the last tick, or has stepped out.
+  A man has settled when he stands at rest on his own place and has the word from the man he dresses on.
+  He has settled too when he is held short of his place:
+  with rock directly in his way to it, however he jostles on the rock,
+  or standing at rest with a body of another regiment against him,
+  or standing at rest as the file's leader gone from where he stood when the drill began,
+  or standing at rest with a man of another file, himself gone from where he began, touching him on his way to his place.
+  Rock and another regiment hold a man however little he has moved, so a file leader held from the first tick still lets his file go.
+  A man is read at rest only from how far his body went since the last tick, so a press that jostles him does not make him at rest.
   A man trailing at a rank pitch already stands on his place by the deal, so sight alone cannot tell him from a man settled there;
   the word passes back along the file a man at a time, each man hearing it from the man he dresses on by the deal.
   That passed word is the sim's inference.
@@ -274,8 +277,8 @@ Nobody walks to a slot laid out from the unit's centre: each man follows a man h
 
 - Each man stops following for good once he stands within the reform settle distance of his place
   and the man he dresses on stands at rest, read from that man's body:
-  he has gone no further since the last tick than a body the sim counts at rest goes in a tick,
-  or a man of another regiment presses him.
+  he has gone no further since the last tick than a body the sim counts at rest goes in a tick.
+  A man of another regiment pressing him does not make him at rest.
   A man on his place stands at rest, so this is all a man reads of the man ahead,
   never what the drill made of him.
   Until the drill ends he goes on dressing on that man, so he keeps his place as the man ahead settles.

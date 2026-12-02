@@ -9,10 +9,12 @@ class_name ExplicatioSettled
 ##   from the man he dresses on by the deal (`leaders`; "word", that man's word as passed on the
 ##   last tick; a man who dresses on a point, -1, needs none; a leader out of range tells
 ##   nobody); or
-## - he is at rest, gone from where he stood when the drill began ("moved"), and either the leader
-##   of his file (`is_head`), held short of his place, or a man with something in his way
-##   ("blocked": a body of another regiment against him, rock, or a man of another old file,
-##   body_in_way).
+## - he is held short of his place by what no man of the drill can move ("pinned": rock directly
+##   in his way, or, at rest, a body of another regiment against him), however far he has gone,
+##   so a leader the rock or a press holds from the first tick still lets his file go; or
+## - he is at rest and either the leader of his file (`is_head`), gone from where he stood when
+##   the drill began ("moved") and held short of his place, or a man with a man of another old
+##   file, himself gone from his starting ground, in his way ("blocked", body_in_way).
 ## Sight alone cannot tell a man settled on his place from one trailing at a rank pitch, which is
 ## his place too, so the word passes back man by man, a tick each: the sim's inference. Aelian 35
 ## (Tactiks, 1616, p. 143) and Asclepiodotus 12.10-11 give commands by voice, visible sign and
@@ -33,24 +35,29 @@ static func men(leaders: PackedInt32Array, is_head: PackedByteArray, seen: Dicti
 			or placed.size() != n or is_head.size() != n:
 		return out
 	var word: PackedByteArray = seen.get("word", PackedByteArray())
+	var pinned: PackedByteArray = seen.get("pinned", PackedByteArray())
 	for i in range(n):
 		var j: int = leaders[i]
 		var told: bool = j < 0 or (j < n and word.size() == n and word[j] == 1)
-		var held: bool = moved[i] == 1 and (is_head[i] == 1 or blocked[i] == 1)
-		if at_rest[i] == 1 and ((placed[i] == 1 and told) or held):
+		var held: bool = (moved[i] == 1 and is_head[i] == 1) or blocked[i] == 1
+		if (pinned.size() == n and pinned[i] == 1) \
+				or (at_rest[i] == 1 and ((placed[i] == 1 and told) or held)):
 			out[i] = 1
 	return out
 
 
-## Whether a man of another old file (`old_files`, by index) stands directly in man `j`'s way to
-## `place`: ahead of him along it, within a body's breadth (twice `r`) of it, and touching him, at
-## most twice `r` and `reach` off. The men of his own old file are the column he trails, not men
-## in his way: counting them settles a man of the column merely at rest behind it.
+## Whether a man of another old file (`old_files`, by index), gone from where he stood when the
+## drill began (`moved`), stands directly in man `j`'s way to `place`: ahead of him along it,
+## within a body's breadth (twice `r`) of it, and touching him, at most twice `r` and `reach` off.
+## The men of his own old file are the column he trails, not men in his way: counting them settles
+## a man of the column merely at rest behind it. A man still on his starting ground will himself go
+## as his file opens: counting him settles the centre files before anything moves.
 static func body_in_way(j: int, place: Vector2, bodies: PackedVector2Array,
-		old_files: PackedInt32Array, r: float, reach: float) -> bool:
+		old_files: PackedInt32Array, moved: PackedByteArray, r: float, reach: float) -> bool:
 	var way: Vector2 = (place - bodies[j]).normalized()
-	for k in range(mini(bodies.size(), old_files.size())):
-		if old_files[k] != old_files[j] and _touching_ahead(bodies[k] - bodies[j], way, r, reach):
+	for k in range(mini(mini(bodies.size(), old_files.size()), moved.size())):
+		if old_files[k] != old_files[j] and moved[k] == 1 \
+				and _touching_ahead(bodies[k] - bodies[j], way, r, reach):
 			return true
 	return false
 
