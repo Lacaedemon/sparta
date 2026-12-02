@@ -12,7 +12,11 @@ extends RefCounted
 ## The body indices of the men of `unit` that man `i` can see (RouterSight: his sight and his line of
 ## sight), that stand ahead of him along `own` and within Unit.rout_herd_radius of him. A man past
 ## that radius or his sight, or not ahead, is passed over before any sightline is traced to him.
-static func ahead(unit: Unit, i: int, own: Vector2, frame: int) -> PackedInt32Array:
+## `cells` (SoldierComradeCells.grid, built once a tick) limits the scan to the men near him;
+## without it every man of the unit is scanned. Either way the comrades, and their order, are the
+## same.
+static func ahead(unit: Unit, i: int, own: Vector2, frame: int,
+		cells: Dictionary = {}) -> PackedInt32Array:
 	var out := PackedInt32Array()
 	var pos: Vector2 = unit._sim_soldier_pos[i]
 	var perceive: bool = SoldierFlight.perceive_threats and frame == SoldierFlight._frame
@@ -23,7 +27,7 @@ static func ahead(unit: Unit, i: int, own: Vector2, frame: int) -> PackedInt32Ar
 		reach = maxf(reach, seer.sight_of(unit) * f)
 	reach = minf(reach, unit.rout_herd_radius)
 	var reach_sq: float = reach * reach
-	for j in range(unit._sim_soldier_pos.size()):
+	for j in SoldierComradeCells.candidates(unit, pos, cells):
 		var q: Vector2 = unit._sim_soldier_pos[j]
 		if j == i or (q - pos).dot(own) <= 0.0 or pos.distance_squared_to(q) > reach_sq:
 			continue

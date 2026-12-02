@@ -36,6 +36,8 @@ static func step(unit: Unit, n: int, guard: Dictionary, delta: float) -> void:
 	new_pos.resize(n)
 	var new_vels := PackedVector2Array()
 	new_vels.resize(n)
+	var comrade_cells: Dictionary = SoldierComradeCells.grid(unit) \
+			if unit.rout_follow != SoldierFlight.Follow.ALONE else {}
 	for i in range(n):
 		var pos: Vector2 = unit._sim_soldier_pos[i]
 		var vel: Vector2 = unit._sim_body_vel[i]
@@ -46,7 +48,7 @@ static func step(unit: Unit, n: int, guard: Dictionary, delta: float) -> void:
 		if own != Vector2.ZERO:
 			var comrades: PackedInt32Array = PackedInt32Array() \
 					if unit.rout_follow == SoldierFlight.Follow.ALONE \
-					else SoldierComrades.ahead(unit, i, own, frame)
+					else SoldierComrades.ahead(unit, i, own, frame, comrade_cells)
 			var dir: Vector2 = SoldierComrades.line(unit, i, own, comrades, pitch)
 			desired += dir * top * (field.speed_at(pos) if field != null else 1.0)
 		if own != Vector2.ZERO and not guard.is_empty() and guard["inside"][i] == 0:
