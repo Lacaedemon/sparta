@@ -477,7 +477,8 @@ static func analyze(snapshots: Array) -> Dictionary:
 			var front_pair: Array = u["motion_ref"].get("slot_grid", {}).get("front", [0.0, 0.0])
 			var rd: Dictionary = DemoRelational.read(bodies, rel, spacing_now * MISSLOT_SETTLED_FRAC,
 					0.5 * float(u["motion_ref"].get("file_pitch", spacing_now)),
-					Vector2(float(front_pair[0]), float(front_pair[1])), resting)
+					Vector2(float(front_pair[0]), float(front_pair[1])), resting,
+					u["soldiers_full"].get("facing", []))
 			s["edges"].append(rd["edges"])
 			s["follow_rms"].append(rd["rms"])
 			s["follow_far"].append(rd["far"])

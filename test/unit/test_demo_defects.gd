@@ -691,11 +691,17 @@ func test_men_still_walking_to_their_places_in_a_drill_are_left_out_of_misslot()
 			"the traded pair and the two men behind them, of the twelve who have finished")
 
 
-## Three still samples of `men` on `slots` in a drill: `following` and `drill_leaders` as dumped.
-func _drill_snaps(men: Array, slots: Array, following: Array, drill_leaders: Array) -> Array:
+## Three still samples of `men` on `slots` in a drill: `following` and `drill_leaders` as dumped,
+## every man facing `face` (the grid's front, -y, unless given).
+func _drill_snaps(men: Array, slots: Array, following: Array, drill_leaders: Array,
+		face: Array = [0.0, -1.0]) -> Array:
+	var facings: Array = []
+	for i in range(men.size()):
+		facings.append(face)
 	var snaps: Array = []
 	for tick in [0, 30, 60]:
 		var snap: Dictionary = _snapshot(tick, men, slots, false, "IDLE")
+		snap["units"][0]["soldiers_full"]["facing"] = facings
 		snap["units"][0]["soldiers_full"]["relations"]["following"] = following
 		snap["units"][0]["soldiers_full"]["relations"]["drill_leaders"] = drill_leaders
 		snaps.append(snap)
@@ -726,6 +732,20 @@ func test_men_stopped_in_a_drill_are_judged_by_the_man_the_drill_has_them_follow
 			"misslotted")
 	assert_false(bool(verdict["pass"]), "a drill stalled with its men traded is misslotted")
 	assert_almost_eq(float(verdict["worst"]), 12.0 / 24.0, 0.001, "each of the twelve behind the wrong man")
+
+
+func test_a_man_faced_about_in_a_drill_is_judged_along_his_own_front() -> void:
+	# The rear rank has faced about to march back, following the man behind it by the grid's front
+	# (ahead of it by its own). Stopped there, each man stands behind the man he follows.
+	var slots: Array = _grid(6, 4, SPACING)
+	var following: Array = []
+	var drill_leaders: Array = []
+	for i in range(24):
+		following.append(1 if i < 6 else 0)
+		drill_leaders.append(i + 6 if i < 6 else SoldierFollow.NOT_FOLLOWING)
+	var verdict: Dictionary = _verdict(DemoDefects.analyze(_drill_snaps(slots, slots, following, drill_leaders,
+			[0.0, 1.0])), "misslotted")
+	assert_almost_eq(float(verdict["worst"]), 0.0, 0.001, "each faced-about man is behind the man he follows")
 
 
 func test_a_sample_with_every_man_still_walking_is_not_judged_and_the_walkers_are_reported() -> void:

@@ -144,14 +144,15 @@ static func _behind_wrong_man(pos: Array, i: int, leader: int, turn: float,
 ## theirs, each read in his own turn (local_turns, the way round `front` faces: fronted_turns).
 ## A man still following in a drill is judged by what the drill gives him at that tick: at rest
 ## (`resting`), he must stand behind the man the drill has him follow (the dump's
-## `drill_leaders`), with no other man nearer ahead in his column; walking, he is left out.
+## `drill_leaders`), with no other man nearer ahead in his column, ahead being where he himself
+## faces (`facing`, index-aligned [x, y] pairs); walking, he is left out.
 ## `walking`: how many men are left out so, walking to their places in a drill. `judged`: how
 ## many men are judged, the men `behind_wrong` is a share of. `settled`: the larger of the mean
 ## distance from each man to the nearest fitted place of any man and from each place to the
 ## nearest man (DemoGridMatch): small for men on the grid whoever stands where, large for men in
 ## transit or trailing off the grid.
 static func read(pos: Array, rel: Dictionary, stand: float, half_width: float,
-		front: Vector2 = Vector2.ZERO, resting: Array = []) -> Dictionary:
+		front: Vector2 = Vector2.ZERO, resting: Array = [], facing: Array = []) -> Dictionary:
 	var list: Array = edges(pos, rel)
 	if list.is_empty():
 		return {"edges": 0, "rms": 0.0, "far": 0.0, "behind_wrong": 0, "settled": 0.0, "pieces": 0,
@@ -198,20 +199,21 @@ static func read(pos: Array, rel: Dictionary, stand: float, half_width: float,
 	# A man still following who has stopped is judged by the man the drill has him follow; a man
 	# still walking to his place is left out until he stops or takes it.
 	var drill_leaders: Array = rel.get("drill_leaders", [])
-	var anchor: float = atan2(front.x, -front.y) if front != Vector2.ZERO else NAN
 	var walkers: int = 0
 	for i in range(n):
 		if not walking(rel, i):
 			continue
-		# With no word of whom the drill has him follow (a dump from before the field), a man
-		# stopped in a drill cannot be judged either, and is left out with the men walking.
-		if moving(rel, resting, i) or i >= drill_leaders.size():
+		# With no word of whom the drill has him follow (a dump from before the field) or of where
+		# he faces, a man stopped in a drill cannot be judged either, and is left out with the men
+		# walking.
+		if moving(rel, resting, i) or i >= drill_leaders.size() or i >= facing.size():
 			walkers += 1
 			continue
+		# Ahead is where he faces: the drill turns a man about to march back, so it gives him his
+		# own front, not the grid's.
 		var j: int = int(drill_leaders[i])
-		var theta: float = own_turn[i] if not is_nan(own_turn[i]) else anchor
-		if j >= 0 and j < n and not is_nan(theta) \
-				and _behind_wrong_man(pos, i, j, theta, half_width, rel, resting):
+		var theta: float = atan2(float(facing[i][0]), -float(facing[i][1]))
+		if j >= 0 and j < n and _behind_wrong_man(pos, i, j, theta, half_width, rel, resting):
 			wrong[i] = true
 	var walk_sq: float = 0.0
 	var far: float = 0.0
