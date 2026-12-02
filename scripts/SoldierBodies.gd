@@ -1268,8 +1268,8 @@ static func _standoff_pairs(unit: Unit, n: int, is_engaged: PackedByteArray,
 
 	# Each closing pair's closing is stopped, split by how far each man can give way along the axis
 	# this tick (SoldierGiveWay.hold: the bodies of his unit he touches, settled, fighting or
-	# broken alike, and the terrain he stands against): a man held that way passes his share to the
-	# other, two held alike split it evenly.
+	# broken alike, each by its bearing and how deep it presses, and the terrain he stands
+	# against): a man held that way passes his share to the other, two held alike split it evenly.
 	# TODO(#1999): the closing is read off each man's stored drive (_sim_body_vel), not his motion;
 	# the stop starts only inside the contact band; two men held alike still split it, so a column
 	# pressed between bodies on both sides still closes; and only the man's own unit's bodies and
@@ -1280,14 +1280,17 @@ static func _standoff_pairs(unit: Unit, n: int, is_engaged: PackedByteArray,
 		grown = PathField.active.grown_block_rects(unit.soldier_body_radius())
 	var bodies: Dictionary = SoldierGiveWay.grid(unit, n, min_sep) \
 			if not closing_pairs.is_empty() else {}
+	# Each man's touches are gathered once, however many closing pairs he is in.
+	var touches: Dictionary[int, PackedVector2Array] = {}
 	for k in range(closing_pairs.size()):
 		var i: int = closing_pairs[k].x
 		var j: int = closing_pairs[k].y
 		var axis: Vector2 = closing_axes[k]
-		var hold_i: float = SoldierGiveWay.hold(unit._sim_soldier_pos[i], axis,
-				SoldierGiveWay.touching(unit, i, bodies, min_sep), grown)
-		var hold_j: float = SoldierGiveWay.hold(unit._sim_soldier_pos[j], -axis,
-				SoldierGiveWay.touching(unit, j, bodies, min_sep), grown)
+		for man: int in [i, j]:
+			if not touches.has(man):
+				touches[man] = SoldierGiveWay.touching(unit, man, bodies, min_sep)
+		var hold_i: float = SoldierGiveWay.hold(unit._sim_soldier_pos[i], axis, touches[i], grown)
+		var hold_j: float = SoldierGiveWay.hold(unit._sim_soldier_pos[j], -axis, touches[j], grown)
 		var share_i: float = clampf(0.5 + 0.5 * (hold_j - hold_i), 0.0, 1.0)
 		stop_vel[i] += axis * (closing_speeds[k] * share_i)
 		stop_vel[j] -= axis * (closing_speeds[k] * (1.0 - share_i))

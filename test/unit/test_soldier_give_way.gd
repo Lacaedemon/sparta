@@ -75,3 +75,14 @@ func test_a_rider_galloping_up_behind_a_man_held_by_terrain_stays_off_him() -> v
 	var floor_gap: float = two * DemoDefects.OVERLAP_BODY_FRAC
 	assert_gte(closest, floor_gap,
 			"never inside the overlap verdict's floor (%.2f against %.2f)" % [closest, floor_gap])
+
+
+func test_terrain_holds_a_man_a_hair_inside_its_face_and_either_face_at_a_corner() -> void:
+	var inside := ROCK.position + Vector2(0.001, 100.0)   # nearest the west face, a hair in
+	assert_eq(SoldierGiveWay.terrain_hold(inside, Vector2.RIGHT, ROCK), 1.0, "held into the face")
+	assert_eq(SoldierGiveWay.terrain_hold(inside, Vector2.LEFT, ROCK), 0.0, "free away from it")
+	var corner := ROCK.position   # on the west and north faces at once
+	assert_eq(SoldierGiveWay.terrain_hold(corner, Vector2.RIGHT, ROCK), 1.0, "the west face holds")
+	assert_eq(SoldierGiveWay.terrain_hold(corner, Vector2.DOWN, ROCK), 1.0, "and so does the north")
+	assert_eq(SoldierGiveWay.terrain_hold(corner + Vector2(-0.001, 0), Vector2.RIGHT, ROCK), 0.0,
+			"off the rect, nothing holds him")

@@ -8,10 +8,12 @@ extends RefCounted
 
 
 ## How firmly the man at `pos` is held along the unit vector `dir`, 0 to 1: the largest component
-## along `dir` of the unit vectors toward the bodies he touches (`touching`; 1 for a body square
-## behind him on that line, near 0 for one side-on to it), or of the inward normal of a rect of
-## impassable terrain he stands against (`grown`: the rects grown by his body radius). Continuous in
-## the bodies' bearings, so the split moves smoothly as they shift, with no threshold.
+## along `dir` of the bodies he touches (`touching`, from touching(): each a bearing scaled by how
+## deep the two bodies press, so a body square behind him and pressed in holds firmly, one that
+## barely touches or stands side-on to the line barely), or of the inward normal of a rect of
+## impassable terrain he stands against (`grown`: the rects grown by his body radius). Continuous
+## in the bodies' bearings and depth, so the split moves smoothly as they shift; the terrain face,
+## which is rigid, holds fully on contact.
 static func hold(pos: Vector2, dir: Vector2, touching: PackedVector2Array,
 		grown: Array[Rect2]) -> float:
 	var h: float = 0.0
@@ -59,17 +61,22 @@ static func grid(unit: Unit, n: int, cell: float) -> Dictionary:
 	return cells
 
 
-## The unit vectors from man `i` toward every living man of his unit within `reach` of him (`cells`
-## from grid() with cell size `reach`). Two on one spot give no bearing and are left out.
+## The bodies man `i` touches: for every living man of his unit within `reach` of him (`cells`
+## from grid() with cell size `reach`), the unit vector toward him scaled by how deep the two press,
+## (reach - distance) / reach, the depth the pair push reads (SoldierBodies._standoff_pairs). Two on
+## one spot give no bearing and are left out.
 static func touching(unit: Unit, i: int, cells: Dictionary, reach: float) -> PackedVector2Array:
 	var out := PackedVector2Array()
 	var p: Vector2 = unit._sim_soldier_pos[i]
 	var ck := Vector2i(floori(p.x / reach), floori(p.y / reach))
 	for dx in range(-1, 2):
 		for dy in range(-1, 2):
-			for k: int in cells.get(Vector2i(ck.x + dx, ck.y + dy), PackedInt32Array()):
+			var key := Vector2i(ck.x + dx, ck.y + dy)
+			if not cells.has(key):
+				continue
+			for k: int in cells[key]:
 				var to_k: Vector2 = unit._sim_soldier_pos[k] - p
 				var d: float = to_k.length()
 				if k != i and d < reach and d > SoldierBodies.MIN_DIST:
-					out.append(to_k / d)
+					out.append(to_k / d * ((reach - d) / reach))
 	return out
