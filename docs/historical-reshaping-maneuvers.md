@@ -300,10 +300,10 @@ at most 0.10 wu in every case the tests walk
 (the half-file and alternate-rank drills centred and held on a flank, files first, a man killed mid-drill,
 the guide's whole file shot down, a friendly block pressing and then marching off, and a block freed from the rock),
 measured 2026-12-01.
+When the guide's whole file has fallen, the guide is picked again first, from the nearest file that stays and has a leader.
 When every man of the file a column opened from has fallen,
-the man leading the column dresses on the leader of the next file that stays along that file's chain,
+the man leading the column dresses on the leader of the next file that stays along that file's chain toward the guide,
 taking his own column's place beside it.
-When that fallen file is the one that stands, he holds his ground and the guide is picked again.
 A block widened against a hill whose rock holds a file short of its places stays in the drill,
 its men standing where the rock holds them, and never walks back.
 It stays in the drill until a new order or contact ends it.

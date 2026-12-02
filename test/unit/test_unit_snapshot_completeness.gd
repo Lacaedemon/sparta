@@ -50,8 +50,10 @@ const EXCLUDED := {
 		"first read from the captured _explicatio_seen_at, _explicatio_word_passed and " +
 		"_explicatio_touched (_explicatio_last_tick); the restore clears it so it is taken afresh",
 	"_explicatio_touch_now":
-		"this tick's touches, read by ExplicatioTouch.read_all and taken into _explicatio_touched " +
-		"by the advance within the same Unit.step_all_sim_soldiers call; never alive between ticks",
+		"this tick's touches, written by ExplicatioTouch.read_all at the top of every " +
+		"Unit.step_all_sim_soldiers call before any advance there reads it, and cleared by the " +
+		"advance; a far-tier drilling regiment, which that step skips, keeps it until the next " +
+		"read_all overwrites it, so no advance ever reads a value from an earlier tick",
 	"_explicatio_waiting":
 		"this tick's whether each man's old file has yet to open in the files-first reading, " +
 		"read afresh each tick (_refresh_explicatio_follow, ExplicatioOpening.hold_unopened) " +

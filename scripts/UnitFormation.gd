@@ -1475,8 +1475,11 @@ static func explicatio_assignment(file_ids: PackedInt32Array, ranks: PackedInt32
 ##   leader of the file he opened from, the file that stays next to his, (file id difference)
 ##   file pitches to his right, level with him; with every man of that file fallen, he dresses on
 ##   the leader of the next file that stays along that file's chain, his own column's place beside
-##   it, (file id difference) file pitches off; with that file the one that stands, he holds his
-##   ground (SoldierFollow.STAND) so the caller re-picks the guide.
+##   it, (file id difference) file pitches off, along the chain toward the guide. The caller
+##   picks the guide again before it gets here when the guide's file has fallen
+##   (Unit._take_up_explicatio_guide), so the file he opened from is never the one that stands
+##   with no leader; for a caller that has not, he reads SoldierFollow.STAND, a defensive return
+##   that ends the walk (STAND puts him on the standing point, the fallen guide's ground).
 ## - Every other man of an interval, and every man behind a file leader in a file that stays,
 ##   follows the man ahead of him in his file, a rank pitch behind. A man at the head of an
 ##   interval without the role has nobody to follow and nobody gave him the lead: he stays where
@@ -1540,10 +1543,11 @@ static func explicatio_follow_plan(file_ids: PackedInt32Array, ranks: PackedInt3
 				leaders[i] = j
 				offsets[i] = Vector2((f - g) * file_pitch, 0.0)
 				continue
-			# Every man of the file he opened from has fallen. That file is the one that stands, with
-			# no leader: he holds his ground as its leader would (STAND), so the caller re-picks the
-			# guide. Otherwise he dresses on the next file that stays along its chain toward the file
-			# that stands, his own column's place beside it, (file id difference) pitches off.
+			# Every man of the file he opened from has fallen: he dresses on the next file that stays
+			# along its chain toward the guide, his own column's place beside it, (file id
+			# difference) pitches off. The caller picks the guide again first when the guide's file
+			# has fallen (Unit._take_up_explicatio_guide), so that file is never the one that stands
+			# here; STAND is a defensive return for a caller that has not, and ends the walk.
 			if g == stand_file:
 				leaders[i] = SoldierFollow.STAND
 				continue

@@ -826,7 +826,9 @@ func test_a_man_is_touched_only_by_a_body_of_another_regiment() -> void:
 
 ## The touches are read for every regiment before any of them moves this tick, so the order the
 ## battle steps the regiments in changes none of them: two regiments drilling side by side, close
-## enough that their men touch, give the same touches tick by tick stepped either way round.
+## enough that their men touch, give the same touches tick by tick stepped either way round. Each
+## tick is its own physics frame, so the plan and the last tick's reading move on as in a battle;
+## the battle's own step is held so the test alone steps the bodies, in the order it names.
 func test_the_touches_do_not_hang_on_the_order_the_regiments_step_in() -> void:
 	var units: Array = await _stage([_spearmen(), _spearmen([0, 1], SPAWN + Vector2(0, 60))])
 	var a: Unit = units[0]
@@ -835,12 +837,13 @@ func test_the_touches_do_not_hang_on_the_order_the_regiments_step_in() -> void:
 	await get_tree().physics_frame
 	assert_true(a.explicatio_drill_active() and b.explicatio_drill_active(),
 		"precondition: both regiments drill")
+	_battle.set_physics_process(false)
 	var start_a: Dictionary = a.to_snapshot_dict()
 	var start_b: Dictionary = b.to_snapshot_dict()
-	var forward: Array = _touch_ticks(a, b, [a, b])
+	var forward: Array = await _touch_ticks(a, b, [a, b])
 	a.apply_snapshot_dict(start_a)
 	b.apply_snapshot_dict(start_b)
-	var backward: Array = _touch_ticks(a, b, [b, a])
+	var backward: Array = await _touch_ticks(a, b, [b, a])
 	var any: int = 0
 	for t in range(forward.size()):
 		any += (forward[t] as PackedByteArray).count(1)
@@ -848,10 +851,11 @@ func test_the_touches_do_not_hang_on_the_order_the_regiments_step_in() -> void:
 	assert_eq(backward, forward, "the same touches, stepped either way round")
 
 
-## Each tick's touches of `a` then `b`, stepped `order` round for 200 ticks.
+## Each tick's touches of `a` then `b`, stepped `order` round for 200 ticks, a physics frame each.
 func _touch_ticks(a: Unit, b: Unit, order: Array) -> Array:
 	var out: Array = []
 	for _t in range(200):
+		await get_tree().physics_frame
 		Unit.step_all_sim_soldiers(order, 1.0 / 60.0)
 		out.append(a._explicatio_touched + b._explicatio_touched)
 	return out
@@ -1705,14 +1709,15 @@ func test_a_column_whose_file_has_fallen_comes_up_on_the_next_file() -> void:
 	assert_eq(p["offsets"][0], Vector2(9, 0), "his own file's place, one file pitch to its right")
 
 
-## The file a column opened from is the file that stands, and every man of it has fallen: the man
-## who leads the column has nobody along the chain to dress on and holds his ground as that file's
-## leader would (SoldierFollow.STAND), so the caller re-picks the guide; the plan does not walk on.
-func test_a_column_whose_fallen_file_stood_holds_his_ground() -> void:
+## A caller that has not picked the guide again hands the plan a file that stands with every man
+## of it fallen, and a column opened from that file: the walk along the chain has no file to reach
+## and ends at once in the defensive SoldierFollow.STAND, never walking on. Unit picks the guide
+## again before it reads the plan (Unit._take_up_explicatio_guide), so the drill never gets here.
+func test_a_column_whose_fallen_file_stood_ends_the_walk_in_stand() -> void:
 	var hemi: int = UnitFormation.SoldierRole.HEMILOCHITES
 	var p: Dictionary = UnitFormation.explicatio_follow_plan(PackedInt32Array([1]),
 		PackedInt32Array([0]), PackedByteArray([hemi]), 0, 0, 9.0, 8.0)
-	assert_eq(p["leaders"][0], SoldierFollow.STAND, "he holds his ground")
+	assert_eq(p["leaders"][0], SoldierFollow.STAND, "the walk ends in STAND")
 	p = UnitFormation.explicatio_follow_plan(PackedInt32Array([2]), PackedInt32Array([0]),
 		PackedByteArray([hemi]), 10, 3, 9.0, 8.0)
 	assert_eq(p["leaders"][0], SoldierFollow.STAND, "and so on the other wing")
