@@ -1,7 +1,7 @@
 # Dev notes: asset-sourcing catalog
 
 A **running list** of candidate sources for Sparta's audio (and graphics), so we
-don't re-research the landscape every time a cue needs a new sound. Append to it
+don't re-research the options every time a cue needs a new sound. Append to it
 as new sources surface -- this is a living document.
 
 For what we **actually ship**, see the per-file credits:
@@ -26,7 +26,7 @@ BBC RemArc) let you **use** a sound in your own build but forbid
 build -- but the files must not land in the repo.
 
 **Being non-commercial and open-source does not loosen this -- it tightens it.**
-"Non-commercial" doesn't unlock those stock libraries, because the blocker is
+"Non-commercial" doesn't open up those stock libraries, because the blocker is
 *redistribution*, not *commerciality*. And because forks inherit the repo (the code
 is MIT-licensed), anything carrying **`NC`** (non-commercial) or **`ND`**
 (no-derivatives) is out too: `NC` would bar downstream/commercial forks, and `ND`

@@ -32,13 +32,16 @@ jobs:
         with:
           # Full history, so patch_coverage can find the merge-base with the PR's base.
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Resolve the patch-coverage base
         # check.sh falls back to origin/main when the given base does not
         # resolve, which would gate a stacked PR against the wrong diff; fail
         # here instead.
         if: github.event_name == 'pull_request'
-        run: git rev-parse --verify "origin/${{ github.base_ref }}^{commit}"
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: git rev-parse --verify "origin/${BASE_REF}^{commit}"
 
       - name: Decide whether the coverage run is needed
         # The run takes 30 to 45+ minutes. A pull request that changes only docs,
@@ -47,9 +50,12 @@ jobs:
         # Pushes to main and manual runs always run. tools/ci/coverage-needed.sh
         # fails open: an undecidable diff runs the coverage.
         id: needed
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
         run: |
-          if [ "${{ github.event_name }}" = pull_request ]; then
-            tools/ci/coverage-needed.sh "origin/${{ github.base_ref }}" >> "$GITHUB_OUTPUT"
+          if [ "${EVENT_NAME}" = pull_request ]; then
+            tools/ci/coverage-needed.sh "origin/${BASE_REF}" >> "$GITHUB_OUTPUT"
           else
             echo "needed=true" >> "$GITHUB_OUTPUT"
           fi
@@ -112,7 +118,7 @@ jobs:
         # A failed upload never fails a pull request's job (its gate is the step
         # above), whatever the action does with fail_ci_if_error internally.
         continue-on-error: ${{ github.event_name == 'pull_request' }}
-        uses: codecov/codecov-action@fb8b3582c8e4def4969c97caa2f19720cb33a72f # v7.0.0
+        uses: codecov/codecov-action@fb8b3582c8e4def4969c97caa2f19720cb33a72f  # v7.0.0
         with:
           files: ./coverage/lcov.info
           disable_search: true          # upload only the file above

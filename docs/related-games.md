@@ -1,7 +1,7 @@
 # Dev notes: related open-source games
 
 A **running review** of open-source (and a few proprietary) strategy games next
-to Sparta, so we don't re-research the landscape every time we want to borrow an
+to Sparta, so we don't re-research the field every time we want to borrow an
 idea, some code, or art. Append to it as new projects surface -- this is a living
 document, the design-and-code sibling of the art catalogue in
 [`docs/asset-sources.md`](asset-sources.md).

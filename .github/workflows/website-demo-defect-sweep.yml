@@ -87,6 +87,8 @@ jobs:
       SPARTA_DEMO_BITDUMP: ${{ inputs.bit_ticks }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Set up Godot project
         id: godot
@@ -197,6 +199,9 @@ jobs:
           DUMP_OUTCOME: ${{ steps.dump.outcome }}
           CLIPS: ${{ inputs.clips }}
         run: |
+          # The backticks in the printf and string literals below are literal
+          # Markdown, not command substitutions.
+          # shellcheck disable=SC2016
           set -euo pipefail
           MARKER="<!-- sparta-demo-defect-sweep -->"
           # A narrowed dispatch that still reports must say so: its table covers the named
