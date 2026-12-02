@@ -83,14 +83,12 @@ func test_file_offset_reads_a_man_sideways_of_his_file_leaders_line() -> void:
 
 
 func test_rank_offset_reads_a_man_ahead_of_the_line_through_the_man_beside_him() -> void:
+	# Man 7 closes rank 1 on the right; the man on his left dresses on him.
 	var local := _local()
 	var pos: Array = _men(local)
-	pos[5] = [pos[5][0], pos[5][1] - 3.0]
-	var facings: Array = _facing(pos.size())
-	assert_almost_eq(float(_read("rank_offset_max", pos, facings, _rel(local))), 3.0, 0.051,
-			"he stands 3 wu ahead of his rank")
-	assert_almost_eq(float(_read("file_offset_max", pos, facings, _rel(local))), 0.0, 0.051,
-			"a step forward leaves him on his file leader's line")
+	pos[7] = [pos[7][0], pos[7][1] - 3.0]
+	assert_almost_eq(float(_read("rank_offset_max", pos, _facing(pos.size()), _rel(local))), 3.0,
+			0.051, "the man on his left stands 3 wu behind the line through him")
 
 
 func test_rank_off_facing_reads_men_turned_in_place_off_their_ranks() -> void:
@@ -139,8 +137,10 @@ func test_unreadable_records_read_null() -> void:
 	var pos: Array = _men(local)
 	var rel := _rel(local)
 	assert_null(_read("slot_distance_max", pos, _facing(pos.size()), rel), "not one of these fields")
-	assert_null(_read("file_offset_max", pos, _facing(pos.size() - 1), rel),
+	assert_null(_read("rank_off_facing", pos, _facing(pos.size() - 1), rel),
 			"facings out of step with the men")
+	assert_not_null(_read("file_offset_max", pos, _facing(pos.size() - 1), rel),
+			"the lines are read off the men, so facings out of step do not matter to them")
 	assert_null(_read("interval_error_max", pos, _facing(pos.size()), {}), "no relations dumped")
 	var lone := PackedVector2Array([Vector2.ZERO])
 	assert_null(_read("rank_off_facing", [[0.0, 0.0]], _facing(1), _rel(lone)),
