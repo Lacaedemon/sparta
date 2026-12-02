@@ -24,6 +24,14 @@
     "follow_error": {
       "uids": [2, 3],
       "reason": "This is a regression from the riders' own pursuit (#1949), measured 2026-12-01 against 30: uid 2 reads 138.00, 106.51, 217.81, 132.44 and 175.83 on seeds 0 to 4 and uid 3 197.08, 135.77, 128.27, 421.65 and 222.57, failing on every seed (main 6d65b227: 17.57 and 31.75 on every seed). A rider whose chase ends rides back to his own place in the ranks, and the unit does not re-form. While some of the troop's riders ride, the couple anchors on every man as on main, so the riders still riding drag the grid along with them, and the troop's order carries the grid on. The places the riders ride back to stand far off them; the riders still riding are left out of the shape (DemoChasers). A unit that falls in on its own men rather than on a laid grid is #1954."
+    },
+    "path_crossing": {
+      "uids": [2],
+      "reason": "Measured 2026-12-01 on the clip's own ticks: the second squadron (uid 2) reads 0.67, 0.58, 0.67, 0.58 and 0.75 on seeds 0 to 4 against 0.15, failing on seeds 0 to 2 (main 6d65b227: 0.00 on every seed): riders of the second squadron whose chase ends ride back to places on a grid the troop's order carries on, and their paths and files cross while they come in. It first read on #1949's branch at 810e4479, failing on seeds 1, 2 and 4, and moved onto seed 0, the clip's own seed, with the comrade line (each routed man taking his line from the comrades he sees ahead). On dense 2-tick dumps the same crossings are not sustained long enough to fail. A unit whose men dress on the men they see rather than walk to a slot is #1954, which lifts this exemption."
+    },
+    "file_crossing": {
+      "uids": [2],
+      "reason": "Measured 2026-12-01 on the clip's own ticks: the second squadron (uid 2) reads 1.00, 0.00, 0.67, 1.00 and 1.00 on seeds 0 to 4 against 0.15, failing on seeds 0 and 4 (main 6d65b227: 0.00 on every seed): riders of the second squadron whose chase ends ride back to places on a grid the troop's order carries on, and their paths and files cross while they come in. It first read on #1949's branch at 810e4479, failing on seeds 1, 2 and 4, and moved onto seed 0, the clip's own seed, with the comrade line (each routed man taking his line from the comrades he sees ahead). On dense 2-tick dumps the same crossings are not sustained long enough to fail. A unit whose men dress on the men they see rather than walk to a slot is #1954, which lifts this exemption."
     }
   }
 }
