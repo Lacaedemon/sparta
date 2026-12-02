@@ -192,12 +192,12 @@ When the files open, against when the men step into the intervals (`ExplicatioOp
   Each old file opens out to its distance as a whole, every man keeping his place in it behind the man ahead of him,
   and only once its file leader settles, on his place or held short of it, does the man behind him step out into the interval beside it and come up,
   and each man behind him once the man ahead of him in his line has settled and passed the word back on the last tick, or has stepped out.
-  A man has settled when he stands at rest on his own place and has the word from the man he dresses on.
+  A man has settled when he stands at rest on his own place and has the word from the man he dresses on, file leader or not.
   He has settled too when he is held short of his place:
   with rock directly in his way to it, however he jostles on the rock,
-  or standing at rest with a body of another regiment against him,
+  or standing at rest with a body of another regiment against him on his way to his place (one against his far flank holds nothing),
   or standing at rest as the file's leader gone from where he stood when the drill began,
-  or standing at rest with a man of another file, himself gone from where he began, touching him on his way to his place.
+  or standing at rest with a man of another file standing there, at rest and gone from where he began, touching him on his way to his place.
   Rock and another regiment hold a man however little he has moved, so a file leader held from the first tick still lets his file go.
   A man is read at rest only from how far his body went since the last tick, so a press that jostles him does not make him at rest.
   A man trailing at a rank pitch already stands on his place by the deal, so sight alone cannot tell him from a man settled there;
