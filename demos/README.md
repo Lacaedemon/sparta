@@ -529,6 +529,8 @@ as laid out before any traverse arc or corridor bends it):
 for each man the index of the man ahead of him in his file (`leaders`) and of the man to his right
 in his rank (`dress`), `-1` for none, with the matching `offsets` and `dress_offsets` as
 (to his right, behind him) pairs in the grid's own frame.
+`following` is 1 for each man of an explicatio or duplicatio drill under way who has not yet taken his place,
+and empty when no drill is under way.
 A man's place is his identity, so the relational defect metrics below judge the men against these
 men and never against a point of the grid in the world.
 
@@ -666,6 +668,13 @@ A re-deal, a reflow or a reshape changes the grid under men who have not yet wal
 `misslotted` is the fraction of men standing behind another man than their own leader
 (the nearest man ahead in their column),
 or in the place of their dressing man as he stands in theirs.
+Each man's column and sides are read in the turn his own relations and his neighbours' fit
+(the man he follows, the man he dresses on, and the men who follow or dress on him),
+never in a turn read off the whole block, so a grid that looks the same half a turn round
+(a rear rank centred under the ones ahead) cannot turn every relation round.
+A man still walking to his place in an explicatio or duplicatio drill (the dump's per-man `following`)
+is left out of the fraction, and stands in no other man's column, until he has taken his place:
+the relations are the finished grid's, which are not yet his.
 It is only judged while the men stand on the grid whoever stands where
 (each man near some place, each place near some man) and still among themselves,
 so a scramble, a block with every file reversed or a single rank traded in places is read,

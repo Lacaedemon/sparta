@@ -575,6 +575,79 @@ func test_two_files_that_traded_places_fail_misslotted_while_their_leaders_hold(
 	assert_almost_eq(float(_verdict(result, "misslotted")["worst"]), 8.0 / 24.0, 0.001)
 
 
+## Eleven files of five ranks and a rear rank of five centred under them, as a 60-man row-major
+## block re-squares after a rally (#1981): the same grid half a turn round, rank for rank.
+func _centred_rear_rank_grid() -> Array:
+	var out: Array = []
+	for r in range(6):
+		for f in range(11):
+			if r < 5 or (f >= 3 and f <= 7):
+				out.append([f * SPACING, r * SPACING])
+	return out
+
+
+func test_men_a_rank_short_of_a_re_deal_that_looks_the_same_half_a_turn_round_keep_their_men() -> void:
+	# #1981: the rally re-squares the block, and the 30 men of the six short files are dealt the
+	# place a rank ahead of where they stand. Standing there, every man is behind his own leader
+	# and beside his own dressing man, but the men fill the grid's places turned half a turn,
+	# so a grid read as a pattern, whoever stands where, turned every relation round and read
+	# all 60 men misslotted. Each man's own neighbours read the right way round.
+	var slots: Array = _centred_rear_rank_grid()
+	var men: Array = []
+	for p in slots:
+		var short_file: bool = float(p[0]) < 3.0 * SPACING or float(p[0]) > 7.0 * SPACING
+		men.append([p[0], float(p[1]) + (SPACING if short_file else 0.0)])
+	var snaps: Array = [_snapshot(0, men, slots, false, "IDLE"), _snapshot(30, men, slots, false, "IDLE"),
+			_snapshot(60, men, slots, false, "IDLE")]
+	var misslot: Dictionary = _verdict(DemoDefects.analyze(snaps), "misslotted")
+	assert_true(bool(misslot["pass"]), "men behind their own leaders are not misslotted")
+	assert_almost_eq(float(misslot["worst"]), 0.0, 0.001, "not one of them")
+	var swapped: Array = slots.duplicate()
+	for r in range(5):
+		swapped[r * 11] = slots[r * 11 + 1]
+		swapped[r * 11 + 1] = slots[r * 11]
+	snaps = [_snapshot(0, swapped, slots, false, "IDLE"), _snapshot(30, swapped, slots, false, "IDLE")]
+	assert_gt(float(_verdict(DemoDefects.analyze(snaps), "misslotted")["worst"]), 0.0,
+			"two files that traded places in the same grid still read")
+
+
+func test_men_still_walking_to_their_places_in_a_drill_are_left_out_of_misslot() -> void:
+	# #1995: in a drill the men of the two rear ranks have not yet come up (the dump's
+	# `following`), and stand traded in pairs on the way. The relations are the finished grid's,
+	# not yet theirs, so they are left out: only the men who have taken their places are judged.
+	var slots: Array = _grid(6, 4, SPACING)
+	var men: Array = slots.duplicate()
+	for k in range(6):
+		men[12 + 2 * k] = slots[12 + 2 * k + 1]
+		men[12 + 2 * k + 1] = slots[12 + 2 * k]
+	var snaps: Array = []
+	for tick in [0, 30, 60]:
+		var snap: Dictionary = _snapshot(tick, men, slots, false, "IDLE")
+		var following: Array = []
+		for i in range(24):
+			following.append(1 if i >= 12 else 0)
+		snap["units"][0]["soldiers_full"]["relations"]["following"] = following
+		snaps.append(snap)
+	var misslot: Dictionary = _verdict(DemoDefects.analyze(snaps), "misslotted")
+	assert_almost_eq(float(misslot["worst"]), 0.0, 0.001, "the men still walking are judged once they arrive")
+	for snap in snaps:
+		snap["units"][0]["soldiers_full"]["relations"]["following"] = []
+	assert_almost_eq(float(_verdict(DemoDefects.analyze(snaps), "misslotted")["worst"]), 0.5, 0.001,
+			"the same men read as traded once the drill is over")
+	# A pair who have taken their places and traded them still read, out of the men judged.
+	var front_swap: Array = men.duplicate()
+	front_swap[0] = slots[1]
+	front_swap[1] = slots[0]
+	for snap in snaps:
+		snap["units"][0]["soldiers_full"]["pos"] = front_swap
+		var following: Array = []
+		for i in range(24):
+			following.append(1 if i >= 12 else 0)
+		snap["units"][0]["soldiers_full"]["relations"]["following"] = following
+	assert_almost_eq(float(_verdict(DemoDefects.analyze(snaps), "misslotted")["worst"]), 4.0 / 12.0, 0.001,
+			"the traded pair and the two men behind them, of the twelve who have finished")
+
+
 func test_teleporting_soldier_fails_superphysical_only_when_sustained() -> void:
 	var slots: Array = _grid(6, 4, SPACING)
 	var far1: Array = _grid(6, 4, SPACING, Vector2(0, 200))

@@ -107,7 +107,8 @@ static func _behind_wrong_man(pos: Array, i: int, leader: int, turn: float,
 ## behind his leader and his interval to his dressing man) and the whole block's, the RMS walk of
 ## every man to his fitted place (DemoRelationalFit). `far`: the farthest walk. `behind_wrong`:
 ## men behind another man than their leader, or in the place of their dressing man as he is in
-## theirs. `settled`: the larger of the mean distance from each man to the nearest fitted place
+## theirs, each read in his own turn (local_turns), of the men not `walking`: the count of men
+## still walking to their places in a drill, who are left out. `settled`: the larger of the mean distance from each man to the nearest fitted place
 ## of any man and from each place to the nearest man (DemoGridMatch): small for men on the grid
 ## whoever stands where, large for men in transit or trailing off the grid.
 static func read(pos: Array, rel: Dictionary, stand: float, half_width: float) -> Dictionary:

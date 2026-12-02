@@ -1,0 +1,4 @@
+{
+  "skip": true,
+  "reason": "The fix is in the offline demo analyzer (tools/demo): misslotted reads each man in the frame his own neighbours give him and leaves out men still walking to their places in a drill. The state dump only gains a per-man read of the drill's own following flags, so no battle changes and no clip differs."
+}
