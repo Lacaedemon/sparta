@@ -15,12 +15,13 @@
     {"tick": 44, "key": "B"}
   ],
   "state": [8, 46, 60, 120, 180, 240, 300, 360, 420, 480, 540, 600, 660, 720, 780, 840, 900,
-    960, 1020, 1080, 1140, 1200, 1260, 1320, 1380, 1440, 1500],
+    960, 1020, 1080, 1140, 1200, 1260, 1320, 1380, 1440, 1450, 1500],
   "expect": [
     {"tick": 46, "uid": 0, "field": "frontage", "value": 18},
     {"tick": 120, "uid": 0, "field": "explicatio_following", "value": 136},
     {"tick": 1200, "uid": 0, "field": "explicatio_following", "value": 19},
     {"tick": 1440, "uid": 0, "field": "explicatio_following", "value": 1},
+    {"tick": 1450, "uid": 0, "field": "explicatio_following", "value": null},
     {"tick": 1500, "uid": 0, "field": "explicatio_following", "value": null},
     {"tick": 1500, "uid": 0, "field": "front_rank_line", "value": [587.5, 587.5], "tol": 2.25},
     {"tick": 1500, "uid": 0, "field": "position", "value": [556.04, 384.5], "tol": 2.25}

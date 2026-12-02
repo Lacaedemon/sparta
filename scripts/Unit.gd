@@ -6586,10 +6586,11 @@ func _begin_explicatio(dealt: Dictionary, old_files: int, held_flank: int, drill
 ## hold (ExplicatioSettled.men), each man's place read from the deal (explicatio_follow_plan) before
 ## anyone is held in his file: "at_rest" (_explicatio_rest); "moved", over a
 ## body radius from where he stood when the drill began (_explicatio_start); "placed", within
-## REFORM_SETTLE_EPS of his place; "pinned", off it with rock directly in his way to it, or at
-## rest off it touched by a body of another regiment on the last tick (_explicatio_last_tick's
-## "touched"); "blocked", at rest off it with a man of another old file, gone from his own starting
-## ground, directly in his way to it (ExplicatioSettled.body_in_way). No man's drill state is read.
+## REFORM_SETTLE_EPS of his place; "pinned", off it with rock his way runs into, or at rest off it
+## touched by a body of another regiment on the last tick (_explicatio_last_tick's "touched");
+## "blocked", at rest off it with a man of another old file directly in his way to it who has gone
+## from his own starting ground and stands there, at rest or held by rock
+## (ExplicatioSettled.body_in_way). No man's drill state is read.
 func _explicatio_seen(count: int) -> Dictionary:
 	var plan: Dictionary = UnitFormation.explicatio_follow_plan(_sim_soldier_file,
 			_sim_soldier_rank, _sim_soldier_role, _explicatio_lane_split, _explicatio_stand_file,
@@ -6619,20 +6620,29 @@ func _explicatio_seen(count: int) -> Dictionary:
 	if _explicatio_start.size() == count:
 		for j in range(count):
 			moved[j] = 1 if bodies[j].distance_to(_explicatio_start[j]) > r else 0
-	for j in range(count if own.size() == count else 0):
+	var rock: Array[Rect2] = []
+	if field != null:
+		rock = field.grown_block_rects(r)
+	var ok: int = count if own.size() == count else 0
+	for j in range(ok):
 		var to_place: Vector2 = own[j] - bodies[j]
 		placed[j] = 1 if to_place.length() <= REFORM_SETTLE_EPS else 0
 		if placed[j] == 1:
 			continue
-		var way: Vector2 = to_place.normalized()
-		if field != null and field.has_block_terrain() and field.is_blocked(bodies[j] + way * r, r):
-			pinned[j] = 1   # rock directly in his way: however he jostles on it, he goes no further
-		elif at_rest[j] == 0:
-			continue
-		elif touched.size() == count and touched[j] == 1:
-			pinned[j] = 1   # at rest, a body of another regiment against him
-		elif ExplicatioSettled.body_in_way(j, own[j], bodies, old_files, moved, r,
-				REFORM_SETTLE_EPS):
+		# Rock his way runs into (ExplicatioSettled.rock_in_way): however he jostles on it he goes
+		# no further. Or, at rest, a body of another regiment against him.
+		if ExplicatioSettled.rock_in_way(bodies[j], to_place.normalized(), r, rock) \
+				or (at_rest[j] == 1 and touched.size() == count and touched[j] == 1):
+			pinned[j] = 1
+	# A man of another old file in his way holds him only once that man has gone from his own
+	# ground and stands there, at rest or held by rock: one passing in front of him is no stop.
+	var standing := PackedByteArray()
+	standing.resize(count)
+	for k in range(count):
+		standing[k] = 1 if moved[k] == 1 and (at_rest[k] == 1 or pinned[k] == 1) else 0
+	for j in range(ok):
+		if placed[j] == 0 and pinned[j] == 0 and at_rest[j] == 1 and ExplicatioSettled.body_in_way(
+				j, own[j], bodies, old_files, standing, r, REFORM_SETTLE_EPS):
 			blocked[j] = 1
 	return {"at_rest": at_rest, "moved": moved, "blocked": blocked, "placed": placed,
 			"pinned": pinned}

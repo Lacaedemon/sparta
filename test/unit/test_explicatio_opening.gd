@@ -436,6 +436,75 @@ func test_a_body_in_his_way_is_ahead_of_him_and_touching() -> void:
 			PackedInt32Array([0]), PackedByteArray([1]), 1.0, 1.0), "nor himself")
 
 
+## Rock is in a man's way only when his way runs into its face: pressed on a face, his body stands
+## on the rock's edge grown by his radius, and walking along the face he has no rock in his way, on
+## the near side of the rock or the far side alike; heading into the face he has.
+func test_rock_is_in_his_way_only_when_his_way_runs_into_it() -> void:
+	var r: float = 4.5
+	var rock: Array[Rect2] = [Rect2(100, 0, 50, 50).grow(r)]   # grown: x 95.5 to 154.5
+	var cases: Array = [
+		[Vector2(95.5, 20), Vector2(0, 1), false, "on the near face, walking along it"],
+		[Vector2(154.5, 20), Vector2(0, -1), false, "on the far face, walking along it"],
+		[Vector2(95.5, 20), Vector2(1, 0), true, "on the near face, heading into it"],
+		[Vector2(154.5, 20), Vector2(-1, 0), true, "on the far face, heading into it"],
+		[Vector2(95.5, 20), Vector2(-1, 0), false, "on the near face, heading away from it"],
+		[Vector2(50, 20), Vector2(1, 0), false, "far off, heading toward it"],
+	]
+	for c in cases:
+		assert_eq(ExplicatioSettled.rock_in_way(c[0], c[1], r, rock), c[2], c[3])
+
+
+## A man of another old file who has gone from his ground and walks past in front of a man at rest
+## is no stop: only one standing there, at rest (or held by rock), holds the man behind him short
+## (Unit._explicatio_seen "blocked"). The same body, one tick moving and one at rest, read live.
+func test_a_man_walking_past_in_front_of_him_does_not_hold_him() -> void:
+	var u: Unit = await _stage()
+	_battle.enqueue_file_double([u.uid], 1, UnitFormation.Anchor.CENTRE, HALF_FILE, OUTWARD,
+			LENGTHEN, DuplicatioMarch.Reading.WALK, FILES_FIRST)
+	for _t in range(5):
+		await get_tree().physics_frame
+	assert_true(u.explicatio_drill_active(), "precondition: the drill is under way")
+	var n: int = u.soldiers
+	var plan: Dictionary = UnitFormation.explicatio_follow_plan(u._sim_soldier_file,
+			u._sim_soldier_rank, u._sim_soldier_role, u._explicatio_lane_split,
+			u._explicatio_stand_file, u.file_pitch_wu(), u.rank_pitch_wu(), u._explicatio_inward)
+	var points := PackedVector2Array()
+	points.resize(n)
+	points.fill(u._explicatio_stand_point)
+	var own: PackedVector2Array = SoldierFollow.places(u._sim_soldier_pos.slice(0, n),
+			u._sim_soldier_facing.slice(0, n), plan["leaders"], plan["offsets"], points,
+			plan["guides"])
+	var j: int = -1
+	for i in range(n):
+		if own[i].distance_to(u._sim_soldier_pos[i]) > 4.0 * Unit.REFORM_SETTLE_EPS:
+			j = i
+			break
+	assert_gte(j, 0, "precondition: a man well off his place")
+	var k: int = -1
+	for i in range(n):
+		if u._sim_soldier_file[i] >> 1 != u._sim_soldier_file[j] >> 1:
+			k = i
+			break
+	var r: float = u.soldier_body_radius()
+	var way: Vector2 = (own[j] - u._sim_soldier_pos[j]).normalized()
+	u._sim_soldier_pos[k] = u._sim_soldier_pos[j] + way * 2.0 * r   # touching, straight ahead
+	u._explicatio_start[k] = u._sim_soldier_pos[k] - way * 4.0 * r   # gone from his ground
+	u._explicatio_touched = PackedByteArray()
+	var seen_at: PackedVector2Array = u._sim_soldier_pos.slice(0, n)
+	for i in range(n):
+		if i != j:
+			seen_at[i] += Vector2(0, 5)   # every other man moving
+	u._explicatio_seen_at = seen_at
+	u._explicatio_memory = {}
+	assert_eq((u._explicatio_seen(n)["blocked"] as PackedByteArray)[j], 0,
+		"a man walking past in front of him is no stop")
+	seen_at[k] = u._sim_soldier_pos[k]   # the same man, standing
+	u._explicatio_seen_at = seen_at
+	u._explicatio_memory = {}
+	assert_eq((u._explicatio_seen(n)["blocked"] as PackedByteArray)[j], 1,
+		"a man standing there holds him short")
+
+
 ## Two men facing each other are not each the man ahead of the other: a man is ahead of another
 ## only when each is behind the other by his own facing too, so they cannot wait on each other and
 ## hold the drill for ever. The man facing the front still waits on his leader.

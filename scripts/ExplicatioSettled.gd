@@ -9,12 +9,12 @@ class_name ExplicatioSettled
 ##   from the man he dresses on by the deal (`leaders`; "word", that man's word as passed on the
 ##   last tick; a man who dresses on a point, -1, needs none; a leader out of range tells
 ##   nobody); or
-## - he is held short of his place by what no man of the drill can move ("pinned": rock directly
-##   in his way, or, at rest, a body of another regiment against him), however far he has gone,
+## - he is held short of his place by what no man of the drill can move ("pinned": rock his way
+##   runs into, or, at rest, a body of another regiment against him), however far he has gone,
 ##   so a leader the rock or a press holds from the first tick still lets his file go; or
 ## - he is at rest and either the leader of his file (`is_head`), gone from where he stood when
 ##   the drill began ("moved") and held short of his place, or a man with a man of another old
-##   file, himself gone from his starting ground, in his way ("blocked", body_in_way).
+##   file standing in his way, gone from his own ground ("blocked", body_in_way).
 ## Sight alone cannot tell a man settled on his place from one trailing at a rank pitch, which is
 ## his place too, so the word passes back man by man, a tick each: the sim's inference. Aelian 35
 ## (Tactiks, 1616, p. 143) and Asclepiodotus 12.10-11 give commands by voice, visible sign and
@@ -46,20 +46,29 @@ static func men(leaders: PackedInt32Array, is_head: PackedByteArray, seen: Dicti
 	return out
 
 
-## Whether a man of another old file (`old_files`, by index), gone from where he stood when the
-## drill began (`moved`), stands directly in man `j`'s way to `place`: ahead of him along it,
-## within a body's breadth (twice `r`) of it, and touching him, at most twice `r` and `reach` off.
-## The men of his own old file are the column he trails, not men in his way: counting them settles
-## a man of the column merely at rest behind it. A man still on his starting ground will himself go
-## as his file opens: counting him settles the centre files before anything moves.
+## Whether a man of another old file (`old_files`, by index) who stands, gone from where he stood
+## when the drill began and at rest or held by rock (`standing`), is directly in man `j`'s way to
+## `place`: ahead of him along it, within a body's breadth (twice `r`) of it, and touching him, at
+## most twice `r` and `reach` off. The men of his own old file are the column he trails, not men
+## in his way: counting them settles a man of the column merely at rest behind it. A man still on
+## his starting ground will go as his file opens, and one walking past in front of him is gone the
+## next moment: counting either settles a man nothing holds.
 static func body_in_way(j: int, place: Vector2, bodies: PackedVector2Array,
-		old_files: PackedInt32Array, moved: PackedByteArray, r: float, reach: float) -> bool:
+		old_files: PackedInt32Array, standing: PackedByteArray, r: float, reach: float) -> bool:
 	var way: Vector2 = (place - bodies[j]).normalized()
-	for k in range(mini(mini(bodies.size(), old_files.size()), moved.size())):
-		if old_files[k] != old_files[j] and moved[k] == 1 \
+	for k in range(mini(mini(bodies.size(), old_files.size()), standing.size())):
+		if old_files[k] != old_files[j] and standing[k] == 1 \
 				and _touching_ahead(bodies[k] - bodies[j], way, r, reach):
 			return true
 	return false
+
+
+## Whether rock lies in the way of a man at `body` heading along unit `way`: a body's radius `r`
+## on lies strictly inside one of `rock`, the block rects grown by `r` (PathField.inside_any_rect).
+## A man pressed on a face stands on its grown edge, so walking along the face, on either side of
+## the rock, he has none in his way; heading into it he has.
+static func rock_in_way(body: Vector2, way: Vector2, r: float, rock: Array[Rect2]) -> bool:
+	return PathField.inside_any_rect(body + way * r, rock)
 
 
 ## Whether a body at offset `d` from a man stands ahead of him along `way`, within a body's
