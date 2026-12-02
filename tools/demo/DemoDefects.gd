@@ -114,8 +114,10 @@ const CONTACT_SETTLE_SAMPLES := 2
 ## More than this fraction of a unit's soldiers standing behind some OTHER man than their own
 ## leader (the nearest man ahead in their column), or in the place of their dressing man as he
 ## stands in theirs, sustained pre-contact, is a misslot verdict: the men settled behind the wrong
-## men (rank/flank swapping). The column and the places are read in the frame the men's own
-## relations fit, so a turn the whole block shares cannot fire it.
+## men (rank/flank swapping). Each man's column and places are read in the frame his own
+## neighbours' relations fit (DemoRelational.local_turns), so a turn the whole block shares cannot
+## fire it, nor can a grid that looks the same half a turn round. A man still walking to his
+## place in a drill under way is left out of the fraction until he has taken it.
 ## Identity is only meaningful once the men are actually STANDING on their grid: while a block is
 ## in transit (a reshape, a march re-form) each man is between places and "whose place is
 ## nearest" is noise. So the fraction only counts on samples where the men stand on the grid
@@ -461,8 +463,10 @@ static func analyze(snapshots: Array) -> Dictionary:
 				restless = median_relative_speed(s["pos"][-1], bodies,
 						int(s["ticks"][-1]) - int(s["ticks"][-2]))
 			var still: bool = restless <= MISSLOT_STILL_FRAC * float(u["motion_ref"].get("walk_speed", 34.0))
+			# A man still walking to his place in a drill is left out, of the men judged as of the
+			# men counted wrong (DemoRelational.walking): the finished grid is not yet his.
 			s["misslotted"].append(
-					float(rd["behind_wrong"]) / maxf(1.0, float(bodies.size()))
+					float(rd["behind_wrong"]) / maxf(1.0, float(bodies.size() - int(rd["walking"])))
 					if still and float(rd["settled"]) <= spacing_now * MISSLOT_SETTLED_FRAC else 0.0)
 			s["files"].append(DemoRelations.files(rel.get("leaders", [])))
 			s["deal"].append(rel.get("leaders", []))

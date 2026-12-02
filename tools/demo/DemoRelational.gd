@@ -36,11 +36,56 @@ static func angle(edge_list: Array) -> float:
 	return atan2(cross_sum, dot_sum)
 
 
+## Each man's own turn of the grid's frame: the rotation that best fits the relation edges he can
+## see (2-D Kabsch over edge vectors) -- his own, and those of the men he follows or dresses on and
+## of the men who follow or dress on him. It is read from his neighbours alone, never from the
+## block as a whole: a grid that looks the same half a turn round (a rank centred under the one
+## ahead, say) cannot turn it, since a man's leader still stands ahead of him in his file. NAN for
+## a man no edge reaches. `n` is the number of men.
+static func local_turns(edge_list: Array, n: int) -> PackedFloat32Array:
+	var touching: Array = []
+	var near: Array = []
+	for i in range(n):
+		touching.append([])
+		near.append([i])
+	for k in range(edge_list.size()):
+		var a: int = edge_list[k][2]
+		var b: int = edge_list[k][3]
+		touching[a].append(k)
+		touching[b].append(k)
+		near[a].append(b)
+		near[b].append(a)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	for i in range(n):
+		var seen: Dictionary = {}
+		var dot_sum: float = 0.0
+		var cross_sum: float = 0.0
+		for m in near[i]:
+			for k in touching[m]:
+				if seen.has(k):
+					continue
+				seen[k] = true
+				dot_sum += (edge_list[k][1] as Vector2).dot(edge_list[k][0])
+				cross_sum += (edge_list[k][1] as Vector2).cross(edge_list[k][0])
+		out[i] = NAN if seen.is_empty() else atan2(cross_sum, dot_sum)
+	return out
+
+
+## Whether man `k` is still walking to the place a drill under way gives him: the dump's
+## `following` (DemoState.relations), 1 for each man who has not yet taken his place.
+static func walking(rel: Dictionary, k: int) -> bool:
+	var following: Array = rel.get("following", [])
+	return k < following.size() and int(following[k]) != 0
+
+
 ## Whether some man other than `leader` stands in man `i`'s column nearer ahead of him than his
 ## leader does (or any man does, with the leader out of the column): he is behind the wrong man.
-## The column runs along the grid's ahead axis turned by `turn`, `half_width` to either side.
+## The column runs along the grid's ahead axis turned by `turn`, `half_width` to either side. A man
+## still walking to his place in a drill (`rel`'s `following`) stands behind nobody yet, so he is
+## no man's man ahead: he is passing, not standing in the column.
 static func _behind_wrong_man(pos: Array, i: int, leader: int, turn: float,
-		half_width: float) -> bool:
+		half_width: float, rel: Dictionary = {}) -> bool:
 	var ahead: Vector2 = Vector2.UP.rotated(turn)
 	var me := Vector2(pos[i][0], pos[i][1])
 	var nearest_other: float = INF
@@ -48,7 +93,8 @@ static func _behind_wrong_man(pos: Array, i: int, leader: int, turn: float,
 	for k in range(pos.size()):
 		var d := Vector2(pos[k][0], pos[k][1]) - me
 		var along: float = d.dot(ahead)
-		if k == i or along <= 0.0 or absf(d.dot(ahead.orthogonal())) > half_width:
+		if k == i or along <= 0.0 or absf(d.dot(ahead.orthogonal())) > half_width \
+				or walking(rel, k):
 			continue
 		if k == leader:
 			leader_along = along
@@ -67,23 +113,33 @@ static func _behind_wrong_man(pos: Array, i: int, leader: int, turn: float,
 static func read(pos: Array, rel: Dictionary, stand: float, half_width: float) -> Dictionary:
 	var list: Array = edges(pos, rel)
 	if list.is_empty():
-		return {"edges": 0, "rms": 0.0, "far": 0.0, "behind_wrong": 0, "settled": 0.0, "pieces": 0}
+		return {"edges": 0, "rms": 0.0, "far": 0.0, "behind_wrong": 0, "settled": 0.0, "pieces": 0,
+				"walking": 0}
 	var n: int = pos.size()
 	var grid: Dictionary = DemoRelationalFit.grid(rel, n)
 	var fit: Dictionary = DemoRelationalFit.fit(pos, grid["places"], grid["piece"], stand)
 	var cells: PackedVector2Array = fit["cells"]
 	var turn: float = angle(list)
+	var own_turn: PackedFloat32Array = local_turns(list, n)
 	var sq: float = 0.0
 	var wrong: Dictionary = {}
 	for e in list:
 		sq += ((e[0] as Vector2) - (e[1] as Vector2).rotated(turn)).length_squared()
-		var theta: float = fit["grid_theta"][e[2]]
+		# A man still walking to his place in a drill is judged once he has taken it: until then
+		# the relations of the finished grid are not yet his, and he is left out (`walking`).
+		if walking(rel, e[2]) or walking(rel, e[3]):
+			continue
+		var theta: float = own_turn[e[2]]
 		if e[4] == 1:
 			if ((e[0] as Vector2) + (e[1] as Vector2).rotated(theta)).length() < stand:
 				wrong[e[2]] = true
 				wrong[e[3]] = true
-		elif _behind_wrong_man(pos, e[2], e[3], theta, half_width):
+		elif _behind_wrong_man(pos, e[2], e[3], theta, half_width, rel):
 			wrong[e[2]] = true
+	var walkers: int = 0
+	for i in range(n):
+		if walking(rel, i):
+			walkers += 1
 	var walk_sq: float = 0.0
 	var far: float = 0.0
 	var near_sum: float = 0.0
@@ -96,4 +152,4 @@ static func read(pos: Array, rel: Dictionary, stand: float, half_width: float) -
 		fill_sum += fit["fill"][i]
 	return {"edges": list.size(), "rms": maxf(sqrt(sq / list.size()), sqrt(walk_sq / n)),
 			"far": far, "behind_wrong": wrong.size(), "settled": maxf(near_sum, fill_sum) / n,
-			"pieces": grid["pieces"]}
+			"pieces": grid["pieces"], "walking": walkers}
