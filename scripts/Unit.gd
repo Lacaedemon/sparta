@@ -6982,7 +6982,7 @@ func follow_line_width() -> float:
 ## reinforcement re-deals the block).
 ## What each man shows the men behind on the next tick, where he stands and whether a body of
 ## another regiment touches him, is kept here, once a tick (_explicatio_seen_at,
-## _explicatio_touched, explicatio_foreign_touch).
+## _explicatio_touched, from the touches ExplicatioTouch.read_all read before any regiment moved).
 func _advance_explicatio_drill() -> void:
 	if not explicatio_drill_active():
 		return
@@ -6995,6 +6995,8 @@ func _advance_explicatio_drill() -> void:
 		return
 	var rest: PackedByteArray = _explicatio_rest(soldiers)
 	var still: bool = false
+	# TODO(#1954): the drill ends, and the grid is laid, only once every man is placed and no man
+	# still follows: a unit-level end, kept until the drill's end is read from the men.
 	for i in range(soldiers):
 		var placed: bool = _sim_soldier_pos[i].distance_to(_explicatio_places[i]) \
 				<= REFORM_SETTLE_EPS
@@ -7011,38 +7013,13 @@ func _advance_explicatio_drill() -> void:
 		else:
 			still = true
 	_explicatio_seen_at = _sim_soldier_pos.slice(0, soldiers)
-	_explicatio_touched = explicatio_foreign_touch()
+	_explicatio_touched = _explicatio_touch_now
+	if _explicatio_touched.size() != soldiers:   # not read this tick, or a man fell since
+		_explicatio_touched = PackedByteArray()
+		_explicatio_touched.resize(soldiers)
+	_explicatio_touch_now = PackedByteArray()
 	if not still:
 		_end_explicatio_drill()
-
-
-## 1 for each of this block's men whom a body of another regiment touches this tick, the two
-## bodies no further apart than their radii together: what the men behind can see of another
-## regiment holding him. Only regiments whose block reaches this one's are looked at.
-func explicatio_foreign_touch() -> PackedByteArray:
-	var touched := PackedByteArray()
-	touched.resize(soldiers)
-	var tree: SceneTree = get_tree() if is_inside_tree() else null
-	if tree == null or _sim_soldier_pos.size() < soldiers:
-		return touched
-	var r: float = soldier_body_radius()
-	var reach: float = soldier_block_extent()
-	for node in tree.get_nodes_in_group("units"):
-		var other := node as Unit
-		if other == null or other == self or other.state == State.DEAD:
-			continue
-		var ro: float = other.soldier_body_radius()
-		if other.position.distance_to(position) > reach + other.soldier_block_extent() + r + ro:
-			continue   # its block does not reach this one
-		var touch_sq: float = (r + ro) * (r + ro)
-		for i in range(soldiers):
-			if touched[i] == 1:
-				continue
-			for p in other._sim_soldier_pos:
-				if _sim_soldier_pos[i].distance_squared_to(p) <= touch_sq:
-					touched[i] = 1
-					break
-	return touched
 
 
 ## End an explicatio drill under way: the slot grid takes over, laid on the men where they stand
@@ -7063,6 +7040,7 @@ func _end_explicatio_drill() -> void:
 	_explicatio_start = PackedVector2Array()
 	_explicatio_seen_at = PackedVector2Array()
 	_explicatio_touched = PackedByteArray()
+	_explicatio_touch_now = PackedByteArray()
 	_explicatio_word_passed = PackedByteArray()
 	_explicatio_leaders = PackedInt32Array()
 	_explicatio_following = PackedByteArray()
@@ -7658,10 +7636,14 @@ var _explicatio_released: PackedByteArray = PackedByteArray()
 # takes his entries out with him (SoldierMelee.reap), and both ride a snapshot.
 var _explicatio_start: PackedVector2Array = PackedVector2Array()
 var _explicatio_seen_at: PackedVector2Array = PackedVector2Array()
-# 1 for each man a body of another regiment touched on the last tick (explicatio_foreign_touch,
-# kept by the advance): the men behind read him blocked (_explicatio_seen). Closes up with a
-# casualty (SoldierMelee.reap) and rides a snapshot.
+# 1 for each man a body of another regiment touched on the last tick (ExplicatioTouch, kept by
+# the advance): the men behind read him blocked (_explicatio_seen). Closes up with a casualty
+# (SoldierMelee.reap) and rides a snapshot.
 var _explicatio_touched: PackedByteArray = PackedByteArray()
+# This tick's touches, read for every regiment before any of them moves
+# (ExplicatioTouch.read_all) and taken into _explicatio_touched by the advance in the same step.
+# Lives only within one Unit.step_all_sim_soldiers call, so no snapshot carries it.
+var _explicatio_touch_now: PackedByteArray = PackedByteArray()
 # 1 for each man who has settled and passed the word back to the man behind him
 # (ExplicatioSettled.men), files first: a man on his place settles once he has the word from the
 # man he dresses on, passed a tick before, so the word goes back man by man, the sim's inference.
@@ -11085,10 +11067,13 @@ func engaged_ranks() -> int:
 
 ## Step every regiment's persistent soldier bodies one fixed tick. Called by Battle each
 ## tick, after the steering pass has set the bodies' friendly-avoidance velocity bias.
-## Order-free across regiments, so it stays replay-safe. A far-tier regiment is skipped:
+## Order-free across regiments, so it stays replay-safe: the one cross-regiment read in the
+## step, which men of a drilling regiment another regiment's bodies touch, is taken for every
+## regiment before any of them moves (ExplicatioTouch.read_all). A far-tier regiment is skipped:
 ## it carries no bodies, and running the step would re-seed them from the formation
 ## (SoldierBodies.step's resize path), silently undoing the demotion every tick.
 static func step_all_sim_soldiers(units: Array, delta: float) -> void:
+	ExplicatioTouch.read_all(units)
 	for o in units:
 		var u: Unit = o as Unit
 		if u != null and u.state != State.DEAD and u.tier != FormationTier.FAR:

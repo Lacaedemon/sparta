@@ -764,12 +764,14 @@ func test_each_man_stops_following_once_he_has_taken_his_place() -> void:
 	assert_gt(left, 1, "and it ran past its first tick")
 
 
-## A man pressed by a man of another regiment off his place stays in the drill: he goes on
-## following, however long the press holds him, and so does a man off his place whom nothing
-## presses. Neither is done until he stands on his place.
+## A man pressed by a man of another regiment off his place stays in the drill: the men behind
+## see the body against his (_explicatio_touched), and he goes on following, however long the
+## press holds him, and so does a man off his place whom nothing presses. Neither is done until
+## he stands on his place.
 func test_a_man_pressed_by_another_regiment_stays_in_the_drill() -> void:
-	var units: Array = await _stage([_spearmen()])
+	var units: Array = await _stage([_spearmen(), _spearmen([0, 1], SPAWN + Vector2(-400, 0))])
 	var u: Unit = units[0]
+	var friend: Unit = units[1]
 	_battle.enqueue_file_double([u.uid], 1)
 	await get_tree().physics_frame
 	var places: PackedVector2Array = u._explicatio_places
@@ -784,23 +786,27 @@ func test_a_man_pressed_by_another_regiment_stays_in_the_drill() -> void:
 		elif free < 0:
 			free = i
 	assert_gte(free, 0, "precondition: two men off their places")
+	var reach: float = u.soldier_body_radius() + friend.soldier_body_radius()
+	friend.position = u.position
 	for _t in range(3):
-		u._sim_steer[pressed] = Vector2(5.0, 0.0)
-		u._sim_steer[free] = Vector2.ZERO
+		friend._sim_soldier_pos[0] = u._sim_soldier_pos[pressed] + Vector2(0.9 * reach, 0.0)
+		ExplicatioTouch.read_all([u, friend])
 		u._advance_explicatio_drill()
+		assert_eq(u._explicatio_touched[pressed], 1, "a friend's body touches the pressed man")
+		assert_eq(u._explicatio_touched[free], 0, "and not the free man")
 		assert_eq(u._explicatio_following[pressed], 1, "the pressed man still follows")
 		assert_eq(u._explicatio_following[free], 1, "and so does the free man off his place")
 	assert_true(u.explicatio_drill_active(), "and the drill goes on")
 
 
 ## What the men behind see of another regiment holding a man is a body of that regiment against
-## his (Unit.explicatio_foreign_touch), never the steering that body's push leaves on him: a
-## friend's man set within the two radii of one of ours touches him and nobody else.
+## his (ExplicatioTouch.men), never the steering that body's push leaves on him: a friend's man
+## set within the two radii of one of ours touches him and nobody else.
 func test_a_man_is_touched_only_by_a_body_of_another_regiment() -> void:
 	var units: Array = await _stage([_spearmen(), _spearmen([0, 1], SPAWN + Vector2(-400, 0))])
 	var u: Unit = units[0]
 	var friend: Unit = units[1]
-	assert_eq(u.explicatio_foreign_touch().count(1), 0, "precondition: nobody touches the block")
+	assert_eq(ExplicatioTouch.men(u, units).count(1), 0, "precondition: nobody touches the block")
 	var reach: float = u.soldier_body_radius() + friend.soldier_body_radius()
 	var edge: int = 0   # the man furthest out on the block's east flank
 	for i in range(u.soldiers):
@@ -808,12 +814,47 @@ func test_a_man_is_touched_only_by_a_body_of_another_regiment() -> void:
 			edge = i
 	friend._sim_soldier_pos[0] = u._sim_soldier_pos[edge] + Vector2(0.9 * reach, 0.0)
 	friend.position = u.position
-	var touched: PackedByteArray = u.explicatio_foreign_touch()
+	var touched: PackedByteArray = ExplicatioTouch.men(u, units)
 	assert_eq(touched[edge], 1, "the man a friend's body stands against is touched")
 	assert_eq(touched.count(1), 1, "and nobody else")
 	var other: int = 0 if edge != 0 else 1
 	u._sim_steer[other] = Vector2(5.0, 0.0)
-	assert_eq(u.explicatio_foreign_touch()[other], 0, "a steering push alone touches nobody")
+	assert_eq(ExplicatioTouch.men(u, units)[other], 0, "a steering push alone touches nobody")
+	friend._sim_soldier_pos[0] = u._sim_soldier_pos[edge] + Vector2(1.1 * reach, 0.0)
+	assert_eq(ExplicatioTouch.men(u, units).count(1), 0, "a body just past the two radii touches nobody")
+
+
+## The touches are read for every regiment before any of them moves this tick, so the order the
+## battle steps the regiments in changes none of them: two regiments drilling side by side, close
+## enough that their men touch, give the same touches tick by tick stepped either way round.
+func test_the_touches_do_not_hang_on_the_order_the_regiments_step_in() -> void:
+	var units: Array = await _stage([_spearmen(), _spearmen([0, 1], SPAWN + Vector2(0, 60))])
+	var a: Unit = units[0]
+	var b: Unit = units[1]
+	_battle.enqueue_file_double([a.uid, b.uid], 1)
+	await get_tree().physics_frame
+	assert_true(a.explicatio_drill_active() and b.explicatio_drill_active(),
+		"precondition: both regiments drill")
+	var start_a: Dictionary = a.to_snapshot_dict()
+	var start_b: Dictionary = b.to_snapshot_dict()
+	var forward: Array = _touch_ticks(a, b, [a, b])
+	a.apply_snapshot_dict(start_a)
+	b.apply_snapshot_dict(start_b)
+	var backward: Array = _touch_ticks(a, b, [b, a])
+	var any: int = 0
+	for t in range(forward.size()):
+		any += (forward[t] as PackedByteArray).count(1)
+	assert_gt(any, 0, "precondition: some man of one regiment touches the other")
+	assert_eq(backward, forward, "the same touches, stepped either way round")
+
+
+## Each tick's touches of `a` then `b`, stepped `order` round for 200 ticks.
+func _touch_ticks(a: Unit, b: Unit, order: Array) -> Array:
+	var out: Array = []
+	for _t in range(200):
+		Unit.step_all_sim_soldiers(order, 1.0 / 60.0)
+		out.append(a._explicatio_touched + b._explicatio_touched)
+	return out
 
 
 ## A man stops following once he stands on his place and the man he dresses on stands at rest,
@@ -1000,8 +1041,9 @@ func test_the_cells_reach_the_rear_corner_of_a_turned_mans_lane() -> void:
 ## of another regiment presses on him: the man beside him, not the press, holds him back, and
 ## leaving the follow mode would walk him up the interval before it opened.
 func test_a_pressed_column_leader_waits_for_his_interval_to_open() -> void:
-	var units: Array = await _stage([_spearmen()])
+	var units: Array = await _stage([_spearmen(), _spearmen([0, 1], SPAWN + Vector2(-400, 0))])
 	var u: Unit = units[0]
+	var friend: Unit = units[1]
 	_battle.enqueue_file_double([u.uid], 1)
 	await get_tree().physics_frame
 	var h: int = -1
@@ -1012,8 +1054,12 @@ func test_a_pressed_column_leader_waits_for_his_interval_to_open() -> void:
 			break
 	assert_gte(h, 0, "precondition: a hemilochites whose interval has not opened")
 	u._explicatio_following[u._explicatio_leaders[h]] = 0   # his leader has taken his place
-	u._sim_steer[h] = Vector2(5.0, 0.0)
+	friend.position = u.position
+	var reach: float = u.soldier_body_radius() + friend.soldier_body_radius()
+	friend._sim_soldier_pos[0] = u._sim_soldier_pos[h] + Vector2(0.9 * reach, 0.0)
+	ExplicatioTouch.read_all([u, friend])
 	u._advance_explicatio_drill()
+	assert_eq(u._explicatio_touched[h], 1, "precondition: a friend's body touches him")
 	assert_eq(u._explicatio_following[h], 1, "he goes on following")
 
 
@@ -1634,17 +1680,42 @@ func test_the_follow_plan_skips_a_fallen_link() -> void:
 		9.0, 8.0)["leaders"] as PackedInt32Array).is_empty(), "roles that do not line up")
 
 
-## Every man of the file a column opened from has fallen: the man who leads the column comes up
-## where that file's leader would stand, beside the next file that stays along its chain toward
-## the file that stands, at the matching distance, rather than holding where he is.
+## Every man of the file a column opened from has fallen: the man who leads the column dresses on
+## the leader of the next file that stays along that file's chain toward the file that stands,
+## his own column's place beside it, (file id difference) file pitches off, rather than holding
+## where he is.
 func test_a_column_whose_file_has_fallen_comes_up_on_the_next_file() -> void:
-	# Interval file 0 opened from file 1, every man of which has fallen; file 2 stands.
-	var files := PackedInt32Array([0, 2])
-	var ranks := PackedInt32Array([0, 0])
-	var roles := PackedByteArray([UnitFormation.SoldierRole.HEMILOCHITES, 0])
-	var p: Dictionary = UnitFormation.explicatio_follow_plan(files, ranks, roles, 0, 2, 9.0, 8.0)
-	assert_eq(p["leaders"][0], 1, "he comes up beside file 2's leader")
-	assert_eq(p["offsets"][0], Vector2(-18, 0), "two file pitches to his left, where file 1 stood")
+	# Every pair opens right (lane split 0): interval file 1 opened from file 0, every man of
+	# which has fallen; file 2 stays and stands.
+	var hemi: int = UnitFormation.SoldierRole.HEMILOCHITES
+	var p: Dictionary = UnitFormation.explicatio_follow_plan(PackedInt32Array([1, 2]),
+		PackedInt32Array([0, 0]), PackedByteArray([hemi, 0]), 0, 2, 9.0, 8.0)
+	assert_eq(p["leaders"][0], 1, "he dresses on file 2's leader")
+	assert_eq(p["offsets"][0], Vector2(-9, 0), "his own file's place, one file pitch to its left")
+	# Past two fallen files: file 0 he opened from and file 2, the next that stays; file 4 stands.
+	p = UnitFormation.explicatio_follow_plan(PackedInt32Array([1, 4]), PackedInt32Array([0, 0]),
+		PackedByteArray([hemi, 0]), 0, 4, 9.0, 8.0)
+	assert_eq(p["leaders"][0], 1, "past two fallen files, he dresses on file 4's leader")
+	assert_eq(p["offsets"][0], Vector2(-27, 0), "his own file's place, three file pitches left")
+	# Every pair opens left (lane split past the files): interval file 2 opened from file 3,
+	# fallen; file 1 stays and stands, on his left.
+	p = UnitFormation.explicatio_follow_plan(PackedInt32Array([2, 1]), PackedInt32Array([0, 0]),
+		PackedByteArray([hemi, 0]), 10, 1, 9.0, 8.0)
+	assert_eq(p["leaders"][0], 1, "walking left, he dresses on file 1's leader")
+	assert_eq(p["offsets"][0], Vector2(9, 0), "his own file's place, one file pitch to its right")
+
+
+## The file a column opened from is the file that stands, and every man of it has fallen: the man
+## who leads the column has nobody along the chain to dress on and holds his ground as that file's
+## leader would (SoldierFollow.STAND), so the caller re-picks the guide; the plan does not walk on.
+func test_a_column_whose_fallen_file_stood_holds_his_ground() -> void:
+	var hemi: int = UnitFormation.SoldierRole.HEMILOCHITES
+	var p: Dictionary = UnitFormation.explicatio_follow_plan(PackedInt32Array([1]),
+		PackedInt32Array([0]), PackedByteArray([hemi]), 0, 0, 9.0, 8.0)
+	assert_eq(p["leaders"][0], SoldierFollow.STAND, "he holds his ground")
+	p = UnitFormation.explicatio_follow_plan(PackedInt32Array([2]), PackedInt32Array([0]),
+		PackedByteArray([hemi]), 10, 3, 9.0, 8.0)
+	assert_eq(p["leaders"][0], SoldierFollow.STAND, "and so on the other wing")
 
 
 func test_successor_reads_the_file_order() -> void:

@@ -1473,8 +1473,10 @@ static func explicatio_assignment(file_ids: PackedInt32Array, ranks: PackedInt32
 ##
 ## - The man with a role (SoldierRole) in an interval leads its column: he comes up beside the
 ##   leader of the file he opened from, the file that stays next to his, (file id difference)
-##   file pitches to his right, level with him; with every man of that file fallen, beside the
-##   leader of the next file that stays along that file's chain, at the matching distance.
+##   file pitches to his right, level with him; with every man of that file fallen, he dresses on
+##   the leader of the next file that stays along that file's chain, his own column's place beside
+##   it, (file id difference) file pitches off; with that file the one that stands, he holds his
+##   ground (SoldierFollow.STAND) so the caller re-picks the guide.
 ## - Every other man of an interval, and every man behind a file leader in a file that stays,
 ##   follows the man ahead of him in his file, a rank pitch behind. A man at the head of an
 ##   interval without the role has nobody to follow and nobody gave him the lead: he stays where
@@ -1538,14 +1540,19 @@ static func explicatio_follow_plan(file_ids: PackedInt32Array, ranks: PackedInt3
 				leaders[i] = j
 				offsets[i] = Vector2((f - g) * file_pitch, 0.0)
 				continue
-			# Every man of the file he opened from has fallen: he comes up where that file's leader
-			# would stand, on the next file that stays along its chain toward the file that stands.
+			# Every man of the file he opened from has fallen. That file is the one that stands, with
+			# no leader: he holds his ground as its leader would (STAND), so the caller re-picks the
+			# guide. Otherwise he dresses on the next file that stays along its chain toward the file
+			# that stands, his own column's place beside it, (file id difference) pitches off.
+			if g == stand_file:
+				leaders[i] = SoldierFollow.STAND
+				continue
 			step = 1 if stand_file > g else -1
 			g += step
 		else:
 			step = 1 if stand_file > f else -1
 			g = f + step
-		while true:
+		for _hop in range(absi(stand_file - g) + 1):   # every file up to the one that stands
 			if explicatio_file_stays(g, lane_split, inward):
 				var j: int = int(at.get(Vector2i(g, 0), -1))
 				if j >= 0:
