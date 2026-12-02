@@ -1,8 +1,8 @@
 # Dev notes: asset-sourcing catalog
 
 A **running list** of candidate sources for Sparta's audio (and graphics), so we
-don't re-research the options every time a cue needs a new sound. Append to it
-as new sources surface -- this is a living document.
+don't re-research the options every time a cue needs a new sound.
+Append to it as new sources surface -- this is a living document.
 
 For what we **actually ship**, see the per-file credits:
 [`assets/sfx/CREDITS.md`](../assets/sfx/CREDITS.md) (audio) and
