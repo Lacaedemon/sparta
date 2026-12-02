@@ -122,12 +122,11 @@ exclude = [
   # or time out under lychee's budget during upstream outages/rate-limiting.
   # Skip it rather than reddening PRs on an upstream infrastructure issue.
   "^https://godotengine\\.org",
-  # youtube.com fails lychee with "HTTP/2 protocol error" from the CI runner on every
-  # main run since at least 2026-11-23 (runs 45137478902, 46380636488 and 46797104307),
-  # though the video plays in a browser. Linked from PLAN.md.
+  # youtube.com fails lychee with "HTTP/2 protocol error. Server may not support HTTP/2
+  # properly" from the CI runner (main run 46797104307, 2026-12-02). Linked from PLAN.md.
   "^https://(www\\.)?youtube\\.com",
-  # gutenberg.org answers lychee's automated request with HTTP 503 (run 46797104307,
-  # 2026-12-02) while the page loads in a browser; Project Gutenberg throttles
+  # gutenberg.org answered lychee with HTTP 503 after sending "an unexpectedly big rate
+  # limit backoff duration of 6h" (main run 46797104307, 2026-12-02): it throttles
   # automated clients. Linked as a citation from docs/historical-reshaping-maneuvers.md.
   "^https://www\\.gutenberg\\.org",
 ]
