@@ -11,12 +11,13 @@ extends RefCounted
 ## - interval_error_max: the largest gap, over every leader and dressing pair, between how far
 ##   apart the two men stand and how far apart their file and rank put them: a man crowded onto
 ##   or strayed from the man ahead of him or beside him.
-## - file_offset_max: the farthest any man stands sideways of his file leader's line: the line
-##   back from his leader (the man ahead of him in his file) along the file as it runs through
-##   his leader (to the man ahead of his leader, or square to his leader's rank in the front
-##   rank).
-## - rank_offset_max: the farthest any man stands ahead of or behind the line through the man
-##   beside him (his dressing man), along that man's own rank.
+## - file_offset_max: the farthest any man stands sideways of his place on his file leader's
+##   line: the line back from his leader (the man ahead of him in his file) along the file as it
+##   runs through his leader (to the man ahead of his leader, or square to his leader's rank in
+##   the front rank), measured from where his planned offset puts him on it.
+## - rank_offset_max: the farthest any man stands ahead of or behind his place on the line through
+##   the man beside him (his dressing man), along that man's own rank, measured from where the
+##   planned dressing offset puts him.
 ## - rank_off_facing: how far the men's ranks run off square to the men's own facings, in
 ##   degrees: the median, over every dressing pair, of the angle between where the dressing man
 ##   stands and where the man's facing puts the place beside him. A turn the men made in place
@@ -24,8 +25,10 @@ extends RefCounted
 ## - men_out_of_order: how many men stand mirrored among their neighbours: the men ahead of and
 ##   behind him in his file and the men beside him in his rank stand round him with the other
 ##   hand than his place plans (the sign of the cross product of a file neighbour's and a rank
-##   neighbour's direction from him flips). A man walked through his own block stands across a
-##   neighbour and counts; a turn of the block or of the men in place does not. An exact count.
+##   neighbour's direction from him flips, or is zero because he stands on the line through
+##   them). A man walked through his own block stands across a neighbour and counts; a turn of
+##   the block or of the men in place does not. An exact count, null when no man has both a file
+##   and a rank neighbour.
 ##
 ## The three distances are in world units to 0.1, the angle in degrees to 0.1.
 
@@ -144,20 +147,22 @@ static func _line_offset_max(pos: Array, rel: Dictionary, edges: Dictionary, fil
 ## Out of order when the men along his file and the men along his rank stand round him with the
 ## other hand than his place plans: he stands mirrored among them, across a neighbour. A turn of
 ## the block or of the man does not change which hand they stand on.
-static func _men_out_of_order(pos: Array, edges: Dictionary) -> int:
+static func _men_out_of_order(pos: Array, edges: Dictionary):
 	var out: int = 0
+	var judged := false
 	for i in range(pos.size()):
 		var me: Vector2 = _at(pos, i)
 		var mirrored := false
 		for f in edges["file"][i]:
 			for r in edges["rank"][i]:
+				judged = true
 				var planned: float = (f[1] as Vector2).cross(r[1])
 				var actual: float = (_at(pos, f[0]) - me).cross(_at(pos, r[0]) - me)
 				if planned * actual <= 0.0:
 					mirrored = true
 		if mirrored:
 			out += 1
-	return out
+	return out if judged else null
 
 
 ## The turn that carries the grid's frame (front up the screen) onto a man facing `facing`.
@@ -169,7 +174,8 @@ static func _rank_off_facing(pos: Array, facings: Array, rel: Dictionary):
 	var angles: Array = []
 	for i in range(pos.size()):
 		var j: int = int(rel["dress"][i])
-		if j < 0 or j >= pos.size():
+		# A man with no facing (a zeroed entry) has no square to be off.
+		if j < 0 or j >= pos.size() or _vec(facings[i]) == Vector2.ZERO:
 			continue
 		var planned: Vector2 = _vec(rel["dress_offsets"][i]).rotated(_frame(facings[i]))
 		var actual: Vector2 = _at(pos, j) - _at(pos, i)

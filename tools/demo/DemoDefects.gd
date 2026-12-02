@@ -15,7 +15,7 @@ extends RefCounted
 ## (SPARTA_DEMO_STATE_FULL=1 -- see tools/demo/DemoState.gd): each unit carries its
 ## actual body positions (`soldiers_full.pos`), the relations of its grid
 ## (`soldiers_full.relations` -- who stands behind and beside whom, see DemoRelations), its slot
-## grid (`soldiers_full.slots`, read only by the `front_rank_line` expect field), and the
+## grid (`soldiers_full.slots`, read only by the slot-based `expect` fields), and the
 ## per-unit motion constants thresholds derive from (`motion_ref`). A man's place is his
 ## identity, not a point of the world, so the men are judged against the men they follow:
 ##

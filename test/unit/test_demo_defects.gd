@@ -1403,7 +1403,8 @@ func test_derived_relational_fields_read_the_men_through_their_relations() -> vo
 	men["pos"][1] = [13.0, 0.0]
 	assert_almost_eq(float(DemoDefects.derived_field(u, "interval_error_max")), 4.0, 0.001,
 			"a dressing man 4 wu too far reads 4")
-	assert_eq(DemoDefects.derived_field(u, "men_out_of_order"), 0, "no man is mirrored")
+	assert_null(DemoDefects.derived_field(u, "men_out_of_order"),
+			"one rank with no files has no man to judge mirrored, so it is uncheckable, not 0")
 	assert_null(DemoDefects.derived_field({"uid": 0, "soldiers_full": {"pos": [[0.0, 0.0]]}},
 			"interval_error_max"), "a dump without relations cannot supply it")
 	var verdicts: Array = DemoDefects.check_expectations([

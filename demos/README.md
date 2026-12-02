@@ -569,11 +569,12 @@ Prefer them for any new claim about a formation:
   apart the two men stand and how far apart their file and rank put them,
   in world units, rounded to 0.1: a man crowded onto, or strayed from, the man ahead of him or beside him.
   It reads in any direction, so a man who still has to walk a rank forward reads that rank.
-- `file_offset_max` -- the farthest any man stands sideways of his file leader's line,
+- `file_offset_max` -- the farthest any man stands sideways of his place on his file leader's line,
   in world units, rounded to 0.1.
   The line runs back from his leader (the man ahead of him in his file) along the file as it runs
   through that leader, read off the leader's own neighbours, so a turn or fold of the block reads nothing.
-- `rank_offset_max` -- the farthest any man stands ahead of or behind the line through his dressing man,
+  His place on it is where his planned offset from his leader puts him.
+- `rank_offset_max` -- the farthest any man stands ahead of or behind his place on the line through his dressing man,
   along that man's own rank, in world units, rounded to 0.1.
 - `rank_off_facing` -- how far the men's ranks run off square to the men's own facings,
   in degrees from 0 to 180, rounded to 0.1: the median, over every dressing pair, of the angle between
@@ -583,13 +584,14 @@ Prefer them for any new claim about a formation:
   The facings are dumped to 2 decimals, which alone can move it by a few tenths of a degree.
 - `men_out_of_order` -- how many men stand mirrored among their neighbours:
   the men ahead of and behind him in his file and the men beside him in his rank stand round him
-  with the other hand than his place plans.
+  with the other hand than his place plans, or he stands on the line through them.
   A man walked through his own block stands across a neighbour and counts;
   a turn of the block, or of the men in place, does not.
   It is an exact count; pin it with `"value": 0`.
   Sampled on the tick a deal changes the relations, it also counts men the deal asks to step past a neighbour in depth.
 
 A dump without `soldiers_full.relations` cannot supply any of these,
+`men_out_of_order` needs at least one man with both a file and a rank neighbour,
 and `rank_off_facing` also needs the per-man facings to line up with the bodies
 (on a casualty's own tick the facings can still carry the fallen,
 so sample it a tick later).

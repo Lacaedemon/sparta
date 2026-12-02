@@ -145,3 +145,9 @@ func test_unreadable_records_read_null() -> void:
 	var lone := PackedVector2Array([Vector2.ZERO])
 	assert_null(_read("rank_off_facing", [[0.0, 0.0]], _facing(1), _rel(lone)),
 			"a man with no dressing man gives no angle")
+	assert_null(_read("men_out_of_order", [[0.0, 0.0]], _facing(1), _rel(lone)),
+			"a man with no neighbours cannot be judged in or out of order")
+	var zeroed: Array = _facing(pos.size())
+	zeroed[0] = [0.0, 0.0]
+	assert_almost_eq(float(_read("rank_off_facing", pos, zeroed, rel)), 0.0, 0.051,
+			"a man with no facing is left out rather than read a quarter-turn off")
