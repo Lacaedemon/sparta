@@ -33,10 +33,10 @@ jobs:
       SUBMODULES_TOKEN: ${{ secrets.SUBMODULES_TOKEN }}
     with:
       setup-r: false               # sparta is a Godot project, not an R package
-    #   install-quarto: true        # for Quarto books
-    #   use-renv: true              # restore deps with renv instead of DESCRIPTION
-    #   checkout-submodules: true   # needs the SUBMODULES_TOKEN secret
-    #   eager-pr: true              # open the draft PR up front (Copilot-style)
-    #   reviewer: d-morrison        # re-requested when Claude pushes to a PR
-    #   prompt-addendum: |
-    #     This is the sparta Godot game project.
+      # install-quarto: true        # for Quarto books
+      # use-renv: true              # restore deps with renv instead of DESCRIPTION
+      # checkout-submodules: true   # needs the SUBMODULES_TOKEN secret
+      # eager-pr: true              # open the draft PR up front (Copilot-style)
+      # reviewer: d-morrison        # re-requested when Claude pushes to a PR
+      # prompt-addendum: |
+      #   This is the sparta Godot game project.

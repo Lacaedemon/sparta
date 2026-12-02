@@ -182,6 +182,8 @@ jobs:
           else
             echo "No demo manifest (demos/demo.<slug>.json or demos/demo.json) — recording the default showcase battle. Add one to tailor the demo (see demos/README.md)."
             SOURCE=demos/showcase.json; SCENE=DemoRunner.tscn; ENVVAR=SPARTA_DEMO_REPLAY
+            # The backticks are literal Markdown, not a command substitution.
+            # shellcheck disable=SC2016
             CAPTION='⚙️ Generic build demo — no PR-specific demo was provided. To show what this PR changes, commit a `demos/demo.<slug>.json` pointing at a replay that exercises it (see `demos/README.md`).'
             FIXED_FPS=30; MAX_FRAMES=300; GIF_FPS=12; WIDTH=640
           fi
@@ -473,6 +475,8 @@ jobs:
               git clone -q --depth 1 "$REPO_URL" /tmp/media
               git -C /tmp/media checkout -q --orphan "$MEDIA_BRANCH"
               git -C /tmp/media rm -rf . >/dev/null 2>&1 || true
+              # The backticks are literal Markdown, not a command substitution.
+              # shellcheck disable=SC2016
               printf '# Demo media\n\nAuto-generated gameplay GIFs (silent, inline) and MP4s (with sound) posted to PRs by `.github/workflows/demo-video.yml`.\n' \
                 > /tmp/media/README.md
             fi
@@ -481,7 +485,7 @@ jobs:
             # Keep only the latest GIF + MP4 + state JSON per PR; the comment is always
             # repointed to the newest URLs. Subshell + nullglob so the glob expands inside
             # the checkout and an empty match is a no-op, not a literal pattern.
-            ( cd /tmp/media && shopt -s nullglob && for f in pr-${PR}-*.gif pr-${PR}-*.mp4 pr-${PR}-*.state.json; do git rm -f "$f" >/dev/null 2>&1 || rm -f "$f"; done )
+            ( cd /tmp/media && shopt -s nullglob && for f in "pr-${PR}-"*.gif "pr-${PR}-"*.mp4 "pr-${PR}-"*.state.json; do git rm -f "$f" >/dev/null 2>&1 || rm -f "$f"; done )
             cp /tmp/demo.gif "/tmp/media/$DEST"
             git -C /tmp/media add "$DEST"
             # Add the sound MP4 too, when the encode produced one (best-effort).
@@ -545,6 +549,8 @@ jobs:
             SECTION="$SECTION"$(printf '\n\n🔬 Per-tick state transcript posted as a [PR comment](%s) — search the conversation for "state transcript".' \
               "https://github.com/${{ github.repository }}/pull/${PR}")
           fi
+          # The backticks are literal Markdown, not a command substitution.
+          # shellcheck disable=SC2016
           SECTION="$SECTION"$(printf '\n\n<sub>Recorded from `%s` at `%s`. Updated automatically on each push.</sub>' \
             "$SOURCE" "$SHA")
 
@@ -609,6 +615,8 @@ jobs:
           # Reuses the demo section markers, so if a clip (or an earlier skip note) was
           # posted on a prior push it's replaced in place by this note (no duplicate
           # slot, and no stale clip left behind in the description).
+          # The backticks are literal Markdown, not a command substitution.
+          # shellcheck disable=SC2016
           SECTION=$(printf '### 🎬 Gameplay demo\n\n🚫 **No gameplay clip for this PR** — %s\n\n<sub>The author marked this change as not demonstrable by a recorded battle (`"skip": true` in `%s`); see `demos/README.md`.</sub>' \
             "$REASON" "$MANIFEST")
           tools/ci/upsert-pr-body-section.sh \
