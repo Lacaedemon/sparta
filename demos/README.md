@@ -674,7 +674,12 @@ A re-deal, a reflow or a reshape changes the grid under men who have not yet wal
 (the nearest man ahead in their column),
 or in the place of their dressing man as he stands in theirs,
 or who have their leader behind them in their column,
-or who lead their file and have a man in their column within a leader's reach ahead of them.
+or who lead their file and have a man in their column where a leader would stand
+(half a rank pitch to a rank pitch and a half ahead, as `DemoRelations.plan` looks; the rank pitch is the plan's own,
+the median distance behind his leader that the leader offsets name),
+or whose own frame lies more than an eighth of a turn from the grid's front (`MISSLOT_TURN_BOUND`).
+A man's column runs through the line his leader stands on, so a rank centred half a file under the one ahead
+reads through its own leaders, and only men more than half a rank pitch ahead count as ahead at all.
 Each man's column and sides are read in the turn his own relations and his neighbours' fit
 (the man he follows, the man he dresses on, and the men who follow or dress on him),
 never in a turn read off the whole block, so a grid that looks the same half a turn round
@@ -684,15 +689,24 @@ when the men face about): neighbours alone cannot tell men in their places from 
 standing half a turn round in place, each with his leader behind him, and the front can.
 The front is the unit's, not any man's own facing, because the men of a block faced about
 (after a rout, or in a wheel-turn) face away from it while every man still stands behind his leader by the grid,
-and it names no place: it is used only to tell which of two half-turned readings the men's own relations mean.
+and it names no place: it tells which of two half-turned readings the men's own relations mean,
+and marks a man whose own frame lies nearer a quarter turn of the grid than the grid itself,
+as in a part of the block standing turned round in place.
+Over every man of all 261 clips scanned (seed 0) at the samples the verdict judges, no man's frame
+lay more than 1.333 rad from the front, and 757 of 768 units stayed under 0.5.
+A dump with relations but no front is still read, without either check,
+and the verdict counts those samples (`front_missing`) and warns.
 A man still following in an explicatio or duplicatio drill (the dump's per-man `following`) is left out of the fraction,
 and so is a man whose leader is still following, since the relations are the finished grid's
 and neither stands in it yet; a following man stands in no other man's column.
 The verdict reports the most men left out at any sample (`walking_max`) and at the last (`walking_last`).
 A sample with no man judged holds no reading: it reads neither 0 nor ends a run of failing samples around it.
-A drill that stalls with men still following is therefore shown by `walking_last`, not failed:
-judging a man by what the drill gives him while he is still in it needs the drill's own offsets and front,
-which the dump does not carry.
+Judging a man by what the drill gives him while he is still in it needs the drill's own offsets and front,
+which the dump does not carry (#2007).
+So a drill still under way at the clip's last sample fails its own verdict, `drill_unfinished`,
+whose worst is the number of men still following:
+a drill that stalls with its men out of place cannot pass unread,
+and a clip that holds a drill short on purpose (against terrain, say) exempts it with its reason.
 It is only judged while the men stand on the grid whoever stands where
 (each man near some place, each place near some man) and still among themselves,
 so a scramble, a block with every file reversed or a single rank traded in places is read,

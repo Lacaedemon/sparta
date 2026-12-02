@@ -114,22 +114,30 @@ static func left_out(rel: Dictionary, k: int) -> bool:
 ## other than `leader` stands in his column nearer ahead of him than his leader does (or any man
 ## does, with the leader out of the column); "leader_behind", his leader stands in his column
 ## behind him; "front_man", he has no leader (`leader` negative: the front of his file) and some
-## man stands in his column more than `near` and no more than `reach` ahead of him, where a
-## leader would stand (DemoRelations.plan's window). The column runs along the grid's ahead axis
-## turned by `turn`, `half_width` to either side. A man still walking to his place in a drill
-## (`rel`'s `following`) stands behind nobody yet, so he is no man's man ahead: he is passing,
-## not standing in the column.
+## man stands in his column no more than `reach` ahead of him, where a leader would stand
+## (DemoRelations.plan's window). Only men more than `near` ahead count as ahead of him at all: a
+## man nearer stands level with him, in his own rank. The column runs along the grid's ahead axis
+## turned by `turn`, `half_width` to either side of the line his leader stands on: through him,
+## shifted sideways by `offset` (his leader offset, (right, behind) as the relations give it), so
+## a man of a rank centred half a file under the one ahead reads his column through his leader,
+## not along a line that leaves his leader and the man beside him level on its edges. A man still
+## walking to his place in a drill (`rel`'s `following`) stands behind nobody yet, so he is no
+## man's man ahead: he is passing, not standing in the column.
 static func _column_fault(pos: Array, i: int, leader: int, turn: float,
-		half_width: float, rel: Dictionary = {}, near: float = 0.0, reach: float = INF) -> String:
+		half_width: float, rel: Dictionary = {}, near: float = 0.0, reach: float = INF,
+		offset: Vector2 = Vector2.ZERO) -> String:
 	var ahead: Vector2 = Vector2.UP.rotated(turn)
+	var side_axis: Vector2 = ahead.orthogonal()
 	var me := Vector2(pos[i][0], pos[i][1])
+	# Where his leader stands from him in the grid's frame turned by `turn`, read sideways.
+	var leader_side: float = (-offset.rotated(turn)).dot(side_axis)
 	var nearest_other: float = INF
 	var leader_along: float = INF
 	var in_window: bool = false
 	for k in range(pos.size()):
 		var d := Vector2(pos[k][0], pos[k][1]) - me
 		var along: float = d.dot(ahead)
-		if k == i or absf(d.dot(ahead.orthogonal())) > half_width or walking(rel, k):
+		if k == i or absf(d.dot(side_axis) - leader_side) > half_width or walking(rel, k):
 			continue
 		if k == leader and along <= 0.0:
 			return "leader_behind"
@@ -137,9 +145,9 @@ static func _column_fault(pos: Array, i: int, leader: int, turn: float,
 			continue
 		if k == leader:
 			leader_along = along
-		else:
+		elif along > near:
 			nearest_other = minf(nearest_other, along)
-			in_window = in_window or (along > near and along <= reach)
+			in_window = in_window or along <= reach
 	if leader < 0:
 		return "front_man" if in_window else ""
 	return "column" if nearest_other < leader_along else ""
@@ -184,6 +192,16 @@ static func read(pos: Array, rel: Dictionary, stand: float, half_width: float,
 	var wrong: Dictionary = {}
 	for e in list:
 		sq += ((e[0] as Vector2) - (e[1] as Vector2).rotated(turn)).length_squared()
+	# The rank pitch is the plan's own: the distance behind his leader every leader edge names (the
+	# median, so no one edge can stretch it). A man ahead of another is half a rank pitch or more
+	# ahead of him (DemoRelations.plan's window); one nearer stands in his rank, level with him.
+	var behinds: Array = []
+	for e in list:
+		if e[4] == 0:
+			behinds.append(absf((e[1] as Vector2).y))
+	behinds.sort()
+	var rank_pitch: float = behinds[behinds.size() / 2] if not behinds.is_empty() else 0.0
+	var level: float = DemoRelations.REACH_FRAC * rank_pitch
 	# The relations of the finished grid are judged between men who have taken their places.
 	for e in placed:
 		if left_out(rel, e[2]) or left_out(rel, e[3]):
@@ -196,26 +214,19 @@ static func read(pos: Array, rel: Dictionary, stand: float, half_width: float,
 				if not wrong.has(e[3]):
 					wrong[e[3]] = "dress"
 		else:
-			var fault: String = _column_fault(pos, e[2], e[3], theta, half_width, rel)
+			var fault: String = _column_fault(pos, e[2], e[3], theta, half_width, rel, level, INF,
+					e[1] as Vector2)
 			if fault != "" and not wrong.has(e[2]):
 				wrong[e[2]] = fault
 	# The front man of a file has no leader: no man may stand in his column where a leader would
-	# (DemoRelations.plan's window, half a rank pitch to a rank pitch and a half ahead). The rank
-	# pitch is the plan's own: the distance behind his leader every leader edge names (the median,
-	# so a centred short rank's half-file offset cannot stretch it).
-	var behinds: Array = []
-	for e in list:
-		if e[4] == 0:
-			behinds.append(absf((e[1] as Vector2).y))
+	# (DemoRelations.plan's window, half a rank pitch to a rank pitch and a half ahead).
 	var leaders: Array = rel.get("leaders", [])
-	if not behinds.is_empty():
-		behinds.sort()
-		var rank_pitch: float = behinds[behinds.size() / 2]
+	if rank_pitch > 0.0:
 		for i in range(mini(n, leaders.size())):
 			if int(leaders[i]) >= 0 or left_out(rel, i) or is_nan(own_turn[i]) or wrong.has(i):
 				continue
 			var fault: String = _column_fault(pos, i, -1, own_turn[i], half_width, rel,
-					DemoRelations.REACH_FRAC * rank_pitch, (1.0 + DemoRelations.REACH_FRAC) * rank_pitch)
+					level, (1.0 + DemoRelations.REACH_FRAC) * rank_pitch)
 			if fault != "":
 				wrong[i] = fault
 	# A man turned against his file's front: his neighbours' frame lies more than `turn_bound`

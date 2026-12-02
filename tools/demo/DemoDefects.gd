@@ -127,8 +127,14 @@ const CONTACT_SETTLE_SAMPLES := 2
 const MISSLOT_MAX_FRAC := 0.25
 ## A man whose own frame, fitted from his neighbours' relations (DemoRelational.local_turns), lies
 ## more than this (radians) from the grid's front stands turned against his file: a part of the
-## block standing turned round in place (DemoRelational.read's `turn_bound`).
-const MISSLOT_TURN_BOUND: float = INF
+## block standing turned round in place (DemoRelational.read's `turn_bound`). An eighth of a turn:
+## past it his frame lies nearer a quarter turn of the grid than the grid itself. Measured over
+## every man of all 261 scanned clips (seed 0) at the samples this verdict judges, the largest
+## gap was 1.333 (schiltron-asymmetric-pressure uid 0, its one judged sample), then 1.107, 0.963,
+## 0.913 and 0.866; 757 of 768 units stay under 0.5. A quarter of a block turned a quarter round
+## in place fits its men up to 1.57
+## (test_a_quarter_of_a_block_standing_a_quarter_turn_round_in_place_is_misslotted).
+const MISSLOT_TURN_BOUND: float = PI * 0.25
 const MISSLOT_SETTLED_FRAC := 0.25
 ## ...and only while the men stand still among themselves: the median speed of a man relative to
 ## the block's own drift (wu/s) is within this fraction of the unit's walk speed. Men walking up
