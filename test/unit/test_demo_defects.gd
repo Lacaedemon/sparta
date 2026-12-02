@@ -576,7 +576,7 @@ func test_two_files_that_traded_places_fail_misslotted_while_their_leaders_hold(
 
 
 ## Eleven files of five ranks and a rear rank of five centred under them, as a 60-man row-major
-## block re-squares after a rally (#1981): the same grid half a turn round, rank for rank.
+## block re-squares after a rally: the same grid half a turn round, rank for rank.
 func _centred_rear_rank_grid() -> Array:
 	var out: Array = []
 	for r in range(6):
@@ -587,7 +587,7 @@ func _centred_rear_rank_grid() -> Array:
 
 
 func test_men_a_rank_short_of_a_re_deal_that_looks_the_same_half_a_turn_round_keep_their_men() -> void:
-	# #1981: the rally re-squares the block, and the 30 men of the six short files are dealt the
+	# The rally re-squares the block, and the 30 men of the six short files are dealt the
 	# place a rank ahead of where they stand. Standing there, every man is behind his own leader
 	# and beside his own dressing man, but the men fill the grid's places turned half a turn,
 	# so a grid read as a pattern, whoever stands where, turned every relation round and read
@@ -612,7 +612,7 @@ func test_men_a_rank_short_of_a_re_deal_that_looks_the_same_half_a_turn_round_ke
 
 
 func test_men_still_walking_to_their_places_in_a_drill_are_left_out_of_misslot() -> void:
-	# #1995: in a drill the men of the two rear ranks have not yet come up (the dump's
+	# In a drill the men of the two rear ranks have not yet come up (the dump's
 	# `following`), and stand traded in pairs on the way. The relations are the finished grid's,
 	# not yet theirs, so they are left out: only the men who have taken their places are judged.
 	var slots: Array = _grid(6, 4, SPACING)
