@@ -129,4 +129,9 @@ exclude = [
   # limit backoff duration of 6h" (main run 46797104307, 2026-12-02): it throttles
   # automated clients. Linked as a citation from docs/historical-reshaping-maneuvers.md.
   "^https://www\\.gutenberg\\.org",
+  # github.com answers the runner's request for 0 A.D.'s Fixed.h blob page with HTTP 503
+  # (PR #2003 link-checker jobs 143661610422 and 143687441644, 2026-12-02, 35 minutes
+  # apart), the #1796 pattern above, while the same URL returns 200 from a desktop.
+  # Linked as a citation from docs/3d-conversion-design.md.
+  "^https://github\\.com/0ad/0ad/blob/",
 ]
