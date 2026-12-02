@@ -288,7 +288,7 @@ func test_pursuer_is_physically_blocked_by_the_rearguard_while_the_main_body_esc
 			pursuer_targeted_rearguard = true
 		# A blow landing is the evidence, not a man falling: when the first man dies is
 		# chance, and a small change to how two of the pursuer's men part moves every
-		# later blow (#1949: a closing pair's stop split by how firmly each man is held).
+		# later blow (a closing pair's stop split by how firmly each man is held).
 		if rearguard.soldiers < initial_rearguard_soldiers \
 				or _hp_total(rearguard) < initial_rearguard_hp:
 			rearguard_took_casualties = true
