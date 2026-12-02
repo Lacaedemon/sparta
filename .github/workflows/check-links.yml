@@ -28,6 +28,5 @@ jobs:
     uses: Morrison-Lab/gha/.github/workflows/check-links.yml@v2
     with:
       lychee-config: lychee.toml
-      # with:
-      #   lychee-args: '--verbose "**/*.md"'   # override the default glob set
-      #   create-issue-on-main: false          # don't auto-open an issue
+      # lychee-args: '--verbose "**/*.md"'   # override the default glob set
+      # create-issue-on-main: false          # don't auto-open an issue

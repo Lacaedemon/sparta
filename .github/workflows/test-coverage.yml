@@ -84,6 +84,7 @@ jobs:
         # history) fails rather than passing silently.
         env:
           GODOT_BIN: godot
+          EVENT_NAME: ${{ github.event_name }}
           # The suite alone has run 30 to 45+ minutes on the shared runners, and the old
           # 2700 s budget killed 17 of 38 recent runs, so 5400 s leaves headroom.
           # It is still a hard kill: a hang fails the job loudly.
@@ -92,7 +93,7 @@ jobs:
         run: |
           set -o pipefail
           tools/check.sh coverage patch_coverage 2>&1 | tee coverage-check.log
-          if [ "${{ github.event_name }}" = pull_request ] \
+          if [ "${EVENT_NAME}" = pull_request ] \
               && grep -qE 'skipping patch coverage' coverage-check.log; then
             echo "::error::patch coverage was skipped on a pull request (see the log above)"
             exit 1

@@ -2893,7 +2893,7 @@ Fast cavalry must stay in contact, shadowing routers until they shatter or break
 
 ### Fog of war binds both sides --- it holds your own troops back too
 
-Fog of war is not a player-only handicap, and it is not only about the enemy general's own plans.
+Fog of war binds both sides equally, and it reaches beyond the enemy general's own plans.
 Every AI side --- the enemy general down through its unit leaders, and a delegated group under your own command --- reads exactly the same fogged view fog gives you: a unit it can't currently perceive is a unit it can't newly engage or newly react to.
 There is no separate, easier ruleset behind the enemy's decisions;
 the same sight discs, the same terrain occlusion and screening, the same "own units always known" rule apply on both sides.
