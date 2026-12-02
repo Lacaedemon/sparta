@@ -282,7 +282,9 @@ func test_pursuer_is_physically_blocked_by_the_rearguard_while_the_main_body_esc
 		# from a shove (Unit._melee_wounds_taken counts melee wounds alone): when the first
 		# man dies is chance, and a small change to how two of the pursuer's men part moves
 		# every later blow (a closing pair's stop split by how firmly each man is held).
-		# FIRSTDEATH
+		# Measured 2026-12-02 with this test's seed: on main 6d65b227 the first rearguard man
+		# dies 71 ticks after the order; on #1949's branch at 9b05489f melee blows land on the
+		# rearguard but no man of it dies in its lifetime.
 		if rearguard.soldiers < initial_rearguard_soldiers \
 				or rearguard._melee_wounds_taken > initial_rearguard_wounds:
 			rearguard_took_casualties = true
