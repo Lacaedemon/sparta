@@ -1,0 +1,4 @@
+{
+  "skip": true,
+  "reason": "CI config only: the link checker now skips gutenberg.org and youtube.com. Nothing in a battle changes, so there is no clip to record."
+}
