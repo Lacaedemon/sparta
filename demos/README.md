@@ -683,7 +683,8 @@ standing half a turn round in place, each with his leader behind him, and the fr
 A man still following in an explicatio or duplicatio drill (the dump's per-man `following`)
 is judged by what the drill gives him at that tick.
 Stopped (he moved no faster than the stillness bound below since the last sample),
-he must stand behind the man the drill has him follow (`drill_leaders`), with no other man nearer ahead in his column.
+he must stand behind the man the drill has him follow (`drill_leaders`), with no other man nearer ahead in his column,
+ahead being where he himself faces, since the drill turns men about to march them back.
 Still walking, he is left out of the fraction and stands in no other man's column,
 since the relations are the finished grid's and he has not yet stopped where the drill puts him.
 The verdict reports the most men left out at any sample (`walking_max`) and at the last (`walking_last`),
