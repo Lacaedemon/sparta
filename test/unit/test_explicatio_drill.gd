@@ -827,8 +827,10 @@ func test_a_man_is_touched_only_by_a_body_of_another_regiment() -> void:
 ## The touches are read for every regiment before any of them moves this tick, so the order the
 ## battle steps the regiments in changes none of them: two regiments drilling side by side, close
 ## enough that their men touch, give the same touches tick by tick stepped either way round. Each
-## tick is its own physics frame, so the plan and the last tick's reading move on as in a battle;
-## the battle's own step is held so the test alone steps the bodies, in the order it names.
+## tick is its own physics frame, so the plan and the last tick's reading move on as in a battle.
+## The battle's soldier tick (Battle._on_soldier_tick, on the tree's physics_frame) is
+## disconnected and its own processing held, so the test alone steps the bodies, once a frame, in
+## the order it names; after_each frees the battle.
 func test_the_touches_do_not_hang_on_the_order_the_regiments_step_in() -> void:
 	var units: Array = await _stage([_spearmen(), _spearmen([0, 1], SPAWN + Vector2(0, 60))])
 	var a: Unit = units[0]
@@ -838,6 +840,8 @@ func test_the_touches_do_not_hang_on_the_order_the_regiments_step_in() -> void:
 	assert_true(a.explicatio_drill_active() and b.explicatio_drill_active(),
 		"precondition: both regiments drill")
 	_battle.set_physics_process(false)
+	if get_tree().physics_frame.is_connected(_battle._on_soldier_tick):
+		get_tree().physics_frame.disconnect(_battle._on_soldier_tick)
 	var start_a: Dictionary = a.to_snapshot_dict()
 	var start_b: Dictionary = b.to_snapshot_dict()
 	var forward: Array = await _touch_ticks(a, b, [a, b])
