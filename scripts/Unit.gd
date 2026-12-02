@@ -6493,7 +6493,7 @@ func _begin_duplicatio(back: Dictionary, new_files: int, held_flank: int,
 	_explicatio_following.resize(soldiers)
 	_explicatio_following.fill(1)
 	_explicatio_seen_at = PackedVector2Array()   # nobody has seen anybody for a tick yet
-	_explicatio_touched = PackedByteArray()
+	_explicatio_touched = PackedVector2Array()
 	_explicatio_memory = {}
 	_explicatio_drill = back["drill"]
 	_explicatio_follow_frame = -1
@@ -6575,7 +6575,7 @@ func _begin_explicatio(dealt: Dictionary, old_files: int, held_flank: int, drill
 	_explicatio_released = PackedByteArray()
 	_explicatio_start = _sim_soldier_pos.slice(0, soldiers)
 	_explicatio_seen_at = PackedVector2Array()   # nobody has seen anybody for a tick yet
-	_explicatio_touched = PackedByteArray()
+	_explicatio_touched = PackedVector2Array()
 	_explicatio_word_passed = PackedByteArray()
 	_explicatio_memory = {}
 	_explicatio_drill = drill
@@ -6587,7 +6587,8 @@ func _begin_explicatio(dealt: Dictionary, old_files: int, held_flank: int, drill
 ## anyone is held in his file: "at_rest" (_explicatio_rest); "moved", over a
 ## body radius from where he stood when the drill began (_explicatio_start); "placed", within
 ## REFORM_SETTLE_EPS of his place; "pinned", off it with rock his way runs into, or at rest off it
-## touched by a body of another regiment on the last tick (_explicatio_last_tick's "touched");
+## touched on his way to it by a body of another regiment on the last tick (_explicatio_last_tick's
+## "touched");
 ## "blocked", at rest off it with a man of another old file directly in his way to it who has gone
 ## from his own starting ground and stands there, at rest or held by rock
 ## (ExplicatioSettled.body_in_way). No man's drill state is read.
@@ -6612,7 +6613,7 @@ func _explicatio_seen(count: int) -> Dictionary:
 	var old_files := PackedInt32Array()
 	for j in range(count):
 		old_files.append(_sim_soldier_file[j] >> 1)
-	var touched: PackedByteArray = _explicatio_last_tick()["touched"]
+	var touched: PackedVector2Array = _explicatio_last_tick()["touched"]
 	var pinned := PackedByteArray()
 	pinned.resize(count)
 	var moved := PackedByteArray()
@@ -6630,9 +6631,10 @@ func _explicatio_seen(count: int) -> Dictionary:
 		if placed[j] == 1:
 			continue
 		# Rock his way runs into (ExplicatioSettled.rock_in_way): however he jostles on it he goes
-		# no further. Or, at rest, a body of another regiment against him.
+		# no further. Or, at rest, a body of another regiment against him on his way to his place
+		# (the side "touched" shows); one touching his far flank holds nothing.
 		if ExplicatioSettled.rock_in_way(bodies[j], to_place.normalized(), r, rock) \
-				or (at_rest[j] == 1 and touched.size() == count and touched[j] == 1):
+				or (at_rest[j] == 1 and touched.size() == count and touched[j].dot(to_place) > 0.0):
 			pinned[j] = 1
 	# A man of another old file in his way holds him only once that man has gone from his own
 	# ground and stands there, at rest or held by rock: one passing in front of him is no stop.
@@ -7030,9 +7032,9 @@ func _advance_explicatio_drill() -> void:
 	_explicatio_seen_at = _sim_soldier_pos.slice(0, soldiers)
 	_explicatio_touched = _explicatio_touch_now
 	if _explicatio_touched.size() != soldiers:   # not read this tick, or a man fell since
-		_explicatio_touched = PackedByteArray()
+		_explicatio_touched = PackedVector2Array()
 		_explicatio_touched.resize(soldiers)
-	_explicatio_touch_now = PackedByteArray()
+	_explicatio_touch_now = PackedVector2Array()
 	if not still:
 		_end_explicatio_drill()
 
@@ -7054,8 +7056,8 @@ func _end_explicatio_drill() -> void:
 	_explicatio_released = PackedByteArray()
 	_explicatio_start = PackedVector2Array()
 	_explicatio_seen_at = PackedVector2Array()
-	_explicatio_touched = PackedByteArray()
-	_explicatio_touch_now = PackedByteArray()
+	_explicatio_touched = PackedVector2Array()
+	_explicatio_touch_now = PackedVector2Array()
 	_explicatio_word_passed = PackedByteArray()
 	_explicatio_leaders = PackedInt32Array()
 	_explicatio_following = PackedByteArray()
@@ -7651,14 +7653,15 @@ var _explicatio_released: PackedByteArray = PackedByteArray()
 # takes his entries out with him (SoldierMelee.reap), and both ride a snapshot.
 var _explicatio_start: PackedVector2Array = PackedVector2Array()
 var _explicatio_seen_at: PackedVector2Array = PackedVector2Array()
-# 1 for each man a body of another regiment touched on the last tick (ExplicatioTouch, kept by
-# the advance): the men behind read him blocked (_explicatio_seen). Closes up with a casualty
+# For each man, where the nearest body of another regiment touching him stood from him on the last
+# tick, Vector2.ZERO for none (ExplicatioTouch, kept by the advance): the men behind read him
+# held short when it stands along his way (_explicatio_seen). Closes up with a casualty
 # (SoldierMelee.reap) and rides a snapshot.
-var _explicatio_touched: PackedByteArray = PackedByteArray()
+var _explicatio_touched: PackedVector2Array = PackedVector2Array()
 # This tick's touches, read for every regiment before any of them moves
 # (ExplicatioTouch.read_all) and taken into _explicatio_touched by the advance in the same step.
 # Lives only within one Unit.step_all_sim_soldiers call, so no snapshot carries it.
-var _explicatio_touch_now: PackedByteArray = PackedByteArray()
+var _explicatio_touch_now: PackedVector2Array = PackedVector2Array()
 # 1 for each man who has settled and passed the word back to the man behind him
 # (ExplicatioSettled.men), files first: a man on his place settles once he has the word from the
 # man he dresses on, passed a tick before, so the word goes back man by man, the sim's inference.
@@ -13986,8 +13989,8 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 			.duplicate()
 	_explicatio_seen_at = (d.get("explicatio_seen_at", PackedVector2Array()) \
 			as PackedVector2Array).duplicate()
-	_explicatio_touched = (d.get("explicatio_touched", PackedByteArray()) as PackedByteArray) \
-			.duplicate()
+	_explicatio_touched = (d.get("explicatio_touched", PackedVector2Array()) \
+			as PackedVector2Array).duplicate()
 	_explicatio_word_passed = (d.get("explicatio_word_passed", PackedByteArray()) \
 			as PackedByteArray).duplicate()
 	_explicatio_released = (d.get("explicatio_released", PackedByteArray()) as PackedByteArray) \

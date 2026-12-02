@@ -402,12 +402,12 @@ func test_nobody_is_at_rest_without_a_reading_of_the_last_tick() -> void:
 	await get_tree().physics_frame
 	var n: int = u.soldiers
 	u._explicatio_seen_at = u._sim_soldier_pos.slice(0, n)
-	u._explicatio_touched = PackedByteArray()
+	u._explicatio_touched = PackedVector2Array()
 	u._explicatio_memory = {}
 	assert_eq(u._explicatio_rest(n).count(1), n, "precondition: seen where they stand, all at rest")
 	u._explicatio_seen_at = u._sim_soldier_pos.slice(0, n - 1)
 	u._explicatio_touched.resize(n)
-	u._explicatio_touched.fill(1)
+	u._explicatio_touched.fill(Vector2(1, 0))
 	u._explicatio_memory = {}
 	assert_eq(u._explicatio_rest(n).count(1), 0, "out of line with the men, nobody is at rest")
 	assert_eq((u._explicatio_seen(n)["at_rest"] as PackedByteArray).count(1), 0,
@@ -494,7 +494,7 @@ func test_a_man_walking_past_in_front_of_him_does_not_hold_him() -> void:
 	var way: Vector2 = (own[j] - u._sim_soldier_pos[j]).normalized()
 	u._sim_soldier_pos[k] = u._sim_soldier_pos[j] + way * 2.0 * r   # touching, straight ahead
 	u._explicatio_start[k] = u._sim_soldier_pos[k] - way * 4.0 * r   # gone from his ground
-	u._explicatio_touched = PackedByteArray()
+	u._explicatio_touched = PackedVector2Array()
 	var seen_at: PackedVector2Array = u._sim_soldier_pos.slice(0, n)
 	for i in range(n):
 		if i != j:
@@ -508,6 +508,22 @@ func test_a_man_walking_past_in_front_of_him_does_not_hold_him() -> void:
 	u._explicatio_memory = {}
 	assert_eq((u._explicatio_seen(n)["blocked"] as PackedByteArray)[j], 1,
 		"a man standing there holds him short")
+	# Another regiment holds him short only from the side of his way to his place: a body against
+	# him there, while he stands at rest, pins him; the same body on his far flank, behind him on
+	# his way, does not (Unit._explicatio_seen "pinned", ExplicatioTouch's offsets).
+	u._sim_soldier_pos[k] = u._explicatio_start[k]   # the other file's man out of his way again
+	var touched := PackedVector2Array()
+	touched.resize(n)
+	touched[j] = way * 2.0 * r
+	u._explicatio_touched = touched
+	u._explicatio_memory = {}
+	assert_eq((u._explicatio_seen(n)["pinned"] as PackedByteArray)[j], 1,
+		"another regiment's body on his way pins him")
+	touched[j] = -way * 2.0 * r
+	u._explicatio_touched = touched
+	u._explicatio_memory = {}
+	assert_eq((u._explicatio_seen(n)["pinned"] as PackedByteArray)[j], 0,
+		"the same body on his far flank, behind him on his way, does not")
 
 
 ## Two men facing each other are not each the man ahead of the other: a man is ahead of another
@@ -776,7 +792,7 @@ func test_a_casualty_keeps_last_ticks_standing_lined_up() -> void:
 	var start: PackedVector2Array = u._explicatio_start.duplicate()
 	var last: PackedVector2Array = u._explicatio_seen_at.duplicate()
 	var word: PackedByteArray = u._explicatio_word_passed.duplicate()
-	var pressed: PackedByteArray = u._explicatio_touched.duplicate()
+	var pressed: PackedVector2Array = u._explicatio_touched.duplicate()
 	var read: Dictionary = u._explicatio_last_tick().duplicate(true)
 	assert_eq(start.size(), u.soldiers, "precondition: the memory lines up with the men")
 	assert_eq(pressed.size(), u.soldiers, "precondition: one press flag for each man")
@@ -1068,7 +1084,7 @@ func _waiting_on_a_pressed_man(u: Unit) -> int:
 	for i in range(u.soldiers):
 		var a: int = u._explicatio_leaders[i]
 		if u._explicatio_waiting[i] == 1 and a >= 0 and u._sim_soldier_rank[a] > 0 \
-				and u._explicatio_touched[a] == 1:
+				and u._explicatio_touched[a] != Vector2.ZERO:
 			n += 1
 	return n
 

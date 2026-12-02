@@ -1,14 +1,12 @@
 class_name ExplicatioTouch
-## Which men of a regiment in an explicatio drill a body of another regiment touches, the two
-## bodies no further apart than their radii together: what the men behind can see of another
-## regiment holding him. Read for every drilling regiment at one moment, from the bodies as they
-## stand before any regiment steps this tick (Unit.step_all_sim_soldiers), so the order the
-## regiments step in changes nothing. Reads only bodies and radii: no slot, place or plan.
+## Which men of a drilling regiment a body of another regiment touches (no further apart than their
+## radii together), and from which side: what the men behind see of another regiment holding him.
+## Read for every drilling regiment before any steps this tick (Unit.step_all_sim_soldiers), so
+## the stepping order changes nothing. Reads only bodies and radii: no slot, place or plan.
 
 
 ## Give each drilling regiment of `units` this tick's touches (Unit._explicatio_touch_now), all
-## read before any of them moves. Each regiment's bodies are boxed once, and bucketed once in
-## cells as wide as the widest two bodies of `units` together.
+## read before any moves; bodies boxed and bucketed once a regiment, cells two widest radii wide.
 static func read_all(units: Array) -> void:
 	var drilling: Array = units.filter(func(o): return _live(o) and o.explicatio_drill_active())
 	if drilling.is_empty():
@@ -22,13 +20,13 @@ static func read_all(units: Array) -> void:
 		u._explicatio_touch_now = men(u, units, cell, cache)
 
 
-## 1 for each of `u`'s men whom a body of another regiment of `units` touches. A regiment whose
-## bodies' box lies further than two radii from the box of `u`'s bodies touches nobody and is
-## not looked into. `cell` (at least any two bodies' radii together) and `cache` (each regiment's
-## box and cells, filled as needed) let several calls share the work.
+## For each of `u`'s men, where the nearest body of another regiment of `units` touching him stands
+## from him (Vector2.ZERO for none; a body exactly on his shows no side and reads as none). A
+## regiment whose bodies' box is further than two radii from `u`'s is not looked into. `cell` (at
+## least any two radii together) and `cache` (boxes and cells) let several calls share the work.
 static func men(u: Unit, units: Array, cell: float = 0.0,
-		cache: Dictionary = {}) -> PackedByteArray:
-	var touched := PackedByteArray()
+		cache: Dictionary = {}) -> PackedVector2Array:
+	var touched := PackedVector2Array()
 	touched.resize(u.soldiers)
 	if u.soldiers <= 0 or u._sim_soldier_pos.size() < u.soldiers:
 		return touched
@@ -49,10 +47,13 @@ static func men(u: Unit, units: Array, cell: float = 0.0,
 		var reach: Rect2 = box.grow(touch)
 		for i in range(u.soldiers):
 			var at: Vector2 = u._sim_soldier_pos[i]
-			if touched[i] == 0 and at.x >= reach.position.x and at.x <= reach.end.x \
-					and at.y >= reach.position.y and at.y <= reach.end.y \
-					and _near(cache[key], at, size, touch * touch):
-				touched[i] = 1
+			if at.x < reach.position.x or at.x > reach.end.x or at.y < reach.position.y \
+					or at.y > reach.end.y:
+				continue
+			var d: Vector2 = _nearest(cache[key], at, size, touch * touch)
+			if d != Vector2.ZERO and (touched[i] == Vector2.ZERO \
+					or d.length_squared() < touched[i].length_squared()):
+				touched[i] = d
 	return touched
 
 
@@ -83,13 +84,17 @@ static func _cells(bodies: PackedVector2Array, size: float) -> Dictionary:
 	return cells
 
 
-## Whether a body in the 3x3 cells around the one `at` falls in lies within sqrt(`touch_sq`):
-## exact, as every body within `size` (no less than the touch) of him lies in one of them.
-static func _near(cells: Dictionary, at: Vector2, size: float, touch_sq: float) -> bool:
+## Where the nearest body in the 3x3 cells around the one `at` falls in that lies within
+## sqrt(`touch_sq`) of him stands from him, Vector2.ZERO for none: exact, as every body within
+## `size` (no less than the touch) of him lies in one of them.
+static func _nearest(cells: Dictionary, at: Vector2, size: float, touch_sq: float) -> Vector2:
 	var c := Vector2i(floori(at.x / size), floori(at.y / size))
+	var best := Vector2.ZERO
 	for dx in range(-1, 2):
 		for dy in range(-1, 2):
 			for p in cells.get(c + Vector2i(dx, dy), []):
-				if at.distance_squared_to(p) <= touch_sq:
-					return true
-	return false
+				var d: Vector2 = p - at
+				if d.length_squared() <= touch_sq \
+						and (best == Vector2.ZERO or d.length_squared() < best.length_squared()):
+					best = d
+	return best
