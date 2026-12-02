@@ -30,6 +30,8 @@ on:
 
 jobs:
   build:
+    permissions:
+      contents: read
     uses: Morrison-Lab/gha/.github/workflows/preview.yml@v2
     with:
       path: website

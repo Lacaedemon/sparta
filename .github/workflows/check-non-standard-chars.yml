@@ -14,4 +14,6 @@ on:
 
 jobs:
   check:
+    permissions:
+      contents: read
     uses: Morrison-Lab/gha/.github/workflows/check-non-standard-chars.yml@v2
