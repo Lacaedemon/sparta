@@ -127,7 +127,9 @@ modifier or an instant state switch that ignores it. Concretely:
   (the man ahead in his file, his file leader, his neighbours),
   not from a grid laid down by the unit.
   Code that still steers men onto computed slot points is a defect to replace,
-  tracked under the bottom-up plan (#1950, with the slot audit in its comments) and #1972.
+  tracked under the bottom-up plan (#1950, with the slot audit in its comments).
+  Measures of a block's extent, front and spawn line read off the slot grid
+  are tracked in #1972.
 
 When implementing or reviewing a new mechanic, ask: does this emerge from the
 individual-level physics already in place, or is it a shortcut layered on top? Prefer
@@ -154,12 +156,16 @@ build every plausible reading as its own variant,
 each with a short, clear name and the passage it rests on.
 Do not pick one reading and drop the others,
 and do not leave a reading only in the docs.
-Worked instance:
-the explicatio's stand file follows Aelian ch. 33's text (each wing opens outward),
-while Bingham's 1616 note on it turns the wings inward;
-both are plausible readings, so both become named variants.
+Worked instance of a variant:
+for the explicatio widened about its middle,
+Aelian ch. 33, which is about opening a closed phalanx
+and applies to the explicatio only by inference,
+has each wing open outward,
+while Bingham's 1616 note on that chapter turns the wings inward;
+both are plausible readings, so both are named variants.
+Held on a flank there is no inward reading.
 
-Worked instance:
+Worked instance of a drill that did not match the manuals:
 #1948 found that main's explicatio re-centres the block
 and walks each file's rear half through its front half.
 The manuals keep the front fixed
