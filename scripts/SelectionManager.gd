@@ -182,6 +182,17 @@ var _rmb_shift: bool = false   # Shift state captured at right-button press
 # the persisted default so a menu change to it snaps the live mode over (see _on_settings_changed).
 var _form_up_dist: int = FormUpDist.EQUAL_DEPTH_SPACE
 var _form_up_dist_default: int = FormUpDist.EQUAL_DEPTH_SPACE
+# The explicatio the B key and its held-flank forms deal (UnitFormation.ExplicatioDrill) and its
+# readings: the side each file's interval opens on (UnitFormation.ExplicatioSide) and whether the
+# line keeps its pitch or its ground (UnitFormation.ExplicatioGround). The half-file drill, outward
+# and lengthening, until something chooses another; a scripted demo sets them
+# (tools/demo/DemoExplicatio.gd). Alt+B, Alt+Shift+B and Alt+Ctrl+B step them (ExplicatioChoice).
+var explicatio_drill: int = UnitFormation.ExplicatioDrill.HALF_FILE
+var explicatio_side: int = UnitFormation.ExplicatioSide.OUTWARD
+var explicatio_ground: int = UnitFormation.ExplicatioGround.LENGTHEN
+# How the men an explicatio sent up the intervals march back when N undoes it
+# (DuplicatioMarch.Reading): the walk until Alt+N steps it.
+var duplicatio_march: int = DuplicatioMarch.Reading.WALK
 # Live cycle list: the enabled subset of modes the Y-key steps through, in canonical order.
 # Derived from Settings.form_up_dist_cycle; rebuilt whenever that setting changes.
 var _form_up_dist_cycle: Array = FORM_UP_DIST_CYCLE.duplicate()
@@ -417,6 +428,11 @@ func _dispatch_fixed_chord(event: InputEventKey) -> bool:
 ## Route a gameplay hotkey to its action. Returns true if a known action fired (so the
 ## caller records the keystroke for the demo overlay), false for an unhandled key.
 func _dispatch_key(event: InputEventKey) -> bool:
+	if _dispatch_explicatio_choice(event):
+		return true
+	if event.alt_pressed and _is_key(event, KEY_N):
+		_step_duplicatio_march()
+		return true
 	if _dispatch_fixed_chord(event):
 		return true
 
@@ -526,6 +542,56 @@ func _cycle_form_up_dist(reverse: bool = false) -> void:
 		_hud.flash_message("Form-up: " + str(FORM_UP_DIST_NAMES.get(_form_up_dist, "")))
 	Sfx.play(&"order")
 	queue_redraw()
+
+
+## Alt+B steps the explicatio's drill, Alt+Shift+B the side its intervals open on and Alt+Ctrl+B
+## the ground it keeps, each to its next reading (ExplicatioChoice). The B, Shift+B and Ctrl+B that
+## deal the explicatio read the choice; Alt alone never orders anything. False for any other key.
+func _dispatch_explicatio_choice(event: InputEventKey) -> bool:
+	if not event.alt_pressed or not _is_key(event, KEY_B):
+		return false
+	if event.shift_pressed:
+		explicatio_side = ExplicatioChoice.next(ExplicatioChoice.SIDES, explicatio_side)
+	elif event.ctrl_pressed:
+		explicatio_ground = ExplicatioChoice.next(ExplicatioChoice.GROUNDS, explicatio_ground)
+	else:
+		explicatio_drill = ExplicatioChoice.next(ExplicatioChoice.DRILLS, explicatio_drill)
+	_announce_explicatio()
+	return true
+
+
+## The chosen explicatio worded for the HUD and the toast ("half-file, outward, lengthen").
+func get_explicatio_summary() -> String:
+	return ExplicatioChoice.summary(explicatio_drill, explicatio_side, explicatio_ground)
+
+
+## Step the drill, from the control bar's explicatio button (same as Alt+B).
+func toggle_explicatio_drill() -> void:
+	explicatio_drill = ExplicatioChoice.next(ExplicatioChoice.DRILLS, explicatio_drill)
+	_announce_explicatio()
+
+
+## Alt+N steps how the men an explicatio sent up the intervals march back when N undoes it
+## (DuplicatioMarch.READINGS): the walk, or facing about. It orders nothing; the toast and the
+## control bar's duplicatio button name the choice.
+func _step_duplicatio_march() -> void:
+	duplicatio_march = ExplicatioChoice.next(DuplicatioMarch.READINGS, duplicatio_march)
+	if _hud != null:
+		_hud.flash_message("Duplicatio: " + str(DuplicatioMarch.NAMES.get(duplicatio_march, "?")))
+		_hud.update_duplicatio(duplicatio_march)
+	Sfx.play(&"order")
+
+
+## Step the duplicatio's reading, from the control bar's duplicatio button (same as Alt+N).
+func toggle_duplicatio_march() -> void:
+	_step_duplicatio_march()
+
+
+func _announce_explicatio() -> void:
+	if _hud != null:
+		_hud.flash_message("Explicatio: " + get_explicatio_summary())
+		_hud.update_explicatio(get_explicatio_summary())
+	Sfx.play(&"order")
 
 
 ## Cycle the live group-attack distribution mode and flash the new name.
@@ -1730,7 +1796,9 @@ func _resize_frontage(delta: int) -> void:
 ## (UnitFormation.Anchor) picks which flank stays fixed for an asymmetric explicatio --
 ## CENTRE (default) is the plain symmetric maneuver. Routed through Battle so it reshapes
 ## each unit from its own current width, is recorded, and replays exactly -- the same path
-## as the [ / ] single-file resize, one whole factor instead of one file. Blocked during
+## as the [ / ] single-file resize, one whole factor instead of one file. A widen is the
+## explicatio explicatio_drill, read as explicatio_side and explicatio_ground; a narrow that undoes
+## an explicatio marches its men back as duplicatio_march. Blocked during
 ## playback, and while a grip drag owns the width (see _resize_frontage).
 func _issue_file_double(direction: int, anchor: int = UnitFormation.Anchor.CENTRE) -> void:
 	if Replay.mode == Replay.Mode.PLAYBACK or _resizing:
@@ -1738,7 +1806,8 @@ func _issue_file_double(direction: int, anchor: int = UnitFormation.Anchor.CENTR
 	var uids: Array = _selected_uids()
 	if uids.is_empty():
 		return
-	_battle.enqueue_file_double(uids, direction, anchor)
+	_battle.enqueue_file_double(uids, direction, anchor, explicatio_drill, explicatio_side,
+			explicatio_ground, duplicatio_march)
 	_refresh_hud()
 	Sfx.play(&"order")
 
@@ -2648,6 +2717,8 @@ func _key_label(event: InputEventKey) -> String:
 	if s.length() != 1:
 		return s
 	var prefix: String = ""
+	if event.alt_pressed:
+		prefix += "Alt+"
 	if event.ctrl_pressed:
 		prefix += "Ctrl+"
 	if event.shift_pressed:

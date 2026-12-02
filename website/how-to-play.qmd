@@ -53,7 +53,7 @@ Selecting units and issuing move/attack orders during a battle.
 | Schiltron | <kbd>Shift</kbd> + <kbd>O</kbd> jumps straight to Schiltron, the harder-bracing anti-cavalry variant (press again to drop back to Normal) · or click **0.45 m Schiltron** in the control bar |
 | Shielded stances | <kbd>L</kbd> shield wall · <kbd>U</kbd> testudo (each toggles back to Normal) · or click **0.34 m Shield Wall** / **0.27 m Testudo** in the control bar menu |
 | Line width | <kbd>[</kbd> narrower · <kbd>]</kbd> wider, or **drag a flank grip** |
-| File-doubling | <kbd>B</kbd> explicatio (broader + shallower) · <kbd>N</kbd> duplicatio (narrower + deeper) · <kbd>Shift+B</kbd> / <kbd>Ctrl+B</kbd> anchored explicatio (right / left flank held fixed) |
+| File-doubling | <kbd>B</kbd> explicatio (broader + shallower) · <kbd>N</kbd> duplicatio (narrower + deeper) · <kbd>Shift+B</kbd> / <kbd>Ctrl+B</kbd> anchored explicatio (right / left flank held fixed) · <kbd>Alt+B</kbd> / <kbd>Alt+Shift+B</kbd> / <kbd>Alt+Ctrl+B</kbd> choose the explicatio's drill / side / ground (each press steps to the next reading; the control bar shows the choice) · <kbd>Alt+N</kbd> choose how <kbd>N</kbd> marches the men back when it undoes an explicatio (walk / face about; the control bar shows it) |
 | Drill turn in place | <kbd>V</kbd> about-face (180°) · <kbd>Q</kbd> quarter-turn left · <kbd>E</kbd> quarter-turn right |
 | Turn and unfold (combo) | <kbd>Shift+Q</kbd> quarter-turn left then explicatio · <kbd>Shift+E</kbd> quarter-turn right then explicatio (the frontage doubles across the NEW facing) |
 | Countermarch (exelismos) | <kbd>Shift+V</kbd> Choral/Persian (same ground) · <kbd>Ctrl+V</kbd> Macedonian (advance) · <kbd>Ctrl+Shift+V</kbd> Laconian (withdraw) |
@@ -590,8 +590,8 @@ and each man still steps into the nearest new place as the block squares to its 
 one press runs a quarter-turn and then an explicatio, back to back, as a single order.
 Press <kbd>Shift+Q</kbd> to turn the selected unit a quarter-turn left, or
 <kbd>Shift+E</kbd> to turn it right, exactly as the plain key does --- and the instant the
-turn completes, the block doubles the frontage it *now* presents: the rear half of each
-file steps out sideways across the new facing, so the depth halves and the line broadens.
+turn completes, the block doubles the frontage it *now* presents: half of the men of each
+file step out sideways across the new facing, so the depth halves and the line broadens.
 The explicatio is measured against the direction the men face after the turn, not the
 grid they started in --- which is what makes the pair one drill rather than two unrelated
 keypresses (pressing <kbd>Q</kbd> and then <kbd>B</kbd> by hand doubles the grid's old
@@ -1186,14 +1186,93 @@ only, the west flank's edge holding its ground while the new files form up.
 
 **File-doubling (explicatio and duplicatio).** Where <kbd>[</kbd> / <kbd>]</kbd> nudge the
 width one file at a time, these two drill maneuvers reshape it by a whole factor at once.
-Press <kbd>B</kbd> for **explicatio**: each file splits and the rear half steps out to the
-side, so the frontage doubles and the depth halves --- a column unfolds into a broad line
-that brings more men to the front, good for overlapping a flank. Press <kbd>N</kbd> for
+Press <kbd>B</kbd> for **explicatio**: the frontage doubles and the depth halves --- a column
+unfolds into a broad line that brings more men to the front, good for overlapping a flank.
+The men do it after the drill manuals, each following a man he can see.
+The manuals' doubling keeps the line's length and fills the spaces of an open order.
+Here the files also open out, so the line grows as long as its files are many,
+as Asclepiodotus's opening out (Tactics 10.18) and Polyaenus's Cleandridas (Stratagems 2.10.4) have it,
+and which files stand is taken from Aelian's chapter on closing and opening a phalanx (Tactics 33).
+The front rank stays on the line it stood on while its files open out sideways.
+The files next to the middle stand, and each wing opens outward:
+the rear half of each file in the left wing steps sideways into the interval on its left,
+and in the right wing into the interval on its right.
+Each rear half then comes up its interval in column behind its half-file leader (the *hemilochites*),
+who comes up into line beside his own file leader as the interval opens.
+Nobody passes the man in front of him,
+and if the leader falls, the man behind him takes the lead.
+With an even number of files both flanks step out by the same amount.
+With an odd number the middle file and the one on its left stand, the middle file counting with the right wing,
+so the right flank steps out one file further than the left:
+a block of 9 files widening to 18 moves its left flank out 4 files and its right flank 5.
+The drill is for a block standing still, whether or not its men have settled into place,
+and facing the way its formation does.
+A block on the march widens as it always has, and so does a block that has about-faced
+([#1968](https://github.com/Lacaedemon/sparta/issues/1968)),
+and the turn-and-unfold combo unless the block it turns is as deep as it is wide.
+Press <kbd>N</kbd> for
 **duplicatio**: alternate files tuck in behind their neighbours, so the frontage halves and
 the depth doubles --- a wide line folds into a deep, narrow column, good for punching through
-or squeezing down a lane. Nobody teleports: the soldiers walk to their new slots, so the
-reshape takes a moment to settle. Explicatio can't widen past a single rank, and duplicatio
+or squeezing down a lane. Nobody teleports: in a duplicatio the soldiers walk to their new
+slots, and in an explicatio each follows the man he can see, so either reshape takes a
+moment to settle. Explicatio can't widen past a single rank, and duplicatio
 bottoms out at one file.
+
+**Undoing an explicatio.**
+Press <kbd>N</kbd> on a block whose files an explicatio dealt, and the duplicatio undoes it.
+As Asclepiodotus has it (Tactics 10.20), "the men who have changed their position" go back "to their original stations".
+The men of each interval fall back down it in column and step in behind the man they will follow once they are behind him.
+The half-file falls in behind its own file, or every second man goes back between the men he stood behind.
+The files then close on the file that stands while the front rank keeps its line.
+That is the file the explicatio stood on: the middle file after <kbd>B</kbd>, or the held flank's corner file after <kbd>Shift+B</kbd> or <kbd>Ctrl+B</kbd>, so that flank does not move.
+The duplicatio undoes the ground the explicatio kept, whatever the ground reading is when you press <kbd>N</kbd>.
+After an explicatio that lengthened the line, the line halves its length again.
+After an explicatio on the same ground, the files that stayed keep their places and the block opens one order of spacing again.
+A block no explicatio dealt, or one that has re-dealt its files since, narrows as it always has.
+A block that has about-faced or countermarched since cannot be undone while it stands turned, since its grid then faces away from its men.
+The reform after the turn also takes away the roles the explicatio left, so from then on <kbd>N</kbd> narrows it as it always has.
+
+::: {#fig-duplicatio-reverse .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/duplicatio_reverse.jpg">
+  <source src="media/duplicatio_reverse.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+The duplicatio in reverse: a block of 96 Spearmen unfolds from 6 files to 12 (B), then folds back (N).
+Each rear half-file falls back down its interval and steps in behind its own file.
+The front rank keeps its line throughout.
+:::
+
+**Facing about on the way back.**
+The sources say the men "counter-march" back to their stations (Asclepiodotus 10.20, Aelian 29.3), and a countermarch turns the men about (Asclepiodotus 10.13 to 10.15).
+Neither says which countermarch, so the walk above, facing front, is the game's own reading and stays the default.
+Press <kbd>Alt+N</kbd> before <kbd>N</kbd> to choose the face-about reading instead; each press steps between the two, and a message names the choice.
+The control bar's Duplicatio button, beside the Explicatio button, shows the reading the next <kbd>N</kbd> uses, and pressing it steps the reading too.
+Each man of an interval then faces about where he stands, marches back down the interval with its rear man leading, and faces front again on his station.
+Every man turns through his own facing at the drill's pace rather than in a snap, and the men who stayed in the files do not turn.
+Facing the way they go, the men are back sooner than in the walk.
+That they face front again at their stations, and that the column keeps its order with its rear man leading, is the game's inference.
+<kbd>Alt+N</kbd> only chooses; a block no explicatio dealt narrows as always, whichever reading is chosen.
+
+::: {#fig-duplicatio-face-about .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/duplicatio_face_about.jpg">
+  <source src="media/duplicatio_face_about.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+The face-about reading: a block of 96 Spearmen unfolds from 6 files to 12 (B); Alt+N chooses the reading, and N folds it back.
+The 48 men of the intervals face about, march back down them, and face front again on their stations.
+:::
 
 ::: {#fig-file-doubling .demo}
 
@@ -1210,12 +1289,116 @@ File-doubling: duplicatio (N) folds the line into a deep column;
 explicatio (B) unfolds it back into a broad line.
 :::
 
+::: {#fig-explicatio-half-file .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/explicatio_half_file.jpg">
+  <source src="media/explicatio_half_file.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+A block of 96 spearmen, 6 files of 16, doubles its frontage to 12 files of 8,
+each man following a man he can see.
+The two middle files stand and each wing opens outward.
+The rear half of each file steps sideways into the interval on its outer side,
+then comes up it in column behind its half-file leader once the interval has opened where he is.
+The front rank ends within 2 mm of the line it stood on.
+No two men come closer than 0.44 m, centre to centre,
+where men shoulder to shoulder stand 0.45 m apart.
+:::
+
+**Other readings of the explicatio.**
+Where the drill manuals disagree or say nothing, the game builds each reading as a variant of its own.
+<kbd>B</kbd> deals the defaults described above until you choose another variant;
+the control bar's **Explicatio** button shows the choice,
+and <kbd>Shift+B</kbd> and <kbd>Ctrl+B</kbd> deal it held on a flank.
+Each press of <kbd>Alt+B</kbd> steps the drill (half-file, then every second man),
+<kbd>Alt+Shift+B</kbd> steps the side (outward, inward, spear side, shield side)
+and <kbd>Alt+Ctrl+B</kbd> steps the ground (lengthen, same ground).
+The choice rides on the order, so a saved replay plays it back.
+The computer-controlled side never orders an explicatio on its own, and the turn-and-unfold combo (<kbd>Shift+Q</kbd>, <kbd>Shift+E</kbd>) keeps the defaults.
+
+::: {#fig-explicatio-keys .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/explicatio_keys.jpg">
+  <source src="media/explicatio_keys.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Choosing the explicatio from the keyboard: <kbd>Alt+B</kbd> steps the drill to the alternate rank,
+<kbd>Alt+Shift+B</kbd> steps the side three times to the shield side, and <kbd>B</kbd> deals it on a block of 96 spearmen.
+:::
+
+- **Outward** (the default, Aelian's text, Tactics 33): each wing's intervals open away from the middle, and the files next to the middle stand.
+- **Inward** (Bingham's 1616 note on that chapter): each wing's intervals open toward the middle.
+  Both middle intervals then open between the two middle files, so only one of them can stand.
+  The game's choice, not the note's, is the right-hand one, and the left-hand one steps out two files to make room.
+  A block of 9 files widening to 18 moves its left flank out 5 files and its right flank 4.
+  Held on a flank (<kbd>Shift+B</kbd>, <kbd>Ctrl+B</kbd>), inward is the same as outward, since the note agrees with the text there.
+- **Spear side** and **shield side** (Polyaenus and Xenophon do not say which side):
+  every interval opens on the right of its file, or every one on the left, whichever wing it is in.
+  The same files stand as in the outward reading.
+- **Lengthen** (the default): the files keep their spacing, so the line grows twice as long
+  (Asclepiodotus 10.18, Polyaenus, Xenophon).
+- **Same ground** (Asclepiodotus 10.17, Aelian 29.3): the line keeps its length and becomes twice as dense.
+  The block closes one order of spacing as it widens, loose into normal or normal into tight, both across and in depth.
+  Every original file keeps its place, file leader included,
+  and each new file comes up in the gap beside the file it opened from (Asclepiodotus: "between the original files"),
+  so every interval opens on one side, the spear side or the shield side.
+  Asked for outward or inward in a widen about the middle (<kbd>B</kbd>), the game uses the spear side, its own choice since the sources do not say.
+  A widen held on a flank (<kbd>Shift+B</kbd>, <kbd>Ctrl+B</kbd>) already opens every interval away from the held flank, so the held flank keeps its ground.
+  The one new file beyond the last original file lengthens the line by half a file's old spacing on the open flank.
+  A block already in tight order, a shield wall, a testudo or a square has no closer order to take, and is not given the order.
+
+::: {#fig-explicatio-inward .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/explicatio_inward.jpg">
+  <source src="media/explicatio_inward.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+The inward reading: a block of 64 infantry, 8 files of 8, doubles to 16 files of 4.
+Each wing's rear half-files step toward the middle into their intervals.
+Only the right-hand middle file stands, so the left flank steps out 5 files and the right 3,
+and the front rank keeps the line it stood on.
+:::
+
+::: {#fig-explicatio-same-ground .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/explicatio_same_ground.jpg">
+  <source src="media/explicatio_same_ground.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+On the same ground: a block of 48 infantry in loose order, 6 files of 8, doubles to 12 files of 4
+and closes into normal order as each rear half-file comes up in the gap on the right of its own file.
+Every file leader keeps the ground he stood on,
+and the line keeps its length but for half a file's old spacing on the right flank.
+:::
+
 **Anchored (asymmetric) explicatio.** The plain explicatio above widens
-symmetrically about the unit's own centre --- both flanks step outward by the
-same amount. Press <kbd>Shift+B</kbd> to widen instead while holding the
-**right** flank fixed, or <kbd>Ctrl+B</kbd> to hold the **left** flank fixed:
+about the middle of the block, the files next to the middle standing, so both flanks step
+outward (by the same amount when the files are even). Press <kbd>Shift+B</kbd> to
+widen instead while holding the **right** flank fixed, or <kbd>Ctrl+B</kbd> to hold the **left** flank fixed:
 the whole widen lands on the opposite side, so the unit's position on the
-field shifts rather than staying centred. Useful when a flank must stay
+field shifts rather than staying centred. The rear half-files then take the
+interval on the side away from the held flank, so its own file keeps its
+ground. Useful when a flank must stay
 pinned to terrain or a neighbouring unit while the line still needs to
 broaden.
 

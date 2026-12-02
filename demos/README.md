@@ -179,6 +179,16 @@ script under `demos/inputs/`:
   (`demos/inputs/idle-speed-friction.json` and
   `demos/inputs/run-down-a-router.json` are the worked examples).
 
+- `explicatio` (optional object) -- **the explicatio the script's B presses deal**:
+  `{"drill": ..., "side": ..., "ground": ...}`, each optional, by short name
+  (`drill`: `half_file` or `alternate_rank`;
+  `side`: `outward`, `inward`, `spear_side` or `shield_side`;
+  `ground`: `lengthen` or `same_ground`; the first of each is the default).
+  The recorder sets them on the live `SelectionManager`, so B, Shift+B and Ctrl+B still go through the real control path;
+  no key chooses them yet.
+  A block that is not an object, or names a field or reading that does not exist, fails the recording (`DemoExplicatio`).
+  (`demos/inputs/explicatio-inward-1971.json` is the worked example.)
+
 - `doctrine` (optional string) -- override team 1's battle-AI doctrine profile (a
   `DoctrineRegistry` id, e.g. `"aggressive"` or `"cautious"` -- see `data/doctrines/*.json`
   and `docs/battle-ai-design.md`'s phase-3 section). Set before the battle spawns, like
@@ -514,6 +524,13 @@ analyzer derives thresholds from (`formation_spacing`, the per-axis pitches,
 `soldier_body_radius` -- the physical-contact basis for the blob/overlap floors, distinct
 from the grid pitch -- the three gait speeds, `pivot_radius`, `turn_rate`), so analysis
 reads the sim's own tuning rather than hardcoding a copy.
+`relations` is who stands behind and beside whom (`DemoRelations.plan`, read off the unit's grid
+as laid out before any traverse arc or corridor bends it):
+for each man the index of the man ahead of him in his file (`leaders`) and of the man to his right
+in his rank (`dress`), `-1` for none, with the matching `offsets` and `dress_offsets` as
+(to his right, behind him) pairs in the grid's own frame.
+A man's place is his identity, so the relational defect metrics below judge the men against these
+men and never against a point of the grid in the world.
 
 ### Declared expectations (`expect`)
 
@@ -543,8 +560,11 @@ Two optional keys widen what an entry can say:
   A uid that never appeared, or any snapshot inside the range with no `units` list,
   fails rather than passing.
 
-Five more fields are derived from a FULL dump (`SPARTA_DEMO_STATE_FULL=1`, which CI's
+Seven more fields are derived from a FULL dump (`SPARTA_DEMO_STATE_FULL=1`, which CI's
 defect scan uses) rather than read from the compact record (`DemoDefects.derived_field`).
+The slot-based ones among them (the first five) measure a deal of the slot grid, which is what the sim
+still sends the men to, and are kept for the clips that pin one;
+they retire with the slot grid, and the relational checks above are what judge the men.
 The first three measure sideways from the unit's position.
 The first two compare every man's body with his own slot, along the unit's lateral axis.
 Sampled the tick after a reshape, they show where the reshape sends the men before anyone has walked:
@@ -599,7 +619,22 @@ Sampled the tick after a reshape, they show where the reshape sends the men befo
   Pin it with `"value": 0` and a `tol` in world units with a stated basis,
   such as a number of rank pitches (`motion_ref.rank_pitch`).
 
-A dump without the full arrays cannot supply any of the first three fields or `slot_distance_max`,
+- `pairs_within_body_radius` -- how many pairs of the unit's men stand with their centres
+  closer than one body radius (`motion_ref.soldier_body_radius`),
+  each overlapping the other by more than half his body:
+  a man walking through another rather than past him.
+  It is an exact count; pin it with `"value": 0`.
+
+- `front_rank_line` -- `[nearest, farthest]` the front rank stands along the unit's facing,
+  in world units, rounded to 0.01:
+  the men whose slot lies within half a rank pitch (`motion_ref.rank_pitch`) of the front-most slot,
+  read off their bodies.
+  A front rank standing on one line reads the same value twice.
+  Pin it with that value twice and a `tol` in rank pitches;
+  the tol applies to each end.
+
+A dump without the full arrays cannot supply any of the first three fields, `slot_distance_max`,
+`pairs_within_body_radius` or `front_rank_line`,
 and one without `motion_ref.slot_grid` cannot supply `grid_off_heading`.
 Neither can one whose per-soldier bodies and slots are empty or differ in count
 (a casualty the body layer has not caught up with yet).
@@ -614,8 +649,36 @@ where a flee was staged) turns into a red exit code instead of an eyeball catch.
 
 `tools/demo/DemoDefects.gd` turns a FULL dump into deterministic defect verdicts -- the
 machine-checkable core of the demo-review checklist (blob/compression, soldier overlap,
-shape scramble via an ordered-vs-actual best-fit decomposition, facing whipsaw, facing
+follow error, men standing behind the wrong man, facing whipsaw, facing
 flutter, sustained super-physical speed, and crossing routes).
+The follow error, misslot and file-crossing checks are relational, from the dump's `relations`:
+`follow_error` is the larger of two readings.
+One is the RMS error of every man from the place behind his leader and of his interval to his dressing man.
+The other is the RMS walk of every man to his identity place, which the relations chain back through his file and rank,
+one rotation and shift per connected piece of men (men no relation connects are pieces of their own, fitted separately,
+and the verdict data carries the largest number of pieces read as `pieces`)
+(so a block compressed, spread, sheared or bent as a whole reads, where each edge stays near its pitch).
+Both are taken after fitting the one rotation the men's relations share from the men themselves,
+so a turn, a fold or a shift of the slot grid cannot read as a defect.
+The identity places are the unit's own grid as laid out without traverse arcs or corridor, so the whole-block reading
+is the rigid residual against that grid.
+A re-deal, a reflow or a reshape changes the grid under men who have not yet walked, and is forgiven only by the transit window.
+`misslotted` is the fraction of men standing behind another man than their own leader
+(the nearest man ahead in their column),
+or in the place of their dressing man as he stands in theirs.
+It is only judged while the men stand on the grid whoever stands where
+(each man near some place, each place near some man) and still among themselves,
+so a scramble, a block with every file reversed or a single rank traded in places is read,
+while men walking into a reflow, in transit, or trailing off the grid's end are not.
+A headcount drop or a change of who follows whom opens a window until the men settle.
+`file_crossing` is the largest share of any one file's men whose route crosses another man's of that file
+(or who pass through each other along it) between two judged samples.
+Like `path_crossing`, it fails when more than 15% of a file's men do so over two samples running.
+The slot-based `shape_residual` verdict is retired:
+it read a fold of the grid, and the arcs and corridors laid over it, under the men as a defect,
+and `follow_error` reads the same deformation of the men themselves where it is real.
+An exemption can only name a metric the analyzer emits, so one keyed on a retired metric is refused.
+A dump taken before `relations` existed is not judged by the relational checks.
 Facing flutter is the small-amplitude counterpart of whipsaw: a facing that flips back and
 forth sample after sample, however small each swing, while marching out of contact.
 It fails on more than three reversals in a row over samples at most four ticks apart.
@@ -636,8 +699,9 @@ a declaration would silently disable every check for the clip. Post-contact samp
 melee press legitimately compresses a block -- and the sustained checks are
 convergence-aware: a long transition (a reshape, a big commanded turn) that steadily
 improves toward tolerance is read as healthy, while the same magnitude holding flat or
-worsening is a defect. Slot-misassignment only counts once the men are actually standing on
-the grid (identity is noise mid-transit).
+worsening is a defect.
+Misslot only counts once the men are actually standing in their
+places (who a man stands behind is noise mid-transit).
 
 `path_crossing` is the one metric that scores the ROUTE rather than the destination, and it
 exists because every other check above is blind in exactly the same place. Misslot is

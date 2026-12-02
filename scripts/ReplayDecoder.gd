@@ -39,6 +39,20 @@ static func _decode_order(o: Dictionary) -> Dictionary:
 	# already has, exactly as those replays behaved before this field existed.
 	if o.has("line"):
 		entry["line"] = int(o["line"])
+	# Absent in a replay recorded before the explicatio drill, which then plays its B presses
+	# back as the plain resize they were recorded as.
+	if o.has("explicatio"):
+		entry["explicatio"] = int(o["explicatio"])
+	if o.has("explicatio_held"):
+		entry["explicatio_held"] = int(o["explicatio_held"])
+	# Absent in a replay recorded before the drill's readings: the outward, lengthening drill.
+	if o.has("explicatio_side"):
+		entry["explicatio_side"] = int(o["explicatio_side"])
+	if o.has("explicatio_ground"):
+		entry["explicatio_ground"] = int(o["explicatio_ground"])
+	# Absent in a replay recorded before the countermarch reading: the walk.
+	if o.has("duplicatio_march"):
+		entry["duplicatio_march"] = int(o["duplicatio_march"])
 	return entry
 
 
