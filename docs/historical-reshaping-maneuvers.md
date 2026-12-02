@@ -298,9 +298,11 @@ Each man's place hangs off the man ahead of him and the grid is fitted to the me
 so how far a man's target moves as the drill ends is measured, not guaranteed:
 at most 0.10 wu in every case the tests walk
 (the half-file and alternate-rank drills centred and held on a flank, files first, a man killed mid-drill,
-a friendly block pressing and then marching off, and a block freed from the rock),
-measured 2026-12-01,
-but 67.65 wu once the guide's whole file has fallen.
+the guide's whole file shot down, a friendly block pressing and then marching off, and a block freed from the rock),
+measured 2026-12-01.
+When every man of the file a column opened from has fallen,
+the man leading the column comes up where that file's leader would have stood,
+beside the next file that stays along its chain.
 A block widened against a hill whose rock holds a file short of its places stays in the drill,
 its men standing where the rock holds them, and never walks back.
 It stays in the drill until a new order or contact ends it.

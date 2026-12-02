@@ -360,12 +360,12 @@ func test_nobody_is_at_rest_without_a_reading_of_the_last_tick() -> void:
 	await get_tree().physics_frame
 	var n: int = u.soldiers
 	u._explicatio_seen_at = u._sim_soldier_pos.slice(0, n)
-	u._explicatio_pressed = PackedByteArray()
+	u._explicatio_touched = PackedByteArray()
 	u._explicatio_memory = {}
 	assert_eq(u._explicatio_rest(n).count(1), n, "precondition: seen where they stand, all at rest")
 	u._explicatio_seen_at = u._sim_soldier_pos.slice(0, n - 1)
-	u._explicatio_pressed.resize(n)
-	u._explicatio_pressed.fill(1)
+	u._explicatio_touched.resize(n)
+	u._explicatio_touched.fill(1)
 	u._explicatio_memory = {}
 	assert_eq(u._explicatio_rest(n).count(1), 0, "out of line with the men, nobody is at rest")
 	assert_eq((u._explicatio_seen(n)["at_rest"] as PackedByteArray).count(1), 0,
@@ -661,7 +661,7 @@ func test_a_casualty_keeps_last_ticks_standing_lined_up() -> void:
 	var start: PackedVector2Array = u._explicatio_start.duplicate()
 	var last: PackedVector2Array = u._explicatio_seen_at.duplicate()
 	var word: PackedByteArray = u._explicatio_word_passed.duplicate()
-	var pressed: PackedByteArray = u._explicatio_pressed.duplicate()
+	var pressed: PackedByteArray = u._explicatio_touched.duplicate()
 	var read: Dictionary = u._explicatio_last_tick().duplicate(true)
 	assert_eq(start.size(), u.soldiers, "precondition: the memory lines up with the men")
 	assert_eq(pressed.size(), u.soldiers, "precondition: one press flag for each man")
@@ -674,8 +674,8 @@ func test_a_casualty_keeps_last_ticks_standing_lined_up() -> void:
 	assert_eq(u._explicatio_start, start, "where each man stood when the drill began closes up")
 	assert_eq(u._explicatio_seen_at, last, "and where each stood on the last tick")
 	assert_eq(u._explicatio_word_passed, word, "and who had passed the word back")
-	assert_eq(u._explicatio_pressed, pressed, "and who was pressed")
-	for key in ["seen_at", "word", "pressed"]:
+	assert_eq(u._explicatio_touched, pressed, "and who was pressed")
+	for key in ["seen_at", "word", "touched"]:
 		var men = read[key]
 		men.remove_at(0)
 		assert_eq(u._explicatio_last_tick()[key], men, "and this frame's reading of the last tick")
@@ -948,12 +948,12 @@ func _stage_pressed_by_a_friend() -> Unit:
 ## pressed on the last tick.
 func _waiting_on_a_pressed_man(u: Unit) -> int:
 	var n: int = 0
-	if u._explicatio_waiting.size() != u.soldiers or u._explicatio_pressed.size() != u.soldiers:
+	if u._explicatio_waiting.size() != u.soldiers or u._explicatio_touched.size() != u.soldiers:
 		return n
 	for i in range(u.soldiers):
 		var a: int = u._explicatio_leaders[i]
 		if u._explicatio_waiting[i] == 1 and a >= 0 and u._sim_soldier_rank[a] > 0 \
-				and u._explicatio_pressed[a] == 1:
+				and u._explicatio_touched[a] == 1:
 			n += 1
 	return n
 

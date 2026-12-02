@@ -48,7 +48,7 @@ const EXCLUDED := {
 	"_explicatio_memory":
 		"this frame's reading of what each man showed on the last tick, taken on the frame's " +
 		"first read from the captured _explicatio_seen_at, _explicatio_word_passed and " +
-		"_explicatio_pressed (_explicatio_last_tick); the restore clears it so it is taken afresh",
+		"_explicatio_touched (_explicatio_last_tick); the restore clears it so it is taken afresh",
 	"_explicatio_waiting":
 		"this tick's whether each man's old file has yet to open in the files-first reading, " +
 		"read afresh each tick (_refresh_explicatio_follow, ExplicatioOpening.hold_unopened) " +

@@ -11,7 +11,8 @@ class_name ExplicatioSettled
 ##   nobody); or
 ## - he is at rest, gone from where he stood when the drill began ("moved"), and either the leader
 ##   of his file (`is_head`), held short of his place, or a man with something in his way
-##   ("blocked": a press by another regiment, rock, or a man of another old file, body_in_way).
+##   ("blocked": a body of another regiment against him, rock, or a man of another old file,
+##   body_in_way).
 ## Sight alone cannot tell a man settled on his place from one trailing at a rank pitch, which is
 ## his place too, so the word passes back man by man, a tick each: the sim's inference. Aelian 35
 ## (Tactiks, 1616, p. 143) and Asclepiodotus 12.10-11 give commands by voice, visible sign and
