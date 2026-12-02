@@ -531,7 +531,10 @@ in his rank (`dress`), `-1` for none, with the matching `offsets` and `dress_off
 (to his right, behind him) pairs in the grid's own frame.
 `following` is 1 for each man of an explicatio or duplicatio drill under way who has not yet taken his place,
 and empty when no drill is under way.
-It is also empty while the drill's flags no longer line up with the men (a casualty taken during the drill);
+`drill_leaders` beside it is whom each man follows in the drill (`Unit._explicatio_leaders`:
+an index, or a negative `SoldierFollow` code for a man who follows nobody).
+Both are also empty while the drill's flags no longer line up with the men
+(a reinforcement joining the block mid-drill; a casualty takes his flag with him);
 the drill ends on that tick (`Unit._advance_explicatio_drill`), so at most that one sample judges men still walking to their places.
 A man's place is his identity, so the relational defect metrics below judge the men against these
 men and never against a point of the grid in the world.
@@ -674,9 +677,17 @@ Each man's column and sides are read in the turn his own relations and his neigh
 (the man he follows, the man he dresses on, and the men who follow or dress on him),
 never in a turn read off the whole block, so a grid that looks the same half a turn round
 (a rear rank centred under the ones ahead) cannot turn every relation round.
-A man still walking to his place in an explicatio or duplicatio drill (the dump's per-man `following`)
-is left out of the fraction, and stands in no other man's column, until he has taken his place:
-the relations are the finished grid's, which are not yet his.
+That fit is read the way round the grid's front faces (`motion_ref.slot_grid.front`, turned about with the grid
+when the men face about): neighbours alone cannot tell men in their places from a part of the block
+standing half a turn round in place, each with his leader behind him, and the front can.
+A man still following in an explicatio or duplicatio drill (the dump's per-man `following`)
+is judged by what the drill gives him at that tick.
+Stopped (he moved no faster than the stillness bound below since the last sample),
+he must stand behind the man the drill has him follow (`drill_leaders`), with no other man nearer ahead in his column.
+Still walking, he is left out of the fraction and stands in no other man's column,
+since the relations are the finished grid's and he has not yet stopped where the drill puts him.
+The verdict reports the most men left out at any sample (`walking_max`) and at the last (`walking_last`),
+so a drill whose men never stop shows, and a sample with no man judged is not judged.
 It is only judged while the men stand on the grid whoever stands where
 (each man near some place, each place near some man) and still among themselves,
 so a scramble, a block with every file reversed or a single rank traded in places is read,

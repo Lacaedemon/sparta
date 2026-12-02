@@ -319,6 +319,18 @@ static func median_relative_speed(prev: Array, cur: Array, dt_ticks: int, tps: f
 	return speeds[floori(n / 2.0)]
 
 
+## Which men (index-aligned bools) moved no faster than `cap` (wu/s) between two body samples
+## `dt_ticks` apart: each man by his own walk, not the block's. Empty with no interval to read.
+static func men_at_rest(prev: Array, cur: Array, dt_ticks: int, cap: float,
+		tps: float = 60.0) -> Array:
+	var out: Array = []
+	if dt_ticks <= 0:
+		return out
+	for i in range(mini(prev.size(), cur.size())):
+		out.append(_vec(prev[i]).distance_to(_vec(cur[i])) * tps / float(dt_ticks) <= cap)
+	return out
+
+
 ## Worst-case speed error (wu/s) introduced by two rounded position endpoints sampled
 ## `dt_ticks` physics ticks apart. Each coordinate rounds to POSITION_QUANTUM, so each
 ## endpoint can drift by up to half a quantum in x and y (worst-case Euclidean error
@@ -421,6 +433,7 @@ static func analyze(snapshots: Array) -> Dictionary:
 					"last_reshape_tick": [], "last_redeal_tick": [], "anchor_held": [],
 					"nnd_min": [], "nnd_med": [], "facing_angle": [], "pos": [],
 					"edges": [], "follow_rms": [], "follow_far": [], "misslotted": [], "files": [], "deal": [], "pieces": [],
+					"misslot_judged": [], "walking": [],
 					"motion_ref": u["motion_ref"],
 				}
 			var s: Dictionary = series[uid]
@@ -449,25 +462,34 @@ static func analyze(snapshots: Array) -> Dictionary:
 			# the unit's grid in its own frame, so a turn, a fold or a shift of the grid cannot
 			# read as an error. A dump without relations carries no edges and is not judged.
 			var spacing_now: float = float(u["motion_ref"]["formation_spacing"])
+			var walk_cap: float = MISSLOT_STILL_FRAC * float(u["motion_ref"].get("walk_speed", 34.0))
 			var rel = u["soldiers_full"].get("relations", {})
-			var rd: Dictionary = DemoRelational.read(bodies, rel, spacing_now * MISSLOT_SETTLED_FRAC,
-					0.5 * float(u["motion_ref"].get("file_pitch", spacing_now)))
-			s["edges"].append(rd["edges"])
-			s["follow_rms"].append(rd["rms"])
-			s["follow_far"].append(rd["far"])
 			# Behind the wrong man counts only once the men stand in their places (see
 			# MISSLOT_SETTLED_FRAC): a man still walking is near no man's place, so who he
 			# stands behind is noise, not a swap.
 			var restless: float = 0.0
+			var resting: Array = []
 			if not s["pos"].is_empty() and s["pos"][-1].size() == bodies.size():
-				restless = median_relative_speed(s["pos"][-1], bodies,
-						int(s["ticks"][-1]) - int(s["ticks"][-2]))
-			var still: bool = restless <= MISSLOT_STILL_FRAC * float(u["motion_ref"].get("walk_speed", 34.0))
+				var dt_ticks: int = int(s["ticks"][-1]) - int(s["ticks"][-2])
+				restless = median_relative_speed(s["pos"][-1], bodies, dt_ticks)
+				resting = men_at_rest(s["pos"][-1], bodies, dt_ticks, walk_cap)
+			var still: bool = restless <= walk_cap
+			var front_pair: Array = u["motion_ref"].get("slot_grid", {}).get("front", [0.0, 0.0])
+			var rd: Dictionary = DemoRelational.read(bodies, rel, spacing_now * MISSLOT_SETTLED_FRAC,
+					0.5 * float(u["motion_ref"].get("file_pitch", spacing_now)),
+					Vector2(float(front_pair[0]), float(front_pair[1])), resting)
+			s["edges"].append(rd["edges"])
+			s["follow_rms"].append(rd["rms"])
+			s["follow_far"].append(rd["far"])
 			# A man still walking to his place in a drill is left out of both the men judged (the
-			# denominator) and the men counted wrong (DemoRelational.walking): the finished grid
-			# is not yet his.
+			# denominator) and the men counted wrong (DemoRelational.moving), and counted in
+			# `walking`: the finished grid is not yet his, and he has not stopped where the drill
+			# has him follow. A sample with no man judged is not judged at all.
+			var judged_men: int = int(rd["judged"])
+			s["misslot_judged"].append(judged_men > 0)
+			s["walking"].append(int(rd["walking"]))
 			s["misslotted"].append(
-					float(rd["behind_wrong"]) / maxf(1.0, float(bodies.size() - int(rd["walking"])))
+					float(rd["behind_wrong"]) / float(maxi(1, judged_men))
 					if still and float(rd["settled"]) <= spacing_now * MISSLOT_SETTLED_FRAC else 0.0)
 			s["files"].append(DemoRelations.files(rel.get("leaders", [])))
 			s["deal"].append(rel.get("leaders", []))
@@ -695,8 +717,18 @@ static func _unit_verdicts(uid: int, s: Dictionary) -> Array:
 		follow["pieces"] = int(s["pieces"].max())
 		out.append(follow)
 		# Misslot: the fraction of soldiers standing behind another man than their leader.
-		out.append(_sustained_verdict(uid, "misslotted", s, "misslotted",
-				MISSLOT_MAX_FRAC, follow_error_mask(s, mask, true), MIN_SUSTAIN, true))
+		# A sample where no man is judged (every man still walking in a drill) is not judged.
+		var misslot_mask: Array = follow_error_mask(s, mask, true)
+		for i in range(misslot_mask.size()):
+			if i < s["misslot_judged"].size() and not bool(s["misslot_judged"][i]):
+				misslot_mask[i] = false
+		var misslot: Dictionary = _sustained_verdict(uid, "misslotted", s, "misslotted",
+				MISSLOT_MAX_FRAC, misslot_mask, MIN_SUSTAIN, true)
+		# The men left out, walking to their places in a drill: the most at any sample, and how
+		# many still were at the last, so a drill whose men never stop shows.
+		misslot["walking_max"] = int(s["walking"].max()) if not s["walking"].is_empty() else 0
+		misslot["walking_last"] = int(s["walking"][-1]) if not s["walking"].is_empty() else 0
+		out.append(misslot)
 
 	# Facing whipsaw while marching.
 	var moving_angles: Array = []

@@ -561,10 +561,20 @@ func test_relations_carry_who_is_still_following_only_while_a_drill_is_under_way
 	assert_eq(following.size(), u.soldiers, "one flag per man")
 	assert_eq(int(following[7]), 1, "the man still walking to his place")
 	assert_eq(following.count(1), 1, "and only him")
+	assert_eq(DemoState.relations(u)["drill_leaders"], [], "no follow plan read yet, so whom he follows is not dumped")
+	var leaders := PackedInt32Array()
+	leaders.resize(u.soldiers)
+	leaders.fill(SoldierFollow.NOT_FOLLOWING)
+	leaders[7] = 1
+	u._explicatio_leaders = leaders
+	assert_eq(int(DemoState.relations(u)["drill_leaders"][7]), 1, "whom the drill has him follow")
+	# A reinforcement joining mid-drill adds men the flags do not cover, until the drill ends.
 	u._explicatio_following = PackedByteArray([1, 1])
 	assert_eq(DemoState.relations(u)["following"], [], "flags that no longer line up with the men are not dumped")
+	assert_eq(DemoState.relations(u)["drill_leaders"], [], "nor whom they follow")
 	u._explicatio_drill = UnitFormation.ExplicatioDrill.NONE
 	u._explicatio_following = PackedByteArray()
+	u._explicatio_leaders = PackedInt32Array()
 
 
 func test_relations_hold_for_the_men_on_every_layout_however_it_is_turned_or_mirrored() -> void:
