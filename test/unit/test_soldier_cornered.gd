@@ -208,6 +208,21 @@ func test_a_foe_that_gains_a_body_in_the_frame_is_measured_again() -> void:
 	assert_true(SoldierCornered.foes_near(r, far, 10.0).has(f), "his new body is counted")
 
 
+func test_a_foe_body_carried_farther_than_a_walk_in_the_frame_is_still_found() -> void:
+	var pair: Array = _router_and_foes([Vector2.ZERO])
+	var r: Unit = pair[0]
+	var f: Unit = pair[1]
+	assert_true(SoldierCornered.foes_near(r, AT, 1.0).has(f), "setup: read with its body at home")
+	# A routed foe's man runs at up to his flee cap, past the march ceiling, and a wedge charges
+	# at more than its march pace: carry the body well past one tick at the march ceiling.
+	var march_tick: float = f.move_speed * f.superphysical_speed_frac \
+			/ float(Engine.physics_ticks_per_second)
+	var far: Vector2 = AT + Vector2(3.0 * march_tick + 5.0, 0)
+	f._sim_soldier_pos[0] = far
+	assert_true(SoldierCornered.foes_near(r, far, 1.0).has(f),
+			"in the same frame, the foe is found where his body now stands")
+
+
 func test_while_the_bodies_step_a_man_reads_the_foe_where_he_stood_when_the_step_began() -> void:
 	var d: float = 20.0
 	var pair: Array = _router_and_foes([Vector2(0, -d), Vector2(-d, 0), Vector2(d, 0)])

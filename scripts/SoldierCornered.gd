@@ -60,27 +60,30 @@ static func foes_near(unit: Unit, pos: Vector2, reach: float) -> Array[Unit]:
 	return out
 
 
-## How far a body of `foe` (as seen, Unit.seen_bodies) stands from its position, read once per
-## frame, body count and stretch of the frame (BodyStep.epoch). While the bodies step it is
-## exact: they are read where they stood when the step began, and the position moves only after.
-## Outside the step a wheel can carry a body, and the unit's own tick move its position, each by up
-## to one tick's travel at the body speed ceiling after it is read: the spread adds both.
+## How far a body of `foe` (as seen, Unit.seen_bodies) stands from its position, exactly. Within
+## the soldier tick's still stretch (BodyStep.still: no body and no position moves but through the
+## step, whose men are read where they stood when it began) it is read once per unit, body count
+## and stretch (BodyStep.epoch); at any other time a unit's tick, the couple or a wheel may have
+## moved them since, so it is read afresh.
 static func _spread(foe: Unit) -> float:
+	var bodies: PackedVector2Array = foe.seen_bodies()
+	if not BodyStep.still:
+		return _farthest(foe, bodies)
 	var key := Vector2i(Engine.get_physics_frames(), BodyStep.epoch)
 	if key != _spread_key:
 		_spread_key = key
 		_spreads.clear()
-	var bodies: PackedVector2Array = foe.seen_bodies()
 	var known: Variant = _spreads.get(foe)
 	if known != null and int(known[0]) == bodies.size():
 		return float(known[1])
+	var spread: float = _farthest(foe, bodies)
+	_spreads[foe] = [bodies.size(), spread]
+	return spread
+
+
+## The distance from `foe`'s position to the farthest of `bodies`.
+static func _farthest(foe: Unit, bodies: PackedVector2Array) -> float:
 	var far_sq: float = 0.0
 	for p in bodies:
 		far_sq = maxf(far_sq, foe.position.distance_squared_to(p))
-	var drift: float = 0.0
-	if not BodyStep.stepping:
-		drift = 2.0 * foe.move_speed * foe.superphysical_speed_frac \
-				/ float(Engine.physics_ticks_per_second)
-	var spread: float = sqrt(far_sq) + drift
-	_spreads[foe] = [bodies.size(), spread]
-	return spread
+	return sqrt(far_sq)
