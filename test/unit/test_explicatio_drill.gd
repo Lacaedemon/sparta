@@ -1370,6 +1370,11 @@ func test_a_casualty_while_men_are_held_keeps_the_drill_lined_up() -> void:
 	assert_true(u.explicatio_drill_active(), "precondition: the drill is under way")
 	var victim: int = u._explicatio_following.find(1)
 	var seen: PackedVector2Array = u._explicatio_seen_at.duplicate()
+	assert_eq(u._explicatio_touched.size(), u.soldiers, "precondition: one touch for each man")
+	# A different touch for each man, so a reap that closed up the wrong entry would show: alone on
+	# the field every man's touch reads zero and any entry would do.
+	for i in range(u.soldiers):
+		u._explicatio_touched[i] = Vector2(float(i + 1), 1.0)
 	var pressed: PackedVector2Array = u._explicatio_touched.duplicate()
 	u._sim_soldier_hp[victim] = 0.0
 	SoldierMelee.reap(u, null)

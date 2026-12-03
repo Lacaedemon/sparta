@@ -7666,8 +7666,11 @@ var _explicatio_touch_now: PackedVector2Array = PackedVector2Array()
 # 1 for each man who has settled and passed the word back to the man behind him
 # (ExplicatioSettled.men), files first: a man on his place settles once he has the word from the
 # man he dresses on, passed a tick before, so the word goes back man by man, the sim's inference.
-# A man reads only the word of the man he dresses on by the deal. Closes up with a casualty
-# (SoldierMelee.reap) and rides a snapshot.
+# It is read twice: to settle, a man reads the word of the man he dresses on by the deal
+# (ExplicatioSettled.men); to go, a man waiting in his file reads the word of the man ahead of him
+# in it, the nearest by the bodies (ExplicatioOpening.hold_unopened), who for a half-file
+# hemilochites or an alternate-rank man of the file that stays is not the man he dresses on.
+# Closes up with a casualty (SoldierMelee.reap) and rides a snapshot.
 var _explicatio_word_passed: PackedByteArray = PackedByteArray()
 # When the files open, against when the men step in (ExplicatioOpening.Reading).
 var _explicatio_opening: int = ExplicatioOpening.Reading.TOGETHER

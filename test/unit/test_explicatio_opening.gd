@@ -889,9 +889,13 @@ func test_a_casualty_keeps_last_ticks_standing_lined_up() -> void:
 	var start: PackedVector2Array = u._explicatio_start.duplicate()
 	var last: PackedVector2Array = u._explicatio_seen_at.duplicate()
 	var word: PackedByteArray = u._explicatio_word_passed.duplicate()
+	assert_eq(u._explicatio_touched.size(), u.soldiers, "precondition: one press flag for each man")
+	# A different touch for each man, so a reap that closed up the wrong entry would show: with no
+	# other regiment on the field every man's touch would read zero and any entry would do.
+	for i in range(u.soldiers):
+		u._explicatio_touched[i] = Vector2(float(i + 1), 1.0)
 	var pressed: PackedVector2Array = u._explicatio_touched.duplicate()
 	assert_eq(start.size(), u.soldiers, "precondition: the memory lines up with the men")
-	assert_eq(pressed.size(), u.soldiers, "precondition: one press flag for each man")
 	u._sim_soldier_hp[0] = 0.0   # the first man stored falls
 	SoldierMelee.reap(u, null)
 	start.remove_at(0)
