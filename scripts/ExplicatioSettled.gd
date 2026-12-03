@@ -47,13 +47,13 @@ static func men(leaders: PackedInt32Array, is_head: PackedByteArray, seen: Dicti
 	return out
 
 
-## Whether a man of another old file (`old_files`, by index) who stands, at rest and gone from
-## where he stood when the drill began or against rock (`standing`), is directly in man `j`'s way to
-## `place`: ahead of him along it, within a body's breadth (twice `r`) of it, and touching him, at
-## most twice `r` and `reach` off. The men of his own old file are the column he trails, not men
-## in his way: counting them settles a man of the column merely at rest behind it. A man still on
-## his starting ground will go as his file opens, and one walking past in front of him is gone the
-## next moment: counting either settles a man nothing holds.
+## Whether a man of another old file (`old_files`, by index) who stands (`standing`) is directly in
+## man `j`'s way to `place`: ahead of him along it, within a body's breadth (twice `r`) of it, and
+## touching him, at most twice `r` and `reach` off. Men of his own old file are the column he
+## trails: counting them settles a man of the column merely at rest behind it. A man stands at rest
+## and gone from his starting ground (one still on it goes as his file opens; one walking past is
+## gone the next moment), or at rest against rock even on his ground, since `j` cannot tell him
+## from a man the rock holds there.
 static func body_in_way(j: int, place: Vector2, bodies: PackedVector2Array,
 		old_files: PackedInt32Array, standing: PackedByteArray, r: float, reach: float) -> bool:
 	var way: Vector2 = (place - bodies[j]).normalized()
