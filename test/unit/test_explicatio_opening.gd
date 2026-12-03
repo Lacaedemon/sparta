@@ -441,15 +441,15 @@ func test_a_body_in_his_way_is_ahead_of_him_and_touching() -> void:
 			PackedInt32Array([0]), PackedByteArray([1]), 1.0, 1.0), "nor himself")
 
 
-## Rock holds a man from his place only when he stands against the face nearest him and his place
-## lies across that face and within its length: pressed on a face, his body stands on the rock's
-## edge grown by his radius, so walking along the face he has no rock in his way, on the near side
-## of the rock or the far side alike, nor sliding along it toward a place just past its corner;
-## heading through it he has. A body on or inside the grown rock stands against it, whatever his
-## way.
+## Rock holds a man from his place only when he stands against it (on or inside the rock grown by
+## his radius, where the push-out leaves a body pressed on a face) and his place lies across the
+## face nearest him and within its length: walking along a face he has no rock in his way, on the
+## near side of the rock or the far side alike, nor sliding along it toward a place just past its
+## corner, nor standing clear of it, even a step off the face or just off a corner; heading
+## through it he has. A body on or inside the grown rock stands against it, whatever his way.
 func test_rock_holds_a_man_only_with_his_place_across_the_face_he_is_against() -> void:
 	var r: float = 4.5
-	var rock: Array[Rect2] = [Rect2(100, 0, 50, 50).grow(r)]   # grown: x 95.5 to 154.5, y -4.5 to 54.5
+	var rock: Array[Rect2] = [Rect2(100, 0, 50, 50).grow(r)]   # x 95.5 to 154.5, y -4.5 to 54.5
 	var cases: Array = [
 		[Vector2(95.5, 20), Vector2(95.5, 60), false, "on the near face, walking along it"],
 		[Vector2(154.5, 20), Vector2(154.5, -20), false, "on the far face, walking along it"],
@@ -460,9 +460,11 @@ func test_rock_holds_a_man_only_with_his_place_across_the_face_he_is_against() -
 		[Vector2(95.5, 50), Vector2(110, 62), false, "near the corner, his place just past it"],
 		[Vector2(95.5, 50), Vector2(110, 50), true, "near the corner, his place across the face"],
 		[Vector2(154.5, 50), Vector2(140, 62), false, "the far face's corner, his place past it"],
+		[Vector2(92.0, 20), Vector2(130, 20), false, "3.5 wu clear of the face, heading across it"],
+		[Vector2(93.5, -6.5), Vector2(130, 20), false, "just off a corner, heading in diagonally"],
 	]
 	for c in cases:
-		assert_eq(ExplicatioSettled.rock_in_way(c[0], c[1], r, rock), c[2], c[3])
+		assert_eq(ExplicatioSettled.rock_in_way(c[0], c[1], rock), c[2], c[3])
 	assert_true(ExplicatioSettled.against_rock(Vector2(95.5, 20), rock), "on the grown edge")
 	assert_true(ExplicatioSettled.against_rock(Vector2(97.0, 20), rock), "pressed into it")
 	assert_false(ExplicatioSettled.against_rock(Vector2(94.0, 20), rock), "a step clear of it")
@@ -517,6 +519,24 @@ func test_a_man_walking_past_in_front_of_him_does_not_hold_him() -> void:
 	u._explicatio_memory = {}
 	assert_eq((u._explicatio_seen(n)["blocked"] as PackedByteArray)[j], 1,
 		"a man standing there holds him short")
+	# Against rock, a man of another file still on his own ground stops him only standing still:
+	# one sliding along the rock face in front of him is gone the next moment.
+	var field: PathField = PathField.active
+	var scratch := PathField.new(Rect2(0, 0, 2000, 2000))
+	scratch.block_rect(Rect2(u._sim_soldier_pos[k] - Vector2(0.5, 0.5), Vector2(1, 1)))
+	PathField.active = scratch
+	u._explicatio_start[k] = u._sim_soldier_pos[k]   # never left his ground
+	seen_at[k] = u._sim_soldier_pos[k] + Vector2(0, 5)   # sliding along the face
+	u._explicatio_seen_at = seen_at
+	u._explicatio_memory = {}
+	var slid: int = (u._explicatio_seen(n)["blocked"] as PackedByteArray)[j]
+	seen_at[k] = u._sim_soldier_pos[k]   # standing still against the rock
+	u._explicatio_seen_at = seen_at
+	u._explicatio_memory = {}
+	var stood: int = (u._explicatio_seen(n)["blocked"] as PackedByteArray)[j]
+	PathField.active = field
+	assert_eq(slid, 0, "a man sliding along the rock face in front of him is no stop")
+	assert_eq(stood, 1, "standing still against the rock there, he holds him short")
 	# Another regiment holds him short only from the side of his way to his place: a body against
 	# him there, while he stands at rest, pins him; the same body on his far flank, behind him on
 	# his way, does not (Unit._explicatio_seen "pinned", ExplicatioTouch's offsets).
@@ -533,6 +553,53 @@ func test_a_man_walking_past_in_front_of_him_does_not_hold_him() -> void:
 	u._explicatio_memory = {}
 	assert_eq((u._explicatio_seen(n)["pinned"] as PackedByteArray)[j], 0,
 		"the same body on his far flank, behind him on his way, does not")
+
+
+## A man still waiting in his unopened file follows the man ahead of him (his held place), but his
+## touch is read along his way to his dealt place, the way his files-first readings pin him along
+## (Unit.explicatio_dealt_places): a friend's body on his dealt way, sideways out of his file,
+## touches him, and the same body on his held way, down his file, does not.
+func test_a_waiting_mans_touch_is_read_along_his_dealt_way() -> void:
+	var u: Unit = await _stage_pressed_by_a_friend()
+	var friend: Unit = null
+	for child in _battle._units.get_children():
+		if child is Unit and child != u:
+			friend = child
+	var n: int = u.soldiers
+	var dealt := PackedVector2Array()
+	var held := PackedVector2Array()
+	var w: int = -1   # a waiting man whose held way turns off his dealt one, once files open
+	for _t in range(DRILL_TICKS):
+		await get_tree().physics_frame
+		if not u.explicatio_drill_active() or u._explicatio_waiting.size() != n:
+			continue
+		dealt = u.explicatio_dealt_places(n)
+		held = u._explicatio_places
+		for i in range(n):
+			var dw: Vector2 = dealt[i] - u._sim_soldier_pos[i]
+			var hw: Vector2 = held[i] - u._sim_soldier_pos[i]
+			if w < 0 and u._explicatio_waiting[i] == 1 and dw.length() > 1.0 \
+					and hw.length() > 1.0 and absf(dw.angle_to(hw)) > 0.1:
+				w = i
+		if w >= 0:
+			break
+	assert_gte(w, 0, "precondition: a waiting man whose held way turns off his dealt one")
+	var reach: float = u.soldier_body_radius() + friend.soldier_body_radius()
+	var at: Vector2 = u._sim_soldier_pos[w]
+	var dw: Vector2 = (dealt[w] - at).normalized()
+	var hw: Vector2 = (held[w] - at).normalized()
+	# A body ahead on his dealt way and behind him on his held one: turned off the dealt way, away
+	# from the held one, by a little under a right angle.
+	var turn: float = (PI / 2.0 - absf(dw.angle_to(hw)) / 2.0) * -signf(dw.angle_to(hw))
+	var d: Vector2 = dw.rotated(turn) * 0.9 * reach
+	assert_true(d.dot(dw) > 0.0 and d.dot(hw) < 0.0, "precondition: ahead on one, behind on other")
+	friend._sim_soldier_pos[0] = at + d
+	ExplicatioTouch.read_all([u, friend])
+	# Stored positions are 32-bit floats, so the offset read back differs from d by rounding.
+	assert_almost_eq(u._explicatio_touch_now[w], d, Vector2(0.001, 0.001),
+		"the body is read along his dealt way: it touches him")
+	assert_eq(ExplicatioTouch.men(u, [u, friend], held)[w], Vector2.ZERO,
+		"read along his held way it would not")
 
 
 ## Two men facing each other are not each the man ahead of the other: a man is ahead of another

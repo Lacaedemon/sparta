@@ -64,17 +64,18 @@ static func body_in_way(j: int, place: Vector2, bodies: PackedVector2Array,
 	return false
 
 
-## Whether rock holds a man at `body` from his `place`: he stands within a body's radius `r` of the
-## face of one of `rock` (the block rects grown by `r`) nearest him, the face the push-out would
-## move him back through, and his place lies across that face and within its length. So walking
-## along a face (either side), or for a place just past its corner, he has no rock in his way.
-static func rock_in_way(body: Vector2, place: Vector2, r: float, rock: Array[Rect2]) -> bool:
+## Whether rock holds a man at `body` from his `place`: he stands against one of `rock` (the block
+## rects grown by his radius), on or inside it as against_rock reads him, and his place lies across
+## the face nearest him (the one the push-out would move him back through) and within its length.
+## Walking along a face (either side), toward a place just past its corner, or standing clear of
+## the rock, even just off a corner, he has no rock in his way.
+static func rock_in_way(body: Vector2, place: Vector2, rock: Array[Rect2]) -> bool:
 	for g in rock:
 		# How far he stands out from each face's line (negative inside); the largest is his face.
 		var out := [g.position.x - body.x, body.x - g.end.x, g.position.y - body.y, body.y - g.end.y]
 		var face: int = out.find(out.max())
-		if out[face] > r:
-			continue
+		if out[face] > 0.0:
+			continue   # clear of this rock: off its face, or off a corner
 		var across: bool = [place.x > g.position.x, place.x < g.end.x, place.y > g.position.y,
 				place.y < g.end.y][face]
 		var along: bool = (place.y >= g.position.y and place.y <= g.end.y) if face < 2 \
@@ -88,8 +89,7 @@ static func rock_in_way(body: Vector2, place: Vector2, r: float, rock: Array[Rec
 ## by his radius, where the push-out leaves a body pressed on a face, whatever his way.
 static func against_rock(body: Vector2, rock: Array[Rect2]) -> bool:
 	for g in rock:
-		if body.x >= g.position.x and body.x <= g.end.x and body.y >= g.position.y \
-				and body.y <= g.end.y:
+		if body.x >= g.position.x and body.x <= g.end.x and body.y >= g.position.y and body.y <= g.end.y:
 			return true
 	return false
 

@@ -6,7 +6,7 @@ class_name ExplicatioTouch
 
 
 ## Give each drilling regiment of `units` its touches (Unit._explicatio_touch_now), all read first,
-## from places read this tick (the advance reads the same), never ones a restore left behind.
+## along the dealt places this tick (Unit.explicatio_dealt_places, the guide taken up first).
 static func read_all(units: Array) -> void:
 	var live: Array = units.filter(func(o): return o is Unit and o.state != Unit.State.DEAD)
 	var drilling: Array = live.filter(func(o): return o.explicatio_drill_active())
@@ -18,17 +18,16 @@ static func read_all(units: Array) -> void:
 	var cache: Dictionary = {}
 	for u in drilling:
 		u._refresh_explicatio_follow(u.soldiers)
-		u._explicatio_touch_now = men(u, units, cell, cache)
+		u._explicatio_touch_now = men(u, units, u.explicatio_dealt_places(u.soldiers), cell, cache)
 
 
 ## For each of `u`'s men, the nearest body of another regiment of `units` touching him in his way
-## to his place (Unit._explicatio_places), from him, ZERO for none: ahead within two radii of his
-## line (ExplicatioSettled.touching_ahead); a body behind neither counts nor hides one ahead.
-static func men(u: Unit, units: Array, cell: float = 0.0,
+## to his place (`places`), from him, ZERO for none: ahead within two radii of his line
+## (ExplicatioSettled.touching_ahead); a body behind neither counts nor hides one ahead.
+static func men(u: Unit, units: Array, places: PackedVector2Array, cell: float = 0.0,
 		cache: Dictionary = {}) -> PackedVector2Array:
 	var touched := PackedVector2Array()
 	touched.resize(u.soldiers)
-	var places: PackedVector2Array = u._explicatio_places
 	if u.soldiers <= 0 or u._sim_soldier_pos.size() < u.soldiers or places.size() != u.soldiers:
 		return touched
 	var mine: Rect2 = _box_of(u, cache)
