@@ -129,8 +129,9 @@ const MISSLOT_SETTLED_FRAC := 0.25
 ## A drill whose men still following have all stayed so, not one taking his place, over at least
 ## this many seconds at the end of the clip (so across two samples or more) is reported stalled
 ## (drill_stalled_verdict). Shorter, the clip may only have stopped sampling between two men
-## taking their places. Measured on the catalog run for PR #2004: of every drill clip and every
-## clip whose misslotted reading changed, on seed runs 0-4, only explicatio-held-against-rock-1967
+## taking their places. Measured when the verdict was added: of every drill clip and every clip
+## whose misslotted reading the relational frames changed, on seed runs 0-4, only
+## explicatio-held-against-rock-1967
 ## (three men the rock holds short, as its clip comment says) was reported, on all five seeds.
 const DRILL_STALL_SECONDS := 1.0
 ## ...and only while the men stand still among themselves: the median speed of a man relative to
