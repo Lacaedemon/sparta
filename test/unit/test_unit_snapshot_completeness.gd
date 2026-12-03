@@ -55,6 +55,7 @@ const EXCLUDED := {
 	"_front_profile": CACHE,
 	"_engaged_indices_cache": CACHE,
 	"_sim_touching_foe": CACHE,   # refilled by SoldierTouch each tick before the bodies read it
+	"_pos_at_step": CACHE,   # refilled by BodyStep.begin each tick, read only while the bodies step
 	"_struck_men": CACHE,   # the men the melee pass struck with this tick (_struck_frame)
 	"_struck_frame": CACHE,
 	"_engaged_indices_cache_frame": CACHE,
