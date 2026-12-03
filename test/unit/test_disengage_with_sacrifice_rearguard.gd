@@ -319,6 +319,29 @@ func test_rearguard_truncates_sim_soldier_broken_to_headcount() -> void:
 		"sim_soldier_broken is truncated to rearguard headcount")
 
 
+func test_a_rearguard_inherits_no_chase_flight_or_pull_up_and_only_its_own_fighting_men() -> void:
+	var battle := _spawn([
+		{"team": 0, "type": "Cavalry", "x": SPAWN.x, "y": SPAWN.y, "count": 8, "facing": [0, 1]},
+	])
+	while battle.current_tick() < 5:
+		await get_tree().physics_frame
+	var main_body: Unit = _units_by_uid(battle).values()[0]
+	main_body._sim_chase_dir = PackedVector2Array()
+	main_body._sim_chase_dir.resize(8)
+	main_body._sim_chase_dir.fill(Vector2.UP)   # every rider rides a runner down
+	main_body._sim_pulling_up = PackedByteArray([1, 1, 1, 1, 1, 1, 1, 1])
+	main_body._sim_flight_dir = PackedVector2Array()
+	main_body._sim_flight_dir.resize(8)
+	main_body._fighting_men = PackedInt32Array([0, 2, 5, 7])
+	main_body._fighting_men_prev = PackedInt32Array([1, 6])
+	var rearguard: Unit = battle._spawn_rearguard_detachment(main_body, 3, 1.0)
+	assert_true(rearguard._sim_chase_dir.is_empty(), "the rearguard holds: no rider chases")
+	assert_true(rearguard._sim_pulling_up.is_empty(), "no man pulls up")
+	assert_true(rearguard._sim_flight_dir.is_empty(), "no man runs")
+	assert_eq(rearguard._fighting_men, PackedInt32Array([0, 2]), "it keeps the fighters who stay")
+	assert_eq(rearguard._fighting_men_prev, PackedInt32Array([1]), "in last tick's pick too")
+
+
 func test_rearguard_detachment_inherits_parent_missile_profile() -> void:
 	var battle := _spawn(_clash_scenario())
 	while battle.current_tick() < 5:

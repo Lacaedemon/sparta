@@ -1675,6 +1675,10 @@ func restore_snapshot(snap: Dictionary) -> void:
 		_resolve_unit_order_friendly_targets(u, by_uid)
 
 	_tick = int(snap["tick"])
+	# The battle tick the units run next (Battle._physics_process brings _tick to it before they
+	# act): a restore between the soldier tick and the units' own ticks would otherwise have them
+	# save their fighting men (SoldierFightingMen.remember) under the tick before the seek.
+	SoldierFlight.tick = _tick + 1
 	Replay.rng.state = int(snap["rng_state"])
 	Replay.rewind_cursor_to_tick(_tick)
 	# rewind_cursor_to_tick only repositions the read cursor for changes still ahead of
@@ -1867,6 +1871,17 @@ func _spawn_rearguard_detachment(parent: Unit, soldier_count: int, delay_sec: fl
 	# retreating main body.
 	for key in SIM_SOLDIER_ARRAY_KEYS:
 		ud[key] = ud[key].slice(0, soldier_count)
+	# The rearguard stands and fights: no rider of it rides a runner down, no man of it runs or
+	# pulls up from a flight. Of the men its parent's melee picked, it keeps those that stay.
+	ud["sim_chase_dir"] = PackedVector2Array()
+	ud["sim_flight_dir"] = PackedVector2Array()
+	ud["sim_pulling_up"] = PackedByteArray()
+	for key in ["fighting_men", "fighting_men_prev"]:
+		var kept := PackedInt32Array()
+		for j in ud[key]:
+			if j < soldier_count:
+				kept.push_back(j)
+		ud[key] = kept
 	var u := _spawn_from_snapshot(ud)
 	_by_uid[u.uid] = u
 	u.is_rearguard_detachment = true

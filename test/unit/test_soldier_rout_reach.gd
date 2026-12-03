@@ -64,3 +64,32 @@ func test_a_runner_at_a_fighting_block_s_flank_is_cut_down() -> void:
 		UnitCombat.strike(block, r)
 	var after: float = r._sim_soldier_hp[0] if not r._sim_soldier_hp.is_empty() else 0.0
 	assert_lt(after, before, "the men beside him land their blows")
+
+
+func test_a_block_whose_target_broke_still_fights_the_formed_foe_against_its_front() -> void:
+	var staged: Array = _runner_at_the_flank()
+	var block: Unit = staged[0]
+	var r: Unit = staged[1]
+	var front: PackedInt32Array = block.engaged_soldier_indices(block._sim_soldier_pos.size())
+	assert_false(front.is_empty(), "setup: the block has an engaged front")
+	var f := _unit(1, 12)   # a formed foe pressed against that front
+	var face: Vector2 = block.grid_front_forward()
+	for k in range(f._sim_soldier_pos.size()):
+		f._sim_soldier_pos[k] = block._sim_soldier_pos[front[k % front.size()]] \
+				+ face * 0.5 * block.soldier_reach()
+	f.position = block.position + face * Unit.RADIUS   # in regiment contact with the block
+	f.state = Unit.State.FIGHTING
+	f.target_enemy = block
+	block._adjacent_engaged_cache_frame = -1   # read again now the foe is in play this frame
+	assert_true(block._adjacent_engaged_enemy_units().has(f), "setup: the foe is engaged beside it")
+	var before: float = 0.0
+	for hp in f._sim_soldier_hp:
+		before += hp
+	for _k in range(40):
+		if r._sim_soldier_hp.is_empty():
+			break
+		UnitCombat.strike(block, r)
+	var after: float = 0.0
+	for hp in f._sim_soldier_hp:
+		after += hp
+	assert_lt(after, before, "its front strikes the formed foe while its target runs")

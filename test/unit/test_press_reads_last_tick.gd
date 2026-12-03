@@ -26,8 +26,12 @@ func _before_soldier_tick() -> void:
 	_fighting = false
 	for o in _units():
 		var u: Unit = o as Unit
-		if u == null or u._fighting_tick != _battle.current_tick():
+		if u == null or u.state == Unit.State.DEAD or u._sim_soldier_pos.is_empty():
 			continue
+		# Every unit in play ran its own tick last frame and saved its pick then, under that
+		# tick: one saved under any other (a seek that left the battle tick behind) is a fault.
+		if _battle.current_tick() >= 2 and u._fighting_tick != _battle.current_tick():
+			_mismatch.append([_battle.current_tick(), u.team, "saved under", u._fighting_tick])
 		var list: Array = _expected.get_or_add(u.team, [])
 		for j in u._fighting_men:
 			if j < u._sim_soldier_pos.size() and u._sim_soldier_hp[j] > 0.0:

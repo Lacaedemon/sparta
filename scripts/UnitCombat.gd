@@ -151,6 +151,9 @@ static func strike(u: Unit, enemy: Unit) -> void:
 			u._struck_men = SoldierRoutReach.men_in_reach(u, enemy)
 			SoldierMelee.resolve_men(u, u._struck_men, routed)
 			SoldierFlight.work_usec += Time.get_ticks_usec() - t0
+			# The rest of its engaged front fights the formed foes beside it, as it would have
+			# had its target not broken (Unit.resolve_soldier_melee).
+			SoldierFormedBeside.strike(u, enemy)
 		else:
 			u.resolve_soldier_melee(enemy)
 			# The men resolve_soldier_melee struck with, read only for a unit whose riders the
