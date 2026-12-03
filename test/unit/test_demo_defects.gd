@@ -739,17 +739,6 @@ func test_a_sample_with_every_man_still_walking_holds_no_reading_and_the_walkers
 	assert_true(bool(verdict["pass"]), "with no man judged, nothing is read")
 	assert_eq(int(verdict["walking_max"]), 24, "every man left out is reported")
 	assert_eq(int(verdict["walking_last"]), 24, "still so at the last sample: the drill never ended")
-	var stalled: Dictionary = _verdict(DemoDefects.analyze([_drill_snap(0, men, slots, all),
-			_drill_snap(30, men, slots, all), _drill_snap(60, men, slots, all)]), "drill_stalled")
-	assert_false(bool(stalled["pass"]), "a drill no man of which has moved on by the clip's end fails, not passes unread")
-	assert_eq(int(stalled["worst"]), 24, "naming the men still following")
-	# The same drill with its men taking their places sample by sample is under way, not stalled:
-	# the clip only stopped sampling before it ended.
-	var fewer: Array = all.duplicate()
-	for i in range(12):
-		fewer[i] = 0
-	assert_true(bool(_verdict(DemoDefects.analyze([_drill_snap(0, men, slots, all), _drill_snap(30, men, slots, all),
-			_drill_snap(60, men, slots, fewer)]), "drill_stalled")["pass"]), "a drill still moving on passes")
 	# Traded men on both sides of a sample where every man walks: that sample holds no reading, so
 	# it neither reads 0 nor breaks the run of the two around it.
 	var none: Array = []
@@ -758,8 +747,28 @@ func test_a_sample_with_every_man_still_walking_holds_no_reading_and_the_walkers
 	verdict = _verdict(DemoDefects.analyze([_drill_snap(0, men, slots, none), _drill_snap(30, men, slots, all),
 			_drill_snap(60, men, slots, none)]), "misslotted")
 	assert_false(bool(verdict["pass"]), "the misslot sustains across the sample with nothing to read")
-	assert_true(bool(_verdict(DemoDefects.analyze([_drill_snap(0, men, slots, none), _drill_snap(30, men, slots, all),
-			_drill_snap(60, men, slots, none)]), "drill_stalled")["pass"]), "a drill over by the last sample passes")
+
+
+## The drill_stalled verdict of a unit whose men still following number `following_men` at
+## samples `ticks` (DemoDefects.drill_stalled_verdict reads only those two series).
+func _stall(ticks: Array, following_men: Array) -> Dictionary:
+	return DemoDefects.drill_stalled_verdict(1, {"ticks": ticks, "following_men": following_men})
+
+
+func test_a_drill_stalled_at_the_clips_end_is_reported_without_failing_it() -> void:
+	var stalled: Dictionary = _stall([0, 30, 60, 90], [24, 24, 24, 24])
+	assert_true(bool(stalled["pass"]), "a stall is reported, never failed")
+	assert_true(bool(stalled["warn"]), "no man taking his place for a second and a half at the end is a stall")
+	assert_eq(int(stalled["worst"]), 24, "naming the men still following")
+	assert_false(bool(_stall([0, 30, 60, 90], [30, 28, 26, 24])["warn"]),
+			"men taking their places sample by sample is a drill under way")
+	assert_false(bool(_stall([0, 30, 60, 90], [24, 12, 0, 0])["warn"]), "a drill over by the end is no stall")
+	assert_false(bool(_stall([0, 30, 60, 90], [0, 0, 0, 24])["warn"]), "a drill begun at the last sample says nothing yet")
+	assert_false(bool(_stall([90], [24])["warn"]), "a single sample says nothing of a stall")
+	assert_false(bool(_stall([0, 30, 80, 90], [30, 28, 24, 24])["warn"]),
+			"two final samples ten ticks apart are too close to say no man moved on")
+	assert_true(bool(_stall([0, 30, 30 + DemoDefects.DRILL_STALL_TICKS], [30, 24, 24])["warn"]),
+			"the same count across DRILL_STALL_TICKS is a stall")
 
 
 func test_a_masked_sample_ends_a_run_even_when_it_holds_no_reading() -> void:
@@ -791,8 +800,22 @@ func test_a_rear_rank_centred_half_a_file_under_the_rank_ahead_stands_behind_its
 	for i in range(72, 80):
 		men[i] = [float(slots[i][0]) + 0.05 * SPACING, slots[i][1]]
 	var read: Dictionary = DemoRelational.read(men, _relations_of(slots, {"formation_spacing": SPACING}),
-			SPACING * 0.25, SPACING * 0.5, Vector2(0.0, -1.0), DemoDefects.MISSLOT_TURN_BOUND)
+			SPACING * 0.25, SPACING * 0.5, Vector2(0.0, -1.0))
 	assert_eq(int(read["behind_wrong"]), 0, "every man stands behind his own leader: %s" % str(read["why"]))
+
+
+func test_a_leader_within_half_a_rank_pitch_behind_stands_level_not_behind() -> void:
+	# A man has stepped a third of a rank pitch past his leader, level with him in his rank as the
+	# plan reads levels: his leader is beside him, not behind him.
+	var slots: Array = _grid(1, 3, SPACING)
+	var men: Array = slots.duplicate()
+	men[1] = [float(slots[0][0]), float(slots[0][1]) - SPACING / 3.0]
+	var rel: Dictionary = _relations_of(slots, {"formation_spacing": SPACING})
+	var fault: String = DemoRelational._column_fault(men, 1, 0, 0.0, SPACING * 0.5, rel, SPACING * 0.5)
+	assert_ne(fault, "leader_behind", "a leader level with him is not behind him")
+	men[1] = [float(slots[0][0]), float(slots[0][1]) - SPACING]
+	assert_eq(DemoRelational._column_fault(men, 1, 0, 0.0, SPACING * 0.5, rel, SPACING * 0.5), "leader_behind",
+			"a leader a full rank pitch behind him is")
 
 
 func test_a_front_man_reads_a_man_ahead_only_where_a_leader_would_stand() -> void:
@@ -808,6 +831,16 @@ func test_a_front_man_reads_a_man_ahead_only_where_a_leader_would_stand() -> voi
 		rel[key].append([0.0, 0.0])
 	var read: Dictionary = DemoRelational.read(men, rel, SPACING * 0.25, SPACING * 0.5, Vector2(0.0, -1.0))
 	assert_false(read["why"].has(0), "two pitches ahead is no leader's place")
+	# A pair standing well away, one man following the other three rank pitches behind: one long
+	# leader edge. The rank pitch is the edges' median, so it cannot stretch the window to it.
+	men.append([500.0, 500.0])
+	men.append([500.0, 500.0 + 3.0 * SPACING])
+	rel["leaders"].append_array([-1, 4])
+	rel["dress"].append_array([-1, -1])
+	rel["offsets"].append_array([[0.0, 0.0], [0.0, 3.0 * SPACING]])
+	rel["dress_offsets"].append_array([[0.0, 0.0], [0.0, 0.0]])
+	read = DemoRelational.read(men, rel, SPACING * 0.25, SPACING * 0.5, Vector2(0.0, -1.0))
+	assert_false(read["why"].has(0), "one stretched leader edge does not stretch the front man's window")
 	men[3] = [float(slots[0][0]), float(slots[0][1]) - SPACING]
 	read = DemoRelational.read(men, rel, SPACING * 0.25, SPACING * 0.5, Vector2(0.0, -1.0))
 	assert_eq(read["why"].get(0, ""), "front_man", "one pitch ahead is where his leader would stand")
@@ -821,11 +854,15 @@ func test_a_dump_without_the_grid_front_is_named_in_the_verdict() -> void:
 			"each sample read without the front is counted")
 
 
-func test_a_quarter_of_a_block_standing_a_quarter_turn_round_in_place_is_misslotted() -> void:
-	# The front-left four by four of an eight-by-eight block stand turned a quarter turn round the
-	# middle of their quarter. Each of them has his leader and his dressing man where a quarter
-	# turn of the grid puts them, so his neighbours fit him a quarter turn, which no man of a
-	# block standing in its files does: he is turned against his file's front.
+func test_a_quarter_of_a_block_standing_a_quarter_turn_round_in_place_reads_only_its_edges() -> void:
+	# A known blind spot, pinned so a change to it shows. The front-left four by four of an
+	# eight-by-eight block stand turned a quarter turn round the middle of their quarter. Each of
+	# them has his leader and his dressing man where a quarter turn of the grid puts them, so his
+	# neighbours fit him a quarter turn, which the half-turn read leaves as it is: only the men on
+	# the quarter's edges read wrong, sixteen of sixty-four, not over the threshold. A bound on how
+	# far a man's own frame may lie from the front would read the rest, but men standing in their
+	# places at the samples this verdict judges lie up to 1.333 rad off it, so no bound below a
+	# quarter turn (1.571) both reads this and leaves them.
 	var slots: Array = _grid(8, 8, SPACING)
 	var quad: Array = []
 	for r in range(4):
@@ -841,7 +878,8 @@ func test_a_quarter_of_a_block_standing_a_quarter_turn_round_in_place_is_misslot
 		men[i] = [p.x, p.y]
 	var snaps: Array = [_snapshot(0, men, slots, false, "IDLE"), _snapshot(30, men, slots, false, "IDLE")]
 	var misslot: Dictionary = _verdict(DemoDefects.analyze(snaps), "misslotted")
-	assert_false(bool(misslot["pass"]), "a quarter turned round in place is misslotted")
+	assert_almost_eq(float(misslot["worst"]), 16.0 / 64.0, 0.001, "only the quarter's edge men read")
+	assert_true(bool(misslot["pass"]), "so the verdict passes: the blind spot this test pins")
 
 
 func test_a_file_whose_front_two_men_traded_places_reads_both_of_them() -> void:

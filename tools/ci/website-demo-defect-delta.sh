@@ -162,10 +162,12 @@ divergence_label() {
 }
 
 # The metrics failing on the PR side ($2) that are absent from the merge-base side ($1).
-# "clean" and "n/a" are statuses, not metrics, so they never enter a difference.
+# "clean" and "n/a" are statuses, not metrics, so they never enter a difference; nor does a
+# "[warn]" entry, a status the analyzer reports without failing the clip, which still shows
+# in the row's two failing-metric columns.
 metric_set() {
   printf '%s\n' "$1" | tr ',' '\n' | sed 's/^ *//; s/ *$//' \
-    | grep -vxE 'clean|n/a|' | sort -u || true
+    | grep -vxE 'clean|n/a|' | grep -v '\[warn\]$' | sort -u || true
 }
 
 new_metrics() {

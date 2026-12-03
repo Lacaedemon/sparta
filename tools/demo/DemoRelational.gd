@@ -113,10 +113,11 @@ static func left_out(rel: Dictionary, k: int) -> bool:
 ## How man `i` stands behind the wrong man in his column, or "" if he does not: "column", some man
 ## other than `leader` stands in his column nearer ahead of him than his leader does (or any man
 ## does, with the leader out of the column); "leader_behind", his leader stands in his column
-## behind him; "front_man", he has no leader (`leader` negative: the front of his file) and some
-## man stands in his column no more than `reach` ahead of him, where a leader would stand
-## (DemoRelations.plan's window). Only men more than `near` ahead count as ahead of him at all: a
-## man nearer stands level with him, in his own rank. The column runs along the grid's ahead axis
+## more than `near` behind him; "front_man", he has no leader (`leader` negative: the front of his
+## file) and some man stands in his column no more than `reach` ahead of him, where a leader would
+## stand (DemoRelations.plan's window). Only men more than `near` ahead count as ahead of him, and
+## only a leader more than `near` behind counts as behind: a man within `near` either way stands
+## level with him, in his own rank, his leader included. The column runs along the grid's ahead axis
 ## turned by `turn`, `half_width` to either side of the line his leader stands on: through him,
 ## shifted sideways by `offset` (his leader offset, (right, behind) as the relations give it), so
 ## a man of a rank centred half a file under the one ahead reads his column through his leader,
@@ -139,13 +140,13 @@ static func _column_fault(pos: Array, i: int, leader: int, turn: float,
 		var along: float = d.dot(ahead)
 		if k == i or absf(d.dot(side_axis) - leader_side) > half_width or walking(rel, k):
 			continue
-		if k == leader and along <= 0.0:
+		if k == leader and along < -near:
 			return "leader_behind"
-		if along <= 0.0:
+		if along <= near:
 			continue
 		if k == leader:
 			leader_along = along
-		elif along > near:
+		else:
 			nearest_other = minf(nearest_other, along)
 			in_window = in_window or along <= reach
 	if leader < 0:
@@ -164,17 +165,15 @@ static func _column_fault(pos: Array, i: int, leader: int, turn: float,
 ## `behind_wrong` is a share of. `settled`: the larger of the mean distance from each man to the
 ## nearest fitted place of any man and from each place to the nearest man (DemoGridMatch): small
 ## for men on the grid whoever stands where, large for men in transit or trailing off the grid.
-## A man whose own turn lies more than `turn_bound` from the front's (after the half-turn read)
-## stands turned against his file's front, a part of the block standing turned round in place,
-## and is wrong too. `turn_gap`: the largest such gap of any man judged. `why`: each man read
-## wrong, and the first rule that read him so ("dress", "column", "leader_behind", "front_man",
-## "turned").
+## `why`: each man read wrong, and the first rule that read him so ("dress", "column",
+## "leader_behind", "front_man"). A part of the block standing a quarter turn round in place is
+## not read: each man's neighbours fit him a quarter turn, which the half-turn read leaves as it is.
 static func read(pos: Array, rel: Dictionary, stand: float, half_width: float,
-		front: Vector2 = Vector2.ZERO, turn_bound: float = INF) -> Dictionary:
+		front: Vector2 = Vector2.ZERO) -> Dictionary:
 	var list: Array = edges(pos, rel)
 	if list.is_empty():
 		return {"edges": 0, "rms": 0.0, "far": 0.0, "behind_wrong": 0, "settled": 0.0, "pieces": 0,
-				"walking": 0, "judged": 0, "turn_gap": 0.0, "why": {}}
+				"walking": 0, "judged": 0, "why": {}}
 	var n: int = pos.size()
 	var grid: Dictionary = DemoRelationalFit.grid(rel, n)
 	var fit: Dictionary = DemoRelationalFit.fit(pos, grid["places"], grid["piece"], stand)
@@ -229,18 +228,6 @@ static func read(pos: Array, rel: Dictionary, stand: float, half_width: float,
 					level, (1.0 + DemoRelations.REACH_FRAC) * rank_pitch)
 			if fault != "":
 				wrong[i] = fault
-	# A man turned against his file's front: his neighbours' frame lies more than `turn_bound`
-	# from the front's, as no man standing in his file and rank lies (see turn_bound).
-	var turn_gap: float = 0.0
-	if front != Vector2.ZERO:
-		var anchor: float = atan2(front.x, -front.y)
-		for i in range(n):
-			if left_out(rel, i) or is_nan(own_turn[i]):
-				continue
-			var gap: float = absf(wrapf(own_turn[i] - anchor, -PI, PI))
-			turn_gap = maxf(turn_gap, gap)
-			if gap > turn_bound and not wrong.has(i):
-				wrong[i] = "turned"
 	var walkers: int = 0
 	for i in range(n):
 		if left_out(rel, i):
@@ -257,5 +244,4 @@ static func read(pos: Array, rel: Dictionary, stand: float, half_width: float,
 		fill_sum += fit["fill"][i]
 	return {"edges": list.size(), "rms": maxf(sqrt(sq / list.size()), sqrt(walk_sq / n)),
 			"far": far, "behind_wrong": wrong.size(), "settled": maxf(near_sum, fill_sum) / n,
-			"pieces": grid["pieces"], "walking": walkers, "judged": n - walkers,
-			"turn_gap": turn_gap, "why": wrong}
+			"pieces": grid["pieces"], "walking": walkers, "judged": n - walkers, "why": wrong}

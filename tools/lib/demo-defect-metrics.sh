@@ -80,8 +80,11 @@ demo_sidecar_shape_ok() {
 # demo_defect_verdict <transcript-dir> <script-source-or-empty> <tree>
 #
 # Prints one line: "<analyzer-rc><TAB><status>", where <status> is
-#   "metric (uidN), ..."  the failing metrics, when the clip has any
-#   "clean"               every verdict passed
+#   "metric (uidN), ..."  the failing metrics, when the clip has any, then any verdict
+#                          that passed with a warning, as "metric (uidN) [warn]" (a status
+#                          the analyzer reports without failing the clip, such as a drill
+#                          stalled at the clip's end)
+#   "clean"               every verdict passed, none with a warning
 #   "n/a"                 the transcript cannot be judged (no snapshots, or a
 #                          transcript predating the FULL-dump schema, so only
 #                          expect-verdicts came back and no physics metric ran)
@@ -120,7 +123,8 @@ demo_defect_verdict() {
   status="$(printf '%s' "$raw" | jq -r '
     if ([.verdicts[] | select(.metric | startswith("expect:") | not)] | length) == 0
     then "n/a"
-    else [.verdicts[] | select(.pass | not) | "\(.metric) (uid\(.uid))"]
+    else ([.verdicts[] | select(.pass | not) | "\(.metric) (uid\(.uid))"]
+        + [.verdicts[] | select(.pass and (.warn // false)) | "\(.metric) (uid\(.uid)) [warn]"])
       | if length == 0 then "clean" else join(", ") end
     end' 2>/dev/null || true)"
   [ -n "$status" ] || status="n/a"

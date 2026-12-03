@@ -673,13 +673,13 @@ A re-deal, a reflow or a reshape changes the grid under men who have not yet wal
 `misslotted` is the fraction of men standing behind another man than their own leader
 (the nearest man ahead in their column),
 or in the place of their dressing man as he stands in theirs,
-or who have their leader behind them in their column,
+or who have their leader more than half a rank pitch behind them in their column,
 or who lead their file and have a man in their column where a leader would stand
 (half a rank pitch to a rank pitch and a half ahead, as `DemoRelations.plan` looks,
-with the plan's own rank pitch: the median distance behind his leader that the leader offsets name),
-or whose own frame lies more than an eighth of a turn from the grid's front (`MISSLOT_TURN_BOUND`).
+with the plan's own rank pitch: the median distance behind his leader that the leader offsets name).
 A man's column runs through the line his leader stands on, so a rank centred half a file under the one ahead
-reads through its own leaders, and only men more than half a rank pitch ahead count as ahead at all.
+reads through its own leaders.
+A man within half a rank pitch of him, ahead or behind, his leader included, stands level with him, in his rank.
 Each man's column and sides are read in the turn his own relations and his neighbours' fit
 (the man he follows, the man he dresses on, and the men who follow or dress on him),
 never in a turn read off the whole block, so a grid that looks the same half a turn round
@@ -689,12 +689,12 @@ when the men face about): neighbours alone cannot tell men in their places from 
 standing half a turn round in place, each with his leader behind him, and the front can.
 The front is the unit's, not any man's own facing, because the men of a block faced about
 (after a rout, or in a wheel-turn) face away from it while every man still stands behind his leader by the grid,
-and it names no place: it tells which of two half-turned readings the men's own relations mean,
-and marks a man whose own frame lies nearer a quarter turn of the grid than the grid itself,
-as in a part of the block standing turned round in place.
-Over every man of all 261 clips scanned (seed 0) at the samples the verdict judges, no man's frame
-lay more than 1.333 rad from the front, and 757 of 768 units stayed under 0.5.
-A dump with relations but no front is still read, without either check,
+and it names no place: it tells which of two half-turned readings the men's own relations mean.
+A part of the block standing a quarter turn round in place is not read beyond its edge men:
+each man's neighbours fit him a quarter turn, and men standing in their places lie up to 1.333 rad
+from the front at the samples the verdict judges (every man of all 261 clips, seed 0),
+too near a quarter turn (1.571) for any bound to tell the two apart.
+A dump with relations but no front is still read, without the half-turn read,
 and the verdict counts those samples (`front_missing`) and warns.
 A man still following in an explicatio or duplicatio drill (the dump's per-man `following`) is left out of the fraction,
 and so is a man whose leader is still following, since the relations are the finished grid's
@@ -703,12 +703,15 @@ The verdict reports the most men left out at any sample (`walking_max`) and at t
 A sample with no man judged holds no reading: it reads neither 0 nor ends a run of failing samples around it.
 Judging a man by what the drill gives him while he is still in it needs the drill's own offsets and front,
 which the dump does not carry (#2007).
-So a drill stalled at the clip's last sample fails its own verdict, `drill_stalled`,
-whose worst is the number of men still following:
-it fails when men still follow at the last sample and not one of them took his place since the sample before.
-A drill that stalls with its men out of place cannot pass unread.
-A drill still under way, its men taking their places sample by sample, passes: the clip only stopped sampling early.
-A clip that holds a drill short on purpose (against terrain, say) exempts it with its reason.
+So a drill stalled at the clip's end is reported by its own verdict, `drill_stalled`,
+which never fails the clip but carries a warning (`WARN` in the analyzer's output,
+`drill_stalled (uidN) [warn]` in the website sweep's and delta's summaries)
+whose worst is the number of men still following.
+It warns when men still follow, not one of them taking his place,
+over a run of samples that ends the clip and spans at least `DRILL_STALL_TICKS` (one second).
+A drill still under way, a drill begun at the last sample, a single sample,
+and final samples closer than that say nothing of a stall and are not reported.
+Whether a stall is meant (men held short against terrain) or a fault is the reader's to judge.
 It is only judged while the men stand on the grid whoever stands where
 (each man near some place, each place near some man) and still among themselves,
 so a scramble, a block with every file reversed or a single rank traded in places is read,

@@ -167,6 +167,9 @@ func _init() -> void:
 			# An exemption never hides: it prints in place of the verdict, with the reason
 			# the script had to state to claim it. STALE marks one the clip has outgrown.
 			var label: String = "PASS" if v["pass"] else "FAIL"
+			# A status reported without failing the clip (a drill stalled at its end, say).
+			if v["pass"] and bool(v.get("warn", false)):
+				label = "WARN"
 			if v.has("exempt"):
 				label = "STALE" if bool(v.get("stale_exempt", false)) else "EXEMPT"
 			# misslotted also names the men it left out, walking to their places in a drill.

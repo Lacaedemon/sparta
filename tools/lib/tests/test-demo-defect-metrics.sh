@@ -108,6 +108,30 @@ else
   assert_shape "expect as an object is invalid" reject '{"expect":{}}'
   assert_shape "defect_exemptions as an array is invalid" reject '{"defect_exemptions":[]}'
   assert_shape "malformed JSON is invalid" reject '{not json'
+
+  # demo_defect_verdict(): the status a stub analyzer's verdict line reduces to. A verdict that
+  # passes with a warning (a drill stalled at the clip's end) is named with "[warn]" after any
+  # failures, so the summaries list it, and the delta's metric set never holds it, so it cannot
+  # read as a regression.
+  STUB_JSON="$TREE/stub-verdicts.json"
+  export STUB_JSON
+  printf '#!/usr/bin/env bash\necho "Godot Engine (stub)"\ncat "$STUB_JSON"\n' > "$TREE/godot-stub"
+  chmod +x "$TREE/godot-stub"
+  status_of() {
+    printf '{"verdicts":%s}\n' "$1" > "$STUB_JSON"
+    GODOT_BIN="$TREE/godot-stub" demo_defect_verdict "$TREE" "" "$TREE" | cut -f2
+  }
+  assert_eq "every verdict passing reads clean" "clean" \
+    "$(status_of '[{"metric":"overlap","uid":0,"pass":true}]')"
+  assert_eq "a failing verdict is named" "misslotted (uid0)" \
+    "$(status_of '[{"metric":"misslotted","uid":0,"pass":false}]')"
+  assert_eq "a passing verdict with a warning is listed, not clean" "drill_stalled (uid0) [warn]" \
+    "$(status_of '[{"metric":"overlap","uid":0,"pass":true},{"metric":"drill_stalled","uid":0,"pass":true,"warn":true}]')"
+  assert_eq "a failure lists before a warning" "misslotted (uid1), drill_stalled (uid0) [warn]" \
+    "$(status_of '[{"metric":"drill_stalled","uid":0,"pass":true,"warn":true},{"metric":"misslotted","uid":1,"pass":false}]')"
+  eval "$(sed -n '/^metric_set() {/,/^}/p' "$SCRIPT_DIR/../../ci/website-demo-defect-delta.sh")"
+  assert_eq "a warning never enters the delta's metric set" "misslotted (uid1)" \
+    "$(metric_set "misslotted (uid1), drill_stalled (uid0) [warn]")"
 fi
 
 if [ "$FAILURES" -gt 0 ]; then

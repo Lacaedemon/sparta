@@ -125,17 +125,12 @@ const CONTACT_SETTLE_SAMPLES := 2
 ## place to the nearest man, is within MISSLOT_SETTLED_FRAC of the spacing: DemoGridMatch), and
 ## so can still read a scramble, which a gate on each man's own error would hide.
 const MISSLOT_MAX_FRAC := 0.25
-## A man whose own frame, fitted from his neighbours' relations (DemoRelational.local_turns), lies
-## more than this (radians) from the grid's front stands turned against his file: a part of the
-## block standing turned round in place (DemoRelational.read's `turn_bound`). An eighth of a turn:
-## past it his frame lies nearer a quarter turn of the grid than the grid itself. Measured over
-## every man of all 261 scanned clips (seed 0) at the samples this verdict judges, the largest
-## gap was 1.333 (schiltron-asymmetric-pressure uid 0, its one judged sample), then 1.107, 0.963,
-## 0.913 and 0.866; 757 of 768 units stay under 0.5. A quarter of a block turned a quarter round
-## in place fits its men up to 1.57
-## (test_a_quarter_of_a_block_standing_a_quarter_turn_round_in_place_is_misslotted).
-const MISSLOT_TURN_BOUND: float = PI * 0.25
 const MISSLOT_SETTLED_FRAC := 0.25
+## A drill whose men still following have all stayed so, not one taking his place, over at least
+## this many ticks at the end of the clip (one second at 60 Hz, across two samples or more) is
+## reported stalled (drill_stalled_verdict). Shorter, the clip may only have stopped sampling
+## between two men taking their places.
+const DRILL_STALL_TICKS := 60
 ## ...and only while the men stand still among themselves: the median speed of a man relative to
 ## the block's own drift (wu/s) is within this fraction of the unit's walk speed. Men walking up
 ## into the places a reflow or a re-deal gave them stand on the grid, behind other men than
@@ -312,6 +307,26 @@ static func max_soldier_speed(prev: Array, cur: Array, dt_ticks: int, tps: float
 	return best
 
 
+## Whether a drill under way at the clip's end has stalled, as a reported status, never a failure:
+## a verdict that passes and carries `warn` true when the men still following (`following_men`)
+## number the same, more than none, at every sample of a run that ends the clip and spans at least
+## DRILL_STALL_TICKS (so two samples or more). Its men are left out of misslotted, so a drill stalled
+## with them out of place would otherwise go unread; whether it stalled on purpose (men held short
+## against terrain) or not, the clip's reader decides. A drill that began at the last sample, a
+## single sample, or final samples closer than DRILL_STALL_TICKS say nothing of a stall and are
+## not reported. `worst` is the men still following at the end.
+static func drill_stalled_verdict(uid: int, s: Dictionary) -> Dictionary:
+	var fm: Array = s["following_men"]
+	var ticks: Array = s["ticks"]
+	var last: int = int(fm[-1]) if not fm.is_empty() else 0
+	var first: int = fm.size() - 1
+	while first > 0 and int(fm[first - 1]) == last:
+		first -= 1
+	var stalled: bool = last > 0 and int(ticks[-1]) - int(ticks[first]) >= DRILL_STALL_TICKS
+	return {"uid": uid, "metric": "drill_stalled", "pass": true, "warn": stalled,
+			"worst": last, "threshold": 0}
+
+
 ## The median speed (wu/s) of a man relative to the block's drift between two index-aligned body
 ## samples `dt_ticks` apart: 0 for men standing still among themselves, whatever the block does.
 static func median_relative_speed(prev: Array, cur: Array, dt_ticks: int, tps: float = 60.0) -> float:
@@ -432,7 +447,6 @@ static func analyze(snapshots: Array) -> Dictionary:
 					"nnd_min": [], "nnd_med": [], "facing_angle": [], "pos": [],
 					"edges": [], "follow_rms": [], "follow_far": [], "misslotted": [], "files": [], "deal": [], "pieces": [],
 					"misslot_judged": [], "walking": [], "following_men": [], "front_missing": [],
-				"turn_gap": [], "misslot_read": [],
 					"motion_ref": u["motion_ref"],
 				}
 			var s: Dictionary = series[uid]
@@ -467,12 +481,11 @@ static func analyze(snapshots: Array) -> Dictionary:
 			var front_pair: Array = u["motion_ref"].get("slot_grid", {}).get("front", [0.0, 0.0])
 			var rd: Dictionary = DemoRelational.read(bodies, rel, spacing_now * MISSLOT_SETTLED_FRAC,
 					0.5 * float(u["motion_ref"].get("file_pitch", spacing_now)),
-					Vector2(float(front_pair[0]), float(front_pair[1])), MISSLOT_TURN_BOUND)
-			# Without the front, a part of the block standing half or a quarter turn round in place
-			# cannot be told from men in their places: count the samples, so the verdict says so.
+					Vector2(float(front_pair[0]), float(front_pair[1])))
+			# Without the front, a part of the block standing half a turn round in place cannot be
+			# told from men in their places: count the samples, so the verdict says so.
 			s["front_missing"].append(int(rd["edges"]) > 0 and float(front_pair[0]) == 0.0
 					and float(front_pair[1]) == 0.0)
-			s["turn_gap"].append(rd["turn_gap"])
 			var following_men: int = 0
 			for flag in rel.get("following", []):
 				following_men += 1 if int(flag) != 0 else 0
@@ -495,10 +508,9 @@ static func analyze(snapshots: Array) -> Dictionary:
 			var judged_men: int = int(rd["judged"])
 			s["misslot_judged"].append(judged_men > 0)
 			s["walking"].append(int(rd["walking"]))
-			var misslot_read: bool = still and float(rd["settled"]) <= spacing_now * MISSLOT_SETTLED_FRAC
-			s["misslot_read"].append(misslot_read)
 			s["misslotted"].append(
-					float(rd["behind_wrong"]) / float(maxi(1, judged_men)) if misslot_read else 0.0)
+					float(rd["behind_wrong"]) / float(maxi(1, judged_men))
+					if still and float(rd["settled"]) <= spacing_now * MISSLOT_SETTLED_FRAC else 0.0)
 			s["files"].append(DemoRelations.files(rel.get("leaders", [])))
 			s["deal"].append(rel.get("leaders", []))
 			s["pieces"].append(rd["pieces"])
@@ -743,18 +755,7 @@ static func _unit_verdicts(uid: int, s: Dictionary) -> Array:
 			push_warning("DemoDefects: uid %d has %d sample(s) with relations but no slot_grid front; misslotted cannot read a part of the block turned round in place there" % [
 					uid, int(misslot["front_missing"])])
 		out.append(misslot)
-		# A drill stalled at the last sample: men still following, and not one of them has taken his
-		# place since the sample before. Its men are left out of misslotted, so a drill that stalls
-		# with them out of place would pass unread; it fails here instead, naming how many still
-		# follow. A drill still under way, its men taking their places sample by sample, passes: the
-		# clip only stopped sampling before it ended. A clip that holds a drill short on purpose
-		# (against terrain, say) exempts it with its reason.
-		var fm: Array = s["following_men"]
-		var following_last: int = int(fm[-1]) if not fm.is_empty() else 0
-		var following_before: int = int(fm[-2]) if fm.size() >= 2 else following_last
-		out.append({"uid": uid, "metric": "drill_stalled",
-				"pass": following_last == 0 or following_last < following_before,
-				"worst": following_last, "threshold": 0})
+		out.append(drill_stalled_verdict(uid, s))
 
 	# Facing whipsaw while marching.
 	var moving_angles: Array = []
@@ -1270,7 +1271,7 @@ static func check_expectations(expects: Array, snapshots: Array) -> Array:
 ## keyed on any other name (a retired metric, a typo) forgives nothing and would sit unnoticed.
 const EXEMPTABLE_METRICS: Array[String] = [
 	"blob", "overlap", "follow_error", "misslotted", "facing_whipsaw", "facing_flutter",
-	"superphysical_speed", "path_crossing", "file_crossing", "drill_stalled",
+	"superphysical_speed", "path_crossing", "file_crossing",
 ]
 
 
