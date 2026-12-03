@@ -537,6 +537,18 @@ func test_a_man_walking_past_in_front_of_him_does_not_hold_him() -> void:
 	u._explicatio_seen_at = seen_at
 	assert_eq((u._explicatio_seen(n)["blocked"] as PackedByteArray)[j], 1,
 		"a man standing there holds him short")
+	# Touching is two radii, no more: the same man standing half a wu clear of him is no stop.
+	var touching: Vector2 = u._sim_soldier_pos[k]
+	u._sim_soldier_pos[k] = u._sim_soldier_pos[j] + way * (2.0 * r + 0.5)
+	u._explicatio_start[k] = u._sim_soldier_pos[k] - way * 4.0 * r
+	seen_at[k] = u._sim_soldier_pos[k]
+	u._explicatio_seen_at = seen_at
+	assert_eq((u._explicatio_seen(n)["blocked"] as PackedByteArray)[j], 0,
+		"standing half a wu clear of him, not touching, he does not hold him")
+	u._sim_soldier_pos[k] = touching
+	u._explicatio_start[k] = touching - way * 4.0 * r
+	seen_at[k] = touching
+	u._explicatio_seen_at = seen_at
 	# Against rock, a man of another file still on his own ground stops him only standing still:
 	# one sliding along the rock face in front of him is gone the next moment.
 	var field: PathField = PathField.active

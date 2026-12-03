@@ -6660,8 +6660,9 @@ func _explicatio_seen(count: int) -> Dictionary:
 		standing[k] = 1 if at_rest[k] == 1 and (moved[k] == 1 \
 				or ExplicatioRock.against(bodies[k], rock)) else 0
 	for j in range(ok):
+		# Touching is two radii and no more, as ExplicatioTouch reads it: no margin past contact.
 		if placed[j] == 0 and pinned[j] == 0 and at_rest[j] == 1 and ExplicatioSettled.body_in_way(
-				j, own[j], bodies, old_files, standing, r, REFORM_SETTLE_EPS):
+				j, own[j], bodies, old_files, standing, r, 0.0):
 			blocked[j] = 1
 	return {"at_rest": at_rest, "moved": moved, "blocked": blocked, "placed": placed,
 			"pinned": pinned}
@@ -7001,11 +7002,7 @@ func follow_line_width() -> float:
 func _advance_explicatio_drill() -> void:
 	if not explicatio_drill_active():
 		return
-	if state != State.IDLE or has_move_target or is_engaged() or in_square() \
-			or not _effective_file_major_reform() or soldiers <= 0 \
-			or _file_assignment_files != formation_files(soldiers) \
-			or _explicatio_following.size() != soldiers \
-			or not _refresh_explicatio_follow(soldiers):
+	if not explicatio_drill_holds() or not _refresh_explicatio_follow(soldiers):
 		_end_explicatio_drill()
 		return
 	var rest: PackedByteArray = _explicatio_rest(soldiers)
@@ -7037,6 +7034,17 @@ func _advance_explicatio_drill() -> void:
 	_explicatio_touch_now = PackedVector2Array()
 	if not still:
 		_end_explicatio_drill()
+
+
+## Whether an explicatio drill under way goes on this tick, before its plan is read: the block is
+## idle with no move order, not fighting, not in square, still file-major with the files the drill
+## dealt, and one following flag for each man. Otherwise the advance ends it, and nothing reads its
+## plan first (ExplicatioTouch.read_all), so a block about to end its drill takes up no new guide.
+func explicatio_drill_holds() -> bool:
+	return explicatio_drill_active() and state == State.IDLE and not has_move_target \
+			and not is_engaged() and not in_square() and _effective_file_major_reform() \
+			and soldiers > 0 and _file_assignment_files == formation_files(soldiers) \
+			and _explicatio_following.size() == soldiers
 
 
 ## End an explicatio drill under way: the slot grid takes over, laid on the men where they stand

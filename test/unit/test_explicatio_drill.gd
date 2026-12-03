@@ -1924,6 +1924,27 @@ func test_a_drill_with_no_guide_left_says_so_and_ends() -> void:
 	assert_almost_eq(u.position.y, reading.y, 0.01, "the grid is laid on the men")
 
 
+## A drill about to end (here a move order has come) has its plan read by nobody first: the
+## touches, read for every regiment before any steps (ExplicatioTouch.read_all), skip a block whose
+## drill does not go on (Unit.explicatio_drill_holds), so it takes up no new guide, nor reports one
+## missing, and the advance ends the drill as before.
+func test_a_drill_about_to_end_has_no_plan_read_before_it_ends() -> void:
+	var units: Array = await _stage([_spearmen()])
+	var u: Unit = units[0]
+	_battle.enqueue_file_double([u.uid], 1)
+	await get_tree().physics_frame
+	for i in range(u.soldiers):
+		if _stays(u, i) and u._sim_soldier_rank[i] == 0:
+			u._sim_soldier_rank[i] = 99   # no file that stays has a man at its head
+	u._explicatio_follow_frame = -1
+	u.has_move_target = true   # a move order: the drill ends on this advance
+	ExplicatioTouch.read_all([u])
+	assert_push_error_count(0, "nobody read the plan of a drill about to end")
+	assert_true(u._explicatio_touch_now.is_empty(), "nor read its touches")
+	u._advance_explicatio_drill()
+	assert_false(u.explicatio_drill_active(), "the advance ended the drill")
+
+
 ## The drill reads the room off the men's bodies, not the pitch, so it plays out in close order
 ## (the Spearmen's own, a 9 wu pitch), in a looser and in a closer order: it ends, the files
 ## doubled. Its lane is the lesser of a body's width and the pitch less REFORM_SETTLE_EPS: 8 wu at
