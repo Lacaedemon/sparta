@@ -690,12 +690,11 @@ standing half a turn round in place, each with his leader behind him, and the fr
 The front is the unit's, not any man's own facing, because the men of a block faced about
 (after a rout, or in a wheel-turn) face away from it while every man still stands behind his leader by the grid,
 and it names no place: it tells which of two half-turned readings the men's own relations mean.
-A part of the block standing a quarter turn round in place is not read beyond its edge men (#2012):
-each man's neighbours fit him a quarter turn (1.14 to 1.57 rad off the front in the test's quarter of a block).
-Men standing in their places lie up to 1.333 rad off the front at the samples the verdict judges
-(one pressed schiltron's one judged sample), and up to 1.107 rad on every other man of all 261 clips (seed 0).
-So a bound near 1.45 rad would part the two, but it was not shipped:
-its margin rests on that one outlier, about a tenth of a radian either side, measured on one seed.
+A part of the block standing a quarter turn round in place is not read beyond its edge men (#2012).
+Its men's own turns lie 1.14 to 1.57 rad off the front in the test's quarter of a block.
+Men standing in their places lie up to 1.333 rad off it at the samples the verdict judges
+(one pressed schiltron's one judged sample; 1.107 rad on every other man of all 261 clips, seed 0).
+The two ranges overlap, so no single bound on a man's own turn separates them.
 A dump with relations but no front is still read, without the half-turn read,
 and the verdict counts those samples (`front_missing`) and warns.
 A man still following in an explicatio or duplicatio drill (the dump's per-man `following`) is left out of the fraction,

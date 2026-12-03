@@ -881,12 +881,11 @@ func test_a_quarter_of_a_block_standing_a_quarter_turn_round_in_place_reads_only
 	# eight-by-eight block stand turned a quarter turn round the middle of their quarter. Each of
 	# them has his leader and his dressing man where a quarter turn of the grid puts them, so his
 	# neighbours fit him a quarter turn, which the half-turn read leaves as it is: only the men on
-	# the quarter's edges read wrong, sixteen of sixty-four, not over the threshold. A bound on how
-	# far a man's own frame may lie from the front would read the rest: its turned men fit 1.14 to
-	# 1.57 rad. Men standing in their places at the samples this verdict judges lie up to 1.333 rad
-	# off the front (one pressed schiltron's one judged sample), then 1.107 and below over every
-	# man of all 261 clips, so a bound near 1.45 would part the two. It was not shipped: its margin
-	# rests on that one outlier, a tenth of a radian either side, from one seed.
+	# the quarter's edges read wrong, sixteen of sixty-four, not over the threshold. Its turned men's
+	# own turns lie 1.14 to 1.57 rad off the front. Men standing in their places at the samples this
+	# verdict judges lie up to 1.333 rad off it (one pressed schiltron's one judged sample; 1.107
+	# on every other man of all 261 clips). The two ranges overlap, so no single bound on a man's
+	# own turn separates them.
 	# TODO(#2012): read a part of a block turned a quarter round in place.
 	var slots: Array = _grid(8, 8, SPACING)
 	var quad: Array = []
