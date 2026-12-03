@@ -675,8 +675,8 @@ A re-deal, a reflow or a reshape changes the grid under men who have not yet wal
 or in the place of their dressing man as he stands in theirs,
 or who have their leader behind them in their column,
 or who lead their file and have a man in their column where a leader would stand
-(half a rank pitch to a rank pitch and a half ahead, as `DemoRelations.plan` looks; the rank pitch is the plan's own,
-the median distance behind his leader that the leader offsets name),
+(half a rank pitch to a rank pitch and a half ahead, as `DemoRelations.plan` looks,
+with the plan's own rank pitch: the median distance behind his leader that the leader offsets name),
 or whose own frame lies more than an eighth of a turn from the grid's front (`MISSLOT_TURN_BOUND`).
 A man's column runs through the line his leader stands on, so a rank centred half a file under the one ahead
 reads through its own leaders, and only men more than half a rank pitch ahead count as ahead at all.
