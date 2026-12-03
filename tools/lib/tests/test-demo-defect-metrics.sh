@@ -17,8 +17,23 @@
 #                {"defect_exemptions":{}}
 #   rejected  -- [], "s", malformed JSON, and expect/defect_exemptions present with
 #                the wrong type
-# Needs `jq` on PATH (the same dependency check.sh's demo_defects check itself makes);
-# skips with a clear message rather than failing when it is absent.
+#
+# demo_defect_verdict(), with a stub analyzer printing a fixed verdict line:
+#   "clean" when every verdict passes; a failing verdict named "metric (uidN)"; a verdict that
+#   passes with a warning (a drill stalled at the clip's end) named "metric (uidN) [warn]",
+#   after any failures.
+#
+# tools/ci/website-demo-defect-delta.sh's row verdict for a PR side that adds no failure:
+#   a warning never enters the regression set; a warning the base side lacks reads "new
+#   warning"; one the base side has too reads "warning (also on base)"; failures the base side
+#   has too, with no new warning, read "pre-existing defects only".
+#
+# tools/ci/website-demo-defect-sweep.sh's report, over a three-clip stub catalog: a warn-only
+# clip counts clean in SWEEP-SUMMARY and is listed as a warning; a clip with a failure and a
+# warning, and one with a failure only, count as defects.
+#
+# Needs `jq` on PATH (the same dependency check.sh's demo_defects check itself makes); the
+# jq-dependent cases skip with a clear message rather than failing when it is absent.
 #
 # Builds a fake tree in a temp dir with a throwaway DEMOS array, so a real catalog or
 # real demo files are never touched.
@@ -81,7 +96,7 @@ assert_eq "replay row whose SOURCE does not end in .json returns empty, even wit
   "$(demo_clip_script_source "no_ext_clip" "$TREE")"
 
 if ! command -v jq >/dev/null 2>&1; then
-  echo "jq not found -- skipping demo_sidecar_shape_ok() assertions." >&2
+  echo "jq not found -- skipping the demo_sidecar_shape_ok(), demo_defect_verdict(), delta and sweep assertions." >&2
 else
   SHAPE_FILE="$TREE/shape-under-test.json"
 
@@ -129,9 +144,52 @@ else
     "$(status_of '[{"metric":"overlap","uid":0,"pass":true},{"metric":"drill_stalled","uid":0,"pass":true,"warn":true}]')"
   assert_eq "a failure lists before a warning" "misslotted (uid1), drill_stalled (uid0) [warn]" \
     "$(status_of '[{"metric":"drill_stalled","uid":0,"pass":true,"warn":true},{"metric":"misslotted","uid":1,"pass":false}]')"
-  eval "$(sed -n '/^metric_set() {/,/^}/p' "$SCRIPT_DIR/../../ci/website-demo-defect-delta.sh")"
+  DELTA="$SCRIPT_DIR/../../ci/website-demo-defect-delta.sh"
+  for fn in metric_set warn_set quiet_verdict; do
+    eval "$(sed -n "/^$fn() {/,/^}/p" "$DELTA")"
+  done
   assert_eq "a warning never enters the delta's metric set" "misslotted (uid1)" \
     "$(metric_set "misslotted (uid1), drill_stalled (uid0) [warn]")"
+  assert_eq "a warning the base side lacks is a new warning" "new warning: drill_stalled (uid0) [warn]" \
+    "$(quiet_verdict "clean" "drill_stalled (uid0) [warn]")"
+  assert_eq "a new warning beside a pre-existing failure is still named" "new warning: drill_stalled (uid0) [warn]" \
+    "$(quiet_verdict "misslotted (uid1)" "misslotted (uid1), drill_stalled (uid0) [warn]")"
+  assert_eq "a warning the base side has too" "warning (also on base)" \
+    "$(quiet_verdict "drill_stalled (uid0) [warn]" "drill_stalled (uid0) [warn]")"
+  assert_eq "failures the base side has too, no new warning" "pre-existing defects only" \
+    "$(quiet_verdict "misslotted (uid1), drill_stalled (uid0) [warn]" "misslotted (uid1), drill_stalled (uid0) [warn]")"
+
+  # The website sweep's report over a three-clip stub catalog: the stub analyzer answers by the
+  # clip directory it is handed.
+  mkdir -p "$TREE/sweep/tools/ci" "$TREE/sweep/tools/lib" "$TREE/sweep/website/tools" "$TREE/sweep/tx"
+  cp "$SCRIPT_DIR/../../ci/website-demo-defect-sweep.sh" "$TREE/sweep/tools/ci/"
+  cp "$SCRIPT_DIR/../demo-defect-metrics.sh" "$SCRIPT_DIR/../demo-catalog-selection.sh" "$TREE/sweep/tools/lib/"
+  printf 'DEMOS=(\n  "warnonly|demos/inputs/warnonly.json|30|100|640|input"\n  "mixed|demos/inputs/mixed.json|30|100|640|input"\n  "failonly|demos/inputs/failonly.json|30|100|640|input"\n)\n' \
+    > "$TREE/sweep/website/tools/demo-catalog.sh"
+  for clip in warnonly mixed failonly; do
+    mkdir -p "$TREE/sweep/tx/$clip"
+    : > "$TREE/sweep/tx/$clip/state_00008.json"
+  done
+  printf '%s\n' '#!/usr/bin/env bash' 'echo "Godot Engine (stub)"' \
+    'for a in "$@"; do case "$a" in */warnonly) c=w;; */mixed) c=m;; */failonly) c=f;; esac; done' \
+    'case "$c" in' \
+    '  w) echo '"'"'{"verdicts":[{"metric":"overlap","uid":0,"pass":true},{"metric":"drill_stalled","uid":0,"pass":true,"warn":true}]}'"'"';;' \
+    '  m) echo '"'"'{"verdicts":[{"metric":"misslotted","uid":1,"pass":false},{"metric":"drill_stalled","uid":0,"pass":true,"warn":true}]}'"'"';;' \
+    '  *) echo '"'"'{"verdicts":[{"metric":"misslotted","uid":1,"pass":false}]}'"'"';;' \
+    'esac' > "$TREE/sweep/godot-stub"
+  chmod +x "$TREE/sweep/godot-stub"
+  SUMMARY="$(SPARTA_DUMP_CLIPS="" GODOT_BIN="$TREE/sweep/godot-stub" \
+    bash "$TREE/sweep/tools/ci/website-demo-defect-sweep.sh" "$TREE/sweep/tx" "$TREE/sweep/report.md" "$TREE/sweep" \
+    | grep '^SWEEP-SUMMARY' | cut -f2- | tr '\t' ' ')"
+  assert_eq "a warn-only clip counts clean, the other two as defects" "3 1 2 0 0 0" "$SUMMARY"
+  assert_eq "the report counts the clean clip with a warning" "1" \
+    "$(grep -c '^| of them with a warning | 1 |$' "$TREE/sweep/report.md" || true)"
+  assert_eq "the warn-only clip is listed as a warning" "1" \
+    "$(grep -c '| `warnonly` | `demos/inputs/warnonly.json` | warning: drill_stalled (uid0) \[warn\] |' "$TREE/sweep/report.md" || true)"
+  assert_eq "the mixed clip is a defect naming its warning too" "1" \
+    "$(grep -c '| `mixed` | `demos/inputs/mixed.json` | \*\*defect\*\*: misslotted (uid1), drill_stalled (uid0) \[warn\] |' "$TREE/sweep/report.md" || true)"
+  assert_eq "the failure-only clip is a defect" "1" \
+    "$(grep -c '| `failonly` | `demos/inputs/failonly.json` | \*\*defect\*\*: misslotted (uid1) |' "$TREE/sweep/report.md" || true)"
 fi
 
 if [ "$FAILURES" -gt 0 ]; then

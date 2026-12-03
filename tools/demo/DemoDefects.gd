@@ -127,10 +127,12 @@ const CONTACT_SETTLE_SAMPLES := 2
 const MISSLOT_MAX_FRAC := 0.25
 const MISSLOT_SETTLED_FRAC := 0.25
 ## A drill whose men still following have all stayed so, not one taking his place, over at least
-## this many ticks at the end of the clip (one second at 60 Hz, across two samples or more) is
-## reported stalled (drill_stalled_verdict). Shorter, the clip may only have stopped sampling
-## between two men taking their places.
-const DRILL_STALL_TICKS := 60
+## this many seconds at the end of the clip (so across two samples or more) is reported stalled
+## (drill_stalled_verdict). Shorter, the clip may only have stopped sampling between two men
+## taking their places. Measured on the catalog run for PR #2004: of every drill clip and every
+## clip whose misslotted reading changed, on seed runs 0-4, only explicatio-held-against-rock-1967
+## (three men the rock holds short, as its clip comment says) was reported, on all five seeds.
+const DRILL_STALL_SECONDS := 1.0
 ## ...and only while the men stand still among themselves: the median speed of a man relative to
 ## the block's own drift (wu/s) is within this fraction of the unit's walk speed. Men walking up
 ## into the places a reflow or a re-deal gave them stand on the grid, behind other men than
@@ -310,19 +312,20 @@ static func max_soldier_speed(prev: Array, cur: Array, dt_ticks: int, tps: float
 ## Whether a drill under way at the clip's end has stalled, as a reported status, never a failure:
 ## a verdict that passes and carries `warn` true when the men still following (`following_men`)
 ## number the same, more than none, at every sample of a run that ends the clip and spans at least
-## DRILL_STALL_TICKS (so two samples or more). Its men are left out of misslotted, so a drill stalled
-## with them out of place would otherwise go unread; whether it stalled on purpose (men held short
-## against terrain) or not, the clip's reader decides. A drill that began at the last sample, a
-## single sample, or final samples closer than DRILL_STALL_TICKS say nothing of a stall and are
-## not reported. `worst` is the men still following at the end.
-static func drill_stalled_verdict(uid: int, s: Dictionary) -> Dictionary:
+## DRILL_STALL_SECONDS at `tps` ticks a second (so two samples or more). Its men are left out of
+## misslotted, so a drill stalled with them out of place would otherwise go unread; whether it
+## stalled on purpose (men held short against terrain) or not, the clip's reader decides. A drill
+## that began at the last sample, a single sample, or final samples closer than DRILL_STALL_SECONDS
+## say nothing of a stall and are not reported. `worst` is the men still following at the end.
+static func drill_stalled_verdict(uid: int, s: Dictionary, tps: float = 60.0) -> Dictionary:
 	var fm: Array = s["following_men"]
 	var ticks: Array = s["ticks"]
 	var last: int = int(fm[-1]) if not fm.is_empty() else 0
 	var first: int = fm.size() - 1
 	while first > 0 and int(fm[first - 1]) == last:
 		first -= 1
-	var stalled: bool = last > 0 and int(ticks[-1]) - int(ticks[first]) >= DRILL_STALL_TICKS
+	var stalled: bool = last > 0 \
+			and float(int(ticks[-1]) - int(ticks[first])) / tps >= DRILL_STALL_SECONDS
 	return {"uid": uid, "metric": "drill_stalled", "pass": true, "warn": stalled,
 			"worst": last, "threshold": 0}
 

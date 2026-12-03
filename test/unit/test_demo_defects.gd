@@ -767,8 +767,26 @@ func test_a_drill_stalled_at_the_clips_end_is_reported_without_failing_it() -> v
 	assert_false(bool(_stall([90], [24])["warn"]), "a single sample says nothing of a stall")
 	assert_false(bool(_stall([0, 30, 80, 90], [30, 28, 24, 24])["warn"]),
 			"two final samples ten ticks apart are too close to say no man moved on")
-	assert_true(bool(_stall([0, 30, 30 + DemoDefects.DRILL_STALL_TICKS], [30, 24, 24])["warn"]),
-			"the same count across DRILL_STALL_TICKS is a stall")
+	assert_false(bool(_stall([0, 30, 60, 90], [24, 0, 0, 0])["warn"]),
+			"a second and more with no man following is no stall, however long")
+	var span: int = int(DemoDefects.DRILL_STALL_SECONDS * 60.0)
+	assert_true(bool(_stall([0, 30, 30 + span], [30, 24, 24])["warn"]),
+			"the same count across DRILL_STALL_SECONDS is a stall")
+	assert_false(bool(DemoDefects.drill_stalled_verdict(1, {"ticks": [0, 30, 30 + span],
+			"following_men": [30, 24, 24]}, 120.0)["warn"]), "at twice the tick rate the same ticks are half a second")
+
+
+func test_a_stalled_drill_in_a_transcript_carries_a_drill_stalled_warning() -> void:
+	# Every man still following at three samples a second apart: analyze reports the stall.
+	var slots: Array = _grid(6, 4, SPACING)
+	var all: Array = []
+	for i in range(24):
+		all.append(1)
+	var stalled: Dictionary = _verdict(DemoDefects.analyze([_drill_snap(0, slots, slots, all),
+			_drill_snap(30, slots, slots, all), _drill_snap(60, slots, slots, all)]), "drill_stalled")
+	assert_true(bool(stalled["pass"]), "the clip does not fail for it")
+	assert_true(bool(stalled["warn"]), "but the verdict warns")
+	assert_eq(int(stalled["worst"]), 24, "naming the men still following")
 
 
 func test_a_masked_sample_ends_a_run_even_when_it_holds_no_reading() -> void:
@@ -805,14 +823,18 @@ func test_a_rear_rank_centred_half_a_file_under_the_rank_ahead_stands_behind_its
 
 
 func test_a_leader_within_half_a_rank_pitch_behind_stands_level_not_behind() -> void:
-	# A man has stepped a third of a rank pitch past his leader, level with him in his rank as the
-	# plan reads levels: his leader is beside him, not behind him.
+	# A man within a third of a rank pitch of his leader, past him or short of him, stands level
+	# with him in his rank as the plan reads levels: his leader is beside him, neither behind him
+	# nor ahead of him, and no other man stands ahead in his column.
 	var slots: Array = _grid(1, 3, SPACING)
 	var men: Array = slots.duplicate()
 	men[1] = [float(slots[0][0]), float(slots[0][1]) - SPACING / 3.0]
 	var rel: Dictionary = _relations_of(slots, {"formation_spacing": SPACING})
-	var fault: String = DemoRelational._column_fault(men, 1, 0, 0.0, SPACING * 0.5, rel, SPACING * 0.5)
-	assert_ne(fault, "leader_behind", "a leader level with him is not behind him")
+	assert_eq(DemoRelational._column_fault(men, 1, 0, 0.0, SPACING * 0.5, rel, SPACING * 0.5), "",
+			"a leader level with him, a third of a pitch behind, is not behind him")
+	men[1] = [float(slots[0][0]), float(slots[0][1]) + SPACING / 3.0]
+	assert_eq(DemoRelational._column_fault(men, 1, 0, 0.0, SPACING * 0.5, rel, SPACING * 0.5), "",
+			"nor, a third of a pitch ahead, the man ahead of him")
 	men[1] = [float(slots[0][0]), float(slots[0][1]) - SPACING]
 	assert_eq(DemoRelational._column_fault(men, 1, 0, 0.0, SPACING * 0.5, rel, SPACING * 0.5), "leader_behind",
 			"a leader a full rank pitch behind him is")
@@ -860,9 +882,12 @@ func test_a_quarter_of_a_block_standing_a_quarter_turn_round_in_place_reads_only
 	# them has his leader and his dressing man where a quarter turn of the grid puts them, so his
 	# neighbours fit him a quarter turn, which the half-turn read leaves as it is: only the men on
 	# the quarter's edges read wrong, sixteen of sixty-four, not over the threshold. A bound on how
-	# far a man's own frame may lie from the front would read the rest, but men standing in their
-	# places at the samples this verdict judges lie up to 1.333 rad off it, so no bound below a
-	# quarter turn (1.571) both reads this and leaves them.
+	# far a man's own frame may lie from the front would read the rest: its turned men fit 1.14 to
+	# 1.57 rad. Men standing in their places at the samples this verdict judges lie up to 1.333 rad
+	# off the front (one pressed schiltron's one judged sample), then 1.107 and below over every
+	# man of all 261 clips, so a bound near 1.45 would part the two. It was not shipped: its margin
+	# rests on that one outlier, a tenth of a radian either side, from one seed.
+	# TODO(#2012): read a part of a block turned a quarter round in place.
 	var slots: Array = _grid(8, 8, SPACING)
 	var quad: Array = []
 	for r in range(4):

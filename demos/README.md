@@ -690,10 +690,12 @@ standing half a turn round in place, each with his leader behind him, and the fr
 The front is the unit's, not any man's own facing, because the men of a block faced about
 (after a rout, or in a wheel-turn) face away from it while every man still stands behind his leader by the grid,
 and it names no place: it tells which of two half-turned readings the men's own relations mean.
-A part of the block standing a quarter turn round in place is not read beyond its edge men:
-each man's neighbours fit him a quarter turn, and men standing in their places lie up to 1.333 rad
-from the front at the samples the verdict judges (every man of all 261 clips, seed 0),
-too near a quarter turn (1.571) for any bound to tell the two apart.
+A part of the block standing a quarter turn round in place is not read beyond its edge men (#2012):
+each man's neighbours fit him a quarter turn (1.14 to 1.57 rad off the front in the test's quarter of a block).
+Men standing in their places lie up to 1.333 rad off the front at the samples the verdict judges
+(one pressed schiltron's one judged sample), and up to 1.107 rad on every other man of all 261 clips (seed 0).
+So a bound near 1.45 rad would part the two, but it was not shipped:
+its margin rests on that one outlier, about a tenth of a radian either side, measured on one seed.
 A dump with relations but no front is still read, without the half-turn read,
 and the verdict counts those samples (`front_missing`) and warns.
 A man still following in an explicatio or duplicatio drill (the dump's per-man `following`) is left out of the fraction,
@@ -708,7 +710,9 @@ which never fails the clip but carries a warning (`WARN` in the analyzer's outpu
 `drill_stalled (uidN) [warn]` in the website sweep's and delta's summaries)
 whose worst is the number of men still following.
 It warns when men still follow, not one of them taking his place,
-over a run of samples that ends the clip and spans at least `DRILL_STALL_TICKS` (one second).
+over a run of samples that ends the clip and spans at least `DRILL_STALL_SECONDS` (one second).
+On the five-seed catalog run for this verdict, only `explicatio-held-against-rock-1967`
+(three men the rock holds short) was reported.
 A drill still under way, a drill begun at the last sample, a single sample,
 and final samples closer than that say nothing of a stall and are not reported.
 Whether a stall is meant (men held short against terrain) or a fault is the reader's to judge.
