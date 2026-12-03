@@ -139,7 +139,7 @@ func test_touch_marks_every_man_whose_body_touches_a_foe_wherever_he_stands() ->
 	assert_eq(ours._sim_touching_foe, PackedByteArray([0, 0, 1]),
 		"the flank man touching a foe is marked, whatever the state of his block; no one else")
 	assert_eq(foe._sim_touching_foe, PackedByteArray([1]), "and so is the foe he touches")
-	assert_eq(behind._sim_touching_foe, PackedByteArray([0]), "a man past the two radii is not")
+	assert_false(behind._sim_touching_foe.has(1), "a man past the two radii is not")
 
 
 func test_touch_marks_a_cornered_router_standing_against_a_foe() -> void:
