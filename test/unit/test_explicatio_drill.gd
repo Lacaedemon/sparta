@@ -857,6 +857,31 @@ func test_a_man_is_touched_only_by_a_body_of_another_regiment() -> void:
 			"a body %d degrees off his way: the same reading as a man in his way" % deg)
 
 
+## Two regiments each with a body touching a man in his way, equally near and either side of his
+## line, give him the same touch whichever regiment is read first; and a body standing exactly on
+## his, ahead of nothing, neither counts nor hides the one ahead (ExplicatioTouch.men).
+func test_a_mans_touch_does_not_hang_on_the_order_of_the_regiments() -> void:
+	var units: Array = await _stage([_spearmen(), _spearmen([0, 1], SPAWN + Vector2(-400, 0)),
+			_spearmen([0, 1], SPAWN + Vector2(400, 0))])
+	var u: Unit = units[0]
+	var a: Unit = units[1]
+	var b: Unit = units[2]
+	var places := PackedVector2Array()
+	for i in range(u.soldiers):
+		places.append(u._sim_soldier_pos[i] + Vector2(20, 0))   # every man making east
+	u._explicatio_places = places
+	var reach: float = u.soldier_body_radius() + a.soldier_body_radius()
+	var at: Vector2 = u._sim_soldier_pos[0]
+	a._sim_soldier_pos[0] = at + Vector2(0.9 * reach, 0.0).rotated(deg_to_rad(20))
+	b._sim_soldier_pos[0] = at + Vector2(0.9 * reach, 0.0).rotated(deg_to_rad(-20))
+	var one: Vector2 = ExplicatioTouch.men(u, [u, a, b])[0]
+	assert_ne(one, Vector2.ZERO, "precondition: both bodies touch him in his way")
+	assert_eq(ExplicatioTouch.men(u, [u, b, a])[0], one, "the same touch, either order")
+	b._sim_soldier_pos[0] = at   # a body exactly on his
+	assert_almost_eq(ExplicatioTouch.men(u, [u, b, a])[0], a._sim_soldier_pos[0] - at,
+		Vector2(1e-3, 1e-3), "a body on his own neither counts nor hides the one ahead")
+
+
 ## How many men `touched` shows a body of another regiment touching (ExplicatioTouch.men).
 func _touched_count(touched: PackedVector2Array) -> int:
 	var n: int = 0

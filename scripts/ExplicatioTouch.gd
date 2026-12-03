@@ -5,16 +5,15 @@ class_name ExplicatioTouch
 ## radii and each man's own place (the way he heads); no slot grid.
 
 
-## Give each drilling regiment of `units` this tick's touches (Unit._explicatio_touch_now), all
-## read before any moves; bodies boxed and bucketed once a regiment, cells two widest radii wide.
+## Give each drilling regiment of `units` its touches (Unit._explicatio_touch_now), all read first.
 static func read_all(units: Array) -> void:
-	var drilling: Array = units.filter(func(o): return _live(o) and o.explicatio_drill_active())
+	var live: Array = units.filter(func(o): return o is Unit and o.state != Unit.State.DEAD)
+	var drilling: Array = live.filter(func(o): return o.explicatio_drill_active())
 	if drilling.is_empty():
 		return
 	var cell: float = 0.0
-	for o in units:
-		if _live(o):
-			cell = maxf(cell, 2.0 * (o as Unit).soldier_body_radius())
+	for o in live:
+		cell = maxf(cell, 2.0 * (o as Unit).soldier_body_radius())
 	var cache: Dictionary = {}
 	for u in drilling:
 		u._explicatio_touch_now = men(u, units, cell, cache)
@@ -34,7 +33,7 @@ static func men(u: Unit, units: Array, cell: float = 0.0,
 	var mine: Rect2 = _box_of(u, cache)
 	var r: float = u.soldier_body_radius()
 	for o in units:
-		if not _live(o) or o == u or (o as Unit)._sim_soldier_pos.is_empty():
+		if not o is Unit or o == u or o.state == Unit.State.DEAD or o._sim_soldier_pos.is_empty():
 			continue
 		var other: Unit = o
 		var touch: float = r + other.soldier_body_radius()
@@ -48,18 +47,21 @@ static func men(u: Unit, units: Array, cell: float = 0.0,
 		var reach: Rect2 = box.grow(touch)
 		for i in range(u.soldiers):
 			var at: Vector2 = u._sim_soldier_pos[i]
-			if at.x < reach.position.x or at.x > reach.end.x or at.y < reach.position.y \
-					or at.y > reach.end.y:
-				continue
+			if not Rect2(at, Vector2.ZERO).intersects(reach, true):
+				continue   # further than two radii from every body of it
 			var d: Vector2 = _nearest(cache[key], at, (places[i] - at).normalized(), size, touch)
-			if d != Vector2.ZERO and (touched[i] == Vector2.ZERO \
-					or d.length_squared() < touched[i].length_squared()):
+			if d != Vector2.ZERO and _nearer(d, touched[i]):
 				touched[i] = d
 	return touched
 
 
-static func _live(o: Variant) -> bool:
-	return o is Unit and (o as Unit).state != Unit.State.DEAD
+## Whether offset `d` is nearer than `best` (none, Vector2.ZERO, is never nearer), ties broken by
+## the offset itself (x, then y), so no order of regiments or bodies changes the choice.
+static func _nearer(d: Vector2, best: Vector2) -> bool:
+	var a: float = d.length_squared()
+	var b: float = best.length_squared()
+	return best == Vector2.ZERO or a < b or (a == b and (d.x < best.x or (d.x == best.x
+			and d.y < best.y)))
 
 
 ## The box `u`'s bodies (not none) fill, kept in `cache` by the regiment.
@@ -82,9 +84,9 @@ static func _cells(bodies: PackedVector2Array, size: float) -> Dictionary:
 	return cells
 
 
-## Where the nearest body in the 3x3 cells around the one `at` falls in that touches him ahead
-## along unit `way` (within `touch` of him and of his line) stands from him, Vector2.ZERO for none:
-## exact, as every body within `size` (no less than the touch) of him lies in one of them.
+## Where the nearest body (_nearer) in the 3x3 cells around `at`'s touches him ahead along unit
+## `way` (ExplicatioSettled.touching_ahead within `touch`; a body on his own is ahead of nothing)
+## stands from him, Vector2.ZERO for none: exact, every body within `size` lies in those cells.
 static func _nearest(cells: Dictionary, at: Vector2, way: Vector2, size: float,
 		touch: float) -> Vector2:
 	var c := Vector2i(floori(at.x / size), floori(at.y / size))
@@ -93,7 +95,6 @@ static func _nearest(cells: Dictionary, at: Vector2, way: Vector2, size: float,
 		for dy in range(-1, 2):
 			for p in cells.get(c + Vector2i(dx, dy), []):
 				var d: Vector2 = p - at
-				if ExplicatioSettled.touching_ahead(d, way, 0.5 * touch, 0.0) \
-						and (best == Vector2.ZERO or d.length_squared() < best.length_squared()):
+				if ExplicatioSettled.touching_ahead(d, way, 0.5 * touch, 0.0) and _nearer(d, best):
 					best = d
 	return best

@@ -9,13 +9,13 @@ class_name ExplicatioSettled
 ##   from the man he dresses on by the deal (`leaders`; "word", that man's word as passed on the
 ##   last tick; a man who dresses on a point, -1, needs none; a leader out of range tells
 ##   nobody); or
-## - he is held short of his place by what no man of the drill can move ("pinned": rock his way
-##   runs into, or, at rest, a body of another regiment against him), however far he has gone,
-##   so a leader the rock or a press holds from the first tick still lets his file go; or
+## - he is held short of his place by what no man of the drill can move ("pinned": against a rock
+##   face with his place across it, rock_in_way; or, at rest, a body of another regiment touching
+##   him in his way), however far he has gone, so a leader the rock holds still lets his file go; or
 ## - he is at rest short of his place and either the leader of his file (`is_head`), gone from
 ##   where he stood when the drill began ("moved"), or a man with a man of another old file
-##   standing in his way, gone from his own ground ("blocked", body_in_way). On his place he needs
-##   the word, leader or not.
+##   standing in his way, at rest and gone from his ground or against rock ("blocked",
+##   body_in_way). On his place he needs the word, leader or not.
 ## Sight alone cannot tell a man settled on his place from one trailing at a rank pitch, which is
 ## his place too, so the word passes back man by man, a tick each: the sim's inference. Aelian 35
 ## (Tactiks, 1616, p. 143) and Asclepiodotus 12.10-11 give commands by voice, visible sign and
