@@ -4,13 +4,15 @@ extends RefCounted
 ## foes he perceives and the refuge he knows (SoldierFlight.refuge_direction). It never comes
 ## to nothing: a panicking man does not stand still in front of the enemy where his refuge's
 ## pull and the enemy's push happen to balance. With the enemy between him and his refuge he
-## runs away from them and round them, on the side he chose when he last looked round.
+## runs away from them and round them, on a side he chooses afresh each time he looks round, and
+## between looks keeps the way he chose (SoldierFlightStep).
 
 
 ## His own direction, which never stalls. With the foes he perceives between him and his refuge
-## (the refuge within a quarter-turn of the `threat`), he runs round them on one side: toward his
-## refuge's side of them (where fewer foes stand), else the side `grown` rock does not shut, else
-## his own side (own_side); and away from them as strongly as he feels them (the
+## (the refuge within a quarter-turn of the `threat`), he runs round them on one side: the side his
+## refuge lies to of them, or, with the refuge straight behind them, his own side (own_side); and
+## if `grown` rock shuts that side within his reach while the other is open, the other. He runs
+## away from them as strongly as he feels them (the
 ## threat's weight, up to 1), so a man who barely sees them at the edge of his sight runs along
 ## them rather than turning back out of sight, where his refuge would turn him in again.
 ## Otherwise his refuge's pull (rout_refuge_weight) and the threat's push add, both pointing

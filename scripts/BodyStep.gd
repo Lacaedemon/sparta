@@ -4,8 +4,9 @@ extends RefCounted
 ## it runs, every read one unit makes of another's men or position goes through Unit.seen_bodies
 ## and Unit.seen_position, which give them where they stood when it began (the perception cull and
 ## its foe list, ManScan and ManFoes; the LINES refuge, SoldierFlight; the cornered test, the way
-## out and their foe cull, SoldierCornered and SoldierBreakOut; the look-rounds), so no answer hangs
-## on which unit steps first.
+## out and their foe cull, SoldierCornered and SoldierBreakOut; the look-rounds; the enemy grid a
+## square's engaged pick may first build mid-step, SoldierEnemyProximity), so no answer hangs on
+## which unit steps first. The other grids of other units' men are built before the step.
 
 ## True from begin() to end().
 static var stepping: bool = false

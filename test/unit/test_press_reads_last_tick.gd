@@ -8,6 +8,8 @@ var _expected: Dictionary = {}   # team -> positions of the men who fought on th
 var _checked: int = 0   # ticks checked on which some man had fought
 var _fighting: bool = false
 var _mismatch: Array = []
+var _seek_pass: int = 0   # 0 before the seek, 1 after it
+var _filed: Array = [{}, {}]   # per pass: tick -> what the press filed then (_filed_now)
 
 
 func _units() -> Array:
@@ -56,6 +58,21 @@ func _after_soldier_tick() -> void:
 			all_there = all_there and SoldierPress._near(q, 1 - team, 0.0)
 		if filed != want.size() or not all_there:
 			_mismatch.append([_battle.current_tick(), team, filed, want.size()])
+	_filed[_seek_pass][_battle.current_tick()] = _filed_now()
+
+
+## What the press filed this tick, team by team, as a sorted list of the men's positions.
+func _filed_now() -> String:
+	var out: Array = []
+	for team: int in [0, 1]:
+		var men: Array = []
+		var by_cell: Dictionary = SoldierPress._cells.get(team, {})
+		for key in by_cell:
+			for q: Vector2 in by_cell[key]:
+				men.append(str(q))
+		men.sort()
+		out.append(men)
+	return str(out)
 
 
 func test_the_press_files_the_men_who_fought_on_the_tick_just_run_even_after_a_seek() -> void:
@@ -91,11 +108,19 @@ func test_the_press_files_the_men_who_fought_on_the_tick_just_run_even_after_a_s
 	while _battle.current_tick() < at + 15:
 		await get_tree().physics_frame
 	var before_seek: int = _checked
+	_seek_pass = 1
 	_battle.restore_snapshot(snap)
-	while _battle.current_tick() < at + 3:
+	while _battle.current_tick() < at + 8:
 		await get_tree().physics_frame
 	assert_gt(_checked, before_seek, "setup: the press was checked after the seek")
 	assert_eq(_mismatch, [], "each tick the press files exactly the men who fought on the last")
+	var compared: int = 0
+	for t: int in _filed[1]:
+		if _filed[0].has(t):
+			compared += 1
+			assert_eq(_filed[1][t], _filed[0][t],
+					"tick %d: the press after the seek files what it filed the first time" % t)
+	assert_gt(compared, 3, "setup: ticks after the seek were compared with the run before it")
 	get_tree().physics_frame.disconnect(_before_soldier_tick)
 	get_tree().physics_frame.disconnect(_after_soldier_tick)
 	Replay.mode = prev_mode

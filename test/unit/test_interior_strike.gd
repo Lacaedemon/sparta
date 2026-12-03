@@ -103,6 +103,32 @@ func test_men_behind_the_striking_ranks_strike_an_enemy_inside_the_block() -> vo
 	assert_gt(_wounds(a, e), 0.0, "the block's men around him strike the enemy inside it")
 
 
+func test_the_interior_pass_names_its_strikers_and_passes_over_men_who_already_struck() -> void:
+	var a := _block()
+	var p := Vector2(0.0, _front_depth(a) - REACH - 4.0)
+	var e := _lone_enemy_at(p)
+	var front: PackedInt32Array = a.engaged_soldier_indices(a._sim_soldier_pos.size())
+	var near := PackedInt32Array()   # the men of the interior pass who reach him
+	for i in range(a._sim_soldier_pos.size()):
+		if not front.has(i) and a._sim_soldier_pos[i].distance_to(p) <= REACH:
+			near.push_back(i)
+	assert_false(near.is_empty(), "setup: men behind the front reach the enemy inside")
+	var defenders: Array[Unit] = [e]
+	var struck := PackedInt32Array()
+	var full: float = e._sim_soldier_hp[0]
+	for _k in range(CADENCES):
+		SoldierMelee.resolve_men(a, front, defenders, PackedVector2Array(), PI, near, struck)
+	assert_eq(e._sim_soldier_hp[0], full, "the men who already struck this pass strike no more")
+	assert_true(struck.is_empty(), "and none is named as striking")
+	a.resolve_soldier_melee(e, struck)
+	for i in struck:
+		assert_true(near.has(i) or front.has(i), "man %d struck from the front or the interior" % i)
+	var interior_named := false
+	for i in struck:
+		interior_named = interior_named or near.has(i)
+	assert_true(interior_named, "a man of the interior pass who struck is named among the strikers")
+
+
 func test_an_enemy_pressing_on_the_rear_from_outside_is_not_struck_by_the_rear_ranks() -> void:
 	var a := _block()
 	var p := Vector2(0.0, -(RANKS - 1) * 0.5 * PITCH - 12.0)

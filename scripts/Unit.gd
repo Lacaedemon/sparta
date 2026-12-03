@@ -11184,13 +11184,14 @@ var _front_profile: MeleeFrontProfile = null
 ## this, so the common single-enemy case stays exact and unconditional regardless of that
 ## query's own contact-range geometry. The actual
 ## resolution (the opposed contest, the wound to per-soldier health, and the death/re-pack)
-## lives in SoldierMelee.resolve; this wrapper just gathers the defender population.
-func resolve_soldier_melee(enemy: Unit) -> void:
+## lives in SoldierMelee.resolve; this wrapper just gathers the defender population. Every man who
+## strikes is added to `struck_out` (filled in place).
+func resolve_soldier_melee(enemy: Unit, struck_out: PackedInt32Array = PackedInt32Array()) -> void:
 	var defenders: Array[Unit] = [enemy]
 	for other in _adjacent_engaged_enemy_units():
 		if other != enemy and other.is_engaged() and not other._sim_soldier_pos.is_empty():
 			defenders.append(other)
-	SoldierMelee.resolve(self, defenders)
+	SoldierMelee.resolve(self, defenders, struck_out)
 
 
 # --- Order response & merge -------------------------------------------------

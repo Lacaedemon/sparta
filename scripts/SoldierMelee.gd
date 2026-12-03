@@ -27,18 +27,22 @@ class_name SoldierMelee
 ## latched engaged yet, so the opening blow of a fresh contact still searches its
 ## living soldiers. A size-1 array degenerates to exactly the old single-enemy
 ## resolution.
-static func resolve(attacker: Unit, defenders: Array[Unit]) -> void:
+static func resolve(attacker: Unit, defenders: Array[Unit],
+		struck_out: PackedInt32Array = PackedInt32Array()) -> void:
 	resolve_men(attacker, attacker.engaged_soldier_indices(attacker._sim_soldier_pos.size()),
-			defenders)
+			defenders, PackedVector2Array(), PI, PackedInt32Array(), struck_out)
 
 
 ## resolve() for the striking men `attackers` (body indices of `attacker`) named by the caller:
 ## a fighting unit's engaged front, or a routed unit's cornered men (SoldierBreakOut.fight).
 ## `ways`, when given, is index-aligned with `attackers`: a man with a way other than ZERO strikes
-## only a foe within `half_angle` of it (the foe in his way). Returns whether any man struck at a
-## foe.
+## only a foe within `half_angle` of it (the foe in his way). The men in `already` struck earlier
+## in the same pass and do not strike again in the interior pass. Every man who strikes is added to
+## `struck_out` (a packed array, filled in place). Returns whether any man struck at a foe.
 static func resolve_men(attacker: Unit, attackers: PackedInt32Array, defenders: Array[Unit],
-		ways: PackedVector2Array = PackedVector2Array(), half_angle: float = PI) -> bool:
+		ways: PackedVector2Array = PackedVector2Array(), half_angle: float = PI,
+		already: PackedInt32Array = PackedInt32Array(),
+		struck_out: PackedInt32Array = PackedInt32Array()) -> bool:
 	if attackers.is_empty() or defenders.is_empty():
 		return false
 
@@ -152,6 +156,7 @@ static func resolve_men(attacker: Unit, attackers: PackedInt32Array, defenders: 
 		_strike(attacker, ai, my_prof, live_defenders[target_def], target, def_prof[target_def],
 				def_mods[target_def], atk_formation_scale, atk_melee_scale)
 		struck = true
+		struck_out.push_back(ai)
 
 	SimOps.add(SimOps.MELEE_CHECK, searchers * candidates_per_attacker)
 
@@ -160,7 +165,7 @@ static func resolve_men(attacker: Unit, attackers: PackedInt32Array, defenders: 
 	# (SoldierInteriorStrike). It runs after the striking ranks, so their draws keep their
 	# order, and draws nothing when no enemy is inside.
 	if _strike_interior(attacker, attackers, live_defenders, def_indices, def_prof, def_mods,
-			my_prof, reach, atk_formation_scale):
+			my_prof, reach, atk_formation_scale, already, struck_out):
 		struck = true
 
 	# reap() no-ops immediately when a given unit had zero deaths this cadence, so it's safe
@@ -176,10 +181,12 @@ static func resolve_men(attacker: Unit, attackers: PackedInt32Array, defenders: 
 ## strikes the nearest living enemy soldier within reach that is inside the block behind
 ## that set (SoldierInteriorStrike.inside_candidates), in soldier-id order, with the same
 ## per-strike resolution as the striking ranks. Nothing is searched or drawn when no enemy
-## is inside. Returns whether any man struck.
+## is inside. A man in `already` struck earlier this pass and is passed over; each man who strikes
+## is added to `struck_out`. Returns whether any man struck.
 static func _strike_interior(attacker: Unit, front: PackedInt32Array, live_defenders: Array[Unit],
 		def_indices: Array[PackedInt32Array], def_prof: Array[Dictionary], def_mods: Array[Vector2],
-		my_prof: Dictionary, reach: float, atk_formation_scale: float) -> bool:
+		my_prof: Dictionary, reach: float, atk_formation_scale: float,
+		already: PackedInt32Array, struck_out: PackedInt32Array) -> bool:
 	var inside: Array[PackedInt32Array] = SoldierInteriorStrike.inside_candidates(
 			attacker, front, live_defenders, def_indices)
 	if inside.is_empty():
@@ -190,7 +197,7 @@ static func _strike_interior(attacker: Unit, front: PackedInt32Array, live_defen
 		inside_count += di_list.size()
 	var searchers: int = 0
 	for ai in SoldierInteriorStrike.interior_strikers(attacker, front):
-		if ai < attacker._sim_prone.size() and attacker._sim_prone[ai] > 0.0:
+		if (ai < attacker._sim_prone.size() and attacker._sim_prone[ai] > 0.0) or already.has(ai):
 			continue
 		searchers += 1
 		var apos: Vector2 = attacker._sim_soldier_pos[ai]
@@ -214,6 +221,7 @@ static func _strike_interior(attacker: Unit, front: PackedInt32Array, live_defen
 		_strike(attacker, ai, my_prof, live_defenders[target_def], target, def_prof[target_def],
 				def_mods[target_def], atk_formation_scale, atk_melee_scale)
 		struck = true
+		struck_out.push_back(ai)
 	SimOps.add(SimOps.MELEE_CHECK, searchers * inside_count)
 	return struck
 

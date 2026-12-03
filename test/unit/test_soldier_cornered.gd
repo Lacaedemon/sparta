@@ -223,6 +223,19 @@ func test_a_foe_body_carried_farther_than_a_walk_in_the_frame_is_still_found() -
 			"in the same frame, the foe is found where his body now stands")
 
 
+func test_mid_step_the_enemy_proximity_grid_files_the_men_where_they_stood() -> void:
+	var pair: Array = _router_and_foes([Vector2(0, -20)])
+	var r: Unit = pair[0]
+	var f: Unit = pair[1]
+	BodyStep.begin([r, f])
+	f._sim_soldier_pos[0] += Vector2(1000, 0)   # the foe stepped first this tick
+	SoldierEnemyProximity.rebuild([r, f], -424242)   # first built mid-step, by a square's pick
+	var near: bool = SoldierEnemyProximity.has_enemy_within(AT, r.team, r.soldier_body_radius(),
+			r.soldier_reach())
+	BodyStep.end()
+	assert_true(near, "the grid holds the foe where he stood when the step began, beside the man")
+
+
 func test_a_foe_whose_position_jumps_mid_step_is_still_found_by_a_later_reader() -> void:
 	var pair: Array = _router_and_foes([Vector2.ZERO])
 	var r: Unit = pair[0]

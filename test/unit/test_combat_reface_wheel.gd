@@ -437,9 +437,9 @@ func test_a_wheel_that_catches_up_again_holds_its_blows_as_it_comes_round() -> v
 	assert_true(caught_up, "sanity: the wheel came back more than the band before the tolerance")
 
 
-func test_an_enemy_that_routs_mid_wheel_is_turned_onto_in_place_past_the_threshold() -> void:
-	# This router stands inside the footprint, so only the ROUTING clause of
-	# _combat_wheel_applies stops the wheel carrying on.
+func test_a_block_following_a_rout_whose_centre_stands_among_its_ranks_keeps_its_heading() -> void:
+	# _face_for_action reads the router through RoutedFront before any wheel rule: with the
+	# router's centre inside the block's footprint there is no front to bring to bear.
 	var pair: Array = _running_wheel(60.0)
 	var u: Unit = pair[0]
 	var e: Unit = pair[1]
@@ -447,9 +447,14 @@ func test_an_enemy_that_routs_mid_wheel_is_turned_onto_in_place_past_the_thresho
 	assert_true(u._enemy_inside_own_footprint(e), "sanity: the router stands among the ranks")
 	e.state = Unit.State.ROUTING
 	u.target_enemy = e   # it follows the rout (_face_for_action turns only a follower onto one)
+	assert_eq(RoutedFront.point(u, e), Vector2.INF, "sanity: RoutedFront names no front for it")
+	var facing_before: Vector2 = u.facing
+	assert_true(_wheel_tick(u, e, true), "the block fights on where it stands")
+	assert_eq(u.facing, facing_before, "its heading does not turn toward the router")
+	assert_eq(u._engage_turn_target, Vector2.ZERO, "and no turn onto it is begun")
+	e.state = Unit.State.FIGHTING   # control: the same enemy formed, 80 degrees off
 	_wheel_tick(u, e, true)
-	assert_eq(u._engage_turn_target, Vector2.ZERO,
-			"a router whose centre stands among the ranks is not turned onto (RoutedFront)")
+	assert_ne(u.facing, facing_before, "control: a formed enemy there is wheeled toward")
 
 
 func test_a_block_that_drops_to_the_far_tier_mid_wheel_turns_in_place_past_the_threshold() -> void:

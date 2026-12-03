@@ -9,16 +9,26 @@ extends RefCounted
 
 ## Save the men `unit`'s melee picked to strike with on this battle tick (the pick of
 ## Unit.engaged_soldier_indices), none when it made no pick; the copy saved on the tick before
-## moves to the second buffer. The unit calls it at the end of its own tick.
+## moves to the second buffer. The unit calls it at the end of its own tick. The pick is read for
+## the men as they stand now: when a reap re-packed them after the pick was made this frame, it is
+## made again for the men left, and when nothing picked this frame (a seek restored the unit after
+## the soldier tick) an engaged unit makes it now, as the passes before the step would have.
 static func remember(unit: Unit) -> void:
 	var tick: int = SoldierFlight.tick
 	if unit._fighting_tick != tick:
 		unit._fighting_men_prev = unit._fighting_men if unit._fighting_tick == tick - 1 \
 				else PackedInt32Array()
 		unit._fighting_tick = tick
-	if unit._engaged_indices_cache_frame == Engine.get_physics_frames() \
-			and unit._engaged_indices_cache_engaged:
-		unit._fighting_men = unit._engaged_indices_cache.duplicate()
+	var n: int = unit._sim_soldier_pos.size()
+	if unit._engaged_indices_cache_frame == Engine.get_physics_frames():
+		if not unit._engaged_indices_cache_engaged:
+			unit._fighting_men = PackedInt32Array()
+		elif unit._engaged_indices_cache_count == n:
+			unit._fighting_men = unit._engaged_indices_cache.duplicate()
+		else:
+			unit._fighting_men = unit.engaged_soldier_indices(n, false)
+	elif unit.is_engaged() and n > 0:
+		unit._fighting_men = unit.engaged_soldier_indices(n).duplicate()
 	else:
 		unit._fighting_men = PackedInt32Array()
 

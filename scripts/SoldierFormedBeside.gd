@@ -7,9 +7,9 @@ extends RefCounted
 
 
 ## The men of `u`'s engaged front who did not strike a runner of `routed` this pass
-## (Unit._struck_men) strike the formed enemy units engaged beside `u`, other than `routed`. They
-## join Unit._struck_men, so the pursuit's pass (SoldierPursuitStrike) does not strike with them
-## again.
+## (Unit._struck_men) strike the formed enemy units engaged beside `u`, other than `routed`, and
+## the interior pass strikes with no man who already struck. Every man who strikes joins
+## Unit._struck_men, so the pursuit's pass (SoldierPursuitStrike) does not strike with him again.
 static func strike(u: Unit, routed: Unit) -> void:
 	var formed: Array[Unit] = []
 	for other in u._adjacent_engaged_enemy_units():
@@ -23,5 +23,6 @@ static func strike(u: Unit, routed: Unit) -> void:
 	for i in u.engaged_soldier_indices(u._sim_soldier_pos.size()):
 		if not u._struck_men.has(i):
 			front.push_back(i)
-	SoldierMelee.resolve_men(u, front, formed)
-	u._struck_men.append_array(front)
+	var struck := PackedInt32Array()
+	SoldierMelee.resolve_men(u, front, formed, PackedVector2Array(), PI, u._struck_men, struck)
+	u._struck_men.append_array(struck)
