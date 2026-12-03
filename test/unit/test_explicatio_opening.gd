@@ -403,12 +403,10 @@ func test_nobody_is_at_rest_without_a_reading_of_the_last_tick() -> void:
 	var n: int = u.soldiers
 	u._explicatio_seen_at = u._sim_soldier_pos.slice(0, n)
 	u._explicatio_touched = PackedVector2Array()
-	u._explicatio_memory = {}
 	assert_eq(u._explicatio_rest(n).count(1), n, "precondition: seen where they stand, all at rest")
 	u._explicatio_seen_at = u._sim_soldier_pos.slice(0, n - 1)
 	u._explicatio_touched.resize(n)
 	u._explicatio_touched.fill(Vector2(1, 0))
-	u._explicatio_memory = {}
 	assert_eq(u._explicatio_rest(n).count(1), 0, "out of line with the men, nobody is at rest")
 	assert_eq((u._explicatio_seen(n)["at_rest"] as PackedByteArray).count(1), 0,
 			"nor does the files-first reading see anybody at rest")
@@ -464,10 +462,28 @@ func test_rock_holds_a_man_only_with_his_place_across_the_face_he_is_against() -
 		[Vector2(93.5, -6.5), Vector2(130, 20), false, "just off a corner, heading in diagonally"],
 	]
 	for c in cases:
-		assert_eq(ExplicatioSettled.rock_in_way(c[0], c[1], rock), c[2], c[3])
-	assert_true(ExplicatioSettled.against_rock(Vector2(95.5, 20), rock), "on the grown edge")
-	assert_true(ExplicatioSettled.against_rock(Vector2(97.0, 20), rock), "pressed into it")
-	assert_false(ExplicatioSettled.against_rock(Vector2(94.0, 20), rock), "a step clear of it")
+		assert_eq(ExplicatioRock.in_way(c[0], c[1], rock), c[2], c[3])
+	assert_true(ExplicatioRock.against(Vector2(95.5, 20), rock), "on the grown edge")
+	assert_true(ExplicatioRock.against(Vector2(97.0, 20), rock), "pressed into it")
+	assert_false(ExplicatioRock.against(Vector2(94.0, 20), rock), "a step clear of it")
+
+
+## On a corner of the rock both faces are nearest him: walking along either face away from the
+## corner, the rock is not in his way, whichever corner and whichever face; heading in across both,
+## diagonally into the rock, it is.
+func test_on_a_corner_the_rock_is_in_his_way_only_across_both_faces() -> void:
+	var g := Rect2(100, 0, 50, 50).grow(4.5)   # x 95.5 to 154.5, y -4.5 to 54.5
+	var rock: Array[Rect2] = [g]
+	for corner in [g.position, Vector2(g.end.x, g.position.y), g.end, Vector2(g.position.x, g.end.y)]:
+		var inward := Vector2(signf(g.get_center().x - corner.x), signf(g.get_center().y - corner.y))
+		var along_x: Vector2 = corner + Vector2(inward.x * 20.0, 0)
+		var along_y: Vector2 = corner + Vector2(0, inward.y * 20.0)
+		assert_false(ExplicatioRock.in_way(corner, along_x, rock),
+			"corner %s: walking along the face running across, the rock is clear" % str(corner))
+		assert_false(ExplicatioRock.in_way(corner, along_y, rock),
+			"corner %s: walking along the face running down, the rock is clear" % str(corner))
+		assert_true(ExplicatioRock.in_way(corner, corner + inward * 20.0, rock),
+			"corner %s: heading diagonally into the rock, it is in his way" % str(corner))
 
 
 ## A man of another old file who has gone from his ground and walks past in front of a man at rest
@@ -511,12 +527,10 @@ func test_a_man_walking_past_in_front_of_him_does_not_hold_him() -> void:
 		if i != j:
 			seen_at[i] += Vector2(0, 5)   # every other man moving
 	u._explicatio_seen_at = seen_at
-	u._explicatio_memory = {}
 	assert_eq((u._explicatio_seen(n)["blocked"] as PackedByteArray)[j], 0,
 		"a man walking past in front of him is no stop")
 	seen_at[k] = u._sim_soldier_pos[k]   # the same man, standing
 	u._explicatio_seen_at = seen_at
-	u._explicatio_memory = {}
 	assert_eq((u._explicatio_seen(n)["blocked"] as PackedByteArray)[j], 1,
 		"a man standing there holds him short")
 	# Against rock, a man of another file still on his own ground stops him only standing still:
@@ -528,11 +542,9 @@ func test_a_man_walking_past_in_front_of_him_does_not_hold_him() -> void:
 	u._explicatio_start[k] = u._sim_soldier_pos[k]   # never left his ground
 	seen_at[k] = u._sim_soldier_pos[k] + Vector2(0, 5)   # sliding along the face
 	u._explicatio_seen_at = seen_at
-	u._explicatio_memory = {}
 	var slid: int = (u._explicatio_seen(n)["blocked"] as PackedByteArray)[j]
 	seen_at[k] = u._sim_soldier_pos[k]   # standing still against the rock
 	u._explicatio_seen_at = seen_at
-	u._explicatio_memory = {}
 	var stood: int = (u._explicatio_seen(n)["blocked"] as PackedByteArray)[j]
 	PathField.active = field
 	assert_eq(slid, 0, "a man sliding along the rock face in front of him is no stop")
@@ -545,12 +557,10 @@ func test_a_man_walking_past_in_front_of_him_does_not_hold_him() -> void:
 	touched.resize(n)
 	touched[j] = way * 2.0 * r
 	u._explicatio_touched = touched
-	u._explicatio_memory = {}
 	assert_eq((u._explicatio_seen(n)["pinned"] as PackedByteArray)[j], 1,
 		"another regiment's body on his way pins him")
 	touched[j] = -way * 2.0 * r
 	u._explicatio_touched = touched
-	u._explicatio_memory = {}
 	assert_eq((u._explicatio_seen(n)["pinned"] as PackedByteArray)[j], 0,
 		"the same body on his far flank, behind him on his way, does not")
 
@@ -822,12 +832,10 @@ func _memory_matters(u: Unit) -> bool:
 	u._explicatio_start = PackedVector2Array()
 	u._explicatio_seen_at = PackedVector2Array()
 	u._explicatio_word_passed = PackedByteArray()
-	u._explicatio_memory = {}   # read the last tick afresh, without the memory
 	var without: PackedByteArray = _hold_now(u, u._explicatio_released)["waiting"]
 	u._explicatio_start = start
 	u._explicatio_seen_at = last
 	u._explicatio_word_passed = word
-	u._explicatio_memory = {}
 	return with != without
 
 
@@ -846,7 +854,7 @@ func _hold_now(u: Unit, released: PackedByteArray) -> Dictionary:
 ## What `u`'s first `n` men show now, with the word each passed on the last tick.
 func _seen_now(u: Unit, n: int) -> Dictionary:
 	var seen: Dictionary = u._explicatio_seen(n)
-	seen["word"] = u._explicatio_last_tick()["word"]
+	seen["word"] = u._explicatio_word_passed
 	return seen
 
 
@@ -869,7 +877,6 @@ func test_a_casualty_keeps_last_ticks_standing_lined_up() -> void:
 	var last: PackedVector2Array = u._explicatio_seen_at.duplicate()
 	var word: PackedByteArray = u._explicatio_word_passed.duplicate()
 	var pressed: PackedVector2Array = u._explicatio_touched.duplicate()
-	var read: Dictionary = u._explicatio_last_tick().duplicate(true)
 	assert_eq(start.size(), u.soldiers, "precondition: the memory lines up with the men")
 	assert_eq(pressed.size(), u.soldiers, "precondition: one press flag for each man")
 	u._sim_soldier_hp[0] = 0.0   # the first man stored falls
@@ -882,10 +889,6 @@ func test_a_casualty_keeps_last_ticks_standing_lined_up() -> void:
 	assert_eq(u._explicatio_seen_at, last, "and where each stood on the last tick")
 	assert_eq(u._explicatio_word_passed, word, "and who had passed the word back")
 	assert_eq(u._explicatio_touched, pressed, "and who was pressed")
-	for key in ["seen_at", "word", "touched"]:
-		var men = read[key]
-		men.remove_at(0)
-		assert_eq(u._explicatio_last_tick()[key], men, "and this frame's reading of the last tick")
 
 
 ## Walk `u`'s drill to its end, or DRILL_TICKS, recording who waits and who follows on every
@@ -1100,32 +1103,143 @@ func test_files_first_a_man_pressed_short_lets_the_men_behind_him_go() -> void:
 	assert_eq(again["waiting"], first["waiting"], "with the same men waiting on every tick")
 
 
-## A second read of the files-first hold in the same frame (a casualty changes the count and the
-## plan is read afresh) reads the same last tick as the first: who waits, the word passed back and
-## where each man stood come out the same, never every man at rest nor the word a man too far.
-func test_a_second_refresh_in_a_frame_reads_the_same_last_tick() -> void:
+## What `u`'s files-first drill keeps from tick to tick: only the advance writes it
+## (Unit._advance_explicatio_drill).
+func _kept(u: Unit) -> Array:
+	return [u._explicatio_released.duplicate(), u._explicatio_word_passed.duplicate(),
+			u._explicatio_seen_at.duplicate(), u._explicatio_touched.duplicate(),
+			u._explicatio_following.duplicate(), u._explicatio_start.duplicate()]
+
+
+## The plan `u` read this tick, files first: who waits, and who steps out and passes the word.
+func _read(u: Unit) -> Array:
+	return [u._explicatio_waiting.duplicate(), u._explicatio_released_now.duplicate(),
+			u._explicatio_word_now.duplicate(), u._explicatio_places.duplicate()]
+
+
+## Reading the slots with no battle tick (a paused preview, a demo dump, a read after a restore)
+## moves no drill on: what the drill keeps from tick to tick stays as the last battle tick left it,
+## however many physics frames pass and however often the slots are read. The battle's soldier
+## tick is disconnected and its processing held, so the frames pass with no tick, as when paused.
+func test_reading_the_slots_with_no_battle_tick_moves_no_drill_on() -> void:
 	var u: Unit = await _stage_against_rock()
-	var moving: int = 0
-	var unlike: int = 0
+	var word_seen: bool = false
 	for _t in range(DRILL_TICKS):
 		await get_tree().physics_frame
-		if not u.explicatio_drill_active():
+		if u._explicatio_word_passed.count(1) > 0 and u._explicatio_waiting.count(1) > 0:
+			word_seen = true
 			break
+	assert_true(word_seen, "precondition: the word is going back with men still waiting")
+	_battle.set_physics_process(false)
+	get_tree().physics_frame.disconnect(_battle._on_soldier_tick)
+	var kept: Array = _kept(u)
+	var snap: Dictionary = u.to_snapshot_dict()
+	for _f in range(4):
+		await get_tree().physics_frame
+		u.formation_slots(u.soldiers)
+		u.soldier_world_slots(u.soldiers)
+	assert_eq(_kept(u), kept, "frames with no tick, the slots read each frame: nothing moves on")
+	u.apply_snapshot_dict(snap)
+	for _f in range(4):
+		u.soldier_world_slots(u.soldiers)
+		await get_tree().physics_frame
+		u.formation_slots(u.soldiers)
+	assert_eq(_kept(u), kept, "restored and read before the next tick: nothing moves on")
+	get_tree().physics_frame.connect(_battle._on_soldier_tick)
+	_battle.set_physics_process(true)
+
+
+## A read of the plan after the battle step in the same frame (a casualty changes the count, or an
+## observer reads afresh) writes nothing the drill keeps, and reads from what the advance kept, so
+## it reads the next tick's plan: the step on the next frame, before anything has moved, reads the
+## same, who waits, who steps out, the word and every place.
+func test_a_read_after_the_step_reads_what_the_next_tick_reads() -> void:
+	var u: Unit = await _stage_against_rock()
+	var moving: int = 0
+	var compared: int = 0
+	var unlike: int = 0
+	var ahead: Array = []
+	for _t in range(DRILL_TICKS):
+		await get_tree().physics_frame
+		if not u.explicatio_drill_active() or u._explicatio_places.size() != u.soldiers:
+			break
+		if not ahead.is_empty():
+			compared += 1
+			if _read(u) != ahead:
+				unlike += 1
+		if (u._explicatio_rest(u.soldiers)).count(0) > 0:
+			moving += 1
+		var kept: Array = _kept(u)
 		u._explicatio_follow_frame = -1
 		if not u._refresh_explicatio_follow(u.soldiers):
-			continue
-		var waiting: PackedByteArray = u._explicatio_waiting.duplicate()
-		var word: PackedByteArray = u._explicatio_word_passed.duplicate()
-		var seen_at: PackedVector2Array = u._explicatio_seen_at.duplicate()
-		if (u._explicatio_seen(u.soldiers)["at_rest"] as PackedByteArray).count(0) > 0:
-			moving += 1
-		u._explicatio_follow_frame = -1
-		u._refresh_explicatio_follow(u.soldiers)
-		if u._explicatio_waiting != waiting or u._explicatio_word_passed != word \
-				or u._explicatio_seen_at != seen_at:
-			unlike += 1
+			break
+		assert_eq(_kept(u), kept, "a second read in the frame keeps nothing")
+		ahead = _read(u)
 	assert_gt(moving, 0, "precondition: men were seen moving")
-	assert_eq(unlike, 0, "the second read in a frame reads as the first")
+	assert_gt(compared, 100, "precondition: the drill ran on")
+	assert_eq(unlike, 0, "the read after the step is the next tick's read")
+
+
+## A man still waiting in his unopened old file is held by his file, not pinned: a rock face or a
+## body against him there does not settle him and pass the word to the man behind
+## (ExplicatioSettled.men "waiting"); the same man, out of his file, is pinned.
+func test_a_man_waiting_in_his_file_is_not_pinned() -> void:
+	var leaders := PackedInt32Array([-1, 0])
+	var head := PackedByteArray([1, 0])
+	var zeros := PackedByteArray([0, 0])
+	var seen := {"at_rest": zeros, "moved": zeros, "blocked": zeros, "placed": zeros,
+			"word": zeros, "pinned": PackedByteArray([0, 1])}
+	assert_eq(ExplicatioSettled.men(leaders, head, seen, 2)[1], 1, "out of his file, pinned")
+	seen["waiting"] = PackedByteArray([0, 1])
+	assert_eq(ExplicatioSettled.men(leaders, head, seen, 2)[1], 0, "waiting in it, not pinned")
+
+
+## Rock pins a man only while, however he jostles on it, he gets no nearer his place: his own
+## progress since the last tick (Unit._explicatio_seen "pinned"). One sliding along the face toward
+## a place across it gets nearer, and is not held; the same man standing there is.
+func test_rock_pins_a_man_only_while_he_gets_no_nearer_his_place() -> void:
+	var u: Unit = await _stage()
+	_battle.enqueue_file_double([u.uid], 1, UnitFormation.Anchor.CENTRE, HALF_FILE, OUTWARD,
+			LENGTHEN, DuplicatioMarch.Reading.WALK, FILES_FIRST)
+	for _t in range(5):
+		await get_tree().physics_frame
+	var n: int = u.soldiers
+	var own: PackedVector2Array = u.explicatio_dealt_places(n)
+	var j: int = -1
+	for i in range(n):
+		if own[i].distance_to(u._sim_soldier_pos[i]) > 4.0 * Unit.REFORM_SETTLE_EPS:
+			j = i
+			break
+	assert_gte(j, 0, "precondition: a man well off his place")
+	var r: float = u.soldier_body_radius()
+	var at: Vector2 = u._sim_soldier_pos[j]
+	var way: Vector2 = (own[j] - at).normalized()
+	# A rock whose grown face runs through him, square across his way's main axis, reaching past
+	# his place and far to either side of it.
+	var axis := Vector2(signf(way.x), 0) if absf(way.x) >= absf(way.y) else Vector2(0, signf(way.y))
+	var side := Vector2(absf(axis.y), absf(axis.x))
+	var far: float = (own[j] - at).dot(axis)
+	var block := Rect2(at + axis * (r - 0.01) - side * 200.0, Vector2.ZERO).expand(
+			at + axis * (far + 50.0) + side * 200.0)
+	var field: PathField = PathField.active
+	var scratch := PathField.new(Rect2(-2000, -2000, 6000, 6000))
+	scratch.block_rect(block)
+	PathField.active = scratch
+	var seen_at: PackedVector2Array = u._sim_soldier_pos.slice(0, n)
+	seen_at[j] = at - way * 2.0   # 2 wu further from his place on the last tick
+	u._explicatio_seen_at = seen_at
+	var slid: int = (u._explicatio_seen(n)["pinned"] as PackedByteArray)[j]
+	seen_at[j] = at   # no nearer
+	u._explicatio_seen_at = seen_at
+	var stood: int = (u._explicatio_seen(n)["pinned"] as PackedByteArray)[j]
+	u._explicatio_seen_at = PackedVector2Array()
+	var unseen: int = (u._explicatio_seen(n)["pinned"] as PackedByteArray)[j]
+	PathField.active = field
+	assert_true(ExplicatioRock.in_way(at, own[j], scratch.grown_block_rects(r)),
+		"precondition: the rock lies across his way, against him")
+	assert_eq(slid, 0, "getting nearer his place along the face, he is not pinned")
+	assert_eq(stood, 1, "no nearer it, against the rock across his way, he is")
+	assert_eq(unseen, 0, "with no reading of the last tick, nobody is pinned by the rock")
 
 
 ## A centred files-first half-file drill under way with a friendly block standing where its west

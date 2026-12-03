@@ -10,8 +10,10 @@ class_name ExplicatioSettled
 ##   last tick; a man who dresses on a point, -1, needs none; a leader out of range tells
 ##   nobody); or
 ## - he is held short of his place by what no man of the drill can move ("pinned": against a rock
-##   face with his place across it, rock_in_way; or, at rest, a body of another regiment touching
-##   him in his way), however far he has gone, so a leader the rock holds still lets his file go; or
+##   face with his place across it, ExplicatioRock.in_way, and no nearer his place than on the last
+##   tick; or, at rest, a body of another regiment touching him in his way), however far he has
+##   gone, so a leader the rock holds still lets his file go. A man still waiting in his unopened
+##   old file ("waiting", his own reading this tick) is held by his file, not pinned; or
 ## - he is at rest short of his place and either the leader of his file (`is_head`), gone from
 ##   where he stood when the drill began ("moved"), or a man with a man of another old file
 ##   standing in his way, at rest and gone from his ground or against rock ("blocked",
@@ -37,11 +39,12 @@ static func men(leaders: PackedInt32Array, is_head: PackedByteArray, seen: Dicti
 		return out
 	var word: PackedByteArray = seen.get("word", PackedByteArray())
 	var pinned: PackedByteArray = seen.get("pinned", PackedByteArray())
+	var waiting: PackedByteArray = seen.get("waiting", PackedByteArray())
 	for i in range(n):
 		var j: int = leaders[i]
 		var told: bool = j < 0 or (j < n and word.size() == n and word[j] == 1)
 		var held: bool = placed[i] == 0 and ((moved[i] == 1 and is_head[i] == 1) or blocked[i] == 1)
-		if (pinned.size() == n and pinned[i] == 1) \
+		if (pinned.size() == n and pinned[i] == 1 and (waiting.size() != n or waiting[i] == 0)) \
 				or (at_rest[i] == 1 and ((placed[i] == 1 and told) or held)):
 			out[i] = 1
 	return out
@@ -60,36 +63,6 @@ static func body_in_way(j: int, place: Vector2, bodies: PackedVector2Array,
 	for k in range(mini(mini(bodies.size(), old_files.size()), standing.size())):
 		if old_files[k] != old_files[j] and standing[k] == 1 \
 				and touching_ahead(bodies[k] - bodies[j], way, r, reach):
-			return true
-	return false
-
-
-## Whether rock holds a man at `body` from his `place`: he stands against one of `rock` (the block
-## rects grown by his radius), on or inside it as against_rock reads him, and his place lies across
-## the face nearest him (the one the push-out would move him back through) and within its length.
-## Walking along a face (either side), toward a place just past its corner, or standing clear of
-## the rock, even just off a corner, he has no rock in his way.
-static func rock_in_way(body: Vector2, place: Vector2, rock: Array[Rect2]) -> bool:
-	for g in rock:
-		# How far he stands out from each face's line (negative inside); the largest is his face.
-		var out := [g.position.x - body.x, body.x - g.end.x, g.position.y - body.y, body.y - g.end.y]
-		var face: int = out.find(out.max())
-		if out[face] > 0.0:
-			continue   # clear of this rock: off its face, or off a corner
-		var across: bool = [place.x > g.position.x, place.x < g.end.x, place.y > g.position.y,
-				place.y < g.end.y][face]
-		var along: bool = (place.y >= g.position.y and place.y <= g.end.y) if face < 2 \
-				else (place.x >= g.position.x and place.x <= g.end.x)
-		if across and along:
-			return true
-	return false
-
-
-## Whether a man's `body` stands against rock: on or inside one of `rock`, the block rects grown
-## by his radius, where the push-out leaves a body pressed on a face, whatever his way.
-static func against_rock(body: Vector2, rock: Array[Rect2]) -> bool:
-	for g in rock:
-		if body.x >= g.position.x and body.x <= g.end.x and body.y >= g.position.y and body.y <= g.end.y:
 			return true
 	return false
 

@@ -6494,7 +6494,6 @@ func _begin_duplicatio(back: Dictionary, new_files: int, held_flank: int,
 	_explicatio_following.fill(1)
 	_explicatio_seen_at = PackedVector2Array()   # nobody has seen anybody for a tick yet
 	_explicatio_touched = PackedVector2Array()
-	_explicatio_memory = {}
 	_explicatio_drill = back["drill"]
 	_explicatio_follow_frame = -1
 	_duplicatio_march = march
@@ -6577,7 +6576,6 @@ func _begin_explicatio(dealt: Dictionary, old_files: int, held_flank: int, drill
 	_explicatio_seen_at = PackedVector2Array()   # nobody has seen anybody for a tick yet
 	_explicatio_touched = PackedVector2Array()
 	_explicatio_word_passed = PackedByteArray()
-	_explicatio_memory = {}
 	_explicatio_drill = drill
 	_explicatio_follow_frame = -1
 
@@ -6602,11 +6600,13 @@ func explicatio_dealt_places(count: int) -> PackedVector2Array:
 ## hold (ExplicatioSettled.men), each man's place read from the deal (explicatio_follow_plan) before
 ## anyone is held in his file: "at_rest" (_explicatio_rest); "moved", over a
 ## body radius from where he stood when the drill began (_explicatio_start); "placed", within
-## REFORM_SETTLE_EPS of his place; "pinned", off it with rock between him and it and against him,
-## or at rest off it with a body of another regiment touching him in his way on the last tick
-## (_explicatio_last_tick's "touched"); "blocked", at rest off it with a man of another old file
+## REFORM_SETTLE_EPS of his place; "pinned", off it with rock between him and it and against him
+## (ExplicatioRock.in_way) and no nearer it than on the last tick by more than a body at rest
+## goes in a tick, or at rest off it with a body of another regiment touching him in his way on
+## the last tick (_explicatio_touched); "blocked", at rest off it with a man of another old file
 ## directly in his way to it who stands there, at rest, and gone from his own starting ground or
-## his body against rock (ExplicatioSettled.body_in_way). No man's drill state is read.
+## his body against rock (ExplicatioSettled.body_in_way). No man's drill state is read, and
+## nothing is written: the last tick is what the advance kept (_advance_explicatio_drill).
 ## Each man's place is the dealt one (explicatio_dealt_places).
 func _explicatio_seen(count: int) -> Dictionary:
 	var bodies: PackedVector2Array = _sim_soldier_pos.slice(0, count)
@@ -6621,7 +6621,9 @@ func _explicatio_seen(count: int) -> Dictionary:
 	var old_files := PackedInt32Array()
 	for j in range(count):
 		old_files.append(_sim_soldier_file[j] >> 1)
-	var touched: PackedVector2Array = _explicatio_last_tick()["touched"]
+	var touched: PackedVector2Array = _explicatio_touched
+	var seen_at: PackedVector2Array = _explicatio_seen_at
+	var still: float = SoldierBodies.REST_SPEED / float(Engine.physics_ticks_per_second)
 	var pinned := PackedByteArray()
 	pinned.resize(count)
 	var moved := PackedByteArray()
@@ -6638,10 +6640,14 @@ func _explicatio_seen(count: int) -> Dictionary:
 		placed[j] = 1 if to_place.length() <= REFORM_SETTLE_EPS else 0
 		if placed[j] == 1:
 			continue
-		# Rock between him and his place, against him (ExplicatioSettled.rock_in_way): however he
-		# jostles on it he goes no further. Or, at rest, a body of another regiment touching him in
-		# his way (ExplicatioTouch, the side "touched" shows); one on his far flank holds nothing.
-		if ExplicatioSettled.rock_in_way(bodies[j], own[j], rock) \
+		# Rock between him and his place, against him (ExplicatioRock.in_way), and however he
+		# jostles on it he gets no nearer his place: his own progress since the last tick, which he
+		# feels. One sliding along the face toward it gets nearer, and is not held. Or, at rest, a
+		# body of another regiment touching him in his way (ExplicatioTouch, the side "touched"
+		# shows); one on his far flank holds nothing.
+		var no_nearer: bool = seen_at.size() == count \
+				and seen_at[j].distance_to(own[j]) - to_place.length() <= still
+		if (no_nearer and ExplicatioRock.in_way(bodies[j], own[j], rock)) \
 				or (at_rest[j] == 1 and touched.size() == count and touched[j] != Vector2.ZERO \
 					and touched[j].dot(to_place) > 0.0):
 			pinned[j] = 1
@@ -6652,7 +6658,7 @@ func _explicatio_seen(count: int) -> Dictionary:
 	standing.resize(count)
 	for k in range(count):
 		standing[k] = 1 if at_rest[k] == 1 and (moved[k] == 1 \
-				or ExplicatioSettled.against_rock(bodies[k], rock)) else 0
+				or ExplicatioRock.against(bodies[k], rock)) else 0
 	for j in range(ok):
 		if placed[j] == 0 and pinned[j] == 0 and at_rest[j] == 1 and ExplicatioSettled.body_in_way(
 				j, own[j], bodies, old_files, standing, r, REFORM_SETTLE_EPS):
@@ -6663,7 +6669,7 @@ func _explicatio_seen(count: int) -> Dictionary:
 
 ## What the first `count` men's bodies show of whether each stands at rest this tick, the one
 ## reading every man of the drill takes of another: 1 for a man gone no further since the last tick
-## (_explicatio_last_tick's "seen_at") than a body at SoldierBodies.REST_SPEED, the speed the
+## (_explicatio_seen_at, kept by the advance) than a body at SoldierBodies.REST_SPEED, the speed the
 ## bodies themselves count as at rest, carries in a tick: read from his body alone. A man on his
 ## place stands at rest, so a man behind him reads that too from the body. Fails closed: with no
 ## reading of where the men stood on the last tick that lines up with them, nobody is seen at
@@ -6671,40 +6677,13 @@ func _explicatio_seen(count: int) -> Dictionary:
 func _explicatio_rest(count: int) -> PackedByteArray:
 	var rest := PackedByteArray()
 	rest.resize(count)
-	var seen_at: PackedVector2Array = _explicatio_last_tick()["seen_at"]
+	var seen_at: PackedVector2Array = _explicatio_seen_at
 	if seen_at.size() != count or _sim_soldier_pos.size() < count:
 		return rest
 	var still: float = SoldierBodies.REST_SPEED / float(Engine.physics_ticks_per_second)
 	for j in range(count):
 		rest[j] = 1 if _sim_soldier_pos[j].distance_to(seen_at[j]) <= still else 0
 	return rest
-
-
-## What each man of the drill under way showed on the last tick, as the men behind him read it
-## this tick: where he stood ("seen_at"), whether he had passed the word back ("word") and whether
-## a body of another regiment touched him ("touched"). Taken from _explicatio_seen_at,
-## _explicatio_word_passed and _explicatio_touched on the first read of each physics frame, before
-## this tick writes them, so a second refresh in the same frame (a casualty changes the count)
-## reads the same last tick and not this one (_explicatio_memory).
-func _explicatio_last_tick() -> Dictionary:
-	var frame: int = Engine.get_physics_frames()
-	if int(_explicatio_memory.get("frame", -1)) != frame:
-		_explicatio_memory = {"frame": frame, "seen_at": _explicatio_seen_at.duplicate(),
-				"word": _explicatio_word_passed.duplicate(),
-				"touched": _explicatio_touched.duplicate()}
-	return _explicatio_memory
-
-
-## Close man `i`'s entries up out of this frame's reading of the last tick (_explicatio_last_tick)
-## when he falls (SoldierMelee.reap), so a refresh later in the frame lines up with the men left.
-func explicatio_memory_drop(i: int) -> void:
-	for key in ["seen_at", "word", "touched"]:
-		if not _explicatio_memory.has(key):
-			continue
-		var men = _explicatio_memory[key]
-		if i < men.size():
-			men.remove_at(i)
-			_explicatio_memory[key] = men
 
 
 ## Whether an explicatio drill is under way: the men follow each other, not the slot grid.
@@ -6720,7 +6699,11 @@ func explicatio_drill_active() -> bool:
 ## rank ahead, within explicatio_lane_clear() of his place's line; every other man has all the
 ## room he needs. The men are looked up in cells of the block's own frame
 ## (_explicatio_cells), so each man reads only the men near his way. Read afresh when the tick
-## or `count` changes, so a casualty during the tick is read anew. True when the caches hold a
+## or `count` changes, so a casualty during the tick is read anew. Files first, who waits and who
+## has stepped out and passed the word this tick go into caches too (_explicatio_waiting,
+## _explicatio_released_now, _explicatio_word_now), read from what the last advance kept; only the
+## advance keeps them, once a battle tick. So a read with no battle tick (a paused preview, a
+## demo dump, a read after a restore or a casualty) moves no drill on. True when the caches hold a
 ## plan for `count` men; false, with them empty, when no drill is under way, the arrays do not
 ## line up, or no file that stays has a leader to be the guide.
 func _refresh_explicatio_follow(count: int) -> bool:
@@ -6731,6 +6714,8 @@ func _refresh_explicatio_follow(count: int) -> bool:
 	_explicatio_places = PackedVector2Array()
 	_explicatio_rooms = PackedFloat32Array()
 	_explicatio_waiting = PackedByteArray()
+	_explicatio_released_now = PackedByteArray()
+	_explicatio_word_now = PackedByteArray()
 	_explicatio_follow_frame = frame
 	_explicatio_follow_count = count
 	_duplicatio_steer = PackedVector2Array()
@@ -6750,7 +6735,7 @@ func _refresh_explicatio_follow(count: int) -> bool:
 		return false
 	if _explicatio_opening == ExplicatioOpening.Reading.FILES_FIRST:
 		var seen: Dictionary = _explicatio_seen(count)
-		seen["word"] = _explicatio_last_tick()["word"]
+		seen["word"] = _explicatio_word_passed
 		plan = ExplicatioOpening.hold_unopened(plan, _sim_soldier_file, _sim_soldier_rank,
 				_sim_soldier_pos.slice(0, count), _sim_soldier_facing.slice(0, count),
 				_explicatio_lane_split, _explicatio_inward, _explicatio_following,
@@ -6758,8 +6743,8 @@ func _refresh_explicatio_follow(count: int) -> bool:
 				rank_pitch_wu())
 		leaders = plan["leaders"]
 		_explicatio_waiting = plan["waiting"]
-		_explicatio_released = plan["released"]
-		_explicatio_word_passed = plan.get("word_passed", PackedByteArray())
+		_explicatio_released_now = plan["released"]
+		_explicatio_word_now = plan.get("word_passed", PackedByteArray())
 	var points := PackedVector2Array()
 	points.resize(count)
 	points.fill(_explicatio_stand_point)
@@ -7008,9 +6993,11 @@ func follow_line_width() -> float:
 ## it. It also ends at once when the block marches, fights, routs, squares, changes width, loses
 ## its file-major grid, or its men no longer line up with the roles the drill dealt them (a
 ## reinforcement re-deals the block).
-## What each man shows the men behind on the next tick, where he stands and whether a body of
-## another regiment touches him, is kept here, once a tick (_explicatio_seen_at,
-## _explicatio_touched, from the touches ExplicatioTouch.read_all read before any regiment moved).
+## What each man shows the men behind on the next tick, where he stands, whether a body of
+## another regiment touches him, whether he has stepped out of his file and whether he has passed
+## the word back, is kept here and only here, once a battle tick (_explicatio_seen_at,
+## _explicatio_touched from the touches ExplicatioTouch.read_all read before any regiment moved,
+## _explicatio_released and _explicatio_word_passed from this tick's plan).
 func _advance_explicatio_drill() -> void:
 	if not explicatio_drill_active():
 		return
@@ -7041,6 +7028,8 @@ func _advance_explicatio_drill() -> void:
 		else:
 			still = true
 	_explicatio_seen_at = _sim_soldier_pos.slice(0, soldiers)
+	_explicatio_released = _explicatio_released_now
+	_explicatio_word_passed = _explicatio_word_now
 	_explicatio_touched = _explicatio_touch_now
 	if _explicatio_touched.size() != soldiers:   # not read this tick, or a man fell since
 		_explicatio_touched = PackedVector2Array()
@@ -7070,11 +7059,12 @@ func _end_explicatio_drill() -> void:
 	_explicatio_touched = PackedVector2Array()
 	_explicatio_touch_now = PackedVector2Array()
 	_explicatio_word_passed = PackedByteArray()
+	_explicatio_released_now = PackedByteArray()
+	_explicatio_word_now = PackedByteArray()
 	_explicatio_leaders = PackedInt32Array()
 	_explicatio_following = PackedByteArray()
 	_explicatio_follow_frame = -1
 	position = explicatio_grid_position()
-	_explicatio_memory = {}
 	_render_dirty = true
 
 
@@ -7681,9 +7671,11 @@ var _explicatio_touch_now: PackedVector2Array = PackedVector2Array()
 var _explicatio_word_passed: PackedByteArray = PackedByteArray()
 # When the files open, against when the men step in (ExplicatioOpening.Reading).
 var _explicatio_opening: int = ExplicatioOpening.Reading.TOGETHER
-# This frame's reading of what each man showed on the last tick (_explicatio_last_tick), taken
-# once a frame before the tick rewrites it; empty with no drill under way or after a restore.
-var _explicatio_memory: Dictionary = {}
+# This tick's _explicatio_released and _explicatio_word_passed as read with the plan
+# (_refresh_explicatio_follow), kept into them by the advance alone, once a battle tick: a cache
+# like _explicatio_waiting, cleared with it, so no snapshot carries them.
+var _explicatio_released_now: PackedByteArray = PackedByteArray()
+var _explicatio_word_now: PackedByteArray = PackedByteArray()
 var _explicatio_follow_frame: int = -1
 var _explicatio_follow_count: int = -1
 
@@ -14009,7 +14001,6 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	_explicatio_stand_file = int(d.get("explicatio_stand_file", -1))
 	_explicatio_stand_point = d.get("explicatio_stand_point", Vector2.ZERO)
 	_explicatio_follow_frame = -1
-	_explicatio_memory = {}
 	# Each man's role; an older snapshot carries none, so nobody leads a column.
 	_sim_soldier_role = (d.get("sim_soldier_role", PackedByteArray()) as PackedByteArray) \
 			.duplicate()

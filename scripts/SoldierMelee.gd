@@ -445,7 +445,6 @@ static func reap(unit: Unit, killer: Unit, morale_flank: float = 1.0) -> void:
 				unit._explicatio_touched.remove_at(i)   # and whether another regiment touched him
 			if i < unit._explicatio_word_passed.size():
 				unit._explicatio_word_passed.remove_at(i)   # and whether he had passed the word back
-			unit.explicatio_memory_drop(i)   # and this frame's reading of his last tick
 			if i < unit._duplicatio_returning.size():
 				unit._duplicatio_returning.remove_at(i)   # and whether he went up an interval
 			if unit._per_soldier_facing and i < unit._sim_soldier_facing.size():

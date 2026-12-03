@@ -45,10 +45,14 @@ const EXCLUDED := {
 	"_duplicatio_steer": "this tick's point each man of a duplicatio under way heads for, read afresh each tick from the men (_refresh_duplicatio_follow)",
 	"_duplicatio_fronts": "this tick's front each man of a face-about duplicatio steers by, read afresh each tick from the men (_refresh_duplicatio_follow)",
 	"_explicatio_follow_frame": "the tick _explicatio_leaders and _explicatio_places were read on; the restore clears it so they are read afresh",
-	"_explicatio_memory":
-		"this frame's reading of what each man showed on the last tick, taken on the frame's " +
-		"first read from the captured _explicatio_seen_at, _explicatio_word_passed and " +
-		"_explicatio_touched (_explicatio_last_tick); the restore clears it so it is taken afresh",
+	"_explicatio_released_now":
+		"this tick's release flags as read with the plan (_refresh_explicatio_follow) from the " +
+		"captured _explicatio_released, kept into it only by the advance; the restore clears " +
+		"_explicatio_follow_frame so it is read afresh",
+	"_explicatio_word_now":
+		"this tick's word passed back as read with the plan (_refresh_explicatio_follow) from the " +
+		"captured _explicatio_word_passed, kept into it only by the advance; the restore clears " +
+		"_explicatio_follow_frame so it is read afresh",
 	"_explicatio_touch_now":
 		"this tick's touches, written by ExplicatioTouch.read_all at the top of every " +
 		"Unit.step_all_sim_soldiers call before any advance there reads it, and cleared by the " +
