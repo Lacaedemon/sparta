@@ -1,11 +1,12 @@
 class_name ExplicatioTouch
 ## Which men of a drilling regiment a body of another regiment touches in his way: what the men
 ## behind see of another regiment holding him. Read for every drilling regiment before any steps
-## this tick (Unit.step_all_sim_soldiers), so the stepping order changes nothing. Reads bodies,
-## radii and each man's own place (the way he heads); no slot grid.
+## this tick (Unit.step_all_sim_soldiers), so stepping order changes nothing. Reads bodies, radii
+## and each man's own place this tick (the way he heads); no slot grid.
 
 
-## Give each drilling regiment of `units` its touches (Unit._explicatio_touch_now), all read first.
+## Give each drilling regiment of `units` its touches (Unit._explicatio_touch_now), all read first,
+## from places read this tick (the advance reads the same), never ones a restore left behind.
 static func read_all(units: Array) -> void:
 	var live: Array = units.filter(func(o): return o is Unit and o.state != Unit.State.DEAD)
 	var drilling: Array = live.filter(func(o): return o.explicatio_drill_active())
@@ -16,13 +17,13 @@ static func read_all(units: Array) -> void:
 		cell = maxf(cell, 2.0 * (o as Unit).soldier_body_radius())
 	var cache: Dictionary = {}
 	for u in drilling:
+		u._refresh_explicatio_follow(u.soldiers)
 		u._explicatio_touch_now = men(u, units, cell, cache)
 
 
-## For each of `u`'s men, where the nearest body of another regiment of `units` touching him in his
-## way to his place (Unit._explicatio_places) stands from him, Vector2.ZERO for none: ahead within
-## the two radii of his line (ExplicatioSettled.touching_ahead), so a body behind him neither counts
-## nor hides one ahead. Regiments whose boxes are two radii apart are skipped; `cache` shares work.
+## For each of `u`'s men, the nearest body of another regiment of `units` touching him in his way
+## to his place (Unit._explicatio_places), from him, ZERO for none: ahead within two radii of his
+## line (ExplicatioSettled.touching_ahead); a body behind neither counts nor hides one ahead.
 static func men(u: Unit, units: Array, cell: float = 0.0,
 		cache: Dictionary = {}) -> PackedVector2Array:
 	var touched := PackedVector2Array()
@@ -58,9 +59,8 @@ static func men(u: Unit, units: Array, cell: float = 0.0,
 ## Whether offset `d` is nearer than `best` (none, Vector2.ZERO, is never nearer), ties broken by
 ## the offset itself (x, then y), so no order of regiments or bodies changes the choice.
 static func _nearer(d: Vector2, best: Vector2) -> bool:
-	var a: float = d.length_squared()
-	var b: float = best.length_squared()
-	return best == Vector2.ZERO or a < b or (a == b and (d.x < best.x or (d.x == best.x
+	var a: float = d.length_squared() - best.length_squared()
+	return best == Vector2.ZERO or a < 0.0 or (a == 0.0 and (d.x < best.x or (d.x == best.x
 			and d.y < best.y)))
 
 
