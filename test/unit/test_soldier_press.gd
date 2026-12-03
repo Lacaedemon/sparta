@@ -117,19 +117,31 @@ func test_the_fighting_men_buffers_survive_a_snapshot_and_answer_alike() -> void
 	assert_eq(_pressed(ours), before, "and the press answers as before the restore")
 
 
-func test_a_pick_made_before_a_reap_this_frame_is_made_again_for_the_men_left() -> void:
-	var u := _unit(0, AT, 3)
-	u._engaged_indices_cache = PackedInt32Array([0, 1, 2])   # picked earlier this frame
+## An engaged 4-man unit whose front (men 0, 1 and 2) was read earlier this frame.
+func _engaged_with_front() -> Unit:
+	var u := _unit(0, AT, 4)
+	u.state = Unit.State.FIGHTING
+	u._engaged_indices_cache = PackedInt32Array([0, 1, 2])
 	u._engaged_indices_cache_frame = Engine.get_physics_frames()
-	u._engaged_indices_cache_count = 3
+	u._engaged_indices_cache_count = 4
 	u._engaged_indices_cache_engaged = true
-	u._sim_soldier_hp[0] = 0.0
-	SoldierMelee.reap(u, null)   # a foe's tick, earlier in tree order, cut man 0 down
-	SoldierFightingMen.remember(u)
-	assert_eq(u._fighting_men, u.engaged_soldier_indices(2, false),
-			"the pick is the men left, read as they now stand, not the indices before the reap")
-	for j in u._fighting_men:
-		assert_lt(j, u._sim_soldier_pos.size(), "no saved man is out of range")
+	return u
+
+
+func test_a_reap_before_or_after_the_pick_is_saved_leaves_the_same_men() -> void:
+	var before := _engaged_with_front()
+	assert_true(before.is_engaged(), "setup: the unit is engaged")
+	before._sim_soldier_hp[1] = 0.0
+	SoldierMelee.reap(before, null)   # a foe earlier in tree order cuts man 1 down
+	SoldierFightingMen.remember(before)
+	assert_eq(before._fighting_men, PackedInt32Array([0, 1]),
+			"the front read this frame, the fallen man dropped and man 2 shifted down to 1")
+	var after := _engaged_with_front()
+	SoldierFightingMen.remember(after)
+	after._sim_soldier_hp[1] = 0.0
+	SoldierMelee.reap(after, null)   # a foe later in tree order cuts man 1 down
+	assert_eq(after._fighting_men, before._fighting_men,
+			"whichever unit runs first, the same men are saved: no man left is promoted")
 
 
 func test_reap_shifts_both_fighting_men_buffers_with_the_bodies() -> void:

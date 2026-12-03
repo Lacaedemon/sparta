@@ -1892,6 +1892,10 @@ var _struck_frame: int = -1
 var _fighting_men: PackedInt32Array = PackedInt32Array()
 var _fighting_men_prev: PackedInt32Array = PackedInt32Array()
 var _fighting_tick: int = -1
+# The men SoldierMelee.reap removed on physics frame _reaped_frame, in the order it removed them
+# (SoldierFightingMen.remember drops them from a pick made before the reap, as forget_man does).
+var _reaped_men: PackedInt32Array = PackedInt32Array()
+var _reaped_frame: int = -1
 # Per man, 1 while he still pulls up from his flight after a rally, index-aligned with the bodies
 # (SoldierBodies.pull_up): he slows along his own run at his braking rate until his own speed is
 # under a jog, and from then walks to his place. Filled by _rally for a close-tier unit, emptied by

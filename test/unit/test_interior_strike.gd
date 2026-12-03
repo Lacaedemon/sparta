@@ -103,6 +103,34 @@ func test_men_behind_the_striking_ranks_strike_an_enemy_inside_the_block() -> vo
 	assert_gt(_wounds(a, e), 0.0, "the block's men around him strike the enemy inside it")
 
 
+func test_a_runner_among_a_pursuing_troop_s_ranks_is_no_interior_target() -> void:
+	# SoldierInteriorStrike: a routing enemy is never inside. A runner overrun by his pursuer is the
+	# pursuit's to cut down, by the riders riding at him, so the pursuit's pass (whose foes are all
+	# runners) never strikes through the interior pass, and no rider gets a second blow that way.
+	var a := _block()
+	a.is_cavalry = true
+	var p := Vector2(0.0, _front_depth(a) - REACH - 4.0)
+	var e := _lone_enemy_at(p)
+	e._rout()   # a runner among the troop's ranks
+	var front: PackedInt32Array = a.engaged_soldier_indices(a._sim_soldier_pos.size())
+	var near := PackedInt32Array()   # the riders behind the front who reach him
+	for i in range(a._sim_soldier_pos.size()):
+		if not front.has(i) and a._sim_soldier_pos[i].distance_to(p) <= REACH:
+			near.push_back(i)
+	assert_false(near.is_empty(), "setup: riders behind the front reach the runner")
+	a._sim_chase_dir = PackedVector2Array()
+	a._sim_chase_dir.resize(a._sim_soldier_pos.size())
+	for i in front:
+		a._sim_chase_dir[i] = Vector2.DOWN   # the front riders ride at runners, out of his reach
+	var full: float = e._sim_soldier_hp[0]
+	for _k in range(CADENCES):
+		a._struck_men = PackedInt32Array()
+		a._struck_frame = Engine.get_physics_frames()
+		SoldierPursuitStrike.strike(a)
+	assert_eq(e._sim_soldier_hp[0], full,
+			"riders not riding at him strike him through no interior pass")
+
+
 func test_the_interior_pass_names_its_strikers_and_passes_over_men_who_already_struck() -> void:
 	var a := _block()
 	var p := Vector2(0.0, _front_depth(a) - REACH - 4.0)
