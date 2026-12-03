@@ -199,7 +199,7 @@ When the files open, against when the men step into the intervals (`ExplicatioOp
   or standing at rest as the file's leader gone from where he stood when the drill began,
   or standing at rest with a man of another file touching him in his way, where that man stands as anyone sees him: at rest and gone from where he began, or against the rock.
   Rock and another regiment hold a man however little he has moved, so a file leader held from the first tick still lets his file go;
-  a man still waiting in his unopened file is held by the file, not by them.
+  a man still waiting in his unopened file settles nothing, since the file holds him, whatever else stops him there.
   A man is read at rest only from how far his body went since the last tick, so a press that jostles him does not make him at rest.
   A man trailing at a rank pitch already stands on his place by the deal, so sight alone cannot tell him from a man settled there;
   the word passes back along the file a man at a time, each man hearing it from the man he dresses on by the deal.

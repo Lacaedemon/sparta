@@ -245,9 +245,13 @@ func test_each_man_moves_off_once_he_sees_the_man_ahead_of_him_stand() -> void:
 	held = _hold(f, bodies, following, _seen(8, [0]))
 	assert_eq((held["waiting"] as PackedByteArray)[2], 1, "a man still in the line holds him")
 	held = _hold(f, bodies, following, _seen(8, [0, 2], [], [0]))   # the man behind him placed
-	assert_eq((held["waiting"] as PackedByteArray)[3], 0, "the last man sees him placed and goes")
+	assert_eq((held["waiting"] as PackedByteArray)[3], 1,
+		"placed, but held in his file behind the man in the line, he settles nothing: the last waits")
 	assert_eq((held["waiting"] as PackedByteArray)[5], 1,
 		"the man behind a leader at rest where he began waits")
+	var told: Dictionary = _hold(f, bodies, following, _seen(8, [0, 2], [], [0, 1]))
+	assert_eq((told["waiting"] as PackedByteArray)[3], 0,
+		"the man in the line passed the word: placed with the word, he settles, and the last goes")
 	held = _hold(f, bodies, following, _seen(8, [0, 2], [4], [0]))   # old file 1's leader held
 	assert_eq((held["waiting"] as PackedByteArray).slice(4, 8), PackedByteArray([0, 0, 1, 1]),
 		"the man behind a leader held off his place goes; the men behind him wait")
@@ -645,6 +649,15 @@ func test_a_man_jostled_across_his_file_is_not_out_of_it() -> void:
 	f["facings"] = _two_old_files()["facings"]
 	held = _hold(f, f["bodies"], PackedByteArray([1, 1, 1, 1, 1, 1, 1, 1]), {}, held["released"])
 	assert_eq((held["waiting"] as PackedByteArray)[5], 1, "faced front again, he waits")
+	# Jostled across his file and trailing well off his leader's line, his leader not yet gone: he
+	# sees nobody ahead, but he has not stepped out either.
+	var off: PackedVector2Array = (f["bodies"] as PackedVector2Array).duplicate()
+	off[5] += Vector2(6.0, 0.0)
+	f["facings"] = facings
+	held = _hold(f, off, PackedByteArray([1, 1, 1, 1, 1, 1, 1, 1]))
+	assert_eq((held["waiting"] as PackedByteArray)[5], 0, "faced across, off his line: nobody ahead")
+	assert_eq((held["released"] as PackedByteArray)[5], 0, "nor has he stepped out, not having gone")
+	f["facings"] = _two_old_files()["facings"]
 	var bodies: PackedVector2Array = (f["bodies"] as PackedVector2Array).duplicate()
 	bodies[5] += Vector2(6.0, 0.0)   # gone, the leader held off his place, out of his line
 	held = _hold(f, bodies, PackedByteArray([1, 1, 1, 1, 1, 1, 1, 1]), _seen(8, [], [4]))
@@ -1180,18 +1193,29 @@ func test_a_read_after_the_step_reads_what_the_next_tick_reads() -> void:
 	assert_eq(unlike, 0, "the read after the step is the next tick's read")
 
 
-## A man still waiting in his unopened old file is held by his file, not pinned: a rock face or a
-## body against him there does not settle him and pass the word to the man behind
-## (ExplicatioSettled.men "waiting"); the same man, out of his file, is pinned.
-func test_a_man_waiting_in_his_file_is_not_pinned() -> void:
-	var leaders := PackedInt32Array([-1, 0])
+## A man still waiting in his unopened old file settles nothing: his file holds him, so neither a
+## rock face or another regiment's body against him (pinned), nor a man of another old file in his
+## way (blocked), nor standing on his place with the word, settles him and passes the word to the
+## man behind (ExplicatioSettled.men "waiting"). The same man out of his file settles on each.
+func test_a_man_waiting_in_his_file_settles_nothing() -> void:
+	var leaders := PackedInt32Array([SoldierFollow.STAND, 0])
 	var head := PackedByteArray([1, 0])
 	var zeros := PackedByteArray([0, 0])
-	var seen := {"at_rest": zeros, "moved": zeros, "blocked": zeros, "placed": zeros,
-			"word": zeros, "pinned": PackedByteArray([0, 1])}
-	assert_eq(ExplicatioSettled.men(leaders, head, seen, 2)[1], 1, "out of his file, pinned")
-	seen["waiting"] = PackedByteArray([0, 1])
-	assert_eq(ExplicatioSettled.men(leaders, head, seen, 2)[1], 0, "waiting in it, not pinned")
+	var him := PackedByteArray([0, 1])
+	var rest := PackedByteArray([1, 1])
+	var cases: Array = [
+		[{"at_rest": zeros, "placed": zeros, "pinned": him, "blocked": zeros, "word": zeros},
+				"pinned"],
+		[{"at_rest": rest, "placed": zeros, "pinned": zeros, "blocked": him, "word": zeros},
+				"blocked by a man of another old file standing in his way"],
+		[{"at_rest": rest, "placed": him, "pinned": zeros, "blocked": zeros,
+				"word": PackedByteArray([1, 0])}, "on his place with the word"],
+	]
+	for c in cases:
+		var seen: Dictionary = (c[0] as Dictionary).merged({"moved": zeros})
+		assert_eq(ExplicatioSettled.men(leaders, head, seen, 2)[1], 1, "out of his file: " + c[1])
+		seen["waiting"] = him
+		assert_eq(ExplicatioSettled.men(leaders, head, seen, 2)[1], 0, "waiting in it: " + c[1])
 
 
 ## Rock pins a man only while, however he jostles on it, he gets no nearer his place: his own

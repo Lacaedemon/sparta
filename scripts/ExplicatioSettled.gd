@@ -7,17 +7,18 @@ class_name ExplicatioSettled
 ## Each of `n` men has settled, and passes the word back to the man behind him, when:
 ## - he is at rest on his own place by the deal (`seen` "at_rest", "placed") and has had the word
 ##   from the man he dresses on by the deal (`leaders`; "word", that man's word as passed on the
-##   last tick; a man who dresses on a point, -1, needs none; a leader out of range tells
-##   nobody); or
+##   last tick; a man who dresses on nobody, SoldierFollow.STAND or HOLD, below 0, needs none; a
+##   leader out of range tells nobody); or
 ## - he is held short of his place by what no man of the drill can move ("pinned": against a rock
 ##   face with his place across it, ExplicatioRock.in_way, and no nearer his place than on the last
 ##   tick; or, at rest, a body of another regiment touching him in his way), however far he has
-##   gone, so a leader the rock holds still lets his file go. A man still waiting in his unopened
-##   old file ("waiting", his own reading this tick) is held by his file, not pinned; or
+##   gone, so a leader the rock holds still lets his file go; or
 ## - he is at rest short of his place and either the leader of his file (`is_head`), gone from
 ##   where he stood when the drill began ("moved"), or a man with a man of another old file
 ##   standing in his way, at rest and gone from his ground or against rock ("blocked",
 ##   body_in_way). On his place he needs the word, leader or not.
+## A man still waiting in his unopened old file ("waiting", his own reading this tick) settles
+## nothing: his file holds him, and whatever else stops him there says nothing of the man ahead.
 ## Sight alone cannot tell a man settled on his place from one trailing at a rank pitch, which is
 ## his place too, so the word passes back man by man, a tick each: the sim's inference. Aelian 35
 ## (Tactiks, 1616, p. 143) and Asclepiodotus 12.10-11 give commands by voice, visible sign and
@@ -41,10 +42,12 @@ static func men(leaders: PackedInt32Array, is_head: PackedByteArray, seen: Dicti
 	var pinned: PackedByteArray = seen.get("pinned", PackedByteArray())
 	var waiting: PackedByteArray = seen.get("waiting", PackedByteArray())
 	for i in range(n):
+		if waiting.size() == n and waiting[i] == 1:
+			continue   # held in his file
 		var j: int = leaders[i]
 		var told: bool = j < 0 or (j < n and word.size() == n and word[j] == 1)
 		var held: bool = placed[i] == 0 and ((moved[i] == 1 and is_head[i] == 1) or blocked[i] == 1)
-		if (pinned.size() == n and pinned[i] == 1 and (waiting.size() != n or waiting[i] == 0)) \
+		if (pinned.size() == n and pinned[i] == 1) \
 				or (at_rest[i] == 1 and ((placed[i] == 1 and told) or held)):
 			out[i] = 1
 	return out

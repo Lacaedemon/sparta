@@ -19,15 +19,15 @@ const NAMES := {Reading.TOGETHER: "together", Reading.FILES_FIRST: "files first"
 ## `plan` (UnitFormation.explicatio_follow_plan) with each man of an unopened old file (new files
 ## f and f ^ 1) kept a rank pitch behind the man ahead of him in it, so the file opens out as a
 ## whole. The leader, the front man of the file that stays (rank 0), keeps his own plan. From
-## where the men stand (`bodies`), the man ahead of a man is the nearest of the leader and the men
-## of his old file within a file pitch (`file_pitch`) of his line and ahead of him by both men's
-## facings (`facings`), so no two men wait on each other. A man waits until that man has settled
+## where the men stand (`bodies`), the man ahead of a man is the leader, ahead of him by his own
+## facing (`facings`), or a nearer man of his old file within a file pitch (`file_pitch`) of his
+## line and ahead of him by both men's facings, so no two men wait on each other (the leader never
+## waits; with nobody ahead a man does not wait this tick). A man waits until that man has settled
 ## and passed the word back on the last tick (ExplicatioSettled.men; `seen` "word"), never this
 ## tick's, or steps out: a man of the interval file by the deal, over half a file pitch off his
 ## line (motion cannot tell him from a man trailing sideways: traced on 2fbd9c88, 8061 step-out
-## offsets, 0 to 4.6 wu, within the 5.64 wu trailing men reached). Gone half a file pitch off his
-## leader's line, he has stepped out for good. Adds "waiting", "released", "word_passed" (read
-## with each man's own waiting this tick, so a man held in his file is not pinned).
+## offsets, 0 to 4.6 wu, within the 5.64 wu trailing men reached). Gone, and half a file pitch off
+## his leader's line, he has stepped out for good. Adds "waiting", "released", "word_passed".
 static func hold_unopened(plan: Dictionary, file_ids: PackedInt32Array, ranks: PackedInt32Array,
 		bodies: PackedVector2Array, facings: PackedVector2Array, lane_split: int, inward: bool,
 		following: PackedByteArray, seen: Dictionary, released: PackedByteArray,
@@ -88,7 +88,7 @@ static func hold_unopened(plan: Dictionary, file_ids: PackedInt32Array, ranks: P
 				offsets[i] = Vector2(0.0, rank_pitch)
 				guides[i] = SoldierFollow.NOT_FOLLOWING
 				waiting[i] = 1
-			elif absf((bodies[i] - bodies[head]).dot(Vector2(-hf.y, hf.x))) > half:
+			elif gone and absf((bodies[i] - bodies[head]).dot(Vector2(-hf.y, hf.x))) > half:
 				out[i] = 1   # gone, and out of his leader's line: he has stepped out
 	plan["word_passed"] = ExplicatioSettled.men(dealt, is_head, seen.merged({"waiting": waiting}), n)
 	plan["leaders"] = leaders
