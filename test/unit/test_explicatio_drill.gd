@@ -789,7 +789,8 @@ func test_a_man_pressed_by_another_regiment_stays_in_the_drill() -> void:
 	var reach: float = u.soldier_body_radius() + friend.soldier_body_radius()
 	friend.position = u.position
 	for _t in range(3):
-		friend._sim_soldier_pos[0] = u._sim_soldier_pos[pressed] + Vector2(0.9 * reach, 0.0)
+		var way: Vector2 = (u._explicatio_places[pressed] - u._sim_soldier_pos[pressed]).normalized()
+		friend._sim_soldier_pos[0] = u._sim_soldier_pos[pressed] + way * 0.9 * reach   # in his way
 		ExplicatioTouch.read_all([u, friend])
 		u._advance_explicatio_drill()
 		assert_ne(u._explicatio_touched[pressed], Vector2.ZERO,
@@ -809,6 +810,10 @@ func test_a_man_is_touched_only_by_a_body_of_another_regiment() -> void:
 	var units: Array = await _stage([_spearmen(), _spearmen([0, 1], SPAWN + Vector2(-400, 0))])
 	var u: Unit = units[0]
 	var friend: Unit = units[1]
+	var places := PackedVector2Array()   # every man of ours making east, his way along +x
+	for i in range(u.soldiers):
+		places.append(u._sim_soldier_pos[i] + Vector2(20, 0))
+	u._explicatio_places = places
 	assert_eq(_touched_count(ExplicatioTouch.men(u, units)), 0,
 		"precondition: nobody touches the block")
 	var reach: float = u.soldier_body_radius() + friend.soldier_body_radius()
@@ -834,6 +839,22 @@ func test_a_man_is_touched_only_by_a_body_of_another_regiment() -> void:
 	friend._sim_soldier_pos[0] = u._sim_soldier_pos[edge] + Vector2(1.1 * reach, 0.0)
 	assert_eq(_touched_count(ExplicatioTouch.men(u, units)), 0,
 		"a body just past the two radii touches nobody")
+	# A nearer body behind him neither counts nor hides the one ahead in his way.
+	friend._sim_soldier_pos[0] = u._sim_soldier_pos[edge] + Vector2(-0.5 * reach, 0.0)
+	friend._sim_soldier_pos[1] = u._sim_soldier_pos[edge] + Vector2(0.9 * reach, 0.0)
+	assert_almost_eq(ExplicatioTouch.men(u, units)[edge], Vector2(0.9 * reach, 0.0),
+		Vector2(1e-3, 1e-3), "the body behind him does not mask the one ahead")
+	friend._sim_soldier_pos[1] = friend._sim_soldier_pos[0]
+	assert_eq(ExplicatioTouch.men(u, units)[edge], Vector2.ZERO, "and alone does not count")
+	# What counts as in his way is what body_in_way reads as in a man's way (touching_ahead): a
+	# touching body counts at every angle from his way where that corridor counts it, and no other.
+	for deg in [0, 45, 85, 89, 91, 95, 135, 180]:
+		var d: Vector2 = Vector2(0.9 * reach, 0.0).rotated(deg_to_rad(deg))
+		friend._sim_soldier_pos[0] = u._sim_soldier_pos[edge] + d
+		friend._sim_soldier_pos[1] = friend._sim_soldier_pos[0]
+		assert_eq(ExplicatioTouch.men(u, units)[edge] != Vector2.ZERO,
+			ExplicatioSettled.touching_ahead(d, Vector2(1, 0), 0.5 * reach, 0.0),
+			"a body %d degrees off his way: the same reading as a man in his way" % deg)
 
 
 ## How many men `touched` shows a body of another regiment touching (ExplicatioTouch.men).

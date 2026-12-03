@@ -194,10 +194,10 @@ When the files open, against when the men step into the intervals (`ExplicatioOp
   and each man behind him once the man ahead of him in his line has settled and passed the word back on the last tick, or has stepped out.
   A man has settled when he stands at rest on his own place and has the word from the man he dresses on, file leader or not.
   He has settled too when he is held short of his place:
-  with rock directly in his way to it, however he jostles on the rock,
-  or standing at rest with a body of another regiment against him on his way to his place (one against his far flank holds nothing),
+  against a rock face with his place across it, however he jostles on the rock (sliding along the face, or toward a place just past its corner, he is not held),
+  or standing at rest with a body of another regiment touching him in his way to his place (one against his far flank holds nothing),
   or standing at rest as the file's leader gone from where he stood when the drill began,
-  or standing at rest with a man of another file standing there, at rest and gone from where he began, touching him on his way to his place.
+  or standing at rest with a man of another file touching him in his way, where that man stands as anyone sees him: at rest and gone from where he began, or against the rock.
   Rock and another regiment hold a man however little he has moved, so a file leader held from the first tick still lets his file go.
   A man is read at rest only from how far his body went since the last tick, so a press that jostles him does not make him at rest.
   A man trailing at a rank pitch already stands on his place by the deal, so sight alone cannot tell him from a man settled there;

@@ -1,8 +1,8 @@
 class_name ExplicatioTouch
-## Which men of a drilling regiment a body of another regiment touches (no further apart than their
-## radii together), and from which side: what the men behind see of another regiment holding him.
-## Read for every drilling regiment before any steps this tick (Unit.step_all_sim_soldiers), so
-## the stepping order changes nothing. Reads only bodies and radii: no slot, place or plan.
+## Which men of a drilling regiment a body of another regiment touches in his way: what the men
+## behind see of another regiment holding him. Read for every drilling regiment before any steps
+## this tick (Unit.step_all_sim_soldiers), so the stepping order changes nothing. Reads bodies,
+## radii and each man's own place (the way he heads); no slot grid.
 
 
 ## Give each drilling regiment of `units` this tick's touches (Unit._explicatio_touch_now), all
@@ -20,15 +20,16 @@ static func read_all(units: Array) -> void:
 		u._explicatio_touch_now = men(u, units, cell, cache)
 
 
-## For each of `u`'s men, where the nearest body of another regiment of `units` touching him stands
-## from him (Vector2.ZERO for none; a body exactly on his shows no side and reads as none). A
-## regiment whose bodies' box is further than two radii from `u`'s is not looked into. `cell` (at
-## least any two radii together) and `cache` (boxes and cells) let several calls share the work.
+## For each of `u`'s men, where the nearest body of another regiment of `units` touching him in his
+## way to his place (Unit._explicatio_places) stands from him, Vector2.ZERO for none: ahead within
+## the two radii of his line (ExplicatioSettled.touching_ahead), so a body behind him neither counts
+## nor hides one ahead. Regiments whose boxes are two radii apart are skipped; `cache` shares work.
 static func men(u: Unit, units: Array, cell: float = 0.0,
 		cache: Dictionary = {}) -> PackedVector2Array:
 	var touched := PackedVector2Array()
 	touched.resize(u.soldiers)
-	if u.soldiers <= 0 or u._sim_soldier_pos.size() < u.soldiers:
+	var places: PackedVector2Array = u._explicatio_places
+	if u.soldiers <= 0 or u._sim_soldier_pos.size() < u.soldiers or places.size() != u.soldiers:
 		return touched
 	var mine: Rect2 = _box_of(u, cache)
 	var r: float = u.soldier_body_radius()
@@ -50,7 +51,7 @@ static func men(u: Unit, units: Array, cell: float = 0.0,
 			if at.x < reach.position.x or at.x > reach.end.x or at.y < reach.position.y \
 					or at.y > reach.end.y:
 				continue
-			var d: Vector2 = _nearest(cache[key], at, size, touch * touch)
+			var d: Vector2 = _nearest(cache[key], at, (places[i] - at).normalized(), size, touch)
 			if d != Vector2.ZERO and (touched[i] == Vector2.ZERO \
 					or d.length_squared() < touched[i].length_squared()):
 				touched[i] = d
@@ -77,24 +78,22 @@ static func _cells(bodies: PackedVector2Array, size: float) -> Dictionary:
 	var cells: Dictionary = {}
 	for p in bodies:
 		var k := Vector2i(floori(p.x / size), floori(p.y / size))
-		if cells.has(k):
-			(cells[k] as Array).append(p)
-		else:
-			cells[k] = [p]
+		cells[k] = cells.get(k, []) + [p]
 	return cells
 
 
-## Where the nearest body in the 3x3 cells around the one `at` falls in that lies within
-## sqrt(`touch_sq`) of him stands from him, Vector2.ZERO for none: exact, as every body within
-## `size` (no less than the touch) of him lies in one of them.
-static func _nearest(cells: Dictionary, at: Vector2, size: float, touch_sq: float) -> Vector2:
+## Where the nearest body in the 3x3 cells around the one `at` falls in that touches him ahead
+## along unit `way` (within `touch` of him and of his line) stands from him, Vector2.ZERO for none:
+## exact, as every body within `size` (no less than the touch) of him lies in one of them.
+static func _nearest(cells: Dictionary, at: Vector2, way: Vector2, size: float,
+		touch: float) -> Vector2:
 	var c := Vector2i(floori(at.x / size), floori(at.y / size))
 	var best := Vector2.ZERO
 	for dx in range(-1, 2):
 		for dy in range(-1, 2):
 			for p in cells.get(c + Vector2i(dx, dy), []):
 				var d: Vector2 = p - at
-				if d.length_squared() <= touch_sq \
+				if ExplicatioSettled.touching_ahead(d, way, 0.5 * touch, 0.0) \
 						and (best == Vector2.ZERO or d.length_squared() < best.length_squared()):
 					best = d
 	return best

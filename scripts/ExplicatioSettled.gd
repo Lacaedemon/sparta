@@ -47,8 +47,8 @@ static func men(leaders: PackedInt32Array, is_head: PackedByteArray, seen: Dicti
 	return out
 
 
-## Whether a man of another old file (`old_files`, by index) who stands, gone from where he stood
-## when the drill began and at rest or held by rock (`standing`), is directly in man `j`'s way to
+## Whether a man of another old file (`old_files`, by index) who stands, at rest and gone from
+## where he stood when the drill began or against rock (`standing`), is directly in man `j`'s way to
 ## `place`: ahead of him along it, within a body's breadth (twice `r`) of it, and touching him, at
 ## most twice `r` and `reach` off. The men of his own old file are the column he trails, not men
 ## in his way: counting them settles a man of the column merely at rest behind it. A man still on
@@ -59,20 +59,42 @@ static func body_in_way(j: int, place: Vector2, bodies: PackedVector2Array,
 	var way: Vector2 = (place - bodies[j]).normalized()
 	for k in range(mini(mini(bodies.size(), old_files.size()), standing.size())):
 		if old_files[k] != old_files[j] and standing[k] == 1 \
-				and _touching_ahead(bodies[k] - bodies[j], way, r, reach):
+				and touching_ahead(bodies[k] - bodies[j], way, r, reach):
 			return true
 	return false
 
 
-## Whether rock lies in the way of a man at `body` heading along unit `way`: a body's radius `r`
-## on lies strictly inside one of `rock`, the block rects grown by `r` (PathField.inside_any_rect).
-## A man pressed on a face stands on its grown edge, so walking along the face, on either side of
-## the rock, he has none in his way; heading into it he has.
-static func rock_in_way(body: Vector2, way: Vector2, r: float, rock: Array[Rect2]) -> bool:
-	return PathField.inside_any_rect(body + way * r, rock)
+## Whether rock holds a man at `body` from his `place`: he stands within a body's radius `r` of the
+## face of one of `rock` (the block rects grown by `r`) nearest him, the face the push-out would
+## move him back through, and his place lies across that face and within its length. So walking
+## along a face (either side), or for a place just past its corner, he has no rock in his way.
+static func rock_in_way(body: Vector2, place: Vector2, r: float, rock: Array[Rect2]) -> bool:
+	for g in rock:
+		# How far he stands out from each face's line (negative inside); the largest is his face.
+		var out := [g.position.x - body.x, body.x - g.end.x, g.position.y - body.y, body.y - g.end.y]
+		var face: int = out.find(out.max())
+		if out[face] > r:
+			continue
+		var across: bool = [place.x > g.position.x, place.x < g.end.x, place.y > g.position.y,
+				place.y < g.end.y][face]
+		var along: bool = (place.y >= g.position.y and place.y <= g.end.y) if face < 2 \
+				else (place.x >= g.position.x and place.x <= g.end.x)
+		if across and along:
+			return true
+	return false
+
+
+## Whether a man's `body` stands against rock: on or inside one of `rock`, the block rects grown
+## by his radius, where the push-out leaves a body pressed on a face, whatever his way.
+static func against_rock(body: Vector2, rock: Array[Rect2]) -> bool:
+	for g in rock:
+		if body.x >= g.position.x and body.x <= g.end.x and body.y >= g.position.y \
+				and body.y <= g.end.y:
+			return true
+	return false
 
 
 ## Whether a body at offset `d` from a man stands ahead of him along `way`, within a body's
 ## breadth (twice `r`) of it and no more than twice `r` and `reach` off.
-static func _touching_ahead(d: Vector2, way: Vector2, r: float, reach: float) -> bool:
+static func touching_ahead(d: Vector2, way: Vector2, r: float, reach: float) -> bool:
 	return d.dot(way) > 0.0 and absf(d.cross(way)) < 2.0 * r and d.length() <= 2.0 * r + reach

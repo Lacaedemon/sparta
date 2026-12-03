@@ -6586,12 +6586,11 @@ func _begin_explicatio(dealt: Dictionary, old_files: int, held_flank: int, drill
 ## hold (ExplicatioSettled.men), each man's place read from the deal (explicatio_follow_plan) before
 ## anyone is held in his file: "at_rest" (_explicatio_rest); "moved", over a
 ## body radius from where he stood when the drill began (_explicatio_start); "placed", within
-## REFORM_SETTLE_EPS of his place; "pinned", off it with rock his way runs into, or at rest off it
-## touched on his way to it by a body of another regiment on the last tick (_explicatio_last_tick's
-## "touched");
-## "blocked", at rest off it with a man of another old file directly in his way to it who has gone
-## from his own starting ground and stands there, at rest or held by rock
-## (ExplicatioSettled.body_in_way). No man's drill state is read.
+## REFORM_SETTLE_EPS of his place; "pinned", off it with rock between him and it and against him,
+## or at rest off it with a body of another regiment touching him in his way on the last tick
+## (_explicatio_last_tick's "touched"); "blocked", at rest off it with a man of another old file
+## directly in his way to it who stands there, at rest and gone from his own starting ground or
+## his body against rock (ExplicatioSettled.body_in_way). No man's drill state is read.
 func _explicatio_seen(count: int) -> Dictionary:
 	var plan: Dictionary = UnitFormation.explicatio_follow_plan(_sim_soldier_file,
 			_sim_soldier_rank, _sim_soldier_role, _explicatio_lane_split, _explicatio_stand_file,
@@ -6630,18 +6629,21 @@ func _explicatio_seen(count: int) -> Dictionary:
 		placed[j] = 1 if to_place.length() <= REFORM_SETTLE_EPS else 0
 		if placed[j] == 1:
 			continue
-		# Rock his way runs into (ExplicatioSettled.rock_in_way): however he jostles on it he goes
-		# no further. Or, at rest, a body of another regiment against him on his way to his place
-		# (the side "touched" shows); one touching his far flank holds nothing.
-		if ExplicatioSettled.rock_in_way(bodies[j], to_place.normalized(), r, rock) \
-				or (at_rest[j] == 1 and touched.size() == count and touched[j].dot(to_place) > 0.0):
+		# Rock between him and his place, against him (ExplicatioSettled.rock_in_way): however he
+		# jostles on it he goes no further. Or, at rest, a body of another regiment touching him in
+		# his way (ExplicatioTouch, the side "touched" shows); one on his far flank holds nothing.
+		if ExplicatioSettled.rock_in_way(bodies[j], own[j], r, rock) \
+				or (at_rest[j] == 1 and touched.size() == count and touched[j] != Vector2.ZERO \
+					and touched[j].dot(to_place) > 0.0):
 			pinned[j] = 1
-	# A man of another old file in his way holds him only once that man has gone from his own
-	# ground and stands there, at rest or held by rock: one passing in front of him is no stop.
+	# A man of another old file in his way holds him only when, as man j sees him, he stands there:
+	# at rest and gone from his own ground, or his body against rock. One passing in front of him is
+	# no stop, and nothing of where that man is making for is read.
 	var standing := PackedByteArray()
 	standing.resize(count)
 	for k in range(count):
-		standing[k] = 1 if moved[k] == 1 and (at_rest[k] == 1 or pinned[k] == 1) else 0
+		standing[k] = 1 if (moved[k] == 1 and at_rest[k] == 1) \
+				or ExplicatioSettled.against_rock(bodies[k], rock) else 0
 	for j in range(ok):
 		if placed[j] == 0 and pinned[j] == 0 and at_rest[j] == 1 and ExplicatioSettled.body_in_way(
 				j, own[j], bodies, old_files, standing, r, REFORM_SETTLE_EPS):

@@ -441,22 +441,31 @@ func test_a_body_in_his_way_is_ahead_of_him_and_touching() -> void:
 			PackedInt32Array([0]), PackedByteArray([1]), 1.0, 1.0), "nor himself")
 
 
-## Rock is in a man's way only when his way runs into its face: pressed on a face, his body stands
-## on the rock's edge grown by his radius, and walking along the face he has no rock in his way, on
-## the near side of the rock or the far side alike; heading into the face he has.
-func test_rock_is_in_his_way_only_when_his_way_runs_into_it() -> void:
+## Rock holds a man from his place only when he stands against the face nearest him and his place
+## lies across that face and within its length: pressed on a face, his body stands on the rock's
+## edge grown by his radius, so walking along the face he has no rock in his way, on the near side
+## of the rock or the far side alike, nor sliding along it toward a place just past its corner;
+## heading through it he has. A body on or inside the grown rock stands against it, whatever his
+## way.
+func test_rock_holds_a_man_only_with_his_place_across_the_face_he_is_against() -> void:
 	var r: float = 4.5
-	var rock: Array[Rect2] = [Rect2(100, 0, 50, 50).grow(r)]   # grown: x 95.5 to 154.5
+	var rock: Array[Rect2] = [Rect2(100, 0, 50, 50).grow(r)]   # grown: x 95.5 to 154.5, y -4.5 to 54.5
 	var cases: Array = [
-		[Vector2(95.5, 20), Vector2(0, 1), false, "on the near face, walking along it"],
-		[Vector2(154.5, 20), Vector2(0, -1), false, "on the far face, walking along it"],
-		[Vector2(95.5, 20), Vector2(1, 0), true, "on the near face, heading into it"],
-		[Vector2(154.5, 20), Vector2(-1, 0), true, "on the far face, heading into it"],
-		[Vector2(95.5, 20), Vector2(-1, 0), false, "on the near face, heading away from it"],
-		[Vector2(50, 20), Vector2(1, 0), false, "far off, heading toward it"],
+		[Vector2(95.5, 20), Vector2(95.5, 60), false, "on the near face, walking along it"],
+		[Vector2(154.5, 20), Vector2(154.5, -20), false, "on the far face, walking along it"],
+		[Vector2(95.5, 20), Vector2(130, 20), true, "on the near face, heading across it"],
+		[Vector2(154.5, 20), Vector2(120, 20), true, "on the far face, heading across it"],
+		[Vector2(95.5, 20), Vector2(60, 20), false, "on the near face, heading away from it"],
+		[Vector2(50, 20), Vector2(130, 20), false, "far off, heading toward it"],
+		[Vector2(95.5, 50), Vector2(110, 62), false, "near the corner, his place just past it"],
+		[Vector2(95.5, 50), Vector2(110, 50), true, "near the corner, his place across the face"],
+		[Vector2(154.5, 50), Vector2(140, 62), false, "the far face's corner, his place past it"],
 	]
 	for c in cases:
 		assert_eq(ExplicatioSettled.rock_in_way(c[0], c[1], r, rock), c[2], c[3])
+	assert_true(ExplicatioSettled.against_rock(Vector2(95.5, 20), rock), "on the grown edge")
+	assert_true(ExplicatioSettled.against_rock(Vector2(97.0, 20), rock), "pressed into it")
+	assert_false(ExplicatioSettled.against_rock(Vector2(94.0, 20), rock), "a step clear of it")
 
 
 ## A man of another old file who has gone from his ground and walks past in front of a man at rest
