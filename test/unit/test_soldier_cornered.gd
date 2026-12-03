@@ -223,6 +223,19 @@ func test_a_foe_body_carried_farther_than_a_walk_in_the_frame_is_still_found() -
 			"in the same frame, the foe is found where his body now stands")
 
 
+func test_a_foe_whose_position_jumps_mid_step_is_still_found_by_a_later_reader() -> void:
+	var pair: Array = _router_and_foes([Vector2.ZERO])
+	var r: Unit = pair[0]
+	var f: Unit = pair[1]
+	BodyStep.hold()
+	BodyStep.begin([r, f])
+	assert_true(SoldierCornered.foes_near(r, AT, 1.0).has(f), "setup: read with the step begun")
+	f.position = AT + Vector2(200, 0)   # his explicatio drill ends in his own step: the grid jumps
+	var found: bool = SoldierCornered.foes_near(r, AT, 1.0).has(f)
+	BodyStep.end()
+	assert_true(found, "a man stepping after him still finds his body in reach")
+
+
 func test_while_the_bodies_step_a_man_reads_the_foe_where_he_stood_when_the_step_began() -> void:
 	var d: float = 20.0
 	var pair: Array = _router_and_foes([Vector2(0, -d), Vector2(-d, 0), Vector2(d, 0)])

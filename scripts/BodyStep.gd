@@ -1,15 +1,17 @@
 class_name BodyStep
 extends RefCounted
 ## The stretch of a battle tick in which every unit's bodies step (Battle._on_soldier_tick). While
-## it runs, a man reads another unit's men where they stood when it began (Unit.seen_bodies), so no
-## answer hangs on which unit steps first.
+## it runs, a man reads another unit's men and position where they stood when it began
+## (Unit.seen_bodies, Unit.seen_position), so no answer hangs on which unit steps first.
 
 ## True from begin() to end().
 static var stepping: bool = false
-## True from hold() to end(): the stretch of the soldier tick in which no man and no unit's position
-## moves except through the step's start-of-step reads, so a reading of where a unit's men stand
-## holds for all of it (SoldierCornered._spread). Outside it a unit's tick, the couple or a wheel
-## can move them at any time.
+## True from hold() to end(): the stretch of the soldier tick in which what one unit reads of
+## another's men and position does not change. Before the step nothing moves them; during it a
+## unit's own step does (its men, and its position when an explicatio drill ends), but they are
+## read where they stood when it began. So a reading of where a unit's men stand holds for all of
+## it (SoldierCornered._spread). Outside it a unit's tick, the couple or a wheel can move them at
+## any time.
 static var still: bool = false
 ## Counts the stretches, so a reading taken in one is never used in another.
 static var epoch: int = 0
@@ -22,13 +24,14 @@ static func hold() -> void:
 	epoch += 1
 
 
-## Note where every man of `units` stands before the bodies step (Unit._pos_at_step), and mark the
-## step begun.
+## Note where every man of `units`, and each unit, stands before the bodies step
+## (Unit._pos_at_step, Unit._position_at_step), and mark the step begun.
 static func begin(units: Array) -> void:
 	for o in units:
 		var u: Unit = o as Unit
 		if u != null:
 			u._pos_at_step = u._sim_soldier_pos.duplicate()   # packed arrays are shared by reference
+			u._position_at_step = u.position
 	stepping = true
 	epoch += 1
 

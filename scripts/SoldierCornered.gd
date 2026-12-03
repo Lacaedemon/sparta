@@ -43,7 +43,8 @@ static func is_cornered(unit: Unit, i: int, own: Vector2, seen: Dictionary,
 
 
 ## Enemy units of `unit` with a body that could lie within `reach` of `pos`: alive, with bodies,
-## and their position no farther than `reach` plus their farthest body from it (_spread).
+## and their position (as seen, Unit.seen_position) no farther than `reach` plus their farthest body
+## from it (_spread).
 static func foes_near(unit: Unit, pos: Vector2, reach: float) -> Array[Unit]:
 	var out: Array[Unit] = []
 	if not unit.is_inside_tree():
@@ -55,16 +56,16 @@ static func foes_near(unit: Unit, pos: Vector2, reach: float) -> Array[Unit]:
 					or foe.seen_bodies().is_empty():
 				continue
 			var bound: float = reach + _spread(foe)
-			if foe.position.distance_squared_to(pos) <= bound * bound:
+			if foe.seen_position().distance_squared_to(pos) <= bound * bound:
 				out.append(foe)
 	return out
 
 
-## How far a body of `foe` (as seen, Unit.seen_bodies) stands from its position, exactly. Within
-## the soldier tick's still stretch (BodyStep.still: no body and no position moves but through the
-## step, whose men are read where they stood when it began) it is read once per unit, body count
-## and stretch (BodyStep.epoch); at any other time a unit's tick, the couple or a wheel may have
-## moved them since, so it is read afresh.
+## How far a body of `foe` stands from its position, both as seen (Unit.seen_bodies,
+## Unit.seen_position), exactly. Within the soldier tick's still stretch (BodyStep.still: nothing
+## moves them before the step, and during it they are read where they stood when it began) it is
+## read once per unit, body count and stretch (BodyStep.epoch); at any other time a unit's tick,
+## the couple or a wheel may have moved them since, so it is read afresh.
 static func _spread(foe: Unit) -> float:
 	var bodies: PackedVector2Array = foe.seen_bodies()
 	if not BodyStep.still:
@@ -81,9 +82,10 @@ static func _spread(foe: Unit) -> float:
 	return spread
 
 
-## The distance from `foe`'s position to the farthest of `bodies`.
+## The distance from `foe`'s position (as seen, Unit.seen_position) to the farthest of `bodies`.
 static func _farthest(foe: Unit, bodies: PackedVector2Array) -> float:
+	var at: Vector2 = foe.seen_position()
 	var far_sq: float = 0.0
 	for p in bodies:
-		far_sq = maxf(far_sq, foe.position.distance_squared_to(p))
+		far_sq = maxf(far_sq, at.distance_squared_to(p))
 	return sqrt(far_sq)

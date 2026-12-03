@@ -1875,6 +1875,9 @@ var _sim_chase_dir: PackedVector2Array = PackedVector2Array()
 # Where the men stood when this tick's bodies step began (BodyStep.begin); read through
 # seen_bodies only while the step runs.
 var _pos_at_step: PackedVector2Array = PackedVector2Array()
+# Where the unit stood when this tick's bodies step began (BodyStep.begin); read through
+# seen_position only while the step runs.
+var _position_at_step: Vector2 = Vector2.ZERO
 # Per man, 1 when an enemy body lies within the two bodies' radii of his this tick, index-aligned
 # with the bodies: cleared and filled by SoldierTouch.mark before the bodies step (SoldierPress
 # reads it); empty for a unit with no enemy body near its own.
@@ -3971,6 +3974,13 @@ func idle_brake_rate() -> float:
 ## unit took earlier in the same tick; at any other time, where they stand.
 func seen_bodies() -> PackedVector2Array:
 	return _pos_at_step if BodyStep.stepping else _sim_soldier_pos
+
+
+## This unit's position as another unit reads it, the companion of seen_bodies: while the bodies
+## step, where it stood when the step began (a unit's own step can move it, as an explicatio drill
+## ending does); at any other time, where it stands.
+func seen_position() -> Vector2:
+	return _position_at_step if BodyStep.stepping else position
 
 
 ## Whether man `i` of this rallied unit still pulls up from his flight (SoldierBodies.pull_up).
