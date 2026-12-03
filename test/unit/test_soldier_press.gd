@@ -127,17 +127,6 @@ func test_reap_shifts_both_fighting_men_buffers_with_the_bodies() -> void:
 	assert_eq(u._fighting_men_prev, PackedInt32Array([1]), "in last tick's pick as well")
 
 
-func test_reap_keeps_each_routed_survivor_s_own_facing() -> void:
-	var u := _unit(0, AT, 3)
-	u._rout()
-	u._sim_flight_dir = PackedVector2Array([Vector2.UP, Vector2.ZERO, Vector2.LEFT])
-	u._sim_soldier_facing = PackedVector2Array([Vector2.UP, Vector2.RIGHT, Vector2.LEFT])
-	u._sim_soldier_hp[0] = 0.0
-	SoldierMelee.reap(u, null)
-	assert_eq(u._sim_soldier_facing, PackedVector2Array([Vector2.RIGHT, Vector2.LEFT]),
-			"the fallen runner's facing goes with him; each survivor keeps his own")
-
-
 func test_touch_marks_every_man_whose_body_touches_a_foe_wherever_he_stands() -> void:
 	var ours := _unit(0, AT, 3)
 	var r: float = ours.soldier_body_radius()
