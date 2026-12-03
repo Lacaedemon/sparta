@@ -72,12 +72,12 @@ static func refuge_direction(unit: Unit, pos: Vector2) -> Vector2:
 			if friend == null or friend == unit or friend.team != unit.team \
 					or friend.state == Unit.State.DEAD:
 				continue
-			var d_sq: float = pos.distance_squared_to(friend.position)
+			var d_sq: float = pos.distance_squared_to(friend.seen_position())
 			if d_sq < best_sq:
 				best_sq = d_sq
 				best = friend
 		if best != null and best_sq > 0.0:
-			return (best.position - pos).normalized()
+			return (best.seen_position() - pos).normalized()
 	# Team 0 deploys from the top edge and team 1 from the bottom, so a man's camp lies that way.
 	return Vector2.UP if unit.team == 0 else Vector2.DOWN
 

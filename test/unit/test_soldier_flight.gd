@@ -45,6 +45,33 @@ func test_the_lines_refuge_is_the_nearest_friendly_unit() -> void:
 			"a dead friend is no refuge; the next nearest lies south")
 
 
+func test_mid_step_the_lines_refuge_is_where_the_friend_stood_when_the_step_began() -> void:
+	var a := _unit(0, Vector2(500, 500))
+	a.rout_refuge = SoldierFlight.Refuge.LINES
+	var friend := _unit(0, Vector2(800, 500))
+	BodyStep.begin([a, friend])
+	friend.position = Vector2(500, 900)   # the friend's own step moved it earlier this tick
+	var d: Vector2 = SoldierFlight.refuge_direction(a, a.position)
+	BodyStep.end()
+	assert_almost_eq(d, Vector2.RIGHT, Vector2(0.0001, 0.0001),
+			"he runs for where his friend stood when the step began, whichever unit stepped first")
+
+
+func test_mid_step_a_man_perceives_a_foe_whose_position_moved_earlier_in_the_step() -> void:
+	var a := _unit(0, Vector2(500, 500), 1)
+	var f := _unit(1, Vector2(500, 460), 1)
+	a._sim_soldier_pos[0] = Vector2(500, 500)
+	f._sim_soldier_pos[0] = Vector2(500, 460)
+	var frame: int = Engine.get_physics_frames() + 2000
+	SoldierFlight.prepare(frame, [a, f], [], null)
+	BodyStep.begin([a, f])
+	f.position += Vector2(5000, 0)   # the foe's own step moved its position, not its man
+	var seen: Dictionary = SoldierFlight.perceived(a, 0, frame)
+	BodyStep.end()
+	assert_eq(seen["nearest_unit"], f,
+			"the cull reads the foe where it stood when the step began, so his man is seen")
+
+
 func test_with_perception_off_a_man_runs_for_his_refuge() -> void:
 	var a := _unit(0, Vector2(500, 500))
 	SoldierFlight.perceive_threats = false

@@ -67,7 +67,8 @@ func reach_of(foe: Unit) -> float:
 # Whether `unit` has bodies, measuring its bounding circle again when its body count has
 # changed since it was measured. A unit with none drops out and forgets its measurement.
 func _refresh(unit: Unit) -> bool:
-	var count: int = unit._sim_soldier_pos.size()
+	var bodies: PackedVector2Array = unit.seen_bodies()
+	var count: int = bodies.size()
 	if count == 0:
 		_reach.erase(unit)
 		return false
@@ -75,8 +76,9 @@ func _refresh(unit: Unit) -> bool:
 	if known != null and int(known[0]) == count:
 		return true
 	var far_sq: float = 0.0
-	for p in unit._sim_soldier_pos:
-		far_sq = maxf(far_sq, unit.position.distance_squared_to(p))
+	var at: Vector2 = unit.seen_position()
+	for p in bodies:
+		far_sq = maxf(far_sq, at.distance_squared_to(p))
 	var reach: float = sqrt(far_sq)
 	_reach[unit] = [count, reach]
 	_max_reach = maxf(_max_reach, reach)

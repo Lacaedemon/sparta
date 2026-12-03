@@ -66,7 +66,7 @@ static func scan(unit: Unit, index: int, radius: float, rule: Dictionary, foes: 
 				or (routed_only and foe.state != Unit.State.ROUTING):
 			continue
 		var reach_out: float = radius + foes.reach_of(foe)
-		if foe.position.distance_squared_to(pos) > reach_out * reach_out:
+		if foe.seen_position().distance_squared_to(pos) > reach_out * reach_out:
 			continue
 		var bodies: PackedVector2Array = foe.seen_bodies()
 		var before: int = perceived

@@ -1,17 +1,21 @@
 class_name BodyStep
 extends RefCounted
 ## The stretch of a battle tick in which every unit's bodies step (Battle._on_soldier_tick). While
-## it runs, a man reads another unit's men and position where they stood when it began
-## (Unit.seen_bodies, Unit.seen_position), so no answer hangs on which unit steps first.
+## it runs, every read one unit makes of another's men or position goes through Unit.seen_bodies
+## and Unit.seen_position, which give them where they stood when it began (the perception cull and
+## its foe list, ManScan and ManFoes; the LINES refuge, SoldierFlight; the cornered test, the way
+## out and their foe cull, SoldierCornered and SoldierBreakOut; the look-rounds), so no answer hangs
+## on which unit steps first.
 
 ## True from begin() to end().
 static var stepping: bool = false
 ## True from hold() to end(): the stretch of the soldier tick in which what one unit reads of
-## another's men and position does not change. Before the step nothing moves them; during it a
-## unit's own step does (its men, and its position when an explicatio drill ends), but they are
-## read where they stood when it began. So a reading of where a unit's men stand holds for all of
-## it (SoldierCornered._spread). Outside it a unit's tick, the couple or a wheel can move them at
-## any time.
+## another's men and position through Unit.seen_bodies and Unit.seen_position does not change.
+## Before the step nothing moves them; during it a unit's own step does (its men, and its position
+## when an explicatio drill ends), but those reads give where they stood when it began. So a
+## reading of where a unit's men stand, taken through them, holds for all of it
+## (SoldierCornered._spread). Outside it a unit's tick, the couple or a wheel can move them at any
+## time.
 static var still: bool = false
 ## Counts the stretches, so a reading taken in one is never used in another.
 static var epoch: int = 0

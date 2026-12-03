@@ -2430,7 +2430,7 @@ func _on_soldier_tick() -> void:
 	# Ticks run, this one included: set first, so the press below reads the men who fought on
 	# the tick just run, and a seek (which rewinds _tick) rewinds it before anything reads it.
 	SoldierFlight.tick = _tick + 1
-	BodyStep.hold()   # what units read of each other holds from here to the end of the step
+	BodyStep.hold()   # reads of other units through seen_bodies/seen_position hold until step end
 	SoldierTouch.mark(units)   # which men's bodies touch a foe, for SoldierPress
 	SoldierPress.prepare(units)   # the men who fought last tick, filed before the bodies step
 	# A routed man runs from the foes he perceives (SoldierFlight), so perception is bound for
