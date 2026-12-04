@@ -5,8 +5,8 @@ extends RefCounted
 ## man who fought last tick standing within his reach. A foe man fought last tick when he was one of
 ## the men his block's melee picked to strike with on the previous battle tick
 ## (SoldierFightingMen.last_tick), so the answer does not hang on which unit or pass runs first this
-## tick. A routed unit saves only its men standing cornered (SoldierFightingMen.remember_routed): a
-## running man fights no one.
+## tick. A routed unit saves only its men who fight (SoldierFightingMen.remember_routed): a man who
+## only runs fights no one.
 ## Battle files the fighting men once a tick before the bodies step (prepare); a test that rebuilds
 ## the field within one frame calls reset(), and an ask with nothing filed this frame files then.
 

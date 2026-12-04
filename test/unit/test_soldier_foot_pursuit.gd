@@ -34,9 +34,12 @@ func test_foot_follow_a_rout_by_default() -> void:
 func test_under_short_foot_break_off_once_the_runners_are_out_of_reach() -> void:
 	var pair: Array = _foot_after_a_rout()
 	var f: Unit = pair[0]
+	var r: Unit = pair[1]
 	f.foot_pursuit = SoldierFootPursuit.Mode.SHORT
+	r.position = AT + Vector2(0, -0.5 * (maxf(f.attack_range, r.attack_range) + 2.0 * Unit.RADIUS))
 	f._in_enemy_contact = true
 	assert_eq(UnitTargeting.current_target(f), pair[1], "in reach of them it fights on")
+	r.position = AT + Vector2(0, -100)
 	f._in_enemy_contact = false
 	assert_null(UnitTargeting.current_target(f), "out of reach it breaks off")
 	assert_null(f.target_enemy, "and does not take that rout up again")
@@ -54,4 +57,15 @@ func test_under_short_foot_follow_a_target_that_routs_before_they_reach_it() -> 
 			"a target that broke before the block closed is not one it has fought: it closes on")
 	f.target_enemy = null
 	assert_eq(UnitTargeting.current_target(f), pair[1], "and a rout it never fought may be taken up")
+
+
+func test_under_short_foot_have_not_fought_a_rout_they_touched_only_while_fighting_another() -> void:
+	var pair: Array = _foot_after_a_rout()
+	var f: Unit = pair[0]
+	f.foot_pursuit = SoldierFootPursuit.Mode.SHORT
+	f._in_enemy_contact = true   # its front is in contact with some other foe, not the runners
+	assert_eq(UnitTargeting.current_target(f), pair[1], "setup: it keeps its target")
+	f._in_enemy_contact = false
+	assert_eq(UnitTargeting.current_target(f), pair[1],
+			"the runners it never reached are no rout it has fought: it closes on them")
 

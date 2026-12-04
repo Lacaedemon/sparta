@@ -41,15 +41,20 @@ func test_a_rider_both_pulling_up_and_chasing_is_stepped_once_by_the_chase() -> 
 	assert_eq(u._sim_pulling_up[0], 1, "and he still counts as pulling up when the chase ends")
 
 
-func test_a_man_stopped_dead_by_his_pull_up_keeps_his_facing() -> void:
+func test_a_rider_who_barely_moves_this_tick_keeps_his_own_facing() -> void:
 	var u := _riders(2, Vector2(500, 500))
-	u._sim_body_vel[0] = Vector2(0, -200)   # still at the gallop from his flight
-	u._sim_pulling_up = PackedByteArray([1, 0])
-	u._sim_chase_dir = PackedVector2Array([Vector2.ZERO, Vector2.ZERO])
-	u._sim_soldier_facing[0] = Vector2.UP
-	SoldierBodies.pull_up(u, 2, 200.0 / TICK, TICK)   # braking takes all his speed this tick
-	assert_eq(u._sim_body_vel[0], Vector2.ZERO, "setup: he stops dead")
-	assert_eq(u._sim_soldier_facing[0], Vector2.UP, "and still faces the way he ran")
+	u.accel = 0.0   # he gathers pace at the bodies' floor: no more than a rest speed this tick
+	var tick_was: int = SoldierFlight.tick
+	SoldierFlight.tick = 1   # not his tick to look round, so he keeps riding his runner down
+	u._sim_chase_dir = PackedVector2Array([Vector2.DOWN, Vector2.ZERO])
+	u._sim_body_vel[0] = Vector2.ZERO
+	u._sim_soldier_facing[0] = Vector2.RIGHT   # his own, across the unit's heading (UP)
+	SoldierBodies.step(u, TICK)
+	SoldierFlight.tick = tick_was
+	assert_true(SoldierPursuitStep.chasing(u, 0), "setup: he still rides his runner down")
+	assert_true(u._sim_body_vel[0].length() <= SoldierBodies.REST_SPEED, "setup: barely moving")
+	assert_almost_eq(u._sim_soldier_facing[0], Vector2.RIGHT, Vector2(0.0001, 0.0001),
+		"he keeps his own facing until his step turns it, not the unit's heading")
 
 
 func test_each_free_man_steps_from_where_the_others_stood_and_the_unit_is_left_as_it_was() -> void:

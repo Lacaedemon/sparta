@@ -36,17 +36,19 @@ static func remember(unit: Unit) -> void:
 		unit._fighting_men = PackedInt32Array()
 
 
-## Save the men of routed `unit` who stand to fight on this battle tick: each whose chosen way is
-## ZERO (SoldierLookRound), cornered, standing and striking at whoever is in his reach
-## (SoldierBreakOut). A man running his chosen way fights no one. The router calls it at the end of
-## its own tick, as remember.
+## Save the men of routed `unit` who fight on this battle tick (SoldierBreakOut.fights): each
+## standing cornered, and under CUT each forcing his way out with a foe in his way. A man who only
+## runs fights no one. The router calls it at the end of its own tick, as remember.
 ## TODO(#1996): a man is a runner by what he does (running, not fighting), which a foe sees, not by
 ## his own chosen way.
 static func remember_routed(unit: Unit) -> void:
 	_turn_over(unit)
 	var men := PackedInt32Array()
+	var grown: Array[Rect2] = []
+	if unit.cornered == SoldierBreakOut.Mode.CUT:   # only a man forcing his way out reads the rock
+		grown = GrownRock.grown_rock(unit)
 	for j in range(mini(unit._sim_flight_dir.size(), unit._sim_soldier_pos.size())):
-		if unit._sim_flight_dir[j] == Vector2.ZERO:
+		if SoldierBreakOut.fights(unit, j, unit._sim_flight_dir[j], grown):
 			men.push_back(j)
 	unit._fighting_men = men
 

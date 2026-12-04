@@ -268,7 +268,12 @@ static func step(unit: Unit, delta: float) -> void:
 	SoldierTakeUp.look_round(unit, n)
 	var pursuing: bool = SoldierPursuitStep.is_pursuing(unit)
 	if not unit._per_soldier_facing and not routing:
+		var own: PackedVector2Array = unit._sim_soldier_facing
 		unit._sim_soldier_facing = unit.soldier_world_facings(n)
+		# Each keeps his own facing until his step turns it, so a man stopped dead keeps it.
+		for i in range(mini(n, own.size())):
+			if SoldierPursuitStep.chasing(unit, i) or unit.pulling_up(i):
+				unit._sim_soldier_facing[i] = own[i]
 	# A felled body rises on its own: decay its prone timer toward 0 each tick. Stamina
 	# follows the regiment's pace during the same pass (Unit.stamina_flow_per_s: regen at
 	# rest, neutral at a walk, a drain at a jog or sprint -- one reading per regiment per
@@ -1135,8 +1140,9 @@ static func _separate_same_unit(unit: Unit, n: int, target_slots: PackedVector2A
 ## rallied man pulling up (pull_up). The same pair pass as _separate_same_unit, with
 ## no slot to be settled on, so every living, unbroken pair closer than min_sep is pushed
 ## apart, and with the contact band on, so a pair still closing inside it has its closing
-## cancelled. `man_cap` is both the push at full overlap and the most this contact may change
-## one man's speed by: his own top pace, since two riders closing at a gallop must be parted
+## cancelled. `man_cap` is both the push at full overlap and the most the stopping of his closing
+## may change one man's speed by, each held to it apart, so the two together may reach twice it:
+## his own top pace, since two riders closing at a gallop must be parted
 ## at a gallop; the standoff's walking push (STANDOFF_MAX_SPEED) let a rider turning onto the
 ## runner his friend rode at close inside a quarter of a body. Returns the per-man
 ## velocities, applied to that tick's displacement only, as step() applies its own.

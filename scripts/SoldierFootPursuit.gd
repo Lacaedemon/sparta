@@ -10,10 +10,14 @@ extends RefCounted
 enum Mode { FOLLOW, SHORT }
 
 
-## Record that unit `u` stands in contact with its target `t` (Unit._fought_uids): the rout it may
-## later break off is one it has fought, not one that broke before it closed.
+## Record that unit `u` stands in contact with its target `t` itself (Unit._fought_uids), by the
+## pair's own contact range as Unit._refresh_enemy_contact measures it: the rout it may later break
+## off is one it has fought, not one that broke before it closed while `u` fought another.
 static func note_contact(u: Unit, t: Unit) -> void:
-	if t != null and u._in_enemy_contact and not u._fought_uids.has(t.uid):
+	if t == null or not u._in_enemy_contact or u._fought_uids.has(t.uid):
+		return
+	var c_dist: float = maxf(u.attack_range, t.attack_range) + u.RADIUS + t.RADIUS
+	if MeleeFrontLine.within_contact(u, t, c_dist, u.position.distance_squared_to(t.position)):
 		u._fought_uids.append(t.uid)
 
 

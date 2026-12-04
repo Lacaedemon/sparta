@@ -109,6 +109,19 @@ func test_a_running_man_presses_no_one() -> void:
 	assert_false(_pressed(ours), "a dead man presses no one")
 
 
+func test_a_cut_router_forcing_his_way_out_at_a_foe_presses_him() -> void:
+	var ours := _unit(0, AT)
+	ours.add_to_group("units")
+	var foe := _unit(1, AT + Vector2(0.5 * ours.soldier_reach(), 0))
+	foe.cornered = SoldierBreakOut.Mode.CUT
+	foe._sim_flight_dir = PackedVector2Array([Vector2.LEFT])   # forcing his way out, at our man
+	_routed_runs_last_tick(foe)
+	assert_true(_pressed(ours), "he strikes the man in his way, so that man is in the press")
+	foe._sim_flight_dir[0] = Vector2.RIGHT   # running away from him
+	_routed_runs_last_tick(foe)
+	assert_false(_pressed(ours), "a man who only runs presses no one")
+
+
 func test_the_fighting_men_buffers_survive_a_snapshot_and_answer_alike() -> void:
 	var ours := _unit(0, AT)
 	var foe := _unit(1, AT + Vector2(0.5 * ours.soldier_reach(), 0))

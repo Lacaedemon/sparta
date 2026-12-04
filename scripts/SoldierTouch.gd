@@ -2,9 +2,9 @@ class_name SoldierTouch
 extends RefCounted
 ## Which men's bodies touch an enemy body this tick: each close-tier man of every unit, whatever
 ## his unit's state or his place in it, is marked (Unit._sim_touching_foe) when an enemy body
-## lies within the two bodies' radii of his, a man running from a rout counting for no one. Battle
-## runs it once a tick before the bodies step, and SoldierPress reads the marks. A unit with no enemy body near its own skips the per-man look
-## (SoldierCornered.foes_near).
+## lies within the two bodies' radii of his, a routed man who only runs counting for no one. Battle
+## runs it once a tick before the bodies step, and SoldierPress reads the marks. A unit with no
+## enemy body near its own skips the per-man look (SoldierCornered.foes_near).
 
 ## The men of one frame, by team and cell: team -> {cell key -> PackedInt32Array of man ids}.
 static var _cells: Dictionary = {}
@@ -41,8 +41,8 @@ static func mark(units: Array) -> void:
 	_pos = PackedVector2Array()
 	_radius = PackedFloat32Array()
 	var foe_boxes: Array = TouchBoxes.foe_boxes(near, r_max)   # the broad phase
-	# File the living men who can touch a foe, by team and cell. A man running from a rout
-	# (Unit._sim_flight_dir) is filed for no one: his body brushing past holds no one in a fight.
+	# File the living men who can touch a foe, by team and cell. A routed man who only runs
+	# (SoldierBreakOut.fights) is filed for no one: his body brushing past holds no one in a fight.
 	for k in range(near.size()):
 		var u: Unit = near[k]
 		var by_cell: Dictionary = _cells.get_or_add(u.team, {})
@@ -51,10 +51,13 @@ static func mark(units: Array) -> void:
 		# TODO(#1996): a man is a runner by what he does, not by his regiment's state (the flight
 		# ways are kept only while his regiment routs).
 		var ways: PackedVector2Array = u._sim_flight_dir
+		var grown: Array[Rect2] = []
+		if not ways.is_empty() and u.cornered == SoldierBreakOut.Mode.CUT:
+			grown = GrownRock.grown_rock(u)
 		for i in range(u._sim_soldier_pos.size()):
 			var q: Vector2 = u._sim_soldier_pos[i]
 			if (i < hp.size() and hp[i] <= 0.0) or not TouchBoxes.near_any(q, foe_boxes[k]) \
-					or (i < ways.size() and ways[i] != Vector2.ZERO):
+					or (i < ways.size() and not SoldierBreakOut.fights(u, i, ways[i], grown)):
 				continue
 			var key: int = (floori(q.x / cell) << 32) ^ (floori(q.y / cell) & 0xFFFFFFFF)
 			var bucket: Variant = by_cell.get(key)

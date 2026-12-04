@@ -503,7 +503,7 @@ var _last_reshape_tick: int = -1
 var _last_reshape_widened: bool = false
 # Physics-frame stamp of the last near-quarter re-deal an order's re-square made
 # (_square_fold_for_order taking a quarter line off a fold not already at one), or of the last
-# re-forming where the men stand after a rout or a chase (_reform_where_men_stand), -1 for never.
+# re-forming where the men stand when a rout rallies (_reform_where_men_stand), -1 for never.
 # The re-deal swaps the grid's axes, so the men walk to a reshaped footprint as after a frontage
 # change; the demo state dump carries it so the defect scan judges that walk as a reshape's
 # transit. A fold already at a quarter (an exact quarter, or a drilled one) is re-dealt as before
@@ -11631,6 +11631,7 @@ func _fled_clear() -> bool:
 ## the record runs from its centre toward the refuge its men know (SoldierFlight.
 ## refuge_direction) at a pace that builds to flee_speed() at `accel`. Returns false once the
 ## step would leave retreat_bounds, after escaping.
+## TODO(#2019): the record's facing does not follow its flight, and a far rally keeps its old fold.
 func _far_flight(delta: float) -> bool:
 	_far_flee_pace = move_toward(_far_flee_pace, flee_speed(), accel * delta)
 	var next: Vector2 = position + SoldierFlight.refuge_direction(self, position) \
@@ -11730,9 +11731,9 @@ func _rally() -> void:
 ## Lay a rallied unit's grid out on where its men will stop (rally_stops): its centre on their
 ## centroid, and each man dealt from his own stopping point (_reform_where_men_stand, which reads
 ## the bodies, reads the stopping points in their place for the deal). Every man counts, and no
-## man waits on another: each then pulls up on his own (SoldierBodies.pull_up). A grid that would
-## lie on rock is drawn back toward where the men stand now until it is clear, as a move order's
-## destination is (OrderFootprint.clamp_destination), so no man is dealt a place inside the rock.
+## man waits on another: each then pulls up on his own (SoldierBodies.pull_up). A grid laid past the
+## field's edge is held on it (field_bounds), and a grid that would lie on rock is drawn back
+## toward where the men stand now until it is clear, as a move order's destination is (OrderFootprint.clamp_destination), so no man is dealt a place inside the rock.
 ## TODO(#1954): a unit that falls in on its own men, rather than on a grid laid while they still run.
 func _reform_where_men_will_stop() -> void:
 	var stops: PackedVector2Array = rally_stops()
@@ -11752,6 +11753,10 @@ func _reform_where_men_will_stop() -> void:
 	_reform_where_men_stand()
 	formation_slots(soldiers, false)   # a square or file-major deal is made now, from the stops
 	_sim_soldier_pos = here
+	# A rallied unit is a formed one, whose `position` stays on the field (field_bounds), as every
+	# formed unit's move holds it.
+	position.x = clampf(position.x, field_bounds.position.x, field_bounds.end.x)
+	position.y = clampf(position.y, field_bounds.position.y, field_bounds.end.y)
 	var field: PathField = PathField.active
 	if field != null and field.has_block_terrain():
 		var body: float = soldier_body_radius()

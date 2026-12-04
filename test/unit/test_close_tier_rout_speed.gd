@@ -442,6 +442,25 @@ func test_a_rallied_grid_is_not_laid_on_the_rock_its_men_ran_at() -> void:
 	assert_eq(on_rock, 0, "no man is dealt a place inside the rock")
 
 
+func test_a_rallied_grid_is_held_on_the_field() -> void:
+	var was: PathField = PathField.active
+	PathField.active = null
+	var u: Unit = Unit.new()
+	u.max_soldiers = 9
+	add_child_autofree(u)
+	u.seed_sim_soldiers()
+	u.field_bounds = Rect2(0, 0, 2000, 2000)
+	var speed: float = u.jog_speed * 4.0
+	u._sim_body_vel = PackedVector2Array()
+	for i in range(9):   # a line of men running east off the field's edge
+		u._sim_soldier_pos[i] = Vector2(1980.0, 600.0 + 20.0 * i)
+		u._sim_body_vel.push_back(Vector2(speed, 0))
+	assert_gt(u.rally_stops()[4].x, 2000.0, "setup: their runs carry them past the edge")
+	u._reform_where_men_will_stop()
+	PathField.active = was
+	assert_almost_eq(u.position.x, 2000.0, 0.01, "the rallied unit stands at the field's edge")
+
+
 func test_a_router_rounds_a_hill_in_its_way() -> void:
 	# A deep block routing north from directly south of the default map's hill: each man veers
 	# along the face he runs at (router_terrain_avoid) and goes round, so every man gets past it.

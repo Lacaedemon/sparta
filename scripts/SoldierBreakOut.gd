@@ -69,18 +69,25 @@ static func has_foe_to_strike(unit: Unit, i: int, way: Vector2, grown: Array[Rec
 	return false
 
 
-## The routed men of `unit` who stand cornered (their chosen way ZERO) strike the foes within their
-## reach, and under CUT so does a man running with a foe in his way, at a foe in his way only
+## Whether man `i` of routed `unit`, running along `way` (ZERO: standing), fights: he stands
+## cornered, or under CUT forces his way out with a foe in his way to strike (has_foe_to_strike;
+## `grown` as there). The men who fight strike (fight) and are fought: a foe beside one is in the
+## press (SoldierTouch, SoldierFightingMen.remember_routed).
+static func fights(unit: Unit, i: int, way: Vector2, grown: Array[Rect2]) -> bool:
+	return way == Vector2.ZERO or (unit.cornered == Mode.CUT and has_foe_to_strike(unit, i, way, grown))
+
+
+## The routed men of `unit` who fight (fights) strike: a man standing cornered at the foes within
+## his reach, and under CUT a man forcing his way out at a foe in his way only
 ## (SoldierMelee.resolve_men's sector), as a fighting rank does. Returns whether any man struck at
 ## a foe, so the caller arms the next blow's cooldown.
 static func fight(unit: Unit) -> bool:
 	var men := PackedInt32Array()
 	var ways := PackedVector2Array()
-	var cut: bool = unit.cornered == Mode.CUT
 	var grown: Array[Rect2] = GrownRock.grown_rock(unit)
 	for i in range(mini(unit._sim_flight_dir.size(), unit._sim_soldier_pos.size())):
 		var way: Vector2 = unit._sim_flight_dir[i]
-		if way == Vector2.ZERO or (cut and has_foe_to_strike(unit, i, way, grown)):
+		if fights(unit, i, way, grown):
 			men.push_back(i)
 			ways.push_back(way)
 	if men.is_empty():
