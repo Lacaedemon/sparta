@@ -7,22 +7,19 @@ extends RefCounted
 ## Pure, and a leaf.
 
 
-## The rotation of `a` onto `b` to read the grid by, with the `near` and `fill` distances under it
-## (index-aligned with `a` and `b`). Starts from `turn` (the least-squares fit); when that leaves
-## the grid unsettled (the larger of the two mean distances over `settle`), as men standing on the
-## wrong places do by dragging the fit off, the principal-axis rotation and its quarter turns are
-## tried and the most settled wins.
+## The `near` and `fill` distances (index-aligned with `a` and `b`) of the grid read at the most
+## settled of a few rotations of `a` onto `b`. Starts from `turn` (the least-squares fit); when that
+## leaves the grid unsettled (the larger of the two mean distances over `settle`), as men standing
+## on the wrong places do by dragging the fit off, the principal-axis rotation and its quarter turns
+## are tried and the most settled wins. The rotation itself is not returned: a grid that looks the
+## same a half or quarter turn round reads as well at either, so it names no way the men face.
 static func best(a: Array, b: Array, turn: float, settle: float) -> Dictionary:
-	var chosen: float = turn
 	var read: Dictionary = _read(a, b, turn)
 	if read["score"] > settle:
 		for k in range(4):
-			var candidate: float = _axis(b) - _axis(a) + k * PI * 0.5
-			var tried: Dictionary = _read(a, b, candidate)
+			var tried: Dictionary = _read(a, b, _axis(b) - _axis(a) + k * PI * 0.5)
 			if tried["score"] < read["score"]:
-				chosen = candidate
 				read = tried
-	read["turn"] = chosen
 	return read
 
 

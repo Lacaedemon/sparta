@@ -46,7 +46,7 @@ command -v jq >/dev/null 2>&1 || { echo "error: jq not found on PATH" >&2; exit 
 # A misspelt narrowing must not judge an empty catalog and call it clean.
 demo_catalog_check_selection "$ONLY_CLIPS"
 
-TOTAL=0; CLEAN=0; DEFECT=0; MALFORMED=0; NA=0; MISSING=0
+TOTAL=0; CLEAN=0; DEFECT=0; MALFORMED=0; NA=0; MISSING=0; WARNED=0
 PROBLEM_ROWS=""
 ALL_ROWS=""
 
@@ -88,11 +88,18 @@ for spec in "${DEMOS[@]}"; do
   elif [ "$status" = "clean" ]; then
     CLEAN=$((CLEAN + 1))
     verdict='clean'
+  elif ! printf '%s\n' "$status" | tr ',' '\n' | grep -qv '\[warn\]$'; then
+    # Every entry is a warning (a drill stalled at the clip's end, say): the clip passed, so
+    # SWEEP-SUMMARY counts it clean, but the report names it in its own bucket and row.
+    CLEAN=$((CLEAN + 1))
+    WARNED=$((WARNED + 1))
+    verdict="warning: $status"
   else
     DEFECT=$((DEFECT + 1))
     verdict="**defect**: $status"
   fi
 
+  # A warning still needs a reader's look, so its row lists here with the defects.
   if [ "$verdict" != "clean" ]; then
     PROBLEM_ROWS="$PROBLEM_ROWS| \`$NAME\` | \`$SOURCE\` | $verdict |
 "
@@ -115,6 +122,7 @@ fi
   fi
   printf '| bucket | clips |\n|---|---|\n'
   printf '| clean | %d |\n' "$CLEAN"
+  printf '| of them with a warning | %d |\n' "$WARNED"
   printf '| **defect** | %d |\n' "$DEFECT"
   printf '| **malformed declarations** | %d |\n' "$MALFORMED"
   printf '| not analyzable | %d |\n' "$NA"

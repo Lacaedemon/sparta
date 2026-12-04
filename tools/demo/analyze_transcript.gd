@@ -167,11 +167,19 @@ func _init() -> void:
 			# An exemption never hides: it prints in place of the verdict, with the reason
 			# the script had to state to claim it. STALE marks one the clip has outgrown.
 			var label: String = "PASS" if v["pass"] else "FAIL"
+			# A status reported without failing the clip (a drill stalled at its end, say).
+			if v["pass"] and bool(v.get("warn", false)):
+				label = "WARN"
 			if v.has("exempt"):
 				label = "STALE" if bool(v.get("stale_exempt", false)) else "EXEMPT"
-			print("%s uid%d %-20s worst=%s threshold=%s%s" % [
+			# misslotted also names the men it left out, walking to their places in a drill.
+			var walking_note: String = ""
+			if int(v.get("walking_max", 0)) > 0:
+				walking_note = " walking_max=%d walking_last=%d" % [int(v["walking_max"]),
+						int(v.get("walking_last", 0))]
+			print("%s uid%d %-20s worst=%s threshold=%s%s%s" % [
 					label, v["uid"], v["metric"],
-					str(v["worst"]), str(v["threshold"]),
+					str(v["worst"]), str(v["threshold"]), walking_note,
 					("  <- " + str(v["exempt"])) if v.has("exempt") else ""])
 		print("%d/%d verdicts passed" % [verdicts.size() - failed, verdicts.size()])
 	quit(0 if failed == 0 else 1)
