@@ -1,0 +1,105 @@
+extends GutTest
+## ManContact, and the contact and rally that read it (Unit._refresh_enemy_contact, Unit._can_rally):
+## read off where the men of both sides stand, not where the regiments' centres are.
+
+const AT := Vector2(500, 500)
+
+
+func _unit(team: int, at: Vector2, count: int = 1) -> Unit:
+	var u: Unit = Unit.new()
+	u.max_soldiers = count
+	add_child_autofree(u)
+	u.team = team
+	u.position = at
+	u.seed_sim_soldiers()
+	for i in range(count):
+		u._sim_soldier_pos[i] = at
+	return u
+
+
+func _contact(u: Unit) -> bool:
+	u._refresh_enemy_contact()
+	return u._in_enemy_contact
+
+
+func test_a_foe_man_within_the_longer_reach_puts_a_man_in_contact() -> void:
+	var ours := _unit(0, AT)
+	var foe := _unit(1, AT + Vector2(ours.soldier_reach() - 1.0, 0))
+	ManContact.mark([ours, foe])
+	assert_eq(int(ours._sim_in_reach[0]), ManContact.HELD, "a formed foe man in reach holds him")
+	assert_eq(int(foe._sim_in_reach[0]), ManContact.HELD, "and he the foe man")
+	assert_true(_contact(ours), "the unit is in contact while one of its men is")
+	foe._sim_soldier_pos[0] = AT + Vector2(ours.soldier_reach() + 1.0, 0)
+	ManContact.mark([ours, foe])
+	assert_eq(int(ours._sim_in_reach[0]), 0, "past the reach he is clear")
+	assert_false(_contact(ours), "and so is the unit")
+
+
+func test_the_foe_s_longer_weapon_reaches_a_man_whose_own_does_not() -> void:
+	var ours := _unit(0, AT)
+	var foe := _unit(1, AT + Vector2(50, 0))
+	ours.attack_range = 26.0
+	foe.attack_range = 48.0
+	ManContact.mark([ours, foe])
+	assert_eq(int(ours._sim_in_reach[0]), ManContact.HELD, "a spear point at 50 wu reaches a swordsman")
+
+
+func test_bodies_touching_are_in_contact_whatever_the_reach() -> void:
+	var ours := _unit(0, AT)
+	var foe := _unit(1, AT + Vector2(8.0, 0))
+	ours.attack_range = 1.0
+	foe.attack_range = 1.0
+	ManContact.mark([ours, foe])
+	assert_eq(int(ours._sim_in_reach[0]), ManContact.HELD, "two bodies within their radii touch")
+
+
+func test_a_dead_man_neither_holds_nor_is_held() -> void:
+	var ours := _unit(0, AT)
+	var foe := _unit(1, AT + Vector2(10, 0))
+	foe._sim_soldier_hp[0] = 0.0
+	ManContact.mark([ours, foe])
+	assert_eq(int(ours._sim_in_reach[0]), 0, "a fallen foe holds no one")
+	assert_eq(int(foe._sim_in_reach[0]), 0, "and no one holds him")
+
+
+func test_men_clear_of_every_foe_man_are_out_of_contact_however_close_the_centres() -> void:
+	# A split rout: its centre stands among the foe's while each of its men is clear of them.
+	var ours := _unit(0, AT, 2)
+	ours._sim_soldier_pos[0] = AT + Vector2(-200, 0)
+	ours._sim_soldier_pos[1] = AT + Vector2(200, 0)
+	var foe := _unit(1, AT + Vector2(0, 20))
+	ManContact.mark([ours, foe])
+	assert_false(_contact(ours), "no man of it is in reach")
+	assert_true(ours._can_rally(), "so nothing holds its rally")
+
+
+func test_a_routed_foe_s_man_is_contact_but_does_not_hold_a_rally() -> void:
+	var ours := _unit(0, AT)
+	var foe := _unit(1, AT + Vector2(10, 0))
+	foe.state = Unit.State.ROUTING
+	ManContact.mark([ours, foe])
+	assert_eq(int(ours._sim_in_reach[0]), ManContact.IN_REACH, "a running man is in reach")
+	assert_true(_contact(ours), "his body is still contact")
+	assert_true(ours._can_rally(), "but he holds no one from rallying")
+	foe.state = Unit.State.IDLE
+	ManContact.mark([ours, foe])
+	assert_false(ours._can_rally(), "a formed foe man in reach does")
+
+
+func test_a_pair_with_no_men_to_read_is_measured_between_the_regiments() -> void:
+	var ours := _unit(0, AT)
+	var foe := _unit(1, AT + Vector2(30, 0))
+	foe._sim_soldier_pos = PackedVector2Array()
+	ManContact.mark([ours, foe])
+	assert_true(ours._sim_in_reach.is_empty(), "no foe man to stand in reach of")
+	assert_true(_contact(ours), "the regiments' own range still reads the menless foe")
+	assert_false(ours._can_rally(), "and it holds the rally within RALLY_CONTACT_RADIUS")
+
+
+func test_marks_are_cleared_each_time() -> void:
+	var ours := _unit(0, AT)
+	var foe := _unit(1, AT + Vector2(10, 0))
+	ManContact.mark([ours, foe])
+	ManContact.mark([ours])
+	assert_true(ours._sim_in_reach.is_empty(), "with no foe on the field no man is marked")
+	assert_false(_contact(ours), "and the unit is out of contact")
