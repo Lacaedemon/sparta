@@ -4047,8 +4047,9 @@ func _pursuit_stance() -> bool:
 ## command a step through a body that is already in physical contact. Returns
 ## Vector2.ZERO when `dir` is fully into contact. `dir` is a unit vector;
 ## the leftover's length is the remaining (tangential) fraction, 0..1.
-## Matches _refresh_enemy_contact's range (`maxf` of both reaches + both RADII +
-## MeleeFrontLine.contact_extension, tested through MeleeFrontLine.within_contact).
+## Measured between the regiments (`maxf` of both reaches + both RADII +
+## MeleeFrontLine.contact_extension, tested through MeleeFrontLine.within_contact), the range
+## _refresh_enemy_contact keeps only for a pair with no men to read.
 func _yield_step_away_from_contact(dir: Vector2) -> Vector2:
 	if not is_inside_tree():
 		return dir
