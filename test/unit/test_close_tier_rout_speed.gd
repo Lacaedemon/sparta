@@ -380,25 +380,66 @@ func test_a_rallied_unit_re_forms_at_once_and_each_man_pulls_up_on_his_own() -> 
 			+ " brake (worst %.1f wu/s^2, brake %.1f)" % [worst_drop * 60.0, brake])
 
 
-func test_a_man_running_at_rock_or_the_field_edge_stops_against_it_not_beyond() -> void:
+func test_a_man_running_at_rock_stops_against_it_or_slides_along_it() -> void:
 	var was: PathField = PathField.active
 	var field := PathField.new(Rect2(0, 0, 2000, 2000))
-	field.block_rect(Rect2(500, 300, 200, 100))   # rock across the run of the first man
+	field.block_rect(Rect2(500, 300, 400, 100))   # rock across the runs of the first two men
 	PathField.active = field
 	var u: Unit = Unit.new()
-	u.max_soldiers = 3
+	u.max_soldiers = 4
 	add_child_autofree(u)
 	u.seed_sim_soldiers()
-	u._sim_soldier_pos = PackedVector2Array([Vector2(600, 600), Vector2(1950, 1000),
-			Vector2(1000, 1000)])
-	var run := Vector2(0, -u.jog_speed * 4.0)
-	u._sim_body_vel = PackedVector2Array([run, Vector2(u.jog_speed * 4.0, 0), run])
+	u._sim_soldier_pos = PackedVector2Array([Vector2(600, 600), Vector2(520, 600),
+			Vector2(1950, 1000), Vector2(1000, 1000)])
+	var speed: float = u.jog_speed * 4.0
+	var up := Vector2(0, -speed)
+	var slant := Vector2(speed, -speed) / sqrt(2.0)   # at the rock's face at 45 degrees
+	u._sim_body_vel = PackedVector2Array([up, slant, Vector2(speed, 0), up])
 	var stops: PackedVector2Array = u.rally_stops()
 	PathField.active = was
 	var r: float = u.soldier_body_radius()
-	assert_lt(stops[2].y, 400.0 - r, "setup: in the open a man's run carries him past the rock's line")
-	assert_almost_eq(stops[0].y, 400.0 + r, 0.01, "the man running at the rock stops against it")
-	assert_almost_eq(stops[1].x, 2000.0, 0.01, "the man running off the field stops at its edge")
+	var face: float = 400.0 + r
+	var a: float = maxf(SoldierBodies.body_brake_accel_for(u), u.decel)
+	assert_lt(stops[3].y, 400.0 - r, "setup: in the open a man's run carries him past the rock's line")
+	assert_almost_eq(stops[0].y, face, 0.01, "the man running straight at the rock stops against it")
+	assert_almost_eq(stops[0].x, 600.0, 0.01, "with nothing of his run along its face")
+	# The slanting man meets the face after running d; he keeps the speed along it and brakes.
+	var d: float = (600.0 - face) * sqrt(2.0)
+	var v_sq: float = speed * speed - 2.0 * a * d   # his speed squared at the face
+	var slide: float = 0.5 * v_sq / (2.0 * a)   # half of it is along the face
+	assert_gt(v_sq, 0.0, "setup: he is still running when he meets the face")
+	assert_almost_eq(stops[1].y, face, 0.01, "the slanting man ends against the face")
+	assert_almost_eq(stops[1].x, 520.0 + d / sqrt(2.0) + slide, 0.01,
+			"having slid on along it, braking, as far as the speed along it carries him")
+	assert_almost_eq(stops[2].x, 1950.0 + speed * speed / (2.0 * a), 0.01,
+			"a man running off the field stops where his run ends: nothing holds him at its edge")
+
+
+func test_a_rallied_grid_is_not_laid_on_the_rock_its_men_ran_at() -> void:
+	var was: PathField = PathField.active
+	var field := PathField.new(Rect2(0, 0, 2000, 2000))
+	field.block_rect(Rect2(300, 300, 800, 100))
+	PathField.active = field
+	var u: Unit = Unit.new()
+	u.max_soldiers = 9
+	add_child_autofree(u)
+	u.seed_sim_soldiers()
+	u.facing = Vector2.UP
+	var speed: float = u.jog_speed * 4.0
+	u._sim_body_vel = PackedVector2Array()
+	for i in range(9):   # a line of men running up at the rock's face
+		u._sim_soldier_pos[i] = Vector2(600.0 + 20.0 * i, 700.0)
+		u._sim_body_vel.push_back(Vector2(0, -speed))
+	var stops: PackedVector2Array = u.rally_stops()
+	assert_almost_eq(stops[4].y, 400.0 + u.soldier_body_radius(), 0.01,
+			"setup: the men all stop against the face")
+	u._reform_where_men_will_stop()
+	var on_rock: int = 0
+	for s in u.soldier_world_slots(u.soldiers):
+		if PathField.inside_any_rect(s, field.block_rects()):
+			on_rock += 1
+	PathField.active = was
+	assert_eq(on_rock, 0, "no man is dealt a place inside the rock")
 
 
 func test_a_router_rounds_a_hill_in_its_way() -> void:

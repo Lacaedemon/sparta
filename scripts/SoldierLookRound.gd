@@ -63,9 +63,41 @@ static func _clear(pos: Vector2, way: Vector2, sight: float, grown: Array[Rect2]
 	return t
 
 
-## How far along the run `run` from `pos`, as a fraction of it, the first grown rock lies (1: none).
-static func clear_along(pos: Vector2, run: Vector2, grown: Array[Rect2]) -> float:
-	return _clear(pos, run, 1.0, grown)
+## Where a man at `pos` comes to rest whose braking run, unchecked, is `run` (v^2 / (2 a) along his
+## velocity). On meeting grown rock his velocity into its face is taken off and he slides on along
+## it at the rest, braking at the same rate: at contact a fraction `t` along the run he has
+## (1 - t) of its length left at full speed, and a slide at the cosine `c` of the face's angle to
+## the run carries c^2 of that, along the face, up to any rock ahead of it there.
+static func run_stop(pos: Vector2, run: Vector2, grown: Array[Rect2]) -> Vector2:
+	var t: float = 1.0
+	var hit := Rect2()
+	for g in grown:
+		var e: float = open_entry(pos, pos + run, g)
+		if e < t:
+			t = e
+			hit = g
+	if t >= 1.0:
+		return pos + run
+	var contact: Vector2 = pos + run * t
+	var n: Vector2 = _face_normal(contact, hit)
+	var rest: Vector2 = run * (1.0 - t)
+	var along: Vector2 = rest - n * rest.dot(n)
+	if rest.length_squared() <= 0.0 or along.length_squared() <= 0.0:
+		return contact
+	var slide: Vector2 = along * (along.length() / rest.length())
+	return contact + slide * _clear(contact, slide, 1.0, grown)
+
+
+## The outward normal of the face of `rect` that `p`, on its edge, lies on: the nearest face.
+static func _face_normal(p: Vector2, rect: Rect2) -> Vector2:
+	var faces: Array[Vector2] = [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]
+	var gaps: Array[float] = [absf(p.x - rect.position.x), absf(p.x - rect.end.x),
+			absf(p.y - rect.position.y), absf(p.y - rect.end.y)]
+	var best: int = 0
+	for k in range(1, 4):
+		if gaps[k] < gaps[best]:
+			best = k
+	return faces[best]
 
 
 ## Whether grown rock lies between `a` and `b`: the segment enters the inside of one of `grown`.

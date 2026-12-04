@@ -11728,7 +11728,9 @@ func _rally() -> void:
 ## Lay a rallied unit's grid out on where its men will stop (rally_stops): its centre on their
 ## centroid, and each man dealt from his own stopping point (_reform_where_men_stand, which reads
 ## the bodies, reads the stopping points in their place for the deal). Every man counts, and no
-## man waits on another: each then pulls up on his own (SoldierBodies.pull_up).
+## man waits on another: each then pulls up on his own (SoldierBodies.pull_up). A grid that would
+## lie on rock is drawn back toward where the men stand now until it is clear, as a move order's
+## destination is (OrderFootprint.clamp_destination), so no man is dealt a place inside the rock.
 ## TODO(#1954): a unit that falls in on its own men, rather than on a grid laid while they still run.
 func _reform_where_men_will_stop() -> void:
 	var stops: PackedVector2Array = rally_stops()
@@ -11736,6 +11738,10 @@ func _reform_where_men_will_stop() -> void:
 		_reform_where_men_stand()
 		return
 	var here: PackedVector2Array = _sim_soldier_pos
+	var now := Vector2.ZERO
+	for p in here:
+		now += p
+	now /= float(maxi(1, here.size()))
 	_sim_soldier_pos = stops
 	var centre := Vector2.ZERO
 	for p in stops:
@@ -11744,13 +11750,19 @@ func _reform_where_men_will_stop() -> void:
 	_reform_where_men_stand()
 	formation_slots(soldiers, false)   # a square or file-major deal is made now, from the stops
 	_sim_soldier_pos = here
+	var field: PathField = PathField.active
+	if field != null and field.has_block_terrain():
+		var body: float = soldier_body_radius()
+		position = OrderFootprint.clamp_destination(field, now, position,
+				facing.rotated(PI * 0.5), _formation_local_half_extents() + Vector2(body, body),
+				order_clear_step, order_clear_tolerance)
 
 
 ## Where each man will come to rest running on along his velocity at his braking rate
 ## (SoldierBodies.body_brake_accel_for or decel, the faster): v^2 / (2 a) ahead of him, or where
 ## he stands when he is already under a jog, whom the pull-up leaves at once. A man whose run meets
-## rock stops against it, and one whose run leaves the field at its edge, as the body guard holds
-## him there (SoldierBodies._keep_out_of_terrain).
+## rock slides on along its face, braking, as the body guard leaves him only the part of his
+## velocity along it (SoldierLookRound.run_stop).
 func rally_stops() -> PackedVector2Array:
 	var out := PackedVector2Array()
 	var rate: float = maxf(SoldierBodies.body_brake_accel_for(self), decel)
@@ -11769,12 +11781,7 @@ func rally_stops() -> PackedVector2Array:
 		if speed_sq <= jog_sq:
 			out[i] = at
 			continue
-		var run: Vector2 = v * (sqrt(speed_sq) / (2.0 * rate))
-		var stop: Vector2 = at + run * SoldierLookRound.clear_along(at, run, grown)
-		if field != null:
-			var b: Rect2 = field.field_bounds()
-			stop = Vector2(clampf(stop.x, b.position.x, b.end.x), clampf(stop.y, b.position.y, b.end.y))
-		out[i] = stop
+		out[i] = SoldierLookRound.run_stop(at, v * (sqrt(speed_sq) / (2.0 * rate)), grown)
 	return out
 
 
