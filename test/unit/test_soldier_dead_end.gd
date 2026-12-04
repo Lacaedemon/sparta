@@ -53,15 +53,20 @@ func _advance(n: int) -> void:
 		await get_tree().physics_frame
 
 
+## Whether every man of `router`, routed in the U, gets out of it alive. A unit gone from the field
+## or with no men left (dead, or moved to the far tier) has not been seen to get away.
 func _gets_away(router: Unit) -> bool:
+	var men: int = router._sim_soldier_pos.size()
+	if men == 0:
+		return false
 	router.rally_morale_threshold = 1000.0
 	router.rout_time = 1000.0
 	router.morale = 0.0
 	router._rout()
 	for _t in range(WATCH_TICKS):
 		await _advance(1)
-		if not is_instance_valid(router) or router._sim_soldier_pos.is_empty():
-			return true
+		if not is_instance_valid(router) or router._sim_soldier_pos.size() != men:
+			return false
 		var inside := false
 		for p in router._sim_soldier_pos:
 			if POCKET.has_point(p):
@@ -102,7 +107,8 @@ func test_a_man_boxed_by_rock_alone_is_not_cornered() -> void:
 
 func test_a_unit_routed_in_a_dead_end_with_no_foe_in_sight_gets_away() -> void:
 	SoldierFlight.perceive_threats = false
-	var pair: Array = await _spawn(Vector2(1500, 1290))
+	# As near as the distant foe below, so the router is spawned at the close tier with its men.
+	var pair: Array = await _spawn(Vector2(1150, 1600))
 	assert_true(await _gets_away(pair[0]), "its men back out of the U and away")
 
 

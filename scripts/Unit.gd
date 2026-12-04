@@ -1893,11 +1893,14 @@ var _struck_frame: int = -1
 var _fighting_men: PackedInt32Array = PackedInt32Array()
 var _fighting_men_prev: PackedInt32Array = PackedInt32Array()
 var _fighting_tick: int = -1
-# The engaged front this unit stood in as the units began to act on physics frame _front_frame
-# (SoldierFightingMen.note_fronts), with the men reaped since dropped (forget_man): the pick
-# SoldierFightingMen.remember saves.
+# The engaged front read at the start of battle tick _front_tick's soldier tick
+# (SoldierFightingMen.note_fronts), over _front_count men: the front its melee strikes with that
+# tick (engaged_soldier_indices returns it while no man has fallen), with the men reaped since
+# dropped (forget_man), and the pick SoldierFightingMen.remember saves. Snapshot state, so a run
+# restored between the soldier tick and the units' ticks strikes and saves the same men.
 var _front_at_act: PackedInt32Array = PackedInt32Array()
-var _front_frame: int = -1
+var _front_count: int = -1
+var _front_tick: int = -1
 # Per man, 1 while he still pulls up from his flight after a rally, index-aligned with the bodies
 # (SoldierBodies.pull_up): he slows along his own run at his braking rate until his own speed is
 # under a jog, and from then walks to his place. Filled by _rally for a close-tier unit, emptied by
@@ -2053,10 +2056,12 @@ func _physics_process(delta: float) -> void:
 		# A cornered man strikes at his unit's own cadence (SoldierBreakOut.fight).
 		_attack_cd = maxf(0.0, _attack_cd - delta)
 		var fight_t0: int = Time.get_ticks_usec()
+		# Its men who fight this tick, for next tick's press: read before they strike, so a man who
+		# cuts down the foe in his way is saved as fighting on the tick he did it.
+		SoldierFightingMen.remember_routed(self)
 		if _attack_cd <= 0.0 and SoldierBreakOut.fight(self):
 			_start_attack_cd(melee_attack_interval())
 		SoldierFlight.work_usec += Time.get_ticks_usec() - fight_t0
-		SoldierFightingMen.remember_routed(self)   # its cornered men, for next tick's press
 		# A far-tier router is billed at the pace it carried into this tick, as a close-tier
 		# router's men are (SoldierBodies.step), so a rally on this tick does not drop the bill.
 		_tick_far_stamina(delta)
@@ -10212,8 +10217,12 @@ var _engaged_target_soldier_count: int = -1
 func engaged_soldier_indices(count: int, use_cache: bool = true) -> PackedInt32Array:
 	if not use_cache:
 		return _compute_engaged_soldier_indices(count)
-	var frame: int = Engine.get_physics_frames()
 	var engaged: bool = is_engaged()
+	# The front noted at this battle tick's soldier tick, while no man has fallen since: the one
+	# its melee strikes with, restored with the unit by a seek.
+	if engaged and _front_tick == SoldierFlight.tick and _front_count == count:
+		return _front_at_act
+	var frame: int = Engine.get_physics_frames()
 	if _engaged_indices_cache_frame == frame and _engaged_indices_cache_count == count \
 			and _engaged_indices_cache_engaged == engaged:
 		return _engaged_indices_cache
@@ -12668,6 +12677,8 @@ func to_snapshot_dict() -> Dictionary:
 		"far_flee_pace": _far_flee_pace, "sim_pulling_up": _sim_pulling_up.duplicate(),
 		"fought_uids": _fought_uids.duplicate(), "fighting_men": _fighting_men.duplicate(),
 		"fighting_men_prev": _fighting_men_prev.duplicate(), "fighting_tick": _fighting_tick,
+		"front_at_act": _front_at_act.duplicate(), "front_count": _front_count,
+		"front_tick": _front_tick,
 		"sim_flight_dir": _sim_flight_dir.duplicate(),
 		"sim_chase_dir": _sim_chase_dir.duplicate(),
 		"body_march_ff_prev": _body_march_ff_prev, "body_march_orderly": _body_march_orderly,
@@ -12958,6 +12969,9 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	_fighting_men = PackedInt32Array(d.get("fighting_men", PackedInt32Array()))
 	_fighting_men_prev = PackedInt32Array(d.get("fighting_men_prev", PackedInt32Array()))
 	_fighting_tick = int(d.get("fighting_tick", -1))
+	_front_at_act = PackedInt32Array(d.get("front_at_act", PackedInt32Array()))
+	_front_count = int(d.get("front_count", -1))
+	_front_tick = int(d.get("front_tick", -1))
 	_sim_flight_dir = PackedVector2Array(d.get("sim_flight_dir", PackedVector2Array()))
 	_sim_chase_dir = PackedVector2Array(d.get("sim_chase_dir", PackedVector2Array()))
 	_body_march_ff_prev = d.get("body_march_ff_prev", _body_march_ff_prev)

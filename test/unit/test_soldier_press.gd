@@ -109,6 +109,23 @@ func test_a_running_man_presses_no_one() -> void:
 	assert_false(_pressed(ours), "a dead man presses no one")
 
 
+func test_a_cut_router_who_cuts_down_the_foe_in_his_way_is_saved_as_fighting() -> void:
+	var ours := _unit(0, AT)
+	ours.add_to_group("units")
+	ours._sim_soldier_hp[0] = 0.001   # one blow fells him
+	var foe := _unit(1, AT + Vector2(0.5 * ours.soldier_reach(), 0))
+	foe._rout()
+	foe.cornered = SoldierBreakOut.Mode.CUT
+	foe._sim_flight_dir = PackedVector2Array([Vector2.LEFT])   # forcing his way out, at our man
+	for _blow in range(60):   # his own ticks, each with a blow due, until one lands
+		foe._attack_cd = 0.0
+		foe._physics_process(1.0 / 60.0)   # he strikes, and his fighting men are saved
+		if ours._sim_soldier_pos.is_empty():
+			break
+	assert_true(ours._sim_soldier_pos.is_empty(), "setup: his blow cut our man down")
+	assert_eq(foe._fighting_men, PackedInt32Array([0]), "he fought on the tick he cut him down")
+
+
 func test_a_cut_router_forcing_his_way_out_at_a_foe_presses_him() -> void:
 	var ours := _unit(0, AT)
 	ours.add_to_group("units")
@@ -200,19 +217,22 @@ func _deep_engaged() -> Unit:
 	return u
 
 
-func test_a_seek_to_the_start_of_the_units_tick_saves_the_same_men() -> void:
+func test_the_front_noted_at_the_soldier_tick_is_struck_with_and_saved_after_a_seek() -> void:
 	var played := _deep_engaged()
-	var restored := _deep_engaged()
-	# The soldier tick read its front; a restore has no cache.
-	assert_lt(played.engaged_soldier_indices(8).size(), 8, "setup: men stand behind the front")
-	for u in [played, restored]:
-		SoldierFightingMen.note_fronts([u])
-		u._sim_soldier_hp[0] = 0.0
-		SoldierMelee.reap(u, null)   # a foe earlier in tree order cuts man 0 down
+	SoldierFightingMen.note_fronts([played])   # the soldier tick, before the bodies step
+	var front: PackedInt32Array = played._front_at_act.duplicate()
+	assert_lt(front.size(), 8, "setup: men stand behind the front")
+	var rear: int = 7
+	assert_false(front.has(rear), "setup: the last man stands behind it")
+	played._sim_soldier_pos[rear] = played._sim_soldier_pos[front[0]]   # the step jostles him up
+	var restored := _deep_engaged()   # a seek restores it here, its read caches empty
+	restored.apply_snapshot_dict(played.to_snapshot_dict())
+	assert_ne(restored.engaged_soldier_indices(8, false), front, "setup: a fresh read differs")
+	for u: Unit in [played, restored]:
+		assert_eq(u.engaged_soldier_indices(8), front, "its melee strikes with the noted front")
 		SoldierFightingMen.remember(u)
-	assert_false(played._fighting_men.is_empty(), "setup: it saved a front")
-	assert_eq(restored._fighting_men, played._fighting_men,
-			"the run restored where the units begin to act saves the men the played run saved")
+	assert_eq(played._fighting_men, front, "and saves the men who struck, not the man jostled up")
+	assert_eq(restored._fighting_men, front, "as the restored unit does")
 
 
 func test_reap_shifts_both_fighting_men_buffers_with_the_bodies() -> void:

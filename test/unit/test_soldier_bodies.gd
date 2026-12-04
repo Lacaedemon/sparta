@@ -820,10 +820,8 @@ func _standoff_push_on_first_of_pair(d: float, v0: Vector2, v1: Vector2,
 		foe._fighting_tick = SoldierFlight.tick - 1   # as though on the battle tick before this one
 		if foe_running:
 			foe._sim_flight_dir = PackedVector2Array([Vector2.UP])
-		elif foe_gap <= u.soldier_body_radius() + foe.soldier_body_radius():
-			# The pair stands at the origin, within a body of each other, against the foe's body (as
-			# SoldierTouch marks them; a running man's body is marked for no one).
-			u._sim_touching_foe = PackedByteArray([1, 1])
+		elif foe_state == Unit.State.ROUTING:
+			foe._sim_flight_dir = PackedVector2Array([Vector2.ZERO])   # standing to fight
 		if foe_aimed_at:
 			u.target_enemy = foe
 	if holding:
@@ -835,6 +833,8 @@ func _standoff_push_on_first_of_pair(d: float, v0: Vector2, v1: Vector2,
 	u._sim_soldier_pos[1] = Vector2(d, 0.0)
 	u._sim_body_vel[0] = v0
 	u._sim_body_vel[1] = v1
+	if foe != null:
+		SoldierTouch.mark([u, foe])   # which of the pair's bodies touch the foe's (none: a runner's)
 	var target_slots: PackedVector2Array = u.soldier_world_slots(u.soldiers)
 	var is_engaged := PackedByteArray()
 	is_engaged.resize(2)

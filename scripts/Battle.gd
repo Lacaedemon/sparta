@@ -1924,9 +1924,6 @@ func _physics_process(delta: float) -> void:
 	if Replay.mode == Replay.Mode.PLAYBACK and _snapshot_cache.should_snapshot(_tick) \
 			and not _snapshot_cache.has(_tick):
 		_snapshot_cache.store(_tick, capture_snapshot())
-	# The front each engaged unit stands in as the units begin to act, for the men it saves as
-	# fighting (SoldierFightingMen.remember); a restore of the snapshot above resumes from here.
-	SoldierFightingMen.note_fronts(get_tree().get_nodes_in_group("units"))
 
 	# Rebuild the shared spatial hash once per tick, before the Units process, so
 	# every unit's _separate() this frame queries a current grid (O(n) bucketing
@@ -2448,6 +2445,8 @@ func _on_soldier_tick() -> void:
 	# Ticks run, this one included: set first, so the press below reads the men who fought on
 	# the tick just run, and a seek (which rewinds _tick) rewinds it before anything reads it.
 	SoldierFlight.tick = _tick + 1
+	# The front each engaged unit's melee strikes with this tick, and saves as fighting.
+	SoldierFightingMen.note_fronts(units)
 	BodyStep.hold()   # reads of other units through seen_bodies/seen_position hold until step end
 	SoldierTouch.mark(units)   # which men's bodies touch a foe, for SoldierPress
 	SoldierPress.prepare(units)   # the men who fought last tick, filed before the bodies step

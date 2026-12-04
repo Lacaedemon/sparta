@@ -47,13 +47,18 @@ static func look_round(unit: Unit, n: int) -> void:
 
 ## The way rider `i` rides: at the nearest running man he sees (ManPerception's routed-only
 ## look), when `any` or when that man is of the unit his order attacks (uid `quarry`); ZERO when
-## he sees none, or the nearest runner he sees is of another unit.
+## he sees none, or the nearest runner he sees is of another unit. Level with the runner he rides
+## on the way he faces, so he is not read as having lost him.
+## TODO(#2020): under an order he gives up his quarry's runners when another unit's is nearer.
 static func _look(unit: Unit, i: int, frame: int, quarry: int, any: bool) -> Vector2:
 	var seen: Dictionary = SoldierFlight.perceived(unit, i, frame, true)
 	var foe: Unit = seen["nearest_unit"]
 	if foe == null or not (any or foe.uid == quarry):
 		return Vector2.ZERO
-	return (foe.seen_bodies()[seen["nearest_index"]] - unit._sim_soldier_pos[i]).normalized()
+	var way: Vector2 = foe.seen_bodies()[seen["nearest_index"]] - unit._sim_soldier_pos[i]
+	if way == Vector2.ZERO and i < unit._sim_soldier_facing.size():
+		way = unit._sim_soldier_facing[i]
+	return way.normalized()
 
 
 ## The uid of the unit `unit`'s order attacks (Order.Type.ATTACK), or -1: read off the order, not

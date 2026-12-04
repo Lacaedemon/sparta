@@ -11,29 +11,29 @@ extends RefCounted
 ## pick; the copy saved on the tick before moves to the second buffer. The unit calls it at the end
 ## of its own tick. A man fights while his unit is engaged and he stands in its engaged front
 ## (Unit.engaged_soldier_indices): that is what a foe beside him sees (SoldierPress). So the pick
-## is the front the unit stood in as the units began to act this frame (note_fronts), less the men
-## reaped since, as forget_man drops them: a reap before or after this call leaves the same men,
-## and no man left is promoted into a dead man's place. A unit that closed later in the frame
-## reads its engaged front now, over the men left alive where they stand.
+## is the front noted at this tick's soldier tick (note_fronts), the one its melee strikes with,
+## less the men reaped since, as forget_man drops them: a reap before or after this call leaves the
+## same men, and no man left is promoted into a dead man's place. A unit that closed after the
+## soldier tick saves the front its melee read this frame (the frame's cached read).
 static func remember(unit: Unit) -> void:
 	_turn_over(unit)
 	var n: int = unit._sim_soldier_pos.size()
-	if unit._front_frame == Engine.get_physics_frames():
+	if unit._front_tick == SoldierFlight.tick:
 		unit._fighting_men = unit._front_at_act.duplicate()
 	elif unit.is_engaged() and n > 0:
-		unit._fighting_men = unit.engaged_soldier_indices(n, false)
+		unit._fighting_men = unit.engaged_soldier_indices(n).duplicate()
 	else:
 		unit._fighting_men = PackedInt32Array()
 
 
 ## Save the men of routed `unit` who fight on this battle tick (SoldierBreakOut.fights): each
 ## standing cornered, and under CUT each forcing his way out with a foe in his way. A man who only
-## runs fights no one. The router calls it at the end of its own tick, as remember.
-## TODO(#1996): a man is a runner by what he does (running, not fighting), which a foe sees, not by
-## his own chosen way. Under CUT whether he has a foe in his way is read here off the foes' bodies
-## as they stand at the end of the router's own tick, so a foe reaped earlier in the tick, or one
-## whose unit has already stepped, changes the pick with the order the units run in; the look,
-## while the bodies stand still, is where he would decide it.
+## runs fights no one. The router calls it in its own tick before its men strike, so one who cuts
+## down the foe in his way is saved as fighting on that tick.
+## TODO(#1996): a man is a runner by what he does, which a foe sees, not by his own chosen way.
+## Under CUT whether he has a foe in his way is read here off the foes' bodies as they stand in the
+## router's own tick, so a foe reaped earlier in the tick, or one whose unit has already stepped,
+## changes the pick with the order the units run in; he would decide it in the look, bodies still.
 static func remember_routed(unit: Unit) -> void:
 	_turn_over(unit)
 	var men := PackedInt32Array()
@@ -67,27 +67,29 @@ static func last_tick(unit: Unit) -> PackedInt32Array:
 	return PackedInt32Array()
 
 
-## Drop man `i` of `unit`, reaped out of its arrays, from both saved picks, and shift the men
-## after him down one to their new indices, and from the front noted this frame (note_fronts).
+## Drop man `i` of `unit`, reaped out of its arrays, from both saved picks and from the front noted
+## this tick (note_fronts), and shift the men after him down one to their new indices.
 static func forget_man(unit: Unit, i: int) -> void:
 	unit._fighting_men = _without(unit._fighting_men, i)
 	unit._fighting_men_prev = _without(unit._fighting_men_prev, i)
-	if unit._front_frame == Engine.get_physics_frames():
+	if unit._front_tick == SoldierFlight.tick:
 		unit._front_at_act = _without(unit._front_at_act, i)
 
 
-## Note each engaged unit's front as the units begin to act this frame (Battle._physics_process,
-## before the orders, the far-tier combat and the units' own ticks), read afresh over the men where
-## they stand rather than from the frame's cache: a seek restores units at this point with that
-## cache empty, so a cached read would give a restored run other men than the run it replays.
+## Note each engaged unit's front at the start of this battle tick's soldier tick
+## (Battle._on_soldier_tick, before the bodies step), which its melee strikes with
+## (Unit.engaged_soldier_indices returns it while no man has fallen). Snapshot state, so a seek
+## between the soldier tick and the units' ticks strikes and saves the men its run did.
 static func note_fronts(units: Array) -> void:
-	var frame: int = Engine.get_physics_frames()
 	for node in units:
-		var u: Unit = node
+		var u: Unit = node as Unit
+		if u == null or u.state == Unit.State.DEAD:
+			continue
 		var n: int = u._sim_soldier_pos.size()
 		if u.is_engaged() and n > 0:
-			u._front_at_act = u.engaged_soldier_indices(n, false)
-			u._front_frame = frame
+			u._front_at_act = u.engaged_soldier_indices(n)
+			u._front_count = n
+			u._front_tick = SoldierFlight.tick
 
 
 static func _without(men: PackedInt32Array, i: int) -> PackedInt32Array:
