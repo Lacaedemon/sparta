@@ -50,14 +50,14 @@ static func mark(units: Array) -> void:
 		var hp: PackedFloat32Array = u._sim_soldier_hp
 		# TODO(#1996): a man is a runner by what he does, not by his regiment's state (the flight
 		# ways are kept only while his regiment routs).
-		var ways: PackedVector2Array = u._sim_flight_dir
-		var grown: Array[Rect2] = []
-		if not ways.is_empty() and u.cornered == SoldierBreakOut.Mode.CUT:
-			grown = GrownRock.grown_rock(u)
+		# A man just routed has chosen no way yet and runs for his refuge (SoldierFlight.way_of).
+		var runs: bool = u.state == Unit.State.ROUTING or not u._sim_flight_dir.is_empty()
+		var grown: Array[Rect2] = GrownRock.grown_rock(u) \
+				if runs and u.cornered == SoldierBreakOut.Mode.CUT else ([] as Array[Rect2])
 		for i in range(u._sim_soldier_pos.size()):
 			var q: Vector2 = u._sim_soldier_pos[i]
 			if (i < hp.size() and hp[i] <= 0.0) or not TouchBoxes.near_any(q, foe_boxes[k]) \
-					or (i < ways.size() and not SoldierBreakOut.fights(u, i, ways[i], grown)):
+					or (runs and not SoldierBreakOut.fights(u, i, SoldierFlight.way_of(u, i), grown)):
 				continue
 			var key: int = (floori(q.x / cell) << 32) ^ (floori(q.y / cell) & 0xFFFFFFFF)
 			var bucket: Variant = by_cell.get(key)

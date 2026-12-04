@@ -90,3 +90,10 @@ static func refuge_direction(unit: Unit, pos: Vector2) -> Vector2:
 			return (best.seen_position() - pos).normalized()
 	return camp
 
+
+## Man `i`'s way: the one he chose at his last look, else his refuge's (SoldierFlightStep).
+static func way_of(unit: Unit, i: int) -> Vector2:
+	if i < unit._sim_flight_dir.size():
+		return unit._sim_flight_dir[i]
+	return refuge_direction(unit, unit._sim_soldier_pos[i])
+

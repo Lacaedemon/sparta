@@ -442,23 +442,48 @@ func test_a_rallied_grid_is_not_laid_on_the_rock_its_men_ran_at() -> void:
 	assert_eq(on_rock, 0, "no man is dealt a place inside the rock")
 
 
-func test_a_rallied_grid_is_held_on_the_field() -> void:
+## A unit of 9 whose line of men runs east from `x` at the edge of a 2000-wide field, rallied on
+## `field`; returns how many of its places lie off the field and how many on the field's rock.
+func _rally_running_at_the_edge(field: PathField, x: float) -> Vector2i:
 	var was: PathField = PathField.active
-	PathField.active = null
+	PathField.active = field
 	var u: Unit = Unit.new()
 	u.max_soldiers = 9
 	add_child_autofree(u)
 	u.seed_sim_soldiers()
 	u.field_bounds = Rect2(0, 0, 2000, 2000)
+	u.facing = Vector2.RIGHT
 	var speed: float = u.jog_speed * 4.0
 	u._sim_body_vel = PackedVector2Array()
-	for i in range(9):   # a line of men running east off the field's edge
-		u._sim_soldier_pos[i] = Vector2(1980.0, 600.0 + 20.0 * i)
+	for i in range(9):   # a line of men running east at the field's edge
+		u._sim_soldier_pos[i] = Vector2(x, 600.0 + 20.0 * i)
 		u._sim_body_vel.push_back(Vector2(speed, 0))
-	assert_gt(u.rally_stops()[4].x, 2000.0, "setup: their runs carry them past the edge")
+	var rock: Array[Rect2] = []
+	if field == null:
+		assert_gt(u.rally_stops()[4].x, 2000.0, "setup: their runs carry them past the edge")
+	else:
+		rock = field.block_rects()
 	u._reform_where_men_will_stop()
+	var off := Vector2i.ZERO
+	for s in u.soldier_world_slots(u.soldiers):
+		if s.x > 2000.0:
+			off.x += 1
+		if PathField.inside_any_rect(s, rock):
+			off.y += 1
 	PathField.active = was
-	assert_almost_eq(u.position.x, 2000.0, 0.01, "the rallied unit stands at the field's edge")
+	return off
+
+
+func test_a_rallied_grid_is_held_wholly_on_the_field() -> void:
+	assert_eq(_rally_running_at_the_edge(null, 1975.0).x, 0, "no man is dealt a place off the field")
+
+
+func test_a_rallied_grid_by_rock_at_the_edge_is_on_the_field_and_off_the_rock() -> void:
+	var field := PathField.new(Rect2(0, 0, 2000, 2000))
+	field.block_rect(Rect2(1990, 500, 10, 300))   # rock against the edge, across their run
+	var off: Vector2i = _rally_running_at_the_edge(field, 1950.0)
+	assert_eq(off.x, 0, "no man is dealt a place off the field")
+	assert_eq(off.y, 0, "and none a place inside the rock")
 
 
 func test_a_router_rounds_a_hill_in_its_way() -> void:

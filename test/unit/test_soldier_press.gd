@@ -139,14 +139,13 @@ func test_the_fighting_men_buffers_survive_a_snapshot_and_answer_alike() -> void
 	assert_eq(_pressed(ours), before, "and the press answers as before the restore")
 
 
-## An engaged 4-man unit whose front (men 0, 1 and 2) was read earlier this frame.
+## An engaged 4-man unit whose front was noted as the units began to act this frame, with men 0, 1
+## and 2 in it.
 func _engaged_with_front() -> Unit:
 	var u := _unit(0, AT, 4)
 	u.state = Unit.State.FIGHTING
-	u._engaged_indices_cache = PackedInt32Array([0, 1, 2])
-	u._engaged_indices_cache_frame = Engine.get_physics_frames()
-	u._engaged_indices_cache_count = 4
-	u._engaged_indices_cache_engaged = true
+	SoldierFightingMen.note_fronts([u])
+	u._front_at_act = PackedInt32Array([0, 1, 2])
 	return u
 
 
@@ -157,7 +156,7 @@ func test_a_reap_before_or_after_the_pick_is_saved_leaves_the_same_men() -> void
 	SoldierMelee.reap(before, null)   # a foe earlier in tree order cuts man 1 down
 	SoldierFightingMen.remember(before)
 	assert_eq(before._fighting_men, PackedInt32Array([0, 1]),
-			"the front read this frame, the fallen man dropped and man 2 shifted down to 1")
+			"the front noted this frame, the fallen man dropped and man 2 shifted down to 1")
 	var after := _engaged_with_front()
 	SoldierFightingMen.remember(after)
 	after._sim_soldier_hp[1] = 0.0
@@ -166,31 +165,54 @@ func test_a_reap_before_or_after_the_pick_is_saved_leaves_the_same_men() -> void
 			"whichever unit runs first, the same men are saved: no man left is promoted")
 
 
-func test_a_unit_read_before_it_closed_this_frame_saves_its_engaged_front() -> void:
+func test_a_unit_that_closed_after_the_fronts_were_noted_saves_its_engaged_front() -> void:
 	var u := _unit(0, AT, 4)
 	u.state = Unit.State.MOVING
-	assert_true(u.engaged_soldier_indices(4).is_empty(), "setup: a pass reads it unengaged")
+	SoldierFightingMen.note_fronts([u])   # not engaged as the units began to act
 	u.state = Unit.State.FIGHTING   # later this frame its tick brings it into contact
-	var front: PackedInt32Array = u.engaged_soldier_indices(4).duplicate()
-	u._engaged_indices_cache_frame = Engine.get_physics_frames()
-	u._engaged_indices_cache_engaged = false   # as the pass before left it
-	u._engaged_indices_cache = PackedInt32Array()
+	var front: PackedInt32Array = u.engaged_soldier_indices(4, false)
 	SoldierFightingMen.remember(u)
 	assert_false(front.is_empty(), "setup: engaged, it has a front")
-	assert_eq(u._fighting_men, front, "the men of its engaged front are saved, as after a seek")
+	assert_eq(u._fighting_men, front, "the men of its engaged front are saved")
 
 
-func test_a_front_read_again_after_a_reap_drops_only_the_men_reaped_after_it() -> void:
+func test_a_foe_reading_the_front_between_two_reaps_does_not_change_the_pick() -> void:
 	var u := _engaged_with_front()
 	u._sim_soldier_hp[1] = 0.0
 	SoldierMelee.reap(u, null)   # one foe cuts man 1 down
-	var front: PackedInt32Array = u.engaged_soldier_indices(u._sim_soldier_pos.size()).duplicate()
-	assert_eq(front, PackedInt32Array([0, 1, 2]), "setup: a foe's check reads the 3 men left")
+	u.engaged_soldier_indices(u._sim_soldier_pos.size())   # a foe's check reads the 3 men left
 	u._sim_soldier_hp[0] = 0.0
 	SoldierMelee.reap(u, null)   # another foe cuts man 0 down
 	SoldierFightingMen.remember(u)
-	assert_eq(u._fighting_men, PackedInt32Array([0, 1]),
-			"the second read already left the first fallen man out; only the second is dropped")
+	assert_eq(u._fighting_men, PackedInt32Array([0]),
+			"each fallen man is dropped once, and no man left is promoted")
+
+
+## An engaged 8-man block two files wide.
+func _deep_engaged() -> Unit:
+	var u: Unit = Unit.new()
+	u.max_soldiers = 8
+	u.frontage_override = 2
+	add_child_autofree(u)
+	u.position = AT
+	u.seed_sim_soldiers()
+	u.state = Unit.State.FIGHTING
+	return u
+
+
+func test_a_seek_to_the_start_of_the_units_tick_saves_the_same_men() -> void:
+	var played := _deep_engaged()
+	var restored := _deep_engaged()
+	# The soldier tick read its front; a restore has no cache.
+	assert_lt(played.engaged_soldier_indices(8).size(), 8, "setup: men stand behind the front")
+	for u in [played, restored]:
+		SoldierFightingMen.note_fronts([u])
+		u._sim_soldier_hp[0] = 0.0
+		SoldierMelee.reap(u, null)   # a foe earlier in tree order cuts man 0 down
+		SoldierFightingMen.remember(u)
+	assert_false(played._fighting_men.is_empty(), "setup: it saved a front")
+	assert_eq(restored._fighting_men, played._fighting_men,
+			"the run restored where the units begin to act saves the men the played run saved")
 
 
 func test_reap_shifts_both_fighting_men_buffers_with_the_bodies() -> void:
@@ -234,6 +256,16 @@ func test_touch_marks_a_cornered_router_standing_against_a_foe() -> void:
 	router._sim_soldier_hp[0] = 0.0
 	SoldierTouch.mark([router, foe])
 	assert_eq(router._sim_touching_foe, PackedByteArray([0]), "a dead man touches no one")
+
+
+func test_touch_files_a_man_just_routed_as_a_runner() -> void:
+	var router := _unit(0, AT)
+	router._rout()
+	assert_true(router._sim_flight_dir.is_empty(), "setup: he has chosen no way yet")
+	var foe := _unit(1, AT + Vector2(router.soldier_body_radius(), 0))   # beside him, not in his way
+	SoldierTouch.mark([router, foe])
+	assert_eq(foe._sim_touching_foe, PackedByteArray([0]),
+			"running for his refuge, as he will this step, his body holds no one")
 
 
 func test_touch_leaves_a_unit_with_no_enemy_near_unmarked() -> void:

@@ -1893,10 +1893,11 @@ var _struck_frame: int = -1
 var _fighting_men: PackedInt32Array = PackedInt32Array()
 var _fighting_men_prev: PackedInt32Array = PackedInt32Array()
 var _fighting_tick: int = -1
-# The men SoldierMelee.reap removed on physics frame _reaped_frame, in the order it removed them
-# (SoldierFightingMen.remember drops them from a pick made before the reap, as forget_man does).
-var _reaped_men: PackedInt32Array = PackedInt32Array()
-var _reaped_frame: int = -1
+# The engaged front this unit stood in as the units began to act on physics frame _front_frame
+# (SoldierFightingMen.note_fronts), with the men reaped since dropped (forget_man): the pick
+# SoldierFightingMen.remember saves.
+var _front_at_act: PackedInt32Array = PackedInt32Array()
+var _front_frame: int = -1
 # Per man, 1 while he still pulls up from his flight after a rally, index-aligned with the bodies
 # (SoldierBodies.pull_up): he slows along his own run at his braking rate until his own speed is
 # under a jog, and from then walks to his place. Filled by _rally for a close-tier unit, emptied by
@@ -10179,9 +10180,6 @@ var _engaged_indices_cache: PackedInt32Array = PackedInt32Array()
 var _engaged_indices_cache_frame: int = -1
 var _engaged_indices_cache_count: int = -1
 var _engaged_indices_cache_engaged: bool = false
-## How many of this frame's reaps (_reaped_men) the cached front already leaves out: the reaps
-## made before it was read. SoldierFightingMen.remember drops only the ones after.
-var _engaged_indices_cache_reaps: int = 0
 
 ## Persists SoldierBodies.step()'s engaged-body <-> canonical-target-slot PAIRING across
 ## ticks, so an engaged body's steering target stays fixed for a real reaction cadence
@@ -10224,7 +10222,6 @@ func engaged_soldier_indices(count: int, use_cache: bool = true) -> PackedInt32A
 	_engaged_indices_cache_frame = frame
 	_engaged_indices_cache_count = count
 	_engaged_indices_cache_engaged = engaged
-	_engaged_indices_cache_reaps = _reaped_men.size() if _reaped_frame == frame else 0
 	return result
 
 
@@ -11731,9 +11728,11 @@ func _rally() -> void:
 ## Lay a rallied unit's grid out on where its men will stop (rally_stops): its centre on their
 ## centroid, and each man dealt from his own stopping point (_reform_where_men_stand, which reads
 ## the bodies, reads the stopping points in their place for the deal). Every man counts, and no
-## man waits on another: each then pulls up on his own (SoldierBodies.pull_up). A grid laid past the
-## field's edge is held on it (field_bounds), and a grid that would lie on rock is drawn back
-## toward where the men stand now until it is clear, as a move order's destination is (OrderFootprint.clamp_destination), so no man is dealt a place inside the rock.
+## man waits on another: each then pulls up on his own (SoldierBodies.pull_up). A grid whose
+## footprint would reach past the field's edge (field_bounds) or lie on rock is drawn back toward
+## where the men stand now until the whole of it is on clear field, as a move order's destination
+## is (OrderFootprint.clamp_destination, clamp_order_destination), so no man is dealt a place
+## inside the rock or off the field. Men who stand off the field already are drawn in no deeper.
 ## TODO(#1954): a unit that falls in on its own men, rather than on a grid laid while they still run.
 func _reform_where_men_will_stop() -> void:
 	var stops: PackedVector2Array = rally_stops()
@@ -11753,16 +11752,13 @@ func _reform_where_men_will_stop() -> void:
 	_reform_where_men_stand()
 	formation_slots(soldiers, false)   # a square or file-major deal is made now, from the stops
 	_sim_soldier_pos = here
-	# A rallied unit is a formed one, whose `position` stays on the field (field_bounds), as every
-	# formed unit's move holds it.
-	position.x = clampf(position.x, field_bounds.position.x, field_bounds.end.x)
-	position.y = clampf(position.y, field_bounds.position.y, field_bounds.end.y)
 	var field: PathField = PathField.active
-	if field != null and field.has_block_terrain():
-		var body: float = soldier_body_radius()
-		position = OrderFootprint.clamp_destination(field, now, position,
-				facing.rotated(PI * 0.5), _formation_local_half_extents() + Vector2(body, body),
-				order_clear_step, order_clear_tolerance)
+	if field != null and not field.has_block_terrain():
+		field = null
+	var body: float = soldier_body_radius()
+	position = OrderFootprint.clamp_destination(field, now, position, facing.rotated(PI * 0.5),
+			_formation_local_half_extents() + Vector2(body, body), order_clear_step,
+			order_clear_tolerance, field_bounds)
 
 
 ## Where each man will come to rest running on along his velocity at his braking rate

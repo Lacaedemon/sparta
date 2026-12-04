@@ -1924,6 +1924,9 @@ func _physics_process(delta: float) -> void:
 	if Replay.mode == Replay.Mode.PLAYBACK and _snapshot_cache.should_snapshot(_tick) \
 			and not _snapshot_cache.has(_tick):
 		_snapshot_cache.store(_tick, capture_snapshot())
+	# The front each engaged unit stands in as the units begin to act, for the men it saves as
+	# fighting (SoldierFightingMen.remember); a restore of the snapshot above resumes from here.
+	SoldierFightingMen.note_fronts(get_tree().get_nodes_in_group("units"))
 
 	# Rebuild the shared spatial hash once per tick, before the Units process, so
 	# every unit's _separate() this frame queries a current grid (O(n) bucketing
