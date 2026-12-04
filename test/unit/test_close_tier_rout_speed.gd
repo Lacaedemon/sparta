@@ -380,6 +380,27 @@ func test_a_rallied_unit_re_forms_at_once_and_each_man_pulls_up_on_his_own() -> 
 			+ " brake (worst %.1f wu/s^2, brake %.1f)" % [worst_drop * 60.0, brake])
 
 
+func test_a_man_running_at_rock_or_the_field_edge_stops_against_it_not_beyond() -> void:
+	var was: PathField = PathField.active
+	var field := PathField.new(Rect2(0, 0, 2000, 2000))
+	field.block_rect(Rect2(500, 300, 200, 100))   # rock across the run of the first man
+	PathField.active = field
+	var u: Unit = Unit.new()
+	u.max_soldiers = 3
+	add_child_autofree(u)
+	u.seed_sim_soldiers()
+	u._sim_soldier_pos = PackedVector2Array([Vector2(600, 600), Vector2(1950, 1000),
+			Vector2(1000, 1000)])
+	var run := Vector2(0, -u.jog_speed * 4.0)
+	u._sim_body_vel = PackedVector2Array([run, Vector2(u.jog_speed * 4.0, 0), run])
+	var stops: PackedVector2Array = u.rally_stops()
+	PathField.active = was
+	var r: float = u.soldier_body_radius()
+	assert_lt(stops[2].y, 400.0 - r, "setup: in the open a man's run carries him past the rock's line")
+	assert_almost_eq(stops[0].y, 400.0 + r, 0.01, "the man running at the rock stops against it")
+	assert_almost_eq(stops[1].x, 2000.0, 0.01, "the man running off the field stops at its edge")
+
+
 func test_a_router_rounds_a_hill_in_its_way() -> void:
 	# A deep block routing north from directly south of the default map's hill: each man veers
 	# along the face he runs at (router_terrain_avoid) and goes round, so every man gets past it.

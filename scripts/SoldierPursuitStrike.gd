@@ -7,8 +7,7 @@ extends RefCounted
 ## of any routed foe within his reach, as a fighting rank does (SoldierMelee.resolve_men), whatever
 ## his unit's state. The pass runs on the tick the unit's cooldown (Unit._attack_cd) comes round,
 ## as its melee pass does (UnitCombat.strike); a rider that melee pass struck with this tick
-## (Unit._struck_men, the men in reach of a routed target, or the engaged pick against a formed one)
-## does not strike again, and every other rider with a runner in reach does. Returns whether any
+## (Unit._struck_men, each man who threw a blow in it) does not strike again, and every other rider with a runner in reach does. Returns whether any
 ## rider struck at a runner, so the caller arms the next cooldown.
 static func strike(unit: Unit) -> bool:
 	if not SoldierPursuitStep.is_pursuing(unit) or unit._sim_soldier_pos.is_empty():

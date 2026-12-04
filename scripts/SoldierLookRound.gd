@@ -63,6 +63,11 @@ static func _clear(pos: Vector2, way: Vector2, sight: float, grown: Array[Rect2]
 	return t
 
 
+## How far along the run `run` from `pos`, as a fraction of it, the first grown rock lies (1: none).
+static func clear_along(pos: Vector2, run: Vector2, grown: Array[Rect2]) -> float:
+	return _clear(pos, run, 1.0, grown)
+
+
 ## Whether grown rock lies between `a` and `b`: the segment enters the inside of one of `grown`.
 static func rock_between(a: Vector2, b: Vector2, grown: Array[Rect2]) -> bool:
 	return _clear(a, b - a, 1.0, grown) < 1.0

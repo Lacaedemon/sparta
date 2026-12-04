@@ -138,6 +138,23 @@ func test_riders_strike_the_runners_within_reach_while_on_the_move() -> void:
 			"and his blows land")
 
 
+func test_a_picked_rider_with_no_formed_foe_in_reach_still_strikes_a_runner() -> void:
+	var pair: Array = _split_rout()
+	var r: Unit = pair[0]
+	var p: Unit = pair[1]
+	p._sim_soldier_pos[0] = r._sim_soldier_pos[0] + Vector2(0, 10)   # a runner in his reach
+	p.facing = Vector2.UP
+	p._sim_soldier_facing[0] = Vector2.UP
+	p._sim_chase_dir = PackedVector2Array([Vector2.UP])
+	p.state = Unit.State.FIGHTING   # his troop is engaged with a formed foe
+	var formed := _unit(0, 1, AT + Vector2(-300, 600))   # out of his reach
+	formed._sim_soldier_pos[0] = AT + Vector2(-300, 600)
+	assert_eq(p.engaged_soldier_indices(1), PackedInt32Array([0]), "setup: he is in the pick")
+	UnitCombat.strike(p, formed)
+	assert_eq(p._struck_men, PackedInt32Array(), "he threw no blow at the formed foe")
+	assert_true(SoldierPursuitStrike.strike(p), "so he strikes the runner beside him")
+
+
 func test_a_rider_turns_onto_a_new_runner_at_his_pace_rather_than_pulling_up() -> void:
 	var vel := Vector2(100, 0)
 	var next: Vector2 = SoldierPursuitStep.ride(vel, Vector2(0, 170), 30.0, PI, TICK)

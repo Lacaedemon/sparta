@@ -11748,19 +11748,33 @@ func _reform_where_men_will_stop() -> void:
 
 ## Where each man will come to rest running on along his velocity at his braking rate
 ## (SoldierBodies.body_brake_accel_for or decel, the faster): v^2 / (2 a) ahead of him, or where
-## he stands when he is already under a jog, whom the pull-up leaves at once.
+## he stands when he is already under a jog, whom the pull-up leaves at once. A man whose run meets
+## rock stops against it, and one whose run leaves the field at its edge, as the body guard holds
+## him there (SoldierBodies._keep_out_of_terrain).
 func rally_stops() -> PackedVector2Array:
 	var out := PackedVector2Array()
 	var rate: float = maxf(SoldierBodies.body_brake_accel_for(self), decel)
 	if rate <= 0.0:
 		return out
+	var field: PathField = PathField.active
+	var grown: Array[Rect2] = []
+	if field != null and field.has_block_terrain():
+		grown = field.grown_block_rects(soldier_body_radius())
 	var jog_sq: float = jog_speed * jog_speed
 	out.resize(_sim_soldier_pos.size())
 	for i in range(out.size()):
+		var at: Vector2 = _sim_soldier_pos[i]
 		var v: Vector2 = _sim_body_vel[i] if i < _sim_body_vel.size() else Vector2.ZERO
 		var speed_sq: float = v.length_squared()
-		out[i] = _sim_soldier_pos[i] if speed_sq <= jog_sq \
-				else _sim_soldier_pos[i] + v * (sqrt(speed_sq) / (2.0 * rate))
+		if speed_sq <= jog_sq:
+			out[i] = at
+			continue
+		var run: Vector2 = v * (sqrt(speed_sq) / (2.0 * rate))
+		var stop: Vector2 = at + run * SoldierLookRound.clear_along(at, run, grown)
+		if field != null:
+			var b: Rect2 = field.field_bounds()
+			stop = Vector2(clampf(stop.x, b.position.x, b.end.x), clampf(stop.y, b.position.y, b.end.y))
+		out[i] = stop
 	return out
 
 

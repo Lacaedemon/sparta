@@ -148,13 +148,12 @@ static func strike(u: Unit, enemy: Unit) -> void:
 			# A routed unit's men run where they will: the men with a runner in reach strike.
 			var t0: int = Time.get_ticks_usec()
 			var routed: Array[Unit] = [enemy]
-			u._struck_men = SoldierRoutReach.men_in_reach(u, enemy)
-			var interior := PackedInt32Array()   # the men of the interior pass who struck too
-			SoldierMelee.resolve_men(u, u._struck_men, routed, PackedVector2Array(), PI,
-					PackedInt32Array(), interior)
-			for i in interior:
-				if not u._struck_men.has(i):
-					u._struck_men.push_back(i)
+			# The men who struck, the interior pass's too: a man in reach whose runner fell to
+			# another first, or who lies felled, threw no blow and is free to fight another foe.
+			var struck_routed := PackedInt32Array()
+			SoldierMelee.resolve_men(u, SoldierRoutReach.men_in_reach(u, enemy), routed,
+					PackedVector2Array(), PI, PackedInt32Array(), struck_routed)
+			u._struck_men = struck_routed
 			SoldierFlight.work_usec += Time.get_ticks_usec() - t0
 			# The rest of its engaged front fights the formed foes beside it, as it would have
 			# had its target not broken (Unit.resolve_soldier_melee).
@@ -162,15 +161,10 @@ static func strike(u: Unit, enemy: Unit) -> void:
 		else:
 			var struck := PackedInt32Array()
 			u.resolve_soldier_melee(enemy, struck)
-			# The men resolve_soldier_melee struck with (its engaged pick, and any man of the
-			# interior pass), read only for a unit whose riders the pursuit's pass may also strike
-			# with this tick (SoldierPursuitStrike).
-			u._struck_men = PackedInt32Array()
-			if SoldierPursuitStep.is_pursuing(u):
-				u._struck_men = u.engaged_soldier_indices(u._sim_soldier_pos.size()).duplicate()
-				for i in struck:
-					if not u._struck_men.has(i):
-						u._struck_men.push_back(i)
+			# The men resolve_soldier_melee struck with (of its engaged pick, and of the interior
+			# pass), read by the pursuit's pass this tick (SoldierPursuitStrike): a rider of the
+			# pick with no foe in reach threw no blow, and may strike a runner.
+			u._struck_men = struck
 		u._struck_frame = Engine.get_physics_frames()
 		u._approach_velocity = Vector2.ZERO   # spend the charge on this contact strike
 		Sfx.play(&"hit")

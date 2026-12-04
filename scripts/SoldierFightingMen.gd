@@ -15,7 +15,8 @@ extends RefCounted
 ## with the men reaped since that read dropped as forget_man drops them (only those: a reap before
 ## the read is already out of it), so for one read a reap before or after this call leaves the same
 ## men; and an engaged unit that no pass read this frame (the passes before the step skip some
-## units, and a seek restores units after the soldier tick) reads it now. A read made after a reap,
+## units, a seek restores units after the soldier tick, and a unit can close after a pass read it
+## unengaged) reads it now. A read made after a reap,
 ## the unit's own strike or this call's, is over the men left alive where they stand, and can take in
 ## the next man nearest the foe: that read is the front its men strike with this frame.
 static func remember(unit: Unit) -> void:
@@ -26,10 +27,8 @@ static func remember(unit: Unit) -> void:
 		unit._fighting_tick = tick
 	var frame: int = Engine.get_physics_frames()
 	var n: int = unit._sim_soldier_pos.size()
-	if unit._engaged_indices_cache_frame == frame:
-		if not unit._engaged_indices_cache_engaged:
-			unit._fighting_men = PackedInt32Array()
-			return
+	# A read this frame made while the unit was not yet engaged is no read of its engaged front.
+	if unit._engaged_indices_cache_frame == frame and unit._engaged_indices_cache_engaged:
 		var men: PackedInt32Array = unit._engaged_indices_cache.duplicate()
 		if unit._reaped_frame == frame:
 			for k in range(unit._engaged_indices_cache_reaps, unit._reaped_men.size()):

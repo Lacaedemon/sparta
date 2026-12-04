@@ -144,6 +144,20 @@ func test_a_reap_before_or_after_the_pick_is_saved_leaves_the_same_men() -> void
 			"whichever unit runs first, the same men are saved: no man left is promoted")
 
 
+func test_a_unit_read_before_it_closed_this_frame_saves_its_engaged_front() -> void:
+	var u := _unit(0, AT, 4)
+	u.state = Unit.State.MOVING
+	assert_true(u.engaged_soldier_indices(4).is_empty(), "setup: a pass reads it unengaged")
+	u.state = Unit.State.FIGHTING   # later this frame its tick brings it into contact
+	var front: PackedInt32Array = u.engaged_soldier_indices(4).duplicate()
+	u._engaged_indices_cache_frame = Engine.get_physics_frames()
+	u._engaged_indices_cache_engaged = false   # as the pass before left it
+	u._engaged_indices_cache = PackedInt32Array()
+	SoldierFightingMen.remember(u)
+	assert_false(front.is_empty(), "setup: engaged, it has a front")
+	assert_eq(u._fighting_men, front, "the men of its engaged front are saved, as after a seek")
+
+
 func test_a_front_read_again_after_a_reap_drops_only_the_men_reaped_after_it() -> void:
 	var u := _engaged_with_front()
 	u._sim_soldier_hp[1] = 0.0
