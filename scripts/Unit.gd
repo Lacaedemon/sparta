@@ -1846,8 +1846,9 @@ var _march_stopped_ticks: int = 0
 # Velocity the regiment center followed its soldiers' centroid at this tick (phase 5):
 # the soldier->regiment coupling slides the center toward where its bodies actually are,
 # so friendly collision (and later all collision) emerges from the soldier layer. Stored
-# for diagnostics/tests; the move itself happens in SoldierBodies.couple, bounded so it
-# never teleports.
+# for diagnostics/tests; the move itself happens in SoldierBodies.couple. A formed unit's move
+# is capped (Unit.MAX_FOLLOW_SPEED) so it never teleports; a routed unit, and a troop whose
+# riders ride runners down, is read off its men each tick and moves by their whole drift.
 var _body_follow_vel: Vector2 = Vector2.ZERO
 # Velocity _separate() applied this tick to resolve regiment-vs-regiment overlap.
 # Recomputed fresh each tick from the current overlap (there's no persistent
@@ -2054,6 +2055,7 @@ func _physics_process(delta: float) -> void:
 		if _attack_cd <= 0.0 and SoldierBreakOut.fight(self):
 			_start_attack_cd(melee_attack_interval())
 		SoldierFlight.work_usec += Time.get_ticks_usec() - fight_t0
+		SoldierFightingMen.remember_routed(self)   # its cornered men, for next tick's press
 		# A far-tier router is billed at the pace it carried into this tick, as a close-tier
 		# router's men are (SoldierBodies.step), so a rally on this tick does not drop the bill.
 		_tick_far_stamina(delta)
@@ -11762,7 +11764,7 @@ func _reform_where_men_will_stop() -> void:
 ## (SoldierBodies.body_brake_accel_for or decel, the faster): v^2 / (2 a) ahead of him, or where
 ## he stands when he is already under a jog, whom the pull-up leaves at once. A man whose run meets
 ## rock slides on along its face, braking, as the body guard leaves him only the part of his
-## velocity along it (SoldierLookRound.run_stop).
+## velocity along it (GrownRock.run_stop).
 func rally_stops() -> PackedVector2Array:
 	var out := PackedVector2Array()
 	var rate: float = maxf(SoldierBodies.body_brake_accel_for(self), decel)
@@ -11781,7 +11783,7 @@ func rally_stops() -> PackedVector2Array:
 		if speed_sq <= jog_sq:
 			out[i] = at
 			continue
-		out[i] = SoldierLookRound.run_stop(at, v * (sqrt(speed_sq) / (2.0 * rate)), grown)
+		out[i] = GrownRock.run_stop(at, v * (sqrt(speed_sq) / (2.0 * rate)), grown)
 	return out
 
 

@@ -28,14 +28,14 @@ static func way_out(unit: Unit, i: int, own: Vector2, grown: Array[Rect2]) -> Ve
 	var counts := PackedInt32Array()
 	counts.resize(WAYS)
 	for k in range(WAYS):
-		if SoldierLookRound.rock_between(pos,
+		if GrownRock.rock_between(pos,
 				pos + Vector2.RIGHT.rotated(TAU * k / WAYS) * unit.soldier_reach(), grown):
 			counts[k] = ROCK
 	for foe in SoldierCornered.foes_near(unit, pos, look):
 		for p in foe.seen_bodies():
 			var to: Vector2 = p - pos
 			var d: float = to.length()
-			if d > look or d <= 0.0 or SoldierLookRound.rock_between(pos, p, grown):
+			if d > look or d <= 0.0 or GrownRock.rock_between(pos, p, grown):
 				continue
 			for k in range(WAYS):
 				if to.dot(Vector2.RIGHT.rotated(TAU * k / WAYS)) >= cos_half * d:
@@ -64,7 +64,7 @@ static func has_foe_to_strike(unit: Unit, i: int, way: Vector2, grown: Array[Rec
 			var to: Vector2 = p - pos
 			var d: float = to.length()
 			if d <= reach and d > 0.0 and (way == Vector2.ZERO or to.dot(way) >= cos_half * d) \
-					and not SoldierLookRound.rock_between(pos, p, grown):
+					and not GrownRock.rock_between(pos, p, grown):
 				return true
 	return false
 
@@ -77,7 +77,7 @@ static func fight(unit: Unit) -> bool:
 	var men := PackedInt32Array()
 	var ways := PackedVector2Array()
 	var cut: bool = unit.cornered == Mode.CUT
-	var grown: Array[Rect2] = SoldierLookRound.grown_rock(unit)
+	var grown: Array[Rect2] = GrownRock.grown_rock(unit)
 	for i in range(mini(unit._sim_flight_dir.size(), unit._sim_soldier_pos.size())):
 		var way: Vector2 = unit._sim_flight_dir[i]
 		if way == Vector2.ZERO or (cut and has_foe_to_strike(unit, i, way, grown)):

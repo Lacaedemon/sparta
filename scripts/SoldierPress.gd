@@ -5,7 +5,8 @@ extends RefCounted
 ## man who fought last tick standing within his reach. A foe man fought last tick when he was one of
 ## the men his block's melee picked to strike with on the previous battle tick
 ## (SoldierFightingMen.last_tick), so the answer does not hang on which unit or pass runs first this
-## tick. A running man (Unit._sim_flight_dir) fights no one.
+## tick. A routed unit saves only its men standing cornered (SoldierFightingMen.remember_routed): a
+## running man fights no one.
 ## Battle files the fighting men once a tick before the bodies step (prepare); a test that rebuilds
 ## the field within one frame calls reset(), and an ask with nothing filed this frame files then.
 
@@ -46,7 +47,7 @@ static func _build(unit: Unit) -> void:
 
 
 ## File the men of `units` who fought on the previous battle tick (SoldierFightingMen.last_tick),
-## by team and cell, leaving out a man now running.
+## by team and cell.
 static func prepare(units: Array) -> void:
 	_frame = Engine.get_physics_frames()
 	_cells = {}
@@ -56,10 +57,7 @@ static func prepare(units: Array) -> void:
 	_cell = reach_max
 	for u: Unit in units:
 		for j in SoldierFightingMen.last_tick(u):
-			# TODO(#1996): a man is a runner by what he does (running, not fighting), which a foe
-			# sees, not by his own chosen way.
-			if j >= u._sim_flight_dir.size() or u._sim_flight_dir[j] == Vector2.ZERO:
-				_file(u, j)
+			_file(u, j)
 
 
 ## File man `j` of `u`, if he lives.

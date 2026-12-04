@@ -123,9 +123,9 @@ func test_a_man_pushed_onto_the_rock_s_face_turns_away_from_it() -> void:
 	var way: Vector2 = SoldierLookRound.way_round_rock(u, 0, Vector2.UP, grown)
 	assert_almost_eq(way, Vector2.DOWN, Vector2(0.0001, 0.0001),
 			"standing on the face, he backs out the way he came, not into the rock")
-	assert_false(SoldierLookRound.rock_between(u._sim_soldier_pos[0],
+	assert_false(GrownRock.rock_between(u._sim_soldier_pos[0],
 			u._sim_soldier_pos[0] + Vector2(50, 0), grown), "running along the face is open")
-	assert_true(SoldierLookRound.rock_between(u._sim_soldier_pos[0],
+	assert_true(GrownRock.rock_between(u._sim_soldier_pos[0],
 			u._sim_soldier_pos[0] + Vector2(0, -1), grown), "a step into it is not")
 
 

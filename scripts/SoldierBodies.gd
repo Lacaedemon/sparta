@@ -1369,9 +1369,8 @@ static func couple(unit: Unit, delta: float) -> void:
 	# A routed unit has no grid: its `position` is where its men are (their centroid) and its
 	# heading the way they face, which is the way each runs (SoldierFlightStep), both read off the
 	# men each tick and never fed back to them.
-	# TODO(#1954): a horse unit's riders riding runners down, and a rallied unit's men still
-	# pulling up, drag its grid along with them below; a unit that falls in on its own men, its
-	# `position` a readout, would not.
+	# TODO(#1954): a rallied unit's men still pulling up drag its grid along with them below; a
+	# unit that falls in on its own men, its `position` a readout, would not.
 	if unit.state == Unit.State.ROUTING:
 		_read_router_off_men(unit, n, delta)
 		return
@@ -1399,6 +1398,8 @@ static func couple(unit: Unit, delta: float) -> void:
 	# A troop riding a rout down rider by rider stands where its riders are: `position` is read
 	# off them each tick, not carried on toward its target by its own chase (_move_to,
 	# _press_into) hundreds of wu ahead of them.
+	# TODO(#2018): while only some riders chase, the read-off still counts them, so a lone chaser
+	# moves the formed riders' grid and the turn hold and front anchor below are skipped.
 	if SoldierPursuitStep.is_pursuing(unit):
 		_read_pursuer_off_men(unit, n, slots, delta)
 		return

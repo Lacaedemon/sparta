@@ -26,7 +26,7 @@ static func is_cornered(unit: Unit, i: int, own: Vector2, seen: Dictionary,
 	var dirs: Array[Vector2] = [own, own.orthogonal(), -own.orthogonal()]
 	var shut: Array[bool] = [false, false, false]
 	for k in range(3):
-		shut[k] = SoldierLookRound.rock_between(pos, pos + dirs[k] * reach, grown)
+		shut[k] = GrownRock.rock_between(pos, pos + dirs[k] * reach, grown)
 	if seen["nearest_unit"] == null or float(seen["nearest_distance"]) > reach:
 		return false
 	var cos_half: float = cos(SECTOR_HALF_ANGLE)
@@ -34,7 +34,7 @@ static func is_cornered(unit: Unit, i: int, own: Vector2, seen: Dictionary,
 		for p in foe.seen_bodies():
 			var to: Vector2 = p - pos
 			var d: float = to.length()
-			if d > reach or d <= 0.0 or SoldierLookRound.rock_between(pos, p, grown):
+			if d > reach or d <= 0.0 or GrownRock.rock_between(pos, p, grown):
 				continue
 			for k in range(3):
 				if to.dot(dirs[k]) >= cos_half * d:

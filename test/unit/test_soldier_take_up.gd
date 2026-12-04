@@ -115,7 +115,7 @@ func test_the_chase_ends_when_no_rider_sees_a_runner() -> void:
 	assert_true(p._sim_chase_dir.is_empty(), "the runner gone from sight, nothing is remembered")
 
 
-func test_a_troop_whose_every_rider_rides_couples_as_any_other() -> void:
+func test_a_troop_whose_riders_ride_stands_where_they_are() -> void:
 	var s: Array = _scene()
 	var p: Unit = s[1]
 	var slots: PackedVector2Array = p.soldier_world_slots(p.soldiers)
@@ -124,9 +124,8 @@ func test_a_troop_whose_every_rider_rides_couples_as_any_other() -> void:
 	p._sim_chase_dir = PackedVector2Array([Vector2.UP, Vector2.UP])
 	var at: Vector2 = p.position
 	SoldierBodies.couple(p, TICK)
-	assert_lt(p.position.distance_to(at), Unit.MAX_FOLLOW_SPEED * TICK + 0.001,
-			"the grid follows its men at the coupling's pace, not read off them at once")
-	assert_lt(p.position.y, at.y, "and it is drawn after the rider riding off")
+	assert_almost_eq(p.position, at + Vector2(0, -150), Vector2(0.001, 0.001),
+			"the troop is read off its riders at once: the whole of their mean drift off the grid")
 
 
 func _end_chase_by_step(p: Unit, s: Array, state: int, on_place: bool = false) -> void:

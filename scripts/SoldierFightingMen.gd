@@ -20,11 +20,7 @@ extends RefCounted
 ## the unit's own strike or this call's, is over the men left alive where they stand, and can take in
 ## the next man nearest the foe: that read is the front its men strike with this frame.
 static func remember(unit: Unit) -> void:
-	var tick: int = SoldierFlight.tick
-	if unit._fighting_tick != tick:
-		unit._fighting_men_prev = unit._fighting_men if unit._fighting_tick == tick - 1 \
-				else PackedInt32Array()
-		unit._fighting_tick = tick
+	_turn_over(unit)
 	var frame: int = Engine.get_physics_frames()
 	var n: int = unit._sim_soldier_pos.size()
 	# A read this frame made while the unit was not yet engaged is no read of its engaged front.
@@ -38,6 +34,31 @@ static func remember(unit: Unit) -> void:
 		unit._fighting_men = unit.engaged_soldier_indices(n).duplicate()
 	else:
 		unit._fighting_men = PackedInt32Array()
+
+
+## Save the men of routed `unit` who stand to fight on this battle tick: each whose chosen way is
+## ZERO (SoldierLookRound), cornered, standing and striking at whoever is in his reach
+## (SoldierBreakOut). A man running his chosen way fights no one. The router calls it at the end of
+## its own tick, as remember.
+## TODO(#1996): a man is a runner by what he does (running, not fighting), which a foe sees, not by
+## his own chosen way.
+static func remember_routed(unit: Unit) -> void:
+	_turn_over(unit)
+	var men := PackedInt32Array()
+	for j in range(mini(unit._sim_flight_dir.size(), unit._sim_soldier_pos.size())):
+		if unit._sim_flight_dir[j] == Vector2.ZERO:
+			men.push_back(j)
+	unit._fighting_men = men
+
+
+## On the first save of a battle tick, move the pick saved on the tick before to the second buffer
+## (none when the last save was older).
+static func _turn_over(unit: Unit) -> void:
+	var tick: int = SoldierFlight.tick
+	if unit._fighting_tick != tick:
+		unit._fighting_men_prev = unit._fighting_men if unit._fighting_tick == tick - 1 \
+				else PackedInt32Array()
+		unit._fighting_tick = tick
 
 
 ## The men `unit` saved on the battle tick before this one (SoldierFlight.tick - 1), whether or not

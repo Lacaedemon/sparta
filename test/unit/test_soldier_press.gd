@@ -48,6 +48,14 @@ func _foe_runs_his_tick(foe: Unit) -> void:
 	SoldierFightingMen.remember(foe)
 
 
+## As though routed `foe` ran its own tick on the battle tick before this one
+## (SoldierFightingMen.remember_routed at its end).
+func _routed_runs_last_tick(foe: Unit) -> void:
+	SoldierFlight.tick -= 1
+	SoldierFightingMen.remember_routed(foe)
+	SoldierFlight.tick += 1
+
+
 func test_a_foe_man_who_fought_last_tick_presses_a_man_within_his_reach() -> void:
 	var ours := _unit(0, AT)
 	var foe := _unit(1, AT + Vector2(0.5 * ours.soldier_reach(), 0))
@@ -91,11 +99,12 @@ func test_a_foe_body_touching_his_own_presses_him() -> void:
 func test_a_running_man_presses_no_one() -> void:
 	var ours := _unit(0, AT)
 	var foe := _unit(1, AT + Vector2(0.5 * ours.soldier_reach(), 0))
-	_fought_last_tick(foe, PackedInt32Array([0]))
 	foe._sim_flight_dir = PackedVector2Array([Vector2.RIGHT])
+	_routed_runs_last_tick(foe)
 	assert_false(_pressed(ours), "running, he fights no one")
 	foe._sim_flight_dir[0] = Vector2.ZERO
-	assert_true(_pressed(ours), "standing his ground, he does")
+	_routed_runs_last_tick(foe)
+	assert_true(_pressed(ours), "standing his ground, cornered, he does")
 	foe._sim_soldier_hp[0] = 0.0
 	assert_false(_pressed(ours), "a dead man presses no one")
 
