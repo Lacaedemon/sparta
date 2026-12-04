@@ -30,6 +30,7 @@
           "current_speed_mps": 0.0,
           "delegated_group_id": null,
           "engaged": false,
+          "explicatio_following": null,
           "facing": [
             0.0,
             -1.0
@@ -110,6 +111,7 @@
           "current_speed_mps": 0.0,
           "delegated_group_id": null,
           "engaged": false,
+          "explicatio_following": null,
           "facing": [
             0.0,
             1.0
@@ -214,6 +216,7 @@
           "current_speed_mps": 0.0,
           "delegated_group_id": null,
           "engaged": false,
+          "explicatio_following": null,
           "facing": [
             0.74,
             -0.68
@@ -294,6 +297,7 @@
           "current_speed_mps": 0.0,
           "delegated_group_id": null,
           "engaged": false,
+          "explicatio_following": null,
           "facing": [
             0.0,
             1.0
@@ -398,6 +402,7 @@
           "current_speed_mps": 0.0,
           "delegated_group_id": null,
           "engaged": false,
+          "explicatio_following": null,
           "facing": [
             0.68,
             0.73
@@ -478,6 +483,7 @@
           "current_speed_mps": 0.0,
           "delegated_group_id": null,
           "engaged": false,
+          "explicatio_following": null,
           "facing": [
             0.0,
             1.0
@@ -582,6 +588,7 @@
           "current_speed_mps": 0.0,
           "delegated_group_id": null,
           "engaged": false,
+          "explicatio_following": null,
           "facing": [
             0.97,
             0.24
@@ -662,6 +669,7 @@
           "current_speed_mps": 0.0,
           "delegated_group_id": null,
           "engaged": false,
+          "explicatio_following": null,
           "facing": [
             0.0,
             1.0
@@ -766,6 +774,7 @@
           "current_speed_mps": 0.0,
           "delegated_group_id": null,
           "engaged": false,
+          "explicatio_following": null,
           "facing": [
             0.95,
             -0.3
@@ -846,6 +855,7 @@
           "current_speed_mps": 0.0,
           "delegated_group_id": null,
           "engaged": false,
+          "explicatio_following": null,
           "facing": [
             0.0,
             1.0
@@ -950,6 +960,7 @@
           "current_speed_mps": 0.0,
           "delegated_group_id": null,
           "engaged": false,
+          "explicatio_following": null,
           "facing": [
             0.14,
             -0.99
@@ -1030,6 +1041,7 @@
           "current_speed_mps": 0.0,
           "delegated_group_id": null,
           "engaged": false,
+          "explicatio_following": null,
           "facing": [
             0.0,
             1.0
