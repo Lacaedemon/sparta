@@ -144,6 +144,19 @@ func test_a_reap_before_or_after_the_pick_is_saved_leaves_the_same_men() -> void
 			"whichever unit runs first, the same men are saved: no man left is promoted")
 
 
+func test_a_front_read_again_after_a_reap_drops_only_the_men_reaped_after_it() -> void:
+	var u := _engaged_with_front()
+	u._sim_soldier_hp[1] = 0.0
+	SoldierMelee.reap(u, null)   # one foe cuts man 1 down
+	var front: PackedInt32Array = u.engaged_soldier_indices(u._sim_soldier_pos.size()).duplicate()
+	assert_eq(front, PackedInt32Array([0, 1, 2]), "setup: a foe's check reads the 3 men left")
+	u._sim_soldier_hp[0] = 0.0
+	SoldierMelee.reap(u, null)   # another foe cuts man 0 down
+	SoldierFightingMen.remember(u)
+	assert_eq(u._fighting_men, PackedInt32Array([0, 1]),
+			"the second read already left the first fallen man out; only the second is dropped")
+
+
 func test_reap_shifts_both_fighting_men_buffers_with_the_bodies() -> void:
 	var u := _unit(0, AT, 3)
 	u._fighting_men = PackedInt32Array([0, 1, 2])

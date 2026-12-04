@@ -10177,6 +10177,9 @@ var _engaged_indices_cache: PackedInt32Array = PackedInt32Array()
 var _engaged_indices_cache_frame: int = -1
 var _engaged_indices_cache_count: int = -1
 var _engaged_indices_cache_engaged: bool = false
+## How many of this frame's reaps (_reaped_men) the cached front already leaves out: the reaps
+## made before it was read. SoldierFightingMen.remember drops only the ones after.
+var _engaged_indices_cache_reaps: int = 0
 
 ## Persists SoldierBodies.step()'s engaged-body <-> canonical-target-slot PAIRING across
 ## ticks, so an engaged body's steering target stays fixed for a real reaction cadence
@@ -10219,6 +10222,7 @@ func engaged_soldier_indices(count: int, use_cache: bool = true) -> PackedInt32A
 	_engaged_indices_cache_frame = frame
 	_engaged_indices_cache_count = count
 	_engaged_indices_cache_engaged = engaged
+	_engaged_indices_cache_reaps = _reaped_men.size() if _reaped_frame == frame else 0
 	return result
 
 

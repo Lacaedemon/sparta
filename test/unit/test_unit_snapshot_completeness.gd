@@ -64,6 +64,7 @@ const EXCLUDED := {
 	"_engaged_indices_cache_frame": CACHE,
 	"_engaged_indices_cache_count": CACHE,
 	"_engaged_indices_cache_engaged": CACHE,
+	"_engaged_indices_cache_reaps": CACHE,
 	"_step_slots_for_couple": CACHE,
 	"_step_slots_for_couple_valid": CACHE,
 	"_flock_color": RENDER,

@@ -11,10 +11,13 @@ extends RefCounted
 ## pick; the copy saved on the tick before moves to the second buffer. The unit calls it at the end
 ## of its own tick. A man fights while his unit is engaged and he stands in its engaged front
 ## (Unit.engaged_soldier_indices): that is what a foe beside him sees (SoldierPress), whichever pass
-## first read the front this frame. So the pick is the front read this frame when one was read, with
-## the men a reap removed since dropped as forget_man drops them, so a reap before or after this
-## call leaves the same men; and an engaged unit that no pass read this frame (the passes before the
-## step skip some units, and a seek restores units after the soldier tick) reads it now.
+## last read the front this frame. So the pick is the front last read this frame when one was read,
+## with the men reaped since that read dropped as forget_man drops them (only those: a reap before
+## the read is already out of it), so for one read a reap before or after this call leaves the same
+## men; and an engaged unit that no pass read this frame (the passes before the step skip some
+## units, and a seek restores units after the soldier tick) reads it now. A read made after a reap,
+## the unit's own strike or this call's, is over the men left alive where they stand, and can take in
+## the next man nearest the foe: that read is the front its men strike with this frame.
 static func remember(unit: Unit) -> void:
 	var tick: int = SoldierFlight.tick
 	if unit._fighting_tick != tick:
@@ -28,9 +31,9 @@ static func remember(unit: Unit) -> void:
 			unit._fighting_men = PackedInt32Array()
 			return
 		var men: PackedInt32Array = unit._engaged_indices_cache.duplicate()
-		if unit._engaged_indices_cache_count != n and unit._reaped_frame == frame:
-			for i in unit._reaped_men:
-				men = _without(men, i)
+		if unit._reaped_frame == frame:
+			for k in range(unit._engaged_indices_cache_reaps, unit._reaped_men.size()):
+				men = _without(men, unit._reaped_men[k])
 		unit._fighting_men = men
 	elif unit.is_engaged() and n > 0:
 		unit._fighting_men = unit.engaged_soldier_indices(n).duplicate()
