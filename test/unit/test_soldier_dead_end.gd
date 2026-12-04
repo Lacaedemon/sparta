@@ -127,3 +127,22 @@ func test_a_man_pushed_onto_the_rock_s_face_turns_away_from_it() -> void:
 			u._sim_soldier_pos[0] + Vector2(50, 0), grown), "running along the face is open")
 	assert_true(SoldierLookRound.rock_between(u._sim_soldier_pos[0],
 			u._sim_soldier_pos[0] + Vector2(0, -1), grown), "a step into it is not")
+
+
+func test_a_man_turns_round_rock_on_the_side_away_from_his_comrades() -> void:
+	SoldierFlight.perceive_threats = false   # he goes by the mate standing at his elbow
+	var u: Unit = Unit.new()
+	u.max_soldiers = 2
+	add_child_autofree(u)
+	u.position = Vector2(420, 600)
+	u.seed_sim_soldiers()
+	u.sight_range = 400.0
+	u._sim_soldier_pos[0] = Vector2(400, 600)   # the west flank
+	u._sim_soldier_pos[1] = Vector2(440, 600)   # the east flank
+	var grown: Array[Rect2] = [Rect2(380, 300, 80, 100)]   # a hill straight ahead of both
+	var west: Vector2 = SoldierLookRound.way_round_rock(u, 0, Vector2.UP, grown)
+	assert_lt(west.x, 0.0, "the west man, his mate east of him, goes round to the west")
+	assert_lt(west.y, 0.0, "still running north")
+	var east: Vector2 = SoldierLookRound.way_round_rock(u, 1, Vector2.UP, grown)
+	assert_gt(east.x, 0.0, "the east man, his mate west of him, goes round to the east")
+	assert_lt(east.y, 0.0, "still running north")

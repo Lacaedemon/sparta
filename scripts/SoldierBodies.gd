@@ -1396,6 +1396,12 @@ static func couple(unit: Unit, delta: float) -> void:
 	unit._step_slots_for_couple_valid = false
 	if slots.size() != n:
 		return   # arrays mid-resize this tick; couple next tick when they realign
+	# A troop riding a rout down rider by rider stands where its riders are: `position` is read
+	# off them each tick, not carried on toward its target by its own chase (_move_to,
+	# _press_into) hundreds of wu ahead of them.
+	if SoldierPursuitStep.is_pursuing(unit):
+		_read_pursuer_off_men(unit, n, slots, delta)
+		return
 	# An in-place turn (an about-face or quarter-turn, standalone or a rear move's TURN phase,
 	# from the order's response delay on) holds the men where they stand while the slots swing
 	# about `position`. A block with a short rear rank has its slot centroid off `position`,
@@ -1470,6 +1476,18 @@ static func _read_router_off_men(unit: Unit, n: int, delta: float) -> void:
 	if heading.length_squared() > 0.000001:
 		unit.facing = heading.normalized()
 	unit._render_dirty = true
+
+
+## A pursuing troop's readout of its `n` riders: `position` moves by the whole of their drift off
+## `slots` (the grid at `position`), so the grid stands where the riders stand.
+static func _read_pursuer_off_men(unit: Unit, n: int, slots: PackedVector2Array,
+		delta: float) -> void:
+	var drift := Vector2.ZERO
+	for i in range(n):
+		drift += unit._sim_soldier_pos[i] - slots[i]
+	drift /= float(n)
+	unit._body_follow_vel = drift / delta if delta > 0.0 else Vector2.ZERO
+	unit.position += drift
 
 
 ## How far the bodies `indices` (a non-empty anchor selection, Unit.position_anchor_indices)

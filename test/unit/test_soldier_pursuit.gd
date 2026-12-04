@@ -155,6 +155,19 @@ func test_a_picked_rider_with_no_formed_foe_in_reach_still_strikes_a_runner() ->
 	assert_true(SoldierPursuitStrike.strike(p), "so he strikes the runner beside him")
 
 
+func test_a_pursuing_troop_stands_where_its_riders_are_not_ahead_of_them() -> void:
+	var p := _unit(1, 2, AT)
+	p.is_cavalry = true
+	p._sim_chase_dir = PackedVector2Array([Vector2.UP, Vector2.ZERO])   # one rides a runner down
+	var lag := Vector2(0, 300)   # its chase carried `position` 300 wu ahead of its riders
+	var slots: PackedVector2Array = p.soldier_world_slots(p.soldiers)
+	for i in range(2):
+		p._sim_soldier_pos[i] = slots[i] + lag
+	SoldierBodies.couple(p, TICK)
+	assert_almost_eq(p.position, AT + lag, Vector2(0.001, 0.001),
+		"the troop stands where its riders are, read off them this tick")
+
+
 func test_a_rider_turns_onto_a_new_runner_at_his_pace_rather_than_pulling_up() -> void:
 	var vel := Vector2(100, 0)
 	var next: Vector2 = SoldierPursuitStep.ride(vel, Vector2(0, 170), 30.0, PI, TICK)

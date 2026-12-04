@@ -42,9 +42,8 @@ static func way_round_rock(unit: Unit, i: int, own: Vector2, grown: Array[Rect2]
 	var best_clear: float = _clear(pos, own, sight, grown)
 	if best_clear >= 1.0:
 		return own
-	# TODO(#2016): own_side answers along orthogonal() (counter-clockwise), but a positive turn
-	# below swings him clockwise, so he tries his comrades' side first.
-	var side: float = SoldierFlightWay.own_side(unit, i, own.orthogonal())
+	# own_side answers along the way a positive turn swings him (rotated: clockwise, Y down).
+	var side: float = SoldierFlightWay.own_side(unit, i, own.rotated(PI * 0.5))
 	for turn in TURNS:
 		for s in [side, -side]:
 			var way: Vector2 = own.rotated(turn * float(s))

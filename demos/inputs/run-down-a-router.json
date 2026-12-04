@@ -100,7 +100,7 @@
   "defect_exemptions": {
     "follow_error": {
       "uids": [0],
-      "reason": "Measured 2026-12-02 at 834664d1: the cavalry troop (uid 0) reads 83.66, 79.26, 75.14, 75.14 and 80.80 on seeds 0 to 4, failing on seed 4. Main 6d65b227 fails it on every seed (110.19, 98.33, 103.61, 103.61 and 32.57). Its riders ride the squad's runners down one by one, and once the last falls each rides back to his own place. A rider whose chase ends rides back to his own place in the ranks, and the unit does not re-form. While some of the troop's riders ride, the couple anchors on every man as on main, so the riders still riding drag the grid along with them, and the troop's order carries the grid on. The places the riders ride back to stand far off them; the riders still riding are left out of the shape (DemoChasers). A unit that falls in on its own men rather than on a laid grid is #1954."
+      "reason": "Measured 2026-12-02 at 834664d1: the cavalry troop (uid 0) reads 83.66, 79.26, 75.14, 75.14 and 80.80 on seeds 0 to 4, failing on seed 4. Main 6d65b227 fails it on every seed (110.19, 98.33, 103.61, 103.61 and 32.57). Its riders ride the squad's runners down one by one, and once the last falls each rides back to his own place. A rider whose chase ends rides back to his own place in the ranks, and the unit does not re-form. While some of the troop's riders ride, the troop's position is read off its riders (SoldierBodies.couple), so the riders still riding carry the grid along with them, and the troop's order carries the grid on. The places the riders ride back to stand far off them; the riders still riding are left out of the shape (DemoChasers). A unit that falls in on its own men rather than on a laid grid is #1954."
     }
   }
 }
