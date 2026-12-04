@@ -42,6 +42,8 @@ static func way_round_rock(unit: Unit, i: int, own: Vector2, grown: Array[Rect2]
 	var best_clear: float = _clear(pos, own, sight, grown)
 	if best_clear >= 1.0:
 		return own
+	# TODO(#2016): own_side answers along orthogonal() (counter-clockwise), but a positive turn
+	# below swings him clockwise, so he tries his comrades' side first.
 	var side: float = SoldierFlightWay.own_side(unit, i, own.orthogonal())
 	for turn in TURNS:
 		for s in [side, -side]:
@@ -65,9 +67,10 @@ static func _clear(pos: Vector2, way: Vector2, sight: float, grown: Array[Rect2]
 
 ## Where a man at `pos` comes to rest whose braking run, unchecked, is `run` (v^2 / (2 a) along his
 ## velocity). On meeting grown rock his velocity into its face is taken off and he slides on along
-## it at the rest, braking at the same rate: at contact a fraction `t` along the run he has
-## (1 - t) of its length left at full speed, and a slide at the cosine `c` of the face's angle to
-## the run carries c^2 of that, along the face, up to any rock ahead of it there.
+## it at the rest, braking at the same rate: at contact a fraction `t` along the run, (1 - t) of
+## the run is left for him to brake through; with his velocity into the face taken off, a slide at
+## the cosine `c` of the face's angle to the run carries c^2 of that, along the face, up to any
+## rock ahead of it there.
 static func run_stop(pos: Vector2, run: Vector2, grown: Array[Rect2]) -> Vector2:
 	var t: float = 1.0
 	var hit := Rect2()

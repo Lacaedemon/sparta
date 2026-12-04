@@ -29,31 +29,40 @@ func test_the_edge_refuge_is_each_side_s_own_rear_edge() -> void:
 			"team 1's camp lies south")
 
 
-func test_the_lines_refuge_is_the_nearest_friendly_unit() -> void:
+func test_the_lines_refuge_is_the_nearest_friendly_unit_toward_his_camp() -> void:
 	var a := _unit(0, Vector2(500, 500))
 	a.rout_refuge = SoldierFlight.Refuge.LINES
 	assert_eq(SoldierFlight.refuge_direction(a, a.position), Vector2.UP,
 			"with no friend in play it falls back on the rear edge")
-	var near := _unit(0, Vector2(800, 500))
-	_unit(0, Vector2(500, 1500))   # farther away
-	_unit(1, Vector2(600, 500))    # nearer, but an enemy
+	var near := _unit(0, Vector2(800, 200))
+	_unit(0, Vector2(500, 0))   # farther away, straight toward his camp
+	_unit(1, Vector2(600, 400))    # nearer, but an enemy
 	var d: Vector2 = SoldierFlight.refuge_direction(a, a.position)
-	assert_almost_eq(d.x, 1.0, 0.0001, "he runs for the nearest friend, east")
-	assert_almost_eq(d.y, 0.0, 0.0001, "and only east")
+	assert_almost_eq(d, Vector2(300, -300).normalized(), Vector2(0.0001, 0.0001),
+			"he runs for the nearest friend, north-east")
 	near.state = Unit.State.DEAD
-	assert_almost_eq(SoldierFlight.refuge_direction(a, a.position).y, 1.0, 0.0001,
-			"a dead friend is no refuge; the next nearest lies south")
+	assert_almost_eq(SoldierFlight.refuge_direction(a, a.position), Vector2.UP,
+			Vector2(0.0001, 0.0001), "a dead friend is no refuge; the next nearest lies north")
+
+
+func test_a_man_past_his_friends_runs_on_for_his_camp() -> void:
+	var a := _unit(0, Vector2(500, 500))
+	a.rout_refuge = SoldierFlight.Refuge.LINES
+	_unit(0, Vector2(500, 560))   # the friend he has just run past, behind him
+	_unit(0, Vector2(900, 500))   # one level with him, no nearer his camp
+	assert_eq(SoldierFlight.refuge_direction(a, a.position), Vector2.UP,
+			"no friend lies between him and his camp: he runs on for it, not back")
 
 
 func test_mid_step_the_lines_refuge_is_where_the_friend_stood_when_the_step_began() -> void:
 	var a := _unit(0, Vector2(500, 500))
 	a.rout_refuge = SoldierFlight.Refuge.LINES
-	var friend := _unit(0, Vector2(800, 500))
+	var friend := _unit(0, Vector2(800, 200))
 	BodyStep.begin([a, friend])
-	friend.position = Vector2(500, 900)   # the friend's own step moved it earlier this tick
+	friend.position = Vector2(200, 200)   # the friend's own step moved it earlier this tick
 	var d: Vector2 = SoldierFlight.refuge_direction(a, a.position)
 	BodyStep.end()
-	assert_almost_eq(d, Vector2.RIGHT, Vector2(0.0001, 0.0001),
+	assert_almost_eq(d, Vector2(300, -300).normalized(), Vector2(0.0001, 0.0001),
 			"he runs for where his friend stood when the step began, whichever unit stepped first")
 
 
@@ -171,6 +180,21 @@ func test_the_column_reading_heads_for_the_place_behind_the_nearest_comrade() ->
 	var to_place: Vector2 = (Vector2(560, 450) - Vector2(500, 500)).normalized()
 	var want: Vector2 = (Vector2.UP * (1.0 - u.rout_herding) + to_place * u.rout_herding).normalized()
 	assert_almost_eq(d, want, Vector2(0.0001, 0.0001), "toward his place behind the nearest")
+
+
+func test_the_column_reading_follows_the_nearest_comrade_when_the_runs_cancel() -> void:
+	var u := _unit(0, Vector2(500, 500), 3)
+	u.rout_follow = SoldierFlight.Follow.COLUMN
+	u._sim_soldier_pos[2] = Vector2(500, 500)
+	u._sim_soldier_pos[0] = Vector2(500, 440)   # the nearer, running east
+	u._sim_body_vel[0] = Vector2(80, 0)
+	u._sim_soldier_pos[1] = Vector2(540, 440)   # level with him, running west: the runs cancel
+	u._sim_body_vel[1] = Vector2(-80, 0)
+	var d: Vector2 = SoldierComrades.line(u, 2, Vector2.UP, PackedInt32Array([0, 1]), 50.0)
+	var to_place: Vector2 = (Vector2(450, 440) - Vector2(500, 500)).normalized()
+	var want: Vector2 = (Vector2.UP * (1.0 - u.rout_herding) + to_place * u.rout_herding).normalized()
+	assert_almost_eq(d, want, Vector2(0.0001, 0.0001),
+			"toward his place behind the nearest, whichever way the others run")
 
 
 func test_a_routed_man_builds_his_run_at_his_own_acceleration_and_faces_it() -> void:

@@ -62,7 +62,7 @@ static func line(unit: Unit, i: int, own: Vector2, comrades: PackedInt32Array,
 		if nearest < 0 or pos.distance_squared_to(unit._sim_soldier_pos[j]) \
 				< pos.distance_squared_to(unit._sim_soldier_pos[nearest]):
 			nearest = j
-	if counted == 0 or weight <= 0.0 or runs.length_squared() <= 0.000001:
+	if counted == 0 or weight <= 0.0:
 		return own
 	var w_all: float = unit.rout_herding * weight / float(counted)
 	# Their mean run, its length how far they agree (1 all one way, near 0 split round both sides):

@@ -41,6 +41,17 @@ func test_a_rider_both_pulling_up_and_chasing_is_stepped_once_by_the_chase() -> 
 	assert_eq(u._sim_pulling_up[0], 1, "and he still counts as pulling up when the chase ends")
 
 
+func test_a_man_stopped_dead_by_his_pull_up_keeps_his_facing() -> void:
+	var u := _riders(2, Vector2(500, 500))
+	u._sim_body_vel[0] = Vector2(0, -200)   # still at the gallop from his flight
+	u._sim_pulling_up = PackedByteArray([1, 0])
+	u._sim_chase_dir = PackedVector2Array([Vector2.ZERO, Vector2.ZERO])
+	u._sim_soldier_facing[0] = Vector2.UP
+	SoldierBodies.pull_up(u, 2, 200.0 / TICK, TICK)   # braking takes all his speed this tick
+	assert_eq(u._sim_body_vel[0], Vector2.ZERO, "setup: he stops dead")
+	assert_eq(u._sim_soldier_facing[0], Vector2.UP, "and still faces the way he ran")
+
+
 func test_each_free_man_steps_from_where_the_others_stood_and_the_unit_is_left_as_it_was() -> void:
 	var u := _riders(2, Vector2(500, 500))
 	u._sim_soldier_pos[0] = Vector2(500, 500)

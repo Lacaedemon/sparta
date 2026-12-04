@@ -13,8 +13,9 @@ extends RefCounted
 ## sources fix neither the refuge nor the crowd rule, so each reading is a named variant.
 
 ## Refuge readings. EDGE: his own rear edge of the field, where the army's camp lies behind
-## its line, straight back from where he stands. LINES: the nearest formed friendly unit (the
-## Delium men making for the fort and their friends), falling back to EDGE when there is none.
+## its line, straight back from where he stands. LINES: the nearest friendly unit on his camp's side of
+## him (the Delium men making for the fort and their friends), falling back to EDGE when there is
+## none.
 ## Both are a place he knows rather than one he sees: he marched out past his own lines and from
 ## his camp, so he knows where they lie, as he knows the camp edge. That he knows where a friendly
 ## unit stands now, unseen and after it has moved, is the sim's inference; LINES reads the unit's
@@ -62,22 +63,30 @@ static func perceived(unit: Unit, i: int, frame: int, routed_only: bool = false)
 	return RouterSight.perception().perceive(unit, i, frame, routed_only)
 
 
-## The unit direction from `pos` toward the refuge `unit`'s men know.
+## The unit direction from `pos` toward the refuge `unit`'s men know. Under LINES that is the
+## nearest friendly unit standing on his camp's side of him: what he knows is where his camp lies
+## and where his friends stand (the Refuge doc), and he makes for friends between him and his camp,
+## not for ones he has run past, so a man who reaches and passes his friends runs on for his camp.
 static func refuge_direction(unit: Unit, pos: Vector2) -> Vector2:
+	# Team 0 deploys from the top edge and team 1 from the bottom, so a man's camp lies that way.
+	var camp: Vector2 = Vector2.UP if unit.team == 0 else Vector2.DOWN
 	if unit.rout_refuge == Refuge.LINES and unit.is_inside_tree():
 		var best: Unit = null
 		var best_sq: float = INF
+		# TODO(#1996): a friend is read by his regiment's state and place, known unseen and
+		# unlimited by sight, not by what his men are seen to do.
 		for o in unit.get_tree().get_nodes_in_group("units"):
 			var friend: Unit = o as Unit
 			if friend == null or friend == unit or friend.team != unit.team \
 					or friend.state == Unit.State.DEAD:
 				continue
-			var d_sq: float = pos.distance_squared_to(friend.seen_position())
-			if d_sq < best_sq:
-				best_sq = d_sq
+			var to_friend: Vector2 = friend.seen_position() - pos
+			if to_friend.dot(camp) <= 0.0:
+				continue   # not between him and his camp
+			if to_friend.length_squared() < best_sq:
+				best_sq = to_friend.length_squared()
 				best = friend
-		if best != null and best_sq > 0.0:
+		if best != null:
 			return (best.seen_position() - pos).normalized()
-	# Team 0 deploys from the top edge and team 1 from the bottom, so a man's camp lies that way.
-	return Vector2.UP if unit.team == 0 else Vector2.DOWN
+	return camp
 

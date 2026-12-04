@@ -745,7 +745,8 @@ static func pull_up(unit: Unit, n: int, rate: float, delta: float) -> void:
 		unit._sim_body_vel[i] = v
 		var shove: Vector2 = contact[i] if not contact.is_empty() else Vector2.ZERO
 		unit._sim_soldier_pos[i] += with_contact(v, shove, maxf(cap, v.length())) * delta
-		unit._sim_soldier_facing[i] = v.normalized()
+		if v.length_squared() > REST_SPEED * REST_SPEED:
+			unit._sim_soldier_facing[i] = v.normalized()   # stopped dead, he keeps his facing
 	if left == 0:
 		unit._sim_pulling_up = PackedByteArray()
 	unit._render_dirty = true
