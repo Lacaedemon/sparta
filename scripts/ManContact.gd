@@ -4,24 +4,24 @@ extends RefCounted
 ## marked (Unit._sim_in_reach) when a living foe man stands within the longer of their two weapons'
 ## reach of him, centre to centre (Unit.soldier_reach), or their bodies touch: he can strike the foe,
 ## or the foe him. Battle runs it once a tick, before any unit acts, on the men where the last tick
-## left them, so no answer hangs on which unit acts first. A unit is in contact while one of its men
-## is marked (Unit._refresh_enemy_contact), and cannot rally while a man of a regiment that is not
+## left them, so no answer hangs on which unit acts first. A routing unit is in contact while one of
+## its men is marked, and a formed unit while one is marked by a routing foe
+## (Unit._refresh_enemy_contact); a routing unit cannot rally while a man of a regiment that is not
 ## routing stands in reach of one of its men (Unit._can_rally).
 
-## A foe man stands in his reach.
-const IN_REACH: int = 1
-## A foe man of a regiment that is not routing stands in his reach.
-const HELD: int = 3
+## Bit: a man of a routing regiment stands in his reach.
+const ROUTED_IN_REACH: int = 1
+## Bit: a man of a regiment that is not routing stands in his reach.
+const HELD: int = 2
 
 # This tick's men, filed by team and cell: team -> {cell key -> PackedInt32Array of man ids}.
 static var _cells: Dictionary = {}
 static var _pos := PackedVector2Array()
-static var _reach := PackedFloat32Array()
-static var _radius := PackedFloat32Array()
+static var _reach := PackedVector2Array()   # per filed man: (weapon reach, body radius)
 static var _held := PackedByteArray()
 
 
-## Clear and fill every unit's reach marks for this tick.
+## Clear and fill every unit's reach marks, and note whether it routs, for this tick.
 static func mark(units: Array) -> void:
 	var near: Array[Unit] = []
 	var cell: float = 0.0   # the widest range any pair can reach, so a 3x3 look misses no foe
@@ -30,6 +30,7 @@ static func mark(units: Array) -> void:
 		if u == null:
 			continue
 		u._sim_in_reach = PackedByteArray()
+		u._contact_routed = u.state == Unit.State.ROUTING
 		if u.state != Unit.State.DEAD and u.tier != FormationTier.FAR \
 				and not u._sim_soldier_pos.is_empty():
 			near.append(u)
@@ -38,13 +39,12 @@ static func mark(units: Array) -> void:
 		return
 	_cells = {}
 	_pos = PackedVector2Array()
-	_reach = PackedFloat32Array()
-	_radius = PackedFloat32Array()
+	_reach = PackedVector2Array()
 	_held = PackedByteArray()
 	for u in near:
 		var by_cell: Dictionary = _cells.get_or_add(u.team, {})
 		# TODO(#1996): a man holds a routed man by what he does, not by his regiment's state.
-		var holds: int = 0 if u.state == Unit.State.ROUTING else 1
+		var holds: int = ROUTED_IN_REACH if u._contact_routed else HELD
 		for i in range(u._sim_soldier_pos.size()):
 			if not _alive(u, i):
 				continue
@@ -54,8 +54,7 @@ static func mark(units: Array) -> void:
 				by_cell[key] = PackedInt32Array()
 			by_cell[key].append(_pos.size())
 			_pos.append(q)
-			_reach.append(u.soldier_reach())
-			_radius.append(u.soldier_body_radius())
+			_reach.append(Vector2(u.soldier_reach(), u.soldier_body_radius()))
 			_held.append(holds)
 	for u in near:
 		var foes: Array = []   # the other teams' cells
@@ -70,7 +69,7 @@ static func mark(units: Array) -> void:
 				u._sim_in_reach[i] = _seen(u, u._sim_soldier_pos[i], foes, cell)
 
 
-## IN_REACH, HELD or 0 for a man of `u` at `p`, against the foe men filed in `foes`.
+## The ROUTED_IN_REACH and HELD bits for a man of `u` at `p`, against the foe men filed in `foes`.
 static func _seen(u: Unit, p: Vector2, foes: Array, cell: float) -> int:
 	var cx: int = floori(p.x / cell)
 	var cy: int = floori(p.y / cell)
@@ -82,12 +81,12 @@ static func _seen(u: Unit, p: Vector2, foes: Array, cell: float) -> int:
 				if bucket == null:
 					continue
 				for m: int in bucket:
-					var r: float = maxf(maxf(u.soldier_reach(), _reach[m]),
-							u.soldier_body_radius() + _radius[m])
+					var r: float = maxf(maxf(u.soldier_reach(), _reach[m].x),
+							u.soldier_body_radius() + _reach[m].y)
 					if _pos[m].distance_squared_to(p) <= r * r:
-						if _held[m] == 1:
-							return HELD
-						out = IN_REACH
+						out |= _held[m]
+						if out == ROUTED_IN_REACH | HELD:
+							return out
 	return out
 
 

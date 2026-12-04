@@ -1,6 +1,7 @@
 extends GutTest
 ## ManContact, and the contact and rally that read it (Unit._refresh_enemy_contact, Unit._can_rally):
-## read off where the men of both sides stand, not where the regiments' centres are.
+## read off where the men of both sides stand, not where the regiments' centres are, wherever one
+## side of the pair routs.
 
 const AT := Vector2(500, 500)
 
@@ -22,13 +23,16 @@ func _contact(u: Unit) -> bool:
 	return u._in_enemy_contact
 
 
-func test_a_foe_man_within_the_longer_reach_puts_a_man_in_contact() -> void:
+func test_a_foe_man_within_the_longer_reach_puts_a_routing_man_in_contact() -> void:
 	var ours := _unit(0, AT)
+	ours.state = Unit.State.ROUTING
 	var foe := _unit(1, AT + Vector2(ours.soldier_reach() - 1.0, 0))
 	ManContact.mark([ours, foe])
 	assert_eq(int(ours._sim_in_reach[0]), ManContact.HELD, "a formed foe man in reach holds him")
-	assert_eq(int(foe._sim_in_reach[0]), ManContact.HELD, "and he the foe man")
+	assert_eq(int(foe._sim_in_reach[0]), ManContact.ROUTED_IN_REACH, "a routed man to the foe")
+	assert_true(ours._contact_routed, "the mark notes that he was routing")
 	assert_true(_contact(ours), "the unit is in contact while one of its men is")
+	assert_true(_contact(foe), "and so is the formed foe, against a routing unit")
 	foe._sim_soldier_pos[0] = AT + Vector2(ours.soldier_reach() + 1.0, 0)
 	ManContact.mark([ours, foe])
 	assert_eq(int(ours._sim_in_reach[0]), 0, "past the reach he is clear")
@@ -37,11 +41,11 @@ func test_a_foe_man_within_the_longer_reach_puts_a_man_in_contact() -> void:
 
 func test_the_foe_s_longer_weapon_reaches_a_man_whose_own_does_not() -> void:
 	var ours := _unit(0, AT)
-	var foe := _unit(1, AT + Vector2(50, 0))
+	var foe := _unit(1, AT + Vector2(46, 0))
 	ours.attack_range = 26.0
 	foe.attack_range = 48.0
 	ManContact.mark([ours, foe])
-	assert_eq(int(ours._sim_in_reach[0]), ManContact.HELD, "a spear point at 50 wu reaches a swordsman")
+	assert_eq(int(ours._sim_in_reach[0]), ManContact.HELD, "a spear point at 46 wu reaches a swordsman")
 
 
 func test_bodies_touching_are_in_contact_whatever_the_reach() -> void:
@@ -62,9 +66,10 @@ func test_a_dead_man_neither_holds_nor_is_held() -> void:
 	assert_eq(int(foe._sim_in_reach[0]), 0, "and no one holds him")
 
 
-func test_men_clear_of_every_foe_man_are_out_of_contact_however_close_the_centres() -> void:
+func test_a_router_clear_of_every_foe_man_is_out_of_contact() -> void:
 	# A split rout: its centre stands among the foe's while each of its men is clear of them.
 	var ours := _unit(0, AT, 2)
+	ours.state = Unit.State.ROUTING
 	ours._sim_soldier_pos[0] = AT + Vector2(-200, 0)
 	ours._sim_soldier_pos[1] = AT + Vector2(200, 0)
 	var foe := _unit(1, AT + Vector2(0, 20))
@@ -73,12 +78,23 @@ func test_men_clear_of_every_foe_man_are_out_of_contact_however_close_the_centre
 	assert_true(ours._can_rally(), "so nothing holds its rally")
 
 
+func test_two_formed_units_are_still_measured_between_the_regiments() -> void:
+	# TODO(#2023): read a formed pair off the men too.
+	var ours := _unit(0, AT, 2)
+	ours._sim_soldier_pos[0] = AT + Vector2(-200, 0)
+	ours._sim_soldier_pos[1] = AT + Vector2(200, 0)
+	var foe := _unit(1, AT + Vector2(0, 20))
+	ManContact.mark([ours, foe])
+	assert_eq(int(ours._sim_in_reach[0]) | int(ours._sim_in_reach[1]), 0, "no man of it is in reach")
+	assert_true(_contact(ours), "but the centres are within the regiments' contact range")
+
+
 func test_a_routed_foe_s_man_is_contact_but_does_not_hold_a_rally() -> void:
 	var ours := _unit(0, AT)
 	var foe := _unit(1, AT + Vector2(10, 0))
 	foe.state = Unit.State.ROUTING
 	ManContact.mark([ours, foe])
-	assert_eq(int(ours._sim_in_reach[0]), ManContact.IN_REACH, "a running man is in reach")
+	assert_eq(int(ours._sim_in_reach[0]), ManContact.ROUTED_IN_REACH, "a running man is in reach")
 	assert_true(_contact(ours), "his body is still contact")
 	assert_true(ours._can_rally(), "but he holds no one from rallying")
 	foe.state = Unit.State.IDLE
@@ -88,6 +104,7 @@ func test_a_routed_foe_s_man_is_contact_but_does_not_hold_a_rally() -> void:
 
 func test_a_pair_with_no_men_to_read_is_measured_between_the_regiments() -> void:
 	var ours := _unit(0, AT)
+	ours.state = Unit.State.ROUTING
 	var foe := _unit(1, AT + Vector2(30, 0))
 	foe._sim_soldier_pos = PackedVector2Array()
 	ManContact.mark([ours, foe])
@@ -98,6 +115,7 @@ func test_a_pair_with_no_men_to_read_is_measured_between_the_regiments() -> void
 
 func test_marks_are_cleared_each_time() -> void:
 	var ours := _unit(0, AT)
+	ours.state = Unit.State.ROUTING
 	var foe := _unit(1, AT + Vector2(10, 0))
 	ManContact.mark([ours, foe])
 	ManContact.mark([ours])
