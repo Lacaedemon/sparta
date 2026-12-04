@@ -45,7 +45,25 @@ const EXCLUDED := {
 	"_duplicatio_steer": "this tick's point each man of a duplicatio under way heads for, read afresh each tick from the men (_refresh_duplicatio_follow)",
 	"_duplicatio_fronts": "this tick's front each man of a face-about duplicatio steers by, read afresh each tick from the men (_refresh_duplicatio_follow)",
 	"_explicatio_follow_frame": "the tick _explicatio_leaders and _explicatio_places were read on; the restore clears it so they are read afresh",
-	"_explicatio_shut": "this tick's whether each man's lane is held by men who have stopped following, read afresh each tick from the men (_refresh_explicatio_follow)",
+	"_explicatio_released_now":
+		"this tick's release flags as read with the plan (_refresh_explicatio_follow) from the " +
+		"captured _explicatio_released, kept into it only by the advance; the restore clears " +
+		"_explicatio_follow_frame so it is read afresh",
+	"_explicatio_word_now":
+		"this tick's word passed back as read with the plan (_refresh_explicatio_follow) from the " +
+		"captured _explicatio_word_passed, kept into it only by the advance; the restore clears " +
+		"_explicatio_follow_frame so it is read afresh",
+	"_explicatio_touch_now":
+		"this tick's touches, written by ExplicatioTouch.read_all at the top of every " +
+		"Unit.step_all_sim_soldiers call before any advance there reads it, and cleared by the " +
+		"advance; a far-tier drilling regiment, which that step skips, keeps it until the next " +
+		"read_all overwrites it, so no advance ever reads a value from an earlier tick",
+	"_explicatio_waiting":
+		"this tick's whether each man's old file has yet to open in the files-first reading, " +
+		"read afresh each tick (_refresh_explicatio_follow, ExplicatioOpening.hold_unopened) " +
+		"from the restored bodies and facings, follow flags, release flags " +
+		"(_explicatio_released), where each man began and stood last tick (_explicatio_start, " +
+		"_explicatio_seen_at) and the word passed back (_explicatio_word_passed)",
 	"_explicatio_follow_count": "the man count _explicatio_leaders and _explicatio_places were read for, keyed with _explicatio_follow_frame, which the restore clears",
 	"_live_rank_count_gen": CACHE,
 	"_live_rank_count_soldiers": CACHE,

@@ -183,6 +183,72 @@ Whether the doubled line keeps its pitch or its ground (`UnitFormation.Explicati
   A block already at locked shields, or in a shield wall, testudo or square, has no closer order to take,
   so it cannot keep its ground: the order is not issued to it.
 
+When the files open, against when the men step into the intervals (`ExplicatioOpening.Reading`):
+
+- **`together`** (the default, the sim's own inference).
+  The files open out sideways while the men who change file step out and come up the intervals.
+
+- **`files_first`** (also the sim's inference).
+  Each old file opens out to its distance as a whole, every man keeping his place in it behind the man ahead of him,
+  and only once its file leader settles, on his place or held short of it, does the man behind him step out into the interval beside it and come up,
+  and each man behind him once the man ahead of him in his line has settled and passed the word back on the last tick, or has stepped out.
+  A man has settled when he stands at rest on his own place and has the word from the man he dresses on, file leader or not.
+  He has settled too when he is held short of his place:
+  against a rock face with his place across it and, however he jostles on the rock, no nearer his place than on the last tick (sliding along the face toward his place, toward a place just past its corner, or along a face away from its corner, he is not held),
+  or standing at rest with a body of another regiment touching him in his way to his place (one against his far flank holds nothing),
+  or standing at rest as the file's leader gone from where he stood when the drill began,
+  or standing at rest with a man of another file touching him in his way, where that man stands as anyone sees him: at rest and gone from where he began, or against the rock.
+  Rock and another regiment hold a man however little he has moved, so a file leader held from the first tick still lets his file go;
+  a man still waiting in his unopened file settles nothing, since the file holds him, whatever else stops him there.
+  A man is read at rest only from how far his body went since the last tick, so a press that jostles him does not make him at rest.
+  A man trailing at a rank pitch already stands on his place by the deal, so sight alone cannot tell him from a man settled there;
+  the word passes back along the file a man at a time, each man hearing it from the man he dresses on by the deal.
+  That passed word is the sim's inference.
+  Aelian 35 (*The Tactiks of Aelian*, 1616, p. 143) has directions given by voice, by visible signs and by trumpet,
+  and says nothing of a word passed along a file.
+  Asclepiodotus 12.10 to 12.11 gives commands by voice, visible signals and bugle, and is silent on it too.
+  Whether Arrian's *Tactica* says anything of a word passed along a file was not checked;
+  that gap covers only the passed word, and chapter 25's doubling is read below.
+  A man of the column merely at rest behind the man ahead is not settled, since the column comes to rest as a whole, and every man stands at rest before the drill moves.
+  While he waits he trails the man ahead of him, a rank pitch behind.
+  What he sees of that man's motion cannot tell a man stepping out from one trailing the file sideways as it opens
+  (in a centred alternate-rank drill all 8061 offsets of men stepping out, 0 to 4.6 wu, lay within the 5.64 wu trailing men reached, traced on commit 2fbd9c88),
+  so the step-out is read from the deal: a man the deal put in the interval file who stands over half a file pitch off the line has stepped out,
+  and a man of the file that stays only trails.
+  Once a man has gone and stands off his leader's line he has stepped out and never falls back to wait in his file,
+  as a man who has taken his place never follows again.
+  No source gives the order of opening and inserting in the lengthening drill, which does both at once.
+  Bingham's note on Aelian 29.3 (*The Tactiks of Aelian*, 1616, p. 134, EEBO-TCP A05855) is about the doubling on the same ground:
+  it has the files of 16 "standing in open order" when the middlemen march up between them, and says that doubling "must be done in open order".
+  Asclepiodotus 10.17 and Aelian 29.3 themselves insert on the same ground, the phalanx keeping its length,
+  so they are the `same_ground` reading, not this one.
+  Aelian 33 has files open out to their distance, "the rest proceeding on to the Target" (p. 141),
+  and Bingham's note on it "moue on till the first distance recouered" (p. 142):
+  how a file opens, not when in a lengthening drill.
+  The files open one after another, the files next to the one that stands first and the flank files last, since each file leader dresses on the next one in toward it.
+  In the alternate-rank drill this keeps every file leader on the line he stood on.
+  Together, each epistates steps out from right behind his file leader while the leader is still opening out and presses him ahead:
+  1.07 wu for 140 Spearmen 9 files by 16 widened about the middle, and 1.24 wu held on the right.
+  Files first, the file leaders stay within 0.05 wu of it (0.08 wu held on the right).
+  But files first does not keep the front as a whole on its line.
+  The epistates coming up into line beside his file leader runs past it before he settles,
+  1.35 wu widened about the middle, a little further than the file leaders run ahead together,
+  and 0.31 wu held on the right
+  ([#1989](https://github.com/Lacaedemon/sparta/issues/1989)).
+  These figures are measurements, not asserted values: the farthest the front stood ahead of the line it began on,
+  all taken 2026-12-01 by `test/unit/test_explicatio_opening.gd`'s `_walk` (seed 1967),
+  whose tests assert only that the file leaders stay within a fortieth of a rank pitch files first and the front within a quarter.
+  So the front's run ahead in the alternate-rank drill moves from the file leaders to the column leaders and is not removed.
+
+Arrian's *Tactica* (25.3 to 25.5, Hercher's Greek text on [classics.andrewgadsden.com](https://classics.andrewgadsden.com/library/arrian/tactica/25)) runs the other way:
+the men from the depth are first put into the spaces between the hoplites, and the front "is made dense" (πυκνοῦται),
+and only to double the ground as well are they then ordered to wheel out (ἐξελίσσεσθαι, 25.5):
+the men put in from the depth to the right, and "the rest and half of them" (τοὺς δὲ λοιποὺς καὶ ἡμίσεας αὐτῶν) to the left,
+beginning from the second companies at the wings.
+Asclepiodotus 10.18 likewise doubles the ground of an inserted line "when the interjected men counter-march by rank".
+That order is the same-ground reading followed by an opening of the order, both of which the sim already deals,
+so it is not a third reading here.
+
 The leader of the file that stands is the guide the front rank dresses on.
 Chapter 33 is about opening a closed phalanx, not about doubling it, so applying it to the explicatio is the sim's inference, in every reading.
 Xenophon's drill on the march (Cyropaedia 2.3.21) is not built as a variant yet:
@@ -210,15 +276,41 @@ Nobody walks to a slot laid out from the unit's centre: each man follows a man h
 - If a leader falls, the man behind him takes his place and his role.
   The roles belong to the files the explicatio dealt, and a later re-deal of the files, such as a duplicatio, takes them away.
 
-- Each man stops following once he has taken his place and the man he follows has taken his:
-  when he stands within the reform settle distance of his place,
-  or when a man of another regiment presses on him so he can come no nearer
-  (a man in an interval, only once his lane is empty),
-  or, for a man in an interval, when every man standing in his lane has stopped following, so it will open no further.
-  From then on he keeps to his place as he would to his slot.
+- Each man stops following for good once he stands within the reform settle distance of his place
+  and the man he dresses on stands at rest, read from that man's body:
+  he has gone no further since the last tick than a body the sim counts at rest goes in a tick.
+  A man of another regiment pressing him does not make him at rest.
+  A man on his place stands at rest, so this is all a man reads of the man ahead,
+  never what the drill made of him.
+  Until the drill ends he goes on dressing on that man, so he keeps his place as the man ahead settles.
+
+- Every other man keeps following.
+  A man held off his place, by a face of rock, a friend's body, or a man of another regiment pressing him,
+  stands where it holds him because his body can go no further, and goes on the tick nothing holds him;
+  the men behind him dress on him where he stands.
+  A friendly block that presses men and then marches off leaves them to go on to their places.
+  In the files-first reading a man still waiting in his unopened old file goes once the man ahead of him in his line has settled and passed the word back, or has stepped out.
+  Two things are for good: taking one's place, and, files first, stepping out of one's old file.
+  So each file is dressed from the front back, each man once the man ahead of him is,
+  by what each man sees of his own place and of the man ahead.
+  Nothing measures the block against its slots, and nothing times it.
 
 The block's position is read off its men while the drill runs.
-When no man is still following, the drill ends, and the slot grid is laid on the men where they stand.
+The drill ends only once every man has taken his place,
+and the slot grid is then laid on the men where they stand.
+Each man's place hangs off the man ahead of him and the grid is fitted to the men by its centre,
+so how far a man's target moves as the drill ends is measured, not guaranteed:
+at most 0.10 wu in every case the tests walk
+(the half-file and alternate-rank drills centred and held on a flank, files first, a man killed mid-drill,
+the guide's whole file shot down, a friendly block pressing and then marching off, and a block freed from the rock),
+measured 2026-12-01.
+When the guide's whole file has fallen, the guide is picked again first, from the nearest file that stays and has a leader.
+When every man of the file a column opened from has fallen,
+the man leading the column dresses on the leader of the next file that stays along that file's chain toward the guide,
+taking his own column's place beside it.
+A block widened against a hill whose rock holds a file short of its places stays in the drill,
+its men standing where the rock holds them, and never walks back.
+It stays in the drill until a new order or contact ends it.
 
 The drill is for a block standing still, from wherever its men stand, settled on their slots or not.
 A block on the march widens with the lateral deal ([#1967](https://github.com/Lacaedemon/sparta/issues/1967)),
@@ -226,9 +318,8 @@ and so does any other change of width that happens to double the files (a drag o
 and so does a block whose grid stands turned from its men's facing, as an about-face leaves it,
 since its file leaders stand behind its men and its files would cross
 ([#1968](https://github.com/Lacaedemon/sparta/issues/1968)).
-The turn-and-unfold combo's widen doubles the turned block's files against the width it had before the turn,
-so it is the drill only for a block as deep as it was wide ([#1967](https://github.com/Lacaedemon/sparta/issues/1967)).
-A man held off his place by terrain, rather than by another regiment, keeps the drill running ([#1967](https://github.com/Lacaedemon/sparta/issues/1967)).
+The turn-and-unfold combo's widen doubles the files the turned block stands on across its new facing,
+its old ranks, dealt afresh from where its men stand, so it is the drill for a block of any depth.
 
 ## The duplicatio in reverse
 
