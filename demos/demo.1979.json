@@ -1,0 +1,4 @@
+{
+  "skip": true,
+  "reason": "This change re-pins demo expectations onto readings of the men (tools/demo/DemoRelationalFields.gd) that the offline analyzer computes from state dumps; it changes no battle code, so no clip differs from main. The 22 clips whose pins read the slot grid were each dumped and analyzed on this tree; the PR description tables old and new readings per pin."
+}

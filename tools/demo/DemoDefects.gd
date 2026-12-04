@@ -15,7 +15,7 @@ extends RefCounted
 ## (SPARTA_DEMO_STATE_FULL=1 -- see tools/demo/DemoState.gd): each unit carries its
 ## actual body positions (`soldiers_full.pos`), the relations of its grid
 ## (`soldiers_full.relations` -- who stands behind and beside whom, see DemoRelations), its slot
-## grid (`soldiers_full.slots`, read only by the `expect` fields that pin a deal), and the
+## grid (`soldiers_full.slots`, read only by the slot-based `expect` fields), and the
 ## per-unit motion constants thresholds derive from (`motion_ref`). A man's place is his
 ## identity, not a point of the world, so the men are judged against the men they follow:
 ##
@@ -947,7 +947,10 @@ const DERIVED_FIELDS: Array[String] = [
 
 
 ## Expectation fields derived offline from a FULL record (soldiers_full plus motion_ref), for
-## claims about where each man is sent rather than where the unit is. Null when the record
+## claims about where each man is sent rather than where the unit is. The fields of
+## DemoRelationalFields read the men against the men they follow (soldiers_full.relations) and
+## are the ones to pin; the slot-based fields below stay only for the pins whose relational
+## reading does not hold at the same bound. Null when the record
 ## cannot supply the field (not one of these names, or a dump without soldiers_full), which
 ## check_expectations reports as uncheckable. The first three measure sideways from the unit's
 ## position; grid_off_heading is an angle, slot_distance_max a distance in any direction, and
@@ -994,6 +997,12 @@ const DERIVED_FIELDS: Array[String] = [
 ## Sampled the tick after a reshape, before the men have walked, the first five measure the deal
 ## itself.
 static func derived_field(u: Dictionary, field: String):
+	if DemoRelationalFields.FIELDS.has(field):
+		var men = u.get("soldiers_full")
+		if not (men is Dictionary) or not (men.get("relations") is Dictionary):
+			return null
+		return DemoRelationalFields.read(field, men.get("pos", []), men.get("facing", []),
+				men["relations"])
 	if not DERIVED_FIELDS.has(field):
 		return null
 	if field == "grid_off_heading":

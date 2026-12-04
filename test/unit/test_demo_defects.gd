@@ -1392,6 +1392,27 @@ func test_derived_slot_fields_need_a_full_record() -> void:
 	assert_true(bool(verdicts[1]["pass"]), "a derived claim within its tol passes")
 
 
+func test_derived_relational_fields_read_the_men_through_their_relations() -> void:
+	# Two men a file pitch apart in one rank, the left one dressing on the right one.
+	var men := {"pos": [[0.0, 0.0], [9.0, 0.0]], "facing": [[0.0, -1.0], [0.0, -1.0]],
+			"relations": {"leaders": [-1, -1], "offsets": [[0.0, 0.0], [0.0, 0.0]],
+					"dress": [1, -1], "dress_offsets": [[9.0, 0.0], [0.0, 0.0]]}}
+	var u := {"uid": 0, "soldiers_full": men}
+	assert_almost_eq(float(DemoDefects.derived_field(u, "interval_error_max")), 0.0, 0.001,
+			"a man a pitch from his dressing man keeps his interval")
+	men["pos"][1] = [13.0, 0.0]
+	assert_almost_eq(float(DemoDefects.derived_field(u, "interval_error_max")), 4.0, 0.001,
+			"a dressing man 4 wu too far reads 4")
+	assert_null(DemoDefects.derived_field(u, "men_out_of_order"),
+			"one rank with no files has no man to judge mirrored, so it is uncheckable, not 0")
+	assert_null(DemoDefects.derived_field({"uid": 0, "soldiers_full": {"pos": [[0.0, 0.0]]}},
+			"interval_error_max"), "a dump without relations cannot supply it")
+	var verdicts: Array = DemoDefects.check_expectations([
+		{"tick": 60, "uid": 0, "field": "interval_error_max", "value": 0, "tol": 5},
+	], [{"tick": 60, "units": [u]}])
+	assert_true(bool(verdicts[0]["pass"]), "an expect on a relational field is checked")
+
+
 func test_malformed_expect_entries_are_named_errors_not_crashes() -> void:
 	# A [480] range typo (missing upper bound) must surface as a shape error under the
 	# tool's own contract -- never an out-of-bounds abort mid-evaluation.
