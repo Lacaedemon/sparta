@@ -1869,6 +1869,7 @@ func _spawn_rearguard_detachment(parent: Unit, soldier_count: int, delay_sec: fl
 	# Truncate every per-soldier body array to the first `soldier_count` entries -- the
 	# front-most, already-engaged soldiers are the ones staying; the rest belong to the
 	# retreating main body.
+	var parent_men: int = ud["sim_soldier_pos"].size()
 	for key in SIM_SOLDIER_ARRAY_KEYS:
 		ud[key] = ud[key].slice(0, soldier_count)
 	# The rearguard stands and fights: no rider of it rides a runner down, no man of it runs or
@@ -1877,14 +1878,16 @@ func _spawn_rearguard_detachment(parent: Unit, soldier_count: int, delay_sec: fl
 	ud["sim_flight_dir"] = PackedVector2Array()
 	ud["sim_pulling_up"] = PackedByteArray()
 	# Its men keep their indices (the slice above), so the front its parent noted this tick is
-	# kept the same way, over the men it holds.
+	# kept the same way, over the men it holds: struck with while none has fallen since, as the
+	# parent's own is (Unit.engaged_soldier_indices), and read afresh once one has.
 	for key in ["fighting_men", "fighting_men_prev", "front_at_act"]:
 		var kept := PackedInt32Array()
 		for j in ud[key]:
 			if j < soldier_count:
 				kept.push_back(j)
 		ud[key] = kept
-	ud["front_count"] = ud["sim_soldier_pos"].size()
+	var none_fallen: bool = int(ud["front_count"]) == parent_men
+	ud["front_count"] = ud["sim_soldier_pos"].size() if none_fallen else -1
 	var u := _spawn_from_snapshot(ud)
 	_by_uid[u.uid] = u
 	u.is_rearguard_detachment = true
