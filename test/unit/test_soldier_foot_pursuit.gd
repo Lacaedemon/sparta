@@ -49,6 +49,20 @@ func test_under_short_foot_break_off_once_the_runners_are_out_of_reach() -> void
 			"horse ride the rout down whatever the reading")
 
 
+func test_under_short_foot_break_off_a_rout_they_fought_while_they_fight_another() -> void:
+	var pair: Array = _foot_after_a_rout()
+	var f: Unit = pair[0]
+	var r: Unit = pair[1]
+	r.position = AT + Vector2(0, -0.5 * (maxf(f.attack_range, r.attack_range) + 2.0 * Unit.RADIUS))
+	f._in_enemy_contact = true
+	assert_eq(UnitTargeting.current_target(f), r, "setup: it fights the runners in reach")
+	r.position = AT + Vector2(0, -500)   # they run off while its front holds another foe
+	assert_true(f._in_enemy_contact, "setup: still in contact, with that other foe")
+	assert_eq(UnitTargeting.current_target(f), r, "under FOLLOW it keeps after the runners")
+	f.foot_pursuit = SoldierFootPursuit.Mode.SHORT
+	assert_null(UnitTargeting.current_target(f), "under SHORT it breaks off the runners out of reach")
+
+
 func test_under_short_foot_follow_a_target_that_routs_before_they_reach_it() -> void:
 	var pair: Array = _foot_after_a_rout()
 	var f: Unit = pair[0]
