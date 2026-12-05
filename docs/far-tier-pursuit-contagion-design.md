@@ -370,7 +370,7 @@ and the demo.
 
    > **Correction, measured while verifying phase 1 (2026-09-20).**
    > The done-check above cannot be satisfied as worded: `UnitTargeting.current_target` clears a unit's `target_enemy` only when the target's `state` reaches `DEAD`, and its own docstring says a routing enemy deliberately "stays a live target" so the pursuit keeps pressing it.
-   > A rout can therefore never by itself unlock `UnitLeader.decide`'s retarget fallback -- only the target's later removal from play (death, or a pursuer that loses or outruns it) does.
+   > A rout can therefore never by itself enable `UnitLeader.decide`'s retarget fallback -- only the target's later removal from play (death, or a pursuer that loses or outruns it) does.
    >
    > **Done-check, amended:** a scripted scenario where a far-tier formation's target *is removed from play* (dies, including while routing, since a rout grants no immunity) shows the formation's order retargeting onto a neighbouring enemy at the next scheduled AI decision (`Battle.AI_PERIOD` ticks after the previous one, not necessarily "the same or next tick"), and either fighting it (Phase 0) or promoting to close tier on approach, matching what a close-tier formation would do in the equivalent situation.
    > See "Phase 1 as verified" above for the scenario that satisfies this and the reasoning in full.

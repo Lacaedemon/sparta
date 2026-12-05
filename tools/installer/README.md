@@ -88,9 +88,9 @@ won't work as-is, and CI-based signing would need a different approach (e.g. a
 self-hosted runner with the token attached). An OV certificate exported as a
 `.pfx` works with the setup above unmodified.
 
-### What's already actionable vs. genuinely blocked
+### What can be done now vs. what is genuinely blocked
 
-- **Actionable now, done in this PR:** the CI steps that sign/notarize when
+- **Doable now, done in this PR:** the CI steps that sign/notarize when
   secrets exist, no-op with a clear log message when they don't, and this
   documentation of exactly which secrets to add.
 - **Genuinely blocked on the repo owner:** obtaining the real Apple Developer

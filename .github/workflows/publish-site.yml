@@ -47,6 +47,10 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+        with:
+          # The demos job only records clips and uploads an artifact; the deploy
+          # push happens in the reusable publish job, which checks out on its own.
+          persist-credentials: false
 
       # GODOT_VERSION/GUT_VERSION pins now live as the composite action's own
       # defaults (.github/actions/setup-godot-project/action.yml). No

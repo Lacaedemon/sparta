@@ -448,7 +448,11 @@ static func analyze(snapshots: Array) -> Dictionary:
 			# read as an error. A dump without relations carries no edges and is not judged.
 			var spacing_now: float = float(u["motion_ref"]["formation_spacing"])
 			var rel = u["soldiers_full"].get("relations", {})
-			var rd: Dictionary = DemoRelational.read(bodies, rel, spacing_now * MISSLOT_SETTLED_FRAC,
+			# A rider riding a runner down, or a rallied man still pulling up, is off his place by
+			# design: the shape is read off the rest (DemoChasers).
+			var kept: Array = DemoChasers.drop(bodies, rel, DemoChasers.off_place(u["soldiers_full"]))
+			var rd: Dictionary = DemoRelational.read(kept[0], kept[1],
+					spacing_now * MISSLOT_SETTLED_FRAC,
 					0.5 * float(u["motion_ref"].get("file_pitch", spacing_now)))
 			s["edges"].append(rd["edges"])
 			s["follow_rms"].append(rd["rms"])
@@ -462,7 +466,7 @@ static func analyze(snapshots: Array) -> Dictionary:
 						int(s["ticks"][-1]) - int(s["ticks"][-2]))
 			var still: bool = restless <= MISSLOT_STILL_FRAC * float(u["motion_ref"].get("walk_speed", 34.0))
 			s["misslotted"].append(
-					float(rd["behind_wrong"]) / maxf(1.0, float(bodies.size()))
+					float(rd["behind_wrong"]) / maxf(1.0, float(kept[0].size()))
 					if still and float(rd["settled"]) <= spacing_now * MISSLOT_SETTLED_FRAC else 0.0)
 			s["files"].append(DemoRelations.files(rel.get("leaders", [])))
 			s["deal"].append(rel.get("leaders", []))
@@ -713,26 +717,17 @@ static func _unit_verdicts(uid: int, s: Dictionary) -> Array:
 
 	# Sustained super-physical soldier speed (index-aligned samples only). A routing
 	# unit's top pace is its flee pace (Unit.flee_speed(): move_speed *
-	# GaitLimits.FLEE_SPEED_MULTIPLIER), above its sprint by design, and SoldierBodies.step
+	# GaitLimits.FLEE_SPEED_MULTIPLIER), above its sprint by design, and SoldierFlightStep
 	# measures a router's body-speed ceiling from it. An interval is held to that flee-pace
 	# cap when its START sample is routing: the men carry their flight speed into the
 	# interval, and a router that rallies inside it was running at flee pace up to then. A unit
 	# that only starts routing at the interval's end spent that interval under its ordinary
-	# gaits, and its flight then builds up at its own accel from no more than the speed it
-	# was already carrying away from the enemy (Unit._rout's seed, zero for a FIGHTING
-	# unit), so over that interval its sprint ceiling still applies. A rallied unit whose
-	# anchor is still coasting to a stop on its flight (rally_halting at the interval's start)
-	# keeps the router's flee-pace ceiling: men the rally re-paired onto other slots catch up
-	# at the pace the block was fleeing at while the anchor already brakes below its sprint
-	# (morale_recovery: a man at 110.7 wu/s with the anchor at 77). That 110.7 is the flight's
-	# own pace, not one gained in the halt: on the last routing samples (ticks 346-354) the
-	# anchor itself covers 3.69 wu per 2 ticks, 110.7 wu/s, the 104 wu/s Infantry flee pace
-	# (1.3 x 80) plus the body coupling's pull -- the few percent test_close_tier_rout_speed.gd
-	# allows (SPEED_TOLERANCE_FRAC 0.1; here 6.4%). It sits well under the flee-pace cap
-	# (80 x 1.15 x 1.3 = 119.6 wu/s, plus 0.42 wu/s of 2-tick quantization margin).
-	# rally_halting is only true while the anchor still carries speed, so the allowance ends
-	# when it stops and cannot excuse a spike in the re-form that follows
-	# (Unit.is_rally_halting).
+	# gaits, and each man's flight then builds up at his own accel from the speed he was
+	# carrying, so over that interval its sprint ceiling still applies. A rallied unit whose men
+	# still carry their flight's speed (rally_halting, Unit.shedding_flight, at the interval's
+	# start) keeps the router's flee-pace ceiling: each man sheds that speed at his braking rate
+	# rather than all at once, and the allowance ends once none of them is faster than his own
+	# steering could make him.
 	var halting: Array = s.get("rally_halting", [])
 	var cap: float = sprint * SUPERPHYSICAL_SPEED_FRAC
 	var flee_cap: float = cap * GaitLimitsRef.FLEE_SPEED_MULTIPLIER
@@ -916,6 +911,14 @@ static func expect_entry_error(e) -> String:
 		return ""
 	if str(e.get("field", "")) == "":
 		return "missing field"
+	if e.has("min") or e.has("max"):
+		# A bound claim ("past this line"): the reading at or above `min` and at or below `max`.
+		if e.has("value") or e.has("tol"):
+			return "a min/max entry takes no value or tol"
+		for key in ["min", "max"]:
+			if e.has(key) and not _is_bound_value(e.get(key)):
+				return "%s must be a number or an array of numbers and nulls" % key
+		return ""
 	if not e.has("value"):
 		return "missing value"
 	if e.has("tol"):
@@ -939,10 +942,24 @@ static func _is_numeric_value(v) -> bool:
 	return true
 
 
+## Whether `v` is a number, or a non-empty array of numbers and nulls (no bound on that component)
+## -- what a `min` or `max` can bound.
+static func _is_bound_value(v) -> bool:
+	if v is float or v is int:
+		return true
+	if not (v is Array) or (v as Array).is_empty():
+		return false
+	for x in v:
+		if not (x is float or x is int or x == null):
+			return false
+	return true
+
+
 ## The expectation fields derived_field supplies.
 const DERIVED_FIELDS: Array[String] = [
 	"slots_across_centreline", "slot_lateral_excess", "slots_beyond_flanks", "grid_off_heading",
 	"slot_distance_max", "pairs_within_body_radius", "front_rank_line", "men_facing_about",
+	"men_x_extent", "men_hp_total",
 ]
 
 
@@ -990,6 +1007,13 @@ const DERIVED_FIELDS: Array[String] = [
 ##   units to 0.01: the men whose slot lies within half a rank pitch (motion_ref.rank_pitch) of
 ##   the front-most slot, read off their bodies. A front rank standing on one line reads one
 ##   value twice; pin it with that value and a `tol` stated in rank pitches.
+## - men_x_extent: [farthest west, farthest east] the unit's men stand along the world x axis, in
+##   world units to 0.1, read off their bodies alone, so a rout with no slots reads it: a squadron
+##   that has run round both sides of a block has men west of its west end and east of its east.
+## - men_hp_total: the hit points the unit's living men have left between them
+##   (soldiers_full.hp), to 0.1: below the unit's full strength once any blow has landed, whether
+##   or not a man has fallen yet, so a claim that a unit took damage does not hang on when the
+##   first man dies.
 ## - men_facing_about: how many of the unit's men face more than a right angle off its heading,
 ##   read off each man's own facing (soldiers_full.facing): the men of a countermarch on their way
 ##   back (DuplicatioMarch). An exact count.
@@ -1012,6 +1036,19 @@ static func derived_field(u: Dictionary, field: String):
 	if not (full is Dictionary) or not (ref is Dictionary):
 		return null
 	var pos: Array = full.get("pos", [])
+	if field == "men_x_extent":
+		if pos.is_empty():
+			return null
+		var xs: Array = pos.map(func(q: Array) -> float: return float(q[0]))
+		return [snappedf(xs.min(), 0.1), snappedf(xs.max(), 0.1)]
+	if field == "men_hp_total":
+		var hp: Array = full.get("hp", [])
+		if hp.is_empty():
+			return null
+		var total: float = 0.0
+		for h in hp:
+			total += float(h)
+		return snappedf(total, 0.1)
 	var slots: Array = full.get("slots", [])
 	# Nothing to measure, or bodies and slots out of step (a dump taken while the body layer
 	# lags the headcount): a claim about either would pass on nothing, so it is uncheckable.
@@ -1150,7 +1187,10 @@ static func _slots_beyond_flanks(slots: Array, centre: Vector2, ref: Dictionary)
 ## Evaluate declared demo intent against a dumped transcript: each expectation is
 ## {tick: N or [lo, hi], uid, field, value} and passes when the named unit's dumped
 ## record field equals the value at that tick (or at ANY snapshot inside the range --
-## ranges express drift-tolerant claims like "engages between 780 and 840"). Returns
+## ranges express drift-tolerant claims like "engages between 780 and 840"). An entry with
+## `min` and/or `max` in place of `value` is a bound claim ("its westmost man stands west of
+## the block"): it passes when the reading, component by component, is at or above `min` and at
+## or below `max`, a null component or a missing key bounding nothing. Returns
 ## one verdict per expectation, shaped like analyze()'s own verdicts so callers gate
 ## the same way. A missing snapshot, unit, or field is a failure, not a skip: an
 ## expectation that cannot be checked is an authoring error the run must surface.
@@ -1173,7 +1213,8 @@ static func check_expectations(expects: Array, snapshots: Array) -> Array:
 			out.append(_check_absent(uid, lo, hi, when, snapshots))
 			continue
 		var field: String = str(e.get("field", ""))
-		var expected = e.get("value")
+		var bounded: bool = e.has("min") or e.has("max")
+		var expected = {"min": e.get("min"), "max": e.get("max")} if bounded else e.get("value")
 		var tol: float = float(e.get("tol", 0.0))
 		var probed := false
 		var passed := false
@@ -1194,7 +1235,8 @@ static func check_expectations(expects: Array, snapshots: Array) -> Array:
 						continue
 				probed = true
 				actual = value
-				if _values_match(expected, actual, tol):
+				if (bounded and _within_bounds(e.get("min"), e.get("max"), actual)) \
+						or (not bounded and _values_match(expected, actual, tol)):
 					passed = true
 			if passed:
 				break
@@ -1285,6 +1327,25 @@ static func _exempts_uid(entry: Dictionary, uid: int) -> bool:
 		if int(u) == uid:
 			return true
 	return false
+
+
+## Whether `actual` (a number, or an array of numbers read component by component) is at or above
+## `lo` and at or below `hi`, each null for no bound on that side.
+static func _within_bounds(lo, hi, actual) -> bool:
+	var vals: Array = actual if actual is Array else [actual]
+	for side in [-1, 1]:
+		var bound = lo if side < 0 else hi
+		if bound == null:
+			continue
+		var bs: Array = bound if bound is Array else [bound]
+		if bs.size() != vals.size():
+			return false
+		for i in range(vals.size()):
+			if not (vals[i] is float or vals[i] is int):
+				return false
+			if bs[i] != null and float(side) * (float(vals[i]) - float(bs[i])) > 0.0:
+				return false
+	return true
 
 
 static func _values_match(expected, actual, tol: float = 0.0) -> bool:
