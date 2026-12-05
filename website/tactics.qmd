@@ -1981,8 +1981,12 @@ rather than stopping to turn in place with its blows held back,
 which would leave its ranks lying off its new front.
 Any other enemy that far off, a new one or one outside its ranks,
 it turns to face in place, as any unit does.
-A troop still snaps round onto a routing enemy, so it keeps its front on a quarry that flees,
-and onto an enemy formed in a square or schiltron, whose faces it slides along.
+A troop that follows a routing enemy, riding it down or holding it as its target,
+still snaps round onto it while the routers' centre stands clear of the troop's own block,
+so it keeps its front on a quarry that flees.
+With that centre among its ranks, or when it does not follow the rout,
+it keeps its heading, and its men strike the runners in their reach.
+A troop also snaps round onto an enemy formed in a square or schiltron, whose faces it slides along.
 
 ::: {#fig-cavalry-wheel-past-threshold .demo}
 
