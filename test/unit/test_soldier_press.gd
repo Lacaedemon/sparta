@@ -117,6 +117,7 @@ func test_a_cut_router_who_cuts_down_the_foe_in_his_way_is_saved_as_fighting() -
 	foe._rout()
 	foe.cornered = SoldierBreakOut.Mode.CUT
 	foe._sim_flight_dir = PackedVector2Array([Vector2.LEFT])   # forcing his way out, at our man
+	foe._sim_is_cornered = PackedByteArray([1])
 	for _blow in range(60):   # his own ticks, each with a blow due, until one lands
 		foe._attack_cd = 0.0
 		foe._physics_process(1.0 / 60.0)   # he strikes, and his fighting men are saved
@@ -132,6 +133,7 @@ func test_a_cut_router_forcing_his_way_out_at_a_foe_presses_him() -> void:
 	var foe := _unit(1, AT + Vector2(0.5 * ours.soldier_reach(), 0))
 	foe.cornered = SoldierBreakOut.Mode.CUT
 	foe._sim_flight_dir = PackedVector2Array([Vector2.LEFT])   # forcing his way out, at our man
+	foe._sim_is_cornered = PackedByteArray([1])
 	_routed_runs_last_tick(foe)
 	assert_true(_pressed(ours), "he strikes the man in his way, so that man is in the press")
 	foe._sim_flight_dir[0] = Vector2.RIGHT   # running away from him

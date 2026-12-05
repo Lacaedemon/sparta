@@ -1873,6 +1873,10 @@ var _far_flee_pace: float = 0.0
 # he runs in until he next looks round, or ZERO while he stands cornered and fights
 # (SoldierCornered). Empty outside a rout; SoldierMelee.reap trims a dead man's entry.
 var _sim_flight_dir: PackedVector2Array = PackedVector2Array()
+# Whether each routed man found himself cornered when he last looked round (SoldierLookRound):
+# under CUT only a cornered man forcing his way out fights (SoldierBreakOut.fights). Kept and
+# emptied with _sim_flight_dir.
+var _sim_is_cornered: PackedByteArray = PackedByteArray()
 # Each pursuing rider's chosen way, index-aligned with the bodies (SoldierPursuitStep): the
 # direction he rides in until he next looks round. Empty outside a chase; SoldierMelee.reap
 # trims a dead man's entry.
@@ -11579,6 +11583,7 @@ func _rout() -> void:
 	_fighting_men = PackedInt32Array()   # a routed man fights only when cornered (SoldierBreakOut)
 	_fighting_men_prev = PackedInt32Array()
 	_sim_flight_dir = PackedVector2Array()
+	_sim_is_cornered = PackedByteArray()
 	_sim_chase_dir = PackedVector2Array()
 	state = State.ROUTING
 	selected = false
@@ -11868,6 +11873,7 @@ func rally_stops() -> PackedVector2Array:
 ## own file.
 func _reform_where_men_stand() -> void:
 	_sim_flight_dir = PackedVector2Array()
+	_sim_is_cornered = PackedByteArray()
 	_sim_chase_dir = PackedVector2Array()
 	_fold_grid_lag()
 	_formation_angle = 0.0
@@ -12741,6 +12747,7 @@ func to_snapshot_dict() -> Dictionary:
 		"front_at_act": _front_at_act.duplicate(), "front_count": _front_count,
 		"front_tick": _front_tick,
 		"sim_flight_dir": _sim_flight_dir.duplicate(),
+		"sim_is_cornered": _sim_is_cornered.duplicate(),
 		"sim_chase_dir": _sim_chase_dir.duplicate(),
 		"body_march_ff_prev": _body_march_ff_prev, "body_march_orderly": _body_march_orderly,
 		"march_target_frac": _march_target_frac,
@@ -13034,6 +13041,7 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	_front_count = int(d.get("front_count", -1))
 	_front_tick = int(d.get("front_tick", -1))
 	_sim_flight_dir = PackedVector2Array(d.get("sim_flight_dir", PackedVector2Array()))
+	_sim_is_cornered = PackedByteArray(d.get("sim_is_cornered", PackedByteArray()))
 	_sim_chase_dir = PackedVector2Array(d.get("sim_chase_dir", PackedVector2Array()))
 	_body_march_ff_prev = d.get("body_march_ff_prev", _body_march_ff_prev)
 	_body_march_orderly = bool(d.get("body_march_orderly", _body_march_orderly))

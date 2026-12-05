@@ -1876,6 +1876,7 @@ func _spawn_rearguard_detachment(parent: Unit, soldier_count: int, delay_sec: fl
 	# pulls up from a flight. Of the men its parent's melee picked, it keeps those that stay.
 	ud["sim_chase_dir"] = PackedVector2Array()
 	ud["sim_flight_dir"] = PackedVector2Array()
+	ud["sim_is_cornered"] = PackedByteArray()
 	ud["sim_pulling_up"] = PackedByteArray()
 	# Its men keep their indices (the slice above), so the front its parent noted this tick is
 	# kept the same way, over the men it holds: struck with while none has fallen since, as the

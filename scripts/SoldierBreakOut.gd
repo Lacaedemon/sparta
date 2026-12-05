@@ -70,17 +70,17 @@ static func has_foe_to_strike(unit: Unit, i: int, way: Vector2, grown: Array[Rec
 
 
 ## Whether man `i` of routed `unit`, running along `way` (ZERO: standing), fights: he stands
-## cornered, or under CUT forces his way out with a foe in his way to strike (has_foe_to_strike;
-## `grown` as there). The men who fight strike (fight) and are fought: a foe beside one is in the
-## press (SoldierTouch, SoldierFightingMen.remember_routed).
+## cornered, or under CUT, cornered when he last looked round (Unit._sim_is_cornered), forces his
+## way out with a foe in his way to strike (has_foe_to_strike; `grown` as there). Those who fight
+## strike (fight) and are fought (SoldierTouch, SoldierFightingMen.remember_routed).
 static func fights(unit: Unit, i: int, way: Vector2, grown: Array[Rect2]) -> bool:
-	return way == Vector2.ZERO or (unit.cornered == Mode.CUT and has_foe_to_strike(unit, i, way, grown))
+	return way == Vector2.ZERO or (unit.cornered == Mode.CUT and i < unit._sim_is_cornered.size()
+			and unit._sim_is_cornered[i] != 0 and has_foe_to_strike(unit, i, way, grown))
 
 
-## The routed men of `unit` who fight (fights) strike: a man standing cornered at the foes within
-## his reach, and under CUT a man forcing his way out at a foe in his way only
-## (SoldierMelee.resolve_men's sector), as a fighting rank does. Returns whether any man struck at
-## a foe, so the caller arms the next blow's cooldown.
+## The routed men of `unit` who fight (fights) strike, as a fighting rank does: a man standing at
+## the foes within his reach, a man forcing his way out under CUT at a foe in his way only
+## (SoldierMelee.resolve_men's sector). Whether any struck, so the caller arms the next cooldown.
 static func fight(unit: Unit) -> bool:
 	var men := PackedInt32Array()
 	var ways := PackedVector2Array()

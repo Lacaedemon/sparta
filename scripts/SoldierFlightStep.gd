@@ -70,8 +70,10 @@ static func step(unit: Unit, n: int, guard: Dictionary, delta: float) -> void:
 	SimOps.add(SimOps.BODY_STEP, n)
 
 
-## One chosen direction per man; a man with none yet runs for his refuge until he looks round.
+## One chosen direction per man; a man with none yet runs for his refuge until he looks round, not
+## cornered.
 static func _size_choices(unit: Unit, n: int) -> void:
+	unit._sim_is_cornered.resize(n)   # a man added since the last look has not been cornered
 	var have: int = unit._sim_flight_dir.size()
 	if have == n:
 		return
