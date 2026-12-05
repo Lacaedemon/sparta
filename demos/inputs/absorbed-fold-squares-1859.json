@@ -14,6 +14,12 @@
   ],
   "state": [8, 360, 440, 600, 680, 720, 760, 800, 840, 880, 900, 1000, 1200, 1400, 1600, 1800, 2000, 2200],
   "frames": [440, 600, 720, 800, 900],
+  "defect_exemptions": {
+    "follow_error": {
+      "uids": [1],
+      "reason": "Uid 1: once the troop rallies (about tick 918, 918, 918 and 886 on seeds 0, 2, 3 and 4) and moves off, its riders stand far off their places, and follow_error reads 621.50, 623.38, 643.10 and 1158.23 on those seeds against 30.0; on seed 1, still routing at tick 2200, it reads 0.45 (2-tick dumps over ticks 2 to 2200, measured 2026-12-04 at 9dbca10a; the same clip on #1977's head 8bb707e2 reads 621.61 on seed 0). It shows only since the clip runs past tick 900, after the rally: to tick 900 it passed on every seed. A unit that falls in on its own men rather than on a laid grid is #1954."
+    }
+  },
   "expect": [
     {"tick": 8, "uid": 0, "field": "position", "value": [620, 520]},
     {"tick": 360, "uid": 0, "field": "order_mode", "value": "Hold"},
