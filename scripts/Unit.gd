@@ -1906,6 +1906,10 @@ var _contact_routed: bool = false
 # tick (set by ManContact.mark, read on _in_reach_frame only), so its bodies resist the rout's
 # (contact_soldier_indices) though a runner who only runs puts it in no contact.
 var _holds_rout: bool = false
+# The foe units (by instance id) whose men stood in reach of a man of this unit as the units began
+# to act this tick (set by ManContact.mark, read on _in_reach_frame only), so a pair is read off its
+# own men alone (_men_meet_rout).
+var _met: Dictionary = {}
 # The men the unit's melee pass struck with (UnitCombat.strike) on the physics frame
 # _struck_frame, so the pursuit's pass that tick (SoldierPursuitStrike) gives none a second blow.
 var _struck_men: PackedInt32Array = PackedInt32Array()
@@ -3280,20 +3284,14 @@ func _men_in_reach(bits: int) -> bool:
 
 
 ## Whether this unit and `other`, one of them routing as the units began to act this tick, had a man
-## of one in reach of a man of the other's kind then (ManContact.ROUTED_IN_REACH for a routing side,
-## ManContact.HELD for a formed one), read off the marks ManContact.mark filled this frame only, so
-## the answer is the same whichever of the two acts first. The marks do not say which foe unit a man
-## stood in reach of, so a man in reach of another foe of that kind counts too.
+## of one in reach of a man of the other then (_met), read off the marks ManContact.mark filled this
+## frame only, so the answer is the same whichever of the two acts first, and no third unit's men
+## decide it.
 func _men_meet_rout(other: Unit) -> bool:
 	if not (_contact_routed or other._contact_routed) \
 			or not reads_men_this_frame() or not other.reads_men_this_frame():
 		return false
-	return _men_in_reach(_marked_by(other)) or other._men_in_reach(_marked_by(self))
-
-
-## The bit a man of `u` sets on a foe man he stands in reach of (ManReach.file).
-static func _marked_by(u: Unit) -> int:
-	return ManContact.ROUTED_IN_REACH if u._contact_routed else ManContact.HELD
+	return _met.has(other.get_instance_id()) or other._met.has(get_instance_id())
 
 
 ## Whether ManContact.mark filled this unit's reach marks on this physics frame, so they may be read;

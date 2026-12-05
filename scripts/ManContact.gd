@@ -31,6 +31,7 @@ static func mark(units: Array) -> void:
 		u._sim_in_reach = PackedByteArray()
 		u._contact_routed = u.state == Unit.State.ROUTING
 		u._holds_rout = false
+		u._met = {}
 		u._in_reach_frame = frame
 		if u.state != Unit.State.DEAD and u.tier != FormationTier.FAR \
 				and not u._sim_soldier_pos.is_empty():
@@ -49,7 +50,7 @@ static func mark(units: Array) -> void:
 		u._sim_in_reach.resize(u._sim_soldier_pos.size())
 		for i in range(u._sim_soldier_pos.size()):
 			if ManReach.alive(u, i):
-				var seen: Vector2i = ManReach.seen(u._sim_soldier_pos[i], reach, radius, foes, cell)
+				var seen: Vector2i = ManReach.seen(u, u._sim_soldier_pos[i], reach, radius, foes, cell)
 				u._sim_in_reach[i] = seen.x
 				pairs += seen.y
 	SimOps.add(SimOps.CONTACT_PAIR, pairs)

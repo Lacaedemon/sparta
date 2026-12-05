@@ -187,6 +187,24 @@ func test_a_one_sided_pair_meets_whichever_unit_acts_first() -> void:
 	assert_false(ours._men_meet_rout(foe), "whichever unit reads them")
 
 
+func test_a_pair_meets_off_its_own_men_not_a_third_unit_s() -> void:
+	# A runner held by a second formed unit, with no man of the first in reach of him: only the pair
+	# whose men stand in reach of each other meets.
+	var far := _unit(0, AT)
+	var rout := _unit(1, AT + Vector2(60, 0))
+	var near := _unit(0, AT + Vector2(65, 0))
+	for u in [far, rout, near]:
+		u.attack_range = 10.0
+	rout.state = Unit.State.ROUTING
+	rout._sim_flight_dir = PackedVector2Array([Vector2.RIGHT])
+	ManContact.mark([far, rout, near])
+	assert_eq(int(rout._sim_in_reach[0]), ManContact.HELD, "the runner is held, by the near unit")
+	assert_true(near._men_meet_rout(rout), "the near unit and the runner meet")
+	assert_true(rout._men_meet_rout(near), "either way round")
+	assert_false(far._men_meet_rout(rout), "the far unit, none of whose men stand in reach, does not")
+	assert_false(rout._men_meet_rout(far), "either way round")
+
+
 func test_a_formed_pair_never_meets_off_the_men() -> void:
 	var ours := _unit(0, AT)
 	var foe := _unit(1, AT + Vector2(4, 0))

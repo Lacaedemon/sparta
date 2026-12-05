@@ -61,9 +61,10 @@ static func foes_of(u: Unit) -> Array:
 
 
 ## The bits for a man at `p` with weapon reach `reach` and body radius `radius` against the foe men
-## filed in `foes` (x), and how many he was measured against (y). A formed man in reach of a routed
-## man notes it on his unit (Unit._holds_rout).
-static func seen(p: Vector2, reach: float, radius: float, foes: Array, cell: float) -> Vector2i:
+## filed in `foes` (x), and how many he was measured against (y). His unit `u` notes each foe unit
+## whose man he stands in reach of (Unit._met), and a formed man in reach of a routed man notes it on
+## his own unit (Unit._holds_rout).
+static func seen(u: Unit, p: Vector2, reach: float, radius: float, foes: Array, cell: float) -> Vector2i:
 	var cx: int = floori(p.x / cell)
 	var cy: int = floori(p.y / cell)
 	var out := Vector2i.ZERO
@@ -72,18 +73,19 @@ static func seen(p: Vector2, reach: float, radius: float, foes: Array, cell: flo
 			for dy in range(-1, 2):
 				var bucket: Variant = by_cell.get(_key(cx + dx, cy + dy))
 				if bucket != null:
-					var s: Vector2i = _seen_in(p, reach, radius, bucket)
+					var s: Vector2i = _seen_in(u, p, reach, radius, bucket)
 					out = Vector2i(out.x | s.x, out.y + s.y)   # the bits are or-ed, the counts added
 	return out
 
 
 ## seen for the foe men in one cell's `bucket`.
-static func _seen_in(p: Vector2, reach: float, radius: float, bucket: PackedInt32Array) -> Vector2i:
+static func _seen_in(u: Unit, p: Vector2, reach: float, radius: float, bucket: PackedInt32Array) -> Vector2i:
 	var bits: int = 0
 	for m: int in bucket:
 		var r: float = maxf(maxf(reach, _reach[m].x), radius + _reach[m].y)
 		if _pos[m].distance_squared_to(p) <= r * r:
 			bits |= _held[m]
+			u._met[_unit[m].get_instance_id()] = true
 			if _held[m] == ManContact.HELD:
 				_unit[m]._holds_rout = true
 	return Vector2i(bits, bucket.size())
