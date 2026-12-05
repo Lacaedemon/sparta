@@ -72,11 +72,12 @@ static func seen(p: Vector2, reach: float, radius: float, foes: Array, cell: flo
 			for dy in range(-1, 2):
 				var bucket: Variant = by_cell.get(_key(cx + dx, cy + dy))
 				if bucket != null:
-					out += _seen_in(p, reach, radius, bucket)
+					var s: Vector2i = _seen_in(p, reach, radius, bucket)
+					out = Vector2i(out.x | s.x, out.y + s.y)   # the bits are or-ed, the counts added
 	return out
 
 
-## _seen for the foe men in one cell's `bucket`.
+## seen for the foe men in one cell's `bucket`.
 static func _seen_in(p: Vector2, reach: float, radius: float, bucket: PackedInt32Array) -> Vector2i:
 	var bits: int = 0
 	for m: int in bucket:

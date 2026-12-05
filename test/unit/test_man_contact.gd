@@ -50,6 +50,18 @@ func test_the_foe_s_longer_weapon_reaches_a_man_whose_own_does_not() -> void:
 	assert_eq(int(ours._sim_in_reach[0]), ManContact.HELD, "a spear point at 46 wu reaches a swordsman")
 
 
+func test_foe_men_in_several_cells_set_the_bit_once() -> void:
+	# Two formed foe men in reach on either side, in different cells: the bit, not their sum.
+	var ours := _unit(0, AT)
+	ours.state = Unit.State.ROUTING
+	var foe := _unit(1, AT, 2)
+	foe._sim_soldier_pos[0] = AT + Vector2(ours.soldier_reach() - 1.0, 0)
+	foe._sim_soldier_pos[1] = AT - Vector2(ours.soldier_reach() - 1.0, 0)
+	ManContact.mark([ours, foe])
+	assert_eq(int(ours._sim_in_reach[0]), ManContact.HELD, "held by both, he is HELD")
+	assert_true(_contact(ours), "and in contact")
+
+
 func test_bodies_touching_are_in_contact_whatever_the_reach() -> void:
 	var ours := _unit(0, AT)
 	ours.state = Unit.State.ROUTING
