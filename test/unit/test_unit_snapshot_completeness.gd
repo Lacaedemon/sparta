@@ -55,8 +55,9 @@ const EXCLUDED := {
 	"_front_profile": CACHE,
 	"_engaged_indices_cache": CACHE,
 	"_sim_touching_foe": CACHE,   # refilled by SoldierTouch each tick before the bodies read it
-	"_sim_in_reach": CACHE,   # refilled by ManContact.mark each tick before the units act
+	"_sim_in_reach": CACHE,   # filled by ManContact.mark before the units act, read that frame only
 	"_contact_routed": CACHE,   # likewise, set by ManContact.mark as the units begin to act
+	"_in_reach_frame": CACHE,   # the frame ManContact.mark filled the two above
 	"_pos_at_step": CACHE,   # refilled by BodyStep.begin each tick, read only while the bodies step
 	"_position_at_step": CACHE,   # likewise, the unit's position when the step began
 	"_struck_men": CACHE,   # the men the melee pass struck with this tick (_struck_frame)

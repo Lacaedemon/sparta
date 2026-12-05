@@ -1892,6 +1892,9 @@ var _sim_touching_foe: PackedByteArray = PackedByteArray()
 # is not routing), index-aligned with the bodies as they stood then: cleared and filled by
 # ManContact.mark before any unit acts. Empty for a unit with no men, or with no foe man on the field.
 var _sim_in_reach: PackedByteArray = PackedByteArray()
+# The physics frame ManContact.mark last filled _sim_in_reach and _contact_routed on; they are read
+# on that frame only (reads_men_this_frame).
+var _in_reach_frame: int = -1
 # Whether this unit was routing as the units began to act this tick (set by ManContact.mark), so
 # every unit's contact this tick reads the same pairs off the men, whichever unit acts first.
 var _contact_routed: bool = false
@@ -3226,14 +3229,21 @@ func fresh_pick_allowed(candidate: Unit) -> bool:
 ##
 ## Read off the men where one side of the pair was routing as the units began to act
 ## (_contact_routed, set by ManContact.mark); TODO(#2023): a pair of two formed units is still
-## measured between the regiments. So is a pair where either side has no men (a far-tier block).
+## measured between the regiments. So is a pair where either side has no men (a far-tier block),
+## and every pair on a frame the marks were not filled (reads_men_this_frame).
+## TODO(#1996): a routing unit is held in contact by one man of a foe regiment that is not routing,
+## standing in reach of one of its men, by the regiment's state rather than by what he does.
 ## The regiments' range is the pair's melee contact range plus MeleeFrontLine.contact_extension.
 func _refresh_enemy_contact() -> void:
-	var bits: int = ManContact.ROUTED_IN_REACH | ManContact.HELD if _contact_routed \
-			else ManContact.ROUTED_IN_REACH
-	_in_enemy_contact = _men_in_reach(bits)
-	if _in_enemy_contact:
-		return
+	var fresh: bool = reads_men_this_frame()
+	if fresh:
+		var bits: int = ManContact.ROUTED_IN_REACH | ManContact.HELD if _contact_routed \
+				else ManContact.ROUTED_IN_REACH
+		_in_enemy_contact = _men_in_reach(bits)
+		if _in_enemy_contact:
+			return
+	else:
+		_in_enemy_contact = false
 	var contact_candidates: Array = get_tree().get_nodes_in_group("units")
 	contact_candidates.append_array(get_tree().get_nodes_in_group("routers"))
 	# The regiment-scale contact broadphase: every pair this scan measures between the regiments,
@@ -3261,11 +3271,21 @@ func _men_in_reach(bits: int) -> bool:
 	return false
 
 
-## Whether this unit or `other` has no men to read contact off (a far-tier block, or one whose
-## bodies are not yet laid), so the pair is measured between the regiments instead.
+## Whether ManContact.mark filled this unit's reach marks on this physics frame, so they may be read;
+## on any other frame (no unit routed as the units began to act, or the unit came on the field after
+## the marks) every pair is measured between the regiments, and none is read out of contact by a
+## stale mark.
+func reads_men_this_frame() -> bool:
+	return _in_reach_frame == Engine.get_physics_frames()
+
+
+## Whether this unit or `other` has no men to read contact off (a far-tier block, one whose bodies
+## are not yet laid, or one whose reach marks were not filled this frame: reads_men_this_frame), so
+## the pair is measured between the regiments instead.
 func _no_men_between(other: Unit) -> bool:
 	return tier == FormationTier.FAR or _sim_soldier_pos.is_empty() \
-			or other.tier == FormationTier.FAR or other._sim_soldier_pos.is_empty()
+			or other.tier == FormationTier.FAR or other._sim_soldier_pos.is_empty() \
+			or not reads_men_this_frame() or not other.reads_men_this_frame()
 
 
 ## Decide what to do this frame: fight if in contact, otherwise move.
@@ -4073,7 +4093,7 @@ func _pursuit_stance() -> bool:
 ## the leftover's length is the remaining (tangential) fraction, 0..1.
 ## Measured between the regiments (`maxf` of both reaches + both RADII +
 ## MeleeFrontLine.contact_extension, tested through MeleeFrontLine.within_contact), the range
-## _refresh_enemy_contact keeps only for a pair with no men to read.
+## _refresh_enemy_contact keeps for a pair of two formed units and for a pair with no men to read.
 func _yield_step_away_from_contact(dir: Vector2) -> Vector2:
 	if not is_inside_tree():
 		return dir
@@ -11726,14 +11746,15 @@ func bounded_turn_accel(radius: float = -1.0) -> float:
 ## while one of its men is still in the press, wherever the regiments' centres stand.
 ## TODO(#1996): the rally stays the regiment's, as its morale is, until each man breaks and
 ## recovers on his own.
-## A pair where either side has no men (a far-tier block) is measured between the regiments:
+## A pair where either side has no men to read (a far-tier block, or marks not filled this frame:
+## _no_men_between) is measured between the regiments:
 ## an enemy within RALLY_CONTACT_RADIUS, or in frontal or side melee contact past it
 ## (MeleeFrontLine), holds the rally. Positions + counts only, so it's deterministic and
 ## replay-safe.
 func _can_rally() -> bool:
 	if soldiers < int(round(max_soldiers * shatter_strength_frac)):
 		return false
-	if _men_in_reach(ManContact.HELD):
+	if reads_men_this_frame() and _men_in_reach(ManContact.HELD):
 		return false
 	for o in get_tree().get_nodes_in_group("units"):
 		var e: Unit = o as Unit

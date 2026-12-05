@@ -12,8 +12,8 @@ enum Mode { FOLLOW, SHORT }
 
 ## Record that unit `u` stands in contact with its target `t` itself (Unit._fought_uids), by the
 ## pair's regiment contact range (MeleeFrontLine.within_contact, which Unit._refresh_enemy_contact
-## keeps only for a pair with no men to read): the rout it may later break
-## off is one it has fought, not one that broke before it closed while `u` fought another.
+## keeps for a pair of two formed units and for a pair with no men to read): the rout it may later
+## break off is one it has fought, not one that broke before it closed while `u` fought another.
 static func note_contact(u: Unit, t: Unit) -> void:
 	if t == null or not u._in_enemy_contact or u._fought_uids.has(t.uid):
 		return
