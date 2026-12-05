@@ -48,6 +48,8 @@ static func step(unit: Unit, n: int, guard: Dictionary, delta: float) -> void:
 		var cap: float = maxf(cap_floor, vel.length())
 		var new_vel: Vector2 = ride(damped, desired, accel, Unit.TURN_RATE, delta).limit_length(cap)
 		unit._sim_body_vel[i] = new_vel
+		if unit.pulling_up(i) and not sheds(damped.length(), desired, accel, delta):
+			unit._sim_pulling_up[i] = 0   # the ride holds him at its pace: no flight left to shed
 		var shove: Vector2 = contact[i] if not contact.is_empty() else Vector2.ZERO
 		unit._sim_soldier_pos[i] = pos + SoldierBodies.with_contact(new_vel, shove, cap) * delta
 		if new_vel.length_squared() > SoldierBodies.REST_SPEED * SoldierBodies.REST_SPEED:
@@ -63,7 +65,13 @@ static func ride(vel: Vector2, desired: Vector2, accel: float, turn: float,
 		delta: float) -> Vector2:
 	var speed: float = vel.length()
 	if speed <= SoldierBodies.REST_SPEED or desired == Vector2.ZERO \
-			or speed > desired.length() + accel * delta:
+			or sheds(speed, desired, accel, delta):
 		return vel.move_toward(desired, accel * delta)
 	var swing: float = clampf(vel.angle_to(desired), -turn * delta, turn * delta)
 	return (vel / speed).rotated(swing) * move_toward(speed, desired.length(), accel * delta)
+
+
+## Whether a rider at `speed` is shoved or still running past the pace of `desired` by more than
+## he sheds at `accel` in `delta`: ride slows him straight toward it rather than holding its pace.
+static func sheds(speed: float, desired: Vector2, accel: float, delta: float) -> bool:
+	return speed > desired.length() + accel * delta
