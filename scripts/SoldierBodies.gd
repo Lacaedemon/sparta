@@ -726,8 +726,8 @@ static func march_share_frac(dist: float, pitch: float, from_pitches: float,
 ## on the slotted step; any other slows along his own run at `rate` (world units/s^2, his braking
 ## rate), faces it, and runs on at what he kept, and the same body contact as a pursuing rider's
 ## (standoff_free) keeps two men who meet from running through each other. A rider riding a runner
-## down (SoldierPursuitStep.chasing) is passed over: the chase steps him. The array empties once
-## no man pulls up.
+## down (SoldierPursuitStep.chasing) is passed over: the chase steps him, and once it has brought
+## him down to its pace he stops pulling up. The array empties once no man pulls up.
 static func pull_up(unit: Unit, n: int, rate: float, delta: float) -> void:
 	if unit._sim_pulling_up.size() != n:
 		unit._sim_pulling_up.resize(n)   # a man added since the rally walks to his place
@@ -741,9 +741,15 @@ static func pull_up(unit: Unit, n: int, rate: float, delta: float) -> void:
 		if unit._sim_body_vel[i].length_squared() <= jog_sq:
 			unit._sim_pulling_up[i] = 0
 			continue
-		left += 1
 		if SoldierPursuitStep.chasing(unit, i):
-			continue   # a rider riding a runner down is stepped by the chase, once
+			# A rider riding a runner down is stepped by the chase, once; down to its pace, he has
+			# no flight left to shed, and the chase sets his gait.
+			if unit._sim_body_vel[i].length_squared() <= unit.move_speed * unit.move_speed:
+				unit._sim_pulling_up[i] = 0
+			else:
+				left += 1
+			continue
+		left += 1
 		if contact.is_empty():
 			contact = standoff_free(unit, n, cap)
 		var v: Vector2 = unit._sim_body_vel[i].move_toward(Vector2.ZERO, rate * delta)

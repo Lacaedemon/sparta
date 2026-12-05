@@ -38,7 +38,12 @@ func test_a_rider_both_pulling_up_and_chasing_is_stepped_once_by_the_chase() -> 
 	var at: Vector2 = u._sim_soldier_pos[0]
 	SoldierBodies.pull_up(u, 2, 400.0, TICK)
 	assert_eq(u._sim_soldier_pos[0], at, "pull_up passes over a rider the chase steps")
-	assert_eq(u._sim_pulling_up[0], 1, "and he still counts as pulling up when the chase ends")
+	assert_gt(200.0, u.move_speed, "setup: faster than the chase's pace, he still sheds his flight")
+	assert_true(u.pulling_up(0), "and he still counts as pulling up")
+	u._sim_body_vel[0] = Vector2(0, -u.move_speed)   # the chase has brought him to its pace
+	assert_gt(u.move_speed, u.jog_speed, "setup: still faster than a jog")
+	SoldierBodies.pull_up(u, 2, 400.0, TICK)
+	assert_false(u.shedding_flight(), "at the chase's pace he has stopped pulling up: it sets his gait")
 
 
 func test_a_rider_who_barely_moves_this_tick_keeps_his_own_facing() -> void:
