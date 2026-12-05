@@ -1417,7 +1417,13 @@ static func explicatio_assignment(file_ids: PackedInt32Array, ranks: PackedInt32
 ##
 ## - The man with a role (SoldierRole) in an interval leads its column: he comes up beside the
 ##   leader of the file he opened from, the file that stays next to his, (file id difference)
-##   file pitches to his right, level with him.
+##   file pitches to his right, level with him; with every man of that file fallen, he dresses on
+##   the leader of the next file that stays along that file's chain, his own column's place beside
+##   it, (file id difference) file pitches off, along the chain toward the guide. The caller
+##   picks the guide again before it gets here when the guide's file has fallen
+##   (Unit._take_up_explicatio_guide), so the file he opened from is never the one that stands
+##   with no leader; for a caller that has not, he reads SoldierFollow.STAND, a defensive return
+##   that ends the walk (STAND puts him on the standing point, the fallen guide's ground).
 ## - Every other man of an interval, and every man behind a file leader in a file that stays,
 ##   follows the man ahead of him in his file, a rank pitch behind. A man at the head of an
 ##   interval without the role has nobody to follow and nobody gave him the lead: he stays where
@@ -1473,16 +1479,28 @@ static func explicatio_follow_plan(file_ids: PackedInt32Array, ranks: PackedInt3
 		# to his interval; the leader of a file that stays dresses on the next file that stays
 		# toward the file that stands, and on along that chain past a fallen link.
 		var g: int
+		var step: int
 		if leads_column:
 			g = f - 1 if explicatio_opens_right(f / 2, lane_split, inward) else f + 1
 			var j: int = int(at.get(Vector2i(g, 0), -1))
 			if j >= 0:
 				leaders[i] = j
 				offsets[i] = Vector2((f - g) * file_pitch, 0.0)
-			continue
-		var step: int = 1 if stand_file > f else -1
-		g = f + step
-		while true:
+				continue
+			# Every man of the file he opened from has fallen: he dresses on the next file that stays
+			# along its chain toward the guide, his own column's place beside it, (file id
+			# difference) pitches off. The caller picks the guide again first when the guide's file
+			# has fallen (Unit._take_up_explicatio_guide), so that file is never the one that stands
+			# here; STAND is a defensive return for a caller that has not, and ends the walk.
+			if g == stand_file:
+				leaders[i] = SoldierFollow.STAND
+				continue
+			step = 1 if stand_file > g else -1
+			g += step
+		else:
+			step = 1 if stand_file > f else -1
+			g = f + step
+		for _hop in range(absi(stand_file - g) + 1):   # every file up to the one that stands
 			if explicatio_file_stays(g, lane_split, inward):
 				var j: int = int(at.get(Vector2i(g, 0), -1))
 				if j >= 0:

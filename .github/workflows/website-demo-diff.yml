@@ -62,7 +62,7 @@ concurrency:
 
 permissions:
   contents: read
-  pull-requests: write # post/update the diff summary comment
+  pull-requests: write  # post/update the diff summary comment
 
 jobs:
   demo-diff:
@@ -81,6 +81,7 @@ jobs:
           # The PR's actual merge-base with the base branch is computed below; fetch
           # enough history for merge-base to resolve.
           fetch-depth: 0
+          persist-credentials: false
 
       # Only the Godot install is shared via the composite action here: this
       # workflow needs GUT vendored into TWO trees (this checkout AND the
@@ -97,9 +98,11 @@ jobs:
           run-import: false
 
       - name: Check out the merge-base tree
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
         run: |
           set -euo pipefail
-          BASE_SHA=$(git merge-base "origin/${{ github.event.pull_request.base.ref }}" HEAD)
+          BASE_SHA=$(git merge-base "origin/${BASE_REF}" HEAD)
           echo "Merge-base: $BASE_SHA"
           git worktree add /tmp/base-tree "$BASE_SHA"
 

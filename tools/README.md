@@ -189,7 +189,7 @@ than a documented gap.
 ## Orphaned Godot processes: prevention and cleanup
 
 Headless Godot runs survive their calling shell on Windows (no process-tree
-kill), so a hung run whose shell died -- a harness command timeout, a session
+kill), so a hung run whose shell died -- a tool-call timeout, a session
 end -- lives forever as an orphan and starves every later run on the machine.
 Three layers keep that from piling up:
 

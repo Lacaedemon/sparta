@@ -6166,13 +6166,16 @@ func _reset_shield_hold_angles() -> void:
 ## `explicatio_ground`: an explicatio on the same ground is undone by opening the block one order
 ## (sparser_formation_mode), where there is a looser line order to take; else the files close up.
 ## `duplicatio_march` (DuplicatioMarch.Reading) is how the men who went up march back: walking,
-## or facing about; any other change of width ignores it.
+## or facing about; any other change of width ignores it. `explicatio_opening`
+## (ExplicatioOpening.Reading) is whether a drilled widen's files open out before its men step
+## into the intervals (ExplicatioOpening.hold_unopened) or as they do.
 func set_frontage(files: int, anchor_offset: float = 0.0,
 		explicatio_drill: int = UnitFormation.ExplicatioDrill.NONE,
 		held_flank: int = UnitFormation.Anchor.CENTRE,
 		explicatio_side: int = UnitFormation.ExplicatioSide.OUTWARD,
 		explicatio_ground: int = UnitFormation.ExplicatioGround.LENGTHEN,
-		duplicatio_march: int = DuplicatioMarch.Reading.WALK) -> void:
+		duplicatio_march: int = DuplicatioMarch.Reading.WALK,
+		explicatio_opening: int = ExplicatioOpening.Reading.TOGETHER) -> void:
 	var old_files: int = UnitFormation.frontage(self)
 	var target_files: int = clampi(files, 1, maxi(1, max_soldiers))
 	var denser: int = -1
@@ -6229,6 +6232,7 @@ func set_frontage(files: int, anchor_offset: float = 0.0,
 		set_formation(sparser)   # the files go back out of the gaps, and the line keeps its ground
 	if not dealt.is_empty():
 		_begin_explicatio(dealt, old_files, held_flank, explicatio_drill, split, inward)
+		_explicatio_opening = explicatio_opening
 		_explicatio_ground = explicatio_ground
 		_explicatio_held = held_flank
 	if not back.is_empty():
@@ -6336,6 +6340,8 @@ func _begin_duplicatio(back: Dictionary, new_files: int, held_flank: int,
 	_explicatio_following = PackedByteArray()
 	_explicatio_following.resize(soldiers)
 	_explicatio_following.fill(1)
+	_explicatio_seen_at = PackedVector2Array()   # nobody has seen anybody for a tick yet
+	_explicatio_touched = PackedVector2Array()
 	_explicatio_drill = back["drill"]
 	_explicatio_follow_frame = -1
 	_duplicatio_march = march
@@ -6413,8 +6419,120 @@ func _begin_explicatio(dealt: Dictionary, old_files: int, held_flank: int, drill
 	_explicatio_following = PackedByteArray()
 	_explicatio_following.resize(soldiers)
 	_explicatio_following.fill(1)
+	_explicatio_released = PackedByteArray()
+	_explicatio_start = _sim_soldier_pos.slice(0, soldiers)
+	_explicatio_seen_at = PackedVector2Array()   # nobody has seen anybody for a tick yet
+	_explicatio_touched = PackedVector2Array()
+	_explicatio_word_passed = PackedByteArray()
 	_explicatio_drill = drill
 	_explicatio_follow_frame = -1
+
+
+## Each of the first `count` men's place by the deal (UnitFormation.explicatio_follow_plan,
+## SoldierFollow.places), read from where the men stand now, before anyone is held in his file
+## (ExplicatioOpening.hold_unopened): the place a man is making for once his file has opened, the
+## way his files-first readings (_explicatio_seen) and his touch (ExplicatioTouch) are read along.
+func explicatio_dealt_places(count: int) -> PackedVector2Array:
+	var plan: Dictionary = UnitFormation.explicatio_follow_plan(_sim_soldier_file,
+			_sim_soldier_rank, _sim_soldier_role, _explicatio_lane_split, _explicatio_stand_file,
+			file_pitch_wu(), rank_pitch_wu(), _explicatio_inward)
+	var points := PackedVector2Array()
+	points.resize(count)
+	points.fill(_explicatio_stand_point)
+	return SoldierFollow.places(_sim_soldier_pos.slice(0, count),
+			_sim_soldier_facing.slice(0, count), plan["leaders"], plan["offsets"], points,
+			plan["guides"])
+
+
+## What the first `count` men's bodies show the men behind them this tick, for the files-first
+## hold (ExplicatioSettled.men), each man's place read from the deal (explicatio_follow_plan) before
+## anyone is held in his file: "at_rest" (_explicatio_rest); "moved", over a
+## body radius from where he stood when the drill began (_explicatio_start); "placed", within
+## REFORM_SETTLE_EPS of his place; "pinned", off it with rock between him and it and against him
+## (ExplicatioRock.in_way) and no nearer it than on the last tick by more than a body at rest
+## goes in a tick, or at rest off it with a body of another regiment touching him in his way on
+## the last tick (_explicatio_touched); "blocked", at rest off it with a man of another old file
+## directly in his way to it who stands there, at rest, and gone from his own starting ground or
+## his body against rock (ExplicatioSettled.body_in_way). No man's drill state is read, and
+## nothing is written: the last tick is what the advance kept (_advance_explicatio_drill).
+## Each man's place is the dealt one (explicatio_dealt_places).
+func _explicatio_seen(count: int) -> Dictionary:
+	var bodies: PackedVector2Array = _sim_soldier_pos.slice(0, count)
+	var own: PackedVector2Array = explicatio_dealt_places(count)
+	var at_rest: PackedByteArray = _explicatio_rest(count)
+	var blocked := PackedByteArray()
+	blocked.resize(count)
+	var placed := PackedByteArray()
+	placed.resize(count)
+	var r: float = soldier_body_radius()
+	var field: PathField = PathField.active
+	var old_files := PackedInt32Array()
+	for j in range(count):
+		old_files.append(_sim_soldier_file[j] >> 1)
+	var touched: PackedVector2Array = _explicatio_touched
+	var seen_at: PackedVector2Array = _explicatio_seen_at
+	var still: float = SoldierBodies.REST_SPEED / float(Engine.physics_ticks_per_second)
+	var pinned := PackedByteArray()
+	pinned.resize(count)
+	var moved := PackedByteArray()
+	moved.resize(count)
+	if _explicatio_start.size() == count:
+		for j in range(count):
+			moved[j] = 1 if bodies[j].distance_to(_explicatio_start[j]) > r else 0
+	var rock: Array[Rect2] = []
+	if field != null:
+		rock = field.grown_block_rects(r)
+	var ok: int = count if own.size() == count else 0
+	for j in range(ok):
+		var to_place: Vector2 = own[j] - bodies[j]
+		placed[j] = 1 if to_place.length() <= REFORM_SETTLE_EPS else 0
+		if placed[j] == 1:
+			continue
+		# Rock between him and his place, against him (ExplicatioRock.in_way), and however he
+		# jostles on it he gets no nearer his place: his own progress since the last tick, which he
+		# feels. One sliding along the face toward it gets nearer, and is not held. Or, at rest, a
+		# body of another regiment touching him in his way (ExplicatioTouch, the side "touched"
+		# shows); one on his far flank holds nothing.
+		var no_nearer: bool = seen_at.size() == count \
+				and seen_at[j].distance_to(own[j]) - to_place.length() <= still
+		if (no_nearer and ExplicatioRock.in_way(bodies[j], own[j], rock)) \
+				or (at_rest[j] == 1 and touched.size() == count and touched[j] != Vector2.ZERO \
+					and touched[j].dot(to_place) > 0.0):
+			pinned[j] = 1
+	# A man of another old file in his way holds him only when, as man j sees him, he stands there:
+	# at rest, and gone from his own ground or his body against rock. One passing in front of him,
+	# or sliding along the rock face, is no stop, and nothing of where he is making for is read.
+	var standing := PackedByteArray()
+	standing.resize(count)
+	for k in range(count):
+		standing[k] = 1 if at_rest[k] == 1 and (moved[k] == 1 \
+				or ExplicatioRock.against(bodies[k], rock)) else 0
+	for j in range(ok):
+		# Touching is two radii and no more, as ExplicatioTouch reads it: no margin past contact.
+		if placed[j] == 0 and pinned[j] == 0 and at_rest[j] == 1 and ExplicatioSettled.body_in_way(
+				j, own[j], bodies, old_files, standing, r, 0.0):
+			blocked[j] = 1
+	return {"at_rest": at_rest, "moved": moved, "blocked": blocked, "placed": placed,
+			"pinned": pinned}
+
+
+## What the first `count` men's bodies show of whether each stands at rest this tick, the one
+## reading every man of the drill takes of another: 1 for a man gone no further since the last tick
+## (_explicatio_seen_at, kept by the advance) than a body at SoldierBodies.REST_SPEED, the speed the
+## bodies themselves count as at rest, carries in a tick: read from his body alone. A man on his
+## place stands at rest, so a man behind him reads that too from the body. Fails closed: with no
+## reading of where the men stood on the last tick that lines up with them, nobody is seen at
+## rest.
+func _explicatio_rest(count: int) -> PackedByteArray:
+	var rest := PackedByteArray()
+	rest.resize(count)
+	var seen_at: PackedVector2Array = _explicatio_seen_at
+	if seen_at.size() != count or _sim_soldier_pos.size() < count:
+		return rest
+	var still: float = SoldierBodies.REST_SPEED / float(Engine.physics_ticks_per_second)
+	for j in range(count):
+		rest[j] = 1 if _sim_soldier_pos[j].distance_to(seen_at[j]) <= still else 0
+	return rest
 
 
 ## Whether an explicatio drill is under way: the men follow each other, not the slot grid.
@@ -6428,10 +6546,13 @@ func explicatio_drill_active() -> bool:
 ## SoldierFollowSteer.lane_blockers). A man in an interval, its leader and every man of his
 ## column, comes up while nobody of another file stands in his lane, from level with him to a
 ## rank ahead, within explicatio_lane_clear() of his place's line; every other man has all the
-## room he needs. A man whose lane is held by men who have all stopped following has it shut
-## (_explicatio_shut). The men are looked up in cells of the block's own frame
+## room he needs. The men are looked up in cells of the block's own frame
 ## (_explicatio_cells), so each man reads only the men near his way. Read afresh when the tick
-## or `count` changes, so a casualty during the tick is read anew. True when the caches hold a
+## or `count` changes, so a casualty during the tick is read anew. Files first, who waits and who
+## has stepped out and passed the word this tick go into caches too (_explicatio_waiting,
+## _explicatio_released_now, _explicatio_word_now), read from what the last advance kept; only the
+## advance keeps them, once a battle tick. So a read with no battle tick (a paused preview, a
+## demo dump, a read after a restore or a casualty) moves no drill on. True when the caches hold a
 ## plan for `count` men; false, with them empty, when no drill is under way, the arrays do not
 ## line up, or no file that stays has a leader to be the guide.
 func _refresh_explicatio_follow(count: int) -> bool:
@@ -6441,7 +6562,9 @@ func _refresh_explicatio_follow(count: int) -> bool:
 	_explicatio_leaders = PackedInt32Array()
 	_explicatio_places = PackedVector2Array()
 	_explicatio_rooms = PackedFloat32Array()
-	_explicatio_shut = PackedByteArray()
+	_explicatio_waiting = PackedByteArray()
+	_explicatio_released_now = PackedByteArray()
+	_explicatio_word_now = PackedByteArray()
 	_explicatio_follow_frame = frame
 	_explicatio_follow_count = count
 	_duplicatio_steer = PackedVector2Array()
@@ -6459,6 +6582,18 @@ func _refresh_explicatio_follow(count: int) -> bool:
 	var leaders: PackedInt32Array = plan["leaders"]
 	if leaders.size() != count:
 		return false
+	if _explicatio_opening == ExplicatioOpening.Reading.FILES_FIRST:
+		var seen: Dictionary = _explicatio_seen(count)
+		seen["word"] = _explicatio_word_passed
+		plan = ExplicatioOpening.hold_unopened(plan, _sim_soldier_file, _sim_soldier_rank,
+				_sim_soldier_pos.slice(0, count), _sim_soldier_facing.slice(0, count),
+				_explicatio_lane_split, _explicatio_inward, _explicatio_following,
+				seen, _explicatio_released, file_pitch_wu(),
+				rank_pitch_wu())
+		leaders = plan["leaders"]
+		_explicatio_waiting = plan["waiting"]
+		_explicatio_released_now = plan["released"]
+		_explicatio_word_now = plan.get("word_passed", PackedByteArray())
 	var points := PackedVector2Array()
 	points.resize(count)
 	points.fill(_explicatio_stand_point)
@@ -6468,16 +6603,14 @@ func _refresh_explicatio_follow(count: int) -> bool:
 			leaders, plan["offsets"], points, plan["guides"])
 	_explicatio_rooms.resize(count)
 	_explicatio_rooms.fill(1.0)
-	_explicatio_shut.resize(count)
-	_explicatio_shut.fill(0)
 	var clear: float = explicatio_lane_clear()
 	var reach: float = maxf(rank_pitch_wu(), clear)
 	var cells: Dictionary = _explicatio_cells(bodies, reach)
-	var lined_up: bool = _explicatio_following.size() == count
 	for i in range(count):
 		var f: int = _sim_soldier_file[i]
-		if UnitFormation.explicatio_file_stays(f, _explicatio_lane_split, _explicatio_inward):
-			continue
+		if UnitFormation.explicatio_file_stays(f, _explicatio_lane_split, _explicatio_inward) \
+				or (_explicatio_waiting.size() == count and _explicatio_waiting[i] == 1):
+			continue   # a man still in his old file steps into no interval yet
 		# His place's line where it passes level with him, along his own facing: a man turned a
 		# little off the block's facing has his line pass level with him well off his place's.
 		var own_front: Vector2 = _sim_soldier_facing[i].normalized()
@@ -6488,14 +6621,8 @@ func _refresh_explicatio_follow(count: int) -> bool:
 		var lane: PackedInt32Array = SoldierFollowSteer.lane_blockers(bodies[i],
 				_sim_soldier_facing[i], _explicatio_places[i], bodies, near, _sim_soldier_file, f,
 				clear, rank_pitch_wu(), soldier_body_radius())
-		if lane.is_empty():
-			continue
-		_explicatio_rooms[i] = 0.0
-		var moving: bool = not lined_up
-		for j in lane:
-			if lined_up and _explicatio_following[j] == 1:
-				moving = true
-		_explicatio_shut[i] = 0 if moving else 1
+		if not lane.is_empty():
+			_explicatio_rooms[i] = 0.0
 	return true
 
 
@@ -6508,8 +6635,7 @@ func _refresh_explicatio_follow(count: int) -> bool:
 ## explicatio_lane_clear() along his front, between him and it: until then he heads for the
 ## point of his own line level with his place (_duplicatio_steer), so the men of an interval fall
 ## back down it, and step in behind the man they follow once they are behind him; and the files
-## close up only once the intervals beside them are empty. A man held so at that point, whose
-## way is held by men who have all stopped following, has it shut (_explicatio_shut). When the
+## close up only once the intervals beside them are empty. When the
 ## whole file that stands has fallen, the leader of the nearest file left becomes the guide and
 ## holds the ground he stands on, as in the explicatio.
 func _refresh_duplicatio_follow(count: int) -> bool:
@@ -6562,17 +6688,13 @@ func _refresh_duplicatio_follow(count: int) -> bool:
 	_duplicatio_steer = places.duplicate()
 	_explicatio_rooms.resize(count)
 	_explicatio_rooms.fill(1.0)
-	_explicatio_shut.resize(count)
-	_explicatio_shut.fill(0)
 	var clear: float = explicatio_lane_clear()
 	var cells: Dictionary = _explicatio_cells(bodies, maxf(rank_pitch_wu(), clear))
-	var lined_up: bool = _explicatio_following.size() == count
 	for i in range(count):
 		var front: Vector2 = fronts[i].normalized()
 		var right: Vector2 = SoldierFollow.right_of(front)
 		var across: float = (places[i] - bodies[i]).dot(right)
 		var blocked: bool = false
-		var moving: bool = not lined_up
 		for j in _explicatio_cell_men(cells, bodies[i], places[i], maxf(rank_pitch_wu(), clear),
 				clear, clear):
 			if _duplicatio_returning[j] == _duplicatio_returning[i] \
@@ -6581,12 +6703,8 @@ func _refresh_duplicatio_follow(count: int) -> bool:
 			var a: float = (bodies[j] - bodies[i]).dot(right) * signf(across)
 			if a > 0.0 and a < absf(across) + clear:
 				blocked = true
-				moving = moving or _explicatio_following[j] == 1
-		if not blocked:
-			continue
-		_duplicatio_steer[i] = bodies[i] + front * (places[i] - bodies[i]).dot(front)
-		if not moving and _duplicatio_steer[i].distance_to(bodies[i]) <= REFORM_SETTLE_EPS:
-			_explicatio_shut[i] = 1
+		if blocked:
+			_duplicatio_steer[i] = bodies[i] + front * (places[i] - bodies[i]).dot(front)
 	return true
 
 
@@ -6668,13 +6786,14 @@ func _take_up_explicatio_guide(count: int) -> bool:
 	return true
 
 
-## Whom man `i` follows this tick (SoldierFollow): the index of that man, SoldierFollow.STAND or
-## HOLD for a man who follows nobody but keeps to his place, or SoldierFollow.NOT_FOLLOWING for a
-## man who keeps to his slot: every man when no explicatio is under way, and in one, a man who
-## has taken his place (_advance_explicatio_drill).
+## Whom man `i` follows this tick (SoldierFollow): the index of that man, or SoldierFollow.STAND or
+## HOLD for a man who follows nobody but keeps to his place; SoldierFollow.NOT_FOLLOWING, keeping
+## to his slot, for every man when no explicatio is under way. While one is, every man dresses on
+## the man he follows until it ends, a man who is done too (_advance_explicatio_drill), so he keeps
+## his place as that man settles rather than drifting with the block toward a grid not yet laid.
 func follow_leader(i: int) -> int:
 	if not _refresh_explicatio_follow(soldiers) or i < 0 or i >= soldiers \
-			or _explicatio_following.size() != soldiers or _explicatio_following[i] == 0:
+			or _explicatio_following.size() != soldiers:
 		return SoldierFollow.NOT_FOLLOWING
 	return _explicatio_leaders[i]
 
@@ -6705,44 +6824,75 @@ func follow_line_width() -> float:
 
 
 ## Advance an explicatio drill under way, before the bodies step. Each man who is still
-## following takes his place, and stops following, once the man he follows has taken his (or he
-## follows nobody) and he stands within REFORM_SETTLE_EPS of his place, or a man of another
-## regiment presses on him (SoldierSteering's push, this tick's `_sim_steer`), so he can come no
-## nearer. A man in an interval stops for a press only once it has room for him where he is
-## (follow_room 1): until then the men in his lane, not the press, hold him back. And he stops,
-## room or none, once every man standing in his lane has stopped following, so it will open no
-## further (a friend pressing them, say). After he
-## stops following he keeps to his place as a man keeps to his slot. The drill ends when no
-## man is still following, and at once when the block marches, fights, routs, squares, changes
-## width, loses its file-major grid, or its men no longer line up with the roles the drill dealt
-## them (a reinforcement re-deals the block). Either way the slot grid takes over from where the
-## men stand (_end_explicatio_drill).
+## following takes his place, and stops following for good, once he stands within
+## REFORM_SETTLE_EPS of it and the man he dresses on stands at rest (or he follows nobody), read
+## from that man's body (_explicatio_rest), never from what the drill made of him. Every other
+## man keeps following: a man held off his place, by rock, a friend's body or a man of another
+## regiment pressing him, stands where it holds him and goes on the tick nothing does, as the
+## bodies make him. Files first, a man still in his unopened old file waits
+## (ExplicatioOpening.hold_unopened). A man who is done still dresses on the man he follows
+## (follow_leader). The drill ends once no man is still following and every man stands within
+## REFORM_SETTLE_EPS of his place this tick; the slot grid is then laid on the men where they stand
+## (_end_explicatio_drill, explicatio_grid_position). Each place hangs off the man ahead and the
+## grid is fitted by centroid, so the move of a man's target as it ends is a measurement, not a
+## bound: at most 0.10 wu in the cases the tests walk (measured 2026-12-01, the half-file and
+## alternate-rank drills centred and held, files first, a man killed mid-drill, the guide's whole
+## file shot down, a friend pressing and going, a block freed from rock). A
+## man the rock or a friend holds short keeps the drill going until a new order or contact ends
+## it. It also ends at once when the block marches, fights, routs, squares, changes width, loses
+## its file-major grid, or its men no longer line up with the roles the drill dealt them (a
+## reinforcement re-deals the block).
+## What each man shows the men behind on the next tick, where he stands, whether a body of
+## another regiment touches him, whether he has stepped out of his file and whether he has passed
+## the word back, is kept here and only here, once a battle tick (_explicatio_seen_at,
+## _explicatio_touched from the touches ExplicatioTouch.read_all read before any regiment moved,
+## _explicatio_released and _explicatio_word_passed from this tick's plan).
 func _advance_explicatio_drill() -> void:
 	if not explicatio_drill_active():
 		return
-	if state != State.IDLE or has_move_target or is_engaged() or in_square() \
-			or not _effective_file_major_reform() or soldiers <= 0 \
-			or _file_assignment_files != formation_files(soldiers) \
-			or _explicatio_following.size() != soldiers \
-			or not _refresh_explicatio_follow(soldiers):
+	if not explicatio_drill_holds() or not _refresh_explicatio_follow(soldiers):
 		_end_explicatio_drill()
 		return
+	var rest: PackedByteArray = _explicatio_rest(soldiers)
 	var still: bool = false
+	# TODO(#1954): the drill ends, and the grid is laid, only once every man is placed and no man
+	# still follows: a unit-level end, kept until the drill's end is read from the men.
 	for i in range(soldiers):
-		if _explicatio_following[i] == 0:
-			continue
-		var a: int = _explicatio_leaders[i]
 		var placed: bool = _sim_soldier_pos[i].distance_to(_explicatio_places[i]) \
 				<= REFORM_SETTLE_EPS
-		var shut: bool = _explicatio_shut[i] == 1
-		var pressed: bool = i < _sim_steer.size() and _sim_steer[i] != Vector2.ZERO \
-				and _explicatio_rooms[i] >= 1.0
-		if (a < 0 or _explicatio_following[a] == 0) and (placed or pressed or shut):
-			_explicatio_following[i] = 0
+		if not placed:
+			still = true   # the grid is laid only on men who stand on their places
+		if _explicatio_following[i] == 0:
+			continue
+		if _explicatio_waiting.size() == soldiers and _explicatio_waiting[i] == 1:
+			still = true   # his old file has not opened past him yet
+			continue
+		var a: int = _explicatio_leaders[i]
+		if placed and (a < 0 or rest[a] == 1):
+			_explicatio_following[i] = 0   # on his place behind a man he sees at rest
 		else:
 			still = true
+	_explicatio_seen_at = _sim_soldier_pos.slice(0, soldiers)
+	_explicatio_released = _explicatio_released_now
+	_explicatio_word_passed = _explicatio_word_now
+	_explicatio_touched = _explicatio_touch_now
+	if _explicatio_touched.size() != soldiers:   # not read this tick, or a man fell since
+		_explicatio_touched = PackedVector2Array()
+		_explicatio_touched.resize(soldiers)
+	_explicatio_touch_now = PackedVector2Array()
 	if not still:
 		_end_explicatio_drill()
+
+
+## Whether an explicatio drill under way goes on this tick, before its plan is read: the block is
+## idle with no move order, not fighting, not in square, still file-major with the files the drill
+## dealt, and one following flag for each man. Otherwise the advance ends it, and nothing reads its
+## plan first (ExplicatioTouch.read_all), so a block about to end its drill takes up no new guide.
+func explicatio_drill_holds() -> bool:
+	return explicatio_drill_active() and state == State.IDLE and not has_move_target \
+			and not is_engaged() and not in_square() and _effective_file_major_reform() \
+			and soldiers > 0 and _file_assignment_files == formation_files(soldiers) \
+			and _explicatio_following.size() == soldiers
 
 
 ## End an explicatio drill under way: the slot grid takes over, laid on the men where they stand
@@ -6756,10 +6906,18 @@ func _end_explicatio_drill() -> void:
 	_duplicatio_steer = PackedVector2Array()
 	_duplicatio_fronts = PackedVector2Array()
 	_duplicatio_march = DuplicatioMarch.Reading.WALK   # a man still turned turns on to his front
-	_explicatio_leaders = PackedInt32Array()
 	_explicatio_places = PackedVector2Array()
 	_explicatio_rooms = PackedFloat32Array()
-	_explicatio_shut = PackedByteArray()
+	_explicatio_waiting = PackedByteArray()
+	_explicatio_released = PackedByteArray()
+	_explicatio_start = PackedVector2Array()
+	_explicatio_seen_at = PackedVector2Array()
+	_explicatio_touched = PackedVector2Array()
+	_explicatio_touch_now = PackedVector2Array()
+	_explicatio_word_passed = PackedByteArray()
+	_explicatio_released_now = PackedByteArray()
+	_explicatio_word_now = PackedByteArray()
+	_explicatio_leaders = PackedInt32Array()
 	_explicatio_following = PackedByteArray()
 	_explicatio_follow_frame = -1
 	position = explicatio_grid_position()
@@ -7336,9 +7494,47 @@ var _explicatio_following: PackedByteArray = PackedByteArray()
 var _explicatio_leaders: PackedInt32Array = PackedInt32Array()
 var _explicatio_places: PackedVector2Array = PackedVector2Array()
 var _explicatio_rooms: PackedFloat32Array = PackedFloat32Array()
-# 1 for a man in an interval whose lane is held by men who have all stopped following, so it
-# will open no further.
-var _explicatio_shut: PackedByteArray = PackedByteArray()
+# 1 for a man of an old file not yet opened past him, in the files-first reading
+# (ExplicatioOpening.hold_unopened): he has not yet seen the man ahead of him in it settle
+# (ExplicatioSettled.men) or step out.
+var _explicatio_waiting: PackedByteArray = PackedByteArray()
+# 1 for a man who has stepped out of his unopened old file in the files-first reading, gone and
+# off his leader's line (ExplicatioOpening.hold_unopened): he never waits in it again, as a man who
+# has taken his place never follows again. Empty at the start of a drill; a casualty takes his
+# entry out with him (SoldierMelee.reap), as it does his following flag.
+var _explicatio_released: PackedByteArray = PackedByteArray()
+# Where each man stood when the drill began, and where he stood on the last tick, as the men
+# behind him saw: the files-first hold reads from them who has gone (Unit._explicatio_seen), and
+# every man whether the man he dresses on stands at rest (Unit._explicatio_rest). Kept by each
+# advance; empty on a drill's first tick, when nobody has yet seen anybody for a tick. A casualty
+# takes his entries out with him (SoldierMelee.reap), and both ride a snapshot.
+var _explicatio_start: PackedVector2Array = PackedVector2Array()
+var _explicatio_seen_at: PackedVector2Array = PackedVector2Array()
+# For each man, where the nearest body of another regiment touching him stood from him on the last
+# tick, Vector2.ZERO for none (ExplicatioTouch, kept by the advance): the men behind read him
+# held short when it stands along his way (_explicatio_seen). Closes up with a casualty
+# (SoldierMelee.reap) and rides a snapshot.
+var _explicatio_touched: PackedVector2Array = PackedVector2Array()
+# This tick's touches, read for every regiment before any of them moves
+# (ExplicatioTouch.read_all) and taken into _explicatio_touched by the advance in the same step.
+# Lives only within one Unit.step_all_sim_soldiers call, so no snapshot carries it.
+var _explicatio_touch_now: PackedVector2Array = PackedVector2Array()
+# 1 for each man who has settled and passed the word back to the man behind him
+# (ExplicatioSettled.men), files first: a man on his place settles once he has the word from the
+# man he dresses on, passed a tick before, so the word goes back man by man, the sim's inference.
+# It is read twice: to settle, a man reads the word of the man he dresses on by the deal
+# (ExplicatioSettled.men); to go, a man waiting in his file reads the word of the man ahead of him
+# in it, the nearest by the bodies (ExplicatioOpening.hold_unopened), who for a half-file
+# hemilochites or an alternate-rank man of the file that stays is not the man he dresses on.
+# Closes up with a casualty (SoldierMelee.reap) and rides a snapshot.
+var _explicatio_word_passed: PackedByteArray = PackedByteArray()
+# When the files open, against when the men step in (ExplicatioOpening.Reading).
+var _explicatio_opening: int = ExplicatioOpening.Reading.TOGETHER
+# This tick's _explicatio_released and _explicatio_word_passed as read with the plan
+# (_refresh_explicatio_follow), kept into them by the advance alone, once a battle tick: a cache
+# like _explicatio_waiting, cleared with it, so no snapshot carries them.
+var _explicatio_released_now: PackedByteArray = PackedByteArray()
+var _explicatio_word_now: PackedByteArray = PackedByteArray()
 var _explicatio_follow_frame: int = -1
 var _explicatio_follow_count: int = -1
 
@@ -8509,6 +8705,10 @@ func _apply_file_double_step(step: Order) -> void:
 			_grid_lag_resquare = false
 			_resquare_pending = false
 			_render_dirty = true
+			if step.dir > 0:
+				# The turned block stands `current` files wide across its new facing, so the
+				# widen doubles those files from where the men stand, as a B on the turned block.
+				frontage_override = current
 		elif _grid_lag != 0.0 and is_quarter_turn_off(_formation_angle):
 			# Any lag folded this way leaves a re-square waiting to run from the new fold, as
 			# _reface and a lag carried into contact leave an order's, so a grid left between
@@ -8520,7 +8720,8 @@ func _apply_file_double_step(step: Order) -> void:
 				else UnitFormation.narrowed_files(current)
 	set_frontage(files, step.frontage_anchor_offset,
 			step.explicatio_drill if step.dir > 0 else UnitFormation.ExplicatioDrill.NONE,
-			UnitFormation.Anchor.CENTRE, step.explicatio_side, step.explicatio_ground)
+			UnitFormation.Anchor.CENTRE, step.explicatio_side, step.explicatio_ground,
+			DuplicatioMarch.Reading.WALK, step.explicatio_opening)
 
 
 ## True while the slot grid's turn off the heading (grid_fold: the folded maneuver rotation plus
@@ -10643,10 +10844,13 @@ func engaged_ranks() -> int:
 
 ## Step every regiment's persistent soldier bodies one fixed tick. Called by Battle each
 ## tick, after the steering pass has set the bodies' friendly-avoidance velocity bias.
-## Order-free across regiments, so it stays replay-safe. A far-tier regiment is skipped:
+## Order-free across regiments, so it stays replay-safe: the one cross-regiment read in the
+## step, which men of a drilling regiment another regiment's bodies touch, is taken for every
+## regiment before any of them moves (ExplicatioTouch.read_all). A far-tier regiment is skipped:
 ## it carries no bodies, and running the step would re-seed them from the formation
 ## (SoldierBodies.step's resize path), silently undoing the demotion every tick.
 static func step_all_sim_soldiers(units: Array, delta: float) -> void:
+	ExplicatioTouch.read_all(units)
 	for o in units:
 		var u: Unit = o as Unit
 		if u != null and u.state != State.DEAD and u.tier != FormationTier.FAR:
@@ -12649,12 +12853,18 @@ func to_snapshot_dict() -> Dictionary:
 		"explicatio_lane_split": _explicatio_lane_split,
 		"explicatio_inward": _explicatio_inward,
 		"explicatio_ground": _explicatio_ground,
+		"explicatio_opening": _explicatio_opening,
 		"explicatio_held": _explicatio_held,
 		"explicatio_reverse": _explicatio_reverse,
 		"duplicatio_returning": _duplicatio_returning.duplicate(),
 		"duplicatio_march": _duplicatio_march,
 		"duplicatio_facing_owned": _duplicatio_facing_owned,
 		"explicatio_following": _explicatio_following.duplicate(),
+		"explicatio_start": _explicatio_start.duplicate(),
+		"explicatio_seen_at": _explicatio_seen_at.duplicate(),
+		"explicatio_touched": _explicatio_touched.duplicate(),
+		"explicatio_word_passed": _explicatio_word_passed.duplicate(),
+		"explicatio_released": _explicatio_released.duplicate(),
 		"explicatio_stand_file": _explicatio_stand_file,
 		"explicatio_stand_point": _explicatio_stand_point,
 		"sim_soldier_role": _sim_soldier_role.duplicate(),
@@ -13057,12 +13267,24 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	_explicatio_inward = bool(d.get("explicatio_inward", false))
 	_explicatio_ground = int(d.get("explicatio_ground", UnitFormation.ExplicatioGround.LENGTHEN))
 	_explicatio_held = int(d.get("explicatio_held", UnitFormation.Anchor.CENTRE))
+	_explicatio_opening = int(d.get("explicatio_opening", ExplicatioOpening.Reading.TOGETHER))
 	_explicatio_reverse = bool(d.get("explicatio_reverse", false))
 	_duplicatio_returning = (d.get("duplicatio_returning", PackedByteArray()) as PackedByteArray) \
 			.duplicate()
 	_duplicatio_march = int(d.get("duplicatio_march", DuplicatioMarch.Reading.WALK))
 	_duplicatio_facing_owned = bool(d.get("duplicatio_facing_owned", false))
 	_explicatio_following = (d.get("explicatio_following", PackedByteArray()) as PackedByteArray) \
+			.duplicate()
+	# Where each man stood when the drill began, which the men behind him in an unopened file saw.
+	_explicatio_start = (d.get("explicatio_start", PackedVector2Array()) as PackedVector2Array) \
+			.duplicate()
+	_explicatio_seen_at = (d.get("explicatio_seen_at", PackedVector2Array()) \
+			as PackedVector2Array).duplicate()
+	_explicatio_touched = (d.get("explicatio_touched", PackedVector2Array()) \
+			as PackedVector2Array).duplicate()
+	_explicatio_word_passed = (d.get("explicatio_word_passed", PackedByteArray()) \
+			as PackedByteArray).duplicate()
+	_explicatio_released = (d.get("explicatio_released", PackedByteArray()) as PackedByteArray) \
 			.duplicate()
 	_explicatio_stand_file = int(d.get("explicatio_stand_file", -1))
 	_explicatio_stand_point = d.get("explicatio_stand_point", Vector2.ZERO)
