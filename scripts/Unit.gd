@@ -3279,6 +3279,23 @@ func _men_in_reach(bits: int) -> bool:
 	return false
 
 
+## Whether this unit and `other`, one of them routing as the units began to act this tick, had a man
+## of one in reach of a man of the other's kind then (ManContact.ROUTED_IN_REACH for a routing side,
+## ManContact.HELD for a formed one), read off the marks ManContact.mark filled this frame only, so
+## the answer is the same whichever of the two acts first. The marks do not say which foe unit a man
+## stood in reach of, so a man in reach of another foe of that kind counts too.
+func _men_meet_rout(other: Unit) -> bool:
+	if not (_contact_routed or other._contact_routed) \
+			or not reads_men_this_frame() or not other.reads_men_this_frame():
+		return false
+	return _men_in_reach(_marked_by(other)) or other._men_in_reach(_marked_by(self))
+
+
+## The bit a man of `u` sets on a foe man he stands in reach of (ManReach.file).
+static func _marked_by(u: Unit) -> int:
+	return ManContact.ROUTED_IN_REACH if u._contact_routed else ManContact.HELD
+
+
 ## Whether ManContact.mark filled this unit's reach marks on this physics frame, so they may be read;
 ## on any other frame (no unit routed as the units began to act, or the unit came on the field after
 ## the marks) every pair is measured between the regiments, and none is read out of contact by a
@@ -7066,11 +7083,11 @@ func _separate(delta: float) -> void:
 		var min_dist: float
 		var men_shift := Vector2.ZERO
 		# A pair with a routing side reads its contact off the men, which can set one side's flag
-		# only (a formed man holds a runner who holds no one): either flag puts that pair in
-		# contact, so its bodies resist rather than the regiments' circles pushing them apart.
-		var routs: bool = state == State.ROUTING or other.state == State.ROUTING
+		# only (a formed man holds a runner who holds no one): the marks either side's men took as
+		# the units began to act put that pair in contact (_men_meet_rout), so its bodies resist
+		# rather than the regiments' circles pushing them apart, whichever unit acts first.
 		if ((is_engaged() or _in_enemy_contact) and (other.is_engaged() or other._in_enemy_contact)) \
-				or (routs and (_in_enemy_contact or other._in_enemy_contact)):
+				or _men_meet_rout(other):
 			# Lines in melee contact (fighting, or merely physically close -- see
 			# _in_enemy_contact's own doc comment) close until their FRONT RANKS meet
 			# (centres a block-depth apart on each side), then the per-soldier collision
@@ -10315,13 +10332,15 @@ func _compute_engaged_soldier_indices(count: int) -> PackedInt32Array:
 ## has soldiers whose BODIES must not walk through an enemy's, even though it isn't
 ## fighting (no melee/steering changes -- those stay on the state-gated function above, so
 ## disengaging still means no strikes exchanged and no combat morale loss). Deliberately
-## NOT cached like engaged_soldier_indices() -- SoldierEnemyContact.accumulate is this
-## function's only caller today, so there's no repeated-call cost to amortize.
+## NOT cached like engaged_soldier_indices(): its callers (SoldierEnemyContact.accumulate,
+## OrderGuards.current_engaged_fraction, position_anchor_indices) are few per tick.
 ##
-## A formed unit whose men stand in reach of a routed man counts too (_holds_rout), though the rout
-## puts it in no contact: a runner who only runs fights no one, but his body still meets theirs.
-func contact_soldier_indices(count: int) -> PackedInt32Array:
-	if not (is_engaged() or _in_enemy_contact or (_holds_rout and reads_men_this_frame())) \
+## For the enemy body pass only (`bodies`, SoldierEnemyContact.accumulate), a formed unit whose men
+## stood in reach of a routed man as the units began to act counts too (_holds_rout, read on the
+## frame ManContact.mark filled it only), though the rout puts it in no contact: a runner who only
+## runs fights no one, but his body still meets theirs. The other callers read contact alone.
+func contact_soldier_indices(count: int, bodies: bool = false) -> PackedInt32Array:
+	if not (is_engaged() or _in_enemy_contact or (bodies and _holds_rout and reads_men_this_frame())) \
 			or count <= 0:
 		return PackedInt32Array()
 	return _select_near_front_indices(count, grid_front_forward())
