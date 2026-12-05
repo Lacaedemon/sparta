@@ -144,6 +144,7 @@ func test_a_cornered_man_cuts_his_way_out_where_the_foes_stand_thinnest() -> voi
 	SoldierLookRound.look(r, 0, frame, [] as Array[Rect2])
 	var way: Vector2 = r._sim_flight_dir[0]
 	assert_ne(way, Vector2.ZERO, "hemmed in, he does not stand")
+	assert_eq(r._sim_is_cornered[0], 1, "and his look round records him cornered")
 	assert_gt(way.dot(Vector2.UP.rotated(3.0 * PI / 4.0)), 0.9, "he makes for the thinnest stretch")
 	var lone := _unit(0, 1)
 	lone._sim_soldier_pos[0] = AT + Vector2(5000, 5000)
@@ -167,6 +168,7 @@ func test_a_man_cutting_out_strikes_only_the_foe_in_his_way() -> void:
 	r._rout()
 	r.cornered = SoldierBreakOut.Mode.CUT
 	r._sim_flight_dir = PackedVector2Array([Vector2.UP])
+	r._sim_is_cornered = PackedByteArray([1])   # forcing his way out
 	assert_false(SoldierBreakOut.has_foe_to_strike(r, 0, Vector2.UP, []),
 			"a foe behind is not in his way")
 	assert_false(SoldierBreakOut.fight(r), "so he does not stop to strike him")
@@ -178,14 +180,31 @@ func test_a_man_cutting_out_strikes_only_the_foe_in_his_way() -> void:
 			"standing his ground instead, a running man strikes nobody")
 
 
+func test_under_cut_a_man_who_is_not_cornered_runs_past_a_foe_in_his_way() -> void:
+	var pair: Array = _router_and_foes([Vector2(0, 20)])   # one foe, within reach on his way
+	var r: Unit = pair[0]
+	r._rout()
+	r.cornered = SoldierBreakOut.Mode.CUT
+	r._sim_flight_dir = PackedVector2Array([Vector2.DOWN])
+	r._sim_is_cornered = PackedByteArray([0])   # his way is open: he only runs
+	var none: Array[Rect2] = []
+	assert_true(SoldierBreakOut.has_foe_to_strike(r, 0, Vector2.DOWN, none), "setup: foe in his way")
+	assert_false(SoldierBreakOut.fights(r, 0, Vector2.DOWN, none), "not cornered, he does not fight")
+	assert_false(SoldierBreakOut.fight(r), "so he strikes nobody")
+	r._sim_is_cornered[0] = 1   # cornered, forcing his way out past the same foe
+	assert_true(SoldierBreakOut.fights(r, 0, Vector2.DOWN, none), "cornered, he fights his way out")
+
+
 func test_a_dead_man_s_chosen_way_goes_with_him() -> void:
 	var r := _unit(0, 3)
 	r._rout()
 	r._sim_flight_dir = PackedVector2Array([Vector2.UP, Vector2.ZERO, Vector2.LEFT])
+	r._sim_is_cornered = PackedByteArray([0, 1, 1])
 	r._sim_soldier_hp[1] = 0.0
 	SoldierMelee.reap(r, null)
 	assert_eq(r._sim_flight_dir, PackedVector2Array([Vector2.UP, Vector2.LEFT]),
 			"each survivor keeps his own way")
+	assert_eq(r._sim_is_cornered, PackedByteArray([0, 1]), "and whether he was cornered")
 
 
 func test_a_newly_broken_man_runs_for_his_refuge_until_he_looks_round() -> void:
@@ -290,6 +309,7 @@ func test_a_man_cutting_out_strikes_the_foe_ahead_not_the_nearer_one_behind() ->
 	r._rout()
 	r.cornered = SoldierBreakOut.Mode.CUT
 	r._sim_flight_dir = PackedVector2Array([Vector2.UP])
+	r._sim_is_cornered = PackedByteArray([1])   # forcing his way out
 	var behind_hp: float = f._sim_soldier_hp[1]
 	var ahead_hp: float = f._sim_soldier_hp[0]
 	for _k in range(80):

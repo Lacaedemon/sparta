@@ -103,6 +103,7 @@ func test_a_man_boxed_by_rock_alone_is_not_cornered() -> void:
 	u._sim_flight_dir = PackedVector2Array([Vector2.UP])
 	SoldierLookRound.look(u, 0, Engine.get_physics_frames(), slot)
 	assert_ne(u._sim_flight_dir[0], Vector2.ZERO, "he looks round with no foe and runs, not stands")
+	assert_eq(u._sim_is_cornered[0], 0, "his way round the rock is no forcing out: not cornered")
 
 
 func test_a_unit_routed_in_a_dead_end_with_no_foe_in_sight_gets_away() -> void:

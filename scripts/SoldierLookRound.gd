@@ -11,12 +11,17 @@ const TURNS: Array[float] = [PI / 4.0, PI / 2.0, 3.0 * PI / 4.0, PI]
 
 
 ## Man `i` of `unit` looks round on `frame`; `grown` is the impassable ground grown by a body
-## radius. Writes his chosen way to Unit._sim_flight_dir (ZERO: he stands and fights).
+## radius. Writes his chosen way to Unit._sim_flight_dir (ZERO: he stands and fights), and whether
+## he is cornered to Unit._sim_is_cornered.
 static func look(unit: Unit, i: int, frame: int, grown: Array[Rect2]) -> void:
 	var seen: Dictionary = SoldierFlight.perceived(unit, i, frame)
 	var own: Vector2 = SoldierFlightWay.choose(unit, i, seen["threat"], grown)
 	var foe: Unit = seen["nearest_unit"]
-	if foe != null and SoldierCornered.is_cornered(unit, i, own, seen, grown):
+	var cornered: bool = foe != null and SoldierCornered.is_cornered(unit, i, own, seen, grown)
+	if unit._sim_is_cornered.size() != unit._sim_flight_dir.size():
+		unit._sim_is_cornered.resize(unit._sim_flight_dir.size())   # one entry per man, as his way
+	unit._sim_is_cornered[i] = 1 if cornered else 0
+	if cornered:
 		var way: Vector2 = Vector2.ZERO
 		if unit.cornered == SoldierBreakOut.Mode.CUT:
 			way = SoldierBreakOut.way_out(unit, i, own, grown)   # he forces his way out
