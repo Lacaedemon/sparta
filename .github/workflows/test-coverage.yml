@@ -2,10 +2,20 @@
 # patch coverage, and uploads the report to Codecov. Instrumentation
 # (addons/coverage, jamie-pate/godot-code-coverage's godot4 branch) runs the
 # tests through reloaded, counter-injected copies of the scripts, so this is a
-# job separate from the fast validate-and-test gate, which lives in
+# workflow separate from the fast validate-and-test gate, which lives in
 # godot-ci.yml and stays uninstrumented.
 #
-# The patch-coverage gate is computed here, from the report this job writes,
+# The instrumented suite outgrew one job: it ran about 80 minutes on main by
+# December 2026 and the next additions pushed it past the 5400 s budget. So the
+# suite runs in parallel shards. tools/ci/coverage-shards.sh assigns every test
+# script to one shard, balancing recorded durations
+# (tools/ci/coverage-shard-weights.tsv). Each shard instruments all of
+# res://scripts, runs its scripts, fails if any listed script did not start, and
+# uploads its lcov report. The Coverage job then sums the reports
+# (tools/ci/merge-lcov.sh), so the merged report is the one a single full run
+# would write.
+#
+# The patch-coverage gate is computed in the Coverage job from the merged report,
 # by the same `tools/check.sh patch_coverage` contributors run locally (the
 # codecov/patch metric: the share of the lines this diff adds under scripts/
 # that the suite covers, against the project-wide total). So a Codecov outage
@@ -20,17 +30,26 @@ on:
   pull_request:
   workflow_dispatch:
 
+env:
+  # How many parallel shards the suite runs in; the shard matrix is built from it.
+  COVERAGE_SHARD_COUNT: 4
+
 jobs:
-  coverage:
-    name: Coverage
+  plan:
+    name: Coverage plan
     runs-on: ubuntu-latest
-    # Above setup, the import (900 s budget) and the 5400 s coverage budget, so
-    # check.sh's own kill message fires before the runner cancels the job.
-    timeout-minutes: 120
+    timeout-minutes: 10
+    outputs:
+      needed: ${{ steps.needed.outputs.needed }}
+      shards: ${{ steps.shards.outputs.shards }}
     steps:
+      - name: List the shard indices
+        id: shards
+        run: echo "shards=[$(seq -s, 1 "$COVERAGE_SHARD_COUNT")]" >> "$GITHUB_OUTPUT"
+
       - uses: actions/checkout@v4
         with:
-          # Full history, so patch_coverage can find the merge-base with the PR's base.
+          # Full history, so the diff against the PR's base resolves.
           fetch-depth: 0
           persist-credentials: false
 
@@ -44,9 +63,9 @@ jobs:
         run: git rev-parse --verify "origin/${BASE_REF}^{commit}"
 
       - name: Decide whether the coverage run is needed
-        # The run takes 30 to 45+ minutes. A pull request that changes only docs,
-        # the website, benchmarks, agent notes or unrelated workflows changes no file
-        # the suite reads, so every step below is skipped for it.
+        # A pull request that changes only docs, the website, benchmarks, agent
+        # notes or unrelated workflows changes no file the suite reads, so the
+        # shards are skipped for it and the Coverage job passes.
         # Pushes to main and manual runs always run. tools/ci/coverage-needed.sh
         # fails open: an undecidable diff runs the coverage.
         id: needed
@@ -60,6 +79,25 @@ jobs:
             echo "needed=true" >> "$GITHUB_OUTPUT"
           fi
 
+  shard:
+    name: Coverage shard ${{ matrix.shard }}
+    needs: plan
+    if: needs.plan.outputs.needed == 'true'
+    runs-on: ubuntu-latest
+    # Above setup, the import (900 s budget) and the 5400 s coverage budget, so
+    # check.sh's own kill message fires before the runner cancels the job.
+    timeout-minutes: 120
+    strategy:
+      # Every shard's report is needed, but let the others finish so one
+      # failure does not hide another.
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.plan.outputs.shards) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
       # GODOT_VERSION/GUT_VERSION pins now live as the composite action's own
       # defaults (.github/actions/setup-godot-project/action.yml). The
       # coverage addon (addons/coverage) is committed, so only GUT is
@@ -67,32 +105,108 @@ jobs:
       # cross-script references before the coverage run instruments and
       # reloads them.
       - name: Set up Godot project
-        if: steps.needed.outputs.needed == 'true'
         uses: ./.github/actions/setup-godot-project
 
-      - name: Run unit tests with coverage, then gate patch coverage
+      - name: List this shard's test scripts
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: |
+          tools/ci/coverage-shards.sh "$SHARD" "$COVERAGE_SHARD_COUNT" > coverage-shard-tests.txt
+          echo "Shard $SHARD runs $(wc -l < coverage-shard-tests.txt) test scripts."
+
+      - name: Run this shard's tests with coverage
+        # `coverage` runs the listed scripts under instrumentation (the
+        # pre/post-run hooks instrument res://scripts and write
+        # coverage/lcov.info) and fails on a test failure, a script error, a
+        # listed script that never started, or a missing report.
+        env:
+          GODOT_BIN: godot
+          # Each shard runs about a quarter of the suite (about 30 minutes at
+          # the December 2026 weights), so 5400 s leaves room to grow. It is
+          # still a hard kill: a hang fails the job loudly.
+          SPARTA_CHECK_COVERAGE_TIMEOUT: 5400
+          SPARTA_CHECK_COVERAGE_TEST_LIST: coverage-shard-tests.txt
+        run: tools/check.sh coverage
+
+      - name: Upload this shard's report
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-lcov-shard-${{ matrix.shard }}
+          path: coverage/lcov.info
+          if-no-files-found: error
+          retention-days: 3
+
+  coverage:
+    name: Coverage
+    needs: [plan, shard]
+    # Runs when the shards were skipped too, so a skipped run still reports a
+    # passing Coverage check.
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check the shards
+        env:
+          NEEDED: ${{ needs.plan.outputs.needed }}
+          PLAN_RESULT: ${{ needs.plan.result }}
+          SHARD_RESULT: ${{ needs.shard.result }}
+        run: |
+          if [ "$PLAN_RESULT" != success ]; then
+            echo "::error::the coverage plan job did not succeed ($PLAN_RESULT)"
+            exit 1
+          fi
+          if [ "$NEEDED" != true ]; then
+            echo "No changed path can affect the coverage run; nothing to gate."
+            exit 0
+          fi
+          if [ "$SHARD_RESULT" != success ]; then
+            echo "::error::a coverage shard did not succeed ($SHARD_RESULT); see the shard jobs"
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+        if: needs.plan.outputs.needed == 'true'
+        with:
+          # Full history, so patch_coverage can find the merge-base with the PR's base.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Download the shard reports
+        if: needs.plan.outputs.needed == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          pattern: coverage-lcov-shard-*
+          path: coverage-shards
+
+      - name: Merge the shard reports
+        if: needs.plan.outputs.needed == 'true'
+        run: |
+          shopt -s nullglob
+          reports=(coverage-shards/coverage-lcov-shard-*/lcov.info)
+          if [ "${#reports[@]}" -ne "$COVERAGE_SHARD_COUNT" ]; then
+            echo "::error::expected $COVERAGE_SHARD_COUNT shard reports, found ${#reports[@]}"
+            exit 1
+          fi
+          mkdir -p coverage
+          tools/ci/merge-lcov.sh "${reports[@]}" > coverage/lcov.info
+          echo "Merged ${#reports[@]} shard reports into coverage/lcov.info ($(grep -c '^SF:' coverage/lcov.info) files)."
+
+      - name: Gate patch coverage
         id: coverage
-        if: steps.needed.outputs.needed == 'true'
-        # `coverage` runs the instrumented GUT suite (the pre/post-run hooks
-        # instrument res://scripts and write coverage/lcov.info) and fails on a
-        # test failure, a script error, or a missing report. `patch_coverage`
-        # then reuses that report from the same invocation and fails when the
-        # diff's added scripts/ lines fall below the project-wide total, as
+        if: needs.plan.outputs.needed == 'true'
+        # `patch_coverage` reads the merged report and fails when the diff's
+        # added scripts/ lines fall below the project-wide total, as
         # codecov/patch's `target: auto` does. On a push to main the
         # merge-base is HEAD itself, so it reports nothing to check and passes.
         # On a pull request, a skipped gate (no resolvable base or common
         # history) fails rather than passing silently.
         env:
-          GODOT_BIN: godot
           EVENT_NAME: ${{ github.event_name }}
-          # The suite alone has run 30 to 45+ minutes on the shared runners, and the old
-          # 2700 s budget killed 17 of 38 recent runs, so 5400 s leaves headroom.
-          # It is still a hard kill: a hang fails the job loudly.
-          SPARTA_CHECK_COVERAGE_TIMEOUT: 5400
+          SPARTA_CHECK_COVERAGE_REPORT: coverage/lcov.info
           SPARTA_CHECK_PATCH_COVERAGE_BASE: origin/${{ github.base_ref || 'main' }}
         run: |
           set -o pipefail
-          tools/check.sh coverage patch_coverage 2>&1 | tee coverage-check.log
+          tools/check.sh patch_coverage 2>&1 | tee coverage-check.log
           if [ "${EVENT_NAME}" = pull_request ] \
               && grep -qE 'skipping patch coverage' coverage-check.log; then
             echo "::error::patch coverage was skipped on a pull request (see the log above)"
@@ -103,7 +217,7 @@ jobs:
         # Puts the patch_coverage section of the log (its verdict, per-file
         # uncovered lines, and any error or skip message) on the run's summary
         # page, whether the gate passed or failed.
-        if: ${{ !cancelled() && steps.needed.outputs.needed == 'true' && hashFiles('coverage-check.log') != '' }}
+        if: ${{ !cancelled() && needs.plan.outputs.needed == 'true' && hashFiles('coverage-check.log') != '' }}
         run: |
           {
             echo "### Patch coverage"
@@ -114,7 +228,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload coverage to Codecov
-        # Only a report from a passing suite is uploaded, as before.
+        # Only a merged report from passing shards is uploaded.
         if: steps.coverage.outcome == 'success'
         # A failed upload never fails a pull request's job (its gate is the step
         # above), whatever the action does with fail_ci_if_error internally.

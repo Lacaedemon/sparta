@@ -74,6 +74,8 @@ tools/check.sh && git push
 | `SPARTA_CHECK_VALIDATE_TIMEOUT` | `900` | Hard timeout (s) for the `validate` Godot run. |
 | `SPARTA_CHECK_TEST_TIMEOUT` | `1800` | Hard timeout (s) for the `test` Godot run. |
 | `SPARTA_CHECK_COVERAGE_TIMEOUT` | `5400` | Hard timeout (s) for the `coverage` Godot run. |
+| `SPARTA_CHECK_COVERAGE_TEST_LIST` | _(unset)_ | File of `res://` test script paths, one per line. `coverage` then runs only those scripts and fails unless every one started. CI's coverage shards use it (`tools/ci/coverage-shards.sh`). |
+| `SPARTA_CHECK_COVERAGE_REPORT` | _(unset)_ | Existing lcov report for `patch_coverage` to gate against instead of regenerating `coverage/lcov.info`; fails if missing or empty. CI points it at the merged shard report (`tools/ci/merge-lcov.sh`). |
 | `SPARTA_CHECK_COMMENTS_BASE` | _(unset)_ | Commit-ish the `comments` (and `units`, `file_length`, `markdown`) check diffs `HEAD` against to find new lines to scan. Falls back to `origin/main` then a local `main`; CI sets this per-event (PR base SHA, or the push event's `before`) -- see `check-comment-citations.yml`. |
 | `SPARTA_CHECK_GHA_REF` | `v2` | Morrison-Lab/gha ref whose lint-markdown and check-new-line-breaks checkers the `markdown` check runs; keep in step with both workflows' pin. |
 | `SPARTA_CHECK_WINDOWS_MAX_PATH` | `260` | On Windows, the path length at which the `markdown` check refuses to run the line-break checker on a changed file, since the checker would skip it unread; `0` disables the guard where long paths are enabled. |
