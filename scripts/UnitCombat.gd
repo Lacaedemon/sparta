@@ -143,7 +143,29 @@ static func strike(u: Unit, enemy: Unit) -> void:
 	# with no soldier layer still fall through to the formula.
 	if Unit.INDIVIDUAL_COLLISION and not u.is_ranged and u.is_engaged() \
 			and not u._sim_soldier_pos.is_empty() and not enemy._sim_soldier_pos.is_empty():
-		u.resolve_soldier_melee(enemy)
+		# TODO(#1996): a man is a runner by what he does, not by his regiment's state.
+		if enemy.state == Unit.State.ROUTING:
+			# A routed unit's men run where they will: the men with a runner in reach strike.
+			var t0: int = Time.get_ticks_usec()
+			var routed: Array[Unit] = [enemy]
+			# The men who struck, the interior pass's too: a man in reach whose runner fell to
+			# another first, or who lies felled, threw no blow and is free to fight another foe.
+			var struck_routed := PackedInt32Array()
+			SoldierMelee.resolve_men(u, SoldierRoutReach.men_in_reach(u, enemy), routed,
+					PackedVector2Array(), PI, PackedInt32Array(), struck_routed)
+			u._struck_men = struck_routed
+			SoldierFlight.work_usec += Time.get_ticks_usec() - t0
+			# The rest of its engaged front fights the formed foes beside it, as it would have
+			# had its target not broken (Unit.resolve_soldier_melee).
+			SoldierFormedBeside.strike(u, enemy)
+		else:
+			var struck := PackedInt32Array()
+			u.resolve_soldier_melee(enemy, struck)
+			# The men resolve_soldier_melee struck with (of its engaged pick, and of the interior
+			# pass), read by the pursuit's pass this tick (SoldierPursuitStrike): a rider of the
+			# pick with no foe in reach threw no blow, and may strike a runner.
+			u._struck_men = struck
+		u._struck_frame = Engine.get_physics_frames()
 		u._approach_velocity = Vector2.ZERO   # spend the charge on this contact strike
 		Sfx.play(&"hit")
 		return

@@ -15,8 +15,9 @@ class_name ExplicatioSettled
 ##   gone, so a leader the rock holds still lets his file go; or
 ## - he is at rest short of his place and either the leader of his file (`is_head`), gone from
 ##   where he stood when the drill began ("moved"), or a man with a man of another old file
-##   standing in his way, at rest and gone from his ground or against rock ("blocked",
-##   body_in_way). On his place he needs the word, leader or not.
+##   standing in his way, at rest and gone from his ground or against rock (body_in_way), or at
+##   rest with his body pressed into his, wherever his ground was (pressed_in_way) ("blocked"). On
+##   his place he needs the word, leader or not.
 ## A man still waiting in his unopened old file ("waiting", his own reading this tick) settles
 ## nothing: his file holds him, and whatever else stops him there says nothing of the man ahead.
 ## Sight alone cannot tell a man settled on his place from one trailing at a rank pitch, which is
@@ -66,6 +67,25 @@ static func body_in_way(j: int, place: Vector2, bodies: PackedVector2Array,
 	for k in range(mini(mini(bodies.size(), old_files.size()), standing.size())):
 		if old_files[k] != old_files[j] and standing[k] == 1 \
 				and touching_ahead(bodies[k] - bodies[j], way, r, reach):
+			return true
+	return false
+
+
+## Whether a man of another file (`files`, by index) at rest (`at_rest`) is directly in man `j`'s
+## way to `place` with his body pressed into `j`'s: ahead of him along it, within a body's breadth
+## (twice `r`) of it, and nearer than twice `r`, so the two bodies overlap. Such a man stands in
+## `j`'s way however far he has gone from his ground: `j` feels him there and cannot walk on, and
+## one held on his ground by `j` himself goes no more than `j` does. Two men a pitch apart that no
+## more than touch do not count, so a man still waiting on his ground beside him does not
+## (body_in_way keeps its own reading for them). Only the men of his own file are left out, the
+## column he leads or trails; the other half of his old file is as solid as any other man.
+static func pressed_in_way(j: int, place: Vector2, bodies: PackedVector2Array,
+		files: PackedInt32Array, at_rest: PackedByteArray, r: float) -> bool:
+	var way: Vector2 = (place - bodies[j]).normalized()
+	for k in range(mini(mini(bodies.size(), files.size()), at_rest.size())):
+		var d: Vector2 = bodies[k] - bodies[j]
+		if files[k] != files[j] and at_rest[k] == 1 \
+				and touching_ahead(d, way, r, 0.0) and d.length() < 2.0 * r:
 			return true
 	return false
 

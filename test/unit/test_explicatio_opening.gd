@@ -443,6 +443,27 @@ func test_a_body_in_his_way_is_ahead_of_him_and_touching() -> void:
 			PackedInt32Array([0]), PackedByteArray([1]), 1.0, 1.0), "nor himself")
 
 
+## A man at rest whose body is pressed into his, ahead of him on his way, stands in his way however
+## little he has gone from his ground, a man of the other half of his old file too; one that only
+## touches him at two radii, one moving, one of his own file, and one behind him do not.
+func test_a_body_pressed_into_his_in_his_way_holds_him_wherever_its_ground() -> void:
+	var place := Vector2(10, 0)
+	var other := PackedInt32Array([0, 1])
+	var rest := PackedByteArray([1, 1])
+	var cases: Array = [
+		[Vector2(1.5, 0), rest, other, true, "a man at rest pressed into him straight ahead"],
+		[Vector2(2.0, 0), rest, other, false, "a man at rest only touching him, two radii off"],
+		[Vector2(1.5, 0), PackedByteArray([1, 0]), other, false, "a man pressed in but moving"],
+		[Vector2(1.5, 0), rest, PackedInt32Array([6, 7]), true,
+			"a man of the other half of his old file, pressed into him straight ahead"],
+		[Vector2(1.5, 0), rest, PackedInt32Array([7, 7]), false, "a man of his own file"],
+		[Vector2(-1.5, 0), rest, other, false, "a man pressed into him from behind"],
+	]
+	for c in cases:
+		var bodies := PackedVector2Array([Vector2.ZERO, c[0]])
+		assert_eq(ExplicatioSettled.pressed_in_way(0, place, bodies, c[2], c[1], 1.0), c[3], c[4])
+
+
 ## Rock holds a man from his place only when he stands against it (on or inside the rock grown by
 ## his radius, where the push-out leaves a body pressed on a face) and his place lies across the
 ## face nearest him and within its length: walking along a face he has no rock in his way, on the
