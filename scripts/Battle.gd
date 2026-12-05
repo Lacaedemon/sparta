@@ -1675,6 +1675,10 @@ func restore_snapshot(snap: Dictionary) -> void:
 		_resolve_unit_order_friendly_targets(u, by_uid)
 
 	_tick = int(snap["tick"])
+	# The battle tick the units run next (Battle._physics_process brings _tick to it before they
+	# act): a restore between the soldier tick and the units' own ticks would otherwise have them
+	# save their fighting men (SoldierFightingMen.remember) under the tick before the seek.
+	SoldierFlight.tick = _tick + 1
 	Replay.rng.state = int(snap["rng_state"])
 	Replay.rewind_cursor_to_tick(_tick)
 	# rewind_cursor_to_tick only repositions the read cursor for changes still ahead of
@@ -1865,8 +1869,26 @@ func _spawn_rearguard_detachment(parent: Unit, soldier_count: int, delay_sec: fl
 	# Truncate every per-soldier body array to the first `soldier_count` entries -- the
 	# front-most, already-engaged soldiers are the ones staying; the rest belong to the
 	# retreating main body.
+	var parent_men: int = ud["sim_soldier_pos"].size()
 	for key in SIM_SOLDIER_ARRAY_KEYS:
 		ud[key] = ud[key].slice(0, soldier_count)
+	# The rearguard stands and fights: no rider of it rides a runner down, no man of it runs or
+	# pulls up from a flight. Of the men its parent's melee picked, it keeps those that stay.
+	ud["sim_chase_dir"] = PackedVector2Array()
+	ud["sim_flight_dir"] = PackedVector2Array()
+	ud["sim_is_cornered"] = PackedByteArray()
+	ud["sim_pulling_up"] = PackedByteArray()
+	# Its men keep their indices (the slice above), so the front its parent noted this tick is
+	# kept the same way, over the men it holds: struck with while none has fallen since, as the
+	# parent's own is (Unit.engaged_soldier_indices), and read afresh once one has.
+	for key in ["fighting_men", "fighting_men_prev", "front_at_act"]:
+		var kept := PackedInt32Array()
+		for j in ud[key]:
+			if j < soldier_count:
+				kept.push_back(j)
+		ud[key] = kept
+	var none_fallen: bool = int(ud["front_count"]) == parent_men
+	ud["front_count"] = ud["sim_soldier_pos"].size() if none_fallen else -1
 	var u := _spawn_from_snapshot(ud)
 	_by_uid[u.uid] = u
 	u.is_rearguard_detachment = true
@@ -2428,7 +2450,23 @@ func _on_soldier_tick() -> void:
 	# pairs, no friendly-contact-tier expansion) than SoldierSteering's own rebuild above, so
 	# it can't share that key without silently reusing the wrong grid.
 	SoldierEnemyContact.accumulate(units, -frame - 1)
+	# Ticks run, this one included: set first, so the press below reads the men who fought on
+	# the tick just run, and a seek (which rewinds _tick) rewinds it before anything reads it.
+	SoldierFlight.tick = _tick + 1
+	# The front each engaged unit's melee strikes with this tick, and saves as fighting.
+	SoldierFightingMen.note_fronts(units)
+	BodyStep.hold()   # reads of other units through seen_bodies/seen_position hold until step end
+	SoldierTouch.mark(units)   # which men's bodies touch a foe, for SoldierPress
+	SoldierPress.prepare(units)   # the men who fought last tick, filed before the bodies step
+	# A routed man runs from the foes he perceives (SoldierFlight), so perception is bound for
+	# this frame before the bodies step, and only while some unit routs: nobody else asks.
+	if not get_tree().get_nodes_in_group("routers").is_empty():
+		SoldierFlight.prepare(frame, units, terrain, _sight_path_field)
+	# While the bodies step, a man reads another unit's men where they stood when the step began
+	# (Unit.seen_bodies), so no answer hangs on which unit steps first.
+	BodyStep.begin(units)
 	UnitRef.step_all_sim_soldiers(units, delta)
+	BodyStep.end()
 	UnitRef.couple_all_sim_soldiers(units, delta)
 	# Advance in-flight volleys and land any that arrived this tick (resolved in launch order,
 	# one seeded shield roll per arrow -- see ProjectileField). After the bodies settle so a
@@ -3806,10 +3844,14 @@ func unit_by_uid(uid: int) -> UnitRef:
 ## nearest enemy closes inside PROMOTE_RANGE reconstructs its per-soldier state
 ## (TierTransition.promote, seeded off uid/tick/battle seed); a close-tier unit whose
 ## nearest enemy recedes past DEMOTE_RANGE — and that holds no in-flight per-soldier
-## context (TierTransition.can_demote) — collapses to its aggregate fields. Routers are
-## ignored on both sides of the check: a routing unit is not a fight-relevant contact,
-## and it keeps its own tier until it rallies back into "units". Runs every tick over the
-## live units in tree order — a pure function of already-serialized positions, so both
+## context (TierTransition.can_demote) -- collapses to its aggregate fields. Routers are not
+## among the units judged here (a routing unit keeps its own tier until it rallies back into
+## "units"), and are not among the enemies measured, with one exception: a unit whose own
+## target routs counts the centre distance to that quarry as one more gap, so it promotes and
+## stays close as it closes on the runners, and still demotes once they are past DEMOTE_RANGE.
+## A horse unit riding the rout down man by man does not demote while it does
+## (TierTransition.can_demote): its riders are scattered after their runners. Runs every tick over
+## the live units in tree order -- a pure function of already-serialized positions, so both
 ## runs of a replay transition the same units on the same ticks.
 func _tick_tier_transitions() -> Array:
 	var all_units: Array = get_tree().get_nodes_in_group("units")
@@ -3855,6 +3897,11 @@ func _tick_tier_transitions() -> Array:
 						FormationTier.support_reach(halves[j], angles[j], -between))
 			if gap < nearest_gap:
 				nearest_gap = gap
+		# A unit whose target routs counts the centre distance to that quarry as one more gap:
+		# the one routing unit measured for its tier.
+		var quarry = u.target_enemy if is_instance_valid(u.target_enemy) else null
+		if quarry != null and quarry.state == UnitRef.State.ROUTING and quarry.team != u.team:
+			nearest_gap = minf(nearest_gap, u.position.distance_to(quarry.position))
 		if nearest_gap == INF:
 			# No enemy in play: hold the current tier (the victory check ends the battle).
 			# Still counted, since it keeps whatever tier it is already on.

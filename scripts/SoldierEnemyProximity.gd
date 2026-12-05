@@ -72,10 +72,14 @@ static func rebuild(units: Array, frame: int) -> void:
 			continue
 		var r: float = u.soldier_body_radius()
 		var reach: float = u.soldier_reach()
-		for i in range(u._sim_soldier_pos.size()):
+		# Where the men stand as other units see them (Unit.seen_bodies): during the bodies' step,
+		# where they stood when it began, so a grid first built mid-step (a square's engaged pick,
+		# Unit._select_near_front_indices) does not hang on which unit stepped first.
+		var bodies: PackedVector2Array = u.seen_bodies()
+		for i in range(bodies.size()):
 			if i < u._sim_soldier_hp.size() and u._sim_soldier_hp[i] <= 0.0:
 				continue
-			_pos.push_back(u._sim_soldier_pos[i])
+			_pos.push_back(bodies[i])
 			_team.push_back(u.team)
 			_radius.push_back(r)
 			_reach.push_back(reach)
