@@ -1876,12 +1876,15 @@ func _spawn_rearguard_detachment(parent: Unit, soldier_count: int, delay_sec: fl
 	ud["sim_chase_dir"] = PackedVector2Array()
 	ud["sim_flight_dir"] = PackedVector2Array()
 	ud["sim_pulling_up"] = PackedByteArray()
-	for key in ["fighting_men", "fighting_men_prev"]:
+	# Its men keep their indices (the slice above), so the front its parent noted this tick is
+	# kept the same way, over the men it holds.
+	for key in ["fighting_men", "fighting_men_prev", "front_at_act"]:
 		var kept := PackedInt32Array()
 		for j in ud[key]:
 			if j < soldier_count:
 				kept.push_back(j)
 		ud[key] = kept
+	ud["front_count"] = ud["sim_soldier_pos"].size()
 	var u := _spawn_from_snapshot(ud)
 	_by_uid[u.uid] = u
 	u.is_rearguard_detachment = true
