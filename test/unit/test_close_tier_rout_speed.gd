@@ -310,11 +310,14 @@ func test_a_router_caught_by_a_pursuer_comes_into_enemy_contact() -> void:
 	if not caught:
 		return
 	var worst: float = 0.0
+	var watched: int = 0
 	for i in range(CAUGHT_WATCH_TICKS):
 		await _advance_ticks(1)
 		if router.state != Unit.State.ROUTING:
 			break
 		worst = maxf(worst, router.position.distance_to(_centroid(router)))
+		watched += 1
+	assert_eq(watched, CAUGHT_WATCH_TICKS, "the caught router routs on through the whole watch")
 	assert_lt(worst, READOUT_EPS,
 			"a caught router's position still reads its men (worst %.4f wu)" % worst)
 
