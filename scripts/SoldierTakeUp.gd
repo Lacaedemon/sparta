@@ -25,6 +25,7 @@ static func look_round(unit: Unit, n: int) -> void:
 	var any: bool = _any_routed(unit)
 	if quarry < 0 and not any and unit._sim_chase_dir.is_empty():
 		return
+	var t0: int = Time.get_ticks_usec()   # a rider's looks are routing work (SoldierFlight.work_usec)
 	if not unit._sim_chase_dir.is_empty() and unit._sim_chase_dir.size() != n:
 		unit._sim_chase_dir.resize(n)
 	var frame: int = Engine.get_physics_frames()
@@ -43,6 +44,7 @@ static func look_round(unit: Unit, n: int) -> void:
 				and unit._sim_chase_dir[i] != Vector2.ZERO)
 	if not riding:
 		unit._sim_chase_dir = PackedVector2Array()
+	SoldierFlight.work_usec += Time.get_ticks_usec() - t0
 
 
 ## The way rider `i` rides: at the nearest running man he sees (ManPerception's routed-only

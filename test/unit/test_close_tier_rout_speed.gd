@@ -209,6 +209,7 @@ func test_a_router_with_the_enemy_on_its_refuge_side_never_stalls_and_goes_round
 	_rout_and_hold(router)
 	var slowest: float = INF
 	var closest: float = INF
+	var judged: int = 0   # running men read in the judged ticks, so `slowest` reads someone
 	for t in range(STALL_WATCH_TICKS):
 		await _advance_ticks(1)
 		assert_eq(router.state, Unit.State.ROUTING, "setup: still routing on the field")
@@ -219,8 +220,10 @@ func test_a_router_with_the_enemy_on_its_refuge_side_never_stalls_and_goes_round
 				continue   # a man standing cornered to fight is not stalled
 			if t >= STALL_WATCH_TICKS - STALL_END_TICKS:
 				slowest = minf(slowest, router._sim_body_vel[i].length())
+				judged += 1
 			for p in line._sim_soldier_pos:
 				closest = minf(closest, router._sim_soldier_pos[i].distance_to(p))
+	assert_gt(judged, 0, "running men are read through the judged ticks, not all standing cornered")
 	assert_gt(slowest, router.walk_speed, "no man ends up below a walk in front of the enemy"
 			+ " (slowest %.1f wu/s)" % slowest)
 	assert_gt(closest, router.soldier_body_radius() + line.soldier_body_radius(),
