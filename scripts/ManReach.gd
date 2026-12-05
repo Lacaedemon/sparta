@@ -1,29 +1,31 @@
 class_name ManReach
 extends RefCounted
 ## The foe men ManContact.mark reads each man's reach against: this tick's men, filed by team and
-## cell, each with his weapon's reach, his body's radius and the bit he sets on a foe man he stands
-## in reach of (ManContact.ROUTED_IN_REACH or ManContact.HELD).
+## cell, each with his weapon's reach, his body's radius, the bit he sets on a foe man he stands in
+## reach of (ManContact.ROUTED_IN_REACH or ManContact.HELD) and his unit.
 
-# This tick's men, filed by team and cell: team -> {cell key -> PackedInt32Array of man ids}.
-static var _cells: Dictionary = {}
+# This tick's men, filed by team and cell: team -> {cell key -> PackedInt32Array of man ids}, the
+# routed men apart from the rest, since a formed man reads only routed foe men.
+static var _routed: Dictionary = {}
+static var _formed: Dictionary = {}
 static var _pos := PackedVector2Array()
 static var _reach := PackedVector2Array()   # per filed man: (weapon reach, body radius)
 static var _held := PackedByteArray()
-## The pairs of men measured since the last file(), for SimOps.
-static var pairs: int = 0
+static var _unit: Array[Unit] = []
 
 
 ## File the living men of `near` in cells of side `cell`. A routed man who only runs
 ## (SoldierBreakOut.fights) is filed for no one, as SoldierTouch files him: brushing past, he holds
 ## no one in a fight.
 static func file(near: Array[Unit], cell: float) -> void:
-	_cells = {}
+	_routed = {}
+	_formed = {}
 	_pos = PackedVector2Array()
 	_reach = PackedVector2Array()
 	_held = PackedByteArray()
-	pairs = 0
+	_unit = []
 	for u in near:
-		var by_cell: Dictionary = _cells.get_or_add(u.team, {})
+		var by_cell: Dictionary = (_routed if u._contact_routed else _formed).get_or_add(u.team, {})
 		# TODO(#1996): a man holds a routed man by what he does, not by his regiment's state.
 		var holds: int = ManContact.ROUTED_IN_REACH if u._contact_routed else ManContact.HELD
 		var grown: Array[Rect2] = GrownRock.grown_rock(u) \
@@ -41,37 +43,49 @@ static func file(near: Array[Unit], cell: float) -> void:
 			_pos.append(q)
 			_reach.append(reach)
 			_held.append(holds)
+			_unit.append(u)
 
 
-## The filed cells of every team but `team`.
-static func foes_of(team: int) -> Array:
+## The filed cells of the foe men a man of `u` reads: a routed man reads every foe man, and a formed
+## man routed foe men only, as no reader takes the HELD bit off a formed unit's man
+## (Unit._refresh_enemy_contact, Unit._can_rally).
+static func foes_of(u: Unit) -> Array:
 	var foes: Array = []
-	for t: int in _cells:
-		if t != team:
-			foes.append(_cells[t])
+	for t: int in _routed:
+		if t != u.team:
+			foes.append(_routed[t])
+	for t: int in (_formed if u._contact_routed else {}):
+		if t != u.team:
+			foes.append(_formed[t])
 	return foes
 
 
-## The ROUTED_IN_REACH and HELD bits for a man at `p` with weapon reach `reach` and body radius
-## `radius`, against the foe men filed in `foes`.
-static func seen(p: Vector2, reach: float, radius: float, foes: Array, cell: float) -> int:
+## The bits for a man at `p` with weapon reach `reach` and body radius `radius` against the foe men
+## filed in `foes` (x), and how many he was measured against (y). A formed man in reach of a routed
+## man notes it on his unit (Unit._holds_rout).
+static func seen(p: Vector2, reach: float, radius: float, foes: Array, cell: float) -> Vector2i:
 	var cx: int = floori(p.x / cell)
 	var cy: int = floori(p.y / cell)
-	var out: int = 0
+	var out := Vector2i.ZERO
 	for by_cell: Dictionary in foes:
 		for dx in range(-1, 2):
 			for dy in range(-1, 2):
 				var bucket: Variant = by_cell.get(_key(cx + dx, cy + dy))
-				if bucket == null:
-					continue
-				for m: int in bucket:
-					pairs += 1
-					var r: float = maxf(maxf(reach, _reach[m].x), radius + _reach[m].y)
-					if _pos[m].distance_squared_to(p) <= r * r:
-						out |= _held[m]
-						if out == ManContact.ROUTED_IN_REACH | ManContact.HELD:
-							return out
+				if bucket != null:
+					out += _seen_in(p, reach, radius, bucket)
 	return out
+
+
+## _seen for the foe men in one cell's `bucket`.
+static func _seen_in(p: Vector2, reach: float, radius: float, bucket: PackedInt32Array) -> Vector2i:
+	var bits: int = 0
+	for m: int in bucket:
+		var r: float = maxf(maxf(reach, _reach[m].x), radius + _reach[m].y)
+		if _pos[m].distance_squared_to(p) <= r * r:
+			bits |= _held[m]
+			if _held[m] == ManContact.HELD:
+				_unit[m]._holds_rout = true
+	return Vector2i(bits, bucket.size())
 
 
 static func alive(u: Unit, i: int) -> bool:

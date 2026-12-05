@@ -1902,6 +1902,10 @@ var _in_reach_frame: int = -1
 # Whether this unit was routing as the units began to act this tick (set by ManContact.mark), so
 # every unit's contact this tick reads the same pairs off the men, whichever unit acts first.
 var _contact_routed: bool = false
+# Whether a man of this formed unit stood in reach of a routed man as the units began to act this
+# tick (set by ManContact.mark, read on _in_reach_frame only), so its bodies resist the rout's
+# (contact_soldier_indices) though a runner who only runs puts it in no contact.
+var _holds_rout: bool = false
 # The men the unit's melee pass struck with (UnitCombat.strike) on the physics frame
 # _struck_frame, so the pursuit's pass that tick (SoldierPursuitStrike) gives none a second blow.
 var _struck_men: PackedInt32Array = PackedInt32Array()
@@ -7061,7 +7065,12 @@ func _separate(delta: float) -> void:
 		# steering pass. _separation_exempt is still used there.)
 		var min_dist: float
 		var men_shift := Vector2.ZERO
-		if (is_engaged() or _in_enemy_contact) and (other.is_engaged() or other._in_enemy_contact):
+		# A pair with a routing side reads its contact off the men, which can set one side's flag
+		# only (a formed man holds a runner who holds no one): either flag puts that pair in
+		# contact, so its bodies resist rather than the regiments' circles pushing them apart.
+		var routs: bool = state == State.ROUTING or other.state == State.ROUTING
+		if ((is_engaged() or _in_enemy_contact) and (other.is_engaged() or other._in_enemy_contact)) \
+				or (routs and (_in_enemy_contact or other._in_enemy_contact)):
 			# Lines in melee contact (fighting, or merely physically close -- see
 			# _in_enemy_contact's own doc comment) close until their FRONT RANKS meet
 			# (centres a block-depth apart on each side), then the per-soldier collision
@@ -10308,8 +10317,12 @@ func _compute_engaged_soldier_indices(count: int) -> PackedInt32Array:
 ## disengaging still means no strikes exchanged and no combat morale loss). Deliberately
 ## NOT cached like engaged_soldier_indices() -- SoldierEnemyContact.accumulate is this
 ## function's only caller today, so there's no repeated-call cost to amortize.
+##
+## A formed unit whose men stand in reach of a routed man counts too (_holds_rout), though the rout
+## puts it in no contact: a runner who only runs fights no one, but his body still meets theirs.
 func contact_soldier_indices(count: int) -> PackedInt32Array:
-	if not (is_engaged() or _in_enemy_contact) or count <= 0:
+	if not (is_engaged() or _in_enemy_contact or (_holds_rout and reads_men_this_frame())) \
+			or count <= 0:
 		return PackedInt32Array()
 	return _select_near_front_indices(count, grid_front_forward())
 

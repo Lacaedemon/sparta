@@ -3,7 +3,8 @@ extends RefCounted
 ## Which men stand in a foe's reach as the units begin to act. Each close-tier man of every unit is
 ## marked (Unit._sim_in_reach) when a living foe man stands within the longer of their two weapons'
 ## reach of him, centre to centre (Unit.soldier_reach), or their bodies touch: he can strike the foe,
-## or the foe him. A routed man who only runs marks no one (ManReach.file). Battle runs it once a
+## or the foe him. A formed unit's men read routed foe men only (ManReach.foes_of), and a routed
+## man who only runs marks no one (ManReach.file). Battle runs it once a
 ## tick, before any unit acts, on the men where the last tick left them, so no answer hangs on which
 ## unit acts first, and only while some unit routs: only a pair with a routing side is read off the
 ## men. A routing unit is in contact while one of its men is marked, and a formed unit while one is
@@ -29,6 +30,7 @@ static func mark(units: Array) -> void:
 			continue
 		u._sim_in_reach = PackedByteArray()
 		u._contact_routed = u.state == Unit.State.ROUTING
+		u._holds_rout = false
 		u._in_reach_frame = frame
 		if u.state != Unit.State.DEAD and u.tier != FormationTier.FAR \
 				and not u._sim_soldier_pos.is_empty():
@@ -37,8 +39,9 @@ static func mark(units: Array) -> void:
 	if near.is_empty() or cell <= 0.0:
 		return
 	ManReach.file(near, cell)
+	var pairs: int = 0
 	for u in near:
-		var foes: Array = ManReach.foes_of(u.team)
+		var foes: Array = ManReach.foes_of(u)
 		if foes.is_empty():
 			continue
 		var reach: float = u.soldier_reach()
@@ -46,5 +49,7 @@ static func mark(units: Array) -> void:
 		u._sim_in_reach.resize(u._sim_soldier_pos.size())
 		for i in range(u._sim_soldier_pos.size()):
 			if ManReach.alive(u, i):
-				u._sim_in_reach[i] = ManReach.seen(u._sim_soldier_pos[i], reach, radius, foes, cell)
-	SimOps.add(SimOps.CONTACT_PAIR, ManReach.pairs)
+				var seen: Vector2i = ManReach.seen(u._sim_soldier_pos[i], reach, radius, foes, cell)
+				u._sim_in_reach[i] = seen.x
+				pairs += seen.y
+	SimOps.add(SimOps.CONTACT_PAIR, pairs)

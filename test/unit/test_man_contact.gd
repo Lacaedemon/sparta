@@ -42,6 +42,7 @@ func test_a_foe_man_within_the_longer_reach_puts_a_routing_man_in_contact() -> v
 
 func test_the_foe_s_longer_weapon_reaches_a_man_whose_own_does_not() -> void:
 	var ours := _unit(0, AT)
+	ours.state = Unit.State.ROUTING
 	var foe := _unit(1, AT + Vector2(46, 0))
 	ours.attack_range = 26.0
 	foe.attack_range = 48.0
@@ -51,6 +52,7 @@ func test_the_foe_s_longer_weapon_reaches_a_man_whose_own_does_not() -> void:
 
 func test_bodies_touching_are_in_contact_whatever_the_reach() -> void:
 	var ours := _unit(0, AT)
+	ours.state = Unit.State.ROUTING
 	var foe := _unit(1, AT + Vector2(8.0, 0))
 	ours.attack_range = 1.0
 	foe.attack_range = 1.0
@@ -60,6 +62,8 @@ func test_bodies_touching_are_in_contact_whatever_the_reach() -> void:
 
 func test_a_dead_man_neither_holds_nor_is_held() -> void:
 	var ours := _unit(0, AT)
+	ours.state = Unit.State.ROUTING
+	ours._sim_flight_dir = PackedVector2Array([Vector2.ZERO])   # standing cornered, he fights
 	var foe := _unit(1, AT + Vector2(10, 0))
 	foe._sim_soldier_hp[0] = 0.0
 	ManContact.mark([ours, foe])
@@ -86,7 +90,7 @@ func test_two_formed_units_are_still_measured_between_the_regiments() -> void:
 	ours._sim_soldier_pos[1] = AT + Vector2(200, 0)
 	var foe := _unit(1, AT + Vector2(0, 20))
 	ManContact.mark([ours, foe])
-	assert_eq(int(ours._sim_in_reach[0]) | int(ours._sim_in_reach[1]), 0, "no man of it is in reach")
+	assert_true(ours._sim_in_reach.is_empty(), "a formed man reads no formed foe man")
 	assert_true(_contact(ours), "but the centres are within the regiments' contact range")
 
 
@@ -100,8 +104,9 @@ func test_a_routed_foe_s_man_who_fights_is_contact_but_does_not_hold_a_rally() -
 	assert_true(_contact(ours), "puts the formed man in contact")
 	assert_true(ours._can_rally(), "but he holds no one from rallying")
 	foe.state = Unit.State.IDLE
+	ours.state = Unit.State.ROUTING
 	ManContact.mark([ours, foe])
-	assert_false(ours._can_rally(), "a formed foe man in reach does")
+	assert_false(ours._can_rally(), "a formed foe man in reach holds a routed man's rally")
 
 
 func test_a_routed_man_who_only_runs_puts_no_one_in_contact() -> void:
@@ -115,6 +120,27 @@ func test_a_routed_man_who_only_runs_puts_no_one_in_contact() -> void:
 	assert_false(_contact(ours), "so the formed unit is out of contact with the rout")
 	assert_eq(int(foe._sim_in_reach[0]), ManContact.HELD, "while the formed man still holds him")
 	assert_true(_contact(foe), "and the rout is in contact")
+	assert_true(ours._holds_rout, "the formed unit notes that its man holds a routed man")
+
+
+func test_a_formed_man_s_body_resists_a_runner_who_holds_no_one() -> void:
+	# The one-sided contact of test_a_routed_man_who_only_runs_puts_no_one_in_contact, the two
+	# bodies overlapping: both still enter the enemy body pass, so the pair is pushed apart.
+	var ours := _unit(0, AT)
+	var foe := _unit(1, AT + Vector2(4, 0))
+	foe.state = Unit.State.ROUTING
+	foe._sim_flight_dir = PackedVector2Array([Vector2.RIGHT])
+	ManContact.mark([ours, foe])
+	assert_false(_contact(ours), "the formed unit is out of contact")
+	assert_true(_contact(foe), "the rout is in contact")
+	assert_eq(ours.contact_soldier_indices(1), PackedInt32Array([0]), "but its man's body still counts")
+	ours.uid = 1   # each body pair is resolved once, keyed on the soldiers' ids
+	foe.uid = 2
+	ours._sim_body_vel = PackedVector2Array([Vector2.ZERO])
+	foe._sim_body_vel = PackedVector2Array([Vector2.ZERO])
+	SoldierEnemyContact.accumulate([ours, foe], 1)
+	assert_lt(ours._sim_body_vel[0].x, 0.0, "the formed man is pushed off the runner")
+	assert_gt(foe._sim_body_vel[0].x, 0.0, "and the runner off him: neither walks through")
 
 
 func test_stale_marks_are_not_read_and_the_regiments_are_measured() -> void:
