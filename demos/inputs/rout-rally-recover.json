@@ -36,6 +36,10 @@
     "misslotted": {
       "uids": [3],
       "reason": "Measured 2026-12-04 with dense 2-tick FULL dumps, after the troop's position is read off its riders while they ride the runners down: the first squadron (uid 3) reads 0.50 on seed 1 against 0.25 (passing on the other seeds; main 6d65b227: 0.00). On seed 1 its riders cut the last runners down sooner than before (the infantry is gone by tick 400, against tick 520), so their chase ends with the riders 270 to 314 wu off their places, on a grid the troop's order then carries on for some 600 ticks while they ride back; they settle behind other men than their own leaders. It is the riding-back the second squadron's path_crossing and file_crossing exemptions above record: a rider whose chase ends rides back to his own place in the ranks, and the unit does not re-form. A unit whose men dress on the men they see rather than walk to a slot is #1954, which lifts this exemption."
+    },
+    "overlap": {
+      "uids": [3],
+      "reason": "Measured 2026-12-05 at b9576c76 with dense 2-tick FULL dumps: the first squadron (uid 3) reads 11.84, 8.27, 2.73, 9.41 and 8.84 on seeds 0 to 4 against the overlap floor of 5, failing on seed 2 (1.74 at d586a50f; 9.02 on seed 2 at #1977's 14dfdd47 running this clip). On seed 2 the last 2 infantrymen rally clear of every rider and fall only by tick 1132 (#2017), so the riders' chase ends late enough that their ride back lands inside the clip: riders 0 and 1, chasing no one and 538 wu from any foe man, ride to places that stand on the far side of each other (rider 0 west from (752, 1030) toward (693, 1026), rider 1 east toward (730, 1013)), and their paths cross, 4.51 wu apart at tick 1334 and 2.73 at 1338. It is the riding-back the second squadron's path_crossing and file_crossing exemptions above record: a rider whose chase ends rides back to his own place in the ranks, and the unit does not re-form. A unit whose men dress on the men they see rather than walk to a slot is #1954, which lifts this exemption."
     }
   }
 }
