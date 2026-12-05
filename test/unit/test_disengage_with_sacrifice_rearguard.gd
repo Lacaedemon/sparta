@@ -342,6 +342,24 @@ func test_a_rearguard_inherits_no_chase_flight_or_pull_up_and_only_its_own_fight
 	assert_eq(rearguard._fighting_men_prev, PackedInt32Array([1]), "in last tick's pick too")
 
 
+func test_a_rearguard_spawned_on_the_tick_its_parent_s_front_was_noted_saves_only_its_own_men() -> void:
+	var battle := _spawn([
+		{"team": 0, "type": "Infantry", "x": SPAWN.x, "y": SPAWN.y, "count": 8, "facing": [0, 1]},
+	])
+	while battle.current_tick() < 5:
+		await get_tree().physics_frame
+	var main_body: Unit = _units_by_uid(battle).values()[0]
+	main_body._front_at_act = PackedInt32Array([0, 2, 5, 7])   # noted at this tick's soldier tick
+	main_body._front_count = 8
+	main_body._front_tick = SoldierFlight.tick
+	var rearguard: Unit = battle._spawn_rearguard_detachment(main_body, 3, 1.0)
+	SoldierFightingMen.remember(rearguard)
+	assert_eq(rearguard._fighting_men, PackedInt32Array([0, 2]),
+			"it saves the men of its parent's front who stay with it, each one of its own men")
+	assert_true(rearguard.is_engaged(), "setup: the rearguard stands engaged")
+	assert_eq(rearguard.engaged_soldier_indices(3), PackedInt32Array([0, 2]), "and strikes with them")
+
+
 func test_rearguard_detachment_inherits_parent_missile_profile() -> void:
 	var battle := _spawn(_clash_scenario())
 	while battle.current_tick() < 5:
