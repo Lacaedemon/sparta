@@ -71,6 +71,11 @@ COVERAGE_LCOV_FILE=res://coverage/lcov.info \
     -gpost_run_script=res://test/post_run_hook.gd
 ```
 
+CI runs the suite in parallel shards instead of one run:
+[`tools/ci/coverage-shards.sh`](../tools/ci/coverage-shards.sh) assigns each test script to a shard,
+each shard runs `tools/check.sh coverage` with `SPARTA_CHECK_COVERAGE_TEST_LIST`,
+and [`tools/ci/merge-lcov.sh`](../tools/ci/merge-lcov.sh) sums the shards' reports into one.
+
 The report lands at `coverage/lcov.info` (git-ignored). CI uploads it to Codecov
 in a **separate, non-gating** job, so a coverage dip never blocks a PR; the fast
 gate stays in `godot-ci.yml`.
