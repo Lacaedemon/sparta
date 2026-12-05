@@ -1350,8 +1350,10 @@ var under_fire_morale_floor: float = UnitMorale.UNDER_FIRE_MORALE_FLOOR
 var _under_fire_can_reply: bool = false
 # Recomputed every tick by _refresh_enemy_contact() -- from _think for a unit that thinks,
 # and from the rout branch of _physics_process for a router, which never runs _think -- and
-# true when ANY live-or-routing enemy regiment is within melee contact
-# range of EITHER side's own reach -- PURE PROXIMITY, independent of order_mode/state
+# true while the two sides are in contact (ManContact: a routing unit's men against any foe man, a
+# formed unit's against a routing foe's; two formed units still by the regiments, see the TODO at
+# _refresh_enemy_contact) --
+# PURE PROXIMITY, independent of order_mode/state
 # (unlike is_engaged(), which only goes true once this unit itself decides to fight).
 # Feeds the soldier-level contact-collision gate (Unit.contact_soldier_indices /
 # SoldierEnemyContact) and _separate()'s enemy-collision branch, so a unit's bodies still
@@ -1532,7 +1534,8 @@ const REFORM_SETTLE_EPS_RESHAPE: float = 4.0
 # loop and the cosmetic shockwave so the visual matches the actual area of effect.
 const ROUT_SHOCK_RADIUS: float = 7.0 * WorldScaleRef.WU_PER_M
 # Rout recovery: when a unit's rout timer runs out it RALLIES — recovers to your
-# control — if it has broken contact (no living enemy within RALLY_CONTACT_RADIUS) and
+# control -- if it has broken contact (no man of a living enemy that is not routing stands in
+# reach of one of its men, ManContact.HELD; see _can_rally) and
 # still fields enough men (>= shatter_strength_frac of its max, default SHATTER_STRENGTH_FRAC).
 # Otherwise it SHATTERS:
 # run down or gutted past reforming, it leaves play for good. A rallied unit comes back
@@ -1576,7 +1579,8 @@ const RANGED_DAMAGE_FACTOR: float = 0.7
 # Fraction of nominal volley damage delivered at maximum range (MissileProfile.accuracy_at's
 # linear falloff): 1.0 is no falloff at all, so an unprofiled unit's formula is unchanged.
 const RANGED_ACCURACY_AT_MAX: float = 1.0
-# A router in archer reach has not broken contact. Its own constant at the pre-profile
+# Where either side of a pair has no men to read (a far-tier block; see _can_rally), a router
+# in archer reach of the other has not broken contact. Its own constant at the pre-profile
 # archer reach (8 m) rather than an alias of RANGED_RANGE: what it measures is how close an
 # enemy has to be for a rallying regiment to still count as engaged, which does not grow
 # with a longer-ranged profile -- a router need not outrun a javelin's full reach to be
@@ -1887,6 +1891,25 @@ var _position_at_step: Vector2 = Vector2.ZERO
 # with the bodies: cleared and filled by SoldierTouch.mark before the bodies step (SoldierPress
 # reads it); empty for a unit with no enemy body near its own.
 var _sim_touching_foe: PackedByteArray = PackedByteArray()
+# Per man, which foe men stood in reach of him as the units began to act this tick (the bits
+# ManContact.ROUTED_IN_REACH, a man of a routing regiment, and ManContact.HELD, a man of one that
+# is not routing), index-aligned with the bodies as they stood then: cleared and filled by
+# ManContact.mark before any unit acts. Empty for a unit with no men, or with no foe man on the field.
+var _sim_in_reach: PackedByteArray = PackedByteArray()
+# The physics frame ManContact.mark last filled _sim_in_reach and _contact_routed on; they are read
+# on that frame only (reads_men_this_frame).
+var _in_reach_frame: int = -1
+# Whether this unit was routing as the units began to act this tick (set by ManContact.mark), so
+# every unit's contact this tick reads the same pairs off the men, whichever unit acts first.
+var _contact_routed: bool = false
+# Whether a man of this formed unit stood in reach of a routed man as the units began to act this
+# tick (set by ManContact.mark, read on _in_reach_frame only), so its bodies resist the rout's
+# (contact_soldier_indices) though a runner who only runs puts it in no contact.
+var _holds_rout: bool = false
+# The foe units (by instance id) whose men stood in reach of a man of this unit as the units began
+# to act this tick (set by ManContact.mark, read on _in_reach_frame only), so a pair is read off its
+# own men alone (_men_meet_rout).
+var _met: Dictionary = {}
 # The men the unit's melee pass struck with (UnitCombat.strike) on the physics frame
 # _struck_frame, so the pursuit's pass that tick (SoldierPursuitStrike) gives none a second blow.
 var _struck_men: PackedInt32Array = PackedInt32Array()
@@ -3100,15 +3123,15 @@ func _start_attack_cd(baseline_interval: float) -> void:
 ## own missile_range, precisely because it is not yet in melee contact.
 ##
 ## Also deliberately not a caller, for a related but distinct reason -- proximity rather than
-## a targeting commit: _can_rally's broken-contact check (its own scan of the non-routing
-## enemies, within RALLY_CONTACT_RADIUS or in frontal or side melee contact) decides only whether a routed unit rallies or shatters; there
-## is no target_enemy assignment downstream of it at all. It is also not a genuine
-## melee-contact-distance check the way the combat-resolution exemption above is
-## (RALLY_CONTACT_RADIUS is a fixed proximity radius, not attack_range + both radii): at 8 m
-## it sits close in scale to DETECTION_RANGE (9.5 m), not to an actual melee contact distance,
-## so this reads as a looser "contact is unconditionally exempt" than the case above -- exempt
-## nonetheless, since rallying asks whether the fight is still physically pressing, not
-## whether to engage a not-yet-perceived target.
+## a targeting commit: _can_rally's broken-contact check (whether a man of a non-routing enemy
+## stands in reach of one of its men, or, for a pair with no men to read, within
+## RALLY_CONTACT_RADIUS or in frontal or side melee contact) decides only whether a routed unit
+## rallies or shatters; there is no target_enemy assignment downstream of it at all. Its
+## menless fallback is not a genuine melee-contact-distance check the way the combat-resolution
+## exemption above is (RALLY_CONTACT_RADIUS is a fixed proximity radius, not attack_range + both
+## radii): at 8 m it sits close in scale to DETECTION_RANGE (9.5 m), not to an actual melee
+## contact distance -- exempt nonetheless, since rallying asks whether the fight is still
+## physically pressing, not whether to engage a not-yet-perceived target.
 ##
 ## Also deliberately not a caller, but for a different reason -- a disclosed exception, not
 ## an in-scope combat-resolution branch: _think()'s chase-an-explicit-attack-order branch's
@@ -3208,25 +3231,39 @@ func fresh_pick_allowed(candidate: Unit) -> bool:
 	return in_contact or _enemy_is_perceived(candidate)
 
 
-## Recompute _in_enemy_contact from scratch: true when ANY live-or-routing enemy regiment is
-## within melee contact range of EITHER side's own reach. Run every tick by _think() and, for a
-## router (which never runs _think), by the rout branch of _physics_process -- contact is a
-## physical fact, so a router still pressed against an enemy keeps colliding with it, and one
-## that has got clear stops.
+## Recompute _in_enemy_contact from scratch: true while one of this unit's men stood in reach of a
+## foe man as the units began to act (ManContact.mark: a foe within the longer of the two men's
+## weapon reach, or touching) -- any foe for a routing unit, a routing foe for a formed one. Run
+## every tick by _think() and, for a router (which never runs _think), by the rout branch of
+## _physics_process -- contact is a
+## physical fact, so a router whose men are still pressed against an enemy keeps colliding with
+## it, and one whose men have all got clear stops, wherever the two regiments' centres stand.
 ##
-## The range is the pair's melee contact range plus MeleeFrontLine.contact_extension, so two
-## blocks front to front come into contact as their front ranks come within reach, and a block
-## on another's flank or rear as its front rank reaches that block's end file or rear rank,
-## not after their ranks have walked into each other.
+## Read off the men where one side of the pair was routing as the units began to act
+## (_contact_routed, set by ManContact.mark); TODO(#2023): a pair of two formed units is still
+## measured between the regiments. So is a pair where either side has no men (a far-tier block),
+## and every pair on a frame the marks were not filled (reads_men_this_frame).
+## TODO(#1996): a routing unit is held in contact by one man of a foe regiment that is not routing,
+## standing in reach of one of its men, by the regiment's state rather than by what he does.
+## The regiments' range is the pair's melee contact range plus MeleeFrontLine.contact_extension.
 func _refresh_enemy_contact() -> void:
-	_in_enemy_contact = false
+	var fresh: bool = reads_men_this_frame()
+	if fresh:
+		var bits: int = ManContact.ROUTED_IN_REACH | ManContact.HELD if _contact_routed \
+				else ManContact.ROUTED_IN_REACH
+		_in_enemy_contact = _men_in_reach(bits)
+		if _in_enemy_contact:
+			return
+	else:
+		_in_enemy_contact = false
 	var contact_candidates: Array = get_tree().get_nodes_in_group("units")
 	contact_candidates.append_array(get_tree().get_nodes_in_group("routers"))
-	# The regiment-scale contact broadphase: every candidate this scan measures against, whether
-	# or not the early break below cuts it short (counted at the break, not by the loop bound).
+	# The regiment-scale contact broadphase: every pair this scan measures between the regiments,
+	# whether or not the early break below cuts it short (counted at the break, not the loop bound).
 	var contact_checks: int = 0
 	for u in contact_candidates:
-		if u is Unit and u.team != team and u.state != State.DEAD:
+		if u is Unit and u.team != team and u.state != State.DEAD and (_no_men_between(u)
+				or not (_contact_routed or u._contact_routed)):
 			contact_checks += 1
 			var c_dist: float = maxf(attack_range, u.attack_range) + RADIUS + u.RADIUS
 			var dist_sq: float = position.distance_squared_to(u.position)
@@ -3237,10 +3274,46 @@ func _refresh_enemy_contact() -> void:
 	SimOps.add(SimOps.REGIMENT_CHECK, contact_checks)
 
 
+## Whether one of this unit's men was marked with one of `bits` (ManContact.ROUTED_IN_REACH,
+## ManContact.HELD) as the units began to act this tick.
+func _men_in_reach(bits: int) -> bool:
+	for v in _sim_in_reach:
+		if v & bits:
+			return true
+	return false
+
+
+## Whether this unit and `other`, one of them routing as the units began to act this tick, had a man
+## of one in reach of a man of the other then (_met), read off the marks ManContact.mark filled this
+## frame only, so the answer is the same whichever of the two acts first, and no third unit's men
+## decide it.
+func _men_meet_rout(other: Unit) -> bool:
+	if not (_contact_routed or other._contact_routed) \
+			or not reads_men_this_frame() or not other.reads_men_this_frame():
+		return false
+	return _met.has(other.get_instance_id()) or other._met.has(get_instance_id())
+
+
+## Whether ManContact.mark filled this unit's reach marks on this physics frame, so they may be read;
+## on any other frame (no unit routed as the units began to act, or the unit came on the field after
+## the marks) every pair is measured between the regiments, and none is read out of contact by a
+## stale mark.
+func reads_men_this_frame() -> bool:
+	return _in_reach_frame == Engine.get_physics_frames()
+
+
+## Whether this unit or `other` has no men to read contact off (a far-tier block, one whose bodies
+## are not yet laid, or one whose reach marks were not filled this frame: reads_men_this_frame), so
+## the pair is measured between the regiments instead.
+func _no_men_between(other: Unit) -> bool:
+	return tier == FormationTier.FAR or _sim_soldier_pos.is_empty() \
+			or other.tier == FormationTier.FAR or other._sim_soldier_pos.is_empty() \
+			or not reads_men_this_frame() or not other.reads_men_this_frame()
+
+
 ## Decide what to do this frame: fight if in contact, otherwise move.
 func _think(delta: float) -> void:
-	# Physical contact: true when ANY live-or-routing enemy regiment is within melee
-	# contact range of EITHER side's own reach, regardless of order_mode/state -- see
+	# Physical contact with any live-or-routing enemy regiment, regardless of order_mode/state -- see
 	# _in_enemy_contact's own doc comment. Computed first, before every other branch in
 	# this function (including the order-response-delay/reform/turn/wheel early returns
 	# below), so it's always fresh on every tick regardless of which branch a unit takes --
@@ -4041,8 +4114,9 @@ func _pursuit_stance() -> bool:
 ## command a step through a body that is already in physical contact. Returns
 ## Vector2.ZERO when `dir` is fully into contact. `dir` is a unit vector;
 ## the leftover's length is the remaining (tangential) fraction, 0..1.
-## Matches _refresh_enemy_contact's range (`maxf` of both reaches + both RADII +
-## MeleeFrontLine.contact_extension, tested through MeleeFrontLine.within_contact).
+## Measured between the regiments (`maxf` of both reaches + both RADII +
+## MeleeFrontLine.contact_extension, tested through MeleeFrontLine.within_contact), the range
+## _refresh_enemy_contact keeps for a pair of two formed units and for a pair with no men to read.
 func _yield_step_away_from_contact(dir: Vector2) -> Vector2:
 	if not is_inside_tree():
 		return dir
@@ -7167,7 +7241,12 @@ func _separate(delta: float) -> void:
 		# steering pass. _separation_exempt is still used there.)
 		var min_dist: float
 		var men_shift := Vector2.ZERO
-		if (is_engaged() or _in_enemy_contact) and (other.is_engaged() or other._in_enemy_contact):
+		# A pair with a routing side reads its contact off the men, which can set one side's flag
+		# only (a formed man holds a runner who holds no one): the marks either side's men took as
+		# the units began to act put that pair in contact (_men_meet_rout), so its bodies resist
+		# rather than the regiments' circles pushing them apart, whichever unit acts first.
+		if ((is_engaged() or _in_enemy_contact) and (other.is_engaged() or other._in_enemy_contact)) \
+				or _men_meet_rout(other):
 			# Lines in melee contact (fighting, or merely physically close -- see
 			# _in_enemy_contact's own doc comment) close until their FRONT RANKS meet
 			# (centres a block-depth apart on each side), then the per-soldier collision
@@ -10455,10 +10534,16 @@ func _compute_engaged_soldier_indices(count: int) -> PackedInt32Array:
 ## has soldiers whose BODIES must not walk through an enemy's, even though it isn't
 ## fighting (no melee/steering changes -- those stay on the state-gated function above, so
 ## disengaging still means no strikes exchanged and no combat morale loss). Deliberately
-## NOT cached like engaged_soldier_indices() -- SoldierEnemyContact.accumulate is this
-## function's only caller today, so there's no repeated-call cost to amortize.
-func contact_soldier_indices(count: int) -> PackedInt32Array:
-	if not (is_engaged() or _in_enemy_contact) or count <= 0:
+## NOT cached like engaged_soldier_indices(): its callers (SoldierEnemyContact.accumulate,
+## OrderGuards.current_engaged_fraction, position_anchor_indices) are few per tick.
+##
+## For the enemy body pass only (`bodies`, SoldierEnemyContact.accumulate), a formed unit whose men
+## stood in reach of a routed man as the units began to act counts too (_holds_rout, read on the
+## frame ManContact.mark filled it only), though the rout puts it in no contact: a runner who only
+## runs fights no one, but his body still meets theirs. The other callers read contact alone.
+func contact_soldier_indices(count: int, bodies: bool = false) -> PackedInt32Array:
+	if not (is_engaged() or _in_enemy_contact or (bodies and _holds_rout and reads_men_this_frame())) \
+			or count <= 0:
 		return PackedInt32Array()
 	return _select_near_front_indices(count, grid_front_forward())
 
@@ -11896,20 +11981,26 @@ func bounded_turn_accel(radius: float = -1.0) -> float:
 
 
 ## Whether a routed unit recovers rather than shatters when its rout times out:
-## it must have broken contact (no living, non-routing enemy within RALLY_CONTACT_RADIUS)
-## and still field enough men to reform (>= shatter_strength_frac of its max). An enemy in
-## frontal or side melee contact past the radius holds it too: two deep blocks pressed at
-## their front ranks, or the router's front pressed on an enemy's flank (MeleeFrontLine),
-## stand further apart than the radius while their men are still in the press. An enemy on
-## the router's own flank or rear is measured centre to centre (MeleeFrontLine._side_part
-## leaves a routing defender out). Positions + counts only, so it's deterministic and
+## it must have broken contact and still field enough men to reform (>= shatter_strength_frac
+## of its max). Contact is broken when no man of a living enemy regiment that is not routing
+## stood in reach of one of its men as the units began to act (ManContact.HELD): each man knows
+## whether a foe still stands within a weapon's reach of him, and the regiment cannot re-form
+## while one of its men is still in the press, wherever the regiments' centres stand.
+## TODO(#1996): the rally stays the regiment's, as its morale is, until each man breaks and
+## recovers on his own.
+## A pair where either side has no men to read (a far-tier block, or marks not filled this frame:
+## _no_men_between) is measured between the regiments:
+## an enemy within RALLY_CONTACT_RADIUS, or in frontal or side melee contact past it
+## (MeleeFrontLine), holds the rally. Positions + counts only, so it's deterministic and
 ## replay-safe.
 func _can_rally() -> bool:
 	if soldiers < int(round(max_soldiers * shatter_strength_frac)):
 		return false
+	if reads_men_this_frame() and _men_in_reach(ManContact.HELD):
+		return false
 	for o in get_tree().get_nodes_in_group("units"):
 		var e: Unit = o as Unit
-		if e == null or e.team == team or e.state == State.DEAD:
+		if e == null or e.team == team or e.state == State.DEAD or not _no_men_between(e):
 			continue
 		# Strictly inside the radius, or in melee contact at the pair's frontal or side range.
 		var d_sq: float = position.distance_squared_to(e.position)

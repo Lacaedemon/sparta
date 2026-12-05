@@ -2044,6 +2044,17 @@ func _physics_process(delta: float) -> void:
 		# read every block's depth above.
 		SpatialHash.refresh_query_extension(get_tree())
 
+	# Which men stand in a foe's reach, read off every unit's men as the last tick left them, after
+	# the orders and tier switches above and before any unit acts (Unit._refresh_enemy_contact,
+	# Unit._can_rally), so no unit's answer hangs on which unit acted first. Only while some unit
+	# routs: only a pair with a routing side is read off the men, and with none the marks go stale
+	# and every pair is measured between the regiments.
+	var routers: Array = get_tree().get_nodes_in_group("routers")
+	if not routers.is_empty():
+		var contact_units: Array = get_tree().get_nodes_in_group("units")
+		contact_units.append_array(routers)
+		ManContact.mark(contact_units)
+
 	# Fog of war is a rendering pass over the finished tick, after every sim step above.
 	_tick_fog()
 	_check_victory()
