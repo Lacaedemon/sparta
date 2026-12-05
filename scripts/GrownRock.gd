@@ -45,6 +45,12 @@ static func run_stop(pos: Vector2, run: Vector2, grown: Array[Rect2]) -> Vector2
 		return pos + run
 	var contact: Vector2 = pos + run * t
 	var n: Vector2 = _face_normal(contact, hit)
+	# On the face itself: pos + run * t can round to just inside it, where the slide would read
+	# as entering the rock.
+	if n.x != 0.0:
+		contact.x = hit.position.x if n.x < 0.0 else hit.end.x
+	else:
+		contact.y = hit.position.y if n.y < 0.0 else hit.end.y
 	var rest: Vector2 = run * (1.0 - t)
 	var along: Vector2 = rest - n * rest.dot(n)
 	if rest.length_squared() <= 0.0 or along.length_squared() <= 0.0:

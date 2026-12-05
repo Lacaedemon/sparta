@@ -10,6 +10,8 @@ var _fighting: bool = false
 var _mismatch: Array = []
 var _seek_pass: int = 0   # 0 before the seek, 1 after it
 var _filed: Array = [{}, {}]   # per pass: tick -> what the press filed then (_filed_now)
+var _saved: Array = [{}, {}]   # per pass: tick -> each unit's saved pick and its men's hp then
+var _noted: int = 0   # picks saved from a front noted at the soldier tick (note_fronts)
 
 
 func _units() -> Array:
@@ -26,6 +28,15 @@ func _before_soldier_tick() -> void:
 		return
 	_expected = {}
 	_fighting = false
+	var saved: Array = []
+	for o in _units():
+		var s: Unit = o as Unit
+		if s != null:
+			saved.append([s.uid, s._fighting_men, s._sim_soldier_hp])
+			if s._front_tick == _battle.current_tick() and not s._fighting_men.is_empty():
+				_noted += 1   # it saved the front noted at the soldier tick just run
+	saved.sort()
+	_saved[_seek_pass][_battle.current_tick()] = str(saved)
 	for o in _units():
 		var u: Unit = o as Unit
 		if u == null or u.state == Unit.State.DEAD or u._sim_soldier_pos.is_empty():
@@ -110,6 +121,11 @@ func test_the_press_files_the_men_who_fought_on_the_tick_just_run_even_after_a_s
 	var before_seek: int = _checked
 	_seek_pass = 1
 	_battle.restore_snapshot(snap)
+	var carried: int = 0
+	for o in _units():
+		if (o as Unit)._front_tick == SoldierFlight.tick:
+			carried += 1
+	assert_gt(carried, 0, "the restored units carry the fronts noted at the soldier tick just run")
 	while _battle.current_tick() < at + 8:
 		await get_tree().physics_frame
 	assert_gt(_checked, before_seek, "setup: the press was checked after the seek")
@@ -121,6 +137,16 @@ func test_the_press_files_the_men_who_fought_on_the_tick_just_run_even_after_a_s
 			assert_eq(_filed[1][t], _filed[0][t],
 					"tick %d: the press after the seek files what it filed the first time" % t)
 	assert_gt(compared, 3, "setup: ticks after the seek were compared with the run before it")
+	# The seek lands between the soldier tick and the units' own ticks: each unit still strikes
+	# with, and saves, the front noted at that soldier tick (SoldierFightingMen.note_fronts).
+	var saved_compared: int = 0
+	for t: int in _saved[1]:
+		if _saved[0].has(t):
+			saved_compared += 1
+			assert_eq(_saved[1][t], _saved[0][t],
+					"tick %d: after the seek each unit saved and struck as the first time" % t)
+	assert_gt(saved_compared, 3, "setup: saved picks after the seek were compared")
+	assert_gt(_noted, 0, "each fighting unit saves the front noted at its soldier tick")
 	get_tree().physics_frame.disconnect(_before_soldier_tick)
 	get_tree().physics_frame.disconnect(_after_soldier_tick)
 	Replay.mode = prev_mode

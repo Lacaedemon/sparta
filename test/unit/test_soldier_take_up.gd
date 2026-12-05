@@ -186,6 +186,17 @@ func test_a_rider_whose_chase_ends_rides_back_to_his_place_while_others_kept_the
 	assert_eq(p._last_redeal_tick, -1, "with a rider on his place, the unit does not re-form")
 
 
+func test_a_rider_level_with_the_runner_rides_on_the_way_he_faces() -> void:
+	var s: Array = _scene()
+	var p: Unit = s[1]
+	_attack(p, s[0])
+	p._sim_soldier_pos[0] = AT   # on the runner's own spot
+	p._sim_soldier_facing[0] = Vector2.UP
+	await _look_once(p, s)
+	assert_true(SoldierPursuitStep.chasing(p, 0), "he has not lost the runner")
+	assert_almost_eq(p._sim_chase_dir[0], Vector2.UP, Vector2(0.0001, 0.0001), "he rides as he faces")
+
+
 func test_a_retarget_from_contact_leaves_the_attack_on_the_routed_unit_standing() -> void:
 	var s: Array = _scene()
 	var p: Unit = s[1]

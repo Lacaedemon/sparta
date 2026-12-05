@@ -23,3 +23,15 @@ func test_a_run_meeting_a_face_obliquely_slides_along_it() -> void:
 			off_face += 1
 	assert_eq(stuck, 0, "every run slides on along the face past where it met it")
 	assert_eq(off_face, 0, "and ends on the face itself")
+
+
+## A rider's braking run at the default hill grown by a body (Rect2(1150, 380, 250, 200), radius
+## 4.5), as the review reported it: the slide along the top face is kept.
+func test_a_run_at_the_hill_s_top_face_slides_along_it() -> void:
+	var hill := Rect2(1145.5, 375.5, 259, 209)
+	var grown: Array[Rect2] = [hill]
+	var pos := Vector2(1218.87, 172.9)
+	var run := Vector2(50.0, 516.33)
+	var stop: Vector2 = GrownRock.run_stop(pos, run, grown)
+	assert_eq(stop.y, hill.position.y, "he ends on the top face")
+	assert_gt(stop.x, pos.x + 50.0 * 0.39238476 + 1.0, "slid along it past where he met it")
