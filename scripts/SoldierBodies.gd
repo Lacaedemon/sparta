@@ -1271,7 +1271,11 @@ static func _standoff_pairs(unit: Unit, n: int, is_engaged: PackedByteArray,
 					# TODO(#1999): the closing is read off each man's stored drive
 					# (_sim_body_vel), not his motion, and a man held by a body or terrain on
 					# that side cannot take his half, so a column jammed against a face still
-					# closes through itself.
+					# closes through itself. The same lost half leaves a pair overlapping at a
+					# face: in test_explicatio_opening's rock drill (seed 1948) the front men 0
+					# and 1 stand 0.744 wu apart against the rock for the rest of the drill (1.47
+					# on main, where only a hold took the stop), and the deal gives the leaders
+					# behind them places as close (ExplicatioSettled.pressed_in_way frees them).
 					var stop := Vector2.ZERO
 					if d < contact_sep and has_vel and (off_place[i] == 1 or off_place[j] == 1):
 						var closing: float = (unit._sim_body_vel[j] - unit._sim_body_vel[i]).dot(axis)

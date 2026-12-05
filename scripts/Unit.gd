@@ -6453,7 +6453,8 @@ func explicatio_dealt_places(count: int) -> PackedVector2Array:
 ## goes in a tick, or at rest off it with a body of another regiment touching him in his way on
 ## the last tick (_explicatio_touched); "blocked", at rest off it with a man of another old file
 ## directly in his way to it who stands there, at rest, and gone from his own starting ground or
-## his body against rock (ExplicatioSettled.body_in_way). No man's drill state is read, and
+## his body against rock (ExplicatioSettled.body_in_way), or at rest with his body pressed into
+## j's, wherever his ground was (ExplicatioSettled.pressed_in_way). No man's drill state is read, and
 ## nothing is written: the last tick is what the advance kept (_advance_explicatio_drill).
 ## Each man's place is the dealt one (explicatio_dealt_places).
 func _explicatio_seen(count: int) -> Dictionary:
@@ -6509,8 +6510,10 @@ func _explicatio_seen(count: int) -> Dictionary:
 				or ExplicatioRock.against(bodies[k], rock)) else 0
 	for j in range(ok):
 		# Touching is two radii and no more, as ExplicatioTouch reads it: no margin past contact.
-		if placed[j] == 0 and pinned[j] == 0 and at_rest[j] == 1 and ExplicatioSettled.body_in_way(
-				j, own[j], bodies, old_files, standing, r, 0.0):
+		# One at rest with his body pressed into j's stands there wherever his ground was.
+		if placed[j] == 0 and pinned[j] == 0 and at_rest[j] == 1 and (ExplicatioSettled.body_in_way(
+				j, own[j], bodies, old_files, standing, r, 0.0) or ExplicatioSettled.pressed_in_way(
+				j, own[j], bodies, _sim_soldier_file, at_rest, r)):
 			blocked[j] = 1
 	return {"at_rest": at_rest, "moved": moved, "blocked": blocked, "placed": placed,
 			"pinned": pinned}
