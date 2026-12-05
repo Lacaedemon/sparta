@@ -18,9 +18,18 @@ extends GutTest
 
 const SPAWN := Vector2(500, 300)
 const SPEARMEN := 140
+## Ticks the friendly block stands pressing the drilling block before it is marched off.
+const FRIEND_STANDS := 240
 ## Ticks for the drill to play out: the half-file drill measured on this build ends by tick 620
 ## centred and tick 737 held on a flank, the alternate-rank drill by ticks 389 and 476.
 const DRILL_TICKS := 800
+## The x 1090 terrain drill stays in the drill, the rock holding its outer files short of their
+## places: over the walk its front may fall back no more than a quarter of the 9 wu rank pitch, the
+## bound the front holds its ground to elsewhere (test_the_front_rank_holds_its_ground), and no two
+## men may come nearer than the 2.25 wu under which the defect scan reads two men as overlapping
+## (DemoDefects "overlap").
+const TERRAIN_FELL := 0.25 * 9.0
+const TERRAIN_CLOSEST := 2.25
 const HALF_FILE := UnitFormation.ExplicatioDrill.HALF_FILE
 const ALTERNATE_RANK := UnitFormation.ExplicatioDrill.ALTERNATE_RANK
 
@@ -137,6 +146,17 @@ func _places(u: Unit) -> PackedVector2Array:
 	return u._explicatio_places
 
 
+## How many of `u`'s men stand more than the reform settle distance off their slots: read the
+## tick a drill ends, the men it ended short of their places, the grid laid on every man.
+func _short(u: Unit) -> int:
+	var slots: PackedVector2Array = u.soldier_world_slots(u.soldiers)
+	var n: int = 0
+	for i in range(u.soldiers):
+		if slots[i].distance_to(u._sim_soldier_pos[i]) > Unit.REFORM_SETTLE_EPS:
+			n += 1
+	return n
+
+
 ## The farthest any man of `u` stands from his slot.
 func _worst_off_slot(u: Unit) -> float:
 	var slots: PackedVector2Array = u.soldier_world_slots(u.soldiers)
@@ -151,23 +171,38 @@ func _worst_off_slot(u: Unit) -> float:
 ## stood off the line the front stood on, either way, while the drill ran ("line"), and the
 ## farthest any man of the front rank stood off it when the drill ended ("end_line"); the closest
 ## two men came ("closest"); the farthest any man stood ahead of the man ahead of him in his file
-## along the facing ("overtake", negative when every man stayed behind); and the tick it ended
-## ("ended", -1 if it did not). `kill_tick` >= 0 kills man `kill_index` on that tick through
-## SoldierMelee.reap.
+## along the facing ("overtake", negative when every man stayed behind); the most men a body of
+## another regiment touched on any tick ("pressed", Unit._explicatio_touched as the advance kept
+## it); how many stood short of their places when it ended ("short", _short: more than the reform
+## settle distance off the slot the grid then lays for them); the farthest any man's target moved
+## when the drill ended, from his place on the last tick read (Unit._explicatio_places as the
+## refresh left it) to the slot the grid then lays for him ("jump", -1 if it did not end); the most
+## men waiting in their old files on any tick ("waited", Unit._explicatio_waiting) and how many
+## still waited on the last tick of the drill ("last_waiting"); and the tick it ended ("ended", -1
+## if it did not). Every reading is of what the tick left; nothing here runs the drill's own code.
+## `kill_tick` >= 0 kills man `kill_index` on that tick through SoldierMelee.reap.
 func _walk(u: Unit, ticks: int, kill_tick: int = -1, kill_index: int = -1) -> Dictionary:
 	var forward: Vector2 = u.facing
 	var front0: float = _front(u, forward)
 	var out := {"ahead": -INF, "behind": INF, "line": 0.0, "end_line": INF, "closest": INF,
-			"overtake": -INF, "ended": -1}
+			"overtake": -INF, "ended": -1, "pressed": 0, "short": -1, "jump": -1.0, "waited": 0,
+			"last_waiting": 0}
+	var places := PackedVector2Array()
 	for t in range(ticks):
 		if t == kill_tick:
 			u._sim_soldier_hp[kill_index] = 0.0
 			SoldierMelee.reap(u, null)
+		if u.explicatio_drill_active():
+			places = u._explicatio_places.duplicate()
 		await get_tree().physics_frame
 		var front: float = _front(u, forward) - front0
 		out["ahead"] = maxf(out["ahead"], front)
 		out["behind"] = minf(out["behind"], front)
 		out["closest"] = minf(out["closest"], _nearest_pair(u._sim_soldier_pos))
+		out["pressed"] = maxi(out["pressed"], _touched_count(u._explicatio_touched))
+		if u.explicatio_drill_active():
+			out["last_waiting"] = u._explicatio_waiting.count(1)
+			out["waited"] = maxi(out["waited"], out["last_waiting"])
 		var end_line: float = 0.0
 		for i in range(u.soldiers):
 			if u._sim_soldier_rank[i] != 0:
@@ -179,6 +214,9 @@ func _walk(u: Unit, ticks: int, kill_tick: int = -1, kill_index: int = -1) -> Di
 		if not u.explicatio_drill_active():
 			out["ended"] = t
 			out["end_line"] = end_line
+			out["short"] = _short(u)
+			out["jump"] = _jump(u, places)
+			gut.p("ended %d, jump %.4f wu" % [t, out["jump"]])
 			break
 		var ahead_of: PackedInt32Array = _man_ahead(u)
 		for i in range(u.soldiers):
@@ -187,6 +225,18 @@ func _walk(u: Unit, ticks: int, kill_tick: int = -1, kill_index: int = -1) -> Di
 				out["overtake"] = maxf(out["overtake"],
 						(u._sim_soldier_pos[i] - u._sim_soldier_pos[j]).dot(forward))
 	return out
+
+
+## The farthest any man of `u`'s target moved as the drill ended: from his place on the last tick
+## read (`places`) to the slot the grid lays for him; INF when the two do not line up.
+func _jump(u: Unit, places: PackedVector2Array) -> float:
+	var slots: PackedVector2Array = u.soldier_world_slots(u.soldiers)
+	if places.size() != slots.size():
+		return INF
+	var worst: float = 0.0
+	for i in range(slots.size()):
+		worst = maxf(worst, slots[i].distance_to(places[i]))
+	return worst
 
 
 # --- The half-file drill, live ---------------------------------------------------
@@ -204,6 +254,7 @@ func test_the_front_rank_holds_its_ground() -> void:
 	var walk: Dictionary = await _walk(u, DRILL_TICKS)
 	assert_eq(UnitFormation.frontage(u), 18, "the explicatio doubled 9 files to 18")
 	assert_gte(walk["ended"], 0, "the drill ended")
+	assert_eq(walk["short"], 0, "on open ground nobody ended short of his place")
 	assert_lt(walk["ahead"], 0.25 * u.rank_pitch_wu(),
 		"the front went %.2f wu ahead of where it stood" % walk["ahead"])
 	assert_gt(walk["behind"], -0.25 * u.rank_pitch_wu(),
@@ -319,6 +370,7 @@ func test_no_two_men_come_onto_each_other() -> void:
 		_battle.enqueue_file_double([u.uid], 1, anchor)
 		var walk: Dictionary = await _walk(u, DRILL_TICKS)
 		assert_gte(walk["ended"], 0, "anchor %d: the drill ended" % anchor)
+		assert_eq(walk["short"], 0, "on open ground nobody ended short of his place")
 		assert_gte(walk["closest"], floor_wu,
 			"anchor %d: the nearest two men came within %.2f wu" % [anchor, walk["closest"]])
 		assert_lt(walk["ahead"], 0.25 * u.rank_pitch_wu(),
@@ -516,7 +568,9 @@ func test_a_block_widened_as_it_halts_does_the_drill_from_where_its_men_stand() 
 
 
 ## A widen ordered while a duplicatio is still walking is the drill too, from the files and ranks
-## the duplicatio dealt and from where the men stand, and it ends with the block doubled.
+## the duplicatio dealt and from where the men stand, and it ends with the block doubled. The men
+## still walking from the duplicatio jostle men of their own block who are still following, so
+## none of them takes his place short of it: each waits for the man on his way to move on.
 func test_an_explicatio_during_a_duplicatio_is_the_drill_and_ends() -> void:
 	var units: Array = await _stage([_spearmen()])
 	var u: Unit = units[0]
@@ -526,6 +580,7 @@ func test_an_explicatio_during_a_duplicatio_is_the_drill_and_ends() -> void:
 	assert_true(u.explicatio_drill_active(), "the widen is the drill")
 	var walk: Dictionary = await _walk(u, 2 * DRILL_TICKS)
 	assert_gte(walk["ended"], 0, "the drill ended")
+	assert_eq(walk["short"], 0, "nobody ended short of his place")
 	assert_lt(_worst_off_slot(u), Unit.REFORM_SETTLE_EPS, "every man stands on his slot")
 
 
@@ -615,10 +670,12 @@ func test_a_block_about_faced_on_its_grid_is_not_dealt_the_drill() -> void:
 	assert_false(u.explicatio_drill_active(), "no drill on a grid turned from the men")
 
 
-## The turn-and-unfold combo's widen doubles the turned block's files against the width it had
-## before the turn, so a block deeper than it is wide widens with the lateral deal; the turn's
-## transposed grid leaves the files to be dealt afresh from where the men stand.
-func test_the_combo_widen_of_a_deep_block_keeps_the_lateral_deal() -> void:
+## The turn-and-unfold combo's widen doubles the files the turned block stands on across its new
+## facing, 16 for 140 Spearmen 9 files by 16 ranks, dealt from where the men stand, and does it as
+## the drill: the front the turn brought round holds its line while the block opens to 32 files.
+## Before, the widen doubled 16 files against the 9 the block had before the turn, which is no
+## doubling, and so the files were dealt anew laterally.
+func test_the_combo_widen_of_a_deep_block_is_the_drill() -> void:
 	var units: Array = await _stage([_spearmen()])
 	var u: Unit = units[0]
 	assert_true(u.quarter_turn_explicatio(1), "precondition: the combo starts")
@@ -626,8 +683,35 @@ func test_the_combo_widen_of_a_deep_block_keeps_the_lateral_deal() -> void:
 	while UnitFormation.frontage(u) == 9 and waited < 600:
 		await get_tree().physics_frame
 		waited += 1
-	assert_ne(UnitFormation.frontage(u), 9, "precondition: the combo widened")
-	assert_false(u.explicatio_drill_active(), "the combo's widen is not the drill")
+	assert_eq(UnitFormation.frontage(u), 32, "the combo doubled the turned block's 16 files")
+	assert_true(u.explicatio_drill_active(), "the combo's widen is the drill")
+	assert_eq(_count_role(u, UnitFormation.SoldierRole.HEMILOCHITES), 16,
+		"one hemilochites for each file the turned block stood on")
+	var walk: Dictionary = await _walk(u, DRILL_TICKS)
+	assert_gte(walk["ended"], 0, "the drill ended")
+	assert_eq(walk["short"], 0, "on open ground nobody ended short of his place")
+	assert_lt(walk["ahead"], 0.25 * u.rank_pitch_wu(), "the front went %.2f wu ahead"
+			% walk["ahead"])
+	assert_gt(walk["behind"], -0.25 * u.rank_pitch_wu(), "the front fell %.2f wu back"
+			% -walk["behind"])
+	assert_lt(walk["overtake"], 0.25 * u.rank_pitch_wu(), "a man got %.2f wu ahead of the man "
+			% walk["overtake"] + "ahead of him")
+
+
+## A combo whose widen is no drill (Order.new_file_double with ExplicatioDrill.NONE) still
+## deals the turned block's files afresh from where the men stand, with nobody following.
+func test_a_combo_widen_with_no_drill_keeps_the_lateral_deal() -> void:
+	var units: Array = await _stage([_spearmen()])
+	var u: Unit = units[0]
+	var steps: Array[Order] = [Order.new_quarter_turn(1),
+			Order.new_file_double(1, UnitFormation.ExplicatioDrill.NONE)]
+	assert_true(u.begin_combo(steps), "precondition: the combo starts")
+	var waited: int = 0
+	while UnitFormation.frontage(u) == 9 and waited < 600:
+		await get_tree().physics_frame
+		waited += 1
+	assert_eq(UnitFormation.frontage(u), 32, "the combo widened")
+	assert_false(u.explicatio_drill_active(), "a widen with no drill is not the drill")
 	u.formation_slots(u.soldiers)
 	assert_eq(u._file_assignment_files, UnitFormation.frontage(u),
 		"the files are dealt afresh for the new width")
@@ -651,10 +735,10 @@ func test_an_absolute_resize_to_twice_the_files_is_not_the_drill() -> void:
 # --- When the drill ends ----------------------------------------------------------
 
 
-## Each man stops following once he has taken his place, and not before the man he follows has
-## taken his: the guide at once, since he holds the ground he stands on; the men behind a file
-## leader still opening out, though they already stand a rank behind him, only after he has. The
-## drill ends when no man is still following.
+## Each man stops following once he has taken his place and sees the man he follows at rest: the
+## guide at once, since he holds the ground he stands on; the men behind a file leader still
+## opening out, though they already stand a rank behind him, only once he is seen at rest. The
+## drill ends when no man is still following and every man stands on his place.
 func test_each_man_stops_following_once_he_has_taken_his_place() -> void:
 	var units: Array = await _stage([_spearmen()])
 	var u: Unit = units[0]
@@ -668,53 +752,227 @@ func test_each_man_stops_following_once_he_has_taken_his_place() -> void:
 		if u._sim_soldier_file[i] == 1 and u._sim_soldier_rank[i] == 1:
 			behind_outer = i   # the left corner file's second man: his leader opens 4 pitches
 	assert_eq(u._explicatio_following[guide], 0, "the guide has taken his place")
-	assert_eq(u.follow_leader(guide), SoldierFollow.NOT_FOLLOWING, "and keeps to it as a slot")
+	assert_ne(u.follow_leader(guide), SoldierFollow.NOT_FOLLOWING,
+		"and keeps to his place, not a slot, until the drill ends")
 	assert_eq(u._explicatio_following[behind_outer], 1,
 		"the man behind a file leader still opening out still follows")
 	var left: int = 0
-	var last_following: PackedByteArray = PackedByteArray()
 	while u.explicatio_drill_active() and left < DRILL_TICKS:
-		last_following = u._explicatio_following.duplicate()
 		await get_tree().physics_frame
 		left += 1
 	assert_false(u.explicatio_drill_active(), "the drill ended")
-	assert_gt(last_following.count(1), 0,
-		"the tick before it ended a man still followed: the last of them taking his place ended it")
 	assert_gt(left, 1, "and it ran past its first tick")
 
 
-## A man pressed by a man of another regiment can come no nearer his place, so he takes it where
-## he stands once the man he follows has taken his; a man not pressed and off his place goes on
-## following.
-func test_a_man_pressed_by_another_regiment_takes_his_place_where_he_stands() -> void:
-	var units: Array = await _stage([_spearmen()])
+## A man pressed by a man of another regiment off his place stays in the drill: the men behind
+## see the body against his (_explicatio_touched), and he goes on following, however long the
+## press holds him, and so does a man off his place whom nothing presses. Neither is done until
+## he stands on his place.
+func test_a_man_pressed_by_another_regiment_stays_in_the_drill() -> void:
+	var units: Array = await _stage([_spearmen(), _spearmen([0, 1], SPAWN + Vector2(-400, 0))])
 	var u: Unit = units[0]
+	var friend: Unit = units[1]
 	_battle.enqueue_file_double([u.uid], 1)
 	await get_tree().physics_frame
-	var places: PackedVector2Array = _places(u)
+	var places: PackedVector2Array = u._explicatio_places
 	var pressed: int = -1
 	var free: int = -1
 	for i in range(u.soldiers):
-		var a: int = u._explicatio_leaders[i]
-		if u._explicatio_following[i] == 0 or a < 0 or u._explicatio_following[a] != 0 \
+		if u._explicatio_following[i] == 0 \
 				or u._sim_soldier_pos[i].distance_to(places[i]) <= Unit.REFORM_SETTLE_EPS:
 			continue
 		if pressed < 0:
 			pressed = i
 		elif free < 0:
 			free = i
-	assert_gte(free, 0, "precondition: two men off their places whose leaders have taken theirs")
-	u._sim_steer[pressed] = Vector2(5.0, 0.0)
-	u._sim_steer[free] = Vector2.ZERO
-	u._advance_explicatio_drill()
-	assert_eq(u._explicatio_following[pressed], 0, "the pressed man takes his place")
-	assert_eq(u._explicatio_following[free], 1, "the free man goes on following")
+	assert_gte(free, 0, "precondition: two men off their places")
+	var reach: float = u.soldier_body_radius() + friend.soldier_body_radius()
+	friend.position = u.position
+	for _t in range(3):
+		var way: Vector2 = (u._explicatio_places[pressed] - u._sim_soldier_pos[pressed]).normalized()
+		friend._sim_soldier_pos[0] = u._sim_soldier_pos[pressed] + way * 0.9 * reach   # in his way
+		ExplicatioTouch.read_all([u, friend])
+		u._advance_explicatio_drill()
+		assert_ne(u._explicatio_touched[pressed], Vector2.ZERO,
+			"a friend's body touches the pressed man")
+		assert_eq(u._explicatio_touched[free], Vector2.ZERO, "and not the free man")
+		assert_eq(u._explicatio_following[pressed], 1, "the pressed man still follows")
+		assert_eq(u._explicatio_following[free], 1, "and so does the free man off his place")
+	assert_true(u.explicatio_drill_active(), "and the drill goes on")
+
+
+## What the men behind see of another regiment holding a man is a body of that regiment against
+## his (ExplicatioTouch.men), never the steering that body's push leaves on him: a friend's man
+## set within the two radii of one of ours touches him and nobody else. The friend's regiment stands
+## 400 wu off, so the body that touches stands far outside its slot grid: only where the bodies
+## stand decides, and reading it asks neither regiment for its slots (formation_slots).
+func test_a_man_is_touched_only_by_a_body_of_another_regiment() -> void:
+	var units: Array = await _stage([_spearmen(), _spearmen([0, 1], SPAWN + Vector2(-400, 0))])
+	var u: Unit = units[0]
+	var friend: Unit = units[1]
+	var places := PackedVector2Array()   # every man of ours making east, his way along +x
+	for i in range(u.soldiers):
+		places.append(u._sim_soldier_pos[i] + Vector2(20, 0))
+	assert_eq(_touched_count(ExplicatioTouch.men(u, units, places)), 0,
+		"precondition: nobody touches the block")
+	var reach: float = u.soldier_body_radius() + friend.soldier_body_radius()
+	var edge: int = 0   # the man furthest out on the block's east flank
+	for i in range(u.soldiers):
+		if u._sim_soldier_pos[i].x > u._sim_soldier_pos[edge].x:
+			edge = i
+	friend._sim_soldier_pos[0] = u._sim_soldier_pos[edge] + Vector2(0.9 * reach, 0.0)
+	assert_gt(friend.position.distance_to(u.position),
+		u.soldier_block_extent() + friend.soldier_block_extent() + reach,
+		"precondition: the two slot grids are nowhere near each other")
+	var slot_reads: int = u._formation_slots_call_count + friend._formation_slots_call_count
+	var touched: PackedVector2Array = ExplicatioTouch.men(u, units, places)
+	assert_eq(u._formation_slots_call_count + friend._formation_slots_call_count, slot_reads,
+		"reading the touches asks neither regiment for its slots")
+	assert_almost_eq(touched[edge], Vector2(0.9 * reach, 0.0), Vector2(1e-3, 1e-3),
+		"the man a friend's body stands against is touched, from the side it stands on")
+	assert_eq(_touched_count(touched), 1, "and nobody else")
+	var other: int = 0 if edge != 0 else 1
+	u._sim_steer[other] = Vector2(5.0, 0.0)
+	assert_eq(ExplicatioTouch.men(u, units, places)[other], Vector2.ZERO,
+		"a steering push alone touches nobody")
+	friend._sim_soldier_pos[0] = u._sim_soldier_pos[edge] + Vector2(1.1 * reach, 0.0)
+	assert_eq(_touched_count(ExplicatioTouch.men(u, units, places)), 0,
+		"a body just past the two radii touches nobody")
+	# A nearer body behind him neither counts nor hides the one ahead in his way.
+	friend._sim_soldier_pos[0] = u._sim_soldier_pos[edge] + Vector2(-0.5 * reach, 0.0)
+	friend._sim_soldier_pos[1] = u._sim_soldier_pos[edge] + Vector2(0.9 * reach, 0.0)
+	assert_almost_eq(ExplicatioTouch.men(u, units, places)[edge], Vector2(0.9 * reach, 0.0),
+		Vector2(1e-3, 1e-3), "the body behind him does not mask the one ahead")
+	friend._sim_soldier_pos[1] = friend._sim_soldier_pos[0]
+	assert_eq(ExplicatioTouch.men(u, units, places)[edge], Vector2.ZERO, "and alone does not count")
+	# What counts as in his way is what body_in_way reads as in a man's way (touching_ahead): a
+	# touching body counts at every angle from his way where that corridor counts it, and no other.
+	for deg in [0, 45, 85, 89, 91, 95, 135, 180]:
+		var d: Vector2 = Vector2(0.9 * reach, 0.0).rotated(deg_to_rad(deg))
+		friend._sim_soldier_pos[0] = u._sim_soldier_pos[edge] + d
+		friend._sim_soldier_pos[1] = friend._sim_soldier_pos[0]
+		assert_eq(ExplicatioTouch.men(u, units, places)[edge] != Vector2.ZERO,
+			ExplicatioSettled.touching_ahead(d, Vector2(1, 0), 0.5 * reach, 0.0),
+			"a body %d degrees off his way: the same reading as a man in his way" % deg)
+
+
+## Two regiments each with a body touching a man in his way, equally near and either side of his
+## line, give him the same touch whichever regiment is read first; and a body standing exactly on
+## his, ahead of nothing, neither counts nor hides the one ahead (ExplicatioTouch.men).
+func test_a_mans_touch_does_not_hang_on_the_order_of_the_regiments() -> void:
+	var units: Array = await _stage([_spearmen(), _spearmen([0, 1], SPAWN + Vector2(-400, 0)),
+			_spearmen([0, 1], SPAWN + Vector2(400, 0))])
+	var u: Unit = units[0]
+	var a: Unit = units[1]
+	var b: Unit = units[2]
+	var places := PackedVector2Array()
+	for i in range(u.soldiers):
+		places.append(u._sim_soldier_pos[i] + Vector2(20, 0))   # every man making east
+	var reach: float = u.soldier_body_radius() + a.soldier_body_radius()
+	var at: Vector2 = u._sim_soldier_pos[0]
+	a._sim_soldier_pos[0] = at + Vector2(0.9 * reach, 0.0).rotated(deg_to_rad(20))
+	b._sim_soldier_pos[0] = at + Vector2(0.9 * reach, 0.0).rotated(deg_to_rad(-20))
+	var one: Vector2 = ExplicatioTouch.men(u, [u, a, b], places)[0]
+	assert_ne(one, Vector2.ZERO, "precondition: both bodies touch him in his way")
+	assert_eq(ExplicatioTouch.men(u, [u, b, a], places)[0], one, "the same touch, either order")
+	b._sim_soldier_pos[0] = at   # a body exactly on his
+	assert_almost_eq(ExplicatioTouch.men(u, [u, b, a], places)[0], a._sim_soldier_pos[0] - at,
+		Vector2(1e-3, 1e-3), "a body on his own neither counts nor hides the one ahead")
+
+
+## How many men `touched` shows a body of another regiment touching (ExplicatioTouch.men).
+func _touched_count(touched: PackedVector2Array) -> int:
+	var n: int = 0
+	for d in touched:
+		if d != Vector2.ZERO:
+			n += 1
+	return n
+
+
+## The touches are read for every regiment before any of them moves this tick, so the order the
+## battle steps the regiments in changes none of them: two regiments drilling side by side, close
+## enough that their men touch, give the same touches tick by tick stepped either way round. Each
+## tick is its own physics frame, so the plan and the last tick's reading move on as in a battle.
+## The battle's soldier tick (Battle._on_soldier_tick, on the tree's physics_frame) is
+## disconnected and its own processing held, so the test alone steps the bodies, once a frame, in
+## the order it names; after_each frees the battle.
+func test_the_touches_do_not_hang_on_the_order_the_regiments_step_in() -> void:
+	var units: Array = await _stage([_spearmen(), _spearmen([0, 1], SPAWN + Vector2(0, 60))])
+	var a: Unit = units[0]
+	var b: Unit = units[1]
+	_battle.enqueue_file_double([a.uid, b.uid], 1)
+	await get_tree().physics_frame
+	assert_true(a.explicatio_drill_active() and b.explicatio_drill_active(),
+		"precondition: both regiments drill")
+	_battle.set_physics_process(false)
+	if get_tree().physics_frame.is_connected(_battle._on_soldier_tick):
+		get_tree().physics_frame.disconnect(_battle._on_soldier_tick)
+	var start_a: Dictionary = a.to_snapshot_dict()
+	var start_b: Dictionary = b.to_snapshot_dict()
+	var forward: Array = await _touch_ticks(a, b, [a, b])
+	a.apply_snapshot_dict(start_a)
+	b.apply_snapshot_dict(start_b)
+	var backward: Array = await _touch_ticks(a, b, [b, a])
+	var any: int = 0
+	for t in range(forward.size()):
+		any += _touched_count(forward[t] as PackedVector2Array)
+	assert_gt(any, 0, "precondition: some man of one regiment touches the other")
+	assert_eq(backward, forward, "the same touches, stepped either way round")
+
+
+## Each tick's touches of `a` then `b`, stepped `order` round for 200 ticks, a physics frame each.
+func _touch_ticks(a: Unit, b: Unit, order: Array) -> Array:
+	var out: Array = []
+	for _t in range(200):
+		await get_tree().physics_frame
+		Unit.step_all_sim_soldiers(order, 1.0 / 60.0)
+		out.append(a._explicatio_touched + b._explicatio_touched)
+	return out
+
+
+## A man stops following once he stands on his place and the man he dresses on stands at rest,
+## read from that man's body alone (Unit._explicatio_rest): where he stood on the last tick against
+## where he stands now. Never from what the drill made of that man: over a drill,
+## every man who stops does so with the man he dresses on seen at rest, men stop behind a man the
+## drill still has following, and no man stops behind a man his eyes see going.
+func test_a_man_stops_on_what_the_man_ahead_shows() -> void:
+	var units: Array = await _stage([_spearmen()])
+	var u: Unit = units[0]
+	_battle.enqueue_file_double([u.uid], 1)
+	var still: float = SoldierBodies.REST_SPEED / float(Engine.physics_ticks_per_second)
+	var stopped: int = 0
+	var behind_going: int = 0
+	var behind_following: int = 0
+	for _t in range(2 * DRILL_TICKS):
+		var following: PackedByteArray = u._explicatio_following.duplicate()
+		var seen: PackedVector2Array = u._explicatio_seen_at.duplicate()
+		var pos: PackedVector2Array = u._sim_soldier_pos.duplicate()
+		await get_tree().physics_frame
+		if not u.explicatio_drill_active():
+			break
+		var n: int = u.soldiers
+		if following.size() != n or seen.size() != n or u._explicatio_leaders.size() != n:
+			continue
+		for i in range(n):
+			if following[i] == 0 or u._explicatio_following[i] == 1:
+				continue
+			stopped += 1
+			var a: int = u._explicatio_leaders[i]
+			if a < 0:
+				continue
+			if pos[a].distance_to(seen[a]) > still:
+				behind_going += 1
+			if following[a] == 1:
+				behind_following += 1
+	assert_gt(stopped, 0, "precondition: men stopped following")
+	assert_gt(behind_following, 0, "men stopped behind a man the drill still had following")
+	assert_eq(behind_going, 0, "no man stopped behind a man he saw going")
 
 
 ## A man of another file standing in a hemilochites' lane, a little ahead of him on his line,
-## takes his room away; while that man still follows, the lane may yet clear, and once he has
-## stopped following it is shut, and the hemilochites stops following where he stands.
-func test_a_man_in_his_lane_holds_him_back_and_a_settled_one_shuts_it() -> void:
+## takes his room away, and he goes on following however long that man stands there: a man is done
+## only on his place, so nothing but the lane clearing lets him go on.
+func test_a_man_in_his_lane_holds_him_back_for_as_long_as_he_stands_there() -> void:
 	var units: Array = await _stage([_spearmen()])
 	var u: Unit = units[0]
 	_battle.enqueue_file_double([u.uid], 1)
@@ -734,23 +992,14 @@ func test_a_man_in_his_lane_holds_him_back_and_a_settled_one_shuts_it() -> void:
 	var right := Vector2(-front.y, front.x)
 	var line_off: float = (u._explicatio_places[h] - u._sim_soldier_pos[h]).dot(right)
 	u._sim_soldier_pos[b] = u._sim_soldier_pos[h] + right * line_off + front * 4.0
-	u._explicatio_following[u._explicatio_leaders[h]] = 0   # his leader has taken his place
-	u._explicatio_follow_frame = -1
-	u._refresh_explicatio_follow(u.soldiers)
-	assert_eq(u._explicatio_rooms[h], 0.0, "a man in his lane leaves him no room")
-	assert_eq(u._explicatio_shut[h], 0, "while that man still follows, the lane is not shut")
-	var everyone := PackedInt32Array(range(u.soldiers))
-	var lane: PackedInt32Array = SoldierFollowSteer.lane_blockers(u._sim_soldier_pos[h], front,
-			u._explicatio_places[h], u._sim_soldier_pos, everyone, u._sim_soldier_file,
-			u._sim_soldier_file[h], u.explicatio_lane_clear(), u.rank_pitch_wu(),
-			u.soldier_body_radius())
-	assert_true(lane.has(b), "precondition: that man stands in his lane")
-	for j in lane:
-		u._explicatio_following[j] = 0   # every man in his lane has taken his place
+	for j in range(u.soldiers):
+		if j != h:
+			u._explicatio_following[j] = 0   # every other man has taken his place
 	u._explicatio_follow_frame = -1
 	u._advance_explicatio_drill()
-	assert_eq(u._explicatio_shut[h], 1, "that man settled, the lane is shut")
-	assert_eq(u._explicatio_following[h], 0, "and he stops following where he stands")
+	assert_eq(u._explicatio_rooms[h], 0.0, "a man in his lane leaves him no room")
+	assert_eq(u._explicatio_following[h], 1, "and he goes on following")
+	assert_true(u.explicatio_drill_active(), "so the drill goes on")
 
 
 ## The cells each man's lane is read from (_explicatio_cells, _explicatio_cell_men) hold every
@@ -862,8 +1111,9 @@ func test_the_cells_reach_the_rear_corner_of_a_turned_mans_lane() -> void:
 ## of another regiment presses on him: the man beside him, not the press, holds him back, and
 ## leaving the follow mode would walk him up the interval before it opened.
 func test_a_pressed_column_leader_waits_for_his_interval_to_open() -> void:
-	var units: Array = await _stage([_spearmen()])
+	var units: Array = await _stage([_spearmen(), _spearmen([0, 1], SPAWN + Vector2(-400, 0))])
 	var u: Unit = units[0]
+	var friend: Unit = units[1]
 	_battle.enqueue_file_double([u.uid], 1)
 	await get_tree().physics_frame
 	var h: int = -1
@@ -874,8 +1124,12 @@ func test_a_pressed_column_leader_waits_for_his_interval_to_open() -> void:
 			break
 	assert_gte(h, 0, "precondition: a hemilochites whose interval has not opened")
 	u._explicatio_following[u._explicatio_leaders[h]] = 0   # his leader has taken his place
-	u._sim_steer[h] = Vector2(5.0, 0.0)
+	friend.position = u.position
+	var reach: float = u.soldier_body_radius() + friend.soldier_body_radius()
+	friend._sim_soldier_pos[0] = u._sim_soldier_pos[h] + Vector2(0.9 * reach, 0.0)
+	ExplicatioTouch.read_all([u, friend])
 	u._advance_explicatio_drill()
+	assert_ne(u._explicatio_touched[h], Vector2.ZERO, "precondition: a friend's body touches him")
 	assert_eq(u._explicatio_following[h], 1, "he goes on following")
 
 
@@ -909,6 +1163,8 @@ func test_a_guide_shot_down_with_his_file_hands_the_line_to_the_next_file_leader
 			u._explicatio_lane_split), "and it is a file that stays")
 	var walk: Dictionary = await _walk(u, DRILL_TICKS)
 	assert_gte(walk["ended"], 0, "the drill ended")
+	assert_lte(walk["jump"], Unit.REFORM_SETTLE_EPS,
+			"no man's target moved more than %.3f wu as it ended" % walk["jump"])
 
 
 ## A man who falls takes his entry in the follow flags with him, and the plan is read afresh for
@@ -930,30 +1186,231 @@ func test_a_casualty_mid_drill_keeps_the_follow_flags_lined_up() -> void:
 
 
 ## A friendly block standing where the right wing opens out crowds the drill: the men it presses
-## take their places where they stand, and the drill still ends. Before, it ran until every man
-## stood on his place, and kept running while a friend held one off it.
-func test_a_drill_crowded_by_a_friendly_block_still_ends() -> void:
+## off their places stay in the drill, and the drill goes on while it stands there. On main a man
+## the press held stopped following for good and the drill ended with him short.
+func test_a_drill_crowded_by_a_friendly_block_stays_in_it() -> void:
 	var units: Array = await _stage([_spearmen(), _spearmen([0, 1], SPAWN + Vector2(-110, 0))])
 	var u: Unit = units[0]
 	_battle.enqueue_file_double([u.uid], 1)
 	assert_true(u.explicatio_drill_active(), "precondition: the widen is the drill")
-	var pressed_off: int = 0
-	var ended: int = -1
-	for t in range(2 * DRILL_TICKS):
-		var following: PackedByteArray = u._explicatio_following.duplicate()
-		var places: PackedVector2Array = _places(u).duplicate()
-		var pos: PackedVector2Array = u._sim_soldier_pos.duplicate()
-		var steer: PackedVector2Array = u._sim_steer.duplicate()
+	var walk: Dictionary = await _walk(u, 2 * DRILL_TICKS)
+	assert_gt(walk["pressed"], 0, "precondition: the friend pressed men of the drill")
+	assert_eq(walk["ended"], -1, "the drill goes on while it stands there")
+	assert_gt(u._explicatio_following.count(1), 0, "with men still following")
+
+
+## A block widened beside the field's hill (Battle.TERRAIN's block patch at x 1150) opens its east
+## wing onto the rock: the men it holds off their places stand where it holds them and stay in the
+## drill, and so does the block, its front on its line and nobody crowded (TERRAIN_FELL,
+## TERRAIN_CLOSEST). The grid is never laid on men short of their places, so nobody presses on for
+## a slot on the rock and the block never walks back after them.
+func test_a_drill_held_off_its_places_by_terrain_stays_in_it() -> void:
+	await _held_by_terrain(ExplicatioOpening.Reading.TOGETHER)
+
+
+## The same block widened files first: the leader of the old file the rock holds stands, the men
+## behind him see him held there and move off, so that file opens too, and the block stays in the
+## drill likewise.
+func test_a_files_first_drill_held_off_its_places_by_terrain_stays_in_it() -> void:
+	await _held_by_terrain(ExplicatioOpening.Reading.FILES_FIRST)
+
+
+## The x 1090 block held short by the rock, freed of it (the field's block terrain lifted), goes
+## on to its places and the drill ends, laying the grid where the men already stand: no man's
+## target moves further than the reform settle distance as it ends, and nobody ends short.
+func test_a_block_freed_from_the_rock_ends_its_drill_as_a_readout() -> void:
+	var units: Array = await _stage([_spearmen([0, 1], Vector2(1090, 470))])
+	var u: Unit = units[0]
+	_battle.enqueue_file_double([u.uid], 1)
+	await _run(600)
+	assert_true(u.explicatio_drill_active(), "precondition: the rock holds the drill")
+	var field: PathField = PathField.active
+	PathField.active = null
+	var walk: Dictionary = await _walk(u, 2 * DRILL_TICKS)
+	PathField.active = field
+	assert_gte(walk["ended"], 0, "freed, the drill ended")
+	assert_eq(walk["short"], 0, "with nobody short of his place")
+	assert_lte(walk["jump"], Unit.REFORM_SETTLE_EPS,
+			"no man's target moved more than %.3f wu as it ended" % walk["jump"])
+
+
+## Widen 140 Spearmen at x 1090, 24 wu short of the field's hill, by `opening`, walk it twice
+## DRILL_TICKS, and assert it is still under way with men short of their places, the front within
+## TERRAIN_FELL of its line, no two men nearer than TERRAIN_CLOSEST, and nobody on the rock.
+func _held_by_terrain(opening: int) -> void:
+	var units: Array = await _stage([_spearmen([0, 1], Vector2(1090, 470))])
+	var u: Unit = units[0]
+	_battle.enqueue_file_double([u.uid], 1, UnitFormation.Anchor.CENTRE, HALF_FILE,
+			UnitFormation.ExplicatioSide.OUTWARD, UnitFormation.ExplicatioGround.LENGTHEN,
+			DuplicatioMarch.Reading.WALK, opening)
+	assert_true(u.explicatio_drill_active(), "precondition: the widen is the drill")
+	assert_eq(DemoState.explicatio_following(u), SPEARMEN, "the dump counts every man following")
+	var walk: Dictionary = await _walk(u, 2 * DRILL_TICKS)
+	assert_eq(walk["ended"], -1, "the drill is still under way")
+	var short: int = 0
+	for i in range(u.soldiers):
+		if u._sim_soldier_pos[i].distance_to(u._explicatio_places[i]) > Unit.REFORM_SETTLE_EPS:
+			short += 1
+	assert_gt(short, 0, "with men the rock holds short of their places")
+	if opening == ExplicatioOpening.Reading.FILES_FIRST:
+		assert_gt(walk["waited"], 0, "precondition: men waited in their old files")
+		assert_eq(walk["last_waiting"], 0, "every file opened, the one the rock holds too")
+	assert_lte(-walk["behind"], TERRAIN_FELL, "the front fell %.2f wu back" % -walk["behind"])
+	assert_gte(walk["closest"], TERRAIN_CLOSEST, "the nearest two men came %.2f wu apart"
+			% walk["closest"])
+	var right_edge: float = -INF
+	for p in u._sim_soldier_pos:
+		right_edge = maxf(right_edge, p.x)
+	assert_lt(right_edge, 1150.0, "nobody stands on the rock")
+	gut.p("opening %d: following %d, short %d, fell %.4f, closest %.4f" % [opening,
+			u._explicatio_following.count(1), short, -walk["behind"], walk["closest"]])
+
+
+## A drill ended from outside with men short of their places (one file's men still following,
+## 40 wu back) lays the grid on every man where he stands, as main does
+## (explicatio_grid_position): no rule picks the men it sits on.
+func test_the_drill_ends_with_the_grid_on_every_man() -> void:
+	var units: Array = await _stage([_spearmen()])
+	var u: Unit = units[0]
+	_battle.enqueue_file_double([u.uid], 1)
+	assert_true(u.explicatio_drill_active(), "precondition: the widen is the drill")
+	assert_true(u._refresh_explicatio_follow(u.soldiers), "precondition: a plan this tick")
+	var file: int = u._sim_soldier_file[0]
+	for i in range(u.soldiers):
+		if u._sim_soldier_file[i] == file:
+			u._sim_soldier_pos[i] -= u.facing * 40.0
+		else:
+			u._explicatio_following[i] = 0   # every other man has taken his place
+	assert_gt(u._explicatio_following.count(1), 1, "precondition: the file's men still follow")
+	var on_all: Vector2 = u.explicatio_grid_position()
+	u._end_explicatio_drill()
+	assert_almost_eq(u.position, on_all, Vector2(0.01, 0.01), "the grid is laid on every man")
+	assert_gt(_short(u), 1, "and the file's men stand short of their slots")
+
+
+## A friendly block standing where the drilling block's west wing opens presses its men off their
+## places: each stays in the drill while it presses him. Marched off, it leaves them room, they go
+## on to their places, and the drill ends with nobody short, the grid laid where every man already
+## stands: no man's target moves further than the reform settle distance as it ends. A press by
+## another regiment used to stop a man following for good. (A friendly block on the march passes
+## through a drilling block without pressing it, so the friend stands, then goes.)
+func test_a_friendly_block_that_presses_and_goes_leaves_nobody_short() -> void:
+	var units: Array = await _stage([_spearmen(), _spearmen([0, 1], SPAWN + Vector2(-110, 0))])
+	var u: Unit = units[0]
+	var friend: Unit = units[1]
+	_battle.enqueue_file_double([u.uid], 1)
+	var walk: Dictionary = await _walk(u, FRIEND_STANDS)
+	assert_gt(walk["pressed"], 0, "precondition: the friend pressed men of the drill")
+	assert_eq(walk["ended"], -1, "precondition: the drill went on while it pressed")
+	_battle._apply_order_cmd({"units": [friend.uid], "x": SPAWN.x - 500.0, "y": SPAWN.y,
+			"target": -1})
+	var rest: Dictionary = await _walk(u, 2 * DRILL_TICKS)
+	assert_gte(rest["ended"], 0, "the drill ended")
+	assert_eq(rest["short"], 0, "nobody ended short of his place")
+	assert_lte(rest["jump"], Unit.REFORM_SETTLE_EPS,
+			"no man's target moved more than %.2f wu as it ended" % rest["jump"])
+
+
+## The end of the drill is only a readout: it ends once every man stands on his place, so the grid
+## laid on the men where they stand moves no man's target further than the reform settle distance,
+## in the half-file and the alternate-rank drills, centred and held on a flank.
+func test_the_drill_ends_only_as_a_readout() -> void:
+	for drill in [HALF_FILE, ALTERNATE_RANK]:
+		for anchor in [UnitFormation.Anchor.CENTRE, UnitFormation.Anchor.RIGHT]:
+			var units: Array = await _stage([_spearmen()])
+			var u: Unit = units[0]
+			_battle.enqueue_file_double([u.uid], 1, anchor, drill)
+			var walk: Dictionary = await _walk(u, 2 * DRILL_TICKS)
+			assert_gte(walk["ended"], 0, "drill %d anchor %d: the drill ended" % [drill, anchor])
+			assert_lte(walk["jump"], Unit.REFORM_SETTLE_EPS,
+					"drill %d anchor %d: no man's target moved more than %.3f wu as it ended"
+					% [drill, anchor, walk["jump"]])
+			await _free_battle()
+
+
+## A snapshot taken against the rock, men held short of their places, restores a drill that plays
+## on exactly as before: what each man showed on the last tick (where he stood, the press) rides
+## the snapshot, so the same men follow on every tick and every man stands where he stood.
+func test_a_drill_held_short_plays_on_alike_after_a_restore() -> void:
+	var units: Array = await _stage([_spearmen([0, 1], Vector2(1090, 470))])
+	var u: Unit = units[0]
+	_battle.enqueue_file_double([u.uid], 1)
+	await _run(300)
+	assert_true(u.explicatio_drill_active(), "precondition: the drill is under way")
+	var snap: Dictionary = u.to_snapshot_dict()
+	var first: Dictionary = await _play_out(u)
+	u.apply_snapshot_dict(snap)
+	var again: Dictionary = await _play_out(u)
+	assert_eq(again["following"], first["following"], "the same men follow on every tick")
+	var worst: float = 0.0
+	for i in range(u.soldiers):
+		worst = maxf(worst, first["pos"][i].distance_to(u._sim_soldier_pos[i]))
+	assert_lt(worst, 0.001, "every man stands where he stood the first time (%.4f wu off)" % worst)
+
+
+## Walk `u`'s drill 400 ticks, recording who follows on every tick; return that and where each
+## man then stands.
+func _play_out(u: Unit) -> Dictionary:
+	var out := {"following": []}
+	for _t in range(400):
 		await get_tree().physics_frame
-		for i in range(mini(following.size(), u._explicatio_following.size())):
-			if following[i] == 1 and u._explicatio_following[i] == 0 \
-					and pos[i].distance_to(places[i]) > Unit.REFORM_SETTLE_EPS:
-				pressed_off += 1
-		if not u.explicatio_drill_active():
-			ended = t
-			break
-	assert_gt(pressed_off, 0, "precondition: the friend held a man off his place")
-	assert_gte(ended, 0, "the drill ended")
+		out["following"].append(u._explicatio_following.duplicate())
+	out["pos"] = u._sim_soldier_pos.duplicate()
+	return out
+
+
+## A man killed while the rock holds men short leaves every per-man array of the drill lined up
+## with the men left, where each stood on the last tick and whether he was pressed closed up with
+## them, and the drill plays on.
+func test_a_casualty_while_men_are_held_keeps_the_drill_lined_up() -> void:
+	var units: Array = await _stage([_spearmen([0, 1], Vector2(1090, 470))])
+	var u: Unit = units[0]
+	_battle.enqueue_file_double([u.uid], 1)
+	await _run(300)
+	assert_true(u.explicatio_drill_active(), "precondition: the drill is under way")
+	var victim: int = u._explicatio_following.find(1)
+	var seen: PackedVector2Array = u._explicatio_seen_at.duplicate()
+	assert_eq(u._explicatio_touched.size(), u.soldiers, "precondition: one touch for each man")
+	# A different touch for each man, so a reap that closed up the wrong entry would show: alone on
+	# the field every man's touch reads zero and any entry would do.
+	for i in range(u.soldiers):
+		u._explicatio_touched[i] = Vector2(float(i + 1), 1.0)
+	var pressed: PackedVector2Array = u._explicatio_touched.duplicate()
+	u._sim_soldier_hp[victim] = 0.0
+	SoldierMelee.reap(u, null)
+	assert_eq(u.soldiers, SPEARMEN - 1, "precondition: a man fell")
+	seen.remove_at(victim)
+	pressed.remove_at(victim)
+	assert_eq(u._explicatio_seen_at, seen, "where each stood on the last tick closes up")
+	assert_eq(u._explicatio_touched, pressed, "and whether he was pressed")
+	await get_tree().physics_frame
+	assert_eq(u._explicatio_following.size(), u.soldiers, "one following flag for each man left")
+	assert_eq(u._explicatio_seen_at.size(), u.soldiers, "one place seen for each man left")
+	await _run(200)
+	assert_true(u.explicatio_drill_active(), "the drill plays on")
+
+
+## The file-doubling clip's block (the default army's Spearmen on seed 12345, beside the other
+## units of the army), widened 100 or 110 ticks into a duplicatio: men still walking from the
+## duplicatio jostle men of their own block who are still following, and nobody ends the drill
+## short of his place. A man held for a tick by the jostle stands only while it holds him, so it
+## does not keep him off his place.
+func test_men_jostled_by_their_own_block_do_not_take_their_places_short() -> void:
+	for gap in [100, 110]:
+		Replay.forced_seed = 12345
+		_battle = load("res://scenes/Battle.tscn").instantiate()
+		_battle.drill_mode = true   # set before add_child so Battle._ready reads it
+		add_child(_battle)
+		await _run(40)
+		var u: Unit = _battle._unit_by_uid(0)
+		_battle.enqueue_file_double([u.uid], -1)
+		await _run(gap)
+		_battle.enqueue_file_double([u.uid], 1)
+		assert_true(u.explicatio_drill_active(), "precondition, gap %d: the widen is the drill" % gap)
+		var walk: Dictionary = await _walk(u, 2 * DRILL_TICKS)
+		assert_gte(walk["ended"], 0, "gap %d: the drill ended" % gap)
+		assert_eq(walk["short"], 0, "gap %d: nobody ended short of his place" % gap)
+		await _free_battle()
 
 
 # --- The column and its leader, live ---------------------------------------------
@@ -1117,6 +1574,7 @@ func test_the_alternate_rank_drill_keeps_its_columns() -> void:
 		assert_eq(_count_role(u, UnitFormation.SoldierRole.HEMILOCHITES), 0, "and no hemilochites")
 		var walk: Dictionary = await _walk(u, DRILL_TICKS)
 		assert_gte(walk["ended"], 0, "anchor %d: the drill ended" % anchor)
+		assert_eq(walk["short"], 0, "on open ground nobody ended short of his place")
 		assert_eq(UnitFormation.frontage(u), 18, "the explicatio doubled 9 files to 18")
 		assert_lt(walk["overtake"], 0.25 * u.rank_pitch_wu(), "anchor %d: the farthest any man "
 				% anchor + "got ahead of the man ahead of him is %.2f wu" % walk["overtake"])
@@ -1297,6 +1755,45 @@ func test_the_follow_plan_skips_a_fallen_link() -> void:
 		9.0, 8.0)["leaders"] as PackedInt32Array).is_empty(), "roles that do not line up")
 
 
+## Every man of the file a column opened from has fallen: the man who leads the column dresses on
+## the leader of the next file that stays along that file's chain toward the file that stands,
+## his own column's place beside it, (file id difference) file pitches off, rather than holding
+## where he is.
+func test_a_column_whose_file_has_fallen_comes_up_on_the_next_file() -> void:
+	# Every pair opens right (lane split 0): interval file 1 opened from file 0, every man of
+	# which has fallen; file 2 stays and stands.
+	var hemi: int = UnitFormation.SoldierRole.HEMILOCHITES
+	var p: Dictionary = UnitFormation.explicatio_follow_plan(PackedInt32Array([1, 2]),
+		PackedInt32Array([0, 0]), PackedByteArray([hemi, 0]), 0, 2, 9.0, 8.0)
+	assert_eq(p["leaders"][0], 1, "he dresses on file 2's leader")
+	assert_eq(p["offsets"][0], Vector2(-9, 0), "his own file's place, one file pitch to its left")
+	# Past two fallen files: file 0 he opened from and file 2, the next that stays; file 4 stands.
+	p = UnitFormation.explicatio_follow_plan(PackedInt32Array([1, 4]), PackedInt32Array([0, 0]),
+		PackedByteArray([hemi, 0]), 0, 4, 9.0, 8.0)
+	assert_eq(p["leaders"][0], 1, "past two fallen files, he dresses on file 4's leader")
+	assert_eq(p["offsets"][0], Vector2(-27, 0), "his own file's place, three file pitches left")
+	# Every pair opens left (lane split past the files): interval file 2 opened from file 3,
+	# fallen; file 1 stays and stands, on his left.
+	p = UnitFormation.explicatio_follow_plan(PackedInt32Array([2, 1]), PackedInt32Array([0, 0]),
+		PackedByteArray([hemi, 0]), 10, 1, 9.0, 8.0)
+	assert_eq(p["leaders"][0], 1, "walking left, he dresses on file 1's leader")
+	assert_eq(p["offsets"][0], Vector2(9, 0), "his own file's place, one file pitch to its right")
+
+
+## A caller that has not picked the guide again hands the plan a file that stands with every man
+## of it fallen, and a column opened from that file: the walk along the chain has no file to reach
+## and ends at once in the defensive SoldierFollow.STAND, never walking on. Unit picks the guide
+## again before it reads the plan (Unit._take_up_explicatio_guide), so the drill never gets here.
+func test_a_column_whose_fallen_file_stood_ends_the_walk_in_stand() -> void:
+	var hemi: int = UnitFormation.SoldierRole.HEMILOCHITES
+	var p: Dictionary = UnitFormation.explicatio_follow_plan(PackedInt32Array([1]),
+		PackedInt32Array([0]), PackedByteArray([hemi]), 0, 0, 9.0, 8.0)
+	assert_eq(p["leaders"][0], SoldierFollow.STAND, "the walk ends in STAND")
+	p = UnitFormation.explicatio_follow_plan(PackedInt32Array([2]), PackedInt32Array([0]),
+		PackedByteArray([hemi]), 10, 3, 9.0, 8.0)
+	assert_eq(p["leaders"][0], SoldierFollow.STAND, "and so on the other wing")
+
+
 func test_successor_reads_the_file_order() -> void:
 	var files := PackedInt32Array([1, 1, 0, 1])
 	var ranks := PackedInt32Array([2, 0, 0, 1])
@@ -1425,6 +1922,27 @@ func test_a_drill_with_no_guide_left_says_so_and_ends() -> void:
 	assert_false(u.explicatio_drill_active(), "the drill ended")
 	assert_almost_eq(u.position.x, reading.x, 0.01, "the grid is laid on the men")
 	assert_almost_eq(u.position.y, reading.y, 0.01, "the grid is laid on the men")
+
+
+## A drill about to end (here a move order has come) has its plan read by nobody first: the
+## touches, read for every regiment before any steps (ExplicatioTouch.read_all), skip a block whose
+## drill does not go on (Unit.explicatio_drill_holds), so it takes up no new guide, nor reports one
+## missing, and the advance ends the drill as before.
+func test_a_drill_about_to_end_has_no_plan_read_before_it_ends() -> void:
+	var units: Array = await _stage([_spearmen()])
+	var u: Unit = units[0]
+	_battle.enqueue_file_double([u.uid], 1)
+	await get_tree().physics_frame
+	for i in range(u.soldiers):
+		if _stays(u, i) and u._sim_soldier_rank[i] == 0:
+			u._sim_soldier_rank[i] = 99   # no file that stays has a man at its head
+	u._explicatio_follow_frame = -1
+	u.has_move_target = true   # a move order: the drill ends on this advance
+	ExplicatioTouch.read_all([u])
+	assert_push_error_count(0, "nobody read the plan of a drill about to end")
+	assert_true(u._explicatio_touch_now.is_empty(), "nor read its touches")
+	u._advance_explicatio_drill()
+	assert_false(u.explicatio_drill_active(), "the advance ended the drill")
 
 
 ## The drill reads the room off the men's bodies, not the pitch, so it plays out in close order
