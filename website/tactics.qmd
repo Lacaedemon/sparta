@@ -174,9 +174,15 @@ a little over two seconds after they break.
   the fight.
 - **A "broken" unit can rally** if nothing catches it. As it flees, its nerve steadies
   --- morale climbs back toward a baseline, fast at first and levelling off. If it
-  **breaks contact** (no enemy close enough to keep hitting it) and still fields enough
+  **breaks contact** and still fields enough
   men, its recovering morale carries it over the rally threshold and it **returns to
   your control**, ready to fight again.
+  Contact is read off the men, not the two units' centres:
+  it is broken once no man of an enemy unit that is still in good order
+  stands within a weapon's reach of any of its men,
+  his weapon's or theirs, whichever is longer,
+  however close the two units' centres stand.
+  An enemy that is itself fleeing holds no one.
   It re-forms where its men stand when it rallies:
   its formation is laid out at their centre, square to the way they were running,
   and each man is given the place in it nearest where he stands,

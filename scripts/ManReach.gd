@@ -1,0 +1,99 @@
+class_name ManReach
+extends RefCounted
+## The foe men ManContact.mark reads each man's reach against: this tick's men, filed by team and
+## cell, each with his weapon's reach, his body's radius, the bit he sets on a foe man he stands in
+## reach of (ManContact.ROUTED_IN_REACH or ManContact.HELD) and his unit.
+
+# This tick's men, filed by team and cell: team -> {cell key -> PackedInt32Array of man ids}, the
+# routed men apart from the rest, since a formed man reads only routed foe men.
+static var _routed: Dictionary = {}
+static var _formed: Dictionary = {}
+static var _pos := PackedVector2Array()
+static var _reach := PackedVector2Array()   # per filed man: (weapon reach, body radius)
+static var _held := PackedByteArray()
+static var _unit: Array[Unit] = []
+
+
+## File the living men of `near` in cells of side `cell`. A routed man who only runs
+## (SoldierBreakOut.fights) is filed for no one, as SoldierTouch files him: brushing past, he holds
+## no one in a fight.
+static func file(near: Array[Unit], cell: float) -> void:
+	_routed = {}
+	_formed = {}
+	_pos = PackedVector2Array()
+	_reach = PackedVector2Array()
+	_held = PackedByteArray()
+	_unit = []
+	for u in near:
+		var by_cell: Dictionary = (_routed if u._contact_routed else _formed).get_or_add(u.team, {})
+		# TODO(#1996): a man holds a routed man by what he does, not by his regiment's state.
+		var holds: int = ManContact.ROUTED_IN_REACH if u._contact_routed else ManContact.HELD
+		var grown: Array[Rect2] = GrownRock.grown_rock(u) \
+				if u._contact_routed and u.cornered == SoldierBreakOut.Mode.CUT else ([] as Array[Rect2])
+		var reach := Vector2(u.soldier_reach(), u.soldier_body_radius())
+		for i in range(u._sim_soldier_pos.size()):
+			if not alive(u, i) or (u._contact_routed
+					and not SoldierBreakOut.fights(u, i, SoldierFlight.way_of(u, i), grown)):
+				continue
+			var q: Vector2 = u._sim_soldier_pos[i]
+			var key: int = _key(floori(q.x / cell), floori(q.y / cell))
+			if not by_cell.has(key):
+				by_cell[key] = PackedInt32Array()
+			by_cell[key].append(_pos.size())
+			_pos.append(q)
+			_reach.append(reach)
+			_held.append(holds)
+			_unit.append(u)
+
+
+## The filed cells of the foe men a man of `u` reads: a routed man reads every foe man, and a formed
+## man routed foe men only, as no reader takes the HELD bit off a formed unit's man
+## (Unit._refresh_enemy_contact, Unit._can_rally).
+static func foes_of(u: Unit) -> Array:
+	var foes: Array = []
+	for t: int in _routed:
+		if t != u.team:
+			foes.append(_routed[t])
+	for t: int in (_formed if u._contact_routed else {}):
+		if t != u.team:
+			foes.append(_formed[t])
+	return foes
+
+
+## The bits for a man at `p` with weapon reach `reach` and body radius `radius` against the foe men
+## filed in `foes` (x), and how many he was measured against (y). His unit `u` notes each foe unit
+## whose man he stands in reach of (Unit._met), and a formed man in reach of a routed man notes it on
+## his own unit (Unit._holds_rout).
+static func seen(u: Unit, p: Vector2, reach: float, radius: float, foes: Array, cell: float) -> Vector2i:
+	var cx: int = floori(p.x / cell)
+	var cy: int = floori(p.y / cell)
+	var out := Vector2i.ZERO
+	for by_cell: Dictionary in foes:
+		for dx in range(-1, 2):
+			for dy in range(-1, 2):
+				var bucket: Variant = by_cell.get(_key(cx + dx, cy + dy))
+				if bucket != null:
+					var s: Vector2i = _seen_in(u, p, reach, radius, bucket)
+					out = Vector2i(out.x | s.x, out.y + s.y)   # the bits are or-ed, the counts added
+	return out
+
+
+## seen for the foe men in one cell's `bucket`.
+static func _seen_in(u: Unit, p: Vector2, reach: float, radius: float, bucket: PackedInt32Array) -> Vector2i:
+	var bits: int = 0
+	for m: int in bucket:
+		var r: float = maxf(maxf(reach, _reach[m].x), radius + _reach[m].y)
+		if _pos[m].distance_squared_to(p) <= r * r:
+			bits |= _held[m]
+			u._met[_unit[m].get_instance_id()] = true
+			if _held[m] == ManContact.HELD:
+				_unit[m]._holds_rout = true
+	return Vector2i(bits, bucket.size())
+
+
+static func alive(u: Unit, i: int) -> bool:
+	return i >= u._sim_soldier_hp.size() or u._sim_soldier_hp[i] > 0.0
+
+
+static func _key(x: int, y: int) -> int:
+	return (x << 32) ^ (y & 0xFFFFFFFF)

@@ -1,0 +1,251 @@
+extends GutTest
+## ManContact, and the contact and rally that read it (Unit._refresh_enemy_contact, Unit._can_rally):
+## read off where the men of both sides stand, not where the regiments' centres are, wherever one
+## side of the pair routs.
+
+const AT := Vector2(500, 500)
+
+
+func _unit(team: int, at: Vector2, count: int = 1) -> Unit:
+	var u: Unit = Unit.new()
+	u.max_soldiers = count
+	add_child_autofree(u)
+	u.team = team
+	u.position = at
+	u.seed_sim_soldiers()
+	for i in range(count):
+		u._sim_soldier_pos[i] = at
+	return u
+
+
+func _contact(u: Unit) -> bool:
+	u._refresh_enemy_contact()
+	return u._in_enemy_contact
+
+
+func test_a_foe_man_within_the_longer_reach_puts_a_routing_man_in_contact() -> void:
+	var ours := _unit(0, AT)
+	ours.state = Unit.State.ROUTING
+	ours._sim_flight_dir = PackedVector2Array([Vector2.ZERO])   # standing cornered, he fights
+	var foe := _unit(1, AT + Vector2(ours.soldier_reach() - 1.0, 0))
+	ManContact.mark([ours, foe])
+	assert_eq(int(ours._sim_in_reach[0]), ManContact.HELD, "a formed foe man in reach holds him")
+	assert_eq(int(foe._sim_in_reach[0]), ManContact.ROUTED_IN_REACH, "a routed man to the foe")
+	assert_true(ours._contact_routed, "the mark notes that he was routing")
+	assert_true(_contact(ours), "the unit is in contact while one of its men is")
+	assert_true(_contact(foe), "and so is the formed foe, against a routing unit")
+	foe._sim_soldier_pos[0] = AT + Vector2(ours.soldier_reach() + 1.0, 0)
+	ManContact.mark([ours, foe])
+	assert_eq(int(ours._sim_in_reach[0]), 0, "past the reach he is clear")
+	assert_false(_contact(ours), "and so is the unit")
+
+
+func test_the_foe_s_longer_weapon_reaches_a_man_whose_own_does_not() -> void:
+	var ours := _unit(0, AT)
+	ours.state = Unit.State.ROUTING
+	var foe := _unit(1, AT + Vector2(46, 0))
+	ours.attack_range = 26.0
+	foe.attack_range = 48.0
+	ManContact.mark([ours, foe])
+	assert_eq(int(ours._sim_in_reach[0]), ManContact.HELD, "a spear point at 46 wu reaches a swordsman")
+
+
+func test_foe_men_in_several_cells_set_the_bit_once() -> void:
+	# Two formed foe men in reach on either side, in different cells: the bit, not their sum.
+	var ours := _unit(0, AT)
+	ours.state = Unit.State.ROUTING
+	var foe := _unit(1, AT, 2)
+	foe._sim_soldier_pos[0] = AT + Vector2(ours.soldier_reach() - 1.0, 0)
+	foe._sim_soldier_pos[1] = AT - Vector2(ours.soldier_reach() - 1.0, 0)
+	ManContact.mark([ours, foe])
+	assert_eq(int(ours._sim_in_reach[0]), ManContact.HELD, "held by both, he is HELD")
+	assert_true(_contact(ours), "and in contact")
+
+
+func test_bodies_touching_are_in_contact_whatever_the_reach() -> void:
+	var ours := _unit(0, AT)
+	ours.state = Unit.State.ROUTING
+	var foe := _unit(1, AT + Vector2(8.0, 0))
+	ours.attack_range = 1.0
+	foe.attack_range = 1.0
+	ManContact.mark([ours, foe])
+	assert_eq(int(ours._sim_in_reach[0]), ManContact.HELD, "two bodies within their radii touch")
+
+
+func test_a_dead_man_neither_holds_nor_is_held() -> void:
+	var ours := _unit(0, AT)
+	ours.state = Unit.State.ROUTING
+	ours._sim_flight_dir = PackedVector2Array([Vector2.ZERO])   # standing cornered, he fights
+	var foe := _unit(1, AT + Vector2(10, 0))
+	foe._sim_soldier_hp[0] = 0.0
+	ManContact.mark([ours, foe])
+	assert_eq(int(ours._sim_in_reach[0]), 0, "a fallen foe holds no one")
+	assert_eq(int(foe._sim_in_reach[0]), 0, "and no one holds him")
+
+
+func test_a_router_clear_of_every_foe_man_is_out_of_contact() -> void:
+	# A split rout: its centre stands among the foe's while each of its men is clear of them.
+	var ours := _unit(0, AT, 2)
+	ours.state = Unit.State.ROUTING
+	ours._sim_soldier_pos[0] = AT + Vector2(-200, 0)
+	ours._sim_soldier_pos[1] = AT + Vector2(200, 0)
+	var foe := _unit(1, AT + Vector2(0, 20))
+	ManContact.mark([ours, foe])
+	assert_false(_contact(ours), "no man of it is in reach")
+	assert_true(ours._can_rally(), "so nothing holds its rally")
+
+
+func test_two_formed_units_are_still_measured_between_the_regiments() -> void:
+	# TODO(#2023): read a formed pair off the men too.
+	var ours := _unit(0, AT, 2)
+	ours._sim_soldier_pos[0] = AT + Vector2(-200, 0)
+	ours._sim_soldier_pos[1] = AT + Vector2(200, 0)
+	var foe := _unit(1, AT + Vector2(0, 20))
+	ManContact.mark([ours, foe])
+	assert_true(ours._sim_in_reach.is_empty(), "a formed man reads no formed foe man")
+	assert_true(_contact(ours), "but the centres are within the regiments' contact range")
+
+
+func test_a_routed_foe_s_man_who_fights_is_contact_but_does_not_hold_a_rally() -> void:
+	var ours := _unit(0, AT)
+	var foe := _unit(1, AT + Vector2(10, 0))
+	foe.state = Unit.State.ROUTING
+	foe._sim_flight_dir = PackedVector2Array([Vector2.ZERO])   # standing cornered, he fights
+	ManContact.mark([ours, foe])
+	assert_eq(int(ours._sim_in_reach[0]), ManContact.ROUTED_IN_REACH, "a routed man fighting in reach")
+	assert_true(_contact(ours), "puts the formed man in contact")
+	assert_true(ours._can_rally(), "but he holds no one from rallying")
+	foe.state = Unit.State.IDLE
+	ours.state = Unit.State.ROUTING
+	ManContact.mark([ours, foe])
+	assert_false(ours._can_rally(), "a formed foe man in reach holds a routed man's rally")
+
+
+func test_a_routed_man_who_only_runs_puts_no_one_in_contact() -> void:
+	# As SoldierTouch files him: brushing past, a runner holds no one in a fight.
+	var ours := _unit(0, AT)
+	var foe := _unit(1, AT + Vector2(10, 0))
+	foe.state = Unit.State.ROUTING
+	foe._sim_flight_dir = PackedVector2Array([Vector2.RIGHT])   # running away from ours
+	ManContact.mark([ours, foe])
+	assert_eq(int(ours._sim_in_reach[0]), 0, "a runner in reach marks no one")
+	assert_false(_contact(ours), "so the formed unit is out of contact with the rout")
+	assert_eq(int(foe._sim_in_reach[0]), ManContact.HELD, "while the formed man still holds him")
+	assert_true(_contact(foe), "and the rout is in contact")
+	assert_true(ours._holds_rout, "the formed unit notes that its man holds a routed man")
+
+
+func test_a_formed_man_s_body_resists_a_runner_who_holds_no_one() -> void:
+	# The one-sided contact of test_a_routed_man_who_only_runs_puts_no_one_in_contact, the two
+	# bodies overlapping: both still enter the enemy body pass, so the pair is pushed apart.
+	var ours := _unit(0, AT)
+	var foe := _unit(1, AT + Vector2(4, 0))
+	foe.state = Unit.State.ROUTING
+	foe._sim_flight_dir = PackedVector2Array([Vector2.RIGHT])
+	ManContact.mark([ours, foe])
+	assert_false(_contact(ours), "the formed unit is out of contact")
+	assert_true(_contact(foe), "the rout is in contact")
+	assert_eq(ours.contact_soldier_indices(1, true), PackedInt32Array([0]), "but its man's body still counts")
+	assert_true(ours.contact_soldier_indices(1).is_empty(), "in the body pass only: contact readers see none")
+	ours.uid = 1   # each body pair is resolved once, keyed on the soldiers' ids
+	foe.uid = 2
+	ours._sim_body_vel = PackedVector2Array([Vector2.ZERO])
+	foe._sim_body_vel = PackedVector2Array([Vector2.ZERO])
+	SoldierEnemyContact.accumulate([ours, foe], 1)
+	assert_lt(ours._sim_body_vel[0].x, 0.0, "the formed man is pushed off the runner")
+	assert_gt(foe._sim_body_vel[0].x, 0.0, "and the runner off him: neither walks through")
+
+
+func test_a_stale_hold_on_a_runner_puts_no_body_in_the_pass() -> void:
+	var ours := _unit(0, AT)
+	var foe := _unit(1, AT + Vector2(4, 0))
+	foe.state = Unit.State.ROUTING
+	foe._sim_flight_dir = PackedVector2Array([Vector2.RIGHT])
+	ManContact.mark([ours, foe])
+	assert_true(ours._holds_rout, "its man held the runner as the units began to act")
+	ours._in_reach_frame -= 1
+	assert_true(ours.contact_soldier_indices(1, true).is_empty(), "a hold from another frame is not read")
+
+
+func test_a_one_sided_pair_meets_whichever_unit_acts_first() -> void:
+	# The pair of test_a_formed_man_s_body_resists_a_runner_who_holds_no_one, read either way
+	# round, and again after the units that acted first have changed state and contact this tick.
+	var ours := _unit(0, AT)
+	var foe := _unit(1, AT + Vector2(4, 0))
+	foe.state = Unit.State.ROUTING
+	foe._sim_flight_dir = PackedVector2Array([Vector2.RIGHT])
+	ManContact.mark([ours, foe])
+	assert_true(ours._men_meet_rout(foe), "the formed side reads the pair in contact")
+	assert_true(foe._men_meet_rout(ours), "and so does the rout")
+	foe.state = Unit.State.IDLE   # the rout rallies as it acts
+	foe._in_enemy_contact = false
+	ours._in_enemy_contact = true
+	assert_true(ours._men_meet_rout(foe), "a change made this tick does not move the answer")
+	assert_true(foe._men_meet_rout(ours), "for either unit")
+	ours._in_reach_frame -= 1
+	assert_false(foe._men_meet_rout(ours), "on stale marks the pair is not read off the men")
+	assert_false(ours._men_meet_rout(foe), "whichever unit reads them")
+
+
+func test_a_pair_meets_off_its_own_men_not_a_third_unit_s() -> void:
+	# A runner held by a second formed unit, with no man of the first in reach of him: only the pair
+	# whose men stand in reach of each other meets.
+	var far := _unit(0, AT)
+	var rout := _unit(1, AT + Vector2(60, 0))
+	var near := _unit(0, AT + Vector2(65, 0))
+	for u in [far, rout, near]:
+		u.attack_range = 10.0
+	rout.state = Unit.State.ROUTING
+	rout._sim_flight_dir = PackedVector2Array([Vector2.RIGHT])
+	ManContact.mark([far, rout, near])
+	assert_eq(int(rout._sim_in_reach[0]), ManContact.HELD, "the runner is held, by the near unit")
+	assert_true(near._men_meet_rout(rout), "the near unit and the runner meet")
+	assert_true(rout._men_meet_rout(near), "either way round")
+	assert_false(far._men_meet_rout(rout), "the far unit, none of whose men stand in reach, does not")
+	assert_false(rout._men_meet_rout(far), "either way round")
+
+
+func test_a_formed_pair_never_meets_off_the_men() -> void:
+	var ours := _unit(0, AT)
+	var foe := _unit(1, AT + Vector2(4, 0))
+	ManContact.mark([ours, foe])
+	assert_false(ours._men_meet_rout(foe), "neither side routs, so the pair is left to the regiments")
+
+
+func test_stale_marks_are_not_read_and_the_regiments_are_measured() -> void:
+	# The split rout of test_a_router_clear_of_every_foe_man_is_out_of_contact, its marks a frame old.
+	var ours := _unit(0, AT, 2)
+	ours.state = Unit.State.ROUTING
+	ours._sim_soldier_pos[0] = AT + Vector2(-200, 0)
+	ours._sim_soldier_pos[1] = AT + Vector2(200, 0)
+	var foe := _unit(1, AT + Vector2(0, 20))
+	ManContact.mark([ours, foe])
+	assert_true(ours.reads_men_this_frame(), "marks filled this frame are read")
+	ours._in_reach_frame -= 1
+	foe._in_reach_frame -= 1
+	assert_false(ours.reads_men_this_frame(), "marks from another frame are not")
+	assert_true(_contact(ours), "the centres, within the regiments' range, keep it in contact")
+	assert_false(ours._can_rally(), "and hold its rally, never clear by default")
+	ours._in_reach_frame += 1
+	assert_true(_contact(ours), "a foe whose own marks are stale is measured between the regiments too")
+
+
+func test_a_pair_with_no_men_to_read_is_measured_between_the_regiments() -> void:
+	var ours := _unit(0, AT)
+	ours.state = Unit.State.ROUTING
+	var foe := _unit(1, AT + Vector2(30, 0))
+	foe._sim_soldier_pos = PackedVector2Array()
+	ManContact.mark([ours, foe])
+	assert_true(ours._sim_in_reach.is_empty(), "no foe man to stand in reach of")
+	assert_true(_contact(ours), "the regiments' own range still reads the menless foe")
+	assert_false(ours._can_rally(), "and it holds the rally within RALLY_CONTACT_RADIUS")
+
+
+func test_marks_are_cleared_each_time() -> void:
+	var ours := _unit(0, AT)
+	ours.state = Unit.State.ROUTING
+	var foe := _unit(1, AT + Vector2(10, 0))
+	ManContact.mark([ours, foe])
+	ManContact.mark([ours])
+	assert_true(ours._sim_in_reach.is_empty(), "with no foe on the field no man is marked")
+	assert_false(_contact(ours), "and the unit is out of contact")

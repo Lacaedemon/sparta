@@ -116,7 +116,7 @@ static func accumulate(units: Array, frame: int) -> void:
 		var nb: int = u._sim_soldier_pos.size()
 		if nb == 0 or u._sim_body_vel.size() != nb:
 			continue
-		var idxs: PackedInt32Array = u.contact_soldier_indices(nb)
+		var idxs: PackedInt32Array = u.contact_soldier_indices(nb, true)
 		if idxs.is_empty():
 			continue
 		var r: float = u.soldier_body_radius()
