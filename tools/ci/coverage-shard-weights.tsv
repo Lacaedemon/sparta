@@ -176,7 +176,6 @@ res://test/unit/test_projectile_field.gd	0
 res://test/unit/test_projectile_physics.gd	0
 res://test/unit/test_push_stance.gd	0
 res://test/unit/test_quarter_turn_battle.gd	16
-res://test/unit/test_rally_halt.gd	81
 res://test/unit/test_rear_move_conversio.gd	0
 res://test/unit/test_rear_move_live_double_apply.gd	3
 res://test/unit/test_reflection_walker_arcs.gd	0
@@ -212,16 +211,7 @@ res://test/unit/test_resquare_holds_ground.gd	31
 res://test/unit/test_resquare_pending_deal.gd	2
 res://test/unit/test_roll_the_line_order.gd	0
 res://test/unit/test_rout_annihilation_demo_scenario.gd	18
-res://test/unit/test_rout_deep_block_terrain.gd	85
-res://test/unit/test_rout_keeps_slots.gd	10
 res://test/unit/test_rout_shockwave.gd	0
-res://test/unit/test_router_breaks_from_contact.gd	38
-res://test/unit/test_router_contact_flight_turn.gd	1
-res://test/unit/test_router_contact_reentry.gd	41
-res://test/unit/test_router_flight_share.gd	1
-res://test/unit/test_router_heading_anchor.gd	10
-res://test/unit/test_router_inside_block_reface.gd	0
-res://test/unit/test_routing_terrain_pathfinding.gd	7
 res://test/unit/test_row_major_casualty_close_up.gd	5
 res://test/unit/test_row_major_reshape_deal.gd	0
 res://test/unit/test_run_watchdog.gd	0
