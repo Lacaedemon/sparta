@@ -251,17 +251,29 @@ func test_keeping_fields_round_trip_and_default_on_an_old_snapshot() -> void:
 	u.guide_gait = 30.0
 	u.keep_close_rate = 3.5
 	u.keep_guide_file = 2
+	u._guide_held_route = PackedVector2Array([Vector2(7, 8)])
+	u._guide_held_pace = 12.5
+	u._forming_on_new_front = true
+	u._kept_on_men = true
 	var d: Dictionary = u.to_snapshot_dict()
+	u._guide_held_route[0] = Vector2(9, 9)
+	assert_eq(d["guide_held_route"], PackedVector2Array([Vector2(7, 8)]),
+			"an edit after the snapshot leaves the held route in it as it was")
 	var back: Unit = Unit.new()
 	add_child_autofree(back)
 	back.apply_snapshot_dict(d)
+	assert_eq(back._guide_held_route, PackedVector2Array([Vector2(7, 8)]), "the held route round-trips")
+	assert_eq(back._guide_held_pace, 12.5, "the held pace round-trips")
+	assert_true(back._forming_on_new_front, "forming on a new front round-trips")
+	assert_true(back._kept_on_men, "whether the men kept on each other round-trips")
 	assert_true(back.relational_keeping, "relational_keeping round-trips")
 	assert_eq(back.guide_path, u.guide_path, "guide_path round-trips")
 	assert_eq(back.guide_gait, 30.0, "guide_gait round-trips")
 	assert_eq(back.keep_close_rate, 3.5, "keep_close_rate round-trips")
 	assert_eq(back.keep_guide_file, 2, "keep_guide_file round-trips")
 	var legacy: Dictionary = d.duplicate()
-	for key in ["relational_keeping", "guide_path", "guide_gait", "keep_close_rate", "keep_guide_file"]:
+	for key in ["relational_keeping", "guide_path", "guide_gait", "keep_close_rate", "keep_guide_file",
+			"guide_held_route", "guide_held_pace", "forming_on_new_front", "kept_on_men"]:
 		legacy.erase(key)
 	var old: Unit = Unit.new()
 	add_child_autofree(old)
@@ -271,6 +283,10 @@ func test_keeping_fields_round_trip_and_default_on_an_old_snapshot() -> void:
 	assert_eq(old.guide_gait, -1.0, "the guide at his walk")
 	assert_eq(old.keep_close_rate, Unit.KEEP_CLOSE_RATE, "the default closing rate")
 	assert_eq(old.keep_guide_file, -1, "and the right-hand file's leader as guide")
+	assert_true(old._guide_held_route.is_empty() and old._guide_held_pace == 0.0,
+			"the guide holding nothing")
+	assert_false(old._forming_on_new_front, "not forming on a new front")
+	assert_false(old._kept_on_men, "and its men not yet keeping on each other")
 	legacy["guide_path"] = [Vector2(5, 6)]
 	old.apply_snapshot_dict(legacy)
 	assert_eq(old.guide_path, PackedVector2Array([Vector2(5, 6)]), "a plain array is coerced")

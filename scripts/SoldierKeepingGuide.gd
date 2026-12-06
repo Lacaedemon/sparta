@@ -45,8 +45,10 @@ static func arrived(unit: Unit, delta: float) -> bool:
 ## After `unit`'s guide (man `guide`, NONE when the block does not keep on its men) has passed
 ## `passed` points of his route this tick: drops them, from guide_path, or while a march order is
 ## on its way (order_response_delay) from what he holds; otherwise keeps what he walks now
-## (Unit.guide_route, Unit.guide_speed) for the next order's delay. Off its men he holds nothing.
+## (Unit.guide_route, Unit.guide_speed) for the next order's delay. Off its men he holds nothing,
+## and the block notes whether its men kept on each other (Unit._kept_on_men).
 static func hold(unit: Unit, guide: int, passed: int) -> void:
+	unit._kept_on_men = guide != NONE
 	if guide == NONE:
 		unit._guide_held_route = PackedVector2Array()
 		unit._guide_held_pace = 0.0

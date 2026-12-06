@@ -493,7 +493,8 @@ var frontage_override: int = 0
 ## the sim's own modelling, SoldierKeepingPlan). Off by default; read by keeps_relationally().
 var relational_keeping: bool = false
 ## The points the guide walks in turn while the men keep relationally (SoldierKeepingGuide.step).
-## He halts on the last; with none he stands. SoldierBodies.step drops each point he has passed.
+## He halts on the last; with none he stands. SoldierBodies.step drops each point he has passed,
+## and a new order drops the rest (start_order_response).
 var guide_path: PackedVector2Array = PackedVector2Array()
 ## The guide's gait (wu/s) along guide_path; negative walks him at walk_speed.
 var guide_gait: float = -1.0
@@ -505,9 +506,13 @@ var keep_guide_file: int = -1
 ## came; he keeps at it until the order has reached the men (SoldierKeepingGuide.hold).
 var _guide_held_route: PackedVector2Array = PackedVector2Array()
 var _guide_held_pace: float = 0.0
+## Whether the men kept on each other (SoldierKeeping) on the last body step. A march order that
+## comes while they do not (a back-step, a form-up, any march on the slot grid) moves the block on
+## the slot grid until it has reached the men, so the guide never stands on a route he never held.
+var _kept_on_men: bool = false
 ## A keeping block that took a new front on arriving (deploy_facing) and whose men have not yet
-## formed on it (_reform_bodies_settled): it stands on the slot grid until they have, or until a
-## new march.
+## formed on it (_men_formed_on_grid): it stands on the slot grid until they have, or until a new
+## march. A man who can never come to his place (rock, a friend's body) keeps it there until then.
 var _forming_on_new_front: bool = false
 ## keep_close_rate's default (1/s).
 const KEEP_CLOSE_RATE := 2.0
@@ -2159,7 +2164,7 @@ func _physics_process(delta: float) -> void:
 	_moved_last_frame = false
 	_is_facing_turning = false
 	_facing_turn_step = 0.0
-	if _forming_on_new_front and (has_move_target or _reform_bodies_settled()):
+	if _forming_on_new_front and (has_move_target or _men_formed_on_grid(delta)):
 		_forming_on_new_front = false
 
 	_think(delta)
@@ -6992,9 +6997,12 @@ func soldier_ranks(count: int) -> PackedInt32Array:
 ## arrival or to hold on the way (a side-step, a back-step), no enemy to close with or friend to
 ## support, not a fighting withdrawal's peel, and in a stance that only marches (the default, hold
 ## or brace: a march to contact, a chase or a skirmisher's march acts on the enemy it meets). The
-## order goes to the guide (guide_route) and the men follow him.
+## order goes to the guide (guide_route) and the men follow him. Until it has reached the men
+## (order_response_delay) it does so only if they were keeping on each other when it came
+## (_kept_on_men); a block on the slot grid stays on it until then.
 func marches_on_guide() -> bool:
-	return has_move_target and target_enemy == null and support_target == null \
+	return has_move_target and (_order_response_timer <= 0.0 or _kept_on_men) \
+			and target_enemy == null and support_target == null \
 			and deploy_facing == Vector2.ZERO and ordered_facing == Vector2.ZERO \
 			and not _withdrawal_peeling \
 			and (order_mode == 0 or order_mode == ORDER_HOLD or order_mode == ORDER_BRACE) \
@@ -9723,6 +9731,21 @@ func _reform_bodies_settled(eps: float = REFORM_SETTLE_EPS) -> bool:
 	return true
 
 
+## Whether every man has come to his place on the slot grid, read off his own body the way
+## SoldierKeepingGuide.arrived reads the guide's: he stands within one tick's step at the pace he
+## closes on a place (jog_speed, SoldierBodies' arrival cap) of it, moving no faster than one
+## tick of his body's acceleration can stop.
+func _men_formed_on_grid(delta: float) -> bool:
+	var slots: PackedVector2Array = soldier_world_slots(soldiers)
+	var n: int = mini(slots.size(), mini(_sim_soldier_pos.size(), _sim_body_vel.size()))
+	var reach: float = jog_speed * delta
+	var stop: float = maxf(accel, SoldierBodies.BODY_ACCEL_FLOOR) * delta
+	for i in range(n):
+		if _sim_soldier_pos[i].distance_to(slots[i]) > reach or _sim_body_vel[i].length() > stop:
+			return false
+	return true
+
+
 ## Safety timeout (seconds) for the post-about-face reform hold. Re-squaring a half-turned
 ## grid moves every slot to its point-reflection through the block centre, so the longest
 ## march any body makes in the countermarch is the block's full DIAGONAL (a corner man
@@ -11677,6 +11700,9 @@ func resolve_soldier_melee(enemy: Unit, struck_out: PackedInt32Array = PackedInt
 ## order_response_delay seconds before executing the new order.
 func start_order_response() -> void:
 	_order_response_timer = order_response_delay
+	# A new order replaces the guide's old route: he walks what is left of it only until the
+	# order reaches the men, from what he holds (SoldierKeepingGuide.hold).
+	guide_path = PackedVector2Array()
 	# A move/attack order squares a folded unit back to its heading, so it marches as a proper
 	# line rather than crabbing sideways, without swinging the slot grid under the men in one
 	# tick except for a quarter fold, a far-tier block, or a near-quarter fold on a block that is
@@ -13045,7 +13071,7 @@ func to_snapshot_dict() -> Dictionary:
 		"guide_gait": guide_gait, "keep_close_rate": keep_close_rate,
 		"keep_guide_file": keep_guide_file,
 		"guide_held_route": _guide_held_route.duplicate(), "guide_held_pace": _guide_held_pace,
-		"forming_on_new_front": _forming_on_new_front,
+		"forming_on_new_front": _forming_on_new_front, "kept_on_men": _kept_on_men,
 		"field_bounds": field_bounds, "retreat_bounds": retreat_bounds,
 		"separation_radius": separation_radius,
 		"base_separation_radius": _base_separation_radius,
@@ -13325,6 +13351,7 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	_guide_held_route = PackedVector2Array(d.get("guide_held_route", PackedVector2Array()))
 	_guide_held_pace = float(d.get("guide_held_pace", 0.0))
 	_forming_on_new_front = bool(d.get("forming_on_new_front", false))
+	_kept_on_men = bool(d.get("kept_on_men", false))
 	field_bounds = d["field_bounds"]
 	retreat_bounds = d["retreat_bounds"]
 	separation_radius = float(d["separation_radius"])

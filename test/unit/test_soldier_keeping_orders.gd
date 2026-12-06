@@ -25,6 +25,7 @@ func _block(uid: int) -> Unit:
 	u.reform_before_move = false
 	u.seed_sim_soldiers()
 	u.relational_keeping = true
+	_tick(u, 1)   # the block stands keeping on its men before any order comes
 	return u
 
 
@@ -295,6 +296,54 @@ func test_a_form_up_on_a_new_facing_forms_on_the_grid_then_keeps() -> void:
 			"and stands where the slot grid forms it (%.3f wu off)" % u.position.distance_to(blocks[0].position))
 	assert_true(fastest < 0.5, "every man at rest (fastest %.3f wu/s)" % fastest)
 	assert_true(u.keeps_relationally(32), "and the men keep on each other again")
+
+
+func test_a_march_given_on_the_slot_grid_waits_there_for_the_men() -> void:
+	# A side-step (on the slot grid, its facing held), then a plain march given while the block
+	# still steps: until the march reaches the men the block carries on on the slot grid, exactly as
+	# a block that never keeps, and the march then goes to the guide.
+	var blocks: Array[Unit] = []
+	for keep in [false, true]:
+		var u := _block(20 + int(keep))
+		u.relational_keeping = keep
+		_order(u, u.position + Vector2(80.0, 0.0))
+		u.ordered_facing = u.facing
+		_tick(u, 60)
+		u.ordered_facing = Vector2.ZERO
+		_order(u, u.position + Vector2(40.0, 120.0))
+		u.start_order_response()
+		blocks.append(u)
+	var u: Unit = blocks[1]
+	assert_true(u._sim_body_vel[_guide(u)].length() > 1.0, "setup: the block is stepping")
+	var kept: bool = false
+	var apart: float = 0.0
+	while true:
+		for b in blocks:
+			_tick(b, 1)
+		if u._order_response_timer <= 0.0:
+			break   # the march has reached the men this tick
+		kept = kept or u.keeps_relationally(32)
+		for i in range(32):
+			apart = maxf(apart, u._sim_soldier_pos[i].distance_to(blocks[0]._sim_soldier_pos[i]))
+	assert_false(kept, "the block stays on the slot grid while the march is on its way")
+	assert_true(apart < 0.001, "and its men move as a block that never keeps (%.4f wu apart)" % apart)
+	var dest: Vector2 = u.move_target
+	var m: Dictionary = _march(u)
+	assert_true(m["kept"] and m["ended"] > 0, "then the men keep on each other to the end of the march")
+	_check_halted(u, dest, "after the side-step")
+
+
+func test_a_march_order_replaces_the_guide_s_path() -> void:
+	var u := _block(22)
+	u.guide_path = PackedVector2Array([u.position + Vector2(0.0, 300.0)])
+	_tick(u, 60)
+	var dest: Vector2 = u.position + Vector2(-60.0, 60.0)
+	_order(u, dest)
+	u.start_order_response()
+	assert_true(u.guide_path.is_empty(), "the order drops what was left of his path")
+	assert_true(_march(u)["ended"] > 0, "he walks the march")
+	_tick(u, 240)
+	_check_halted(u, dest, "and stays on it, not walking his old path again")
 
 
 func test_a_march_after_a_reform_goes_to_the_guide() -> void:
