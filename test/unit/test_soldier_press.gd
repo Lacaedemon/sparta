@@ -256,10 +256,10 @@ func test_touch_marks_every_man_whose_body_touches_a_foe_wherever_he_stands() ->
 	var behind := _unit(1, AT + Vector2(0, 40 + 2.5 * r))   # two radii and a half off the rear man
 	ours._sim_touching_foe = PackedByteArray([1, 1, 1])   # stale marks the pass must clear
 	SoldierTouch.mark([ours, foe, behind])
-	assert_eq(ours._sim_touching_foe, PackedByteArray([0, 0, 1]),
+	assert_eq(SoldierTouch.marks(ours), PackedByteArray([0, 0, 1]),
 		"the flank man touching a foe is marked, whatever the state of his block; no one else")
-	assert_eq(foe._sim_touching_foe, PackedByteArray([1]), "and so is the foe he touches")
-	assert_false(behind._sim_touching_foe.has(1), "a man past the two radii is not")
+	assert_eq(SoldierTouch.marks(foe), PackedByteArray([1]), "and so is the foe he touches")
+	assert_false(SoldierTouch.marks(behind).has(1), "a man past the two radii is not")
 
 
 func test_touch_marks_a_cornered_router_standing_against_a_foe() -> void:
@@ -268,16 +268,16 @@ func test_touch_marks_a_cornered_router_standing_against_a_foe() -> void:
 	router._sim_flight_dir = PackedVector2Array([Vector2.ZERO])   # standing to fight
 	var foe := _unit(1, AT + Vector2(router.soldier_body_radius(), 0))
 	SoldierTouch.mark([router, foe])
-	assert_eq(router._sim_touching_foe, PackedByteArray([1]), "a cornered router is marked")
-	assert_eq(foe._sim_touching_foe, PackedByteArray([1]), "and, standing, his body holds the foe")
+	assert_eq(SoldierTouch.marks(router), PackedByteArray([1]), "a cornered router is marked")
+	assert_eq(SoldierTouch.marks(foe), PackedByteArray([1]), "and, standing, his body holds the foe")
 	assert_true(_pressed(foe), "in the press")
 	router._sim_flight_dir[0] = Vector2.RIGHT   # running again
 	SoldierTouch.mark([router, foe])
-	assert_eq(foe._sim_touching_foe, PackedByteArray([0]), "running, his body holds no one")
+	assert_eq(SoldierTouch.marks(foe), PackedByteArray([0]), "running, his body holds no one")
 	router._sim_flight_dir[0] = Vector2.ZERO
 	router._sim_soldier_hp[0] = 0.0
 	SoldierTouch.mark([router, foe])
-	assert_eq(router._sim_touching_foe, PackedByteArray([0]), "a dead man touches no one")
+	assert_eq(SoldierTouch.marks(router), PackedByteArray([0]), "a dead man touches no one")
 
 
 func test_touch_files_a_man_just_routed_as_a_runner() -> void:
@@ -286,7 +286,7 @@ func test_touch_files_a_man_just_routed_as_a_runner() -> void:
 	assert_true(router._sim_flight_dir.is_empty(), "setup: he has chosen no way yet")
 	var foe := _unit(1, AT + Vector2(router.soldier_body_radius(), 0))   # beside him, not in his way
 	SoldierTouch.mark([router, foe])
-	assert_eq(foe._sim_touching_foe, PackedByteArray([0]),
+	assert_eq(SoldierTouch.marks(foe), PackedByteArray([0]),
 			"running for his refuge, as he will this step, his body holds no one")
 
 

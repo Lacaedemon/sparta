@@ -73,6 +73,7 @@ const EXCLUDED := {
 	"_front_profile": CACHE,
 	"_engaged_indices_cache": CACHE,
 	"_sim_touching_foe": CACHE,   # refilled by SoldierTouch each tick before the bodies read it
+	"_touch_look": CACHE,   # refilled by SoldierTouch with the marks above
 	"_sim_in_reach": CACHE,   # filled by ManContact.mark before the units act, read that frame only
 	"_contact_routed": CACHE,   # likewise, set by ManContact.mark as the units begin to act
 	"_holds_rout": CACHE,   # likewise
