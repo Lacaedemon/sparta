@@ -10,7 +10,7 @@ const SPACING := 9.0
 ## far past any reshape window, so a window anchored to the stamp has expired by then.
 const LATE_TICKS := [0, 60, 6000, 6060, 6120]
 ## The men read wrong when the front-left four by four of an eight-by-eight block stand turned a
-## quarter turn round in place (#2012): the quarter's edge men.
+## quarter turn round in place: the quarter's edge men.
 const QUARTER_TURN_READ := 13
 ## The same quarter turned a quarter turn the other way: men 24-26 (its back rank, files 0-2) and
 ## 32-35 (the rank behind it, files 0-3), measured, the same set whichever way the front faces.
