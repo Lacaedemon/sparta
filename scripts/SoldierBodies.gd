@@ -266,14 +266,18 @@ static func step(unit: Unit, delta: float) -> void:
 	# A rallied man still pulling up (pull_up) and a rider riding a router down
 	# (SoldierPursuitStep) each face the way he moves, set as he is stepped below.
 	SoldierTakeUp.look_round(unit, n)
+	# No man chases unless the unit is pursuing (the look round above clears a non-rider's chase),
+	# and none pulls up while no man of it does, so the per-man asks below wait on these.
 	var pursuing: bool = SoldierPursuitStep.is_pursuing(unit)
+	var pulling: bool = not unit._sim_pulling_up.is_empty()
 	if not unit._per_soldier_facing and not routing:
 		var own: PackedVector2Array = unit._sim_soldier_facing
 		unit._sim_soldier_facing = unit.soldier_world_facings(n)
 		# Each keeps his own facing until his step turns it, so a man stopped dead keeps it.
-		for i in range(mini(n, own.size())):
-			if SoldierPursuitStep.chasing(unit, i) or unit.pulling_up(i):
-				unit._sim_soldier_facing[i] = own[i]
+		if pursuing or pulling:
+			for i in range(mini(n, own.size())):
+				if SoldierPursuitStep.chasing(unit, i) or unit.pulling_up(i):
+					unit._sim_soldier_facing[i] = own[i]
 	# A felled body rises on its own: decay its prone timer toward 0 each tick. Stamina
 	# follows the regiment's pace during the same pass (Unit.stamina_flow_per_s: regen at
 	# rest, neutral at a walk, a drain at a jog or sprint -- one reading per regiment per
@@ -286,7 +290,7 @@ static func step(unit: Unit, delta: float) -> void:
 		var was_prone: bool = unit._sim_prone[p] > 0.0
 		unit._sim_prone[p] = maxf(0.0, unit._sim_prone[p] - delta)
 		var just_rose: bool = was_prone and unit._sim_prone[p] == 0.0
-		var own_pace: bool = routing or unit.pulling_up(p) \
+		var own_pace: bool = routing or (pulling and unit.pulling_up(p)) \
 				or (pursuing and SoldierPursuitStep.chasing(unit, p))
 		var flow: float = unit.man_stamina_flow_per_s(p) * delta if own_pace else stamina_flow
 		unit._sim_soldier_stamina[p] = clampf(
@@ -308,7 +312,6 @@ static func step(unit: Unit, delta: float) -> void:
 	# man of the unit stood when the step began, and his new place is written after the slotted
 	# step (SoldierFreeSteps), so no man reads another's step of the same tick, and the terrain
 	# backstop at the end covers every man.
-	var pulling: bool = not unit._sim_pulling_up.is_empty()
 	var free: Array[PackedVector2Array] = []
 	if pulling or pursuing:
 		var free_t0: int = Time.get_ticks_usec()
