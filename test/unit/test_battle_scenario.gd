@@ -20,7 +20,8 @@ func test_scenario_spawns_exactly_its_units_with_types_positions_and_overrides()
 			"facing": [1, 0], "disciplined": false, "training": 0.2,
 			"walk_advance": false, "reform_before_move": false, "file_major_reform": false,
 			"ammo": 5, "under_fire_morale_floor": 45.0,
-			"missile_range": 220.0, "missile_launch_angle": 0.5},
+			"missile_range": 220.0, "missile_launch_angle": 0.5,
+			"relational_keeping": true, "guide_path": [[500, 300], [520, 330]]},
 		# A plain enemy cavalry unit: no facing override, so it takes the team-1 default (up),
 		# and no disciplined override, so it takes Unit's own default (true).
 		{"team": 1, "type": "Cavalry", "x": 500, "y": 750},
@@ -78,6 +79,9 @@ func test_scenario_spawns_exactly_its_units_with_types_positions_and_overrides()
 		"the missile_range override sets missile_range")
 	assert_almost_eq(spear.missile_launch_angle, 0.5, 0.001,
 		"the missile_launch_angle override sets missile_launch_angle")
+	assert_true(spear.relational_keeping, "relational_keeping:true opts the unit into keeping on its men")
+	assert_eq(spear.guide_path, PackedVector2Array([Vector2(500, 300), Vector2(520, 330)]),
+		"guide_path's [x, y] points become the path the guide walks")
 	assert_almost_eq(UnitCombat._volley_angle(spear, team1[0]), 0.5, 0.001,
 		"a unit with missile_launch_angle override fires at that angle")
 

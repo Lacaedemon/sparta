@@ -487,6 +487,33 @@ var _far_tier_casualty_carry: float = 0.0
 # change rides the replay command stream so playback reproduces it. Honoured and
 # clamped to [1, max_soldiers] in UnitFormation.frontage.
 var frontage_override: int = 0
+## Whether the men keep formation on each other (SoldierKeeping) rather than on slots laid out
+## from `position`: each man covers the man ahead of him in his file and dresses on the man to
+## his right in his rank, and the right-hand file leader, the guide, walks guide_path (the guide is
+## the sim's own modelling, SoldierKeepingPlan). Off by default; read by keeps_relationally().
+var relational_keeping: bool = false
+## The points the guide walks in turn while the men keep relationally (SoldierKeepingGuide.step).
+## He halts on the last; with none he stands. SoldierBodies.step drops each point he has passed.
+var guide_path: PackedVector2Array = PackedVector2Array()
+## The guide's gait (wu/s) along guide_path; negative walks him at walk_speed.
+var guide_gait: float = -1.0
+## The file whose leader is the guide while the men keep relationally; -1 for the right-hand
+## file. When the guide falls the role passes to the leader of the next file to his left
+## (SoldierKeepingGuide.pass_on), and the files to the guide's right dress on their left.
+var keep_guide_file: int = -1
+## keep_close_rate's default (1/s).
+const KEEP_CLOSE_RATE := 2.0
+## The rate (1/s) at which a man keeping on his men closes his offset from his place: he walks
+## toward it at this rate times the offset, under his arrival ceiling. At 2/s he takes up most of
+## a pace's offset in about a second. A man who did not close at all would never recover a
+## shove, so a rate at or below zero, infinite or not a number is refused (with a warning) and the last
+## rate kept.
+var keep_close_rate: float = KEEP_CLOSE_RATE:
+	set(value):
+		if not (value > 0.0) or not is_finite(value):
+			push_warning("keep_close_rate must be positive; keeping %.3f" % keep_close_rate)
+			return
+		keep_close_rate = value
 # Lateral (local X) shift applied on top of the centred formation grid, so an
 # anchored (asymmetric) explicatio/duplicatio can hold one flank's edge fixed
 # while the opposite flank grows or shrinks (UnitFormation.anchor_shift). 0.0 is
@@ -6905,6 +6932,37 @@ func follow_line_width() -> float:
 	return minf(file_pitch_wu(), 2.0 * soldier_body_radius())
 
 
+## Whether `count` men step on SoldierKeeping this tick: relational_keeping is on, the block keeps
+## files and ranks (file-major, not squared) for every man, and no explicatio has its own plan.
+## A drill turn or a wheel (is_maneuver_turning) turns the men's facings under them, so the slot
+## grid still runs it until the men take their facings from each other; and after an about-face
+## (_formation_mirror_x) or while the grid is folded off the men's front (grid_fold: a quarter-turn
+## in place, or the lag a resquaring grid unwinds, which can hold up to a quarter-turn) the files
+## no longer run left to right across the men's front, so the grid keeps them, as it does for the
+## explicatio (explicatio_undoable).
+func keeps_relationally(count: int) -> bool:
+	return relational_keeping and count > 0 and _effective_file_major_reform() and not in_square() \
+			and not explicatio_drill_active() and not is_maneuver_turning() \
+			and not _formation_mirror_x and cos(grid_fold()) >= 1.0 - 1e-6 \
+			and _sim_soldier_file.size() >= count \
+			and (_sim_soldier_rank.size() >= count or _sim_soldier_rank.is_empty()) \
+			and _sim_soldier_pos.size() >= count and _sim_body_vel.size() >= count \
+			and _sim_soldier_facing.size() >= count
+
+
+## Each of the first `count` men's rank in his file: the dealt rank, or, where none is stored,
+## his depth in his file in array order (SoldierKeepingPlan.ranks_in_index_order).
+func soldier_ranks(count: int) -> PackedInt32Array:
+	if _sim_soldier_rank.size() >= count:
+		return _sim_soldier_rank.slice(0, count)
+	return SoldierKeepingPlan.ranks_in_index_order(_sim_soldier_file.slice(0, count))
+
+
+## The guide's gait along guide_path (wu/s): guide_gait, or walk_speed while that is negative.
+func guide_speed() -> float:
+	return guide_gait if guide_gait >= 0.0 else walk_speed
+
+
 ## Advance an explicatio drill under way, before the bodies step. Each man who is still
 ## following takes his place, and stops following for good, once he stands within
 ## REFORM_SETTLE_EPS of it and the man he dresses on stands at rest (or he follows nobody), read
@@ -8066,6 +8124,8 @@ func _ensure_file_assignment(count: int, files: int) -> bool:
 	# melee -- the target-slot churn this sim has been bitten by before, and it measurably
 	# worsens the residual melee-lock swirl.
 	var reshaped: bool = _file_assignment_files != files
+	if reshaped:
+		keep_guide_file = -1   # the files are new, so the guide is the new right-hand file's leader
 	var live := _slot_frame_positions(count) if reshaped else PackedVector2Array()
 	var dealt: bool = false
 	_sim_soldier_role = PackedByteArray()   # the roles belonged to the files an explicatio dealt
@@ -9398,6 +9458,8 @@ func _bake_formation_mirror() -> void:
 	if _file_assignment_files > 0 and _sim_soldier_file.size() == count:
 		for i in range(count):
 			_sim_soldier_file[i] = _file_assignment_files - 1 - _sim_soldier_file[i]
+		if keep_guide_file >= 0:   # the guide's file is relabelled with him
+			keep_guide_file = _file_assignment_files - 1 - keep_guide_file
 		note_file_assignment_changed()
 	# Relabelled by its own length, like the row pairing below: a pairing a regiment-path loss
 	# has left longer than the headcount is closed up from its cells on the next query
@@ -12885,6 +12947,9 @@ func to_snapshot_dict() -> Dictionary:
 		"order_response_delay": order_response_delay,
 		"atomic_response_delay": atomic_response_delay,
 		"training": training, "disciplined": disciplined,
+		"relational_keeping": relational_keeping, "guide_path": guide_path.duplicate(),
+		"guide_gait": guide_gait, "keep_close_rate": keep_close_rate,
+		"keep_guide_file": keep_guide_file,
 		"field_bounds": field_bounds, "retreat_bounds": retreat_bounds,
 		"separation_radius": separation_radius,
 		"base_separation_radius": _base_separation_radius,
@@ -13155,6 +13220,12 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	sight_range = float(d.get("sight_range", DEFAULT_SIGHT_SCALE * sight_multiplier()))
 	training = float(d["training"])
 	disciplined = bool(d["disciplined"])
+	# Defaulted: a snapshot written before relational keeping existed keeps to the slots.
+	relational_keeping = bool(d.get("relational_keeping", false))
+	guide_path = PackedVector2Array(d.get("guide_path", PackedVector2Array()))
+	guide_gait = float(d.get("guide_gait", -1.0))
+	keep_close_rate = float(d.get("keep_close_rate", KEEP_CLOSE_RATE))
+	keep_guide_file = int(d.get("keep_guide_file", -1))
 	field_bounds = d["field_bounds"]
 	retreat_bounds = d["retreat_bounds"]
 	separation_radius = float(d["separation_radius"])

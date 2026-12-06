@@ -1,0 +1,93 @@
+class_name SoldierKeeping
+extends RefCounted
+## Relational formation keeping: each man of a block keeps his station on men he can see, not on
+## a slot laid out from the unit's position. SoldierKeepingPlan says whom he keeps on; here is
+## where that puts him. His place is set in the frame of the man he keeps on: across that man's
+## front he covers his leader, or stands his intervals from his dressing man, away from the guide;
+## along it he stands level with his dressing man, or, with nobody toward the guide, a rank pitch
+## behind his leader for each rank between them. The intervals are the ones the order sets (Asclepiodotus 4).
+## Every input is read as the men stood when the tick began, so no man reads another's step of
+## the same tick. The guide walks his own path (SoldierKeepingGuide).
+
+const NONE := SoldierKeepingPlan.NONE
+
+
+## Each man's place under `keeping` (SoldierKeepingPlan.plan's result), index-aligned with
+## `bodies`: `bodies`, `facings`, `files` and `ranks` are the men as they stood when the tick
+## began; `file_pitch` and `rank_pitch` the intervals between files and ranks. The guide, and a
+## man whose kept man has no facing, stand where they are. Passed the men's velocities with zero
+## pitches, it gives the velocity each place moves at, axis by axis. Arrays that do not line up
+## give an empty result.
+static func places(bodies: PackedVector2Array, facings: PackedVector2Array,
+		files: PackedInt32Array, ranks: PackedInt32Array, keeping: Dictionary,
+		file_pitch: float, rank_pitch: float) -> PackedVector2Array:
+	var n: int = bodies.size()
+	var leaders: PackedInt32Array = keeping.get("leaders", PackedInt32Array())
+	var dressers: PackedInt32Array = keeping.get("dressers", PackedInt32Array())
+	var out := PackedVector2Array()
+	if facings.size() < n or files.size() != n or ranks.size() != n or leaders.size() != n \
+			or dressers.size() != n:
+		return out
+	out.resize(n)
+	for i in range(n):
+		var ref: int = SoldierKeepingPlan.keeps_on(i, leaders, dressers)
+		if ref == NONE or facings[ref].is_zero_approx():
+			out[i] = bodies[i]
+			continue
+		var front: Vector2 = facings[ref].normalized()
+		var right: Vector2 = SoldierFollow.right_of(front)
+		var lead: int = leaders[i]
+		var dress: int = dressers[i]
+		# Across the front: cover the man ahead, or stand the intervals from the dressing man.
+		var across: Vector2 = bodies[lead] if lead != NONE \
+				else bodies[dress] - right * float(files[dress] - files[i]) * file_pitch
+		# Along it: level with the dressing man, or a rank pitch a rank behind the man ahead.
+		var depth: Vector2 = bodies[dress] - front * float(ranks[i] - ranks[dress]) * rank_pitch \
+				if dress != NONE \
+				else bodies[lead] - front * float(ranks[i] - ranks[lead]) * rank_pitch
+		out[i] = right * across.dot(right) + front * depth.dot(front)
+	return out
+
+
+## This tick's keeping for `unit`'s first `n` men (Unit.keeps_relationally), read from where
+## they stood and how they moved when the tick began, without changing the unit: the plan's
+## "leaders", "dressers" and "guide"; "followers", the man behind each in his file (NONE for the
+## last); "bodies" and "vels"; "places", the guide's being his mark (SoldierKeepingGuide.step),
+## or where he stands with no path; "carried", the velocity
+## each man's place moves at (zero for a man who stands); and "passed", how many points of
+## guide_path the guide has passed. Nothing here reads unit.position or the slot grid.
+static func targets(unit: Unit, n: int) -> Dictionary:
+	var files: PackedInt32Array = unit._sim_soldier_file.slice(0, n)
+	var ranks: PackedInt32Array = unit.soldier_ranks(n)
+	var keeping: Dictionary = SoldierKeepingPlan.plan(files, ranks, unit.keep_guide_file)
+	var bodies: PackedVector2Array = unit._sim_soldier_pos.slice(0, n)
+	var vels: PackedVector2Array = unit._sim_body_vel.slice(0, n)
+	var facings: PackedVector2Array = unit._sim_soldier_facing.slice(0, n)
+	var leaders: PackedInt32Array = keeping["leaders"]
+	var followers := PackedInt32Array()
+	followers.resize(n)
+	followers.fill(NONE)
+	for i in range(leaders.size()):
+		if leaders[i] != NONE:
+			followers[leaders[i]] = i
+	var out: PackedVector2Array = places(bodies, facings, files, ranks, keeping,
+			unit.file_pitch_wu(), unit.rank_pitch_wu())
+	var carried: PackedVector2Array = places(vels, facings, files, ranks, keeping, 0.0, 0.0)
+	for i in range(carried.size()):
+		var ref: int = SoldierKeepingPlan.keeps_on(i, leaders, keeping["dressers"])
+		if ref == NONE or facings[ref].is_zero_approx():
+			carried[i] = Vector2.ZERO
+	var guide: int = keeping["guide"]
+	var passed: int = 0
+	if guide != NONE and out.size() == n:
+		var step: Dictionary = SoldierKeepingGuide.step(bodies[guide], unit.guide_path,
+				2.0 * unit.soldier_body_radius())
+		passed = step["passed"]
+		out[guide] = step["mark"]
+	keeping["followers"] = followers
+	keeping["bodies"] = bodies
+	keeping["vels"] = vels
+	keeping["places"] = out
+	keeping["carried"] = carried
+	keeping["passed"] = passed
+	return keeping
