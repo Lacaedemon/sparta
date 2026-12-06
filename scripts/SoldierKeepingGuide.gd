@@ -24,8 +24,11 @@ static func step(pos: Vector2, path: PackedVector2Array, reach: float) -> Dictio
 
 ## Whether `unit`'s guide has walked his route (Unit.guide_route): he stands within one tick's
 ## step at his gait of its last point, moving no faster than one tick of his body's acceleration
-## can stop. With no guide or no route there is nothing to walk.
+## can stop. With no guide or no route there is nothing to walk; a march order that has not yet
+## reached the men (order_response_delay) is still to walk, whatever state the unit is in.
 static func arrived(unit: Unit, delta: float) -> bool:
+	if unit.marches_on_guide() and unit._order_response_timer > 0.0:
+		return false
 	var n: int = mini(unit.soldiers, unit._sim_soldier_pos.size())
 	var guide: int = SoldierKeepingPlan.plan(unit._sim_soldier_file.slice(0, n), unit.soldier_ranks(n),
 			unit.keep_guide_file)["guide"]

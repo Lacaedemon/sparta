@@ -2254,6 +2254,10 @@ func _physics_process(delta: float) -> void:
 ## The idle coast-to-stop _physics_process runs every non-routing tick (see the comment at
 ## its call site for why it runs when it does).
 func _tick_idle_coast(delta: float) -> void:
+	# A block keeping on its men has no momentum of its own to coast on: its `position` and speed
+	# are read off the men (SoldierBodies.couple).
+	if keeps_relationally(mini(soldiers, _sim_soldier_pos.size())):
+		return
 	if not _moved_last_frame and state != State.FIGHTING \
 			and not _held_march_continues_travel():
 		var travel_dir: Vector2 = _approach_velocity.normalized() \
@@ -6946,11 +6950,12 @@ func follow_line_width() -> float:
 ## (_formation_mirror_x) or while the grid is folded off the men's front (grid_fold: a quarter-turn
 ## in place, or the lag a resquaring grid unwinds, which can hold up to a quarter-turn) the files
 ## no longer run left to right across the men's front, so the grid keeps them, as it does for the
-## explicatio (explicatio_undoable). A block closing with an enemy, or marching on any order but
-## a plain march its guide walks (marches_on_guide), is moved by that order on the slot grid.
+## explicatio (explicatio_undoable). The men keep on each other only on a march their guide walks
+## (marches_on_guide) or while the block stands unordered (stands_unordered); under any other
+## order, in a fight, or on any move of the unit's own (a support, a chase, a skirmisher's kiting,
+## a withdrawal), that order moves the block on the slot grid.
 func keeps_relationally(count: int) -> bool:
-	return relational_keeping and count > 0 and target_enemy == null \
-			and (not has_move_target or marches_on_guide()) \
+	return relational_keeping and count > 0 and (marches_on_guide() or stands_unordered()) \
 			and _effective_file_major_reform() and not in_square() \
 			and not explicatio_drill_active() and not is_maneuver_turning() \
 			and not _formation_mirror_x and cos(grid_fold()) >= 1.0 - 1e-6 \
@@ -6969,24 +6974,48 @@ func soldier_ranks(count: int) -> PackedInt32Array:
 
 
 ## Whether the march under way is one a keeping block's guide walks: a plain MOVE order, not one
-## done in phases (a rear move's turn, a reform hold), with no facing to take up on arrival and no
-## enemy to close with. The order goes to the guide (guide_route) and the men follow him.
+## done in phases (a rear move's turn, a reform hold), with no facing to take up on arrival or to
+## hold on the way (a side-step, a back-step), no enemy to close with or friend to support, not a
+## fighting withdrawal's peel, and in a stance that only marches (the default, hold or brace: a
+## march to contact, a chase or a skirmisher's march acts on the enemy it meets). The order goes
+## to the guide (guide_route) and the men follow him.
 func marches_on_guide() -> bool:
-	return has_move_target and target_enemy == null and deploy_facing == Vector2.ZERO \
+	return has_move_target and target_enemy == null and support_target == null \
+			and deploy_facing == Vector2.ZERO and ordered_facing == Vector2.ZERO \
+			and not _withdrawal_peeling \
+			and (order_mode == 0 or order_mode == ORDER_HOLD or order_mode == ORDER_BRACE) \
 			and current_order != null and current_order.type == Order.Type.MOVE \
 			and current_order.children.is_empty() and current_order.phase == Order.Phase.NONE
+
+
+## Whether the block stands with no order and nothing of its own to do: idle, with no march, no
+## enemy and no friend to support, and no order but a plain march just walked (it retires on the
+## next tick, _update_current_order). Its men then keep on each other, the guide walking
+## guide_path if he has one.
+func stands_unordered() -> bool:
+	return state == State.IDLE and not has_move_target and target_enemy == null \
+			and support_target == null and (current_order == null \
+			or (current_order.type == Order.Type.MOVE and current_order.children.is_empty() \
+			and current_order.phase == Order.Phase.NONE))
 
 
 ## The points the guide (man `guide`) walks: on a march (marches_on_guide), his own post in the
 ## block laid at the order's destination with the front unchanged, where the order's geometry puts
 ## the right-hand file leader; otherwise guide_path. Until the order has reached the men
-## (order_response_delay) he stands where he is. Only the guide reads it; every other man keeps on
-## the men he sees.
+## (order_response_delay) he carries on as he was: his mark lies on his own heading, as far as his
+## pace takes him over that delay and then pulls him up at his body's acceleration, so he never
+## brakes for it; a standing guide stands. Only the guide reads it; every other man keeps on the
+## men he sees.
 func guide_route(guide: int) -> PackedVector2Array:
 	if not marches_on_guide():
 		return guide_path
 	if _order_response_timer > 0.0:
-		return PackedVector2Array()
+		if guide < 0 or guide >= mini(_sim_soldier_pos.size(), _sim_body_vel.size()):
+			return PackedVector2Array()
+		var vel: Vector2 = _sim_body_vel[guide]
+		var stop: float = vel.length_squared() / (2.0 * maxf(accel, SoldierBodies.BODY_ACCEL_FLOOR))
+		return PackedVector2Array([_sim_soldier_pos[guide] + vel * order_response_delay
+				+ vel.normalized() * stop])
 	var local: PackedVector2Array = formation_slots(mini(soldiers, _sim_soldier_pos.size()), false,
 			false)
 	if guide < 0 or guide >= local.size():

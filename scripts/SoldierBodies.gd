@@ -405,8 +405,7 @@ static func step(unit: Unit, delta: float) -> void:
 			else SoldierKeepingPlan.NONE
 	if keeps:
 		# The guide drops the points of his path he has passed, unless he is in the fight.
-		if keep_guide >= 0 and is_engaged[keep_guide] == 0 and int(keeping["passed"]) > 0 \
-				and not unit.marches_on_guide():
+		if keep_guide >= 0 and is_engaged[keep_guide] == 0 and int(keeping["passed"]) > 0:
 			unit.guide_path = unit.guide_path.slice(int(keeping["passed"]))
 		var keep_places: PackedVector2Array = keeping["places"]
 		for i in range(n):
@@ -1473,7 +1472,7 @@ static func couple(unit: Unit, delta: float) -> void:
 	# grid laid on them (Unit.explicatio_grid_position), read each tick and never fed back to them,
 	# so the grid lies on the men if the slots take over (a turn, a fight).
 	if unit.keeps_relationally(n):
-		_read_keeper_off_men(unit, delta)
+		_read_keeper_off_men(unit, n)
 		return
 	# During a wheel the maneuver authoritatively slides `position` along the hinge arc while the
 	# bodies arrive onto the swinging slots a few frames behind. Their centroid therefore lags the
@@ -1564,15 +1563,19 @@ static func couple(unit: Unit, delta: float) -> void:
 
 
 ## A keeping block's readout of its men: `position` the slot grid laid on them, and its march
-## velocity (_approach_velocity, _current_speed, _body_follow_vel) that reading's motion this tick.
-static func _read_keeper_off_men(unit: Unit, delta: float) -> void:
+## velocity (_approach_velocity, _current_speed, _body_follow_vel) the men's own mean velocity, which
+## is how that grid moves while they stand fast. It is not the step from the last `position`, which
+## on the first tick after the slot grid ran would count that grid's lag on the men as speed.
+static func _read_keeper_off_men(unit: Unit, n: int) -> void:
 	unit._step_slots_for_couple_valid = false
-	var at: Vector2 = unit.explicatio_grid_position()
-	var vel: Vector2 = (at - unit.position) / delta if delta > 0.0 else Vector2.ZERO
+	var vel := Vector2.ZERO
+	for i in range(n):
+		vel += unit._sim_body_vel[i]
+	vel /= float(n)
 	unit._body_follow_vel = vel
 	unit._approach_velocity = vel
 	unit._current_speed = vel.length()
-	unit.position = at
+	unit.position = unit.explicatio_grid_position()
 
 
 ## A routed unit's readout of its `n` men: `position` their centroid, `facing` the sum of their

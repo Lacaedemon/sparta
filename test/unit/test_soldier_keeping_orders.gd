@@ -36,7 +36,8 @@ func _order(u: Unit, dest: Vector2, gait: int = -1) -> void:
 
 
 func _guide(u: Unit) -> int:
-	return SoldierKeepingPlan.plan(u._sim_soldier_file.slice(0, 32), u.soldier_ranks(32))["guide"]
+	var n: int = u.soldiers
+	return SoldierKeepingPlan.plan(u._sim_soldier_file.slice(0, n), u.soldier_ranks(n), u.keep_guide_file)["guide"]
 
 
 ## Marches `u` on its order for MARCH_STEPS ticks and reads the march: whether the men kept on each
@@ -48,13 +49,13 @@ func _march(u: Unit) -> Dictionary:
 	for s in range(MARCH_STEPS):
 		u._physics_process(DT)
 		if u.has_move_target:
-			out["kept"] = out["kept"] and u.keeps_relationally(32)
+			out["kept"] = out["kept"] and u.keeps_relationally(u.soldiers)
 		elif out["ended"] < 0:
 			out["ended"] = s
 		SoldierBodies.step(u, DT)
 		SoldierBodies.couple(u, DT)
 		out["readout"] = maxf(out["readout"], u.position.distance_to(u.explicatio_grid_position()))
-		for i in range(32):
+		for i in range(u.soldiers):
 			var key: String = "guide_peak" if i == guide else "peak"
 			out[key] = maxf(out[key], u._sim_body_vel[i].length())
 	return out
@@ -62,10 +63,10 @@ func _march(u: Unit) -> Dictionary:
 
 ## The block stands on the order's destination in shape, every man at rest on his place.
 func _check_halted(u: Unit, dest: Vector2, what: String) -> void:
-	var places: PackedVector2Array = SoldierKeeping.targets(u, 32)["places"]
+	var places: PackedVector2Array = SoldierKeeping.targets(u, u.soldiers)["places"]
 	var off: float = 0.0
 	var fastest: float = 0.0
-	for i in range(32):
+	for i in range(u.soldiers):
 		off = maxf(off, u._sim_soldier_pos[i].distance_to(places[i]))
 		fastest = maxf(fastest, u._sim_body_vel[i].length())
 	assert_true(off < SHAPE_TOL, "%s: the block stands in shape (worst %.3f wu off)" % [what, off])
@@ -136,25 +137,150 @@ func test_the_guide_stands_until_the_order_reaches_the_men() -> void:
 	assert_true(u._sim_soldier_pos[guide].y > start.y + 1.0, "and walks once it has come")
 
 
-func test_only_a_plain_march_goes_to_the_guide() -> void:
-	var u := _block(4)
+func _tick(u: Unit, steps: int) -> void:
+	for _s in range(steps):
+		u._physics_process(DT)
+		SoldierBodies.step(u, DT)
+		SoldierBodies.couple(u, DT)
+
+
+func test_a_march_given_in_a_fight_waits_for_the_men_and_is_walked() -> void:
+	# A fighting unit is not frozen through the response delay (_think), so the march branch runs
+	# while the order is still on its way: the guide, carrying on as he stood, must not read as
+	# having walked the march.
+	var u := _block(6)
+	var dest: Vector2 = u.position + Vector2(0.0, 150.0)
+	_order(u, dest)
+	u.state = Unit.State.FIGHTING
+	u.start_order_response()
+	var m: Dictionary = _march(u)
+	assert_true(m["kept"] and m["ended"] > int(u.order_response_delay / DT),
+			"the march outlasts the response delay (ended tick %d)" % m["ended"])
+	_check_halted(u, dest, "from a fight")
+
+
+func test_a_new_march_mid_walk_reaches_the_guide_after_the_delay() -> void:
+	var u := _block(7)
 	_order(u, u.position + Vector2(0.0, 150.0))
-	assert_true(u.keeps_relationally(32) and u.marches_on_guide(), "setup: a plain march")
-	u.current_order.phase = Order.Phase.REFORM
-	assert_false(u.keeps_relationally(32), "a march in phases moves on the slot grid")
-	u.current_order.phase = Order.Phase.NONE
+	_tick(u, 120)
+	var guide: int = _guide(u)
+	var walking: Vector2 = u._sim_body_vel[guide]
+	var dest: Vector2 = u.position + Vector2(40.0, 90.0)
+	_order(u, dest)
+	u.start_order_response()
+	# Until the new order reaches him he carries on as he was: same heading, same pace.
+	_tick(u, int(u.order_response_delay / DT) - 1)
+	var waiting: Vector2 = u._sim_body_vel[guide]
+	assert_true(walking.length() > 1.0 and waiting.distance_to(walking) < 0.1 * walking.length(),
+			"the guide walks on while the new order is on its way (%s from %s)" % [waiting, walking])
+	assert_true(_march(u)["ended"] > 0, "then walks the new march")
+	_check_halted(u, dest, "the new march")
+
+
+func test_a_cancelled_march_leaves_the_guide_standing() -> void:
+	var u := _block(8)
+	_order(u, u.position + Vector2(0.0, 150.0))
+	u.orders.append(u.current_order)
+	_tick(u, 120)
+	u.cancel_order_at(0)
+	_tick(u, 240)
+	var fastest: float = 0.0
+	for i in range(u.soldiers):
+		fastest = maxf(fastest, u._sim_body_vel[i].length())
+	assert_true(u.keeps_relationally(u.soldiers), "the men keep on each other with no order")
+	assert_true(fastest < 0.5, "and stand once the guide does (fastest %.3f wu/s)" % fastest)
+	assert_true(u.position.y < 200.0 + 150.0 - 18.0, "short of the cancelled destination")
+
+
+func test_a_guide_falling_mid_march_hands_the_order_to_the_next_file_leader() -> void:
+	var u := _block(9)
+	var dest: Vector2 = u.position + Vector2(0.0, 150.0)
+	_order(u, dest)
+	_tick(u, 120)
+	var old_file: int = u._sim_soldier_file[_guide(u)]
+	u._sim_soldier_hp[_guide(u)] = 0.0
+	SoldierKeepingGuide.pass_on(u)
+	SoldierMelee.reap(u, null)
+	assert_eq(u.soldiers, 31, "setup: the guide fell")
+	assert_ne(u._sim_soldier_file[_guide(u)], old_file, "the next file's leader is guide")
+	var m: Dictionary = _march(u)
+	assert_true(m["kept"] and m["ended"] > 0, "he walks the march to its end")
+	_check_halted(u, dest, "after the guide fell")
+
+
+func test_the_readout_counts_only_the_men_s_own_motion() -> void:
+	# A block whose slot grid lagged its men (the drift law) and then keeps on them: the readout
+	# jumps `position` onto the men, but they stand, so the block's speed reads zero.
+	var u := _block(10)
+	u.position += Vector2(3.0, 0.0)
+	SoldierBodies.couple(u, DT)
+	assert_true(u.position.distance_to(u.explicatio_grid_position()) < 0.001, "setup: read off the men")
+	assert_true(u._current_speed < 0.01 and u._approach_velocity.length() < 0.01,
+			"the jump onto the men is no speed (%.2f wu/s)" % u._current_speed)
+
+
+func test_a_move_of_the_unit_s_own_moves_the_block_on_the_slot_grid() -> void:
+	# An advance on sight, a skirmisher's kiting, a chase or a charge's peel-back move the unit by
+	# _move_to with no order and no march: the block then runs on the slot grid, and its men are
+	# not read back onto where they stood.
+	var u := _block(11)
+	var start: Vector2 = u.position
+	for _s in range(60):
+		u._move_to(start + Vector2(0.0, 100.0), DT, true)
+		assert_false(u.keeps_relationally(32), "the move is on the slot grid")
+		SoldierBodies.step(u, DT)
+		SoldierBodies.couple(u, DT)
+	assert_true(u.position.y > start.y + 10.0, "and the block moves (%.2f wu)" % (u.position.y - start.y))
+
+
+func test_a_keeping_block_does_not_coast() -> void:
+	var u := _block(12)
+	u._current_speed = 20.0
+	u._approach_velocity = Vector2(0.0, 20.0)
+	var at: Vector2 = u.position
+	u._tick_idle_coast(DT)
+	assert_eq(u.position, at, "its position is read off the men, not coasted")
+
+
+func test_only_a_plain_march_or_a_block_standing_unordered_keeps() -> void:
+	var u := _block(4)
+	assert_true(u.keeps_relationally(32) and u.stands_unordered(), "a block with no order keeps")
+	_order(u, u.position + Vector2(0.0, 150.0))
+	assert_true(u.keeps_relationally(32) and u.marches_on_guide(), "as does a plain march")
 	var march: Order = u.current_order
-	u.current_order = Order.new_about_face()
-	assert_false(u.keeps_relationally(32), "as does any order but a march")
-	u.current_order = march
+	u.ordered_facing = u.facing
+	assert_false(u.keeps_relationally(32), "a side-step or back-step holds its facing on the grid")
+	u.ordered_facing = Vector2.ZERO
 	u.deploy_facing = Vector2.RIGHT
-	assert_false(u.keeps_relationally(32), "so does one with a facing to take up on arrival")
+	assert_false(u.keeps_relationally(32), "as does a march with a facing to take up on arrival")
 	u.deploy_facing = Vector2.ZERO
+	u._withdrawal_peeling = true
+	assert_false(u.keeps_relationally(32), "and a fighting withdrawal's peel")
+	u._withdrawal_peeling = false
+	for mode in [Unit.ORDER_MARCH_TO_CONTACT, Unit.ORDER_CHASE, Unit.ORDER_SKIRMISH]:
+		u.order_mode = mode
+		assert_false(u.keeps_relationally(32), "a march in stance %d acts on what it meets" % mode)
+	u.order_mode = Unit.ORDER_HOLD
+	assert_true(u.keeps_relationally(32), "a march in hold stance goes to the guide")
+	u.order_mode = 0
 	var enemy: Unit = Unit.new()
 	add_child_autofree(enemy)
 	u.target_enemy = enemy
-	assert_false(u.keeps_relationally(32), "and one closing with an enemy")
+	assert_false(u.keeps_relationally(32), "a block closing with an enemy is on the grid")
 	u.target_enemy = null
+	# A reform before the march: the order holds a reform leaf and the march, with no march yet.
 	u.has_move_target = false
-	assert_true(u.keeps_relationally(32), "with no order at all the men keep on each other")
+	u.state = Unit.State.IDLE
+	u.current_order = Order.new_combo([Order.new_about_face(), march] as Array[Order])
+	assert_false(u.keeps_relationally(32), "an order in steps runs on the grid")
+	u.current_order = Order.new_support(99)
+	u.support_target = enemy
+	assert_false(u.keeps_relationally(32), "as does a support order")
+	u.current_order = null
+	assert_false(u.keeps_relationally(32), "and a friend to support with no order")
+	u.support_target = null
+	u.state = Unit.State.FIGHTING
+	assert_false(u.keeps_relationally(32), "and a fight")
+	u.state = Unit.State.IDLE
+	assert_true(u.keeps_relationally(32), "a block standing with nothing to do keeps again")
 	assert_eq(u.guide_route(_guide(u)), u.guide_path, "and the guide walks his own path")
