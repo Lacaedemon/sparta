@@ -7,8 +7,8 @@ extends GutTest
 ## bounds: no man outruns the guide; once the guide halts none steps back faster than the guide
 ## settles on his mark plus one tick of body acceleration (the most a bounded-acceleration body can
 ## carry past a desired velocity of zero); none overshoots his final place by more than one tick of
-## the guide's march (the one-tick lag); no two men overlap on any step (the 32-man runs); and the
-## block stands in shape at the end.
+## the guide's march (the one-tick lag); no two men overlap on any step (runs of up to 32 men); and
+## the block stands still and in shape at the end.
 
 const DT := 1.0 / 60.0
 const NONE := SoldierKeepingPlan.NONE
@@ -63,7 +63,7 @@ func _check_chain(u: Unit, count: int, oblique: Vector2, what: String) -> void:
 				worst = maxf(worst, u._sim_soldier_pos[i].distance_to(places[i]))
 		SoldierBodies.step(u, DT)
 		halted = halted or u._sim_soldier_pos[guide].distance_to(mark) < 0.01
-		for i in range(count if count <= 32 else 0):  # pairwise on the 32-man runs, to stay cheap
+		for i in range(count if count <= 32 else 0):  # pairwise on runs of up to 32 men, to stay cheap
 			for j in range(i + 1, count):
 				closest = minf(closest, u._sim_soldier_pos[i].distance_to(u._sim_soldier_pos[j]))
 		for i in range(count):
@@ -88,14 +88,18 @@ func _check_chain(u: Unit, count: int, oblique: Vector2, what: String) -> void:
 			reverse, guide_reverse, settle])
 	assert_true(worst < 0.5 * u.rank_pitch_wu(),
 			"no man of the %s falls half a pitch off his place (worst %.3f wu)" % [what, worst])
-	assert_true(count > 32 or closest >= 2.0 * u.soldier_body_radius(),
-			"no two men of the %s overlap (closest %.3f wu)" % [what, closest])
+	if count <= 32:
+		assert_true(closest >= 2.0 * u.soldier_body_radius(),
+				"no two men of the %s overlap (closest %.3f wu)" % [what, closest])
 	var places: PackedVector2Array = SoldierKeeping.targets(u, count)["places"]
 	var overshoot: float = 0.0
 	var off: float = 0.0
+	var still: float = 0.0
 	for i in range(count):
 		overshoot = maxf(overshoot, furthest[i] - u._sim_soldier_pos[i].dot(dir))
 		off = maxf(off, u._sim_soldier_pos[i].distance_to(places[i]))
+		still = maxf(still, u._sim_body_vel[i].length())
+	assert_true(still < 0.5, "every man of the %s has halted (fastest %.3f wu/s)" % [what, still])
 	assert_true(overshoot <= u.guide_speed() * DT,
 			"no man of the %s overshoots his final place by more than one tick's march (%.3f wu)"
 			% [what, overshoot])
