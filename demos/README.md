@@ -741,11 +741,17 @@ Men standing in their places lie up to 1.333 rad off it at the samples the verdi
 on one pressed schiltron's one judged sample,
 and up to 1.107 rad on every other man of all 261 clips (seed 0).
 The two ranges overlap, so no single bound on a man's own turn separates them.
-A dump with relations but no front is still read, without the half-turn read,
-and the verdict counts those samples (`front_missing`) and warns.
+A man whose own turn lies a quarter turn from the front, to within rounding
+(`DemoRelational.QUARTER_TURN_ROUNDING`), is read as he stands, whichever way the front faces.
+A dump with relations but no front is still read, without the half-turn read.
+The verdict counts those samples in its `front_missing` field, and the analyzer logs a Godot warning (`push_warning`).
+The verdict itself still passes or fails as usual: it is not a `WARN`.
 A man still following in an explicatio or duplicatio drill (the dump's per-man `following`) is left out of the fraction,
-and so is a man whose leader is still following, since the relations are the finished grid's
-and neither stands in it yet; a following man stands in no other man's column.
+and so is every man behind him in his file, since the relations are the finished grid's
+and none of them stands in it yet.
+A man left out neither stands in another man's column nor turns the frame another man is read in.
+A man whose leader rides a runner down (`DemoChasers`) is not read as the front man of his file.
+A man is judged only when some relation between men in their places reaches him.
 The verdict reports the most men left out at any sample (`walking_max`) and at the last (`walking_last`).
 A sample with no man judged holds no reading: it reads neither 0 nor ends a run of failing samples around it.
 Judging a man by what the drill gives him while he is still in it needs the drill's own offsets and front,

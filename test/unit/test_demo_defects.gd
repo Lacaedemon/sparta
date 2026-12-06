@@ -9,6 +9,9 @@ const SPACING := 9.0
 ## Sample ticks whose third sample lies thousands of ticks after the stale stamp at tick 0:
 ## far past any reshape window, so a window anchored to the stamp has expired by then.
 const LATE_TICKS := [0, 60, 6000, 6060, 6120]
+## The men read wrong when the front-left four by four of an eight-by-eight block stand turned a
+## quarter turn round in place (#2012): the quarter's edge men.
+const QUARTER_TURN_READ := 13.0
 
 
 func _grid(files: int, ranks: int, spacing: float, origin: Vector2 = Vector2.ZERO,
@@ -881,7 +884,7 @@ func test_a_quarter_of_a_block_standing_a_quarter_turn_round_in_place_reads_only
 	# eight-by-eight block stand turned a quarter turn round the middle of their quarter. Each of
 	# them has his leader and his dressing man where a quarter turn of the grid puts them, so his
 	# neighbours fit him a quarter turn, which the half-turn read leaves as it is: only the men on
-	# the quarter's edges read wrong, sixteen of sixty-four, not over the threshold. Its turned men's
+	# the quarter's edges read wrong, thirteen of sixty-four, not over the threshold. Its turned men's
 	# own turns lie 1.14 to 1.57 rad off the front. Men standing in their places at the samples this
 	# verdict judges lie up to 1.333 rad off it (one pressed schiltron's one judged sample; 1.107
 	# on every other man of all 261 clips). The two ranges overlap, so no single bound on a man's
@@ -902,8 +905,37 @@ func test_a_quarter_of_a_block_standing_a_quarter_turn_round_in_place_reads_only
 		men[i] = [p.x, p.y]
 	var snaps: Array = [_snapshot(0, men, slots, false, "IDLE"), _snapshot(30, men, slots, false, "IDLE")]
 	var misslot: Dictionary = _verdict(DemoDefects.analyze(snaps), "misslotted")
-	assert_almost_eq(float(misslot["worst"]), 16.0 / 64.0, 0.001, "only the quarter's edge men read")
+	assert_almost_eq(float(misslot["worst"]), QUARTER_TURN_READ / 64.0, 0.001, "only the quarter's edge men read")
 	assert_true(bool(misslot["pass"]), "so the verdict passes: the blind spot this test pins")
+
+
+func test_a_quarter_turned_quarter_reads_the_same_whichever_way_the_front_faces() -> void:
+	# The same block and the same quarter, the whole of it turned in the world with its front: the
+	# men's own turns of exactly a quarter turn from the front must not be taken round with the
+	# front one way and left with it another (DemoRelational.fronted_turns).
+	var slots: Array = _grid(8, 8, SPACING)
+	var rel: Dictionary = _relations_of(slots, {"formation_spacing": SPACING})
+	var quad: Array = []
+	for r in range(4):
+		for f in range(4):
+			quad.append(r * 8 + f)
+	var mid := Vector2.ZERO
+	for i in quad:
+		mid += Vector2(slots[i][0], slots[i][1])
+	mid /= float(quad.size())
+	var placed: Array = []
+	for i in range(slots.size()):
+		var p := Vector2(slots[i][0], slots[i][1])
+		placed.append(mid + (p - mid).rotated(PI * 0.5) if quad.has(i) else p)
+	for world in [0.0, PI * 0.5, PI, -PI * 0.5]:
+		var men: Array = []
+		for p in placed:
+			var q: Vector2 = (p as Vector2).rotated(world)
+			men.append([q.x, q.y])
+		var front: Vector2 = Vector2(0.0, -1.0).rotated(world)
+		var read: Dictionary = DemoRelational.read(men, rel, SPACING * 0.25, SPACING * 0.5, front)
+		assert_eq(int(read["behind_wrong"]), int(QUARTER_TURN_READ),
+				"front %s: the quarter's edge men only, %s" % [str(front), str(read["why"])])
 
 
 func test_a_file_whose_front_two_men_traded_places_reads_both_of_them() -> void:
@@ -960,6 +992,77 @@ func test_men_walking_off_to_one_side_do_not_turn_the_placed_men_beside_them() -
 	var rel: Dictionary = _drill_relations(slots, walkers)
 	var read: Dictionary = DemoRelational.read(men, rel, SPACING * 0.25, SPACING * 0.5)
 	assert_eq(int(read["behind_wrong"]), 0, "every placed man is read in his placed neighbours' frame")
+
+
+func test_men_behind_a_walker_off_to_one_side_do_not_turn_the_placed_men_beside_them() -> void:
+	# Two files of eight. Only the left file's fifth man is still walking; the three men behind
+	# him are not, yet stand off to the left with him. Each of them is left out, the man ahead of
+	# him in his file not yet in his place, so his relations, the dressing ones to the placed men
+	# of the right file beside him included, must not turn the frame of the placed men.
+	var slots: Array = _grid(2, 8, SPACING)
+	var men: Array = slots.duplicate()
+	for i in [8, 10, 12, 14]:
+		men[i] = [float(slots[i][0]) - 6.0 * SPACING, slots[i][1]]
+	var read: Dictionary = DemoRelational.read(men, _drill_relations(slots, [8]), SPACING * 0.25,
+			SPACING * 0.5)
+	assert_eq(int(read["walking"]), 4, "the walker and every man behind him in his file")
+	assert_eq(int(read["judged"]), 12, "the rest are judged")
+	assert_eq(int(read["behind_wrong"]), 0, "every placed man is read in his placed neighbours' frame: %s"
+			% str(read["why"]))
+
+
+func test_a_man_behind_a_walker_passing_between_two_placed_men_puts_neither_behind_the_wrong_man() -> void:
+	# Man 19 is not walking himself, but his leader 13 is, so he does not yet stand in the
+	# finished grid: passing between man 18 and his leader 12, 0.6 of a rank pitch ahead of 18 (more
+	# than the half pitch that would stand him level), he stands in no man's column.
+	var slots: Array = _grid(6, 4, SPACING)
+	var men: Array = slots.duplicate()
+	men[19] = [float(slots[12][0]), float(slots[12][1]) + SPACING * 0.4]
+	var read: Dictionary = DemoRelational.read(men, _drill_relations(slots, [13]), SPACING * 0.25,
+			SPACING * 0.5)
+	assert_eq(int(read["behind_wrong"]), 0, "no placed man stands behind the wrong man: %s" % str(read["why"]))
+
+
+func test_a_man_no_placed_relation_reaches_is_not_judged() -> void:
+	# A file of three whose rear two still walk: the front man's only relation is to a walker, so
+	# no turn reads him and he is not judged; the sample holds no reading.
+	var slots: Array = _grid(1, 3, SPACING)
+	var read: Dictionary = DemoRelational.read(slots, _drill_relations(slots, [1, 2]), SPACING * 0.25,
+			SPACING * 0.5, Vector2(0.0, -1.0))
+	assert_eq(int(read["walking"]), 2, "the two walkers")
+	assert_eq(int(read["judged"]), 0, "the front man has no placed relation to be read by")
+	# So between two samples where the front two men stand traded, that sample neither reads 0 nor
+	# ends the run of the two around it.
+	var traded: Array = slots.duplicate()
+	traded[0] = slots[1]
+	traded[1] = slots[0]
+	var none: Array = [0, 0, 0]
+	var walking: Array = [0, 1, 1]
+	var verdict: Dictionary = _verdict(DemoDefects.analyze([_drill_snap(0, traded, slots, none),
+			_drill_snap(30, traded, slots, walking), _drill_snap(60, traded, slots, none)]), "misslotted")
+	assert_false(bool(verdict["pass"]), "the misslot sustains across the sample with no man judged")
+
+
+func test_a_man_whose_leader_rode_off_is_not_read_as_the_front_man_of_his_file() -> void:
+	# One file of four; its second man rides a runner down (DemoChasers.drop), and the ranks close
+	# up three tenths of a pitch each way, so the front man stands 1.4 pitches ahead of the third,
+	# where a leader would stand. The third has a leader, though not one read: he is no front man.
+	var slots: Array = _grid(1, 4, SPACING)
+	var rel: Dictionary = _relations_of(slots, {"formation_spacing": SPACING})
+	var men: Array = slots.duplicate()
+	men[0] = [float(slots[0][0]), float(slots[0][1]) + 0.3 * SPACING]
+	men[1] = [500.0, -300.0]
+	men[2] = [float(slots[2][0]), float(slots[2][1]) - 0.3 * SPACING]
+	men[3] = [float(slots[3][0]), float(slots[3][1]) - 0.3 * SPACING]
+	var kept: Array = DemoChasers.drop(men, rel, [0, 1, 0, 0])
+	assert_eq(int(kept[1]["leaders"][1]), DemoRelational.LEADER_DROPPED, "his leader is dropped, not none")
+	var read: Dictionary = DemoRelational.read(kept[0], kept[1], SPACING * 0.25, SPACING * 0.5,
+			Vector2(0.0, -1.0))
+	assert_false(read["why"].has(1), "not read as a front man: %s" % str(read["why"]))
+	# Precondition: with -1 for his leader, as a front man, he reads so.
+	kept[1]["leaders"][1] = -1
+	read = DemoRelational.read(kept[0], kept[1], SPACING * 0.25, SPACING * 0.5, Vector2(0.0, -1.0))
+	assert_eq(read["why"].get(1, ""), "front_man", "precondition: a front man there reads wrong")
 
 
 func test_teleporting_soldier_fails_superphysical_only_when_sustained() -> void:

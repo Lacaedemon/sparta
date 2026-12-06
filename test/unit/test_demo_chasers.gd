@@ -10,8 +10,22 @@ func test_a_chasing_man_and_the_relations_to_him_are_left_out() -> void:
 	}
 	var out: Array = DemoChasers.drop(pos, rel, [0, 0, 1, 0])
 	assert_eq(out[0], [[0.0, 0.0], [0.0, 10.0], [0.0, 30.0]], "the rider riding off is left out")
-	assert_eq(out[1]["leaders"], [-1, 0, -1], "a man whose leader rode off follows no one")
+	assert_eq(out[1]["leaders"], [-1, 0, DemoRelational.LEADER_DROPPED],
+			"a man whose leader rode off follows a man not read, and is no front man")
 	assert_eq(out[1]["offsets"], [[0, 0], [0, 10], [0, 10]], "the kept men keep their offsets")
+	assert_false(out[1].has("ahead_left_out"), "no man left out lost his leader")
+
+
+func test_a_man_whose_dropped_leader_was_left_out_stays_left_out() -> void:
+	# Man 1 still walks in a drill and rides off besides; man 2, behind him, was left out with
+	# him and stays so once he is dropped, and so does man 3 behind man 2.
+	var pos: Array = [[0.0, 0.0], [500.0, -300.0], [0.0, 20.0], [0.0, 30.0]]
+	var rel: Dictionary = {"leaders": [-1, 0, 1, 2], "offsets": [[0, 0], [0, 10], [0, 10], [0, 10]],
+			"following": [0, 1, 0, 0]}
+	var out: Array = DemoChasers.drop(pos, rel, [0, 1, 0, 0])
+	assert_eq(out[1]["ahead_left_out"], [0, 1, 0], "the man behind the dropped walker is marked")
+	assert_eq(DemoRelational.left_out_mask(out[1], 3), PackedByteArray([0, 1, 1]),
+			"he and the man behind him stay left out")
 
 
 func test_the_kept_men_keep_their_own_drill_following_flags() -> void:

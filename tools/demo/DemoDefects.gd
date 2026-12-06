@@ -511,8 +511,9 @@ static func analyze(snapshots: Array) -> Dictionary:
 			var still: bool = restless <= MISSLOT_STILL_FRAC * float(u["motion_ref"].get("walk_speed", 34.0))
 			# A man still walking to his place in a drill, or behind a man who is, is left out of
 			# both the men judged (the denominator) and the men counted wrong
-			# (DemoRelational.left_out), and counted in `walking`: the finished grid is not yet his.
-			# A sample with no man judged is not judged at all (_unit_verdicts).
+			# (DemoRelational.left_out_mask), and counted in `walking`: the finished grid is not yet
+			# his. A man no relation between placed men reaches is not judged either. A sample with no
+			# man judged is not judged at all (_unit_verdicts).
 			var judged_men: int = int(rd["judged"])
 			s["misslot_judged"].append(judged_men > 0)
 			s["walking"].append(int(rd["walking"]))

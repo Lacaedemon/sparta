@@ -20,12 +20,16 @@ static func off_place(full: Dictionary) -> Array:
 
 
 ## `pos` and the relations `rel` (DemoState.relations) without the men flagged in `off`: the
-## kept men renumbered in order, and a leader or dressing man who was dropped read as none (-1).
-## Each kept man keeps his own drill `following` flag. Returns [pos, rel] unchanged when no man is
-## flagged.
+## kept men renumbered in order. A dressing man who was dropped reads as none (-1). A leader who
+## was dropped reads as DemoRelational.LEADER_DROPPED, not -1, so the man behind him is not taken
+## for the front man of his file; and when that leader was left out of the reading
+## (DemoRelational.left_out_mask), `ahead_left_out` marks the man behind him so he stays left out
+## too. Each kept man keeps his own drill `following` flag. Returns [pos, rel] unchanged when no
+## man is flagged.
 static func drop(pos: Array, rel: Dictionary, off: Array) -> Array:
 	if not off.has(1):
 		return [pos, rel]
+	var was_out: PackedByteArray = DemoRelational.left_out_mask(rel, pos.size())
 	var renum := PackedInt32Array()
 	renum.resize(pos.size())
 	var kept: Array = []
@@ -38,14 +42,26 @@ static func drop(pos: Array, rel: Dictionary, off: Array) -> Array:
 	for key in ["leaders", "offsets", "dress", "dress_offsets", "following"]:
 		if rel.has(key):
 			out[key] = []
+	var ahead_out: Array = []
 	for i in range(pos.size()):
 		if renum[i] < 0:
 			continue
+		var leader_gone_out: bool = false
 		for key in ["leaders", "dress"]:
 			if rel.has(key) and i < rel[key].size():
 				var j: int = int(rel[key][i])
-				out[key].append(renum[j] if j >= 0 and j < renum.size() else -1)
+				var gone: int = DemoRelational.LEADER_DROPPED if key == "leaders" else -1
+				if j < 0 or j >= renum.size():
+					out[key].append(j if key == "leaders" and j == DemoRelational.LEADER_DROPPED else -1)
+				elif renum[j] < 0:
+					out[key].append(gone)
+					leader_gone_out = leader_gone_out or (key == "leaders" and was_out[j] != 0)
+				else:
+					out[key].append(renum[j])
+		ahead_out.append(1 if leader_gone_out else 0)
 		for key in ["offsets", "dress_offsets", "following"]:
 			if rel.has(key) and i < rel[key].size():
 				out[key].append(rel[key][i])
+	if ahead_out.has(1):
+		out["ahead_left_out"] = ahead_out
 	return [kept, out]
