@@ -136,10 +136,8 @@ func test_a_closing_rate_at_or_below_zero_is_refused() -> void:
 	assert_eq(u.keep_close_rate, Unit.KEEP_CLOSE_RATE, "nor one past every bound")
 
 
-## A 4 by 8 block in the close order `mode` walks its guide `leg` from where he stands (ahead, or
-## back with the facing unchanged) and halts. The guide must reach his mark and stop on it, and
-## every man must stand on his place: ranks packed at or under two bodies' width must neither
-## carry the guide past his mark nor hold him back.
+## A 4 by 8 block in close order `mode` walks its guide `leg` (ahead, or back facing as it was) and
+## halts: ranks packed at or under two bodies' width neither carry him past his mark nor hold him.
 func _check_packed(mode: int, leg: Vector2, what: String) -> void:
 	var u: Unit = Unit.new()
 	u.max_soldiers = 32
@@ -169,13 +167,9 @@ func _check_packed(mode: int, leg: Vector2, what: String) -> void:
 	assert_true(off < SHAPE_TOL, "the %s stands in shape (worst %.3f wu off)" % [what, off])
 
 
-func test_close_orders_halt_on_the_mark_marching_ahead() -> void:
-	_check_packed(Unit.FORMATION_TIGHT, Vector2(0.0, 180.0), "tight block")
-	_check_packed(Unit.FORMATION_SHIELD_WALL, Vector2(0.0, 180.0), "shield wall")
-	_check_packed(Unit.FORMATION_TESTUDO, Vector2(0.0, 180.0), "testudo")
-
-
-func test_close_orders_halt_on_the_mark_stepping_back() -> void:
-	_check_packed(Unit.FORMATION_TIGHT, Vector2(0.0, -180.0), "tight block")
-	_check_packed(Unit.FORMATION_SHIELD_WALL, Vector2(0.0, -180.0), "shield wall")
-	_check_packed(Unit.FORMATION_TESTUDO, Vector2(0.0, -180.0), "testudo")
+func test_close_orders_halt_on_the_mark_marching_ahead_or_stepping_back() -> void:
+	var orders := {Unit.FORMATION_TIGHT: "tight block", Unit.FORMATION_SHIELD_WALL: "shield wall",
+			Unit.FORMATION_TESTUDO: "testudo"}
+	for mode in orders:
+		for leg in [Vector2(0.0, 180.0), Vector2(0.0, -180.0)]:
+			_check_packed(mode, leg, orders[mode])
