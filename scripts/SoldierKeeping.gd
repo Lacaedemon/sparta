@@ -3,9 +3,9 @@ extends RefCounted
 ## Relational formation keeping: each man of a block keeps his station on men he can see, not on
 ## a slot laid out from the unit's position. SoldierKeepingPlan says whom he keeps on; here is
 ## where that puts him. His place is set in the frame of the man he keeps on: across that man's
-## front he covers his leader, or stands his intervals to the left of his dressing man; along it
-## he stands level with his dressing man, or, with nobody to his right, a rank pitch behind his
-## leader for each rank between them. The intervals are the ones the order sets (Asclepiodotus 4).
+## front he covers his leader, or stands his intervals from his dressing man, away from the guide;
+## along it he stands level with his dressing man, or, with nobody toward the guide, a rank pitch
+## behind his leader for each rank between them. The intervals are the ones the order sets (Asclepiodotus 4).
 ## Every input is read as the men stood when the tick began, so no man reads another's step of
 ## the same tick. The guide walks his own path (SoldierKeepingGuide).
 

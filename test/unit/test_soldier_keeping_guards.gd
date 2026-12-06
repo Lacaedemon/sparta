@@ -137,6 +137,21 @@ func test_a_guide_with_no_path_holds_by_his_own_body() -> void:
 			"shoved, he stands where he is rather than walking back to a remembered point")
 
 
+func test_a_man_goes_round_his_halted_leader_to_his_place() -> void:
+	# A file of two facing +y. The rear man stands off to the leader's left, a little ahead of him
+	# and clear of touching him; his way back to his place behind passes beside the leader.
+	var u := _unit(2, 1, 21)
+	var guide: int = _guide(u, 2)
+	var rear: int = 1 - guide
+	var lead: Vector2 = u._sim_soldier_pos[guide]
+	u._sim_soldier_pos[rear] = lead + Vector2(-8.8, 5.26)
+	for _s in range(600):
+		SoldierBodies.step(u, DT)
+	var place: Vector2 = SoldierKeeping.targets(u, 2)["places"][rear]
+	assert_true(u._sim_soldier_pos[rear].distance_to(place) < 0.45,
+			"the rear man reaches his place (%.2f wu off)" % u._sim_soldier_pos[rear].distance_to(place))
+
+
 func test_targets_leave_the_guides_path_alone() -> void:
 	var u := _unit(32, 4, 16)
 	var g: Vector2 = u._sim_soldier_pos[_guide(u, 32)]
@@ -159,6 +174,18 @@ func test_a_turning_or_turned_block_keeps_to_its_slots() -> void:
 	u._formation_mirror_x = false
 	u._formation_angle = PI / 2.0   # after a quarter-turn its files run front to back
 	assert_false(u.keeps_relationally(32), "and after a quarter-turn")
+	u._formation_angle = 0.0
+	u._grid_lag = PI / 4.0   # a resquaring grid unwinding an eighth-turn fold
+	u._grid_lag_resquare = true
+	assert_false(u.keeps_relationally(32), "and while its grid unwinds a resquaring fold")
+
+
+func test_an_about_face_baked_into_the_files_relabels_the_guides_file() -> void:
+	var u := _unit(32, 4, 22)
+	u.keep_guide_file = 1
+	u._formation_mirror_x = true
+	u._bake_formation_mirror()
+	assert_eq(u.keep_guide_file, u._file_assignment_files - 2, "the guide's file is counted from the other flank")
 
 
 func test_a_rank_array_longer_than_the_men_is_read_for_them() -> void:

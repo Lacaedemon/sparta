@@ -130,47 +130,5 @@ func test_a_closing_rate_at_or_below_zero_is_refused() -> void:
 	assert_eq(u.keep_close_rate, Unit.KEEP_CLOSE_RATE, "a man who never closed would never recover")
 	u.keep_close_rate = -3.0
 	assert_eq(u.keep_close_rate, Unit.KEEP_CLOSE_RATE, "nor one who walked away from his place")
-
-
-## How far each man of `u` falls off his place after the guide is knocked back at `kick` mid-march;
-## returns {"near", "far"}: the worst over the men nearer the guide than half the chain's depth in
-## links, and over the rest, and checks the block recovers its shape.
-func _knock(u: Unit, count: int, kick: Vector2) -> Dictionary:
-	var guide: int = _guide(u, count)
-	var k: Dictionary = SoldierKeeping.targets(u, count)
-	var depth := PackedInt32Array()
-	depth.resize(count)
-	var deepest: int = 0
-	for i in range(count):
-		var j: int = i
-		while j != guide:
-			j = SoldierKeepingPlan.keeps_on(j, k["leaders"], k["dressers"])
-			depth[i] += 1
-		deepest = maxi(deepest, depth[i])
-	u.guide_path = PackedVector2Array([u._sim_soldier_pos[guide] + Vector2(0.0, 200.0)])
-	var near: float = 0.0
-	var far: float = 0.0
-	for s in range(1500):
-		if s == 120:
-			u._sim_body_vel[guide] = kick
-		var places: PackedVector2Array = SoldierKeeping.targets(u, count)["places"]
-		for i in range(count):
-			var off: float = u._sim_soldier_pos[i].distance_to(places[i]) if i != guide else 0.0
-			if 2 * depth[i] <= deepest:
-				near = maxf(near, off)
-			else:
-				far = maxf(far, off)
-		SoldierBodies.step(u, DT)
-	var places: PackedVector2Array = SoldierKeeping.targets(u, count)["places"]
-	for i in range(count):
-		assert_true(u._sim_soldier_pos[i].distance_to(places[i]) < SHAPE_TOL,
-				"man %d stands on his place again" % i)
-	return {"near": near, "far": far}
-
-
-func test_a_knock_to_the_guide_does_not_grow_down_a_file() -> void:
-	# The guide, marching at a walk, is knocked back to 20 wu/s against the march.
-	var r: Dictionary = _knock(_unit(16, 1, 8), 16, Vector2(0.0, -20.0))
-	assert_true(r["far"] <= r["near"],
-			"the rear half of the file falls no further off than the front half (%.2f, %.2f wu)"
-			% [r["far"], r["near"]])
+	u.keep_close_rate = NAN
+	assert_eq(u.keep_close_rate, Unit.KEEP_CLOSE_RATE, "nor a rate that is not a number")

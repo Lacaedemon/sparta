@@ -506,10 +506,11 @@ const KEEP_CLOSE_RATE := 2.0
 ## The rate (1/s) at which a man keeping on his men closes his offset from his place: he walks
 ## toward it at this rate times the offset, under his arrival ceiling. At 2/s he takes up most of
 ## a pace's offset in about a second. A man who did not close at all would never recover a
-## shove, so a rate at or below zero is refused (with a warning) and the last rate kept.
+## shove, so a rate at or below zero, or not a number, is refused (with a warning) and the last
+## rate kept.
 var keep_close_rate: float = KEEP_CLOSE_RATE:
 	set(value):
-		if value <= 0.0:
+		if not (value > 0.0):
 			push_warning("keep_close_rate must be positive; keeping %.3f" % keep_close_rate)
 			return
 		keep_close_rate = value
@@ -6935,14 +6936,14 @@ func follow_line_width() -> float:
 ## files and ranks (file-major, not squared) for every man, and no explicatio has its own plan.
 ## A drill turn or a wheel (is_maneuver_turning) turns the men's facings under them, so the slot
 ## grid still runs it until the men take their facings from each other; and after an about-face
-## (_formation_mirror_x) or a quarter-turn in place (_formation_angle, the fold half of
-## grid_fold) the files no longer run left to right across the men's front, so the grid keeps
-## them, as it does for the explicatio (explicatio_undoable). The other half of grid_fold, the
-## lag a slot grid trails a heading correction by, turns no man's file.
+## (_formation_mirror_x) or while the grid is folded off the men's front (grid_fold: a quarter-turn
+## in place, or the lag a resquaring grid unwinds, which can hold up to a quarter-turn) the files
+## no longer run left to right across the men's front, so the grid keeps them, as it does for the
+## explicatio (explicatio_undoable).
 func keeps_relationally(count: int) -> bool:
 	return relational_keeping and count > 0 and _effective_file_major_reform() and not in_square() \
 			and not explicatio_drill_active() and not is_maneuver_turning() \
-			and not _formation_mirror_x and cos(_formation_angle) >= 1.0 - 1e-6 \
+			and not _formation_mirror_x and cos(grid_fold()) >= 1.0 - 1e-6 \
 			and _sim_soldier_file.size() >= count \
 			and (_sim_soldier_rank.size() >= count or _sim_soldier_rank.is_empty()) \
 			and _sim_soldier_pos.size() >= count and _sim_body_vel.size() >= count \
@@ -9455,6 +9456,8 @@ func _bake_formation_mirror() -> void:
 	if _file_assignment_files > 0 and _sim_soldier_file.size() == count:
 		for i in range(count):
 			_sim_soldier_file[i] = _file_assignment_files - 1 - _sim_soldier_file[i]
+		if keep_guide_file >= 0:   # the guide's file is relabelled with him
+			keep_guide_file = _file_assignment_files - 1 - keep_guide_file
 		note_file_assignment_changed()
 	# Relabelled by its own length, like the row pairing below: a pairing a regiment-path loss
 	# has left longer than the headcount is closed up from its cells on the next query

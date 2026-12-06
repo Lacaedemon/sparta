@@ -24,8 +24,8 @@ static func step(pos: Vector2, path: PackedVector2Array, reach: float) -> Dictio
 
 ## Before a casualty pass trims `unit`'s arrays (SoldierMelee.reap): if the guide is among the
 ## dead, the role passes to the leader of the nearest file to his left whose leader lives, or,
-## with none, to his right (Unit.keep_guide_file); his path moves with it, by the interval
-## between the two men, so the new guide walks the old one's line one interval over. With no file
+## with none, to his right (Unit.keep_guide_file); his path moves with it, by the interval across
+## the front between the two men, so the new guide walks the old one's line one interval over. With no file
 ## to pass to, the next man of his own file leads it and stays guide.
 static func pass_on(unit: Unit) -> void:
 	var n: int = unit._sim_soldier_pos.size()
@@ -46,7 +46,11 @@ static func pass_on(unit: Unit) -> void:
 	if best == NONE:
 		return
 	unit.keep_guide_file = files[best]
-	var shift: Vector2 = unit._sim_soldier_pos[best] - unit._sim_soldier_pos[guide]
+	# Across his own front only: how far behind the front he stands is his own closing up, which
+	# the old guide's line does not carry.
+	var face: Vector2 = unit._sim_soldier_facing[best].normalized()
+	var right: Vector2 = Vector2(-face.y, face.x)
+	var shift: Vector2 = right * (unit._sim_soldier_pos[best] - unit._sim_soldier_pos[guide]).dot(right)
 	for p in range(unit.guide_path.size()):
 		unit.guide_path[p] += shift
 
