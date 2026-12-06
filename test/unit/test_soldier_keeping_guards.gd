@@ -282,6 +282,9 @@ func test_a_snapshot_keeps_the_path_it_was_taken_with() -> void:
 	u.guide_path = PackedVector2Array([u._sim_soldier_pos[guide] + Vector2(0.0, 200.0)])
 	var taken := PackedVector2Array(u.guide_path)
 	var d: Dictionary = u.to_snapshot_dict()
+	u.guide_path[0] = Vector2.ZERO   # an in-place edit of the live path
+	assert_eq(PackedVector2Array(d["guide_path"]), taken, "an edit of the live path is not the snapshot's")
+	u.guide_path[0] = taken[0]
 	var held: PackedVector2Array = u.guide_path   # a reference, as a caller may hold one
 	u._sim_soldier_hp[guide] = 0.0
 	SoldierMelee.reap(u, null)
