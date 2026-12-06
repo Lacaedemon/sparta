@@ -1,9 +1,10 @@
 extends GutTest
-## Relational formation keeping (SoldierKeeping): each man covers the man ahead of him in his file
-## and dresses on the man of his rank to his right (Asclepiodotus, Tactics 2.6), and the
-## right-hand file leader, the guide, walks his own path. The acceptance case: a block of 4 files
-## by 8 ranks, given only the guide's path, marches and halts in shape, and no man's target reads
-## Unit.position.
+## Relational formation keeping (SoldierKeeping): each man keeps his file and rank (Asclepiodotus,
+## Tactics 2.6), covering the man ahead and dressing on the man of his rank to his right, and the
+## right-hand file leader, the guide (the sim's own modelling, SoldierKeepingPlan), walks his own
+## path. The acceptance case: a block of 4 files by 8 ranks, given only the guide's path, marches
+## and halts in shape, and no man's target reads Unit.position. (The oblique leg and halt are
+## test_soldier_keeping_chain's.)
 
 const DT := 1.0 / 60.0
 const NONE := SoldierKeepingPlan.NONE
@@ -15,9 +16,6 @@ const SHAPE_TOL := 0.45
 const MARCH_STEPS := 900
 ## The guide's march, straight ahead (the block faces down).
 const MARCH := Vector2(0.0, 180.0)
-## Steps for the oblique march: the guide walks its 120 + 81 wu in about 5 s (300 steps) and halts
-## by step 400; the rear ranks have closed and stood by step 650.
-const OBLIQUE_STEPS := 1000
 
 
 func _block(uid: int) -> Unit:
@@ -211,38 +209,3 @@ func test_no_man_passes_or_runs_into_the_man_ahead() -> void:
 	assert_true(closest >= 2.0 * u.soldier_body_radius(),
 			"no two men overlap (closest %.3f wu)" % closest)
 
-
-func test_a_block_keeps_its_shape_through_an_oblique_leg_and_a_halt() -> void:
-	# The guide marches ahead, then bears off half-left for the last leg (the block faces +y, so
-	# its left is +x), the front unchanged, and halts. Every man keeps his place link by link; a
-	# man more than half a pitch off his place would stand nearer another man's place than his own.
-	var u := _block(4)
-	var guide: int = _guide(u)
-	var g: Vector2 = u._sim_soldier_pos[guide]
-	u.guide_path = PackedVector2Array([g + Vector2(0.0, 120.0), g + Vector2(40.0, 190.0)])
-	var half_pitch: float = 0.5 * minf(u.file_pitch_wu(), u.rank_pitch_wu())
-	var worst: float = 0.0
-	var closest: float = INF
-	for _s in range(OBLIQUE_STEPS):
-		var k: Dictionary = SoldierKeeping.targets(u, 32)
-		var places: PackedVector2Array = k["places"]
-		for i in range(32):
-			if i != guide:
-				worst = maxf(worst, u._sim_soldier_pos[i].distance_to(places[i]))
-			for j in range(i + 1, 32):
-				closest = minf(closest, u._sim_soldier_pos[i].distance_to(u._sim_soldier_pos[j]))
-		SoldierBodies.step(u, DT)
-	assert_true(worst < half_pitch,
-			"no man falls half a pitch off his place on the men (worst %.3f wu)" % worst)
-	assert_true(closest >= 2.0 * u.soldier_body_radius(),
-			"no two men overlap (closest %.3f wu)" % closest)
-	assert_true(u._sim_soldier_pos[guide].distance_to(g + Vector2(40.0, 190.0)) < SHAPE_TOL,
-			"the guide halts on the end of his path")
-	var keeping: Dictionary = SoldierKeepingPlan.plan(u._sim_soldier_file, u.soldier_ranks(32))
-	var places: PackedVector2Array = SoldierKeeping.places(u._sim_soldier_pos, u._sim_soldier_facing,
-			u._sim_soldier_file, u.soldier_ranks(32), keeping, u.file_pitch_wu(), u.rank_pitch_wu())
-	for i in range(32):
-		assert_true(u._sim_body_vel[i].length() < 0.5, "man %d has halted" % i)
-		assert_true(u._sim_soldier_pos[i].distance_to(places[i]) < SHAPE_TOL,
-				"man %d stands on his place on the men (%.3f wu off)" % [i,
-				u._sim_soldier_pos[i].distance_to(places[i])])

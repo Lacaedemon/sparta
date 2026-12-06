@@ -489,8 +489,8 @@ var _far_tier_casualty_carry: float = 0.0
 var frontage_override: int = 0
 ## Whether the men keep formation on each other (SoldierKeeping) rather than on slots laid out
 ## from `position`: each man covers the man ahead of him in his file and dresses on the man to
-## his right in his rank, and the right-hand file leader, the guide, walks guide_path. Off by
-## default; read by keeps_relationally().
+## his right in his rank, and the right-hand file leader, the guide, walks guide_path (the guide is
+## the sim's own modelling, SoldierKeepingPlan). Off by default; read by keeps_relationally().
 var relational_keeping: bool = false
 ## The points the guide walks in turn while the men keep relationally (SoldierKeepingGuide.step).
 ## He halts on the last; with none he stands. SoldierBodies.step drops each point he has passed.
@@ -12947,7 +12947,7 @@ func to_snapshot_dict() -> Dictionary:
 		"order_response_delay": order_response_delay,
 		"atomic_response_delay": atomic_response_delay,
 		"training": training, "disciplined": disciplined,
-		"relational_keeping": relational_keeping, "guide_path": guide_path,
+		"relational_keeping": relational_keeping, "guide_path": guide_path.duplicate(),
 		"guide_gait": guide_gait, "keep_close_rate": keep_close_rate,
 		"keep_guide_file": keep_guide_file,
 		"field_bounds": field_bounds, "retreat_bounds": retreat_bounds,

@@ -274,3 +274,17 @@ func test_keeping_fields_round_trip_and_default_on_an_old_snapshot() -> void:
 	legacy["guide_path"] = [Vector2(5, 6)]
 	old.apply_snapshot_dict(legacy)
 	assert_eq(old.guide_path, PackedVector2Array([Vector2(5, 6)]), "a plain array is coerced")
+
+
+func test_a_snapshot_keeps_the_path_it_was_taken_with() -> void:
+	var u := _unit(32, 4, 23)
+	var guide: int = _guide(u, 32)
+	u.guide_path = PackedVector2Array([u._sim_soldier_pos[guide] + Vector2(0.0, 200.0)])
+	var taken := PackedVector2Array(u.guide_path)
+	var d: Dictionary = u.to_snapshot_dict()
+	var held: PackedVector2Array = u.guide_path   # a reference, as a caller may hold one
+	u._sim_soldier_hp[guide] = 0.0
+	SoldierMelee.reap(u, null)
+	assert_ne(u.guide_path, taken, "the path moves with the guide's role")
+	assert_eq(PackedVector2Array(d["guide_path"]), taken, "but not the snapshot's")
+	assert_eq(held, taken, "nor the array the unit held before")

@@ -51,8 +51,10 @@ static func pass_on(unit: Unit) -> void:
 	var face: Vector2 = unit._sim_soldier_facing[best].normalized()
 	var right: Vector2 = Vector2(-face.y, face.x)
 	var shift: Vector2 = right * (unit._sim_soldier_pos[best] - unit._sim_soldier_pos[guide]).dot(right)
-	for p in range(unit.guide_path.size()):
-		unit.guide_path[p] += shift
+	var path := PackedVector2Array(unit.guide_path)   # a new array: a snapshot may hold the old one
+	for p in range(path.size()):
+		path[p] += shift
+	unit.guide_path = path
 
 
 ## Whether file `a` is a nearer successor than file `b` to the guide's file `g`: nearer first,

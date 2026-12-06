@@ -2,11 +2,12 @@ class_name SoldierKeepingPlan
 extends RefCounted
 ## Who each man of a block keeps on (SoldierKeeping), from his file and rank alone. He stands
 ## behind the man ahead of him in his file and beside the man next to him in his rank
-## (Asclepiodotus, Tactics 2.6), so his LEADER is the man ahead of him in his file and his
-## DRESSING man the man of his rank in the nearest file toward the guide that has one; a file
-## leader (2.2-2.3) with no such man dresses on the leader of the next file toward the guide. The
-## GUIDE is the leader of the right-hand file (3.1-3.5), or of the file the role has passed to
-## after the guide fell (Unit.keep_guide_file); files to his right then dress on their left.
+## (file and rank, Asclepiodotus, Tactics 2.6), so his LEADER is the man ahead of him in his file
+## and his DRESSING man the man of his rank in the nearest file toward the guide that has one; a
+## file leader (2.2-2.3) with none dresses on the next file's leader toward the guide. The GUIDE,
+## the right-hand file's leader (the bravest are posted on the right, 3.1-3.3), or the leader of the
+## file the role has passed to (Unit.keep_guide_file), and dressing on him, are this sim's own
+## modelling: no source we have checked says the front dresses on a right-hand guide.
 
 ## No man: the leader of a file leader, the dressing man of a man with nobody toward the guide.
 const NONE := -1
