@@ -426,6 +426,7 @@ static func _strike(attacker: Unit, ai: int, my_prof: Dictionary, defender: Unit
 ## formation-slot geometry, which can have already scattered away from the live bodies
 ## mid-melee.
 static func reap(unit: Unit, killer: Unit, morale_flank: float = 1.0) -> void:
+	SoldierKeepingGuide.pass_on(unit)   # a fallen guide's role, before the arrays close up
 	var dead: int = 0
 	var dead_positions := PackedVector2Array()
 	var dead_indices := PackedInt32Array()

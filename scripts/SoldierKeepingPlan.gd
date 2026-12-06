@@ -3,19 +3,20 @@ extends RefCounted
 ## Who each man of a block keeps on (SoldierKeeping), from his file and rank alone. He stands
 ## behind the man ahead of him in his file and beside the man next to him in his rank
 ## (Asclepiodotus, Tactics 2.6), so his LEADER is the man ahead of him in his file and his
-## DRESSING man the man of his rank in the nearest file to his right that has one; a file leader
-## (2.2-2.3) with no such man dresses on the leader of the next file. The one file leader with
-## nobody to his
-## right is the GUIDE, the right-hand file leader the front dresses on (3.1-3.5).
+## DRESSING man the man of his rank in the nearest file toward the guide that has one; a file
+## leader (2.2-2.3) with no such man dresses on the leader of the next file toward the guide. The
+## GUIDE is the leader of the right-hand file (3.1-3.5), or of the file the role has passed to
+## after the guide fell (Unit.keep_guide_file); files to his right then dress on their left.
 
-## No man: the leader of a file leader, the dressing man of a man with nobody to his right.
+## No man: the leader of a file leader, the dressing man of a man with nobody toward the guide.
 const NONE := -1
 
 
-## Who each man keeps on, from the men's files and ranks (index-aligned). Returns
-## {"leaders", "dressers"} (PackedInt32Array, NONE where there is nobody) and "guide" (NONE for no
-## men). Arrays that do not line up give empty arrays and NONE.
-static func plan(files: PackedInt32Array, ranks: PackedInt32Array) -> Dictionary:
+## Who each man keeps on, from the men's files and ranks (index-aligned) and the guide's file
+## (-1, or a file with no men, for the right-hand file). Returns {"leaders", "dressers"}
+## (PackedInt32Array, NONE where there is nobody) and "guide" (NONE for no men). Arrays that do
+## not line up give empty arrays and NONE.
+static func plan(files: PackedInt32Array, ranks: PackedInt32Array, guide_file: int = -1) -> Dictionary:
 	var n: int = files.size()
 	var leaders := PackedInt32Array()
 	var dressers := PackedInt32Array()
@@ -41,18 +42,24 @@ static func plan(files: PackedInt32Array, ranks: PackedInt32Array) -> Dictionary
 		heads[f] = men[0]
 		for k in range(1, men.size()):
 			leaders[men[k]] = men[k - 1]
+	var gi: int = order.find(guide_file)
+	if gi < 0:
+		gi = order.size() - 1
 	for fi in range(order.size()):
+		if fi == gi:
+			continue
+		var step: int = 1 if fi < gi else -1
 		for i in by_file[order[fi]]:
-			# The man of his own rank in the nearest file to his right that has one; a file leader
-			# with none dresses on the leader of the next file to his right.
-			for fj in range(fi + 1, order.size()):
+			# The man of his own rank in the nearest file toward the guide that has one; a file
+			# leader with none dresses on the leader of the next file toward the guide.
+			for fj in range(fi + step, gi + step, step):
 				var key := Vector2i(order[fj], ranks[i])
 				if at.has(key):
 					dressers[i] = at[key]
 					break
-			if dressers[i] == NONE and i == heads[order[fi]] and fi + 1 < order.size():
-				dressers[i] = heads[order[fi + 1]]
-	return {"leaders": leaders, "dressers": dressers, "guide": heads[order[order.size() - 1]]}
+			if dressers[i] == NONE and i == heads[order[fi]]:
+				dressers[i] = heads[order[fi + step]]
+	return {"leaders": leaders, "dressers": dressers, "guide": heads[order[gi]]}
 
 
 ## The man `i` keeps on, whose frame and velocity he takes: his leader, or, for a file leader,
@@ -72,15 +79,3 @@ static func ranks_in_index_order(files: PackedInt32Array) -> PackedInt32Array:
 		out[i] = k
 		seen[files[i]] = k + 1
 	return out
-
-
-## The guide's mark this tick, and how many points of his path he has passed: the first point of
-## `path` (points he walks in turn) unless he stands within `reach` of it and another follows, in
-## which case he heads for the next. Returns {"mark", "passed"}; with no path, where he stands.
-static func guide_step(pos: Vector2, path: PackedVector2Array, reach: float) -> Dictionary:
-	if path.is_empty():
-		return {"mark": pos, "passed": 0}
-	var passed: int = 0
-	while passed + 1 < path.size() and pos.distance_to(path[passed]) <= reach:
-		passed += 1
-	return {"mark": path[passed], "passed": passed}

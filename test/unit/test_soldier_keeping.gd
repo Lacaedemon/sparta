@@ -128,15 +128,15 @@ func test_places_cover_the_leader_and_dress_on_the_rank() -> void:
 
 func test_guide_step_walks_the_path_in_turn() -> void:
 	var path := PackedVector2Array([Vector2(0, 10), Vector2(10, 10)])
-	var s: Dictionary = SoldierKeepingPlan.guide_step(Vector2.ZERO, path, 1.0)
+	var s: Dictionary = SoldierKeepingGuide.step(Vector2.ZERO, path, 1.0)
 	assert_eq(s["mark"], Vector2(0, 10), "he heads for the first point")
 	assert_eq(s["passed"], 0, "and has passed none")
-	s = SoldierKeepingPlan.guide_step(Vector2(0, 9.5), path, 1.0)
+	s = SoldierKeepingGuide.step(Vector2(0, 9.5), path, 1.0)
 	assert_eq(s["mark"], Vector2(10, 10), "within reach of it, he heads for the next")
 	assert_eq(s["passed"], 1, "having passed the first")
-	s = SoldierKeepingPlan.guide_step(Vector2(10, 10), PackedVector2Array([Vector2(10, 10)]), 1.0)
+	s = SoldierKeepingGuide.step(Vector2(10, 10), PackedVector2Array([Vector2(10, 10)]), 1.0)
 	assert_eq(s["mark"], Vector2(10, 10), "he halts on the last point")
-	s = SoldierKeepingPlan.guide_step(Vector2(3, 4), PackedVector2Array(), 1.0)
+	s = SoldierKeepingGuide.step(Vector2(3, 4), PackedVector2Array(), 1.0)
 	assert_eq(s["mark"], Vector2(3, 4), "with no path he stands where he is")
 
 
@@ -213,9 +213,9 @@ func test_no_man_passes_or_runs_into_the_man_ahead() -> void:
 
 
 func test_a_block_keeps_its_shape_through_an_oblique_leg_and_a_halt() -> void:
-	# The guide marches ahead, then bears off half-left for the last leg (the block faces +y, so its
-	# left is +x), the front unchanged, and halts. Every man keeps his place link by link; a man more than half a pitch off his place
-	# would stand nearer another man's place than his own.
+	# The guide marches ahead, then bears off half-left for the last leg (the block faces +y, so
+	# its left is +x), the front unchanged, and halts. Every man keeps his place link by link; a
+	# man more than half a pitch off his place would stand nearer another man's place than his own.
 	var u := _block(4)
 	var guide: int = _guide(u)
 	var g: Vector2 = u._sim_soldier_pos[guide]
