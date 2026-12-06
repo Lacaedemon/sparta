@@ -68,6 +68,7 @@ func test_each_man_asked_reads_as_the_whole_block_does() -> void:
 
 func test_a_man_is_read_once_and_kept() -> void:
 	var u := _block()
+	SoldierPress.file_for(u)   # as the pass files the press before it asks man by man
 	var off := SoldierOffPlace.reading(u, 4, _slots(), OFF_SQ)
 	assert_true(off.is_off(2), "the clear man is off his place")
 	u._sim_soldier_pos[2] = _slots()[2]   # whatever he does after he is read

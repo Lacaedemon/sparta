@@ -29,9 +29,10 @@ static func mask(unit: Unit, want: PackedByteArray) -> PackedByteArray:
 
 
 ## Whether man `i` of `unit`, with weapon reach `reach`, is in the press (mask's answer for him),
-## read off the fighting men as last filed: a caller asking man by man checks filed_now first, as
-## mask files them when nothing is filed this frame.
+## read off the fighting men filed this frame: a caller asking man by man files them first
+## (file_for), as mask does, and asking before they are filed is an error.
 static func pressed(unit: Unit, i: int, reach: float) -> bool:
+	assert(filed_now(), "SoldierPress.pressed asked before the fighting men were filed this frame")
 	return SoldierTouch.touching(unit, i) or _near(unit._sim_soldier_pos[i], unit.team, reach)
 
 

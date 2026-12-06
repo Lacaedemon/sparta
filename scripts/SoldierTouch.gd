@@ -13,11 +13,6 @@ const UNREAD: int = 0
 const TOUCHING: int = 1
 const CLEAR: int = 2
 
-## The men of one frame, by team and cell: team -> {cell key -> PackedInt32Array of man ids}.
-static var _cells: Dictionary = {}
-static var _pos := PackedVector2Array()
-static var _radius := PackedFloat32Array()
-
 
 ## Clear and fill every unit's touching marks for this tick.
 static func mark(units: Array) -> void:
@@ -45,15 +40,16 @@ static func mark(units: Array) -> void:
 	if near.is_empty():
 		return
 	var cell: float = 2.0 * r_max
-	_cells = {}
-	_pos = PackedVector2Array()
-	_radius = PackedFloat32Array()
+	# The men filed, by team and cell: team -> {cell key -> PackedInt32Array of ids into pos_of}.
+	var cells: Dictionary = {}
+	var pos_of := PackedVector2Array()
+	var radius_of := PackedFloat32Array()
 	var foe_boxes: Array = TouchBoxes.foe_boxes(near, r_max)   # the broad phase
 	# File the living men who can touch a foe, by team and cell. A routed man who only runs
 	# (SoldierBreakOut.fights) is filed for no one: his body brushing past holds no one in a fight.
 	for k in range(near.size()):
 		var u: Unit = near[k]
-		var by_cell: Dictionary = _cells.get_or_add(u.team, {})
+		var by_cell: Dictionary = cells.get_or_add(u.team, {})
 		var r: float = u.soldier_body_radius()
 		var hp: PackedFloat32Array = u._sim_soldier_hp
 		# TODO(#1996): a man is a runner by what he does, not by his regiment's state (the flight
@@ -70,24 +66,24 @@ static func mark(units: Array) -> void:
 			var key: int = (floori(q.x / cell) << 32) ^ (floori(q.y / cell) & 0xFFFFFFFF)
 			var bucket: Variant = by_cell.get(key)
 			if bucket == null:
-				by_cell[key] = PackedInt32Array([_pos.size()])
+				by_cell[key] = PackedInt32Array([pos_of.size()])
 			else:
-				by_cell[key].append(_pos.size())
-			_pos.append(q)
-			_radius.append(r)
+				by_cell[key].append(pos_of.size())
+			pos_of.append(q)
+			radius_of.append(r)
 	# Each man's mark is read when it is first asked for (touching), off the field as filed here.
 	for k in range(near.size()):
 		var u: Unit = near[k]
 		var look := TouchLook.new()
-		for t: int in _cells:
+		for t: int in cells:
 			if t != u.team:
-				look.foes.append(_cells[t])
+				look.foes.append(cells[t])
 		# Copies: a packed array is shared on assignment, and the men move and bleed after this.
 		look.pos = u._sim_soldier_pos.duplicate()
 		look.hp = u._sim_soldier_hp.duplicate()
 		look.boxes = foe_boxes[k]
-		look.field_pos = _pos
-		look.field_radius = _radius
+		look.field_pos = pos_of
+		look.field_radius = radius_of
 		look.radius = u.soldier_body_radius()
 		look.cell = cell
 		u._touch_look = look

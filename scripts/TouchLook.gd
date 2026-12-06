@@ -17,7 +17,7 @@ var cell: float = 1.0
 
 ## Whether man `i`, as filed, was living and had a filed foe body within the two radii of his.
 func touches(i: int) -> bool:
-	if i >= pos.size() or (i < hp.size() and hp[i] <= 0.0):
+	if i >= pos.size() or not (i >= hp.size() or hp[i] > 0.0):
 		return false
 	var p: Vector2 = pos[i]
 	if not TouchBoxes.near_any(p, boxes):
