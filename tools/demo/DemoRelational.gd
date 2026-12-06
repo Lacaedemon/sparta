@@ -148,9 +148,6 @@ static func left_out_mask(rel: Dictionary, n: int) -> PackedByteArray:
 	return mask
 
 
-
-
-
 ## How man `i` stands behind the wrong man in his column, or "" if he does not: "column", some man
 ## other than `leader` stands in his column nearer ahead of him than his leader does (or any man
 ## does, with the leader out of the column); "leader_behind", his leader stands in his column

@@ -11,7 +11,7 @@ const SPACING := 9.0
 const LATE_TICKS := [0, 60, 6000, 6060, 6120]
 ## The men read wrong when the front-left four by four of an eight-by-eight block stand turned a
 ## quarter turn round in place (#2012): the quarter's edge men.
-const QUARTER_TURN_READ := 13.0
+const QUARTER_TURN_READ := 13
 ## The same quarter turned a quarter turn the other way: men 24-26 (its back rank, files 0-2) and
 ## 32-35 (the rank behind it, files 0-3), measured, the same set whichever way the front faces.
 const QUARTER_TURN_BACK_READ := 7
@@ -919,7 +919,7 @@ func test_a_quarter_of_a_block_standing_a_quarter_turn_round_in_place_reads_only
 		men[i] = [p.x, p.y]
 	var snaps: Array = [_snapshot(0, men, slots, false, "IDLE"), _snapshot(30, men, slots, false, "IDLE")]
 	var misslot: Dictionary = _verdict(DemoDefects.analyze(snaps), "misslotted")
-	assert_almost_eq(float(misslot["worst"]), QUARTER_TURN_READ / 64.0, 0.001, "only the quarter's edge men read")
+	assert_almost_eq(float(misslot["worst"]), float(QUARTER_TURN_READ) / 64.0, 0.001, "only the quarter's edge men read")
 	assert_true(bool(misslot["pass"]), "so the verdict passes: the blind spot this test pins")
 
 
@@ -939,7 +939,8 @@ func test_a_quarter_turned_quarter_reads_the_same_whichever_way_the_front_faces(
 	mid /= float(quad.size())
 	# The quarter turned either way, the whole turned square to the world and obliquely to it.
 	for quarter in [PI * 0.5, -PI * 0.5]:
-		var expected: int = int(QUARTER_TURN_READ) if quarter > 0.0 else QUARTER_TURN_BACK_READ
+		var expected: int = QUARTER_TURN_READ if quarter > 0.0 else QUARTER_TURN_BACK_READ
+		var square_men: Array = []
 		var placed: Array = []
 		for i in range(slots.size()):
 			var p := Vector2(slots[i][0], slots[i][1])
@@ -951,7 +952,12 @@ func test_a_quarter_turned_quarter_reads_the_same_whichever_way_the_front_faces(
 				men.append([q.x, q.y])
 			var front: Vector2 = Vector2(0.0, -1.0).rotated(world)
 			var read: Dictionary = DemoRelational.read(men, rel, SPACING * 0.25, SPACING * 0.5, front)
-			assert_eq(int(read["behind_wrong"]), expected,
+			var wrong_men: Array = read["why"].keys()
+			wrong_men.sort()
+			if world == 0.0:
+				square_men = wrong_men
+				assert_eq(wrong_men.size(), expected, "quarter %.2f: %s" % [quarter, str(read["why"])])
+			assert_eq(wrong_men, square_men,
 					"quarter %.2f, front %s: the same men whichever way, %s"
 					% [quarter, str(front), str(read["why"])])
 
