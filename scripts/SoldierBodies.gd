@@ -405,7 +405,8 @@ static func step(unit: Unit, delta: float) -> void:
 			else SoldierKeepingPlan.NONE
 	if keeps:
 		# The guide drops the points of his path he has passed, unless he is in the fight.
-		if keep_guide >= 0 and is_engaged[keep_guide] == 0 and int(keeping["passed"]) > 0:
+		if keep_guide >= 0 and is_engaged[keep_guide] == 0 and int(keeping["passed"]) > 0 \
+				and not unit.marches_on_guide():
 			unit.guide_path = unit.guide_path.slice(int(keeping["passed"]))
 		var keep_places: PackedVector2Array = keeping["places"]
 		for i in range(n):
@@ -1468,6 +1469,12 @@ static func couple(unit: Unit, delta: float) -> void:
 	if unit.state == Unit.State.ROUTING:
 		_read_router_off_men(unit, n, delta)
 		return
+	# A block keeping on its men (SoldierKeeping) stands where they stand: `position` is the slot
+	# grid laid on them (Unit.explicatio_grid_position), read each tick and never fed back to them,
+	# so the grid lies on the men if the slots take over (a turn, a fight).
+	if unit.keeps_relationally(n):
+		_read_keeper_off_men(unit, delta)
+		return
 	# During a wheel the maneuver authoritatively slides `position` along the hinge arc while the
 	# bodies arrive onto the swinging slots a few frames behind. Their centroid therefore lags the
 	# slot centroid, so coupling would read that lag as off-formation drift and drag the centre
@@ -1554,6 +1561,18 @@ static func couple(unit: Unit, delta: float) -> void:
 	var follow_step: Vector2 = (drift * Unit.FOLLOW_RATE * delta).limit_length(Unit.MAX_FOLLOW_SPEED * delta)
 	unit._body_follow_vel = follow_step / delta if delta > 0.0 else Vector2.ZERO
 	unit.position += follow_step
+
+
+## A keeping block's readout of its men: `position` the slot grid laid on them, and its march
+## velocity (_approach_velocity, _current_speed, _body_follow_vel) that reading's motion this tick.
+static func _read_keeper_off_men(unit: Unit, delta: float) -> void:
+	unit._step_slots_for_couple_valid = false
+	var at: Vector2 = unit.explicatio_grid_position()
+	var vel: Vector2 = (at - unit.position) / delta if delta > 0.0 else Vector2.ZERO
+	unit._body_follow_vel = vel
+	unit._approach_velocity = vel
+	unit._current_speed = vel.length()
+	unit.position = at
 
 
 ## A routed unit's readout of its `n` men: `position` their centroid, `facing` the sum of their

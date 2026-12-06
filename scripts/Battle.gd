@@ -1872,6 +1872,10 @@ func _spawn_rearguard_detachment(parent: Unit, soldier_count: int, delay_sec: fl
 	ud["engaged_target_pairing_canonical"] = PackedInt32Array()
 	ud["engaged_target_soldier_count"] = -1
 	ud["engaged_target_pairing_age_ticks"] = -1
+	# The guide and his path stay with the main body: the men left behind stand on their slots.
+	ud["relational_keeping"] = false
+	ud["guide_path"] = PackedVector2Array()
+	ud["keep_guide_file"] = -1
 	# An explicatio under way is the whole block's: the men left behind form up afresh.
 	ud["explicatio_drill"] = UnitFormation.ExplicatioDrill.NONE
 	ud["explicatio_reverse"] = false

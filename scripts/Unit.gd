@@ -3835,13 +3835,20 @@ func _think(delta: float) -> void:
 		# elsewhere in this tick. Intermediate waypoints pop on position alone, so a queued
 		# route rolls through each corner at pace instead of halting leg by leg.
 		var on_last_leg: bool = not _has_queued_move_leg()
-		var arrived: bool = position.distance_squared_to(move_target) <= 25.0
+		# A block keeping on its men marches by its guide (guide_route): the march is done when he
+		# has walked it (SoldierKeepingGuide.arrived), and `position` only reads where the men are.
+		var on_guide: bool = keeps_relationally(soldiers) and marches_on_guide()
+		var arrived: bool = SoldierKeepingGuide.arrived(self, delta) if on_guide \
+				else position.distance_squared_to(move_target) <= 25.0
 		# Wait for the stop only when the unit can actually brake: a degenerate loadout
 		# with no positive brake rate (decel <= 0) can never bleed speed, so it finalizes
 		# on position alone -- the pre-braking contract -- instead of hanging on the
 		# speed guard forever.
 		var must_stop: bool = on_last_leg and arrival_brake_rate() > 0.0
-		if not arrived or (must_stop and _current_speed > ARRIVE_SPEED_EPSILON):
+		if on_guide and not arrived:
+			state = State.MOVING   # the guide walks the march and the men follow him
+			_moved_last_frame = true
+		elif not on_guide and (not arrived or (must_stop and _current_speed > ARRIVE_SPEED_EPSILON)):
 			_move_to(move_target, delta, true)
 		elif not on_last_leg:
 			# Each queued leg marches on its own terms: drop any side-step hold from
@@ -6939,9 +6946,12 @@ func follow_line_width() -> float:
 ## (_formation_mirror_x) or while the grid is folded off the men's front (grid_fold: a quarter-turn
 ## in place, or the lag a resquaring grid unwinds, which can hold up to a quarter-turn) the files
 ## no longer run left to right across the men's front, so the grid keeps them, as it does for the
-## explicatio (explicatio_undoable).
+## explicatio (explicatio_undoable). A block closing with an enemy, or marching on any order but
+## a plain march its guide walks (marches_on_guide), is moved by that order on the slot grid.
 func keeps_relationally(count: int) -> bool:
-	return relational_keeping and count > 0 and _effective_file_major_reform() and not in_square() \
+	return relational_keeping and count > 0 and target_enemy == null \
+			and (not has_move_target or marches_on_guide()) \
+			and _effective_file_major_reform() and not in_square() \
 			and not explicatio_drill_active() and not is_maneuver_turning() \
 			and not _formation_mirror_x and cos(grid_fold()) >= 1.0 - 1e-6 \
 			and _sim_soldier_file.size() >= count \
@@ -6958,9 +6968,45 @@ func soldier_ranks(count: int) -> PackedInt32Array:
 	return SoldierKeepingPlan.ranks_in_index_order(_sim_soldier_file.slice(0, count))
 
 
-## The guide's gait along guide_path (wu/s): guide_gait, or walk_speed while that is negative.
+## Whether the march under way is one a keeping block's guide walks: a plain MOVE order, not one
+## done in phases (a rear move's turn, a reform hold), with no facing to take up on arrival and no
+## enemy to close with. The order goes to the guide (guide_route) and the men follow him.
+func marches_on_guide() -> bool:
+	return has_move_target and target_enemy == null and deploy_facing == Vector2.ZERO \
+			and current_order != null and current_order.type == Order.Type.MOVE \
+			and current_order.children.is_empty() and current_order.phase == Order.Phase.NONE
+
+
+## The points the guide (man `guide`) walks: on a march (marches_on_guide), his own post in the
+## block laid at the order's destination with the front unchanged, where the order's geometry puts
+## the right-hand file leader; otherwise guide_path. Until the order has reached the men
+## (order_response_delay) he stands where he is. Only the guide reads it; every other man keeps on
+## the men he sees.
+func guide_route(guide: int) -> PackedVector2Array:
+	if not marches_on_guide():
+		return guide_path
+	if _order_response_timer > 0.0:
+		return PackedVector2Array()
+	var local: PackedVector2Array = formation_slots(mini(soldiers, _sim_soldier_pos.size()), false,
+			false)
+	if guide < 0 or guide >= local.size():
+		return guide_path
+	return PackedVector2Array([move_target + local[guide].rotated(soldier_block_world_angle())])
+
+
+## The guide's gait (wu/s): on a march, the order's gait at the formation's pace (a walk unless it
+## asks for a jog or a run, both jog_speed here, or a sprint at move_speed); otherwise guide_gait,
+## or walk_speed while that is negative.
 func guide_speed() -> float:
-	return guide_gait if guide_gait >= 0.0 else walk_speed
+	if not marches_on_guide():
+		return guide_gait if guide_gait >= 0.0 else walk_speed
+	var pace: float = walk_speed
+	match current_order.gait:
+		GAIT_JOG, GAIT_RUN:
+			pace = jog_speed
+		GAIT_SPRINT:
+			pace = move_speed
+	return pace * formation_speed_factor()
 
 
 ## Advance an explicatio drill under way, before the bodies step. Each man who is still

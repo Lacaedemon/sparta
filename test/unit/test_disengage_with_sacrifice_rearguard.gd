@@ -342,6 +342,23 @@ func test_a_rearguard_inherits_no_chase_flight_or_pull_up_and_only_its_own_fight
 	assert_eq(rearguard._fighting_men_prev, PackedInt32Array([1]), "in last tick's pick too")
 
 
+func test_a_rearguard_takes_neither_its_parent_s_guide_nor_his_path() -> void:
+	var battle := _spawn([
+		{"team": 0, "type": "Infantry", "x": SPAWN.x, "y": SPAWN.y, "count": 8, "facing": [0, 1],
+			"relational_keeping": true, "guide_path": [[SPAWN.x, SPAWN.y + 200.0]]},
+	])
+	while battle.current_tick() < 5:
+		await get_tree().physics_frame
+	var main_body: Unit = _units_by_uid(battle).values()[0]
+	main_body.keep_guide_file = 1
+	var rearguard: Unit = battle._spawn_rearguard_detachment(main_body, 3, 1.0)
+	assert_false(rearguard.relational_keeping, "the men left behind stand on their slots")
+	assert_true(rearguard.guide_path.is_empty(), "the guide's path goes on with the main body")
+	assert_eq(rearguard.keep_guide_file, -1, "and so does his role")
+	assert_true(main_body.relational_keeping and main_body.guide_path.size() == 1,
+			"the main body keeps both")
+
+
 func test_a_rearguard_spawned_on_the_tick_its_parent_s_front_was_noted_saves_only_its_own_men() -> void:
 	var battle := _spawn([
 		{"team": 0, "type": "Infantry", "x": SPAWN.x, "y": SPAWN.y, "count": 8, "facing": [0, 1]},

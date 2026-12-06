@@ -55,7 +55,8 @@ static func places(bodies: PackedVector2Array, facings: PackedVector2Array,
 ## last); "bodies" and "vels"; "places", the guide's being his mark (SoldierKeepingGuide.step),
 ## or where he stands with no path; "carried", the velocity
 ## each man's place moves at (zero for a man who stands); and "passed", how many points of
-## guide_path the guide has passed. Nothing here reads unit.position or the slot grid.
+## his route (Unit.guide_route) the guide has passed. Nothing here reads unit.position or the slot
+## grid.
 static func targets(unit: Unit, n: int) -> Dictionary:
 	var files: PackedInt32Array = unit._sim_soldier_file.slice(0, n)
 	var ranks: PackedInt32Array = unit.soldier_ranks(n)
@@ -80,7 +81,7 @@ static func targets(unit: Unit, n: int) -> Dictionary:
 	var guide: int = keeping["guide"]
 	var passed: int = 0
 	if guide != NONE and out.size() == n:
-		var step: Dictionary = SoldierKeepingGuide.step(bodies[guide], unit.guide_path,
+		var step: Dictionary = SoldierKeepingGuide.step(bodies[guide], unit.guide_route(guide),
 				2.0 * unit.soldier_body_radius())
 		passed = step["passed"]
 		out[guide] = step["mark"]

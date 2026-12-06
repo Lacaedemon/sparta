@@ -22,6 +22,23 @@ static func step(pos: Vector2, path: PackedVector2Array, reach: float) -> Dictio
 	return {"mark": path[passed], "passed": passed}
 
 
+## Whether `unit`'s guide has walked his route (Unit.guide_route): he stands within one tick's
+## step at his gait of its last point, moving no faster than one tick of his body's acceleration
+## can stop. With no guide or no route there is nothing to walk.
+static func arrived(unit: Unit, delta: float) -> bool:
+	var n: int = mini(unit.soldiers, unit._sim_soldier_pos.size())
+	var guide: int = SoldierKeepingPlan.plan(unit._sim_soldier_file.slice(0, n), unit.soldier_ranks(n),
+			unit.keep_guide_file)["guide"]
+	if guide == NONE:
+		return true
+	var route: PackedVector2Array = unit.guide_route(guide)
+	if route.is_empty():
+		return true
+	var stop: float = maxf(unit.accel, SoldierBodies.BODY_ACCEL_FLOOR) * delta
+	return unit._sim_soldier_pos[guide].distance_to(route[route.size() - 1]) \
+			<= unit.guide_speed() * delta and unit._sim_body_vel[guide].length() <= stop
+
+
 ## Before a casualty pass trims `unit`'s arrays (SoldierMelee.reap): if the guide is among the
 ## dead, the role passes to the leader of the nearest file to his left whose leader lives, or,
 ## with none, to his right (Unit.keep_guide_file); his path moves with it, by the interval across
