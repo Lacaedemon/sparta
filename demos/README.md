@@ -741,7 +741,7 @@ Men standing in their places lie up to 1.333 rad off it at the samples the verdi
 on one pressed schiltron's one judged sample,
 and up to 1.107 rad on every other man of the clips scanned on 2026-12-02 (seed 0).
 Neither 1.333 nor 1.107 has been re-measured since then,
-though clips have been added and the simulation and `misslotted`'s per-man read (`DemoRelational.read`) have changed.
+though clips have been added and the simulation and the per-sample read `misslotted` takes its turns from (`DemoRelational.read`) have changed.
 The two ranges overlap, so no single bound on a man's own turn separates them.
 A man whose own turn lies a quarter turn from the front, to within rounding
 (`DemoRelational.QUARTER_TURN_ROUNDING`), is read as he stands, whichever way the front faces.
