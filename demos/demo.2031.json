@@ -1,0 +1,4 @@
+{
+  "skip": true,
+  "reason": "This PR adds only the Godot .uid sidecar for an existing test script (test/unit/test_pursuit_ends_pull_up.gd). No game code or behaviour changes, so there is nothing to record."
+}
