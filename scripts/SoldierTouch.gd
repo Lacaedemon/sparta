@@ -4,12 +4,14 @@ extends RefCounted
 ## his unit's state or his place in it, is marked (Unit._sim_touching_foe) when an enemy body
 ## lies within the two bodies' radii of his, a routed man who only runs counting for no one. Battle
 ## runs it once a tick before the bodies step, and SoldierPress reads the marks. A unit with no
-## enemy body near its own skips the per-man look (SoldierCornered.foes_near).
+## enemy body near its own skips the per-man look (SoldierCornered.foes_near). Only the men
+## SoldierPress asks about are looked at: each mark is read off the field as filed when first asked
+## for (touching).
 
-## The men of one frame, by team and cell: team -> {cell key -> PackedInt32Array of man ids}.
-static var _cells: Dictionary = {}
-static var _pos := PackedVector2Array()
-static var _radius := PackedFloat32Array()
+## A mark in Unit._sim_touching_foe: not yet read, touching a foe body, or not.
+const UNREAD: int = 0
+const TOUCHING: int = 1
+const CLEAR: int = 2
 
 
 ## Clear and fill every unit's touching marks for this tick.
@@ -26,6 +28,7 @@ static func mark(units: Array) -> void:
 		if u == null:
 			continue
 		u._sim_touching_foe = PackedByteArray()
+		u._touch_look = null
 		if u.state == Unit.State.DEAD or u.tier == FormationTier.FAR or u._sim_soldier_pos.is_empty():
 			continue
 		var touch: float = u.soldier_body_radius() + r_all
@@ -37,15 +40,16 @@ static func mark(units: Array) -> void:
 	if near.is_empty():
 		return
 	var cell: float = 2.0 * r_max
-	_cells = {}
-	_pos = PackedVector2Array()
-	_radius = PackedFloat32Array()
+	# The men filed, by team and cell: team -> {cell key -> PackedInt32Array of ids into pos_of}.
+	var cells: Dictionary = {}
+	var pos_of := PackedVector2Array()
+	var radius_of := PackedFloat32Array()
 	var foe_boxes: Array = TouchBoxes.foe_boxes(near, r_max)   # the broad phase
 	# File the living men who can touch a foe, by team and cell. A routed man who only runs
 	# (SoldierBreakOut.fights) is filed for no one: his body brushing past holds no one in a fight.
 	for k in range(near.size()):
 		var u: Unit = near[k]
-		var by_cell: Dictionary = _cells.get_or_add(u.team, {})
+		var by_cell: Dictionary = cells.get_or_add(u.team, {})
 		var r: float = u.soldier_body_radius()
 		var hp: PackedFloat32Array = u._sim_soldier_hp
 		# TODO(#1996): a man is a runner by what he does, not by his regiment's state (the flight
@@ -62,39 +66,46 @@ static func mark(units: Array) -> void:
 			var key: int = (floori(q.x / cell) << 32) ^ (floori(q.y / cell) & 0xFFFFFFFF)
 			var bucket: Variant = by_cell.get(key)
 			if bucket == null:
-				by_cell[key] = PackedInt32Array([_pos.size()])
+				by_cell[key] = PackedInt32Array([pos_of.size()])
 			else:
-				by_cell[key].append(_pos.size())
-			_pos.append(q)
-			_radius.append(r)
+				by_cell[key].append(pos_of.size())
+			pos_of.append(q)
+			radius_of.append(r)
+	# Each man's mark is read when it is first asked for (touching), off the field as filed here.
 	for k in range(near.size()):
 		var u: Unit = near[k]
-		var foes: Array = []   # the other teams' cells
-		for t: int in _cells:
+		var look := TouchLook.new()
+		for t: int in cells:
 			if t != u.team:
-				foes.append(_cells[t])
-		var r: float = u.soldier_body_radius()
-		var hp: PackedFloat32Array = u._sim_soldier_hp
-		for i in range(u._sim_soldier_pos.size()):
-			var p: Vector2 = u._sim_soldier_pos[i]
-			if (i >= hp.size() or hp[i] > 0.0) and TouchBoxes.near_any(p, foe_boxes[k]) \
-					and _touches(p, foes, r, cell):
-				u._sim_touching_foe[i] = 1
+				look.foes.append(cells[t])
+		# Copies: a packed array is shared on assignment, and the men move and bleed after this.
+		look.pos = u._sim_soldier_pos.duplicate()
+		look.hp = u._sim_soldier_hp.duplicate()
+		look.boxes = foe_boxes[k]
+		look.field_pos = pos_of
+		look.field_radius = radius_of
+		look.radius = u.soldier_body_radius()
+		look.cell = cell
+		u._touch_look = look
 
 
-## Whether a body filed in `foes` (cell dictionaries) lies within the two radii of a body of
-## radius `r` at `p`.
-static func _touches(p: Vector2, foes: Array, r: float, cell: float) -> bool:
-	var cx: int = floori(p.x / cell)
-	var cy: int = floori(p.y / cell)
-	for by_cell: Dictionary in foes:
-		for dx in range(-1, 2):
-			for dy in range(-1, 2):
-				var bucket: Variant = by_cell.get(((cx + dx) << 32) ^ ((cy + dy) & 0xFFFFFFFF))
-				if bucket == null:
-					continue
-				for m: int in bucket:
-					var touch: float = r + _radius[m]
-					if _pos[m].distance_squared_to(p) <= touch * touch:
-						return true
-	return false
+## Whether man `i` of `unit` was marked as touching a foe body: the mark the last mark() set, read
+## off the unit's TouchLook the first time it is asked for and kept in Unit._sim_touching_foe
+## (UNREAD, TOUCHING, CLEAR).
+static func touching(unit: Unit, i: int) -> bool:
+	if i >= unit._sim_touching_foe.size():
+		return false
+	var known: int = unit._sim_touching_foe[i]
+	if known == UNREAD:
+		known = TOUCHING if unit._touch_look != null and unit._touch_look.touches(i) else CLEAR
+		unit._sim_touching_foe[i] = known
+	return known == TOUCHING
+
+
+## Every man's mark, read (touching): 1 for a man touching a foe body, else 0.
+static func marks(unit: Unit) -> PackedByteArray:
+	var out := PackedByteArray()
+	out.resize(unit._sim_touching_foe.size())
+	for i in range(out.size()):
+		out[i] = 1 if touching(unit, i) else 0
+	return out

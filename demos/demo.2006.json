@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/cannae-scale.json",
+  "caption": "The Cannae-scale battle, recorded after the change. Each man's touch with a foe and whether he stands off his place are now read only when a neighbour's spacing asks for them, rather than for every man every tick. The battle is the same one as before, man for man: watch the lines close and press along the whole front with no man drifting through his file-mates.",
+  "fixed_fps": 30,
+  "max_frames": 800,
+  "fps": 15,
+  "width": 720
+}

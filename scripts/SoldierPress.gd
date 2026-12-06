@@ -1,7 +1,7 @@
 class_name SoldierPress
 extends RefCounted
 ## Which men of a block stand in the press of a fight, by what each man sees of the foe men next to
-## him: a foe body touching his own (Unit._sim_touching_foe, which SoldierTouch.mark fills), or a foe
+## him: a foe body touching his own (SoldierTouch.touching, off what SoldierTouch.mark filed), or a foe
 ## man who fought last tick standing within his reach. A foe man fought last tick when he was one of
 ## the men his block's melee picked to strike with on the previous battle tick
 ## (SoldierFightingMen.last_tick), so the answer does not hang on which unit or pass runs first this
@@ -23,12 +23,27 @@ static func mask(unit: Unit, want: PackedByteArray) -> PackedByteArray:
 	_build(unit)
 	var reach: float = unit.soldier_reach()
 	for i in range(mini(out.size(), want.size())):
-		if want[i] != 1:
-			continue
-		if (i < unit._sim_touching_foe.size() and unit._sim_touching_foe[i] == 1) \
-				or _near(unit._sim_soldier_pos[i], unit.team, reach):
+		if want[i] == 1 and pressed(unit, i, reach):
 			out[i] = 1
 	return out
+
+
+## Whether man `i` of `unit`, with weapon reach `reach`, is in the press (mask's answer for him),
+## read off the fighting men filed this frame: a caller asking man by man files them first
+## (file_for), as mask does, and asking before they are filed is an error.
+static func pressed(unit: Unit, i: int, reach: float) -> bool:
+	assert(filed_now(), "SoldierPress.pressed asked before the fighting men were filed this frame")
+	return SoldierTouch.touching(unit, i) or _near(unit._sim_soldier_pos[i], unit.team, reach)
+
+
+## Whether the fighting men are filed for this frame, so mask would file nothing before answering.
+static func filed_now() -> bool:
+	return Engine.get_physics_frames() == _frame
+
+
+## File the fighting men round `unit`'s tree if nothing is filed this frame, as mask does first.
+static func file_for(unit: Unit) -> void:
+	_build(unit)
 
 
 ## Forget this frame's filing, so the next ask files the field again.

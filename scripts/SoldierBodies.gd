@@ -266,14 +266,18 @@ static func step(unit: Unit, delta: float) -> void:
 	# A rallied man still pulling up (pull_up) and a rider riding a router down
 	# (SoldierPursuitStep) each face the way he moves, set as he is stepped below.
 	SoldierTakeUp.look_round(unit, n)
+	# No man chases unless the unit is pursuing (the look round above clears a non-rider's chase),
+	# and none pulls up while no man of it does, so the per-man asks below wait on these.
 	var pursuing: bool = SoldierPursuitStep.is_pursuing(unit)
+	var pulling: bool = not unit._sim_pulling_up.is_empty()
 	if not unit._per_soldier_facing and not routing:
 		var own: PackedVector2Array = unit._sim_soldier_facing
 		unit._sim_soldier_facing = unit.soldier_world_facings(n)
 		# Each keeps his own facing until his step turns it, so a man stopped dead keeps it.
-		for i in range(mini(n, own.size())):
-			if SoldierPursuitStep.chasing(unit, i) or unit.pulling_up(i):
-				unit._sim_soldier_facing[i] = own[i]
+		if pursuing or pulling:
+			for i in range(mini(n, own.size())):
+				if SoldierPursuitStep.chasing(unit, i) or unit.pulling_up(i):
+					unit._sim_soldier_facing[i] = own[i]
 	# A felled body rises on its own: decay its prone timer toward 0 each tick. Stamina
 	# follows the regiment's pace during the same pass (Unit.stamina_flow_per_s: regen at
 	# rest, neutral at a walk, a drain at a jog or sprint -- one reading per regiment per
@@ -286,7 +290,7 @@ static func step(unit: Unit, delta: float) -> void:
 		var was_prone: bool = unit._sim_prone[p] > 0.0
 		unit._sim_prone[p] = maxf(0.0, unit._sim_prone[p] - delta)
 		var just_rose: bool = was_prone and unit._sim_prone[p] == 0.0
-		var own_pace: bool = routing or unit.pulling_up(p) \
+		var own_pace: bool = routing or (pulling and unit.pulling_up(p)) \
 				or (pursuing and SoldierPursuitStep.chasing(unit, p))
 		var flow: float = unit.man_stamina_flow_per_s(p) * delta if own_pace else stamina_flow
 		unit._sim_soldier_stamina[p] = clampf(
@@ -308,7 +312,6 @@ static func step(unit: Unit, delta: float) -> void:
 	# man of the unit stood when the step began, and his new place is written after the slotted
 	# step (SoldierFreeSteps), so no man reads another's step of the same tick, and the terrain
 	# backstop at the end covers every man.
-	var pulling: bool = not unit._sim_pulling_up.is_empty()
 	var free: Array[PackedVector2Array] = []
 	if pulling or pursuing:
 		var free_t0: int = Time.get_ticks_usec()
@@ -1117,22 +1120,13 @@ static func _separate_same_unit(unit: Unit, n: int, target_slots: PackedVector2A
 	# fight (SoldierPress): a man held there by the fight is not walking back. Its stopping reaches the speed the block's men may move at.
 	# TODO(#1954): a man is off his place by where his slot on the grid lies, as the hold's own
 	# trigger above reads it; a unit that falls in on its own men retires the slot reading.
-	var off_place := PackedByteArray()
-	off_place.resize(n)
+	# Each man is read only when a pair of his inside the band asks (SoldierOffPlace). With no
+	# fighting men filed this frame, they are filed here, as SoldierPress.mask would file them, when
+	# any man stands far off his place.
 	var off_sq: float = pow(unit.standoff_off_slot_pitches * unit.file_pitch_wu(), 2.0)
-	var any_off := false
-	for i in range(mini(n, target_slots.size())):
-		if (i < unit._sim_soldier_hp.size() and unit._sim_soldier_hp[i] <= 0.0) \
-				or unit.is_soldier_broken(i):
-			continue
-		if unit._sim_soldier_pos[i].distance_squared_to(target_slots[i]) > off_sq:
-			off_place[i] = 1
-			any_off = true
-	if any_off:
-		var pressed: PackedByteArray = SoldierPress.mask(unit, off_place)
-		for i in range(n):
-			if pressed[i] == 1:
-				off_place[i] = 0
+	var off_place := SoldierOffPlace.reading(unit, n, target_slots, off_sq)
+	if not SoldierPress.filed_now() and off_place.any_far_off():
+		SoldierPress.file_for(unit)
 	return _standoff_pairs(unit, n, is_engaged, is_settled, off_place, min_sep, max_sep_speed,
 			speed_cap)
 
@@ -1159,11 +1153,9 @@ static func standoff_free(unit: Unit, n: int, man_cap: float) -> PackedVector2Ar
 		return PackedVector2Array()
 	var none_settled := PackedByteArray()
 	none_settled.resize(n)
-	var all_off := PackedByteArray()
-	all_off.resize(n)
-	all_off.fill(1)   # a man with no place is never on it
-	return _standoff_pairs(unit, n, PackedByteArray(), none_settled, all_off, min_sep, man_cap,
-			man_cap)
+	# A man with no place is never on it.
+	return _standoff_pairs(unit, n, PackedByteArray(), none_settled, SoldierOffPlace.every_man(),
+			min_sep, man_cap, man_cap)
 
 
 ## A free-running man's velocity for this tick's displacement: his own `vel` plus the body
@@ -1193,7 +1185,7 @@ static func with_contact(vel: Vector2, shove: Vector2, cap: float) -> Vector2:
 ## as well, half by each man, each man's stopping bounded at `stop_cap`. The rule is the pair's
 ## own, decided by where the two stand and how they move.
 static func _standoff_pairs(unit: Unit, n: int, is_engaged: PackedByteArray,
-		is_settled: PackedByteArray, off_place: PackedByteArray, min_sep: float,
+		is_settled: PackedByteArray, off_place: SoldierOffPlace, min_sep: float,
 		push_speed: float, stop_cap: float) -> PackedVector2Array:
 	var max_sep_speed: float = push_speed
 	var contact_sep: float = min_sep * STANDOFF_CONTACT_SEP_FRAC
@@ -1277,9 +1269,9 @@ static func _standoff_pairs(unit: Unit, n: int, is_engaged: PackedByteArray,
 					# on main, where only a hold took the stop), and the deal gives the leaders
 					# behind them places as close (ExplicatioSettled.pressed_in_way frees them).
 					var stop := Vector2.ZERO
-					if d < contact_sep and has_vel and (off_place[i] == 1 or off_place[j] == 1):
+					if d < contact_sep and has_vel:
 						var closing: float = (unit._sim_body_vel[j] - unit._sim_body_vel[i]).dot(axis)
-						if closing > 0.0:
+						if closing > 0.0 and (off_place.is_off(i) or off_place.is_off(j)):
 							stop = axis * (closing * 0.5)
 					stop_vel[i] += stop
 					stop_vel[j] -= stop

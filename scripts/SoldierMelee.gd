@@ -447,6 +447,8 @@ static func reap(unit: Unit, killer: Unit, morale_flank: float = 1.0) -> void:
 				unit._sim_is_cornered.remove_at(i)   # and whether he was cornered when he chose it
 			if trim_touch:
 				unit._sim_touching_foe.remove_at(i)   # and whether he touched a foe this tick
+				if unit._touch_look != null:
+					unit._touch_look.remove_at(i)   # and where he stood when that was filed
 			if trim_chase:
 				unit._sim_chase_dir.remove_at(i)   # and each rider's way
 			if trim_pull:

@@ -1887,10 +1887,15 @@ var _pos_at_step: PackedVector2Array = PackedVector2Array()
 # Where the unit stood when this tick's bodies step began (BodyStep.begin); read through
 # seen_position only while the step runs.
 var _position_at_step: Vector2 = Vector2.ZERO
-# Per man, 1 when an enemy body lies within the two bodies' radii of his this tick, index-aligned
-# with the bodies: cleared and filled by SoldierTouch.mark before the bodies step (SoldierPress
-# reads it); empty for a unit with no enemy body near its own.
+# Per man, whether an enemy body lies within the two bodies' radii of his this tick, index-aligned
+# with the bodies: cleared by SoldierTouch.mark before the bodies step, each read off _touch_look
+# when SoldierPress first asks for it (SoldierTouch.touching keeps it here: UNREAD, TOUCHING or
+# CLEAR), and trimmed with the bodies by SoldierMelee.reap; empty for a unit with no enemy body near
+# its own.
 var _sim_touching_foe: PackedByteArray = PackedByteArray()
+# This unit's men as SoldierTouch.mark last filed the field, which its touch marks are read off; null
+# for a unit with no enemy body near its own. Trimmed with the bodies by SoldierMelee.reap.
+var _touch_look: TouchLook = null
 # Per man, which foe men stood in reach of him as the units began to act this tick (the bits
 # ManContact.ROUTED_IN_REACH, a man of a routing regiment, and ManContact.HELD, a man of one that
 # is not routing), index-aligned with the bodies as they stood then: cleared and filled by
