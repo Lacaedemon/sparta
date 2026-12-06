@@ -506,11 +506,11 @@ const KEEP_CLOSE_RATE := 2.0
 ## The rate (1/s) at which a man keeping on his men closes his offset from his place: he walks
 ## toward it at this rate times the offset, under his arrival ceiling. At 2/s he takes up most of
 ## a pace's offset in about a second. A man who did not close at all would never recover a
-## shove, so a rate at or below zero, or not a number, is refused (with a warning) and the last
+## shove, so a rate at or below zero, infinite or not a number is refused (with a warning) and the last
 ## rate kept.
 var keep_close_rate: float = KEEP_CLOSE_RATE:
 	set(value):
-		if not (value > 0.0):
+		if not (value > 0.0) or not is_finite(value):
 			push_warning("keep_close_rate must be positive; keeping %.3f" % keep_close_rate)
 			return
 		keep_close_rate = value
@@ -8124,6 +8124,8 @@ func _ensure_file_assignment(count: int, files: int) -> bool:
 	# melee -- the target-slot churn this sim has been bitten by before, and it measurably
 	# worsens the residual melee-lock swirl.
 	var reshaped: bool = _file_assignment_files != files
+	if reshaped:
+		keep_guide_file = -1   # the files are new, so the guide is the new right-hand file's leader
 	var live := _slot_frame_positions(count) if reshaped else PackedVector2Array()
 	var dealt: bool = false
 	_sim_soldier_role = PackedByteArray()   # the roles belonged to the files an explicatio dealt

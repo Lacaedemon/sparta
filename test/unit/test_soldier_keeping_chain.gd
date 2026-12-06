@@ -132,3 +132,50 @@ func test_a_closing_rate_at_or_below_zero_is_refused() -> void:
 	assert_eq(u.keep_close_rate, Unit.KEEP_CLOSE_RATE, "nor one who walked away from his place")
 	u.keep_close_rate = NAN
 	assert_eq(u.keep_close_rate, Unit.KEEP_CLOSE_RATE, "nor a rate that is not a number")
+	u.keep_close_rate = INF
+	assert_eq(u.keep_close_rate, Unit.KEEP_CLOSE_RATE, "nor one past every bound")
+
+
+## A 4 by 8 block in the close order `mode` walks its guide `leg` from where he stands (ahead, or
+## back with the facing unchanged) and halts. The guide must reach his mark and stop on it, and
+## every man must stand on his place: ranks packed at or under two bodies' width must neither
+## carry the guide past his mark nor hold him back.
+func _check_packed(mode: int, leg: Vector2, what: String) -> void:
+	var u: Unit = Unit.new()
+	u.max_soldiers = 32
+	u.frontage_override = 4
+	add_child_autofree(u)
+	u.uid = 40 + mode
+	u.facing = Vector2.DOWN
+	u.position = Vector2(300.0, 200.0)
+	u.set_formation(mode)
+	u.seed_sim_soldiers()
+	u.relational_keeping = true
+	assert_true(u.keeps_relationally(32), "the %s keeps on its men" % what)
+	var guide: int = _guide(u, 32)
+	var mark: Vector2 = u._sim_soldier_pos[guide] + leg
+	u.guide_path = PackedVector2Array([mark])
+	var past: float = 0.0
+	for _s in range(CHAIN_STEPS):
+		SoldierBodies.step(u, DT)
+		past = maxf(past, (u._sim_soldier_pos[guide] - mark).dot(leg.normalized()))
+	assert_true(u._sim_soldier_pos[guide].distance_to(mark) < 0.01,
+			"the %s's guide stops on his mark (%.2f wu off)" % [what, u._sim_soldier_pos[guide].distance_to(mark)])
+	assert_true(past < 0.01, "the %s's guide is carried no way past it (%.2f wu)" % [what, past])
+	var places: PackedVector2Array = SoldierKeeping.targets(u, 32)["places"]
+	var off: float = 0.0
+	for i in range(32):
+		off = maxf(off, u._sim_soldier_pos[i].distance_to(places[i]))
+	assert_true(off < SHAPE_TOL, "the %s stands in shape (worst %.3f wu off)" % [what, off])
+
+
+func test_close_orders_halt_on_the_mark_marching_ahead() -> void:
+	_check_packed(Unit.FORMATION_TIGHT, Vector2(0.0, 180.0), "tight block")
+	_check_packed(Unit.FORMATION_SHIELD_WALL, Vector2(0.0, 180.0), "shield wall")
+	_check_packed(Unit.FORMATION_TESTUDO, Vector2(0.0, 180.0), "testudo")
+
+
+func test_close_orders_halt_on_the_mark_stepping_back() -> void:
+	_check_packed(Unit.FORMATION_TIGHT, Vector2(0.0, -180.0), "tight block")
+	_check_packed(Unit.FORMATION_SHIELD_WALL, Vector2(0.0, -180.0), "shield wall")
+	_check_packed(Unit.FORMATION_TESTUDO, Vector2(0.0, -180.0), "testudo")

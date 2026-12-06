@@ -152,6 +152,17 @@ func test_a_man_goes_round_his_halted_leader_to_his_place() -> void:
 			"the rear man reaches his place (%.2f wu off)" % u._sim_soldier_pos[rear].distance_to(place))
 
 
+func test_a_man_walked_into_is_not_pushed() -> void:
+	# A man standing at the origin; the man behind him, touching, walks into him at 20 wu/s.
+	var other := Vector2(0.0, -5.0)
+	assert_eq(SoldierBodies.closing_on(Vector2.ZERO, Vector2.ZERO, other, Vector2(0.0, 20.0), 8.1),
+			Vector2.ZERO, "the man standing is not moved")
+	assert_eq(SoldierBodies.closing_on(Vector2.ZERO, Vector2(0.0, 3.0), other, Vector2(0.0, 20.0), 8.1),
+			Vector2.ZERO, "nor is one already stepping away")
+	assert_eq(SoldierBodies.closing_on(other, Vector2(0.0, 20.0), Vector2.ZERO, Vector2(0.0, 5.0), 8.1),
+			Vector2(0.0, 15.0), "the walker loses only his speed into him beyond the man's own")
+
+
 func test_targets_leave_the_guides_path_alone() -> void:
 	var u := _unit(32, 4, 16)
 	var g: Vector2 = u._sim_soldier_pos[_guide(u, 32)]

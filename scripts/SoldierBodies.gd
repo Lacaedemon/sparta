@@ -424,6 +424,7 @@ static func step(unit: Unit, delta: float) -> void:
 	# file or along a rank. (Carrying all of it as well would: each man would pass the man ahead's
 	# last step on larger than he took it.)
 	var keep_take: float = clampf(unit.keep_close_rate * delta, 0.0, 1.0)
+	var keep_contact: float = standoff_min_sep(unit) if keeps else 0.0
 	# No body ever teleports: every body steers toward a desired velocity under bounded
 	# acceleration and integrates its own velocity (fixed delta), so position only ever
 	# changes by velocity * delta.
@@ -535,7 +536,7 @@ static func step(unit: Unit, delta: float) -> void:
 				var cap: float = maxf(keep_carried[i].length(), max_arrive)
 				var c: float = keep_carried[i].length_squared() - cap * cap
 				if a > 0.0:
-					s = minf(s, (-b + sqrt(maxf(0.0, b * b - a * c))) / a)
+					s = clampf((-b + sqrt(maxf(0.0, b * b - a * c))) / a, 0.0, s)   # rounding can put c above 0
 				keep_part += onto * s
 		var arrive_cap: float = unit.guide_speed() if keeps_i and not keeper else max_arrive
 		# During an in-place turn the slot targets rotate with unit.facing, which would drag
@@ -634,13 +635,14 @@ static func step(unit: Unit, delta: float) -> void:
 				# subsequent ticks.
 				new_vel = step_vel - dir * max_inbound
 		# A man keeping on his men cannot walk into the man ahead of or behind him in his file, as
-		# they stood when the tick began, but he may go round him or with him (closing_on).
+		# they stood when the tick began, but he may go round him or with him (closing_on). They touch
+		# at the standoff's own contact distance, which close orders pack under two bodies' width.
 		if keeps_i:
 			for side in range(2):
 				var other: int = keep_leaders[i] if side == 0 else keep_followers[i]
 				if other >= 0 and other < n:
 					var closing: Vector2 = closing_on(keep_bodies[i], step_vel, keep_bodies[other],
-							keep_vels[other], two_bodies)
+							keep_vels[other], keep_contact)
 					step_vel -= closing
 					new_vel -= closing
 		# Lane follower forward speed cap: prevent sprinting through a friendly body directly ahead in the file lane:
@@ -748,9 +750,10 @@ static func step(unit: Unit, delta: float) -> void:
 
 
 ## The part of velocity `vel`, of a man at `my_pos`, that carries him into a man at `other_pos`
-## moving at `other_vel` while the two touch (stand nearer than `contact`, two bodies' width): his
-## velocity toward that man beyond the man's own. What is left takes him round the man or along
-## with him, never through him.
+## moving at `other_vel` while the two touch (stand nearer than `contact`): his own speed toward
+## that man beyond the speed that man draws away from him at. It only ever trims his own motion,
+## never adds to it, so a man walked into is not pushed; what is left takes him round the man or
+## along with him, never through him.
 static func closing_on(my_pos: Vector2, vel: Vector2, other_pos: Vector2, other_vel: Vector2,
 		contact: float) -> Vector2:
 	var gap: Vector2 = other_pos - my_pos
@@ -758,7 +761,17 @@ static func closing_on(my_pos: Vector2, vel: Vector2, other_pos: Vector2, other_
 	if d >= contact or d <= 0.0:
 		return Vector2.ZERO
 	var toward: Vector2 = gap / d
-	return toward * maxf(0.0, (vel - other_vel).dot(toward))
+	return toward * maxf(0.0, vel.dot(toward) - maxf(0.0, other_vel.dot(toward)))
+
+
+## The distance under which two men of `unit` stand in contact: STANDOFF_MIN_SEP_FRAC of the
+## nearer of two bodies' width and the tightest pitch the order packs them to, since close orders
+## (a shield wall, a testudo) pack men nearer than two bodies.
+static func standoff_min_sep(unit: Unit) -> float:
+	var file_pitch: float = unit.file_pitch_wu()
+	var rank_pitch: float = unit.rank_pitch_wu()
+	var min_pitch: float = minf(file_pitch, rank_pitch) if rank_pitch > 0.0 else file_pitch
+	return STANDOFF_MIN_SEP_FRAC * minf(unit.soldier_body_radius() * 2.0, min_pitch)
 
 
 ## The extra acceleration (world units/s^2) each unengaged body may take this tick: the rate
@@ -1163,12 +1176,7 @@ static func _separate_same_unit(unit: Unit, n: int, target_slots: PackedVector2A
 					unit.standoff_off_slot_pitches * unit.file_pitch_wu()):
 		return PackedVector2Array()
 
-	var body_radius: float = unit.soldier_body_radius()
-	var two_bodies: float = body_radius * 2.0
-	var file_pitch: float = unit.file_pitch_wu()
-	var rank_pitch: float = unit.rank_pitch_wu()
-	var min_pitch: float = minf(file_pitch, rank_pitch) if rank_pitch > 0.0 else file_pitch
-	var min_sep: float = STANDOFF_MIN_SEP_FRAC * minf(two_bodies, min_pitch)
+	var min_sep: float = standoff_min_sep(unit)
 	if min_sep <= STANDOFF_MIN_SEP_FLOOR:
 		return PackedVector2Array()
 
@@ -1231,11 +1239,7 @@ static func _separate_same_unit(unit: Unit, n: int, target_slots: PackedVector2A
 static func standoff_free(unit: Unit, n: int, man_cap: float) -> PackedVector2Array:
 	if n < 2:
 		return PackedVector2Array()
-	var two_bodies: float = unit.soldier_body_radius() * 2.0
-	var file_pitch: float = unit.file_pitch_wu()
-	var rank_pitch: float = unit.rank_pitch_wu()
-	var min_pitch: float = minf(file_pitch, rank_pitch) if rank_pitch > 0.0 else file_pitch
-	var min_sep: float = STANDOFF_MIN_SEP_FRAC * minf(two_bodies, min_pitch)
+	var min_sep: float = standoff_min_sep(unit)
 	if min_sep <= STANDOFF_MIN_SEP_FLOOR:
 		return PackedVector2Array()
 	var none_settled := PackedByteArray()

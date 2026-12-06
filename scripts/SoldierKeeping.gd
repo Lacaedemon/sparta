@@ -38,10 +38,10 @@ static func places(bodies: PackedVector2Array, facings: PackedVector2Array,
 		var right: Vector2 = SoldierFollow.right_of(front)
 		var lead: int = leaders[i]
 		var dress: int = dressers[i]
-		# Across the front: cover the man ahead, or stand the intervals left of the man to the right.
+		# Across the front: cover the man ahead, or stand the intervals from the dressing man.
 		var across: Vector2 = bodies[lead] if lead != NONE \
 				else bodies[dress] - right * float(files[dress] - files[i]) * file_pitch
-		# Along it: level with the man to the right, or a rank pitch a rank behind the man ahead.
+		# Along it: level with the dressing man, or a rank pitch a rank behind the man ahead.
 		var depth: Vector2 = bodies[dress] - front * float(ranks[i] - ranks[dress]) * rank_pitch \
 				if dress != NONE \
 				else bodies[lead] - front * float(ranks[i] - ranks[lead]) * rank_pitch
