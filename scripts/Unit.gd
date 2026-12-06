@@ -8014,9 +8014,11 @@ func live_soldiers_near(local_point: Vector2, count: int) -> PackedVector2Array:
 	return out
 
 
-func soldier_world_slots(count: int) -> PackedVector2Array:
+## Every man's slot in world space. `apply_relief_corridor` as formation_slots: false keeps the
+## grid's own shape, reading no relief partner.
+func soldier_world_slots(count: int, apply_relief_corridor: bool = true) -> PackedVector2Array:
 	var out := PackedVector2Array()
-	var slots := formation_slots(count)
+	var slots := formation_slots(count, apply_relief_corridor)
 	# _formation_angle lets a quarter-turn rotate every soldier's facing without moving the
 	# grid: it cancels the heading rotation here, so the slots (and the men) stay put.
 	var ang: float = facing.angle() + PI * 0.5 + grid_fold()
@@ -9734,9 +9736,10 @@ func _reform_bodies_settled(eps: float = REFORM_SETTLE_EPS) -> bool:
 ## Whether every man has come to his place on the slot grid, read off his own body the way
 ## SoldierKeepingGuide.arrived reads the guide's: he stands within one tick's step at the pace he
 ## closes on a place (jog_speed, SoldierBodies' arrival cap) of it, moving no faster than one
-## tick of his body's acceleration can stop.
+## tick of his body's acceleration can stop. The grid is read without the relief corridor, so
+## no relief partner's live state enters it.
 func _men_formed_on_grid(delta: float) -> bool:
-	var slots: PackedVector2Array = soldier_world_slots(soldiers)
+	var slots: PackedVector2Array = soldier_world_slots(soldiers, false)
 	var n: int = mini(slots.size(), mini(_sim_soldier_pos.size(), _sim_body_vel.size()))
 	var reach: float = jog_speed * delta
 	var stop: float = maxf(accel, SoldierBodies.BODY_ACCEL_FLOOR) * delta

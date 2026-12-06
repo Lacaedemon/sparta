@@ -406,6 +406,39 @@ func test_a_guide_falling_mid_march_hands_the_order_to_the_next_file_leader() ->
 	_check_halted(u, dest, "after the guide fell")
 
 
+func test_a_guide_falling_while_an_order_is_on_its_way_hands_on_what_he_holds() -> void:
+	var u := _block(23)
+	_order(u, u.position + Vector2(0.0, 200.0))
+	_tick(u, 120)
+	var dest: Vector2 = u.position + Vector2(0.0, 90.0)
+	_order(u, dest)
+	u.start_order_response()
+	_tick(u, 3)
+	var held: Vector2 = u._guide_held_route[0]
+	var old_file: int = u._sim_soldier_file[_guide(u)]
+	u._sim_soldier_hp[_guide(u)] = 0.0
+	SoldierMelee.reap(u, null)
+	assert_ne(u._sim_soldier_file[_guide(u)], old_file, "setup: the next file's leader is guide")
+	var moved: Vector2 = u._guide_held_route[0] - held
+	assert_true(absf(moved.y) < 0.01 and absf(absf(moved.x) - u.file_pitch_wu()) < 0.5,
+			"what the guide held moves one interval across the front to the new guide (%s)" % moved)
+	assert_true(_march(u)["ended"] > 0, "who walks the march")
+	_check_halted(u, dest, "after the guide fell in the delay")
+
+
+func test_the_guide_s_role_passes_whatever_the_block_did_this_tick() -> void:
+	# The role passes from a strike's reap, which can come before the block's own tick clears what
+	# it did last tick: a block that moved by its own hand, or stands on the slot grid, still hands
+	# the role on.
+	var u := _block(24)
+	u._moved_last_frame = true
+	assert_false(u.keeps_relationally(32), "setup: the block does not keep on its men this tick")
+	var old_file: int = u._sim_soldier_file[_guide(u)]
+	u._sim_soldier_hp[_guide(u)] = 0.0
+	SoldierMelee.reap(u, null)
+	assert_ne(u._sim_soldier_file[_guide(u)], old_file, "the next file's leader is guide")
+
+
 func test_the_readout_counts_only_the_men_s_own_motion() -> void:
 	# A block whose slot grid lagged its men (the drift law) and then keeps on them: the readout
 	# jumps `position` onto the men, but they stand, so the block's speed reads zero.

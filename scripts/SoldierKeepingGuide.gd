@@ -54,7 +54,8 @@ static func hold(unit: Unit, guide: int, passed: int) -> void:
 		unit._guide_held_pace = 0.0
 		return
 	if unit.marches_on_guide() and unit._order_response_timer > 0.0:
-		unit._guide_held_route = unit._guide_held_route.slice(passed)
+		if passed > 0:
+			unit._guide_held_route = unit._guide_held_route.slice(passed)
 		return
 	if passed > 0:
 		unit.guide_path = unit.guide_path.slice(passed)
@@ -66,10 +67,13 @@ static func hold(unit: Unit, guide: int, passed: int) -> void:
 ## dead, the role passes to the leader of the nearest file to his left whose leader lives, or,
 ## with none, to his right (Unit.keep_guide_file); his path moves with it, by the interval across
 ## the front between the two men, so the new guide walks the old one's line one interval over. With no file
-## to pass to, the next man of his own file leads it and stays guide.
+## to pass to, the next man of his own file leads it and stays guide. The role passes whenever the
+## block keeps on its men at all (Unit.relational_keeping), on its march or not, so it never hangs
+## on what the unit did this tick.
 static func pass_on(unit: Unit) -> void:
 	var n: int = unit._sim_soldier_pos.size()
-	if n == 0 or unit._sim_soldier_hp.size() < n or not unit.keeps_relationally(n):
+	if n == 0 or not unit.relational_keeping or unit._sim_soldier_hp.size() < n \
+			or unit._sim_soldier_file.size() < n or unit._sim_soldier_facing.size() < n:
 		return
 	var files: PackedInt32Array = unit._sim_soldier_file.slice(0, n)
 	var k: Dictionary = SoldierKeepingPlan.plan(files, unit.soldier_ranks(n), unit.keep_guide_file)
