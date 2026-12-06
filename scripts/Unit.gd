@@ -497,6 +497,11 @@ var relational_keeping: bool = false
 var guide_path: PackedVector2Array = PackedVector2Array()
 ## The guide's gait (wu/s) along guide_path; negative walks him at walk_speed.
 var guide_gait: float = -1.0
+## The rate (1/s) at which a man keeping on his men closes his offset from his place: he walks
+## toward it at this rate times the offset, under his arrival ceiling. A man who corrected the
+## whole offset at once would pass every jolt of the man ahead on to the man behind him, larger,
+## down the file; at 2/s he takes up most of a pace's offset in about a second.
+var keep_close_rate: float = 2.0
 # Lateral (local X) shift applied on top of the centred formation grid, so an
 # anchored (asymmetric) explicatio/duplicatio can hold one flank's edge fixed
 # while the opposite flank grows or shrinks (UnitFormation.anchor_shift). 0.0 is
@@ -12919,7 +12924,7 @@ func to_snapshot_dict() -> Dictionary:
 		"atomic_response_delay": atomic_response_delay,
 		"training": training, "disciplined": disciplined,
 		"relational_keeping": relational_keeping, "guide_path": guide_path,
-		"guide_gait": guide_gait,
+		"guide_gait": guide_gait, "keep_close_rate": keep_close_rate,
 		"field_bounds": field_bounds, "retreat_bounds": retreat_bounds,
 		"separation_radius": separation_radius,
 		"base_separation_radius": _base_separation_radius,
@@ -13194,6 +13199,7 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	relational_keeping = bool(d.get("relational_keeping", false))
 	guide_path = d.get("guide_path", PackedVector2Array())
 	guide_gait = float(d.get("guide_gait", -1.0))
+	keep_close_rate = float(d.get("keep_close_rate", 2.0))
 	field_bounds = d["field_bounds"]
 	retreat_bounds = d["retreat_bounds"]
 	separation_radius = float(d["separation_radius"])

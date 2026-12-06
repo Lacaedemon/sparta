@@ -540,7 +540,15 @@ static func step(unit: Unit, delta: float) -> void:
 			var arrive_speed: float = minf(arrive_cap, sqrt(2.0 * body_accel * dist))
 			if delta > 0.0:
 				arrive_speed = minf(arrive_speed, dist / delta)
+			# A man keeping on his men closes on his place at keep_close_rate, not at once: he
+			# carries the velocity of the man he keeps on, and a man who also took up that man's
+			# whole offset in a tick would hand each jolt down the file larger than he got it.
+			if keeps and i != keep_guide:
+				arrive_speed = minf(arrive_speed, unit.keep_close_rate * dist)
 			desired_vel += (to_slot / dist) * arrive_speed
+		elif keeps and i != keep_guide and dist > MIN_DIST:
+			# A man keeping on his men closes the last of his offset at the same rate.
+			desired_vel += to_slot * unit.keep_close_rate
 		elif dist > MIN_DIST and delta > 0.0:
 			# Inside the on-slot band, aim to land exactly this tick (dist/delta is tiny here),
 			# so a body coasting in with residual speed is brought to the slot instead of
