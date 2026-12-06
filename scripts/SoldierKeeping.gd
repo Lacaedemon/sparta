@@ -124,7 +124,7 @@ static func places(bodies: PackedVector2Array, facings: PackedVector2Array,
 ## Nothing here reads unit.position or the slot grid.
 static func targets(unit: Unit, n: int) -> Dictionary:
 	var files: PackedInt32Array = unit._sim_soldier_file.slice(0, n)
-	var ranks: PackedInt32Array = unit._sim_soldier_rank.slice(0, n)
+	var ranks: PackedInt32Array = unit.soldier_ranks(n)
 	var keeping: Dictionary = plan(files, ranks)
 	var bodies: PackedVector2Array = unit._sim_soldier_pos.slice(0, n)
 	var vels: PackedVector2Array = unit._sim_body_vel.slice(0, n)
@@ -150,6 +150,19 @@ static func targets(unit: Unit, n: int) -> Dictionary:
 	keeping["vels"] = vels
 	keeping["places"] = out
 	return keeping
+
+
+## Each man's rank when no deal has stored one: his depth in his file in array order, the order
+## the file-major grid lays an undealt file out in (UnitFormation.file_major_block_slots).
+static func ranks_in_index_order(files: PackedInt32Array) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	out.resize(files.size())
+	var seen: Dictionary = {}
+	for i in range(files.size()):
+		var k: int = int(seen.get(files[i], 0))
+		out[i] = k
+		seen[files[i]] = k + 1
+	return out
 
 
 ## The guide's mark this tick, and whether he has passed a point of his path: the first point of

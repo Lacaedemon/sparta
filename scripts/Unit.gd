@@ -6920,7 +6920,17 @@ func follow_line_width() -> float:
 func keeps_relationally(count: int) -> bool:
 	return relational_keeping and count > 0 and _effective_file_major_reform() and not in_square() \
 			and not explicatio_drill_active() and _sim_soldier_file.size() == count \
-			and _sim_soldier_rank.size() == count
+			and (_sim_soldier_rank.size() == count or _sim_soldier_rank.is_empty()) \
+			and _sim_soldier_pos.size() >= count and _sim_body_vel.size() >= count \
+			and _sim_soldier_facing.size() >= count
+
+
+## Each of the first `count` men's rank in his file: the dealt rank, or, where none is stored,
+## his depth in his file in array order (SoldierKeeping.ranks_in_index_order).
+func soldier_ranks(count: int) -> PackedInt32Array:
+	if _sim_soldier_rank.size() == count:
+		return _sim_soldier_rank.duplicate()
+	return SoldierKeeping.ranks_in_index_order(_sim_soldier_file.slice(0, count))
 
 
 ## The guide's gait along guide_path (wu/s): guide_gait, or walk_speed while that is negative.
