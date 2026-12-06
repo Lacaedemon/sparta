@@ -147,17 +147,63 @@ func _tick(u: Unit, steps: int) -> void:
 
 func test_a_march_given_in_a_fight_waits_for_the_men_and_is_walked() -> void:
 	# A fighting unit is not frozen through the response delay (_think), so the march branch runs
-	# while the order is still on its way: the guide, carrying on as he stood, must not read as
-	# having walked the march.
+	# while the order is still on its way. Its men were on the fight, not on each other, so the
+	# march runs on the slot grid until it reaches them and goes to the guide after.
 	var u := _block(6)
+	u.state = Unit.State.FIGHTING
+	SoldierBodies.step(u, DT)   # a fighting tick: the men keep on the fight, not on each other
+	assert_false(u._kept_on_men, "setup: a block in a fight does not keep on its men")
 	var dest: Vector2 = u.position + Vector2(0.0, 150.0)
 	_order(u, dest)
-	u.state = Unit.State.FIGHTING
 	u.start_order_response()
-	var m: Dictionary = _march(u)
-	assert_true(m["kept"] and m["ended"] > int(u.order_response_delay / DT),
-			"the march outlasts the response delay (ended tick %d)" % m["ended"])
+	var on_guide_in_delay: bool = false
+	var on_guide_after: bool = false
+	for _s in range(MARCH_STEPS):
+		_tick(u, 1)
+		if u._order_response_timer > 0.0:
+			on_guide_in_delay = on_guide_in_delay or u.keeps_relationally(32)
+		else:
+			on_guide_after = on_guide_after or u.keeps_relationally(32)
+	assert_false(on_guide_in_delay, "the march runs on the slot grid while it is on its way")
+	assert_true(on_guide_after, "and goes to the guide once it has reached the men")
 	_check_halted(u, dest, "from a fight")
+
+
+func test_a_march_still_on_its_way_is_not_walked() -> void:
+	# The guide already stands on the post a new march gives him: until the order reaches the men it
+	# is still to walk (SoldierKeepingGuide.arrived), whatever state the unit is in.
+	var u := _block(25)
+	_order(u, u.position)
+	u.start_order_response()
+	assert_true(u.marches_on_guide(), "setup: the men keep on each other, so the march is the guide's")
+	assert_false(SoldierKeepingGuide.arrived(u, DT), "a march on its way is not yet walked")
+	u._order_response_timer = 0.0
+	assert_true(SoldierKeepingGuide.arrived(u, DT), "once it has reached the men, he stands on it")
+
+
+func test_a_rout_or_a_demotion_forgets_what_the_men_kept() -> void:
+	# A block that breaks, or drops to the far tier, inside a march's delay: on a rally or a
+	# promotion it must not walk the guide's route from before.
+	for demote in [false, true]:
+		var u := _block(26 + int(demote))
+		_order(u, u.position + Vector2(0.0, 200.0))
+		_tick(u, 120)
+		_order(u, u.position + Vector2(0.0, 90.0))
+		u.start_order_response()
+		_tick(u, 3)
+		u._forming_on_new_front = true
+		assert_true(u._kept_on_men and not u._guide_held_route.is_empty(), "setup: the guide holds a route")
+		var how: String = "a demotion"
+		if demote:
+			TierTransition.demote(u)
+		else:
+			how = "a rout"
+			u.state = Unit.State.ROUTING
+			SoldierBodies.step(u, DT)
+		assert_false(u._kept_on_men, "%s: the men no longer keep on each other" % how)
+		assert_true(u._guide_held_route.is_empty() and u._guide_held_pace == 0.0,
+				"%s: the guide holds nothing" % how)
+		assert_false(u._forming_on_new_front, "%s: no form-up is under way" % how)
 
 
 func test_a_new_march_mid_walk_reaches_the_guide_after_the_delay() -> void:

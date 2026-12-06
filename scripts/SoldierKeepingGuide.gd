@@ -63,6 +63,13 @@ static func hold(unit: Unit, guide: int, passed: int) -> void:
 	unit._guide_held_pace = unit.guide_speed()
 
 
+## `unit` drops all it kept of its men keeping on each other: what the guide holds, whether they
+## kept, and a form-up under way. A rout and a demotion to the far tier leave no men to keep.
+static func forget(unit: Unit) -> void:
+	hold(unit, NONE, 0)
+	unit._forming_on_new_front = false
+
+
 ## Before a casualty pass trims `unit`'s arrays (SoldierMelee.reap): if the guide is among the
 ## dead, the role passes to the leader of the nearest file to his left whose leader lives, or,
 ## with none, to his right (Unit.keep_guide_file); his path moves with it, by the interval across

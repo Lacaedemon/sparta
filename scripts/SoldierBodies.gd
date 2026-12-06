@@ -300,6 +300,7 @@ static func step(unit: Unit, delta: float) -> void:
 	# A routed unit is no formation: each man flees on his own (SoldierFlightStep), with no
 	# slot to arrive on, and the terrain backstop has the last word as for any body.
 	if routing:
+		SoldierKeepingGuide.forget(unit)   # a rout keeps nothing
 		var flight_t0: int = Time.get_ticks_usec()
 		var flight_guard: Dictionary = _terrain_entry_guard(unit, n)
 		SoldierFlightStep.step(unit, n, flight_guard, delta)

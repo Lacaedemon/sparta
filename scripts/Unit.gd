@@ -9744,7 +9744,8 @@ func _men_formed_on_grid(delta: float) -> bool:
 	var reach: float = jog_speed * delta
 	var stop: float = maxf(accel, SoldierBodies.BODY_ACCEL_FLOOR) * delta
 	for i in range(n):
-		if _sim_soldier_pos[i].distance_to(slots[i]) > reach or _sim_body_vel[i].length() > stop:
+		if _sim_soldier_pos[i].distance_squared_to(slots[i]) > reach * reach \
+				or _sim_body_vel[i].length_squared() > stop * stop:
 			return false
 	return true
 
@@ -11703,8 +11704,9 @@ func resolve_soldier_melee(enemy: Unit, struck_out: PackedInt32Array = PackedInt
 ## order_response_delay seconds before executing the new order.
 func start_order_response() -> void:
 	_order_response_timer = order_response_delay
-	# A new order replaces the guide's old route: he walks what is left of it only until the
-	# order reaches the men, from what he holds (SoldierKeepingGuide.hold).
+	# A new order replaces the guide's old route. On a plain march he walks what is left of it,
+	# from what he holds, until the order reaches the men (SoldierKeepingGuide.hold); any other
+	# order moves the block on the slot grid and the route is simply gone.
 	guide_path = PackedVector2Array()
 	# A move/attack order squares a folded unit back to its heading, so it marches as a proper
 	# line rather than crabbing sideways, without swinging the slot grid under the men in one

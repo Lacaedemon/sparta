@@ -3430,6 +3430,9 @@ func _apply_order_cmd(cmd: Dictionary, from_player: bool = true) -> void:
 		if u == null:
 			continue
 		var responded: bool = false   # start_order_response() already ran for this unit
+		# Every order replaces the guide's old route, the ones that skip start_order_response
+		# (a waypoint append, a reinforce, a relief) too.
+		u.guide_path = PackedVector2Array()
 		# A fresh order (anything but a waypoint append) discards the queued route --
 		# each branch below replaces the orders queue, and the route lives there now --
 		# and sets the unit's stance; an append continues the current march/stance.
