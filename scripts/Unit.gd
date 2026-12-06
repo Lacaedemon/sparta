@@ -6922,10 +6922,13 @@ func follow_line_width() -> float:
 
 ## Whether `count` men step on SoldierKeeping this tick: relational_keeping is on, the block keeps
 ## files and ranks (file-major, not squared) for every man, and no explicatio has its own plan.
+## A drill turn or a wheel (is_maneuver_turning) turns the men's facings under them, so the slot
+## grid still runs it until the men take their facings from each other.
 func keeps_relationally(count: int) -> bool:
 	return relational_keeping and count > 0 and _effective_file_major_reform() and not in_square() \
-			and not explicatio_drill_active() and _sim_soldier_file.size() == count \
-			and (_sim_soldier_rank.size() == count or _sim_soldier_rank.is_empty()) \
+			and not explicatio_drill_active() and not is_maneuver_turning() \
+			and _sim_soldier_file.size() >= count \
+			and (_sim_soldier_rank.size() >= count or _sim_soldier_rank.is_empty()) \
 			and _sim_soldier_pos.size() >= count and _sim_body_vel.size() >= count \
 			and _sim_soldier_facing.size() >= count
 
@@ -6933,8 +6936,8 @@ func keeps_relationally(count: int) -> bool:
 ## Each of the first `count` men's rank in his file: the dealt rank, or, where none is stored,
 ## his depth in his file in array order (SoldierKeepingPlan.ranks_in_index_order).
 func soldier_ranks(count: int) -> PackedInt32Array:
-	if _sim_soldier_rank.size() == count:
-		return _sim_soldier_rank.duplicate()
+	if _sim_soldier_rank.size() >= count:
+		return _sim_soldier_rank.slice(0, count)
 	return SoldierKeepingPlan.ranks_in_index_order(_sim_soldier_file.slice(0, count))
 
 
@@ -13197,7 +13200,7 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	disciplined = bool(d["disciplined"])
 	# Defaulted: a snapshot written before relational keeping existed keeps to the slots.
 	relational_keeping = bool(d.get("relational_keeping", false))
-	guide_path = d.get("guide_path", PackedVector2Array())
+	guide_path = PackedVector2Array(d.get("guide_path", PackedVector2Array()))
 	guide_gait = float(d.get("guide_gait", -1.0))
 	keep_close_rate = float(d.get("keep_close_rate", 2.0))
 	field_bounds = d["field_bounds"]

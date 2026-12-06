@@ -14,8 +14,10 @@ const NONE := SoldierKeepingPlan.NONE
 
 ## Each man's place under `keeping` (SoldierKeepingPlan.plan's result), index-aligned with
 ## `bodies`: `bodies`, `facings`, `files` and `ranks` are the men as they stood when the tick
-## began; `file_pitch` and `rank_pitch` the intervals between files and ranks. The guide's entry is
-## where he stands. Arrays that do not line up give an empty result.
+## began; `file_pitch` and `rank_pitch` the intervals between files and ranks. The guide, and a
+## man whose kept man has no facing, stand where they are. Passed the men's velocities with zero
+## pitches, it gives the velocity each place moves at, axis by axis. Arrays that do not line up
+## give an empty result.
 static func places(bodies: PackedVector2Array, facings: PackedVector2Array,
 		files: PackedInt32Array, ranks: PackedInt32Array, keeping: Dictionary,
 		file_pitch: float, rank_pitch: float) -> PackedVector2Array:
@@ -29,7 +31,7 @@ static func places(bodies: PackedVector2Array, facings: PackedVector2Array,
 	out.resize(n)
 	for i in range(n):
 		var ref: int = SoldierKeepingPlan.keeps_on(i, leaders, dressers)
-		if ref == NONE:
+		if ref == NONE or facings[ref].is_zero_approx():
 			out[i] = bodies[i]
 			continue
 		var front: Vector2 = facings[ref].normalized()
@@ -48,15 +50,17 @@ static func places(bodies: PackedVector2Array, facings: PackedVector2Array,
 
 
 ## This tick's keeping for `unit`'s first `n` men (Unit.keeps_relationally), read from where
-## they stood and how they moved when the tick began: the plan's "leaders", "dressers" and
-## "guide"; "followers", the man behind each in his file (NONE for the last); "bodies" and "vels";
-## and "places", the guide's being his mark on guide_path. Drops from guide_path the points the
-## guide has passed. Nothing here reads unit.position or the slot grid.
+## they stood and how they moved when the tick began, without changing the unit: the plan's
+## "leaders", "dressers" and "guide"; "followers", the man behind each in his file (NONE for the
+## last); "bodies"; "places", the guide's being his mark on guide_path; "carried", the velocity
+## each man's place moves at (zero for a man who stands); and "passed", how many points of
+## guide_path the guide has passed. Nothing here reads unit.position or the slot grid.
 static func targets(unit: Unit, n: int) -> Dictionary:
 	var files: PackedInt32Array = unit._sim_soldier_file.slice(0, n)
 	var ranks: PackedInt32Array = unit.soldier_ranks(n)
 	var keeping: Dictionary = SoldierKeepingPlan.plan(files, ranks)
 	var bodies: PackedVector2Array = unit._sim_soldier_pos.slice(0, n)
+	var facings: PackedVector2Array = unit._sim_soldier_facing.slice(0, n)
 	var leaders: PackedInt32Array = keeping["leaders"]
 	var followers := PackedInt32Array()
 	followers.resize(n)
@@ -64,18 +68,24 @@ static func targets(unit: Unit, n: int) -> Dictionary:
 	for i in range(leaders.size()):
 		if leaders[i] != NONE:
 			followers[leaders[i]] = i
-	var out: PackedVector2Array = places(bodies, unit._sim_soldier_facing, files, ranks, keeping,
+	var out: PackedVector2Array = places(bodies, facings, files, ranks, keeping,
 			unit.file_pitch_wu(), unit.rank_pitch_wu())
+	var carried: PackedVector2Array = places(unit._sim_body_vel.slice(0, n), facings, files, ranks,
+			keeping, 0.0, 0.0)
+	for i in range(carried.size()):
+		var ref: int = SoldierKeepingPlan.keeps_on(i, leaders, keeping["dressers"])
+		if ref == NONE or facings[ref].is_zero_approx():
+			carried[i] = Vector2.ZERO
 	var guide: int = keeping["guide"]
+	var passed: int = 0
 	if guide != NONE and out.size() == n:
 		var step: Dictionary = SoldierKeepingPlan.guide_step(bodies[guide], unit.guide_path,
 				2.0 * unit.soldier_body_radius())
-		var passed: int = step["passed"]
-		if passed > 0:
-			unit.guide_path = unit.guide_path.slice(passed)
+		passed = step["passed"]
 		out[guide] = step["mark"]
 	keeping["followers"] = followers
 	keeping["bodies"] = bodies
-	keeping["vels"] = unit._sim_body_vel.slice(0, n)
 	keeping["places"] = out
+	keeping["carried"] = carried
+	keeping["passed"] = passed
 	return keeping

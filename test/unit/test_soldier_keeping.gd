@@ -213,8 +213,8 @@ func test_no_man_passes_or_runs_into_the_man_ahead() -> void:
 
 
 func test_a_block_keeps_its_shape_through_an_oblique_leg_and_a_halt() -> void:
-	# The guide marches ahead, then bears off half-right for the last leg, the front unchanged, and
-	# halts. Every man keeps his place link by link; a man more than half a pitch off his place
+	# The guide marches ahead, then bears off half-left for the last leg (the block faces +y, so its
+	# left is +x), the front unchanged, and halts. Every man keeps his place link by link; a man more than half a pitch off his place
 	# would stand nearer another man's place than his own.
 	var u := _block(4)
 	var guide: int = _guide(u)

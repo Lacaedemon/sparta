@@ -3,8 +3,9 @@ extends RefCounted
 ## Who each man of a block keeps on (SoldierKeeping), from his file and rank alone. He stands
 ## behind the man ahead of him in his file and beside the man next to him in his rank
 ## (Asclepiodotus, Tactics 2.6), so his LEADER is the man ahead of him in his file and his
-## DRESSING man the man of his rank in the next file to his right; a file leader (2.2-2.3)
-## dresses on the leader of the next file to his right. The one file leader with nobody to his
+## DRESSING man the man of his rank in the nearest file to his right that has one; a file leader
+## (2.2-2.3) with no such man dresses on the leader of the next file. The one file leader with
+## nobody to his
 ## right is the GUIDE, the right-hand file leader the front dresses on (3.1-3.5).
 
 ## No man: the leader of a file leader, the dressing man of a man with nobody to his right.
@@ -40,23 +41,18 @@ static func plan(files: PackedInt32Array, ranks: PackedInt32Array) -> Dictionary
 		heads[f] = men[0]
 		for k in range(1, men.size()):
 			leaders[men[k]] = men[k - 1]
-	var guide: int = NONE
 	for fi in range(order.size()):
-		var head: int = heads[order[fi]]
-		if fi + 1 < order.size():
-			dressers[head] = heads[order[fi + 1]]
-		else:
-			guide = head
 		for i in by_file[order[fi]]:
-			if i == head:
-				continue
-			# The man of his own rank in the nearest file to his right that has one.
+			# The man of his own rank in the nearest file to his right that has one; a file leader
+			# with none dresses on the leader of the next file to his right.
 			for fj in range(fi + 1, order.size()):
 				var key := Vector2i(order[fj], ranks[i])
 				if at.has(key):
 					dressers[i] = at[key]
 					break
-	return {"leaders": leaders, "dressers": dressers, "guide": guide}
+			if dressers[i] == NONE and i == heads[order[fi]] and fi + 1 < order.size():
+				dressers[i] = heads[order[fi + 1]]
+	return {"leaders": leaders, "dressers": dressers, "guide": heads[order[order.size() - 1]]}
 
 
 ## The man `i` keeps on, whose frame and velocity he takes: his leader, or, for a file leader,
