@@ -165,10 +165,11 @@ static func left_out_mask(rel: Dictionary, n: int) -> PackedByteArray:
 ## not along a line that leaves his leader and the man beside him level on its edges. A man left
 ## out of the reading (left_out_mask: still walking to his place in a drill, or behind a man who
 ## is) does not yet stand in the finished grid, so he is no man's man ahead: he is passing, not
-## standing in the column.
+## standing in the column. `out_mask`: left_out_mask(rel, pos.size()) when the caller has it
+## already; empty, it is read here.
 static func _column_fault(pos: Array, i: int, leader: int, turn: float,
 		half_width: float, rel: Dictionary = {}, near: float = 0.0, reach: float = INF,
-		offset: Vector2 = Vector2.ZERO) -> String:
+		offset: Vector2 = Vector2.ZERO, out_mask: PackedByteArray = PackedByteArray()) -> String:
 	var ahead: Vector2 = Vector2.UP.rotated(turn)
 	var side_axis: Vector2 = ahead.orthogonal()
 	var me := Vector2(pos[i][0], pos[i][1])
@@ -177,7 +178,8 @@ static func _column_fault(pos: Array, i: int, leader: int, turn: float,
 	var nearest_other: float = INF
 	var leader_along: float = INF
 	var in_window: bool = false
-	var out_mask: PackedByteArray = left_out_mask(rel, pos.size())
+	if out_mask.size() != pos.size():
+		out_mask = left_out_mask(rel, pos.size())
 	for k in range(pos.size()):
 		var d := Vector2(pos[k][0], pos[k][1]) - me
 		var along: float = d.dot(ahead)
@@ -216,10 +218,11 @@ static func _column_fault(pos: Array, i: int, leader: int, turn: float,
 static func read(pos: Array, rel: Dictionary, stand: float, half_width: float,
 		front: Vector2 = Vector2.ZERO) -> Dictionary:
 	var list: Array = edges(pos, rel)
+	var n: int = pos.size()
+	var out_mask: PackedByteArray = left_out_mask(rel, n)
 	if list.is_empty():
 		return {"edges": 0, "rms": 0.0, "far": 0.0, "behind_wrong": 0, "settled": 0.0, "pieces": 0,
-				"walking": 0, "judged": 0, "why": {}}
-	var n: int = pos.size()
+				"walking": out_mask.count(1), "judged": 0, "why": {}}
 	var grid: Dictionary = DemoRelationalFit.grid(rel, n)
 	var fit: Dictionary = DemoRelationalFit.fit(pos, grid["places"], grid["piece"], stand)
 	var cells: PackedVector2Array = fit["cells"]
@@ -227,7 +230,6 @@ static func read(pos: Array, rel: Dictionary, stand: float, half_width: float,
 	# A man's turn is read only from relations between men who have taken their places: a man
 	# left out (still walking to his, or behind a man who is) does not yet stand in the finished
 	# grid, so his edges would pull the turn of the men beside him round.
-	var out_mask: PackedByteArray = left_out_mask(rel, n)
 	var placed: Array = []
 	for e in list:
 		if out_mask[e[2]] == 0 and out_mask[e[3]] == 0:
@@ -258,7 +260,7 @@ static func read(pos: Array, rel: Dictionary, stand: float, half_width: float,
 					wrong[e[3]] = "dress"
 		else:
 			var fault: String = _column_fault(pos, e[2], e[3], theta, half_width, rel, level, INF,
-					e[1] as Vector2)
+					e[1] as Vector2, out_mask)
 			if fault != "" and not wrong.has(e[2]):
 				wrong[e[2]] = fault
 	# The front man of a file has no leader: no man may stand in his column where a leader would
@@ -271,7 +273,7 @@ static func read(pos: Array, rel: Dictionary, stand: float, half_width: float,
 			if int(leaders[i]) != -1 or out_mask[i] != 0 or is_nan(own_turn[i]) or wrong.has(i):
 				continue
 			var fault: String = _column_fault(pos, i, -1, own_turn[i], half_width, rel,
-					level, (1.0 + DemoRelations.REACH_FRAC) * rank_pitch)
+					level, (1.0 + DemoRelations.REACH_FRAC) * rank_pitch, Vector2.ZERO, out_mask)
 			if fault != "":
 				wrong[i] = fault
 	# A man is judged when he is not left out and some relation between placed men reaches him (a

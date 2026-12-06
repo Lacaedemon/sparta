@@ -58,7 +58,10 @@ static func drop(pos: Array, rel: Dictionary, off: Array) -> Array:
 					leader_gone_out = leader_gone_out or (key == "leaders" and was_out[j] != 0)
 				else:
 					out[key].append(renum[j])
-		ahead_out.append(1 if leader_gone_out else 0)
+		# A man already marked left out ahead keeps the mark, as LEADER_DROPPED does above.
+		var was_ahead_out: bool = (rel.has("ahead_left_out") and i < rel["ahead_left_out"].size()
+				and int(rel["ahead_left_out"][i]) != 0)
+		ahead_out.append(1 if leader_gone_out or was_ahead_out else 0)
 		for key in ["offsets", "dress_offsets", "following"]:
 			if rel.has(key) and i < rel[key].size():
 				out[key].append(rel[key][i])

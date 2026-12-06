@@ -911,6 +911,9 @@ static func _sustained_verdict(uid: int, metric: String, s: Dictionary, key: Str
 	var worst_run := 0
 	var worst := INF if not above else 0.0
 	var prev_v := NAN
+	# The tick of the sample `prev_v` was read at: the last sample read, which a carried sample
+	# (no reading) leaves several samples back, so the improvement is judged over its true span.
+	var prev_tick := 0
 	for i in range(s["ticks"].size()):
 		if not mask.is_empty() and not bool(mask[i]):
 			run = 0
@@ -926,13 +929,14 @@ static func _sustained_verdict(uid: int, metric: String, s: Dictionary, key: Str
 		else:
 			var improving := false
 			if not is_nan(prev_v):
-				var dt: float = float(int(s["ticks"][i]) - int(s["ticks"][i - 1])) if i > 0 else 60.0
+				var dt: float = float(int(s["ticks"][i]) - prev_tick)
 				var dt_scale: float = maxf(0.1, dt / 60.0)
 				var margin: float = absf(prev_v) * CONVERGING_IMPROVEMENT_FRAC * dt_scale
 				improving = (v < prev_v - margin) if above else (v > prev_v + margin)
 			run = 1 if improving else run + 1
 		worst_run = maxi(worst_run, run)
 		prev_v = v
+		prev_tick = int(s["ticks"][i])
 	if worst == INF:
 		worst = 0.0
 	return {"uid": uid, "metric": metric, "pass": worst_run < sustain,

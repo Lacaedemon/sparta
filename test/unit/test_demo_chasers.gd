@@ -28,6 +28,16 @@ func test_a_man_whose_dropped_leader_was_left_out_stays_left_out() -> void:
 			"he and the man behind him stay left out")
 
 
+func test_a_second_drop_keeps_a_man_already_marked_left_out_ahead() -> void:
+	# Man 2 was marked left out ahead by an earlier drop; dropping man 1 must not clear it.
+	var pos: Array = [[0.0, 0.0], [500.0, -300.0], [0.0, 20.0]]
+	var rel: Dictionary = {"leaders": [-1, -1, DemoRelational.LEADER_DROPPED],
+			"offsets": [[0, 0], [0, 0], [0, 10]], "ahead_left_out": [0, 0, 1]}
+	var out: Array = DemoChasers.drop(pos, rel, [0, 1, 0])
+	assert_eq(out[1].get("ahead_left_out", []), [0, 1], "the earlier mark survives the second drop")
+	assert_eq(DemoRelational.left_out_mask(out[1], 2), PackedByteArray([0, 1]), "he stays left out")
+
+
 func test_the_kept_men_keep_their_own_drill_following_flags() -> void:
 	var pos: Array = [[0.0, 0.0], [500.0, -300.0], [0.0, 10.0], [0.0, 20.0]]
 	var rel: Dictionary = {"leaders": [-1, 0, 0, 2], "offsets": [[0, 0], [0, 10], [0, 10], [0, 10]],

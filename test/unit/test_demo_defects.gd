@@ -12,6 +12,9 @@ const LATE_TICKS := [0, 60, 6000, 6060, 6120]
 ## The men read wrong when the front-left four by four of an eight-by-eight block stand turned a
 ## quarter turn round in place (#2012): the quarter's edge men.
 const QUARTER_TURN_READ := 13.0
+## The same quarter turned a quarter turn the other way: men 24-26 (its back rank, files 0-2) and
+## 32-35 (the rank behind it, files 0-3), measured, the same set whichever way the front faces.
+const QUARTER_TURN_BACK_READ := 7
 
 
 func _grid(files: int, ranks: int, spacing: float, origin: Vector2 = Vector2.ZERO,
@@ -804,6 +807,17 @@ func test_a_masked_sample_ends_a_run_even_when_it_holds_no_reading() -> void:
 	assert_false(bool(carried["pass"]), "an unmasked sample with no reading carries the run across")
 
 
+func test_a_slight_dip_across_carried_samples_is_judged_over_its_true_span() -> void:
+	# 0.50 at tick 0, nothing to read for four samples, then 0.48 at tick 150: a decline of 1.6%
+	# a second over the two and a half seconds between the readings, under the 5% a second that
+	# reads as converging, so the run sustains. Read over the last step alone (30 ticks) it would be
+	# 8% a second and reset the run.
+	var s: Dictionary = {"ticks": [0, 30, 60, 90, 120, 150], "v": [0.5, 0.0, 0.0, 0.0, 0.0, 0.48]}
+	var verdict: Dictionary = DemoDefects._sustained_verdict(1, "m", s, "v", 0.25, [], 2, true,
+			[false, true, true, true, true, false])
+	assert_false(bool(verdict["pass"]), "a slow dip across carried samples is no convergence")
+
+
 func test_a_rear_rank_centred_half_a_file_under_the_rank_ahead_stands_behind_its_own_men() -> void:
 	# Nine files of eight ranks and a rear rank of eight centred under them, half a file off, as
 	# an eighty-horse squadron of nine files stands. Each rear man's leader stands half a file to
@@ -923,19 +937,23 @@ func test_a_quarter_turned_quarter_reads_the_same_whichever_way_the_front_faces(
 	for i in quad:
 		mid += Vector2(slots[i][0], slots[i][1])
 	mid /= float(quad.size())
-	var placed: Array = []
-	for i in range(slots.size()):
-		var p := Vector2(slots[i][0], slots[i][1])
-		placed.append(mid + (p - mid).rotated(PI * 0.5) if quad.has(i) else p)
-	for world in [0.0, PI * 0.5, PI, -PI * 0.5]:
-		var men: Array = []
-		for p in placed:
-			var q: Vector2 = (p as Vector2).rotated(world)
-			men.append([q.x, q.y])
-		var front: Vector2 = Vector2(0.0, -1.0).rotated(world)
-		var read: Dictionary = DemoRelational.read(men, rel, SPACING * 0.25, SPACING * 0.5, front)
-		assert_eq(int(read["behind_wrong"]), int(QUARTER_TURN_READ),
-				"front %s: the quarter's edge men only, %s" % [str(front), str(read["why"])])
+	# The quarter turned either way, the whole turned square to the world and obliquely to it.
+	for quarter in [PI * 0.5, -PI * 0.5]:
+		var expected: int = int(QUARTER_TURN_READ) if quarter > 0.0 else QUARTER_TURN_BACK_READ
+		var placed: Array = []
+		for i in range(slots.size()):
+			var p := Vector2(slots[i][0], slots[i][1])
+			placed.append(mid + (p - mid).rotated(quarter) if quad.has(i) else p)
+		for world in [0.0, PI * 0.5, PI, -PI * 0.5, 0.37, PI * 0.25]:
+			var men: Array = []
+			for p in placed:
+				var q: Vector2 = (p as Vector2).rotated(world)
+				men.append([q.x, q.y])
+			var front: Vector2 = Vector2(0.0, -1.0).rotated(world)
+			var read: Dictionary = DemoRelational.read(men, rel, SPACING * 0.25, SPACING * 0.5, front)
+			assert_eq(int(read["behind_wrong"]), expected,
+					"quarter %.2f, front %s: the same men whichever way, %s"
+					% [quarter, str(front), str(read["why"])])
 
 
 func test_a_file_whose_front_two_men_traded_places_reads_both_of_them() -> void:
@@ -1041,6 +1059,16 @@ func test_a_man_no_placed_relation_reaches_is_not_judged() -> void:
 	var verdict: Dictionary = _verdict(DemoDefects.analyze([_drill_snap(0, traded, slots, none),
 			_drill_snap(30, traded, slots, walking), _drill_snap(60, traded, slots, none)]), "misslotted")
 	assert_false(bool(verdict["pass"]), "the misslot sustains across the sample with no man judged")
+
+
+func test_men_with_no_relation_at_all_are_still_counted_walking() -> void:
+	# Two men no relation joins, one still walking in a drill: no edge is read, but he is walking.
+	var men: Array = [[0.0, 0.0], [SPACING * 3.0, 0.0]]
+	var rel: Dictionary = {"leaders": [-1, -1], "offsets": [[0, 0], [0, 0]], "dress": [-1, -1],
+			"dress_offsets": [[0, 0], [0, 0]], "following": [1, 0]}
+	var read: Dictionary = DemoRelational.read(men, rel, SPACING * 0.25, SPACING * 0.5)
+	assert_eq(int(read["edges"]), 0, "no relation is read")
+	assert_eq(int(read["walking"]), 1, "the man still walking is counted so")
 
 
 func test_a_man_whose_leader_rode_off_is_not_read_as_the_front_man_of_his_file() -> void:
