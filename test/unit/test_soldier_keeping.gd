@@ -84,6 +84,27 @@ func test_an_undealt_file_is_ranked_in_array_order() -> void:
 			PackedInt32Array([0, 0, 1, 0, 1, 2]), "each man's depth in his file, front to back")
 
 
+func test_arrays_that_do_not_line_up_give_no_plan_and_no_places() -> void:
+	var k: Dictionary = SoldierKeepingPlan.plan(PackedInt32Array([0, 1]), PackedInt32Array([0]))
+	assert_eq(k["guide"], NONE, "files and ranks of different lengths name no guide")
+	assert_true(k["leaders"].is_empty() and k["dressers"].is_empty(), "and no relations")
+	var good: Dictionary = SoldierKeepingPlan.plan(PackedInt32Array([0, 1]), PackedInt32Array([0, 0]))
+	var places: PackedVector2Array = SoldierKeeping.places(PackedVector2Array([Vector2.ZERO, Vector2.ONE]),
+			PackedVector2Array([Vector2.UP]), PackedInt32Array([0, 1]), PackedInt32Array([0, 0]), good,
+			10.0, 9.0)
+	assert_true(places.is_empty(), "a facing short of the men gives no places")
+
+
+func test_a_dealt_rank_is_read_as_dealt() -> void:
+	var u := _block(5)
+	var dealt := PackedInt32Array()
+	dealt.resize(32)
+	for i in range(32):
+		dealt[i] = 7 - (i >> 2)   # the files dealt rear rank first
+	u._sim_soldier_rank = dealt
+	assert_eq(u.soldier_ranks(32), dealt, "the rank a deal stored is each man's rank, not his array depth")
+
+
 # --- places -----------------------------------------------------------------------------------
 
 func test_places_cover_the_leader_and_dress_on_the_rank() -> void:
