@@ -538,7 +538,7 @@ static func step(unit: Unit, delta: float) -> void:
 				if a > 0.0:
 					s = clampf((-b + sqrt(maxf(0.0, b * b - a * c))) / a, 0.0, s)   # rounding can put c above 0
 				keep_part += onto * s
-		var arrive_cap: float = unit.guide_speed() if keeps_i and not keeper else max_arrive
+		var arrive_cap: float = unit.guide_speed(i) if keeps_i and not keeper else max_arrive
 		# During an in-place turn the slot targets rotate with unit.facing, which would drag
 		# bodies to intermediate positions and back. Drop the arrival term so bodies aim only at
 		# the feed-forward (~zero for a turn in place); they decelerate to rest where they stand

@@ -75,7 +75,7 @@ func _check_halted(u: Unit, dest: Vector2, what: String) -> void:
 			"%s: the block stands on the destination (%.3f wu off)" % [what, u.position.distance_to(dest)])
 	assert_eq(u.state, Unit.State.IDLE, "%s: the march is done" % what)
 	assert_null(u.current_order, "%s: and its order retired" % what)
-	assert_eq(u.facing, Vector2.DOWN, "%s: the front never turned" % what)
+	assert_true(u.facing.is_equal_approx(Vector2.DOWN), "%s: the front never turned (%s)" % [what, u.facing])
 
 
 func test_a_keeping_block_marches_on_its_guide_to_the_order_and_halts() -> void:
@@ -160,21 +160,53 @@ func test_a_march_given_in_a_fight_waits_for_the_men_and_is_walked() -> void:
 
 
 func test_a_new_march_mid_walk_reaches_the_guide_after_the_delay() -> void:
+	# A jog, then a walk order given mid-jog.
 	var u := _block(7)
-	_order(u, u.position + Vector2(0.0, 150.0))
+	_order(u, u.position + Vector2(0.0, 200.0), Unit.GAIT_JOG)
 	_tick(u, 120)
 	var guide: int = _guide(u)
-	var walking: Vector2 = u._sim_body_vel[guide]
+	var jogging: Vector2 = u._sim_body_vel[guide]
 	var dest: Vector2 = u.position + Vector2(40.0, 90.0)
 	_order(u, dest)
 	u.start_order_response()
-	# Until the new order reaches him he carries on as he was: same heading, same pace.
+	# Until the new order reaches him he carries on as he was: same heading, same pace, though the
+	# new order asks for a walk.
 	_tick(u, int(u.order_response_delay / DT) - 1)
 	var waiting: Vector2 = u._sim_body_vel[guide]
-	assert_true(walking.length() > 1.0 and waiting.distance_to(walking) < 0.1 * walking.length(),
-			"the guide walks on while the new order is on its way (%s from %s)" % [waiting, walking])
+	assert_true(jogging.length() > u.walk_speed + 1.0
+			and waiting.distance_to(jogging) < 0.1 * jogging.length(),
+			"the guide jogs on while the new order is on its way (%s from %s)" % [waiting, jogging])
 	assert_true(_march(u)["ended"] > 0, "then walks the new march")
 	_check_halted(u, dest, "the new march")
+
+
+func test_a_march_after_a_reform_goes_to_the_guide() -> void:
+	# The default reform before a move (Battle._apply_order_cmd): the order holds a reform step
+	# and then the march, the reform on the slot grid and the march on the guide.
+	var u := _block(13)
+	u.reform_before_move = true
+	var dest: Vector2 = u.position + Vector2(0.0, 150.0)
+	var order: Order = Order.new_move(dest)
+	var reform: Order = Order.new_move(dest)
+	reform.phase = Order.Phase.REFORM
+	reform.reform_timer = Unit.REFORM_DURATION
+	reform.parent = order
+	var march: Order = Order.new_move(dest)
+	march.parent = order
+	order.children = [reform, march]
+	order._active_child = 0
+	u.current_order = order
+	u.start_order_response()
+	var reformed_on_grid: bool = true
+	var on_guide: bool = false
+	for _s in range(MARCH_STEPS):
+		if u.active_leaf() == reform:
+			reformed_on_grid = reformed_on_grid and not u.keeps_relationally(32)
+		on_guide = on_guide or u.marches_on_guide()
+		_tick(u, 1)
+	assert_true(reformed_on_grid, "the reform holds on the slot grid")
+	assert_true(on_guide, "the march after it goes to the guide")
+	_check_halted(u, dest, "after a reform")
 
 
 func test_a_cancelled_march_leaves_the_guide_standing() -> void:

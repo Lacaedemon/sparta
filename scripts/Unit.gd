@@ -6973,30 +6973,35 @@ func soldier_ranks(count: int) -> PackedInt32Array:
 	return SoldierKeepingPlan.ranks_in_index_order(_sim_soldier_file.slice(0, count))
 
 
-## Whether the march under way is one a keeping block's guide walks: a plain MOVE order, not one
-## done in phases (a rear move's turn, a reform hold), with no facing to take up on arrival or to
-## hold on the way (a side-step, a back-step), no enemy to close with or friend to support, not a
-## fighting withdrawal's peel, and in a stance that only marches (the default, hold or brace: a
-## march to contact, a chase or a skirmisher's march acts on the enemy it meets). The order goes
-## to the guide (guide_route) and the men follow him.
+## Whether the march under way is one a keeping block's guide walks: the step of the order under
+## way (active_leaf) is a plain march, not a turn or a reform hold, so a reform before the march
+## holds on the slot grid and the march after it goes to the guide; with no facing to take up on
+## arrival or to hold on the way (a side-step, a back-step), no enemy to close with or friend to
+## support, not a fighting withdrawal's peel, and in a stance that only marches (the default, hold
+## or brace: a march to contact, a chase or a skirmisher's march acts on the enemy it meets). The
+## order goes to the guide (guide_route) and the men follow him.
 func marches_on_guide() -> bool:
 	return has_move_target and target_enemy == null and support_target == null \
 			and deploy_facing == Vector2.ZERO and ordered_facing == Vector2.ZERO \
 			and not _withdrawal_peeling \
 			and (order_mode == 0 or order_mode == ORDER_HOLD or order_mode == ORDER_BRACE) \
-			and current_order != null and current_order.type == Order.Type.MOVE \
-			and current_order.children.is_empty() and current_order.phase == Order.Phase.NONE
+			and _plain_march_step(active_leaf())
+
+
+## Whether `leaf`, a step of an order, is a plain march: a MOVE with no steps of its own and no
+## phase (a turn or a reform hold).
+static func _plain_march_step(leaf: Order) -> bool:
+	return leaf != null and leaf.type == Order.Type.MOVE and leaf.children.is_empty() \
+			and leaf.phase == Order.Phase.NONE
 
 
 ## Whether the block stands with no order and nothing of its own to do: idle, with no march, no
-## enemy and no friend to support, and no order but a plain march just walked (it retires on the
-## next tick, _update_current_order). Its men then keep on each other, the guide walking
-## guide_path if he has one.
+## enemy and no friend to support, and no order but one whose march step was just walked (it
+## retires on the next tick, _update_current_order). Its men then keep on each other, the guide
+## walking guide_path if he has one.
 func stands_unordered() -> bool:
 	return state == State.IDLE and not has_move_target and target_enemy == null \
-			and support_target == null and (current_order == null \
-			or (current_order.type == Order.Type.MOVE and current_order.children.is_empty() \
-			and current_order.phase == Order.Phase.NONE))
+			and support_target == null and (current_order == null or _plain_march_step(active_leaf()))
 
 
 ## The points the guide (man `guide`) walks: on a march (marches_on_guide), his own post in the
@@ -7025,10 +7030,13 @@ func guide_route(guide: int) -> PackedVector2Array:
 
 ## The guide's gait (wu/s): on a march, the order's gait at the formation's pace (a walk unless it
 ## asks for a jog or a run, both jog_speed here, or a sprint at move_speed); otherwise guide_gait,
-## or walk_speed while that is negative.
-func guide_speed() -> float:
+## or walk_speed while that is negative. Until a march order has reached the men the guide
+## (man `guide`) keeps his own pace, whatever the new order asks.
+func guide_speed(guide: int = -1) -> float:
 	if not marches_on_guide():
 		return guide_gait if guide_gait >= 0.0 else walk_speed
+	if _order_response_timer > 0.0 and guide >= 0 and guide < _sim_body_vel.size():
+		return _sim_body_vel[guide].length()
 	var pace: float = walk_speed
 	match current_order.gait:
 		GAIT_JOG, GAIT_RUN:
