@@ -1009,11 +1009,10 @@ func test_superphysical_speed_holds_a_router_to_its_flee_pace_cap() -> void:
 
 
 func test_superphysical_speed_holds_a_rallied_unit_pulling_up_to_its_flee_pace_cap() -> void:
-	# A rallied unit is IDLE while its anchor coasts to a stop on its flight, and its men are
-	# still running at up to the flee pace, so its halting intervals keep the router's ceiling.
-	# The dump's rally_halting is only true while the anchor still carries speed: once it has
-	# stopped, a spike past the sprint cap in the re-form is flagged, including the first
-	# interval after the last halting sample.
+	# A rallied unit is IDLE while its men still shed their flight's speed, so its intervals
+	# that start with rally_halting set (Unit.shedding_flight) keep the router's ceiling. Once
+	# no man carries more than his steering could give him, a spike past the sprint cap in the
+	# re-form is flagged, including the first interval after the last such sample.
 	var sprint := 126.0
 	var sprint_cap: float = sprint * GaitLimits.SUPERPHYSICAL_SPEED_FRAC
 	var flee_cap: float = sprint_cap * GaitLimits.FLEE_SPEED_MULTIPLIER
@@ -1022,11 +1021,11 @@ func test_superphysical_speed_holds_a_rallied_unit_pulling_up_to_its_flee_pace_c
 	for snap in halting:
 		snap["units"][0]["rally_halting"] = true
 	assert_true(bool(_verdict(DemoDefects.analyze(halting), "superphysical_speed")["pass"]),
-			"men running on the anchor's flee-pace coast are not super-physical")
+			"men still shedding their flight's speed are not super-physical")
 	var stopped: Array = _moving_pair(v, 10, ["IDLE", "IDLE", "IDLE", "IDLE", "IDLE"])
 	stopped[0]["units"][0]["rally_halting"] = true
 	assert_false(bool(_verdict(DemoDefects.analyze(stopped), "superphysical_speed")["pass"]),
-			"a spike past the sprint cap after the anchor has stopped is flagged")
+			"a spike past the sprint cap once the men have shed it is flagged")
 
 
 func test_superphysical_speed_picks_the_cap_from_the_interval_start() -> void:
@@ -1548,6 +1547,22 @@ func test_check_expectations_passes_and_fails_on_field_values() -> void:
 	assert_eq(str(verdicts[1]["worst"]), "MOVING", "the failure reports the actual value")
 
 
+func test_check_expectations_bound_claims_hold_each_component_to_its_side() -> void:
+	var snaps: Array = [{"tick": 60, "units": [{"uid": 0, "position": [400.0, 900.0]}]}]
+	var verdicts: Array = DemoDefects.check_expectations([
+		{"tick": 60, "uid": 0, "field": "position", "max": [674.0, null]},
+		{"tick": 60, "uid": 0, "field": "position", "min": [500.0, null]},
+		{"tick": 60, "uid": 0, "field": "position", "min": [0.0, 800.0], "max": [null, 950.0]},
+	], snaps)
+	assert_true(bool(verdicts[0]["pass"]), "x at or below its max passes, y unbounded")
+	assert_false(bool(verdicts[1]["pass"]), "x below its min fails")
+	assert_true(bool(verdicts[2]["pass"]), "each component held to its own bounds")
+	assert_eq(DemoDefects.expect_entry_error({"tick": 1, "uid": 0, "field": "x", "min": 1,
+			"value": 2}), "a min/max entry takes no value or tol")
+	assert_ne(DemoDefects.expect_entry_error({"tick": 1, "uid": 0, "field": "x", "max": "a"}), "",
+			"a bound must be numeric")
+
+
 func test_check_expectations_range_passes_on_any_snapshot_inside_it() -> void:
 	var snaps: Array = [
 		{"tick": 480, "units": [{"uid": 0, "state": "MOVING"}]},
@@ -1665,6 +1680,23 @@ func test_derived_men_facing_about_counts_the_men_turned_off_the_heading() -> vo
 	assert_eq(DemoDefects.derived_field(u, "men_facing_about"), 1, "against the other heading")
 
 
+func test_derived_men_x_extent_reads_the_men_alone() -> void:
+	var u: Dictionary = _derived_record([[-30.0, 5.0], [12.5, 0.0], [40.0, -8.0]], [])
+	assert_eq(DemoDefects.derived_field(u, "men_x_extent"), [-30.0, 40.0],
+			"the farthest west and the farthest east, with no slots to read")
+	u["soldiers_full"]["pos"] = []
+	assert_null(DemoDefects.derived_field(u, "men_x_extent"), "no men is uncheckable")
+
+
+func test_derived_men_hp_total_sums_the_living_mens_hit_points() -> void:
+	var u: Dictionary = _derived_record([[0.0, 0.0], [10.0, 0.0], [20.0, 0.0]], [])
+	u["soldiers_full"]["hp"] = [110.0, 36.84, 5.5]
+	assert_eq(DemoDefects.derived_field(u, "men_hp_total"), 152.3,
+			"every living man's hit points, to 0.1: the unit has taken blows before any man falls")
+	u["soldiers_full"]["hp"] = []
+	assert_null(DemoDefects.derived_field(u, "men_hp_total"), "no hit points is uncheckable")
+
+
 func test_derived_slot_excess_measures_an_outside_man_from_the_block_edge() -> void:
 	# A narrowing: the man at x 40 stands outside the new block (half-width 10), so his walk in
 	# to its near edge is not excess; the man at the centre stepping out to -10 is.
@@ -1777,6 +1809,35 @@ func test_derived_slot_fields_need_a_full_record() -> void:
 			[[-15.0, 5.0], [15.0, 5.0]])]}])
 	assert_true(bool(verdicts[0]["pass"]), "a held derived claim passes")
 	assert_true(bool(verdicts[1]["pass"]), "a derived claim within its tol passes")
+
+
+func test_derived_relational_fields_read_the_men_through_their_relations() -> void:
+	# Two men a file pitch apart in one rank, the left one dressing on the right one.
+	var men := {"pos": [[0.0, 0.0], [9.0, 0.0]], "facing": [[0.0, -1.0], [0.0, -1.0]],
+			"relations": {"leaders": [-1, -1], "offsets": [[0.0, 0.0], [0.0, 0.0]],
+					"dress": [1, -1], "dress_offsets": [[9.0, 0.0], [0.0, 0.0]]}}
+	var u := {"uid": 0, "soldiers_full": men}
+	assert_almost_eq(float(DemoDefects.derived_field(u, "interval_error_max")), 0.0, 0.001,
+			"a man a pitch from his dressing man keeps his interval")
+	men["pos"][1] = [13.0, 0.0]
+	assert_almost_eq(float(DemoDefects.derived_field(u, "interval_error_max")), 4.0, 0.001,
+			"a dressing man 4 wu too far reads 4")
+	assert_null(DemoDefects.derived_field(u, "men_out_of_order"),
+			"one rank with no files has no man to judge mirrored, so it is uncheckable, not 0")
+	assert_null(DemoDefects.derived_field({"uid": 0, "soldiers_full": {"pos": [[0.0, 0.0]]}},
+			"interval_error_max"), "a dump without relations cannot supply it")
+	var garbled: Dictionary = men.duplicate()
+	garbled["pos"] = "men"
+	garbled["facing"] = 0
+	assert_null(DemoDefects.derived_field({"uid": 0, "soldiers_full": garbled},
+			"interval_error_max"), "bodies that are not a list cannot supply it")
+	garbled["pos"] = men["pos"]
+	assert_almost_eq(float(DemoDefects.derived_field({"uid": 0, "soldiers_full": garbled},
+			"interval_error_max")), 4.0, 0.001, "facings that are not a list leave the gaps readable")
+	var verdicts: Array = DemoDefects.check_expectations([
+		{"tick": 60, "uid": 0, "field": "interval_error_max", "value": 0, "tol": 5},
+	], [{"tick": 60, "units": [u]}])
+	assert_true(bool(verdicts[0]["pass"]), "an expect on a relational field is checked")
 
 
 func test_malformed_expect_entries_are_named_errors_not_crashes() -> void:

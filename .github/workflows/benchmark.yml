@@ -92,6 +92,9 @@ jobs:
           # true merge-base walk, this never looks further back than the merge commit's
           # immediate parents.
           fetch-depth: 2
+          # No step pushes or fetches from the remote (only local rev-parse and
+          # `git worktree add`; the comment goes through the API with GH_TOKEN).
+          persist-credentials: false
 
       - name: Set up Godot project
         uses: ./.github/actions/setup-godot-project

@@ -1,0 +1,39 @@
+extends GutTest
+## DemoChasers.drop: the shape DemoDefects judges is read off the men not riding a runner down.
+
+
+func test_a_chasing_man_and_the_relations_to_him_are_left_out() -> void:
+	var pos: Array = [[0.0, 0.0], [0.0, 10.0], [500.0, -300.0], [0.0, 30.0]]
+	var rel: Dictionary = {
+		"leaders": [-1, 0, 1, 2], "offsets": [[0, 0], [0, 10], [0, 10], [0, 10]],
+		"dress": [-1, -1, -1, -1], "dress_offsets": [[0, 0], [0, 0], [0, 0], [0, 0]],
+	}
+	var out: Array = DemoChasers.drop(pos, rel, [0, 0, 1, 0])
+	assert_eq(out[0], [[0.0, 0.0], [0.0, 10.0], [0.0, 30.0]], "the rider riding off is left out")
+	assert_eq(out[1]["leaders"], [-1, 0, -1], "a man whose leader rode off follows no one")
+	assert_eq(out[1]["offsets"], [[0, 0], [0, 10], [0, 10]], "the kept men keep their offsets")
+
+
+func test_the_kept_men_keep_their_own_drill_following_flags() -> void:
+	var pos: Array = [[0.0, 0.0], [500.0, -300.0], [0.0, 10.0], [0.0, 20.0]]
+	var rel: Dictionary = {"leaders": [-1, 0, 0, 2], "offsets": [[0, 0], [0, 10], [0, 10], [0, 10]],
+			"following": [0, 1, 1, 0]}
+	var out: Array = DemoChasers.drop(pos, rel, [0, 1, 0, 0])
+	assert_eq(out[1]["following"], [0, 1, 0], "each kept man keeps his own flag, renumbered with him")
+	rel["following"] = []
+	assert_eq(DemoChasers.drop(pos, rel, [0, 1, 0, 0])[1]["following"], [], "no drill under way: none follow")
+
+
+func test_with_no_chaser_the_men_are_judged_as_they_stand() -> void:
+	var pos: Array = [[0.0, 0.0], [0.0, 10.0]]
+	var rel: Dictionary = {"leaders": [-1, 0], "offsets": [[0, 0], [0, 10]]}
+	var out: Array = DemoChasers.drop(pos, rel, [0, 0])
+	assert_eq(out[0], pos)
+	assert_eq(out[1], rel)
+	assert_eq(DemoChasers.drop(pos, rel, [])[0], pos, "a dump before the field existed reads none")
+
+
+func test_a_rider_riding_off_and_a_man_still_pulling_up_are_both_off_their_places() -> void:
+	assert_eq(DemoChasers.off_place({"chasing": [1, 0, 0], "pulling_up": [0, 0, 1]}), [1, 0, 1])
+	assert_eq(DemoChasers.off_place({"chasing": [0, 1]}), [0, 1], "a dump without pull-ups")
+	assert_eq(DemoChasers.off_place({}), [], "a dump before either field existed reads none")

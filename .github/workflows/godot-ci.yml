@@ -27,6 +27,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       # GODOT_VERSION/GUT_VERSION now live as the composite action's own
       # defaults (.github/actions/setup-godot-project/action.yml) -- that's
@@ -70,11 +72,14 @@ jobs:
     if: failure() && github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
-      contents: read   # actions/checkout needs this; an explicit permissions:
-                       # block replaces the default token scope, not adds to it
+      # actions/checkout needs contents: an explicit permissions:
+      # block replaces the default token scope, not adds to it
+      contents: read
       issues: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Open or update the tracking issue
         env:
@@ -85,6 +90,8 @@ jobs:
           set -euo pipefail
           MARKER="<!-- sparta-ci-main-failure -->"
           TITLE="main CI red: Godot CI failed on push (${SHA:0:7})"
+          # The backticks are literal Markdown, not a command substitution.
+          # shellcheck disable=SC2016
           BODY=$(printf '%s\n## Validate & test failed on push to main\n\nCommit: %s\nRun: %s\n\nThis is most likely a semantic collision between two individually-clean PRs that\nmerged cleanly but combine incorrectly (see #600 for the case that motivated this\ncheck) -- each PR passed its own CI, but the merged tree does not. `git bisect`\nor `bash tools/check.sh test` against recent main commits to isolate which merge\nintroduced the break.\n\nThis issue stays open (and threads further failures as comments) until a later\npush to main goes green, which closes it automatically.' \
             "$MARKER" "$SHA" "$RUN_URL")
           UPDATE_BODY=$(printf 'Still red at %s (%s).' "${SHA:0:7}" "$RUN_URL")
@@ -97,11 +104,14 @@ jobs:
     if: success() && github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
-      contents: read   # actions/checkout needs this; an explicit permissions:
-                       # block replaces the default token scope, not adds to it
+      # actions/checkout needs contents: an explicit permissions:
+      # block replaces the default token scope, not adds to it
+      contents: read
       issues: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Close the tracking issue if one is open
         env:

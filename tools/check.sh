@@ -115,6 +115,18 @@
 #                900 / 1800 / 5400). Generous hang-detectors, not perf gates: a
 #                run that hits one was never going to finish, and killing it
 #                stops an orphaned Godot process from piling up on the machine.
+#   SPARTA_CHECK_COVERAGE_TEST_LIST
+#                File of res:// test script paths, one per line. When set, the
+#                `coverage` check runs only those scripts (GUT's -gtest, with
+#                .gutconfig.json's whole-directory default switched off) and fails
+#                unless every listed script started. test-coverage.yml uses it to
+#                run one shard of the suite (tools/ci/coverage-shards.sh). Unset:
+#                the whole suite, as before.
+#   SPARTA_CHECK_COVERAGE_REPORT
+#                Path to an existing lcov report. When set, `patch_coverage` gates
+#                against that report instead of regenerating coverage/lcov.info,
+#                and fails if it is missing or empty. test-coverage.yml points it at
+#                the shards' merged report (tools/ci/merge-lcov.sh).
 #   SPARTA_DUMP_STATE_TIMEOUT
 #                Hard timeout in seconds (default 300) for the demo_defects check's
 #                replay-sidecar state dump. Same variable tools/demo/dump-state.sh and
@@ -578,6 +590,44 @@ check_test() {
   return 0
 }
 
+# coverage_test_list_entries <file> -- print the res:// test scripts listed in
+# <file> (blank lines dropped). Fails on a missing or empty list, or an entry that
+# is not a res://test/**/*.gd path: GUT would skip such an entry without saying so.
+coverage_test_list_entries() {
+  local file="$1" entries bad
+  if [ ! -s "$file" ]; then
+    err "SPARTA_CHECK_COVERAGE_TEST_LIST names a missing or empty file: $file"
+    return 1
+  fi
+  entries="$(sed 's/[[:space:]]*$//' "$file" | grep -v '^$')"
+  if [ -z "$entries" ]; then
+    err "SPARTA_CHECK_COVERAGE_TEST_LIST lists no test scripts: $file"
+    return 1
+  fi
+  bad="$(printf '%s\n' "$entries" | grep -vE '^res://test/[^,[:space:]]+\.gd$')"
+  if [ -n "$bad" ]; then
+    err "SPARTA_CHECK_COVERAGE_TEST_LIST has entries that are not res://test/**/*.gd paths:"
+    err "$bad"
+    return 1
+  fi
+  printf '%s\n' "$entries"
+}
+
+# coverage_listed_scripts_ran <entries> <log> -- true when GUT started every listed
+# script. GUT prints each script's path on its own line as it starts it; a listed
+# path it cannot find is skipped with no error, so a clean exit alone would let a
+# shard silently drop tests from the merged coverage.
+coverage_listed_scripts_ran() {
+  local entries="$1" log="$2" started missing
+  started="$(sed 's/^[[:space:]]*//; s/[[:space:]]*$//' "$log" | grep -E '^res://test/.*\.gd$' | LC_ALL=C sort -u)"
+  missing="$(printf '%s\n' "$entries" | LC_ALL=C sort -u | LC_ALL=C comm -23 - <(printf '%s\n' "$started"))"
+  if [ -n "$missing" ]; then
+    err "GUT never started these listed test scripts, so their tests did not run:"
+    err "$missing"
+    return 1
+  fi
+}
+
 check_coverage() {
   require_godot || return 1
   ensure_gut || return 1
@@ -592,12 +642,26 @@ check_coverage() {
   # short-circuit, which skips a redundant plain run when this one already passed
   # this invocation) -- it has to catch everything `test` would, not just run the
   # same suite with looser scrutiny.
+  # Which scripts to run: the whole suite, or the listed ones (one shard of the
+  # sharded CI run). An empty -gconfig stops .gutconfig.json's res://test default
+  # from adding the whole directory back, so -glog restates its log level.
+  local selection=(-gdir=res://test -ginclude_subdirs)
+  local test_list="${SPARTA_CHECK_COVERAGE_TEST_LIST:-}"
+  if [ -n "$test_list" ]; then
+    local listed
+    if ! listed="$(coverage_test_list_entries "$test_list")"; then
+      set_result _suite_health fail
+      return 1
+    fi
+    selection=(-gconfig= -glog=1 -gdisable_colors "-gtest=$(printf '%s\n' "$listed" | paste -sd, -)")
+    info "Running the $(printf '%s\n' "$listed" | wc -l | tr -d ' ') test scripts listed in $test_list."
+  fi
   local log; log="$(mktemp)"
   local rc=0
   ( cd "$PROJECT_ROOT" && COVERAGE_LCOV_FILE=res://coverage/lcov.info \
       run_bounded "$COVERAGE_TIMEOUT" \
       "$GODOT_BIN" --headless -s addons/gut/gut_cmdln.gd \
-      -gdir=res://test -ginclude_subdirs -gexit \
+      "${selection[@]}" -gexit \
       -gpre_run_script=res://test/pre_run_hook.gd \
       -gpost_run_script=res://test/post_run_hook.gd ) 2>&1 | tee "$log"
   rc="${PIPESTATUS[0]}"
@@ -625,6 +689,11 @@ check_coverage() {
     err "GUT's summary reports zero test scripts loaded -- the coverage run did not"
     err "actually run anything (see the log above), even though it exited cleanly"
     err "with no error marker."
+    rm -f "$log"
+    set_result _suite_health fail
+    return 1
+  fi
+  if [ -n "$test_list" ] && ! coverage_listed_scripts_ran "$listed" "$log"; then
     rm -f "$log"
     set_result _suite_health fail
     return 1
@@ -844,11 +913,24 @@ check_patch_coverage() {
   # report already on disk. "fail" means `coverage` already ran and failed
   # this same invocation -- re-running it would just pay the full ~15-20 min
   # cost again to fail the same way, so fail fast instead.
-  case "$(get_result coverage)" in
-    pass) ;;
-    fail) err "coverage already failed earlier in this run -- not regenerating."; return 1 ;;
-    *)    check_coverage || return 1 ;;
-  esac
+  #
+  # SPARTA_CHECK_COVERAGE_REPORT names a report produced elsewhere (CI's merged
+  # shard report), so nothing is regenerated and that file is the one gated.
+  local lcov="$PROJECT_ROOT/coverage/lcov.info"
+  if [ -n "${SPARTA_CHECK_COVERAGE_REPORT:-}" ]; then
+    lcov="$SPARTA_CHECK_COVERAGE_REPORT"
+    if [ ! -s "$lcov" ]; then
+      err "SPARTA_CHECK_COVERAGE_REPORT names a missing or empty report: $lcov"
+      return 1
+    fi
+    info "Gating against the existing report $lcov (SPARTA_CHECK_COVERAGE_REPORT)."
+  else
+    case "$(get_result coverage)" in
+      pass) ;;
+      fail) err "coverage already failed earlier in this run -- not regenerating."; return 1 ;;
+      *)    check_coverage || return 1 ;;
+    esac
+  fi
 
   # added_lines: "file:line" for every line this diff ADDS under scripts/ (same
   # "+++ b/<path>" / "@@ ... +<start> @@" tracking check_comments uses, minus
@@ -866,7 +948,6 @@ check_patch_coverage() {
     return 0
   fi
 
-  local lcov="$PROJECT_ROOT/coverage/lcov.info"
   # Cross-reference added_lines against the lcov DA records: a line present in
   # lcov is "coverable" (Godot's coverage tool instrumented it); coverable-and-
   # hit counts as covered. A line absent from lcov entirely (a comment, a blank

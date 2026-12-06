@@ -567,11 +567,56 @@ Two optional keys widen what an entry can say:
   A uid that never appeared, or any snapshot inside the range with no `units` list,
   fails rather than passing.
 
-Seven more fields are derived from a FULL dump (`SPARTA_DEMO_STATE_FULL=1`, which CI's
-defect scan uses) rather than read from the compact record (`DemoDefects.derived_field`).
+Five fields read the men themselves from a FULL dump (`SPARTA_DEMO_STATE_FULL=1`, which CI's
+defect scan uses), each man against the men he follows through the dump's `relations`
+(`DemoRelationalFields`), never against a slot, the unit's position or a fit of the whole block.
+Prefer them for any new claim about a formation:
+
+- `interval_error_max` -- the largest gap, over every leader and dressing pair, between how far
+  apart the two men stand and how far apart their file and rank put them,
+  in world units, rounded to 0.1: a man crowded onto, or strayed from, the man ahead of him or beside him.
+  It reads distances only, so a man the right distance from his neighbour reads 0 whichever side of him he stands:
+  a file whose ranks are reversed, or a man mirrored in depth, keeps its gaps and reads nothing.
+
+- `file_offset_max` -- the farthest any man stands sideways of his place on his file leader's line,
+  in world units, rounded to 0.1.
+  The line runs back from his leader (the man ahead of him in his file) along the file as it runs
+  through that leader, read off the leader's own neighbours, so a turn or fold of the block reads nothing.
+  His place on it is where his planned offset from his leader puts him.
+
+- `rank_offset_max` -- the farthest any man stands ahead of or behind his place on the line through his dressing man,
+  along that man's own rank, in world units, rounded to 0.1.
+
+- `rank_off_facing` -- how far the men's ranks run off square to the men's own facings,
+  in degrees from 0 to 180, rounded to 0.1: the median, over every dressing pair, of the angle between
+  where the dressing man stands and where the man's facing puts the place beside him.
+  A turn the men made in place without moving (an engage re-face, a fold) reads its size;
+  ranks the men have not yet walked into read as far off as they stand.
+  The facings are dumped to 2 decimals, which alone can move it by a few tenths of a degree.
+
+- `men_out_of_order` -- how many men stand mirrored among their neighbours:
+  the men ahead of and behind him in his file and the men beside him in his rank stand round him
+  with the other hand than his place plans, or he stands on the line through them.
+  A man walked through his own block stands across a neighbour and counts;
+  a turn of the block, or of the men in place, does not.
+  It is an exact count; pin it with `"value": 0`.
+  Sampled on the tick a deal changes the relations, it also counts men the deal asks to step past a neighbour in depth.
+
+A dump without `soldiers_full.relations` cannot supply any of these,
+`men_out_of_order` needs at least one man with both a file and a rank neighbour,
+and `rank_off_facing` also needs the per-man facings to line up with the bodies
+(on a casualty's own tick the facings can still carry the fallen,
+so sample it a tick later).
+
+Seven more fields are derived from a FULL dump rather than read from the compact record (`DemoDefects.derived_field`).
 The slot-based ones among them (the first five) measure a deal of the slot grid, which is what the sim
-still sends the men to, and are kept for the clips that pin one;
-they retire with the slot grid, and the relational checks above are what judge the men.
+still sends the men to.
+They are kept only for the pins whose relational reading does not hold at the same bound
+(the clips that still pin one say why in their `_comment`),
+and they retire with the slot grid.
+A swing of the slot grid in one tick leaves the men and their relations where they were,
+so a reading of the men a few ticks later cannot see it.
+Such pins stay on the slot grid.
 The first three measure sideways from the unit's position.
 The first two compare every man's body with his own slot, along the unit's lateral axis.
 Sampled the tick after a reshape, they show where the reshape sends the men before anyone has walked:

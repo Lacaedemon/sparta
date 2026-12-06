@@ -37,6 +37,7 @@ DEMOS=(
   "cycle_charge|demos/inputs/cycle-charge.json|30|650|640|input"
   "cycle_charge_flee|demos/inputs/cycle-charge-flee.json|30|520|640|input"
   "router_outruns_pursuer|demos/inputs/close-tier-router-outruns-pursuer.json|30|176|640|input"
+  "router_runs_from_foes|demos/inputs/router-runs-from-foes-1949.json|30|150|640|input"
   "router_reentry_settle|demos/inputs/router-reentry-settle-1913.json|30|400|640|input"
   "router_anchor_flight_side|demos/inputs/router-anchor-flight-side-1825.json|30|440|640|input"
   "deep_router_close_start_hill|demos/inputs/deep-router-close-start-hill.json|30|176|640|input"
@@ -144,6 +145,10 @@ DEMOS=(
   "explicatio_keys|demos/inputs/explicatio-keys-1969.json|30|300|720|input"
   "duplicatio_reverse|demos/inputs/duplicatio-reverse-1966.json|30|660|720|input"
   "duplicatio_face_about|demos/inputs/duplicatio-face-about-1985.json|30|660|720|input"
+  "turn_explicatio_deep|demos/inputs/turn-explicatio-deep-1967.json|30|360|720|input"
+  "explicatio_files_first|demos/inputs/explicatio-files-first-1967.json|30|750|720|input"
+  "explicatio_held_by_terrain|demos/inputs/explicatio-held-by-terrain-1967.json|30|180|720|input"
+  "explicatio_held_against_rock|demos/inputs/explicatio-held-against-rock-1967.json|30|600|720|input"
 )
 
 # The SPARTA_DUMP_CLIPS narrowing helpers (demo_catalog_selected,
