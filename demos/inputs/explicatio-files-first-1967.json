@@ -25,13 +25,5 @@
     {"tick": 1500, "uid": 0, "field": "explicatio_following", "value": null},
     {"tick": 1500, "uid": 0, "field": "front_rank_line", "value": [587.5, 587.5], "tol": 2.25},
     {"tick": 1500, "uid": 0, "field": "position", "value": [556.04, 384.5], "tol": 2.25}
-  ],
-  "defect_exemptions": {
-    "misslotted": {
-      "uids": [
-        0
-      ],
-      "reason": "#1995: misslotted reads men still in a drill as swapped. The verdict judges only the samples where the block stands still and settled, here ticks 1140 and 1200, reading 0.936 and 0.929 of the men on each of seed runs 0, 1, 2, 3 and 4 alike (0.079 at 1260, 0.036 at 1320, 0.007 at 1380, 0 at every other state tick). Broken down from the dumps of seed run 0: at ticks 960 to 1200 the relational fit (DemoRelationalFit) reads the grid half a turn round, at 4.69 to 4.71 rad against the 1.55 to 1.57 rad of every other sample from tick 840, so 130 or 131 men read as behind the wrong man (107 to 109) or swapped with the man they dress on (100 to 116), whatever they are doing: 23 men still follow at tick 1140 and 19 at 1200. At every sample where the fit reads the grid the right way round, the men marked wrong number fewer than the men still following (45 against 49 at tick 900, 11 against 14 at 1260, 5 against 7 at 1320, 1 against 3 at 1380, 0 once the drill ends), so no man who has finished stands behind the wrong man there. The half-turn reading is the metric's, not a swap; an exemption cannot name a tick window. Measured 2026-12-01 at 1ff18580."
-    }
-  }
+  ]
 }

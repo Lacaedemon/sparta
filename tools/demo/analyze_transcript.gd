@@ -161,18 +161,9 @@ func _init() -> void:
 		print(JSON.stringify({"failed": failed, "verdicts": verdicts}))
 	else:
 		for v in verdicts:
-			# worst/threshold are numbers for the defect metrics but can be strings for
-			# expectation verdicts (an actual field value, or a no-data note) -- print
-			# them as-is rather than forcing floats.
 			# An exemption never hides: it prints in place of the verdict, with the reason
-			# the script had to state to claim it. STALE marks one the clip has outgrown.
-			var label: String = "PASS" if v["pass"] else "FAIL"
-			if v.has("exempt"):
-				label = "STALE" if bool(v.get("stale_exempt", false)) else "EXEMPT"
-			print("%s uid%d %-20s worst=%s threshold=%s%s" % [
-					label, v["uid"], v["metric"],
-					str(v["worst"]), str(v["threshold"]),
-					("  <- " + str(v["exempt"])) if v.has("exempt") else ""])
+			# the script had to state to claim it.
+			print(DemoDefects.verdict_line(v))
 		print("%d/%d verdicts passed" % [verdicts.size() - failed, verdicts.size()])
 	quit(0 if failed == 0 else 1)
 

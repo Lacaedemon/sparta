@@ -53,14 +53,16 @@ static func grid(rel: Dictionary, n: int) -> Dictionary:
 
 ## The fit of `places` onto the men at `pos`, one rotation and shift per piece. `cells` and
 ## `theta` come from the best-fit rotation (2-D Kabsch), and give each man's walk to his place.
-## `grid_theta` and `near` read the grid as a pattern, whoever stands where (DemoGridMatch.best,
+## `near` and `fill` read the grid as a pattern, whoever stands where (DemoGridMatch.best,
 ## given `settle`): `near` is each man's distance to the nearest cell of any man, `fill` the
-## distance from each man's own cell to the nearest man.
+## distance from each man's own cell to the nearest man. The pattern's own turn is not returned:
+## a grid that looks the same half a turn round reads as well either way, so it says nothing of
+## which way the men face (DemoRelational.local_turns reads that from each man's neighbours).
 static func fit(pos: Array, places: PackedVector2Array, piece: PackedInt32Array,
 		settle: float) -> Dictionary:
 	var n: int = mini(pos.size(), places.size())
 	var out: Dictionary = {"cells": PackedVector2Array(), "theta": PackedFloat32Array(),
-			"grid_theta": PackedFloat32Array(), "near": PackedFloat32Array(),
+			"near": PackedFloat32Array(),
 			"fill": PackedFloat32Array()}
 	for key in out:
 		out[key].resize(n)
@@ -92,7 +94,6 @@ static func fit(pos: Array, places: PackedVector2Array, piece: PackedInt32Array,
 			var i: int = men[m]
 			out["cells"][i] = (a[m] as Vector2).rotated(turn) + to_c
 			out["theta"][i] = turn
-			out["grid_theta"][i] = matched["turn"]
 			out["near"][i] = matched["near"][m]
 			out["fill"][i] = matched["fill"][m]
 	return out

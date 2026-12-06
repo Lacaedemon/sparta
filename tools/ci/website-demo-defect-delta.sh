@@ -162,14 +162,38 @@ divergence_label() {
 }
 
 # The metrics failing on the PR side ($2) that are absent from the merge-base side ($1).
-# "clean" and "n/a" are statuses, not metrics, so they never enter a difference.
+# "clean" and "n/a" are statuses, not metrics, so they never enter a difference; nor does a
+# "[warn]" entry, a status the analyzer reports without failing the clip, which still shows
+# in the row's two failing-metric columns.
 metric_set() {
   printf '%s\n' "$1" | tr ',' '\n' | sed 's/^ *//; s/ *$//' \
-    | grep -vxE 'clean|n/a|' | sort -u || true
+    | grep -vxE 'clean|n/a|' | grep -v '\[warn\]$' | sort -u || true
 }
 
 new_metrics() {
   comm -13 <(metric_set "$1") <(metric_set "$2") || true
+}
+
+# The "[warn]" entries of a status: verdicts the analyzer reports without failing the clip.
+warn_set() {
+  printf '%s\n' "$1" | tr ',' '\n' | sed 's/^ *//; s/ *$//' | grep '\[warn\]$' | sort -u || true
+}
+
+# The verdict of a row whose PR side ($2) adds no failing metric to the merge-base side ($1):
+# "new warning: <entries>" when the PR side warns where the base side does not, "warning (also
+# on base)" when its every warning is on the base side too and it fails nothing, and "pre-existing
+# defects only" when it fails only what the base side fails. A warning never fails the clip, so
+# none of these counts as a candidate regression.
+quiet_verdict() {
+  local new_warns
+  new_warns="$(comm -13 <(warn_set "$1") <(warn_set "$2") || true)"
+  if [ -n "$new_warns" ]; then
+    printf 'new warning: %s' "$(printf '%s\n' "$new_warns" | paste -sd ',' - | sed 's/,/, /g')"
+  elif [ -n "$(warn_set "$2")" ] && [ -z "$(metric_set "$2")" ]; then
+    printf 'warning (also on base)'
+  else
+    printf 'pre-existing defects only'
+  fi
 }
 
 # One verdict field (worst or threshold) for a metric/uid pair, read from the JSON the
@@ -315,7 +339,7 @@ while IFS= read -r name; do
       verdict="**candidate regression**: ${annotated%, }"
       REGRESSION_COUNT=$((REGRESSION_COUNT + 1))
     else
-      verdict="pre-existing defects only"
+      verdict="$(quiet_verdict "$base_fail" "$pr_fail")"
     fi
   fi
   ROWS="$ROWS| \`$name\` | $div_label | $base_fail | $pr_fail | $verdict |

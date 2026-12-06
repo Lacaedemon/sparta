@@ -559,11 +559,18 @@ static func relations(u: Node) -> Dictionary:
 	var dress_offsets: Array = []
 	for o in plan["dress_offsets"]:
 		dress_offsets.append(vec2_pair(o))
+	# 1 for each man of an explicatio or duplicatio drill under way who has not yet taken his place
+	# (Unit._explicatio_following), empty when no drill is under way: the relations above are
+	# the finished grid's, which a man still walking to his place does not yet stand in.
+	var following: Array = []
+	if u.explicatio_drill_active() and u._explicatio_following.size() == u.soldiers:
+		following = Array(u._explicatio_following)
 	return {
 		"leaders": Array(plan["leaders"]),
 		"offsets": offsets,
 		"dress": Array(plan["dress"]),
 		"dress_offsets": dress_offsets,
+		"following": following,
 	}
 
 

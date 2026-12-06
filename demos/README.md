@@ -529,6 +529,13 @@ as laid out before any traverse arc or corridor bends it):
 for each man the index of the man ahead of him in his file (`leaders`) and of the man to his right
 in his rank (`dress`), `-1` for none, with the matching `offsets` and `dress_offsets` as
 (to his right, behind him) pairs in the grid's own frame.
+`following` is 1 for each man of an explicatio or duplicatio drill under way who has not yet taken his place,
+and empty when no drill is under way.
+It is also empty while the drill's flags no longer line up with the men,
+as when a reinforcement joins the block mid-drill.
+(A casualty takes his flag with him, so the flags stay in line.)
+The drill ends on that tick (`Unit._advance_explicatio_drill`),
+so at most that one sample judges men still walking to their places.
 A man's place is his identity, so the relational defect metrics below judge the men against these
 men and never against a point of the grid in the world.
 
@@ -710,7 +717,59 @@ is the rigid residual against that grid.
 A re-deal, a reflow or a reshape changes the grid under men who have not yet walked, and is forgiven only by the transit window.
 `misslotted` is the fraction of men standing behind another man than their own leader
 (the nearest man ahead in their column),
-or in the place of their dressing man as he stands in theirs.
+or in the place of their dressing man as he stands in theirs,
+or who have their leader more than half a rank pitch behind them in their column,
+or who lead their file and have a man in their column where a leader would stand
+(half a rank pitch to a rank pitch and a half ahead, as `DemoRelations.plan` looks,
+with the plan's own rank pitch: the median distance behind his leader that the leader offsets name).
+A man's column runs through the line his leader stands on, so a rank centred half a file under the one ahead
+reads through its own leaders.
+A man within half a rank pitch of him, ahead or behind, his leader included, stands level with him, in his rank.
+Each man's column and sides are read in the turn his own relations and his neighbours' fit
+(the man he follows, the man he dresses on, and the men who follow or dress on him),
+never in a turn read off the whole block, so a grid that looks the same half a turn round
+(a rear rank centred under the ones ahead) cannot turn every relation round.
+That fit is read the way round the grid's front faces (`motion_ref.slot_grid.front`, turned about with the grid
+when the men face about): neighbours alone cannot tell men in their places from a part of the block
+standing half a turn round in place, each with his leader behind him, and the front can.
+The front is the unit's, not any man's own facing, because the men of a block faced about
+(after a rout, or in a wheel-turn) face away from it while every man still stands behind his leader by the grid,
+and it names no place: it tells which of two half-turned readings the men's own relations mean.
+A part of the block standing a quarter turn round in place is not read beyond its edge men (#2012).
+Its men's own turns lie 1.14 to 1.57 rad off the front in the test's quarter of a block.
+Men standing in their places lie up to 1.333 rad off it at the samples the verdict judges,
+on one pressed schiltron's one judged sample,
+and up to 1.107 rad on every other man of the clips scanned on 2026-12-02 (seed 0).
+Neither 1.333 nor 1.107 has been re-measured since then,
+though clips have been added and the simulation and the per-sample read `misslotted` takes its turns from (`DemoRelational.read`) have changed.
+The two ranges overlap, so no single bound on a man's own turn separates them.
+A man whose own turn lies a quarter turn from the front, to within rounding
+(`DemoRelational.QUARTER_TURN_ROUNDING`), is read as he stands, whichever way the front faces.
+A dump with relations but no front is still read, without the half-turn read.
+The verdict counts those samples in its `front_missing` field, and the analyzer logs a Godot warning (`push_warning`).
+The verdict itself still passes or fails as usual: it is not a `WARN`.
+A man still following in an explicatio or duplicatio drill (the dump's per-man `following`) is left out of the fraction,
+and so is every man behind him in his file, since the relations are the finished grid's
+and none of them stands in it yet.
+A man left out neither stands in another man's column nor turns the frame another man is read in.
+A man whose leader rides a runner down (`DemoChasers`) is not read as the front man of his file.
+A man is judged only when some relation between men in their places reaches him.
+The verdict reports the most men left out at any sample (`walking_max`) and at the last (`walking_last`).
+A sample with no man judged holds no reading: it reads neither 0 nor ends a run of failing samples around it.
+Judging a man by what the drill gives him while he is still in it needs the drill's own offsets and front,
+which the dump does not carry (#2007).
+So a drill stalled at the clip's end is reported by its own verdict, `drill_stalled`,
+which never fails the clip but carries a warning (`WARN` in the analyzer's output,
+`drill_stalled (uidN) [warn]` in the website sweep's and delta's summaries)
+whose worst is the number of men still following.
+It warns when men still follow, not one of them taking his place,
+over a run of samples that ends the clip and spans at least `DRILL_STALL_SECONDS` (one second).
+Measured on seed run 0 over all 263 clips, and on seed runs 1-4 over every clip where men still walk in a drill
+and every clip whose `misslotted` reading changed, only `explicatio-held-against-rock-1967`
+(three men the rock holds short) was reported, on every seed run.
+A drill still under way, a drill begun at the last sample, a single sample,
+and final samples closer than that say nothing of a stall and are not reported.
+Whether a stall is meant (men held short against terrain) or a fault is the reader's to judge.
 It is only judged while the men stand on the grid whoever stands where
 (each man near some place, each place near some man) and still among themselves,
 so a scramble, a block with every file reversed or a single rank traded in places is read,
