@@ -1,0 +1,35 @@
+{
+  "_comment": "A lone block of 30 Infantry, 5 files of 6, facing south (+y), keeping formation on its men (relational_keeping). It is selected and given two plain march orders through the real controls: at tick 20 a single right-click 150 wu straight ahead to (640, 390), and once it stands, at 480, a double right-click (a jog) to (690, 500), 110 wu ahead and 50 wu to its left (the block faces +y, so its left is +x). Each order goes to the guide, the right-hand file leader (the guide, and the front dressing on him, are the sim's own modelling: no source we have found says so), who stands until the order's response delay has passed and then walks to his own post in the block laid at the destination with the front unchanged; every other man keeps on the men he sees, and the unit's position is only the slot grid laid on the men, read each tick. The unit reads MOVING while the guide walks and IDLE once he stands. On the walk the front rank slants back from the guide by 1.7 wu across its five files (front_rank_line 354.21 to 355.94 at 240); the block halts with its position on the first destination (640.0, 390.0 at 450) and its front level (435.0 to 435.05). On the jog the slant is 2.35 wu (458.55 to 460.9 at 600), and the block halts at (690.04, 500.08), its front level at 545.08 (840). The closest two men come to 17.67 wu against the 18 wu pitch, and no pair comes within a body radius. Position and front_rank_line tols are 2.25 wu, an eighth of the 18 wu pitch. Measured 2026-12-06 on FULL dumps of every state tick on seed runs 0 to 4, which read the same (nothing in the scenario draws on the seed); every defect verdict passes on all five (follow_error worst 1.46 wu against 13.5, superphysical_speed worst 47.96 against 92.0, misslotted 0, path and file crossings 0).",
+  "seed": "19541",
+  "drill": true,
+  "scenario": [
+    {"team": 0, "type": "Infantry", "x": 640, "y": 240, "count": 30, "frontage": 5,
+      "facing": [0, 1], "file_major_reform": true, "reform_before_move": false,
+      "relational_keeping": true}
+  ],
+  "camera": [
+    {"tick": 0, "x": 660.0, "y": 380.0, "zoom": 1.5}
+  ],
+  "steps": [
+    {"tick": 10, "click": [640, 240]},
+    {"tick": 20, "rmb_click": [640, 390]},
+    {"tick": 480, "rmb_click": [690, 500]},
+    {"tick": 486, "rmb_click": [690, 500]}
+  ],
+  "state": [8, 60, 120, 180, 240, 300, 360, 420, 450, 480, 510, 540, 600, 660, 720, 780, 840],
+  "expect": [
+    {"tick": 240, "uid": 0, "field": "position", "value": [640.0, 308.99], "tol": 2.25},
+    {"tick": 450, "uid": 0, "field": "position", "value": [640.0, 390.0], "tol": 2.25},
+    {"tick": 600, "uid": 0, "field": "position", "value": [650.58, 413.28], "tol": 2.25},
+    {"tick": 840, "uid": 0, "field": "position", "value": [690.04, 500.08], "tol": 2.25},
+    {"tick": 240, "uid": 0, "field": "front_rank_line", "value": [354.21, 355.94], "tol": 2.25},
+    {"tick": 450, "uid": 0, "field": "front_rank_line", "value": [435.0, 435.05], "tol": 2.25},
+    {"tick": 600, "uid": 0, "field": "front_rank_line", "value": [458.55, 460.9], "tol": 2.25},
+    {"tick": 840, "uid": 0, "field": "front_rank_line", "value": [545.08, 545.08], "tol": 2.25},
+    {"tick": 240, "uid": 0, "field": "state", "value": "MOVING"},
+    {"tick": 450, "uid": 0, "field": "state", "value": "IDLE"},
+    {"tick": 600, "uid": 0, "field": "state", "value": "MOVING"},
+    {"tick": 840, "uid": 0, "field": "state", "value": "IDLE"},
+    {"tick": 600, "uid": 0, "field": "pairs_within_body_radius", "value": 0}
+  ]
+}
