@@ -407,7 +407,7 @@ static func step(unit: Unit, delta: float) -> void:
 	var keep_followers: PackedInt32Array = keeping.get("followers", PackedInt32Array())
 	var keep_bodies: PackedVector2Array = keeping.get("bodies", PackedVector2Array())
 	var keep_vels: PackedVector2Array = keeping.get("vels", PackedVector2Array())
-	var keep_guide: int = keeping.get("guide", SoldierKeeping.NONE)
+	var keep_guide: int = keeping.get("guide", SoldierKeepingPlan.NONE)
 	# No body ever teleports: every body steers toward a desired velocity under bounded
 	# acceleration and integrates its own velocity (fixed delta), so position only ever
 	# changes by velocity * delta.
@@ -496,11 +496,11 @@ static func step(unit: Unit, delta: float) -> void:
 			feed_forward = unit._sim_steer[i]
 		# A man keeping on his men carries the velocity of the man he keeps on, not the block's
 		# march; the guide carries none and walks his path at his own gait.
-		var keep_ref: int = SoldierKeeping.keeps_on(i, keep_leaders, keep_dressers) if keeps \
-				else SoldierKeeping.NONE
+		var keep_ref: int = SoldierKeepingPlan.keeps_on(i, keep_leaders, keep_dressers) if keeps \
+				else SoldierKeepingPlan.NONE
 		if keeps:
 			feed_forward = unit._sim_steer[i]
-			if keep_ref != SoldierKeeping.NONE:
+			if keep_ref != SoldierKeepingPlan.NONE:
 				feed_forward += keep_vels[keep_ref]
 		var arrive_cap: float = unit.guide_speed() if keeps and i == keep_guide else max_arrive
 		# During an in-place turn the slot targets rotate with unit.facing, which would drag

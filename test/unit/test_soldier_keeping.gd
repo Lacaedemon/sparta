@@ -6,7 +6,7 @@ extends GutTest
 ## Unit.position.
 
 const DT := 1.0 / 60.0
-const NONE := SoldierKeeping.NONE
+const NONE := SoldierKeepingPlan.NONE
 ## How far a halted man may stand off his place on the men, and the guide off his mark (wu): a
 ## fortieth of the 18 wu rank pitch, far under a body's width.
 const SHAPE_TOL := 0.45
@@ -34,7 +34,7 @@ func _block(uid: int) -> Unit:
 
 
 func _guide(u: Unit) -> int:
-	var keeping: Dictionary = SoldierKeeping.plan(u._sim_soldier_file, u.soldier_ranks(32))
+	var keeping: Dictionary = SoldierKeepingPlan.plan(u._sim_soldier_file, u.soldier_ranks(32))
 	return keeping["guide"]
 
 
@@ -44,7 +44,7 @@ func test_each_man_follows_the_man_ahead_and_dresses_on_the_man_to_his_right() -
 	# Three files of two ranks, dealt out of order.
 	var files := PackedInt32Array([2, 0, 1, 0, 2, 1])
 	var ranks := PackedInt32Array([1, 0, 0, 1, 0, 1])
-	var k: Dictionary = SoldierKeeping.plan(files, ranks)
+	var k: Dictionary = SoldierKeepingPlan.plan(files, ranks)
 	assert_eq(k["guide"], 4, "the right-hand file leader (file 2, rank 0) is the guide")
 	assert_eq(k["leaders"], PackedInt32Array([4, NONE, NONE, 1, NONE, 2]),
 			"each rear-rank man follows his file leader; file leaders follow nobody")
@@ -56,7 +56,7 @@ func test_a_file_whose_leader_has_fallen_is_led_by_its_next_man() -> void:
 	# The right-hand file has lost its leader: its rank-1 man heads it and is the guide.
 	var files := PackedInt32Array([0, 0, 1, 1, 2])
 	var ranks := PackedInt32Array([0, 1, 0, 1, 1])
-	var k: Dictionary = SoldierKeeping.plan(files, ranks)
+	var k: Dictionary = SoldierKeepingPlan.plan(files, ranks)
 	assert_eq(k["guide"], 4, "the head of the right-hand file is the guide")
 	assert_eq(k["leaders"][4], NONE, "he follows nobody")
 	assert_eq(k["dressers"][2], 4, "the next file's leader dresses on him")
@@ -67,7 +67,7 @@ func test_a_gap_in_a_file_is_kept_not_closed() -> void:
 	# Rank 1 of file 0 has fallen: the rank-2 man follows the file leader, two ranks behind him.
 	var files := PackedInt32Array([0, 0, 1, 1, 1])
 	var ranks := PackedInt32Array([0, 2, 0, 1, 2])
-	var k: Dictionary = SoldierKeeping.plan(files, ranks)
+	var k: Dictionary = SoldierKeepingPlan.plan(files, ranks)
 	assert_eq(k["leaders"][1], 0, "he follows the nearest man ahead in his file")
 	var bodies := PackedVector2Array([Vector2(0, 0), Vector2(0, 0), Vector2(10, 0), Vector2(10, -9),
 			Vector2(10, -18)])
@@ -80,7 +80,7 @@ func test_a_gap_in_a_file_is_kept_not_closed() -> void:
 
 
 func test_an_undealt_file_is_ranked_in_array_order() -> void:
-	assert_eq(SoldierKeeping.ranks_in_index_order(PackedInt32Array([0, 1, 0, 2, 1, 0])),
+	assert_eq(SoldierKeepingPlan.ranks_in_index_order(PackedInt32Array([0, 1, 0, 2, 1, 0])),
 			PackedInt32Array([0, 0, 1, 0, 1, 2]), "each man's depth in his file, front to back")
 
 
@@ -91,7 +91,7 @@ func test_places_cover_the_leader_and_dress_on_the_rank() -> void:
 	# the origin; every other man stands off his place.
 	var files := PackedInt32Array([0, 1, 0, 1])
 	var ranks := PackedInt32Array([0, 0, 1, 1])
-	var k: Dictionary = SoldierKeeping.plan(files, ranks)
+	var k: Dictionary = SoldierKeepingPlan.plan(files, ranks)
 	assert_eq(k["guide"], 1, "file 1's leader is the guide")
 	var bodies := PackedVector2Array([Vector2(-14, -3), Vector2(0, 0), Vector2(-12, 11), Vector2(2, 8)])
 	var facings := PackedVector2Array([Vector2.UP, Vector2.UP, Vector2.UP, Vector2.UP])
@@ -107,15 +107,15 @@ func test_places_cover_the_leader_and_dress_on_the_rank() -> void:
 
 func test_guide_step_walks_the_path_in_turn() -> void:
 	var path := PackedVector2Array([Vector2(0, 10), Vector2(10, 10)])
-	var s: Dictionary = SoldierKeeping.guide_step(Vector2.ZERO, path, 1.0)
+	var s: Dictionary = SoldierKeepingPlan.guide_step(Vector2.ZERO, path, 1.0)
 	assert_eq(s["mark"], Vector2(0, 10), "he heads for the first point")
 	assert_eq(s["passed"], 0, "and has passed none")
-	s = SoldierKeeping.guide_step(Vector2(0, 9.5), path, 1.0)
+	s = SoldierKeepingPlan.guide_step(Vector2(0, 9.5), path, 1.0)
 	assert_eq(s["mark"], Vector2(10, 10), "within reach of it, he heads for the next")
 	assert_eq(s["passed"], 1, "having passed the first")
-	s = SoldierKeeping.guide_step(Vector2(10, 10), PackedVector2Array([Vector2(10, 10)]), 1.0)
+	s = SoldierKeepingPlan.guide_step(Vector2(10, 10), PackedVector2Array([Vector2(10, 10)]), 1.0)
 	assert_eq(s["mark"], Vector2(10, 10), "he halts on the last point")
-	s = SoldierKeeping.guide_step(Vector2(3, 4), PackedVector2Array(), 1.0)
+	s = SoldierKeepingPlan.guide_step(Vector2(3, 4), PackedVector2Array(), 1.0)
 	assert_eq(s["mark"], Vector2(3, 4), "with no path he stands where he is")
 
 
@@ -140,7 +140,7 @@ func test_a_block_given_only_the_guides_path_marches_and_halts_in_shape() -> voi
 		SoldierBodies.step(u, DT)
 	assert_true(u._sim_soldier_pos[guide].distance_to(mark) < SHAPE_TOL,
 			"the guide halts on his mark (%.3f wu off)" % u._sim_soldier_pos[guide].distance_to(mark))
-	var keeping: Dictionary = SoldierKeeping.plan(u._sim_soldier_file, u.soldier_ranks(32))
+	var keeping: Dictionary = SoldierKeepingPlan.plan(u._sim_soldier_file, u.soldier_ranks(32))
 	var places: PackedVector2Array = SoldierKeeping.places(u._sim_soldier_pos, u._sim_soldier_facing,
 			u._sim_soldier_file, u.soldier_ranks(32), keeping, u.file_pitch_wu(), u.rank_pitch_wu())
 	for i in range(32):
@@ -173,7 +173,7 @@ func test_no_man_passes_or_runs_into_the_man_ahead() -> void:
 	var guide: int = _guide(u)
 	# A march that sets off and stops short: the rear ranks close on men who are braking.
 	u.guide_path = PackedVector2Array([u._sim_soldier_pos[guide] + Vector2(0.0, 60.0)])
-	var keeping: Dictionary = SoldierKeeping.plan(u._sim_soldier_file, u.soldier_ranks(32))
+	var keeping: Dictionary = SoldierKeepingPlan.plan(u._sim_soldier_file, u.soldier_ranks(32))
 	var leaders: PackedInt32Array = keeping["leaders"]
 	var closest: float = INF
 	var least_ahead: float = INF
@@ -217,7 +217,7 @@ func test_a_block_keeps_its_shape_through_an_oblique_leg_and_a_halt() -> void:
 			"no two men overlap (closest %.3f wu)" % closest)
 	assert_true(u._sim_soldier_pos[guide].distance_to(g + Vector2(40.0, 190.0)) < SHAPE_TOL,
 			"the guide halts on the end of his path")
-	var keeping: Dictionary = SoldierKeeping.plan(u._sim_soldier_file, u.soldier_ranks(32))
+	var keeping: Dictionary = SoldierKeepingPlan.plan(u._sim_soldier_file, u.soldier_ranks(32))
 	var places: PackedVector2Array = SoldierKeeping.places(u._sim_soldier_pos, u._sim_soldier_facing,
 			u._sim_soldier_file, u.soldier_ranks(32), keeping, u.file_pitch_wu(), u.rank_pitch_wu())
 	for i in range(32):

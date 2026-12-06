@@ -492,7 +492,7 @@ var frontage_override: int = 0
 ## his right in his rank, and the right-hand file leader, the guide, walks guide_path. Off by
 ## default; read by keeps_relationally().
 var relational_keeping: bool = false
-## The points the guide walks in turn while the men keep relationally (SoldierKeeping.guide_step).
+## The points the guide walks in turn while the men keep relationally (SoldierKeepingPlan.guide_step).
 ## He halts on the last. SoldierBodies.step drops each point once he has passed it.
 var guide_path: PackedVector2Array = PackedVector2Array()
 ## The guide's gait (wu/s) along guide_path; negative walks him at walk_speed.
@@ -6931,11 +6931,11 @@ func keeps_relationally(count: int) -> bool:
 
 
 ## Each of the first `count` men's rank in his file: the dealt rank, or, where none is stored,
-## his depth in his file in array order (SoldierKeeping.ranks_in_index_order).
+## his depth in his file in array order (SoldierKeepingPlan.ranks_in_index_order).
 func soldier_ranks(count: int) -> PackedInt32Array:
 	if _sim_soldier_rank.size() == count:
 		return _sim_soldier_rank.duplicate()
-	return SoldierKeeping.ranks_in_index_order(_sim_soldier_file.slice(0, count))
+	return SoldierKeepingPlan.ranks_in_index_order(_sim_soldier_file.slice(0, count))
 
 
 ## The guide's gait along guide_path (wu/s): guide_gait, or walk_speed while that is negative.
