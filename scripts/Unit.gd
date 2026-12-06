@@ -487,6 +487,16 @@ var _far_tier_casualty_carry: float = 0.0
 # change rides the replay command stream so playback reproduces it. Honoured and
 # clamped to [1, max_soldiers] in UnitFormation.frontage.
 var frontage_override: int = 0
+## Whether the men keep formation on each other (SoldierKeeping) rather than on slots laid out
+## from `position`: each man covers the man ahead of him in his file and dresses on the man to
+## his right in his rank, and the right-hand file leader, the guide, walks guide_path. Off by
+## default; read by keeps_relationally().
+var relational_keeping: bool = false
+## The points the guide walks in turn while the men keep relationally (SoldierKeeping.guide_step).
+## He halts on the last. SoldierBodies.step drops each point once he has passed it.
+var guide_path: PackedVector2Array = PackedVector2Array()
+## The guide's gait (wu/s) along guide_path; negative walks him at walk_speed.
+var guide_gait: float = -1.0
 # Lateral (local X) shift applied on top of the centred formation grid, so an
 # anchored (asymmetric) explicatio/duplicatio can hold one flank's edge fixed
 # while the opposite flank grows or shrinks (UnitFormation.anchor_shift). 0.0 is
@@ -6905,6 +6915,19 @@ func follow_line_width() -> float:
 	return minf(file_pitch_wu(), 2.0 * soldier_body_radius())
 
 
+## Whether `count` men step on SoldierKeeping this tick: relational_keeping is on, the block keeps
+## files and ranks (file-major, not squared) for every man, and no explicatio has its own plan.
+func keeps_relationally(count: int) -> bool:
+	return relational_keeping and count > 0 and _effective_file_major_reform() and not in_square() \
+			and not explicatio_drill_active() and _sim_soldier_file.size() == count \
+			and _sim_soldier_rank.size() == count
+
+
+## The guide's gait along guide_path (wu/s): guide_gait, or walk_speed while that is negative.
+func guide_speed() -> float:
+	return guide_gait if guide_gait >= 0.0 else walk_speed
+
+
 ## Advance an explicatio drill under way, before the bodies step. Each man who is still
 ## following takes his place, and stops following for good, once he stands within
 ## REFORM_SETTLE_EPS of it and the man he dresses on stands at rest (or he follows nobody), read
@@ -12885,6 +12908,8 @@ func to_snapshot_dict() -> Dictionary:
 		"order_response_delay": order_response_delay,
 		"atomic_response_delay": atomic_response_delay,
 		"training": training, "disciplined": disciplined,
+		"relational_keeping": relational_keeping, "guide_path": guide_path,
+		"guide_gait": guide_gait,
 		"field_bounds": field_bounds, "retreat_bounds": retreat_bounds,
 		"separation_radius": separation_radius,
 		"base_separation_radius": _base_separation_radius,
@@ -13155,6 +13180,10 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	sight_range = float(d.get("sight_range", DEFAULT_SIGHT_SCALE * sight_multiplier()))
 	training = float(d["training"])
 	disciplined = bool(d["disciplined"])
+	# Defaulted: a snapshot written before relational keeping existed keeps to the slots.
+	relational_keeping = bool(d.get("relational_keeping", false))
+	guide_path = d.get("guide_path", PackedVector2Array())
+	guide_gait = float(d.get("guide_gait", -1.0))
 	field_bounds = d["field_bounds"]
 	retreat_bounds = d["retreat_bounds"]
 	separation_radius = float(d["separation_radius"])

@@ -1376,6 +1376,10 @@ func _spawn_unit(d: Dictionary, team: int, facing: Vector2, pos: Vector2, unit_l
 	# malus (higher); a dict without the key keeps the Unit default.
 	if d.has("atomic_response_s"):
 		u.atomic_response_delay = float(d["atomic_response_s"])
+	# Relational formation keeping (SoldierKeeping), and the path its guide walks.
+	u.relational_keeping = bool(d.get("relational_keeping", false))
+	if d.has("guide_path"):
+		u.guide_path = d["guide_path"]
 	u.facing = facing
 	u.position = pos
 	u.field_bounds = field   # so a skirmisher kites without backing off the map
@@ -1481,6 +1485,13 @@ func _spawn_scenario(specs: Array) -> void:
 			d["frontage_override"] = int(spec["frontage_override"])
 		elif spec.has("frontage"):
 			d["frontage_override"] = int(spec["frontage"])
+		if spec.has("relational_keeping"):
+			d["relational_keeping"] = bool(spec["relational_keeping"])
+		if spec.has("guide_path"):
+			var points := PackedVector2Array()
+			for p in spec["guide_path"]:
+				points.push_back(Vector2(float(p[0]), float(p[1])))
+			d["guide_path"] = points
 		var team := int(spec.get("team", 0))
 		var pos := Vector2(float(spec.get("x", field.get_center().x)), float(spec.get("y", field.get_center().y)))
 		# Default facing: toward the enemy half (team 0 faces down, team 1 up), matching the

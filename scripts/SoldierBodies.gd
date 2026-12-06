@@ -394,6 +394,20 @@ static func step(unit: Unit, delta: float) -> void:
 		unit._engaged_target_pairing_canonical = PackedInt32Array()
 		unit._engaged_target_reassign_frame = -1
 		unit._engaged_target_soldier_count = -1
+	# A block keeping formation on its men (Unit.keeps_relationally, SoldierKeeping): each man's
+	# target is his place on the men he keeps on, and the guide's is his mark on his path, all read
+	# from where the men stood when the tick began. No slot and no unit.position enters it.
+	var keeping: Dictionary = {}
+	if unit.keeps_relationally(n):
+		keeping = SoldierKeeping.targets(unit, n)
+		target_slots = keeping["places"]
+	var keeps: bool = target_slots.size() == n and not keeping.is_empty()
+	var keep_leaders: PackedInt32Array = keeping.get("leaders", PackedInt32Array())
+	var keep_dressers: PackedInt32Array = keeping.get("dressers", PackedInt32Array())
+	var keep_followers: PackedInt32Array = keeping.get("followers", PackedInt32Array())
+	var keep_bodies: PackedVector2Array = keeping.get("bodies", PackedVector2Array())
+	var keep_vels: PackedVector2Array = keeping.get("vels", PackedVector2Array())
+	var keep_guide: int = keeping.get("guide", SoldierKeeping.NONE)
 	# No body ever teleports: every body steers toward a desired velocity under bounded
 	# acceleration and integrates its own velocity (fixed delta), so position only ever
 	# changes by velocity * delta.
@@ -480,6 +494,15 @@ static func step(unit: Unit, delta: float) -> void:
 		var leader: int = unit.follow_leader(i)
 		if leader != SoldierFollow.NOT_FOLLOWING:
 			feed_forward = unit._sim_steer[i]
+		# A man keeping on his men carries the velocity of the man he keeps on, not the block's
+		# march; the guide carries none and walks his path at his own gait.
+		var keep_ref: int = SoldierKeeping.keeps_on(i, keep_leaders, keep_dressers) if keeps \
+				else SoldierKeeping.NONE
+		if keeps:
+			feed_forward = unit._sim_steer[i]
+			if keep_ref != SoldierKeeping.NONE:
+				feed_forward += keep_vels[keep_ref]
+		var arrive_cap: float = unit.guide_speed() if keeps and i == keep_guide else max_arrive
 		# During an in-place turn the slot targets rotate with unit.facing, which would drag
 		# bodies to intermediate positions and back. Drop the arrival term so bodies aim only at
 		# the feed-forward (~zero for a turn in place); they decelerate to rest where they stand
@@ -487,12 +510,14 @@ static func step(unit: Unit, delta: float) -> void:
 		# drill turns and the wheel, read off current_order) AND the engage re-face (a fighting
 		# unit turning its front onto a new enemy) -- see Unit.is_maneuver_turning.
 		var own_slot: Vector2 = target_slots[i]
-		if turn_rate != 0.0 and is_engaged[i] == 0:
+		if turn_rate != 0.0 and is_engaged[i] == 0 and not keeps:
 			var arm: Vector2 = own_slot - unit.position
 			feed_forward += Vector2(-arm.y, arm.x) * turn_rate
 		var to_slot: Vector2 = Vector2.ZERO
 		if not turning:
-			if leader != SoldierFollow.NOT_FOLLOWING:
+			if keeps:
+				to_slot = own_slot - unit._sim_soldier_pos[i]   # straight for his place
+			elif leader != SoldierFollow.NOT_FOLLOWING:
 				var man_facing: Vector2 = unit.follow_front(i)
 				to_slot = SoldierFollowSteer.steer_point(unit._sim_soldier_pos[i], man_facing, own_slot,
 						follow_width, unit.follow_room(i)) - unit._sim_soldier_pos[i]
@@ -512,7 +537,7 @@ static func step(unit: Unit, delta: float) -> void:
 			# that rarely binds -- the real overshoot guard is the post-step inbound clamp below,
 			# which bounds the INTEGRATED velocity (the desired cap can't stop a body carrying
 			# residual inbound speed from an earlier, faster tick).
-			var arrive_speed: float = minf(max_arrive, sqrt(2.0 * body_accel * dist))
+			var arrive_speed: float = minf(arrive_cap, sqrt(2.0 * body_accel * dist))
 			if delta > 0.0:
 				arrive_speed = minf(arrive_speed, dist / delta)
 			desired_vel += (to_slot / dist) * arrive_speed
@@ -544,7 +569,7 @@ static func step(unit: Unit, delta: float) -> void:
 		# free for closing on the slot (march_share_frac); an engaged body takes no march
 		# feed-forward and so gets no share of it.
 		var accel_i: float = body_accel
-		if is_engaged[i] == 0 and march_budget > 0.0:
+		if is_engaged[i] == 0 and march_budget > 0.0 and not keeps:
 			accel_i += march_budget * march_share_frac(
 					own_slot.distance_to(unit._sim_soldier_pos[i]), share_pitch,
 					unit.march_share_from_pitches, unit.march_share_full_pitches)
@@ -572,41 +597,31 @@ static func step(unit: Unit, delta: float) -> void:
 				# subsequent ticks.
 				new_vel = step_vel - dir * max_inbound
 		# Lane follower forward speed cap: prevent sprinting through a friendly body directly ahead in the file lane:
-		if file_front_neighbor.size() == n:
+		# A man keeping on his men checks the man ahead of and behind him in his file, as they stood
+		# when the tick began, whatever the block is doing.
+		if file_front_neighbor.size() == n or keeps:
 			var speed_sq: float = step_vel.length_squared()
 			if speed_sq > 0.01:
 				var my_speed: float = sqrt(speed_sq)
 				var v_dir: Vector2 = step_vel / my_speed
-				var my_pos: Vector2 = unit._sim_soldier_pos[i]
+				var my_pos: Vector2 = keep_bodies[i] if keeps else unit._sim_soldier_pos[i]
 				var min_follow_dist: float = two_bodies * LANE_FOLLOWER_DIST_MULT
 				var max_lat_dist: float = body_radius * LANE_FOLLOWER_LATERAL_MULT
 				# Bounded O(1) check against resolved file-column neighbors:
-				var prev_file_idx: int = file_front_neighbor[i]
-				var next_file_idx: int = file_rear_neighbor[i]
-				if prev_file_idx >= 0 and prev_file_idx < n:
-					var other_pos: Vector2 = unit._sim_soldier_pos[prev_file_idx]
-					var d_fwd: float = (other_pos - my_pos).dot(v_dir)
-					if d_fwd > 0.0 and d_fwd < min_follow_dist:
-						var d_lat: float = absf((other_pos - my_pos).cross(v_dir))
-						if d_lat < max_lat_dist:
-							var other_fwd_speed: float = maxf(0.0, unit._sim_body_vel[prev_file_idx].dot(v_dir))
-							if my_speed > other_fwd_speed:
-								var excess: float = my_speed - other_fwd_speed
-								step_vel -= v_dir * excess
-								new_vel -= v_dir * excess
-								my_speed = other_fwd_speed
-				if next_file_idx >= 0 and next_file_idx < n:
-					var other_pos: Vector2 = unit._sim_soldier_pos[next_file_idx]
-					var d_fwd: float = (other_pos - my_pos).dot(v_dir)
-					if d_fwd > 0.0 and d_fwd < min_follow_dist:
-						var d_lat: float = absf((other_pos - my_pos).cross(v_dir))
-						if d_lat < max_lat_dist:
-							var other_fwd_speed: float = maxf(0.0, unit._sim_body_vel[next_file_idx].dot(v_dir))
-							if my_speed > other_fwd_speed:
-								var excess: float = my_speed - other_fwd_speed
-								step_vel -= v_dir * excess
-								new_vel -= v_dir * excess
-								my_speed = other_fwd_speed
+				var prev_file_idx: int = keep_leaders[i] if keeps else file_front_neighbor[i]
+				var next_file_idx: int = keep_followers[i] if keeps else file_rear_neighbor[i]
+				for other: int in [prev_file_idx, next_file_idx]:
+					if other < 0 or other >= n:
+						continue
+					var other_pos: Vector2 = keep_bodies[other] if keeps else unit._sim_soldier_pos[other]
+					var other_vel: Vector2 = keep_vels[other] if keeps else unit._sim_body_vel[other]
+					var capped: float = lane_follow_speed(my_pos, my_speed, v_dir, other_pos, other_vel,
+							min_follow_dist, max_lat_dist)
+					if capped < my_speed:
+						var excess: float = my_speed - capped
+						step_vel -= v_dir * excess
+						new_vel -= v_dir * excess
+						my_speed = capped
 		# In-transit same-unit standoff velocity applied along pair axis: applied to step_vel
 		# (this tick's actual displacement) only, deliberately NOT folded into new_vel (the
 		# velocity persisted into next tick's friction/move_toward baseline). Sep_vels is
@@ -672,6 +687,21 @@ static func step(unit: Unit, delta: float) -> void:
 				unit._sim_soldier_pos[i] = free[0][i]
 				unit._sim_body_vel[i] = free[1][i]
 	_keep_out_of_terrain(unit, n, terrain_guard, delta)
+
+
+## The lane follower's speed cap: the speed a man at `my_pos`, moving at `my_speed` along `v_dir`,
+## may keep with a man of his own file at `other_pos` moving at `other_vel`. While that man stands
+## ahead of him along his way, nearer than `min_follow_dist`, and within `max_lat_dist` of his line,
+## he may go no faster along it than that man does (and no faster than his own speed); otherwise
+## his speed stands.
+static func lane_follow_speed(my_pos: Vector2, my_speed: float, v_dir: Vector2, other_pos: Vector2,
+		other_vel: Vector2, min_follow_dist: float, max_lat_dist: float) -> float:
+	var d_fwd: float = (other_pos - my_pos).dot(v_dir)
+	if d_fwd <= 0.0 or d_fwd >= min_follow_dist:
+		return my_speed
+	if absf((other_pos - my_pos).cross(v_dir)) >= max_lat_dist:
+		return my_speed
+	return minf(my_speed, maxf(0.0, other_vel.dot(v_dir)))
 
 
 ## The extra acceleration (world units/s^2) each unengaged body may take this tick: the rate
