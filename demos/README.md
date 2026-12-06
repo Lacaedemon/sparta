@@ -568,7 +568,8 @@ Prefer them for any new claim about a formation:
 - `interval_error_max` -- the largest gap, over every leader and dressing pair, between how far
   apart the two men stand and how far apart their file and rank put them,
   in world units, rounded to 0.1: a man crowded onto, or strayed from, the man ahead of him or beside him.
-  It reads in any direction, so a man who still has to walk a rank forward reads that rank.
+  It reads distances only, so a man the right distance from his neighbour reads 0 whichever side of him he stands:
+  a file whose ranks are reversed, or a man mirrored in depth, keeps its gaps and reads nothing.
 
 - `file_offset_max` -- the farthest any man stands sideways of his place on his file leader's line,
   in world units, rounded to 0.1.
@@ -606,6 +607,9 @@ still sends the men to.
 They are kept only for the pins whose relational reading does not hold at the same bound
 (the clips that still pin one say why in their `_comment`),
 and they retire with the slot grid.
+A swing of the slot grid in one tick leaves the men and their relations where they were,
+so a reading of the men a few ticks later cannot see it.
+Such pins stay on the slot grid.
 The first three measure sideways from the unit's position.
 The first two compare every man's body with his own slot, along the unit's lateral axis.
 Sampled the tick after a reshape, they show where the reshape sends the men before anyone has walked:
