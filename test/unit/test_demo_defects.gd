@@ -901,8 +901,9 @@ func test_a_quarter_of_a_block_standing_a_quarter_turn_round_in_place_reads_only
 	# the quarter's edges read wrong, thirteen of sixty-four, not over the threshold. Its turned men's
 	# own turns lie 1.14 to 1.57 rad off the front. Men standing in their places at the samples this
 	# verdict judges lie up to 1.333 rad off it (one pressed schiltron's one judged sample; 1.107
-	# on every other man of all 261 clips). The two ranges overlap, so no single bound on a man's
-	# own turn separates them.
+	# on every other man of the 261 clips the sweep covered then; it covers 263 now and the figure
+	# is not re-measured). The two ranges overlap, so no single bound on a man's own turn
+	# separates them.
 	# TODO(#2012): read a part of a block turned a quarter round in place.
 	var slots: Array = _grid(8, 8, SPACING)
 	var quad: Array = []
@@ -2502,3 +2503,23 @@ func test_check_expectations_absent_does_not_pass_vacuously() -> void:
 		{"tick": [600, 640], "uid": 0, "absent": true},
 	], broken_after)
 	assert_false(bool(late[0]["pass"]), "an unreadable snapshot after the absence still fails it")
+
+
+func test_verdict_line_marks_a_warning_and_names_the_men_left_out() -> void:
+	var warned: Dictionary = {"uid": 3, "metric": "drill_stalled", "worst": 3, "threshold": 1.0,
+			"pass": true, "warn": true}
+	assert_true(DemoDefects.verdict_line(warned).begins_with("WARN uid3 "),
+			"a passing verdict carrying a warning prints WARN, not PASS")
+	var passed: Dictionary = warned.duplicate()
+	passed["warn"] = false
+	assert_true(DemoDefects.verdict_line(passed).begins_with("PASS uid3 "), "no warning prints PASS")
+	var failed: Dictionary = warned.duplicate()
+	failed["pass"] = false
+	assert_true(DemoDefects.verdict_line(failed).begins_with("FAIL uid3 "), "a failure stays FAIL")
+	var walking: Dictionary = {"uid": 1, "metric": "misslotted", "worst": 0.0, "threshold": 0.2,
+			"pass": true, "walking_max": 24, "walking_last": 5}
+	assert_string_contains(DemoDefects.verdict_line(walking), " walking_max=24 walking_last=5",
+			"the men left out are named")
+	walking["walking_max"] = 0
+	assert_false(DemoDefects.verdict_line(walking).contains("walking_max"),
+			"no men left out, no note")

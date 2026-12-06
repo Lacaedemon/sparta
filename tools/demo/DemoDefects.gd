@@ -1404,6 +1404,26 @@ static func apply_exemptions(verdicts: Array, exemptions: Dictionary) -> Array:
 	return out
 
 
+## One verdict as the analyzer prints it. worst/threshold are numbers for the defect metrics but
+## can be strings for expectation verdicts, so they print as-is. An exemption prints in place of
+## the verdict, with its reason (STALE marks one the clip has outgrown). A passing verdict that
+## carries a warning (a drill stalled at the clip's end) prints WARN. misslotted also names the
+## men it left out, walking to their places in a drill.
+static func verdict_line(v: Dictionary) -> String:
+	var label: String = "PASS" if v["pass"] else "FAIL"
+	if v["pass"] and bool(v.get("warn", false)):
+		label = "WARN"
+	if v.has("exempt"):
+		label = "STALE" if bool(v.get("stale_exempt", false)) else "EXEMPT"
+	var walking_note: String = ""
+	if int(v.get("walking_max", 0)) > 0:
+		walking_note = " walking_max=%d walking_last=%d" % [int(v["walking_max"]),
+				int(v.get("walking_last", 0))]
+	return "%s uid%d %-20s worst=%s threshold=%s%s%s" % [
+			label, v["uid"], v["metric"], str(v["worst"]), str(v["threshold"]), walking_note,
+			("  <- " + str(v["exempt"])) if v.has("exempt") else ""]
+
+
 ## Does this exemption entry name `uid` among the units it covers?
 static func _exempts_uid(entry: Dictionary, uid: int) -> bool:
 	for u in entry.get("uids", []):

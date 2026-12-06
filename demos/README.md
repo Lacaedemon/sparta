@@ -739,7 +739,8 @@ A part of the block standing a quarter turn round in place is not read beyond it
 Its men's own turns lie 1.14 to 1.57 rad off the front in the test's quarter of a block.
 Men standing in their places lie up to 1.333 rad off it at the samples the verdict judges,
 on one pressed schiltron's one judged sample,
-and up to 1.107 rad on every other man of all 261 clips (seed 0).
+and up to 1.107 rad on every other man of the 261 clips the sweep covered then (seed 0).
+The sweep has covered 263 clips since, and the 1.107 figure has not been re-measured over them.
 The two ranges overlap, so no single bound on a man's own turn separates them.
 A man whose own turn lies a quarter turn from the front, to within rounding
 (`DemoRelational.QUARTER_TURN_ROUNDING`), is read as he stands, whichever way the front faces.
