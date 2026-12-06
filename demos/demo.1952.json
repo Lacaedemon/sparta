@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/guide-leads-1952.json",
+  "caption": "Relational keeping, the follow-a-man target mode (opt-in, relational_keeping). A block of 32 Spearmen, 4 files of 8, is given only its guide's path: no move order, no slots to march to. Each man covers the man ahead of him in his file and dresses on the man of his rank to his right (Asclepiodotus, Tactics 2.6); the right-hand file leader, the guide, walks straight ahead, bears off half-right with the front unchanged, and halts. The front rank stays on one line throughout, and the block halts in the shape it set off in.",
+  "fixed_fps": 30,
+  "max_frames": 420,
+  "fps": 15,
+  "width": 720
+}
