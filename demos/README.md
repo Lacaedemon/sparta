@@ -762,8 +762,9 @@ which never fails the clip but carries a warning (`WARN` in the analyzer's outpu
 whose worst is the number of men still following.
 It warns when men still follow, not one of them taking his place,
 over a run of samples that ends the clip and spans at least `DRILL_STALL_SECONDS` (one second).
-On the five-seed catalog run for this verdict, only `explicatio-held-against-rock-1967`
-(three men the rock holds short) was reported.
+Measured on seed run 0 over all 263 clips, and on seed runs 1-4 over every clip where men still walk in a drill
+and every clip whose `misslotted` reading changed, only `explicatio-held-against-rock-1967`
+(three men the rock holds short) was reported, on every seed run.
 A drill still under way, a drill begun at the last sample, a single sample,
 and final samples closer than that say nothing of a stall and are not reported.
 Whether a stall is meant (men held short against terrain) or a fault is the reader's to judge.
