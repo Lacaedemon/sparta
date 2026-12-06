@@ -28,7 +28,7 @@ extends RefCounted
 ##   neighbour's direction from him flips, or is zero because he stands on the line through
 ##   them). A man walked through his own block stands across a neighbour and counts; a turn of
 ##   the block or of the men in place does not. An exact count, null when no man has both a file
-##   and a rank neighbour.
+##   and a rank neighbour planned off one line from him.
 ##
 ## The three distances are in world units to 0.1, the angle in degrees to 0.1.
 
@@ -46,9 +46,10 @@ static func read(field: String, pos: Array, facings: Array, rel: Dictionary):
 	if not FIELDS.has(field) or pos.is_empty():
 		return null
 	var n: int = pos.size()
-	if rel.get("leaders", []).size() != n or rel.get("dress", []).size() != n \
-			or rel.get("offsets", []).size() != n or rel.get("dress_offsets", []).size() != n:
-		return null
+	for key in ["leaders", "dress", "offsets", "dress_offsets"]:
+		var list = rel.get(key)
+		if not (list is Array) or list.size() != n:
+			return null
 	if field == "rank_off_facing":
 		return _rank_off_facing(pos, facings, rel) if facings.size() == n else null
 	if field == "interval_error_max":
@@ -69,7 +70,9 @@ static func _vec(pair) -> Vector2:
 
 ## Each man's neighbours along his file and along his rank, as [other, planned grid vector from
 ## him to the other]: his leader and the men who follow him, his dressing man and the men who
-## dress on him.
+## dress on him. His own leader comes first in his file list and his own dressing man first in
+## his rank list, whatever the roster order, so _turn_at reads a file or rank from the man it
+## follows before any man who follows him.
 static func _edges(rel: Dictionary, n: int) -> Dictionary:
 	var file_edges: Array = []
 	var rank_edges: Array = []
@@ -80,20 +83,21 @@ static func _edges(rel: Dictionary, n: int) -> Dictionary:
 		var j: int = int(rel["leaders"][i])
 		if j >= 0 and j < n:
 			var o: Vector2 = _vec(rel["offsets"][i])
-			file_edges[i].append([j, -o])
+			file_edges[i].push_front([j, -o])
 			file_edges[j].append([i, o])
 		var k: int = int(rel["dress"][i])
 		if k >= 0 and k < n:
 			var d: Vector2 = _vec(rel["dress_offsets"][i])
-			rank_edges[i].append([k, d])
+			rank_edges[i].push_front([k, d])
 			rank_edges[k].append([i, -d])
 	return {"file": file_edges, "rank": rank_edges}
 
 
 ## The turn carrying the grid frame onto man `j` as his neighbours other than `other` stand:
-## read off his own file first when `along_file`, else off his own rank, then off the other. A
-## line is read along itself, so a file's line is not tipped by a rank whose men stand at a
-## different depth. Null when he has no other neighbour.
+## read off his own file first when `along_file`, else off his own rank, then off the other, and
+## within each off the man he follows first (see _edges). A line is read along itself, so a
+## file's line is not tipped by a rank whose men stand at a different depth, nor by a second
+## man following the same leader. Null when he has no other neighbour.
 static func _turn_at(pos: Array, edges: Dictionary, j: int, other: int, along_file: bool):
 	for kind in (["file", "rank"] if along_file else ["rank", "file"]):
 		for e in edges[kind][j]:
@@ -155,8 +159,11 @@ static func _men_out_of_order(pos: Array, edges: Dictionary):
 		var mirrored := false
 		for f in edges["file"][i]:
 			for r in edges["rank"][i]:
-				judged = true
 				var planned: float = (f[1] as Vector2).cross(r[1])
+				# A file and a rank neighbour planned on one line give no hand to keep.
+				if planned == 0.0:
+					continue
+				judged = true
 				var actual: float = (_at(pos, f[0]) - me).cross(_at(pos, r[0]) - me)
 				if planned * actual <= 0.0:
 					mirrored = true

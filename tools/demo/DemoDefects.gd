@@ -1023,9 +1023,12 @@ const DERIVED_FIELDS: Array[String] = [
 static func derived_field(u: Dictionary, field: String):
 	if DemoRelationalFields.FIELDS.has(field):
 		var men = u.get("soldiers_full")
-		if not (men is Dictionary) or not (men.get("relations") is Dictionary):
+		if not (men is Dictionary) or not (men.get("relations") is Dictionary) \
+				or not (men.get("pos") is Array):
 			return null
-		return DemoRelationalFields.read(field, men.get("pos", []), men.get("facing", []),
+		# Facings that are not a list leave only rank_off_facing unreadable.
+		var facings = men.get("facing", [])
+		return DemoRelationalFields.read(field, men["pos"], facings if facings is Array else [],
 				men["relations"])
 	if not DERIVED_FIELDS.has(field):
 		return null

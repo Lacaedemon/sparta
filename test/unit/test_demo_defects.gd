@@ -1439,6 +1439,14 @@ func test_derived_relational_fields_read_the_men_through_their_relations() -> vo
 			"one rank with no files has no man to judge mirrored, so it is uncheckable, not 0")
 	assert_null(DemoDefects.derived_field({"uid": 0, "soldiers_full": {"pos": [[0.0, 0.0]]}},
 			"interval_error_max"), "a dump without relations cannot supply it")
+	var garbled: Dictionary = men.duplicate()
+	garbled["pos"] = "men"
+	garbled["facing"] = 0
+	assert_null(DemoDefects.derived_field({"uid": 0, "soldiers_full": garbled},
+			"interval_error_max"), "bodies that are not a list cannot supply it")
+	garbled["pos"] = men["pos"]
+	assert_almost_eq(float(DemoDefects.derived_field({"uid": 0, "soldiers_full": garbled},
+			"interval_error_max")), 4.0, 0.001, "facings that are not a list leave the gaps readable")
 	var verdicts: Array = DemoDefects.check_expectations([
 		{"tick": 60, "uid": 0, "field": "interval_error_max", "value": 0, "tol": 5},
 	], [{"tick": 60, "units": [u]}])

@@ -132,6 +132,49 @@ func test_men_out_of_order_ignores_a_turn_in_place_and_counts_a_man_through_his_
 			"a man walked through the rear of his own file stands across his follower")
 
 
+## Men laid out from `men` (name -> at, leader name or "", planned offset from that leader) in
+## the roster `order`, as [pos, rel] with no dressing.
+func _roster(men: Dictionary, order: Array) -> Array:
+	var pos: Array = []
+	var rel := {"leaders": [], "offsets": [], "dress": [], "dress_offsets": []}
+	for name in order:
+		var man: Dictionary = men[name]
+		pos.append([man["at"].x, man["at"].y])
+		rel["leaders"].append(order.find(man["leader"]))
+		rel["offsets"].append([man["offset"].x, man["offset"].y])
+		rel["dress"].append(-1)
+		rel["dress_offsets"].append([0.0, 0.0])
+	return [pos, rel]
+
+
+func test_a_leaders_file_runs_to_the_man_he_follows_whatever_the_roster_order() -> void:
+	# Two men follow one leader: one in his file, and one a file to the right who stands 18 wu
+	# deeper than planned. The leader's file runs to the man ahead of him, so neither follower
+	# stands sideways of it, whichever comes first in the roster. Read off the deep follower
+	# instead, the file would tip about 20 degrees and put the other 4 wu off it.
+	var men := {
+		"front": {"at": Vector2.ZERO, "leader": "", "offset": Vector2.ZERO},
+		"leader": {"at": Vector2(0.0, RANK), "leader": "front", "offset": Vector2(0.0, RANK)},
+		"behind": {"at": Vector2(0.0, 2.0 * RANK), "leader": "leader",
+				"offset": Vector2(0.0, RANK)},
+		"deep": {"at": Vector2(PITCH, 3.5 * RANK), "leader": "leader",
+				"offset": Vector2(PITCH, RANK)},
+	}
+	for order in [["deep", "behind", "leader", "front"], ["front", "leader", "behind", "deep"]]:
+		var laid: Array = _roster(men, order)
+		assert_almost_eq(float(_read("file_offset_max", laid[0], [], laid[1])), 0.0, 0.051,
+				"no follower stands sideways of his leader's file (roster %s)" % [order])
+
+
+func test_men_out_of_order_skips_a_file_and_rank_neighbour_planned_on_one_line() -> void:
+	# A man whose leader and dressing man are both planned straight ahead of him has no hand to
+	# keep between them, so he cannot be judged.
+	var pos: Array = [[0.0, 0.0], [0.0, -RANK], [0.0, -2.0 * RANK]]
+	var rel := {"leaders": [1, -1, -1], "offsets": [[0.0, RANK], [0.0, 0.0], [0.0, 0.0]],
+			"dress": [2, -1, -1], "dress_offsets": [[0.0, -2.0 * RANK], [0.0, 0.0], [0.0, 0.0]]}
+	assert_null(_read("men_out_of_order", pos, [], rel), "no man has a hand to keep")
+
+
 func test_unreadable_records_read_null() -> void:
 	var local := _local()
 	var pos: Array = _men(local)
@@ -142,6 +185,10 @@ func test_unreadable_records_read_null() -> void:
 	assert_not_null(_read("file_offset_max", pos, _facing(pos.size() - 1), rel),
 			"the lines are read off the men, so facings out of step do not matter to them")
 	assert_null(_read("interval_error_max", pos, _facing(pos.size()), {}), "no relations dumped")
+	var garbled: Dictionary = rel.duplicate()
+	garbled["leaders"] = 12
+	assert_null(_read("file_offset_max", pos, _facing(pos.size()), garbled),
+			"relations that are not lists")
 	var lone := PackedVector2Array([Vector2.ZERO])
 	assert_null(_read("rank_off_facing", [[0.0, 0.0]], _facing(1), _rel(lone)),
 			"a man with no dressing man gives no angle")
