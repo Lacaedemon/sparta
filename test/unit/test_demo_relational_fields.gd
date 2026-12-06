@@ -132,8 +132,9 @@ func test_men_out_of_order_ignores_a_turn_in_place_and_counts_a_man_through_his_
 			"a man walked through the rear of his own file stands across his follower")
 
 
-## Men laid out from `men` (name -> at, leader name or "", planned offset from that leader) in
-## the roster `order`, as [pos, rel] with no dressing.
+## Men laid out from `men` (name -> at, leader name or "" and planned offset from that leader,
+## and optionally dress name and planned offset to that dressing man) in the roster `order`, as
+## [pos, rel].
 func _roster(men: Dictionary, order: Array) -> Array:
 	var pos: Array = []
 	var rel := {"leaders": [], "offsets": [], "dress": [], "dress_offsets": []}
@@ -142,8 +143,9 @@ func _roster(men: Dictionary, order: Array) -> Array:
 		pos.append([man["at"].x, man["at"].y])
 		rel["leaders"].append(order.find(man["leader"]))
 		rel["offsets"].append([man["offset"].x, man["offset"].y])
-		rel["dress"].append(-1)
-		rel["dress_offsets"].append([0.0, 0.0])
+		var d: Vector2 = man.get("dress_offset", Vector2.ZERO)
+		rel["dress"].append(order.find(man.get("dress", "")))
+		rel["dress_offsets"].append([d.x, d.y])
 	return [pos, rel]
 
 
@@ -164,6 +166,42 @@ func test_a_leaders_file_runs_to_the_man_he_follows_whatever_the_roster_order() 
 		var laid: Array = _roster(men, order)
 		assert_almost_eq(float(_read("file_offset_max", laid[0], [], laid[1])), 0.0, 0.051,
 				"no follower stands sideways of his leader's file (roster %s)" % [order])
+
+
+func test_a_front_rank_leaders_file_runs_square_to_his_rank_whatever_the_roster_order() -> void:
+	# The same two followers on a front-rank leader, who has no man ahead of him: his file runs
+	# square to his rank, read off the man he dresses on, not off the deep follower.
+	var men := {
+		"left": {"at": Vector2.ZERO, "leader": "", "offset": Vector2.ZERO,
+				"dress": "right", "dress_offset": Vector2(PITCH, 0.0)},
+		"right": {"at": Vector2(PITCH, 0.0), "leader": "", "offset": Vector2.ZERO},
+		"behind": {"at": Vector2(0.0, RANK), "leader": "left", "offset": Vector2(0.0, RANK)},
+		"deep": {"at": Vector2(PITCH, 2.5 * RANK), "leader": "left",
+				"offset": Vector2(PITCH, RANK)},
+	}
+	for order in [["deep", "behind", "left", "right"], ["right", "left", "behind", "deep"]]:
+		var laid: Array = _roster(men, order)
+		assert_almost_eq(float(_read("file_offset_max", laid[0], [], laid[1])), 0.0, 0.051,
+				"no follower stands sideways of his front-rank leader's file (roster %s)" % [order])
+
+
+func test_a_rightmost_mans_rank_runs_square_to_his_file_whatever_the_roster_order() -> void:
+	# Two men dress on the rightmost man, who dresses on no one: one beside him, and one a rank
+	# back who stands 15 wu wider than planned. The rightmost man's rank runs square to his file,
+	# read off his leader, so neither dresser stands ahead of or behind it. Read off the wide
+	# dresser instead, the rank would tip about 27 degrees and put the other 4 wu off it.
+	var men := {
+		"front": {"at": Vector2(PITCH, -RANK), "leader": "", "offset": Vector2.ZERO},
+		"right": {"at": Vector2(PITCH, 0.0), "leader": "front", "offset": Vector2(0.0, RANK)},
+		"beside": {"at": Vector2.ZERO, "leader": "", "offset": Vector2.ZERO,
+				"dress": "right", "dress_offset": Vector2(PITCH, 0.0)},
+		"wide": {"at": Vector2(-15.0, RANK), "leader": "", "offset": Vector2.ZERO,
+				"dress": "right", "dress_offset": Vector2(PITCH, -RANK)},
+	}
+	for order in [["wide", "beside", "right", "front"], ["front", "right", "beside", "wide"]]:
+		var laid: Array = _roster(men, order)
+		assert_almost_eq(float(_read("rank_offset_max", laid[0], [], laid[1])), 0.0, 0.051,
+				"no dresser stands off the rightmost man's rank (roster %s)" % [order])
 
 
 func test_men_out_of_order_skips_a_file_and_rank_neighbour_planned_on_one_line() -> void:

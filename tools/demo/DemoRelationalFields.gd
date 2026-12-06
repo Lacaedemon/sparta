@@ -69,10 +69,9 @@ static func _vec(pair) -> Vector2:
 
 
 ## Each man's neighbours along his file and along his rank, as [other, planned grid vector from
-## him to the other]: his leader and the men who follow him, his dressing man and the men who
-## dress on him. His own leader comes first in his file list and his own dressing man first in
-## his rank list, whatever the roster order, so _turn_at reads a file or rank from the man it
-## follows before any man who follows him.
+## him to the other, whether he follows the other]: his leader and the men who follow him, his
+## dressing man and the men who dress on him. The man he follows comes first in each list,
+## whatever the roster order.
 static func _edges(rel: Dictionary, n: int) -> Dictionary:
 	var file_edges: Array = []
 	var rank_edges: Array = []
@@ -83,30 +82,35 @@ static func _edges(rel: Dictionary, n: int) -> Dictionary:
 		var j: int = int(rel["leaders"][i])
 		if j >= 0 and j < n:
 			var o: Vector2 = _vec(rel["offsets"][i])
-			file_edges[i].push_front([j, -o])
-			file_edges[j].append([i, o])
+			file_edges[i].push_front([j, -o, true])
+			file_edges[j].append([i, o, false])
 		var k: int = int(rel["dress"][i])
 		if k >= 0 and k < n:
 			var d: Vector2 = _vec(rel["dress_offsets"][i])
-			rank_edges[i].push_front([k, d])
-			rank_edges[k].append([i, -d])
+			rank_edges[i].push_front([k, d, true])
+			rank_edges[k].append([i, -d, false])
 	return {"file": file_edges, "rank": rank_edges}
 
 
-## The turn carrying the grid frame onto man `j` as his neighbours other than `other` stand:
-## read off his own file first when `along_file`, else off his own rank, then off the other, and
-## within each off the man he follows first (see _edges). A line is read along itself, so a
-## file's line is not tipped by a rank whose men stand at a different depth, nor by a second
-## man following the same leader. Null when he has no other neighbour.
+## The turn carrying the grid frame onto man `j` as his neighbours other than `other` stand.
+## Along his file (`along_file`) it is read off the man he follows in it, else off his rank (the
+## man he dresses on, then the men dressing on him), and only then off another man following
+## him; along his rank, the same with file and rank swapped. A line is read along itself, so a
+## file's line is not tipped by a rank whose men stand at a different depth, and a second man
+## following the same leader (or dressing on the same man) never sets the line the first is
+## judged against while any other neighbour can. Null when he has no other neighbour.
 static func _turn_at(pos: Array, edges: Dictionary, j: int, other: int, along_file: bool):
-	for kind in (["file", "rank"] if along_file else ["rank", "file"]):
-		for e in edges[kind][j]:
-			if int(e[0]) == other:
-				continue
-			var actual: Vector2 = _at(pos, e[0]) - _at(pos, j)
-			if actual == Vector2.ZERO or (e[1] as Vector2) == Vector2.ZERO:
-				continue
-			return (e[1] as Vector2).angle_to(actual)
+	var line: Array = edges["file" if along_file else "rank"][j]
+	var across: Array = edges["rank" if along_file else "file"][j]
+	var order: Array = line.filter(func(e): return e[2]) + across \
+			+ line.filter(func(e): return not e[2])
+	for e in order:
+		if int(e[0]) == other:
+			continue
+		var actual: Vector2 = _at(pos, e[0]) - _at(pos, j)
+		if actual == Vector2.ZERO or (e[1] as Vector2) == Vector2.ZERO:
+			continue
+		return (e[1] as Vector2).angle_to(actual)
 	return null
 
 
