@@ -1064,7 +1064,7 @@
       "hud": {
         "ctrl_bar_visible": true,
         "formation_text": "0.45 m locked",
-        "info_text": "Spearmen 1\nType: Spearmen\nCommander: Centurion\nSoldiers: 32 / 32\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 75%\nFormation: 0.45 m locked\nWidth: 4 files\nOrder: Holding position\nHP per man: 100 ±0 of 100\nStamina per man: 100 ±0 of 100\nGait: Auto\nSpeed: 0.0 m/s\nAccel: -0.1 m/s²",
+        "info_text": "Spearmen 1\nType: Spearmen\nCommander: Centurion\nSoldiers: 32 / 32\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 75%\nFormation: 0.45 m locked\nWidth: 4 files\nOrder: Holding position\nHP per man: 100 ±0 of 100\nStamina per man: 100 ±0 of 100\nGait: Auto\nSpeed: 0.0 m/s\nAccel: +0.0 m/s²",
         "order_mode_text": "",
         "paused": false,
         "shown_unit_uid": 0,
@@ -1102,11 +1102,11 @@
           "order_phase": null,
           "position": [
             458.41,
-            488.37
+            488.32
           ],
           "position_m": [
             22.92,
-            24.419
+            24.416
           ],
           "queue_tail": [],
           "rally_halting": false,
@@ -1116,12 +1116,12 @@
           "soldier_summary": {
             "bbox": [
               27.02,
-              63.07
+              63.0
             ],
             "broken_count": 0,
             "centroid": [
-              458.52,
-              488.63
+              458.51,
+              488.53
             ],
             "count": 32,
             "prone_count": 0
@@ -1129,11 +1129,11 @@
           "soldier_summary_m": {
             "bbox_m": [
               1.351,
-              3.154
+              3.15
             ],
             "centroid_m": [
               22.926,
-              24.431
+              24.426
             ]
           },
           "soldiers": 32,
@@ -1207,11 +1207,11 @@
           "order_phase": null,
           "position": [
             458.5,
-            488.77
+            488.51
           ],
           "position_m": [
             22.925,
-            24.439
+            24.425
           ],
           "queue_tail": [],
           "rally_halting": false,
@@ -1221,12 +1221,12 @@
           "soldier_summary": {
             "bbox": [
               27.01,
-              63.05
+              63.0
             ],
             "broken_count": 0,
             "centroid": [
               458.51,
-              488.84
+              488.51
             ],
             "count": 32,
             "prone_count": 0
@@ -1234,11 +1234,11 @@
           "soldier_summary_m": {
             "bbox_m": [
               1.35,
-              3.153
+              3.15
             ],
             "centroid_m": [
               22.925,
-              24.442
+              24.426
             ]
           },
           "soldiers": 32,
@@ -1312,11 +1312,11 @@
           "order_phase": null,
           "position": [
             458.5,
-            488.95
+            488.5
           ],
           "position_m": [
             22.925,
-            24.447
+            24.425
           ],
           "queue_tail": [],
           "rally_halting": false,
@@ -1326,12 +1326,12 @@
           "soldier_summary": {
             "bbox": [
               27.0,
-              63.05
+              63.0
             ],
             "broken_count": 0,
             "centroid": [
               458.5,
-              488.99
+              488.5
             ],
             "count": 32,
             "prone_count": 0
@@ -1339,11 +1339,11 @@
           "soldier_summary_m": {
             "bbox_m": [
               1.35,
-              3.152
+              3.15
             ],
             "centroid_m": [
               22.925,
-              24.45
+              24.425
             ]
           },
           "soldiers": 32,
@@ -1417,11 +1417,11 @@
           "order_phase": null,
           "position": [
             458.5,
-            489.09
+            488.5
           ],
           "position_m": [
             22.925,
-            24.455
+            24.425
           ],
           "queue_tail": [],
           "rally_halting": false,
@@ -1431,12 +1431,12 @@
           "soldier_summary": {
             "bbox": [
               27.0,
-              63.04
+              63.0
             ],
             "broken_count": 0,
             "centroid": [
               458.5,
-              489.13
+              488.5
             ],
             "count": 32,
             "prone_count": 0
@@ -1444,11 +1444,11 @@
           "soldier_summary_m": {
             "bbox_m": [
               1.35,
-              3.152
+              3.15
             ],
             "centroid_m": [
               22.925,
-              24.457
+              24.425
             ]
           },
           "soldiers": 32,
@@ -1522,11 +1522,11 @@
           "order_phase": null,
           "position": [
             458.5,
-            489.22
+            488.5
           ],
           "position_m": [
             22.925,
-            24.461
+            24.425
           ],
           "queue_tail": [],
           "rally_halting": false,
@@ -1536,12 +1536,12 @@
           "soldier_summary": {
             "bbox": [
               27.0,
-              63.04
+              63.0
             ],
             "broken_count": 0,
             "centroid": [
               458.5,
-              489.26
+              488.5
             ],
             "count": 32,
             "prone_count": 0
@@ -1549,11 +1549,11 @@
           "soldier_summary_m": {
             "bbox_m": [
               1.35,
-              3.152
+              3.15
             ],
             "centroid_m": [
               22.925,
-              24.463
+              24.425
             ]
           },
           "soldiers": 32,
@@ -1627,11 +1627,11 @@
           "order_phase": null,
           "position": [
             458.5,
-            489.47
+            488.5
           ],
           "position_m": [
             22.925,
-            24.473
+            24.425
           ],
           "queue_tail": [],
           "rally_halting": false,
@@ -1641,12 +1641,12 @@
           "soldier_summary": {
             "bbox": [
               27.0,
-              63.04
+              63.0
             ],
             "broken_count": 0,
             "centroid": [
               458.5,
-              489.5
+              488.5
             ],
             "count": 32,
             "prone_count": 0
@@ -1654,11 +1654,11 @@
           "soldier_summary_m": {
             "bbox_m": [
               1.35,
-              3.152
+              3.15
             ],
             "centroid_m": [
               22.925,
-              24.475
+              24.425
             ]
           },
           "soldiers": 32,
@@ -1732,11 +1732,11 @@
           "order_phase": null,
           "position": [
             458.5,
-            489.72
+            488.5
           ],
           "position_m": [
             22.925,
-            24.486
+            24.425
           ],
           "queue_tail": [],
           "rally_halting": false,
@@ -1746,12 +1746,12 @@
           "soldier_summary": {
             "bbox": [
               27.0,
-              63.04
+              63.0
             ],
             "broken_count": 0,
             "centroid": [
               458.5,
-              489.75
+              488.5
             ],
             "count": 32,
             "prone_count": 0
@@ -1759,11 +1759,11 @@
           "soldier_summary_m": {
             "bbox_m": [
               1.35,
-              3.152
+              3.15
             ],
             "centroid_m": [
               22.925,
-              24.488
+              24.425
             ]
           },
           "soldiers": 32,
