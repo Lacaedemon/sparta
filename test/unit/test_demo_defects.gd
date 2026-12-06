@@ -901,9 +901,9 @@ func test_a_quarter_of_a_block_standing_a_quarter_turn_round_in_place_reads_only
 	# the quarter's edges read wrong, thirteen of sixty-four, not over the threshold. Its turned men's
 	# own turns lie 1.14 to 1.57 rad off the front. Men standing in their places at the samples this
 	# verdict judges lie up to 1.333 rad off it (one pressed schiltron's one judged sample; 1.107
-	# on every other man of the 261 clips the sweep covered then; it covers 263 now and the figure
-	# is not re-measured). The two ranges overlap, so no single bound on a man's own turn
-	# separates them.
+	# on every other man of the clips scanned on 2026-12-02, seed 0; neither figure has been
+	# re-measured since the clip count grew). The two ranges overlap, so no single bound on a
+	# man's own turn separates them.
 	# TODO(#2012): read a part of a block turned a quarter round in place.
 	var slots: Array = _grid(8, 8, SPACING)
 	var quad: Array = []
