@@ -169,15 +169,132 @@ func test_a_new_march_mid_walk_reaches_the_guide_after_the_delay() -> void:
 	var dest: Vector2 = u.position + Vector2(40.0, 90.0)
 	_order(u, dest)
 	u.start_order_response()
-	# Until the new order reaches him he carries on as he was: same heading, same pace, though the
-	# new order asks for a walk.
-	_tick(u, int(u.order_response_delay / DT) - 1)
-	var waiting: Vector2 = u._sim_body_vel[guide]
-	assert_true(jogging.length() > u.walk_speed + 1.0
-			and waiting.distance_to(jogging) < 0.1 * jogging.length(),
-			"the guide jogs on while the new order is on its way (%s from %s)" % [waiting, jogging])
+	# Until the new order reaches him he carries on as he was: on his old line at the jog, though
+	# the new order asks for a walk off to his left.
+	var slowest: float = INF
+	var off_line: float = 0.0
+	for _s in range(_delay_ticks(u)):
+		_tick(u, 1)
+		slowest = minf(slowest, u._sim_body_vel[guide].length())
+		off_line = maxf(off_line, absf(u._sim_body_vel[guide].x))
+	assert_true(jogging.length() > u.walk_speed + 1.0 and slowest >= jogging.length() - SPEED_EPS,
+			"the guide jogs on while the new order is on its way (slowest %.2f from %.2f)"
+			% [slowest, jogging.length()])
+	assert_true(off_line < SPEED_EPS, "on his old line (%.3f wu/s across it)" % off_line)
 	assert_true(_march(u)["ended"] > 0, "then walks the new march")
 	_check_halted(u, dest, "the new march")
+
+
+## The ticks a march order takes to reach the men, less the tick it lands on.
+func _delay_ticks(u: Unit) -> int:
+	return int(u.order_response_delay / DT) - 1
+
+
+func test_a_jog_order_mid_walk_waits_for_the_men() -> void:
+	var u := _block(14)
+	_order(u, u.position + Vector2(0.0, 200.0))
+	_tick(u, 120)
+	var guide: int = _guide(u)
+	var dest: Vector2 = u.position + Vector2(0.0, 150.0)
+	_order(u, dest, Unit.GAIT_JOG)
+	u.start_order_response()
+	var fastest: float = 0.0
+	for _s in range(_delay_ticks(u)):
+		_tick(u, 1)
+		fastest = maxf(fastest, u._sim_body_vel[guide].length())
+	var walk: float = u.walk_speed * u.formation_speed_factor()
+	assert_true(fastest <= walk + SPEED_EPS,
+			"the guide walks on until the jog reaches the men (peak %.2f against %.2f)" % [fastest, walk])
+	assert_true(_march(u)["ended"] > 0, "then jogs the new march")
+	_check_halted(u, dest, "the jog")
+
+
+func test_a_halting_guide_reordered_back_halts_on_his_old_mark_first() -> void:
+	var u := _block(15)
+	var old: Vector2 = u.position + Vector2(0.0, 60.0)
+	_order(u, old)
+	var guide: int = _guide(u)
+	var mark: Vector2 = u.guide_route(guide)[0]
+	# March until he is pulling up for his mark.
+	var last: float = 0.0
+	for _s in range(MARCH_STEPS):
+		_tick(u, 1)
+		var v: float = u._sim_body_vel[guide].length()
+		if v < last and v > 1.0:
+			break
+		last = v
+	var halting: float = u._sim_body_vel[guide].length()
+	assert_true(u.has_move_target and halting > 1.0, "setup: the guide is pulling up (%.2f wu/s)" % halting)
+	var dest: Vector2 = u.position - Vector2(0.0, 60.0)
+	_order(u, dest)
+	u.start_order_response()
+	var fastest: float = 0.0
+	var furthest: float = -INF
+	for _s in range(_delay_ticks(u)):
+		_tick(u, 1)
+		fastest = maxf(fastest, u._sim_body_vel[guide].length())
+		furthest = maxf(furthest, u._sim_soldier_pos[guide].y)
+	assert_true(fastest <= halting + SPEED_EPS,
+			"he keeps pulling up while the order is on its way (peak %.2f from %.2f)" % [fastest, halting])
+	assert_true(furthest <= mark.y + SHAPE_TOL,
+			"and does not pass his old mark (%.3f wu beyond)" % (furthest - mark.y))
+	assert_true(_march(u)["ended"] > 0, "then walks back")
+	_check_halted(u, dest, "back")
+
+
+func test_a_guide_s_leftover_motion_does_not_grow_in_the_delay() -> void:
+	var u := _block(16)
+	var guide: int = _guide(u)
+	var drift: Vector2 = Vector2(0.4, 0.0)   # under the 0.5 wu/s a halted guide may keep
+	u._sim_body_vel[guide] = drift
+	_order(u, u.position + Vector2(0.0, 150.0))
+	u.start_order_response()
+	var fastest: float = 0.0
+	for _s in range(_delay_ticks(u)):
+		_tick(u, 1)
+		fastest = maxf(fastest, u._sim_body_vel[guide].length())
+	assert_true(fastest <= drift.length() + SPEED_EPS,
+			"the guide's leftover motion does not grow (peak %.3f from %.3f)" % [fastest, drift.length()])
+
+
+func test_a_march_cancelled_before_it_reaches_the_men_keeps_them_on_each_other() -> void:
+	var u := _block(17)
+	_order(u, u.position + Vector2(0.0, 150.0))
+	_tick(u, 120)
+	_order(u, u.position + Vector2(0.0, 90.0))
+	u.orders.clear()
+	u.orders.append(u.current_order)
+	u.start_order_response()
+	_tick(u, 5)
+	u.cancel_order_at(0)
+	var kept: bool = true
+	for _s in range(_delay_ticks(u)):
+		_tick(u, 1)
+		kept = kept and u.keeps_relationally(32)
+	assert_true(kept, "the men keep on each other through the rest of the delay")
+
+
+func test_a_form_up_on_a_new_facing_forms_on_the_grid_then_keeps() -> void:
+	# A march that ends on a new front (deploy_facing), reform_before_move off: the block forms on
+	# its new front on the slot grid, exactly as a block that never keeps, and its men keep on each
+	# other again once they stand formed, not while the guide still stands at the old corner.
+	var blocks: Array[Unit] = []
+	for keep in [false, true]:
+		var u := _block(18 + int(keep))
+		u.relational_keeping = keep
+		_order(u, u.position + Vector2(0.0, 120.0))
+		u.deploy_facing = Vector2.RIGHT
+		_tick(u, 2 * MARCH_STEPS)
+		blocks.append(u)
+	var u: Unit = blocks[1]
+	var fastest: float = 0.0
+	for i in range(32):
+		fastest = maxf(fastest, u._sim_body_vel[i].length())
+	assert_true(u.facing.is_equal_approx(Vector2.RIGHT), "the block faces its new front (%s)" % u.facing)
+	assert_true(u.position.distance_to(blocks[0].position) < SHAPE_TOL,
+			"and stands where the slot grid forms it (%.3f wu off)" % u.position.distance_to(blocks[0].position))
+	assert_true(fastest < 0.5, "every man at rest (fastest %.3f wu/s)" % fastest)
+	assert_true(u.keeps_relationally(32), "and the men keep on each other again")
 
 
 func test_a_march_after_a_reform_goes_to_the_guide() -> void:

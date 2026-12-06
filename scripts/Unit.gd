@@ -501,6 +501,14 @@ var guide_gait: float = -1.0
 ## file. When the guide falls the role passes to the leader of the next file to his left
 ## (SoldierKeepingGuide.pass_on), and the files to the guide's right dress on their left.
 var keep_guide_file: int = -1
+## What the guide was walking (his route and gait, guide_route and guide_speed) when a march order
+## came; he keeps at it until the order has reached the men (SoldierKeepingGuide.hold).
+var _guide_held_route: PackedVector2Array = PackedVector2Array()
+var _guide_held_pace: float = 0.0
+## A keeping block that took a new front on arriving (deploy_facing) and whose men have not yet
+## formed on it (_reform_bodies_settled): it stands on the slot grid until they have, or until a
+## new march.
+var _forming_on_new_front: bool = false
 ## keep_close_rate's default (1/s).
 const KEEP_CLOSE_RATE := 2.0
 ## The rate (1/s) at which a man keeping on his men closes his offset from his place: he walks
@@ -2151,6 +2159,8 @@ func _physics_process(delta: float) -> void:
 	_moved_last_frame = false
 	_is_facing_turning = false
 	_facing_turn_step = 0.0
+	if _forming_on_new_front and (has_move_target or _reform_bodies_settled()):
+		_forming_on_new_front = false
 
 	_think(delta)
 	# A unit riding a router down strikes the runners its men reach (SoldierPursuitStrike.strike):
@@ -3879,6 +3889,9 @@ func _think(delta: float) -> void:
 			if deploy_facing != Vector2.ZERO:
 				facing = deploy_facing
 				deploy_facing = Vector2.ZERO
+				# A block that keeps on its men forms on its new front on the slot grid, and
+				# keeps on its men again once they stand formed (stands_unordered).
+				_forming_on_new_front = relational_keeping
 			# A hasty rear move deferred its reform until the march was done: the unit
 			# stands at its destination now, so re-form the ranks square to the heading
 			# (the bodies ease onto the re-squared slots while it stands idle).
@@ -6995,32 +7008,30 @@ static func _plain_march_step(leaf: Order) -> bool:
 			and leaf.phase == Order.Phase.NONE
 
 
-## Whether the block stands with no order and nothing of its own to do: idle, with no march, no
+## Whether the block stands with no order and nothing of its own to do: not fighting or in flight,
+## not moved by the unit's own hand this tick (_move_to sets _moved_last_frame), with no march, no
 ## enemy and no friend to support, and no order but one whose march step was just walked (it
-## retires on the next tick, _update_current_order). Its men then keep on each other, the guide
-## walking guide_path if he has one.
+## retires on the next tick, _update_current_order). A march cancelled before it reached the men
+## leaves MOVING standing until _think next runs, which is still a block standing. Its men then
+## keep on each other, the guide walking guide_path if he has one.
 func stands_unordered() -> bool:
-	return state == State.IDLE and not has_move_target and target_enemy == null \
-			and support_target == null and (current_order == null or _plain_march_step(active_leaf()))
+	return (state == State.IDLE or state == State.MOVING) and not _moved_last_frame \
+			and not _forming_on_new_front \
+			and not has_move_target and target_enemy == null and support_target == null \
+			and (current_order == null or _plain_march_step(active_leaf()))
 
 
 ## The points the guide (man `guide`) walks: on a march (marches_on_guide), his own post in the
 ## block laid at the order's destination with the front unchanged, where the order's geometry puts
 ## the right-hand file leader; otherwise guide_path. Until the order has reached the men
-## (order_response_delay) he carries on as he was: his mark lies on his own heading, as far as his
-## pace takes him over that delay and then pulls him up at his body's acceleration, so he never
-## brakes for it; a standing guide stands. Only the guide reads it; every other man keeps on the
-## men he sees.
+## (order_response_delay) he keeps walking what he was walking when it came (_guide_held_route,
+## SoldierKeepingGuide.hold): a standing guide stands, and a walking or halting one walks on to
+## his old mark. Only the guide reads it; every other man keeps on the men he sees.
 func guide_route(guide: int) -> PackedVector2Array:
 	if not marches_on_guide():
 		return guide_path
 	if _order_response_timer > 0.0:
-		if guide < 0 or guide >= mini(_sim_soldier_pos.size(), _sim_body_vel.size()):
-			return PackedVector2Array()
-		var vel: Vector2 = _sim_body_vel[guide]
-		var stop: float = vel.length_squared() / (2.0 * maxf(accel, SoldierBodies.BODY_ACCEL_FLOOR))
-		return PackedVector2Array([_sim_soldier_pos[guide] + vel * order_response_delay
-				+ vel.normalized() * stop])
+		return _guide_held_route
 	var local: PackedVector2Array = formation_slots(mini(soldiers, _sim_soldier_pos.size()), false,
 			false)
 	if guide < 0 or guide >= local.size():
@@ -7030,13 +7041,13 @@ func guide_route(guide: int) -> PackedVector2Array:
 
 ## The guide's gait (wu/s): on a march, the order's gait at the formation's pace (a walk unless it
 ## asks for a jog or a run, both jog_speed here, or a sprint at move_speed); otherwise guide_gait,
-## or walk_speed while that is negative. Until a march order has reached the men the guide
-## (man `guide`) keeps his own pace, whatever the new order asks.
-func guide_speed(guide: int = -1) -> float:
+## or walk_speed while that is negative. Until a march order has reached the men the guide keeps
+## the gait he was walking at when it came (_guide_held_pace), whatever the new order asks.
+func guide_speed() -> float:
 	if not marches_on_guide():
 		return guide_gait if guide_gait >= 0.0 else walk_speed
-	if _order_response_timer > 0.0 and guide >= 0 and guide < _sim_body_vel.size():
-		return _sim_body_vel[guide].length()
+	if _order_response_timer > 0.0:
+		return _guide_held_pace
 	var pace: float = walk_speed
 	match current_order.gait:
 		GAIT_JOG, GAIT_RUN:
@@ -13033,6 +13044,8 @@ func to_snapshot_dict() -> Dictionary:
 		"relational_keeping": relational_keeping, "guide_path": guide_path.duplicate(),
 		"guide_gait": guide_gait, "keep_close_rate": keep_close_rate,
 		"keep_guide_file": keep_guide_file,
+		"guide_held_route": _guide_held_route.duplicate(), "guide_held_pace": _guide_held_pace,
+		"forming_on_new_front": _forming_on_new_front,
 		"field_bounds": field_bounds, "retreat_bounds": retreat_bounds,
 		"separation_radius": separation_radius,
 		"base_separation_radius": _base_separation_radius,
@@ -13309,6 +13322,9 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	guide_gait = float(d.get("guide_gait", -1.0))
 	keep_close_rate = float(d.get("keep_close_rate", KEEP_CLOSE_RATE))
 	keep_guide_file = int(d.get("keep_guide_file", -1))
+	_guide_held_route = PackedVector2Array(d.get("guide_held_route", PackedVector2Array()))
+	_guide_held_pace = float(d.get("guide_held_pace", 0.0))
+	_forming_on_new_front = bool(d.get("forming_on_new_front", false))
 	field_bounds = d["field_bounds"]
 	retreat_bounds = d["retreat_bounds"]
 	separation_radius = float(d["separation_radius"])

@@ -403,10 +403,12 @@ static func step(unit: Unit, delta: float) -> void:
 			and keeping.get("places", PackedVector2Array()).size() == n
 	var keep_guide: int = keeping.get("guide", SoldierKeepingPlan.NONE) if keeps \
 			else SoldierKeepingPlan.NONE
+	# The guide drops the points of his route he has passed, unless he is in the fight, and keeps
+	# what he walks for the next order's delay (SoldierKeepingGuide.hold).
+	var passed: int = int(keeping["passed"]) if keeps and keep_guide >= 0 \
+			and is_engaged[keep_guide] == 0 else 0
+	SoldierKeepingGuide.hold(unit, keep_guide, passed)
 	if keeps:
-		# The guide drops the points of his path he has passed, unless he is in the fight.
-		if keep_guide >= 0 and is_engaged[keep_guide] == 0 and int(keeping["passed"]) > 0:
-			unit.guide_path = unit.guide_path.slice(int(keeping["passed"]))
 		var keep_places: PackedVector2Array = keeping["places"]
 		for i in range(n):
 			if is_engaged[i] == 0:
@@ -538,7 +540,7 @@ static func step(unit: Unit, delta: float) -> void:
 				if a > 0.0:
 					s = clampf((-b + sqrt(maxf(0.0, b * b - a * c))) / a, 0.0, s)   # rounding can put c above 0
 				keep_part += onto * s
-		var arrive_cap: float = unit.guide_speed(i) if keeps_i and not keeper else max_arrive
+		var arrive_cap: float = unit.guide_speed() if keeps_i and not keeper else max_arrive
 		# During an in-place turn the slot targets rotate with unit.facing, which would drag
 		# bodies to intermediate positions and back. Drop the arrival term so bodies aim only at
 		# the feed-forward (~zero for a turn in place); they decelerate to rest where they stand

@@ -42,6 +42,24 @@ static func arrived(unit: Unit, delta: float) -> bool:
 			<= unit.guide_speed() * delta and unit._sim_body_vel[guide].length() <= stop
 
 
+## After `unit`'s guide (man `guide`, NONE when the block does not keep on its men) has passed
+## `passed` points of his route this tick: drops them, from guide_path, or while a march order is
+## on its way (order_response_delay) from what he holds; otherwise keeps what he walks now
+## (Unit.guide_route, Unit.guide_speed) for the next order's delay. Off its men he holds nothing.
+static func hold(unit: Unit, guide: int, passed: int) -> void:
+	if guide == NONE:
+		unit._guide_held_route = PackedVector2Array()
+		unit._guide_held_pace = 0.0
+		return
+	if unit.marches_on_guide() and unit._order_response_timer > 0.0:
+		unit._guide_held_route = unit._guide_held_route.slice(passed)
+		return
+	if passed > 0:
+		unit.guide_path = unit.guide_path.slice(passed)
+	unit._guide_held_route = unit.guide_route(guide)
+	unit._guide_held_pace = unit.guide_speed()
+
+
 ## Before a casualty pass trims `unit`'s arrays (SoldierMelee.reap): if the guide is among the
 ## dead, the role passes to the leader of the nearest file to his left whose leader lives, or,
 ## with none, to his right (Unit.keep_guide_file); his path moves with it, by the interval across
@@ -71,10 +89,16 @@ static func pass_on(unit: Unit) -> void:
 	var face: Vector2 = unit._sim_soldier_facing[best].normalized()
 	var right: Vector2 = Vector2(-face.y, face.x)
 	var shift: Vector2 = right * (unit._sim_soldier_pos[best] - unit._sim_soldier_pos[guide]).dot(right)
-	var path := PackedVector2Array(unit.guide_path)   # a new array: a snapshot may hold the old one
-	for p in range(path.size()):
-		path[p] += shift
-	unit.guide_path = path
+	unit.guide_path = _shifted(unit.guide_path, shift)
+	unit._guide_held_route = _shifted(unit._guide_held_route, shift)
+
+
+## `points` moved by `shift`, in a new array: a snapshot may hold the old one.
+static func _shifted(points: PackedVector2Array, shift: Vector2) -> PackedVector2Array:
+	var out := PackedVector2Array(points)
+	for p in range(out.size()):
+		out[p] += shift
+	return out
 
 
 ## Whether file `a` is a nearer successor than file `b` to the guide's file `g`: nearer first,
