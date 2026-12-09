@@ -409,6 +409,7 @@ static func step(unit: Unit, delta: float) -> void:
 	var passed: int = int(keeping["passed"]) if keeps and keep_guide >= 0 \
 			and is_engaged[keep_guide] == 0 else 0
 	SoldierKeepingGuide.hold(unit, keep_guide, passed)
+	var guide_beyond: float = float(keeping["beyond"]) if keeps else 0.0
 	if keeps:
 		var keep_places: PackedVector2Array = keeping["places"]
 		for i in range(n):
@@ -578,9 +579,12 @@ static func step(unit: Unit, delta: float) -> void:
 			# that rarely binds -- the real overshoot guard is the post-step inbound clamp below,
 			# which bounds the INTEGRATED velocity (the desired cap can't stop a body carrying
 			# residual inbound speed from an earlier, faster tick).
-			var arrive_speed: float = minf(arrive_cap, sqrt(2.0 * body_accel * dist))
+			# The guide brakes for the end of his route, not for each point of it he walks through
+			# (SoldierKeepingGuide.step's "beyond"): a route of several legs is walked at his gait.
+			var brake_dist: float = dist + guide_beyond if keeps_i and i == keep_guide else dist
+			var arrive_speed: float = minf(arrive_cap, sqrt(2.0 * body_accel * brake_dist))
 			if delta > 0.0:
-				arrive_speed = minf(arrive_speed, dist / delta)
+				arrive_speed = minf(arrive_speed, brake_dist / delta)
 			desired_vel += (to_slot / dist) * arrive_speed
 		elif dist > MIN_DIST and delta > 0.0:
 			# Inside the on-slot band, aim to land exactly this tick (dist/delta is tiny here),

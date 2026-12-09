@@ -81,10 +81,12 @@ static func targets(unit: Unit, n: int) -> Dictionary:
 			carried[i] = Vector2.ZERO
 	var guide: int = keeping["guide"]
 	var passed: int = 0
+	var beyond: float = 0.0
 	if guide != NONE and out.size() == n:
 		var step: Dictionary = SoldierKeepingGuide.step(bodies[guide], unit.guide_route(guide),
 				2.0 * unit.soldier_body_radius())
 		passed = step["passed"]
+		beyond = step["beyond"]
 		out[guide] = step["mark"]
 	keeping["followers"] = followers
 	keeping["bodies"] = bodies
@@ -92,4 +94,5 @@ static func targets(unit: Unit, n: int) -> Dictionary:
 	keeping["places"] = out
 	keeping["carried"] = carried
 	keeping["passed"] = passed
+	keeping["beyond"] = beyond
 	return keeping

@@ -7005,8 +7005,7 @@ func marches_on_guide() -> bool:
 			and target_enemy == null and support_target == null \
 			and deploy_facing == Vector2.ZERO and ordered_facing == Vector2.ZERO \
 			and not _withdrawal_peeling \
-			and (order_mode == 0 or order_mode == ORDER_HOLD or order_mode == ORDER_BRACE) \
-			and _plain_march_step(active_leaf())
+			and _marching_mode(order_mode) and _plain_march_step(active_leaf())
 
 
 ## Whether `leaf`, a step of an order, is a plain march: a MOVE with no steps of its own and no
@@ -7044,7 +7043,26 @@ func guide_route(guide: int) -> PackedVector2Array:
 			false)
 	if guide < 0 or guide >= local.size():
 		return guide_path
-	return PackedVector2Array([move_target + local[guide].rotated(soldier_block_world_angle())])
+	# The queued legs that will march on him too follow on, his post at each leg's end, so he
+	# walks the whole route at his gait and halts only where it ends (SoldierKeepingGuide.step).
+	var post: Vector2 = local[guide].rotated(soldier_block_world_angle())
+	var route := PackedVector2Array([move_target + post])
+	for k in range(1, orders.size()):
+		if not _rolls_on(orders[k]):
+			break
+		route.append(orders[k].target_pos + post)
+	return route
+
+
+## Whether a queued order `leg` is a march the guide walks on from the leg before without
+## halting: a plain march step (_plain_march_step) in a stance that only marches.
+static func _rolls_on(leg: Order) -> bool:
+	return _plain_march_step(leg) and _marching_mode(leg.order_mode)
+
+
+## Whether stance `mode` only marches: the default, hold or brace.
+static func _marching_mode(mode: int) -> bool:
+	return mode == 0 or mode == ORDER_HOLD or mode == ORDER_BRACE
 
 
 ## The guide's gait (wu/s): on a march, the order's gait at the formation's pace (a walk unless it

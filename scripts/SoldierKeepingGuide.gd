@@ -12,20 +12,27 @@ const NONE := SoldierKeepingPlan.NONE
 
 ## The guide's mark this tick, and how many points of his path he has passed: the first point of
 ## `path` (points he walks in turn) unless he stands within `reach` of it and another follows, in
-## which case he heads for the next. Returns {"mark", "passed"}; with no path, where he stands.
+## which case he heads for the next. "beyond" is how far his path runs on past the mark, which he
+## need not brake for: he slows only for where it ends (SoldierBodies). Returns {"mark", "passed",
+## "beyond"}; with no path, where he stands.
 static func step(pos: Vector2, path: PackedVector2Array, reach: float) -> Dictionary:
 	if path.is_empty():
-		return {"mark": pos, "passed": 0}
+		return {"mark": pos, "passed": 0, "beyond": 0.0}
 	var passed: int = 0
 	while passed + 1 < path.size() and pos.distance_to(path[passed]) <= reach:
 		passed += 1
-	return {"mark": path[passed], "passed": passed}
+	var beyond: float = 0.0
+	for p in range(passed + 1, path.size()):
+		beyond += path[p - 1].distance_to(path[p])
+	return {"mark": path[passed], "passed": passed, "beyond": beyond}
 
 
 ## Whether `unit`'s guide has walked his route (Unit.guide_route): he stands within one tick's
 ## step at his gait of its last point, moving no faster than one tick of his body's acceleration
-## can stop. With no guide or no route there is nothing to walk; a march order that has not yet
-## reached the men (order_response_delay) is still to walk, whatever state the unit is in.
+## can stop. On a march whose queued legs follow on in his route, the leg he is on is walked when
+## he heads on past its end (step), at whatever pace he carries. With no guide or no route there
+## is nothing to walk; a march order that has not yet reached the men (order_response_delay) is
+## still to walk, whatever state the unit is in.
 static func arrived(unit: Unit, delta: float) -> bool:
 	if unit.marches_on_guide() and unit._order_response_timer > 0.0:
 		return false
@@ -37,6 +44,8 @@ static func arrived(unit: Unit, delta: float) -> bool:
 	var route: PackedVector2Array = unit.guide_route(guide)
 	if route.is_empty():
 		return true
+	if unit.marches_on_guide() and route.size() > 1:
+		return step(unit._sim_soldier_pos[guide], route, 2.0 * unit.soldier_body_radius())["passed"] > 0
 	var stop: float = maxf(unit.accel, SoldierBodies.BODY_ACCEL_FLOOR) * delta
 	return unit._sim_soldier_pos[guide].distance_to(route[route.size() - 1]) \
 			<= unit.guide_speed() * delta and unit._sim_body_vel[guide].length() <= stop
@@ -57,7 +66,9 @@ static func hold(unit: Unit, guide: int, passed: int) -> void:
 		if passed > 0:
 			unit._guide_held_route = unit._guide_held_route.slice(passed)
 		return
-	if passed > 0:
+	# On a march the points he passes are the ends of its legs, which the legs retire themselves
+	# (Unit._think); only a path of his own is walked off point by point.
+	if passed > 0 and not unit.marches_on_guide():
 		unit.guide_path = unit.guide_path.slice(passed)
 	unit._guide_held_route = unit.guide_route(guide)
 	unit._guide_held_pace = unit.guide_speed()
