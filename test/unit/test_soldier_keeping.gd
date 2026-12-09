@@ -125,42 +125,77 @@ func test_places_cover_the_leader_and_dress_on_the_rank() -> void:
 
 
 func test_guide_step_walks_the_path_in_turn() -> void:
+	# Reach 1 wu, acceleration 30 wu/s^2, gait 20 wu/s throughout.
 	var path := PackedVector2Array([Vector2(0, 10), Vector2(10, 10)])
-	var s: Dictionary = SoldierKeepingGuide.step(Vector2.ZERO, path, 1.0, 30.0)
+	var s: Dictionary = SoldierKeepingGuide.step(Vector2.ZERO, path, 1.0, 30.0, 20.0)
 	assert_eq(s["mark"], Vector2(0, 10), "he heads for the first point")
 	assert_eq(s["passed"], 0, "and has passed none")
-	# A quarter turn at the first point: v^2 = a reach / (2 sin 45), under the 10 wu leg's sqrt(2 a d).
-	assert_almost_eq(s["carry"], sqrt(30.0 / (2.0 * sin(PI / 4.0))), 0.0001,
-			"he carries into the turn only what he can turn at")
+	# A quarter turn toward his gait, 20: v dv = 2 a reach with dv = sqrt(v^2 + 20^2).
+	var quarter: float = s["carry"]
+	assert_almost_eq(quarter * sqrt(quarter * quarter + 400.0), 60.0, 0.001,
+			"he carries into the turn only what he can turn at (%.4f)" % quarter)
 	assert_eq(s["short"], 1.0, "where he turns, within reach of the point")
-	s = SoldierKeepingGuide.step(Vector2(0, 9.5), path, 1.0, 30.0)
+	s = SoldierKeepingGuide.step(Vector2(0, 9.5), path, 1.0, 30.0, 20.0)
 	assert_eq(s["mark"], Vector2(10, 10), "within reach of it, he heads for the next")
 	assert_eq(s["passed"], 1, "having passed the first")
 	assert_eq(s["carry"], 0.0, "and brakes to a stand on the last")
 	assert_eq(s["short"], 0.0, "on it, not short of it")
+	# Straight on he turns 1 wu short of the point, 3 wu from the end: sqrt(2 a 3).
 	var on := PackedVector2Array([Vector2(0, 10), Vector2(0, 12)])
-	# The 2 wu on to the end, less the 1 wu reach short of the point he may turn at: sqrt(2 a 1).
-	assert_almost_eq(SoldierKeepingGuide.step(Vector2.ZERO, on, 1.0, 30.0)["carry"], sqrt(60.0), 0.0001,
-			"straight on, he carries what he can brake from over the rest of the path")
+	assert_almost_eq(SoldierKeepingGuide.step(Vector2.ZERO, on, 1.0, 30.0, 20.0)["carry"], sqrt(180.0),
+			0.0001, "straight on, he carries what he can brake from over the rest of the path")
+	# The quarter turn now at the second point: from where he turns at the first, 1 wu short of it,
+	# it is 10 wu to where he turns at the second.
 	var bend := PackedVector2Array([Vector2(0, 10), Vector2(0, 20), Vector2(10, 20)])
-	assert_almost_eq(SoldierKeepingGuide.step(Vector2.ZERO, bend, 1.0, 30.0)["carry"],
-			sqrt(4.60577935159691 * 4.60577935159691 + 2.0 * 30.0 * 8.0), 0.0001,
-			"and no more than he can brake from to the next turn, his reach short of each end")
-	s = SoldierKeepingGuide.step(Vector2(10, 10), PackedVector2Array([Vector2(10, 10)]), 1.0, 30.0)
+	assert_almost_eq(SoldierKeepingGuide.step(Vector2.ZERO, bend, 1.0, 30.0, 20.0)["carry"],
+			sqrt(quarter * quarter + 2.0 * 30.0 * 10.0), 0.001,
+			"and no more than he can brake from to the next turn")
+	# A quarter turn onto a last leg too short to reach his gait (100) on: he steers after the turn
+	# for the speed he can still stop from, sqrt(2 a sqrt(10)) from where he turns, and turns for it.
+	var stub := PackedVector2Array([Vector2(0, 10), Vector2(3, 10)])
+	var short_turn: float = SoldierKeepingGuide.step(Vector2.ZERO, stub, 1.0, 30.0, 100.0)["carry"]
+	assert_almost_eq(short_turn * sqrt(short_turn * short_turn + 60.0 * sqrt(10.0)), 60.0, 0.001,
+			"a turn onto a short leg is taken toward the speed he can stop from (%.4f)" % short_turn)
+	s = SoldierKeepingGuide.step(Vector2(10, 10), PackedVector2Array([Vector2(10, 10)]), 1.0, 30.0, 20.0)
 	assert_eq(s["mark"], Vector2(10, 10), "he halts on the last point")
-	s = SoldierKeepingGuide.step(Vector2(3, 4), PackedVector2Array(), 1.0, 30.0)
+	s = SoldierKeepingGuide.step(Vector2(3, 4), PackedVector2Array(), 1.0, 30.0, 20.0)
 	assert_eq(s["mark"], Vector2(3, 4), "with no path he stands where he is")
 
 
+func test_a_point_given_twice_is_one_point_to_the_guide() -> void:
+	# The same spot given twice, then a leg back: the turn back is braked for, from the way he
+	# came, as if the spot were given once. A reversal toward his gait 20: v (v + 20) = 2 a reach.
+	var path := PackedVector2Array([Vector2(0, 10), Vector2(0, 10), Vector2(0, 2)])
+	var once := PackedVector2Array([Vector2(0, 10), Vector2(0, 2)])
+	var twice: float = SoldierKeepingGuide.step(Vector2.ZERO, path, 1.0, 30.0, 20.0)["carry"]
+	assert_almost_eq(twice * (twice + 20.0), 60.0, 0.001, "he takes the turn back at %.4f" % twice)
+	assert_almost_eq(twice, SoldierKeepingGuide.step(Vector2.ZERO, once, 1.0, 30.0, 20.0)["carry"], 0.0001,
+			"as he does with the spot given once")
+
+
 func test_the_guide_turns_no_faster_than_his_body_can() -> void:
-	assert_almost_eq(SoldierKeepingGuide.corner_speed(Vector2.DOWN, Vector2.UP, 9.0, 30.0),
-			sqrt(30.0 * 9.0 / 2.0), 0.0001, "an about turn: v^2 = a reach / 2")
-	assert_eq(SoldierKeepingGuide.corner_speed(Vector2.DOWN, Vector2.DOWN * 3.0, 9.0, 30.0), INF,
+	# Reach 9 wu, acceleration 30 wu/s^2, steering for 20 wu/s: v dv <= 2 a reach = 540.
+	var back: float = SoldierKeepingGuide.corner_speed(Vector2.DOWN, Vector2.UP, 20.0, 9.0, 30.0)
+	assert_almost_eq(back * (back + 20.0), 540.0, 0.001, "an about turn: dv = v + 20 (%.4f)" % back)
+	var right: float = SoldierKeepingGuide.corner_speed(Vector2.DOWN, Vector2.RIGHT, 20.0, 9.0, 30.0)
+	assert_almost_eq(right * sqrt(right * right + 400.0), 540.0, 0.001,
+			"a quarter turn: dv = sqrt(v^2 + 20^2) (%.4f)" % right)
+	# Figures of Battle's Cavalry row, a horse's 20 wu reach, 40 wu/s^2 and an 8.5 m/s (170 wu/s)
+	# sprint: a cavalry block does not yet keep on its men (Unit._effective_file_major_reform), so
+	# only the turn's law is checked for it here.
+	var horse: float = SoldierKeepingGuide.corner_speed(Vector2.DOWN, Vector2.RIGHT, 170.0, 20.0, 40.0)
+	assert_almost_eq(horse * sqrt(horse * horse + 170.0 * 170.0), 1600.0, 0.01,
+			"a horse at a sprint turns a quarter at %.4f wu/s" % horse)
+	assert_eq(SoldierKeepingGuide.corner_speed(Vector2.DOWN, Vector2.DOWN.rotated(0.01), 20.0, 9.0, 30.0),
+			20.0, "a bend he can take at the speed he steers for does not slow him")
+	assert_eq(SoldierKeepingGuide.corner_speed(Vector2.DOWN, Vector2.DOWN * 3.0, 20.0, 9.0, 30.0), INF,
 			"straight on there is no turn to slow for")
-	assert_eq(SoldierKeepingGuide.corner_speed(Vector2.ZERO, Vector2.DOWN, 9.0, 30.0), INF,
+	assert_eq(SoldierKeepingGuide.corner_speed(Vector2.ZERO, Vector2.DOWN, 20.0, 9.0, 30.0), INF,
 			"nor with no direction to turn from")
-	assert_eq(SoldierKeepingGuide.corner_speed(Vector2.DOWN, Vector2.ZERO, 9.0, 30.0), INF,
+	assert_eq(SoldierKeepingGuide.corner_speed(Vector2.DOWN, Vector2.ZERO, 20.0, 9.0, 30.0), INF,
 			"or to turn onto")
+	assert_eq(SoldierKeepingGuide.corner_speed(Vector2.DOWN, Vector2.RIGHT, 20.0, 0.0, 0.0), 0.0,
+			"with no reach or no acceleration he can take no turn at all, and the answer is a number")
 
 
 # --- the block --------------------------------------------------------------------------------

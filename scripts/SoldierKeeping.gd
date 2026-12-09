@@ -86,7 +86,8 @@ static func targets(unit: Unit, n: int) -> Dictionary:
 	var short: float = 0.0
 	if guide != NONE and out.size() == n:
 		var step: Dictionary = SoldierKeepingGuide.step(bodies[guide], unit.guide_route(guide),
-				2.0 * unit.soldier_body_radius(), maxf(unit.accel, SoldierBodies.BODY_ACCEL_FLOOR))
+				2.0 * unit.soldier_body_radius(), maxf(unit.accel, SoldierBodies.BODY_ACCEL_FLOOR),
+				unit.guide_speed())
 		passed = step["passed"]
 		carry = step["carry"]
 		short = step["short"]
