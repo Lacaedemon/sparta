@@ -181,6 +181,39 @@ func test_a_march_still_on_its_way_is_not_walked() -> void:
 	assert_true(SoldierKeepingGuide.arrived(u, DT), "once it has reached the men, he stands on it")
 
 
+func test_with_no_route_or_no_guide_there_is_nothing_to_walk() -> void:
+	var u := _block(28)
+	assert_true(u.guide_path.is_empty() and SoldierKeepingGuide.arrived(u, DT),
+			"a standing guide with no path has nothing to walk")
+	_order(u, u.position + Vector2(0.0, 150.0))
+	u.guide_path = PackedVector2Array([Vector2(1, 2)])
+	assert_eq(u.guide_route(-1), u.guide_path, "a man who is not in the block walks no post of it")
+	u._sim_soldier_pos = PackedVector2Array()
+	u._sim_soldier_file = PackedInt32Array()
+	assert_true(SoldierKeepingGuide.arrived(u, DT), "and a block with no men has no guide to walk it")
+
+
+func test_a_guide_passing_a_point_of_what_he_holds_drops_it() -> void:
+	# A guide walking his path (two points) when a march order comes: he walks on through the delay
+	# from what he holds, and a point he passes there is gone from it, so he never turns back to it.
+	var u := _block(29)
+	var guide: int = _guide(u)
+	var start: Vector2 = u._sim_soldier_pos[guide]
+	u.guide_path = PackedVector2Array([start + Vector2(0.0, 40.0), start + Vector2(0.0, 300.0)])
+	while u._sim_soldier_pos[guide].distance_to(u.guide_path[0]) > 2.0 * u.soldier_body_radius() + 6.0:
+		_tick(u, 1)
+	_order(u, u.position + Vector2(0.0, 150.0))
+	u.start_order_response()
+	_tick(u, 1)
+	assert_eq(u._guide_held_route.size(), 2, "setup: he holds both points of his path")
+	var back: float = 0.0
+	for _s in range(_delay_ticks(u) - 1):
+		_tick(u, 1)
+		back = minf(back, u._sim_body_vel[guide].y)
+	assert_eq(u._guide_held_route.size(), 1, "the point he passed in the delay is dropped")
+	assert_true(back > -SPEED_EPS, "and he never turns back to it (%.2f wu/s back)" % back)
+
+
 func test_a_rout_or_a_demotion_forgets_what_the_men_kept() -> void:
 	# A block that breaks, or drops to the far tier, inside a march's delay: on a rally or a
 	# promotion it must not walk the guide's route from before.
