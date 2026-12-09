@@ -77,6 +77,7 @@ static func begin(u: Unit, tired: Unit, order: Order) -> void:
 	# so the retreat is queue-visible like any other march, and it replaces (interrupts)
 	# whatever the tired unit was doing, including a stale relief of its own.
 	tired.target_enemy = null
+	tired.guide_path = PackedVector2Array()   # the retreat is a new order: the old route is gone
 	var retreat := Order.new_move(_rear_point(tired))
 	tired.set_current_order(retreat)
 	# Back out of the line facing the enemy rather than turning tail: a relieved regiment

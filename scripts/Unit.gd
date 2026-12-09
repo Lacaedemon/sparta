@@ -11906,6 +11906,7 @@ func _fold_engage_turn_in_progress() -> void:
 ## heading, which the drill turns along with the fold, so it squares only its own residue.
 func _start_atomic_response() -> void:
 	_resquare_pending = false
+	guide_path = PackedVector2Array()   # a drill is a new order too: the old route is gone
 	_order_response_timer = maxf(_order_response_timer, atomic_response_delay)
 
 

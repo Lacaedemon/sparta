@@ -155,6 +155,7 @@ func test_a_march_given_in_a_fight_waits_for_the_men_and_is_walked() -> void:
 	assert_false(u._kept_on_men, "setup: a block in a fight does not keep on its men")
 	var dest: Vector2 = u.position + Vector2(0.0, 150.0)
 	_order(u, dest)
+	u.state = Unit.State.FIGHTING   # as Battle._apply_order_cmd leaves it, until _think runs
 	u.start_order_response()
 	var on_guide_in_delay: bool = false
 	var on_guide_after: bool = false
@@ -167,6 +168,22 @@ func test_a_march_given_in_a_fight_waits_for_the_men_and_is_walked() -> void:
 	assert_false(on_guide_in_delay, "the march runs on the slot grid while it is on its way")
 	assert_true(on_guide_after, "and goes to the guide once it has reached the men")
 	_check_halted(u, dest, "from a fight")
+
+
+func test_a_drill_or_a_relief_drops_the_guide_s_path() -> void:
+	# Orders that skip start_order_response: the standalone drills and a relieved unit's retreat.
+	var drills: Array[Callable] = [
+		func(b: Unit) -> void: b.wheel(1),
+		func(b: Unit) -> void: b.countermarch(Unit.CountermarchVariant.CHORAL),
+		func(b: Unit) -> void: b.quarter_turn_explicatio(1),
+		func(b: Unit) -> void: UnitRelief.begin(_block(40), b, Order.new_relief(b.uid)),
+	]
+	for k in range(drills.size()):
+		var u := _block(30 + k)
+		u.guide_path = PackedVector2Array([u.position + Vector2(0.0, 300.0)])
+		drills[k].call(u)
+		assert_true(u.current_order != null, "setup %d: the order is taken" % k)
+		assert_true(u.guide_path.is_empty(), "order %d drops what was left of his path" % k)
 
 
 func test_a_march_still_on_its_way_is_not_walked() -> void:
