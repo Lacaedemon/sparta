@@ -611,3 +611,88 @@ func test_only_a_plain_march_or_a_block_standing_unordered_keeps() -> void:
 	u.state = Unit.State.IDLE
 	assert_true(u.keeps_relationally(32), "a block standing with nothing to do keeps again")
 	assert_eq(u.guide_route(_guide(u)), u.guide_path, "and the guide walks his own path")
+
+
+## Gives `u` a route of plain march legs to `points` in turn, the second and later queued behind
+## the first, as a waypoint route queues them; `modes` sets each queued leg's stance.
+func _route(u: Unit, points: Array[Vector2], modes: Array[int] = []) -> void:
+	_order(u, points[0])
+	u.orders.clear()
+	u.orders.append(u.current_order)
+	for k in range(1, points.size()):
+		var leg := Order.new_move(points[k], modes[k - 1] if k - 1 < modes.size() else 0)
+		u.orders.append(leg)
+
+
+## Marches `u` on its route until its first leg ends (at most MARCH_STEPS ticks) and reads the
+## guide then: his speed, and how far he stands from his post at that leg's end.
+func _first_leg(u: Unit) -> Dictionary:
+	var guide: int = _guide(u)
+	var post: Vector2 = u.guide_route(guide)[0]
+	for _s in range(MARCH_STEPS):
+		_tick(u, 1)
+		if u.orders.size() < 2:
+			return {"speed": u._sim_body_vel[guide].length(),
+					"off": u._sim_soldier_pos[guide].distance_to(post)}
+	return {"speed": -1.0, "off": -1.0}
+
+
+func test_a_route_of_two_legs_is_walked_at_pace() -> void:
+	# A route of two legs straight on, as a waypoint route queues them: the guide walks through the
+	# first leg's end at his gait (he brakes only for where the route ends, SoldierBodies), the leg
+	# ends as he heads on past it (SoldierKeepingGuide.arrived), and the block halts at the second.
+	var u := _block(40)
+	var dest: Vector2 = u.position + Vector2(0.0, 160.0)
+	_route(u, [u.position + Vector2(0.0, 80.0), dest] as Array[Vector2])
+	var pace: float = u.walk_speed * u.formation_speed_factor()
+	var leg: Dictionary = _first_leg(u)
+	assert_true(leg["speed"] > pace - 1.0,
+			"he walks through the first leg's end at his gait (%.2f against %.2f)" % [leg["speed"], pace])
+	assert_true(leg["off"] >= 0.0 and leg["off"] <= 2.0 * u.soldier_body_radius(),
+			"the leg ends as he heads on past its end (%.2f wu off it)" % leg["off"])
+	_tick(u, MARCH_STEPS)
+	_check_halted(u, dest, "two legs")
+
+
+func test_a_route_turning_a_corner_is_walked_at_pace_and_halts_in_shape() -> void:
+	# The second leg turns half-left: the guide carries his pace into the turn, and his body's
+	# bounded acceleration rounds the corner (the sim's own modelling); the men keep on him.
+	var u := _block(41)
+	var corner: Vector2 = u.position + Vector2(0.0, 90.0)
+	var dest: Vector2 = corner + Vector2(70.0, 70.0)
+	_route(u, [corner, dest] as Array[Vector2])
+	var leg: Dictionary = _first_leg(u)
+	assert_true(leg["speed"] > 0.9 * u.walk_speed * u.formation_speed_factor(),
+			"he does not halt at the corner (%.2f wu/s)" % leg["speed"])
+	_tick(u, MARCH_STEPS)
+	_check_halted(u, dest, "a corner")
+
+
+func test_a_leg_that_will_not_march_on_the_guide_is_halted_for() -> void:
+	# The queued leg advances to contact, so it acts on what it meets rather than going to the
+	# guide: the guide halts at the end of the leg before it.
+	var u := _block(42)
+	_route(u, [u.position + Vector2(0.0, 80.0), u.position + Vector2(0.0, 160.0)] as Array[Vector2],
+			[Unit.ORDER_MARCH_TO_CONTACT] as Array[int])
+	assert_eq(u.guide_route(_guide(u)).size(), 1, "his route ends at the leg before it")
+	var leg: Dictionary = _first_leg(u)
+	assert_true(leg["speed"] >= 0.0 and leg["speed"] < 1.0,
+			"he halts at that leg's end (%.2f wu/s)" % leg["speed"])
+
+
+func test_a_march_s_leg_ends_leave_the_guide_s_own_path() -> void:
+	# The points the guide passes on a march are the ends of its legs, which the legs retire
+	# (Unit._think, which runs before the body step, so a leg is retired before he is seen to pass
+	# its end; the call is made directly here). A path of his own, set here by hand as a march
+	# clears it, is not walked off by them.
+	var u := _block(43)
+	_route(u, [u.position + Vector2(0.0, 80.0), u.position + Vector2(0.0, 160.0)] as Array[Vector2])
+	var own := PackedVector2Array([Vector2(1.0, 2.0), Vector2(3.0, 4.0)])
+	u.guide_path = own
+	SoldierKeepingGuide.hold(u, _guide(u), 1)
+	assert_eq(u.guide_path, own, "his own path is untouched")
+	u.current_order = null
+	u.orders.clear()
+	u.has_move_target = false
+	SoldierKeepingGuide.hold(u, _guide(u), 1)
+	assert_eq(u.guide_path.size(), 1, "off a march, a point he passes of it is dropped")
