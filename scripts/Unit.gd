@@ -7030,7 +7030,10 @@ func stands_unordered() -> bool:
 
 ## The points the guide (man `guide`) walks: on a march (marches_on_guide), his own post in the
 ## block laid at the order's destination with the front unchanged, where the order's geometry puts
-## the right-hand file leader; otherwise guide_path. Until the order has reached the men
+## the right-hand file leader, then his post at the end of each queued leg that will march on him
+## too (_rolls_on), so he walks a route of legs through without halting at each; otherwise
+## guide_path. That he walks on through a leg's end, slowing only for the turn
+## (SoldierKeepingGuide.step), is the sim's own modelling. Until the order has reached the men
 ## (order_response_delay) he keeps walking what he was walking when it came (_guide_held_route,
 ## SoldierKeepingGuide.hold): a standing guide stands, and a walking or halting one walks on to
 ## his old mark. Only the guide reads it; every other man keeps on the men he sees.
@@ -7043,8 +7046,6 @@ func guide_route(guide: int) -> PackedVector2Array:
 			false)
 	if guide < 0 or guide >= local.size():
 		return guide_path
-	# The queued legs that will march on him too follow on, his post at each leg's end, so he
-	# walks the whole route at his gait and halts only where it ends (SoldierKeepingGuide.step).
 	var post: Vector2 = local[guide].rotated(soldier_block_world_angle())
 	var route := PackedVector2Array([move_target + post])
 	for k in range(1, orders.size()):

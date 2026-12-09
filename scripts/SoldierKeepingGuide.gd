@@ -12,19 +12,40 @@ const NONE := SoldierKeepingPlan.NONE
 
 ## The guide's mark this tick, and how many points of his path he has passed: the first point of
 ## `path` (points he walks in turn) unless he stands within `reach` of it and another follows, in
-## which case he heads for the next. "beyond" is how far his path runs on past the mark, which he
-## need not brake for: he slows only for where it ends (SoldierBodies). Returns {"mark", "passed",
-## "beyond"}; with no path, where he stands.
-static func step(pos: Vector2, path: PackedVector2Array, reach: float) -> Dictionary:
+## which case he heads for the next. "short" is how far short of the mark he turns for the next
+## point (`reach`, or none at the path's end) and "carry" the speed he may still have there
+## (SoldierBodies brakes him to it): none at the end, and at a point he walks on from, no more than
+## he can turn there (corner_speed) or brake from to every later turn and the end, at his body's
+## acceleration `accel`. From one turn the next lies at least the leg less his reach of each end
+## (he may turn anywhere within reach of a point), so that is the room he brakes in.
+## Returns {"mark", "passed", "short", "carry"}; with no path, where he stands.
+## That the guide takes a turn of his route at the pace his body allows is the sim's own
+## modelling: the drill writers name each change of direction as a drilled evolution, and none
+## describes a turn taken on the march at pace.
+static func step(pos: Vector2, path: PackedVector2Array, reach: float, accel: float) -> Dictionary:
 	if path.is_empty():
-		return {"mark": pos, "passed": 0, "beyond": 0.0}
+		return {"mark": pos, "passed": 0, "short": 0.0, "carry": 0.0}
 	var passed: int = 0
 	while passed + 1 < path.size() and pos.distance_to(path[passed]) <= reach:
 		passed += 1
-	var beyond: float = 0.0
-	for p in range(passed + 1, path.size()):
-		beyond += path[p - 1].distance_to(path[p])
-	return {"mark": path[passed], "passed": passed, "beyond": beyond}
+	var carry: float = 0.0
+	for k in range(path.size() - 2, passed - 1, -1):
+		var from: Vector2 = path[k - 1] if k > passed else pos
+		var next_short: float = reach if k + 2 < path.size() else 0.0
+		var room: float = maxf(0.0, path[k].distance_to(path[k + 1]) - reach - next_short)
+		carry = minf(corner_speed(path[k] - from, path[k + 1] - path[k], reach, accel),
+				sqrt(carry * carry + 2.0 * accel * room))
+	var short: float = reach if passed + 1 < path.size() else 0.0
+	return {"mark": path[passed], "passed": passed, "short": short, "carry": carry}
+
+
+## The fastest a man walking along `into` can take a turn onto `onto` at a point he heads on from
+## once within `reach` of it: the change of velocity the turn asks, 2 v sin(theta / 2), made at
+## his body's acceleration `accel` in the time he takes to cross `reach`, reach / v, so
+## v^2 = accel reach / (2 sin(theta / 2)). Straight on, or with no direction to turn from or to
+## (theta 0), there is no turn to slow for: the speed is infinite. The sim's own modelling.
+static func corner_speed(into: Vector2, onto: Vector2, reach: float, accel: float) -> float:
+	return sqrt(accel * reach / (2.0 * sin(absf(into.angle_to(onto)) * 0.5)))
 
 
 ## Whether `unit`'s guide has walked his route (Unit.guide_route): he stands within one tick's
@@ -45,7 +66,7 @@ static func arrived(unit: Unit, delta: float) -> bool:
 	if route.is_empty():
 		return true
 	if unit.marches_on_guide() and route.size() > 1:
-		return step(unit._sim_soldier_pos[guide], route, 2.0 * unit.soldier_body_radius())["passed"] > 0
+		return unit._sim_soldier_pos[guide].distance_to(route[0]) <= 2.0 * unit.soldier_body_radius()
 	var stop: float = maxf(unit.accel, SoldierBodies.BODY_ACCEL_FLOOR) * delta
 	return unit._sim_soldier_pos[guide].distance_to(route[route.size() - 1]) \
 			<= unit.guide_speed() * delta and unit._sim_body_vel[guide].length() <= stop
@@ -66,9 +87,7 @@ static func hold(unit: Unit, guide: int, passed: int) -> void:
 		if passed > 0:
 			unit._guide_held_route = unit._guide_held_route.slice(passed)
 		return
-	# On a march the points he passes are the ends of its legs, which the legs retire themselves
-	# (Unit._think); only a path of his own is walked off point by point.
-	if passed > 0 and not unit.marches_on_guide():
+	if passed > 0:
 		unit.guide_path = unit.guide_path.slice(passed)
 	unit._guide_held_route = unit.guide_route(guide)
 	unit._guide_held_pace = unit.guide_speed()

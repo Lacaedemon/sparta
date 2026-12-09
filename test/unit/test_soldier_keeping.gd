@@ -126,16 +126,41 @@ func test_places_cover_the_leader_and_dress_on_the_rank() -> void:
 
 func test_guide_step_walks_the_path_in_turn() -> void:
 	var path := PackedVector2Array([Vector2(0, 10), Vector2(10, 10)])
-	var s: Dictionary = SoldierKeepingGuide.step(Vector2.ZERO, path, 1.0)
+	var s: Dictionary = SoldierKeepingGuide.step(Vector2.ZERO, path, 1.0, 30.0)
 	assert_eq(s["mark"], Vector2(0, 10), "he heads for the first point")
 	assert_eq(s["passed"], 0, "and has passed none")
-	s = SoldierKeepingGuide.step(Vector2(0, 9.5), path, 1.0)
+	# A quarter turn at the first point: v^2 = a reach / (2 sin 45), under the 10 wu leg's sqrt(2 a d).
+	assert_almost_eq(s["carry"], sqrt(30.0 / (2.0 * sin(PI / 4.0))), 0.0001,
+			"he carries into the turn only what he can turn at")
+	assert_eq(s["short"], 1.0, "where he turns, within reach of the point")
+	s = SoldierKeepingGuide.step(Vector2(0, 9.5), path, 1.0, 30.0)
 	assert_eq(s["mark"], Vector2(10, 10), "within reach of it, he heads for the next")
 	assert_eq(s["passed"], 1, "having passed the first")
-	s = SoldierKeepingGuide.step(Vector2(10, 10), PackedVector2Array([Vector2(10, 10)]), 1.0)
+	assert_eq(s["carry"], 0.0, "and brakes to a stand on the last")
+	assert_eq(s["short"], 0.0, "on it, not short of it")
+	var on := PackedVector2Array([Vector2(0, 10), Vector2(0, 12)])
+	# The 2 wu on to the end, less the 1 wu reach short of the point he may turn at: sqrt(2 a 1).
+	assert_almost_eq(SoldierKeepingGuide.step(Vector2.ZERO, on, 1.0, 30.0)["carry"], sqrt(60.0), 0.0001,
+			"straight on, he carries what he can brake from over the rest of the path")
+	var bend := PackedVector2Array([Vector2(0, 10), Vector2(0, 20), Vector2(10, 20)])
+	assert_almost_eq(SoldierKeepingGuide.step(Vector2.ZERO, bend, 1.0, 30.0)["carry"],
+			sqrt(4.60577935159691 * 4.60577935159691 + 2.0 * 30.0 * 8.0), 0.0001,
+			"and no more than he can brake from to the next turn, his reach short of each end")
+	s = SoldierKeepingGuide.step(Vector2(10, 10), PackedVector2Array([Vector2(10, 10)]), 1.0, 30.0)
 	assert_eq(s["mark"], Vector2(10, 10), "he halts on the last point")
-	s = SoldierKeepingGuide.step(Vector2(3, 4), PackedVector2Array(), 1.0)
+	s = SoldierKeepingGuide.step(Vector2(3, 4), PackedVector2Array(), 1.0, 30.0)
 	assert_eq(s["mark"], Vector2(3, 4), "with no path he stands where he is")
+
+
+func test_the_guide_turns_no_faster_than_his_body_can() -> void:
+	assert_almost_eq(SoldierKeepingGuide.corner_speed(Vector2.DOWN, Vector2.UP, 9.0, 30.0),
+			sqrt(30.0 * 9.0 / 2.0), 0.0001, "an about turn: v^2 = a reach / 2")
+	assert_eq(SoldierKeepingGuide.corner_speed(Vector2.DOWN, Vector2.DOWN * 3.0, 9.0, 30.0), INF,
+			"straight on there is no turn to slow for")
+	assert_eq(SoldierKeepingGuide.corner_speed(Vector2.ZERO, Vector2.DOWN, 9.0, 30.0), INF,
+			"nor with no direction to turn from")
+	assert_eq(SoldierKeepingGuide.corner_speed(Vector2.DOWN, Vector2.ZERO, 9.0, 30.0), INF,
+			"or to turn onto")
 
 
 # --- the block --------------------------------------------------------------------------------

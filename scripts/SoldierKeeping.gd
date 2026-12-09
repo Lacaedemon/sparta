@@ -54,10 +54,11 @@ static func places(bodies: PackedVector2Array, facings: PackedVector2Array,
 ## "leaders", "dressers" and "guide"; "followers", the man behind each in his file (NONE for the
 ## last); "bodies" and "vels"; "places", the guide's being his mark (SoldierKeepingGuide.step),
 ## or where he stands with no path; "carried", the velocity
-## each man's place moves at (zero for a man who stands); and "passed", how many points of
-## his route (Unit.guide_route) the guide has passed. Nothing here reads unit.position or where the
-## slot grid stands; on a march the guide's route alone reads the grid's layout, his post in the
-## block laid at the order's destination.
+## each man's place moves at (zero for a man who stands); "passed", how many points of his route
+## (Unit.guide_route) the guide has passed; and "short" and "carry", how far short of his mark he
+## turns for the next point and the speed he may have there (SoldierKeepingGuide.step). Nothing
+## here reads unit.position or where the slot grid stands; on a march the guide's route alone
+## reads the grid's layout, his post in the block laid at the end of each leg he walks.
 static func targets(unit: Unit, n: int) -> Dictionary:
 	var files: PackedInt32Array = unit._sim_soldier_file.slice(0, n)
 	var ranks: PackedInt32Array = unit.soldier_ranks(n)
@@ -81,12 +82,14 @@ static func targets(unit: Unit, n: int) -> Dictionary:
 			carried[i] = Vector2.ZERO
 	var guide: int = keeping["guide"]
 	var passed: int = 0
-	var beyond: float = 0.0
+	var carry: float = 0.0
+	var short: float = 0.0
 	if guide != NONE and out.size() == n:
 		var step: Dictionary = SoldierKeepingGuide.step(bodies[guide], unit.guide_route(guide),
-				2.0 * unit.soldier_body_radius())
+				2.0 * unit.soldier_body_radius(), maxf(unit.accel, SoldierBodies.BODY_ACCEL_FLOOR))
 		passed = step["passed"]
-		beyond = step["beyond"]
+		carry = step["carry"]
+		short = step["short"]
 		out[guide] = step["mark"]
 	keeping["followers"] = followers
 	keeping["bodies"] = bodies
@@ -94,5 +97,6 @@ static func targets(unit: Unit, n: int) -> Dictionary:
 	keeping["places"] = out
 	keeping["carried"] = carried
 	keeping["passed"] = passed
-	keeping["beyond"] = beyond
+	keeping["carry"] = carry
+	keeping["short"] = short
 	return keeping
