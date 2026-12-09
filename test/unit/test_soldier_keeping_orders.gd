@@ -656,15 +656,62 @@ func test_a_route_of_two_legs_is_walked_at_pace() -> void:
 
 func test_a_route_turning_a_corner_is_walked_through_and_halts_in_shape() -> void:
 	# The second leg turns half-left: the guide slows for the turn only as far as his body needs
-	# (SoldierKeepingGuide.corner_speed), never to a halt; the men keep on him.
-	var u := _block(41)
-	var corner: Vector2 = u.position + Vector2(0.0, 90.0)
-	var dest: Vector2 = corner + Vector2(70.0, 70.0)
-	_route(u, [corner, dest] as Array[Vector2])
-	var leg: Dictionary = _first_leg(u)
-	assert_true(leg["speed"] > 1.0, "he does not halt at the corner (%.2f wu/s)" % leg["speed"])
-	_tick(u, MARCH_STEPS)
-	_check_halted(u, dest, "a corner")
+	# (SoldierKeepingGuide.corner_speed), at a walk, a jog and a sprint; the men keep on him.
+	_bend(_block(41), 45.0, -1, "walk")
+	_bend(_block(55), 45.0, Unit.GAIT_JOG, "jog")
+	_bend(_block(56), 45.0, Unit.GAIT_SPRINT, "sprint")
+
+
+func test_a_gentle_bend_keeps_most_of_the_gait() -> void:
+	# An 8 degree bend: v^2 = 2 a reach / sin(8), with the guide's 9 wu reach and 30 wu/s^2 about
+	# 62 wu/s, so a jog and a sprint each keep at least the floor _bend derives from it, which is
+	# most of their gait.
+	for g in [[Unit.GAIT_JOG, "jog", 57], [Unit.GAIT_SPRINT, "sprint", 58]]:
+		var b: Dictionary = _bend(_block(g[2]), 8.0, g[0], g[1])
+		assert_true(b["slowest"] > 0.5 * b["gait"],
+				"%s keeps most of its gait (%.2f of %.2f)" % [g[1], b["slowest"], b["gait"]])
+
+
+## A route at `gait` of 200 wu straight on, then 160 wu turned `deg` degrees (a right angle or
+## less): the guide takes the turn at no less than the speed it allows him (corner_speed, his gait
+## at most) times cos(deg), what he keeps along the new leg while he sheds what lies across it
+## (turn_first), less what his body's friction (SoldierCollision.apply_kinetic_friction) takes of
+## it over the ticks the shedding lasts, v sin(deg) / (a DT) at most, at friction's highest rate
+## (a man at a stand), and one tick of his acceleration for the step; and goes no further across
+## the new leg's line than one tick's step at his gait. Then the block halts on its end. Returns
+## his slowest speed near the turn and his gait.
+func _bend(u: Unit, deg: float, gait: int, what: String) -> Dictionary:
+	var corner: Vector2 = u.position + Vector2(0.0, 200.0)
+	var dest: Vector2 = corner + Vector2.DOWN.rotated(deg_to_rad(deg)) * 160.0
+	_route(u, [corner, dest] as Array[Vector2], [], gait)
+	var guide: int = _guide(u)
+	var route: PackedVector2Array = u.guide_route(guide)
+	var onto: Vector2 = (route[1] - route[0]).normalized()
+	var accel: float = maxf(u.accel, SoldierBodies.BODY_ACCEL_FLOOR)
+	var pace: float = u.guide_speed()
+	var turn: float = minf(pace, SoldierKeepingGuide.corner_speed(route[0] - u._sim_soldier_pos[guide],
+			onto, 2.0 * u.soldier_body_radius(), accel))
+	var friction: float = (SoldierCombat.KINETIC_FRICTION_DAMPING + SoldierCombat.KINETIC_FRICTION_STATIONARY_BOOST) \
+			/ maxf(0.01, float(u.combat_profile()["mass"]))
+	var shed_ticks: int = ceili(turn * sin(deg_to_rad(deg)) / (accel * DT))
+	var floor_speed: float = turn * cos(deg_to_rad(deg)) * pow(1.0 - minf(1.0, friction * DT), shed_ticks) \
+			- accel * DT
+	var side: float = signf(onto.cross(u._sim_soldier_pos[guide] - route[0]))
+	var bound: float = _turn_bound(u)
+	var slowest: float = INF
+	var across: float = 0.0
+	for _s in range(MARCH_STEPS):
+		_tick(u, 1)
+		var p: Vector2 = u._sim_soldier_pos[guide]
+		if p.distance_to(route[0]) < 40.0:
+			slowest = minf(slowest, u._sim_body_vel[guide].length())
+		across = maxf(across, -side * onto.cross(p - route[0]))
+	assert_true(slowest >= floor_speed, "%s, %.0f degrees: he takes the turn at %.2f, against %.2f"
+			% [what, deg, slowest, floor_speed])
+	assert_true(across <= bound, "%s, %.0f degrees: he goes %.2f wu across the new leg's line"
+			% [what, deg, across])
+	_check_halted(u, dest, "%s, %.0f degrees" % [what, deg])
+	return {"slowest": slowest, "gait": pace}
 
 
 func test_a_leg_that_will_not_march_on_the_guide_is_halted_for() -> void:
@@ -784,19 +831,32 @@ func test_a_waypoint_given_twice_then_a_leg_back_is_braked_for() -> void:
 	_check_halted(u, dest, "a spot given twice")
 
 
+func test_a_quarter_turn_split_by_a_point_a_tenth_off_the_corner_is_one_quarter_turn() -> void:
+	# A second point 0.1 wu past the corner, 70 degrees round, splits the quarter turn into turns
+	# of 70 and 20 degrees. The way he comes to that point is not set by the 0.1 wu between them,
+	# far under his reach, so it is braked for as the quarter turn it is.
+	var u := _block(59)
+	var corner: Vector2 = u.position + Vector2(0.0, 200.0)
+	var jitter: Vector2 = corner + Vector2.DOWN.rotated(deg_to_rad(-70.0)) * 0.1
+	var dest: Vector2 = jitter + Vector2(160.0, 0.0)
+	_route(u, [corner, jitter, dest] as Array[Vector2])
+	var bound: float = _turn_bound(u)
+	var o: Dictionary = _overrun(u)
+	assert_true(o["past"] <= bound, "he goes %.2f wu past the corner" % o["past"])
+	_check_halted(u, dest, "a split quarter turn")
+
+
 func test_a_short_last_leg_after_a_turn_is_braked_for_before_the_turn() -> void:
 	# A jog through a quarter turn onto a last leg of 12 wu, about his reach: he brakes for it
-	# before the turn, and halts on its end. The model claims no more than that he turns onto the
-	# leg within his reach of the turn; past its end, the turn and the stop share his body's
-	# acceleration, which corner_speed does not yet count (measured 1.98 wu past at a jog, filed
-	# as a follow-up), so his reach is the bound.
+	# before the turn, and halts on its end. Turning first, he comes onto the leg with nothing
+	# along it to brake from, so its end is no further than the model claims: one tick's step.
 	var u := _block(47)
 	var corner: Vector2 = u.position + Vector2(0.0, 100.0)
 	var dest: Vector2 = corner + Vector2(12.0, 0.0)
 	_route(u, [corner, dest] as Array[Vector2], [], Unit.GAIT_JOG)
+	var bound: float = _turn_bound(u)
 	var o: Dictionary = _overrun(u, 1)
-	assert_true(o["past"] <= 2.0 * u.soldier_body_radius(),
-			"he goes %.2f wu past the last leg's end" % o["past"])
+	assert_true(o["past"] <= bound, "he goes %.2f wu past the last leg's end" % o["past"])
 	_check_halted(u, dest, "a short last leg")
 
 

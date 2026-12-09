@@ -624,9 +624,15 @@ static func step(unit: Unit, delta: float) -> void:
 			accel_i += march_budget * march_share_frac(
 					own_slot.distance_to(unit._sim_soldier_pos[i]), share_pitch,
 					unit.march_share_from_pitches, unit.march_share_full_pitches)
-		var new_vel: Vector2 = damped_vel.move_toward(desired_vel, accel_i * delta) \
-				if brake_accel <= accel_i \
-				else brake_biased_step(damped_vel, desired_vel, accel_i, brake_accel, delta)
+		# The guide turns before he speeds up (SoldierKeepingGuide.turn_first), as his corner speed
+		# assumes; his brake and his acceleration are the same rate (keeps_i takes no march share).
+		var new_vel: Vector2
+		if keeps_i and not keeper:
+			new_vel = SoldierKeepingGuide.turn_first(damped_vel, desired_vel, accel_i, delta)
+		elif brake_accel <= accel_i:
+			new_vel = damped_vel.move_toward(desired_vel, accel_i * delta)
+		else:
+			new_vel = brake_biased_step(damped_vel, desired_vel, accel_i, brake_accel, delta)
 		# The sqrt(2 a d) arrival profile decelerates to 0 at the slot in continuous time, but
 		# its slope steepens near the slot faster than a bounded decel can follow, so a body
 		# arriving with residual inbound speed (built up from the previous tick's move_toward)

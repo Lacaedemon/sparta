@@ -10,27 +10,21 @@ extends RefCounted
 const NONE := SoldierKeepingPlan.NONE
 
 
-## Bisection steps that solve corner_speed's turn: enough to bring the root to a float's
-## precision over any speed the sim has. A numerical precision, not a margin on the model.
-const TURN_SOLVE_STEPS := 40
-
-
 ## The guide's mark this tick, and how many points of his path he has passed: the first point of
 ## `path` (points he walks in turn) unless he stands within `reach` of it and another follows, in
 ## which case he heads for the next. "short" is how far short of the mark he turns for the next
 ## point (`reach`, or none at the path's end) and "carry" the speed he may still have there
 ## (SoldierBodies brakes him to it): none at the end, and at a point he walks on from, no more than
-## he can brake from to every later turn and the end at his body's acceleration `accel`, and no
-## more than he can turn at (corner_speed) toward the speed he then steers for, that same braking
-## speed at his gait `pace` at most. He turns his reach short of a point, back along the way he
-## came to it (from the last point that is not where it is: a point given twice is one point), and
-## brakes over the way from there to where he turns for the next. Returns {"mark", "passed",
-## "short", "carry"}; with no path, where he stands.
+## he can turn at (corner_speed) and then brake from to the next turn or the end (turn_room) at
+## his body's acceleration `accel`. He turns his reach short of a point, back along the way he
+## came to it (_came_from), and brakes over the way from there to where he turns for the next.
+## Returns {"mark", "passed", "short", "carry"}; with no path, where he stands.
+## Each tick walks the chain back from the end, though only its last term reads `pos`: a handful
+## of closed-form terms for one man a block, so it is not cached.
 ## That the guide takes a turn of his route at the pace his body allows is the sim's own
 ## modelling: the drill writers name each change of direction as a drilled evolution, and none
 ## describes a turn taken on the march at pace.
-static func step(pos: Vector2, path: PackedVector2Array, reach: float, accel: float,
-		pace: float) -> Dictionary:
+static func step(pos: Vector2, path: PackedVector2Array, reach: float, accel: float) -> Dictionary:
 	if path.is_empty():
 		return {"mark": pos, "passed": 0, "short": 0.0, "carry": 0.0}
 	var passed: int = 0
@@ -38,55 +32,72 @@ static func step(pos: Vector2, path: PackedVector2Array, reach: float, accel: fl
 		passed += 1
 	var carry: float = 0.0
 	for k in range(path.size() - 2, passed - 1, -1):
-		var into: Vector2 = path[k] - _came_from(pos, path, passed, k)
+		var into: Vector2 = path[k] - _came_from(pos, path, passed, k, reach)
+		var onto: Vector2 = path[k + 1] - path[k]
 		var turns_at: Vector2 = path[k] - into.normalized() * reach
 		var next_short: float = reach if k + 2 < path.size() else 0.0
 		var room: float = maxf(0.0, turns_at.distance_to(path[k + 1]) - next_short)
-		var braking: float = sqrt(carry * carry + 2.0 * accel * room)
-		carry = minf(braking, corner_speed(into, path[k + 1] - path[k], minf(pace, braking), reach,
-				accel))
+		carry = minf(corner_speed(into, onto, reach, accel), turn_room(into, onto, carry, room, accel))
 	var short: float = reach if passed + 1 < path.size() else 0.0
 	return {"mark": path[passed], "passed": passed, "short": short, "carry": carry}
 
 
-## Where the guide came to point `k` of `path` from: the last point before it, from the mark
-## (`passed`) on, that is not where it is, or where he stands.
-static func _came_from(pos: Vector2, path: PackedVector2Array, passed: int, k: int) -> Vector2:
+## Where the guide came to point `k` of `path` from, which sets the way he turns there: the last
+## point before it, from the mark (`passed`) on, that lies farther than his `reach` from it, else
+## where he stands. A point he heads on from before reaching it, a point given twice among them,
+## does not set the way.
+static func _came_from(pos: Vector2, path: PackedVector2Array, passed: int, k: int,
+		reach: float) -> Vector2:
 	for j in range(k - 1, passed - 1, -1):
-		if path[j] != path[k]:
+		if path[j].distance_to(path[k]) > reach:
 			return path[j]
 	return pos
 
 
-## The fastest a man walking along `into` can take a turn onto `onto`, steering for `after` (wu/s)
-## along it, when he turns `reach` short of the point. Each tick his body moves his velocity
-## straight toward the one he steers for at his acceleration `accel` (SoldierBodies), so the turn
-## from v along `into` to `after` along `onto` is a change dv of
-## sqrt(v^2 + after^2 - 2 v after cos(theta)), made in dv / accel, of which v sin(theta) lies
-## across the new line, at accel v sin(theta) / dv. He stands reach sin(theta) off that line when
-## he turns, so he does not cross it before his velocity lies along it while
-## (v sin(theta))^2 / (2 accel v sin(theta) / dv) <= reach sin(theta), that is v dv <= 2 accel
-## reach, whatever theta. For a reversal that keeps him short of the point (v^2 <= v dv). Returns
-## `after` if that meets it, else a v under `after` that does, bisected to TURN_SOLVE_STEPS (the
-## largest wherever v dv rises with v, as it does for every turn of 20 degrees or more). Straight on there is no line
-## to cross and no turn to slow for: the speed is infinite. The sim's own modelling.
-static func corner_speed(into: Vector2, onto: Vector2, after: float, reach: float, accel: float) -> float:
+## The fastest a man walking along `into` can take a turn onto `onto` when he turns `reach` short
+## of the point, his body turning first (turn_first). Through a turn theta of a right angle or
+## less, his acceleration `accel` goes wholly to the part of his velocity across the new leg,
+## v sin(theta), which he sheds over (v sin(theta))^2 / (2 accel); he stands reach sin(theta) off
+## the new leg's line when he turns, so he does not cross it while v^2 <= 2 accel reach /
+## sin(theta). Past a right angle he has nothing along the new leg to keep and brakes straight to a
+## stand, over v^2 / (2 accel) along the way he came: short of the point, and of the line, while
+## v^2 <= 2 accel reach. So v^2 = 2 accel reach / sin(min(theta, 90 degrees)), continuous and
+## never rising with theta. Straight on there is no turn to slow for: the speed is infinite.
+## With no reach or no acceleration he cannot turn at pace: 0. The sim's own modelling.
+static func corner_speed(into: Vector2, onto: Vector2, reach: float, accel: float) -> float:
 	var theta: float = absf(into.angle_to(onto))
 	if theta == 0.0:
 		return INF
-	var cos_t: float = cos(theta)
-	var bound: float = 2.0 * accel * reach
-	if after * sqrt(2.0 * after * after * (1.0 - cos_t)) <= bound:
-		return after
-	var lo: float = 0.0
-	var hi: float = after
-	for _s in range(TURN_SOLVE_STEPS):
-		var v: float = (lo + hi) * 0.5
-		if v * sqrt(v * v + after * after - 2.0 * v * after * cos_t) <= bound:
-			lo = v
-		else:
-			hi = v
-	return lo
+	return sqrt(2.0 * accel * reach / sin(minf(theta, PI * 0.5)))
+
+
+## The fastest a man may take the turn from `into` onto `onto` and still brake to `carry` over
+## `room` on the new leg. Turning first (turn_first) through theta of a right angle or less, he
+## keeps v cos(theta) along it while he sheds v sin(theta) across it, in v sin(theta) / accel, and
+## so walks v^2 sin(theta) cos(theta) / accel of the room before he can brake; then brakes from
+## v cos(theta): v^2 (cos(theta)^2 + 2 sin(theta) cos(theta)) <= carry^2 + 2 accel room. Past a
+## right angle he comes to a stand first: no bound. The sim's own modelling.
+static func turn_room(into: Vector2, onto: Vector2, carry: float, room: float, accel: float) -> float:
+	var theta: float = absf(into.angle_to(onto))
+	var c: float = cos(theta)
+	if c <= 0.0:
+		return INF
+	return sqrt((carry * carry + 2.0 * accel * room) / (c * c + 2.0 * sin(theta) * c))
+
+
+## One tick of the guide's velocity `vel` toward `desired` at his acceleration `accel`, turning
+## first: the change goes first to bringing his velocity onto the way he steers (what lies across
+## it, and, if he is moving back from it, all of it) and only what is left of the tick's change
+## to the speed he steers for. Moving along that way already, it is the plain step. That he turns
+## before he speeds up is the sim's own modelling.
+static func turn_first(vel: Vector2, desired: Vector2, accel: float, delta: float) -> Vector2:
+	var budget: float = accel * delta
+	var speed: float = desired.length()
+	if speed == 0.0:
+		return vel.move_toward(desired, budget)
+	var way: Vector2 = desired / speed
+	var turned: Vector2 = vel.move_toward(way * clampf(vel.dot(way), 0.0, speed), budget)
+	return turned.move_toward(desired, budget - vel.distance_to(turned))
 
 
 ## Whether `unit`'s guide has walked his route (Unit.guide_route): he stands within one tick's
