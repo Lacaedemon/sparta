@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/guide-takes-the-order-1954.json",
+  "caption": "A block keeping formation on its men (relational_keeping) under real march orders. 30 Infantry, 5 files of 6, are given a walk 150 wu straight ahead and then a jog ahead and to their left. Each order goes to the guide, the right-hand file leader (the sim's own modelling: no source we have found says the front dresses on him), who walks to his own post in the block laid at the destination; every other man keeps on the men he sees, and the unit's position is only a reading of where the men stand. The front slants back from the guide by a wu or two on the march, dresses level at each halt, and the block stands on each destination.",
+  "fixed_fps": 30,
+  "max_frames": 440,
+  "fps": 15,
+  "width": 720
+}

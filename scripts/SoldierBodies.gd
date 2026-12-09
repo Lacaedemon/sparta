@@ -300,6 +300,7 @@ static func step(unit: Unit, delta: float) -> void:
 	# A routed unit is no formation: each man flees on his own (SoldierFlightStep), with no
 	# slot to arrive on, and the terrain backstop has the last word as for any body.
 	if routing:
+		SoldierKeepingGuide.forget(unit)   # a rout keeps nothing
 		var flight_t0: int = Time.get_ticks_usec()
 		var flight_guard: Dictionary = _terrain_entry_guard(unit, n)
 		SoldierFlightStep.step(unit, n, flight_guard, delta)
@@ -403,10 +404,12 @@ static func step(unit: Unit, delta: float) -> void:
 			and keeping.get("places", PackedVector2Array()).size() == n
 	var keep_guide: int = keeping.get("guide", SoldierKeepingPlan.NONE) if keeps \
 			else SoldierKeepingPlan.NONE
+	# The guide drops the points of his route he has passed, unless he is in the fight, and keeps
+	# what he walks for the next order's delay (SoldierKeepingGuide.hold).
+	var passed: int = int(keeping["passed"]) if keeps and keep_guide >= 0 \
+			and is_engaged[keep_guide] == 0 else 0
+	SoldierKeepingGuide.hold(unit, keep_guide, passed)
 	if keeps:
-		# The guide drops the points of his path he has passed, unless he is in the fight.
-		if keep_guide >= 0 and is_engaged[keep_guide] == 0 and int(keeping["passed"]) > 0:
-			unit.guide_path = unit.guide_path.slice(int(keeping["passed"]))
 		var keep_places: PackedVector2Array = keeping["places"]
 		for i in range(n):
 			if is_engaged[i] == 0:
@@ -1468,6 +1471,12 @@ static func couple(unit: Unit, delta: float) -> void:
 	if unit.state == Unit.State.ROUTING:
 		_read_router_off_men(unit, n, delta)
 		return
+	# A block keeping on its men (SoldierKeeping) stands where they stand: `position` is the slot
+	# grid laid on them (Unit.explicatio_grid_position), read each tick and never fed back to them,
+	# so the grid lies on the men if the slots take over (a turn, a fight).
+	if unit.keeps_relationally(n):
+		_read_keeper_off_men(unit, n)
+		return
 	# During a wheel the maneuver authoritatively slides `position` along the hinge arc while the
 	# bodies arrive onto the swinging slots a few frames behind. Their centroid therefore lags the
 	# slot centroid, so coupling would read that lag as off-formation drift and drag the centre
@@ -1554,6 +1563,22 @@ static func couple(unit: Unit, delta: float) -> void:
 	var follow_step: Vector2 = (drift * Unit.FOLLOW_RATE * delta).limit_length(Unit.MAX_FOLLOW_SPEED * delta)
 	unit._body_follow_vel = follow_step / delta if delta > 0.0 else Vector2.ZERO
 	unit.position += follow_step
+
+
+## A keeping block's readout of its men: `position` the slot grid laid on them, and its march
+## velocity (_approach_velocity, _current_speed, _body_follow_vel) the men's own mean velocity, which
+## is how that grid moves while they stand fast. It is not the step from the last `position`, which
+## on the first tick after the slot grid ran would count that grid's lag on the men as speed.
+static func _read_keeper_off_men(unit: Unit, n: int) -> void:
+	unit._step_slots_for_couple_valid = false
+	var vel := Vector2.ZERO
+	for i in range(n):
+		vel += unit._sim_body_vel[i]
+	vel /= float(n)
+	unit._body_follow_vel = vel
+	unit._approach_velocity = vel
+	unit._current_speed = vel.length()
+	unit.position = unit.explicatio_grid_position()
 
 
 ## A routed unit's readout of its `n` men: `position` their centroid, `facing` the sum of their

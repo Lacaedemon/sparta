@@ -160,6 +160,8 @@ static func demote(u: Unit) -> void:
 	u._sim_is_cornered = PackedByteArray()
 	u._sim_chase_dir = PackedVector2Array()
 	u._sim_pulling_up = PackedByteArray()
+	# And what the men kept on each other: promote() builds new men, who start on their slots.
+	SoldierKeepingGuide.forget(u)
 	u._render_dirty = true   # the render swaps to the aggregate (formation-grid) marks
 
 

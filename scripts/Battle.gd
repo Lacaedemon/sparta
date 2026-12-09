@@ -1872,6 +1872,14 @@ func _spawn_rearguard_detachment(parent: Unit, soldier_count: int, delay_sec: fl
 	ud["engaged_target_pairing_canonical"] = PackedInt32Array()
 	ud["engaged_target_soldier_count"] = -1
 	ud["engaged_target_pairing_age_ticks"] = -1
+	# The guide and his path stay with the main body: the men left behind stand on their slots.
+	ud["relational_keeping"] = false
+	ud["guide_path"] = PackedVector2Array()
+	ud["keep_guide_file"] = -1
+	ud["guide_held_route"] = PackedVector2Array()
+	ud["guide_held_pace"] = 0.0
+	ud["forming_on_new_front"] = false
+	ud["kept_on_men"] = false
 	# An explicatio under way is the whole block's: the men left behind form up afresh.
 	ud["explicatio_drill"] = UnitFormation.ExplicatioDrill.NONE
 	ud["explicatio_reverse"] = false
@@ -3422,6 +3430,9 @@ func _apply_order_cmd(cmd: Dictionary, from_player: bool = true) -> void:
 		if u == null:
 			continue
 		var responded: bool = false   # start_order_response() already ran for this unit
+		# Every order replaces the guide's old route, the ones that skip start_order_response
+		# (a waypoint append, a reinforce, a relief) too.
+		u.guide_path = PackedVector2Array()
 		# A fresh order (anything but a waypoint append) discards the queued route --
 		# each branch below replaces the orders queue, and the route lives there now --
 		# and sets the unit's stance; an append continues the current march/stance.
