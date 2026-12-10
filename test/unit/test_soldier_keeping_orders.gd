@@ -755,6 +755,50 @@ func test_the_last_leg_the_guide_walks_is_not_retired_with_the_one_before() -> v
 	assert_eq(u.current_order.order_mode, 0, "the plain leg to his route's end is next")
 
 
+func test_a_leg_end_the_guide_stands_within_reach_of_is_retired_as_he_heads_past_it() -> void:
+	# Straight back from a corner, the next point lies 8.9 wu behind where the guide first comes
+	# within his 9 wu reach of the corner, farther than that from the corner itself, and a third
+	# lies 5 wu on from it, within his reach of the second but not of him: he stands within reach
+	# of the corner and the second, so he heads on past both, and past the third, which he reaches
+	# with the second, for the point after (SoldierKeepingGuide.step), and all three legs are
+	# retired together. Braking along his way, he is out of the second point's reach a tick later,
+	# so were its leg, or the third's, left current he would turn back for it.
+	var probe := _block(73)
+	var corner: Vector2 = probe.position + Vector2(0.0, 100.0)
+	_route(probe, [corner, corner + Vector2(0.0, -30.0), corner + Vector2(40.0, -30.0)] as Array[Vector2])
+	var guide: int = _guide(probe)
+	var post: Vector2 = probe.guide_route(guide)[0]
+	var turns_at := Vector2.INF
+	for _s in range(MARCH_STEPS):
+		_tick(probe, 1)
+		if probe._sim_soldier_pos[guide].distance_to(post) <= probe.guide_reach():
+			turns_at = probe._sim_soldier_pos[guide]
+			break
+	# The same block, its route's second point now 8.9 wu behind where he came within reach: the turn
+	# at the corner is the same, so he comes to it the same way.
+	var u := _block(73)
+	var back: Vector2 = turns_at - post + corner + Vector2(0.0, -8.9)
+	var on: Vector2 = back + Vector2(0.0, -5.0)
+	var dest: Vector2 = back + Vector2(40.0, 0.0)
+	_route(u, [corner, back, on, dest] as Array[Vector2])
+	var accel: float = maxf(u.accel, SoldierBodies.BODY_ACCEL_FLOOR)
+	var passed: PackedVector2Array = u.guide_route(guide).slice(1, 3)
+	assert_true(passed[0].distance_to(post) > u.guide_reach(), "the second point lies beyond his reach of the corner")
+	var turned_back: int = 0
+	var headed_past: bool = false
+	for _s in range(MARCH_STEPS):
+		_tick(u, 1)
+		if u.orders.size() < 4 and not headed_past:
+			headed_past = true
+			assert_eq(u.orders.size(), 1, "the legs to the second and third points retire with the corner's")
+		var s: Dictionary = SoldierKeepingGuide.step(u._sim_soldier_pos[guide], u.guide_route(guide),
+				u.guide_reach(), accel)
+		if headed_past and s["mark"] in passed:
+			turned_back += 1
+	assert_eq(turned_back, 0, "having headed past them he never turns back for either")
+	_check_halted(u, dest, "past a point within reach")
+
+
 func test_a_guide_walking_his_own_path_walks_through_its_points_at_pace() -> void:
 	# A path of his own (guide_path, as a scenario gives one) is walked the same way as a route of
 	# legs: through a point he walks straight on from at his gait, halting only at its end.

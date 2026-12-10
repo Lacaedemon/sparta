@@ -3884,13 +3884,15 @@ func _think(delta: float) -> void:
 			if current_order != null and current_order.type == Order.Type.MOVE:
 				var walked_to: Vector2 = move_target
 				retire_current_order()
-				# The guide reaches a leg's end that lies within his reach of the one he has just
-				# walked with it, and heads on past it as his route does (SoldierKeepingGuide.step).
-				# A leg's end farther than that from the one walked but within his reach of where he
-				# stands stays current one tick more, though step already heads on past it: the
-				# order queue only, as his mark, pace and place are step's.
-				while on_guide and _has_queued_move_leg() and _rolls_on(current_order) and _rolls_on(orders[1]) \
-						and current_order.target_pos.distance_to(walked_to) <= guide_reach():
+				# The legs retire as his route's points pass in SoldierKeepingGuide.step: a leg's end
+				# within his reach of the one he has just walked he reaches with it, and one he
+				# stands within reach of he has walked too, and goes on from. Only while his route
+				# rolls on past it: its last point he walks to.
+				while on_guide and _has_queued_move_leg() and _rolls_on(current_order) and _rolls_on(orders[1]):
+					if current_order.target_pos.distance_to(walked_to) > guide_reach():
+						if not SoldierKeepingGuide.arrived(self, delta):
+							break
+						walked_to = current_order.target_pos
 					has_move_target = false
 					retire_current_order()
 		else:
