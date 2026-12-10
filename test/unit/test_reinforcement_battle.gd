@@ -228,7 +228,8 @@ func test_commit_deepens_the_host_and_interleaves_the_ranks() -> void:
 ## (Asclepiodotus 10.17), so the guide stays with the host's own right-hand file: an inserted file
 ## to its right still stands back at the rendezvous, and dressing on a man there draws the host's
 ## front back to him (measured: 45 wu, the rendezvous depth, with the guide left to the new
-## right-hand file; 26 wu with it kept, #2048).
+## right-hand file; still 26 wu with it kept, since a host file leader dresses level with the
+## inserted file's head beside him while that head is walking up).
 func test_a_keeping_host_keeps_its_own_guide_when_the_files_come_up() -> void:
 	_spawn("Infantry", 40, 40, true)
 	await get_tree().physics_frame

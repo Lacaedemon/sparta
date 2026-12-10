@@ -1,0 +1,6 @@
+{
+  "input": "demos/inputs/keeping-flank-press-1954.json",
+  "caption": "The left block keeps on its men (relational keeping). The right block, on its slots, widens into its flank. The left block's men stand against the men they dress on rather than being shoved into them.",
+  "fixed_fps": 30,
+  "max_frames": 300
+}
