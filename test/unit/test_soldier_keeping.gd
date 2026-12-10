@@ -28,6 +28,7 @@ func _block(uid: int) -> Unit:
 	u.position = Vector2(300.0, 200.0)
 	u.seed_sim_soldiers()
 	u.relational_keeping = true
+	u.keeps_on_march = true
 	return u
 
 
@@ -322,11 +323,32 @@ func test_the_guide_turns_before_he_speeds_up() -> void:
 
 # --- the block --------------------------------------------------------------------------------
 
-func test_keeping_is_off_by_default() -> void:
+## A block standing with no order keeps on its men unless told otherwise; a march moves it on the
+## slot grid unless it marches on its men too; a block with no files to keep, or opted out, stands
+## on its slots.
+func test_a_standing_block_keeps_on_its_men_by_default() -> void:
 	var u: Unit = Unit.new()
+	u.max_soldiers = 32
+	u.frontage_override = 4
 	add_child_autofree(u)
-	assert_false(u.relational_keeping, "a unit keeps to its slots unless told otherwise")
-	assert_false(u.keeps_relationally(u.soldiers), "so no man steps on SoldierKeeping")
+	u.facing = Vector2.DOWN
+	u.position = Vector2(300.0, 200.0)
+	u.seed_sim_soldiers()
+	assert_true(u.relational_keeping and not u.keeps_on_march, "keeping is on, marching on the men off")
+	assert_true(u.keeps_relationally(32), "so a block standing unordered keeps on its men")
+	u.move_target = u.position + MARCH
+	u.has_move_target = true
+	assert_false(u.keeps_relationally(32), "and a march moves it on the slot grid")
+	u.has_move_target = false
+	u.relational_keeping = false
+	assert_false(u.keeps_relationally(32), "relational_keeping false keeps it on its slots")
+	u.relational_keeping = true
+	u.file_major_reform_mode = Unit.ReformMode.AUTO
+	u.disciplined = false
+	assert_false(u.keeps_relationally(32), "a mob reforms row-major, with no files to keep")
+	u.disciplined = true
+	u.is_cavalry = true
+	assert_false(u.keeps_relationally(32), "and cavalry has none either")
 
 
 func test_a_block_given_only_the_guides_path_marches_and_halts_in_shape() -> void:

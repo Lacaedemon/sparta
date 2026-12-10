@@ -25,6 +25,7 @@ func _block(uid: int) -> Unit:
 	u.reform_before_move = false
 	u.seed_sim_soldiers()
 	u.relational_keeping = true
+	u.keeps_on_march = true
 	_tick(u, 1)   # the block stands keeping on its men before any order comes
 	return u
 
@@ -379,6 +380,7 @@ func test_a_form_up_on_a_new_facing_forms_on_the_grid_then_keeps() -> void:
 	for keep in [false, true]:
 		var u := _block(18 + int(keep))
 		u.relational_keeping = keep
+		u.keeps_on_march = keep
 		_order(u, u.position + Vector2(0.0, 120.0))
 		u.deploy_facing = Vector2.RIGHT
 		_tick(u, 2 * MARCH_STEPS)
@@ -402,6 +404,7 @@ func test_a_march_given_on_the_slot_grid_waits_there_for_the_men() -> void:
 	for keep in [false, true]:
 		var u := _block(20 + int(keep))
 		u.relational_keeping = keep
+		u.keeps_on_march = keep
 		_order(u, u.position + Vector2(80.0, 0.0))
 		u.ordered_facing = u.facing
 		_tick(u, 60)

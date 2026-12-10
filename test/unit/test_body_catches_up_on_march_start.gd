@@ -18,6 +18,9 @@ func _make_block() -> Unit:
 	add_child_autofree(u)
 	u.position = Vector2(500, 500)
 	u.facing = Vector2.DOWN
+	# These tests march the block by moving `position` by hand, a march on the slot grid with no
+	# order; a block with no order keeps on its men by default, so this one stays on its slots.
+	u.relational_keeping = false
 	u.seed_sim_soldiers()
 	return u
 

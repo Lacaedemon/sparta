@@ -18,6 +18,9 @@ func _make_unit(uid: int, n: int) -> Unit:
 	u.uid = uid
 	u.facing = Vector2.DOWN
 	u.position = Vector2.ZERO
+	# These tests pin the slot grid's arrival and feed-forward, which still run every block that
+	# does not keep on its men; a block standing unordered keeps on them by default, so it opts out.
+	u.relational_keeping = false
 	return u
 
 

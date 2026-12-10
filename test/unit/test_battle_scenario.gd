@@ -21,7 +21,8 @@ func test_scenario_spawns_exactly_its_units_with_types_positions_and_overrides()
 			"walk_advance": false, "reform_before_move": false, "file_major_reform": false,
 			"ammo": 5, "under_fire_morale_floor": 45.0,
 			"missile_range": 220.0, "missile_launch_angle": 0.5,
-			"relational_keeping": true, "guide_path": [[500, 300], [520, 330]]},
+			"relational_keeping": false, "keeps_on_march": true,
+			"guide_path": [[500, 300], [520, 330]]},
 		# A plain enemy cavalry unit: no facing override, so it takes the team-1 default (up),
 		# and no disciplined override, so it takes Unit's own default (true).
 		{"team": 1, "type": "Cavalry", "x": 500, "y": 750},
@@ -79,7 +80,8 @@ func test_scenario_spawns_exactly_its_units_with_types_positions_and_overrides()
 		"the missile_range override sets missile_range")
 	assert_almost_eq(spear.missile_launch_angle, 0.5, 0.001,
 		"the missile_launch_angle override sets missile_launch_angle")
-	assert_true(spear.relational_keeping, "relational_keeping:true opts the unit into keeping on its men")
+	assert_false(spear.relational_keeping, "relational_keeping:false opts the unit out of keeping on its men")
+	assert_true(spear.keeps_on_march, "keeps_on_march:true opts it into marching on them")
 	assert_eq(spear.guide_path, PackedVector2Array([Vector2(500, 300), Vector2(520, 330)]),
 		"guide_path's [x, y] points become the path the guide walks")
 	assert_almost_eq(UnitCombat._volley_angle(spear, team1[0]), 0.5, 0.001,
@@ -98,6 +100,8 @@ func test_scenario_spawns_exactly_its_units_with_types_positions_and_overrides()
 			"with no override, Cavalry's own type default (reform_before_move off) applies")
 		assert_false(horse.file_major_reform,
 			"with no override, Cavalry's own file_major_reform default (off/structureless) applies")
+		assert_true(horse.relational_keeping and not horse.keeps_on_march,
+			"with no override, a unit keeps on its men where it can, and marches on its slots")
 		# The first cavalry has no facing override, the second has a MALFORMED one -- both must
 		# fall back to the team-1 default (facing up), and neither may crash on the bad array.
 		assert_almost_eq(horse.facing.y, -1.0, 0.001,

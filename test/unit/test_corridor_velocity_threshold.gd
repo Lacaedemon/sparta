@@ -23,6 +23,10 @@ func test_arrival_braking_approach_velocity_monotonic_crossing() -> void:
 	if units.is_empty():
 		return
 	var u: Unit = units[0]
+	# This pins the slot block's own braking onto its destination. A block keeping on its men once
+	# it stands reads its approach velocity off its men as they settle (SoldierBodies.couple), so
+	# this one stays on its slots.
+	u.relational_keeping = false
 
 	var dest: Vector2 = u.position + Vector2(0, 30)
 	_battle._apply_order_cmd({"units": [u.uid], "x": dest.x, "y": dest.y, "target": -1})

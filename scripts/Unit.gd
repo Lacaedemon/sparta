@@ -490,8 +490,14 @@ var frontage_override: int = 0
 ## Whether the men keep formation on each other (SoldierKeeping) rather than on slots laid out
 ## from `position`: each man covers the man ahead of him in his file and dresses on the man to
 ## his right in his rank, and the right-hand file leader, the guide, walks guide_path (the guide is
-## the sim's own modelling, SoldierKeepingPlan). Off by default; read by keeps_relationally().
-var relational_keeping: bool = false
+## the sim's own modelling, SoldierKeepingPlan). On by default, for a block that can keep
+## (can_keep_relationally); false keeps the block on its slots. Read by keeps_relationally().
+var relational_keeping: bool = true
+## Whether a block keeping on its men also marches on them: a march order goes to the guide and
+## the men keep on each other on the way (marches_on_guide). Off by default: a march order moves
+## the block on the slot grid, which turns it onto its bearing, walks the PathField route and takes
+## the order's gait. The guide's march does none of these yet; until it does, it is opt-in.
+var keeps_on_march: bool = false
 ## The points the guide walks in turn while the men keep relationally (SoldierKeepingGuide.step).
 ## He halts on the last; with none he stands. SoldierBodies.step drops each point he has passed,
 ## and a new order drops the rest (start_order_response).
@@ -3913,7 +3919,7 @@ func _think(delta: float) -> void:
 				deploy_facing = Vector2.ZERO
 				# A block that keeps on its men forms on its new front on the slot grid, and
 				# keeps on its men again once they stand formed (stands_unordered).
-				_forming_on_new_front = relational_keeping
+				_forming_on_new_front = can_keep_relationally()
 			# A hasty rear move deferred its reform until the march was done: the unit
 			# stands at its destination now, so re-form the ranks square to the heading
 			# (the bodies ease onto the re-squared slots while it stands idle).
@@ -6978,8 +6984,15 @@ func follow_line_width() -> float:
 	return minf(file_pitch_wu(), 2.0 * soldier_body_radius())
 
 
-## Whether `count` men step on SoldierKeeping this tick: relational_keeping is on, the block keeps
-## files and ranks (file-major, not squared) for every man, and no explicatio has its own plan.
+## Whether the block keeps on its men where its order lets it (keeps_relationally): it is not
+## opted out (relational_keeping), and it keeps files and ranks, file-major, as a disciplined foot
+## block does. Cavalry and a row-major mob have no files to keep, so they stand on their slots.
+func can_keep_relationally() -> bool:
+	return relational_keeping and _effective_file_major_reform()
+
+
+## Whether `count` men step on SoldierKeeping this tick: the block can keep (can_keep_relationally),
+## it is not squared, and no explicatio has its own plan.
 ## A drill turn or a wheel (is_maneuver_turning) turns the men's facings under them, so the slot
 ## grid still runs it until the men take their facings from each other; and after an about-face
 ## (_formation_mirror_x) or while the grid is folded off the men's front (grid_fold: a quarter-turn
@@ -6990,8 +7003,8 @@ func follow_line_width() -> float:
 ## order, in a fight, or on any move of the unit's own (a support, a chase, a skirmisher's kiting,
 ## a withdrawal), that order moves the block on the slot grid.
 func keeps_relationally(count: int) -> bool:
-	return relational_keeping and count > 0 and (marches_on_guide() or stands_unordered()) \
-			and _effective_file_major_reform() and not in_square() \
+	return can_keep_relationally() and count > 0 and (marches_on_guide() or stands_unordered()) \
+			and not in_square() \
 			and not explicatio_drill_active() and not is_maneuver_turning() \
 			and not _formation_mirror_x and cos(grid_fold()) >= 1.0 - 1e-6 \
 			and _sim_soldier_file.size() >= count \
@@ -7008,7 +7021,8 @@ func soldier_ranks(count: int) -> PackedInt32Array:
 	return SoldierKeepingPlan.ranks_in_index_order(_sim_soldier_file.slice(0, count))
 
 
-## Whether the march under way is one a keeping block's guide walks: the step of the order under
+## Whether the march under way is one a keeping block's guide walks: the block marches on its men
+## (keeps_on_march), the step of the order under
 ## way (active_leaf) is a plain march, not a turn or a reform hold, so a reform before the march
 ## holds on the slot grid and the march after it goes to the guide; with no facing to take up on
 ## arrival or to hold on the way (a side-step, a back-step), no enemy to close with or friend to
@@ -7018,7 +7032,7 @@ func soldier_ranks(count: int) -> PackedInt32Array:
 ## (order_response_delay) it does so only if they were keeping on each other when it came
 ## (_kept_on_men); a block on the slot grid stays on it until then.
 func marches_on_guide() -> bool:
-	return has_move_target and (_order_response_timer <= 0.0 or _kept_on_men) \
+	return keeps_on_march and has_move_target and (_order_response_timer <= 0.0 or _kept_on_men) \
 			and target_enemy == null and support_target == null \
 			and deploy_facing == Vector2.ZERO and ordered_facing == Vector2.ZERO \
 			and not _withdrawal_peeling \
@@ -13125,7 +13139,8 @@ func to_snapshot_dict() -> Dictionary:
 		"order_response_delay": order_response_delay,
 		"atomic_response_delay": atomic_response_delay,
 		"training": training, "disciplined": disciplined,
-		"relational_keeping": relational_keeping, "guide_path": guide_path.duplicate(),
+		"relational_keeping": relational_keeping, "keeps_on_march": keeps_on_march,
+		"guide_path": guide_path.duplicate(),
 		"guide_gait": guide_gait, "keep_close_rate": keep_close_rate,
 		"keep_guide_file": keep_guide_file,
 		"guide_held_route": _guide_held_route.duplicate(), "guide_held_pace": _guide_held_pace,
@@ -13400,9 +13415,11 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	sight_range = float(d.get("sight_range", DEFAULT_SIGHT_SCALE * sight_multiplier()))
 	training = float(d["training"])
 	disciplined = bool(d["disciplined"])
-	# Defaulted: a snapshot written before relational keeping existed keeps to the slots.
+	# Defaulted: a snapshot written before relational keeping existed keeps to the slots, and one
+	# written while keeping was opt-in marched on its men whenever it kept on them.
 	relational_keeping = bool(d.get("relational_keeping", false))
-	guide_path = PackedVector2Array(d.get("guide_path", PackedVector2Array()))
+	keeps_on_march = bool(d.get("keeps_on_march", relational_keeping))
+	guide_path =PackedVector2Array(d.get("guide_path", PackedVector2Array()))
 	guide_gait = float(d.get("guide_gait", -1.0))
 	keep_close_rate = float(d.get("keep_close_rate", KEEP_CLOSE_RATE))
 	keep_guide_file = int(d.get("keep_guide_file", -1))

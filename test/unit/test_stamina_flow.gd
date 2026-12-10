@@ -400,6 +400,9 @@ func test_far_tier_coasting_tick_bills_post_decay_speed_matching_close_tier() ->
 	far_unit.tier = FormationTier.FAR
 	far_unit.far_stamina = 50.0
 	var close_unit := _cruising_unit(11, 0.0, 50.0)
+	# A coasting tick is the slot grid's (Unit._tick_idle_coast): a block keeping on its men has
+	# no speed of its own to coast on, only the reading of its men, so this block stays on its slots.
+	close_unit.relational_keeping = false
 	var init_speed: float = 65.0
 	far_unit._current_speed = init_speed
 	far_unit._approach_velocity = Vector2.DOWN * init_speed
