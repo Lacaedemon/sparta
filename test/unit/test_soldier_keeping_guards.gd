@@ -16,7 +16,6 @@ func _unit(count: int, frontage: int, uid: int) -> Unit:
 	u.position = Vector2(300.0, 200.0)
 	u.seed_sim_soldiers()
 	u.relational_keeping = true
-	u.keeps_on_march = true
 	return u
 
 
@@ -268,24 +267,18 @@ func test_keeping_fields_round_trip_and_default_on_an_old_snapshot() -> void:
 	assert_true(back._forming_on_new_front, "forming on a new front round-trips")
 	assert_true(back._kept_on_men, "whether the men kept on each other round-trips")
 	assert_true(back.relational_keeping, "relational_keeping round-trips")
-	assert_true(back.keeps_on_march, "keeps_on_march round-trips")
 	assert_eq(back.guide_path, u.guide_path, "guide_path round-trips")
 	assert_eq(back.guide_gait, 30.0, "guide_gait round-trips")
 	assert_eq(back.keep_close_rate, 3.5, "keep_close_rate round-trips")
 	assert_eq(back.keep_guide_file, 2, "keep_guide_file round-trips")
 	var legacy: Dictionary = d.duplicate()
-	legacy.erase("keeps_on_march")
-	var opted: Unit = Unit.new()
-	add_child_autofree(opted)
-	opted.apply_snapshot_dict(legacy)
-	assert_true(opted.keeps_on_march, "a snapshot from while keeping was opt-in marches on its men")
 	for key in ["relational_keeping", "guide_path", "guide_gait", "keep_close_rate", "keep_guide_file",
 			"guide_held_route", "guide_held_pace", "forming_on_new_front", "kept_on_men"]:
 		legacy.erase(key)
 	var old: Unit = Unit.new()
 	add_child_autofree(old)
 	old.apply_snapshot_dict(legacy)
-	assert_false(old.relational_keeping or old.keeps_on_march, "an old snapshot keeps to its slots")
+	assert_false(old.relational_keeping, "an old snapshot keeps to its slots")
 	assert_true(old.guide_path.is_empty(), "with no guide path")
 	assert_eq(old.guide_gait, -1.0, "the guide at his walk")
 	assert_eq(old.keep_close_rate, Unit.KEEP_CLOSE_RATE, "the default closing rate")

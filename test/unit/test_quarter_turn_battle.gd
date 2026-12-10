@@ -25,11 +25,6 @@ func _max_step(a: PackedVector2Array, b: PackedVector2Array) -> float:
 func test_quarter_turn_in_live_battle_has_no_surge() -> void:
 	var battle: Node = load("res://scenes/Battle.tscn").instantiate()
 	add_child_autofree(battle)
-	# This pins the slot grid's quarter turn on a block standing on its slots. A block standing
-	# unordered keeps on its men by default and hands them to the grid when it turns; that
-	# hand-over is its own question (#1954), so these blocks stay on their slots.
-	for u in get_tree().get_nodes_in_group("units"):
-		(u as Unit).relational_keeping = false
 	for _k in range(40):                      # spawn the armies and let the bodies settle
 		await get_tree().physics_frame
 	# Target the same unit the demo turns: the Infantry block at ~(650, 300). Its pointer

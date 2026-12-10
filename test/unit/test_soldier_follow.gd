@@ -15,9 +15,6 @@ func _make_unit(n: int = 60) -> Unit:
 	add_child_autofree(u)   # _ready() sets soldiers = max_soldiers and joins groups
 	u.facing = Vector2.DOWN
 	u.position = Vector2.ZERO
-	# These tests pin the slot grid's coupling and caps, which still run every block that does not
-	# keep on its men; a block standing unordered keeps on them by default, so this one opts out.
-	u.relational_keeping = false
 	u.seed_sim_soldiers()   # bodies on their slots, at rest
 	return u
 

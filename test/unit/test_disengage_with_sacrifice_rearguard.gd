@@ -345,7 +345,7 @@ func test_a_rearguard_inherits_no_chase_flight_or_pull_up_and_only_its_own_fight
 func test_a_rearguard_takes_neither_its_parent_s_guide_nor_his_path() -> void:
 	var battle := _spawn([
 		{"team": 0, "type": "Infantry", "x": SPAWN.x, "y": SPAWN.y, "count": 8, "facing": [0, 1],
-			"relational_keeping": true, "keeps_on_march": true, "guide_path": [[SPAWN.x, SPAWN.y + 200.0]]},
+			"relational_keeping": true, "guide_path": [[SPAWN.x, SPAWN.y + 200.0]]},
 	])
 	while battle.current_tick() < 5:
 		await get_tree().physics_frame
@@ -356,16 +356,14 @@ func test_a_rearguard_takes_neither_its_parent_s_guide_nor_his_path() -> void:
 	main_body._forming_on_new_front = true
 	main_body._kept_on_men = true
 	var rearguard: Unit = battle._spawn_rearguard_detachment(main_body, 3, 1.0)
-	assert_false(rearguard.relational_keeping or rearguard.keeps_on_march,
-			"the men left behind stand on their slots")
+	assert_false(rearguard.relational_keeping, "the men left behind stand on their slots")
 	assert_true(rearguard.guide_path.is_empty(), "the guide's path goes on with the main body")
 	assert_eq(rearguard.keep_guide_file, -1, "and so does his role")
 	assert_true(rearguard._guide_held_route.is_empty() and rearguard._guide_held_pace == 0.0,
 			"and what he holds")
 	assert_false(rearguard._forming_on_new_front or rearguard._kept_on_men,
 			"and the block's keeping on its men")
-	assert_true(main_body.relational_keeping and main_body.keeps_on_march \
-			and main_body.guide_path.size() == 1,
+	assert_true(main_body.relational_keeping and main_body.guide_path.size() == 1,
 			"the main body keeps both")
 
 

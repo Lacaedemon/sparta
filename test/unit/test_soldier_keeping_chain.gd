@@ -31,7 +31,6 @@ func _unit(count: int, frontage: int, uid: int) -> Unit:
 	u.position = Vector2(300.0, 200.0)
 	u.seed_sim_soldiers()
 	u.relational_keeping = true
-	u.keeps_on_march = true
 	return u
 
 
@@ -161,7 +160,6 @@ func _check_packed(mode: int, leg: Vector2, what: String) -> void:
 	u.set_formation(mode)
 	u.seed_sim_soldiers()
 	u.relational_keeping = true
-	u.keeps_on_march = true
 	assert_true(u.keeps_relationally(32), "the %s keeps on its men" % what)
 	var guide: int = _guide(u, 32)
 	var mark: Vector2 = u._sim_soldier_pos[guide] + leg

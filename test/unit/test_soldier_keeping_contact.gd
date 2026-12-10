@@ -19,6 +19,7 @@ func _rank() -> Unit:
 	u.facing = Vector2.DOWN
 	u.position = Vector2(300.0, 200.0)
 	u.seed_sim_soldiers()
+	u.relational_keeping = true
 	return u
 
 

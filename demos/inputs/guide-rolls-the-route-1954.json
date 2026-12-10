@@ -5,7 +5,7 @@
   "scenario": [
     {"team": 0, "type": "Infantry", "x": 640, "y": 240, "count": 30, "frontage": 5,
       "facing": [0, 1], "file_major_reform": true, "reform_before_move": false,
-      "relational_keeping": true, "keeps_on_march": true}
+      "relational_keeping": true}
   ],
   "camera": [
     {"tick": 0, "x": 680.0, "y": 360.0, "zoom": 1.5}

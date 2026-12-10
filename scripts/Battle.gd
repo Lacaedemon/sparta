@@ -1377,8 +1377,7 @@ func _spawn_unit(d: Dictionary, team: int, facing: Vector2, pos: Vector2, unit_l
 	if d.has("atomic_response_s"):
 		u.atomic_response_delay = float(d["atomic_response_s"])
 	# Relational formation keeping (SoldierKeeping), and the path its guide walks.
-	u.relational_keeping = bool(d.get("relational_keeping", true))
-	u.keeps_on_march = bool(d.get("keeps_on_march", false))
+	u.relational_keeping = bool(d.get("relational_keeping", false))
 	if d.has("guide_path"):
 		u.guide_path = PackedVector2Array(d["guide_path"])
 	u.facing = facing
@@ -1488,8 +1487,6 @@ func _spawn_scenario(specs: Array) -> void:
 			d["frontage_override"] = int(spec["frontage"])
 		if spec.has("relational_keeping"):
 			d["relational_keeping"] = bool(spec["relational_keeping"])
-		if spec.has("keeps_on_march"):
-			d["keeps_on_march"] = bool(spec["keeps_on_march"])
 		if spec.has("guide_path"):
 			var points := PackedVector2Array()
 			for p in spec["guide_path"]:
@@ -1877,7 +1874,6 @@ func _spawn_rearguard_detachment(parent: Unit, soldier_count: int, delay_sec: fl
 	ud["engaged_target_pairing_age_ticks"] = -1
 	# The guide and his path stay with the main body: the men left behind stand on their slots.
 	ud["relational_keeping"] = false
-	ud["keeps_on_march"] = false
 	ud["guide_path"] = PackedVector2Array()
 	ud["keep_guide_file"] = -1
 	ud["guide_held_route"] = PackedVector2Array()

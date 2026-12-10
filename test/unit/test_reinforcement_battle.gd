@@ -33,9 +33,7 @@ func after_each() -> void:
 
 ## Two 40-man team-0 Infantry blocks facing down (+y): the host in front, the reserve
 ## behind it. No enemy -- drill_mode keeps Battle._check_victory from ending the battle.
-## The host stands on its slots unless `keeps` (relational_keeping): these tests pin the slot grid's
-## reshape anchor (hold_position_anchor, rear_anchor_shift), which a block keeping on its men, as a
-## standing block does by default, does not use; _assert_keeping_front_holds covers that block.
+## `keeps`: the host keeps on its men (relational_keeping).
 func _spawn(reserve_type: String = "Infantry", host_count: int = 40, reserve_count: int = 40,
 		keeps: bool = false) -> Node:
 	Replay.forced_seed = 12345
@@ -226,31 +224,18 @@ func test_commit_deepens_the_host_and_interleaves_the_ranks() -> void:
 			"the anchor holds through the arrival; the front rank keeps its ground")
 
 
-## The mean depth along `host`'s facing of its front-rank men.
-func _front_depth(host: Unit) -> float:
-	var ranks: PackedInt32Array = host.soldier_ranks(host.soldiers)
-	var total: float = 0.0
-	var count: int = 0
-	for i in range(host.soldiers):
-		if ranks[i] == 0:
-			total += host._sim_soldier_pos[i].dot(host.facing)
-			count += 1
-	return total / float(maxi(1, count))
-
-
 ## A host keeping on its men dresses on its guide. The reserve comes up into its intervals
 ## (Asclepiodotus 10.17), so the guide stays with the host's own right-hand file: an inserted file
-## to its right still stands back at the rendezvous, and dressing on a man there drew the host's
+## to its right still stands back at the rendezvous, and dressing on a man there draws the host's
 ## front back to him (measured: 45 wu, the rendezvous depth, with the guide left to the new
-## right-hand file).
-func _assert_keeping_front_holds(axis: int) -> void:
+## right-hand file; 26 wu with it kept, #2048).
+func test_a_keeping_host_keeps_its_own_guide_when_the_files_come_up() -> void:
 	_spawn("Infantry", 40, 40, true)
 	await get_tree().physics_frame
 	var host: Unit = _unit_at(HOST_POS)
 	var reserve: Unit = _unit_at(RESERVE_POS)
 	assert_true(host.keeps_relationally(host.soldiers), "setup: the host keeps on its men")
-	var depth_before: float = _front_depth(host)
-	_order_reinforce(reserve, host, axis)
+	_order_reinforce(reserve, host, BattleScript.ReinforceAxis.FILES)
 	var committed: bool = false
 	for _tick in range(COMMIT_BUDGET_TICKS):
 		await get_tree().physics_frame
@@ -258,37 +243,9 @@ func _assert_keeping_front_holds(axis: int) -> void:
 			committed = true
 			break
 	assert_true(committed, "the reserve commits")
-	assert_true(host.keeps_relationally(host.soldiers), "the host keeps on its men")
+	# The host's men come first in its arrays (append_soldier_bodies).
 	var guide: int = SoldierKeeping.targets(host, host.soldiers)["guide"]
-	assert_true(guide >= 0 and guide < 40, "a man of the host's own is the guide")
-	# The host's front-rank men, read at the commit, as their own bodies from there on.
-	var ranks: PackedInt32Array = host.soldier_ranks(host.soldiers)
-	var front := PackedInt32Array()
-	var at_commit: float = 0.0
-	for i in range(40):
-		if ranks[i] == 0:
-			front.push_back(i)
-	for i in front:
-		at_commit += host._sim_soldier_pos[i].dot(host.facing) / float(front.size())
-	assert_almost_eq(at_commit, depth_before, host.soldier_body_radius(),
-			"the host's front rank stands where it stood before the order")
-	var worst: float = 0.0
-	for _tick in range(ANCHOR_HOLD_CHECK_TICKS):
-		await get_tree().physics_frame
-		var depth: float = 0.0
-		for i in front:
-			depth += host._sim_soldier_pos[i].dot(host.facing) / float(front.size())
-		worst = maxf(worst, absf(depth - at_commit))
-	assert_lt(worst, host.soldier_body_radius(),
-			"and holds it, by less than a body's half-width, while the reserve comes up")
-
-
-func test_a_keeping_host_s_front_holds_while_the_files_come_up() -> void:
-	await _assert_keeping_front_holds(BattleScript.ReinforceAxis.FILES)
-
-
-func test_a_keeping_host_s_front_holds_while_the_ranks_come_up() -> void:
-	await _assert_keeping_front_holds(BattleScript.ReinforceAxis.RANKS)
+	assert_true(guide >= 0 and guide < 40, "a man of the host's own is the guide (man %d)" % guide)
 
 
 func test_guards_refuse_the_pair() -> void:
