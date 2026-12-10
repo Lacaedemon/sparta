@@ -1,5 +1,5 @@
 {
-  "_comment": "A block of 32 Spearmen keeping on its men (uid 0, relational_keeping; SoldierKeeping, the sim's own modelling of Asclepiodotus 2.6's files and ranks) stands while a friendly block of 32 beside it on the slot grid (uid 1, 48 wu to its left as it faces +y) is widened six times with ] from 4 files to 10, so its right flank grows into uid 0's flank and its men's overlap steering (SoldierSteering) pushes uid 0's flank men toward the men they dress on. A keeping man cannot walk into the man he dresses on (SoldierBodies.step, closing_on at the standoff's contact distance, 8.1 wu for a 4.5 wu body at a 9 wu pitch), so uid 0's closest two men hold at 8.01 wu (tick 240) and its position moves by under half a wu. Measured 2026-12-10 on a FULL dump of seed run 0 at the PR head (every pin and defect verdict passes on seed runs 0 to 4): with that contact reverted (only the man ahead of and behind him in his file blocking him), the pushed men close to 5.55 wu at tick 180 and uid 0's position is pushed 1.98 wu sideways at tick 240. The analyzer's overlap verdict (a quarter of two bodies, 2.25 wu) passes on both, so the revert evidence is test_soldier_keeping_contact; these pins read where the men stand on the fixed sim. Position tols are a quarter of the 9 wu pitch.",
+  "_comment": "A block of 32 Spearmen keeping on its men (uid 0, relational_keeping; SoldierKeeping, the sim's own modelling of Asclepiodotus 2.6's files and ranks) stands while a friendly block of 32 beside it on the slot grid (uid 1, 48 wu to its left as it faces +y) is widened six times with ] from 4 files to 10, so its right flank grows into uid 0's flank and its men's overlap steering (SoldierSteering) pushes uid 0's flank men toward the men beside them in their ranks. A keeping man cannot walk into the man he dresses on or the men who dress on him (SoldierBodies.step, closing_on at the standoff's contact distance, 8.1 wu for a 4.5 wu body at a 9 wu pitch), so uid 0's closest two men hold at 8.00 wu (tick 240) and its position moves by under half a wu. Measured 2026-12-10 on a FULL dump of seed run 0 at the PR head (every pin and defect verdict passes on seed runs 0 to 4). With neither rank contact (only the man ahead of and behind him in his file blocking him; measured on the commit before the second was added), the pushed men close to 5.55 wu at tick 180 and uid 0's position is pushed 1.98 wu sideways at tick 240. The analyzer's overlap verdict (a quarter of two bodies, 2.25 wu) passes on both, so the revert evidence is test_soldier_keeping_contact; these pins read where the men stand on the fixed sim. Position tols are a quarter of the 9 wu pitch.",
   "seed": "19543",
   "drill": true,
   "scenario": [
@@ -23,8 +23,8 @@
   "state": [8, 60, 120, 180, 240, 300, 360, 420, 480, 540, 600],
   "expect": [
     {"tick": 8, "uid": 0, "field": "position", "value": [300.0, 300.0], "tol": 0.5},
-    {"tick": 240, "uid": 0, "field": "position", "value": [299.77, 300.06], "tol": 2.25},
-    {"tick": 600, "uid": 0, "field": "position", "value": [300.23, 300.0], "tol": 2.25},
+    {"tick": 240, "uid": 0, "field": "position", "value": [299.76, 300.06], "tol": 2.25},
+    {"tick": 600, "uid": 0, "field": "position", "value": [300.21, 300.0], "tol": 2.25},
     {"tick": 600, "uid": 1, "field": "frontage", "value": 10},
     {"tick": 180, "uid": 0, "field": "pairs_within_body_radius", "value": 0},
     {"tick": 240, "uid": 0, "field": "pairs_within_body_radius", "value": 0},
