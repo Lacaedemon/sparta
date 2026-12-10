@@ -149,15 +149,23 @@ func test_guide_step_walks_the_path_in_turn() -> void:
 	assert_almost_eq(SoldierKeepingGuide.step(Vector2.ZERO, bend, 1.0, 30.0)["carry"],
 			sqrt(quarter * quarter + 2.0 * 30.0 * 10.0), 0.001,
 			"and no more than he can brake from to the next turn")
-	# Half-left onto a last leg of sqrt(2.5) wu from where he turns: turning first he keeps
-	# v cos(45) along it while he sheds v sin(45) across it, then brakes, so
-	# v^2 (cos^2 + 2 sin cos) = 1.5 v^2 <= 2 a sqrt(2.5), under the turn's own 60 / sin(45).
+	# Half-left onto a last leg ending sqrt(2.5) wu from where he turns, (0, 9): he steers from
+	# there straight for its end, at phi = atan(1/3) off his way, keeps v cos(phi) along that way
+	# while he sheds v sin(phi) across it, then brakes, so v^2 (cos^2 + 2 sin cos) = 1.5 v^2 <=
+	# 2 a sqrt(2.5), under the turn's own 60 / sin(45).
 	var stub := PackedVector2Array([Vector2(0, 10), Vector2(0.5, 10.5)])
 	var short_turn: float = SoldierKeepingGuide.step(Vector2.ZERO, stub, 1.0, 30.0)["carry"]
 	assert_almost_eq(1.5 * short_turn * short_turn, 60.0 * sqrt(2.5), 0.001,
 			"a turn onto a short leg leaves room to stop after it (%.4f)" % short_turn)
 	assert_eq(SoldierKeepingGuide.turn_room(Vector2.DOWN, Vector2.UP, 0.0, 1.0, 30.0), INF,
-			"past a right angle he comes to a stand before the new leg, so it bounds nothing")
+			"steering back past a right angle he comes to a stand first, so it bounds nothing")
+	# Steering 45 degrees off his way, needing 10 wu/s after 1 wu of it: at v cos(45) = 10 the turn
+	# alone would take v^2 sin cos / a = 3.33 wu, so he is under 10 all through and need not brake:
+	# v^2 sin cos <= a room, v^2 = 60.
+	assert_almost_eq(SoldierKeepingGuide.turn_room(Vector2.DOWN, Vector2(1, 1), 10.0, 1.0, 30.0), sqrt(60.0),
+			0.0001, "under the speed he needs after it, only the turn's own way bounds him")
+	assert_eq(SoldierKeepingGuide.turn_room(Vector2.DOWN, Vector2.ZERO, 5.0, 0.0, 30.0), 5.0,
+			"turning where he goes on to, he carries what he may have there")
 	s = SoldierKeepingGuide.step(Vector2(10, 10), PackedVector2Array([Vector2(10, 10)]), 1.0, 30.0)
 	assert_eq(s["mark"], Vector2(10, 10), "he halts on the last point")
 	s = SoldierKeepingGuide.step(Vector2(3, 4), PackedVector2Array(), 1.0, 30.0)
@@ -176,17 +184,31 @@ func test_a_point_given_twice_is_one_point_to_the_guide() -> void:
 
 
 func test_a_point_within_his_reach_of_the_next_does_not_set_his_way() -> void:
-	# Reach 1 wu, 30 wu/s^2. A bends 10 degrees onto B, 0.5 wu on, within his reach of A; C lies
-	# 10 wu on from B, straight down. The way he comes to B is from where he stands, not from A, so
-	# B is all but straight on and he may carry through it what he can brake from to C; A's own
-	# 10 degree turn then sets what he carries into A. Were B's way set from A, B would be a
-	# 10 degree turn of its own, and braking from it within the 0.5 wu after A would bind instead.
-	var a := Vector2(0, 10)
-	var b: Vector2 = a + Vector2.DOWN.rotated(deg_to_rad(10.0)) * 0.5
-	var path := PackedVector2Array([a, b, b + Vector2(0, 10)])
-	var s: Dictionary = SoldierKeepingGuide.step(Vector2.ZERO, path, 1.0, 30.0)
-	assert_almost_eq(s["carry"], SoldierKeepingGuide.corner_speed(a, b - a, 1.0, 30.0), 0.0001,
-			"a point within his reach of the last does not set the way he turns there")
+	# Reach 1 wu, 30 wu/s^2. A' lies within his reach of A and of B, B 1.14 wu on from A, C 10 wu
+	# on from B. He reaches A' with A, so it sets neither the way he leaves A nor the way he comes
+	# to B: the path reads as it does without it. Were B's way set from A', B would be a 40 degree
+	# turn rather than a 15 degree one, and braking for it would bind what he carries into A.
+	var a := Vector2(0, 0)
+	var b := Vector2(0.3, 1.1)
+	var c: Vector2 = b + Vector2(0, 10)
+	var pos := Vector2(0, -10)
+	var with_it: float = SoldierKeepingGuide.step(pos, PackedVector2Array([a, Vector2(0.8, 0.5), b, c]),
+			1.0, 30.0)["carry"]
+	assert_almost_eq(with_it, SoldierKeepingGuide.step(pos, PackedVector2Array([a, b, c]), 1.0, 30.0)["carry"],
+			0.0001, "a point within his reach of the last sets no way (%.4f)" % with_it)
+
+
+func test_a_point_slipped_within_his_reach_is_no_turn() -> void:
+	# A straight path with a point slipped 0.9 wu aside of A, within his reach (1 wu): he reaches it
+	# with A and goes on straight to B, braking only for the end, 11 wu from where he turns,
+	# sqrt(2 a 11), not for a quarter turn onto the slip, sqrt(60). Standing his reach short of A
+	# but farther than that from the slip, he heads on past both.
+	var slipped := PackedVector2Array([Vector2(0, 10), Vector2(0.9, 10), Vector2(0, 20)])
+	assert_almost_eq(SoldierKeepingGuide.step(Vector2.ZERO, slipped, 1.0, 30.0)["carry"],
+			sqrt(60.0 * 11.0), 0.0001, "the slip does not turn him")
+	var s: Dictionary = SoldierKeepingGuide.step(Vector2(0, 9), slipped, 1.0, 30.0)
+	assert_eq(s["passed"], 2, "within reach of A he heads on past the slip")
+	assert_eq(s["mark"], Vector2(0, 20), "for B")
 
 
 func test_the_guide_turns_no_faster_than_his_body_can() -> void:
