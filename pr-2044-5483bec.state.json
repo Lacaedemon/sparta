@@ -770,8 +770,8 @@
           "anchor_held": false,
           "countermarch_variant": null,
           "current_order": null,
-          "current_speed": 0.4,
-          "current_speed_mps": 0.022,
+          "current_speed": 0.5,
+          "current_speed_mps": 0.023,
           "delegated_group_id": null,
           "engaged": false,
           "explicatio_following": null,
@@ -795,7 +795,7 @@
           "order_mode": "Normal",
           "order_phase": null,
           "position": [
-            299.77,
+            299.76,
             300.06
           ],
           "position_m": [
@@ -814,7 +814,7 @@
             ],
             "broken_count": 0,
             "centroid": [
-              299.77,
+              299.76,
               300.06
             ],
             "count": 32,
@@ -890,8 +890,8 @@
           "requested_move_target": null,
           "soldier_summary": {
             "bbox": [
-              82.28,
-              27.48
+              82.27,
+              27.46
             ],
             "broken_count": 0,
             "centroid": [
@@ -903,8 +903,8 @@
           },
           "soldier_summary_m": {
             "bbox_m": [
-              4.114,
-              1.374
+              4.113,
+              1.373
             ],
             "centroid_m": [
               17.473,
@@ -944,7 +944,7 @@
       "hud": {
         "ctrl_bar_visible": true,
         "formation_text": "0.45 m locked",
-        "info_text": "Spearmen 2\nType: Spearmen\nCommander: Centurion\nSoldiers: 32 / 32\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 75%\nFormation: 0.45 m locked\nWidth: 10 files\nOrder: Holding position\nHP per man: 100 ±0 of 100\nStamina per man: 100 ±0 of 100\nGait: Auto\nSpeed: 0.0 m/s\nAccel: +1.0 m/s²",
+        "info_text": "Spearmen 2\nType: Spearmen\nCommander: Centurion\nSoldiers: 32 / 32\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 75%\nFormation: 0.45 m locked\nWidth: 10 files\nOrder: Holding position\nHP per man: 100 ±0 of 100\nStamina per man: 100 ±0 of 100\nGait: Auto\nSpeed: 0.0 m/s\nAccel: +1.1 m/s²",
         "order_mode_text": "",
         "paused": false,
         "shown_unit_uid": 1,
@@ -981,11 +981,11 @@
           "order_mode": "Normal",
           "order_phase": null,
           "position": [
-            299.94,
+            299.93,
             299.99
           ],
           "position_m": [
-            14.997,
+            14.996,
             15.0
           ],
           "queue_tail": [],
@@ -995,12 +995,12 @@
           "requested_move_target": null,
           "soldier_summary": {
             "bbox": [
-              27.8,
+              27.81,
               63.0
             ],
             "broken_count": 0,
             "centroid": [
-              299.94,
+              299.93,
               299.99
             ],
             "count": 32,
@@ -1012,7 +1012,7 @@
               3.15
             ],
             "centroid_m": [
-              14.997,
+              14.996,
               15.0
             ]
           },
@@ -1076,7 +1076,7 @@
           "requested_move_target": null,
           "soldier_summary": {
             "bbox": [
-              81.15,
+              81.17,
               27.19
             ],
             "broken_count": 0,
@@ -1089,7 +1089,7 @@
           },
           "soldier_summary_m": {
             "bbox_m": [
-              4.057,
+              4.058,
               1.359
             ],
             "centroid_m": [
@@ -1130,7 +1130,7 @@
       "hud": {
         "ctrl_bar_visible": true,
         "formation_text": "0.45 m locked",
-        "info_text": "Spearmen 2\nType: Spearmen\nCommander: Centurion\nSoldiers: 32 / 32\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 75%\nFormation: 0.45 m locked\nWidth: 10 files\nOrder: Holding position\nHP per man: 100 ±0 of 100\nStamina per man: 100 ±0 of 100\nGait: Auto\nSpeed: 0.0 m/s\nAccel: +1.1 m/s²",
+        "info_text": "Spearmen 2\nType: Spearmen\nCommander: Centurion\nSoldiers: 32 / 32\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 75%\nFormation: 0.45 m locked\nWidth: 10 files\nOrder: Holding position\nHP per man: 100 ±0 of 100\nStamina per man: 100 ±0 of 100\nGait: Auto\nSpeed: 0.0 m/s\nAccel: -0.1 m/s²",
         "order_mode_text": "",
         "paused": false,
         "shown_unit_uid": 1,
@@ -1167,11 +1167,11 @@
           "order_mode": "Normal",
           "order_phase": null,
           "position": [
-            300.02,
+            300.01,
             300.0
           ],
           "position_m": [
-            15.001,
+            15.0,
             15.0
           ],
           "queue_tail": [],
@@ -1181,12 +1181,12 @@
           "requested_move_target": null,
           "soldier_summary": {
             "bbox": [
-              28.18,
+              28.17,
               63.0
             ],
             "broken_count": 0,
             "centroid": [
-              300.02,
+              300.01,
               300.0
             ],
             "count": 32,
@@ -1194,11 +1194,11 @@
           },
           "soldier_summary_m": {
             "bbox_m": [
-              1.409,
+              1.408,
               3.15
             ],
             "centroid_m": [
-              15.001,
+              15.0,
               15.0
             ]
           },
@@ -1252,7 +1252,7 @@
             295.51
           ],
           "position_m": [
-            17.513,
+            17.512,
             14.776
           ],
           "queue_tail": [],
@@ -1275,7 +1275,7 @@
           },
           "soldier_summary_m": {
             "bbox_m": [
-              4.061,
+              4.062,
               1.359
             ],
             "centroid_m": [
@@ -1316,7 +1316,7 @@
       "hud": {
         "ctrl_bar_visible": true,
         "formation_text": "0.45 m locked",
-        "info_text": "Spearmen 2\nType: Spearmen\nCommander: Centurion\nSoldiers: 32 / 32\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 75%\nFormation: 0.45 m locked\nWidth: 10 files\nOrder: Holding position\nHP per man: 100 ±0 of 100\nStamina per man: 100 ±0 of 100\nGait: Auto\nSpeed: 0.0 m/s\nAccel: -1.0 m/s²",
+        "info_text": "Spearmen 2\nType: Spearmen\nCommander: Centurion\nSoldiers: 32 / 32\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 75%\nFormation: 0.45 m locked\nWidth: 10 files\nOrder: Holding position\nHP per man: 100 ±0 of 100\nStamina per man: 100 ±0 of 100\nGait: Auto\nSpeed: 0.0 m/s\nAccel: +0.0 m/s²",
         "order_mode_text": "",
         "paused": false,
         "shown_unit_uid": 1,
@@ -1353,11 +1353,11 @@
           "order_mode": "Normal",
           "order_phase": null,
           "position": [
-            300.09,
+            300.07,
             300.0
           ],
           "position_m": [
-            15.005,
+            15.004,
             15.0
           ],
           "queue_tail": [],
@@ -1367,12 +1367,12 @@
           "requested_move_target": null,
           "soldier_summary": {
             "bbox": [
-              28.57,
+              28.56,
               63.0
             ],
             "broken_count": 0,
             "centroid": [
-              300.09,
+              300.07,
               300.0
             ],
             "count": 32,
@@ -1380,11 +1380,11 @@
           },
           "soldier_summary_m": {
             "bbox_m": [
-              1.429,
+              1.428,
               3.15
             ],
             "centroid_m": [
-              15.005,
+              15.004,
               15.0
             ]
           },
@@ -1434,7 +1434,7 @@
           "order_mode": "Normal",
           "order_phase": null,
           "position": [
-            350.71,
+            350.7,
             295.52
           ],
           "position_m": [
@@ -1453,7 +1453,7 @@
             ],
             "broken_count": 0,
             "centroid": [
-              350.77,
+              350.76,
               298.9
             ],
             "count": 32,
@@ -1461,7 +1461,7 @@
           },
           "soldier_summary_m": {
             "bbox_m": [
-              4.067,
+              4.068,
               1.36
             ],
             "centroid_m": [
@@ -1502,7 +1502,7 @@
       "hud": {
         "ctrl_bar_visible": true,
         "formation_text": "0.45 m locked",
-        "info_text": "Spearmen 2\nType: Spearmen\nCommander: Centurion\nSoldiers: 32 / 32\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 75%\nFormation: 0.45 m locked\nWidth: 10 files\nOrder: Holding position\nHP per man: 100 ±0 of 100\nStamina per man: 100 ±0 of 100\nGait: Auto\nSpeed: 0.0 m/s\nAccel: +0.8 m/s²",
+        "info_text": "Spearmen 2\nType: Spearmen\nCommander: Centurion\nSoldiers: 32 / 32\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 75%\nFormation: 0.45 m locked\nWidth: 10 files\nOrder: Holding position\nHP per man: 100 ±0 of 100\nStamina per man: 100 ±0 of 100\nGait: Auto\nSpeed: 0.0 m/s\nAccel: +0.0 m/s²",
         "order_mode_text": "",
         "paused": false,
         "shown_unit_uid": 1,
@@ -1539,7 +1539,7 @@
           "order_mode": "Normal",
           "order_phase": null,
           "position": [
-            300.15,
+            300.13,
             300.0
           ],
           "position_m": [
@@ -1553,12 +1553,12 @@
           "requested_move_target": null,
           "soldier_summary": {
             "bbox": [
-              28.89,
+              28.88,
               63.0
             ],
             "broken_count": 0,
             "centroid": [
-              300.15,
+              300.13,
               300.0
             ],
             "count": 32,
@@ -1566,7 +1566,7 @@
           },
           "soldier_summary_m": {
             "bbox_m": [
-              1.445,
+              1.444,
               3.15
             ],
             "centroid_m": [
@@ -1620,8 +1620,8 @@
           "order_mode": "Normal",
           "order_phase": null,
           "position": [
-            351.08,
-            295.53
+            351.07,
+            295.52
           ],
           "position_m": [
             17.554,
@@ -1635,11 +1635,11 @@
           "soldier_summary": {
             "bbox": [
               81.49,
-              27.22
+              27.21
             ],
             "broken_count": 0,
             "centroid": [
-              351.13,
+              351.12,
               298.9
             ],
             "count": 32,
@@ -1647,11 +1647,11 @@
           },
           "soldier_summary_m": {
             "bbox_m": [
-              4.074,
+              4.075,
               1.361
             ],
             "centroid_m": [
-              17.557,
+              17.556,
               14.945
             ]
           },
@@ -1688,7 +1688,7 @@
       "hud": {
         "ctrl_bar_visible": true,
         "formation_text": "0.45 m locked",
-        "info_text": "Spearmen 2\nType: Spearmen\nCommander: Centurion\nSoldiers: 32 / 32\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 75%\nFormation: 0.45 m locked\nWidth: 10 files\nOrder: Holding position\nHP per man: 100 ±0 of 100\nStamina per man: 100 ±0 of 100\nGait: Auto\nSpeed: 0.0 m/s\nAccel: +0.1 m/s²",
+        "info_text": "Spearmen 2\nType: Spearmen\nCommander: Centurion\nSoldiers: 32 / 32\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 75%\nFormation: 0.45 m locked\nWidth: 10 files\nOrder: Holding position\nHP per man: 100 ±0 of 100\nStamina per man: 100 ±0 of 100\nGait: Auto\nSpeed: 0.0 m/s\nAccel: +0.0 m/s²",
         "order_mode_text": "",
         "paused": false,
         "shown_unit_uid": 1,
@@ -1725,11 +1725,11 @@
           "order_mode": "Normal",
           "order_phase": null,
           "position": [
-            300.2,
+            300.18,
             300.0
           ],
           "position_m": [
-            15.01,
+            15.009,
             15.0
           ],
           "queue_tail": [],
@@ -1739,12 +1739,12 @@
           "requested_move_target": null,
           "soldier_summary": {
             "bbox": [
-              29.15,
+              29.13,
               63.0
             ],
             "broken_count": 0,
             "centroid": [
-              300.2,
+              300.18,
               300.0
             ],
             "count": 32,
@@ -1756,7 +1756,7 @@
               3.15
             ],
             "centroid_m": [
-              15.01,
+              15.009,
               15.0
             ]
           },
@@ -1806,7 +1806,7 @@
           "order_mode": "Normal",
           "order_phase": null,
           "position": [
-            351.39,
+            351.37,
             295.53
           ],
           "position_m": [
@@ -1820,12 +1820,12 @@
           "requested_move_target": null,
           "soldier_summary": {
             "bbox": [
-              81.62,
+              81.63,
               27.22
             ],
             "broken_count": 0,
             "centroid": [
-              351.43,
+              351.41,
               298.9
             ],
             "count": 32,
@@ -1887,7 +1887,7 @@
           "countermarch_variant": null,
           "current_order": null,
           "current_speed": 0.0,
-          "current_speed_mps": 0.001,
+          "current_speed_mps": 0.002,
           "delegated_group_id": null,
           "engaged": false,
           "explicatio_following": null,
@@ -1911,11 +1911,11 @@
           "order_mode": "Normal",
           "order_phase": null,
           "position": [
-            300.23,
+            300.21,
             300.0
           ],
           "position_m": [
-            15.012,
+            15.011,
             15.0
           ],
           "queue_tail": [],
@@ -1925,12 +1925,12 @@
           "requested_move_target": null,
           "soldier_summary": {
             "bbox": [
-              29.35,
+              29.33,
               63.0
             ],
             "broken_count": 0,
             "centroid": [
-              300.23,
+              300.21,
               300.0
             ],
             "count": 32,
@@ -1938,11 +1938,11 @@
           },
           "soldier_summary_m": {
             "bbox_m": [
-              1.467,
+              1.466,
               3.15
             ],
             "centroid_m": [
-              15.012,
+              15.011,
               15.0
             ]
           },
@@ -1992,8 +1992,8 @@
           "order_mode": "Normal",
           "order_phase": null,
           "position": [
-            351.63,
-            295.53
+            351.61,
+            295.52
           ],
           "position_m": [
             17.581,
@@ -2011,7 +2011,7 @@
             ],
             "broken_count": 0,
             "centroid": [
-              351.66,
+              351.64,
               298.9
             ],
             "count": 32,
@@ -2023,7 +2023,7 @@
               1.361
             ],
             "centroid_m": [
-              17.583,
+              17.582,
               14.945
             ]
           },
