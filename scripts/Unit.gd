@@ -7073,9 +7073,11 @@ func guide_route(guide: int) -> PackedVector2Array:
 ## Man `guide`'s post in the block off its centre, turned with the block (formation_slots), which
 ## guide_route lays at each leg's end; Vector2.INF when the block has no such man.
 func _guide_post(guide: int) -> Vector2:
+	if guide < 0:
+		return Vector2.INF
 	var local: PackedVector2Array = formation_slots(mini(soldiers, _sim_soldier_pos.size()), false,
 			false)
-	if guide < 0 or guide >= local.size():
+	if guide >= local.size():
 		return Vector2.INF
 	return local[guide].rotated(soldier_block_world_angle())
 

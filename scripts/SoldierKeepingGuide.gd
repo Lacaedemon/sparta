@@ -97,8 +97,9 @@ static func corner_speed(into: Vector2, onto: Vector2, reach: float, accel: floa
 ## v^2 sin(phi) cos(phi) <= accel room when he need not, whichever holds at the speed where he
 ## needs to brake no more (v cos(phi) = carry). Past a right angle he comes to a stand before
 ## he steers along it at all, so the room ahead sets no bound here (INF); corner_speed bounds
-## that turn, as he brakes to a stand short of the point. With nothing to steer along (where he turns is where
-## he goes on to) he steers straight on, and may carry `carry`. The sim's own modelling.
+## that turn, as he brakes to a stand short of the point. With nothing to steer along (where he
+## turns is where he goes on to) he steers straight on, and may carry `carry`. The sim's own
+## modelling.
 static func turn_room(into: Vector2, steer: Vector2, carry: float, room: float, accel: float) -> float:
 	var phi: float = absf(into.angle_to(steer))
 	var c: float = cos(phi)
