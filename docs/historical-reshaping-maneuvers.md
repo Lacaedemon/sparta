@@ -294,6 +294,11 @@ Nobody walks to a slot laid out from the unit's centre: each man follows a man h
   A man held where he stands, shoved about by the rock, another regiment or the men in his way, never reads at rest,
   so he counts as stopped when he is pressed and gets no nearer his place, and settles as a man at rest does;
   a man of an interval file whose lane men of other files stand in is held there as by a man touching him.
+  Of the man in his way he reads only the body: that man stands there at rest, or pressed and not drawing away from him.
+  Held so but still shoved about, a man settles only once his body is behind the body of the man he dresses on,
+  so the man behind him does not walk on past him;
+  and a man waiting in his file keeps his rank pitch behind the man ahead of him but is not carried past his own place's rank,
+  so once he goes he does not come back through the men behind him.
   So next to rock or another regiment every file still goes (the sim's own modelling).
   So each file is dressed from the front back, each man once the man ahead of him is,
   by what each man sees of his own place and of the man ahead.

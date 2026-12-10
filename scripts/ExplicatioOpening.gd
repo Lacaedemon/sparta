@@ -95,7 +95,8 @@ static func hold_unopened(plan: Dictionary, file_ids: PackedInt32Array, ranks: P
 			elif (best > 0.0 and told) \
 					or (gone and absf((bodies[i] - bodies[head]).dot(Vector2(-hf.y, hf.x))) > half):
 				out[i] = 1   # told to go, or gone and out of his leader's line: he never waits again
-	plan["word_passed"] = ExplicatioSettled.men(dealt, is_head, seen.merged({"waiting": waiting}), n)
+	plan["word_passed"] = ExplicatioSettled.men(dealt, is_head, seen.merged({"waiting": waiting,
+			"bodies": bodies, "facings": facings}), n)
 	plan["leaders"] = leaders
 	plan["offsets"] = offsets
 	plan["guides"] = guides
