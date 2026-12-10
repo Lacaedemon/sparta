@@ -1,7 +1,6 @@
 extends GutTest
 ## ManContact, and the contact and rally that read it (Unit._refresh_enemy_contact, Unit._can_rally):
-## read off where the men of both sides stand, not where the regiments' centres are, wherever one
-## side of the pair routs.
+## read off where the men of both sides stand, not where the regiments' centres are.
 
 const AT := Vector2(500, 500)
 
@@ -95,15 +94,20 @@ func test_a_router_clear_of_every_foe_man_is_out_of_contact() -> void:
 	assert_true(ours._can_rally(), "so nothing holds its rally")
 
 
-func test_two_formed_units_are_still_measured_between_the_regiments() -> void:
-	# TODO(#2023): read a formed pair off the men too.
+func test_two_formed_units_are_read_off_the_men_not_the_centres() -> void:
+	# The split block of test_a_router_clear_of_every_foe_man_is_out_of_contact, neither side routing.
 	var ours := _unit(0, AT, 2)
 	ours._sim_soldier_pos[0] = AT + Vector2(-200, 0)
 	ours._sim_soldier_pos[1] = AT + Vector2(200, 0)
 	var foe := _unit(1, AT + Vector2(0, 20))
 	ManContact.mark([ours, foe])
-	assert_true(ours._sim_in_reach.is_empty(), "a formed man reads no formed foe man")
-	assert_true(_contact(ours), "but the centres are within the regiments' contact range")
+	assert_false(_contact(ours), "no man of it is in reach, though the centres all but meet")
+	assert_false(_contact(foe), "nor of the foe")
+	foe._sim_soldier_pos[0] = ours._sim_soldier_pos[1] + Vector2(0, ours.soldier_reach() - 1.0)
+	ManContact.mark([ours, foe])
+	assert_eq(int(ours._sim_in_reach[1]), ManContact.HELD, "a formed foe man in reach holds him")
+	assert_true(_contact(ours), "so the unit is in contact")
+	assert_true(_contact(foe), "and the foe, whose man stands in the same reach")
 
 
 func test_a_routed_foe_s_man_who_fights_is_contact_but_does_not_hold_a_rally() -> void:

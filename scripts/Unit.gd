@@ -1390,9 +1390,7 @@ var under_fire_morale_floor: float = UnitMorale.UNDER_FIRE_MORALE_FLOOR
 var _under_fire_can_reply: bool = false
 # Recomputed every tick by _refresh_enemy_contact() -- from _think for a unit that thinks,
 # and from the rout branch of _physics_process for a router, which never runs _think -- and
-# true while the two sides are in contact (ManContact: a routing unit's men against any foe man, a
-# formed unit's against a routing foe's; two formed units still by the regiments, see the TODO at
-# _refresh_enemy_contact) --
+# true while one of its men stands in reach of a foe man (ManContact) --
 # PURE PROXIMITY, independent of order_mode/state
 # (unlike is_engaged(), which only goes true once this unit itself decides to fight).
 # Feeds the soldier-level contact-collision gate (Unit.contact_soldier_indices /
@@ -3284,37 +3282,29 @@ func fresh_pick_allowed(candidate: Unit) -> bool:
 
 ## Recompute _in_enemy_contact from scratch: true while one of this unit's men stood in reach of a
 ## foe man as the units began to act (ManContact.mark: a foe within the longer of the two men's
-## weapon reach, or touching) -- any foe for a routing unit, a routing foe for a formed one. Run
+## weapon reach, or touching), routed or formed, this unit routing or not. Run
 ## every tick by _think() and, for a router (which never runs _think), by the rout branch of
 ## _physics_process -- contact is a
-## physical fact, so a router whose men are still pressed against an enemy keeps colliding with
+## physical fact, so a unit whose men are still pressed against an enemy's keeps colliding with
 ## it, and one whose men have all got clear stops, wherever the two regiments' centres stand.
 ##
-## Read off the men where one side of the pair was routing as the units began to act
-## (_contact_routed, set by ManContact.mark); TODO(#2023): a pair of two formed units is still
-## measured between the regiments. So is a pair where either side has no men (a far-tier block),
-## and every pair on a frame the marks were not filled (reads_men_this_frame).
+## A pair where either side has no men (a far-tier block), and every pair on a frame the marks were
+## not filled (reads_men_this_frame), is measured between the regiments instead: the pair's melee
+## contact range plus MeleeFrontLine.contact_extension.
 ## TODO(#1996): a routing unit is held in contact by one man of a foe regiment that is not routing,
 ## standing in reach of one of its men, by the regiment's state rather than by what he does.
-## The regiments' range is the pair's melee contact range plus MeleeFrontLine.contact_extension.
 func _refresh_enemy_contact() -> void:
-	var fresh: bool = reads_men_this_frame()
-	if fresh:
-		var bits: int = ManContact.ROUTED_IN_REACH | ManContact.HELD if _contact_routed \
-				else ManContact.ROUTED_IN_REACH
-		_in_enemy_contact = _men_in_reach(bits)
-		if _in_enemy_contact:
-			return
-	else:
-		_in_enemy_contact = false
+	_in_enemy_contact = reads_men_this_frame() \
+			and _men_in_reach(ManContact.ROUTED_IN_REACH | ManContact.HELD)
+	if _in_enemy_contact:
+		return
 	var contact_candidates: Array = get_tree().get_nodes_in_group("units")
 	contact_candidates.append_array(get_tree().get_nodes_in_group("routers"))
 	# The regiment-scale contact broadphase: every pair this scan measures between the regiments,
 	# whether or not the early break below cuts it short (counted at the break, not the loop bound).
 	var contact_checks: int = 0
 	for u in contact_candidates:
-		if u is Unit and u.team != team and u.state != State.DEAD and (_no_men_between(u)
-				or not (_contact_routed or u._contact_routed)):
+		if u is Unit and u.team != team and u.state != State.DEAD and _no_men_between(u):
 			contact_checks += 1
 			var c_dist: float = maxf(attack_range, u.attack_range) + RADIUS + u.RADIUS
 			var dist_sq: float = position.distance_squared_to(u.position)
