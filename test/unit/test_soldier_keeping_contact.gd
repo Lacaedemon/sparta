@@ -9,7 +9,7 @@ const NONE := SoldierKeepingPlan.NONE
 const PUSH: float = SoldierSteering.STEER_STRENGTH
 
 
-## One rank of four files facing +y, standing unordered and keeping on its men (`ranks` of them).
+## `ranks` ranks of four files facing +y, standing unordered and keeping on its men.
 func _rank(ranks: int = 1) -> Unit:
 	var u: Unit = Unit.new()
 	u.max_soldiers = 4 * ranks
@@ -85,10 +85,22 @@ func test_a_man_behind_the_front_pushed_onto_the_man_who_dresses_on_him_stops_at
 
 
 func test_a_man_pushed_onto_the_man_who_dresses_on_him_is_given_way_to() -> void:
-	# In the front rank that man keeps on him and carries his motion, so the two do not close.
+	# In the front rank that man keeps on him and carries his motion, so he gives way: the two do not
+	# close from where they stood by as much as a body's half-width, and the pushed man is not held
+	# but goes on farther than the interval he stood at from that man and that man's width: a man
+	# held at his body gets no farther than that, the gap closed and part of the way round him.
 	var u := _rank()
+	assert_true(u.keeps_relationally(4), "setup: the block keeps on its men")
 	var pair: Vector2i = _dressing_pair(u)
+	assert_true(pair.x >= 0, "setup: a man dresses on another")
 	var contact: float = SoldierBodies.standoff_min_sep(u)
+	var start: Vector2 = u._sim_soldier_pos[pair.y]
+	var stood: float = start.distance_to(u._sim_soldier_pos[pair.x])
 	var least: float = _pressed(u, pair.y, pair.x, 300)
 	assert_gt(least, contact - PUSH * DT,
 			"pressed toward the man dressing on him, the two stay apart (%.2f of %.2f wu)" % [least, contact])
+	assert_gt(least, stood - u.soldier_body_radius(),
+			"he gives way: they close by under a body's half-width (%.2f of %.2f wu)" % [least, stood])
+	var moved: float = u._sim_soldier_pos[pair.y].distance_to(start)
+	var held: float = stood + 2.0 * u.soldier_body_radius()
+	assert_gt(moved, held, "and he is given way to, not held (moved %.2f of %.2f wu)" % [moved, held])
