@@ -418,6 +418,7 @@ static func step(unit: Unit, delta: float) -> void:
 				target_slots[i] = keep_places[i]
 	var keep_leaders: PackedInt32Array = keeping.get("leaders", PackedInt32Array())
 	var keep_followers: PackedInt32Array = keeping.get("followers", PackedInt32Array())
+	var keep_dressers: PackedInt32Array = keeping.get("dressers", PackedInt32Array())
 	var keep_bodies: PackedVector2Array = keeping.get("bodies", PackedVector2Array())
 	var keep_carried: PackedVector2Array = keeping.get("carried", PackedVector2Array())
 	var keep_vels: PackedVector2Array = keeping.get("vels", PackedVector2Array())
@@ -653,12 +654,17 @@ static func step(unit: Unit, delta: float) -> void:
 				# post-step stored velocity so leftover arrival speed does not coast past the slot on
 				# subsequent ticks.
 				new_vel = step_vel - dir * max_inbound
-		# A man keeping on his men cannot walk into the man ahead of or behind him in his file, as
-		# they stood when the tick began, but he may go round him or with him (closing_on). They touch
-		# at the standoff's own contact distance, which close orders pack under two bodies' width.
+		# A man keeping on his men cannot walk into the man ahead of or behind him in his file, or the
+		# man he dresses on in his rank, as they stood when the tick began, but he may go round him or
+		# with him (closing_on). So a push from outside the block, a friendly block's men pressing on
+		# its flank (SoldierSteering), cannot drive him into the man he dresses on: his body stands
+		# against it. (Pushed the other way, onto the man who dresses on him, that man carries his
+		# motion, SoldierKeeping.places, and gives way with him.) They touch at the standoff's own
+		# contact distance, which close orders pack under two bodies' width.
 		if keeps_i:
-			for side in range(2):
-				var other: int = keep_leaders[i] if side == 0 else keep_followers[i]
+			for side in range(3):
+				var other: int = keep_leaders[i] if side == 0 \
+						else (keep_followers[i] if side == 1 else keep_dressers[i])
 				if other >= 0 and other < n:
 					var closing: Vector2 = closing_on(keep_bodies[i], step_vel, keep_bodies[other],
 							keep_vels[other], keep_contact)

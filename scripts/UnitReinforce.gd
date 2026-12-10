@@ -62,11 +62,16 @@ static func commit(reserve: Unit, host: Unit) -> void:
 			if axis == ReinforceGuard.AXIS_RANKS \
 			else ReinforceLayoutRef.interleave_files(host._sim_soldier_file, host._sim_soldier_rank, files, host.to_slot_frame(reserve._sim_soldier_pos), host.max_soldiers + reserve.max_soldiers)
 	var new_ranks: int = ReinforceApproach.deepest(layout["ranks"]) + 1
+	var host_men: int = host.soldiers
 	host.append_soldier_bodies(reserve)
 	host.pool_strength(reserve, host.reinforce_cohesion_floor)
 	# `files` is the pre-pool frontage: pooling can already have raised the automatic
 	# frontage to the interleaved width, and the reshape bookkeeping keys on the change.
 	host.install_file_assignment(layout["file_ids"], layout["ranks"], int(layout["files"]), files)
+	# The reserve comes up into the host's intervals (10.17), so the host's own right-hand file
+	# keeps the guide (SoldierKeepingPlan): an inserted file to its right is still walking up from
+	# behind, and a guide there would have the host's front fall back to dress on him.
+	host.keep_guide_file = ReinforceApproach.deepest(layout["file_ids"].slice(0, host_men))
 	host.position -= ReinforceApproach.depth_axis(host) * ReinforceLayoutRef.rear_anchor_shift(old_ranks, new_ranks, host.rank_pitch_wu())
 	host.hold_position_anchor(host._reshape_timeout(files))
 	if axis == ReinforceGuard.AXIS_RANKS:

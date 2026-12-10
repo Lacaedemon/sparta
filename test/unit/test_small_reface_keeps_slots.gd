@@ -246,6 +246,9 @@ func test_a_rout_folds_the_lag_where_the_grid_stands() -> void:
 ## so the men chase their slots on the arrival term alone.
 func _worst_mean_gap(fed: bool) -> float:
 	var u := _unit(Vector2.UP)
+	# The grid's turn rate is fed forward only to men on their slots (SoldierBodies.step); a block
+	# standing unordered keeps on its men by default and takes no slot, so this one opts out.
+	u.relational_keeping = false
 	_reface_to(u, TURN_DEG)
 	var worst: float = 0.0
 	for _t in range(TURN_TICKS):
