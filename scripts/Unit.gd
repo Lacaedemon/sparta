@@ -3882,7 +3882,24 @@ func _think(delta: float) -> void:
 			# (_update_current_order), and the promoted leg commits the march then.
 			has_move_target = false
 			if current_order != null and current_order.type == Order.Type.MOVE:
+				var walked_to: Vector2 = move_target
 				retire_current_order()
+				# The legs retire as his route's points pass in SoldierKeepingGuide.step: a leg's end
+				# within his reach of the one he has just walked he reaches with it, and one he
+				# stands within reach of he has walked too, and goes on from. Only while his route
+				# rolls on past it: its last point he walks to. With no guide he stands by none.
+				# No order is on its way to the men here: a leg is walked only once arrived holds,
+				# which it does not while one is, and a promoted leg starts no response delay.
+				var guide: int = SoldierKeepingGuide.guide_of(self) if on_guide else SoldierKeepingGuide.NONE
+				var post: Vector2 = _guide_post(guide)
+				while on_guide and _has_queued_move_leg() and _rolls_on(current_order) and _rolls_on(orders[1]):
+					if current_order.target_pos.distance_to(walked_to) > guide_reach():
+						if not post.is_finite() \
+								or _sim_soldier_pos[guide].distance_to(current_order.target_pos + post) > guide_reach():
+							break
+						walked_to = current_order.target_pos
+					has_move_target = false
+					retire_current_order()
 		else:
 			has_move_target = false
 			state = State.IDLE
@@ -7005,8 +7022,7 @@ func marches_on_guide() -> bool:
 			and target_enemy == null and support_target == null \
 			and deploy_facing == Vector2.ZERO and ordered_facing == Vector2.ZERO \
 			and not _withdrawal_peeling \
-			and (order_mode == 0 or order_mode == ORDER_HOLD or order_mode == ORDER_BRACE) \
-			and _plain_march_step(active_leaf())
+			and _marching_mode(order_mode) and _plain_march_step(active_leaf())
 
 
 ## Whether `leaf`, a step of an order, is a plain march: a MOVE with no steps of its own and no
@@ -7031,7 +7047,10 @@ func stands_unordered() -> bool:
 
 ## The points the guide (man `guide`) walks: on a march (marches_on_guide), his own post in the
 ## block laid at the order's destination with the front unchanged, where the order's geometry puts
-## the right-hand file leader; otherwise guide_path. Until the order has reached the men
+## the right-hand file leader, then his post at the end of each queued leg that will march on him
+## too (_rolls_on), so he walks a route of legs through without halting at each; otherwise
+## guide_path. That he walks on through a leg's end, slowing only for the turn
+## (SoldierKeepingGuide.step), is the sim's own modelling. Until the order has reached the men
 ## (order_response_delay) he keeps walking what he was walking when it came (_guide_held_route,
 ## SoldierKeepingGuide.hold): a standing guide stands, and a walking or halting one walks on to
 ## his old mark. Only the guide reads it; every other man keeps on the men he sees.
@@ -7040,11 +7059,44 @@ func guide_route(guide: int) -> PackedVector2Array:
 		return guide_path
 	if _order_response_timer > 0.0:
 		return _guide_held_route
+	var post: Vector2 = _guide_post(guide)
+	if not post.is_finite():
+		return guide_path
+	var route := PackedVector2Array([move_target + post])
+	for k in range(1, orders.size()):
+		if not _rolls_on(orders[k]):
+			break
+		route.append(orders[k].target_pos + post)
+	return route
+
+
+## Man `guide`'s post in the block off its centre, turned with the block (formation_slots), which
+## guide_route lays at each leg's end; Vector2.INF when the block has no such man.
+func _guide_post(guide: int) -> Vector2:
+	if guide < 0:
+		return Vector2.INF
 	var local: PackedVector2Array = formation_slots(mini(soldiers, _sim_soldier_pos.size()), false,
 			false)
-	if guide < 0 or guide >= local.size():
-		return guide_path
-	return PackedVector2Array([move_target + local[guide].rotated(soldier_block_world_angle())])
+	if guide >= local.size():
+		return Vector2.INF
+	return local[guide].rotated(soldier_block_world_angle())
+
+
+## How near the guide comes to a point of his route before he heads on for the next
+## (SoldierKeepingGuide.step): two body radii, the room one man takes beside another.
+func guide_reach() -> float:
+	return 2.0 * soldier_body_radius()
+
+
+## Whether a queued order `leg` is a march the guide walks on from the leg before without
+## halting: a plain march step (_plain_march_step) in a stance that only marches.
+static func _rolls_on(leg: Order) -> bool:
+	return _plain_march_step(leg) and _marching_mode(leg.order_mode)
+
+
+## Whether stance `mode` only marches: the default, hold or brace.
+static func _marching_mode(mode: int) -> bool:
+	return mode == 0 or mode == ORDER_HOLD or mode == ORDER_BRACE
 
 
 ## The guide's gait (wu/s): on a march, the order's gait at the formation's pace (a walk unless it

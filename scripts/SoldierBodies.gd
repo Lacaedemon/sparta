@@ -409,6 +409,8 @@ static func step(unit: Unit, delta: float) -> void:
 	var passed: int = int(keeping["passed"]) if keeps and keep_guide >= 0 \
 			and is_engaged[keep_guide] == 0 else 0
 	SoldierKeepingGuide.hold(unit, keep_guide, passed)
+	var guide_carry: float = float(keeping["carry"]) if keeps else 0.0
+	var guide_short: float = float(keeping["short"]) if keeps else 0.0
 	if keeps:
 		var keep_places: PackedVector2Array = keeping["places"]
 		for i in range(n):
@@ -578,7 +580,15 @@ static func step(unit: Unit, delta: float) -> void:
 			# that rarely binds -- the real overshoot guard is the post-step inbound clamp below,
 			# which bounds the INTEGRATED velocity (the desired cap can't stop a body carrying
 			# residual inbound speed from an earlier, faster tick).
-			var arrive_speed: float = minf(arrive_cap, sqrt(2.0 * body_accel * dist))
+			# The guide brakes to the speed he may carry on through his mark, where he turns for the
+			# next point (SoldierKeepingGuide.step's "carry" and "short"), not to a stand at each point
+			# of his route he walks on from: the sim's own modelling (SoldierKeepingGuide.step). The
+			# dist / delta caps here and below bind only within a tick's step of the mark, and he heads
+			# on from a point he walks through while still his reach short of it.
+			var on_guide: bool = keeps_i and i == keep_guide
+			var carry: float = guide_carry if on_guide else 0.0
+			var left: float = maxf(0.0, dist - guide_short) if on_guide else dist
+			var arrive_speed: float = minf(arrive_cap, sqrt(carry * carry + 2.0 * body_accel * left))
 			if delta > 0.0:
 				arrive_speed = minf(arrive_speed, dist / delta)
 			desired_vel += (to_slot / dist) * arrive_speed
@@ -614,9 +624,15 @@ static func step(unit: Unit, delta: float) -> void:
 			accel_i += march_budget * march_share_frac(
 					own_slot.distance_to(unit._sim_soldier_pos[i]), share_pitch,
 					unit.march_share_from_pitches, unit.march_share_full_pitches)
-		var new_vel: Vector2 = damped_vel.move_toward(desired_vel, accel_i * delta) \
-				if brake_accel <= accel_i \
-				else brake_biased_step(damped_vel, desired_vel, accel_i, brake_accel, delta)
+		# The guide turns before he speeds up (SoldierKeepingGuide.turn_first), as his corner speed
+		# assumes; his brake and his acceleration are the same rate (keeps_i takes no march share).
+		var new_vel: Vector2
+		if keeps_i and not keeper:
+			new_vel = SoldierKeepingGuide.turn_first(damped_vel, desired_vel, accel_i, delta)
+		elif brake_accel <= accel_i:
+			new_vel = damped_vel.move_toward(desired_vel, accel_i * delta)
+		else:
+			new_vel = brake_biased_step(damped_vel, desired_vel, accel_i, brake_accel, delta)
 		# The sqrt(2 a d) arrival profile decelerates to 0 at the slot in continuous time, but
 		# its slope steepens near the slot faster than a bounded decel can follow, so a body
 		# arriving with residual inbound speed (built up from the previous tick's move_toward)
