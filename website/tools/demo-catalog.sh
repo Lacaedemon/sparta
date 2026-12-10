@@ -42,7 +42,7 @@ DEMOS=(
   "router_anchor_flight_side|demos/inputs/router-anchor-flight-side-1825.json|30|440|640|input"
   "deep_router_close_start_hill|demos/inputs/deep-router-close-start-hill.json|30|176|640|input"
   "router_bends_round_wall|demos/inputs/router-bends-round-wall.json|30|176|640|input"
-  "rout_rally|demos/inputs/rout-rally-recover.json|30|360|640|input"
+  "rout_rally|demos/inputs/rout-rally-recover.json|30|450|640|input"
   "last_unit_rally|demos/inputs/last-unit-rally.json|30|650|640|input"
   "morale_recovery|demos/inputs/morale-recovery.json|30|270|640|input"
   "row_major_rally_reform|demos/inputs/row-major-rally-reform.json|30|300|640|input"

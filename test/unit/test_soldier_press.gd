@@ -258,6 +258,35 @@ func test_reap_keeps_each_routed_survivor_s_own_facing() -> void:
 			"the fallen runner's facing goes with him; each survivor keeps his own")
 
 
+func test_reap_keeps_each_chasing_rider_s_own_facing() -> void:
+	var u := _unit(1, AT, 3)
+	u._sim_chase_dir = PackedVector2Array([Vector2.UP, Vector2.RIGHT, Vector2.LEFT])
+	u._sim_soldier_facing = PackedVector2Array([Vector2.UP, Vector2.RIGHT, Vector2.LEFT])
+	u._sim_soldier_hp[0] = 0.0
+	SoldierMelee.reap(u, null)
+	assert_eq(u._sim_soldier_facing, PackedVector2Array([Vector2.RIGHT, Vector2.LEFT]),
+			"the fallen rider's facing goes with him; each rider still riding keeps his own")
+
+
+func test_reap_keeps_each_man_pulling_up_his_own_facing() -> void:
+	var u := _unit(0, AT, 3)
+	u._sim_pulling_up = PackedByteArray([1, 0, 1])
+	u._sim_soldier_facing = PackedVector2Array([Vector2.UP, Vector2.RIGHT, Vector2.LEFT])
+	u._sim_soldier_hp[0] = 0.0
+	SoldierMelee.reap(u, null)
+	assert_eq(u._sim_soldier_facing, PackedVector2Array([Vector2.RIGHT, Vector2.LEFT]),
+			"the fallen man's facing goes with him; each man pulling up keeps his own")
+
+
+func test_reap_leaves_a_formed_unit_s_facings_to_its_formation() -> void:
+	var u := _unit(0, AT, 3)
+	u._sim_soldier_facing = PackedVector2Array([Vector2.UP, Vector2.RIGHT, Vector2.LEFT])
+	u._sim_soldier_hp[0] = 0.0
+	SoldierMelee.reap(u, null)
+	assert_eq(u._sim_soldier_facing, PackedVector2Array([Vector2.UP, Vector2.RIGHT, Vector2.LEFT]),
+			"a formed unit's facings are laid out from its formation on its next step, not closed up")
+
+
 func test_touch_marks_every_man_whose_body_touches_a_foe_wherever_he_stands() -> void:
 	var ours := _unit(0, AT, 3)
 	var r: float = ours.soldier_body_radius()

@@ -439,8 +439,12 @@ static func reap(unit: Unit, killer: Unit, morale_flank: float = 1.0) -> void:
 	# A routed man, a rider running a man down and a rallied man pulling up each face the
 	# way he moves, and the step writes those facings man by man rather than laying them
 	# out from the formation. So his facing closes up with him whenever those arrays do.
-	var own_facings: bool = (trim_flight or trim_chase or trim_pull) \
-			and unit._sim_soldier_facing.size() == count_before
+	# SoldierBodies.step sizes the facings to the men before it steps them, and a reinforcement
+	# appends both arrays alike, so the two lengths agree here. A unit with no men left has
+	# nothing to close up, though its empty arrays match its count of none.
+	var own_facings: bool = count_before > 0 and (trim_flight or trim_chase or trim_pull)
+	assert(not own_facings or unit._sim_soldier_facing.size() == count_before,
+			"a unit whose men hold their own facings has a facing for each man")
 	for i in range(unit._sim_soldier_hp.size() - 1, -1, -1):
 		if unit._sim_soldier_hp[i] <= 0.0:
 			dead_indices.push_back(i)
