@@ -12,17 +12,19 @@ const NONE := SoldierKeepingPlan.NONE
 
 ## The guide's mark this tick, and how many points of his path he has passed: the first point of
 ## `path` (points he walks in turn) unless he stands within `reach` of it and another follows, in
-## which case he heads on (_going_to: past any point within his reach of that one, which he would
-## reach with it). "short" is how far short of the mark he turns for the next point (`reach`, or
+## which case he heads on (_going_to: past any point within his reach of that one, which he
+## reaches with it). "short" is how far short of the mark he turns for the next point (`reach`, or
 ## none at the path's end) and "carry" the speed he may still have there (SoldierBodies brakes him
 ## to it): none at the end, and at a point he walks on from, no more than he can turn at
 ## (corner_speed) and then brake from to the next turn or the end (turn_room) at his body's
-## acceleration `accel`. He turns his reach short of a point, back along the way he came to it
-## (_came_from), steers from there straight for the point he goes on to, and brakes over that way,
-## less his reach of it if he walks on from it too. Returns {"mark", "passed", "short", "carry"};
-## with no path, where he stands.
-## Each tick walks the chain back from the end, though only its last term reads `pos`: a handful
-## of closed-form terms for one man a block, so it is not cached.
+## acceleration `accel`. The points he walks are the mark and each he goes on to from the last
+## (_going_to). He turns his reach short of each, back along the way he comes to it, which is
+## from where he stands to the mark and from where he turned at the last to each after; from
+## there he steers straight for the next, and brakes over that way, less his reach of it if he
+## walks on from it too. Returns {"mark", "passed", "short", "carry"}; with no path, where he
+## stands.
+## Each tick walks the points forward from where he stands and the carries back from the end: a
+## handful of closed-form terms a point for one man a block, so it is not cached.
 ## That the guide takes a turn of his route at the pace his body allows is the sim's own
 ## modelling: the drill writers name each change of direction as a drilled evolution, and none
 ## describes a turn taken on the march at pace.
@@ -33,40 +35,36 @@ static func step(pos: Vector2, path: PackedVector2Array, reach: float, accel: fl
 	var passed: int = 0
 	while passed + 1 < n and pos.distance_to(path[passed]) <= reach:
 		passed = _going_to(path, passed, reach)
-	var carries := PackedFloat64Array()
-	carries.resize(n)   # all 0: he stands at the end
-	for k in range(n - 2, passed - 1, -1):
-		var j: int = _going_to(path, k, reach)
-		var into: Vector2 = path[k] - _came_from(pos, path, passed, k, reach)
-		var turns_at: Vector2 = path[k] - into.normalized() * reach
-		var next_short: float = reach if j + 1 < n else 0.0
-		var room: float = maxf(0.0, turns_at.distance_to(path[j]) - next_short)
-		carries[k] = minf(corner_speed(into, path[j] - path[k], reach, accel),
-				turn_room(into, path[j] - turns_at, carries[j], room, accel))
+	var walks := PackedInt32Array([passed])
+	var intos := PackedVector2Array()
+	var turns_at := PackedVector2Array()
+	var came: Vector2 = pos
+	while walks[-1] + 1 < n:
+		var k: int = walks[-1]
+		intos.append(path[k] - came)
+		came = path[k] - intos[-1].normalized() * reach
+		turns_at.append(came)
+		walks.append(_going_to(path, k, reach))
+	var carry: float = 0.0   # he stands at the end
+	for i in range(walks.size() - 2, -1, -1):
+		var on_to: Vector2 = path[walks[i + 1]]
+		var next_short: float = reach if i + 2 < walks.size() else 0.0
+		var room: float = maxf(0.0, turns_at[i].distance_to(on_to) - next_short)
+		carry = minf(corner_speed(intos[i], on_to - path[walks[i]], reach, accel),
+				turn_room(intos[i], on_to - turns_at[i], carry, room, accel))
 	var short: float = reach if passed + 1 < n else 0.0
-	return {"mark": path[passed], "passed": passed, "short": short, "carry": carries[passed]}
+	return {"mark": path[passed], "passed": passed, "short": short, "carry": carry}
 
 
-## The point of `path` the guide goes on to from point `k`, which sets the way he leaves it: the
-## first after it that lies farther than his `reach` from it, else the last. A point within his
-## reach of `k` he reaches with `k`, so it does not set the way: the mirror of _came_from.
+## The point of `path` the guide goes on to from point `k`: the first after it that lies farther
+## than his `reach` from it, else the last. A point within his reach of `k` he reaches with `k`,
+## so he never walks to it, and it sets neither the way he leaves `k` nor the way he comes to the
+## next.
 static func _going_to(path: PackedVector2Array, k: int, reach: float) -> int:
 	for j in range(k + 1, path.size()):
 		if path[j].distance_to(path[k]) > reach:
 			return j
 	return path.size() - 1
-
-
-## Where the guide came to point `k` of `path` from, which sets the way he turns there: the last
-## point before it, from the mark (`passed`) on, that lies farther than his `reach` from it, else
-## where he stands. A point he heads on from before reaching it, a point given twice among them,
-## does not set the way.
-static func _came_from(pos: Vector2, path: PackedVector2Array, passed: int, k: int,
-		reach: float) -> Vector2:
-	for j in range(k - 1, passed - 1, -1):
-		if path[j].distance_to(path[k]) > reach:
-			return path[j]
-	return pos
 
 
 ## The fastest a man walking along `into` can take a turn onto `onto` when he turns `reach` short

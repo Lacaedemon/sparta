@@ -3882,7 +3882,14 @@ func _think(delta: float) -> void:
 			# (_update_current_order), and the promoted leg commits the march then.
 			has_move_target = false
 			if current_order != null and current_order.type == Order.Type.MOVE:
+				var walked_to: Vector2 = move_target
 				retire_current_order()
+				# The guide reaches a leg's end that lies within his reach of the one he has just
+				# walked with it, and heads on past it as his route does (SoldierKeepingGuide.step).
+				while on_guide and _has_queued_move_leg() and _rolls_on(current_order) and _rolls_on(orders[1]) \
+						and current_order.target_pos.distance_to(walked_to) <= 2.0 * soldier_body_radius():
+					has_move_target = false
+					retire_current_order()
 		else:
 			has_move_target = false
 			state = State.IDLE

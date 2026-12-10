@@ -209,6 +209,42 @@ func test_a_point_slipped_within_his_reach_is_no_turn() -> void:
 	var s: Dictionary = SoldierKeepingGuide.step(Vector2(0, 9), slipped, 1.0, 30.0)
 	assert_eq(s["passed"], 2, "within reach of A he heads on past the slip")
 	assert_eq(s["mark"], Vector2(0, 20), "for B")
+	# With a half-left at B, the slip, farther than his reach from B, still does not set the way he
+	# comes to B: he never walks to it.
+	var on := PackedVector2Array([Vector2(0, 10), Vector2(0.9, 10), Vector2(0, 20), Vector2(10, 30)])
+	var plain := PackedVector2Array([Vector2(0, 10), Vector2(0, 20), Vector2(10, 30)])
+	assert_almost_eq(SoldierKeepingGuide.step(Vector2.ZERO, on, 1.0, 30.0)["carry"],
+			SoldierKeepingGuide.step(Vector2.ZERO, plain, 1.0, 30.0)["carry"], 0.0001,
+			"nor the way he comes to the next turn")
+
+
+func test_the_way_into_a_turn_is_the_way_he_steers_from_the_last() -> void:
+	# Reach 1 wu, 30 wu/s^2. A 30 degree turn at A onto 1.5 wu to B, then 60 degrees more onto a
+	# long last leg. He turns for B 1 wu short of A, at (0, 9), and comes to B along the way he
+	# steers from there, 18 degrees off his first way, not along the leg A-B, 30 off: so the turn at
+	# B is 72 degrees, not 60, and the slower speed it allows binds, through the room after A,
+	# what he carries into A.
+	var a := Vector2(0, 10)
+	var b: Vector2 = a + Vector2(0, 1).rotated(deg_to_rad(-30.0)) * 1.5
+	var c: Vector2 = b + Vector2(20, 0)
+	var at_a := Vector2(0, 9)
+	var steered: Vector2 = b - at_a
+	var chained: float = _two_turns(a, b, c, steered)
+	assert_true(absf(chained - _two_turns(a, b, c, b - a)) > 0.01,
+			"the way into B changes what he carries into A (%.4f)" % chained)
+	assert_almost_eq(SoldierKeepingGuide.step(Vector2.ZERO, PackedVector2Array([a, b, c]), 1.0, 30.0)["carry"],
+			chained, 0.0001, "the way into B is the way he steers from where he turns at A")
+
+
+## What the guide may carry into `a` coming from the origin, on to `b`, coming to `b` along `into_b`,
+## and on to `c`, the end: reach 1 wu, 30 wu/s^2.
+func _two_turns(a: Vector2, b: Vector2, c: Vector2, into_b: Vector2) -> float:
+	var at_b: Vector2 = b - into_b.normalized()
+	var at_a: Vector2 = a - a.normalized()
+	var carry_b: float = minf(SoldierKeepingGuide.corner_speed(into_b, c - b, 1.0, 30.0),
+			SoldierKeepingGuide.turn_room(into_b, c - at_b, 0.0, at_b.distance_to(c), 30.0))
+	return minf(SoldierKeepingGuide.corner_speed(a, b - a, 1.0, 30.0),
+			SoldierKeepingGuide.turn_room(a, b - at_a, carry_b, at_a.distance_to(b) - 1.0, 30.0))
 
 
 func test_the_guide_turns_no_faster_than_his_body_can() -> void:
