@@ -3886,8 +3886,11 @@ func _think(delta: float) -> void:
 				retire_current_order()
 				# The guide reaches a leg's end that lies within his reach of the one he has just
 				# walked with it, and heads on past it as his route does (SoldierKeepingGuide.step).
+				# A leg's end farther than that from the one walked but within his reach of where he
+				# stands stays current one tick more, though step already heads on past it: the
+				# order queue only, as his mark, pace and place are step's.
 				while on_guide and _has_queued_move_leg() and _rolls_on(current_order) and _rolls_on(orders[1]) \
-						and current_order.target_pos.distance_to(walked_to) <= 2.0 * soldier_body_radius():
+						and current_order.target_pos.distance_to(walked_to) <= guide_reach():
 					has_move_target = false
 					retire_current_order()
 		else:
@@ -7060,6 +7063,12 @@ func guide_route(guide: int) -> PackedVector2Array:
 			break
 		route.append(orders[k].target_pos + post)
 	return route
+
+
+## How near the guide comes to a point of his route before he heads on for the next
+## (SoldierKeepingGuide.step): two body radii, the room one man takes beside another.
+func guide_reach() -> float:
+	return 2.0 * soldier_body_radius()
 
 
 ## Whether a queued order `leg` is a march the guide walks on from the leg before without

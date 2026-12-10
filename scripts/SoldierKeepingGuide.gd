@@ -144,7 +144,7 @@ static func arrived(unit: Unit, delta: float) -> bool:
 	if route.is_empty():
 		return true
 	if unit.marches_on_guide() and route.size() > 1:
-		return unit._sim_soldier_pos[guide].distance_to(route[0]) <= 2.0 * unit.soldier_body_radius()
+		return unit._sim_soldier_pos[guide].distance_to(route[0]) <= unit.guide_reach()
 	var stop: float = maxf(unit.accel, SoldierBodies.BODY_ACCEL_FLOOR) * delta
 	return unit._sim_soldier_pos[guide].distance_to(route[route.size() - 1]) \
 			<= unit.guide_speed() * delta and unit._sim_body_vel[guide].length() <= stop

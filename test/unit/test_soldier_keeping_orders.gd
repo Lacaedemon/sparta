@@ -217,7 +217,7 @@ func test_a_guide_passing_a_point_of_what_he_holds_drops_it() -> void:
 	var guide: int = _guide(u)
 	var start: Vector2 = u._sim_soldier_pos[guide]
 	u.guide_path = PackedVector2Array([start + Vector2(0.0, 40.0), start + Vector2(0.0, 300.0)])
-	while u._sim_soldier_pos[guide].distance_to(u.guide_path[0]) > 2.0 * u.soldier_body_radius() + 6.0:
+	while u._sim_soldier_pos[guide].distance_to(u.guide_path[0]) > u.guide_reach() + 6.0:
 		_tick(u, 1)
 	_order(u, u.position + Vector2(0.0, 150.0))
 	u.start_order_response()
@@ -648,7 +648,7 @@ func test_a_route_of_two_legs_is_walked_at_pace() -> void:
 	var leg: Dictionary = _first_leg(u)
 	assert_true(leg["speed"] > pace - 1.0,
 			"he walks through the first leg's end at his gait (%.2f against %.2f)" % [leg["speed"], pace])
-	assert_true(leg["off"] >= 0.0 and leg["off"] <= 2.0 * u.soldier_body_radius(),
+	assert_true(leg["off"] >= 0.0 and leg["off"] <= u.guide_reach(),
 			"the leg ends as he heads on past its end (%.2f wu off it)" % leg["off"])
 	_tick(u, MARCH_STEPS)
 	_check_halted(u, dest, "two legs")
@@ -687,7 +687,7 @@ func _bend(u: Unit, deg: float, gait: int, what: String) -> Dictionary:
 	var accel: float = maxf(u.accel, SoldierBodies.BODY_ACCEL_FLOOR)
 	var pace: float = u.guide_speed()
 	var turn: float = minf(pace, SoldierKeepingGuide.corner_speed(route[0] - u._sim_soldier_pos[guide],
-			onto, 2.0 * u.soldier_body_radius(), accel))
+			onto, u.guide_reach(), accel))
 	var friction: float = (SoldierCombat.KINETIC_FRICTION_DAMPING + SoldierCombat.KINETIC_FRICTION_STATIONARY_BOOST) \
 			/ maxf(0.01, float(u.combat_profile()["mass"]))
 	var shed_ticks: int = ceili(turn * sin(deg_to_rad(deg)) / (accel * DT))
@@ -737,6 +737,22 @@ func test_a_leg_that_will_not_march_on_the_guide_is_not_walked_with_the_one_befo
 			break
 	assert_eq(u.orders.size(), 2, "only the first leg is retired")
 	assert_eq(u.current_order.order_mode, Unit.ORDER_MARCH_TO_CONTACT, "the leg to contact is next")
+
+
+func test_the_last_leg_the_guide_walks_is_not_retired_with_the_one_before() -> void:
+	# A plain leg ends 3 wu on from the leg before, within the guide's reach, and a leg advancing to
+	# contact follows: his route ends at that plain leg's end, so he walks to it and halts, and it
+	# is not retired with the leg before.
+	var u := _block(72)
+	var end: Vector2 = u.position + Vector2(0.0, 80.0)
+	_route(u, [end, end + Vector2(3.0, 0.0), end + Vector2(0.0, 80.0)] as Array[Vector2],
+			[0, Unit.ORDER_MARCH_TO_CONTACT] as Array[int])
+	for _s in range(MARCH_STEPS):
+		_tick(u, 1)
+		if u.orders.size() < 3:
+			break
+	assert_eq(u.orders.size(), 2, "only the first leg is retired")
+	assert_eq(u.current_order.order_mode, 0, "the plain leg to his route's end is next")
 
 
 func test_a_guide_walking_his_own_path_walks_through_its_points_at_pace() -> void:
@@ -939,7 +955,7 @@ func _chain(u: Unit, first: float, mid: float, second: float, gait: int) -> Dict
 	_route(u, [c1, c2, dest] as Array[Vector2], [], gait)
 	var guide: int = _guide(u)
 	var route: PackedVector2Array = u.guide_route(guide)
-	var reach: float = 2.0 * u.soldier_body_radius()
+	var reach: float = u.guide_reach()
 	var bound: float = _turn_bound(u)
 	var across: float = 0.0
 	var past: float = 0.0
@@ -961,18 +977,29 @@ func _chain(u: Unit, first: float, mid: float, second: float, gait: int) -> Dict
 
 
 func test_a_hairpin_is_walked_to_its_end() -> void:
-	# On 100 wu, back 12 wu, then a quarter turn onto 40 wu. The leg back ends 3 wu beyond where he
-	# turns at the first corner, short of his 9 wu reach of it, so he has no room to brake in after
-	# that turn: the law asks him to stand there (conservative, the sim's own modelling). He does not
-	# stall: he walks the route to its end and goes no further past it than one tick's step.
+	# On 100 wu, 150 degrees back onto 10 wu, then a quarter turn onto 40 wu. From where he turns at
+	# the first corner, his 9 wu reach short of it, the leg back ends 5.0 wu off and 86 degrees off
+	# his way, within his reach, and he walks on from it: no room to brake in after that turn
+	# (SoldierKeepingGuide.turn_room), so the law asks him to stand there (conservative, the sim's
+	# own modelling). He does not stall: he walks the route to its end and goes no further past it
+	# than one tick's step.
 	var u := _block(68)
 	var corner: Vector2 = u.position + Vector2(0.0, 100.0)
-	var back: Vector2 = corner + Vector2(0.0, -12.0)
-	var dest: Vector2 = back + Vector2(40.0, 0.0)
+	var way: Vector2 = Vector2.DOWN.rotated(deg_to_rad(150.0))
+	var back: Vector2 = corner + way * 10.0
+	var dest: Vector2 = back + way.rotated(deg_to_rad(90.0)) * 40.0
 	_route(u, [corner, back, dest] as Array[Vector2])
 	var guide: int = _guide(u)
 	var route: PackedVector2Array = u.guide_route(guide)
-	var reach: float = 2.0 * u.soldier_body_radius()
+	var reach: float = u.guide_reach()
+	var accel: float = maxf(u.accel, SoldierBodies.BODY_ACCEL_FLOOR)
+	var into: Vector2 = route[0] - u._sim_soldier_pos[guide]
+	var turns_at: Vector2 = route[0] - into.normalized() * reach
+	assert_true(turns_at.distance_to(route[1]) < reach, "the leg back ends within his reach of where he turns")
+	assert_almost_eq(rad_to_deg(absf(into.angle_to(route[1] - turns_at))), 86.0, 1.0,
+			"and under a right angle off his way")
+	assert_eq(SoldierKeepingGuide.step(u._sim_soldier_pos[guide], route, reach, accel)["carry"], 0.0,
+			"so he may carry nothing into the turn")
 	var bound: float = _turn_bound(u)
 	var past: float = 0.0
 	var on_last: bool = false
@@ -986,9 +1013,8 @@ func test_a_hairpin_is_walked_to_its_end() -> void:
 
 
 ## A route at `gait` of 100 wu straight on, then `length` wu turned `deg` degrees and no more:
-## the guide goes no further past its end than one tick's step at his gait, measured along the
-## way he steers for it from where he turns, his reach short of the corner (along the leg if
-## that is where it ends), and the block halts there.
+## the guide goes no further past its end than one tick's step at his gait (_past_end), and the
+## block halts there.
 func _short_leg(u: Unit, deg: float, length: float, gait: int, what: String) -> void:
 	var o: Dictionary = _past_end(u, deg, length, gait)
 	assert_true(o["past"] <= o["bound"], "%s: he goes %.2f wu past the end, against one tick's step %.2f"
@@ -1005,7 +1031,7 @@ func _past_end(u: Unit, deg: float, length: float, gait: int) -> Dictionary:
 	_route(u, [corner, dest] as Array[Vector2], [], gait)
 	var guide: int = _guide(u)
 	var route: PackedVector2Array = u.guide_route(guide)
-	var reach: float = 2.0 * u.soldier_body_radius()
+	var reach: float = u.guide_reach()
 	var into: Vector2 = (route[0] - u._sim_soldier_pos[guide]).normalized()
 	var turns_at: Vector2 = route[0] - into * reach
 	var bound: float = _turn_bound(u)
@@ -1036,7 +1062,7 @@ func test_a_short_leg_straight_on_is_walked_through() -> void:
 	var mid: Vector2 = u.position + Vector2(0.0, 100.0)
 	var dest: Vector2 = mid + Vector2(0.0, 6.0)
 	_route(u, [mid, dest] as Array[Vector2])
-	var room: float = 2.0 * u.soldier_body_radius() + 6.0
+	var room: float = u.guide_reach() + 6.0
 	var accel: float = maxf(u.accel, SoldierBodies.BODY_ACCEL_FLOOR)
 	var stop: float = minf(sqrt(2.0 * accel * room), u.guide_speed())
 	var o: Dictionary = _overrun(u)
