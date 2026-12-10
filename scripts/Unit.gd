@@ -6598,16 +6598,19 @@ func explicatio_dealt_places(count: int) -> PackedVector2Array:
 
 ## What the first `count` men's bodies show the men behind them this tick, for the files-first
 ## hold (ExplicatioSettled.men), each man's place read from the deal (explicatio_follow_plan) before
-## anyone is held in his file: "at_rest" (_explicatio_rest); "moved", over a
+## anyone is held in his file: "at_rest" (_explicatio_rest); "stopped", at rest or pressed where he
+## stands and no nearer his place (ExplicatioSettled.stopped); "moved", over a
 ## body radius from where he stood when the drill began (_explicatio_start); "placed", within
 ## REFORM_SETTLE_EPS of his place; "pinned", off it with rock between him and it and against him
 ## (ExplicatioRock.in_way) and no nearer it than on the last tick by more than a body at rest
-## goes in a tick, or at rest off it with a body of another regiment touching him in his way on
-## the last tick (_explicatio_touched); "blocked", at rest off it with a man of another old file
-## directly in his way to it who stands there, at rest, and gone from his own starting ground or
-## his body against rock (ExplicatioSettled.body_in_way), or at rest with his body pressed into
-## j's, wherever his ground was (ExplicatioSettled.pressed_in_way). No man's drill state is read, and
-## nothing is written: the last tick is what the advance kept (_advance_explicatio_drill).
+## goes in a tick, or stopped off it with a body of another regiment touching him in his way on
+## the last tick (_explicatio_touched); "blocked", stopped off it with a man of another old file
+## directly in his way to it who stands there, stopped, and gone from his own starting ground or
+## his body against rock (ExplicatioSettled.body_in_way), or stopped with his body pressed into
+## j's, wherever his ground was (ExplicatioSettled.pressed_in_way), or, a man of an interval file,
+## stopped with a man of another file standing so in the lane he comes up
+## (ExplicatioSettled.lane_stood). No man's drill state is read, and nothing is written: the last
+## tick is what the advance kept (_advance_explicatio_drill).
 ## Each man's place is the dealt one (explicatio_dealt_places).
 func _explicatio_seen(count: int) -> Dictionary:
 	var bodies: PackedVector2Array = _sim_soldier_pos.slice(0, count)
@@ -6636,6 +6639,8 @@ func _explicatio_seen(count: int) -> Dictionary:
 	if field != null:
 		rock = field.grown_block_rects(r)
 	var ok: int = count if own.size() == count else 0
+	var stopped: PackedByteArray = ExplicatioSettled.stopped(bodies, own, seen_at, at_rest, touched,
+			rock, r, still)
 	for j in range(ok):
 		var to_place: Vector2 = own[j] - bodies[j]
 		placed[j] = 1 if to_place.length() <= REFORM_SETTLE_EPS else 0
@@ -6643,32 +6648,42 @@ func _explicatio_seen(count: int) -> Dictionary:
 			continue
 		# Rock between him and his place, against him (ExplicatioRock.in_way), and however he
 		# jostles on it he gets no nearer his place: his own progress since the last tick, which he
-		# feels. One sliding along the face toward it gets nearer, and is not held. Or, at rest, a
+		# feels. One sliding along the face toward it gets nearer, and is not held. Or, stopped, a
 		# body of another regiment touching him in his way (ExplicatioTouch, the side "touched"
 		# shows); one on his far flank holds nothing.
 		var no_nearer: bool = seen_at.size() == count \
 				and seen_at[j].distance_to(own[j]) - to_place.length() <= still
 		if (no_nearer and ExplicatioRock.in_way(bodies[j], own[j], rock)) \
-				or (at_rest[j] == 1 and touched.size() == count and touched[j] != Vector2.ZERO \
+				or (stopped[j] == 1 and touched.size() == count and touched[j] != Vector2.ZERO \
 					and touched[j].dot(to_place) > 0.0):
 			pinned[j] = 1
 	# A man of another old file in his way holds him only when, as man j sees him, he stands there:
-	# at rest, and gone from his own ground or his body against rock. One passing in front of him,
-	# or sliding along the rock face, is no stop, and nothing of where he is making for is read.
+	# stopped, and gone from his own ground or his body against rock. One passing in front of him,
+	# or sliding along the rock face, is no stop.
 	var standing := PackedByteArray()
 	standing.resize(count)
 	for k in range(count):
-		standing[k] = 1 if at_rest[k] == 1 and (moved[k] == 1 \
+		standing[k] = 1 if stopped[k] == 1 and (moved[k] == 1 \
 				or ExplicatioRock.against(bodies[k], rock)) else 0
+	var everyone := PackedInt32Array(range(count))
+	var clear: float = explicatio_lane_clear()
+	var reach: float = maxf(rank_pitch_wu(), clear)
 	for j in range(ok):
+		if placed[j] == 1 or pinned[j] == 1 or stopped[j] == 0:
+			continue
 		# Touching is two radii and no more, as ExplicatioTouch reads it: no margin past contact.
-		# One at rest with his body pressed into j's stands there wherever his ground was.
-		if placed[j] == 0 and pinned[j] == 0 and at_rest[j] == 1 and (ExplicatioSettled.body_in_way(
-				j, own[j], bodies, old_files, standing, r, 0.0) or ExplicatioSettled.pressed_in_way(
-				j, own[j], bodies, _sim_soldier_file, at_rest, r)):
+		# One stopped with his body pressed into j's stands there wherever his ground was.
+		if ExplicatioSettled.body_in_way(j, own[j], bodies, old_files, standing, r, 0.0) \
+				or ExplicatioSettled.pressed_in_way(j, own[j], bodies, _sim_soldier_file, stopped,
+					r):
 			blocked[j] = 1
-	return {"at_rest": at_rest, "moved": moved, "blocked": blocked, "placed": placed,
-			"pinned": pinned}
+		elif not UnitFormation.explicatio_file_stays(_sim_soldier_file[j], _explicatio_lane_split,
+				_explicatio_inward) and ExplicatioSettled.lane_stood(bodies[j],
+				_sim_soldier_facing[j], own[j], bodies, everyone, _sim_soldier_file,
+				_sim_soldier_file[j], standing, clear, reach, r):
+			blocked[j] = 1   # the lane he comes up holds a man who stands there
+	return {"at_rest": at_rest, "stopped": stopped, "moved": moved, "blocked": blocked,
+			"placed": placed, "pinned": pinned}
 
 
 ## What the first `count` men's bodies show of whether each stands at rest this tick, the one

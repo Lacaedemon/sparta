@@ -136,6 +136,15 @@ static func explicatio_following(u: Node):
 	return n
 
 
+## How many of `u`'s men wait in their unopened old files, files first, as the drill's last read
+## left them (Unit._explicatio_waiting), null when no drill is under way (the unit record's
+## explicatio_waiting).
+static func explicatio_waiting(u: Node):
+	if not u.explicatio_drill_active():
+		return null
+	return u._explicatio_waiting.count(1)
+
+
 ## An order_mode int -> its readable name using Battle.ORDER_MODE_NAMES (passed in so this
 ## stays node-free and testable). Falls back to "MODE(<n>)" for an unmapped value.
 static func order_mode_name(order_mode_names: Dictionary, value: int) -> String:
@@ -443,6 +452,9 @@ static func unit_record(u: Node, order_mode_names: Dictionary, speed_scale: floa
 		# count that never reaches null is a drill some man never finishes (one the rock holds
 		# short stays in it until a new order or contact ends it).
 		"explicatio_following": explicatio_following(u),
+		# How many men wait in their unopened old files, files first, null when no drill is under
+		# way: a count that never reaches 0 is a file that never goes.
+		"explicatio_waiting": explicatio_waiting(u),
 		# The formation's simulation tier (docs/large-scale-simulation-design.md): CLOSE runs
 		# the full per-soldier arrays, FAR is the aggregate record with no individual bodies.
 		# Serialized as the readable name via FormationTier's own stable table.

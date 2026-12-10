@@ -290,7 +290,11 @@ Nobody walks to a slot laid out from the unit's centre: each man follows a man h
   the men behind him dress on him where he stands.
   A friendly block that presses men and then marches off leaves them to go on to their places.
   In the files-first reading a man still waiting in his unopened old file goes once the man ahead of him in his line has settled and passed the word back, or has stepped out.
-  Two things are for good: taking one's place, and, files first, stepping out of one's old file.
+  Two things are for good: taking one's place, and, files first, stepping out of one's old file or being told to go.
+  A man held where he stands, shoved about by the rock, another regiment or the men in his way, never reads at rest,
+  so he counts as stopped when he is pressed and gets no nearer his place, and settles as a man at rest does;
+  a man of an interval file whose lane men of other files stand in is held there as by a man touching him.
+  So next to rock or another regiment every file still goes (the sim's own modelling).
   So each file is dressed from the front back, each man once the man ahead of him is,
   by what each man sees of his own place and of the man ahead.
   Nothing measures the block against its slots, and nothing times it.

@@ -27,7 +27,10 @@ const NAMES := {Reading.TOGETHER: "together", Reading.FILES_FIRST: "files first"
 ## tick's, or steps out: a man of the interval file by the deal, over half a file pitch off his
 ## line (motion cannot tell him from a man trailing sideways: traced on 2fbd9c88, 8061 step-out
 ## offsets, 0 to 4.6 wu, within the 5.64 wu trailing men reached). Gone, and half a file pitch off
-## his leader's line, he has stepped out for good. Adds "waiting", "released", "word_passed".
+## his leader's line, he has stepped out for good; and a man told to go, the word passed him from
+## the man ahead, has heard it for good and never waits again, though that man's word drops the
+## next tick (jostled off rest, say): the sim's inference, as the word itself is. Adds "waiting",
+## "released", "word_passed".
 static func hold_unopened(plan: Dictionary, file_ids: PackedInt32Array, ranks: PackedInt32Array,
 		bodies: PackedVector2Array, facings: PackedVector2Array, lane_split: int, inward: bool,
 		following: PackedByteArray, seen: Dictionary, released: PackedByteArray,
@@ -80,7 +83,8 @@ static func hold_unopened(plan: Dictionary, file_ids: PackedInt32Array, ranks: P
 					continue   # not the nearest ahead of him in his file, by his eyes and his own
 				a = j
 				best = gap
-			var gone: bool = word.size() == n and word[a] == 1   # as passed back on the last tick
+			var told: bool = word.size() == n and word[a] == 1   # as passed back on the last tick
+			var gone: bool = told
 			if a != head and not UnitFormation.explicatio_file_stays(file_ids[a], lane_split, inward):
 				gone = gone or absf((bodies[a] - bodies[i]).dot(side)) > half   # stepped out
 			if best > 0.0 and not gone:
@@ -88,8 +92,9 @@ static func hold_unopened(plan: Dictionary, file_ids: PackedInt32Array, ranks: P
 				offsets[i] = Vector2(0.0, rank_pitch)
 				guides[i] = SoldierFollow.NOT_FOLLOWING
 				waiting[i] = 1
-			elif gone and absf((bodies[i] - bodies[head]).dot(Vector2(-hf.y, hf.x))) > half:
-				out[i] = 1   # gone, and out of his leader's line: he has stepped out
+			elif (best > 0.0 and told) \
+					or (gone and absf((bodies[i] - bodies[head]).dot(Vector2(-hf.y, hf.x))) > half):
+				out[i] = 1   # told to go, or gone and out of his leader's line: he never waits again
 	plan["word_passed"] = ExplicatioSettled.men(dealt, is_head, seen.merged({"waiting": waiting}), n)
 	plan["leaders"] = leaders
 	plan["offsets"] = offsets
