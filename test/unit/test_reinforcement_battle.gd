@@ -225,17 +225,22 @@ func test_commit_deepens_the_host_and_interleaves_the_ranks() -> void:
 
 
 ## A host keeping on its men dresses on its guide. The reserve comes up into its intervals
-## (Asclepiodotus 10.17), so the guide stays with the host's own right-hand file: an inserted file
-## to its right still stands back at the rendezvous, and dressing on a man there draws the host's
-## front back to him (measured: 45 wu, the rendezvous depth, with the guide left to the new
-## right-hand file; still 26 wu with it kept, since a host file leader dresses level with the
-## inserted file's head beside him while that head is walking up).
-func test_a_keeping_host_keeps_its_own_guide_when_the_files_come_up() -> void:
+## (Asclepiodotus 10.17), so the same man stays guide: an inserted file still stands back at the
+## rendezvous, and dressing on a man there draws the host's front back to him (measured: 45 wu,
+## the rendezvous depth, with the guide left to the new right-hand file; still 26 wu with the
+## host's own man kept, since a host file leader dresses level with the inserted file's head
+## beside him while that head is walking up). With `passed`, the role has passed off the
+## right-hand file first (SoldierKeepingGuide.pass_on), and stays with the man it passed to.
+func _assert_keeping_host_keeps_its_guide(passed: bool) -> void:
 	_spawn("Infantry", 40, 40, true)
 	await get_tree().physics_frame
 	var host: Unit = _unit_at(HOST_POS)
 	var reserve: Unit = _unit_at(RESERVE_POS)
 	assert_true(host.keeps_relationally(host.soldiers), "setup: the host keeps on its men")
+	if passed:
+		host.keep_guide_file = ReinforceApproach.deepest(host._sim_soldier_file) - 1
+	var before: int = SoldierKeeping.targets(host, host.soldiers)["guide"]
+	assert_true(before >= 0 and before < 40, "setup: a man of the host leads (man %d)" % before)
 	_order_reinforce(reserve, host, BattleScript.ReinforceAxis.FILES)
 	var committed: bool = false
 	for _tick in range(COMMIT_BUDGET_TICKS):
@@ -244,9 +249,17 @@ func test_a_keeping_host_keeps_its_own_guide_when_the_files_come_up() -> void:
 			committed = true
 			break
 	assert_true(committed, "the reserve commits")
-	# The host's men come first in its arrays (append_soldier_bodies).
+	# The host's men keep their indices in the pooled arrays (append_soldier_bodies).
 	var guide: int = SoldierKeeping.targets(host, host.soldiers)["guide"]
-	assert_true(guide >= 0 and guide < 40, "a man of the host's own is the guide (man %d)" % guide)
+	assert_eq(guide, before, "the same man is guide after the commit")
+
+
+func test_a_keeping_host_keeps_its_own_guide_when_the_files_come_up() -> void:
+	await _assert_keeping_host_keeps_its_guide(false)
+
+
+func test_a_guide_the_role_passed_to_stays_guide_when_the_files_come_up() -> void:
+	await _assert_keeping_host_keeps_its_guide(true)
 
 
 func test_guards_refuse_the_pair() -> void:

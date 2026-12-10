@@ -6980,7 +6980,7 @@ func follow_line_width() -> float:
 
 ## Whether the block keeps on its men where its order lets it (keeps_relationally): it is opted
 ## in (relational_keeping), and it keeps files and ranks, file-major, as a disciplined foot block
-## does. Cavalry and a row-major mob have no files to keep, so they stand on their slots.
+## does. Cavalry and a row-major block have no files to keep, so they stand on their slots.
 func can_keep_relationally() -> bool:
 	return relational_keeping and _effective_file_major_reform()
 
