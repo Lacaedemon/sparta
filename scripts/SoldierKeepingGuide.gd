@@ -96,7 +96,8 @@ static func corner_speed(into: Vector2, onto: Vector2, reach: float, accel: floa
 ## v^2 (cos(phi)^2 + 2 sin(phi) cos(phi)) <= carry^2 + 2 accel room when he must brake, and
 ## v^2 sin(phi) cos(phi) <= accel room when he need not, whichever holds at the speed where he
 ## needs to brake no more (v cos(phi) = carry). Past a right angle he comes to a stand before
-## he steers along it at all: no bound. With nothing to steer along (where he turns is where
+## he steers along it at all, so the room ahead sets no bound here (INF); corner_speed bounds
+## that turn, as he brakes to a stand short of the point. With nothing to steer along (where he turns is where
 ## he goes on to) he steers straight on, and may carry `carry`. The sim's own modelling.
 static func turn_room(into: Vector2, steer: Vector2, carry: float, room: float, accel: float) -> float:
 	var phi: float = absf(into.angle_to(steer))
@@ -135,9 +136,7 @@ static func turn_first(vel: Vector2, desired: Vector2, accel: float, delta: floa
 static func arrived(unit: Unit, delta: float) -> bool:
 	if unit.marches_on_guide() and unit._order_response_timer > 0.0:
 		return false
-	var n: int = mini(unit.soldiers, unit._sim_soldier_pos.size())
-	var guide: int = SoldierKeepingPlan.plan(unit._sim_soldier_file.slice(0, n), unit.soldier_ranks(n),
-			unit.keep_guide_file)["guide"]
+	var guide: int = guide_of(unit)
 	if guide == NONE:
 		return true
 	var route: PackedVector2Array = unit.guide_route(guide)
@@ -148,6 +147,13 @@ static func arrived(unit: Unit, delta: float) -> bool:
 	var stop: float = maxf(unit.accel, SoldierBodies.BODY_ACCEL_FLOOR) * delta
 	return unit._sim_soldier_pos[guide].distance_to(route[route.size() - 1]) \
 			<= unit.guide_speed() * delta and unit._sim_body_vel[guide].length() <= stop
+
+
+## Which of `unit`'s men is its guide (SoldierKeepingPlan), NONE when it has none.
+static func guide_of(unit: Unit) -> int:
+	var n: int = mini(unit.soldiers, unit._sim_soldier_pos.size())
+	return SoldierKeepingPlan.plan(unit._sim_soldier_file.slice(0, n), unit.soldier_ranks(n),
+			unit.keep_guide_file)["guide"]
 
 
 ## After `unit`'s guide (man `guide`, NONE when the block does not keep on its men) has passed

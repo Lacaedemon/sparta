@@ -3887,10 +3887,15 @@ func _think(delta: float) -> void:
 				# The legs retire as his route's points pass in SoldierKeepingGuide.step: a leg's end
 				# within his reach of the one he has just walked he reaches with it, and one he
 				# stands within reach of he has walked too, and goes on from. Only while his route
-				# rolls on past it: its last point he walks to.
+				# rolls on past it: its last point he walks to. With no guide he stands by none.
+				# No order is on its way to the men here: a leg is walked only once arrived holds,
+				# which it does not while one is, and a promoted leg starts no response delay.
+				var guide: int = SoldierKeepingGuide.guide_of(self) if on_guide else SoldierKeepingGuide.NONE
+				var post: Vector2 = _guide_post(guide)
 				while on_guide and _has_queued_move_leg() and _rolls_on(current_order) and _rolls_on(orders[1]):
 					if current_order.target_pos.distance_to(walked_to) > guide_reach():
-						if not SoldierKeepingGuide.arrived(self, delta):
+						if not post.is_finite() \
+								or _sim_soldier_pos[guide].distance_to(current_order.target_pos + post) > guide_reach():
 							break
 						walked_to = current_order.target_pos
 					has_move_target = false
@@ -7054,17 +7059,25 @@ func guide_route(guide: int) -> PackedVector2Array:
 		return guide_path
 	if _order_response_timer > 0.0:
 		return _guide_held_route
-	var local: PackedVector2Array = formation_slots(mini(soldiers, _sim_soldier_pos.size()), false,
-			false)
-	if guide < 0 or guide >= local.size():
+	var post: Vector2 = _guide_post(guide)
+	if not post.is_finite():
 		return guide_path
-	var post: Vector2 = local[guide].rotated(soldier_block_world_angle())
 	var route := PackedVector2Array([move_target + post])
 	for k in range(1, orders.size()):
 		if not _rolls_on(orders[k]):
 			break
 		route.append(orders[k].target_pos + post)
 	return route
+
+
+## Man `guide`'s post in the block off its centre, turned with the block (formation_slots), which
+## guide_route lays at each leg's end; Vector2.INF when the block has no such man.
+func _guide_post(guide: int) -> Vector2:
+	var local: PackedVector2Array = formation_slots(mini(soldiers, _sim_soldier_pos.size()), false,
+			false)
+	if guide < 0 or guide >= local.size():
+		return Vector2.INF
+	return local[guide].rotated(soldier_block_world_angle())
 
 
 ## How near the guide comes to a point of his route before he heads on for the next
