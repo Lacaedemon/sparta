@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/rout-rally-recover.json",
+  "caption": "A brittle infantry block (12 men) breaks under two cavalry troops and its men scatter, each running on his own from the riders he sees. When a runner is cut down, every man listed after him in the unit now keeps his own facing, so the first of them to look round weighs the riders by his own front arc rather than by the dead man's. In a headless run on the clip's own seed the battle is the same as on main to tick 195, then differs, and the last runner falls at tick 774 rather than tick 698. Watch the riders run the last man down near the end of the clip.",
+  "fixed_fps": 30,
+  "max_frames": 420,
+  "fps": 15,
+  "width": 720
+}
