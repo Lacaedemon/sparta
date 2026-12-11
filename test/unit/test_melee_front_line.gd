@@ -113,6 +113,8 @@ func _clash(scale: float = -1.0) -> Dictionary:
 			if a._in_enemy_contact and b._in_enemy_contact:
 				out["contact_tick"] = tick
 				out["contact_gap"] = gap
+				out["weight"] = MeleeFrontLine.weight(a, b)
+				out["extension"] = MeleeFrontLine.contact_extension(a, b)
 			elif tick >= CONTACT_BUDGET_TICKS:
 				break
 			continue
@@ -162,10 +164,15 @@ func test_frontal_blocks_meet_at_their_front_ranks() -> void:
 		"the press closes to the front line (closest gap %.1f)" % run["min_gap"])
 	# The front ranks reach each other: men fall on the watch.
 	assert_lt(int(run["men"]), 240, "the front ranks trade blows (%d men left)" % run["men"])
-	# Measured: 0 here, 75 on main a3714751 and with the scale at 0.
+	# Measured: 0 here, 75 on main a3714751.
 	assert_lte(int(run["deep"]), 4,
 		"at most a handful of enemy men ever stand more than a rank inside a block (%d)"
 			% run["deep"])
+	# The counterpart of the scale-0 run below: at the default scale the meeting fronts carry
+	# weight and extend the centre-based range toward the front ranks.
+	assert_gt(float(run["weight"]), 0.0, "at the default scale, the meeting fronts carry weight")
+	assert_gt(float(run["extension"]), 0.0,
+		"at the default scale, the centre-based contact range is extended")
 
 
 func test_a_scale_of_zero_keeps_the_centre_based_ranges() -> void:
@@ -174,9 +181,15 @@ func test_a_scale_of_zero_keeps_the_centre_based_ranges() -> void:
 		return
 	print("[front line, scale 0] %s" % run)
 	assert_gt(int(run["contact_tick"]), 0, "setup: the blocks came into contact")
-	# With the extension off the blocks interpenetrate as they did before it: contact only once
-	# the fronts overlap, and the press then closes the centres to the capped floor. Measured:
-	# contact at a 59.2 wu gap against front depths of 126, and 75 men more than a rank inside.
-	assert_lt(float(run["contact_gap"]), float(run["fronts"]),
-		"with scale 0, contact registers only after the fronts overlap")
-	assert_gt(int(run["deep"]), 20, "with scale 0, dozens of enemy men stand more than a rank inside")
+	# The scale weights only the ranges measured between the regiments: the contact range a pair
+	# with no men to read falls back on, and the press's floor. At 0 they keep the centre-based
+	# ranges, with no extension at the very moment the fronts meet.
+	assert_eq(float(run["weight"]), 0.0, "with scale 0, the pair carries no front-line weight")
+	assert_eq(float(run["extension"]), 0.0,
+		"with scale 0, the centre-based contact range gets no extension")
+	# Contact itself is read off the men, so the scale no longer moves it: the blocks still meet
+	# before their front ranks pass each other. Measured: a 148.4 wu gap against front depths of
+	# 126, as at the default scale (148.3).
+	assert_gte(float(run["contact_gap"]), float(run["fronts"]),
+		"with scale 0, contact still registers off the men, before the fronts overlap (gap %.1f)"
+			% run["contact_gap"])
