@@ -994,7 +994,12 @@ read off the men themselves:
 two units are in contact once a man of one stands within reach of a man of the other,
 his weapon's or the other's, whichever is longer,
 however far apart the two blocks' centres still stand,
-and the press stops there,
+and both fight from that moment.
+A deep cavalry block whose leading riders reach a square or a braced line
+therefore fights there, at the points,
+rather than walking its riders on through the enemy's men
+until its centre comes close.
+The press stops there,
 so each block's ranks stay behind its own front rank
 instead of being drawn in among the enemy's.
 Blocks that meet only partly face to face, offset to one side, still press some way in.
