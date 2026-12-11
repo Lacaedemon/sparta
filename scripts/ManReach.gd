@@ -75,10 +75,14 @@ static func seen(u: Unit, p: Vector2, reach: float, radius: float, foes: Array, 
 static func _seen_in(u: Unit, p: Vector2, reach: float, radius: float, bucket: PackedInt32Array) -> Vector2i:
 	var bits: int = 0
 	for m: int in bucket:
-		var r: float = maxf(maxf(reach, _reach[m].x), radius + _reach[m].y)
-		if _pos[m].distance_squared_to(p) <= r * r:
+		var own: float = maxf(reach, radius + _reach[m].y)
+		var r: float = maxf(own, _reach[m].x)
+		var d_sq: float = _pos[m].distance_squared_to(p)
+		if d_sq <= r * r:
 			bits |= _held[m]
 			u._met[_unit[m].get_instance_id()] = true
+			if d_sq <= own * own:
+				u._strikes[_unit[m].get_instance_id()] = true
 			if _held[m] == ManContact.HELD and u._contact_routed:
 				_unit[m]._holds_rout = true
 	return Vector2i(bits, bucket.size())

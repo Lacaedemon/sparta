@@ -49,7 +49,10 @@ func test_charge_decelerates_sharply_after_contact_with_a_braced_square() -> voi
 	_battle = load("res://scenes/Battle.tscn").instantiate()
 	_battle.scenario = [
 		{"team": 0, "type": "Infantry", "x": 800, "y": 500, "count": 120},
-		{"team": 1, "type": "Cavalry", "x": 800, "y": 200},
+		# Staged clear of the square: a default cavalry block's leading riders stand about 480 wu
+		# ahead of its centre, so from y 200 they would deploy on the square itself and the run would
+		# start in contact, with no free charge to measure.
+		{"team": 1, "type": "Cavalry", "x": 800, "y": -100},
 	]
 	add_child(_battle)
 	await get_tree().physics_frame

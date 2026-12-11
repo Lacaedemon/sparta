@@ -31,6 +31,7 @@ static func mark(units: Array) -> void:
 		u._contact_routed = u.state == Unit.State.ROUTING
 		u._holds_rout = false
 		u._met = {}
+		u._strikes = {}
 		u._in_reach_frame = frame
 		if u.state != Unit.State.DEAD and u.tier != FormationTier.FAR \
 				and not u._sim_soldier_pos.is_empty():
