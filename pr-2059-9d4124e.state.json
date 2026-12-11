@@ -758,7 +758,7 @@
       "hud": {
         "ctrl_bar_visible": true,
         "formation_text": "2 x 6 m",
-        "info_text": "Cavalry 1\nType: Cavalry\nCommander: Decurion\nSoldiers: 40 / 40\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 60%\nFormation: 2 x 6 m\nWidth: 7 files\nOrder: Attacking Infantry 1\nHP per man: 140 ±0 of 140\nStamina per man: 120 ±0 of 120\nGait: Auto\nSpeed: 1.4 m/s\nAccel: -1.8 m/s²",
+        "info_text": "Cavalry 1\nType: Cavalry\nCommander: Decurion\nSoldiers: 40 / 40\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 60%\nFormation: 2 x 6 m\nWidth: 7 files\nOrder: Attacking Infantry 1\nHP per man: 140 ±0 of 140\nStamina per man: 120 ±0 of 120\nGait: Auto\nSpeed: 1.4 m/s\nAccel: -2.0 m/s²",
         "order_mode_text": "",
         "paused": false,
         "shown_unit_uid": 1,
@@ -796,11 +796,11 @@
           "order_phase": null,
           "position": [
             899.85,
-            491.69
+            495.8
           ],
           "position_m": [
-            44.993,
-            24.585
+            44.992,
+            24.79
           ],
           "queue_tail": [],
           "rally_halting": false,
@@ -876,12 +876,12 @@
           "order_mode": "Normal",
           "order_phase": "NONE",
           "position": [
-            900.18,
-            171.0
+            900.2,
+            158.85
           ],
           "position_m": [
-            45.009,
-            8.55
+            45.01,
+            7.942
           ],
           "queue_tail": [],
           "rally_halting": false,
@@ -890,25 +890,25 @@
           "requested_move_target": null,
           "soldier_summary": {
             "bbox": [
-              240.15,
+              240.06,
               600.0
             ],
             "broken_count": 0,
             "centroid": [
-              900.03,
-              177.59
+              900.01,
+              177.56
             ],
             "count": 40,
             "prone_count": 0
           },
           "soldier_summary_m": {
             "bbox_m": [
-              12.008,
+              12.003,
               30.0
             ],
             "centroid_m": [
-              45.001,
-              8.879
+              45.0,
+              8.878
             ]
           },
           "soldiers": 40,
@@ -944,7 +944,7 @@
       "hud": {
         "ctrl_bar_visible": true,
         "formation_text": "2 x 6 m",
-        "info_text": "Cavalry 1\nType: Cavalry\nCommander: Decurion\nSoldiers: 39 / 40\nMorale: 97 (impetuous)\nFatigue: 0%\nTraining: 60%\nFormation: 2 x 6 m\nWidth: 7 files\nOrder: Attacking Infantry 1\nHP per man: 136 ±17 of 140\nStamina per man: 119 ±2 of 120\nGait: Auto\nSpeed: 1.4 m/s\nAccel: -1.2 m/s²",
+        "info_text": "Cavalry 1\nType: Cavalry\nCommander: Decurion\nSoldiers: 40 / 40\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 60%\nFormation: 2 x 6 m\nWidth: 7 files\nOrder: Attacking Infantry 1\nHP per man: 136 ±18 of 140\nStamina per man: 119 ±4 of 120\nGait: Auto\nSpeed: 0.2 m/s\nAccel: -1.0 m/s²",
         "order_mode_text": "",
         "paused": false,
         "shown_unit_uid": 1,
@@ -981,12 +981,12 @@
           "order_mode": "Normal",
           "order_phase": null,
           "position": [
-            900.58,
-            491.88
+            900.41,
+            491.99
           ],
           "position_m": [
-            45.029,
-            24.594
+            45.021,
+            24.6
           ],
           "queue_tail": [],
           "rally_halting": false,
@@ -995,31 +995,31 @@
           "requested_move_target": null,
           "soldier_summary": {
             "bbox": [
-              74.18,
-              61.64
+              75.35,
+              65.98
             ],
             "broken_count": 0,
             "centroid": [
-              900.16,
-              505.48
+              900.32,
+              503.25
             ],
             "count": 80,
-            "prone_count": 1
+            "prone_count": 2
           },
           "soldier_summary_m": {
             "bbox_m": [
-              3.709,
-              3.082
+              3.768,
+              3.299
             ],
             "centroid_m": [
-              45.008,
-              25.274
+              45.016,
+              25.163
             ]
           },
           "soldiers": 80,
           "soldiers_at_block_terrain_edge": 0,
           "soldiers_in_block_terrain": 0,
-          "stamina_mean": 99.1,
+          "stamina_mean": 99.4,
           "state": "FIGHTING",
           "subcommander_rank": null,
           "subunit_size": 0,
@@ -1055,19 +1055,19 @@
           "last_reshape_tick": -1,
           "maneuver": "FIGHTING",
           "missile_ammo": null,
-          "morale": 97.8,
+          "morale": 100.0,
           "move_target": null,
           "name": "Cavalry 1",
           "order_guard": null,
           "order_mode": "Normal",
           "order_phase": "NONE",
           "position": [
-            899.42,
-            200.08
+            899.5,
+            170.07
           ],
           "position_m": [
-            44.971,
-            10.004
+            44.975,
+            8.504
           ],
           "queue_tail": [],
           "rally_halting": false,
@@ -1076,31 +1076,31 @@
           "requested_move_target": null,
           "soldier_summary": {
             "bbox": [
-              240.69,
-              600.14
+              241.32,
+              600.41
             ],
             "broken_count": 0,
             "centroid": [
-              899.8,
-              200.29
+              899.55,
+              185.04
             ],
-            "count": 39,
+            "count": 40,
             "prone_count": 0
           },
           "soldier_summary_m": {
             "bbox_m": [
-              12.034,
-              30.007
+              12.066,
+              30.02
             ],
             "centroid_m": [
-              44.99,
-              10.014
+              44.977,
+              9.252
             ]
           },
-          "soldiers": 39,
+          "soldiers": 40,
           "soldiers_at_block_terrain_edge": 0,
           "soldiers_in_block_terrain": 0,
-          "stamina_mean": 119.5,
+          "stamina_mean": 119.0,
           "state": "FIGHTING",
           "subcommander_rank": null,
           "subunit_size": 0,
@@ -1130,7 +1130,7 @@
       "hud": {
         "ctrl_bar_visible": true,
         "formation_text": "2 x 6 m",
-        "info_text": "Cavalry 1\nType: Cavalry\nCommander: Decurion\nSoldiers: 39 / 40\nMorale: 97 (impetuous)\nFatigue: 1%\nTraining: 60%\nFormation: 2 x 6 m\nWidth: 7 files\nOrder: Attacking Infantry 1\nHP per man: 136 ±17 of 140\nStamina per man: 120 ±1 of 120\nGait: Auto\nSpeed: 1.7 m/s\nAccel: +0.7 m/s²",
+        "info_text": "Cavalry 1\nType: Cavalry\nCommander: Decurion\nSoldiers: 40 / 40\nMorale: 100 (berserk)\nFatigue: 1%\nTraining: 60%\nFormation: 2 x 6 m\nWidth: 7 files\nOrder: Attacking Infantry 1\nHP per man: 136 ±18 of 140\nStamina per man: 119 ±3 of 120\nGait: Auto\nSpeed: 0.2 m/s\nAccel: +0.5 m/s²",
         "order_mode_text": "",
         "paused": false,
         "shown_unit_uid": 1,
@@ -1167,12 +1167,12 @@
           "order_mode": "Normal",
           "order_phase": null,
           "position": [
-            899.0,
-            487.32
+            900.04,
+            481.85
           ],
           "position_m": [
-            44.95,
-            24.366
+            45.002,
+            24.093
           ],
           "queue_tail": [],
           "rally_halting": false,
@@ -1181,25 +1181,25 @@
           "requested_move_target": null,
           "soldier_summary": {
             "bbox": [
-              84.82,
-              76.25
+              77.76,
+              69.66
             ],
             "broken_count": 0,
             "centroid": [
-              900.59,
-              494.3
+              900.75,
+              488.51
             ],
             "count": 80,
-            "prone_count": 0
+            "prone_count": 1
           },
           "soldier_summary_m": {
             "bbox_m": [
-              4.241,
-              3.813
+              3.888,
+              3.483
             ],
             "centroid_m": [
-              45.029,
-              24.715
+              45.037,
+              24.425
             ]
           },
           "soldiers": 80,
@@ -1229,8 +1229,8 @@
           "engaged": true,
           "explicatio_following": null,
           "facing": [
-            0.11,
-            0.99
+            0.0,
+            1.0
           ],
           "file_pitch": 40.0,
           "formation": "NORMAL",
@@ -1241,19 +1241,19 @@
           "last_reshape_tick": -1,
           "maneuver": "FIGHTING",
           "missile_ammo": null,
-          "morale": 98.0,
+          "morale": 100.0,
           "move_target": null,
           "name": "Cavalry 1",
           "order_guard": null,
           "order_mode": "Normal",
           "order_phase": "NONE",
           "position": [
-            869.18,
-            220.64
+            899.86,
+            167.56
           ],
           "position_m": [
-            43.459,
-            11.032
+            44.993,
+            8.378
           ],
           "queue_tail": [],
           "rally_halting": false,
@@ -1262,31 +1262,31 @@
           "requested_move_target": null,
           "soldier_summary": {
             "bbox": [
-              261.74,
-              608.49
+              240.66,
+              600.29
             ],
             "broken_count": 0,
             "centroid": [
-              889.62,
-              223.49
+              899.88,
+              182.49
             ],
-            "count": 39,
+            "count": 40,
             "prone_count": 0
           },
           "soldier_summary_m": {
             "bbox_m": [
-              13.087,
-              30.425
+              12.033,
+              30.015
             ],
             "centroid_m": [
-              44.481,
-              11.174
+              44.994,
+              9.124
             ]
           },
-          "soldiers": 39,
+          "soldiers": 40,
           "soldiers_at_block_terrain_edge": 0,
           "soldiers_in_block_terrain": 0,
-          "stamina_mean": 119.7,
+          "stamina_mean": 119.3,
           "state": "FIGHTING",
           "subcommander_rank": null,
           "subunit_size": 0,
