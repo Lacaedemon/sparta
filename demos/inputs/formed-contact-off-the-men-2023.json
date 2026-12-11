@@ -1,0 +1,17 @@
+{
+  "_comment": "Two formed units come into contact when their men do, not when their centres do. An enemy Spearmen block (48 men, 12 files, uid 1) marches north with no player input onto a halted player Infantry block (40 men, 10 files, uid 0, facing east). A spearman's reach is 48 wu (2.4 m). Measured with FULL dumps every 10 ticks on seed 0, 2026-12-10: at tick 360 the nearest spearman stands 51.1 wu from the nearest infantryman, outside that reach, with the two centres 142.1 wu apart, and at tick 390 the nearest pair stand 44.9 wu apart, inside it. So neither block is in contact at tick 360, and both are at tick 390. On main (5557e3ab) both read in contact already at tick 360, off the centres. The clip pins those four values. The blocks then fight; contact comes and goes as the front men step in and out of each other's reach.",
+  "seed": "720231",
+  "scenario": [
+    {"team": 0, "type": "Infantry", "x": 640, "y": 560, "count": 40, "frontage": 10, "facing": [1, 0]},
+    {"team": 1, "type": "Spearmen", "x": 640, "y": 820, "count": 48, "frontage": 12, "facing": [0, -1]}
+  ],
+  "camera": [{"tick": 0, "x": 640.0, "y": 680.0, "zoom": 0.85}],
+  "steps": [],
+  "state": [10, 300, 340, 350, 360, 370, 380, 390, 420, 480, 600],
+  "expect": [
+    {"tick": 360, "uid": 0, "field": "in_enemy_contact", "value": false},
+    {"tick": 360, "uid": 1, "field": "in_enemy_contact", "value": false},
+    {"tick": 390, "uid": 0, "field": "in_enemy_contact", "value": true},
+    {"tick": 390, "uid": 1, "field": "in_enemy_contact", "value": true}
+  ]
+}

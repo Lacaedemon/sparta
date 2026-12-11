@@ -990,6 +990,10 @@ soldiers there can end up more deeply mixed with the enemy.
 
 Two infantry blocks that meet squarely front to front fight along one line.
 They come into contact as their front ranks close to within weapon reach,
+read off the men themselves:
+two units are in contact once a man of one stands within reach of a man of the other,
+his weapon's or the other's, whichever is longer,
+however far apart the two blocks' centres still stand,
 and the press stops there,
 so each block's ranks stay behind its own front rank
 instead of being drawn in among the enemy's.
@@ -3237,7 +3241,8 @@ line rather than keeping them in it. The archers move out to a contest line abou
 metres ahead of that line --- one ranged reach, so their fire covers the ground immediately
 in front of it --- hold there in the skirmish stance, and shoot at whatever comes into
 range. Their own heavy blocks do not break formation to rescue them. Once the opposing line
-closes to within about six metres of the screen, the same subcommander pulls it back --- the
+closes to within about six metres of the screen, or any of its archers already stands within
+an enemy's weapon reach, the same subcommander pulls it back --- the
 archers break off the exchange, turn about, and fall back on a diagonal aimed at a gap
 **between** two of their own blocks rather than straight back through one
 (@fig-skirmisher-screen).
