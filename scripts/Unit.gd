@@ -1953,10 +1953,10 @@ var _holds_rout: bool = false
 # to act this tick (set by ManContact.mark, read on _in_reach_frame only), so a pair is read off its
 # own men alone (_men_meet).
 var _met: Dictionary = {}
-# The foe units (by instance id) one of whose men stood within the reach of a man of this unit's own
-# weapon, or touched him, as the units began to act this tick (set by ManContact.mark, read on
-# _in_reach_frame only): the press into a melee stops there (_men_strike).
-var _strikes: Dictionary = {}
+# The foe units (by instance id) one of whose men's bodies touched a man of this unit's as the units
+# began to act this tick (set by ManContact.mark, read on _in_reach_frame only): the press into a
+# melee stops there (_men_touch).
+var _touched: Dictionary = {}
 # The men the unit's melee pass struck with (UnitCombat.strike) on the physics frame
 # _struck_frame, so the pursuit's pass that tick (SoldierPursuitStrike) gives none a second blow.
 var _struck_men: PackedInt32Array = PackedInt32Array()
@@ -3346,10 +3346,12 @@ func _men_meet(other: Unit) -> bool:
 	return _met.has(other.get_instance_id()) or other._met.has(get_instance_id())
 
 
-## Whether a man of this unit can strike a man of `other` with his own weapon, or touches him
-## (_strikes), read off the marks ManContact.mark filled this frame only, false when this unit has none.
-func _men_strike(other: Unit) -> bool:
-	return reads_men_this_frame() and _strikes.has(other.get_instance_id())
+## Whether a man of this unit and a man of `other` stand body to body (_touched, either way round),
+## read off the marks ManContact.mark filled this frame only, false when either unit has none.
+func _men_touch(other: Unit) -> bool:
+	if not reads_men_this_frame() or not other.reads_men_this_frame():
+		return false
+	return _touched.has(other.get_instance_id()) or other._touched.has(get_instance_id())
 
 
 ## Whether this unit is in melee contact with `other` for the decision to fight it:while both have
@@ -3790,13 +3792,12 @@ func _think(delta: float) -> void:
 			# press; ranged units don't melee-press at all. While still turning in place to
 			# bring the front to bear, hold position — the men turn where they stand, so the
 			# press waits until the turn fully finishes.
-			# The press ends where this unit's own weapons reach: once a man of it can strike a man
-			# of the foe's (_men_strike), its line is closed for its weapon and the bodies hold the
-			# contact; pressing on would drive the foe's men back however deep its block stands. A
-			# shorter weapon closes further, so the press still brings a sword line to the bodies.
+			# The press ends where the bodies meet: once a man of this unit stands body to body with
+			# a man of the foe's (_men_touch), the lines are closed and the bodies hold the contact;
+			# pressing on would drive the foe's men back however deep its block stands.
 			if _engage_turn_target == Vector2.ZERO and not is_ranged \
 					and order_mode != ORDER_HOLD and order_mode != ORDER_BRACE \
-					and not _men_strike(enemy):
+					and not _men_touch(enemy):
 				_press_into(contact_point(enemy), delta, enemy.state == State.ROUTING)
 			return
 		elif target_enemy != null or (chasing and not in_contact and _enemy_is_perceived(enemy)):
