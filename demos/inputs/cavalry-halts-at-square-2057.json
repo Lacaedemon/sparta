@@ -1,0 +1,21 @@
+{
+  "_comment": "A deep cavalry block walks onto an infantry square and fights at its face instead of walking its riders through. uid 0: 80 Infantry spawned in Square (formation 3) at (900, 520). uid 1: 40 Cavalry at (900, -60) facing south, 7 files at a 120 wu rank pitch, so its front rank stands about 240 wu north of the square's north face while the two centres stand 580 wu apart, far outside both the 190 wu detection range and the regiments' contact range. all_teams_control hands the cavalry to the script: it is selected at tick 6 and ordered onto the square at tick 12. The fight is decided off the men: each block fights from the tick one of its men stands within the longer weapon's reach of a foe man (about tick 300), wherever the centres stand. Before this change the decision read the centres, and the riders walked on through the square's men without fighting.",
+  "seed": "20570",
+  "all_teams_control": true,
+  "scenario": [
+    {"team": 0, "type": "Infantry", "x": 900, "y": 520, "count": 80, "formation": 3},
+    {"team": 1, "type": "Cavalry", "x": 900, "y": -60, "count": 40, "facing": [0, 1]}
+  ],
+  "camera": [
+    {"tick": 0, "x": 900, "y": 380, "zoom": 0.8}
+  ],
+  "steps": [
+    {"tick": 6, "click": [900, -60]},
+    {"tick": 12, "rmb_click": [900, 520]}
+  ],
+  "fixed_fps": 30,
+  "max_frames": 300,
+  "fps": 15,
+  "width": 720,
+  "state": [8, 120, 240, 360, 480, 600]
+}

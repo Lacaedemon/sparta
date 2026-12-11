@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/cavalry-halts-at-square-2057.json",
+  "caption": "A deep cavalry block (red) walks onto an infantry square (blue). The decision to fight is now read off the men: both blocks fight from the moment a rider and an infantryman stand within the longer weapon's reach of each other, however far apart the two blocks' centres still stand. Watch the leading riders stop at the square's face and fight there, instead of walking on through the square's men.",
+  "fixed_fps": 30,
+  "max_frames": 300,
+  "fps": 15,
+  "width": 720
+}
