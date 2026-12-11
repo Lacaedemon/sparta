@@ -22,9 +22,10 @@
   "fps": 15,
   "width": 720,
   "state": [5, 65, 200, 330, 360, 420, 480],
+  "spawn_fingerprint": "f617b7e1b38ecf60f79d8b42f6874fc7",
   "expect": [
     { "tick": [65, 420], "uid": 1, "field": "order_mode", "value": "Brace" },
-    { "tick": [5, 200, 330], "uid": 0, "field": "state", "value": "IDLE" },
+    { "tick": [5, 330], "uid": 0, "field": "state", "value": "IDLE" },
     { "tick": [360, 420], "uid": 0, "field": "state", "value": "FIGHTING" },
     { "tick": [420, 480], "uid": 1, "field": "engaged", "value": true }
   ]

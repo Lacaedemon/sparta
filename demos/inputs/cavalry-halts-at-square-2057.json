@@ -1,5 +1,6 @@
 {
-  "_comment": "A deep cavalry block walks onto an infantry square and fights at its face instead of walking its riders through. uid 0: 80 Infantry spawned in Square (formation 3) at (900, 520). uid 1: 40 Cavalry at (900, -60) facing south, 7 files at a 120 wu rank pitch, so its front rank stands about 240 wu north of the square's north face while the two centres stand 580 wu apart, far outside both the 190 wu detection range and the regiments' contact range. all_teams_control hands the cavalry to the script: it is selected at tick 6 and ordered onto the square at tick 12. The fight is decided off the men: each block fights from the tick one of its men stands within the longer weapon's reach of a foe man (about tick 300), wherever the centres stand. Before this change the decision read the centres, and the riders walked on through the square's men without fighting.",
+  "_comment": "A deep cavalry block walks onto an infantry square and fights at its face instead of walking its riders through. uid 0: 80 Infantry spawned in Square (formation 3) at (900, 520). uid 1: 40 Cavalry at (900, -60) facing south, 7 files at a 120 wu rank pitch, so its front rank stands about 240 wu north of the square's north face while the two centres stand 580 wu apart, far outside both the 190 wu detection range and the regiments' contact range. all_teams_control hands the cavalry to the script: it is selected at tick 6 and ordered onto the square at tick 12. The fight is decided off the men: both blocks fight from the tick a rider and an infantryman stand within the longer weapon's reach of each other (between ticks 400 and 420, the centres still about 320 wu apart). On seed 0 the nearest rider then stays 13.7 to 21.3 wu from the nearest infantryman through tick 600: the leading riders lap round the narrower square's sides, and none walks into it. On the base of this change (84fff26c) both blocks read in contact from tick 420, but neither fights, because the decision read the centres, and the cavalry walks on (centre y 163 at tick 420, 238 at tick 580). Measured 2026-12-10 on SPARTA_DEMO_SEED_RUN 0 to 4: 4/4 pins pass on this tree on every seed; on the base, seed 0, the two FIGHTING pins fail.",
+  "spawn_fingerprint": "0aa4878e99e73677604821a19611eefd",
   "seed": "20570",
   "all_teams_control": true,
   "scenario": [
@@ -17,5 +18,11 @@
   "max_frames": 300,
   "fps": 15,
   "width": 720,
-  "state": [8, 120, 240, 360, 480, 600]
+  "state": [8, 120, 240, 400, 420, 480, 540],
+  "expect": [
+    {"tick": [8, 400], "uid": 0, "field": "state", "value": "IDLE"},
+    {"tick": [120, 400], "uid": 1, "field": "state", "value": "MOVING"},
+    {"tick": [420, 540], "uid": 0, "field": "state", "value": "FIGHTING"},
+    {"tick": [420, 540], "uid": 1, "field": "state", "value": "FIGHTING"}
+  ]
 }
