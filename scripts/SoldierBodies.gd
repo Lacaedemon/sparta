@@ -665,8 +665,9 @@ static func step(unit: Unit, delta: float) -> void:
 		# at the standoff's own contact distance, which close orders pack under two bodies' width.
 		if keeps_i:
 			# Sides 0-2 are his leader, follower and dressing man; the rest the men dressing on him.
-			var first: int = keep_dressed_start[i] if i + 1 < keep_dressed_start.size() else 0
-			var last: int = keep_dressed_start[i + 1] if i + 1 < keep_dressed_start.size() else 0
+			# keeps holds only for a keeping built on these n men, whose dressed_start has n + 1.
+			var first: int = keep_dressed_start[i]
+			var last: int = keep_dressed_start[i + 1]
 			for side in range(3 + last - first):
 				var other: int = keep_leaders[i] if side == 0 else (keep_followers[i] if side == 1 \
 						else (keep_dressers[i] if side == 2 else keep_dressed_by[first + side - 3]))
