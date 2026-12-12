@@ -169,9 +169,10 @@ static func nearest_enemy_to(u: Unit, center: Vector2, radius: float,
 	# detection radius) is returned when nothing
 	# within `radius` qualifies, so a search that finds anyone inside its radius answers as
 	# it always has. A caller-chosen radius stays an upper bound unless it passes the flag.
-	# Contact here is the pair's, from the longer of the two reaches (as
-	# Unit._refresh_enemy_contact reads it): a block a longer weapon is already fighting. It is read
-	# off the men while both sides are formed and have men to read (Unit.in_melee_contact).
+	# Contact here is the pair's, from the longer of the two reaches: a block a longer weapon is
+	# already fighting. It is read as the fight decision reads it (Unit.in_melee_contact): off the
+	# men while both sides are formed and have men to read, else the regiments' range. The contact
+	# flag (Unit._refresh_enemy_contact) reads the men for a pair with a routing side too.
 	# Contact is measured from `contact_unit` (default u), the unit standing at `center`: the
 	# support stance passes its ward, so a threat pressing the ward's front counts.
 	var from: Unit = contact_unit if contact_unit != null else u

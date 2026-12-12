@@ -3359,7 +3359,8 @@ func _men_touch(other: Unit) -> bool:
 ## other's stood in reach of each other as the units began to act (_men_meet), wherever the two
 ## regiments' centres stand. A pair with a routing side (_contact_routed, as the units began to act)
 ## keeps the pursuit's range: a pursuer whose foe runs goes on running after the runners rather than
-## standing to fight the first of them within reach while the rest get away. So does a pair with no
+## standing to fight the first of them within reach while the rest get away, though the contact
+## flag (_refresh_enemy_contact) still reads such a pair's men. So does a pair with no
 ## men to read: the regiments within `base` plus MeleeFrontLine.contact_extension (`dist_sq` their
 ## squared distance, `ra` this unit's radius in that extension).
 func in_melee_contact(other: Unit, base: float, dist_sq: float, ra: float = RADIUS) -> bool:
@@ -3626,7 +3627,8 @@ func _think(delta: float) -> void:
 		# (in_melee_contact): a man of each within the longer of their two weapons' reach of the
 		# other, wherever the two regiments' centres stand, so a deep block whose front ranks meet
 		# the foe's fights there rather than walking its men through his. A pair with a routing
-		# side, or with no men to read, keeps the regiments' range below. Melee contact distance: for two standing lines facing each other, the
+		# side, or with no men to read, keeps the regiments' range below.
+		# Melee contact distance: for two standing lines facing each other, the
 		# engagement footprint spans weapon reach plus both formation radii. Against a
 		# fleeing target (ROUTING), the pursuer must reach weapon reach against the
 		# nearest fleeing bodies (attack_range + enemy.RADIUS) so soldiers can actually
@@ -4618,9 +4620,9 @@ var _adjacent_engaged_cache_frame: int = -1
 
 ## Distinct enemy Unit instances currently in melee contact with this regiment --
 ## i.e. close enough for genuine simultaneous engagement, not merely detected at long range.
-## Read off the men as the fight decision reads them (in_melee_contact); for a pair with no men
-## to read, "contact range" is melee reach plus both bodies' collision radii
-## (maxf(attack_range, other.attack_range) + RADIUS + other.RADIUS, plus
+## Read off the men as the fight decision reads them (in_melee_contact); for a pair with a
+## routing side or with no men to read, "contact range" is melee reach plus both bodies'
+## collision radii (maxf(attack_range, other.attack_range) + RADIUS + other.RADIUS, plus
 ## MeleeFrontLine.contact_extension for a pair in frontal or side contact), the symmetric form of
 ## the reach-plus-radii rule the other contact checks in this file use, rather than inventing
 ## a second distance rule for what "adjacent" means.

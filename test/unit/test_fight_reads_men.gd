@@ -67,6 +67,15 @@ func test_a_pursuer_whose_man_reaches_a_runner_keeps_the_pursuits_range() -> voi
 	assert_true(ours._men_meet(foe), "its man stands in reach of a runner")
 	assert_false(_meets(ours, foe), "yet the centres stand beyond the pursuit's range")
 	assert_false(_meets(foe, ours), "and the runner reads the pair alike")
+	# The converse: centres within the pursuit's range, men out of reach, so the range decides.
+	ours.position = AT
+	ours._sim_soldier_pos[0] = AT + Vector2(-200, 0)
+	foe.position = AT + Vector2(0, 20)
+	foe._sim_soldier_pos[0] = AT + Vector2(200, 20)
+	ManContact.mark([ours, foe])
+	assert_false(ours._men_meet(foe), "no man stands in reach of a runner")
+	assert_true(_meets(ours, foe), "yet the pursuit's range is met, so the pair is in contact")
+	assert_true(_meets(foe, ours), "and the runner reads the pair alike")
 
 
 func test_a_pair_with_no_marks_this_frame_keeps_the_regiments_range() -> void:
