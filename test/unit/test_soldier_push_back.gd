@@ -255,7 +255,10 @@ func test_a_man_holds_off_a_body_shoved_into_him() -> void:
 	spent.strength = 0.0
 	var stander := Man.new(Vector2(0, 0))
 	var men := [pusher, spent, stander]
-	var c: SoldierPushBack.Crowd
+	var c: SoldierPushBack.Crowd = _tick(men)
+	# The pair the shove brings into touch is parted the same tick: what is left is the solver's
+	# last-pass residual (1.0e-3 wu measured), not the 4.2e-3 wu of a pair never looked at.
+	assert_gte(_closest(men), TOUCH - 2e-3, "on the first shove no body is pushed into another")
 	var closest := INF
 	for _t in range(TICKS):
 		c = _tick(men)

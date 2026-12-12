@@ -13,12 +13,14 @@ extends RefCounted
 ##    licence, and a crowd in flight shoves.
 ## 2. Bodies do not overlap (_part). Two bodies nearer than touching are pushed apart until they
 ##    touch, whatever either man is steering for, by an impulse that acts on both, equal and
-##    opposite. A man pressed by another pushes back with his own legs: as hard as the other drives
-##    into him this tick, up to his own strength for the tick (his mass x
-##    Unit.push_back_accel_mult x his body acceleration, times delta). So he gives ground only to a
-##    press stronger than his own push, two men merely standing touching press on each other with
-##    nothing, and a man walking into another does not push back against him. Stopping short never
-##    switches this off: a man who has stopped still pushes back on a man shoved into him.
+##    opposite. A man is pressed by another when the other has come at him this tick (his own step
+##    and every shove he took, together) further than he has stepped at the other himself. A
+##    pressed man pushes back with his own legs against the overlap still left, up to his own
+##    strength for the tick (his mass x Unit.push_back_accel_mult x his body acceleration, times
+##    delta). So he gives ground only to a press stronger than his own push, two men merely
+##    standing touching press on each other with nothing, and a man driving into another is not
+##    pressed by him. Stopping short never switches this off: a man who has stopped still pushes
+##    back on a man, or a body, shoved into him.
 ## 3. Rock holds (_rock). A body pressed into impassable terrain is held on its margin, its drawn
 ##    edge grown by the body's radius, as SoldierBodies._keep_out_of_terrain holds a man in his
 ##    own step; a body that began the tick inside the drawn rock is left alone, by the same rule.
@@ -212,7 +214,10 @@ static func settle(c: Crowd, delta: float) -> void:
 		reach = maxf(reach, c.radius[i] * 2.0 + 2.0 * c.step[i].length())
 	for g in range(c.group_touch.size()):
 		reach = maxf(reach, c.group_touch[g])
-	var pairs: PackedInt32Array = _near(c, pairs_within(c.pos, reach))
+	var longest: float = 0.0
+	for i in range(n):
+		longest = maxf(longest, c.step[i].length())
+	var pairs: PackedInt32Array = _near(c, pairs_within(c.pos, reach), longest)
 	_stop_short(c, pairs)
 	var left := PackedFloat32Array()
 	left.resize(n)
@@ -238,15 +243,16 @@ static func settle(c: Crowd, delta: float) -> void:
 	SimOps.add(SimOps.CONTACT_PAIR, pairs.size() / 2 * (passes + 2))
 
 
-## Of the candidate `pairs` of `c`, those two men whose bodies this tick's steps could bring into
-## touch: nearer than their touching distance plus both their steps.
-static func _near(c: Crowd, pairs: PackedInt32Array) -> PackedInt32Array:
+## Of the candidate `pairs` of `c`, those two men whose bodies this tick could bring into touch:
+## nearer than their touching distance plus both their steps plus the `longest` step any man of the
+## crowd took, since a shove passed along a file carries no further than the step that drove it.
+static func _near(c: Crowd, pairs: PackedInt32Array, longest: float) -> PackedInt32Array:
 	var out := PackedInt32Array()
 	for k in range(0, pairs.size(), 2):
 		var i: int = pairs[k]
 		var j: int = pairs[k + 1]
-		var reach: float = touch(c, i, j) + c.step[i].length() + c.step[j].length()
-		if c.pos[i].distance_squared_to(c.pos[j]) < reach * reach:
+		var reach: float = touch(c, i, j) + c.step[i].length() + c.step[j].length() + longest
+		if c.pos[i].distance_squared_to(c.pos[j]) <= reach * reach:
 			out.append(i)
 			out.append(j)
 	return out
@@ -344,9 +350,8 @@ static func _stop(c: Crowd, i: int, j: int) -> void:
 
 
 ## Part men `i` and `j` of `c` if their bodies overlap. The impulse J parts them by exactly the
-## overlap this tick. A man not coming on at the other pushes back on him with as much as the other
-## is coming on at him this tick (the other's mass times his movement toward him, his own step and
-## what shoved him, over delta), up to
+## overlap this tick. A man the other presses (see the class doc) pushes back on him with the
+## impulse that would undo the overlap left (the other's mass times the parting speed asked), up to
 ## what his strength has left this tick (`left`); the ground under him takes it, so he is moved by
 ## J less his push and the other by the rest. J is added, as a force, to both men's compression.
 ## Returns whether they overlapped.
@@ -446,8 +451,8 @@ static func _stop_closing(c: Crowd, i: int, j: int) -> void:
 
 ## The deepest any standing man of `unit` stands inside the touching distance of another standing
 ## body of `units` (his own unit's included), in wu: 0 when no body overlaps his. For the state
-## dump. A man lying felled counts too, so a comrade standing on him, or one he is getting up
-## under, shows here.
+## dump. A man lying felled is under the press, not in it (see the class doc), so he is left out;
+## a man getting up under a comrade counts from the tick he stands.
 static func deepest_overlap(unit: Unit, units: Array) -> float:
 	var deepest: float = 0.0
 	var mine: PackedVector2Array = unit._sim_soldier_pos
@@ -468,13 +473,19 @@ static func deepest_overlap(unit: Unit, units: Array) -> float:
 		var box := Rect2(lo, hi - lo).grow(reach)
 		for b in range(u._sim_soldier_pos.size()):
 			var q: Vector2 = u._sim_soldier_pos[b]
-			if not box.has_point(q):
+			if not box.has_point(q) or _lies(u, b):
 				continue
 			for a in range(mine.size()):
 				if u == unit and a >= b:
 					break
+				if _lies(unit, a):
+					continue
 				var d: float = mine[a].distance_to(q)
 				if d < reach:
 					deepest = maxf(deepest, reach - d)
 	return deepest
 
+
+## Whether man `i` of `unit` lies felled.
+static func _lies(unit: Unit, i: int) -> bool:
+	return i < unit._sim_prone.size() and unit._sim_prone[i] > 0.0

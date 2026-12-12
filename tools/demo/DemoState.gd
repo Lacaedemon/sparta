@@ -501,7 +501,7 @@ static func unit_record(u: Node, order_mode_names: Dictionary, speed_scale: floa
 				u.get_tree().get_nodes_in_group("units") + u.get_tree().get_nodes_in_group("routers")) \
 				if u.is_inside_tree() else 0.0, 3)
 		rec["compression_max"] = round_to(compression_max(u._sim_compression), 1) \
-				if u._sim_compression.size() == u._sim_soldier_pos.size() else 0.0
+				if u._sim_compression.size() == u._sim_soldier_pos.size() else -1.0   # stale: unread
 		if full:
 			rec["soldiers_full"] = soldier_arrays(u)
 			rec["motion_ref"] = motion_ref(u)
