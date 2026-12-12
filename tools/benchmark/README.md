@@ -144,6 +144,31 @@ the recorded results):
 Re-run the pair (plus the scale sweep) whenever the thresholds, the per-soldier realism, or the
 reference hardware change, and update the design doc's recorded numbers.
 
+## Spawn staging
+
+A scenario must stage a battle, not an impossible state: no soldier body may overlap another at
+spawn, foe or friend, or the first ticks measure the bodies parting instead of a battle's cost.
+Set `SPARTA_BENCHMARK_OVERLAP_TICK=1` (battle tick to check; `SPARTA_BENCHMARK_WARMUP_TICKS=0`
+and a few `SPARTA_BENCHMARK_TICKS` make it a quick one-tick dump) and the runner counts the
+overlapping body pairs at that tick, split into foe pairs and friend pairs, and prints each
+close-tier block's footprint (`BodyOverlap.gd`; far-tier blocks hold no bodies and are listed
+without extents). Both counts must be 0 for `large-battle.json` and `cannae-scale.json`. The
+report carries them under `spawn_overlap`.
+
+```sh
+SPARTA_BENCHMARK_OVERLAP_TICK=1 SPARTA_BENCHMARK_WARMUP_TICKS=0 SPARTA_BENCHMARK_TICKS=3 \
+  tools/benchmark/run-benchmark.sh benchmarks/scenarios/large-battle.json
+```
+
+The report also carries `first_contact_tick`, the first battle tick any unit is fighting
+(-1 if none did). The contact the benchmark exists to measure must fall inside the run
+(`SPARTA_BENCHMARK_WARMUP_TICKS` + `SPARTA_BENCHMARK_TICKS`, 720 by default).
+
+The two scenarios stand each army's front ranks on a line (`front_on_line`), cavalry on the
+wings, infantry and spearmen between them, and the archers in a second line behind. The front
+gap is 100 world units: only team 1 advances, at walking pace, and the game's own 360 wu
+deployment gap would not close within the run (first contact near tick 956).
+
 ## Per-tick work counts (the before/after graph)
 
 Set `SPARTA_BENCHMARK_SERIES=<path>` (optionally with `SPARTA_BENCHMARK_LABEL`) and the runner
