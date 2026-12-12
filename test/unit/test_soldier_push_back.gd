@@ -10,6 +10,7 @@ const MASS := 1.0
 const ACCEL := 30.0       # a foot soldier's body acceleration, wu/s^2
 const STRENGTH := MASS * ACCEL
 const PACE := 45.0        # a foot soldier's walking speed, wu/s
+const RUN := 90.0         # a foot soldier's sprint (Unit.move_speed), wu/s
 const TICKS := 240
 ## What the solver's last pass may leave of an overlap in a press several men deep, wu (0.5 mm):
 ## its passes are a convergence count, so a deep press settles to within this, not to zero.
@@ -67,7 +68,7 @@ func _tick(men: Array, rocks: Array[Rect2] = []) -> SoldierPushBack.Crowd:
 		var v: Vector2 = m.vel.move_toward(m.drive, ACCEL * DELTA)
 		var held: bool = not rocks.is_empty() and not PathField.inside_any_rect(m.pos, rocks)
 		c.add(m.pos, m.pos + v * DELTA, v, MASS, R, m.strength, m.team, m.group, m.stops, held,
-				m.down, PACE, place)
+				m.down, PACE, place, ACCEL)
 	SoldierPushBack.settle(c, DELTA)
 	for k in range(men.size()):
 		men[k].pos = c.pos[k]
@@ -99,6 +100,41 @@ func test_a_man_walking_at_a_standing_comrade_stops_short_of_his_body() -> void:
 	assert_almost_eq(stander.pos.x, 30.0, 1e-4, "the man he stopped short of was never pushed")
 	assert_eq(most, 0.0, "a man who stops short of another presses on no one")
 	assert_almost_eq(walker.vel.x, 0.0, 1e-4, "he stands, not walking on into the man")
+
+
+## A man running flat out sheds speed at no more than his brake, so he needs RUN^2 / (2 ACCEL) wu
+## to pull up. Runs him at a comrade standing `gap` wu of room ahead (body edge to body edge);
+## returns the closest they came and the most compression on each.
+func _run_at(gap: float) -> Dictionary:
+	var runner := Man.new(Vector2(0, 0), Vector2(RUN, 0))
+	runner.vel = Vector2(RUN, 0)
+	var stander := Man.new(Vector2(TOUCH + gap, 0))
+	var men := [runner, stander]
+	var closest := INF
+	var pressed := [0.0, 0.0]
+	for _t in range(600):
+		var c := _tick(men)
+		closest = minf(closest, _closest(men))
+		for k in range(2):
+			pressed[k] = maxf(pressed[k], c.compression[k])
+	return {"closest": closest, "pressed": pressed, "runner": runner}
+
+
+## A comrade cut across a running man's path inside his stopping distance: he cannot stop short,
+## so he runs into him, as if shoved; their bodies never overlap, and the blow presses on both.
+func test_a_runner_blocked_inside_his_stopping_distance_collides() -> void:
+	var seen := _run_at(0.25 * RUN * RUN / (2.0 * ACCEL))
+	assert_gte(seen["closest"], TOUCH - SLACK, "their bodies never overlap")
+	assert_gt(seen["pressed"][0], 0.0, "the runner feels the blow")
+	assert_gt(seen["pressed"][1], 0.0, "and so does the man he runs into")
+
+
+## The same comrade standing beyond the runner's stopping distance: he pulls up short of him.
+func test_a_runner_blocked_beyond_his_stopping_distance_stops_short() -> void:
+	var seen := _run_at(1.5 * RUN * RUN / (2.0 * ACCEL))
+	assert_almost_eq(seen["closest"], TOUCH, 1e-3, "he pulls up at the man's body")
+	assert_eq(seen["pressed"], [0.0, 0.0], "pressing on no one")
+	assert_almost_eq(seen["runner"].vel.x, 0.0, 1e-4, "and stands")
 
 
 ## A body stops against a body: a man driven into another (he does not stop short) is held off

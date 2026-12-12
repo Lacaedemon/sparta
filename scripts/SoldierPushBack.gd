@@ -94,6 +94,9 @@ class Crowd:
 	## His way (wu) from where he stood to his own place when he stepped (Unit._sim_to_place):
 	## zero for a man with no place to go to.
 	var place := PackedVector2Array()
+	## The most speed (wu/s^2) he can shed braking (SoldierBodies.body_brake_accel_for): INF for a
+	## man who can always pull up short.
+	var brake := PackedFloat32Array()
 	## Per group: the distance two of its men touch at.
 	var group_touch := PackedFloat32Array()
 	## Per group: the block rects grown by its men's radius (Array[Rect2]); empty for no rock.
@@ -105,8 +108,10 @@ class Crowd:
 	## Add one man; returns his index.
 	func add(p_start: Vector2, p_pos: Vector2, p_vel: Vector2, p_mass: float, p_radius: float,
 			p_strength: float, p_team: int, p_group: int, p_stops: bool, p_holds: bool,
-			p_down: bool = false, p_pace: float = INF, p_place: Vector2 = Vector2.ZERO) -> int:
+			p_down: bool = false, p_pace: float = INF, p_place: Vector2 = Vector2.ZERO,
+			p_brake: float = INF) -> int:
 		pace.append(p_pace)
+		brake.append(p_brake)
 		place.append(p_place)
 		start.append(p_start)
 		pos.append(p_pos)
@@ -179,6 +184,7 @@ static func gather(bodies: Array[Unit]) -> Crowd:
 		var g: int = c.add_group(same_unit_touch(u), grown)
 		var mass: float = u.combat_profile()["mass"]
 		var strength: float = strength_of(u, mass)
+		var brake: float = SoldierBodies.body_brake_accel_for(u)
 		var stops: bool = u.state != Unit.State.ROUTING and not u.is_engaged()
 		var started: int = u._pos_at_step.size()
 		for i in range(n):
@@ -188,7 +194,8 @@ static func gather(bodies: Array[Unit]) -> Crowd:
 			var down: bool = i < u._sim_prone.size() and u._sim_prone[i] > 0.0
 			var holds: bool = rock and not PathField.inside_any_rect(p0, drawn)
 			var place: Vector2 = u._sim_to_place[i] if u._sim_to_place.size() == n else Vector2.ZERO
-			c.add(p0, p, v, mass, r, strength, u.team, g, stops, holds, down, u.walk_speed, place)
+			c.add(p0, p, v, mass, r, strength, u.team, g, stops, holds, down, u.walk_speed, place,
+					brake)
 	return c
 
 
@@ -230,6 +237,9 @@ static func settle(c: Crowd, delta: float) -> void:
 		# A man walking under his own steering may instead step aside at his walking pace (_give_way).
 		if c.stops[i] == 1 and own[i] > 0.0 and is_finite(c.pace[i]):
 			own[i] = maxf(own[i], c.pace[i] * delta)
+		# He reads what is in front of him out to where he could pull up at his speed (_brake_for).
+		if c.stops[i] == 1 and own[i] > 0.0:
+			own[i] += c.vel[i].length_squared() / (2.0 * c.brake[i])
 		longest = maxf(longest, own[i])
 	for g in range(c.group_touch.size()):
 		widest = maxf(widest, c.group_touch[g])
@@ -447,6 +457,7 @@ static func _stop_short(c: Crowd, pairs: PackedInt32Array, delta: float, grid: G
 	var want: PackedVector2Array = c.step.duplicate()   # each man's own step, before any stop
 	var cut := PackedByteArray()   # [k]: i stopped short of j; [k + 1]: j of i
 	cut.resize(pairs.size())
+	var rushing: PackedByteArray = _brake_for(c, pairs, delta)
 	# Stopping short of one comrade can slide a man along him into another, so the pairs are
 	# walked again while any man still had too much of his step; a pass per Gauss-Seidel round.
 	for round_count in range(maxi(1, iterations)):
@@ -459,12 +470,13 @@ static func _stop_short(c: Crowd, pairs: PackedInt32Array, delta: float, grid: G
 			# Two men coming at each other get by through the rule of the road (_give_way), not by
 			# sliding along each other: a man stopped short of one holds where he began the tick.
 			var meeting: bool = want[i].dot(want[j]) < 0.0
-			if c.stops[i] == 1 and c.step[i] != Vector2.ZERO and _stop(c, i, j):
+			if c.stops[i] == 1 and rushing[k] == 0 and c.step[i] != Vector2.ZERO and _stop(c, i, j):
 				cut[k] = 1
 				fired = true
 				if meeting:
 					c.pos[i] = c.start[i]
-			if c.stops[j] == 1 and c.step[j] != Vector2.ZERO and _stop(c, j, i):
+			if c.stops[j] == 1 and rushing[k + 1] == 0 and c.step[j] != Vector2.ZERO \
+					and _stop(c, j, i):
 				cut[k + 1] = 1
 				fired = true
 				if meeting:
@@ -476,6 +488,62 @@ static func _stop_short(c: Crowd, pairs: PackedInt32Array, delta: float, grid: G
 	_give_way(c, pairs, cut, want, delta, grid, look)
 	for i in range(c.pos.size()):
 		c.step[i] = c.pos[i] - c.start[i]
+
+
+## Each man of `c` who stops short brakes for the comrades ahead of him (`pairs`) as he reads them
+## at his speed: he can shed no more than his brake (Crowd.brake) of his speed toward a comrade in
+## a tick, so he holds that speed to what he can still shed in the room between their bodies, and
+## a man coming on faster than that brakes as hard as he can. A man already too fast to pull up in
+## that room, even braking hard from this tick (a body cut across his path inside his stopping
+## distance), cannot stop short of that comrade: he runs into him, and the bodies are held apart
+## as for a shove (_part), the blow pressing on both. Returns per pair entry ([k]: i of j, [k + 1]:
+## j of i) whether the man runs into the other.
+static func _brake_for(c: Crowd, pairs: PackedInt32Array, delta: float) -> PackedByteArray:
+	var rushing := PackedByteArray()
+	rushing.resize(pairs.size())
+	for k in range(0, pairs.size(), 2):
+		var i: int = pairs[k]
+		var j: int = pairs[k + 1]
+		if c.team[i] != c.team[j] or c.down[i] == 1 or c.down[j] == 1:
+			continue
+		for side in range(2):
+			var m: int = i if side == 0 else j
+			var o: int = j if side == 0 else i
+			if c.stops[m] == 0 or not is_finite(c.brake[m]) or c.brake[m] <= 0.0:
+				continue
+			var apart: Vector2 = c.start[m] - c.start[o]
+			var d: float = apart.length()
+			if d <= COINCIDENT:
+				continue
+			var n: Vector2 = apart / d   # from o toward m
+			var room: float = maxf(0.0, d - touch(c, m, o))
+			var speed: float = -c.vel[m].dot(n) - maxf(0.0, -c.vel[o].dot(n))   # his speed at o
+			if speed <= 0.0:
+				continue
+			# The most speed he sheds this tick: what his own drive put on this tick, which he takes
+			# back (it is no more than his brake), and his brake.
+			var shed: float = 2.0 * c.brake[m] * delta
+			if speed - shed > _pull_up(c.brake[m], delta, room):
+				rushing[k + side] = 1
+				continue
+			# He brakes now for the room he will have left after this tick's step.
+			var after: float = maxf(0.0, room - speed * delta)
+			var slow: float = clampf(speed - _pull_up(c.brake[m], delta, after), 0.0, shed)
+			# Braking sheds his speed along his own line of travel, never turns him aside.
+			var v_len: float = c.vel[m].length()
+			var into: float = -c.vel[m].dot(n) / v_len if v_len > 0.0 else 0.0
+			if slow > 0.0 and into > 0.0:
+				var off: Vector2 = c.vel[m] / v_len * minf(slow / into, v_len)
+				c.vel[m] -= off
+				c.pos[m] -= off * delta
+	return rushing
+
+
+## The most speed a man braking at `brake` can pull up from within `room`, braking a tick (`delta`)
+## at a time: the v whose ticks of braking, v - brake delta, v - 2 brake delta, ..., cover the room.
+static func _pull_up(brake: float, delta: float, room: float) -> float:
+	var half: float = 0.5 * brake * delta
+	return half + sqrt(half * half + 2.0 * brake * room)
 
 
 ## A man of `c` who stopped short of two comrades or more (`cut`) is wedged between them: sliding
