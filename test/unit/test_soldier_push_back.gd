@@ -379,7 +379,12 @@ func test_a_man_inside_the_drawn_rock_when_the_tick_began_is_left_alone() -> voi
 
 ## Runs `men` for `ticks` ticks. Returns the closest any two came, and for each man the number
 ## of times his sideways (y) step reversed while he and `other[k]` (an index into `men`, -1: none)
-## were blocking each other's way: nearer than two body widths, `other` still ahead of him.
+## met. They meet, read from the man's own heading (his drive) at the start of the tick, while the
+## other is ahead of him or beside him (not yet past: his body not wholly behind the man's along
+## that heading) and within his lane (his body overlaps the strip the man's body sweeps going on
+## along it: nearer across the heading than their bodies' touching distance), and they are closing
+## or level (the tick did not carry them apart). The meeting ends once the other is past him, out
+## of his lane, or they are separating.
 func _encounter(men: Array, other: Array, ticks: int, rocks: Array[Rect2] = []) -> Dictionary:
 	var closest := INF
 	var flips: Array[int] = []
@@ -388,18 +393,23 @@ func _encounter(men: Array, other: Array, ticks: int, rocks: Array[Rect2] = []) 
 		flips.append(0)
 		last.append(0.0)
 	for _t in range(ticks):
-		var before: Array[float] = []
+		var before: Array[Vector2] = []
+		var heading: Array[Vector2] = []
 		for m: Man in men:
-			before.append(m.pos.y)
+			before.append(m.pos)
+			heading.append(m.drive.normalized())
 		_tick(men, rocks)
 		closest = minf(closest, _closest(men))
 		for k in range(men.size()):
-			if other[k] < 0:
+			var o: int = other[k]
+			if o < 0 or heading[k] == Vector2.ZERO:
 				continue
-			var ahead: Vector2 = men[other[k]].pos - men[k].pos
-			var near: bool = ahead.length() < 2.0 * TOUCH and ahead.dot(men[k].drive) > 0.0
-			var dy: float = men[k].pos.y - before[k]
-			if not near or absf(dy) <= 1e-6:
+			var ahead: Vector2 = before[o] - before[k]
+			var past: bool = ahead.dot(heading[k]) <= -TOUCH
+			var in_lane: bool = absf(ahead.cross(heading[k])) < TOUCH
+			var apart: bool = men[o].pos.distance_to(men[k].pos) > ahead.length() + 1e-6
+			var dy: float = men[k].pos.y - before[k].y
+			if past or not in_lane or apart or absf(dy) <= 1e-6:
 				continue
 			if last[k] != 0.0 and signf(dy) != signf(last[k]):
 				flips[k] += 1
@@ -463,7 +473,8 @@ func test_a_man_boxed_in_holds_and_the_other_sidesteps() -> void:
 ## standing men of the rank ahead and go on through it; a rear-rank man (`rear`) walks along the
 ## row the other way to the head's old spot; the head has a comrade at his back. The head, farther
 ## from his place, is boxed by that comrade and the gap's post, so the rear man sidesteps out of
-## his way; the head gets through, and the rear man goes on to his place.
+## his way; the head gets through, and the rear man goes on to his place. Each man is given his
+## real place, as in the drill; no one's sideways step reverses while they meet (_encounter).
 func test_a_file_head_and_a_rear_rank_man_blocking_each_other_both_get_through() -> void:
 	var left_post := Man.new(Vector2(-TOUCH, 8.56))
 	var right_post := Man.new(Vector2(TOUCH, 8.56))
