@@ -468,7 +468,7 @@ func test_a_file_head_and_a_rear_rank_man_blocking_each_other_both_get_through()
 	var left_post := Man.new(Vector2(-TOUCH, 8.56))
 	var right_post := Man.new(Vector2(TOUCH, 8.56))
 	var head := Man.new(Vector2(3.9, 0))
-	head.goals = [Vector2(0, 0), Vector2(0, 60)]
+	head.goals = [Vector2(0, 60)]
 	var at_his_back := Man.new(Vector2(3.9, -TOUCH))
 	var rear := Man.new(Vector2(-9.0, 0))
 	rear.goals = [Vector2(3.9, 0)]

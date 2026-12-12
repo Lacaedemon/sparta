@@ -198,6 +198,9 @@ var _fought_uids: PackedInt32Array = PackedInt32Array()
 # the acceleration his own legs drive him with (max(accel, SoldierBodies.BODY_ACCEL_FLOOR)): at
 # the default of 1 he pushes back with the strength he walks with (SoldierPushBack).
 @export var push_back_accel_mult: float = SoldierPushBack.PUSH_BACK_ACCEL_MULT
+# How hard (wu/s^2) each man of this block brakes to pull up short of a body in his way; inside
+# the distance he needs to pull up he runs into it (SoldierPushBack.PULL_UP_ACCEL).
+@export var pull_up_accel: float = SoldierPushBack.PULL_UP_ACCEL
 # Effective melee reach, in world units (Battle sets it per weapon from reach_m;
 # the 26 default is the infantry/sword baseline). A unit counts as in melee
 # contact when the gap to its target closes within attack_range + both RADII, so a
@@ -13124,7 +13127,7 @@ func to_snapshot_dict() -> Dictionary:
 		"march_share_max_accel_mult": march_share_max_accel_mult,
 		"march_target_stop_grace_ticks": march_target_stop_grace_ticks,
 		"standoff_off_slot_pitches": standoff_off_slot_pitches,
-		"push_back_accel_mult": push_back_accel_mult,
+		"push_back_accel_mult": push_back_accel_mult, "pull_up_accel": pull_up_accel,
 		"attack_range": attack_range, "sight_range": sight_range,
 		"weapon_type_id": weapon_type_id, "shield_type_id": shield_type_id,
 		# The deployed weapon and the carried second one travel with the clone too: a
@@ -13396,6 +13399,7 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	standoff_off_slot_pitches = float(d.get("standoff_off_slot_pitches",
 			standoff_off_slot_pitches))
 	push_back_accel_mult = float(d.get("push_back_accel_mult", push_back_accel_mult))
+	pull_up_accel = float(d.get("pull_up_accel", pull_up_accel))
 	attack_range = float(d["attack_range"])
 	weapon_type_id = int(d["weapon_type_id"])
 	shield_type_id = int(d["shield_type_id"])
