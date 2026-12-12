@@ -10,12 +10,20 @@ extends RefCounted
 
 ## The dump's per-man flags (soldiers_full) that mark a man off his place by design.
 const OFF_PLACE_FLAGS: Array[String] = ["chasing", "riding_back", "pulling_up"]
+## The flags of a rider away from his troop on a chase: riding a runner down or riding back from
+## one. Each rides his own way, not a route the troop's slot assignment sends him on.
+const CHASE_FLAGS: Array[String] = ["chasing", "riding_back"]
 
 
 ## Per man of the dump's `soldiers_full` `full`, 1 when he is off his place by design (any of
 ## OFF_PLACE_FLAGS), else 0. A dump taken before a field existed reads none flagged by it.
 static func off_place(full: Dictionary) -> Array:
-	var flags: Array = OFF_PLACE_FLAGS.map(func(key: String) -> Array: return full.get(key, []))
+	return flagged(full, OFF_PLACE_FLAGS)
+
+
+## Per man of `full`, 1 when any of the dump's per-man flags `keys` marks him, else 0.
+static func flagged(full: Dictionary, keys: Array[String]) -> Array:
+	var flags: Array = keys.map(func(key: String) -> Array: return full.get(key, []))
 	var n: int = 0
 	for f in flags:
 		n = maxi(n, f.size())

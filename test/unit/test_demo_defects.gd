@@ -1412,6 +1412,25 @@ func test_a_single_file_walking_back_through_itself_fails_file_crossing_in_a_wid
 			"path_crossing, counting the whole block, cannot see it")
 
 
+func test_riders_away_on_a_chase_are_left_out_of_the_crossing_routes() -> void:
+	var grid: Array = _grid(6, 4, SPACING)
+	var snaps: Array = [_snapshot(0, grid, grid), _snapshot(30, _swap_corners(grid), grid),
+			_snapshot(60, grid, grid)]
+	var away: Array = []
+	for i in range(grid.size()):
+		away.append(1 if [0, 5, 18, 23].has(i) else 0)
+	# The four corner men ride off and back on a chase at the middle sample: one end of each
+	# interval sees them away, so neither interval reads their routes.
+	snaps[1]["units"][0]["soldiers_full"]["chasing"] = away
+	var result: Dictionary = DemoDefects.analyze(snaps)
+	assert_true(bool(_verdict(result, "path_crossing")["pass"]), "the chasers ride their own way")
+	assert_eq(float(_verdict(result, "path_crossing")["worst"]), 0.0, "and no man in place crossed")
+	snaps[1]["units"][0]["soldiers_full"].erase("chasing")
+	snaps[1]["units"][0]["soldiers_full"]["riding_back"] = away
+	assert_true(bool(_verdict(DemoDefects.analyze(snaps), "path_crossing")["pass"]),
+			"nor do riders riding back from one")
+
+
 func test_exemption_error_rejects_a_metric_the_analyzer_does_not_emit() -> void:
 	var entry: Dictionary = {"uids": [0], "reason": "a reason"}
 	assert_ne(DemoDefects.exemption_error("shape_residual", entry), "",

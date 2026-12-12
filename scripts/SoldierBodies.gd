@@ -1661,6 +1661,9 @@ static func formed_riders(unit: Unit, n: int, slots: PackedVector2Array) -> Pack
 	out.resize(n)
 	var any: bool = false
 	for i in range(n):
+		# couple clears a rider's riding_back once he stands in his place (come_back) before it
+		# calls this, so there the off-place test below already leaves him out; the test stays so
+		# this function keeps its own contract when called without come_back, as the tests do.
 		if SoldierPursuitStep.chasing(unit, i) or SoldierPursuitStep.riding_back(unit, i):
 			continue
 		if not SoldierPursuitStep.on_his_place(unit, i, slots):

@@ -451,6 +451,7 @@ static func analyze(snapshots: Array) -> Dictionary:
 					"nnd_min": [], "nnd_med": [], "facing_angle": [], "pos": [],
 					"edges": [], "follow_rms": [], "follow_far": [], "misslotted": [], "files": [], "deal": [], "pieces": [],
 					"misslot_judged": [], "walking": [], "following_men": [], "front_missing": [],
+					"on_chase": [],
 					"motion_ref": u["motion_ref"],
 				}
 			var s: Dictionary = series[uid]
@@ -467,6 +468,7 @@ static func analyze(snapshots: Array) -> Dictionary:
 			# Absent from transcripts dumped before the field existed: false there.
 			s["rally_halting"].append(bool(u.get("rally_halting", false)))
 			s["counts"].append(bodies.size())
+			s["on_chase"].append(DemoChasers.flagged(u["soldiers_full"], DemoChasers.CHASE_FLAGS))
 			s["formation"].append(String(u.get("formation", "")))
 			s["frontage"].append(int(u.get("frontage", 0)))
 			s["last_reshape_tick"].append(int(u.get("last_reshape_tick", -1)))
@@ -852,14 +854,24 @@ static func _unit_verdicts(uid: int, s: Dictionary) -> Array:
 			cross_run = 0   # renumbered by a casualty, or an exempt sample
 			file_cross_run = 0
 			continue
-		var crossed: int = crossing_indices(s["pos"][i - 1], s["pos"][i], min_travel).size()
-		var frac: float = float(crossed) / maxf(1.0, float(s["counts"][i]))
+		# A rider away on a chase at either end rides his own way, not a route the slot assignment
+		# sends him on, and his riding would swing the rigid fit the routes are read against (the
+		# 2018 demo, 300 to 520: a 40.8 degree fit off 23 chasers crossed two riders standing in
+		# their places). The routes are read off the rest (DemoChasers.CHASE_FLAGS).
+		var kept: Array = _off_chase(s, i)
+		var prev: Array = kept.map(func(k: int) -> Array: return s["pos"][i - 1][k])
+		var cur: Array = kept.map(func(k: int) -> Array: return s["pos"][i][k])
+		var crossed: int = crossing_indices(prev, cur, min_travel).size()
+		var frac: float = float(crossed) / maxf(1.0, float(kept.size()))
 		worst_cross = maxf(worst_cross, frac)
 		cross_run = cross_run + 1 if frac > CROSS_MAX_FRAC else 0
 		worst_cross_run = maxi(worst_cross_run, cross_run)
 		if judged_relations:
-			var file_frac: float = _worst_file_share(crossing_indices(s["pos"][i - 1], s["pos"][i],
-					min_travel, s["files"][i]), s["files"][i])
+			var files: Array = kept.map(func(k: int) -> int: return int(s["files"][i][k])) \
+					if s["files"][i] is Array and s["files"][i].size() == s["pos"][i].size() \
+					else s["files"][i]
+			var file_frac: float = _worst_file_share(crossing_indices(prev, cur, min_travel, files),
+					files)
 			worst_file_cross = maxf(worst_file_cross, file_frac)
 			file_cross_run = file_cross_run + 1 if file_frac > CROSS_MAX_FRAC else 0
 			worst_file_run = maxi(worst_file_run, file_cross_run)
@@ -869,6 +881,21 @@ static func _unit_verdicts(uid: int, s: Dictionary) -> Array:
 		out.append({"uid": uid, "metric": "file_crossing", "pass": worst_file_run < MIN_SUSTAIN,
 				"worst": worst_file_cross, "threshold": CROSS_MAX_FRAC})
 	return out
+
+
+## The men of series `s` away on a chase at neither sample `i - 1` nor `i` (DemoChasers.CHASE_FLAGS):
+## their indices, in order. Every man when the series carries no flags for either sample.
+static func _off_chase(s: Dictionary, i: int) -> Array:
+	var flags: Array = s.get("on_chase", [])
+	var before: Array = flags[i - 1] if flags.size() > i else []
+	var after: Array = flags[i] if flags.size() > i else []
+	var kept: Array = []
+	for k in range(int(s["counts"][i])):
+		var away: bool = (k < before.size() and int(before[k]) == 1) \
+				or (k < after.size() and int(after[k]) == 1)
+		if not away:
+			kept.append(k)
+	return kept
 
 
 ## The largest share of any one file's men among `crossed` (indices of men), `files` giving each
