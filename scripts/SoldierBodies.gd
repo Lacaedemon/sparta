@@ -1514,22 +1514,28 @@ static func couple(unit: Unit, delta: float) -> void:
 	unit._step_slots_for_couple_valid = false
 	if slots.size() != n:
 		return   # arrays mid-resize this tick; couple next tick when they realign
-	# A troop riding a rout down rider by rider stands where its riders are: `position` is read
-	# off them each tick, not carried on toward its target by its own chase (_move_to,
-	# _press_into) hundreds of wu ahead of them.
-	# TODO(#2018): while only some riders chase, the read-off still counts them, so a lone chaser
-	# moves the formed riders' grid and the turn hold and front anchor below are skipped.
-	if SoldierPursuitStep.is_pursuing(unit):
-		_read_pursuer_off_men(unit, n, slots, delta)
-		return
 	# An in-place turn (an about-face or quarter-turn, standalone or a rear move's TURN phase,
 	# from the order's response delay on) holds the men where they stand while the slots swing
 	# about `position`. A block with a short rear rank has its slot centroid off `position`,
 	# so that swing moves the slot centroid away from bodies nobody pushed. Measure the drift
 	# against the slots as they stood when the turn began, carried along with `position`, so
 	# the swing reads as nothing while a real push (a friendly shove) still moves the block.
+	var grid: PackedVector2Array = slots
 	if turning:
 		slots = unit.turn_start_slots(slots)
+	# A troop riding a rout down rider by rider. While every rider not riding a runner down stands
+	# in his place (formed_riders), those riders are the troop: the drift below is read off them
+	# alone, with the turn hold above and the front anchor below, so a rider who rides off does not
+	# carry their grid with him. While any of them is off his place -- riding back from a chase, or
+	# never on it -- no formed body stands to read, and the troop stands where its riders are:
+	# `position` is read off all of them (_read_pursuer_off_men), so neither its own chase (_move_to,
+	# _press_into) carries it far ahead of them nor the first rider to stop chasing sets it.
+	var formed := PackedByteArray()
+	if SoldierPursuitStep.is_pursuing(unit):
+		formed = formed_riders(unit, n, slots)
+		if formed.is_empty():
+			_read_pursuer_off_men(unit, n, grid, delta)
+			return
 	# position_anchor_indices narrows the contact-tier selection down to the live
 	# near-front ranks (Unit.ANCHOR_RANKS) once the unit has settled (see
 	# Unit.position_anchor_indices / _position_anchor_unstable) -- Square/Schiltron and any
@@ -1537,6 +1543,8 @@ static func couple(unit: Unit, delta: float) -> void:
 	# always used to be. Also anchors a merely-in-contact (not fighting) regiment on its real
 	# front-rank bodies, not the whole-block centroid -- see Unit._in_enemy_contact.
 	var indices: PackedInt32Array = unit.position_anchor_indices(n)
+	if not formed.is_empty():
+		indices = _only_formed(indices, formed)
 	# With no engaged front to anchor on, the drift is averaged over every body -- and while
 	# a reinforcement's newcomers are still walking in from behind, that average reads their
 	# approach as the whole regiment standing off its slots. Hold `position` for the arrival
@@ -1546,7 +1554,10 @@ static func couple(unit: Unit, delta: float) -> void:
 		unit._body_follow_vel = Vector2.ZERO
 		return
 	var drift: Vector2
-	if not indices.is_empty():
+	if not indices.is_empty() and not formed.is_empty():
+		# Each formed rider stands on his own place (formed_riders), so the front is read against those.
+		drift = _own_place_drift(unit, indices, slots)
+	elif not indices.is_empty():
 		drift = anchor_drift(unit, indices, slots)
 	else:
 		var body_centroid := Vector2.ZERO
@@ -1561,6 +1572,8 @@ static func couple(unit: Unit, delta: float) -> void:
 		var eps_sq: float = Unit.REFORM_SETTLE_EPS * Unit.REFORM_SETTLE_EPS
 		var walking: int = 0
 		for i in range(n):
+			if not formed.is_empty() and formed[i] == 0:
+				continue
 			if transit and unit._couple_transit[i] != 0:
 				if unit._sim_soldier_pos[i].distance_squared_to(slots[i]) > eps_sq:
 					walking += 1
@@ -1624,6 +1637,45 @@ static func _read_pursuer_off_men(unit: Unit, n: int, slots: PackedVector2Array,
 	drift /= float(n)
 	unit._body_follow_vel = drift / delta if delta > 0.0 else Vector2.ZERO
 	unit.position += drift
+
+
+## The formed body of a troop some of whose `n` riders ride a rout down: 1 for each rider of
+## `unit` not riding a runner (SoldierPursuitStep.chasing), when every one of them stands in his
+## place -- his place in `slots` under his own horse, within his body's radius
+## (Unit.soldier_body_radius) of him. Empty when any of them stands off his place, as a rider
+## riding back from a chase does until his horse stands on it, or when every rider chases.
+static func formed_riders(unit: Unit, n: int, slots: PackedVector2Array) -> PackedByteArray:
+	var out := PackedByteArray()
+	out.resize(n)
+	var reach: float = unit.soldier_body_radius()
+	var reach_sq: float = reach * reach
+	var any: bool = false
+	for i in range(n):
+		if SoldierPursuitStep.chasing(unit, i):
+			continue
+		if unit._sim_soldier_pos[i].distance_squared_to(slots[i]) > reach_sq:
+			return PackedByteArray()
+		out[i] = 1
+		any = true
+	return out if any else PackedByteArray()
+
+
+## How far the bodies `indices` (non-empty) stand off their own places in `slots`, on average.
+static func _own_place_drift(unit: Unit, indices: PackedInt32Array,
+		slots: PackedVector2Array) -> Vector2:
+	var sum := Vector2.ZERO
+	for i in indices:
+		sum += unit._sim_soldier_pos[i] - slots[i]
+	return sum / float(indices.size())
+
+
+## Those of `indices` whose rider is of the formed body `formed` (formed_riders).
+static func _only_formed(indices: PackedInt32Array, formed: PackedByteArray) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	for i in indices:
+		if formed[i] != 0:
+			out.push_back(i)
+	return out
 
 
 ## How far the bodies `indices` (a non-empty anchor selection, Unit.position_anchor_indices)
