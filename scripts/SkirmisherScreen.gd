@@ -63,7 +63,10 @@ static func directives(group: Array, all_units: Array, axis: Vector2, out: Dicti
 		var lateral: float = u.position.dot(perp)
 		var unit_station: float = maxf(station, u.skirmish_kite_distance)
 		var unit_trigger: float = maxf(trigger, u.skirmish_kite_distance)
-		if _enemy_within(u, all_units, unit_trigger):
+		# A screen whose men already stand in a foe's weapon reach has been closed on, however far
+		# apart the two blocks' centres still stand (a loose, deep screen's front can meet a line
+		# long before its centre comes within the trigger).
+		if u._in_enemy_contact or _enemy_within(u, all_units, unit_trigger):
 			# Reconstructed from the (axis, perp) basis like Subcommander's hold-line point:
 			# the line's depth minus the rally offset, at the nearest gap between blocks
 			# instead of the unit's own lateral -- which is what puts the path through one.

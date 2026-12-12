@@ -78,7 +78,8 @@ const EXCLUDED := {
 	"_contact_routed": CACHE,   # likewise, set by ManContact.mark as the units begin to act
 	"_holds_rout": CACHE,   # likewise
 	"_met": CACHE,   # likewise
-	"_in_reach_frame": CACHE,   # the frame ManContact.mark filled the four above
+	"_touched": CACHE,   # likewise, the body-to-body subset of _met
+	"_in_reach_frame": CACHE,   # the frame ManContact.mark filled the five above
 	"_pos_at_step": CACHE,   # refilled by BodyStep.begin each tick, read only while the bodies step
 	"_position_at_step": CACHE,   # likewise, the unit's position when the step began
 	"_struck_men": CACHE,   # the men the melee pass struck with this tick (_struck_frame)

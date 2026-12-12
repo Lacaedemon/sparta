@@ -53,6 +53,13 @@ const DETECTED_NOT_PERCEIVED_POS := WATCHER_POS \
 ## that compare against contact assert the premise.
 const HIDDEN_ENEMY_FACING := [0, -1]
 const HIDDEN_ENEMY_COUNT := 16
+## Where the archer tests stage their target: the 16-man enemy facing away, 156 wu from the
+## archers' centre. Inside the archers' missile_range (160 wu) and Unit.DETECTION_RANGE, outside
+## SHRUNK_SIGHT, and far enough that no infantryman stands within his spear's reach (26 wu) of an
+## archer: the nearest pair stands 31 wu apart. At DETECTED_NOT_PERCEIVED_POS the nearest archer
+## stood 3 wu from a full block's men and 11 wu from the 16 men's, and at 150 wu 25.6 wu from
+## them: within reach, so the two fought whatever fog allowed, the fight being decided off the men.
+const ARCHER_TARGET_POS := WATCHER_POS - Vector2(0.0, 156.0)
 
 
 func after_each() -> void:
@@ -443,7 +450,8 @@ func test_idle_ranged_ai_unit_does_not_fire_on_a_detected_but_unperceived_enemy(
 	var battle: Node = load("res://scenes/Battle.tscn").instantiate()
 	battle.scenario = [
 		{"team": 1, "type": "Archers", "x": WATCHER_POS.x, "y": WATCHER_POS.y},
-		{"team": 0, "type": "Infantry", "x": DETECTED_NOT_PERCEIVED_POS.x, "y": DETECTED_NOT_PERCEIVED_POS.y},
+		{"team": 0, "type": "Infantry", "x": ARCHER_TARGET_POS.x, "y": ARCHER_TARGET_POS.y,
+				"facing": HIDDEN_ENEMY_FACING, "count": HIDDEN_ENEMY_COUNT},
 	]
 	add_child_autofree(battle)
 	var watcher: Unit = _team_units(1)[0]
@@ -526,7 +534,8 @@ func test_idle_ranged_ai_unit_still_fires_on_a_detected_enemy_when_fog_is_off() 
 	var battle: Node = load("res://scenes/Battle.tscn").instantiate()
 	battle.scenario = [
 		{"team": 1, "type": "Archers", "x": WATCHER_POS.x, "y": WATCHER_POS.y},
-		{"team": 0, "type": "Infantry", "x": DETECTED_NOT_PERCEIVED_POS.x, "y": DETECTED_NOT_PERCEIVED_POS.y},
+		{"team": 0, "type": "Infantry", "x": ARCHER_TARGET_POS.x, "y": ARCHER_TARGET_POS.y,
+				"facing": HIDDEN_ENEMY_FACING, "count": HIDDEN_ENEMY_COUNT},
 	]
 	add_child_autofree(battle)
 	var watcher: Unit = _team_units(1)[0]
@@ -635,12 +644,17 @@ func test_idle_player_ranged_unit_does_not_fire_on_a_detected_but_unperceived_en
 	var battle: Node = load("res://scenes/Battle.tscn").instantiate()
 	battle.scenario = [
 		{"team": 0, "type": "Archers", "x": WATCHER_POS.x, "y": WATCHER_POS.y},
-		{"team": 1, "type": "Infantry", "x": DETECTED_NOT_PERCEIVED_POS.x, "y": DETECTED_NOT_PERCEIVED_POS.y},
+		{"team": 1, "type": "Infantry", "x": ARCHER_TARGET_POS.x, "y": ARCHER_TARGET_POS.y,
+				"facing": HIDDEN_ENEMY_FACING, "count": HIDDEN_ENEMY_COUNT},
 	]
 	add_child_autofree(battle)
 	var watcher: Unit = _team_units(0)[0]
 	var enemy: Unit = _team_units(1)[0]
 	watcher.sight_range = SHRUNK_SIGHT   # before the first physics tick -- see the team-1 test above
+	# The enemy is team 1's, which the AI general moves: seeing the archers, it closes on them
+	# and by tick 70 its men stand within a spear's reach of theirs, where the archers fight
+	# whatever fog hides. Blinding it too keeps it where it was staged.
+	enemy.sight_range = SHRUNK_SIGHT
 	assert_false(battle.ai_team_perceives(0, enemy),
 		"sanity check on the staged distances: team 0 does not perceive this enemy")
 	assert_lt(watcher.position.distance_to(enemy.position), watcher.missile_range,
@@ -667,7 +681,8 @@ func test_idle_player_ranged_unit_still_fires_on_a_detected_enemy_when_fog_is_of
 	var battle: Node = load("res://scenes/Battle.tscn").instantiate()
 	battle.scenario = [
 		{"team": 0, "type": "Archers", "x": WATCHER_POS.x, "y": WATCHER_POS.y},
-		{"team": 1, "type": "Infantry", "x": DETECTED_NOT_PERCEIVED_POS.x, "y": DETECTED_NOT_PERCEIVED_POS.y},
+		{"team": 1, "type": "Infantry", "x": ARCHER_TARGET_POS.x, "y": ARCHER_TARGET_POS.y,
+				"facing": HIDDEN_ENEMY_FACING, "count": HIDDEN_ENEMY_COUNT},
 	]
 	add_child_autofree(battle)
 	var watcher: Unit = _team_units(0)[0]
@@ -2028,8 +2043,8 @@ func test_distributed_attack_does_not_assign_a_hidden_enemy_to_another_ordered_u
 				"y": FARTHER_VISIBLE_POS.y},   # visible, farther from the click
 	]
 	add_child_autofree(battle)
-	while battle.current_tick() < 1:
-		await get_tree().physics_frame
+	# Told apart by their spawn positions, so read before the first tick: the blocks stand
+	# with men in reach of each other, fight from tick 1, and have moved by then.
 
 	var attacker1: Unit = null
 	var attacker2: Unit = null
@@ -2058,6 +2073,8 @@ func test_distributed_attack_does_not_assign_a_hidden_enemy_to_another_ordered_u
 	assert_not_null(hidden_enemy, "sanity: the hidden enemy spawned at DETECTED_NOT_PERCEIVED_POS")
 	assert_not_null(visible_enemy, "sanity: the visible enemy spawned at FARTHER_VISIBLE_POS")
 
+	while battle.current_tick() < 1:
+		await get_tree().physics_frame
 	attacker1.sight_range = SHRUNK_SIGHT
 	attacker2.sight_range = SHRUNK_SIGHT
 	spotter.sight_range = SPOTTER_SIGHT
@@ -2106,8 +2123,8 @@ func test_distributed_attack_still_assigns_the_nearest_enemy_when_fog_is_off() -
 		{"team": 1, "type": "Infantry", "x": FARTHER_VISIBLE_POS.x, "y": FARTHER_VISIBLE_POS.y},
 	]
 	add_child_autofree(battle)
-	while battle.current_tick() < 1:
-		await get_tree().physics_frame
+	# Told apart by their spawn positions, so read before the first tick: the blocks stand
+	# with men in reach of each other, fight from tick 1, and have moved by then.
 
 	var attacker1: Unit = null
 	var attacker2: Unit = null
@@ -2123,6 +2140,8 @@ func test_distributed_attack_still_assigns_the_nearest_enemy_when_fog_is_off() -
 			clicked_target = u
 		elif is_equal_approx(u.position.y, DETECTED_NOT_PERCEIVED_POS.y):
 			nearer_enemy = u
+	while battle.current_tick() < 1:
+		await get_tree().physics_frame
 	attacker1.sight_range = SHRUNK_SIGHT   # irrelevant with fog off; set for parity
 	attacker2.sight_range = SHRUNK_SIGHT
 

@@ -3,13 +3,12 @@ extends RefCounted
 ## Which men stand in a foe's reach as the units begin to act. Each close-tier man of every unit is
 ## marked (Unit._sim_in_reach) when a living foe man stands within the longer of their two weapons'
 ## reach of him, centre to centre (Unit.soldier_reach), or their bodies touch: he can strike the foe,
-## or the foe him. A formed unit's men read routed foe men only (ManReach.foes_of), and a routed
-## man who only runs marks no one (ManReach.file). Battle runs it once a
-## tick, before any unit acts, on the men where the last tick left them, so no answer hangs on which
-## unit acts first, and only while some unit routs: only a pair with a routing side is read off the
-## men. A routing unit is in contact while one of its men is marked, and a formed unit while one is
-## marked by a routing foe (Unit._refresh_enemy_contact); a routing unit cannot rally while a man of
-## a regiment that is not routing stands in reach of one of its men (Unit._can_rally). The marks
+## or the foe him. Every man reads every foe man (ManReach.foes_of), routed or formed, but a routed
+## man who only runs marks no one (ManReach.file). Battle runs it once a tick, before any unit acts,
+## on the men where the last tick left them, so no answer hangs on which unit acts first. A unit is
+## in contact while one of its men is marked (Unit._refresh_enemy_contact); a routing unit cannot
+## rally while a man of a regiment that is not routing stands in reach of one of its men
+## (Unit._can_rally). The marks
 ## carry the physics frame they were filled on (Unit._in_reach_frame), and a reader takes them on
 ## that frame only: on any other it measures between the regiments (Unit.reads_men_this_frame).
 
@@ -32,6 +31,7 @@ static func mark(units: Array) -> void:
 		u._contact_routed = u.state == Unit.State.ROUTING
 		u._holds_rout = false
 		u._met = {}
+		u._touched = {}
 		u._in_reach_frame = frame
 		if u.state != Unit.State.DEAD and u.tier != FormationTier.FAR \
 				and not u._sim_soldier_pos.is_empty():

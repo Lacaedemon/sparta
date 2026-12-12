@@ -96,6 +96,12 @@ func _team1_units(battle: Node) -> Array:
 ## at tick 61 on every one of 16 runs. y=515 sits mid-band; the behaviour is identical from
 ## about y=495 to y=535 and reverts to the old race by y=480.
 ##
+## The ally and its token foe stand at x=940, not nearer the ward. The fight is decided off the
+## men (Unit.in_melee_contact), so at x=900 the ally's riders stood within reach of the ward's
+## foe's end file the tick the token died, and the ally fought that foe on its own: never free,
+## it never took the directive. At x=940 it is free from the token's death (tick 163) and takes
+## the SUPPORT order at tick 181, still within SUPPORT_CALL_RANGE of the ward.
+##
 ## See also demos/inputs/subcommander-mutual-support.json, the website demo built on this same
 ## scenario shape.
 func _spawn_support_scenario() -> Node:
@@ -110,11 +116,11 @@ func _spawn_support_scenario() -> Node:
 	battle.scenario = [
 		{"team": 0, "type": "Infantry", "x": 750, "y": 515,
 			"formation": Unit.FORMATION_TIGHT},                             # ward's foe: in contact
-		{"team": 0, "type": "Infantry", "x": 900, "y": 480, "count": 1,
+		{"team": 0, "type": "Infantry", "x": 940, "y": 480, "count": 1,
 			"formation": Unit.FORMATION_TIGHT},                             # ally's foe: dies fast
 		{"team": 1, "type": "Infantry", "x": 750, "y": 550,
 			"formation": Unit.FORMATION_TIGHT},                             # `ward`: fighting from tick 0
-		{"team": 1, "type": "Cavalry", "x": 900, "y": 550, "count": 10,
+		{"team": 1, "type": "Cavalry", "x": 940, "y": 550, "count": 10,
 			"formation": Unit.FORMATION_TIGHT},                             # `ally`: shallow so the token foe is in spatha reach
 	]
 	add_child_autofree(battle)

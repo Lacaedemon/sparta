@@ -62,9 +62,10 @@ static func enemy_in_range(u: Unit, range_units: float) -> bool:
 		Callable(u, "fresh_pick_allowed"), range_units <= 0.0) != null
 
 
-## A live, non-routing enemy is within melee contact distance: u's attack_range plus both
-## units' radii, plus MeleeFrontLine.contact_extension for blocks in frontal or side contact. Distinct
-## from enemy_in_range -- contact is a fixed geometric distance, not a caller-chosen radius.
+## A live, non-routing enemy is in melee contact, read as the fight decision reads it
+## (Unit.in_melee_contact): off the men while both units have men to read, else within u's
+## attack_range plus both units' radii, plus MeleeFrontLine.contact_extension for blocks in
+## frontal or side contact. Distinct from enemy_in_range -- contact is not a caller-chosen radius.
 static func contact_made(u: Unit) -> bool:
 	for o in u.get_tree().get_nodes_in_group("units"):
 		var other: Unit = o as Unit
@@ -74,8 +75,7 @@ static func contact_made(u: Unit) -> bool:
 			continue
 		var contact: float = u.attack_range + Unit.RADIUS + other.RADIUS
 		# OPTIMIZATION: Use distance_squared_to instead of distance_to to avoid expensive sqrt
-		if MeleeFrontLine.within_contact(u, other, contact,
-				u.position.distance_squared_to(other.position)):
+		if u.in_melee_contact(other, contact, u.position.distance_squared_to(other.position)):
 			return true
 	return false
 
@@ -108,7 +108,7 @@ static func ticks_elapsed(order: Order, ticks: float) -> bool:
 ## A live, non-routing enemy currently stands in u's flank/rear arc (the same dot-product
 ## geometry UnitCombat.flank_multiplier strikes with) within `range_units` of u.
 ## range_units <= 0 falls back to melee contact, tested exactly as contact_made tests it
-## (MeleeFrontLine.within_contact), so the two guards agree on which enemies are in contact.
+## (Unit.in_melee_contact), so the two guards agree on which enemies are in contact.
 ## A unit in the anti-cavalry square has no exploitable flank (flank_multiplier always reads
 ## frontal for it), so it can never be FLANKED.
 static func flanked(u: Unit, range_units: float) -> bool:
@@ -124,7 +124,7 @@ static func flanked(u: Unit, range_units: float) -> bool:
 			continue
 		# OPTIMIZATION: Use distance_squared_to instead of distance_to to avoid expensive sqrt
 		var d_sq: float = u.position.distance_squared_to(other.position)
-		if d_sq > radius * radius and not (contact and MeleeFrontLine.within_contact(u, other,
+		if d_sq > radius * radius and not (contact and u.in_melee_contact(other,
 				u.attack_range + Unit.RADIUS + other.RADIUS, d_sq)):
 			continue
 		if UnitCombat.flank_multiplier(u, other) > 1.0:

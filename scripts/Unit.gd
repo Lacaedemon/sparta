@@ -1390,9 +1390,7 @@ var under_fire_morale_floor: float = UnitMorale.UNDER_FIRE_MORALE_FLOOR
 var _under_fire_can_reply: bool = false
 # Recomputed every tick by _refresh_enemy_contact() -- from _think for a unit that thinks,
 # and from the rout branch of _physics_process for a router, which never runs _think -- and
-# true while the two sides are in contact (ManContact: a routing unit's men against any foe man, a
-# formed unit's against a routing foe's; two formed units still by the regiments, see the TODO at
-# _refresh_enemy_contact) --
+# true while one of its men stands in reach of a foe man (ManContact) --
 # PURE PROXIMITY, independent of order_mode/state
 # (unlike is_engaged(), which only goes true once this unit itself decides to fight).
 # Feeds the soldier-level contact-collision gate (Unit.contact_soldier_indices /
@@ -1953,8 +1951,12 @@ var _contact_routed: bool = false
 var _holds_rout: bool = false
 # The foe units (by instance id) whose men stood in reach of a man of this unit as the units began
 # to act this tick (set by ManContact.mark, read on _in_reach_frame only), so a pair is read off its
-# own men alone (_men_meet_rout).
+# own men alone (_men_meet).
 var _met: Dictionary = {}
+# The foe units (by instance id) one of whose men's bodies touched a man of this unit's as the units
+# began to act this tick (set by ManContact.mark, read on _in_reach_frame only): the press into a
+# melee stops there (_men_touch).
+var _touched: Dictionary = {}
 # The men the unit's melee pass struck with (UnitCombat.strike) on the physics frame
 # _struck_frame, so the pursuit's pass that tick (SoldierPursuitStrike) gives none a second blow.
 var _struck_men: PackedInt32Array = PackedInt32Array()
@@ -3276,7 +3278,7 @@ func _enemy_is_perceived(enemy: Unit) -> bool:
 ## caller list) for how each of those three sites fits in.
 func fresh_pick_allowed(candidate: Unit) -> bool:
 	var contact_dist: float = UnitTargeting.melee_contact_distance(attack_range, RADIUS, candidate)
-	var in_contact: bool = MeleeFrontLine.within_contact(self, candidate, contact_dist,
+	var in_contact: bool = in_melee_contact(candidate, contact_dist,
 			position.distance_squared_to(candidate.position),
 			UnitTargeting.melee_contact_attacker_radius(RADIUS, candidate))
 	return in_contact or _enemy_is_perceived(candidate)
@@ -3284,37 +3286,29 @@ func fresh_pick_allowed(candidate: Unit) -> bool:
 
 ## Recompute _in_enemy_contact from scratch: true while one of this unit's men stood in reach of a
 ## foe man as the units began to act (ManContact.mark: a foe within the longer of the two men's
-## weapon reach, or touching) -- any foe for a routing unit, a routing foe for a formed one. Run
+## weapon reach, or touching), routed or formed, this unit routing or not. Run
 ## every tick by _think() and, for a router (which never runs _think), by the rout branch of
 ## _physics_process -- contact is a
-## physical fact, so a router whose men are still pressed against an enemy keeps colliding with
+## physical fact, so a unit whose men are still pressed against an enemy's keeps colliding with
 ## it, and one whose men have all got clear stops, wherever the two regiments' centres stand.
 ##
-## Read off the men where one side of the pair was routing as the units began to act
-## (_contact_routed, set by ManContact.mark); TODO(#2023): a pair of two formed units is still
-## measured between the regiments. So is a pair where either side has no men (a far-tier block),
-## and every pair on a frame the marks were not filled (reads_men_this_frame).
+## A pair where either side has no men (a far-tier block), and every pair on a frame the marks were
+## not filled (reads_men_this_frame), is measured between the regiments instead: the pair's melee
+## contact range plus MeleeFrontLine.contact_extension.
 ## TODO(#1996): a routing unit is held in contact by one man of a foe regiment that is not routing,
 ## standing in reach of one of its men, by the regiment's state rather than by what he does.
-## The regiments' range is the pair's melee contact range plus MeleeFrontLine.contact_extension.
 func _refresh_enemy_contact() -> void:
-	var fresh: bool = reads_men_this_frame()
-	if fresh:
-		var bits: int = ManContact.ROUTED_IN_REACH | ManContact.HELD if _contact_routed \
-				else ManContact.ROUTED_IN_REACH
-		_in_enemy_contact = _men_in_reach(bits)
-		if _in_enemy_contact:
-			return
-	else:
-		_in_enemy_contact = false
+	_in_enemy_contact = reads_men_this_frame() \
+			and _men_in_reach(ManContact.ROUTED_IN_REACH | ManContact.HELD)
+	if _in_enemy_contact:
+		return
 	var contact_candidates: Array = get_tree().get_nodes_in_group("units")
 	contact_candidates.append_array(get_tree().get_nodes_in_group("routers"))
 	# The regiment-scale contact broadphase: every pair this scan measures between the regiments,
 	# whether or not the early break below cuts it short (counted at the break, not the loop bound).
 	var contact_checks: int = 0
 	for u in contact_candidates:
-		if u is Unit and u.team != team and u.state != State.DEAD and (_no_men_between(u)
-				or not (_contact_routed or u._contact_routed)):
+		if u is Unit and u.team != team and u.state != State.DEAD and _no_men_between(u):
 			contact_checks += 1
 			var c_dist: float = maxf(attack_range, u.attack_range) + RADIUS + u.RADIUS
 			var dist_sq: float = position.distance_squared_to(u.position)
@@ -3339,10 +3333,37 @@ func _men_in_reach(bits: int) -> bool:
 ## frame only, so the answer is the same whichever of the two acts first, and no third unit's men
 ## decide it.
 func _men_meet_rout(other: Unit) -> bool:
-	if not (_contact_routed or other._contact_routed) \
-			or not reads_men_this_frame() or not other.reads_men_this_frame():
+	return (_contact_routed or other._contact_routed) and _men_meet(other)
+
+
+## Whether a man of this unit and a man of `other` stood within the longer of their two weapons'
+## reach of each other, or touched, as the units began to act this tick (_met, either way round),
+## read off the marks ManContact.mark filled this frame only: the same answer whichever of the two
+## acts first, and no third unit's men decide it.
+func _men_meet(other: Unit) -> bool:
+	if not reads_men_this_frame() or not other.reads_men_this_frame():
 		return false
 	return _met.has(other.get_instance_id()) or other._met.has(get_instance_id())
+
+
+## Whether a man of this unit and a man of `other` stand body to body (_touched, either way round),
+## read off the marks ManContact.mark filled this frame only, false when either unit has none.
+func _men_touch(other: Unit) -> bool:
+	if not reads_men_this_frame() or not other.reads_men_this_frame():
+		return false
+	return _touched.has(other.get_instance_id()) or other._touched.has(get_instance_id())
+
+
+## Whether this unit is in melee contact with `other` for the decision to fight it:while both have
+## men to read (_no_men_between), exactly when one of its men and one of other's stood in reach of
+## each other as the units began to act (_men_meet), wherever the two regiments' centres stand; for
+## a pair with no men to read, when the regiments stand within `base` plus
+## MeleeFrontLine.contact_extension (`dist_sq` their squared distance, `ra` this unit's radius in
+## that extension).
+func in_melee_contact(other: Unit, base: float, dist_sq: float, ra: float = RADIUS) -> bool:
+	if not _no_men_between(other):
+		return _men_meet(other)
+	return MeleeFrontLine.within_contact(self, other, base, dist_sq, ra)
 
 
 ## Whether ManContact.mark filled this unit's reach marks on this physics frame, so they may be read;
@@ -3597,7 +3618,11 @@ func _think(delta: float) -> void:
 		enemy = UnitTargeting.current_target(self, Callable(self, "fresh_pick_allowed"))
 	if enemy != null:
 		var dist_sq: float = position.distance_squared_to(enemy.position)
-		# Melee contact distance: for two standing lines facing each other, the
+		# Melee contact is read off the men while both sides have men to read (in_melee_contact):
+		# a man of each within the longer of their two weapons' reach of the other, wherever the
+		# two regiments' centres stand, so a deep block whose front ranks meet the foe's fights
+		# there rather than walking its men through his. A pair with no men to read keeps the
+		# regiments' range below. Melee contact distance: for two standing lines facing each other, the
 		# engagement footprint spans weapon reach plus both formation radii. Against a
 		# fleeing target (ROUTING), the pursuer must reach weapon reach against the
 		# nearest fleeing bodies (attack_range + enemy.RADIUS) so soldiers can actually
@@ -3607,7 +3632,7 @@ func _think(delta: float) -> void:
 		# rank (MeleeFrontLine.contact_extension); a router's flank or rear is met centre to
 		# centre, since the side contact leaves a routing defender out.
 		var contact_dist: float = UnitTargeting.melee_contact_distance(attack_range, RADIUS, enemy)
-		var in_contact: bool = MeleeFrontLine.within_contact(self, enemy, contact_dist, dist_sq,
+		var in_contact: bool = in_melee_contact(enemy, contact_dist, dist_sq,
 				UnitTargeting.melee_contact_attacker_radius(RADIUS, enemy))
 		# Chase: relentless pursuit. Everywhere else in this branch gates fighting/closing
 		# on "target_enemy != null or not has_move_target" (an explicit attack order, or no
@@ -3767,8 +3792,12 @@ func _think(delta: float) -> void:
 			# press; ranged units don't melee-press at all. While still turning in place to
 			# bring the front to bear, hold position — the men turn where they stand, so the
 			# press waits until the turn fully finishes.
+			# The press ends where the bodies meet: once a man of this unit stands body to body with
+			# a man of the foe's (_men_touch), the lines are closed and the bodies hold the contact;
+			# pressing on would drive the foe's men back however deep its block stands.
 			if _engage_turn_target == Vector2.ZERO and not is_ranged \
-					and order_mode != ORDER_HOLD and order_mode != ORDER_BRACE:
+					and order_mode != ORDER_HOLD and order_mode != ORDER_BRACE \
+					and not _men_touch(enemy):
 				_press_into(contact_point(enemy), delta, enemy.state == State.ROUTING)
 			return
 		elif target_enemy != null or (chasing and not in_contact and _enemy_is_perceived(enemy)):
@@ -4067,7 +4096,7 @@ func _support_tick(delta: float) -> void:
 	if threat != null:
 		var dist_sq: float = position.distance_squared_to(threat.position)
 		var contact_dist: float = attack_range + RADIUS + threat.RADIUS
-		var in_contact: bool = MeleeFrontLine.within_contact(self, threat, contact_dist, dist_sq)
+		var in_contact: bool = in_melee_contact(threat, contact_dist, dist_sq)
 		if in_contact:
 			state = State.FIGHTING
 			if _face_for_action(contact_point(threat), delta, threat) and _attack_cd <= 0.0:
@@ -4194,7 +4223,7 @@ func _pursuit_stance() -> bool:
 ## the leftover's length is the remaining (tangential) fraction, 0..1.
 ## Measured between the regiments (`maxf` of both reaches + both RADII +
 ## MeleeFrontLine.contact_extension, tested through MeleeFrontLine.within_contact), the range
-## _refresh_enemy_contact keeps for a pair of two formed units and for a pair with no men to read.
+## _refresh_enemy_contact keeps for a pair with no men to read.
 func _yield_step_away_from_contact(dir: Vector2) -> Vector2:
 	if not is_inside_tree():
 		return dir
@@ -4583,9 +4612,10 @@ func _face(point: Vector2) -> void:
 var _adjacent_engaged_cache: Array[Unit] = []
 var _adjacent_engaged_cache_frame: int = -1
 
-## Distinct enemy Unit instances currently within melee contact range of this regiment --
+## Distinct enemy Unit instances currently in melee contact with this regiment --
 ## i.e. close enough for genuine simultaneous engagement, not merely detected at long range.
-## "Contact range" is melee reach plus both bodies' collision radii
+## Read off the men as the fight decision reads them (in_melee_contact); for a pair with no men
+## to read, "contact range" is melee reach plus both bodies' collision radii
 ## (maxf(attack_range, other.attack_range) + RADIUS + other.RADIUS, plus
 ## MeleeFrontLine.contact_extension for a pair in frontal or side contact), the symmetric form of
 ## the reach-plus-radii rule the other contact checks in this file use, rather than inventing
@@ -4611,8 +4641,7 @@ func _adjacent_engaged_enemy_units() -> Array[Unit]:
 		if other.team == team:
 			continue
 		var contact: float = maxf(attack_range, other.attack_range) + RADIUS + other.RADIUS
-		if MeleeFrontLine.within_contact(self, other, contact,
-				position.distance_squared_to(other.position)):
+		if in_melee_contact(other, contact, position.distance_squared_to(other.position)):
 			out.append(other)
 	_adjacent_engaged_cache = out
 	_adjacent_engaged_cache_frame = frame

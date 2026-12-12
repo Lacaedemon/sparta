@@ -1,29 +1,32 @@
 {
-  "_comment": "Two identical Spearmen lines face an identical cavalry charge. The right line (uid 1) is ordered to Brace early and settles well before contact; the left line (uid 0) is left at the no-order default, which holds formation rather than auto-advancing. Both lines therefore wait in place. The left-hand cavalry spawns 30 wu closer (y=770 vs 800) so its charge lands inside the 240-frame / 480-tick window -- with equal spawn depth the left pair only meets around tick 520, past the cutoff this clip keeps so a charging regiment does not outrun its own contact resistance and punch through the braced line. Demonstrates the graded soldier_brace() formula: on impact the unbraced line is shoved forward into the melee (its own rear is -y), while the braced line holds near where it stood. World coordinates; physics ticks (60/s).",
+  "_comment": "Two identical Spearmen lines face an identical cavalry charge. The right line (uid 1) is ordered to Brace early and settles well before contact; the left line (uid 0) is left at the no-order default, which holds formation rather than auto-advancing. Both lines therefore wait in place. The cavalry blocks are deep (40 riders, 7 files at a 120 wu rank pitch, about 600 wu front to back), so they spawn with their front ranks about 250 wu clear of the spears, and all_teams_control hands them an attack order each: a block this deep never sights a foe whose centre stands outside its 190 wu detection range, however close its front rank. The left-hand cavalry spawns 30 wu closer (y=970 vs 1000), so its riders reach the spears' reach first (about tick 340, the right pair about tick 400). Each side fights from the tick a man of each stands within the longer weapon's reach of a foe man, wherever the deep blocks' centres stand; the riders stop at the spear points rather than walking through. Demonstrates the graded soldier_brace() formula: on impact the unbraced line is shoved forward into the melee (its own rear is -y), while the braced line holds where it stood. World coordinates; physics ticks (60/s).",
   "seed": "12345",
+  "all_teams_control": true,
   "scenario": [
     { "team": 0, "type": "Spearmen", "x": 400, "y": 400, "count": 40 },
     { "team": 0, "type": "Spearmen", "x": 700, "y": 400, "count": 40 },
-    { "team": 1, "type": "Cavalry", "x": 400, "y": 770, "count": 40 },
-    { "team": 1, "type": "Cavalry", "x": 700, "y": 800, "count": 40 }
+    { "team": 1, "type": "Cavalry", "x": 400, "y": 970, "count": 40 },
+    { "team": 1, "type": "Cavalry", "x": 700, "y": 1000, "count": 40 }
   ],
   "camera": [ { "tick": 0, "x": 550, "y": 620, "zoom": 1.0 } ],
   "steps": [
     { "tick": 5, "click": [700, 400] },
-    { "tick": 8, "key": "F4", "ctrl": true }
+    { "tick": 8, "key": "F4", "ctrl": true },
+    { "tick": 14, "click": [400, 970] },
+    { "tick": 20, "rmb_click": [400, 400] },
+    { "tick": 26, "click": [700, 1000] },
+    { "tick": 32, "rmb_click": [700, 400] }
   ],
   "fixed_fps": 30,
   "max_frames": 240,
   "fps": 15,
   "width": 720,
-  "state": [5, 65, 200, 400, 460, 480],
-  "spawn_fingerprint": "0d185bb095a974270cd71a890d386ac0",
+  "state": [5, 65, 200, 330, 360, 420, 480],
+  "spawn_fingerprint": "f617b7e1b38ecf60f79d8b42f6874fc7",
   "expect": [
-    { "tick": [5, 65], "uid": 1, "field": "order_mode", "value": "Brace" },
-    { "tick": 5, "uid": 0, "field": "state", "value": "IDLE" },
-    { "tick": 200, "uid": 0, "field": "state", "value": "IDLE" },
-    { "tick": 400, "uid": 0, "field": "state", "value": "IDLE" },
-    { "tick": [460, 480], "uid": 0, "field": "state", "value": "FIGHTING" },
-    { "tick": 480, "uid": 1, "field": "engaged", "value": true }
+    { "tick": [65, 420], "uid": 1, "field": "order_mode", "value": "Brace" },
+    { "tick": [5, 330], "uid": 0, "field": "state", "value": "IDLE" },
+    { "tick": [360, 420], "uid": 0, "field": "state", "value": "FIGHTING" },
+    { "tick": [420, 480], "uid": 1, "field": "engaged", "value": true }
   ]
 }
