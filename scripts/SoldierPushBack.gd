@@ -436,18 +436,63 @@ static func _stop_short(c: Crowd, pairs: PackedInt32Array, delta: float, grid: G
 	var want: PackedVector2Array = c.step.duplicate()   # each man's own step, before any stop
 	var cut := PackedByteArray()   # [k]: i stopped short of j; [k + 1]: j of i
 	cut.resize(pairs.size())
+	# Stopping short of one comrade can slide a man along him into another, so the pairs are
+	# walked again while any man still had too much of his step; a pass per Gauss-Seidel round.
+	for round_count in range(maxi(1, iterations)):
+		var fired: bool = false
+		for k in range(0, pairs.size(), 2):
+			var i: int = pairs[k]
+			var j: int = pairs[k + 1]
+			if c.team[i] != c.team[j] or c.down[i] == 1 or c.down[j] == 1:
+				continue
+			if c.stops[i] == 1 and c.step[i] != Vector2.ZERO and _stop(c, i, j):
+				cut[k] = 1
+				fired = true
+			if c.stops[j] == 1 and c.step[j] != Vector2.ZERO and _stop(c, j, i):
+				cut[k + 1] = 1
+				fired = true
+		if not fired:
+			break
+	_keep_beside(c, pairs, want)
+	_give_way(c, pairs, cut, want, delta, grid, look)
+	for i in range(c.pos.size()):
+		c.step[i] = c.pos[i] - c.start[i]
+
+
+## Two comrades of `c` passing each other (their own steps `want` have opposed parts) do not close
+## sideways until they are past: until their bodies no longer overlap along the line of their
+## travel (their steps' difference), neither takes the part of his step that carries him across
+## that line toward the other. A man who stepped aside to let the other by so holds his ground
+## beside him, and goes back to his own line once they are clear.
+static func _keep_beside(c: Crowd, pairs: PackedInt32Array, want: PackedVector2Array) -> void:
 	for k in range(0, pairs.size(), 2):
 		var i: int = pairs[k]
 		var j: int = pairs[k + 1]
 		if c.team[i] != c.team[j] or c.down[i] == 1 or c.down[j] == 1:
 			continue
-		if c.stops[i] == 1 and c.step[i] != Vector2.ZERO and _stop(c, i, j):
-			cut[k] = 1
-		if c.stops[j] == 1 and c.step[j] != Vector2.ZERO and _stop(c, j, i):
-			cut[k + 1] = 1
-	_give_way(c, pairs, cut, want, delta, grid, look)
-	for i in range(c.pos.size()):
-		c.step[i] = c.pos[i] - c.start[i]
+		if want[i].dot(want[j]) >= 0.0:
+			continue   # not passing each other
+		var travel: Vector2 = want[i] - want[j]
+		var t_len: float = travel.length()
+		if t_len <= 0.0:
+			continue
+		travel /= t_len
+		var apart: Vector2 = c.start[j] - c.start[i]
+		var along: float = apart.dot(travel)
+		if along <= -touch(c, i, j):
+			continue   # past each other
+		var across: Vector2 = apart - travel * along
+		var a_len: float = across.length()
+		if a_len <= 0.0:
+			continue   # square in each other's way: the rule of the road settles it
+		across /= a_len   # from i toward j's side
+		for side in range(2):
+			var m: int = i if side == 0 else j
+			var toward: Vector2 = across if side == 0 else -across
+			var closing: float = (c.pos[m] - c.start[m]).dot(toward)
+			if closing > 0.0:
+				c.pos[m] -= toward * closing
+				c.vel[m] -= toward * maxf(0.0, c.vel[m].dot(toward))
 
 
 ## The rule of the road for two comrades of `c` who block each other: each stopped short of the
@@ -463,24 +508,22 @@ static func _give_way(c: Crowd, pairs: PackedInt32Array, cut: PackedByteArray,
 	var n: int = c.pos.size()
 	var stopped := PackedInt32Array()   # how many comrades each man stopped short of
 	stopped.resize(n)
-	var met: bool = false
 	for k in range(0, pairs.size(), 2):
 		stopped[pairs[k]] += cut[k]
 		stopped[pairs[k + 1]] += cut[k + 1]
-		met = met or (cut[k] == 1 and cut[k + 1] == 1)
-	if not met:
-		return
 	var stepped := PackedByteArray()   # a man sidesteps once a tick, for the first man he meets
 	stepped.resize(n)
 	for k in range(0, pairs.size(), 2):
-		if cut[k] == 0 or cut[k + 1] == 0:
-			continue
 		var i: int = pairs[k]
 		var j: int = pairs[k + 1]
-		if stepped[i] == 1 or stepped[j] == 1:
+		if stepped[i] == 1 or stepped[j] == 1 or c.team[i] != c.team[j] \
+				or c.down[i] == 1 or c.down[j] == 1:
 			continue
-		if (stopped[i] == 1 and _gets_on(c, i, want)) or (stopped[j] == 1 and _gets_on(c, j, want)):
-			continue   # one of them still has a free way on, sliding along the other
+		var blocked: bool = cut[k] == 1 and cut[k + 1] == 1 \
+				and not (stopped[i] == 1 and _gets_on(c, i, want)) \
+				and not (stopped[j] == 1 and _gets_on(c, j, want))
+		if not blocked:
+			continue   # a free way on for one of them
 		var y: int = _yields(c, i, j, want)
 		if y < 0:
 			continue
@@ -545,6 +588,25 @@ static func _side_open(c: Crowd, grid: Grid, look: float, y: int, o: int, s: Vec
 				and q.distance_squared_to(c.start[b]) < c.start[y].distance_squared_to(c.start[b]):
 			return false   # it would take him into b's room, nearer than he stood
 	return true
+
+
+## Whether comrades `i` and `j` of `c` are coming down each other's lane: passing each other (their
+## own steps `want` have opposed parts), each still ahead of the other along the line of their
+## travel (their steps' difference), and nearer across it than touching. Until one has stepped
+## out of the other's lane they are in each other's way, however they slide.
+static func _in_lane(c: Crowd, i: int, j: int, want: PackedVector2Array) -> bool:
+	if want[i].dot(want[j]) >= 0.0:
+		return false
+	var travel: Vector2 = want[i] - want[j]
+	var t_len: float = travel.length()
+	if t_len <= 0.0:
+		return false
+	travel /= t_len
+	var apart: Vector2 = c.start[j] - c.start[i]
+	var along: float = apart.dot(travel)
+	if along <= 0.0:
+		return false
+	return (apart - travel * along).length() < touch(c, i, j)
 
 
 ## Whether man `i` of `c` heads for `j`: his own step `want[i]` has some part toward him.

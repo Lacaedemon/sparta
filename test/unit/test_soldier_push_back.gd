@@ -415,7 +415,7 @@ func test_a_man_boxed_in_holds_and_the_other_sidesteps() -> void:
 	boxed.goals = [Vector2(100, 0)]
 	var above := Man.new(Vector2(0, -TOUCH))
 	var below := Man.new(Vector2(0, TOUCH))
-	var other := Man.new(Vector2(TOUCH + 0.2, 0))
+	var other := Man.new(Vector2(TOUCH, 0))
 	other.goals = [Vector2(-10, 0)]
 	var men := [boxed, above, below, other]
 	var seen := _encounter(men, [3, -1, -1, 0], 120)
