@@ -436,6 +436,15 @@ static func reap(unit: Unit, killer: Unit, morale_flank: float = 1.0) -> void:
 	var trim_touch: bool = unit._sim_touching_foe.size() == count_before
 	var trim_chase: bool = unit._sim_chase_dir.size() == count_before
 	var trim_pull: bool = unit._sim_pulling_up.size() == count_before
+	# A routed man, a rider running a man down and a rallied man pulling up each face the
+	# way he moves, and the step writes those facings man by man rather than laying them
+	# out from the formation. So his facing closes up with him whenever those arrays do.
+	# SoldierBodies.step sizes the facings to the men before it steps them, and a reinforcement
+	# appends both arrays alike, so the two lengths agree here. A unit with no men left has
+	# nothing to close up, though its empty arrays match its count of none.
+	var own_facings: bool = count_before > 0 and (trim_flight or trim_chase or trim_pull)
+	assert(not own_facings or unit._sim_soldier_facing.size() == count_before,
+			"a unit whose men hold their own facings has a facing for each man")
 	for i in range(unit._sim_soldier_hp.size() - 1, -1, -1):
 		if unit._sim_soldier_hp[i] <= 0.0:
 			dead_indices.push_back(i)
@@ -488,8 +497,8 @@ static func reap(unit: Unit, killer: Unit, morale_flank: float = 1.0) -> void:
 				unit._explicatio_word_passed.remove_at(i)   # and whether he had passed the word back
 			if i < unit._duplicatio_returning.size():
 				unit._duplicatio_returning.remove_at(i)   # and whether he went up an interval
-			if unit._per_soldier_facing and i < unit._sim_soldier_facing.size():
-				unit._sim_soldier_facing.remove_at(i)   # his own facing, when a drill holds it
+			if (unit._per_soldier_facing or own_facings) and i < unit._sim_soldier_facing.size():
+				unit._sim_soldier_facing.remove_at(i)   # his own facing, when he or a drill holds it
 			if i < unit._sim_soldier_file.size():
 				var fallen_file: int = unit._sim_soldier_file[i]
 				var fallen_rank: int = unit._sim_soldier_rank[i] \

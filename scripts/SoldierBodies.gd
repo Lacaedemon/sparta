@@ -418,6 +418,9 @@ static func step(unit: Unit, delta: float) -> void:
 				target_slots[i] = keep_places[i]
 	var keep_leaders: PackedInt32Array = keeping.get("leaders", PackedInt32Array())
 	var keep_followers: PackedInt32Array = keeping.get("followers", PackedInt32Array())
+	var keep_dressers: PackedInt32Array = keeping.get("dressers", PackedInt32Array())
+	var keep_dressed_start: PackedInt32Array = keeping.get("dressed_start", PackedInt32Array())
+	var keep_dressed_by: PackedInt32Array = keeping.get("dressed_by", PackedInt32Array())
 	var keep_bodies: PackedVector2Array = keeping.get("bodies", PackedVector2Array())
 	var keep_carried: PackedVector2Array = keeping.get("carried", PackedVector2Array())
 	var keep_vels: PackedVector2Array = keeping.get("vels", PackedVector2Array())
@@ -653,12 +656,21 @@ static func step(unit: Unit, delta: float) -> void:
 				# post-step stored velocity so leftover arrival speed does not coast past the slot on
 				# subsequent ticks.
 				new_vel = step_vel - dir * max_inbound
-		# A man keeping on his men cannot walk into the man ahead of or behind him in his file, as
-		# they stood when the tick began, but he may go round him or with him (closing_on). They touch
+		# A man keeping on his men cannot walk into the men beside him in his file and rank, as they
+		# stood when the tick began: the man ahead of and behind him in his file, the man he dresses
+		# on, and the men who dress on him (SoldierKeeping.dressed_on). He may go round such a man or
+		# with him (closing_on), so a man drawing away as fast as he comes on does not stop him. A push
+		# from outside the block, a friendly block's men pressing on its flank (SoldierSteering),
+		# cannot drive him into either neighbour in his rank: his body stands against them. They touch
 		# at the standoff's own contact distance, which close orders pack under two bodies' width.
 		if keeps_i:
-			for side in range(2):
-				var other: int = keep_leaders[i] if side == 0 else keep_followers[i]
+			# Sides 0-2 are his leader, follower and dressing man; the rest the men dressing on him.
+			# keeps holds only for a keeping built on these n men, whose dressed_start has n + 1.
+			var first: int = keep_dressed_start[i]
+			var last: int = keep_dressed_start[i + 1]
+			for side in range(3 + last - first):
+				var other: int = keep_leaders[i] if side == 0 else (keep_followers[i] if side == 1 \
+						else (keep_dressers[i] if side == 2 else keep_dressed_by[first + side - 3]))
 				if other >= 0 and other < n:
 					var closing: Vector2 = closing_on(keep_bodies[i], step_vel, keep_bodies[other],
 							keep_vels[other], keep_contact)
