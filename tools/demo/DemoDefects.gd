@@ -882,7 +882,8 @@ static func _unit_verdicts(uid: int, s: Dictionary) -> Array:
 		# routes are read against taken off him or off a rider riding back, who has yet to rejoin
 		# the block: in the 2018 demo, 300 to 520, a 40.8 degree fit off 23 chasers crossed two
 		# riders standing in their places. A rider riding back is stepped to his slot, so his route
-		# is judged against the fit of the men standing in theirs.
+		# is judged against the fit of the men standing in theirs. With none standing in his place
+		# (every man kept is riding back), the fit is read off them all, as before any rode.
 		var kept: Array = _men_not_flagged(s, "chasing_men", i, range(int(s["counts"][i])))
 		var settled: Array = _men_not_flagged(s, "riding_back_men", i, kept)
 		var fit_men: Array = []
