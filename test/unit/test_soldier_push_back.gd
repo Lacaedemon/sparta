@@ -35,6 +35,7 @@ class Man:
 	var strength: float = STRENGTH
 	var team: int = 0
 	var group: int = 0
+	var down: bool = false
 
 	func _init(p: Vector2, d: Vector2 = Vector2.ZERO, s: bool = true) -> void:
 		pos = p
@@ -55,8 +56,8 @@ func _tick(men: Array, rocks: Array[Rect2] = []) -> SoldierPushBack.Crowd:
 	for m: Man in men:
 		var v: Vector2 = m.vel.move_toward(m.drive, ACCEL * DELTA)
 		var held: bool = not rocks.is_empty() and not PathField.inside_any_rect(m.pos, rocks)
-		c.add(m.pos, m.pos + v * DELTA, m.vel, v, ACCEL * DELTA, MASS, R, m.strength, m.team,
-				m.group, m.stops, held)
+		c.add(m.pos, m.pos + v * DELTA, v, MASS, R, m.strength, m.team, m.group, m.stops, held,
+				m.down)
 	SoldierPushBack.settle(c, DELTA)
 	for k in range(men.size()):
 		men[k].pos = c.pos[k]
@@ -90,22 +91,38 @@ func test_a_man_walking_at_a_standing_comrade_stops_short_of_his_body() -> void:
 	assert_almost_eq(walker.vel.x, 0.0, 1e-4, "he stands, not walking on into the man")
 
 
-## Contact moves his body at once, but his speed changes only as his legs change it: a man running
-## into a comrade is held off his body on the tick he meets it and sheds his speed at his own
-## braking, never faster.
-func test_a_man_held_off_a_body_sheds_his_speed_only_as_his_legs_brake() -> void:
-	var runner := Man.new(Vector2(0, 0), Vector2(60, 0))
-	runner.vel = Vector2(60, 0)
+## A body stops against a body: a man driven into another (he does not stop short) is held off
+## him and loses the speed carrying him into him, keeping the speed along him; a man touching
+## nobody keeps the velocity his own step gave him.
+func test_contact_trims_only_the_speed_into_the_body_and_only_of_men_touching() -> void:
+	var runner := Man.new(Vector2(0, 0), Vector2(60, 20), false)
+	runner.vel = Vector2(60, 20)
 	var stander := Man.new(Vector2(TOUCH + 0.5, 0))
-	var men := [runner, stander]
-	var worst := 0.0
-	for _t in range(TICKS):
-		var before: Vector2 = runner.vel
-		_tick(men)
-		worst = maxf(worst, (runner.vel - before).length())
-		assert_gte(_closest(men), TOUCH - SLACK, "his body never goes into the man's")
-	assert_lte(worst, ACCEL * DELTA + 1e-4, "no tick changes his speed past his legs' braking")
-	assert_almost_eq(runner.vel.x, 0.0, 1e-4, "he has come to a stand")
+	var free := Man.new(Vector2(0, 200), Vector2(60, 20))
+	free.vel = Vector2(59, 20)
+	var men := [runner, stander, free]
+	_tick(men)
+	assert_gte(_closest(men), TOUCH - SLACK, "his body is held off the man's")
+	var n: Vector2 = (runner.pos - stander.pos).normalized()
+	assert_gte(runner.vel.dot(n), -1e-4, "he keeps no speed into the man")
+	assert_gt(runner.vel.length(), 10.0, "but keeps his speed along him")
+	assert_eq(free.vel, Vector2(59.5, 20), "a man touching nobody keeps his own step's velocity")
+
+
+## A man lying felled is under the press: a comrade walking over him neither stops short of him
+## nor is held off him, and nobody is pressed by him.
+func test_nobody_stops_short_of_or_is_held_off_a_fallen_man() -> void:
+	var walker := Man.new(Vector2(0, 0), Vector2(30, 0))
+	walker.vel = Vector2(30, 0)
+	var fallen := Man.new(Vector2(TOUCH, 0))
+	fallen.down = true
+	var men := [walker, fallen]
+	var c: SoldierPushBack.Crowd
+	for _t in range(30):
+		c = _tick(men)
+	assert_gt(walker.pos.x, TOUCH, "he walks on over the fallen man")
+	assert_eq(fallen.pos, Vector2(TOUCH, 0), "the fallen man is not shoved")
+	assert_eq(c.compression[0], 0.0, "and nobody is pressed")
 
 
 func test_a_man_follows_a_comrade_walking_away_without_stopping() -> void:
@@ -166,6 +183,19 @@ func test_coincident_bodies_are_parted() -> void:
 
 
 # --- push back ---------------------------------------------------------------------------------
+
+## Men standing touching in close order, rounding leaving each pair a hair inside touching, press
+## on nobody: push-back answers a push, and nobody pushes.
+func test_men_standing_touching_press_on_nobody() -> void:
+	var men := []
+	for k in range(9):
+		men.append(Man.new(Vector2(float(k % 3), float(k / 3)) * (TOUCH - 1e-5)))
+	var most := 0.0
+	for _t in range(60):
+		var c := _tick(men)
+		for f in c.compression:
+			most = maxf(most, f)
+	assert_lt(most, 1.0, "no man of the standing block is pressed with a thirtieth of one man's push")
 
 ## A man standing is shoved by one comrade driven at him who does not stop short (a man of a block
 ## in the press): of equal strength, he holds his ground.

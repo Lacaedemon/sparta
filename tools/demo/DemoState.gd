@@ -554,7 +554,8 @@ static func soldier_arrays(u: Node) -> Dictionary:
 		"hp": rounded_floats(u._sim_soldier_hp),
 		"prone": rounded_floats(u._sim_prone),
 		"stamina": rounded_floats(u._sim_soldier_stamina),
-		"compression": rounded_floats(u._sim_compression),
+		"compression": rounded_floats(u._sim_compression)
+				if u._sim_compression.size() == u._sim_soldier_pos.size() else [],
 		"broken": broken,
 		"chasing": chasing,
 		"pulling_up": pulling_up,

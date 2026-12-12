@@ -7,19 +7,27 @@ extends RefCounted
 ##    step that would carry him nearer than touching a comrade, as that comrade stood when the
 ##    tick began and less what that comrade steps away from him, is not taken, nor the speed that
 ##    would carry him on into him. He may still go round the man or along with him. Men of a block
-##    in the fight and men in flight do not stop short: the rear ranks of a phalanx in the press
+##    in the fight and men in flight do not stop short. The rear ranks of a phalanx in the press
 ##    lean on the men ahead with their bodies (Asclepiodotus, Tactica 5.2: the ranks behind the
-##    fifth "bear forward with their bodies"), and a crowd in flight shoves.
+##    fifth "bear forward with their bodies"); the game gives every block in the fight that
+##    licence, and a crowd in flight shoves.
 ## 2. Bodies do not overlap (_part). Two bodies nearer than touching are pushed apart until they
 ##    touch, whatever either man is steering for, by an impulse that acts on both, equal and
-##    opposite. A man pressed by a man coming on at him pushes back with his own legs, up to his
-##    strength for the tick (his mass x Unit.push_back_accel_mult x his body acceleration, times
-##    delta), so he gives ground only to a press stronger than his own push; a man walking into
-##    another does not push back against him. Stopping short never switches this off: a man who
-##    has stopped still pushes back on a man shoved into him.
+##    opposite. A man pressed by another pushes back with his own legs: as hard as the other drives
+##    into him this tick, up to his own strength for the tick (his mass x
+##    Unit.push_back_accel_mult x his body acceleration, times delta). So he gives ground only to a
+##    press stronger than his own push, two men merely standing touching press on each other with
+##    nothing, and a man walking into another does not push back against him. Stopping short never
+##    switches this off: a man who has stopped still pushes back on a man shoved into him.
 ## 3. Rock holds (_rock). A body pressed into impassable terrain is held on its margin, its drawn
 ##    edge grown by the body's radius, as SoldierBodies._keep_out_of_terrain holds a man in his
 ##    own step; a body that began the tick inside the drawn rock is left alone, by the same rule.
+##
+## Contact changes the velocity only of men it touches, and only the part carrying one into the
+## other (_stop_closing): a body stops against a body, as against the rock. A man touching nobody
+## keeps the velocity his own step gave him.
+## A man lying felled is under the feet of the press, not standing in it: nobody stops short of him
+## or is held off him, and he is held off nobody (what trampling does to him is not modelled here).
 ##
 ## A man's compression is the force pressed on him over the tick: the impulses of every body
 ## touching him and of the rock, over delta, written to Unit._sim_compression. A press piles up
@@ -27,8 +35,6 @@ extends RefCounted
 ## driven into a standing man presses on him with more than any one man of it could.
 ## Deterministic: units are taken in uid order, their men in index order, and the pairs in the
 ## order a fixed grid walk finds them.
-
-const WorldScaleRef = preload("res://scripts/WorldScale.gd")
 
 ## Default for Unit.push_back_accel_mult: a man pushes back with the strength his legs walk with.
 const PUSH_BACK_ACCEL_MULT: float = 1.0
@@ -55,15 +61,11 @@ class Crowd:
 	var start := PackedVector2Array()
 	## Where his own step took him: resolved in place.
 	var pos := PackedVector2Array()
-	## His own step this tick, before contact (pos - start as gathered).
+	## His own step this tick, before contact (pos - start as gathered; after stopping short, the
+	## step he took).
 	var step := PackedVector2Array()
-	## His velocity when the tick began, before his step.
-	var vel0 := PackedVector2Array()
-	## His velocity after his step: contact trims it (resolved in place).
+	## His velocity as his own step left it: contact trims it (resolved in place).
 	var vel := PackedVector2Array()
-	## The most his own legs change his velocity in a tick (his body acceleration x delta): contact
-	## moves his body, but his speed changes only as his legs change it.
-	var legs := PackedFloat32Array()
 	var mass := PackedFloat32Array()
 	var radius := PackedFloat32Array()
 	## The most force (mass * wu/s^2) his legs push back with.
@@ -75,6 +77,8 @@ class Crowd:
 	var stops := PackedByteArray()
 	## 1 when the rock holds him (he did not begin the tick inside the drawn rock).
 	var holds := PackedByteArray()
+	## 1 when he lies felled.
+	var down := PackedByteArray()
 	## Per group: the distance two of its men touch at.
 	var group_touch := PackedFloat32Array()
 	## Per group: the block rects grown by its men's radius (Array[Rect2]); empty for no rock.
@@ -84,22 +88,21 @@ class Crowd:
 	var compression := PackedFloat32Array()
 
 	## Add one man; returns his index.
-	func add(p_start: Vector2, p_pos: Vector2, p_vel0: Vector2, p_vel: Vector2, p_legs: float,
-			p_mass: float, p_radius: float, p_strength: float, p_team: int, p_group: int,
-			p_stops: bool, p_holds: bool) -> int:
+	func add(p_start: Vector2, p_pos: Vector2, p_vel: Vector2, p_mass: float, p_radius: float,
+			p_strength: float, p_team: int, p_group: int, p_stops: bool, p_holds: bool,
+			p_down: bool = false) -> int:
 		start.append(p_start)
 		pos.append(p_pos)
 		step.append(p_pos - p_start)
-		vel0.append(p_vel0)
 		vel.append(p_vel)
-		legs.append(p_legs)
 		mass.append(p_mass)
 		radius.append(p_radius)
-		strength.append(p_strength)
+		strength.append(0.0 if p_down else p_strength)
 		team.append(p_team)
 		group.append(p_group)
 		stops.append(1 if p_stops else 0)
 		holds.append(1 if p_holds else 0)
+		down.append(1 if p_down else 0)
 		compression.append(0.0)
 		return pos.size() - 1
 
@@ -122,7 +125,7 @@ static func resolve(units: Array, delta: float) -> void:
 	if bodies.is_empty():
 		return
 	bodies.sort_custom(func(a: Unit, b: Unit) -> bool: return a.uid < b.uid)
-	var crowd := gather(bodies, delta)
+	var crowd := gather(bodies)
 	settle(crowd, delta)
 	scatter(bodies, crowd, delta)
 
@@ -139,13 +142,13 @@ static func same_unit_touch(unit: Unit) -> float:
 
 
 ## The force a man of `unit` pushes back with: his mass, times push_back_accel_mult, times the
-## acceleration his legs drive him with. A man lying felled pushes back with nothing.
+## acceleration his legs drive him with.
 static func strength_of(unit: Unit, mass: float) -> float:
 	return mass * maxf(0.0, unit.push_back_accel_mult) * SoldierBodies.body_brake_accel_for(unit)
 
 
 ## Build the crowd from `bodies` (close-tier units in uid order) after their step.
-static func gather(bodies: Array[Unit], delta: float) -> Crowd:
+static func gather(bodies: Array[Unit]) -> Crowd:
 	var c := Crowd.new()
 	var field: PathField = PathField.active
 	var rock: bool = field != null and field.has_block_terrain()
@@ -159,19 +162,15 @@ static func gather(bodies: Array[Unit], delta: float) -> Crowd:
 		var g: int = c.add_group(same_unit_touch(u), grown)
 		var mass: float = u.combat_profile()["mass"]
 		var strength: float = strength_of(u, mass)
-		var legs: float = SoldierBodies.body_brake_accel_for(u) * delta
 		var stops: bool = u.state != Unit.State.ROUTING and not u.is_engaged()
-		var started: bool = u._pos_at_step.size() == n
-		var sped: bool = u._vel_at_step.size() == n
+		var started: int = u._pos_at_step.size()
 		for i in range(n):
 			var p: Vector2 = u._sim_soldier_pos[i]
-			var p0: Vector2 = u._pos_at_step[i] if started else p
-			var v: Vector2 = u._sim_body_vel[i]
-			var v0: Vector2 = u._vel_at_step[i] if sped else v
+			var p0: Vector2 = u._pos_at_step[i] if i < started else p   # a man added this tick
+			var v: Vector2 = u._sim_body_vel[i] if i < u._sim_body_vel.size() else Vector2.ZERO
 			var down: bool = i < u._sim_prone.size() and u._sim_prone[i] > 0.0
 			var holds: bool = rock and not PathField.inside_any_rect(p0, drawn)
-			c.add(p0, p, v0, v, legs, mass, r, 0.0 if down else strength, u.team, g, stops,
-					holds)
+			c.add(p0, p, v, mass, r, strength, u.team, g, stops, holds, down)
 	return c
 
 
@@ -183,14 +182,17 @@ static func scatter(bodies: Array[Unit], c: Crowd, delta: float) -> void:
 	for u in bodies:
 		var n: int = u._sim_soldier_pos.size()
 		var routed: bool = u.state == Unit.State.ROUTING
+		var has_vel: bool = u._sim_body_vel.size() == n
 		u._sim_compression.resize(n)
 		for i in range(n):
 			if c.pos[k].distance_squared_to(u._sim_soldier_pos[i]) > visible_sq:
 				u._render_dirty = true
-			if routed and c.vel[k] != u._sim_body_vel[i] and c.vel[k].length_squared() > rest_sq:
-				SoldierFlightStep.face_run(u, i, c.vel[k])
 			u._sim_soldier_pos[i] = c.pos[k]
-			u._sim_body_vel[i] = c.vel[k]
+			if has_vel:
+				if routed and c.vel[k] != u._sim_body_vel[i] \
+						and c.vel[k].length_squared() > rest_sq:
+					SoldierFlightStep.face_run(u, i, c.vel[k])
+				u._sim_body_vel[i] = c.vel[k]
 			u._sim_compression[i] = c.compression[k]
 			k += 1
 
@@ -217,8 +219,6 @@ static func settle(c: Crowd, delta: float) -> void:
 		_rock(c, delta)
 	for k in range(0, pairs.size(), 2):
 		_stop_closing(c, pairs[k], pairs[k + 1])
-	for i in range(n):
-		c.vel[i] = _within_legs(c.vel0[i], c.vel[i], c.legs[i])
 	SimOps.add(SimOps.CONTACT_PAIR, pairs.size() / 2 * (maxi(1, iterations) + 2))
 
 
@@ -283,7 +283,7 @@ static func _stop_short(c: Crowd, pairs: PackedInt32Array) -> void:
 	for k in range(0, pairs.size(), 2):
 		var i: int = pairs[k]
 		var j: int = pairs[k + 1]
-		if c.team[i] != c.team[j]:
+		if c.team[i] != c.team[j] or c.down[i] == 1 or c.down[j] == 1:
 			continue
 		_stop(c, i, j)
 		_stop(c, j, i)
@@ -314,10 +314,13 @@ static func _stop(c: Crowd, i: int, j: int) -> void:
 
 
 ## Part men `i` and `j` of `c` if their bodies overlap. The impulse J parts them by exactly the
-## overlap this tick; a man not coming on at the other pushes back on him with up to what his
-## strength has left this tick (`left`), which the ground under him takes, so he is moved by
+## overlap this tick. A man not coming on at the other pushes back on him with as much as the other
+## drove into him this tick (the other's mass times his own step toward him, over delta), up to
+## what his strength has left this tick (`left`); the ground under him takes it, so he is moved by
 ## J less his push and the other by the rest. J is added, as a force, to both men's compression.
 static func _part(c: Crowd, i: int, j: int, delta: float, left: PackedFloat32Array) -> void:
+	if c.down[i] == 1 or c.down[j] == 1:
+		return
 	var gap: Vector2 = c.pos[i] - c.pos[j]
 	var reach: float = touch(c, i, j)
 	var d_sq: float = gap.length_squared()
@@ -332,8 +335,10 @@ static func _part(c: Crowd, i: int, j: int, delta: float, left: PackedFloat32Arr
 	var need: float = (reach - d) / delta   # the parting speed this tick asks for
 	var mi: float = maxf(c.mass[i], 0.01)
 	var mj: float = maxf(c.mass[j], 0.01)
-	var ri: float = left[i] if c.step[i].dot(n) >= 0.0 else 0.0   # i is not coming on at j
-	var rj: float = left[j] if c.step[j].dot(n) <= 0.0 else 0.0
+	var i_on: float = maxf(0.0, -c.step[i].dot(n)) / delta   # i's own step into j, as a speed
+	var j_on: float = maxf(0.0, c.step[j].dot(n)) / delta
+	var ri: float = minf(left[i], mj * j_on) if i_on == 0.0 else 0.0
+	var rj: float = minf(left[j], mi * i_on) if j_on == 0.0 else 0.0
 	var mu: float = 1.0 / (1.0 / mi + 1.0 / mj)
 	var big_j: float = mu * (need + ri / mi + rj / mj)
 	if big_j < ri:
@@ -374,6 +379,8 @@ static func _rock(c: Crowd, delta: float) -> void:
 ## Neither of two touching men `i` and `j` of `c` keeps the speed that carries him into the
 ## other beyond the speed the other draws away at: it only ever trims his own motion.
 static func _stop_closing(c: Crowd, i: int, j: int) -> void:
+	if c.down[i] == 1 or c.down[j] == 1:
+		return
 	var gap: Vector2 = c.pos[i] - c.pos[j]
 	var d: float = gap.length()
 	if d <= COINCIDENT or d > touch(c, i, j) * (1.0 + 1e-4):
@@ -387,18 +394,9 @@ static func _stop_closing(c: Crowd, i: int, j: int) -> void:
 		c.vel[j] -= n * cj
 
 
-## `v` brought to within `legs` of `v0`: contact moves a man's body, but his speed changes only as
-## his legs change it, at most his body acceleration a tick. So a man stopped short or held by
-## another body sheds the speed carrying him into it as his legs brake, over the ticks that takes.
-static func _within_legs(v0: Vector2, v: Vector2, legs: float) -> Vector2:
-	var change: Vector2 = v - v0
-	if change.length_squared() <= legs * legs:
-		return v
-	return v0 + change.limit_length(legs)
-
-
-## The deepest any man of `unit` stands inside the touching distance of another body of `units`
-## (his own unit's included), in wu: 0 when no body overlaps his. For the state dump.
+## The deepest any standing man of `unit` stands inside the touching distance of another standing
+## body of `units` (his own unit's included), in wu: 0 when no body overlaps his. For the state
+## dump. A man lying felled is under the press, not in it (see the class doc), so he is left out.
 static func deepest_overlap(unit: Unit, units: Array) -> float:
 	var deepest: float = 0.0
 	var mine: PackedVector2Array = unit._sim_soldier_pos
@@ -419,12 +417,19 @@ static func deepest_overlap(unit: Unit, units: Array) -> float:
 		var box := Rect2(lo, hi - lo).grow(reach)
 		for b in range(u._sim_soldier_pos.size()):
 			var q: Vector2 = u._sim_soldier_pos[b]
-			if not box.has_point(q):
+			if not box.has_point(q) or _lies(u, b):
 				continue
 			for a in range(mine.size()):
 				if u == unit and a >= b:
 					break
+				if _lies(unit, a):
+					continue
 				var d: float = mine[a].distance_to(q)
 				if d < reach:
 					deepest = maxf(deepest, reach - d)
 	return deepest
+
+
+## Whether man `i` of `unit` lies felled.
+static func _lies(unit: Unit, i: int) -> bool:
+	return i < unit._sim_prone.size() and unit._sim_prone[i] > 0.0

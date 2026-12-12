@@ -54,6 +54,17 @@ func _watch(units: Array[Unit], ticks: int) -> Dictionary:
 	return out
 
 
+## The control: a block standing in close order, nobody pushing anybody, presses on none of its
+## men, so what the stagings below read as pressed is a press.
+func test_a_block_standing_in_close_order_presses_on_nobody() -> void:
+	var units: Array[Unit] = await _start([{"team": 0, "type": "Spearmen", "x": 600, "y": 600,
+			"count": 140, "facing": [0, 1]}], true, 0)
+	var seen: Dictionary = await _watch(units, 240)
+	gut.p("standing: %s" % seen)
+	assert_lte(seen["overlap"], SLACK, "no body went into another")
+	assert_lt(seen["pressed"], 1.0, "and nobody was pressed")
+
+
 ## The staging that showed the crush: a deep block of spearmen at the foot of the hill opens its
 ## files toward the rock face, and the men driven against the face are pressed between the rock
 ## and the men behind them.
@@ -70,7 +81,8 @@ func test_a_block_opened_against_the_rock_face_keeps_every_body_apart() -> void:
 	var seen: Dictionary = await _watch(units, 900)
 	gut.p("rock face: %s" % seen)
 	assert_lte(seen["overlap"], SLACK, "no body went into another")
-	assert_gt(seen["pressed"], 0.0, "the men against the rock were pressed")
+	assert_gt(seen["pressed"], SoldierPushBack.strength_of(u, u.combat_profile()["mass"]),
+			"the men against the rock were pressed with more than one man's push")
 	assert_eq(seen["in_rock"], 0, "and none was pushed into the rock")
 
 
