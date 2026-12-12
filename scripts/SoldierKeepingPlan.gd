@@ -6,7 +6,9 @@ extends RefCounted
 ## and his DRESSING man the man of his rank in the nearest file toward the guide that has one; a
 ## file leader (2.2-2.3) with none dresses on the next file's leader toward the guide. The GUIDE,
 ## the right-hand file's leader (the bravest are posted on the right, 3.1-3.3), or the leader of the
-## file the role has passed to (Unit.keep_guide_file), and dressing on him, are this sim's own
+## file pinned in Unit.keep_guide_file (the file the role has passed to, SoldierKeepingGuide.pass_on,
+## or the guide's own file kept through a reinforcement's interleave, UnitReinforce.commit), and
+## dressing on him, are this sim's own
 ## modelling: no source we have checked says the front dresses on a right-hand guide.
 
 ## No man: the leader of a file leader, the dressing man of a man with nobody toward the guide.

@@ -3913,7 +3913,7 @@ func _think(delta: float) -> void:
 				deploy_facing = Vector2.ZERO
 				# A block that keeps on its men forms on its new front on the slot grid, and
 				# keeps on its men again once they stand formed (stands_unordered).
-				_forming_on_new_front = relational_keeping
+				_forming_on_new_front = can_keep_relationally()
 			# A hasty rear move deferred its reform until the march was done: the unit
 			# stands at its destination now, so re-form the ranks square to the heading
 			# (the bodies ease onto the re-squared slots while it stands idle).
@@ -6978,8 +6978,15 @@ func follow_line_width() -> float:
 	return minf(file_pitch_wu(), 2.0 * soldier_body_radius())
 
 
-## Whether `count` men step on SoldierKeeping this tick: relational_keeping is on, the block keeps
-## files and ranks (file-major, not squared) for every man, and no explicatio has its own plan.
+## Whether the block keeps on its men where its order lets it (keeps_relationally): it is opted
+## in (relational_keeping), and it keeps files and ranks, file-major, as a disciplined foot block
+## does. Cavalry and a row-major block have no files to keep, so they stand on their slots.
+func can_keep_relationally() -> bool:
+	return relational_keeping and _effective_file_major_reform()
+
+
+## Whether `count` men step on SoldierKeeping this tick: the block can keep (can_keep_relationally),
+## it is not squared, and no explicatio has its own plan.
 ## A drill turn or a wheel (is_maneuver_turning) turns the men's facings under them, so the slot
 ## grid still runs it until the men take their facings from each other; and after an about-face
 ## (_formation_mirror_x) or while the grid is folded off the men's front (grid_fold: a quarter-turn
@@ -6990,8 +6997,8 @@ func follow_line_width() -> float:
 ## order, in a fight, or on any move of the unit's own (a support, a chase, a skirmisher's kiting,
 ## a withdrawal), that order moves the block on the slot grid.
 func keeps_relationally(count: int) -> bool:
-	return relational_keeping and count > 0 and (marches_on_guide() or stands_unordered()) \
-			and _effective_file_major_reform() and not in_square() \
+	return can_keep_relationally() and count > 0 and (marches_on_guide() or stands_unordered()) \
+			and not in_square() \
 			and not explicatio_drill_active() and not is_maneuver_turning() \
 			and not _formation_mirror_x and cos(grid_fold()) >= 1.0 - 1e-6 \
 			and _sim_soldier_file.size() >= count \

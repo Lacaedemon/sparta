@@ -329,6 +329,24 @@ func test_keeping_is_off_by_default() -> void:
 	assert_false(u.keeps_relationally(u.soldiers), "so no man steps on SoldierKeeping")
 
 
+## A block with no files to keep (a mob reforms row-major, cavalry has none) stands on its slots
+## even when told to keep on its men (can_keep_relationally), so it has no guide whose role could
+## pass when he falls (SoldierKeepingGuide.pass_on).
+func test_a_block_with_no_files_to_keep_has_no_guide_to_pass_on() -> void:
+	for kind in ["mob", "cavalry"]:
+		var u := _block(41 if kind == "mob" else 42)
+		if kind == "mob":
+			u.file_major_reform_mode = Unit.ReformMode.AUTO
+			u.disciplined = false
+		else:
+			u.is_cavalry = true
+		assert_false(u.can_keep_relationally(), "a %s cannot keep on its men" % kind)
+		assert_false(u.keeps_relationally(32), "so its men stand on their slots (%s)" % kind)
+		u._sim_soldier_hp[_guide(u)] = 0.0
+		SoldierKeepingGuide.pass_on(u)
+		assert_eq(u.keep_guide_file, -1, "and no guide's role passes (%s)" % kind)
+
+
 func test_a_block_given_only_the_guides_path_marches_and_halts_in_shape() -> void:
 	var u := _block(1)
 	assert_true(u.keeps_relationally(32), "the 4 by 8 block keeps on its men")
