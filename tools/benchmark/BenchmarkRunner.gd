@@ -97,7 +97,7 @@ func _ready() -> void:
 	_series_path = OS.get_environment("SPARTA_BENCHMARK_SERIES")
 	_series_label = _env_str("SPARTA_BENCHMARK_LABEL", "run")
 	_overlap_tick = _env_int("SPARTA_BENCHMARK_OVERLAP_TICK", -1)
-	_overlap_min_depth = _env_float("SPARTA_BENCHMARK_OVERLAP_MIN_DEPTH", 0.0)
+	_overlap_min_depth = maxf(_env_float("SPARTA_BENCHMARK_OVERLAP_MIN_DEPTH", 0.0), 0.0)
 	if _series_path != "":
 		SimOps.enabled = true
 		for name in SimOps.BUCKET_NAMES:
