@@ -7674,11 +7674,12 @@ var _sim_prone: PackedFloat32Array = PackedFloat32Array()
 # still matches _sim_soldier_pos.
 var _sim_compression: PackedFloat32Array = PackedFloat32Array()
 
-# Per-soldier distance (wu) from his own place, as he read it when he stepped this soldier tick
-# (SoldierBodies.step_all_sim_soldiers): what SoldierPushBack's give-way reads to tell which of
-# two men blocking each other is the farther from where he is going. Same lifetime as
-# _sim_compression: rewritten every tick, not snapshotted, size-checked by its reader.
-var _sim_to_place: PackedFloat32Array = PackedFloat32Array()
+# Per-soldier way (wu) from where he stands to his own place, as he read it when he stepped this
+# soldier tick (SoldierBodies.step_all_sim_soldiers): what SoldierPushBack's rule of the road
+# reads to tell which of two men in each other's way is the farther from where he is going, and
+# which side of the other's way he stands on. Same lifetime as _sim_compression: rewritten every
+# tick, not snapshotted, size-checked by its reader.
+var _sim_to_place: PackedVector2Array = PackedVector2Array()
 
 # Per-soldier RENDER-only prone progress (0 = standing, 1 = fully fallen), index-aligned
 # with _sim_prone/_sim_soldier_pos -- _refresh_flock_render eases each soldier's mark toward

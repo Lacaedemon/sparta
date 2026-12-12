@@ -57,19 +57,17 @@ func _tick(men: Array, rocks: Array[Rect2] = []) -> SoldierPushBack.Crowd:
 	c.add_group(TOUCH, grown)
 	c.add_group(TOUCH, grown)
 	for m: Man in men:
-		var far: float = 0.0
+		var place := Vector2.ZERO   # his way to his place, the last of his goals
 		if not m.goals.is_empty():
 			if m.goals.size() > 1 and m.pos.distance_to(m.goals[0]) < 0.5:
 				m.goals.pop_front()
 			var to: Vector2 = m.goals[0] - m.pos
 			m.drive = to.limit_length(minf(PACE, sqrt(2.0 * ACCEL * to.length())))
-			far = to.length()
-			for k in range(1, m.goals.size()):
-				far += m.goals[k - 1].distance_to(m.goals[k])
+			place = m.goals[m.goals.size() - 1] - m.pos
 		var v: Vector2 = m.vel.move_toward(m.drive, ACCEL * DELTA)
 		var held: bool = not rocks.is_empty() and not PathField.inside_any_rect(m.pos, rocks)
 		c.add(m.pos, m.pos + v * DELTA, v, MASS, R, m.strength, m.team, m.group, m.stops, held,
-				m.down, PACE, far)
+				m.down, PACE, place)
 	SoldierPushBack.settle(c, DELTA)
 	for k in range(men.size()):
 		men[k].pos = c.pos[k]

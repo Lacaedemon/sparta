@@ -91,8 +91,9 @@ class Crowd:
 	var down := PackedByteArray()
 	## The pace (wu/s) he steps out of a body he began the tick inside: his walking speed.
 	var pace := PackedFloat32Array()
-	## How far (wu) he stood from his own place when he stepped (Unit._sim_to_place).
-	var place := PackedFloat32Array()
+	## His way (wu) from where he stood to his own place when he stepped (Unit._sim_to_place):
+	## zero for a man with no place to go to.
+	var place := PackedVector2Array()
 	## Per group: the distance two of its men touch at.
 	var group_touch := PackedFloat32Array()
 	## Per group: the block rects grown by its men's radius (Array[Rect2]); empty for no rock.
@@ -104,7 +105,7 @@ class Crowd:
 	## Add one man; returns his index.
 	func add(p_start: Vector2, p_pos: Vector2, p_vel: Vector2, p_mass: float, p_radius: float,
 			p_strength: float, p_team: int, p_group: int, p_stops: bool, p_holds: bool,
-			p_down: bool = false, p_pace: float = INF, p_place: float = 0.0) -> int:
+			p_down: bool = false, p_pace: float = INF, p_place: Vector2 = Vector2.ZERO) -> int:
 		pace.append(p_pace)
 		place.append(p_place)
 		start.append(p_start)
@@ -186,7 +187,7 @@ static func gather(bodies: Array[Unit]) -> Crowd:
 			var v: Vector2 = u._sim_body_vel[i] if i < u._sim_body_vel.size() else Vector2.ZERO
 			var down: bool = i < u._sim_prone.size() and u._sim_prone[i] > 0.0
 			var holds: bool = rock and not PathField.inside_any_rect(p0, drawn)
-			var place: float = u._sim_to_place[i] if u._sim_to_place.size() == n else 0.0
+			var place: Vector2 = u._sim_to_place[i] if u._sim_to_place.size() == n else Vector2.ZERO
 			c.add(p0, p, v, mass, r, strength, u.team, g, stops, holds, down, u.walk_speed, place)
 	return c
 
@@ -577,15 +578,23 @@ static func _give_way(c: Crowd, pairs: PackedInt32Array, cut: PackedByteArray,
 			stepped[o] = 1
 
 
+## The way man `i` of `c` is going, as a unit vector: toward his own place, or for a man with no
+## place given, along his own step `want[i]`; zero for a man going nowhere.
+static func _way(c: Crowd, i: int, want: PackedVector2Array) -> Vector2:
+	var w: Vector2 = c.place[i] if c.place[i] != Vector2.ZERO else want[i]
+	var w_len: float = w.length()
+	return w / w_len if w_len > 0.0 else Vector2.ZERO
+
+
 ## Man `y` of `c` sidesteps out of comrade `o`'s way, at right angles to the line between them,
-## at his walking pace (his own step's length for a man with no pace given). He steps to the side of
-## `o`'s way he already stands on; standing square in it, to the side his own step leans to; with
-## his step straight at `o`, to his right ("keep right": a convention of the game, not a drill
-## rule from the sources; hoplite lines drifting right, Thucydides 5.71, are battle, not drill,
-## and do not source it). He takes the whole sidestep or none: a side where it would bring him
-## nearer than touching to any other man, or into rock, is given up, for the other side only when
-## he stands square in `o`'s way (a man already off to one side never steps back across it), and
-## with no side open he holds. Returns whether he moved.
+## at his walking pace (his own step's length for a man with no pace given). He steps to the side
+## his own way (_way) leans to from the line to `o`; with his way straight at `o`, to his right
+## ("keep right": a convention of the game, not a drill rule from the sources; hoplite lines
+## drifting right, Thucydides 5.71, are battle, not drill, and do not source it). He takes the
+## whole sidestep or none: a side where it would bring him nearer than touching to any other man,
+## or into rock, is given up, for the other side only when his way is straight at `o` (a man whose
+## way leans to one side never turns back across it), and with no side open he holds. Returns
+## whether he moved.
 static func _sidestep(c: Crowd, grid: Grid, look: float, y: int, o: int,
 		want: PackedVector2Array, delta: float) -> bool:
 	var apart: Vector2 = c.start[o] - c.start[y]
@@ -593,23 +602,15 @@ static func _sidestep(c: Crowd, grid: Grid, look: float, y: int, o: int,
 	if d <= COINCIDENT:
 		return false
 	var side: Vector2 = Vector2(-apart.y, apart.x) / d   # his right, facing `o`, in the y-down frame
-	# Where he stands off o's way: his offset from o, less its part along o's own step.
-	var off: Vector2 = c.start[y] - c.start[o]
-	var o_len: float = want[o].length()
-	if o_len > 0.0:
-		var o_dir: Vector2 = want[o] / o_len
-		off -= o_dir * off.dot(o_dir)
-	var lean: float = side.dot(off)
-	var square: bool = lean == 0.0   # standing square in o's way: either side will do
-	if square:
-		lean = side.dot(want[y])
+	var lean: float = side.dot(_way(c, y, want))
+	var square: bool = lean == 0.0   # his way straight at o: either side will do
 	if lean < 0.0:
 		side = -side
 	var length: float = want[y].length()
 	var far: float = c.pace[y] * delta if is_finite(c.pace[y]) else length
 	if far <= 0.0:
 		return false
-	# A man already off to one side of o's way never steps back across it.
+	# A man whose way leans to one side never turns to the other: that would take him back across.
 	for attempt in range(2 if square else 1):
 		var s: Vector2 = side if attempt == 0 else -side
 		if _side_open(c, grid, look, y, o, s * far):
@@ -678,8 +679,10 @@ static func _yields(c: Crowd, i: int, j: int, want: PackedVector2Array) -> int:
 	var i_heads: bool = _heads(c, i, j, want)
 	var j_heads: bool = _heads(c, j, i, want)
 	if i_heads and j_heads:
-		if c.place[i] != c.place[j]:
-			return i if c.place[i] > c.place[j] else j
+		var i_far: float = c.place[i].length_squared()
+		var j_far: float = c.place[j].length_squared()
+		if i_far != j_far:
+			return i if i_far > j_far else j
 		return maxi(i, j)
 	if i_heads:
 		return i
