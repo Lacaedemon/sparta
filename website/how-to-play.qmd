@@ -1410,6 +1410,11 @@ Choosing the explicatio from the keyboard: <kbd>Alt+B</kbd> steps the drill to t
   and only once its file leader settles, on his place or held short of it, do its men step into the interval beside it and come up,
   each man once the man ahead of him in his file has settled, on his place or held short of it, and passed the word back, or has stepped out into the interval.
   The word passing back a man at a time is the game's inference.
+  A man told to go goes for good, and a man held where he stands, by rock, another regiment, or men standing in his way or in the lane he comes up, counts as settled though they shove him about,
+  so next to rock or another regiment every file still goes (also the game's own reading).
+  A man shoved about like that settles only once he stands behind the man ahead of him in his file,
+  and a man waiting in his file is never carried past his own place,
+  so no man walks back or on through his own file.
   The sources do not say whether the files open before or as the men step in when a drill does both at once;
   Bingham's note on Aelian 29.3 (*The Tactiks of Aelian*, 1616, p. 134) has the files already standing apart, in open order, for the doubling on the same ground.
   With every second man stepping in, the file leaders then keep the line they stood on,
