@@ -179,6 +179,7 @@ func test_a_rider_joined_since_the_chase_does_not_ride_back_and_the_rider_riding
 	assert_true(SoldierPursuitStep.come_back(u, COUNT, slots), "the rider 40 wu off is still away")
 	assert_eq(u._sim_riding_back.size(), COUNT, "the flags cover the rider who joined")
 	assert_eq(u._sim_riding_back[COUNT - 1], 0, "who rode in no chase, so does not ride back")
+	assert_eq(u._sim_riding_back[0], 1, "while the rider off his place still rides back")
 	u._sim_soldier_pos[0] = slots[0]
 	assert_false(SoldierPursuitStep.come_back(u, COUNT, slots), "in his place, none is away")
 	assert_true(u._sim_riding_back.is_empty(), "and none rides back")
