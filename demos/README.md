@@ -518,7 +518,8 @@ The explicit `tier` field is what tells that apart from "per-soldier detail not 
 (a close-tier dump without the full flag, which still gets the summary).
 
 Set `SPARTA_DEMO_STATE_FULL=1` to also dump `soldiers_full` -- the raw per-soldier arrays
-(`pos`, `facing`, `slots`, `hp`, `prone`, `stamina`, `compression`, `broken`) -- for deep debugging. Off by default (the
+(`pos`, `facing`, `slots`, `hp`, `prone`, `stamina`, `compression`, `broken`) -- for deep debugging.
+Off by default (the
 summary is what a reviewer needs; the full arrays are ~20x larger). `slots` is the unit's
 canonical slot grid (`Unit.soldier_world_slots`) at the same tick -- the *ordered* shape the
 bodies chase -- and a `motion_ref` dict rides alongside with the per-unit constants an offline
