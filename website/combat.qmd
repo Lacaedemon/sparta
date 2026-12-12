@@ -199,15 +199,26 @@ file dominoes and goes down; a deep, set, front-facing shield wall stands.
 
 **Bodies never pass through each other.**
 A soldier walking up to a comrade stops short of his body of his own accord, and can still step round him or keep pace with him.
+He looks along his own heading as far as he needs to pull up, and brakes for the first comrade he sees there.
+A man pulls up from a walk within about one pace (0.75 m) and from a sprint within about four, so the game's pull-up rate is 3.375 m/s², set per unit as `pull_up_accel`.
+A man who reads the way ahead while still slower than a walk looks as far as he would need from a walk, so he sees a man coming down his lane in time even if he has only just set off.
+A runner who finds a body cut across his path inside his own stopping distance cannot stop short: he runs into it, and the two bodies are held apart as for a shove, the blow pressing on both.
+Beyond his stopping distance he stops short cleanly.
 A man walking under his own steering never walks into a comrade, so when two men must pass each other, they do it before they touch, by a rule of the road.
 It applies to two men coming down each other's lane, or to two who have stopped short of each other with no room to slide past.
 The man who goes round is a walker: a man standing at his place is never in anyone's way.
 Of a man heading for the other and one who is not, the one heading for him steps aside.
 If both are heading for each other, the one with farther to go to his own place steps aside, and if he has no room, the other does.
-He steps at right angles to the line between them and at walking pace, to the side his own way to his place leans to, and when his way runs straight at the other man, to his right.
+He steps at right angles to the line between them and at walking pace.
+When the other man is walking, he steps out to the side of the other man's line that he already stands on.
+When the other man stands still, he steps to the side that his own way to his place leans to.
+When the two are square on, he steps to his right.
 Keeping right is a convention of the game, not a drill rule from the sources: hoplite lines did drift to the right ([Thucydides 5.71](https://www.perseus.tufts.edu/hopper/text?doc=Perseus:text:1999.01.0200:book=5:chapter=71)), but that is a battle line, not men passing in drill.
 He keeps stepping aside each tick until his body is clear of the other man's lane, and he does not close back in on him until they are past.
-A man never sidesteps into another man or into rock, never turns back to the other side once his way leans to one, and with no side open he holds.
+A man never sidesteps into another man or into rock.
+Since the side he takes is read each tick from where the two men stand, it does not flip partway through the encounter.
+He tries the other side only when they are square on, and with no side open he holds.
+A man who has stepped out of the other's lane does not drift back toward it while the other is still coming at him alongside.
 Two men coming at each other never slide along each other's bodies: a man stopped short of one holds, and so does a man stopped short of two comrades at once.
 The rule is read afresh each tick from each man's own step and his way to his place, with no tie-break margin and no timer.
 When he is shoved from behind, pinned against rock, or caught between a charging enemy and his own rear ranks, the bodies are held apart instead:

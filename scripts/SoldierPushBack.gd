@@ -284,6 +284,7 @@ static func settle(c: Crowd, delta: float) -> void:
 	var moved := PackedFloat32Array()   # how far each man stands from where the grid stood him
 	moved.resize(n)
 	var checked: int = 0
+	var touch_sq := PackedFloat32Array()   # each pair's touching distance, squared
 	var passes: int = maxi(1, iterations)   # and one more for each pass that found a new pair
 	var it: int = -1
 	while it + 1 < passes:
@@ -291,18 +292,17 @@ static func settle(c: Crowd, delta: float) -> void:
 		var heat := PackedByteArray()
 		heat.resize(n)
 		var count: int = pairs.size() / 2
+		_touch_sq(c, pairs, touch_sq)
 		# Alternate passes walk the pairs back to front, so a push carried along a file settles in
 		# a pass each way rather than one man per pass.
 		for m in range(count):
-			var k: int = 2 * (m if it % 2 == 0 else count - 1 - m)
-			var i: int = pairs[k]
-			var j: int = pairs[k + 1]
+			var q: int = m if it % 2 == 0 else count - 1 - m
+			var i: int = pairs[2 * q]
+			var j: int = pairs[2 * q + 1]
 			if hot[i] == 0 and hot[j] == 0:
 				continue
 			checked += 1
-			var t: float = c.group_touch[c.group[i]] if c.group[i] == c.group[j] \
-					else c.radius[i] + c.radius[j]
-			if c.pos[i].distance_squared_to(c.pos[j]) < t * t:   # the cheap test before the call
+			if c.pos[i].distance_squared_to(c.pos[j]) < touch_sq[q]:   # the cheap test before the call
 				_part(c, i, j, delta, left, heat)
 		if it == 0:   # and the men stopping short and giving way moved before this pass
 			for i in range(n):
@@ -315,12 +315,12 @@ static func settle(c: Crowd, delta: float) -> void:
 				and passes < 2 * maxi(1, iterations):
 			passes += 1
 		hot = heat
-	for k in range(0, pairs.size(), 2):
-		var i: int = pairs[k]
-		var j: int = pairs[k + 1]
-		var t: float = (c.group_touch[c.group[i]] if c.group[i] == c.group[j] \
-				else c.radius[i] + c.radius[j]) * (1.0 + 1e-4)
-		if c.pos[i].distance_squared_to(c.pos[j]) <= t * t:   # the cheap test before the call
+	_touch_sq(c, pairs, touch_sq)
+	var near_sq: float = (1.0 + 1e-4) * (1.0 + 1e-4)   # touching, give or take roundoff
+	for q in range(pairs.size() / 2):
+		var i: int = pairs[2 * q]
+		var j: int = pairs[2 * q + 1]
+		if c.pos[i].distance_squared_to(c.pos[j]) <= touch_sq[q] * near_sq:   # the cheap test
 			_stop_closing(c, i, j)
 	SimOps.add(SimOps.CONTACT_PAIR, checked + pairs.size())
 
@@ -335,22 +335,34 @@ static func _pairs(c: Crowd, grid: Grid, reach: PackedFloat32Array,
 	var out := PackedInt32Array()
 	var seen: int = 0
 	var cell: float = grid.cell
-	for i in range(c.pos.size()):
-		var p: Vector2 = c.pos[i]
-		var gi: int = c.group[i]
+	# The crowd's and the grid's arrays, read into locals once for the cell walk below.
+	var head: PackedInt32Array = grid.head
+	var nxt: PackedInt32Array = grid.nxt
+	var cx: PackedInt32Array = grid.cx
+	var cy: PackedInt32Array = grid.cy
+	var mask: int = grid.mask
+	var pos: PackedVector2Array = c.pos
+	var group: PackedInt32Array = c.group
+	var radius: PackedFloat32Array = c.radius
+	for i in range(pos.size()):
+		var p: Vector2 = pos[i]
+		var gi: int = group[i]
 		var s: float = span[i]
+		var ri: float = radius[i]
+		var reach_i: float = reach[i]
+		var own_touch: float = c.group_touch[gi]
 		for x in range(floori((p.x - s) / cell), floori((p.x + s) / cell) + 1):
 			for y in range(floori((p.y - s) / cell), floori((p.y + s) / cell) + 1):
-				var j: int = grid.head[((x * 73856093) ^ (y * 19349663)) & grid.mask]
+				var j: int = head[((x * 73856093) ^ (y * 19349663)) & mask]
 				while j >= 0:
-					if grid.cx[j] == x and grid.cy[j] == y and (span[j] < s or (span[j] == s and j > i)):
+					if cx[j] == x and cy[j] == y and (span[j] < s or (span[j] == s and j > i)):
 						seen += 1
-						var r: float = (c.group_touch[gi] if c.group[j] == gi \
-								else c.radius[i] + c.radius[j]) + reach[i] + reach[j]
-						if p.distance_squared_to(c.pos[j]) <= r * r:
+						var r: float = (own_touch if group[j] == gi else ri + radius[j]) \
+								+ reach_i + reach[j]
+						if p.distance_squared_to(pos[j]) <= r * r:
 							out.append(mini(i, j))
 							out.append(maxi(i, j))
-					j = grid.nxt[j]
+					j = nxt[j]
 	SimOps.add(SimOps.GRID_CANDIDATE, seen)
 	return out
 
@@ -456,6 +468,18 @@ class Grid:
 					j = nxt[j]
 		SimOps.add(SimOps.GRID_CANDIDATE, seen)
 		return out
+
+
+## Fill `out` with each pair's touching distance squared, one per pair of `pairs`, adding only the
+## pairs `out` does not yet hold (pairs are only ever added, at the end).
+static func _touch_sq(c: Crowd, pairs: PackedInt32Array, out: PackedFloat32Array) -> void:
+	var group: PackedInt32Array = c.group
+	var radius: PackedFloat32Array = c.radius
+	for q in range(out.size(), pairs.size() / 2):
+		var i: int = pairs[2 * q]
+		var j: int = pairs[2 * q + 1]
+		var t: float = c.group_touch[group[i]] if group[i] == group[j] else radius[i] + radius[j]
+		out.append(t * t)
 
 
 ## The distance at which men `i` and `j` of `c` touch.
@@ -596,12 +620,12 @@ static func _brake_for(c: Crowd, delta: float, grid: Grid, longest: float,
 ## beyond this tick's step, at his speed or, slower, at his walking pace (Crowd.pace): a man reads
 ## the way ahead as far as he needs to pull up from a walk, so a man coming at him down his lane is
 ## seen at the same distance whether he himself has just set off or is walking; -1 if none. He
-## reads only the cells along his heading, a stretch at a time out from himself, and stops at the
-## first stretch beyond the body found. `grid` holds every man where he stood when it was built,
-## within `longest` (the longest own move of any man) of where he began the tick. Notes in
-## `beside[m]` the nearest comrade, out as far, coming the other way (his own step against `m`'s
-## heading) down a lane next to his own: not in his way, but within a body's width of it, so that
-## closing sideways would take `m` into that comrade's lane (_keep_beside); -1 if none.
+## reads only the grid cells round the stretch of his heading out to there. `grid` holds every man
+## where he stood when it was built, within `longest` (the longest own move of any man) of where he
+## began the tick. Notes in `beside[m]` the nearest comrade, out as far, coming the other way (his
+## own step against `m`'s heading) down a lane next to his own: not in his way, but within a body's
+## width of it, so that closing sideways would take `m` into that comrade's lane (_keep_beside); -1
+## if none.
 static func _ahead(c: Crowd, m: int, delta: float, grid: Grid, longest: float,
 		beside: PackedInt32Array) -> int:
 	beside[m] = -1
@@ -611,34 +635,50 @@ static func _ahead(c: Crowd, m: int, delta: float, grid: Grid, longest: float,
 	var u: Vector2 = c.vel[m] / v_len
 	var speed: float = maxf(v_len, c.pace[m]) if is_finite(c.pace[m]) else v_len
 	var far: float = speed * delta + speed * speed / (2.0 * c.brake[m])
-	var slack: float = 2.0 * _widest(c, m) + longest   # a body beside his way, as the grid stands it
-	var hop: float = maxf(grid.cell, 2.0 * slack)   # the stretch of his way read at a time
+	var p0: Vector2 = c.start[m]
+	var band: float = 2.0 * _widest(c, m) + longest   # a body beside his way, as the grid stands it
+	var end: Vector2 = p0 + u * (far + band)
+	var lo: Vector2 = p0.min(end) - Vector2(band, band)
+	var hi: Vector2 = p0.max(end) + Vector2(band, band)
+	# The crowd's and the grid's arrays, read into locals once for the cell walk below.
+	var head: PackedInt32Array = grid.head
+	var nxt: PackedInt32Array = grid.nxt
+	var cx: PackedInt32Array = grid.cx
+	var cy: PackedInt32Array = grid.cy
+	var mask: int = grid.mask
+	var cell: float = grid.cell
+	var team: PackedInt32Array = c.team
+	var down: PackedByteArray = c.down
+	var start: PackedVector2Array = c.start
+	var group: PackedInt32Array = c.group
+	var radius: PackedFloat32Array = c.radius
+	var my_team: int = team[m]
+	var my_group: int = group[m]
+	var my_touch: float = c.group_touch[my_group]
+	var my_r: float = radius[m]
 	var best: int = -1
 	var best_along: float = INF
 	var next_along: float = INF
-	var s: float = 0.0
-	while s < far + slack:
-		if minf(best_along, next_along) <= s - slack and best >= 0 and beside[m] >= 0:
-			break   # nothing further out can stand nearer along his way than those found
-		var a: Vector2 = c.start[m] + u * s
-		var b: Vector2 = c.start[m] + u * minf(s + hop, far + slack)
-		for o in grid.box(a.min(b) - Vector2(slack, slack), a.max(b) + Vector2(slack, slack)):
-			if o == m or c.team[o] != c.team[m] or c.down[o] == 1:
-				continue
-			var rel: Vector2 = c.start[o] - c.start[m]
-			var along: float = rel.dot(u)
-			var t: float = touch(c, m, o)
-			if along <= 0.0 or along - t > far:
-				continue
-			var across: float = absf(rel.cross(u))
-			if across < t:   # his body meets that one going on along his heading
-				if along < best_along:
-					best = o
-					best_along = along
-			elif across < 2.0 * t and c.step[o].dot(u) < 0.0 and along < next_along:
-				beside[m] = o
-				next_along = along
-		s += hop
+	for x in range(floori(lo.x / cell), floori(hi.x / cell) + 1):
+		for y in range(floori(lo.y / cell), floori(hi.y / cell) + 1):
+			var o: int = head[((x * 73856093) ^ (y * 19349663)) & mask]
+			while o >= 0:
+				if cx[o] != x or cy[o] != y or o == m or team[o] != my_team or down[o] == 1:
+					o = nxt[o]
+					continue
+				var rel: Vector2 = start[o] - p0
+				var along: float = rel.dot(u)
+				var t: float = my_touch if group[o] == my_group else my_r + radius[o]
+				if along > 0.0 and along - t <= far:
+					var across: float = absf(rel.cross(u))
+					if across < t:   # his body meets that one going on along his heading
+						if along < best_along:
+							best = o
+							best_along = along
+					elif across < 2.0 * t and along < next_along and c.step[o].dot(u) < 0.0:
+						beside[m] = o
+						next_along = along
+				o = nxt[o]
 	return best
 
 
