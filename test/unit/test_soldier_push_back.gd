@@ -37,6 +37,8 @@ class Man:
 	var team: int = 0
 	var group: int = 0
 	var down: bool = false
+	## The points he walks to in turn, the last his place (none: he walks at `drive`).
+	var goals: Array[Vector2] = []
 
 	func _init(p: Vector2, d: Vector2 = Vector2.ZERO, s: bool = true) -> void:
 		pos = p
@@ -55,10 +57,19 @@ func _tick(men: Array, rocks: Array[Rect2] = []) -> SoldierPushBack.Crowd:
 	c.add_group(TOUCH, grown)
 	c.add_group(TOUCH, grown)
 	for m: Man in men:
+		var far: float = 0.0
+		if not m.goals.is_empty():
+			if m.goals.size() > 1 and m.pos.distance_to(m.goals[0]) < 0.5:
+				m.goals.pop_front()
+			var to: Vector2 = m.goals[0] - m.pos
+			m.drive = to.limit_length(minf(PACE, sqrt(2.0 * ACCEL * to.length())))
+			far = to.length()
+			for k in range(1, m.goals.size()):
+				far += m.goals[k - 1].distance_to(m.goals[k])
 		var v: Vector2 = m.vel.move_toward(m.drive, ACCEL * DELTA)
 		var held: bool = not rocks.is_empty() and not PathField.inside_any_rect(m.pos, rocks)
 		c.add(m.pos, m.pos + v * DELTA, v, MASS, R, m.strength, m.team, m.group, m.stops, held,
-				m.down, PACE)
+				m.down, PACE, far)
 	SoldierPushBack.settle(c, DELTA)
 	for k in range(men.size()):
 		men[k].pos = c.pos[k]
@@ -329,6 +340,111 @@ func test_a_man_inside_the_drawn_rock_when_the_tick_began_is_left_alone() -> voi
 
 
 # --- the grid ----------------------------------------------------------------------------------
+
+# --- giving way ---------------------------------------------------------------------------------
+
+## Runs `men` for `ticks` ticks. Returns the closest any two came, and for each man the number
+## of times his sideways (y) step reversed while he and `other[k]` (an index into `men`, -1: none)
+## were blocking each other's way: nearer than two body widths, `other` still ahead of him.
+func _encounter(men: Array, other: Array, ticks: int, rocks: Array[Rect2] = []) -> Dictionary:
+	var closest := INF
+	var flips: Array[int] = []
+	var last: Array[float] = []
+	for k in range(men.size()):
+		flips.append(0)
+		last.append(0.0)
+	for _t in range(ticks):
+		var before: Array[float] = []
+		for m: Man in men:
+			before.append(m.pos.y)
+		_tick(men, rocks)
+		closest = minf(closest, _closest(men))
+		for k in range(men.size()):
+			if other[k] < 0:
+				continue
+			var ahead: Vector2 = men[other[k]].pos - men[k].pos
+			var near: bool = ahead.length() < 2.0 * TOUCH and ahead.dot(men[k].drive) > 0.0
+			var dy: float = men[k].pos.y - before[k]
+			if not near or absf(dy) <= 1e-6:
+				continue
+			if last[k] != 0.0 and signf(dy) != signf(last[k]):
+				flips[k] += 1
+			last[k] = dy
+	return {"closest": closest, "flips": flips}
+
+
+## Two men meeting head on along one line: the farther from his place sidesteps to his right, in
+## one move, and both get by to their places.
+func test_head_on_the_farther_man_sidesteps_right_and_both_get_by() -> void:
+	var far_man := Man.new(Vector2(0, 0))
+	far_man.goals = [Vector2(60, 0)]
+	var near_man := Man.new(Vector2(14, 0))
+	near_man.goals = [Vector2(-20, 0)]
+	var men := [far_man, near_man]
+	var seen := _encounter(men, [1, 0], 600)
+	assert_almost_eq(far_man.pos.distance_to(Vector2(60, 0)), 0.0, 0.5, "he got by to his place")
+	assert_almost_eq(near_man.pos.distance_to(Vector2(-20, 0)), 0.0, 0.5, "and so did the other")
+	assert_gte(seen["closest"], TOUCH - SLACK, "never inside each other")
+	assert_eq(seen["flips"], [0, 0], "nobody's sideways step reversed while they met")
+
+
+## The same meeting with rock on the farther man's right: he sidesteps left, never into the rock.
+func test_with_rock_on_his_right_he_sidesteps_left() -> void:
+	var rock := Rect2(Vector2(-50, R), Vector2(150, 40))   # its grown margin runs along y = 0
+	var far_man := Man.new(Vector2(0, 0))
+	far_man.goals = [Vector2(60, 0)]
+	var near_man := Man.new(Vector2(14, 0))
+	near_man.goals = [Vector2(-20, 0)]
+	var men := [far_man, near_man]
+	var deepest := 0.0
+	var left := 0.0
+	for _t in range(600):
+		_tick(men, [rock])
+		deepest = maxf(deepest, far_man.pos.y)
+		left = minf(left, far_man.pos.y)
+	assert_lte(deepest, 1e-4, "he never stepped into the rock")
+	assert_lt(left, -1.0, "he stepped aside to his left")
+	assert_almost_eq(far_man.pos.distance_to(Vector2(60, 0)), 0.0, 0.5, "and both got by")
+	assert_almost_eq(near_man.pos.distance_to(Vector2(-20, 0)), 0.0, 0.5, "to their places")
+
+
+## A man boxed in on both sides holds; the other, also heading in, sidesteps instead, and nobody
+## enters another's body.
+func test_a_man_boxed_in_holds_and_the_other_sidesteps() -> void:
+	var boxed := Man.new(Vector2(0, 0))
+	boxed.goals = [Vector2(100, 0)]
+	var above := Man.new(Vector2(0, -TOUCH))
+	var below := Man.new(Vector2(0, TOUCH))
+	var other := Man.new(Vector2(TOUCH + 0.2, 0))
+	other.goals = [Vector2(-10, 0)]
+	var men := [boxed, above, below, other]
+	var seen := _encounter(men, [3, -1, -1, 0], 120)
+	assert_almost_eq(boxed.pos.y, 0.0, 1e-4, "the boxed man never stepped aside")
+	assert_gt(absf(other.pos.y), 1.0, "the other man stepped aside")
+	assert_eq(seen["flips"][3], 0, "in one move")
+	assert_gte(seen["closest"], TOUCH - SLACK, "and nobody entered another's body")
+
+
+## The jam of the half-file explicatio: a file head (`head`) must reach the gap between two
+## standing men of the rank ahead and go on through it; a rear-rank man (`rear`) walks along the
+## row the other way to the head's old spot; the head has a comrade at his back. The head, farther
+## from his place, is boxed by that comrade and the gap's post, so the rear man sidesteps out of
+## his way; the head gets through, and the rear man goes on to his place.
+func test_a_file_head_and_a_rear_rank_man_blocking_each_other_both_get_through() -> void:
+	var left_post := Man.new(Vector2(-TOUCH, 8.56))
+	var right_post := Man.new(Vector2(TOUCH, 8.56))
+	var head := Man.new(Vector2(3.9, 0))
+	head.goals = [Vector2(0, 0), Vector2(0, 60)]
+	var at_his_back := Man.new(Vector2(3.9, -TOUCH))
+	var rear := Man.new(Vector2(-9.0, 0))
+	rear.goals = [Vector2(3.9, 0)]
+	var men := [left_post, right_post, head, at_his_back, rear]
+	var seen := _encounter(men, [-1, -1, 4, -1, 2], 900)
+	assert_almost_eq(head.pos.distance_to(Vector2(0, 60)), 0.0, 0.5, "the head got through the gap")
+	assert_almost_eq(rear.pos.distance_to(Vector2(3.9, 0)), 0.0, 0.5, "the rear man reached his place")
+	assert_gte(seen["closest"], TOUCH - SLACK, "nobody ever entered another's body")
+	assert_eq(seen["flips"], [0, 0, 0, 0, 0], "nobody's sideways step reversed while they met")
+
 
 func test_pairs_within_finds_every_close_pair_once() -> void:
 	var points := PackedVector2Array()

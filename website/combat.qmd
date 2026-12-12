@@ -199,6 +199,13 @@ file dominoes and goes down; a deep, set, front-facing shield wall stands.
 
 **Bodies never pass through each other.**
 A soldier walking up to a comrade stops short of his body of his own accord, and can still step round him or keep pace with him.
+Two men who meet and block each other, with no room for either to slide past, follow a rule of the road.
+The man not heading for the other sidesteps out of his way, at right angles to the line between them and at walking pace, and goes on once the other has got by.
+If both are heading for each other, the one with farther to go to his own place sidesteps, and if he has no room on either side, the other does.
+He steps to the side of the other's way he already stands on, and when he stands square in it, to his right.
+Keeping right is a convention of the game, not a drill rule from the sources: hoplite lines did drift to the right ([Thucydides 5.71](https://www.perseus.tufts.edu/hopper/text?doc=Perseus:text:1999.01.0200:book=5:chapter=71)), but that is a battle line, not men passing in drill.
+A man never sidesteps into another man or into rock, and with both sides blocked he holds.
+The rule is read from each man's own heading and his distance to his place, with no tie-break margin and no timer.
 When he is shoved from behind, pinned against rock, or caught between a charging enemy and his own rear ranks, the bodies are held apart instead:
 each man gives way only to a push stronger than the one his own legs push back with, so a single man shoving a standing comrade moves nothing, while a whole file driven into him does.
 The men of a block locked in the fight do not hold back from the men ahead of them: they lean their bodies on the front, as the ranks behind the fifth of a phalanx did ([Asclepiodotus, *Tactics* 5.2](https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Asclepiodotus/5*.html)), and the game gives every block in the fight the same licence.

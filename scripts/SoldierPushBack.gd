@@ -10,7 +10,9 @@ extends RefCounted
 ##    in the fight and men in flight do not stop short. The rear ranks of a phalanx in the press
 ##    lean on the men ahead with their bodies (Asclepiodotus, Tactica 5.2: the ranks behind the
 ##    fifth "bear forward with their bodies"); the game gives every block in the fight that
-##    licence, and a crowd in flight shoves.
+##    licence, and a crowd in flight shoves. Two men who block each other, with no free way to
+##    slide along each other, then follow a rule of the road read from their own headings and how
+##    far each is from his place (_give_way): one steps back along his own approach.
 ## 2. Bodies do not overlap (_part). Two bodies nearer than touching are pushed apart until they
 ##    touch, whatever either man is steering for, by an impulse that acts on both, equal and
 ##    opposite. A man is pressed by another when the other has come at him this tick (his own step
@@ -85,6 +87,8 @@ class Crowd:
 	var down := PackedByteArray()
 	## The pace (wu/s) he steps out of a body he began the tick inside: his walking speed.
 	var pace := PackedFloat32Array()
+	## How far (wu) he stood from his own place when he stepped (Unit._sim_to_place).
+	var place := PackedFloat32Array()
 	## Per group: the distance two of its men touch at.
 	var group_touch := PackedFloat32Array()
 	## Per group: the block rects grown by its men's radius (Array[Rect2]); empty for no rock.
@@ -96,8 +100,9 @@ class Crowd:
 	## Add one man; returns his index.
 	func add(p_start: Vector2, p_pos: Vector2, p_vel: Vector2, p_mass: float, p_radius: float,
 			p_strength: float, p_team: int, p_group: int, p_stops: bool, p_holds: bool,
-			p_down: bool = false, p_pace: float = INF) -> int:
+			p_down: bool = false, p_pace: float = INF, p_place: float = 0.0) -> int:
 		pace.append(p_pace)
+		place.append(p_place)
 		start.append(p_start)
 		pos.append(p_pos)
 		step.append(p_pos - p_start)
@@ -177,7 +182,8 @@ static func gather(bodies: Array[Unit]) -> Crowd:
 			var v: Vector2 = u._sim_body_vel[i] if i < u._sim_body_vel.size() else Vector2.ZERO
 			var down: bool = i < u._sim_prone.size() and u._sim_prone[i] > 0.0
 			var holds: bool = rock and not PathField.inside_any_rect(p0, drawn)
-			c.add(p0, p, v, mass, r, strength, u.team, g, stops, holds, down, u.walk_speed)
+			var place: float = u._sim_to_place[i] if u._sim_to_place.size() == n else 0.0
+			c.add(p0, p, v, mass, r, strength, u.team, g, stops, holds, down, u.walk_speed, place)
 	return c
 
 
@@ -209,53 +215,192 @@ static func settle(c: Crowd, delta: float) -> void:
 	var n: int = c.pos.size()
 	if n == 0 or delta <= 0.0:
 		return
-	var reach: float = 0.0
+	var widest: float = 0.0   # the widest touching distance of any pair
+	var longest: float = 0.0   # the longest step any man took
 	for i in range(n):
-		reach = maxf(reach, c.radius[i] * 2.0 + 2.0 * c.step[i].length())
-	for g in range(c.group_touch.size()):
-		reach = maxf(reach, c.group_touch[g])
-	var longest: float = 0.0
-	for i in range(n):
+		widest = maxf(widest, c.radius[i] * 2.0)
 		longest = maxf(longest, c.step[i].length())
-	var pairs: PackedInt32Array = _near(c, pairs_within(c.pos, reach), longest)
-	_stop_short(c, pairs)
+	for g in range(c.group_touch.size()):
+		widest = maxf(widest, c.group_touch[g])
+	# The pairs this tick could bring into touch: nearer than touching plus both their steps, and
+	# `longest` more for what contact may move them besides (a man moved further is looked up
+	# again below).
+	var grid := Grid.new(c.pos, widest + 3.0 * longest)
+	var reach := PackedFloat32Array()   # each man's step, plus half of `longest`
+	reach.resize(n)
+	for i in range(n):
+		reach[i] = c.step[i].length() + 0.5 * longest
+	var pairs: PackedInt32Array = _pairs(c, grid, reach)
+	_stop_short(c, pairs, delta, grid, widest + 2.0 * longest)
 	var left := PackedFloat32Array()
 	left.resize(n)
 	for i in range(n):
 		left[i] = c.strength[i] * delta
-	var passes: int = 0
-	var count: int = pairs.size() / 2
-	for it in range(maxi(1, iterations)):
-		passes += 1
-		var moved: bool = false
+	# Men moved in the last pass: only pairs with one of them in can have come to overlap since.
+	var hot := PackedByteArray()
+	hot.resize(n)
+	hot.fill(1)
+	var known := {}
+	var checked: int = 0
+	var passes: int = maxi(1, iterations)   # and one more for each pass that found a new pair
+	var it: int = -1
+	while it + 1 < passes:
+		it += 1
+		var heat := PackedByteArray()
+		heat.resize(n)
+		var count: int = pairs.size() / 2
 		# Alternate passes walk the pairs back to front, so a push carried along a file settles in
 		# a pass each way rather than one man per pass.
 		for m in range(count):
 			var k: int = 2 * (m if it % 2 == 0 else count - 1 - m)
-			if _part(c, pairs[k], pairs[k + 1], delta, left):
-				moved = true
-		if _rock(c, delta):
-			moved = true
-		if not moved:
-			break   # nothing overlaps any more: a further pass would change nothing
-	for k in range(0, pairs.size(), 2):
-		_stop_closing(c, pairs[k], pairs[k + 1])
-	SimOps.add(SimOps.CONTACT_PAIR, pairs.size() / 2 * (passes + 2))
-
-
-## Of the candidate `pairs` of `c`, those two men whose bodies this tick could bring into touch:
-## nearer than their touching distance plus both their steps plus the `longest` step any man of the
-## crowd took, since a shove passed along a file carries no further than the step that drove it.
-static func _near(c: Crowd, pairs: PackedInt32Array, longest: float) -> PackedInt32Array:
-	var out := PackedInt32Array()
+			var i: int = pairs[k]
+			var j: int = pairs[k + 1]
+			if hot[i] == 0 and hot[j] == 0:
+				continue
+			checked += 1
+			var t: float = c.group_touch[c.group[i]] if c.group[i] == c.group[j] \
+					else c.radius[i] + c.radius[j]
+			if c.pos[i].distance_squared_to(c.pos[j]) < t * t:   # the cheap test before the call
+				_part(c, i, j, delta, left, heat)
+		_rock(c, delta, heat)
+		if heat.find(1) < 0:
+			break   # nothing moved: no pair overlaps any more
+		if _meet_shoved(c, grid, pairs, known, heat, widest, reach) \
+				and passes < 2 * maxi(1, iterations):
+			passes += 1
+		hot = heat
 	for k in range(0, pairs.size(), 2):
 		var i: int = pairs[k]
 		var j: int = pairs[k + 1]
-		var reach: float = touch(c, i, j) + c.step[i].length() + c.step[j].length() + longest
-		if c.pos[i].distance_squared_to(c.pos[j]) <= reach * reach:
-			out.append(i)
-			out.append(j)
+		var t: float = (c.group_touch[c.group[i]] if c.group[i] == c.group[j] \
+				else c.radius[i] + c.radius[j]) * (1.0 + 1e-4)
+		if c.pos[i].distance_squared_to(c.pos[j]) <= t * t:   # the cheap test before the call
+			_stop_closing(c, i, j)
+	SimOps.add(SimOps.CONTACT_PAIR, checked + pairs.size())
+
+
+## Every pair i < j of `c` (looked up in `grid`, whose cells are at least the widest touching
+## distance plus twice the largest of `reach` wide) nearer than their touching distance plus both
+## their `reach`, flat as [i0, j0, i1, j1, ...].
+static func _pairs(c: Crowd, grid: Grid, reach: PackedFloat32Array) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	var seen: int = 0
+	for i in range(c.pos.size()):
+		var p: Vector2 = c.pos[i]
+		var gi: int = c.group[i]
+		for dx in range(-1, 2):
+			for dy in range(-1, 2):
+				var x: int = grid.cx[i] + dx
+				var y: int = grid.cy[i] + dy
+				var j: int = grid.head[grid._hash(x, y)]
+				while j >= 0:
+					if j > i and grid.cx[j] == x and grid.cy[j] == y:
+						seen += 1
+						var r: float = (c.group_touch[gi] if c.group[j] == gi \
+								else c.radius[i] + c.radius[j]) + reach[i] + reach[j]
+						if p.distance_squared_to(c.pos[j]) <= r * r:
+							out.append(i)
+							out.append(j)
+					j = grid.nxt[j]
+	SimOps.add(SimOps.GRID_CANDIDATE, seen)
 	return out
+
+
+## Add to `pairs` each pair now overlapping that `pairs` lacks. `pairs` holds every pair nearer,
+## where the grid stood them, than touching plus both men's `reach`; so a pair it lacks has a man
+## who has since moved further than his own reach, by stopping short, giving way, contact or the
+## rock. Each such man is looked up in `grid` around where it stood him, out to touching plus his
+## own move plus the most any man has moved. A pair found is marked in `heat`, so the next pass
+## looks at it. Returns whether any was found. `known` holds the pairs as keys, filled on first need.
+static func _meet_shoved(c: Crowd, grid: Grid, pairs: PackedInt32Array, known: Dictionary,
+		heat: PackedByteArray, widest: float, reach: PackedFloat32Array) -> bool:
+	var n: int = c.pos.size()
+	var moved := PackedFloat32Array()
+	moved.resize(n)
+	var most: float = 0.0
+	var any: bool = false
+	for i in range(n):
+		moved[i] = c.pos[i].distance_to(grid.points[i])
+		most = maxf(most, moved[i])
+		any = any or moved[i] > reach[i]
+	if not any:
+		return false
+	var found: bool = false
+	for i in range(n):
+		if moved[i] <= reach[i]:
+			continue
+		for j in grid.near(grid.points[i], widest + moved[i] + most):
+			if j == i:
+				continue
+			var t: float = touch(c, i, j)
+			if c.pos[i].distance_squared_to(c.pos[j]) >= t * t:
+				continue
+			if known.is_empty():
+				for k in range(0, pairs.size(), 2):
+					known[pairs[k] * n + pairs[k + 1]] = true
+			var key: int = mini(i, j) * n + maxi(i, j)
+			if known.has(key):
+				continue
+			known[key] = true
+			pairs.append(mini(i, j))
+			pairs.append(maxi(i, j))
+			heat[i] = 1
+			heat[j] = 1
+			found = true
+	return found
+
+
+## A grid over points, in cells `cell` wide: what settle() finds each man's neighbours in.
+## Deterministic: a lookup visits cells in a fixed order and each cell's points in index order.
+class Grid:
+	extends RefCounted
+	var cell: float
+	var points: PackedVector2Array
+	var mask: int
+	var head := PackedInt32Array()
+	var nxt := PackedInt32Array()
+	var cx := PackedInt32Array()
+	var cy := PackedInt32Array()
+
+	func _init(p_points: PackedVector2Array, p_cell: float) -> void:
+		points = p_points.duplicate()
+		cell = maxf(p_cell, 1e-3)
+		var n: int = points.size()
+		var size: int = 1
+		while size < n * 2:
+			size <<= 1
+		mask = size - 1
+		head.resize(size)
+		head.fill(-1)
+		nxt.resize(n)
+		cx.resize(n)
+		cy.resize(n)
+		for i in range(n - 1, -1, -1):   # so each cell lists its points in index order
+			cx[i] = floori(points[i].x / cell)
+			cy[i] = floori(points[i].y / cell)
+			var h: int = _hash(cx[i], cy[i])
+			nxt[i] = head[h]
+			head[h] = i
+		SimOps.add(SimOps.GRID_INSERT, n)
+
+	func _hash(x: int, y: int) -> int:
+		return ((x * 73856093) ^ (y * 19349663)) & mask
+
+	## The points that stood (when the grid was built) within `within` of `p` along each axis,
+	## and maybe a few more.
+	func near(p: Vector2, within: float) -> PackedInt32Array:
+		var out := PackedInt32Array()
+		var seen: int = 0
+		for x in range(floori((p.x - within) / cell), floori((p.x + within) / cell) + 1):
+			for y in range(floori((p.y - within) / cell), floori((p.y + within) / cell) + 1):
+				var j: int = head[_hash(x, y)]
+				while j >= 0:
+					if cx[j] == x and cy[j] == y:
+						out.append(j)
+						seen += 1
+					j = nxt[j]
+		SimOps.add(SimOps.GRID_CANDIDATE, seen)
+		return out
 
 
 ## The distance at which men `i` and `j` of `c` touch.
@@ -266,87 +411,193 @@ static func touch(c: Crowd, i: int, j: int) -> float:
 
 
 ## Every pair of `points` standing within `reach` of each other, flat as [i0, j0, i1, j1, ...]
-## with i < j, found through a grid of `reach`-sized cells (each point checks the 3 x 3 cells
-## round its own). Deterministic: the order depends only on the points.
+## with i < j, found through a Grid of `reach`-wide cells. Deterministic: the order depends only
+## on the points.
 static func pairs_within(points: PackedVector2Array, reach: float) -> PackedInt32Array:
 	var out := PackedInt32Array()
-	var n: int = points.size()
-	if n < 2 or reach <= 0.0:
+	if points.size() < 2 or reach <= 0.0:
 		return out
-	var size: int = 1
-	while size < n * 2:
-		size <<= 1
-	var mask: int = size - 1
-	var head := PackedInt32Array()
-	head.resize(size)
-	head.fill(-1)
-	var nxt := PackedInt32Array()
-	nxt.resize(n)
-	var cx := PackedInt32Array()
-	cx.resize(n)
-	var cy := PackedInt32Array()
-	cy.resize(n)
-	for i in range(n):
-		cx[i] = floori(points[i].x / reach)
-		cy[i] = floori(points[i].y / reach)
-		var h: int = ((cx[i] * 73856093) ^ (cy[i] * 19349663)) & mask
-		nxt[i] = head[h]
-		head[h] = i
+	var grid := Grid.new(points, reach)
 	var reach_sq: float = reach * reach
-	var candidates: int = 0
-	for i in range(n):
-		for dx in range(-1, 2):
-			for dy in range(-1, 2):
-				var x: int = cx[i] + dx
-				var y: int = cy[i] + dy
-				var j: int = head[((x * 73856093) ^ (y * 19349663)) & mask]
-				while j >= 0:
-					if j > i and cx[j] == x and cy[j] == y:
-						candidates += 1
-						if points[i].distance_squared_to(points[j]) < reach_sq:
-							out.append(i)
-							out.append(j)
-					j = nxt[j]
-	SimOps.add(SimOps.GRID_INSERT, n)
-	SimOps.add(SimOps.GRID_CANDIDATE, candidates)
+	for i in range(points.size()):
+		for j in grid.near(points[i], reach):
+			if j > i and points[i].distance_squared_to(points[j]) < reach_sq:
+				out.append(i)
+				out.append(j)
 	return out
 
 
 ## Each man of `c` who stops short gives up the part of his step that would carry him into a
-## comrade's body, for every comrade pair in `pairs`. His step is then the step he took: a man
-## who stopped short of another is no longer coming on at him, so he pushes back on him (_part).
-static func _stop_short(c: Crowd, pairs: PackedInt32Array) -> void:
+## comrade's body, for every comrade pair in `pairs`; then two men who block each other give way
+## (_give_way). His step is then the step he took: a man who stopped short of another is no
+## longer coming on at him, so he pushes back on him (_part).
+static func _stop_short(c: Crowd, pairs: PackedInt32Array, delta: float, grid: Grid,
+		look: float) -> void:
+	var want: PackedVector2Array = c.step.duplicate()   # each man's own step, before any stop
+	var cut := PackedByteArray()   # [k]: i stopped short of j; [k + 1]: j of i
+	cut.resize(pairs.size())
 	for k in range(0, pairs.size(), 2):
 		var i: int = pairs[k]
 		var j: int = pairs[k + 1]
 		if c.team[i] != c.team[j] or c.down[i] == 1 or c.down[j] == 1:
 			continue
-		_stop(c, i, j)
-		_stop(c, j, i)
+		if c.stops[i] == 1 and c.step[i] != Vector2.ZERO and _stop(c, i, j):
+			cut[k] = 1
+		if c.stops[j] == 1 and c.step[j] != Vector2.ZERO and _stop(c, j, i):
+			cut[k + 1] = 1
+	_give_way(c, pairs, cut, want, delta, grid, look)
 	for i in range(c.pos.size()):
 		c.step[i] = c.pos[i] - c.start[i]
 
 
+## The rule of the road for two comrades of `c` who block each other: each stopped short of the
+## other (`cut`) and neither has a free way to slide along him (a man stopped short of a third
+## comrade as well has none). A man heading for the other (his own step `want` has some part
+## toward him) keeps on, and the man not heading for him gives way. When both head for each other,
+## the one farther from his own place gives way, and if he has no room at all to, the other does.
+## When neither heads for the other, both hold. Giving way is a sidestep out of the other's way
+## (_sidestep). Each tick is read afresh: once the other has got by, nothing blocks the man and he
+## goes on.
+static func _give_way(c: Crowd, pairs: PackedInt32Array, cut: PackedByteArray,
+		want: PackedVector2Array, delta: float, grid: Grid, look: float) -> void:
+	var n: int = c.pos.size()
+	var stopped := PackedInt32Array()   # how many comrades each man stopped short of
+	stopped.resize(n)
+	var met: bool = false
+	for k in range(0, pairs.size(), 2):
+		stopped[pairs[k]] += cut[k]
+		stopped[pairs[k + 1]] += cut[k + 1]
+		met = met or (cut[k] == 1 and cut[k + 1] == 1)
+	if not met:
+		return
+	var stepped := PackedByteArray()   # a man sidesteps once a tick, for the first man he meets
+	stepped.resize(n)
+	for k in range(0, pairs.size(), 2):
+		if cut[k] == 0 or cut[k + 1] == 0:
+			continue
+		var i: int = pairs[k]
+		var j: int = pairs[k + 1]
+		if stepped[i] == 1 or stepped[j] == 1:
+			continue
+		if (stopped[i] == 1 and _gets_on(c, i, want)) or (stopped[j] == 1 and _gets_on(c, j, want)):
+			continue   # one of them still has a free way on, sliding along the other
+		var y: int = _yields(c, i, j, want)
+		if y < 0:
+			continue
+		var o: int = j if y == i else i
+		if _sidestep(c, grid, look, y, o, want, delta):
+			stepped[y] = 1
+		elif _heads(c, y, o, want) and _heads(c, o, y, want) and _sidestep(c, grid, look, o, y, want, delta):
+			stepped[o] = 1
+
+
+## Man `y` of `c` sidesteps out of comrade `o`'s way, at right angles to the line between them,
+## at his walking pace (his own step's length for a man with no pace given). He steps to the side of
+## `o`'s way he already stands on; standing square in it, to the side his own step leans to; with
+## his step straight at `o`, to his right ("keep right": a convention of the game, not a drill
+## rule from the sources; hoplite lines drifting right, Thucydides 5.71, are battle, not drill,
+## and do not source it). He takes the whole sidestep or none: a side where it would bring him
+## nearer than touching to any other man, or into rock, is given up for the other side, and with
+## both blocked he holds. Returns whether he moved.
+static func _sidestep(c: Crowd, grid: Grid, look: float, y: int, o: int,
+		want: PackedVector2Array, delta: float) -> bool:
+	var apart: Vector2 = c.start[o] - c.start[y]
+	var d: float = apart.length()
+	if d <= COINCIDENT:
+		return false
+	var side: Vector2 = Vector2(-apart.y, apart.x) / d   # his right, facing `o`, in the y-down frame
+	# Where he stands off o's way: his offset from o, less its part along o's own step.
+	var off: Vector2 = c.start[y] - c.start[o]
+	var o_len: float = want[o].length()
+	if o_len > 0.0:
+		var o_dir: Vector2 = want[o] / o_len
+		off -= o_dir * off.dot(o_dir)
+	var lean: float = side.dot(off)
+	if lean == 0.0:
+		lean = side.dot(want[y])
+	if lean < 0.0:
+		side = -side
+	var length: float = want[y].length()
+	var far: float = c.pace[y] * delta if is_finite(c.pace[y]) else length
+	if far <= 0.0:
+		return false
+	for attempt in range(2):
+		var s: Vector2 = side if attempt == 0 else -side
+		if _side_open(c, grid, look, y, o, s * far):
+			c.pos[y] = c.start[y] + s * far
+			c.vel[y] = Vector2.ZERO
+			return true
+	return false
+
+
+## Whether man `y` of `c` can take the whole sidestep `s` from where he began the tick: it brings
+## him no nearer than touching to any man but `o` (looked up in `grid`, out to `look` beyond the
+## sidestep), as they stood when the tick began, and not into rock.
+static func _side_open(c: Crowd, grid: Grid, look: float, y: int, o: int, s: Vector2) -> bool:
+	var q: Vector2 = c.start[y] + s
+	if c.holds[y] == 1 and PathField.inside_any_rect(q, c.group_grown[c.group[y]]):
+		return false
+	for b in grid.near(c.start[y], look + s.length()):
+		if b == y or b == o or c.down[b] == 1:
+			continue
+		var t: float = touch(c, y, b)
+		if q.distance_squared_to(c.start[b]) < t * t \
+				and q.distance_squared_to(c.start[b]) < c.start[y].distance_squared_to(c.start[b]):
+			return false   # it would take him into b's room, nearer than he stood
+	return true
+
+
+## Whether man `i` of `c` heads for `j`: his own step `want[i]` has some part toward him.
+static func _heads(c: Crowd, i: int, j: int, want: PackedVector2Array) -> bool:
+	return want[i].dot(c.start[j] - c.start[i]) > 0.0
+
+
+## Whether man `i` of `c` still takes some of his own step `want[i]` after stopping short.
+static func _gets_on(c: Crowd, i: int, want: PackedVector2Array) -> bool:
+	return (c.pos[i] - c.start[i]).dot(want[i]) > 0.0
+
+
+## Which of men `i` and `j` of `c`, blocking each other, gives way: the one not heading for the
+## other, or, both heading for each other, the farther from his own place (the higher index when
+## they are exactly as far, so the answer never hangs on the order the pair was found in); -1
+## when neither heads for the other.
+static func _yields(c: Crowd, i: int, j: int, want: PackedVector2Array) -> int:
+	var i_heads: bool = _heads(c, i, j, want)
+	var j_heads: bool = _heads(c, j, i, want)
+	if i_heads and j_heads:
+		if c.place[i] != c.place[j]:
+			return i if c.place[i] > c.place[j] else j
+		return maxi(i, j)
+	if i_heads:
+		return j
+	if j_heads:
+		return i
+	return -1
+
+
 ## Man `i` stops short of comrade `j`: of his step toward where `j` stood when the tick began he
 ## takes no more than the room between their bodies then, plus what `j` steps away from him, and
-## he sheds the speed that would carry him on into `j` beyond the speed `j` draws away at.
-static func _stop(c: Crowd, i: int, j: int) -> void:
+## he sheds the speed that would carry him on into `j` beyond the speed `j` draws away at. Returns
+## whether he stopped short.
+static func _stop(c: Crowd, i: int, j: int) -> bool:
 	if c.stops[i] == 0:
-		return
+		return false
 	var apart: Vector2 = c.start[i] - c.start[j]
 	var d: float = apart.length()
 	if d <= COINCIDENT:
-		return
+		return false
 	var n: Vector2 = apart / d   # from j toward i
 	var room: float = maxf(0.0, d - touch(c, i, j))
 	var draw: float = maxf(0.0, -c.step[j].dot(n))
 	var approach: float = -(c.pos[i] - c.start[i]).dot(n)
 	var excess: float = approach - room - draw
-	if excess > 0.0:
-		c.pos[i] += n * excess
-		var closing: float = -c.vel[i].dot(n) - maxf(0.0, -c.vel[j].dot(n))
-		if closing > 0.0:
-			c.vel[i] += n * closing
+	if excess <= 0.0:
+		return false
+	c.pos[i] += n * excess
+	var closing: float = -c.vel[i].dot(n) - maxf(0.0, -c.vel[j].dot(n))
+	if closing > 0.0:
+		c.vel[i] += n * closing
+	return true
 
 
 ## Part men `i` and `j` of `c` if their bodies overlap. The impulse J parts them by exactly the
@@ -354,10 +605,11 @@ static func _stop(c: Crowd, i: int, j: int) -> void:
 ## impulse that would undo the overlap left (the other's mass times the parting speed asked), up to
 ## what his strength has left this tick (`left`); the ground under him takes it, so he is moved by
 ## J less his push and the other by the rest. J is added, as a force, to both men's compression.
-## Returns whether they overlapped.
-static func _part(c: Crowd, i: int, j: int, delta: float, left: PackedFloat32Array) -> bool:
+## Marks each man it moves in `heat`.
+static func _part(c: Crowd, i: int, j: int, delta: float, left: PackedFloat32Array,
+		heat: PackedByteArray) -> void:
 	if c.down[i] == 1 or c.down[j] == 1:
-		return false
+		return
 	var gap: Vector2 = c.pos[i] - c.pos[j]
 	var reach: float = touch(c, i, j)
 	var d_sq: float = gap.length_squared()
@@ -366,7 +618,7 @@ static func _part(c: Crowd, i: int, j: int, delta: float, left: PackedFloat32Arr
 	if began < reach:
 		reach = minf(reach, began + minf(c.pace[i], c.pace[j]) * delta)
 	if d_sq >= reach * reach:
-		return false
+		return
 	var d: float = sqrt(d_sq)
 	var n: Vector2
 	if d > COINCIDENT:
@@ -397,20 +649,22 @@ static func _part(c: Crowd, i: int, j: int, delta: float, left: PackedFloat32Arr
 		rj = big_j
 	left[i] -= ri
 	left[j] -= rj
-	c.pos[i] += n * ((big_j - ri) / mi * delta)
-	c.pos[j] -= n * ((big_j - rj) / mj * delta)
+	if big_j > ri:
+		c.pos[i] += n * ((big_j - ri) / mi * delta)
+		heat[i] = 1
+	if big_j > rj:
+		c.pos[j] -= n * ((big_j - rj) / mj * delta)
+		heat[j] = 1
 	c.compression[i] += big_j / delta
 	c.compression[j] += big_j / delta
-	return true
 
 
 ## Hold every body of `c` the rock holds on the rock's margin; the rock's reaction is added to
-## the man's compression and the speed carrying him into it is dropped. Returns whether the rock
-## moved anyone.
-static func _rock(c: Crowd, delta: float) -> bool:
-	var moved: bool = false
+## the man's compression and the speed carrying him into it is dropped. Marks each man it moves in
+## `heat`.
+static func _rock(c: Crowd, delta: float, heat: PackedByteArray) -> void:
 	if c.holds.find(1) < 0:
-		return false   # no rock on the field, or nobody it holds
+		return   # no rock on the field, or nobody it holds
 	for i in range(c.pos.size()):
 		if c.holds[i] == 0:
 			continue
@@ -422,13 +676,12 @@ static func _rock(c: Crowd, delta: float) -> bool:
 		var push: float = p.distance_to(q)
 		var outward: Vector2 = (q - p) / push
 		c.pos[i] = q
-		moved = true
+		heat[i] = 1
 		var into: float = c.vel[i].dot(outward)
 		if into < 0.0:
 			c.vel[i] -= outward * into
 		c.compression[i] += c.mass[i] * push / (delta * delta)
 	SimOps.add(SimOps.TERRAIN_PROJECT, c.pos.size())
-	return moved
 
 
 ## Neither of two touching men `i` and `j` of `c` keeps the speed that carries him into the

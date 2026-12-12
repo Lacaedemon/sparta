@@ -492,7 +492,10 @@ static func step(unit: Unit, delta: float) -> void:
 	# slot this tick is his place beside or behind that man, and he heads for it the way a man in
 	# a file does (SoldierFollowSteer.steer_point), not along the slot grid's corridors.
 	var follow_width: float = unit.follow_line_width()
+	unit._sim_to_place.resize(n)
 	for i in range(n):
+		unit._sim_to_place[i] = unit._sim_soldier_pos[i].distance_to(target_slots[i]) \
+				if i < target_slots.size() else 0.0
 		if pursuing and SoldierPursuitStep.chasing(unit, i):
 			continue   # a rider riding a runner down was stepped above
 		if pulling and unit.pulling_up(i):
