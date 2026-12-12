@@ -1355,7 +1355,7 @@ The rear half of each file steps sideways into the interval on its outer side,
 then comes up it in column behind its half-file leader once the interval has opened where he is.
 A man stepping sideways slows as he nears his new file's line,
 so he stops on it rather than running on past it,
-though a man of the next file crossing behind him can still jostle him off it for a moment.
+though a man of the next file crossing his lane can still jostle him off it for a moment.
 The front rank ends within 2 mm of the line it stood on.
 No two men come closer than 0.44 m, centre to centre,
 where men shoulder to shoulder stand 0.45 m apart.

@@ -41,8 +41,9 @@ static func steer_point(pos: Vector2, facing: Vector2, target: Vector2, line_wid
 ## `desired` splits the change between the two, and the step forward he asks for as he nears his
 ## line is far larger than the step across he still has to shed, so it would take most of his
 ## acceleration and carry him on past his line toward the next file's lane. When he must slow
-## along his front as well (a man of another file has come into his lane), both are stops, and the
-## change goes straight toward `desired`, split between them, so neither waits on the other.
+## along his front as well (he nears his place along it, or a man of another file has come into
+## his lane), both are stops, and the change goes straight toward `desired`, split between them, so
+## neither waits on the other.
 static func step_onto_line(vel: Vector2, desired: Vector2, right: Vector2, accel: float,
 		delta: float) -> Vector2:
 	var budget: float = maxf(0.0, accel * delta)

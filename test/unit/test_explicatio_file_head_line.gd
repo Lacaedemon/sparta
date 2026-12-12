@@ -130,7 +130,8 @@ func test_he_stops_on_his_line_while_asked_to_come_up() -> void:
 	for _t in range(120):
 		var left: float = across_left - gone
 		var want_across: float = signf(left) * sqrt(2.0 * accel * absf(left))
-		var desired: Vector2 = right * minf(want_across, left / delta) + front * 40.0
+		var desired: Vector2 = right * signf(left) * minf(absf(want_across), absf(left) / delta) \
+				+ front * 40.0
 		v = SoldierFollowSteer.step_onto_line(v, desired, right, accel, delta)
 		gone += v.dot(right) * delta
 		farthest = maxf(farthest, gone - across_left)
@@ -165,14 +166,17 @@ func test_no_line_is_the_plain_step() -> void:
 ## past his line centred (tick 218), and heads ran 6.79 and 6.80 wu past held on the right and
 ## the left, across into the next file's lane. This build measures 1.78, 3.54 and 3.55 wu: each
 ## head now stops on his line, and the rest is the press of a rear man of the next file crossing
-## his lane, and his own stop along his front once that man stands in it, which shares his
-## acceleration with his stop across.
+## his lane, which pushes him off it after he has stopped. Giving his stop across what his own
+## distance needs (v^2 / 2d) while he also slows along his front left these figures unchanged
+## (measured 2026-12-12), so his own steering is not what carries him past.
 func test_no_file_head_runs_into_the_next_lane() -> void:
 	for anchor in ANCHORS:
 		var u: Unit = await _stage()
 		var walk: Dictionary = await _walk(u, HALF_FILE, anchor)
 		assert_gt(walk["heads"], 0, "anchor %d: precondition: file heads step out" % anchor)
 		assert_gte(walk["ended"], 0, "anchor %d: the drill ended" % anchor)
+		gut.p("half-file, anchor %d: file head %d ran %.2f wu past his line"
+				% [anchor, walk["who"], walk["past"]])
 		assert_lt(walk["past"], 0.5 * u.file_pitch_wu(),
 			"anchor %d: file head %d ran %.2f wu past his line" % [anchor, walk["who"], walk["past"]])
 		await _free_battle()
@@ -181,13 +185,15 @@ func test_no_file_head_runs_into_the_next_lane() -> void:
 ## The alternate-rank drill, where no rear man crosses a file head's lane while he steps: no head
 ## stands past his line by more than the reform settle distance (Unit.REFORM_SETTLE_EPS), the
 ## distance a man counts as on his place. On main heads ran 1.34 wu past centred and 1.28 wu held
-## on either flank; this build measures 0.08, 0.09 and 0.07 wu.
+## on either flank; this build measures none past centred and 0.02 and 0.01 wu held (2026-12-12).
 func test_a_file_head_stops_on_his_line() -> void:
 	for anchor in ANCHORS:
 		var u: Unit = await _stage()
 		var walk: Dictionary = await _walk(u, ALTERNATE_RANK, anchor)
 		assert_gt(walk["heads"], 0, "anchor %d: precondition: file heads step out" % anchor)
 		assert_gte(walk["ended"], 0, "anchor %d: the drill ended" % anchor)
+		gut.p("alternate-rank, anchor %d: file head %d ran %.2f wu past his line"
+				% [anchor, walk["who"], walk["past"]])
 		assert_lt(walk["past"], Unit.REFORM_SETTLE_EPS,
 			"anchor %d: file head %d ran %.2f wu past his line" % [anchor, walk["who"], walk["past"]])
 		await _free_battle()
