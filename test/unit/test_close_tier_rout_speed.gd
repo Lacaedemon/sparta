@@ -45,7 +45,10 @@ const RALLY_WATCH_TICKS := 120
 const HILL := Rect2(1150.0, 380.0, 250.0, 200.0)
 const DEEP_START := Vector2(1230.0, 1300.0)
 const DEEP_ENEMY := Vector2(900.0, 1300.0)
-const HILL_WATCH_TICKS := 900
+# Riders no longer pass through each other (SoldierPushBack), so the rear of the block queues
+# behind the riders ahead at the face and the last of them gets round later than when bodies
+# could overlap.
+const HILL_WATCH_TICKS := 1200
 
 var _battle: Node = null
 

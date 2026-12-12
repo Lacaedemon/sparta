@@ -1928,6 +1928,9 @@ var _sim_chase_dir: PackedVector2Array = PackedVector2Array()
 # Where the men stood when this tick's bodies step began (BodyStep.begin); read through
 # seen_bodies only while the step runs.
 var _pos_at_step: PackedVector2Array = PackedVector2Array()
+# The men's velocities when this tick's bodies step began (BodyStep.begin): body contact
+# (SoldierPushBack) changes a man's speed only as far as his own legs could from these.
+var _vel_at_step: PackedVector2Array = PackedVector2Array()
 # Where the unit stood when this tick's bodies step began (BodyStep.begin); read through
 # seen_position only while the step runs.
 var _position_at_step: Vector2 = Vector2.ZERO

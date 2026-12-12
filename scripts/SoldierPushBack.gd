@@ -57,7 +57,13 @@ class Crowd:
 	var pos := PackedVector2Array()
 	## His own step this tick, before contact (pos - start as gathered).
 	var step := PackedVector2Array()
+	## His velocity when the tick began, before his step.
+	var vel0 := PackedVector2Array()
+	## His velocity after his step: contact trims it (resolved in place).
 	var vel := PackedVector2Array()
+	## The most his own legs change his velocity in a tick (his body acceleration x delta): contact
+	## moves his body, but his speed changes only as his legs change it.
+	var legs := PackedFloat32Array()
 	var mass := PackedFloat32Array()
 	var radius := PackedFloat32Array()
 	## The most force (mass * wu/s^2) his legs push back with.
@@ -78,12 +84,15 @@ class Crowd:
 	var compression := PackedFloat32Array()
 
 	## Add one man; returns his index.
-	func add(p_start: Vector2, p_pos: Vector2, p_vel: Vector2, p_mass: float, p_radius: float,
-			p_strength: float, p_team: int, p_group: int, p_stops: bool, p_holds: bool) -> int:
+	func add(p_start: Vector2, p_pos: Vector2, p_vel0: Vector2, p_vel: Vector2, p_legs: float,
+			p_mass: float, p_radius: float, p_strength: float, p_team: int, p_group: int,
+			p_stops: bool, p_holds: bool) -> int:
 		start.append(p_start)
 		pos.append(p_pos)
 		step.append(p_pos - p_start)
+		vel0.append(p_vel0)
 		vel.append(p_vel)
+		legs.append(p_legs)
 		mass.append(p_mass)
 		radius.append(p_radius)
 		strength.append(p_strength)
@@ -136,7 +145,7 @@ static func strength_of(unit: Unit, mass: float) -> float:
 
 
 ## Build the crowd from `bodies` (close-tier units in uid order) after their step.
-static func gather(bodies: Array[Unit], _delta: float) -> Crowd:
+static func gather(bodies: Array[Unit], delta: float) -> Crowd:
 	var c := Crowd.new()
 	var field: PathField = PathField.active
 	var rock: bool = field != null and field.has_block_terrain()
@@ -150,15 +159,19 @@ static func gather(bodies: Array[Unit], _delta: float) -> Crowd:
 		var g: int = c.add_group(same_unit_touch(u), grown)
 		var mass: float = u.combat_profile()["mass"]
 		var strength: float = strength_of(u, mass)
+		var legs: float = SoldierBodies.body_brake_accel_for(u) * delta
 		var stops: bool = u.state != Unit.State.ROUTING and not u.is_engaged()
 		var started: bool = u._pos_at_step.size() == n
+		var sped: bool = u._vel_at_step.size() == n
 		for i in range(n):
 			var p: Vector2 = u._sim_soldier_pos[i]
 			var p0: Vector2 = u._pos_at_step[i] if started else p
+			var v: Vector2 = u._sim_body_vel[i]
+			var v0: Vector2 = u._vel_at_step[i] if sped else v
 			var down: bool = i < u._sim_prone.size() and u._sim_prone[i] > 0.0
 			var holds: bool = rock and not PathField.inside_any_rect(p0, drawn)
-			c.add(p0, p, u._sim_body_vel[i], mass, r, 0.0 if down else strength, u.team, g,
-					stops, holds)
+			c.add(p0, p, v0, v, legs, mass, r, 0.0 if down else strength, u.team, g, stops,
+					holds)
 	return c
 
 
@@ -166,12 +179,16 @@ static func gather(bodies: Array[Unit], _delta: float) -> Crowd:
 static func scatter(bodies: Array[Unit], c: Crowd, delta: float) -> void:
 	var k: int = 0
 	var visible_sq: float = pow(SoldierBodies.REST_SPEED * delta, 2.0)
+	var rest_sq: float = SoldierBodies.REST_SPEED * SoldierBodies.REST_SPEED
 	for u in bodies:
 		var n: int = u._sim_soldier_pos.size()
+		var routed: bool = u.state == Unit.State.ROUTING
 		u._sim_compression.resize(n)
 		for i in range(n):
 			if c.pos[k].distance_squared_to(u._sim_soldier_pos[i]) > visible_sq:
 				u._render_dirty = true
+			if routed and c.vel[k] != u._sim_body_vel[i] and c.vel[k].length_squared() > rest_sq:
+				SoldierFlightStep.face_run(u, i, c.vel[k])
 			u._sim_soldier_pos[i] = c.pos[k]
 			u._sim_body_vel[i] = c.vel[k]
 			u._sim_compression[i] = c.compression[k]
@@ -200,6 +217,8 @@ static func settle(c: Crowd, delta: float) -> void:
 		_rock(c, delta)
 	for k in range(0, pairs.size(), 2):
 		_stop_closing(c, pairs[k], pairs[k + 1])
+	for i in range(n):
+		c.vel[i] = _within_legs(c.vel0[i], c.vel[i], c.legs[i])
 	SimOps.add(SimOps.CONTACT_PAIR, pairs.size() / 2 * (maxi(1, iterations) + 2))
 
 
@@ -366,6 +385,16 @@ static func _stop_closing(c: Crowd, i: int, j: int) -> void:
 	var cj: float = c.vel[j].dot(n) - maxf(0.0, c.vel[i].dot(n))
 	if cj > 0.0:
 		c.vel[j] -= n * cj
+
+
+## `v` brought to within `legs` of `v0`: contact moves a man's body, but his speed changes only as
+## his legs change it, at most his body acceleration a tick. So a man stopped short or held by
+## another body sheds the speed carrying him into it as his legs brake, over the ticks that takes.
+static func _within_legs(v0: Vector2, v: Vector2, legs: float) -> Vector2:
+	var change: Vector2 = v - v0
+	if change.length_squared() <= legs * legs:
+		return v
+	return v0 + change.limit_length(legs)
 
 
 ## The deepest any man of `unit` stands inside the touching distance of another body of `units`

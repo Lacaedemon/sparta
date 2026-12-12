@@ -55,7 +55,8 @@ func _tick(men: Array, rocks: Array[Rect2] = []) -> SoldierPushBack.Crowd:
 	for m: Man in men:
 		var v: Vector2 = m.vel.move_toward(m.drive, ACCEL * DELTA)
 		var held: bool = not rocks.is_empty() and not PathField.inside_any_rect(m.pos, rocks)
-		c.add(m.pos, m.pos + v * DELTA, v, MASS, R, m.strength, m.team, m.group, m.stops, held)
+		c.add(m.pos, m.pos + v * DELTA, m.vel, v, ACCEL * DELTA, MASS, R, m.strength, m.team,
+				m.group, m.stops, held)
 	SoldierPushBack.settle(c, DELTA)
 	for k in range(men.size()):
 		men[k].pos = c.pos[k]
@@ -87,6 +88,24 @@ func test_a_man_walking_at_a_standing_comrade_stops_short_of_his_body() -> void:
 	assert_almost_eq(stander.pos.x, 30.0, 1e-4, "the man he stopped short of was never pushed")
 	assert_eq(most, 0.0, "a man who stops short of another presses on no one")
 	assert_almost_eq(walker.vel.x, 0.0, 1e-4, "he stands, not walking on into the man")
+
+
+## Contact moves his body at once, but his speed changes only as his legs change it: a man running
+## into a comrade is held off his body on the tick he meets it and sheds his speed at his own
+## braking, never faster.
+func test_a_man_held_off_a_body_sheds_his_speed_only_as_his_legs_brake() -> void:
+	var runner := Man.new(Vector2(0, 0), Vector2(60, 0))
+	runner.vel = Vector2(60, 0)
+	var stander := Man.new(Vector2(TOUCH + 0.5, 0))
+	var men := [runner, stander]
+	var worst := 0.0
+	for _t in range(TICKS):
+		var before: Vector2 = runner.vel
+		_tick(men)
+		worst = maxf(worst, (runner.vel - before).length())
+		assert_gte(_closest(men), TOUCH - SLACK, "his body never goes into the man's")
+	assert_lte(worst, ACCEL * DELTA + 1e-4, "no tick changes his speed past his legs' braking")
+	assert_almost_eq(runner.vel.x, 0.0, 1e-4, "he has come to a stand")
 
 
 func test_a_man_follows_a_comrade_walking_away_without_stopping() -> void:
