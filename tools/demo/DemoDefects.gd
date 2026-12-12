@@ -371,6 +371,26 @@ static func _segments_cross(a1: Vector2, a2: Vector2, b1: Vector2, b2: Vector2) 
 	return ((d1 > 0.0) != (d2 > 0.0)) and ((d3 > 0.0) != (d4 > 0.0))
 
 
+## `prev` carried onto `cur` by the best-fit rigid transform (kabsch_fit) of the men `men` alone.
+static func _aligned_on(prev: Array, cur: Array, men: Array) -> Array:
+	var p_men: Array = men.map(func(k: int) -> Array: return prev[k])
+	var c_men: Array = men.map(func(k: int) -> Array: return cur[k])
+	var fit: Dictionary = kabsch_fit(p_men, c_men)
+	var p_c := Vector2.ZERO
+	var c_c := Vector2.ZERO
+	for k in men:
+		p_c += _vec(prev[k])
+		c_c += _vec(cur[k])
+	p_c /= men.size()
+	c_c /= men.size()
+	var angle: float = float(fit["angle"])
+	var out: Array = []
+	for q in prev:
+		var p: Vector2 = (_vec(q) - p_c).rotated(angle) + c_c
+		out.append([p.x, p.y])
+	return out
+
+
 ## Whether two men have passed through each other: their separation `before` and `after` swung
 ## round to the far side of where it pointed, and they stand within `width` of each other's line
 ## after. Routes along one file never cross (they are collinear), so a pair of one file is judged
@@ -398,13 +418,15 @@ static func _passed_through(before: Vector2, after: Vector2, width: float) -> bo
 ## routed subset, which is empty for a block that is merely marching.
 ## With `groups` (one group id per man, such as his file), only men of one group are paired:
 ## two men of one file whose routes cross have walked through each other.
+## With `fit_men` (indices), the block's rigid motion is read off those men alone and applied
+## to every man: men riding their own way (a chase) would otherwise swing it.
 static func crossing_indices(prev: Array, cur: Array, min_travel: float,
-		groups: Array = []) -> Array:
+		groups: Array = [], fit_men: Array = []) -> Array:
 	var n: int = mini(prev.size(), cur.size())
 	if n < 2:
 		return []
-	var fit: Dictionary = kabsch_fit(prev, cur)
-	var start: Array = aligned_slots(prev, cur, fit)
+	var start: Array = aligned_slots(prev, cur, kabsch_fit(prev, cur)) if fit_men.is_empty() \
+			else _aligned_on(prev, cur, fit_men)
 	var routed: Array = []
 	for i in range(n):
 		if _vec(start[i]).distance_to(_vec(cur[i])) >= min_travel:
@@ -451,7 +473,7 @@ static func analyze(snapshots: Array) -> Dictionary:
 					"nnd_min": [], "nnd_med": [], "facing_angle": [], "pos": [],
 					"edges": [], "follow_rms": [], "follow_far": [], "misslotted": [], "files": [], "deal": [], "pieces": [],
 					"misslot_judged": [], "walking": [], "following_men": [], "front_missing": [],
-					"on_chase": [],
+					"chasing_men": [], "riding_back_men": [],
 					"motion_ref": u["motion_ref"],
 				}
 			var s: Dictionary = series[uid]
@@ -468,7 +490,8 @@ static func analyze(snapshots: Array) -> Dictionary:
 			# Absent from transcripts dumped before the field existed: false there.
 			s["rally_halting"].append(bool(u.get("rally_halting", false)))
 			s["counts"].append(bodies.size())
-			s["on_chase"].append(DemoChasers.flagged(u["soldiers_full"], DemoChasers.CHASE_FLAGS))
+			s["chasing_men"].append(u["soldiers_full"].get("chasing", []))
+			s["riding_back_men"].append(u["soldiers_full"].get("riding_back", []))
 			s["formation"].append(String(u.get("formation", "")))
 			s["frontage"].append(int(u.get("frontage", 0)))
 			s["last_reshape_tick"].append(int(u.get("last_reshape_tick", -1)))
@@ -854,27 +877,39 @@ static func _unit_verdicts(uid: int, s: Dictionary) -> Array:
 			cross_run = 0   # renumbered by a casualty, or an exempt sample
 			file_cross_run = 0
 			continue
-		# A rider away on a chase at either end rides his own way, not a route the slot assignment
-		# sends him on, and his riding would swing the rigid fit the routes are read against (the
-		# 2018 demo, 300 to 520: a 40.8 degree fit off 23 chasers crossed two riders standing in
-		# their places). The routes are read off the rest (DemoChasers.CHASE_FLAGS).
-		var kept: Array = _off_chase(s, i)
+		# A rider riding a runner down at either end rides his own way (SoldierPursuitStep.step),
+		# not a route his slot sends him on, so his route is not judged. Nor is the rigid fit the
+		# routes are read against taken off him or off a rider riding back, who has yet to rejoin
+		# the block: in the 2018 demo, 300 to 520, a 40.8 degree fit off 23 chasers crossed two
+		# riders standing in their places. A rider riding back is stepped to his slot, so his route
+		# is judged against the fit of the men standing in theirs.
+		var kept: Array = _men_not_flagged(s, "chasing_men", i, range(int(s["counts"][i])))
+		var settled: Array = _men_not_flagged(s, "riding_back_men", i, kept)
+		var fit_men: Array = []
+		for k in range(kept.size()):
+			if settled.has(kept[k]):
+				fit_men.append(k)
 		var prev: Array = kept.map(func(k: int) -> Array: return s["pos"][i - 1][k])
 		var cur: Array = kept.map(func(k: int) -> Array: return s["pos"][i][k])
-		var crossed: int = crossing_indices(prev, cur, min_travel).size()
+		var crossed: int = crossing_indices(prev, cur, min_travel, [], fit_men).size()
 		var frac: float = float(crossed) / maxf(1.0, float(kept.size()))
 		worst_cross = maxf(worst_cross, frac)
 		cross_run = cross_run + 1 if frac > CROSS_MAX_FRAC else 0
 		worst_cross_run = maxi(worst_cross_run, cross_run)
-		if judged_relations:
-			var files: Array = kept.map(func(k: int) -> int: return int(s["files"][i][k])) \
-					if s["files"][i] is Array and s["files"][i].size() == s["pos"][i].size() \
-					else s["files"][i]
-			var file_frac: float = _worst_file_share(crossing_indices(prev, cur, min_travel, files),
-					files)
+		var all_files: Array = s["files"][i]
+		if judged_relations and (all_files.is_empty() or all_files.size() == s["pos"][i].size()):
+			var files: Array = kept.map(func(k: int) -> int: return int(all_files[k])) \
+					if not all_files.is_empty() else []
+			var file_frac: float = _worst_file_share(
+					crossing_indices(prev, cur, min_travel, files, fit_men), files)
 			worst_file_cross = maxf(worst_file_cross, file_frac)
 			file_cross_run = file_cross_run + 1 if file_frac > CROSS_MAX_FRAC else 0
 			worst_file_run = maxi(worst_file_run, file_cross_run)
+		elif judged_relations:
+			# One file per man or none: a list of another length would read each man in another's.
+			push_error("uid %d tick %d: %d files for %d men; file_crossing skips the interval"
+					% [uid, int(s["ticks"][i]), all_files.size(), s["pos"][i].size()])
+			file_cross_run = 0
 	out.append({"uid": uid, "metric": "path_crossing", "pass": worst_cross_run < MIN_SUSTAIN,
 			"worst": worst_cross, "threshold": CROSS_MAX_FRAC})
 	if judged_relations:
@@ -883,14 +918,15 @@ static func _unit_verdicts(uid: int, s: Dictionary) -> Array:
 	return out
 
 
-## The men of series `s` away on a chase at neither sample `i - 1` nor `i` (DemoChasers.CHASE_FLAGS):
-## their indices, in order. Every man when the series carries no flags for either sample.
-static func _off_chase(s: Dictionary, i: int) -> Array:
-	var flags: Array = s.get("on_chase", [])
+## Those of the men `men` (indices) of series `s` whom the per-man flag series `key` marks at
+## neither sample `i - 1` nor `i`, in order. Every one of them when a sample carries no flags (a
+## dump taken before the field existed).
+static func _men_not_flagged(s: Dictionary, key: String, i: int, men: Array) -> Array:
+	var flags: Array = s.get(key, [])
 	var before: Array = flags[i - 1] if flags.size() > i else []
 	var after: Array = flags[i] if flags.size() > i else []
 	var kept: Array = []
-	for k in range(int(s["counts"][i])):
+	for k in men:
 		var away: bool = (k < before.size() and int(before[k]) == 1) \
 				or (k < after.size() and int(after[k]) == 1)
 		if not away:

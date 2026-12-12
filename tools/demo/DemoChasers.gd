@@ -10,9 +10,6 @@ extends RefCounted
 
 ## The dump's per-man flags (soldiers_full) that mark a man off his place by design.
 const OFF_PLACE_FLAGS: Array[String] = ["chasing", "riding_back", "pulling_up"]
-## The flags of a rider away from his troop on a chase: riding a runner down or riding back from
-## one. Each rides his own way, not a route the troop's slot assignment sends him on.
-const CHASE_FLAGS: Array[String] = ["chasing", "riding_back"]
 
 
 ## Per man of the dump's `soldiers_full` `full`, 1 when he is off his place by design (any of
