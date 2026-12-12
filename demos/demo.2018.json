@@ -1,6 +1,6 @@
 {
   "input": "demos/inputs/partial-chase-formed-grid-2018.json",
-  "caption": "A horse troop on the sweep-routers stance sends 23 of its 40 riders after a routed block; the 17 who see no runner keep their places and the troop's grid stays on them. When the runners leave the field each chaser stops, rides back and rejoins on his own place, and the grid never jumps toward the chasers as they stop.",
+  "caption": "A horse troop on the sweep-routers stance sends 23 of its 40 riders after a routed block; the 17 who see no runner keep their places and the troop's grid stays on them. When the runners leave the field each chaser stops and rides back toward his own place, most standing in it again by the clip's end, and the grid never jumps toward the chasers as they stop.",
   "fixed_fps": 30,
   "max_frames": 660,
   "fps": 20,

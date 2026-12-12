@@ -480,8 +480,8 @@ static func analyze(snapshots: Array) -> Dictionary:
 			# read as an error. A dump without relations carries no edges and is not judged.
 			var spacing_now: float = float(u["motion_ref"]["formation_spacing"])
 			var rel = u["soldiers_full"].get("relations", {})
-			# A rider riding a runner down, or a rallied man still pulling up, is off his place by
-			# design: the shape is read off the rest (DemoChasers).
+			# A rider riding a runner down or riding back from one, or a rallied man still pulling
+			# up, is off his place by design: the shape is read off the rest (DemoChasers).
 			var kept: Array = DemoChasers.drop(bodies, rel, DemoChasers.off_place(u["soldiers_full"]))
 			# The direction the grid's front rank faces, which the relations' frame is read by
 			# (DemoRelational.fronted_turns): absent from dumps before the field, read as none.

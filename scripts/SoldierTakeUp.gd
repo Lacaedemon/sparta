@@ -20,7 +20,8 @@ static func look_round(unit: Unit, n: int) -> void:
 	if not unit.is_cavalry or unit.state == Unit.State.ROUTING:
 		if not unit._sim_chase_dir.is_empty():
 			unit._sim_chase_dir = PackedVector2Array()
-		unit._sim_riding_back = PackedByteArray()
+		if not unit._sim_riding_back.is_empty():
+			unit._sim_riding_back = PackedByteArray()
 		return
 	var quarry: int = _quarry_uid(unit)
 	var any: bool = _any_routed(unit)

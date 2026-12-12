@@ -1521,14 +1521,18 @@ static func couple(unit: Unit, delta: float) -> void:
 	# against the slots as they stood when the turn began, carried along with `position`, so
 	# the swing reads as nothing while a real push (a friendly shove) still moves the block.
 	# A troop whose riders are away on a chase reads its drift against these turn-start slots too:
-	# the turn hold holds whichever riders the drift is read off below.
+	# the turn hold holds whichever riders the drift is read off below. While riders are away, a
+	# formed rider shoved farther than his own body radius off his place stands out of the formed
+	# riders until he is back in it, so such a shove moves the block only through the riders it
+	# leaves in their places.
 	if turning:
 		slots = unit.turn_start_slots(slots)
 	# A troop some of whose riders are away on a chase: riding a runner down, or riding back to
 	# their places from one (SoldierPursuitStep.come_back). The riders who stand in their places
 	# (formed_riders) are the troop, as troopers scattered in a pursuit rally on the troop's leader
-	# when it ends (US Cavalry Drill Regulations 1916, par. 565 and "Rally" in the definitions; the
-	# drill rallies in order of arrival, where here each rider rides back to his own place): the drift
+	# when it ends (US Cavalry Drill Regulations 1916, par. 565 and "Rally" in the definitions). The
+	# drill rallies on the leader's command or signal and in order of arrival; here each rider rides
+	# back once he sees no runner left, and to his own place: the drift
 	# below is read off them alone, with the turn hold above and the front anchor below, so a rider
 	# away neither carries their grid off with him nor draws it to wherever he stopped. A rider
 	# riding back joins them once he stands in his place. While no rider stands in his place the
