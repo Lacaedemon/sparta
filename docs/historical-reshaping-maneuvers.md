@@ -192,9 +192,10 @@ When the files open, against when the men step into the intervals (`ExplicatioOp
   Each old file opens out to its distance as a whole, every man keeping his place in it behind the man ahead of him,
   and only once its file leader settles, on his place or held short of it, does the man behind him step out into the interval beside it and come up,
   and each man behind him once the man ahead of him in his line has settled and passed the word back on the last tick, or has stepped out.
-  A man has settled when he stands at rest on his own place and has the word from the man he dresses on, file leader or not.
+  A man has settled when he stands at rest or stopped on his own place and has the word from the man he dresses on, file leader or not.
   He has settled too when he is held short of his place, standing there at rest or stopped.
-  A man shoved about where he is held never reads at rest, so he is stopped when he is pressed and gets no nearer his place than on the last tick.
+  A man is read at rest only from how far his body went since the last tick, so a man shoved about where he is held never reads at rest;
+  he is stopped when he is at rest, or when he is pressed and gets no nearer his place than on the last tick.
   What holds him is one of these:
   a rock face with his place across it, however he jostles on the rock (sliding along the face toward his place, toward a place just past its corner, or along a face away from its corner, he is not held);
   a body of another regiment touching him in his way to his place (one against his far flank holds nothing);
@@ -205,8 +206,6 @@ When the files open, against when the men step into the intervals (`ExplicatioOp
   Held by a man in his way or in his lane, or as the file's leader, but still shoved about, a man settles only once his body is behind the body of the man he dresses on, so the man behind him does not walk on past him.
   Rock and another regiment hold a man however little he has moved, so a file leader held from the first tick still lets his file go;
   a man still waiting in his unopened file settles nothing, since the file holds him, whatever else stops him there.
-  A man is read at rest only from how far his body went since the last tick, so a press that jostles him does not make him at rest.
-  Once a man is told to go, he is told for good, and never waits in his file again.
   A man trailing at a rank pitch already stands on his place by the deal, so sight alone cannot tell him from a man settled there;
   the word passes back along the file a man at a time, each man hearing it from the man he dresses on by the deal.
   That passed word is the sim's inference.
@@ -222,7 +221,8 @@ When the files open, against when the men step into the intervals (`ExplicatioOp
   so the step-out is read from the deal: a man the deal put in the interval file who stands over half a file pitch off the line has stepped out,
   and a man of the file that stays only trails.
   Once a man has gone and stands off his leader's line he has stepped out and never falls back to wait in his file,
-  as a man who has taken his place never follows again.
+  as a man who has taken his place never follows again;
+  and once he has the word to go he has it for good, and never waits in his file again, however the man ahead of him is jostled after.
   No source gives the order of opening and inserting in the lengthening drill, which does both at once.
   Bingham's note on Aelian 29.3 (*The Tactiks of Aelian*, 1616, p. 134, EEBO-TCP A05855) is about the doubling on the same ground:
   it has the files of 16 "standing in open order" when the middlemen march up between them, and says that doubling "must be done in open order".
