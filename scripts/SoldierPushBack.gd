@@ -54,6 +54,10 @@ const ROCK_PASSES: int = 4
 ## Below this distance (wu) two body centres count as coincident, and are parted along a fixed
 ## direction taken from their indices. A solver epsilon.
 const COINCIDENT: float = 1e-6
+## The roundoff of a position, as a fraction of its distance from the origin: a few units in the
+## last place of the 32-bit floats positions are stored in. A step shorter than this is roundoff,
+## not a step. A solver epsilon.
+const ROUNDOFF: float = 1e-6
 
 ## The solver's pass count; tests may set it.
 static var iterations: int = ITERATIONS
@@ -216,20 +220,26 @@ static func settle(c: Crowd, delta: float) -> void:
 	if n == 0 or delta <= 0.0:
 		return
 	var widest: float = 0.0   # the widest touching distance of any pair
-	var longest: float = 0.0   # the longest step any man took
+	var longest: float = 0.0   # the longest move any man makes of his own
+	var own := PackedFloat32Array()   # each man's own move: his step, or a sidestep if longer
+	own.resize(n)
 	for i in range(n):
 		widest = maxf(widest, c.radius[i] * 2.0)
-		longest = maxf(longest, c.step[i].length())
+		own[i] = c.step[i].length()
+		# A man walking under his own steering may instead step aside at his walking pace (_give_way).
+		if c.stops[i] == 1 and own[i] > 0.0 and is_finite(c.pace[i]):
+			own[i] = maxf(own[i], c.pace[i] * delta)
+		longest = maxf(longest, own[i])
 	for g in range(c.group_touch.size()):
 		widest = maxf(widest, c.group_touch[g])
-	# The pairs this tick could bring into touch: nearer than touching plus both their steps, and
-	# `longest` more for what contact may move them besides (a man moved further is looked up
+	# The pairs this tick could bring into touch: nearer than touching plus both their own moves,
+	# and `longest` more for what contact may move them besides (a man moved further is looked up
 	# again below).
 	var grid := Grid.new(c.pos, widest + 3.0 * longest)
-	var reach := PackedFloat32Array()   # each man's step, plus half of `longest`
+	var reach := PackedFloat32Array()   # each man's own move, plus half of `longest`
 	reach.resize(n)
 	for i in range(n):
-		reach[i] = c.step[i].length() + 0.5 * longest
+		reach[i] = own[i] + 0.5 * longest
 	var pairs: PackedInt32Array = _pairs(c, grid, reach)
 	_stop_short(c, pairs, delta, grid, widest + 2.0 * longest)
 	var left := PackedFloat32Array()
@@ -445,25 +455,53 @@ static func _stop_short(c: Crowd, pairs: PackedInt32Array, delta: float, grid: G
 			var j: int = pairs[k + 1]
 			if c.team[i] != c.team[j] or c.down[i] == 1 or c.down[j] == 1:
 				continue
+			# Two men coming at each other get by through the rule of the road (_give_way), not by
+			# sliding along each other: a man stopped short of one holds where he began the tick.
+			var meeting: bool = want[i].dot(want[j]) < 0.0
 			if c.stops[i] == 1 and c.step[i] != Vector2.ZERO and _stop(c, i, j):
 				cut[k] = 1
 				fired = true
+				if meeting:
+					c.pos[i] = c.start[i]
 			if c.stops[j] == 1 and c.step[j] != Vector2.ZERO and _stop(c, j, i):
 				cut[k + 1] = 1
 				fired = true
+				if meeting:
+					c.pos[j] = c.start[j]
 		if not fired:
 			break
+	_halt_wedged(c, pairs, cut)
 	_keep_beside(c, pairs, want)
 	_give_way(c, pairs, cut, want, delta, grid, look)
 	for i in range(c.pos.size()):
 		c.step[i] = c.pos[i] - c.start[i]
 
 
+## A man of `c` who stopped short of two comrades or more (`cut`) is wedged between them: sliding
+## along one carries him into the other, so no slide is open to him, and he stands where he began
+## the tick, which takes him into no one, and sheds his speed.
+static func _halt_wedged(c: Crowd, pairs: PackedInt32Array, cut: PackedByteArray) -> void:
+	var stopped := PackedInt32Array()   # how many comrades each man stopped short of
+	stopped.resize(c.pos.size())
+	for k in range(0, pairs.size(), 2):
+		stopped[pairs[k]] += cut[k]
+		stopped[pairs[k + 1]] += cut[k + 1]
+	for i in range(c.pos.size()):
+		if stopped[i] >= 2:
+			c.pos[i] = c.start[i]
+			c.vel[i] = Vector2.ZERO
+
+
+## The roundoff in man `i` of `c`'s position (ROUNDOFF).
+static func _roundoff(c: Crowd, i: int) -> float:
+	return ROUNDOFF * maxf(1.0, c.start[i].length())
+
+
 ## Two comrades of `c` passing each other (their own steps `want` have opposed parts) do not close
 ## sideways until they are past: until their bodies no longer overlap along the line of their
 ## travel (their steps' difference), neither takes the part of his step that carries him across
-## that line toward the other. A man who stepped aside to let the other by so holds his ground
-## beside him, and goes back to his own line once they are clear.
+## the other's lane (the line of the other's own step) toward him. A man who stepped aside to let
+## the other by so holds his ground beside him, and goes back to his own line once they are clear.
 static func _keep_beside(c: Crowd, pairs: PackedInt32Array, want: PackedVector2Array) -> void:
 	for k in range(0, pairs.size(), 2):
 		var i: int = pairs[k]
@@ -477,32 +515,37 @@ static func _keep_beside(c: Crowd, pairs: PackedInt32Array, want: PackedVector2A
 		if t_len <= 0.0:
 			continue
 		travel /= t_len
-		var apart: Vector2 = c.start[j] - c.start[i]
-		var along: float = apart.dot(travel)
-		if along <= -touch(c, i, j):
+		if (c.start[j] - c.start[i]).dot(travel) <= -touch(c, i, j):
 			continue   # past each other
-		var across: Vector2 = apart - travel * along
-		var a_len: float = across.length()
-		if a_len <= 0.0:
-			continue   # square in each other's way: the rule of the road settles it
-		across /= a_len   # from i toward j's side
 		for side in range(2):
 			var m: int = i if side == 0 else j
-			var toward: Vector2 = across if side == 0 else -across
+			var o: int = j if side == 0 else i
+			# The other's lane runs along his own step; m keeps from closing across it toward him.
+			var lane: Vector2 = want[o].normalized()
+			var off: Vector2 = c.start[o] - c.start[m]
+			var toward: Vector2 = off - lane * off.dot(lane)
+			var t_off: float = toward.length()
+			if t_off <= COINCIDENT:
+				continue   # square in his lane: the rule of the road settles it
+			toward /= t_off
 			var closing: float = (c.pos[m] - c.start[m]).dot(toward)
 			if closing > 0.0:
 				c.pos[m] -= toward * closing
 				c.vel[m] -= toward * maxf(0.0, c.vel[m].dot(toward))
 
 
-## The rule of the road for two comrades of `c` who block each other: each stopped short of the
-## other (`cut`) and neither has a free way to slide along him (a man stopped short of a third
-## comrade as well has none). A man heading for the other (his own step `want` has some part
-## toward him) keeps on, and the man not heading for him gives way. When both head for each other,
-## the one farther from his own place gives way, and if he has no room at all to, the other does.
-## When neither heads for the other, both hold. Giving way is a sidestep out of the other's way
-## (_sidestep). Each tick is read afresh: once the other has got by, nothing blocks the man and he
-## goes on.
+## The rule of the road between two comrades of `c` who both stop short of others (neither is
+## shoved along by a fight or a flight). A man under his own steering never walks into a comrade,
+## so any passing happens before they touch. A pair is in each other's way when either was stopped
+## short of the other (`cut`) and neither has a free way to slide along him (a man stopped short of
+## a third comrade as well has none), or when they are coming down each other's lane (_in_lane).
+## Then the man who must go round is a walker: of a man heading for the other (his own step `want`
+## has some part toward him) and one not, the one heading for him steps aside, and a man standing
+## at his place (no step of his own) is never in anyone's way, so holds. When both head for each other, the one farther from his own place steps
+## aside, and if he has no room on either side, the other does. When neither heads for the other,
+## both hold. Stepping aside (_sidestep) is read afresh each tick, so he keeps stepping aside
+## until he is out of the other's lane; _keep_beside then stops him closing back in until they
+## are past, and he goes on.
 static func _give_way(c: Crowd, pairs: PackedInt32Array, cut: PackedByteArray,
 		want: PackedVector2Array, delta: float, grid: Grid, look: float) -> void:
 	var n: int = c.pos.size()
@@ -517,20 +560,20 @@ static func _give_way(c: Crowd, pairs: PackedInt32Array, cut: PackedByteArray,
 		var i: int = pairs[k]
 		var j: int = pairs[k + 1]
 		if stepped[i] == 1 or stepped[j] == 1 or c.team[i] != c.team[j] \
-				or c.down[i] == 1 or c.down[j] == 1:
+				or c.down[i] == 1 or c.down[j] == 1 or c.stops[i] == 0 or c.stops[j] == 0:
 			continue
 		var blocked: bool = cut[k] == 1 and cut[k + 1] == 1 \
 				and not (stopped[i] == 1 and _gets_on(c, i, want)) \
 				and not (stopped[j] == 1 and _gets_on(c, j, want))
-		if not blocked:
-			continue   # a free way on for one of them
+		if not blocked and not _in_lane(c, i, j, want):
+			continue
 		var y: int = _yields(c, i, j, want)
 		if y < 0:
 			continue
 		var o: int = j if y == i else i
 		if _sidestep(c, grid, look, y, o, want, delta):
 			stepped[y] = 1
-		elif _heads(c, y, o, want) and _heads(c, o, y, want) and _sidestep(c, grid, look, o, y, want, delta):
+		elif _heads(c, o, y, want) and _sidestep(c, grid, look, o, y, want, delta):
 			stepped[o] = 1
 
 
@@ -540,8 +583,9 @@ static func _give_way(c: Crowd, pairs: PackedInt32Array, cut: PackedByteArray,
 ## his step straight at `o`, to his right ("keep right": a convention of the game, not a drill
 ## rule from the sources; hoplite lines drifting right, Thucydides 5.71, are battle, not drill,
 ## and do not source it). He takes the whole sidestep or none: a side where it would bring him
-## nearer than touching to any other man, or into rock, is given up for the other side, and with
-## both blocked he holds. Returns whether he moved.
+## nearer than touching to any other man, or into rock, is given up, for the other side only when
+## he stands square in `o`'s way (a man already off to one side never steps back across it), and
+## with no side open he holds. Returns whether he moved.
 static func _sidestep(c: Crowd, grid: Grid, look: float, y: int, o: int,
 		want: PackedVector2Array, delta: float) -> bool:
 	var apart: Vector2 = c.start[o] - c.start[y]
@@ -556,7 +600,8 @@ static func _sidestep(c: Crowd, grid: Grid, look: float, y: int, o: int,
 		var o_dir: Vector2 = want[o] / o_len
 		off -= o_dir * off.dot(o_dir)
 	var lean: float = side.dot(off)
-	if lean == 0.0:
+	var square: bool = lean == 0.0   # standing square in o's way: either side will do
+	if square:
 		lean = side.dot(want[y])
 	if lean < 0.0:
 		side = -side
@@ -564,7 +609,8 @@ static func _sidestep(c: Crowd, grid: Grid, look: float, y: int, o: int,
 	var far: float = c.pace[y] * delta if is_finite(c.pace[y]) else length
 	if far <= 0.0:
 		return false
-	for attempt in range(2):
+	# A man already off to one side of o's way never steps back across it.
+	for attempt in range(2 if square else 1):
 		var s: Vector2 = side if attempt == 0 else -side
 		if _side_open(c, grid, look, y, o, s * far):
 			c.pos[y] = c.start[y] + s * far
@@ -592,10 +638,15 @@ static func _side_open(c: Crowd, grid: Grid, look: float, y: int, o: int, s: Vec
 
 ## Whether comrades `i` and `j` of `c` are coming down each other's lane: passing each other (their
 ## own steps `want` have opposed parts), each still ahead of the other along the line of their
-## travel (their steps' difference), and nearer across it than touching. Until one has stepped
-## out of the other's lane they are in each other's way, however they slide.
+## travel (their steps' difference), and nearer across it than touching, but not yet touching:
+## once they touch, one was shoved or pressed into the other, and that is pushed back against, not
+## passed. Until one has stepped out of the other's lane they are in each other's way, however
+## they slide.
 static func _in_lane(c: Crowd, i: int, j: int, want: PackedVector2Array) -> bool:
 	if want[i].dot(want[j]) >= 0.0:
+		return false
+	var t: float = touch(c, i, j)
+	if c.start[i].distance_squared_to(c.start[j]) <= t * t:
 		return false
 	var travel: Vector2 = want[i] - want[j]
 	var t_len: float = travel.length()
@@ -606,7 +657,7 @@ static func _in_lane(c: Crowd, i: int, j: int, want: PackedVector2Array) -> bool
 	var along: float = apart.dot(travel)
 	if along <= 0.0:
 		return false
-	return (apart - travel * along).length() < touch(c, i, j)
+	return (apart - travel * along).length() < t
 
 
 ## Whether man `i` of `c` heads for `j`: his own step `want[i]` has some part toward him.
@@ -619,10 +670,10 @@ static func _gets_on(c: Crowd, i: int, want: PackedVector2Array) -> bool:
 	return (c.pos[i] - c.start[i]).dot(want[i]) > 0.0
 
 
-## Which of men `i` and `j` of `c`, blocking each other, gives way: the one not heading for the
-## other, or, both heading for each other, the farther from his own place (the higher index when
-## they are exactly as far, so the answer never hangs on the order the pair was found in); -1
-## when neither heads for the other.
+## Which of men `i` and `j` of `c`, in each other's way, steps aside: the one heading for the
+## other when only one is (the walker goes round the man who stands), or, both heading for each
+## other, the farther from his own place (the higher index when they are exactly as far, so the
+## answer never hangs on the order the pair was found in); -1 when neither heads for the other.
 static func _yields(c: Crowd, i: int, j: int, want: PackedVector2Array) -> int:
 	var i_heads: bool = _heads(c, i, j, want)
 	var j_heads: bool = _heads(c, j, i, want)
@@ -631,10 +682,23 @@ static func _yields(c: Crowd, i: int, j: int, want: PackedVector2Array) -> int:
 			return i if c.place[i] > c.place[j] else j
 		return maxi(i, j)
 	if i_heads:
-		return j
-	if j_heads:
 		return i
+	if j_heads:
+		return j
 	return -1
+
+
+## How much more of his step toward where comrade `j` of `c` stood when the tick began man `i` has
+## taken than _stop allows him (none: zero or less).
+static func _excess(c: Crowd, i: int, j: int) -> float:
+	var apart: Vector2 = c.start[i] - c.start[j]
+	var d: float = apart.length()
+	if d <= COINCIDENT:
+		return 0.0
+	var n: Vector2 = apart / d   # from j toward i
+	var room: float = maxf(0.0, d - touch(c, i, j))
+	var draw: float = maxf(0.0, -c.step[j].dot(n))
+	return -(c.pos[i] - c.start[i]).dot(n) - room - draw
 
 
 ## Man `i` stops short of comrade `j`: of his step toward where `j` stood when the tick began he
@@ -644,17 +708,10 @@ static func _yields(c: Crowd, i: int, j: int, want: PackedVector2Array) -> int:
 static func _stop(c: Crowd, i: int, j: int) -> bool:
 	if c.stops[i] == 0:
 		return false
-	var apart: Vector2 = c.start[i] - c.start[j]
-	var d: float = apart.length()
-	if d <= COINCIDENT:
+	var excess: float = _excess(c, i, j)
+	if excess <= _roundoff(c, i):
 		return false
-	var n: Vector2 = apart / d   # from j toward i
-	var room: float = maxf(0.0, d - touch(c, i, j))
-	var draw: float = maxf(0.0, -c.step[j].dot(n))
-	var approach: float = -(c.pos[i] - c.start[i]).dot(n)
-	var excess: float = approach - room - draw
-	if excess <= 0.0:
-		return false
+	var n: Vector2 = (c.start[i] - c.start[j]).normalized()   # from j toward i
 	c.pos[i] += n * excess
 	var closing: float = -c.vel[i].dot(n) - maxf(0.0, -c.vel[j].dot(n))
 	if closing > 0.0:
