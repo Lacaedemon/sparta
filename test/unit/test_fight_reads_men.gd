@@ -1,8 +1,8 @@
 extends GutTest
 ## The decision to fight a foe reads the men (Unit.in_melee_contact): two units are in melee contact
 ## while a man of each stands within the longer of their two weapons' reach of the other, or touches
-## him, wherever the two regiments' centres stand. A pair with no men to read keeps the regiments'
-## range.
+## him, wherever the two regiments' centres stand. A pair with a routing side, or with no men to
+## read, keeps the regiments' range.
 
 const AT := Vector2(500, 500)
 ## Far apart enough that neither the regiments' contact range nor the detection range reaches: only
@@ -55,6 +55,18 @@ func test_a_block_whose_men_stand_out_of_reach_does_not_fight_however_close_the_
 	assert_true(MeleeFrontLine.within_contact(ours, foe,
 			UnitTargeting.melee_contact_distance(ours.attack_range, Unit.RADIUS, foe),
 			ours.position.distance_squared_to(foe.position)), "though the regiments' range is met")
+
+
+func test_a_pursuer_whose_man_reaches_a_runner_keeps_the_pursuits_range() -> void:
+	# A routing foe is not stood and fought where the first runner comes within reach: the pursuer
+	# goes on after the runners, so the pair keeps the regiments' (pursuit) range.
+	var ours := _unit(0, AT, AT + APART * 0.5)
+	var foe := _unit(1, AT + APART, AT + APART * 0.5 + Vector2(0, ours.soldier_reach() - 1.0))
+	foe.state = Unit.State.ROUTING
+	ManContact.mark([ours, foe])
+	assert_true(ours._men_meet(foe), "its man stands in reach of a runner")
+	assert_false(_meets(ours, foe), "yet the centres stand beyond the pursuit's range")
+	assert_false(_meets(foe, ours), "and the runner reads the pair alike")
 
 
 func test_a_pair_with_no_marks_this_frame_keeps_the_regiments_range() -> void:

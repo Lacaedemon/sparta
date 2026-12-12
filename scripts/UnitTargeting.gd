@@ -95,7 +95,7 @@ static func nearest_routing_enemy(u: Unit, predicate: Callable = Callable()) -> 
 			best_router = other
 		# A router: its base range omits u's radius, so the extension counts all of u's reach.
 		elif best_router == null and d_sq < held_d_sq and d_sq >= range_sq \
-				and u.in_melee_contact(other,
+				and MeleeFrontLine.within_contact(u, other,
 					melee_contact_distance(u.attack_range, Unit.RADIUS, other), d_sq, 0.0):
 			held_d_sq = d_sq
 			held = other
@@ -171,7 +171,7 @@ static func nearest_enemy_to(u: Unit, center: Vector2, radius: float,
 	# it always has. A caller-chosen radius stays an upper bound unless it passes the flag.
 	# Contact here is the pair's, from the longer of the two reaches (as
 	# Unit._refresh_enemy_contact reads it): a block a longer weapon is already fighting. It is read
-	# off the men while both sides have men to read (Unit.in_melee_contact).
+	# off the men while both sides are formed and have men to read (Unit.in_melee_contact).
 	# Contact is measured from `contact_unit` (default u), the unit standing at `center`: the
 	# support stance passes its ward, so a threat pressing the ward's front counts.
 	var from: Unit = contact_unit if contact_unit != null else u

@@ -3354,14 +3354,18 @@ func _men_touch(other: Unit) -> bool:
 	return _touched.has(other.get_instance_id()) or other._touched.has(get_instance_id())
 
 
-## Whether this unit is in melee contact with `other` for the decision to fight it:while both have
-## men to read (_no_men_between), exactly when one of its men and one of other's stood in reach of
-## each other as the units began to act (_men_meet), wherever the two regiments' centres stand; for
-## a pair with no men to read, when the regiments stand within `base` plus
-## MeleeFrontLine.contact_extension (`dist_sq` their squared distance, `ra` this unit's radius in
-## that extension).
+## Whether this unit is in melee contact with `other` for the decision to fight it: for two formed
+## units that both have men to read (_no_men_between), exactly when one of its men and one of
+## other's stood in reach of each other as the units began to act (_men_meet), wherever the two
+## regiments' centres stand. A pair with a routing side (_contact_routed, as the units began to act)
+## keeps the pursuit's range: a pursuer whose foe runs goes on running after the runners rather than
+## standing to fight the first of them within reach while the rest get away. So does a pair with no
+## men to read: the regiments within `base` plus MeleeFrontLine.contact_extension (`dist_sq` their
+## squared distance, `ra` this unit's radius in that extension).
 func in_melee_contact(other: Unit, base: float, dist_sq: float, ra: float = RADIUS) -> bool:
-	if not _no_men_between(other):
+	var formed_pair_with_men: bool = not _no_men_between(other) \
+			and not _contact_routed and not other._contact_routed
+	if formed_pair_with_men:
 		return _men_meet(other)
 	return MeleeFrontLine.within_contact(self, other, base, dist_sq, ra)
 
@@ -3618,11 +3622,11 @@ func _think(delta: float) -> void:
 		enemy = UnitTargeting.current_target(self, Callable(self, "fresh_pick_allowed"))
 	if enemy != null:
 		var dist_sq: float = position.distance_squared_to(enemy.position)
-		# Melee contact is read off the men while both sides have men to read (in_melee_contact):
-		# a man of each within the longer of their two weapons' reach of the other, wherever the
-		# two regiments' centres stand, so a deep block whose front ranks meet the foe's fights
-		# there rather than walking its men through his. A pair with no men to read keeps the
-		# regiments' range below. Melee contact distance: for two standing lines facing each other, the
+		# Melee contact is read off the men while both sides are formed and have men to read
+		# (in_melee_contact): a man of each within the longer of their two weapons' reach of the
+		# other, wherever the two regiments' centres stand, so a deep block whose front ranks meet
+		# the foe's fights there rather than walking its men through his. A pair with a routing
+		# side, or with no men to read, keeps the regiments' range below. Melee contact distance: for two standing lines facing each other, the
 		# engagement footprint spans weapon reach plus both formation radii. Against a
 		# fleeing target (ROUTING), the pursuer must reach weapon reach against the
 		# nearest fleeing bodies (attack_range + enemy.RADIUS) so soldiers can actually

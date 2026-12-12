@@ -63,9 +63,9 @@ static func enemy_in_range(u: Unit, range_units: float) -> bool:
 
 
 ## A live, non-routing enemy is in melee contact, read as the fight decision reads it
-## (Unit.in_melee_contact): off the men while both units have men to read, else within u's
-## attack_range plus both units' radii, plus MeleeFrontLine.contact_extension for blocks in
-## frontal or side contact. Distinct from enemy_in_range -- contact is not a caller-chosen radius.
+## (Unit.in_melee_contact): off the men while both units are formed and have men to read, else
+## within u's attack_range plus both units' radii, plus MeleeFrontLine.contact_extension for
+## blocks in frontal or side contact. Distinct from enemy_in_range -- contact is not a caller-chosen radius.
 static func contact_made(u: Unit) -> bool:
 	for o in u.get_tree().get_nodes_in_group("units"):
 		var other: Unit = o as Unit
