@@ -50,26 +50,36 @@ func _free_battle() -> void:
 	await get_tree().physics_frame
 
 
-## Widen `u` with `drill` held at `anchor` and walk the drill: {"past": the farthest any file head
-## stood past his place's line, "who": that man, "heads": how many file heads stepped out,
-## "ended": the tick the drill ended, -1 if it did not}. A file head is the man of rank 0 in a file
-## that does not stay (an interval file); one who starts within half a file pitch of his line
-## does not step across it and is not read.
-func _walk(u: Unit, drill: int, anchor: int) -> Dictionary:
+## Widen `u` with `drill` held at `anchor` and walk the drill: {"past": the farthest any man of
+## an interval file stood past his file's line, "who": that man, "heads": how many file heads
+## stepped out, "men": how many men of interval files were read, "ended": the tick the drill
+## ended, -1 if it did not}. A file head is the man of rank 0 in a file that does not stay (an
+## interval file); his place is on his file's line, so the line of each interval file is his
+## place's, tick by tick, across his front. Every man of an interval file who starts half a file
+## pitch or more off that line steps across it and is read, or with `heads_only` only its head;
+## one who starts nearer is not.
+func _walk(u: Unit, drill: int, anchor: int, heads_only: bool = false) -> Dictionary:
 	_battle.enqueue_file_double([u.uid], 1, anchor, drill)
 	var forward: Vector2 = u.facing
 	var right := Vector2(-forward.y, forward.x)
 	u._refresh_explicatio_follow(u.soldiers)
 	var places: PackedVector2Array = u._explicatio_places.duplicate()
-	var side: Dictionary = {}
+	var head_of: Dictionary = {}   # interval file -> its head
 	for i in range(u.soldiers):
-		if u._sim_soldier_rank[i] != 0 \
-				or UnitFormation.explicatio_file_stays(u._sim_soldier_file[i], u._explicatio_lane_split):
+		if u._sim_soldier_rank[i] == 0 \
+				and not UnitFormation.explicatio_file_stays(u._sim_soldier_file[i], u._explicatio_lane_split):
+			head_of[u._sim_soldier_file[i]] = i
+	var side: Dictionary = {}
+	var heads: int = 0
+	for i in range(u.soldiers):
+		if not head_of.has(u._sim_soldier_file[i]) or (heads_only and u._sim_soldier_rank[i] != 0):
 			continue
-		var off: float = (places[i] - u._sim_soldier_pos[i]).dot(right)
+		var off: float = (places[head_of[u._sim_soldier_file[i]]] - u._sim_soldier_pos[i]).dot(right)
 		if absf(off) >= 0.5 * u.file_pitch_wu():
 			side[i] = signf(off)
-	var out := {"past": 0.0, "who": -1, "heads": side.size(), "ended": -1}
+			if u._sim_soldier_rank[i] == 0:
+				heads += 1
+	var out := {"past": 0.0, "who": -1, "heads": heads, "men": side.size(), "ended": -1}
 	for t in range(DRILL_TICKS):
 		await get_tree().physics_frame
 		if not u.explicatio_drill_active():
@@ -78,7 +88,8 @@ func _walk(u: Unit, drill: int, anchor: int) -> Dictionary:
 		u._refresh_explicatio_follow(u.soldiers)
 		places = u._explicatio_places
 		for i in side.keys():
-			var past: float = (u._sim_soldier_pos[i] - places[i]).dot(right) * float(side[i])
+			var line: Vector2 = places[head_of[u._sim_soldier_file[i]]]
+			var past: float = (u._sim_soldier_pos[i] - line).dot(right) * float(side[i])
 			if past > out["past"]:
 				out["past"] = past
 				out["who"] = i
@@ -164,14 +175,16 @@ func test_no_line_is_the_plain_step() -> void:
 ## The half-file drill: no file head stands more than half a file pitch past his line, where the
 ## next file's lane begins, centred or held on either flank. On main the head of file 15 ran 5.23 wu
 ## past his line centred (tick 218), and heads ran 6.79 and 6.80 wu past held on the right and
-## the left, across into the next file's lane. This build measures 1.78, 3.54 and 3.55 wu, inside
-## his own lane. Giving his stop across what his own distance needs (v^2 / 2d) while he also slows
-## along his front left these figures unchanged (measured 2026-12-12), so the rest is not his
-## step across; what carries him that far is not yet traced.
+## the left, across into the next file's lane. This build measures 1.78, 3.54 and 3.55 wu, his
+## centre inside his own lane. Held on a flank he stands on his line until the rear men of the next
+## file, crossing its lane at his depth on their way to their own, pass through him (2026-12-12:
+## head 73, held on the right, stood on his line from tick 236 and was pressed off it from tick
+## 295 by men 45, 54 and 63, file 1 ranks 5 to 7, crossing at about 20 wu/s).
+# TODO(#1974): rear men crossing another file's lane press its head off his line.
 func test_no_file_head_runs_into_the_next_lane() -> void:
 	for anchor in ANCHORS:
 		var u: Unit = await _stage()
-		var walk: Dictionary = await _walk(u, HALF_FILE, anchor)
+		var walk: Dictionary = await _walk(u, HALF_FILE, anchor, true)
 		assert_gt(walk["heads"], 0, "anchor %d: precondition: file heads step out" % anchor)
 		assert_gte(walk["ended"], 0, "anchor %d: the drill ended" % anchor)
 		gut.p("half-file, anchor %d: file head %d ran %.2f wu past his line"
@@ -181,18 +194,39 @@ func test_no_file_head_runs_into_the_next_lane() -> void:
 		await _free_battle()
 
 
-## The alternate-rank drill, where no rear man crosses a file head's lane while he steps: no head
-## stands past his line by more than the reform settle distance (Unit.REFORM_SETTLE_EPS), the
-## distance a man counts as on his place. On main heads ran 1.34 wu past centred and 1.28 wu held
-## on either flank; this build measures none past centred and 0.02 and 0.01 wu held (2026-12-12).
+## The half-file drill, every man of an interval file: none stands more than half a file pitch
+## past his file's line. The men behind a head follow him, and the same crossing men press them:
+## this build measures 2.81 wu centred and 6.59 and 6.61 wu held (ranks 2 and 4), where main
+## measures 5.86, 12.58 and 12.57 wu (2026-12-12). It waits on men not passing through each other.
+# TODO(#1974): rear men crossing another file's lane press its men off their line.
+func test_no_man_of_a_new_file_runs_into_the_next_lane() -> void:
+	for anchor in ANCHORS:
+		var u: Unit = await _stage()
+		var walk: Dictionary = await _walk(u, HALF_FILE, anchor)
+		assert_gte(walk["ended"], 0, "anchor %d: the drill ended" % anchor)
+		gut.p("half-file, anchor %d: of %d men, man %d (rank %d) ran %.2f wu past his line"
+				% [anchor, walk["men"], walk["who"], u._sim_soldier_rank[walk["who"]], walk["past"]])
+		if walk["past"] >= 0.5 * u.file_pitch_wu():
+			pending("anchor %d: man %d ran %.2f wu past his line (#1974)"
+					% [anchor, walk["who"], walk["past"]])
+		else:
+			pass_test("anchor %d: every man within half a pitch" % anchor)
+		await _free_battle()
+
+
+## The alternate-rank drill, where no rear man crosses a new file's lane while it forms: no man of
+## an interval file stands past his line by more than the reform settle distance
+## (Unit.REFORM_SETTLE_EPS), the distance a man counts as on his place. On main they ran 1.43 wu
+## past centred and 4.12 wu held on either flank; this build measures 0.09, 0.11 and 0.05 wu
+## (2026-12-12).
 func test_a_file_head_stops_on_his_line() -> void:
 	for anchor in ANCHORS:
 		var u: Unit = await _stage()
 		var walk: Dictionary = await _walk(u, ALTERNATE_RANK, anchor)
 		assert_gt(walk["heads"], 0, "anchor %d: precondition: file heads step out" % anchor)
 		assert_gte(walk["ended"], 0, "anchor %d: the drill ended" % anchor)
-		gut.p("alternate-rank, anchor %d: file head %d ran %.2f wu past his line"
-				% [anchor, walk["who"], walk["past"]])
+		gut.p("alternate-rank, anchor %d: of %d men, man %d ran %.2f wu past his line"
+				% [anchor, walk["men"], walk["who"], walk["past"]])
 		assert_lt(walk["past"], Unit.REFORM_SETTLE_EPS,
 			"anchor %d: file head %d ran %.2f wu past his line" % [anchor, walk["who"], walk["past"]])
 		await _free_battle()
