@@ -193,14 +193,20 @@ When the files open, against when the men step into the intervals (`ExplicatioOp
   and only once its file leader settles, on his place or held short of it, does the man behind him step out into the interval beside it and come up,
   and each man behind him once the man ahead of him in his line has settled and passed the word back on the last tick, or has stepped out.
   A man has settled when he stands at rest on his own place and has the word from the man he dresses on, file leader or not.
-  He has settled too when he is held short of his place:
-  against a rock face with his place across it and, however he jostles on the rock, no nearer his place than on the last tick (sliding along the face toward his place, toward a place just past its corner, or along a face away from its corner, he is not held),
-  or standing at rest with a body of another regiment touching him in his way to his place (one against his far flank holds nothing),
-  or standing at rest as the file's leader gone from where he stood when the drill began,
-  or standing at rest with a man of another file touching him in his way, where that man stands as anyone sees him: at rest and gone from where he began, or against the rock.
+  He has settled too when he is held short of his place, standing there at rest or stopped.
+  A man shoved about where he is held never reads at rest, so he is stopped when he is pressed and gets no nearer his place than on the last tick.
+  What holds him is one of these:
+  a rock face with his place across it, however he jostles on the rock (sliding along the face toward his place, toward a place just past its corner, or along a face away from its corner, he is not held);
+  a body of another regiment touching him in his way to his place (one against his far flank holds nothing);
+  being the file's leader, gone from where he stood when the drill began;
+  or a man of another file touching him in his way, of whom he reads only the body: that man stands there at rest, or pressed by another body (the rock face alone does not count) and not drawing away from him,
+  and is gone from his own ground or against the rock, unless his body is pressed into the held man's, when his ground does not matter.
+  A man of an interval file whose lane a man of another file stands in, read the same way, is held there as by a man touching him.
+  Held by a man in his way or in his lane, or as the file's leader, but still shoved about, a man settles only once his body is behind the body of the man he dresses on, so the man behind him does not walk on past him.
   Rock and another regiment hold a man however little he has moved, so a file leader held from the first tick still lets his file go;
   a man still waiting in his unopened file settles nothing, since the file holds him, whatever else stops him there.
   A man is read at rest only from how far his body went since the last tick, so a press that jostles him does not make him at rest.
+  Once a man is told to go, he is told for good, and never waits in his file again.
   A man trailing at a rank pitch already stands on his place by the deal, so sight alone cannot tell him from a man settled there;
   the word passes back along the file a man at a time, each man hearing it from the man he dresses on by the deal.
   That passed word is the sim's inference.

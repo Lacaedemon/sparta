@@ -6610,8 +6610,9 @@ func explicatio_dealt_places(count: int) -> PackedVector2Array:
 ## (ExplicatioSettled.body_in_way), or stands so with his body pressed into j's, wherever his ground
 ## was (ExplicatioSettled.pressed_in_way), or, a man of an interval file, with a man of another
 ## file standing so in the lane he comes up (ExplicatioSettled.lane_stood); and "places", each
-## man's own place by the deal. Of another man only his body is read, never his place. No man's drill state is read, and nothing is written: the last
-## tick is what the advance kept (_advance_explicatio_drill).
+## man's own place by the deal. Of another man only his body is read, never his place. No man's
+## drill state is read, and nothing is written: the last tick is what the advance kept
+## (_advance_explicatio_drill).
 ## Each man's place is the dealt one (explicatio_dealt_places).
 func _explicatio_seen(count: int) -> Dictionary:
 	var bodies: PackedVector2Array = _sim_soldier_pos.slice(0, count)
