@@ -16,7 +16,7 @@ class_name BodyOverlap
 ## bodies were examined, so a zero pair count can be told from a check that saw nothing. Depth
 ## is how far the two discs interpenetrate (sum of radii minus centre distance), in world
 ## units, 0.0 with no pairs.
-static func count_pairs(groups: Array) -> Dictionary:
+static func count_pairs(groups: Array, min_depth: float = 0.0) -> Dictionary:
 	var cell: float = 1.0
 	for g in groups:
 		cell = maxf(cell, 2.0 * float(g["radius"]))
@@ -45,20 +45,20 @@ static func count_pairs(groups: Array) -> Dictionary:
 						# Each unordered pair is visited from both sides across cells; keep one.
 						if a[0] > b[0] or (a[0] == b[0] and a[1] >= b[1]):
 							continue
-						_tally(groups, a, b, out)
+						_tally(groups, a, b, min_depth, out)
 	return out
 
 
-static func _tally(groups: Array, a: Array, b: Array, out: Dictionary) -> void:
+static func _tally(groups: Array, a: Array, b: Array, min_depth: float, out: Dictionary) -> void:
 	var ga: Dictionary = groups[a[0]]
 	var gb: Dictionary = groups[b[0]]
 	var pa: Vector2 = (ga["pos"] as PackedVector2Array)[a[1]]
 	var pb: Vector2 = (gb["pos"] as PackedVector2Array)[b[1]]
 	var reach: float = float(ga["radius"]) + float(gb["radius"])
 	var dist: float = pa.distance_to(pb)
-	if dist >= reach:
-		return
 	var depth: float = reach - dist
+	if depth <= min_depth:
+		return
 	if int(ga["team"]) != int(gb["team"]):
 		out["foe_pairs"] += 1
 		out["foe_max_depth"] = maxf(out["foe_max_depth"], depth)

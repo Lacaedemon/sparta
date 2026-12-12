@@ -155,24 +155,28 @@ close-tier block's footprint (`BodyOverlap.gd`; far-tier blocks hold no bodies a
 without extents).
 The line also gives the number of bodies examined, which must equal the scenario's close-tier soldiers (1720 for both scenarios), or a zero reads as a check that saw nothing.
 Both counts must be 0 for `large-battle.json` and `cannae-scale.json` at scale 1 (a larger scale widens and deepens the blocks into the gaps between them).
-The contact scan that finds `first_contact_tick` walks the units each tick until contact, a small, unmeasured cost inside the timed interval, identical for the base and the branch of a comparison.
+`SPARTA_BENCHMARK_OVERLAP_MIN_DEPTH` (default 0, in wu) counts only pairs deeper than that.
+The scenarios start in contact, and the push of the first tick squeezes the spearmen's front rank about 0.09 wu into the second, whose files already touch at the body diameter.
+Check them with a depth of 0.5, about a tenth of a body radius, which reads that squeeze as touching.
 The check ignores terrain: some blocks stand on the default map's hill and forest, as the old staging's did.
-The report carries them under `spawn_overlap`.
+The report carries the result under `spawn_overlap`.
 
 ```sh
-SPARTA_BENCHMARK_OVERLAP_TICK=1 SPARTA_BENCHMARK_WARMUP_TICKS=0 SPARTA_BENCHMARK_TICKS=3 \
+SPARTA_BENCHMARK_OVERLAP_TICK=1 SPARTA_BENCHMARK_OVERLAP_MIN_DEPTH=0.5 \
+  SPARTA_BENCHMARK_WARMUP_TICKS=0 SPARTA_BENCHMARK_TICKS=3 \
   tools/benchmark/run-benchmark.sh benchmarks/scenarios/large-battle.json
 ```
 
 The report also carries `first_contact_tick`, the first battle tick any unit is fighting
 (-1 if none did).
-The contact the benchmark exists to measure must fall inside the run
-(`SPARTA_BENCHMARK_WARMUP_TICKS` + `SPARTA_BENCHMARK_TICKS`, 720 by default).
+The contact the benchmark exists to measure must come before the warmup ends (120 ticks by default), so the whole measured window is a battle.
+The contact scan that finds it walks the units each tick until contact, a small, unmeasured cost inside the timed interval, identical for the base and the branch of a comparison.
 
 The two scenarios stand each army's front ranks on a line (`front_on_line`), cavalry on the
 wings, infantry and spearmen between them, and the archers in a second line behind.
-The front gap is 100 world units.
-Only team 1 advances, at walking pace, and the game's own 360 wu deployment gap would not close within the run (first contact near tick 956, measured 2026-12-12).
+The front gap is 45 world units: inside the reach at which lines engage, so contact is at tick 1.
+At 49 wu or more nothing fights until about tick 295 (idle until then, measured 2026-12-12), and the game's own 360 wu deployment gap would not reach contact until about tick 956.
+This is a load test, not a deployment.
 
 ## Per-tick work counts (the before/after graph)
 

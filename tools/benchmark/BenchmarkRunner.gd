@@ -65,6 +65,7 @@ var _finished: bool = false
 # Spawn-staging check (README, "Spawn staging"): the battle tick at which to count overlapping
 # soldier bodies (-1 = off), the result once taken, and the first tick any unit is fighting.
 var _overlap_tick: int = -1
+var _overlap_min_depth: float = 0.0   # wu: pairs no deeper than this are touching, not overlapping
 var _overlap_result: Dictionary = {}
 var _first_contact_tick: int = -1
 
@@ -96,6 +97,7 @@ func _ready() -> void:
 	_series_path = OS.get_environment("SPARTA_BENCHMARK_SERIES")
 	_series_label = _env_str("SPARTA_BENCHMARK_LABEL", "run")
 	_overlap_tick = _env_int("SPARTA_BENCHMARK_OVERLAP_TICK", -1)
+	_overlap_min_depth = _env_float("SPARTA_BENCHMARK_OVERLAP_MIN_DEPTH", 0.0)
 	if _series_path != "":
 		SimOps.enabled = true
 		for name in SimOps.BUCKET_NAMES:
@@ -253,7 +255,8 @@ func _check_spawn_staging(tick: int) -> void:
 			"x": u.position.x, "y": u.position.y,
 			"x_min": snappedf(box.position.x, 0.1), "x_max": snappedf(box.end.x, 0.1),
 			"y_min": snappedf(box.position.y, 0.1), "y_max": snappedf(box.end.y, 0.1)})
-	_overlap_result = BodyOverlap.count_pairs(groups)
+	_overlap_result = BodyOverlap.count_pairs(groups, _overlap_min_depth)
+	_overlap_result["min_depth"] = _overlap_min_depth
 	_overlap_result["tick"] = tick
 	_overlap_result["units"] = footprints
 	print("[benchmark] overlap at tick %d over %d bodies: foe_pairs=%d (max depth %.2f wu) friend_pairs=%d (max depth %.2f wu)"

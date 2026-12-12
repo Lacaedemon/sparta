@@ -59,6 +59,16 @@ func test_each_pair_is_counted_once_across_grid_cells() -> void:
 	assert_eq(r["foe_pairs"], 1)
 
 
+func test_pairs_no_deeper_than_the_minimum_depth_are_touching_not_overlapping() -> void:
+	var groups: Array = [
+		_group(0, 4.0, [Vector2(0, 0)]),
+		_group(1, 4.0, [Vector2(7.9, 0)]),
+	]
+	assert_eq(BodyOverlap.count_pairs(groups)["foe_pairs"], 1)
+	assert_eq(BodyOverlap.count_pairs(groups, 0.5)["foe_pairs"], 0)
+	assert_eq(BodyOverlap.count_pairs(groups, 0.05)["foe_pairs"], 1)
+
+
 func test_mixed_radii_use_their_sum() -> void:
 	var r: Dictionary = BodyOverlap.count_pairs([
 		_group(0, 3.0, [Vector2(0, 0)]),
