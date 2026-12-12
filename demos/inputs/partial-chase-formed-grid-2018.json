@@ -1,0 +1,22 @@
+{
+  "_comment": "A horse troop whose riders partly chase keeps its formed riders' grid. A 40-rider player troop (uid 0) stands at (640, 900) facing east on the SWEEP_ROUTERS stance (Ctrl+Comma at tick 4), its riders under a standing order to ride routed men down. Far to its east a weak enemy infantry block (uid 2, 8 men at morale 1) meets a 10-rider player troop (uid 1) and routs at about tick 150. Of uid 0's riders, those who see the runners ride after them, and the rest do not: from tick 168 on, 21 ride and 19 keep their places on every seed 0 to 4 (2-tick traces, Windows, 2026-12-11). The 19 stand on their places, so the troop is read off them, and its position stays at (640, 900) through tick 360 on every seed (pinned at 300, tol 1). On main 5557e3ab the troop was read off all 40 riders, the 21 chasing among them: seed 0's dump reads (715.14, 855.9) at tick 300, failing the pin, and from tick 260 the 19 formed riders stand off their own places as they follow their grid after the chasers. Uid 3, a 40-man enemy spearmen block at (250, 250), keeps the battle from ending when the infantry breaks.",
+  "seed": "20181",
+  "scenario": [
+    {"team": 0, "type": "Cavalry", "x": 640, "y": 900, "count": 40, "facing": [1, 0]},
+    {"team": 0, "type": "Cavalry", "x": 1060, "y": 880, "count": 10, "facing": [0, -1]},
+    {"team": 1, "type": "Infantry", "x": 1060, "y": 800, "count": 8, "morale": 1.0, "facing": [0, 1]},
+    {"team": 1, "type": "Spearmen", "x": 250, "y": 250, "count": 40, "morale": 100.0}
+  ],
+  "camera": [
+    {"tick": 0, "x": 850.0, "y": 820.0, "zoom": 1.0}
+  ],
+  "steps": [
+    {"tick": 2, "click": [640, 900]},
+    {"tick": 4, "key": "Comma", "ctrl": true}
+  ],
+  "state": [10, 140, 200, 260, 320, 360],
+  "expect": [
+    {"tick": 300, "uid": 2, "field": "state", "value": "ROUTING"},
+    {"tick": 300, "uid": 0, "field": "position", "value": [640.0, 900.0], "tol": 1.0}
+  ]
+}
