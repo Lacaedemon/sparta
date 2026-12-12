@@ -69,6 +69,17 @@ func test_pairs_no_deeper_than_the_minimum_depth_are_touching_not_overlapping() 
 	assert_eq(BodyOverlap.count_pairs(groups, 0.05)["foe_pairs"], 1)
 
 
+func test_a_negative_minimum_depth_is_treated_as_zero() -> void:
+	# Two touching discs (centres exactly one diameter apart) and two apart: none overlap.
+	var groups: Array = [
+		_group(0, 4.0, [Vector2(0, 0), Vector2(30, 0)]),
+		_group(1, 4.0, [Vector2(8, 0), Vector2(40, 0)]),
+	]
+	var r: Dictionary = BodyOverlap.count_pairs(groups, -5.0)
+	assert_eq(r["foe_pairs"], 0)
+	assert_eq(r["friend_pairs"], 0)
+
+
 func test_mixed_radii_use_their_sum() -> void:
 	var r: Dictionary = BodyOverlap.count_pairs([
 		_group(0, 3.0, [Vector2(0, 0)]),

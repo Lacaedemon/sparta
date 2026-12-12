@@ -15,9 +15,11 @@ class_name BodyOverlap
 ## {bodies, foe_pairs, friend_pairs, foe_max_depth, friend_max_depth}; `bodies` is how many
 ## bodies were examined, so a zero pair count can be told from a check that saw nothing. Depth
 ## is how far the two discs interpenetrate (sum of radii minus centre distance), in world
-## units, 0.0 with no pairs. A pair no deeper than `min_depth` (world units, 0 or more) is
-## touching, not overlapping, and is left out of every count.
+## units, 0.0 with no pairs. A pair no deeper than `min_depth` (world units) is touching, not
+## overlapping, and is left out of every count; a negative `min_depth` is treated as 0.
 static func count_pairs(groups: Array, min_depth: float = 0.0) -> Dictionary:
+	# A negative tolerance would count pairs whose discs are apart, beyond the grid's one-cell reach.
+	min_depth = maxf(min_depth, 0.0)
 	var cell: float = 1.0
 	for g in groups:
 		cell = maxf(cell, 2.0 * float(g["radius"]))
@@ -56,10 +58,11 @@ static func _tally(groups: Array, a: Array, b: Array, min_depth: float, out: Dic
 	var pa: Vector2 = (ga["pos"] as PackedVector2Array)[a[1]]
 	var pb: Vector2 = (gb["pos"] as PackedVector2Array)[b[1]]
 	var reach: float = float(ga["radius"]) + float(gb["radius"])
-	var dist: float = pa.distance_to(pb)
-	var depth: float = reach - dist
-	if depth <= min_depth:
+	var floor_dist: float = reach - min_depth
+	# Early out on squared distance: a pair at or beyond `floor_dist` is no deeper than min_depth.
+	if floor_dist <= 0.0 or pa.distance_squared_to(pb) >= floor_dist * floor_dist:
 		return
+	var depth: float = reach - pa.distance_to(pb)
 	if int(ga["team"]) != int(gb["team"]):
 		out["foe_pairs"] += 1
 		out["foe_max_depth"] = maxf(out["foe_max_depth"], depth)

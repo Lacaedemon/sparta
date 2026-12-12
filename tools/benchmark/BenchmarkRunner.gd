@@ -245,8 +245,10 @@ func _check_spawn_staging(tick: int) -> void:
 				"rank_pitch": snappedf(u.rank_pitch_wu(), 0.01), "x": u.position.x, "y": u.position.y})
 			continue
 		groups.append({"team": u.team, "radius": u.soldier_body_radius(), "pos": u._sim_soldier_pos})
-		var box := Rect2(u.position, Vector2.ZERO)
-		for p in u._sim_soldier_pos:
+		var bodies: PackedVector2Array = u._sim_soldier_pos
+		# Seed from a body, not the unit origin, so a block's box holds only its own soldiers.
+		var box := Rect2(bodies[0] if not bodies.is_empty() else u.position, Vector2.ZERO)
+		for p in bodies:
 			box = box.expand(p)
 		footprints.append({"unit": u.name, "team": u.team, "soldiers": u.soldiers,
 			"files": u.formation_files(u.soldiers),

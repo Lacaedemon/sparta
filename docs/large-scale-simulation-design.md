@@ -333,7 +333,8 @@ Same machine, same windows, new staging:
 These are not comparable with the rows above: the code has changed since 2026-07-02 as well as the staging, and the 2x and 4x rows scale the soldier counts without widening the blocks' gaps, so those two start with overlapping friendly bodies (460 pairs at 2x, up to 13.5 wu deep).
 On the same code, the old staging measured 56.6 ms mean / 88.4 ms p95 (`large-battle` 1x) and 77.0 / 116.9 ms (`cannae-scale` 1x).
 
-**The measured ceiling.** The reference engaged battle (1x, every soldier
+**The measured ceiling.** This paragraph and the thresholds below rest on the
+July 2026 phase-4 record above, not on the re-staged runs. The reference engaged battle (1x, every soldier
 close-tier and fighting) sits exactly at the 60fps budget, and doubling it is
 2.2x over -- so the close-tier ceiling on this hardware is, in practice, *the
 reference front itself*: ~1,700 spawned / ~1,200-1,550 alive through a
