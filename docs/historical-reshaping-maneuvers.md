@@ -268,8 +268,7 @@ Nobody walks to a slot laid out from the unit's centre: each man follows a man h
   He steps out of his file before he comes up,
   and stops on his new file line rather than running on past it into the next file's lane:
   he slows his step across as he nears the line, within his own acceleration,
-  and comes up along it with what he has to spare.
-  A rear man of the next file crossing his lane in the half-file drill can still press him off his line for a moment
+  and comes up along it with what he has to spare
   (the sources say only that he steps into the interval, so this is the sim's physics, not a reading of them;
   [#2079](https://github.com/Lacaedemon/sparta/issues/2079)).
   He comes up only while nobody of another file stands in his lane,

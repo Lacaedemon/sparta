@@ -1,6 +1,6 @@
 {
   "input": "demos/inputs/explicatio-file-head-line-2079.json",
-  "caption": "A block of 128 spearmen, 8 files of 16, doubles its frontage to 16 files of 8 (explicatio, B, the half-file drill). The head of each new file steps sideways out of his old file into the interval beside it and stops on his new file's line before he comes up it: he slows his sideways step as he nears the line, within his own acceleration. Before, the heads of the two files next to the middle ran 0.18 m past their lines, toward the next file's lane, before they turned up it; now they stop within 2 mm of them.",
+  "caption": "A block of 128 spearmen, 8 files of 16, doubles its frontage to 16 files of 8 (explicatio, B, the half-file drill). The head of each new file steps sideways out of his old file into the interval beside it and slows his sideways step as he nears his new file's line, within his own acceleration, coming up along it with what he has to spare. Before, the heads of the two files next to the middle ran 0.18 m past their lines, toward the next file's lane, before they turned up it; now they stop within 2 mm of them.",
   "fixed_fps": 30,
   "max_frames": 300,
   "fps": 15,

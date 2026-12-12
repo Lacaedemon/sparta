@@ -164,11 +164,10 @@ func test_no_line_is_the_plain_step() -> void:
 ## The half-file drill: no file head stands more than half a file pitch past his line, where the
 ## next file's lane begins, centred or held on either flank. On main the head of file 15 ran 5.23 wu
 ## past his line centred (tick 218), and heads ran 6.79 and 6.80 wu past held on the right and
-## the left, across into the next file's lane. This build measures 1.78, 3.54 and 3.55 wu: each
-## head now stops on his line, and the rest is the press of a rear man of the next file crossing
-## his lane, which pushes him off it after he has stopped. Giving his stop across what his own
-## distance needs (v^2 / 2d) while he also slows along his front left these figures unchanged
-## (measured 2026-12-12), so his own steering is not what carries him past.
+## the left, across into the next file's lane. This build measures 1.78, 3.54 and 3.55 wu, inside
+## his own lane. Giving his stop across what his own distance needs (v^2 / 2d) while he also slows
+## along his front left these figures unchanged (measured 2026-12-12), so the rest is not his
+## step across; what carries him that far is not yet traced.
 func test_no_file_head_runs_into_the_next_lane() -> void:
 	for anchor in ANCHORS:
 		var u: Unit = await _stage()
