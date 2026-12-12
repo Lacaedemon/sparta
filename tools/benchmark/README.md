@@ -153,7 +153,8 @@ and a few `SPARTA_BENCHMARK_TICKS` make it a quick one-tick dump) and the runner
 overlapping body pairs at that tick, split into foe pairs and friend pairs, and prints each
 close-tier block's footprint (`BodyOverlap.gd`; far-tier blocks hold no bodies and are listed
 without extents).
-Both counts must be 0 for `large-battle.json` and `cannae-scale.json`.
+Both counts must be 0 for `large-battle.json` and `cannae-scale.json` at scale 1 (a larger scale widens and deepens the blocks into the gaps between them).
+The contact scan that finds `first_contact_tick` walks the units each tick until contact, a few microseconds inside the timed interval, the same before and after a change.
 The report carries them under `spawn_overlap`.
 
 ```sh
