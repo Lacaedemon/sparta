@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/formed-contact-off-the-men-2023.json",
+  "caption": "An enemy spear block (red) marches onto a halted infantry block (blue). Contact between two formed units is now read off the men: the two blocks come into contact only once a spearman stands within his spear's reach of an infantryman, not when the two blocks' centres come within range. Watch the front ranks close: the blocks are not in contact until the leading men are within a spear's length of each other.",
+  "fixed_fps": 30,
+  "max_frames": 600,
+  "fps": 15,
+  "width": 720
+}
