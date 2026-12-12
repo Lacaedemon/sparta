@@ -1891,8 +1891,9 @@ var _march_stopped_ticks: int = 0
 # the soldier->regiment coupling slides the center toward where its bodies actually are,
 # so friendly collision (and later all collision) emerges from the soldier layer. Stored
 # for diagnostics/tests; the move itself happens in SoldierBodies.couple. A formed unit's move
-# is capped (Unit.MAX_FOLLOW_SPEED) so it never teleports; a routed unit, and a troop whose
-# riders ride runners down, is read off its men each tick and moves by their whole drift.
+# is capped (Unit.MAX_FOLLOW_SPEED) so it never teleports, and so is a troop some of whose riders
+# are away on a chase, which follows its riders in their places, or all its riders while none
+# stands in his; a routed unit is read off its men each tick and moves by their whole drift.
 var _body_follow_vel: Vector2 = Vector2.ZERO
 # Velocity _separate() applied this tick to resolve regiment-vs-regiment overlap.
 # Recomputed fresh each tick from the current overlap (there's no persistent
@@ -1921,6 +1922,10 @@ var _sim_is_cornered: PackedByteArray = PackedByteArray()
 # direction he rides in until he next looks round. Empty outside a chase; SoldierMelee.reap
 # trims a dead man's entry.
 var _sim_chase_dir: PackedVector2Array = PackedVector2Array()
+# 1 for each rider riding back to his place from a chase (SoldierTakeUp sets it when he sees no
+# runner left, SoldierPursuitStep.come_back clears it once he stands in his place), index-aligned
+# with the bodies. Empty while none rides back; SoldierMelee.reap trims a dead man's entry.
+var _sim_riding_back: PackedByteArray = PackedByteArray()
 # Where the men stood when this tick's bodies step began (BodyStep.begin); read through
 # seen_bodies only while the step runs.
 var _pos_at_step: PackedVector2Array = PackedVector2Array()
@@ -12067,6 +12072,7 @@ func _rout() -> void:
 	_sim_flight_dir = PackedVector2Array()
 	_sim_is_cornered = PackedByteArray()
 	_sim_chase_dir = PackedVector2Array()
+	_sim_riding_back = PackedByteArray()
 	state = State.ROUTING
 	selected = false
 	target_enemy = null
@@ -13242,6 +13248,7 @@ func to_snapshot_dict() -> Dictionary:
 		"sim_flight_dir": _sim_flight_dir.duplicate(),
 		"sim_is_cornered": _sim_is_cornered.duplicate(),
 		"sim_chase_dir": _sim_chase_dir.duplicate(),
+		"sim_riding_back": _sim_riding_back.duplicate(),
 		"body_march_ff_prev": _body_march_ff_prev, "body_march_orderly": _body_march_orderly,
 		"march_target_frac": _march_target_frac,
 		"march_stopped_ticks": _march_stopped_ticks,
@@ -13546,6 +13553,7 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	_sim_flight_dir = PackedVector2Array(d.get("sim_flight_dir", PackedVector2Array()))
 	_sim_is_cornered = PackedByteArray(d.get("sim_is_cornered", PackedByteArray()))
 	_sim_chase_dir = PackedVector2Array(d.get("sim_chase_dir", PackedVector2Array()))
+	_sim_riding_back = PackedByteArray(d.get("sim_riding_back", PackedByteArray()))
 	_body_march_ff_prev = d.get("body_march_ff_prev", _body_march_ff_prev)
 	_body_march_orderly = bool(d.get("body_march_orderly", _body_march_orderly))
 	_march_target_frac = float(d.get("march_target_frac", _march_target_frac))

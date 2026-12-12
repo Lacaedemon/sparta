@@ -1,22 +1,26 @@
 {
-  "_comment": "A horse troop whose riders partly chase keeps its formed riders' grid. A 40-rider player troop (uid 0) stands at (640, 900) facing east on the SWEEP_ROUTERS stance (Ctrl+Comma at tick 4), its riders under a standing order to ride routed men down. Far to its east a weak enemy infantry block (uid 2, 8 men at morale 1) meets a 10-rider player troop (uid 1) and routs at about tick 150. Of uid 0's riders, those who see the runners ride after them, and the rest do not: from tick 168 on, 21 ride and 19 keep their places on every seed 0 to 4 (2-tick traces, Windows, 2026-12-11). The 19 stand on their places, so the troop is read off them, and its position stays at (640, 900) through tick 360 on every seed (pinned at 300, tol 1). On main 5557e3ab the troop was read off all 40 riders, the 21 chasing among them: seed 0's dump reads (715.14, 855.9) at tick 300, failing the pin, and from tick 260 the 19 formed riders stand off their own places as they follow their grid after the chasers. Uid 3, a 40-man enemy spearmen block at (250, 250), keeps the battle from ending when the infantry breaks.",
-  "seed": "20181",
+  "_comment": "A horse troop whose riders partly chase holds its grid on the riders in their places while the chasers ride off, stop and ride back to them. A 40-rider player troop (uid 0) stands at (1170, 1580) facing north on the SWEEP_ROUTERS stance (Ctrl+Comma at tick 4), its riders under a standing order to ride routed men down. To its north-east a 10-rider player troop (uid 1) meets a weak enemy infantry block (uid 2, 8 men at morale 1), which routs at about tick 150 and runs off the field's east edge. Of uid 0's riders, those who see the runners ride after them: from tick 202, 23 ride and 17 keep their places (24 and 16 at tick 402 on seeds 3 and 4). By tick 602 every chaser has lost sight of the runners and stopped, the farthest 766 to 795 wu from his place; each rides back to his place and is one of the troop's formed riders again once he stands in it. Seeds 0 to 4 (2-tick dumps, Windows, 2026-12-11): uid 0's position stays within 1.7 wu of (1170, 1580) through tick 1000 and within 6.8 wu through tick 1320, and its largest step in one tick is 0.102 wu. On d1b3344c (the troop read off all its riders once one not chasing stood off his place) the grid jumped 90 to 165 wu in one tick as the first chaser stopped and stood at (1583 to 1692, 1584 to 1613) at tick 900, off the formed riders and up to 92 wu past the field's east edge; the position@900 and slot_distance_max@900 pins fail there on every seed. Uid 3, a 40-man enemy spearmen block at (250, 250), keeps the battle from ending when the infantry breaks.",
+  "seed": "20182",
   "scenario": [
-    {"team": 0, "type": "Cavalry", "x": 640, "y": 900, "count": 40, "facing": [1, 0]},
-    {"team": 0, "type": "Cavalry", "x": 1060, "y": 880, "count": 10, "facing": [0, -1]},
-    {"team": 1, "type": "Infantry", "x": 1060, "y": 800, "count": 8, "morale": 1.0, "facing": [0, 1]},
+    {"team": 0, "type": "Cavalry", "x": 1170, "y": 1580, "count": 40, "facing": [0, -1]},
+    {"team": 0, "type": "Cavalry", "x": 1490, "y": 1220, "count": 10, "facing": [0, 1]},
+    {"team": 1, "type": "Infantry", "x": 1490, "y": 1300, "count": 8, "morale": 1.0, "facing": [0, -1]},
     {"team": 1, "type": "Spearmen", "x": 250, "y": 250, "count": 40, "morale": 100.0}
   ],
   "camera": [
-    {"tick": 0, "x": 850.0, "y": 820.0, "zoom": 1.0}
+    {"tick": 0, "x": 1300.0, "y": 1450.0, "zoom": 1.0}
   ],
   "steps": [
-    {"tick": 2, "click": [640, 900]},
+    {"tick": 2, "click": [1170, 1580]},
     {"tick": 4, "key": "Comma", "ctrl": true}
   ],
-  "state": [10, 140, 200, 260, 320, 360],
+  "state": [10, 200, 300, 520, 700, 900, 1100, 1300],
   "expect": [
     {"tick": 300, "uid": 2, "field": "state", "value": "ROUTING"},
-    {"tick": 300, "uid": 0, "field": "position", "value": [640.0, 900.0], "tol": 1.0}
+    {"tick": 520, "uid": 0, "field": "position", "value": [1170.0, 1580.0], "tol": 2.0},
+    {"tick": 900, "uid": 0, "field": "position", "value": [1170.0, 1580.0], "tol": 2.0},
+    {"tick": 900, "uid": 0, "field": "slot_distance_max", "value": 550.0, "tol": 40.0},
+    {"tick": 1300, "uid": 0, "field": "position", "value": [1172.0, 1580.0], "tol": 6.0},
+    {"tick": 1300, "uid": 0, "field": "slot_distance_max", "value": 110.0, "tol": 55.0}
   ]
 }

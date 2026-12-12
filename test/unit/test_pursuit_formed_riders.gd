@@ -60,7 +60,7 @@ func test_the_grid_moves_with_the_formed_riders_and_not_after_the_chaser_tick_by
 	assert_gt(u.position.x, AT.x, "over the second it has gone east with the formed riders")
 
 
-func test_a_troop_with_a_rider_off_his_place_stands_where_all_its_riders_are() -> void:
+func test_a_rider_off_his_place_stays_out_of_the_formed_riders_until_he_stands_in_it() -> void:
 	var u := _troop()
 	_chase(u, COUNT - 1, Vector2.UP)
 	var slots: PackedVector2Array = u.soldier_world_slots(u.soldiers)
@@ -68,10 +68,80 @@ func test_a_troop_with_a_rider_off_his_place_stands_where_all_its_riders_are() -
 	var back := Vector2(40, 0)   # a rider riding back from his chase, 40 wu off his place
 	u._sim_soldier_pos[0] = slots[0] + back
 	SoldierBodies.couple(u, TICK)
-	var drift: Vector2 = (Vector2(0, -300) + back) / float(COUNT)
-	assert_almost_eq(u.position.x, AT.x + drift.x, 0.001,
-			"no formed body stands: the troop is read off all its riders")
-	assert_almost_eq(u.position.y, AT.y + drift.y, 0.001, "the chaser and the returning rider too")
+	assert_almost_eq(u.position.x, AT.x, 0.001,
+			"the grid stays on the riders in their places, not drawn after the rider riding back")
+	assert_almost_eq(u.position.y, AT.y, 0.001, "nor after the rider still riding a runner down")
+	u._sim_soldier_pos[0] = slots[0] + Vector2(0, 1)   # back in his place, shoved 1 wu down
+	SoldierBodies.couple(u, TICK)
+	assert_almost_eq(u.position.y, AT.y + Unit.FOLLOW_RATE * TICK / float(COUNT - 1), 0.0001,
+			"standing in his place again, he is one of the riders the grid is read off")
+	assert_almost_eq(u.position.x, AT.x, 0.0001, "and is not drawn sideways")
+
+
+## Every rider of `u` looks round once (SoldierTakeUp.look_round, one reaction time), with a
+## runner in play out of every rider's sight, so each chaser in turn sees none and stops. The
+## couple runs each tick; returns the largest step it took the grid in one tick.
+func _riders_look_round_for_a_runner_gone_from_sight(u: Unit) -> float:
+	var runner := Unit.new()
+	runner.max_soldiers = 1
+	add_child_autofree(runner)
+	runner.position = AT + Vector2(0, -(u.sight_range + 2000.0))
+	runner.seed_sim_soldiers()
+	runner._sim_soldier_pos[0] = runner.position
+	runner._rout()
+	var largest: float = 0.0
+	for k in range(u.rout_reaction_ticks()):
+		await get_tree().physics_frame
+		SoldierFlight.tick = k
+		SoldierFlight.prepare(Engine.get_physics_frames(), [u, runner], [], null)
+		SoldierTakeUp.look_round(u, COUNT)
+		var before: Vector2 = u.position
+		SoldierBodies.couple(u, TICK)
+		largest = maxf(largest, (u.position - before).length())
+	return largest
+
+
+func test_the_grid_never_jumps_as_far_chasers_stop_and_holds_on_its_formed_riders() -> void:
+	var u := _troop()
+	u.order_mode = Unit.ORDER_SWEEP_ROUTERS   # its riders ride runners down on a standing order
+	var slots: PackedVector2Array = u.soldier_world_slots(u.soldiers)
+	for i in range(COUNT - 5, COUNT):   # five riders have ridden 400 wu off after runners
+		_chase(u, i, Vector2.UP)
+		u._sim_soldier_pos[i] = slots[i] + Vector2(0, -400)
+	var largest: float = await _riders_look_round_for_a_runner_gone_from_sight(u)
+	assert_true(u._sim_chase_dir.is_empty(), "setup: every chaser has stopped")
+	assert_lte(largest, Unit.MAX_FOLLOW_SPEED * TICK,
+			"no tick moves the grid faster than the couple's own follow as a far chaser stops")
+	for k in range(30):
+		SoldierBodies.couple(u, TICK)
+	assert_almost_eq(u.position.x, AT.x, 0.0001,
+			"once the chase is over the grid holds on the riders in their places")
+	assert_almost_eq(u.position.y, AT.y, 0.0001, "and is not drawn toward the riders riding back")
+	assert_true(SoldierPursuitStep.any_away(u), "who ride back to their places")
+	for i in range(COUNT - 5, COUNT):
+		u._sim_soldier_pos[i] = slots[i]   # each rides back onto his place
+	SoldierBodies.couple(u, TICK)
+	assert_false(SoldierPursuitStep.any_away(u), "standing in them, none is away")
+	assert_true(u._sim_riding_back.is_empty(), "and none rides back")
+
+
+func test_a_grid_its_order_carries_off_its_riders_follows_them_at_the_couples_own_rate() -> void:
+	var u := _troop()
+	_chase(u, COUNT - 1, Vector2.UP)
+	var slots: PackedVector2Array = u.soldier_world_slots(u.soldiers)
+	u._sim_soldier_pos[COUNT - 1] = slots[COUNT - 1] + Vector2(0, -400)
+	var held: PackedVector2Array = u._sim_soldier_pos.duplicate()
+	var carried := Vector2(0, -3)   # its own move (_move_to, an attack order) carries it 3 wu a tick
+	for k in range(30):
+		u.position += carried   # the formed riders lag, held where they stood, until all are off
+		var before: Vector2 = u.position
+		u._sim_soldier_pos = held.duplicate()
+		SoldierBodies.couple(u, TICK)
+		assert_lte((u.position - before).length(), Unit.MAX_FOLLOW_SPEED * TICK + 0.0001,
+				"tick %d: the couple never jumps the grid as its riders fall off their places" % k)
+	var off: Vector2 = u.position - AT
+	assert_lt(off.length(), carried.length() * 30.0,
+			"the couple draws the grid back toward its riders all the while")
 
 
 func test_a_troop_in_contact_keeps_its_front_anchor_while_a_front_rider_chases() -> void:

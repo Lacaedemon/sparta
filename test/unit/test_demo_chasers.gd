@@ -61,3 +61,8 @@ func test_a_rider_riding_off_and_a_man_still_pulling_up_are_both_off_their_place
 	assert_eq(DemoChasers.off_place({"chasing": [1, 0, 0], "pulling_up": [0, 0, 1]}), [1, 0, 1])
 	assert_eq(DemoChasers.off_place({"chasing": [0, 1]}), [0, 1], "a dump without pull-ups")
 	assert_eq(DemoChasers.off_place({}), [], "a dump before either field existed reads none")
+
+
+func test_a_rider_riding_back_from_a_chase_is_off_his_place() -> void:
+	assert_eq(DemoChasers.off_place({"chasing": [0, 0, 0], "riding_back": [0, 1, 0]}), [0, 1, 0])
+	assert_eq(DemoChasers.off_place({"riding_back": [1]}), [1], "a dump without the other fields")

@@ -20,6 +20,7 @@ static func look_round(unit: Unit, n: int) -> void:
 	if not unit.is_cavalry or unit.state == Unit.State.ROUTING:
 		if not unit._sim_chase_dir.is_empty():
 			unit._sim_chase_dir = PackedVector2Array()
+		unit._sim_riding_back = PackedByteArray()
 		return
 	var quarry: int = _quarry_uid(unit)
 	var any: bool = _any_routed(unit)
@@ -39,12 +40,23 @@ static func look_round(unit: Unit, n: int) -> void:
 			if way != Vector2.ZERO and unit._sim_chase_dir.is_empty():
 				unit._sim_chase_dir.resize(n)
 			if not unit._sim_chase_dir.is_empty():
+				if way == Vector2.ZERO and unit._sim_chase_dir[i] != Vector2.ZERO:
+					_rides_back(unit, i, n)
 				unit._sim_chase_dir[i] = way
 		riding = riding or (not unit._sim_chase_dir.is_empty() \
 				and unit._sim_chase_dir[i] != Vector2.ZERO)
 	if not riding:
 		unit._sim_chase_dir = PackedVector2Array()
 	SoldierFlight.work_usec += Time.get_ticks_usec() - t0
+
+
+## Rider `i` of `unit`'s first `n` sees no runner left to ride at: he rides back to his place
+## (Unit._sim_riding_back), out of the troop's formed riders until he stands in it again
+## (SoldierPursuitStep.come_back).
+static func _rides_back(unit: Unit, i: int, n: int) -> void:
+	if unit._sim_riding_back.size() != n:
+		unit._sim_riding_back.resize(n)
+	unit._sim_riding_back[i] = 1
 
 
 ## The way rider `i` rides: at the nearest running man he sees (ManPerception's routed-only

@@ -1520,21 +1520,26 @@ static func couple(unit: Unit, delta: float) -> void:
 	# so that swing moves the slot centroid away from bodies nobody pushed. Measure the drift
 	# against the slots as they stood when the turn began, carried along with `position`, so
 	# the swing reads as nothing while a real push (a friendly shove) still moves the block.
-	var grid: PackedVector2Array = slots
+	# A troop whose riders are away on a chase reads its drift against these turn-start slots too:
+	# the turn hold holds whichever riders the drift is read off below.
 	if turning:
 		slots = unit.turn_start_slots(slots)
-	# A troop riding a rout down rider by rider. While every rider not riding a runner down stands
-	# in his place (formed_riders), those riders are the troop: the drift below is read off them
-	# alone, with the turn hold above and the front anchor below, so a rider who rides off does not
-	# carry their grid with him. While any of them is off his place -- riding back from a chase, or
-	# never on it -- no formed body stands to read, and the troop stands where its riders are:
-	# `position` is read off all of them (_read_pursuer_off_men), so neither its own chase (_move_to,
-	# _press_into) carries it far ahead of them nor the first rider to stop chasing sets it.
+	# A troop some of whose riders are away on a chase: riding a runner down, or riding back to
+	# their places from one (SoldierPursuitStep.come_back). The riders who stand in their places
+	# (formed_riders) are the troop, as troopers scattered in a pursuit rally on the troop's leader
+	# when it ends (US Cavalry Drill Regulations 1916, par. 565 and "Rally" in the definitions; the
+	# drill rallies in order of arrival, where here each rider rides back to his own place): the drift
+	# below is read off them alone, with the turn hold above and the front anchor below, so a rider
+	# away neither carries their grid off with him nor draws it to wherever he stopped. A rider
+	# riding back joins them once he stands in his place. While no rider stands in his place the
+	# troop follows all its riders (_follow_riders), so its own chase (_move_to, _press_into) does
+	# not carry it off ahead of them. Either way `position` moves by the couple's own follow
+	# (_follow), so a rider leaving or joining the formed riders never jumps the grid.
 	var formed := PackedByteArray()
-	if SoldierPursuitStep.is_pursuing(unit):
+	if SoldierPursuitStep.any_away(unit) and SoldierPursuitStep.come_back(unit, n, slots):
 		formed = formed_riders(unit, n, slots)
 		if formed.is_empty():
-			_read_pursuer_off_men(unit, n, grid, delta)
+			_follow_riders(unit, n, slots, delta)
 			return
 	# position_anchor_indices narrows the contact-tier selection down to the live
 	# near-front ranks (Unit.ANCHOR_RANKS) once the unit has settled (see
@@ -1589,6 +1594,12 @@ static func couple(unit: Unit, delta: float) -> void:
 			return
 		var inv: float = 1.0 / float(count)
 		drift = (body_centroid - slot_centroid) * inv
+	_follow(unit, drift, delta)
+
+
+## Slide `unit`'s `position` a FOLLOW_RATE * `delta` share of `drift` (its bodies' offset off their
+## slots) toward them, no faster than Unit.MAX_FOLLOW_SPEED, and note the velocity it moved at.
+static func _follow(unit: Unit, drift: Vector2, delta: float) -> void:
 	var follow_step: Vector2 = (drift * Unit.FOLLOW_RATE * delta).limit_length(Unit.MAX_FOLLOW_SPEED * delta)
 	unit._body_follow_vel = follow_step / delta if delta > 0.0 else Vector2.ZERO
 	unit.position += follow_step
@@ -1627,34 +1638,29 @@ static func _read_router_off_men(unit: Unit, n: int, delta: float) -> void:
 	unit._render_dirty = true
 
 
-## A pursuing troop's readout of its `n` riders: `position` moves by the whole of their drift off
-## `slots` (the grid at `position`), so the grid stands where the riders stand.
-static func _read_pursuer_off_men(unit: Unit, n: int, slots: PackedVector2Array,
-		delta: float) -> void:
+## A troop none of whose `n` riders stands in his place (formed_riders) follows all of them: the
+## couple's own follow (_follow) of their mean drift off `slots`, so the grid closes on where its
+## riders are at a bounded speed rather than jumping there.
+static func _follow_riders(unit: Unit, n: int, slots: PackedVector2Array, delta: float) -> void:
 	var drift := Vector2.ZERO
 	for i in range(n):
 		drift += unit._sim_soldier_pos[i] - slots[i]
-	drift /= float(n)
-	unit._body_follow_vel = drift / delta if delta > 0.0 else Vector2.ZERO
-	unit.position += drift
+	_follow(unit, drift / float(n), delta)
 
 
-## The formed body of a troop some of whose `n` riders ride a rout down: 1 for each rider of
-## `unit` not riding a runner (SoldierPursuitStep.chasing), when every one of them stands in his
-## place -- his place in `slots` under his own horse, within his body's radius
-## (Unit.soldier_body_radius) of him. Empty when any of them stands off his place, as a rider
-## riding back from a chase does until his horse stands on it, or when every rider chases.
+## The formed riders of a troop some of whose `n` riders are away on a chase: 1 for each rider of
+## `unit` neither riding a runner down (SoldierPursuitStep.chasing) nor riding back from one
+## (SoldierPursuitStep.riding_back) who stands in his place in `slots`
+## (SoldierPursuitStep.on_his_place). Empty when there is none.
 static func formed_riders(unit: Unit, n: int, slots: PackedVector2Array) -> PackedByteArray:
 	var out := PackedByteArray()
 	out.resize(n)
-	var reach: float = unit.soldier_body_radius()
-	var reach_sq: float = reach * reach
 	var any: bool = false
 	for i in range(n):
-		if SoldierPursuitStep.chasing(unit, i):
+		if SoldierPursuitStep.chasing(unit, i) or SoldierPursuitStep.riding_back(unit, i):
 			continue
-		if unit._sim_soldier_pos[i].distance_squared_to(slots[i]) > reach_sq:
-			return PackedByteArray()
+		if not SoldierPursuitStep.on_his_place(unit, i, slots):
+			continue
 		out[i] = 1
 		any = true
 	return out if any else PackedByteArray()
