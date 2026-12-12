@@ -28,6 +28,8 @@ extends RefCounted
 ## keeps the velocity his own step gave him.
 ## A man lying felled is under the feet of the press, not standing in it: nobody stops short of him
 ## or is held off him, and he is held off nobody (what trampling does to him is not modelled here).
+## Two bodies already overlapping when the tick began (a man getting up under a comrade) step
+## apart at no more than walking pace (Unit.walk_speed, the slower man's), not thrown clear at once.
 ##
 ## A man's compression is the force pressed on him over the tick: the impulses of every body
 ## touching him and of the rock, over delta, written to Unit._sim_compression. A press piles up
@@ -79,6 +81,8 @@ class Crowd:
 	var holds := PackedByteArray()
 	## 1 when he lies felled.
 	var down := PackedByteArray()
+	## The pace (wu/s) he steps out of a body he began the tick inside: his walking speed.
+	var pace := PackedFloat32Array()
 	## Per group: the distance two of its men touch at.
 	var group_touch := PackedFloat32Array()
 	## Per group: the block rects grown by its men's radius (Array[Rect2]); empty for no rock.
@@ -90,7 +94,8 @@ class Crowd:
 	## Add one man; returns his index.
 	func add(p_start: Vector2, p_pos: Vector2, p_vel: Vector2, p_mass: float, p_radius: float,
 			p_strength: float, p_team: int, p_group: int, p_stops: bool, p_holds: bool,
-			p_down: bool = false) -> int:
+			p_down: bool = false, p_pace: float = INF) -> int:
+		pace.append(p_pace)
 		start.append(p_start)
 		pos.append(p_pos)
 		step.append(p_pos - p_start)
@@ -170,7 +175,7 @@ static func gather(bodies: Array[Unit]) -> Crowd:
 			var v: Vector2 = u._sim_body_vel[i] if i < u._sim_body_vel.size() else Vector2.ZERO
 			var down: bool = i < u._sim_prone.size() and u._sim_prone[i] > 0.0
 			var holds: bool = rock and not PathField.inside_any_rect(p0, drawn)
-			c.add(p0, p, v, mass, r, strength, u.team, g, stops, holds, down)
+			c.add(p0, p, v, mass, r, strength, u.team, g, stops, holds, down, u.walk_speed)
 	return c
 
 
@@ -207,19 +212,44 @@ static func settle(c: Crowd, delta: float) -> void:
 		reach = maxf(reach, c.radius[i] * 2.0 + 2.0 * c.step[i].length())
 	for g in range(c.group_touch.size()):
 		reach = maxf(reach, c.group_touch[g])
-	var pairs: PackedInt32Array = pairs_within(c.pos, reach)
+	var pairs: PackedInt32Array = _near(c, pairs_within(c.pos, reach))
 	_stop_short(c, pairs)
 	var left := PackedFloat32Array()
 	left.resize(n)
 	for i in range(n):
 		left[i] = c.strength[i] * delta
-	for _it in range(maxi(1, iterations)):
-		for k in range(0, pairs.size(), 2):
-			_part(c, pairs[k], pairs[k + 1], delta, left)
-		_rock(c, delta)
+	var passes: int = 0
+	var count: int = pairs.size() / 2
+	for it in range(maxi(1, iterations)):
+		passes += 1
+		var moved: bool = false
+		# Alternate passes walk the pairs back to front, so a push carried along a file settles in
+		# a pass each way rather than one man per pass.
+		for m in range(count):
+			var k: int = 2 * (m if it % 2 == 0 else count - 1 - m)
+			if _part(c, pairs[k], pairs[k + 1], delta, left):
+				moved = true
+		if _rock(c, delta):
+			moved = true
+		if not moved:
+			break   # nothing overlaps any more: a further pass would change nothing
 	for k in range(0, pairs.size(), 2):
 		_stop_closing(c, pairs[k], pairs[k + 1])
-	SimOps.add(SimOps.CONTACT_PAIR, pairs.size() / 2 * (maxi(1, iterations) + 2))
+	SimOps.add(SimOps.CONTACT_PAIR, pairs.size() / 2 * (passes + 2))
+
+
+## Of the candidate `pairs` of `c`, those two men whose bodies this tick's steps could bring into
+## touch: nearer than their touching distance plus both their steps.
+static func _near(c: Crowd, pairs: PackedInt32Array) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	for k in range(0, pairs.size(), 2):
+		var i: int = pairs[k]
+		var j: int = pairs[k + 1]
+		var reach: float = touch(c, i, j) + c.step[i].length() + c.step[j].length()
+		if c.pos[i].distance_squared_to(c.pos[j]) < reach * reach:
+			out.append(i)
+			out.append(j)
+	return out
 
 
 ## The distance at which men `i` and `j` of `c` touch.
@@ -315,17 +345,23 @@ static func _stop(c: Crowd, i: int, j: int) -> void:
 
 ## Part men `i` and `j` of `c` if their bodies overlap. The impulse J parts them by exactly the
 ## overlap this tick. A man not coming on at the other pushes back on him with as much as the other
-## drove into him this tick (the other's mass times his own step toward him, over delta), up to
+## is coming on at him this tick (the other's mass times his movement toward him, his own step and
+## what shoved him, over delta), up to
 ## what his strength has left this tick (`left`); the ground under him takes it, so he is moved by
 ## J less his push and the other by the rest. J is added, as a force, to both men's compression.
-static func _part(c: Crowd, i: int, j: int, delta: float, left: PackedFloat32Array) -> void:
+## Returns whether they overlapped.
+static func _part(c: Crowd, i: int, j: int, delta: float, left: PackedFloat32Array) -> bool:
 	if c.down[i] == 1 or c.down[j] == 1:
-		return
+		return false
 	var gap: Vector2 = c.pos[i] - c.pos[j]
 	var reach: float = touch(c, i, j)
 	var d_sq: float = gap.length_squared()
+	# Bodies that began the tick inside each other step apart at walking pace this tick.
+	var began: float = c.start[i].distance_to(c.start[j])
+	if began < reach:
+		reach = minf(reach, began + minf(c.pace[i], c.pace[j]) * delta)
 	if d_sq >= reach * reach:
-		return
+		return false
 	var d: float = sqrt(d_sq)
 	var n: Vector2
 	if d > COINCIDENT:
@@ -335,10 +371,17 @@ static func _part(c: Crowd, i: int, j: int, delta: float, left: PackedFloat32Arr
 	var need: float = (reach - d) / delta   # the parting speed this tick asks for
 	var mi: float = maxf(c.mass[i], 0.01)
 	var mj: float = maxf(c.mass[j], 0.01)
-	var i_on: float = maxf(0.0, -c.step[i].dot(n)) / delta   # i's own step into j, as a speed
-	var j_on: float = maxf(0.0, c.step[j].dot(n)) / delta
-	var ri: float = minf(left[i], mj * j_on) if i_on == 0.0 else 0.0
-	var rj: float = minf(left[j], mi * i_on) if j_on == 0.0 else 0.0
+	# A man is pressed by the other when the other has come at him this tick (his own step and
+	# every shove so far, together) further than he has stepped at the other of his own accord. He
+	# then pushes back on the overlap left this pass, so a shove answered in an earlier pass is not
+	# answered twice; two men standing touching press each other with nothing, and a man driving
+	# into another is not pressed by him, however far he is shoved back.
+	var i_step: float = -c.step[i].dot(n)
+	var j_step: float = c.step[j].dot(n)
+	var i_came: float = -(c.pos[i] - c.start[i]).dot(n)
+	var j_came: float = (c.pos[j] - c.start[j]).dot(n)
+	var ri: float = minf(left[i], mj * need) if j_came > maxf(0.0, i_step) else 0.0
+	var rj: float = minf(left[j], mi * need) if i_came > maxf(0.0, j_step) else 0.0
 	var mu: float = 1.0 / (1.0 / mi + 1.0 / mj)
 	var big_j: float = mu * (need + ri / mi + rj / mj)
 	if big_j < ri:
@@ -353,11 +396,16 @@ static func _part(c: Crowd, i: int, j: int, delta: float, left: PackedFloat32Arr
 	c.pos[j] -= n * ((big_j - rj) / mj * delta)
 	c.compression[i] += big_j / delta
 	c.compression[j] += big_j / delta
+	return true
 
 
 ## Hold every body of `c` the rock holds on the rock's margin; the rock's reaction is added to
-## the man's compression and the speed carrying him into it is dropped.
-static func _rock(c: Crowd, delta: float) -> void:
+## the man's compression and the speed carrying him into it is dropped. Returns whether the rock
+## moved anyone.
+static func _rock(c: Crowd, delta: float) -> bool:
+	var moved: bool = false
+	if c.holds.find(1) < 0:
+		return false   # no rock on the field, or nobody it holds
 	for i in range(c.pos.size()):
 		if c.holds[i] == 0:
 			continue
@@ -369,11 +417,13 @@ static func _rock(c: Crowd, delta: float) -> void:
 		var push: float = p.distance_to(q)
 		var outward: Vector2 = (q - p) / push
 		c.pos[i] = q
+		moved = true
 		var into: float = c.vel[i].dot(outward)
 		if into < 0.0:
 			c.vel[i] -= outward * into
 		c.compression[i] += c.mass[i] * push / (delta * delta)
 	SimOps.add(SimOps.TERRAIN_PROJECT, c.pos.size())
+	return moved
 
 
 ## Neither of two touching men `i` and `j` of `c` keeps the speed that carries him into the
@@ -396,7 +446,8 @@ static func _stop_closing(c: Crowd, i: int, j: int) -> void:
 
 ## The deepest any standing man of `unit` stands inside the touching distance of another standing
 ## body of `units` (his own unit's included), in wu: 0 when no body overlaps his. For the state
-## dump. A man lying felled is under the press, not in it (see the class doc), so he is left out.
+## dump. A man lying felled counts too, so a comrade standing on him, or one he is getting up
+## under, shows here.
 static func deepest_overlap(unit: Unit, units: Array) -> float:
 	var deepest: float = 0.0
 	var mine: PackedVector2Array = unit._sim_soldier_pos
@@ -417,19 +468,13 @@ static func deepest_overlap(unit: Unit, units: Array) -> float:
 		var box := Rect2(lo, hi - lo).grow(reach)
 		for b in range(u._sim_soldier_pos.size()):
 			var q: Vector2 = u._sim_soldier_pos[b]
-			if not box.has_point(q) or _lies(u, b):
+			if not box.has_point(q):
 				continue
 			for a in range(mine.size()):
 				if u == unit and a >= b:
 					break
-				if _lies(unit, a):
-					continue
 				var d: float = mine[a].distance_to(q)
 				if d < reach:
 					deepest = maxf(deepest, reach - d)
 	return deepest
 
-
-## Whether man `i` of `unit` lies felled.
-static func _lies(unit: Unit, i: int) -> bool:
-	return i < unit._sim_prone.size() and unit._sim_prone[i] > 0.0

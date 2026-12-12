@@ -9,6 +9,7 @@ const TOUCH := 2.0 * R
 const MASS := 1.0
 const ACCEL := 30.0       # a foot soldier's body acceleration, wu/s^2
 const STRENGTH := MASS * ACCEL
+const PACE := 45.0        # a foot soldier's walking speed, wu/s
 const TICKS := 240
 ## What the solver's last pass may leave of an overlap in a press several men deep, wu (0.5 mm):
 ## its passes are a convergence count, so a deep press settles to within this, not to zero.
@@ -57,7 +58,7 @@ func _tick(men: Array, rocks: Array[Rect2] = []) -> SoldierPushBack.Crowd:
 		var v: Vector2 = m.vel.move_toward(m.drive, ACCEL * DELTA)
 		var held: bool = not rocks.is_empty() and not PathField.inside_any_rect(m.pos, rocks)
 		c.add(m.pos, m.pos + v * DELTA, v, MASS, R, m.strength, m.team, m.group, m.stops, held,
-				m.down)
+				m.down, PACE)
 	SoldierPushBack.settle(c, DELTA)
 	for k in range(men.size()):
 		men[k].pos = c.pos[k]
@@ -125,6 +126,21 @@ func test_nobody_stops_short_of_or_is_held_off_a_fallen_man() -> void:
 	assert_eq(c.compression[0], 0.0, "and nobody is pressed")
 
 
+## A man who gets up under a comrade standing on him steps out at walking pace, never thrown clear
+## in one tick; within a few steps they stand touching.
+func test_a_man_getting_up_under_a_comrade_steps_out_at_walking_pace() -> void:
+	var stander := Man.new(Vector2(0, 0))
+	var riser := Man.new(Vector2(2, 0))
+	var men := [stander, riser]
+	var fastest := 0.0
+	for _t in range(60):
+		var before: float = riser.pos.x - stander.pos.x
+		_tick(men)
+		fastest = maxf(fastest, (riser.pos.x - stander.pos.x - before) / DELTA)
+	assert_lte(fastest, PACE + 1e-3, "they part no faster than a man walks")
+	assert_almost_eq(_closest(men), TOUCH, 1e-3, "and end standing touching")
+
+
 func test_a_man_follows_a_comrade_walking_away_without_stopping() -> void:
 	var leader := Man.new(Vector2(TOUCH, 0), Vector2(30, 0))
 	leader.vel = Vector2(30, 0)
@@ -178,8 +194,9 @@ func test_coincident_bodies_are_parted() -> void:
 	var a := Man.new(Vector2(5, 5))
 	var b := Man.new(Vector2(5, 5))
 	var men := [a, b]
-	_tick(men)
-	assert_almost_eq(_closest(men), TOUCH, 1e-3, "two bodies on one point stand touching after")
+	for _t in range(30):
+		_tick(men)
+	assert_almost_eq(_closest(men), TOUCH, 1e-3, "two bodies on one point step apart to touching")
 
 
 # --- push back ---------------------------------------------------------------------------------
@@ -227,6 +244,25 @@ func test_a_file_pressing_a_man_piles_up_and_he_gives_ground() -> void:
 	assert_gt(stander.pos.x, 1.0, "he is pushed back by a file stronger than he is")
 	assert_gt(c.compression[3], 1.5 * STRENGTH, "the file's push piles up on him")
 	assert_gte(closest, TOUCH - SLACK, "and no body of the file goes into another")
+
+
+## A standing man pushes back on a body shoved into him as on a man stepping into him: a man spent
+## (no push left in him) is driven by a comrade into the stander, who holds his ground and is
+## pressed with the shove passed through the spent man.
+func test_a_man_holds_off_a_body_shoved_into_him() -> void:
+	var pusher := Man.new(Vector2(-2.0 * TOUCH, 0), Vector2(30, 0), false)
+	var spent := Man.new(Vector2(-TOUCH, 0))
+	spent.strength = 0.0
+	var stander := Man.new(Vector2(0, 0))
+	var men := [pusher, spent, stander]
+	var c: SoldierPushBack.Crowd
+	var closest := INF
+	for _t in range(TICKS):
+		c = _tick(men)
+		closest = minf(closest, _closest(men))
+	assert_almost_eq(stander.pos.x, 0.0, 1e-2, "he does not give ground to a push his own size")
+	assert_almost_eq(c.compression[2], STRENGTH, STRENGTH * 0.05, "and is pressed with it")
+	assert_gte(closest, TOUCH - SLACK, "and no body enters another")
 
 
 ## A man who has stopped short still pushes back: stopping does not switch his push off. He
