@@ -435,6 +435,7 @@ static func reap(unit: Unit, killer: Unit, morale_flank: float = 1.0) -> void:
 	var trim_cornered: bool = unit._sim_is_cornered.size() == count_before
 	var trim_touch: bool = unit._sim_touching_foe.size() == count_before
 	var trim_chase: bool = unit._sim_chase_dir.size() == count_before
+	var trim_back: bool = unit._sim_riding_back.size() == count_before
 	var trim_pull: bool = unit._sim_pulling_up.size() == count_before
 	# A routed man, a rider running a man down and a rallied man pulling up each face the
 	# way he moves, and the step writes those facings man by man rather than laying them
@@ -461,6 +462,8 @@ static func reap(unit: Unit, killer: Unit, morale_flank: float = 1.0) -> void:
 					unit._touch_look.remove_at(i)   # and where he stood when that was filed
 			if trim_chase:
 				unit._sim_chase_dir.remove_at(i)   # and each rider's way
+			if trim_back:
+				unit._sim_riding_back.remove_at(i)   # and whether he rides back from a chase
 			if trim_pull:
 				unit._sim_pulling_up.remove_at(i)   # and whether he still pulls up
 			SoldierFightingMen.forget_man(unit, i)   # and who fought last tick, or this frame

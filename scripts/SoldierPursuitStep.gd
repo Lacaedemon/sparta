@@ -24,6 +24,40 @@ static func chasing(unit: Unit, i: int) -> bool:
 	return i < unit._sim_chase_dir.size() and unit._sim_chase_dir[i] != Vector2.ZERO
 
 
+## Whether rider `i` of `unit` rides back to his place from a chase (Unit._sim_riding_back).
+static func riding_back(unit: Unit, i: int) -> bool:
+	return i < unit._sim_riding_back.size() and unit._sim_riding_back[i] != 0
+
+
+## Whether any rider of `unit` is away on a chase: riding a runner down, or riding back from one.
+static func any_away(unit: Unit) -> bool:
+	return is_pursuing(unit) or unit._sim_riding_back.has(1)
+
+
+## Whether rider `i` of `unit` stands in his place: his place in `slots` lies under his own horse,
+## within his body's radius (Unit.soldier_body_radius) of him, the contact distance of the body sim.
+static func on_his_place(unit: Unit, i: int, slots: PackedVector2Array) -> bool:
+	var reach: float = unit.soldier_body_radius()
+	return unit._sim_soldier_pos[i].distance_squared_to(slots[i]) <= reach * reach
+
+
+## Each of `unit`'s first `n` riders riding back from a chase who now stands in his place (on
+## `slots`) is back: he no longer rides back. Returns whether any rider is still away (any_away).
+static func come_back(unit: Unit, n: int, slots: PackedVector2Array) -> bool:
+	if unit._sim_riding_back.is_empty():
+		return is_pursuing(unit)
+	if unit._sim_riding_back.size() != n:
+		unit._sim_riding_back.resize(n)   # a rider added since the chase began rode in no chase
+	var back: int = 0
+	for i in range(n):
+		if unit._sim_riding_back[i] != 0 and not chasing(unit, i) and on_his_place(unit, i, slots):
+			unit._sim_riding_back[i] = 0
+		back += unit._sim_riding_back[i]
+	if back == 0:
+		unit._sim_riding_back = PackedByteArray()
+	return any_away(unit)
+
+
 ## Step those of `unit`'s first `n` riders who are riding a routed man down by `delta`; `guard`
 ## as SoldierFlightStep.step's. The others are stepped on their places (SoldierBodies.step).
 static func step(unit: Unit, n: int, guard: Dictionary, delta: float) -> void:

@@ -124,8 +124,12 @@ func test_a_troop_whose_riders_ride_stands_where_they_are() -> void:
 	p._sim_chase_dir = PackedVector2Array([Vector2.UP, Vector2.UP])
 	var at: Vector2 = p.position
 	SoldierBodies.couple(p, TICK)
-	assert_almost_eq(p.position, at + Vector2(0, -150), Vector2(0.001, 0.001),
-			"the troop is read off its riders at once: the whole of their mean drift off the grid")
+	assert_almost_eq(p.position, at + Vector2(0, -Unit.MAX_FOLLOW_SPEED * TICK),
+			Vector2(0.001, 0.001), "the troop follows its riders at the couple's own capped rate")
+	for _k in range(240):
+		SoldierBodies.couple(p, TICK)
+	assert_almost_eq(p.position, at + Vector2(0, -150), Vector2(0.01, 0.01),
+			"until it stands where they are: their mean drift off the grid")
 
 
 func _end_chase_by_step(p: Unit, s: Array, state: int, on_place: bool = false) -> void:

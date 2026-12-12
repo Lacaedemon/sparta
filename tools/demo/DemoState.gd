@@ -523,13 +523,16 @@ static func soldier_arrays(u: Node) -> Dictionary:
 		broken.append(int(b))
 	# 1 for a rider riding a runner down (SoldierPursuitStep.chasing): off his place by design, so
 	# DemoDefects leaves him out of the shape it judges (DemoChasers).
-	# So is a rallied man still pulling up from his flight (Unit.pulling_up).
+	# So is a rallied man still pulling up from his flight (Unit.pulling_up), and a rider riding
+	# back to his place from a chase (SoldierPursuitStep.riding_back).
 	var chasing: Array = []
 	var pulling_up: Array = []
+	var riding_back: Array = []
 	for i in range(u._sim_soldier_pos.size()):
 		chasing.append(1 if i < u._sim_chase_dir.size() and u._sim_chase_dir[i] != Vector2.ZERO
 				else 0)
 		pulling_up.append(1 if u.pulling_up(i) else 0)
+		riding_back.append(1 if SoldierPursuitStep.riding_back(u, i) else 0)
 	return {
 		"pos": positions,
 		"facing": facings,
@@ -540,6 +543,7 @@ static func soldier_arrays(u: Node) -> Dictionary:
 		"broken": broken,
 		"chasing": chasing,
 		"pulling_up": pulling_up,
+		"riding_back": riding_back,
 		"relations": relations(u),
 	}
 

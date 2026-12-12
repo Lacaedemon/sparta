@@ -75,8 +75,9 @@ static func can_demote(u: Unit, is_reinforce_target: bool = false) -> bool:
 	if u.shedding_flight():
 		return false
 	# A horse unit riding a rout down: its riders are scattered after their runners
-	# (SoldierPursuitStep), off any place, and the aggregate record has none to put them on.
-	if SoldierPursuitStep.is_pursuing(u):
+	# (SoldierPursuitStep), or riding back from them, off any place, and the aggregate record has
+	# none to put them on.
+	if SoldierPursuitStep.any_away(u):
 		return false
 	# An active anchor hold (e.g. post-commit newcomer arrival after a reinforcement)
 	# keeps the host close-tier so interleaved bodies can reach their assigned slots.
@@ -159,6 +160,7 @@ static func demote(u: Unit) -> void:
 	u._sim_flight_dir = PackedVector2Array()
 	u._sim_is_cornered = PackedByteArray()
 	u._sim_chase_dir = PackedVector2Array()
+	u._sim_riding_back = PackedByteArray()
 	u._sim_pulling_up = PackedByteArray()
 	# And what the men kept on each other: promote() builds new men, who start on their slots.
 	SoldierKeepingGuide.forget(u)

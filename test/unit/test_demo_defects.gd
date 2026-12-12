@@ -1412,6 +1412,61 @@ func test_a_single_file_walking_back_through_itself_fails_file_crossing_in_a_wid
 			"path_crossing, counting the whole block, cannot see it")
 
 
+## Per man of a 6 x 4 grid, 1 for the men `men`, else 0: a dump's per-man flag.
+func _flags(men: Array) -> Array:
+	var out: Array = []
+	for i in range(24):
+		out.append(1 if men.has(i) else 0)
+	return out
+
+
+## Three samples of a 6 x 4 grid: in place, `middle`, in place; the middle sample's men flagged
+## by `flags` (a dump field name to its per-man flags).
+func _out_and_back(middle: Array, flags: Dictionary) -> Array:
+	var grid: Array = _grid(6, 4, SPACING)
+	var snaps: Array = [_snapshot(0, grid, grid), _snapshot(30, middle, grid),
+			_snapshot(60, grid, grid)]
+	snaps[1]["units"][0]["soldiers_full"].merge(flags)
+	return snaps
+
+
+func test_riders_riding_a_runner_down_are_left_out_of_the_crossing_routes() -> void:
+	var corners: Array = [0, 5, 18, 23]
+	var result: Dictionary = DemoDefects.analyze(_out_and_back(
+			_swap_corners(_grid(6, 4, SPACING)), {"chasing": _flags(corners)}))
+	for metric in ["path_crossing", "file_crossing"]:
+		assert_true(bool(_verdict(result, metric)["pass"]), "%s: the chasers ride their own way" % metric)
+		assert_eq(float(_verdict(result, metric)["worst"]), 0.0, "%s: no man in place crossed" % metric)
+
+
+func test_riders_riding_back_are_still_judged_on_their_routes() -> void:
+	var result: Dictionary = DemoDefects.analyze(_out_and_back(
+			_swap_corners(_grid(6, 4, SPACING)), {"riding_back": _flags([0, 5, 18, 23])}))
+	assert_false(bool(_verdict(result, "path_crossing")["pass"]),
+			"a rider riding back is stepped to his slot: trading places on the way is a route defect")
+
+
+func test_men_in_place_who_trade_places_fail_while_others_chase() -> void:
+	var grid: Array = _grid(6, 4, SPACING)
+	var middle: Array = _swap_corners(grid)
+	for i in [2, 3]:
+		middle[i] = [float(grid[i][0]) + 400.0, float(grid[i][1]) - 300.0]
+	var result: Dictionary = DemoDefects.analyze(_out_and_back(middle, {"chasing": _flags([2, 3])}))
+	assert_false(bool(_verdict(result, "path_crossing")["pass"]),
+			"leaving the chasers out leaves the corner men's crossing routes judged")
+
+
+func test_riders_far_off_riding_back_do_not_swing_the_fit_onto_the_men_in_place() -> void:
+	var grid: Array = _grid(6, 4, SPACING)
+	var middle: Array = grid.duplicate()
+	var away: Array = [0, 6, 12, 18, 1, 7, 13, 19]
+	for i in away:
+		middle[i] = [float(grid[i][0]) - 500.0, float(grid[i][1]) + 600.0]
+	var result: Dictionary = DemoDefects.analyze(_out_and_back(middle, {"riding_back": _flags(away)}))
+	assert_eq(float(_verdict(result, "path_crossing")["worst"]), 0.0,
+			"the men in their places did not move and the riders rode out and back side by side")
+
+
 func test_exemption_error_rejects_a_metric_the_analyzer_does_not_emit() -> void:
 	var entry: Dictionary = {"uids": [0], "reason": "a reason"}
 	assert_ne(DemoDefects.exemption_error("shape_residual", entry), "",
