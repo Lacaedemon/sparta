@@ -173,15 +173,16 @@ func test_no_line_is_the_plain_step() -> void:
 
 
 ## The half-file drill: no file head's centre stands more than half a file pitch past his line,
-## where the next file's lane begins, centred or held on either flank. His body, half a pitch
-## across, reaches into that lane at any overrun at all. On main the head of file 15 ran 5.23 wu
-## past his line centred (tick 218), and heads ran 6.79 and 6.80 wu past held on the right and
-## the left, across into the next file's lane. This build measures 1.78, 3.54 and 3.55 wu. Held on
-## a flank he stands on his line until the rear men of the next file, crossing its lane at his
-## depth on their way to their own, pass through him (2026-12-12: head 73, held on the right,
-## stood on his line from tick 236 and was pressed off it from tick 295 by men 45, 54 and 63,
-## file 1 ranks 5 to 7, crossing at about 20 wu/s), as on main a rear man of the next file
-## crossing at about 13 wu/s pressed the head of file 15.
+## where the next file's lane begins, centred or held on either flank. His body reaches half a
+## pitch to either side of his centre, so it reaches into that lane at any overrun at all. On main
+## the head of file 15 ran 5.23 wu past his line centred (tick 218), and heads ran 6.79 and 6.80 wu
+## past held on the right and the left, across into the next file's lane. This build measures
+## 1.78, 3.54 and 3.55 wu. Held on a flank he stands on his line until the rear men of the next
+## file, crossing its lane at his depth on their way to their own, pass through him (2026-12-12:
+## head 73, held on the right, stood on his line from tick 236 and was pressed off it from tick
+## 295 by men 45, 54 and 63, file 1 ranks 5 to 7, crossing at about 20 wu/s). Spending the
+## acceleration across first only while a man sheds speed across, so that crossing men speed up
+## as on main, left the heads' 1.78, 3.54 and 3.55 wu unchanged (measured 2026-12-12).
 # TODO(#1974): rear men crossing another file's lane press its head off his line.
 func test_no_file_heads_centre_runs_into_the_next_lane() -> void:
 	for anchor in ANCHORS:
@@ -207,6 +208,8 @@ func test_no_man_of_a_new_file_reaches_the_next_files_line() -> void:
 	for anchor in ANCHORS:
 		var u: Unit = await _stage()
 		var walk: Dictionary = await _walk(u, HALF_FILE, anchor)
+		gut.p("half-file, anchor %d: of %d men, man %d ran %.2f wu past his line"
+				% [anchor, walk["men"], walk["who"], walk["past"]])
 		assert_gt(walk["men"], walk["heads"], "anchor %d: precondition: men behind the heads read"
 				% anchor)
 		assert_gte(walk["ended"], 0, "anchor %d: the drill ended" % anchor)

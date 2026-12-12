@@ -1038,8 +1038,9 @@ func test_the_reading_rides_the_live_order_and_a_snapshot() -> void:
 ## comes up inside a body's width of his back, pressing him forward, 1.07 wu (an eighth of the 9 wu
 ## rank pitch) for 140 Spearmen 9 files by 16 centred and 1.24 wu held on the right, measured
 ## 2026-11-19, before the epistates slowed his step across onto his new file's line. Since then he
-## presses less: 0.81 wu centred, measured 2026-12-12, still more than three times the bound files
-## first keeps, and the precondition asks together to break that bound.
+## presses less: 0.81 wu centred, measured 2026-12-12 (held on the right not re-measured; the
+## precondition holds there too), still more than three times the bound files first keeps, and
+## the precondition asks together to break that bound.
 ## Files first, each file opens out with its men still in it and only then does its
 ## epistates step in beside the leader, so no file leader gets a fortieth of a rank pitch ahead.
 ## The column leaders still come up into line past it before they settle, 1.35 wu centred, a

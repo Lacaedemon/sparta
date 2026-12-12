@@ -266,8 +266,8 @@ Nobody walks to a slot laid out from the unit's centre: each man follows a man h
 
 - The man whose role it is to lead a new file up an interval (the hemilochites, or the first epistates, behind the file leader) comes up beside the leader of the file he opened from.
   He steps out of his file before he comes up,
-  and does not run on past his new file line by his own steering:
-  he slows his step across as he nears the line, within his own acceleration,
+  and slows his step across as he nears his new file line, within his own acceleration,
+  rather than running on past it,
   and comes up along it with what he has to spare
   (the sources say only that he steps into the interval, so this is the sim's physics, not a reading of them;
   [#2079](https://github.com/Lacaedemon/sparta/issues/2079)).
