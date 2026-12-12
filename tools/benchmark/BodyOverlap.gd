@@ -15,7 +15,8 @@ class_name BodyOverlap
 ## {bodies, foe_pairs, friend_pairs, foe_max_depth, friend_max_depth}; `bodies` is how many
 ## bodies were examined, so a zero pair count can be told from a check that saw nothing. Depth
 ## is how far the two discs interpenetrate (sum of radii minus centre distance), in world
-## units, 0.0 with no pairs.
+## units, 0.0 with no pairs. A pair no deeper than `min_depth` (world units, 0 or more) is
+## touching, not overlapping, and is left out of every count.
 static func count_pairs(groups: Array, min_depth: float = 0.0) -> Dictionary:
 	var cell: float = 1.0
 	for g in groups:
