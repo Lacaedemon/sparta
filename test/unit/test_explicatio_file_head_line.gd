@@ -137,6 +137,19 @@ func test_he_stops_on_his_line_while_asked_to_come_up() -> void:
 	assert_lt(farthest, 0.1, "he ran %.2f wu past his line" % farthest)
 
 
+## A man still shedding speed across his front who must also stop coming up along it (a man of
+## another file has come into his lane) slows both at once, not along only after across.
+func test_a_stop_along_his_front_does_not_wait_on_the_step_across() -> void:
+	var right := Vector2(-1, 0)   # facing (0, 1)
+	var vel := Vector2(-8, 12)    # 8 wu/s across, 12 wu/s coming up
+	var desired := Vector2(-7.5, 0)
+	var accel := 30.0
+	var delta := 1.0 / 60.0
+	var v: Vector2 = SoldierFollowSteer.step_onto_line(vel, desired, right, accel, delta)
+	assert_eq(v, vel.move_toward(desired, accel * delta), "the change goes straight for what he wants")
+	assert_lt(v.y, 12.0 - 0.4, "he slows along his front with most of his acceleration")
+
+
 ## A zero `right` has no line to step onto: the plain bounded step toward what he wants.
 func test_no_line_is_the_plain_step() -> void:
 	var v: Vector2 = SoldierFollowSteer.step_onto_line(Vector2(3, 4), Vector2(0, 0), Vector2.ZERO,
@@ -150,9 +163,10 @@ func test_no_line_is_the_plain_step() -> void:
 ## The half-file drill: no file head stands more than half a file pitch past his line, where the
 ## next file's lane begins, centred or held on either flank. On main the head of file 15 ran 5.23 wu
 ## past his line centred (tick 218), and heads ran 6.79 and 6.80 wu past held on the right and
-## the left, across into the next file's lane. This build measures 3.09, 1.75 and 1.77 wu: each
-## head now stops on his line, and the rest is a rear man of the next file crossing his lane,
-## shoving him in passing.
+## the left, across into the next file's lane. This build measures 1.78, 3.54 and 3.55 wu: each
+## head now stops on his line, and the rest is the press of a rear man of the next file crossing
+## his lane, and his own stop along his front once that man stands in it, which shares his
+## acceleration with his stop across.
 func test_no_file_head_runs_into_the_next_lane() -> void:
 	for anchor in ANCHORS:
 		var u: Unit = await _stage()
@@ -167,7 +181,7 @@ func test_no_file_head_runs_into_the_next_lane() -> void:
 ## The alternate-rank drill, where no rear man crosses a file head's lane while he steps: no head
 ## stands past his line by more than the reform settle distance (Unit.REFORM_SETTLE_EPS), the
 ## distance a man counts as on his place. On main heads ran 1.34 wu past centred and 1.28 wu held
-## on either flank; this build measures 0.06 wu in each.
+## on either flank; this build measures 0.08, 0.09 and 0.07 wu.
 func test_a_file_head_stops_on_his_line() -> void:
 	for anchor in ANCHORS:
 		var u: Unit = await _stage()

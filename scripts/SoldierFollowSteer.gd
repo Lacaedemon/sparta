@@ -35,16 +35,14 @@ static func steer_point(pos: Vector2, facing: Vector2, target: Vector2, line_wid
 
 ## One tick of a following man's velocity `vel` toward `desired`, the change bounded by `accel`
 ## (world units/s^2) as anywhere: across his front (`right`) first, then along it with what is
-## left. steer_point asks him for a speed across his front that he can always shed by the time he
-## reaches his place's line (sqrt(2 a d) on his own distance to it, or less), but only if he spends
-## his acceleration on it. Moving his whole velocity straight toward `desired` would split it
-## between the two: once he is near enough his line to start coming up along it, the step forward
-## he asks for is far larger than the step across he still has to shed, so it took most of his
-## acceleration, and he ran on past his line toward the next file's lane before he had stopped
-## stepping sideways: a file head of 140 Spearmen widened about the middle shed his sideways speed
-## at about a third of his rate and stood 4.3 wu past his line, at a 9 wu file pitch, before he
-## stopped across. A man stepping sideways onto a line slows his sideways step as he nears it and
-## comes up along it with what he has to spare, never faster than he can.
+## left, while the change along it only speeds him up. steer_point's arrival term asks him for a
+## speed across his front he can shed in his own distance to his place's line (sqrt(2 a d) or
+## less), but only if he spends his acceleration on it. Moving his whole velocity straight toward
+## `desired` splits the change between the two, and the step forward he asks for as he nears his
+## line is far larger than the step across he still has to shed, so it would take most of his
+## acceleration and carry him on past his line toward the next file's lane. When he must slow
+## along his front as well (a man of another file has come into his lane), both are stops, and the
+## change goes straight toward `desired`, split between them, so neither waits on the other.
 static func step_onto_line(vel: Vector2, desired: Vector2, right: Vector2, accel: float,
 		delta: float) -> Vector2:
 	var budget: float = maxf(0.0, accel * delta)
@@ -54,6 +52,8 @@ static func step_onto_line(vel: Vector2, desired: Vector2, right: Vector2, accel
 	var front: Vector2 = Vector2(side.y, -side.x)   # right_of(front) == side
 	var across: float = vel.dot(side)
 	var along: float = vel.dot(front)
+	if along * (desired.dot(front) - along) < 0.0:
+		return vel.move_toward(desired, budget)   # slowing along his front too
 	var d_across: float = clampf(desired.dot(side) - across, -budget, budget)
 	var left: float = sqrt(maxf(0.0, budget * budget - d_across * d_across))
 	var d_along: float = clampf(desired.dot(front) - along, -left, left)
