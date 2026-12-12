@@ -170,7 +170,7 @@ func test_a_routing_troop_rides_back_no_more() -> void:
 	assert_false(SoldierPursuitStep.any_away(u), "so none counts as away from it")
 
 
-func test_a_rider_joined_since_the_chase_does_not_ride_back_and_the_chaser_still_does() -> void:
+func test_a_rider_joined_since_the_chase_does_not_ride_back_and_the_rider_riding_back_still_does() -> void:
 	var u := _troop()
 	var slots: PackedVector2Array = u.soldier_world_slots(u.soldiers)
 	u._sim_riding_back.resize(COUNT - 1)   # flagged before the last rider joined the troop
