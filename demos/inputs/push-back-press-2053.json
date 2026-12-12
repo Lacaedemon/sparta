@@ -1,0 +1,27 @@
+{
+  "_comment": "Bodies pressed between men, with no rock, never overlap (SoldierPushBack). Two friendly blocks of 64 spearmen, 16 wide and 4 deep, stand one behind the other with a rank's gap between them, facing down; the player box-selects both and orders Hold (Ctrl+H) so they stand and fight. An enemy block of 128 spearmen charges up into the front block and drives it back onto the block behind it. On main the bodies sink into each other in the press: the closest two men come within 0.33 wu (under 2 cm) and some 60 pairs stand closer than three quarters of two bodies' width. On this branch every pair stays touching at 9 wu or more, and the men squeezed between the enemy and the rear block report compression many times one man's walking push (30). The expects pin body_overlap_max near 0 on all three units through the press and compression_max on the front block well past one man's push.",
+  "seed": "20530",
+  "scenario": [
+    {"team": 0, "type": "Spearmen", "x": 760, "y": 430, "count": 64, "frontage": 16, "facing": [0, 1]},
+    {"team": 0, "type": "Spearmen", "x": 760, "y": 394, "count": 64, "frontage": 16, "facing": [0, 1]},
+    {"team": 1, "type": "Spearmen", "x": 760, "y": 540, "count": 128, "frontage": 16, "facing": [0, -1]}
+  ],
+  "camera": [
+    {"tick": 0, "x": 760.0, "y": 450.0, "zoom": 1.6}
+  ],
+  "steps": [
+    {"tick": 5, "box": {"from": [670, 370], "to": [850, 450]}},
+    {"tick": 24, "key": "H", "ctrl": true}
+  ],
+  "state": [8, 60, 120, 180, 240, 300, 360, 420, 480, 540, 600],
+  "expect": [
+    {"tick": 300, "uid": 0, "field": "body_overlap_max", "value": 0, "tol": 0.1},
+    {"tick": 420, "uid": 0, "field": "body_overlap_max", "value": 0, "tol": 0.1},
+    {"tick": 600, "uid": 0, "field": "body_overlap_max", "value": 0, "tol": 0.1},
+    {"tick": 420, "uid": 1, "field": "body_overlap_max", "value": 0, "tol": 0.1},
+    {"tick": 600, "uid": 1, "field": "body_overlap_max", "value": 0, "tol": 0.1},
+    {"tick": 420, "uid": 2, "field": "body_overlap_max", "value": 0, "tol": 0.1},
+    {"tick": 600, "uid": 2, "field": "body_overlap_max", "value": 0, "tol": 0.1},
+    {"tick": [400, 600], "uid": 0, "field": "compression_max", "value": 600, "tol": 500}
+  ]
+}

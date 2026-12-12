@@ -194,6 +194,10 @@ var _fought_uids: PackedInt32Array = PackedInt32Array()
 # outside a fight, a re-slot's settle window or a REFORM hold, so men walking back to
 # their slots from far off do not walk through each other.
 @export var standoff_off_slot_pitches: float = SoldierBodies.STANDOFF_OFF_SLOT_PITCHES
+# How hard each man of this block pushes back on a man pressing into his body, as a multiple of
+# the acceleration his own legs drive him with (max(accel, SoldierBodies.BODY_ACCEL_FLOOR)): at
+# the default of 1 he pushes back with the strength he walks with (SoldierPushBack).
+@export var push_back_accel_mult: float = SoldierPushBack.PUSH_BACK_ACCEL_MULT
 # Effective melee reach, in world units (Battle sets it per weapon from reach_m;
 # the 26 default is the infantry/sword baseline). A unit counts as in melee
 # contact when the gap to its target closes within attack_range + both RADII, so a
@@ -7662,6 +7666,12 @@ var _sim_soldier_shield_hold_angle: PackedFloat32Array = PackedFloat32Array()
 # (SoldierBodies.step decrements it). Seeded to 0 (everyone standing).
 var _sim_prone: PackedFloat32Array = PackedFloat32Array()
 
+# Per-soldier compression, index-aligned with _sim_soldier_pos: the force (mass * wu/s^2) the
+# bodies and rock touching each man pressed on him over the last soldier tick, summed over every
+# contact (SoldierPushBack.resolve). 0 for a man nothing presses on. Rewritten every tick, so a
+# man who leaves a press reads 0 on the next.
+var _sim_compression: PackedFloat32Array = PackedFloat32Array()
+
 # Per-soldier RENDER-only prone progress (0 = standing, 1 = fully fallen), index-aligned
 # with _sim_prone/_sim_soldier_pos -- _refresh_flock_render eases each soldier's mark toward
 # _sim_prone[i] > 0.0's target every frame (PRONE_EASE_RATE below), the same "ease toward a
@@ -13105,6 +13115,7 @@ func to_snapshot_dict() -> Dictionary:
 		"march_share_max_accel_mult": march_share_max_accel_mult,
 		"march_target_stop_grace_ticks": march_target_stop_grace_ticks,
 		"standoff_off_slot_pitches": standoff_off_slot_pitches,
+		"push_back_accel_mult": push_back_accel_mult,
 		"attack_range": attack_range, "sight_range": sight_range,
 		"weapon_type_id": weapon_type_id, "shield_type_id": shield_type_id,
 		# The deployed weapon and the carried second one travel with the clone too: a
@@ -13375,6 +13386,7 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 			march_target_stop_grace_ticks))
 	standoff_off_slot_pitches = float(d.get("standoff_off_slot_pitches",
 			standoff_off_slot_pitches))
+	push_back_accel_mult = float(d.get("push_back_accel_mult", push_back_accel_mult))
 	attack_range = float(d["attack_range"])
 	weapon_type_id = int(d["weapon_type_id"])
 	shield_type_id = int(d["shield_type_id"])

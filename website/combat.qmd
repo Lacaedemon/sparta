@@ -197,6 +197,13 @@ facing that lets you defend, and the support vanishes the instant the file loose
 opens a gap, or is hit from a side it isn't facing. A loose, flanked, or sprinting
 file dominoes and goes down; a deep, set, front-facing shield wall stands.
 
+**Bodies never pass through each other.**
+A soldier walking up to a comrade stops short of his body of his own accord, and can still step round him or keep pace with him.
+When he is shoved from behind, pinned against rock, or caught between a charging enemy and his own rear ranks, the bodies are held apart instead:
+each man gives way only to a push stronger than the one his own legs push back with, so a single man shoving a standing comrade moves nothing, while a whole file driven into him does.
+Men of a block locked in the fight do not hold back from the men ahead of them: the rear ranks lean their bodies on the front, as the files behind the fifth rank of a phalanx did ([Asclepiodotus, *Tactics* 5.2](https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Asclepiodotus/5*.html)).
+Every soldier carries how hard he is being pressed, summed over every body and rock face against him, so a crush can be read man by man.
+
 ::: {#fig-combat-knockback .demo}
 
 ```{=html}
