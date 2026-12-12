@@ -144,6 +144,46 @@ func test_a_grid_its_order_carries_off_its_riders_follows_them_at_the_couples_ow
 			"the couple draws the grid back toward its riders all the while")
 
 
+## Rider `i` of `u` rides back from a chase to his place.
+func _riding_back(u: Unit, i: int) -> void:
+	if u._sim_riding_back.is_empty():
+		u._sim_riding_back.resize(u._sim_soldier_pos.size())
+	u._sim_riding_back[i] = 1
+
+
+func test_a_fallen_rider_takes_his_riding_back_flag_with_him() -> void:
+	var u := _troop()
+	_riding_back(u, 5)   # rider 5 rides back from a chase; rider 2, in his place, falls
+	u._sim_soldier_hp[2] = 0.0
+	SoldierMelee.reap(u, null)
+	assert_eq(u._sim_riding_back.size(), COUNT - 1, "the flags keep one per living rider")
+	assert_eq(u._sim_riding_back[4], 1, "the rider riding back, now fifth, still rides back")
+	assert_eq(u._sim_riding_back.count(1), 1, "and no rider standing in his place is taken for him")
+
+
+func test_a_routing_troop_rides_back_no_more() -> void:
+	var u := _troop()
+	_riding_back(u, 3)
+	u.state = Unit.State.ROUTING   # broken: its men flee and no longer rally on their places
+	SoldierTakeUp.look_round(u, COUNT)
+	assert_true(u._sim_riding_back.is_empty(), "no rider of a routing troop rides back to his place")
+	assert_false(SoldierPursuitStep.any_away(u), "so none counts as away from it")
+
+
+func test_a_rider_joined_since_the_chase_does_not_ride_back_and_the_chaser_still_does() -> void:
+	var u := _troop()
+	var slots: PackedVector2Array = u.soldier_world_slots(u.soldiers)
+	u._sim_riding_back.resize(COUNT - 1)   # flagged before the last rider joined the troop
+	u._sim_riding_back[0] = 1
+	u._sim_soldier_pos[0] = slots[0] + Vector2(40, 0)   # 40 wu off his place, riding back
+	assert_true(SoldierPursuitStep.come_back(u, COUNT, slots), "the rider 40 wu off is still away")
+	assert_eq(u._sim_riding_back.size(), COUNT, "the flags cover the rider who joined")
+	assert_eq(u._sim_riding_back[COUNT - 1], 0, "who rode in no chase, so does not ride back")
+	u._sim_soldier_pos[0] = slots[0]
+	assert_false(SoldierPursuitStep.come_back(u, COUNT, slots), "in his place, none is away")
+	assert_true(u._sim_riding_back.is_empty(), "and none rides back")
+
+
 func test_a_troop_in_contact_keeps_its_front_anchor_while_a_front_rider_chases() -> void:
 	var u := _troop()
 	u._in_enemy_contact = true
