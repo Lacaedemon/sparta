@@ -12,18 +12,21 @@ class_name BodyOverlap
 ## spawn.
 
 
-## {foe_pairs, friend_pairs, foe_max_depth, friend_max_depth}; depth is how far the two discs
-## interpenetrate (sum of radii minus centre distance), in world units, 0.0 with no pairs.
+## {bodies, foe_pairs, friend_pairs, foe_max_depth, friend_max_depth}; `bodies` is how many
+## bodies were examined, so a zero pair count can be told from a check that saw nothing. Depth
+## is how far the two discs interpenetrate (sum of radii minus centre distance), in world
+## units, 0.0 with no pairs.
 static func count_pairs(groups: Array) -> Dictionary:
 	var cell: float = 1.0
 	for g in groups:
 		cell = maxf(cell, 2.0 * float(g["radius"]))
 	var grid: Dictionary = {}   # Vector2i -> Array of [group index, body index]
 	var out: Dictionary = {
-		"foe_pairs": 0, "friend_pairs": 0, "foe_max_depth": 0.0, "friend_max_depth": 0.0,
+		"bodies": 0, "foe_pairs": 0, "friend_pairs": 0, "foe_max_depth": 0.0, "friend_max_depth": 0.0,
 	}
 	for gi in range(groups.size()):
 		var pos: PackedVector2Array = groups[gi]["pos"]
+		out["bodies"] += pos.size()
 		for bi in range(pos.size()):
 			var key := Vector2i(floori(pos[bi].x / cell), floori(pos[bi].y / cell))
 			if not grid.has(key):

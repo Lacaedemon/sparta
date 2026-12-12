@@ -12,6 +12,7 @@ func _group(team: int, radius: float, points: Array) -> Dictionary:
 
 func test_no_groups_counts_nothing() -> void:
 	var r: Dictionary = BodyOverlap.count_pairs([])
+	assert_eq(r["bodies"], 0)
 	assert_eq(r["foe_pairs"], 0)
 	assert_eq(r["friend_pairs"], 0)
 	assert_eq(r["foe_max_depth"], 0.0)
@@ -24,6 +25,7 @@ func test_bodies_further_apart_than_both_radii_do_not_overlap() -> void:
 		_group(1, 4.0, [Vector2(8.5, 0)]),
 	])
 	assert_eq(r["foe_pairs"], 0)
+	assert_eq(r["bodies"], 2)
 
 
 func test_foe_pair_inside_the_radii_sum_counts_with_its_depth() -> void:

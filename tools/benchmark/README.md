@@ -153,8 +153,10 @@ and a few `SPARTA_BENCHMARK_TICKS` make it a quick one-tick dump) and the runner
 overlapping body pairs at that tick, split into foe pairs and friend pairs, and prints each
 close-tier block's footprint (`BodyOverlap.gd`; far-tier blocks hold no bodies and are listed
 without extents).
+The line also gives the number of bodies examined, which must equal the scenario's close-tier soldiers (1720 for both scenarios), or a zero reads as a check that saw nothing.
 Both counts must be 0 for `large-battle.json` and `cannae-scale.json` at scale 1 (a larger scale widens and deepens the blocks into the gaps between them).
-The contact scan that finds `first_contact_tick` walks the units each tick until contact, a few microseconds inside the timed interval, the same before and after a change.
+The contact scan that finds `first_contact_tick` walks the units each tick until contact, a small, unmeasured cost inside the timed interval, identical for the base and the branch of a comparison.
+The check ignores terrain: some blocks stand on the default map's hill and forest, as the old staging's did.
 The report carries them under `spawn_overlap`.
 
 ```sh
@@ -170,7 +172,7 @@ The contact the benchmark exists to measure must fall inside the run
 The two scenarios stand each army's front ranks on a line (`front_on_line`), cavalry on the
 wings, infantry and spearmen between them, and the archers in a second line behind.
 The front gap is 100 world units.
-Only team 1 advances, at walking pace, and the game's own 360 wu deployment gap would not close within the run (first contact near tick 956).
+Only team 1 advances, at walking pace, and the game's own 360 wu deployment gap would not close within the run (first contact near tick 956, measured 2026-12-12).
 
 ## Per-tick work counts (the before/after graph)
 

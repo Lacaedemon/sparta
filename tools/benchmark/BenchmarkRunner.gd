@@ -256,8 +256,8 @@ func _check_spawn_staging(tick: int) -> void:
 	_overlap_result = BodyOverlap.count_pairs(groups)
 	_overlap_result["tick"] = tick
 	_overlap_result["units"] = footprints
-	print("[benchmark] overlap at tick %d: foe_pairs=%d (max depth %.2f wu) friend_pairs=%d (max depth %.2f wu)"
-		% [tick, _overlap_result["foe_pairs"], _overlap_result["foe_max_depth"],
+	print("[benchmark] overlap at tick %d over %d bodies: foe_pairs=%d (max depth %.2f wu) friend_pairs=%d (max depth %.2f wu)"
+		% [tick, _overlap_result["bodies"], _overlap_result["foe_pairs"], _overlap_result["foe_max_depth"],
 			_overlap_result["friend_pairs"], _overlap_result["friend_max_depth"]])
 	for fp in footprints:
 		print("[benchmark] footprint %s" % JSON.stringify(fp))
