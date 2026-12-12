@@ -201,8 +201,9 @@ func test_no_file_heads_centre_runs_into_the_next_lane() -> void:
 ## line, a file pitch past his own, and centred none stands more than half a pitch past it. The men
 ## behind a head follow him, and the same crossing men press them: this build measures 2.81 wu
 ## centred and, held, 6.59 and 6.61 wu (men of rank 2), where main measures 5.86, 12.58 and
-## 12.57 wu (2026-12-12). Held on a flank the half-pitch bound waits on men not passing through
-## each other.
+## 12.57 wu (2026-12-12). Putting the step across first only while a man sheds speed across
+## measured 2.97, 6.32 and 6.30 wu, and the alternate-rank drill 0.14, 0.13 and 0.13 wu. Held on
+## a flank the half-pitch bound waits on men not passing through each other.
 # TODO(#1974): rear men crossing another file's lane press its men off their line.
 func test_no_man_of_a_new_file_reaches_the_next_files_line() -> void:
 	for anchor in ANCHORS:
