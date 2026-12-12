@@ -335,6 +335,7 @@ On the same code, the old staging measured 56.6 ms mean / 88.4 ms p95 (`large-ba
 
 **The measured ceiling.**
 This paragraph and the thresholds below rest on the July 2026 phase-4 record, not the re-staged runs above.
+The re-staged 1x run costs more per tick than that record, and the two are not reconciled here.
 The reference engaged battle (1x, every soldier
 close-tier and fighting) sits exactly at the 60fps budget, and doubling it is
 2.2x over -- so the close-tier ceiling on this hardware is, in practice, *the
