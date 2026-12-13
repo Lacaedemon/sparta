@@ -644,7 +644,7 @@
       "hud": {
         "ctrl_bar_visible": true,
         "formation_text": "0.45 m locked",
-        "info_text": "Spearmen 1\nType: Spearmen\nCommander: Centurion\nSoldiers: 128 / 128\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 75%\nFormation: 0.45 m locked\nWidth: 16 files\nOrder: Holding position\nHP per man: 100 ±0 of 100\nStamina per man: 100 ±0 of 100\nGait: Auto\nSpeed: 0.3 m/s\nAccel: +0.1 m/s²",
+        "info_text": "Spearmen 1\nType: Spearmen\nCommander: Centurion\nSoldiers: 128 / 128\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 75%\nFormation: 0.45 m locked\nWidth: 16 files\nOrder: Holding position\nHP per man: 100 ±0 of 100\nStamina per man: 100 ±0 of 100\nGait: Auto\nSpeed: 0.3 m/s\nAccel: +0.0 m/s²",
         "order_mode_text": "",
         "paused": false,
         "shown_unit_uid": 0,
@@ -801,7 +801,7 @@
           "soldier_summary": {
             "bbox": [
               135.0,
-              133.69
+              133.63
             ],
             "broken_count": 0,
             "centroid": [
@@ -814,7 +814,7 @@
           "soldier_summary_m": {
             "bbox_m": [
               6.75,
-              6.685
+              6.682
             ],
             "centroid_m": [
               31.0,
