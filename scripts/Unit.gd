@@ -6908,13 +6908,12 @@ func _refresh_duplicatio_follow(count: int) -> bool:
 		if stays:
 			behind += bodies[i].dot(block_front) - float(rears["along"][_sim_soldier_file[i]])
 		for j in near:
-			# Level with him, or, for a man who stays, anywhere ahead of his file's last man, if
-			# he goes back past the men who stayed in his own file: a man going back to a rank
-			# between them (every second man) never passes a file at all.
+			if _duplicatio_returning[j] == _duplicatio_returning[i]:
+				continue
 			var along: float = (bodies[j] - bodies[i]).dot(front)
-			if _duplicatio_returning[j] == _duplicatio_returning[i] or along <= -behind \
-					or (not stays and along >= clear) \
-					or (stays and _sim_soldier_rank[j] < int(rears["rank"].get(_sim_soldier_file[j], -1))):
+			var passes: bool = _sim_soldier_rank[j] \
+					>= int(rears["rank"].get(_sim_soldier_file[j], -1))
+			if not duplicatio_waits_on(stays, along, clear, behind, passes):
 				continue
 			var a: float = (bodies[j] - bodies[i]).dot(right) * signf(across)
 			if a > 0.0 and a < absf(across) + clear:
@@ -6922,6 +6921,20 @@ func _refresh_duplicatio_follow(count: int) -> bool:
 		if blocked:
 			_duplicatio_steer[i] = bodies[i] + front * (places[i] - bodies[i]).dot(front)
 	return true
+
+
+## Whether a man in a duplicatio waits on a man of the other part of the block standing `along`
+## ahead of him along his front (negative behind), if that man also stands between him and his
+## line (_refresh_duplicatio_follow): when he stands level with him, within `clear`, and, for a
+## man who `stays`, anywhere from ahead of him back to `behind` behind him (his file's last man
+## who stayed, plus `clear`) while that man `passes` the men who stayed in his own file going
+## back. A man going back to a rank between them (every second man) never passes a file at all,
+## so he is waited on only while level.
+static func duplicatio_waits_on(stays: bool, along: float, clear: float, behind: float,
+		passes: bool) -> bool:
+	if absf(along) < clear:
+		return true
+	return stays and passes and along > -behind
 
 
 ## Each file's men who stay in it in a duplicatio (_duplicatio_returning 0), keyed by file:

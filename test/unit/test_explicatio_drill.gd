@@ -1911,6 +1911,28 @@ func test_a_man_still_to_cross_his_lane_stands_in_it() -> void:
 			PackedInt32Array(), "without `crossing`, only men within the clearance")
 
 
+## In a duplicatio, a man waits on a man of the other part of the block (between him and his line)
+## while that man stands level with him; a man who stays waits too on a man going back past the
+## men who stayed in his own file, anywhere from far ahead back to his file's last man, but not on
+## one going back to a rank between them (every second man), who never passes a file. Clear 8,
+## the file's last man 36 behind (behind 44).
+func test_a_man_who_stays_waits_on_the_men_going_back_past_his_file() -> void:
+	assert_true(Unit.duplicatio_waits_on(true, 3.0, 8.0, 44.0, false),
+			"level with him: waits, every second man or not")
+	assert_true(Unit.duplicatio_waits_on(false, -3.0, 8.0, 8.0, true), "a man going back waits level")
+	assert_false(Unit.duplicatio_waits_on(false, 20.0, 8.0, 8.0, true),
+			"a man going back does not wait on a man far ahead")
+	assert_true(Unit.duplicatio_waits_on(true, 60.0, 8.0, 44.0, true),
+			"a man who stays waits on a man far ahead going back past his file")
+	assert_true(Unit.duplicatio_waits_on(true, -40.0, 8.0, 44.0, true),
+			"and on one still beside his file's last man")
+	assert_false(Unit.duplicatio_waits_on(true, -45.0, 8.0, 44.0, true),
+			"but not once he is past it")
+	assert_false(Unit.duplicatio_waits_on(true, 9.0, 8.0, 44.0, false),
+			"nor on a man going back to a rank between the men who stayed, once not level")
+	assert_false(Unit.duplicatio_waits_on(true, -20.0, 8.0, 44.0, false), "behind him either")
+
+
 ## Of the files that stay and have a leader, the guide's is the nearest the file that stood, the
 ## lower of a tie; the file that stood while it still has a leader; none when no file that stays
 ## has one. Split at 0, so the even files stay.
