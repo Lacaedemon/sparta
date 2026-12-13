@@ -4097,8 +4097,8 @@ func _cycle_charge_tick(enemy: Unit, in_contact: bool, delta: float) -> bool:
 				return false
 			return true
 		# Opened to the runway or standoff: end the pull-back and let the normal approach below
-		# drive the next charge run (return false so the caller falls through to it). The run back
-		# is forgotten, so the next strike pulls back along the next run, not the reverse of this one.
+		# drive the next charge run (return false so the caller falls through to it). The run
+		# back is forgotten, so the next strike pulls back along the next run, not off this one.
 		_cycle_recharging = false
 		_cycle_back = Vector2.ZERO
 		return false
@@ -4109,9 +4109,9 @@ func _cycle_charge_tick(enemy: Unit, in_contact: bool, delta: float) -> bool:
 	if in_contact:
 		state = State.FIGHTING
 		_face(contact_point(enemy))
-		# Met with no run of theirs noted (contact on the first tick under the order, or the foe rode
-		# into them as they came about): note the way back now, as the men first meet, before a hold
-		# through the cooldown mixes them in the foe's ranks.
+		# Met with no run of theirs noted (contact on the first tick under the order, or the foe
+		# rode into them as they came about): note the way back now, as the men first meet,
+		# before a hold through the cooldown mixes them in the foe's ranks.
 		if _cycle_back == Vector2.ZERO:
 			_cycle_back = _met_back(enemy)
 		# Only peel back once a hit actually lands: flipping to recharging is gated on the
