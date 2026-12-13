@@ -78,6 +78,31 @@ func test_a_pursuer_whose_man_reaches_a_runner_keeps_the_pursuits_range() -> voi
 	assert_true(_meets(foe, ours), "and the runner reads the pair alike")
 
 
+## Where `ours` stands after one tick fighting `foe`, a foe man body to body with ours's man.
+func _after_pressing(foe_routs: bool) -> Vector2:
+	var ours := _unit(0, AT, AT + Vector2(0, 20))
+	ours.facing = Vector2.DOWN
+	var foe := _unit(1, AT + Vector2(0, 40), AT + Vector2(0, 20 + ours.soldier_body_radius()))
+	foe.facing = Vector2.UP
+	if foe_routs:
+		foe.state = Unit.State.ROUTING
+	ManContact.mark([ours, foe])
+	assert_true(ours._men_touch(foe), "precondition: the two men stand body to body")
+	var before: Vector2 = ours.position
+	ours._think(1.0 / 60.0)
+	assert_eq(ours.target_enemy, foe, "precondition: the unit fights the foe")
+	return ours.position - before
+
+
+func test_the_press_stops_where_a_formed_foes_body_meets_its_own() -> void:
+	assert_eq(_after_pressing(false), Vector2.ZERO, "the lines are closed, so the press stops")
+
+
+func test_the_press_goes_on_after_a_runner_who_brushes_a_pursuer() -> void:
+	assert_gt(_after_pressing(true).length(), 0.0,
+			"one runner at a pursuer's body does not hold the pursuit, which presses on")
+
+
 func test_a_pair_with_no_marks_this_frame_keeps_the_regiments_range() -> void:
 	var ours := _unit(0, AT, AT)
 	var foe := _unit(1, AT + Vector2(0, 20), AT + APART)

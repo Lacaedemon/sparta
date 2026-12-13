@@ -179,16 +179,16 @@ func test_a_one_sided_pair_meets_whichever_unit_acts_first() -> void:
 	foe.state = Unit.State.ROUTING
 	foe._sim_flight_dir = PackedVector2Array([Vector2.RIGHT])
 	ManContact.mark([ours, foe])
-	assert_true(ours._men_meet_rout(foe), "the formed side reads the pair in contact")
-	assert_true(foe._men_meet_rout(ours), "and so does the rout")
+	assert_true(ours._men_meet(foe), "the formed side reads the pair in contact")
+	assert_true(foe._men_meet(ours), "and so does the rout")
 	foe.state = Unit.State.IDLE   # the rout rallies as it acts
 	foe._in_enemy_contact = false
 	ours._in_enemy_contact = true
-	assert_true(ours._men_meet_rout(foe), "a change made this tick does not move the answer")
-	assert_true(foe._men_meet_rout(ours), "for either unit")
+	assert_true(ours._men_meet(foe), "a change made this tick does not move the answer")
+	assert_true(foe._men_meet(ours), "for either unit")
 	ours._in_reach_frame -= 1
-	assert_false(foe._men_meet_rout(ours), "on stale marks the pair is not read off the men")
-	assert_false(ours._men_meet_rout(foe), "whichever unit reads them")
+	assert_false(foe._men_meet(ours), "on stale marks the pair is not read off the men")
+	assert_false(ours._men_meet(foe), "whichever unit reads them")
 
 
 func test_a_pair_meets_off_its_own_men_not_a_third_unit_s() -> void:
@@ -203,17 +203,18 @@ func test_a_pair_meets_off_its_own_men_not_a_third_unit_s() -> void:
 	rout._sim_flight_dir = PackedVector2Array([Vector2.RIGHT])
 	ManContact.mark([far, rout, near])
 	assert_eq(int(rout._sim_in_reach[0]), ManContact.HELD, "the runner is held, by the near unit")
-	assert_true(near._men_meet_rout(rout), "the near unit and the runner meet")
-	assert_true(rout._men_meet_rout(near), "either way round")
-	assert_false(far._men_meet_rout(rout), "the far unit, none of whose men stand in reach, does not")
-	assert_false(rout._men_meet_rout(far), "either way round")
+	assert_true(near._men_meet(rout), "the near unit and the runner meet")
+	assert_true(rout._men_meet(near), "either way round")
+	assert_false(far._men_meet(rout), "the far unit, none of whose men stand in reach, does not")
+	assert_false(rout._men_meet(far), "either way round")
 
 
-func test_a_formed_pair_never_meets_off_the_men() -> void:
+func test_a_formed_pair_meets_off_the_men_too() -> void:
 	var ours := _unit(0, AT)
 	var foe := _unit(1, AT + Vector2(4, 0))
 	ManContact.mark([ours, foe])
-	assert_false(ours._men_meet_rout(foe), "neither side routs, so the pair is left to the regiments")
+	assert_true(ours._men_meet(foe), "neither side routs, and the pair is read off its men")
+	assert_true(foe._men_meet(ours), "either way round")
 
 
 func test_stale_marks_are_not_read_and_the_regiments_are_measured() -> void:

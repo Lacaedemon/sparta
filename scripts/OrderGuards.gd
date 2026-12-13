@@ -116,7 +116,6 @@ static func flanked(u: Unit, range_units: float) -> bool:
 	if u.in_square():
 		return false
 	var contact: bool = range_units <= 0.0
-	var radius: float = range_units if not contact else (u.attack_range + Unit.RADIUS * 2.0)
 	for o in u.get_tree().get_nodes_in_group("units"):
 		var other: Unit = o as Unit
 		if other == null or other.team == u.team:
@@ -125,8 +124,10 @@ static func flanked(u: Unit, range_units: float) -> bool:
 			continue
 		# OPTIMIZATION: Use distance_squared_to instead of distance_to to avoid expensive sqrt
 		var d_sq: float = u.position.distance_squared_to(other.position)
-		if d_sq > radius * radius and not (contact and u.in_melee_contact(other,
-				u.attack_range + Unit.RADIUS + other.RADIUS, d_sq)):
+		if contact:
+			if not u.in_melee_contact(other, u.attack_range + Unit.RADIUS + other.RADIUS, d_sq):
+				continue
+		elif d_sq > range_units * range_units:
 			continue
 		if UnitCombat.flank_multiplier(u, other) > 1.0:
 			return true

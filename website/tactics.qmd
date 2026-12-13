@@ -999,7 +999,8 @@ A deep cavalry block whose leading riders reach a square or a braced line
 therefore fights there, at the points,
 rather than walking its riders on through the enemy's men
 until its centre comes close.
-The press stops there,
+The press into the fight goes on a little further
+and stops once the two blocks' leading men stand body to body,
 so each block's ranks stay behind its own front rank
 instead of being drawn in among the enemy's.
 Blocks that meet only partly face to face, offset to one side, still press some way in.
@@ -1023,7 +1024,7 @@ so there the attackers can end up among the defenders' ranks.
 
 An infantry block attacks another block from behind.
 It comes into contact as its front rank closes to within reach of the defender's rear rank,
-and the press stops there:
+and the press stops once its front men stand body to body with that rank:
 it fights the defender's rear rank from outside the block,
 and neither block's men end up inside the other.
 :::

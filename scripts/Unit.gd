@@ -1939,8 +1939,8 @@ var _touch_look: TouchLook = null
 # is not routing), index-aligned with the bodies as they stood then: cleared and filled by
 # ManContact.mark before any unit acts. Empty for a unit with no men, or with no foe man on the field.
 var _sim_in_reach: PackedByteArray = PackedByteArray()
-# The physics frame ManContact.mark last filled _sim_in_reach and _contact_routed on; they are read
-# on that frame only (reads_men_this_frame).
+# The physics frame ManContact.mark last filled _sim_in_reach, _contact_routed, _holds_rout, _met
+# and _touched on; they are read on that frame only (reads_men_this_frame).
 var _in_reach_frame: int = -1
 # Whether this unit was routing as the units began to act this tick (set by ManContact.mark), so
 # every unit's contact this tick reads the same pairs off the men, whichever unit acts first.
@@ -3328,14 +3328,6 @@ func _men_in_reach(bits: int) -> bool:
 	return false
 
 
-## Whether this unit and `other`, one of them routing as the units began to act this tick, had a man
-## of one in reach of a man of the other then (_met), read off the marks ManContact.mark filled this
-## frame only, so the answer is the same whichever of the two acts first, and no third unit's men
-## decide it.
-func _men_meet_rout(other: Unit) -> bool:
-	return (_contact_routed or other._contact_routed) and _men_meet(other)
-
-
 ## Whether a man of this unit and a man of `other` stood within the longer of their two weapons'
 ## reach of each other, or touched, as the units began to act this tick (_met, either way round),
 ## read off the marks ManContact.mark filled this frame only: the same answer whichever of the two
@@ -3371,10 +3363,10 @@ func in_melee_contact(other: Unit, base: float, dist_sq: float, ra: float = RADI
 	return MeleeFrontLine.within_contact(self, other, base, dist_sq, ra)
 
 
-## Whether ManContact.mark filled this unit's reach marks on this physics frame, so they may be read;
-## on any other frame (no unit routed as the units began to act, or the unit came on the field after
-## the marks) every pair is measured between the regiments, and none is read out of contact by a
-## stale mark.
+## Whether ManContact.mark filled this unit's reach marks on this physics frame, so they may be
+## read. Battle runs the marks every tick before any unit acts; on any other frame (the unit came
+## on the field after the marks, or a test that did not mark) every pair is measured between the
+## regiments, and none is read out of contact by a stale mark.
 func reads_men_this_frame() -> bool:
 	return _in_reach_frame == Engine.get_physics_frames()
 
@@ -3800,10 +3792,13 @@ func _think(delta: float) -> void:
 			# press waits until the turn fully finishes.
 			# The press ends where the bodies meet: once a man of this unit stands body to body with
 			# a man of the foe's (_men_touch), the lines are closed and the bodies hold the contact;
-			# pressing on would drive the foe's men back however deep its block stands.
+			# pressing on would drive the foe's men back however deep its block stands. Not against a
+			# routing foe (as in_melee_contact keeps the pursuit's range): a runner brushing one
+			# pursuer does not hold the whole pursuit, which presses on after the rest.
+			var foe_routs: bool = enemy.state == State.ROUTING or enemy._contact_routed
 			if _engage_turn_target == Vector2.ZERO and not is_ranged \
 					and order_mode != ORDER_HOLD and order_mode != ORDER_BRACE \
-					and not _men_touch(enemy):
+					and (foe_routs or not _men_touch(enemy)):
 				_press_into(contact_point(enemy), delta, enemy.state == State.ROUTING)
 			return
 		elif target_enemy != null or (chasing and not in_contact and _enemy_is_perceived(enemy)):
@@ -7500,12 +7495,13 @@ func _separate(delta: float) -> void:
 		# steering pass. _separation_exempt is still used there.)
 		var min_dist: float
 		var men_shift := Vector2.ZERO
-		# A pair with a routing side reads its contact off the men, which can set one side's flag
-		# only (a formed man holds a runner who holds no one): the marks either side's men took as
-		# the units began to act put that pair in contact (_men_meet_rout), so its bodies resist
-		# rather than the regiments' circles pushing them apart, whichever unit acts first.
+		# Contact is read off the men, and each unit's flag is refreshed as it acts, so one side's
+		# flag can lead the other's (and a formed man holds a runner who holds no one): the marks
+		# either side's men took as the units began to act put the pair in contact (_men_meet), so
+		# its bodies resist rather than the regiments' circles pushing them apart, whichever unit
+		# acts first.
 		if ((is_engaged() or _in_enemy_contact) and (other.is_engaged() or other._in_enemy_contact)) \
-				or _men_meet_rout(other):
+				or _men_meet(other):
 			# Lines in melee contact (fighting, or merely physically close -- see
 			# _in_enemy_contact's own doc comment) close until their FRONT RANKS meet
 			# (centres a block-depth apart on each side), then the per-soldier collision
