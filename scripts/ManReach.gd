@@ -10,6 +10,8 @@ static var _pos := PackedVector2Array()
 static var _reach := PackedVector2Array()   # per filed man: (weapon reach, body radius)
 static var _held := PackedByteArray()
 static var _unit: Array[Unit] = []
+# Each filed unit's men, by instance id: the span [x, y) of their ids in _pos.
+static var _span: Dictionary = {}
 
 
 ## File the living men of `near` in cells of side `cell`. A routed man who only runs
@@ -21,7 +23,9 @@ static func file(near: Array[Unit], cell: float) -> void:
 	_reach = PackedVector2Array()
 	_held = PackedByteArray()
 	_unit = []
+	_span = {}
 	for u in near:
+		var first: int = _pos.size()
 		var by_cell: Dictionary = _men.get_or_add(u.team, {})
 		# TODO(#1996): a man holds a routed man by what he does, not by his regiment's state.
 		var holds: int = ManContact.ROUTED_IN_REACH if u._contact_routed else ManContact.HELD
@@ -41,6 +45,17 @@ static func file(near: Array[Unit], cell: float) -> void:
 			_reach.append(reach)
 			_held.append(holds)
 			_unit.append(u)
+		_span[u.get_instance_id()] = Vector2i(first, _pos.size())
+
+
+## How far along `axis` the filed man of `u` farthest along it stood as the men were filed (the
+## largest dot product of his position with `axis`), or -INF when none of u's men was filed.
+static func lead(u: Unit, axis: Vector2) -> float:
+	var span: Vector2i = _span.get(u.get_instance_id(), Vector2i.ZERO)
+	var out: float = -INF
+	for m in range(span.x, span.y):
+		out = maxf(out, _pos[m].dot(axis))
+	return out
 
 
 ## The filed cells of the foe men a man of `u` reads: every filed man of every other team, routed or

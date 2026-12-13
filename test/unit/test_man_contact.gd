@@ -212,16 +212,35 @@ func test_a_pair_meets_off_its_own_men_not_a_third_unit_s() -> void:
 func test_a_formed_pair_whose_men_meet_resists_alike_whichever_flag_leads() -> void:
 	# The first tick of contact: ours has refreshed its flag, the foe not yet. The men meet, so the
 	# foe's bodies resist at the front ranks rather than the regiments' circles pushing it off.
-	var ours := _unit(0, AT)
-	var foe := _unit(1, AT + Vector2(20, 0))
-	assert_lt(20.0, ours.separation_radius + foe.separation_radius,
-			"precondition: the circles would push the pair apart")
-	ManContact.mark([ours, foe])
-	ours._in_enemy_contact = true
-	foe._in_enemy_contact = false
-	var before: Vector2 = foe.position
-	foe._separate(1.0 / 60.0)
-	assert_eq(foe.position, before, "the lagging side is not pushed off by the circles")
+	for lead in [0, 1]:
+		var at: Vector2 = AT + Vector2(0, 2000 * lead)   # each round's pair far from the other's
+		var ours := _unit(0, at)
+		var foe := _unit(1, at + Vector2(20, 0))
+		assert_lt(20.0, ours.separation_radius + foe.separation_radius,
+				"precondition: the circles would push the pair apart")
+		ManContact.mark([ours, foe])
+		assert_true(ours._men_meet(foe), "precondition: the men meet")
+		var leader: Unit = ours if lead == 0 else foe
+		var lagger: Unit = foe if lead == 0 else ours
+		leader._in_enemy_contact = true
+		lagger._in_enemy_contact = false
+		var before: Vector2 = lagger.position
+		lagger._separate(1.0 / 60.0)
+		assert_eq(lagger.position, before,
+				"the lagging side (team %d) is not pushed off by the circles" % lagger.team)
+		# The negative control: the same pair with its men out of reach of each other (the foe's
+		# man taken off to one side) is pushed apart by the circles, flags as before.
+		var off: Unit = foe
+		for i in range(off._sim_soldier_pos.size()):
+			off._sim_soldier_pos[i] = at + Vector2(0, 400)
+		ManContact.mark([ours, foe])
+		assert_false(ours._men_meet(foe), "control precondition: the men do not meet")
+		leader._in_enemy_contact = true
+		lagger._in_enemy_contact = false
+		lagger._separate(1.0 / 60.0)
+		assert_ne(lagger.position, before,
+				"control: with the men apart, the circles push the lagging side (team %d) off"
+						% lagger.team)
 
 
 func test_a_formed_pair_meets_off_the_men_too() -> void:

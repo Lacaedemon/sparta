@@ -1287,6 +1287,11 @@ var rearguard_delay_sec: float = REARGUARD_DELAY_SEC
 # SPRINT_START_DISTANCE, so a standoff at (or just past) that line would land each cycle
 # at a walk. 280 leaves ~80px of sprint build-up ahead of the ~62px contact.
 const CYCLE_CHARGE_STANDOFF: float = 280.0
+# The pull-back for a pair whose contact is read off the men (Unit.in_melee_contact): the open
+# ground the riders put between their leading man and the foe's before the next run, wherever the
+# two regiments' centres then stand -- the ~218 wu of ground the centre standoff above gives a
+# small block over its ~62 wu contact.
+const CYCLE_CHARGE_RUNWAY: float = 218.0   # tuned in wu: the run a charge needs for full sprint
 # The pull-back counts as opened once within this remainder of the standoff -- matching
 # _move_to's own ~1 wu standing-on-the-point threshold, so a braking pull-back completes
 # cleanly against a stationary target instead of creeping along the asymptote of its own
@@ -3356,19 +3361,37 @@ func _men_touch(other: Unit) -> bool:
 ## men to read: the regiments within `base` plus MeleeFrontLine.contact_extension (`dist_sq` their
 ## squared distance, `ra` this unit's radius in that extension).
 func in_melee_contact(other: Unit, base: float, dist_sq: float, ra: float = RADIUS) -> bool:
-	var formed_pair_with_men: bool = not _no_men_between(other) \
-			and not _contact_routed and not other._contact_routed
-	if formed_pair_with_men:
+	if _reads_pair_off_men(other):
 		return _men_meet(other)
 	return MeleeFrontLine.within_contact(self, other, base, dist_sq, ra)
 
 
+## Whether in_melee_contact reads this unit's contact with `other` off the men: both formed as the
+## units began to act (_contact_routed), and both with men to read (_no_men_between).
+func _reads_pair_off_men(other: Unit) -> bool:
+	return not _no_men_between(other) and not _contact_routed and not other._contact_routed
+
+
+## The open ground along `axis` (a unit vector from this unit toward `other`) between this unit's
+## man standing farthest along it and other's man standing farthest back along it, less both men's
+## bodies: read off the men as ManContact.mark filed them as the units began to act (ManReach.lead),
+## so no man killed or moved this tick changes it. Below zero once the men stand inside each other;
+## INF when either side has no man filed.
+func _men_gap_along(other: Unit, axis: Vector2) -> float:
+	var ours: float = ManReach.lead(self, axis)
+	var theirs: float = ManReach.lead(other, -axis)
+	if ours == -INF or theirs == -INF:
+		return INF
+	return -theirs - ours - soldier_body_radius() - other.soldier_body_radius()
+
+
 ## Whether ManContact.mark filled this unit's reach marks on this physics frame, so they may be
-## read. Battle runs the marks every tick before any unit acts; on any other frame (the unit came
-## on the field after the marks, or a test that did not mark) every pair is measured between the
-## regiments, and none is read out of contact by a stale mark.
+## read. Battle runs the marks every tick before the AI and any unit acts; on any other frame (the
+## unit came on the field after the marks, or a test that did not mark), and while an order is
+## applied (ManContact.applying_order), every pair is measured between the regiments, and none is
+## read out of contact by a stale mark.
 func reads_men_this_frame() -> bool:
-	return _in_reach_frame == Engine.get_physics_frames()
+	return not ManContact.applying_order and _in_reach_frame == Engine.get_physics_frames()
 
 
 ## Whether this unit or `other` has no men to read contact off (a far-tier block, one whose bodies
@@ -3795,11 +3818,14 @@ func _think(delta: float) -> void:
 			# pressing on would drive the foe's men back however deep its block stands. Not
 			# against a routing foe (as in_melee_contact keeps the pursuit's range): a runner
 			# brushing one pursuer does not hold the whole pursuit, which presses on after the rest.
-			var foe_routs: bool = enemy.state == State.ROUTING or enemy._contact_routed
+			# Whether the foe routs is read as the units began to act (_contact_routed, with the
+			# marks), not off his state now, which a unit acting earlier this tick may have changed.
+			var foe_routs: bool = enemy._contact_routed if enemy.reads_men_this_frame() \
+					else enemy.state == State.ROUTING
 			if _engage_turn_target == Vector2.ZERO and not is_ranged \
 					and order_mode != ORDER_HOLD and order_mode != ORDER_BRACE \
 					and (foe_routs or not _men_touch(enemy)):
-				_press_into(contact_point(enemy), delta, enemy.state == State.ROUTING)
+				_press_into(contact_point(enemy), delta, foe_routs)
 			return
 		elif target_enemy != null or (chasing and not in_contact and _enemy_is_perceived(enemy)):
 			# Explicit attack order (or a CHASE unit's auto-acquired quarry), not yet in
@@ -4018,18 +4044,31 @@ func _cycle_charge_tick(enemy: Unit, in_contact: bool, delta: float) -> bool:
 	# a fleeing target opened a lead the walk-pace stern chase could never close. The
 	# trot pace for this leg lives in _move_to's own ladder (the _cycle_recharging arm).
 	if _cycle_recharging:
-		# Measured as contact is (MeleeFrontLine): the standoff opens past the pair's contact
-		# extension, so two deep blocks keep the runway a centre-based contact would leave,
-		# on the gap the extension measures, so an anchored block backs straight off.
-		var standoff: float = CYCLE_CHARGE_STANDOFF + MeleeFrontLine.contact_extension(self, enemy)
-		var away: Vector2 = -MeleeFrontLine.last_gap
-		# The square root in double precision, as the centre distance this replaced was read
-		# (Vector2.length() rounds to single): a pair with no extension pulls back unchanged.
-		var dist: float = sqrt(away.length_squared())
-		if dist < standoff - CYCLE_CHARGE_STANDOFF_EPS:
+		var away: Vector2
+		var short: float   # how much further to pull back, 0 or less once opened
+		if _reads_pair_off_men(enemy):
+			# Contact was read off the men (in_melee_contact), so the pull-back is too: the riders
+			# draw off until open ground of CYCLE_CHARGE_RUNWAY lies between their leading man and
+			# the foe's, measured along the line between the two regiments, wherever the
+			# regiments' centres then stand.
+			away = position - enemy.position
 			if away.length_squared() < 0.000001:
 				away = Vector2.UP if team == 0 else Vector2.DOWN   # degenerate: own back edge
-			var goal: Vector2 = position + away.normalized() * (standoff - dist)
+			short = CYCLE_CHARGE_RUNWAY - _men_gap_along(enemy, -away.normalized())
+		else:
+			# Measured as contact is (MeleeFrontLine): the standoff opens past the pair's contact
+			# extension, so two deep blocks keep the runway a centre-based contact would leave,
+			# on the gap the extension measures, so an anchored block backs straight off.
+			var standoff: float = CYCLE_CHARGE_STANDOFF \
+					+ MeleeFrontLine.contact_extension(self, enemy)
+			away = -MeleeFrontLine.last_gap
+			# The square root in double precision, as the centre distance this replaced was read
+			# (Vector2.length() rounds to single): a pair with no extension pulls back unchanged.
+			short = standoff - sqrt(away.length_squared())
+			if away.length_squared() < 0.000001:
+				away = Vector2.UP if team == 0 else Vector2.DOWN   # degenerate: own back edge
+		if short > CYCLE_CHARGE_STANDOFF_EPS:
+			var goal: Vector2 = position + away.normalized() * short
 			_move_to(UnitTargeting.clamp_to_field(self, goal), delta, false, false, true)
 			# Cornered against the field edge with no room to peel off: give up the
 			# retreat and fight in place so the unit isn't frozen.
@@ -4037,7 +4076,7 @@ func _cycle_charge_tick(enemy: Unit, in_contact: bool, delta: float) -> bool:
 				_cycle_recharging = false
 				return false
 			return true
-		# Opened to the standoff: end the pull-back and let the normal approach below
+		# Opened to the runway or standoff: end the pull-back and let the normal approach below
 		# drive the next charge run (return false so the caller falls through to it).
 		_cycle_recharging = false
 		return false
@@ -4620,8 +4659,9 @@ var _adjacent_engaged_cache_frame: int = -1
 ## the reach-plus-radii rule the other contact checks in this file use, rather than inventing
 ## a second distance rule for what "adjacent" means.
 ##
-## Queried from _separation_candidates(), the same broad-phase population _separate() itself
-## scans (living units and routers, filtered here to a different, non-DEAD, enemy team). Used
+## Queried from _adjacent_candidates(): the same broad-phase population _separate() itself
+## scans (living units and routers, filtered here to a different, non-DEAD, enemy team), plus
+## every foe whose men met this regiment's, however far off its centre stands. Used
 ## by MULTIPLE_ENGAGE's facing-hold (_face_for_action) and frontage-widening
 ## (_multiple_engage_reflow) logic to tell whether this unit is genuinely fighting more than
 ## one opponent at once -- not stance-specific itself, just the shared "who's actually
@@ -4633,7 +4673,7 @@ func _adjacent_engaged_enemy_units() -> Array[Unit]:
 	if not is_inside_tree():
 		return _adjacent_engaged_cache
 	var out: Array[Unit] = []
-	for o in _separation_candidates(true):
+	for o in _adjacent_candidates():
 		var other := o as Unit
 		if other == null or other == self or other.state == State.DEAD:
 			continue
@@ -4644,6 +4684,24 @@ func _adjacent_engaged_enemy_units() -> Array[Unit]:
 			out.append(other)
 	_adjacent_engaged_cache = out
 	_adjacent_engaged_cache_frame = frame
+	return out
+
+
+## The units _adjacent_engaged_enemy_units tests: the separation broad phase's population near this
+## regiment (_separation_candidates), and every foe one of whose men stood in reach of one of this
+## regiment's as the units began to act (_met, off the marks), wherever its centre stands, since
+## the broad phase's radius is a regiment's and a deep block's front ranks meet a foe's far outside
+## it. Two formed men mark each other alike (the longer of their reaches), so _met alone lists every
+## formed pair in_melee_contact can read as meeting.
+func _adjacent_candidates() -> Array:
+	var near: Array = _separation_candidates(true)
+	if not reads_men_this_frame() or _met.is_empty():
+		return near
+	var out: Array = near.duplicate()
+	for id: int in _met:
+		var u := instance_from_id(id) as Unit
+		if u != null and not out.has(u):
+			out.append(u)
 	return out
 
 

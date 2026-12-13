@@ -55,7 +55,7 @@ const HIDDEN_ENEMY_FACING := [0, -1]
 const HIDDEN_ENEMY_COUNT := 16
 ## Where the archer tests stage their target: the 16-man enemy facing away, 156 wu from the
 ## archers' centre. Inside the archers' missile_range (160 wu) and Unit.DETECTION_RANGE, outside
-## SHRUNK_SIGHT, and far enough that no infantryman stands within his spear's reach (26 wu) of an
+## SHRUNK_SIGHT, and far enough that no infantryman stands within his gladius's reach (26 wu) of an
 ## archer: the nearest pair stands 31 wu apart. At DETECTED_NOT_PERCEIVED_POS the nearest archer
 ## stood 3 wu from a full block's men and 11 wu from the 16 men's, and at 150 wu 25.6 wu from
 ## them: within reach, so the two fought whatever fog allowed, the fight being decided off the men.
@@ -652,7 +652,7 @@ func test_idle_player_ranged_unit_does_not_fire_on_a_detected_but_unperceived_en
 	var enemy: Unit = _team_units(1)[0]
 	watcher.sight_range = SHRUNK_SIGHT   # before the first physics tick -- see the team-1 test above
 	# The enemy is team 1's, which the AI general moves: seeing the archers, it closes on them
-	# and by tick 70 its men stand within a spear's reach of theirs, where the archers fight
+	# and by tick 70 its men stand within a gladius's reach of theirs, where the archers fight
 	# whatever fog hides. Blinding it too keeps it where it was staged.
 	enemy.sight_range = SHRUNK_SIGHT
 	assert_false(battle.ai_team_perceives(0, enemy),

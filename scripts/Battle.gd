@@ -2048,6 +2048,14 @@ func _physics_process(delta: float) -> void:
 	# formations still fight in their own _think.
 	_tick_far_tier_combat(live_units, delta)
 
+	# Which men stand in a foe's reach, read off every unit's men as the last tick left them, after
+	# the orders and tier switches above and before the AI and any unit acts (the AI's own reads,
+	# Unit._refresh_enemy_contact, Unit._can_rally), so no answer hangs on which unit acted first,
+	# and the AI reads the same marks the units do.
+	var contact_units: Array = get_tree().get_nodes_in_group("units")
+	contact_units.append_array(get_tree().get_nodes_in_group("routers"))
+	ManContact.mark(contact_units)
+
 	# Enemy AI is part of the deterministic sim (not player input): re-run it on
 	# the same cadence during playback so it reaches the same decisions. Skipped entirely
 	# under all-teams control -- the player is commanding team 1 directly, so nothing
@@ -2062,13 +2070,6 @@ func _physics_process(delta: float) -> void:
 		# The AI can form a square or narrow a frontage, deepening a block after the hash
 		# read every block's depth above.
 		SpatialHash.refresh_query_extension(get_tree())
-
-	# Which men stand in a foe's reach, read off every unit's men as the last tick left them, after
-	# the orders and tier switches above and before any unit acts (Unit._refresh_enemy_contact,
-	# Unit._can_rally), so no unit's answer hangs on which unit acted first.
-	var contact_units: Array = get_tree().get_nodes_in_group("units")
-	contact_units.append_array(get_tree().get_nodes_in_group("routers"))
-	ManContact.mark(contact_units)
 
 	# Fog of war is a rendering pass over the finished tick, after every sim step above.
 	_tick_fog()
@@ -3037,7 +3038,22 @@ func enqueue_cancel_order(uids: Array, order_index: int) -> void:
 ## doc's phase-4 "take manual control back at any time" contract), but the AI's OWN orders for
 ## a unit it was just delegated must not immediately un-delegate it again on the very same
 ## tick. See Unit.player_group_id's own doc comment.
+##
+## An order reads no man's reach marks as it is applied (ManContact.applying_order): a live order
+## is applied between two physics frames, its recorded copy at the top of the next tick, after the
+## bodies have stepped again (the soldier tick runs on SceneTree.physics_frame, ahead of every
+## node's _physics_process), so the men stand in two different places for the two runs, and only
+## the regiments, which have not moved in between, read alike. A unit takes the men up again from
+## the marks once it acts.
 func _apply_order_cmd(cmd: Dictionary, from_player: bool = true) -> void:
+	var was_applying: bool = ManContact.applying_order
+	ManContact.applying_order = true
+	_apply_order_cmd_unmarked(cmd, from_player)
+	ManContact.applying_order = was_applying
+
+
+## _apply_order_cmd's body, run with the reach marks held off.
+func _apply_order_cmd_unmarked(cmd: Dictionary, from_player: bool) -> void:
 	var target_uid: int = int(cmd["target"])
 	if from_player and target_uid != ORDER_DELEGATION_ONLY:
 		_revoke_delegation(cmd["units"])

@@ -991,10 +991,16 @@ soldiers there can end up more deeply mixed with the enemy.
 Two infantry blocks that meet squarely front to front fight along one line.
 They come into contact as their front ranks close to within weapon reach,
 read off the men themselves:
-two units are in contact once a man of one stands within reach of a man of the other,
+two formed units are in contact once a man of one stands within reach of a man of the other,
 his weapon's or the other's, whichever is longer,
 however far apart the two blocks' centres still stand,
 and both fight from that moment.
+Against a routing unit the pursuers keep the regiments' range,
+measured between the blocks,
+and run on after the runners rather than stopping to fight the first within reach.
+A unit with no orders takes up the nearest enemy whose centre lies inside its detection range,
+and turns on a block whose men stand in reach of its own, but whose centre lies farther off,
+only when no enemy lies inside that range.
 A deep cavalry block whose leading riders reach a square or a braced line
 therefore fights there, at the points,
 rather than walking its riders on through the enemy's men
@@ -1003,7 +1009,8 @@ The press into the fight goes on a little further
 and stops once the two blocks' leading men stand body to body,
 so each block's ranks stay behind its own front rank
 instead of being drawn in among the enemy's.
-Blocks that meet only partly face to face, offset to one side, still press some way in.
+Blocks that meet only partly face to face, offset to one side,
+stop the same way, once the first of their men stand body to body.
 A square faces every way, so a line attacking it also stops at its outer rank.
 An infantry block that attacks another's flank or rear stops the same way,
 at the defender's end file or rear rank,

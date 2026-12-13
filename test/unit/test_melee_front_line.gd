@@ -115,6 +115,11 @@ func _clash(scale: float = -1.0) -> Dictionary:
 				out["contact_gap"] = gap
 				out["weight"] = MeleeFrontLine.weight(a, b)
 				out["extension"] = MeleeFrontLine.contact_extension(a, b)
+				# The two ranges measured between the regiments, at the moment the men meet: the
+				# fallback contact for a pair with no men to read, and the press floor's extension.
+				out["fallback_contact"] = MeleeFrontLine.within_contact(a, b,
+						maxf(a.attack_range, b.attack_range) + Unit.RADIUS + Unit.RADIUS, gap * gap)
+				out["floor_extension"] = MeleeFrontLine.floor_from(MeleeFrontLine.pair(a, b), a, b)
 			elif tick >= CONTACT_BUDGET_TICKS:
 				break
 			continue
@@ -173,6 +178,10 @@ func test_frontal_blocks_meet_at_their_front_ranks() -> void:
 	assert_gt(float(run["weight"]), 0.0, "at the default scale, the meeting fronts carry weight")
 	assert_gt(float(run["extension"]), 0.0,
 		"at the default scale, the centre-based contact range is extended")
+	assert_true(bool(run["fallback_contact"]),
+		"at the default scale, the fallback range already reaches the meeting front ranks")
+	assert_gt(float(run["floor_extension"]), 0.0,
+		"at the default scale, the press floor reaches out to the front ranks")
 
 
 func test_a_scale_of_zero_keeps_the_centre_based_ranges() -> void:
@@ -187,6 +196,10 @@ func test_a_scale_of_zero_keeps_the_centre_based_ranges() -> void:
 	assert_eq(float(run["weight"]), 0.0, "with scale 0, the pair carries no front-line weight")
 	assert_eq(float(run["extension"]), 0.0,
 		"with scale 0, the centre-based contact range gets no extension")
+	assert_false(bool(run["fallback_contact"]),
+		"with scale 0, the fallback range is centre to centre, short of the meeting fronts")
+	assert_eq(float(run["floor_extension"]), 0.0,
+		"with scale 0, the press floor stays centre to centre")
 	# Contact itself is read off the men, so the scale no longer moves it: the blocks still meet
 	# before their front ranks pass each other. Measured: a 148.4 wu gap against front depths of
 	# 126, as at the default scale (148.3).

@@ -55,6 +55,13 @@ func test_a_block_whose_men_stand_out_of_reach_does_not_fight_however_close_the_
 	assert_true(MeleeFrontLine.within_contact(ours, foe,
 			UnitTargeting.melee_contact_distance(ours.attack_range, Unit.RADIUS, foe),
 			ours.position.distance_squared_to(foe.position)), "though the regiments' range is met")
+	ours._think(1.0 / 60.0)
+	assert_ne(ours.state, Unit.State.FIGHTING, "so the unit does not fight")
+	# The control: the same pair with the foe man brought into reach fights.
+	foe._sim_soldier_pos[0] = ours._sim_soldier_pos[0] + Vector2(ours.soldier_reach() - 1.0, 0)
+	ManContact.mark([ours, foe])
+	ours._think(1.0 / 60.0)
+	assert_eq(ours.state, Unit.State.FIGHTING, "control: with the men in reach, it fights")
 
 
 func test_a_pursuer_whose_man_reaches_a_runner_keeps_the_pursuits_range() -> void:
@@ -78,16 +85,20 @@ func test_a_pursuer_whose_man_reaches_a_runner_keeps_the_pursuits_range() -> voi
 	assert_true(_meets(foe, ours), "and the runner reads the pair alike")
 
 
-## Where `ours` stands after one tick fighting `foe`, a foe man body to body with ours's man.
-func _after_pressing(foe_routs: bool) -> Vector2:
+## Where `ours` stands after one tick fighting `foe`, a foe man body to body with ours's man, or,
+## with `touching` false, in reach of him but clear of his body.
+func _after_pressing(foe_routs: bool, touching: bool = true) -> Vector2:
 	var ours := _unit(0, AT, AT + Vector2(0, 20))
 	ours.facing = Vector2.DOWN
-	var foe := _unit(1, AT + Vector2(0, 40), AT + Vector2(0, 20 + ours.soldier_body_radius()))
+	var gap: float = ours.soldier_body_radius() if touching \
+			else maxf(ours.soldier_reach(), 4.0 * ours.soldier_body_radius()) - 1.0
+	var foe := _unit(1, AT + Vector2(0, 40), AT + Vector2(0, 20 + gap))
 	foe.facing = Vector2.UP
 	if foe_routs:
 		foe.state = Unit.State.ROUTING
 	ManContact.mark([ours, foe])
-	assert_true(ours._men_touch(foe), "precondition: the two men stand body to body")
+	assert_true(ours._men_meet(foe), "precondition: the two men stand in reach")
+	assert_eq(ours._men_touch(foe), touching, "precondition: body to body exactly when asked")
 	var before: Vector2 = ours.position
 	ours._think(1.0 / 60.0)
 	assert_eq(ours.target_enemy, foe, "precondition: the unit fights the foe")
@@ -98,9 +109,83 @@ func test_the_press_stops_where_a_formed_foes_body_meets_its_own() -> void:
 	assert_eq(_after_pressing(false), Vector2.ZERO, "the lines are closed, so the press stops")
 
 
+func test_the_press_goes_on_against_a_formed_foe_in_reach_until_the_bodies_meet() -> void:
+	assert_gt(_after_pressing(false, false).length(), 0.0,
+			"in reach but clear of each other's bodies, the lines press on to close")
+
+
 func test_the_press_goes_on_after_a_runner_who_brushes_a_pursuer() -> void:
 	assert_gt(_after_pressing(true).length(), 0.0,
 			"one runner at a pursuer's body does not hold the pursuit, which presses on")
+
+
+## A cycle-charger of team 0 recharging against `foe`, both marked, after one _think.
+func _recharge(ours: Unit, foe: Unit) -> void:
+	ours.is_cavalry = true
+	ours.order_mode = Unit.ORDER_CYCLE_CHARGE
+	ours.target_enemy = foe
+	ManContact.mark([ours, foe])
+	ours._cycle_recharging = true
+	ours._think(0.1)
+
+
+func test_a_cycle_charge_pulls_back_until_the_men_are_clear_however_far_the_centres() -> void:
+	# A deep block's front rider struck the foe's front man with the two centres beyond the centre
+	# standoff: the riders still draw off, since the men, not the centres, are in contact.
+	var ours := _unit(0, AT, AT + Vector2(0, 190))
+	ours.is_cavalry = true
+	var foe := _unit(1, AT + Vector2(0, 400), AT + Vector2(0, 190 + ours.soldier_reach() - 1.0))
+	assert_gt(ours.position.distance_to(foe.position), Unit.CYCLE_CHARGE_STANDOFF,
+			"precondition: the centres stand beyond the centre standoff")
+	_recharge(ours, foe)
+	assert_true(ours._cycle_recharging, "the men are not clear, so the pull-back goes on")
+	assert_lt(ours.position.y, AT.y, "away from the foe")
+
+
+func test_a_cycle_charge_ends_its_pull_back_once_the_men_are_clear_however_close_centres() -> void:
+	# The converse: the centres inside the centre standoff, the men CYCLE_CHARGE_RUNWAY clear of
+	# each other (the riders' man behind their centre, the foe's beyond his): the next run starts.
+	var ours := _unit(0, AT, AT + Vector2(0, -20))
+	ours.is_cavalry = true
+	var foe := _unit(1, AT + Vector2(0, 200), AT)
+	var clear: float = Unit.CYCLE_CHARGE_RUNWAY + ours.soldier_body_radius() \
+			+ foe.soldier_body_radius() + 1.0
+	foe._sim_soldier_pos[0] = AT + Vector2(0, -20 + clear)
+	assert_lt(ours.position.distance_to(foe.position), Unit.CYCLE_CHARGE_STANDOFF,
+			"precondition: the centres stand inside the centre standoff")
+	_recharge(ours, foe)
+	assert_false(ours._cycle_recharging, "the men are clear, so the pull-back ends")
+	assert_gt(ours.position.y, AT.y, "and the riders drive back in")
+
+
+func test_a_foe_whose_men_meet_is_adjacent_however_far_its_centre() -> void:
+	# MULTIPLE_ENGAGE's "who presses me" list: a foe whose front man stands in reach of ours counts,
+	# though its centre stands far outside the separation broad phase's radius.
+	var ours := _unit(0, AT, AT + APART * 0.5)
+	var foe := _unit(1, AT + APART, AT + APART * 0.5 + Vector2(0, ours.soldier_reach() - 1.0))
+	SpatialHash.rebuild(get_tree(), Engine.get_physics_frames())
+	ManContact.mark([ours, foe])
+	var broad: bool = ours._separation_candidates(true).has(foe)
+	var adjacent: bool = ours._adjacent_engaged_enemy_units().has(foe)
+	# Leave no current grid of this test's (soon freed) units for a later test on the same frame.
+	SpatialHash.reset()
+	assert_false(broad, "precondition: the broad phase alone leaves the foe out")
+	assert_true(adjacent, "the men decide: it is adjacent")
+
+
+func test_an_order_being_applied_reads_no_marks() -> void:
+	# Battle._apply_order_cmd holds the marks off (ManContact.applying_order): a live order and its
+	# replayed copy find the men in two different places, so both measure between the regiments.
+	var ours := _unit(0, AT, AT + APART * 0.5)
+	var foe := _unit(1, AT + APART, AT + APART * 0.5 + Vector2(0, ours.soldier_reach() - 1.0))
+	ManContact.mark([ours, foe])
+	assert_true(_meets(ours, foe), "control: as the units act, the men decide, and meet")
+	ManContact.applying_order = true
+	var held: bool = _meets(ours, foe)
+	var reads: bool = ours.reads_men_this_frame()
+	ManContact.applying_order = false
+	assert_false(reads, "while an order is applied, the marks are not read")
+	assert_false(held, "so the regiments' range decides, and the centres stand beyond it")
 
 
 func test_a_pair_with_no_marks_this_frame_keeps_the_regiments_range() -> void:

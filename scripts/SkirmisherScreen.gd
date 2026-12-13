@@ -63,10 +63,7 @@ static func directives(group: Array, all_units: Array, axis: Vector2, out: Dicti
 		var lateral: float = u.position.dot(perp)
 		var unit_station: float = maxf(station, u.skirmish_kite_distance)
 		var unit_trigger: float = maxf(trigger, u.skirmish_kite_distance)
-		# A screen whose men already stand in a foe's weapon reach has been closed on, however far
-		# apart the two blocks' centres still stand (a loose, deep screen's front can meet a line
-		# long before its centre comes within the trigger).
-		if u._in_enemy_contact or _enemy_within(u, all_units, unit_trigger):
+		if _enemy_within(u, all_units, unit_trigger):
 			# Reconstructed from the (axis, perp) basis like Subcommander's hold-line point:
 			# the line's depth minus the rally offset, at the nearest gap between blocks
 			# instead of the unit's own lateral -- which is what puts the path through one.
@@ -94,8 +91,11 @@ static func _split_line(group: Array, light: Array, heavy: Array) -> void:
 			heavy.append(u)
 
 
-## Whether any living enemy stands within `radius` of `u` -- the "as the enemy closes"
-## trigger, measured unit to unit rather than on a whole-line average.
+## Whether any living enemy in `all_units` that is not routing stands within `radius` of `u`, or
+## has a man in reach of one of u's this tick (Unit._men_meet, off the marks ManContact.mark filled
+## before the AI ran) -- the "as the enemy closes" trigger, measured unit to unit rather than on a
+## whole-line average. The men decide wherever the two blocks' centres still stand: a loose, deep
+## screen's front can meet a line long before its centre comes within the trigger.
 static func _enemy_within(u: Unit, all_units: Array, radius: float) -> bool:
 	var r_sq: float = radius * radius
 	for node in all_units:
@@ -103,6 +103,6 @@ static func _enemy_within(u: Unit, all_units: Array, radius: float) -> bool:
 		if e == null or e.team == u.team or e.state == Unit.State.DEAD \
 				or e.state == Unit.State.ROUTING:
 			continue
-		if u.position.distance_squared_to(e.position) <= r_sq:
+		if u.position.distance_squared_to(e.position) <= r_sq or u._men_meet(e):
 			return true
 	return false
