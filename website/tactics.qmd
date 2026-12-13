@@ -951,7 +951,7 @@ something else does the killing.
 ::: {.g-col-12 .g-col-md-4}
 ### 🐎 Cavalry
 **Fast** --- they charge at ~8.5 m/s, far quicker than any foot
-unit's advance) --- with a **charge bonus** that grows with closing speed.
+unit's advance, with a **charge bonus** that grows with closing speed.
 Devastating into a flank or rear, but blunted when it charges into braced spears.
 :::
 
