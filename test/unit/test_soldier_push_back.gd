@@ -298,17 +298,39 @@ func test_a_foe_struck_at_the_edge_of_his_ground_is_held_on_it() -> void:
 
 
 ## A foe a few paces inside the edge of his ground, driven at by a horseman tick after tick, is
-## carried back but never off it: each blow carries him no faster than he can pull up from short
-## of the edge, so the speed it gives him never takes him past it in the ticks after.
-func test_a_foe_driven_toward_the_edge_of_his_ground_never_leaves_it() -> void:
+## carried back, but each tick no faster than the larger of his own step's speed (his speed
+## braked at ACCEL toward his stand) and what he can pull up from within his room to the edge of
+## his fence, braking at ACCEL (_pull_up): so the speed a blow gives him never carries him off
+## his ground in the ticks after. Before the edge capped the carry he left the 5 wu inside it at
+## 30 wu/s.
+func test_a_foe_driven_toward_the_edge_of_his_ground_is_carried_no_faster_than_he_can_stop() -> void:
 	var edge := 5.0 + TOUCH
 	var men: Array = _strike_toward_edge(TOUCH)
 	var farthest := -INF
-	for _t in range(120):
-		_tick(men, [], Rect2(-200.0, -100.0, 200.0 + edge, 200.0))
+	for t in range(120):
+		var stepped: float = men[1].vel.move_toward(Vector2.ZERO, ACCEL * DELTA).x
+		var c: SoldierPushBack.Crowd = _tick(men, [], Rect2(-200.0, -100.0, 200.0 + edge, 200.0))
+		var room: float = maxf(0.0, c.fence[1].end.x - men[1].pos.x)
+		var most: float = maxf(stepped, SoldierPushBack._pull_up(ACCEL, DELTA, room))
+		assert_lte(men[1].vel.x, most + 1e-4, "tick %d: carried no faster than he can stop" % t)
 		farthest = maxf(farthest, men[1].pos.x)
 	assert_gt(farthest, TOUCH + 1.0, "he is carried back")
-	assert_lte(farthest, edge + SLACK, "but never off his ground")
+
+
+## A man running for the edge of his ground himself, touched from behind by a foe running a
+## hair faster, runs on: the edge caps only what he is carried at beyond his own speed, and his
+## legs take back only the hair (0.01 / 2 of the pair's speed, within his strength). He is not
+## braked to what he could pull up from within his 50 wu of room (about 55 wu/s).
+func test_a_man_running_for_the_edge_caught_from_behind_runs_on() -> void:
+	var runner := Man.new(Vector2(0, 0), Vector2(RUN, 0), false)
+	runner.vel = Vector2(RUN, 0)
+	var chaser := Man.new(Vector2(-TOUCH, 0), Vector2(RUN + 0.01, 0), false)
+	chaser.vel = Vector2(RUN + 0.01, 0)
+	chaser.team = 1
+	chaser.group = 1
+	var men := [runner, chaser]
+	_tick(men, [], Rect2(-200.0, -100.0, 200.0 + RUN * DELTA + 50.0, 200.0))
+	assert_almost_eq(runner.vel.x, RUN, 1e-3, "he runs on at his own speed")
 
 
 ## A foe running a man down from behind at a little more than his speed carries him on, but his
