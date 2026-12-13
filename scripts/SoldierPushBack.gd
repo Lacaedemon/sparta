@@ -26,9 +26,9 @@ extends RefCounted
 ## 3. Rock holds (_rock). A body pressed into impassable terrain is held on its margin, its drawn
 ##    edge grown by the body's radius, as SoldierBodies._keep_out_of_terrain holds a man in his
 ##    own step; a body that began the tick inside the drawn rock is left alone, by the same rule.
-##    The edge of the ground a man may stand on (UnitTargeting.ground_of: the field, or for a man
-##    in flight the field and its margin) holds him the same way: contact never carries a man
-##    further off the field than his own step took him.
+##    The edge of the ground a man may stand on (_fence; UnitTargeting.ground_of: the field, or for
+##    a man in flight the field and its margin) holds him the same way: contact never carries a
+##    man further off the field than his own step took him.
 ##
 ## Contact changes the velocity only of men it touches, and only the part carrying one into the
 ## other (_stop_closing): a body stops against a body, as against the rock. A man touching nobody
@@ -322,6 +322,7 @@ static func settle(c: Crowd, delta: float) -> void:
 				if c.pos[i] != grid.points[i]:
 					heat[i] = 1
 		_rock(c, delta, heat)
+		_fence(c, delta, heat)
 		if heat.find(1) < 0:
 			break   # nothing moved: no pair overlaps any more
 		if _meet_shoved(c, grid, pairs, known, heat, reach, moved) \
@@ -1023,23 +1024,19 @@ static func _part(c: Crowd, i: int, j: int, delta: float, left: PackedFloat32Arr
 	c.compression[j] += big_j / delta
 
 
-## Hold every body of `c` the rock holds on the rock's margin, and every body inside his `fence`;
-## the reaction is added to the man's compression and the speed carrying him into the rock or past
-## the fence is dropped. Marks each man it moves in
+## Hold every body of `c` the rock holds on the rock's margin; the rock's reaction is added to
+## the man's compression and the speed carrying him into it is dropped. Marks each man it moves in
 ## `heat`. Looks only at the men `heat` marks as moved this pass: the others stand where the step's
 ## own backstop (SoldierBodies._keep_out_of_terrain) or an earlier pass last held them off.
 static func _rock(c: Crowd, delta: float, heat: PackedByteArray) -> void:
+	if c.holds.find(1) < 0:
+		return   # no rock on the field, or nobody it holds
 	for i in range(c.pos.size()):
-		var fenced: bool = c.fence[i].has_area()
-		if heat[i] == 0 or (c.holds[i] == 0 and not fenced):
+		if c.holds[i] == 0 or heat[i] == 0:
 			continue
+		var grown: Array[Rect2] = c.group_grown[c.group[i]]
 		var p: Vector2 = c.pos[i]
-		var q: Vector2 = p
-		if c.holds[i] == 1:
-			q = PathField.push_out_of_rects(q, c.group_grown[c.group[i]], ROCK_PASSES, c.bounds)
-		if fenced:
-			var f: Rect2 = c.fence[i]
-			q = Vector2(clampf(q.x, f.position.x, f.end.x), clampf(q.y, f.position.y, f.end.y))
+		var q: Vector2 = PathField.push_out_of_rects(p, grown, ROCK_PASSES, c.bounds)
 		if q == p:
 			continue
 		var push: float = p.distance_to(q)
@@ -1050,8 +1047,29 @@ static func _rock(c: Crowd, delta: float, heat: PackedByteArray) -> void:
 		if into < 0.0:
 			c.vel[i] -= outward * into
 		c.compression[i] += c.mass[i] * push / (delta * delta)
-	if c.holds.find(1) >= 0:
-		SimOps.add(SimOps.TERRAIN_PROJECT, c.pos.size())
+	SimOps.add(SimOps.TERRAIN_PROJECT, c.pos.size())
+
+
+## Hold every body of `c` inside his `fence`, as _rock holds him off the rock: the edge's reaction
+## is added to the man's compression and the speed carrying him past it is dropped. Marks each man
+## it moves in `heat`, and looks only at the men `heat` marks as moved this pass.
+static func _fence(c: Crowd, delta: float, heat: PackedByteArray) -> void:
+	for i in range(c.pos.size()):
+		var f: Rect2 = c.fence[i]
+		if heat[i] == 0 or not f.has_area():
+			continue
+		var p: Vector2 = c.pos[i]
+		var q := Vector2(clampf(p.x, f.position.x, f.end.x), clampf(p.y, f.position.y, f.end.y))
+		if q == p:
+			continue
+		var push: float = p.distance_to(q)
+		var outward: Vector2 = (q - p) / push
+		c.pos[i] = q
+		heat[i] = 1
+		var into: float = c.vel[i].dot(outward)
+		if into < 0.0:
+			c.vel[i] -= outward * into
+		c.compression[i] += c.mass[i] * push / (delta * delta)
 
 
 ## Neither of two touching men `i` and `j` of `c` keeps the speed that carries him into the
