@@ -100,7 +100,7 @@ func test_max_campaign_stack_stays_within_field() -> void:
 
 	# The layout above is read as spawned, before any body moves. Once the men stand on the
 	# field, the scaled-down line's blocks stand in each other and body contact parts them
-	# (#2053), so a block deforms and its centre plus its nominal half-width no longer bounds
+	# (SoldierPushBack), so a block deforms and its centre plus its nominal half-width no longer bounds
 	# its men. The men themselves are what must stay on the field: contact never carries a man
 	# further off it than the layout put him.
 	var lowest: float = field_min

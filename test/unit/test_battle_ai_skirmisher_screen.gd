@@ -72,7 +72,7 @@ const SCREEN_X: float = 600.0
 ## Half the interval between team 1's two heavy blocks, centre to centre: a default Archers
 ## block's frontage (216 wu each side of its centre, in its loose order) and a default Infantry
 ## block's (126 wu), with a body's width of daylight between the archers' end files and each
-## block's. Bodies do not pass through each other (#2053), so the screen goes out and comes
+## block's. Bodies do not pass through each other, so the screen goes out and comes
 ## back through a real interval, as ScreenIntervals means it to, not through a heavy block.
 const LINE_HALF_GAP: float = 360.0
 ## Team 0's two heavy blocks stand 100 wu either side of the interval, so the screen out on

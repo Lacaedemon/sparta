@@ -143,7 +143,7 @@ func test_auto_reform_mode_with_an_undisciplined_unit_refills_the_file_from_the_
 	_kill(u, dead_index)
 	assert_eq(u.soldiers, SPEARMEN_COUNT - 1, "the casualty reduces the live count by one")
 
-	# Bodies do not pass through each other (#2053), so the refill is two walks one after the
+	# Bodies do not pass through each other, so the refill is two walks one after the
 	# other: the casualty's file closes up a rank first, and only then is the slot the rear-rank
 	# man steps into empty. Each is a rank's walk from a standing start, so this waits for
 	# three seconds rather than the one second a single walk takes.

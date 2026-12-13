@@ -203,7 +203,7 @@ func test_rearguard_round_trips_through_snapshot_restore() -> void:
 ## actually has soldiers to hurt). Any per-soldier hp loss counts, whether or not it kills:
 ## melee blows and contact (collision) damage both lower it, and in the rearguard's ~2 s life
 ## the fight at weapon reach may bring a man to his last point without felling him, as it does
-## on this seed (#2053: with bodies kept apart the men stand at body contact and more of them
+## on this seed (with bodies kept apart the men stand at body contact and more of them
 ## are in reach than before, but the draws land differently).
 ##
 ## The dispatch path gives the rearguard the default ~2s lifetime, so the whole proof has
