@@ -82,8 +82,11 @@ func test_a_drill_refused_in_close_order_leaves_the_block_as_it_was() -> void:
 	var u: Unit = await _stage()
 	assert_eq(u.formation_mode, Unit.FORMATION_TIGHT, "precondition: Spearmen at locked shields")
 	var files: int = UnitFormation.frontage(u)
+	watch_signals(u)
 	u.set_frontage(2 * files, 0.0, HALF_FILE, CENTRE, OUTWARD, LENGTHEN, WALK, TOGETHER, REFUSE)
-	assert_push_error("done in open order", "the refusal is reported")
+	assert_signal_emitted_with_parameters(u, "close_order_refused",
+			[CloseOrderDrill.refusal("The explicatio")])   # the refusal is said
+	assert_push_error_count(0, "a refusal is an expected outcome, said through the signal, not an error")
 	assert_eq(UnitFormation.frontage(u), files, "the width stays")
 	assert_eq(u.formation_mode, Unit.FORMATION_TIGHT, "the order stays")
 	assert_false(u.explicatio_drill_active(), "no drill and no opening")
@@ -142,7 +145,7 @@ func test_a_countermarch_through_a_close_block_opens_first_or_is_refused() -> vo
 	assert_true(u.countermarch_crosses(), "precondition: 140 men leave the rear rank short")
 	var hud: HudStub = _stub_hud()
 	u.countermarch(Unit.CountermarchVariant.CHORAL, REFUSE)
-	assert_push_error("done in open order", "the refusal is reported")
+	assert_push_error_count(0, "a refusal is an expected outcome, said through the signal, not an error")
 	assert_eq(hud.messages, [CloseOrderDrill.refusal("The countermarch")], "the player is told why")
 	assert_eq(u.countermarch_variant(), -1, "no countermarch")
 	assert_eq(u.formation_mode, Unit.FORMATION_TIGHT, "the order stays")
@@ -187,7 +190,7 @@ func test_a_combo_widen_in_close_order_is_refused_under_refuse() -> void:
 	while UnitFormation.frontage(u) == 9 and waited < TURN_TICKS:
 		await get_tree().physics_frame
 		waited += 1
-	assert_push_error("done in open order", "the refusal is reported")
+	assert_push_error_count(0, "a refusal is an expected outcome, said through the signal, not an error")
 	assert_eq(hud.messages, [CloseOrderDrill.refusal("The explicatio")], "the player is told why")
 	assert_eq(UnitFormation.frontage(u), 16, "the turned block stands on its 16 files")
 	assert_eq(u.formation_mode, Unit.FORMATION_TIGHT, "the order stays")
@@ -232,33 +235,6 @@ func test_a_combo_widen_in_close_order_opens_first_by_default() -> void:
 	assert_eq(u.formation_mode, Unit.FORMATION_LOOSE, "to open order")
 	assert_eq(UnitFormation.frontage(u), 16, "at the turned block's 16 files while it opens")
 	assert_eq(int(u._opening_then.get("files", -1)), 32, "the drill to 32 files waits on it")
-
-
-## A combo's same-ground widen that cannot be dealt as the drill (here a grid turned a half-turn
-## from its men, _can_deal_explicatio) from locked shields, which have no closer order to take,
-## cannot keep its ground: the step is skipped quietly, as Battle.enqueue_file_double never issues
-## one, where the same widen handed to the block directly is refused out loud. A narrowing step
-## is no drill and ignores the ground: it closes the files.
-func test_a_combo_step_that_cannot_keep_its_ground_is_skipped_quietly() -> void:
-	var u: Unit = await _stage()
-	u.facing = u.facing.rotated(PI)
-	u._formation_angle = wrapf(u._formation_angle - PI, -PI, PI)
-	var slots: PackedVector2Array = u.soldier_world_slots(u.soldiers)
-	for i in range(slots.size()):
-		u._sim_soldier_pos[i] = slots[i]
-	assert_almost_eq(absf(u.grid_fold()), PI, 1e-4, "precondition: a half-turn fold")
-	var files: int = UnitFormation.frontage(u)
-	u._apply_file_double_step(Order.new_file_double(1, HALF_FILE, OUTWARD, SAME_GROUND))
-	assert_push_error_count(0, "the step is skipped quietly")
-	assert_eq(UnitFormation.frontage(u), files, "the width stays")
-	assert_eq(u.formation_mode, Unit.FORMATION_TIGHT, "the order stays")
-	u.set_frontage(2 * files, 0.0, HALF_FILE, CENTRE, OUTWARD, SAME_GROUND)
-	assert_push_error("needs a closer order", "handed to the block directly, it is refused")
-	assert_eq(UnitFormation.frontage(u), files, "the width stays")
-	u._apply_file_double_step(Order.new_file_double(-1, HALF_FILE, OUTWARD, SAME_GROUND))
-	assert_eq(UnitFormation.frontage(u), UnitFormation.narrowed_files(files),
-		"the narrowing closes the files")
-	assert_eq(u.formation_mode, Unit.FORMATION_TIGHT, "at the order it stood in")
 
 
 ## A lengthening explicatio done from close order (it opens out first) and closed up again after

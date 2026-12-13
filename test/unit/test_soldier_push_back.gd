@@ -42,6 +42,9 @@ class Man:
 	var file: int = -1
 	## The points he walks to in turn, the last his place (none: he walks at `drive`).
 	var goals: Array[Vector2] = []
+	## With no goals, the place he waits to walk to while he stands at `drive` (Vector2.INF: none),
+	## as a man of a file waiting his turn in a drill knows his place before he steps off.
+	var waits_for: Vector2 = Vector2.INF
 
 	func _init(p: Vector2, d: Vector2 = Vector2.ZERO, s: bool = true) -> void:
 		pos = p
@@ -67,6 +70,8 @@ func _tick(men: Array, rocks: Array[Rect2] = []) -> SoldierPushBack.Crowd:
 			var to: Vector2 = m.goals[0] - m.pos
 			m.drive = to.limit_length(minf(PACE, sqrt(2.0 * ACCEL * to.length())))
 			place = m.goals[m.goals.size() - 1] - m.pos
+		elif m.waits_for.is_finite():
+			place = m.waits_for - m.pos
 		var v: Vector2 = m.vel.move_toward(m.drive, ACCEL * DELTA)
 		var held: bool = not rocks.is_empty() and not PathField.inside_any_rect(m.pos, rocks)
 		c.add(m.pos, m.pos + v * DELTA, v, MASS, R, m.strength, m.team, m.group, m.stops, held,
@@ -141,16 +146,18 @@ func test_a_man_keeps_behind_the_man_of_his_file_between_him_and_his_place() -> 
 			"a unit that deals no files: he goes round him")
 
 
-## A file leader standing (no step of his own), and the man behind him in his file walking up on
-## him along the file (at `drive`, with no place beyond him), as
+## A file leader standing at x 30, waiting his turn to step off to his place at x 100, and a man of
+## file `files[1]` walking up on him along the file to his own place at x `to`, as
 ## test_a_man_walking_at_a_standing_comrade_stops_short_of_his_body stages two men of no file.
-## Returns the leader (index 0) and the man behind (index 1) after `ticks`, of files `files`, and
-## the most the man behind came off the file's line.
-func _held_file(files: Array, ticks: int) -> Array:
+## Returns the leader (index 0) and the walker (index 1) after `ticks`, and the most the walker
+## came off the file's line.
+func _held_file(files: Array, to: float, ticks: int) -> Array:
 	var leader := Man.new(Vector2(30, 0))
 	leader.file = files[0]
-	var behind := Man.new(Vector2(0, 0), Vector2(40, 0))
+	leader.waits_for = Vector2(100, 0)
+	var behind := Man.new(Vector2(0, 0))
 	behind.file = files[1]
+	behind.goals = [Vector2(to, 0)]
 	var men := [leader, behind]
 	var off: float = 0.0
 	for _t in range(ticks):
@@ -159,16 +166,19 @@ func _held_file(files: Array, ticks: int) -> Array:
 	return [leader, behind, off]
 
 
-## #2103: a walker stopped short behind a man of his own file who stands between him and his place
-## waits on him (SoldierPushBack._keeps_behind), and the file keeps its order: he never comes up
-## beside him. A man of another file stopped short of the same man goes round him, as any walker
-## stopped short does (the control: the leader held short is in the second man's way).
+## #2103: a walker stopped short behind a man of his own file whose place is beyond his own waits
+## on him (SoldierPushBack._keeps_behind), and the file keeps its order: he never comes up beside
+## him. A man of the same file whose place is past the leader's is out of his order and goes round
+## him, as does a man of another file (the controls: the leader held short is in his way); the
+## places, not only where the two stand, decide it.
 func test_a_walker_stopped_short_behind_his_file_leader_waits_on_him() -> void:
-	var same: Array = _held_file([3, 3], 2 * TICKS)
-	var other: Array = _held_file([3, 4], 2 * TICKS)
-	gut.p("same file: leader %s, behind %s, off %.2f; other file: leader %s, behind %s, off %.2f"
-			% [same[0].pos, same[1].pos, same[2], other[0].pos, other[1].pos, other[2]])
+	var same: Array = _held_file([3, 3], 70.0, 2 * TICKS)
+	var past: Array = _held_file([3, 3], 130.0, 2 * TICKS)
+	var other: Array = _held_file([3, 4], 70.0, 2 * TICKS)
+	for run: Array in [same, past, other]:
+		gut.p("leader %s, walker %s, off %.2f" % [run[0].pos, run[1].pos, run[2]])
 	assert_gt(other[2], R, "control: a man of another file stopped short of him goes round him")
+	assert_gt(past[2], R, "control: his place past the leader's, he goes round him")
 	assert_lt(same[2], R, "he waits on his file leader in the file, never going round him")
 	assert_lt(same[1].pos.x, same[0].pos.x - R, "the man behind stays behind his leader")
 

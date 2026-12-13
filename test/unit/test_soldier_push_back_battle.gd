@@ -127,13 +127,14 @@ func test_out_of_rank_counts_a_man_level_with_or_past_the_man_ahead() -> void:
 	assert_eq(_out_of_rank(past, files, ranks, front, 4.5), 1, "the rear man past both")
 
 
-## #2103: a block marching in open order halts short of a friendly block standing across its way.
-## Its front rank stops short of the friends' bodies and the ranks behind come up on them; no man
-## comes up level with or past the man ahead of him in his file, so rank order holds in every file
-## on every tick. The rule of the road (SoldierPushBack._give_way, either man stopped short of the
-## other) sends a walker round a comrade who stands; this checks it does not send a rear rank round
-## its own front. The block halted short: its order is not done, none of its men went past the
-## friends, and its front rank stands at rest over the last STILL_TICKS.
+## A block marching in open order halts short of a friendly block standing across its way. Its
+## front rank stops short of the friends' bodies and the ranks behind come up on them; no man comes
+## up level with or past the man ahead of him in his file, so rank order holds in every file on
+## every tick. The block halted short: its order is not done, none of its men went past the
+## friends, and its front rank stands at rest over the last STILL_TICKS. This guards the battle
+## outcome only: it measured out of rank 0 with SoldierPushBack._keeps_behind disabled as well, so
+## it does not pin that rule; the #2103 exception itself is pinned by
+## test_soldier_push_back.gd's test_a_walker_stopped_short_behind_his_file_leader_waits_on_him.
 func test_a_block_in_open_order_halted_short_keeps_rank_order() -> void:
 	const STILL_TICKS := 60
 	const MARCH_TICKS := 900

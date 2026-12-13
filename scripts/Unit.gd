@@ -6364,10 +6364,10 @@ func set_frontage(files: int, anchor_offset: float = 0.0,
 		var undo: bool = target_files * 2 == old_files and _undo_opens_first()
 		if widen or undo:
 			if close_order == CloseOrderDrill.Reading.REFUSE:
-				var refusal: String = CloseOrderDrill.refusal(
-						"The explicatio" if widen else "The duplicatio")
-				push_error("Unit.set_frontage: %s; the width stays %d" % [refusal, old_files])
-				close_order_refused.emit(refusal)
+				# A refusal the player chose (CloseOrderDrill.Reading.REFUSE): an expected outcome,
+				# said through the signal, not an error.
+				close_order_refused.emit(CloseOrderDrill.refusal(
+						"The explicatio" if widen else "The duplicatio"))
 				return
 			# The file that stands in the drill stands while the block opens: the explicatio's on
 			# the flank this order holds, the duplicatio's on the flank its explicatio held.
@@ -9300,10 +9300,7 @@ func _arm_combo_step(step: Order) -> bool:
 ##   fold never drops a half-turn as a point reflection here.
 ## - Otherwise the fold and the grid agree, and a lag goes on closing.
 ## A widening drill step from close order does what its close-order reading says (set_frontage,
-## step.close_order, CloseOrderDrill): opens the block first, or is refused, said out loud. A
-## widening drill step on the same ground (Order.explicatio_ground) that is not dealt as the drill
-## (_can_deal_explicatio) from an order with no closer order to take cannot keep its ground, and
-## is skipped quietly, as Battle.enqueue_file_double never issues one.
+## step.close_order, CloseOrderDrill): opens the block first, or is refused, said out loud.
 func _apply_file_double_step(step: Order) -> void:
 	var files: int = step.frontage
 	if step.dir != 0:
@@ -9334,12 +9331,6 @@ func _apply_file_double_step(step: Order) -> void:
 			_resquare_pending = true
 		files = UnitFormation.widened_files(soldiers, current) if step.dir > 0 \
 				else UnitFormation.narrowed_files(current)
-	if step.dir > 0 and step.explicatio_drill != UnitFormation.ExplicatioDrill.NONE \
-			and step.explicatio_ground == UnitFormation.ExplicatioGround.SAME_GROUND \
-			and denser_formation_mode(formation_mode) < 0 \
-			and not (in_close_order(formation_mode) and _can_deal_explicatio(
-					UnitFormation.frontage(self), clampi(files, 1, maxi(1, max_soldiers)))):
-		return
 	set_frontage(files, step.frontage_anchor_offset,
 			step.explicatio_drill if step.dir > 0 else UnitFormation.ExplicatioDrill.NONE,
 			UnitFormation.Anchor.CENTRE, step.explicatio_side, step.explicatio_ground,
@@ -9504,9 +9495,8 @@ func countermarch(variant: int,
 		return
 	if in_close_order(formation_mode) and countermarch_crosses():
 		if close_order == CloseOrderDrill.Reading.REFUSE:
-			var refusal: String = CloseOrderDrill.refusal("The countermarch")
-			push_error("Unit.countermarch: %s" % refusal)
-			close_order_refused.emit(refusal)
+			# A refusal the player chose: expected, said through the signal, not an error.
+			close_order_refused.emit(CloseOrderDrill.refusal("The countermarch"))
 			return
 		if _begin_opening(UnitFormation.explicatio_stand_old_file(
 				maxi(1, formation_files(soldiers)), UnitFormation.Anchor.CENTRE),
