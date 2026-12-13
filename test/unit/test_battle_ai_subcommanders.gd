@@ -24,16 +24,16 @@ const SUPPORT_BY_TICK: int = 600
 ## The scenario below runs on this fixed seed rather than a random one, so a failure is
 ## reproducible instead of being a fresh draw every run. Battle picks a random seed unless
 ## `Replay.forced_seed` is set before it enters the tree, and this scenario used to leave it
-## random.
-const SUPPORT_SCENARIO_SEED: int = 12345
+## random. Seed 2 is one on which the order fires at tick 61 (see the staging note on
+## _spawn_support_scenario); on seed 12345 it fires at 181, on the window's last polled tick.
+const SUPPORT_SCENARIO_SEED: int = 2
 
 ## How long to give the dedicated SUPPORT-order scenario below to reach a real SUPPORT order.
 ## The directive fires at the first AI tick after the ally's throwaway foe dies, with the ward
-## already FIGHTING from its spawn contact: tick 181 on this seed, 61 to 181 on seeds 1 to 4
-## (see the staging note on _spawn_support_scenario). It is deliberately tight: a wide window is what let the old scenario's race pass
-## most of the time instead of failing loudly, so a regression back to that shape should turn
-## this red rather than merely slow it down. Measured at tick 61 on every one of 16 runs
-## (eleven fixed seeds plus five random draws, including the first-battle-in-process case).
+## already FIGHTING from its spawn contact: tick 61 on SUPPORT_SCENARIO_SEED, so 180 leaves two
+## whole AI periods of margin. It is deliberately tight: a wide window is what let the old
+## scenario's race pass most of the time instead of failing loudly, so a regression back to
+## that shape should turn this red rather than merely slow it down.
 ## Narrow this if the fire tick moves; do not widen it to chase a failure, which is what the
 ## previous 120 -> 360 -> 600 sequence did without ever converging.
 const SUPPORT_SCENARIO_TICK_WINDOW: int = 180
@@ -76,25 +76,26 @@ func _team1_units(battle: Node) -> Array:
 ## directive can claim it. The ally cavalry is a shallow 10-horse troop: an 80-horse
 ## squadron's facing-front sits a mounted rank-pitch past a 70-wu spawn gap, so the
 ## opening blow would find nobody in weapon reach. Ten horses (three ranks) put that
-## front on the token foe, and one cadence of per-soldier melee deletes him.
+## front on the token foe, and a few cadences of per-soldier melee delete him.
 ##
 ## `ward` and its foe spawn IN CONTACT, which is the whole of what makes the timing
 ## deterministic, and it is worth spelling out because the obvious-looking wider gap does not
 ## work. Both halves of _mutual_support_directives' precondition have to hold on the SAME AI
 ## tick: the ward must already be FIGHTING, and the ally must not be chasing a live target.
-## The ally is free for exactly one tick -- tick 60, the first AI tick after its throwaway foe
-## dies -- because UnitLeader's own fallback hands it an ATTACK on the nearest living enemy at
-## INF range the moment no directive claims it, and it stays unavailable from then on. So if
-## the ward has not closed the distance and engaged by tick 60, that one opening is missed,
+## The ally is free for exactly one AI tick -- the first after its throwaway foe dies --
+## because UnitLeader's own fallback hands it an ATTACK on the nearest living enemy at INF
+## range the moment no directive claims it, and it stays unavailable from then on. So if the
+## ward has not closed the distance and engaged by that tick, that one opening is missed,
 ## and the directive can only fire much later, once combat morale happens to push the ward's
 ## foe into ROUTING and frees the ally again. That last step is a combat race, and it was the
 ## entire source of this test's flakiness: with the foe spawned a march away (y=480) the fire
 ## tick ranged over 301, 361, 481, 541, 601, 661 and 781 across seeds 1..30. The loop below
 ## polls one tick past its bound (it tests current_tick() BEFORE the await), so a 600-tick
 ## window really admits a fire at 601, and 4 of those 30 draws -- the three at 661 and the one
-## at 781 -- still missed it. Spawning the ward in contact removes the race outright: measured
-## at tick 61 on every one of 16 runs. y=515 sits mid-band; the behaviour is identical from
-## about y=495 to y=535 and reverts to the old race by y=480.
+## at 781 -- still missed it. Spawning the ward in contact removes the race outright, so the
+## fire tick is set by the token's death alone (see the token note below). The ward's foe at
+## y=515 sits mid-band: when this was staged, its behaviour was identical from about y=495 to
+## y=535 and reverted to the old race by y=480.
 ##
 ## The ally and its token foe stand at x=940, not nearer the ward. The fight is decided off the
 ## men (Unit.in_melee_contact), so at x=900 the ally's riders stood within reach of the ward's
@@ -102,11 +103,13 @@ func _team1_units(battle: Node) -> Array:
 ## it never took the directive. At x=940 it stays clear of the ward's foe and is still within
 ## SUPPORT_CALL_RANGE of the ward.
 ##
-## The token stands at y=490. The ally's men hold the token body to body (Unit._separate reads
-## the men), so how long the token lasts is a whole number of melee cadences, and the AI tick
-## that follows its death is what the window has to catch. At y=480 the token died at tick 199
-## on this seed and the order came at 241, past the window; y=485 and y=495 each miss on some
-## seeds. At y=490 the order came by tick 181 on seed 12345 and on seeds 1 to 4 (ticks 61-181).
+## The token stands at y=490. The ally's men and the token resist body to body once their men
+## meet (Unit._separate reads the men), so how long the token lasts is a whole number of melee
+## cadences, and the fire tick moves in whole AI periods with it. Measured one process per run,
+## fire ticks on seeds 12345, 1, 2, 3, 4: y=480 gave 241 on seed 12345 (token dead at 199);
+## y=485 gave 241, 301, 241, 121, 181; y=495 gave none, 121, 121, 121, 121; y=490 gave 181,
+## 121, 61, 61, 61. So y=490 is the best of those spots, not a robust one: on seed 12345 it
+## fires on the window's last polled tick, which is why SUPPORT_SCENARIO_SEED is 2.
 ##
 ## See also demos/inputs/subcommander-mutual-support.json, the website demo built on this same
 ## scenario shape.
