@@ -1929,7 +1929,9 @@ var _cycle_recharging: bool = false
 # The way the riders came in: the reverse of their own run, noted each tick they close on the foe's
 # men out of contact (_cycle_charge_tick), the line of the pull-back the strike starts, for a pair
 # whose contact is read off the men. With no run noted, set as the men first meet (_met_back).
-# Cleared when the pull-back ends and when a cycle charge is ordered, so each run notes its own.
+# Cleared when the pull-back ends, when a cycle charge is ordered or a queued leg becomes current,
+# on a rout, and on a tick out of contact whose run is not toward the foe's men, so each run notes
+# its own.
 var _cycle_back: Vector2 = Vector2.ZERO
 # A far-tier router's flight pace (world units/s): a far-tier unit has no men to flee on their
 # own, so its aggregate record runs from its centre at this pace, which builds to flee_speed()
@@ -2382,10 +2384,14 @@ func retire_current_order() -> void:
 ## its own order_mode (Order.new_move's own "mode" argument, captured at append time) forward,
 ## so the stance change takes effect exactly when the queue reaches that leg -- not
 ## retroactively on whatever was already running when it was queued. A no-op for every
-## non-MOVE current_order (append_order's only caller only ever queues MOVE legs).
+## non-MOVE current_order (append_order's only caller only ever queues MOVE legs). The leg restarts
+## the cycle-charge loop in its charging phase, as a fresh order does (Battle._apply_order_cmd), so
+## it drives in and notes its way back off its own next run rather than resuming a stale pull-back.
 func _apply_promoted_stance() -> void:
 	if current_order != null and current_order.type == Order.Type.MOVE:
 		order_mode = current_order.order_mode
+		_cycle_recharging = false
+		_cycle_back = Vector2.ZERO
 
 
 ## Commit the march of a MOVE order just promoted to current, when no march is already in
@@ -4155,15 +4161,19 @@ func _cycle_charge_tick(enemy: Unit, in_contact: bool, delta: float) -> bool:
 	# are shoved and jostled, a hold through a cooldown included, and that is not the run. And only
 	# a run toward the foe's men (from the nearest man of theirs toward the nearest foe man): the
 	# riders braking or coming about after a pull-back still carry its run away, whose reverse
-	# would lead the next pull-back into the foe.
+	# would lead the next pull-back into the foe. A tick that runs other than toward this foe's men
+	# forgets any run noted before (the foe came round behind them, or another foe is now the one
+	# they close on), so the strike pulls back off the men as they meet (_met_back) instead.
 	var run := Vector2.ZERO
 	for i in range(mini(_sim_body_vel.size(), _sim_soldier_pos.size())):
 		if ManReach.alive(self, i):
 			run += _sim_body_vel[i]
-	if run.length_squared() >= 0.000001:
-		var met: PackedVector2Array = ManReach.nearest_pair(self, enemy)
-		if not met.is_empty() and run.dot(met[1] - met[0]) > 0.0:
-			_cycle_back = -run.normalized()
+	_cycle_back = Vector2.ZERO
+	if run.length_squared() < 0.000001:
+		return false
+	var met: PackedVector2Array = ManReach.nearest_pair(self, enemy)
+	if not met.is_empty() and run.dot(met[1] - met[0]) > 0.0:
+		_cycle_back = -run.normalized()
 	return false
 
 
@@ -12288,6 +12298,10 @@ func _rout() -> void:
 	_reform_on_arrival = false
 	_engage_turn_target = Vector2.ZERO # cancel any engage re-face turn
 	_engage_turn_enemy = null
+	# A cycle charge's pull-back and the way back it rides on die with the rout: a rallied unit
+	# drives in afresh, noting its way back off its own next run.
+	_cycle_recharging = false
+	_cycle_back = Vector2.ZERO
 	_pin_down_exposure_cd = 0.0        # a rout ends the exposure window instead of freezing it open
 	# The men leave the grid: nothing lays them out or steers them onto it while they run, and
 	# the rally deals the grid afresh from where they stand (_rally). What the grid carried is

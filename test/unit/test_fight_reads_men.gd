@@ -223,6 +223,57 @@ func test_a_foe_met_as_the_riders_come_about_off_a_pull_back_is_ridden_away_from
 	assert_lt(ours.position.y, before.y, "the riders pull back up, away from the foe")
 
 
+func test_a_run_noted_before_the_foe_came_round_behind_is_forgotten() -> void:
+	# The riders noted their way back up while running down on a foe below; the foe is now above
+	# them, and they still run down, away from his men. The way back noted then would lead the next
+	# pull-back up, into the foe: it is forgotten, and the strike pulls back off the man they meet.
+	var ours := _unit(0, AT, AT)
+	ours.is_cavalry = true
+	ours.order_mode = Unit.ORDER_CYCLE_CHARGE
+	var foe := _unit(1, AT + Vector2(0, -600), AT + Vector2(0, -300))
+	ours.target_enemy = foe
+	ManContact.mark([ours, foe])
+	ours._cycle_back = Vector2.UP   # noted off the run down, before the foe came round
+	ours._sim_body_vel[0] = Vector2(0, 50)   # still running down, away from the foe's men
+	assert_false(ours._cycle_charge_tick(foe, false, 0.1), "out of contact: the approach drives on")
+	assert_eq(ours._cycle_back, Vector2.ZERO, "a run away from the foe's men leaves no way back")
+	foe._sim_soldier_pos[0] = ours._sim_soldier_pos[0] + Vector2(0, -(ours.soldier_reach() - 1.0))
+	ManContact.mark([ours, foe])
+	assert_true(ours._cycle_charge_tick(foe, true, 0.1), "the foe rides into them: they strike")
+	assert_true(ours._cycle_recharging, "and turn to the pull-back")
+	assert_almost_eq(ours._cycle_back.x, Vector2.DOWN.x, 0.001, "back off the man they met (x)")
+	assert_almost_eq(ours._cycle_back.y, Vector2.DOWN.y, 0.001, "down, away from the foe (y)")
+
+
+func test_a_rout_forgets_the_cycle_charge_pull_back() -> void:
+	# A rallied cycle-charger drives in afresh: the pull-back and its way back die with the rout.
+	var ours: Unit = Unit.new()   # off the tree, so the rout spawns no shockwave to outlive the test
+	autofree(ours)
+	ours.order_mode = Unit.ORDER_CYCLE_CHARGE
+	ours._cycle_recharging = true
+	ours._cycle_back = Vector2.UP
+	ours._rout()
+	assert_eq(ours.state, Unit.State.ROUTING, "precondition: the unit routs")
+	assert_false(ours._cycle_recharging, "no pull-back carries through the rout")
+	assert_eq(ours._cycle_back, Vector2.ZERO, "nor its way back")
+
+
+func test_a_queued_leg_becoming_current_restarts_the_cycle_charge() -> void:
+	# A queued leg promoted to current restarts the loop as a fresh order does
+	# (Battle._apply_order_cmd): it drives in, noting its way back off its own next run.
+	var ours := _unit(0, AT, AT)
+	ours.order_mode = Unit.ORDER_CYCLE_CHARGE
+	ours.orders = [Order.new_move(AT + Vector2(0, 10)),
+			Order.new_move(AT + Vector2(0, 20), Unit.ORDER_CYCLE_CHARGE)]
+	ours.current_order = ours.orders[0]
+	ours._cycle_recharging = true
+	ours._cycle_back = Vector2.UP
+	ours.retire_current_order()
+	assert_eq(ours.order_mode, Unit.ORDER_CYCLE_CHARGE, "precondition: the leg is a cycle charge")
+	assert_false(ours._cycle_recharging, "the promoted leg drives in")
+	assert_eq(ours._cycle_back, Vector2.ZERO, "and notes its own way back")
+
+
 func test_the_runway_is_the_ground_a_rider_needs_to_reach_his_sprint_from_a_halt() -> void:
 	var rider: Unit = Unit.new()
 	autofree(rider)
