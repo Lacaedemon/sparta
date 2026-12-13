@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/crush-against-rock-1672.json",
+  "caption": "Crush damage (#1672): cavalry drive a small infantry block against a rock wall. Each man is harmed by the force on his own body: a brief shove does little, a sustained heavy load kills (623 N borne without harm; about 15 s at 6227 N; 4 to 6 minutes at 1112 N). In this clip blows still do most of the killing; nobody is pushed into the rock.",
+  "fixed_fps": 30,
+  "max_frames": 450,
+  "fps": 15,
+  "width": 720
+}

@@ -185,6 +185,7 @@ static func resolve(units: Array, delta: float) -> void:
 	var crowd := gather(bodies)
 	settle(crowd, delta)
 	scatter(bodies, crowd, delta)
+	SoldierCrush.harm_all(bodies, delta)
 
 
 ## The distance under which two men of `unit` touch: two bodies' width, or the tightest pitch the

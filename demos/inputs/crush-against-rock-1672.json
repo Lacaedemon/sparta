@@ -1,0 +1,25 @@
+{
+  "_comment": "Crush damage (#1672): a small infantry block holding with a rock wall at its back is charged by cavalry and driven against the rock. Every man is harmed by the load on his own body (SoldierCrush): brief shoves do little, and a sustained load past 623 N kills within the times the crowd-safety record gives. In this clip blows do most of the killing; set against a run of the same script on the commit below this branch, the riders and the pinned foot both lose a little more (cavalry 37 vs 40 and infantry 18 vs 19 at tick 900, local headless runs).",
+  "seed": "16721672",
+  "all_teams_control": true,
+  "map": {
+    "field": [1200, 900],
+    "terrain": [{"rect": [420, 180, 360, 60], "type": "hill", "kind": "block"}]
+  },
+  "scenario": [
+    {"team": 0, "type": "Infantry", "x": 600, "y": 285, "count": 30, "facing": [0, 1]},
+    {"team": 1, "type": "Cavalry", "x": 600, "y": 520, "count": 40, "facing": [0, -1]}
+  ],
+  "camera": [{"tick": 0, "x": 600, "y": 320, "zoom": 2.0}],
+  "steps": [
+    {"tick": 4, "click": [600, 285]},
+    {"tick": 8, "key": "H", "ctrl": true},
+    {"tick": 20, "click": [600, 520]},
+    {"tick": 26, "rmb_click": [600, 285]}
+  ],
+  "state": [60, 480, 720, 900],
+  "expect": [
+    {"tick": 60, "uid": 0, "field": "soldiers", "value": 30},
+    {"tick": 900, "uid": 0, "field": "soldiers_in_block_terrain", "value": 0}
+  ]
+}
