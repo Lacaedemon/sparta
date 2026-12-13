@@ -116,8 +116,9 @@ class Crowd:
 	## Per group: the ground its men may be pushed about on (UnitTargeting.ground_of); a rect with
 	## no area for none.
 	var group_ground: Array[Rect2] = []
-	## Per man: where contact may move him, his ground grown to take in where his own step left him,
-	## so contact never carries him further off it than he went himself. No area for no bound.
+	## Per man: where contact may move him (_lay_fence), his ground grown to take in where he began
+	## the tick and where his own moves left him, so contact never carries him further off it than
+	## he went himself. No area for no bound.
 	var fence: Array[Rect2] = []
 	var bounds := Rect2()
 	## The largest of `radius`.
@@ -147,8 +148,6 @@ class Crowd:
 		holds.append(1 if p_holds else 0)
 		down.append(1 if p_down else 0)
 		compression.append(0.0)
-		var ground: Rect2 = group_ground[p_group] if p_group < group_ground.size() else Rect2()
-		fence.append(ground.expand(p_pos) if ground.has_area() else Rect2())
 		return pos.size() - 1
 
 	## Add a unit's worth of contact rules; returns its group index. `ground` is the ground its men
@@ -285,6 +284,7 @@ static func settle(c: Crowd, delta: float) -> void:
 	var grid := Grid.new(c.pos, total / n)
 	var pairs: PackedInt32Array = _pairs(c, grid, reach, span)
 	_stop_short(c, pairs, delta, grid, widest + 2.0 * longest, longest)
+	_lay_fence(c)
 	var left := PackedFloat32Array()
 	left.resize(n)
 	for i in range(n):
@@ -321,8 +321,8 @@ static func settle(c: Crowd, delta: float) -> void:
 			for i in range(n):
 				if c.pos[i] != grid.points[i]:
 					heat[i] = 1
+		_fence(c, delta, heat)   # before the rock, so the rock's hold is the last word in a pass
 		_rock(c, delta, heat)
-		_fence(c, delta, heat)
 		if heat.find(1) < 0:
 			break   # nothing moved: no pair overlaps any more
 		if _meet_shoved(c, grid, pairs, known, heat, reach, moved) \
@@ -1050,9 +1050,21 @@ static func _rock(c: Crowd, delta: float, heat: PackedByteArray) -> void:
 	SimOps.add(SimOps.TERRAIN_PROJECT, c.pos.size())
 
 
+## Lay each man's `fence` once his own moves are done (his step, and any stop, step-back or
+## sidestep of _stop_short): his group's ground, grown to take in where he began the tick and where
+## he now stands, so the fence never undoes a move of his own.
+static func _lay_fence(c: Crowd) -> void:
+	c.fence.resize(c.pos.size())
+	for i in range(c.pos.size()):
+		var g: int = c.group[i]
+		var ground: Rect2 = c.group_ground[g] if g < c.group_ground.size() else Rect2()
+		c.fence[i] = ground.expand(c.start[i]).expand(c.pos[i]) if ground.has_area() else Rect2()
+
+
 ## Hold every body of `c` inside his `fence`, as _rock holds him off the rock: the edge's reaction
 ## is added to the man's compression and the speed carrying him past it is dropped. Marks each man
-## it moves in `heat`, and looks only at the men `heat` marks as moved this pass.
+## it moves in `heat`, and looks only at the men `heat` marks as moved this pass. (The hold block
+## repeats _rock's; #2087 shares it once the parallel #2053 branches have landed.)
 static func _fence(c: Crowd, delta: float, heat: PackedByteArray) -> void:
 	for i in range(c.pos.size()):
 		var f: Rect2 = c.fence[i]
