@@ -6900,7 +6900,7 @@ func _refresh_explicatio_follow(count: int) -> bool:
 		return false
 	# Where each man is dealt, before anyone is held in his file. Files first, a waiting man is
 	# held on his place in his old file, but the place he crosses to once released is his dealt one,
-	# and the lane rule below reads that (#2104).
+	# and the lane rule below reads that: it is the lane he will walk across.
 	var dealt := PackedVector2Array()
 	if _explicatio_opening == ExplicatioOpening.Reading.FILES_FIRST:
 		dealt = _explicatio_places_by(plan, count)
@@ -6930,7 +6930,7 @@ func _refresh_explicatio_follow(count: int) -> bool:
 ## `crossing` (SoldierFollowSteer.lane_blockers); 1 for every other man. `crossing` is the place
 ## each man is making for: his dealt place (_explicatio_dealt), not the one a files-first hold
 ## keeps him on in his old file while he waits, since once released he crosses to the dealt one
-## (#2104). A read: nothing is kept.
+## and walks across the lanes on the way to it. A read: nothing is kept.
 func _explicatio_lane_rooms(count: int, crossing: PackedVector2Array) -> PackedFloat32Array:
 	var rooms := PackedFloat32Array()
 	rooms.resize(count)
@@ -8099,7 +8099,7 @@ var _explicatio_places: PackedVector2Array = PackedVector2Array()
 var _explicatio_rooms: PackedFloat32Array = PackedFloat32Array()
 # Each man's dealt place this tick (explicatio_dealt_places), read once by
 # _refresh_explicatio_follow: the place the lane rule reads he still has to cross to
-# (_explicatio_lane_rooms, #2104) and his touch is read along (ExplicatioTouch.read_all). Files
+# (_explicatio_lane_rooms) and his touch is read along (ExplicatioTouch.read_all). Files
 # first it differs from _explicatio_places for a man held in his old file; else the two agree.
 var _explicatio_dealt: PackedVector2Array = PackedVector2Array()
 # 1 for a man of an old file not yet opened past him, in the files-first reading

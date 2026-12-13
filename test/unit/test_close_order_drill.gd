@@ -156,8 +156,8 @@ func test_a_countermarch_through_a_close_block_opens_first_or_is_refused() -> vo
 
 
 ## While the block opens out it has no order yet, and the panel names the drill it opens for
-## rather than "Holding position" (#2098); a countermarch reads as the countermarch, variant and
-## maneuver, from the order on.
+## rather than "Holding position", which would tell the player nothing; a countermarch reads as
+## the countermarch, variant and maneuver, from the order on.
 func test_the_panel_names_the_drill_a_block_opens_for() -> void:
 	var u: Unit = await _stage()
 	u.countermarch(Unit.CountermarchVariant.CHORAL)
@@ -177,8 +177,8 @@ func test_the_panel_names_the_drill_a_block_opens_for() -> void:
 
 
 ## The turn-and-unfold combo's widen reads the close-order reading it was ordered with
-## (Order.close_order, #2105): refused, said out loud, the turned block of 140 Spearmen stands on
-## its 16 files at locked shields and does no drill. The player is told when the widen is refused,
+## (Order.close_order), not a default: refused, said out loud, the turned block of 140 Spearmen
+## stands on its 16 files at locked shields and does no drill. The player is told when the widen is refused,
 ## after the turn, not when the order is given: whether the widen is the drill is read off the
 ## turned block.
 func test_a_combo_widen_in_close_order_is_refused_under_refuse() -> void:
@@ -240,7 +240,7 @@ func test_a_combo_widen_in_close_order_opens_first_by_default() -> void:
 ## A lengthening explicatio done from close order (it opens out first) and closed up again after
 ## is undone from close order too: the block opens out first, still holding the files the
 ## explicatio dealt (explicatio_undoable after _begin_opening's deal), and then the duplicatio
-## takes the men back, which ends at the old width (#2105).
+## takes the men back, which ends at the old width rather than undoing a drill it never dealt.
 func test_the_duplicatio_of_a_lengthening_explicatio_closed_up_opens_first() -> void:
 	var u: Unit = await _stage()
 	var files: int = UnitFormation.frontage(u)

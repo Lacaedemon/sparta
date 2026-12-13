@@ -16,7 +16,7 @@ const SPEARMEN := 140
 const DRILL_TICKS := 9600
 ## The block beside the field's hill (Battle.TERRAIN, y 380 to 580), as test_explicatio_drill's
 ## BY_THE_ROCK: at the close pitch its 16 ranks, 135 wu deep, lay all along the hill with the front
-## at y 537.5. In open order 16 ranks stand 4 times as deep, past the hill's end (#2100), so the
+## at y 537.5. In open order 16 ranks stand 4 times as deep, past the hill's end, so the
 ## block beside the hill is ROCK_MEN, 9 files of 4 ranks, 108 wu deep, the most ranks within the
 ## 135 wu, its front rank where it stood: the centre stands 1.5 x 36 wu behind y 537.5.
 const FRONT_ON_THE_HILL_Y := 470.0 + 7.5 * 9.0 - 1.5 * 36.0
@@ -665,8 +665,8 @@ func test_a_waiting_mans_touch_is_read_along_his_dealt_way() -> void:
 
 
 ## A man still waiting in his unopened file stands on his held place there, and once released
-## crosses to the place he is dealt, so the lane rule reads the dealt one (#2104). Through a
-## files-first alternate-rank drill opening inward, whose waiting men's held and dealt places lie
+## crosses to the place he is dealt, so the lane rule reads the dealt one: those are the lanes he
+## walks across. Through a files-first alternate-rank drill opening inward, whose waiting men's held and dealt places lie
 ## either side of other files' lanes, the room the follow plan gives each man (Unit._explicatio_rooms,
 ## from Unit._refresh_explicatio_follow) is on every tick the room the lane rule gives him read off
 ## the dealt places (Unit._explicatio_lane_rooms), and on some tick it is not the room read off

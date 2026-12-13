@@ -111,9 +111,9 @@ func test_a_man_walking_at_a_standing_comrade_stops_short_of_his_body() -> void:
 	assert_almost_eq(closest, TOUCH, 1e-3, "he walks up to the man and stops at his body")
 	assert_almost_eq(stander.pos.x, 30.0, 1e-4, "the man he stopped short of was never pushed")
 	assert_eq(most, 0.0, "a man who stops short of another presses on no one")
-	# A walker stopped short goes around; the man standing holds (Ezra's rules on #2053). The two
-	# here deal no files; a walker behind a man of his own file waits on him instead (#2103,
-	# test_a_man_keeps_behind_the_man_of_his_file_between_him_and_his_place).
+	# A walker stopped short goes around; the man standing holds (the rule of the road). The two
+	# here deal no files; a walker behind a man of his own file waits on him instead, so the file
+	# keeps its order (test_a_man_keeps_behind_the_man_of_his_file_between_him_and_his_place).
 	assert_gt(walker.pos.x, stander.pos.x + TOUCH, "he goes round the man and on past him")
 
 
@@ -132,7 +132,7 @@ func _keeps_behind(at: Array, to: Array, files: Array, groups: Array = [0, 0]) -
 
 ## A walker stopped short of a man of his own file between him and his place waits on him rather
 ## than going round, whichever way the file walks; a man out of his order in it, or of another
-## file, or of a unit that deals no files, goes round as any comrade does (#2103).
+## file, or of a unit that deals no files, goes round as any comrade does: a file keeps its order.
 func test_a_man_keeps_behind_the_man_of_his_file_between_him_and_his_place() -> void:
 	assert_true(_keeps_behind([0.0, 10.0], [25.0, 35.0], [3, 3]),
 			"walking forward, behind the man ahead of him in his file: he waits on him")
@@ -168,7 +168,7 @@ func _held_file(files: Array, to: float, ticks: int) -> Array:
 	return [leader, behind, off]
 
 
-## #2103: a walker stopped short behind a man of his own file whose place is beyond his own waits
+## A walker stopped short behind a man of his own file whose place is beyond his own waits
 ## on him (PushBackLanes._keeps_behind), and the file keeps its order: he never comes up beside
 ## him. A man of the same file whose place is past the leader's is out of his order and goes round
 ## him, as does a man of another file (the controls: the leader held short is in his way); the

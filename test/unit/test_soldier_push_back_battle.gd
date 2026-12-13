@@ -133,7 +133,7 @@ func test_out_of_rank_counts_a_man_level_with_or_past_the_man_ahead() -> void:
 ## every tick. The block halted short: its order is not done, none of its men went past the
 ## friends, and its front rank stands at rest over the last STILL_TICKS. This guards the battle
 ## outcome only: it measured out of rank 0 with PushBackLanes._keeps_behind disabled as well, so
-## it does not pin that rule; the #2103 exception itself is pinned by
+## it does not pin that rule; the keep-behind exception itself is pinned by
 ## test_soldier_push_back.gd's test_a_walker_stopped_short_behind_his_file_leader_waits_on_him.
 func test_a_block_in_open_order_halted_short_keeps_rank_order() -> void:
 	const STILL_TICKS := 60
