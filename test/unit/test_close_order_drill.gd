@@ -210,9 +210,12 @@ func test_a_combo_widen_that_is_not_the_drill_after_the_turn_is_not_said_refused
 	assert_true(u.drill_in_close_order(1), "precondition: its own widen would be the drill")
 	var hud: HudStub = _stub_hud()
 	_battle.enqueue_turn_explicatio([u.uid], 1, REFUSE)
-	for _i in range(TURN_TICKS):
+	# The quarter turn presents 70 files two deep; the widen then deals all 139 men in one rank.
+	for _i in range(4 * TURN_TICKS):
 		await get_tree().physics_frame
-	assert_gt(UnitFormation.frontage(u), 2, "the turn and the widen ran")
+		if UnitFormation.frontage(u) == 139:
+			break
+	assert_eq(UnitFormation.frontage(u), 139, "the turn ran, and the widen after it")
 	assert_eq(hud.messages, [], "nothing was refused, and nothing is said")
 
 

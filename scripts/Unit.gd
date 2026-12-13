@@ -26,9 +26,10 @@ signal order_outcome_reported(report)
 
 ## Emitted when a drill is refused because the block stands in close order and the order's
 ## close-order reading refuses it (CloseOrderDrill.Reading.REFUSE). Carries the sentence that
-## says why (CloseOrderDrill.refusal). Fires where the refusal is decided -- set_frontage for an
-## explicatio or a duplicatio, whether ordered alone or as a combo step after a turn, and
-## countermarch -- so what is said is what the block did.
+## says why (CloseOrderDrill.refusal). Fires where the unit itself decides the refusal:
+## set_frontage, for any explicatio or duplicatio that reaches it (the combo step after a turn
+## does), and countermarch. A B (file-doubling) order is refused before it reaches the unit, in
+## Battle.enqueue_file_double, which says the refusal there. So what is said is what the block did.
 signal close_order_refused(text: String)
 
 enum State { IDLE, MOVING, FIGHTING, ROUTING, DEAD }
@@ -6735,9 +6736,15 @@ func _begin_explicatio(dealt: Dictionary, old_files: int, held_flank: int, drill
 ## (ExplicatioOpening.hold_unopened): the place a man is making for once his file has opened, the
 ## way his files-first readings (_explicatio_seen) and his touch (ExplicatioTouch) are read along.
 func explicatio_dealt_places(count: int) -> PackedVector2Array:
-	var plan: Dictionary = UnitFormation.explicatio_follow_plan(_sim_soldier_file,
+	return _explicatio_places_by(UnitFormation.explicatio_follow_plan(_sim_soldier_file,
 			_sim_soldier_rank, _sim_soldier_role, _explicatio_lane_split, _explicatio_stand_file,
-			file_pitch_wu(), rank_pitch_wu(), _explicatio_inward)
+			file_pitch_wu(), rank_pitch_wu(), _explicatio_inward), count)
+
+
+## Each of the first `count` men's place by the follow plan `plan` (explicatio_follow_plan, or
+## that plan with the files-first hold laid on it), read from where the men stand now
+## (SoldierFollow.places), the whole block making for _explicatio_stand_point.
+func _explicatio_places_by(plan: Dictionary, count: int) -> PackedVector2Array:
 	var points := PackedVector2Array()
 	points.resize(count)
 	points.fill(_explicatio_stand_point)
@@ -6758,10 +6765,12 @@ func explicatio_dealt_places(count: int) -> PackedVector2Array:
 ## his body against rock (ExplicatioSettled.body_in_way), or at rest with his body pressed into
 ## j's, wherever his ground was (ExplicatioSettled.pressed_in_way). No man's drill state is read, and
 ## nothing is written: the last tick is what the advance kept (_advance_explicatio_drill).
-## Each man's place is the dealt one (explicatio_dealt_places).
-func _explicatio_seen(count: int) -> Dictionary:
+## Each man's place is the dealt one: `dealt`, when the caller has read it this tick from the
+## deal it holds, else explicatio_dealt_places.
+func _explicatio_seen(count: int, dealt: PackedVector2Array = PackedVector2Array()) -> Dictionary:
 	var bodies: PackedVector2Array = _sim_soldier_pos.slice(0, count)
-	var own: PackedVector2Array = explicatio_dealt_places(count)
+	var own: PackedVector2Array = dealt if dealt.size() == count \
+			else explicatio_dealt_places(count)
 	var at_rest: PackedByteArray = _explicatio_rest(count)
 	var blocked := PackedByteArray()
 	blocked.resize(count)
@@ -6868,6 +6877,7 @@ func _refresh_explicatio_follow(count: int) -> bool:
 	_explicatio_leaders = PackedInt32Array()
 	_explicatio_places = PackedVector2Array()
 	_explicatio_rooms = PackedFloat32Array()
+	_explicatio_crossing = PackedVector2Array()
 	_explicatio_waiting = PackedByteArray()
 	_explicatio_released_now = PackedByteArray()
 	_explicatio_word_now = PackedByteArray()
@@ -6888,8 +6898,13 @@ func _refresh_explicatio_follow(count: int) -> bool:
 	var leaders: PackedInt32Array = plan["leaders"]
 	if leaders.size() != count:
 		return false
+	# Where each man is dealt, before anyone is held in his file. Files first, a waiting man is
+	# held on his place in his old file, but the place he crosses to once released is his dealt one,
+	# and the lane rule below reads that (#2104).
+	var dealt := PackedVector2Array()
 	if _explicatio_opening == ExplicatioOpening.Reading.FILES_FIRST:
-		var seen: Dictionary = _explicatio_seen(count)
+		dealt = _explicatio_places_by(plan, count)
+		var seen: Dictionary = _explicatio_seen(count, dealt)
 		seen["word"] = _explicatio_word_passed
 		plan = ExplicatioOpening.hold_unopened(plan, _sim_soldier_file, _sim_soldier_rank,
 				_sim_soldier_pos.slice(0, count), _sim_soldier_facing.slice(0, count),
@@ -6900,19 +6915,17 @@ func _refresh_explicatio_follow(count: int) -> bool:
 		_explicatio_waiting = plan["waiting"]
 		_explicatio_released_now = plan["released"]
 		_explicatio_word_now = plan.get("word_passed", PackedByteArray())
-	var points := PackedVector2Array()
-	points.resize(count)
-	points.fill(_explicatio_stand_point)
 	_explicatio_leaders = leaders
 	var bodies: PackedVector2Array = _sim_soldier_pos.slice(0, count)
-	_explicatio_places = SoldierFollow.places(bodies, _sim_soldier_facing.slice(0, count),
-			leaders, plan["offsets"], points, plan["guides"])
+	_explicatio_places = _explicatio_places_by(plan, count)
 	_explicatio_rooms.resize(count)
 	_explicatio_rooms.fill(1.0)
 	var clear: float = explicatio_lane_clear()
 	var reach: float = maxf(rank_pitch_wu(), clear)
 	var cells: Dictionary = _explicatio_cells(bodies, reach)
-	var crossing: PackedVector2Array = _explicatio_lane_places(count)
+	# The place each man still has to cross a lane to: his dealt one (above) files first, else the
+	# follow plan's, which is then the same.
+	_explicatio_crossing = dealt if dealt.size() == count else _explicatio_places
 	# The block's men across its front: a man still to cross a lane may stand anywhere across it
 	# (SoldierFollowSteer.lane_blockers, read with the places they are making for).
 	var right: Vector2 = SoldierFollow.right_of(facing.normalized())
@@ -6933,22 +6946,10 @@ func _refresh_explicatio_follow(count: int) -> bool:
 				soldier_body_radius(), span)
 		var lane: PackedInt32Array = SoldierFollowSteer.lane_blockers(bodies[i],
 				_sim_soldier_facing[i], _explicatio_places[i], bodies, near, _sim_soldier_file, f,
-				clear, rank_pitch_wu(), soldier_body_radius(), crossing)
+				clear, rank_pitch_wu(), soldier_body_radius(), _explicatio_crossing)
 		if not lane.is_empty():
 			_explicatio_rooms[i] = 0.0
 	return true
-
-
-## The place each of the first `count` men is making for, as the lane rule reads whether he still
-## has to cross a lane (SoldierFollowSteer.lane_blockers): the place he is dealt
-## (explicatio_dealt_places), not the one a files-first hold keeps him on in his old file while he
-## waits (ExplicatioOpening.hold_unopened), since once released he crosses to the dealt one. With
-## no files-first hold, the two are the same, and the follow plan's places (_explicatio_places)
-## are read.
-func _explicatio_lane_places(count: int) -> PackedVector2Array:
-	if _explicatio_opening == ExplicatioOpening.Reading.FILES_FIRST:
-		return explicatio_dealt_places(count)
-	return _explicatio_places
 
 
 ## _refresh_explicatio_follow for the explicatio in reverse (_begin_duplicatio): every man follows
@@ -7471,6 +7472,7 @@ func _end_explicatio_drill() -> void:
 	_duplicatio_march = DuplicatioMarch.Reading.WALK   # a man still turned turns on to his front
 	_explicatio_places = PackedVector2Array()
 	_explicatio_rooms = PackedFloat32Array()
+	_explicatio_crossing = PackedVector2Array()
 	_explicatio_waiting = PackedByteArray()
 	_explicatio_released = PackedByteArray()
 	_explicatio_start = PackedVector2Array()
@@ -8082,6 +8084,10 @@ var _explicatio_following: PackedByteArray = PackedByteArray()
 var _explicatio_leaders: PackedInt32Array = PackedInt32Array()
 var _explicatio_places: PackedVector2Array = PackedVector2Array()
 var _explicatio_rooms: PackedFloat32Array = PackedFloat32Array()
+# The place each man is making for as the lane rule read it this tick, whether he still has to
+# cross a lane (SoldierFollowSteer.lane_blockers): his dealt place files first (#2104), else his
+# place in _explicatio_places.
+var _explicatio_crossing: PackedVector2Array = PackedVector2Array()
 # 1 for a man of an old file not yet opened past him, in the files-first reading
 # (ExplicatioOpening.hold_unopened): he has not yet seen the man ahead of him in it settle
 # (ExplicatioSettled.men) or step out.

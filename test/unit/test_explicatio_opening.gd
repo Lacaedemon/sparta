@@ -665,11 +665,14 @@ func test_a_waiting_mans_touch_is_read_along_his_dealt_way() -> void:
 
 
 ## A man still waiting in his unopened file stands on his held place there, and once released
-## crosses to the place he is dealt, so the lane rule reads the dealt one (#2104,
-## Unit._explicatio_lane_places): a man of an interval coming up a lane whose line runs between
-## the two places, with the waiting man's body on his held place's side of it, finds him still to
-## cross and waits for him; read off the held place he would not. The waiting man and his two
-## places are a live drill's; the lane between them is staged.
+## crosses to the place he is dealt, so the lane rule reads the dealt one (#2104): the places
+## Unit._refresh_explicatio_follow hands SoldierFollowSteer.lane_blockers (Unit._explicatio_crossing)
+## are the dealt ones, not the held ones it follows. And it matters: a man of an interval coming up
+## a lane whose line runs between the two places, with the waiting man's body on his held place's
+## side of it, finds him still to cross and waits for him; read off the held place he would not.
+## The waiting man and his two places are a live drill's. The lane between them is staged: in this
+## drill a waiting man's two places straddle only the lane of his own interval, whose men are of his
+## own file and do not read him (lane_blockers skips a man's own file).
 func test_the_lane_rule_reads_a_waiting_mans_dealt_place() -> void:
 	var u: Unit = await _stage()
 	_battle.enqueue_file_double([u.uid], 1, UnitFormation.Anchor.CENTRE, HALF_FILE, OUTWARD,
@@ -694,7 +697,18 @@ func test_the_lane_rule_reads_a_waiting_mans_dealt_place() -> void:
 		if w >= 0:
 			break
 	assert_gte(w, 0, "precondition: a waiting man whose held place is off his dealt one")
-	assert_eq(u._explicatio_lane_places(n)[w], dealt[w], "the lane rule is fed his dealt place")
+	if w < 0:
+		return
+	# Read the follow plan afresh from where the men stand now, so it and the dealt and held places
+	# below are read off the same bodies (a read; only the advance moves the drill on).
+	u._explicatio_follow_frame = -1
+	assert_true(u._refresh_explicatio_follow(n), "the follow plan is read")
+	dealt = u.explicatio_dealt_places(n)
+	held = u._explicatio_places
+	assert_eq(u._explicatio_waiting[w], 1, "precondition: he still waits")
+	assert_gt(dealt[w].distance_to(held[w]), 2.0 * r, "precondition: off his dealt place")
+	assert_eq(u._explicatio_crossing.size(), n, "the lane rule read a place for every man")
+	assert_eq(u._explicatio_crossing[w], dealt[w], "the lane rule read his dealt place")
 	var across: Vector2 = (dealt[w] - held[w]).normalized()
 	var front: Vector2 = across.orthogonal()
 	var line: Vector2 = (held[w] + dealt[w]) / 2.0   # the lane's line runs between his two places
@@ -707,7 +721,8 @@ func test_the_lane_rule_reads_a_waiting_mans_dealt_place() -> void:
 		return SoldierFollowSteer.lane_blockers(reader, front, line, positions,
 				PackedInt32Array([w]), u._sim_soldier_file, other_file, clear, u.rank_pitch_wu(), r,
 				places)
-	assert_eq(lane.call(dealt), PackedInt32Array([w]), "read off his dealt place, he is still to cross")
+	assert_eq(lane.call(u._explicatio_crossing), PackedInt32Array([w]),
+			"read off the places the lane rule read, he is still to cross")
 	assert_eq(lane.call(held), PackedInt32Array(), "read off his held place he would not be")
 
 

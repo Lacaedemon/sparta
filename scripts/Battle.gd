@@ -1261,7 +1261,10 @@ func _on_unit_order_outcome(report: OrderOutcomeReport) -> void:
 
 ## Say on the HUD why `unit`'s drill was refused in close order (`text`, CloseOrderDrill.refusal),
 ## when the player commands it. Called where the refusal is decided: Unit.close_order_refused,
-## and enqueue_file_double's own refusal.
+## and enqueue_file_double's own refusal. A B order refused there is never queued, so it is not
+## recorded and replay playback does not say it. A countermarch or a combo step is recorded and
+## refused by the unit as playback applies it (_apply_order_cmd), so playback says that refusal
+## again. This is meant: playback says what the units did, and a refused B never reached one.
 func _say_close_order_refusal(text: String, unit: Unit) -> void:
 	if _hud != null and is_player_commanded(unit):
 		_hud.flash_message(text)
