@@ -143,7 +143,8 @@ class Crowd:
 	var rock_n := PackedVector2Array()
 	## Who pressed whom this tick (_part).
 	var presses := SoldierPresses.new()
-	## 1 for each man in a press as contact begins (SoldierPressStop.mark).
+	## 1 for each man in a press as this tick's contact begins (SoldierPressStop.mark): read afresh
+	## every tick from this tick's contacts, never carried over from the last.
 	var in_press := PackedByteArray()
 
 	## Add one man; returns his index.
