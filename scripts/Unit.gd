@@ -6773,6 +6773,12 @@ func _refresh_explicatio_follow(count: int) -> bool:
 	var clear: float = explicatio_lane_clear()
 	var reach: float = maxf(rank_pitch_wu(), clear)
 	var cells: Dictionary = _explicatio_cells(bodies, reach)
+	# The block's men across its front: a man still to cross a lane may stand anywhere across it
+	# (SoldierFollowSteer.lane_blockers, `crossing`).
+	var right: Vector2 = SoldierFollow.right_of(facing.normalized())
+	var span := Vector2(INF, -INF)
+	for j in range(count):
+		span = Vector2(minf(span.x, bodies[j].dot(right)), maxf(span.y, bodies[j].dot(right)))
 	for i in range(count):
 		var f: int = _sim_soldier_file[i]
 		if UnitFormation.explicatio_file_stays(f, _explicatio_lane_split, _explicatio_inward) \
@@ -6784,10 +6790,10 @@ func _refresh_explicatio_follow(count: int) -> bool:
 		var level: Vector2 = _explicatio_places[i] \
 				+ own_front * (bodies[i] - _explicatio_places[i]).dot(own_front)
 		var near: PackedInt32Array = _explicatio_cell_men(cells, bodies[i], level, reach, clear,
-				soldier_body_radius())
+				soldier_body_radius(), span)
 		var lane: PackedInt32Array = SoldierFollowSteer.lane_blockers(bodies[i],
 				_sim_soldier_facing[i], _explicatio_places[i], bodies, near, _sim_soldier_file, f,
-				clear, rank_pitch_wu(), soldier_body_radius())
+				clear, rank_pitch_wu(), soldier_body_radius(), true)
 		if not lane.is_empty():
 			_explicatio_rooms[i] = 0.0
 	return true
@@ -6799,7 +6805,8 @@ func _refresh_explicatio_follow(count: int) -> bool:
 ## as its leader does and no man of it cuts ahead of him into the next file's way. A man steps
 ## across to that line only while nobody of the other part of the block (the men who went up the
 ## intervals, or the men who stayed in the files) stands level with him, within
-## explicatio_lane_clear() along his front, between him and it: until then he heads for the
+## explicatio_lane_clear() along his front, between him and it, nor, for a man who stayed, any man
+## of the intervals ahead of him who has yet to go back past him: until then he heads for the
 ## point of his own line level with his place (_duplicatio_steer), so the men of an interval fall
 ## back down it, and step in behind the man they follow once they are behind him; and the files
 ## close up only once the intervals beside them are empty. When the
@@ -6838,11 +6845,12 @@ func _refresh_duplicatio_follow(count: int) -> bool:
 			heads[i] = int(led.get(_sim_soldier_file[i], -1))
 		fronts = DuplicatioMarch.drill_fronts(fronts, _duplicatio_returning, heads, facing)
 		_duplicatio_fronts = fronts
-		# Faced about, each column marches back with its rear man leading.
-		var march: Dictionary = DuplicatioMarch.march_plan(_sim_soldier_file, _sim_soldier_rank,
-				_duplicatio_returning, plan["leaders"], plan["offsets"], rank_pitch_wu())
-		plan["leaders"] = march["leaders"]
-		plan["offsets"] = march["offsets"]
+	# Each column goes back with its rear man leading, faced about or stepping back facing front:
+	# the man at its head cannot go back through the men of his column behind him.
+	var march: Dictionary = DuplicatioMarch.march_plan(_sim_soldier_file, _sim_soldier_rank,
+			_duplicatio_returning, plan["leaders"], plan["offsets"], rank_pitch_wu())
+	plan["leaders"] = march["leaders"]
+	plan["offsets"] = march["offsets"]
 	var places: PackedVector2Array = SoldierFollow.places(bodies, fronts, plan["leaders"],
 			plan["offsets"], points, plan["guides"])
 	for i in range(count):
@@ -6856,16 +6864,39 @@ func _refresh_duplicatio_follow(count: int) -> bool:
 	_explicatio_rooms.resize(count)
 	_explicatio_rooms.fill(1.0)
 	var clear: float = explicatio_lane_clear()
-	var cells: Dictionary = _explicatio_cells(bodies, maxf(rank_pitch_wu(), clear))
+	var reach: float = maxf(rank_pitch_wu(), clear)
+	var cells: Dictionary = _explicatio_cells(bodies, reach)
+	# The men going back, by the strip of the block's front each stands in, for the men who stay:
+	# a man of the intervals still ahead of one of them, however far, has yet to pass him going
+	# back, and stepping across before he has would close the interval on him.
+	var block_right: Vector2 = SoldierFollow.right_of(facing.normalized())
+	var strips: Dictionary = {}
+	for j in range(count):
+		if _duplicatio_returning[j] == 1:
+			var k: int = floori(bodies[j].dot(block_right) / reach)
+			if not strips.has(k):
+				strips[k] = PackedInt32Array()
+			strips[k].push_back(j)
+	var out_strips: int = ceili((reach * sin(EXPLICATIO_TILT_MAX) + clear) / reach)
 	for i in range(count):
 		var front: Vector2 = fronts[i].normalized()
 		var right: Vector2 = SoldierFollow.right_of(front)
 		var across: float = (places[i] - bodies[i]).dot(right)
 		var blocked: bool = false
-		for j in _explicatio_cell_men(cells, bodies[i], places[i], maxf(rank_pitch_wu(), clear),
-				clear, clear):
-			if _duplicatio_returning[j] == _duplicatio_returning[i] \
-					or absf((bodies[j] - bodies[i]).dot(front)) >= clear:
+		var near: PackedInt32Array = _explicatio_cell_men(cells, bodies[i], places[i], reach,
+				clear, clear)
+		if _duplicatio_returning[i] == 0:
+			near = PackedInt32Array()
+			var lo: float = minf(bodies[i].dot(block_right), places[i].dot(block_right))
+			var hi: float = maxf(bodies[i].dot(block_right), places[i].dot(block_right))
+			for k in range(floori(lo / reach) - out_strips, floori(hi / reach) + out_strips + 1):
+				if strips.has(k):
+					near.append_array(strips[k])
+		for j in near:
+			# Level with him, or, for a man who stays, anywhere ahead of him.
+			var along: float = (bodies[j] - bodies[i]).dot(front)
+			if _duplicatio_returning[j] == _duplicatio_returning[i] or along <= -clear \
+					or (_duplicatio_returning[i] == 1 and along >= clear):
 				continue
 			var a: float = (bodies[j] - bodies[i]).dot(right) * signf(across)
 			if a > 0.0 and a < absf(across) + clear:
@@ -6912,13 +6943,15 @@ func _explicatio_cells(bodies: PackedVector2Array, cell: float) -> Dictionary:
 ## to that of its foremost: a lane corner stands `clear` + d (d his distance off his line)
 ## across his own front, which a turn of up to EXPLICATIO_TILT_MAX carries (`clear` + d)
 ## sin(EXPLICATIO_TILT_MAX) along the block's, behind him past `behind` and ahead past `cell`.
+## `span`, when given (x <= y), widens the cells across to take in everything from x to y across
+## the block's front as well: the whole block, for the men whose way crosses the lane from afar.
 func _explicatio_cell_men(cells: Dictionary, pos: Vector2, place: Vector2, cell: float,
-		clear: float, behind: float) -> PackedInt32Array:
+		clear: float, behind: float, span: Vector2 = Vector2(INF, -INF)) -> PackedInt32Array:
 	var front: Vector2 = facing.normalized()
 	var right: Vector2 = SoldierFollow.right_of(front)
 	var out_cells: int = ceili((cell * sin(EXPLICATIO_TILT_MAX) + clear) / cell)
-	var a0: int = floori(minf(pos.dot(right), place.dot(right)) / cell) - out_cells
-	var a1: int = floori(maxf(pos.dot(right), place.dot(right)) / cell) + out_cells
+	var a0: int = floori(minf(minf(pos.dot(right), place.dot(right)), span.x) / cell) - out_cells
+	var a1: int = floori(maxf(maxf(pos.dot(right), place.dot(right)), span.y) / cell) + out_cells
 	var sway: float = (clear + (place - pos).length()) * sin(EXPLICATIO_TILT_MAX)
 	var l0: int = floori((pos.dot(front) - behind - sway) / cell)
 	var l1: int = floori((pos.dot(front) + cell + sway) / cell)

@@ -208,6 +208,34 @@ func test_a_man_goes_round_a_comrade_across_his_way() -> void:
 	assert_gte(_closest(men), TOUCH - SLACK, "and never into it")
 
 
+## Two comrades stand a body's width either side of a walker's line, out on the field as men of
+## a block do (500 wu from the origin), one of them a hair inside it, within the roundoff of where
+## he stands: their bodies leave him a lane his width. He walks on between them at his pace: his
+## way only grazes them, so he has no speed into either to shed, and sliding along the one is
+## sliding along the other, so he is not wedged. Read at the grazing body, braking for it, or
+## halting as wedged, stood him still between them once a rank, as a column came up an interval
+## in the explicatio.
+func test_a_man_passes_at_his_pace_between_two_comrades_a_body_either_side_of_his_way() -> void:
+	var at := Vector2(500, 300)
+	var hair: float = 0.25 * SoldierPushBack.ROUNDOFF * at.length()
+	var walker := Man.new(at, Vector2(PACE, 0))
+	walker.vel = Vector2(PACE, 0)
+	var left := Man.new(at + Vector2(30, -TOUCH + hair))
+	var right := Man.new(at + Vector2(30, TOUCH))
+	var men := [walker, left, right]
+	var slowest := INF
+	var closest := INF
+	for _t in range(60):
+		_tick(men)
+		slowest = minf(slowest, walker.vel.x)
+		closest = minf(closest, minf(walker.pos.distance_to(left.pos), walker.pos.distance_to(right.pos)))
+	assert_gt(walker.pos.x, at.x + 30.0 + TOUCH, "he is through")
+	assert_almost_eq(slowest, PACE, 1e-3, "at his pace all the way, never braking or halted")
+	assert_gte(closest, TOUCH - 2.0 * hair, "and no nearer either than the lane they leave him")
+	assert_eq(left.pos, at + Vector2(30, -TOUCH + hair), "nobody was pushed")
+	assert_eq(right.pos, at + Vector2(30, TOUCH), "nobody was pushed")
+
+
 func test_a_man_does_not_stop_short_of_a_foe() -> void:
 	var walker := Man.new(Vector2(0, 0), Vector2(30, 0))
 	var foe := Man.new(Vector2(30, 0))

@@ -40,10 +40,19 @@ static func steer_point(pos: Vector2, facing: Vector2, target: Vector2, line_wid
 ## `reach` ahead of him along it. `clear` is what he needs: the lesser of a body's width, so that
 ## two bodies pass side by side without touching, and the file pitch less the distance the men
 ## stand on their places to, as near as the line will ever let them (Unit.explicatio_lane_clear).
-## He comes up only while the lane is empty.
+## He comes up only while the lane is empty. With `crossing`, a man still on the wrong side of the
+## line stands in it too: the files stand in the order of their numbers across the front, each a
+## pitch to the right of the one numbered below it (UnitFormation.explicatio_follow_plan's
+## offsets), so a man of a higher-numbered file standing left of the line, or of a lower-numbered
+## one standing right of it, has still to step across the lane to his place. The interval beside
+## a file is not open until that file has opened past it: bodies do not pass through each other,
+## so a man who came up while a man of the file beside him had still to cross his lane would be
+## met by him there, and the two, the column behind the one and the file behind the other, would
+## wedge each other in.
 static func lane_blockers(pos: Vector2, facing: Vector2, line: Vector2,
 		positions: PackedVector2Array, candidates: PackedInt32Array, files: PackedInt32Array,
-		own_file: int, clear: float, reach: float, behind: float) -> PackedInt32Array:
+		own_file: int, clear: float, reach: float, behind: float,
+		crossing: bool = false) -> PackedInt32Array:
 	var out := PackedInt32Array()
 	var front: Vector2 = facing.normalized()
 	var right: Vector2 = SoldierFollow.right_of(front)
@@ -53,6 +62,7 @@ static func lane_blockers(pos: Vector2, facing: Vector2, line: Vector2,
 		var along: float = (positions[j] - pos).dot(front)
 		if along < -behind or along > reach:
 			continue
-		if absf((positions[j] - line).dot(right)) < clear:
+		var across: float = (positions[j] - line).dot(right)
+		if absf(across) < clear or (crossing and across * float(files[j] - own_file) < 0.0):
 			out.push_back(j)
 	return out

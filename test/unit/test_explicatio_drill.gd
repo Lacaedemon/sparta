@@ -398,8 +398,14 @@ func test_a_centred_explicatio_opens_each_wing_outward() -> void:
 			var u: Unit = units[0]
 			u.formation_slots(u.soldiers)
 			if mirrored:
-				# A standing mirror, and the men re-formed on it, as an about-face leaves them.
+				# A standing mirror, and the men standing on it, as an about-face leaves them: each
+				# man faces about where he stands, so the mirrored slots are where the men stand.
+				# Setting the mirror alone and letting the men walk to it sent every man across
+				# the block through the others, which bodies that never overlap cannot do.
 				u._formation_mirror_x = true
+				var slots: PackedVector2Array = u.soldier_world_slots(u.soldiers)
+				for i in range(slots.size()):
+					u._sim_soldier_pos[i] = slots[i]
 				await _run(DRILL_TICKS)
 			var right := Vector2(-u.facing.y, u.facing.x)
 			var before: Vector2 = _extent(u, right)
@@ -1003,8 +1009,9 @@ func test_a_man_in_his_lane_holds_him_back_for_as_long_as_he_stands_there() -> v
 
 
 ## The cells each man's lane is read from (_explicatio_cells, _explicatio_cell_men) hold every
-## man who stands in it: over a drill, every tenth tick, the room read from the cells matches
-## lane_blockers handed every man of the block, with the men facing the block's way and with each
+## man who stands in it or has still to cross it: over a drill, every tenth tick, the room read
+## from the cells matches lane_blockers handed every man of the block, with the men facing the
+## block's way and with each
 ## man's facing turned a little off it, alternately each way.
 func test_the_cells_hold_every_man_in_a_lane() -> void:
 	for tilt in [0.0, 0.2]:
@@ -1031,7 +1038,7 @@ func test_the_cells_hold_every_man_in_a_lane() -> void:
 				var lane: PackedInt32Array = SoldierFollowSteer.lane_blockers(
 						u._sim_soldier_pos[i], u._sim_soldier_facing[i], u._explicatio_places[i],
 						u._sim_soldier_pos, everyone, u._sim_soldier_file, u._sim_soldier_file[i],
-						u.explicatio_lane_clear(), u.rank_pitch_wu(), u.soldier_body_radius())
+						u.explicatio_lane_clear(), u.rank_pitch_wu(), u.soldier_body_radius(), true)
 				checked += 1
 				if not lane.is_empty():
 					blocked += 1
@@ -1888,6 +1895,26 @@ func test_lane_blockers_are_the_men_in_his_lane() -> void:
 	assert_eq(out, PackedInt32Array([7]), "shield wall: only the man 5 off, inside its clearance")
 	assert_eq(SoldierFollowSteer.lane_blockers(men[0], f, line, men, PackedInt32Array([2, 3]),
 			files, 0, 9.0, 9.0, 4.5), PackedInt32Array([2]), "only the candidates he is handed")
+
+
+## Read with `crossing`, a man of another file still on the wrong side of the line stands in the
+## lane too, however far off it: files stand in the order of their numbers left to right, so a man
+## of a higher file left of the line, or of a lower one right of it, has still to cross it. Facing
+## south, the right is -x. File 2 men 27 wu to the left (x = +27) and 18 to the left (x = +18),
+## and a file -1 man 20 to the right (x = -20), must cross; a file 2 man 27 to the right (x = -27)
+## and a file -1 man 27 to the left (x = +27) stand where they will stay, and a crossing man 20
+## ahead is out of reach.
+func test_a_man_still_to_cross_his_lane_stands_in_it() -> void:
+	var f := Vector2(0, 1)
+	var line := Vector2(0, 40)
+	var men := PackedVector2Array([Vector2(0, 0), Vector2(27, 5), Vector2(18, -3),
+			Vector2(-20, 6), Vector2(-27, 5), Vector2(27, 4), Vector2(27, 20)])
+	var files := PackedInt32Array([0, 2, 2, -1, 2, -1, 2])
+	var all := PackedInt32Array(range(men.size()))
+	assert_eq(SoldierFollowSteer.lane_blockers(men[0], f, line, men, all, files, 0, 8.0, 9.0, 4.5,
+			true), PackedInt32Array([1, 2, 3]), "the men still to cross, within reach")
+	assert_eq(SoldierFollowSteer.lane_blockers(men[0], f, line, men, all, files, 0, 8.0, 9.0, 4.5),
+			PackedInt32Array(), "without `crossing`, only men within the clearance")
 
 
 ## Of the files that stay and have a leader, the guide's is the nearest the file that stood, the

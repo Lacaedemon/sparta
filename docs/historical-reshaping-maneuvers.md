@@ -187,6 +187,8 @@ When the files open, against when the men step into the intervals (`ExplicatioOp
 
 - **`together`** (the default, the sim's own inference).
   The files open out sideways while the men who change file step out and come up the intervals.
+  A man comes up his interval only where it has opened: no man of another file stands in his lane ahead of him, and none still has to step across it to reach his place.
+  Bodies do not pass through each other, so a file still opening across an interval keeps the column out of it until the file has passed.
 
 - **`files_first`** (also the sim's inference).
   Each old file opens out to its distance as a whole, every man keeping his place in it behind the man ahead of him,

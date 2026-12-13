@@ -54,7 +54,8 @@ static func drill_fronts(facings: PackedVector2Array, returning: PackedByteArray
 	return out
 
 
-## Whom each man who went up an interval follows as his column marches back faced about: the plan
+## Whom each man who went up an interval follows as his column goes back, under either reading,
+## since its head cannot go back through the men of his column behind him: the plan
 ## `leaders` and `offsets` (DuplicatioDrill.follow_plan, (right, behind) in his drill front's
 ## frame) with his entries changed, returned as {"leaders", "offsets"}. The column's rear man
 ## leads. A man with a man of his column to stand right behind him (his file's rank + 1,
