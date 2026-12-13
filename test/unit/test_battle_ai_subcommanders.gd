@@ -89,7 +89,7 @@ func _team1_units(battle: Node) -> Array:
 ## ward has not closed the distance and engaged by that tick, that one opening is missed,
 ## and the directive can only fire much later, once combat morale happens to push the ward's
 ## foe into ROUTING and frees the ally again. That last step is a combat race, and it was the
-## entire source of this test's flakiness: with the foe spawned a march away (y=480) the fire
+## entire source of this test's flakiness: with the ward's foe spawned a march away (y=480) the fire
 ## tick ranged over 301, 361, 481, 541, 601, 661 and 781 across seeds 1..30. The loop below
 ## polls one tick past its bound (it tests current_tick() BEFORE the await), so a 600-tick
 ## window really admits a fire at 601, and 4 of those 30 draws -- the three at 661 and the one
