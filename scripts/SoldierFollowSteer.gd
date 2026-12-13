@@ -33,6 +33,37 @@ static func steer_point(pos: Vector2, facing: Vector2, target: Vector2, line_wid
 	return pos + right * across + front * along * minf(on_line, share)
 
 
+## One tick of a following man's velocity `vel` toward `desired`, the change bounded by `accel`
+## (world units/s^2) as anywhere. While he sheds speed across his front (`right`) and only speeds
+## up along it, the change goes across first, then along it with what is left. steer_point's
+## arrival term asks him for a speed across his front he can shed in his own distance to his
+## place's line (sqrt(2 a d) or less), but only if he spends his acceleration on it. Moving his
+## whole velocity straight toward `desired` splits the change between the two, and the step
+## forward he asks for as he nears his line is far larger than the step across he still has to
+## shed, so it would take most of his acceleration and carry him on past his line toward the next
+## file's lane. Otherwise the change goes straight toward `desired`, split between the two: while
+## he gathers speed across nothing is carrying him past his line, and when he must slow along his
+## front as well (he nears his place along it, or a man of another file has come into his lane),
+## both are stops, so neither waits on the other.
+static func step_onto_line(vel: Vector2, desired: Vector2, right: Vector2, accel: float,
+		delta: float) -> Vector2:
+	var budget: float = maxf(0.0, accel * delta)
+	var side: Vector2 = right.normalized()
+	if side == Vector2.ZERO:
+		return vel.move_toward(desired, budget)
+	var front: Vector2 = Vector2(side.y, -side.x)   # right_of(front) == side
+	var across: float = vel.dot(side)
+	var along: float = vel.dot(front)
+	if along * (desired.dot(front) - along) < 0.0:
+		return vel.move_toward(desired, budget)   # slowing along his front too
+	if across * (desired.dot(side) - across) >= 0.0:
+		return vel.move_toward(desired, budget)   # not shedding speed across his front
+	var d_across: float = clampf(desired.dot(side) - across, -budget, budget)
+	var left: float = sqrt(maxf(0.0, budget * budget - d_across * d_across))
+	var d_along: float = clampf(desired.dot(front) - along, -left, left)
+	return side * (across + d_across) + front * (along + d_along)
+
+
 ## The men standing in the lane a man at `pos`, facing `facing`, comes up to his place along the
 ## line through `line`: of the men `candidates` (indices into `positions`), those of a file other
 ## than `own_file` (`files`, index-aligned with `positions`; his own file follows him in column)
@@ -40,11 +71,25 @@ static func steer_point(pos: Vector2, facing: Vector2, target: Vector2, line_wid
 ## `reach` ahead of him along it. `clear` is what he needs: the lesser of a body's width, so that
 ## two bodies pass side by side without touching, and the file pitch less the distance the men
 ## stand on their places to, as near as the line will ever let them (Unit.explicatio_lane_clear).
-## He comes up only while the lane is empty.
+## He comes up only while the lane is empty. With `places` (each man's own place, index-aligned
+## with `positions`), a man still on the wrong side of the line stands in it too: one whose body
+## stands on the other side of the line, across this man's front, from his own place has still to
+## step across the lane to it. Which side is read from where the two stand and the man's own
+## facing, never from file numbers, so a block whose files are numbered right to left (a mirror)
+## reads the same. The interval beside a file is not open until that file has opened past it:
+## bodies do not pass through each other, so a man who came up while a man of the file beside him
+## had still to cross his lane would be met by him there, and the two, the column behind the one
+## and the file behind the other, would wedge each other in.
 static func lane_blockers(pos: Vector2, facing: Vector2, line: Vector2,
 		positions: PackedVector2Array, candidates: PackedInt32Array, files: PackedInt32Array,
-		own_file: int, clear: float, reach: float, behind: float) -> PackedInt32Array:
+		own_file: int, clear: float, reach: float, behind: float,
+		places: PackedVector2Array = PackedVector2Array()) -> PackedInt32Array:
+	var crossing: bool = not places.is_empty()
 	var out := PackedInt32Array()
+	if crossing and places.size() != positions.size():
+		push_error("SoldierFollowSteer.lane_blockers: %d places for %d men" % [places.size(),
+				positions.size()])
+		return out
 	var front: Vector2 = facing.normalized()
 	var right: Vector2 = SoldierFollow.right_of(front)
 	for j in candidates:
@@ -53,6 +98,7 @@ static func lane_blockers(pos: Vector2, facing: Vector2, line: Vector2,
 		var along: float = (positions[j] - pos).dot(front)
 		if along < -behind or along > reach:
 			continue
-		if absf((positions[j] - line).dot(right)) < clear:
+		var across: float = (positions[j] - line).dot(right)
+		if absf(across) < clear or (crossing and across * (places[j] - line).dot(right) < 0.0):
 			out.push_back(j)
 	return out

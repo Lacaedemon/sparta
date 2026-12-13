@@ -141,6 +141,7 @@ func test_reports_file_double_deepen_on_the_exact_tick_only() -> void:
 
 func test_reports_countermarch_during_the_whole_composite() -> void:
 	var u := _make_unit()
+	u.set_formation(Unit.FORMATION_LOOSE)   # open order: the countermarch begins at once
 	u.countermarch(Unit.CountermarchVariant.CHORAL)
 	assert_true(u.is_order_turning(), "sanity: the drill actually armed its about-face phase")
 	assert_eq(u.current_maneuver(), Unit.Maneuver.COUNTERMARCH,
@@ -153,6 +154,7 @@ func test_countermarch_outranks_the_bare_about_face_label() -> void:
 	var reversing := _make_unit(1)
 	reversing.conversio()
 	var countermarching := _make_unit(2)
+	countermarching.set_formation(Unit.FORMATION_LOOSE)   # open order: no opening first
 	countermarching.countermarch(Unit.CountermarchVariant.MACEDONIAN)
 	assert_eq(reversing.current_maneuver(), Unit.Maneuver.CONVERSIO)
 	assert_eq(countermarching.current_maneuver(), Unit.Maneuver.COUNTERMARCH,
@@ -162,6 +164,7 @@ func test_countermarch_outranks_the_bare_about_face_label() -> void:
 func test_countermarch_variant_accessor_reads_the_armed_variant() -> void:
 	var u := _make_unit()
 	assert_eq(u.countermarch_variant(), -1, "no current order: not a countermarch")
+	u.set_formation(Unit.FORMATION_LOOSE)   # open order: the countermarch arms at once
 	u.countermarch(Unit.CountermarchVariant.LACONIAN)
 	assert_eq(u.countermarch_variant(), Unit.CountermarchVariant.LACONIAN)
 

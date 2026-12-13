@@ -39,8 +39,13 @@ class Man:
 	var group: int = 0
 	var down: bool = false
 	var mass: float = MASS
+	## The file of his place in his unit's order (SoldierPushBack.Crowd.file): -1, none dealt.
+	var file: int = -1
 	## The points he walks to in turn, the last his place (none: he walks at `drive`).
 	var goals: Array[Vector2] = []
+	## With no goals, the place he waits to walk to while he stands at `drive` (Vector2.INF: none),
+	## as a man of a file waiting his turn in a drill knows his place before he steps off.
+	var waits_for: Vector2 = Vector2.INF
 
 	func _init(p: Vector2, d: Vector2 = Vector2.ZERO, s: bool = true) -> void:
 		pos = p
@@ -67,10 +72,12 @@ func _tick(men: Array, rocks: Array[Rect2] = [], ground: Rect2 = Rect2()) -> Sol
 			var to: Vector2 = m.goals[0] - m.pos
 			m.drive = to.limit_length(minf(PACE, sqrt(2.0 * ACCEL * to.length())))
 			place = m.goals[m.goals.size() - 1] - m.pos
+		elif m.waits_for.is_finite():
+			place = m.waits_for - m.pos
 		var v: Vector2 = m.vel.move_toward(m.drive, ACCEL * DELTA)
 		var held: bool = not rocks.is_empty() and not PathField.inside_any_rect(m.pos, rocks)
 		c.add(m.pos, m.pos + v * DELTA, v, m.mass, R, m.strength, m.team, m.group, m.stops, held,
-				m.down, PACE, place, ACCEL)
+				m.down, PACE, place, ACCEL, m.file)
 	SoldierPushBack.settle(c, DELTA)
 	for k in range(men.size()):
 		men[k].pos = c.pos[k]
@@ -94,14 +101,88 @@ func test_a_man_walking_at_a_standing_comrade_stops_short_of_his_body() -> void:
 	var men := [walker, stander]
 	var most := 0.0
 	var closest := INF
-	for _t in range(TICKS):
+	# TICKS covers the walk up and the stop (he halts by tick 90); going round adds a step aside
+	# of a body's width from rest and a walk past him, about as long again, so 2 x TICKS (he
+	# clears the man's far side at about tick 240).
+	for _t in range(2 * TICKS):
 		var c := _tick(men)
 		closest = minf(closest, _closest(men))
 		most = maxf(most, maxf(c.compression[0], c.compression[1]))
 	assert_almost_eq(closest, TOUCH, 1e-3, "he walks up to the man and stops at his body")
 	assert_almost_eq(stander.pos.x, 30.0, 1e-4, "the man he stopped short of was never pushed")
 	assert_eq(most, 0.0, "a man who stops short of another presses on no one")
-	assert_almost_eq(walker.vel.x, 0.0, 1e-4, "he stands, not walking on into the man")
+	# A walker stopped short goes around; the man standing holds (Ezra's rules on #2053). The two
+	# here deal no files; a walker behind a man of his own file waits on him instead (#2103,
+	# test_a_man_keeps_behind_the_man_of_his_file_between_him_and_his_place).
+	assert_gt(walker.pos.x, stander.pos.x + TOUCH, "he goes round the man and on past him")
+
+
+## Whether the first of two men at x `at` (y = 0), of files `files`, making for places at x `to`,
+## keeps behind the second rather than going round him (SoldierPushBack._keeps_behind).
+func _keeps_behind(at: Array, to: Array, files: Array, groups: Array = [0, 0]) -> bool:
+	var c := SoldierPushBack.Crowd.new()
+	c.add_group(TOUCH, [])
+	c.add_group(TOUCH, [])
+	for k in range(2):
+		var p := Vector2(at[k], 0)
+		c.add(p, p, Vector2.ZERO, MASS, R, 1.0, 0, groups[k], true, false, false, PACE,
+				Vector2(to[k], 0) - p, ACCEL, files[k])
+	return SoldierPushBack._keeps_behind(c, 0, 1)
+
+
+## A walker stopped short of a man of his own file between him and his place waits on him rather
+## than going round, whichever way the file walks; a man out of his order in it, or of another
+## file, or of a unit that deals no files, goes round as any comrade does (#2103).
+func test_a_man_keeps_behind_the_man_of_his_file_between_him_and_his_place() -> void:
+	assert_true(_keeps_behind([0.0, 10.0], [25.0, 35.0], [3, 3]),
+			"walking forward, behind the man ahead of him in his file: he waits on him")
+	assert_true(_keeps_behind([0.0, -10.0], [-20.0, -30.0], [3, 3]),
+			"stepping back, the rear rank leading: he waits on the man ahead of him in the walk")
+	assert_false(_keeps_behind([0.0, 10.0], [35.0, 25.0], [3, 3]),
+			"his place is past the other man's: out of his order, he passes him")
+	assert_false(_keeps_behind([0.0, 10.0], [25.0, 35.0], [3, 4]),
+			"a man of another file: he goes round him")
+	assert_false(_keeps_behind([0.0, 10.0], [25.0, 35.0], [3, 3], [0, 1]),
+			"a man of another unit with the same file number: he goes round him")
+	assert_false(_keeps_behind([0.0, 10.0], [25.0, 35.0], [-1, -1]),
+			"a unit that deals no files: he goes round him")
+
+
+## A file leader standing at x 30, waiting his turn to step off to his place at x 100, and a man of
+## file `files[1]` walking up on him along the file to his own place at x `to`, as
+## test_a_man_walking_at_a_standing_comrade_stops_short_of_his_body stages two men of no file.
+## Returns the leader (index 0) and the walker (index 1) after `ticks`, and the most the walker
+## came off the file's line.
+func _held_file(files: Array, to: float, ticks: int) -> Array:
+	var leader := Man.new(Vector2(30, 0))
+	leader.file = files[0]
+	leader.waits_for = Vector2(100, 0)
+	var behind := Man.new(Vector2(0, 0))
+	behind.file = files[1]
+	behind.goals = [Vector2(to, 0)]
+	var men := [leader, behind]
+	var off: float = 0.0
+	for _t in range(ticks):
+		_tick(men)
+		off = maxf(off, absf(behind.pos.y))
+	return [leader, behind, off]
+
+
+## #2103: a walker stopped short behind a man of his own file whose place is beyond his own waits
+## on him (SoldierPushBack._keeps_behind), and the file keeps its order: he never comes up beside
+## him. A man of the same file whose place is past the leader's is out of his order and goes round
+## him, as does a man of another file (the controls: the leader held short is in his way); the
+## places, not only where the two stand, decide it.
+func test_a_walker_stopped_short_behind_his_file_leader_waits_on_him() -> void:
+	var same: Array = _held_file([3, 3], 70.0, 2 * TICKS)
+	var past: Array = _held_file([3, 3], 130.0, 2 * TICKS)
+	var other: Array = _held_file([3, 4], 70.0, 2 * TICKS)
+	for run: Array in [same, past, other]:
+		gut.p("leader %s, walker %s, off %.2f" % [run[0].pos, run[1].pos, run[2]])
+	assert_gt(other[2], R, "control: a man of another file stopped short of him goes round him")
+	assert_gt(past[2], R, "control: his place past the leader's, he goes round him")
+	assert_lt(same[2], R, "he waits on his file leader in the file, never going round him")
+	assert_lt(same[1].pos.x, same[0].pos.x - R, "the man behind stays behind his leader")
 
 
 ## A man running flat out sheds speed at no more than his brake, so he needs RUN^2 / (2 ACCEL) wu
@@ -131,12 +212,14 @@ func test_a_runner_blocked_inside_his_stopping_distance_collides() -> void:
 	assert_gt(seen["pressed"][1], 0.0, "and so does the man he runs into")
 
 
-## The same comrade standing beyond the runner's stopping distance: he pulls up short of him.
+## The same comrade standing beyond the runner's stopping distance: he pulls up short of him, and,
+## stopped short, goes round him.
 func test_a_runner_blocked_beyond_his_stopping_distance_stops_short() -> void:
-	var seen := _run_at(1.5 * RUN * RUN / (2.0 * ACCEL))
+	var gap: float = 1.5 * RUN * RUN / (2.0 * ACCEL)
+	var seen := _run_at(gap)
 	assert_almost_eq(seen["closest"], TOUCH, 1e-3, "he pulls up at the man's body")
 	assert_eq(seen["pressed"], [0.0, 0.0], "pressing on no one")
-	assert_almost_eq(seen["runner"].vel.x, 0.0, 1e-4, "and stands")
+	assert_gt(seen["runner"].pos.x, 2.0 * TOUCH + gap, "and goes round him and on past")
 
 
 ## A body stops against a body: a man driven into another (he does not stop short) is held off
@@ -208,6 +291,38 @@ func test_a_man_goes_round_a_comrade_across_his_way() -> void:
 		_tick(men)
 	assert_gt(walker.pos.y, 10.0, "he slides along the man's body instead of standing stuck")
 	assert_gte(_closest(men), TOUCH - SLACK, "and never into it")
+
+
+## Two comrades stand a body's width either side of a walker's line, out on the field as men of
+## a block do (500 wu from the origin), one of them a hair inside it, within the roundoff of where
+## he stands: their bodies leave him a lane his width. He walks on between them at his pace: his
+## way only grazes them, so he has no speed into either to shed, and sliding along the one is
+## sliding along the other, so he is not wedged. Read at the grazing body, braking for it, or
+## halting as wedged, stood him still between them once a rank, as a column came up an interval
+## in the explicatio.
+func test_a_man_passes_at_his_pace_between_two_comrades_a_body_either_side_of_his_way() -> void:
+	var at := Vector2(500, 300)
+	var hair: float = 0.25 * SoldierPushBack.ROUNDOFF * at.length()
+	var walker := Man.new(at, Vector2(PACE, 0))
+	walker.vel = Vector2(PACE, 0)
+	var left := Man.new(at + Vector2(30, -TOUCH + hair))
+	var right := Man.new(at + Vector2(30, TOUCH))
+	var men := [walker, left, right]
+	var slowest := INF
+	var closest := INF
+	for _t in range(60):
+		_tick(men)
+		slowest = minf(slowest, walker.vel.x)
+		closest = minf(closest, minf(walker.pos.distance_to(left.pos), walker.pos.distance_to(right.pos)))
+	assert_gt(walker.pos.x, at.x + 30.0 + TOUCH, "he is through")
+	assert_almost_eq(slowest, PACE, 1e-3, "at his pace all the way, never braking or halted")
+	# Bodies are stored as 32-bit floats. The walker's y (300) is exact; the left man's placed y
+	# rounds by up to half an ulp of it, which is all the lane can lose.
+	var half_ulp: float = 0.5 * pow(2.0, floorf(log(absf(left.pos.y)) / log(2.0)) - 23.0)
+	assert_gte(closest, TOUCH - hair - half_ulp,
+			"and no nearer either than the lane they leave him")
+	assert_eq(left.pos, at + Vector2(30, -TOUCH + hair), "nobody was pushed")
+	assert_eq(right.pos, at + Vector2(30, TOUCH), "nobody was pushed")
 
 
 func test_a_man_does_not_stop_short_of_a_foe() -> void:

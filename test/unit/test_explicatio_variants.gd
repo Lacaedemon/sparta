@@ -13,7 +13,10 @@ extends GutTest
 
 const SPAWN := Vector2(500, 300)
 const SPEARMEN := 140
-const DRILL_TICKS := 1600
+## The drill is done in open order (CloseOrderDrill), so the block stands in it from spawn
+## ("formation" in _stage). Its pitch is 36 wu, 4 x the 9 wu close pitch the old limit of 1600 was
+## set at, and every walk in the drill is a whole number of pitches: 4 x 1600 = 6400.
+const DRILL_TICKS := 6400
 const HALF_FILE := UnitFormation.ExplicatioDrill.HALF_FILE
 const ALTERNATE_RANK := UnitFormation.ExplicatioDrill.ALTERNATE_RANK
 const OUTWARD := UnitFormation.ExplicatioSide.OUTWARD
@@ -40,7 +43,7 @@ func _stage(count: int = SPEARMEN) -> Unit:
 	_battle = load("res://scenes/Battle.tscn").instantiate()
 	_battle.drill_mode = true   # set before add_child so Battle._ready reads it
 	_battle.scenario = [{"team": 0, "type": "Spearmen", "x": SPAWN.x, "y": SPAWN.y,
-			"count": count, "facing": [0, 1]}]
+			"count": count, "facing": [0, 1], "formation": Unit.FORMATION_LOOSE}]
 	add_child(_battle)
 	for _i in range(40):
 		await get_tree().physics_frame
@@ -372,9 +375,9 @@ func test_each_side_deals_its_intervals_on_that_side() -> void:
 
 
 ## The B key deals the readings SelectionManager holds, and the order it records carries them.
+## The block stands in open order, so the same ground closes it into compact.
 func test_the_b_key_deals_the_selection_managers_readings() -> void:
 	var u: Unit = await _stage()
-	u.set_formation(Unit.FORMATION_NORMAL)   # Spearmen stand in close order, with a closer one
 	var sm: Node = _battle.get_node("SelectionManager")
 	assert_eq(sm.explicatio_drill, HALF_FILE, "the half-file drill by default")
 	assert_eq(sm.explicatio_side, OUTWARD, "outward by default")
@@ -387,7 +390,7 @@ func test_the_b_key_deals_the_selection_managers_readings() -> void:
 	assert_true(u.explicatio_drill_active(), "the B key's widen is the drill")
 	assert_eq(u._explicatio_drill, ALTERNATE_RANK, "the drill named")
 	assert_eq(u._explicatio_lane_split, 0, "every interval on the spear side")
-	assert_eq(u.formation_mode, Unit.FORMATION_TIGHT, "on the same ground")
+	assert_eq(u.formation_mode, Unit.FORMATION_NORMAL, "on the same ground")
 	var cmd: Dictionary = _battle._pending_orders.back()
 	assert_eq(cmd["explicatio_side"], SPEAR_SIDE, "the order carries the side")
 	assert_eq(cmd["explicatio_ground"], SAME_GROUND, "and the ground")
@@ -413,7 +416,6 @@ func test_a_same_ground_widen_rides_the_recorded_replay() -> void:
 ## An inward drill under way rides a snapshot, and its widen rides the replay the battle records.
 func test_an_inward_drill_rides_a_snapshot_and_the_recorded_replay() -> void:
 	var u: Unit = await _stage()
-	u.set_formation(Unit.FORMATION_NORMAL)
 	var old_mode: int = Replay.mode
 	Replay.mode = Replay.Mode.RECORD
 	Replay._order_stream.reset()
@@ -436,27 +438,26 @@ func test_an_inward_drill_rides_a_snapshot_and_the_recorded_replay() -> void:
 	assert_false(u._explicatio_inward, "an older snapshot opens outward")
 
 
-## A combo's widen step deals the readings its order names.
+## A combo's widen step deals the readings its order names; from open order the same ground
+## closes the block into compact.
 func test_a_combo_widen_step_deals_its_readings() -> void:
 	var u: Unit = await _stage()
-	u.set_formation(Unit.FORMATION_NORMAL)
 	u._apply_file_double_step(Order.new_file_double(1, ALTERNATE_RANK, SHIELD_SIDE, SAME_GROUND))
 	assert_true(u.explicatio_drill_active(), "the step's widen is the drill")
 	assert_eq(u._explicatio_lane_split, 9, "every interval on the shield side")
-	assert_eq(u.formation_mode, Unit.FORMATION_TIGHT, "on the same ground")
+	assert_eq(u.formation_mode, Unit.FORMATION_NORMAL, "on the same ground")
 
 
-## A combo's widen step on the same ground, for a block with no closer order to take, is
-## skipped quietly, as Battle does not issue the B order to it: no error, and the width stays.
-func test_a_combo_same_ground_step_without_a_closer_order_is_skipped() -> void:
+## A combo's widen step on the same ground from locked shields, the closest order, opens the
+## block first like the B order (CloseOrderDrill), and open order has a closer order to take.
+func test_a_combo_same_ground_step_from_locked_shields_opens_first() -> void:
 	var u: Unit = await _stage()
-	assert_eq(u.formation_mode, Unit.FORMATION_TIGHT, "precondition: Spearmen at locked shields")
+	u.set_formation(Unit.FORMATION_TIGHT)
 	var files: int = UnitFormation.frontage(u)
 	u._apply_file_double_step(Order.new_file_double(1, HALF_FILE, SPEAR_SIDE, SAME_GROUND))
-	assert_eq(UnitFormation.frontage(u), files, "the width stays")
-	assert_false(u.explicatio_drill_active(), "no drill")
-	u._apply_file_double_step(Order.new_file_double(-1, HALF_FILE, SPEAR_SIDE, SAME_GROUND))
-	assert_lt(UnitFormation.frontage(u), files, "a narrowing step ignores the ground")
+	assert_true(u._drill_opening, "the block opens out first")
+	assert_eq(u.formation_mode, Unit.FORMATION_LOOSE, "into open order")
+	assert_eq(UnitFormation.frontage(u), files, "the width waits for the drill")
 
 
 ## On the same ground about the middle OUTWARD and INWARD read as the spear side; held on a flank
@@ -487,9 +488,6 @@ func test_a_same_ground_widen_held_on_a_flank_holds_it() -> void:
 		var side: int = combo[1]
 		var what: String = "held %d side %d" % [held, side]
 		var u: Unit = await _stage()
-		u.set_formation(Unit.FORMATION_NORMAL)
-		for _i in range(DRILL_TICKS):
-			await get_tree().physics_frame
 		var old_pitch: float = u.file_pitch_wu()
 		var right: Vector2 = _right(u)
 		var before: Vector2 = _extent(u, right)
@@ -534,15 +532,15 @@ func test_an_inward_widen_held_on_a_flank_is_the_outward_one() -> void:
 
 
 ## On the same ground the line keeps its length: the files double at half the pitch, the block
-## closing one order (compact into locked shields, open into compact), the file leaders who stay
-## keep their ground across the front, and the flanks stand where they stood but for the one file
-## that opens beyond the right flank's last file, half an old pitch.
+## closing one order (open into compact; the drill is done in open order, CloseOrderDrill, so it
+## never starts from compact), the file leaders who stay keep their ground across the front, and
+## the flanks stand where they stood but for the one file that opens beyond the right flank's last
+## file, half an old pitch.
 func test_the_same_ground_keeps_the_length_and_closes_the_order() -> void:
-	for combo in [[Unit.FORMATION_NORMAL, HALF_FILE, OUTWARD],
-			[Unit.FORMATION_LOOSE, HALF_FILE, OUTWARD],
-			[Unit.FORMATION_NORMAL, ALTERNATE_RANK, INWARD],
+	for combo in [[Unit.FORMATION_LOOSE, HALF_FILE, OUTWARD],
+			[Unit.FORMATION_LOOSE, ALTERNATE_RANK, INWARD],
 			[Unit.FORMATION_LOOSE, ALTERNATE_RANK, SPEAR_SIDE],
-			[Unit.FORMATION_NORMAL, HALF_FILE, SHIELD_SIDE],
+			[Unit.FORMATION_LOOSE, HALF_FILE, SHIELD_SIDE],
 			[Unit.FORMATION_LOOSE, ALTERNATE_RANK, SHIELD_SIDE]]:
 		var start: int = combo[0]
 		var drill: int = combo[1]
@@ -584,24 +582,6 @@ func test_the_same_ground_keeps_the_length_and_closes_the_order() -> void:
 		assert_lt(drift, quarter,
 			"%s: a file leader moved %.2f wu across the front" % [what, drift])
 		await _free_battle()
-
-
-## A block at locked shields (where Spearmen stand) has no closer order: the B order on the same
-## ground is not issued to it, and a widen on the same ground handed to it directly is refused,
-## said out loud, its width and order left as they were.
-func test_a_block_at_locked_shields_cannot_keep_its_ground() -> void:
-	var u: Unit = await _stage()
-	assert_eq(u.formation_mode, Unit.FORMATION_TIGHT, "precondition: Spearmen at locked shields")
-	var files: int = UnitFormation.frontage(u)
-	_battle.enqueue_file_double([u.uid], 1, CENTRE, HALF_FILE, OUTWARD, SAME_GROUND)
-	assert_eq(UnitFormation.frontage(u), files, "the order is not issued")
-	assert_false(u.explicatio_drill_active(), "no drill")
-	u.set_frontage(2 * files, 0.0, HALF_FILE, CENTRE, OUTWARD, SAME_GROUND)
-	assert_push_error("needs a closer order", "the refusal is reported")
-	assert_eq(UnitFormation.frontage(u), files, "the width stays")
-	assert_eq(u.formation_mode, Unit.FORMATION_TIGHT, "the order stays")
-	_battle.enqueue_file_double([u.uid], -1, CENTRE, HALF_FILE, OUTWARD, SAME_GROUND)
-	assert_lt(UnitFormation.frontage(u), files, "a narrow ignores the ground and is issued")
 
 
 ## A plain widen that is not a drill keeps its ground by the order it names too, a block on the

@@ -314,6 +314,9 @@ var explicatio_side: int = UnitFormation.ExplicatioSide.OUTWARD
 var explicatio_ground: int = UnitFormation.ExplicatioGround.LENGTHEN
 ## Whether that drill's files open before its men step in (ExplicatioOpening.Reading).
 var explicatio_opening: int = ExplicatioOpening.Reading.TOGETHER
+## What that drill does when the block stands closer than open order (CloseOrderDrill.Reading):
+## opens out first, or is refused, as Unit.set_frontage reads it.
+var close_order: int = CloseOrderDrill.Reading.OPEN_FIRST
 ## The order_mode (Battle.OrderMode) the issuing command carried, for MOVE/ATTACK/SUPPORT.
 var order_mode: int = 0
 ## The gait (Battle.Gait: WALK/JOG/RUN/SPRINT) for MOVE orders. When >= 0, overrides
@@ -522,6 +525,7 @@ func to_dict() -> Dictionary:
 		"explicatio_side": explicatio_side,
 		"explicatio_ground": explicatio_ground,
 		"explicatio_opening": explicatio_opening,
+		"close_order": close_order,
 		"order_mode": order_mode,
 		"gait": gait,
 		"haste": haste,
@@ -577,6 +581,8 @@ static func from_dict(d: Dictionary) -> Order:
 			UnitFormation.ExplicatioGround.LENGTHEN))
 	# Absent in an order saved before the files-first reading: together.
 	o.explicatio_opening = int(d.get("explicatio_opening", ExplicatioOpening.Reading.TOGETHER))
+	# Absent in an order saved before the close-order readings: open then drill.
+	o.close_order = int(d.get("close_order", CloseOrderDrill.Reading.OPEN_FIRST))
 	o.order_mode = int(d.get("order_mode", 0))
 	o.gait = int(d.get("gait", -1))
 	o.haste = bool(d.get("haste", false))
@@ -746,12 +752,14 @@ static func new_frontage(files: int, anchor_offset: float = 0.0) -> Order:
 ## `drill` (UnitFormation.ExplicatioDrill) is the explicatio a widen is dealt as; the
 ## half-file drill unless the order names another. `side` (UnitFormation.ExplicatioSide) and
 ## `ground` (UnitFormation.ExplicatioGround) are its readings, outward and lengthening unless
-## the order names others.
+## the order names others. `close_order` (CloseOrderDrill.Reading) is what the widen does from
+## close order: opens out first unless the order says to refuse.
 static func new_file_double(direction: int,
 		drill: int = UnitFormation.ExplicatioDrill.HALF_FILE,
 		side: int = UnitFormation.ExplicatioSide.OUTWARD,
 		ground: int = UnitFormation.ExplicatioGround.LENGTHEN,
-		opening: int = ExplicatioOpening.Reading.TOGETHER) -> Order:
+		opening: int = ExplicatioOpening.Reading.TOGETHER,
+		close_order: int = CloseOrderDrill.Reading.OPEN_FIRST) -> Order:
 	if direction == 0:
 		push_error("Order.new_file_double: direction must be nonzero (0 has no relative " +
 				"widen/narrow meaning); defaulting to an explicatio. Use new_frontage for " +
@@ -764,6 +772,7 @@ static func new_file_double(direction: int,
 	o.explicatio_side = side
 	o.explicatio_ground = ground
 	o.explicatio_opening = opening
+	o.close_order = close_order
 	return o
 
 

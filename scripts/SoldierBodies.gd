@@ -561,6 +561,10 @@ static func step(unit: Unit, delta: float) -> void:
 			var arm: Vector2 = own_slot - unit.position
 			feed_forward += Vector2(-arm.y, arm.x) * turn_rate
 		var to_slot: Vector2 = Vector2.ZERO
+		# A following man's right, across the front he steers by, while his place lies ahead of
+		# him: he sheds his speed across it first (SoldierFollowSteer.step_onto_line). Zero for
+		# any other man.
+		var follow_right: Vector2 = Vector2.ZERO
 		if not turning:
 			if keeps_i:
 				to_slot = own_slot - unit._sim_soldier_pos[i]   # straight for his place
@@ -568,6 +572,10 @@ static func step(unit: Unit, delta: float) -> void:
 				var man_facing: Vector2 = unit.follow_front(i)
 				to_slot = SoldierFollowSteer.steer_point(unit._sim_soldier_pos[i], man_facing, own_slot,
 						follow_width, unit.follow_room(i)) - unit._sim_soldier_pos[i]
+				# Only a man coming up onto his line steps onto it; one falling back into his place
+				# heads straight for it, as steer_point sends him.
+				if (own_slot - unit._sim_soldier_pos[i]).dot(man_facing) > 0.0:
+					follow_right = SoldierFollow.right_of(man_facing.normalized())
 			else:
 				to_slot = arrival_target(unit, i, own_slot, n, march_frac, straight_march)
 		# Arrival: approach the slot at a speed that decelerates to 0 by the time the body
@@ -635,6 +643,9 @@ static func step(unit: Unit, delta: float) -> void:
 		var new_vel: Vector2
 		if keeps_i and not keeper:
 			new_vel = SoldierKeepingGuide.turn_first(damped_vel, desired_vel, accel_i, delta)
+		elif follow_right != Vector2.ZERO:
+			new_vel = SoldierFollowSteer.step_onto_line(damped_vel, desired_vel, follow_right, accel_i,
+					delta)
 		elif brake_accel <= accel_i:
 			new_vel = damped_vel.move_toward(desired_vel, accel_i * delta)
 		else:

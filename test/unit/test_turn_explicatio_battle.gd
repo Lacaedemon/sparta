@@ -17,11 +17,21 @@ const COLUMN_COUNT := 40
 # The regiment centre couples toward its soldiers' body centroid (SoldierBodies.couple), so
 # a reshape shifts it by the amount the centroid moves as the ranks re-lay-out -- the same
 # one-time settle test_file_doubling_battle.gd bounds at 15 px for a plain explicatio. This
-# combo re-lays a 5x8 column into a 16x3 line, so the far files walk ~135 wu and the settle
-# is correspondingly larger: measured at 24 wu on the demo scenario (state dump, ticks
-# 480-900 identical once every man is on his slot), well under a real "the unit walked off"
-# regression (tens of px and still moving).
-const CENTRE_SETTLE_TOLERANCE_PX := 30.0
+# combo re-lays a 5x8 column into a 16x3 line. In compact order (18 wu) the settle measured
+# 24 wu on the demo scenario and was bounded at 30. Staged in open order (36 wu pitch, twice
+# compact order's) the re-layout spans twice the ground, and the centroid's settle with it, so the
+# bound is 30 * 36 / 18; this test measured 35.9 wu there. A bound of tens of wu no longer tells a
+# centre that walked off from the settle, so the test also holds the centre still once the men
+# are on their slots (CENTRE_STILL_PX below): a centre walking off is still moving.
+const CENTRE_SETTLE_TOLERANCE_PX := 30.0 * 36.0 / 18.0
+# How far the settled centre may move over the last STILL_TICKS: a centre still walking off moves
+# a man's pace, about 45 wu/s, far more than this in a second.
+const CENTRE_STILL_PX := 1.0
+const STILL_TICKS := 60
+# A cap on the wait for the column to open from compact order (18 wu) to open order (36 wu): its
+# far file walks 2 * 18 = 36 wu across and its rear rank 7 * 18 = 126 wu back, at about 45 wu/s,
+# under 3 s, 180 ticks; twice that for the men to slow onto their slots.
+const OPEN_TICKS := 360
 
 var _battle: Node = null
 
@@ -76,6 +86,15 @@ func test_live_dispatched_combo_turns_once_then_unfolds_into_line() -> void:
 		return
 	for _k in range(40):   # let the spawned bodies settle on their slots
 		await get_tree().physics_frame
+	# The explicatio is done in open order (CloseOrderDrill): from the column's compact order its
+	# widen would open the block out first, and this test reads the widen itself. So the column
+	# opens out first, and the combo starts once its men stand on their open-order slots.
+	u.set_formation(Unit.FORMATION_LOOSE)
+	for _k in range(OPEN_TICKS):
+		await get_tree().physics_frame
+		if u._reform_bodies_settled():
+			break
+	assert_true(u._reform_bodies_settled(), "precondition: the column stands in open order")
 	assert_eq(UnitFormation.frontage(u), COLUMN_FILES, "sanity: the column spawned at 5 files")
 	var start_facing: Vector2 = u.facing
 	var start_pos: Vector2 = u.position
@@ -117,12 +136,18 @@ func test_live_dispatched_combo_turns_once_then_unfolds_into_line() -> void:
 	assert_lt(absf(wrapf(u._formation_angle, -PI, PI)), 0.01,
 		"the reshape re-squared the grid to the new heading")
 
-	# Let the bodies ease onto the reshaped slots (the far files walk ~135 wu, settled by
-	# ~420 ticks on the demo scenario), still watching every tick for a jump.
-	for _i in range(420):
+	# Let the bodies ease onto the reshaped slots (the far files walked ~135 wu, settled by
+	# ~420 ticks on the demo scenario at compact order's 18 wu pitch; open order's 36 wu doubles
+	# every way, so 2 * 420), still watching every tick for a jump.
+	var late_pos: Vector2 = u.position
+	for i in range(2 * 420):
+		if i == 2 * 420 - STILL_TICKS:
+			late_pos = u.position   # before the last STILL_TICKS frames
 		await get_tree().physics_frame
 		worst_step = maxf(worst_step, _max_step(prev, u._sim_soldier_pos))
 		prev = u._sim_soldier_pos.duplicate()
+	assert_lt(u.position.distance_to(late_pos), CENTRE_STILL_PX,
+		"the centre stands still once the men are on their slots")
 	assert_lt(worst_step, 6.0,
 		"no body jumps on any tick of a live combo -- they hold through the turn and ease into the line (worst %.3f px)"
 			% worst_step)

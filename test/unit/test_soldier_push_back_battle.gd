@@ -86,6 +86,106 @@ func test_a_block_opened_against_the_rock_face_keeps_every_body_apart() -> void:
 	assert_eq(seen["in_rock"], 0, "and none was pushed into the rock")
 
 
+## Rank order within each file, read off where the men stand (`positions`, with each man's file
+## `files` and rank `ranks`, index-aligned) along the block's front `front`: how many men are not
+## behind the man one rank before them in their own file. A man is behind him while his centre is
+## behind that man's back, a body radius `r` behind his centre; a man who has come up level with
+## him, beside him or past him is not.
+func _out_of_rank(positions: PackedVector2Array, files: PackedInt32Array,
+		ranks: PackedInt32Array, front: Vector2, r: float) -> int:
+	var at := {}   # [file, rank] -> man
+	for i in range(positions.size()):
+		at[Vector2i(files[i], ranks[i])] = i
+	var out: int = 0
+	for key: Vector2i in at:
+		var ahead: Vector2i = key - Vector2i(0, 1)
+		if at.has(ahead) and (positions[at[key]] - positions[at[ahead]]).dot(front) > -r:
+			out += 1
+	return out
+
+
+## The count _out_of_rank gives for `u` as its men stand: every man must have a file and a rank
+## (Unit.soldier_ranks reads the dealt rank, or his depth in array order where none is stored).
+func _unit_out_of_rank(u: Unit) -> int:
+	var n: int = u._sim_soldier_pos.size()
+	assert_eq(u._sim_soldier_file.size(), n, "every man has a file")
+	return _out_of_rank(u._sim_soldier_pos, u._sim_soldier_file.slice(0, n), u.soldier_ranks(n),
+			u.facing.normalized(), u.soldier_body_radius())
+
+
+## The measure itself (the positive control): a file of three in order counts nothing; the man at
+## the rear come up level with the man ahead of him, or past him, counts once.
+func test_out_of_rank_counts_a_man_level_with_or_past_the_man_ahead() -> void:
+	var files := PackedInt32Array([0, 0, 0])
+	var ranks := PackedInt32Array([0, 1, 2])
+	var front := Vector2(0, 1)
+	var in_order := PackedVector2Array([Vector2(0, 20), Vector2(0, 11), Vector2(0, 2)])
+	assert_eq(_out_of_rank(in_order, files, ranks, front, 4.5), 0, "a file in order")
+	var level := PackedVector2Array([Vector2(0, 20), Vector2(0, 11), Vector2(9, 11)])
+	assert_eq(_out_of_rank(level, files, ranks, front, 4.5), 1, "the rear man beside his leader")
+	var past := PackedVector2Array([Vector2(0, 20), Vector2(0, 11), Vector2(0, 30)])
+	assert_eq(_out_of_rank(past, files, ranks, front, 4.5), 1, "the rear man past both")
+
+
+## A block marching in open order halts short of a friendly block standing across its way. Its
+## front rank stops short of the friends' bodies and the ranks behind come up on them; no man comes
+## up level with or past the man ahead of him in his file, so rank order holds in every file on
+## every tick. The block halted short: its order is not done, none of its men went past the
+## friends, and its front rank stands at rest over the last STILL_TICKS. This guards the battle
+## outcome only: it measured out of rank 0 with SoldierPushBack._keeps_behind disabled as well, so
+## it does not pin that rule; the #2103 exception itself is pinned by
+## test_soldier_push_back.gd's test_a_walker_stopped_short_behind_his_file_leader_waits_on_him.
+func test_a_block_in_open_order_halted_short_keeps_rank_order() -> void:
+	const STILL_TICKS := 60
+	const MARCH_TICKS := 900
+	var units: Array[Unit] = await _start([
+		{"team": 0, "type": "Spearmen", "x": 600, "y": 150, "count": 64, "frontage": 8,
+				"facing": [0, 1]},
+		{"team": 0, "type": "Spearmen", "x": 600, "y": 480, "count": 96, "frontage": 48,
+				"facing": [0, 1]}], true, 2103)
+	var u: Unit = units[0]
+	var friends: Unit = units[1]
+	u.set_formation(Unit.FORMATION_LOOSE)
+	for _t in range(1200):
+		await get_tree().physics_frame
+		if u._reform_bodies_settled():
+			break
+	assert_eq(_unit_out_of_rank(u), 0, "precondition: the block stands in rank order")
+	var dest := Vector2(600, 700)
+	_battle.enqueue_order([u.uid], dest, -1)
+	var worst: int = 0
+	var touched: bool = false
+	var reach: float = 2.0 * u.soldier_body_radius() + 0.5
+	var late := PackedVector2Array()
+	for t in range(MARCH_TICKS):
+		if t == MARCH_TICKS - STILL_TICKS:
+			late = u._sim_soldier_pos.duplicate()
+		await get_tree().physics_frame
+		worst = maxi(worst, _unit_out_of_rank(u))
+		for p in u._sim_soldier_pos:
+			for q in friends._sim_soldier_pos:
+				if p.distance_to(q) <= reach:
+					touched = true
+	var ranks: PackedInt32Array = u.soldier_ranks(u.soldiers)
+	var front_moved: float = 0.0
+	var deepest: float = -INF
+	for i in range(u.soldiers):
+		deepest = maxf(deepest, u._sim_soldier_pos[i].y)
+		if ranks[i] == 0:
+			front_moved = maxf(front_moved, u._sim_soldier_pos[i].distance_to(late[i]))
+	var friends_rear: float = INF
+	for q in friends._sim_soldier_pos:
+		friends_rear = minf(friends_rear, q.y)
+	var still: float = SoldierBodies.REST_SPEED * STILL_TICKS / float(Engine.physics_ticks_per_second)
+	gut.p("halted short: out of rank %d, touched %s, front moved %.3f (rest %.3f), deepest %.1f, "
+			% [worst, touched, front_moved, still, deepest] + "friends' rear %.1f" % friends_rear)
+	assert_true(touched, "precondition: its men came up against the friends' bodies")
+	assert_true(u.has_move_target, "precondition: its order is cut short, not done")
+	assert_lt(deepest, friends_rear, "precondition: none of its men went past the friends")
+	assert_lte(front_moved, still, "precondition: its front rank stands halted")
+	assert_eq(worst, 0, "no man came up level with or past the man ahead of him in his file")
+
+
 ## No rock: an enemy block charges a friendly block that stands with a second block close behind
 ## it, and drives it back onto the men behind. Neither block's men go into each other or into
 ## the enemy's, and the men between are pressed with more than one man's strength.

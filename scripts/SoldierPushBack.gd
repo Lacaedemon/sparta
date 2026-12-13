@@ -114,6 +114,9 @@ class Crowd:
 	## The most speed (wu/s^2) he can shed pulling up (Unit.pull_up_accel): INF for a
 	## man who can always pull up short.
 	var brake := PackedFloat32Array()
+	## The file of his own place in his unit's order (Unit._sim_soldier_file): -1 for a man whose
+	## unit deals no files.
+	var file := PackedInt32Array()
 	## Per group: the distance two of its men touch at.
 	var group_touch := PackedFloat32Array()
 	## Per group: the block rects grown by its men's radius (Array[Rect2]); empty for no rock.
@@ -138,7 +141,8 @@ class Crowd:
 	func add(p_start: Vector2, p_pos: Vector2, p_vel: Vector2, p_mass: float, p_radius: float,
 			p_strength: float, p_team: int, p_group: int, p_stops: bool, p_holds: bool,
 			p_down: bool = false, p_pace: float = INF, p_place: Vector2 = Vector2.ZERO,
-			p_brake: float = INF) -> int:
+			p_brake: float = INF, p_file: int = -1) -> int:
+		file.append(p_file)
 		pace.append(p_pace)
 		brake.append(p_brake)
 		place.append(p_place)
@@ -223,6 +227,7 @@ static func gather(bodies: Array[Unit]) -> Crowd:
 		var brake: float = u.pull_up_accel
 		var stops: bool = u.state != Unit.State.ROUTING and not u.is_engaged()
 		var started: int = u._pos_at_step.size()
+		var dealt: bool = u._sim_soldier_file.size() == n
 		for i in range(n):
 			var p: Vector2 = u._sim_soldier_pos[i]
 			var p0: Vector2 = u._pos_at_step[i] if i < started else p   # a man added this tick
@@ -231,7 +236,7 @@ static func gather(bodies: Array[Unit]) -> Crowd:
 			var holds: bool = rock and not PathField.inside_any_rect(p0, drawn)
 			var place: Vector2 = u._sim_to_place[i] if u._sim_to_place.size() == n else Vector2.ZERO
 			c.add(p0, p, v, mass, r, strength, u.team, g, stops, holds, down, u.walk_speed, place,
-					brake)
+					brake, u._sim_soldier_file[i] if dealt else -1)
 	return c
 
 
@@ -588,7 +593,7 @@ static func _stop_short(c: Crowd, pairs: PackedInt32Array, delta: float, grid: G
 				continue
 			# Two men coming at each other get by through the rule of the road (_give_way), not by
 			# sliding along each other: a man stopped short of one holds where he began the tick.
-			var meeting: bool = want[i].dot(want[j]) < 0.0
+			var meeting: bool = _meeting(c, i, j, want)
 			if c.stops[i] == 1 and rush[i] != j and c.step[i] != Vector2.ZERO and _stop(c, i, j):
 				cut[k] = 1
 				fired = true
@@ -602,7 +607,7 @@ static func _stop_short(c: Crowd, pairs: PackedInt32Array, delta: float, grid: G
 					c.pos[j] = c.start[j]
 		if not fired:
 			break
-	_halt_wedged(c, pairs, cut)
+	_halt_wedged(c, pairs, cut, want, rush)
 	var near := pairs.duplicate()   # the pairs, then each man and the comrades ahead and beside him
 	for m in range(c.pos.size()):
 		for o in [ahead[m], beside[m]]:
@@ -642,8 +647,13 @@ static func _brake_for(c: Crowd, delta: float, grid: Grid, longest: float,
 		var d: float = apart.length()
 		if d <= COINCIDENT:
 			continue
+		var t: float = touch(c, m, o)
 		var n: Vector2 = apart / d   # from o toward m
-		var room: float = maxf(0.0, d - touch(c, m, o))
+		var room: float = maxf(0.0, d - t)
+		var meet: float = _brake_meet(c, m, o)
+		if meet >= 0.0:
+			room = meet
+			n = (apart + c.vel[m].normalized() * room) / t
 		var speed: float = -c.vel[m].dot(n) - maxf(0.0, -c.vel[o].dot(n))   # his speed at o
 		if speed <= 0.0:
 			continue
@@ -740,17 +750,34 @@ static func _pull_up(brake: float, delta: float, room: float) -> float:
 	return half + sqrt(half * half + 2.0 * brake * room)
 
 
-## A man of `c` who stopped short of two comrades or more (`cut`) is wedged between them: sliding
-## along one carries him into the other, so no slide is open to him, and he stands where he began
-## the tick, which takes him into no one, and sheds his speed.
-static func _halt_wedged(c: Crowd, pairs: PackedInt32Array, cut: PackedByteArray) -> void:
+## A man of `c` who stopped short of two comrades or more (`cut`) is wedged between them when no
+## slide along them is open to him: after the rounds of stopping short his step still carries him
+## into a comrade he stops short of (one of them, or a third his slide took him into in the last
+## round; never one he is rushing into, `rush`, nor a man down), or what is left of it no longer
+## takes him any way along his own step `want` (the men stand across his way, ahead to either side
+## of him). He then stands where he began the
+## tick, which takes him into no one, and sheds his speed. A man passing between two who stand a
+## body's width either side of his line is not wedged: sliding along the one is sliding along the
+## other, and he goes on between them.
+static func _halt_wedged(c: Crowd, pairs: PackedInt32Array, cut: PackedByteArray,
+		want: PackedVector2Array, rush: PackedInt32Array) -> void:
+	var n: int = c.pos.size()
 	var stopped := PackedInt32Array()   # how many comrades each man stopped short of
-	stopped.resize(c.pos.size())
+	stopped.resize(n)
 	for k in range(0, pairs.size(), 2):
 		stopped[pairs[k]] += cut[k]
 		stopped[pairs[k + 1]] += cut[k + 1]
-	for i in range(c.pos.size()):
-		if stopped[i] >= 2:
+	var into := PackedByteArray()   # 1 for a man his step still carries into a comrade
+	into.resize(n)
+	for k in range(0, pairs.size(), 2):
+		for side in range(2):
+			var i: int = pairs[k + side]
+			var j: int = pairs[k + 1 - side]
+			if stopped[i] >= 2 and c.team[i] == c.team[j] and c.down[i] == 0 and c.down[j] == 0 \
+					and rush[i] != j and _excess(c, i, j) > _roundoff(c, i):
+				into[i] = 1
+	for i in range(n):
+		if stopped[i] >= 2 and (into[i] == 1 or (c.pos[i] - c.start[i]).dot(want[i]) <= 0.0):
 			c.pos[i] = c.start[i]
 			c.vel[i] = Vector2.ZERO
 
@@ -809,7 +836,9 @@ static func _keep_beside(c: Crowd, pairs: PackedInt32Array, want: PackedVector2A
 ## aside, and if he has no room on either side, the other does. When neither heads for the other,
 ## both hold. Stepping aside (_sidestep) is read afresh each tick, so he keeps stepping aside
 ## until he is out of the other's lane; _keep_beside then stops him closing back in until they
-## are past, and he goes on.
+## are past, and he goes on. One exception to going round: a walker stopped short of a man of his
+## own file who stands between him and his place waits on him (_keeps_behind), and that man does
+## not step aside for him either, so the file keeps its order (#2103).
 static func _give_way(c: Crowd, pairs: PackedInt32Array, cut: PackedByteArray,
 		want: PackedVector2Array, delta: float, grid: Grid, look: float,
 		ahead: PackedInt32Array) -> void:
@@ -832,15 +861,18 @@ static func _give_way(c: Crowd, pairs: PackedInt32Array, cut: PackedByteArray,
 		if stepped[i] == 1 or stepped[j] == 1 or c.team[i] != c.team[j] \
 				or c.down[i] == 1 or c.down[j] == 1 or c.stops[i] == 0 or c.stops[j] == 0:
 			continue
-		var blocked: bool = k < pairs.size() and cut[k] == 1 and cut[k + 1] == 1 \
-				and not (stopped[i] == 1 and _gets_on(c, i, want)) \
-				and not (stopped[j] == 1 and _gets_on(c, j, want))
+		# Either man stopped short of the other, and no man who stopped has a free way to slide.
+		var blocked: bool = k < pairs.size() and (cut[k] == 1 or cut[k + 1] == 1) \
+				and not (cut[k] == 1 and stopped[i] == 1 and _gets_on(c, i, want)) \
+				and not (cut[k + 1] == 1 and stopped[j] == 1 and _gets_on(c, j, want))
 		if not blocked and not _in_lane(c, i, j, want):
 			continue
 		var y: int = _yields(c, i, j, want)
 		if y < 0:
 			continue
 		var o: int = j if y == i else i
+		if _keeps_behind(c, y, o):
+			continue
 		if _sidestep(c, grid, look, y, o, want, delta):
 			stepped[y] = 1
 		elif _heads(c, o, y, want) and _sidestep(c, grid, look, o, y, want, delta):
@@ -939,6 +971,52 @@ static func _in_lane(c: Crowd, i: int, j: int, want: PackedVector2Array) -> bool
 	return (apart - travel * along).length() < t
 
 
+## How far man `m` of `c`, going on along his heading (his velocity), goes before his body first
+## meets comrade `o`'s, for _brake_for to brake for his speed into `o` there; -1 when he brakes for
+## `o` as the two stand. The rest of his speed carries him along o's body, as a man who stops
+## short slides along him (_stop), so a man whose way only grazes o's body (passing a man who
+## stands a body's width off his line) need shed little or none of it, and a man coming square at
+## him all of it. Not when they touch already, when his way clears o's body, or when o comes on
+## toward him along his heading: then they are meeting, and he brakes for o as he stands.
+static func _brake_meet(c: Crowd, m: int, o: int) -> float:
+	var apart: Vector2 = c.start[m] - c.start[o]
+	var t: float = touch(c, m, o)
+	var u: Vector2 = c.vel[m].normalized()
+	var across: float = absf(apart.cross(u))
+	if apart.length() <= t or across >= t or c.vel[o].dot(u) < 0.0:
+		return -1.0
+	return maxf(0.0, -apart.dot(u) - sqrt(t * t - across * across))
+
+
+## Whether men `i` and `j` of `c` are coming at each other, so that neither slides along the
+## other (_stop_short): their own steps `want` run against each other, each steps toward the
+## other, and each stands in the other's lane (nearer across his own heading than their bodies'
+## touching distance). A man whose own way already clears the other's body is passing him, and
+## a man crossing the other's way at right angles walks on past his shoulder: each slides along.
+static func _meeting(c: Crowd, i: int, j: int, want: PackedVector2Array) -> bool:
+	var apart: Vector2 = c.start[j] - c.start[i]
+	var t: float = touch(c, i, j)
+	return want[i].dot(want[j]) < 0.0 and want[i].dot(apart) > 0.0 and want[j].dot(apart) < 0.0 \
+			and absf(apart.cross(want[i].normalized())) < t \
+			and absf(apart.cross(want[j].normalized())) < t
+
+
+## Whether man `y` of `c`, who would step aside for comrade `o`, keeps behind him instead: the two
+## stand in one file of one unit (Crowd.file), and their places lie in the order the two men stand
+## (y's place on his own side of o's, read along the line from him to o). A file keeps its order
+## (Asclepiodotus, Tactics 2.6, as SoldierKeepingPlan reads it), so a man waits on the man of his
+## file between him and his place rather than going round him, whichever way the file walks,
+## forward or stepping back. A man out of his order in the file, standing in front of a man whose
+## place is before his (a man of an interval coming back down it past the men who stayed, in the
+## duplicatio), has to pass him to reach his place, and does, as any two comrades do.
+static func _keeps_behind(c: Crowd, y: int, o: int) -> bool:
+	if c.group[y] != c.group[o] or c.file[y] < 0 or c.file[y] != c.file[o]:
+		return false
+	var toward: Vector2 = c.start[o] - c.start[y]
+	var places: Vector2 = (c.start[y] + c.place[y]) - (c.start[o] + c.place[o])
+	return places.dot(toward) < 0.0
+
+
 ## Whether man `i` of `c` heads for `j`: his own step `want[i]` has some part toward him.
 static func _heads(c: Crowd, i: int, j: int, want: PackedVector2Array) -> bool:
 	return want[i].dot(c.start[j] - c.start[i]) > 0.0
@@ -969,22 +1047,34 @@ static func _yields(c: Crowd, i: int, j: int, want: PackedVector2Array) -> int:
 	return -1
 
 
-## How much more of his step toward where comrade `j` of `c` stood when the tick began man `i` has
-## taken than _stop allows him (none: zero or less).
+## The line from where comrade `j` of `c` stood when the tick began toward where man `i`'s step
+## has taken him, as a unit vector: the way _stop holds `i` off `j`. Along the line between where
+## the two stood when the step ends on it.
+static func _stop_normal(c: Crowd, i: int, j: int) -> Vector2:
+	var gap: Vector2 = c.pos[i] - c.start[j]
+	var d: float = gap.length()
+	if d > COINCIDENT:
+		return gap / d
+	return (c.start[i] - c.start[j]).normalized()
+
+
+## How much nearer than _stop allows him man `i`'s step has taken him to where comrade `j` of `c`
+## stood when the tick began (none: zero or less). He may end the step no nearer to it than
+## touching, or than he stood if he stood nearer, less what `j` steps away from him. Read where
+## the step ends, not along the line where they stood: a man passing a body's width beside another
+## comes no nearer to him than touching, however long his step.
 static func _excess(c: Crowd, i: int, j: int) -> float:
-	var apart: Vector2 = c.start[i] - c.start[j]
-	var d: float = apart.length()
-	if d <= COINCIDENT:
+	var d0: float = c.start[i].distance_to(c.start[j])
+	if d0 <= COINCIDENT:
 		return 0.0
-	var n: Vector2 = apart / d   # from j toward i
-	var room: float = maxf(0.0, d - touch(c, i, j))
+	var n: Vector2 = _stop_normal(c, i, j)   # from j toward i
 	var draw: float = maxf(0.0, -c.step[j].dot(n))
-	return -(c.pos[i] - c.start[i]).dot(n) - room - draw
+	return minf(d0, touch(c, i, j)) - draw - c.pos[i].distance_to(c.start[j])
 
 
-## Man `i` stops short of comrade `j`: of his step toward where `j` stood when the tick began he
-## takes no more than the room between their bodies then, plus what `j` steps away from him, and
-## he sheds the speed that would carry him on into `j` beyond the speed `j` draws away at. Returns
+## Man `i` stops short of comrade `j`: he ends his step no nearer to where `j` stood when the tick
+## began than touching (or than he stood, if nearer), plus what `j` steps away from him, and he
+## sheds the speed that would carry him on into `j` beyond the speed `j` draws away at. Returns
 ## whether he stopped short.
 static func _stop(c: Crowd, i: int, j: int) -> bool:
 	if c.stops[i] == 0:
@@ -992,7 +1082,7 @@ static func _stop(c: Crowd, i: int, j: int) -> bool:
 	var excess: float = _excess(c, i, j)
 	if excess <= _roundoff(c, i):
 		return false
-	var n: Vector2 = (c.start[i] - c.start[j]).normalized()   # from j toward i
+	var n: Vector2 = _stop_normal(c, i, j)   # from j toward i
 	c.pos[i] += n * excess
 	var closing: float = -c.vel[i].dot(n) - maxf(0.0, -c.vel[j].dot(n))
 	if closing > 0.0:
