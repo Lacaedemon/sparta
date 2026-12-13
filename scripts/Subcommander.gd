@@ -365,8 +365,7 @@ static func _flank_is_outflanked(flank: Unit, outward: Vector2, all_units: Array
 		# Already at melee-contact distance: the flank unit's own UnitLeader flank-threat
 		# reaction already owns this case (see UnitLeader._flank_threat) -- the
 		# subcommander only reacts to a flank an enemy hasn't closed on yet.
-		# In contact as the flank unit's contact flag reads it (Unit.in_physical_contact): off the
-		# men for a pair with men to read.
+		# In contact off either side's men for a pair with men to read (Unit.in_physical_contact).
 		var contact: float = flank.attack_range + Unit.RADIUS + e.RADIUS
 		if flank.in_physical_contact(e, contact, d * d):
 			continue

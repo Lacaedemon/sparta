@@ -1913,8 +1913,9 @@ var _separation_velocity: Vector2 = Vector2.ZERO
 # _cycle_charge_tick — set on the contact strike, cleared once the unit has opened
 # to CYCLE_CHARGE_STANDOFF. Meaningful only while order_mode == ORDER_CYCLE_CHARGE.
 var _cycle_recharging: bool = false
-# The way the riders came in, as they struck (_riders_back): the line of the pull-back that
-# strike starts, for a pair whose contact is read off the men. Zero before the first strike.
+# The way the riders came in: the reverse of their own run, noted each tick they close on the foe
+# out of contact (_cycle_charge_tick), the line of the pull-back the strike starts, for a pair
+# whose contact is read off the men. Zero until a run is seen (then _riders_back at the strike).
 var _cycle_back: Vector2 = Vector2.ZERO
 # A far-tier router's flight pace (world units/s): a far-tier unit has no men to flee on their
 # own, so its aggregate record runs from its centre at this pace, which builds to flee_speed()
@@ -3380,10 +3381,12 @@ func _reads_pair_off_men(other: Unit) -> bool:
 	return not _no_men_between(other) and not _contact_routed and not other._contact_routed
 
 
-## Whether this unit's men and `other`'s are in contact, as the contact flag reads it
-## (_refresh_enemy_contact), routing or not: for a pair with men to read, exactly when one of its
-## men and one of other's stood in reach of each other as the units began to act (_men_meet),
-## wherever the two regiments' centres stand; for a pair with no men to read (_no_men_between),
+## Whether this unit's men and `other`'s are in contact, routing or not: for a pair with men to
+## read, exactly when one of its men and one of other's stood within the longer of their reaches
+## of each other as the units began to act, on either side's marks (_men_meet), wherever the two
+## regiments' centres stand. A runner who only runs counts here, as he stands in reach, though he
+## sets no mark on the pursuer's own men and so leaves its contact flag (_refresh_enemy_contact)
+## unset; for a pair with no men to read (_no_men_between),
 ## the regiments within `base` plus MeleeFrontLine.contact_extension (`dist_sq` their squared
 ## distance, `ra` this unit's radius in that extension). Unlike in_melee_contact, a routing pair is
 ## read off the men too: this asks whether the men touch or reach, not whether to stand and fight.
@@ -4057,7 +4060,7 @@ func _cycle_charge_tick(enemy: Unit, in_contact: bool, delta: float) -> bool:
 		if _reads_pair_off_men(enemy):
 			# Contact was read off the men (in_melee_contact), so the pull-back is too: the riders
 			# turn about and ride back the way they came in (_cycle_back, read off their own run as
-			# they struck), until open ground of cycle_charge_runway_wu lies between the nearest of
+			# they closed), until open ground of cycle_charge_runway_wu lies between the nearest of
 			# them and the nearest foe man, wherever the two regiments' centres then stand. The
 			# men are read as ManContact.mark filed them as the units began to act
 			# (ManReach.nearest_pair), so no man killed or moved this tick changes it. Not off the
@@ -4110,10 +4113,20 @@ func _cycle_charge_tick(enemy: Unit, in_contact: bool, delta: float) -> bool:
 		# retuned.)
 		if _attack_cd <= 0.0:
 			_attack_cd = melee_attack_interval()
-			_cycle_back = _riders_back()   # the run as it came in, before the strike's knock
+			if _cycle_back == Vector2.ZERO:
+				_cycle_back = _riders_back()   # no run seen: back the way the men face
 			UnitCombat.strike(self, enemy)
 			_cycle_recharging = true
 		return true
+	# Closing on the foe, out of contact: note the line of the riders' own run (their mean body
+	# velocity), the way they will ride back after the strike. Only here: in contact their bodies
+	# are shoved and jostled, a hold through a cooldown included, and that is not the run.
+	var run := Vector2.ZERO
+	for i in range(mini(_sim_body_vel.size(), _sim_soldier_pos.size())):
+		if ManReach.alive(self, i):
+			run += _sim_body_vel[i]
+	if run.length_squared() >= 0.000001:
+		_cycle_back = -run.normalized()
 	return false
 
 
@@ -4126,20 +4139,14 @@ func cycle_charge_runway_wu() -> float:
 	return move_speed * move_speed / (2.0 * maxf(accel, 0.001))
 
 
-## The way this unit's riders came in, read off the men: the reverse of their mean body velocity
-## (_sim_body_vel), the line of their own run; if they stand, the reverse of the way they face;
-## if they have neither, the own back edge.
+## Back the way this unit's riders face, for a strike no run was seen before (_cycle_back): the
+## reverse of their mean facing, else of the regiment's; with neither, the own back edge.
 func _riders_back() -> Vector2:
-	var run := Vector2.ZERO
 	var faced := Vector2.ZERO
-	for i in range(_sim_soldier_pos.size()):
-		if not ManReach.alive(self, i):
-			continue
-		if i < _sim_body_vel.size():
-			run += _sim_body_vel[i]
-		if i < _sim_soldier_facing.size():
+	for i in range(mini(_sim_soldier_facing.size(), _sim_soldier_pos.size())):
+		if ManReach.alive(self, i):
 			faced += _sim_soldier_facing[i]
-	for v: Vector2 in [run, faced, facing]:
+	for v: Vector2 in [faced, facing]:
 		if v.length_squared() >= 0.000001:
 			return -v.normalized()
 	return Vector2.UP if team == 0 else Vector2.DOWN
@@ -4303,8 +4310,8 @@ func _pursuit_stance() -> bool:
 ## command a step through a body that is already in physical contact. Returns
 ## Vector2.ZERO when `dir` is fully into contact. `dir` is a unit vector;
 ## the leftover's length is the remaining (tangential) fraction, 0..1.
-## An enemy is in contact as the contact flag that gates this reads it (in_physical_contact): off
-## the men for a pair with men to read, wherever the centres stand; else between the regiments
+## An enemy is in contact by in_physical_contact: off either side's men for a pair with men to
+## read, wherever the centres stand; else between the regiments
 ## (`maxf` of both reaches + both RADII + MeleeFrontLine.contact_extension). The step is the
 ## regiment's, so it yields along the gap between the two blocks (MeleeFrontLine.toward).
 func _yield_step_away_from_contact(dir: Vector2) -> Vector2:

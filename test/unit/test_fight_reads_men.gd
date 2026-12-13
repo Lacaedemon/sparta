@@ -166,16 +166,23 @@ func test_a_cycle_charge_pulls_back_the_way_the_riders_came_not_off_the_foes_cen
 	var ours := _unit(0, AT, AT + Vector2(0, 190))
 	var foe := _unit(1, AT + Vector2(0, 400), AT + Vector2(0, 190 + ours.soldier_reach() - 1.0))
 	ours.is_cavalry = true
-	ours._sim_body_vel[0] = Vector2(60, 60)
 	ours.order_mode = Unit.ORDER_CYCLE_CHARGE
 	ours.target_enemy = foe
 	ManContact.mark([ours, foe])
-	assert_true(ours._cycle_charge_tick(foe, true, 0.1), "control: in contact, the riders strike")
+	ours._sim_body_vel[0] = Vector2(60, 60)   # closing on the foe, out of contact
+	assert_false(ours._cycle_charge_tick(foe, false, 0.1), "closing: the approach drives on")
+	# In contact, the strike held by the cooldown: the bodies shoved back into the foe's ranks.
+	ours._sim_body_vel[0] = Vector2(20, 5)
+	ours._attack_cd = 0.5
+	assert_true(ours._cycle_charge_tick(foe, true, 0.1), "in contact: held, fighting")
+	assert_false(ours._cycle_recharging, "no strike yet, no pull-back")
+	ours._attack_cd = 0.0
+	assert_true(ours._cycle_charge_tick(foe, true, 0.1), "the cooldown clears: the riders strike")
 	assert_true(ours._cycle_recharging, "and turn to the pull-back")
 	assert_almost_eq(ours._cycle_back, Vector2(-1, -1).normalized(), Vector2(0.001, 0.001),
-			"read off the riders' own run as they struck")
+			"along the run they closed on, not the shove of the hold")
 	var before: Vector2 = ours.position
-	ours._sim_body_vel[0] = Vector2.ZERO   # the run spent: the line was taken at the strike
+	ours._sim_body_vel[0] = Vector2.ZERO
 	_recharge(ours, foe)
 	var moved: Vector2 = ours.position - before
 	assert_lt(moved.y, 0.0, "away from the foe")

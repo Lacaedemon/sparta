@@ -16,7 +16,7 @@ func _pair(in_reach: bool, apart: float = 600.0, ahead: float = 300.0) -> Array[
 	var gap: float = ours.soldier_reach() - 1.0 if in_reach else ours.soldier_reach() + 200.0
 	var foe := _unit(1, at + Vector2(0, apart), at + Vector2(0, ahead + gap))
 	ManContact.mark([ours, foe])
-	assert_eq(ours._men_meet(foe), in_reach, "precondition: the men meet exactly when laid in reach")
+	assert_eq(ours._men_meet(foe), in_reach, "precondition: the men meet exactly when in reach")
 	return [ours, foe]
 
 
