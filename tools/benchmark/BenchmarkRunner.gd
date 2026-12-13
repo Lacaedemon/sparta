@@ -62,6 +62,12 @@ var _series_ops: Dictionary = {}   # bucket name -> PackedInt64Array, one entry 
 var _last_battle_tick: int = -1
 var _stall_count: int = 0
 var _finished: bool = false
+# Spawn-staging check (README, "Spawn staging"): the battle tick at which to count overlapping
+# soldier bodies (-1 = off), the result once taken, and the first tick any unit is fighting.
+var _overlap_tick: int = -1
+var _overlap_min_depth: float = 0.0   # wu: pairs no deeper than this are touching, not overlapping
+var _overlap_result: Dictionary = {}
+var _first_contact_tick: int = -1
 
 
 func _ready() -> void:
@@ -90,6 +96,8 @@ func _ready() -> void:
 	# ordinary benchmark run measures the same sim an ordinary game tick runs.
 	_series_path = OS.get_environment("SPARTA_BENCHMARK_SERIES")
 	_series_label = _env_str("SPARTA_BENCHMARK_LABEL", "run")
+	_overlap_tick = _env_int("SPARTA_BENCHMARK_OVERLAP_TICK", -1)
+	_overlap_min_depth = maxf(_env_float("SPARTA_BENCHMARK_OVERLAP_MIN_DEPTH", 0.0), 0.0)
 	if _series_path != "":
 		SimOps.enabled = true
 		for name in SimOps.BUCKET_NAMES:
@@ -125,6 +133,7 @@ func _on_physics_frame() -> void:
 	var tick: int = _battle.current_tick()
 	_stall_count = (_stall_count + 1) if tick == _last_battle_tick else 0
 	_last_battle_tick = tick
+	_check_spawn_staging(tick)
 
 	# Drain the work counters EVERY frame, warmup included, so each recorded row holds one
 	# tick's work rather than a running total. Returns zeros when counting is off.
@@ -184,7 +193,10 @@ func _finish(early_stop: bool) -> void:
 		"early_stop": early_stop,
 		"stats": stats,
 		"close_tier_soldiers": close_tier,
+		"first_contact_tick": _first_contact_tick,
 	}
+	if not _overlap_result.is_empty():
+		report["spawn_overlap"] = _overlap_result
 	_write_report(report)
 	_write_series()
 
@@ -198,6 +210,62 @@ func _finish(early_stop: bool) -> void:
 	# authoritative success signal. Still return a best-effort nonzero code on an incomplete
 	# run for anything that DOES check it (e.g. a human running the tool directly).
 	get_tree().quit(1 if (early_stop or stats["count"] == 0) else 0)
+
+
+## Spawn-staging instruments: the first battle tick any unit is fighting (the contact the
+## benchmark exists to measure), and, when SPARTA_BENCHMARK_OVERLAP_TICK is set, a count of
+## overlapping soldier bodies at that tick plus each unit's footprint (for laying a scenario out).
+func _check_spawn_staging(tick: int) -> void:
+	var overlap_pending: bool = _overlap_tick >= 0 and _overlap_result.is_empty()
+	if _first_contact_tick >= 0 and not overlap_pending:
+		return   # nothing left to look for; keep the timed ticks free of the unit walk
+	var units: Array = []
+	for group in DemoState.COMBAT_GROUPS:
+		units.append_array(get_tree().get_nodes_in_group(group))
+	if _first_contact_tick < 0:
+		for node in units:
+			var u = node as Unit
+			if u != null and u.state == Unit.State.FIGHTING:
+				_first_contact_tick = tick
+				print("[benchmark] first contact at tick %d" % tick)
+				break
+	if _overlap_tick < 0 or not _overlap_result.is_empty() or tick < _overlap_tick:
+		return
+	var groups: Array = []
+	var footprints: Array = []
+	for node in units:
+		var u = node as Unit
+		if u == null or u.state == Unit.State.DEAD:
+			continue
+		if u.tier != FormationTier.CLOSE:
+			# A far-tier block has no bodies to count; its grid still says how much ground it holds.
+			footprints.append({"unit": u.name, "team": u.team, "soldiers": u.soldiers,
+				"tier": FormationTier.tier_name(u.tier), "files": u.formation_files(u.soldiers),
+				"file_pitch": snappedf(u.file_pitch_wu(), 0.01),
+				"rank_pitch": snappedf(u.rank_pitch_wu(), 0.01), "x": u.position.x, "y": u.position.y})
+			continue
+		groups.append({"team": u.team, "radius": u.soldier_body_radius(), "pos": u._sim_soldier_pos})
+		var bodies: PackedVector2Array = u._sim_soldier_pos
+		# Seed from a body, not the unit origin, so a block's box holds only its own soldiers.
+		var box := Rect2(bodies[0] if not bodies.is_empty() else u.position, Vector2.ZERO)
+		for p in bodies:
+			box = box.expand(p)
+		footprints.append({"unit": u.name, "team": u.team, "soldiers": u.soldiers,
+			"files": u.formation_files(u.soldiers),
+			"file_pitch": snappedf(u.file_pitch_wu(), 0.01),
+			"rank_pitch": snappedf(u.rank_pitch_wu(), 0.01),
+			"x": u.position.x, "y": u.position.y,
+			"x_min": snappedf(box.position.x, 0.1), "x_max": snappedf(box.end.x, 0.1),
+			"y_min": snappedf(box.position.y, 0.1), "y_max": snappedf(box.end.y, 0.1)})
+	_overlap_result = BodyOverlap.count_pairs(groups, _overlap_min_depth)
+	_overlap_result["min_depth"] = _overlap_min_depth
+	_overlap_result["tick"] = tick
+	_overlap_result["units"] = footprints
+	print("[benchmark] overlap at tick %d over %d bodies: foe_pairs=%d (max depth %.2f wu) friend_pairs=%d (max depth %.2f wu)"
+		% [tick, _overlap_result["bodies"], _overlap_result["foe_pairs"], _overlap_result["foe_max_depth"],
+			_overlap_result["friend_pairs"], _overlap_result["friend_max_depth"]])
+	for fp in footprints:
+		print("[benchmark] footprint %s" % JSON.stringify(fp))
 
 
 ## Sum of living soldiers across the formations currently at the close (per-soldier) tier --

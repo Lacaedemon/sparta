@@ -164,8 +164,12 @@ func test_a_pursuing_troop_stands_where_its_riders_are_not_ahead_of_them() -> vo
 	for i in range(2):
 		p._sim_soldier_pos[i] = slots[i] + lag
 	SoldierBodies.couple(p, TICK)
-	assert_almost_eq(p.position, AT + lag, Vector2(0.001, 0.001),
-		"the troop stands where its riders are, read off them this tick")
+	assert_almost_eq(p.position, AT + Vector2(0, Unit.MAX_FOLLOW_SPEED * TICK),
+		Vector2(0.001, 0.001), "with no rider in his place, the troop follows them all, never jumping")
+	for _k in range(240):
+		SoldierBodies.couple(p, TICK)
+	assert_almost_eq(p.position, AT + lag, Vector2(0.01, 0.01),
+		"and comes to stand where its riders are")
 
 
 func test_a_rider_turns_onto_a_new_runner_at_his_pace_rather_than_pulling_up() -> void:

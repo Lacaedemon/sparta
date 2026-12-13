@@ -1,0 +1,4 @@
+{
+  "skip": true,
+  "reason": "Benchmark tooling only: restages the two headless benchmark scenarios and adds a spawn-overlap counter. No game code or scene changes, so there is no gameplay for a recorded battle to show."
+}
