@@ -17,18 +17,16 @@ extends RefCounted
 ## Each tick he loses delta / t(F) of his full health. Recovery once the load comes off is not
 ## modelled: the harm is a wound like any other, and the dead fall through SoldierMelee.reap.
 ##
-## The load on his chest is `chest_share` of his compression, which sums every contact on him: a
-## man held still between two sides is pressed by each with the whole squeeze, so half by default
-## (a man pressed from one side only, holding with his legs, is read at half his load).
-## Compression counts every reaction SoldierPushBack applies, so a man held at the edge of his
-## ground, a felled man held off rock, and a rider (horse and man as one body) are read the same.
-# TODO(#2096): compression in a deep file is inflated by the men's stored velocity, so deep
-# presses kill sooner than these figures say until it drains.
-# TODO(#2097): the hold at the edge of a man's ground is not a wall and should not crush him.
+## His compression (SoldierSqueeze) sums the force of every body contact on him and the rock's:
+## a man held still between two sides is pressed by each with the whole squeeze, so the load on
+## his chest is `chest_share` of it, half by default. A rider's body is horse and man as one, so
+## his chest bears only his own mass's share of what holds them (profile body_mass_kg over mass).
 
 const WorldScaleRef = preload("res://scripts/WorldScale.gd")
 
-## Newtons in one unit of compression: the 80 kg contact-mass baseline times metres per wu.
+## Newtons in one unit of compression. Compression is relative mass times wu/s^2: relative mass 1
+## is 80 kg (SoldierCombat.relative_mass_from_kg) and 1 wu is 1/20 m (WorldScale.M_PER_WU), so one
+## unit is 80 kg * 0.05 m/s^2 = 4 kg m/s^2 = 4 N.
 const NEWTONS_PER_UNIT: float = SoldierCombat.CONTACT_MASS_BASELINE_KG * WorldScaleRef.M_PER_WU
 ## Defaults, from Hopkins et al. (1993) above, and the share of compression on the chest.
 const TOLERABLE_LOAD_N: float = 800.0
@@ -85,10 +83,11 @@ static func harm_all(bodies: Array[Unit], delta: float) -> void:
 		var n: int = u._sim_soldier_hp.size()
 		if u._sim_compression.size() != n:
 			continue
-		var max_health: float = u.combat_profile()["max_health"]
+		var profile: Dictionary = u.combat_profile()
+		var own: float = SoldierCombat.relative_mass_from_kg(profile["body_mass_kg"]) / profile["mass"]
 		var killed: bool = false
 		for i in range(n):
-			var lost: float = harm(u._sim_compression[i], delta, max_health)
+			var lost: float = harm(u._sim_compression[i] * minf(1.0, own), delta, profile["max_health"])
 			if lost > 0.0 and u._sim_soldier_hp[i] > 0.0:
 				u._sim_soldier_hp[i] -= lost
 				killed = killed or u._sim_soldier_hp[i] <= 0.0

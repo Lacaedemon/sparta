@@ -385,8 +385,9 @@ func test_two_blows_along_the_edge_do_not_throw_a_man_off_his_ground() -> void:
 
 ## The work census counts each walk over the pairs once per pair. Two foes standing just touching
 ## (one pair): parting walks it once and stops, as nothing overlaps; the velocity stage walks it
-## to find it touching, once for the enemy collisions (no change, so no second pass), and once for
-## the comrades: 1 + 3 = 4.
+## to find it touching, once for the enemy collisions (no change, so no second pass), and once to
+## stop the men against each other (nothing to trim, so no second pass); the squeeze
+## (SoldierSqueeze) walks it once more to read the force on each man: 1 + 3 + 1 = 5.
 func test_the_census_counts_each_walk_once_per_pair() -> void:
 	var a := Man.new(Vector2.ZERO)
 	var b := Man.new(Vector2(TOUCH, 0))
@@ -398,7 +399,7 @@ func test_the_census_counts_each_walk_once_per_pair() -> void:
 	var counted: int = SimOps.peek(SimOps.CONTACT_PAIR)
 	SimOps.enabled = false
 	SimOps.reset()
-	assert_eq(counted, 4)
+	assert_eq(counted, 5)
 
 
 ## A man running for the edge of his ground himself, touched from behind by a foe running a
