@@ -537,14 +537,7 @@ static func _stop_short(c: Crowd, pairs: PackedInt32Array, delta: float, grid: G
 				continue
 			# Two men coming at each other get by through the rule of the road (_give_way), not by
 			# sliding along each other: a man stopped short of one holds where he began the tick.
-			# Coming at each other: each steps toward the other, and each stands in the other's
-			# lane (nearer across his own heading than their bodies' touching distance). A man
-			# whose own way already clears the other's body is passing him, and slides along him.
-			var apart: Vector2 = c.start[j] - c.start[i]
-			var t: float = touch(c, i, j)
-			var meeting: bool = want[i].dot(apart) > 0.0 and want[j].dot(apart) < 0.0 \
-					and absf(apart.cross(want[i].normalized())) < t \
-					and absf(apart.cross(want[j].normalized())) < t
+			var meeting: bool = _meeting(c, i, j, want)
 			if c.stops[i] == 1 and rush[i] != j and c.step[i] != Vector2.ZERO and _stop(c, i, j):
 				cut[k] = 1
 				fired = true
@@ -601,18 +594,10 @@ static func _brake_for(c: Crowd, delta: float, grid: Grid, longest: float,
 		var t: float = touch(c, m, o)
 		var n: Vector2 = apart / d   # from o toward m
 		var room: float = maxf(0.0, d - t)
-		# Going on along his heading, his body first meets o's `room` further on, where the line
-		# between them is `n`: he brakes for his speed into o there. The rest of his speed carries
-		# him along o's body, as a man who stops short slides along him (_stop), so a man whose way
-		# only grazes o's body (passing a man who stands a body's width off his line) need shed
-		# little or none of it, and a man coming square at him all of it. Not when o comes on
-		# toward him along his heading: then they are meeting, and he brakes for o as he stands.
-		var u: Vector2 = c.vel[m].normalized()
-		var along: float = -apart.dot(u)
-		var across: float = absf(apart.cross(u))
-		if d > t and across < t and c.vel[o].dot(u) >= 0.0:
-			room = maxf(0.0, along - sqrt(t * t - across * across))
-			n = (apart + u * room) / t
+		var meet: float = _brake_meet(c, m, o)
+		if meet >= 0.0:
+			room = meet
+			n = (apart + c.vel[m].normalized() * room) / t
 		var speed: float = -c.vel[m].dot(n) - maxf(0.0, -c.vel[o].dot(n))   # his speed at o
 		if speed <= 0.0:
 			continue
@@ -920,6 +905,36 @@ static func _in_lane(c: Crowd, i: int, j: int, want: PackedVector2Array) -> bool
 	if along <= 0.0:
 		return false
 	return (apart - travel * along).length() < t
+
+
+## How far man `m` of `c`, going on along his heading (his velocity), goes before his body first
+## meets comrade `o`'s, for _brake_for to brake for his speed into `o` there; -1 when he brakes for
+## `o` as the two stand. The rest of his speed carries him along o's body, as a man who stops
+## short slides along him (_stop), so a man whose way only grazes o's body (passing a man who
+## stands a body's width off his line) need shed little or none of it, and a man coming square at
+## him all of it. Not when they touch already, when his way clears o's body, or when o comes on
+## toward him along his heading: then they are meeting, and he brakes for o as he stands.
+static func _brake_meet(c: Crowd, m: int, o: int) -> float:
+	var apart: Vector2 = c.start[m] - c.start[o]
+	var t: float = touch(c, m, o)
+	var u: Vector2 = c.vel[m].normalized()
+	var across: float = absf(apart.cross(u))
+	if apart.length() <= t or across >= t or c.vel[o].dot(u) < 0.0:
+		return -1.0
+	return maxf(0.0, -apart.dot(u) - sqrt(t * t - across * across))
+
+
+## Whether men `i` and `j` of `c` are coming at each other, so that neither slides along the
+## other (_stop_short): their own steps `want` run against each other, each steps toward the
+## other, and each stands in the other's lane (nearer across his own heading than their bodies'
+## touching distance). A man whose own way already clears the other's body is passing him, and
+## a man crossing the other's way at right angles walks on past his shoulder: each slides along.
+static func _meeting(c: Crowd, i: int, j: int, want: PackedVector2Array) -> bool:
+	var apart: Vector2 = c.start[j] - c.start[i]
+	var t: float = touch(c, i, j)
+	return want[i].dot(want[j]) < 0.0 and want[i].dot(apart) > 0.0 and want[j].dot(apart) < 0.0 \
+			and absf(apart.cross(want[i].normalized())) < t \
+			and absf(apart.cross(want[j].normalized())) < t
 
 
 ## Whether man `i` of `c` heads for `j`: his own step `want[i]` has some part toward him.

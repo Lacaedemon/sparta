@@ -346,7 +346,7 @@ What the sim builds (`DuplicatioDrill`, `Unit._begin_duplicatio`):
   He steps across to his file's line only while nobody of the other part of the block (the men who went up, or the men who stayed) stands level with him between him and that line.
   Until then he keeps his own line and drops back along it.
   So the men of each interval fall back down it in column and step in behind the man they follow once they are behind him.
-  The files that stayed close up only once the intervals beside them are empty.
+  The files that stayed close up only once the intervals beside them are empty, down to each file's last man, since a file closes on its leader's line along its whole depth.
   That walk, facing front, is the sim's inference, and the default.
   The sources say "countermarch", and a countermarch turns the men about, so the sim also builds a reading with the men facing about, below.
 
