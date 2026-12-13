@@ -2844,7 +2844,10 @@ func enqueue_countermarch(uids: Array, variant: int,
 ## then doubles the frontage it presents after the turn. Recorded so replays reproduce
 ## the reshape -- see ORDER_TURN_EXPLICATIO. Unit.quarter_turn_explicatio() derives the
 ## whole chain from each unit's own live state, so no per-unit geometry is computed here.
-func enqueue_turn_explicatio(uids: Array, dir: int) -> void:
+## `close_order` (CloseOrderDrill.Reading) is what the widen does if the turned block stands in
+## close order: open out first (the default), or refuse; omitted from the command at the default.
+func enqueue_turn_explicatio(uids: Array, dir: int,
+		close_order: int = CloseOrderDrill.Reading.OPEN_FIRST) -> void:
 	if Replay.mode == Replay.Mode.PLAYBACK or dir == 0:
 		return
 	var cmd := {
@@ -2854,6 +2857,8 @@ func enqueue_turn_explicatio(uids: Array, dir: int) -> void:
 		"target": ORDER_TURN_EXPLICATIO,
 		"mode": OrderMode.NORMAL,
 	}
+	if close_order != CloseOrderDrill.Reading.OPEN_FIRST:
+		cmd["close_order"] = close_order
 	_pending_orders.append(cmd)
 	_apply_order_live(cmd)
 
@@ -3273,10 +3278,11 @@ func _apply_order_cmd(cmd: Dictionary, from_player: bool = true) -> void:
 	# ORDER_TURN_EXPLICATIO.
 	if target_uid == ORDER_TURN_EXPLICATIO:
 		var turn_dir: int = int(round(float(cmd["x"])))
+		var turn_close_order: int = int(cmd.get("close_order", CloseOrderDrill.Reading.OPEN_FIRST))
 		for uid in cmd["units"]:
 			var u: Unit = _unit_by_uid(int(uid))
 			if u != null:
-				u.quarter_turn_explicatio(turn_dir)
+				u.quarter_turn_explicatio(turn_dir, turn_close_order)
 		return
 	# Disengage and step back: each unit peels off its current fight and steps back a
 	# short distance, holding facing. Unit.disengage() creates its own order and no-ops

@@ -2640,6 +2640,7 @@ func about_face_goal() -> Vector2:
 ##    could be read; report it first since it's rare and easy to miss otherwise.
 ## 2. A countermarch composite (COUNTERMARCH) -- reported for the composite's WHOLE
 ##    turn/reform/march duration (current_order.countermarch_variant stays set throughout),
+##    and while a close block opens out for one first (countermarch_variant()),
 ##    ahead of the plain about-face check below: a countermarch's opening phase IS an
 ##    Order.Type.ABOUT_FACE leaf, so about_face_goal() alone can't tell it apart from a bare
 ##    conversio or a rear-move's turn phase.
@@ -2657,7 +2658,9 @@ func about_face_goal() -> Vector2:
 func current_maneuver() -> int:
 	if _last_reshape_tick == Engine.get_physics_frames():
 		return Maneuver.FILE_DOUBLE_WIDEN if _last_reshape_widened else Maneuver.FILE_DOUBLE_DEEPEN
-	if current_order != null and current_order.countermarch_variant >= 0:
+	# A block opening out for a countermarch reads as the countermarch it opens for
+	# (countermarch_variant).
+	if countermarch_variant() >= 0:
 		return Maneuver.COUNTERMARCH
 	if current_order != null and current_order.type == Order.Type.REINFORCE \
 			and current_order.friendly_target != null:
@@ -9186,10 +9189,16 @@ func begin_combo(steps: Array[Order]) -> bool:
 ## the two evolutions. Recorded (Battle.enqueue_turn_explicatio / ORDER_TURN_EXPLICATIO):
 ## unlike the visual-only quarter-turn drill, the explicatio reshapes the block, which the
 ## sim reads, so it must replay -- the same reasoning as a countermarch or a file-double.
-func quarter_turn_explicatio(dir: int) -> bool:
+## `close_order` (CloseOrderDrill.Reading) is what the widen does if the turned block stands in
+## close order: opens out first, or is refused (_apply_file_double_step).
+func quarter_turn_explicatio(dir: int,
+		close_order: int = CloseOrderDrill.Reading.OPEN_FIRST) -> bool:
 	if dir == 0:
 		return false
-	var steps: Array[Order] = [Order.new_quarter_turn(dir), Order.new_file_double(1)]
+	var steps: Array[Order] = [Order.new_quarter_turn(dir), Order.new_file_double(1,
+			UnitFormation.ExplicatioDrill.HALF_FILE, UnitFormation.ExplicatioSide.OUTWARD,
+			UnitFormation.ExplicatioGround.LENGTHEN, ExplicatioOpening.Reading.TOGETHER,
+			close_order)]
 	return begin_combo(steps)
 
 
@@ -9248,9 +9257,11 @@ func _arm_combo_step(step: Order) -> bool:
 ##   a lag of minus 60 degrees turns the grid by 120, exactly as a 120 degree fold would): the
 ##   fold never drops a half-turn as a point reflection here.
 ## - Otherwise the fold and the grid agree, and a lag goes on closing.
-## A widening drill step on the same ground (Order.explicatio_ground) from close order opens the
-## block first (set_frontage, CloseOrderDrill), and open order always has a closer order to take,
-## so every such step keeps its ground.
+## A widening drill step from close order does what its close-order reading says (set_frontage,
+## step.close_order, CloseOrderDrill): opens the block first, or is refused, said out loud. A
+## widening drill step on the same ground (Order.explicatio_ground) that is not dealt as the drill
+## (_can_deal_explicatio) from an order with no closer order to take cannot keep its ground, and
+## is skipped quietly, as Battle.enqueue_file_double never issues one.
 func _apply_file_double_step(step: Order) -> void:
 	var files: int = step.frontage
 	if step.dir != 0:
@@ -9281,10 +9292,16 @@ func _apply_file_double_step(step: Order) -> void:
 			_resquare_pending = true
 		files = UnitFormation.widened_files(soldiers, current) if step.dir > 0 \
 				else UnitFormation.narrowed_files(current)
+	if step.dir > 0 and step.explicatio_drill != UnitFormation.ExplicatioDrill.NONE \
+			and step.explicatio_ground == UnitFormation.ExplicatioGround.SAME_GROUND \
+			and denser_formation_mode(formation_mode) < 0 \
+			and not (in_close_order(formation_mode) and _can_deal_explicatio(
+					UnitFormation.frontage(self), clampi(files, 1, maxi(1, max_soldiers)))):
+		return
 	set_frontage(files, step.frontage_anchor_offset,
 			step.explicatio_drill if step.dir > 0 else UnitFormation.ExplicatioDrill.NONE,
 			UnitFormation.Anchor.CENTRE, step.explicatio_side, step.explicatio_ground,
-			DuplicatioMarch.Reading.WALK, step.explicatio_opening)
+			DuplicatioMarch.Reading.WALK, step.explicatio_opening, step.close_order)
 
 
 ## True while the slot grid's turn off the heading (grid_fold: the folded maneuver rotation plus
@@ -9509,8 +9526,28 @@ func _countermarch_march_distance() -> float:
 ## The exelismos variant (CountermarchVariant) the current order is executing, or -1 when it
 ## isn't a countermarch (no current order, or any other order kind). Mirrors about_face_goal()'s
 ## "read straight off current_order" shape.
+## While the block opens out for a countermarch ordered in close order (_begin_opening), it has no
+## order yet, and this reads the variant that waits on the opening (_opening_then).
 func countermarch_variant() -> int:
+	if _drill_opening and String(_opening_then.get("kind", "")) == "countermarch":
+		return int(_opening_then["variant"])
 	return current_order.countermarch_variant if current_order != null else -1
+
+
+## What the block is opening out for (_begin_opening): "explicatio" for a widen, "duplicatio" for
+## the narrowing that undoes one, "countermarch, <variant>" for a countermarch; "" when it is not
+## opening. The HUD names the drill by it (order_summary).
+func opening_for() -> String:
+	if not _drill_opening:
+		return ""
+	match String(_opening_then.get("kind", "")):
+		"frontage":
+			return "explicatio" if int(_opening_then["files"]) > UnitFormation.frontage(self) \
+					else "duplicatio"
+		"countermarch":
+			return "countermarch, %s" % COUNTERMARCH_VARIANT_NAMES.get(
+					int(_opening_then["variant"]), "?")
+	return "a drill"
 
 
 ## Fold the rotation the active leaf's in-place turn applied (start heading -> current
@@ -11665,6 +11702,10 @@ func order_summary() -> String:
 				and target_enemy.state != State.DEAD
 		if has_target:
 			return "Attacking %s" % target_enemy.unit_name
+		# A block opening out before a drill ordered in close order has no order yet; the panel
+		# names the drill it opens for rather than "Holding position".
+		if _drill_opening:
+			return "Opening order (%s)" % opening_for()
 		# A maneuver in flight reads straight off the queue (phase 2): the drills and the
 		# wheel used to fall through to "Holding position" here.
 		# A countermarch composite reads first -- its opening phase IS an about-face turn

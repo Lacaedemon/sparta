@@ -2051,15 +2051,17 @@ func test_a_drill_about_to_end_has_no_plan_read_before_it_ends() -> void:
 ## A block standing in close order (the Spearmen's own, a 9 wu pitch), in compact order or in a
 ## shield wall takes the B order by opening out first and then doing the drill in open order
 ## (CloseOrderDrill): it ends, the files doubled. The men read the room off their bodies, not the
-## pitch, all the way: the lane is the lesser of a body's width and the pitch less
-## REFORM_SETTLE_EPS, 8 wu at the 9 wu pitch, 9 wu in compact order's 18 wu pitch, 5.75 wu in a
-## shield wall's 6.75 wu. From compact order no two men come within a body radius of each other;
-## from close order and the shield wall, where they start closer than two bodies' radii, the bound
-## is the demo scan's overlap floor (2.25 wu), for the reason test_no_two_men_come_onto_each_other
-## gives.
-func test_the_drill_plays_out_in_close_loose_order_and_a_shield_wall() -> void:
+## pitch: the lane is the lesser of a body's width and the pitch less REFORM_SETTLE_EPS. Standing,
+## that is 8 wu at the 9 wu pitch, 9 wu in compact order's 18 wu pitch and 5.75 wu in a shield
+## wall's 6.75 wu; once the B order opens the block to open order's 36 wu pitch it is a body's
+## width, 9 wu, from every one of them, and the drill runs there. From compact order no two men
+## come within a body radius of each other; from close order and the shield wall, where they start
+## closer than two bodies' radii, the bound is the demo scan's overlap floor (2.25 wu), for the
+## reason test_no_two_men_come_onto_each_other gives.
+func test_a_drill_from_close_compact_order_or_a_shield_wall_opens_out_first() -> void:
 	var lanes := {Unit.FORMATION_TIGHT: 8.0, Unit.FORMATION_NORMAL: 9.0,
 			Unit.FORMATION_SHIELD_WALL: 5.75}
+	const OPEN_LANE := 9.0   # min(2 * 4.5 body radius, 36 - 1 settle eps)
 	for mode in [Unit.FORMATION_TIGHT, Unit.FORMATION_NORMAL, Unit.FORMATION_SHIELD_WALL]:
 		var units: Array = await _stage([_spearmen()])
 		var u: Unit = units[0]
@@ -2074,7 +2076,10 @@ func test_the_drill_plays_out_in_close_loose_order_and_a_shield_wall() -> void:
 		assert_almost_eq(u.explicatio_lane_clear(), float(lanes[mode]), 0.001,
 			"mode %d: the lane's half-width" % mode)
 		_battle.enqueue_file_double([u.uid], 1)
-		assert_true(u.explicatio_drill_active(), "mode %d: the widen is the drill" % mode)
+		assert_true(u._drill_opening, "mode %d: the block opens out first" % mode)
+		assert_eq(u.formation_mode, Unit.FORMATION_LOOSE, "mode %d: to open order" % mode)
+		assert_almost_eq(u.explicatio_lane_clear(), OPEN_LANE, 0.001,
+			"mode %d: the lane's half-width in open order" % mode)
 		var walk: Dictionary = await _walk(u, 2 * DRILL_TICKS)
 		assert_gte(walk["ended"], 0, "mode %d: the drill ended" % mode)
 		assert_eq(UnitFormation.frontage(u), 2 * files, "mode %d: the files doubled" % mode)

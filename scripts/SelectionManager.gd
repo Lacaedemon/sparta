@@ -1549,7 +1549,7 @@ func _issue_turn_explicatio(dir: int) -> void:
 			uids.append(unit.uid)
 	if uids.is_empty():
 		return
-	_battle.enqueue_turn_explicatio(uids, dir)
+	_battle.enqueue_turn_explicatio(uids, dir, close_order)
 	_refresh_hud()
 	Sfx.play(&"order")
 

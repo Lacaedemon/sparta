@@ -20,6 +20,12 @@ const OPEN_FIRST := CloseOrderDrill.Reading.OPEN_FIRST
 const REFUSE := CloseOrderDrill.Reading.REFUSE
 # Enough for 140 Spearmen to open out from locked shields and then do the half-file drill.
 const OPEN_AND_DRILL_TICKS := 6000
+# The quarter-turn the combo makes before its widen arms, as test_explicatio_drill's combo tests
+# wait for it.
+const TURN_TICKS := 600
+# A cap on the wait for the doubled block to close from open order to locked shields; the test
+# goes on as soon as the men settle, and reads nothing from where they stand.
+const CLOSE_TICKS := 3000
 
 var _battle: Node = null
 
@@ -125,3 +131,124 @@ func test_a_countermarch_through_a_close_block_opens_first_or_is_refused() -> vo
 	assert_true(u._drill_opening, "the block opens out first")
 	assert_eq(u.formation_mode, Unit.FORMATION_LOOSE, "to open order")
 	assert_eq(u._opening_then.get("kind", ""), "countermarch", "the countermarch waits on it")
+
+
+## While the block opens out it has no order yet, and the panel names the drill it opens for
+## rather than "Holding position" (#2098); a countermarch reads as the countermarch, variant and
+## maneuver, from the order on.
+func test_the_panel_names_the_drill_a_block_opens_for() -> void:
+	var u: Unit = await _stage()
+	u.countermarch(Unit.CountermarchVariant.CHORAL)
+	assert_true(u._drill_opening, "precondition: the block opens out first")
+	assert_null(u.current_order, "precondition: no order while it opens")
+	assert_eq(u.order_summary(), "Opening order (countermarch, Choral)", "the panel")
+	assert_eq(u.countermarch_variant(), Unit.CountermarchVariant.CHORAL, "the variant")
+	assert_eq(u.current_maneuver(), Unit.Maneuver.COUNTERMARCH, "the maneuver")
+	_battle.free()
+	_battle = null
+	await get_tree().physics_frame
+	u = await _stage()
+	_battle.enqueue_file_double([u.uid], 1, CENTRE, HALF_FILE, OUTWARD, LENGTHEN)
+	assert_true(u._drill_opening, "precondition: the block opens out first")
+	assert_eq(u.order_summary(), "Opening order (explicatio)", "the panel names the widen")
+	assert_eq(u.countermarch_variant(), -1, "no countermarch")
+
+
+## The turn-and-unfold combo's widen reads the close-order reading it was ordered with
+## (Order.close_order, #2105): refused, said out loud, the turned block of 140 Spearmen stands on
+## its 16 files at locked shields and does no drill.
+func test_a_combo_widen_in_close_order_is_refused_under_refuse() -> void:
+	var u: Unit = await _stage()
+	_battle.enqueue_turn_explicatio([u.uid], 1, REFUSE)
+	var waited: int = 0
+	while UnitFormation.frontage(u) == 9 and waited < TURN_TICKS:
+		await get_tree().physics_frame
+		waited += 1
+	assert_push_error("done in open order", "the refusal is reported")
+	assert_eq(UnitFormation.frontage(u), 16, "the turned block stands on its 16 files")
+	assert_eq(u.formation_mode, Unit.FORMATION_TIGHT, "the order stays")
+	assert_false(u.explicatio_drill_active(), "no drill and no opening")
+	var saved: Order = Order.from_dict(Order.new_file_double(1, HALF_FILE, OUTWARD, LENGTHEN,
+			TOGETHER, REFUSE).to_dict())
+	assert_eq(saved.close_order, REFUSE, "the reading survives a save")
+
+
+## By default the combo's widen opens the turned block out first, at its 16 files, and the drill
+## to 32 files waits on it.
+func test_a_combo_widen_in_close_order_opens_first_by_default() -> void:
+	var u: Unit = await _stage()
+	_battle.enqueue_turn_explicatio([u.uid], 1)
+	var waited: int = 0
+	while UnitFormation.frontage(u) == 9 and waited < TURN_TICKS:
+		await get_tree().physics_frame
+		waited += 1
+	assert_true(u._drill_opening, "the block opens out first")
+	assert_eq(u.formation_mode, Unit.FORMATION_LOOSE, "to open order")
+	assert_eq(UnitFormation.frontage(u), 16, "at the turned block's 16 files while it opens")
+	assert_eq(int(u._opening_then.get("files", -1)), 32, "the drill to 32 files waits on it")
+
+
+## A combo's same-ground widen that cannot be dealt as the drill (here a grid turned a half-turn
+## from its men, _can_deal_explicatio) from locked shields, which have no closer order to take,
+## cannot keep its ground: the step is skipped quietly, as Battle.enqueue_file_double never issues
+## one, where the same widen handed to the block directly is refused out loud. A narrowing step
+## is no drill and ignores the ground: it closes the files.
+func test_a_combo_step_that_cannot_keep_its_ground_is_skipped_quietly() -> void:
+	var u: Unit = await _stage()
+	u.facing = u.facing.rotated(PI)
+	u._formation_angle = wrapf(u._formation_angle - PI, -PI, PI)
+	var slots: PackedVector2Array = u.soldier_world_slots(u.soldiers)
+	for i in range(slots.size()):
+		u._sim_soldier_pos[i] = slots[i]
+	assert_almost_eq(absf(u.grid_fold()), PI, 1e-4, "precondition: a half-turn fold")
+	var files: int = UnitFormation.frontage(u)
+	u._apply_file_double_step(Order.new_file_double(1, HALF_FILE, OUTWARD, SAME_GROUND))
+	assert_push_error_count(0, "the step is skipped quietly")
+	assert_eq(UnitFormation.frontage(u), files, "the width stays")
+	assert_eq(u.formation_mode, Unit.FORMATION_TIGHT, "the order stays")
+	u.set_frontage(2 * files, 0.0, HALF_FILE, CENTRE, OUTWARD, SAME_GROUND)
+	assert_push_error("needs a closer order", "handed to the block directly, it is refused")
+	assert_eq(UnitFormation.frontage(u), files, "the width stays")
+	u._apply_file_double_step(Order.new_file_double(-1, HALF_FILE, OUTWARD, SAME_GROUND))
+	assert_eq(UnitFormation.frontage(u), UnitFormation.narrowed_files(files),
+		"the narrowing closes the files")
+	assert_eq(u.formation_mode, Unit.FORMATION_TIGHT, "at the order it stood in")
+
+
+## A lengthening explicatio done from close order (it opens out first) and closed up again after
+## is undone from close order too: the block opens out first, still holding the files the
+## explicatio dealt (explicatio_undoable after _begin_opening's deal), and then the duplicatio
+## takes the men back, which ends at the old width (#2105).
+func test_the_duplicatio_of_a_lengthening_explicatio_closed_up_opens_first() -> void:
+	var u: Unit = await _stage()
+	var files: int = UnitFormation.frontage(u)
+	_battle.enqueue_file_double([u.uid], 1, CENTRE, HALF_FILE, OUTWARD, LENGTHEN)
+	var ended: bool = false
+	for _t in range(OPEN_AND_DRILL_TICKS):
+		await get_tree().physics_frame
+		if not u.explicatio_drill_active():
+			ended = true
+			break
+	assert_true(ended, "precondition: the explicatio ended")
+	assert_eq(UnitFormation.frontage(u), 2 * files, "precondition: the files doubled")
+	u.set_formation(Unit.FORMATION_TIGHT)
+	for _t in range(CLOSE_TICKS):
+		await get_tree().physics_frame
+		if u._reform_bodies_settled():
+			break
+	assert_true(u.explicatio_undoable(), "precondition: the block still holds the explicatio's files")
+	_battle.enqueue_file_double([u.uid], -1, CENTRE, HALF_FILE, OUTWARD, LENGTHEN)
+	assert_true(u._drill_opening, "the block opens out first")
+	assert_eq(int(u._opening_then.get("files", -1)), files, "the duplicatio waits on it")
+	var reversed: bool = false
+	var undone: bool = false
+	for _t in range(OPEN_AND_DRILL_TICKS):
+		await get_tree().physics_frame
+		if not u._drill_opening and u._explicatio_reverse:
+			reversed = true
+		if reversed and not u.explicatio_drill_active():
+			undone = true
+			break
+	assert_true(reversed, "once opened, the duplicatio is the explicatio in reverse")
+	assert_true(undone, "the duplicatio ended")
+	assert_eq(UnitFormation.frontage(u), files, "at the old width")
