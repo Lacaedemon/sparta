@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/cavalry-canters-down-routers-2088.json",
+  "caption": "Horse rides down broken foot (#2088): a cycle-charge cavalry is set on a foot block, which breaks by contagion when its neighbour routs under archer fire it cannot answer. Beyond the sprint window the horse canters (6.0 m/s) after men running at their flee pace (5.2 m/s) instead of trotting (3.5 m/s), closes, and is among them while they still rout. With the old trot the same staging let them pull away and rally.",
+  "fixed_fps": 30,
+  "max_frames": 260,
+  "fps": 15,
+  "width": 720
+}
