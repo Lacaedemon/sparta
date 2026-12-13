@@ -139,6 +139,8 @@ func test_harm_grows_with_force_and_time() -> void:
 	assert_lt(t_deep, t_shallow, "fifteen men pinning him kill him sooner than ten")
 
 
+# TODO(#2096): a deep file's stored velocity inflates the compression, so these two die near the
+# quick end of the span; tighten them to the cited law's time for the legs' push once it drains.
 func test_a_man_pinned_against_rock_by_a_file_dies_within_the_cited_range() -> void:
 	var rock: Array[Rect2] = [Rect2(TOUCH, -50, 40, 100)]
 	var men := _file(10, Vector2(0, 0), Vector2(30, 0))
