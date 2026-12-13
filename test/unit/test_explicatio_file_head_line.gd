@@ -6,9 +6,10 @@ extends GutTest
 ##
 ## The live tests stage 140 Spearmen, 9 files of 16, facing (0, 1) in drill mode on seed 1985, and
 ## widen them through the order the B key issues (Battle.enqueue_file_double). Each reads, every
-## tick of the drill, how far each file head (the man at the head of a new file, who steps out of
-## his old file into the interval) stands past his place's line across his front, on the far side
-## from where he started.
+## tick of the drill, how far a man of a new file stands past his place's line across his front,
+## on the far side from where he started: the head test reads only each file head (the man at the
+## head of a new file, who steps out of his old file into the interval), the other two every man of
+## a new file who steps across.
 
 const SPAWN := Vector2(500, 300)
 const SPEARMEN := 140
@@ -240,7 +241,7 @@ func test_no_man_of_a_new_file_reaches_the_next_files_line() -> void:
 ## (Unit.REFORM_SETTLE_EPS), the distance a man counts as on his place. On main they ran 1.43 wu
 ## past centred and 4.12 wu held on either flank; this build measures 0.14, 0.13 and 0.13 wu
 ## (2026-12-12).
-func test_a_file_head_stops_on_his_line() -> void:
+func test_every_man_of_a_new_file_stops_on_his_line() -> void:
 	for anchor in ANCHORS:
 		var u: Unit = await _stage()
 		var walk: Dictionary = await _walk(u, ALTERNATE_RANK, anchor)
@@ -249,5 +250,5 @@ func test_a_file_head_stops_on_his_line() -> void:
 		gut.p("alternate-rank, anchor %d: of %d men, man %d ran %.2f wu past his line"
 				% [anchor, walk["men"], walk["who"], walk["past"]])
 		assert_lt(walk["past"], Unit.REFORM_SETTLE_EPS,
-			"anchor %d: file head %d ran %.2f wu past his line" % [anchor, walk["who"], walk["past"]])
+			"anchor %d: man %d ran %.2f wu past his line" % [anchor, walk["who"], walk["past"]])
 		await _free_battle()

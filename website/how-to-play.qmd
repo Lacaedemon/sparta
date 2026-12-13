@@ -1356,7 +1356,7 @@ then comes up it in column behind its half-file leader once the interval has ope
 The half-file leader slows his sideways step as he nears his new file's line,
 within his own acceleration, rather than running on past it.
 The front rank ends within 2 mm of the line it stood on.
-No two men come closer than 0.37 m, centre to centre,
+No two men come closer than 0.36 m, centre to centre,
 where men shoulder to shoulder stand 0.45 m apart.
 :::
 
