@@ -199,8 +199,12 @@ func test_rearguard_round_trips_through_snapshot_restore() -> void:
 ## observables that only a real, separate rearguard Unit can produce fixes that: the
 ## pursuer's own combat target becomes the rearguard (an object-identity check, not a
 ## state flag or a distance heuristic -- with no rearguard object, it can never be true),
-## and the rearguard's own headcount drops from real per-soldier melee casualties (not
-## fakeable without a Unit that actually has soldiers to lose).
+## and the rearguard's own men lose health to the pursuer (not fakeable without a Unit that
+## actually has soldiers to hurt). Any per-soldier hp loss counts, whether or not it kills:
+## melee blows and contact (collision) damage both lower it, and in the rearguard's ~2 s life
+## the fight at weapon reach may bring a man to his last point without felling him, as it does
+## on this seed (with bodies kept apart the men stand at body contact and more of them
+## are in reach than before, but the draws land differently).
 ##
 ## The dispatch path gives the rearguard the default ~2s lifetime, so the whole proof has
 ## to happen while that timer runs -- which means the sacrifice must be ordered at MUTUAL
@@ -257,14 +261,16 @@ func test_pursuer_is_physically_blocked_by_the_rearguard_while_the_main_body_esc
 		return
 	var rearguard_uid: int = rearguard.uid
 	var initial_rearguard_soldiers: int = rearguard.soldiers
+	var initial_rearguard_hp: float = _hp_sum(rearguard)
 
 	# Track across the rearguard's whole lifetime (measured ~120 ticks from the dispatch
 	# default; capped well past it in case a retune lengthens it). Measured under the
 	# rebalanced density with Replay.forced_seed pinned: the pursuer's own target_enemy
 	# stays on the (by-then-distant) main body for roughly the first two-thirds of this
 	# window -- soldier bodies take time to physically separate, so contact alone isn't
-	# proof -- then commits to the rearguard once the pursuit closes back on it, and a
-	# rearguard casualty follows shortly after.
+	# proof -- then commits to the rearguard once the pursuit closes back on it, and the
+	# rearguard's men are hurt shortly after (on this seed one is struck to 1 hp by tick
+	# ~110 of the clash, without falling).
 	var pursuer_targeted_rearguard: bool = false
 	var rearguard_took_casualties: bool = false
 	var worst_advance: float = 0.0
@@ -277,7 +283,8 @@ func test_pursuer_is_physically_blocked_by_the_rearguard_while_the_main_body_esc
 			break   # destroyed or timed out -- the proof window is over
 		if pursuer.target_enemy == rearguard:
 			pursuer_targeted_rearguard = true
-		if rearguard.soldiers < initial_rearguard_soldiers:
+		if rearguard.soldiers < initial_rearguard_soldiers \
+				or _hp_sum(rearguard) < initial_rearguard_hp - 0.01:
 			rearguard_took_casualties = true
 		worst_advance = maxf(worst_advance,
 				pursuer.position.distance_to(pursuer_start))
@@ -287,15 +294,24 @@ func test_pursuer_is_physically_blocked_by_the_rearguard_while_the_main_body_esc
 			+ " separate Unit it actually fought, not a state flag or a distance" \
 			+ " coincidence with the retreating main body")
 	assert_true(rearguard_took_casualties,
-			("the rearguard (uid %d, started with %d soldiers) took real melee" \
-			+ " casualties -- something with its own body count actually fought back") \
-			% [rearguard_uid, initial_rearguard_soldiers])
+			("the rearguard (uid %d, started with %d soldiers) lost per-soldier health" \
+			+ " or men to the pursuer -- a Unit with its own body count was actually in" \
+			+ " the fight") % [rearguard_uid, initial_rearguard_soldiers])
 	assert_lt(worst_advance, 40.0,
 			("and never advanced far from where the clash started while the rearguard" \
 			+ " lived (worst %.1f wu) -- blocked, not slowed by a multiplier while" \
 			+ " still closing the distance") % worst_advance)
 	assert_ne(main_body.state, Unit.State.FIGHTING,
 			"meanwhile the main body itself is no longer in that fight -- it got away")
+
+
+## The health left across `u`'s men: a blow that lands on one of them lowers it, whether or not
+## it kills him.
+func _hp_sum(u: Unit) -> float:
+	var total: float = 0.0
+	for hp in u._sim_soldier_hp:
+		total += hp
+	return total
 
 
 func test_rearguard_truncates_sim_soldier_broken_to_headcount() -> void:

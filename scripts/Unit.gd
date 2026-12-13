@@ -194,6 +194,13 @@ var _fought_uids: PackedInt32Array = PackedInt32Array()
 # outside a fight, a re-slot's settle window or a REFORM hold, so men walking back to
 # their slots from far off do not walk through each other.
 @export var standoff_off_slot_pitches: float = SoldierBodies.STANDOFF_OFF_SLOT_PITCHES
+# How hard each man of this block pushes back on a man pressing into his body, as a multiple of
+# the acceleration his own legs drive him with (max(accel, SoldierBodies.BODY_ACCEL_FLOOR)): at
+# the default of 1 he pushes back with the strength he walks with (SoldierPushBack).
+@export var push_back_accel_mult: float = SoldierPushBack.PUSH_BACK_ACCEL_MULT
+# How hard (wu/s^2) each man of this block brakes to pull up short of a body in his way; inside
+# the distance he needs to pull up he runs into it (SoldierPushBack.PULL_UP_ACCEL).
+@export var pull_up_accel: float = SoldierPushBack.PULL_UP_ACCEL
 # Effective melee reach, in world units (Battle sets it per weapon from reach_m;
 # the 26 default is the infantry/sword baseline). A unit counts as in melee
 # contact when the gap to its target closes within attack_range + both RADII, so a
@@ -1891,8 +1898,9 @@ var _march_stopped_ticks: int = 0
 # the soldier->regiment coupling slides the center toward where its bodies actually are,
 # so friendly collision (and later all collision) emerges from the soldier layer. Stored
 # for diagnostics/tests; the move itself happens in SoldierBodies.couple. A formed unit's move
-# is capped (Unit.MAX_FOLLOW_SPEED) so it never teleports; a routed unit, and a troop whose
-# riders ride runners down, is read off its men each tick and moves by their whole drift.
+# is capped (Unit.MAX_FOLLOW_SPEED) so it never teleports, and so is a troop some of whose riders
+# are away on a chase, which follows its riders in their places, or all its riders while none
+# stands in his; a routed unit is read off its men each tick and moves by their whole drift.
 var _body_follow_vel: Vector2 = Vector2.ZERO
 # Velocity _separate() applied this tick to resolve regiment-vs-regiment overlap.
 # Recomputed fresh each tick from the current overlap (there's no persistent
@@ -1921,6 +1929,10 @@ var _sim_is_cornered: PackedByteArray = PackedByteArray()
 # direction he rides in until he next looks round. Empty outside a chase; SoldierMelee.reap
 # trims a dead man's entry.
 var _sim_chase_dir: PackedVector2Array = PackedVector2Array()
+# 1 for each rider riding back to his place from a chase (SoldierTakeUp sets it when he sees no
+# runner left, SoldierPursuitStep.come_back clears it once he stands in his place), index-aligned
+# with the bodies. Empty while none rides back; SoldierMelee.reap trims a dead man's entry.
+var _sim_riding_back: PackedByteArray = PackedByteArray()
 # Where the men stood when this tick's bodies step began (BodyStep.begin); read through
 # seen_bodies only while the step runs.
 var _pos_at_step: PackedVector2Array = PackedVector2Array()
@@ -7662,6 +7674,21 @@ var _sim_soldier_shield_hold_angle: PackedFloat32Array = PackedFloat32Array()
 # (SoldierBodies.step decrements it). Seeded to 0 (everyone standing).
 var _sim_prone: PackedFloat32Array = PackedFloat32Array()
 
+# Per-soldier compression: the force (mass * wu/s^2) the bodies and rock touching each man
+# pressed on him over the last soldier tick, summed over every contact (SoldierPushBack.resolve).
+# 0 for a man nothing presses on. Rewritten every soldier tick and indexed like _sim_soldier_pos
+# as that pass left it; a casualty, merge or tier change after it is not carried into it, so it
+# is not saved in a snapshot, and a reader outside the tick that wrote it checks that its size
+# still matches _sim_soldier_pos.
+var _sim_compression: PackedFloat32Array = PackedFloat32Array()
+
+# Per-soldier way (wu) from where he stands to his own place, as he read it when he stepped this
+# soldier tick (SoldierBodies.step_all_sim_soldiers): what SoldierPushBack's rule of the road
+# reads to tell which of two men in each other's way is the farther from where he is going, and
+# which side of the other's way he stands on. Same lifetime as _sim_compression: rewritten every
+# tick, not snapshotted, size-checked by its reader.
+var _sim_to_place: PackedVector2Array = PackedVector2Array()
+
 # Per-soldier RENDER-only prone progress (0 = standing, 1 = fully fallen), index-aligned
 # with _sim_prone/_sim_soldier_pos -- _refresh_flock_render eases each soldier's mark toward
 # _sim_prone[i] > 0.0's target every frame (PRONE_EASE_RATE below), the same "ease toward a
@@ -12074,6 +12101,7 @@ func _rout() -> void:
 	_sim_flight_dir = PackedVector2Array()
 	_sim_is_cornered = PackedByteArray()
 	_sim_chase_dir = PackedVector2Array()
+	_sim_riding_back = PackedByteArray()
 	state = State.ROUTING
 	selected = false
 	target_enemy = null
@@ -13105,6 +13133,7 @@ func to_snapshot_dict() -> Dictionary:
 		"march_share_max_accel_mult": march_share_max_accel_mult,
 		"march_target_stop_grace_ticks": march_target_stop_grace_ticks,
 		"standoff_off_slot_pitches": standoff_off_slot_pitches,
+		"push_back_accel_mult": push_back_accel_mult, "pull_up_accel": pull_up_accel,
 		"attack_range": attack_range, "sight_range": sight_range,
 		"weapon_type_id": weapon_type_id, "shield_type_id": shield_type_id,
 		# The deployed weapon and the carried second one travel with the clone too: a
@@ -13249,6 +13278,7 @@ func to_snapshot_dict() -> Dictionary:
 		"sim_flight_dir": _sim_flight_dir.duplicate(),
 		"sim_is_cornered": _sim_is_cornered.duplicate(),
 		"sim_chase_dir": _sim_chase_dir.duplicate(),
+		"sim_riding_back": _sim_riding_back.duplicate(),
 		"body_march_ff_prev": _body_march_ff_prev, "body_march_orderly": _body_march_orderly,
 		"march_target_frac": _march_target_frac,
 		"march_stopped_ticks": _march_stopped_ticks,
@@ -13375,6 +13405,8 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 			march_target_stop_grace_ticks))
 	standoff_off_slot_pitches = float(d.get("standoff_off_slot_pitches",
 			standoff_off_slot_pitches))
+	push_back_accel_mult = float(d.get("push_back_accel_mult", push_back_accel_mult))
+	pull_up_accel = float(d.get("pull_up_accel", pull_up_accel))
 	attack_range = float(d["attack_range"])
 	weapon_type_id = int(d["weapon_type_id"])
 	shield_type_id = int(d["shield_type_id"])
@@ -13553,6 +13585,7 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	_sim_flight_dir = PackedVector2Array(d.get("sim_flight_dir", PackedVector2Array()))
 	_sim_is_cornered = PackedByteArray(d.get("sim_is_cornered", PackedByteArray()))
 	_sim_chase_dir = PackedVector2Array(d.get("sim_chase_dir", PackedVector2Array()))
+	_sim_riding_back = PackedByteArray(d.get("sim_riding_back", PackedByteArray()))
 	_body_march_ff_prev = d.get("body_march_ff_prev", _body_march_ff_prev)
 	_body_march_orderly = bool(d.get("body_march_orderly", _body_march_orderly))
 	_march_target_frac = float(d.get("march_target_frac", _march_target_frac))

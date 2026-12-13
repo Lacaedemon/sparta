@@ -2497,6 +2497,10 @@ func _on_soldier_tick() -> void:
 	BodyStep.begin(units)
 	UnitRef.step_all_sim_soldiers(units, delta)
 	BodyStep.end()
+	# Body contact across every unit's men, once all have stepped: each man stops short of his
+	# comrades, no two bodies overlap, a pressed man pushes back, and each man's compression is
+	# noted (SoldierPushBack). Before the couple, so each regiment follows where its men stand.
+	SoldierPushBack.resolve(units, delta)
 	UnitRef.couple_all_sim_soldiers(units, delta)
 	# Advance in-flight volleys and land any that arrived this tick (resolved in launch order,
 	# one seeded shield roll per arrow -- see ProjectileField). After the bodies settle so a

@@ -61,13 +61,20 @@ static func step(unit: Unit, n: int, guard: Dictionary, delta: float) -> void:
 		new_vels[i] = new_vel
 		new_pos[i] = pos + new_vel * delta
 		if new_vel.length_squared() > SoldierBodies.REST_SPEED * SoldierBodies.REST_SPEED:
-			if own != Vector2.ZERO:   # a man standing to fight keeps facing his foe
-				unit._sim_soldier_facing[i] = new_vel.normalized()
+			face_run(unit, i, new_vel)
 			unit._render_dirty = true
 	for i in range(n):
 		unit._sim_body_vel[i] = new_vels[i]
 		unit._sim_soldier_pos[i] = new_pos[i]
 	SimOps.add(SimOps.BODY_STEP, n)
+
+
+## Routed man `i` of `unit`, moving at `vel` (faster than at rest), faces the way he runs; a man
+## standing to fight (no flight direction) keeps facing his foe. Body contact calls it too when it
+## turns his run (SoldierPushBack.scatter).
+static func face_run(unit: Unit, i: int, vel: Vector2) -> void:
+	if i < unit._sim_flight_dir.size() and unit._sim_flight_dir[i] != Vector2.ZERO:
+		unit._sim_soldier_facing[i] = vel.normalized()
 
 
 ## One chosen direction per man; a man with none yet runs for his refuge until he looks round, not

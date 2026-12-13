@@ -1,21 +1,36 @@
 class_name DemoChasers
 extends RefCounted
 ## The men a formation's shape is judged on (DemoDefects.analyze): a rider riding a runner down
-## (the dump's per-man `chasing`, SoldierPursuitStep.chasing) and a rallied man still pulling up from
-## his flight (the dump's per-man `pulling_up`, Unit.pulling_up) are off their places by design, so
-## each is left out of the relational read, and the relations that run to him with him.
+## (the dump's per-man `chasing`, SoldierPursuitStep.chasing), a rider riding back to his place
+## from a chase (the dump's per-man `riding_back`, SoldierPursuitStep.riding_back) and a rallied
+## man still pulling up from his flight (the dump's per-man `pulling_up`, Unit.pulling_up) are off
+## their places by design, so each is left out of the relational read, and the relations that run
+## to him with him.
 
 
-## Per man of the dump's `soldiers_full` `full`, 1 when he is off his place by design (`chasing` or
-## `pulling_up`), else 0. A dump taken before a field existed reads none flagged by it.
+## The dump's per-man flags (soldiers_full) that mark a man off his place by design.
+const OFF_PLACE_FLAGS: Array[String] = ["chasing", "riding_back", "pulling_up"]
+
+
+## Per man of the dump's `soldiers_full` `full`, 1 when he is off his place by design (any of
+## OFF_PLACE_FLAGS), else 0. A dump taken before a field existed reads none flagged by it.
 static func off_place(full: Dictionary) -> Array:
-	var chasing: Array = full.get("chasing", [])
-	var pulling: Array = full.get("pulling_up", [])
+	return flagged(full, OFF_PLACE_FLAGS)
+
+
+## Per man of `full`, 1 when any of the dump's per-man flags `keys` marks him, else 0.
+static func flagged(full: Dictionary, keys: Array[String]) -> Array:
+	var flags: Array = keys.map(func(key: String) -> Array: return full.get(key, []))
+	var n: int = 0
+	for f in flags:
+		n = maxi(n, f.size())
 	var out: Array = []
-	for i in range(maxi(chasing.size(), pulling.size())):
-		var c: bool = i < chasing.size() and int(chasing[i]) == 1
-		var p: bool = i < pulling.size() and int(pulling[i]) == 1
-		out.append(1 if c or p else 0)
+	for i in range(n):
+		var off: int = 0
+		for f in flags:
+			if i < f.size() and int(f[i]) == 1:
+				off = 1
+		out.append(off)
 	return out
 
 

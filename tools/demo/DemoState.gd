@@ -228,6 +228,15 @@ static func soldiers_in_block_terrain(positions: PackedVector2Array, field: Path
 	return inside
 
 
+## The largest of `compression` (Unit._sim_compression: the force each man was pressed with on
+## the last soldier tick), 0 when it is empty. Pure: reads only its argument.
+static func compression_max(compression: PackedFloat32Array) -> float:
+	var most: float = 0.0
+	for f in compression:
+		most = maxf(most, f)
+	return most
+
+
 ## How many of `positions` stand at the edge of impassable terrain registered on `field`:
 ## outside every drawn rect, but within `radius` + `band` of one. The soldier terrain backstop
 ## (SoldierBodies._keep_out_of_terrain) holds a man running into a hill on exactly that
@@ -484,6 +493,15 @@ static func unit_record(u: Node, order_mode_names: Dictionary, speed_scale: floa
 		rec["soldiers_in_block_terrain"] = soldiers_in_block_terrain(u._sim_soldier_pos, PathField.active)
 		rec["soldiers_at_block_terrain_edge"] = soldiers_at_block_terrain_edge(
 				u._sim_soldier_pos, PathField.active, u.soldier_body_radius())
+		# The deepest any man of this unit stands inside another body's touching distance, any
+		# unit's (SoldierPushBack.deepest_overlap), and the most force any of its men is pressed
+		# with this tick (Unit._sim_compression), so a demo can pin "no body overlaps" and "the
+		# pressed men are compressed" with plain expect entries.
+		rec["body_overlap_max"] = round_to(SoldierPushBack.deepest_overlap(u,
+				u.get_tree().get_nodes_in_group("units") + u.get_tree().get_nodes_in_group("routers")) \
+				if u.is_inside_tree() else 0.0, 3)
+		rec["compression_max"] = round_to(compression_max(u._sim_compression), 1) \
+				if u._sim_compression.size() == u._sim_soldier_pos.size() else -1.0   # stale: unread
 		if full:
 			rec["soldiers_full"] = soldier_arrays(u)
 			rec["motion_ref"] = motion_ref(u)
@@ -523,13 +541,16 @@ static func soldier_arrays(u: Node) -> Dictionary:
 		broken.append(int(b))
 	# 1 for a rider riding a runner down (SoldierPursuitStep.chasing): off his place by design, so
 	# DemoDefects leaves him out of the shape it judges (DemoChasers).
-	# So is a rallied man still pulling up from his flight (Unit.pulling_up).
+	# So is a rallied man still pulling up from his flight (Unit.pulling_up), and a rider riding
+	# back to his place from a chase (SoldierPursuitStep.riding_back).
 	var chasing: Array = []
 	var pulling_up: Array = []
+	var riding_back: Array = []
 	for i in range(u._sim_soldier_pos.size()):
 		chasing.append(1 if i < u._sim_chase_dir.size() and u._sim_chase_dir[i] != Vector2.ZERO
 				else 0)
 		pulling_up.append(1 if u.pulling_up(i) else 0)
+		riding_back.append(1 if SoldierPursuitStep.riding_back(u, i) else 0)
 	return {
 		"pos": positions,
 		"facing": facings,
@@ -537,9 +558,12 @@ static func soldier_arrays(u: Node) -> Dictionary:
 		"hp": rounded_floats(u._sim_soldier_hp),
 		"prone": rounded_floats(u._sim_prone),
 		"stamina": rounded_floats(u._sim_soldier_stamina),
+		"compression": rounded_floats(u._sim_compression)
+				if u._sim_compression.size() == u._sim_soldier_pos.size() else [],
 		"broken": broken,
 		"chasing": chasing,
 		"pulling_up": pulling_up,
+		"riding_back": riding_back,
 		"relations": relations(u),
 	}
 
