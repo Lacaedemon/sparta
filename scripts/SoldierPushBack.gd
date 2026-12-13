@@ -1098,10 +1098,10 @@ static func _lay_fence(c: Crowd) -> void:
 		c.fence[i] = ground.expand(c.start[i]).expand(c.pos[i]) if ground.has_area() else Rect2()
 
 
+# TODO(#2087): the hold block repeats _rock's; share it once the parallel branches have landed.
 ## Hold every body of `c` inside his `fence`, as _rock holds him off the rock: the edge's reaction
 ## is added to the man's compression and the speed carrying him past it is dropped. Marks each man
 ## it moves in `heat`, and looks only at the men `heat` marks as moved this pass.
-# TODO(#2087): the hold block repeats _rock's; share it once the parallel branches have landed.
 static func _fence(c: Crowd, delta: float, heat: PackedByteArray) -> void:
 	for i in range(c.pos.size()):
 		var f: Rect2 = c.fence[i]
