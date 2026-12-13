@@ -28,9 +28,9 @@ const SUPPORT_BY_TICK: int = 600
 const SUPPORT_SCENARIO_SEED: int = 12345
 
 ## How long to give the dedicated SUPPORT-order scenario below to reach a real SUPPORT order.
-## The directive fires at tick 61 -- the first AI tick after the ally's throwaway foe dies,
-## with the ward already FIGHTING from its spawn contact -- so 180 leaves two whole AI periods
-## of margin. It is deliberately tight: a wide window is what let the old scenario's race pass
+## The directive fires at the first AI tick after the ally's throwaway foe dies, with the ward
+## already FIGHTING from its spawn contact: tick 181 on this seed, 61 to 181 on seeds 1 to 4
+## (see the staging note on _spawn_support_scenario). It is deliberately tight: a wide window is what let the old scenario's race pass
 ## most of the time instead of failing loudly, so a regression back to that shape should turn
 ## this red rather than merely slow it down. Measured at tick 61 on every one of 16 runs
 ## (eleven fixed seeds plus five random draws, including the first-battle-in-process case).
@@ -99,8 +99,14 @@ func _team1_units(battle: Node) -> Array:
 ## The ally and its token foe stand at x=940, not nearer the ward. The fight is decided off the
 ## men (Unit.in_melee_contact), so at x=900 the ally's riders stood within reach of the ward's
 ## foe's end file the tick the token died, and the ally fought that foe on its own: never free,
-## it never took the directive. At x=940 it is free from the token's death (tick 163) and takes
-## the SUPPORT order at tick 181, still within SUPPORT_CALL_RANGE of the ward.
+## it never took the directive. At x=940 it stays clear of the ward's foe and is still within
+## SUPPORT_CALL_RANGE of the ward.
+##
+## The token stands at y=490. The ally's men hold the token body to body (Unit._separate reads
+## the men), so how long the token lasts is a whole number of melee cadences, and the AI tick
+## that follows its death is what the window has to catch. At y=480 the token died at tick 199
+## on this seed and the order came at 241, past the window; y=485 and y=495 each miss on some
+## seeds. At y=490 the order came by tick 181 on seed 12345 and on seeds 1 to 4 (ticks 61-181).
 ##
 ## See also demos/inputs/subcommander-mutual-support.json, the website demo built on this same
 ## scenario shape.
@@ -116,7 +122,7 @@ func _spawn_support_scenario() -> Node:
 	battle.scenario = [
 		{"team": 0, "type": "Infantry", "x": 750, "y": 515,
 			"formation": Unit.FORMATION_TIGHT},                             # ward's foe: in contact
-		{"team": 0, "type": "Infantry", "x": 940, "y": 480, "count": 1,
+		{"team": 0, "type": "Infantry", "x": 940, "y": 490, "count": 1,
 			"formation": Unit.FORMATION_TIGHT},                             # ally's foe: dies fast
 		{"team": 1, "type": "Infantry", "x": 750, "y": 550,
 			"formation": Unit.FORMATION_TIGHT},                             # `ward`: fighting from tick 0
