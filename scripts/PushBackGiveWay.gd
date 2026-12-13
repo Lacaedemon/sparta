@@ -20,8 +20,7 @@ const Grid = preload("res://scripts/PushBackGrid.gd")
 ## until he is out of the other's lane; _keep_beside then stops him closing back in until they
 ## are past, and he goes on. One exception to going round: a walker stopped short of a man of his
 ## own file who stands between him and his place waits on him (_keeps_behind), and that man does
-## not step aside for him either, so the file keeps its order and its men never come up beside
-## each other.
+## not step aside for him either, so the file keeps its order.
 static func _give_way(c: Crowd, pairs: PackedInt32Array, cut: PackedByteArray,
 		want: PackedVector2Array, delta: float, grid: Grid, look: float,
 		ahead: PackedInt32Array) -> void:

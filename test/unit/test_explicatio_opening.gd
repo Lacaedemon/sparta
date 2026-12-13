@@ -666,11 +666,12 @@ func test_a_waiting_mans_touch_is_read_along_his_dealt_way() -> void:
 
 ## A man still waiting in his unopened file stands on his held place there, and once released
 ## crosses to the place he is dealt, so the lane rule reads the dealt one: those are the lanes he
-## walks across. Through a files-first alternate-rank drill opening inward, whose waiting men's held and dealt places lie
-## either side of other files' lanes, the room the follow plan gives each man (Unit._explicatio_rooms,
-## from Unit._refresh_explicatio_follow) is on every tick the room the lane rule gives him read off
-## the dealt places (Unit._explicatio_lane_rooms), and on some tick it is not the room read off
-## the held places: there a man of an interval waits for a waiting man still to cross his lane.
+## walks across. Through a files-first alternate-rank drill opening inward, whose waiting men's
+## held and dealt places lie either side of other files' lanes, the room the follow plan gives
+## each man (Unit._explicatio_rooms, from Unit._refresh_explicatio_follow) is on every tick the
+## room the lane rule gives him read off the dealt places (Unit._explicatio_lane_rooms), and on
+## some tick it is not the room read off the held places: there a man of an interval waits for a
+## waiting man still to cross his lane.
 func test_the_lane_rule_reads_a_waiting_mans_dealt_place() -> void:
 	var u: Unit = await _stage()
 	_battle.enqueue_file_double([u.uid], 1, UnitFormation.Anchor.CENTRE, ALTERNATE_RANK,

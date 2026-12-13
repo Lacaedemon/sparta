@@ -3,41 +3,44 @@ extends RefCounted
 ## Body contact between soldiers, run once a soldier tick after every unit's bodies have stepped
 ## and before each regiment couples to its men (Battle._on_soldier_tick). In order:
 ##
-## 1. A man stops short (_stop_short). He does not walk into a comrade's body: the part of his
-##    step that would carry him nearer than touching a comrade, as that comrade stood when the
-##    tick began and less what that comrade steps away from him, is not taken, nor the speed that
-##    would carry him on into him. He may still go round the man or along with him. Men of a block
-##    in the fight and men in flight do not stop short. The rear ranks of a phalanx in the press
-##    lean on the men ahead with their bodies (Asclepiodotus, Tactica 5.2: the ranks behind the
-##    fifth "bear forward with their bodies"); the game gives every block in the fight that
-##    licence, and a crowd in flight shoves. Two men who block each other, with no free way to
-##    slide along each other, then follow a rule of the road read from their own headings and how
-##    far each is from his place (_give_way): one steps back along his own approach.
-## 2. Bodies do not overlap (_part). Two bodies nearer than touching are pushed apart until they
-##    touch, whatever either man is steering for, by an impulse that acts on both, equal and
-##    opposite. A man is pressed by another when the other has come at him this tick (his own step
-##    and every shove he took, together) further than he has stepped at the other himself. A
-##    pressed man pushes back with his own legs against the overlap still left, up to his own
-##    strength for the tick (his mass x Unit.push_back_accel_mult x his body acceleration, times
-##    delta). So he gives ground only to a press stronger than his own push, two men merely
+## 1. A man stops short (PushBackStopShort._stop_short). He does not walk into a comrade's body:
+##    the part of his step that would carry him nearer than touching a comrade, as that comrade
+##    stood when the tick began and less what that comrade steps away from him, is not taken, nor
+##    the speed that would carry him on into him. He may still go round the man or along with him.
+##    Men of a block in the fight and men in flight do not stop short. The rear ranks of a phalanx
+##    in the press lean on the men ahead with their bodies (Asclepiodotus, Tactica 5.2: the ranks
+##    behind the fifth "bear forward with their bodies"); the game gives every block in the fight
+##    that licence, and a crowd in flight shoves. Two men who block each other, with no free way
+##    to slide along each other, then follow a rule of the road read from their own headings and
+##    how far each is from his place (PushBackGiveWay._give_way): one steps back along his own
+##    approach.
+## 2. Bodies do not overlap (PushBackPart._part). Two bodies nearer than touching are pushed apart
+##    until they touch, whatever either man is steering for, by an impulse that acts on both,
+##    equal and opposite. A man is pressed by another when the other has come at him this tick
+##    (his own step and every shove he took, together) further than he has stepped at the other
+##    himself. A pressed man pushes back with his own legs against the overlap still left, up to
+##    his own strength for the tick (his mass x Unit.push_back_accel_mult x his body acceleration,
+##    times delta). So he gives ground only to a press stronger than his own push, two men merely
 ##    standing touching press on each other with nothing, and a man driving into another is not
 ##    pressed by him. Stopping short never switches this off: a man who has stopped still pushes
 ##    back on a man, or a body, shoved into him.
-## 3. Rock holds (_rock). A body pressed into impassable terrain is held on its margin, its drawn
-##    edge grown by the body's radius, as SoldierBodies._keep_out_of_terrain holds a man in his
-##    own step; a body that began the tick inside the drawn rock is left alone, by the same rule.
-##    The edge of the ground a man may stand on (_fence; UnitTargeting.ground_of: the field, or for
-##    a man in flight the field and its margin) holds him the same way: contact never carries a
-##    man further off the field than his own step took him.
+## 3. Rock holds (PushBackHold._rock). A body pressed into impassable terrain is held on its
+##    margin, its drawn edge grown by the body's radius, as SoldierBodies._keep_out_of_terrain
+##    holds a man in his own step; a body that began the tick inside the drawn rock is left alone,
+##    by the same rule. The edge of the ground a man may stand on (PushBackHold._fence;
+##    UnitTargeting.ground_of: the field, or for a man in flight the field and its margin) holds
+##    him the same way: contact never carries a man further off the field than his own step took
+##    him.
 ##
 ## Contact changes the velocity only of men it touches, and along the line between them. A man
-## stops against a comrade, as against the rock (_stop_closing). Two enemies collide (_collide):
-## their momentum carries them on together, as their masses say, and the man driven back pushes
-## back with his legs; the blow presses on both (_part). The edge of his ground holds off speed
-## blows would carry him off it with (_carry_cap, _keep_on_ground), which may take speed off him
-## across those lines too. A man touching nobody keeps the velocity his own
-## step gave him. (A horse refusing a formed body, or a man pulling up short of an enemy of his own
-## accord, is a choice of his, not contact, and is not modelled here.)
+## stops against a comrade, as against the rock (PushBackPart._stop_closing). Two enemies collide
+## (PushBackCollide._collide): their momentum carries them on together, as their masses say, and
+## the man driven back pushes back with his legs; the blow presses on both (PushBackPart._part).
+## The edge of his ground holds off speed blows would carry him off it with
+## (PushBackGround._carry_cap, PushBackGround._keep_on_ground), which may take speed off him
+## across those lines too. A man touching nobody keeps the velocity his own step gave him. (A
+## horse refusing a formed body, or a man pulling up short of an enemy of his own accord, is a
+## choice of his, not contact, and is not modelled here.)
 ## A man lying felled is under the feet of the press, not standing in it: nobody stops short of him
 ## or is held off him, and he is held off nobody (what trampling does to him is not modelled here).
 ## Two bodies already overlapping when the tick began (a man getting up under a comrade) step
