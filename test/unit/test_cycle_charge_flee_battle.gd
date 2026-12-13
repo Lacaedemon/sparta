@@ -96,6 +96,9 @@ func test_cycle_charge_lands_a_second_strike_after_the_target_routs_away() -> vo
 
 	var second_deadline: int = battle.current_tick() + SECOND_STRIKE_BUDGET
 	while battle.current_tick() < second_deadline:
+		# A router that ran off the field is freed: there is no second strike to land on it.
+		if not is_instance_valid(inf):
+			break
 		if not cav._cycle_recharging:
 			opened = true
 		elif opened:
@@ -104,7 +107,8 @@ func test_cycle_charge_lands_a_second_strike_after_the_target_routs_away() -> vo
 		if inf.soldiers < after_first or _min_hp(inf) < after_first_hp - 0.01:
 			break
 		await get_tree().physics_frame
-	assert_true(second_peel or inf.soldiers < after_first or _min_hp(inf) < after_first_hp - 0.01,
+	assert_true(second_peel or (is_instance_valid(inf) and (inf.soldiers < after_first
+			or _min_hp(inf) < after_first_hp - 0.01)),
 		"the caracole re-engages the target that routed away and lands a second strike")
 
 
