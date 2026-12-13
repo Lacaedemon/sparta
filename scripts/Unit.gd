@@ -6800,13 +6800,16 @@ func _refresh_explicatio_follow(count: int) -> bool:
 
 
 ## _refresh_explicatio_follow for the explicatio in reverse (_begin_duplicatio): every man follows
-## the man who will stand ahead of him in his file (DuplicatioDrill.follow_plan) and covers his
+## the man who will stand ahead of him in his file (DuplicatioDrill.follow_plan), or, a man of an
+## interval column, the man of his column behind him, its rear man leading (DuplicatioMarch.
+## march_plan, under either reading), and covers his
 ## file leader, taking his line across his front from where the leader stands, so a file closes
 ## as its leader does and no man of it cuts ahead of him into the next file's way. A man steps
 ## across to that line only while nobody of the other part of the block (the men who went up the
 ## intervals, or the men who stayed in the files) stands level with him, within
 ## explicatio_lane_clear() along his front, between him and it, nor, for a man who stayed, any man
-## of the intervals who has yet to go back past his file's last man who stayed (his file closes on
+## of the intervals going back past his own file's men who stayed who has yet to go back past his
+## file's last man who stayed (his file closes on
 ## its leader's line, so stepping across closes the interval along the file's whole depth): until
 ## then he heads for the
 ## point of his own line level with his place (_duplicatio_steer), so the men of an interval fall
@@ -6869,8 +6872,9 @@ func _refresh_duplicatio_follow(count: int) -> bool:
 	var reach: float = maxf(rank_pitch_wu(), clear)
 	var cells: Dictionary = _explicatio_cells(bodies, reach)
 	# The men going back, by the strip of the block's front each stands in, for the men who stay:
-	# a man of the intervals still ahead of one of them, however far, has yet to pass him going
-	# back, and stepping across before he has would close the interval on him.
+	# a man of the intervals going back past his file's men who stayed, still ahead of their last
+	# man, however far, has yet to pass the file, and stepping across before he has would close
+	# the interval on him.
 	var block_front: Vector2 = facing.normalized()
 	var block_right: Vector2 = SoldierFollow.right_of(block_front)
 	var strips: Dictionary = {}
@@ -6900,13 +6904,17 @@ func _refresh_duplicatio_follow(count: int) -> bool:
 		# for a man going back; for a man who stays, as far back as his file's last man who stays,
 		# since the file closes on its leader's line and so closes the interval along its depth.
 		var behind: float = clear
-		if _duplicatio_returning[i] == 0:
-			behind += bodies[i].dot(block_front) - float(rears[_sim_soldier_file[i]])
+		var stays: bool = _duplicatio_returning[i] == 0
+		if stays:
+			behind += bodies[i].dot(block_front) - float(rears["along"][_sim_soldier_file[i]])
 		for j in near:
-			# Level with him, or, for a man who stays, anywhere ahead of his file's last man.
+			# Level with him, or, for a man who stays, anywhere ahead of his file's last man, if
+			# he goes back past the men who stayed in his own file: a man going back to a rank
+			# between them (every second man) never passes a file at all.
 			var along: float = (bodies[j] - bodies[i]).dot(front)
 			if _duplicatio_returning[j] == _duplicatio_returning[i] or along <= -behind \
-					or (_duplicatio_returning[i] == 1 and along >= clear):
+					or (not stays and along >= clear) \
+					or (stays and _sim_soldier_rank[j] < int(rears["rank"].get(_sim_soldier_file[j], -1))):
 				continue
 			var a: float = (bodies[j] - bodies[i]).dot(right) * signf(across)
 			if a > 0.0 and a < absf(across) + clear:
@@ -6916,16 +6924,19 @@ func _refresh_duplicatio_follow(count: int) -> bool:
 	return true
 
 
-## Each file's last man who stays in it in a duplicatio (_duplicatio_returning 0): how far along
-## the block's facing his body stands, keyed by file.
+## Each file's men who stay in it in a duplicatio (_duplicatio_returning 0), keyed by file:
+## "along", how far along the block's facing the rearmost of their bodies stands, and "rank",
+## the highest rank the deal gave any of them.
 func _duplicatio_file_rears(count: int, bodies: PackedVector2Array) -> Dictionary:
 	var front: Vector2 = facing.normalized()
-	var rears: Dictionary = {}
+	var along: Dictionary = {}
+	var rank: Dictionary = {}
 	for k in range(count):
 		if _duplicatio_returning[k] == 0:
 			var f: int = _sim_soldier_file[k]
-			rears[f] = minf(float(rears.get(f, INF)), bodies[k].dot(front))
-	return rears
+			along[f] = minf(float(along.get(f, INF)), bodies[k].dot(front))
+			rank[f] = maxi(int(rank.get(f, -1)), _sim_soldier_rank[k])
+	return {"along": along, "rank": rank}
 
 
 ## The most a man's own facing is taken to turn off the block's while an explicatio runs, for the

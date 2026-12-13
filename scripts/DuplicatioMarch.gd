@@ -5,10 +5,12 @@ extends RefCounted
 ## back; neither says how. Each reading is chosen on the order (Alt+N steps it):
 ##   WALK        -- each man drops back down his interval facing front (the sim's inference).
 ##   FACE_ABOUT  -- each man faces about where he stands, as every man of a countermarch ends
-##                  facing about (Asclepiodotus 10.13 to 10.15), the column marches back with its
-##                  rear man leading, and each man faces front again on his station. It is none of
-##                  the three countermarches, and the sources do not say which they mean; this
-##                  reading is the sim's inference (docs/historical-reshaping-maneuvers.md).
+##                  facing about (Asclepiodotus 10.13 to 10.15), and faces front again on his
+##                  station. It is none of the three countermarches, and the sources do not say
+##                  which they mean; this reading is the sim's inference
+##                  (docs/historical-reshaping-maneuvers.md).
+## Under either reading the column goes back with its rear man leading (march_plan), since its
+## head cannot go back through the men of his column behind him: also the sim's inference.
 ## A man turns through his own facing at CONVERSIO_TURN_RATE, never in a snap. Pure: functions of
 ## their arguments only.
 

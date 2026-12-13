@@ -398,14 +398,8 @@ func test_a_centred_explicatio_opens_each_wing_outward() -> void:
 			var u: Unit = units[0]
 			u.formation_slots(u.soldiers)
 			if mirrored:
-				# A standing mirror, and the men standing on it, as an about-face leaves them: each
-				# man faces about where he stands, so the mirrored slots are where the men stand.
-				# Setting the mirror alone and letting the men walk to it sent every man across
-				# the block through the others, which bodies that never overlap cannot do.
+				# A standing mirror, and the men re-formed on it, as an about-face leaves them.
 				u._formation_mirror_x = true
-				var slots: PackedVector2Array = u.soldier_world_slots(u.soldiers)
-				for i in range(slots.size()):
-					u._sim_soldier_pos[i] = slots[i]
 				await _run(DRILL_TICKS)
 			var right := Vector2(-u.facing.y, u.facing.x)
 			var before: Vector2 = _extent(u, right)

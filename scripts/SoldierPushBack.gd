@@ -696,7 +696,7 @@ static func _pull_up(brake: float, delta: float, room: float) -> float:
 
 ## A man of `c` who stopped short of two comrades or more (`cut`) is wedged between them when no
 ## slide along them is open to him: after the rounds of stopping short his step still carries him
-## into one of them, or what is left of it no longer takes him any way along his own step `want`
+## into a comrade (one of them, or a third his slide took him into in the last round), or what is left of it no longer takes him any way along his own step `want`
 ## (the men stand across his way, ahead to either side of him). He then stands where he began the
 ## tick, which takes him into no one, and sheds his speed. A man passing between two who stand a
 ## body's width either side of his line is not wedged: sliding along the one is sliding along the
@@ -715,7 +715,7 @@ static func _halt_wedged(c: Crowd, pairs: PackedInt32Array, cut: PackedByteArray
 		for side in range(2):
 			var i: int = pairs[k + side]
 			var j: int = pairs[k + 1 - side]
-			if stopped[i] >= 2 and cut[k + side] == 1 and _excess(c, i, j) > _roundoff(c, i):
+			if stopped[i] >= 2 and _excess(c, i, j) > _roundoff(c, i):
 				into[i] = 1
 	for i in range(n):
 		if stopped[i] >= 2 and (into[i] == 1 or (c.pos[i] - c.start[i]).dot(want[i]) <= 0.0):
