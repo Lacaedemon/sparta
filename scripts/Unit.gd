@@ -4082,13 +4082,11 @@ func _support_tick(delta: float) -> void:
 	# wins the nearest-of-any ranking and blocks a farther, perceived (or already-in-contact)
 	# threat from ever being considered at all -- the closer-hidden-shadows-farther-visible
 	# fog-of-war gap UnitTargeting.nearest_enemy_to's own `predicate` parameter closes (see
-	# its doc comment). fresh_pick_allowed's own contact math (attack_range + RADIUS +
-	# candidate.RADIUS + MeleeFrontLine.contact_extension, against THIS unit's own position)
-	# is exactly this function's own `contact_dist`/`in_contact` check just below --
-	# identical because nearest_enemy_to's
-	# default include_routing (false, unchanged here) means a candidate reaching this
-	# predicate is never ROUTING, so fresh_pick_allowed's own ROUTING special case never
-	# triggers either.
+	# its doc comment). fresh_pick_allowed reads contact as the check just below does, through
+	# in_melee_contact (off the men for a formed pair with men to read, at the regiments' range
+	# otherwise), from THIS unit's own position, with the same range: nearest_enemy_to's default
+	# include_routing (false, unchanged here) means a candidate reaching this predicate is never
+	# ROUTING, so UnitTargeting.melee_contact_distance's routing case never applies.
 	# A threat in frontal or side melee contact with the ward past the guard radius (two deep
 	# blocks held at their front ranks, or a block held at the ward's flank file or rear rank)
 	# still counts, when nothing inside the radius does.

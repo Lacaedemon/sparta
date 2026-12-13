@@ -24,16 +24,21 @@ const SUPPORT_BY_TICK: int = 600
 ## The scenario below runs on this fixed seed rather than a random one, so a failure is
 ## reproducible instead of being a fresh draw every run. Battle picks a random seed unless
 ## `Replay.forced_seed` is set before it enters the tree, and this scenario used to leave it
-## random. Seed 2 is one on which the order fires at tick 61 (see the staging note on
-## _spawn_support_scenario); on seed 12345 it fires at 181, on the window's last polled tick.
-const SUPPORT_SCENARIO_SEED: int = 2
+## random. The fire tick no longer depends on it (see TOKEN_DEATH_TICK).
+const SUPPORT_SCENARIO_SEED: int = 12345
+
+## The tick on which the test itself kills the ally's one-man token foe, between the first two
+## AI ticks (0 and AI_PERIOD). How soon an opposed fight kills him depends on the seed and on
+## which battles ran earlier in the same process (see _spawn_support_scenario), and this test
+## is about the directive, not that fight.
+const TOKEN_DEATH_TICK: int = 30
 
 ## How long to give the dedicated SUPPORT-order scenario below to reach a real SUPPORT order.
 ## The directive fires at the first AI tick after the ally's throwaway foe dies, with the ward
-## already FIGHTING from its spawn contact: tick 61 on SUPPORT_SCENARIO_SEED, so 180 leaves two
-## whole AI periods of margin. It is deliberately tight: a wide window is what let the old
-## scenario's race pass most of the time instead of failing loudly, so a regression back to
-## that shape should turn this red rather than merely slow it down.
+## already FIGHTING from its spawn contact: tick 61, so 180 leaves two whole AI periods of
+## margin. It is deliberately tight: a wide window is what let the old scenario's race pass
+## most of the time instead of failing loudly, so a regression back to that shape should turn
+## this red rather than merely slow it down.
 ## Narrow this if the fire tick moves; do not widen it to chase a failure, which is what the
 ## previous 120 -> 360 -> 600 sequence did without ever converging.
 const SUPPORT_SCENARIO_TICK_WINDOW: int = 180
@@ -70,18 +75,15 @@ func _team1_units(battle: Node) -> Array:
 ## overlapping its enemy still gets an explicit ATTACK order at tick 0, same as any other
 ## idle unit. The only way a team-1 unit stops being "chasing a live target" after that is
 ## for its OWN target to die. So this scenario pairs `ward` against a full-strength enemy it
-## fights for a long time, and `ally` against a token 1-soldier enemy that dies almost
-## immediately -- freeing `ally` (UnitLeader.is_chasing_live_target reads false once its
+## fights for a long time, and `ally` against a token 1-soldier enemy, which the test kills at
+## TOKEN_DEATH_TICK -- freeing `ally` (UnitLeader.is_chasing_live_target reads false once its
 ## target is dead) while `ward` is still fighting, so the next AI tick's mutual-support
-## directive can claim it. The ally cavalry is a shallow 10-horse troop: an 80-horse
-## squadron's facing-front sits a mounted rank-pitch past a 70-wu spawn gap, so the
-## opening blow would find nobody in weapon reach. Ten horses (three ranks) put that
-## front on the token foe, and a few cadences of per-soldier melee delete him.
+## directive can claim it.
 ##
-## `ward` and its foe spawn IN CONTACT, which is the whole of what makes the timing
-## deterministic, and it is worth spelling out because the obvious-looking wider gap does not
-## work. Both halves of _mutual_support_directives' precondition have to hold on the SAME AI
-## tick: the ward must already be FIGHTING, and the ally must not be chasing a live target.
+## `ward` and its foe spawn IN CONTACT, so the ward is already FIGHTING by that AI tick, and it
+## is worth spelling out because the obvious-looking wider gap does not work. Both halves of
+## _mutual_support_directives' precondition have to hold on the SAME AI tick: the ward must
+## already be FIGHTING, and the ally must not be chasing a live target.
 ## The ally is free for exactly one AI tick -- the first after its throwaway foe dies --
 ## because UnitLeader's own fallback hands it an ATTACK on the nearest living enemy at INF
 ## range the moment no directive claims it, and it stays unavailable from then on. So if the
@@ -92,8 +94,7 @@ func _team1_units(battle: Node) -> Array:
 ## tick ranged over 301, 361, 481, 541, 601, 661 and 781 across seeds 1..30. The loop below
 ## polls one tick past its bound (it tests current_tick() BEFORE the await), so a 600-tick
 ## window really admits a fire at 601, and 4 of those 30 draws -- the three at 661 and the one
-## at 781 -- still missed it. Spawning the ward in contact removes the race outright, so the
-## fire tick is set by the token's death alone (see the token note below). The ward's foe at
+## at 781 -- still missed it. Spawning the ward in contact removes that race. The ward's foe at
 ## y=515 sits mid-band: when this was staged, its behaviour was identical from about y=495 to
 ## y=535 and reverted to the old race by y=480.
 ##
@@ -103,13 +104,14 @@ func _team1_units(battle: Node) -> Array:
 ## it never took the directive. At x=940 it stays clear of the ward's foe and is still within
 ## SUPPORT_CALL_RANGE of the ward.
 ##
-## The token stands at y=490. The ally's men and the token resist body to body once their men
-## meet (Unit._separate reads the men), so how long the token lasts is a whole number of melee
-## cadences, and the fire tick moves in whole AI periods with it. Measured one process per run,
-## fire ticks on seeds 12345, 1, 2, 3, 4: y=480 gave 241 on seed 12345 (token dead at 199);
-## y=485 gave 241, 301, 241, 121, 181; y=495 gave none, 121, 121, 121, 121; y=490 gave 181,
-## 121, 61, 61, 61. So y=490 is the best of those spots, not a robust one: on seed 12345 it
-## fires on the window's last polled tick, which is why SUPPORT_SCENARIO_SEED is 2.
+## The token used to die in the fight, and that made a second race. Once the ally's men and
+## the token's resist body to body (Unit._separate reads the men), the riders reached him on a
+## cadence that varied with the seed, so the fire tick moved in whole AI periods: at y=480,
+## with seeds 12345 and 1 to 9 run one after another in one process, 241 on seed 12345 and
+## anywhere from 121 to none on the rest. It also varied with the battles run earlier in the
+## same process: at y=490, seed 2 fired at 61 in a process of its own but never after seed
+## 12345. Killed at TOKEN_DEATH_TICK, the order fired at tick 61 on all ten seeds, run one after
+## another in one process. The test prints its fire tick, so the suite's log records it.
 ##
 ## See also demos/inputs/subcommander-mutual-support.json, the website demo built on this same
 ## scenario shape.
@@ -125,29 +127,47 @@ func _spawn_support_scenario() -> Node:
 	battle.scenario = [
 		{"team": 0, "type": "Infantry", "x": 750, "y": 515,
 			"formation": Unit.FORMATION_TIGHT},                             # ward's foe: in contact
-		{"team": 0, "type": "Infantry", "x": 940, "y": 490, "count": 1,
-			"formation": Unit.FORMATION_TIGHT},                             # ally's foe: dies fast
+		{"team": 0, "type": "Infantry", "x": 940, "y": 480, "count": 1,
+			"formation": Unit.FORMATION_TIGHT},                             # ally's foe (token)
 		{"team": 1, "type": "Infantry", "x": 750, "y": 550,
 			"formation": Unit.FORMATION_TIGHT},                             # `ward`: fighting from tick 0
 		{"team": 1, "type": "Cavalry", "x": 940, "y": 550, "count": 10,
-			"formation": Unit.FORMATION_TIGHT},                             # `ally`: shallow so the token foe is in spatha reach
+			"formation": Unit.FORMATION_TIGHT},                             # `ally`
 	]
 	add_child_autofree(battle)
 	return battle
 
 
+## The ally's token foe: the team-0 unit staged at x=940.
+func _token(battle: Node) -> Unit:
+	for node in get_tree().get_nodes_in_group("units"):
+		var u := node as Unit
+		if u != null and u.team == 0 and battle.is_ancestor_of(u) and u.position.x > 850.0:
+			return u
+	return null
+
+
 func test_a_subcommander_directive_reaches_a_team1_unit_as_a_support_order() -> void:
 	var battle: Node = _spawn_support_scenario()
+	var token: Unit = _token(battle)
+	assert_not_null(token, "the scenario stages the ally's token foe")
 
 	var saw_support := false
 	while battle.current_tick() <= SUPPORT_SCENARIO_TICK_WINDOW and not saw_support:
 		await get_tree().physics_frame
+		# Killed outright, as a real combat death is: HP zero, then SoldierMelee.reap.
+		if battle.current_tick() == TOKEN_DEATH_TICK and is_instance_valid(token) \
+				and not token._sim_soldier_hp.is_empty():
+			token._sim_soldier_hp[0] = 0.0
+			SoldierMelee.reap(token, null)
 		for node in _team1_units(battle):
 			var u: Unit = node
 			if u.current_order != null and u.current_order.type == Order.Type.SUPPORT:
 				saw_support = true
 				break
 
+	if saw_support:
+		print("[subcommander support] SUPPORT order seen at tick %d" % battle.current_tick())
 	assert_true(saw_support,
 		("by tick %d a subcommander's mutual-support directive has reached some team-1 "
 			+ "unit as a real SUPPORT order (docs/battle-ai-design.md phase 2)")

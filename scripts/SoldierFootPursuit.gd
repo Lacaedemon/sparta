@@ -30,8 +30,8 @@ static func breaks_off(u: Unit, t: Unit) -> bool:
 
 
 ## Whether `u` and `t` stand in contact with each other, by the pair's regiment contact range
-## (MeleeFrontLine.within_contact), the range Unit._refresh_enemy_contact keeps for a pair of two
-## formed units and for a pair with no men to read.
+## (MeleeFrontLine.within_contact), the range Unit._refresh_enemy_contact keeps for a pair with no
+## men to read.
 static func in_contact_with(u: Unit, t: Unit) -> bool:
 	# TODO(#2021): read this off the men, as Unit._refresh_enemy_contact does for a routing pair.
 	var c_dist: float = maxf(u.attack_range, t.attack_range) + u.RADIUS + t.RADIUS
