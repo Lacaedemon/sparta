@@ -251,8 +251,10 @@ func test_a_horseman_riding_into_a_foe_carries_him_back_by_their_masses() -> voi
 
 
 ## Two foes running head-on into each other at 30 wu/s, one three times the other's mass: the heavier
-## drives the lighter back. Their shared speed is (1 * 30 - 3 * 30) / (1 + 3) = -15 wu/s, and the
-## lighter man's legs take back at most STRENGTH * DELTA / (1 + 3) of it.
+## drives the lighter back. Their shared speed is (1 * 30 - 3 * 30) / (1 + 3) = -15 wu/s. Neither
+## came at the other further than he stepped himself, so parting their bodies (_part) presses
+## neither and spends none of the lighter man's strength: his legs take back all of it,
+## STRENGTH * DELTA / (1 + 3) = 0.125 wu/s, and the pair goes on at -14.875 wu/s.
 func test_a_heavier_foe_meeting_a_lighter_head_on_drives_him_back() -> void:
 	var light := Man.new(Vector2(0, 0), Vector2(30, 0), false)
 	light.vel = Vector2(30, 0)
@@ -264,9 +266,26 @@ func test_a_heavier_foe_meeting_a_lighter_head_on_drives_him_back() -> void:
 	var men := [light, heavy]
 	_tick(men)
 	var legs: float = STRENGTH * DELTA / 4.0
-	assert_between(light.vel.x, -15.0 - 1e-4, -15.0 + legs + 1e-4,
-			"the lighter man is driven back at the pair's shared speed")
+	assert_almost_eq(light.vel.x, -15.0 + legs, 1e-4,
+			"the lighter man is driven back at the pair's shared speed, less what his legs take back")
 	assert_almost_eq(heavy.vel.x, light.vel.x, 1e-4, "and the heavier goes on with him")
+
+
+## A foe standing on the edge of his ground, struck toward it by a horseman, is not given speed that
+## would carry him off it next tick: the edge holds him, as it holds a shoved man.
+func test_a_foe_struck_at_the_edge_of_his_ground_is_held_on_it() -> void:
+	var horse: float = SoldierCombat.profile_for(true, false, false, 1.0, 0,
+			LoadoutRegistry.MOUNT_WARHORSE)["mass"]
+	var rider := Man.new(Vector2(0, 0), Vector2(35, 0), false)
+	rider.vel = Vector2(35, 0)
+	rider.mass = horse
+	var foe := Man.new(Vector2(TOUCH, 0))
+	foe.team = 1
+	foe.group = 1
+	var men := [rider, foe]
+	_tick(men, [], Rect2(-100.0, -100.0, 100.0 + TOUCH, 200.0))
+	assert_lte(foe.vel.x, 1e-4, "the blow gives him no speed off his ground")
+	assert_lte(foe.pos.x, TOUCH + 1e-4, "and he stands on it")
 
 
 ## A foe running a man down from behind at a little more than his speed carries him on, but his
