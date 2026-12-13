@@ -112,9 +112,10 @@ static func foes_of(u: Unit) -> Array:
 
 
 ## The bits for a man at `p` with weapon reach `reach` and body radius `radius` against the foe men
-## filed in `foes` (x), and how many he was measured against (y). His unit `u` notes each foe unit
-## whose man he stands in reach of (Unit._met), and a formed foe man in reach of a routed man notes it
-## on his own unit (Unit._holds_rout).
+## filed in `foes` (x), and how many he was measured against (y). His unit `u` and each foe unit whose
+## man he stands in reach of note each other (Unit._met), so a runner filed for no one, who reads a
+## foe man, is met by that man's unit too; and a formed foe man in reach of a routed man notes it on
+## his own unit (Unit._holds_rout).
 static func seen(u: Unit, p: Vector2, reach: float, radius: float, foes: Array, cell: float) -> Vector2i:
 	var cx: int = floori(p.x / cell)
 	var cy: int = floori(p.y / cell)
@@ -139,6 +140,7 @@ static func _seen_in(u: Unit, p: Vector2, reach: float, radius: float, bucket: P
 		if d_sq <= r * r:
 			bits |= _held[m]
 			u._met[_unit[m].get_instance_id()] = true
+			_unit[m]._met[u.get_instance_id()] = true   # the two men meet, whichever read it
 			if d_sq <= touch * touch:
 				u._touched[_unit[m].get_instance_id()] = true
 			if _held[m] == ManContact.HELD and u._contact_routed:

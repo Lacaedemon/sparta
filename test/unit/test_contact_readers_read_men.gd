@@ -63,6 +63,31 @@ func test_the_engaged_fraction_counts_men_in_reach_however_far_the_centres() -> 
 			assert_eq(frac, 0.0, "out of reach: none is")
 
 
+func test_the_engaged_fraction_counts_a_router_whose_runner_stands_in_reach() -> void:
+	# A runner who only runs is filed for no one, so our man reads no mark off him, but the runner
+	# reads ours: the two men meet (Unit._men_meet), and the router counts as the candidates are
+	# listed, though its centre stands far past the broad phase's radius.
+	var ours := _unit(0, AT, AT)
+	var foe := _unit(1, AT + Vector2(0, 5000), AT + Vector2(0, ours.soldier_reach() - 1.0))
+	foe.state = Unit.State.ROUTING
+	ours.state = Unit.State.FIGHTING
+	SpatialHash.reset()
+	SpatialHash.rebuild(get_tree(), Engine.get_physics_frames())
+	ManContact.mark([ours, foe])
+	for u: Unit in [ours, foe]:   # each unit's contact as it acts this tick
+		u._refresh_enemy_contact()
+	var met: bool = ours._men_meet(foe)
+	var broad: bool = ours._separation_candidates(true).has(foe)
+	var listed: bool = ours._adjacent_candidates().has(foe)
+	var frac: float = OrderGuards.current_engaged_fraction(ours)
+	# Leave no current grid of this test's (soon freed) units for a later test on the same frame.
+	SpatialHash.reset()
+	assert_true(met, "precondition: the men meet, off the runner's read")
+	assert_false(broad, "precondition: the broad phase alone leaves the router out")
+	assert_true(listed, "the router whose runner met ours is a candidate")
+	assert_gt(frac, 0.0, "and our man in reach of the runner is engaged")
+
+
 func test_a_foe_whose_men_meet_ours_counts_against_the_local_force_ratio() -> void:
 	# One man against five, centres 600 wu apart, past the local radius: outnumbered five to one
 	# while the foe's men meet ours, unopposed while they do not.

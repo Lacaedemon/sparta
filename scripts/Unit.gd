@@ -1984,8 +1984,8 @@ var _contact_routed: bool = false
 # (contact_soldier_indices) though a runner who only runs puts it in no contact.
 var _holds_rout: bool = false
 # The foe units (by instance id) whose men stood in reach of a man of this unit as the units began
-# to act this tick (set by ManContact.mark, read on _in_reach_frame only), so a pair is read off its
-# own men alone (_men_meet).
+# to act this tick, whichever of the two men read it (set by ManContact.mark, read on _in_reach_frame
+# only), so a pair is read off its own men alone (_men_meet).
 var _met: Dictionary = {}
 # The foe units (by instance id) one of whose men's bodies touched a man of this unit's as the units
 # began to act this tick (set by ManContact.mark, read on _in_reach_frame only): the press into a
@@ -4821,8 +4821,8 @@ func _adjacent_engaged_enemy_units() -> Array[Unit]:
 ## regiment (_separation_candidates), and every foe one of whose men stood in reach of one of this
 ## regiment's as the units began to act (_met, off the marks), wherever its centre stands, since
 ## the broad phase's radius is a regiment's and a deep block's front ranks meet a foe's far outside
-## it. Two formed men mark each other alike (the longer of their reaches), so _met alone lists every
-## formed pair in_melee_contact can read as meeting.
+## it. The two men of a meeting pair note it on both units (ManReach.seen), a runner filed for no one
+## included, so _met alone lists every pair _men_meet reads as meeting.
 func _adjacent_candidates() -> Array:
 	var near: Array = _separation_candidates(true)
 	if not reads_men_this_frame() or _met.is_empty():
