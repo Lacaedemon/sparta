@@ -3040,11 +3040,12 @@ func enqueue_cancel_order(uids: Array, order_index: int) -> void:
 ## tick. See Unit.player_group_id's own doc comment.
 ##
 ## An order reads no man's reach marks as it is applied (ManContact.applying_order): a live order
-## is applied between two physics frames, its recorded copy at the top of the next tick, after the
-## bodies have stepped again (the soldier tick runs on SceneTree.physics_frame, ahead of every
-## node's _physics_process), so the men stand in two different places for the two runs, and only
-## the regiments, which have not moved in between, read alike. A unit takes the men up again from
-## the marks once it acts.
+## is applied between two physics frames, on the last tick's marks, and its recorded copy at the
+## top of the next tick, before this tick's are filled, so the two would read different marks. It
+## measures between the regiments instead, as orders did before contact was read off the men. A
+## unit takes the men up again from the marks once it acts.
+## TODO(#2101): the soldier tick between the two runs (SceneTree.physics_frame, ahead of every
+## node's _physics_process) also moves the regiments a coupling step, which this hold leaves open.
 func _apply_order_cmd(cmd: Dictionary, from_player: bool = true) -> void:
 	var was_applying: bool = ManContact.applying_order
 	ManContact.applying_order = true

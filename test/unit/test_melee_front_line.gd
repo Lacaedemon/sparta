@@ -198,8 +198,13 @@ func test_a_scale_of_zero_keeps_the_centre_based_ranges() -> void:
 		"with scale 0, the centre-based contact range gets no extension")
 	assert_false(bool(run["fallback_contact"]),
 		"with scale 0, the fallback range is centre to centre, short of the meeting fronts")
-	assert_eq(float(run["floor_extension"]), 0.0,
-		"with scale 0, the press floor stays centre to centre")
+	# The press floor's effect: centre to centre, it lets the blocks close past their front ranks,
+	# held there only by the bodies, where the default scale's floor holds them at the front line.
+	# Measured (2026-12-13): a closest gap of 109.9 wu here, 126.0 at the default scale, against
+	# front depths of 126.
+	assert_lt(float(run["min_gap"]), float(run["fronts"]) - 9.0,
+		"with scale 0, the press floor stays centre to centre and the centres close past the fronts"
+			+ " (closest gap %.1f, front depths %.1f)" % [run["min_gap"], run["fronts"]])
 	# Contact itself is read off the men, so the scale no longer moves it: the blocks still meet
 	# before their front ranks pass each other. Measured: a 148.4 wu gap against front depths of
 	# 126, as at the default scale (148.3).

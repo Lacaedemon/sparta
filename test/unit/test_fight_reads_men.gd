@@ -174,18 +174,48 @@ func test_a_foe_whose_men_meet_is_adjacent_however_far_its_centre() -> void:
 
 
 func test_an_order_being_applied_reads_no_marks() -> void:
-	# Battle._apply_order_cmd holds the marks off (ManContact.applying_order): a live order and its
-	# replayed copy find the men in two different places, so both measure between the regiments.
+	# Battle._apply_order_cmd holds the marks off (ManContact.applying_order): a live order would
+	# read the last tick's marks and its replayed copy none, so both measure between the regiments.
 	var ours := _unit(0, AT, AT + APART * 0.5)
 	var foe := _unit(1, AT + APART, AT + APART * 0.5 + Vector2(0, ours.soldier_reach() - 1.0))
 	ManContact.mark([ours, foe])
 	assert_true(_meets(ours, foe), "control: as the units act, the men decide, and meet")
 	ManContact.applying_order = true
 	var held: bool = _meets(ours, foe)
-	var reads: bool = ours.reads_men_this_frame()
 	ManContact.applying_order = false
-	assert_false(reads, "while an order is applied, the marks are not read")
-	assert_false(held, "so the regiments' range decides, and the centres stand beyond it")
+	assert_false(held, "while an order is applied, the regiments' range decides, and is not met")
+
+
+## A unit that notes, each time an order is set on it, whether it could read its marks then.
+class OrderProbe extends Unit:
+	var marks_read: Array[bool] = []
+
+	func set_current_order(order: Order) -> void:
+		marks_read.append(reads_men_this_frame())
+		super(order)
+
+
+func test_battle_applies_every_order_with_the_marks_held_off_and_restores_them() -> void:
+	var probe := OrderProbe.new()
+	probe.max_soldiers = 1
+	add_child_autofree(probe)
+	probe.uid = 1
+	probe.team = 0
+	probe.position = AT
+	probe.reform_before_move = false
+	probe.seed_sim_soldiers()
+	var foe := _unit(1, AT + APART, AT + APART)
+	ManContact.mark([probe, foe])
+	probe.set_current_order(Order.new_move(AT))
+	assert_eq(probe.marks_read, [true] as Array[bool], "control: outside an order the marks read")
+	var battle = load("res://scripts/Battle.gd").new()
+	autofree(battle)
+	battle._by_uid[1] = probe
+	battle._apply_order_cmd({"units": [1], "x": AT.x, "y": AT.y + 50.0, "target": -1})
+	assert_gt(probe.marks_read.size(), 1, "precondition: the order set an order on the unit")
+	assert_false(probe.marks_read[1], "inside Battle._apply_order_cmd the marks are held off")
+	assert_false(ManContact.applying_order, "and the hold is lifted once the order is applied")
+	assert_true(probe.reads_men_this_frame(), "so the unit reads its marks again as it acts")
 
 
 func test_a_pair_with_no_marks_this_frame_keeps_the_regiments_range() -> void:

@@ -1288,10 +1288,12 @@ var rearguard_delay_sec: float = REARGUARD_DELAY_SEC
 # at a walk. 280 leaves ~80px of sprint build-up ahead of the ~62px contact.
 const CYCLE_CHARGE_STANDOFF: float = 280.0
 # The pull-back for a pair whose contact is read off the men (Unit.in_melee_contact): the open
-# ground the riders put between their leading man and the foe's before the next run, wherever the
-# two regiments' centres then stand -- the ~218 wu of ground the centre standoff above gives a
-# small block over its ~62 wu contact.
-const CYCLE_CHARGE_RUNWAY: float = 218.0   # tuned in wu: the run a charge needs for full sprint
+# ground the riders put between the nearest of them and the nearest foe man before the next run,
+# wherever the two regiments' centres then stand. Set to the ~218 wu a small block's centres travel
+# between the standoff above and its ~62 wu contact.
+# TODO(#1843): the run's sprint is still triggered centre to centre (SPRINT_START_DISTANCE), so a
+# deep pair whose centres stand far apart closes at a jog.
+const CYCLE_CHARGE_RUNWAY: float = 218.0   # tuned in wu: the open ground a run starts from
 # The pull-back counts as opened once within this remainder of the standoff -- matching
 # _move_to's own ~1 wu standing-on-the-point threshold, so a braking pull-back completes
 # cleanly against a stationary target instead of creeping along the asymptote of its own
@@ -3372,19 +3374,6 @@ func _reads_pair_off_men(other: Unit) -> bool:
 	return not _no_men_between(other) and not _contact_routed and not other._contact_routed
 
 
-## The open ground along `axis` (a unit vector from this unit toward `other`) between this unit's
-## man standing farthest along it and other's man standing farthest back along it, less both men's
-## bodies: read off the men as ManContact.mark filed them as the units began to act (ManReach.lead),
-## so no man killed or moved this tick changes it. Below zero once the men stand inside each other;
-## INF when either side has no man filed.
-func _men_gap_along(other: Unit, axis: Vector2) -> float:
-	var ours: float = ManReach.lead(self, axis)
-	var theirs: float = ManReach.lead(other, -axis)
-	if ours == -INF or theirs == -INF:
-		return INF
-	return -theirs - ours - soldier_body_radius() - other.soldier_body_radius()
-
-
 ## Whether ManContact.mark filled this unit's reach marks on this physics frame, so they may be
 ## read. Battle runs the marks every tick before the AI and any unit acts; on any other frame (the
 ## unit came on the field after the marks, or a test that did not mark), and while an order is
@@ -4048,13 +4037,22 @@ func _cycle_charge_tick(enemy: Unit, in_contact: bool, delta: float) -> bool:
 		var short: float   # how much further to pull back, 0 or less once opened
 		if _reads_pair_off_men(enemy):
 			# Contact was read off the men (in_melee_contact), so the pull-back is too: the riders
-			# draw off until open ground of CYCLE_CHARGE_RUNWAY lies between their leading man and
-			# the foe's, measured along the line between the two regiments, wherever the
-			# regiments' centres then stand.
-			away = position - enemy.position
+			# draw off, straight back from the nearest foe man, until open ground of
+			# CYCLE_CHARGE_RUNWAY lies between him and the nearest of them, wherever the two
+			# regiments' centres then stand. The men are read as ManContact.mark filed them as the
+			# units began to act (ManReach.nearest_pair), so no man killed or moved this tick
+			# changes it.
+			var met: PackedVector2Array = ManReach.nearest_pair(self, enemy)
+			if met.is_empty():
+				short = -INF   # no man of one side to measure from: nothing to open
+			else:
+				away = met[0] - met[1]
+				short = CYCLE_CHARGE_RUNWAY - (sqrt(away.length_squared())
+						- soldier_body_radius() - enemy.soldier_body_radius())
+			if away.length_squared() < 0.000001:
+				away = position - enemy.position
 			if away.length_squared() < 0.000001:
 				away = Vector2.UP if team == 0 else Vector2.DOWN   # degenerate: own back edge
-			short = CYCLE_CHARGE_RUNWAY - _men_gap_along(enemy, -away.normalized())
 		else:
 			# Measured as contact is (MeleeFrontLine): the standoff opens past the pair's contact
 			# extension, so two deep blocks keep the runway a centre-based contact would leave,

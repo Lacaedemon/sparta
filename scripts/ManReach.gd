@@ -48,13 +48,22 @@ static func file(near: Array[Unit], cell: float) -> void:
 		_span[u.get_instance_id()] = Vector2i(first, _pos.size())
 
 
-## How far along `axis` the filed man of `u` farthest along it stood as the men were filed (the
-## largest dot product of his position with `axis`), or -INF when none of u's men was filed.
-static func lead(u: Unit, axis: Vector2) -> float:
-	var span: Vector2i = _span.get(u.get_instance_id(), Vector2i.ZERO)
-	var out: float = -INF
-	for m in range(span.x, span.y):
-		out = maxf(out, _pos[m].dot(axis))
+## Where the nearest two filed men of `u` and `other` stood as the men were filed: [u's man,
+## other's man], or empty when either unit had no man filed. Ties go to the lower filing ids.
+static func nearest_pair(u: Unit, other: Unit) -> PackedVector2Array:
+	var ours: Vector2i = _span.get(u.get_instance_id(), Vector2i.ZERO)
+	var theirs: Vector2i = _span.get(other.get_instance_id(), Vector2i.ZERO)
+	if ours.x >= ours.y or theirs.x >= theirs.y:
+		return PackedVector2Array()
+	var best: float = INF
+	var out := PackedVector2Array([_pos[ours.x], _pos[theirs.x]])
+	for i in range(ours.x, ours.y):
+		for j in range(theirs.x, theirs.y):
+			var d_sq: float = _pos[i].distance_squared_to(_pos[j])
+			if d_sq < best:
+				best = d_sq
+				out[0] = _pos[i]
+				out[1] = _pos[j]
 	return out
 
 

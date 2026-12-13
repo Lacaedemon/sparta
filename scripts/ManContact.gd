@@ -13,9 +13,10 @@ extends RefCounted
 ## otherwise it measures between the regiments (Unit.reads_men_this_frame).
 
 ## Set while an order is applied (Battle._apply_order_cmd): no reader takes the marks then
-## (Unit.reads_men_this_frame), so an order applied live between two frames and its replayed copy
-## at the top of the next tick, which find the men in two different places, both measure between
-## the regiments.
+## (Unit.reads_men_this_frame), so an order applied live between two frames, which would read the
+## last tick's marks, and its replayed copy at the top of the next tick, which would find this
+## tick's not yet filled, both measure between the regiments.
+## TODO(#2101): the regiments themselves stand one soldier tick apart between the two runs.
 static var applying_order: bool = false
 
 ## Bit: a man of a routing regiment stands in his reach.

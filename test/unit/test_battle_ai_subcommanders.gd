@@ -109,8 +109,9 @@ func _team1_units(battle: Node) -> Array:
 ## with seeds 12345 and 1 to 9 run one after another in one process, 241 on seed 12345 and
 ## anywhere from 121 to none on the rest. It also varied with the battles run earlier in the
 ## same process: at y=490, seed 2 fired at 61 in a process of its own but never after seed
-## 12345. That leak predates this staging and is tracked in #2094: a battle plays out differently
-## after any earlier battle in the same process, the same seed included.
+## 12345. That leak predates this staging.
+## TODO(#2094): a battle plays out differently after any earlier battle in the same process, the
+## same seed included.
 ## So the test kills the token itself, as a real combat death is (HP zero, then
 ## SoldierMelee.reap), on the first tick the ally reads FIGHTING: the ally then leaves FIGHTING
 ## (IDLE the next tick) and the order fired at tick 61 on all ten seeds, run one after another
