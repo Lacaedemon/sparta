@@ -1707,6 +1707,11 @@ fraction, since a rider's kit is a small fraction of what the horse itself carri
 Its charge pace is deliberately toned down from a true historical gallop (which would
 close distance faster than the map/camera scale reads well) toward a fast canter ---
 see `docs/SPEED_VERIFICATION.md` for the historical comparison.
+Cavalry has one more pace between the trot and the charge: a canter of 6.0 m/s, the
+middle of a horse's 4.4--7.5 m/s canter range.
+Horse in a pursuit stance (chase, sweep routers, cycle charge) canters after a routed
+enemy beyond the sprint range, since men in flight run faster than their own sprint
+(Infantry: 5.2 m/s) and a trot would never close on them.
 
 That sprint gap is a lever: cavalry cross the field and reach an exposed flank far
 sooner than infantry can re-form to face them, so commit horse decisively and time

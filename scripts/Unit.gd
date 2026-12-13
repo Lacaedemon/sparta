@@ -88,6 +88,13 @@ var uid: int = -1
 # never get a loadout.
 @export var walk_speed: float = 45.0
 @export var jog_speed: float = 67.5
+## A mounted type's canter, in world units/s: the horse's gait between its trot (jog_speed) and
+## its charge (move_speed). A pursuit-stance regiment rides a routing target down at it beyond
+## the sprint window (_move_to's pace ladder), since a trot never closes on men running at their
+## flee pace. Battle sets it from the loadout's canter_mps (Cavalry: 6.0 m/s, the middle of the
+## cited 4.4-7.5 m/s canter range; docs/SPEED_VERIFICATION.md). 0 for a type with no canter (foot,
+## and a bare test unit), which keeps the jog.
+@export var canter_speed: float = 0.0
 # Per-gait stamina flow (StaminaFlow; docs/combat-model.md "Posture"): what every soldier's
 # stamina does per second while the regiment rests, walks, jogs, or sprints -- the
 # posture table's stamina column, read off the live pace (stamina_band). Points per
@@ -4191,6 +4198,12 @@ func _pursuit_stance() -> bool:
 			or order_mode == ORDER_SWEEP_ROUTERS
 
 
+## Whether this regiment's target is a live regiment in flight (State.ROUTING).
+func _target_routing() -> bool:
+	return target_enemy != null and is_instance_valid(target_enemy) \
+			and target_enemy.state == State.ROUTING
+
+
 ## Leftover of unit `dir` after removing every component that would walk this
 ## regiment into a contacting enemy. A unilateral contact constraint: the
 ## kinematic drive may slide along contact or walk away, but it must not
@@ -4342,12 +4355,14 @@ func _move_to(point: Vector2, delta: float, orderly: bool = false, formed_turn: 
 	elif _under_fire:
 		pace_speed = jog_speed
 	elif _pursuit_stance() and not orderly:
-		# Pursuit approach beyond the sprint window: ride in at a canter (see
+		# Pursuit approach beyond the sprint window: close at the jog (see
 		# _pursuit_stance for which stances and why). An orderly march (a plain
 		# disengage move order) keeps the ordinary walk, and so does a plain no-stance
 		# attack on a fleeing target -- conserving stamina is the default; running a
-		# quarry down is what these stances opt into.
-		pace_speed = jog_speed
+		# quarry down is what these stances opt into. Horse going after a routing target
+		# canters (canter_speed): men in flight run at their flee pace, faster than their
+		# own sprint, and riding broken foot down was the horse's work.
+		pace_speed = canter_speed if canter_speed > 0.0 and _target_routing() else jog_speed
 	else:
 		pace_speed = walk_speed
 	# A rearguard detachment slows a pursuer through real contact/melee physics -- it's a

@@ -1,0 +1,123 @@
+extends GutTest
+## Horse rides down broken foot (#2088). A routed infantry regiment runs at its flee pace
+## (Unit.flee_speed: its sprint times GaitLimits.FLEE_SPEED_MULTIPLIER), faster than its own
+## sprint. Cavalry in a pursuit stance closing on it from beyond the sprint window
+## (Unit.SPRINT_START_DISTANCE) used to come on at the horse's trot (jog_speed), slower than
+## the runners, so the gap only grew. It now canters (Unit.canter_speed, the loadout's
+## canter_mps) and catches a unit that keeps running.
+##
+## Staged in the cycle-charge stance: its riders keep their places in the squadron, so they
+## close at the regiment's own gait. (In the chase and sweep stances each rider already rides
+## his own runner down, SoldierPursuitStep, which catches them whatever the regiment's gait.)
+
+## Ticks the runners get to break and get going before the horse is set on them: their lead
+## is then past the sprint window, so the chase is decided by the pursuit gait alone.
+const HEAD_START: int = 120
+## Ticks the chase may take. The runners' lead at the start is about 400 wu and the canter
+## gains about 16 wu/s on them (Cavalry 6.0 m/s against Infantry 4.0 m/s x 1.3), so it reaches
+## the sprint window in about 12 s (720 ticks); the budget is twice that.
+const CHASE_BUDGET: int = 1500
+
+
+func after_each() -> void:
+	Replay.forced_seed = -1
+
+
+func _units(battle: Node) -> Array:
+	var out: Array = []
+	for g in ["units", "routers"]:
+		for n in get_tree().get_nodes_in_group(g):
+			if n is Unit and battle.is_ancestor_of(n) and not out.has(n):
+				out.append(n)
+	return out
+
+
+## Whether a rider of `cav` stands within reach of a man of `inf`.
+func _caught(cav: Unit, inf: Unit) -> bool:
+	var reach: float = maxf(cav.soldier_reach(), inf.soldier_reach())
+	for p in cav._sim_soldier_pos:
+		for q in inf._sim_soldier_pos:
+			if p.distance_squared_to(q) <= reach * reach:
+				return true
+	return false
+
+
+## Stage cavalry 300 wu behind an infantry regiment, toward its own side of the field, break
+## the infantry for good (it runs until caught or off the field), give it HEAD_START ticks,
+## then set the cavalry on it in the cycle-charge stance. `trot_only` takes the canter away. Returns
+## whether a rider reached a runner within CHASE_BUDGET ticks.
+func _chase(trot_only: bool) -> bool:
+	Replay.forced_seed = 12345
+	var battle: Node = load("res://scenes/Battle.tscn").instantiate()
+	battle.all_teams_control = true
+	battle.terrain = []
+	battle.scenario = [
+		{"team": 0, "type": "Cavalry", "x": 600, "y": 200, "count": 24, "facing": [0, 1]},
+		{"team": 1, "type": "Infantry", "x": 600, "y": 500, "count": 40, "facing": [0, 1]},
+	]
+	add_child_autofree(battle)
+	var cav: Unit = null
+	var inf: Unit = null
+	for u in _units(battle):
+		if u.team == 0:
+			cav = u
+		else:
+			inf = u
+	assert_not_null(cav, "the cavalry is on the field")
+	assert_not_null(inf, "and the infantry")
+	if cav == null or inf == null:
+		return false
+	if trot_only:
+		cav.canter_speed = 0.0
+	inf._rout()
+	inf._shatter()
+	var start: int = battle.current_tick() + HEAD_START
+	while battle.current_tick() < start:
+		await get_tree().physics_frame
+	assert_gt(cav.position.distance_to(inf.position), Unit.SPRINT_START_DISTANCE,
+			"the runners' lead is past the sprint window when the chase begins")
+	cav.order_mode = Unit.ORDER_CYCLE_CHARGE
+	cav.target_enemy = inf
+	var deadline: int = battle.current_tick() + CHASE_BUDGET
+	while battle.current_tick() < deadline:
+		await get_tree().physics_frame
+		if not is_instance_valid(inf) or not is_instance_valid(cav):
+			return false
+		assert_eq(inf.state, Unit.State.ROUTING, "the runners never stop running")
+		if inf.state != Unit.State.ROUTING:
+			return false
+		if _caught(cav, inf):
+			return true
+	return false
+
+
+func test_loadout_gives_cavalry_a_canter_between_its_trot_and_its_charge() -> void:
+	var battle: Node = load("res://scenes/Battle.tscn").instantiate()
+	for d in battle._default_loadout():
+		assert_true(not d["cav"] or d.has("canter_mps"), "every cavalry entry carries a canter")
+	battle.scenario = [
+		{"team": 0, "type": "Cavalry", "x": 600, "y": 200, "count": 24},
+		{"team": 1, "type": "Infantry", "x": 600, "y": 500, "count": 40},
+	]
+	add_child_autofree(battle)
+	var cav: Unit = null
+	var inf: Unit = null
+	for u in _units(battle):
+		if u.team == 0:
+			cav = u
+		else:
+			inf = u
+	assert_gt(cav.canter_speed, cav.jog_speed, "the canter is faster than the trot")
+	assert_lt(cav.canter_speed, cav.move_speed, "and slower than the charge")
+	assert_gt(cav.canter_speed, inf.flee_speed(), "and outruns men running for their lives")
+	assert_gt(inf.flee_speed(), cav.jog_speed, "which the trot does not")
+	assert_eq(inf.canter_speed, 0.0, "foot has no canter")
+
+
+func test_cavalry_in_a_pursuit_stance_rides_down_a_unit_that_keeps_running() -> void:
+	assert_true(await _chase(false), "the horse reaches the runners before they leave the field")
+
+
+func test_without_a_canter_the_trot_never_closes() -> void:
+	# The negative control: the same chase at the trot does not catch them.
+	assert_false(await _chase(true), "a trot is slower than men in flight")
