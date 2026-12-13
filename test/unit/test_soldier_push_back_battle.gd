@@ -185,43 +185,6 @@ func test_a_block_in_open_order_halted_short_keeps_rank_order() -> void:
 	assert_eq(worst, 0, "no man came up level with or past the man ahead of him in his file")
 
 
-## #2103, the case that broke rank order: a block marching in open order, as wide as a friendly
-## block standing across its way, halts its files short of the friends' bodies, and the files at
-## the friends' corner come up against them a man at a time. No man comes up level with or past the
-## man ahead of him in his file on any tick (SoldierPushBack._keeps_behind). Measured without that
-## rule: a rank-1 man of file 6 came up beside his file leader at the friends' corner on tick 883,
-## since either man stopped short of the other counted the two as blocked and sent the walker
-## round; with the old both-cut rule nobody did.
-func test_a_block_halting_its_files_at_a_friends_corner_keeps_rank_order() -> void:
-	var units: Array[Unit] = await _start([
-		{"team": 0, "type": "Spearmen", "x": 600, "y": 300, "count": 64, "frontage": 16,
-				"facing": [0, 1]},
-		{"team": 0, "type": "Spearmen", "x": 600, "y": 480, "count": 64, "frontage": 16,
-				"facing": [0, 1]}], true, 2103)
-	var u: Unit = units[0]
-	var friends: Unit = units[1]
-	u.set_formation(Unit.FORMATION_LOOSE)
-	for _t in range(1200):
-		await get_tree().physics_frame
-		if u._reform_bodies_settled():
-			break
-	assert_eq(_unit_out_of_rank(u), 0, "precondition: the block stands in rank order")
-	_battle.enqueue_order([u.uid], Vector2(600, 700), -1)
-	var worst: int = 0
-	var touched: bool = false
-	var reach: float = 2.0 * u.soldier_body_radius() + 0.5
-	for _t in range(900):
-		await get_tree().physics_frame
-		worst = maxi(worst, _unit_out_of_rank(u))
-		for p in u._sim_soldier_pos:
-			for q in friends._sim_soldier_pos:
-				if p.distance_to(q) <= reach:
-					touched = true
-	gut.p("at the corner: out of rank %d, touched %s" % [worst, touched])
-	assert_true(touched, "precondition: its men came up against the friends' bodies")
-	assert_eq(worst, 0, "no man came up level with or past the man ahead of him in his file")
-
-
 ## No rock: an enemy block charges a friendly block that stands with a second block close behind
 ## it, and drives it back onto the men behind. Neither block's men go into each other or into
 ## the enemy's, and the men between are pressed with more than one man's strength.

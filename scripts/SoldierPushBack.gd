@@ -106,10 +106,9 @@ class Crowd:
 	## The most speed (wu/s^2) he can shed pulling up (Unit.pull_up_accel): INF for a
 	## man who can always pull up short.
 	var brake := PackedFloat32Array()
-	## The file of his own place in his unit's order (Unit._sim_soldier_file), and his rank in it
-	## counted from the front (Unit.soldier_ranks): -1 for a man whose unit deals no files.
+	## The file of his own place in his unit's order (Unit._sim_soldier_file): -1 for a man whose
+	## unit deals no files.
 	var file := PackedInt32Array()
-	var rank := PackedInt32Array()
 	## Per group: the distance two of its men touch at.
 	var group_touch := PackedFloat32Array()
 	## Per group: the block rects grown by its men's radius (Array[Rect2]); empty for no rock.
@@ -124,9 +123,8 @@ class Crowd:
 	func add(p_start: Vector2, p_pos: Vector2, p_vel: Vector2, p_mass: float, p_radius: float,
 			p_strength: float, p_team: int, p_group: int, p_stops: bool, p_holds: bool,
 			p_down: bool = false, p_pace: float = INF, p_place: Vector2 = Vector2.ZERO,
-			p_brake: float = INF, p_file: int = -1, p_rank: int = -1) -> int:
+			p_brake: float = INF, p_file: int = -1) -> int:
 		file.append(p_file)
-		rank.append(p_rank)
 		pace.append(p_pace)
 		brake.append(p_brake)
 		place.append(p_place)
@@ -206,7 +204,6 @@ static func gather(bodies: Array[Unit]) -> Crowd:
 		var stops: bool = u.state != Unit.State.ROUTING and not u.is_engaged()
 		var started: int = u._pos_at_step.size()
 		var dealt: bool = u._sim_soldier_file.size() == n
-		var ranks: PackedInt32Array = u.soldier_ranks(n) if dealt else PackedInt32Array()
 		for i in range(n):
 			var p: Vector2 = u._sim_soldier_pos[i]
 			var p0: Vector2 = u._pos_at_step[i] if i < started else p   # a man added this tick
@@ -215,7 +212,7 @@ static func gather(bodies: Array[Unit]) -> Crowd:
 			var holds: bool = rock and not PathField.inside_any_rect(p0, drawn)
 			var place: Vector2 = u._sim_to_place[i] if u._sim_to_place.size() == n else Vector2.ZERO
 			c.add(p0, p, v, mass, r, strength, u.team, g, stops, holds, down, u.walk_speed, place,
-					brake, u._sim_soldier_file[i] if dealt else -1, ranks[i] if dealt else -1)
+					brake, u._sim_soldier_file[i] if dealt else -1)
 	return c
 
 
@@ -788,8 +785,9 @@ static func _keep_beside(c: Crowd, pairs: PackedInt32Array, want: PackedVector2A
 ## aside, and if he has no room on either side, the other does. When neither heads for the other,
 ## both hold. Stepping aside (_sidestep) is read afresh each tick, so he keeps stepping aside
 ## until he is out of the other's lane; _keep_beside then stops him closing back in until they
-## are past, and he goes on. A man never goes round the man ahead of him in his own file while he
-## stands behind him (_keeps_behind): he waits on him, and the file keeps its order.
+## are past, and he goes on. One exception to going round: a walker stopped short of a man of his
+## own file who stands between him and his place waits on him (_keeps_behind), and that man does
+## not step aside for him either, so the file keeps its order (#2103).
 static func _give_way(c: Crowd, pairs: PackedInt32Array, cut: PackedByteArray,
 		want: PackedVector2Array, delta: float, grid: Grid, look: float,
 		ahead: PackedInt32Array) -> void:
@@ -953,17 +951,15 @@ static func _meeting(c: Crowd, i: int, j: int, want: PackedVector2Array) -> bool
 
 
 ## Whether man `y` of `c`, who would step aside for comrade `o`, keeps behind him instead: the two
-## stand in one file of one unit (Crowd.file), `o` ranks ahead of him in it (a lower Crowd.rank),
-## and `y` stands on the side of `o` his own place lies on, as the two places lie (his place
-## behind o's, read along the line from him to o). A man stands behind the man ahead of him in his
-## file (file and rank, Asclepiodotus, Tactics 2.6, as SoldierKeepingPlan reads it), so he waits
-## on him rather than going round him, and the file keeps its order. A man out of his order in
-## the file, standing in front of a man he ranks behind (a man of an interval coming back down it
-## past the men who stayed, in the duplicatio), has to pass him to reach his place, and does, as
-## any two comrades do.
+## stand in one file of one unit (Crowd.file), and their places lie in the order the two men stand
+## (y's place on his own side of o's, read along the line from him to o). A file keeps its order
+## (Asclepiodotus, Tactics 2.6, as SoldierKeepingPlan reads it), so a man waits on the man of his
+## file between him and his place rather than going round him, whichever way the file walks,
+## forward or stepping back. A man out of his order in the file, standing in front of a man whose
+## place is before his (a man of an interval coming back down it past the men who stayed, in the
+## duplicatio), has to pass him to reach his place, and does, as any two comrades do.
 static func _keeps_behind(c: Crowd, y: int, o: int) -> bool:
-	if c.group[y] != c.group[o] or c.file[y] < 0 or c.file[y] != c.file[o] \
-			or c.rank[y] <= c.rank[o]:
+	if c.group[y] != c.group[o] or c.file[y] < 0 or c.file[y] != c.file[o]:
 		return false
 	var toward: Vector2 = c.start[o] - c.start[y]
 	var places: Vector2 = (c.start[y] + c.place[y]) - (c.start[o] + c.place[o])
