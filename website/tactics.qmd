@@ -1008,8 +1008,10 @@ A square faces every way, so a line attacking it also stops at its outer rank.
 An infantry block that attacks another's flank or rear stops the same way,
 at the defender's end file or rear rank,
 and fights it from outside the block.
-A cavalry charge and a fight with missile troops are still measured centre to centre,
-so there the attackers can end up among the defenders' ranks.
+For cavalry and missile troops,
+the spacing the two blocks' bodies settle to is still measured centre to centre,
+so a cavalry charge can still carry its riders in among the defenders' ranks,
+though the press itself stops where the men meet, as above.
 
 ::: {#fig-rear-attack-edge .demo}
 
