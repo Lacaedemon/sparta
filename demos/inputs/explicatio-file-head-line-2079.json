@@ -1,0 +1,23 @@
+{
+  "_comment": "A lone block of 128 Spearmen, 8 files of 16, facing north, doubled to 16 files of 8 by a plain explicatio (B), the half-file drill. Drill mode, no enemy. The head of each new file steps sideways out of his old file into the interval beside it, and slows his step across within his own acceleration as he nears his new file's line, coming up along it with what he has to spare. Measured 2026-12-12 every tick on seed 2079, the same block ordered the same drill at tick 45: on main d654cb4b the file heads ran up to 3.58 wu past their lines (men 65 and 70, from old files 1 and 6, heading new files 2 and 13 of 0 to 15, the third file in from each flank; tick 186), toward the next file's lane, the 112 men who step across ran up to 3.64 wu past theirs, and two men came within 4.90 wu of each other (tick 226); on this build the heads ran 0.03 wu past (tick 162), every man at most 0.30 wu, and no two men came within 7.36 wu. The expects pin the doubled frontage and that no man walks through another (pairs_within_body_radius, one body radius, 4.5 wu) while the heads step out and come up; those expects pass on main too (closest 4.90 wu there). No dump field reads a man against the side of his line he came from, so this clip's overrun figures are measured, not pinned; test/unit/test_explicatio_file_head_line.gd pins the same overrun in a 140-man block on seed 1985. Driven live through the real SelectionManager by tools/demo/DemoInputRecorder.gd; world coordinates; physics ticks (60/s).",
+  "seed": "2079",
+  "drill": true,
+  "scenario": [
+    {"team": 0, "type": "Spearmen", "x": 620, "y": 520, "count": 128, "facing": [0, -1]}
+  ],
+  "camera": [
+    {"tick": 0, "x": 620.0, "y": 500.0, "zoom": 2.0}
+  ],
+  "steps": [
+    {"tick": 12, "click": [620, 520]},
+    {"tick": 45, "key": "B"}
+  ],
+  "state": [8, 50, 100, 140, 180, 220, 260, 300, 400, 500, 600],
+  "expect": [
+    {"tick": 50, "uid": 0, "field": "frontage", "value": 16},
+    {"tick": 140, "uid": 0, "field": "pairs_within_body_radius", "value": 0},
+    {"tick": 180, "uid": 0, "field": "pairs_within_body_radius", "value": 0},
+    {"tick": 220, "uid": 0, "field": "pairs_within_body_radius", "value": 0},
+    {"tick": 260, "uid": 0, "field": "pairs_within_body_radius", "value": 0}
+  ]
+}
