@@ -6328,9 +6328,9 @@ func _reset_shield_hold_angles() -> void:
 ## on, and `explicatio_ground` (UnitFormation.ExplicatioGround) whether the widened line keeps
 ## its file pitch or its ground. A widen that keeps its ground closes the block by one order of
 ## spacing (denser_formation_mode) as its files double, drill or lateral deal; a block with no
-## closer order to take cannot keep its ground, and that widen is refused, said out loud, with
-## the width left as it was (Battle.enqueue_file_double never issues one, and a combo step skips
-## it, _apply_file_double_step). A widen on the same ground opens every interval on one side
+## closer order to take cannot keep its ground, and that widen is reported as an error, with
+## the width left as it was (Battle.enqueue_file_double never issues one, and no live combo does:
+## quarter_turn_explicatio always lengthens). A widen on the same ground opens every interval on one side
 ## (UnitFormation.explicatio_ground_side: the spear side for OUTWARD or INWARD about the middle,
 ## the side away from a held flank), so every file it had keeps its ground.
 ## A narrowing to half the files with an `explicatio_drill` other than NONE, of a block whose
