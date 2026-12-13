@@ -3,16 +3,18 @@ extends RefCounted
 ## The links SoldierSqueeze passes force across, read from a crowd once contact is done, and what
 ## each man drives with.
 ##
-## A man drives into a body touching him when his own step this tick would have taken him into it
-## where it ended up (beyond the roundoff of a position): men walking together, or a man stopping
-## short, drive into nobody. He drives with the force stopping his step took: his mass times his
-## step's speed, over delta. Men stop against each other down the whole press
-## (SoldierPushBack._stop_closing), so a file standing in a press steps each tick with the speed
-## its legs give it in a tick (accel * delta): each man of it drives with mass * accel, his
-## strength, and a blow struck at speed with what stopping that speed takes. A man also drives when
-## his step goes into the rock. He links to each body he drives into, in the share his step went
-## into it. A man not driving links to the men he pressed (Crowd.press_*, in the shares the
-## parting took), so what is shoved through him passes on. A felled man is in no body link.
+## A man drives into a body touching him when contact took away part of his own step this tick
+## toward it (beyond the roundoff of a position): his step less where he ended up, along the way
+## to it. He drives with the force taking that much of his step away took: his mass times that
+## much, over delta squared. So a graze takes little and drives with little, and a man going away
+## as fast as he is followed takes nothing. Men stop against each other down the whole
+## press (SoldierPushBack._stop_closing), so a file standing in a press steps each tick only as
+## far as its legs carry it in a tick (accel * delta^2): each man of it drives with mass * accel,
+## his strength, and a blow struck head-on at speed with what stopping that speed takes. A man
+## also drives as far as his step goes into the rock. He drives with the largest of these, and
+## links to each body he drives into, in the share his step went into it. A man not driving links
+## to the men he pressed (Crowd.presses), so what is shoved through him passes on. A felled man is
+## in no body link.
 
 ## How near (wu) the margin of the rock a man stands on it: well above a position's roundoff.
 const ON_ROCK: float = 1e-3
@@ -34,20 +36,22 @@ static func build(c: SoldierPushBack.Crowd, pairs: PackedInt32Array, touching: P
 			var b: int = d[1]
 			if touching[q] == 0 or c.down[a] == 1 or c.down[b] == 1:
 				continue
-			var s: float = SoldierPushBack.touch(c, a, b) - (c.start[a] + c.step[a]).distance_to(c.pos[b])
+			var s: float = _into(c, a, b)
 			if s > _roundoff(c, a):
-				drive[a] = c.mass[a] * c.step[a].length() / (delta * delta)
+				drive[a] = maxf(drive[a], c.mass[a] * s / (delta * delta))
 				src.append(a)
 				dst.append(b)
 				wgt.append(s)
 	for i in range(n):
-		if drive[i] == 0.0 and c.holds[i] == 1 and -c.step[i].dot(rock_way(c, i)) > _roundoff(c, i):
-			drive[i] = c.mass[i] * c.step[i].length() / (delta * delta)
-	for e in range(c.press_from.size()):
-		if drive[c.press_from[e]] == 0.0:
-			src.append(c.press_from[e])
-			dst.append(c.press_to[e])
-			wgt.append(c.press_j[e])
+		var into: float = -c.step[i].dot(rock_way(c, i)) if c.holds[i] == 1 else 0.0
+		if into > _roundoff(c, i):
+			drive[i] = maxf(drive[i], c.mass[i] * into / (delta * delta))
+	var p: SoldierPresses = c.presses
+	for e in range(p.from.size()):
+		if drive[p.from[e]] == 0.0:
+			src.append(p.from[e])
+			dst.append(p.to[e])
+			wgt.append(p.j[e])
 	return [drive, src, dst, wgt]
 
 
@@ -64,6 +68,17 @@ static func rock_way(c: SoldierPushBack.Crowd, i: int) -> Vector2:
 			sides.sort_custom(func(x: Array, y: Array) -> bool: return absf(x[0]) < absf(y[0]))
 			return sides[0][1]
 	return Vector2.ZERO
+
+
+## How much of man `a`'s own step contact took away toward man `b` of `c`, at most his step. What
+## the solver's passes leave of his step as a deeper overlap with b was not let through either.
+static func _into(c: SoldierPushBack.Crowd, a: int, b: int) -> float:
+	var toward: Vector2 = (c.start[b] - c.start[a]).normalized()
+	var t: float = SoldierPushBack.touch(c, a, b)
+	var deeper: float = (t - c.pos[a].distance_to(c.pos[b])) \
+			- maxf(0.0, t - c.start[a].distance_to(c.start[b]))
+	return minf(c.step[a].length(),
+			(c.step[a] - (c.pos[a] - c.start[a])).dot(toward) + maxf(0.0, deeper))
 
 
 static func _roundoff(c: SoldierPushBack.Crowd, i: int) -> float:

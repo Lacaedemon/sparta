@@ -45,7 +45,7 @@ extends RefCounted
 ##
 ## A man's compression is the force pressed on him over the tick by every body touching him and by
 ## the rock (not by the edge of his ground), written to Unit._sim_compression: SoldierSqueeze
-## reads it from the steps the men's legs drove them through, once contact is done. A press piles
+## reads it from how much of each man's own step contact took away, once contact is done. A press piles
 ## up from behind: each man passes on what presses him and adds what he drives with, so a file
 ## driven into a standing man presses on him with more than any one man of it could.
 ## Deterministic: units are taken in uid order, their men in index order, and the pairs in the
@@ -64,9 +64,13 @@ const WorldScaleRef = preload("res://scripts/WorldScale.gd")
 const PULL_UP_ACCEL: float = 3.375 * WorldScaleRef.WU_PER_M
 ## Passes of the pair and rock corrections per tick: a solver convergence count, not a gameplay
 ## parameter. One pass settles a pair; a press several men deep passes its push along one man
-## per pass, so the count covers a phalanx file of 16 (Asclepiodotus, Tactica 2.1) pressed
-## against rock. Passes stop as soon as nothing moves, so a shallow press pays for no more.
-const ITERATIONS: int = 16
+## per pass.
+const ITERATIONS: int = 4
+## Passes of men stopping against each other per tick, each way: a solver convergence count, not a
+## gameplay parameter. A stop is carried one man along a file per pass, so the count covers a
+## phalanx file of 16 (Asclepiodotus, Tactica 2.1) pressed against rock. After the first, a pass
+## takes only the men the last one trimmed, and passes end once none is trimmed.
+const STOP_PASSES: int = 16
 ## Passes the rock correction may take to clear a body from rects packed tighter than a body
 ## (PathField.push_out_of_rects), as the step's own backstop does.
 const ROCK_PASSES: int = 4
@@ -137,24 +141,8 @@ class Crowd:
 	var compression := PackedFloat32Array()
 	## The way the rock last held each man off it this tick (a unit vector); zero for none.
 	var rock_n := PackedVector2Array()
-	## Who pressed whom this tick (_part: the man who came at the other further than the other
-	## stepped at him), one entry per ordered pair, with the impulse parting them summed over passes.
-	var press_from := PackedInt32Array()
-	var press_to := PackedInt32Array()
-	var press_j := PackedFloat32Array()
-	var _press_at := {}
-
-	## Note that man `from` pressed man `to`, parted by impulse `j`.
-	func note_press(from: int, to: int, j: float) -> void:
-		var key: int = from * pos.size() + to
-		var at: int = _press_at.get(key, -1)
-		if at < 0:
-			_press_at[key] = press_from.size()
-			press_from.append(from)
-			press_to.append(to)
-			press_j.append(j)
-		else:
-			press_j[at] += j
+	## Who pressed whom this tick (_part).
+	var presses := SoldierPresses.new()
 
 	## Add one man; returns his index.
 	func add(p_start: Vector2, p_pos: Vector2, p_vel: Vector2, p_mass: float, p_radius: float,
@@ -395,21 +383,33 @@ static func settle(c: Crowd, delta: float) -> void:
 	# man ahead keeps no speed into him beyond what that man went away at, so a file standing in a
 	# press carries only what its legs push this tick, not speed stored up over earlier ticks.
 	# Passes alternate direction, so a straight file settles in two whichever way the grid walk
-	# found its pairs; a convergence count, as for the blows.
-	for stop_pass in range(2 * maxi(1, iterations)):
+	# found its pairs; a convergence count, as for the blows. After the first, a pass takes only
+	# the touching pairs one of whose men the last pass trimmed.
+	var near := PackedInt32Array()
+	for q in range(touching.size()):
+		if touching[q] == 1:
+			near.append(q)
+	var trim := PackedByteArray()   # the men the last pass trimmed (all, before the first)
+	trim.resize(n)
+	trim.fill(1)
+	for stop_pass in range(2 * STOP_PASSES):
 		walks += 1
+		var next := PackedByteArray()
+		next.resize(n)
 		var trimmed: bool = false
-		var count: int = pairs.size() / 2
-		for m in range(count):
-			var q: int = m if stop_pass % 2 == 0 else count - 1 - m
+		for m in range(near.size()):
+			var q: int = near[m] if stop_pass % 2 == 0 else near[near.size() - 1 - m]
 			var i: int = pairs[2 * q]
 			var j: int = pairs[2 * q + 1]
-			if touching[q] == 1 and _stop_closing(c, i, j):
+			if (trim[i] == 1 or trim[j] == 1) and _stop_closing(c, i, j):
+				next[i] = 1
+				next[j] = 1
 				trimmed = true
 		if not trimmed:
 			break
+		trim = next
 	_keep_on_ground(c, before, delta)
-	SoldierSqueeze.solve(c, pairs, touching, left, delta)
+	SoldierSqueeze.solve(c, pairs, touching, delta)
 	SimOps.add(SimOps.CONTACT_PAIR, checked + walks * (pairs.size() / 2))
 
 
@@ -1091,9 +1091,9 @@ static func _part(c: Crowd, i: int, j: int, delta: float, left: PackedFloat32Arr
 	left[i] -= ri
 	left[j] -= rj
 	if j_came > maxf(0.0, i_step):
-		c.note_press(j, i, big_j)
+		c.presses.note(j, i, big_j, c.pos.size())
 	if i_came > maxf(0.0, j_step):
-		c.note_press(i, j, big_j)
+		c.presses.note(i, j, big_j, c.pos.size())
 	if big_j > ri:
 		c.pos[i] += n * ((big_j - ri) / mi * delta)
 		heat[i] = 1
@@ -1195,8 +1195,8 @@ static func _stop_closing(c: Crowd, i: int, j: int) -> bool:
 ## further. Nor is he carried faster than his own speed toward the edge of his ground beyond what
 ## he can pull up from short of it (_carry_cap): the ground holds the pair there, as the rock
 ## holds a body. `before` is each man's velocity as his own step left it. The blow's force
-## on both is read by SoldierSqueeze, from the speeds their own steps carried them together at. Only their
-## speeds along the line between them change. The caller has found them touching. Returns whether
+## on both is read by SoldierSqueeze, from how much of their own steps the blow took away. Only
+## their speeds along the line between them change. The caller has found them touching. Returns whether
 ## they were closing (and so whether their speeds changed).
 static func _collide(c: Crowd, i: int, j: int, left: PackedFloat32Array, before: PackedVector2Array,
 		delta: float) -> bool:

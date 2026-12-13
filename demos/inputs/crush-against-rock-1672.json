@@ -1,5 +1,5 @@
 {
-  "_comment": "Crush damage (#1672), the live-battle control: a small infantry block holding with a rock wall at its back is driven against the rock by a deep enemy block. SoldierCrush harms a man only while the load on his own chest passes what a man pushing back bears (800 N), and the force on him is now what the press actually passes down to him (SoldierSqueeze). Measured 2026-12-13 with dump-state on this branch: the pinned men carry up to about 1100 units (2200 N) for a few seconds at a time, which would kill in about 90 s, but the block routs at about tick 1200 (20 s), so blows and the rout decide this fight. The same script run with crush turned off (tolerable load raised out of reach) gave the same casualties at ticks 600, 900 and 1200 (26/147, 22/143, 19/143), pinned below. Sustained crush deaths at the cited times (rock, or two files) are proved by test_soldier_crush.",
+  "_comment": "Crush damage (#1672), the live-battle control: a small infantry block holding with a rock wall at its back is driven against the rock by a deep enemy block. SoldierCrush harms a man only while the load on his own chest passes what a man pushing back bears (800 N), and the force on him is what the press actually passes down to him (SoldierSqueeze). Measured 2026-12-13 with dump-state on this branch: in the melee the most pressed man carries about 85-120 units (170-240 N), well under the 800 N a man bears, and the block routs at about tick 1200 (20 s), so blows and the rout decide this fight. The same script run with crush turned off (tolerable load raised out of reach) gave the same casualties at ticks 600, 900, 1200 and 1800 (26/148, 24/144, 20/144, 20/144), pinned below. Sustained crush deaths at the cited times (rock, or two files) are proved by test_soldier_crush; a melee press here never comes near the 6227 N of the quickest cited death, which takes about 50 men pushing in one file.",
   "seed": "16721672",
   "all_teams_control": true,
   "map": {
@@ -22,9 +22,9 @@
     {"tick": 60, "uid": 0, "field": "soldiers", "value": 30},
     {"tick": 600, "uid": 0, "field": "soldiers_in_block_terrain", "value": 0},
     {"tick": 600, "uid": 0, "field": "soldiers", "value": 26},
-    {"tick": 600, "uid": 1, "field": "soldiers", "value": 147},
-    {"tick": 900, "uid": 0, "field": "soldiers", "value": 22},
-    {"tick": 900, "uid": 1, "field": "soldiers", "value": 143},
+    {"tick": 600, "uid": 1, "field": "soldiers", "value": 148},
+    {"tick": 900, "uid": 0, "field": "soldiers", "value": 24},
+    {"tick": 900, "uid": 1, "field": "soldiers", "value": 144},
     {"tick": 900, "uid": 0, "field": "soldiers_in_block_terrain", "value": 0}
   ]
 }

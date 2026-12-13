@@ -249,10 +249,35 @@ func test_the_edge_of_his_ground_does_not_press_him() -> void:
 	men.append(Man.new(Vector2(0, 0)))
 	var c: SoldierPushBack.Crowd
 	for _t in range(900):
-		c = _tick(men, [], Rect2(-500, -50, 500 + R, 100))
-	assert_lte(men[10].pos.x, R + 1e-3, "setup: the edge holds him")
+		c = _tick(men, [], Rect2(-500, -50, 500, 100))   # he starts at the edge, as for the rock
+	assert_lte(men[10].pos.x, 1e-3, "setup: the edge holds him")
 	assert_almost_eq(c.compression[10], 10.0 * ACCEL, 0.01 * 10.0 * ACCEL,
 			"he is pressed by the file alone")
+
+
+## A man running past a comrade who only brushes his shoulder is stopped by little, and presses him
+## with little: not with the whole of his running step, as a man who runs into him head-on does.
+func test_a_graze_presses_with_little_and_a_head_on_blow_with_the_whole_step() -> void:
+	var graze := [Man.new(Vector2(-TOUCH, TOUCH - 0.01), Vector2(PACE, 0), false), Man.new(Vector2.ZERO)]
+	graze[0].vel = Vector2(PACE, 0)
+	var head_on := [Man.new(Vector2(-TOUCH, 0), Vector2(PACE, 0), false), Man.new(Vector2.ZERO)]
+	head_on[0].vel = Vector2(PACE, 0)
+	var running: float = PACE / DELTA   # mass 1 stopped from his pace within a tick
+	assert_lt(_tick(graze).compression[1], 0.05 * running, "the graze presses him with little")
+	assert_gt(_tick(head_on).compression[1], 0.5 * running, "the head-on blow with most of the step")
+
+
+## A man running at the back of a man fleeing as fast as he follows is not stopped by him, and
+## presses him with nothing: a pursuit is no blow.
+func test_a_man_fleeing_as_fast_as_he_is_followed_is_not_pressed() -> void:
+	var men := [Man.new(Vector2(-TOUCH, 0), Vector2(PACE, 0), false),
+			Man.new(Vector2.ZERO, Vector2(PACE, 0), false)]
+	for m in men:
+		m.vel = Vector2(PACE, 0)
+	var most: float = 0.0
+	for _t in range(30):
+		most = maxf(most, _tick(men).compression[1])
+	assert_lt(most, 0.05 * PACE / DELTA, "the man fled from is not pressed")
 
 
 ## Rock is real: a felled man carried into it this tick is pressed by it as a standing man is,
