@@ -186,30 +186,47 @@ func test_a_pursuit_stance_against_a_formed_target_keeps_the_trot() -> void:
 	assert_lt(fastest, cav.jog_speed + 1.0, "but no faster than its trot")
 
 
-func test_an_auto_acquired_routed_quarry_draws_the_canter() -> void:
-	# The chase stance with no attack order picks its own quarry (target_enemy stays
-	# null). The pace ladder must still see that quarry is routing, so the regiment
-	# canters after it. Asserted on the ladder's own test (_target_routing), since in
-	# the chase stance each rider also runs his own man down (SoldierPursuitStep),
-	# which moves the regiment whatever its gait.
-	var staged: Array = _stage(185.0)
+## Stage the chase stance with no attack order on a routed block 300 wu off, past the sprint
+## window, with the cavalry's detection range lengthened to 400 wu so it picks the quarry
+## itself (target_enemy stays null). Returns the regiment's fastest speed over 240 ticks
+## while the gap stays past the window, and whether the ladder ever read the quarry as routing.
+func _auto_acquired_chase(canter: float) -> Dictionary:
+	var staged: Array = _stage(300.0)
 	var battle: Node = staged[0]
 	var cav: Unit = staged[1]
 	var inf: Unit = staged[2]
+	cav.detection_range = 400.0
+	cav.canter_speed = canter
 	inf._rout()
 	inf._shatter()
 	cav.order_mode = Unit.ORDER_CHASE
 	cav.target_enemy = null
 	var seen_routing := false
-	var deadline: int = battle.current_tick() + 60
+	var fastest: float = 0.0
+	var deadline: int = battle.current_tick() + 240
 	while battle.current_tick() < deadline:
 		await get_tree().physics_frame
-		var auto_acquired: bool = cav.target_enemy == null
-		if auto_acquired and cav._target_routing():
-			seen_routing = true
+		if not is_instance_valid(inf) or not is_instance_valid(cav):
 			break
-	assert_true(seen_routing,
-			"the pace ladder reads the auto-acquired quarry as routing, so the horse canters")
+		if cav.position.distance_to(inf.position) <= Unit.SPRINT_START_DISTANCE:
+			break
+		if cav.target_enemy == null:
+			seen_routing = seen_routing or cav._target_routing()
+			fastest = maxf(fastest, cav.current_speed)
+	return {"routing": seen_routing, "fastest": fastest}
+
+
+func test_an_auto_acquired_routed_quarry_draws_the_canter() -> void:
+	# The pace ladder must see a self-picked quarry is routing, so the regiment aims for
+	# the canter rather than the trot. In the chase stance each rider also runs his own man
+	# down (SoldierPursuitStep), which moves the regiment whatever its gait, so the speed
+	# is checked against the same chase with the canter taken away.
+	var with_canter: Dictionary = await _auto_acquired_chase(6.0 * 20.0)
+	assert_true(with_canter["routing"], "the ladder reads the auto-acquired quarry as routing")
+	var cav_jog: float = 3.5 * 20.0
+	assert_gt(with_canter["fastest"], cav_jog + 1.0, "and the horse comes on faster than its trot")
+	var trot_only: Dictionary = await _auto_acquired_chase(0.0)
+	assert_lt(trot_only["fastest"], cav_jog + 1.0, "which the same chase with no canter does not")
 
 
 func test_snapshot_carries_the_canter() -> void:
@@ -233,5 +250,5 @@ func test_the_canter_bills_stamina_as_a_jog() -> void:
 	var staged: Array = _stage(600.0)
 	var cav: Unit = staged[1]
 	var band: int = StaminaFlow.band_for_speed(cav.canter_speed, cav.walk_speed, cav.jog_speed,
-			cav.move_speed, 0.5)
+			cav.move_speed, Unit.ARRIVE_SPEED_EPSILON)
 	assert_eq(band, Unit.GAIT_JOG, "a canter drains stamina at the jog rate")

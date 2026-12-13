@@ -6,12 +6,12 @@ From `Battle.gd::_default_loadout()`, all speeds in meters per second (m/s)
 (verified line-by-line against the dict literals in the source, which is the
 single source of truth -- this table is not hand-maintained separately):
 
-| Unit Type | Walk | Jog/Trot | Sprint/Charge | Accel | Decel | Notes |
-|-----------|------|----------|---------------|-------|-------|-------|
-| Spearmen | 1.1 | 1.8 | 2.8 | 1.0 | 2.5 | Anti-cav trained heavy inf |
-| Infantry | 1.3 | 2.5 | 4.0 | 1.5 | 3.0 | General purpose medium inf |
-| Archers | 1.5 | 3.0 | 4.5 | 2.0 | 3.5 | Light, mobile |
-| Cavalry | 1.7 | 3.5 | 8.5 | 2.0 | 2.0 | Mounted charge |
+| Unit Type | Walk | Jog/Trot | Canter | Sprint/Charge | Accel | Decel | Notes |
+|-----------|------|----------|--------|---------------|-------|-------|-------|
+| Spearmen | 1.1 | 1.8 | none | 2.8 | 1.0 | 2.5 | Anti-cav trained heavy inf |
+| Infantry | 1.3 | 2.5 | none | 4.0 | 1.5 | 3.0 | General purpose medium inf |
+| Archers | 1.5 | 3.0 | none | 4.5 | 2.0 | 3.5 | Light, mobile |
+| Cavalry | 1.7 | 3.5 | 6.0 | 8.5 | 2.0 | 2.0 | Mounted charge |
 
 **Conversion:** every `*_mps`/`*_mps2` value is multiplied by
 `WORLD_UNITS_PER_METER = 20.0` and `SPEED_SCALE = 1.0` (`Battle.gd`), so
