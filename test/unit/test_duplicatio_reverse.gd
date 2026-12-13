@@ -7,7 +7,10 @@ extends GutTest
 
 const SPAWN := Vector2(500, 300)
 const SPEARMEN := 140
-const DRILL_TICKS := 1200
+## The drill is done in open order (CloseOrderDrill), so the block stands in it from spawn
+## ("formation" in _stage). Its pitch is 36 wu, 4 x the 9 wu close pitch the old limit of 1200 was
+## set at, and every walk in the drill is a whole number of pitches: 4 x 1200 = 4800.
+const DRILL_TICKS := 4800
 const HALF_FILE := UnitFormation.ExplicatioDrill.HALF_FILE
 const ALTERNATE_RANK := UnitFormation.ExplicatioDrill.ALTERNATE_RANK
 const CENTRE := UnitFormation.Anchor.CENTRE
@@ -31,7 +34,7 @@ func _stage(count: int = SPEARMEN) -> Unit:
 	_battle = load("res://scenes/Battle.tscn").instantiate()
 	_battle.drill_mode = true
 	_battle.scenario = [{"team": 0, "type": "Spearmen", "x": SPAWN.x, "y": SPAWN.y,
-			"count": count, "facing": [0, 1]}]
+			"count": count, "facing": [0, 1], "formation": Unit.FORMATION_LOOSE}]
 	add_child(_battle)
 	for _i in range(40):
 		await get_tree().physics_frame
@@ -264,15 +267,14 @@ func test_each_man_covers_his_file_leader() -> void:
 
 
 ## On the same ground the men of the intervals go back out of the gaps and the block opens one
-## order, the files that stayed keeping their places (Asclepiodotus 10.20 on 10.17).
+## order, the files that stayed keeping their places (Asclepiodotus 10.20 on 10.17). The block
+## stands in open order, where the drill is done, so the explicatio closes it into compact and the
+## duplicatio opens it back out, with no opening first: its reverse opens the order itself.
 func test_the_same_ground_opens_the_order() -> void:
 	var u: Unit = await _stage()
-	u.set_formation(Unit.FORMATION_NORMAL)
-	for _t in range(600):
-		await get_tree().physics_frame   # the block opens out to the new order
 	_battle.enqueue_file_double([u.uid], 1, CENTRE, HALF_FILE, OUTWARD, SAME_GROUND)
 	assert_gte(await _settle(u), 0, "precondition: the explicatio ended")
-	assert_eq(u.formation_mode, Unit.FORMATION_TIGHT, "precondition: closed one order")
+	assert_eq(u.formation_mode, Unit.FORMATION_NORMAL, "precondition: closed one order")
 	var right: Vector2 = SoldierFollow.right_of(u.facing)
 	var across0: Dictionary = {}
 	for i in range(u.soldiers):
@@ -281,7 +283,8 @@ func test_the_same_ground_opens_the_order() -> void:
 				u._explicatio_lane_split):
 			across0[i] = u._sim_soldier_pos[i].dot(right)
 	_battle.enqueue_file_double([u.uid], -1, CENTRE, HALF_FILE, OUTWARD, SAME_GROUND)
-	assert_eq(u.formation_mode, Unit.FORMATION_NORMAL, "the block opens one order")
+	assert_true(u._explicatio_reverse, "the narrowing is the drill, with no opening first")
+	assert_eq(u.formation_mode, Unit.FORMATION_LOOSE, "the block opens one order")
 	assert_gte(await _settle(u), 0, "the duplicatio ended")
 	var drift: float = 0.0
 	for i in across0:
@@ -377,9 +380,6 @@ func test_the_duplicatio_undoes_the_explicatios_own_ground() -> void:
 	for grounds in [[LENGTHEN, SAME_GROUND], [SAME_GROUND, LENGTHEN]]:
 		var what: String = "widen %d, N reading %d" % grounds
 		var u: Unit = await _stage()
-		u.set_formation(Unit.FORMATION_NORMAL)
-		for _t in range(600):
-			await get_tree().physics_frame   # the block opens out to the new order
 		var files0: PackedInt32Array = u._sim_soldier_file.duplicate()
 		var ranks0: PackedInt32Array = _ranks(u)
 		var width0: float = _width(u)
@@ -401,7 +401,7 @@ func test_the_duplicatio_undoes_the_explicatios_own_ground() -> void:
 		assert_gte(await _settle(u, 2 * DRILL_TICKS), 0, "%s: the duplicatio ended" % what)
 		assert_eq(u._sim_soldier_file, files0, "%s: every man is back in his file" % what)
 		assert_eq(_ranks(u), ranks0, "%s: and at his rank" % what)
-		assert_eq(u.formation_mode, Unit.FORMATION_NORMAL, "%s: at the old order" % what)
+		assert_eq(u.formation_mode, Unit.FORMATION_LOOSE, "%s: at the old order" % what)
 		assert_almost_eq(_width(u), width0, 0.25 * u.file_pitch_wu(),
 			"%s: the line is as long as it was" % what)
 		await _free_battle()

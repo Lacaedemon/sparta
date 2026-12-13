@@ -10,7 +10,17 @@ extends GutTest
 
 const SPAWN := Vector2(500, 300)
 const SPEARMEN := 140
-const DRILL_TICKS := 2400
+## The drill is done in open order (CloseOrderDrill), so the block stands in it from spawn
+## ("formation" in _stage). Its pitch is 36 wu, 4 x the 9 wu close pitch the old limit of 2400 was
+## set at, and every walk in the drill is a whole number of pitches: 4 x 2400 = 9600.
+const DRILL_TICKS := 9600
+## The block beside the field's hill (Battle.TERRAIN, y 380 to 580), as test_explicatio_drill's
+## BY_THE_ROCK: at the close pitch its 16 ranks, 135 wu deep, lay all along the hill with the front
+## at y 537.5. In open order 16 ranks stand 4 times as deep, past the hill's end (#2100), so the
+## block beside the hill is ROCK_MEN, 9 files of 4 ranks, 108 wu deep, the most ranks within the
+## 135 wu, its front rank where it stood: the centre stands 1.5 x 36 wu behind y 537.5.
+const FRONT_ON_THE_HILL_Y := 470.0 + 7.5 * 9.0 - 1.5 * 36.0
+const ROCK_MEN := 9 * 4
 const HALF_FILE := UnitFormation.ExplicatioDrill.HALF_FILE
 const ALTERNATE_RANK := UnitFormation.ExplicatioDrill.ALTERNATE_RANK
 const TOGETHER := ExplicatioOpening.Reading.TOGETHER
@@ -29,12 +39,17 @@ func after_each() -> void:
 	await get_tree().physics_frame
 
 
-func _stage(at: Vector2 = SPAWN, seed_run: int = 1967) -> Unit:
+## Stage `count` Spearmen at `at`, standing open, in `files` files (0: the default frontage).
+func _stage(at: Vector2 = SPAWN, seed_run: int = 1967, count: int = SPEARMEN,
+		files: int = 0) -> Unit:
 	Replay.forced_seed = seed_run
 	_battle = load("res://scenes/Battle.tscn").instantiate()
 	_battle.drill_mode = true   # set before add_child so Battle._ready reads it
-	_battle.scenario = [{"team": 0, "type": "Spearmen", "x": at.x, "y": at.y,
-			"count": SPEARMEN, "facing": [0, 1]}]
+	var spec: Dictionary = {"team": 0, "type": "Spearmen", "x": at.x, "y": at.y,
+			"count": count, "facing": [0, 1], "formation": Unit.FORMATION_LOOSE}
+	if files > 0:
+		spec["frontage_override"] = files
+	_battle.scenario = [spec]
 	add_child(_battle)
 	for _i in range(40):
 		await get_tree().physics_frame
@@ -842,12 +857,13 @@ func _stage_alternate_rank() -> Unit:
 	return u
 
 
-## A centred files-first half-file drill under way at x 1090, 24 wu short of the field's hill, so
-## the rock holds file leaders short of their places and the men behind them see them held there
-## (test_explicatio_drill.gd's terrain drill): what the men remember of where each man stood
-## decides who goes.
+## A centred files-first half-file drill under way 24 wu short of the field's hill, so the rock
+## holds file leaders short of their places and the men behind them see them held there
+## (test_explicatio_drill.gd's terrain drill, staged at its BY_THE_ROCK): what the men remember of
+## where each man stood decides who goes.
 func _stage_against_rock() -> Unit:
-	var u: Unit = await _stage(Vector2(1090, 470), 1948)
+	var u: Unit = await _stage(Vector2(1150.0 - 24.0 - 4.0 * 36.0, FRONT_ON_THE_HILL_Y), 1948,
+			ROCK_MEN, 9)
 	_battle.enqueue_file_double([u.uid], 1, UnitFormation.Anchor.CENTRE, HALF_FILE,
 			OUTWARD, LENGTHEN, DuplicatioMarch.Reading.WALK, FILES_FIRST)
 	return u
@@ -1033,27 +1049,17 @@ func test_the_reading_rides_the_live_order_and_a_snapshot() -> void:
 # --- Live ---------------------------------------------------------------------------
 
 
-## Together, the alternate-rank drill's file leaders run ahead of the line they stood on: each
-## epistates steps out from right behind his file leader while the leader is still opening out, and
-## comes up inside a body's width of his back, pressing him forward, 1.07 wu (an eighth of the 9 wu
-## rank pitch) for 140 Spearmen 9 files by 16 centred and 1.24 wu held on the right, measured
-## 2026-11-19. Files first, each file opens out with its men still in it and only then does its
-## epistates step in beside the leader, so no file leader gets a fortieth of a rank pitch ahead.
-## The column leaders still come up into line past it before they settle, 1.35 wu centred, a
-## little further ahead than together, and 0.31 wu held on the right (measured 2026-12-01), within
-## a quarter of a rank pitch, the bound every other reading keeps.
-## The men wait in their files on the way, and the drill ends with the files doubled and nobody
-## closer than a body radius to another man.
+## Files first, each file of the alternate-rank drill opens out with its men still in it and only
+## then does its epistates step in beside the leader, so no file leader gets a fortieth of a rank
+## pitch ahead. The column leaders come up into line within a quarter of a rank pitch, the bound
+## every other reading keeps. The men wait in their files on the way, and the drill ends with the
+## files doubled and nobody closer than a body radius to another man. (In close order, together,
+## each epistates pressed his leader forward, an eighth of the 9 wu pitch; the drill is done in
+## open order, where he comes up with room, so there is no such press to compare against.)
 # TODO(#1989): a man coming up into line with way on across his front still overshoots it.
 func test_files_first_keeps_the_alternate_rank_file_leaders_on_their_line() -> void:
 	for anchor in [UnitFormation.Anchor.CENTRE, UnitFormation.Anchor.RIGHT]:
 		var u: Unit = await _stage()
-		var together: Dictionary = await _walk(u, ALTERNATE_RANK, anchor, TOGETHER)
-		assert_gt(together["leaders_ahead"], 0.1 * u.rank_pitch_wu(),
-			"precondition, anchor %d: together a file leader went %.2f wu ahead"
-			% [anchor, together["leaders_ahead"]])
-		await _free_battle()
-		u = await _stage()
 		var walk: Dictionary = await _walk(u, ALTERNATE_RANK, anchor, FILES_FIRST)
 		assert_gte(walk["ended"], 0, "anchor %d: the drill ended" % anchor)
 		assert_lte(walk["jump"], Unit.REFORM_SETTLE_EPS,
@@ -1311,9 +1317,10 @@ func _stage_pressed_by_a_friend() -> Unit:
 	_battle.drill_mode = true
 	_battle.scenario = [
 		{"team": 0, "type": "Spearmen", "x": SPAWN.x, "y": SPAWN.y, "count": SPEARMEN,
-				"facing": [0, 1]},
-		{"team": 0, "type": "Spearmen", "x": SPAWN.x - 110.0, "y": SPAWN.y, "count": SPEARMEN,
-				"facing": [0, 1]}]
+				"facing": [0, 1], "formation": Unit.FORMATION_LOOSE},
+		# 110 wu at the 9 wu close pitch, times 4 for the 36 wu open pitch.
+		{"team": 0, "type": "Spearmen", "x": SPAWN.x - 4.0 * 110.0, "y": SPAWN.y,
+				"count": SPEARMEN, "facing": [0, 1], "formation": Unit.FORMATION_LOOSE}]
 	add_child(_battle)
 	for _i in range(40):
 		await get_tree().physics_frame
@@ -1344,9 +1351,14 @@ func _waiting_on_a_pressed_man(u: Unit) -> int:
 ## toward the middle: the rock stops the leaders of the east files within a body radius of where
 ## they began, so they never count as gone from their ground. The rock in a man's way holds him
 ## however little he has moved, and a man of another file who has gone and stands in his way does
-## too, so every file still opens: within the walk no man is left waiting in his file.
+## too, so every file still opens: within the walk no man is left waiting in his file. At the 9 wu
+## close pitch the block stood at x 1108 (1108 + 4 x 9 = 1144, its east file, a body radius and
+## 1.5 wu short of the rock at 1150); in open order its east file stands 4 x 36 = 144 wu out, so
+## the block stands at 1144 - 144 = 1000, its front rank on the hill's flank (FRONT_ON_THE_HILL_Y).
+# TODO(#2102): in open order three interval leaders share one place and a file waits for good.
 func test_files_first_leaders_the_rock_stops_at_once_still_let_their_files_go() -> void:
-	var u: Unit = await _stage(Vector2(1108, 470), 1948)
+	var u: Unit = await _stage(Vector2(1108.0 + 4.0 * 9.0 - 4.0 * 36.0, FRONT_ON_THE_HILL_Y), 1948,
+			ROCK_MEN, 9)
 	var r: float = u.soldier_body_radius()
 	var east: int = 0
 	for i in range(u.soldiers):

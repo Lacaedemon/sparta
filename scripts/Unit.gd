@@ -6350,7 +6350,7 @@ func set_frontage(files: int, anchor_offset: float = 0.0,
 	var target_files: int = clampi(files, 1, maxi(1, max_soldiers))
 	if explicatio_drill != UnitFormation.ExplicatioDrill.NONE and in_close_order(formation_mode):
 		var widen: bool = target_files > old_files and _can_deal_explicatio(old_files, target_files)
-		var undo: bool = target_files * 2 == old_files and explicatio_undoable()
+		var undo: bool = target_files * 2 == old_files and _undo_opens_first()
 		if widen or undo:
 			if close_order == CloseOrderDrill.Reading.REFUSE:
 				push_error("Unit.set_frontage: %s; the width stays %d" % [CloseOrderDrill.refusal(
@@ -6610,7 +6610,20 @@ func drill_in_close_order(direction: int) -> bool:
 	var files: int = UnitFormation.frontage(self)
 	if direction > 0:
 		return _can_deal_explicatio(files, UnitFormation.widened_files(soldiers, files))
-	return explicatio_undoable()
+	return _undo_opens_first()
+
+
+## Whether a duplicatio undoing this block's explicatio from close order opens the block first: it
+## does unless the explicatio kept its ground (SAME_GROUND) and the block still stands one order
+## from open order: the reverse then takes the men back out of the intervals and so opens the order
+## itself (Asclepiodotus 10.20 on 10.17), the drill in open order run backward. A block closed
+## further since (locked shields after the same-ground widen) opens first like any other.
+func _undo_opens_first() -> bool:
+	if not explicatio_undoable() or not in_close_order(formation_mode):
+		return false
+	if _explicatio_ground != UnitFormation.ExplicatioGround.SAME_GROUND:
+		return true
+	return in_close_order(sparser_formation_mode(formation_mode))
 
 
 ## Do the order `then` that waited on the block opening out (_begin_opening), now from open order:
@@ -6888,7 +6901,7 @@ func _refresh_explicatio_follow(count: int) -> bool:
 	var reach: float = maxf(rank_pitch_wu(), clear)
 	var cells: Dictionary = _explicatio_cells(bodies, reach)
 	# The block's men across its front: a man still to cross a lane may stand anywhere across it
-	# (SoldierFollowSteer.lane_blockers, `crossing`).
+	# (SoldierFollowSteer.lane_blockers, read with the men's places).
 	var right: Vector2 = SoldierFollow.right_of(facing.normalized())
 	var span := Vector2(INF, -INF)
 	for j in range(count):
@@ -6907,7 +6920,7 @@ func _refresh_explicatio_follow(count: int) -> bool:
 				soldier_body_radius(), span)
 		var lane: PackedInt32Array = SoldierFollowSteer.lane_blockers(bodies[i],
 				_sim_soldier_facing[i], _explicatio_places[i], bodies, near, _sim_soldier_file, f,
-				clear, rank_pitch_wu(), soldier_body_radius(), true)
+				clear, rank_pitch_wu(), soldier_body_radius(), _explicatio_places)
 		if not lane.is_empty():
 			_explicatio_rooms[i] = 0.0
 	return true
@@ -7032,6 +7045,14 @@ func _refresh_duplicatio_follow(count: int) -> bool:
 			var a: float = (bodies[j] - bodies[i]).dot(right) * signf(across)
 			if a > 0.0 and a < absf(across) + clear:
 				blocked = true
+		# A man of the intervals going back behind his file's men who stayed steps across to its
+		# line only once he stands behind the last of them: stepping across sooner, level with
+		# them, puts his body on the line they close onto, wherever they stand.
+		var f_i: int = _sim_soldier_file[i]
+		if not stays and rears["along"].has(f_i) \
+				and _sim_soldier_rank[i] >= int(rears["rank"].get(f_i, -1)) \
+				and bodies[i].dot(block_front) > float(rears["along"][f_i]) - clear:
+			blocked = true
 		if blocked:
 			_duplicatio_steer[i] = bodies[i] + front * (places[i] - bodies[i]).dot(front)
 	return true
@@ -9227,14 +9248,10 @@ func _arm_combo_step(step: Order) -> bool:
 ##   a lag of minus 60 degrees turns the grid by 120, exactly as a 120 degree fold would): the
 ##   fold never drops a half-turn as a point reflection here.
 ## - Otherwise the fold and the grid agree, and a lag goes on closing.
-## A widening step on the same ground (Order.explicatio_ground) for a block with no closer order
-## of spacing to take (denser_formation_mode) is skipped, as Battle.enqueue_file_double does not
-## issue the B order to it: it cannot keep its ground.
+## A widening drill step on the same ground (Order.explicatio_ground) from close order opens the
+## block first (set_frontage, CloseOrderDrill), and open order always has a closer order to take,
+## so every such step keeps its ground.
 func _apply_file_double_step(step: Order) -> void:
-	if step.dir > 0 and step.explicatio_drill != UnitFormation.ExplicatioDrill.NONE \
-			and step.explicatio_ground == UnitFormation.ExplicatioGround.SAME_GROUND \
-			and denser_formation_mode(formation_mode) < 0:
-		return
 	var files: int = step.frontage
 	if step.dir != 0:
 		var current: int = UnitFormation.frontage(self)

@@ -92,14 +92,18 @@ func test_a_man_walking_at_a_standing_comrade_stops_short_of_his_body() -> void:
 	var men := [walker, stander]
 	var most := 0.0
 	var closest := INF
-	for _t in range(TICKS):
+	# TICKS covers the walk up and the stop (he halts by tick 90); going round adds a step aside
+	# of a body's width from rest and a walk past him, about as long again, so 2 x TICKS (he
+	# clears the man's far side at about tick 240).
+	for _t in range(2 * TICKS):
 		var c := _tick(men)
 		closest = minf(closest, _closest(men))
 		most = maxf(most, maxf(c.compression[0], c.compression[1]))
 	assert_almost_eq(closest, TOUCH, 1e-3, "he walks up to the man and stops at his body")
 	assert_almost_eq(stander.pos.x, 30.0, 1e-4, "the man he stopped short of was never pushed")
 	assert_eq(most, 0.0, "a man who stops short of another presses on no one")
-	assert_almost_eq(walker.vel.x, 0.0, 1e-4, "he stands, not walking on into the man")
+	# A walker stopped short goes around; the man standing holds (Ezra's rules on #2053).
+	assert_gt(walker.pos.x, stander.pos.x + TOUCH, "he goes round the man and on past him")
 
 
 ## A man running flat out sheds speed at no more than his brake, so he needs RUN^2 / (2 ACCEL) wu
@@ -129,12 +133,14 @@ func test_a_runner_blocked_inside_his_stopping_distance_collides() -> void:
 	assert_gt(seen["pressed"][1], 0.0, "and so does the man he runs into")
 
 
-## The same comrade standing beyond the runner's stopping distance: he pulls up short of him.
+## The same comrade standing beyond the runner's stopping distance: he pulls up short of him, and,
+## stopped short, goes round him.
 func test_a_runner_blocked_beyond_his_stopping_distance_stops_short() -> void:
-	var seen := _run_at(1.5 * RUN * RUN / (2.0 * ACCEL))
+	var gap: float = 1.5 * RUN * RUN / (2.0 * ACCEL)
+	var seen := _run_at(gap)
 	assert_almost_eq(seen["closest"], TOUCH, 1e-3, "he pulls up at the man's body")
 	assert_eq(seen["pressed"], [0.0, 0.0], "pressing on no one")
-	assert_almost_eq(seen["runner"].vel.x, 0.0, 1e-4, "and stands")
+	assert_gt(seen["runner"].pos.x, 2.0 * TOUCH + gap, "and goes round him and on past")
 
 
 ## A body stops against a body: a man driven into another (he does not stop short) is held off

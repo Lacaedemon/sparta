@@ -1556,6 +1556,7 @@ func test_issue_countermarch_only_turns_own_team_units() -> void:
 	autofree(b)
 	sm._battle = b
 	var friend := _seeded_unit(0)
+	friend.set_formation(Unit.FORMATION_LOOSE)   # open order: the countermarch arms at once
 	friend.uid = 30
 	b._by_uid[30] = friend
 	var enemy := _seeded_unit(1)
@@ -1693,6 +1694,7 @@ func test_dispatch_key_shift_v_issues_choral_countermarch() -> void:
 	autofree(b)
 	sm._battle = b
 	var u := _seeded_unit(0)
+	u.set_formation(Unit.FORMATION_LOOSE)   # open order: the countermarch arms at once
 	u.uid = 32
 	b._by_uid[32] = u
 	sm._select(u)
@@ -1706,6 +1708,7 @@ func test_dispatch_key_ctrl_v_issues_macedonian_countermarch() -> void:
 	autofree(b)
 	sm._battle = b
 	var u := _seeded_unit(0)
+	u.set_formation(Unit.FORMATION_LOOSE)   # open order: the countermarch arms at once
 	u.uid = 33
 	b._by_uid[33] = u
 	sm._select(u)
@@ -1719,6 +1722,7 @@ func test_dispatch_key_ctrl_shift_v_issues_laconian_countermarch() -> void:
 	autofree(b)
 	sm._battle = b
 	var u := _seeded_unit(0)
+	u.set_formation(Unit.FORMATION_LOOSE)   # open order: the countermarch arms at once
 	u.uid = 34
 	b._by_uid[34] = u
 	sm._select(u)

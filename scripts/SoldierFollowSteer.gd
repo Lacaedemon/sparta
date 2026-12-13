@@ -71,20 +71,25 @@ static func step_onto_line(vel: Vector2, desired: Vector2, right: Vector2, accel
 ## `reach` ahead of him along it. `clear` is what he needs: the lesser of a body's width, so that
 ## two bodies pass side by side without touching, and the file pitch less the distance the men
 ## stand on their places to, as near as the line will ever let them (Unit.explicatio_lane_clear).
-## He comes up only while the lane is empty. With `crossing`, a man still on the wrong side of the
-## line stands in it too: the files stand in the order of their numbers across the front, each a
-## pitch to the right of the one numbered below it (UnitFormation.explicatio_follow_plan's
-## offsets), so a man of a higher-numbered file standing left of the line, or of a lower-numbered
-## one standing right of it, has still to step across the lane to his place. The interval beside
-## a file is not open until that file has opened past it: bodies do not pass through each other,
-## so a man who came up while a man of the file beside him had still to cross his lane would be
-## met by him there, and the two, the column behind the one and the file behind the other, would
-## wedge each other in.
+## He comes up only while the lane is empty. With `places` (each man's own place, index-aligned
+## with `positions`), a man still on the wrong side of the line stands in it too: one whose body
+## stands on the other side of the line, across this man's front, from his own place has still to
+## step across the lane to it. Which side is read from where the two stand and the man's own
+## facing, never from file numbers, so a block whose files are numbered right to left (a mirror)
+## reads the same. The interval beside a file is not open until that file has opened past it:
+## bodies do not pass through each other, so a man who came up while a man of the file beside him
+## had still to cross his lane would be met by him there, and the two, the column behind the one
+## and the file behind the other, would wedge each other in.
 static func lane_blockers(pos: Vector2, facing: Vector2, line: Vector2,
 		positions: PackedVector2Array, candidates: PackedInt32Array, files: PackedInt32Array,
 		own_file: int, clear: float, reach: float, behind: float,
-		crossing: bool = false) -> PackedInt32Array:
+		places: PackedVector2Array = PackedVector2Array()) -> PackedInt32Array:
+	var crossing: bool = not places.is_empty()
 	var out := PackedInt32Array()
+	if crossing and places.size() != positions.size():
+		push_error("SoldierFollowSteer.lane_blockers: %d places for %d men" % [places.size(),
+				positions.size()])
+		return out
 	var front: Vector2 = facing.normalized()
 	var right: Vector2 = SoldierFollow.right_of(front)
 	for j in candidates:
@@ -94,6 +99,6 @@ static func lane_blockers(pos: Vector2, facing: Vector2, line: Vector2,
 		if along < -behind or along > reach:
 			continue
 		var across: float = (positions[j] - line).dot(right)
-		if absf(across) < clear or (crossing and across * float(files[j] - own_file) < 0.0):
+		if absf(across) < clear or (crossing and across * (places[j] - line).dot(right) < 0.0):
 			out.push_back(j)
 	return out

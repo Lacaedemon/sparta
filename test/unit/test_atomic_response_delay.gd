@@ -69,6 +69,7 @@ func test_quarter_turn_holds_for_the_response_beat() -> void:
 
 func test_countermarch_holds_for_the_response_beat() -> void:
 	var u := _make_unit(1, 0.2)
+	u.set_formation(Unit.FORMATION_LOOSE)   # open order: the countermarch begins at once
 	u.countermarch(Unit.CountermarchVariant.MACEDONIAN)
 	_tick(u, TICKS_INSIDE_BEAT)
 	assert_true(u.facing.is_equal_approx(Vector2.DOWN),
