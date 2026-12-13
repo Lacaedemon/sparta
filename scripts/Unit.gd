@@ -6808,13 +6808,13 @@ func _refresh_explicatio_follow(count: int) -> bool:
 ## across to that line only while nobody of the other part of the block (the men who went up the
 ## intervals, or the men who stayed in the files) stands level with him, within
 ## explicatio_lane_clear() along his front, between him and it, nor, for a man who stayed, any man
-## of the intervals going back past his own file's men who stayed who has yet to go back past his
-## file's last man who stayed (his file closes on
-## its leader's line, so stepping across closes the interval along the file's whole depth): until
-## then he heads for the
-## point of his own line level with his place (_duplicatio_steer), so the men of an interval fall
-## back down it, and step in behind the man they follow once they are behind him; and the files
-## close up only once the intervals beside them are empty. When the
+## of the intervals ahead of the last man who stayed in the file the stayer closes, if that man of
+## the intervals goes back past the men who stayed in the file he goes back to
+## (duplicatio_waits_on; the stayer's file closes on its leader's line, so stepping across closes
+## the interval along the file's whole depth): until then he heads for the point of his own line
+## level with his place (_duplicatio_steer), so the men of an interval fall back down it, the rear
+## man first, and each steps across to his file's line once he is behind its last man who stayed;
+## and the files close up only once the intervals beside them are empty. When the
 ## whole file that stands has fallen, the leader of the nearest file left becomes the guide and
 ## holds the ground he stands on, as in the explicatio.
 func _refresh_duplicatio_follow(count: int) -> bool:
@@ -6926,10 +6926,10 @@ func _refresh_duplicatio_follow(count: int) -> bool:
 ## Whether a man in a duplicatio waits on a man of the other part of the block standing `along`
 ## ahead of him along his front (negative behind), if that man also stands between him and his
 ## line (_refresh_duplicatio_follow): when he stands level with him, within `clear`, and, for a
-## man who `stays`, anywhere from ahead of him back to `behind` behind him (his file's last man
-## who stayed, plus `clear`) while that man `passes` the men who stayed in his own file going
-## back. A man going back to a rank between them (every second man) never passes a file at all,
-## so he is waited on only while level.
+## man who `stays`, anywhere from ahead of him back to `behind` behind him (the last man who
+## stayed in the stayer's own file, plus `clear`) while the other man `passes` the men who stayed
+## in the file he goes back to. A man going back to a rank between them (every second man) never
+## passes a file at all, so he is waited on only while level.
 static func duplicatio_waits_on(stays: bool, along: float, clear: float, behind: float,
 		passes: bool) -> bool:
 	if absf(along) < clear:
