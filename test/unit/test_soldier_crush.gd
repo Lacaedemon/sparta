@@ -86,8 +86,9 @@ func test_the_cited_cases_kill_in_their_cited_times() -> void:
 	assert_almost_eq(SoldierCrush.time_to_kill(6227.0), 15.0, 1e-3, "6227 N kills in about 15 s")
 	var light: float = SoldierCrush.time_to_kill(1112.0)
 	assert_between(light, 240.0, 360.0, "1112 N kills in 4 to 6 minutes")
-	assert_eq(SoldierCrush.time_to_kill(623.0), INF, "the tolerable load does no harm")
-	assert_eq(SoldierCrush.time_to_kill(300.0), INF, "nor does any lighter one")
+	assert_eq(SoldierCrush.time_to_kill(800.0), INF, "the load a man pushing back bears does no harm")
+	assert_eq(SoldierCrush.time_to_kill(623.0), INF, "nor does any lighter one")
+	assert_lt(SoldierCrush.time_to_kill(801.0), INF, "and any heavier one does")
 
 
 func test_every_figure_is_configurable() -> void:
@@ -97,6 +98,9 @@ func test_every_figure_is_configurable() -> void:
 	assert_lt(SoldierCrush.time_to_kill(200.0), INF, "and a load once borne now harms")
 	SoldierCrush.heavy_time_s = 5.0
 	assert_almost_eq(SoldierCrush.time_to_kill(6227.0), 5.0, 1e-3, "the heavier case moves")
+	SoldierCrush.chest_share = 1.0
+	assert_almost_eq(SoldierCrush.load_n(10.0), 10.0 * SoldierCrush.NEWTONS_PER_UNIT, 1e-3,
+			"and so does the share of compression on the chest")
 	SoldierCrush.reset()
 	assert_almost_eq(SoldierCrush.time_to_kill(6227.0), 15.0, 1e-3, "reset puts the defaults back")
 
@@ -137,6 +141,53 @@ func test_harm_grows_with_force_and_time() -> void:
 	var t_shallow: float = _time_to_die(shallow, 10, SLOWEST_S, rock)
 	var t_deep: float = _time_to_die(deep, 15, SLOWEST_S, rock)
 	assert_lt(t_deep, t_shallow, "fifteen men pinning him kill him sooner than ten")
+
+
+# --- units --------------------------------------------------------------------------------------
+
+func _unit(n: int, team: int, at: Vector2) -> Unit:
+	var u: Unit = Unit.new()
+	u.max_soldiers = n
+	u.team = team
+	add_child_autofree(u)
+	u.position = at
+	u.seed_sim_soldiers()
+	return u
+
+
+## Each man of a unit is harmed by the load on his own body, and a man it kills is laid out with
+## his compression closed up with the rest of his arrays.
+func test_harm_all_harms_each_man_by_his_own_load_and_lays_out_the_dead() -> void:
+	var u := _unit(4, 0, Vector2.ZERO)
+	assert_eq(u._sim_soldier_hp.size(), 4, "setup: four men")
+	var before: PackedFloat32Array = u._sim_soldier_hp.duplicate()
+	var max_health: float = u.combat_profile()["max_health"]
+	var per_n: float = 1.0 / (SoldierCrush.chest_share * SoldierCrush.NEWTONS_PER_UNIT)
+	# Loads of 0 N, 600 N (borne), 6000 N (harmful) and one lethal within a tick.
+	u._sim_compression = PackedFloat32Array([0.0, 600.0 * per_n, 6000.0 * per_n, 1e9])
+	SoldierCrush.harm_all([u] as Array[Unit], DELTA)
+	assert_eq(u._sim_soldier_hp.size(), 3, "the man under the lethal load is laid out")
+	assert_eq(u._sim_compression.size(), 3, "and his compression closes up with him")
+	assert_eq(u._sim_soldier_hp[0], before[0], "a man nothing presses is not harmed")
+	assert_eq(u._sim_soldier_hp[1], before[1], "nor is one under a load he bears")
+	assert_almost_eq(u._sim_soldier_hp[2], before[2] - SoldierCrush.harm(6000.0 * per_n, DELTA,
+			max_health), 1e-3, "a man under a harmful load loses what it does in a tick")
+	assert_lt(u._sim_soldier_hp[2], before[2], "and that is more than nothing")
+
+
+## The body contact pass harms the men it presses: two foes standing inside each other are parted,
+## and under figures harsh enough that any load kills, men of both die of it.
+func test_the_body_contact_pass_harms_the_men_it_presses() -> void:
+	var a := _unit(6, 0, Vector2(500, 500))
+	var b := _unit(6, 1, Vector2(500, 500))
+	var counts := func() -> int: return a._sim_soldier_hp.size() + b._sim_soldier_hp.size()
+	SoldierPushBack.resolve([a, b], DELTA)
+	assert_eq(counts.call(), 12, "under the default figures parting them kills nobody")
+	SoldierCrush.tolerable_load_n = 0.0
+	SoldierCrush.light_time_s = 1e-4
+	SoldierCrush.heavy_time_s = 1e-5
+	SoldierPushBack.resolve([a, b], DELTA)
+	assert_lt(counts.call(), 12, "under harsh figures the press kills men as it parts them")
 
 
 # TODO(#2096): a deep file's stored velocity inflates the compression, so these two die near the
@@ -224,3 +275,4 @@ func test_crush_harm_replays_the_same_after_a_snapshot_restore() -> void:
 			assert_eq(_seen[1][t], _seen[0][t], "tick %d: every man's health as the first time" % t)
 	assert_gt(compared, 30, "setup: ticks after the restore were compared with the first run")
 	Replay.mode = prev_mode
+	Replay.forced_seed = -1
