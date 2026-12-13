@@ -2318,9 +2318,9 @@ into different tools:
 - **Chase** (<kbd>\\</kbd>) --- relentless pursuit: the unit overrides the normal
   disengage exit a plain move order (or losing steady contact) otherwise gives
   it, so it keeps closing on and re-engaging the same fleeing or repositioning
-  enemy instead of breaking off. It also presses the approach at a trot beyond
-  the sprint window (a plain attack conserves stamina at a walk out there), and
-  horse canters once the quarry is routing, so
+  enemy instead of breaking off. It also presses the approach at a jog (a trot for
+  horse) beyond the sprint window (a plain attack conserves stamina at a walk out
+  there), and horse canters once the quarry is routing, so
   "relentless" means it actually closes, not just that it never gives up. Use it
   to run down a routing foe rather than let it escape to rally and rejoin the
   fight later (@fig-chase-canter).
