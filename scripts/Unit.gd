@@ -3176,10 +3176,10 @@ func _start_attack_cd(baseline_interval: float) -> void:
 ##   reason as its sibling ranged-fire branch above.
 ## - _target_routing(), the pace ladder's test for a routed quarry (_move_to, reached from
 ##   _think()): a horse canters after a routing quarry only once its own side perceives it.
-##   Unlike the acquisition branches above this gates a COMMITTED target_enemy too, the one
-##   place the chase branch's committed-target exemption below does not reach: the horse
-##   still closes on the committed target, but its pace does not shift from the trot to the
-##   canter on the tick an unseen quarry breaks. Runs for BOTH teams.
+##   Like the ranged-fire branches, and unlike the acquisition commits above, this gates a
+##   COMMITTED target_enemy too, so the chase branch's committed-target exemption below does
+##   not reach it: the horse still closes on the committed target, but its pace does not shift
+##   from the trot to the canter on the tick an unseen quarry breaks. Runs for BOTH teams.
 ## - _think()'s under-fire scan, called on each enemy SHOOTER as u._enemy_is_perceived(self)
 ##   rather than on this unit: a shooter whose own side does not perceive this unit is not
 ##   counted as firing on it, mirroring the ranged-fire branches above, so a volley fog
