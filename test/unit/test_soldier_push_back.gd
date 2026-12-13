@@ -50,13 +50,14 @@ class Man:
 ## One tick for `men`: each steps his own velocity toward his drive at ACCEL, as a body step does,
 ## then the crowd resolves contact. `rocks`, the drawn block rects, grown by R for the backstop.
 ## Returns the crowd as resolved (its compression read off it).
-func _tick(men: Array, rocks: Array[Rect2] = []) -> SoldierPushBack.Crowd:
+## `ground`, the ground the men may be pushed about on (no area: none).
+func _tick(men: Array, rocks: Array[Rect2] = [], ground: Rect2 = Rect2()) -> SoldierPushBack.Crowd:
 	var c := SoldierPushBack.Crowd.new()
 	var grown: Array[Rect2] = []
 	for r in rocks:
 		grown.append(r.grow(R))
-	c.add_group(TOUCH, grown)
-	c.add_group(TOUCH, grown)
+	c.add_group(TOUCH, grown, ground)
+	c.add_group(TOUCH, grown, ground)
 	for m: Man in men:
 		var place := Vector2.ZERO   # his way to his place, the last of his goals
 		if not m.goals.is_empty():
@@ -371,6 +372,33 @@ func test_a_man_inside_the_drawn_rock_when_the_tick_began_is_left_alone() -> voi
 	var c := _tick(men, rock)
 	assert_eq(inside.pos, Vector2(0, 0), "a body the rock already holds inside is not ejected")
 	assert_eq(c.compression[0], 0.0)
+
+
+# --- the field edge ----------------------------------------------------------------------------
+
+## The field ends at x = 0; the men stand to its left.
+const FIELD := Rect2(-200, -100, 200, 200)
+
+
+func test_a_man_pressed_against_the_field_edge_is_not_pushed_off_it() -> void:
+	var pusher := Man.new(Vector2(-TOUCH, 0), Vector2(30, 0), false)
+	var pinned := Man.new(Vector2(0, 0))
+	var men := [pusher, pinned]
+	var c: SoldierPushBack.Crowd
+	for _t in range(TICKS):
+		c = _tick(men, [], FIELD)
+	assert_lte(pinned.pos.x, 0.0, "contact never moves him off the field")
+	assert_gte(_closest(men), TOUCH - SLACK, "and the man behind does not go into him")
+	assert_gt(c.compression[1], 0.0, "the edge and the man behind press him between them")
+
+
+func test_a_man_whose_own_step_takes_him_off_the_field_is_not_pulled_back() -> void:
+	var walker := Man.new(Vector2(-1, 0), Vector2(RUN, 0))
+	walker.vel = Vector2(RUN, 0)
+	var men := [walker]
+	_tick(men, [], FIELD)
+	assert_almost_eq(walker.pos.x, -1.0 + RUN * DELTA, 1e-4,
+			"contact bounds only what contact does: his own step stands")
 
 
 # --- the grid ----------------------------------------------------------------------------------

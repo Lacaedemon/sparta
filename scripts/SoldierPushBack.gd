@@ -26,6 +26,9 @@ extends RefCounted
 ## 3. Rock holds (_rock). A body pressed into impassable terrain is held on its margin, its drawn
 ##    edge grown by the body's radius, as SoldierBodies._keep_out_of_terrain holds a man in his
 ##    own step; a body that began the tick inside the drawn rock is left alone, by the same rule.
+##    The edge of the ground a man may stand on (UnitTargeting.ground_of: the field, or for a man
+##    in flight the field and its margin) holds him the same way: contact never carries a man
+##    further off the field than his own step took him.
 ##
 ## Contact changes the velocity only of men it touches, and only the part carrying one into the
 ## other (_stop_closing): a body stops against a body, as against the rock. A man touching nobody
@@ -110,6 +113,12 @@ class Crowd:
 	var group_touch := PackedFloat32Array()
 	## Per group: the block rects grown by its men's radius (Array[Rect2]); empty for no rock.
 	var group_grown: Array = []
+	## Per group: the ground its men may be pushed about on (UnitTargeting.ground_of); a rect with
+	## no area for none.
+	var group_ground: Array[Rect2] = []
+	## Per man: where contact may move him, his ground grown to take in where his own step left him,
+	## so contact never carries him further off it than he went himself. No area for no bound.
+	var fence: Array[Rect2] = []
 	var bounds := Rect2()
 	## The largest of `radius`.
 	var max_radius: float = 0.0
@@ -138,12 +147,16 @@ class Crowd:
 		holds.append(1 if p_holds else 0)
 		down.append(1 if p_down else 0)
 		compression.append(0.0)
+		var ground: Rect2 = group_ground[p_group] if p_group < group_ground.size() else Rect2()
+		fence.append(ground.expand(p_pos) if ground.has_area() else Rect2())
 		return pos.size() - 1
 
-	## Add a unit's worth of contact rules; returns its group index.
-	func add_group(touch: float, grown: Array[Rect2]) -> int:
+	## Add a unit's worth of contact rules; returns its group index. `ground` is the ground its men
+	## may be pushed about on; a rect with no area leaves them unbounded.
+	func add_group(touch: float, grown: Array[Rect2], ground: Rect2 = Rect2()) -> int:
 		group_touch.append(touch)
 		group_grown.append(grown)
+		group_ground.append(ground)
 		return group_touch.size() - 1
 
 
@@ -193,7 +206,7 @@ static func gather(bodies: Array[Unit]) -> Crowd:
 		var n: int = u._sim_soldier_pos.size()
 		var r: float = u.soldier_body_radius()
 		var grown: Array[Rect2] = field.grown_block_rects(r) if rock else ([] as Array[Rect2])
-		var g: int = c.add_group(same_unit_touch(u), grown)
+		var g: int = c.add_group(same_unit_touch(u), grown, UnitTargeting.ground_of(u))
 		var mass: float = u.combat_profile()["mass"]
 		var strength: float = strength_of(u, mass)
 		var brake: float = u.pull_up_accel
@@ -1010,19 +1023,23 @@ static func _part(c: Crowd, i: int, j: int, delta: float, left: PackedFloat32Arr
 	c.compression[j] += big_j / delta
 
 
-## Hold every body of `c` the rock holds on the rock's margin; the rock's reaction is added to
-## the man's compression and the speed carrying him into it is dropped. Marks each man it moves in
+## Hold every body of `c` the rock holds on the rock's margin, and every body inside his `fence`;
+## the reaction is added to the man's compression and the speed carrying him into the rock or past
+## the fence is dropped. Marks each man it moves in
 ## `heat`. Looks only at the men `heat` marks as moved this pass: the others stand where the step's
 ## own backstop (SoldierBodies._keep_out_of_terrain) or an earlier pass last held them off.
 static func _rock(c: Crowd, delta: float, heat: PackedByteArray) -> void:
-	if c.holds.find(1) < 0:
-		return   # no rock on the field, or nobody it holds
 	for i in range(c.pos.size()):
-		if c.holds[i] == 0 or heat[i] == 0:
+		var fenced: bool = c.fence[i].has_area()
+		if heat[i] == 0 or (c.holds[i] == 0 and not fenced):
 			continue
-		var grown: Array[Rect2] = c.group_grown[c.group[i]]
 		var p: Vector2 = c.pos[i]
-		var q: Vector2 = PathField.push_out_of_rects(p, grown, ROCK_PASSES, c.bounds)
+		var q: Vector2 = p
+		if c.holds[i] == 1:
+			q = PathField.push_out_of_rects(q, c.group_grown[c.group[i]], ROCK_PASSES, c.bounds)
+		if fenced:
+			var f: Rect2 = c.fence[i]
+			q = Vector2(clampf(q.x, f.position.x, f.end.x), clampf(q.y, f.position.y, f.end.y))
 		if q == p:
 			continue
 		var push: float = p.distance_to(q)
@@ -1033,7 +1050,8 @@ static func _rock(c: Crowd, delta: float, heat: PackedByteArray) -> void:
 		if into < 0.0:
 			c.vel[i] -= outward * into
 		c.compression[i] += c.mass[i] * push / (delta * delta)
-	SimOps.add(SimOps.TERRAIN_PROJECT, c.pos.size())
+	if c.holds.find(1) >= 0:
+		SimOps.add(SimOps.TERRAIN_PROJECT, c.pos.size())
 
 
 ## Neither of two touching men `i` and `j` of `c` keeps the speed that carries him into the

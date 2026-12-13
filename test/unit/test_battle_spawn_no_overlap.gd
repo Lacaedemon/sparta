@@ -61,8 +61,7 @@ func test_max_campaign_stack_stays_within_field() -> void:
 	}
 
 	var battle: Node = load("res://scenes/Battle.tscn").instantiate()
-	add_child_autofree(battle)
-	await get_tree().physics_frame   # one tick to let _spawn_line run
+	add_child_autofree(battle)   # Battle._ready runs _spawn_line
 
 	CampaignBattle.clear()   # drop the static hand-off before it leaks into a later test
 
@@ -98,6 +97,24 @@ func test_max_campaign_stack_stays_within_field() -> void:
 	assert_true(right_edge >= field_min and right_edge <= field_max,
 			"rightmost unit's formation block spills outside FIELD's right edge at x=%.1f (FIELD [%.1f, %.1f])" %
 			[right_edge, field_min, field_max])
+
+	# The layout above is read as spawned, before any body moves. Once the men stand on the
+	# field, the scaled-down line's blocks stand in each other and body contact parts them
+	# (#2053), so a block deforms and its centre plus its nominal half-width no longer bounds
+	# its men. The men themselves are what must stay on the field: contact never carries a man
+	# further off it than the layout put him.
+	var lowest: float = field_min
+	var highest: float = field_max
+	for unit in team0:
+		for slot in unit.soldier_world_slots(unit.soldiers):
+			lowest = minf(lowest, slot.x)
+			highest = maxf(highest, slot.x)
+	await get_tree().physics_frame
+	for unit in team0:
+		for man in unit._sim_soldier_pos:
+			assert_true(man.x >= lowest and man.x <= highest,
+					"a man of %s was pushed off the field to x=%.4f (field and layout [%.4f, %.4f])" %
+					[unit.unit_name, man.x, lowest, highest])
 
 
 func test_half_width_helper_matches_density_scaled_widths() -> void:
