@@ -99,7 +99,7 @@ func _walk(u: Unit, drill: int, anchor: int, heads_only: bool = false) -> Dictio
 # --- Pure --------------------------------------------------------------------------------
 
 
-## A man stepping sideways who is asked to come up along his front as well spends his
+## A man shedding speed across his front who is asked to come up along it as well spends his
 ## acceleration on the step across first: all of it, while the step across still needs it.
 func test_the_step_across_takes_the_acceleration_first() -> void:
 	var right := Vector2(-1, 0)   # facing (0, 1)
@@ -162,6 +162,17 @@ func test_a_stop_along_his_front_does_not_wait_on_the_step_across() -> void:
 	assert_lt(v.y, 12.0 - 0.4, "he slows along his front with most of his acceleration")
 
 
+## A man gathering speed across his front has nothing yet carrying him past his line: the change
+## goes straight toward what he wants, split between across and along.
+func test_gathering_speed_across_is_the_plain_step() -> void:
+	var right := Vector2(-1, 0)   # facing (0, 1)
+	var vel := Vector2(-2, 0)     # 2 wu/s across his front, asked for more
+	var desired := Vector2(-12, 40)
+	var v: Vector2 = SoldierFollowSteer.step_onto_line(vel, desired, right, 30.0, 1.0 / 60.0)
+	assert_eq(v, vel.move_toward(desired, 0.5), "the change goes straight for what he wants")
+	assert_gt(v.y, 0.0, "he starts coming up along his front at once")
+
+
 ## A zero `right` has no line to step onto: the plain bounded step toward what he wants.
 func test_no_line_is_the_plain_step() -> void:
 	var v: Vector2 = SoldierFollowSteer.step_onto_line(Vector2(3, 4), Vector2(0, 0), Vector2.ZERO,
@@ -181,8 +192,8 @@ func test_no_line_is_the_plain_step() -> void:
 ## file, crossing its lane at his depth on their way to their own, pass through him (2026-12-12:
 ## head 73, held on the right, stood on his line from tick 236 and was pressed off it from tick
 ## 295 by men 45, 54 and 63, file 1 ranks 5 to 7, crossing at about 20 wu/s). Spending the
-## acceleration across first only while a man sheds speed across, so that crossing men speed up
-## as on main, left the heads' 1.78, 3.54 and 3.55 wu unchanged (measured 2026-12-12).
+## acceleration across first while a man gathers speed across as well, so that crossing men
+## step out faster, left the heads' 1.78, 3.54 and 3.55 wu unchanged (measured 2026-12-12).
 # TODO(#1974): rear men crossing another file's lane press its head off his line.
 func test_no_file_heads_centre_runs_into_the_next_lane() -> void:
 	for anchor in ANCHORS:
@@ -199,11 +210,10 @@ func test_no_file_heads_centre_runs_into_the_next_lane() -> void:
 
 ## The half-file drill, every man of an interval file: no man's centre reaches the next file's
 ## line, a file pitch past his own, and centred none stands more than half a pitch past it. The men
-## behind a head follow him, and the same crossing men press them: this build measures 2.81 wu
-## centred and, held, 6.59 and 6.61 wu (men of rank 2), where main measures 5.86, 12.58 and
-## 12.57 wu (2026-12-12). Putting the step across first only while a man sheds speed across
-## measured 2.97, 6.32 and 6.30 wu, and the alternate-rank drill 0.14, 0.13 and 0.13 wu. Held on
-## a flank the half-pitch bound waits on men not passing through each other.
+## behind a head follow him, and the same crossing men press them: this build measures 2.97 wu
+## centred and 6.32 and 6.30 wu held, where main measures 5.86, 12.58 and 12.57 wu (2026-12-12).
+## Putting the step across first while a man gathers speed across as well measured 2.81, 6.59
+## and 6.61 wu. Held on a flank the half-pitch bound waits on men not passing through each other.
 # TODO(#1974): rear men crossing another file's lane press its men off their line.
 func test_no_man_of_a_new_file_reaches_the_next_files_line() -> void:
 	for anchor in ANCHORS:
@@ -228,7 +238,7 @@ func test_no_man_of_a_new_file_reaches_the_next_files_line() -> void:
 ## The alternate-rank drill, where no rear man crosses a new file's lane while it forms: no man of
 ## an interval file stands past his line by more than the reform settle distance
 ## (Unit.REFORM_SETTLE_EPS), the distance a man counts as on his place. On main they ran 1.43 wu
-## past centred and 4.12 wu held on either flank; this build measures 0.09, 0.11 and 0.05 wu
+## past centred and 4.12 wu held on either flank; this build measures 0.14, 0.13 and 0.13 wu
 ## (2026-12-12).
 func test_a_file_head_stops_on_his_line() -> void:
 	for anchor in ANCHORS:

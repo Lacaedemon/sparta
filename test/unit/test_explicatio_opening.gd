@@ -1037,15 +1037,11 @@ func test_the_reading_rides_the_live_order_and_a_snapshot() -> void:
 ## epistates steps out from right behind his file leader while the leader is still opening out, and
 ## comes up inside a body's width of his back, pressing him forward, 1.07 wu (an eighth of the 9 wu
 ## rank pitch) for 140 Spearmen 9 files by 16 centred and 1.24 wu held on the right, measured
-## 2026-11-19, before the epistates slowed his step across onto his new file's line. Since then he
-## presses less: 0.81 wu centred, measured 2026-12-12 (held on the right not re-measured; the
-## precondition holds there too), still more than three times the bound files first keeps, and
-## the precondition asks together to break that bound.
-## Files first, each file opens out with its men still in it and only then does its
+## 2026-11-19. Files first, each file opens out with its men still in it and only then does its
 ## epistates step in beside the leader, so no file leader gets a fortieth of a rank pitch ahead.
 ## The column leaders still come up into line past it before they settle, 1.35 wu centred, a
-## little further ahead than together, and 0.31 wu held on the right (measured 2026-12-01, before
-## that change), within a quarter of a rank pitch, the bound every other reading keeps.
+## little further ahead than together, and 0.31 wu held on the right (measured 2026-12-01), within
+## a quarter of a rank pitch, the bound every other reading keeps.
 ## The men wait in their files on the way, and the drill ends with the files doubled and nobody
 ## closer than a body radius to another man.
 # TODO(#1989): a man coming up into line with way on across his front still overshoots it.
@@ -1053,7 +1049,7 @@ func test_files_first_keeps_the_alternate_rank_file_leaders_on_their_line() -> v
 	for anchor in [UnitFormation.Anchor.CENTRE, UnitFormation.Anchor.RIGHT]:
 		var u: Unit = await _stage()
 		var together: Dictionary = await _walk(u, ALTERNATE_RANK, anchor, TOGETHER)
-		assert_gt(together["leaders_ahead"], 0.025 * u.rank_pitch_wu(),
+		assert_gt(together["leaders_ahead"], 0.1 * u.rank_pitch_wu(),
 			"precondition, anchor %d: together a file leader went %.2f wu ahead"
 			% [anchor, together["leaders_ahead"]])
 		await _free_battle()
