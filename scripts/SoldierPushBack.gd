@@ -30,10 +30,12 @@ extends RefCounted
 ##    a man in flight the field and its margin) holds him the same way: contact never carries a
 ##    man further off the field than his own step took him.
 ##
-## Contact changes the velocity only of men it touches, and only along the line between them. A man
+## Contact changes the velocity only of men it touches, and along the line between them. A man
 ## stops against a comrade, as against the rock (_stop_closing). Two enemies collide (_collide):
 ## their momentum carries them on together, as their masses say, and the man driven back pushes
-## back with his legs; the blow presses on both (_part). A man touching nobody keeps the velocity his own
+## back with his legs; the blow presses on both (_part). The edge of his ground holds off speed
+## blows would carry him off it with (_carry_cap, _keep_on_ground), which may take speed off him
+## across those lines too. A man touching nobody keeps the velocity his own
 ## step gave him. (A horse refusing a formed body, or a man pulling up short of an enemy of his own
 ## accord, is a choice of his, not contact, and is not modelled here.)
 ## A man lying felled is under the feet of the press, not standing in it: nobody stops short of him
@@ -365,6 +367,7 @@ static func settle(c: Crowd, delta: float) -> void:
 				changed = true
 		if not changed:
 			break
+	_keep_on_ground(c, before, delta)
 	for q in range(pairs.size() / 2):
 		var i: int = pairs[2 * q]
 		var j: int = pairs[2 * q + 1]
@@ -1189,9 +1192,10 @@ static func _collide(c: Crowd, i: int, j: int, left: PackedFloat32Array, before:
 ## the edge of his ground (Crowd.group_ground, not his fence, which grows to take in his own moves)
 ## by his own legs: the speed he can shed within his room to that edge (_pull_up), braking as his
 ## own steps shed speed (Crowd.group_shed); none for a man already off his ground that way. So a
-## blow gives him no speed he cannot shed short of the edge, braking straight; a man whose step
-## turns him aside sheds less that way and goes on at his own speed, as he would untouched. INF
-## for a man with no ground to keep to.
+## blow gives him along its line no speed he cannot shed short of the edge, braking straight
+## (_keep_on_ground holds what blows along several lines leave him); a man whose step turns him
+## aside sheds less that way and goes on at his own speed, as he would untouched. INF for a man
+## with no ground to keep to.
 static func _carry_cap(c: Crowd, m: int, way: Vector2, delta: float) -> float:
 	var f: Rect2 = c.group_ground[c.group[m]]
 	if not f.has_area() or way == Vector2.ZERO:
@@ -1212,6 +1216,27 @@ static func _carry_cap(c: Crowd, m: int, way: Vector2, delta: float) -> float:
 	if not is_finite(shed):   # not given: his legs, which push with his strength
 		shed = c.strength[m] / maxf(c.mass[m], 0.01)
 	return _pull_up(shed, delta, room)
+
+
+## After the blows: the edge of each man of `c`'s ground holds off, axis by axis, the speed toward
+## it that blows left him beyond both his own speed that way (`before`, as his own step left him)
+## and what he can pull up from within his room to it (_carry_cap along that axis). Each blow's
+## cap holds its own line; two blows along different lines can together leave him a speed off his
+## ground that neither line's cap sees, the one's carry across the other's line. Only ever takes
+## speed off, and never touches a man's own.
+static func _keep_on_ground(c: Crowd, before: PackedVector2Array, delta: float) -> void:
+	for m in range(c.pos.size()):
+		var v: Vector2 = c.vel[m]
+		if v == before[m] or not c.group_ground[c.group[m]].has_area():
+			continue
+		for axis in [Vector2.RIGHT, Vector2.LEFT, Vector2.DOWN, Vector2.UP]:
+			var off: float = v.dot(axis)
+			if off <= 0.0:
+				continue
+			var most: float = maxf(before[m].dot(axis), _carry_cap(c, m, axis, delta))
+			if off > most:
+				v -= axis * (off - most)
+		c.vel[m] = v
 
 
 ## The deepest any standing man of `unit` stands inside the touching distance of another standing

@@ -302,7 +302,8 @@ func test_a_foe_struck_at_the_edge_of_his_ground_is_held_on_it() -> void:
 ## braked at ACCEL toward his stand) and what he can pull up from within his room to the edge of
 ## his ground (none once off it), braking at ACCEL (_pull_up). The rider pressing on shoves him
 ## a little further each tick than his speed takes him (_part), so his own step, still braking,
-## takes him off his ground once, by no more than one tick of it; after that no blow adds to it.
+## takes him off his ground, by no more than it and his braking steps after it take him; no blow
+## adds to it once he is off.
 ## Before the edge capped the carry he left the 5 wu inside it at 30 wu/s.
 func test_a_foe_driven_toward_the_edge_of_his_ground_is_carried_no_faster_than_he_can_stop() -> void:
 	var edge := 5.0 + TOUCH
@@ -320,8 +321,14 @@ func test_a_foe_driven_toward_the_edge_of_his_ground_is_carried_no_faster_than_h
 			crossing = stepped
 		farthest = maxf(farthest, men[1].pos.x)
 	assert_gt(farthest, TOUCH + 1.0, "he is carried back")
-	assert_lte(farthest, edge + maxf(crossing, 0.0) * DELTA + SLACK,
-			"and goes off his ground no further than his own step takes him the tick he crosses")
+	# His own step the tick he crosses, then his own braking steps, shedding ACCEL * DELTA a tick.
+	var own_run: float = 0.0
+	var s: float = maxf(crossing, 0.0)
+	while s > 0.0:
+		own_run += s * DELTA
+		s -= ACCEL * DELTA
+	assert_lte(farthest, edge + own_run + SLACK,
+			"and goes off his ground no further than his own steps take him from the tick he crosses")
 
 
 ## A foe struck by a second foe after a first already carries him, the same tick: his legs and
@@ -352,6 +359,28 @@ func test_a_foe_struck_twice_resists_the_second_blow_from_his_own_stand() -> voi
 	_tick(men, [], Rect2(-200.0, -200.0, 200.0, 400.0))
 	assert_lte(man.vel.dot(way), ACCEL * DELTA + 1e-3,
 			"the second blow carries him no faster than he can stop")
+	assert_lte(man.vel.x, ACCEL * DELTA + 1e-3, "nor off his ground")
+
+
+## Two foes strike a man standing on the edge of his ground (x = 0) along lines neither of which
+## leads straight off it: one from above, driving him along the edge (-y), the other from 30
+## degrees below +x. Each blow's cap holds only its own line, so the first's carry across the
+## second's line would turn him off his ground at about 6.8 wu/s. The edge holds that off
+## (_keep_on_ground): he goes off his ground no faster than _pull_up(ACCEL, DELTA, 0) = 0.5 wu/s.
+func test_two_blows_along_the_edge_do_not_throw_a_man_off_his_ground() -> void:
+	var way := Vector2(cos(PI / 6.0), sin(PI / 6.0))
+	var man := Man.new(Vector2.ZERO)
+	var above := Man.new(Vector2(0, TOUCH + 30.0 * DELTA), Vector2(0, -30), false)
+	above.vel = Vector2(0, -30)
+	above.team = 1
+	above.group = 1
+	var across := Man.new(-way * (TOUCH + 30.0 * DELTA), way * 30.0, false)
+	across.vel = way * 30.0
+	across.team = 1
+	across.group = 1
+	var men := [man, above, across]
+	_tick(men, [], Rect2(-200.0, -200.0, 200.0, 400.0))
+	assert_lte(man.vel.x, ACCEL * DELTA + 1e-3, "off his ground no faster than he can stop")
 
 
 ## The work census counts each walk over the pairs once per pair. Two foes standing just touching
