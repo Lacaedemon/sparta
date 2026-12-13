@@ -288,3 +288,30 @@ func test_marks_are_cleared_each_time() -> void:
 	ManContact.mark([ours])
 	assert_true(ours._sim_in_reach.is_empty(), "with no foe on the field no man is marked")
 	assert_false(_contact(ours), "and the unit is out of contact")
+
+
+func test_the_nearest_pair_of_men_is_the_nearest_of_all_pairs() -> void:
+	# The pruned search (ManReach.nearest_pair) against every pair measured, on scattered men:
+	# a deep block, a line offset to one side, and a single man inside the other's box.
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	for trial in range(20):
+		var ours := _unit(0, AT, 24)
+		var foe := _unit(1, AT + Vector2(0, 300), 18)
+		for i in range(24):
+			ours._sim_soldier_pos[i] = AT + Vector2(rng.randf_range(-200, 200),
+					rng.randf_range(-80, 80))
+		for i in range(18):
+			foe._sim_soldier_pos[i] = AT + Vector2(rng.randf_range(-300, 300),
+					rng.randf_range(-60, 260 - trial * 10))
+		ManReach.file([ours, foe] as Array[Unit], 64.0)
+		var best: float = INF
+		for a in ours._sim_soldier_pos:
+			for b in foe._sim_soldier_pos:
+				best = minf(best, a.distance_squared_to(b))
+		var pair: PackedVector2Array = ManReach.nearest_pair(ours, foe)
+		assert_eq(pair.size(), 2, "both sides have men filed")
+		assert_almost_eq(pair[0].distance_squared_to(pair[1]), best, 0.001,
+				"trial %d: the nearest of all pairs" % trial)
+		assert_true(ours._sim_soldier_pos.has(pair[0]) and foe._sim_soldier_pos.has(pair[1]),
+				"trial %d: one man of each side, ours first" % trial)
