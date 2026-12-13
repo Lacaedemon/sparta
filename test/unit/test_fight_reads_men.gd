@@ -179,8 +179,11 @@ func test_a_cycle_charge_pulls_back_the_way_the_riders_came_not_off_the_foes_cen
 	ours._attack_cd = 0.0
 	assert_true(ours._cycle_charge_tick(foe, true, 0.1), "the cooldown clears: the riders strike")
 	assert_true(ours._cycle_recharging, "and turn to the pull-back")
-	assert_almost_eq(ours._cycle_back, Vector2(-1, -1).normalized(), Vector2(0.001, 0.001),
-			"along the run they closed on, not the shove of the hold")
+	var run_back: Vector2 = Vector2(-1, -1).normalized()
+	assert_almost_eq(ours._cycle_back.x, run_back.x, 0.001,
+			"along the run they closed on, not the shove of the hold (x)")
+	assert_almost_eq(ours._cycle_back.y, run_back.y, 0.001,
+			"along the run they closed on, not the shove of the hold (y)")
 	var before: Vector2 = ours.position
 	ours._sim_body_vel[0] = Vector2.ZERO
 	_recharge(ours, foe)
@@ -210,8 +213,10 @@ func test_a_foe_met_as_the_riders_come_about_off_a_pull_back_is_ridden_away_from
 	ManContact.mark([ours, foe])
 	assert_true(ours._cycle_charge_tick(foe, true, 0.1), "the foe rides into them: they strike")
 	assert_true(ours._cycle_recharging, "and turn to the pull-back")
-	assert_almost_eq(ours._cycle_back, Vector2.UP, Vector2(0.001, 0.001),
-			"back off the foe's man they met, away from the foe")
+	assert_almost_eq(ours._cycle_back.x, Vector2.UP.x, 0.001,
+			"back off the foe's man they met, away from the foe (x)")
+	assert_almost_eq(ours._cycle_back.y, Vector2.UP.y, 0.001,
+			"back off the foe's man they met, away from the foe (y)")
 	var before: Vector2 = ours.position
 	ours._sim_body_vel[0] = Vector2.ZERO
 	_recharge(ours, foe)
