@@ -38,6 +38,7 @@ class Man:
 	var team: int = 0
 	var group: int = 0
 	var down: bool = false
+	var mass: float = MASS
 	## The points he walks to in turn, the last his place (none: he walks at `drive`).
 	var goals: Array[Vector2] = []
 
@@ -68,7 +69,7 @@ func _tick(men: Array, rocks: Array[Rect2] = [], ground: Rect2 = Rect2()) -> Sol
 			place = m.goals[m.goals.size() - 1] - m.pos
 		var v: Vector2 = m.vel.move_toward(m.drive, ACCEL * DELTA)
 		var held: bool = not rocks.is_empty() and not PathField.inside_any_rect(m.pos, rocks)
-		c.add(m.pos, m.pos + v * DELTA, v, MASS, R, m.strength, m.team, m.group, m.stops, held,
+		c.add(m.pos, m.pos + v * DELTA, v, m.mass, R, m.strength, m.team, m.group, m.stops, held,
 				m.down, PACE, place, ACCEL)
 	SoldierPushBack.settle(c, DELTA)
 	for k in range(men.size()):
@@ -221,6 +222,48 @@ func test_a_man_does_not_stop_short_of_a_foe() -> void:
 		most = maxf(most, c.compression[1])
 	assert_gt(most, 0.0, "he closes on a foe until their bodies meet, and presses him")
 	assert_gte(_closest(men), TOUCH - SLACK, "yet no body goes into the other")
+
+
+## A horseman riding at 35 wu/s into a standing foe touching his horse's chest is not stopped dead,
+## as against rock: they collide. Their momentum carries them on together, the rider's and horse's
+## mass (SoldierCombat.profile_for with LoadoutRegistry.MOUNT_WARHORSE, in units of the 80 kg foot
+## soldier) against the foot soldier's 1, and the foe's legs take back no more than his strength
+## for the tick. Together that is 35 m / (m + 1) wu/s, less at most STRENGTH * DELTA / (m + 1).
+func test_a_horseman_riding_into_a_foe_carries_him_back_by_their_masses() -> void:
+	var horse: float = SoldierCombat.profile_for(true, false, false, 1.0, 0,
+			LoadoutRegistry.MOUNT_WARHORSE)["mass"]
+	var rider := Man.new(Vector2(0, 0), Vector2(35, 0), false)
+	rider.vel = Vector2(35, 0)
+	rider.mass = horse
+	var foe := Man.new(Vector2(TOUCH, 0))
+	foe.team = 1
+	foe.group = 1
+	var men := [rider, foe]
+	var c := _tick(men)
+	var together: float = 35.0 * horse / (horse + 1.0)
+	var legs: float = STRENGTH * DELTA / (horse + 1.0)
+	assert_between(rider.vel.x, together - legs - 1e-4, together + 1e-4,
+			"the rider goes on at the pair's shared speed, slowed only by the foe's mass and legs")
+	assert_almost_eq(foe.vel.x, rider.vel.x, 1e-4, "the foe is carried back at that speed")
+	assert_gt(c.compression[0], 0.0, "the blow presses on the rider")
+	assert_gt(c.compression[1], 0.0, "and on the foe")
+	assert_gte(_closest(men), TOUCH - SLACK, "and no body goes into the other")
+
+
+## Two foes of a mass running into each other at the same speed stop each other: neither is
+## carried back, and neither pushes on with any speed into the other.
+func test_foes_of_a_mass_meeting_head_on_stop_each_other() -> void:
+	var a := Man.new(Vector2(0, 0), Vector2(30, 0), false)
+	a.vel = Vector2(30, 0)
+	var b := Man.new(Vector2(TOUCH, 0), Vector2(-30, 0), false)
+	b.vel = Vector2(-30, 0)
+	b.team = 1
+	b.group = 1
+	var men := [a, b]
+	var c := _tick(men)
+	assert_almost_eq(a.vel.x, 0.0, 1e-4, "the one stands")
+	assert_almost_eq(b.vel.x, 0.0, 1e-4, "and so does the other")
+	assert_gt(c.compression[0], 0.0, "the blow presses on both")
 
 
 # --- no overlap, whatever a man steers for -----------------------------------------------------
