@@ -1,0 +1,55 @@
+class_name PushBackCollide
+extends RefCounted
+## SoldierPushBack's collisions between touching enemies.
+
+const Crowd = preload("res://scripts/PushBackCrowd.gd")
+
+
+## Two touching enemies `i` and `j` of `c` coming together collide: neither is rock to the other.
+## Their speeds along the line between them become one, the speed their momentum carries on at
+## (each man's mass, Crowd.mass, from SoldierCombat.profile_for: his body and any mount, in kg
+## over its 80 kg baseline), so a horseman driving into a footman carries him back and is slowed
+## by him as their masses say, not stopped dead. The man driven back then pushes back with his
+## own legs, with what his strength has left this tick (`left`, after _part), which slows them
+## both, down to his own speed that way (a stand, for a man who was not going that way) and no
+## further. Nor is he carried faster than his own speed toward the edge of his ground beyond what
+## he can pull up from short of it (_carry_cap): the ground holds the pair there, as the rock
+## holds a body. `before` is each man's velocity as his own step left it. The blow's force
+## on both is the impulse _part parted their bodies with, already in their compression. Only their
+## speeds along the line between them change. The caller has found them touching. Returns whether
+## they were closing (and so whether their speeds changed).
+static func _collide(c: Crowd, i: int, j: int, left: PackedFloat32Array, before: PackedVector2Array,
+		delta: float) -> bool:
+	if c.down[i] == 1 or c.down[j] == 1:
+		return false
+	var gap: Vector2 = c.pos[i] - c.pos[j]
+	var d: float = gap.length()
+	if d <= SoldierPushBack.COINCIDENT:
+		return false
+	var n: Vector2 = gap / d   # from j toward i
+	var vi: float = c.vel[i].dot(n)
+	var vj: float = c.vel[j].dot(n)
+	# Closing, beyond the roundoff of speeds a blow has just made equal.
+	if vj - vi <= SoldierPushBack.ROUNDOFF * maxf(1.0, maxf(absf(vi), absf(vj))):
+		return false
+	var mi: float = maxf(c.mass[i], 0.01)
+	var mj: float = maxf(c.mass[j], 0.01)
+	var together: float = (mi * vi + mj * vj) / (mi + mj)
+	# Whoever the pair is carried away from the other: i when they go along n, j against it. His
+	# speed that way before this blow (`own`) is not this man's doing: his legs take back only what
+	# he is carried faster than that, so a man caught from behind running is never braked by them.
+	# His speed is read as his own step left it (`before`), so speed an earlier blow this tick gave
+	# him is resisted as any carry is.
+	var pressed: int = i if together > 0.0 else j
+	var way: Vector2 = n * signf(together)   # the way the pair is carried
+	var own: float = maxf(0.0, before[pressed].dot(way))
+	var push: float = clampf((absf(together) - own) * (mi + mj), 0.0, left[pressed])
+	left[pressed] -= push
+	together -= signf(together) * push / (mi + mj)
+	# The edge of his ground caps what he is carried at beyond his own speed: a man running for the
+	# edge himself runs on.
+	var cap: float = PushBackGround._carry_cap(c, pressed, way, delta)
+	together = signf(together) * minf(absf(together), maxf(own, cap))
+	c.vel[i] += n * (together - vi)
+	c.vel[j] += n * (together - vj)
+	return true

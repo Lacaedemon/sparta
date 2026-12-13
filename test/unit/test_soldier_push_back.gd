@@ -78,7 +78,7 @@ func _tick(men: Array, rocks: Array[Rect2] = [], ground: Rect2 = Rect2()) -> Sol
 		var held: bool = not rocks.is_empty() and not PathField.inside_any_rect(m.pos, rocks)
 		c.add(m.pos, m.pos + v * DELTA, v, m.mass, R, m.strength, m.team, m.group, m.stops, held,
 				m.down, PACE, place, ACCEL, m.file)
-	SoldierPushBack.settle(c, DELTA)
+	PushBackSettle.settle(c, DELTA)
 	for k in range(men.size()):
 		men[k].pos = c.pos[k]
 		men[k].vel = c.vel[k]
@@ -118,7 +118,7 @@ func test_a_man_walking_at_a_standing_comrade_stops_short_of_his_body() -> void:
 
 
 ## Whether the first of two men at x `at` (y = 0), of files `files`, making for places at x `to`,
-## keeps behind the second rather than going round him (SoldierPushBack._keeps_behind).
+## keeps behind the second rather than going round him (PushBackLanes._keeps_behind).
 func _keeps_behind(at: Array, to: Array, files: Array, groups: Array = [0, 0]) -> bool:
 	var c := SoldierPushBack.Crowd.new()
 	c.add_group(TOUCH, [])
@@ -127,7 +127,7 @@ func _keeps_behind(at: Array, to: Array, files: Array, groups: Array = [0, 0]) -
 		var p := Vector2(at[k], 0)
 		c.add(p, p, Vector2.ZERO, MASS, R, 1.0, 0, groups[k], true, false, false, PACE,
 				Vector2(to[k], 0) - p, ACCEL, files[k])
-	return SoldierPushBack._keeps_behind(c, 0, 1)
+	return PushBackLanes._keeps_behind(c, 0, 1)
 
 
 ## A walker stopped short of a man of his own file between him and his place waits on him rather
@@ -169,7 +169,7 @@ func _held_file(files: Array, to: float, ticks: int) -> Array:
 
 
 ## #2103: a walker stopped short behind a man of his own file whose place is beyond his own waits
-## on him (SoldierPushBack._keeps_behind), and the file keeps its order: he never comes up beside
+## on him (PushBackLanes._keeps_behind), and the file keeps its order: he never comes up beside
 ## him. A man of the same file whose place is past the leader's is out of his order and goes round
 ## him, as does a man of another file (the controls: the leader held short is in his way); the
 ## places, not only where the two stand, decide it.
@@ -429,7 +429,7 @@ func test_a_foe_driven_toward_the_edge_of_his_ground_is_carried_no_faster_than_h
 		var stepped: float = men[1].vel.move_toward(Vector2.ZERO, ACCEL * DELTA).x
 		_tick(men, [], Rect2(-200.0, -100.0, 200.0 + edge, 200.0))
 		var room: float = edge - men[1].pos.x
-		var stop: float = SoldierPushBack._pull_up(ACCEL, DELTA, room) if room >= 0.0 else 0.0
+		var stop: float = PushBackBrake._pull_up(ACCEL, DELTA, room) if room >= 0.0 else 0.0
 		assert_lte(men[1].vel.x, maxf(stepped, stop) + 1e-4,
 				"tick %d: carried no faster than he can stop" % t)
 		if men[1].pos.x > edge and crossing < 0.0:
@@ -848,7 +848,7 @@ func test_pairs_within_finds_every_close_pair_once() -> void:
 	for k in range(40):
 		points.append(Vector2(float(k % 7) * 6.0 - 20.0, float(k / 7) * 6.0 - 20.0))
 	var reach := 9.0
-	var found: PackedInt32Array = SoldierPushBack.pairs_within(points, reach)
+	var found: PackedInt32Array = PushBackGrid.pairs_within(points, reach)
 	var want: Dictionary = {}
 	for a in range(points.size()):
 		for b in range(a + 1, points.size()):

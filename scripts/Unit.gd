@@ -7940,7 +7940,7 @@ var _sim_soldier_shield_hold_angle: PackedFloat32Array = PackedFloat32Array()
 var _sim_prone: PackedFloat32Array = PackedFloat32Array()
 
 # Per-soldier compression: the force (mass * wu/s^2) the bodies and rock touching each man
-# pressed on him over the last soldier tick, summed over every contact (SoldierPushBack.resolve).
+# pressed on him over the last soldier tick, summed over every contact (PushBackUnits.resolve).
 # 0 for a man nothing presses on. Rewritten every soldier tick and indexed like _sim_soldier_pos
 # as that pass left it; a casualty, merge or tier change after it is not carried into it, so it
 # is not saved in a snapshot, and a reader outside the tick that wrote it checks that its size

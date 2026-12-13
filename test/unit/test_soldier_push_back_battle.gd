@@ -1,5 +1,5 @@
 extends GutTest
-## Body contact in whole battles (SoldierPushBack.resolve run by Battle's soldier tick): a block
+## Body contact in whole battles (PushBackUnits.resolve run by Battle's soldier tick): a block
 ## drilled open against the hill's rock face, and a block pressed back onto the comrades standing
 ## behind it, with no rock. In each, no body overlaps another at any tick and the men pressed
 ## report it in their compression.
@@ -47,7 +47,7 @@ func _watch(units: Array[Unit], ticks: int) -> Dictionary:
 		for u in units:
 			if not is_instance_valid(u) or u._sim_soldier_pos.is_empty():
 				continue
-			out["overlap"] = maxf(out["overlap"], SoldierPushBack.deepest_overlap(u, units))
+			out["overlap"] = maxf(out["overlap"], PushBackOverlap.deepest_overlap(u, units))
 			out["pressed"] = maxf(out["pressed"], DemoState.compression_max(u._sim_compression))
 			out["in_rock"] = maxi(out["in_rock"],
 					DemoState.soldiers_in_block_terrain(u._sim_soldier_pos, PathField.active))
@@ -81,7 +81,7 @@ func test_a_block_opened_against_the_rock_face_keeps_every_body_apart() -> void:
 	var seen: Dictionary = await _watch(units, 900)
 	gut.p("rock face: %s" % seen)
 	assert_lte(seen["overlap"], SLACK, "no body went into another")
-	assert_gt(seen["pressed"], SoldierPushBack.strength_of(u, u.combat_profile()["mass"]),
+	assert_gt(seen["pressed"], PushBackUnits.strength_of(u, u.combat_profile()["mass"]),
 			"the men against the rock were pressed with more than one man's push")
 	assert_eq(seen["in_rock"], 0, "and none was pushed into the rock")
 
@@ -132,7 +132,7 @@ func test_out_of_rank_counts_a_man_level_with_or_past_the_man_ahead() -> void:
 ## up level with or past the man ahead of him in his file, so rank order holds in every file on
 ## every tick. The block halted short: its order is not done, none of its men went past the
 ## friends, and its front rank stands at rest over the last STILL_TICKS. This guards the battle
-## outcome only: it measured out of rank 0 with SoldierPushBack._keeps_behind disabled as well, so
+## outcome only: it measured out of rank 0 with PushBackLanes._keeps_behind disabled as well, so
 ## it does not pin that rule; the #2103 exception itself is pinned by
 ## test_soldier_push_back.gd's test_a_walker_stopped_short_behind_his_file_leader_waits_on_him.
 func test_a_block_in_open_order_halted_short_keeps_rank_order() -> void:
@@ -200,6 +200,6 @@ func test_a_block_pressed_back_onto_its_comrades_keeps_every_body_apart() -> voi
 	_battle.enqueue_stance([units[0].uid, units[1].uid], Unit.ORDER_HOLD)
 	var seen: Dictionary = await _watch(units, 600)
 	gut.p("crowd press: %s" % seen)
-	var strength: float = SoldierPushBack.strength_of(units[0], units[0].combat_profile()["mass"])
+	var strength: float = PushBackUnits.strength_of(units[0], units[0].combat_profile()["mass"])
 	assert_lte(seen["overlap"], SLACK, "no body went into another")
 	assert_gt(seen["pressed"], 2.0 * strength, "the men between were pressed past one man's push")

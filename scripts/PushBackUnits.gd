@@ -1,0 +1,94 @@
+class_name PushBackUnits
+extends RefCounted
+## SoldierPushBack's units: gather their men into a crowd, settle it, write it back.
+
+const Crowd = preload("res://scripts/PushBackCrowd.gd")
+
+
+## Resolve body contact for every close-tier unit of `units` after their bodies stepped this tick.
+static func resolve(units: Array, delta: float) -> void:
+	if delta <= 0.0:
+		return
+	var bodies: Array[Unit] = []
+	for o in units:
+		var u := o as Unit
+		if u != null and u.tier != FormationTier.FAR and not u._sim_soldier_pos.is_empty():
+			bodies.append(u)
+	if bodies.is_empty():
+		return
+	bodies.sort_custom(func(a: Unit, b: Unit) -> bool: return a.uid < b.uid)
+	var crowd := gather(bodies)
+	PushBackSettle.settle(crowd, delta)
+	scatter(bodies, crowd, delta)
+
+
+## The distance under which two men of `unit` touch: two bodies' width, or the tightest pitch the
+## order packs its men to when that is nearer, since close orders (a shield wall, a testudo) pack
+## men closer than two bodies.
+static func same_unit_touch(unit: Unit) -> float:
+	var two: float = unit.soldier_body_radius() * 2.0
+	var file_pitch: float = unit.file_pitch_wu()
+	var rank_pitch: float = unit.rank_pitch_wu()
+	var tight: float = minf(file_pitch, rank_pitch) if rank_pitch > 0.0 else file_pitch
+	return minf(two, tight) if tight > 0.0 else two
+
+
+## The force a man of `unit` pushes back with: his mass, times push_back_accel_mult, times the
+## acceleration his legs drive him with.
+static func strength_of(unit: Unit, mass: float) -> float:
+	return mass * maxf(0.0, unit.push_back_accel_mult) * SoldierBodies.body_brake_accel_for(unit)
+
+
+## Build the crowd from `bodies` (close-tier units in uid order) after their step.
+static func gather(bodies: Array[Unit]) -> Crowd:
+	var c := Crowd.new()
+	var field: PathField = PathField.active
+	var rock: bool = field != null and field.has_block_terrain()
+	var drawn: Array[Rect2] = field.block_rects() if rock else ([] as Array[Rect2])
+	if rock:
+		c.bounds = field.field_bounds()
+	for u in bodies:
+		var n: int = u._sim_soldier_pos.size()
+		var r: float = u.soldier_body_radius()
+		var grown: Array[Rect2] = field.grown_block_rects(r) if rock else ([] as Array[Rect2])
+		var g: int = c.add_group(same_unit_touch(u), grown, UnitTargeting.ground_of(u),
+				SoldierBodies.body_brake_accel_for(u))
+		var mass: float = u.combat_profile()["mass"]
+		var strength: float = strength_of(u, mass)
+		var brake: float = u.pull_up_accel
+		var stops: bool = u.state != Unit.State.ROUTING and not u.is_engaged()
+		var started: int = u._pos_at_step.size()
+		var dealt: bool = u._sim_soldier_file.size() == n
+		for i in range(n):
+			var p: Vector2 = u._sim_soldier_pos[i]
+			var p0: Vector2 = u._pos_at_step[i] if i < started else p   # a man added this tick
+			var v: Vector2 = u._sim_body_vel[i] if i < u._sim_body_vel.size() else Vector2.ZERO
+			var down: bool = i < u._sim_prone.size() and u._sim_prone[i] > 0.0
+			var holds: bool = rock and not PathField.inside_any_rect(p0, drawn)
+			var place: Vector2 = u._sim_to_place[i] if u._sim_to_place.size() == n else Vector2.ZERO
+			c.add(p0, p, v, mass, r, strength, u.team, g, stops, holds, down, u.walk_speed, place,
+					brake, u._sim_soldier_file[i] if dealt else -1)
+	return c
+
+
+## Write the resolved crowd back onto `bodies`, the units gather() read it from, in the same order.
+static func scatter(bodies: Array[Unit], c: Crowd, delta: float) -> void:
+	var k: int = 0
+	var visible_sq: float = pow(SoldierBodies.REST_SPEED * delta, 2.0)
+	var rest_sq: float = SoldierBodies.REST_SPEED * SoldierBodies.REST_SPEED
+	for u in bodies:
+		var n: int = u._sim_soldier_pos.size()
+		var routed: bool = u.state == Unit.State.ROUTING
+		var has_vel: bool = u._sim_body_vel.size() == n
+		u._sim_compression.resize(n)
+		for i in range(n):
+			if c.pos[k].distance_squared_to(u._sim_soldier_pos[i]) > visible_sq:
+				u._render_dirty = true
+			u._sim_soldier_pos[i] = c.pos[k]
+			if has_vel:
+				if routed and c.vel[k] != u._sim_body_vel[i] \
+						and c.vel[k].length_squared() > rest_sq:
+					SoldierFlightStep.face_run(u, i, c.vel[k])
+				u._sim_body_vel[i] = c.vel[k]
+			u._sim_compression[i] = c.compression[k]
+			k += 1

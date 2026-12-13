@@ -71,7 +71,7 @@ static func step(unit: Unit, n: int, guard: Dictionary, delta: float) -> void:
 
 ## Routed man `i` of `unit`, moving at `vel` (faster than at rest), faces the way he runs; a man
 ## standing to fight (no flight direction) keeps facing his foe. Body contact calls it too when it
-## turns his run (SoldierPushBack.scatter).
+## turns his run (PushBackUnits.scatter).
 static func face_run(unit: Unit, i: int, vel: Vector2) -> void:
 	if i < unit._sim_flight_dir.size() and unit._sim_flight_dir[i] != Vector2.ZERO:
 		unit._sim_soldier_facing[i] = vel.normalized()

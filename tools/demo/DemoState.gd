@@ -494,10 +494,10 @@ static func unit_record(u: Node, order_mode_names: Dictionary, speed_scale: floa
 		rec["soldiers_at_block_terrain_edge"] = soldiers_at_block_terrain_edge(
 				u._sim_soldier_pos, PathField.active, u.soldier_body_radius())
 		# The deepest any man of this unit stands inside another body's touching distance, any
-		# unit's (SoldierPushBack.deepest_overlap), and the most force any of its men is pressed
+		# unit's (PushBackOverlap.deepest_overlap), and the most force any of its men is pressed
 		# with this tick (Unit._sim_compression), so a demo can pin "no body overlaps" and "the
 		# pressed men are compressed" with plain expect entries.
-		rec["body_overlap_max"] = round_to(SoldierPushBack.deepest_overlap(u,
+		rec["body_overlap_max"] = round_to(PushBackOverlap.deepest_overlap(u,
 				u.get_tree().get_nodes_in_group("units") + u.get_tree().get_nodes_in_group("routers")) \
 				if u.is_inside_tree() else 0.0, 3)
 		rec["compression_max"] = round_to(compression_max(u._sim_compression), 1) \

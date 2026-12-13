@@ -115,7 +115,7 @@ func _centroid(unit: Unit) -> Vector2:
 ## Whether man `i` of `unit` touches a comrade's body (within its touching distance, a part in a
 ## thousand over for rounding).
 func _touching(unit: Unit, i: int) -> bool:
-	var reach: float = SoldierPushBack.same_unit_touch(unit) * 1.001
+	var reach: float = PushBackUnits.same_unit_touch(unit) * 1.001
 	for j in range(unit._sim_soldier_pos.size()):
 		if j != i and unit._sim_soldier_pos[i].distance_to(unit._sim_soldier_pos[j]) <= reach:
 			return true
