@@ -1,5 +1,5 @@
 {
-  "_comment": "Crush damage (#1672): a small infantry block holding with a rock wall at its back is charged by cavalry and driven against the rock. Every man is harmed by the load on his own body (SoldierCrush): brief shoves do little, and a sustained load past 623 N kills within the times the crowd-safety record gives. In this clip blows do most of the killing; set against a run of the same script on the commit below this branch, the riders and the pinned foot both lose a little more (cavalry 37 vs 40 and infantry 18 vs 19 at tick 900, local headless runs).",
+  "_comment": "Crush damage (#1672), the live-battle control: a small infantry block holding with a rock wall at its back is driven against the rock by a deep enemy block. SoldierCrush harms a man only while the load on his own chest passes what a man bears (623 N); in an ordinary melee press like this one the pinned men's load stays under it but for single-tick shoves, so blows still do the killing and nobody dies of crush. Sustained crush deaths (rock, or two files) are proved by test_soldier_crush. Local headless runs of this script on this branch and on the commit below it give the same casualties at every sampled tick.",
   "seed": "16721672",
   "all_teams_control": true,
   "map": {
@@ -8,18 +8,19 @@
   },
   "scenario": [
     {"team": 0, "type": "Infantry", "x": 600, "y": 285, "count": 30, "facing": [0, 1]},
-    {"team": 1, "type": "Cavalry", "x": 600, "y": 520, "count": 40, "facing": [0, -1]}
+    {"team": 1, "type": "Infantry", "x": 600, "y": 420, "count": 150, "facing": [0, -1]}
   ],
   "camera": [{"tick": 0, "x": 600, "y": 320, "zoom": 2.0}],
   "steps": [
     {"tick": 4, "click": [600, 285]},
     {"tick": 8, "key": "H", "ctrl": true},
-    {"tick": 20, "click": [600, 520]},
+    {"tick": 20, "click": [600, 420]},
     {"tick": 26, "rmb_click": [600, 285]}
   ],
-  "state": [60, 480, 720, 900],
+  "state": [60, 360, 600, 900],
   "expect": [
     {"tick": 60, "uid": 0, "field": "soldiers", "value": 30},
+    {"tick": 600, "uid": 0, "field": "soldiers_in_block_terrain", "value": 0},
     {"tick": 900, "uid": 0, "field": "soldiers_in_block_terrain", "value": 0}
   ]
 }
