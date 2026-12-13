@@ -3792,9 +3792,9 @@ func _think(delta: float) -> void:
 			# press waits until the turn fully finishes.
 			# The press ends where the bodies meet: once a man of this unit stands body to body with
 			# a man of the foe's (_men_touch), the lines are closed and the bodies hold the contact;
-			# pressing on would drive the foe's men back however deep its block stands. Not against a
-			# routing foe (as in_melee_contact keeps the pursuit's range): a runner brushing one
-			# pursuer does not hold the whole pursuit, which presses on after the rest.
+			# pressing on would drive the foe's men back however deep its block stands. Not
+			# against a routing foe (as in_melee_contact keeps the pursuit's range): a runner
+			# brushing one pursuer does not hold the whole pursuit, which presses on after the rest.
 			var foe_routs: bool = enemy.state == State.ROUTING or enemy._contact_routed
 			if _engage_turn_target == Vector2.ZERO and not is_ranged \
 					and order_mode != ORDER_HOLD and order_mode != ORDER_BRACE \

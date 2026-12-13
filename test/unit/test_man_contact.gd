@@ -209,6 +209,21 @@ func test_a_pair_meets_off_its_own_men_not_a_third_unit_s() -> void:
 	assert_false(rout._men_meet(far), "either way round")
 
 
+func test_a_formed_pair_whose_men_meet_resists_alike_whichever_flag_leads() -> void:
+	# The first tick of contact: ours has refreshed its flag, the foe not yet. The men meet, so the
+	# foe's bodies resist at the front ranks rather than the regiments' circles pushing it off.
+	var ours := _unit(0, AT)
+	var foe := _unit(1, AT + Vector2(20, 0))
+	assert_lt(20.0, ours.separation_radius + foe.separation_radius,
+			"precondition: the circles would push the pair apart")
+	ManContact.mark([ours, foe])
+	ours._in_enemy_contact = true
+	foe._in_enemy_contact = false
+	var before: Vector2 = foe.position
+	foe._separate(1.0 / 60.0)
+	assert_eq(foe.position, before, "the lagging side is not pushed off by the circles")
+
+
 func test_a_formed_pair_meets_off_the_men_too() -> void:
 	var ours := _unit(0, AT)
 	var foe := _unit(1, AT + Vector2(4, 0))
