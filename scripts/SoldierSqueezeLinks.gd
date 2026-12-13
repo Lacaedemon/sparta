@@ -8,7 +8,7 @@ extends RefCounted
 ## to it. He drives with the force taking that much of his step away took: his mass times that
 ## much, over delta squared. So a graze takes little and drives with little, and a man going away
 ## as fast as he is followed takes nothing. Men stop against each other down the whole
-## press (SoldierPushBack._stop_closing), so a file standing in a press steps each tick only as
+## press (SoldierPressStop), so a file standing in a press steps each tick only as
 ## far as its legs carry it in a tick (accel * delta^2): each man of it drives with mass * accel,
 ## his strength, and a blow struck head-on at speed with what stopping that speed takes. A man
 ## also drives as far as his step goes into the rock. He drives with the largest of these, and

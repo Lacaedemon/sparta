@@ -384,10 +384,12 @@ func test_two_blows_along_the_edge_do_not_throw_a_man_off_his_ground() -> void:
 
 
 ## The work census counts each walk over the pairs once per pair. Two foes standing just touching
-## (one pair): parting walks it once and stops, as nothing overlaps; the velocity stage walks it
-## to find it touching, once for the enemy collisions (no change, so no second pass), and once to
-## stop the men against each other (nothing to trim, so no second pass); the squeeze
-## (SoldierSqueeze) walks it once more to read the force on each man: 1 + 3 + 1 = 5.
+## (one pair): finding the men in a press walks it to find it touching and once more (the foes
+## hold each other fast, and no one else is newly held, so no second pass); parting walks it once
+## and stops, as nothing overlaps; the velocity stage walks it to find it touching, once for the
+## enemy collisions (no change, so no second pass), once for the comrades' stop, and once to stop
+## the men down the press (SoldierPressStop: nothing to trim, so no second pass); the squeeze
+## (SoldierSqueeze) walks it once more to read the force on each man: 2 + 1 + 4 + 1 = 8.
 func test_the_census_counts_each_walk_once_per_pair() -> void:
 	var a := Man.new(Vector2.ZERO)
 	var b := Man.new(Vector2(TOUCH, 0))
@@ -399,7 +401,7 @@ func test_the_census_counts_each_walk_once_per_pair() -> void:
 	var counted: int = SimOps.peek(SimOps.CONTACT_PAIR)
 	SimOps.enabled = false
 	SimOps.reset()
-	assert_eq(counted, 5)
+	assert_eq(counted, 8)
 
 
 ## A man running for the edge of his ground himself, touched from behind by a foe running a
@@ -499,7 +501,7 @@ func test_a_file_pressing_a_man_piles_up_and_he_gives_ground() -> void:
 		closest = minf(closest, _closest(men))
 	# TODO(#2107): he is shoved by position only, so he gives ground at the file's creep (about 1 wu
 	# in these 4 s) rather than under its net push; raise this once the shove carries his speed.
-	assert_gt(stander.pos.x, 0.9, "he is pushed back by a file stronger than he is")
+	assert_gt(stander.pos.x, 1.0, "he is pushed back by a file stronger than he is")
 	assert_gt(c.compression[3], 1.5 * STRENGTH, "the file's push piles up on him")
 	assert_gte(closest, TOUCH - SLACK, "and no body of the file goes into another")
 

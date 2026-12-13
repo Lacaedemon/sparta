@@ -66,10 +66,10 @@ const PULL_UP_ACCEL: float = 3.375 * WorldScaleRef.WU_PER_M
 ## parameter. One pass settles a pair; a press several men deep passes its push along one man
 ## per pass.
 const ITERATIONS: int = 4
-## Passes of men stopping against each other per tick, each way: a solver convergence count, not a
-## gameplay parameter. A stop is carried one man along a file per pass, so the count covers a
-## phalanx file of 16 (Asclepiodotus, Tactica 2.1) pressed against rock. After the first, a pass
-## takes only the men the last one trimmed, and passes end once none is trimmed.
+## Passes of men stopping down a press per tick, each way (SoldierPressStop): a solver convergence
+## count, not a gameplay parameter. A stop is carried one man along a file per pass, so the count
+## covers a phalanx file of 16 (Asclepiodotus, Tactica 2.1) pressed against rock. Passes end once
+## none stops or is newly held.
 const STOP_PASSES: int = 16
 ## Passes the rock correction may take to clear a body from rects packed tighter than a body
 ## (PathField.push_out_of_rects), as the step's own backstop does.
@@ -143,6 +143,8 @@ class Crowd:
 	var rock_n := PackedVector2Array()
 	## Who pressed whom this tick (_part).
 	var presses := SoldierPresses.new()
+	## 1 for each man in a press as contact begins (SoldierPressStop.mark).
+	var in_press := PackedByteArray()
 
 	## Add one man; returns his index.
 	func add(p_start: Vector2, p_pos: Vector2, p_vel: Vector2, p_mass: float, p_radius: float,
@@ -309,6 +311,7 @@ static func settle(c: Crowd, delta: float) -> void:
 	var pairs: PackedInt32Array = _pairs(c, grid, reach, span)
 	_stop_short(c, pairs, delta, grid, widest + 2.0 * longest, longest)
 	_lay_fence(c)
+	var marked: int = SoldierPressStop.mark(c, pairs)   # walks finding the men in a press
 	var left := PackedFloat32Array()
 	left.resize(n)
 	for i in range(n):
@@ -366,7 +369,7 @@ static func settle(c: Crowd, delta: float) -> void:
 	for q in range(pairs.size() / 2):
 		if c.pos[pairs[2 * q]].distance_squared_to(c.pos[pairs[2 * q + 1]]) <= touch_sq[q] * near_sq:
 			touching[q] = 1   # the cheap test, before either call
-	var walks: int = 1   # the touching test above
+	var walks: int = marked + 1   # and the touching test above
 	var before: PackedVector2Array = c.vel.duplicate()   # as each man's own step left him
 	for _pass in range(maxi(1, iterations)):
 		walks += 1
@@ -379,35 +382,16 @@ static func settle(c: Crowd, delta: float) -> void:
 				changed = true
 		if not changed:
 			break
-	# Then men stop against each other down the whole press, comrades and foes: a man held by the
-	# man ahead keeps no speed into him beyond what that man went away at, so a file standing in a
-	# press carries only what its legs push this tick, not speed stored up over earlier ticks.
-	# Passes alternate direction, so a straight file settles in two whichever way the grid walk
-	# found its pairs; a convergence count, as for the blows. After the first, a pass takes only
-	# the touching pairs one of whose men the last pass trimmed.
+	# Then touching comrades stop against each other, once: neither keeps speed into the other
+	# beyond what the other went away at. Men held fast stop the men behind them down the whole
+	# press (SoldierPressStop).
 	var near := PackedInt32Array()
 	for q in range(touching.size()):
 		if touching[q] == 1:
 			near.append(q)
-	var trim := PackedByteArray()   # the men the last pass trimmed (all, before the first)
-	trim.resize(n)
-	trim.fill(1)
-	for stop_pass in range(2 * STOP_PASSES):
-		walks += 1
-		var next := PackedByteArray()
-		next.resize(n)
-		var trimmed: bool = false
-		for m in range(near.size()):
-			var q: int = near[m] if stop_pass % 2 == 0 else near[near.size() - 1 - m]
-			var i: int = pairs[2 * q]
-			var j: int = pairs[2 * q + 1]
-			if (trim[i] == 1 or trim[j] == 1) and _stop_closing(c, i, j):
-				next[i] = 1
-				next[j] = 1
-				trimmed = true
-		if not trimmed:
-			break
-		trim = next
+			if c.team[pairs[2 * q]] == c.team[pairs[2 * q + 1]]:
+				_stop_closing(c, pairs[2 * q], pairs[2 * q + 1])
+	walks += 1 + SoldierPressStop.settle(c, pairs, near)
 	_keep_on_ground(c, before, delta)
 	SoldierSqueeze.solve(c, pairs, touching, delta)
 	SimOps.add(SimOps.CONTACT_PAIR, checked + walks * (pairs.size() / 2))
@@ -1076,10 +1060,13 @@ static func _part(c: Crowd, i: int, j: int, delta: float, left: PackedFloat32Arr
 	var j_step: float = c.step[j].dot(n)
 	var i_came: float = -(c.pos[i] - c.start[i]).dot(n)
 	var j_came: float = (c.pos[j] - c.start[j]).dot(n)
-	# A man stepping away from the other goes with the press, his legs driving him on: they do not
-	# also brace him against it, so a file drives its whole weight into the man it presses.
-	var ri: float = minf(left[i], mj * need) if j_came > maxf(0.0, i_step) and i_step >= 0.0 else 0.0
-	var rj: float = minf(left[j], mi * need) if i_came > maxf(0.0, j_step) and j_step >= 0.0 else 0.0
+	# A man in a press (Crowd.in_press) stepping away from the other goes with it, his legs driving
+	# him on: they do not also brace him against it, so a file drives its whole weight into the man
+	# it presses. Out of a press his legs hold him to his own step, so he keeps his file.
+	var ri: float = minf(left[i], mj * need) \
+			if j_came > maxf(0.0, i_step) and (i_step >= 0.0 or c.in_press[i] == 0) else 0.0
+	var rj: float = minf(left[j], mi * need) \
+			if i_came > maxf(0.0, j_step) and (j_step >= 0.0 or c.in_press[j] == 0) else 0.0
 	var mu: float = 1.0 / (1.0 / mi + 1.0 / mj)
 	var big_j: float = mu * (need + ri / mi + rj / mj)
 	if big_j < ri:
@@ -1166,6 +1153,13 @@ static func _fence(c: Crowd, heat: PackedByteArray) -> void:
 ## beyond the speed the other draws away at. It only ever trims his own motion. Returns whether it
 ## trimmed either (beyond the roundoff of speeds).
 static func _stop_closing(c: Crowd, i: int, j: int) -> bool:
+	var trimmed: bool = stop_into(c, i, j)
+	return stop_into(c, j, i) or trimmed
+
+
+## Man `i` of `c`, touching man `j`, keeps no speed into him beyond the speed `j` draws away at. It
+## only trims i's motion. Returns whether it trimmed it (beyond the roundoff of speeds).
+static func stop_into(c: Crowd, i: int, j: int) -> bool:
 	if c.down[i] == 1 or c.down[j] == 1:
 		return false
 	var gap: Vector2 = c.pos[i] - c.pos[j]
@@ -1173,16 +1167,11 @@ static func _stop_closing(c: Crowd, i: int, j: int) -> bool:
 	if d <= COINCIDENT or d > touch(c, i, j) * (1.0 + 1e-4):
 		return false
 	var n: Vector2 = gap / d   # from j toward i
-	var trimmed: bool = false
 	var ci: float = -c.vel[i].dot(n) - maxf(0.0, -c.vel[j].dot(n))
-	if ci > 0.0:
-		c.vel[i] += n * ci
-		trimmed = ci > ROUNDOFF * maxf(1.0, c.vel[i].length())
-	var cj: float = c.vel[j].dot(n) - maxf(0.0, c.vel[i].dot(n))
-	if cj > 0.0:
-		c.vel[j] -= n * cj
-		trimmed = trimmed or cj > ROUNDOFF * maxf(1.0, c.vel[j].length())
-	return trimmed
+	if ci <= 0.0:
+		return false
+	c.vel[i] += n * ci
+	return ci > ROUNDOFF * maxf(1.0, c.vel[i].length())
 
 
 ## Two touching enemies `i` and `j` of `c` coming together collide: neither is rock to the other.
