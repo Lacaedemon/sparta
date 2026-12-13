@@ -6333,15 +6333,39 @@ func _reset_shield_hold_angles() -> void:
 ## or facing about; any other change of width ignores it. `explicatio_opening`
 ## (ExplicatioOpening.Reading) is whether a drilled widen's files open out before its men step
 ## into the intervals (ExplicatioOpening.hold_unopened) or as they do.
+## `close_order` (CloseOrderDrill.Reading) is what a drill, the explicatio or the duplicatio that
+## undoes it, does when the block stands closer than open order (in_close_order): the block opens
+## out to open order first (_begin_opening) and then does the drill, or the order is refused, said
+## out loud, with the width left as it was. A change of width that is not dealt as the drill
+## ignores it.
 func set_frontage(files: int, anchor_offset: float = 0.0,
 		explicatio_drill: int = UnitFormation.ExplicatioDrill.NONE,
 		held_flank: int = UnitFormation.Anchor.CENTRE,
 		explicatio_side: int = UnitFormation.ExplicatioSide.OUTWARD,
 		explicatio_ground: int = UnitFormation.ExplicatioGround.LENGTHEN,
 		duplicatio_march: int = DuplicatioMarch.Reading.WALK,
-		explicatio_opening: int = ExplicatioOpening.Reading.TOGETHER) -> void:
+		explicatio_opening: int = ExplicatioOpening.Reading.TOGETHER,
+		close_order: int = CloseOrderDrill.Reading.OPEN_FIRST) -> void:
 	var old_files: int = UnitFormation.frontage(self)
 	var target_files: int = clampi(files, 1, maxi(1, max_soldiers))
+	if explicatio_drill != UnitFormation.ExplicatioDrill.NONE and in_close_order(formation_mode):
+		var widen: bool = target_files > old_files and _can_deal_explicatio(old_files, target_files)
+		var undo: bool = target_files * 2 == old_files and explicatio_undoable()
+		if widen or undo:
+			if close_order == CloseOrderDrill.Reading.REFUSE:
+				push_error("Unit.set_frontage: %s; the width stays %d" % [CloseOrderDrill.refusal(
+						"the explicatio" if widen else "the duplicatio"), old_files])
+				return
+			# The file that stands in the drill stands while the block opens: the explicatio's on
+			# the flank this order holds, the duplicatio's on the flank its explicatio held.
+			var stand: int = UnitFormation.explicatio_stand_old_file(old_files, held_flank) \
+					if widen else _explicatio_stand_file
+			if _begin_opening(stand, {"kind": "frontage", "files": files,
+					"anchor_offset": anchor_offset, "pitch": file_pitch_wu(),
+					"drill": explicatio_drill, "held": held_flank, "side": explicatio_side,
+					"ground": explicatio_ground, "march": duplicatio_march,
+					"opening": explicatio_opening, "close_order": close_order}):
+				return
 	var denser: int = -1
 	if explicatio_ground == UnitFormation.ExplicatioGround.SAME_GROUND \
 			and explicatio_drill != UnitFormation.ExplicatioDrill.NONE and target_files > old_files:
@@ -6426,6 +6450,14 @@ static func nearest_led_file(led: Dictionary, wanted: int) -> int:
 		if best < 0 or d < absi(best - wanted) or (d == absi(best - wanted) and f < best):
 			best = f
 	return best
+
+
+## Whether formation `mode` stands closer than open order (FORMATION_LOOSE, four times the authored
+## pitch, Asclepiodotus 4.1's four cubits), where the drills that march men between the files or
+## through the block are done (CloseOrderDrill): compact, locked shields, the shield wall and the
+## testudo do; open order does not.
+static func in_close_order(mode: int) -> bool:
+	return spacing_scale_for_mode(mode) < LOOSE_SPACING_SCALE
 
 
 ## The next opener order than formation `mode`, the one a duplicatio on the same ground takes as
@@ -6514,6 +6546,87 @@ func _begin_duplicatio(back: Dictionary, new_files: int, held_flank: int,
 		# facing ownership; facing that comes from the men retires it.
 		_per_soldier_facing = true
 		_duplicatio_facing_owned = true
+
+
+## Open the block out to open order before the drill `then` asks for (CloseOrderDrill.OPEN_FIRST):
+## the block takes open order's pitch (set_formation(FORMATION_LOOSE)), and its men open out to it
+## from where they stand, each keeping his file and rank, read as the duplicatio reads files that
+## all stay (DuplicatioDrill.follow_plan, _refresh_duplicatio_follow with nobody going back):
+## every man behind the head of his file a rank pitch behind the man ahead of him, on his file
+## leader's line; every file leader a file pitch across from the next one toward the file that
+## stands (`stand_wanted`, or the nearest file with a leader), level with the guide; and that
+## file's leader holding the ground he stands on. Nobody walks to a slot. Once every man has taken
+## his place (_advance_explicatio_drill) the block does `then` from open order (_after_opening).
+## A standing about-face mirror is baked first, so the file ids run to the men's right, as for the
+## drill. False, with the order left to go on as it came, when no file has a leader to stand.
+func _begin_opening(stand_wanted: int, then: Dictionary) -> bool:
+	_bake_formation_mirror()
+	_end_explicatio_drill()   # a new order supersedes a drill still under way
+	var files: int = formation_files(soldiers)
+	_ensure_file_assignment(soldiers, files)
+	if _sim_soldier_file.size() != soldiers or _sim_soldier_pos.size() < soldiers or soldiers <= 0:
+		return false
+	if _sim_soldier_rank.size() != soldiers:
+		# No ranks dealt: each man's rank is his order among the earlier men of his file, as an
+		# empty rank array reads; written out, since the opening follows by rank.
+		var ranks := PackedInt32Array()
+		var seen: Dictionary = {}
+		for f in _sim_soldier_file:
+			ranks.push_back(int(seen.get(f, 0)))
+			seen[f] = ranks[-1] + 1
+		_sim_soldier_rank = ranks
+		note_file_assignment_changed()
+	var led: Dictionary = {}
+	for i in range(soldiers):
+		if _sim_soldier_rank[i] == 0:
+			led[_sim_soldier_file[i]] = i
+	var stand: int = Unit.nearest_led_file(led, stand_wanted)
+	if stand < 0:
+		return false
+	set_formation(FORMATION_LOOSE)
+	_drill_opening = true
+	_duplicatio_returning = PackedByteArray()
+	_duplicatio_returning.resize(soldiers)   # nobody goes back: every man keeps his file
+	_explicatio_stand_file = stand
+	_explicatio_stand_point = _sim_soldier_pos[led[stand]]
+	_explicatio_following = PackedByteArray()
+	_explicatio_following.resize(soldiers)
+	_explicatio_following.fill(1)
+	_explicatio_seen_at = PackedVector2Array()   # nobody has seen anybody for a tick yet
+	_explicatio_touched = PackedVector2Array()
+	_explicatio_follow_frame = -1
+	_opening_then = then
+	return true
+
+
+## Whether a drilled change of width in `direction` (+1 the explicatio, -1 the duplicatio that
+## undoes it) would be dealt to this block as the drill while it stands in close order
+## (in_close_order), so that CloseOrderDrill's reading applies to it (set_frontage): the widen
+## doubles the files the block can deal the drill on (_can_deal_explicatio, which brings the
+## assignment up to date as a slot query would), the narrowing undoes an explicatio.
+func drill_in_close_order(direction: int) -> bool:
+	if not in_close_order(formation_mode) or direction == 0:
+		return false
+	var files: int = UnitFormation.frontage(self)
+	if direction > 0:
+		return _can_deal_explicatio(files, UnitFormation.widened_files(soldiers, files))
+	return explicatio_undoable()
+
+
+## Do the order `then` that waited on the block opening out (_begin_opening), now from open order:
+## the change of width (set_frontage), its anchor shift scaled from the pitch it was given at to
+## open order's, since the shift is files times the pitch (UnitFormation.anchor_shift), or the
+## countermarch. Nothing for an empty `then`.
+func _after_opening(then: Dictionary) -> void:
+	match String(then.get("kind", "")):
+		"frontage":
+			var given: float = float(then["pitch"])
+			var scale: float = file_pitch_wu() / given if given > 0.0 else 1.0
+			set_frontage(int(then["files"]), float(then["anchor_offset"]) * scale,
+					int(then["drill"]), int(then["held"]), int(then["side"]), int(then["ground"]),
+					int(then["march"]), int(then["opening"]), int(then["close_order"]))
+		"countermarch":
+			countermarch(int(then["variant"]), int(then["close_order"]))
 
 
 ## Whether a change from `old_files` to `new_files` can be done as an explicatio drill, from what
@@ -6702,9 +6815,10 @@ func _explicatio_rest(count: int) -> PackedByteArray:
 	return rest
 
 
-## Whether an explicatio drill is under way: the men follow each other, not the slot grid.
+## Whether an explicatio drill is under way, or the block opens out before one (_begin_opening):
+## the men follow each other, not the slot grid.
 func explicatio_drill_active() -> bool:
-	return _explicatio_drill != UnitFormation.ExplicatioDrill.NONE
+	return _explicatio_drill != UnitFormation.ExplicatioDrill.NONE or _drill_opening
 
 
 ## Read this physics tick's follow plan of the explicatio under way into the caches
@@ -6736,7 +6850,7 @@ func _refresh_explicatio_follow(count: int) -> bool:
 	_explicatio_follow_count = count
 	_duplicatio_steer = PackedVector2Array()
 	_duplicatio_fronts = PackedVector2Array()
-	if _explicatio_reverse and explicatio_drill_active():
+	if (_explicatio_reverse or _drill_opening) and explicatio_drill_active():
 		return _refresh_duplicatio_follow(count)
 	if not explicatio_drill_active() or _sim_soldier_pos.size() < count \
 			or _sim_soldier_file.size() != count or _sim_soldier_rank.size() != count \
@@ -7242,8 +7356,16 @@ func guide_speed() -> float:
 func _advance_explicatio_drill() -> void:
 	if not explicatio_drill_active():
 		return
-	if not explicatio_drill_holds() or not _refresh_explicatio_follow(soldiers):
+	if not explicatio_drill_holds():
 		_end_explicatio_drill()
+		return
+	# The order a block opened out for (_begin_opening) goes on from open order once the opening
+	# ends of itself: every man placed, or no plan left to read (a man fell, so the arrays no
+	# longer line up), never when the block marches, fights or takes another order.
+	var then: Dictionary = _opening_then
+	if not _refresh_explicatio_follow(soldiers):
+		_end_explicatio_drill()
+		_after_opening(then)
 		return
 	var rest: PackedByteArray = _explicatio_rest(soldiers)
 	var still: bool = false
@@ -7274,6 +7396,7 @@ func _advance_explicatio_drill() -> void:
 	_explicatio_touch_now = PackedVector2Array()
 	if not still:
 		_end_explicatio_drill()
+		_after_opening(then)
 
 
 ## Whether an explicatio drill under way goes on this tick, before its plan is read: the block is
@@ -7294,6 +7417,8 @@ func _end_explicatio_drill() -> void:
 		return
 	_explicatio_drill = UnitFormation.ExplicatioDrill.NONE
 	_explicatio_reverse = false
+	_drill_opening = false
+	_opening_then = {}   # an opening cut short drops the order it opened for
 	_duplicatio_returning = PackedByteArray()
 	_duplicatio_steer = PackedVector2Array()
 	_duplicatio_fronts = PackedVector2Array()
@@ -7881,6 +8006,11 @@ var _explicatio_drill: int = UnitFormation.ExplicatioDrill.NONE
 # _duplicatio_returning 1 for each man, index-aligned with the bodies, who went up an interval,
 # and _duplicatio_steer this tick's point each man heads for (_refresh_duplicatio_follow).
 var _explicatio_reverse: bool = false
+# Whether the block is opening out to open order before a drill ordered in close order
+# (_begin_opening, CloseOrderDrill.OPEN_FIRST), and the order it opens for (_after_opening): {} when
+# none waits.
+var _drill_opening: bool = false
+var _opening_then: Dictionary = {}
 var _duplicatio_returning: PackedByteArray = PackedByteArray()
 var _duplicatio_steer: PackedVector2Array = PackedVector2Array()
 # This tick's front each man steers by under FACE_ABOUT (follow_front); empty otherwise.
@@ -9286,9 +9416,24 @@ func begin_moving_wheel(order: Order, dir: int, turn_angle: float) -> bool:
 ## drills, a Macedonian/Laconian countermarch moves the regiment (position, not just facing),
 ## which the sim reads -- so, like a wheel, it is issued through the recorded order path
 ## (Battle.enqueue_countermarch / ORDER_COUNTERMARCH), not called directly by the input layer.
-func countermarch(variant: int) -> void:
+## Its men cross the block (the reform marches the short rear rank's files through to the new
+## front, and arms the mirror) only when its rear rank is short: a full block's half-turn already
+## fronts a full rank, and nobody crosses (reform_ranks). Bodies do not pass through each other,
+## so from close order (in_close_order) such a block cannot cross, and `close_order`
+## (CloseOrderDrill.Reading) says what it does: opens out to open order first (_begin_opening,
+## the file in the middle standing) and then countermarches, or refuses, said out loud.
+func countermarch(variant: int,
+		close_order: int = CloseOrderDrill.Reading.OPEN_FIRST) -> void:
 	if not _can_drill():
 		return
+	if in_close_order(formation_mode) and countermarch_crosses():
+		if close_order == CloseOrderDrill.Reading.REFUSE:
+			push_error("Unit.countermarch: %s" % CloseOrderDrill.refusal("the countermarch"))
+			return
+		if _begin_opening(UnitFormation.explicatio_stand_old_file(
+				maxi(1, formation_files(soldiers)), UnitFormation.Anchor.CENTRE),
+				{"kind": "countermarch", "variant": variant, "close_order": close_order}):
+			return
 	var order := Order.new_move(_countermarch_target(variant))
 	order.reform = true
 	order.countermarch_variant = variant
@@ -9306,6 +9451,14 @@ func countermarch(variant: int) -> void:
 	has_move_target = false
 	begin_about_face(order)
 	_start_atomic_response()
+
+
+## Whether a countermarch of this block marches men through it (countermarch): a file-major line,
+## not a square, more than one rank deep, whose rear rank is short.
+func countermarch_crosses() -> bool:
+	var files: int = maxi(1, formation_files(soldiers))
+	return not in_square() and _effective_file_major_reform() \
+			and UnitFormation.ranks_for(soldiers, files) > 1 and soldiers % files != 0
 
 
 ## The countermarch's march destination for `variant`, computed from the CURRENT facing/
@@ -13315,6 +13468,8 @@ func to_snapshot_dict() -> Dictionary:
 		"explicatio_opening": _explicatio_opening,
 		"explicatio_held": _explicatio_held,
 		"explicatio_reverse": _explicatio_reverse,
+		"drill_opening": _drill_opening,
+		"opening_then": _opening_then.duplicate(),
 		"duplicatio_returning": _duplicatio_returning.duplicate(),
 		"duplicatio_march": _duplicatio_march,
 		"duplicatio_facing_owned": _duplicatio_facing_owned,
@@ -13742,6 +13897,8 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	_explicatio_held = int(d.get("explicatio_held", UnitFormation.Anchor.CENTRE))
 	_explicatio_opening = int(d.get("explicatio_opening", ExplicatioOpening.Reading.TOGETHER))
 	_explicatio_reverse = bool(d.get("explicatio_reverse", false))
+	_drill_opening = bool(d.get("drill_opening", false))
+	_opening_then = (d.get("opening_then", {}) as Dictionary).duplicate()
 	_duplicatio_returning = (d.get("duplicatio_returning", PackedByteArray()) as PackedByteArray) \
 			.duplicate()
 	_duplicatio_march = int(d.get("duplicatio_march", DuplicatioMarch.Reading.WALK))

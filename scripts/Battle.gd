@@ -2011,7 +2011,8 @@ func _physics_process(delta: float) -> void:
 					int(o.get("explicatio_side", UnitFormation.ExplicatioSide.OUTWARD)),
 					int(o.get("explicatio_ground", UnitFormation.ExplicatioGround.LENGTHEN)),
 					int(o.get("duplicatio_march", DuplicatioMarch.Reading.WALK)),
-					int(o.get("explicatio_opening", ExplicatioOpening.Reading.TOGETHER)))
+					int(o.get("explicatio_opening", ExplicatioOpening.Reading.TOGETHER)),
+					int(o.get("close_order", CloseOrderDrill.Reading.OPEN_FIRST)))
 			# Apply each order EXACTLY ONCE. Live input is applied the instant it's
 			# enqueued (zero-latency feedback / paused preview) and tagged; the drain
 			# only records it here, it must not apply it a second time. A second apply
@@ -2729,16 +2730,24 @@ func enqueue_file_double(uids: Array, direction: int,
 		side: int = UnitFormation.ExplicatioSide.OUTWARD,
 		ground: int = UnitFormation.ExplicatioGround.LENGTHEN,
 		march: int = DuplicatioMarch.Reading.WALK,
-		opening: int = ExplicatioOpening.Reading.TOGETHER) -> void:
+		opening: int = ExplicatioOpening.Reading.TOGETHER,
+		close_order: int = CloseOrderDrill.Reading.OPEN_FIRST) -> void:
 	if Replay.mode == Replay.Mode.PLAYBACK or direction == 0:
 		return
 	for uid in uids:
 		var u: Unit = _unit_by_uid(int(uid))
 		if u == null:
 			continue
+		var drilled: bool = drill != UnitFormation.ExplicatioDrill.NONE \
+				and (direction > 0 or u.explicatio_undoable())
+		var closed: bool = drilled and u.drill_in_close_order(direction)
+		if closed and close_order == CloseOrderDrill.Reading.REFUSE:
+			continue   # refused in close order (CloseOrderDrill); SelectionManager says why
+		# A block that opens out first does the drill from open order.
+		var start_mode: int = UnitRef.FORMATION_LOOSE if closed else u.formation_mode
 		var same_ground: bool = direction > 0 and drill != UnitFormation.ExplicatioDrill.NONE \
 				and ground == UnitFormation.ExplicatioGround.SAME_GROUND
-		if same_ground and UnitRef.denser_formation_mode(u.formation_mode) < 0:
+		if same_ground and UnitRef.denser_formation_mode(start_mode) < 0:
 			continue
 		var current: int = UnitFormation.frontage(u)
 		var files: int
@@ -2784,6 +2793,8 @@ func enqueue_file_double(uids: Array, direction: int,
 			cmd["explicatio"] = u.explicatio_undo_drill()
 			if march != DuplicatioMarch.Reading.WALK:
 				cmd["duplicatio_march"] = march
+		if drilled and close_order != CloseOrderDrill.Reading.OPEN_FIRST:
+			cmd["close_order"] = close_order
 		_pending_orders.append(cmd)
 		_apply_order_live(cmd)
 
@@ -2808,7 +2819,11 @@ func enqueue_wheel(uids: Array, dir: int) -> void:
 ## Countermarch (exelismos): each selected unit reverses which end of its block faces the
 ## enemy by marching files through each other, in `variant` (Unit.CountermarchVariant), which
 ## rides in the "x" field. Recorded so replays reproduce it -- see ORDER_COUNTERMARCH.
-func enqueue_countermarch(uids: Array, variant: int) -> void:
+## `close_order` (CloseOrderDrill.Reading) is what it does from close order, where the files
+## cannot march through each other: open out first (the default), or refuse; omitted from the
+## command at the default.
+func enqueue_countermarch(uids: Array, variant: int,
+		close_order: int = CloseOrderDrill.Reading.OPEN_FIRST) -> void:
 	if Replay.mode == Replay.Mode.PLAYBACK:
 		return
 	var cmd := {
@@ -2818,6 +2833,8 @@ func enqueue_countermarch(uids: Array, variant: int) -> void:
 		"target": ORDER_COUNTERMARCH,
 		"mode": OrderMode.NORMAL,
 	}
+	if close_order != CloseOrderDrill.Reading.OPEN_FIRST:
+		cmd["close_order"] = close_order
 	_pending_orders.append(cmd)
 	_apply_order_live(cmd)
 
@@ -3104,11 +3121,12 @@ func _apply_order_cmd(cmd: Dictionary, from_player: bool = true) -> void:
 			var march: int = int(cmd.get("duplicatio_march", DuplicatioMarch.Reading.WALK))
 			var opening: int = int(cmd.get("explicatio_opening",
 					ExplicatioOpening.Reading.TOGETHER))
+			var close_order: int = int(cmd.get("close_order", CloseOrderDrill.Reading.OPEN_FIRST))
 			for uid in cmd["units"]:
 				var u: Unit = _unit_by_uid(int(uid))
 				if u != null:
 					u.set_frontage(files, anchor_offset, drill, held, side, ground, march,
-							opening)
+							opening, close_order)
 					# Same idle-only queue write as the formation branch above.
 					if u.current_order == null:
 						u.set_current_order(Order.new_frontage(files, anchor_offset))
@@ -3243,10 +3261,11 @@ func _apply_order_cmd(cmd: Dictionary, from_player: bool = true) -> void:
 	# reform, then the variant's march) when idle, and no-ops otherwise -- see ORDER_COUNTERMARCH.
 	if target_uid == ORDER_COUNTERMARCH:
 		var variant: int = int(round(float(cmd["x"])))
+		var close_order: int = int(cmd.get("close_order", CloseOrderDrill.Reading.OPEN_FIRST))
 		for uid in cmd["units"]:
 			var u: Unit = _unit_by_uid(int(uid))
 			if u != null:
-				u.countermarch(variant)
+				u.countermarch(variant, close_order)
 		return
 	# Quarter-turn -> explicatio combo: the turn side rides in "x". Unit.
 	# quarter_turn_explicatio() builds its own COMBO composite (the turn, then the relative

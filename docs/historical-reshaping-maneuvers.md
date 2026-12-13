@@ -180,8 +180,10 @@ Whether the doubled line keeps its pitch or its ground (`UnitFormation.Explicati
   The one new file beyond the last original file then lengthens the line by half the old pitch on the open flank,
   on the right on the spear side and on the left on the shield side, which is also the sim's inference.
   Bingham's note on 29.3 says it "must be done in open order".
-  A block already at locked shields, or in a shield wall, testudo or square, has no closer order to take,
-  so it cannot keep its ground: the order is not issued to it.
+  A block in close order opens out to open order first under the default close-order reading (below),
+  so it does this drill from open order and closes to compact.
+  A block that does not open first and has no closer order to take, at locked shields or in a shield wall, testudo or square,
+  cannot keep its ground: the order is not issued to it.
 
 When the files open, against when the men step into the intervals (`ExplicatioOpening.Reading`):
 
@@ -241,6 +243,34 @@ When the files open, against when the men step into the intervals (`ExplicatioOp
   all taken 2026-12-01 by `test/unit/test_explicatio_opening.gd`'s `_walk` (seed 1967),
   whose tests assert only that the file leaders stay within a fortieth of a rank pitch files first and the front within a quarter.
   So the front's run ahead in the alternate-rank drill moves from the file leaders to the column leaders and is not removed.
+
+What a drill does when it is ordered to a block standing closer than open order (`CloseOrderDrill.Reading`):
+the explicatio, the duplicatio that undoes it, and the countermarch of a block whose men it marches through.
+Bingham's note on Aelian 29.3 (p. 134) has the files "standing in open order" for the doubling and says it "must be done in open order".
+Open order is four cubits a man in length and depth (Asclepiodotus 4.1), the sim's loose order, four times its authored pitch.
+The sim's compact order, its locked shields, its shield wall and its testudo all stand closer.
+Bodies do not pass through each other, so in those orders a man has no room to pass between two files, or a file to pass through another.
+No source says what a commander does with a block that stands closer when he orders the drill,
+so each reading below is the sim's own, and Alt+Shift+N steps from one to the next.
+The order (`Battle.enqueue_file_double`, `Battle.enqueue_countermarch`) and the replay entry (`"close_order"`) carry the reading.
+
+- **`open then drill`** (the default).
+  The block first opens out to open order, and then does the drill from open order.
+  Each man keeps his file and rank as it opens, as the files open in Aelian 33 ("moue on till the first distance recouered", Bingham's note, p. 142):
+  every man behind the head of his file keeps a rank pitch of open order behind the man ahead of him, on his file leader's line,
+  and every file leader dresses on the next file leader toward the file that stands, a file pitch of open order across from him.
+  That file is the one the drill stands on (the explicatio's file on the flank it holds, the duplicatio's on the flank its explicatio held, the middle file for the countermarch),
+  and its leader holds the ground he stands on.
+  Nobody walks to a slot.
+  Once every man stands on his place behind a man at rest, the drill begins from where the men stand.
+  A man who falls while the block opens does not stop it:
+  the drill then begins from where the men stand.
+  A march, a fight or another order cancels the drill along with the opening.
+
+- **`refuse in close order`**.
+  The order is not accepted from close order.
+  The toast says why: the drill is done in open order, and the block stands closer.
+  The block keeps its width, order and facing.
 
 Arrian's *Tactica* (25.3 to 25.5, Hercher's Greek text on [classics.andrewgadsden.com](https://classics.andrewgadsden.com/library/arrian/tactica/25)) runs the other way:
 the men from the depth are first put into the spaces between the hoplites, and the front "is made dense" (πυκνοῦται),
