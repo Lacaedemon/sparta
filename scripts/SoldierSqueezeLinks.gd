@@ -43,6 +43,9 @@ static func build(c: SoldierPushBack.Crowd, pairs: PackedInt32Array, touching: P
 				dst.append(b)
 				wgt.append(s)
 	for i in range(n):
+		# The whole of his step into the rock: stopping him from that speed takes the same impulse
+		# however far short of the margin the tick began. A felled man the step's own backstop
+		# held off it has none of his step taken away here, and is still stopped by it.
 		var into: float = -c.step[i].dot(rock_way(c, i)) if c.holds[i] == 1 else 0.0
 		if into > _roundoff(c, i):
 			drive[i] = maxf(drive[i], c.mass[i] * into / (delta * delta))

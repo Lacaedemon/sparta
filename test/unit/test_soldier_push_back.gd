@@ -499,7 +499,7 @@ func test_a_file_pressing_a_man_piles_up_and_he_gives_ground() -> void:
 		closest = minf(closest, _closest(men))
 	# TODO(#2107): he is shoved by position only, so he gives ground at the file's creep (about 1 wu
 	# in these 4 s) rather than under its net push; raise this once the shove carries his speed.
-	assert_gt(stander.pos.x, 0.5, "he is pushed back by a file stronger than he is")
+	assert_gt(stander.pos.x, 0.9, "he is pushed back by a file stronger than he is")
 	assert_gt(c.compression[3], 1.5 * STRENGTH, "the file's push piles up on him")
 	assert_gte(closest, TOUCH - SLACK, "and no body of the file goes into another")
 
