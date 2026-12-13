@@ -13387,7 +13387,7 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	move_speed = float(d["move_speed"])
 	walk_speed = float(d["walk_speed"])
 	jog_speed = float(d["jog_speed"])
-	# Optional: a snapshot from before the canter (#2088) restores with no canter.
+	# Optional: a snapshot taken before units had a canter restores with none.
 	canter_speed = float(d.get("canter_speed", 0.0))
 	stamina_rest_regen_per_s = float(
 			d.get("stamina_rest_regen_per_s", SoldierCombat.RHO_STAMINA))

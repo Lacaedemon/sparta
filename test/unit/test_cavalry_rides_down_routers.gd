@@ -1,5 +1,5 @@
 extends GutTest
-## Horse rides down broken foot (#2088). A routed infantry regiment runs at its flee pace
+## Horse rides down broken foot. A routed infantry regiment runs at its flee pace
 ## (Unit.flee_speed: its sprint times GaitLimits.FLEE_SPEED_MULTIPLIER), faster than its own
 ## sprint. Cavalry in a pursuit stance closing on it from beyond the sprint window
 ## (Unit.SPRINT_START_DISTANCE) used to come on at the horse's trot (jog_speed), slower than
