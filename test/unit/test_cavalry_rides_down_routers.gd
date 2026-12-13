@@ -195,6 +195,7 @@ func _auto_acquired_chase(trot_only: bool) -> Dictionary:
 	var battle: Node = staged[0]
 	var cav: Unit = staged[1]
 	var inf: Unit = staged[2]
+	var jog: float = cav.jog_speed
 	cav.detection_range = 400.0
 	if trot_only:
 		cav.canter_speed = 0.0
@@ -214,7 +215,7 @@ func _auto_acquired_chase(trot_only: bool) -> Dictionary:
 		if cav.target_enemy == null:
 			seen_routing = seen_routing or cav._target_routing()
 			fastest = maxf(fastest, cav.current_speed)
-	return {"routing": seen_routing, "fastest": fastest, "jog": cav.jog_speed}
+	return {"routing": seen_routing, "fastest": fastest, "jog": jog}
 
 
 func test_an_auto_acquired_routed_quarry_draws_the_canter() -> void:
