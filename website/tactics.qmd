@@ -1712,7 +1712,9 @@ see `docs/SPEED_VERIFICATION.md` for the historical comparison.
 Cavalry's canter, between the trot and the charge, is 6.0 m/s, the
 middle of a horse's 4.4--7.5 m/s canter range.
 Horse in a pursuit stance (chase, sweep routers, cycle charge) canters after a routed
-enemy beyond the sprint range, whether ordered onto it or picking it up itself,
+enemy beyond the sprint range
+(a chasing or router-sweeping unit also canters after a routed enemy it picked out itself;
+a cycle-charging one only after an enemy it was ordered onto),
 since men in flight run faster than their own sprint
 (Infantry: 5.2 m/s) and a trot would never close on them.
 The canter gains on routed infantry and spearmen, but barely on routed archers
