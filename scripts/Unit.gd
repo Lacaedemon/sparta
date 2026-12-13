@@ -4036,21 +4036,21 @@ func _cycle_charge_tick(enemy: Unit, in_contact: bool, delta: float) -> bool:
 		var away: Vector2
 		var short: float   # how much further to pull back, 0 or less once opened
 		if _reads_pair_off_men(enemy):
-			# Contact was read off the men (in_melee_contact), so the pull-back is too: the riders
-			# draw off, straight back from the nearest foe man, until open ground of
-			# CYCLE_CHARGE_RUNWAY lies between him and the nearest of them, wherever the two
-			# regiments' centres then stand. The men are read as ManContact.mark filed them as the
-			# units began to act (ManReach.nearest_pair), so no man killed or moved this tick
-			# changes it.
+			# Contact was read off the men (in_melee_contact), so the pull-back ends off the men
+			# too: the riders draw off until open ground of CYCLE_CHARGE_RUNWAY lies between the
+			# nearest of them and the nearest foe man, wherever the two regiments' centres then
+			# stand. The men are read as ManContact.mark filed them as the units began to act
+			# (ManReach.nearest_pair), so no man killed or moved this tick changes it. They draw
+			# off away from the foe's body as a whole, not from that one man: riders mixed in among
+			# the foe's ranks have a nearest man on every side, and steering off him turned them
+			# about inside the block.
 			var met: PackedVector2Array = ManReach.nearest_pair(self, enemy)
 			if met.is_empty():
 				short = -INF   # no man of one side to measure from: nothing to open
 			else:
-				away = met[0] - met[1]
-				short = CYCLE_CHARGE_RUNWAY - (sqrt(away.length_squared())
+				short = CYCLE_CHARGE_RUNWAY - (met[0].distance_to(met[1])
 						- soldier_body_radius() - enemy.soldier_body_radius())
-			if away.length_squared() < 0.000001:
-				away = position - enemy.position
+			away = position - enemy.position
 			if away.length_squared() < 0.000001:
 				away = Vector2.UP if team == 0 else Vector2.DOWN   # degenerate: own back edge
 		else:
