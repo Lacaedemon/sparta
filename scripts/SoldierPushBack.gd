@@ -345,7 +345,9 @@ static func settle(c: Crowd, delta: float) -> void:
 	for q in range(pairs.size() / 2):
 		if c.pos[pairs[2 * q]].distance_squared_to(c.pos[pairs[2 * q + 1]]) <= touch_sq[q] * near_sq:
 			touching[q] = 1   # the cheap test, before either call
+	var walks: int = 2   # the touching test above and the comrades' pass below
 	for _pass in range(maxi(1, iterations)):
+		walks += 1
 		var changed: bool = false
 		for q in range(pairs.size() / 2):
 			var i: int = pairs[2 * q]
@@ -359,7 +361,7 @@ static func settle(c: Crowd, delta: float) -> void:
 		var j: int = pairs[2 * q + 1]
 		if touching[q] == 1 and c.team[i] == c.team[j]:
 			_stop_closing(c, i, j)
-	SimOps.add(SimOps.CONTACT_PAIR, checked + pairs.size())
+	SimOps.add(SimOps.CONTACT_PAIR, checked + walks * pairs.size())
 
 
 ## Every pair of `c` (looked up in `grid`) nearer than their touching distance plus both their
@@ -1132,21 +1134,24 @@ static func _stop_closing(c: Crowd, i: int, j: int) -> void:
 ## by him as their masses say, not stopped dead. The man driven back then pushes back with his
 ## own legs, with what his strength has left this tick (`left`, after _part), which slows them
 ## both, down to his own speed that way (a stand, for a man who was not going that way) and no
-## further. The blow's force on both is the impulse _part parted their bodies with, already in
-## their compression. Only their speeds along the line between them change, but for the edge of
-## the ground (_hold_on_ground). Returns whether either speed changed.
+## further. Nor is he carried faster toward the edge of his ground than he can pull up from short
+## of it (_carry_cap): the ground holds the pair there, as the rock holds a body. The blow's force
+## on both is the impulse _part parted their bodies with, already in their compression. Only their
+## speeds along the line between them change. The caller has found them touching. Returns whether
+## they were closing (and so whether their speeds changed).
 static func _collide(c: Crowd, i: int, j: int, left: PackedFloat32Array, delta: float) -> bool:
 	if c.down[i] == 1 or c.down[j] == 1:
 		return false
 	var gap: Vector2 = c.pos[i] - c.pos[j]
 	var d: float = gap.length()
-	if d <= COINCIDENT or d > touch(c, i, j) * (1.0 + 1e-4):
+	if d <= COINCIDENT:
 		return false
 	var n: Vector2 = gap / d   # from j toward i
 	var vi: float = c.vel[i].dot(n)
 	var vj: float = c.vel[j].dot(n)
-	if vj - vi <= 0.0:
-		return false   # not closing on each other
+	# Closing, beyond the roundoff of speeds a blow has just made equal.
+	if vj - vi <= ROUNDOFF * maxf(1.0, maxf(absf(vi), absf(vj))):
+		return false
 	var mi: float = maxf(c.mass[i], 0.01)
 	var mj: float = maxf(c.mass[j], 0.01)
 	var together: float = (mi * vi + mj * vj) / (mi + mj)
@@ -1158,27 +1163,36 @@ static func _collide(c: Crowd, i: int, j: int, left: PackedFloat32Array, delta: 
 	var push: float = clampf((absf(together) - own) * (mi + mj), 0.0, left[pressed])
 	left[pressed] -= push
 	together -= signf(together) * push / (mi + mj)
-	var gain_i: Vector2 = n * (together - vi)
-	var gain_j: Vector2 = n * (together - vj)
-	c.vel[i] += gain_i
-	c.vel[j] += gain_j
-	_hold_on_ground(c, i, gain_i, delta)
-	_hold_on_ground(c, j, gain_j, delta)
+	# The edge of his ground caps whatever speed he is carried at, the speed earlier blows left him
+	# with included: none of it may take him past the edge.
+	var way: Vector2 = n * signf(together)   # the way the pair is carried
+	together = signf(together) * minf(absf(together), _carry_cap(c, pressed, way, delta))
+	c.vel[i] += n * (together - vi)
+	c.vel[j] += n * (together - vj)
 	return true
 
 
-## The edge of man `m` of `c`'s ground (his `fence`, _lay_fence) holds off the speed a blow just gave
-## him (`gain`) that would carry him past it in the next tick, as _fence holds a shoved man: a blow
-## never carries a man further off the field than his own moves take him. His own speed is his.
-static func _hold_on_ground(c: Crowd, m: int, gain: Vector2, delta: float) -> void:
-	var f: Rect2 = c.fence[m]
-	if not f.has_area():
-		return
-	var next: Vector2 = c.pos[m] + c.vel[m] * delta
-	if (next.x < f.position.x and gain.x < 0.0) or (next.x > f.end.x and gain.x > 0.0):
-		c.vel[m].x -= gain.x
-	if (next.y < f.position.y and gain.y < 0.0) or (next.y > f.end.y and gain.y > 0.0):
-		c.vel[m].y -= gain.y
+## The fastest man `m` of `c` may be carried along `way` (a unit vector) and still pull up short of
+## the edge of his ground (his `fence`, _lay_fence) by his own legs: the speed he can shed within his
+## room to that edge (_pull_up), braking with what his legs push with, his strength over his mass.
+## So the speed a blow leaves him with never takes him past the edge. INF for a man with no ground
+## to keep to.
+static func _carry_cap(c: Crowd, m: int, way: Vector2, delta: float) -> float:
+	var f: Rect2 = c.fence[m] if m < c.fence.size() else Rect2()
+	if not f.has_area() or way == Vector2.ZERO:
+		return INF
+	var p: Vector2 = c.pos[m]
+	var room: float = INF   # how far he goes along `way` before he crosses the fence
+	if way.x > 0.0:
+		room = minf(room, (f.end.x - p.x) / way.x)
+	elif way.x < 0.0:
+		room = minf(room, (f.position.x - p.x) / way.x)
+	if way.y > 0.0:
+		room = minf(room, (f.end.y - p.y) / way.y)
+	elif way.y < 0.0:
+		room = minf(room, (f.position.y - p.y) / way.y)
+	var brake: float = c.strength[m] / maxf(c.mass[m], 0.01)
+	return _pull_up(brake, delta, maxf(0.0, room))
 
 
 ## The deepest any standing man of `unit` stands inside the touching distance of another standing

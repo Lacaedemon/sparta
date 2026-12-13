@@ -271,21 +271,44 @@ func test_a_heavier_foe_meeting_a_lighter_head_on_drives_him_back() -> void:
 	assert_almost_eq(heavy.vel.x, light.vel.x, 1e-4, "and the heavier goes on with him")
 
 
-## A foe standing on the edge of his ground, struck toward it by a horseman, is not given speed that
-## would carry him off it next tick: the edge holds him, as it holds a shoved man.
-func test_a_foe_struck_at_the_edge_of_his_ground_is_held_on_it() -> void:
+## A horseman at 35 wu/s and the foe he strikes toward the edge of the foe's ground.
+func _strike_toward_edge(foe_x: float) -> Array:
 	var horse: float = SoldierCombat.profile_for(true, false, false, 1.0, 0,
 			LoadoutRegistry.MOUNT_WARHORSE)["mass"]
-	var rider := Man.new(Vector2(0, 0), Vector2(35, 0), false)
+	var rider := Man.new(Vector2(foe_x - TOUCH, 0), Vector2(35, 0), false)
 	rider.vel = Vector2(35, 0)
 	rider.mass = horse
-	var foe := Man.new(Vector2(TOUCH, 0))
+	var foe := Man.new(Vector2(foe_x, 0))
 	foe.team = 1
 	foe.group = 1
-	var men := [rider, foe]
+	return [rider, foe]
+
+
+## A foe standing on the edge of his ground, struck toward it by a horseman, is carried no faster
+## than he can pull up from within no room at all, braking with his legs (STRENGTH / MASS): that
+## is _pull_up(STRENGTH / MASS, DELTA, 0) = STRENGTH / MASS * DELTA = 0.5 wu/s. The edge holds him,
+## and the rider with him, as the rock holds a body.
+func test_a_foe_struck_at_the_edge_of_his_ground_is_held_on_it() -> void:
+	var men: Array = _strike_toward_edge(TOUCH)
 	_tick(men, [], Rect2(-100.0, -100.0, 100.0 + TOUCH, 200.0))
-	assert_lte(foe.vel.x, 1e-4, "the blow gives him no speed off his ground")
-	assert_lte(foe.pos.x, TOUCH + 1e-4, "and he stands on it")
+	var held: float = STRENGTH / MASS * DELTA
+	assert_lte(men[1].vel.x, held + 1e-4, "the blow carries him off his ground no faster than he can stop")
+	assert_almost_eq(men[0].vel.x, men[1].vel.x, 1e-4, "and the rider is held with him")
+	assert_lte(men[1].pos.x, TOUCH + 1e-4, "and he stands on it")
+
+
+## A foe a few paces inside the edge of his ground, driven at by a horseman tick after tick, is
+## carried back but never off it: each blow carries him no faster than he can pull up from short
+## of the edge, so the speed it gives him never takes him past it in the ticks after.
+func test_a_foe_driven_toward_the_edge_of_his_ground_never_leaves_it() -> void:
+	var edge := 5.0 + TOUCH
+	var men: Array = _strike_toward_edge(TOUCH)
+	var farthest := -INF
+	for _t in range(120):
+		_tick(men, [], Rect2(-200.0, -100.0, 200.0 + edge, 200.0))
+		farthest = maxf(farthest, men[1].pos.x)
+	assert_gt(farthest, TOUCH + 1.0, "he is carried back")
+	assert_lte(farthest, edge + SLACK, "but never off his ground")
 
 
 ## A foe running a man down from behind at a little more than his speed carries him on, but his
