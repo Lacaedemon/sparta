@@ -52,9 +52,9 @@ ul.task-list li input[type="checkbox"] {
 <link href="site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
 <script src="site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="site_libs/bootstrap/bootstrap-e1416874c82d466baf35a1974673037f.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
-<link href="site_libs/bootstrap/bootstrap-dark-848e49927d1dd08b79f46d427cc4e6d0.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
-<link href="site_libs/bootstrap/bootstrap-e1416874c82d466baf35a1974673037f.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-ca5965ba55fff489885b6e493e99559f.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-dark-d35e43fee0cac661df0d53a0ba78667a.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="site_libs/bootstrap/bootstrap-ca5965ba55fff489885b6e493e99559f.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -878,7 +878,7 @@ Figure&nbsp;14: A tray-authored quincunx: two units on the front rank with a gap
 <h2 class="anchored" data-anchor-id="stamina">Stamina</h2>
 <p>Every soldier carries a <strong>stamina pool</strong> that drains through combat and refills at rest. Each blow thrown costs stamina; throwing blows costs more than absorbing them. Rising from the ground after being knocked down costs a burst extra. Low stamina lowers the soldier’s <strong>condition factor</strong>, which scales both attack output and defence — a tired soldier hits softer and is easier to hit.</p>
 <p>So a unit that has been grinding at the front for a while is measurably weaker than one that just arrived fresh. Rank cycling (above) helps by rotating tired soldiers to the rear to recover; simply pulling a unit out of melee and letting it rest works too.</p>
-<p><strong>The pace of the march spends stamina too.</strong> Every soldier’s pool follows the regiment’s live pace, not just its blows: a halted regiment regenerates, a walk is neutral, a jog drains slowly, and a sprint drains fast. So a regiment that jogs its whole approach arrives sooner than one that walks, but arrives with less in the tank, and one that sprints the whole way arrives spent — its condition factor already down before the first blow lands. That is the trade-off behind <a href="#choosing-a-gait-by-click-count">choosing a gait by click count</a> and behind AUTO pace’s default profile: the unthreatened walk costs nothing, so the men reach charge distance fresh and spend the pool only on the terminal sprint (or on an earlier jog if under missile fire or pursuing). Read the pool off the selected unit’s stat sheet (the <strong>Stamina per man</strong> line, mean and spread over the living men) to see how much of it a march has already cost.</p>
+<p><strong>The pace of the march spends stamina too.</strong> Every soldier’s pool follows the regiment’s live pace, not just its blows: a halted regiment regenerates, a walk is neutral, a jog drains slowly, and a sprint drains fast. So a regiment that jogs its whole approach arrives sooner than one that walks, but arrives with less in the tank, and one that sprints the whole way arrives spent — its condition factor already down before the first blow lands. That is the trade-off behind <a href="#choosing-a-gait-by-click-count">choosing a gait by click count</a> and behind AUTO pace’s default profile: the unthreatened walk costs nothing, so the men reach charge distance fresh and spend the pool only on the terminal sprint (or on an earlier jog if under missile fire or pursuing, or a horse’s canter after a routed enemy, billed as a jog). Read the pool off the selected unit’s stat sheet (the <strong>Stamina per man</strong> line, mean and spread over the living men) to see how much of it a march has already cost.</p>
 <div id="fig-gait-stamina-drain" class="demo quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-gait-stamina-drain-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
@@ -1001,7 +1001,7 @@ Figure&nbsp;19: A lone Spearmen block widening by three files, with no enemy on 
 </section>
 <section id="cavalry" class="level3 g-col-12 g-col-md-4">
 <h3 class="anchored" data-anchor-id="cavalry">🐎 Cavalry</h3>
-<p><strong>Fast</strong> — they charge at a hard canter (~8.5 m/s, far quicker than any foot unit’s advance) — with a <strong>charge bonus</strong> that grows with closing speed. Devastating into a flank or rear, but blunted when it charges into braced spears.</p>
+<p><strong>Fast</strong> — they charge at ~8.5 m/s, far quicker than any foot unit’s advance, with a <strong>charge bonus</strong> that grows with closing speed. Devastating into a flank or rear, but blunted when it charges into braced spears.</p>
 </section>
 <section id="spearmen" class="level3 g-col-12 g-col-md-4">
 <h3 class="anchored" data-anchor-id="spearmen">🛡️ Spearmen</h3>
@@ -1014,7 +1014,7 @@ Figure&nbsp;19: A lone Spearmen block widening by three files, with no enemy on 
 <h2 class="anchored" data-anchor-id="formation-stances">Formation stances</h2>
 <p>Press <kbd>T</kbd> to cycle a unit’s density — named on the control bar by the live <strong>slot-center pitch in metres</strong> (the interval includes the man or horse). On foot that is <strong>0.9 m</strong> (pyknosis, the default fighting order), <strong>0.45 m locked</strong> (Tight: synaspismos with better missile and charge defence), <strong>1.8 m</strong> (true open order), and <strong>0.45 m Square</strong> (the anti-cavalry ring, covered below). <kbd>Shift</kbd> + <kbd>T</kbd> cycles the other way, handy for stepping back one density without looping all the way round. Two heavier <strong>shielded close-order stances</strong> pack <em>below</em> the 0.45 m Tight floor and are set from the control-bar Formation menu or their own direct keys. Cavalry uses the same identity with a different Tight preset (1 m files × 3 m ranks; Normal 2x, Loose 4x).</p>
 <p>Density also decides how deep an enemy can press into the line once melee is joined. Tight, Square, Schiltron, Shield Wall, and Testudo hold the enemy at the front rank with essentially no depth-wise mixing — shields lock with the men either side, so one soldier going down doesn’t open a seam. Normal order holds a couple of ranks of the line before it starts to give; Loose order has no such discipline, so soldiers there can end up more deeply mixed with the enemy.</p>
-<p>Two infantry blocks that meet squarely front to front fight along one line. They come into contact as their front ranks close to within weapon reach, read off the men themselves: two units are in contact once a man of one stands within reach of a man of the other, his weapon’s or the other’s, whichever is longer, however far apart the two blocks’ centres still stand, and both fight from that moment. A deep cavalry block whose leading riders reach a square or a braced line therefore fights there, at the points, rather than walking its riders on through the enemy’s men until its centre comes close. The press into the fight goes on a little further and stops once the two blocks’ leading men stand body to body, so each block’s ranks stay behind its own front rank instead of being drawn in among the enemy’s. Blocks that meet only partly face to face, offset to one side, still press some way in. A square faces every way, so a line attacking it also stops at its outer rank. An infantry block that attacks another’s flank or rear stops the same way, at the defender’s end file or rear rank, and fights it from outside the block. For cavalry and missile troops, the floor that holds the two regiments apart is still measured centre to centre. Cavalry’s press still stops where the men meet; missile troops do not press into a melee at all.</p>
+<p>Two infantry blocks that meet squarely front to front fight along one line. They come into contact as their front ranks close to within weapon reach, read off the men themselves: two formed units are in contact once a man of one stands within reach of a man of the other, his weapon’s or the other’s, whichever is longer, however far apart the two blocks’ centres still stand, and both fight from that moment. Against a routing unit the pursuers keep the regiments’ range, measured between the blocks, and run on after the runners rather than stopping to fight the first within reach. A unit with no orders takes up the nearest enemy whose centre lies inside its detection range, and turns on a block whose men stand in reach of its own, but whose centre lies farther off, only when no enemy lies inside that range. A deep cavalry block whose leading riders reach a square or a braced line therefore fights there, at the points, rather than walking its riders on through the enemy’s men until its centre comes close. The press into the fight goes on a little further and stops once the two blocks’ leading men stand body to body, so each block’s ranks stay behind its own front rank instead of being drawn in among the enemy’s. Blocks that meet only partly face to face, offset to one side, stop the same way, once the first of their men stand body to body. A square faces every way, so a line attacking it also stops at its outer rank. An infantry block that attacks another’s flank or rear stops the same way, at the defender’s end file or rear rank, and fights it from outside the block. For cavalry and missile troops, the floor that holds the two regiments apart is still measured centre to centre. Cavalry’s press still stops where the men meet; missile troops do not press into a melee at all.</p>
 <div id="fig-rear-attack-edge" class="demo quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-rear-attack-edge-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
@@ -1414,7 +1414,7 @@ Figure&nbsp;37: A Spearmen regiment switches to its sidearm blade via <kbd>Shift
 </section>
 <section id="movement-speed" class="level2">
 <h2 class="anchored" data-anchor-id="movement-speed">Movement speed</h2>
-<p>Units move at <strong>realistic real-world speeds</strong>, measured in metres per second, with <strong>three independent paces</strong> per type — walk, jog, and sprint (see <a href="#pace-modes">Pace modes</a> below) — scaled to how much each type’s panoply weighs:</p>
+<p>Units move at <strong>realistic real-world speeds</strong>, measured in metres per second, with <strong>three independent paces</strong> per type — walk, jog, and sprint (see <a href="#pace-modes">Pace modes</a> below) — scaled to how much each type’s panoply weighs, and a fourth for horse, the canter:</p>
 <div id="tbl-unit-speeds" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-tbl figure">
 <figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-unit-speeds-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
@@ -1423,16 +1423,18 @@ Table&nbsp;3: Movement paces by unit type, in metres per second.
 <div aria-describedby="tbl-unit-speeds-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <table class="caption-top table">
 <colgroup>
-<col style="width: 25%">
-<col style="width: 25%">
-<col style="width: 25%">
-<col style="width: 25%">
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
 </colgroup>
 <thead>
 <tr class="header">
 <th>Type</th>
 <th>Walk</th>
 <th>Jog</th>
+<th>Canter</th>
 <th>Sprint</th>
 </tr>
 </thead>
@@ -1441,33 +1443,37 @@ Table&nbsp;3: Movement paces by unit type, in metres per second.
 <td>Spearmen (heaviest kit)</td>
 <td>1.1 m/s</td>
 <td>1.8 m/s</td>
+<td>—</td>
 <td>2.8 m/s</td>
 </tr>
 <tr class="even">
 <td>Infantry</td>
 <td>1.3 m/s</td>
 <td>2.5 m/s</td>
+<td>—</td>
 <td>4.0 m/s</td>
 </tr>
 <tr class="odd">
 <td>Archers (lightest kit)</td>
 <td>1.5 m/s</td>
 <td>3.0 m/s</td>
+<td>—</td>
 <td>4.5 m/s</td>
 </tr>
 <tr class="even">
 <td>Cavalry</td>
 <td>1.7 m/s (walk gait)</td>
 <td>3.5 m/s (trot)</td>
-<td>8.5 m/s (hard canter)</td>
+<td>6.0 m/s</td>
+<td>8.5 m/s (charge)</td>
 </tr>
 </tbody>
 </table>
 </div>
 </figure>
 </div>
-<p>Heavier armor and weapons cost proportionally more at a run than at a walk — walking pace barely changes under load, but running form degrades fast, so spearmen’s walk sits close to the lighter types’ while their sprint lags well behind. Cavalry’s walk and jog map onto the horse’s own real walk/trot gaits rather than a rider-weight-scaled fraction, since a rider’s kit is a small fraction of what the horse itself carries. Its charge pace is deliberately toned down from a true historical gallop (which would close distance faster than the map/camera scale reads well) toward a fast canter — see <code>docs/SPEED_VERIFICATION.md</code> for the historical comparison.</p>
-<p>That sprint gap is a lever: cavalry cross the field and reach an exposed flank far sooner than infantry can re-form to face them, so commit horse decisively and time your foot to be where the charge lands. (The faster the gallop at the moment of contact, the bigger the charge bonus — so a clean run-up hits harder than a standing start.)</p>
+<p>Heavier armor and weapons cost proportionally more at a run than at a walk — walking pace barely changes under load, but running form degrades fast, so spearmen’s walk sits close to the lighter types’ while their sprint lags well behind. Cavalry’s walk and jog map onto the horse’s own real walk/trot gaits rather than a rider-weight-scaled fraction, since a rider’s kit is a small fraction of what the horse itself carries. Its charge pace is deliberately toned down from a true historical gallop (which would close distance faster than the map/camera scale reads well) toward a pace nearer a fast canter — see <code>docs/SPEED_VERIFICATION.md</code> for the historical comparison. Cavalry’s canter, between the trot and the charge, is 6.0 m/s, the middle of a horse’s 4.4–7.5 m/s canter range. Horse in a pursuit stance (chase, sweep routers, cycle charge) canters after a routed enemy beyond the sprint range (an enemy the unit holds as its target, ordered onto or committed on sight by a router sweep, keeps the canter as it runs on past that range; an enemy a chasing or AI-driven cycle-charging regiment picks out for itself is first seen inside its 9.5 m detection range, which is inside the 10 m sprint window, so it draws the canter only for a regiment whose detection range is longer than that), since men in flight run faster than their own sprint (Infantry: 5.2 m/s) and a trot would never close on them. The canter gains on routed infantry and spearmen, but barely on routed archers (5.85 m/s), the fastest men on foot: a stern chase after archers is a long one. It costs stamina at the jog rate.</p>
+<p>That sprint gap is a lever: cavalry cross the field and reach an exposed flank far sooner than infantry can re-form to face them, so commit horse decisively and time your foot to be where the charge lands. (The faster the charge at the moment of contact, the bigger the charge bonus — so a clean run-up hits harder than a standing start.)</p>
 </section>
 <section id="pace-modes" class="level2">
 <h2 class="anchored" data-anchor-id="pace-modes">Pace modes</h2>
@@ -1491,7 +1497,7 @@ Figure&nbsp;38: Pace modes: a regiment attack-marches on AUTO pace — walking o
 <section id="choosing-a-gait-by-click-count" class="level3">
 <h3 class="anchored" data-anchor-id="choosing-a-gait-by-click-count">Choosing a gait by click count</h3>
 <p>AUTO pace is the default, but you can lock a move order to a specific gait instead: right-click a destination once for <strong>Walk</strong>, twice for <strong>Jog</strong>, three times for <strong>Run</strong>, and four or more times for <strong>Sprint</strong> — click the same spot again within the multi-click window to add another click to the count. A click on a new destination (or one far enough from the last click, or one that arrives after the window has passed) restarts the count at Walk.</p>
-<p>There are only three real paces per unit type (for cavalry, walk/trot/gallop — see the speed table above). Run has no pace of its own: it holds jog speed while still far from the destination and switches to sprint speed once inside the same close-range threshold AUTO uses, so it’s a distance-gated mix of the two rather than a fourth gait.</p>
+<p>There are only three real paces a move order can choose per unit type (walk, jog and sprint; for cavalry, walk, trot and charge — see the speed table above). Cavalry’s canter is not on this ladder: a horse takes it by itself only when pursuing a routed enemy in a pursuit stance (Chase, Sweep routers or Cycle charge). Run has no pace of its own: it holds jog speed while still far from the destination and switches to sprint speed once inside the same close-range threshold AUTO uses, so it’s a distance-gated mix of the two rather than a fourth gait.</p>
 <p>This overrides AUTO for that order: an explicit gait holds for the whole move, ignoring the fire/distance triggers AUTO would otherwise use. Reach for a chosen gait when you want a unit to hold a slow, orderly walk past a threat it would otherwise jog or sprint through (screening a flank, keeping a formation intact under fire without also toggling Walk advance), or to force an early sprint before AUTO’s close-range threshold would normally trigger it.</p>
 <p>A chosen gait is also a chosen <a href="#stamina">stamina</a> bill: a walk is free, a jog drains the men slowly for as long as it lasts, and a sprint drains them fast, so a regiment sprinted across the whole field arrives sooner and arrives tired. Spend the faster gaits on the legs that need them.</p>
 <div id="fig-multi-click-speeds" class="demo quarto-float quarto-figure quarto-figure-center anchored">
@@ -1661,12 +1667,12 @@ Figure&nbsp;46: Given no order, the player’s line (top) holds its ground for t
 <li><strong>Attack flank</strong> (<kbd>F</kbd>) / <strong>Attack rear</strong> (<kbd>R</kbd>) — the unit maneuvers for the side or back rather than the front, cashing in the ×1.5 / ×2 multipliers above. Pair it with a frontal pin.</li>
 <li><strong>Skirmish</strong> (<kbd>K</kbd>) — a ranged unit kites: it backs off when a threat closes inside its kite distance, a fixed fraction of its own missile reach, trading ground to keep shooting rather than being caught in melee. A longer-ranged missile weapon kites proportionally further out.</li>
 <li><strong>Support</strong> (<kbd>G</kbd>) — the unit guards a chosen ally, shadowing it and intercepting any enemy that closes on it. Good for gluing spearmen to vulnerable horse, or a guard onto your archers.</li>
-<li><strong>Cycle charge</strong> (<kbd>J</kbd>) — a caracole for cavalry: the unit charges, lands its impact hit, then peels back to a standoff and charges again, instead of grinding in a static melee where the charge bonus is already spent. The charge bonus scales with closing speed, so each fresh run lands hard — but don’t cycle into braced spears, where a fast charge backfires. The retire leg rides at a trot and brakes onto the standoff before wheeling about, and the run back in canters until the final sprint (<a href="#fig-cycle-charge-flee" class="quarto-xref">Figure&nbsp;48</a>). The same loop also keeps after a target that breaks and flees, instead of strolling off behind it and never re-engaging.</li>
-<li><strong>Sweep routers</strong> (<kbd>,</kbd>) — the unit prioritizes a routing (fleeing) enemy over a closer enemy that’s still standing and fighting, even as the gap to the router narrows. Arm it on a unit you want cleaning up broken formations rather than getting drawn into (or staying stuck in) a fresh melee with whoever happens to be nearest — a natural pairing with a flanking cavalry sweep once the enemy line starts to crack. The pursuit rides at a canter beyond the sprint window, so the sweeper actually gains on a fleeing router instead of strolling after it.</li>
+<li><strong>Cycle charge</strong> (<kbd>J</kbd>) — a caracole for cavalry: the unit charges, lands its impact hit, then peels back to a standoff and charges again, instead of grinding in a static melee where the charge bonus is already spent. The charge bonus scales with closing speed, so each fresh run lands hard — but don’t cycle into braced spears, where a fast charge backfires. The retire leg rides at a trot and brakes onto the standoff before wheeling about, and the run back in trots until the final sprint (<a href="#fig-cycle-charge-flee" class="quarto-xref">Figure&nbsp;48</a>). The same loop also keeps after a target that breaks and flees, instead of strolling off behind it and never re-engaging, and a routed target draws the horse’s canter rather than its trot.</li>
+<li><strong>Sweep routers</strong> (<kbd>,</kbd>) — the unit prioritizes a routing (fleeing) enemy over a closer enemy that’s still standing and fighting, even as the gap to the router narrows. Arm it on a unit you want cleaning up broken formations rather than getting drawn into (or staying stuck in) a fresh melee with whoever happens to be nearest — a natural pairing with a flanking cavalry sweep once the enemy line starts to crack. Beyond the sprint window, horse canters after a router, so the sweeper actually gains on a fleeing router instead of strolling after it; foot jogs after one, and horse trots after a foe that is still fighting.</li>
 <li><strong>Roll the line</strong> (<kbd>;</kbd>) — once the current target routs or is destroyed, the unit automatically re-targets the next-closest enemy still fighting instead of standing idle or chasing a broken foe down. A single attack order can carry a unit through a whole line of weaker enemies one after another — useful once you’ve broken through a flank and want the advance to keep rolling without a fresh order for every foe.</li>
 <li><strong>Pin down</strong> (<kbd>.</kbd>) — a stall/pin trade for a unit confronted head-on: it swings roughly half as often as a normal stance, so it deals less damage over time — but each swing’s follow-through opens a brief window where its own defense is lowered, so a foe that catches it mid-swing hits harder than it otherwise would. Use it to hold a line cheaply in casualties from its own attacks, not to win a stand-up fight outright; it’s a genuine tradeoff, not a strict upgrade over a normal stance.</li>
 <li><strong>All-out attack</strong> (<kbd>’</kbd>) — a straight offense/defense trade: +20% effective attack, but the unit’s own defense drops 20% while it’s fighting all-out. It hits harder and dies faster at the same time, so use it to force a quick, costly decision — finishing off a wavering enemy, or a rearguard buying time — not as a strict upgrade over a normal stance.</li>
-<li><strong>Chase</strong> (<kbd>\</kbd>) — relentless pursuit: the unit overrides the normal disengage exit a plain move order (or losing steady contact) otherwise gives it, so it keeps closing on and re-engaging the same fleeing or repositioning enemy instead of breaking off. It also presses the approach at a canter beyond the sprint window (a plain attack conserves stamina at a walk out there), so “relentless” means it actually closes, not just that it never gives up. Use it to run down a routing foe rather than let it escape to rally and rejoin the fight later (<a href="#fig-chase-canter" class="quarto-xref">Figure&nbsp;49</a>).</li>
+<li><strong>Chase</strong> (<kbd>\</kbd>) — relentless pursuit: the unit overrides the normal disengage exit a plain move order (or losing steady contact) otherwise gives it, so it keeps closing on and re-engaging the same fleeing or repositioning enemy instead of breaking off. It also presses the approach at a jog (a trot for horse) beyond the sprint window (a plain attack conserves stamina at a walk out there), and horse canters once the quarry is routing, so “relentless” means it actually closes, not just that it never gives up. Use it to run down a routing foe rather than let it escape to rally and rejoin the fight later (<a href="#fig-chase-canter" class="quarto-xref">Figure&nbsp;49</a>).</li>
 <li><strong>Wedge charge</strong> (<kbd>-</kbd>) — maximizes the approach at the cost of defense and stamina: a faster pace toward the target, a lower own defense while fighting, and faster fatigue buildup while engaged. Use it to punch a hole in the enemy line before it can brace, not as a strict upgrade over a normal stance — the unit that arrives first is also the easier one to hit.</li>
 <li><strong>Knockback focus</strong> (<kbd>=</kbd>) — an offense-only trade: the unit hits 40% softer, but every blow shoves the enemy back much harder and is more likely to fell it outright. Hold <kbd>Shift</kbd> when you arm or issue it to pick the push distance: the plain hotkey shoves a struck enemy just far enough to clear the battle line, while Shift+hotkey drives it much further back. Use it to break up a packed formation or buy room to maneuver, not to win a straight fight — the softer hits mean it trades its own damage output for control of space.</li>
 <li><strong>Give ground</strong> (<kbd>`</kbd>) — a deliberate withdrawal: the unit backs away from its nearest enemy at a steady pace while it keeps fighting, regardless of weapon reach on either side. This is the explicit, player-commanded counterpart to <a href="#weapon-reach">Weapon reach</a>’s passive standoff above — that mechanic only ever holds a longer-reach unit’s ground or presses a shorter-reach one forward; it never backs a unit away on its own. Arm it when you want to trade space for time — peeling a spent line back toward reinforcements, or buying a moment for a flank to arrive — without breaking off the fight entirely.</li>
@@ -1699,7 +1705,7 @@ Figure&nbsp;47: Two identical Spearmen lines face an identical cavalry charge. T
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-cycle-charge-flee-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;48: A cycle-charge caracole: the horse lands its impact, peels back to a trot, brakes onto the standoff, wheels about, and canters in for another run. Opening melee is per-soldier, so the first blow no longer deletes a 70-man line; the loop still peels and returns. The same loop keeps after a target that actually breaks and flees.
+Figure&nbsp;48: A cycle-charge caracole: the horse lands its impact, peels back to a trot, brakes onto the standoff, wheels about, and trots in for another run. Opening melee is per-soldier, so the first blow no longer deletes a 70-man line; the loop still peels and returns. The same loop keeps after a target that actually breaks and flees.
 </figcaption>
 </figure>
 </div>
@@ -1713,7 +1719,7 @@ Figure&nbsp;48: A cycle-charge caracole: the horse lands its impact, peels back 
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-chase-canter-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;49: Stern-chase pacing: two identical cavalry pursue the same withdrawing infantry from beyond the sprint window. The Chase-armed unit presses at a canter and runs the quarry down; the plain attack order keeps the stamina-conserving walk and barely gains on a quarry walking away at nearly its own pace.
+Figure&nbsp;49: Stern-chase pacing: two identical cavalry pursue the same withdrawing infantry from beyond the sprint window. The Chase-armed unit presses at a trot and runs the quarry down; the plain attack order keeps the stamina-conserving walk and barely gains on a quarry walking away at nearly its own pace.
 </figcaption>
 </figure>
 </div>
