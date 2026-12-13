@@ -1781,7 +1781,7 @@ or one that arrives after the window has passed) restarts the count at Walk.
 There are only three real paces a move order can choose per unit type (walk, jog
 and sprint; for cavalry, walk, trot and charge --- see the speed table above).
 Cavalry's canter is not on this ladder: a horse takes it by itself only when
-pursuing a routed enemy. Run has no pace of its own: it holds jog
+pursuing a routed enemy in a pursuit stance (Chase, Sweep routers or Cycle charge). Run has no pace of its own: it holds jog
 speed while still far from the destination and switches to sprint speed
 once inside the same close-range threshold AUTO uses, so it's a distance-gated
 mix of the two rather than a fourth gait.

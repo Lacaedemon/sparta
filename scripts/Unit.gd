@@ -4207,10 +4207,13 @@ func _pursuit_stance() -> bool:
 
 
 ## Whether the enemy this regiment is closing on this tick is in flight (State.ROUTING):
-## the quarry _think chose (_quarry), committed or auto-acquired.
+## the quarry _think chose (_quarry), committed or auto-acquired. Under fog of war the rout
+## counts only once this side perceives the quarry (_enemy_is_perceived): a committed quarry is
+## kept after it slips out of sight, and reading its state unseen would shift the horse from a
+## trot to a canter on the tick an unseen enemy broke, a tell. A no-op with fog off.
 func _target_routing() -> bool:
 	return _quarry != null and is_instance_valid(_quarry) \
-			and _quarry.state == State.ROUTING
+			and _quarry.state == State.ROUTING and _enemy_is_perceived(_quarry)
 
 
 ## Leftover of unit `dir` after removing every component that would walk this

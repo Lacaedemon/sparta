@@ -6,9 +6,12 @@ extends GutTest
 ## the runners, so the gap only grew. It now canters (Unit.canter_speed, the loadout's
 ## canter_mps) and catches a unit that keeps running.
 ##
-## Staged in the cycle-charge stance: its riders keep their places in the squadron, so they
-## close at the regiment's own gait. (In the chase and sweep stances each rider already rides
-## his own runner down, SoldierPursuitStep, which catches them whatever the regiment's gait.)
+## Staged in the cycle-charge stance with the quarry set directly as target_enemy and no
+## attack order (current_order stays null): its riders keep their places in the squadron, so
+## they close at the regiment's own gait. (In the chase and sweep stances each rider already
+## rides his own runner down, and so does a rider under an explicit attack order within sight,
+## SoldierPursuitStep via SoldierTakeUp, which catches them whatever the regiment's gait: issue
+## a real attack order here and the test stops measuring the regiment's gait.)
 
 ## Ticks the runners get to break and get going before the horse is set on them: their lead
 ## is then past the sprint window, so the chase is decided by the pursuit gait alone.
@@ -23,6 +26,7 @@ const SPRINT_WINDOW_MARGIN: float = 20.0
 
 
 func after_each() -> void:
+	Settings.set_fog_of_war_session(false)
 	Replay.forced_seed = -1
 
 
@@ -190,23 +194,35 @@ func test_a_pursuit_stance_against_a_formed_target_keeps_the_trot() -> void:
 	assert_lt(fastest, cav.jog_speed + Unit.ARRIVE_SPEED_EPSILON, "but no faster than its trot")
 
 
-## Stage the chase stance with no attack order on a routed block 300 wu off, past the sprint
-## window, with the cavalry's detection range lengthened to 400 wu so it picks the quarry
-## itself (target_enemy stays null). Returns the regiment's fastest speed over 240 ticks
-## while the gap stays past the window, and whether the ladder ever read the quarry as routing.
-func _auto_acquired_chase(trot_only: bool) -> Dictionary:
-	var staged: Array = _stage(300.0)
+## Stage cavalry against a routed infantry block `gap` wu off, past the sprint window, and
+## return the regiment's fastest speed over 240 ticks while the gap stays past the window,
+## whether the ladder ever read the quarry as routing, and the cavalry's own walk and trot.
+## `auto_acquired`: the chase stance with no attack order and the detection range lengthened
+## to 400 wu, so the cavalry picks the quarry itself (target_enemy stays null); otherwise the
+## cycle-charge stance with the quarry committed as target_enemy. `trot_only` takes the canter
+## away. `fog` lets fog of war act in the run (the session setting must be on too). The battle is freed before returning so a second run starts on its own field.
+func _pursuit_pace(gap: float, auto_acquired: bool, trot_only: bool,
+		fog: bool = false) -> Dictionary:
+	var staged: Array = _stage(gap)
 	var battle: Node = staged[0]
+	if fog:
+		# Battle never fogs a battle whose teams are all script-controlled.
+		battle.all_teams_control = false
 	var cav: Unit = staged[1]
 	var inf: Unit = staged[2]
+	var walk: float = cav.walk_speed
 	var jog: float = cav.jog_speed
-	cav.detection_range = 400.0
 	if trot_only:
 		cav.canter_speed = 0.0
 	inf._rout()
 	inf._shatter()
-	cav.order_mode = Unit.ORDER_CHASE
-	cav.target_enemy = null
+	if auto_acquired:
+		cav.detection_range = 400.0
+		cav.order_mode = Unit.ORDER_CHASE
+		cav.target_enemy = null
+	else:
+		cav.order_mode = Unit.ORDER_CYCLE_CHARGE
+		cav.target_enemy = inf
 	var seen_routing := false
 	var fastest: float = 0.0
 	var deadline: int = battle.current_tick() + 240
@@ -214,12 +230,16 @@ func _auto_acquired_chase(trot_only: bool) -> Dictionary:
 		await get_tree().physics_frame
 		if not is_instance_valid(inf) or not is_instance_valid(cav):
 			break
-		if cav.position.distance_to(inf.position) <= Unit.SPRINT_START_DISTANCE:
+		if cav.position.distance_to(inf.position) \
+				<= Unit.SPRINT_START_DISTANCE + SPRINT_WINDOW_MARGIN:
 			break
-		if cav.target_enemy == null:
-			seen_routing = seen_routing or cav._target_routing()
-			fastest = maxf(fastest, cav.current_speed)
-	return {"routing": seen_routing, "fastest": fastest, "jog": jog}
+		if auto_acquired and cav.target_enemy != null:
+			continue
+		seen_routing = seen_routing or cav._target_routing()
+		fastest = maxf(fastest, cav.current_speed)
+	battle.queue_free()
+	await get_tree().physics_frame
+	return {"routing": seen_routing, "fastest": fastest, "walk": walk, "jog": jog}
 
 
 func test_an_auto_acquired_routed_quarry_draws_the_canter() -> void:
@@ -227,14 +247,31 @@ func test_an_auto_acquired_routed_quarry_draws_the_canter() -> void:
 	# the canter rather than the trot. In the chase stance each rider also runs his own man
 	# down (SoldierPursuitStep), which moves the regiment whatever its gait, so the speed
 	# is checked against the same chase with the canter taken away.
-	var with_canter: Dictionary = await _auto_acquired_chase(false)
+	var with_canter: Dictionary = await _pursuit_pace(300.0, true, false)
 	assert_true(with_canter["routing"], "the ladder reads the auto-acquired quarry as routing")
 	var trot: float = with_canter["jog"]
 	assert_gt(with_canter["fastest"], trot + Unit.ARRIVE_SPEED_EPSILON,
 			"and the horse comes on faster than its trot")
-	var trot_only: Dictionary = await _auto_acquired_chase(true)
+	var trot_only: Dictionary = await _pursuit_pace(300.0, true, true)
+	assert_true(trot_only["routing"], "the control reads the quarry as routing too")
+	assert_gt(trot_only["fastest"], trot_only["walk"], "and it does move, at a pursuit pace")
 	assert_lt(trot_only["fastest"], trot + Unit.ARRIVE_SPEED_EPSILON,
 			"which the same chase with no canter does not")
+
+
+func test_an_unseen_rout_does_not_draw_the_canter() -> void:
+	# Under fog of war a committed quarry is kept after it slips out of sight. Its rout must
+	# not show in the horse's pace until the horse's side sees it, or the canter is a tell.
+	# The same chase with fog off canters (the control that the staging reaches the canter).
+	var open: Dictionary = await _pursuit_pace(600.0, false, false)
+	assert_true(open["routing"], "with fog off the committed quarry reads as routing")
+	var trot: float = open["jog"]
+	assert_gt(open["fastest"], trot + Unit.ARRIVE_SPEED_EPSILON, "and the horse canters")
+	Settings.set_fog_of_war_session(true)
+	var fogged: Dictionary = await _pursuit_pace(600.0, false, false, true)
+	assert_false(fogged["routing"], "with fog on an unseen router is not read as routing")
+	assert_gt(fogged["fastest"], fogged["walk"], "the horse still presses the pursuit")
+	assert_lt(fogged["fastest"], trot + Unit.ARRIVE_SPEED_EPSILON, "but only at its trot")
 
 
 func test_snapshot_carries_the_canter() -> void:
