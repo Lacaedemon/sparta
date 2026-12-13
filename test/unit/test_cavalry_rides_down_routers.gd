@@ -200,7 +200,8 @@ func test_a_pursuit_stance_against_a_formed_target_keeps_the_trot() -> void:
 ## `auto_acquired`: the chase stance with no attack order and the detection range lengthened
 ## to 400 wu, so the cavalry picks the quarry itself (target_enemy stays null); otherwise the
 ## cycle-charge stance with the quarry committed as target_enemy. `trot_only` takes the canter
-## away. `fog` lets fog of war act in the run (the session setting must be on too). The battle is freed before returning so a second run starts on its own field.
+## away. `fog` lets fog of war act in the run (the session setting must be on too).
+## The battle is freed before returning so a second run starts on its own field.
 func _pursuit_pace(gap: float, auto_acquired: bool, trot_only: bool,
 		fog: bool = false) -> Dictionary:
 	var staged: Array = _stage(gap)
@@ -210,6 +211,10 @@ func _pursuit_pace(gap: float, auto_acquired: bool, trot_only: bool,
 		battle.all_teams_control = false
 	var cav: Unit = staged[1]
 	var inf: Unit = staged[2]
+	assert_not_null(cav, "the cavalry is on the field")
+	assert_not_null(inf, "and the infantry")
+	if cav == null or inf == null:
+		return {"routing": false, "fastest": 0.0, "walk": 0.0, "jog": 0.0}
 	var walk: float = cav.walk_speed
 	var jog: float = cav.jog_speed
 	if trot_only:
