@@ -950,7 +950,7 @@ something else does the killing.
 
 ::: {.g-col-12 .g-col-md-4}
 ### 🐎 Cavalry
-**Fast** --- they charge at a hard canter (~8.5 m/s, far quicker than any foot
+**Fast** --- they charge at ~8.5 m/s, far quicker than any foot
 unit's advance) --- with a **charge bonus** that grows with closing speed.
 Devastating into a flank or rear, but blunted when it charges into braced spears.
 :::
@@ -1696,7 +1696,7 @@ and a fourth for horse, the canter:
 | Spearmen (heaviest kit) | 1.1 m/s | 1.8 m/s | --- | 2.8 m/s |
 | Infantry | 1.3 m/s | 2.5 m/s | --- | 4.0 m/s |
 | Archers (lightest kit) | 1.5 m/s | 3.0 m/s | --- | 4.5 m/s |
-| Cavalry | 1.7 m/s (walk gait) | 3.5 m/s (trot) | 6.0 m/s | 8.5 m/s (hard canter) |
+| Cavalry | 1.7 m/s (walk gait) | 3.5 m/s (trot) | 6.0 m/s | 8.5 m/s (charge) |
 
 Movement paces by unit type, in metres per second.
 :::
@@ -1707,7 +1707,8 @@ sits close to the lighter types' while their sprint lags well behind. Cavalry's 
 and jog map onto the horse's own real walk/trot gaits rather than a rider-weight-scaled
 fraction, since a rider's kit is a small fraction of what the horse itself carries.
 Its charge pace is deliberately toned down from a true historical gallop (which would
-close distance faster than the map/camera scale reads well) toward a fast canter ---
+close distance faster than the map/camera scale reads well) toward a pace nearer a
+fast canter ---
 see `docs/SPEED_VERIFICATION.md` for the historical comparison.
 Cavalry's canter, between the trot and the charge, is 6.0 m/s, the
 middle of a horse's 4.4--7.5 m/s canter range.
@@ -1726,7 +1727,7 @@ It costs stamina at the jog rate.
 
 That sprint gap is a lever: cavalry cross the field and reach an exposed flank far
 sooner than infantry can re-form to face them, so commit horse decisively and time
-your foot to be where the charge lands. (The faster the gallop at the moment of
+your foot to be where the charge lands. (The faster the charge at the moment of
 contact, the bigger the charge bonus --- so a clean run-up hits harder than a
 standing start.)
 
@@ -1777,8 +1778,10 @@ same spot again within the multi-click window to add another click to the
 count. A click on a new destination (or one far enough from the last click,
 or one that arrives after the window has passed) restarts the count at Walk.
 
-There are only three real paces per unit type (for cavalry, walk/trot/gallop
---- see the speed table above). Run has no pace of its own: it holds jog
+There are only three real paces a move order can choose per unit type (walk, jog
+and sprint; for cavalry, walk, trot and charge --- see the speed table above).
+Cavalry's canter is not on this ladder: a horse takes it by itself only when
+pursuing a routed enemy. Run has no pace of its own: it holds jog
 speed while still far from the destination and switches to sprint speed
 once inside the same close-range threshold AUTO uses, so it's a distance-gated
 mix of the two rather than a fourth gait.
@@ -2285,14 +2288,15 @@ into different tools:
   and brakes onto the standoff before wheeling about, and the run back in trots
   until the final sprint (@fig-cycle-charge-flee). The same loop also keeps after
   a target that breaks and flees, instead of strolling off behind it and never
-  re-engaging.
+  re-engaging, and a routed target draws the horse's canter rather than its trot.
 - **Sweep routers** (<kbd>,</kbd>) --- the unit prioritizes a routing (fleeing) enemy
   over a closer enemy that's still standing and fighting, even as the gap to the
   router narrows. Arm it on a unit you want cleaning up broken formations rather
   than getting drawn into (or staying stuck in) a fresh melee with whoever happens
   to be nearest --- a natural pairing with a flanking cavalry sweep once the enemy
-  line starts to crack. The pursuit rides at a canter beyond the sprint window, so
-  the sweeper actually gains on a fleeing router instead of strolling after it.
+  line starts to crack. Beyond the sprint window, horse canters after a router, so
+  the sweeper actually gains on a fleeing router instead of strolling after it;
+  foot jogs after one, and horse trots after a foe that is still fighting.
 - **Roll the line** (<kbd>;</kbd>) --- once the current target routs or is
   destroyed, the unit automatically re-targets the next-closest enemy still
   fighting instead of standing idle or chasing a broken foe down. A single

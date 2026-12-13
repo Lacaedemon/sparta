@@ -17,6 +17,9 @@ const HEAD_START: int = 120
 ## gains about 16 wu/s on them (Cavalry 6.0 m/s against Infantry 4.0 m/s x 1.3), so it reaches
 ## the sprint window in about 12 s (720 ticks); the budget is twice that.
 const CHASE_BUDGET: int = 1500
+## World units past the sprint window a pace is read at, so the trot or canter is measured
+## before the regiment's sprint arm (inside the window) can lift its speed.
+const SPRINT_WINDOW_MARGIN: float = 20.0
 
 
 func after_each() -> void:
@@ -122,7 +125,8 @@ func _pace_past_sprint_window(battle: Node, cav: Unit, inf: Unit, ticks: int) ->
 		await get_tree().physics_frame
 		if not is_instance_valid(inf) or not is_instance_valid(cav):
 			break
-		var past: bool = cav.position.distance_to(inf.position) > Unit.SPRINT_START_DISTANCE + 20.0
+		var past: bool = cav.position.distance_to(inf.position) \
+				> Unit.SPRINT_START_DISTANCE + SPRINT_WINDOW_MARGIN
 		if past:
 			fastest = maxf(fastest, cav.current_speed)
 	return fastest
@@ -183,7 +187,7 @@ func test_a_pursuit_stance_against_a_formed_target_keeps_the_trot() -> void:
 	cav.target_enemy = inf
 	var fastest: float = await _pace_past_sprint_window(battle, cav, inf, 300)
 	assert_gt(fastest, cav.walk_speed, "the horse closes faster than a walk")
-	assert_lt(fastest, cav.jog_speed + 1.0, "but no faster than its trot")
+	assert_lt(fastest, cav.jog_speed + Unit.ARRIVE_SPEED_EPSILON, "but no faster than its trot")
 
 
 ## Stage the chase stance with no attack order on a routed block 300 wu off, past the sprint
