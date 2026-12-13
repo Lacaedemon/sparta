@@ -1913,9 +1913,10 @@ var _separation_velocity: Vector2 = Vector2.ZERO
 # _cycle_charge_tick — set on the contact strike, cleared once the unit has opened
 # to CYCLE_CHARGE_STANDOFF. Meaningful only while order_mode == ORDER_CYCLE_CHARGE.
 var _cycle_recharging: bool = false
-# The way the riders came in: the reverse of their own run, noted each tick they close on the foe
-# out of contact (_cycle_charge_tick), the line of the pull-back the strike starts, for a pair
-# whose contact is read off the men. Zero until a run is seen (then _riders_back at the strike).
+# The way the riders came in: the reverse of their own run, noted each tick they close on the foe's
+# men out of contact (_cycle_charge_tick), the line of the pull-back the strike starts, for a pair
+# whose contact is read off the men. With no run noted, set as the men first meet (_met_back).
+# Cleared when the pull-back ends and when a cycle charge is ordered, so each run notes its own.
 var _cycle_back: Vector2 = Vector2.ZERO
 # A far-tier router's flight pace (world units/s): a far-tier unit has no men to flee on their
 # own, so its aggregate record runs from its centre at this pace, which builds to flee_speed()
@@ -4092,11 +4093,14 @@ func _cycle_charge_tick(enemy: Unit, in_contact: bool, delta: float) -> bool:
 			# retreat and fight in place so the unit isn't frozen.
 			if not _moved_last_frame:
 				_cycle_recharging = false
+				_cycle_back = Vector2.ZERO   # the next run is noted afresh
 				return false
 			return true
 		# Opened to the runway or standoff: end the pull-back and let the normal approach below
-		# drive the next charge run (return false so the caller falls through to it).
+		# drive the next charge run (return false so the caller falls through to it). The run back
+		# is forgotten, so the next strike pulls back along the next run, not the reverse of this one.
 		_cycle_recharging = false
+		_cycle_back = Vector2.ZERO
 		return false
 
 	# Charging: on contact, land the (charge-scaled) strike, then flip to recharging so
@@ -4105,6 +4109,11 @@ func _cycle_charge_tick(enemy: Unit, in_contact: bool, delta: float) -> bool:
 	if in_contact:
 		state = State.FIGHTING
 		_face(contact_point(enemy))
+		# Met with no run of theirs noted (contact on the first tick under the order, or the foe rode
+		# into them as they came about): note the way back now, as the men first meet, before a hold
+		# through the cooldown mixes them in the foe's ranks.
+		if _cycle_back == Vector2.ZERO:
+			_cycle_back = _met_back(enemy)
 		# Only peel back once a hit actually lands: flipping to recharging is gated on the
 		# strike so a contact that arrives mid-cooldown holds and fights until the cooldown
 		# clears, rather than retreating without having landed the charge. (For current
@@ -4113,20 +4122,23 @@ func _cycle_charge_tick(enemy: Unit, in_contact: bool, delta: float) -> bool:
 		# retuned.)
 		if _attack_cd <= 0.0:
 			_attack_cd = melee_attack_interval()
-			if _cycle_back == Vector2.ZERO:
-				_cycle_back = _riders_back()   # no run seen: back the way the men face
 			UnitCombat.strike(self, enemy)
 			_cycle_recharging = true
 		return true
 	# Closing on the foe, out of contact: note the line of the riders' own run (their mean body
 	# velocity), the way they will ride back after the strike. Only here: in contact their bodies
-	# are shoved and jostled, a hold through a cooldown included, and that is not the run.
+	# are shoved and jostled, a hold through a cooldown included, and that is not the run. And only
+	# a run toward the foe's men (from the nearest man of theirs toward the nearest foe man): the
+	# riders braking or coming about after a pull-back still carry its run away, whose reverse
+	# would lead the next pull-back into the foe.
 	var run := Vector2.ZERO
 	for i in range(mini(_sim_body_vel.size(), _sim_soldier_pos.size())):
 		if ManReach.alive(self, i):
 			run += _sim_body_vel[i]
 	if run.length_squared() >= 0.000001:
-		_cycle_back = -run.normalized()
+		var met: PackedVector2Array = ManReach.nearest_pair(self, enemy)
+		if not met.is_empty() and run.dot(met[1] - met[0]) > 0.0:
+			_cycle_back = -run.normalized()
 	return false
 
 
@@ -4139,8 +4151,18 @@ func cycle_charge_runway_wu() -> float:
 	return move_speed * move_speed / (2.0 * maxf(accel, 0.001))
 
 
-## Back the way this unit's riders face, for a strike no run was seen before (_cycle_back): the
-## reverse of their mean facing, else of the regiment's; with neither, the own back edge.
+## The way back off `enemy` for riders who met it with no run of theirs noted (_cycle_back): from
+## the nearest foe man back past the nearest man of theirs, as the men first meet; with no men of
+## one side filed, or the two at one spot, back the way the riders face (_riders_back).
+func _met_back(enemy: Unit) -> Vector2:
+	var met: PackedVector2Array = ManReach.nearest_pair(self, enemy)
+	if not met.is_empty() and met[0].distance_squared_to(met[1]) >= 0.000001:
+		return (met[0] - met[1]).normalized()
+	return _riders_back()
+
+
+## Back the way this unit's riders face: the reverse of their mean facing, else of the
+## regiment's; with neither, the own back edge.
 func _riders_back() -> Vector2:
 	var faced := Vector2.ZERO
 	for i in range(mini(_sim_soldier_facing.size(), _sim_soldier_pos.size())):

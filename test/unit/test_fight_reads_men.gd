@@ -189,6 +189,35 @@ func test_a_cycle_charge_pulls_back_the_way_the_riders_came_not_off_the_foes_cen
 	assert_lt(moved.x, 0.0, "and back to the left, the way the riders came")
 
 
+func test_a_foe_met_as_the_riders_come_about_off_a_pull_back_is_ridden_away_from() -> void:
+	# The pull-back ends with the riders still carrying its run up, away from the foe below, when
+	# the foe's man rides into theirs: the next pull-back goes up again, never down into the foe.
+	var ours := _unit(0, AT, AT + Vector2(0, -20))
+	ours.is_cavalry = true
+	ours.order_mode = Unit.ORDER_CYCLE_CHARGE
+	var foe := _unit(1, AT + Vector2(0, 600), AT + Vector2(0, 500))
+	ours.target_enemy = foe
+	ManContact.mark([ours, foe])
+	ours._cycle_recharging = true
+	ours._cycle_back = Vector2.UP
+	assert_false(ours._cycle_charge_tick(foe, false, 0.1), "the men are clear: the pull-back ends")
+	assert_false(ours._cycle_recharging, "precondition: the pull-back is over")
+	assert_eq(ours._cycle_back, Vector2.ZERO, "and its way back is forgotten")
+	ours._sim_body_vel[0] = Vector2(0, -50)   # still riding up, off the foe, as they come about
+	assert_false(ours._cycle_charge_tick(foe, false, 0.1), "out of contact: the approach drives on")
+	assert_eq(ours._cycle_back, Vector2.ZERO, "a run away from the foe's men is not the run in")
+	foe._sim_soldier_pos[0] = ours._sim_soldier_pos[0] + Vector2(0, ours.soldier_reach() - 1.0)
+	ManContact.mark([ours, foe])
+	assert_true(ours._cycle_charge_tick(foe, true, 0.1), "the foe rides into them: they strike")
+	assert_true(ours._cycle_recharging, "and turn to the pull-back")
+	assert_almost_eq(ours._cycle_back, Vector2.UP, Vector2(0.001, 0.001),
+			"back off the foe's man they met, away from the foe")
+	var before: Vector2 = ours.position
+	ours._sim_body_vel[0] = Vector2.ZERO
+	_recharge(ours, foe)
+	assert_lt(ours.position.y, before.y, "the riders pull back up, away from the foe")
+
+
 func test_the_runway_is_the_ground_a_rider_needs_to_reach_his_sprint_from_a_halt() -> void:
 	var rider: Unit = Unit.new()
 	autofree(rider)
