@@ -143,12 +143,13 @@ func test_a_cycle_charge_pulls_back_until_the_men_are_clear_however_far_the_cent
 
 
 func test_a_cycle_charge_ends_its_pull_back_once_the_men_are_clear_however_close_centres() -> void:
-	# The converse: the centres inside the centre standoff, the men CYCLE_CHARGE_RUNWAY clear of
-	# each other (the riders' man behind their centre, the foe's beyond his): the next run starts.
+	# The converse: the centres inside the centre standoff, the men the runway clear of each other
+	# (the riders' man behind their centre, the foe's beyond his): the next run starts.
 	var ours := _unit(0, AT, AT + Vector2(0, -20))
 	ours.is_cavalry = true
+	ours.cycle_charge_runway = 218.0   # inside the 280 wu centre standoff, so the men decide
 	var foe := _unit(1, AT + Vector2(0, 200), AT)
-	var clear: float = Unit.CYCLE_CHARGE_RUNWAY + ours.soldier_body_radius() \
+	var clear: float = ours.cycle_charge_runway_wu() + ours.soldier_body_radius() \
 			+ foe.soldier_body_radius() + 1.0
 	foe._sim_soldier_pos[0] = AT + Vector2(0, -20 + clear)
 	assert_lt(ours.position.distance_to(foe.position), Unit.CYCLE_CHARGE_STANDOFF,
@@ -156,6 +157,40 @@ func test_a_cycle_charge_ends_its_pull_back_once_the_men_are_clear_however_close
 	_recharge(ours, foe)
 	assert_false(ours._cycle_recharging, "the men are clear, so the pull-back ends")
 	assert_gt(ours.position.y, AT.y, "and the riders drive back in")
+
+
+func test_a_cycle_charge_pulls_back_the_way_the_riders_came_not_off_the_foes_centre() -> void:
+	# The riders struck running in obliquely, down and to the right, at a foe whose centre stands
+	# straight below theirs: they ride back up and to the left, the way they came, where pulling
+	# off the foe's centre would take them straight up.
+	var ours := _unit(0, AT, AT + Vector2(0, 190))
+	var foe := _unit(1, AT + Vector2(0, 400), AT + Vector2(0, 190 + ours.soldier_reach() - 1.0))
+	ours.is_cavalry = true
+	ours._sim_body_vel[0] = Vector2(60, 60)
+	ours.order_mode = Unit.ORDER_CYCLE_CHARGE
+	ours.target_enemy = foe
+	ManContact.mark([ours, foe])
+	assert_true(ours._cycle_charge_tick(foe, true, 0.1), "control: in contact, the riders strike")
+	assert_true(ours._cycle_recharging, "and turn to the pull-back")
+	assert_almost_eq(ours._cycle_back, Vector2(-1, -1).normalized(), Vector2(0.001, 0.001),
+			"read off the riders' own run as they struck")
+	var before: Vector2 = ours.position
+	ours._sim_body_vel[0] = Vector2.ZERO   # the run spent: the line was taken at the strike
+	_recharge(ours, foe)
+	var moved: Vector2 = ours.position - before
+	assert_lt(moved.y, 0.0, "away from the foe")
+	assert_lt(moved.x, 0.0, "and back to the left, the way the riders came")
+
+
+func test_the_runway_is_the_ground_a_rider_needs_to_reach_his_sprint_from_a_halt() -> void:
+	var rider: Unit = Unit.new()
+	autofree(rider)
+	rider.move_speed = 170.0   # the default cavalry's 8.5 m/s, in wu
+	rider.accel = 40.0         # and its 2.0 m/s^2
+	assert_almost_eq(rider.cycle_charge_runway_wu(), 170.0 * 170.0 / 80.0, 0.001,
+			"move_speed^2 / (2 accel): 361 wu, 18 m")
+	rider.cycle_charge_runway = 150.0
+	assert_eq(rider.cycle_charge_runway_wu(), 150.0, "a runway set on the unit is kept")
 
 
 func test_a_foe_whose_men_meet_is_adjacent_however_far_its_centre() -> void:

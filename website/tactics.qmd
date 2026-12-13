@@ -2286,7 +2286,10 @@ into different tools:
   bonus scales with closing speed, so each fresh run lands hard --- but don't cycle
   into braced spears, where a fast charge backfires. The retire leg rides at a trot
   and brakes onto the standoff before wheeling about, and the run back in canters
-  until the final sprint (@fig-cycle-charge-flee). The same loop also keeps after
+  until the final sprint (@fig-cycle-charge-flee). Where the riders met the foe's
+  men, they ride back the way they came in, until the ground between the nearest
+  rider and the nearest foe is the run a horse needs to reach its gallop from a
+  halt: 18 m for the default cavalry. The same loop also keeps after
   a target that breaks and flees, instead of strolling off behind it and never
   re-engaging.
 - **Sweep routers** (<kbd>,</kbd>) --- the unit prioritizes a routing (fleeing) enemy

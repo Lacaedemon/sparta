@@ -1288,12 +1288,15 @@ var rearguard_delay_sec: float = REARGUARD_DELAY_SEC
 # at a walk. 280 leaves ~80px of sprint build-up ahead of the ~62px contact.
 const CYCLE_CHARGE_STANDOFF: float = 280.0
 # The pull-back for a pair whose contact is read off the men (Unit.in_melee_contact): the open
-# ground the riders put between the nearest of them and the nearest foe man before the next run,
-# wherever the two regiments' centres then stand. Set to the ~218 wu a small block's centres travel
-# between the standoff above and its ~62 wu contact.
+# ground, in wu, the riders put between the nearest of them and the nearest foe man before the
+# next run, wherever the two regiments' centres then stand. Below 0 (the default) it is derived
+# per unit (cycle_charge_runway_wu): the ground a rider needs to reach his full sprint from a
+# halt at his own acceleration, move_speed^2 / (2 accel), since the pull-back brakes to a halt on
+# its goal. For the default cavalry (8.5 m/s at 2.0 m/s^2, Battle._default_loadout) that is
+# 18.1 m, 361 wu. Set it to 0 or more to fix the runway.
 # TODO(#1843): the run's sprint is still triggered centre to centre (SPRINT_START_DISTANCE), so a
 # deep pair whose centres stand far apart closes at a jog.
-const CYCLE_CHARGE_RUNWAY: float = 218.0   # tuned in wu: the open ground a run starts from
+var cycle_charge_runway: float = -1.0
 # The pull-back counts as opened once within this remainder of the standoff -- matching
 # _move_to's own ~1 wu standing-on-the-point threshold, so a braking pull-back completes
 # cleanly against a stationary target instead of creeping along the asymptote of its own
@@ -1910,6 +1913,9 @@ var _separation_velocity: Vector2 = Vector2.ZERO
 # _cycle_charge_tick — set on the contact strike, cleared once the unit has opened
 # to CYCLE_CHARGE_STANDOFF. Meaningful only while order_mode == ORDER_CYCLE_CHARGE.
 var _cycle_recharging: bool = false
+# The way the riders came in, as they struck (_riders_back): the line of the pull-back that
+# strike starts, for a pair whose contact is read off the men. Zero before the first strike.
+var _cycle_back: Vector2 = Vector2.ZERO
 # A far-tier router's flight pace (world units/s): a far-tier unit has no men to flee on their
 # own, so its aggregate record runs from its centre at this pace, which builds to flee_speed()
 # at `accel` (_process_rout). Close-tier routers do not read it.
@@ -3374,6 +3380,19 @@ func _reads_pair_off_men(other: Unit) -> bool:
 	return not _no_men_between(other) and not _contact_routed and not other._contact_routed
 
 
+## Whether this unit's men and `other`'s are in contact, as the contact flag reads it
+## (_refresh_enemy_contact), routing or not: for a pair with men to read, exactly when one of its
+## men and one of other's stood in reach of each other as the units began to act (_men_meet),
+## wherever the two regiments' centres stand; for a pair with no men to read (_no_men_between),
+## the regiments within `base` plus MeleeFrontLine.contact_extension (`dist_sq` their squared
+## distance, `ra` this unit's radius in that extension). Unlike in_melee_contact, a routing pair is
+## read off the men too: this asks whether the men touch or reach, not whether to stand and fight.
+func in_physical_contact(other: Unit, base: float, dist_sq: float, ra: float = RADIUS) -> bool:
+	if not _no_men_between(other):
+		return _men_meet(other)
+	return MeleeFrontLine.within_contact(self, other, base, dist_sq, ra)
+
+
 ## Whether ManContact.mark filled this unit's reach marks on this physics frame, so they may be
 ## read. Battle runs the marks every tick before the AI and any unit acts; on any other frame (the
 ## unit came on the field after the marks, or a test that did not mark), and while an order is
@@ -4036,23 +4055,21 @@ func _cycle_charge_tick(enemy: Unit, in_contact: bool, delta: float) -> bool:
 		var away: Vector2
 		var short: float   # how much further to pull back, 0 or less once opened
 		if _reads_pair_off_men(enemy):
-			# Contact was read off the men (in_melee_contact), so the pull-back ends off the men
-			# too: the riders draw off until open ground of CYCLE_CHARGE_RUNWAY lies between the
-			# nearest of them and the nearest foe man, wherever the two regiments' centres then
-			# stand. The men are read as ManContact.mark filed them as the units began to act
-			# (ManReach.nearest_pair), so no man killed or moved this tick changes it. They draw
-			# off away from the foe's body as a whole, not from that one man: riders mixed in among
-			# the foe's ranks have a nearest man on every side, and steering off him turned them
-			# about inside the block.
+			# Contact was read off the men (in_melee_contact), so the pull-back is too: the riders
+			# turn about and ride back the way they came in (_cycle_back, read off their own run as
+			# they struck), until open ground of cycle_charge_runway_wu lies between the nearest of
+			# them and the nearest foe man, wherever the two regiments' centres then stand. The
+			# men are read as ManContact.mark filed them as the units began to act
+			# (ManReach.nearest_pair), so no man killed or moved this tick changes it. Not off the
+			# nearest foe man's bearing: riders mixed in among the foe's ranks have a nearest man
+			# on every side, and steering off him turned them about inside the block.
 			var met: PackedVector2Array = ManReach.nearest_pair(self, enemy)
 			if met.is_empty():
 				short = -INF   # no man of one side to measure from: nothing to open
 			else:
-				short = CYCLE_CHARGE_RUNWAY - (met[0].distance_to(met[1])
+				short = cycle_charge_runway_wu() - (met[0].distance_to(met[1])
 						- soldier_body_radius() - enemy.soldier_body_radius())
-			away = position - enemy.position
-			if away.length_squared() < 0.000001:
-				away = Vector2.UP if team == 0 else Vector2.DOWN   # degenerate: own back edge
+			away = _cycle_back if _cycle_back != Vector2.ZERO else _riders_back()
 		else:
 			# Measured as contact is (MeleeFrontLine): the standoff opens past the pair's contact
 			# extension, so two deep blocks keep the runway a centre-based contact would leave,
@@ -4093,10 +4110,39 @@ func _cycle_charge_tick(enemy: Unit, in_contact: bool, delta: float) -> bool:
 		# retuned.)
 		if _attack_cd <= 0.0:
 			_attack_cd = melee_attack_interval()
+			_cycle_back = _riders_back()   # the run as it came in, before the strike's knock
 			UnitCombat.strike(self, enemy)
 			_cycle_recharging = true
 		return true
 	return false
+
+
+## The open ground a cycle charge's pull-back leaves before the next run (cycle_charge_runway):
+## the field when set, else the ground a rider needs to reach his full sprint (move_speed) from a
+## halt at his own acceleration.
+func cycle_charge_runway_wu() -> float:
+	if cycle_charge_runway >= 0.0:
+		return cycle_charge_runway
+	return move_speed * move_speed / (2.0 * maxf(accel, 0.001))
+
+
+## The way this unit's riders came in, read off the men: the reverse of their mean body velocity
+## (_sim_body_vel), the line of their own run; if they stand, the reverse of the way they face;
+## if they have neither, the own back edge.
+func _riders_back() -> Vector2:
+	var run := Vector2.ZERO
+	var faced := Vector2.ZERO
+	for i in range(_sim_soldier_pos.size()):
+		if not ManReach.alive(self, i):
+			continue
+		if i < _sim_body_vel.size():
+			run += _sim_body_vel[i]
+		if i < _sim_soldier_facing.size():
+			faced += _sim_soldier_facing[i]
+	for v: Vector2 in [run, faced, facing]:
+		if v.length_squared() >= 0.000001:
+			return -v.normalized()
+	return Vector2.UP if team == 0 else Vector2.DOWN
 
 
 # --- Targeting & support order ----------------------------------------------
@@ -4257,9 +4303,10 @@ func _pursuit_stance() -> bool:
 ## command a step through a body that is already in physical contact. Returns
 ## Vector2.ZERO when `dir` is fully into contact. `dir` is a unit vector;
 ## the leftover's length is the remaining (tangential) fraction, 0..1.
-## Measured between the regiments (`maxf` of both reaches + both RADII +
-## MeleeFrontLine.contact_extension, tested through MeleeFrontLine.within_contact), the range
-## _refresh_enemy_contact keeps for a pair with no men to read.
+## An enemy is in contact as the contact flag that gates this reads it (in_physical_contact): off
+## the men for a pair with men to read, wherever the centres stand; else between the regiments
+## (`maxf` of both reaches + both RADII + MeleeFrontLine.contact_extension). The step is the
+## regiment's, so it yields along the gap between the two blocks (MeleeFrontLine.toward).
 func _yield_step_away_from_contact(dir: Vector2) -> Vector2:
 	if not is_inside_tree():
 		return dir
@@ -4273,8 +4320,7 @@ func _yield_step_away_from_contact(dir: Vector2) -> Vector2:
 			contact_checks += 1
 			var other: Unit = u
 			var c_dist: float = maxf(attack_range, other.attack_range) + RADIUS + other.RADIUS
-			if MeleeFrontLine.within_contact(self, other, c_dist,
-					position.distance_squared_to(other.position)):
+			if in_physical_contact(other, c_dist, position.distance_squared_to(other.position)):
 				# Away from the gap the contact test measured (MeleeFrontLine.toward).
 				var toward: Vector2 = MeleeFrontLine.toward(self, other)
 				if toward.length_squared() < 0.0001:  # tuned in wu
@@ -13314,6 +13360,7 @@ func to_snapshot_dict() -> Dictionary:
 		"moved_last_frame": _moved_last_frame,
 		"approach_velocity": _approach_velocity, "current_speed": _current_speed,
 		"body_follow_vel": _body_follow_vel, "cycle_recharging": _cycle_recharging,
+		"cycle_back": _cycle_back, "cycle_charge_runway": cycle_charge_runway,
 		"combat_intermixing": _combat_intermixing,
 		"per_soldier_facing": _per_soldier_facing,
 		"engage_turn_target": _engage_turn_target,
@@ -13611,6 +13658,8 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	_current_speed = float(d["current_speed"])
 	_body_follow_vel = d["body_follow_vel"]
 	_cycle_recharging = bool(d["cycle_recharging"])
+	_cycle_back = d.get("cycle_back", Vector2.ZERO)
+	cycle_charge_runway = float(d.get("cycle_charge_runway", cycle_charge_runway))
 	_combat_intermixing = float(d["combat_intermixing"])
 	_per_soldier_facing = bool(d["per_soldier_facing"])
 	_engage_turn_target = d["engage_turn_target"]

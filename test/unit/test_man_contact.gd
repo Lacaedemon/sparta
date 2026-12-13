@@ -290,28 +290,54 @@ func test_marks_are_cleared_each_time() -> void:
 	assert_false(_contact(ours), "and the unit is out of contact")
 
 
+## A block of `files` by `ranks` men at `pitch` wu, its front rank's centre at `front`, deepening
+## along `back`, each man jittered by up to 3 wu.
+func _block_at(u: Unit, front: Vector2, back: Vector2, files: int, ranks: int, pitch: float,
+		rng: RandomNumberGenerator) -> void:
+	var side := Vector2(-back.y, back.x)
+	for r in range(ranks):
+		for f in range(files):
+			var i: int = r * files + f
+			var across: float = (f - (files - 1) * 0.5) * pitch
+			u._sim_soldier_pos[i] = front + back * (r * pitch) + side * across \
+					+ Vector2(rng.randf_range(-3, 3), rng.randf_range(-3, 3))
+
+
 func test_the_nearest_pair_of_men_is_the_nearest_of_all_pairs() -> void:
-	# The pruned search (ManReach.nearest_pair) against every pair measured, on scattered men:
-	# a deep block, a line offset to one side, and a single man inside the other's box.
+	# The pruned search (ManReach.nearest_pair) against every pair measured, and the pairs it
+	# measured (SimOps.CONTACT_PAIR, less the men it sorted) against every pair, on three layouts:
+	# two blocks front to front with open ground between them, a block meeting a line offset well
+	# to one side, and a single man (his box a point) off a block's corner.
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
-	for trial in range(20):
-		var ours := _unit(0, AT, 24)
-		var foe := _unit(1, AT + Vector2(0, 300), 18)
-		for i in range(24):
-			ours._sim_soldier_pos[i] = AT + Vector2(rng.randf_range(-200, 200),
-					rng.randf_range(-80, 80))
-		for i in range(18):
-			foe._sim_soldier_pos[i] = AT + Vector2(rng.randf_range(-300, 300),
-					rng.randf_range(-60, 260 - trial * 10))
+	var layouts: Array = [
+		# [our front, their front, their files, their ranks, the nearest gap expected, label]
+		[AT, AT + Vector2(0, 60), 12, 6, 60.0, "front to front, 60 wu of open ground"],
+		[AT, AT + Vector2(230, 40), 12, 6, 51.0, "a line offset to one side"],
+		[AT, AT + Vector2(150, 90), 1, 1, 103.0, "a single man off a corner"],
+	]
+	for l: Array in layouts:
+		var ours := _unit(0, AT, 72)
+		var foe := _unit(1, l[1], int(l[2]) * int(l[3]))
+		_block_at(ours, l[0], Vector2.UP, 12, 6, 18.0, rng)
+		_block_at(foe, l[1], Vector2.DOWN, int(l[2]), int(l[3]), 18.0, rng)
 		ManReach.file([ours, foe] as Array[Unit], 64.0)
 		var best: float = INF
 		for a in ours._sim_soldier_pos:
 			for b in foe._sim_soldier_pos:
 				best = minf(best, a.distance_squared_to(b))
+		assert_almost_eq(sqrt(best), float(l[4]), 10.0,
+				"precondition, %s: the blocks stand as laid, apart" % l[5])
+		SimOps.enabled = true
+		SimOps.reset()
 		var pair: PackedVector2Array = ManReach.nearest_pair(ours, foe)
-		assert_eq(pair.size(), 2, "both sides have men filed")
+		var measured: int = SimOps.peek(SimOps.CONTACT_PAIR) - 72 - foe._sim_soldier_pos.size()
+		SimOps.enabled = false
+		assert_eq(pair.size(), 2, "%s: both sides have men filed" % l[5])
 		assert_almost_eq(pair[0].distance_squared_to(pair[1]), best, 0.001,
-				"trial %d: the nearest of all pairs" % trial)
+				"%s: the nearest of all pairs" % l[5])
 		assert_true(ours._sim_soldier_pos.has(pair[0]) and foe._sim_soldier_pos.has(pair[1]),
-				"trial %d: one man of each side, ours first" % trial)
+				"%s: one man of each side, ours first" % l[5])
+		assert_lt(measured, 72 * foe._sim_soldier_pos.size() / 4,
+				"%s: the search measured %d pairs, not all %d" % [l[5], measured,
+					72 * foe._sim_soldier_pos.size()])

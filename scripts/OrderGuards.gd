@@ -159,16 +159,22 @@ static func current_engaged_fraction(u: Unit) -> float:
 	var defenders: Array[Unit] = []
 	var has_live_enemy_in_tree: bool = false
 	if u.is_inside_tree():
-		# Widened for pairs in frontal or side contact: two deep blocks front to front, or a block
-		# on a wide line's flank, stand up to both blocks' reaches apart, past the plain
-		# lookup's one cell.
-		var candidates: Array = u._separation_candidates(true)
+		# The units near u, and every foe whose men met u's this tick wherever its centre stands
+		# (Unit._adjacent_candidates): a deep block's foe stands past the plain lookup's cell.
+		var candidates: Array = u._adjacent_candidates()
 		var u_extent: float = u.separation_radius + u.render_block_extent() + u.block_centre_offset().length()
 		for o in candidates:
 			var other: Unit = o as Unit
 			if other == null or other == u or other.team == u.team or other.state == Unit.State.DEAD:
 				continue
 			has_live_enemy_in_tree = true
+			# Off the men for a pair with men to read (Unit._men_meet: a man of each within the
+			# longer reach, the measure the per-man count below takes); between the blocks'
+			# extents for a pair with none.
+			if not u._no_men_between(other):
+				if u._men_meet(other):
+					defenders.append(other)
+				continue
 			var other_extent: float = other.separation_radius + other.render_block_extent() + other.block_centre_offset().length()
 			var contact: float = maxf(u.attack_range, other.attack_range) + u_extent + other_extent
 			# OPTIMIZATION: Use distance_squared_to instead of distance_to to avoid expensive sqrt
