@@ -1549,6 +1549,9 @@ func _issue_turn_explicatio(dir: int) -> void:
 			uids.append(unit.uid)
 	if uids.is_empty():
 		return
+	# The widen after the turn is refused in close order under REFUSE, as B is: said now, read off
+	# the block before its turn, which keeps its order and its standing across the turn.
+	_say_close_order_refusal(uids, "The explicatio", 1)
 	_battle.enqueue_turn_explicatio(uids, dir, close_order)
 	_refresh_hud()
 	Sfx.play(&"order")

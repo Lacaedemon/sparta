@@ -240,6 +240,7 @@ func test_the_duplicatio_of_a_lengthening_explicatio_closed_up_opens_first() -> 
 	_battle.enqueue_file_double([u.uid], -1, CENTRE, HALF_FILE, OUTWARD, LENGTHEN)
 	assert_true(u._drill_opening, "the block opens out first")
 	assert_eq(int(u._opening_then.get("files", -1)), files, "the duplicatio waits on it")
+	assert_eq(u.order_summary(), "Opening order (duplicatio)", "the panel names the narrowing")
 	var reversed: bool = false
 	var undone: bool = false
 	for _t in range(OPEN_AND_DRILL_TICKS):

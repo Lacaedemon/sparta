@@ -17,13 +17,12 @@ const COLUMN_COUNT := 40
 # The regiment centre couples toward its soldiers' body centroid (SoldierBodies.couple), so
 # a reshape shifts it by the amount the centroid moves as the ranks re-lay-out -- the same
 # one-time settle test_file_doubling_battle.gd bounds at 15 px for a plain explicatio. This
-# combo re-lays a 5x8 column into a 16x3 line, so the far files walk ~135 wu and the settle
-# is correspondingly larger: measured at 24 wu on the demo scenario (state dump, ticks
-# 480-900 identical once every man is on his slot), well under a real "the unit walked off"
-# regression (tens of px and still moving).
-# Staged in open order (36 wu pitch, twice compact order's 18 wu) the re-layout spans twice the
-# ground, and the centroid's settle with it: 30 * 36 / 18. A centre that walked off is told apart
-# by also holding it still once the men are on their slots (CENTRE_STILL_PX below).
+# combo re-lays a 5x8 column into a 16x3 line. In compact order (18 wu) the settle measured
+# 24 wu on the demo scenario and was bounded at 30. Staged in open order (36 wu pitch, twice
+# compact order's) the re-layout spans twice the ground, and the centroid's settle with it, so the
+# bound is 30 * 36 / 18; this test measured 35.9 wu there. A bound of tens of wu no longer tells a
+# centre that walked off from the settle, so the test also holds the centre still once the men
+# are on their slots (CENTRE_STILL_PX below): a centre walking off is still moving.
 const CENTRE_SETTLE_TOLERANCE_PX := 30.0 * 36.0 / 18.0
 # How far the settled centre may move over the last STILL_TICKS: a centre still walking off moves
 # a man's pace, about 45 wu/s, far more than this in a second.
@@ -142,11 +141,11 @@ func test_live_dispatched_combo_turns_once_then_unfolds_into_line() -> void:
 	# every way, so 2 * 420), still watching every tick for a jump.
 	var late_pos: Vector2 = u.position
 	for i in range(2 * 420):
+		if i == 2 * 420 - STILL_TICKS:
+			late_pos = u.position   # before the last STILL_TICKS frames
 		await get_tree().physics_frame
 		worst_step = maxf(worst_step, _max_step(prev, u._sim_soldier_pos))
 		prev = u._sim_soldier_pos.duplicate()
-		if i == 2 * 420 - STILL_TICKS:
-			late_pos = u.position
 	assert_lt(u.position.distance_to(late_pos), CENTRE_STILL_PX,
 		"the centre stands still once the men are on their slots")
 	assert_lt(worst_step, 6.0,
