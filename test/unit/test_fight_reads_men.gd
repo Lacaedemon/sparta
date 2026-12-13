@@ -245,6 +245,29 @@ func test_a_run_noted_before_the_foe_came_round_behind_is_forgotten() -> void:
 	assert_almost_eq(ours._cycle_back.y, Vector2.DOWN.y, 0.001, "down, away from the foe (y)")
 
 
+func test_a_run_is_noted_only_off_marks_filled_this_frame() -> void:
+	# Marks from an earlier frame are not read (reads_men_this_frame): the pair is measured between
+	# the regiments, whose pull-back takes no run, so none is noted off the men those marks filed.
+	var ours := _unit(0, AT, AT + Vector2(0, 190))
+	var foe := _unit(1, AT + Vector2(0, 400), AT + Vector2(0, 300))
+	ours.is_cavalry = true
+	ours.order_mode = Unit.ORDER_CYCLE_CHARGE
+	ours.target_enemy = foe
+	ManContact.mark([ours, foe])
+	ours._sim_body_vel[0] = Vector2(0, 60)   # closing on the foe's men
+	ours._cycle_charge_tick(foe, false, 0.1)
+	assert_almost_eq(ours._cycle_back.y, -1.0, 0.001, "control: off this frame's marks, it is noted")
+	ours._cycle_back = Vector2.ZERO
+	ours._in_reach_frame -= 1
+	foe._in_reach_frame -= 1
+	ours._cycle_charge_tick(foe, false, 0.1)
+	assert_eq(ours._cycle_back, Vector2.ZERO, "off stale marks, nothing is noted")
+	ours._sim_soldier_facing[0] = Vector2.RIGHT   # the riders' own back: left, not up off the men
+	var met_back: Vector2 = ours._met_back(foe)
+	assert_almost_eq(met_back.x, -1.0, 0.001, "the way back as the men meet is the riders' own (x)")
+	assert_almost_eq(met_back.y, 0.0, 0.001, "not read off the stale men (y)")
+
+
 func test_a_rout_forgets_the_cycle_charge_pull_back() -> void:
 	# A rallied cycle-charger drives in afresh: the pull-back and its way back die with the rout.
 	var ours: Unit = Unit.new()   # off the tree, so the rout spawns no shockwave to outlive the test

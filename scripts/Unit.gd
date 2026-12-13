@@ -4169,7 +4169,9 @@ func _cycle_charge_tick(enemy: Unit, in_contact: bool, delta: float) -> bool:
 		if ManReach.alive(self, i):
 			run += _sim_body_vel[i]
 	_cycle_back = Vector2.ZERO
-	if run.length_squared() < 0.000001:
+	# Only a pair read off the men pulls back along the run, and only its marks are this tick's: a
+	# pair measured between the regiments (_reads_pair_off_men) notes none off men filed earlier.
+	if run.length_squared() < 0.000001 or not _reads_pair_off_men(enemy):
 		return false
 	var met: PackedVector2Array = ManReach.nearest_pair(self, enemy)
 	if not met.is_empty() and run.dot(met[1] - met[0]) > 0.0:
@@ -4187,9 +4189,12 @@ func cycle_charge_runway_wu() -> float:
 
 
 ## The way back off `enemy` for riders who met it with no run of theirs noted (_cycle_back): from
-## the nearest foe man back past the nearest man of theirs, as the men first meet; with no men of
-## one side filed, or the two at one spot, back the way the riders face (_riders_back).
+## the nearest foe man back past the nearest man of theirs, as the men first meet; with the pair not
+## read off this tick's men (_reads_pair_off_men), no men of one side filed, or the two at one spot,
+## back the way the riders face (_riders_back).
 func _met_back(enemy: Unit) -> Vector2:
+	if not _reads_pair_off_men(enemy):
+		return _riders_back()
 	var met: PackedVector2Array = ManReach.nearest_pair(self, enemy)
 	if not met.is_empty() and met[0].distance_squared_to(met[1]) >= 0.000001:
 		return (met[0] - met[1]).normalized()

@@ -45,6 +45,8 @@ static func mark(units: Array) -> void:
 			near.append(u)
 			cell = maxf(cell, maxf(u.soldier_reach(), 2.0 * u.soldier_body_radius()))
 	if near.is_empty() or cell <= 0.0:
+		# No man is filed this tick, so none of an earlier tick's is read (ManReach.nearest_pair).
+		ManReach.file([] as Array[Unit], 1.0)
 		return
 	ManReach.file(near, cell)
 	var pairs: int = 0

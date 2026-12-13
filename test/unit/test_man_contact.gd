@@ -39,6 +39,17 @@ func test_a_foe_man_within_the_longer_reach_puts_a_routing_man_in_contact() -> v
 	assert_false(_contact(ours), "and so is the unit")
 
 
+func test_a_tick_that_files_no_men_leaves_none_filed_from_an_earlier_one() -> void:
+	# A tick with no close-tier men to file files none: the nearest pair is read off this tick's
+	# men only (ManReach.nearest_pair), never off where an earlier tick filed them.
+	var ours := _unit(0, AT)
+	var foe := _unit(1, AT + Vector2(0, 100))
+	ManContact.mark([ours, foe])
+	assert_false(ManReach.nearest_pair(ours, foe).is_empty(), "control: both filed, a pair is read")
+	ManContact.mark([])
+	assert_true(ManReach.nearest_pair(ours, foe).is_empty(), "no man filed this tick, no pair read")
+
+
 func test_the_foe_s_longer_weapon_reaches_a_man_whose_own_does_not() -> void:
 	var ours := _unit(0, AT)
 	ours.state = Unit.State.ROUTING
