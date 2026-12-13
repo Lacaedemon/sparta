@@ -154,6 +154,8 @@ func test_a_subcommander_directive_reaches_a_team1_unit_as_a_support_order() -> 
 	var ally: Unit = _staged_at_x940(battle, 1)
 	assert_not_null(token, "the scenario stages the ally's token foe")
 	assert_not_null(ally, "the scenario stages the ally")
+	if token == null or ally == null:
+		return
 
 	var killed := false
 	var saw_support := false
@@ -163,8 +165,10 @@ func test_a_subcommander_directive_reaches_a_team1_unit_as_a_support_order() -> 
 		# first tick the ally fights him, so the ally has to leave FIGHTING to be free.
 		if not killed and ally.state == Unit.State.FIGHTING:
 			killed = true
-			token._sim_soldier_hp[0] = 0.0
-			SoldierMelee.reap(token, null)
+			# The ally's first blow may have killed him already: then there is no one to kill.
+			if is_instance_valid(token) and not token._sim_soldier_hp.is_empty():
+				token._sim_soldier_hp[0] = 0.0
+				SoldierMelee.reap(token, null)
 		for node in _team1_units(battle):
 			var u: Unit = node
 			if u.current_order != null and u.current_order.type == Order.Type.SUPPORT:

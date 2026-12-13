@@ -1009,9 +1009,8 @@ An infantry block that attacks another's flank or rear stops the same way,
 at the defender's end file or rear rank,
 and fights it from outside the block.
 For cavalry and missile troops,
-the spacing the two blocks' bodies settle to is still measured centre to centre,
-so a cavalry charge can still carry its riders in among the defenders' ranks,
-though the press itself stops where the men meet, as above.
+the floor that holds the two regiments apart is still measured centre to centre,
+but the press stops where the men meet for them too.
 
 ::: {#fig-rear-attack-edge .demo}
 
