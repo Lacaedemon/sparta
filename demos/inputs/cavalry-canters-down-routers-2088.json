@@ -1,0 +1,33 @@
+{
+  "_comment": "Horse in a pursuit stance canters after a routed foot block (#2088). A 20-horse cavalry (uid 0) arms Cycle charge (J) and is ordered at tick 16 onto a 36-man infantry block (uid 3) about 400 wu south, so it acquires the block while the block is still formed (a router cannot be clicked: routers leave the 'units' group). The block is staged to break with no melee of its own: a 24-man neighbour (uid 2) 130 wu west, with its under-fire morale floor lowered to 0, takes fire from 30 archers (uid 1) it cannot answer and routs at about tick 128; the rout's contagion takes the low-morale target (morale 5) down with it while the horse is still about 360 wu away, outside the 200 wu sprint window. The archers sit 290 wu from the target, beyond bow range, so no arrow touches the runners being chased. Beyond the sprint window the horse canters (6.0 m/s, 120 wu/s) after men running at their flee pace, closes, sprints the last 200 wu, and is among them by about tick 448 while they still rout. Without the canter (canter_mps 0, the old trot at 3.5 m/s, 70 wu/s) the same input lets the runners pull away and rally by about tick 488, and the horse reaches a re-formed block only at about tick 888 (state dumps, Windows, 2026-12-12). all_teams_control keeps team 1's AI from re-ordering its blocks; FLAT declared map keeps pathfinding out of the chase.",
+  "seed": "20882",
+  "all_teams_control": true,
+  "map": {
+    "field": [1400, 2400],
+    "terrain": [],
+    "spawn_lines": [250.0, 2100.0]
+  },
+  "scenario": [
+    {"team": 0, "type": "Cavalry", "x": 700, "y": 300, "count": 20},
+    {"team": 0, "type": "Archers", "x": 420, "y": 700, "count": 30, "facing": [1, 0]},
+    {"team": 1, "type": "Infantry", "x": 580, "y": 700, "count": 24, "morale": 4.0, "under_fire_morale_floor": 0.0, "facing": [-1, 0]},
+    {"team": 1, "type": "Infantry", "x": 710, "y": 700, "count": 36, "morale": 5.0, "facing": [0, -1]}
+  ],
+  "camera": [
+    {"tick": 0, "x": 700.0, "y": 650.0, "zoom": 0.55},
+    {"tick": 300, "x": 800.0, "y": 850.0, "zoom": 0.55}
+  ],
+  "steps": [
+    {"tick": 4, "click": [700, 300]},
+    {"tick": 10, "key": "J"},
+    {"tick": 16, "rmb_click": [710, 700]}
+  ],
+  "state": [8, 60, 160, 240, 320, 400, 440],
+  "expect": [
+    {"tick": 8, "uid": 0, "field": "position", "value": [700.0, 300.0]},
+    {"tick": 8, "uid": 3, "field": "position", "value": [710.0, 700.0]},
+    {"tick": [60, 440], "uid": 0, "field": "order_mode", "value": "Cycle charge"},
+    {"tick": [60, 440], "uid": 0, "field": "target_enemy_uid", "value": 3},
+    {"tick": [160, 440], "uid": 3, "field": "state", "value": "ROUTING"}
+  ]
+}
