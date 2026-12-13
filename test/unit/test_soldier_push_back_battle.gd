@@ -86,6 +86,60 @@ func test_a_block_opened_against_the_rock_face_keeps_every_body_apart() -> void:
 	assert_eq(seen["in_rock"], 0, "and none was pushed into the rock")
 
 
+## Rank order within each file of `u`, read off where its men stand: how many men stand ahead of
+## the man one rank before them in their own file, along the block's facing.
+func _out_of_rank(u: Unit) -> int:
+	var n: int = u._sim_soldier_pos.size()
+	if u._sim_soldier_file.size() != n or u._sim_soldier_rank.size() != n:
+		return 0
+	var at := {}   # [file, rank] -> man
+	for i in range(n):
+		at[Vector2i(u._sim_soldier_file[i], u._sim_soldier_rank[i])] = i
+	var front: Vector2 = u.facing.normalized()
+	var out: int = 0
+	for key: Vector2i in at:
+		var ahead: Vector2i = key - Vector2i(0, 1)
+		if at.has(ahead) and (u._sim_soldier_pos[at[key]] - u._sim_soldier_pos[at[ahead]]).dot(
+				front) > 0.0:
+			out += 1
+	return out
+
+
+## #2103: a block marching in open order halts short of a friendly block standing across its way.
+## Its front rank stops short of the friends' bodies and the ranks behind come up on them; no man
+## goes past the man ahead of him in his file, so rank order holds in every file on every tick.
+## The rule of the road (SoldierPushBack._give_way, either man stopped short of the other) sends a
+## walker round a comrade who stands; this checks it does not send a rear rank round its own front.
+func test_a_block_in_open_order_halted_short_keeps_rank_order() -> void:
+	var units: Array[Unit] = await _start([
+		{"team": 0, "type": "Spearmen", "x": 600, "y": 300, "count": 64, "frontage": 16,
+				"facing": [0, 1]},
+		{"team": 0, "type": "Spearmen", "x": 600, "y": 480, "count": 64, "frontage": 16,
+				"facing": [0, 1]}], true, 2103)
+	var u: Unit = units[0]
+	var friends: Unit = units[1]
+	u.set_formation(Unit.FORMATION_LOOSE)
+	for _t in range(1200):
+		await get_tree().physics_frame
+		if u._reform_bodies_settled():
+			break
+	assert_eq(_out_of_rank(u), 0, "precondition: the block stands in rank order")
+	_battle.enqueue_order([u.uid], Vector2(600, 700), -1)
+	var worst: int = 0
+	var touched: bool = false
+	var reach: float = 2.0 * u.soldier_body_radius() + 0.5
+	for _t in range(900):
+		await get_tree().physics_frame
+		worst = maxi(worst, _out_of_rank(u))
+		for p in u._sim_soldier_pos:
+			for q in friends._sim_soldier_pos:
+				if p.distance_to(q) <= reach:
+					touched = true
+	gut.p("halted short: out of rank %d, touched %s" % [worst, touched])
+	assert_true(touched, "precondition: its men came up against the friends' bodies")
+	assert_eq(worst, 0, "no man went past the man ahead of him in his file")
+
+
 ## No rock: an enemy block charges a friendly block that stands with a second block close behind
 ## it, and drives it back onto the men behind. Neither block's men go into each other or into
 ## the enemy's, and the men between are pressed with more than one man's strength.
