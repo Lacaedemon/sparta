@@ -24,6 +24,13 @@ signal escaped
 ## many times a leg's write is repeated, and never for an order carried out as given.
 signal order_outcome_reported(report)
 
+## Emitted when a drill is refused because the block stands in close order and the order's
+## close-order reading refuses it (CloseOrderDrill.Reading.REFUSE). Carries the sentence that
+## says why (CloseOrderDrill.refusal). Fires where the refusal is decided -- set_frontage for an
+## explicatio or a duplicatio, whether ordered alone or as a combo step after a turn, and
+## countermarch -- so what is said is what the block did.
+signal close_order_refused(text: String)
+
 enum State { IDLE, MOVING, FIGHTING, ROUTING, DEAD }
 
 ## Readable label for current_maneuver(): distinguishes the in-progress drill/turn a plain
@@ -6356,8 +6363,10 @@ func set_frontage(files: int, anchor_offset: float = 0.0,
 		var undo: bool = target_files * 2 == old_files and _undo_opens_first()
 		if widen or undo:
 			if close_order == CloseOrderDrill.Reading.REFUSE:
-				push_error("Unit.set_frontage: %s; the width stays %d" % [CloseOrderDrill.refusal(
-						"the explicatio" if widen else "the duplicatio"), old_files])
+				var refusal: String = CloseOrderDrill.refusal(
+						"The explicatio" if widen else "The duplicatio")
+				push_error("Unit.set_frontage: %s; the width stays %d" % [refusal, old_files])
+				close_order_refused.emit(refusal)
 				return
 			# The file that stands in the drill stands while the block opens: the explicatio's on
 			# the flank this order holds, the duplicatio's on the flank its explicatio held.
@@ -6903,8 +6912,9 @@ func _refresh_explicatio_follow(count: int) -> bool:
 	var clear: float = explicatio_lane_clear()
 	var reach: float = maxf(rank_pitch_wu(), clear)
 	var cells: Dictionary = _explicatio_cells(bodies, reach)
+	var crossing: PackedVector2Array = _explicatio_lane_places(count)
 	# The block's men across its front: a man still to cross a lane may stand anywhere across it
-	# (SoldierFollowSteer.lane_blockers, read with the men's places).
+	# (SoldierFollowSteer.lane_blockers, read with the places they are making for).
 	var right: Vector2 = SoldierFollow.right_of(facing.normalized())
 	var span := Vector2(INF, -INF)
 	for j in range(count):
@@ -6923,10 +6933,22 @@ func _refresh_explicatio_follow(count: int) -> bool:
 				soldier_body_radius(), span)
 		var lane: PackedInt32Array = SoldierFollowSteer.lane_blockers(bodies[i],
 				_sim_soldier_facing[i], _explicatio_places[i], bodies, near, _sim_soldier_file, f,
-				clear, rank_pitch_wu(), soldier_body_radius(), _explicatio_places)
+				clear, rank_pitch_wu(), soldier_body_radius(), crossing)
 		if not lane.is_empty():
 			_explicatio_rooms[i] = 0.0
 	return true
+
+
+## The place each of the first `count` men is making for, as the lane rule reads whether he still
+## has to cross a lane (SoldierFollowSteer.lane_blockers): the place he is dealt
+## (explicatio_dealt_places), not the one a files-first hold keeps him on in his old file while he
+## waits (ExplicatioOpening.hold_unopened), since once released he crosses to the dealt one. With
+## no files-first hold, the two are the same, and the follow plan's places (_explicatio_places)
+## are read.
+func _explicatio_lane_places(count: int) -> PackedVector2Array:
+	if _explicatio_opening == ExplicatioOpening.Reading.FILES_FIRST:
+		return explicatio_dealt_places(count)
+	return _explicatio_places
 
 
 ## _refresh_explicatio_follow for the explicatio in reverse (_begin_duplicatio): every man follows
@@ -9462,7 +9484,9 @@ func countermarch(variant: int,
 		return
 	if in_close_order(formation_mode) and countermarch_crosses():
 		if close_order == CloseOrderDrill.Reading.REFUSE:
-			push_error("Unit.countermarch: %s" % CloseOrderDrill.refusal("the countermarch"))
+			var refusal: String = CloseOrderDrill.refusal("The countermarch")
+			push_error("Unit.countermarch: %s" % refusal)
+			close_order_refused.emit(refusal)
 			return
 		if _begin_opening(UnitFormation.explicatio_stand_old_file(
 				maxi(1, formation_files(soldiers)), UnitFormation.Anchor.CENTRE),

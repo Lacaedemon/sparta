@@ -664,6 +664,53 @@ func test_a_waiting_mans_touch_is_read_along_his_dealt_way() -> void:
 		"read along his held way it would not")
 
 
+## A man still waiting in his unopened file stands on his held place there, and once released
+## crosses to the place he is dealt, so the lane rule reads the dealt one (#2104,
+## Unit._explicatio_lane_places): a man of an interval coming up a lane whose line runs between
+## the two places, with the waiting man's body on his held place's side of it, finds him still to
+## cross and waits for him; read off the held place he would not. The waiting man and his two
+## places are a live drill's; the lane between them is staged.
+func test_the_lane_rule_reads_a_waiting_mans_dealt_place() -> void:
+	var u: Unit = await _stage()
+	_battle.enqueue_file_double([u.uid], 1, UnitFormation.Anchor.CENTRE, HALF_FILE, OUTWARD,
+			LENGTHEN, DuplicatioMarch.Reading.WALK, FILES_FIRST)
+	var n: int = u.soldiers
+	var r: float = u.soldier_body_radius()
+	var dealt := PackedVector2Array()
+	var held := PackedVector2Array()
+	var w: int = -1   # a waiting man whose held place is off his dealt one
+	for _t in range(DRILL_TICKS):
+		await get_tree().physics_frame
+		if not u.explicatio_drill_active():
+			break
+		if u._explicatio_waiting.size() != n:
+			continue
+		dealt = u.explicatio_dealt_places(n)
+		held = u._explicatio_places
+		for i in range(n):
+			if u._explicatio_waiting[i] == 1 and dealt[i].distance_to(held[i]) > 2.0 * r:
+				w = i
+				break
+		if w >= 0:
+			break
+	assert_gte(w, 0, "precondition: a waiting man whose held place is off his dealt one")
+	assert_eq(u._explicatio_lane_places(n)[w], dealt[w], "the lane rule is fed his dealt place")
+	var across: Vector2 = (dealt[w] - held[w]).normalized()
+	var front: Vector2 = across.orthogonal()
+	var line: Vector2 = (held[w] + dealt[w]) / 2.0   # the lane's line runs between his two places
+	var clear: float = u.explicatio_lane_clear()
+	var positions: PackedVector2Array = u._sim_soldier_pos.slice(0, n)
+	positions[w] = line - across * (clear + 1.0)   # on his held place's side, out of the lane
+	var reader: Vector2 = line + across * (clear + 1.0)   # level with him across the line
+	var other_file: int = u._sim_soldier_file[w] + 1
+	var lane := func(places: PackedVector2Array) -> PackedInt32Array:
+		return SoldierFollowSteer.lane_blockers(reader, front, line, positions,
+				PackedInt32Array([w]), u._sim_soldier_file, other_file, clear, u.rank_pitch_wu(), r,
+				places)
+	assert_eq(lane.call(dealt), PackedInt32Array([w]), "read off his dealt place, he is still to cross")
+	assert_eq(lane.call(held), PackedInt32Array(), "read off his held place he would not be")
+
+
 ## Two men facing each other are not each the man ahead of the other: a man is ahead of another
 ## only when each is behind the other by his own facing too, so they cannot wait on each other and
 ## hold the drill for ever. The man facing the front still waits on his leader.

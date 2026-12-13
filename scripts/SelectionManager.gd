@@ -605,22 +605,6 @@ func _step_close_order() -> void:
 	Sfx.play(&"order")
 
 
-## Say why the drill `what` is refused to the selected units `uids` that stand in close order,
-## when the close-order reading refuses it (CloseOrderDrill.REFUSE), as Battle and Unit refuse it:
-## `drill` 1 the explicatio, -1 the duplicatio (Unit.drill_in_close_order), 0 the countermarch
-## (only to a block whose men it would march through, Unit.countermarch_crosses). Nothing
-## otherwise.
-func _say_close_order_refusal(uids: Array, what: String, drill: int) -> void:
-	if close_order != CloseOrderDrill.Reading.REFUSE or _hud == null:
-		return
-	for uid in uids:
-		var u: Unit = _battle._unit_by_uid(int(uid))
-		if u != null and (u.drill_in_close_order(drill) if drill != 0
-				else Unit.in_close_order(u.formation_mode) and u.countermarch_crosses()):
-			_hud.flash_message(CloseOrderDrill.refusal(what))
-			return
-
-
 ## Step the duplicatio's reading, from the control bar's duplicatio button (same as Alt+N).
 func toggle_duplicatio_march() -> void:
 	_step_duplicatio_march()
@@ -1527,7 +1511,6 @@ func _issue_countermarch(variant: int) -> void:
 			uids.append(unit.uid)
 	if uids.is_empty():
 		return
-	_say_close_order_refusal(uids, "The countermarch", 0)
 	_battle.enqueue_countermarch(uids, variant, close_order)
 	Sfx.play(&"order")
 
@@ -1549,9 +1532,6 @@ func _issue_turn_explicatio(dir: int) -> void:
 			uids.append(unit.uid)
 	if uids.is_empty():
 		return
-	# The widen after the turn is refused in close order under REFUSE, as B is: said now, read off
-	# the block before its turn, which keeps its order and its standing across the turn.
-	_say_close_order_refusal(uids, "The explicatio", 1)
 	_battle.enqueue_turn_explicatio(uids, dir, close_order)
 	_refresh_hud()
 	Sfx.play(&"order")
@@ -1849,8 +1829,6 @@ func _issue_file_double(direction: int, anchor: int = UnitFormation.Anchor.CENTR
 	var uids: Array = _selected_uids()
 	if uids.is_empty():
 		return
-	_say_close_order_refusal(uids, "The explicatio" if direction > 0 else "The duplicatio",
-			signi(direction))
 	_battle.enqueue_file_double(uids, direction, anchor, explicatio_drill, explicatio_side,
 			explicatio_ground, duplicatio_march, explicatio_opening, close_order)
 	_refresh_hud()

@@ -30,6 +30,21 @@ const CLOSE_TICKS := 3000
 var _battle: Node = null
 
 
+## Stand-in for the HUD: keeps every message flashed, so a test reads what the player was told.
+class HudStub:
+	var messages: Array = []
+
+	func flash_message(text: String) -> void:
+		messages.append(text)
+
+
+## Put a HudStub in the battle's HUD slot and return it.
+func _stub_hud() -> HudStub:
+	var hud := HudStub.new()
+	_battle._hud = hud
+	return hud
+
+
 func after_each() -> void:
 	Replay.forced_seed = -1
 	if is_instance_valid(_battle):
@@ -72,10 +87,12 @@ func test_a_drill_refused_in_close_order_leaves_the_block_as_it_was() -> void:
 	assert_eq(UnitFormation.frontage(u), files, "the width stays")
 	assert_eq(u.formation_mode, Unit.FORMATION_TIGHT, "the order stays")
 	assert_false(u.explicatio_drill_active(), "no drill and no opening")
+	var hud: HudStub = _stub_hud()
 	_battle.enqueue_file_double([u.uid], 1, CENTRE, HALF_FILE, OUTWARD, LENGTHEN, WALK, TOGETHER,
 			REFUSE)
 	assert_eq(UnitFormation.frontage(u), files, "the B order is not issued")
 	assert_false(u.explicatio_drill_active(), "no drill from the B order")
+	assert_eq(hud.messages, [CloseOrderDrill.refusal("The explicatio")], "the player is told why")
 
 
 ## Open then drill, the default: the block takes open order at its old width and its men open
@@ -123,8 +140,10 @@ func test_a_same_ground_drill_from_locked_shields_opens_first() -> void:
 func test_a_countermarch_through_a_close_block_opens_first_or_is_refused() -> void:
 	var u: Unit = await _stage()
 	assert_true(u.countermarch_crosses(), "precondition: 140 men leave the rear rank short")
+	var hud: HudStub = _stub_hud()
 	u.countermarch(Unit.CountermarchVariant.CHORAL, REFUSE)
 	assert_push_error("done in open order", "the refusal is reported")
+	assert_eq(hud.messages, [CloseOrderDrill.refusal("The countermarch")], "the player is told why")
 	assert_eq(u.countermarch_variant(), -1, "no countermarch")
 	assert_eq(u.formation_mode, Unit.FORMATION_TIGHT, "the order stays")
 	u.countermarch(Unit.CountermarchVariant.CHORAL)
@@ -156,21 +175,45 @@ func test_the_panel_names_the_drill_a_block_opens_for() -> void:
 
 ## The turn-and-unfold combo's widen reads the close-order reading it was ordered with
 ## (Order.close_order, #2105): refused, said out loud, the turned block of 140 Spearmen stands on
-## its 16 files at locked shields and does no drill.
+## its 16 files at locked shields and does no drill. The player is told when the widen is refused,
+## after the turn, not when the order is given: whether the widen is the drill is read off the
+## turned block.
 func test_a_combo_widen_in_close_order_is_refused_under_refuse() -> void:
 	var u: Unit = await _stage()
+	var hud: HudStub = _stub_hud()
 	_battle.enqueue_turn_explicatio([u.uid], 1, REFUSE)
+	assert_eq(hud.messages, [], "nothing is said before the turn")
 	var waited: int = 0
 	while UnitFormation.frontage(u) == 9 and waited < TURN_TICKS:
 		await get_tree().physics_frame
 		waited += 1
 	assert_push_error("done in open order", "the refusal is reported")
+	assert_eq(hud.messages, [CloseOrderDrill.refusal("The explicatio")], "the player is told why")
 	assert_eq(UnitFormation.frontage(u), 16, "the turned block stands on its 16 files")
 	assert_eq(u.formation_mode, Unit.FORMATION_TIGHT, "the order stays")
 	assert_false(u.explicatio_drill_active(), "no drill and no opening")
 	var saved: Order = Order.from_dict(Order.new_file_double(1, HALF_FILE, OUTWARD, LENGTHEN,
 			TOGETHER, REFUSE).to_dict())
 	assert_eq(saved.close_order, REFUSE, "the reading survives a save")
+
+
+## A column of 139 men on 2 files at locked shields turns onto 70 files, and the widen from 70
+## files cannot be dealt as the drill (139 men fill 139 files, not 140), so it is no drill and
+## nothing refuses it under REFUSE: the player is told nothing, though the column stood where a
+## widen of its own 2 files would have been the drill.
+func test_a_combo_widen_that_is_not_the_drill_after_the_turn_is_not_said_refused() -> void:
+	var u: Unit = await _stage(139)
+	u.set_frontage(2)
+	for _i in range(TURN_TICKS):
+		await get_tree().physics_frame
+	assert_eq(UnitFormation.frontage(u), 2, "precondition: a column on 2 files")
+	assert_true(u.drill_in_close_order(1), "precondition: its own widen would be the drill")
+	var hud: HudStub = _stub_hud()
+	_battle.enqueue_turn_explicatio([u.uid], 1, REFUSE)
+	for _i in range(TURN_TICKS):
+		await get_tree().physics_frame
+	assert_gt(UnitFormation.frontage(u), 2, "the turn and the widen ran")
+	assert_eq(hud.messages, [], "nothing was refused, and nothing is said")
 
 
 ## By default the combo's widen opens the turned block out first, at its 16 files, and the drill

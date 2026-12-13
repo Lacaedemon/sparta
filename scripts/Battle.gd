@@ -1259,6 +1259,14 @@ func _on_unit_order_outcome(report: OrderOutcomeReport) -> void:
 	ai_report_inbox.receive(report)
 
 
+## Say on the HUD why `unit`'s drill was refused in close order (`text`, CloseOrderDrill.refusal),
+## when the player commands it. Called where the refusal is decided: Unit.close_order_refused,
+## and enqueue_file_double's own refusal.
+func _say_close_order_refusal(text: String, unit: Unit) -> void:
+	if _hud != null and is_player_commanded(unit):
+		_hud.flash_message(text)
+
+
 func _spawn_unit(d: Dictionary, team: int, facing: Vector2, pos: Vector2, unit_label: String) -> Unit:
 	var u := UnitRef.new()
 	u.uid = _next_uid
@@ -1385,6 +1393,7 @@ func _spawn_unit(d: Dictionary, team: int, facing: Vector2, pos: Vector2, unit_l
 	u.field_bounds = field   # so a skirmisher kites without backing off the map
 	u.retreat_bounds = field_with_margin   # a router may flee this far before it escapes
 	u.order_outcome_reported.connect(_on_unit_order_outcome)
+	u.close_order_refused.connect(_say_close_order_refusal.bind(u))
 	_units.add_child(u)
 	# Set after add_child() so _ready() has already established the type's base
 	# separation_radius for set_formation() to scale from, and set soldiers from
@@ -1818,6 +1827,7 @@ func _spawn_from_snapshot(ud: Dictionary) -> Unit:
 	u.facing = ud["facing"]
 	u.position = ud["position"]
 	u.order_outcome_reported.connect(_on_unit_order_outcome)
+	u.close_order_refused.connect(_say_close_order_refusal.bind(u))
 	_units.add_child(u)
 	u.apply_snapshot_dict(ud)
 	if int(ud["state"]) == UnitRef.State.ROUTING:
@@ -2742,7 +2752,9 @@ func enqueue_file_double(uids: Array, direction: int,
 				and (direction > 0 or u.explicatio_undoable())
 		var closed: bool = drilled and u.drill_in_close_order(direction)
 		if closed and close_order == CloseOrderDrill.Reading.REFUSE:
-			continue   # refused in close order (CloseOrderDrill); SelectionManager says why
+			_say_close_order_refusal(CloseOrderDrill.refusal(
+					"The explicatio" if direction > 0 else "The duplicatio"), u)
+			continue   # refused in close order (CloseOrderDrill)
 		# A block that opens out first does the drill from open order.
 		var start_mode: int = UnitRef.FORMATION_LOOSE if closed else u.formation_mode
 		var same_ground: bool = direction > 0 and drill != UnitFormation.ExplicatioDrill.NONE \
