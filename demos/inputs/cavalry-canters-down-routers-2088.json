@@ -1,5 +1,5 @@
 {
-  "_comment": "Horse in a pursuit stance canters after a routed foot block (#2088). A 20-horse cavalry (uid 0) arms Cycle charge (J) and is ordered at tick 16 onto a 36-man infantry block (uid 3) about 400 wu south, so it acquires the block while the block is still formed (a router cannot be clicked: routers leave the 'units' group). The block is staged to break with no melee of its own: a 24-man neighbour (uid 2) 130 wu west, with its under-fire morale floor lowered to 0, takes fire from 30 archers (uid 1) it cannot answer and routs at about tick 128; the rout's contagion takes the low-morale target (morale 5) down with it while the horse is still about 360 wu away, outside the 200 wu sprint window. The archers sit 290 wu from the target, beyond bow range, so no arrow touches the runners being chased. Beyond the sprint window the horse canters (6.0 m/s, 120 wu/s) after men running at their flee pace, closes, sprints the last 200 wu, and is among them by about tick 448 while they still rout. Without the canter (canter_mps 0, the old trot at 3.5 m/s, 70 wu/s) the same input lets the runners pull away and rally by about tick 488, and the horse reaches a re-formed block only at about tick 888 (state dumps, Windows, 2026-12-12). all_teams_control keeps team 1's AI from re-ordering its blocks; FLAT declared map keeps pathfinding out of the chase.",
+  "_comment": "Horse in a pursuit stance canters after a routed foot block (#2088). A 20-horse cavalry (uid 0) arms Cycle charge (J) and is ordered at tick 16 onto a 36-man infantry block (uid 3) about 400 wu south, so it acquires the block while the block is still formed (a router cannot be clicked: routers leave the 'units' group). The block is staged to break with no melee of its own: a 24-man neighbour (uid 2) 130 wu west, with its under-fire morale floor lowered to 0, takes fire from 30 archers (uid 1) it cannot answer and routs at about tick 128; the rout's contagion takes the low-morale target (morale 5) down with it while the horse is still about 360 wu away, outside the 200 wu sprint window. The archers sit 290 wu from the target, beyond bow range, so no arrow touches the runners being chased. Beyond the sprint window the horse canters (6.0 m/s, 120 wu/s) after men running at their flee pace, closes, sprints the last 200 wu, and is among them from about tick 428 to 468 while they still rout, cutting them down (36 men to 32 by tick 518). Without the canter (canter_mps 0, the old trot at 3.5 m/s, 70 wu/s) the same input lets the runners pull away and rally by about tick 488, and the horse reaches a re-formed block only at about tick 888 (state dumps, Windows, 2026-12-12). The expect entries pin that difference: uid 0 engaged inside [430, 470] holds only with the canter. all_teams_control keeps team 1's AI from re-ordering its blocks; FLAT declared map keeps pathfinding out of the chase.",
   "seed": "20882",
   "all_teams_control": true,
   "map": {
@@ -22,12 +22,14 @@
     {"tick": 10, "key": "J"},
     {"tick": 16, "rmb_click": [710, 700]}
   ],
-  "state": [8, 60, 160, 240, 320, 400, 440],
+  "state": [8, 60, 160, 240, 320, 400, 430, 440, 450, 460, 470, 500, 520],
   "expect": [
     {"tick": 8, "uid": 0, "field": "position", "value": [700.0, 300.0]},
     {"tick": 8, "uid": 3, "field": "position", "value": [710.0, 700.0]},
     {"tick": [60, 440], "uid": 0, "field": "order_mode", "value": "Cycle charge"},
     {"tick": [60, 440], "uid": 0, "field": "target_enemy_uid", "value": 3},
-    {"tick": [160, 440], "uid": 3, "field": "state", "value": "ROUTING"}
+    {"tick": [160, 440], "uid": 3, "field": "state", "value": "ROUTING"},
+    {"tick": [430, 470], "uid": 0, "field": "engaged", "value": true},
+    {"tick": [500, 520], "uid": 3, "field": "state", "value": "ROUTING"}
   ]
 }

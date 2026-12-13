@@ -77,7 +77,14 @@ sprint: 80 world-units/s (4.0 m/s).
   pursuit-stance regiment rides a routing target down at it beyond the
   sprint window: routed men run at their sprint times
   `GaitLimits.FLEE_SPEED_MULTIPLIER` (Infantry: 4.0 x 1.3 = 5.2 m/s), faster
-  than the 3.5 m/s trot, so a trot never closed on them.
+  than the 3.5 m/s trot, so a trot never closed on them. The canter
+  outruns every routed foot type, Archers (4.5 x 1.3 = 5.85 m/s) only
+  just: a stern chase after them closes at 0.15 m/s. StaminaFlow bills
+  by speed with band edges halfway between paces, and 6.0 m/s is the
+  midpoint of Cavalry's trot and charge (3.5 and 8.5 m/s), which bills
+  as a jog: a canter is sustained work, nearer a trot than a gallop.
+  A faster canter would bill as a sprint;
+  test_cavalry_rides_down_routers.gd pins the jog billing.
 
 ### Acceleration/deceleration
 

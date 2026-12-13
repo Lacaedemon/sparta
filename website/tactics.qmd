@@ -662,7 +662,8 @@ That is the trade-off behind [choosing a gait by click count](#choosing-a-gait-b
 and behind AUTO pace's default profile:
 the unthreatened walk costs nothing,
 so the men reach charge distance fresh and spend the pool only on the terminal sprint
-(or on an earlier jog if under missile fire or pursuing).
+(or on an earlier jog if under missile fire or pursuing,
+or a horse's canter after a routed enemy, billed as a jog).
 Read the pool off the selected unit's stat sheet
 (the **Stamina per man** line, mean and spread over the living men)
 to see how much of it a march has already cost.
@@ -1685,16 +1686,17 @@ Every soldier puts away the spear shaft to wield their sidearm blade and scutum 
 
 Units move at **realistic real-world speeds**, measured in metres per second, with
 **three independent paces** per type --- walk, jog, and sprint (see
-[Pace modes](#pace-modes) below) --- scaled to how much each type's panoply weighs:
+[Pace modes](#pace-modes) below) --- scaled to how much each type's panoply weighs,
+and a fourth for horse, the canter:
 
 ::: {#tbl-unit-speeds}
 
-| Type | Walk | Jog | Sprint |
-| --- | --- | --- | --- |
-| Spearmen (heaviest kit) | 1.1 m/s | 1.8 m/s | 2.8 m/s |
-| Infantry | 1.3 m/s | 2.5 m/s | 4.0 m/s |
-| Archers (lightest kit) | 1.5 m/s | 3.0 m/s | 4.5 m/s |
-| Cavalry | 1.7 m/s (walk gait) | 3.5 m/s (trot) | 8.5 m/s (hard canter) |
+| Type | Walk | Jog | Canter | Sprint |
+| --- | --- | --- | --- | --- |
+| Spearmen (heaviest kit) | 1.1 m/s | 1.8 m/s | --- | 2.8 m/s |
+| Infantry | 1.3 m/s | 2.5 m/s | --- | 4.0 m/s |
+| Archers (lightest kit) | 1.5 m/s | 3.0 m/s | --- | 4.5 m/s |
+| Cavalry | 1.7 m/s (walk gait) | 3.5 m/s (trot) | 6.0 m/s | 8.5 m/s (hard canter) |
 
 Movement paces by unit type, in metres per second.
 :::
@@ -1707,11 +1709,15 @@ fraction, since a rider's kit is a small fraction of what the horse itself carri
 Its charge pace is deliberately toned down from a true historical gallop (which would
 close distance faster than the map/camera scale reads well) toward a fast canter ---
 see `docs/SPEED_VERIFICATION.md` for the historical comparison.
-Cavalry has one more pace between the trot and the charge: a canter of 6.0 m/s, the
+Cavalry's canter, between the trot and the charge, is 6.0 m/s, the
 middle of a horse's 4.4--7.5 m/s canter range.
 Horse in a pursuit stance (chase, sweep routers, cycle charge) canters after a routed
-enemy beyond the sprint range, since men in flight run faster than their own sprint
+enemy beyond the sprint range, whether ordered onto it or picking it up itself,
+since men in flight run faster than their own sprint
 (Infantry: 5.2 m/s) and a trot would never close on them.
+The canter gains on routed infantry and spearmen, but barely on routed archers
+(5.85 m/s), the fastest men on foot: a stern chase after archers is a long one.
+It costs stamina at the jog rate.
 
 That sprint gap is a lever: cavalry cross the field and reach an exposed flank far
 sooner than infantry can re-form to face them, so commit horse decisively and time

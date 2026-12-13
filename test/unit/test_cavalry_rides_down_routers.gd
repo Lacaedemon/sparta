@@ -91,10 +91,59 @@ func _chase(trot_only: bool) -> bool:
 	return false
 
 
+## Spawn a Cavalry(24) and an Infantry(40) block `gap` wu apart on a flat field with both
+## teams under script control, the infantry facing away. Returns [battle, cav, inf].
+func _stage(gap: float) -> Array:
+	Replay.forced_seed = 12345
+	var battle: Node = load("res://scenes/Battle.tscn").instantiate()
+	battle.all_teams_control = true
+	battle.terrain = []
+	battle.scenario = [
+		{"team": 0, "type": "Cavalry", "x": 600, "y": 200, "count": 24, "facing": [0, 1]},
+		{"team": 1, "type": "Infantry", "x": 600, "y": 200 + gap, "count": 40, "facing": [0, 1]},
+	]
+	add_child_autofree(battle)
+	var cav: Unit = null
+	var inf: Unit = null
+	for u in _units(battle):
+		if u.team == 0:
+			cav = u
+		else:
+			inf = u
+	return [battle, cav, inf]
+
+
+## The cavalry's fastest regiment pace over `ticks` ticks while it stays past the sprint
+## window from `inf` (0 if it never moved there).
+func _pace_past_sprint_window(battle: Node, cav: Unit, inf: Unit, ticks: int) -> float:
+	var fastest: float = 0.0
+	var deadline: int = battle.current_tick() + ticks
+	while battle.current_tick() < deadline:
+		await get_tree().physics_frame
+		if not is_instance_valid(inf) or not is_instance_valid(cav):
+			break
+		var past: bool = cav.position.distance_to(inf.position) > Unit.SPRINT_START_DISTANCE + 20.0
+		if past:
+			fastest = maxf(fastest, cav.current_speed)
+	return fastest
+
+
 func test_loadout_gives_cavalry_a_canter_between_its_trot_and_its_charge() -> void:
 	var battle: Node = load("res://scenes/Battle.tscn").instantiate()
-	for d in battle._default_loadout():
+	var loadout: Array = battle._default_loadout()
+	for d in loadout:
 		assert_true(not d["cav"] or d.has("canter_mps"), "every cavalry entry carries a canter")
+	# The canter must outrun every foot type in flight, not only the infantry: a routed
+	# block runs at its sprint times the flee multiplier (Unit.flee_speed).
+	for horse in loadout:
+		if not horse["cav"]:
+			continue
+		for foot in loadout:
+			if foot["cav"]:
+				continue
+			var flee_mps: float = foot["sprint_mps"] * GaitLimits.FLEE_SPEED_MULTIPLIER
+			assert_gt(horse["canter_mps"], flee_mps,
+					"%s canter outruns routed %s" % [horse["name"], foot["name"]])
 	battle.scenario = [
 		{"team": 0, "type": "Cavalry", "x": 600, "y": 200, "count": 24},
 		{"team": 1, "type": "Infantry", "x": 600, "y": 500, "count": 40},
@@ -121,3 +170,68 @@ func test_cavalry_in_a_pursuit_stance_rides_down_a_unit_that_keeps_running() -> 
 func test_without_a_canter_the_trot_never_closes() -> void:
 	# The negative control: the same chase at the trot does not catch them.
 	assert_false(await _chase(true), "a trot is slower than men in flight")
+
+
+func test_a_pursuit_stance_against_a_formed_target_keeps_the_trot() -> void:
+	# The canter is for men in flight; a pursuit stance closing on a formed block from
+	# beyond the sprint window still comes on at the trot.
+	var staged: Array = _stage(600.0)
+	var battle: Node = staged[0]
+	var cav: Unit = staged[1]
+	var inf: Unit = staged[2]
+	cav.order_mode = Unit.ORDER_CYCLE_CHARGE
+	cav.target_enemy = inf
+	var fastest: float = await _pace_past_sprint_window(battle, cav, inf, 300)
+	assert_gt(fastest, cav.walk_speed, "the horse closes faster than a walk")
+	assert_lt(fastest, cav.jog_speed + 1.0, "but no faster than its trot")
+
+
+func test_an_auto_acquired_routed_quarry_draws_the_canter() -> void:
+	# The chase stance with no attack order picks its own quarry (target_enemy stays
+	# null). The pace ladder must still see that quarry is routing, so the regiment
+	# canters after it. Asserted on the ladder's own test (_target_routing), since in
+	# the chase stance each rider also runs his own man down (SoldierPursuitStep),
+	# which moves the regiment whatever its gait.
+	var staged: Array = _stage(185.0)
+	var battle: Node = staged[0]
+	var cav: Unit = staged[1]
+	var inf: Unit = staged[2]
+	inf._rout()
+	inf._shatter()
+	cav.order_mode = Unit.ORDER_CHASE
+	cav.target_enemy = null
+	var seen_routing := false
+	var deadline: int = battle.current_tick() + 60
+	while battle.current_tick() < deadline:
+		await get_tree().physics_frame
+		var auto_acquired: bool = cav.target_enemy == null
+		if auto_acquired and cav._target_routing():
+			seen_routing = true
+			break
+	assert_true(seen_routing,
+			"the pace ladder reads the auto-acquired quarry as routing, so the horse canters")
+
+
+func test_snapshot_carries_the_canter() -> void:
+	var staged: Array = _stage(600.0)
+	var cav: Unit = staged[1]
+	var canter: float = cav.canter_speed
+	var snap: Dictionary = cav.to_snapshot_dict()
+	assert_eq(snap.get("canter_speed"), canter, "the snapshot records the canter")
+	var old: Dictionary = snap.duplicate()
+	old.erase("canter_speed")
+	cav.apply_snapshot_dict(old)
+	assert_eq(cav.canter_speed, 0.0, "a snapshot from before the canter restores none")
+	cav.apply_snapshot_dict(snap)
+	assert_eq(cav.canter_speed, canter, "and a current one restores it")
+
+
+func test_the_canter_bills_stamina_as_a_jog() -> void:
+	# StaminaFlow bills by speed, with band edges halfway between paces; the canter sits
+	# on the jog/sprint midpoint, which bills as a jog (docs/SPEED_VERIFICATION.md). A
+	# faster canter would bill as a sprint: this pins the choice.
+	var staged: Array = _stage(600.0)
+	var cav: Unit = staged[1]
+	var band: int = StaminaFlow.band_for_speed(cav.canter_speed, cav.walk_speed, cav.jog_speed,
+			cav.move_speed, 0.5)
+	assert_eq(band, Unit.GAIT_JOG, "a canter drains stamina at the jog rate")

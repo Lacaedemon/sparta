@@ -95,6 +95,11 @@ var uid: int = -1
 ## cited 4.4-7.5 m/s canter range; docs/SPEED_VERIFICATION.md). 0 for a type with no canter (foot,
 ## and a bare test unit), which keeps the jog.
 @export var canter_speed: float = 0.0
+## The enemy _think is closing on this tick: the committed target_enemy, or the quarry a
+## stance auto-acquired with target_enemy still null (UnitTargeting.current_target). Cleared
+## at the top of every _think, so a tick that closes on no one leaves it null. The pace
+## ladder reads it (_target_routing) to canter only after a routed quarry.
+var _quarry: Unit = null
 # Per-gait stamina flow (StaminaFlow; docs/combat-model.md "Posture"): what every soldier's
 # stamina does per second while the regiment rests, walks, jogs, or sprints -- the
 # posture table's stamina column, read off the live pace (stamina_band). Points per
@@ -3383,6 +3388,7 @@ func _think(delta: float) -> void:
 	# unlike _under_fire further down, which only needs to be fresh for the branches that
 	# actually read it.
 	SimOps.bump(SimOps.UNIT_THINK)
+	_quarry = null
 	_refresh_enemy_contact()
 
 	_update_current_order()
@@ -3607,6 +3613,7 @@ func _think(delta: float) -> void:
 		target_enemy = enemy
 	else:
 		enemy = UnitTargeting.current_target(self, Callable(self, "fresh_pick_allowed"))
+	_quarry = enemy
 	if enemy != null:
 		var dist_sq: float = position.distance_squared_to(enemy.position)
 		# Melee contact distance: for two standing lines facing each other, the
@@ -4189,19 +4196,21 @@ func _is_move_order_in_haste() -> bool:
 
 ## The pursuit-flavored stances: each exists to close on a (possibly fleeing) enemy --
 ## CHASE rides its quarry down, SWEEP_ROUTERS runs down routers, CYCLE_CHARGE re-approaches
-## for the next momentum charge. _move_to's AUTO pace ladder canters (jogs) these toward
-## the target beyond the sprint window instead of the default stamina-conserving walk,
-## since a walk-pace stern chase never closes on a target fleeing at nearly walk pace.
+## for the next momentum charge. _move_to's AUTO pace ladder jogs these toward the target
+## beyond the sprint window instead of the default stamina-conserving walk, since a
+## walk-pace stern chase never closes on a target fleeing at nearly walk pace, and a horse
+## after a routed quarry canters (canter_speed, _target_routing).
 func _pursuit_stance() -> bool:
 	return order_mode == ORDER_CYCLE_CHARGE \
 			or order_mode == ORDER_CHASE \
 			or order_mode == ORDER_SWEEP_ROUTERS
 
 
-## Whether this regiment's target is a live regiment in flight (State.ROUTING).
+## Whether the enemy this regiment is closing on this tick is in flight (State.ROUTING):
+## the quarry _think chose (_quarry), committed or auto-acquired.
 func _target_routing() -> bool:
-	return target_enemy != null and is_instance_valid(target_enemy) \
-			and target_enemy.state == State.ROUTING
+	return _quarry != null and is_instance_valid(_quarry) \
+			and _quarry.state == State.ROUTING
 
 
 ## Leftover of unit `dir` after removing every component that would walk this
@@ -4352,6 +4361,12 @@ func _move_to(point: Vector2, delta: float, orderly: bool = false, formed_turn: 
 		pace_speed = jog_speed
 	elif position.distance_squared_to(point) <= SPRINT_START_DISTANCE_SQ:
 		pace_speed = move_speed  # sprint distance beats under-fire: charge through the kill zone at full speed
+	elif _pursuit_stance() and not orderly and canter_speed > 0.0 and _target_routing():
+		# Horse in a pursuit stance going after a routed quarry canters (canter_speed):
+		# men in flight run at their flee pace, faster than their own sprint, and riding
+		# broken foot down was the horse's work. Above the under-fire branch, whose jog
+		# would slow the pursuer, the reverse of what that branch is for.
+		pace_speed = canter_speed
 	elif _under_fire:
 		pace_speed = jog_speed
 	elif _pursuit_stance() and not orderly:
@@ -4359,10 +4374,8 @@ func _move_to(point: Vector2, delta: float, orderly: bool = false, formed_turn: 
 		# _pursuit_stance for which stances and why). An orderly march (a plain
 		# disengage move order) keeps the ordinary walk, and so does a plain no-stance
 		# attack on a fleeing target -- conserving stamina is the default; running a
-		# quarry down is what these stances opt into. Horse going after a routing target
-		# canters (canter_speed): men in flight run at their flee pace, faster than their
-		# own sprint, and riding broken foot down was the horse's work.
-		pace_speed = canter_speed if canter_speed > 0.0 and _target_routing() else jog_speed
+		# quarry down is what these stances opt into.
+		pace_speed = jog_speed
 	else:
 		pace_speed = walk_speed
 	# A rearguard detachment slows a pursuer through real contact/melee physics -- it's a
@@ -13114,6 +13127,7 @@ func to_snapshot_dict() -> Dictionary:
 		"anti_cavalry": anti_cavalry, "is_cavalry": is_cavalry, "is_ranged": is_ranged,
 		"max_soldiers": max_soldiers, "attack": attack, "defense": defense,
 		"move_speed": move_speed, "walk_speed": walk_speed, "jog_speed": jog_speed,
+		"canter_speed": canter_speed,
 		"stamina_rest_regen_per_s": stamina_rest_regen_per_s,
 		"stamina_walk_regen_per_s": stamina_walk_regen_per_s,
 		"stamina_jog_drain_per_s": stamina_jog_drain_per_s,
@@ -13373,6 +13387,8 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	move_speed = float(d["move_speed"])
 	walk_speed = float(d["walk_speed"])
 	jog_speed = float(d["jog_speed"])
+	# Optional: a snapshot from before the canter (#2088) restores with no canter.
+	canter_speed = float(d.get("canter_speed", 0.0))
 	stamina_rest_regen_per_s = float(
 			d.get("stamina_rest_regen_per_s", SoldierCombat.RHO_STAMINA))
 	stamina_walk_regen_per_s = float(
