@@ -33,7 +33,7 @@ extends RefCounted
 ## Contact changes the velocity only of men it touches, and only along the line between them. A man
 ## stops against a comrade, as against the rock (_stop_closing). Two enemies collide (_collide):
 ## their momentum carries them on together, as their masses say, and the man driven back pushes
-## back with his legs; the blow presses on both. A man touching nobody keeps the velocity his own
+## back with his legs; the blow presses on both (_part). A man touching nobody keeps the velocity his own
 ## step gave him. (A horse refusing a formed body, or a man pulling up short of an enemy of his own
 ## accord, is a choice of his, not contact, and is not modelled here.)
 ## A man lying felled is under the feet of the press, not standing in it: nobody stops short of him
@@ -334,15 +334,19 @@ static func settle(c: Crowd, delta: float) -> void:
 		hot = heat
 	_touch_sq(c, pairs, touch_sq)
 	var near_sq: float = (1.0 + 1e-4) * (1.0 + 1e-4)   # touching, give or take roundoff
-	for q in range(pairs.size() / 2):
-		var i: int = pairs[2 * q]
-		var j: int = pairs[2 * q + 1]
-		if c.pos[i].distance_squared_to(c.pos[j]) > touch_sq[q] * near_sq:   # the cheap test
-			continue
-		if c.team[i] == c.team[j]:
-			_stop_closing(c, i, j)
-		else:
-			_collide(c, i, j, delta, left)
+	# Enemies collide first, then comrades stop against each other, so a man struck from the front
+	# with a comrade at his back is read the same whichever pair the grid walk found first.
+	for comrades in [false, true]:
+		for q in range(pairs.size() / 2):
+			var i: int = pairs[2 * q]
+			var j: int = pairs[2 * q + 1]
+			if (c.team[i] == c.team[j]) != comrades \
+					or c.pos[i].distance_squared_to(c.pos[j]) > touch_sq[q] * near_sq:   # cheap test
+				continue
+			if comrades:
+				_stop_closing(c, i, j)
+			else:
+				_collide(c, i, j, left)
 	SimOps.add(SimOps.CONTACT_PAIR, checked + pairs.size())
 
 
@@ -1115,9 +1119,10 @@ static func _stop_closing(c: Crowd, i: int, j: int) -> void:
 ## over its 80 kg baseline), so a horseman driving into a footman carries him back and is slowed
 ## by him as their masses say, not stopped dead. The man driven back then pushes back with his
 ## own legs, with what his strength has left this tick (`left`, after _part), which slows them
-## both, down to a stand and no further. The impulse between their bodies is added, as a force,
-## to both men's compression. Only their speeds along the line between them change.
-static func _collide(c: Crowd, i: int, j: int, delta: float, left: PackedFloat32Array) -> void:
+## both, down to his own speed that way (a stand, for a man who was not going that way) and no
+## further. The blow's force on both is the impulse _part parted their bodies with, already in
+## their compression. Only their speeds along the line between them change.
+static func _collide(c: Crowd, i: int, j: int, left: PackedFloat32Array) -> void:
 	if c.down[i] == 1 or c.down[j] == 1:
 		return
 	var gap: Vector2 = c.pos[i] - c.pos[j]
@@ -1132,18 +1137,16 @@ static func _collide(c: Crowd, i: int, j: int, delta: float, left: PackedFloat32
 	var mi: float = maxf(c.mass[i], 0.01)
 	var mj: float = maxf(c.mass[j], 0.01)
 	var together: float = (mi * vi + mj * vj) / (mi + mj)
-	# Whoever the pair is carried away from the other: i when they go along n, j against it.
+	# Whoever the pair is carried away from the other: i when they go along n, j against it. His
+	# own speed that way (`own`) is his, not the other's doing: his legs take back only what he is
+	# carried faster than that, so a man caught from behind running is never braked by them.
 	var pressed: int = i if together > 0.0 else j
-	var push: float = minf(left[pressed], absf(together) * (mi + mj))
+	var own: float = maxf(0.0, vi if pressed == i else -vj)
+	var push: float = clampf((absf(together) - own) * (mi + mj), 0.0, left[pressed])
 	left[pressed] -= push
 	together -= signf(together) * push / (mi + mj)
 	c.vel[i] += n * (together - vi)
 	c.vel[j] += n * (together - vj)
-	# The impulse between their bodies: the momentum the man who is not pushing back with his legs
-	# took from it (the pressed man's legs push on the ground as well).
-	var impulse: float = mj * (vj - together) if pressed == i else mi * (together - vi)
-	c.compression[i] += impulse / delta
-	c.compression[j] += impulse / delta
 
 
 ## The deepest any standing man of `unit` stands inside the touching distance of another standing

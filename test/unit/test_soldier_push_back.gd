@@ -245,25 +245,43 @@ func test_a_horseman_riding_into_a_foe_carries_him_back_by_their_masses() -> voi
 	assert_between(rider.vel.x, together - legs - 1e-4, together + 1e-4,
 			"the rider goes on at the pair's shared speed, slowed only by the foe's mass and legs")
 	assert_almost_eq(foe.vel.x, rider.vel.x, 1e-4, "the foe is carried back at that speed")
-	assert_gt(c.compression[0], 0.0, "the blow presses on the rider")
+	assert_gt(c.compression[0], 0.0, "the blow presses on the rider (_part parts their bodies)")
 	assert_gt(c.compression[1], 0.0, "and on the foe")
 	assert_gte(_closest(men), TOUCH - SLACK, "and no body goes into the other")
 
 
-## Two foes of a mass running into each other at the same speed stop each other: neither is
-## carried back, and neither pushes on with any speed into the other.
-func test_foes_of_a_mass_meeting_head_on_stop_each_other() -> void:
-	var a := Man.new(Vector2(0, 0), Vector2(30, 0), false)
-	a.vel = Vector2(30, 0)
-	var b := Man.new(Vector2(TOUCH, 0), Vector2(-30, 0), false)
-	b.vel = Vector2(-30, 0)
-	b.team = 1
-	b.group = 1
-	var men := [a, b]
-	var c := _tick(men)
-	assert_almost_eq(a.vel.x, 0.0, 1e-4, "the one stands")
-	assert_almost_eq(b.vel.x, 0.0, 1e-4, "and so does the other")
-	assert_gt(c.compression[0], 0.0, "the blow presses on both")
+## Two foes running head-on into each other at 30 wu/s, one three times the other's mass: the heavier
+## drives the lighter back. Their shared speed is (1 * 30 - 3 * 30) / (1 + 3) = -15 wu/s, and the
+## lighter man's legs take back at most STRENGTH * DELTA / (1 + 3) of it.
+func test_a_heavier_foe_meeting_a_lighter_head_on_drives_him_back() -> void:
+	var light := Man.new(Vector2(0, 0), Vector2(30, 0), false)
+	light.vel = Vector2(30, 0)
+	var heavy := Man.new(Vector2(TOUCH, 0), Vector2(-30, 0), false)
+	heavy.vel = Vector2(-30, 0)
+	heavy.mass = 3.0
+	heavy.team = 1
+	heavy.group = 1
+	var men := [light, heavy]
+	_tick(men)
+	var legs: float = STRENGTH * DELTA / 4.0
+	assert_between(light.vel.x, -15.0 - 1e-4, -15.0 + legs + 1e-4,
+			"the lighter man is driven back at the pair's shared speed")
+	assert_almost_eq(heavy.vel.x, light.vel.x, 1e-4, "and the heavier goes on with him")
+
+
+## A foe running a man down from behind at a little more than his speed carries him on, but his
+## legs never brake him below the speed he was running at himself.
+func test_a_man_caught_from_behind_running_is_not_braked_by_his_own_legs() -> void:
+	var runner := Man.new(Vector2(TOUCH, 0), Vector2(10, 0), false)
+	runner.vel = Vector2(10, 0)
+	var chaser := Man.new(Vector2(0, 0), Vector2(10.2, 0), false)
+	chaser.vel = Vector2(10.2, 0)
+	chaser.team = 1
+	chaser.group = 1
+	var men := [runner, chaser]
+	_tick(men)
+	assert_gte(runner.vel.x, 10.0 - 1e-4, "he runs on at least as fast as he was running")
+	assert_lte(runner.vel.x, 10.1 + 1e-4, "and no faster than the pair's shared speed")
 
 
 # --- no overlap, whatever a man steers for -----------------------------------------------------
