@@ -300,21 +300,76 @@ func test_a_foe_struck_at_the_edge_of_his_ground_is_held_on_it() -> void:
 ## A foe a few paces inside the edge of his ground, driven at by a horseman tick after tick, is
 ## carried back, but each tick no faster than the larger of his own step's speed (his speed
 ## braked at ACCEL toward his stand) and what he can pull up from within his room to the edge of
-## his fence, braking at ACCEL (_pull_up): so the speed a blow gives him never carries him off
-## his ground in the ticks after. Before the edge capped the carry he left the 5 wu inside it at
-## 30 wu/s.
+## his ground (none once off it), braking at ACCEL (_pull_up). The rider pressing on shoves him
+## a little further each tick than his speed takes him (_part), so his own step, still braking,
+## takes him off his ground once, by no more than one tick of it; after that no blow adds to it.
+## Before the edge capped the carry he left the 5 wu inside it at 30 wu/s.
 func test_a_foe_driven_toward_the_edge_of_his_ground_is_carried_no_faster_than_he_can_stop() -> void:
 	var edge := 5.0 + TOUCH
 	var men: Array = _strike_toward_edge(TOUCH)
 	var farthest := -INF
+	var crossing := -1.0   # his own step's speed the tick he first stands off his ground
 	for t in range(120):
 		var stepped: float = men[1].vel.move_toward(Vector2.ZERO, ACCEL * DELTA).x
-		var c: SoldierPushBack.Crowd = _tick(men, [], Rect2(-200.0, -100.0, 200.0 + edge, 200.0))
-		var room: float = maxf(0.0, c.fence[1].end.x - men[1].pos.x)
-		var most: float = maxf(stepped, SoldierPushBack._pull_up(ACCEL, DELTA, room))
-		assert_lte(men[1].vel.x, most + 1e-4, "tick %d: carried no faster than he can stop" % t)
+		_tick(men, [], Rect2(-200.0, -100.0, 200.0 + edge, 200.0))
+		var room: float = edge - men[1].pos.x
+		var stop: float = SoldierPushBack._pull_up(ACCEL, DELTA, room) if room >= 0.0 else 0.0
+		assert_lte(men[1].vel.x, maxf(stepped, stop) + 1e-4,
+				"tick %d: carried no faster than he can stop" % t)
+		if men[1].pos.x > edge and crossing < 0.0:
+			crossing = stepped
 		farthest = maxf(farthest, men[1].pos.x)
 	assert_gt(farthest, TOUCH + 1.0, "he is carried back")
+	assert_lte(farthest, edge + maxf(crossing, 0.0) * DELTA + SLACK,
+			"and goes off his ground no further than his own step takes him the tick he crosses")
+
+
+## A foe struck by a second foe after a first already carries him, the same tick: his legs and
+## the edge read his speed as his own step left it (a stand), not as the first blow left it. He
+## stands on the edge of his ground, which runs along x = 0; the first foe drives him along the
+## edge (+y, room enough), the second at him from 30 degrees below +x, partly off the edge.
+## One collision pass, in which the grid walks the first foe's pair before the second's (fixed
+## positions, so a fixed order): the second blow, which leads off his ground with no room, carries
+## him along its line no faster than _pull_up(ACCEL, DELTA, 0) = ACCEL * DELTA = 0.5 wu/s. Read
+## as the first blow left him (about 15 wu/s along the edge, less what his legs took back), his
+## speed along the second line would floor its carry at about 7 wu/s (15 * sin 30, less the legs).
+## (Later passes let the first foe, pressing on along the edge, raise that speed again: that is
+## his blow, along a line with room.)
+func test_a_foe_struck_twice_resists_the_second_blow_from_his_own_stand() -> void:
+	SoldierPushBack.iterations = 1
+	var way := Vector2(cos(PI / 6.0), sin(PI / 6.0))
+	var man := Man.new(Vector2.ZERO)
+	# Each foe comes just to touching him in his step, so parting moves nobody.
+	var along := Man.new(Vector2(0, -TOUCH - 30.0 * DELTA), Vector2(0, 30), false)
+	along.vel = Vector2(0, 30)
+	along.team = 1
+	along.group = 1
+	var across := Man.new(-way * (TOUCH + 30.0 * DELTA), way * 30.0, false)
+	across.vel = way * 30.0
+	across.team = 1
+	across.group = 1
+	var men := [man, along, across]
+	_tick(men, [], Rect2(-200.0, -200.0, 200.0, 400.0))
+	assert_lte(man.vel.dot(way), ACCEL * DELTA + 1e-3,
+			"the second blow carries him no faster than he can stop")
+
+
+## The work census counts each walk over the pairs once per pair. Two foes standing just touching
+## (one pair): parting walks it once and stops, as nothing overlaps; the velocity stage walks it
+## to find it touching, once for the enemy collisions (no change, so no second pass), and once for
+## the comrades: 1 + 3 = 4.
+func test_the_census_counts_each_walk_once_per_pair() -> void:
+	var a := Man.new(Vector2.ZERO)
+	var b := Man.new(Vector2(TOUCH, 0))
+	b.team = 1
+	b.group = 1
+	SimOps.enabled = true
+	SimOps.reset()
+	_tick([a, b])
+	var counted: int = SimOps.peek(SimOps.CONTACT_PAIR)
+	SimOps.enabled = false
+	SimOps.reset()
+	assert_eq(counted, 4)
 
 
 ## A man running for the edge of his ground himself, touched from behind by a foe running a

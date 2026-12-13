@@ -1186,16 +1186,18 @@ static func _collide(c: Crowd, i: int, j: int, left: PackedFloat32Array, before:
 
 
 ## The fastest man `m` of `c` may be carried along `way` (a unit vector) and still pull up short of
-## the edge of his ground (his `fence`, _lay_fence) by his own legs: the speed he can shed within his
-## room to that edge (_pull_up), braking as his own steps shed speed (Crowd.group_shed). So the
-## speed a blow leaves him with never takes him past the edge. INF for a man with no ground to keep
-## to.
+## the edge of his ground (Crowd.group_ground, not his fence, which grows to take in his own moves)
+## by his own legs: the speed he can shed within his room to that edge (_pull_up), braking as his
+## own steps shed speed (Crowd.group_shed); none for a man already off his ground that way. So a
+## blow gives him no speed he cannot shed short of the edge, braking straight; a man whose step
+## turns him aside sheds less that way and goes on at his own speed, as he would untouched. INF
+## for a man with no ground to keep to.
 static func _carry_cap(c: Crowd, m: int, way: Vector2, delta: float) -> float:
-	var f: Rect2 = c.fence[m] if m < c.fence.size() else Rect2()
+	var f: Rect2 = c.group_ground[c.group[m]]
 	if not f.has_area() or way == Vector2.ZERO:
 		return INF
 	var p: Vector2 = c.pos[m]
-	var room: float = INF   # how far he goes along `way` before he crosses the fence
+	var room: float = INF   # how far he goes along `way` before he crosses the edge of his ground
 	if way.x > 0.0:
 		room = minf(room, (f.end.x - p.x) / way.x)
 	elif way.x < 0.0:
@@ -1204,10 +1206,12 @@ static func _carry_cap(c: Crowd, m: int, way: Vector2, delta: float) -> float:
 		room = minf(room, (f.end.y - p.y) / way.y)
 	elif way.y < 0.0:
 		room = minf(room, (f.position.y - p.y) / way.y)
+	if room < 0.0:
+		return 0.0   # off his ground already: no blow carries him further off it
 	var shed: float = c.group_shed[c.group[m]]
 	if not is_finite(shed):   # not given: his legs, which push with his strength
 		shed = c.strength[m] / maxf(c.mass[m], 0.01)
-	return _pull_up(shed, delta, maxf(0.0, room))
+	return _pull_up(shed, delta, room)
 
 
 ## The deepest any standing man of `unit` stands inside the touching distance of another standing
