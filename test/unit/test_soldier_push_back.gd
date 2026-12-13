@@ -231,10 +231,10 @@ func test_a_man_passes_at_his_pace_between_two_comrades_a_body_either_side_of_hi
 		closest = minf(closest, minf(walker.pos.distance_to(left.pos), walker.pos.distance_to(right.pos)))
 	assert_gt(walker.pos.x, at.x + 30.0 + TOUCH, "he is through")
 	assert_almost_eq(slowest, PACE, 1e-3, "at his pace all the way, never braking or halted")
-	# Bodies are stored as 32-bit floats: each coordinate rounds by up to half an ulp at |at|, so
-	# the distance read between two bodies is off by up to two of those half-ulps per axis.
-	var ulp: float = at.length() * pow(2.0, -23)
-	assert_gte(closest, TOUCH - hair - 2.0 * ulp,
+	# Bodies are stored as 32-bit floats. The walker's y (300) is exact; the left man's placed y
+	# rounds by up to half an ulp of it, which is all the lane can lose.
+	var half_ulp: float = 0.5 * pow(2.0, floorf(log(absf(left.pos.y)) / log(2.0)) - 23.0)
+	assert_gte(closest, TOUCH - hair - half_ulp,
 			"and no nearer either than the lane they leave him")
 	assert_eq(left.pos, at + Vector2(30, -TOUCH + hair), "nobody was pushed")
 	assert_eq(right.pos, at + Vector2(30, TOUCH), "nobody was pushed")
