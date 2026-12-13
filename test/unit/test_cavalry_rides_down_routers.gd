@@ -190,13 +190,14 @@ func test_a_pursuit_stance_against_a_formed_target_keeps_the_trot() -> void:
 ## window, with the cavalry's detection range lengthened to 400 wu so it picks the quarry
 ## itself (target_enemy stays null). Returns the regiment's fastest speed over 240 ticks
 ## while the gap stays past the window, and whether the ladder ever read the quarry as routing.
-func _auto_acquired_chase(canter: float) -> Dictionary:
+func _auto_acquired_chase(trot_only: bool) -> Dictionary:
 	var staged: Array = _stage(300.0)
 	var battle: Node = staged[0]
 	var cav: Unit = staged[1]
 	var inf: Unit = staged[2]
 	cav.detection_range = 400.0
-	cav.canter_speed = canter
+	if trot_only:
+		cav.canter_speed = 0.0
 	inf._rout()
 	inf._shatter()
 	cav.order_mode = Unit.ORDER_CHASE
@@ -213,7 +214,7 @@ func _auto_acquired_chase(canter: float) -> Dictionary:
 		if cav.target_enemy == null:
 			seen_routing = seen_routing or cav._target_routing()
 			fastest = maxf(fastest, cav.current_speed)
-	return {"routing": seen_routing, "fastest": fastest}
+	return {"routing": seen_routing, "fastest": fastest, "jog": cav.jog_speed}
 
 
 func test_an_auto_acquired_routed_quarry_draws_the_canter() -> void:
@@ -221,12 +222,14 @@ func test_an_auto_acquired_routed_quarry_draws_the_canter() -> void:
 	# the canter rather than the trot. In the chase stance each rider also runs his own man
 	# down (SoldierPursuitStep), which moves the regiment whatever its gait, so the speed
 	# is checked against the same chase with the canter taken away.
-	var with_canter: Dictionary = await _auto_acquired_chase(6.0 * 20.0)
+	var with_canter: Dictionary = await _auto_acquired_chase(false)
 	assert_true(with_canter["routing"], "the ladder reads the auto-acquired quarry as routing")
-	var cav_jog: float = 3.5 * 20.0
-	assert_gt(with_canter["fastest"], cav_jog + 1.0, "and the horse comes on faster than its trot")
-	var trot_only: Dictionary = await _auto_acquired_chase(0.0)
-	assert_lt(trot_only["fastest"], cav_jog + 1.0, "which the same chase with no canter does not")
+	var trot: float = with_canter["jog"]
+	assert_gt(with_canter["fastest"], trot + Unit.ARRIVE_SPEED_EPSILON,
+			"and the horse comes on faster than its trot")
+	var trot_only: Dictionary = await _auto_acquired_chase(true)
+	assert_lt(trot_only["fastest"], trot + Unit.ARRIVE_SPEED_EPSILON,
+			"which the same chase with no canter does not")
 
 
 func test_snapshot_carries_the_canter() -> void:

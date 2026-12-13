@@ -1715,9 +1715,9 @@ Horse in a pursuit stance (chase, sweep routers, cycle charge) canters after a r
 enemy beyond the sprint range
 (an enemy the unit holds as its target, ordered onto or committed on sight by a router sweep,
 keeps the canter as it runs on past that range;
-an enemy a chasing or AI-driven cycle-charging unit picks out for itself is first seen
-inside its 190-unit detection range, which is inside the 200-unit sprint window,
-so it draws the canter only for a unit whose detection range is longer than that),
+an enemy a chasing or AI-driven cycle-charging regiment picks out for itself is first seen
+inside its 9.5 m detection range, which is inside the 10 m sprint window,
+so it draws the canter only for a regiment whose detection range is longer than that),
 since men in flight run faster than their own sprint
 (Infantry: 5.2 m/s) and a trot would never close on them.
 The canter gains on routed infantry and spearmen, but barely on routed archers
@@ -2282,7 +2282,7 @@ into different tools:
   grinding in a static melee where the charge bonus is already spent. The charge
   bonus scales with closing speed, so each fresh run lands hard --- but don't cycle
   into braced spears, where a fast charge backfires. The retire leg rides at a trot
-  and brakes onto the standoff before wheeling about, and the run back in canters
+  and brakes onto the standoff before wheeling about, and the run back in trots
   until the final sprint (@fig-cycle-charge-flee). The same loop also keeps after
   a target that breaks and flees, instead of strolling off behind it and never
   re-engaging.
@@ -2314,8 +2314,9 @@ into different tools:
 - **Chase** (<kbd>\\</kbd>) --- relentless pursuit: the unit overrides the normal
   disengage exit a plain move order (or losing steady contact) otherwise gives
   it, so it keeps closing on and re-engaging the same fleeing or repositioning
-  enemy instead of breaking off. It also presses the approach at a canter beyond
-  the sprint window (a plain attack conserves stamina at a walk out there), so
+  enemy instead of breaking off. It also presses the approach at a trot beyond
+  the sprint window (a plain attack conserves stamina at a walk out there), and
+  horse canters once the quarry is routing, so
   "relentless" means it actually closes, not just that it never gives up. Use it
   to run down a routing foe rather than let it escape to rally and rejoin the
   fight later (@fig-chase-canter).
@@ -2417,7 +2418,7 @@ impact, while the unbraced line visibly presses forward into the melee.
 ```
 
 A cycle-charge caracole: the horse lands its impact, peels back to a trot,
-brakes onto the standoff, wheels about, and canters in for another run.
+brakes onto the standoff, wheels about, and trots in for another run.
 Opening melee is per-soldier, so the first blow no longer deletes a 70-man
 line; the loop still peels and returns. The same loop keeps after a target
 that actually breaks and flees.
@@ -2435,7 +2436,7 @@ that actually breaks and flees.
 ```
 
 Stern-chase pacing: two identical cavalry pursue the same withdrawing infantry
-from beyond the sprint window. The Chase-armed unit presses at a canter and runs
+from beyond the sprint window. The Chase-armed unit presses at a trot and runs
 the quarry down; the plain attack order keeps the stamina-conserving walk and
 barely gains on a quarry walking away at nearly its own pace.
 :::
