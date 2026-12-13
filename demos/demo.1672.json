@@ -1,6 +1,6 @@
 {
   "input": "demos/inputs/crush-against-rock-1672.json",
-  "caption": "Crush damage (#1672), live-battle control: a deep block drives a small one against a rock wall. A man is harmed only while the load on his own chest passes what a man pushing back bears (800 N, Hopkins et al. 1993); in this ordinary press the load stays under it but for single-tick shoves, so blows still do the killing and the casualties match the same script run without crush damage. Sustained crush deaths are covered by the unit tests.",
+  "caption": "Crush damage (#1672), live-battle control: a deep block drives a small one against a rock wall. A man is harmed only while the force the press passes down to his chest is above what a man pushing back bears (800 N, Hopkins et al. 1993). Here the pinned men carry about 2200 N for a few seconds at a time, but their block routs long before that could kill, so blows still do the killing and the casualties match the same script run without crush damage. Pinned men dying at the cited times are covered by the unit tests.",
   "fixed_fps": 30,
   "max_frames": 450,
   "fps": 15,
