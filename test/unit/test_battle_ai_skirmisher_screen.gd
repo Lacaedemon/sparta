@@ -78,7 +78,7 @@ const LINE_HALF_GAP: float = 360.0
 ## Team 0's two heavy blocks stand 100 wu either side of the interval, so the screen out on
 ## its contest line comes within the withdraw trigger of them. A default 120-man Infantry
 ## block is 126 wu each side of its centre and two of them would stand in each other there;
-## 60 men make 21 files, 90 wu each side (UnitFormation.half_width_for_soldiers), which leaves
+## 60 men make 11 files, 90 wu each side (UnitFormation.half_width_for_soldiers), which leaves
 ## daylight between the two blocks' end files.
 const ENEMY_HALF_GAP: float = 100.0
 const ENEMY_COUNT: int = 60
