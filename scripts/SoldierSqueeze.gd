@@ -7,8 +7,9 @@ extends RefCounted
 ## A man driving puts his legs into the push; a man not driving holds against it with them. So a
 ## man passes what he drives with and what presses him, less his strength if he is not driving,
 ## across his links (SoldierSqueezeLinks) in their shares, but never back to a man along the
-## force that man passed him. What he passes to nobody he bears: on his legs, or on the rock as far as it drives him into it. A contact presses on both
-## its men with the larger force passed across it. So a file of k men driven into a man against
+## force that man passed him. What he passes to nobody he bears: on his legs, or on the rock as
+## far as it drives him into it. A contact presses on both its men with the larger force passed
+## across it. So a file of k men driven into a man against
 ## rock presses him with k men's push and the rock pushes back with that less his own; two such
 ## files pressing him from both sides press him with both. The edge of a man's ground is not a body
 ## and bears nothing; a felled man is in no body contact, but the rock still holds him. Men are
