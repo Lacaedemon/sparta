@@ -702,6 +702,7 @@ func test_a_leg_promoted_as_the_foe_dies_marches_without_the_pull_backs_trot() -
 	var ours := _pulling_back()
 	ours.append_order(Order.new_move(AT + Vector2(0, -400), Unit.ORDER_CYCLE_CHARGE))
 	var foe: Unit = ours.target_enemy
+	assert_true(ours._cycle_recharging, "precondition: the pull-back is under way")
 	foe.free()   # as the death's queue_free lands between ticks
 	ours._current_speed = ours.jog_speed
 	ours._physics_process(1.0 / 60.0)
