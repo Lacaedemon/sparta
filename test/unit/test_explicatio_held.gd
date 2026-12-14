@@ -489,13 +489,12 @@ func test_the_demo_waiting_count_reads_the_drill_as_it_stands() -> void:
 	var early: int = DemoState.explicatio_waiting(u)
 	assert_gt(early, 0, "precondition: men wait")
 	var snap: Dictionary = u.to_snapshot_dict()
-	var kept: int = early
 	for _i in range(360):
 		await get_tree().physics_frame
 	var later: int = DemoState.explicatio_waiting(u)
 	assert_lt(later, early, "precondition: fewer men wait 360 ticks on (%d, %d)" % [early, later])
 	u.apply_snapshot_dict(snap)
-	assert_eq(DemoState.explicatio_waiting(u), kept, "restored: the men the snapshot kept wait")
+	assert_eq(DemoState.explicatio_waiting(u), early, "restored: the men the snapshot kept wait")
 	var victim: int = u._explicatio_waited.find(1)
 	assert_gte(victim, 0, "precondition: a man waits")
 	u._sim_soldier_hp[victim] = 0.0
@@ -518,7 +517,7 @@ func _drill_state(u: Unit) -> Array:
 ## Reading the demo's waiting count writes nothing: between two battle ticks, after a restore
 ## and after a casualty (each leaving the plan unread for the next tick), the unit's plan caches
 ## and its guide stand as they were. This covers this one reader, not a whole dump.
-func test_a_dump_reading_the_waiting_count_writes_nothing() -> void:
+func test_reading_the_demo_waiting_count_writes_nothing() -> void:
 	var u: Unit = await _rock_files_first()
 	await get_tree().physics_frame
 	var before: Array = _drill_state(u)
