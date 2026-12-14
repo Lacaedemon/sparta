@@ -34,6 +34,7 @@ const EXCLUDED := {
 	"_formation_slots_call_count": COUNTER,
 	"_combat_wheel_tick": "saved as combat_wheel_ticks_ago and rebased onto the clock on restore, since the physics frame counter does not rewind on a replay seek",
 	"_facing_turn_step": "this tick's heading pivot, cleared at the top of every tick and read only later in the same tick (_hold_pivot_for_resquare, _advance_grid_lag), so no snapshot taken between ticks needs it",
+	"_cycle_charge_ran": "whether the cycle charge ran this tick: cleared before every _think and set by _cycle_charge_tick, and read only later in the same tick (the forget after _think, the pull-back's trot in _move_to), so a snapshot taken between ticks needs none",
 	"_quarry": "this tick's enemy _think picked: cleared at the top of every _think and set where _think chooses its enemy, and read only by the pace ladder (_target_routing, reached through _move_to from inside _think), so no read ever sees a value from an earlier tick and a snapshot taken between ticks needs none",
 	"_relief_reverse_scan_count": COUNTER,
 	"_adjacent_engaged_cache": CACHE,
