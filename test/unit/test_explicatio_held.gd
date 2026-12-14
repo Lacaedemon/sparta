@@ -514,15 +514,21 @@ func _drill_state(u: Unit) -> Array:
 			u._explicatio_stand_point]
 
 
-## Reading the demo's waiting count writes nothing: between two battle ticks, after a restore
-## and after a casualty (each leaving the plan unread for the next tick), the unit's plan caches
-## and its guide stand as they were. This covers this one reader, not a whole dump.
+## Reading the demo's waiting count writes nothing: on a frame with no battle tick (the plan
+## last read a frame before), after a restore and after a casualty (each leaving the plan unread
+## for the next tick), the unit's plan caches and its guide stand as they were. The battle's
+## soldier tick is disconnected and its processing held, so a frame passes with no tick, as when
+## paused. This covers this one reader, not a whole dump.
 func test_reading_the_demo_waiting_count_writes_nothing() -> void:
 	var u: Unit = await _rock_files_first()
+	_battle.set_physics_process(false)
+	get_tree().physics_frame.disconnect(_battle._on_soldier_tick)
 	await get_tree().physics_frame
+	assert_lt(u._explicatio_follow_frame, Engine.get_physics_frames(),
+			"precondition: a frame with no tick, the plan unread on it")
 	var before: Array = _drill_state(u)
 	assert_gt(DemoState.explicatio_waiting(u), 0, "precondition: men wait")
-	assert_eq(_drill_state(u), before, "between ticks: the read left the drill state as it was")
+	assert_eq(_drill_state(u), before, "with no tick: the read left the drill state as it was")
 	u.apply_snapshot_dict(u.to_snapshot_dict())
 	before = _drill_state(u)
 	DemoState.explicatio_waiting(u)
@@ -532,3 +538,5 @@ func test_reading_the_demo_waiting_count_writes_nothing() -> void:
 	before = _drill_state(u)
 	DemoState.explicatio_waiting(u)
 	assert_eq(_drill_state(u), before, "after a casualty: the read left the drill state as it was")
+	get_tree().physics_frame.connect(_battle._on_soldier_tick)
+	_battle.set_physics_process(true)

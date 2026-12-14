@@ -203,8 +203,9 @@ When the files open, against when the men step into the intervals (`ExplicatioOp
   or a man of another file touching him in his way, of whom he reads only the body: that man stands there at rest, or pressed by another body (the rock face alone does not count) and not drawing away from him,
   and is gone from his own ground or against the rock, unless his body is pressed into the held man's, when his ground does not matter.
   A man of an interval file whose lane a man of another file stands in, read the same way, is held there as by a man touching him.
-  Held by a man in his way or in his lane, or as the file's leader, but still shoved about, a man settles only once his body is behind the body of the man he dresses on, so the man behind him does not walk on past him.
-  Rock and another regiment hold a man however little he has moved, so a file leader held from the first tick still lets his file go;
+  Held by a man in his way or in his lane, or as the file's leader, but still shoved about, a man who dresses on the man ahead of him in his file settles only once his body is behind that man's body, so the man behind him does not walk on past him.
+  A file's leader, or a column's leader, dresses level with the man beside him, with nobody of his file ahead of him, so he settles where he is held, level with that man or a little ahead of him.
+  Rock and another regiment hold a man however little he has moved, and he settles where they hold him, with no such check, so a file leader held from the first tick still lets his file go;
   a man still waiting in his unopened file settles nothing, since the file holds him, whatever else stops him there.
   A man trailing at a rank pitch already stands on his place by the deal, so sight alone cannot tell him from a man settled there;
   the word passes back along the file a man at a time, each man hearing it from the man he dresses on by the deal.
@@ -306,8 +307,9 @@ Nobody walks to a slot laid out from the unit's centre: each man follows a man h
   so he counts as stopped when he is pressed and gets no nearer his place, and settles as a man at rest does;
   a man of an interval file whose lane men of other files stand in is held there as by a man touching him.
   Of the man in his way he reads only the body: that man stands there at rest, or pressed and not drawing away from him.
-  Held so but still shoved about, a man settles only once his body is behind the body of the man he dresses on,
+  Held so but still shoved about, a man who dresses on the man ahead of him in his file settles only once his body is behind that man's body,
   so the man behind him does not walk on past him;
+  a file's or a column's leader, who dresses level with the man beside him, and a man the rock or another regiment holds settle where they are held;
   and a man waiting in his file keeps his rank pitch behind the man ahead of him but is not carried past his own place's rank,
   so once he goes he does not come back through the men behind him.
   So next to rock or another regiment every file still goes (the sim's own modelling).

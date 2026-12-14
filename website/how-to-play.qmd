@@ -1414,7 +1414,8 @@ Choosing the explicatio from the keyboard: <kbd>Alt+B</kbd> steps the drill to t
   The word passing back a man at a time is the game's inference.
   A man told to go goes for good, and a man held where he stands, by rock, another regiment, or men standing in his way or in the lane he comes up, counts as settled though they shove him about,
   so next to rock or another regiment every file still goes (also the game's own reading).
-  A man shoved about like that settles only once he stands behind the man ahead of him in his file,
+  A man shoved about by men in his way or in his lane settles only once he stands behind the man ahead of him in his file;
+  a file's or a column's leader, with nobody of his file ahead of him, and a man held by rock or another regiment settle where they are held,
   and a man waiting in his file is never carried past his own place,
   so no man walks back or on through his own file.
   The sources do not say whether the files open before or as the men step in when a drill does both at once;
