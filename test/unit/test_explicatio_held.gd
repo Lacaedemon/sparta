@@ -202,6 +202,44 @@ func test_a_leader_held_level_with_the_man_beside_him_settles() -> void:
 	assert_eq(_held_beside(-0.2, Vector2(0, 9)), 1, "dressing in his file, behind that man: yes")
 
 
+## The same through the drill's own hold (ExplicatioOpening.hold_unopened), which must hand men
+## the deal's offsets: in two old files the leader of a file that stays, not standing, dresses
+## level with the man beside him. Held short (blocked), jostled off rest, his body level with
+## that man's or 0.2 wu ahead of it, while every other man stands at rest on his place.
+func test_the_hold_settles_a_leader_held_level_with_the_man_beside_him() -> void:
+	var f: Dictionary = _two_old_files()
+	var plan: Dictionary = f["plan"]
+	var leaders: PackedInt32Array = plan["leaders"]
+	var offsets: PackedVector2Array = plan["offsets"]
+	var files: PackedInt32Array = f["files"]
+	var ranks: PackedInt32Array = f["ranks"]
+	var h: int = -1
+	for i in range(files.size()):
+		if ranks[i] == 0 and UnitFormation.explicatio_file_stays(files[i], 0, false) \
+				and leaders[i] >= 0 and is_zero_approx(offsets[i].y):
+			h = i
+	assert_gte(h, 0, "precondition: a leader of a file that stays dresses beside a man")
+	if h < 0:
+		return
+	for ahead in [0.0, 0.2]:
+		var bodies: PackedVector2Array = (f["bodies"] as PackedVector2Array).duplicate()
+		bodies[h] = Vector2(bodies[h].x, bodies[leaders[h]].y + ahead)
+		var seen: Dictionary = _seen([])
+		var ones: PackedByteArray = seen["at_rest"]
+		var rest: PackedByteArray = ones.duplicate()
+		rest[h] = 0
+		var blocked: PackedByteArray = (seen["blocked"] as PackedByteArray).duplicate()
+		blocked[h] = 1
+		var placed: PackedByteArray = ones.duplicate()
+		placed[h] = 0
+		seen.merge({"at_rest": rest, "stopped": ones, "blocked": blocked, "placed": placed}, true)
+		var held: Dictionary = ExplicatioOpening.hold_unopened(plan.duplicate(true), files, ranks,
+				bodies, f["facings"], 0, false, PackedByteArray([1, 1, 1, 1, 1, 1, 1, 1]), seen,
+				PackedByteArray(), 9.0, 9.0)
+		assert_eq((held["word_passed"] as PackedByteArray)[h], 1,
+				"man %d, %.1f wu ahead of the man beside him: he settles" % [h, ahead])
+
+
 # --- The word, heard for good ------------------------------------------------------
 
 
@@ -439,12 +477,16 @@ func test_the_demo_waiting_count_reads_the_drill_as_it_stands() -> void:
 		await get_tree().physics_frame
 	var early: int = DemoState.explicatio_waiting(u)
 	var snap: Dictionary = u.to_snapshot_dict()
+	u._explicatio_follow_frame = -1
+	var at_snap: int = DemoState.explicatio_waiting(u)   # the plan read afresh from the snapshot
+	assert_eq(at_snap, early, "precondition: the snapshot taken, a fresh read counts alike")
 	for _i in range(360):
 		await get_tree().physics_frame
 	var later: int = DemoState.explicatio_waiting(u)
 	assert_lt(later, early, "precondition: fewer men wait 360 ticks on (%d, %d)" % [early, later])
 	u.apply_snapshot_dict(snap)
-	assert_eq(DemoState.explicatio_waiting(u), early, "restored: the snapshot's men wait")
+	assert_eq(DemoState.explicatio_waiting(u), at_snap,
+			"restored: as many wait as a fresh read counted when the snapshot was taken")
 	var victim: int = u._explicatio_waiting.find(1)
 	assert_gte(victim, 0, "precondition: a man waits")
 	u._sim_soldier_hp[victim] = 0.0
