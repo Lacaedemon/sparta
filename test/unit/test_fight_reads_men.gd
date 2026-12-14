@@ -407,8 +407,8 @@ func test_clear_of_both_with_a_way_straight_at_the_new_foe() -> void:
 
 
 func test_clear_of_both_with_both_men_on_one_ray_turns_to_the_side_the_way_leans() -> void:
-	# The two men stand on one bearing, so neither separates the sides: the way turns square to it
-	# on the side it leans to (45 degrees), whatever the rounding of the part it takes out.
+	# The two men stand on exactly one bearing (the same vector), so neither separates the sides:
+	# the way turns square to it on the side it leans to (45 degrees), not 135.
 	var to_b: Vector2 = Vector2(1, 3).normalized()
 	var way: Vector2 = (to_b * 0.7 - to_b.orthogonal() * 0.7).normalized()
 	var got: Vector2 = Unit.clear_of_both(way, to_b, to_b)

@@ -4285,9 +4285,10 @@ func _cycle_back_clear_of(enemy: Unit, last_uid: int) -> Vector2:
 ## none), for a `way` that leads along `to_b`, as the caller has found it does: `way` with its part
 ## along `to_b` taken out, so square to `to_b`; and when that still leads along `to_a`, the nearer
 ## to `way` of the two ways square to one bearing and leading away from the other (`off_b` or
-## `off_a`). Two bearings on one line, the same way or opposite, leave only the ways square to
-## both, and the one taken is on the side `way` leans to: neither bearing separates the sides, so
-## the choice does not ride on the rounding of the part taken out. A `way` pointing
+## `off_a`). Two bearings exactly on one line (each side's lead on the other bearing exactly 0,
+## as when both are the same vector or exact opposites) leave only the ways square to both, and
+## the one taken is on the side `way` leans to. Bearings off one line by a rounding error still
+## take the side that error picks. A `way` pointing
 ## straight along `to_b` turns square to it, away from `to_a`, else to `to_b`'s left
 ## (Vector2.orthogonal). With no `to_b`, `to_a` takes its place: `way` is kept, normalized, unless
 ## it leads along `to_a`, and is then turned square to it. Returns a unit vector, except ZERO for a
