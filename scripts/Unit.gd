@@ -1924,9 +1924,11 @@ var _separation_velocity: Vector2 = Vector2.ZERO
 # Cycle-charge phase: true while the unit is peeling back to its standoff after a
 # charge, false while it's driving in for the next charge. Flipped by
 # _cycle_charge_tick — set on the contact strike, cleared once the unit has opened
-# to CYCLE_CHARGE_STANDOFF. Lives, with _cycle_back and _cycle_foe_uid, only while the cycle
-# charge applies to the unit: _think forgets all three on a tick it finds no foe for the loop to
-# run against (see the cycle-charge gate there).
+# to CYCLE_CHARGE_STANDOFF. Lives, with _cycle_back and _cycle_foe_uid, while the cycle charge
+# runs and through a tick that holds the unit before it runs (an order's response beat, a reform
+# hold, an order's turn or wheel, a support tick); _think forgets all three on a tick that runs
+# with the loop not applying, and on any tick, held or not, that finds the foe it pulls back from
+# dead or gone. A drill and the other new orders forget them too (_forget_cycle_charge).
 var _cycle_recharging: bool = false
 # The way the riders came in: the reverse of their own run, noted each tick they close on the foe's
 # men out of contact (_cycle_charge_tick), the line of the pull-back the strike starts, for a pair
@@ -3467,6 +3469,11 @@ func _think(delta: float) -> void:
 	_refresh_enemy_contact()
 
 	_update_current_order()
+	# A cycle charge's pull-back is from the men of the foe struck: with him dead or gone it is
+	# over, on every tick, before any hold below can keep it for a foe met later. A pull-back with
+	# no foe taken yet (-1, as an older snapshot leaves it) is left for the loop to adopt its foe.
+	if _cycle_recharging and _cycle_foe_uid != -1 and _live_foe_by_uid(_cycle_foe_uid) == null:
+		_forget_cycle_charge()
 	# Order-response delay: tick down on every frame. Non-fighting units are frozen
 	# until the timer expires; fighting units are not gated — they keep executing
 	# _think() normally, so a disengage or retarget order issued mid-combat takes
@@ -3695,8 +3702,9 @@ func _think(delta: float) -> void:
 	# with the loop not applying (no foe, another stance, a ranged unit, a march off the foe) the
 	# pull-back, its way back and the foe held are forgotten, before anything below moves the unit,
 	# so nothing of them carries to a later foe or order. A tick that returns before reaching it (an
-	# order's response beat or reform hold, a drill turn or wheel, a support tick) holds the loop as
-	# it stands, as it holds the rest of the unit.
+	# order's response beat or reform hold, an order's turn or wheel, a support tick) holds the loop
+	# as it stands, as it holds the rest of the unit, save a pull-back from a foe now dead or gone,
+	# which the top of _think ends first.
 	var cycle_charging: bool = enemy != null and not is_ranged \
 			and order_mode == ORDER_CYCLE_CHARGE and (target_enemy != null or not has_move_target)
 	if not cycle_charging:
@@ -4219,9 +4227,11 @@ func _cycle_charge_tick(enemy: Unit, in_contact: bool, delta: float) -> bool:
 ## life has one owner, the cycle-charge gate in _think: a tick that reaches it with the loop not
 ## applying forgets it, so a foe lost, a stance changed, a march, a relief's retreat or a drill
 ## step leaves nothing for a later foe, while an order's response beat or other hold that returns
-## before the gate keeps it. Forgotten at once besides wherever the next tick could still run the
-## loop against a foe: the pull-back opening out, an order in flight replaced, cancelled, cleared
-## or retired by its guard (_interrupt_current_order), a fresh order or a cycle-charge stance
+## before the gate keeps it. A pull-back is from one foe's men, so any tick, held or not, that
+## finds that foe dead or gone forgets it first (the top of _think). Forgotten at once besides
+## wherever the next tick could still run the loop against a foe: the pull-back opening out, an
+## order in flight replaced, cancelled, cleared or retired by its guard (_interrupt_current_order),
+## a standalone drill installed (_start_atomic_response), a fresh order or a cycle-charge stance
 ## issued (Battle._apply_order_cmd), and a rout, which a router's ticks never reach.
 func _forget_cycle_charge() -> void:
 	_cycle_recharging = false
@@ -12314,6 +12324,7 @@ func _fold_engage_turn_in_progress() -> void:
 func _start_atomic_response() -> void:
 	_resquare_pending = false
 	guide_path = PackedVector2Array()   # a drill is a new order too: the old route is gone
+	_forget_cycle_charge()   # and the riders come out of it driving in, not pulling back
 	_order_response_timer = maxf(_order_response_timer, atomic_response_delay)
 
 

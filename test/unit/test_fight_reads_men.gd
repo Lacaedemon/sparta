@@ -717,6 +717,97 @@ func test_a_pull_back_held_by_the_orders_response_beat_is_kept() -> void:
 	assert_ne(back, Vector2.ZERO, "precondition: a way back was noted")
 
 
+func test_a_foe_dying_within_the_response_beat_leaves_no_pull_back_for_the_next_foe() -> void:
+	# As above, the beat holds the riders mid-pull-back; the foe they struck is cut down within it,
+	# and another stands in range, off to the side and inside the standoff, when the beat runs out.
+	# The pull-back was from the dead foe's men: the riders do not ride away from the new one.
+	var ours := _pulling_back()
+	var foe_a: Unit = ours.target_enemy
+	foe_a.position = AT + Vector2(0, 30)
+	foe_a._sim_soldier_pos[0] = AT + Vector2(0, 10)
+	ours._cycle_recharging = false
+	ours._cycle_back = Vector2.ZERO
+	ours._attack_cd = 0.0
+	ours.state = Unit.State.FIGHTING
+	ours.start_order_response()
+	ours._physics_process(1.0 / 60.0)
+	assert_true(ours._cycle_recharging, "precondition: the fighting riders strike at once")
+	var ticks := 0
+	while ours.state == Unit.State.FIGHTING and ticks < 5:
+		ours._physics_process(1.0 / 60.0)
+		ticks += 1
+	assert_ne(ours.state, Unit.State.FIGHTING, "precondition: the riders peel off")
+	assert_gt(ours._order_response_timer, 0.0, "precondition: the response beat holds them")
+	assert_true(ours._cycle_recharging, "precondition: the pull-back is under way")
+	foe_a.free()   # as the death's queue_free lands between ticks
+	var foe_b := _unit(1, AT + Vector2(150, 0), AT + Vector2(120, 0))
+	foe_b.uid = 3
+	ticks = 0
+	while ours._order_response_timer > 0.0 and ticks < 120:
+		ours._physics_process(1.0 / 60.0)
+		ticks += 1
+	assert_eq(ours._order_response_timer, 0.0, "precondition: the response beat ran out")
+	ours._physics_process(1.0 / 60.0)
+	assert_false(ours._cycle_recharging, "the new foe is not pulled back from")
+
+
+## A cycle-charger under the bare stance, standing idle mid-pull-back off foe uid 2 below it (no
+## order, no foe committed, no march), so a standalone drill may be ordered. Returns [ours, foe].
+func _idle_pulling_back() -> Array[Unit]:
+	var ours := _pulling_back()
+	var foe: Unit = ours.target_enemy
+	ours.clear_orders()
+	ours.target_enemy = null
+	ours.state = Unit.State.IDLE
+	ours._cycle_recharging = true
+	ours._cycle_back = Vector2.UP
+	ours._cycle_foe_uid = foe.uid
+	return [ours, foe]
+
+
+func test_every_standalone_drill_forgets_the_cycle_charge_pull_back() -> void:
+	# A drill is a new order: the riders come out of it driving in, not riding on away from the
+	# man they struck before it.
+	var drills: Array[Callable] = [
+		func(u: Unit) -> void: u.conversio(),
+		func(u: Unit) -> void: u.quarter_turn(1),
+		func(u: Unit) -> void: u.wheel(-1),
+		func(u: Unit) -> void: u.countermarch(Unit.CountermarchVariant.CHORAL),
+		func(u: Unit) -> void: u.begin_combo([Order.new_quarter_turn(1)] as Array[Order]),
+	]
+	for i in drills.size():
+		var ours: Unit = _idle_pulling_back()[0]
+		drills[i].call(ours)
+		assert_not_null(ours.current_order, "precondition: drill %d is installed" % i)
+		_assert_forgotten(ours, "drill %d" % i)
+		assert_eq(ours._cycle_foe_uid, -1, "and no foe is held, drill %d" % i)
+
+
+func test_a_foe_dying_during_a_turn_leaves_no_pull_back_for_the_next_foe() -> void:
+	# The riders are turned about mid-pull-back; the foe they struck is cut down during the turn,
+	# and another stands in range, off to the side and inside the standoff, when it ends. The
+	# pull-back was from the dead foe's men: the riders do not ride away from the new one.
+	var pair := _idle_pulling_back()
+	var ours: Unit = pair[0]
+	var foe_a: Unit = pair[1]
+	var foe_b := _unit(1, AT + Vector2(150, 0), AT + Vector2(120, 0))
+	foe_b.uid = 3
+	ours.quarter_turn(1)
+	assert_true(ours.is_order_turning(), "precondition: the turn is ordered")
+	var killed := false
+	var ticks := 0
+	while (ours.is_order_turning() or ours.current_order != null) and ticks < 600:
+		if not killed and ours._order_response_timer == 0.0:
+			foe_a.free()   # mid-turn, as the death's queue_free lands between ticks
+			killed = true
+		ours._physics_process(1.0 / 60.0)
+		ticks += 1
+	assert_true(killed, "precondition: the struck foe died during the turn")
+	assert_false(ours.is_order_turning(), "precondition: the turn ran out")
+	ours._physics_process(1.0 / 60.0)
+	assert_false(ours._cycle_recharging, "the new foe is not pulled back from")
+
+
 func test_a_foe_dying_mid_pull_back_leaves_no_pull_back_for_the_next_foe() -> void:
 	# The riders struck foe A and are pulling back up off him when he dies, with no other foe in
 	# range: the attack order retires and they stand idle. A foe met later is not ridden away from.
