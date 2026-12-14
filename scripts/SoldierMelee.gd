@@ -490,6 +490,8 @@ static func reap(unit: Unit, killer: Unit, morale_flank: float = 1.0) -> void:
 				unit._explicatio_following.remove_at(i)   # and whether he had taken his place
 			if i < unit._explicatio_released.size():
 				unit._explicatio_released.remove_at(i)   # whether he had stepped out of his file
+			if i < unit._explicatio_waited.size():
+				unit._explicatio_waited.remove_at(i)   # and whether he waited in it
 			if i < unit._explicatio_start.size():
 				unit._explicatio_start.remove_at(i)   # and where he stood when the drill began
 			if i < unit._explicatio_seen_at.size():

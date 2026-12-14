@@ -456,10 +456,9 @@ func test_alternate_rank_inward_by_rock_facing_north_walks_no_file_through_itsel
 # --- The demo's count of the men waiting -------------------------------------------
 
 
-## The demo record's waiting count reads the drill as it stands: restored from a snapshot taken
-## with men waiting, it counts the snapshot's men, not those the drill had waiting before the
-## restore; and a man who falls is not counted.
-func test_the_demo_waiting_count_reads_the_drill_as_it_stands() -> void:
+## The rock demo's block (x 1108, y 470, facing south, seed 1948), 120 ticks into an
+## alternate-rank explicatio opening outward, files first.
+func _rock_files_first() -> Unit:
 	Replay.forced_seed = 1948
 	_battle = load("res://scenes/Battle.tscn").instantiate()
 	_battle.drill_mode = true
@@ -475,21 +474,59 @@ func test_the_demo_waiting_count_reads_the_drill_as_it_stands() -> void:
 			ExplicatioOpening.Reading.FILES_FIRST)
 	for _i in range(120):
 		await get_tree().physics_frame
+	return u
+
+
+## The demo record's waiting count reads the drill as it stands: restored from a snapshot taken
+## with men waiting, it counts the men the snapshot kept waiting, not those the drill had waiting
+## before the restore; and a man who falls is not counted.
+func test_the_demo_waiting_count_reads_the_drill_as_it_stands() -> void:
+	var u: Unit = await _rock_files_first()
 	var early: int = DemoState.explicatio_waiting(u)
 	var snap: Dictionary = u.to_snapshot_dict()
-	u._explicatio_follow_frame = -1
-	var at_snap: int = DemoState.explicatio_waiting(u)   # the plan read afresh from the snapshot
-	assert_eq(at_snap, early, "precondition: the snapshot taken, a fresh read counts alike")
+	var kept: int = (snap.get("explicatio_waited", PackedByteArray()) as PackedByteArray).count(1)
+	assert_eq(kept, early, "precondition: the snapshot keeps the men counted waiting")
+	assert_gt(early, 0, "precondition: men wait")
 	for _i in range(360):
 		await get_tree().physics_frame
 	var later: int = DemoState.explicatio_waiting(u)
 	assert_lt(later, early, "precondition: fewer men wait 360 ticks on (%d, %d)" % [early, later])
 	u.apply_snapshot_dict(snap)
-	assert_eq(DemoState.explicatio_waiting(u), at_snap,
-			"restored: as many wait as a fresh read counted when the snapshot was taken")
-	var victim: int = u._explicatio_waiting.find(1)
+	assert_eq(DemoState.explicatio_waiting(u), kept, "restored: the men the snapshot kept wait")
+	var victim: int = u._explicatio_waited.find(1)
 	assert_gte(victim, 0, "precondition: a man waits")
 	u._sim_soldier_hp[victim] = 0.0
 	SoldierMelee.reap(u, null)
 	assert_eq(u.soldiers, SPEARMEN - 1, "precondition: he fell")
 	assert_eq(DemoState.explicatio_waiting(u), early - 1, "a waiting man fell: one fewer waits")
+
+
+## The unit's drill state the plan read and the guide write (Unit._refresh_explicatio_follow,
+## Unit._take_up_explicatio_guide), copied.
+func _drill_state(u: Unit) -> Array:
+	return [u._explicatio_follow_frame, u._explicatio_follow_count,
+			u._explicatio_waiting.duplicate(), u._explicatio_waited.duplicate(),
+			u._explicatio_leaders.duplicate(), u._explicatio_places.duplicate(),
+			u._explicatio_rooms.duplicate(), u._explicatio_released_now.duplicate(),
+			u._explicatio_word_now.duplicate(), u._explicatio_stand_file,
+			u._explicatio_stand_point]
+
+
+## A dump reading the waiting count writes nothing: between two battle ticks, after a restore
+## and after a casualty (each leaving the plan unread for the next tick), the unit's plan caches
+## and its guide stand as they were, so a dumped run steps as an undumped one.
+func test_a_dump_reading_the_waiting_count_writes_nothing() -> void:
+	var u: Unit = await _rock_files_first()
+	await get_tree().physics_frame
+	var before: Array = _drill_state(u)
+	assert_gt(DemoState.explicatio_waiting(u), 0, "precondition: men wait")
+	assert_eq(_drill_state(u), before, "between ticks: the read left the drill state as it was")
+	u.apply_snapshot_dict(u.to_snapshot_dict())
+	before = _drill_state(u)
+	DemoState.explicatio_waiting(u)
+	assert_eq(_drill_state(u), before, "after a restore: the read left the drill state as it was")
+	u._sim_soldier_hp[u._explicatio_waited.find(1)] = 0.0
+	SoldierMelee.reap(u, null)
+	before = _drill_state(u)
+	DemoState.explicatio_waiting(u)
+	assert_eq(_drill_state(u), before, "after a casualty: the read left the drill state as it was")

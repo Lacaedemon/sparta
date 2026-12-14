@@ -6614,6 +6614,7 @@ func _begin_explicatio(dealt: Dictionary, old_files: int, held_flank: int, drill
 	_explicatio_following.resize(soldiers)
 	_explicatio_following.fill(1)
 	_explicatio_released = PackedByteArray()
+	_explicatio_waited = PackedByteArray()
 	_explicatio_start = _sim_soldier_pos.slice(0, soldiers)
 	_explicatio_seen_at = PackedVector2Array()   # nobody has seen anybody for a tick yet
 	_explicatio_touched = PackedVector2Array()
@@ -7267,6 +7268,7 @@ func _advance_explicatio_drill() -> void:
 	_explicatio_seen_at = _sim_soldier_pos.slice(0, soldiers)
 	_explicatio_released = _explicatio_released_now
 	_explicatio_word_passed = _explicatio_word_now
+	_explicatio_waited = _explicatio_waiting
 	_explicatio_touched = _explicatio_touch_now
 	if _explicatio_touched.size() != soldiers:   # not read this tick, or a man fell since
 		_explicatio_touched = PackedVector2Array()
@@ -7301,6 +7303,7 @@ func _end_explicatio_drill() -> void:
 	_explicatio_places = PackedVector2Array()
 	_explicatio_rooms = PackedFloat32Array()
 	_explicatio_waiting = PackedByteArray()
+	_explicatio_waited = PackedByteArray()
 	_explicatio_released = PackedByteArray()
 	_explicatio_start = PackedVector2Array()
 	_explicatio_seen_at = PackedVector2Array()
@@ -7895,6 +7898,11 @@ var _explicatio_rooms: PackedFloat32Array = PackedFloat32Array()
 # (ExplicatioOpening.hold_unopened): he has not yet seen the man ahead of him in it settle
 # (ExplicatioSettled.men) or step out.
 var _explicatio_waiting: PackedByteArray = PackedByteArray()
+# Who waited as the advance last kept it (_explicatio_waiting of the plan the last battle tick
+# read), for readers outside the step (DemoState): empty at the start of a drill and cleared at its
+# end, a casualty takes his entry out with him (SoldierMelee.reap), and it rides a snapshot, so a
+# reader never reads the plan itself and never writes the sim.
+var _explicatio_waited: PackedByteArray = PackedByteArray()
 # 1 for a man who has stepped out of his unopened old file in the files-first reading, gone and
 # off his leader's line (ExplicatioOpening.hold_unopened): he never waits in it again, as a man who
 # has taken his place never follows again. Empty at the start of a drill; a casualty takes his
@@ -13309,6 +13317,7 @@ func to_snapshot_dict() -> Dictionary:
 		"explicatio_touched": _explicatio_touched.duplicate(),
 		"explicatio_word_passed": _explicatio_word_passed.duplicate(),
 		"explicatio_released": _explicatio_released.duplicate(),
+		"explicatio_waited": _explicatio_waited.duplicate(),
 		"explicatio_stand_file": _explicatio_stand_file,
 		"explicatio_stand_point": _explicatio_stand_point,
 		"sim_soldier_role": _sim_soldier_role.duplicate(),
@@ -13743,6 +13752,8 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	_explicatio_word_passed = (d.get("explicatio_word_passed", PackedByteArray()) \
 			as PackedByteArray).duplicate()
 	_explicatio_released = (d.get("explicatio_released", PackedByteArray()) as PackedByteArray) \
+			.duplicate()
+	_explicatio_waited = (d.get("explicatio_waited", PackedByteArray()) as PackedByteArray) \
 			.duplicate()
 	_explicatio_stand_file = int(d.get("explicatio_stand_file", -1))
 	_explicatio_stand_point = d.get("explicatio_stand_point", Vector2.ZERO)
