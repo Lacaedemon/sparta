@@ -430,26 +430,34 @@ func test_clear_of_both_with_no_new_foe_reads_the_last_one_alone() -> void:
 
 
 func test_a_dead_last_foe_does_not_bend_the_way_back() -> void:
-	# As in the two-foe sandwich, but foe_a has died where his man stood: only foe_b's man is cleared,
-	# so the way back turns square to him on the side it leaned to, toward where foe_a's man lay.
-	var units := _two_foes(Vector2(0, -600))
-	var ours: Unit = units[0]
-	var foe_a: Unit = units[1]
-	var foe_b: Unit = units[2]
+	# The riders, not yet pulling back, hold a way back noted against foe_a, whose man stands in
+	# reach below theirs. foe_a dies (out of play, his node left until the frame ends, as every
+	# death leaves it), and on the same frame foe_b's man stands in reach up and to the left, along
+	# that way back. The riders strike foe_b: a strike keeps a way back already noted, so the
+	# pull-back takes the way turned off foe_b's man alone, on the side it leaned to, toward where
+	# foe_a's man lay. foe_a is out of play, so his man is not read.
+	var ours := _unit(0, AT, AT)
+	ours.uid = 1
+	ours.is_cavalry = true
+	ours.order_mode = Unit.ORDER_CYCLE_CHARGE
 	var reach: float = ours.soldier_reach() - 1.0
-	foe_a._sim_soldier_pos[0] = AT + Vector2(0, reach)
-	foe_b._sim_soldier_pos[0] = AT + Vector2(-0.6, -0.8) * reach
-	ManContact.mark(units)
-	foe_a.state = Unit.State.DEAD
+	var foe_a := _unit(1, AT + Vector2(0, 60), AT + Vector2(0, reach))
+	foe_a.uid = 2
+	var to_b := Vector2(-0.6, -0.8)
+	var foe_b := _unit(1, AT + to_b * 60.0, AT + to_b * reach)
+	foe_b.uid = 3
+	ManContact.mark([ours, foe_a, foe_b])
 	var came: Vector2 = Vector2(-1, -1).normalized()
 	ours._cycle_back = came
-	ours._cycle_recharging = true
 	ours._cycle_foe_uid = foe_a.uid
-	ours.target_enemy = foe_b
-	ours._cycle_charge_tick(foe_b, false, 0.1)
-	var to_b := Vector2(-0.6, -0.8)
+	ours._attack_cd = 0.0
+	assert_gt(came.dot(to_b), 0.0, "precondition: the way back leads toward foe_b's man")
+	foe_a._remove_from_play()
+	ours._physics_process(1.0 / 60.0)
+	assert_eq(ours._cycle_foe_uid, foe_b.uid, "precondition: foe_b is the foe fought")
+	assert_true(ours._cycle_recharging, "precondition: the riders strike foe_b and pull back")
 	_assert_way(ours._cycle_back, (came - to_b * came.dot(to_b)).normalized(),
-			"square to foe_b's man alone, foe_a's dead man not read")
+			"square to foe_b's man alone, foe_a's man not read")
 
 
 func test_a_pull_back_with_no_foe_taken_yet_adopts_the_foe_and_forgets_nothing() -> void:

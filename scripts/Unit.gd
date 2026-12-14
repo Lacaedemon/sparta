@@ -1943,8 +1943,9 @@ var _cycle_back: Vector2 = Vector2.ZERO
 # loop forgotten (_forget_cycle_charge), and the next foe fought is then adopted as he stands. When
 # _cycle_charge_tick runs against any other foe it turns the way back (_cycle_back) clear of both
 # foes' men if it leads toward that foe's (_cycle_back_clear_of), so a way back off one foe never
-# leads the riders into the next; the pull-back phase goes on. The uid, not the node, so a snapshot
-# carries it.
+# leads the riders into the next. A pull-back goes on against the other foe while the last one
+# lives; with him dead or gone, the top of _think has ended it. The uid, not the node, so a
+# snapshot carries it.
 var _cycle_foe_uid: int = -1
 # A far-tier router's flight pace (world units/s): a far-tier unit has no men to flee on their
 # own, so its aggregate record runs from its centre at this pace, which builds to flee_speed()
@@ -4107,12 +4108,14 @@ func _think(delta: float) -> void:
 ## the ordinary approach builds _approach_velocity for the charge). Deterministic — pure
 ## geometry plus the shared strike cadence, so live play and replay stay in lockstep.
 func _cycle_charge_tick(enemy: Unit, in_contact: bool, delta: float) -> bool:
-	# The way back was taken against one foe: against another (the old one died or fell out of sight,
-	# or another now stands nearest) it is kept unless it leads toward this foe's men, and then turned
-	# clear of the men of this foe and the last one fought (_cycle_back_clear_of), so the riders ride
-	# back into neither of those two. Only the last foe is kept (_cycle_foe_uid), so a foe fought
-	# before him is not checked.
-	# The pull-back itself goes on: whichever foe stands nearest, the riders still need their runway.
+	# The way back was taken against one foe: against another (the last one fell out of sight or
+	# out of play, or another now stands nearest) it is kept unless it leads toward this foe's men,
+	# and then turned clear of the men of this foe and of the last one fought while he is still in
+	# play (_cycle_back_clear_of), so the riders ride back into neither of those two. Only the last
+	# foe is kept (_cycle_foe_uid), so a foe fought before him is not checked.
+	# A pull-back under way goes on against another foe only while the last one lives: the riders
+	# still need their runway. A last foe dead or gone has ended it at the top of _think, so a way
+	# back still held against him here is one noted before any strike, which the next strike keeps.
 	# A foe not yet taken (-1, as an older snapshot leaves it) is adopted with nothing changed.
 	var foe_uid: int = enemy.uid if enemy != null else -1
 	if foe_uid != _cycle_foe_uid:
