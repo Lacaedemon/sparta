@@ -47,6 +47,7 @@ static func hold_unopened(plan: Dictionary, file_ids: PackedInt32Array, ranks: P
 	var leaders: PackedInt32Array = plan["leaders"]
 	var dealt: PackedInt32Array = leaders.duplicate()
 	var offsets: PackedVector2Array = plan["offsets"]
+	var dealt_offsets: PackedVector2Array = offsets.duplicate()
 	var guides: PackedInt32Array = plan["guides"]
 	var heads: Dictionary = {}
 	var files: Dictionary = {}
@@ -96,7 +97,7 @@ static func hold_unopened(plan: Dictionary, file_ids: PackedInt32Array, ranks: P
 					or (gone and absf((bodies[i] - bodies[head]).dot(Vector2(-hf.y, hf.x))) > half):
 				out[i] = 1   # told to go, or gone and out of his leader's line: he never waits again
 	plan["word_passed"] = ExplicatioSettled.men(dealt, is_head, seen.merged({"waiting": waiting,
-			"bodies": bodies, "facings": facings}), n)
+			"bodies": bodies, "facings": facings, "offsets": dealt_offsets}), n)
 	plan["leaders"] = leaders
 	plan["offsets"] = offsets
 	plan["guides"] = guides

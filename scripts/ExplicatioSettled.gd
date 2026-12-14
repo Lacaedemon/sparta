@@ -18,10 +18,12 @@ class_name ExplicatioSettled
 ##   standing in his way, by his body alone (stands), and gone from his ground or against rock
 ##   (body_in_way), or standing so with his body pressed into his, wherever his ground was
 ##   (pressed_in_way), or a man of an interval file with a man of another file standing so in the
-##   lane he comes up (lane_stood) ("blocked"); held so but not at rest, only once his body is
-##   behind the body of the man he dresses on by his own facing (`seen` "bodies", "facings"), so a
-##   man still shoved about through his file lets nobody behind him walk on past him. On his place
-##   he needs the word, leader or not.
+##   lane he comes up (lane_stood) ("blocked"); held so but not at rest, a man who dresses on the
+##   man ahead of him in his file (`seen` "offsets", the deal's, with depth behind him; all such
+##   when absent) only once his body is behind that man's body by his own facing (`seen` "bodies",
+##   "facings"), so a man still shoved about through his file lets nobody behind him walk on past
+##   him; a leader who dresses level with the man beside him has nobody of his file ahead. On
+##   his place he needs the word, leader or not.
 ## Stopped (stopped) is his own reading: at rest, or pressed and no nearer his own place. A man
 ## shoved about by what holds him never reads at rest, but he goes nowhere, so he settles as one
 ## at rest. The manuals say nothing of men held short in the opening (Bingham's note on Aelian 33,
@@ -59,13 +61,17 @@ static func men(leaders: PackedInt32Array, is_head: PackedByteArray, seen: Dicti
 	var bodies: PackedVector2Array = seen.get("bodies", PackedVector2Array())
 	var facings: PackedVector2Array = seen.get("facings", PackedVector2Array())
 	var sighted: bool = bodies.size() >= n and facings.size() >= n
+	var offsets: PackedVector2Array = seen.get("offsets", PackedVector2Array())
 	for i in range(n):
 		if waiting.size() == n and waiting[i] == 1:
 			continue   # held in his file
 		var j: int = leaders[i]
 		var told: bool = j < 0 or (j < n and word.size() == n and word[j] == 1)
 		var held: bool = placed[i] == 0 and ((moved[i] == 1 and is_head[i] == 1) or blocked[i] == 1)
-		if held and resting[i] == 0 and j >= 0 and j < n:
+		# A file leader, or a column's leader, dresses level with the man beside him (his dealt
+		# offset has no depth): nobody of his file is ahead of him to walk on past.
+		var in_file: bool = offsets.size() != n or offsets[i].y > 0.0
+		if held and resting[i] == 0 and j >= 0 and j < n and in_file:
 			held = sighted and (bodies[j] - bodies[i]).dot(facings[i]) > 0.0
 		if (pinned.size() == n and pinned[i] == 1) \
 				or (at_rest[i] == 1 and ((placed[i] == 1 and told) or held)):

@@ -178,6 +178,30 @@ func test_a_man_held_and_pressed_settles_only_behind_the_man_ahead() -> void:
 	assert_eq(_held_in_file(-3.0, 1), 1, "at rest, 3 wu ahead of that man: he settles")
 
 
+## Two leaders of files that stay, facing +y: man 0 stands, man 1 dresses level with him (his
+## dealt offset (18, 0), no depth), held short of his place (gone, blocked), pressed and jostled,
+## not at rest, his body `ahead` wu ahead of man 0's along his facing, with `offset` as his deal.
+func _held_beside(ahead: float, offset: Vector2) -> int:
+	var seen: Dictionary = {"at_rest": PackedByteArray([1, 0]),
+			"stopped": PackedByteArray([1, 1]), "moved": PackedByteArray([0, 1]),
+			"blocked": PackedByteArray([0, 1]), "placed": PackedByteArray([1, 0]),
+			"bodies": PackedVector2Array([Vector2.ZERO, Vector2(15, ahead)]),
+			"facings": PackedVector2Array([Vector2(0, 1), Vector2(0, 1)]),
+			"offsets": PackedVector2Array([Vector2.ZERO, offset])}
+	return ExplicatioSettled.men(PackedInt32Array([SoldierFollow.STAND, 0]),
+			PackedByteArray([1, 1]), seen, 2)[1]
+
+
+## A file leader dresses level with the man beside him, not behind a man of his own file, so a
+## leader held short and jostled settles level with that man or a little ahead of him; a man who
+## dresses on the man ahead of him in his file, at a rank pitch, still settles only behind him.
+func test_a_leader_held_level_with_the_man_beside_him_settles() -> void:
+	assert_eq(_held_beside(0.0, Vector2(18, 0)), 1, "level with the man beside him: he settles")
+	assert_eq(_held_beside(0.2, Vector2(18, 0)), 1, "nudged 0.2 wu ahead of him: he settles")
+	assert_eq(_held_beside(0.2, Vector2(0, 9)), 0, "dressing in his file, ahead of that man: no")
+	assert_eq(_held_beside(-0.2, Vector2(0, 9)), 1, "dressing in his file, behind that man: yes")
+
+
 # --- The word, heard for good ------------------------------------------------------
 
 
