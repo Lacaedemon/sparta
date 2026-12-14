@@ -517,11 +517,10 @@ func _drill_state(u: Unit) -> Array:
 ## Reading the demo's waiting count writes nothing: on a frame with no battle tick (the plan
 ## last read a frame before), after a restore and after a casualty (each leaving the plan unread
 ## for the next tick), the unit's plan caches and its guide stand as they were. The battle's
-## soldier tick is disconnected and its processing held, so a frame passes with no tick, as when
-## paused. This covers this one reader, not a whole dump.
+## soldier tick is disconnected, so a frame passes with no tick, as when paused. This covers this
+## one reader, not a whole dump.
 func test_reading_the_demo_waiting_count_writes_nothing() -> void:
 	var u: Unit = await _rock_files_first()
-	_battle.set_physics_process(false)
 	get_tree().physics_frame.disconnect(_battle._on_soldier_tick)
 	await get_tree().physics_frame
 	assert_lt(u._explicatio_follow_frame, Engine.get_physics_frames(),
@@ -539,4 +538,3 @@ func test_reading_the_demo_waiting_count_writes_nothing() -> void:
 	DemoState.explicatio_waiting(u)
 	assert_eq(_drill_state(u), before, "after a casualty: the read left the drill state as it was")
 	get_tree().physics_frame.connect(_battle._on_soldier_tick)
-	_battle.set_physics_process(true)

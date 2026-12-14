@@ -204,7 +204,7 @@ When the files open, against when the men step into the intervals (`ExplicatioOp
   and is gone from his own ground or against the rock, unless his body is pressed into the held man's, when his ground does not matter.
   A man of an interval file whose lane a man of another file stands in, read the same way, is held there as by a man touching him.
   Held by a man in his way or in his lane, or as the file's leader, but still shoved about, a man who dresses on the man ahead of him in his file settles only once his body is behind that man's body, so the man behind him does not walk on past him.
-  A file's leader, or a column's leader, dresses level with the man beside him, with nobody of his file ahead of him, so he settles where he is held, level with that man or a little ahead of him.
+  A file's leader, or a column's leader, dresses level with the man beside him, with nobody of his file ahead of him, so he settles where he is held, with no check of where his body stands against that man's.
   Rock and another regiment hold a man however little he has moved, and he settles where they hold him, with no such check, so a file leader held from the first tick still lets his file go;
   a man still waiting in his unopened file settles nothing, since the file holds him, whatever else stops him there.
   A man trailing at a rank pitch already stands on his place by the deal, so sight alone cannot tell him from a man settled there;
