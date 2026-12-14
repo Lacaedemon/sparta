@@ -18,7 +18,9 @@ static func _way(c: Crowd, i: int, want: PackedVector2Array) -> Vector2:
 ## at his walking pace (his own step's length for a man with no pace given). He steps away from
 ## `o`'s line, the line `o` walks along (his own step `want[o]`), on the side of it he stands on,
 ## so each tick of the encounter reads the same side off where the two stand; for an `o` standing
-## still, to the side his own way (_way) leans to from the line to `o`. Square on that line, he
+## still, or a `y` square on `o`'s line, to the side his own way (_way) leans to from the line to
+## `o`. A side that takes him back from his own way is no way round, so he holds rather than take
+## it: the sidestep ends once it no longer brings him nearer his place. Square on both, he
 ## steps to his right ("keep right": a convention of the game, not a drill rule from the sources;
 ## hoplite lines drifting right, Thucydides 5.71, are battle, not drill, and do not source it). He
 ## takes the whole sidestep or none: a side where it would bring him nearer than touching to any
@@ -39,7 +41,10 @@ static func _sidestep(c: Crowd, grid: Grid, look: float, y: int, o: int,
 		if absf(lean) <= PushBackTouch._roundoff(c, y):
 			lean = 0.0
 	else:
-		lean = side.dot(_way(c, y, want))
+		lean = 0.0
+	var way: Vector2 = _way(c, y, want)
+	if lean == 0.0:
+		lean = side.dot(way)   # square on o's line, or o standing: the side his own way leans to
 	var square: bool = lean == 0.0   # square on the line: either side will do
 	if lean < 0.0:
 		side = -side
@@ -50,6 +55,8 @@ static func _sidestep(c: Crowd, grid: Grid, look: float, y: int, o: int,
 	# A man whose way leans to one side never turns to the other: that would take him back across.
 	for attempt in range(2 if square else 1):
 		var s: Vector2 = side if attempt == 0 else -side
+		if s.dot(way) < 0.0:
+			continue   # a step back from where he is going is no way round: he holds
 		if _side_open(c, grid, look, y, o, s * far):
 			c.pos[y] = c.start[y] + s * far
 			c.vel[y] = Vector2.ZERO
@@ -65,7 +72,7 @@ static func _side_open(c: Crowd, grid: Grid, look: float, y: int, o: int, s: Vec
 	if c.holds[y] == 1 and PathField.inside_any_rect(q, c.group_grown[c.group[y]]):
 		return false
 	for b in grid.near(c.start[y], look + s.length()):
-		if b == y or b == o or c.down[b] == 1:
+		if b == y or b == o or c.down[b] == 1 or c.passes(y, b):
 			continue
 		var t: float = PushBackTouch.touch(c, y, b)
 		if q.distance_squared_to(c.start[b]) < t * t \
