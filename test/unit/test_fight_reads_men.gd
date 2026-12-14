@@ -363,6 +363,82 @@ func test_a_pull_back_among_two_foes_men_turns_clear_of_both_and_settles() -> vo
 		assert_almost_eq(ours._cycle_back.y, settled.y, 0.001, "and holds as the foes flip (y)")
 
 
+func _assert_way(got: Vector2, want: Vector2, what: String) -> void:
+	assert_almost_eq(got.x, want.x, 0.001, what + " (x)")
+	assert_almost_eq(got.y, want.y, 0.001, what + " (y)")
+
+
+func test_clear_of_both_with_no_last_foe_turns_square_to_the_new_one() -> void:
+	var to_b := Vector2(60, -100).normalized()
+	var want: Vector2 = (Vector2.UP - to_b * Vector2.UP.dot(to_b)).normalized()
+	_assert_way(Unit.clear_of_both(Vector2.UP, to_b, Vector2.ZERO), want,
+			"the part toward the new foe is taken out, the rest kept")
+
+
+func test_clear_of_both_where_the_wedge_is_nearer_square_to_the_last_foe() -> void:
+	# The two men more than a right angle apart, and the way nearer the side square to the last foe:
+	# square to the new foe would lead toward the last, so the result is square to the last foe's
+	# man and away from the new foe's (off_a).
+	var to_a := Vector2.DOWN
+	var to_b := Vector2(-0.8, -0.6)
+	var way: Vector2 = (Vector2(-0.6, 0.8) * 0.9 + to_b * 0.3).normalized()
+	assert_gt(way.dot(to_b), 0.0, "precondition: the way leads toward the new foe's man")
+	var got: Vector2 = Unit.clear_of_both(way, to_b, to_a)
+	_assert_way(got, Vector2.RIGHT, "square to the last foe's man, away from the new foe's")
+
+
+func test_clear_of_both_where_the_wedge_is_nearer_square_to_the_new_foe() -> void:
+	var to_a := Vector2.DOWN
+	var to_b := Vector2(-0.6, -0.8)
+	var got: Vector2 = Unit.clear_of_both(Vector2(-1, -1).normalized(), to_b, to_a)
+	_assert_way(got, Vector2(0.8, -0.6), "square to the new foe's man, away from the last foe's")
+
+
+func test_clear_of_both_with_opposite_bearings_turns_square_to_both() -> void:
+	var got: Vector2 = Unit.clear_of_both(Vector2(0.2, -1).normalized(), Vector2.UP, Vector2.DOWN)
+	_assert_way(got, Vector2.RIGHT, "square to both, on the side the way leaned to")
+
+
+func test_clear_of_both_with_a_way_straight_at_the_new_foe() -> void:
+	_assert_way(Unit.clear_of_both(Vector2.UP, Vector2.UP, Vector2.ZERO), Vector2.UP.orthogonal(),
+			"with no last foe, to the new foe's left")
+	_assert_way(Unit.clear_of_both(Vector2.UP, Vector2.UP, Vector2.LEFT), Vector2.RIGHT,
+			"with a last foe to that side, to the other side")
+
+
+func test_clear_of_both_with_no_new_foe_reads_the_last_one_alone() -> void:
+	var got: Vector2 = Unit.clear_of_both(Vector2.RIGHT, Vector2.ZERO, Vector2.RIGHT)
+	assert_almost_eq(got.length(), 1.0, 0.001, "a way, never none")
+	assert_almost_eq(got.dot(Vector2.RIGHT), 0.0, 0.001, "square to the last foe's man it led at")
+	_assert_way(Unit.clear_of_both(Vector2.LEFT, Vector2.ZERO, Vector2.RIGHT), Vector2.LEFT,
+			"a way leading away from the last foe's man is kept")
+	_assert_way(Unit.clear_of_both(Vector2(3, 4), Vector2.ZERO, Vector2.ZERO), Vector2(0.6, 0.8),
+			"with no bearing at all, the way is kept, normalized")
+
+
+func test_a_dead_last_foe_does_not_bend_the_way_back() -> void:
+	# As in the two-foe sandwich, but foe_a has died where his man stood: only foe_b's man is cleared,
+	# so the way back turns square to him on the side it leaned to, toward where foe_a's man lay.
+	var units := _two_foes(Vector2(0, -600))
+	var ours: Unit = units[0]
+	var foe_a: Unit = units[1]
+	var foe_b: Unit = units[2]
+	var reach: float = ours.soldier_reach() - 1.0
+	foe_a._sim_soldier_pos[0] = AT + Vector2(0, reach)
+	foe_b._sim_soldier_pos[0] = AT + Vector2(-0.6, -0.8) * reach
+	ManContact.mark(units)
+	foe_a.state = Unit.State.DEAD
+	var came: Vector2 = Vector2(-1, -1).normalized()
+	ours._cycle_back = came
+	ours._cycle_recharging = true
+	ours._cycle_foe_uid = foe_a.uid
+	ours.target_enemy = foe_b
+	ours._cycle_charge_tick(foe_b, false, 0.1)
+	var to_b := Vector2(-0.6, -0.8)
+	_assert_way(ours._cycle_back, (came - to_b * came.dot(to_b)).normalized(),
+			"square to foe_b's man alone, foe_a's dead man not read")
+
+
 func test_a_pull_back_with_no_foe_taken_yet_adopts_the_foe_and_forgets_nothing() -> void:
 	# An older snapshot carries no foe for the way back (-1): the first tick adopts the foe fought and
 	# keeps the pull-back and its way back as they stood.
