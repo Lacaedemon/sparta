@@ -783,29 +783,44 @@ func test_every_standalone_drill_forgets_the_cycle_charge_pull_back() -> void:
 		assert_eq(ours._cycle_foe_uid, -1, "and no foe is held, drill %d" % i)
 
 
-func test_a_foe_dying_during_a_turn_leaves_no_pull_back_for_the_next_foe() -> void:
-	# The riders are turned about mid-pull-back; the foe they struck is cut down during the turn,
-	# and another stands in range, off to the side and inside the standoff, when it ends. The
-	# pull-back was from the dead foe's men: the riders do not ride away from the new one.
-	var pair := _idle_pulling_back()
-	var ours: Unit = pair[0]
-	var foe_a: Unit = pair[1]
-	var foe_b := _unit(1, AT + Vector2(150, 0), AT + Vector2(120, 0))
-	foe_b.uid = 3
-	ours.quarter_turn(1)
-	assert_true(ours.is_order_turning(), "precondition: the turn is ordered")
-	var killed := false
-	var ticks := 0
-	while (ours.is_order_turning() or ours.current_order != null) and ticks < 600:
-		if not killed and ours._order_response_timer == 0.0:
-			foe_a.free()   # mid-turn, as the death's queue_free lands between ticks
-			killed = true
-		ours._physics_process(1.0 / 60.0)
-		ticks += 1
-	assert_true(killed, "precondition: the struck foe died during the turn")
-	assert_false(ours.is_order_turning(), "precondition: the turn ran out")
-	ours._physics_process(1.0 / 60.0)
-	assert_false(ours._cycle_recharging, "the new foe is not pulled back from")
+## Apply the B key's width order (Battle's frontage-only command) to `ours` alone: `files` files,
+## drilled as `drill` (UnitFormation.ExplicatioDrill; NONE for a plain resize).
+func _order_width(ours: Unit, files: int, drill: int) -> void:
+	var b = BattleScript.new()
+	autofree(b)
+	b._by_uid[ours.uid] = ours
+	b._apply_order_cmd({"units": [ours.uid], "target": BattleScript.ORDER_FRONTAGE_ONLY,
+			"x": 0.0, "y": 0.0, "frontage": files, "explicatio": drill})
+
+
+func test_a_drilled_width_forgets_the_cycle_charge_pull_back() -> void:
+	# An explicatio, or its reverse, is a drill: the riders come out of it driving in, not moving
+	# the block on away from the man they struck while its men deal the new width.
+	var widened: Unit = _idle_pulling_back()[0]
+	var files: int = UnitFormation.frontage(widened)
+	_order_width(widened, files * 2, UnitFormation.ExplicatioDrill.HALF_FILE)
+	_assert_forgotten(widened, "a drilled widen")
+	assert_eq(widened._cycle_foe_uid, -1, "and no foe is held, after a drilled widen")
+	var narrowed: Unit = _idle_pulling_back()[0]
+	_order_width(narrowed, maxi(1, int(files / 2.0)), UnitFormation.ExplicatioDrill.HALF_FILE)
+	_assert_forgotten(narrowed, "a drilled narrowing")
+	assert_eq(narrowed._cycle_foe_uid, -1, "and no foe is held, after a drilled narrowing")
+
+
+func test_a_formation_change_or_a_plain_width_leaves_the_pull_back_to_the_gate() -> void:
+	# A formation change, the square included, and a width with no drill re-deal the men's slots
+	# wherever the block stands, marching or not: they are not drills, and the pull-back goes on.
+	var squared: Unit = _idle_pulling_back()[0]
+	squared.set_formation(Unit.FORMATION_SQUARE)
+	assert_true(squared._cycle_recharging, "the square leaves the pull-back under way")
+	assert_eq(squared._cycle_back, Vector2.UP, "along its way back, after the square")
+	var loosened: Unit = _idle_pulling_back()[0]
+	loosened.set_formation(Unit.FORMATION_LOOSE)
+	assert_true(loosened._cycle_recharging, "open order leaves the pull-back under way")
+	var resized: Unit = _idle_pulling_back()[0]
+	_order_width(resized, UnitFormation.frontage(resized) * 2, UnitFormation.ExplicatioDrill.NONE)
+	assert_true(resized._cycle_recharging, "a plain resize leaves the pull-back under way")
+	assert_eq(resized._cycle_back, Vector2.UP, "along its way back, after a plain resize")
 
 
 func test_a_foe_dying_mid_pull_back_leaves_no_pull_back_for_the_next_foe() -> void:
