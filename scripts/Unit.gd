@@ -1935,15 +1935,19 @@ var _cycle_recharging: bool = false
 # each run notes its own. Against another foe it is turned clear of both foes' men when it leads
 # toward that foe's (_cycle_back_clear_of).
 var _cycle_back: Vector2 = Vector2.ZERO
-# The uid of the foe last fought under the cycle charge, -1 for none yet: when _cycle_charge_tick
-# runs against any other foe it turns the way back (_cycle_back) clear of both foes' men if it leads
-# toward that foe's (_cycle_back_clear_of), so a way back off one foe never leads the riders into
-# the next; the pull-back phase goes on. The uid, not the node, so a snapshot carries it.
+# The uid of the foe last fought under the cycle charge, -1 for none held: none taken yet, or the
+# loop forgotten (_forget_cycle_charge), and the next foe fought is then adopted as he stands. When
+# _cycle_charge_tick runs against any other foe it turns the way back (_cycle_back) clear of both
+# foes' men if it leads toward that foe's (_cycle_back_clear_of), so a way back off one foe never
+# leads the riders into the next; the pull-back phase goes on. The uid, not the node, so a snapshot
+# carries it.
 var _cycle_foe_uid: int = -1
-# True once _cycle_charge_tick has run this physics tick. The one owner of the loop's life: a tick on
-# which it does not run (no foe, another stance, a march, an order's hold or drill) forgets the loop
-# (_physics_process), so nothing of it carries to a later foe or order; the pull-back's trot reads it
-# too (_move_to). Reset before each tick's think, so a snapshot, taken between ticks, needs none.
+# True once _cycle_charge_tick has run this physics tick. The one owner of the loop's life: a tick
+# on which it does not run (no foe, another stance, a march, an order's hold or drill) forgets the
+# loop (_physics_process), so nothing of it carries to a later foe or order. The pull-back's trot
+# reads it too (_move_to): a foe freed between ticks retires the order at the top of the next
+# tick, before that forget, and a queued leg promoted then marches in the same tick at its own
+# pace. Reset before each tick's think, so a snapshot, taken between ticks, needs none.
 var _cycle_charge_ran: bool = false
 # A far-tier router's flight pace (world units/s): a far-tier unit has no men to flee on their
 # own, so its aggregate record runs from its centre at this pace, which builds to flee_speed()
@@ -2553,9 +2557,9 @@ func _interrupt_current_order() -> void:
 	clear_turn_start_slots()
 	if current_order == null:
 		return
-	# A cycle charge's pull-back is the outgoing order's work: what replaces or cancels it drives in
-	# afresh. An idle unit's instantaneous writes (a weapon, formation or frontage) pass through here
-	# with no order in flight and leave the loop running.
+	# A cycle charge's pull-back is the outgoing order's work: what replaces or cancels it drives
+	# in afresh. An idle unit's instantaneous writes (a weapon, formation or frontage) pass through
+	# here with no order in flight and leave the loop running.
 	_forget_cycle_charge()
 	if is_order_turning():
 		_settle_order_turn()
@@ -4212,14 +4216,15 @@ func _cycle_charge_tick(enemy: Unit, in_contact: bool, delta: float) -> bool:
 	return false
 
 
-## Restart the cycle charge in its charging phase: no pull-back under way, no way back noted and no
-## foe held, so the riders drive in and note their way back off their own next run. The loop's life
-## has one owner: any tick on which _cycle_charge_tick does not run forgets it (_physics_process), so
-## a foe lost, a stance changed, a march, a relief's retreat or a drill step leaves nothing for a
-## later foe. Forgotten at once besides wherever the next tick could still run the loop against a
-## foe: the pull-back opening out, an order in flight replaced, cancelled, cleared or retired by its
-## guard (_interrupt_current_order), a fresh order or a cycle-charge stance issued
-## (Battle._apply_order_cmd), and a rout, which a router's ticks never reach.
+## Restart the cycle charge in its charging phase: no pull-back under way, no way back noted and
+## no foe held, so the riders drive in and note their way back off their own next run. The loop's
+## life has one owner: any tick on which _cycle_charge_tick does not run forgets it
+## (_physics_process), so a foe lost, a stance changed, a march, a relief's retreat or a drill
+## step leaves nothing for a later foe. Forgotten at once besides wherever the next tick could
+## still run the loop against a foe: the pull-back opening out, an order in flight replaced,
+## cancelled, cleared or retired by its guard (_interrupt_current_order), a fresh order or a
+## cycle-charge stance issued (Battle._apply_order_cmd), and a rout, which a router's ticks never
+## reach.
 func _forget_cycle_charge() -> void:
 	_cycle_recharging = false
 	_cycle_back = Vector2.ZERO

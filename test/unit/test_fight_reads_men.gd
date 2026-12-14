@@ -591,8 +591,8 @@ func test_a_drill_step_forgets_the_cycle_charge_pull_back() -> void:
 
 
 func test_an_idle_cycle_chargers_disengage_and_drill_step_forget_its_pull_back() -> void:
-	# A unit cycle-charging under the bare stance has no current order for _interrupt_current_order to
-	# replace: the step it takes runs no cycle charge, and that tick forgets the pull-back.
+	# A unit cycle-charging under the bare stance has no current order for _interrupt_current_order
+	# to replace: the step it takes runs no cycle charge, and that tick forgets the pull-back.
 	var ours := _pulling_back()
 	ours.clear_orders()
 	ours._cycle_recharging = true
@@ -692,6 +692,24 @@ func test_a_foe_dying_mid_pull_back_leaves_no_pull_back_for_the_next_foe() -> vo
 		ours._physics_process(1.0 / 60.0)
 	assert_false(ours._cycle_recharging, "the new foe is not pulled back from")
 	assert_gte(ours.position.y, before.y, "the riders do not ride away from him")
+
+
+func test_a_leg_promoted_as_the_foe_dies_marches_without_the_pull_backs_trot() -> void:
+	# The foe is cut down and freed between ticks, mid-pull-back: the attack order retires at the
+	# top of the next tick, before any forget, promoting a queued cycle-charge leg that marches in
+	# that same tick. The loop does not run, so the march takes its own pace, not the pull-back's
+	# trot.
+	var ours := _pulling_back()
+	ours.append_order(Order.new_move(AT + Vector2(0, -400), Unit.ORDER_CYCLE_CHARGE))
+	var foe: Unit = ours.target_enemy
+	foe.free()   # as the death's queue_free lands between ticks
+	ours._current_speed = ours.jog_speed
+	ours._physics_process(1.0 / 60.0)
+	assert_not_null(ours.current_order, "precondition: the queued leg was promoted")
+	assert_eq(ours.current_order.type, Order.Type.MOVE, "precondition: and it is the march")
+	assert_true(ours.has_move_target, "precondition: which marches this tick")
+	assert_lt(ours._current_speed, ours.jog_speed, "the march does not hold the pull-back's trot")
+	_assert_forgotten(ours, "a tick the loop did not run")
 
 
 func test_a_relieved_cycle_charger_leaves_its_pull_back_behind() -> void:
