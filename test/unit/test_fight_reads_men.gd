@@ -305,17 +305,74 @@ func test_a_way_back_noted_off_one_foe_is_forgotten_when_another_is_met() -> voi
 	assert_almost_eq(ours._cycle_back.y, Vector2.DOWN.y, 0.001, "down, away from foe_b (y)")
 
 
-func test_a_pull_back_off_one_foe_is_forgotten_when_another_is_fought() -> void:
+func test_a_pull_back_goes_on_away_from_a_new_foe_not_into_it() -> void:
 	# The riders struck foe_a below and pull back up; foe_a falls and foe_b, above them and out of
-	# contact, is the foe now. The pull-back off foe_a would ride them up into foe_b: it is forgotten.
+	# contact, is the foe now. The pull-back goes on, since the riders still need their runway, but
+	# along a way back taken off foe_b's men: down, away from him, not up off foe_a into him.
 	var units := _two_foes(100.0)
 	var ours: Unit = units[0]
 	var foe_b: Unit = units[2]
 	ours._cycle_recharging = true   # struck foe_a, pulling back up off it
 	ours.target_enemy = foe_b
-	assert_false(ours._cycle_charge_tick(foe_b, false, 0.1), "no pull-back: the approach drives on")
-	assert_false(ours._cycle_recharging, "the pull-back off foe_a is forgotten")
-	assert_ne(ours._cycle_back.y, -1.0, "and so is the way back up off foe_a")
+	var before: Vector2 = ours.position
+	assert_true(ours._cycle_charge_tick(foe_b, false, 0.1), "the pull-back goes on")
+	assert_true(ours._cycle_recharging, "its phase is kept")
+	assert_eq(ours._cycle_foe_uid, foe_b.uid, "the way back is now foe_b's")
+	assert_almost_eq(ours._cycle_back.x, Vector2.DOWN.x, 0.001, "taken off foe_b's man (x)")
+	assert_almost_eq(ours._cycle_back.y, Vector2.DOWN.y, 0.001, "down, away from foe_b (y)")
+	assert_gt(ours.position.y, before.y, "the riders ride down, away from foe_b")
+
+
+func test_a_pull_back_with_no_foe_taken_yet_adopts_the_foe_and_forgets_nothing() -> void:
+	# An older snapshot carries no foe for the way back (-1): the first tick adopts the foe fought and
+	# keeps the pull-back and its way back as they stood.
+	var ours := _unit(0, AT, AT)
+	ours.is_cavalry = true
+	ours.order_mode = Unit.ORDER_CYCLE_CHARGE
+	var foe := _unit(1, AT + Vector2(0, 200), AT + Vector2(0, 40))
+	foe.uid = 2
+	ours.target_enemy = foe
+	ManContact.mark([ours, foe])
+	ours._cycle_recharging = true
+	ours._cycle_back = Vector2(-1, -1).normalized()
+	assert_eq(ours._cycle_foe_uid, -1, "precondition: no foe taken yet")
+	assert_true(ours._cycle_charge_tick(foe, false, 0.1), "the pull-back goes on")
+	assert_eq(ours._cycle_foe_uid, foe.uid, "the foe is adopted")
+	assert_true(ours._cycle_recharging, "the pull-back is kept")
+	assert_almost_eq(ours._cycle_back.x, Vector2(-1, -1).normalized().x, 0.001, "its way back (x)")
+	assert_almost_eq(ours._cycle_back.y, Vector2(-1, -1).normalized().y, 0.001, "its way back (y)")
+
+
+func test_a_nearer_foe_mid_pull_back_keeps_the_riders_pulling_back_away_from_both() -> void:
+	# No foe committed: each tick the nearest is fought. The riders pull back up off foe_a below them,
+	# turned about so they face up; foe_b, beside foe_a, comes to stand nearer, then foe_a again. The
+	# pull-back goes on through each change, and up, away from both foes: never down off the riders'
+	# own back, which would lead them into the two.
+	var ours := _unit(0, AT, AT)
+	ours.uid = 1
+	ours.is_cavalry = true
+	ours.order_mode = Unit.ORDER_CYCLE_CHARGE
+	ours.facing = Vector2.UP
+	ours._sim_soldier_facing[0] = Vector2.UP
+	var foe_a := _unit(1, AT + Vector2(0, 120), AT + Vector2(0, 40))
+	foe_a.uid = 2
+	var foe_b := _unit(1, AT + Vector2(40, 160), AT + Vector2(30, 45))
+	foe_b.uid = 3
+	ours._cycle_recharging = true
+	ours._cycle_back = Vector2.UP
+	ours._cycle_foe_uid = foe_a.uid
+	for nearer: Unit in [foe_a, foe_b, foe_a]:
+		var other: Unit = foe_b if nearer == foe_a else foe_a
+		nearer.position = ours.position + Vector2(0, 120)
+		other.position = ours.position + Vector2(40, 160)
+		ours.target_enemy = null
+		ManContact.mark([ours, foe_a, foe_b])
+		var before: Vector2 = ours.position
+		ours._think(0.1)
+		assert_eq(ours._cycle_foe_uid, nearer.uid, "the nearest foe is the one fought")
+		assert_true(ours._cycle_recharging, "the pull-back goes on through the change")
+		assert_lt(ours._cycle_back.y, 0.0, "its way back leads up, away from both foes")
+		assert_lt(ours.position.y, before.y, "and the riders ride up, away from both")
 
 
 func test_a_rout_forgets_the_cycle_charge_pull_back() -> void:
@@ -409,6 +466,31 @@ func test_a_drill_step_forgets_the_cycle_charge_pull_back() -> void:
 	_assert_forgotten(ours, "a drill step")
 
 
+func test_an_idle_cycle_chargers_disengage_and_drill_step_forget_its_pull_back() -> void:
+	# A unit cycle-charging under the bare stance has no current order, so _interrupt_current_order
+	# returns before any clear: the disengage and the drill step must forget the pull-back themselves.
+	var ours := _pulling_back()
+	ours.clear_orders()
+	ours._cycle_recharging = true
+	ours._cycle_back = Vector2.UP
+	ours.state = Unit.State.FIGHTING
+	ours.disengage()
+	assert_true(ours.has_move_target, "precondition: the idle unit steps back")
+	_assert_forgotten(ours, "an idle unit's disengage")
+	ours.clear_orders()
+	ours.has_move_target = false
+	ours._cycle_recharging = true
+	ours._cycle_back = Vector2.UP
+	ours.state = Unit.State.MOVING
+	var b = BattleScript.new()
+	autofree(b)
+	b._by_uid[ours.uid] = ours
+	b._apply_order_cmd({"units": [ours.uid], "target": BattleScript.ORDER_NUDGE, "x": 0.0,
+			"y": 0.0, "frontage": BattleScript.NudgeDir.BACK})
+	assert_true(ours.has_move_target, "precondition: the idle unit steps")
+	_assert_forgotten(ours, "an idle unit's drill step")
+
+
 func test_an_idle_units_weapon_switch_leaves_its_pull_back_under_way() -> void:
 	# The instantaneous writes run set_current_order on an idle unit, and leave its movement alone:
 	# a cycle-charger pulling back under the bare stance goes on pulling back.
@@ -419,6 +501,39 @@ func test_an_idle_units_weapon_switch_leaves_its_pull_back_under_way() -> void:
 	ours.set_current_order(Order.new_switch_weapon(ours.weapon_type_id))
 	assert_true(ours._cycle_recharging, "the pull-back goes on")
 	assert_eq(ours._cycle_back, Vector2.UP, "along its way back")
+
+
+func test_a_guard_retiring_the_order_forgets_the_cycle_charge_pull_back() -> void:
+	var ours := _pulling_back()
+	var move := Order.new_move(AT + Vector2(0, -50), Unit.ORDER_CYCLE_CHARGE)
+	move.guard = Order.Guard.TICKS_ELAPSED
+	move.guard_param = 1.0
+	ours.set_current_order(move)
+	ours._cycle_recharging = true
+	ours._cycle_back = Vector2.UP
+	ours._update_current_order()
+	assert_null(ours.current_order, "precondition: the guard retired the order")
+	_assert_forgotten(ours, "a guard's retire")
+
+
+func test_a_disengage_move_cancelled_onto_held_ground_forgets_the_cycle_charge_pull_back() -> void:
+	var ours := _pulling_back()
+	var dest: Vector2 = AT + Vector2(0, -50)
+	var move := Order.new_move(dest, Unit.ORDER_CYCLE_CHARGE)
+	move.guard = Order.Guard.ENGAGED_FRACTION_ABOVE
+	move.guard_param = 0.1
+	ours.set_current_order(move)
+	ours.move_target = dest
+	ours.has_move_target = true
+	ours._move_order_peak_engaged_fraction = 0.5
+	ours._engaged_linger = 0.0
+	ours.state = Unit.State.MOVING
+	var holder := _unit(1, dest, dest)   # a foe now holds the ground the move made for
+	holder.uid = 3
+	ours._cycle_recharging = true
+	ours._cycle_back = Vector2.UP
+	assert_true(ours._resolve_disengage_move_order(), "precondition: the move is cancelled")
+	_assert_forgotten(ours, "a cancelled disengage move")
 
 
 func test_the_runway_is_the_ground_a_rider_needs_to_reach_his_sprint_from_a_halt() -> void:

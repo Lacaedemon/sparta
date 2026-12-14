@@ -90,6 +90,7 @@ func _sample_unit() -> Unit:
 	u._current_speed = 44.0
 	u._body_follow_vel = Vector2(1, 1)
 	u._cycle_recharging = true
+	u._cycle_foe_uid = 5   # non-default (the field defaults -1), so the round-trip is provable
 	u._combat_intermixing = 0.3
 	u._per_soldier_facing = true
 	u._engage_turn_target = Vector2(1, 0)
@@ -324,6 +325,8 @@ func test_to_snapshot_dict_round_trips_every_captured_field() -> void:
 	assert_eq(restored._brace_settled_time, original._brace_settled_time,
 		"the brace settle timer survives a restore -- soldier_brace() must not flip")
 	assert_eq(restored._approach_velocity, original._approach_velocity)
+	assert_eq(restored._cycle_foe_uid, original._cycle_foe_uid,
+			"the foe a cycle charge's way back was taken off survives a restore")
 	assert_eq(restored.current_speed, original.current_speed)
 	assert_eq(restored._engage_turn_target, original._engage_turn_target)
 	assert_eq(restored._engage_turn_old_files, original._engage_turn_old_files)
@@ -518,6 +521,7 @@ func test_newly_captured_fields_default_for_older_snapshots() -> void:
 		"combat_wheel_ticks_ago": "_combat_wheel_tick",
 		"combat_wheel_last_offset": "_combat_wheel_last_offset", "combat_wheel_behind": "_combat_wheel_behind",
 		"combat_wheel_enemy_uid": "_combat_wheel_enemy_uid", "combat_wheel_bearing": "_combat_wheel_bearing",
+		"cycle_foe_uid": "_cycle_foe_uid",
 	}
 	for tunable in ["order_clear_step", "order_clear_tolerance", "formed_turn_tracking_frac",
 			"melee_press_fraction", "routing_melee_press_fraction", "disengage_step_distance",
