@@ -88,6 +88,18 @@ var uid: int = -1
 # never get a loadout.
 @export var walk_speed: float = 45.0
 @export var jog_speed: float = 67.5
+## A mounted type's canter, in world units/s: the horse's gait between its trot (jog_speed) and
+## its charge (move_speed). A pursuit-stance regiment rides a routing target down at it beyond
+## the sprint window (_move_to's pace ladder), since a trot never closes on men running at their
+## flee pace. Battle sets it from the loadout's canter_mps (Cavalry: 6.0 m/s, the middle of the
+## cited 4.4-7.5 m/s canter range; docs/SPEED_VERIFICATION.md). 0 for a type with no canter (foot,
+## and a bare test unit), which keeps the jog.
+@export var canter_speed: float = 0.0
+## The enemy _think is closing on this tick: the committed target_enemy, or the quarry a
+## stance auto-acquired with target_enemy still null (UnitTargeting.current_target). Cleared
+## at the top of every _think, so a tick that closes on no one leaves it null. The pace
+## ladder reads it (_target_routing) to canter only after a routed quarry.
+var _quarry: Unit = null
 # Per-gait stamina flow (StaminaFlow; docs/combat-model.md "Posture"): what every soldier's
 # stamina does per second while the regiment rests, walks, jogs, or sprints -- the
 # posture table's stamina column, read off the live pace (stamina_band). Points per
@@ -1891,8 +1903,9 @@ var _march_stopped_ticks: int = 0
 # the soldier->regiment coupling slides the center toward where its bodies actually are,
 # so friendly collision (and later all collision) emerges from the soldier layer. Stored
 # for diagnostics/tests; the move itself happens in SoldierBodies.couple. A formed unit's move
-# is capped (Unit.MAX_FOLLOW_SPEED) so it never teleports; a routed unit, and a troop whose
-# riders ride runners down, is read off its men each tick and moves by their whole drift.
+# is capped (Unit.MAX_FOLLOW_SPEED) so it never teleports, and so is a troop some of whose riders
+# are away on a chase, which follows its riders in their places, or all its riders while none
+# stands in his; a routed unit is read off its men each tick and moves by their whole drift.
 var _body_follow_vel: Vector2 = Vector2.ZERO
 # Velocity _separate() applied this tick to resolve regiment-vs-regiment overlap.
 # Recomputed fresh each tick from the current overlap (there's no persistent
@@ -1921,6 +1934,10 @@ var _sim_is_cornered: PackedByteArray = PackedByteArray()
 # direction he rides in until he next looks round. Empty outside a chase; SoldierMelee.reap
 # trims a dead man's entry.
 var _sim_chase_dir: PackedVector2Array = PackedVector2Array()
+# 1 for each rider riding back to his place from a chase (SoldierTakeUp sets it when he sees no
+# runner left, SoldierPursuitStep.come_back clears it once he stands in his place), index-aligned
+# with the bodies. Empty while none rides back; SoldierMelee.reap trims a dead man's entry.
+var _sim_riding_back: PackedByteArray = PackedByteArray()
 # Where the men stood when this tick's bodies step began (BodyStep.begin); read through
 # seen_bodies only while the step runs.
 var _pos_at_step: PackedVector2Array = PackedVector2Array()
@@ -3157,6 +3174,12 @@ func _start_attack_cd(baseline_interval: float) -> void:
 ##   Runs for BOTH teams -- SUPPORT is a player-selectable order stance (HUD), not AI-only.
 ## - _support_tick's chase branch (closing on that threat to melee). Runs for BOTH teams, same
 ##   reason as its sibling ranged-fire branch above.
+## - _target_routing(), the pace ladder's test for a routed quarry (_move_to, reached from
+##   _think()): a horse canters after a routing quarry only once its own side perceives it.
+##   Like the ranged-fire branches, and unlike the acquisition commits above, this gates a
+##   COMMITTED target_enemy too, so the chase branch's committed-target exemption below does
+##   not reach it: the horse still closes on the committed target, but its pace does not shift
+##   from the trot to the canter on the tick an unseen quarry breaks. Runs for BOTH teams.
 ## - _think()'s under-fire scan, called on each enemy SHOOTER as u._enemy_is_perceived(self)
 ##   rather than on this unit: a shooter whose own side does not perceive this unit is not
 ##   counted as firing on it, mirroring the ranged-fire branches above, so a volley fog
@@ -3371,6 +3394,7 @@ func _think(delta: float) -> void:
 	# unlike _under_fire further down, which only needs to be fresh for the branches that
 	# actually read it.
 	SimOps.bump(SimOps.UNIT_THINK)
+	_quarry = null
 	_refresh_enemy_contact()
 
 	_update_current_order()
@@ -3595,6 +3619,7 @@ func _think(delta: float) -> void:
 		target_enemy = enemy
 	else:
 		enemy = UnitTargeting.current_target(self, Callable(self, "fresh_pick_allowed"))
+	_quarry = enemy
 	if enemy != null:
 		var dist_sq: float = position.distance_squared_to(enemy.position)
 		# Melee contact distance: for two standing lines facing each other, the
@@ -3913,7 +3938,7 @@ func _think(delta: float) -> void:
 				deploy_facing = Vector2.ZERO
 				# A block that keeps on its men forms on its new front on the slot grid, and
 				# keeps on its men again once they stand formed (stands_unordered).
-				_forming_on_new_front = relational_keeping
+				_forming_on_new_front = can_keep_relationally()
 			# A hasty rear move deferred its reform until the march was done: the unit
 			# stands at its destination now, so re-form the ranks square to the heading
 			# (the bodies ease onto the re-squared slots while it stands idle).
@@ -4177,13 +4202,24 @@ func _is_move_order_in_haste() -> bool:
 
 ## The pursuit-flavored stances: each exists to close on a (possibly fleeing) enemy --
 ## CHASE rides its quarry down, SWEEP_ROUTERS runs down routers, CYCLE_CHARGE re-approaches
-## for the next momentum charge. _move_to's AUTO pace ladder canters (jogs) these toward
-## the target beyond the sprint window instead of the default stamina-conserving walk,
-## since a walk-pace stern chase never closes on a target fleeing at nearly walk pace.
+## for the next momentum charge. _move_to's AUTO pace ladder jogs these toward the target
+## beyond the sprint window instead of the default stamina-conserving walk, since a
+## walk-pace stern chase never closes on a target fleeing at nearly walk pace, and a horse
+## after a routed quarry canters (canter_speed, _target_routing).
 func _pursuit_stance() -> bool:
 	return order_mode == ORDER_CYCLE_CHARGE \
 			or order_mode == ORDER_CHASE \
 			or order_mode == ORDER_SWEEP_ROUTERS
+
+
+## Whether the enemy this regiment is closing on this tick is in flight (State.ROUTING):
+## the quarry _think chose (_quarry), committed or auto-acquired. Under fog of war the rout
+## counts only once this side perceives the quarry (_enemy_is_perceived): a committed quarry is
+## kept after it slips out of sight, and reading its state unseen would shift the horse from a
+## trot to a canter on the tick an unseen enemy broke, a tell. A no-op with fog off.
+func _target_routing() -> bool:
+	return _quarry != null and is_instance_valid(_quarry) \
+			and _quarry.state == State.ROUTING and _enemy_is_perceived(_quarry)
 
 
 ## Leftover of unit `dir` after removing every component that would walk this
@@ -4334,10 +4370,16 @@ func _move_to(point: Vector2, delta: float, orderly: bool = false, formed_turn: 
 		pace_speed = jog_speed
 	elif position.distance_squared_to(point) <= SPRINT_START_DISTANCE_SQ:
 		pace_speed = move_speed  # sprint distance beats under-fire: charge through the kill zone at full speed
+	elif _pursuit_stance() and not orderly and canter_speed > 0.0 and _target_routing():
+		# Horse in a pursuit stance going after a routed quarry canters (canter_speed):
+		# men in flight run at their flee pace, faster than their own sprint, and riding
+		# broken foot down was the horse's work. Above the under-fire branch, whose jog
+		# would slow the pursuer, the reverse of what that branch is for.
+		pace_speed = canter_speed
 	elif _under_fire:
 		pace_speed = jog_speed
 	elif _pursuit_stance() and not orderly:
-		# Pursuit approach beyond the sprint window: ride in at a canter (see
+		# Pursuit approach beyond the sprint window: close at the jog (see
 		# _pursuit_stance for which stances and why). An orderly march (a plain
 		# disengage move order) keeps the ordinary walk, and so does a plain no-stance
 		# attack on a fleeing target -- conserving stamina is the default; running a
@@ -7027,8 +7069,15 @@ func follow_line_width() -> float:
 	return minf(file_pitch_wu(), 2.0 * soldier_body_radius())
 
 
-## Whether `count` men step on SoldierKeeping this tick: relational_keeping is on, the block keeps
-## files and ranks (file-major, not squared) for every man, and no explicatio has its own plan.
+## Whether the block keeps on its men where its order lets it (keeps_relationally): it is opted
+## in (relational_keeping), and it keeps files and ranks, file-major, as a disciplined foot block
+## does. Cavalry and a row-major block have no files to keep, so they stand on their slots.
+func can_keep_relationally() -> bool:
+	return relational_keeping and _effective_file_major_reform()
+
+
+## Whether `count` men step on SoldierKeeping this tick: the block can keep (can_keep_relationally),
+## it is not squared, and no explicatio has its own plan.
 ## A drill turn or a wheel (is_maneuver_turning) turns the men's facings under them, so the slot
 ## grid still runs it until the men take their facings from each other; and after an about-face
 ## (_formation_mirror_x) or while the grid is folded off the men's front (grid_fold: a quarter-turn
@@ -7039,8 +7088,8 @@ func follow_line_width() -> float:
 ## order, in a fight, or on any move of the unit's own (a support, a chase, a skirmisher's kiting,
 ## a withdrawal), that order moves the block on the slot grid.
 func keeps_relationally(count: int) -> bool:
-	return relational_keeping and count > 0 and (marches_on_guide() or stands_unordered()) \
-			and _effective_file_major_reform() and not in_square() \
+	return can_keep_relationally() and count > 0 and (marches_on_guide() or stands_unordered()) \
+			and not in_square() \
 			and not explicatio_drill_active() and not is_maneuver_turning() \
 			and not _formation_mirror_x and cos(grid_fold()) >= 1.0 - 1e-6 \
 			and _sim_soldier_file.size() >= count \
@@ -12116,6 +12165,7 @@ func _rout() -> void:
 	_sim_flight_dir = PackedVector2Array()
 	_sim_is_cornered = PackedByteArray()
 	_sim_chase_dir = PackedVector2Array()
+	_sim_riding_back = PackedByteArray()
 	state = State.ROUTING
 	selected = false
 	target_enemy = null
@@ -13135,6 +13185,7 @@ func to_snapshot_dict() -> Dictionary:
 		"anti_cavalry": anti_cavalry, "is_cavalry": is_cavalry, "is_ranged": is_ranged,
 		"max_soldiers": max_soldiers, "attack": attack, "defense": defense,
 		"move_speed": move_speed, "walk_speed": walk_speed, "jog_speed": jog_speed,
+		"canter_speed": canter_speed,
 		"stamina_rest_regen_per_s": stamina_rest_regen_per_s,
 		"stamina_walk_regen_per_s": stamina_walk_regen_per_s,
 		"stamina_jog_drain_per_s": stamina_jog_drain_per_s,
@@ -13291,6 +13342,7 @@ func to_snapshot_dict() -> Dictionary:
 		"sim_flight_dir": _sim_flight_dir.duplicate(),
 		"sim_is_cornered": _sim_is_cornered.duplicate(),
 		"sim_chase_dir": _sim_chase_dir.duplicate(),
+		"sim_riding_back": _sim_riding_back.duplicate(),
 		"body_march_ff_prev": _body_march_ff_prev, "body_march_orderly": _body_march_orderly,
 		"march_target_frac": _march_target_frac,
 		"march_stopped_ticks": _march_stopped_ticks,
@@ -13393,6 +13445,8 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	move_speed = float(d["move_speed"])
 	walk_speed = float(d["walk_speed"])
 	jog_speed = float(d["jog_speed"])
+	# Optional: a snapshot taken before units had a canter restores with none.
+	canter_speed = float(d.get("canter_speed", 0.0))
 	stamina_rest_regen_per_s = float(
 			d.get("stamina_rest_regen_per_s", SoldierCombat.RHO_STAMINA))
 	stamina_walk_regen_per_s = float(
@@ -13595,6 +13649,7 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	_sim_flight_dir = PackedVector2Array(d.get("sim_flight_dir", PackedVector2Array()))
 	_sim_is_cornered = PackedByteArray(d.get("sim_is_cornered", PackedByteArray()))
 	_sim_chase_dir = PackedVector2Array(d.get("sim_chase_dir", PackedVector2Array()))
+	_sim_riding_back = PackedByteArray(d.get("sim_riding_back", PackedByteArray()))
 	_body_march_ff_prev = d.get("body_march_ff_prev", _body_march_ff_prev)
 	_body_march_orderly = bool(d.get("body_march_orderly", _body_march_orderly))
 	_march_target_frac = float(d.get("march_target_frac", _march_target_frac))

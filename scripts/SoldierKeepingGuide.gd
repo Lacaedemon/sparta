@@ -190,11 +190,11 @@ static func forget(unit: Unit) -> void:
 ## with none, to his right (Unit.keep_guide_file); his path moves with it, by the interval across
 ## the front between the two men, so the new guide walks the old one's line one interval over. With no file
 ## to pass to, the next man of his own file leads it and stays guide. The role passes whenever the
-## block keeps on its men at all (Unit.relational_keeping), on its march or not, so it never hangs
-## on what the unit did this tick.
+## block can keep on its men at all (Unit.can_keep_relationally), on its march or not, so it never
+## hangs on what the unit did this tick.
 static func pass_on(unit: Unit) -> void:
 	var n: int = unit._sim_soldier_pos.size()
-	if n == 0 or not unit.relational_keeping or unit._sim_soldier_hp.size() < n \
+	if n == 0 or not unit.can_keep_relationally() or unit._sim_soldier_hp.size() < n \
 			or unit._sim_soldier_file.size() < n or unit._sim_soldier_facing.size() < n:
 		return
 	var files: PackedInt32Array = unit._sim_soldier_file.slice(0, n)

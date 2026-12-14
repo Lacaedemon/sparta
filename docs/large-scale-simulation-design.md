@@ -37,7 +37,9 @@ This was previously an expectation; it is now measured. `tools/benchmark/`
 on the dev PC, physics-step cost **alone** -- before any render cost -- already
 at the 60fps budget at ~1,720 soldiers (two 8-unit armies, the current
 `benchmarks/scenarios/large-battle.json` reference scenario): mean 16.97ms
-against a 16.67ms/tick target, p95 well over.
+against a 16.67ms/tick target, p95 well over
+(July 2026 figures on the old nose-to-nose staging; the "Measured record"
+section below has the 2026-12-12 re-staged runs).
 
 Worse, scaling is **super-linear** with soldier count:
 
@@ -316,7 +318,25 @@ pacing floor -- the mean shows *whether* the budget holds, and only an
 over-budget run shows by how much it fails. The p95 above the floor is the
 share of ticks that individually exceeded it.)
 
-**The measured ceiling.** The reference engaged battle (1x, every soldier
+**Re-staged scenarios (2026-12-12, dev PC).**
+The `large-battle` and `cannae-scale` scenarios were re-staged so no soldier bodies overlap at spawn: the armies' front ranks stand 45 wu apart on a line each, in contact from tick 1.
+The old staging put the two armies' centres 20 wu apart, inside each other, so the rows above include the cost of the bodies parting.
+Same machine, same windows, new staging:
+
+| Run | Spawned | Close-tier (mean / peak) | Mean tick | p95 tick |
+|---|---|---|---|---|
+| `large-battle` 1x | 1,720 | 1,664 / 1,720 | 60.56 ms | 107.00 ms |
+| `large-battle` 2x | 3,440 | 3,318 / 3,438 | 143.55 ms | 190.25 ms |
+| `large-battle` 4x | 6,880 | 6,568 / 6,843 | 319.11 ms | 401.96 ms |
+| `cannae-scale` 1x | 43,720 | 1,659 / 1,720 | 78.76 ms | 104.22 ms |
+
+These are not comparable with the rows above: the code has changed since 2026-07-02 as well as the staging, and the 2x and 4x rows scale the soldier counts without widening the blocks' gaps, so those two start with overlapping friendly bodies (460 pairs at 2x, up to 13.5 wu deep).
+On the same code, the old staging measured 56.6 ms mean / 88.4 ms p95 (`large-battle` 1x) and 77.0 / 116.9 ms (`cannae-scale` 1x).
+
+**The measured ceiling.**
+This paragraph and the thresholds below rest on the July 2026 phase-4 record, not the re-staged runs above.
+The re-staged 1x run costs more per tick than that record, and the two are not reconciled here.
+The reference engaged battle (1x, every soldier
 close-tier and fighting) sits exactly at the 60fps budget, and doubling it is
 2.2x over -- so the close-tier ceiling on this hardware is, in practice, *the
 reference front itself*: ~1,700 spawned / ~1,200-1,550 alive through a

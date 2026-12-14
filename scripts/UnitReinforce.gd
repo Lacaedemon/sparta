@@ -62,11 +62,22 @@ static func commit(reserve: Unit, host: Unit) -> void:
 			if axis == ReinforceGuard.AXIS_RANKS \
 			else ReinforceLayoutRef.interleave_files(host._sim_soldier_file, host._sim_soldier_rank, files, host.to_slot_frame(reserve._sim_soldier_pos), host.max_soldiers + reserve.max_soldiers)
 	var new_ranks: int = ReinforceApproach.deepest(layout["ranks"]) + 1
+	# The host's guide as the plan reads him now (SoldierKeepingPlan), wherever the role stands
+	# (SoldierKeepingGuide.pass_on), by his index: the host's men keep theirs in the pooled arrays.
+	var guide: int = SoldierKeepingPlan.plan(host._sim_soldier_file.slice(0, host.soldiers),
+			host.soldier_ranks(host.soldiers), host.keep_guide_file)["guide"] \
+			if host.can_keep_relationally() else SoldierKeepingPlan.NONE
 	host.append_soldier_bodies(reserve)
 	host.pool_strength(reserve, host.reinforce_cohesion_floor)
 	# `files` is the pre-pool frontage: pooling can already have raised the automatic
 	# frontage to the interleaved width, and the reshape bookkeeping keys on the change.
 	host.install_file_assignment(layout["file_ids"], layout["ranks"], int(layout["files"]), files)
+	# The reserve comes up into the host's intervals (10.17), so for a block keeping on its men the
+	# same man stays guide, in his file's new number: an inserted file is still walking up from
+	# behind, and a guide there would have the host's front fall back to dress on him. He keeps
+	# his own path, so it needs no shift.
+	if guide != SoldierKeepingPlan.NONE:
+		host.keep_guide_file = int(layout["file_ids"][guide])
 	host.position -= ReinforceApproach.depth_axis(host) * ReinforceLayoutRef.rear_anchor_shift(old_ranks, new_ranks, host.rank_pitch_wu())
 	host.hold_position_anchor(host._reshape_timeout(files))
 	if axis == ReinforceGuard.AXIS_RANKS:

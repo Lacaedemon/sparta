@@ -662,7 +662,8 @@ That is the trade-off behind [choosing a gait by click count](#choosing-a-gait-b
 and behind AUTO pace's default profile:
 the unthreatened walk costs nothing,
 so the men reach charge distance fresh and spend the pool only on the terminal sprint
-(or on an earlier jog if under missile fire or pursuing).
+(or on an earlier jog if under missile fire or pursuing,
+or a horse's canter after a routed enemy, billed as a jog).
 Read the pool off the selected unit's stat sheet
 (the **Stamina per man** line, mean and spread over the living men)
 to see how much of it a march has already cost.
@@ -949,8 +950,8 @@ something else does the killing.
 
 ::: {.g-col-12 .g-col-md-4}
 ### 🐎 Cavalry
-**Fast** --- they charge at a hard canter (~8.5 m/s, far quicker than any foot
-unit's advance) --- with a **charge bonus** that grows with closing speed.
+**Fast** --- they charge at ~8.5 m/s, far quicker than any foot
+unit's advance, with a **charge bonus** that grows with closing speed.
 Devastating into a flank or rear, but blunted when it charges into braced spears.
 :::
 
@@ -1685,16 +1686,17 @@ Every soldier puts away the spear shaft to wield their sidearm blade and scutum 
 
 Units move at **realistic real-world speeds**, measured in metres per second, with
 **three independent paces** per type --- walk, jog, and sprint (see
-[Pace modes](#pace-modes) below) --- scaled to how much each type's panoply weighs:
+[Pace modes](#pace-modes) below) --- scaled to how much each type's panoply weighs,
+and a fourth for horse, the canter:
 
 ::: {#tbl-unit-speeds}
 
-| Type | Walk | Jog | Sprint |
-| --- | --- | --- | --- |
-| Spearmen (heaviest kit) | 1.1 m/s | 1.8 m/s | 2.8 m/s |
-| Infantry | 1.3 m/s | 2.5 m/s | 4.0 m/s |
-| Archers (lightest kit) | 1.5 m/s | 3.0 m/s | 4.5 m/s |
-| Cavalry | 1.7 m/s (walk gait) | 3.5 m/s (trot) | 8.5 m/s (hard canter) |
+| Type | Walk | Jog | Canter | Sprint |
+| --- | --- | --- | --- | --- |
+| Spearmen (heaviest kit) | 1.1 m/s | 1.8 m/s | --- | 2.8 m/s |
+| Infantry | 1.3 m/s | 2.5 m/s | --- | 4.0 m/s |
+| Archers (lightest kit) | 1.5 m/s | 3.0 m/s | --- | 4.5 m/s |
+| Cavalry | 1.7 m/s (walk gait) | 3.5 m/s (trot) | 6.0 m/s | 8.5 m/s (charge) |
 
 Movement paces by unit type, in metres per second.
 :::
@@ -1705,12 +1707,27 @@ sits close to the lighter types' while their sprint lags well behind. Cavalry's 
 and jog map onto the horse's own real walk/trot gaits rather than a rider-weight-scaled
 fraction, since a rider's kit is a small fraction of what the horse itself carries.
 Its charge pace is deliberately toned down from a true historical gallop (which would
-close distance faster than the map/camera scale reads well) toward a fast canter ---
+close distance faster than the map/camera scale reads well) toward a pace nearer a
+fast canter ---
 see `docs/SPEED_VERIFICATION.md` for the historical comparison.
+Cavalry's canter, between the trot and the charge, is 6.0 m/s, the
+middle of a horse's 4.4--7.5 m/s canter range.
+Horse in a pursuit stance (chase, sweep routers, cycle charge) canters after a routed
+enemy beyond the sprint range
+(an enemy the unit holds as its target, ordered onto or committed on sight by a router sweep,
+keeps the canter as it runs on past that range;
+an enemy a chasing or AI-driven cycle-charging regiment picks out for itself is first seen
+inside its 9.5 m detection range, which is inside the 10 m sprint window,
+so it draws the canter only for a regiment whose detection range is longer than that),
+since men in flight run faster than their own sprint
+(Infantry: 5.2 m/s) and a trot would never close on them.
+The canter gains on routed infantry and spearmen, but barely on routed archers
+(5.85 m/s), the fastest men on foot: a stern chase after archers is a long one.
+It costs stamina at the jog rate.
 
 That sprint gap is a lever: cavalry cross the field and reach an exposed flank far
 sooner than infantry can re-form to face them, so commit horse decisively and time
-your foot to be where the charge lands. (The faster the gallop at the moment of
+your foot to be where the charge lands. (The faster the charge at the moment of
 contact, the bigger the charge bonus --- so a clean run-up hits harder than a
 standing start.)
 
@@ -1761,8 +1778,10 @@ same spot again within the multi-click window to add another click to the
 count. A click on a new destination (or one far enough from the last click,
 or one that arrives after the window has passed) restarts the count at Walk.
 
-There are only three real paces per unit type (for cavalry, walk/trot/gallop
---- see the speed table above). Run has no pace of its own: it holds jog
+There are only three real paces a move order can choose per unit type (walk, jog
+and sprint; for cavalry, walk, trot and charge --- see the speed table above).
+Cavalry's canter is not on this ladder: a horse takes it by itself only when
+pursuing a routed enemy in a pursuit stance (Chase, Sweep routers or Cycle charge). Run has no pace of its own: it holds jog
 speed while still far from the destination and switches to sprint speed
 once inside the same close-range threshold AUTO uses, so it's a distance-gated
 mix of the two rather than a fourth gait.
@@ -2266,17 +2285,18 @@ into different tools:
   grinding in a static melee where the charge bonus is already spent. The charge
   bonus scales with closing speed, so each fresh run lands hard --- but don't cycle
   into braced spears, where a fast charge backfires. The retire leg rides at a trot
-  and brakes onto the standoff before wheeling about, and the run back in canters
+  and brakes onto the standoff before wheeling about, and the run back in trots
   until the final sprint (@fig-cycle-charge-flee). The same loop also keeps after
   a target that breaks and flees, instead of strolling off behind it and never
-  re-engaging.
+  re-engaging, and a routed target draws the horse's canter rather than its trot.
 - **Sweep routers** (<kbd>,</kbd>) --- the unit prioritizes a routing (fleeing) enemy
   over a closer enemy that's still standing and fighting, even as the gap to the
   router narrows. Arm it on a unit you want cleaning up broken formations rather
   than getting drawn into (or staying stuck in) a fresh melee with whoever happens
   to be nearest --- a natural pairing with a flanking cavalry sweep once the enemy
-  line starts to crack. The pursuit rides at a canter beyond the sprint window, so
-  the sweeper actually gains on a fleeing router instead of strolling after it.
+  line starts to crack. Beyond the sprint window, horse canters after a router, so
+  the sweeper actually gains on a fleeing router instead of strolling after it;
+  foot jogs after one, and horse trots after a foe that is still fighting.
 - **Roll the line** (<kbd>;</kbd>) --- once the current target routs or is
   destroyed, the unit automatically re-targets the next-closest enemy still
   fighting instead of standing idle or chasing a broken foe down. A single
@@ -2298,8 +2318,9 @@ into different tools:
 - **Chase** (<kbd>\\</kbd>) --- relentless pursuit: the unit overrides the normal
   disengage exit a plain move order (or losing steady contact) otherwise gives
   it, so it keeps closing on and re-engaging the same fleeing or repositioning
-  enemy instead of breaking off. It also presses the approach at a canter beyond
-  the sprint window (a plain attack conserves stamina at a walk out there), so
+  enemy instead of breaking off. It also presses the approach at a jog (a trot for
+  horse) beyond the sprint window (a plain attack conserves stamina at a walk out
+  there), and horse canters once the quarry is routing, so
   "relentless" means it actually closes, not just that it never gives up. Use it
   to run down a routing foe rather than let it escape to rally and rejoin the
   fight later (@fig-chase-canter).
@@ -2401,7 +2422,7 @@ impact, while the unbraced line visibly presses forward into the melee.
 ```
 
 A cycle-charge caracole: the horse lands its impact, peels back to a trot,
-brakes onto the standoff, wheels about, and canters in for another run.
+brakes onto the standoff, wheels about, and trots in for another run.
 Opening melee is per-soldier, so the first blow no longer deletes a 70-man
 line; the loop still peels and returns. The same loop keeps after a target
 that actually breaks and flees.
@@ -2419,7 +2440,7 @@ that actually breaks and flees.
 ```
 
 Stern-chase pacing: two identical cavalry pursue the same withdrawing infantry
-from beyond the sprint window. The Chase-armed unit presses at a canter and runs
+from beyond the sprint window. The Chase-armed unit presses at a trot and runs
 the quarry down; the plain attack order keeps the stamina-conserving walk and
 barely gains on a quarry walking away at nearly its own pace.
 :::

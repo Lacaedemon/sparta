@@ -49,10 +49,33 @@ static func places(bodies: PackedVector2Array, facings: PackedVector2Array,
 	return out
 
 
+## The men who dress on each of `n` men, from each man's dressing man (`dressers`, NONE for none):
+## man i's are "by"[k] for k from "start"[i] up to "start"[i + 1]. A man can have one on each side
+## (a guide's file inside the block) and, past a gap in a rank, a file leader dressing on him too.
+static func dressed_on(dressers: PackedInt32Array, n: int) -> Dictionary:
+	var start := PackedInt32Array()
+	start.resize(n + 1)
+	start.fill(0)
+	for m in range(mini(n, dressers.size())):
+		if dressers[m] >= 0 and dressers[m] < n:
+			start[dressers[m] + 1] += 1
+	for i in range(n):
+		start[i + 1] += start[i]
+	var by := PackedInt32Array()
+	by.resize(start[n])
+	var filled: PackedInt32Array = start.slice(0, n)
+	for m in range(mini(n, dressers.size())):
+		var d: int = dressers[m]
+		if d >= 0 and d < n:
+			by[filled[d]] = m
+			filled[d] += 1
+	return {"start": start, "by": by}
+
+
 ## This tick's keeping for `unit`'s first `n` men (Unit.keeps_relationally), read from where
 ## they stood and how they moved when the tick began, without changing the unit: the plan's
 ## "leaders", "dressers" and "guide"; "followers", the man behind each in his file (NONE for the
-## last); "bodies" and "vels"; "places", the guide's being his mark (SoldierKeepingGuide.step),
+## last); "dressed_start" and "dressed_by", the men who dress on each (dressed_on); "bodies" and "vels"; "places", the guide's being his mark (SoldierKeepingGuide.step),
 ## or where he stands with no path; "carried", the velocity
 ## each man's place moves at (zero for a man who stands); "passed", how many points of his route
 ## (Unit.guide_route) the guide has passed; and "short" and "carry", how far short of his mark he
@@ -73,6 +96,7 @@ static func targets(unit: Unit, n: int) -> Dictionary:
 	for i in range(leaders.size()):
 		if leaders[i] != NONE:
 			followers[leaders[i]] = i
+	var dressed: Dictionary = dressed_on(keeping["dressers"], n)
 	var out: PackedVector2Array = places(bodies, facings, files, ranks, keeping,
 			unit.file_pitch_wu(), unit.rank_pitch_wu())
 	var carried: PackedVector2Array = places(vels, facings, files, ranks, keeping, 0.0, 0.0)
@@ -92,6 +116,8 @@ static func targets(unit: Unit, n: int) -> Dictionary:
 		short = step["short"]
 		out[guide] = step["mark"]
 	keeping["followers"] = followers
+	keeping["dressed_start"] = dressed["start"]
+	keeping["dressed_by"] = dressed["by"]
 	keeping["bodies"] = bodies
 	keeping["vels"] = vels
 	keeping["places"] = out
