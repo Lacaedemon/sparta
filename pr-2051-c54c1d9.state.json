@@ -226,7 +226,7 @@
       "hud": {
         "ctrl_bar_visible": true,
         "formation_text": "0.45 m locked",
-        "info_text": "Spearmen 1\nType: Spearmen\nCommander: Primus Pilus\nSoldiers: 140 / 140\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 75%\nFormation: 0.45 m locked\nWidth: 18 files\nOrder: Holding position\nHP per man: 100 ±0 of 100\nStamina per man: 100 ±0 of 100\nGait: Auto\nSpeed: 0.3 m/s\nAccel: +0.2 m/s²",
+        "info_text": "Spearmen 1\nType: Spearmen\nCommander: Primus Pilus\nSoldiers: 140 / 140\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 75%\nFormation: 0.45 m locked\nWidth: 18 files\nOrder: Holding position\nHP per man: 100 ±0 of 100\nStamina per man: 100 ±0 of 100\nGait: Auto\nSpeed: 0.3 m/s\nAccel: +0.1 m/s²",
         "order_mode_text": "",
         "paused": false,
         "shown_unit_uid": 0,
@@ -265,11 +265,11 @@
           "order_phase": null,
           "position": [
             1089.34,
-            461.05
+            461.03
           ],
           "position_m": [
             54.467,
-            23.053
+            23.052
           ],
           "queue_tail": [],
           "rally_halting": false,
@@ -284,7 +284,7 @@
             "broken_count": 0,
             "centroid": [
               1089.34,
-              461.95
+              461.93
             ],
             "count": 140,
             "prone_count": 0
@@ -296,7 +296,7 @@
             ],
             "centroid_m": [
               54.467,
-              23.098
+              23.097
             ]
           },
           "soldiers": 140,
@@ -348,8 +348,8 @@
           "current_speed_mps": 0.0,
           "delegated_group_id": null,
           "engaged": false,
-          "explicatio_following": 123,
-          "explicatio_waiting": 104,
+          "explicatio_following": 124,
+          "explicatio_waiting": 109,
           "facing": [
             0.0,
             1.0
@@ -370,12 +370,12 @@
           "order_mode": "Normal",
           "order_phase": null,
           "position": [
-            1086.33,
-            465.03
+            1086.42,
+            463.86
           ],
           "position_m": [
-            54.316,
-            23.251
+            54.321,
+            23.193
           ],
           "queue_tail": [],
           "rally_halting": false,
@@ -384,25 +384,25 @@
           "requested_move_target": null,
           "soldier_summary": {
             "bbox": [
-              138.26,
-              139.29
+              136.0,
+              138.53
             ],
             "broken_count": 0,
             "centroid": [
-              1086.33,
-              465.93
+              1086.42,
+              464.76
             ],
             "count": 140,
             "prone_count": 0
           },
           "soldier_summary_m": {
             "bbox_m": [
-              6.913,
-              6.965
+              6.8,
+              6.926
             ],
             "centroid_m": [
-              54.316,
-              23.296
+              54.321,
+              23.238
             ]
           },
           "soldiers": 140,
@@ -438,7 +438,7 @@
       "hud": {
         "ctrl_bar_visible": true,
         "formation_text": "0.45 m locked",
-        "info_text": "Spearmen 1\nType: Spearmen\nCommander: Primus Pilus\nSoldiers: 140 / 140\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 75%\nFormation: 0.45 m locked\nWidth: 18 files\nOrder: Holding position\nHP per man: 100 ±0 of 100\nStamina per man: 100 ±0 of 100\nGait: Auto\nSpeed: 0.3 m/s\nAccel: -0.1 m/s²",
+        "info_text": "Spearmen 1\nType: Spearmen\nCommander: Primus Pilus\nSoldiers: 140 / 140\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 75%\nFormation: 0.45 m locked\nWidth: 18 files\nOrder: Holding position\nHP per man: 100 ±0 of 100\nStamina per man: 100 ±0 of 100\nGait: Auto\nSpeed: 0.3 m/s\nAccel: +0.0 m/s²",
         "order_mode_text": "",
         "paused": false,
         "shown_unit_uid": 0,
@@ -454,7 +454,7 @@
           "current_speed_mps": 0.0,
           "delegated_group_id": null,
           "engaged": false,
-          "explicatio_following": 104,
+          "explicatio_following": 108,
           "explicatio_waiting": 91,
           "facing": [
             0.0,
@@ -476,12 +476,12 @@
           "order_mode": "Normal",
           "order_phase": null,
           "position": [
-            1084.43,
-            473.37
+            1084.01,
+            472.03
           ],
           "position_m": [
-            54.221,
-            23.669
+            54.201,
+            23.602
           ],
           "queue_tail": [],
           "rally_halting": false,
@@ -490,25 +490,25 @@
           "requested_move_target": null,
           "soldier_summary": {
             "bbox": [
-              137.76,
-              135.53
+              136.5,
+              141.33
             ],
             "broken_count": 0,
             "centroid": [
-              1084.43,
-              474.27
+              1084.01,
+              472.93
             ],
             "count": 140,
             "prone_count": 0
           },
           "soldier_summary_m": {
             "bbox_m": [
-              6.888,
-              6.777
+              6.825,
+              7.067
             ],
             "centroid_m": [
-              54.221,
-              23.714
+              54.201,
+              23.647
             ]
           },
           "soldiers": 140,
@@ -544,7 +544,7 @@
       "hud": {
         "ctrl_bar_visible": true,
         "formation_text": "0.45 m locked",
-        "info_text": "Spearmen 1\nType: Spearmen\nCommander: Primus Pilus\nSoldiers: 140 / 140\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 75%\nFormation: 0.45 m locked\nWidth: 18 files\nOrder: Holding position\nHP per man: 100 ±0 of 100\nStamina per man: 100 ±0 of 100\nGait: Auto\nSpeed: 0.3 m/s\nAccel: -0.1 m/s²",
+        "info_text": "Spearmen 1\nType: Spearmen\nCommander: Primus Pilus\nSoldiers: 140 / 140\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 75%\nFormation: 0.45 m locked\nWidth: 18 files\nOrder: Holding position\nHP per man: 100 ±0 of 100\nStamina per man: 100 ±0 of 100\nGait: Auto\nSpeed: 0.3 m/s\nAccel: +0.0 m/s²",
         "order_mode_text": "",
         "paused": false,
         "shown_unit_uid": 0,
@@ -560,8 +560,8 @@
           "current_speed_mps": 0.0,
           "delegated_group_id": null,
           "engaged": false,
-          "explicatio_following": 86,
-          "explicatio_waiting": 72,
+          "explicatio_following": 90,
+          "explicatio_waiting": 70,
           "facing": [
             0.0,
             1.0
@@ -582,12 +582,12 @@
           "order_mode": "Normal",
           "order_phase": null,
           "position": [
-            1083.87,
-            481.32
+            1084.43,
+            480.71
           ],
           "position_m": [
-            54.194,
-            24.066
+            54.221,
+            24.035
           ],
           "queue_tail": [],
           "rally_halting": false,
@@ -596,25 +596,25 @@
           "requested_move_target": null,
           "soldier_summary": {
             "bbox": [
-              136.51,
-              123.34
+              136.5,
+              126.9
             ],
             "broken_count": 0,
             "centroid": [
-              1083.87,
-              482.22
+              1084.43,
+              481.61
             ],
             "count": 140,
             "prone_count": 0
           },
           "soldier_summary_m": {
             "bbox_m": [
-              6.826,
-              6.167
+              6.825,
+              6.345
             ],
             "centroid_m": [
-              54.194,
-              24.111
+              54.221,
+              24.08
             ]
           },
           "soldiers": 140,
@@ -667,7 +667,7 @@
           "delegated_group_id": null,
           "engaged": false,
           "explicatio_following": 69,
-          "explicatio_waiting": 51,
+          "explicatio_waiting": 40,
           "facing": [
             0.0,
             1.0
@@ -688,12 +688,12 @@
           "order_mode": "Normal",
           "order_phase": null,
           "position": [
-            1084.51,
-            486.6
+            1084.15,
+            487.48
           ],
           "position_m": [
-            54.226,
-            24.33
+            54.208,
+            24.374
           ],
           "queue_tail": [],
           "rally_halting": false,
@@ -703,12 +703,12 @@
           "soldier_summary": {
             "bbox": [
               136.5,
-              115.31
+              115.27
             ],
             "broken_count": 0,
             "centroid": [
-              1084.51,
-              487.5
+              1084.15,
+              488.38
             ],
             "count": 140,
             "prone_count": 0
@@ -716,11 +716,11 @@
           "soldier_summary_m": {
             "bbox_m": [
               6.825,
-              5.765
+              5.764
             ],
             "centroid_m": [
-              54.226,
-              24.375
+              54.208,
+              24.419
             ]
           },
           "soldiers": 140,
@@ -756,7 +756,7 @@
       "hud": {
         "ctrl_bar_visible": true,
         "formation_text": "0.45 m locked",
-        "info_text": "Spearmen 1\nType: Spearmen\nCommander: Primus Pilus\nSoldiers: 140 / 140\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 75%\nFormation: 0.45 m locked\nWidth: 18 files\nOrder: Holding position\nHP per man: 100 ±0 of 100\nStamina per man: 100 ±0 of 100\nGait: Auto\nSpeed: 0.2 m/s\nAccel: +0.0 m/s²",
+        "info_text": "Spearmen 1\nType: Spearmen\nCommander: Primus Pilus\nSoldiers: 140 / 140\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 75%\nFormation: 0.45 m locked\nWidth: 18 files\nOrder: Holding position\nHP per man: 100 ±0 of 100\nStamina per man: 100 ±0 of 100\nGait: Auto\nSpeed: 0.1 m/s\nAccel: +0.0 m/s²",
         "order_mode_text": "",
         "paused": false,
         "shown_unit_uid": 0,
@@ -772,8 +772,8 @@
           "current_speed_mps": 0.0,
           "delegated_group_id": null,
           "engaged": false,
-          "explicatio_following": 53,
-          "explicatio_waiting": 32,
+          "explicatio_following": 46,
+          "explicatio_waiting": 22,
           "facing": [
             0.0,
             1.0
@@ -794,12 +794,12 @@
           "order_mode": "Normal",
           "order_phase": null,
           "position": [
-            1083.76,
-            491.09
+            1084.09,
+            492.04
           ],
           "position_m": [
-            54.188,
-            24.554
+            54.204,
+            24.602
           ],
           "queue_tail": [],
           "rally_halting": false,
@@ -809,12 +809,12 @@
           "soldier_summary": {
             "bbox": [
               136.5,
-              110.44
+              107.6
             ],
             "broken_count": 0,
             "centroid": [
-              1083.76,
-              491.99
+              1084.09,
+              492.94
             ],
             "count": 140,
             "prone_count": 0
@@ -822,11 +822,11 @@
           "soldier_summary_m": {
             "bbox_m": [
               6.825,
-              5.522
+              5.38
             ],
             "centroid_m": [
-              54.188,
-              24.599
+              54.204,
+              24.647
             ]
           },
           "soldiers": 140,
@@ -862,7 +862,7 @@
       "hud": {
         "ctrl_bar_visible": true,
         "formation_text": "0.45 m locked",
-        "info_text": "Spearmen 1\nType: Spearmen\nCommander: Primus Pilus\nSoldiers: 140 / 140\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 75%\nFormation: 0.45 m locked\nWidth: 18 files\nOrder: Holding position\nHP per man: 100 ±0 of 100\nStamina per man: 100 ±0 of 100\nGait: Auto\nSpeed: 0.1 m/s\nAccel: +0.1 m/s²",
+        "info_text": "Spearmen 1\nType: Spearmen\nCommander: Primus Pilus\nSoldiers: 140 / 140\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 75%\nFormation: 0.45 m locked\nWidth: 18 files\nOrder: Holding position\nHP per man: 100 ±0 of 100\nStamina per man: 100 ±0 of 100\nGait: Auto\nSpeed: 0.1 m/s\nAccel: +0.0 m/s²",
         "order_mode_text": "",
         "paused": false,
         "shown_unit_uid": 0,
@@ -878,8 +878,8 @@
           "current_speed_mps": 0.0,
           "delegated_group_id": null,
           "engaged": false,
-          "explicatio_following": 35,
-          "explicatio_waiting": 16,
+          "explicatio_following": 28,
+          "explicatio_waiting": 5,
           "facing": [
             0.0,
             1.0
@@ -900,12 +900,12 @@
           "order_mode": "Normal",
           "order_phase": null,
           "position": [
-            1084.03,
-            494.24
+            1083.93,
+            494.53
           ],
           "position_m": [
-            54.201,
-            24.712
+            54.197,
+            24.727
           ],
           "queue_tail": [],
           "rally_halting": false,
@@ -915,12 +915,12 @@
           "soldier_summary": {
             "bbox": [
               136.5,
-              100.7
+              93.82
             ],
             "broken_count": 0,
             "centroid": [
-              1084.03,
-              495.14
+              1083.93,
+              495.43
             ],
             "count": 140,
             "prone_count": 0
@@ -928,11 +928,11 @@
           "soldier_summary_m": {
             "bbox_m": [
               6.825,
-              5.035
+              4.691
             ],
             "centroid_m": [
-              54.201,
-              24.757
+              54.197,
+              24.772
             ]
           },
           "soldiers": 140,
@@ -984,8 +984,8 @@
           "current_speed_mps": 0.0,
           "delegated_group_id": null,
           "engaged": false,
-          "explicatio_following": 26,
-          "explicatio_waiting": 5,
+          "explicatio_following": 16,
+          "explicatio_waiting": 4,
           "facing": [
             0.0,
             1.0
@@ -1006,12 +1006,12 @@
           "order_mode": "Normal",
           "order_phase": null,
           "position": [
-            1083.82,
-            495.11
+            1083.99,
+            495.25
           ],
           "position_m": [
-            54.191,
-            24.755
+            54.2,
+            24.763
           ],
           "queue_tail": [],
           "rally_halting": false,
@@ -1021,12 +1021,12 @@
           "soldier_summary": {
             "bbox": [
               136.5,
-              91.03
+              87.38
             ],
             "broken_count": 0,
             "centroid": [
-              1083.82,
-              496.01
+              1083.99,
+              496.15
             ],
             "count": 140,
             "prone_count": 0
@@ -1034,11 +1034,11 @@
           "soldier_summary_m": {
             "bbox_m": [
               6.825,
-              4.552
+              4.369
             ],
             "centroid_m": [
-              54.191,
-              24.8
+              54.2,
+              24.808
             ]
           },
           "soldiers": 140,
@@ -1074,7 +1074,7 @@
       "hud": {
         "ctrl_bar_visible": true,
         "formation_text": "0.45 m locked",
-        "info_text": "Spearmen 1\nType: Spearmen\nCommander: Primus Pilus\nSoldiers: 140 / 140\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 75%\nFormation: 0.45 m locked\nWidth: 18 files\nOrder: Holding position\nHP per man: 100 ±0 of 100\nStamina per man: 100 ±0 of 100\nGait: Auto\nSpeed: 0.1 m/s\nAccel: +0.0 m/s²",
+        "info_text": "Spearmen 1\nType: Spearmen\nCommander: Primus Pilus\nSoldiers: 140 / 140\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 75%\nFormation: 0.45 m locked\nWidth: 18 files\nOrder: Holding position\nHP per man: 100 ±0 of 100\nStamina per man: 100 ±0 of 100\nGait: Auto\nSpeed: 0.0 m/s\nAccel: +0.0 m/s²",
         "order_mode_text": "",
         "paused": false,
         "shown_unit_uid": 0,
@@ -1090,7 +1090,113 @@
           "current_speed_mps": 0.0,
           "delegated_group_id": null,
           "engaged": false,
-          "explicatio_following": 18,
+          "explicatio_following": 14,
+          "explicatio_waiting": 3,
+          "facing": [
+            0.0,
+            1.0
+          ],
+          "file_pitch": 9.0,
+          "formation": "TIGHT",
+          "formation_label": "0.45 m locked",
+          "frontage": 18,
+          "in_enemy_contact": false,
+          "last_redeal_tick": -1,
+          "last_reshape_tick": 46,
+          "maneuver": "IDLE",
+          "missile_ammo": null,
+          "morale": 100.0,
+          "move_target": null,
+          "name": "Spearmen 1",
+          "order_guard": null,
+          "order_mode": "Normal",
+          "order_phase": null,
+          "position": [
+            1083.94,
+            495.36
+          ],
+          "position_m": [
+            54.197,
+            24.768
+          ],
+          "queue_tail": [],
+          "rally_halting": false,
+          "rank_pitch": 9.0,
+          "rank_relief": true,
+          "requested_move_target": null,
+          "soldier_summary": {
+            "bbox": [
+              136.5,
+              88.34
+            ],
+            "broken_count": 0,
+            "centroid": [
+              1083.94,
+              496.26
+            ],
+            "count": 140,
+            "prone_count": 0
+          },
+          "soldier_summary_m": {
+            "bbox_m": [
+              6.825,
+              4.417
+            ],
+            "centroid_m": [
+              54.197,
+              24.813
+            ]
+          },
+          "soldiers": 140,
+          "soldiers_at_block_terrain_edge": 15,
+          "soldiers_in_block_terrain": 0,
+          "stamina_mean": 100.0,
+          "state": "IDLE",
+          "subcommander_rank": null,
+          "subunit_size": 16,
+          "subunit_structure": "FILE_GROUP",
+          "target_enemy_uid": null,
+          "team": 0,
+          "tier": "CLOSE",
+          "uid": 0,
+          "under_fire": false,
+          "under_fire_can_reply": false,
+          "visible": true,
+          "weapon": "Spear"
+        }
+      ]
+    },
+    {
+      "fog_terrain": {
+        "active": false,
+        "cell_size": 40.0,
+        "explored_count": 0,
+        "grid_h": 67,
+        "grid_w": 40,
+        "total_cells": 2680,
+        "visible_now_count": 0
+      },
+      "ghosts": [],
+      "hud": {
+        "ctrl_bar_visible": true,
+        "formation_text": "0.45 m locked",
+        "info_text": "Spearmen 1\nType: Spearmen\nCommander: Primus Pilus\nSoldiers: 140 / 140\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 75%\nFormation: 0.45 m locked\nWidth: 18 files\nOrder: Holding position\nHP per man: 100 ±0 of 100\nStamina per man: 100 ±0 of 100\nGait: Auto\nSpeed: 0.0 m/s\nAccel: +0.0 m/s²",
+        "order_mode_text": "",
+        "paused": false,
+        "shown_unit_uid": 0,
+        "stance_text": "Normal"
+      },
+      "tick": 990,
+      "units": [
+        {
+          "anchor_held": false,
+          "countermarch_variant": null,
+          "current_order": null,
+          "current_speed": 0.0,
+          "current_speed_mps": 0.0,
+          "delegated_group_id": null,
+          "engaged": false,
+          "explicatio_following": 12,
           "explicatio_waiting": 1,
           "facing": [
             0.0,
@@ -1112,11 +1218,11 @@
           "order_mode": "Normal",
           "order_phase": null,
           "position": [
-            1084.05,
-            495.39
+            1083.94,
+            495.4
           ],
           "position_m": [
-            54.203,
+            54.197,
             24.77
           ],
           "queue_tail": [],
@@ -1127,12 +1233,12 @@
           "soldier_summary": {
             "bbox": [
               136.5,
-              87.85
+              88.34
             ],
             "broken_count": 0,
             "centroid": [
-              1084.05,
-              496.29
+              1083.94,
+              496.3
             ],
             "count": 140,
             "prone_count": 0
@@ -1140,10 +1246,10 @@
           "soldier_summary_m": {
             "bbox_m": [
               6.825,
-              4.392
+              4.417
             ],
             "centroid_m": [
-              54.203,
+              54.197,
               24.815
             ]
           },
@@ -1180,13 +1286,13 @@
       "hud": {
         "ctrl_bar_visible": true,
         "formation_text": "0.45 m locked",
-        "info_text": "Spearmen 1\nType: Spearmen\nCommander: Primus Pilus\nSoldiers: 140 / 140\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 75%\nFormation: 0.45 m locked\nWidth: 18 files\nOrder: Holding position\nHP per man: 100 ±0 of 100\nStamina per man: 100 ±0 of 100\nGait: Auto\nSpeed: 0.1 m/s\nAccel: +0.0 m/s²",
+        "info_text": "Spearmen 1\nType: Spearmen\nCommander: Primus Pilus\nSoldiers: 140 / 140\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 75%\nFormation: 0.45 m locked\nWidth: 18 files\nOrder: Holding position\nHP per man: 100 ±0 of 100\nStamina per man: 100 ±0 of 100\nGait: Auto\nSpeed: 0.0 m/s\nAccel: +0.0 m/s²",
         "order_mode_text": "",
         "paused": false,
         "shown_unit_uid": 0,
         "stance_text": "Normal"
       },
-      "tick": 1000,
+      "tick": 991,
       "units": [
         {
           "anchor_held": false,
@@ -1196,8 +1302,8 @@
           "current_speed_mps": 0.0,
           "delegated_group_id": null,
           "engaged": false,
-          "explicatio_following": 16,
-          "explicatio_waiting": 1,
+          "explicatio_following": 12,
+          "explicatio_waiting": 0,
           "facing": [
             0.0,
             1.0
@@ -1218,12 +1324,12 @@
           "order_mode": "Normal",
           "order_phase": null,
           "position": [
-            1083.98,
-            495.71
+            1083.94,
+            495.4
           ],
           "position_m": [
-            54.199,
-            24.785
+            54.197,
+            24.77
           ],
           "queue_tail": [],
           "rally_halting": false,
@@ -1233,12 +1339,12 @@
           "soldier_summary": {
             "bbox": [
               136.5,
-              84.69
+              88.34
             ],
             "broken_count": 0,
             "centroid": [
-              1083.98,
-              496.61
+              1083.94,
+              496.3
             ],
             "count": 140,
             "prone_count": 0
@@ -1246,11 +1352,117 @@
           "soldier_summary_m": {
             "bbox_m": [
               6.825,
-              4.235
+              4.417
             ],
             "centroid_m": [
-              54.199,
-              24.83
+              54.197,
+              24.815
+            ]
+          },
+          "soldiers": 140,
+          "soldiers_at_block_terrain_edge": 15,
+          "soldiers_in_block_terrain": 0,
+          "stamina_mean": 100.0,
+          "state": "IDLE",
+          "subcommander_rank": null,
+          "subunit_size": 16,
+          "subunit_structure": "FILE_GROUP",
+          "target_enemy_uid": null,
+          "team": 0,
+          "tier": "CLOSE",
+          "uid": 0,
+          "under_fire": false,
+          "under_fire_can_reply": false,
+          "visible": true,
+          "weapon": "Spear"
+        }
+      ]
+    },
+    {
+      "fog_terrain": {
+        "active": false,
+        "cell_size": 40.0,
+        "explored_count": 0,
+        "grid_h": 67,
+        "grid_w": 40,
+        "total_cells": 2680,
+        "visible_now_count": 0
+      },
+      "ghosts": [],
+      "hud": {
+        "ctrl_bar_visible": true,
+        "formation_text": "0.45 m locked",
+        "info_text": "Spearmen 1\nType: Spearmen\nCommander: Primus Pilus\nSoldiers: 140 / 140\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 75%\nFormation: 0.45 m locked\nWidth: 18 files\nOrder: Holding position\nHP per man: 100 ±0 of 100\nStamina per man: 100 ±0 of 100\nGait: Auto\nSpeed: 0.0 m/s\nAccel: +0.1 m/s²",
+        "order_mode_text": "",
+        "paused": false,
+        "shown_unit_uid": 0,
+        "stance_text": "Normal"
+      },
+      "tick": 1000,
+      "units": [
+        {
+          "anchor_held": false,
+          "countermarch_variant": null,
+          "current_order": null,
+          "current_speed": 0.0,
+          "current_speed_mps": 0.0,
+          "delegated_group_id": null,
+          "engaged": false,
+          "explicatio_following": 12,
+          "explicatio_waiting": 0,
+          "facing": [
+            0.0,
+            1.0
+          ],
+          "file_pitch": 9.0,
+          "formation": "TIGHT",
+          "formation_label": "0.45 m locked",
+          "frontage": 18,
+          "in_enemy_contact": false,
+          "last_redeal_tick": -1,
+          "last_reshape_tick": 46,
+          "maneuver": "IDLE",
+          "missile_ammo": null,
+          "morale": 100.0,
+          "move_target": null,
+          "name": "Spearmen 1",
+          "order_guard": null,
+          "order_mode": "Normal",
+          "order_phase": null,
+          "position": [
+            1083.94,
+            495.42
+          ],
+          "position_m": [
+            54.197,
+            24.771
+          ],
+          "queue_tail": [],
+          "rally_halting": false,
+          "rank_pitch": 9.0,
+          "rank_relief": true,
+          "requested_move_target": null,
+          "soldier_summary": {
+            "bbox": [
+              136.5,
+              88.34
+            ],
+            "broken_count": 0,
+            "centroid": [
+              1083.94,
+              496.32
+            ],
+            "count": 140,
+            "prone_count": 0
+          },
+          "soldier_summary_m": {
+            "bbox_m": [
+              6.825,
+              4.417
+            ],
+            "centroid_m": [
+              54.197,
+              24.816
             ]
           },
           "soldiers": 140,
@@ -1302,112 +1514,6 @@
           "current_speed_mps": 0.0,
           "delegated_group_id": null,
           "engaged": false,
-          "explicatio_following": 13,
-          "explicatio_waiting": 1,
-          "facing": [
-            0.0,
-            1.0
-          ],
-          "file_pitch": 9.0,
-          "formation": "TIGHT",
-          "formation_label": "0.45 m locked",
-          "frontage": 18,
-          "in_enemy_contact": false,
-          "last_redeal_tick": -1,
-          "last_reshape_tick": 46,
-          "maneuver": "IDLE",
-          "missile_ammo": null,
-          "morale": 100.0,
-          "move_target": null,
-          "name": "Spearmen 1",
-          "order_guard": null,
-          "order_mode": "Normal",
-          "order_phase": null,
-          "position": [
-            1083.93,
-            495.85
-          ],
-          "position_m": [
-            54.196,
-            24.793
-          ],
-          "queue_tail": [],
-          "rally_halting": false,
-          "rank_pitch": 9.0,
-          "rank_relief": true,
-          "requested_move_target": null,
-          "soldier_summary": {
-            "bbox": [
-              136.5,
-              83.47
-            ],
-            "broken_count": 0,
-            "centroid": [
-              1083.93,
-              496.75
-            ],
-            "count": 140,
-            "prone_count": 0
-          },
-          "soldier_summary_m": {
-            "bbox_m": [
-              6.825,
-              4.173
-            ],
-            "centroid_m": [
-              54.196,
-              24.838
-            ]
-          },
-          "soldiers": 140,
-          "soldiers_at_block_terrain_edge": 15,
-          "soldiers_in_block_terrain": 0,
-          "stamina_mean": 100.0,
-          "state": "IDLE",
-          "subcommander_rank": null,
-          "subunit_size": 16,
-          "subunit_structure": "FILE_GROUP",
-          "target_enemy_uid": null,
-          "team": 0,
-          "tier": "CLOSE",
-          "uid": 0,
-          "under_fire": false,
-          "under_fire_can_reply": false,
-          "visible": true,
-          "weapon": "Spear"
-        }
-      ]
-    },
-    {
-      "fog_terrain": {
-        "active": false,
-        "cell_size": 40.0,
-        "explored_count": 0,
-        "grid_h": 67,
-        "grid_w": 40,
-        "total_cells": 2680,
-        "visible_now_count": 0
-      },
-      "ghosts": [],
-      "hud": {
-        "ctrl_bar_visible": true,
-        "formation_text": "0.45 m locked",
-        "info_text": "Spearmen 1\nType: Spearmen\nCommander: Primus Pilus\nSoldiers: 140 / 140\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 75%\nFormation: 0.45 m locked\nWidth: 18 files\nOrder: Holding position\nHP per man: 100 ±0 of 100\nStamina per man: 100 ±0 of 100\nGait: Auto\nSpeed: 0.1 m/s\nAccel: +0.1 m/s²",
-        "order_mode_text": "",
-        "paused": false,
-        "shown_unit_uid": 0,
-        "stance_text": "Normal"
-      },
-      "tick": 1040,
-      "units": [
-        {
-          "anchor_held": false,
-          "countermarch_variant": null,
-          "current_order": null,
-          "current_speed": 0.0,
-          "current_speed_mps": 0.0,
-          "delegated_group_id": null,
-          "engaged": false,
           "explicatio_following": 12,
           "explicatio_waiting": 0,
           "facing": [
@@ -1430,12 +1536,12 @@
           "order_mode": "Normal",
           "order_phase": null,
           "position": [
-            1083.92,
-            495.94
+            1083.93,
+            495.49
           ],
           "position_m": [
-            54.196,
-            24.797
+            54.197,
+            24.774
           ],
           "queue_tail": [],
           "rally_halting": false,
@@ -1445,12 +1551,12 @@
           "soldier_summary": {
             "bbox": [
               136.5,
-              82.67
+              88.26
             ],
             "broken_count": 0,
             "centroid": [
-              1083.92,
-              496.84
+              1083.93,
+              496.39
             ],
             "count": 140,
             "prone_count": 0
@@ -1458,11 +1564,11 @@
           "soldier_summary_m": {
             "bbox_m": [
               6.825,
-              4.134
+              4.413
             ],
             "centroid_m": [
-              54.196,
-              24.842
+              54.197,
+              24.819
             ]
           },
           "soldiers": 140,
@@ -1504,7 +1610,7 @@
         "shown_unit_uid": 0,
         "stance_text": "Normal"
       },
-      "tick": 1060,
+      "tick": 1040,
       "units": [
         {
           "anchor_held": false,
@@ -1514,7 +1620,7 @@
           "current_speed_mps": 0.0,
           "delegated_group_id": null,
           "engaged": false,
-          "explicatio_following": 10,
+          "explicatio_following": 12,
           "explicatio_waiting": 0,
           "facing": [
             0.0,
@@ -1537,11 +1643,11 @@
           "order_phase": null,
           "position": [
             1083.93,
-            496.0
+            495.59
           ],
           "position_m": [
             54.197,
-            24.8
+            24.779
           ],
           "queue_tail": [],
           "rally_halting": false,
@@ -1551,12 +1657,12 @@
           "soldier_summary": {
             "bbox": [
               136.5,
-              80.13
+              86.87
             ],
             "broken_count": 0,
             "centroid": [
               1083.93,
-              496.9
+              496.49
             ],
             "count": 140,
             "prone_count": 0
@@ -1564,117 +1670,11 @@
           "soldier_summary_m": {
             "bbox_m": [
               6.825,
-              4.006
+              4.344
             ],
             "centroid_m": [
               54.197,
-              24.845
-            ]
-          },
-          "soldiers": 140,
-          "soldiers_at_block_terrain_edge": 15,
-          "soldiers_in_block_terrain": 0,
-          "stamina_mean": 100.0,
-          "state": "IDLE",
-          "subcommander_rank": null,
-          "subunit_size": 16,
-          "subunit_structure": "FILE_GROUP",
-          "target_enemy_uid": null,
-          "team": 0,
-          "tier": "CLOSE",
-          "uid": 0,
-          "under_fire": false,
-          "under_fire_can_reply": false,
-          "visible": true,
-          "weapon": "Spear"
-        }
-      ]
-    },
-    {
-      "fog_terrain": {
-        "active": false,
-        "cell_size": 40.0,
-        "explored_count": 0,
-        "grid_h": 67,
-        "grid_w": 40,
-        "total_cells": 2680,
-        "visible_now_count": 0
-      },
-      "ghosts": [],
-      "hud": {
-        "ctrl_bar_visible": true,
-        "formation_text": "0.45 m locked",
-        "info_text": "Spearmen 1\nType: Spearmen\nCommander: Primus Pilus\nSoldiers: 140 / 140\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 75%\nFormation: 0.45 m locked\nWidth: 18 files\nOrder: Holding position\nHP per man: 100 ±0 of 100\nStamina per man: 100 ±0 of 100\nGait: Auto\nSpeed: 0.1 m/s\nAccel: -0.1 m/s²",
-        "order_mode_text": "",
-        "paused": false,
-        "shown_unit_uid": 0,
-        "stance_text": "Normal"
-      },
-      "tick": 1080,
-      "units": [
-        {
-          "anchor_held": false,
-          "countermarch_variant": null,
-          "current_order": null,
-          "current_speed": 0.0,
-          "current_speed_mps": 0.0,
-          "delegated_group_id": null,
-          "engaged": false,
-          "explicatio_following": 10,
-          "explicatio_waiting": 0,
-          "facing": [
-            0.0,
-            1.0
-          ],
-          "file_pitch": 9.0,
-          "formation": "TIGHT",
-          "formation_label": "0.45 m locked",
-          "frontage": 18,
-          "in_enemy_contact": false,
-          "last_redeal_tick": -1,
-          "last_reshape_tick": 46,
-          "maneuver": "IDLE",
-          "missile_ammo": null,
-          "morale": 100.0,
-          "move_target": null,
-          "name": "Spearmen 1",
-          "order_guard": null,
-          "order_mode": "Normal",
-          "order_phase": null,
-          "position": [
-            1083.93,
-            496.05
-          ],
-          "position_m": [
-            54.196,
-            24.802
-          ],
-          "queue_tail": [],
-          "rally_halting": false,
-          "rank_pitch": 9.0,
-          "rank_relief": true,
-          "requested_move_target": null,
-          "soldier_summary": {
-            "bbox": [
-              136.5,
-              78.34
-            ],
-            "broken_count": 0,
-            "centroid": [
-              1083.93,
-              496.95
-            ],
-            "count": 140,
-            "prone_count": 0
-          },
-          "soldier_summary_m": {
-            "bbox_m": [
-              6.825,
-              3.917
-            ],
-            "centroid_m": [
-              54.196,
-              24.847
+              24.824
             ]
           },
           "soldiers": 140,
@@ -1716,7 +1716,7 @@
         "shown_unit_uid": 0,
         "stance_text": "Normal"
       },
-      "tick": 1100,
+      "tick": 1060,
       "units": [
         {
           "anchor_held": false,
@@ -1726,7 +1726,7 @@
           "current_speed_mps": 0.0,
           "delegated_group_id": null,
           "engaged": false,
-          "explicatio_following": 10,
+          "explicatio_following": 11,
           "explicatio_waiting": 0,
           "facing": [
             0.0,
@@ -1749,11 +1749,11 @@
           "order_phase": null,
           "position": [
             1083.93,
-            496.09
+            495.65
           ],
           "position_m": [
-            54.196,
-            24.805
+            54.197,
+            24.782
           ],
           "queue_tail": [],
           "rally_halting": false,
@@ -1763,12 +1763,12 @@
           "soldier_summary": {
             "bbox": [
               136.5,
-              78.55
+              87.28
             ],
             "broken_count": 0,
             "centroid": [
               1083.93,
-              496.99
+              496.55
             ],
             "count": 140,
             "prone_count": 0
@@ -1776,11 +1776,223 @@
           "soldier_summary_m": {
             "bbox_m": [
               6.825,
-              3.927
+              4.364
             ],
             "centroid_m": [
-              54.196,
-              24.85
+              54.197,
+              24.827
+            ]
+          },
+          "soldiers": 140,
+          "soldiers_at_block_terrain_edge": 15,
+          "soldiers_in_block_terrain": 0,
+          "stamina_mean": 100.0,
+          "state": "IDLE",
+          "subcommander_rank": null,
+          "subunit_size": 16,
+          "subunit_structure": "FILE_GROUP",
+          "target_enemy_uid": null,
+          "team": 0,
+          "tier": "CLOSE",
+          "uid": 0,
+          "under_fire": false,
+          "under_fire_can_reply": false,
+          "visible": true,
+          "weapon": "Spear"
+        }
+      ]
+    },
+    {
+      "fog_terrain": {
+        "active": false,
+        "cell_size": 40.0,
+        "explored_count": 0,
+        "grid_h": 67,
+        "grid_w": 40,
+        "total_cells": 2680,
+        "visible_now_count": 0
+      },
+      "ghosts": [],
+      "hud": {
+        "ctrl_bar_visible": true,
+        "formation_text": "0.45 m locked",
+        "info_text": "Spearmen 1\nType: Spearmen\nCommander: Primus Pilus\nSoldiers: 140 / 140\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 75%\nFormation: 0.45 m locked\nWidth: 18 files\nOrder: Holding position\nHP per man: 100 ±0 of 100\nStamina per man: 100 ±0 of 100\nGait: Auto\nSpeed: 0.0 m/s\nAccel: +0.0 m/s²",
+        "order_mode_text": "",
+        "paused": false,
+        "shown_unit_uid": 0,
+        "stance_text": "Normal"
+      },
+      "tick": 1080,
+      "units": [
+        {
+          "anchor_held": false,
+          "countermarch_variant": null,
+          "current_order": null,
+          "current_speed": 0.0,
+          "current_speed_mps": 0.0,
+          "delegated_group_id": null,
+          "engaged": false,
+          "explicatio_following": 11,
+          "explicatio_waiting": 0,
+          "facing": [
+            0.0,
+            1.0
+          ],
+          "file_pitch": 9.0,
+          "formation": "TIGHT",
+          "formation_label": "0.45 m locked",
+          "frontage": 18,
+          "in_enemy_contact": false,
+          "last_redeal_tick": -1,
+          "last_reshape_tick": 46,
+          "maneuver": "IDLE",
+          "missile_ammo": null,
+          "morale": 100.0,
+          "move_target": null,
+          "name": "Spearmen 1",
+          "order_guard": null,
+          "order_mode": "Normal",
+          "order_phase": null,
+          "position": [
+            1083.93,
+            495.7
+          ],
+          "position_m": [
+            54.197,
+            24.785
+          ],
+          "queue_tail": [],
+          "rally_halting": false,
+          "rank_pitch": 9.0,
+          "rank_relief": true,
+          "requested_move_target": null,
+          "soldier_summary": {
+            "bbox": [
+              136.5,
+              87.19
+            ],
+            "broken_count": 0,
+            "centroid": [
+              1083.93,
+              496.6
+            ],
+            "count": 140,
+            "prone_count": 0
+          },
+          "soldier_summary_m": {
+            "bbox_m": [
+              6.825,
+              4.359
+            ],
+            "centroid_m": [
+              54.197,
+              24.83
+            ]
+          },
+          "soldiers": 140,
+          "soldiers_at_block_terrain_edge": 15,
+          "soldiers_in_block_terrain": 0,
+          "stamina_mean": 100.0,
+          "state": "IDLE",
+          "subcommander_rank": null,
+          "subunit_size": 16,
+          "subunit_structure": "FILE_GROUP",
+          "target_enemy_uid": null,
+          "team": 0,
+          "tier": "CLOSE",
+          "uid": 0,
+          "under_fire": false,
+          "under_fire_can_reply": false,
+          "visible": true,
+          "weapon": "Spear"
+        }
+      ]
+    },
+    {
+      "fog_terrain": {
+        "active": false,
+        "cell_size": 40.0,
+        "explored_count": 0,
+        "grid_h": 67,
+        "grid_w": 40,
+        "total_cells": 2680,
+        "visible_now_count": 0
+      },
+      "ghosts": [],
+      "hud": {
+        "ctrl_bar_visible": true,
+        "formation_text": "0.45 m locked",
+        "info_text": "Spearmen 1\nType: Spearmen\nCommander: Primus Pilus\nSoldiers: 140 / 140\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 75%\nFormation: 0.45 m locked\nWidth: 18 files\nOrder: Holding position\nHP per man: 100 ±0 of 100\nStamina per man: 100 ±0 of 100\nGait: Auto\nSpeed: 0.0 m/s\nAccel: +0.1 m/s²",
+        "order_mode_text": "",
+        "paused": false,
+        "shown_unit_uid": 0,
+        "stance_text": "Normal"
+      },
+      "tick": 1100,
+      "units": [
+        {
+          "anchor_held": false,
+          "countermarch_variant": null,
+          "current_order": null,
+          "current_speed": 0.0,
+          "current_speed_mps": 0.0,
+          "delegated_group_id": null,
+          "engaged": false,
+          "explicatio_following": 11,
+          "explicatio_waiting": 0,
+          "facing": [
+            0.0,
+            1.0
+          ],
+          "file_pitch": 9.0,
+          "formation": "TIGHT",
+          "formation_label": "0.45 m locked",
+          "frontage": 18,
+          "in_enemy_contact": false,
+          "last_redeal_tick": -1,
+          "last_reshape_tick": 46,
+          "maneuver": "IDLE",
+          "missile_ammo": null,
+          "morale": 100.0,
+          "move_target": null,
+          "name": "Spearmen 1",
+          "order_guard": null,
+          "order_mode": "Normal",
+          "order_phase": null,
+          "position": [
+            1083.93,
+            495.74
+          ],
+          "position_m": [
+            54.197,
+            24.787
+          ],
+          "queue_tail": [],
+          "rally_halting": false,
+          "rank_pitch": 9.0,
+          "rank_relief": true,
+          "requested_move_target": null,
+          "soldier_summary": {
+            "bbox": [
+              136.5,
+              87.19
+            ],
+            "broken_count": 0,
+            "centroid": [
+              1083.93,
+              496.64
+            ],
+            "count": 140,
+            "prone_count": 0
+          },
+          "soldier_summary_m": {
+            "bbox_m": [
+              6.825,
+              4.359
+            ],
+            "centroid_m": [
+              54.197,
+              24.832
             ]
           },
           "soldiers": 140,
@@ -1832,7 +2044,7 @@
           "current_speed_mps": 0.0,
           "delegated_group_id": null,
           "engaged": false,
-          "explicatio_following": 10,
+          "explicatio_following": 9,
           "explicatio_waiting": 0,
           "facing": [
             0.0,
@@ -1855,11 +2067,11 @@
           "order_phase": null,
           "position": [
             1083.93,
-            496.14
+            495.76
           ],
           "position_m": [
             54.196,
-            24.807
+            24.788
           ],
           "queue_tail": [],
           "rally_halting": false,
@@ -1869,12 +2081,12 @@
           "soldier_summary": {
             "bbox": [
               136.5,
-              78.55
+              87.19
             ],
             "broken_count": 0,
             "centroid": [
               1083.93,
-              497.04
+              496.66
             ],
             "count": 140,
             "prone_count": 0
@@ -1882,11 +2094,11 @@
           "soldier_summary_m": {
             "bbox_m": [
               6.825,
-              3.927
+              4.359
             ],
             "centroid_m": [
               54.196,
-              24.852
+              24.833
             ]
           },
           "soldiers": 140,
@@ -1922,7 +2134,7 @@
       "hud": {
         "ctrl_bar_visible": true,
         "formation_text": "0.45 m locked",
-        "info_text": "Spearmen 1\nType: Spearmen\nCommander: Primus Pilus\nSoldiers: 140 / 140\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 75%\nFormation: 0.45 m locked\nWidth: 18 files\nOrder: Holding position\nHP per man: 100 ±0 of 100\nStamina per man: 100 ±0 of 100\nGait: Auto\nSpeed: 0.0 m/s\nAccel: +0.1 m/s²",
+        "info_text": "Spearmen 1\nType: Spearmen\nCommander: Primus Pilus\nSoldiers: 140 / 140\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 75%\nFormation: 0.45 m locked\nWidth: 18 files\nOrder: Holding position\nHP per man: 100 ±0 of 100\nStamina per man: 100 ±0 of 100\nGait: Auto\nSpeed: 0.0 m/s\nAccel: +0.0 m/s²",
         "order_mode_text": "",
         "paused": false,
         "shown_unit_uid": 0,
@@ -1961,11 +2173,11 @@
           "order_phase": null,
           "position": [
             1083.93,
-            496.17
+            495.78
           ],
           "position_m": [
             54.196,
-            24.808
+            24.789
           ],
           "queue_tail": [],
           "rally_halting": false,
@@ -1975,12 +2187,12 @@
           "soldier_summary": {
             "bbox": [
               136.5,
-              78.55
+              87.19
             ],
             "broken_count": 0,
             "centroid": [
               1083.93,
-              497.07
+              496.68
             ],
             "count": 140,
             "prone_count": 0
@@ -1988,11 +2200,11 @@
           "soldier_summary_m": {
             "bbox_m": [
               6.825,
-              3.927
+              4.36
             ],
             "centroid_m": [
               54.196,
-              24.853
+              24.834
             ]
           },
           "soldiers": 140,
@@ -2044,7 +2256,7 @@
           "current_speed_mps": 0.0,
           "delegated_group_id": null,
           "engaged": false,
-          "explicatio_following": 8,
+          "explicatio_following": 9,
           "explicatio_waiting": 0,
           "facing": [
             0.0,
@@ -2067,11 +2279,11 @@
           "order_phase": null,
           "position": [
             1083.93,
-            496.19
+            495.78
           ],
           "position_m": [
             54.196,
-            24.809
+            24.789
           ],
           "queue_tail": [],
           "rally_halting": false,
@@ -2081,12 +2293,12 @@
           "soldier_summary": {
             "bbox": [
               136.5,
-              78.55
+              87.18
             ],
             "broken_count": 0,
             "centroid": [
               1083.93,
-              497.09
+              496.68
             ],
             "count": 140,
             "prone_count": 0
@@ -2094,11 +2306,11 @@
           "soldier_summary_m": {
             "bbox_m": [
               6.825,
-              3.927
+              4.359
             ],
             "centroid_m": [
               54.196,
-              24.854
+              24.834
             ]
           },
           "soldiers": 140,
@@ -2150,7 +2362,7 @@
           "current_speed_mps": 0.0,
           "delegated_group_id": null,
           "engaged": false,
-          "explicatio_following": 8,
+          "explicatio_following": 9,
           "explicatio_waiting": 0,
           "facing": [
             0.0,
@@ -2173,11 +2385,11 @@
           "order_phase": null,
           "position": [
             1083.93,
-            496.2
+            495.79
           ],
           "position_m": [
             54.196,
-            24.81
+            24.79
           ],
           "queue_tail": [],
           "rally_halting": false,
@@ -2187,12 +2399,12 @@
           "soldier_summary": {
             "bbox": [
               136.5,
-              78.54
+              87.19
             ],
             "broken_count": 0,
             "centroid": [
               1083.93,
-              497.1
+              496.69
             ],
             "count": 140,
             "prone_count": 0
@@ -2200,11 +2412,11 @@
           "soldier_summary_m": {
             "bbox_m": [
               6.825,
-              3.927
+              4.359
             ],
             "centroid_m": [
               54.196,
-              24.855
+              24.835
             ]
           },
           "soldiers": 140,
@@ -2256,7 +2468,7 @@
           "current_speed_mps": 0.0,
           "delegated_group_id": null,
           "engaged": false,
-          "explicatio_following": 8,
+          "explicatio_following": 9,
           "explicatio_waiting": 0,
           "facing": [
             0.0,
@@ -2279,11 +2491,11 @@
           "order_phase": null,
           "position": [
             1083.93,
-            496.2
+            495.79
           ],
           "position_m": [
             54.196,
-            24.81
+            24.79
           ],
           "queue_tail": [],
           "rally_halting": false,
@@ -2293,12 +2505,12 @@
           "soldier_summary": {
             "bbox": [
               136.5,
-              78.54
+              87.19
             ],
             "broken_count": 0,
             "centroid": [
               1083.93,
-              497.1
+              496.69
             ],
             "count": 140,
             "prone_count": 0
@@ -2306,11 +2518,117 @@
           "soldier_summary_m": {
             "bbox_m": [
               6.825,
-              3.927
+              4.359
             ],
             "centroid_m": [
               54.196,
-              24.855
+              24.835
+            ]
+          },
+          "soldiers": 140,
+          "soldiers_at_block_terrain_edge": 15,
+          "soldiers_in_block_terrain": 0,
+          "stamina_mean": 100.0,
+          "state": "IDLE",
+          "subcommander_rank": null,
+          "subunit_size": 16,
+          "subunit_structure": "FILE_GROUP",
+          "target_enemy_uid": null,
+          "team": 0,
+          "tier": "CLOSE",
+          "uid": 0,
+          "under_fire": false,
+          "under_fire_can_reply": false,
+          "visible": true,
+          "weapon": "Spear"
+        }
+      ]
+    },
+    {
+      "fog_terrain": {
+        "active": false,
+        "cell_size": 40.0,
+        "explored_count": 0,
+        "grid_h": 67,
+        "grid_w": 40,
+        "total_cells": 2680,
+        "visible_now_count": 0
+      },
+      "ghosts": [],
+      "hud": {
+        "ctrl_bar_visible": true,
+        "formation_text": "0.45 m locked",
+        "info_text": "Spearmen 1\nType: Spearmen\nCommander: Primus Pilus\nSoldiers: 140 / 140\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 75%\nFormation: 0.45 m locked\nWidth: 18 files\nOrder: Holding position\nHP per man: 100 ±0 of 100\nStamina per man: 100 ±0 of 100\nGait: Auto\nSpeed: 0.0 m/s\nAccel: +0.1 m/s²",
+        "order_mode_text": "",
+        "paused": false,
+        "shown_unit_uid": 0,
+        "stance_text": "Normal"
+      },
+      "tick": 1320,
+      "units": [
+        {
+          "anchor_held": false,
+          "countermarch_variant": null,
+          "current_order": null,
+          "current_speed": 0.0,
+          "current_speed_mps": 0.0,
+          "delegated_group_id": null,
+          "engaged": false,
+          "explicatio_following": 9,
+          "explicatio_waiting": 0,
+          "facing": [
+            0.0,
+            1.0
+          ],
+          "file_pitch": 9.0,
+          "formation": "TIGHT",
+          "formation_label": "0.45 m locked",
+          "frontage": 18,
+          "in_enemy_contact": false,
+          "last_redeal_tick": -1,
+          "last_reshape_tick": 46,
+          "maneuver": "IDLE",
+          "missile_ammo": null,
+          "morale": 100.0,
+          "move_target": null,
+          "name": "Spearmen 1",
+          "order_guard": null,
+          "order_mode": "Normal",
+          "order_phase": null,
+          "position": [
+            1083.93,
+            495.79
+          ],
+          "position_m": [
+            54.196,
+            24.79
+          ],
+          "queue_tail": [],
+          "rally_halting": false,
+          "rank_pitch": 9.0,
+          "rank_relief": true,
+          "requested_move_target": null,
+          "soldier_summary": {
+            "bbox": [
+              136.5,
+              87.19
+            ],
+            "broken_count": 0,
+            "centroid": [
+              1083.93,
+              496.69
+            ],
+            "count": 140,
+            "prone_count": 0
+          },
+          "soldier_summary_m": {
+            "bbox_m": [
+              6.825,
+              4.359
+            ],
+            "centroid_m": [
+              54.196,
+              24.835
             ]
           },
           "soldiers": 140,
@@ -2352,112 +2670,6 @@
         "shown_unit_uid": 0,
         "stance_text": "Normal"
       },
-      "tick": 1320,
-      "units": [
-        {
-          "anchor_held": false,
-          "countermarch_variant": null,
-          "current_order": null,
-          "current_speed": 0.0,
-          "current_speed_mps": 0.0,
-          "delegated_group_id": null,
-          "engaged": false,
-          "explicatio_following": 8,
-          "explicatio_waiting": 0,
-          "facing": [
-            0.0,
-            1.0
-          ],
-          "file_pitch": 9.0,
-          "formation": "TIGHT",
-          "formation_label": "0.45 m locked",
-          "frontage": 18,
-          "in_enemy_contact": false,
-          "last_redeal_tick": -1,
-          "last_reshape_tick": 46,
-          "maneuver": "IDLE",
-          "missile_ammo": null,
-          "morale": 100.0,
-          "move_target": null,
-          "name": "Spearmen 1",
-          "order_guard": null,
-          "order_mode": "Normal",
-          "order_phase": null,
-          "position": [
-            1083.93,
-            496.19
-          ],
-          "position_m": [
-            54.196,
-            24.81
-          ],
-          "queue_tail": [],
-          "rally_halting": false,
-          "rank_pitch": 9.0,
-          "rank_relief": true,
-          "requested_move_target": null,
-          "soldier_summary": {
-            "bbox": [
-              136.5,
-              78.54
-            ],
-            "broken_count": 0,
-            "centroid": [
-              1083.93,
-              497.09
-            ],
-            "count": 140,
-            "prone_count": 0
-          },
-          "soldier_summary_m": {
-            "bbox_m": [
-              6.825,
-              3.927
-            ],
-            "centroid_m": [
-              54.196,
-              24.855
-            ]
-          },
-          "soldiers": 140,
-          "soldiers_at_block_terrain_edge": 15,
-          "soldiers_in_block_terrain": 0,
-          "stamina_mean": 100.0,
-          "state": "IDLE",
-          "subcommander_rank": null,
-          "subunit_size": 16,
-          "subunit_structure": "FILE_GROUP",
-          "target_enemy_uid": null,
-          "team": 0,
-          "tier": "CLOSE",
-          "uid": 0,
-          "under_fire": false,
-          "under_fire_can_reply": false,
-          "visible": true,
-          "weapon": "Spear"
-        }
-      ]
-    },
-    {
-      "fog_terrain": {
-        "active": false,
-        "cell_size": 40.0,
-        "explored_count": 0,
-        "grid_h": 67,
-        "grid_w": 40,
-        "total_cells": 2680,
-        "visible_now_count": 0
-      },
-      "ghosts": [],
-      "hud": {
-        "ctrl_bar_visible": true,
-        "formation_text": "0.45 m locked",
-        "info_text": "Spearmen 1\nType: Spearmen\nCommander: Primus Pilus\nSoldiers: 140 / 140\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 75%\nFormation: 0.45 m locked\nWidth: 18 files\nOrder: Holding position\nHP per man: 100 ±0 of 100\nStamina per man: 100 ±0 of 100\nGait: Auto\nSpeed: 0.0 m/s\nAccel: +0.1 m/s²",
-        "order_mode_text": "",
-        "paused": false,
-        "shown_unit_uid": 0,
-        "stance_text": "Normal"
-      },
       "tick": 1380,
       "units": [
         {
@@ -2468,7 +2680,7 @@
           "current_speed_mps": 0.0,
           "delegated_group_id": null,
           "engaged": false,
-          "explicatio_following": 8,
+          "explicatio_following": 9,
           "explicatio_waiting": 0,
           "facing": [
             0.0,
@@ -2491,11 +2703,11 @@
           "order_phase": null,
           "position": [
             1083.93,
-            496.18
+            495.79
           ],
           "position_m": [
             54.196,
-            24.809
+            24.79
           ],
           "queue_tail": [],
           "rally_halting": false,
@@ -2505,12 +2717,12 @@
           "soldier_summary": {
             "bbox": [
               136.5,
-              78.54
+              87.18
             ],
             "broken_count": 0,
             "centroid": [
               1083.93,
-              497.08
+              496.69
             ],
             "count": 140,
             "prone_count": 0
@@ -2518,11 +2730,11 @@
           "soldier_summary_m": {
             "bbox_m": [
               6.825,
-              3.927
+              4.359
             ],
             "centroid_m": [
               54.196,
-              24.854
+              24.835
             ]
           },
           "soldiers": 140,
@@ -2558,7 +2770,7 @@
       "hud": {
         "ctrl_bar_visible": true,
         "formation_text": "0.45 m locked",
-        "info_text": "Spearmen 1\nType: Spearmen\nCommander: Primus Pilus\nSoldiers: 140 / 140\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 75%\nFormation: 0.45 m locked\nWidth: 18 files\nOrder: Holding position\nHP per man: 100 ±0 of 100\nStamina per man: 100 ±0 of 100\nGait: Auto\nSpeed: 0.0 m/s\nAccel: +0.1 m/s²",
+        "info_text": "Spearmen 1\nType: Spearmen\nCommander: Primus Pilus\nSoldiers: 140 / 140\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 75%\nFormation: 0.45 m locked\nWidth: 18 files\nOrder: Holding position\nHP per man: 100 ±0 of 100\nStamina per man: 100 ±0 of 100\nGait: Auto\nSpeed: 0.0 m/s\nAccel: +0.0 m/s²",
         "order_mode_text": "",
         "paused": false,
         "shown_unit_uid": 0,
@@ -2574,7 +2786,7 @@
           "current_speed_mps": 0.0,
           "delegated_group_id": null,
           "engaged": false,
-          "explicatio_following": 8,
+          "explicatio_following": 9,
           "explicatio_waiting": 0,
           "facing": [
             0.0,
@@ -2597,11 +2809,11 @@
           "order_phase": null,
           "position": [
             1083.93,
-            496.16
+            495.79
           ],
           "position_m": [
             54.196,
-            24.808
+            24.79
           ],
           "queue_tail": [],
           "rally_halting": false,
@@ -2611,12 +2823,12 @@
           "soldier_summary": {
             "bbox": [
               136.5,
-              78.54
+              87.19
             ],
             "broken_count": 0,
             "centroid": [
               1083.93,
-              497.06
+              496.69
             ],
             "count": 140,
             "prone_count": 0
@@ -2624,11 +2836,11 @@
           "soldier_summary_m": {
             "bbox_m": [
               6.825,
-              3.927
+              4.359
             ],
             "centroid_m": [
               54.196,
-              24.853
+              24.835
             ]
           },
           "soldiers": 140,
@@ -2664,7 +2876,7 @@
       "hud": {
         "ctrl_bar_visible": true,
         "formation_text": "0.45 m locked",
-        "info_text": "Spearmen 1\nType: Spearmen\nCommander: Primus Pilus\nSoldiers: 140 / 140\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 75%\nFormation: 0.45 m locked\nWidth: 18 files\nOrder: Holding position\nHP per man: 100 ±0 of 100\nStamina per man: 100 ±0 of 100\nGait: Auto\nSpeed: 0.0 m/s\nAccel: +0.1 m/s²",
+        "info_text": "Spearmen 1\nType: Spearmen\nCommander: Primus Pilus\nSoldiers: 140 / 140\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 75%\nFormation: 0.45 m locked\nWidth: 18 files\nOrder: Holding position\nHP per man: 100 ±0 of 100\nStamina per man: 100 ±0 of 100\nGait: Auto\nSpeed: 0.0 m/s\nAccel: +0.0 m/s²",
         "order_mode_text": "",
         "paused": false,
         "shown_unit_uid": 0,
@@ -2680,7 +2892,7 @@
           "current_speed_mps": 0.0,
           "delegated_group_id": null,
           "engaged": false,
-          "explicatio_following": 8,
+          "explicatio_following": 9,
           "explicatio_waiting": 0,
           "facing": [
             0.0,
@@ -2703,11 +2915,11 @@
           "order_phase": null,
           "position": [
             1083.93,
-            496.15
+            495.79
           ],
           "position_m": [
             54.196,
-            24.807
+            24.79
           ],
           "queue_tail": [],
           "rally_halting": false,
@@ -2717,12 +2929,12 @@
           "soldier_summary": {
             "bbox": [
               136.5,
-              78.54
+              87.19
             ],
             "broken_count": 0,
             "centroid": [
               1083.93,
-              497.05
+              496.69
             ],
             "count": 140,
             "prone_count": 0
@@ -2730,11 +2942,11 @@
           "soldier_summary_m": {
             "bbox_m": [
               6.825,
-              3.927
+              4.359
             ],
             "centroid_m": [
               54.196,
-              24.852
+              24.835
             ]
           },
           "soldiers": 140,
