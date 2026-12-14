@@ -136,12 +136,15 @@ static func explicatio_following(u: Node):
 	return n
 
 
-## How many of `u`'s men wait in their unopened old files, files first, as the drill's last read
-## left them (Unit._explicatio_waiting), null when no drill is under way (the unit record's
-## explicatio_waiting).
+## How many of `u`'s men wait in their unopened old files, files first (Unit._explicatio_waiting),
+## null when no drill is under way (the unit record's explicatio_waiting). The waiting flags are a
+## plan cache kept for one tick and one man count, so the plan is read first
+## (Unit._refresh_explicatio_follow, which reads afresh after a new tick, a casualty, a drill's
+## start or a restore, and moves no drill on): a read never counts a stale tick's men.
 static func explicatio_waiting(u: Node):
 	if not u.explicatio_drill_active():
 		return null
+	u._refresh_explicatio_follow(u.soldiers)
 	return u._explicatio_waiting.count(1)
 
 

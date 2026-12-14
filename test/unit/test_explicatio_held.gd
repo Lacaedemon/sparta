@@ -413,3 +413,41 @@ func test_alternate_rank_inward_by_rock_facing_north_walks_no_file_through_itsel
 	assert_gt(walk["waited"], 0, "precondition: men waited in their files")
 	assert_gte(walk["cleared"], 0, "every man who waited in his file went on within the walk")
 	assert_lt(walk["crossing"], DemoDefects.MIN_SUSTAIN, "no file crossed itself two samples running")
+
+
+# --- The demo's count of the men waiting -------------------------------------------
+
+
+## The demo record's waiting count reads the drill as it stands: restored from a snapshot taken
+## with men waiting, it counts the snapshot's men, not those the drill had waiting before the
+## restore; and a man who falls is not counted.
+func test_the_demo_waiting_count_reads_the_drill_as_it_stands() -> void:
+	Replay.forced_seed = 1948
+	_battle = load("res://scenes/Battle.tscn").instantiate()
+	_battle.drill_mode = true
+	_battle.scenario = [{"team": 0, "type": "Spearmen", "x": 1108, "y": 470, "count": SPEARMEN,
+			"facing": [0, 1]}]
+	add_child(_battle)
+	for _i in range(40):
+		await get_tree().physics_frame
+	var u: Unit = _battle._units.get_child(0)
+	_battle.enqueue_file_double([u.uid], 1, UnitFormation.Anchor.CENTRE,
+			UnitFormation.ExplicatioDrill.ALTERNATE_RANK, UnitFormation.ExplicatioSide.OUTWARD,
+			UnitFormation.ExplicatioGround.LENGTHEN, DuplicatioMarch.Reading.WALK,
+			ExplicatioOpening.Reading.FILES_FIRST)
+	for _i in range(120):
+		await get_tree().physics_frame
+	var early: int = DemoState.explicatio_waiting(u)
+	var snap: Dictionary = u.to_snapshot_dict()
+	for _i in range(360):
+		await get_tree().physics_frame
+	var later: int = DemoState.explicatio_waiting(u)
+	assert_lt(later, early, "precondition: fewer men wait 360 ticks on (%d, %d)" % [early, later])
+	u.apply_snapshot_dict(snap)
+	assert_eq(DemoState.explicatio_waiting(u), early, "restored: the snapshot's men wait")
+	var victim: int = u._explicatio_waiting.find(1)
+	assert_gte(victim, 0, "precondition: a man waits")
+	u._sim_soldier_hp[victim] = 0.0
+	SoldierMelee.reap(u, null)
+	assert_eq(u.soldiers, SPEARMEN - 1, "precondition: he fell")
+	assert_eq(DemoState.explicatio_waiting(u), early - 1, "a waiting man fell: one fewer waits")
