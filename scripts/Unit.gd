@@ -4285,10 +4285,9 @@ func _cycle_back_clear_of(enemy: Unit, last_uid: int) -> Vector2:
 ## none), for a `way` that leads along `to_b`, as the caller has found it does: `way` with its part
 ## along `to_b` taken out, so square to `to_b`; and when that still leads along `to_a`, the nearer
 ## to `way` of the two ways square to one bearing and leading away from the other (`off_b` or
-## `off_a`). Two bearings exactly on one line (each side's lead on the other bearing exactly 0,
-## as when both are the same vector or exact opposites) leave only the ways square to both, and
-## the one taken is on the side `way` leans to. Bearings off one line by a rounding error still
-## take the side that error picks. A `way` pointing
+## `off_a`). Where a side's lead on the other bearing computes to exactly 0 (as it does for the
+## same vector or exact opposites), neither side leads away from it, and the one taken is on the
+## side `way` leans to; any other lead, however small, picks the side by its sign. A `way` pointing
 ## straight along `to_b` turns square to it, away from `to_a`, else to `to_b`'s left
 ## (Vector2.orthogonal). With no `to_b`, `to_a` takes its place: `way` is kept, normalized, unless
 ## it leads along `to_a`, and is then turned square to it. Returns a unit vector, except ZERO for a
@@ -4306,8 +4305,8 @@ static func clear_of_both(way: Vector2, to_b: Vector2, to_a: Vector2) -> Vector2
 			square = -square
 	if square.dot(to_a) <= 0.0:
 		return square.normalized()
-	# Each side square to one bearing is the one leading away from the other bearing; where the two
-	# lie on one line, neither side leads away, and the side is the one `way` leans to.
+	# Each side square to one bearing is the one leading away from the other bearing; where that
+	# lead computes to exactly 0, neither side leads away, and the side is the one `way` leans to.
 	var off_b: Vector2 = to_b.orthogonal()
 	var off_b_lead: float = off_b.dot(to_a)
 	if off_b_lead > 0.0 or (off_b_lead == 0.0 and off_b.dot(way) < 0.0):
