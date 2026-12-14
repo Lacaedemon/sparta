@@ -3157,8 +3157,7 @@ func _apply_order_cmd_unmarked(cmd: Dictionary, from_player: bool) -> void:
 					u.support_target = null
 				# Entering cycle-charge drives in first, matching a fresh move/attack order.
 				if stance == OrderMode.CYCLE_CHARGE:
-					u._cycle_recharging = false
-					u._cycle_back = Vector2.ZERO   # the way back is the next run's, noted afresh
+					u._forget_cycle_charge()   # the way back is the next run's, noted afresh
 			if rank_toggle == RankRelief.ON:
 				u.rank_relief = true
 			elif rank_toggle == RankRelief.OFF:
@@ -3236,6 +3235,7 @@ func _apply_order_cmd_unmarked(cmd: Dictionary, from_player: bool) -> void:
 			u.support_target = null
 			u.deploy_facing = Vector2.ZERO
 			u._reform_on_arrival = false   # a drill step's arrival shouldn't fire a stale reform
+			u._forget_cycle_charge()   # nor resume a cycle charge's pull-back
 			u.ordered_facing = u.facing   # hold facing: side-step / back-step, no pivot
 			# Respond (settling the fold) before the write, so the step is validated in
 			# the grid the block marches in. A block in contact keeps its fold for now;
@@ -3480,8 +3480,7 @@ func _apply_order_cmd_unmarked(cmd: Dictionary, from_player: bool) -> void:
 			u.support_target = null
 			# A fresh order restarts the cycle-charge loop in its charging phase, so a
 			# newly-ordered unit drives in rather than resuming a stale pull-back.
-			u._cycle_recharging = false
-			u._cycle_back = Vector2.ZERO   # and notes its way back off its own next run
+			u._forget_cycle_charge()   # and notes its way back off its own next run
 			# Any fresh order drops a deploy facing a prior form-up parked; the form-up
 			# move branch below re-sets it. So attack / support / relief / plain move all
 			# clear it, and a unit can't pivot to a stale heading on arrival.

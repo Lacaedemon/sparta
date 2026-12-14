@@ -4,6 +4,7 @@ extends GutTest
 ## him, wherever the two regiments' centres stand. A pair with a routing side, or with no men to
 ## read, keeps the regiments' range.
 
+const BattleScript = preload("res://scripts/Battle.gd")
 const AT := Vector2(500, 500)
 ## Far apart enough that neither the regiments' contact range nor the detection range reaches: only
 ## the men can decide.
@@ -345,6 +346,79 @@ func test_a_queued_leg_becoming_current_restarts_the_cycle_charge() -> void:
 	assert_eq(ours.order_mode, Unit.ORDER_CYCLE_CHARGE, "the queued cycle-charge leg was promoted")
 	assert_false(ours._cycle_recharging, "the promoted leg drives in")
 	assert_eq(ours._cycle_back, Vector2.ZERO, "and notes its own way back")
+
+
+## A cycle-charger of four men at AT under an attack order on a foe, struck and pulling back up off
+## it, in the state the order's end must not leave behind.
+func _pulling_back() -> Unit:
+	var ours: Unit = Unit.new()
+	ours.max_soldiers = 4
+	add_child_autofree(ours)
+	ours.uid = 1
+	ours.position = AT
+	ours.seed_sim_soldiers()
+	ours.is_cavalry = true
+	ours.order_mode = Unit.ORDER_CYCLE_CHARGE
+	var foe := _unit(1, AT + Vector2(0, 600), AT + Vector2(0, 300))
+	foe.uid = 2
+	ours.target_enemy = foe
+	ours.set_current_order(Order.new_attack(foe.uid, Unit.ORDER_CYCLE_CHARGE))
+	ours._cycle_recharging = true
+	ours._cycle_back = Vector2.UP
+	return ours
+
+
+func _assert_forgotten(ours: Unit, how: String) -> void:
+	assert_eq(ours.order_mode, Unit.ORDER_CYCLE_CHARGE, "precondition: the stance stands after " + how)
+	assert_false(ours._cycle_recharging, how + " ends the pull-back")
+	assert_eq(ours._cycle_back, Vector2.ZERO, how + " forgets its way back")
+
+
+func test_cancelling_the_order_forgets_the_cycle_charge_pull_back() -> void:
+	var ours := _pulling_back()
+	ours.cancel_order_at(0)
+	assert_null(ours.current_order, "precondition: no queued leg is promoted")
+	_assert_forgotten(ours, "a cancel")
+
+
+func test_a_disengage_forgets_the_cycle_charge_pull_back() -> void:
+	var ours := _pulling_back()
+	ours.state = Unit.State.FIGHTING
+	ours.disengage()
+	assert_true(ours.has_move_target, "precondition: the unit steps back")
+	_assert_forgotten(ours, "a disengage")
+
+
+func test_a_disengage_with_sacrifice_forgets_the_cycle_charge_pull_back() -> void:
+	var ours := _pulling_back()
+	ours.state = Unit.State.FIGHTING
+	var out: Dictionary = ours.disengage_with_sacrifice()
+	assert_gt(int(out["sacrifice_count"]), 0, "precondition: the rearguard splits off")
+	_assert_forgotten(ours, "a disengage with sacrifice")
+
+
+func test_a_drill_step_forgets_the_cycle_charge_pull_back() -> void:
+	var ours := _pulling_back()
+	ours.state = Unit.State.MOVING
+	var b = BattleScript.new()
+	autofree(b)
+	b._by_uid[ours.uid] = ours
+	b._apply_order_cmd({"units": [ours.uid], "target": BattleScript.ORDER_NUDGE, "x": 0.0,
+			"y": 0.0, "frontage": BattleScript.NudgeDir.BACK})
+	assert_true(ours.has_move_target, "precondition: the unit steps")
+	_assert_forgotten(ours, "a drill step")
+
+
+func test_an_idle_units_weapon_switch_leaves_its_pull_back_under_way() -> void:
+	# The instantaneous writes run set_current_order on an idle unit, and leave its movement alone:
+	# a cycle-charger pulling back under the bare stance goes on pulling back.
+	var ours := _pulling_back()
+	ours.clear_orders()
+	ours._cycle_recharging = true
+	ours._cycle_back = Vector2.UP
+	ours.set_current_order(Order.new_switch_weapon(ours.weapon_type_id))
+	assert_true(ours._cycle_recharging, "the pull-back goes on")
+	assert_eq(ours._cycle_back, Vector2.UP, "along its way back")
 
 
 func test_the_runway_is_the_ground_a_rider_needs_to_reach_his_sprint_from_a_halt() -> void:
