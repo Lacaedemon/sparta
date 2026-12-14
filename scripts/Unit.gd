@@ -4240,7 +4240,9 @@ func _cycle_charge_tick(enemy: Unit, in_contact: bool, delta: float) -> bool:
 ## dealt only to a block standing IDLE (_can_deal_explicatio). A pull-back is set only on a
 ## FIGHTING tick (the strike), and every later tick that keeps it leaves the state FIGHTING or
 ## MOVING, never IDLE (a tick held by the order's response beat, or one standing on the pull-back's
-## point, writes no state), so a width ordered mid-pull-back is a plain width.
+## point, writes no state; the turn and reform holds that write IDLE before the gate start only
+## from an order or drill that has already forgotten the loop), so a width ordered mid-pull-back
+## is a plain width.
 func _forget_cycle_charge() -> void:
 	_cycle_recharging = false
 	_cycle_back = Vector2.ZERO
