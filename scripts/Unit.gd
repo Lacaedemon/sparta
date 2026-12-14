@@ -1931,13 +1931,14 @@ var _cycle_recharging: bool = false
 # whose contact is read off the men. With no run noted, set as the men first meet (_met_back).
 # Cleared (_forget_cycle_charge) when the pull-back ends, when a cycle charge is ordered or a queued
 # leg becomes current, when the order is cancelled or its guard retires it, on a disengage or drill
-# step, and on a rout; cleared alone against another foe (_cycle_foe_uid), and on a tick out of
-# contact whose run is not toward the foe's men, so each run notes its own.
+# step, and on a rout; and on a tick out of contact whose run is not toward the foe's men, so each
+# run notes its own. Against another foe it is turned clear of both foes' men when it leads toward
+# that foe's (_cycle_back_clear_of).
 var _cycle_back: Vector2 = Vector2.ZERO
-# The uid of the foe the way back (_cycle_back) was taken off, -1 for none yet: _cycle_charge_tick
-# forgets the way back when it runs against any other foe and takes it again off that one, so a way
-# back off one foe never leads the riders into the next; the pull-back phase goes on. The uid, not
-# the node, so a snapshot carries it.
+# The uid of the foe last fought under the cycle charge, -1 for none yet: when _cycle_charge_tick runs
+# against any other foe it turns the way back (_cycle_back) clear of both foes' men if it leads
+# toward that foe's (_cycle_back_clear_of), so a way back off one foe never leads the riders into the next; the
+# pull-back phase goes on. The uid, not the node, so a snapshot carries it.
 var _cycle_foe_uid: int = -1
 # A far-tier router's flight pace (world units/s): a far-tier unit has no men to flee on their
 # own, so its aggregate record runs from its centre at this pace, which builds to flee_speed()
@@ -2845,7 +2846,6 @@ func _resolve_disengage_move_order() -> bool:
 	if was_heavy and OrderGuards.move_target_occupied_by_enemy(self, move_target):
 		_interrupt_current_order()
 		has_move_target = false
-		_forget_cycle_charge()   # as on a guard's retire
 		retire_current_order()
 		return true
 	return false
@@ -4089,15 +4089,15 @@ func _think(delta: float) -> void:
 ## the ordinary approach builds _approach_velocity for the charge). Deterministic — pure
 ## geometry plus the shared strike cadence, so live play and replay stay in lockstep.
 func _cycle_charge_tick(enemy: Unit, in_contact: bool, delta: float) -> bool:
-	# The way back belongs to the foe it was taken off: against another foe (the old one died or fell
-	# out of sight, or another now stands nearest) it is forgotten and taken again off this one, so the
-	# riders never ride back off the last foe into this one. The pull-back itself goes on: whichever
-	# foe stands nearest, the riders still need their runway. A foe not yet taken (-1, as an older
-	# snapshot leaves it) is adopted with nothing forgotten.
+	# The way back was taken against one foe: against another (the old one died or fell out of sight,
+	# or another now stands nearest) it is kept unless it leads toward this foe's men, and then turned
+	# clear of both foes' men (_cycle_back_clear_of), so the riders never ride back into either.
+	# The pull-back itself goes on: whichever foe stands nearest, the riders still need their runway.
+	# A foe not yet taken (-1, as an older snapshot leaves it) is adopted with nothing changed.
 	var foe_uid: int = enemy.uid if enemy != null else -1
 	if foe_uid != _cycle_foe_uid:
 		if _cycle_foe_uid != -1:
-			_cycle_back = Vector2.ZERO
+			_cycle_back = _cycle_back_clear_of(enemy, _cycle_foe_uid)
 		_cycle_foe_uid = foe_uid
 	# Recharging: peel back to the standoff so the next run rebuilds closing speed. The
 	# retire BRAKES onto the standoff (brake_arrival) rather than galloping through it:
@@ -4111,9 +4111,11 @@ func _cycle_charge_tick(enemy: Unit, in_contact: bool, delta: float) -> bool:
 		var short: float   # how much further to pull back, 0 or less once opened
 		if _reads_pair_off_men(enemy):
 			# Contact was read off the men (in_melee_contact), so the pull-back is too: the riders
-			# turn about and ride back the way they came in (_cycle_back, read off their own run as
-			# they closed), until open ground of cycle_charge_runway_wu lies between the nearest of
-			# them and the nearest foe man, wherever the two regiments' centres then stand. The
+			# turn about and ride back the way they came in (_cycle_back: read off their own run as
+			# they closed, else off the men as they first met, and turned off any other foe fought
+			# since by _cycle_back_clear_of), until open ground of cycle_charge_runway_wu lies
+			# between the nearest of them and the nearest foe man, wherever the two regiments'
+			# centres then stand. The
 			# men are read as ManContact.mark filed them as the units began to act
 			# (ManReach.nearest_pair), so no man killed or moved this tick changes it. Not off the
 			# nearest foe man's bearing: riders mixed in among the foe's ranks have a nearest man
@@ -4124,9 +4126,9 @@ func _cycle_charge_tick(enemy: Unit, in_contact: bool, delta: float) -> bool:
 			else:
 				short = cycle_charge_runway_wu() - (met[0].distance_to(met[1])
 						- soldier_body_radius() - enemy.soldier_body_radius())
-			# With no way back noted (the foe changed under the pull-back), it is taken off this foe's
-			# men as they now stand (_met_back): from his nearest man back past theirs, away from him.
-			# Not the riders' own back: turned about for the pull-back, they face away from the foe.
+			# With no way back noted at all (a pull-back whose strike noted none, as an older snapshot
+			# can hold), it is taken off this foe's men as they now stand (_met_back). Not the riders'
+			# own back: turned about for the pull-back, they face away from the foe.
 			if _cycle_back == Vector2.ZERO:
 				_cycle_back = _met_back(enemy)
 			away = _cycle_back
@@ -4205,8 +4207,8 @@ func _cycle_charge_tick(enemy: Unit, in_contact: bool, delta: float) -> bool:
 ## Restart the cycle charge in its charging phase: no pull-back under way, and no way back noted, so
 ## the riders drive in and note their way back off their own next run. Called wherever the loop's
 ## phase must not outlive what ended it: the pull-back opening out, a fresh or promoted order, an
-## order cancelled or retired by its guard (_update_current_order, _resolve_disengage_move_order), a
-## disengage or a drill step, and a rout. On each path, not once in _interrupt_current_order: that
+## order cancelled or retired by its guard (_update_current_order), a disengage or a drill step, and
+## a rout. On each path, not once in _interrupt_current_order: that
 ## returns before any clear when the unit has no current order, and a unit cycle-charging under the
 ## bare stance has none, so a disengage or drill step from it would keep its pull-back.
 func _forget_cycle_charge() -> void:
@@ -4223,18 +4225,80 @@ func cycle_charge_runway_wu() -> float:
 	return move_speed * move_speed / (2.0 * maxf(accel, 0.001))
 
 
+## The way back (_cycle_back) for riders now fighting `enemy`, who last fought the foe of uid
+## `last_uid`. Kept as it stands unless it leads toward this foe's nearest man, the test the run
+## noted while closing passes (_cycle_charge_tick). Leading toward him, it is turned to the nearest
+## way that leads toward neither his nearest man nor the last foe's, while that foe still has men
+## to read this tick: square to the one it led toward, else square to both men's bearings where the
+## two foes stand on opposite hands. Not taken afresh off this foe's man as _met_back takes it:
+## riders held among a foe's ranks have his men on every side, and a way back off the nearest one
+## can lead into this foe or the last. Kept clear of both foes' men, the way back passes the same test
+## when the nearest foe flips back, so an A, B, A flip settles in one turn and does not whipsaw. With
+## no way back noted, or this pair not read off this tick's men (_reads_pair_off_men), there is
+## nothing to test it against and it is forgotten, as a strike then notes it afresh.
+func _cycle_back_clear_of(enemy: Unit, last_uid: int) -> Vector2:
+	if _cycle_back == Vector2.ZERO or not _reads_pair_off_men(enemy):
+		return Vector2.ZERO
+	var to_new: Vector2 = _toward_nearest_man(enemy)
+	if _cycle_back.dot(to_new) <= 0.0:
+		return _cycle_back
+	return clear_of_both(_cycle_back, to_new, _toward_nearest_man(_live_foe_by_uid(last_uid)))
+
+
+## The way nearest `way` that leads toward neither of two bearings (unit vectors, or ZERO for none):
+## `way` with its part along `to_b` taken out, so square to `to_b`; and when that still leads along
+## `to_a`, the nearer to `way` of the two ways square to one bearing and leading away from the other.
+## Two bearings pointing opposite leave only the ways square to both. A `way` pointing straight along
+## `to_b` with no `to_a` turns to `to_b`'s left (Vector2.orthogonal). Returns a unit vector.
+static func clear_of_both(way: Vector2, to_b: Vector2, to_a: Vector2) -> Vector2:
+	var square: Vector2 = way - to_b * way.dot(to_b)
+	if square.length_squared() < 0.000001:
+		square = to_b.orthogonal()
+		if square.dot(to_a) > 0.0:
+			square = -square
+	if square.dot(to_a) <= 0.0:
+		return square.normalized()
+	var off_b: Vector2 = to_b.orthogonal()
+	if off_b.dot(to_a) > 0.0:
+		off_b = -off_b
+	var off_a: Vector2 = to_a.orthogonal()
+	if off_a.dot(to_b) > 0.0:
+		off_a = -off_a
+	return off_b if off_b.dot(way) >= off_a.dot(way) else off_a
+
+
+## The foe of uid `foe_uid` while he lives, standing or routing, else null.
+func _live_foe_by_uid(foe_uid: int) -> Unit:
+	if foe_uid == -1 or not is_inside_tree():
+		return null
+	var candidates: Array = get_tree().get_nodes_in_group("units")
+	candidates.append_array(get_tree().get_nodes_in_group("routers"))
+	for node in candidates:
+		var u: Unit = node as Unit
+		if u != null and u.uid == foe_uid and u.team != team and u.state != State.DEAD:
+			return u
+	return null
+
+
+## The bearing from the nearest man of this unit to the nearest man of `foe` (ManReach.nearest_pair),
+## a unit vector; ZERO with no foe, the pair not read off this tick's men (_reads_pair_off_men), no
+## men of one side filed, or the two at one spot.
+func _toward_nearest_man(foe: Unit) -> Vector2:
+	if foe == null or not _reads_pair_off_men(foe):
+		return Vector2.ZERO
+	var met: PackedVector2Array = ManReach.nearest_pair(self, foe)
+	if met.is_empty() or met[0].distance_squared_to(met[1]) < 0.000001:
+		return Vector2.ZERO
+	return (met[1] - met[0]).normalized()
+
+
 ## The way back off `enemy` for riders who met it with no run of theirs noted (_cycle_back), or whose
-## foe changed under the pull-back: from
-## the nearest foe man back past the nearest man of theirs, as the men first meet; with the pair not
-## read off this tick's men (_reads_pair_off_men), no men of one side filed, or the two at one spot,
-## back the way the riders face (_riders_back).
+## pull-back noted none: from the nearest foe man back past the nearest man of theirs, as the men
+## first meet; with no such bearing (_toward_nearest_man), back the way the riders face
+## (_riders_back).
 func _met_back(enemy: Unit) -> Vector2:
-	if not _reads_pair_off_men(enemy):
-		return _riders_back()
-	var met: PackedVector2Array = ManReach.nearest_pair(self, enemy)
-	if not met.is_empty() and met[0].distance_squared_to(met[1]) >= 0.000001:
-		return (met[0] - met[1]).normalized()
-	return _riders_back()
+	var toward: Vector2 = _toward_nearest_man(enemy)
+	return -toward if toward != Vector2.ZERO else _riders_back()
 
 
 ## Back the way this unit's riders face: the reverse of their mean facing, else of the

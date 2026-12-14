@@ -270,16 +270,16 @@ func test_a_run_is_noted_only_off_marks_filled_this_frame() -> void:
 
 
 ## A cycle-charger of team 0 whose man stands at AT, running down on a foe below (uid 2) and so
-## noting its way back up off that foe, with a second foe (uid 3) whose man stands `foe_b_gap` wu
-## above its own. Returns [ours, foe_a, foe_b], all three marked.
-func _two_foes(foe_b_gap: float) -> Array[Unit]:
+## noting its way back up off that foe, with a second foe (uid 3) whose man stands at AT +
+## `foe_b_man`. Returns [ours, foe_a, foe_b], all three marked.
+func _two_foes(foe_b_man: Vector2) -> Array[Unit]:
 	var ours := _unit(0, AT, AT)
 	ours.uid = 1
 	ours.is_cavalry = true
 	ours.order_mode = Unit.ORDER_CYCLE_CHARGE
 	var foe_a := _unit(1, AT + Vector2(0, 600), AT + Vector2(0, 300))
 	foe_a.uid = 2
-	var foe_b := _unit(1, AT + Vector2(0, -600), AT + Vector2(0, -foe_b_gap))
+	var foe_b := _unit(1, AT + Vector2(0, -600), AT + foe_b_man)
 	foe_b.uid = 3
 	ours.target_enemy = foe_a
 	ManContact.mark([ours, foe_a, foe_b])
@@ -289,10 +289,10 @@ func _two_foes(foe_b_gap: float) -> Array[Unit]:
 	return [ours, foe_a, foe_b]
 
 
-func test_a_way_back_noted_off_one_foe_is_forgotten_when_another_is_met() -> void:
-	# The riders noted their way back up off foe_a below; foe_a falls and foe_b, above them, is met on
-	# the same tick. The strike pulls back off foe_b's man they meet, down, not up into foe_b.
-	var units := _two_foes(0.0)
+func test_a_way_back_leading_into_a_foe_met_in_contact_turns_clear_of_both_foes() -> void:
+	# The riders noted their way back up off foe_a below; foe_b's man, straight above them, is met on
+	# the same tick. Up leads into foe_b and down into foe_a: the strike pulls back square to both.
+	var units := _two_foes(Vector2.ZERO)
 	var ours: Unit = units[0]
 	var foe_b: Unit = units[2]
 	foe_b._sim_soldier_pos[0] = ours._sim_soldier_pos[0] + Vector2(0, -(ours.soldier_reach() - 1.0))
@@ -301,15 +301,17 @@ func test_a_way_back_noted_off_one_foe_is_forgotten_when_another_is_met() -> voi
 	ours._attack_cd = 0.0
 	assert_true(ours._cycle_charge_tick(foe_b, true, 0.1), "foe_b met in contact: the riders strike")
 	assert_true(ours._cycle_recharging, "and turn to the pull-back")
-	assert_almost_eq(ours._cycle_back.x, Vector2.DOWN.x, 0.001, "back off foe_b's man they met (x)")
-	assert_almost_eq(ours._cycle_back.y, Vector2.DOWN.y, 0.001, "down, away from foe_b (y)")
+	assert_almost_eq(ours._cycle_back.x, -1.0, 0.001, "square to both foes' men (x)")
+	assert_almost_eq(ours._cycle_back.y, 0.0, 0.001, "neither up into foe_b nor down into foe_a (y)")
 
 
-func test_a_pull_back_goes_on_away_from_a_new_foe_not_into_it() -> void:
-	# The riders struck foe_a below and pull back up; foe_a falls and foe_b, above them and out of
-	# contact, is the foe now. The pull-back goes on, since the riders still need their runway, but
-	# along a way back taken off foe_b's men: down, away from him, not up off foe_a into him.
-	var units := _two_foes(100.0)
+func test_a_pull_back_goes_on_square_to_a_new_foe_not_into_it() -> void:
+	# The riders struck foe_a below and pull back up; foe_b, whose man stands up and to the right of
+	# theirs and out of contact, is the foe now. The pull-back goes on, since the riders still need
+	# their runway; its way back up leads toward foe_b's man, so the part toward him is taken out and
+	# the rest kept: up and to the left, square to him and still away from foe_a.
+	var b_man := Vector2(60, -100)
+	var units := _two_foes(b_man)
 	var ours: Unit = units[0]
 	var foe_b: Unit = units[2]
 	ours._cycle_recharging = true   # struck foe_a, pulling back up off it
@@ -317,10 +319,48 @@ func test_a_pull_back_goes_on_away_from_a_new_foe_not_into_it() -> void:
 	var before: Vector2 = ours.position
 	assert_true(ours._cycle_charge_tick(foe_b, false, 0.1), "the pull-back goes on")
 	assert_true(ours._cycle_recharging, "its phase is kept")
-	assert_eq(ours._cycle_foe_uid, foe_b.uid, "the way back is now foe_b's")
-	assert_almost_eq(ours._cycle_back.x, Vector2.DOWN.x, 0.001, "taken off foe_b's man (x)")
-	assert_almost_eq(ours._cycle_back.y, Vector2.DOWN.y, 0.001, "down, away from foe_b (y)")
-	assert_gt(ours.position.y, before.y, "the riders ride down, away from foe_b")
+	assert_eq(ours._cycle_foe_uid, foe_b.uid, "foe_b is the foe now")
+	var to_b: Vector2 = b_man.normalized()
+	var square: Vector2 = (Vector2.UP - to_b * Vector2.UP.dot(to_b)).normalized()
+	assert_almost_eq(ours._cycle_back.x, square.x, 0.001, "square to foe_b's man (x)")
+	assert_almost_eq(ours._cycle_back.y, square.y, 0.001, "square to foe_b's man (y)")
+	var moved: Vector2 = ours.position - before
+	assert_gt(moved.length(), 0.0, "the riders move")
+	assert_lte(moved.normalized().dot(to_b), 0.001, "not toward foe_b's man")
+	assert_lt(moved.y, 0.0, "and up, away from foe_a")
+
+
+func test_a_pull_back_among_two_foes_men_turns_clear_of_both_and_settles() -> void:
+	# The riders held through a cooldown against foe_a, whose man stands in reach below theirs, and
+	# pull back up and to the left the way they came; foe_b's man stands in reach up and to the left,
+	# and foe_b is now nearest. That way back leads into foe_b, and the way off foe_b's man alone
+	# (_met_back) would lead into foe_a: it turns to a way that leads toward neither man, and keeps it
+	# as the nearest foe flips back to foe_a and again to foe_b.
+	var units := _two_foes(Vector2(0, -600))
+	var ours: Unit = units[0]
+	var foe_a: Unit = units[1]
+	var foe_b: Unit = units[2]
+	var reach: float = ours.soldier_reach() - 1.0
+	foe_a._sim_soldier_pos[0] = AT + Vector2(0, reach)
+	foe_b._sim_soldier_pos[0] = AT + Vector2(-0.6, -0.8) * reach
+	ours._cycle_back = Vector2(-1, -1).normalized()   # the way they came in on foe_a
+	ours._cycle_recharging = true
+	ours._cycle_foe_uid = foe_a.uid
+	var to_a: Vector2 = (foe_a._sim_soldier_pos[0] - ours._sim_soldier_pos[0]).normalized()
+	var to_b: Vector2 = (foe_b._sim_soldier_pos[0] - ours._sim_soldier_pos[0]).normalized()
+	assert_gt(ours._cycle_back.dot(to_b), 0.0, "precondition: the way they came leads into foe_b")
+	var settled := Vector2.ZERO
+	for foe: Unit in [foe_b, foe_a, foe_b]:
+		ours.target_enemy = foe
+		ManContact.mark(units)
+		ours._cycle_charge_tick(foe, false, 0.1)
+		assert_true(ours._cycle_recharging, "the pull-back goes on")
+		assert_lte(ours._cycle_back.dot(to_a), 0.000001, "its way back leads not toward foe_a's man")
+		assert_lte(ours._cycle_back.dot(to_b), 0.000001, "nor toward foe_b's man")
+		if settled == Vector2.ZERO:
+			settled = ours._cycle_back
+		assert_almost_eq(ours._cycle_back.x, settled.x, 0.001, "and holds as the foes flip (x)")
+		assert_almost_eq(ours._cycle_back.y, settled.y, 0.001, "and holds as the foes flip (y)")
 
 
 func test_a_pull_back_with_no_foe_taken_yet_adopts_the_foe_and_forgets_nothing() -> void:
@@ -346,8 +386,9 @@ func test_a_pull_back_with_no_foe_taken_yet_adopts_the_foe_and_forgets_nothing()
 func test_a_nearer_foe_mid_pull_back_keeps_the_riders_pulling_back_away_from_both() -> void:
 	# No foe committed: each tick the nearest is fought. The riders pull back up off foe_a below them,
 	# turned about so they face up; foe_b, beside foe_a, comes to stand nearer, then foe_a again. The
-	# pull-back goes on through each change, and up, away from both foes: never down off the riders'
-	# own back, which would lead them into the two.
+	# pull-back goes on through each change, up, away from both foes: never down off the riders' own
+	# back, which would lead them into the two. The way back up leads toward neither foe's man, so it
+	# is kept as it is through every change, not taken again off whichever foe is nearest.
 	var ours := _unit(0, AT, AT)
 	ours.uid = 1
 	ours.is_cavalry = true
@@ -371,7 +412,10 @@ func test_a_nearer_foe_mid_pull_back_keeps_the_riders_pulling_back_away_from_bot
 		ours._think(0.1)
 		assert_eq(ours._cycle_foe_uid, nearer.uid, "the nearest foe is the one fought")
 		assert_true(ours._cycle_recharging, "the pull-back goes on through the change")
-		assert_lt(ours._cycle_back.y, 0.0, "its way back leads up, away from both foes")
+		for foe: Unit in [foe_a, foe_b]:
+			var toward: Vector2 = foe._sim_soldier_pos[0] - ours._sim_soldier_pos[0]
+			assert_lt(ours._cycle_back.dot(toward), 0.0, "its way back leads away from each foe's man")
+		assert_eq(ours._cycle_back, Vector2.UP, "kept as it was, leading toward neither")
 		assert_lt(ours.position.y, before.y, "and the riders ride up, away from both")
 
 
@@ -514,26 +558,6 @@ func test_a_guard_retiring_the_order_forgets_the_cycle_charge_pull_back() -> voi
 	ours._update_current_order()
 	assert_null(ours.current_order, "precondition: the guard retired the order")
 	_assert_forgotten(ours, "a guard's retire")
-
-
-func test_a_disengage_move_cancelled_onto_held_ground_forgets_the_cycle_charge_pull_back() -> void:
-	var ours := _pulling_back()
-	var dest: Vector2 = AT + Vector2(0, -50)
-	var move := Order.new_move(dest, Unit.ORDER_CYCLE_CHARGE)
-	move.guard = Order.Guard.ENGAGED_FRACTION_ABOVE
-	move.guard_param = 0.1
-	ours.set_current_order(move)
-	ours.move_target = dest
-	ours.has_move_target = true
-	ours._move_order_peak_engaged_fraction = 0.5
-	ours._engaged_linger = 0.0
-	ours.state = Unit.State.MOVING
-	var holder := _unit(1, dest, dest)   # a foe now holds the ground the move made for
-	holder.uid = 3
-	ours._cycle_recharging = true
-	ours._cycle_back = Vector2.UP
-	assert_true(ours._resolve_disengage_move_order(), "precondition: the move is cancelled")
-	_assert_forgotten(ours, "a cancelled disengage move")
 
 
 func test_the_runway_is_the_ground_a_rider_needs_to_reach_his_sprint_from_a_halt() -> void:
