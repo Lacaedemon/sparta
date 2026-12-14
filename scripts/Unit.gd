@@ -4231,16 +4231,15 @@ func cycle_charge_runway_wu() -> float:
 ## noted while closing passes (_cycle_charge_tick). Leading toward him, it makes the smallest turn
 ## that leads toward neither his nearest man nor the last foe's, while that foe still lives and has
 ## men read this tick (clear_of_both): square to this foe's man where that already leads away from
-## the last foe's (where the two men stand opposite, that way is square to both); else square to
-## one man and away from the other, whichever of those two lies nearer the old way. The bearings
-## are the nearest men's, read to decide the turn and how far it goes; the old way is turned no
-## further than clearing them needs, not replaced by the way straight back off this foe's man
-## (_met_back), which riders held among a foe's ranks can have pointing into this foe or the
-## last. Clear of both men, the way back passes
-## the same test when the nearest foe flips back, so an A, B, A flip settles in one turn and does
-## not whipsaw. With no way back noted, or this pair not read off this tick's men
-## (_reads_pair_off_men), there is nothing to test it against and it is forgotten, as a strike then
-## notes it afresh.
+## the last foe's (where the two men stand opposite, the way square to this foe's man is square to
+## both); else square to one man and away from the other, whichever of those two lies nearer the
+## old way. The bearings are the nearest men's, read to decide the turn and how far it goes; the
+## old way is turned no further than clearing them needs, not replaced by the way straight back
+## off this foe's man (_met_back), which riders held among a foe's ranks can have pointing into
+## this foe or the last. Clear of both men, the way back passes the same test when the nearest foe
+## flips back, so an A, B, A flip settles in one turn and does not whipsaw. With no way back
+## noted, or this pair not read off this tick's men (_reads_pair_off_men), there is nothing to
+## test it against and it is forgotten, as a strike then notes it afresh.
 func _cycle_back_clear_of(enemy: Unit, last_uid: int) -> Vector2:
 	if _cycle_back == Vector2.ZERO or not _reads_pair_off_men(enemy):
 		return Vector2.ZERO
