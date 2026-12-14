@@ -23,6 +23,7 @@
     {"tick": 990, "uid": 0, "field": "explicatio_waiting", "value": 1},
     {"tick": 991, "uid": 0, "field": "explicatio_waiting", "value": 0},
     {"tick": 1500, "uid": 0, "field": "explicatio_waiting", "value": 0},
+    {"tick": 1500, "uid": 0, "field": "explicatio_following", "value": 9},
     {"tick": 1500, "uid": 0, "field": "position", "value": [1083.93, 495.79], "tol": 2.25}
   ]
 }
