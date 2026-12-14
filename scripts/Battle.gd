@@ -3235,7 +3235,6 @@ func _apply_order_cmd_unmarked(cmd: Dictionary, from_player: bool) -> void:
 			u.support_target = null
 			u.deploy_facing = Vector2.ZERO
 			u._reform_on_arrival = false   # a drill step's arrival shouldn't fire a stale reform
-			u._forget_cycle_charge()   # nor resume a cycle charge's pull-back
 			u.ordered_facing = u.facing   # hold facing: side-step / back-step, no pivot
 			# Respond (settling the fold) before the write, so the step is validated in
 			# the grid the block marches in. A block in contact keeps its fold for now;

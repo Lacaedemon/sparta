@@ -1924,22 +1924,27 @@ var _separation_velocity: Vector2 = Vector2.ZERO
 # Cycle-charge phase: true while the unit is peeling back to its standoff after a
 # charge, false while it's driving in for the next charge. Flipped by
 # _cycle_charge_tick — set on the contact strike, cleared once the unit has opened
-# to CYCLE_CHARGE_STANDOFF. Meaningful only while order_mode == ORDER_CYCLE_CHARGE.
+# to CYCLE_CHARGE_STANDOFF. Lives, with _cycle_back and _cycle_foe_uid, only while the unit cycle-
+# charges a foe tick after tick (_cycle_charge_ran).
 var _cycle_recharging: bool = false
 # The way the riders came in: the reverse of their own run, noted each tick they close on the foe's
 # men out of contact (_cycle_charge_tick), the line of the pull-back the strike starts, for a pair
 # whose contact is read off the men. With no run noted, set as the men first meet (_met_back).
-# Cleared (_forget_cycle_charge) when the pull-back ends, when a cycle charge is ordered or a queued
-# leg becomes current, when the order is cancelled or its guard retires it, on a disengage or drill
-# step, and on a rout; and on a tick out of contact whose run is not toward the foe's men, so each
-# run notes its own. Against another foe it is turned clear of both foes' men when it leads toward
-# that foe's (_cycle_back_clear_of).
+# Cleared (_forget_cycle_charge) when the pull-back ends, and with the rest of the loop's state
+# wherever that is forgotten; and on a tick out of contact whose run is not toward the foe's men, so
+# each run notes its own. Against another foe it is turned clear of both foes' men when it leads
+# toward that foe's (_cycle_back_clear_of).
 var _cycle_back: Vector2 = Vector2.ZERO
 # The uid of the foe last fought under the cycle charge, -1 for none yet: when _cycle_charge_tick
 # runs against any other foe it turns the way back (_cycle_back) clear of both foes' men if it leads
 # toward that foe's (_cycle_back_clear_of), so a way back off one foe never leads the riders into
 # the next; the pull-back phase goes on. The uid, not the node, so a snapshot carries it.
 var _cycle_foe_uid: int = -1
+# True once _cycle_charge_tick has run this physics tick. The one owner of the loop's life: a tick on
+# which it does not run (no foe, another stance, a march, an order's hold or drill) forgets the loop
+# (_physics_process), so nothing of it carries to a later foe or order; the pull-back's trot reads it
+# too (_move_to). Reset before each tick's think, so a snapshot, taken between ticks, needs none.
+var _cycle_charge_ran: bool = false
 # A far-tier router's flight pace (world units/s): a far-tier unit has no men to flee on their
 # own, so its aggregate record runs from its centre at this pace, which builds to flee_speed()
 # at `accel` (_process_rout). Close-tier routers do not read it.
@@ -2210,7 +2215,11 @@ func _physics_process(delta: float) -> void:
 	if _forming_on_new_front and (has_move_target or _men_formed_on_grid(delta)):
 		_forming_on_new_front = false
 
+	_cycle_charge_ran = false
 	_think(delta)
+	# The cycle charge's state lives only while the loop runs: a tick without it forgets it all.
+	if not _cycle_charge_ran:
+		_forget_cycle_charge()
 	# A unit riding a router down strikes the runners its men reach (SoldierPursuitStrike.strike):
 	# when its cooldown comes round, or on the tick its melee pass struck, with the riders that pass
 	# did not strike with.
@@ -2391,13 +2400,10 @@ func retire_current_order() -> void:
 ## its own order_mode (Order.new_move's own "mode" argument, captured at append time) forward,
 ## so the stance change takes effect exactly when the queue reaches that leg -- not
 ## retroactively on whatever was already running when it was queued. A no-op for every
-## non-MOVE current_order (append_order's only caller only ever queues MOVE legs). The leg restarts
-## the cycle-charge loop in its charging phase, as a fresh order does (Battle._apply_order_cmd), so
-## it drives in and notes its way back off its own next run rather than resuming a stale pull-back.
+## non-MOVE current_order (append_order's only caller only ever queues MOVE legs).
 func _apply_promoted_stance() -> void:
 	if current_order != null and current_order.type == Order.Type.MOVE:
 		order_mode = current_order.order_mode
-		_forget_cycle_charge()
 
 
 ## Commit the march of a MOVE order just promoted to current, when no march is already in
@@ -2524,9 +2530,6 @@ func cancel_order_at(index: int) -> void:
 		ordered_facing = Vector2.ZERO
 		deploy_facing = Vector2.ZERO
 		_reform_on_arrival = false
-		# A cycle charge's pull-back is the cancelled order's work too: the unit left under the
-		# stance drives in afresh rather than resuming it (a promoted leg restarts it as well).
-		_forget_cycle_charge()
 		retire_current_order()
 	else:
 		orders.remove_at(index)
@@ -2550,6 +2553,10 @@ func _interrupt_current_order() -> void:
 	clear_turn_start_slots()
 	if current_order == null:
 		return
+	# A cycle charge's pull-back is the outgoing order's work: what replaces or cancels it drives in
+	# afresh. An idle unit's instantaneous writes (a weapon, formation or frontage) pass through here
+	# with no order in flight and leave the loop running.
+	_forget_cycle_charge()
 	if is_order_turning():
 		_settle_order_turn()
 	elif is_wheeling():
@@ -2750,7 +2757,6 @@ func _update_current_order() -> void:
 			# takes over -- the same cleanup a fresh player order performs at the apply site.
 			_interrupt_current_order()
 			has_move_target = false
-			_forget_cycle_charge()   # what the guard promotes drives in afresh
 			retire_current_order()
 			return
 	match current_order.type:
@@ -4096,6 +4102,7 @@ func _cycle_charge_tick(enemy: Unit, in_contact: bool, delta: float) -> bool:
 	# before him is not checked.
 	# The pull-back itself goes on: whichever foe stands nearest, the riders still need their runway.
 	# A foe not yet taken (-1, as an older snapshot leaves it) is adopted with nothing changed.
+	_cycle_charge_ran = true
 	var foe_uid: int = enemy.uid if enemy != null else -1
 	if foe_uid != _cycle_foe_uid:
 		if _cycle_foe_uid != -1:
@@ -4205,16 +4212,18 @@ func _cycle_charge_tick(enemy: Unit, in_contact: bool, delta: float) -> bool:
 	return false
 
 
-## Restart the cycle charge in its charging phase: no pull-back under way, and no way back noted, so
-## the riders drive in and note their way back off their own next run. Called wherever the loop's
-## phase must not outlive what ended it: the pull-back opening out, a fresh or promoted order, an
-## order cancelled or retired by its guard (_update_current_order), a disengage or a drill step, and
-## a rout. On each path, not once in _interrupt_current_order: that
-## returns before any clear when the unit has no current order, and a unit cycle-charging under the
-## bare stance has none, so a disengage or drill step from it would keep its pull-back.
+## Restart the cycle charge in its charging phase: no pull-back under way, no way back noted and no
+## foe held, so the riders drive in and note their way back off their own next run. The loop's life
+## has one owner: any tick on which _cycle_charge_tick does not run forgets it (_physics_process), so
+## a foe lost, a stance changed, a march, a relief's retreat or a drill step leaves nothing for a
+## later foe. Forgotten at once besides wherever the next tick could still run the loop against a
+## foe: the pull-back opening out, an order in flight replaced, cancelled, cleared or retired by its
+## guard (_interrupt_current_order), a fresh order or a cycle-charge stance issued
+## (Battle._apply_order_cmd), and a rout, which a router's ticks never reach.
 func _forget_cycle_charge() -> void:
 	_cycle_recharging = false
 	_cycle_back = Vector2.ZERO
+	_cycle_foe_uid = -1
 
 
 ## The open ground a cycle charge's pull-back leaves before the next run (cycle_charge_runway):
@@ -4629,7 +4638,7 @@ func _move_to(point: Vector2, delta: float, orderly: bool = false, formed_turn: 
 				pace_speed = walk_speed  # fallback
 	elif maneuvering or walk_advance:
 		pace_speed = walk_speed
-	elif order_mode == ORDER_CYCLE_CHARGE and _cycle_recharging:
+	elif order_mode == ORDER_CYCLE_CHARGE and _cycle_recharging and _cycle_charge_ran:
 		# Caracole pull-back: retire at a trot. The peel's re-planted goal always sits
 		# inside SPRINT_START_DISTANCE, so the plain ladder below would read it as a
 		# close destination and gallop AWAY at full sprint -- spending stamina on the
@@ -10427,7 +10436,6 @@ func disengage() -> void:
 	support_target = null
 	deploy_facing = Vector2.ZERO
 	_reform_on_arrival = false
-	_forget_cycle_charge()   # the step back ends any pull-back; the next run starts afresh
 	ordered_facing = facing   # hold facing: step straight back, no pivot toward travel
 	# Respond before the write, so the step is validated in the grid the block steps back in:
 	# in contact, its folded grid, until the waiting re-square validates it again.
@@ -10462,7 +10470,6 @@ func disengage_with_sacrifice(step_distance: float = disengage_step_distance,
 	support_target = null
 	deploy_facing = Vector2.ZERO
 	_reform_on_arrival = false
-	_forget_cycle_charge()   # as in disengage()
 	ordered_facing = facing   # hold facing: step straight back, no pivot toward travel
 	start_order_response()   # before the write, as in disengage()
 	move_target = position + disengage_offset(facing, step_distance)
@@ -12419,7 +12426,8 @@ func _rout() -> void:
 	_engage_turn_target = Vector2.ZERO # cancel any engage re-face turn
 	_engage_turn_enemy = null
 	# A cycle charge's pull-back and the way back it rides on die with the rout: a rallied unit
-	# drives in afresh, noting its way back off its own next run.
+	# drives in afresh, noting its way back off its own next run. Forgotten here, since a router
+	# never thinks, and clear_orders forgets it only for a unit with an order in flight.
 	_forget_cycle_charge()
 	_pin_down_exposure_cd = 0.0        # a rout ends the exposure window instead of freezing it open
 	# The men leave the grid: nothing lays them out or steers them onto it while they run, and

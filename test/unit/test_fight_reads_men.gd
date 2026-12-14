@@ -511,8 +511,8 @@ func test_a_rout_forgets_the_cycle_charge_pull_back() -> void:
 
 
 func test_a_queued_leg_becoming_current_restarts_the_cycle_charge() -> void:
-	# A queued leg promoted to current restarts the loop as a fresh order does
-	# (Battle._apply_order_cmd): it drives in, noting its way back off its own next run.
+	# A queued leg promoted to current marches, so its first tick runs no cycle charge and forgets
+	# the loop: it drives in, noting its way back off its own next run.
 	var ours := _unit(0, AT, AT)
 	# Start in another stance, so the cycle-charge stance below can only come from the promotion.
 	ours.order_mode = Unit.ORDER_HOLD
@@ -523,6 +523,8 @@ func test_a_queued_leg_becoming_current_restarts_the_cycle_charge() -> void:
 	ours._cycle_back = Vector2.UP
 	ours.retire_current_order()
 	assert_eq(ours.order_mode, Unit.ORDER_CYCLE_CHARGE, "the queued cycle-charge leg was promoted")
+	assert_true(ours.has_move_target, "precondition: the promoted leg marches")
+	ours._physics_process(1.0 / 60.0)
 	assert_false(ours._cycle_recharging, "the promoted leg drives in")
 	assert_eq(ours._cycle_back, Vector2.ZERO, "and notes its own way back")
 
@@ -589,8 +591,8 @@ func test_a_drill_step_forgets_the_cycle_charge_pull_back() -> void:
 
 
 func test_an_idle_cycle_chargers_disengage_and_drill_step_forget_its_pull_back() -> void:
-	# A unit cycle-charging under the bare stance has no current order, so _interrupt_current_order
-	# returns before any clear: the disengage and the drill step must forget the pull-back themselves.
+	# A unit cycle-charging under the bare stance has no current order for _interrupt_current_order to
+	# replace: the step it takes runs no cycle charge, and that tick forgets the pull-back.
 	var ours := _pulling_back()
 	ours.clear_orders()
 	ours._cycle_recharging = true
@@ -598,6 +600,7 @@ func test_an_idle_cycle_chargers_disengage_and_drill_step_forget_its_pull_back()
 	ours.state = Unit.State.FIGHTING
 	ours.disengage()
 	assert_true(ours.has_move_target, "precondition: the idle unit steps back")
+	ours._physics_process(1.0 / 60.0)
 	_assert_forgotten(ours, "an idle unit's disengage")
 	ours.clear_orders()
 	ours.has_move_target = false
@@ -610,6 +613,7 @@ func test_an_idle_cycle_chargers_disengage_and_drill_step_forget_its_pull_back()
 	b._apply_order_cmd({"units": [ours.uid], "target": BattleScript.ORDER_NUDGE, "x": 0.0,
 			"y": 0.0, "frontage": BattleScript.NudgeDir.BACK})
 	assert_true(ours.has_move_target, "precondition: the idle unit steps")
+	ours._physics_process(1.0 / 60.0)
 	_assert_forgotten(ours, "an idle unit's drill step")
 
 
@@ -636,6 +640,78 @@ func test_a_guard_retiring_the_order_forgets_the_cycle_charge_pull_back() -> voi
 	ours._update_current_order()
 	assert_null(ours.current_order, "precondition: the guard retired the order")
 	_assert_forgotten(ours, "a guard's retire")
+
+
+func test_a_pull_back_ridden_tick_after_tick_is_kept() -> void:
+	# The loop's state lives while the cycle charge runs: each tick of the pull-back keeps it.
+	var ours := _pulling_back()
+	var foe: Unit = ours.target_enemy
+	foe.position = AT + Vector2(0, 60)
+	foe._sim_soldier_pos[0] = AT + Vector2(0, 40)
+	var start: Vector2 = ours.position
+	for i in range(5):
+		ours._physics_process(1.0 / 60.0)
+		assert_true(ours._cycle_recharging, "the pull-back goes on, tick %d" % i)
+		assert_eq(ours._cycle_foe_uid, foe.uid, "against the foe it struck, tick %d" % i)
+	assert_lt(ours.position.y, start.y, "the riders ride back, up off the foe")
+
+
+func test_a_hold_through_the_cooldown_keeps_the_way_back() -> void:
+	# In contact with the strike not yet due, the riders hold and fight: the loop runs, so the way
+	# back noted as they met is kept until the strike starts the pull-back.
+	var ours := _pulling_back()
+	var foe: Unit = ours.target_enemy
+	foe.position = AT + Vector2(0, 30)
+	foe._sim_soldier_pos[0] = AT + Vector2(0, 10)
+	ours._cycle_recharging = false
+	ours._cycle_back = Vector2.UP
+	ours._attack_cd = 10.0
+	for i in range(3):
+		ours._physics_process(1.0 / 60.0)
+		assert_eq(ours.state, Unit.State.FIGHTING, "precondition: the riders hold in contact")
+		assert_false(ours._cycle_recharging, "no strike yet, tick %d" % i)
+		assert_eq(ours._cycle_back, Vector2.UP, "the way back is kept, tick %d" % i)
+
+
+func test_a_foe_dying_mid_pull_back_leaves_no_pull_back_for_the_next_foe() -> void:
+	# The riders struck foe A and are pulling back up off him when he dies, with no other foe in
+	# range: the attack order retires and they stand idle. A foe met later is not ridden away from.
+	var ours := _pulling_back()
+	var foe_a: Unit = ours.target_enemy
+	foe_a.state = Unit.State.DEAD
+	for i in range(3):
+		ours._physics_process(1.0 / 60.0)
+	assert_null(ours.current_order, "precondition: the attack order retired with its foe")
+	assert_eq(ours.state, Unit.State.IDLE, "precondition: the riders stand idle")
+	_assert_forgotten(ours, "standing with no foe")
+	assert_eq(ours._cycle_foe_uid, -1, "and no foe is held")
+	var foe_b := _unit(1, AT + Vector2(0, 150), AT + Vector2(0, 120))
+	foe_b.uid = 3
+	var before: Vector2 = ours.position
+	for i in range(10):
+		ours._physics_process(1.0 / 60.0)
+	assert_false(ours._cycle_recharging, "the new foe is not pulled back from")
+	assert_gte(ours.position.y, before.y, "the riders do not ride away from him")
+
+
+func test_a_relieved_cycle_charger_leaves_its_pull_back_behind() -> void:
+	# The relief replaces the tired unit's order with a retreat: under an order or under the bare
+	# stance, the pull-back it was riding does not outlive it.
+	var tired := _pulling_back()
+	var reliever := _unit(0, AT + Vector2(0, -100), AT + Vector2(0, -100))
+	reliever.uid = 5
+	UnitRelief.begin(reliever, tired, Order.new_relief(tired.uid))
+	assert_true(tired.has_move_target, "precondition: the relieved unit falls back")
+	_assert_forgotten(tired, "a relief")
+	tired.clear_orders()
+	tired.has_move_target = false
+	tired.target_enemy = reliever.target_enemy
+	tired._cycle_recharging = true
+	tired._cycle_back = Vector2.UP
+	UnitRelief.begin(reliever, tired, Order.new_relief(tired.uid))
+	assert_true(tired.has_move_target, "precondition: the idle relieved unit falls back")
+	tired._physics_process(1.0 / 60.0)
+	_assert_forgotten(tired, "an idle unit's relief")
 
 
 func test_the_runway_is_the_ground_a_rider_needs_to_reach_his_sprint_from_a_halt() -> void:
