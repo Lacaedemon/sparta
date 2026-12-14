@@ -1924,8 +1924,9 @@ var _separation_velocity: Vector2 = Vector2.ZERO
 # Cycle-charge phase: true while the unit is peeling back to its standoff after a
 # charge, false while it's driving in for the next charge. Flipped by
 # _cycle_charge_tick — set on the contact strike, cleared once the unit has opened
-# to CYCLE_CHARGE_STANDOFF. Lives, with _cycle_back and _cycle_foe_uid, only while the unit cycle-
-# charges a foe tick after tick (_cycle_charge_ran).
+# to CYCLE_CHARGE_STANDOFF. Lives, with _cycle_back and _cycle_foe_uid, only while the cycle
+# charge applies to the unit: _think forgets all three on a tick it finds no foe for the loop to
+# run against (see the cycle-charge gate there).
 var _cycle_recharging: bool = false
 # The way the riders came in: the reverse of their own run, noted each tick they close on the foe's
 # men out of contact (_cycle_charge_tick), the line of the pull-back the strike starts, for a pair
@@ -1942,13 +1943,6 @@ var _cycle_back: Vector2 = Vector2.ZERO
 # leads the riders into the next; the pull-back phase goes on. The uid, not the node, so a snapshot
 # carries it.
 var _cycle_foe_uid: int = -1
-# True once _cycle_charge_tick has run this physics tick. The one owner of the loop's life: a tick
-# on which it does not run (no foe, another stance, a march, an order's hold or drill) forgets the
-# loop (_physics_process), so nothing of it carries to a later foe or order. The pull-back's trot
-# reads it too (_move_to): a foe freed between ticks retires the order at the top of the next
-# tick, before that forget, and a queued leg promoted then marches in the same tick at its own
-# pace. Reset before each tick's think, so a snapshot, taken between ticks, needs none.
-var _cycle_charge_ran: bool = false
 # A far-tier router's flight pace (world units/s): a far-tier unit has no men to flee on their
 # own, so its aggregate record runs from its centre at this pace, which builds to flee_speed()
 # at `accel` (_process_rout). Close-tier routers do not read it.
@@ -2219,11 +2213,7 @@ func _physics_process(delta: float) -> void:
 	if _forming_on_new_front and (has_move_target or _men_formed_on_grid(delta)):
 		_forming_on_new_front = false
 
-	_cycle_charge_ran = false
 	_think(delta)
-	# The cycle charge's state lives only while the loop runs: a tick without it forgets it all.
-	if not _cycle_charge_ran:
-		_forget_cycle_charge()
 	# A unit riding a router down strikes the runners its men reach (SoldierPursuitStrike.strike):
 	# when its cooldown comes round, or on the tick its melee pass struck, with the riders that pass
 	# did not strike with.
@@ -3699,6 +3689,18 @@ func _think(delta: float) -> void:
 	else:
 		enemy = UnitTargeting.current_target(self, Callable(self, "fresh_pick_allowed"))
 	_quarry = enemy
+	# Cycle charge: a melee unit lands a charge, then peels back to a standoff and re-charges,
+	# rather than grinding in a spent-bonus melee. Ranged units and a plain disengage move order
+	# fall through to the normal paths. This gate owns the loop's life: on a tick that reaches it
+	# with the loop not applying (no foe, another stance, a ranged unit, a march off the foe) the
+	# pull-back, its way back and the foe held are forgotten, before anything below moves the unit,
+	# so nothing of them carries to a later foe or order. A tick that returns before reaching it (an
+	# order's response beat or reform hold, a drill turn or wheel, a support tick) holds the loop as
+	# it stands, as it holds the rest of the unit.
+	var cycle_charging: bool = enemy != null and not is_ranged \
+			and order_mode == ORDER_CYCLE_CHARGE and (target_enemy != null or not has_move_target)
+	if not cycle_charging:
+		_forget_cycle_charge()
 	if enemy != null:
 		var dist_sq: float = position.distance_squared_to(enemy.position)
 		# Melee contact is read off the men while both sides are formed and have men to read
@@ -3725,12 +3727,9 @@ func _think(delta: float) -> void:
 		# re-closing on the SAME enemy regardless of any later move order, so it can't be
 		# walked off a fleeing/repositioning target the way a normal unit can.
 		var chasing: bool = order_mode == ORDER_CHASE
-		# Cycle charge: a melee unit lands a charge, then peels back to a standoff and
-		# re-charges, rather than grinding in a spent-bonus melee. Handled up front (like
-		# skirmish) so it overrides the press-and-grind melee below. Ranged units and a
-		# plain disengage move order fall through to the normal paths.
-		if not is_ranged and order_mode == ORDER_CYCLE_CHARGE \
-				and (target_enemy != null or not has_move_target):
+		# Cycle charge (gated above): handled up front (like skirmish) so it overrides the
+		# press-and-grind melee below.
+		if cycle_charging:
 			if _cycle_charge_tick(enemy, in_contact, delta):
 				return
 		# Skirmish: a ranged unit kites — if a threat is inside the kite
@@ -4106,7 +4105,6 @@ func _cycle_charge_tick(enemy: Unit, in_contact: bool, delta: float) -> bool:
 	# before him is not checked.
 	# The pull-back itself goes on: whichever foe stands nearest, the riders still need their runway.
 	# A foe not yet taken (-1, as an older snapshot leaves it) is adopted with nothing changed.
-	_cycle_charge_ran = true
 	var foe_uid: int = enemy.uid if enemy != null else -1
 	if foe_uid != _cycle_foe_uid:
 		if _cycle_foe_uid != -1:
@@ -4218,13 +4216,13 @@ func _cycle_charge_tick(enemy: Unit, in_contact: bool, delta: float) -> bool:
 
 ## Restart the cycle charge in its charging phase: no pull-back under way, no way back noted and
 ## no foe held, so the riders drive in and note their way back off their own next run. The loop's
-## life has one owner: any tick on which _cycle_charge_tick does not run forgets it
-## (_physics_process), so a foe lost, a stance changed, a march, a relief's retreat or a drill
-## step leaves nothing for a later foe. Forgotten at once besides wherever the next tick could
-## still run the loop against a foe: the pull-back opening out, an order in flight replaced,
-## cancelled, cleared or retired by its guard (_interrupt_current_order), a fresh order or a
-## cycle-charge stance issued (Battle._apply_order_cmd), and a rout, which a router's ticks never
-## reach.
+## life has one owner, the cycle-charge gate in _think: a tick that reaches it with the loop not
+## applying forgets it, so a foe lost, a stance changed, a march, a relief's retreat or a drill
+## step leaves nothing for a later foe, while an order's response beat or other hold that returns
+## before the gate keeps it. Forgotten at once besides wherever the next tick could still run the
+## loop against a foe: the pull-back opening out, an order in flight replaced, cancelled, cleared
+## or retired by its guard (_interrupt_current_order), a fresh order or a cycle-charge stance
+## issued (Battle._apply_order_cmd), and a rout, which a router's ticks never reach.
 func _forget_cycle_charge() -> void:
 	_cycle_recharging = false
 	_cycle_back = Vector2.ZERO
@@ -4267,7 +4265,9 @@ func _cycle_back_clear_of(enemy: Unit, last_uid: int) -> Vector2:
 ## none), for a `way` that leads along `to_b`, as the caller has found it does: `way` with its part
 ## along `to_b` taken out, so square to `to_b`; and when that still leads along `to_a`, the nearer
 ## to `way` of the two ways square to one bearing and leading away from the other (`off_b` or
-## `off_a`). Two bearings pointing opposite leave only the ways square to both. A `way` pointing
+## `off_a`). Two bearings on one line, the same way or opposite, leave only the ways square to
+## both, and the one taken is on the side `way` leans to: neither bearing separates the sides, so
+## the choice does not ride on the rounding of the part taken out. A `way` pointing
 ## straight along `to_b` turns square to it, away from `to_a`, else to `to_b`'s left
 ## (Vector2.orthogonal). With no `to_b`, `to_a` takes its place: `way` is kept, normalized, unless
 ## it leads along `to_a`, and is then turned square to it. Returns a unit vector, except ZERO for a
@@ -4285,11 +4285,15 @@ static func clear_of_both(way: Vector2, to_b: Vector2, to_a: Vector2) -> Vector2
 			square = -square
 	if square.dot(to_a) <= 0.0:
 		return square.normalized()
+	# Each side square to one bearing is the one leading away from the other bearing; where the two
+	# lie on one line, neither side leads away, and the side is the one `way` leans to.
 	var off_b: Vector2 = to_b.orthogonal()
-	if off_b.dot(to_a) > 0.0:
+	var off_b_lead: float = off_b.dot(to_a)
+	if off_b_lead > 0.0 or (off_b_lead == 0.0 and off_b.dot(way) < 0.0):
 		off_b = -off_b
 	var off_a: Vector2 = to_a.orthogonal()
-	if off_a.dot(to_b) > 0.0:
+	var off_a_lead: float = off_a.dot(to_b)
+	if off_a_lead > 0.0 or (off_a_lead == 0.0 and off_a.dot(way) < 0.0):
 		off_a = -off_a
 	return off_b if off_b.dot(way) >= off_a.dot(way) else off_a
 
@@ -4643,7 +4647,7 @@ func _move_to(point: Vector2, delta: float, orderly: bool = false, formed_turn: 
 				pace_speed = walk_speed  # fallback
 	elif maneuvering or walk_advance:
 		pace_speed = walk_speed
-	elif order_mode == ORDER_CYCLE_CHARGE and _cycle_recharging and _cycle_charge_ran:
+	elif order_mode == ORDER_CYCLE_CHARGE and _cycle_recharging:
 		# Caracole pull-back: retire at a trot. The peel's re-planted goal always sits
 		# inside SPRINT_START_DISTANCE, so the plain ladder below would read it as a
 		# close destination and gallop AWAY at full sprint -- spending stamina on the

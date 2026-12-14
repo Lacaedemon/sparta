@@ -406,6 +406,16 @@ func test_clear_of_both_with_a_way_straight_at_the_new_foe() -> void:
 			"with a last foe to that side, to the other side")
 
 
+func test_clear_of_both_with_both_men_on_one_ray_turns_to_the_side_the_way_leans() -> void:
+	# The two men stand on one bearing, so neither separates the sides: the way turns square to it
+	# on the side it leans to (45 degrees), whatever the rounding of the part it takes out.
+	var to_b: Vector2 = Vector2(1, 3).normalized()
+	var way: Vector2 = (to_b * 0.7 - to_b.orthogonal() * 0.7).normalized()
+	var got: Vector2 = Unit.clear_of_both(way, to_b, to_b)
+	_assert_way(got, -to_b.orthogonal(), "square to the one bearing, on the way's side")
+	assert_gt(got.dot(way), 0.7, "a 45-degree turn, not 135")
+
+
 func test_clear_of_both_with_no_new_foe_reads_the_last_one_alone() -> void:
 	var got: Vector2 = Unit.clear_of_both(Vector2.RIGHT, Vector2.ZERO, Vector2.RIGHT)
 	assert_almost_eq(got.length(), 1.0, 0.001, "a way, never none")
@@ -613,7 +623,13 @@ func test_an_idle_cycle_chargers_disengage_and_drill_step_forget_its_pull_back()
 	b._apply_order_cmd({"units": [ours.uid], "target": BattleScript.ORDER_NUDGE, "x": 0.0,
 			"y": 0.0, "frontage": BattleScript.NudgeDir.BACK})
 	assert_true(ours.has_move_target, "precondition: the idle unit steps")
-	ours._physics_process(1.0 / 60.0)
+	# The step's response beat holds the unit, the loop with it; the first tick that acts on the
+	# step finds it marching off the foe and forgets the loop.
+	var ticks := 0
+	while ours._order_response_timer > 0.0 and ticks < 120:
+		ours._physics_process(1.0 / 60.0)
+		ticks += 1
+	assert_eq(ours._order_response_timer, 0.0, "precondition: the step's response beat ran out")
 	_assert_forgotten(ours, "an idle unit's drill step")
 
 
@@ -673,6 +689,34 @@ func test_a_hold_through_the_cooldown_keeps_the_way_back() -> void:
 		assert_eq(ours._cycle_back, Vector2.UP, "the way back is kept, tick %d" % i)
 
 
+func test_a_pull_back_held_by_the_orders_response_beat_is_kept() -> void:
+	# Riders fighting when the cycle-charge order reaches them act on it at once, as a fighting
+	# unit does; once they peel off into the pull-back they are no longer fighting, and the order's
+	# response beat holds them. The beat holds the pull-back where it stands: it does not end it.
+	var ours := _pulling_back()
+	var foe: Unit = ours.target_enemy
+	foe.position = AT + Vector2(0, 30)
+	foe._sim_soldier_pos[0] = AT + Vector2(0, 10)
+	ours._cycle_recharging = false
+	ours._cycle_back = Vector2.ZERO
+	ours._attack_cd = 0.0
+	ours.state = Unit.State.FIGHTING
+	ours.start_order_response()
+	ours._physics_process(1.0 / 60.0)
+	assert_true(ours._cycle_recharging, "precondition: the fighting riders strike at once")
+	var ticks := 0
+	while ours.state == Unit.State.FIGHTING and ticks < 5:
+		ours._physics_process(1.0 / 60.0)
+		ticks += 1
+	assert_ne(ours.state, Unit.State.FIGHTING, "precondition: the riders peel off")
+	var back: Vector2 = ours._cycle_back
+	ours._physics_process(1.0 / 60.0)
+	assert_gt(ours._order_response_timer, 0.0, "precondition: the response beat still holds them")
+	assert_true(ours._cycle_recharging, "the held pull-back is kept")
+	assert_eq(ours._cycle_back, back, "along its way back")
+	assert_ne(back, Vector2.ZERO, "precondition: a way back was noted")
+
+
 func test_a_foe_dying_mid_pull_back_leaves_no_pull_back_for_the_next_foe() -> void:
 	# The riders struck foe A and are pulling back up off him when he dies, with no other foe in
 	# range: the attack order retires and they stand idle. A foe met later is not ridden away from.
@@ -696,9 +740,9 @@ func test_a_foe_dying_mid_pull_back_leaves_no_pull_back_for_the_next_foe() -> vo
 
 func test_a_leg_promoted_as_the_foe_dies_marches_without_the_pull_backs_trot() -> void:
 	# The foe is cut down and freed between ticks, mid-pull-back: the attack order retires at the
-	# top of the next tick, before any forget, promoting a queued cycle-charge leg that marches in
-	# that same tick. The loop does not run, so the march takes its own pace, not the pull-back's
-	# trot.
+	# top of the next tick, promoting a queued cycle-charge leg that marches in that same tick. The
+	# cycle-charge gate finds no foe and forgets the loop before the march, so the march takes its
+	# own pace, not the pull-back's trot.
 	var ours := _pulling_back()
 	ours.append_order(Order.new_move(AT + Vector2(0, -400), Unit.ORDER_CYCLE_CHARGE))
 	var foe: Unit = ours.target_enemy
