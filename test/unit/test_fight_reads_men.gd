@@ -414,6 +414,8 @@ func test_clear_of_both_with_no_new_foe_reads_the_last_one_alone() -> void:
 			"a way leading away from the last foe's man is kept")
 	_assert_way(Unit.clear_of_both(Vector2(3, 4), Vector2.ZERO, Vector2.ZERO), Vector2(0.6, 0.8),
 			"with no bearing at all, the way is kept, normalized")
+	assert_eq(Unit.clear_of_both(Vector2.ZERO, Vector2.ZERO, Vector2.RIGHT), Vector2.ZERO,
+			"no way and no new foe's man: still no way")
 
 
 func test_a_dead_last_foe_does_not_bend_the_way_back() -> void:

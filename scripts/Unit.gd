@@ -4231,9 +4231,9 @@ func cycle_charge_runway_wu() -> float:
 ## noted while closing passes (_cycle_charge_tick). Leading toward him, it makes the smallest turn
 ## that leads toward neither his nearest man nor the last foe's, while that foe still lives and has
 ## men read this tick (clear_of_both): square to this foe's man where that already leads away from
-## the last foe's; else, where the two men stand more than a right angle apart as the riders see
-## them, square to one man and away from the other, whichever of those two lies nearer the old way;
-## and square to both where they stand opposite. The bearings are the nearest men's, read to decide
+## the last foe's; else square to one man and away from the other, whichever of those two lies
+## nearer the old way, which is square to both where they stand opposite. The bearings are the
+## nearest men's, read to decide
 ## the turn and how far it goes; the old way is turned no further than clearing them needs, not
 ## replaced by the way straight back off this foe's man (_met_back), which riders held among a
 ## foe's ranks can have pointing into this foe or the last. Clear of both men, the way back passes
@@ -4258,7 +4258,8 @@ func _cycle_back_clear_of(enemy: Unit, last_uid: int) -> Vector2:
 ## straight along `to_b` turns square to it, away from `to_a`, else to `to_b`'s left
 ## (Vector2.orthogonal). With no `to_b`, `to_a` takes its place: `way` is kept, normalized, unless
 ## it leads along `to_a`, and is then turned square to it. Returns a unit vector, except ZERO for a
-## ZERO `way` with no `to_b`.
+## ZERO `way` with no `to_b`. _cycle_back_clear_of never passes a ZERO `to_b` (it keeps the way
+## back before calling); the branch keeps the helper whole for any other caller.
 static func clear_of_both(way: Vector2, to_b: Vector2, to_a: Vector2) -> Vector2:
 	if to_b == Vector2.ZERO:
 		if way.dot(to_a) <= 0.0:
