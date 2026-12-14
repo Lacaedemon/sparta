@@ -155,6 +155,41 @@ func test_flanked_false_while_in_the_anti_cavalry_square() -> void:
 	assert_false(OrderGuards.flanked(u, 100.0), "the square has no exploitable flank")
 
 
+## A one-man unit with its centre at `at` and its man at `man_at`, for the contact guards that read
+## the men.
+func _one_man(uid: int, team: int, at: Vector2, man_at: Vector2) -> Unit:
+	var u: Unit = Unit.new()
+	u.max_soldiers = 1
+	add_child_autofree(u)
+	u.team = team
+	u.uid = uid
+	u.position = at
+	u.seed_sim_soldiers()
+	u._sim_soldier_pos[0] = man_at
+	return u
+
+
+func test_contact_flanked_reads_the_men_though_the_centres_stand_close() -> void:
+	# The centres within the regiments' range, on the flank, the men far out of reach: contact
+	# reads the men, so neither guard fires.
+	var u := _one_man(1, 0, Vector2(500, 500), Vector2(300, 500))
+	u.facing = Vector2.DOWN
+	var enemy := _one_man(2, 1, Vector2(530, 500), Vector2(730, 500))
+	ManContact.mark([u, enemy])
+	assert_false(OrderGuards.contact_made(u), "the men stand out of reach")
+	assert_false(OrderGuards.flanked(u, 0.0), "so the flank is not in contact either")
+
+
+func test_contact_flanked_reads_the_men_though_the_centres_stand_far() -> void:
+	# The centres far apart, on the flank, a man of each in reach: both guards fire.
+	var u := _one_man(1, 0, Vector2(500, 500), Vector2(800, 500))
+	u.facing = Vector2.DOWN
+	var enemy := _one_man(2, 1, Vector2(1100, 500), Vector2(800 + u.soldier_reach() - 1.0, 500))
+	ManContact.mark([u, enemy])
+	assert_true(OrderGuards.contact_made(u), "a man of each stands in reach")
+	assert_true(OrderGuards.flanked(u, 0.0), "and the foe in contact stands on the flank")
+
+
 func test_flanked_false_when_the_flanking_enemy_is_outside_radius() -> void:
 	var u := _make_unit(1, 0)
 	u.facing = Vector2.DOWN

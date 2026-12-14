@@ -991,16 +991,35 @@ soldiers there can end up more deeply mixed with the enemy.
 
 Two infantry blocks that meet squarely front to front fight along one line.
 They come into contact as their front ranks close to within weapon reach,
-and the press stops there,
+read off the men themselves:
+two formed units are in contact once a man of one stands within reach of a man of the other,
+his weapon's or the other's, whichever is longer,
+however far apart the two blocks' centres still stand,
+and both fight from that moment.
+Against a routing unit the pursuers keep the regiments' range,
+measured between the blocks,
+and run on after the runners rather than stopping to fight the first within reach.
+A unit with no orders takes up the nearest enemy whose centre lies inside its detection range,
+and turns on a block whose men stand in reach of its own, but whose centre lies farther off,
+only when no enemy lies inside that range.
+A deep cavalry block whose leading riders reach a square or a braced line
+therefore fights there, at the points,
+rather than walking its riders on through the enemy's men
+until its centre comes close.
+The press into the fight goes on a little further
+and stops once the two blocks' leading men stand body to body,
 so each block's ranks stay behind its own front rank
 instead of being drawn in among the enemy's.
-Blocks that meet only partly face to face, offset to one side, still press some way in.
+Blocks that meet only partly face to face, offset to one side,
+stop the same way, once the first of their men stand body to body.
 A square faces every way, so a line attacking it also stops at its outer rank.
 An infantry block that attacks another's flank or rear stops the same way,
 at the defender's end file or rear rank,
 and fights it from outside the block.
-A cavalry charge and a fight with missile troops are still measured centre to centre,
-so there the attackers can end up among the defenders' ranks.
+For cavalry and missile troops,
+the floor that holds the two regiments apart is still measured centre to centre.
+Cavalry's press still stops where the men meet;
+missile troops do not press into a melee at all.
 
 ::: {#fig-rear-attack-edge .demo}
 
@@ -1015,7 +1034,7 @@ so there the attackers can end up among the defenders' ranks.
 
 An infantry block attacks another block from behind.
 It comes into contact as its front rank closes to within reach of the defender's rear rank,
-and the press stops there:
+and the press stops once its front men stand body to body with that rank:
 it fights the defender's rear rank from outside the block,
 and neither block's men end up inside the other.
 :::
@@ -2286,7 +2305,10 @@ into different tools:
   bonus scales with closing speed, so each fresh run lands hard --- but don't cycle
   into braced spears, where a fast charge backfires. The retire leg rides at a trot
   and brakes onto the standoff before wheeling about, and the run back in trots
-  until the final sprint (@fig-cycle-charge-flee). The same loop also keeps after
+  until the final sprint (@fig-cycle-charge-flee). Where the riders met the foe's
+  men, they ride back the way they came in, until the ground between the nearest
+  rider and the nearest foe is the run a horse needs to reach its gallop from a
+  halt: 18 m for the default cavalry. The same loop also keeps after
   a target that breaks and flees, instead of strolling off behind it and never
   re-engaging, and a routed target draws the horse's canter rather than its trot.
 - **Sweep routers** (<kbd>,</kbd>) --- the unit prioritizes a routing (fleeing) enemy
@@ -3258,7 +3280,8 @@ line rather than keeping them in it. The archers move out to a contest line abou
 metres ahead of that line --- one ranged reach, so their fire covers the ground immediately
 in front of it --- hold there in the skirmish stance, and shoot at whatever comes into
 range. Their own heavy blocks do not break formation to rescue them. Once the opposing line
-closes to within about six metres of the screen, the same subcommander pulls it back --- the
+closes to within about six metres of the screen, or any of its archers already stands within
+an enemy's weapon reach, the same subcommander pulls it back --- the
 archers break off the exchange, turn about, and fall back on a diagonal aimed at a gap
 **between** two of their own blocks rather than straight back through one
 (@fig-skirmisher-screen).

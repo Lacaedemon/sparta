@@ -30,6 +30,14 @@ func _spawn(scenario: Array) -> Node:
 	return battle
 
 
+## The hp `u`'s living men hold between them.
+func _men_hp(u: Unit) -> float:
+	var hp: float = 0.0
+	for h in u._sim_soldier_hp:
+		hp += maxf(h, 0.0)
+	return hp
+
+
 func _units_by_uid(battle: Node) -> Dictionary:
 	var out: Dictionary = {}
 	for group in ["units", "routers"]:
@@ -257,14 +265,16 @@ func test_pursuer_is_physically_blocked_by_the_rearguard_while_the_main_body_esc
 		return
 	var rearguard_uid: int = rearguard.uid
 	var initial_rearguard_soldiers: int = rearguard.soldiers
+	var initial_rearguard_hp: float = _men_hp(rearguard)
 
 	# Track across the rearguard's whole lifetime (measured ~120 ticks from the dispatch
 	# default; capped well past it in case a retune lengthens it). Measured under the
-	# rebalanced density with Replay.forced_seed pinned: the pursuer's own target_enemy
-	# stays on the (by-then-distant) main body for roughly the first two-thirds of this
-	# window -- soldier bodies take time to physically separate, so contact alone isn't
-	# proof -- then commits to the rearguard once the pursuit closes back on it, and a
-	# rearguard casualty follows shortly after.
+	# rebalanced density with Replay.forced_seed pinned: the pursuer fights the rearguard from
+	# the order on, its men 7 to 18 wu from the rearguard's (inside the 26 wu reach), and one
+	# strike round lands at about tick 72 to 78 of the window. Whether that one round kills a
+	# man or only wounds several (295.5 hp across the ten, with the press stopping where the
+	# bodies meet) is the luck of the round, so the proof is the rearguard's men losing hp to
+	# real per-soldier melee, a casualty included.
 	var pursuer_targeted_rearguard: bool = false
 	var rearguard_took_casualties: bool = false
 	var worst_advance: float = 0.0
@@ -277,7 +287,8 @@ func test_pursuer_is_physically_blocked_by_the_rearguard_while_the_main_body_esc
 			break   # destroyed or timed out -- the proof window is over
 		if pursuer.target_enemy == rearguard:
 			pursuer_targeted_rearguard = true
-		if rearguard.soldiers < initial_rearguard_soldiers:
+		if rearguard.soldiers < initial_rearguard_soldiers \
+				or _men_hp(rearguard) < initial_rearguard_hp:
 			rearguard_took_casualties = true
 		worst_advance = maxf(worst_advance,
 				pursuer.position.distance_to(pursuer_start))
@@ -288,7 +299,7 @@ func test_pursuer_is_physically_blocked_by_the_rearguard_while_the_main_body_esc
 			+ " coincidence with the retreating main body")
 	assert_true(rearguard_took_casualties,
 			("the rearguard (uid %d, started with %d soldiers) took real melee" \
-			+ " casualties -- something with its own body count actually fought back") \
+			+ " wounds or casualties -- something with its own men actually fought back") \
 			% [rearguard_uid, initial_rearguard_soldiers])
 	assert_lt(worst_advance, 40.0,
 			("and never advanced far from where the clash started while the rearguard" \

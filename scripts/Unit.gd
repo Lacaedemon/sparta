@@ -1299,6 +1299,16 @@ var rearguard_delay_sec: float = REARGUARD_DELAY_SEC
 # SPRINT_START_DISTANCE, so a standoff at (or just past) that line would land each cycle
 # at a walk. 280 leaves ~80px of sprint build-up ahead of the ~62px contact.
 const CYCLE_CHARGE_STANDOFF: float = 280.0
+# The pull-back for a pair whose contact is read off the men (Unit.in_melee_contact): the open
+# ground, in wu, the riders put between the nearest of them and the nearest foe man before the
+# next run, wherever the two regiments' centres then stand. Below 0 (the default) it is derived
+# per unit (cycle_charge_runway_wu): the ground a rider needs to reach his full sprint from a
+# halt at his own acceleration, move_speed^2 / (2 accel), since the pull-back brakes to a halt on
+# its goal. For the default cavalry (8.5 m/s at 2.0 m/s^2, Battle._default_loadout) that is
+# 18.1 m, 361 wu. Set it to 0 or more to fix the runway.
+# TODO(#1843): the run's sprint is still triggered centre to centre (SPRINT_START_DISTANCE), so a
+# deep pair whose centres stand far apart closes at a jog.
+var cycle_charge_runway: float = -1.0
 # The pull-back counts as opened once within this remainder of the standoff -- matching
 # _move_to's own ~1 wu standing-on-the-point threshold, so a braking pull-back completes
 # cleanly against a stationary target instead of creeping along the asymptote of its own
@@ -1402,9 +1412,7 @@ var under_fire_morale_floor: float = UnitMorale.UNDER_FIRE_MORALE_FLOOR
 var _under_fire_can_reply: bool = false
 # Recomputed every tick by _refresh_enemy_contact() -- from _think for a unit that thinks,
 # and from the rout branch of _physics_process for a router, which never runs _think -- and
-# true while the two sides are in contact (ManContact: a routing unit's men against any foe man, a
-# formed unit's against a routing foe's; two formed units still by the regiments, see the TODO at
-# _refresh_enemy_contact) --
+# true while one of its men stands in reach of a foe man (ManContact) --
 # PURE PROXIMITY, independent of order_mode/state
 # (unlike is_engaged(), which only goes true once this unit itself decides to fight).
 # Feeds the soldier-level contact-collision gate (Unit.contact_soldier_indices /
@@ -1916,8 +1924,29 @@ var _separation_velocity: Vector2 = Vector2.ZERO
 # Cycle-charge phase: true while the unit is peeling back to its standoff after a
 # charge, false while it's driving in for the next charge. Flipped by
 # _cycle_charge_tick — set on the contact strike, cleared once the unit has opened
-# to CYCLE_CHARGE_STANDOFF. Meaningful only while order_mode == ORDER_CYCLE_CHARGE.
+# to CYCLE_CHARGE_STANDOFF. Lives, with _cycle_back and _cycle_foe_uid, while the cycle charge
+# runs and through a tick that holds the unit before it runs (an order's response beat, a reform
+# hold, an order's turn or wheel, a support tick); _think forgets all three on a tick that runs
+# with the loop not applying, and on any tick, held or not, that finds the foe it pulls back from
+# dead or gone. The orders that forget them at once, the five standalone drills among them, are
+# listed at _forget_cycle_charge; every formation and width write leaves them to the gate.
 var _cycle_recharging: bool = false
+# The way the riders came in: the reverse of their own run, noted each tick they close on the foe's
+# men out of contact (_cycle_charge_tick), the line of the pull-back the strike starts, for a pair
+# whose contact is read off the men. With no run noted, set as the men first meet (_met_back).
+# Cleared (_forget_cycle_charge) when the pull-back ends, and with the rest of the loop's state
+# wherever that is forgotten; and on a tick out of contact whose run is not toward the foe's men, so
+# each run notes its own. Against another foe it is turned clear of both foes' men when it leads
+# toward that foe's (_cycle_back_clear_of).
+var _cycle_back: Vector2 = Vector2.ZERO
+# The uid of the foe last fought under the cycle charge, -1 for none held: none taken yet, or the
+# loop forgotten (_forget_cycle_charge), and the next foe fought is then adopted as he stands. When
+# _cycle_charge_tick runs against any other foe it turns the way back (_cycle_back) clear of both
+# foes' men if it leads toward that foe's (_cycle_back_clear_of), so a way back off one foe never
+# leads the riders into the next. A pull-back goes on against the other foe while the last one
+# lives; with him dead or gone, the top of _think has ended it. The uid, not the node, so a
+# snapshot carries it.
+var _cycle_foe_uid: int = -1
 # A far-tier router's flight pace (world units/s): a far-tier unit has no men to flee on their
 # own, so its aggregate record runs from its centre at this pace, which builds to flee_speed()
 # at `accel` (_process_rout). Close-tier routers do not read it.
@@ -1958,8 +1987,8 @@ var _touch_look: TouchLook = null
 # is not routing), index-aligned with the bodies as they stood then: cleared and filled by
 # ManContact.mark before any unit acts. Empty for a unit with no men, or with no foe man on the field.
 var _sim_in_reach: PackedByteArray = PackedByteArray()
-# The physics frame ManContact.mark last filled _sim_in_reach and _contact_routed on; they are read
-# on that frame only (reads_men_this_frame).
+# The physics frame ManContact.mark last filled _sim_in_reach, _contact_routed, _holds_rout, _met
+# and _touched on; they are read on that frame only (reads_men_this_frame).
 var _in_reach_frame: int = -1
 # Whether this unit was routing as the units began to act this tick (set by ManContact.mark), so
 # every unit's contact this tick reads the same pairs off the men, whichever unit acts first.
@@ -1969,9 +1998,13 @@ var _contact_routed: bool = false
 # (contact_soldier_indices) though a runner who only runs puts it in no contact.
 var _holds_rout: bool = false
 # The foe units (by instance id) whose men stood in reach of a man of this unit as the units began
-# to act this tick (set by ManContact.mark, read on _in_reach_frame only), so a pair is read off its
-# own men alone (_men_meet_rout).
+# to act this tick, whichever of the two men read it (set by ManContact.mark, read on _in_reach_frame
+# only), so a pair is read off its own men alone (_men_meet).
 var _met: Dictionary = {}
+# The foe units (by instance id) one of whose men's bodies touched a man of this unit's as the units
+# began to act this tick (set by ManContact.mark, read on _in_reach_frame only): the press into a
+# melee stops there (_men_touch).
+var _touched: Dictionary = {}
 # The men the unit's melee pass struck with (UnitCombat.strike) on the physics frame
 # _struck_frame, so the pursuit's pass that tick (SoldierPursuitStrike) gives none a second blow.
 var _struck_men: PackedInt32Array = PackedInt32Array()
@@ -2518,6 +2551,10 @@ func _interrupt_current_order() -> void:
 	clear_turn_start_slots()
 	if current_order == null:
 		return
+	# A cycle charge's pull-back is the outgoing order's work: what replaces or cancels it drives
+	# in afresh. An idle unit's instantaneous writes (a weapon, formation or frontage) pass through
+	# here with no order in flight and leave the loop running.
+	_forget_cycle_charge()
 	if is_order_turning():
 		_settle_order_turn()
 	elif is_wheeling():
@@ -3299,7 +3336,7 @@ func _enemy_is_perceived(enemy: Unit) -> bool:
 ## caller list) for how each of those three sites fits in.
 func fresh_pick_allowed(candidate: Unit) -> bool:
 	var contact_dist: float = UnitTargeting.melee_contact_distance(attack_range, RADIUS, candidate)
-	var in_contact: bool = MeleeFrontLine.within_contact(self, candidate, contact_dist,
+	var in_contact: bool = in_melee_contact(candidate, contact_dist,
 			position.distance_squared_to(candidate.position),
 			UnitTargeting.melee_contact_attacker_radius(RADIUS, candidate))
 	return in_contact or _enemy_is_perceived(candidate)
@@ -3307,37 +3344,29 @@ func fresh_pick_allowed(candidate: Unit) -> bool:
 
 ## Recompute _in_enemy_contact from scratch: true while one of this unit's men stood in reach of a
 ## foe man as the units began to act (ManContact.mark: a foe within the longer of the two men's
-## weapon reach, or touching) -- any foe for a routing unit, a routing foe for a formed one. Run
+## weapon reach, or touching), routed or formed, this unit routing or not. Run
 ## every tick by _think() and, for a router (which never runs _think), by the rout branch of
 ## _physics_process -- contact is a
-## physical fact, so a router whose men are still pressed against an enemy keeps colliding with
+## physical fact, so a unit whose men are still pressed against an enemy's keeps colliding with
 ## it, and one whose men have all got clear stops, wherever the two regiments' centres stand.
 ##
-## Read off the men where one side of the pair was routing as the units began to act
-## (_contact_routed, set by ManContact.mark); TODO(#2023): a pair of two formed units is still
-## measured between the regiments. So is a pair where either side has no men (a far-tier block),
-## and every pair on a frame the marks were not filled (reads_men_this_frame).
+## A pair where either side has no men (a far-tier block), and every pair on a frame the marks were
+## not filled (reads_men_this_frame), is measured between the regiments instead: the pair's melee
+## contact range plus MeleeFrontLine.contact_extension.
 ## TODO(#1996): a routing unit is held in contact by one man of a foe regiment that is not routing,
 ## standing in reach of one of its men, by the regiment's state rather than by what he does.
-## The regiments' range is the pair's melee contact range plus MeleeFrontLine.contact_extension.
 func _refresh_enemy_contact() -> void:
-	var fresh: bool = reads_men_this_frame()
-	if fresh:
-		var bits: int = ManContact.ROUTED_IN_REACH | ManContact.HELD if _contact_routed \
-				else ManContact.ROUTED_IN_REACH
-		_in_enemy_contact = _men_in_reach(bits)
-		if _in_enemy_contact:
-			return
-	else:
-		_in_enemy_contact = false
+	_in_enemy_contact = reads_men_this_frame() \
+			and _men_in_reach(ManContact.ROUTED_IN_REACH | ManContact.HELD)
+	if _in_enemy_contact:
+		return
 	var contact_candidates: Array = get_tree().get_nodes_in_group("units")
 	contact_candidates.append_array(get_tree().get_nodes_in_group("routers"))
 	# The regiment-scale contact broadphase: every pair this scan measures between the regiments,
 	# whether or not the early break below cuts it short (counted at the break, not the loop bound).
 	var contact_checks: int = 0
 	for u in contact_candidates:
-		if u is Unit and u.team != team and u.state != State.DEAD and (_no_men_between(u)
-				or not (_contact_routed or u._contact_routed)):
+		if u is Unit and u.team != team and u.state != State.DEAD and _no_men_between(u):
 			contact_checks += 1
 			var c_dist: float = maxf(attack_range, u.attack_range) + RADIUS + u.RADIUS
 			var dist_sq: float = position.distance_squared_to(u.position)
@@ -3357,23 +3386,67 @@ func _men_in_reach(bits: int) -> bool:
 	return false
 
 
-## Whether this unit and `other`, one of them routing as the units began to act this tick, had a man
-## of one in reach of a man of the other then (_met), read off the marks ManContact.mark filled this
-## frame only, so the answer is the same whichever of the two acts first, and no third unit's men
-## decide it.
-func _men_meet_rout(other: Unit) -> bool:
-	if not (_contact_routed or other._contact_routed) \
-			or not reads_men_this_frame() or not other.reads_men_this_frame():
+## Whether a man of this unit and a man of `other` stood within the longer of their two weapons'
+## reach of each other, or touched, as the units began to act this tick (_met, either way round),
+## read off the marks ManContact.mark filled this frame only: the same answer whichever of the two
+## acts first, and no third unit's men decide it.
+func _men_meet(other: Unit) -> bool:
+	if not reads_men_this_frame() or not other.reads_men_this_frame():
 		return false
 	return _met.has(other.get_instance_id()) or other._met.has(get_instance_id())
 
 
-## Whether ManContact.mark filled this unit's reach marks on this physics frame, so they may be read;
-## on any other frame (no unit routed as the units began to act, or the unit came on the field after
-## the marks) every pair is measured between the regiments, and none is read out of contact by a
-## stale mark.
+## Whether a man of this unit and a man of `other` stand body to body (_touched, either way round),
+## read off the marks ManContact.mark filled this frame only, false when either unit has none.
+func _men_touch(other: Unit) -> bool:
+	if not reads_men_this_frame() or not other.reads_men_this_frame():
+		return false
+	return _touched.has(other.get_instance_id()) or other._touched.has(get_instance_id())
+
+
+## Whether this unit is in melee contact with `other` for the decision to fight it: for two formed
+## units that both have men to read (_no_men_between), exactly when one of its men and one of
+## other's stood in reach of each other as the units began to act (_men_meet), wherever the two
+## regiments' centres stand. A pair with a routing side (_contact_routed, as the units began to act)
+## keeps the pursuit's range: a pursuer whose foe runs goes on running after the runners rather than
+## standing to fight the first of them within reach while the rest get away, though the contact
+## flag (_refresh_enemy_contact) still reads such a pair's men. So does a pair with no
+## men to read: the regiments within `base` plus MeleeFrontLine.contact_extension (`dist_sq` their
+## squared distance, `ra` this unit's radius in that extension).
+func in_melee_contact(other: Unit, base: float, dist_sq: float, ra: float = RADIUS) -> bool:
+	if _reads_pair_off_men(other):
+		return _men_meet(other)
+	return MeleeFrontLine.within_contact(self, other, base, dist_sq, ra)
+
+
+## Whether in_melee_contact reads this unit's contact with `other` off the men: both formed as the
+## units began to act (_contact_routed), and both with men to read (_no_men_between).
+func _reads_pair_off_men(other: Unit) -> bool:
+	return not _no_men_between(other) and not _contact_routed and not other._contact_routed
+
+
+## Whether this unit's men and `other`'s are in contact, routing or not: for a pair with men to
+## read, exactly when one of its men and one of other's stood within the longer of their reaches
+## of each other as the units began to act, on either side's marks (_men_meet), wherever the two
+## regiments' centres stand. A runner who only runs counts here, as he stands in reach, though he
+## sets no mark on the pursuer's own men and so leaves its contact flag (_refresh_enemy_contact)
+## unset; for a pair with no men to read (_no_men_between),
+## the regiments within `base` plus MeleeFrontLine.contact_extension (`dist_sq` their squared
+## distance, `ra` this unit's radius in that extension). Unlike in_melee_contact, a routing pair is
+## read off the men too: this asks whether the men touch or reach, not whether to stand and fight.
+func in_physical_contact(other: Unit, base: float, dist_sq: float, ra: float = RADIUS) -> bool:
+	if not _no_men_between(other):
+		return _men_meet(other)
+	return MeleeFrontLine.within_contact(self, other, base, dist_sq, ra)
+
+
+## Whether ManContact.mark filled this unit's reach marks on this physics frame, so they may be
+## read. Battle runs the marks every tick before the AI and any unit acts; on any other frame (the
+## unit came on the field after the marks, or a test that did not mark), and while an order is
+## applied (ManContact.applying_order), every pair is measured between the regiments, and none is
+## read out of contact by a stale mark.
 func reads_men_this_frame() -> bool:
-	return _in_reach_frame == Engine.get_physics_frames()
+	return not ManContact.applying_order and _in_reach_frame == Engine.get_physics_frames()
 
 
 ## Whether this unit or `other` has no men to read contact off (a far-tier block, one whose bodies
@@ -3398,6 +3471,11 @@ func _think(delta: float) -> void:
 	_refresh_enemy_contact()
 
 	_update_current_order()
+	# A cycle charge's pull-back is from the men of the foe struck: with him dead or gone it is
+	# over, on every tick, before any hold below can keep it for a foe met later. A pull-back with
+	# no foe taken yet (-1, as an older snapshot leaves it) is left for the loop to adopt its foe.
+	if _cycle_recharging and _cycle_foe_uid != -1 and _live_foe_by_uid(_cycle_foe_uid) == null:
+		_forget_cycle_charge()
 	# Order-response delay: tick down on every frame. Non-fighting units are frozen
 	# until the timer expires; fighting units are not gated — they keep executing
 	# _think() normally, so a disengage or retarget order issued mid-combat takes
@@ -3620,8 +3698,26 @@ func _think(delta: float) -> void:
 	else:
 		enemy = UnitTargeting.current_target(self, Callable(self, "fresh_pick_allowed"))
 	_quarry = enemy
+	# Cycle charge: a melee unit lands a charge, then peels back to a standoff and re-charges,
+	# rather than grinding in a spent-bonus melee. Ranged units and a plain disengage move order
+	# fall through to the normal paths. This gate owns the loop's life: on a tick that reaches it
+	# with the loop not applying (no foe, another stance, a ranged unit, a march off the foe) the
+	# pull-back, its way back and the foe held are forgotten, before anything below moves the unit,
+	# so nothing of them carries to a later foe or order. A tick that returns before reaching it (an
+	# order's response beat or reform hold, an order's turn or wheel, a support tick) holds the loop
+	# as it stands, as it holds the rest of the unit, save a pull-back from a foe now dead or gone,
+	# which the top of _think ends first.
+	var cycle_charging: bool = enemy != null and not is_ranged \
+			and order_mode == ORDER_CYCLE_CHARGE and (target_enemy != null or not has_move_target)
+	if not cycle_charging:
+		_forget_cycle_charge()
 	if enemy != null:
 		var dist_sq: float = position.distance_squared_to(enemy.position)
+		# Melee contact is read off the men while both sides are formed and have men to read
+		# (in_melee_contact): a man of each within the longer of their two weapons' reach of the
+		# other, wherever the two regiments' centres stand, so a deep block whose front ranks meet
+		# the foe's fights there rather than walking its men through his. A pair with a routing
+		# side, or with no men to read, keeps the regiments' range below.
 		# Melee contact distance: for two standing lines facing each other, the
 		# engagement footprint spans weapon reach plus both formation radii. Against a
 		# fleeing target (ROUTING), the pursuer must reach weapon reach against the
@@ -3632,7 +3728,7 @@ func _think(delta: float) -> void:
 		# rank (MeleeFrontLine.contact_extension); a router's flank or rear is met centre to
 		# centre, since the side contact leaves a routing defender out.
 		var contact_dist: float = UnitTargeting.melee_contact_distance(attack_range, RADIUS, enemy)
-		var in_contact: bool = MeleeFrontLine.within_contact(self, enemy, contact_dist, dist_sq,
+		var in_contact: bool = in_melee_contact(enemy, contact_dist, dist_sq,
 				UnitTargeting.melee_contact_attacker_radius(RADIUS, enemy))
 		# Chase: relentless pursuit. Everywhere else in this branch gates fighting/closing
 		# on "target_enemy != null or not has_move_target" (an explicit attack order, or no
@@ -3641,12 +3737,9 @@ func _think(delta: float) -> void:
 		# re-closing on the SAME enemy regardless of any later move order, so it can't be
 		# walked off a fleeing/repositioning target the way a normal unit can.
 		var chasing: bool = order_mode == ORDER_CHASE
-		# Cycle charge: a melee unit lands a charge, then peels back to a standoff and
-		# re-charges, rather than grinding in a spent-bonus melee. Handled up front (like
-		# skirmish) so it overrides the press-and-grind melee below. Ranged units and a
-		# plain disengage move order fall through to the normal paths.
-		if not is_ranged and order_mode == ORDER_CYCLE_CHARGE \
-				and (target_enemy != null or not has_move_target):
+		# Cycle charge (gated above): handled up front (like skirmish) so it overrides the
+		# press-and-grind melee below.
+		if cycle_charging:
 			if _cycle_charge_tick(enemy, in_contact, delta):
 				return
 		# Skirmish: a ranged unit kites — if a threat is inside the kite
@@ -3792,9 +3885,19 @@ func _think(delta: float) -> void:
 			# press; ranged units don't melee-press at all. While still turning in place to
 			# bring the front to bear, hold position — the men turn where they stand, so the
 			# press waits until the turn fully finishes.
+			# The press ends where the bodies meet: once a man of this unit stands body to body with
+			# a man of the foe's (_men_touch), the lines are closed and the bodies hold the contact;
+			# pressing on would drive the foe's men back however deep its block stands. Not
+			# against a routing foe (as in_melee_contact keeps the pursuit's range): a runner
+			# brushing one pursuer does not hold the whole pursuit, which presses on after the rest.
+			# Whether the foe routs is read as the units began to act (_contact_routed, with the
+			# marks), not off his state now, which a unit acting earlier this tick may have changed.
+			var foe_routs: bool = enemy._contact_routed if enemy.reads_men_this_frame() \
+					else enemy.state == State.ROUTING
 			if _engage_turn_target == Vector2.ZERO and not is_ranged \
-					and order_mode != ORDER_HOLD and order_mode != ORDER_BRACE:
-				_press_into(contact_point(enemy), delta, enemy.state == State.ROUTING)
+					and order_mode != ORDER_HOLD and order_mode != ORDER_BRACE \
+					and (foe_routs or not _men_touch(enemy)):
+				_press_into(contact_point(enemy), delta, foe_routs)
 			return
 		elif target_enemy != null or (chasing and not in_contact and _enemy_is_perceived(enemy)):
 			# Explicit attack order (or a CHASE unit's auto-acquired quarry), not yet in
@@ -4005,6 +4108,20 @@ func _think(delta: float) -> void:
 ## the ordinary approach builds _approach_velocity for the charge). Deterministic — pure
 ## geometry plus the shared strike cadence, so live play and replay stay in lockstep.
 func _cycle_charge_tick(enemy: Unit, in_contact: bool, delta: float) -> bool:
+	# The way back was taken against one foe: against another (the last one fell out of sight or
+	# out of play, or another now stands nearest) it is kept unless it leads toward this foe's men,
+	# and then turned clear of the men of this foe and of the last one fought while he is still in
+	# play (_cycle_back_clear_of), so the riders ride back into neither of those two. Only the last
+	# foe is kept (_cycle_foe_uid), so a foe fought before him is not checked.
+	# A pull-back under way goes on against another foe only while the last one lives: the riders
+	# still need their runway. A last foe dead or gone has ended it at the top of _think, so a way
+	# back still held against him here is one noted before any strike, which the next strike keeps.
+	# A foe not yet taken (-1, as an older snapshot leaves it) is adopted with nothing changed.
+	var foe_uid: int = enemy.uid if enemy != null else -1
+	if foe_uid != _cycle_foe_uid:
+		if _cycle_foe_uid != -1:
+			_cycle_back = _cycle_back_clear_of(enemy, _cycle_foe_uid)
+		_cycle_foe_uid = foe_uid
 	# Recharging: peel back to the standoff so the next run rebuilds closing speed. The
 	# retire BRAKES onto the standoff (brake_arrival) rather than galloping through it:
 	# the standoff is a turn-around point, and a rider cannot reverse a gallop in place --
@@ -4013,28 +4130,55 @@ func _cycle_charge_tick(enemy: Unit, in_contact: bool, delta: float) -> bool:
 	# a fleeing target opened a lead the walk-pace stern chase could never close. The
 	# trot pace for this leg lives in _move_to's own ladder (the _cycle_recharging arm).
 	if _cycle_recharging:
-		# Measured as contact is (MeleeFrontLine): the standoff opens past the pair's contact
-		# extension, so two deep blocks keep the runway a centre-based contact would leave,
-		# on the gap the extension measures, so an anchored block backs straight off.
-		var standoff: float = CYCLE_CHARGE_STANDOFF + MeleeFrontLine.contact_extension(self, enemy)
-		var away: Vector2 = -MeleeFrontLine.last_gap
-		# The square root in double precision, as the centre distance this replaced was read
-		# (Vector2.length() rounds to single): a pair with no extension pulls back unchanged.
-		var dist: float = sqrt(away.length_squared())
-		if dist < standoff - CYCLE_CHARGE_STANDOFF_EPS:
+		var away: Vector2
+		var short: float   # how much further to pull back, 0 or less once opened
+		if _reads_pair_off_men(enemy):
+			# Contact was read off the men (in_melee_contact), so the pull-back is too: the riders
+			# turn about and ride back the way they came in (_cycle_back: read off their own run as
+			# they closed, else off the men as they first met, and turned off any other foe fought
+			# since by _cycle_back_clear_of), until open ground of cycle_charge_runway_wu lies
+			# between the nearest of them and the nearest foe man, wherever the two regiments'
+			# centres then stand. The men are read as ManContact.mark filed them as the units began
+			# to act (ManReach.nearest_pair), so no man killed or moved this tick changes it. Not
+			# off the nearest foe man's bearing: riders mixed in among the foe's ranks have a
+			# nearest man on every side, and steering off him turned them about inside the block.
+			var met: PackedVector2Array = ManReach.nearest_pair(self, enemy)
+			if met.is_empty():
+				short = -INF   # no man of one side to measure from: nothing to open
+			else:
+				short = cycle_charge_runway_wu() - (met[0].distance_to(met[1])
+						- soldier_body_radius() - enemy.soldier_body_radius())
+			# With no way back noted at all (a pull-back whose strike noted none, as an older snapshot
+			# can hold), it is taken off this foe's men as they now stand (_met_back). Not the riders'
+			# own back: turned about for the pull-back, they face away from the foe.
+			if _cycle_back == Vector2.ZERO:
+				_cycle_back = _met_back(enemy)
+			away = _cycle_back
+		else:
+			# Measured as contact is (MeleeFrontLine): the standoff opens past the pair's contact
+			# extension, so two deep blocks keep the runway a centre-based contact would leave,
+			# on the gap the extension measures, so an anchored block backs straight off.
+			var standoff: float = CYCLE_CHARGE_STANDOFF \
+					+ MeleeFrontLine.contact_extension(self, enemy)
+			away = -MeleeFrontLine.last_gap
+			# The square root in double precision, as the centre distance this replaced was read
+			# (Vector2.length() rounds to single): a pair with no extension pulls back unchanged.
+			short = standoff - sqrt(away.length_squared())
 			if away.length_squared() < 0.000001:
 				away = Vector2.UP if team == 0 else Vector2.DOWN   # degenerate: own back edge
-			var goal: Vector2 = position + away.normalized() * (standoff - dist)
+		if short > CYCLE_CHARGE_STANDOFF_EPS:
+			var goal: Vector2 = position + away.normalized() * short
 			_move_to(UnitTargeting.clamp_to_field(self, goal), delta, false, false, true)
 			# Cornered against the field edge with no room to peel off: give up the
 			# retreat and fight in place so the unit isn't frozen.
 			if not _moved_last_frame:
-				_cycle_recharging = false
+				_forget_cycle_charge()   # the next run is noted afresh
 				return false
 			return true
-		# Opened to the standoff: end the pull-back and let the normal approach below
-		# drive the next charge run (return false so the caller falls through to it).
-		_cycle_recharging = false
+		# Opened to the runway or standoff: end the pull-back and let the normal approach below
+		# drive the next charge run (return false so the caller falls through to it). The run
+		# back is forgotten, so the next strike pulls back along the next run, not off this one.
+		_forget_cycle_charge()
 		return false
 
 	# Charging: on contact, land the (charge-scaled) strike, then flip to recharging so
@@ -4043,6 +4187,11 @@ func _cycle_charge_tick(enemy: Unit, in_contact: bool, delta: float) -> bool:
 	if in_contact:
 		state = State.FIGHTING
 		_face(contact_point(enemy))
+		# Met with no run of theirs noted (contact on the first tick under the order, or the foe
+		# rode into them as they came about): note the way back now, as the men first meet,
+		# before a hold through the cooldown mixes them in the foe's ranks.
+		if _cycle_back == Vector2.ZERO:
+			_cycle_back = _met_back(enemy)
 		# Only peel back once a hit actually lands: flipping to recharging is gated on the
 		# strike so a contact that arrives mid-cooldown holds and fights until the cooldown
 		# clears, rather than retreating without having landed the charge. (For current
@@ -4054,7 +4203,169 @@ func _cycle_charge_tick(enemy: Unit, in_contact: bool, delta: float) -> bool:
 			UnitCombat.strike(self, enemy)
 			_cycle_recharging = true
 		return true
+	# Closing on the foe, out of contact: note the line of the riders' own run (their mean body
+	# velocity), the way they will ride back after the strike. Only here: in contact their bodies
+	# are shoved and jostled, a hold through a cooldown included, and that is not the run. And only
+	# a run toward the foe's men (from the nearest man of theirs toward the nearest foe man): the
+	# riders braking or coming about after a pull-back still carry its run away, whose reverse
+	# would lead the next pull-back into the foe. A tick that runs other than toward this foe's men
+	# forgets any run noted before (the foe came round behind them, or another foe is now the one
+	# they close on), so the strike pulls back off the men as they meet (_met_back) instead.
+	var run := Vector2.ZERO
+	for i in range(mini(_sim_body_vel.size(), _sim_soldier_pos.size())):
+		if ManReach.alive(self, i):
+			run += _sim_body_vel[i]
+	_cycle_back = Vector2.ZERO
+	# Only a pair read off the men pulls back along the run, and only its marks are this tick's: a
+	# pair measured between the regiments (_reads_pair_off_men) notes none off men filed earlier.
+	if run.length_squared() < 0.000001 or not _reads_pair_off_men(enemy):
+		return false
+	var met: PackedVector2Array = ManReach.nearest_pair(self, enemy)
+	if not met.is_empty() and run.dot(met[1] - met[0]) > 0.0:
+		_cycle_back = -run.normalized()
 	return false
+
+
+## Restart the cycle charge in its charging phase: no pull-back under way, no way back noted and
+## no foe held, so the riders drive in and note their way back off their own next run. The loop's
+## life has one owner, the cycle-charge gate in _think: a tick that reaches it with the loop not
+## applying forgets it, so a foe lost, a stance changed, a march, a relief's retreat or a drill
+## step leaves nothing for a later foe, while an order's response beat or other hold that returns
+## before the gate keeps it. A pull-back is from one foe's men, so any tick, held or not, that
+## finds that foe dead or gone forgets it first (the top of _think). Forgotten at once besides
+## wherever the next tick could still run the loop against a foe: the pull-back opening out; an
+## order in flight replaced, cancelled, cleared or retired by its guard (_interrupt_current_order);
+## one of the five standalone drills, a turn, quarter-turn, wheel, countermarch or combo,
+## installed (_start_atomic_response); a fresh order or a cycle-charge stance issued
+## (Battle._apply_order_cmd); and a rout, which a router's ticks never reach. Every formation and
+## width write, the square and a width ordered as an explicatio included, leaves the loop to the
+## gate: a formation re-deals the men's slots wherever the block stands, and an explicatio is
+## dealt only to a block standing IDLE (_can_deal_explicatio). A pull-back is set only on a
+## FIGHTING tick (the strike), and every later tick that keeps it leaves the state FIGHTING or
+## MOVING, never IDLE (a tick held by the order's response beat, or one standing on the pull-back's
+## point, writes no state; the turn and reform holds that write IDLE before the gate start only
+## from an order or drill that has already forgotten the loop), so a width ordered mid-pull-back
+## is a plain width.
+func _forget_cycle_charge() -> void:
+	_cycle_recharging = false
+	_cycle_back = Vector2.ZERO
+	_cycle_foe_uid = -1
+
+
+## The open ground a cycle charge's pull-back leaves before the next run (cycle_charge_runway):
+## the field when set, else the ground a rider needs to reach his full sprint (move_speed) from a
+## halt at his own acceleration.
+func cycle_charge_runway_wu() -> float:
+	if cycle_charge_runway >= 0.0:
+		return cycle_charge_runway
+	return move_speed * move_speed / (2.0 * maxf(accel, 0.001))
+
+
+## The way back (_cycle_back) for riders now fighting `enemy`, who last fought the foe of uid
+## `last_uid`. Kept as it stands unless it leads toward this foe's nearest man, the test the run
+## noted while closing passes (_cycle_charge_tick). Leading toward him, it makes the smallest turn
+## that leads toward neither his nearest man nor the last foe's, while that foe still lives and has
+## men read this tick (clear_of_both): square to this foe's man where that already leads away from
+## the last foe's (where the two men stand opposite, the way square to this foe's man is square to
+## both); else square to one man and away from the other, whichever of those two lies nearer the
+## old way. The bearings are the nearest men's, read to decide the turn and how far it goes; the
+## old way is turned no further than clearing them needs, not replaced by the way straight back
+## off this foe's man (_met_back), which riders held among a foe's ranks can have pointing into
+## this foe or the last. Clear of both men, the way back passes the same test when the nearest foe
+## flips back, so an A, B, A flip settles in one turn and does not whipsaw. With no way back
+## noted, or this pair not read off this tick's men (_reads_pair_off_men), there is nothing to
+## test it against and it is forgotten, as a strike then notes it afresh.
+func _cycle_back_clear_of(enemy: Unit, last_uid: int) -> Vector2:
+	if _cycle_back == Vector2.ZERO or not _reads_pair_off_men(enemy):
+		return Vector2.ZERO
+	var to_new: Vector2 = _toward_nearest_man(enemy)
+	if _cycle_back.dot(to_new) <= 0.0:
+		return _cycle_back
+	return clear_of_both(_cycle_back, to_new, _toward_nearest_man(_live_foe_by_uid(last_uid)))
+
+
+## The way nearest `way` that leads toward neither of two bearings (unit vectors, or ZERO for
+## none), for a `way` that leads along `to_b`, as the caller has found it does: `way` with its part
+## along `to_b` taken out, so square to `to_b`; and when that still leads along `to_a`, the nearer
+## to `way` of the two ways square to one bearing and leading away from the other (`off_b` or
+## `off_a`). Where a side's lead on the other bearing computes to exactly 0 (as it does for the
+## same vector or exact opposites), neither side leads away from it, and the one taken is on the
+## side `way` leans to; any other lead, however small, picks the side by its sign. A `way` pointing
+## straight along `to_b` turns square to it, away from `to_a`, else to `to_b`'s left
+## (Vector2.orthogonal). With no `to_b`, `to_a` takes its place: `way` is kept, normalized, unless
+## it leads along `to_a`, and is then turned square to it. Returns a unit vector, except ZERO for a
+## ZERO `way` with no `to_b`. _cycle_back_clear_of never passes a ZERO `to_b` (it keeps the way
+## back before calling); the branch keeps the helper whole for any other caller.
+static func clear_of_both(way: Vector2, to_b: Vector2, to_a: Vector2) -> Vector2:
+	if to_b == Vector2.ZERO:
+		if way.dot(to_a) <= 0.0:
+			return way.normalized()
+		return clear_of_both(way, to_a, Vector2.ZERO)
+	var square: Vector2 = way - to_b * way.dot(to_b)
+	if square.length_squared() < 0.000001:
+		square = to_b.orthogonal()
+		if square.dot(to_a) > 0.0:
+			square = -square
+	if square.dot(to_a) <= 0.0:
+		return square.normalized()
+	# Each side square to one bearing is the one leading away from the other bearing; where that
+	# lead computes to exactly 0, neither side leads away, and the side is the one `way` leans to.
+	var off_b: Vector2 = to_b.orthogonal()
+	var off_b_lead: float = off_b.dot(to_a)
+	if off_b_lead > 0.0 or (off_b_lead == 0.0 and off_b.dot(way) < 0.0):
+		off_b = -off_b
+	var off_a: Vector2 = to_a.orthogonal()
+	var off_a_lead: float = off_a.dot(to_b)
+	if off_a_lead > 0.0 or (off_a_lead == 0.0 and off_a.dot(way) < 0.0):
+		off_a = -off_a
+	return off_b if off_b.dot(way) >= off_a.dot(way) else off_a
+
+
+## The foe of uid `foe_uid` while he lives, standing or routing, else null.
+func _live_foe_by_uid(foe_uid: int) -> Unit:
+	if foe_uid == -1 or not is_inside_tree():
+		return null
+	var candidates: Array = get_tree().get_nodes_in_group("units")
+	candidates.append_array(get_tree().get_nodes_in_group("routers"))
+	for node in candidates:
+		var u: Unit = node as Unit
+		if u != null and u.uid == foe_uid and u.team != team and u.state != State.DEAD:
+			return u
+	return null
+
+
+## The bearing from the nearest man of this unit to the nearest man of `foe`
+## (ManReach.nearest_pair), a unit vector; ZERO with no foe, the pair not read off this tick's men
+## (_reads_pair_off_men), no men of one side filed, or the two at one spot.
+func _toward_nearest_man(foe: Unit) -> Vector2:
+	if foe == null or not _reads_pair_off_men(foe):
+		return Vector2.ZERO
+	var met: PackedVector2Array = ManReach.nearest_pair(self, foe)
+	if met.is_empty() or met[0].distance_squared_to(met[1]) < 0.000001:
+		return Vector2.ZERO
+	return (met[1] - met[0]).normalized()
+
+
+## The way back off `enemy` for riders who met it with no run of theirs noted (_cycle_back), or
+## whose pull-back noted none: from the nearest foe man back past the nearest man of theirs, as the
+## men first meet; with no such bearing (_toward_nearest_man), back the way the riders face
+## (_riders_back).
+func _met_back(enemy: Unit) -> Vector2:
+	var toward: Vector2 = _toward_nearest_man(enemy)
+	return -toward if toward != Vector2.ZERO else _riders_back()
+
+
+## Back the way this unit's riders face: the reverse of their mean facing, else of the
+## regiment's; with neither, the own back edge.
+func _riders_back() -> Vector2:
+	var faced := Vector2.ZERO
+	for i in range(mini(_sim_soldier_facing.size(), _sim_soldier_pos.size())):
+		if ManReach.alive(self, i):
+			faced += _sim_soldier_facing[i]
+	for v: Vector2 in [faced, facing]:
+		if v.length_squared() >= 0.000001:
+			return -v.normalized()
+	return Vector2.UP if team == 0 else Vector2.DOWN
 
 
 # --- Targeting & support order ----------------------------------------------
@@ -4077,13 +4388,11 @@ func _support_tick(delta: float) -> void:
 	# wins the nearest-of-any ranking and blocks a farther, perceived (or already-in-contact)
 	# threat from ever being considered at all -- the closer-hidden-shadows-farther-visible
 	# fog-of-war gap UnitTargeting.nearest_enemy_to's own `predicate` parameter closes (see
-	# its doc comment). fresh_pick_allowed's own contact math (attack_range + RADIUS +
-	# candidate.RADIUS + MeleeFrontLine.contact_extension, against THIS unit's own position)
-	# is exactly this function's own `contact_dist`/`in_contact` check just below --
-	# identical because nearest_enemy_to's
-	# default include_routing (false, unchanged here) means a candidate reaching this
-	# predicate is never ROUTING, so fresh_pick_allowed's own ROUTING special case never
-	# triggers either.
+	# its doc comment). fresh_pick_allowed reads contact as the check just below does, through
+	# in_melee_contact (off the men for a formed pair with men to read, at the regiments' range
+	# otherwise), from THIS unit's own position, with the same range: nearest_enemy_to's default
+	# include_routing (false, unchanged here) means a candidate reaching this predicate is never
+	# ROUTING, so UnitTargeting.melee_contact_distance's routing case never applies.
 	# A threat in frontal or side melee contact with the ward past the guard radius (two deep
 	# blocks held at their front ranks, or a block held at the ward's flank file or rear rank)
 	# still counts, when nothing inside the radius does.
@@ -4092,7 +4401,7 @@ func _support_tick(delta: float) -> void:
 	if threat != null:
 		var dist_sq: float = position.distance_squared_to(threat.position)
 		var contact_dist: float = attack_range + RADIUS + threat.RADIUS
-		var in_contact: bool = MeleeFrontLine.within_contact(self, threat, contact_dist, dist_sq)
+		var in_contact: bool = in_melee_contact(threat, contact_dist, dist_sq)
 		if in_contact:
 			state = State.FIGHTING
 			if _face_for_action(contact_point(threat), delta, threat) and _attack_cd <= 0.0:
@@ -4228,9 +4537,10 @@ func _target_routing() -> bool:
 ## command a step through a body that is already in physical contact. Returns
 ## Vector2.ZERO when `dir` is fully into contact. `dir` is a unit vector;
 ## the leftover's length is the remaining (tangential) fraction, 0..1.
-## Measured between the regiments (`maxf` of both reaches + both RADII +
-## MeleeFrontLine.contact_extension, tested through MeleeFrontLine.within_contact), the range
-## _refresh_enemy_contact keeps for a pair of two formed units and for a pair with no men to read.
+## An enemy is in contact by in_physical_contact: off either side's men for a pair with men to
+## read, wherever the centres stand; else between the regiments
+## (`maxf` of both reaches + both RADII + MeleeFrontLine.contact_extension). The step is the
+## regiment's, so it yields along the gap between the two blocks (MeleeFrontLine.toward).
 func _yield_step_away_from_contact(dir: Vector2) -> Vector2:
 	if not is_inside_tree():
 		return dir
@@ -4244,8 +4554,7 @@ func _yield_step_away_from_contact(dir: Vector2) -> Vector2:
 			contact_checks += 1
 			var other: Unit = u
 			var c_dist: float = maxf(attack_range, other.attack_range) + RADIUS + other.RADIUS
-			if MeleeFrontLine.within_contact(self, other, c_dist,
-					position.distance_squared_to(other.position)):
+			if in_physical_contact(other, c_dist, position.distance_squared_to(other.position)):
 				# Away from the gap the contact test measured (MeleeFrontLine.toward).
 				var toward: Vector2 = MeleeFrontLine.toward(self, other)
 				if toward.length_squared() < 0.0001:  # tuned in wu
@@ -4625,16 +4934,18 @@ func _face(point: Vector2) -> void:
 var _adjacent_engaged_cache: Array[Unit] = []
 var _adjacent_engaged_cache_frame: int = -1
 
-## Distinct enemy Unit instances currently within melee contact range of this regiment --
+## Distinct enemy Unit instances currently in melee contact with this regiment --
 ## i.e. close enough for genuine simultaneous engagement, not merely detected at long range.
-## "Contact range" is melee reach plus both bodies' collision radii
-## (maxf(attack_range, other.attack_range) + RADIUS + other.RADIUS, plus
+## Read off the men as the fight decision reads them (in_melee_contact); for a pair with a
+## routing side or with no men to read, "contact range" is melee reach plus both bodies'
+## collision radii (maxf(attack_range, other.attack_range) + RADIUS + other.RADIUS, plus
 ## MeleeFrontLine.contact_extension for a pair in frontal or side contact), the symmetric form of
 ## the reach-plus-radii rule the other contact checks in this file use, rather than inventing
 ## a second distance rule for what "adjacent" means.
 ##
-## Queried from _separation_candidates(), the same broad-phase population _separate() itself
-## scans (living units and routers, filtered here to a different, non-DEAD, enemy team). Used
+## Queried from _adjacent_candidates(): the same broad-phase population _separate() itself
+## scans (living units and routers, filtered here to a different, non-DEAD, enemy team), plus
+## every foe whose men met this regiment's, however far off its centre stands. Used
 ## by MULTIPLE_ENGAGE's facing-hold (_face_for_action) and frontage-widening
 ## (_multiple_engage_reflow) logic to tell whether this unit is genuinely fighting more than
 ## one opponent at once -- not stance-specific itself, just the shared "who's actually
@@ -4646,18 +4957,35 @@ func _adjacent_engaged_enemy_units() -> Array[Unit]:
 	if not is_inside_tree():
 		return _adjacent_engaged_cache
 	var out: Array[Unit] = []
-	for o in _separation_candidates(true):
+	for o in _adjacent_candidates():
 		var other := o as Unit
 		if other == null or other == self or other.state == State.DEAD:
 			continue
 		if other.team == team:
 			continue
 		var contact: float = maxf(attack_range, other.attack_range) + RADIUS + other.RADIUS
-		if MeleeFrontLine.within_contact(self, other, contact,
-				position.distance_squared_to(other.position)):
+		if in_melee_contact(other, contact, position.distance_squared_to(other.position)):
 			out.append(other)
 	_adjacent_engaged_cache = out
 	_adjacent_engaged_cache_frame = frame
+	return out
+
+
+## The units _adjacent_engaged_enemy_units tests: the separation broad phase's population near this
+## regiment (_separation_candidates), and every foe one of whose men stood in reach of one of this
+## regiment's as the units began to act (_met, off the marks), wherever its centre stands, since
+## the broad phase's radius is a regiment's and a deep block's front ranks meet a foe's far outside
+## it. The two men of a meeting pair note it on both units (ManReach.seen), a runner filed for no one
+## included, so _met alone lists every pair _men_meet reads as meeting.
+func _adjacent_candidates() -> Array:
+	var near: Array = _separation_candidates(true)
+	if not reads_men_this_frame() or _met.is_empty():
+		return near
+	var out: Array = near.duplicate()
+	for id: int in _met:
+		var u := instance_from_id(id) as Unit
+		if u != null and not out.has(u):
+			out.append(u)
 	return out
 
 
@@ -7559,12 +7887,13 @@ func _separate(delta: float) -> void:
 		# steering pass. _separation_exempt is still used there.)
 		var min_dist: float
 		var men_shift := Vector2.ZERO
-		# A pair with a routing side reads its contact off the men, which can set one side's flag
-		# only (a formed man holds a runner who holds no one): the marks either side's men took as
-		# the units began to act put that pair in contact (_men_meet_rout), so its bodies resist
-		# rather than the regiments' circles pushing them apart, whichever unit acts first.
+		# Contact is read off the men, and each unit's flag is refreshed as it acts, so one side's
+		# flag can lead the other's (and a formed man holds a runner who holds no one): the marks
+		# either side's men took as the units began to act put the pair in contact (_men_meet), so
+		# its bodies resist rather than the regiments' circles pushing them apart, whichever unit
+		# acts first.
 		if ((is_engaged() or _in_enemy_contact) and (other.is_engaged() or other._in_enemy_contact)) \
-				or _men_meet_rout(other):
+				or _men_meet(other):
 			# Lines in melee contact (fighting, or merely physically close -- see
 			# _in_enemy_contact's own doc comment) close until their FRONT RANKS meet
 			# (centres a block-depth apart on each side), then the per-soldier collision
@@ -12065,6 +12394,7 @@ func _fold_engage_turn_in_progress() -> void:
 func _start_atomic_response() -> void:
 	_resquare_pending = false
 	guide_path = PackedVector2Array()   # a drill is a new order too: the old route is gone
+	_forget_cycle_charge()   # and no pull-back or way back outlives it
 	_order_response_timer = maxf(_order_response_timer, atomic_response_delay)
 
 
@@ -12185,6 +12515,10 @@ func _rout() -> void:
 	_reform_on_arrival = false
 	_engage_turn_target = Vector2.ZERO # cancel any engage re-face turn
 	_engage_turn_enemy = null
+	# A cycle charge's pull-back and the way back it rides on die with the rout: a rallied unit
+	# drives in afresh, noting its way back off its own next run. Forgotten here, since a router
+	# never thinks, and clear_orders forgets it only for a unit with an order in flight.
+	_forget_cycle_charge()
 	_pin_down_exposure_cd = 0.0        # a rout ends the exposure window instead of freezing it open
 	# The men leave the grid: nothing lays them out or steers them onto it while they run, and
 	# the rally deals the grid afresh from where they stand (_rally). What the grid carried is
@@ -13331,6 +13665,8 @@ func to_snapshot_dict() -> Dictionary:
 		"moved_last_frame": _moved_last_frame,
 		"approach_velocity": _approach_velocity, "current_speed": _current_speed,
 		"body_follow_vel": _body_follow_vel, "cycle_recharging": _cycle_recharging,
+		"cycle_back": _cycle_back, "cycle_foe_uid": _cycle_foe_uid,
+		"cycle_charge_runway": cycle_charge_runway,
 		"combat_intermixing": _combat_intermixing,
 		"per_soldier_facing": _per_soldier_facing,
 		"engage_turn_target": _engage_turn_target,
@@ -13631,6 +13967,9 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	_current_speed = float(d["current_speed"])
 	_body_follow_vel = d["body_follow_vel"]
 	_cycle_recharging = bool(d["cycle_recharging"])
+	_cycle_back = d.get("cycle_back", Vector2.ZERO)
+	_cycle_foe_uid = int(d.get("cycle_foe_uid", _cycle_foe_uid))
+	cycle_charge_runway = float(d.get("cycle_charge_runway", cycle_charge_runway))
 	_combat_intermixing = float(d["combat_intermixing"])
 	_per_soldier_facing = bool(d["per_soldier_facing"])
 	_engage_turn_target = d["engage_turn_target"]

@@ -148,17 +148,18 @@ static func tick_cohesion(u: Unit, delta: float) -> void:
 		u.cohesion = minf(1.0, u.cohesion + Unit.COHESION_RECOVER_PER_SEC * delta)
 
 
-## Morale recovers when resting; well-trained melee units also sustain it while fighting
-## via visible rank rotation keeping the formation steady -- the same intra-unit
-## rank-relief mode as the fatigue reduction above (Unit.rank_relief).
-## Local force-ratio inputs (nearby friendly vs enemy soldier counts) and incoming fire
-## adjust morale decay / stability each tick.
-static func tick_morale(u: Unit, delta: float) -> void:
-	# Query local neighborhood for force-ratio inputs
+## The local force ratio tick_morale reads: the soldiers of u and of friends whose centres stand
+## within LOCAL_FORCE_RADIUS of u's, over those of foes within it or in contact with u's men
+## (Unit.in_physical_contact). 1 with no foe and no friend near; UNOPPOSED_LOCAL_FORCE_RATIO with
+## friends and no foe.
+static func local_force_ratio_of(u: Unit) -> float:
 	var nearby_friendly_soldiers: int = u.soldiers
 	var nearby_enemy_soldiers: int = 0
 	if u.is_inside_tree():
-		var candidates: Array = u._separation_candidates(true)
+		# The units near u, and every foe whose men met u's this tick wherever its centre stands
+		# (Unit._adjacent_candidates). A foe counts while its centre stands within the local radius
+		# or its men are in contact with u's (Unit.in_physical_contact).
+		var candidates: Array = u._adjacent_candidates()
 		var radius_sq := LOCAL_FORCE_RADIUS_SQ
 		for candidate in candidates:
 			if candidate == null or candidate == u:
@@ -170,15 +171,24 @@ static func tick_morale(u: Unit, delta: float) -> void:
 				if candidate.team == u.team:
 					if d_sq <= radius_sq:
 						nearby_friendly_soldiers += candidate.soldiers
-				elif d_sq <= radius_sq or MeleeFrontLine.within_contact(u, candidate,
+				elif d_sq <= radius_sq or u.in_physical_contact(candidate,
 						maxf(u.attack_range, candidate.attack_range) + Unit.RADIUS * 2.0, d_sq):
 					nearby_enemy_soldiers += candidate.soldiers
 
-	var local_force_ratio: float = 1.0
 	if nearby_enemy_soldiers > 0:
-		local_force_ratio = float(nearby_friendly_soldiers) / float(nearby_enemy_soldiers)
-	elif nearby_friendly_soldiers > u.soldiers:
-		local_force_ratio = UNOPPOSED_LOCAL_FORCE_RATIO
+		return float(nearby_friendly_soldiers) / float(nearby_enemy_soldiers)
+	if nearby_friendly_soldiers > u.soldiers:
+		return UNOPPOSED_LOCAL_FORCE_RATIO
+	return 1.0
+
+
+## Morale recovers when resting; well-trained melee units also sustain it while fighting
+## via visible rank rotation keeping the formation steady -- the same intra-unit
+## rank-relief mode as the fatigue reduction above (Unit.rank_relief).
+## Local force-ratio inputs (nearby friendly vs enemy soldier counts, local_force_ratio_of) and
+## incoming fire adjust morale decay / stability each tick.
+static func tick_morale(u: Unit, delta: float) -> void:
+	var local_force_ratio: float = local_force_ratio_of(u)
 
 	# Local force ratio adjustments:
 	if local_force_ratio < 1.0:

@@ -2056,6 +2056,14 @@ func _physics_process(delta: float) -> void:
 	# formations still fight in their own _think.
 	_tick_far_tier_combat(live_units, delta)
 
+	# Which men stand in a foe's reach, read off every unit's men as the last tick left them, after
+	# the orders and tier switches above and before the AI and any unit acts (the AI's own reads,
+	# Unit._refresh_enemy_contact, Unit._can_rally), so no answer hangs on which unit acted first,
+	# and the AI reads the same marks the units do.
+	var contact_units: Array = get_tree().get_nodes_in_group("units")
+	contact_units.append_array(get_tree().get_nodes_in_group("routers"))
+	ManContact.mark(contact_units)
+
 	# Enemy AI is part of the deterministic sim (not player input): re-run it on
 	# the same cadence during playback so it reaches the same decisions. Skipped entirely
 	# under all-teams control -- the player is commanding team 1 directly, so nothing
@@ -2070,17 +2078,6 @@ func _physics_process(delta: float) -> void:
 		# The AI can form a square or narrow a frontage, deepening a block after the hash
 		# read every block's depth above.
 		SpatialHash.refresh_query_extension(get_tree())
-
-	# Which men stand in a foe's reach, read off every unit's men as the last tick left them, after
-	# the orders and tier switches above and before any unit acts (Unit._refresh_enemy_contact,
-	# Unit._can_rally), so no unit's answer hangs on which unit acted first. Only while some unit
-	# routs: only a pair with a routing side is read off the men, and with none the marks go stale
-	# and every pair is measured between the regiments.
-	var routers: Array = get_tree().get_nodes_in_group("routers")
-	if not routers.is_empty():
-		var contact_units: Array = get_tree().get_nodes_in_group("units")
-		contact_units.append_array(routers)
-		ManContact.mark(contact_units)
 
 	# Fog of war is a rendering pass over the finished tick, after every sim step above.
 	_tick_fog()
@@ -3049,7 +3046,23 @@ func enqueue_cancel_order(uids: Array, order_index: int) -> void:
 ## doc's phase-4 "take manual control back at any time" contract), but the AI's OWN orders for
 ## a unit it was just delegated must not immediately un-delegate it again on the very same
 ## tick. See Unit.player_group_id's own doc comment.
+##
+## An order reads no man's reach marks as it is applied (ManContact.applying_order): a live order
+## is applied between two physics frames, on the last tick's marks, and its recorded copy at the
+## top of the next tick, before this tick's are filled, so the two would read different marks. It
+## measures between the regiments instead, as orders did before contact was read off the men. A
+## unit takes the men up again from the marks once it acts.
+## TODO(#2101): the soldier tick between the two runs (SceneTree.physics_frame, ahead of every
+## node's _physics_process) also moves the regiments a coupling step, which this hold leaves open.
 func _apply_order_cmd(cmd: Dictionary, from_player: bool = true) -> void:
+	var was_applying: bool = ManContact.applying_order
+	ManContact.applying_order = true
+	_apply_order_cmd_unmarked(cmd, from_player)
+	ManContact.applying_order = was_applying
+
+
+## _apply_order_cmd's body, run with the reach marks held off.
+func _apply_order_cmd_unmarked(cmd: Dictionary, from_player: bool) -> void:
 	var target_uid: int = int(cmd["target"])
 	if from_player and target_uid != ORDER_DELEGATION_ONLY:
 		_revoke_delegation(cmd["units"])
@@ -3144,7 +3157,7 @@ func _apply_order_cmd(cmd: Dictionary, from_player: bool = true) -> void:
 					u.support_target = null
 				# Entering cycle-charge drives in first, matching a fresh move/attack order.
 				if stance == OrderMode.CYCLE_CHARGE:
-					u._cycle_recharging = false
+					u._forget_cycle_charge()   # the way back is the next run's, noted afresh
 			if rank_toggle == RankRelief.ON:
 				u.rank_relief = true
 			elif rank_toggle == RankRelief.OFF:
@@ -3466,7 +3479,7 @@ func _apply_order_cmd(cmd: Dictionary, from_player: bool = true) -> void:
 			u.support_target = null
 			# A fresh order restarts the cycle-charge loop in its charging phase, so a
 			# newly-ordered unit drives in rather than resuming a stale pull-back.
-			u._cycle_recharging = false
+			u._forget_cycle_charge()   # and notes its way back off its own next run
 			# Any fresh order drops a deploy facing a prior form-up parked; the form-up
 			# move branch below re-sets it. So attack / support / relief / plain move all
 			# clear it, and a unit can't pivot to a stale heading on arrival.

@@ -40,6 +40,12 @@ func _archers(uid: int, pos: Vector2, team: int = 1) -> Unit:
 	return u
 
 
+## Stand every man of `u` at `at`.
+func _stand_men(u: Unit, at: Vector2) -> void:
+	for i in range(u._sim_soldier_pos.size()):
+		u._sim_soldier_pos[i] = at
+
+
 ## Two heavy blocks either side of x = 600, the shape every screen fixture screens for.
 func _heavy_line() -> Array:
 	return [_unit(1, Vector2(500, LINE_Y)), _unit(2, Vector2(700, LINE_Y))]
@@ -150,6 +156,38 @@ func test_the_screen_withdraws_once_the_enemy_is_inside_the_trigger_range() -> v
 	assert_eq(out[light.uid]["type"], ScreenScript.DIRECTIVE_WITHDRAW)
 	assert_almost_eq(float(out[light.uid]["y"]), LINE_Y + ScreenScript.RALLY_DEPTH, 0.1,
 		"rallies one rally depth BEHIND the heavy line it passed through")
+
+
+func test_a_screen_whose_men_are_in_contact_withdraws_though_the_centres_stand_apart() -> void:
+	# A deep, loose screen: its front men stand in the enemy's reach while its centre is still
+	# outside the trigger, as test_the_screen_holds_while_the_enemy_is_outside_the_trigger_range.
+	var group: Array = _heavy_line()
+	var light := _archers(3, Vector2(600, 460))
+	group.append(light)
+	var enemy := _unit(4, Vector2(600, 460 - (ScreenScript.WITHDRAW_TRIGGER_RANGE + 1.0)), 0)
+	for u: Unit in group + [enemy]:
+		u.seed_sim_soldiers()
+	# The screen's men stand forward of its centre, the foe's all at one spot, out of reach first:
+	# the control.
+	_stand_men(light, Vector2(600, 400))
+	_stand_men(enemy, Vector2(600, 400 - 3.0 * light.soldier_reach()))
+	ManContact.mark(group + [enemy])
+	var out: Dictionary = {}
+	ScreenScript.directives(group, group + [enemy], AXIS, out)
+	assert_eq(out[light.uid]["type"], ScreenScript.DIRECTIVE_SCREEN,
+			"control: with its men out of reach and the centres outside the trigger, it screens")
+
+	_stand_men(enemy, Vector2(600, 400 - (light.soldier_reach() - 1.0)))
+	ManContact.mark(group + [enemy])
+	out = {}
+	ScreenScript.directives(group, group + [enemy], AXIS, out)
+	assert_eq(out[light.uid]["type"], ScreenScript.DIRECTIVE_WITHDRAW, "closed on, it breaks off")
+
+	# A foe the screen's side does not perceive (left out of all_units) does not call it back.
+	out = {}
+	ScreenScript.directives(group, group, AXIS, out)
+	assert_eq(out[light.uid]["type"], ScreenScript.DIRECTIVE_SCREEN,
+			"a foe outside the perceived units does not trigger the withdrawal")
 
 
 func test_the_withdraw_trigger_range_is_caller_configurable() -> void:
