@@ -206,6 +206,13 @@ var _fought_uids: PackedInt32Array = PackedInt32Array()
 # outside a fight, a re-slot's settle window or a REFORM hold, so men walking back to
 # their slots from far off do not walk through each other.
 @export var standoff_off_slot_pitches: float = SoldierBodies.STANDOFF_OFF_SLOT_PITCHES
+# How hard each man of this block pushes back on a man pressing into his body, as a multiple of
+# the acceleration his own legs drive him with (max(accel, SoldierBodies.BODY_ACCEL_FLOOR)): at
+# the default of 1 he pushes back with the strength he walks with (SoldierPushBack).
+@export var push_back_accel_mult: float = SoldierPushBack.PUSH_BACK_ACCEL_MULT
+# How hard (wu/s^2) each man of this block brakes to pull up short of a body in his way; inside
+# the distance he needs to pull up he runs into it (SoldierPushBack.PULL_UP_ACCEL).
+@export var pull_up_accel: float = SoldierPushBack.PULL_UP_ACCEL
 # Effective melee reach, in world units (Battle sets it per weapon from reach_m;
 # the 26 default is the infantry/sword baseline). A unit counts as in melee
 # contact when the gap to its target closes within attack_range + both RADII, so a
@@ -7756,6 +7763,21 @@ var _sim_soldier_shield_hold_angle: PackedFloat32Array = PackedFloat32Array()
 # (SoldierBodies.step decrements it). Seeded to 0 (everyone standing).
 var _sim_prone: PackedFloat32Array = PackedFloat32Array()
 
+# Per-soldier compression: the force (mass * wu/s^2) the bodies and rock touching each man
+# pressed on him over the last soldier tick, summed over every contact (SoldierPushBack.resolve).
+# 0 for a man nothing presses on. Rewritten every soldier tick and indexed like _sim_soldier_pos
+# as that pass left it; a casualty, merge or tier change after it is not carried into it, so it
+# is not saved in a snapshot, and a reader outside the tick that wrote it checks that its size
+# still matches _sim_soldier_pos.
+var _sim_compression: PackedFloat32Array = PackedFloat32Array()
+
+# Per-soldier way (wu) from where he stands to his own place, as he read it when he stepped this
+# soldier tick (SoldierBodies.step_all_sim_soldiers): what SoldierPushBack's rule of the road
+# reads to tell which of two men in each other's way is the farther from where he is going, and
+# which side of the other's way he stands on. Same lifetime as _sim_compression: rewritten every
+# tick, not snapshotted, size-checked by its reader.
+var _sim_to_place: PackedVector2Array = PackedVector2Array()
+
 # Per-soldier RENDER-only prone progress (0 = standing, 1 = fully fallen), index-aligned
 # with _sim_prone/_sim_soldier_pos -- _refresh_flock_render eases each soldier's mark toward
 # _sim_prone[i] > 0.0's target every frame (PRONE_EASE_RATE below), the same "ease toward a
@@ -13206,6 +13228,7 @@ func to_snapshot_dict() -> Dictionary:
 		"march_share_max_accel_mult": march_share_max_accel_mult,
 		"march_target_stop_grace_ticks": march_target_stop_grace_ticks,
 		"standoff_off_slot_pitches": standoff_off_slot_pitches,
+		"push_back_accel_mult": push_back_accel_mult, "pull_up_accel": pull_up_accel,
 		"attack_range": attack_range, "sight_range": sight_range,
 		"weapon_type_id": weapon_type_id, "shield_type_id": shield_type_id,
 		# The deployed weapon and the carried second one travel with the clone too: a
@@ -13480,6 +13503,8 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 			march_target_stop_grace_ticks))
 	standoff_off_slot_pitches = float(d.get("standoff_off_slot_pitches",
 			standoff_off_slot_pitches))
+	push_back_accel_mult = float(d.get("push_back_accel_mult", push_back_accel_mult))
+	pull_up_accel = float(d.get("pull_up_accel", pull_up_accel))
 	attack_range = float(d["attack_range"])
 	weapon_type_id = int(d["weapon_type_id"])
 	shield_type_id = int(d["shield_type_id"])

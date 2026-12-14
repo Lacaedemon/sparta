@@ -67,6 +67,23 @@ func _archers_of(battle: Node) -> Unit:
 	return null
 
 
+## The x of the archers, and of the interval in team 1's line they pass through.
+const SCREEN_X: float = 600.0
+## Half the interval between team 1's two heavy blocks, centre to centre: a default Archers
+## block's frontage (216 wu each side of its centre, in its loose order) and a default Infantry
+## block's (126 wu), with a body's width of daylight between the archers' end files and each
+## block's. Bodies do not pass through each other, so the screen goes out and comes
+## back through a real interval, as ScreenIntervals means it to, not through a heavy block.
+const LINE_HALF_GAP: float = 360.0
+## Team 0's two heavy blocks stand 100 wu either side of the interval, so the screen out on
+## its contest line comes within the withdraw trigger of them. A default 120-man Infantry
+## block is 126 wu each side of its centre and two of them would stand in each other there;
+## 60 men make 11 files, 90 wu each side (UnitFormation.half_width_for_soldiers), which leaves
+## daylight between the two blocks' end files.
+const ENEMY_HALF_GAP: float = 100.0
+const ENEMY_COUNT: int = 60
+
+
 ## Two heavy blocks and one archer unit per side, the armies far enough apart that the
 ## screen's whole opening move is the advance to the contest line. `archer_y` places team
 ## 1's archers: behind its own line for the advance case, already out in front for the
@@ -76,11 +93,13 @@ func _spawn_screen_battle(archer_y: float, enemy_y: float) -> Node:
 	var battle: Node = load("res://scenes/Battle.tscn").instantiate()
 	battle.ai_doctrine = SCREENING_DOCTRINE   # set BEFORE add_child: Battle._ready reads it
 	battle.scenario = [
-		{"team": 0, "type": "Infantry", "x": 500, "y": enemy_y},
-		{"team": 0, "type": "Infantry", "x": 700, "y": enemy_y},
-		{"team": 1, "type": "Infantry", "x": 500, "y": LINE_Y},
-		{"team": 1, "type": "Infantry", "x": 700, "y": LINE_Y},
-		{"team": 1, "type": "Archers", "x": 600, "y": archer_y},
+		{"team": 0, "type": "Infantry", "x": SCREEN_X - ENEMY_HALF_GAP, "y": enemy_y,
+				"count": ENEMY_COUNT},
+		{"team": 0, "type": "Infantry", "x": SCREEN_X + ENEMY_HALF_GAP, "y": enemy_y,
+				"count": ENEMY_COUNT},
+		{"team": 1, "type": "Infantry", "x": SCREEN_X - LINE_HALF_GAP, "y": LINE_Y},
+		{"team": 1, "type": "Infantry", "x": SCREEN_X + LINE_HALF_GAP, "y": LINE_Y},
+		{"team": 1, "type": "Archers", "x": SCREEN_X, "y": archer_y},
 	]
 	add_child_autofree(battle)
 	return battle

@@ -509,6 +509,8 @@ by `uid`, so a unit keeps its row across the rout/rally group changes:
 | `soldier_summary_m` | The summary's `{centroid_m, bbox_m}` mirrored in metres, derived from the same positions so the two can never disagree. Close-tier only, like its wu sibling. |
 | `soldiers_in_block_terrain` | How many of the unit's soldiers stand inside impassable (`block`) terrain, such as the default hill. Pin it with `expect` to claim no man ends up inside the terrain. Close-tier only. |
 | `soldiers_at_block_terrain_edge` | How many of the unit's soldiers stand pressed against impassable (`block`) terrain: outside it, but within a body radius plus 1 wu of its edge, where the soldier terrain backstop holds a man running into it. `soldiers_in_block_terrain` reads 0 for those men. Close-tier only. |
+| `body_overlap_max` | The deepest, in wu, that any of the unit's soldiers stands inside another body's touching distance: two bodies' radii for a man of another unit, the unit's own touching distance (`SoldierPushBack.same_unit_touch`) for one of its own. `0` when no body overlaps another. Pin it near 0 with `expect` to claim bodies never overlap (`SoldierPushBack`). Close-tier only. |
+| `compression_max` | The most force any of the unit's soldiers was pressed with on the last soldier tick: the sum of every body and rock face pressing on him (`Unit._sim_compression`, in sim mass x wu/s^2). `0` when nobody is pressed: men merely standing touching press on nobody. A man holding his ground against one comrade driving into him with his walking strength reads that strength (a foot soldier's is 30); a man pinned by a file or against rock reads more. `-1` when the array no longer matches the unit's men (it was not rewritten since men were added or lost), so nothing was read. Close-tier only. |
 
 A `tier: "FAR"` record carries **no per-soldier payload at all** -- no `soldier_summary`, no
 `soldiers_full` -- because a far-tier formation has no individual bodies to derive them from.
@@ -516,7 +518,8 @@ The explicit `tier` field is what tells that apart from "per-soldier detail not 
 (a close-tier dump without the full flag, which still gets the summary).
 
 Set `SPARTA_DEMO_STATE_FULL=1` to also dump `soldiers_full` -- the raw per-soldier arrays
-(`pos`, `facing`, `slots`, `hp`, `prone`, `stamina`, `broken`) -- for deep debugging. Off by default (the
+(`pos`, `facing`, `slots`, `hp`, `prone`, `stamina`, `compression`, `broken`) -- for deep debugging.
+Off by default (the
 summary is what a reviewer needs; the full arrays are ~20x larger). `slots` is the unit's
 canonical slot grid (`Unit.soldier_world_slots`) at the same tick -- the *ordered* shape the
 bodies chase -- and a `motion_ref` dict rides alongside with the per-unit constants an offline
