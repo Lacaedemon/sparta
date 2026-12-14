@@ -766,8 +766,8 @@ func _idle_pulling_back() -> Array[Unit]:
 
 
 func test_every_standalone_drill_forgets_the_cycle_charge_pull_back() -> void:
-	# A drill is a new order: the riders come out of it driving in, not riding on away from the
-	# man they struck before it.
+	# A drill is a new order: no pull-back off the man the riders struck before it, nor its way
+	# back, outlives it.
 	var drills: Array[Callable] = [
 		func(u: Unit) -> void: u.conversio(),
 		func(u: Unit) -> void: u.quarter_turn(1),
@@ -793,18 +793,39 @@ func _order_width(ours: Unit, files: int, drill: int) -> void:
 			"x": 0.0, "y": 0.0, "frontage": files, "explicatio": drill})
 
 
-func test_a_drilled_width_forgets_the_cycle_charge_pull_back() -> void:
-	# An explicatio, or its reverse, is a drill: the riders come out of it driving in, not moving
-	# the block on away from the man they struck while its men deal the new width.
-	var widened: Unit = _idle_pulling_back()[0]
-	var files: int = UnitFormation.frontage(widened)
-	_order_width(widened, files * 2, UnitFormation.ExplicatioDrill.HALF_FILE)
-	_assert_forgotten(widened, "a drilled widen")
-	assert_eq(widened._cycle_foe_uid, -1, "and no foe is held, after a drilled widen")
-	var narrowed: Unit = _idle_pulling_back()[0]
-	_order_width(narrowed, maxi(1, int(files / 2.0)), UnitFormation.ExplicatioDrill.HALF_FILE)
-	_assert_forgotten(narrowed, "a drilled narrowing")
-	assert_eq(narrowed._cycle_foe_uid, -1, "and no foe is held, after a drilled narrowing")
+func test_a_b_key_widen_mid_pull_back_deals_no_explicatio_and_leaves_the_loop_to_the_gate() -> void:
+	# The explicatio is dealt only to a file-major foot block standing idle, unengaged and with no
+	# march (_can_deal_explicatio). Foot cycle-charging under the bare stance is such a block when
+	# it stands, but the pull-back moves it every tick, so a widen ordered as the drill
+	# mid-pull-back is a plain width: no man is dealt, and the pull-back goes on as it does under
+	# any other width.
+	var standing: Unit = _idle_pulling_back()[0]
+	standing.is_cavalry = false
+	standing.file_major_reform_mode = Unit.ReformMode.FILE_MAJOR
+	standing._forget_cycle_charge()
+	standing.set_frontage(2)
+	_order_width(standing, 4, UnitFormation.ExplicatioDrill.HALF_FILE)
+	assert_true(standing.explicatio_drill_active(),
+			"control: the same widen deals a standing block")
+	var pair := _idle_pulling_back()
+	var ours: Unit = pair[0]
+	var foe: Unit = pair[1]
+	ours.is_cavalry = false
+	ours.file_major_reform_mode = Unit.ReformMode.FILE_MAJOR
+	foe.position = AT + Vector2(0, 60)
+	foe._sim_soldier_pos[0] = AT + Vector2(0, 40)
+	ours.set_frontage(2)
+	for i in range(2):
+		ours._physics_process(1.0 / 60.0)
+	assert_eq(ours.state, Unit.State.MOVING, "precondition: the pull-back moves the block")
+	assert_true(ours._cycle_recharging, "precondition: the pull-back is under way")
+	var back: Vector2 = ours._cycle_back
+	_order_width(ours, 4, UnitFormation.ExplicatioDrill.HALF_FILE)
+	assert_eq(UnitFormation.frontage(ours), 4, "precondition: the width is taken")
+	assert_false(ours.explicatio_drill_active(), "no explicatio is dealt mid-pull-back")
+	assert_true(ours._cycle_recharging, "the pull-back goes on")
+	assert_eq(ours._cycle_back, back, "along its way back")
+	assert_eq(ours._cycle_foe_uid, foe.uid, "off the foe it struck")
 
 
 func test_a_formation_change_or_a_plain_width_leaves_the_pull_back_to_the_gate() -> void:

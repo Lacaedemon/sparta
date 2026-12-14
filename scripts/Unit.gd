@@ -1928,8 +1928,8 @@ var _separation_velocity: Vector2 = Vector2.ZERO
 # runs and through a tick that holds the unit before it runs (an order's response beat, a reform
 # hold, an order's turn or wheel, a support tick); _think forgets all three on a tick that runs
 # with the loop not applying, and on any tick, held or not, that finds the foe it pulls back from
-# dead or gone. The new orders that forget them at once are listed at _forget_cycle_charge; a
-# write that leaves the unit's movement alone (a formation, a plain width) leaves them to the gate.
+# dead or gone. The orders that forget them at once, the five standalone drills among them, are
+# listed at _forget_cycle_charge; every formation and width write leaves them to the gate.
 var _cycle_recharging: bool = false
 # The way the riders came in: the reverse of their own run, noted each tick they close on the foe's
 # men out of contact (_cycle_charge_tick), the line of the pull-back the strike starts, for a pair
@@ -4232,12 +4232,13 @@ func _cycle_charge_tick(enemy: Unit, in_contact: bool, delta: float) -> bool:
 ## finds that foe dead or gone forgets it first (the top of _think). Forgotten at once besides
 ## wherever the next tick could still run the loop against a foe: the pull-back opening out; an
 ## order in flight replaced, cancelled, cleared or retired by its guard (_interrupt_current_order);
-## a drill, that is a standalone turn, wheel, countermarch or combo installed
-## (_start_atomic_response) or a drilled width, an explicatio or its reverse (set_frontage); a
-## fresh order or a cycle-charge stance issued (Battle._apply_order_cmd); and a rout, which a
-## router's ticks never reach. A formation change, the square included, and a width with no drill
-## are not drills: they re-deal the men's slots wherever the block stands, marching or not, so
-## they leave the loop to the gate, as the other instantaneous writes do.
+## one of the five standalone drills, a turn, quarter-turn, wheel, countermarch or combo,
+## installed (_start_atomic_response); a fresh order or a cycle-charge stance issued
+## (Battle._apply_order_cmd); and a rout, which a router's ticks never reach. Every formation and
+## width write, the square and a width ordered as an explicatio included, leaves the loop to the
+## gate: a formation re-deals the men's slots wherever the block stands, and an explicatio is
+## dealt only to a block standing idle (_can_deal_explicatio), which a pull-back, moving the block
+## every tick, never is, so a width ordered mid-pull-back is a plain width.
 func _forget_cycle_charge() -> void:
 	_cycle_recharging = false
 	_cycle_back = Vector2.ZERO
@@ -6714,10 +6715,6 @@ func set_frontage(files: int, anchor_offset: float = 0.0,
 			sparser = sparser_formation_mode(formation_mode)
 	_bake_formation_mirror()
 	_end_explicatio_drill()   # a new width supersedes a drill still under way
-	# A drilled width (an explicatio or its reverse) is a drill, a new order as the turns and
-	# the wheel are (_start_atomic_response): a cycle charge comes out of it driving in.
-	if explicatio_drill != UnitFormation.ExplicatioDrill.NONE:
-		_forget_cycle_charge()
 	var dealt: Dictionary = {}
 	var side: int = UnitFormation.explicatio_ground_side(explicatio_side, explicatio_ground,
 			held_flank)
@@ -12333,7 +12330,7 @@ func _fold_engage_turn_in_progress() -> void:
 func _start_atomic_response() -> void:
 	_resquare_pending = false
 	guide_path = PackedVector2Array()   # a drill is a new order too: the old route is gone
-	_forget_cycle_charge()   # and the riders come out of it driving in, not pulling back
+	_forget_cycle_charge()   # and no pull-back or way back outlives it
 	_order_response_timer = maxf(_order_response_timer, atomic_response_delay)
 
 
