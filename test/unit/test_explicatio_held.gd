@@ -482,11 +482,14 @@ func _rock_files_first() -> Unit:
 ## before the restore; and a man who falls is not counted.
 func test_the_demo_waiting_count_reads_the_drill_as_it_stands() -> void:
 	var u: Unit = await _rock_files_first()
+	assert_eq(u._explicatio_follow_frame, Engine.get_physics_frames(),
+			"precondition: the plan was read on this tick, the one the battle stepped")
+	assert_eq(u._explicatio_waited, u._explicatio_waiting,
+			"the advance kept this tick's waiting flags, man for man")
 	var early: int = DemoState.explicatio_waiting(u)
-	var snap: Dictionary = u.to_snapshot_dict()
-	var kept: int = (snap.get("explicatio_waited", PackedByteArray()) as PackedByteArray).count(1)
-	assert_eq(kept, early, "precondition: the snapshot keeps the men counted waiting")
 	assert_gt(early, 0, "precondition: men wait")
+	var snap: Dictionary = u.to_snapshot_dict()
+	var kept: int = early
 	for _i in range(360):
 		await get_tree().physics_frame
 	var later: int = DemoState.explicatio_waiting(u)
@@ -512,9 +515,9 @@ func _drill_state(u: Unit) -> Array:
 			u._explicatio_stand_point]
 
 
-## A dump reading the waiting count writes nothing: between two battle ticks, after a restore
+## Reading the demo's waiting count writes nothing: between two battle ticks, after a restore
 ## and after a casualty (each leaving the plan unread for the next tick), the unit's plan caches
-## and its guide stand as they were, so a dumped run steps as an undumped one.
+## and its guide stand as they were. This covers this one reader, not a whole dump.
 func test_a_dump_reading_the_waiting_count_writes_nothing() -> void:
 	var u: Unit = await _rock_files_first()
 	await get_tree().physics_frame

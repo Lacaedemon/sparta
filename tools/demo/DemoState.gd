@@ -138,7 +138,7 @@ static func explicatio_following(u: Node):
 
 ## How many of `u`'s men wait in their unopened old files, files first, as the last battle tick
 ## kept it (Unit._explicatio_waited), null when no drill is under way (the unit record's
-## explicatio_waiting). Reads the kept flags, never the plan, so a dump writes nothing.
+## explicatio_waiting). Reads the kept flags, never the plan, so this read writes nothing.
 static func explicatio_waiting(u: Node):
 	if not u.explicatio_drill_active():
 		return null
