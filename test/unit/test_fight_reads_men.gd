@@ -268,6 +268,55 @@ func test_a_run_is_noted_only_off_marks_filled_this_frame() -> void:
 	assert_almost_eq(met_back.y, 0.0, 0.001, "not read off the stale men (y)")
 
 
+## A cycle-charger of team 0 whose man stands at AT, running down on a foe below (uid 2) and so
+## noting its way back up off that foe, with a second foe (uid 3) whose man stands `foe_b_gap` wu
+## above its own. Returns [ours, foe_a, foe_b], all three marked.
+func _two_foes(foe_b_gap: float) -> Array[Unit]:
+	var ours := _unit(0, AT, AT)
+	ours.uid = 1
+	ours.is_cavalry = true
+	ours.order_mode = Unit.ORDER_CYCLE_CHARGE
+	var foe_a := _unit(1, AT + Vector2(0, 600), AT + Vector2(0, 300))
+	foe_a.uid = 2
+	var foe_b := _unit(1, AT + Vector2(0, -600), AT + Vector2(0, -foe_b_gap))
+	foe_b.uid = 3
+	ours.target_enemy = foe_a
+	ManContact.mark([ours, foe_a, foe_b])
+	ours._sim_body_vel[0] = Vector2(0, 50)   # running down on foe_a's men
+	assert_false(ours._cycle_charge_tick(foe_a, false, 0.1), "closing on foe_a: the approach drives on")
+	assert_almost_eq(ours._cycle_back.y, -1.0, 0.001, "precondition: the way back up off foe_a is noted")
+	return [ours, foe_a, foe_b]
+
+
+func test_a_way_back_noted_off_one_foe_is_forgotten_when_another_is_met() -> void:
+	# The riders noted their way back up off foe_a below; foe_a falls and foe_b, above them, is met on
+	# the same tick. The strike pulls back off foe_b's man they meet, down, not up into foe_b.
+	var units := _two_foes(0.0)
+	var ours: Unit = units[0]
+	var foe_b: Unit = units[2]
+	foe_b._sim_soldier_pos[0] = ours._sim_soldier_pos[0] + Vector2(0, -(ours.soldier_reach() - 1.0))
+	ManContact.mark(units)
+	ours.target_enemy = foe_b
+	ours._attack_cd = 0.0
+	assert_true(ours._cycle_charge_tick(foe_b, true, 0.1), "foe_b met in contact: the riders strike")
+	assert_true(ours._cycle_recharging, "and turn to the pull-back")
+	assert_almost_eq(ours._cycle_back.x, Vector2.DOWN.x, 0.001, "back off foe_b's man they met (x)")
+	assert_almost_eq(ours._cycle_back.y, Vector2.DOWN.y, 0.001, "down, away from foe_b (y)")
+
+
+func test_a_pull_back_off_one_foe_is_forgotten_when_another_is_fought() -> void:
+	# The riders struck foe_a below and pull back up; foe_a falls and foe_b, above them and out of
+	# contact, is the foe now. The pull-back off foe_a would ride them up into foe_b: it is forgotten.
+	var units := _two_foes(100.0)
+	var ours: Unit = units[0]
+	var foe_b: Unit = units[2]
+	ours._cycle_recharging = true   # struck foe_a, pulling back up off it
+	ours.target_enemy = foe_b
+	assert_false(ours._cycle_charge_tick(foe_b, false, 0.1), "no pull-back: the approach drives on")
+	assert_false(ours._cycle_recharging, "the pull-back off foe_a is forgotten")
+	assert_ne(ours._cycle_back.y, -1.0, "and so is the way back up off foe_a")
+
+
 func test_a_rout_forgets_the_cycle_charge_pull_back() -> void:
 	# A rallied cycle-charger drives in afresh: the pull-back and its way back die with the rout.
 	var ours: Unit = Unit.new()   # off the tree, so the rout spawns no shockwave to outlive the test

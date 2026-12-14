@@ -1933,6 +1933,11 @@ var _cycle_recharging: bool = false
 # on a rout, and on a tick out of contact whose run is not toward the foe's men, so each run notes
 # its own.
 var _cycle_back: Vector2 = Vector2.ZERO
+# The uid of the foe the pull-back (_cycle_recharging) and its way back (_cycle_back) were taken
+# against, -1 for none: _cycle_charge_tick forgets both when it runs against any other foe, so a
+# way back off one foe never leads the riders into the next. The uid, not the node, so a snapshot
+# carries it.
+var _cycle_foe_uid: int = -1
 # A far-tier router's flight pace (world units/s): a far-tier unit has no men to flee on their
 # own, so its aggregate record runs from its centre at this pace, which builds to flee_speed()
 # at `accel` (_process_rout). Close-tier routers do not read it.
@@ -4079,6 +4084,14 @@ func _think(delta: float) -> void:
 ## the ordinary approach builds _approach_velocity for the charge). Deterministic — pure
 ## geometry plus the shared strike cadence, so live play and replay stay in lockstep.
 func _cycle_charge_tick(enemy: Unit, in_contact: bool, delta: float) -> bool:
+	# The pull-back and the way back belong to the foe they were taken against: against another foe
+	# (the old one died or fell out of sight, and a fresh one is fought) both are forgotten, so the
+	# riders drive in and note their way back off this foe, never ride back off the last one into it.
+	var foe_uid: int = enemy.uid if enemy != null else -1
+	if foe_uid != _cycle_foe_uid:
+		_cycle_recharging = false
+		_cycle_back = Vector2.ZERO
+		_cycle_foe_uid = foe_uid
 	# Recharging: peel back to the standoff so the next run rebuilds closing speed. The
 	# retire BRAKES onto the standoff (brake_arrival) rather than galloping through it:
 	# the standoff is a turn-around point, and a rider cannot reverse a gallop in place --
@@ -13452,7 +13465,8 @@ func to_snapshot_dict() -> Dictionary:
 		"moved_last_frame": _moved_last_frame,
 		"approach_velocity": _approach_velocity, "current_speed": _current_speed,
 		"body_follow_vel": _body_follow_vel, "cycle_recharging": _cycle_recharging,
-		"cycle_back": _cycle_back, "cycle_charge_runway": cycle_charge_runway,
+		"cycle_back": _cycle_back, "cycle_foe_uid": _cycle_foe_uid,
+		"cycle_charge_runway": cycle_charge_runway,
 		"combat_intermixing": _combat_intermixing,
 		"per_soldier_facing": _per_soldier_facing,
 		"engage_turn_target": _engage_turn_target,
@@ -13754,6 +13768,7 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	_body_follow_vel = d["body_follow_vel"]
 	_cycle_recharging = bool(d["cycle_recharging"])
 	_cycle_back = d.get("cycle_back", Vector2.ZERO)
+	_cycle_foe_uid = int(d.get("cycle_foe_uid", -1))
 	cycle_charge_runway = float(d.get("cycle_charge_runway", cycle_charge_runway))
 	_combat_intermixing = float(d["combat_intermixing"])
 	_per_soldier_facing = bool(d["per_soldier_facing"])
