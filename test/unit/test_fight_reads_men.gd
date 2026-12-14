@@ -285,14 +285,15 @@ func test_a_queued_leg_becoming_current_restarts_the_cycle_charge() -> void:
 	# A queued leg promoted to current restarts the loop as a fresh order does
 	# (Battle._apply_order_cmd): it drives in, noting its way back off its own next run.
 	var ours := _unit(0, AT, AT)
-	ours.order_mode = Unit.ORDER_CYCLE_CHARGE
+	# Start in another stance, so the cycle-charge stance below can only come from the promotion.
+	ours.order_mode = Unit.ORDER_HOLD
 	ours.orders = [Order.new_move(AT + Vector2(0, 10)),
 			Order.new_move(AT + Vector2(0, 20), Unit.ORDER_CYCLE_CHARGE)]
 	ours.current_order = ours.orders[0]
 	ours._cycle_recharging = true
 	ours._cycle_back = Vector2.UP
 	ours.retire_current_order()
-	assert_eq(ours.order_mode, Unit.ORDER_CYCLE_CHARGE, "precondition: the leg is a cycle charge")
+	assert_eq(ours.order_mode, Unit.ORDER_CYCLE_CHARGE, "the queued cycle-charge leg was promoted")
 	assert_false(ours._cycle_recharging, "the promoted leg drives in")
 	assert_eq(ours._cycle_back, Vector2.ZERO, "and notes its own way back")
 
