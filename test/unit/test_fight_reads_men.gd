@@ -751,8 +751,11 @@ func test_a_foe_dying_within_the_response_beat_leaves_no_pull_back_for_the_next_
 	assert_false(ours._cycle_recharging, "the new foe is not pulled back from")
 
 
-## A cycle-charger under the bare stance, standing idle mid-pull-back off foe uid 2 below it (no
-## order, no foe committed, no march), so a standalone drill may be ordered. Returns [ours, foe].
+## A cycle-charger under the bare stance mid-pull-back off foe uid 2 below it (no order, no foe
+## committed, no march), so a standalone drill may be ordered. Returns [ours, foe]. Its IDLE state
+## is a test convenience: in play a pull-back is never IDLE (see _forget_cycle_charge), but a drill
+## asks only _can_drill, which refuses a FIGHTING block and not a MOVING one, so a moving
+## pull-back takes the drill just the same.
 func _idle_pulling_back() -> Array[Unit]:
 	var ours := _pulling_back()
 	var foe: Unit = ours.target_enemy
@@ -794,19 +797,21 @@ func _order_width(ours: Unit, files: int, drill: int) -> void:
 
 
 func test_a_b_key_widen_mid_pull_back_deals_no_explicatio_and_leaves_the_loop_to_the_gate() -> void:
-	# The explicatio is dealt only to a file-major foot block standing idle, unengaged and with no
-	# march (_can_deal_explicatio). Foot cycle-charging under the bare stance is such a block when
-	# it stands, but the pull-back moves it every tick, so a widen ordered as the drill
-	# mid-pull-back is a plain width: no man is dealt, and the pull-back goes on as it does under
-	# any other width.
+	# The explicatio is dealt only to a file-major foot block standing IDLE, unengaged, with no
+	# march and its grid square to its facing (_can_deal_explicatio). A pull-back is never IDLE in
+	# play: it is set on a FIGHTING tick and every later tick that keeps it leaves the state
+	# FIGHTING or MOVING. So a widen ordered as the drill mid-pull-back is a plain width: no man is
+	# dealt, and the pull-back goes on as it does under any other width.
+	# Control: a block holding the pull-back but set IDLE, which play never reaches and the code
+	# relies on never reaching, is dealt the drill. Nothing but its state keeps the explicatio off.
 	var standing: Unit = _idle_pulling_back()[0]
 	standing.is_cavalry = false
 	standing.file_major_reform_mode = Unit.ReformMode.FILE_MAJOR
-	standing._forget_cycle_charge()
 	standing.set_frontage(2)
+	assert_true(standing._cycle_recharging, "control: the block holds the pull-back")
 	_order_width(standing, 4, UnitFormation.ExplicatioDrill.HALF_FILE)
 	assert_true(standing.explicatio_drill_active(),
-			"control: the same widen deals a standing block")
+			"control: the same widen deals an IDLE block holding the pull-back")
 	var pair := _idle_pulling_back()
 	var ours: Unit = pair[0]
 	var foe: Unit = pair[1]
@@ -815,10 +820,20 @@ func test_a_b_key_widen_mid_pull_back_deals_no_explicatio_and_leaves_the_loop_to
 	foe.position = AT + Vector2(0, 60)
 	foe._sim_soldier_pos[0] = AT + Vector2(0, 40)
 	ours.set_frontage(2)
+	# Faced along the way back up, so the pull-back needs no turn about and leaves the grid square
+	# to the facing: the turn's fold, which would refuse the deal too, is kept out of the test.
+	ours.facing = Vector2.UP
+	for i in ours._sim_soldier_facing.size():
+		ours._sim_soldier_facing[i] = Vector2.UP
 	for i in range(2):
 		ours._physics_process(1.0 / 60.0)
 	assert_eq(ours.state, Unit.State.MOVING, "precondition: the pull-back moves the block")
 	assert_true(ours._cycle_recharging, "precondition: the pull-back is under way")
+	# Every other guard of the deal passes, so the MOVING state is what refuses it.
+	assert_false(ours.has_move_target, "precondition: no march")
+	assert_false(ours.is_engaged(), "precondition: not engaged")
+	assert_almost_eq(cos(ours.grid_fold()), 1.0, 1e-6, "precondition: grid square to the facing")
+	assert_false(ours.in_square(), "precondition: not in square")
 	var back: Vector2 = ours._cycle_back
 	_order_width(ours, 4, UnitFormation.ExplicatioDrill.HALF_FILE)
 	assert_eq(UnitFormation.frontage(ours), 4, "precondition: the width is taken")
