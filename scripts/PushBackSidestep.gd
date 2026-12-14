@@ -19,13 +19,15 @@ static func _way(c: Crowd, i: int, want: PackedVector2Array) -> Vector2:
 ## `o`'s line, the line `o` walks along (his own step `want[o]`), on the side of it he stands on,
 ## so each tick of the encounter reads the same side off where the two stand; for an `o` standing
 ## still, or a `y` square on `o`'s line, to the side his own way (_way) leans to from the line to
-## `o`. A side that takes him back from his own way is no way round, so he holds rather than take
-## it: the sidestep ends once it no longer brings him nearer his place. Square on both, he
-## steps to his right ("keep right": a convention of the game, not a drill rule from the sources;
+## `o`. A side that takes him back from his own way is no way round: he goes round `o` on the other
+## side, the side his way leans to, instead. Neither holding there nor stepping back would end it:
+## an `o` creeping onto a place that `y` stands on is held off it by `y`, and a man stepping back
+## off the line of a man who keeps coming steps back again every tick. Square on both, he steps
+## to his right ("keep right": a convention of the game, not a drill rule from the sources;
 ## hoplite lines drifting right, Thucydides 5.71, are battle, not drill, and do not source it). He
 ## takes the whole sidestep or none: a side where it would bring him nearer than touching to any
-## other man, or into rock, is given up, for the other side only when he stands square (a man off
-## to one side never turns back across), and with no side open he holds. Returns whether he moved.
+## other man, or into rock, is given up, for the other side only when he stands square, and with
+## no side open he holds. Returns whether he moved.
 static func _sidestep(c: Crowd, grid: Grid, look: float, y: int, o: int,
 		want: PackedVector2Array, delta: float) -> bool:
 	var apart: Vector2 = c.start[o] - c.start[y]
@@ -33,30 +35,27 @@ static func _sidestep(c: Crowd, grid: Grid, look: float, y: int, o: int,
 	if d <= SoldierPushBack.COINCIDENT:
 		return false
 	var side: Vector2 = Vector2(-apart.y, apart.x) / d   # his right, facing `o`, in the y-down frame
-	var lean: float
+	var lean: float = 0.0
 	if want[o] != Vector2.ZERO:
 		var lane: Vector2 = want[o].normalized()
 		var off: Vector2 = c.start[y] - c.start[o]
 		lean = side.dot(off - lane * off.dot(lane))   # which side of o's line he stands on
 		if absf(lean) <= PushBackTouch._roundoff(c, y):
 			lean = 0.0
-	else:
-		lean = 0.0
 	var way: Vector2 = _way(c, y, want)
 	if lean == 0.0:
-		lean = side.dot(way)   # square on o's line, or o standing: the side his own way leans to
+		lean = side.dot(way)   # o standing, or y square on o's line: the side his own way leans to
 	var square: bool = lean == 0.0   # square on the line: either side will do
 	if lean < 0.0:
 		side = -side
+	if side.dot(way) < 0.0:
+		side = -side   # back from his own way is no way round: round o on the side his way leans to
 	var length: float = want[y].length()
 	var far: float = c.pace[y] * delta if is_finite(c.pace[y]) else length
 	if far <= 0.0:
 		return false
-	# A man whose way leans to one side never turns to the other: that would take him back across.
 	for attempt in range(2 if square else 1):
 		var s: Vector2 = side if attempt == 0 else -side
-		if s.dot(way) < 0.0:
-			continue   # a step back from where he is going is no way round: he holds
 		if _side_open(c, grid, look, y, o, s * far):
 			c.pos[y] = c.start[y] + s * far
 			c.vel[y] = Vector2.ZERO
