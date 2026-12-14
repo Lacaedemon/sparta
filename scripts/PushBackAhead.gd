@@ -55,7 +55,8 @@ static func _ahead(c: Crowd, m: int, delta: float, grid: Grid, longest: float,
 		for y in range(floori(lo.y / cell), floori(hi.y / cell) + 1):
 			var o: int = head[((x * 73856093) ^ (y * 19349663)) & mask]
 			while o >= 0:
-				if cx[o] != x or cy[o] != y or o == m or team[o] != my_team or down[o] == 1:
+				if cx[o] != x or cy[o] != y or o == m or team[o] != my_team or down[o] == 1 \
+						or (group[o] != my_group and c.passes(m, o)):
 					o = nxt[o]
 					continue
 				var rel: Vector2 = start[o] - p0

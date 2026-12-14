@@ -68,6 +68,12 @@ static func gather(bodies: Array[Unit]) -> Crowd:
 			var place: Vector2 = u._sim_to_place[i] if u._sim_to_place.size() == n else Vector2.ZERO
 			c.add(p0, p, v, mass, r, strength, u.team, g, stops, holds, down, u.walk_speed, place,
 					brake, u._sim_soldier_file[i] if dealt else -1)
+	# A relief pair (a live friendly_target link) passes through, as Unit._separation_exempt lets
+	# it in SoldierSteering; its mover-and-idle case is left out, as those men's bodies meet.
+	for a in range(bodies.size()):   # group g is bodies[g]: each unit added one group, in order
+		for b in range(a + 1, bodies.size()):
+			if bodies[a]._friendly_target_paired_with(bodies[b]):
+				c.group_free[Vector2i(a, b)] = true
 	return c
 
 

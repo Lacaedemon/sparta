@@ -3,7 +3,8 @@ extends RefCounted
 ## SoldierPushBack's overlap reading, for the state dump.
 
 ## The deepest any standing man of `unit` stands inside the touching distance of another standing
-## body of `units` (his own unit's included), in wu: 0 when no body overlaps his. For the state
+## body of `units` (his own unit's included, a unit whose men pass through his left out), in wu:
+## 0 when no body overlaps his. For the state
 ## dump. A man lying felled is under the press, not in it (see the class doc), so he is left out;
 ## a man getting up under a comrade counts from the tick he stands.
 static func deepest_overlap(unit: Unit, units: Array) -> float:
@@ -22,6 +23,8 @@ static func deepest_overlap(unit: Unit, units: Array) -> float:
 		var u := o as Unit
 		if u == null or u.tier == FormationTier.FAR or u._sim_soldier_pos.is_empty():
 			continue
+		if u != unit and unit._friendly_target_paired_with(u):
+			continue   # their men pass through each other (PushBackCrowd.group_free)
 		var reach: float = own if u == unit else r + u.soldier_body_radius()
 		var box := Rect2(lo, hi - lo).grow(reach)
 		for b in range(u._sim_soldier_pos.size()):

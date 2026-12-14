@@ -45,6 +45,9 @@ var group_ground: Array[Rect2] = []
 ## Per group: how fast (wu/s^2) its men's own steps shed speed they are not driving at
 ## (SoldierBodies.body_brake_accel_for); INF for not given.
 var group_shed := PackedFloat32Array()
+## The pairs of groups whose men pass through each other (a relief pair: PushBackUnits.gather),
+## keyed by Vector2i(lower group, higher group). Empty for none.
+var group_free := {}
 ## Per man: where contact may move him (_lay_fence), his ground grown to take in where he began
 ## the tick and where his own moves left him, so contact never carries him further off it than
 ## he went himself. No area for no bound.
@@ -90,3 +93,8 @@ func add_group(touch: float, grown: Array[Rect2], ground: Rect2 = Rect2(),
 	group_ground.append(ground)
 	group_shed.append(shed)
 	return group_touch.size() - 1
+
+## Whether men `i` and `j` pass through each other: their groups are a pair in group_free.
+func passes(i: int, j: int) -> bool:
+	return not group_free.is_empty() and group[i] != group[j] \
+			and group_free.has(Vector2i(mini(group[i], group[j]), maxi(group[i], group[j])))

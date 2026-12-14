@@ -40,7 +40,7 @@ static func _pairs(c: Crowd, grid: Grid, reach: PackedFloat32Array,
 						seen += 1
 						var r: float = (own_touch if group[j] == gi else ri + radius[j]) \
 								+ reach_i + reach[j]
-						if p.distance_squared_to(pos[j]) <= r * r:
+						if p.distance_squared_to(pos[j]) <= r * r and not c.passes(i, j):
 							out.append(mini(i, j))
 							out.append(maxi(i, j))
 					j = nxt[j]
@@ -73,7 +73,7 @@ static func _meet_shoved(c: Crowd, grid: Grid, pairs: PackedInt32Array, known: D
 		if moved[i] <= reach[i]:
 			continue
 		for j in grid.near(grid.points[i], PushBackTouch._widest(c, i) + moved[i] + most):
-			if j == i:
+			if j == i or c.passes(i, j):
 				continue
 			var t: float = PushBackTouch.touch(c, i, j)
 			if c.pos[i].distance_squared_to(c.pos[j]) >= t * t:
