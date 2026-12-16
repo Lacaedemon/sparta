@@ -438,9 +438,14 @@ func test_a_centred_explicatio_opens_each_wing_outward() -> void:
 			var u: Unit = units[0]
 			u.formation_slots(u.soldiers)
 			if mirrored:
-				# A standing mirror, and the men re-formed on it, as an about-face leaves them.
+				# A standing mirror, and the men standing on it, as an about-face leaves them. They
+				# are put on the mirrored grid, not walked there: with the facing kept, the mirror
+				# reverses every rank, and no about-face makes a man cross his whole rank.
 				u._formation_mirror_x = true
-				await _run(DRILL_TICKS)
+				var slots: PackedVector2Array = u.soldier_world_slots(u.soldiers)
+				for i in range(slots.size()):
+					u._sim_soldier_pos[i] = slots[i]
+				await _run(2)
 			var right := Vector2(-u.facing.y, u.facing.x)
 			var before: Vector2 = _extent(u, right)
 			_battle.enqueue_file_double([u.uid], 1)

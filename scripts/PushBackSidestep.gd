@@ -54,7 +54,7 @@ static func _sidestep(c: Crowd, grid: Grid, look: float, y: int, o: int,
 	var far: float = c.pace[y] * delta if is_finite(c.pace[y]) else length
 	if far <= 0.0:
 		return false
-	for attempt in range(2):
+	for attempt in range(2 if square else 1):
 		var s: Vector2 = side if attempt == 0 else -side
 		if _side_open(c, grid, look, y, o, s * far):
 			c.pos[y] = c.start[y] + s * far
