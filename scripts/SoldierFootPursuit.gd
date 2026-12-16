@@ -29,13 +29,13 @@ static func breaks_off(u: Unit, t: Unit) -> bool:
 			and u._fought_uids.has(t.uid) and not in_contact_with(u, t)
 
 
-## Whether `u` and `t` stand in contact with each other, by the pair's regiment contact range
-## (MeleeFrontLine.within_contact), the range Unit._refresh_enemy_contact keeps for a pair of two
-## formed units and for a pair with no men to read.
+## Whether `u` and `t` stand in contact with each other (Unit.in_physical_contact): while a man of
+## each stands within the longer reach of the other, on either side's marks, a runner who only
+## runs included, so the block has not broken off a rout one of whose men still runs within its
+## reach; between the regiments for a pair with no men to read.
 static func in_contact_with(u: Unit, t: Unit) -> bool:
-	# TODO(#2021): read this off the men, as Unit._refresh_enemy_contact does for a routing pair.
 	var c_dist: float = maxf(u.attack_range, t.attack_range) + u.RADIUS + t.RADIUS
-	return MeleeFrontLine.within_contact(u, t, c_dist, u.position.distance_squared_to(t.position))
+	return u.in_physical_contact(t, c_dist, u.position.distance_squared_to(t.position))
 
 
 ## Whether foot unit `u`, under SHORT, may take enemy `e` up (UnitTargeting.nearest_enemy's

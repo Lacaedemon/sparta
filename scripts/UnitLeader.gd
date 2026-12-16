@@ -174,9 +174,9 @@ static func _flank_threat(u: Unit, all_units: Array) -> Unit:
 				or e.state == Unit.State.ROUTING:
 			continue
 		var contact: float = u.attack_range + Unit.RADIUS + e.RADIUS
-		# OPTIMIZATION: Use distance_squared_to instead of distance_to to avoid expensive sqrt
-		if not MeleeFrontLine.within_contact(u, e, contact,
-				u.position.distance_squared_to(e.position)):
+		# In contact off either side's men for a pair with men to read, wherever the centres stand
+		# (Unit.in_physical_contact).
+		if not u.in_physical_contact(e, contact, u.position.distance_squared_to(e.position)):
 			continue
 		# The bearing of the gap the contact test measured (MeleeFrontLine.toward).
 		var to_e: Vector2 = MeleeFrontLine.toward(u, e).normalized()

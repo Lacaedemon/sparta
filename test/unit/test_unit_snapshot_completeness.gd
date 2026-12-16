@@ -34,6 +34,7 @@ const EXCLUDED := {
 	"_formation_slots_call_count": COUNTER,
 	"_combat_wheel_tick": "saved as combat_wheel_ticks_ago and rebased onto the clock on restore, since the physics frame counter does not rewind on a replay seek",
 	"_facing_turn_step": "this tick's heading pivot, cleared at the top of every tick and read only later in the same tick (_hold_pivot_for_resquare, _advance_grid_lag), so no snapshot taken between ticks needs it",
+	"_quarry": "this tick's enemy _think picked: cleared at the top of every _think and set where _think chooses its enemy, and read only by the pace ladder (_target_routing, reached through _move_to from inside _think), so no read ever sees a value from an earlier tick and a snapshot taken between ticks needs none",
 	"_relief_reverse_scan_count": COUNTER,
 	"_adjacent_engaged_cache": CACHE,
 	"_adjacent_engaged_cache_frame": CACHE,
@@ -79,7 +80,8 @@ const EXCLUDED := {
 	"_contact_routed": CACHE,   # likewise, set by ManContact.mark as the units begin to act
 	"_holds_rout": CACHE,   # likewise
 	"_met": CACHE,   # likewise
-	"_in_reach_frame": CACHE,   # the frame ManContact.mark filled the four above
+	"_touched": CACHE,   # likewise, the body-to-body subset of _met
+	"_in_reach_frame": CACHE,   # the frame ManContact.mark filled the five above
 	"_pos_at_step": CACHE,   # refilled by BodyStep.begin each tick, read only while the bodies step
 	"_sim_to_place": CACHE,   # refilled as the men step (SoldierBodies), read by the push-back that tick
 	"_sim_compression": "the force on each man in the last soldier tick, rewritten by PushBackUnits.scatter every tick; its readers (DemoState) check its size and skip it until the next tick writes it",
