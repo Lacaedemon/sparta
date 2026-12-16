@@ -56,7 +56,11 @@ static func gather(bodies: Array[Unit]) -> Crowd:
 		var mass: float = u.combat_profile()["mass"]
 		var strength: float = strength_of(u, mass)
 		var brake: float = u.pull_up_accel
-		var stops: bool = u.state != Unit.State.ROUTING and not u.is_engaged()
+		# A running man presses on into his comrades, and so does a man with a foe in reach of him
+		# (ManContact's mark this tick); every other man stops short of them. Each man answers for
+		# himself: a man of a fighting regiment with no foe near him still stops short.
+		var runs: bool = u.state == Unit.State.ROUTING
+		var marks: bool = u.reads_men_this_frame() and u._sim_in_reach.size() == n
 		var started: int = u._pos_at_step.size()
 		var dealt: bool = u._sim_soldier_file.size() == n
 		for i in range(n):
@@ -66,6 +70,7 @@ static func gather(bodies: Array[Unit]) -> Crowd:
 			var down: bool = i < u._sim_prone.size() and u._sim_prone[i] > 0.0
 			var holds: bool = rock and not PathField.inside_any_rect(p0, drawn)
 			var place: Vector2 = u._sim_to_place[i] if u._sim_to_place.size() == n else Vector2.ZERO
+			var stops: bool = not runs and not (marks and u._sim_in_reach[i] != 0)
 			c.add(p0, p, v, mass, r, strength, u.team, g, stops, holds, down, u.walk_speed, place,
 					brake, u._sim_soldier_file[i] if dealt else -1)
 	# A relief pair (a live friendly_target link) passes through, as Unit._separation_exempt lets
