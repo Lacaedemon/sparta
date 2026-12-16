@@ -144,7 +144,7 @@ func test_the_screen_is_recalled_behind_the_line_once_the_enemy_closes() -> void
 		# it) rather than on the contest line ahead of it.
 		if saw_screen_order and archers.has_move_target and archers.move_target.y > LINE_Y:
 			saw_recall = true
-			recall_y = archers.position.y
+			recall_y = _men_mean(archers).y
 			break
 
 	assert_true(saw_screen_order,
@@ -154,7 +154,12 @@ func test_the_screen_is_recalled_behind_the_line_once_the_enemy_closes() -> void
 	var until: int = battle.current_tick() + FALLBACK_TICKS
 	while battle.current_tick() <= until:
 		await get_tree().physics_frame
-	assert_gt(archers.position.y, recall_y + 5.0,
+	# Read where the men stand, not `position`: a recall issued in contact is a fighting
+	# withdrawal (Unit._fighting_withdrawal_step), which steers `position` a fixed lookahead
+	# behind the block while the men back onto it, and `position` comes back onto the men the
+	# tick the last man gets clear of the foe -- so it says when contact broke, not how far the
+	# men gave ground.
+	assert_gt(_men_mean(archers).y, recall_y + 5.0,
 		"falling back toward its own line rather than standing to be caught")
 
 
@@ -180,6 +185,14 @@ func test_the_screen_replays_identically_on_the_same_seed() -> void:
 
 	assert_eq(snapshot_a, snapshot_b,
 		"same forced seed -> identical screen orders per unit at the same tick")
+
+
+## Where `u`'s men stand, on the mean: what giving ground is measured on.
+func _men_mean(u: Unit) -> Vector2:
+	var c := Vector2.ZERO
+	for p in u._sim_soldier_pos:
+		c += p
+	return c / maxf(1.0, float(u._sim_soldier_pos.size()))
 
 
 func _order_signature(u: Unit) -> String:
