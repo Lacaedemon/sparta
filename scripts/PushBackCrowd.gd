@@ -48,6 +48,11 @@ var group_shed := PackedFloat32Array()
 ## The pairs of groups whose men pass through each other (a relief pair: PushBackUnits.gather),
 ## keyed by Vector2i(lower group, higher group). Empty for none.
 var group_free := {}
+## Per group: 1 when its men's places are dealt by where they stand (a square), so two of them held
+## up on each other may trade places (PushBackTrade._trade).
+var group_trades := PackedByteArray()
+## Out: the pairs of men who traded places this tick (PushBackTrade._trade), two indices a pair.
+var trades := PackedInt32Array()
 ## Per man: where contact may move him (_lay_fence), his ground grown to take in where he began
 ## the tick and where his own moves left him, so contact never carries him further off it than
 ## he went himself. No area for no bound.
@@ -85,9 +90,10 @@ func add(p_start: Vector2, p_pos: Vector2, p_vel: Vector2, p_mass: float, p_radi
 
 ## Add a unit's worth of contact rules; returns its group index. `ground` is the ground its men
 ## may be pushed about on; a rect with no area leaves them unbounded. `shed`, how fast its men's
-## steps shed speed (group_shed).
+## steps shed speed (group_shed). `p_trades`, whether its men may trade places (group_trades).
 func add_group(touch: float, grown: Array[Rect2], ground: Rect2 = Rect2(),
-		shed: float = INF) -> int:
+		shed: float = INF, p_trades: bool = false) -> int:
+	group_trades.append(1 if p_trades else 0)
 	group_touch.append(touch)
 	group_grown.append(grown)
 	group_ground.append(ground)

@@ -46,6 +46,7 @@ static func _stop_short(c: Crowd, pairs: PackedInt32Array, delta: float, grid: G
 		if not fired:
 			break
 	PushBackWedge._halt_wedged(c, pairs, cut, want, rush)
+	PushBackTrade._trade(c, pairs, cut)
 	var near := pairs.duplicate()   # the pairs, then each man and the comrades ahead and beside him
 	for m in range(c.pos.size()):
 		for o in [ahead[m], beside[m]]:

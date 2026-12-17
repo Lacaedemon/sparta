@@ -51,8 +51,10 @@ static func gather(bodies: Array[Unit]) -> Crowd:
 		var n: int = u._sim_soldier_pos.size()
 		var r: float = u.soldier_body_radius()
 		var grown: Array[Rect2] = field.grown_block_rects(r) if rock else ([] as Array[Rect2])
+		# A square deals its cells by where its men stand, so two of them may trade (PushBackTrade).
 		var g: int = c.add_group(same_unit_touch(u), grown, UnitTargeting.ground_of(u),
-				SoldierBodies.body_brake_accel_for(u))
+				SoldierBodies.body_brake_accel_for(u),
+				u.in_square() and u._sim_soldier_square_slot.size() == n)
 		var mass: float = u.combat_profile()["mass"]
 		var strength: float = strength_of(u, mass)
 		var brake: float = u.pull_up_accel
@@ -88,6 +90,21 @@ static func gather(bodies: Array[Unit]) -> Crowd:
 
 ## Write the resolved crowd back onto `bodies`, the units gather() read it from, in the same order.
 static func scatter(bodies: Array[Unit], c: Crowd, delta: float) -> void:
+	# Two men who traded places take each other's square cells (PushBackTrade._trade).
+	var first := PackedInt32Array()   # each group's first man in the crowd
+	var at: int = 0
+	for u in bodies:
+		first.append(at)
+		at += u._sim_soldier_pos.size()
+	for t in range(0, c.trades.size(), 2):
+		var g: int = c.group[c.trades[t]]
+		var cells: PackedInt32Array = bodies[g]._sim_soldier_square_slot
+		var a: int = c.trades[t] - first[g]
+		var b: int = c.trades[t + 1] - first[g]
+		var held: int = cells[a]
+		cells[a] = cells[b]
+		cells[b] = held
+		bodies[g]._sim_soldier_square_slot = cells
 	var k: int = 0
 	var visible_sq: float = pow(SoldierBodies.REST_SPEED * delta, 2.0)
 	var rest_sq: float = SoldierBodies.REST_SPEED * SoldierBodies.REST_SPEED
