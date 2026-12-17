@@ -51,10 +51,8 @@ static func gather(bodies: Array[Unit]) -> Crowd:
 		var n: int = u._sim_soldier_pos.size()
 		var r: float = u.soldier_body_radius()
 		var grown: Array[Rect2] = field.grown_block_rects(r) if rock else ([] as Array[Rect2])
-		# A square deals its cells by where its men stand, so two of them may trade (PushBackTrade).
 		var g: int = c.add_group(same_unit_touch(u), grown, UnitTargeting.ground_of(u),
-				SoldierBodies.body_brake_accel_for(u),
-				u.in_square() and u._sim_soldier_square_slot.size() == n)
+				SoldierBodies.body_brake_accel_for(u))
 		var mass: float = u.combat_profile()["mass"]
 		var strength: float = strength_of(u, mass)
 		var brake: float = u.pull_up_accel
@@ -68,6 +66,7 @@ static func gather(bodies: Array[Unit]) -> Crowd:
 		var marks: bool = u.reads_men_this_frame() and u._sim_in_reach.size() == n
 		var started: int = u._pos_at_step.size()
 		var dealt: bool = u._sim_soldier_file.size() == n
+		var first: int = c.pos.size()   # this unit's first man in the crowd
 		for i in range(n):
 			var p: Vector2 = u._sim_soldier_pos[i]
 			var p0: Vector2 = u._pos_at_step[i] if i < started else p   # a man added this tick
@@ -79,6 +78,7 @@ static func gather(bodies: Array[Unit]) -> Crowd:
 					and not SoldierPursuitStep.chasing(u, i)
 			c.add(p0, p, v, mass, r, strength, u.team, g, stops, holds, down, u.walk_speed, place,
 					brake, u._sim_soldier_file[i] if dealt else -1)
+		_set_leaders(c, u, n, first)
 	# A relief pair (a live friendly_target link) passes through, as Unit._separation_exempt lets
 	# it in SoldierSteering; its mover-and-idle case is left out, as those men's bodies meet.
 	for a in range(bodies.size()):   # group g is bodies[g]: each unit added one group, in order
@@ -88,23 +88,34 @@ static func gather(bodies: Array[Unit]) -> Crowd:
 	return c
 
 
+## Each man of `u` (`n` men, the first at crowd index `first`) knows his file leader (Crowd.leader):
+## the man of his file one rank ahead of him, as each man of a file knows the man he stands behind.
+## In the line his file and rank are dealt (Unit._sim_soldier_file, _sim_soldier_rank); in the square
+## they are those of his cell in its rank-major grid (Unit._sim_soldier_square_slot,
+## UnitFormation.square_files). A unit that deals neither leaves every leader -1.
+static func _set_leaders(c: Crowd, u: Unit, n: int, first: int) -> void:
+	var fr: Array[Vector2i] = []   # each man's (file, rank) in his unit's order
+	if u.in_square() and u._sim_soldier_square_slot.size() == n:
+		var files: int = UnitFormation.square_files(n)
+		for i in range(n):
+			var cell: int = u._sim_soldier_square_slot[i]
+			fr.append(Vector2i(cell % files, cell / files))
+	elif u._sim_soldier_file.size() == n and u._sim_soldier_rank.size() == n:
+		for i in range(n):
+			fr.append(Vector2i(u._sim_soldier_file[i], u._sim_soldier_rank[i]))
+	else:
+		return
+	var at := {}   # Vector2i(file, rank) -> the man of that file and rank
+	for i in range(n):
+		at[fr[i]] = i
+	for i in range(n):
+		var ahead: int = at.get(fr[i] - Vector2i(0, 1), -1)
+		if ahead >= 0:
+			c.leader[first + i] = first + ahead
+
+
 ## Write the resolved crowd back onto `bodies`, the units gather() read it from, in the same order.
 static func scatter(bodies: Array[Unit], c: Crowd, delta: float) -> void:
-	# Two men who traded places take each other's square cells (PushBackTrade._trade).
-	var first := PackedInt32Array()   # each group's first man in the crowd
-	var at: int = 0
-	for u in bodies:
-		first.append(at)
-		at += u._sim_soldier_pos.size()
-	for t in range(0, c.trades.size(), 2):
-		var g: int = c.group[c.trades[t]]
-		var cells: PackedInt32Array = bodies[g]._sim_soldier_square_slot
-		var a: int = c.trades[t] - first[g]
-		var b: int = c.trades[t + 1] - first[g]
-		var held: int = cells[a]
-		cells[a] = cells[b]
-		cells[b] = held
-		bodies[g]._sim_soldier_square_slot = cells
 	var k: int = 0
 	var visible_sq: float = pow(SoldierBodies.REST_SPEED * delta, 2.0)
 	var rest_sq: float = SoldierBodies.REST_SPEED * SoldierBodies.REST_SPEED

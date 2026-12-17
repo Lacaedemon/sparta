@@ -862,3 +862,161 @@ func test_pairs_within_finds_every_close_pair_once() -> void:
 	assert_eq(got.size(), want.size(), "every close pair is found")
 	for key in want:
 		assert_true(got.has(key), "pair %s" % key)
+
+
+# --- passing, following the file leader, and who stops short --------------------------------
+
+## A crowd of men standing at `at`, each making for the place at `to` (none for Vector2.ZERO), all
+## of one group.
+func _crowd_of(at: Array, to: Array) -> SoldierPushBack.Crowd:
+	var c := SoldierPushBack.Crowd.new()
+	c.add_group(TOUCH, [])
+	for k in range(at.size()):
+		var p: Vector2 = at[k]
+		var place: Vector2 = Vector2.ZERO if to[k] == Vector2.ZERO else to[k] - p
+		c.add(p, p, Vector2.ZERO, MASS, R, 1.0, 0, 0, true, false, false, PACE, place, ACCEL, -1)
+	return c
+
+
+## A man held up who cannot tell which way to get round: man 1, making for a place past man 2 who
+## stands in his way, stopped short of him this tick and is left with no step toward his place.
+## Man 0, at `leader_at`, is his file leader.
+func _in_doubt(leader_at: Vector2) -> SoldierPushBack.Crowd:
+	var c := _crowd_of([leader_at, Vector2(0, 0), Vector2(TOUCH, 0)],
+			[Vector2.ZERO, Vector2(30, 0), Vector2.ZERO])
+	c.leader[1] = 0
+	return c
+
+
+## When in doubt, a soldier follows his leader: he steps toward his file leader's body at his pace.
+func test_a_man_in_doubt_steps_after_his_file_leader() -> void:
+	var c := _in_doubt(Vector2(0, -20))
+	PushBackFollow._follow(c, PackedInt32Array([1, 2]), PackedByteArray([1, 0]), DELTA)
+	assert_almost_eq(c.pos[1], Vector2(0, -PACE * DELTA), Vector2(1e-4, 1e-4),
+			"he steps toward his leader at his walking pace")
+	assert_almost_eq(c.vel[1], Vector2(0, -PACE), Vector2(1e-3, 1e-3), "and walks on at it")
+
+
+## A man still stepping toward his own place is in no doubt, and a man with no file leader has no
+## one to follow: neither steps after anyone.
+func test_a_man_with_a_way_on_or_no_leader_does_not_follow() -> void:
+	var c := _in_doubt(Vector2(0, -20))
+	c.pos[1] = Vector2(0.3, 0)   # stopping short left him part of his step toward his place
+	PushBackFollow._follow(c, PackedInt32Array([1, 2]), PackedByteArray([1, 0]), DELTA)
+	assert_almost_eq(c.pos[1], Vector2(0.3, 0), Vector2(1e-6, 1e-6), "he keeps his own step")
+	c = _in_doubt(Vector2(0, -20))
+	c.leader[1] = -1
+	PushBackFollow._follow(c, PackedInt32Array([1, 2]), PackedByteArray([1, 0]), DELTA)
+	assert_almost_eq(c.pos[1], Vector2(0, 0), Vector2(1e-6, 1e-6), "the head of a file follows no one")
+	c = _in_doubt(Vector2(0, -20))
+	PushBackFollow._follow(c, PackedInt32Array([1, 2]), PackedByteArray([0, 0]), DELTA)
+	assert_almost_eq(c.pos[1], Vector2(0, 0), Vector2(1e-6, 1e-6), "a man who was not held up keeps his step")
+
+
+## Following never carries a man into a body: he steps no nearer his leader than touching him.
+func test_a_man_following_his_leader_stops_at_his_body() -> void:
+	var c := _in_doubt(Vector2(0, -TOUCH - 0.2))
+	PushBackFollow._follow(c, PackedInt32Array([1, 2]), PackedByteArray([1, 0]), DELTA)
+	assert_almost_eq(c.pos[1].distance_to(c.start[0]), TOUCH, 1e-4, "he closes up to touching and no nearer")
+	c = _in_doubt(Vector2(0, -TOUCH))
+	PushBackFollow._follow(c, PackedInt32Array([1, 2]), PackedByteArray([1, 0]), DELTA)
+	assert_almost_eq(c.pos[1], Vector2(0, 0), Vector2(1e-6, 1e-6), "touching him already, he stays")
+
+
+## Two comrades stepping against each other whose ways to their places are opposed are passing
+## each other (PushBackWedge._passing).
+func test_two_men_stepping_against_each_other_to_opposed_places_are_passing() -> void:
+	var c := _crowd_of([Vector2(0, 0), Vector2(TOUCH, 3)], [Vector2(30, 0), Vector2(-30, 3)])
+	var want := PackedVector2Array([Vector2(1, 0), Vector2(-1, 0)])
+	assert_true(PushBackWedge._passing(c, 0, 1, want), "opposed steps and opposed ways: passing")
+	assert_true(PushBackWedge._passing(c, 1, 0, want), "and so from either side")
+	want = PackedVector2Array([Vector2(1, 0), Vector2(1, 0)])
+	assert_false(PushBackWedge._passing(c, 0, 1, want), "steps the same way: not passing")
+
+
+## A man standing on a comrade's place and stepping toward him is passing him, though their ways
+## are not opposed (the file head on the rear man's spot, PushBackWedge._coming_off_place).
+func test_a_man_on_a_comrades_place_stepping_toward_him_is_passing_him() -> void:
+	var c := _crowd_of([Vector2(0, 0), Vector2(TOUCH, 0)], [Vector2(TOUCH, 1), Vector2(TOUCH, 40)])
+	var want := PackedVector2Array([Vector2(0.5, 0), Vector2(-0.5, 0.1)])
+	assert_true(PushBackWedge._coming_off_place(c, want, 1, 0), "he stands on the place and steps at him")
+	assert_true(PushBackWedge._passing(c, 0, 1, want), "so the two are passing")
+
+
+## A man standing on the place of the comrade behind him who steps on along his own way, away
+## from him, as a file closing up does, is not passing him, though the man behind creeps back a
+## little and so steps against him.
+func test_a_file_closing_up_is_not_passing() -> void:
+	var c := _crowd_of([Vector2(0, 0), Vector2(TOUCH, 0)], [Vector2(TOUCH, 0), Vector2(30, 0)])
+	var want := PackedVector2Array([Vector2(-0.1, 0), Vector2(0.5, 0)])
+	assert_false(PushBackWedge._coming_off_place(c, want, 1, 0), "he steps away from the man behind")
+	assert_false(PushBackWedge._passing(c, 0, 1, want), "so the two are not passing")
+
+
+## A unit of `count` men for PushBackUnits.gather, its men's reach marks read this frame.
+func _gather_unit(count: int) -> Unit:
+	var u: Unit = Unit.new()
+	u.max_soldiers = count
+	add_child_autofree(u)
+	u.position = Vector2(500, 500)
+	u.seed_sim_soldiers()
+	u._sim_in_reach = PackedByteArray()
+	u._sim_in_reach.resize(u._sim_soldier_pos.size())
+	u._in_reach_frame = Engine.get_physics_frames()
+	return u
+
+
+## Each man of a unit answers for himself whether he stops short of his comrades
+## (PushBackUnits.gather): a running man presses on, a man with a foe in reach presses on, a rider
+## riding at a runner presses on, and a man of a fighting regiment with no foe near him stops short.
+func test_each_man_answers_for_himself_whether_he_stops_short() -> void:
+	var u := _gather_unit(4)
+	u.state = Unit.State.ROUTING
+	var c := PushBackUnits.gather([u] as Array[Unit])
+	assert_false(c.stops.has(1), "a running man presses on")
+	u.state = Unit.State.FIGHTING
+	u._sim_in_reach[0] = 1
+	u._in_reach_frame = Engine.get_physics_frames()
+	c = PushBackUnits.gather([u] as Array[Unit])
+	assert_eq(c.stops[0], 0, "a man with a foe in reach presses on")
+	assert_eq(c.stops[1], 1, "a man of a fighting regiment with no foe near him stops short")
+	u._sim_in_reach[0] = 0
+	u._sim_chase_dir = PackedVector2Array([Vector2.ZERO, Vector2.UP, Vector2.ZERO, Vector2.ZERO])
+	c = PushBackUnits.gather([u] as Array[Unit])
+	assert_eq(c.stops[1], 0, "a rider riding at a runner he sees presses on")
+	assert_eq(c.stops[0], 1, "his comrade who rides at no one stops short")
+
+
+## Each man knows his file leader (PushBackUnits.gather, Crowd.leader): the man of his file one rank
+## ahead of him in his unit's order, in the line by its files and ranks and in the square by its
+## cells; the head of a file has none.
+func test_each_man_knows_the_man_ahead_of_him_in_his_file() -> void:
+	var u := _gather_unit(12)
+	var n: int = u._sim_soldier_pos.size()
+	assert_eq(n, 12, "setup: twelve men")
+	u._sim_soldier_file = PackedInt32Array()
+	u._sim_soldier_rank = PackedInt32Array()
+	for i in range(n):   # four files three deep, dealt out of array order
+		var at: int = (i * 5) % n
+		u._sim_soldier_file.append(at % 4)
+		u._sim_soldier_rank.append(at / 4)
+	var c := PushBackUnits.gather([u] as Array[Unit])
+	var checked: int = 0
+	for i in range(n):
+		var l: int = c.leader[i]
+		if u._sim_soldier_rank[i] == 0:
+			assert_eq(l, -1, "the head of a file follows no one")
+			continue
+		assert_eq(u._sim_soldier_file[l], u._sim_soldier_file[i], "his leader is of his file")
+		assert_eq(u._sim_soldier_rank[l], u._sim_soldier_rank[i] - 1, "one rank ahead of him")
+		checked += 1
+	assert_gt(checked, 0, "setup: some men stand behind another")
+	u._sim_soldier_square_slot = PackedInt32Array()
+	for i in range(n):
+		u._sim_soldier_square_slot.append(i)
+	u.formation_mode = Unit.FORMATION_SQUARE
+	assert_true(u.in_square(), "setup: the unit stands in square")
+	var files: int = UnitFormation.square_files(n)
+	c = PushBackUnits.gather([u] as Array[Unit])
+	assert_eq(c.leader[files], 0, "in the square, the man of the cell behind follows the man before him")
+	assert_eq(c.leader[0], -1, "and the front cell's man follows no one")
