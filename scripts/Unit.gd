@@ -6563,12 +6563,9 @@ static func spacing_scale_for_mode(mode: int) -> float:
 		return TESTUDO_SPACING_SCALE
 	if mode == FORMATION_LOOSE:
 		return LOOSE_SPACING_SCALE
-	# The square stands at close order, two cubits a man (Asclepiodotus, Tactics 4.1): there a
-	# man has room to pass between two others while the men take their cells. At one cubit,
-	# bodies touching, two men who came in out of order can never trade places.
-	if mode == FORMATION_NORMAL or mode == FORMATION_SQUARE:
+	if mode == FORMATION_NORMAL:
 		return NORMAL_SPACING_SCALE
-	return TIGHT_SPACING_SCALE   # TIGHT and SCHILTRON stay on the authored floor
+	return TIGHT_SPACING_SCALE   # TIGHT, SQUARE, SCHILTRON stay on the authored floor
 
 
 ## Change the regiment's formation and recalculate its separation footprint.
