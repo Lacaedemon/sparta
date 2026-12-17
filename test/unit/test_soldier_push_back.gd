@@ -946,12 +946,16 @@ func test_a_man_in_doubt_beside_his_leader_comes_round_toward_his_place() -> voi
 ## A man in doubt right behind his file leader, touching him, whose own place lies ahead of where
 ## that leader stands along the file, a little to one side, waits on him: he does not walk round his
 ## own file leader to get ahead of him, as a man of a file waits on the man of his file in his way
-## (PushBackLanes._keeps_behind). With his place level with his leader along the file, he waits too.
+## (PushBackLanes._keeps_behind). With his place only just ahead of his leader along the file, he
+## waits too. Stopping short left him a slide along the man in his way, back from his place: he
+## keeps none of it, but stands where he began the tick.
 func test_a_man_in_doubt_behind_his_leader_does_not_walk_round_him() -> void:
-	for own in [Vector2(2, -20), Vector2(2, -TOUCH)]:
+	for own in [Vector2(2, -20), Vector2(2, -TOUCH - 0.5)]:
 		var c := _crowd_of([Vector2(0, -TOUCH), Vector2(0, 0), Vector2(0, TOUCH)],
 				[Vector2(2, -56), own, Vector2.ZERO])
 		c.leader[1] = 0
+		c.pos[1] = Vector2(-0.3, 0)   # stopped short with a slide away from the side his place lies
+		c.vel[1] = Vector2(-0.3, 0) / DELTA
 		PushBackFollow._follow(c, PackedInt32Array([1, 2]), PackedByteArray([1, 0]), DELTA)
 		assert_almost_eq(c.pos[1], Vector2(0, 0), Vector2(1e-6, 1e-6),
 				"his place at %s, ahead of his leader or level: he stands behind him" % own)

@@ -82,7 +82,8 @@ static func look_round(unit: Unit, n: int) -> void:
 ## its files. Asclepiodotus places the squadron-commander (ilarch) alone at the front point of the
 ## rhomboid and of the wedge (Tactics 7.2, 7.6); the front-centre rule extends this to the square
 ## or oblong troop, whose front has no point, by taking the man at the middle of its front rank.
-## Between two middle files, the one of lower index; within the front rank, the lower index. Files and ranks are the dealt ones (Unit._sim_soldier_file, soldier_ranks),
+## Between two middle files, the one of lower index; within the front rank, the lower index.
+## Files and ranks are the dealt ones (Unit._sim_soldier_file, soldier_ranks),
 ## or, for a troop with none dealt (horse reflows row-major, Unit._effective_file_major_reform),
 ## each rider's cell of its row-major grid (Unit._sim_soldier_row_slot, or his index where no
 ## pairing is held). NO_ILARCH when it has no grid.

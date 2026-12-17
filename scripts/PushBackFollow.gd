@@ -17,8 +17,8 @@ const Grid = preload("res://scripts/PushBackGrid.gd")
 ## that would bring him nearer than touching to any other comrade of `pairs`, as that comrade stood
 ## when the tick began (or nearer than he stood, if he stood nearer), he gives up, standing where he
 ## began the tick and shedding his speed, as a man gives up a sidestep that would take him into a
-## body (PushBackSidestep._sidestep), so following never walks him into a body. He does not slide
-## along that man instead, as a man stopping short of him under his own steering
+## body (PushBackSidestep._sidestep), so following never walks him into a comrade's body. He does
+## not slide along that man instead, as a man stopping short of him under his own steering
 ## would (PushBackStopShort._stop): that is going round him, the very way he is in doubt of, and
 ## it carries him off with the speed of the slide, away from his leader's line and his own place,
 ## to come back under his own steering and be in doubt there again. So he waits on the man in his
@@ -31,8 +31,9 @@ const Grid = preload("res://scripts/PushBackGrid.gd")
 ## leader comes round toward it rather than stand beside him for good. If his place lies ahead of
 ## where his leader stands along the file, or level with him, reaching it would take him past his
 ## own file leader: he waits on him, as a man of a file waits on the man of his file in his way
-## (PushBackLanes._keeps_behind; Asclepiodotus, Tactics 2.6), and never walks round his file leader
-## to get ahead of him. That step too he takes whole or not at all.
+## (PushBackLanes._keeps_behind; Asclepiodotus, Tactics 2.6), standing where he began the tick and
+## shedding his speed, and never walks round his file leader to get ahead of him. The step round
+## his leader too he takes whole or not at all.
 ##
 ## Each man reads only his own place and step, whom he follows (the man before him in his file),
 ## and that man's body and his comrades' where they stood when the tick began. A man with no
@@ -69,7 +70,11 @@ static func _follow(c: Crowd, pairs: PackedInt32Array, cut: PackedByteArray, del
 			var own: Vector2 = c.start[m] + c.place[m]
 			var file: Vector2 = c.start[l] + c.place[l] - own   # from his place to his leader's
 			if (own - c.start[l]).dot(file) >= 0.0:
-				continue   # his place ahead of his leader, or level with him: he waits on him
+				# His place ahead of his leader, or level with him: he waits on him, standing where
+				# he began the tick, and keeps no slide along a body stopping short left him.
+				c.pos[m] = c.start[m]
+				c.vel[m] = Vector2.ZERO
+				continue
 			var u: Vector2 = to.normalized()
 			s = (c.place[m] - u * c.place[m].dot(u)).limit_length(c.pace[m] * delta)
 		c.pos[m] = c.start[m] + s

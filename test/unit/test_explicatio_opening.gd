@@ -562,7 +562,7 @@ func test_the_other_half_of_his_old_file_standing_in_his_way_holds_him() -> void
 	assert_gte(k, 0, "precondition: a man of the other half of his old file")
 	var r: float = u.soldier_body_radius()
 	var way: Vector2 = (own[j] - u._sim_soldier_pos[j]).normalized()
-	u._sim_soldier_pos[k] = u._sim_soldier_pos[j] + way * 2.0 * r   # touching, straight ahead
+	u._sim_soldier_pos[k] = u._sim_soldier_pos[j] + way * 1.9 * r   # touching, straight ahead
 	u._explicatio_start[k] = u._sim_soldier_pos[k] - way * 4.0 * r   # gone from his ground
 	u._explicatio_touched = PackedVector2Array()
 	var seen_at: PackedVector2Array = u._sim_soldier_pos.slice(0, n)

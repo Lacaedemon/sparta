@@ -26,7 +26,8 @@ modifier or an instant state switch that ignores it. Concretely:
 
 - **When in doubt, soldiers follow their leaders** (Ezra, 2026-12-16, in the thread for #2078).
   When a man's own perception leaves his move undecided -- a rider who no longer sees the runner he was chasing (#2055), a blocked man in a packed square (#2117), a man whose own place lies under a man of another unit -- he steps after his leader's body: his file leader, and the unit's leader at the head.
-  The leader acts on the order and on what he himself last saw, so an ilarch who loses sight of a runner rides on toward where he last saw him (#2055); this one cross-tick memory was Claude's recommendation, adopted under Ezra's "daytb" in the #2078 thread on 2026-12-17.
+  The leader acts on the order and on what he himself last saw, so an ilarch who loses sight of a runner rides on toward where he last saw him (#2055).
+  This one cross-tick memory was Claude's recommendation, adopted under Ezra's "daytb" in the #2078 thread on 2026-12-17.
   In the push-back crowd, the head of a file in doubt waits for now, because following the ilarch there fails the friend-press drills (adopted the same way).
   Reach for this before inventing a new rule such as a place trade, a vote, or a per-man target.
 - **Measure a seed-dependent outcome against main.**
@@ -35,7 +36,8 @@ modifier or an instant state switch that ignores it. Concretely:
   A one-way shift across seeds is a regression to trace, not chaos.
 - **Check an agent's patch against the bottom-up rule before committing it, not after a green count.**
   On #2078 a place trade (one decision setting two men's places, written back into the slot table) went in on "square 10/10" and only the pre-push review caught it.
-  `test/unit/test_push_back_bottom_up_guard.gd` now fails any write to a slot table or to a man's place in `scripts/PushBack*.gd`; for the rest, read every new rule for a joint decision, a read of another man's decision this tick, or a write to shared per-man state, and send it back.
+  `test/unit/test_push_back_bottom_up_guard.gd` now fails any write to a slot table or to a man's place in `scripts/PushBack*.gd`.
+  For the rest, read every new rule for a joint decision, a read of another man's decision this tick, or a write to shared per-man state, and send it back.
 
 - **No snaps.** A continuously-rendered or continuously-simulated quantity (speed,
   facing, translucency, position) should ease toward its target via a rate
