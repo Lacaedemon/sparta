@@ -923,6 +923,37 @@ func test_a_man_following_his_leader_stops_at_his_body() -> void:
 	assert_almost_eq(c.pos[1], Vector2(0, 0), Vector2(1e-6, 1e-6), "touching him already, he stays")
 
 
+## A man in doubt does not go round a comrade to follow his leader: going round is what he is in
+## doubt of. A comrade (man 3) touching him on his way to his leader, ahead and to his left, would
+## take him nearer than touching: he gives the step up whole, stands where he began and sheds his
+## speed, rather than slide along that man away from his leader's line. So too with a comrade 0.3
+## wu short of touching straight ahead of him, whom his whole step would carry him into. Nothing
+## stands on his way past the comrade, and he steps after his leader as before.
+func test_a_man_in_doubt_does_not_go_round_a_comrade_to_follow_his_leader() -> void:
+	var c := _in_doubt(Vector2(0, -40))
+	c.add(Vector2(-0.6 * TOUCH, -0.8 * TOUCH), Vector2(-0.6 * TOUCH, -0.8 * TOUCH), Vector2.ZERO,
+			MASS, R, 1.0, 0, 0, true, false, false, PACE, Vector2.ZERO, ACCEL, -1)
+	c.vel[1] = Vector2(5, 0)
+	var pairs := PackedInt32Array([1, 2, 1, 3])
+	PushBackFollow._follow(c, pairs, PackedByteArray([1, 0, 0, 0]), DELTA)
+	assert_almost_eq(c.pos[1], Vector2(0, 0), Vector2(1e-6, 1e-6),
+			"a comrade in his way to his leader: he stands where he began")
+	assert_almost_eq(c.vel[1], Vector2.ZERO, Vector2(1e-6, 1e-6), "and sheds his speed")
+	c = _in_doubt(Vector2(0, -40))
+	c.add(Vector2(0, -TOUCH - 0.3), Vector2(0, -TOUCH - 0.3), Vector2.ZERO,
+			MASS, R, 1.0, 0, 0, true, false, false, PACE, Vector2.ZERO, ACCEL, -1)
+	PushBackFollow._follow(c, pairs, PackedByteArray([1, 0, 0, 0]), DELTA)
+	assert_almost_eq(c.pos[1], Vector2(0, 0), Vector2(1e-6, 1e-6),
+			"a comrade 0.3 wu short of touching ahead: he gives the step up whole")
+	assert_almost_eq(c.vel[1], Vector2.ZERO, Vector2(1e-6, 1e-6), "and sheds his speed")
+	c = _in_doubt(Vector2(0, -40))
+	c.add(Vector2(-1.5 * TOUCH, -TOUCH), Vector2(-1.5 * TOUCH, -TOUCH), Vector2.ZERO,
+			MASS, R, 1.0, 0, 0, true, false, false, PACE, Vector2.ZERO, ACCEL, -1)
+	PushBackFollow._follow(c, pairs, PackedByteArray([1, 0, 0, 0]), DELTA)
+	assert_almost_eq(c.pos[1], Vector2(0, -PACE * DELTA), Vector2(1e-4, 1e-4),
+			"the comrade clear of his step: he steps after his leader")
+
+
 ## Two comrades stepping against each other whose ways to their places are opposed are passing
 ## each other (PushBackWedge._passing).
 func test_two_men_stepping_against_each_other_to_opposed_places_are_passing() -> void:

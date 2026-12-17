@@ -7153,9 +7153,6 @@ func _explicatio_seen(count: int, dealt: PackedVector2Array = PackedVector2Array
 	placed.resize(count)
 	var r: float = soldier_body_radius()
 	var field: PathField = PathField.active
-	var old_files := PackedInt32Array()
-	for j in range(count):
-		old_files.append(_sim_soldier_file[j] >> 1)
 	var touched: PackedVector2Array = _explicatio_touched
 	var seen_at: PackedVector2Array = _explicatio_seen_at
 	var still: float = SoldierBodies.REST_SPEED / float(Engine.physics_ticks_per_second)
@@ -7199,7 +7196,7 @@ func _explicatio_seen(count: int, dealt: PackedVector2Array = PackedVector2Array
 	# What man j reads of another man is his body alone (ExplicatioSettled.stands): 1, at rest; 2,
 	# pressed by another body (not by the rock face alone: a man sliding along it is pressed by it
 	# all the way), and he stands only while he draws no farther from j than a body at rest goes in
-	# a tick. Never his place, nor whether he gets nearer it. A man of another old file in his way
+	# a tick. Never his place, nor whether he gets nearer it. A man of another file in his way
 	# holds him only when he stands so and is gone from his own ground or his body is against rock;
 	# one walking off from him, or sliding along the rock face with no body pressing him, is no stop.
 	var no_rock: Array[Rect2] = []
@@ -7217,8 +7214,8 @@ func _explicatio_seen(count: int, dealt: PackedVector2Array = PackedVector2Array
 			continue
 		# Touching is two radii and no more, as ExplicatioTouch reads it: no margin past contact.
 		# One standing with his body pressed into j's stands there wherever his ground was.
-		if ExplicatioSettled.body_in_way(j, own[j], bodies, old_files, standing, r, 0.0, seen_at,
-				still) or ExplicatioSettled.pressed_in_way(j, own[j], bodies, _sim_soldier_file,
+		if ExplicatioSettled.body_in_way(j, own[j], bodies, _sim_soldier_file, standing, r, 0.0,
+				seen_at, still) or ExplicatioSettled.pressed_in_way(j, own[j], bodies, _sim_soldier_file,
 				holding, r, seen_at, still):
 			blocked[j] = 1
 			continue

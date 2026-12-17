@@ -13,14 +13,23 @@ const Grid = preload("res://scripts/PushBackGrid.gd")
 ## rule of the road found with his own place under a man of another unit (`taken`, per man, from
 ## PushBackGiveWay._give_way; _place_taken): there is no side to go round to. When in doubt, a
 ## soldier follows his leader: he steps toward the body of his file leader (Crowd.leader) at his
-## own pace, and no nearer to him than touching. Then he stops short of any comrade that step
-## would carry him into (PushBackStopShort._stop), so following never walks him into a body.
+## own pace, and no nearer to him than touching. He takes that step whole or not at all: a step
+## that would bring him nearer than touching to any other comrade of `pairs`, as that comrade stood
+## when the tick began (or nearer than he stood, if he stood nearer), he gives up, standing where he
+## began the tick and shedding his speed, as a man gives up a sidestep that would take him into a
+## body (PushBackSidestep._sidestep), so following never walks him into a body. He does not slide
+## along that man instead, as a man stopping short of him under his own steering
+## would (PushBackStopShort._stop): that is going round him, the very way he is in doubt of, and
+## it carries him off with the speed of the slide, away from his leader's line and his own place,
+## to come back under his own steering and be in doubt there again. So he waits on the man in his
+## way, as a man of a file waits on the man of his file in his way (PushBackLanes._keeps_behind).
 ##
 ## Each man reads only his own place and step, whom he follows (the man before him in his file),
-## and that man's body where it stood when the tick began. A man with no leader (the head of his
-## file, or a man of a unit that deals no files), or who is down, or whose leader is down, keeps
-## the step he had: stopped short of the man in his way, he waits there. The head of a file leads
-## it; he acts on the order and on what he himself sees, and nothing he sees shows him a way round.
+## and that man's body and his comrades' where they stood when the tick began. A man with no
+## leader (the head of his file, or a man of a unit that deals no files), or who is down, or whose
+## leader is down, keeps the step he had: stopped short of the man in his way, he waits there. The
+## head of a file leads it; he acts on the order and on what he himself sees, and nothing he sees
+## shows him a way round.
 ##
 ## Ezra's direction for the drill: "when in doubt, soldiers should follow their leaders". It is the
 ## file's own order: a file is led by its file leader, and each man of it stands behind the man
@@ -49,12 +58,25 @@ static func _follow(c: Crowd, pairs: PackedInt32Array, cut: PackedByteArray, del
 		c.pos[m] = c.start[m] + s
 		c.vel[m] = s / delta
 		moved[m] = 1
+	# A step after his leader that would bring him nearer than touching to a comrade is given up
+	# whole (see above).
+	var held := PackedByteArray()
+	held.resize(n)
 	for k in range(0, pairs.size(), 2):
 		for side in range(2):
 			var i: int = pairs[k + side]
 			var j: int = pairs[k + 1 - side]
-			if moved[i] == 1 and c.team[i] == c.team[j] and c.down[j] == 0:
-				PushBackStopShort._stop(c, i, j)
+			if moved[i] == 0 or held[i] == 1 or j == c.leader[i] or c.team[i] != c.team[j] \
+					or c.down[j] == 1:
+				continue
+			var t: float = PushBackTouch.touch(c, i, j)
+			var d_sq: float = c.pos[i].distance_squared_to(c.start[j])
+			if d_sq < t * t and d_sq < c.start[i].distance_squared_to(c.start[j]):
+				held[i] = 1
+	for m in range(n):
+		if held[m] == 1:
+			c.pos[m] = c.start[m]
+			c.vel[m] = Vector2.ZERO
 
 
 ## Whether the own place of man `m` of `c` lies under the body of a man of another unit: nearer
