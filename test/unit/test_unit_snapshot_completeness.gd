@@ -83,8 +83,6 @@ const EXCLUDED := {
 	"_touched": CACHE,   # likewise, the body-to-body subset of _met
 	"_in_reach_frame": CACHE,   # the frame ManContact.mark filled the five above
 	"_pos_at_step": CACHE,   # refilled by BodyStep.begin each tick, read only while the bodies step
-	"_sim_to_place": CACHE,   # refilled as the men step (SoldierBodies), read by the push-back that tick
-	"_sim_compression": "the force on each man in the last soldier tick, rewritten by PushBackUnits.scatter every tick; its readers (DemoState) check its size and skip it until the next tick writes it",
 	"_position_at_step": CACHE,   # likewise, the unit's position when the step began
 	"_struck_men": CACHE,   # the men the melee pass struck with this tick (_struck_frame)
 	"_struck_frame": CACHE,

@@ -1640,13 +1640,20 @@ func _apply_starting_state(u: Unit, starting_state: int) -> void:
 ## than being derivable from anything captured above) needed to resume simulating from this
 ## exact moment. Opaque to callers other than restore_snapshot; never written to the canonical
 ## .replay file.
+## The units are saved in tree order, which restore_snapshot respawns them in: the units act in
+## that order each tick (each unit's own tick, and every walk of a group), so a restore that put
+## a routed unit after the rest would have its men strike before or after a foe turned, and the
+## replay would part from the run it rewinds.
 func capture_snapshot() -> Dictionary:
-	var units: Array = []
+	var live: Array[Node] = []
 	for group in ["units", "routers"]:
 		for node in get_tree().get_nodes_in_group(group):
-			var u := node as UnitRef
-			if u != null:
-				units.append(u.to_snapshot_dict())
+			if node is UnitRef:
+				live.append(node)
+	live.sort_custom(func(a: Node, b: Node) -> bool: return b.is_greater_than(a))
+	var units: Array = []
+	for u in live:
+		units.append((u as UnitRef).to_snapshot_dict())
 	var snap: Dictionary = {
 		"tick": _tick,
 		"rng_state": Replay.rng.state,
