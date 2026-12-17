@@ -11,6 +11,9 @@ var pos := PackedVector2Array()
 var step := PackedVector2Array()
 ## His velocity as his own step left it: contact changes it (resolved in place).
 var vel := PackedVector2Array()
+## His velocity as his own step left it, kept as gathered: the speed no hold takes off him
+## (PushBackHold._fence).
+var own := PackedVector2Array()
 var mass := PackedFloat32Array()
 var radius := PackedFloat32Array()
 ## The most force (mass * wu/s^2) his legs push back with.
@@ -76,6 +79,7 @@ func add(p_start: Vector2, p_pos: Vector2, p_vel: Vector2, p_mass: float, p_radi
 	pos.append(p_pos)
 	step.append(p_pos - p_start)
 	vel.append(p_vel)
+	own.append(p_vel)
 	mass.append(p_mass)
 	radius.append(p_radius)
 	max_radius = maxf(max_radius, p_radius)

@@ -44,8 +44,10 @@ static func _lay_fence(c: Crowd) -> void:
 
 # TODO(#2087): the hold block repeats _rock's; share it once the parallel branches have landed.
 ## Hold every body of `c` inside his `fence`, as _rock holds him off the rock: the edge's reaction
-## is added to the man's compression and the speed carrying him past it is dropped. Marks each man
-## it moves in `heat`, and looks only at the men `heat` marks as moved this pass.
+## is added to the man's compression and the speed carrying him past it beyond his own speed that
+## way (Crowd.own, as his step left him) is dropped. The fence holds off what contact carries him,
+## never his own running: a runner off his ground, caught from behind, runs on at his own pace.
+## Marks each man it moves in `heat`, and looks only at the men `heat` marks as moved this pass.
 static func _fence(c: Crowd, delta: float, heat: PackedByteArray) -> void:
 	for i in range(c.pos.size()):
 		var f: Rect2 = c.fence[i]
@@ -60,6 +62,7 @@ static func _fence(c: Crowd, delta: float, heat: PackedByteArray) -> void:
 		c.pos[i] = q
 		heat[i] = 1
 		var into: float = c.vel[i].dot(outward)
-		if into < 0.0:
-			c.vel[i] -= outward * into
+		var his: float = minf(0.0, c.own[i].dot(outward))   # his own speed past the edge
+		if into < his:
+			c.vel[i] -= outward * (into - his)
 		c.compression[i] += c.mass[i] * push / (delta * delta)
