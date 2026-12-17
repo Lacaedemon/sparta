@@ -29,10 +29,10 @@ const FRIEND_STANDS := 4 * 240
 ## the friend 110 + 3 x 8.5 x 9 = 339.5 wu off.
 const FRIEND_OFF := 110.0 + 3.0 * 8.5 * 9.0
 
-## The block beside the hill: ROCK_MEN in 9 files at BY_THE_ROCK, standing open.
+## The block beside the hill: SPEARMEN in ROCK_FILES files at BY_THE_ROCK, standing open.
 func _by_the_rock() -> Dictionary:
-	var spec: Dictionary = _spearmen([0, 1], BY_THE_ROCK, ROCK_MEN)
-	spec["frontage_override"] = 9
+	var spec: Dictionary = _spearmen([0, 1], BY_THE_ROCK)
+	spec["frontage_override"] = ROCK_FILES
 	return spec
 
 
@@ -47,14 +47,13 @@ func _close_friend() -> Dictionary:
 ## patch at x 1150, as the block at x 1090 stood at the close pitch (4 files of 9 wu either side of
 ## the middle file: 1090 + 36 = 1126 = 1150 - 24). In open order the half-width is 4 x 36 = 144 wu,
 ## so the block stands at 1150 - 24 - 144 = 982. At the close pitch its whole flank lay along the
-## hill (the patch spans y 380 to 580): 16 ranks, 15 x 9 = 135 wu deep, the front at y 537.5. A
-## block that deep in open order is 4 times as deep and its rear stands past the hill, where its
-## men go round the hill's end, another case; so the block beside the hill is ROCK_MEN, its 9 files
-## of 4 ranks 3 x 36 = 108 wu deep, the most ranks within the 135 wu, with its front rank where it
-## stood: the centre stands 1.5 x 36 wu behind y 537.5, at 483.5.
-const BY_THE_ROCK := Vector2(1150.0 - 24.0 - 4.0 * 36.0, 470.0 + 7.5 * 9.0 - 1.5 * 36.0)
-## The men of the block beside the hill (BY_THE_ROCK): 9 files of 4 ranks.
-const ROCK_MEN := 9 * 4
+## hill (the patch spans y 380 to 580): SPEARMEN in ROCK_FILES files, 16 ranks, 15 x 9 = 135 wu
+## deep, the front at y 537.5. It stands open, so its 16 ranks run 15 x 36 = 540 wu deep, past the
+## hill's end: the front ranks stand by the rock and the rear ranks come up past them. Its front
+## rank stands where it stood, so its centre stands 7.5 x 36 wu behind y 537.5, at 267.5.
+const BY_THE_ROCK := Vector2(1150.0 - 24.0 - 4.0 * 36.0, 470.0 + 7.5 * 9.0 - 7.5 * 36.0)
+## The files of the block beside the hill (BY_THE_ROCK), as it stood at the close pitch.
+const ROCK_FILES := 9
 ## Ticks for the drill to play out. In close order (9 wu pitch) the half-file drill ended by tick
 ## 620 centred and 737 held on a flank, the alternate-rank drill by ticks 389 and 476, under a limit
 ## of 800. The drill is done in open order (CloseOrderDrill), so the blocks stand in it from spawn:
@@ -1293,7 +1292,7 @@ func test_a_block_freed_from_the_rock_ends_its_drill_as_a_readout() -> void:
 			"no man's target moved more than %.3f wu as it ended" % walk["jump"])
 
 
-## Widen the ROCK_MEN Spearmen at BY_THE_ROCK, 24 wu short of the field's hill, by `opening`, walk it twice
+## Widen the SPEARMEN at BY_THE_ROCK, 24 wu short of the field's hill, by `opening`, walk it twice
 ## DRILL_TICKS, and assert it is still under way with men short of their places, the front within
 ## TERRAIN_FELL of its line, no two men nearer than TERRAIN_CLOSEST, and nobody on the rock.
 func _held_by_terrain(opening: int) -> void:
@@ -1303,7 +1302,7 @@ func _held_by_terrain(opening: int) -> void:
 			UnitFormation.ExplicatioSide.OUTWARD, UnitFormation.ExplicatioGround.LENGTHEN,
 			DuplicatioMarch.Reading.WALK, opening)
 	assert_true(u.explicatio_drill_active(), "precondition: the widen is the drill")
-	assert_eq(DemoState.explicatio_following(u), ROCK_MEN, "the dump counts every man following")
+	assert_eq(DemoState.explicatio_following(u), SPEARMEN, "the dump counts every man following")
 	var walk: Dictionary = await _walk(u, 2 * DRILL_TICKS)
 	assert_eq(walk["ended"], -1, "the drill is still under way")
 	var short: int = 0
@@ -1317,10 +1316,19 @@ func _held_by_terrain(opening: int) -> void:
 	assert_lte(-walk["behind"], TERRAIN_FELL, "the front fell %.2f wu back" % -walk["behind"])
 	assert_gte(walk["closest"], TERRAIN_CLOSEST, "the nearest two men came %.2f wu apart"
 			% walk["closest"])
-	var right_edge: float = -INF
+	# The rock is the hill's patch, x 1150 to 1400 and y 380 to 580. The open block's rear ranks
+	# stand north of it (BY_THE_ROCK), where a man may go east of x 1150 without standing on it,
+	# so it is the patch itself, not its west edge, that nobody may stand on.
+	var rock := Rect2()
+	for patch in _battle.terrain:
+		if patch["kind"] == "block":
+			rock = patch["rect"]
+	assert_eq(rock, Rect2(1150, 380, 250, 200), "precondition: the field's hill is the rock")
+	var on_rock: int = 0
 	for p in u._sim_soldier_pos:
-		right_edge = maxf(right_edge, p.x)
-	assert_lt(right_edge, 1150.0, "nobody stands on the rock")
+		if rock.has_point(p):
+			on_rock += 1
+	assert_eq(on_rock, 0, "nobody stands on the rock")
 	gut.p("opening %d: following %d, short %d, fell %.4f, closest %.4f" % [opening,
 			u._explicatio_following.count(1), short, -walk["behind"], walk["closest"]])
 
@@ -1438,7 +1446,7 @@ func test_a_casualty_while_men_are_held_keeps_the_drill_lined_up() -> void:
 	var pressed: PackedVector2Array = u._explicatio_touched.duplicate()
 	u._sim_soldier_hp[victim] = 0.0
 	SoldierMelee.reap(u, null)
-	assert_eq(u.soldiers, ROCK_MEN - 1, "precondition: a man fell")
+	assert_eq(u.soldiers, SPEARMEN - 1, "precondition: a man fell")
 	seen.remove_at(victim)
 	pressed.remove_at(victim)
 	assert_eq(u._explicatio_seen_at, seen, "where each stood on the last tick closes up")

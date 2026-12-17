@@ -15,12 +15,12 @@ const SPEARMEN := 140
 ## set at, and every walk in the drill is a whole number of pitches: 4 x 2400 = 9600.
 const DRILL_TICKS := 9600
 ## The block beside the field's hill (Battle.TERRAIN, y 380 to 580), as test_explicatio_drill's
-## BY_THE_ROCK: at the close pitch its 16 ranks, 135 wu deep, lay all along the hill with the front
-## at y 537.5. In open order 16 ranks stand 4 times as deep, past the hill's end, so the
-## block beside the hill is ROCK_MEN, 9 files of 4 ranks, 108 wu deep, the most ranks within the
-## 135 wu, its front rank where it stood: the centre stands 1.5 x 36 wu behind y 537.5.
-const FRONT_ON_THE_HILL_Y := 470.0 + 7.5 * 9.0 - 1.5 * 36.0
-const ROCK_MEN := 9 * 4
+## BY_THE_ROCK: SPEARMEN in ROCK_FILES files, whose 16 ranks, 135 wu deep at the close pitch, lay
+## all along the hill with the front at y 537.5. It stands open, so its 16 ranks run 15 x 36 = 540
+## wu deep, past the hill's end: the front ranks stand by the rock and the rear ranks come up past
+## them. Its front rank stands where it stood: the centre stands 7.5 x 36 wu behind y 537.5.
+const FRONT_ON_THE_HILL_Y := 470.0 + 7.5 * 9.0 - 7.5 * 36.0
+const ROCK_FILES := 9
 const HALF_FILE := UnitFormation.ExplicatioDrill.HALF_FILE
 const ALTERNATE_RANK := UnitFormation.ExplicatioDrill.ALTERNATE_RANK
 const TOGETHER := ExplicatioOpening.Reading.TOGETHER
@@ -431,9 +431,9 @@ func test_nobody_is_at_rest_without_a_reading_of_the_last_tick() -> void:
 			"nor does the files-first reading see anybody at rest")
 
 
-## A body is in a man's way to his place only when it is a man of another old file standing ahead
+## A body is in a man's way to his place only when it is a man of another file standing ahead
 ## of him along that way, within a body's breadth of it, and touching him; never the man himself or
-## a man of his own old file, whose column he trails, nor a man behind him, one beside the way, or
+## a man of his own file, whose column he trails, nor a man behind him, one beside the way, or
 ## one further off.
 func test_a_body_in_his_way_is_ahead_of_him_and_touching() -> void:
 	var place := Vector2(10, 0)
@@ -451,7 +451,7 @@ func test_a_body_in_his_way_is_ahead_of_him_and_touching() -> void:
 			c[2])
 	var ahead := PackedVector2Array([Vector2.ZERO, Vector2(2.5, 0)])
 	assert_false(ExplicatioSettled.body_in_way(0, place, ahead, PackedInt32Array([0, 0]), gone,
-			1.0, 1.0), "nor a man of his own old file, touching him straight ahead")
+			1.0, 1.0), "nor a man of his own file, touching him straight ahead")
 	assert_false(ExplicatioSettled.body_in_way(0, place, ahead, other, PackedByteArray([1, 0]),
 			1.0, 1.0), "nor a man still on his own starting ground, who will go as his file opens")
 	assert_false(ExplicatioSettled.body_in_way(0, place, PackedVector2Array([Vector2.ZERO]),
@@ -526,7 +526,7 @@ func test_on_a_corner_the_rock_is_in_his_way_only_across_both_faces() -> void:
 			"corner %s: heading diagonally into the rock, it is in his way" % str(corner))
 
 
-## A man of another old file who has gone from his ground and walks past in front of a man at rest
+## A man of another file who has gone from his ground and walks past in front of a man at rest
 ## is no stop: only one standing there, at rest (or held by rock), holds the man behind him short
 ## (Unit._explicatio_seen "blocked"). The same body, one tick moving and one at rest, read live.
 func test_a_man_walking_past_in_front_of_him_does_not_hold_him() -> void:
@@ -903,7 +903,7 @@ func _stage_alternate_rank() -> Unit:
 ## where each man stood decides who goes.
 func _stage_against_rock() -> Unit:
 	var u: Unit = await _stage(Vector2(1150.0 - 24.0 - 4.0 * 36.0, FRONT_ON_THE_HILL_Y), 1948,
-			ROCK_MEN, 9)
+			SPEARMEN, ROCK_FILES)
 	_battle.enqueue_file_double([u.uid], 1, UnitFormation.Anchor.CENTRE, HALF_FILE,
 			OUTWARD, LENGTHEN, DuplicatioMarch.Reading.WALK, FILES_FIRST)
 	return u
@@ -1277,7 +1277,7 @@ func test_a_read_after_the_step_reads_what_the_next_tick_reads() -> void:
 
 
 ## A man still waiting in his unopened old file settles nothing: his file holds him, so neither a
-## rock face or another regiment's body against him (pinned), nor a man of another old file in his
+## rock face or another regiment's body against him (pinned), nor a man of another file in his
 ## way (blocked), nor standing on his place with the word, settles him and passes the word to the
 ## man behind (ExplicatioSettled.men "waiting"). The same man out of his file settles on each.
 func test_a_man_waiting_in_his_file_settles_nothing() -> void:
@@ -1290,7 +1290,7 @@ func test_a_man_waiting_in_his_file_settles_nothing() -> void:
 		[{"at_rest": zeros, "placed": zeros, "pinned": him, "blocked": zeros, "word": zeros},
 				"pinned"],
 		[{"at_rest": rest, "placed": zeros, "pinned": zeros, "blocked": him, "word": zeros},
-				"blocked by a man of another old file standing in his way"],
+				"blocked by a man of another file standing in his way"],
 		[{"at_rest": rest, "placed": him, "pinned": zeros, "blocked": zeros,
 				"word": PackedByteArray([1, 0])}, "on his place with the word"],
 	]
@@ -1398,7 +1398,7 @@ func _waiting_on_a_pressed_man(u: Unit) -> int:
 # TODO(#2102): in open order three interval leaders share one place and a file waits for good.
 func test_files_first_leaders_the_rock_stops_at_once_still_let_their_files_go() -> void:
 	var u: Unit = await _stage(Vector2(1108.0 + 4.0 * 9.0 - 4.0 * 36.0, FRONT_ON_THE_HILL_Y), 1948,
-			ROCK_MEN, 9)
+			SPEARMEN, ROCK_FILES)
 	var r: float = u.soldier_body_radius()
 	var east: int = 0
 	for i in range(u.soldiers):
