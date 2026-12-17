@@ -90,13 +90,10 @@ func test_charge_decelerates_sharply_after_contact_with_a_braced_square() -> voi
 	# Re-run the last 60 ticks' worth of settled displacement isn't available after the
 	# loop above already consumed them -- sample directly by continuing the same battle a
 	# further half-second and measuring displacement over that window instead.
-	# The advance is measured toward the square: riders recoiling off it (as horses refuse a
-	# braced square) move, but do not advance.
 	prev_pos = _men_centre(charger)
-	var toward: Vector2 = (_men_centre(defender) - prev_pos).normalized()
 	for _k in range(30):
 		await get_tree().physics_frame
-	settled_step = (_men_centre(charger) - prev_pos).dot(toward) / 30.0
+	settled_step = prev_pos.distance_to(_men_centre(charger)) / 30.0
 
 	assert_lt(settled_step, free_charge_step * 0.5,
 		"once settled into contact with a braced square, the charger's per-tick advance drops to well under half its free-charge rate (contact tick %d, free-charge step %.3f, settled step %.3f)"
