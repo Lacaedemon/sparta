@@ -1,7 +1,7 @@
 extends GutTest
-## PushBackStruck: a running man an enemy runs into takes one blow a tick, which fells him or hurts
-## him by the change in speed it actually makes, as ManContact (SoldierEnemyContact) hurts a man,
-## and never carries him faster than a blow drives a man.
+## PushBackStruck: a running man an enemy runs into takes one blow a tick, which hurts him by the
+## capped change in speed it makes and may fell him, as ManContact (SoldierEnemyContact) hurts and
+## fells a man, and never carries him faster than a blow drives a man.
 
 const DELTA := 1.0 / 60.0
 const R := 4.5
@@ -106,26 +106,32 @@ func test_more_passes_add_no_blow() -> void:
 	assert_gt(-d.vel[1].x, -d.vel[0].x, "precondition: the horseman still comes on at him")
 
 
-## A runner felled by the blow goes down where he is struck and is not carried, so the blow changed
-## his speed not at all and hurts him not at all; the horseman rides on at his own speed.
-func test_a_felled_runner_is_not_carried_and_not_hurt() -> void:
+## A runner felled by the blow goes down where he is struck and is not carried, but is hurt as the
+## blow's capped change in speed hurts a man, as ManContact hurts a man it fells; the horseman rides
+## on at his own speed.
+func test_a_felled_runner_is_not_carried_but_is_hurt() -> void:
 	var c := _scene(0.0)
 	var impulse: float = CHARGE * HORSE / (1.0 + HORSE)
 	var chance: float = SoldierCombat.prone_chance(impulse, 1.0, 0.0, false)
 	assert_gt(chance, 0.0, "precondition: the blow can fell him")
 	var probe := RandomNumberGenerator.new()
-	var s: int = 0
-	while true:   # a seed whose first draw fells him
-		s += 1
+	var found: int = -1
+	for s in range(1, 10001):   # a seed whose first draw fells him
 		probe.seed = s
 		if probe.randf() < chance:
+			found = s
 			break
-	Replay.rng.seed = s
+	assert_gt(found, 0, "precondition: some seed of the first 10000 fells him")
+	if found < 0:
+		return
+	Replay.rng.seed = found
 	_speeds(c)
 	assert_eq(c.fell[0], 1, "he is felled")
 	assert_eq(c.down[0], 1, "and lies down")
 	assert_eq(c.vel[0], Vector2.ZERO, "where he was struck: not carried")
-	assert_eq(c.hurt[0], 0.0, "the blow changed his speed not at all, so hurt him not at all")
+	var hurt: float = SoldierCombat.collision_damage(Vector2(SoldierCombat.KNOCKBACK_SPEED_MAX, 0))
+	assert_almost_eq(c.hurt[0], hurt, 1e-3, "hurt by the blow's capped change, felled or not")
+	assert_eq(c.struck_by[0], 1, "struck by the horseman's unit")
 	assert_eq(c.vel[1], Vector2(-CHARGE, 0), "the horseman keeps all his speed")
 
 

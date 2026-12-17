@@ -9,13 +9,16 @@ extends GutTest
 
 const DIR := "res://scripts/"
 ## A write to a slot table or to a man's place: the name (`place`, or any name with `_slot` in it),
-## any index, then an assignment or compound assignment that is not a comparison, or a mutating
-## call. A local declared `var place` is not the crowd's.
-const WRITE := "(?<!var )(?<!\\w)(\\w*_slot\\w*|place)(\\[[^\\]]*\\])?" \
+## any indexes (one of them indexed itself, as `c.place[pairs[2 * q]]`), an element's `.x` or `.y`,
+## then an assignment or compound assignment that is not a comparison, or a mutating call. A local
+## declared `var place` is not the crowd's.
+const WRITE := "(?<!var )(?<!\\w)(\\w*_slot\\w*|place)(\\[([^\\[\\]]|\\[[^\\[\\]]*\\])*\\])*" \
+		+ "(\\.[xy](?!\\w))?" \
 		+ "\\s*(([-+*/%|&^]|<<|>>)?=(?!=)|\\.(set|append|append_array|push_back|push_front|insert" \
 		+ "|fill|remove_at|resize|reverse|sort|clear|erase)\\()"
-## The function that builds the crowd, file by file: its writes to `place` are its construction.
-const BUILDS := {"PushBackCrowd.gd": "add"}
+## The one line, file by file and function by function, that builds the crowd: Crowd.add appends
+## each man's own place. Only that line is exempt, not the rest of its function.
+const BUILDS := {"PushBackCrowd.gd": {"add": "place.append(p_place)"}}
 
 
 func _push_back_scripts() -> PackedStringArray:
@@ -33,7 +36,7 @@ func _re() -> RegEx:
 
 
 ## The lines of `text` (the script `file`) that write a slot table or a place, outside comments and
-## outside the function that builds the crowd (BUILDS).
+## other than the one line that builds the crowd (BUILDS).
 func _writes(file: String, text: String) -> PackedStringArray:
 	var re := _re()
 	var hits := PackedStringArray()
@@ -49,7 +52,9 @@ func _writes(file: String, text: String) -> PackedStringArray:
 		if line.begins_with("#") or line.begins_with("##"):
 			continue
 		var code: String = line.get_slice("#", 0)
-		if re.search(code) == null or BUILDS.get(file, "") == fn:
+		if re.search(code) == null:
+			continue
+		if (BUILDS.get(file, {}) as Dictionary).get(fn, "") == code.strip_edges():
 			continue
 		hits.append("%s:%d %s" % [file, k + 1, line])
 	return hits
@@ -78,6 +83,9 @@ func test_the_guard_sees_the_crowd_build_its_places() -> void:
 			"in no other script")
 	assert_eq(_writes("PushBackCrowd.gd", "func other() -> void:\n\tplace.append(p_place)\n").size(),
 			1, "nor in any other function of the crowd's")
+	assert_eq(_writes("PushBackCrowd.gd",
+			"func add() -> void:\n\tplace.append(p_place)\n\tplace[place.size() - 2] = p_place\n").size(),
+			1, "nor any other write in the build")
 
 
 func test_the_write_pattern_catches_a_trade() -> void:
@@ -87,12 +95,15 @@ func test_the_write_pattern_catches_a_trade() -> void:
 			"c.place[i] = Vector2.ZERO", "c.place[m]=to", "c.place = places",
 			"c.place[i] += shift", "c.place[i] -= shift", "u._sim_soldier_row_slot[i] += 1",
 			"c.place.set(i, to)", "u._sim_soldier_square_slot.set(i, cell)", "c.place.fill(Vector2.ZERO)",
-			"u._sim_soldier_square_slot.reverse()"]:
+			"u._sim_soldier_square_slot.reverse()", "c.place[pairs[2 * q]] = to",
+			"c.place[pairs[2 * q]] = c.place[pairs[2 * q + 1]]", "u._sim_soldier_square_slot[order[k]] = cell",
+			"c.place[i].x = 3", "c.place[i].y -= 1"]:
 		assert_not_null(re.search(line), "the guard's pattern matches a write: %s" % line)
 	# Negative controls: reading one is no write.
 	for line in ["if a._sim_soldier_square_slot == b:", "var q: Vector2 = c.start[m] + c.place[m]",
 			"if c.place[m] != Vector2.ZERO", "var w: Vector2 = c.place[i] if c.place[i] != Vector2.ZERO else want[i]",
 			"var places: Vector2 = (c.start[y] + c.place[y]) - (c.start[o] + c.place[o])",
 			"var cell: int = u._sim_soldier_square_slot[i]", "var place := Vector2.ZERO",
-			"var place = m.goals[0]", "c.place[i].length_squared()", "c.place[i] <= x"]:
+			"var place = m.goals[0]", "c.place[i].length_squared()", "c.place[i] <= x",
+			"if c.place[pairs[2 * q]].x == 0.0:", "var w: float = c.place[i].x"]:
 		assert_null(re.search(line), "a read is not a write: %s" % line)

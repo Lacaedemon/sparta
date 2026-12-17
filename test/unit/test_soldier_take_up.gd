@@ -294,7 +294,6 @@ func test_a_troop_whose_riders_all_rode_off_rides_back_to_its_places() -> void:
 	assert_true(p._sim_pulling_up.is_empty(), "and none pulls up as from a rout")
 
 
-
 ## A rider in doubt follows the ilarch's body while the ilarch is on his feet; a felled ilarch
 ## leads nobody, as a felled file leader leads no man of his file (PushBackFollow).
 func test_a_rider_in_doubt_does_not_follow_a_felled_ilarch() -> void:
