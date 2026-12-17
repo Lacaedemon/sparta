@@ -784,6 +784,60 @@ func test_head_on_the_farther_man_sidesteps_right_and_both_get_by() -> void:
 	assert_eq(seen["flips"], [0, 0], "nobody's sideways step reversed while they met")
 
 
+## Two men heading for each other, the one farther from his place (`walker`) with his place under
+## the other's body, the other of unit `group` (the walker's is 0). Returns the most the walker
+## moved across in one tick while the other stood on his place.
+func _on_his_place(group: int) -> float:
+	var walker := Man.new(Vector2(0, 0))
+	walker.goals = [Vector2(13, 0)]   # 1 wu from the other man: under his body
+	var other := Man.new(Vector2(14, 0))
+	other.group = group
+	other.goals = [Vector2(8, -9)]   # nearer his place than the walker is to his, and clear of him
+	var men := [walker, other]
+	var off: float = 0.0
+	for _t in range(600):
+		var on_place: bool = other.pos.distance_to(Vector2(13, 0)) < TOUCH
+		var was: Vector2 = walker.pos
+		_tick(men)
+		if on_place:
+			off = maxf(off, absf(walker.pos.y - was.y))
+	return off
+
+
+## The walker of _on_his_place, the other man of another unit: going round him would bring the
+## walker no nearer his place, so he holds where he stopped short and never steps aside
+## (PushBackGiveWay._on_place_of); the other, whose place is clear of the walker, steps aside
+## instead, and both get to their places. Of one unit (the control), the other stands off his own
+## place and the walker steps aside for him as for any comrade.
+func test_a_man_whose_place_a_man_of_another_unit_stands_on_does_not_step_aside_for_him() -> void:
+	assert_almost_eq(_on_his_place(0), PACE * DELTA, 1e-4,
+			"control: of one unit, the walker steps aside at his pace")
+	var walker := Man.new(Vector2(0, 0))
+	walker.goals = [Vector2(13, 0)]   # 1 wu from the other man: under his body
+	var other := Man.new(Vector2(14, 0))
+	other.group = 1   # of another unit
+	other.goals = [Vector2(8, -9)]   # nearer his place than the walker is to his, and clear of him
+	var men := [walker, other]
+	var off: float = 0.0
+	var closest := INF
+	var held: int = 0   # ticks begun with the other man's body over the walker's place
+	for _t in range(600):
+		var on_place: bool = other.pos.distance_to(Vector2(13, 0)) < TOUCH
+		var was: Vector2 = walker.pos
+		_tick(men)
+		if on_place:
+			held += 1
+			off = maxf(off, absf(walker.pos.y - was.y))
+		closest = minf(closest, _closest(men))
+	assert_gt(held, 0, "setup: the other man stood on the walker's place")
+	# A sidestep is a move across at his whole pace in one tick (PushBackSidestep._sidestep); what
+	# else carries him across while the other walks off his place is sliding along his body.
+	assert_lt(off, PACE * DELTA, "while he stood there, the walker never stepped aside")
+	assert_almost_eq(other.pos.distance_to(Vector2(8, -9)), 0.0, 0.5, "the other went round to his place")
+	assert_almost_eq(walker.pos.distance_to(Vector2(13, 0)), 0.0, 0.5, "and the walker came on to his")
+	assert_gte(closest, TOUCH - SLACK, "and nobody entered another's body")
+
+
 ## The same meeting with rock on the farther man's right: he sidesteps left, never into the rock.
 func test_with_rock_on_his_right_he_sidesteps_left() -> void:
 	var rock := Rect2(Vector2(-50, R), Vector2(150, 40))   # its grown margin runs along y = 0

@@ -55,10 +55,28 @@ static func _give_way(c: Crowd, pairs: PackedInt32Array, cut: PackedByteArray,
 		var o: int = j if y == i else i
 		if PushBackLanes._keeps_behind(c, y, o):
 			continue
-		if PushBackSidestep._sidestep(c, grid, look, y, o, want, delta):
+		if not _on_place_of(c, o, y) and PushBackSidestep._sidestep(c, grid, look, y, o, want, delta):
 			stepped[y] = 1
-		elif _heads(c, o, y, want) and PushBackSidestep._sidestep(c, grid, look, o, y, want, delta):
+		elif _heads(c, o, y, want) and not _on_place_of(c, y, o) \
+				and PushBackSidestep._sidestep(c, grid, look, o, y, want, delta):
 			stepped[o] = 1
+
+
+## Whether man `o` of `c`, of another unit than comrade `y`, stands on y's place: the place y is
+## going to lies nearer to where o stood when the tick began than the two touch. Going round o then
+## brings y no nearer his place, which o's body fills, so y does not step aside for him: he holds
+## where he stopped short, as any man does who is stopped short of a comrade and has no way on
+## (stepping aside, he would read the side afresh off his place each tick and step back again the
+## next). Only a man of another unit can stand on y's place and stay: the order of y's own unit
+## deals its men's places no nearer than they touch (PushBackUnits.same_unit_touch), so a man of
+## his own unit over y's place stands off his own and goes on to it, while two blocks' places can
+## lie over each other, as when a block turning in place swings its men across a neighbour's. A man
+## with no place given (Crowd.place zero) goes by his own step and is never held so.
+static func _on_place_of(c: Crowd, o: int, y: int) -> bool:
+	if c.place[y] == Vector2.ZERO or c.group[y] == c.group[o]:
+		return false
+	var t: float = PushBackTouch.touch(c, y, o)
+	return (c.start[y] + c.place[y]).distance_squared_to(c.start[o]) < t * t
 
 
 ## Whether man `i` of `c` heads for `j`: his own step `want[i]` has some part toward him.
