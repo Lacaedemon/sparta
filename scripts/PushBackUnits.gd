@@ -62,8 +62,9 @@ static func gather(bodies: Array[Unit]) -> Crowd:
 		# (SoldierPursuitStep.chasing): ManContact files no man who only runs, so the rider closing
 		# on one is marked by no foe, yet he gallops at a man, not at a place in the ranks. Every
 		# other man stops short of them. Each man answers for himself: a man of a fighting regiment
-		# with no foe near him still stops short.
-		var runs: bool = u.state == Unit.State.ROUTING
+		# with no foe near him still stops short, and so does a man of a routed one who stands
+		# (_runs).
+		var flight: PackedVector2Array = u._sim_flight_dir
 		var marks: bool = u.reads_men_this_frame() and u._sim_in_reach.size() == n
 		var started: int = u._pos_at_step.size()
 		var dealt: bool = u._sim_soldier_file.size() == n
@@ -76,6 +77,7 @@ static func gather(bodies: Array[Unit]) -> Crowd:
 			var down: bool = i < u._sim_prone.size() and u._sim_prone[i] > 0.0
 			var holds: bool = rock and not PathField.inside_any_rect(p0, drawn)
 			var place: Vector2 = u._sim_to_place[i] if u._sim_to_place.size() == n else Vector2.ZERO
+			var runs: bool = _runs(v, flight[i] if i < flight.size() else Vector2.ZERO)
 			var stops: bool = not runs and not (marks and u._sim_in_reach[i] != 0) \
 					and not SoldierPursuitStep.chasing(u, i)
 			c.add(p0, p, v, mass, r, strength, u.team, g, stops, holds, down, u.walk_speed, place,
@@ -88,6 +90,18 @@ static func gather(bodies: Array[Unit]) -> Crowd:
 			if bodies[a]._friendly_target_paired_with(bodies[b]):
 				c.group_free[Vector2i(a, b)] = true
 	return c
+
+
+## Whether a man runs from the enemy (Crowd.runs), by what he himself does this tick: he has a way of
+## flight of his own (`way`, Unit._sim_flight_dir: the way he chose from the threat he saw when he
+## last looked round, SoldierLookRound; ZERO for a man who stands to fight, or who is not fleeing),
+## and his own step, as it left him before contact (`vel`), moves him. It need not move him along
+## that way: a runner going round a foe or a comrade on his way still runs. A man barely moving is
+## standing, by the rule ManContact uses to tell a moving body from one at rest
+## (SoldierCombat.STATIC_FRICTION_VELOCITY_GATE, SoldierEnemyContact).
+static func _runs(vel: Vector2, way: Vector2) -> bool:
+	return way != Vector2.ZERO \
+			and vel.length_squared() > pow(SoldierCombat.STATIC_FRICTION_VELOCITY_GATE, 2.0)
 
 
 ## Each man of `u` (`n` men, the first at crowd index `first`) knows his file leader (Crowd.leader):

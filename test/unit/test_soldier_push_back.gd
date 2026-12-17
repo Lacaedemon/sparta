@@ -972,8 +972,14 @@ func _gather_unit(count: int) -> Unit:
 func test_each_man_answers_for_himself_whether_he_stops_short() -> void:
 	var u := _gather_unit(4)
 	u.state = Unit.State.ROUTING
+	var n: int = u._sim_soldier_pos.size()
+	u._sim_flight_dir.resize(n)
+	u._sim_flight_dir.fill(Vector2.UP)   # each running his own way
+	u._sim_body_vel.resize(n)
+	u._sim_body_vel.fill(Vector2.UP * 2.0 * SoldierCombat.STATIC_FRICTION_VELOCITY_GATE)
 	var c := PushBackUnits.gather([u] as Array[Unit])
 	assert_false(c.stops.has(1), "a running man presses on")
+	u._sim_flight_dir = PackedVector2Array()   # rallied: no way of flight (Unit._reform_where_men_stand)
 	u.state = Unit.State.FIGHTING
 	u._sim_in_reach[0] = 1
 	u._in_reach_frame = Engine.get_physics_frames()

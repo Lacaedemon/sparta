@@ -179,6 +179,55 @@ func test_land_lays_the_blows_on_the_units() -> void:
 	assert_eq(b._sim_soldier_pos.size(), 1, "the striker's unit lost nobody")
 
 
+## A man of a routed unit (team 0, one man at the origin) whose own way is `way` and whose own step
+## left him moving at `run` west, met by a man of team 1 touching him from the east and coming on
+## west at CHARGE; gathered (PushBackUnits.gather) and their contact speeds settled.
+func _routed_pair(way: Vector2, run: float) -> SoldierPushBack.Crowd:
+	var a := _unit(0, 1)
+	var b := _unit(1, 1)
+	a.state = Unit.State.ROUTING
+	a._sim_flight_dir = PackedVector2Array([way])
+	a._sim_soldier_pos[0] = Vector2.ZERO
+	a._sim_body_vel.resize(1)
+	a._sim_body_vel[0] = Vector2(-run, 0)
+	var touch: float = a.soldier_body_radius() + b.soldier_body_radius()
+	b._sim_soldier_pos[0] = Vector2(touch, 0)
+	b._sim_body_vel.resize(1)
+	b._sim_body_vel[0] = Vector2(-CHARGE, 0)
+	var c := PushBackUnits.gather([a, b] as Array[Unit])
+	_speeds(c)
+	return c
+
+
+## Whether a man is struck as a runner is his own doing, not his regiment's: of a routed unit, a man
+## who stands (no way of flight: he stands to fight) is met as any man is, unhurt by the meeting, and
+## stops short of his comrades; a man running his way is struck as a runner and hurt.
+func test_a_standing_man_of_a_routed_unit_is_not_struck_as_a_runner() -> void:
+	var run: float = 2.0 * SoldierCombat.STATIC_FRICTION_VELOCITY_GATE
+	assert_gt(CHARGE - run, SoldierCombat.COLLISION_DAMAGE_MIN_SPEED,
+			"precondition: the meeting is a hard blow either way")
+	var stands := _routed_pair(Vector2.ZERO, 0.0)
+	assert_eq(stands.runs[0], 0, "the man who stands does not run")
+	assert_eq(stands.stops[0], 1, "so he stops short of his comrades")
+	assert_eq(stands.hurt[0], 0.0, "and is not hurt as a struck runner")
+	assert_eq(stands.struck_by[0], -1, "nor struck as one")
+	var runs := _routed_pair(Vector2.LEFT, run)
+	assert_eq(runs.runs[0], 1, "the man running his way runs")
+	assert_eq(runs.stops[0], 0, "so he presses on")
+	assert_gt(runs.hurt[0], 0.0, "and is hurt as a struck runner")
+	assert_eq(runs.struck_by[0], 1, "struck by the other unit")
+
+
+## A man with a way of flight runs while his own step moves him, whichever way it carries him (round
+## a foe, say); barely moving, or with no way of flight, he does not.
+func test_runs_is_his_own_step_with_his_own_way() -> void:
+	var gate: float = SoldierCombat.STATIC_FRICTION_VELOCITY_GATE
+	assert_true(PushBackUnits._runs(Vector2(-2.0 * gate, 0), Vector2.LEFT), "running his way")
+	assert_true(PushBackUnits._runs(Vector2(0, 2.0 * gate), Vector2.LEFT), "going round")
+	assert_false(PushBackUnits._runs(Vector2(-0.5 * gate, 0), Vector2.LEFT), "barely moving")
+	assert_false(PushBackUnits._runs(Vector2(-2.0 * gate, 0), Vector2.ZERO), "with no way of flight")
+
+
 func _unit(team: int, count: int) -> Unit:
 	var u: Unit = Unit.new()
 	u.max_soldiers = count
