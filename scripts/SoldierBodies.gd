@@ -657,14 +657,18 @@ static func step(unit: Unit, delta: float) -> void:
 		# (velocity relative to the slot's own motion: the feed-forward less the steering bias,
 		# which moves no slot) so it advances at most the remaining distance this tick, for any
 		# positive distance -- the body lands exactly on the slot instead of coasting through it.
-		# No overshoot, no oscillation. A man steered off a crowding friendly reaches the steer
-		# at his own acceleration: measured against the steer instead, the speed he has not yet
-		# reached would read as a run onto his slot, and the clamp would set him at the steer at
-		# once.
+		# No overshoot, no oscillation. The steer (a crowding friendly's push, or a fighting man's
+		# standoff, press or give-ground bias) is no arrival speed either way. Its part away from
+		# the slot is left out: a man reaches it at his own acceleration, and measured against it
+		# the speed he has not yet reached would read as a run onto his slot, and the clamp would
+		# set him at the steer at once. Its part toward the slot is a push through it, fed forward
+		# as before, so the clamp does not stop him on his slot.
 		var step_vel: Vector2 = new_vel
 		if not turning and delta > 0.0 and dist > MIN_DIST and not keeper:
 			var dir: Vector2 = to_slot / dist
-			var arrival_vel: Vector2 = new_vel - (feed_forward - unit._sim_steer[i])
+			var steer: Vector2 = unit._sim_steer[i]
+			var arrival_vel: Vector2 = new_vel - (feed_forward - steer) \
+					- dir * maxf(0.0, steer.dot(dir))
 			var inbound: float = arrival_vel.dot(dir)
 			var max_inbound: float = dist / delta
 			if inbound >= max_inbound:
