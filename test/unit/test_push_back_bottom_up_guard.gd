@@ -9,10 +9,10 @@ extends GutTest
 
 const DIR := "res://scripts/"
 ## A write to a slot table or to a man's place: the name (`place`, or any name with `_slot` in it),
-## any indexes (one of them indexed itself, as `c.place[pairs[2 * q]]`), an element's `.x` or `.y`,
-## then an assignment or compound assignment that is not a comparison, or a mutating call. A local
-## declared `var place` is not the crowd's.
-const WRITE := "(?<!var )(?<!\\w)(\\w*_slot\\w*|place)(\\[([^\\[\\]]|\\[[^\\[\\]]*\\])*\\])*" \
+## any indexes, nested to any depth (`c.place[pairs[2 * q]]`; PCRE recursion, `(?&ix)`), an
+## element's `.x` or `.y`, then an assignment or compound assignment that is not a comparison, or a
+## mutating call. A local declared `var place` is not the crowd's.
+const WRITE := "(?<!var )(?<!\\w)(\\w*_slot\\w*|place)(\\s*(?<ix>\\[([^\\[\\]]|(?&ix))*\\]))*" \
 		+ "(\\.[xy](?!\\w))?" \
 		+ "\\s*(([-+*/%|&^]|<<|>>)?=(?!=)|\\.(set|append|append_array|push_back|push_front|insert" \
 		+ "|fill|remove_at|resize|reverse|sort|clear|erase)\\()"
@@ -97,7 +97,7 @@ func test_the_write_pattern_catches_a_trade() -> void:
 			"c.place.set(i, to)", "u._sim_soldier_square_slot.set(i, cell)", "c.place.fill(Vector2.ZERO)",
 			"u._sim_soldier_square_slot.reverse()", "c.place[pairs[2 * q]] = to",
 			"c.place[pairs[2 * q]] = c.place[pairs[2 * q + 1]]", "u._sim_soldier_square_slot[order[k]] = cell",
-			"c.place[i].x = 3", "c.place[i].y -= 1"]:
+			"c.place[i].x = 3", "c.place[i].y -= 1", "c.place[a[b[k]]] = to", "c.place [i] = to"]:
 		assert_not_null(re.search(line), "the guard's pattern matches a write: %s" % line)
 	# Negative controls: reading one is no write.
 	for line in ["if a._sim_soldier_square_slot == b:", "var q: Vector2 = c.start[m] + c.place[m]",
@@ -105,5 +105,6 @@ func test_the_write_pattern_catches_a_trade() -> void:
 			"var places: Vector2 = (c.start[y] + c.place[y]) - (c.start[o] + c.place[o])",
 			"var cell: int = u._sim_soldier_square_slot[i]", "var place := Vector2.ZERO",
 			"var place = m.goals[0]", "c.place[i].length_squared()", "c.place[i] <= x",
-			"if c.place[pairs[2 * q]].x == 0.0:", "var w: float = c.place[i].x"]:
+			"if c.place[pairs[2 * q]].x == 0.0:", "var w: float = c.place[i].x",
+			"if c.place[a[b[k]]] == to:"]:
 		assert_null(re.search(line), "a read is not a write: %s" % line)

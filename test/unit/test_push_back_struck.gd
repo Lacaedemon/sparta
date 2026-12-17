@@ -141,9 +141,12 @@ func test_a_runner_faster_than_the_cap_is_carried_at_his_own_speed() -> void:
 	var run: float = 1.25 * SoldierCombat.KNOCKBACK_SPEED_MAX
 	var c := _scene(BRACED, run)
 	assert_gt(_together(run), run, "precondition: the blow would carry him faster still")
+	var state: int = Replay.rng.state
 	_speeds(c)
 	assert_almost_eq(-c.vel[0].x, run, 1e-3, "carried at his own speed")
 	assert_almost_eq(c.hurt[0], 0.0, 1e-6, "and his speed is unchanged, so he is not hurt")
+	assert_eq(_draws_since(state), 0, "nor is a fall drawn, as ManContact draws none for him")
+	assert_eq(c.fell[0], 0, "so he stays on his feet")
 
 
 ## The horseman keeps the momentum the runner did not take: the pair's momentum along the blow is

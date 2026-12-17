@@ -1,8 +1,8 @@
 class_name PushBackStruck
 extends RefCounted
-## SoldierPushBack's struck runner: a running man an enemy runs into is knocked down or hurt by the
-## blow, by the rule ManContact (SoldierEnemyContact) uses for the men it files, and is never
-## carried along faster than a blow may drive a man.
+## SoldierPushBack's struck runner: a running man an enemy runs into is hurt by the blow, and may be
+## knocked down by it, by the rule ManContact (SoldierEnemyContact) uses for the men it files, and is
+## never carried along faster than a blow may drive a man.
 
 const Crowd = preload("res://scripts/PushBackCrowd.gd")
 
@@ -18,7 +18,8 @@ const Crowd = preload("res://scripts/PushBackCrowd.gd")
 ## caps are laid on (SoldierEnemyContact.accumulate), and then fells him with
 ## SoldierCombat.prone_chance of the blow's impulse (closing speed times the pair's reduced mass, as
 ## ManContact reckons it), drawn once from Replay.rng, the seeded stream ManContact draws its falls
-## from. As in ManContact, the fall takes nothing off the hurt. A felled man goes down where he is
+## from. As in ManContact, the fall takes nothing off the hurt, and a blow that leaves his speed as
+## it was neither hurts nor fells him. A felled man goes down where he is
 ## struck and is not carried. The striker keeps the momentum the struck man did not take. The
 ## caller strikes a pair once a tick (PushBackCollide).
 static func _struck(c: Crowd, m: int, o: int, i: int, n: Vector2, vi: float, vj: float,
@@ -30,10 +31,10 @@ static func _struck(c: Crowd, m: int, o: int, i: int, n: Vector2, vi: float, vj:
 	var closing: float = vj - vi
 	var cap: float = maxf(own, SoldierCombat.KNOCKBACK_SPEED_MAX)
 	var after: float = signf(together) * minf(absf(together), cap)
-	if SoldierCombat.is_hard_collision(closing):
-		if after != vm:   # ManContact hurts no man whose speed the blow left as it was
-			c.hurt[m] += SoldierCombat.collision_damage(n * (after - vm))
-			c.struck_by[m] = c.group[o]
+	# ManContact neither hurts nor fells a man whose speed the blow left as it was.
+	if SoldierCombat.is_hard_collision(closing) and after != vm:
+		c.hurt[m] += SoldierCombat.collision_damage(n * (after - vm))
+		c.struck_by[m] = c.group[o]
 		var impulse: float = closing * mm * mo / (mm + mo)
 		var moving: bool = c.own[m].length() > SoldierCombat.STATIC_FRICTION_VELOCITY_GATE
 		if Replay.rng.randf() < SoldierCombat.prone_chance(impulse, mm, c.brace[m], moving):
