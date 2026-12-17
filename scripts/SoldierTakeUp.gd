@@ -128,7 +128,8 @@ static func _ilarch(unit: Unit, n: int) -> int:
 ## 7.3). The ilarch follows nobody: he keeps to the order, riding on the way he last saw his man
 ## while the spot he saw him at (Unit._sim_chase_seen) still lies ahead of him. ZERO for a rider
 ## who was riding at none, once the ilarch or the spot he rides at is level with him or behind him,
-## or with no grid to find the ilarch in.
+## with no grid to find the ilarch in, or while the ilarch lies felled (Unit._sim_prone): a man down
+## leads nobody, as a felled file leader leads no man of his file (PushBackFollow).
 static func _in_doubt(unit: Unit, i: int, ilarch: int) -> Vector2:
 	var way: Vector2 = unit._sim_chase_dir[i]
 	if way == Vector2.ZERO or ilarch == NO_ILARCH:
@@ -136,6 +137,8 @@ static func _in_doubt(unit: Unit, i: int, ilarch: int) -> Vector2:
 	var pos: Vector2 = unit._sim_soldier_pos[i]
 	if i == ilarch:
 		return way if (unit._sim_chase_seen[i] - pos).dot(way) > 0.0 else Vector2.ZERO
+	if ilarch < unit._sim_prone.size() and unit._sim_prone[ilarch] > 0.0:
+		return Vector2.ZERO
 	var to: Vector2 = unit._sim_soldier_pos[ilarch] - pos
 	return to.normalized() if to.dot(way) > 0.0 else Vector2.ZERO
 

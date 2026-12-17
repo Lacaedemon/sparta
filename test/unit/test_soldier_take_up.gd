@@ -292,3 +292,20 @@ func test_a_troop_whose_riders_all_rode_off_rides_back_to_its_places() -> void:
 	assert_true(p._sim_chase_dir.is_empty(), "the chase is over")
 	assert_eq(p._last_redeal_tick, -1, "no re-form: each rider rides back to his own place")
 	assert_true(p._sim_pulling_up.is_empty(), "and none pulls up as from a rout")
+
+
+
+## A rider in doubt follows the ilarch's body while the ilarch is on his feet; a felled ilarch
+## leads nobody, as a felled file leader leads no man of his file (PushBackFollow).
+func test_a_rider_in_doubt_does_not_follow_a_felled_ilarch() -> void:
+	var p := _unit(1, 2, AT, 2)
+	p.is_cavalry = true
+	p._sim_soldier_pos[0] = AT + Vector2(0, -50)   # the ilarch, ahead of rider 1 on his way north
+	p._sim_soldier_pos[1] = AT
+	p._sim_chase_dir = PackedVector2Array([Vector2.UP, Vector2.UP])
+	p._sim_chase_seen = PackedVector2Array([AT + Vector2(0, -200), AT + Vector2(0, -200)])
+	p._sim_prone.resize(2)
+	p._sim_prone.fill(0.0)
+	assert_eq(SoldierTakeUp._in_doubt(p, 1, 0), Vector2.UP, "on his feet, the ilarch is followed")
+	p._sim_prone[0] = SoldierCombat.PRONE_RISE_TIME
+	assert_eq(SoldierTakeUp._in_doubt(p, 1, 0), Vector2.ZERO, "felled, he leads nobody")
