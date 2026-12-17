@@ -1325,10 +1325,17 @@ func _held_by_terrain(opening: int) -> void:
 			rock = patch["rect"]
 	assert_eq(rock, Rect2(1150, 380, 250, 200), "precondition: the field's hill is the rock")
 	var on_rock: int = 0
+	var into_rock: int = 0
+	var r: float = u.soldier_body_radius()
 	for p in u._sim_soldier_pos:
 		if rock.has_point(p):
 			on_rock += 1
+		var nearest := Vector2(clampf(p.x, rock.position.x, rock.end.x),
+				clampf(p.y, rock.position.y, rock.end.y))
+		if p.distance_to(nearest) < r:
+			into_rock += 1
 	assert_eq(on_rock, 0, "nobody stands on the rock")
+	assert_eq(into_rock, 0, "nor does any man's body reach into it: at most he touches it")
 	gut.p("opening %d: following %d, short %d, fell %.4f, closest %.4f" % [opening,
 			u._explicatio_following.count(1), short, -walk["behind"], walk["closest"]])
 

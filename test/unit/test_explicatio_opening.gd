@@ -526,6 +526,54 @@ func test_on_a_corner_the_rock_is_in_his_way_only_across_both_faces() -> void:
 			"corner %s: heading diagonally into the rock, it is in his way" % str(corner))
 
 
+## A man of the other half of his own old file (the same old file, another new file) standing
+## touching him straight ahead on his way, gone from his ground, holds him short as any other
+## man does (Unit._explicatio_seen "blocked", ExplicatioSettled.body_in_way by new file): only
+## the men of his own new file are the column he leads or trails.
+func test_the_other_half_of_his_old_file_standing_in_his_way_holds_him() -> void:
+	var u: Unit = await _stage()
+	_battle.enqueue_file_double([u.uid], 1, UnitFormation.Anchor.CENTRE, HALF_FILE, OUTWARD,
+			LENGTHEN, DuplicatioMarch.Reading.WALK, FILES_FIRST)
+	for _t in range(5):
+		await get_tree().physics_frame
+	assert_true(u.explicatio_drill_active(), "precondition: the drill is under way")
+	var n: int = u.soldiers
+	var plan: Dictionary = UnitFormation.explicatio_follow_plan(u._sim_soldier_file,
+			u._sim_soldier_rank, u._sim_soldier_role, u._explicatio_lane_split,
+			u._explicatio_stand_file, u.file_pitch_wu(), u.rank_pitch_wu(), u._explicatio_inward)
+	var points := PackedVector2Array()
+	points.resize(n)
+	points.fill(u._explicatio_stand_point)
+	var own: PackedVector2Array = SoldierFollow.places(u._sim_soldier_pos.slice(0, n),
+			u._sim_soldier_facing.slice(0, n), plan["leaders"], plan["offsets"], points,
+			plan["guides"])
+	var j: int = -1
+	for i in range(n):
+		if own[i].distance_to(u._sim_soldier_pos[i]) > 4.0 * Unit.REFORM_SETTLE_EPS:
+			j = i
+			break
+	assert_gte(j, 0, "precondition: a man well off his place")
+	var k: int = -1
+	for i in range(n):
+		if u._sim_soldier_file[i] >> 1 == u._sim_soldier_file[j] >> 1 \
+				and u._sim_soldier_file[i] != u._sim_soldier_file[j]:
+			k = i
+			break
+	assert_gte(k, 0, "precondition: a man of the other half of his old file")
+	var r: float = u.soldier_body_radius()
+	var way: Vector2 = (own[j] - u._sim_soldier_pos[j]).normalized()
+	u._sim_soldier_pos[k] = u._sim_soldier_pos[j] + way * 2.0 * r   # touching, straight ahead
+	u._explicatio_start[k] = u._sim_soldier_pos[k] - way * 4.0 * r   # gone from his ground
+	u._explicatio_touched = PackedVector2Array()
+	var seen_at: PackedVector2Array = u._sim_soldier_pos.slice(0, n)
+	for i in range(n):
+		if i != j and i != k:
+			seen_at[i] += Vector2(0, 5)   # every other man moving; k stands
+	u._explicatio_seen_at = seen_at
+	assert_eq((u._explicatio_seen(n)["blocked"] as PackedByteArray)[j], 1,
+		"the other half of his old file, standing in his way, holds him short")
+
+
 ## A man of another file who has gone from his ground and walks past in front of a man at rest
 ## is no stop: only one standing there, at rest (or held by rock), holds the man behind him short
 ## (Unit._explicatio_seen "blocked"). The same body, one tick moving and one at rest, read live.

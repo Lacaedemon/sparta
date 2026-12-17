@@ -923,11 +923,11 @@ func test_a_man_following_his_leader_stops_at_his_body() -> void:
 	assert_almost_eq(c.pos[1], Vector2(0, 0), Vector2(1e-6, 1e-6), "touching him already, he stays")
 
 
-## A man in doubt touching his file leader, who stands beside him across his way to his own place
-## behind that leader, goes round his leader's body, along it, on the side his place lies, at his
-## pace, to fall in behind him: he does not stand beside him for good. His place straight past his
-## leader, he has no side to go round on and stays.
-func test_a_man_in_doubt_beside_his_leader_goes_round_behind_him() -> void:
+## A man in doubt touching his file leader, who stands beside him at his own place, with the man's
+## place behind that leader along the file, steps along his leader's body toward the side his place
+## lies, at his pace: he does not stand beside him for good. He steps no further than his place's
+## own line square to the line between them, so a place 0.3 wu to that side takes a 0.3 wu step.
+func test_a_man_in_doubt_beside_his_leader_comes_round_toward_his_place() -> void:
 	var c := _crowd_of([Vector2(TOUCH, 0), Vector2(0, 0), Vector2(-TOUCH, 0)],
 			[Vector2.ZERO, Vector2(TOUCH, -36), Vector2.ZERO])
 	c.leader[1] = 0
@@ -936,11 +936,26 @@ func test_a_man_in_doubt_beside_his_leader_goes_round_behind_him() -> void:
 			"he steps along his leader's body toward the side his place lies")
 	assert_gt(c.pos[1].distance_to(c.start[0]), TOUCH, "no nearer his leader than touching")
 	c = _crowd_of([Vector2(TOUCH, 0), Vector2(0, 0), Vector2(-TOUCH, 0)],
-			[Vector2.ZERO, Vector2(2.0 * TOUCH, 0), Vector2.ZERO])
+			[Vector2.ZERO, Vector2(TOUCH, -0.3), Vector2.ZERO])
 	c.leader[1] = 0
 	PushBackFollow._follow(c, PackedInt32Array([1, 2]), PackedByteArray([1, 0]), DELTA)
-	assert_almost_eq(c.pos[1], Vector2(0, 0), Vector2(1e-6, 1e-6),
-			"his place straight past his leader: no side to go round on, he stays")
+	assert_almost_eq(c.pos[1], Vector2(0, -0.3), Vector2(1e-4, 1e-4),
+			"no further than his place's own line: a 0.3 wu step, not a whole pace")
+
+
+## A man in doubt right behind his file leader, touching him, whose own place lies ahead of where
+## that leader stands along the file, a little to one side, waits on him: he does not walk round his
+## own file leader to get ahead of him, as a man of a file waits on the man of his file in his way
+## (PushBackLanes._keeps_behind). With his place level with his leader along the file, he waits too.
+func test_a_man_in_doubt_behind_his_leader_does_not_walk_round_him() -> void:
+	for own in [Vector2(2, -20), Vector2(2, -TOUCH)]:
+		var c := _crowd_of([Vector2(0, -TOUCH), Vector2(0, 0), Vector2(0, TOUCH)],
+				[Vector2(2, -56), own, Vector2.ZERO])
+		c.leader[1] = 0
+		PushBackFollow._follow(c, PackedInt32Array([1, 2]), PackedByteArray([1, 0]), DELTA)
+		assert_almost_eq(c.pos[1], Vector2(0, 0), Vector2(1e-6, 1e-6),
+				"his place at %s, ahead of his leader or level: he stands behind him" % own)
+		assert_almost_eq(c.vel[1], Vector2.ZERO, Vector2(1e-6, 1e-6), "and takes no step")
 
 
 ## A man in doubt does not go round a comrade to follow his leader: going round is what he is in
