@@ -31,6 +31,12 @@ modifier or an instant state switch that ignores it. Concretely:
   the unit's leader at the head. The leader acts on the order and on what he
   himself last saw. Reach for this before inventing a new rule such as a place
   trade, a vote, or a per-man target.
+- **Measure a seed-dependent outcome against main.** When a fixed-seed test flips,
+  run the same scenario over many seeds on origin/main and on the branch, each in
+  its own tree, and compare the counts. A count taken on an earlier commit of the
+  same branch is not a baseline: in #2078 it hid a drop from 19 kills in 20 on
+  main to 13 on the branch behind a "the seed just flipped" reading. A one-way
+  shift across seeds is a regression to trace, not chaos.
 
 - **No snaps.** A continuously-rendered or continuously-simulated quantity (speed,
   facing, translucency, position) should ease toward its target via a rate
