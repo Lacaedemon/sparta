@@ -23,8 +23,9 @@ const Grid = preload("res://scripts/PushBackGrid.gd")
 ## not step aside for him either, so the file keeps its order. And a man whose own place lies under
 ## the body of a man of another unit (PushBackFollow._place_taken) has no side to go round to: a
 ## side read afresh each tick off where the two stand turns him back and forth. He is in doubt, so
-## he does not step aside but follows his leader (PushBackFollow._follow). Returns, per man, 1 for
-## each man in doubt so.
+## he does not step aside but follows his leader (PushBackFollow._follow), at this meet or any
+## other; the man he meets, if heading for him, goes round him as round a man with no room on either
+## side. Returns, per man, 1 for each man in doubt so.
 static func _give_way(c: Crowd, pairs: PackedInt32Array, cut: PackedByteArray,
 		want: PackedVector2Array, delta: float, grid: Grid, look: float,
 		ahead: PackedInt32Array) -> PackedByteArray:
@@ -61,17 +62,20 @@ static func _give_way(c: Crowd, pairs: PackedInt32Array, cut: PackedByteArray,
 		var o: int = j if y == i else i
 		if PushBackLanes._keeps_behind(c, y, o):
 			continue
+		# A man whose place another man stands on does not step aside, here or at any other meet:
+		# he is in doubt, and follows his leader. Then the other, if he heads for him, goes round
+		# him as he would round a man with no room on either side.
 		if PushBackFollow._place_taken(c, grid, look, y):
-			doubt[y] = 1   # no way round onto a place another man stands on: he follows his leader
-			stepped[y] = 1
+			doubt[y] = 1
 		elif PushBackSidestep._sidestep(c, grid, look, y, o, want, delta):
 			stepped[y] = 1
-		elif _heads(c, o, y, want):
-			if PushBackFollow._place_taken(c, grid, look, o):
-				doubt[o] = 1
-				stepped[o] = 1
-			elif PushBackSidestep._sidestep(c, grid, look, o, y, want, delta):
-				stepped[o] = 1
+			continue
+		if not _heads(c, o, y, want):
+			continue
+		if PushBackFollow._place_taken(c, grid, look, o):
+			doubt[o] = 1
+		elif PushBackSidestep._sidestep(c, grid, look, o, y, want, delta):
+			stepped[o] = 1
 	return doubt
 
 

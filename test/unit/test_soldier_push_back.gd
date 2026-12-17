@@ -1124,3 +1124,52 @@ func test_a_front_rank_man_whose_place_is_taken_waits_and_does_not_flip() -> voi
 	var c := _under_foreign(Vector2.ZERO, -1)
 	PushBackSettle.settle(c, DELTA)
 	assert_almost_eq(c.pos[0], Vector2.ZERO, Vector2(1e-4, 1e-4), "he holds where he stopped short")
+
+
+## The head of a file (man 0, no leader) at `y_at` making east for his place at MEET_Y_PLACE, which
+## a standing man of another unit (man 2) covers; and a comrade (man 1) at `o_at` walking west for his
+## own place at MEET_O_PLACE, nearer it than man 0 is to his. Each steps toward his place at his
+## pace.
+const MEET_Y_PLACE := Vector2(3.0 * TOUCH, 0.0)
+const MEET_O_PLACE := Vector2(-TOUCH, 0.0)
+
+
+func _meeting_under_foreign(y_at: Vector2, o_at: Vector2) -> SoldierPushBack.Crowd:
+	var c := SoldierPushBack.Crowd.new()
+	c.add_group(TOUCH, [])
+	c.add_group(TOUCH, [])
+	for m in [[y_at, MEET_Y_PLACE], [o_at, MEET_O_PLACE]]:
+		var at: Vector2 = m[0]
+		var step: Vector2 = (m[1] - at).limit_length(PACE * DELTA)
+		c.add(at, at + step, step / DELTA, MASS, R, STRENGTH, 0, 0, true, false, false, PACE,
+				m[1] - at, INF, -1)
+	var under: Vector2 = MEET_Y_PLACE + Vector2(1, 0)
+	c.add(under, under, Vector2.ZERO, MASS, R, STRENGTH, 0, 1, true, false)
+	return c
+
+
+## Two comrades walking at each other, the one farther from his place (man 0) bound to go round by
+## the rule of the road, but his place lies under another unit's man, so he is in doubt and does not
+## step aside. The comrade coming at him, still heading for him, goes round him instead, and gets by;
+## they do not stand nose to nose tick after tick.
+func test_a_moving_comrade_goes_round_a_man_in_doubt() -> void:
+	var y_at := Vector2.ZERO
+	var o_at := Vector2(TOUCH + 0.5, 0.0)
+	var c := _meeting_under_foreign(y_at, o_at)
+	var grid := PushBackGrid.new(c.pos, TOUCH)
+	assert_true(PushBackFollow._place_taken(c, grid, 2.0 * TOUCH, 0), "precondition: his place is taken")
+	assert_gt(c.place[0].length(), c.place[1].length(), "precondition: he is the farther from his place")
+	var passed: bool = false
+	var sidestepped: bool = false
+	for _t in range(60):
+		c = _meeting_under_foreign(y_at, o_at)
+		PushBackSettle.settle(c, DELTA)
+		sidestepped = sidestepped or absf(c.pos[1].y - o_at.y) > 1e-6
+		assert_almost_eq(c.pos[0].y, y_at.y, 1e-6, "the man in doubt never steps aside")
+		y_at = c.pos[0]
+		o_at = c.pos[1]
+		if o_at.x < y_at.x:
+			passed = true
+			break
+	assert_true(sidestepped, "the comrade coming at him steps aside")
+	assert_true(passed, "and gets by him")
