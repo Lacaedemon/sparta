@@ -20,11 +20,17 @@ const Grid = preload("res://scripts/PushBackGrid.gd")
 ## until he is out of the other's lane; _keep_beside then stops him closing back in until they
 ## are past, and he goes on. One exception to going round: a walker stopped short of a man of his
 ## own file who stands between him and his place waits on him (_keeps_behind), and that man does
-## not step aside for him either, so the file keeps its order.
+## not step aside for him either, so the file keeps its order. And a man whose own place lies under
+## the body of a man of another unit (PushBackFollow._place_taken) has no side to go round to: a
+## side read afresh each tick off where the two stand turns him back and forth. He is in doubt, so
+## he does not step aside but follows his leader (PushBackFollow._follow). Returns, per man, 1 for
+## each man in doubt so.
 static func _give_way(c: Crowd, pairs: PackedInt32Array, cut: PackedByteArray,
 		want: PackedVector2Array, delta: float, grid: Grid, look: float,
-		ahead: PackedInt32Array) -> void:
+		ahead: PackedInt32Array) -> PackedByteArray:
 	var n: int = c.pos.size()
+	var doubt := PackedByteArray()   # the men whose place lies under a man of another unit
+	doubt.resize(n)
 	var stopped := PackedInt32Array()   # how many comrades each man stopped short of
 	stopped.resize(n)
 	for k in range(0, pairs.size(), 2):
@@ -55,10 +61,18 @@ static func _give_way(c: Crowd, pairs: PackedInt32Array, cut: PackedByteArray,
 		var o: int = j if y == i else i
 		if PushBackLanes._keeps_behind(c, y, o):
 			continue
-		if PushBackSidestep._sidestep(c, grid, look, y, o, want, delta):
+		if PushBackFollow._place_taken(c, grid, look, y):
+			doubt[y] = 1   # no way round onto a place another man stands on: he follows his leader
 			stepped[y] = 1
-		elif _heads(c, o, y, want) and PushBackSidestep._sidestep(c, grid, look, o, y, want, delta):
-			stepped[o] = 1
+		elif PushBackSidestep._sidestep(c, grid, look, y, o, want, delta):
+			stepped[y] = 1
+		elif _heads(c, o, y, want):
+			if PushBackFollow._place_taken(c, grid, look, o):
+				doubt[o] = 1
+				stepped[o] = 1
+			elif PushBackSidestep._sidestep(c, grid, look, o, y, want, delta):
+				stepped[o] = 1
+	return doubt
 
 
 ## Whether man `i` of `c` heads for `j`: his own step `want[i]` has some part toward him.

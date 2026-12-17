@@ -1020,3 +1020,107 @@ func test_each_man_knows_the_man_ahead_of_him_in_his_file() -> void:
 	c = PushBackUnits.gather([u] as Array[Unit])
 	assert_eq(c.leader[files], 0, "in the square, the man of the cell behind follows the man before him")
 	assert_eq(c.leader[0], -1, "and the front cell's man follows no one")
+
+
+# --- a place under another unit's man: in doubt, he follows his leader ------------------------
+
+## Where man 0's place lies in the _under_foreign scene: past the comrade standing in his way, on
+## the line to him. The rule of the road reads his side off the way to it: square on the line, he
+## steps right (+y), and from there his way leans back left.
+const UNDER_PLACE := Vector2(2.0 * TOUCH, 0.0)
+
+
+## Man 0 of a unit, at `at`, making for his place at UNDER_PLACE; man 1, a comrade standing at
+## (TOUCH, 0), in his way; man 2, a standing man of another unit, at `under`, by default with his
+## body over that place; man 3, a comrade standing at (0, -20). Man 0 steps toward his place at his
+## pace. `leader`, man 0's file leader (Crowd.leader), -1 for none (the head of his file).
+func _under_foreign(at: Vector2, leader: int,
+		under: Vector2 = UNDER_PLACE + Vector2(1, 0)) -> SoldierPushBack.Crowd:
+	var c := SoldierPushBack.Crowd.new()
+	c.add_group(TOUCH, [])
+	c.add_group(TOUCH, [])
+	var step: Vector2 = (UNDER_PLACE - at).limit_length(PACE * DELTA)
+	c.add(at, at + step, step / DELTA, MASS, R, STRENGTH, 0, 0, true, false, false, PACE,
+			UNDER_PLACE - at, INF, -1)   # he can always pull up short
+	c.add(Vector2(TOUCH, 0), Vector2(TOUCH, 0), Vector2.ZERO, MASS, R, STRENGTH, 0, 0, true, false)
+	c.add(under, under, Vector2.ZERO, MASS, R, STRENGTH, 0, 1, true, false)
+	c.add(Vector2(0, -20), Vector2(0, -20), Vector2.ZERO, MASS, R, STRENGTH, 0, 0, true, false)
+	c.leader[0] = leader
+	return c
+
+
+## Man 0 of the _under_foreign scene over `ticks` ticks, each from where the last left him: the
+## y of each step he took.
+func _under_foreign_steps(leader: int, ticks: int,
+		under: Vector2 = UNDER_PLACE + Vector2(1, 0)) -> Array[float]:
+	var at := Vector2.ZERO
+	var dys: Array[float] = []
+	for _t in range(ticks):
+		var c := _under_foreign(at, leader, under)
+		PushBackSettle.settle(c, DELTA)
+		dys.append(c.pos[0].y - at.y)
+		at = c.pos[0]
+	return dys
+
+
+## How many times the sideways steps `dys` turn back the other way.
+func _turns(dys: Array[float]) -> int:
+	var turns: int = 0
+	var last: float = 0.0
+	for dy in dys:
+		if absf(dy) <= 1e-6:
+			continue
+		if last != 0.0 and signf(dy) != signf(last):
+			turns += 1
+		last = dy
+	return turns
+
+
+## The scene is what it says: man 0's place lies under the other unit's man (_place_taken), and
+## not once that man stands clear of it, nor when a man of his own unit stands on it.
+func test_setup_a_place_under_another_units_man_is_taken() -> void:
+	var c := _under_foreign(Vector2.ZERO, -1)
+	var grid := PushBackGrid.new(c.pos, TOUCH)
+	assert_true(PushBackFollow._place_taken(c, grid, 2.0 * TOUCH, 0), "his place lies under him")
+	c = _under_foreign(Vector2.ZERO, -1, UNDER_PLACE + Vector2(TOUCH + 1.0, 0))
+	grid = PushBackGrid.new(c.pos, TOUCH)
+	assert_false(PushBackFollow._place_taken(c, grid, 2.0 * TOUCH, 0), "clear of him, it is not")
+	c = _under_foreign(Vector2.ZERO, -1)
+	c.group[2] = 0
+	grid = PushBackGrid.new(c.pos, TOUCH)
+	assert_false(PushBackFollow._place_taken(c, grid, 2.0 * TOUCH, 0),
+			"a comrade of his own unit on it takes no place from him")
+
+
+## Control: with the man of another unit standing just clear of his place, the head of a file
+## steps aside round the comrade in his way, as the rule of the road has him do.
+func test_setup_with_his_place_free_he_steps_aside() -> void:
+	var c := _under_foreign(Vector2.ZERO, -1, UNDER_PLACE + Vector2(TOUCH + 1.0, 0))
+	PushBackSettle.settle(c, DELTA)
+	assert_gt(c.pos[0].y, 0.0, "he steps aside to his right")
+
+
+## A rear-rank man whose place lies under another unit's man is in doubt: he does not step aside,
+## round a comrade, toward a place he cannot take; he steps after his file leader, the same way
+## every tick, and never into a body.
+func test_a_rear_rank_man_whose_place_is_taken_follows_his_file_leader() -> void:
+	var dys := _under_foreign_steps(3, 20)
+	assert_almost_eq(dys[0], -PACE * DELTA, 1e-4, "his first step is after his file leader")
+	for dy in dys:
+		assert_lte(dy, 1e-6, "he never steps aside, away from his leader")
+	assert_eq(_turns(dys), 0, "he never turns back the other way")
+	var c := _under_foreign(Vector2.ZERO, 3)
+	PushBackSettle.settle(c, DELTA)
+	assert_gte(c.pos[0].distance_to(c.pos[1]), TOUCH - SLACK, "and never into his comrade")
+
+
+## A front-rank man, the head of his file, whose place lies under another unit's man has no one
+## ahead of him in his file to follow, and no side to go round to: he does not step aside, back and
+## forth, but waits where he stopped short of the comrade in his way.
+func test_a_front_rank_man_whose_place_is_taken_waits_and_does_not_flip() -> void:
+	var dys := _under_foreign_steps(-1, 20)
+	for dy in dys:
+		assert_almost_eq(dy, 0.0, 1e-6, "he never steps aside")
+	var c := _under_foreign(Vector2.ZERO, -1)
+	PushBackSettle.settle(c, DELTA)
+	assert_almost_eq(c.pos[0], Vector2.ZERO, Vector2(1e-4, 1e-4), "he holds where he stopped short")
