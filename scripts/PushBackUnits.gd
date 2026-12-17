@@ -20,6 +20,7 @@ static func resolve(units: Array, delta: float) -> void:
 	var crowd := gather(bodies)
 	PushBackSettle.settle(crowd, delta)
 	scatter(bodies, crowd, delta)
+	PushBackStruck._land(bodies, crowd)
 
 
 ## The distance under which two men of `unit` touch: two bodies' width, or the tightest pitch the
@@ -66,6 +67,7 @@ static func gather(bodies: Array[Unit]) -> Crowd:
 		var marks: bool = u.reads_men_this_frame() and u._sim_in_reach.size() == n
 		var started: int = u._pos_at_step.size()
 		var dealt: bool = u._sim_soldier_file.size() == n
+		var brace: float = u.soldier_brace()
 		var first: int = c.pos.size()   # this unit's first man in the crowd
 		for i in range(n):
 			var p: Vector2 = u._sim_soldier_pos[i]
@@ -77,7 +79,7 @@ static func gather(bodies: Array[Unit]) -> Crowd:
 			var stops: bool = not runs and not (marks and u._sim_in_reach[i] != 0) \
 					and not SoldierPursuitStep.chasing(u, i)
 			c.add(p0, p, v, mass, r, strength, u.team, g, stops, holds, down, u.walk_speed, place,
-					brake, u._sim_soldier_file[i] if dealt else -1)
+					brake, u._sim_soldier_file[i] if dealt else -1, runs, brace)
 		_set_leaders(c, u, n, first)
 	# A relief pair (a live friendly_target link) passes through, as Unit._separation_exempt lets
 	# it in SoldierSteering; its mover-and-idle case is left out, as those men's bodies meet.

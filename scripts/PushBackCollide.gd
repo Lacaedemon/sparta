@@ -50,6 +50,11 @@ static func _collide(c: Crowd, i: int, j: int, left: PackedFloat32Array, before:
 	# edge himself runs on.
 	var cap: float = PushBackGround._carry_cap(c, pressed, way, delta)
 	together = signf(together) * minf(absf(together), maxf(own, cap))
+	# A running man struck by an enemy is felled or hurt, and carried no faster than a blow
+	# drives a man (PushBackStruck).
+	if c.runs[pressed] == 1 and c.runs[j if pressed == i else i] == 0:
+		PushBackStruck._struck(c, pressed, j if pressed == i else i, i, n, vi, vj, mi, mj, together, own)
+		return true
 	c.vel[i] += n * (together - vi)
 	c.vel[j] += n * (together - vj)
 	return true

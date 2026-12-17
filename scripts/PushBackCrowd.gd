@@ -27,6 +27,16 @@ var stops := PackedByteArray()
 var holds := PackedByteArray()
 ## 1 when he lies felled.
 var down := PackedByteArray()
+## 1 for a man running from the enemy (a routed man): struck by an enemy he is felled or hurt
+## (PushBackStruck).
+var runs := PackedByteArray()
+## His bracing (Unit.soldier_brace), against being felled.
+var brace := PackedFloat32Array()
+## Out: health he lost to blows this tick, whether a blow felled him, and the group of the last
+## enemy to strike him (-1 for none).
+var hurt := PackedFloat32Array()
+var fell := PackedByteArray()
+var struck_by := PackedInt32Array()
 ## The pace (wu/s) he steps out of a body he began the tick inside: his walking speed.
 var pace := PackedFloat32Array()
 ## His way (wu) from where he stood to his own place when he stepped (Unit._sim_to_place):
@@ -69,7 +79,7 @@ var compression := PackedFloat32Array()
 func add(p_start: Vector2, p_pos: Vector2, p_vel: Vector2, p_mass: float, p_radius: float,
 		p_strength: float, p_team: int, p_group: int, p_stops: bool, p_holds: bool,
 		p_down: bool = false, p_pace: float = INF, p_place: Vector2 = Vector2.ZERO,
-		p_brake: float = INF, p_file: int = -1) -> int:
+		p_brake: float = INF, p_file: int = -1, p_runs: bool = false, p_brace: float = 0.0) -> int:
 	file.append(p_file)
 	leader.append(-1)
 	pace.append(p_pace)
@@ -88,6 +98,11 @@ func add(p_start: Vector2, p_pos: Vector2, p_vel: Vector2, p_mass: float, p_radi
 	group.append(p_group)
 	stops.append(1 if p_stops else 0)
 	holds.append(1 if p_holds else 0)
+	runs.append(1 if p_runs else 0)
+	brace.append(p_brace)
+	hurt.append(0.0)
+	fell.append(0)
+	struck_by.append(-1)
 	down.append(1 if p_down else 0)
 	compression.append(0.0)
 	return pos.size() - 1
