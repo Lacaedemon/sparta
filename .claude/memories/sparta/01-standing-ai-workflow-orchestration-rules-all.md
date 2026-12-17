@@ -37,6 +37,13 @@ modifier or an instant state switch that ignores it. Concretely:
   same branch is not a baseline: in #2078 it hid a drop from 19 kills in 20 on
   main to 13 on the branch behind a "the seed just flipped" reading. A one-way
   shift across seeds is a regression to trace, not chaos.
+- **Check an agent's patch against the bottom-up rule before committing it, not
+  after a green count.** On #2078 a place trade (one decision setting two men's
+  places, written back into the slot table) went in on "square 10/10" and only the
+  pre-push review caught it. `test/unit/test_push_back_bottom_up_guard.gd` now
+  fails any slot-table write in `scripts/PushBack*.gd`; for the rest, read every
+  new rule for a joint decision, a read of another man's decision this tick, or a
+  write to shared per-man state, and send it back.
 
 - **No snaps.** A continuously-rendered or continuously-simulated quantity (speed,
   facing, translucency, position) should ease toward its target via a rate
