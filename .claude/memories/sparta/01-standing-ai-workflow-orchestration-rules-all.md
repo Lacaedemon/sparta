@@ -24,6 +24,14 @@ Sparta's combat/movement sim is built **bottom-up from individual-level physics*
 mechanic should **emerge from the underlying physics**, not be bolted on as a flat
 modifier or an instant state switch that ignores it. Concretely:
 
+- **When in doubt, soldiers follow their leaders** (Ezra, 2026-12-16, in the
+  thread for #2078). When a man's own perception leaves his move undecided -- a
+  rider who no longer sees the runner he was chasing (#2055), a blocked man in a
+  packed square (#2117) -- he steps after his leader's body: his file leader, and
+  the unit's leader at the head. The leader acts on the order and on what he
+  himself last saw. Reach for this before inventing a new rule such as a place
+  trade, a vote, or a per-man target.
+
 - **No snaps.** A continuously-rendered or continuously-simulated quantity (speed,
   facing, translucency, position) should ease toward its target via a rate
   (acceleration/friction), never jump there in one frame. #738/#739 fixed
