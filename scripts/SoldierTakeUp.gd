@@ -12,6 +12,12 @@ extends RefCounted
 enum Mode { ORDERED, ON_SIGHT }
 
 
+## What _ilarch returns for a troop with no grid to find its leader in.
+const NO_ILARCH: int = -1
+## Who leads the troop, before look_round has needed to find him.
+const UNREAD: int = -2
+
+
 ## What _look returns when a rider sees no runner he may ride at.
 const NO_RUNNER := Vector2(INF, INF)
 
@@ -20,8 +26,8 @@ const NO_RUNNER := Vector2(INF, INF)
 ## Unit.rout_reaction_ticks, on a battle tick of his own) looks for a routed man he may ride at:
 ## Unit._sim_chase_dir holds his way, ZERO when he rides at none, and Unit._sim_chase_seen where
 ## he last saw the man he rode at. Under an attack on a routed unit, a rider who has lost sight
-## of every runner is in doubt and follows his leader, and the troop's leader keeps on toward
-## where he last saw his man (_in_doubt); a rider with nobody left to ride at rides back. The
+## of every runner is in doubt and follows the troop's leader, who keeps on toward where he last
+## saw his man (_in_doubt); a rider with nobody left to ride at rides back. The
 ## arrays are empty while no rider rides, and are emptied when the last one stops.
 static func look_round(unit: Unit, n: int) -> void:
 	if not unit.is_cavalry or unit.state == Unit.State.ROUTING:
@@ -43,7 +49,7 @@ static func look_round(unit: Unit, n: int) -> void:
 	var frame: int = Engine.get_physics_frames()
 	var period: int = unit.rout_reaction_ticks()
 	var riding: bool = false
-	var keeping: Dictionary = {}   # who each rider follows, read once a doubt comes up (_keeping)
+	var ilarch: int = UNREAD   # the troop's leader, read once a doubt comes up (_ilarch)
 	for i in range(n):
 		if (SoldierFlight.tick + i) % period == 0:
 			var spot: Vector2 = NO_RUNNER
@@ -58,9 +64,9 @@ static func look_round(unit: Unit, n: int) -> void:
 					way = _way_to(unit, i, spot)
 					unit._sim_chase_seen[i] = spot
 				elif quarry >= 0:
-					if keeping.is_empty():
-						keeping = _keeping(unit, n)
-					way = _in_doubt(unit, i, keeping)
+					if ilarch == UNREAD:
+						ilarch = _ilarch(unit, n)
+					way = _in_doubt(unit, i, ilarch)
 				if way == Vector2.ZERO and unit._sim_chase_dir[i] != Vector2.ZERO:
 					_rides_back(unit, i, n)
 				unit._sim_chase_dir[i] = way
@@ -72,49 +78,65 @@ static func look_round(unit: Unit, n: int) -> void:
 	SoldierFlight.work_usec += Time.get_ticks_usec() - t0
 
 
-## Who each of `unit`'s first `n` riders follows, from his file and rank (SoldierKeepingPlan.plan):
-## the man ahead of him in his file, a file leader the next file's leader toward the guide, and
-## the guide, the troop's leader, nobody. A troop with no files dealt (horse reflows row-major,
-## Unit._effective_file_major_reform) takes each rider's file and rank from his cell of its
-## row-major grid (Unit._sim_soldier_row_slot, or his index where no pairing is held). Empty when
-## it has no grid.
-static func _keeping(unit: Unit, n: int) -> Dictionary:
-	if unit._sim_soldier_file.size() >= n:
-		return SoldierKeepingPlan.plan(unit._sim_soldier_file.slice(0, n), unit.soldier_ranks(n),
-				unit.keep_guide_file)
-	var wide: int = unit.formation_files(n)
-	if wide <= 0:
-		return {}
-	var paired: bool = unit._sim_soldier_row_slot.size() == n
+## The troop's leader among `unit`'s first `n` riders: the man of its front rank in the middle of
+## its files. A squadron has files and ranks, its first file the middle one, running from the
+## squadron-commander (ilarch) to the squadron-closer (Asclepiodotus, Tactics 7.8), and in the
+## rhombus and the wedge the ilarch rides alone at the front point (7.2, 7.6); the man at the front
+## centre is that point. Between two middle files, the one of lower index; within the front rank,
+## the lower index. Files and ranks are the dealt ones (Unit._sim_soldier_file, soldier_ranks),
+## or, for a troop with none dealt (horse reflows row-major, Unit._effective_file_major_reform),
+## each rider's cell of its row-major grid (Unit._sim_soldier_row_slot, or his index where no
+## pairing is held). NO_ILARCH when it has no grid.
+static func _ilarch(unit: Unit, n: int) -> int:
 	var files := PackedInt32Array()
 	var ranks := PackedInt32Array()
-	files.resize(n)
-	ranks.resize(n)
+	if unit._sim_soldier_file.size() >= n:
+		files = unit._sim_soldier_file.slice(0, n)
+		ranks = unit.soldier_ranks(n)
+	else:
+		var wide: int = unit.formation_files(n)
+		if wide <= 0:
+			return NO_ILARCH
+		var paired: bool = unit._sim_soldier_row_slot.size() == n
+		files.resize(n)
+		ranks.resize(n)
+		for i in range(n):
+			var cell: int = unit._sim_soldier_row_slot[i] if paired else i
+			files[i] = cell % wide
+			ranks[i] = cell / wide
+	if n <= 0:
+		return NO_ILARCH
+	var lo: int = files[0]
+	var hi: int = files[0]
 	for i in range(n):
-		var cell: int = unit._sim_soldier_row_slot[i] if paired else i
-		files[i] = cell % wide
-		ranks[i] = cell / wide
-	return SoldierKeepingPlan.plan(files, ranks)
+		lo = mini(lo, files[i])
+		hi = maxi(hi, files[i])
+	var middle: int = (lo + hi) / 2
+	var best: int = NO_ILARCH
+	for i in range(n):
+		if best == NO_ILARCH or ranks[i] < ranks[best] or (ranks[i] == ranks[best]
+				and absi(files[i] - middle) < absi(files[best] - middle)):
+			best = i
+	return best
 
 
 ## The way rider `i` of `unit`, under an attack on a routed unit (Order.Type.ATTACK), rides when
-## he was riding a runner down and now sees none: in doubt, he follows his leader (`keeping`,
-## _keeping), riding at the man he keeps on where his body stood at the end of the last tick,
-## while that man is still ahead of him on his way. The troop's leader, the guide, follows nobody:
-## he keeps to the order, riding on the way he last saw his man while the spot he saw him at
-## (Unit._sim_chase_seen) still lies ahead of him. ZERO for a rider who was riding at none, once
-## the man or the spot he rides at is level with him or behind him, or with no files to follow.
-static func _in_doubt(unit: Unit, i: int, keeping: Dictionary) -> Vector2:
+## he was riding a runner down and now sees none: in doubt, he follows the troop's leader (`ilarch`,
+## _ilarch), riding at the ilarch's body where it stood at the end of the last tick, while it is
+## still ahead of him on his way. The horse wheel and keep together because every rider has his eyes
+## on the one squadron-commander, as cranes in flight follow their leader (Asclepiodotus, Tactics
+## 7.3). The ilarch follows nobody: he keeps to the order, riding on the way he last saw his man
+## while the spot he saw him at (Unit._sim_chase_seen) still lies ahead of him. ZERO for a rider
+## who was riding at none, once the ilarch or the spot he rides at is level with him or behind him,
+## or with no grid to find the ilarch in.
+static func _in_doubt(unit: Unit, i: int, ilarch: int) -> Vector2:
 	var way: Vector2 = unit._sim_chase_dir[i]
-	if way == Vector2.ZERO or keeping.is_empty():
+	if way == Vector2.ZERO or ilarch == NO_ILARCH:
 		return Vector2.ZERO
 	var pos: Vector2 = unit._sim_soldier_pos[i]
-	if i == keeping["guide"]:
+	if i == ilarch:
 		return way if (unit._sim_chase_seen[i] - pos).dot(way) > 0.0 else Vector2.ZERO
-	var j: int = SoldierKeepingPlan.keeps_on(i, keeping["leaders"], keeping["dressers"])
-	if j == SoldierKeepingPlan.NONE:
-		return Vector2.ZERO
-	var to: Vector2 = unit._sim_soldier_pos[j] - pos
+	var to: Vector2 = unit._sim_soldier_pos[ilarch] - pos
 	return to.normalized() if to.dot(way) > 0.0 else Vector2.ZERO
 
 
