@@ -7224,8 +7224,11 @@ func _explicatio_seen(count: int, dealt: PackedVector2Array = PackedVector2Array
 		var front: Vector2 = _sim_soldier_facing[j].normalized()
 		var level: Vector2 = own[j] + front * (bodies[j] - own[j]).dot(front)
 		var lane_men: PackedInt32Array = _explicatio_cell_men(cells, bodies[j], level, cell, clear, r)
+		# The lane rule (_explicatio_lane_rooms) holds him for any man of another file in his lane,
+		# wherever that man's ground was, so a man who stands there holds him the same wherever his
+		# ground was: read by his body alone (holding), as pressed_in_way reads it.
 		if ExplicatioSettled.lane_stood(bodies[j], _sim_soldier_facing[j], own[j], bodies, lane_men,
-				_sim_soldier_file, _sim_soldier_file[j], standing, clear, rank_pitch_wu(), r, seen_at,
+				_sim_soldier_file, _sim_soldier_file[j], holding, clear, rank_pitch_wu(), r, seen_at,
 				still):
 			blocked[j] = 1   # the lane he comes up holds a man who stands there
 	return {"at_rest": at_rest, "stopped": stopped, "moved": moved, "blocked": blocked,
