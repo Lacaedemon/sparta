@@ -16,11 +16,14 @@ const Crowd = preload("res://scripts/PushBackCrowd.gd")
 ## he can pull up from short of it (_carry_cap): the ground holds the pair there, as the rock
 ## holds a body. `before` is each man's velocity as his own step left it. The blow's force
 ## on both is the impulse _part parted their bodies with, already in their compression. Only their
-## speeds along the line between them change. The caller has found them touching. Returns whether
-## they were closing (and so whether their speeds changed).
+## speeds along the line between them change. The caller has found them touching. A running man is
+## struck by the enemy once a tick (PushBackStruck._struck): `blow[q]`, for this pair `q` of the
+## caller's, is set once he has been, and from then on this tick the pair's speeds are left as the
+## blow left them, though the striker still comes on at him; he meets him again next tick. Returns
+## whether their speeds changed.
 static func _collide(c: Crowd, i: int, j: int, left: PackedFloat32Array, before: PackedVector2Array,
-		delta: float) -> bool:
-	if c.down[i] == 1 or c.down[j] == 1:
+		delta: float, blow: PackedByteArray, q: int) -> bool:
+	if c.down[i] == 1 or c.down[j] == 1 or blow[q] == 1:
 		return false
 	var gap: Vector2 = c.pos[i] - c.pos[j]
 	var d: float = gap.length()
@@ -54,6 +57,7 @@ static func _collide(c: Crowd, i: int, j: int, left: PackedFloat32Array, before:
 	# drives a man (PushBackStruck).
 	if c.runs[pressed] == 1 and c.runs[j if pressed == i else i] == 0:
 		PushBackStruck._struck(c, pressed, j if pressed == i else i, i, n, vi, vj, mi, mj, together, own)
+		blow[q] = 1
 		return true
 	c.vel[i] += n * (together - vi)
 	c.vel[j] += n * (together - vj)

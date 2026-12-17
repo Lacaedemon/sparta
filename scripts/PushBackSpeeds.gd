@@ -25,6 +25,8 @@ static func _contact_speeds(c: Crowd, pairs: PackedInt32Array, touch_sq: PackedF
 			touching[q] = 1   # the cheap test, before either call
 	var walks: int = 2   # the touching test above and the comrades' pass below
 	var before: PackedVector2Array = c.vel.duplicate()   # as each man's own step left him
+	var blow := PackedByteArray()   # [q]: pair q's runner has taken his blow this tick
+	blow.resize(pairs.size() / 2)
 	for _pass in range(maxi(1, SoldierPushBack.iterations)):
 		walks += 1
 		var changed: bool = false
@@ -32,7 +34,7 @@ static func _contact_speeds(c: Crowd, pairs: PackedInt32Array, touch_sq: PackedF
 			var i: int = pairs[2 * q]
 			var j: int = pairs[2 * q + 1]
 			if touching[q] == 1 and c.team[i] != c.team[j] \
-					and PushBackCollide._collide(c, i, j, left, before, delta):
+					and PushBackCollide._collide(c, i, j, left, before, delta, blow, q):
 				changed = true
 		if not changed:
 			break
