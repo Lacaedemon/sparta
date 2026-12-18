@@ -149,6 +149,8 @@ DEMOS=(
   "explicatio_files_first|demos/inputs/explicatio-files-first-1967.json|30|750|720|input"
   "explicatio_held_by_terrain|demos/inputs/explicatio-held-by-terrain-1967.json|30|180|720|input"
   "explicatio_held_against_rock|demos/inputs/explicatio-held-against-rock-1967.json|30|600|720|input"
+  "push_back_press|demos/inputs/push-back-press-2053.json|30|300|720|input"
+  "push_back_rock|demos/inputs/push-back-rock-2053.json|30|750|720|input"
 )
 
 # The SPARTA_DUMP_CLIPS narrowing helpers (demo_catalog_selected,

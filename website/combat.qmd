@@ -228,6 +228,36 @@ A man who has fallen lies under the feet of the press rather than standing in it
 When he gets up under a comrade, the two step apart at walking pace rather than being thrown clear.
 Every soldier carries how hard he is being pressed, summed over every body and rock face against him, so a crush can be read man by man.
 
+::: {#fig-combat-push-back-press .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/push_back_press.jpg">
+  <source src="media/push_back_press.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+An enemy block charges a block of spearmen and drives it back onto a second block standing behind it.
+The men caught between them are pressed hard, and no two bodies pass into each other.
+:::
+
+::: {#fig-combat-push-back-rock .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/push_back_rock.jpg">
+  <source src="media/push_back_rock.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+A block of 140 spearmen opens its files outward at the foot of the hill.
+The men whose new places lie across the rock face are held against it, and no man's body passes into the rock or into another man's.
+:::
+
 ::: {#fig-combat-knockback .demo}
 
 ```{=html}
