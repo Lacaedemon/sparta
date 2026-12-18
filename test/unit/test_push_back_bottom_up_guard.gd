@@ -1,7 +1,7 @@
 extends GutTest
 ## Source guard for the push-back crowd model (scripts/PushBack*.gd): it moves men's bodies and
 ## never reassigns their places. A place trade that wrote swapped cells back into the unit's slot
-## table was committed once on #2078 and caught only by review (#2117); Ezra's rule since is that
+## table was committed once and caught only by review; Ezra's rule since is that
 ## a man in doubt follows his leader (PushBackFollow), with places never changing. So no push-back
 ## script writes a slot table, or a man's way to his place (Crowd.place), whether by assignment,
 ## compound assignment or a mutating call. The one place written is Crowd.add's, which builds the
