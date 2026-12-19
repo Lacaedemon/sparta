@@ -14,10 +14,10 @@ static func _contact_speeds(c: Crowd, pairs: PackedInt32Array, touch_sq: PackedF
 	var near_sq: float = (1.0 + 1e-4) * (1.0 + 1e-4)   # touching, give or take roundoff
 	# Enemies collide first. A blow one pair takes can set its man closing on another foe, so their
 	# passes run until none changes a speed, up to the solver's pass count (a convergence count, as
-	# for parting). Then comrades stop against each other, once, as they always have: a man struck
-	# from the front with a comrade at his back is stopped by him whichever pair the grid walk found
-	# first, and the man who struck him, still coming on, meets him again next tick, a body the
-	# heavier for the file behind him.
+	# for parting). Then comrades meet each other, once (PushBackPart._go_together): a man struck
+	# from the front with a comrade at his back meets him whichever pair the grid walk found first,
+	# and the man who struck him, still coming on, meets him again next tick, a body the heavier for
+	# the file behind him.
 	var touching := PackedByteArray()
 	touching.resize(pairs.size() / 2)
 	for q in range(pairs.size() / 2):
@@ -43,5 +43,5 @@ static func _contact_speeds(c: Crowd, pairs: PackedInt32Array, touch_sq: PackedF
 		var i: int = pairs[2 * q]
 		var j: int = pairs[2 * q + 1]
 		if touching[q] == 1 and c.team[i] == c.team[j]:
-			PushBackPart._stop_closing(c, i, j)
+			PushBackPart._go_together(c, i, j, before)
 	return walks

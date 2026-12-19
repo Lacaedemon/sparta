@@ -222,9 +222,10 @@ func test_a_runner_blocked_beyond_his_stopping_distance_stops_short() -> void:
 	assert_gt(seen["runner"].pos.x, 2.0 * TOUCH + gap, "and goes round him and on past")
 
 
-## A body stops against a body: a man driven into another (he does not stop short) is held off
-## him and loses the speed carrying him into him, keeping the speed along him; a man touching
-## nobody keeps the velocity his own step gave him.
+## A man driven into a standing comrade (he does not stop short) is held off him, and the blow, too
+## hard for the stander's grip on the ground, carries both on together along the line between them
+## at the speed their momentum gives them; each keeps his speed along the other's body, and a man
+## touching nobody keeps the velocity his own step gave him.
 func test_contact_trims_only_the_speed_into_the_body_and_only_of_men_touching() -> void:
 	var runner := Man.new(Vector2(0, 0), Vector2(60, 20), false)
 	runner.vel = Vector2(60, 20)
@@ -235,9 +236,35 @@ func test_contact_trims_only_the_speed_into_the_body_and_only_of_men_touching() 
 	_tick(men)
 	assert_gte(_closest(men), TOUCH - SLACK, "his body is held off the man's")
 	var n: Vector2 = (runner.pos - stander.pos).normalized()
-	assert_gte(runner.vel.dot(n), -1e-4, "he keeps no speed into the man")
-	assert_gt(runner.vel.length(), 10.0, "but keeps his speed along him")
+	var came: Vector2 = Vector2(60, 20)   # at his drive already, so his step leaves his speed as it was
+	var blow: float = -came.dot(n) * MASS / 2.0   # the momentum passing between two equal weights
+	assert_gt(blow, SoldierCombat.STATIC_FRICTION_THRESHOLD * MASS, "precondition: it beats his grip")
+	assert_almost_eq(runner.vel, came + n * blow / MASS, Vector2(1e-4, 1e-4),
+			"he loses the blow's momentum along the line between them, and nothing across it")
+	assert_almost_eq(stander.vel, -n * blow / MASS, Vector2(1e-4, 1e-4), "the man he ran into gains it")
 	assert_eq(free.vel, Vector2(59.5, 20), "a man touching nobody keeps his own step's velocity")
+
+
+## A blow too light for the stander's grip on the ground does not move him: the man who came into him
+## is stopped along the line between them and keeps only his speed along his body, and the stander is
+## still at rest long after, the man still leaning on him.
+func test_a_light_blow_does_not_move_a_man_with_his_feet_planted() -> void:
+	var runner := Man.new(Vector2(0, 0), Vector2(30, 0), false)
+	runner.vel = Vector2(30, 5)
+	var stander := Man.new(Vector2(TOUCH + 0.25, 0))
+	var men := [runner, stander]
+	assert_lt(30.0 * MASS / 2.0, SoldierCombat.STATIC_FRICTION_THRESHOLD * MASS,
+			"precondition: the blow is under his grip")
+	for t in range(TICKS):
+		_tick(men)
+		var n: Vector2 = (runner.pos - stander.pos).normalized()
+		if t == 0:
+			assert_gte(runner.vel.dot(n), -1e-4, "he keeps no speed into the man")
+			assert_gt(runner.vel.length(), 4.0, "but keeps his speed along him")
+		if stander.vel.length() > 1e-4:
+			fail_test("tick %d: the blow set him moving at %s" % [t, stander.vel])
+			return
+	assert_gte(_closest(men), TOUCH - SLACK, "nor does the man come into him")
 
 
 ## A man lying felled is under the press: a comrade walking over him neither stops short of him

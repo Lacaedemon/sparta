@@ -56,7 +56,7 @@ static func _collide(c: Crowd, i: int, j: int, left: PackedFloat32Array, before:
 	# A running man struck by an enemy is hurt and may be felled, and carried no faster than a blow
 	# drives a man (PushBackStruck).
 	if c.runs[pressed] == 1 and c.runs[j if pressed == i else i] == 0:
-		PushBackStruck._struck(c, pressed, j if pressed == i else i, i, n, vi, vj, mi, mj, together, own)
+		PushBackStruck._struck(c, pressed, j if pressed == i else i, i, n, vi, vj, mi, mj, together)
 		blow[q] = 1
 		return true
 	c.vel[i] += n * (together - vi)

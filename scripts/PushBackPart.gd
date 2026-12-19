@@ -63,12 +63,14 @@ static func _part(c: Crowd, i: int, j: int, delta: float, left: PackedFloat32Arr
 	c.compression[j] += big_j / delta
 
 
-## Neither of two touching comrades `i` and `j` of `c` keeps the speed that carries him into the
-## other beyond the speed the other draws away at: it only ever trims his own motion. But two men
-## both running from the enemy (Crowd.runs) jostle: neither is braced to stop the other, so the
-## shove that parts them carries the one struck on as much as it checks the one who struck him, and
-## the two go on along the line between them at the speed their momentum gives both.
-static func _stop_closing(c: Crowd, i: int, j: int) -> void:
+## Two touching comrades `i` and `j` of `c` who come together go on together along the line between
+## them, at the speed their momentum gives both. But a man who stands has his feet planted: a blow
+## that does not overcome his grip on the ground (SoldierCollision.overcomes_static_friction, the
+## rule a struck defender stands by) goes into it, and he stops the other. A man on the move has no
+## such hold, so two men running jostle, the one struck carried on as much as the other is checked.
+## `before` is each man's velocity as his own step left it. Neither gains energy by it: the speed
+## they share lies between the two they came with.
+static func _go_together(c: Crowd, i: int, j: int, before: PackedVector2Array) -> void:
 	if c.down[i] == 1 or c.down[j] == 1:
 		return
 	var gap: Vector2 = c.pos[i] - c.pos[j]
@@ -76,17 +78,17 @@ static func _stop_closing(c: Crowd, i: int, j: int) -> void:
 	if d <= SoldierPushBack.COINCIDENT or d > PushBackTouch.touch(c, i, j) * (1.0 + 1e-4):
 		return
 	var n: Vector2 = gap / d   # from j toward i
-	if c.runs[i] == 1 and c.runs[j] == 1:
-		var closing: float = (c.vel[j] - c.vel[i]).dot(n)
-		if closing > 0.0:
-			var mi: float = maxf(c.mass[i], 0.01)
-			var mj: float = maxf(c.mass[j], 0.01)
-			c.vel[i] += n * (closing * mj / (mi + mj))
-			c.vel[j] -= n * (closing * mi / (mi + mj))
-		return
-	var ci: float = -c.vel[i].dot(n) - maxf(0.0, -c.vel[j].dot(n))
-	if ci > 0.0:
-		c.vel[i] += n * ci
-	var cj: float = c.vel[j].dot(n) - maxf(0.0, c.vel[i].dot(n))
-	if cj > 0.0:
-		c.vel[j] -= n * cj
+	var vi: float = c.vel[i].dot(n)
+	var vj: float = c.vel[j].dot(n)
+	if vj <= vi:
+		return   # not closing
+	var mi: float = maxf(c.mass[i], 0.01)
+	var mj: float = maxf(c.mass[j], 0.01)
+	var together: float = (mi * vi + mj * vj) / (mi + mj)
+	var blow: float = (vj - vi) * mi * mj / (mi + mj)   # the momentum that passes between them
+	var struck: int = i if absf(vi) < absf(vj) else j   # the slower: the one who may have his feet set
+	if not SoldierCollision.overcomes_static_friction(blow, before[struck].length_squared(),
+			c.mass[struck], c.brace[struck]):
+		together = vi if struck == i else vj
+	c.vel[i] += n * (together - vi)
+	c.vel[j] += n * (together - vj)

@@ -9,10 +9,11 @@ const Crowd = preload("res://scripts/PushBackCrowd.gd")
 
 ## Running man `m` of `c` is struck by enemy `o`, `n` the unit line from `j` toward `i` of the pair
 ## (`m` and `o` are `i` and `j` in some order), `vi` and `vj` their speeds along `n` before the
-## blow, `mi` and `mj` their masses, `together` the speed along `n` the blow would carry the pair at,
-## and `own` his speed the way he is carried (`together`'s sign) as his own step left him.
+## blow, `mi` and `mj` their masses, `together` the speed along `n` the blow would carry the pair at.
 ## The blow carries him no faster than a blow drives a man (SoldierCombat.capped_knockback_velocity:
-## his own speed, or KNOCKBACK_SPEED_MAX when that is more). A hard blow
+## his own speed, or KNOCKBACK_SPEED_MAX when that is more). That caps his whole speed, his way
+## across the blow's line with his way along it: a runner struck tick after tick, the line turning as
+## he is driven, is turned by each blow but never ratcheted faster by the lot. A hard blow
 ## (SoldierCombat.is_hard_collision on their closing speed) hurts him by that capped change in speed
 ## (SoldierCombat.collision_damage), as ManContact hurts a man by his actual change in speed once its
 ## caps are laid on (SoldierEnemyContact.accumulate), and then fells him with
@@ -23,27 +24,25 @@ const Crowd = preload("res://scripts/PushBackCrowd.gd")
 ## struck and is not carried. The striker keeps the momentum the struck man did not take. The
 ## caller strikes a pair once a tick (PushBackCollide).
 static func _struck(c: Crowd, m: int, o: int, i: int, n: Vector2, vi: float, vj: float,
-		mi: float, mj: float, together: float, own: float) -> void:
+		mi: float, mj: float, together: float) -> void:
 	var vm: float = vi if m == i else vj
-	var vo: float = vj if m == i else vi
 	var mm: float = mi if m == i else mj
 	var mo: float = mj if m == i else mi
 	var closing: float = vj - vi
-	var cap: float = maxf(own, SoldierCombat.KNOCKBACK_SPEED_MAX)
-	var after: float = signf(together) * minf(absf(together), cap)
-	# ManContact neither hurts nor fells a man whose speed the blow left as it was.
-	if SoldierCombat.is_hard_collision(closing) and after != vm:
-		c.hurt[m] += SoldierCombat.collision_damage(n * (after - vm))
+	var was: Vector2 = c.vel[m]
+	var after: Vector2 = SoldierCombat.capped_knockback_velocity(was, n * (together - vm))
+	# ManContact neither hurts nor fells a man whose speed the blow left as it was (but for roundoff).
+	if SoldierCombat.is_hard_collision(closing) and not after.is_equal_approx(was):
+		c.hurt[m] += SoldierCombat.collision_damage(after - was)
 		c.struck_by[m] = c.group[o]
 		var impulse: float = closing * mm * mo / (mm + mo)
 		var moving: bool = c.own[m].length() > SoldierCombat.STATIC_FRICTION_VELOCITY_GATE
 		if Replay.rng.randf() < SoldierCombat.prone_chance(impulse, mm, c.brace[m], moving):
 			c.down[m] = 1
 			c.fell[m] = 1
-			after = vm
-	var vo_after: float = vo + mm * (vm - after) / mo
-	c.vel[m] += n * (after - vm)
-	c.vel[o] += n * (vo_after - vo)
+			after = was
+	c.vel[m] = after
+	c.vel[o] += n * ((was - after).dot(n) * mm / mo)
 
 
 ## Lay the blows of the settled crowd `c` on `bodies`, the units gather() read it from, in the same

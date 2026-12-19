@@ -149,6 +149,29 @@ func test_a_runner_faster_than_the_cap_is_carried_at_his_own_speed() -> void:
 	assert_eq(c.fell[0], 0, "so he stays on his feet")
 
 
+## A runner ridden on from behind is struck tick after tick, the line of the blow turning as he is
+## driven. Each blow turns him, but the lot of them never carry him faster than he ran: what caps a
+## blow is his whole speed, not the part of it along that blow's line.
+func test_blows_from_turning_lines_never_ratchet_a_runner_faster() -> void:
+	var run: float = 1.5 * SoldierCombat.KNOCKBACK_SPEED_MAX
+	var v := Vector2(-run, 0)
+	var fastest: float = 0.0
+	for t in range(120):
+		var c := _scene(BRACED, run)
+		c.vel[0] = v
+		c.own[0] = v
+		var from := Vector2.RIGHT.rotated((1.0 if t % 2 == 0 else -1.0) * PI / 3.0)
+		c.start[1] = from * TOUCH
+		c.pos[1] = from * TOUCH
+		c.vel[1] = -from * CHARGE
+		_speeds(c)
+		v = c.vel[0]
+		fastest = maxf(fastest, v.length())
+		if t == 0:
+			assert_gt(absf(v.y), 10.0, "precondition: a blow from his flank turns him")
+	assert_lte(fastest, run + 0.01, "he goes no faster than he ran")
+
+
 ## The horseman keeps the momentum the runner did not take: the pair's momentum along the blow is
 ## what it was, felled or standing.
 func test_the_striker_keeps_the_momentum_the_runner_did_not_take() -> void:
