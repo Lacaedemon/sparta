@@ -27,11 +27,14 @@ static func _ahead(c: Crowd, m: int, delta: float, grid: Grid, longest: float,
 	var speed: float = maxf(v_len, c.pace[m]) if is_finite(c.pace[m]) else v_len
 	var far: float = speed * delta + speed * speed / (2.0 * c.brake[m])
 	var p0: Vector2 = c.start[m]
-	# A body beside his way, as the grid stands it.
-	var band: float = 2.0 * PushBackTouch._widest(c, m) + longest
-	var end: Vector2 = p0 + u * (far + band)
-	var lo: Vector2 = p0.min(end) - Vector2(band, band)
-	var hi: Vector2 = p0.max(end) + Vector2(band, band)
+	# The box round every body the tests below could take: none behind him, none past `far` by more
+	# than touching, none further beside his way than twice touching; and each as the grid stands
+	# it, off where it began the tick by its own move (and a hundredth of a wu for roundoff).
+	var t_most: float = PushBackTouch._widest(c, m)
+	var end: Vector2 = p0 + u * (far + t_most)
+	var band := Vector2(absf(u.y), absf(u.x)) * (2.0 * t_most) + Vector2.ONE * (longest + 0.01)
+	var lo: Vector2 = p0.min(end) - band
+	var hi: Vector2 = p0.max(end) + band
 	# The crowd's and the grid's arrays, read into locals once for the cell walk below.
 	var head: PackedInt32Array = grid.head
 	var nxt: PackedInt32Array = grid.nxt
