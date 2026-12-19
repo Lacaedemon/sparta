@@ -247,7 +247,8 @@ When the files open, against when the men step into the intervals (`ExplicatioOp
   and 0.31 wu held on the right
   ([#1989](https://github.com/Lacaedemon/sparta/issues/1989)).
   These figures are measurements, not asserted values: the farthest the front stood ahead of the line it began on,
-  all taken 2026-12-01 by `test/unit/test_explicatio_opening.gd`'s `_walk` (seed 1967),
+  all taken 2026-12-01 by `test/unit/test_explicatio_opening.gd`'s `_walk` (seed 1967)
+  on a block drilling in close order, before blocks opened out to open order first (`CloseOrderDrill`),
   whose tests assert only that the file leaders stay within a fortieth of a rank pitch files first and the front within a quarter.
   So the front's run ahead in the alternate-rank drill moves from the file leaders to the column leaders and is not removed.
 
@@ -272,7 +273,7 @@ The order (`Battle.enqueue_file_double`, `Battle.enqueue_countermarch`) and the 
   Once every man stands on his place behind a man at rest, the drill begins from where the men stand.
   A man who falls while the block opens does not stop it:
   the drill then begins from where the men stand.
-  A march, a fight or another order cancels the drill along with the opening.
+  A march, a fight or another order, a change of formation included, cancels the drill along with the opening.
 
 - **`refuse in close order`**.
   The order is not accepted from close order.
