@@ -1,6 +1,6 @@
 class_name PushBackPart
 extends RefCounted
-## SoldierPushBack's parting: bodies do not overlap, and comrades stop closing.
+## SoldierPushBack's parting: bodies do not overlap.
 
 const Crowd = preload("res://scripts/PushBackCrowd.gd")
 
@@ -64,36 +64,3 @@ static func _part(c: Crowd, i: int, j: int, delta: float, left: PackedFloat32Arr
 		heat[j] = 1
 	c.compression[i] += big_j / delta
 	c.compression[j] += big_j / delta
-
-
-## Two touching comrades `i` and `j` of `c` who come together go on together along the line between
-## them, at the speed their momentum gives both. But a man who stands has his feet planted: a blow
-## that does not overcome his grip on the ground (SoldierCollision.overcomes_static_friction, the
-## rule a struck defender stands by) goes into it, and he stops the other. A man on the move has no
-## such hold, so two men running jostle, the one struck carried on as much as the other is checked;
-## nor does he set his feet against the comrade he dresses on (PushBackDress).
-## `before` is each man's velocity as his own step left it. Neither gains energy by it: the speed
-## they share lies between the two they came with.
-static func _go_together(c: Crowd, i: int, j: int, before: PackedVector2Array) -> void:
-	if c.down[i] == 1 or c.down[j] == 1:
-		return
-	var gap: Vector2 = c.pos[i] - c.pos[j]
-	var d: float = gap.length()
-	if d <= SoldierPushBack.COINCIDENT or d > PushBackTouch.touch(c, i, j) * (1.0 + 1e-4):
-		return
-	var n: Vector2 = gap / d   # from j toward i
-	var vi: float = c.vel[i].dot(n)
-	var vj: float = c.vel[j].dot(n)
-	if vj <= vi:
-		return   # not closing
-	var mi: float = maxf(c.mass[i], 0.01)
-	var mj: float = maxf(c.mass[j], 0.01)
-	var together: float = (mi * vi + mj * vj) / (mi + mj)
-	var blow: float = (vj - vi) * mi * mj / (mi + mj)   # the momentum that passes between them
-	var struck: int = i if absf(vi) < absf(vj) else j   # the slower: the one who may have his feet set
-	var other: int = j if struck == i else i
-	if c.dresses[struck] != other and not SoldierCollision.overcomes_static_friction(
-			blow, before[struck].length_squared(), c.mass[struck], c.brace[struck]):
-		together = vi if struck == i else vj
-	c.vel[i] += n * (together - vi)
-	c.vel[j] += n * (together - vj)

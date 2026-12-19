@@ -53,7 +53,7 @@ static func gather(bodies: Array[Unit]) -> Crowd:
 		var r: float = u.soldier_body_radius()
 		var grown: Array[Rect2] = field.grown_block_rects(r) if rock else ([] as Array[Rect2])
 		var g: int = c.add_group(same_unit_touch(u), grown, UnitTargeting.ground_of(u),
-				SoldierBodies.body_brake_accel_for(u))
+				SoldierBodies.body_brake_accel_for(u), u.move_speed * u.superphysical_speed_frac)
 		var mass: float = u.combat_profile()["mass"]
 		var strength: float = strength_of(u, mass)
 		var brake: float = u.pull_up_accel

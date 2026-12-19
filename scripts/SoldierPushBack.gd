@@ -37,7 +37,7 @@ extends RefCounted
 ## Contact changes the velocity only of men it touches, and along the line between them. A man
 ## standing with his feet planted stops a comrade who comes into him, unless the blow beats his grip
 ## on the ground; then, as when both are on the move, the two go on together as their weights say
-## (PushBackPart._go_together). Two enemies collide
+## (PushBackComrades._go_together). Two enemies collide
 ## (PushBackCollide._collide): their momentum carries them on together, as their masses say, and
 ## the man driven back pushes back with his legs; the blow presses on both (PushBackPart._part).
 ## The edge of his ground holds off speed blows would carry him off it with

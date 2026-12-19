@@ -21,8 +21,10 @@ const Crowd = preload("res://scripts/PushBackCrowd.gd")
 ## ManContact reckons it), drawn once from Replay.rng, the seeded stream ManContact draws its falls
 ## from. As in ManContact, the fall takes nothing off the hurt, and a blow that leaves his speed as
 ## it was neither hurts nor fells him. A felled man goes down where he is
-## struck and is not carried. The striker keeps the momentum the struck man did not take. The
-## caller strikes a pair once a tick (PushBackCollide).
+## struck and is not carried. The striker of a hard blow keeps the momentum the struck man did not
+## take. One who comes up against him with no hard blow is checked to the speed he runs at: his body
+## does not drive a running man along faster than his legs go (a guess; no source here tells of it).
+## The caller strikes a pair once a tick (PushBackCollide).
 static func _struck(c: Crowd, m: int, o: int, i: int, n: Vector2, vi: float, vj: float,
 		mi: float, mj: float, together: float) -> void:
 	var vm: float = vi if m == i else vj
@@ -32,7 +34,8 @@ static func _struck(c: Crowd, m: int, o: int, i: int, n: Vector2, vi: float, vj:
 	var was: Vector2 = c.vel[m]
 	var after: Vector2 = SoldierCombat.capped_knockback_velocity(was, n * (together - vm))
 	# ManContact neither hurts nor fells a man whose speed the blow left as it was (but for roundoff).
-	if SoldierCombat.is_hard_collision(closing) and not after.is_equal_approx(was):
+	var hard: bool = SoldierCombat.is_hard_collision(closing)
+	if hard and not after.is_equal_approx(was):
 		c.hurt[m] += SoldierCombat.collision_damage(after - was)
 		c.struck_by[m] = c.group[o]
 		var impulse: float = closing * mm * mo / (mm + mo)
@@ -42,7 +45,10 @@ static func _struck(c: Crowd, m: int, o: int, i: int, n: Vector2, vi: float, vj:
 			c.fell[m] = 1
 			after = was
 	c.vel[m] = after
-	c.vel[o] += n * ((was - after).dot(n) * mm / mo)
+	if hard:
+		c.vel[o] += n * ((was - after).dot(n) * mm / mo)
+	else:
+		c.vel[o] += n * (after - c.vel[o]).dot(n)
 
 
 ## Lay the blows of the settled crowd `c` on `bodies`, the units gather() read it from, in the same

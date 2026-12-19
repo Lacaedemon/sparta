@@ -15,19 +15,23 @@ var group_ground: Array[Rect2] = []
 ## Per group: how fast (wu/s^2) its men's own steps shed speed they are not driving at
 ## (SoldierBodies.body_brake_accel_for); INF for not given.
 var group_shed := PackedFloat32Array()
+## Per group: the fastest (wu/s) a man's own step takes him at (Unit.move_speed times
+## superphysical_speed_frac, the ceiling SoldierBodies.step lays on it); INF for not given.
+var group_legs := PackedFloat32Array()
 ## The pairs of groups whose men pass through each other (a relief pair: PushBackOrder._free_relief),
 ## keyed by Vector2i(lower group, higher group). Empty for none.
 var group_free := {}
 
 ## Add a unit's worth of contact rules; returns its group index. `ground` is the ground its men
 ## may be pushed about on; a rect with no area leaves them unbounded. `shed`, how fast its men's
-## steps shed speed (group_shed).
+## steps shed speed (group_shed); `legs`, how fast they take them at most (group_legs).
 func add_group(touch: float, grown: Array[Rect2], ground: Rect2 = Rect2(),
-		shed: float = INF) -> int:
+		shed: float = INF, legs: float = INF) -> int:
 	group_touch.append(touch)
 	group_grown.append(grown)
 	group_ground.append(ground)
 	group_shed.append(shed)
+	group_legs.append(legs)
 	return group_touch.size() - 1
 
 ## Whether men `i` and `j` pass through each other: their groups are a pair in group_free.
