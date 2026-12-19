@@ -46,6 +46,23 @@ func test_the_free_men_of_a_block_held_back_do_not_run_on_past_their_places() ->
 	assert_lt(lead, u.soldier_body_radius(), "they keep to their places, within half a man")
 
 
+## Men behind their places because the grid swung off them, as a turn onto the march does: they are
+## walking up to them, and nothing holds them.
+func test_men_only_coming_up_to_their_places_take_nothing_off_the_march() -> void:
+	const BEHIND := 40.0
+	const TICKS := 60
+	var u := _marching_unit()
+	for i in range(u.soldiers):
+		u._sim_soldier_pos[i] -= Vector2.DOWN * BEHIND
+		u._sim_body_vel[i] = Vector2.DOWN * SPEED
+	var from: Vector2 = u._sim_soldier_pos[0]
+	var lead: float = _lead_after(u, 0, TICKS)
+	var walked: float = (u._sim_soldier_pos[0] - from).dot(Vector2.DOWN)
+	gut.p("men %.0f behind: walked %.1f in %d ticks, lead %.2f, block at %s"
+			% [BEHIND, walked, TICKS, lead, u.position])
+	assert_gt(walked, SPEED * TICKS * DT, "they make the whole march and gain on their places")
+
+
 func test_a_block_nobody_holds_marches_as_ordered() -> void:
 	var u := _marching_unit()
 	var lead: float = _lead_after(u, 0, 600)

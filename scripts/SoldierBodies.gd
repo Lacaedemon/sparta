@@ -490,14 +490,7 @@ static func step(unit: Unit, delta: float) -> void:
 			if unit._body_march_orderly else 0.0
 	var share_pitch: float = unit.file_pitch_wu()
 	unit._body_march_ff_prev = march_vel
-	# The march his men carry is the one the block made: where men held up kept its centre back last
-	# tick (couple), the rest carry that much less, down to a stand. Carrying the whole march, they
-	# went on past their places until the pull of those evened it out, some hundred wu ahead.
-	var made_vel: Vector2 = march_vel
-	var march_speed: float = march_vel.length()
-	if march_speed > 0.0:
-		var kept_back: float = unit._body_follow_vel.dot(march_vel) / march_speed
-		made_vel = march_vel * (clampf(march_speed + kept_back, 0.0, march_speed) / march_speed)
+	var made_vel: Vector2 = _made_march(unit, march_vel, target_slots, delta)
 	# A block whose slot grid is turning after a small heading correction turns its grid about
 	# the anchor at this rate (rad/s; Unit._advance_grid_lag): each unengaged slot also moves at
 	# turn_rate x its offset from the anchor, and that is fed forward with the march.
@@ -1655,6 +1648,28 @@ static func couple(unit: Unit, delta: float) -> void:
 		var inv: float = 1.0 / float(count)
 		drift = (body_centroid - slot_centroid) * inv
 	_follow(unit, drift, delta)
+
+
+## The march `unit`'s free men carry: `march_vel` less what its men held up took off it last tick,
+## down to a stand. couple() draws the block's centre back by its men's mean drift; carrying the
+## whole march, the free men went on past their places until the pull of those evened it out, some
+## hundred wu ahead. A man is held up who is pressed or who stood still, as last tick left him: one
+## walking, however far behind his place in `slots` (a turning grid swings places off their men),
+## is coming up by himself, and slows nobody.
+static func _made_march(unit: Unit, march_vel: Vector2, slots: PackedVector2Array,
+		delta: float) -> Vector2:
+	var n: int = mini(unit._sim_soldier_pos.size(), slots.size())
+	var speed: float = march_vel.length()
+	if speed <= 0.0 or n == 0:
+		return march_vel
+	var pressed: PackedFloat32Array = unit._sim_compression
+	var along: Vector2 = march_vel / speed
+	var drift: float = 0.0
+	for i in range(n):
+		if (i < pressed.size() and pressed[i] > 0.0) or unit._sim_body_vel[i].length() <= REST_SPEED:
+			# `slots` have taken this tick's step of the march already; the men have not.
+			drift += (unit._sim_soldier_pos[i] - slots[i]).dot(along) + speed * delta
+	return along * clampf(speed + Unit.FOLLOW_RATE * drift / float(n), 0.0, speed)
 
 
 ## Slide `unit`'s `position` a FOLLOW_RATE * `delta` share of `drift` (its bodies' offset off their
