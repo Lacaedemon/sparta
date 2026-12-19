@@ -194,6 +194,7 @@ static func seed(unit: Unit) -> void:
 static func step(unit: Unit, delta: float) -> void:
 	WalkersGoIn.step(unit)
 	FileFollowsOn.step(unit, delta)
+	NeighboursTrade.step(unit, delta)
 	var slots: PackedVector2Array = unit.soldier_world_slots(unit.soldiers)
 	# Hand this tick's slots to couple() (see Unit._step_slots_for_couple's own doc) so it
 	# doesn't redo the identical computation moments later in the same tick.

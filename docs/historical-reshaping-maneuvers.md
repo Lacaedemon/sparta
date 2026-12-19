@@ -280,6 +280,16 @@ The order (`Battle.enqueue_file_double`, `Battle.enqueue_countermarch`) and the 
   The toast says why: the drill is done in open order, and the block stands closer.
   The block keeps its width, order and facing.
 
+A form-up that deals a block onto another number of files re-forms it where it stands, in whatever order of spacing it has, before it marches.
+The men do not open out for it first, as they do for the doublings above.
+While it re-forms, two men in each other's way trade places (`NeighboursTrade`).
+In normal order the gap between two men in their places is only one body wide, and at locked shields there is none.
+The men who come in first along a rank therefore shut it to the men behind them, some of whom have to go further in.
+A man whose way to his place is shut by a comrade beside him takes that comrade's place, file and rank, and the comrade takes his.
+They trade only when it brings the two of them, taken together, nearer their places.
+So some men end the re-form in another file or rank than they were dealt.
+No source we hold says what men do in that case, so this is the sim's own reading.
+
 With the hold off, a block re-squares its files as it marches (`FileFollowsOn`).
 A man held up there can find that the men behind him have gone on past, with the file closed up between him and his place.
 He then trades ranks with the man of his file in front of him and follows on behind, a man at a time.

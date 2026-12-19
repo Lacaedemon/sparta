@@ -1286,6 +1286,10 @@ No source says what a commander does with a closer block, so this is the game's 
 Press <kbd>Alt+Shift+N</kbd> to choose the other one, which refuses the drill and says why.
 Each press steps between the two, and a message names the choice.
 
+A right-drag that gives a block another number of files re-forms it where it stands, in any order, while **Reform before move** is on.
+Two men in each other's way trade places, so some men end up in another file than they set out for.
+No source says how men sort this out, so it is the game's own reading.
+
 **Undoing an explicatio.**
 Press <kbd>N</kbd> on a block whose files an explicatio dealt, and the duplicatio undoes it.
 As Asclepiodotus has it (Tactics 10.20), "the men who have changed their position" go back "to their original stations".
