@@ -12,11 +12,13 @@ const ARRIVED: float = 5.0
 
 
 ## Whether `u`, marching to `mark`, has come as far as its men can: one of them at least stands on
-## his place there, and every man has stopped (ExplicatioSettled.stopped): at rest, or no nearer his
-## place than on the last tick with a body pressing him or on his place already, where he only moves
-## with the grid. A block halted short of its mark has no man on his place there, so it still makes
-## for it and goes on when its way clears. Nor is one whose men have yet to step off arrived
-## (Unit._stepped_off): standing still, they say nothing of what holds them.
+## his place there, one at least is held short of his, and every man has stopped
+## (ExplicatioSettled.stopped): at rest, or no nearer his place than on the last tick with a body
+## pressing him or on his place already, where he only moves with the grid. With every man on his
+## place nothing holds the block's centre off the mark, and that ends the march (Unit._think). A
+## block halted short of its mark has no man on his place there, so it still makes for it and goes on
+## when its way clears. Nor is one whose men have yet to step off arrived (Unit._stepped_off):
+## standing still, they say nothing of what holds them.
 static func arrived(u: Unit, mark: Vector2) -> bool:
 	var n: int = u.soldiers
 	var seen_at: PackedVector2Array = u._pos_at_step
@@ -39,10 +41,12 @@ static func arrived(u: Unit, mark: Vector2) -> bool:
 	var held := PackedByteArray()
 	held.resize(n)
 	var there: bool = false
+	var short: bool = false
 	for i in range(n):
 		places[i] += mark - u.position
 		var on: bool = u._sim_soldier_pos[i].distance_to(places[i]) <= ARRIVED
 		there = there or on
+		short = short or not on
 		held[i] = 1 if on or u._sim_compression[i] > 0.0 else 0
-	return there and not ExplicatioSettled.stopped(u._sim_soldier_pos, places, seen_at, at_rest, held,
+	return there and short and not ExplicatioSettled.stopped(u._sim_soldier_pos, places, seen_at, at_rest, held,
 			still).has(0)

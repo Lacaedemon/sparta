@@ -181,7 +181,7 @@ verified before the next phase builds on it.
    - **Arriving where others stand.**
      Solid bodies can keep some men off their places at a march's mark, and `couple` then keeps the block's centre off it too.
      So a march also ends when the block has come as far as its men can (`MarchHeld`):
-     one man at least stands on his place at the mark, and every man has stopped.
+     one man at least stands on his place at the mark, one at least is held short of his, and every man has stopped.
      With the order over the centre no longer presses on, and `couple` settles the grid back
      to where the held men stand on their places, so they stop leaning on the bodies that held them.
      A block none of whose men has reached his place keeps its order.

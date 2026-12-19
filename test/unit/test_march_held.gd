@@ -108,7 +108,7 @@ func _standing() -> Unit:
 
 func test_the_march_is_over_when_some_have_arrived_and_the_rest_have_stopped() -> void:
 	var u: Unit = _standing()
-	assert_true(MarchHeld.arrived(u, u.position), "every man on his place")
+	assert_false(MarchHeld.arrived(u, u.position), "nobody held back: the block's centre ends it")
 	assert_false(MarchHeld.arrived(u, u.position + FAR), "halted short, nobody on his place")
 	u._sim_soldier_pos[0] += Vector2(0, 30)
 	u._pos_at_step[0] = u._sim_soldier_pos[0]
