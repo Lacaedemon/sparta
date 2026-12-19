@@ -2448,8 +2448,8 @@ impact, while the unbraced line visibly presses forward into the melee.
 A cycle-charge caracole: the horse lands its impact, peels back to a trot,
 brakes onto the standoff, wheels about, and trots in for another run.
 Opening melee is per-soldier, so the first blow no longer deletes a 70-man
-line; the loop still peels and returns. The same loop keeps after a target
-that actually breaks and flees.
+line; the loop still peels and returns.
+The target here never breaks: it follows the horse, and the clip ends before a second strike lands.
 :::
 
 ::: {#fig-chase-canter .demo}
