@@ -1848,7 +1848,8 @@ keeps the line aligned, so you can nudge a unit a few paces to close a gap or
 overlap an enemy flank without ever presenting your own flank in the process.
 
 The cut-off is roughly a unit's own width: a move that heads forward, wider than
-that or not, turns and marches normally. A **wider lateral shift** is a different
+that or not, marches normally, and turns first unless it is a short one
+(see [the centre pivot](#the-centre-pivot)). A **wider lateral shift** is a different
 maneuver again --- see the lateral pivot below --- rather than a plain centre
 pivot. So to reposition laterally in good order, make the adjustment small --- a
 short step keeps the line intact, a long one commits the unit to a pivot and a
@@ -1974,6 +1975,12 @@ Only a block that is much deeper than its own file spacing pays a noticeable
 pacing cost during this pivot.
 The ramp is continuous, so an ordinary line keeps near-full jog pace through the
 turn and a stock cavalry block pays the most.
+
+A unit sent no further than the ground it already stands on does not turn at all.
+It keeps its front and steps across to the new place as it faces, slantwise if need be.
+The same holds for the end of any march.
+Once its mark lies on the ground it stands on, a unit jostled off its line by its neighbours steps back to its mark.
+It does not wheel round after it.
 
 A levy, or any unit ordered to run, skips the pivot:
 its heading turns straight onto its path.

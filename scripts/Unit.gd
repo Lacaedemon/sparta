@@ -4665,7 +4665,16 @@ func _move_to(point: Vector2, delta: float, orderly: bool = false, formed_turn: 
 	# geometric artifact of the calculation, not a physical effect, so freezing the STEERING
 	# direction (not the actual movement step below, which stays smooth and self-correcting)
 	# once `to` is this small is the right fix rather than a "no top-down gimmicks" violation.
-	var steer_dir: Vector2 = dir if to.length_squared() >= BEARING_STEER_FREEZE_RADIUS * BEARING_STEER_FREEZE_RADIUS else facing
+	#
+	# An ordered march freezes it sooner, once the point it makes for lies on the ground the block
+	# itself stands on (_on_own_ground). Bodies in the way push a block's centre off the line it
+	# marches (SoldierBodies.couple), by tens of wu, and the bearing from the pushed centre swings
+	# round the mark. A block turning after it sweeps its flanks over the ground about the mark,
+	# which carries its men into whoever stands there and its centre further off. So close in it
+	# keeps its front and steps to the mark as it faces, as a side-step does.
+	var close: bool = to.length_squared() < BEARING_STEER_FREEZE_RADIUS * BEARING_STEER_FREEZE_RADIUS \
+			or (orderly and _on_own_ground(to, extents))
+	var steer_dir: Vector2 = facing if close else dir
 	var maneuvering: bool = ordered_facing != Vector2.ZERO
 	# Pace: a maneuver or walk-advance holds walk speed throughout. AUTO otherwise
 	# walks by default, jogs under missile fire, and sprints at full speed once
@@ -6027,6 +6036,16 @@ func _formation_local_half_extents() -> Vector2:
 	return Vector2(hw, hd)
 
 
+## Whether the point `offset` from this block's centre lies on the ground its own men's places
+## cover as it stands: within its half-extents (`extents`, read here when not given) along its grid.
+func _on_own_ground(offset: Vector2, extents: Vector2 = UNKNOWN_EXTENTS) -> bool:
+	var half: Vector2 = extents
+	if half.x < 0.0:
+		half = _far_tier_half_extents() if tier == FormationTier.FAR else _formation_local_half_extents()
+	var across: Vector2 = facing.rotated(PI * 0.5 + _formation_angle)
+	return absf(offset.dot(across)) <= half.x and absf(offset.cross(across)) <= half.y
+
+
 ## The destination a move order toward `dest` should actually be given: `dest` itself
 ## when this formation's footprint there is clear of impassable terrain and lies wholly
 ## on the field (field_bounds, or retreat_bounds while routing), otherwise the clear
@@ -6102,8 +6121,8 @@ func _report_order_outcome(requested: Vector2, granted: Vector2) -> void:
 ## facing or an undisciplined/hasty bearing that far off the current facing returns the
 ## current facing. The bearing is the straight line to `dest`; a routed path may bend on
 ## the way, and the march facing follows the route, so the grid can arrive turned by a
-## detour's last leg. These are the known approximations. A move that goes nowhere keeps
-## the current facing.
+## detour's last leg. These are the known approximations. A move that ends on the ground the
+## block stands on (_on_own_ground, as _move_to reads it) keeps the current facing.
 func _order_held_facing(dest: Vector2) -> Vector2:
 	var current: Vector2 = facing.normalized() if facing != Vector2.ZERO else Vector2.DOWN
 	var target: Vector2
@@ -6114,7 +6133,7 @@ func _order_held_facing(dest: Vector2) -> Vector2:
 		target = deploy_facing.normalized()
 	else:
 		var travel: Vector2 = dest - position
-		if travel.length_squared() <= 0.0001:   # tuned in wu, solver epsilon
+		if _on_own_ground(travel):
 			return current
 		target = travel.normalized()
 		snaps = not disciplined or _is_move_order_in_haste()

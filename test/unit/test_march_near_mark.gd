@@ -1,0 +1,82 @@
+extends GutTest
+## A block whose mark lies on the ground it stands on (Unit._on_own_ground) keeps its front and steps
+## to the mark as it faces. It does not turn after the bearing to it, so bodies that push its centre
+## off its line do not send it wheeling round its mark.
+
+const DELTA := 1.0 / 60.0
+
+var _battle: Node = null
+
+
+func after_each() -> void:
+	Replay.forced_seed = -1
+	if is_instance_valid(_battle):
+		_battle.free()
+	_battle = null
+	await get_tree().physics_frame
+
+
+## The units of the default parade line, by uid.
+func _parade_line() -> Array[Unit]:
+	Replay.forced_seed = 12345
+	_battle = load("res://scenes/Battle.tscn").instantiate()
+	_battle.drill_mode = true
+	add_child(_battle)
+	for _i in range(8):
+		await get_tree().physics_frame
+	var out: Array[Unit] = []
+	for child in _battle._units.get_children():
+		if child is Unit:
+			out.append(child)
+	out.sort_custom(func(a: Unit, b: Unit) -> bool: return a.uid < b.uid)
+	return out
+
+
+func test_a_block_shifted_close_by_its_neighbour_keeps_its_front_and_arrives() -> void:
+	const TICKS := 600
+	var units: Array[Unit] = await _parade_line()
+	var u: Unit = units[3]
+	var front: Vector2 = u.facing
+	var dest: Vector2 = u.position + Vector2(29, 51)
+	assert_true(u._on_own_ground(dest - u.position), "precondition: a mark on its own ground")
+	_battle.enqueue_order([u.uid], dest, -1)
+	var took: int = TICKS
+	for t in range(TICKS):
+		await get_tree().physics_frame
+		if u.current_order == null and not u.has_move_target:
+			took = t
+			break
+	gut.p("shifted: took %d, at %s of %s, facing %s from %s" % [took, u.position, dest, u.facing, front])
+	assert_lt(took, TICKS, "its order ended")
+	assert_lt(u.position.distance_to(dest), u.soldier_body_radius(), "at its mark")
+	assert_almost_eq(u.facing.angle_to(front), 0.0, 0.001, "its front as it was")
+
+
+func test_an_ordered_block_turns_to_a_mark_only_off_its_own_ground() -> void:
+	for off_it in [false, true]:
+		var u := Unit.new()
+		add_child_autofree(u)
+		u.position = Vector2.ZERO
+		u.facing = Vector2.DOWN
+		var half: Vector2 = u._formation_local_half_extents()
+		u._move_to(Vector2(half.x * 0.5, half.y + (10.0 if off_it else -10.0)), DELTA, true)
+		if off_it:
+			assert_ne(u.facing, Vector2.DOWN, "off it, the block turns to its march")
+		else:
+			assert_almost_eq(u.facing.angle_to(Vector2.DOWN), 0.0, 0.0001, "on it, it keeps its front")
+		assert_gt(u.position.length(), 0.0, "and it marches either way")
+
+
+func test_a_blocks_own_ground_turns_with_its_grid() -> void:
+	var u := Unit.new()
+	add_child_autofree(u)
+	u.facing = Vector2.DOWN
+	var half: Vector2 = u._formation_local_half_extents()
+	assert_gt(half.x, half.y + 10.0, "precondition: wider than deep")
+	var wide := Vector2(half.x - 1.0, 0)
+	assert_true(u._on_own_ground(wide), "out to its flank")
+	assert_false(u._on_own_ground(wide.rotated(PI * 0.5)), "not as far ahead")
+	u.facing = Vector2.RIGHT
+	assert_true(u._on_own_ground(wide.rotated(PI * 0.5)), "its flank lies there once it faces east")
+	u._formation_angle = PI * 0.5
+	assert_true(u._on_own_ground(wide), "and back with its grid folded a quarter turn")
