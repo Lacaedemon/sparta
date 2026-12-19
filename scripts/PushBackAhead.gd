@@ -15,8 +15,8 @@ const Grid = preload("res://scripts/PushBackGrid.gd")
 ## where he stood when it was built, within `longest` (the longest own move of any man) of where he
 ## began the tick. Notes in `beside[m]` the nearest comrade, out as far, coming the other way (his
 ## own step against `m`'s heading) down a lane next to his own: not in his way, but within a body's
-## width of it, so that closing sideways would take `m` into that comrade's lane (_keep_beside); -1
-## if none.
+## width of it, so that closing sideways would take `m` into that comrade's lane
+## (PushBackBeside._keep_beside); -1 if none.
 static func _ahead(c: Crowd, m: int, delta: float, grid: Grid, longest: float,
 		beside: PackedInt32Array) -> int:
 	beside[m] = -1

@@ -17,8 +17,8 @@ const Grid = preload("res://scripts/PushBackGrid.gd")
 ## at his place (no step of his own) is never in anyone's way, so holds. When both head for each other, the one farther from his own place steps
 ## aside, and if he has no room on either side, the other does. When neither heads for the other,
 ## both hold. Stepping aside (_sidestep) is read afresh each tick, so he keeps stepping aside
-## until he is out of the other's lane; _keep_beside then stops him closing back in until they
-## are past, and he goes on. One exception to going round: a walker stopped short of a man of his
+## until he is out of the other's lane; PushBackBeside._keep_beside then stops him closing back in
+## until they are past, and he goes on. One exception to going round: a walker stopped short of a man of his
 ## own file who stands between him and his place waits on him (_keeps_behind), and that man does
 ## not step aside for him either, so the file keeps its order. And a man whose own place lies under
 ## the body of a man of another unit (PushBackFollow._place_taken) has no side to go round to: a
