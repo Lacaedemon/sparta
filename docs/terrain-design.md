@@ -1,67 +1,72 @@
 # Design note: traversable terrain with gameplay effects
 
-The plan for ground that men can cross and that changes how they move, keep order
-and fight. Tracked by [#1723](https://github.com/Lacaedemon/sparta/issues/1723)
-(umbrella) and its sub-issues
+The plan for ground that men can cross and that changes how they move, keep order and fight.
+It is tracked by [#1723](https://github.com/Lacaedemon/sparta/issues/1723) (umbrella)
+and its sub-issues
 [#2129](https://github.com/Lacaedemon/sparta/issues/2129)-[#2135](https://github.com/Lacaedemon/sparta/issues/2135).
 Elevation rendering and the heightfield sampler are
-[#951](https://github.com/Lacaedemon/sparta/issues/951); battle maps are
-[#386](https://github.com/Lacaedemon/sparta/issues/386).
+[#951](https://github.com/Lacaedemon/sparta/issues/951);
+battle maps are [#386](https://github.com/Lacaedemon/sparta/issues/386).
 
-The core idea: **ground is a property of the spot a man stands on, read by that
-man.** Speed, effort, footing in a shove, gaps in the line and sight all come from
-each man's own body, load and ground, never from a per-unit-type table or a
-formation-level modifier.
+The core idea: **ground is a property of the spot a man stands on, read by that man.**
+Speed, effort, footing in a shove, gaps in the line and sight all come from
+each man's own body, load and ground,
+never from a per-unit-type table or a formation-level modifier.
 
 ## What the game has today
 
 - Map patches are axis-aligned rectangles with `kind` = `block` (impassable rock)
   or `slow` (a speed scale), plus `sight` = `clear` / `screen` / `block`
   ([`BattleMap.gd`](../scripts/BattleMap.gd)).
-- `PathField.speed_at()` returns the last-registered slow rect's scale; A* never
-  routes around slow zones ([`PathField.gd`](../scripts/PathField.gd)).
-- A formed regiment reads that scale once at `Unit.position`, so all its men slow
-  together. Fleeing and pursuing men already read it at their own feet
+- `PathField.speed_at()` returns the last-registered slow rect's scale;
+  A* never routes around slow zones ([`PathField.gd`](../scripts/PathField.gd)).
+- A formed regiment reads that scale once at `Unit.position`, so all its men slow together.
+  Fleeing and pursuing men already read it at their own feet
   (`SoldierFlightStep`, `SoldierPursuitStep`).
 - Stamina is per regiment, by gait band ([`StaminaFlow.gd`](../scripts/StaminaFlow.gd));
   ground does not touch it.
-- Footing already exists in combat: each man is friction-anchored, with a
-  static-friction threshold scaled by his mass
+- Footing already exists in combat: each man is friction-anchored,
+  with a static-friction threshold scaled by his mass
   ([`combat-model.md`](combat-model.md), "friction-anchored pivot").
 - No elevation in the sim yet.
 
 ## Design rules
 
-1. **One ground record per spot.** `ground_at(pos)` returns physical quantities
-   only: terrain cost factor, foot friction, obstacle layout, water depth, and
-   (after #951) height and grade. No ground type knows about unit types.
-2. **Speed and effort come from the man's own body.** The
-   [Pandolf equation](https://en.wikipedia.org/wiki/Pandolf_equation) multiplies
-   walking cost by a terrain factor (blacktop 1.0, dirt road 1.1, light brush 1.2,
-   heavy brush 1.5, swampy bog 1.8, loose sand 2.1; factors from Soule and Goldman
-   1972, [review](https://jhp-ojs-tamucc.tdl.org/jhp/article/view/67)), and cost
-   scales with body mass plus load. A hoplite in panoply therefore slows more in
-   bog than a psilos with no table saying so. Slope cost follows
-   [Minetti et al. 2002](https://iris.unibs.it/handle/11379/540545): walking is
-   cheapest near a 10% downhill grade and costs about ten times level ground at
-   +45%.
+1. **One ground record per spot.**
+   `ground_at(pos)` returns physical quantities only:
+   terrain cost factor, foot friction, obstacle layout, water depth,
+   and (after #951) height and grade.
+   No ground type knows about unit types.
+2. **Speed and effort come from the man's own body.**
+   The [Pandolf equation](https://en.wikipedia.org/wiki/Pandolf_equation)
+   multiplies walking cost by a terrain factor
+   (blacktop 1.0, dirt road 1.1, light brush 1.2, heavy brush 1.5, swampy bog 1.8, loose sand 2.1;
+   factors from Soule and Goldman 1972, [review](https://jhp-ojs-tamucc.tdl.org/jhp/article/view/67)),
+   and cost scales with body mass plus load.
+   A hoplite in panoply therefore slows more in bog than a psilos with no table saying so.
+   Slope cost follows [Minetti et al. 2002](https://iris.unibs.it/handle/11379/540545):
+   walking is cheapest near a 10% downhill grade
+   and costs about ten times level ground at +45%.
 3. **A man walks at the pace he can sustain and pays in his own stamina.**
    Stamina moves from per-regiment gait bands to per-man energy spent.
-4. **Disorder is never a number.** Each man dresses on his file leader and
-   neighbours. Where ground under some men is slower, or a trunk or boulder stands
-   in a man's way, gaps and bends open on their own. Leaders then choose: press on,
-   halt and redress, or switch to a drill suited to the ground.
-5. **Footing feeds combat through the existing friction anchor.** The most a man
-   can push or resist is bounded by his foot friction times his weight. Mud and
-   marsh lower friction; a slope adds his weight's downhill share to a push. No
-   "higher ground" bonus table.
-6. **Missiles and sight follow geometry.** A throw from higher ground travels
-   further because the flight is longer; a man on a crest sees over the men below;
-   woods screen as they do now.
-7. **Project rules hold:** no snapping, anchoring or slot targets; values authored
-   in metres per [`units-convention.md`](units-convention.md); every coefficient
-   lives in a ground-type data file, caller-configurable; ground lookups are pure
-   functions of position, and an all-open flat map replays bit-identical.
+4. **Disorder is never a number.**
+   Each man dresses on his file leader and neighbours.
+   Where ground under some men is slower, or a trunk or boulder stands in a man's way,
+   gaps and bends open on their own.
+   Leaders then choose: press on, halt and redress, or switch to a drill suited to the ground.
+5. **Footing feeds combat through the existing friction anchor.**
+   The most a man can push or resist is bounded by his foot friction times his weight.
+   Mud and marsh lower friction;
+   a slope adds his weight's downhill share to a push.
+   There is no "higher ground" bonus table.
+6. **Missiles and sight follow geometry.**
+   A throw from higher ground travels further because the flight is longer;
+   a man on a crest sees over the men below; woods screen as they do now.
+7. **Project rules hold:** no snapping, anchoring or slot targets;
+   values authored in metres per [`units-convention.md`](units-convention.md);
+   every coefficient lives in a ground-type data file, caller-configurable;
+   ground lookups are pure functions of position,
+   and an all-open flat map replays bit-identical.
 
 ## Terrain types
 
@@ -101,10 +106,10 @@ and Dio's wild-forest Teutoburg may be literary colour
 
 ## How other open-source games model terrain
 
-See the terrain section of [`related-games.md`](related-games.md). In short:
-borrow 0 A.D.'s and Spring's idea of testing physical slope and water depth
-against limits, moved onto each man; avoid the per-unit-type terrain tables of
-OpenRA, Wesnoth and Total War mods.
+See the terrain section of [`related-games.md`](related-games.md).
+In short: borrow 0 A.D.'s and Spring's idea of testing physical slope and water depth
+against limits, moved onto each man;
+avoid the per-unit-type terrain tables of OpenRA, Wesnoth and Total War mods.
 
 ## Build order
 
@@ -127,6 +132,6 @@ OpenRA, Wesnoth and Total War mods.
 
 - No measured terrain factor yet for stony ground or a woods floor.
 - Texts to check against full translations before the matching step ships:
-  Vegetius 3.13 on choosing ground, Thucydides 4.96 on Delium's ravines, and
-  Arrian 1.13-16 on the Granicus. Some citations above rest on search excerpts and
-  secondary pages.
+  Vegetius 3.13 on choosing ground, Thucydides 4.96 on Delium's ravines,
+  and Arrian 1.13-16 on the Granicus.
+  Some citations above rest on search excerpts and secondary pages.
