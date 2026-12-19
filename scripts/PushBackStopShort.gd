@@ -55,7 +55,7 @@ static func _stop_short(c: Crowd, pairs: PackedInt32Array, delta: float, grid: G
 		if beside[m] >= 0:
 			near.append(m)
 			near.append(beside[m])
-	PushBackWedge._keep_beside(c, near, want)
+	PushBackBeside._keep_beside(c, near, want)
 	var doubt: PackedByteArray = PushBackGiveWay._give_way(c, pairs, cut, want, delta, grid, look,
 			ahead)
 	PushBackFollow._follow(c, pairs, cut, delta, doubt)
