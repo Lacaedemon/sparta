@@ -489,6 +489,14 @@ static func step(unit: Unit, delta: float) -> void:
 			if unit._body_march_orderly else 0.0
 	var share_pitch: float = unit.file_pitch_wu()
 	unit._body_march_ff_prev = march_vel
+	# The march his men carry is the one the block made: where men held up kept its centre back last
+	# tick (couple), the rest carry that much less, down to a stand. Carrying the whole march, they
+	# went on past their places until the pull of those evened it out, some hundred wu ahead.
+	var made_vel: Vector2 = march_vel
+	var march_speed: float = march_vel.length()
+	if march_speed > 0.0:
+		var kept_back: float = unit._body_follow_vel.dot(march_vel) / march_speed
+		made_vel = march_vel * (clampf(march_speed + kept_back, 0.0, march_speed) / march_speed)
 	# A block whose slot grid is turning after a small heading correction turns its grid about
 	# the anchor at this rate (rad/s; Unit._advance_grid_lag): each unengaged slot also moves at
 	# turn_rate x its offset from the anchor, and that is fed forward with the march.
@@ -525,7 +533,7 @@ static func step(unit: Unit, delta: float) -> void:
 		# steering pass this tick (it clears all steer first), so this reduces to the plain
 		# march for the uncrowded bulk.
 		var feed_forward: Vector2 = unit._sim_steer[i] if is_engaged[i] == 1 \
-				else march_vel + unit._sim_steer[i]
+				else made_vel + unit._sim_steer[i]
 		# A following man steers on his place beside or behind the man he follows, which the
 		# arrival term closes on; he carries no march feed-forward of the block's.
 		var leader: int = unit.follow_leader(i)
