@@ -1909,6 +1909,8 @@ var _body_march_ff_prev: Vector2 = Vector2.ZERO
 # not, so there it stays false, and _apply_moving_reshape_penalty only shortens the velocity
 # already there. The snapshot carries it beside that velocity.
 var _body_march_orderly: bool = false
+# Whether any man has moved off since this block was given the march order it is on (MarchHeld).
+var _stepped_off: bool = false
 # How far this unit's soldier bodies' arrival target has gone from the standing one toward
 # the marching one, 0 to 1 (SoldierBodies.advance_march_target_frac, which ramps it up by
 # time while the block marches and drops it to 0 once the march has stood still for longer
@@ -1986,8 +1988,9 @@ var _sim_chase_seen: PackedVector2Array = PackedVector2Array()
 # runner left, SoldierPursuitStep.come_back clears it once he stands in his place), index-aligned
 # with the bodies. Empty while none rides back; SoldierMelee.reap trims a dead man's entry.
 var _sim_riding_back: PackedByteArray = PackedByteArray()
-# Where the men stood when this tick's bodies step began (BodyStep.begin); read through
-# seen_bodies only while the step runs.
+# Where the men stood when the last bodies step began (BodyStep.begin); read through seen_bodies
+# while the step runs, and by the block itself on the next tick, as where each man stood a tick
+# before (MarchHeld).
 var _pos_at_step: PackedVector2Array = PackedVector2Array()
 # Where the unit stood when this tick's bodies step began (BodyStep.begin); read through
 # seen_position only while the step runs.
@@ -2184,6 +2187,8 @@ func _physics_process(delta: float) -> void:
 	if state == State.DEAD:
 		return
 	_body_march_orderly = false
+	if not has_move_target:
+		_stepped_off = false
 
 	# Before the rout branch below returns, so a routing tick records ROUTING as the
 	# previous-tick reading and the rally that _process_rout performs is seen on the next
@@ -4014,10 +4019,14 @@ func _think(delta: float) -> void:
 		# on position alone -- the pre-braking contract -- instead of hanging on the
 		# speed guard forever.
 		var must_stop: bool = on_last_leg and arrival_brake_rate() > 0.0
+		# Or the block has come as far as its men can, some held short of their places at the mark
+		# by what stands there (MarchHeld): the march is over for all of them.
+		var held: bool = not on_guide and MarchHeld.arrived(self, move_target)
 		if on_guide and not arrived:
 			state = State.MOVING   # the guide walks the march and the men follow him
 			_moved_last_frame = true
-		elif not on_guide and (not arrived or (must_stop and _current_speed > ARRIVE_SPEED_EPSILON)):
+		elif not on_guide and not held \
+				and (not arrived or (must_stop and _current_speed > ARRIVE_SPEED_EPSILON)):
 			_move_to(move_target, delta, true)
 		elif not on_last_leg:
 			# Each queued leg marches on its own terms: drop any side-step hold from
@@ -14113,6 +14122,7 @@ func to_snapshot_dict() -> Dictionary:
 		"sim_chase_seen": _sim_chase_seen.duplicate(),
 		"sim_riding_back": _sim_riding_back.duplicate(),
 		"body_march_ff_prev": _body_march_ff_prev, "body_march_orderly": _body_march_orderly,
+		"stepped_off": _stepped_off, "pos_at_step": _pos_at_step.duplicate(),
 		"march_target_frac": _march_target_frac,
 		"march_stopped_ticks": _march_stopped_ticks,
 		# Not reset before a routing unit's early return, so a router keeps reading it.
@@ -14431,6 +14441,8 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	_sim_riding_back = PackedByteArray(d.get("sim_riding_back", PackedByteArray()))
 	_body_march_ff_prev = d.get("body_march_ff_prev", _body_march_ff_prev)
 	_body_march_orderly = bool(d.get("body_march_orderly", _body_march_orderly))
+	_stepped_off = bool(d.get("stepped_off", false))
+	_pos_at_step = (d.get("pos_at_step", PackedVector2Array()) as PackedVector2Array).duplicate()
 	_march_target_frac = float(d.get("march_target_frac", _march_target_frac))
 	_march_stopped_ticks = int(d.get("march_stopped_ticks", _march_stopped_ticks))
 	_is_facing_turning = bool(d.get("is_facing_turning", _is_facing_turning))

@@ -82,8 +82,7 @@ const EXCLUDED := {
 	"_met": CACHE,   # likewise
 	"_touched": CACHE,   # likewise, the body-to-body subset of _met
 	"_in_reach_frame": CACHE,   # the frame ManContact.mark filled the five above
-	"_pos_at_step": CACHE,   # refilled by BodyStep.begin each tick, read only while the bodies step
-	"_position_at_step": CACHE,   # likewise, the unit's position when the step began
+	"_position_at_step": CACHE,   # refilled by BodyStep.begin each tick, read only while the bodies step
 	"_struck_men": CACHE,   # the men the melee pass struck with this tick (_struck_frame)
 	"_struck_frame": CACHE,
 	"_engaged_indices_cache_frame": CACHE,
