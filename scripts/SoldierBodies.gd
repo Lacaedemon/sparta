@@ -678,7 +678,11 @@ static func step(unit: Unit, delta: float) -> void:
 					- dir * maxf(0.0, steer.dot(dir))
 			var inbound: float = arrival_vel.dot(dir)
 			var max_inbound: float = dist / delta
-			if inbound >= max_inbound:
+			# A slot that comes up on a man from behind as the block marches gives him none of its
+			# speed past what his own legs can add this tick: a man held up by the man before him
+			# is walked past by his slot, and sets off after it.
+			var landed: float = (new_vel - dir * inbound).length()
+			if inbound >= max_inbound and landed <= pre_tick_speed + accel_i * delta:
 				step_vel -= dir * (inbound - max_inbound)
 				# The body arrives on slot this tick: use step_vel (clamped to dist/delta) to advance
 				# the body onto the slot this tick, and zero the arrival component along dir for the
