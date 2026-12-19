@@ -606,10 +606,10 @@ var _standoff_settle_until_tick: int = -1
 # An engaged host is unaffected -- its anchor already reads off its front ranks alone.
 # -1 means "never armed", on the same convention as _standoff_settle_until_tick above.
 var _anchor_hold_until_tick: int = -1
-# Per-body flags (aligned to _sim_soldier_pos) for the men a hold-ground re-square sent
-# walking onto a new slot: SoldierBodies.couple leaves each one out of its whole-regiment
-# drift average until he arrives, so the walk is not read as the block standing off its
-# slots. Empty when nothing is in transit. See arm_couple_transit.
+# Per-body flags (aligned to _sim_soldier_pos) for the men a hold-ground re-square, or a change
+# of width (send_to_new_places), sent walking onto a new slot: SoldierBodies.couple leaves each
+# one out of its whole-regiment drift average until he arrives, so the walk is not read as the
+# block standing off its slots. Empty when nothing is in transit. See arm_couple_transit.
 var _couple_transit: PackedByteArray = PackedByteArray()
 # Tick past which _couple_transit lapses even if some man never arrived (a body jammed
 # against a friend or terrain), so no man stays out of the average for good. -1 means
@@ -6813,6 +6813,8 @@ func set_frontage(files: int, anchor_offset: float = 0.0,
 		_explicatio_held = held_flank
 	if not back.is_empty():
 		_begin_duplicatio(back, target_files, _explicatio_held, duplicatio_march)
+	if frontage_override != old_files and dealt.is_empty() and back.is_empty():
+		send_to_new_places(_reshape_timeout(old_files))
 	note_front_depth()   # a narrower frontage deepens the block
 
 
@@ -10731,6 +10733,22 @@ func arm_couple_transit(slots_before: PackedVector2Array, timeout_sec: float,
 	_couple_transit = flags
 	var ticks: int = int(ceil(timeout_sec * float(Engine.physics_ticks_per_second)))
 	_couple_transit_until_tick = Engine.get_physics_frames() + ticks
+
+
+## Flag every man as walking to his place (see _couple_transit), for `timeout_sec` at most:
+## called by a change of width dealt by the lateral order (set_frontage), which gives the whole
+## block new places at once. SoldierBodies.couple reads the block's ground off the men who
+## stand on their places, and drops a man's flag the tick he does, so a man whose new place is
+## the one he stands on is read from the start. The men on their way are held up by the comrades
+## they meet, some far longer than others, so they say nothing of where the block stands:
+## measured over the whole block, the last of them drew its grid to him. The grid being centred
+## on `position` (arm_couple_transit) does not excuse this walk, since the waits are uneven.
+func send_to_new_places(timeout_sec: float) -> void:
+	_couple_transit = PackedByteArray()
+	_couple_transit.resize(soldiers)
+	_couple_transit.fill(1)
+	_couple_transit_until_tick = Engine.get_physics_frames() \
+			+ int(ceil(timeout_sec * float(Engine.physics_ticks_per_second)))
 
 
 ## True while _couple_transit flags `count` bodies and its deadline has not passed. A count
