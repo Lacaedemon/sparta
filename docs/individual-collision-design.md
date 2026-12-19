@@ -186,6 +186,7 @@ verified before the next phase builds on it.
      to where the held men stand on their places, so they stop leaning on the bodies that held them.
      A block none of whose men has reached his place keeps its order.
      No source held here says when such a march is over, so the rule is the sim's own reading.
+
    - **Enemy collision -- deferred to #201, still blocked (see #296; #783 is fixed).** The next slice
      (move the not-both-engaged enemy separation + the spear-vs-cavalry hard block to the
      soldier level) hit a wall: the regiment's `_move_to` advances the charge (~170 u/s)
