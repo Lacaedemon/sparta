@@ -93,12 +93,9 @@ static func lane_blockers(pos: Vector2, facing: Vector2, line: Vector2,
 	var front: Vector2 = facing.normalized()
 	var right: Vector2 = SoldierFollow.right_of(front)
 	for j in candidates:
-		if files[j] == own_file:
-			continue
 		var along: float = (positions[j] - pos).dot(front)
-		if along < -behind or along > reach:
-			continue
-		var across: float = (positions[j] - line).dot(right)
-		if absf(across) < clear or (crossing and across * (places[j] - line).dot(right) < 0.0):
-			out.push_back(j)
+		if along >= -behind and along <= reach and files[j] != own_file:
+			var across: float = (positions[j] - line).dot(right)
+			if absf(across) < clear or (crossing and across * (places[j] - line).dot(right) < 0.0):
+				out.push_back(j)
 	return out
