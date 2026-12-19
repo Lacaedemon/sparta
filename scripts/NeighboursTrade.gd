@@ -1,20 +1,27 @@
 class_name NeighboursTrade
-## Two men of a block re-forming on other files, each in the other's way, trade places instead of
-## pushing past each other. Bodies do not pass through each other, so the men who come in first along a
-## rank shut it to the ones behind them, who may have to go further in: they stand pressed against
-## comrades who are as stuck as they are, and nobody gets to his place. A man there takes the place of
-## the comrade before him, who takes his. It is the rule of WalkersGoIn, for any two neighbours. No
-## source we hold says what men do here: it is the sim's reading, as FileFollowsOn is on the march.
+## Two men of a block re-forming on other files, or on the march, each in the other's way, trade
+## places instead of pushing past each other. Bodies do not pass through each other, so the men who
+## come in first along a rank shut it to the ones behind them, who may have to go further in: they
+## stand pressed against comrades who are as stuck as they are, and nobody gets to his place. A man
+## there takes the place of the comrade before him, who takes his. It is the rule of WalkersGoIn, for
+## any two neighbours. On the march it lets a block re-square its files as it walks, and a man
+## held up while his file went on past him follow on behind it. No source we hold says what men do
+## here: it is the sim's reading. A block standing still with no re-form on, at a drill or fighting
+## keeps its places: there a man may have to pass a comrade on purpose (the countermarch, the
+## duplicatio).
 
 
-## Let the men of `unit` trade places while the hold re-forms it on other files, each by where he, his
-## comrade and their places stood last tick. A comrade is a neighbour out to the distance men stand
-## apart in the ranks: one already in his place holds a gap a body wide shut without being touched.
+## Let the men of `unit` trade places while the hold re-forms it on other files or it marches to an
+## order, each by where he, his comrade and their places stood last tick. A comrade is a neighbour out
+## to the distance men stand apart in the ranks: one already in his place holds a gap a body wide shut
+## without being touched.
 static func step(unit: Unit, delta: float) -> void:
 	var n: int = unit.soldiers
 	var places: PackedVector2Array = unit._step_slots_for_couple
-	if not unit._reform_holding() \
-			or unit.active_leaf().reform_settle_eps != Unit.REFORM_SETTLE_EPS_RESHAPE \
+	var reforming: bool = unit._reform_holding() \
+			and unit.active_leaf().reform_settle_eps == Unit.REFORM_SETTLE_EPS_RESHAPE
+	var marching: bool = unit.has_move_target and unit.state == Unit.State.MOVING
+	if not (reforming or marching) \
 			or unit.state == Unit.State.FIGHTING or unit.is_engaged() \
 			or unit.explicatio_drill_active() or unit.in_square() \
 			or not unit._effective_file_major_reform() or places.size() != n \

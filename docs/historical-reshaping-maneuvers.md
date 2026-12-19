@@ -290,10 +290,11 @@ They trade only when it brings the two of them, taken together, nearer their pla
 So some men end the re-form in another file or rank than they were dealt.
 No source we hold says what men do in that case, so this is the sim's own reading.
 
-With the hold off, a block re-squares its files as it marches (`FileFollowsOn`).
+With the hold off, a block re-squares its files as it marches, and its men trade places in the same way.
 A man held up there can find that the men behind him have gone on past, with the file closed up between him and his place.
-He then trades ranks with the man of his file in front of him and follows on behind, a man at a time.
-No source we hold says what a file does in that case, so this is the sim's own reading.
+He trades with the man in front of him and follows on behind, a man at a time.
+A block whose men are all in their places marches without a trade.
+No source we hold says what men do on the march in that case, so this too is the sim's own reading.
 
 Arrian's *Tactica* (25.3 to 25.5, Hercher's Greek text on [classics.andrewgadsden.com](https://classics.andrewgadsden.com/library/arrian/tactica/25)) runs the other way:
 the men from the depth are first put into the spaces between the hoplites, and the front "is made dense" (πυκνοῦται),

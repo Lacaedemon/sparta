@@ -1,12 +1,14 @@
 extends GutTest
-## Men of a block re-forming on other files, each in the other's way, trade places instead of standing
-## pressed against each other for good (NeighboursTrade).
+## Men of a block re-forming on other files, or on the march, each in the other's way, trade places
+## instead of standing pressed against each other for good (NeighboursTrade).
 
 const NEAR := 18.5
 const A_STEP := 0.5
 const DEST := Vector2(500, 600)
 # Longer than 150 Spearmen take to go from 10 files to 21 and march 300 wu; a cap, not a reading.
 const ALL_TICKS := 4000
+# Longer than 36 Spearmen take to march 300 wu; a cap, not a reading.
+const MARCH_TICKS := 2400
 
 var _battle: Node = null
 
@@ -71,3 +73,33 @@ func test_a_widened_block_in_normal_order_forms_and_marches() -> void:
 	for i in range(u.soldiers):
 		held[Vector2i(u._sim_soldier_file[i], u._sim_soldier_rank[i])] = i
 	assert_eq(held.size(), u.soldiers, "no two men on one place")
+
+
+## A block quarter-turned and then marched with the reform hold off re-squares as it walks. The
+## head of an outer file is held by a man crossing the other way and his file goes on past him; every
+## man is on a place by the time the march ends.
+func test_a_block_re_squared_on_the_march_leaves_no_man_off_his_place() -> void:
+	Replay.forced_seed = 1702
+	_battle = load("res://scenes/Battle.tscn").instantiate()
+	_battle.drill_mode = true   # set before add_child so Battle._ready reads it
+	_battle.scenario = [{"team": 0, "type": "Spearmen", "x": 700, "y": -200, "count": 36,
+			"frontage": 9, "facing": [0, -1], "reform_before_move": false}]
+	add_child(_battle)
+	for _i in range(20):
+		await get_tree().physics_frame
+	var u: Unit = _battle._units.get_child(0)
+	u.quarter_turn(1)
+	for _i in range(140):
+		await get_tree().physics_frame
+	assert_almost_eq(u.facing.x, 1.0, 1e-3, "precondition: turned east")
+	_battle.enqueue_order([u.uid], Vector2(1000, -200), -1)
+	for _t in range(MARCH_TICKS):
+		await get_tree().physics_frame
+		if u.current_order == null:
+			break
+	assert_null(u.current_order, "the march ends")
+	assert_true(u._reform_bodies_settled(Unit.REFORM_SETTLE_EPS_RESHAPE), "every man on his place")
+	var held := {}
+	for i in range(u.soldiers):
+		held[Vector2i(u._sim_soldier_file[i], u._sim_soldier_rank[i])] = i
+	assert_eq(held.size(), u.soldiers, "and no two men on one place")

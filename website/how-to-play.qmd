@@ -1288,6 +1288,7 @@ Each press steps between the two, and a message names the choice.
 
 A right-drag that gives a block another number of files re-forms it where it stands, in any order, while **Reform before move** is on.
 Two men in each other's way trade places, so some men end up in another file than they set out for.
+With **Reform before move** off, they do the same as the block marches.
 No source says how men sort this out, so it is the game's own reading.
 
 **Undoing an explicatio.**
