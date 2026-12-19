@@ -1,6 +1,6 @@
 extends GutTest
 ## A block re-formed on other files deals its men places no two of them have to pass each other for
-## (UncrossedDeal). No man's place changes after the deal.
+## (UncrossedDeal), and every man walks straight to his. No man's place changes after the deal.
 
 const PITCH := 18.0
 const DEST := Vector2(500, 600)
@@ -74,9 +74,10 @@ func _re_form(count: int, files: int) -> Unit:
 	return u
 
 
-## 150 men onto 21 files, whose old deal sent men past each other along the ranks.
+## 150 men onto 21 files, whose old deal sent men past each other along the ranks; and 60 men
+## onto 30, some of whom once went round the block's flank and came in at the wrong end of a full rank.
 func test_a_re_formed_block_marches_with_every_man_on_the_place_he_was_dealt() -> void:
-	for spec in [[150, 21]]:
+	for spec in [[150, 21], [60, 30]]:
 		var u: Unit = await _re_form(spec[0], spec[1])
 		for _i in range(10):
 			await get_tree().physics_frame

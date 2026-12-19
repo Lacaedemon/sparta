@@ -36,3 +36,10 @@ static func of(here: PackedVector2Array, files: PackedInt32Array, ranks: PackedI
 				r[j] = rank
 				crossed = true
 	return [f, r]
+
+
+## Whether the men of `unit` are walking to the places such a deal gave them: the hold of an order
+## re-forms it on other files.
+static func walked(unit: Unit) -> bool:
+	return unit._reform_holding() and unit._effective_file_major_reform() and not unit.in_square() \
+			and unit.active_leaf().reform_settle_eps == Unit.REFORM_SETTLE_EPS_RESHAPE

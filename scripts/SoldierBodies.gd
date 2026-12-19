@@ -463,6 +463,9 @@ static func step(unit: Unit, delta: float) -> void:
 	var body_radius: float = unit.soldier_body_radius()
 	var two_bodies: float = body_radius * 2.0
 	var turning: bool = unit.is_maneuver_turning()
+	# The men a re-form deals onto other files walk straight to their places: the deal crosses no
+	# two of them (UncrossedDeal), so none has to go round the block (arrival_target).
+	var straight_in: bool = UncrossedDeal.walked(unit)
 	# The blend advances every step, turning or not, so it stays a measure of how long the
 	# block has been marching; the per-body loop below skips arrival_target entirely during a
 	# maneuver turn.
@@ -581,7 +584,7 @@ static func step(unit: Unit, delta: float) -> void:
 		# any other man.
 		var follow_right: Vector2 = Vector2.ZERO
 		if not turning:
-			if keeps_i:
+			if keeps_i or (straight_in and leader == SoldierFollow.NOT_FOLLOWING):
 				to_slot = own_slot - unit._sim_soldier_pos[i]   # straight for his place
 			elif leader != SoldierFollow.NOT_FOLLOWING:
 				var man_facing: Vector2 = unit.follow_front(i)
