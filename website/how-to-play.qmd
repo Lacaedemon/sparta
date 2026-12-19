@@ -613,7 +613,7 @@ turn runs. Like every drill, it only answers a unit standing idle.
 </video>
 ```
 
-Turn and unfold (Shift+Q): a column 5 files wide and 8 deep quarter-turns left in
+Turn and unfold (Shift+Q): a column in open order, 5 files wide and 8 deep, quarter-turns left in
 place, then unfolds into a 16-wide, 3-deep line across its new facing.
 :::
 
@@ -628,7 +628,7 @@ place, then unfolds into a 16-wide, 3-deep line across its new facing.
 </video>
 ```
 
-Turn and unfold on a deep block: 140 spearmen, 9 files of 16, quarter-turn left to present 16 files,
+Turn and unfold on a deep block: 140 spearmen in open order, 9 files of 16, quarter-turn left to present 16 files,
 then double them to 32 files of 5 as the explicatio drill.
 The front the turn brought round keeps its line while each man follows a man he can see.
 :::
@@ -1242,7 +1242,7 @@ until you give it a new order or it comes into contact.
 </video>
 ```
 
-A block of 140 spearmen widens beside a hill.
+A block of 140 spearmen in open order widens beside a hill.
 The men of the wing it opens toward the rock are held off their places,
 and the men behind them dress on them where they stand.
 :::
@@ -1311,7 +1311,7 @@ The reform after the turn also takes away the roles the explicatio left, so from
 </video>
 ```
 
-The duplicatio in reverse: a block of 96 Spearmen unfolds from 6 files to 12 (B), then folds back (N).
+The duplicatio in reverse: a block of 48 Spearmen in open order unfolds from 6 files to 12 (B), then folds back (N).
 Each rear half-file falls back down its interval and steps in behind its own file.
 The front rank keeps its line throughout.
 :::
@@ -1338,8 +1338,8 @@ That they face front again at their stations, and that the column keeps its orde
 </video>
 ```
 
-The face-about reading: a block of 96 Spearmen unfolds from 6 files to 12 (B); Alt+N chooses the reading, and N folds it back.
-The 48 men of the intervals face about, march back down them, and face front again on their stations.
+The face-about reading: a block of 48 Spearmen in open order unfolds from 6 files to 12 (B); Alt+N chooses the reading, and N folds it back.
+The 24 men of the intervals face about, march back down them, and face front again on their stations.
 :::
 
 ::: {#fig-file-doubling .demo}
@@ -1353,7 +1353,7 @@ The 48 men of the intervals face about, march back down them, and face front aga
 </video>
 ```
 
-File-doubling: duplicatio (N) folds the line into a deep column;
+File-doubling in open order: duplicatio (N) folds the line into a deep column;
 explicatio (B) unfolds it back into a broad line.
 :::
 
@@ -1368,7 +1368,7 @@ explicatio (B) unfolds it back into a broad line.
 </video>
 ```
 
-A block of 96 spearmen, 6 files of 16, doubles its frontage to 12 files of 8,
+A block of 96 spearmen in open order, 6 files of 16, doubles its frontage to 12 files of 8,
 each man following a man he can see.
 The two middle files stand and each wing opens outward.
 The rear half of each file steps sideways into the interval on its outer side,
@@ -1376,8 +1376,8 @@ then comes up it in column behind its half-file leader once the interval has ope
 The half-file leader slows his sideways step as he nears his new file's line,
 within his own acceleration, rather than running on past it.
 The front rank ends within 2 mm of the line it stood on.
-No two men come closer than 0.368 m, centre to centre,
-where men shoulder to shoulder stand 0.45 m apart.
+No two men come closer than 1.49 m, centre to centre,
+where men in open order stand 1.8 m apart.
 :::
 
 **Other readings of the explicatio.**
@@ -1404,7 +1404,7 @@ The computer-controlled side never orders an explicatio on its own, and the turn
 ```
 
 Choosing the explicatio from the keyboard: <kbd>Alt+B</kbd> steps the drill to the alternate rank,
-<kbd>Alt+Shift+B</kbd> steps the side three times to the shield side, and <kbd>B</kbd> deals it on a block of 96 spearmen.
+<kbd>Alt+Shift+B</kbd> steps the side three times to the shield side, and <kbd>B</kbd> deals it on a block of 96 spearmen in open order.
 :::
 
 - **Outward** (the default, Aelian's text, Tactics 33): each wing's intervals open away from the middle, and the files next to the middle stand.
@@ -1455,7 +1455,7 @@ Choosing the explicatio from the keyboard: <kbd>Alt+B</kbd> steps the drill to t
 </video>
 ```
 
-Files first: 140 spearmen, 9 files of 16, double to 18 files of 8 by every second man.
+Files first: 72 spearmen in open order, 9 files of 8, double to 18 files of 4 by every second man.
 Alt+B chooses the drill, Alt+Ctrl+Shift+B the opening, and B deals it.
 Each file opens out from the middle with all its men in it before its every second man steps in beside the man ahead of him.
 :::
@@ -1471,7 +1471,7 @@ Each file opens out from the middle with all its men in it before its every seco
 </video>
 ```
 
-The inward reading: a block of 64 infantry, 8 files of 8, doubles to 16 files of 4.
+The inward reading: a block of 64 infantry in open order, 8 files of 8, doubles to 16 files of 4.
 Each wing's rear half-files step toward the middle into their intervals.
 Only the right-hand middle file stands, so the left flank steps out 5 files and the right 3,
 and the front rank keeps the line it stood on.
@@ -1516,7 +1516,7 @@ broaden.
 </video>
 ```
 
-Anchored explicatio (Shift+B): the right flank stays fixed while the
+Anchored explicatio (Shift+B) of a block in open order: the right flank stays fixed while the
 whole widen lands on the left.
 :::
 
