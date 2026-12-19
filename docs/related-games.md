@@ -445,6 +445,25 @@ art:
 
 ---
 
+## Terrain: how these games model ground units can cross
+
+Surveyed for the traversable-terrain plan ([`terrain-design.md`](terrain-design.md)).
+All code below is GPL, so it is reference-only.
+
+| Project | How terrain works | Borrow? |
+| --- | --- | --- |
+| [0 A.D.](https://docs.wildfiregames.com/pyrogenesis/classPathfinderPassability.html) | Passability classes set limits on max terrain slope, min and max water depth, shore distance and clearance; `IsPassable` tests ground depth and steepness against them ([Pathfinding.cpp](https://sources.debian.org/src/0ad/0.27.1-3/source/simulation2/helpers/Pathfinding.cpp)) | Yes, the shape: passability as a threshold on physical ground values, moved onto each man (his climbable grade, his wading depth) |
+| [Spring / Recoil](https://springrts.com/wiki/Movedefs.lua) | Per move-class `maxSlope` and `maxWaterDepth`; speed scales as 1 / (1 + slope x slopeMod) and by a quadratic in water depth ([GroundMoveMath.cpp](https://sources.debian.org/src/spring/106.0%2Bdfsg-4/rts/Sim/MoveTypes/MoveMath/GroundMoveMath.cpp)) | Yes, as a curve shape: continuous slowing with slope and depth, never a step; replace its fitted constants with walking-cost data |
+| [OpenRA](https://grok.dragonflybsd.org/xref/dports/games/openra/OpenRA-release-20200503/OpenRA.Mods.Common/Traits/World/Locomotor.cs) | Each locomotor holds a `TerrainSpeeds` table of percent speed per terrain type; a missing entry means impassable | No: a per-type table |
+| [Battle for Wesnoth](https://devdocs.wesnoth.org/movetype_8hpp_source.html) | Each movetype holds a movement cost and a defense percentage per terrain | No: a per-type table and a terrain combat bonus |
+| M2TWEOP (above) | 16 ground types plus per-unit-type stat modifiers | No: the top-down shortcut already flagged above |
+
+The bottom-up shape we want comes from field physiology rather than games: the
+[Pandolf equation](https://en.wikipedia.org/wiki/Pandolf_equation)'s terrain
+factors, [Minetti et al. 2002](https://iris.unibs.it/handle/11379/540545) on slope
+cost, and [Fujiyama and Tyler](https://discovery.ucl.ac.uk/id/eprint/145191/), who
+predict a walker's stair speed from his own weight, leg power and the gradient.
+
 ## Bottom line
 
 - **Code:** the genre is overwhelmingly GPL, and Sparta is MIT, so treat 0 A.D.,
