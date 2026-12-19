@@ -121,9 +121,9 @@ jobs:
         # listed script that never started, or a missing report.
         env:
           GODOT_BIN: godot
-          # Each shard runs about a quarter of the suite (about 30 minutes at
-          # the December 2026 weights), so 5400 s leaves room to grow. It is
-          # still a hard kill: a hang fails the job loudly.
+          # A hard kill: a hang fails the job loudly. No shard can be shorter
+          # than its longest script, and test_explicatio_drill.gd fills one by
+          # itself at the recorded weights.
           SPARTA_CHECK_COVERAGE_TIMEOUT: 5400
           SPARTA_CHECK_COVERAGE_TEST_LIST: coverage-shard-tests.txt
         run: tools/check.sh coverage
