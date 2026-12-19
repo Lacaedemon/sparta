@@ -52,6 +52,28 @@ func test_a_block_shifted_close_by_its_neighbour_keeps_its_front_and_arrives() -
 	assert_almost_eq(u.facing.angle_to(front), 0.0, 0.001, "its front as it was")
 
 
+## The word on its front is no side-step: the march keeps the pace it was ordered.
+func test_a_block_told_to_keep_its_front_marches_at_the_pace_ordered() -> void:
+	var u := Unit.new()
+	add_child_autofree(u)
+	u.position = Vector2.ZERO
+	u.facing = Vector2.DOWN
+	var order := Order.new_move(Vector2(0, 10), 0, Unit.GAIT_JOG)
+	u.set_current_order(order)
+	u._settle_front_for(order.target_pos)
+	assert_eq(u.march_front, Vector2.DOWN, "it keeps its front")
+	assert_eq(u.ordered_facing, Vector2.ZERO, "with no side-step's hold")
+	for _t in range(120):
+		u._move_to(Vector2(400, 0), DELTA, true)   # a long way round, so it comes up to its pace
+	assert_gt(u._current_speed, u.walk_speed, "at the jog it was ordered, not a side-step's walk")
+	assert_almost_eq(u.facing.angle_to(Vector2.DOWN), 0.0, 0.0001, "its front kept all the way")
+	var saved: Dictionary = u.to_snapshot_dict()
+	u.set_current_order(Order.new_move(Vector2(0, 2000)))
+	assert_eq(u.march_front, Vector2.ZERO, "a new order starts with nothing said")
+	u.apply_snapshot_dict(saved)
+	assert_eq(u.march_front, Vector2.DOWN, "and the snapshot keeps the word")
+
+
 func test_an_ordered_block_turns_to_a_mark_only_off_its_own_ground() -> void:
 	for off_it in [false, true]:
 		var u := Unit.new()

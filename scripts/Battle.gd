@@ -3803,7 +3803,7 @@ func _apply_order_cmd_unmarked(cmd: Dictionary, from_player: bool) -> void:
 						# fallback march below never pivoted out, so there's nothing to
 						# turn back from).
 						order.pivot_return_angle = -turn_angle
-				# A plain march either turns to its mark or steps there as it faces: settled here,
+				# A plain march either turns to its mark or goes there as it faces: settled here,
 				# once, before the reform hold or the march begins to turn the block.
 				if not turn_armed:
 					u._settle_front_for(point)

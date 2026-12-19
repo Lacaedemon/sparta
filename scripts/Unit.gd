@@ -846,6 +846,10 @@ var deploy_facing: Vector2 = Vector2.ZERO
 # "face the travel direction" (the default turn-and-march), set per order in
 # Battle._apply_order_cmd via UnitManeuver.
 var ordered_facing: Vector2 = Vector2.ZERO
+# The front a plain march holds all the way, at the pace it was ordered, when its mark lies on the
+# ground the block stands on: the commander's word, given once with the order (_settle_front_for).
+# Vector2.ZERO means the block turns to its march.
+var march_front: Vector2 = Vector2.ZERO
 # Stance values from Battle.OrderMode that Unit's own behaviour reacts to, mirrored
 # as plain ints to avoid a Unit<->Battle preload cycle (kept in sync with the enum;
 # Battle._ready asserts they match). NORMAL is 0 (Unit's default order_mode).
@@ -2387,6 +2391,7 @@ func set_current_order(order: Order) -> void:
 	orders = q
 	current_order = order
 	_stepped_off = false   # nobody has moved off on this one yet (MarchHeld)
+	march_front = Vector2.ZERO   # and nothing is said yet of its front (_settle_front_for)
 	# A fresh order starts from an unmirrored grid, so everything that reads the slot frame's
 	# local X (frontage anchors, resize grips, the relief corridor) means the same flank it
 	# does for any other block. The mirror is baked into the assignment rather than dropped:
@@ -3014,6 +3019,7 @@ func _arm_withdrawal_turn() -> void:
 	var move_vec: Vector2 = current_order.target_pos - position
 	has_move_target = false
 	ordered_facing = Vector2.ZERO
+	march_front = Vector2.ZERO   # the drilled turn settles it now
 	current_order.children.clear()
 	current_order._active_child = 0
 	var armed := false
@@ -3554,10 +3560,11 @@ func _think(delta: float) -> void:
 				# bookkeeping changes); a smaller snap here does turn the grid in one tick, on
 				# top of the reshape the men are already walking to. A plain side-step or
 				# back-step sets ordered_facing (to its OWN current facing) with no
-				# deploy_facing, so it still holds and skips this branch, unchanged.
+				# deploy_facing, so it still holds and skips this branch, unchanged. So does a march
+				# told to keep its front (march_front).
 				if deploy_facing != Vector2.ZERO:
 					_face_dir(deploy_facing)
-				elif ordered_facing == Vector2.ZERO:
+				elif ordered_facing == Vector2.ZERO and march_front == Vector2.ZERO:
 					var reform_dir: Vector2 = reform_leaf.target_pos - position
 					if disciplined and not _is_move_order_in_haste():
 						# Corner-man pacing, exactly as the marching pivot
@@ -4068,6 +4075,7 @@ func _think(delta: float) -> void:
 			# The side-step maneuver is spent on arrival; the held facing stays (it is
 			# already the unit's facing), so just drop the maneuver flag.
 			ordered_facing = Vector2.ZERO
+			march_front = Vector2.ZERO
 			# A drag-to-form-up order parks a deploy facing here; pivot to it on
 			# arrival (the soldier bodies then ease into the rotated formation).
 			if deploy_facing != Vector2.ZERO:
@@ -4679,6 +4687,8 @@ func _move_to(point: Vector2, delta: float, orderly: bool = false, formed_turn: 
 	# once `to` is this small is the right fix rather than a "no top-down gimmicks" violation.
 	var close: bool = to.length_squared() < BEARING_STEER_FREEZE_RADIUS * BEARING_STEER_FREEZE_RADIUS
 	var steer_dir: Vector2 = facing if close else dir
+	if orderly and march_front != Vector2.ZERO:
+		steer_dir = march_front   # the commander's word (_settle_front_for)
 	var maneuvering: bool = ordered_facing != Vector2.ZERO
 	# Pace: a maneuver or walk-advance holds walk speed throughout. AUTO otherwise
 	# walks by default, jogs under missile fire, and sprints at full speed once
@@ -6050,8 +6060,8 @@ func _on_own_ground(offset: Vector2) -> bool:
 
 
 ## The commander's word on how the block goes to `mark`, given once, with the order of a plain
-## march: to a mark on the ground it stands on (_on_own_ground) it steps as it faces, its front held
-## all the way (ordered_facing, as for a side-step); to any other it turns. It turns round its
+## march: to a mark on the ground it stands on (_on_own_ground) it goes as it faces, its front held
+## all the way (march_front) at the pace ordered; to any other it turns. It turns round its
 ## centre, and turning to a mark so close sweeps its flanks over whoever stands beside it, which
 ## drives the centre off its line and the bearing to the mark round with it. The word is his, off
 ## the mark he ordered: nothing on the way changes it, a corner of the route or a shove included.
@@ -6059,10 +6069,10 @@ func _on_own_ground(offset: Vector2) -> bool:
 ## in the fight comes out of it by its own drill (_fighting_withdrawal_step), and one that keeps on
 ## its men follows its guide. No source held here tells of it: this is the sim's own reading.
 func _settle_front_for(mark: Vector2) -> void:
-	if ordered_facing == Vector2.ZERO and deploy_facing == Vector2.ZERO and disciplined \
-			and not _is_move_order_in_haste() and not is_engaged() and not can_keep_relationally() \
-			and _on_own_ground(mark - position):
-		ordered_facing = facing
+	var keeps_front: bool = ordered_facing == Vector2.ZERO and deploy_facing == Vector2.ZERO \
+			and disciplined and not _is_move_order_in_haste() and not is_engaged() \
+			and not can_keep_relationally() and _on_own_ground(mark - position)
+	march_front = facing if keeps_front else Vector2.ZERO
 
 
 ## The destination a move order toward `dest` should actually be given: `dest` itself
@@ -6132,7 +6142,8 @@ func _report_order_outcome(requested: Vector2, granted: Vector2) -> void:
 ## The facing this unit will hold at a move's destination `dest`, which the caller turns
 ## by the standing _formation_angle fold into the grid the men stand in. The target facing
 ## is a maneuver's held facing (a side-step, back-step, disengage, or reinforcing reserve
-## holds ordered_facing; a form-up holds deploy_facing) or otherwise the bearing to `dest`.
+## holds ordered_facing; a form-up holds deploy_facing; a march to a mark on the block's own ground
+## holds march_front) or otherwise the bearing to `dest`.
 ## A formed march (disciplined, not hasty) pivots its grid onto that bearing. Every other
 ## turn goes through _face_dir() or _reface(), which snap facing and, past
 ## FACING_SNAP_ABSORB_THRESHOLD, fold the snap into _formation_angle so the grid keeps its
@@ -6149,6 +6160,8 @@ func _order_held_facing(dest: Vector2) -> Vector2:
 		target = ordered_facing.normalized()
 	elif deploy_facing != Vector2.ZERO:
 		target = deploy_facing.normalized()
+	elif march_front != Vector2.ZERO:
+		return march_front.normalized()
 	else:
 		var travel: Vector2 = dest - position
 		if travel.length_squared() <= 0.0001:   # tuned in wu, solver epsilon
@@ -14070,6 +14083,7 @@ func to_snapshot_dict() -> Dictionary:
 		"formation_mirror_x": _formation_mirror_x,
 		"fallback_mirror_x": _fallback_mirror_x,
 		"deploy_facing": deploy_facing, "ordered_facing": ordered_facing,
+		"march_front": march_front,
 		"walk_advance": walk_advance, "reform_before_move": reform_before_move,
 		"file_major_reform_mode": file_major_reform_mode,
 		# Declared subunit structure. Rides the snapshot like the three settings above rather
@@ -14395,6 +14409,7 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	_fallback_mirror_x = bool(d.get("fallback_mirror_x", false))
 	deploy_facing = d["deploy_facing"]
 	ordered_facing = d["ordered_facing"]
+	march_front = d.get("march_front", Vector2.ZERO)
 	walk_advance = bool(d["walk_advance"])
 	reform_before_move = bool(d["reform_before_move"])
 	file_major_reform_mode = int(d["file_major_reform_mode"])
