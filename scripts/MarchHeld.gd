@@ -1,9 +1,11 @@
 class_name MarchHeld
 ## Whether a march is over because the block has come as far as its men can: some of them stand on
-## their places at the mark, and the rest are held short of theirs by the bodies or rock in their
-## way. The men held back keep the block's centre off the mark (SoldierBodies.couple), so the centre
-## alone would never read as arrived, and the block would push at whoever stands there for good.
-## Read from where each man stood on the last two ticks and whether he was pressed on the last.
+## their places at the mark, and the rest have stopped short of theirs. Those keep the block's centre
+## off the mark (SoldierBodies.couple), so the centre alone would never read as arrived, and the
+## block would push at whoever stands there for good. What stopped a man is not asked: one who pulls
+## up short of a comrade (PushBackStopShort) stands at rest with nothing pressing on him, held as
+## surely as one jostled where he stands. Read from where each man stood on the last two ticks and
+## whether he was pressed on the last.
 ## No source held here says when such a march is over: this is the sim's own reading.
 
 ## How near his place at the mark a man stands on it: as near as a block's centre comes to its mark
@@ -12,7 +14,7 @@ const ARRIVED: float = 5.0
 
 
 ## Whether `u`, marching to `mark`, has come as far as its men can: one of them at least stands on
-## his place there, one at least is held short of his, and every man has stopped
+## his place there, one at least is short of his, and every man has stopped
 ## (ExplicatioSettled.stopped): at rest, or no nearer his place than on the last tick with a body
 ## pressing him or on his place already, where he only moves with the grid. With every man on his
 ## place nothing holds the block's centre off the mark, and that ends the march (Unit._think). A
