@@ -148,6 +148,21 @@ func test_a_man_keeps_behind_the_man_of_his_file_between_him_and_his_place() -> 
 			"a unit that deals no files: he goes round him")
 
 
+## A man coming into his file from beside it, level with the man he is to stand next to and a little
+## ahead of him on the way to his place, has nobody before him to wait on: he goes round that man's
+## shoulder. The man a pace behind him in the file still waits.
+func test_a_man_at_his_file_mates_shoulder_does_not_wait_on_him() -> void:
+	var at: Array[Vector2] = [Vector2(9, 0), Vector2(0, -0.5)]
+	var to: Array[Vector2] = [Vector2(0.8, 17.3), Vector2(0.8, -0.7)]
+	var c := SoldierPushBack.Crowd.new()
+	c.add_group(TOUCH, [])
+	for k in range(2):
+		c.add(at[k], at[k], Vector2.ZERO, MASS, R, 1.0, 0, 0, true, false, false, PACE, to[k] - at[k],
+				ACCEL, 3)
+	assert_false(PushBackLanes._keeps_behind(c, 0, 1), "his way leads on past the man at his shoulder")
+	assert_true(_keeps_behind([0.0, 10.0], [25.0, 35.0], [3, 3]), "a man behind another waits on him")
+
+
 ## A file leader standing at x 30, waiting his turn to step off to his place at x 100, and a man of
 ## file `files[1]` walking up on him along the file to his own place at x `to`, as
 ## test_a_man_walking_at_a_standing_comrade_stops_short_of_his_body stages two men of no file.

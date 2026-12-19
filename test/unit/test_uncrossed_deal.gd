@@ -74,10 +74,11 @@ func _re_form(count: int, files: int) -> Unit:
 	return u
 
 
-## 150 men onto 21 files, whose old deal sent men past each other along the ranks; and 60 men
-## onto 30, some of whom once went round the block's flank and came in at the wrong end of a full rank.
+## 150 men onto 21 files, whose old deal sent men past each other along the ranks; 60 men onto 30,
+## some of whom once went round the block's flank and came in at the wrong end of a full rank; and
+## 150 onto 6, where a man comes in beside the man of his file he is to stand next to.
 func test_a_re_formed_block_marches_with_every_man_on_the_place_he_was_dealt() -> void:
-	for spec in [[150, 21], [60, 30]]:
+	for spec in [[150, 21], [60, 30], [150, 6]]:
 		var u: Unit = await _re_form(spec[0], spec[1])
 		for _i in range(10):
 			await get_tree().physics_frame
