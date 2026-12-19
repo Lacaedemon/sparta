@@ -1360,6 +1360,7 @@ static func _standoff_pairs(unit: Unit, n: int, is_engaged: PackedByteArray,
 	var min_sep_sq: float = min_sep * min_sep
 	var inv_min_sep: float = 1.0 / min_sep
 	var has_vel: bool = unit._sim_body_vel.size() == n
+	var nobody := PackedInt32Array()   # an empty cell's men
 
 	for i in range(n):
 		if i < unit._sim_soldier_hp.size() and unit._sim_soldier_hp[i] <= 0.0:
@@ -1375,11 +1376,7 @@ static func _standoff_pairs(unit: Unit, n: int, is_engaged: PackedByteArray,
 
 		for dx in range(-1, 2):
 			for dy in range(-1, 2):
-				var nkey := Vector2i(ck.x + dx, ck.y + dy)
-				if not cells.has(nkey):
-					continue
-				var arr: PackedInt32Array = cells[nkey]
-				for j: int in arr:
+				for j: int in cells.get(Vector2i(ck.x + dx, ck.y + dy), nobody):
 					if j <= i:
 						continue
 					if settled_i and is_settled[j] == 1:
