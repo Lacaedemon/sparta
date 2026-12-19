@@ -2386,6 +2386,7 @@ func set_current_order(order: Order) -> void:
 		q.append(order)
 	orders = q
 	current_order = order
+	_stepped_off = false   # nobody has moved off on this one yet (MarchHeld)
 	# A fresh order starts from an unmirrored grid, so everything that reads the slot frame's
 	# local X (frontage anchors, resize grips, the relief corridor) means the same flank it
 	# does for any other block. The mirror is baked into the assignment rather than dropped:
@@ -2446,6 +2447,7 @@ func _start_promoted_move() -> void:
 		return
 	if has_move_target or current_order.phase != Order.Phase.NONE:
 		return
+	_stepped_off = false   # nor on this leg, promoted the tick the last one ended
 	move_target = current_order.target_pos
 	has_move_target = true
 

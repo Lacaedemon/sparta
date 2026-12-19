@@ -130,6 +130,36 @@ func test_a_block_yet_to_step_off_has_not_arrived() -> void:
 	assert_true(u._stepped_off, "a man has moved off")
 
 
+## A block held short on a live order, and sent on before that one ended: the man held furthest
+## forward already stands on his place at the new mark, and nobody has moved off for it.
+func test_an_order_that_replaces_a_live_one_waits_for_the_men_to_step_off() -> void:
+	const ON := Vector2(0, 30)
+	var units: Array[Unit] = await _two_blocks()
+	for queued in [false, true]:
+		var u: Unit = units[1 if queued else 0]
+		u.reform_before_move = false   # the new march follows the old with no hold between
+		var mark: Vector2 = u.position + ON
+		u.set_current_order(Order.new_move(u.position))
+		if queued:
+			u.append_order(Order.new_move(mark))
+		u.move_target = u.position
+		u.has_move_target = true
+		u._sim_soldier_pos[0] += ON
+		u._pos_at_step = u._sim_soldier_pos.duplicate()
+		u._sim_compression.resize(u.soldiers)
+		u._sim_compression.fill(0.0)
+		u._stepped_off = true
+		assert_true(MarchHeld.arrived(u, mark), "precondition: the old order's word would end the new")
+		if queued:
+			u.has_move_target = false   # as a march that ends, its next leg starting the same tick
+			u.retire_current_order()
+		else:
+			_battle._apply_order_cmd({"units": [u.uid], "x": mark.x, "y": mark.y, "target": -1})
+		assert_true(u.has_move_target, "the new march is on")
+		assert_false(MarchHeld.arrived(u, mark), "and not over before anyone has moved (%s)"
+				% ["a queued leg" if queued else "a fresh order"])
+
+
 func test_what_the_men_did_last_tick_is_kept_in_the_snapshot() -> void:
 	var u: Unit = _standing()
 	var saved: Dictionary = u.to_snapshot_dict()
