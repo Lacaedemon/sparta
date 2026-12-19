@@ -16,37 +16,56 @@ func _spawn_battle() -> Node:
 	return battle
 
 
-func _team0_unit(battle: Node, near: Vector2) -> Unit:
-	var best: Unit = null
-	var best_d := INF
+## The melee pair the advance is staged on: the team-0 block whose melee front reads the men
+## (MeleeFrontProfile.eligible: formed foot, no missiles, no cavalry) nearest a team-1 block
+## that does too, and that block, as [unit, foe]; empty when the spawn has no such pair.
+## TODO(#2023): contact between two deep missile blocks is read off regiment centres, not the
+## men, so the missile-block advance returns when contact reads the men.
+func _melee_pair(battle: Node) -> Array:
+	var ours: Array[Unit] = []
+	var theirs: Array[Unit] = []
 	for u in battle.get_tree().get_nodes_in_group("units"):
 		var unit: Unit = u as Unit
-		if unit != null and unit.team == 0:
-			var d: float = unit.position.distance_to(near)
+		if unit == null or not MeleeFrontProfile.of(unit).eligible:
+			continue
+		if unit.team == 0:
+			ours.append(unit)
+		else:
+			theirs.append(unit)
+	var best: Array = []
+	var best_d := INF
+	for a in ours:
+		for b in theirs:
+			var d: float = a.position.distance_to(b.position)
 			if d < best_d:
 				best_d = d
-				best = unit
+				best = [a, b]
 	return best
 
 
-## Run one pass: install a MOVE order guarded by CONTACT_MADE (target across the field, well
-## past the enemy line) with an appended unresolved ATTACK order, step until the queue
-## promotes to ATTACK (or a tick ceiling), and return the tick it happened on plus the
-## resolved target's uid.
-func _run_guarded_advance(battle: Node, unit: Unit) -> Dictionary:
-	var order := Order.new_move(Vector2(unit.position.x, 900)).with_guard(Order.Guard.CONTACT_MADE)
+## Run one pass: install a MOVE order guarded by CONTACT_MADE (target straight through `foe`,
+## as far past him as the unit starts short of him, so well past the enemy line) with an
+## appended unresolved ATTACK order, step until the queue promotes to ATTACK, and return the
+## tick it happened on plus the resolved target's uid. The march ends the run: a unit that
+## stops marching (it fights, or reaches the far target) without the guard having fired never
+## will on this advance, so that returns tick -1. No tick count bounds it, since how long the
+## blocks take to close is the sim's to say.
+func _run_guarded_advance(battle: Node, unit: Unit, foe: Unit) -> Dictionary:
+	var through: Vector2 = foe.position * 2.0 - unit.position
+	var order := Order.new_move(through).with_guard(Order.Guard.CONTACT_MADE)
 	unit.set_current_order(order)
 	unit.has_move_target = true
 	unit.move_target = order.target_pos
 	unit.append_order(Order.new_attack(-1))
-	var ceiling: int = battle.current_tick() + 600
-	while battle.current_tick() < ceiling:
+	while true:
 		await battle.get_tree().physics_frame
 		if unit.current_order != null and unit.current_order.type == Order.Type.ATTACK:
 			return {
 				"tick": battle.current_tick(),
 				"target_uid": unit.target_enemy.uid if unit.target_enemy != null else -1,
 			}
+		if unit.state != Unit.State.MOVING:
+			break
 	return {"tick": -1, "target_uid": -1}
 
 
@@ -54,11 +73,12 @@ func test_contact_made_guard_promotes_to_attack_on_real_contact() -> void:
 	var battle := _spawn_battle()
 	for _k in range(10):
 		await get_tree().physics_frame
-	var unit: Unit = _team0_unit(battle, Vector2(650, 300))
-	assert_not_null(unit, "found a team-0 unit to advance")
-	if unit == null:
+	var pair: Array = _melee_pair(battle)
+	assert_eq(pair.size(), 2, "the spawn has a team-0 melee block and a team-1 one to advance on")
+	if pair.size() != 2:
 		return
-	var result: Dictionary = await _run_guarded_advance(battle, unit)
+	var unit: Unit = pair[0]
+	var result: Dictionary = await _run_guarded_advance(battle, unit, pair[1])
 	assert_gt(result["tick"], 0, "the guard fired and promoted the ATTACK order before the ceiling")
 	assert_true(result["target_uid"] >= 0, "resolved to a live enemy actually in contact")
 	assert_eq(unit.current_order.type, Order.Type.ATTACK)
@@ -71,16 +91,22 @@ func test_contact_made_guard_fires_on_the_same_tick_across_two_identical_runs() 
 	var battle_a := _spawn_battle()
 	for _k in range(10):
 		await get_tree().physics_frame
-	var unit_a: Unit = _team0_unit(battle_a, Vector2(650, 300))
-	var result_a: Dictionary = await _run_guarded_advance(battle_a, unit_a)
+	var pair_a: Array = _melee_pair(battle_a)
+	assert_eq(pair_a.size(), 2, "the spawn has a team-0 melee block and a team-1 one to advance on")
+	if pair_a.size() != 2:
+		return
+	var result_a: Dictionary = await _run_guarded_advance(battle_a, pair_a[0], pair_a[1])
 	battle_a.queue_free()
 	await get_tree().process_frame
 
 	var battle_b := _spawn_battle()
 	for _k in range(10):
 		await get_tree().physics_frame
-	var unit_b: Unit = _team0_unit(battle_b, Vector2(650, 300))
-	var result_b: Dictionary = await _run_guarded_advance(battle_b, unit_b)
+	var pair_b: Array = _melee_pair(battle_b)
+	assert_eq(pair_b.size(), 2, "the second spawn has the same melee pair")
+	if pair_b.size() != 2:
+		return
+	var result_b: Dictionary = await _run_guarded_advance(battle_b, pair_b[0], pair_b[1])
 
 	assert_gt(result_a["tick"], 0)
 	assert_eq(result_a["tick"], result_b["tick"], "identical scripted runs retire on the identical tick")

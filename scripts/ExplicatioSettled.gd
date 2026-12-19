@@ -14,7 +14,7 @@ class_name ExplicatioSettled
 ##   tick; or, stopped, a body of another regiment touching him in his way), however far he has
 ##   gone, so a leader the rock holds still lets his file go; or
 ## - he has stopped short of his place and is either the leader of his file (`is_head`), gone from
-##   where he stood when the drill began ("moved"), or a man with a man of another old file
+##   where he stood when the drill began ("moved"), or a man with a man of another file
 ##   standing in his way, by his body alone (stands), and gone from his ground or against rock
 ##   (body_in_way), or standing so with his body pressed into his, wherever his ground was
 ##   (pressed_in_way), or a man of an interval file with a man of another file standing so in the
@@ -163,20 +163,23 @@ static func lane_stood(pos: Vector2, facing: Vector2, place: Vector2,
 	return false
 
 
-## Whether a man of another old file (`old_files`, by index) who stands (`standing`) is directly in
-## man `j`'s way to `place`: ahead of him along it, within a body's breadth (twice `r`) of it, and
-## touching him, at most twice `r` and `reach` off. Men of his own old file are the column he
-## trails: counting them settles a man of the column merely at rest behind it. A man stands
+## Whether a man of another file (`files`, by index) who stands (`standing`) is directly in man
+## `j`'s way to `place`: ahead of him along it, within a body's breadth (twice `r`) of it, and
+## touching him, at most twice `r` and `reach` off. Men of his own file are the column he leads or
+## trails: counting them settles a man of the column merely at rest behind it. The other half of
+## his old file is as solid as any other man, as pressed_in_way reads it: where the rock pins both
+## halves into one column, a man of one half stands in the way of the man of the other behind him,
+## who follows his own file leader past him and cannot. A man stands
 ## (`standing`, `seen_at` and `still` as stands reads them, by his body alone) and is gone from his
 ## starting ground (one still on it goes as his file opens; one walking past is gone the next
 ## moment), or stands against rock even on his ground, since `j` cannot tell him from a man the
 ## rock holds there; the caller marks which.
 static func body_in_way(j: int, place: Vector2, bodies: PackedVector2Array,
-		old_files: PackedInt32Array, standing: PackedByteArray, r: float, reach: float,
+		files: PackedInt32Array, standing: PackedByteArray, r: float, reach: float,
 		seen_at: PackedVector2Array = PackedVector2Array(), still: float = 0.0) -> bool:
 	var way: Vector2 = (place - bodies[j]).normalized()
-	for k in range(mini(mini(bodies.size(), old_files.size()), standing.size())):
-		if old_files[k] != old_files[j] and touching_ahead(bodies[k] - bodies[j], way, r, reach) \
+	for k in range(mini(mini(bodies.size(), files.size()), standing.size())):
+		if files[k] != files[j] and touching_ahead(bodies[k] - bodies[j], way, r, reach) \
 				and stands(k, bodies[j], bodies, seen_at, standing, still):
 			return true
 	return false

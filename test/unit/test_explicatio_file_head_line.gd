@@ -13,7 +13,10 @@ extends GutTest
 
 const SPAWN := Vector2(500, 300)
 const SPEARMEN := 140
-const DRILL_TICKS := 800
+## Ticks for the drill to play out: 800 at close order's 9 wu pitch. The block stands in open
+## order from spawn, where the drill is done (CloseOrderDrill); its pitch is 36 wu, 4 x 9, and
+## every distance a man walks in the drill is a whole number of pitches, so 4 x 800 = 3200.
+const DRILL_TICKS := 3200
 const HALF_FILE := UnitFormation.ExplicatioDrill.HALF_FILE
 const ALTERNATE_RANK := UnitFormation.ExplicatioDrill.ALTERNATE_RANK
 const ANCHORS := [UnitFormation.Anchor.CENTRE, UnitFormation.Anchor.RIGHT,
@@ -35,7 +38,7 @@ func _stage() -> Unit:
 	_battle = load("res://scenes/Battle.tscn").instantiate()
 	_battle.drill_mode = true
 	_battle.scenario = [{"team": 0, "type": "Spearmen", "x": SPAWN.x, "y": SPAWN.y,
-			"count": SPEARMEN, "facing": [0, 1]}]
+			"count": SPEARMEN, "facing": [0, 1], "formation": Unit.FORMATION_LOOSE}]
 	add_child(_battle)
 	for _i in range(40):
 		await get_tree().physics_frame

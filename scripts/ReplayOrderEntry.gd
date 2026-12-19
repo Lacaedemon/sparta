@@ -10,7 +10,7 @@ static func build(tick: int, uids: Array, pos: Vector2, target_uid: int,
 		line_index: int = -1, reinforce: int = 0, explicatio: int = 0,
 		explicatio_held: int = 0, explicatio_side: int = 0,
 		explicatio_ground: int = 0, duplicatio_march: int = 0,
-		explicatio_opening: int = 0) -> Dictionary:
+		explicatio_opening: int = 0, close_order: int = 0) -> Dictionary:
 	var entry := {
 		"tick": tick,
 		"units": uids.duplicate(),
@@ -83,4 +83,8 @@ static func build(tick: int, uids: Array, pos: Vector2, target_uid: int,
 	# when 0, together, so a replay of the default stays byte-identical on re-save.
 	if explicatio_opening != 0:
 		entry["explicatio_opening"] = explicatio_opening
+	# What a drill ordered in close order does (CloseOrderDrill.Reading); omitted when 0, open
+	# then drill, so a replay of the default stays byte-identical on re-save.
+	if close_order != 0:
+		entry["close_order"] = close_order
 	return entry

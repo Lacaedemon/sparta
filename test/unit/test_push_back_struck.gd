@@ -1,0 +1,239 @@
+extends GutTest
+## PushBackStruck: a running man an enemy runs into takes one blow a tick, which hurts him by the
+## capped change in speed it makes and may fell him, as ManContact (SoldierEnemyContact) hurts and
+## fells a man, and never carries him faster than a blow drives a man.
+
+const DELTA := 1.0 / 60.0
+const R := 4.5
+const TOUCH := 2.0 * R
+## The striker, a horse: six times the runner's mass.
+const HORSE := 6.0
+## The striker's speed: twice the hard-blow speed and twice the knockback cap, so the blow is hard
+## and would carry the runner past the cap (HORSE / (1 + HORSE) of it, over 1.7 times the cap).
+const CHARGE := 2.0 * maxf(SoldierCombat.COLLISION_DAMAGE_MIN_SPEED,
+		SoldierCombat.KNOCKBACK_SPEED_MAX)
+## A bracing past any fall: the blow's impulse stays under the runner's tipping threshold.
+const BRACED := 100.0
+
+var _iterations: int = SoldierPushBack.ITERATIONS
+var _rng_state: int = 0
+var _rng_seed: int = 0
+
+
+func before_each() -> void:
+	_iterations = SoldierPushBack.iterations
+	SoldierPushBack.iterations = SoldierPushBack.ITERATIONS
+	_rng_seed = Replay.rng.seed
+	_rng_state = Replay.rng.state
+
+
+func after_each() -> void:
+	SoldierPushBack.iterations = _iterations
+	Replay.rng.seed = _rng_seed
+	Replay.rng.state = _rng_state
+
+
+## A runner (man 0) standing at the origin with `brace`, `run` his speed west (as his own step left
+## him), struck from the east by a horseman (man 1) touching him and riding west at CHARGE. Neither
+## has strength left to push back, so the blow alone moves them.
+func _scene(brace: float, run: float = 0.0) -> SoldierPushBack.Crowd:
+	var c := SoldierPushBack.Crowd.new()
+	c.add_group(TOUCH, [])
+	c.add_group(TOUCH, [])
+	var v := Vector2(-run, 0)
+	c.add(Vector2.ZERO, Vector2.ZERO, v, 1.0, R, 0.0, 0, 0, false, false, false, INF,
+			Vector2.ZERO, INF, -1, true, brace)
+	var w := Vector2(-CHARGE, 0)
+	c.add(Vector2(TOUCH, 0), Vector2(TOUCH, 0), w, HORSE, R, 0.0, 1, 1, false, false)
+	return c
+
+
+## The contact speeds of `c`'s one pair, over the solver's passes.
+func _speeds(c: SoldierPushBack.Crowd) -> void:
+	var left := PackedFloat32Array()
+	left.resize(c.pos.size())
+	PushBackSpeeds._contact_speeds(c, PackedInt32Array([0, 1]), PackedFloat32Array(), left, DELTA)
+
+
+## How many draws Replay.rng made since it stood at `state`: the draws a probe at that state makes
+## before it stands where Replay.rng does (-1 past ten).
+func _draws_since(state: int) -> int:
+	var probe := RandomNumberGenerator.new()
+	probe.seed = Replay.rng.seed
+	probe.state = state
+	for k in range(11):
+		if probe.state == Replay.rng.state:
+			return k
+		probe.randf()
+	return -1
+
+
+## The pair's speed together, as the blow would carry them uncapped.
+func _together(run: float) -> float:
+	return (run + HORSE * CHARGE) / (1.0 + HORSE)
+
+
+## A hard blow on a braced runner, who stays on his feet: he is carried at the knockback cap, hurt by
+## that change in speed alone, and the fall is drawn once, however many passes the solver makes.
+func test_one_hard_blow_on_a_standing_runner_hurts_him_by_his_capped_change_once() -> void:
+	var c := _scene(BRACED)
+	assert_gt(_together(0.0), SoldierCombat.KNOCKBACK_SPEED_MAX, "precondition: the cap binds")
+	assert_gt(SoldierPushBack.iterations, 1, "precondition: the solver makes several passes")
+	var state: int = Replay.rng.state
+	_speeds(c)
+	assert_eq(c.fell[0], 0, "braced, he stays on his feet")
+	assert_almost_eq(-c.vel[0].x, SoldierCombat.KNOCKBACK_SPEED_MAX, 1e-3, "carried at the cap")
+	var hurt: float = SoldierCombat.collision_damage(Vector2(SoldierCombat.KNOCKBACK_SPEED_MAX, 0))
+	assert_almost_eq(c.hurt[0], hurt, 1e-3, "hurt by the change in speed the blow made, once")
+	assert_eq(_draws_since(state), 1, "one fall drawn for the one blow")
+	assert_eq(c.struck_by[0], 1, "struck by the horseman's unit")
+
+
+## The same blow struck over more passes adds nothing: the pair's speeds are left as the blow left
+## them, though the horseman still comes on at him.
+func test_more_passes_add_no_blow() -> void:
+	var c := _scene(BRACED)
+	_speeds(c)
+	var hurt: float = c.hurt[0]
+	var vel: PackedVector2Array = c.vel.duplicate()
+	SoldierPushBack.iterations = 4 * SoldierPushBack.ITERATIONS
+	var d := _scene(BRACED)
+	var state: int = Replay.rng.state
+	_speeds(d)
+	assert_almost_eq(d.hurt[0], hurt, 1e-6, "no more hurt for more passes")
+	assert_eq(d.vel, vel, "nor any other speed")
+	assert_eq(_draws_since(state), 1, "nor another fall drawn")
+	assert_gt(-d.vel[1].x, -d.vel[0].x, "precondition: the horseman still comes on at him")
+
+
+## A runner felled by the blow goes down where he is struck and is not carried, but is hurt as the
+## blow's capped change in speed hurts a man, as ManContact hurts a man it fells; the horseman rides
+## on at his own speed.
+func test_a_felled_runner_is_not_carried_but_is_hurt() -> void:
+	var c := _scene(0.0)
+	var impulse: float = CHARGE * HORSE / (1.0 + HORSE)
+	var chance: float = SoldierCombat.prone_chance(impulse, 1.0, 0.0, false)
+	assert_gt(chance, 0.0, "precondition: the blow can fell him")
+	var probe := RandomNumberGenerator.new()
+	var found: int = -1
+	for s in range(1, 10001):   # a seed whose first draw fells him
+		probe.seed = s
+		if probe.randf() < chance:
+			found = s
+			break
+	assert_gt(found, 0, "precondition: some seed of the first 10000 fells him")
+	if found < 0:
+		return
+	Replay.rng.seed = found
+	_speeds(c)
+	assert_eq(c.fell[0], 1, "he is felled")
+	assert_eq(c.down[0], 1, "and lies down")
+	assert_eq(c.vel[0], Vector2.ZERO, "where he was struck: not carried")
+	var hurt: float = SoldierCombat.collision_damage(Vector2(SoldierCombat.KNOCKBACK_SPEED_MAX, 0))
+	assert_almost_eq(c.hurt[0], hurt, 1e-3, "hurt by the blow's capped change, felled or not")
+	assert_eq(c.struck_by[0], 1, "struck by the horseman's unit")
+	assert_eq(c.vel[1], Vector2(-CHARGE, 0), "the horseman keeps all his speed")
+
+
+## A runner already running the way the blow carries him faster than the knockback cap is carried no
+## faster than his own speed, and hurt only by what the blow added to it.
+func test_a_runner_faster_than_the_cap_is_carried_at_his_own_speed() -> void:
+	var run: float = 1.25 * SoldierCombat.KNOCKBACK_SPEED_MAX
+	var c := _scene(BRACED, run)
+	assert_gt(_together(run), run, "precondition: the blow would carry him faster still")
+	var state: int = Replay.rng.state
+	_speeds(c)
+	assert_almost_eq(-c.vel[0].x, run, 1e-3, "carried at his own speed")
+	assert_almost_eq(c.hurt[0], 0.0, 1e-6, "and his speed is unchanged, so he is not hurt")
+	assert_eq(_draws_since(state), 0, "nor is a fall drawn, as ManContact draws none for him")
+	assert_eq(c.fell[0], 0, "so he stays on his feet")
+
+
+## The horseman keeps the momentum the runner did not take: the pair's momentum along the blow is
+## what it was, felled or standing.
+func test_the_striker_keeps_the_momentum_the_runner_did_not_take() -> void:
+	for brace in [BRACED, 0.0]:
+		var c := _scene(brace)
+		var before: float = c.mass[0] * c.vel[0].x + c.mass[1] * c.vel[1].x
+		_speeds(c)
+		var after: float = c.mass[0] * c.vel[0].x + c.mass[1] * c.vel[1].x
+		assert_almost_eq(after, before, 1e-3, "momentum along the blow is kept (brace %s)" % brace)
+
+
+## The blows are laid on the units: a felled man lies prone, each man loses the health his blows
+## cost him, and a man they kill is reaped from his unit.
+func test_land_lays_the_blows_on_the_units() -> void:
+	var a := _unit(0, 3)
+	var b := _unit(1, 1)
+	var c := PushBackUnits.gather([a, b] as Array[Unit])
+	var hp: float = a._sim_soldier_hp[1]
+	c.fell[0] = 1
+	c.hurt[1] = 0.25 * hp
+	c.struck_by[1] = 1
+	c.hurt[2] = 2.0 * hp
+	c.struck_by[2] = 1
+	PushBackStruck._land([a, b] as Array[Unit], c)
+	assert_almost_eq(a._sim_prone[0], SoldierCombat.PRONE_RISE_TIME, 1e-6, "the felled man lies prone")
+	assert_eq(a._sim_soldier_pos.size(), 2, "the man the blow killed is reaped")
+	assert_almost_eq(a._sim_soldier_hp[1], 0.75 * hp, 1e-4, "the hurt man lost what it cost him")
+	assert_eq(b._sim_soldier_pos.size(), 1, "the striker's unit lost nobody")
+
+
+## A man of a routed unit (team 0, one man at the origin) whose own way is `way` and whose own step
+## left him moving at `run` west, met by a man of team 1 touching him from the east and coming on
+## west at CHARGE; gathered (PushBackUnits.gather) and their contact speeds settled.
+func _routed_pair(way: Vector2, run: float) -> SoldierPushBack.Crowd:
+	var a := _unit(0, 1)
+	var b := _unit(1, 1)
+	a.state = Unit.State.ROUTING
+	a._sim_flight_dir = PackedVector2Array([way])
+	a._sim_soldier_pos[0] = Vector2.ZERO
+	a._sim_body_vel.resize(1)
+	a._sim_body_vel[0] = Vector2(-run, 0)
+	var touch: float = a.soldier_body_radius() + b.soldier_body_radius()
+	b._sim_soldier_pos[0] = Vector2(touch, 0)
+	b._sim_body_vel.resize(1)
+	b._sim_body_vel[0] = Vector2(-CHARGE, 0)
+	var c := PushBackUnits.gather([a, b] as Array[Unit])
+	_speeds(c)
+	return c
+
+
+## Whether a man is struck as a runner is his own doing, not his regiment's: of a routed unit, a man
+## who stands (no way of flight: he stands to fight) is met as any man is, unhurt by the meeting, and
+## stops short of his comrades; a man running his way is struck as a runner and hurt.
+func test_a_standing_man_of_a_routed_unit_is_not_struck_as_a_runner() -> void:
+	var run: float = 2.0 * SoldierCombat.STATIC_FRICTION_VELOCITY_GATE
+	assert_gt(CHARGE - run, SoldierCombat.COLLISION_DAMAGE_MIN_SPEED,
+			"precondition: the meeting is a hard blow either way")
+	var stands := _routed_pair(Vector2.ZERO, 0.0)
+	assert_eq(stands.runs[0], 0, "the man who stands does not run")
+	assert_eq(stands.stops[0], 1, "so he stops short of his comrades")
+	assert_eq(stands.hurt[0], 0.0, "and is not hurt as a struck runner")
+	assert_eq(stands.struck_by[0], -1, "nor struck as one")
+	var runs := _routed_pair(Vector2.LEFT, run)
+	assert_eq(runs.runs[0], 1, "the man running his way runs")
+	assert_eq(runs.stops[0], 0, "so he presses on")
+	assert_gt(runs.hurt[0], 0.0, "and is hurt as a struck runner")
+	assert_eq(runs.struck_by[0], 1, "struck by the other unit")
+
+
+## A man with a way of flight runs while his own step moves him, whichever way it carries him (round
+## a foe, say); barely moving, or with no way of flight, he does not.
+func test_runs_is_his_own_step_with_his_own_way() -> void:
+	var gate: float = SoldierCombat.STATIC_FRICTION_VELOCITY_GATE
+	assert_true(PushBackUnits._runs(Vector2(-2.0 * gate, 0), Vector2.LEFT), "running his way")
+	assert_true(PushBackUnits._runs(Vector2(0, 2.0 * gate), Vector2.LEFT), "going round")
+	assert_false(PushBackUnits._runs(Vector2(-0.5 * gate, 0), Vector2.LEFT), "barely moving")
+	assert_false(PushBackUnits._runs(Vector2(-2.0 * gate, 0), Vector2.ZERO), "with no way of flight")
+
+
+func _unit(team: int, count: int) -> Unit:
+	var u: Unit = Unit.new()
+	u.max_soldiers = count
+	u.team = team
+	add_child_autofree(u)
+	u.uid = team + 1
+	u.position = Vector2(500, 500 + 200 * team)
+	u.seed_sim_soldiers()
+	return u

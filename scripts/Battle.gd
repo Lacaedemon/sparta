@@ -1265,6 +1265,17 @@ func _on_unit_order_outcome(report: OrderOutcomeReport) -> void:
 	ai_report_inbox.receive(report)
 
 
+## Say on the HUD why `unit`'s drill was refused in close order (`text`, CloseOrderDrill.refusal),
+## when the player commands it. Called where the refusal is decided: Unit.close_order_refused,
+## and enqueue_file_double's own refusal. A B order refused there is never queued, so it is not
+## recorded and replay playback does not say it. A countermarch or a combo step is recorded and
+## refused by the unit as playback applies it (_apply_order_cmd), so playback says that refusal
+## again. This is meant: playback says what the units did, and a refused B never reached one.
+func _say_close_order_refusal(text: String, unit: Unit) -> void:
+	if _hud != null and is_player_commanded(unit):
+		_hud.flash_message(text)
+
+
 func _spawn_unit(d: Dictionary, team: int, facing: Vector2, pos: Vector2, unit_label: String) -> Unit:
 	var u := UnitRef.new()
 	u.uid = _next_uid
@@ -1393,6 +1404,7 @@ func _spawn_unit(d: Dictionary, team: int, facing: Vector2, pos: Vector2, unit_l
 	u.field_bounds = field   # so a skirmisher kites without backing off the map
 	u.retreat_bounds = field_with_margin   # a router may flee this far before it escapes
 	u.order_outcome_reported.connect(_on_unit_order_outcome)
+	u.close_order_refused.connect(_say_close_order_refusal.bind(u))
 	_units.add_child(u)
 	# Set after add_child() so _ready() has already established the type's base
 	# separation_radius for set_formation() to scale from, and set soldiers from
@@ -1628,13 +1640,20 @@ func _apply_starting_state(u: Unit, starting_state: int) -> void:
 ## than being derivable from anything captured above) needed to resume simulating from this
 ## exact moment. Opaque to callers other than restore_snapshot; never written to the canonical
 ## .replay file.
+## The units are saved in tree order, which restore_snapshot respawns them in: the units act in
+## that order each tick (each unit's own tick, and every walk of a group), so a restore that put
+## a routed unit after the rest would have its men strike before or after a foe turned, and the
+## replay would part from the run it rewinds.
 func capture_snapshot() -> Dictionary:
-	var units: Array = []
+	var live: Array[Node] = []
 	for group in ["units", "routers"]:
 		for node in get_tree().get_nodes_in_group(group):
-			var u := node as UnitRef
-			if u != null:
-				units.append(u.to_snapshot_dict())
+			if node is UnitRef:
+				live.append(node)
+	live.sort_custom(func(a: Node, b: Node) -> bool: return b.is_greater_than(a))
+	var units: Array = []
+	for u in live:
+		units.append((u as UnitRef).to_snapshot_dict())
 	var snap: Dictionary = {
 		"tick": _tick,
 		"rng_state": Replay.rng.state,
@@ -1826,6 +1845,7 @@ func _spawn_from_snapshot(ud: Dictionary) -> Unit:
 	u.facing = ud["facing"]
 	u.position = ud["position"]
 	u.order_outcome_reported.connect(_on_unit_order_outcome)
+	u.close_order_refused.connect(_say_close_order_refusal.bind(u))
 	_units.add_child(u)
 	u.apply_snapshot_dict(ud)
 	if int(ud["state"]) == UnitRef.State.ROUTING:
@@ -2019,7 +2039,8 @@ func _physics_process(delta: float) -> void:
 					int(o.get("explicatio_side", UnitFormation.ExplicatioSide.OUTWARD)),
 					int(o.get("explicatio_ground", UnitFormation.ExplicatioGround.LENGTHEN)),
 					int(o.get("duplicatio_march", DuplicatioMarch.Reading.WALK)),
-					int(o.get("explicatio_opening", ExplicatioOpening.Reading.TOGETHER)))
+					int(o.get("explicatio_opening", ExplicatioOpening.Reading.TOGETHER)),
+					int(o.get("close_order", CloseOrderDrill.Reading.OPEN_FIRST)))
 			# Apply each order EXACTLY ONCE. Live input is applied the instant it's
 			# enqueued (zero-latency feedback / paused preview) and tagged; the drain
 			# only records it here, it must not apply it a second time. A second apply
@@ -2502,6 +2523,10 @@ func _on_soldier_tick() -> void:
 	BodyStep.begin(units)
 	UnitRef.step_all_sim_soldiers(units, delta)
 	BodyStep.end()
+	# Body contact across every unit's men, once all have stepped: each man stops short of his
+	# comrades, no two bodies overlap, a pressed man pushes back, and each man's compression is
+	# noted (SoldierPushBack). Before the couple, so each regiment follows where its men stand.
+	PushBackUnits.resolve(units, delta)
 	UnitRef.couple_all_sim_soldiers(units, delta)
 	# Advance in-flight volleys and land any that arrived this tick (resolved in launch order,
 	# one seeded shield roll per arrow -- see ProjectileField). After the bodies settle so a
@@ -2730,16 +2755,26 @@ func enqueue_file_double(uids: Array, direction: int,
 		side: int = UnitFormation.ExplicatioSide.OUTWARD,
 		ground: int = UnitFormation.ExplicatioGround.LENGTHEN,
 		march: int = DuplicatioMarch.Reading.WALK,
-		opening: int = ExplicatioOpening.Reading.TOGETHER) -> void:
+		opening: int = ExplicatioOpening.Reading.TOGETHER,
+		close_order: int = CloseOrderDrill.Reading.OPEN_FIRST) -> void:
 	if Replay.mode == Replay.Mode.PLAYBACK or direction == 0:
 		return
 	for uid in uids:
 		var u: Unit = _unit_by_uid(int(uid))
 		if u == null:
 			continue
+		var drilled: bool = drill != UnitFormation.ExplicatioDrill.NONE \
+				and (direction > 0 or u.explicatio_undoable())
+		var closed: bool = drilled and u.drill_in_close_order(direction)
+		if closed and close_order == CloseOrderDrill.Reading.REFUSE:
+			_say_close_order_refusal(CloseOrderDrill.refusal(
+					"The explicatio" if direction > 0 else "The duplicatio"), u)
+			continue   # refused in close order (CloseOrderDrill)
+		# A block that opens out first does the drill from open order.
+		var start_mode: int = UnitRef.FORMATION_LOOSE if closed else u.formation_mode
 		var same_ground: bool = direction > 0 and drill != UnitFormation.ExplicatioDrill.NONE \
 				and ground == UnitFormation.ExplicatioGround.SAME_GROUND
-		if same_ground and UnitRef.denser_formation_mode(u.formation_mode) < 0:
+		if same_ground and UnitRef.denser_formation_mode(start_mode) < 0:
 			continue
 		var current: int = UnitFormation.frontage(u)
 		var files: int
@@ -2785,6 +2820,8 @@ func enqueue_file_double(uids: Array, direction: int,
 			cmd["explicatio"] = u.explicatio_undo_drill()
 			if march != DuplicatioMarch.Reading.WALK:
 				cmd["duplicatio_march"] = march
+		if drilled and close_order != CloseOrderDrill.Reading.OPEN_FIRST:
+			cmd["close_order"] = close_order
 		_pending_orders.append(cmd)
 		_apply_order_live(cmd)
 
@@ -2809,7 +2846,11 @@ func enqueue_wheel(uids: Array, dir: int) -> void:
 ## Countermarch (exelismos): each selected unit reverses which end of its block faces the
 ## enemy by marching files through each other, in `variant` (Unit.CountermarchVariant), which
 ## rides in the "x" field. Recorded so replays reproduce it -- see ORDER_COUNTERMARCH.
-func enqueue_countermarch(uids: Array, variant: int) -> void:
+## `close_order` (CloseOrderDrill.Reading) is what it does from close order, where the files
+## cannot march through each other: open out first (the default), or refuse; omitted from the
+## command at the default.
+func enqueue_countermarch(uids: Array, variant: int,
+		close_order: int = CloseOrderDrill.Reading.OPEN_FIRST) -> void:
 	if Replay.mode == Replay.Mode.PLAYBACK:
 		return
 	var cmd := {
@@ -2819,6 +2860,8 @@ func enqueue_countermarch(uids: Array, variant: int) -> void:
 		"target": ORDER_COUNTERMARCH,
 		"mode": OrderMode.NORMAL,
 	}
+	if close_order != CloseOrderDrill.Reading.OPEN_FIRST:
+		cmd["close_order"] = close_order
 	_pending_orders.append(cmd)
 	_apply_order_live(cmd)
 
@@ -2828,7 +2871,10 @@ func enqueue_countermarch(uids: Array, variant: int) -> void:
 ## then doubles the frontage it presents after the turn. Recorded so replays reproduce
 ## the reshape -- see ORDER_TURN_EXPLICATIO. Unit.quarter_turn_explicatio() derives the
 ## whole chain from each unit's own live state, so no per-unit geometry is computed here.
-func enqueue_turn_explicatio(uids: Array, dir: int) -> void:
+## `close_order` (CloseOrderDrill.Reading) is what the widen does if the turned block stands in
+## close order: open out first (the default), or refuse; omitted from the command at the default.
+func enqueue_turn_explicatio(uids: Array, dir: int,
+		close_order: int = CloseOrderDrill.Reading.OPEN_FIRST) -> void:
 	if Replay.mode == Replay.Mode.PLAYBACK or dir == 0:
 		return
 	var cmd := {
@@ -2838,6 +2884,8 @@ func enqueue_turn_explicatio(uids: Array, dir: int) -> void:
 		"target": ORDER_TURN_EXPLICATIO,
 		"mode": OrderMode.NORMAL,
 	}
+	if close_order != CloseOrderDrill.Reading.OPEN_FIRST:
+		cmd["close_order"] = close_order
 	_pending_orders.append(cmd)
 	_apply_order_live(cmd)
 
@@ -3121,11 +3169,12 @@ func _apply_order_cmd_unmarked(cmd: Dictionary, from_player: bool) -> void:
 			var march: int = int(cmd.get("duplicatio_march", DuplicatioMarch.Reading.WALK))
 			var opening: int = int(cmd.get("explicatio_opening",
 					ExplicatioOpening.Reading.TOGETHER))
+			var close_order: int = int(cmd.get("close_order", CloseOrderDrill.Reading.OPEN_FIRST))
 			for uid in cmd["units"]:
 				var u: Unit = _unit_by_uid(int(uid))
 				if u != null:
 					u.set_frontage(files, anchor_offset, drill, held, side, ground, march,
-							opening)
+							opening, close_order)
 					# Same idle-only queue write as the formation branch above.
 					if u.current_order == null:
 						u.set_current_order(Order.new_frontage(files, anchor_offset))
@@ -3260,10 +3309,11 @@ func _apply_order_cmd_unmarked(cmd: Dictionary, from_player: bool) -> void:
 	# reform, then the variant's march) when idle, and no-ops otherwise -- see ORDER_COUNTERMARCH.
 	if target_uid == ORDER_COUNTERMARCH:
 		var variant: int = int(round(float(cmd["x"])))
+		var close_order: int = int(cmd.get("close_order", CloseOrderDrill.Reading.OPEN_FIRST))
 		for uid in cmd["units"]:
 			var u: Unit = _unit_by_uid(int(uid))
 			if u != null:
-				u.countermarch(variant)
+				u.countermarch(variant, close_order)
 		return
 	# Quarter-turn -> explicatio combo: the turn side rides in "x". Unit.
 	# quarter_turn_explicatio() builds its own COMBO composite (the turn, then the relative
@@ -3271,10 +3321,11 @@ func _apply_order_cmd_unmarked(cmd: Dictionary, from_player: bool) -> void:
 	# ORDER_TURN_EXPLICATIO.
 	if target_uid == ORDER_TURN_EXPLICATIO:
 		var turn_dir: int = int(round(float(cmd["x"])))
+		var turn_close_order: int = int(cmd.get("close_order", CloseOrderDrill.Reading.OPEN_FIRST))
 		for uid in cmd["units"]:
 			var u: Unit = _unit_by_uid(int(uid))
 			if u != null:
-				u.quarter_turn_explicatio(turn_dir)
+				u.quarter_turn_explicatio(turn_dir, turn_close_order)
 		return
 	# Disengage and step back: each unit peels off its current fight and steps back a
 	# short distance, holding facing. Unit.disengage() creates its own order and no-ops

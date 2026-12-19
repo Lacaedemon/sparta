@@ -41,6 +41,7 @@ const EXCLUDED := {
 	"_file_assignment_gen": CACHE,
 	"_explicatio_leaders": "this tick's follow plan of an explicatio under way, read afresh each tick from the men and the restored drill state (_refresh_explicatio_follow)",
 	"_explicatio_places": "this tick's follow places of an explicatio under way, read afresh each tick from the men and the restored drill state (_refresh_explicatio_follow)",
+	"_explicatio_dealt": "this tick's dealt places of an explicatio under way, read afresh each tick with _explicatio_places (_refresh_explicatio_follow), whose frame the restore clears; ExplicatioTouch lays them out afresh when it finds none",
 	"_explicatio_rooms": "this tick's room each man of an explicatio under way has to step into his place, read afresh each tick from the men (_refresh_explicatio_follow)",
 	"_duplicatio_steer": "this tick's point each man of a duplicatio under way heads for, read afresh each tick from the men (_refresh_duplicatio_follow)",
 	"_duplicatio_fronts": "this tick's front each man of a face-about duplicatio steers by, read afresh each tick from the men (_refresh_duplicatio_follow)",

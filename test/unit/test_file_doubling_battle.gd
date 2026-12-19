@@ -217,9 +217,18 @@ func test_explicatio_right_anchored_settles_with_the_front_held_and_body_centroi
 	# that `position` is the men's, and that the body centroid ends up off-centre across the
 	# front (proving the widen is actually asymmetric in the live render, not just in the
 	# instantaneous target math).
+	#
+	# The block stands alone, with room on its widening flank: the default battle's target (90
+	# Archers in loose order, facing +Y, front line at y = 300), staged by itself in drill mode.
+	# In the default battle its widened slots land about 175 wu inside the next regiment, whose
+	# men's bodies the widening men cannot enter. What men should do when a widen runs into a
+	# neighbour is a separate question from what this test checks (#2118).
 	var battle: Node = load("res://scenes/Battle.tscn").instantiate()
+	battle.drill_mode = true
+	battle.scenario = [{"team": 0, "type": "Archers", "x": 641.9, "y": 192.0, "count": 90,
+			"facing": [0, 1], "formation": Unit.FORMATION_LOOSE}]
 	add_child_autofree(battle)
-	for _k in range(40):                      # spawn the armies and let the bodies settle
+	for _k in range(40):                      # spawn the block and let the bodies settle
 		await get_tree().physics_frame
 	var target: Unit = _target_unit(get_tree())
 	assert_not_null(target, "found a team-0 unit to reshape")

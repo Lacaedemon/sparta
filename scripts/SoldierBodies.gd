@@ -492,7 +492,10 @@ static func step(unit: Unit, delta: float) -> void:
 	# slot this tick is his place beside or behind that man, and he heads for it the way a man in
 	# a file does (SoldierFollowSteer.steer_point), not along the slot grid's corridors.
 	var follow_width: float = unit.follow_line_width()
+	unit._sim_to_place.resize(n)
 	for i in range(n):
+		unit._sim_to_place[i] = target_slots[i] - unit._sim_soldier_pos[i] \
+				if i < target_slots.size() else Vector2.ZERO
 		if pursuing and SoldierPursuitStep.chasing(unit, i):
 			continue   # a rider riding a runner down was stepped above
 		if pulling and unit.pulling_up(i):
@@ -651,13 +654,21 @@ static func step(unit: Unit, delta: float) -> void:
 		# its slope steepens near the slot faster than a bounded decel can follow, so a body
 		# arriving with residual inbound speed (built up from the previous tick's move_toward)
 		# would coast a hair past and start a tiny oscillation. Clamp the arrival component
-		# (velocity relative to the feed-forward) so it advances at most the remaining distance
-		# this tick, for any positive distance -- the body lands exactly on the slot instead of
-		# coasting through it. No overshoot, no oscillation.
+		# (velocity relative to the slot's own motion: the feed-forward less the steering bias,
+		# which moves no slot) so it advances at most the remaining distance this tick, for any
+		# positive distance -- the body lands exactly on the slot instead of coasting through it.
+		# No overshoot, no oscillation. The steer (a crowding friendly's push, or a fighting man's
+		# standoff, press or give-ground bias) is no arrival speed either way. Its part away from
+		# the slot is left out: a man reaches it at his own acceleration, and measured against it
+		# the speed he has not yet reached would read as a run onto his slot, and the clamp would
+		# set him at the steer at once. Its part toward the slot is a push through it, fed forward
+		# as before, so the clamp does not stop him on his slot.
 		var step_vel: Vector2 = new_vel
 		if not turning and delta > 0.0 and dist > MIN_DIST and not keeper:
 			var dir: Vector2 = to_slot / dist
-			var arrival_vel: Vector2 = new_vel - feed_forward
+			var steer: Vector2 = unit._sim_steer[i]
+			var arrival_vel: Vector2 = new_vel - (feed_forward - steer) \
+					- dir * maxf(0.0, steer.dot(dir))
 			var inbound: float = arrival_vel.dot(dir)
 			var max_inbound: float = dist / delta
 			if inbound >= max_inbound:

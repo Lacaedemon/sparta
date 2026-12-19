@@ -12,14 +12,28 @@ extends RefCounted
 enum Mode { ORDERED, ON_SIGHT }
 
 
+## What _ilarch returns for a troop with no grid to find its leader in.
+const NO_ILARCH: int = -1
+## Who leads the troop, before look_round has needed to find him.
+const UNREAD: int = -2
+
+
+## What _look returns when a rider sees no runner he may ride at.
+const NO_RUNNER := Vector2(INF, INF)
+
+
 ## Each of `unit`'s first `n` riders whose look-round falls on this tick (his reaction time,
 ## Unit.rout_reaction_ticks, on a battle tick of his own) looks for a routed man he may ride at:
-## Unit._sim_chase_dir holds his way, ZERO when he sees none. The array is empty while no rider
-## rides, and is emptied when the last one stops.
+## Unit._sim_chase_dir holds his way, ZERO when he rides at none, and Unit._sim_chase_seen where
+## he last saw the man he rode at. Under an attack on a routed unit, a rider who has lost sight
+## of every runner is in doubt and follows the troop's leader, who keeps on toward where he last
+## saw his man (_in_doubt); a rider with nobody left to ride at rides back. The
+## arrays are empty while no rider rides, and are emptied when the last one stops.
 static func look_round(unit: Unit, n: int) -> void:
 	if not unit.is_cavalry or unit.state == Unit.State.ROUTING:
 		if not unit._sim_chase_dir.is_empty():
 			unit._sim_chase_dir = PackedVector2Array()
+			unit._sim_chase_seen = PackedVector2Array()
 		if not unit._sim_riding_back.is_empty():
 			unit._sim_riding_back = PackedByteArray()
 		return
@@ -30,17 +44,29 @@ static func look_round(unit: Unit, n: int) -> void:
 	var t0: int = Time.get_ticks_usec()   # a rider's looks are routing work (SoldierFlight.work_usec)
 	if not unit._sim_chase_dir.is_empty() and unit._sim_chase_dir.size() != n:
 		unit._sim_chase_dir.resize(n)
+	if not unit._sim_chase_dir.is_empty() and unit._sim_chase_seen.size() != n:
+		unit._sim_chase_seen.resize(n)
 	var frame: int = Engine.get_physics_frames()
 	var period: int = unit.rout_reaction_ticks()
 	var riding: bool = false
+	var ilarch: int = UNREAD   # the troop's leader, read once a doubt comes up (_ilarch)
 	for i in range(n):
 		if (SoldierFlight.tick + i) % period == 0:
-			var way: Vector2 = Vector2.ZERO
+			var spot: Vector2 = NO_RUNNER
 			if quarry >= 0 or any:
-				way = _look(unit, i, frame, quarry, any)
-			if way != Vector2.ZERO and unit._sim_chase_dir.is_empty():
+				spot = _look(unit, i, frame, quarry, any)
+			if spot != NO_RUNNER and unit._sim_chase_dir.is_empty():
 				unit._sim_chase_dir.resize(n)
+				unit._sim_chase_seen.resize(n)
 			if not unit._sim_chase_dir.is_empty():
+				var way: Vector2 = Vector2.ZERO
+				if spot != NO_RUNNER:
+					way = _way_to(unit, i, spot)
+					unit._sim_chase_seen[i] = spot
+				elif quarry >= 0:
+					if ilarch == UNREAD:
+						ilarch = _ilarch(unit, n)
+					way = _in_doubt(unit, i, ilarch)
 				if way == Vector2.ZERO and unit._sim_chase_dir[i] != Vector2.ZERO:
 					_rides_back(unit, i, n)
 				unit._sim_chase_dir[i] = way
@@ -48,7 +74,73 @@ static func look_round(unit: Unit, n: int) -> void:
 				and unit._sim_chase_dir[i] != Vector2.ZERO)
 	if not riding:
 		unit._sim_chase_dir = PackedVector2Array()
+		unit._sim_chase_seen = PackedVector2Array()
 	SoldierFlight.work_usec += Time.get_ticks_usec() - t0
+
+
+## The troop's leader among `unit`'s first `n` riders: the man of its front rank in the middle of
+## its files. Asclepiodotus places the squadron-commander (ilarch) alone at the front point of the
+## rhomboid and of the wedge (Tactics 7.2, 7.6); the front-centre rule extends this to the square
+## or oblong troop, whose front has no point, by taking the man at the middle of its front rank.
+## Between two middle files, the one of lower index; within the front rank, the lower index.
+## Files and ranks are the dealt ones (Unit._sim_soldier_file, soldier_ranks),
+## or, for a troop with none dealt (horse reflows row-major, Unit._effective_file_major_reform),
+## each rider's cell of its row-major grid (Unit._sim_soldier_row_slot, or his index where no
+## pairing is held). NO_ILARCH when it has no grid.
+static func _ilarch(unit: Unit, n: int) -> int:
+	var files := PackedInt32Array()
+	var ranks := PackedInt32Array()
+	if unit._sim_soldier_file.size() >= n:
+		files = unit._sim_soldier_file.slice(0, n)
+		ranks = unit.soldier_ranks(n)
+	else:
+		var wide: int = unit.formation_files(n)
+		if wide <= 0:
+			return NO_ILARCH
+		var paired: bool = unit._sim_soldier_row_slot.size() == n
+		files.resize(n)
+		ranks.resize(n)
+		for i in range(n):
+			var cell: int = unit._sim_soldier_row_slot[i] if paired else i
+			files[i] = cell % wide
+			ranks[i] = cell / wide
+	if n <= 0:
+		return NO_ILARCH
+	var lo: int = files[0]
+	var hi: int = files[0]
+	for i in range(n):
+		lo = mini(lo, files[i])
+		hi = maxi(hi, files[i])
+	var middle: int = (lo + hi) / 2
+	var best: int = NO_ILARCH
+	for i in range(n):
+		if best == NO_ILARCH or ranks[i] < ranks[best] or (ranks[i] == ranks[best]
+				and absi(files[i] - middle) < absi(files[best] - middle)):
+			best = i
+	return best
+
+
+## The way rider `i` of `unit`, under an attack on a routed unit (Order.Type.ATTACK), rides when
+## he was riding a runner down and now sees none: in doubt, he follows the troop's leader (`ilarch`,
+## _ilarch), riding at the ilarch's body where it stood at the end of the last tick, while it is
+## still ahead of him on his way. The horse wheel and keep together because every rider has his eyes
+## on the one squadron-commander, as cranes in flight follow their leader (Asclepiodotus, Tactics
+## 7.3). The ilarch follows nobody: he keeps to the order, riding on the way he last saw his man
+## while the spot he saw him at (Unit._sim_chase_seen) still lies ahead of him. ZERO for a rider
+## who was riding at none, once the ilarch or the spot he rides at is level with him or behind him,
+## with no grid to find the ilarch in, or while the ilarch lies felled (Unit._sim_prone): a man down
+## leads nobody, as a felled file leader leads no man of his file (PushBackFollow).
+static func _in_doubt(unit: Unit, i: int, ilarch: int) -> Vector2:
+	var way: Vector2 = unit._sim_chase_dir[i]
+	if way == Vector2.ZERO or ilarch == NO_ILARCH:
+		return Vector2.ZERO
+	var pos: Vector2 = unit._sim_soldier_pos[i]
+	if i == ilarch:
+		return way if (unit._sim_chase_seen[i] - pos).dot(way) > 0.0 else Vector2.ZERO
+	if ilarch < unit._sim_prone.size() and unit._sim_prone[ilarch] > 0.0:
+		return Vector2.ZERO
+	var to: Vector2 = unit._sim_soldier_pos[ilarch] - pos
+	return to.normalized() if to.dot(way) > 0.0 else Vector2.ZERO
 
 
 ## Rider `i` of `unit`'s first `n` sees no runner left to ride at: he rides back to his place
@@ -60,17 +152,22 @@ static func _rides_back(unit: Unit, i: int, n: int) -> void:
 	unit._sim_riding_back[i] = 1
 
 
-## The way rider `i` rides: at the nearest running man he sees (ManPerception's routed-only
-## look), when `any` or when that man is of the unit his order attacks (uid `quarry`); ZERO when
-## he sees none, or the nearest runner he sees is of another unit. Level with the runner he rides
-## on the way he faces, so he is not read as having lost him.
+## Where the man rider `i` rides at stands: the nearest running man he sees (ManPerception's
+## routed-only look), when `any` or when that man is of the unit his order attacks (uid
+## `quarry`); NO_RUNNER when he sees none, or the nearest runner he sees is of another unit.
 ## TODO(#2020): under an order he gives up his quarry's runners when another unit's is nearer.
 static func _look(unit: Unit, i: int, frame: int, quarry: int, any: bool) -> Vector2:
 	var seen: Dictionary = SoldierFlight.perceived(unit, i, frame, true)
 	var foe: Unit = seen["nearest_unit"]
 	if foe == null or not (any or foe.uid == quarry):
-		return Vector2.ZERO
-	var way: Vector2 = foe.seen_bodies()[seen["nearest_index"]] - unit._sim_soldier_pos[i]
+		return NO_RUNNER
+	return foe.seen_bodies()[seen["nearest_index"]]
+
+
+## The way rider `i` of `unit` rides at the man he sees at `spot`. Level with him he rides on
+## the way he faces, so he is not read as having lost him.
+static func _way_to(unit: Unit, i: int, spot: Vector2) -> Vector2:
+	var way: Vector2 = spot - unit._sim_soldier_pos[i]
 	if way == Vector2.ZERO and i < unit._sim_soldier_facing.size():
 		way = unit._sim_soldier_facing[i]
 	return way.normalized()

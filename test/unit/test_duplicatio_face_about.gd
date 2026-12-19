@@ -14,7 +14,10 @@ const ReplayDecoderScript = preload("res://scripts/ReplayDecoder.gd")
 
 const SPAWN := Vector2(500, 300)
 const SPEARMEN := 140
-const DRILL_TICKS := 1500
+## The drill is done in open order (CloseOrderDrill), so the block stands in it from spawn
+## ("formation" in _stage). Its pitch is 36 wu, 4 x the 9 wu close pitch the old limit of 1500 was
+## set at, and every walk in the drill is a whole number of pitches: 4 x 1500 = 6000.
+const DRILL_TICKS := 6000
 const HALF_FILE := UnitFormation.ExplicatioDrill.HALF_FILE
 const ALTERNATE_RANK := UnitFormation.ExplicatioDrill.ALTERNATE_RANK
 const CENTRE := UnitFormation.Anchor.CENTRE
@@ -61,7 +64,7 @@ func _stage(count: int = SPEARMEN) -> Unit:
 	_battle = load("res://scenes/Battle.tscn").instantiate()
 	_battle.drill_mode = true
 	_battle.scenario = [{"team": 0, "type": "Spearmen", "x": SPAWN.x, "y": SPAWN.y,
-			"count": count, "facing": [0, 1]}]
+			"count": count, "facing": [0, 1], "formation": Unit.FORMATION_LOOSE}]
 	add_child(_battle)
 	for _i in range(40):
 		await get_tree().physics_frame
@@ -425,11 +428,7 @@ func _ranks(u: Unit) -> PackedInt32Array:
 ## (or, after a casualty, every file closed up in its old order), faces front, and the drill ends.
 func _face_about_after(anchor: int, side: int, ground: int, casualty: bool) -> void:
 	var what: String = "anchor %d side %d ground %d casualty %s" % [anchor, side, ground, casualty]
-	var u: Unit = await _stage()
-	if ground == SAME_GROUND:
-		u.set_formation(Unit.FORMATION_NORMAL)
-		for _t in range(600):
-			await get_tree().physics_frame   # the block opens out to the new order
+	var u: Unit = await _stage()   # in open order, so the same ground closes it into compact
 	var files0: Array = Array(u._sim_soldier_file)
 	var ranks0: Array = Array(_ranks(u))
 	_battle.enqueue_file_double([u.uid], 1, anchor, HALF_FILE, side, ground)

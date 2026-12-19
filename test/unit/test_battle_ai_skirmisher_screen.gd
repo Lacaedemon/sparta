@@ -67,6 +67,23 @@ func _archers_of(battle: Node) -> Unit:
 	return null
 
 
+## The x of the archers, and of the interval in team 1's line they pass through.
+const SCREEN_X: float = 600.0
+## Half the interval between team 1's two heavy blocks, centre to centre: a default Archers
+## block's frontage (216 wu each side of its centre, in its loose order) and a default Infantry
+## block's (126 wu), with a body's width of daylight between the archers' end files and each
+## block's. Bodies do not pass through each other, so the screen goes out and comes
+## back through a real interval, as ScreenIntervals means it to, not through a heavy block.
+const LINE_HALF_GAP: float = 360.0
+## Team 0's two heavy blocks stand 100 wu either side of the interval, so the screen out on
+## its contest line comes within the withdraw trigger of them. A default 120-man Infantry
+## block is 126 wu each side of its centre and two of them would stand in each other there;
+## 60 men make 11 files, 90 wu each side (UnitFormation.half_width_for_soldiers), which leaves
+## daylight between the two blocks' end files.
+const ENEMY_HALF_GAP: float = 100.0
+const ENEMY_COUNT: int = 60
+
+
 ## Two heavy blocks and one archer unit per side, the armies far enough apart that the
 ## screen's whole opening move is the advance to the contest line. `archer_y` places team
 ## 1's archers: behind its own line for the advance case, already out in front for the
@@ -76,11 +93,13 @@ func _spawn_screen_battle(archer_y: float, enemy_y: float) -> Node:
 	var battle: Node = load("res://scenes/Battle.tscn").instantiate()
 	battle.ai_doctrine = SCREENING_DOCTRINE   # set BEFORE add_child: Battle._ready reads it
 	battle.scenario = [
-		{"team": 0, "type": "Infantry", "x": 500, "y": enemy_y},
-		{"team": 0, "type": "Infantry", "x": 700, "y": enemy_y},
-		{"team": 1, "type": "Infantry", "x": 500, "y": LINE_Y},
-		{"team": 1, "type": "Infantry", "x": 700, "y": LINE_Y},
-		{"team": 1, "type": "Archers", "x": 600, "y": archer_y},
+		{"team": 0, "type": "Infantry", "x": SCREEN_X - ENEMY_HALF_GAP, "y": enemy_y,
+				"count": ENEMY_COUNT},
+		{"team": 0, "type": "Infantry", "x": SCREEN_X + ENEMY_HALF_GAP, "y": enemy_y,
+				"count": ENEMY_COUNT},
+		{"team": 1, "type": "Infantry", "x": SCREEN_X - LINE_HALF_GAP, "y": LINE_Y},
+		{"team": 1, "type": "Infantry", "x": SCREEN_X + LINE_HALF_GAP, "y": LINE_Y},
+		{"team": 1, "type": "Archers", "x": SCREEN_X, "y": archer_y},
 	]
 	add_child_autofree(battle)
 	return battle
@@ -125,7 +144,7 @@ func test_the_screen_is_recalled_behind_the_line_once_the_enemy_closes() -> void
 		# it) rather than on the contest line ahead of it.
 		if saw_screen_order and archers.has_move_target and archers.move_target.y > LINE_Y:
 			saw_recall = true
-			recall_y = archers.position.y
+			recall_y = _men_mean(archers).y
 			break
 
 	assert_true(saw_screen_order,
@@ -135,7 +154,12 @@ func test_the_screen_is_recalled_behind_the_line_once_the_enemy_closes() -> void
 	var until: int = battle.current_tick() + FALLBACK_TICKS
 	while battle.current_tick() <= until:
 		await get_tree().physics_frame
-	assert_gt(archers.position.y, recall_y + 5.0,
+	# Read where the men stand, not `position`: a recall issued in contact is a fighting
+	# withdrawal (Unit._fighting_withdrawal_step), which steers `position` a fixed lookahead
+	# behind the block while the men back onto it, and `position` comes back onto the men the
+	# tick the last man gets clear of the foe -- so it says when contact broke, not how far the
+	# men gave ground.
+	assert_gt(_men_mean(archers).y, recall_y + 5.0,
 		"falling back toward its own line rather than standing to be caught")
 
 
@@ -161,6 +185,14 @@ func test_the_screen_replays_identically_on_the_same_seed() -> void:
 
 	assert_eq(snapshot_a, snapshot_b,
 		"same forced seed -> identical screen orders per unit at the same tick")
+
+
+## Where `u`'s men stand, on the mean: what giving ground is measured on.
+func _men_mean(u: Unit) -> Vector2:
+	var c := Vector2.ZERO
+	for p in u._sim_soldier_pos:
+		c += p
+	return c / maxf(1.0, float(u._sim_soldier_pos.size()))
 
 
 func _order_signature(u: Unit) -> String:
