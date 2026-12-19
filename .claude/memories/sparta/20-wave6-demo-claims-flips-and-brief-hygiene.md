@@ -124,6 +124,18 @@ Without the fix the block still held the player's order at that moment, and went
 
 (`Lacaedemon/sparta` PR #2078, 2026-12-18.)
 
+## A green unit suite does not clear a change to how men move
+
+On PR #2078 all 5248 tests passed while a lone block following its guide stopped 70 wu short of its path's end.
+Some 20 clips that were not about the change failed expects that pass on main, and only a late run of every clip with expects showed it.
+File 31's rule to hash every `demos/inputs` script against main already covered this, and it was not applied.
+
+- **Do:** run every `demos/inputs` script that has expects, on the branch and on main, as soon as a movement change first works, before speedups, docs and reviews.
+
+- **Don't:** treat the unit suite, the rout count and the change's own clips as the whole check.
+
+(`Lacaedemon/sparta` PR #2078, 2026-12-18.)
+
 ## "Does not close #N" still closes #N
 
 GitHub parses closing keywords without reading negation.
