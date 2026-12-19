@@ -12,6 +12,9 @@ const Crowd = preload("res://scripts/PushBackCrowd.gd")
 static func _rock(c: Crowd, delta: float, heat: PackedByteArray) -> void:
 	if c.holds.find(1) < 0:
 		return   # no rock on the field, or nobody it holds
+	SimOps.add(SimOps.TERRAIN_PROJECT, c.pos.size())
+	if heat.find(1) < 0:
+		return   # nobody moved
 	for i in range(c.pos.size()):
 		if c.holds[i] == 0 or heat[i] == 0:
 			continue
@@ -28,7 +31,6 @@ static func _rock(c: Crowd, delta: float, heat: PackedByteArray) -> void:
 		if into < 0.0:
 			c.vel[i] -= outward * into
 		c.compression[i] += c.mass[i] * push / (delta * delta)
-	SimOps.add(SimOps.TERRAIN_PROJECT, c.pos.size())
 
 
 ## Lay each man's `fence` once his own moves are done (his step, and any stop, step-back or
@@ -49,6 +51,8 @@ static func _lay_fence(c: Crowd) -> void:
 ## never his own running: a runner off his ground, caught from behind, runs on at his own pace.
 ## Marks each man it moves in `heat`, and looks only at the men `heat` marks as moved this pass.
 static func _fence(c: Crowd, delta: float, heat: PackedByteArray) -> void:
+	if heat.find(1) < 0:
+		return   # nobody moved
 	for i in range(c.pos.size()):
 		var f: Rect2 = c.fence[i]
 		if heat[i] == 0 or not f.has_area():

@@ -42,6 +42,8 @@ static func _carry_cap(c: Crowd, m: int, way: Vector2, delta: float) -> float:
 ## ground that neither line's cap sees, the one's carry across the other's line. Only ever takes
 ## speed off, and never touches a man's own.
 static func _keep_on_ground(c: Crowd, before: PackedVector2Array, delta: float) -> void:
+	if c.vel == before:
+		return   # no blow changed a speed
 	for m in range(c.pos.size()):
 		var v: Vector2 = c.vel[m]
 		if v == before[m] or not c.group_ground[c.group[m]].has_area():

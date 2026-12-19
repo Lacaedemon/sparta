@@ -16,6 +16,8 @@ const Crowd = preload("res://scripts/PushBackCrowd.gd")
 ## other, and he goes on between them.
 static func _halt_wedged(c: Crowd, pairs: PackedInt32Array, cut: PackedByteArray,
 		want: PackedVector2Array, rush: PackedInt32Array) -> void:
+	if cut.find(1) < 0:
+		return   # nobody stopped short
 	var n: int = c.pos.size()
 	var stopped := PackedInt32Array()   # how many comrades each man stopped short of
 	stopped.resize(n)

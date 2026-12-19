@@ -55,6 +55,8 @@ static func _follow(c: Crowd, pairs: PackedInt32Array, cut: PackedByteArray, del
 		if cut[k] == 1 and c.place[m] != Vector2.ZERO \
 				and (c.pos[m] - c.start[m]).dot(c.place[m]) <= 0.0:
 			doubt[m] = 1
+	if doubt.find(1) < 0:
+		return   # nobody is in doubt
 	var moved := PackedByteArray()
 	moved.resize(n)
 	for m in range(n):

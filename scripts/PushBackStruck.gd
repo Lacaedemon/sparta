@@ -51,6 +51,8 @@ static func _struck(c: Crowd, m: int, o: int, i: int, n: Vector2, vi: float, vj:
 ## SoldierCombat.PRONE_RISE_TIME, each man loses the health his blows cost him, and each unit that
 ## lost health reaps its dead (SoldierMelee.reap), the unit of the last man to strike him the killer.
 static func _land(bodies: Array[Unit], c: Crowd) -> void:
+	if c.fell.find(1) < 0 and c.hurt.count(0.0) == c.hurt.size():
+		return   # no blow landed this tick
 	var k: int = 0
 	var killers: Dictionary = {}
 	for u in bodies:
