@@ -128,7 +128,8 @@ static func push_out_of_rects(point: Vector2, grown: Array[Rect2], max_passes: i
 	for _pass in range(max_passes):
 		var moved := false
 		for g in grown:
-			if not _strictly_inside(q, g):
+			# Strictly inside `g` (on an edge counts as outside), else it does not move him.
+			if q.x <= g.position.x or q.x >= g.end.x or q.y <= g.position.y or q.y >= g.end.y:
 				continue
 			var exits: Array = [
 				[q.x - g.position.x, Vector2(g.position.x, q.y)],
@@ -162,15 +163,10 @@ static func _on_or_inside(p: Vector2, r: Rect2) -> bool:
 	return p.x >= r.position.x and p.x <= r.end.x and p.y >= r.position.y and p.y <= r.end.y
 
 
-## Whether `p` lies strictly inside `r` (on an edge counts as outside).
-static func _strictly_inside(p: Vector2, r: Rect2) -> bool:
-	return p.x > r.position.x and p.x < r.end.x and p.y > r.position.y and p.y < r.end.y
-
-
-## Whether `p` lies strictly inside any of `rects`.
+## Whether `p` lies strictly inside any of `rects` (on an edge counts as outside).
 static func inside_any_rect(p: Vector2, rects: Array[Rect2]) -> bool:
 	for r in rects:
-		if _strictly_inside(p, r):
+		if p.x > r.position.x and p.x < r.end.x and p.y > r.position.y and p.y < r.end.y:
 			return true
 	return false
 
