@@ -58,6 +58,39 @@ func test_no_two_men_are_dealt_places_past_each_other() -> void:
 		assert_eq(after, before, "the block has the same places, one man to each %s" % [spec])
 
 
+## The deal worked out the long way: every pair, pass after pass, until a whole pass changes nothing.
+func _every_pair(here: PackedVector2Array, files: PackedInt32Array, ranks: PackedInt32Array) -> Array:
+	var out: Array = _places(files, ranks)
+	var crossed: bool = true
+	while crossed:
+		crossed = false
+		for i in range(here.size()):
+			for j in range(i + 1, here.size()):
+				if (here[j] - here[i]).dot(Vector2(out[j] - out[i]) * PITCH) < -0.00001:
+					var place: Vector2i = out[i]
+					out[i] = out[j]
+					out[j] = place
+					crossed = true
+	return out
+
+
+## Looking again only at the men who have changed places changes nobody's place: for men in their
+## ranks, and for men scattered as a routed block rallies.
+func test_the_quick_passes_deal_the_same_places() -> void:
+	for spec in [[150, 10, 21], [150, 10, 6], [60, 10, 30], [150, 15, 11], [100, 0, 12]]:
+		var here: PackedVector2Array = _standing(spec[0], maxi(1, spec[1]))
+		if spec[1] == 0:
+			var rng := RandomNumberGenerator.new()
+			rng.seed = 5
+			for i in range(here.size()):
+				here[i] = Vector2(rng.randfn(0.0, 150.0), rng.randfn(0.0, 150.0))
+		var caps: PackedInt32Array = UnitFormation.file_capacities(spec[0], spec[2])
+		var files: PackedInt32Array = UnitFormation.deal_file_ids_by_lateral_order(here, caps)
+		var ranks: PackedInt32Array = UnitFormation.deal_ranks_by_depth(here, files)
+		var dealt: Array[PackedInt32Array] = UncrossedDeal.of(here, files, ranks, PITCH, PITCH)
+		assert_eq(_places(dealt[0], dealt[1]), _every_pair(here, files, ranks), "the same deal %s" % [spec])
+
+
 ## `count` Spearmen in normal order ordered from 10 files onto `files`, 40 ticks after the battle
 ## starts; the order is given when this returns.
 func _re_form(count: int, files: int) -> Unit:

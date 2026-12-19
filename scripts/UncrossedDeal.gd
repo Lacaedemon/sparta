@@ -13,28 +13,58 @@ class_name UncrossedDeal
 ## The places `files` and `ranks` deal the men standing at `here` (the block's own frame), exchanged
 ## between any two men whose places lie the other way about from where the two stand, until there are
 ## none. Each exchange brings the two nearer their places taken together (the squares of the
-## distances), so it ends. Returns [files, ranks].
+## distances), so it ends. Every pair is looked at in turn, pass after pass. After the first pass a
+## pair is looked at again only if one of its two men has changed places since, which deals the same
+## places in well under a frame of the game. Returns [files, ranks].
 static func of(here: PackedVector2Array, files: PackedInt32Array, ranks: PackedInt32Array,
 		file_pitch: float, rank_pitch: float) -> Array[PackedInt32Array]:
-	var f: PackedInt32Array = files.duplicate()
-	var r: PackedInt32Array = ranks.duplicate()
+	var n: int = here.size()
+	var place := PackedVector2Array()
+	for i in range(n):
+		place.append(Vector2(files[i] * file_pitch, ranks[i] * rank_pitch))
+	var dealt := PackedInt32Array(range(n))   # whose place, as first dealt, each man now has
+	var last_pass := PackedInt32Array()   # the pass each man last changed places in
+	last_pass.resize(n)
+	var turn: int = 0
 	var crossed: bool = true
 	while crossed:
 		crossed = false
-		for i in range(here.size()):
-			for j in range(i + 1, here.size()):
-				var apart: Vector2 = here[j] - here[i]
-				var along: float = apart.x * (f[j] - f[i]) * file_pitch \
-						+ apart.y * (r[j] - r[i]) * rank_pitch
+		turn += 1
+		# The men who changed in the pass before, and those who do in this one, in order.
+		var look := PackedInt32Array()
+		for i in range(n):
+			if last_pass[i] >= turn - 1:
+				look.append(i)
+		for i in range(n):
+			var at: Vector2 = here[i]
+			var to: Vector2 = place[i]
+			var from: int = i + 1
+			if last_pass[i] < turn - 1:
+				from = n
+				for k in range(look.bsearch(i), look.size()):
+					if (here[look[k]] - at).dot(place[look[k]] - to) < 0.0:
+						from = look[k]
+						break
+			for j in range(from, n):
+				var along: float = (here[j] - at).dot(place[j] - to)
 				if along >= 0.0 or is_zero_approx(along):
 					continue
-				var file: int = f[i]
-				var rank: int = r[i]
-				f[i] = f[j]
-				r[i] = r[j]
-				f[j] = file
-				r[j] = rank
+				place[i] = place[j]
+				place[j] = to
+				to = place[i]
+				var whose: int = dealt[i]
+				dealt[i] = dealt[j]
+				dealt[j] = whose
 				crossed = true
+				for m in [i, j]:
+					if last_pass[m] < turn - 1:
+						look.insert(look.bsearch(m), m)
+					last_pass[m] = turn
+	var f := PackedInt32Array()
+	var r := PackedInt32Array()
+	for i in range(n):
+		f.append(files[dealt[i]])
+		r.append(ranks[dealt[i]])
 	return [f, r]
 
 
