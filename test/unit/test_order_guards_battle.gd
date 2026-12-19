@@ -8,6 +8,9 @@ extends GutTest
 ## retirement tick on a second pass -- the design doc's determinism invariant, since every
 ## guard reads only serialized sim state with no RNG/wall-clock.
 
+# Ten minutes of sim time: a march still under way then is hung.
+const HANG_TICKS := 36000
+
 
 func _spawn_battle() -> Node:
 	Replay.forced_seed = 12345   # the standard 5v5 showcase spawn, before add_child
@@ -48,8 +51,8 @@ func _melee_pair(battle: Node) -> Array:
 ## appended unresolved ATTACK order, step until the queue promotes to ATTACK, and return the
 ## tick it happened on plus the resolved target's uid. The march ends the run: a unit that
 ## stops marching (it fights, or reaches the far target) without the guard having fired never
-## will on this advance, so that returns tick -1. No tick count bounds it, since how long the
-## blocks take to close is the sim's to say.
+## will on this advance, so that returns tick -1. How long the blocks take to close is the sim's
+## to say, so HANG_TICKS is no bound on it, only what makes a march that never ends fail by name.
 func _run_guarded_advance(battle: Node, unit: Unit, foe: Unit) -> Dictionary:
 	var through: Vector2 = foe.position * 2.0 - unit.position
 	var order := Order.new_move(through).with_guard(Order.Guard.CONTACT_MADE)
@@ -57,7 +60,7 @@ func _run_guarded_advance(battle: Node, unit: Unit, foe: Unit) -> Dictionary:
 	unit.has_move_target = true
 	unit.move_target = order.target_pos
 	unit.append_order(Order.new_attack(-1))
-	while true:
+	for _t in range(HANG_TICKS):
 		await battle.get_tree().physics_frame
 		if unit.current_order != null and unit.current_order.type == Order.Type.ATTACK:
 			return {
@@ -65,7 +68,8 @@ func _run_guarded_advance(battle: Node, unit: Unit, foe: Unit) -> Dictionary:
 				"target_uid": unit.target_enemy.uid if unit.target_enemy != null else -1,
 			}
 		if unit.state != Unit.State.MOVING:
-			break
+			return {"tick": -1, "target_uid": -1}
+	fail_test("the march never ended: still marching after %d ticks" % HANG_TICKS)
 	return {"tick": -1, "target_uid": -1}
 
 
