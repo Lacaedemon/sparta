@@ -1,42 +1,25 @@
 {
-  "_comment": "File-doubling demo (drill mode -- player army only, no enemy, no auto-win): zoom on the Spearmen block (seed 12345 at ~120,232.5), select it, press N for DUPLICATIO -- alternate files tuck in behind their neighbours, halving the frontage and doubling the depth (a deeper, narrower column). Hold, then press B for EXPLICATIO -- each file splits and the rear half steps out laterally, doubling the frontage and halving the depth (back toward the wide line). Nobody teleports: the soldier bodies ease into the reshaped slots at jog speed. Driven live through the real SelectionManager by tools/demo/DemoInputRecorder.gd; world coordinates; physics ticks (60/s). Re-pinned 2026-11-15 for #1967: the Spearmen block stands against the Infantry beside it, so in the explicatio some of its men are pressed by another regiment. Such a man used to stop following for good and walk on to his place as to a slot; now he stands while pressed and goes on following when the press lifts. The hash stream first differs at tick 229 on seed runs 0 to 4 (cheap tier, re-measured 2026-12-01 at 9ab5dbfb); its one failing verdict, file_crossing 0.235 against 0.15, is the same on main.",
+  "_comment": "File-doubling demo (drill mode, no enemy, no auto-win): a lone block of 48 Spearmen (12 files of 4) facing south is selected and given N for DUPLICATIO -- alternate files tuck in behind their neighbours, halving the frontage to 6 files and doubling the depth to 8 (a deeper, narrower column). Once it has settled (by tick 700), B for EXPLICATIO -- each file splits and the rear half steps out laterally, doubling the frontage back to 12 and halving the depth (back toward the wide line). Nobody teleports: the men walk to their new places. The block starts in open order (36 wu between men), the order the drill is done in: from close order it would first open out, and the clip is about the drill. The clip used to stage the default line's Spearmen, whose column of 4 files by 35 ranks would open out to about 1200 wu deep before its explicatio began. The explicatio ends by tick 1500. Measured 2026-12-18 at 7a12490a on FULL dumps every 60 ticks, seed run 0 (no enemy, no roll). Driven live through the real SelectionManager by tools/demo/DemoInputRecorder.gd; world coordinates; physics ticks (60/s).",
   "seed": "12345",
   "drill": true,
+  "scenario": [
+    {"team": 0, "type": "Spearmen", "formation": 2, "x": 760, "y": 300, "count": 48, "frontage": 12, "facing": [0, 1]}
+  ],
   "camera": [
-    {
-      "tick": 0,
-      "x": 120.0,
-      "y": 232.5,
-      "zoom": 2.0
-    }
+    {"tick": 0, "x": 750.0, "y": 330.0, "zoom": 2.0}
   ],
   "steps": [
-    {
-      "tick": 10,
-      "click": [
-        120.0,
-        232.5
-      ]
-    },
-    {
-      "tick": 40,
-      "key": "N"
-    },
-    {
-      "tick": 150,
-      "key": "B"
-    }
+    {"tick": 10, "click": [760, 300]},
+    {"tick": 40, "key": "N"},
+    {"tick": 760, "key": "B"}
   ],
+  "state": [8, 42, 60, 120, 180, 240, 300, 360, 420, 480, 540, 600, 660, 700, 720, 762, 780, 840, 900, 960, 1020, 1080, 1140, 1200, 1260, 1320, 1380, 1440, 1500],
   "expect": [
-    {
-      "tick": 8,
-      "uid": 0,
-      "field": "position",
-      "value": [
-        120.0,
-        232.5
-      ]
-    }
+    {"tick": 8, "uid": 0, "field": "position", "value": [760.0, 300.0]},
+    {"tick": 8, "uid": 0, "field": "frontage", "value": 12},
+    {"tick": 700, "uid": 0, "field": "frontage", "value": 6},
+    {"tick": 1500, "uid": 0, "field": "frontage", "value": 12},
+    {"tick": 1500, "uid": 0, "field": "explicatio_following", "value": null}
   ],
-  "spawn_fingerprint": "392ad332293ee14efe684f3f5b524116"
+  "spawn_fingerprint": "a062a95fff81558b7f69992f35a4c7ab"
 }
