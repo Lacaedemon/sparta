@@ -78,11 +78,6 @@ const LINE_AHEAD_THRESHOLD := 90.0
 ## group's larger scale.
 const FLANK_ENEMY_RANGE := 260.0
 
-## How far outward -- beyond the threatened flank unit's own lateral position -- the
-## covering unit is sent, so it actually extends the line past the exposed edge instead of
-## just crowding in beside the unit it's covering.
-const FLANK_COVER_OFFSET := 80.0
-
 ## How close a directed point must already be considered "reached" by the callers that
 ## build move-style directives -- kept here (not on UnitLeader) since both hold-line and
 ## flank-coverage points are computed from this same tolerance's geometry.
@@ -328,9 +323,8 @@ static func _flank_coverage_directives(group: Array, all_units: Array, axis: Vec
 
 ## Checks one flank unit for an outflanking enemy (living, within FLANK_ENEMY_RANGE, not yet
 ## in melee contact, sitting further out in `outward` than the flank unit itself) and, if
-## found, sends the nearest available (non-flank, non-`exclude`) ally to a point
-## FLANK_COVER_OFFSET further out than the flank unit -- extending the line past the exposed
-## edge.
+## found, sends the nearest available (non-flank, non-`exclude`) ally to stand beside it
+## (_beside) -- extending the line past the exposed edge.
 static func _cover_one_flank(flank: Unit, outward: Vector2, group: Array, all_units: Array,
 		team: int, directives: Dictionary, exclude: Dictionary = {}) -> void:
 	if flank == null or flank.state == Unit.State.FIGHTING or directives.has(flank.uid):
@@ -340,8 +334,19 @@ static func _cover_one_flank(flank: Unit, outward: Vector2, group: Array, all_un
 	var covering: Unit = _nearest_available(flank.position, flank, group, directives, INF, exclude)
 	if covering == null:
 		return
-	var cover_point: Vector2 = flank.position + outward * FLANK_COVER_OFFSET
+	var cover_point: Vector2 = _beside(flank, covering, outward)
 	directives[covering.uid] = {"type": DIRECTIVE_COVER_FLANK, "x": cover_point.x, "y": cover_point.y}
+
+
+## Where `covering`, fronting as the line does, stands next in line to `flank` on its `outward`
+## side: as far out as `flank`'s men reach, then half its own width, with a man's width for each
+## of the two end men, so that a man's width of open ground lies between them. This is the sim's
+## own reading: no source read so far says how near a covering body stood.
+static func _beside(flank: Unit, covering: Unit, outward: Vector2) -> Vector2:
+	var reach: float = Unit._swept_width(flank._formation_local_half_extents(),
+			outward.angle_to(flank.facing) + flank._formation_angle)
+	return flank.position + outward * (reach + covering._formation_local_half_extents().x
+			+ 2.0 * (flank.soldier_body_radius() + covering.soldier_body_radius()))
 
 
 static func _flank_is_outflanked(flank: Unit, outward: Vector2, all_units: Array, team: int) -> bool:

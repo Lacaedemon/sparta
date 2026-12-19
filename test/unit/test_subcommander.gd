@@ -185,8 +185,27 @@ func test_flank_coverage_sends_a_unit_to_cover_an_outflanked_edge() -> void:
 	var directives: Dictionary = SubcommanderScript.decide_group(group, all_units)
 
 	assert_eq(directives, {
-		mid.uid: {"type": SubcommanderScript.DIRECTIVE_COVER_FLANK, "x": 320.0, "y": 700.0},
+		mid.uid: {"type": SubcommanderScript.DIRECTIVE_COVER_FLANK, "x": 130.0, "y": 700.0},
 	}, "the nearest available (non-flank) ally covers the outflanked left edge")
+
+
+func test_the_flank_cover_spot_puts_no_man_on_the_flank_units_men() -> void:
+	var flank := _unit(1, Vector2(400, 700))
+	var cover := _unit(2, Vector2(600, 700))
+	cover.facing = Vector2.UP   # fronting as the line does, square to the way out
+	for turn in [0.0, PI / 6.0, PI / 4.0, PI / 2.0]:
+		flank.facing = Vector2.UP.rotated(turn)
+		cover.position = Vector2(600, 700)
+		var directives: Dictionary = {}
+		SubcommanderScript._cover_one_flank(flank, Vector2.LEFT, [flank, cover],
+			[flank, cover, _unit(3, Vector2(250, 700), 0)], 1, directives)
+		cover.position = Vector2(directives[cover.uid]["x"], directives[cover.uid]["y"])
+		var nearest: float = INF
+		for a in flank.soldier_world_slots(flank.soldiers):
+			for b in cover.soldier_world_slots(cover.soldiers):
+				nearest = minf(nearest, a.distance_to(b))
+		assert_gt(nearest, flank.soldier_body_radius() + cover.soldier_body_radius(),
+			"no place of the covering unit touches a man of a flank unit turned by %.2f" % turn)
 
 
 func test_flank_coverage_does_nothing_when_no_flank_is_threatened() -> void:
