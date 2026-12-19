@@ -49,7 +49,7 @@ var brake := PackedFloat32Array()
 ## unit deals no files.
 var file := PackedInt32Array()
 ## Per man: his file leader, the man of his file one rank ahead of him in his unit's order
-## (PushBackUnits._set_leaders), whom he follows when in doubt (PushBackFollow); -1 for none (the
+## (PushBackOrder._set_leaders), whom he follows when in doubt (PushBackFollow); -1 for none (the
 ## head of a file, or a man whose unit deals no files).
 var leader := PackedInt32Array()
 ## Per group: the distance two of its men touch at.
@@ -62,7 +62,7 @@ var group_ground: Array[Rect2] = []
 ## Per group: how fast (wu/s^2) its men's own steps shed speed they are not driving at
 ## (SoldierBodies.body_brake_accel_for); INF for not given.
 var group_shed := PackedFloat32Array()
-## The pairs of groups whose men pass through each other (a relief pair: PushBackUnits.gather),
+## The pairs of groups whose men pass through each other (a relief pair: PushBackOrder._free_relief),
 ## keyed by Vector2i(lower group, higher group). Empty for none.
 var group_free := {}
 ## Per man: where contact may move him (_lay_fence), his ground grown to take in where he began

@@ -19,7 +19,7 @@ static func resolve(units: Array, delta: float) -> void:
 	bodies.sort_custom(func(a: Unit, b: Unit) -> bool: return a.uid < b.uid)
 	var crowd := gather(bodies)
 	PushBackSettle.settle(crowd, delta)
-	scatter(bodies, crowd, delta)
+	PushBackScatter.scatter(bodies, crowd, delta)
 	PushBackStruck._land(bodies, crowd)
 
 
@@ -83,13 +83,8 @@ static func gather(bodies: Array[Unit]) -> Crowd:
 					and not (rides and SoldierPursuitStep.chasing(u, i))
 			c.add(p0, p, v, mass, r, strength, u.team, g, stops, holds, down, u.walk_speed, place,
 					brake, u._sim_soldier_file[i] if dealt else -1, runs, brace)
-		_set_leaders(c, u, n, first)
-	# A relief pair (a live friendly_target link) passes through, as Unit._separation_exempt lets
-	# it in SoldierSteering; its mover-and-idle case is left out, as those men's bodies meet.
-	for a in range(bodies.size()):   # group g is bodies[g]: each unit added one group, in order
-		for b in range(a + 1, bodies.size()):
-			if bodies[a]._friendly_target_paired_with(bodies[b]):
-				c.group_free[Vector2i(a, b)] = true
+		PushBackOrder._set_leaders(c, u, n, first)
+	PushBackOrder._free_relief(c, bodies)
 	return c
 
 
@@ -103,52 +98,3 @@ static func gather(bodies: Array[Unit]) -> Crowd:
 static func _runs(vel: Vector2, way: Vector2) -> bool:
 	return way != Vector2.ZERO \
 			and vel.length_squared() > pow(SoldierCombat.STATIC_FRICTION_VELOCITY_GATE, 2.0)
-
-
-## Each man of `u` (`n` men, the first at crowd index `first`) knows his file leader (Crowd.leader):
-## the man of his file one rank ahead of him, as each man of a file knows the man he stands behind.
-## In the line his file and rank are dealt (Unit._sim_soldier_file, _sim_soldier_rank); in the square
-## they are those of his cell in its rank-major grid (Unit._sim_soldier_square_slot,
-## UnitFormation.square_files). A unit that deals neither leaves every leader -1.
-static func _set_leaders(c: Crowd, u: Unit, n: int, first: int) -> void:
-	var fr: Array[Vector2i] = []   # each man's (file, rank) in his unit's order
-	if u.in_square() and u._sim_soldier_square_slot.size() == n:
-		var files: int = UnitFormation.square_files(n)
-		for i in range(n):
-			var cell: int = u._sim_soldier_square_slot[i]
-			fr.append(Vector2i(cell % files, cell / files))
-	elif u._sim_soldier_file.size() == n and u._sim_soldier_rank.size() == n:
-		for i in range(n):
-			fr.append(Vector2i(u._sim_soldier_file[i], u._sim_soldier_rank[i]))
-	else:
-		return
-	var at := {}   # Vector2i(file, rank) -> the man of that file and rank
-	for i in range(n):
-		at[fr[i]] = i
-	for i in range(n):
-		var ahead: int = at.get(fr[i] - Vector2i(0, 1), -1)
-		if ahead >= 0:
-			c.leader[first + i] = first + ahead
-
-
-## Write the resolved crowd back onto `bodies`, the units gather() read it from, in the same order.
-static func scatter(bodies: Array[Unit], c: Crowd, delta: float) -> void:
-	var k: int = 0
-	var visible_sq: float = pow(SoldierBodies.REST_SPEED * delta, 2.0)
-	var rest_sq: float = SoldierBodies.REST_SPEED * SoldierBodies.REST_SPEED
-	for u in bodies:
-		var n: int = u._sim_soldier_pos.size()
-		var routed: bool = u.state == Unit.State.ROUTING
-		var has_vel: bool = u._sim_body_vel.size() == n
-		u._sim_compression.resize(n)
-		for i in range(n):
-			if c.pos[k].distance_squared_to(u._sim_soldier_pos[i]) > visible_sq:
-				u._render_dirty = true
-			u._sim_soldier_pos[i] = c.pos[k]
-			if has_vel:
-				if routed and c.vel[k] != u._sim_body_vel[i] \
-						and c.vel[k].length_squared() > rest_sq:
-					SoldierFlightStep.face_run(u, i, c.vel[k])
-				u._sim_body_vel[i] = c.vel[k]
-			u._sim_compression[i] = c.compression[k]
-			k += 1
