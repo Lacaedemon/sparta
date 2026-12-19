@@ -280,6 +280,11 @@ The order (`Battle.enqueue_file_double`, `Battle.enqueue_countermarch`) and the 
   The toast says why: the drill is done in open order, and the block stands closer.
   The block keeps its width, order and facing.
 
+With the hold off, a block re-squares its files as it marches (`FileFollowsOn`).
+A man held up there can find that the men behind him have gone on past, with the file closed up between him and his place.
+He then trades ranks with the man of his file in front of him and follows on behind, a man at a time.
+No source we hold says what a file does in that case, so this is the sim's own reading.
+
 Arrian's *Tactica* (25.3 to 25.5, Hercher's Greek text on [classics.andrewgadsden.com](https://classics.andrewgadsden.com/library/arrian/tactica/25)) runs the other way:
 the men from the depth are first put into the spaces between the hoplites, and the front "is made dense" (πυκνοῦται),
 and only to double the ground as well are they then ordered to wheel out (ἐξελίσσεσθαι, 25.5):
