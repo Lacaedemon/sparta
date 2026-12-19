@@ -7593,11 +7593,10 @@ func _explicatio_cell_men(cells: Dictionary, pos: Vector2, place: Vector2, cell:
 	var l0: int = floori((pos.dot(front) - behind - sway) / cell)
 	var l1: int = floori((pos.dot(front) + cell + sway) / cell)
 	var out := PackedInt32Array()
+	var nobody := PackedInt32Array()   # an empty cell's men
 	for x in range(a0, a1 + 1):
 		for y in range(l0, l1 + 1):
-			var key := Vector2i(x, y)
-			if cells.has(key):
-				out.append_array(cells[key])
+			out.append_array(cells.get(Vector2i(x, y), nobody))
 	return out
 
 
