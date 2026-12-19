@@ -301,6 +301,7 @@ static func step(unit: Unit, delta: float) -> void:
 	# slot to arrive on, and the terrain backstop has the last word as for any body.
 	if routing:
 		SoldierKeepingGuide.forget(unit)   # a rout keeps nothing
+		unit._sim_dresses_on = PackedInt32Array()
 		var flight_t0: int = Time.get_ticks_usec()
 		var flight_guard: Dictionary = _terrain_entry_guard(unit, n)
 		SoldierFlightStep.step(unit, n, flight_guard, delta)
@@ -419,6 +420,11 @@ static func step(unit: Unit, delta: float) -> void:
 	var keep_leaders: PackedInt32Array = keeping.get("leaders", PackedInt32Array())
 	var keep_followers: PackedInt32Array = keeping.get("followers", PackedInt32Array())
 	var keep_dressers: PackedInt32Array = keeping.get("dressers", PackedInt32Array())
+	# Whom each man dresses on, for the push-back (PushBackDress): a man in the fight on nobody.
+	unit._sim_dresses_on = keep_dressers.duplicate() if keeps else PackedInt32Array()
+	for idx in engaged_indices:
+		if idx < unit._sim_dresses_on.size():
+			unit._sim_dresses_on[idx] = SoldierKeepingPlan.NONE
 	var keep_dressed_start: PackedInt32Array = keeping.get("dressed_start", PackedInt32Array())
 	var keep_dressed_by: PackedInt32Array = keeping.get("dressed_by", PackedInt32Array())
 	var keep_bodies: PackedVector2Array = keeping.get("bodies", PackedVector2Array())

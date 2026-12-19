@@ -8388,6 +8388,12 @@ var _sim_compression: PackedFloat32Array = PackedFloat32Array()
 # the push-back reads what they last wrote, ticks after it was written.
 var _sim_to_place: PackedVector2Array = PackedVector2Array()
 
+# Per-soldier index of the man he dresses on while the block keeps on its men (SoldierKeeping), -1
+# for nobody; empty while it does not. Rewritten each tick the men step
+# (SoldierBodies.step_all_sim_soldiers) for the push-back (PushBackDress), size-checked by its
+# reader, and saved in a snapshot beside _sim_to_place.
+var _sim_dresses_on: PackedInt32Array = PackedInt32Array()
+
 # Per-soldier RENDER-only prone progress (0 = standing, 1 = fully fallen), index-aligned
 # with _sim_prone/_sim_soldier_pos -- _refresh_flock_render eases each soldier's mark toward
 # _sim_prone[i] > 0.0's target every frame (PRONE_EASE_RATE below), the same "ease toward a
@@ -14121,6 +14127,7 @@ func to_snapshot_dict() -> Dictionary:
 		"sim_prone": _sim_prone.duplicate(),
 		"sim_compression": _sim_compression.duplicate(),
 		"sim_to_place": _sim_to_place.duplicate(),
+		"sim_dresses_on": _sim_dresses_on.duplicate(),
 		"sim_soldier_stamina": _sim_soldier_stamina.duplicate(),
 		"sim_soldier_facing": _sim_soldier_facing.duplicate(),
 		"sim_soldier_file": _sim_soldier_file.duplicate(),
@@ -14436,6 +14443,7 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	_sim_prone = (d["sim_prone"] as PackedFloat32Array).duplicate()
 	_sim_compression = PackedFloat32Array(d.get("sim_compression", PackedFloat32Array()))
 	_sim_to_place = PackedVector2Array(d.get("sim_to_place", PackedVector2Array()))
+	_sim_dresses_on = PackedInt32Array(d.get("sim_dresses_on", PackedInt32Array()))
 	_sim_soldier_stamina = (d["sim_soldier_stamina"] as PackedFloat32Array).duplicate()
 	_sim_soldier_facing = (d["sim_soldier_facing"] as PackedVector2Array).duplicate()
 	_sim_soldier_file = (d["sim_soldier_file"] as PackedInt32Array).duplicate()

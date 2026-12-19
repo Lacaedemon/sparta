@@ -84,6 +84,10 @@ static func gather(bodies: Array[Unit]) -> Crowd:
 			c.add(p0, p, v, mass, r, strength, u.team, g, stops, holds, down, u.walk_speed, place,
 					brake, u._sim_soldier_file[i] if dealt else -1, runs, brace)
 		PushBackOrder._set_leaders(c, u, n, first)
+		if u._sim_dresses_on.size() == n:
+			for i in range(n):
+				if u._sim_dresses_on[i] >= 0:
+					c.dresses[first + i] = first + u._sim_dresses_on[i]
 	PushBackOrder._free_relief(c, bodies)
 	return c
 
