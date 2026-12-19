@@ -3641,6 +3641,7 @@ func _apply_order_cmd_unmarked(cmd: Dictionary, from_player: bool) -> void:
 					if mode == OrderMode.NORMAL:
 						u._move_order_peak_engaged_fraction = 0.0
 					if not u.has_move_target:
+						u._settle_front_for(point)   # before the write, which reads the front
 						u.move_target = point
 						u.has_move_target = true
 			else:
@@ -3802,6 +3803,10 @@ func _apply_order_cmd_unmarked(cmd: Dictionary, from_player: bool) -> void:
 						# fallback march below never pivoted out, so there's nothing to
 						# turn back from).
 						order.pivot_return_angle = -turn_angle
+				# A plain march either turns to its mark or steps there as it faces: settled here,
+				# once, before the reform hold or the march begins to turn the block.
+				if not turn_armed:
+					u._settle_front_for(point)
 				# A rear move or lateral pivot that armed its turn parks its march for
 				# _think to commit on completion; every other move commits here
 				# (reform-hold or immediate). Fighting units bypass the hold in _think and

@@ -59,12 +59,70 @@ func test_an_ordered_block_turns_to_a_mark_only_off_its_own_ground() -> void:
 		u.position = Vector2.ZERO
 		u.facing = Vector2.DOWN
 		var half: Vector2 = u._formation_local_half_extents()
-		u._move_to(Vector2(half.x * 0.5, half.y + (10.0 if off_it else -10.0)), DELTA, true)
+		var mark := Vector2(half.x * 0.5, half.y + (10.0 if off_it else -10.0))
+		u._settle_front_for(mark)   # as its order comes
+		u._move_to(mark, DELTA, true)
 		if off_it:
 			assert_ne(u.facing, Vector2.DOWN, "off it, the block turns to its march")
 		else:
 			assert_almost_eq(u.facing.angle_to(Vector2.DOWN), 0.0, 0.0001, "on it, it keeps its front")
 		assert_gt(u.position.length(), 0.0, "and it marches either way")
+
+
+## Sent just off its own ground, a block turns to its march and finishes the turn, though the mark
+## comes onto its ground as it goes.
+func test_a_block_sent_just_off_its_ground_finishes_its_turn() -> void:
+	const TICKS := 1500
+	var units: Array[Unit] = await _parade_line()
+	var u: Unit = units[1]
+	u.reform_before_move = false   # it turns on the march, not standing
+	for other in units:
+		if other != u:
+			other.position += Vector2(0, -2000)   # nobody near it
+			other.seed_sim_soldiers()
+	var half: Vector2 = u._formation_local_half_extents()
+	var off: Vector2 = Vector2(half.x * 0.5, half.y + 10.0).rotated(u.facing.angle() - PI * 0.5)
+	assert_false(u._on_own_ground(off), "precondition: a mark just off its ground")
+	assert_gt(absf(u.facing.angle_to(off)), deg_to_rad(20.0), "precondition: well off its front")
+	var dest: Vector2 = u.position + off
+	_battle.enqueue_order([u.uid], dest, -1)
+	var took: int = TICKS
+	for t in range(TICKS):
+		await get_tree().physics_frame
+		if u.current_order == null and not u.has_move_target:
+			took = t
+			break
+	gut.p("oblique: took %d, at %s of %s, %.2f degrees off the march's bearing"
+			% [took, u.position, dest, rad_to_deg(u.facing.angle_to(off))])
+	assert_lt(took, TICKS, "its order ended")
+	assert_lt(u.position.distance_to(dest), u.soldier_body_radius(), "at its mark")
+	assert_almost_eq(u.facing.angle_to(off), 0.0, deg_to_rad(3.0), "fronting the way it marched")
+
+
+## The corner of a route round rock lies on the block's ground; the mark it was sent to does not.
+func test_a_corner_of_its_route_does_not_stop_a_blocks_turn() -> void:
+	const ROCK := Rect2(600, 1190, 374, 200)
+	var old: PathField = PathField.active
+	var field := PathField.new(Rect2(0, 0, 4000, 4000))
+	field.block_rect(ROCK)
+	PathField.active = field
+	var u := Unit.new()
+	add_child_autofree(u)
+	u.position = Vector2(1000, 1000)
+	u.facing = Vector2.DOWN
+	var mark := Vector2(900, 1900)
+	var half: Vector2 = u._formation_local_half_extents()
+	var corner: Vector2 = field.next_step(u.position, mark, u.terrain_clearance(mark - u.position, half),
+			u.funnel_lane_offset(mark, half), u.corner_clearance(half)) - u.position
+	u._settle_front_for(mark)
+	for _t in range(120):
+		u._move_to(mark, DELTA, true)
+	PathField.active = old
+	gut.p("routed: corner %s of half %s, facing %s, last %.1f degrees off the corner"
+			% [corner, half, u.facing, rad_to_deg(u.facing.angle_to(corner))])
+	assert_true(absf(corner.x) <= half.x and absf(corner.y) <= half.y, "precondition: a corner on its ground")
+	assert_gt(absf(corner.angle_to(Vector2.DOWN)), deg_to_rad(20.0), "precondition: off its front")
+	assert_gt(absf(u.facing.angle_to(Vector2.DOWN)), deg_to_rad(10.0), "it turns to the leg it marches")
 
 
 func test_a_blocks_own_ground_turns_with_its_grid() -> void:

@@ -1978,9 +1978,9 @@ turn and a stock cavalry block pays the most.
 
 A unit sent no further than the ground it already stands on does not turn at all.
 It keeps its front and steps across to the new place as it faces, slantwise if need be.
-The same holds for the end of any march.
-Once its mark lies on the ground it stands on, a unit jostled off its line by its neighbours steps back to its mark.
-It does not wheel round after it.
+That is settled once, when the order comes, by where you send it.
+Nothing on the way changes it, neither a bend in its route nor a shove from its neighbours.
+A unit sent further turns to its march, and finishes the turn.
 No source we hold describes this, so it is the sim's own reading.
 
 A march is over once the unit has come as far as its men can.
