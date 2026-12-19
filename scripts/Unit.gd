@@ -9051,6 +9051,10 @@ func formation_slots(count: int, apply_relief_corridor: bool = true,
 ## each other to trade places, and that is most of what remains on the route metrics once
 ## the file half is right.
 ##
+## The two together still split an old file front from rear between two new ones, whose men then
+## meet. UncrossedDeal exchanges such places, here and once, until no two men are sent past
+## each other.
+##
 ## Falls back to the index-order fill (UnitFormation.file_ids_in_index_order) when there are
 ## no live bodies to deal against -- a fresh spawn or a tier promotion builds the bodies FROM
 ## these slots, so nobody has a prior position to stay near, which makes index order the
@@ -9091,6 +9095,10 @@ func _ensure_file_assignment(count: int, files: int) -> bool:
 	else:
 		_sim_soldier_file = UnitFormation.deal_file_ids_by_lateral_order(live, capacities)
 		_sim_soldier_rank = UnitFormation.deal_ranks_by_depth(live, _sim_soldier_file)
+		var uncrossed: Array[PackedInt32Array] = UncrossedDeal.of(live, _sim_soldier_file,
+				_sim_soldier_rank, file_pitch_wu(), rank_pitch_wu())
+		_sim_soldier_file = uncrossed[0]
+		_sim_soldier_rank = uncrossed[1]
 		dealt = true
 	note_file_assignment_changed()
 	# _slot_frame_positions returns nothing unless the body layer holds at least `count`

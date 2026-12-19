@@ -1287,9 +1287,9 @@ Press <kbd>Alt+Shift+N</kbd> to choose the other one, which refuses the drill an
 Each press steps between the two, and a message names the choice.
 
 A right-drag that gives a block another number of files re-forms it where it stands, in any order, while **Reform before move** is on.
-Two men in each other's way trade places, so some men end up in another file than they set out for.
-With **Reform before move** off, they do the same as the block marches.
-No source says how men sort this out, so it is the game's own reading.
+Each man is given his new place once, with the order, and no two men are sent past each other.
+At locked shields the men stand too close to let a latecomer in, so a deep block can march off with some men out of place.
+No source says how men sorted this out, so it is the game's own reading.
 
 **Undoing an explicatio.**
 Press <kbd>N</kbd> on a block whose files an explicatio dealt, and the duplicatio undoes it.
