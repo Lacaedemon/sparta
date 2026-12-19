@@ -99,7 +99,21 @@ static func _aim(reserve: Unit, host: Unit) -> void:
 	# facing the reserve will hold there.
 	reserve.ordered_facing = host.facing
 	reserve.move_target = ReinforceApproach.rendezvous_point(host, reserve)
+	# A host on the move leads its reserve on to a new place, and nobody has stepped off for that one
+	# yet (MarchHeld). Not read off the rendezvous, which shifts with the reserve's own men too.
+	if _moved_last_tick(host):
+		reserve._stepped_off = false
 	reserve.has_move_target = true
+
+## Whether `u` as a block moved on the last tick: its men's mean step, at rest or not (REST_SPEED).
+static func _moved_last_tick(u: Unit) -> bool:
+	var n: int = u._sim_soldier_pos.size()
+	if n == 0 or u._pos_at_step.size() != n:
+		return false
+	var shift := Vector2.ZERO
+	for i in range(n):
+		shift += u._sim_soldier_pos[i] - u._pos_at_step[i]
+	return shift.length() / n * Engine.physics_ticks_per_second > SoldierBodies.REST_SPEED
 
 ## Drop the pass-through link and stop the reserve where it stands -- no march, no enemy
 ## left over from a previous order for targeting to resume on -- so that with no link and

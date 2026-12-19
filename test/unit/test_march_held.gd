@@ -3,6 +3,7 @@ extends GutTest
 ## his place at the mark, and every man stopped, some of them short of their places by the bodies in
 ## their way.
 
+const BattleScript = preload("res://scripts/Battle.gd")
 const FAR := Vector2(0, 300)
 
 var _battle: Node = null
@@ -158,6 +159,54 @@ func test_an_order_that_replaces_a_live_one_waits_for_the_men_to_step_off() -> v
 		assert_true(u.has_move_target, "the new march is on")
 		assert_false(MarchHeld.arrived(u, mark), "and not over before anyone has moved (%s)"
 				% ["a queued leg" if queued else "a fresh order"])
+
+
+## `u` halted on a live march, at rest, its first man standing `on` ahead of his place.
+func _halt_with_one_man_on(u: Unit, on: Vector2) -> void:
+	u.move_target = u.position
+	u.has_move_target = true
+	u._sim_soldier_pos[0] += on
+	u._pos_at_step = u._sim_soldier_pos.duplicate()
+	u._sim_compression.resize(u.soldiers)
+	u._sim_compression.fill(0.0)
+	u._stepped_off = true
+
+
+func test_a_nudge_waits_for_the_men_to_step_off() -> void:
+	var units: Array[Unit] = await _two_blocks()
+	var u: Unit = units[0]
+	var on: Vector2 = BattleScript.nudge_offset(u.facing, BattleScript.NudgeDir.FORWARD)
+	u.set_current_order(Order.new_move(u.position))
+	_halt_with_one_man_on(u, on)
+	assert_true(MarchHeld.arrived(u, u.position + on), "precondition: the old word would end it")
+	_battle._apply_order_cmd({"units": [u.uid], "x": 0.0, "y": 0.0,
+			"target": BattleScript.ORDER_NUDGE, "frontage": BattleScript.NudgeDir.FORWARD})
+	assert_true(u.has_move_target, "the step is on")
+	assert_false(MarchHeld.arrived(u, u.move_target), "and not over before anyone has moved")
+
+
+## A reserve halted behind its host when the host moves on, one of its men standing where his new
+## place will be: it comes up to the new rendezvous before its men file in.
+func test_a_reserve_whose_host_moves_on_steps_off_before_it_files_in() -> void:
+	const ON := Vector2(30, 0)
+	var units: Array[Unit] = await _two_blocks()
+	var host: Unit = units[0]
+	var u: Unit = units[1]
+	var order := Order.new_reinforce(host.uid, BattleScript.ReinforceAxis.FILES)
+	u.set_current_order(order)
+	order.friendly_target = host
+	u.position = ReinforceApproach.rendezvous_point(host, u)
+	u.seed_sim_soldiers()
+	UnitReinforce._aim(u, host)
+	_halt_with_one_man_on(u, ON)
+	host.position += ON
+	for i in range(host.soldiers):
+		host._sim_soldier_pos[i] += ON
+	assert_true(MarchHeld.arrived(u, u.position + ON), "precondition: the old word would end it")
+	u._stepped_off = true
+	UnitReinforce.update(u)
+	assert_eq(host.soldiers, 120, "nobody files in before anyone has moved")
+	assert_true(u.has_move_target, "and the reserve marches after its host")
 
 
 func test_what_the_men_did_last_tick_is_kept_in_the_snapshot() -> void:
