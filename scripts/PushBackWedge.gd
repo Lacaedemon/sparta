@@ -10,10 +10,12 @@ const Crowd = preload("res://scripts/PushBackCrowd.gd")
 ## into a comrade he stops short of (one of them, or a third his slide took him into in the last
 ## round; never one he is rushing into, `rush`, nor a man down), or what is left of it no longer
 ## takes him any way along his own step `want` (the men stand across his way, ahead to either side
-## of him). He then stands where he began the
-## tick, which takes him into no one, and sheds his speed. A man passing between two who stand a
-## body's width either side of his line is not wedged: sliding along the one is sliding along the
-## other, and he goes on between them.
+## of him). In the first case he shortens his step to what is clear of every comrade
+## (_clear_share), and keeps that share of his speed: between two men standing he soon has none of
+## it, and between two marching on ahead of him he comes on a shade slower than they, not at a
+## stand. In the second he stands where he began the tick, and sheds his speed. A man passing
+## between two who stand a body's width either side of his line is not wedged: sliding along the one
+## is sliding along the other, and he goes on between them.
 static func _halt_wedged(c: Crowd, pairs: PackedInt32Array, cut: PackedByteArray,
 		want: PackedVector2Array, rush: PackedInt32Array) -> void:
 	if cut.find(1) < 0:
@@ -24,19 +26,47 @@ static func _halt_wedged(c: Crowd, pairs: PackedInt32Array, cut: PackedByteArray
 	for k in range(0, pairs.size(), 2):
 		stopped[pairs[k]] += cut[k]
 		stopped[pairs[k + 1]] += cut[k + 1]
-	var into := PackedByteArray()   # 1 for a man his step still carries into a comrade
-	into.resize(n)
+	var share := PackedFloat32Array()   # how much of his step is clear of his comrades
+	share.resize(n)
+	share.fill(1.0)
 	for k in range(0, pairs.size(), 2):
 		for side in range(2):
 			var i: int = pairs[k + side]
 			var j: int = pairs[k + 1 - side]
 			if stopped[i] >= 2 and c.team[i] == c.team[j] and c.down[i] == 0 and c.down[j] == 0 \
 					and rush[i] != j and PushBackTouch._excess(c, i, j) > PushBackTouch._roundoff(c, i):
-				into[i] = 1
+				share[i] = minf(share[i], _clear_share(c, i, j))
 	for i in range(n):
-		if stopped[i] >= 2 and (into[i] == 1 or (c.pos[i] - c.start[i]).dot(want[i]) <= 0.0):
-			c.pos[i] = c.start[i]
-			c.vel[i] = Vector2.ZERO
+		if stopped[i] < 2:
+			continue
+		if (c.pos[i] - c.start[i]).dot(want[i]) <= 0.0:
+			share[i] = 0.0
+		if share[i] < 1.0:
+			c.pos[i] = c.start[i] + (c.pos[i] - c.start[i]) * share[i]
+			c.vel[i] *= share[i]
+
+
+## How much of man `i` of `c`'s step, as it now stands, he can take before he comes into comrade
+## `j`: up to the point where he would be nearer than PushBackTouch._excess allows both to where `j`
+## stood when the tick began and to where j's own step takes him.
+static func _clear_share(c: Crowd, i: int, j: int) -> float:
+	var apart: Vector2 = c.start[i] - c.start[j]
+	var off: float = minf(PushBackTouch.touch(c, i, j), apart.length())
+	var step: Vector2 = c.pos[i] - c.start[i]
+	return maxf(_share_before(apart, step, off), _share_before(apart - c.step[j], step, off))
+
+
+## How much of `step`, taken from `from`, ends before it comes within `off` of the origin: all of it
+## (1) when it never does, none when it starts there and goes on in.
+static func _share_before(from: Vector2, step: Vector2, off: float) -> float:
+	var toward: float = -from.dot(step)
+	if toward <= 0.0:
+		return 1.0
+	var outside: float = from.length_squared() - off * off
+	var root: float = toward * toward - step.length_squared() * outside
+	if root <= 0.0:
+		return 1.0
+	return clampf((toward - sqrt(root)) / step.length_squared(), 0.0, 1.0)
 
 
 ## Whether comrades `i` and `j` of `c` are passing each other (PushBackBeside._keep_beside).

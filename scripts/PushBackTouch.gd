@@ -35,26 +35,38 @@ static func _roundoff(c: Crowd, i: int) -> float:
 	return SoldierPushBack.ROUNDOFF * maxf(1.0, c.start[i].length())
 
 
-## The line from where comrade `j` of `c` stood when the tick began toward where man `i`'s step
-## has taken him, as a unit vector: the way _stop holds `i` off `j`. Along the line between where
-## the two stood when the step ends on it.
+## Where man `i` of `c` holds off comrade `j`: where `j` stood when the tick began, or where j's own
+## step takes him when that is farther from where man `i`'s step has taken him. So a comrade coming
+## on at him is held off from where he stood, and one stepping away, or abreast of him, from where
+## he steps to: two men marching shoulder to shoulder come no nearer, however long their steps.
+static func _stood(c: Crowd, i: int, j: int) -> Vector2:
+	var stepped: Vector2 = c.start[j] + c.step[j]
+	if c.pos[i].distance_squared_to(stepped) > c.pos[i].distance_squared_to(c.start[j]):
+		return stepped
+	return c.start[j]
+
+
+## The line from where man `i` of `c` holds off comrade `j` (_stood) toward where his step has taken
+## him, as a unit vector: the way _stop holds `i` off `j`. Along the line between where the two stood
+## when the step ends on it.
 static func _stop_normal(c: Crowd, i: int, j: int) -> Vector2:
-	var gap: Vector2 = c.pos[i] - c.start[j]
+	var gap: Vector2 = c.pos[i] - _stood(c, i, j)
 	var d: float = gap.length()
 	if d > SoldierPushBack.COINCIDENT:
 		return gap / d
 	return (c.start[i] - c.start[j]).normalized()
 
 
-## How much nearer than _stop allows him man `i`'s step has taken him to where comrade `j` of `c`
-## stood when the tick began (none: zero or less). He may end the step no nearer to it than
-## touching, or than he stood if he stood nearer, less what `j` steps away from him. Read where
-## the step ends, not along the line where they stood: a man passing a body's width beside another
-## comes no nearer to him than touching, however long his step.
+## How much nearer than _stop allows him man `i`'s step has taken him to comrade `j` of `c` (none:
+## zero or less). He may end the step no nearer to where he holds him off (_stood) than touching, or
+## than the two stood if they stood nearer. Read where the step ends, not along the line where they
+## stood: a man passing a body's width beside another comes no nearer to him than touching, however
+## long his step.
 static func _excess(c: Crowd, i: int, j: int) -> float:
+	var t: float = touch(c, i, j)
+	if c.pos[i].distance_squared_to(c.start[j]) >= t * t:
+		return 0.0   # clear of where he stood: the cheap test, before the roots
 	var d0: float = c.start[i].distance_to(c.start[j])
 	if d0 <= SoldierPushBack.COINCIDENT:
 		return 0.0
-	var n: Vector2 = _stop_normal(c, i, j)   # from j toward i
-	var draw: float = maxf(0.0, -c.step[j].dot(n))
-	return minf(d0, touch(c, i, j)) - draw - c.pos[i].distance_to(c.start[j])
+	return minf(d0, t) - c.pos[i].distance_to(_stood(c, i, j))

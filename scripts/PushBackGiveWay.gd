@@ -9,9 +9,10 @@ const Grid = preload("res://scripts/PushBackGrid.gd")
 ## The rule of the road between two comrades of `c` who both stop short of others (neither is
 ## shoved along by a fight or a flight). A man under his own steering never walks into a comrade,
 ## so any passing happens before they touch. A pair is in each other's way when either was stopped
-## short of the other (`cut`) and neither has a free way to slide along him (a man stopped short of
-## a third comrade as well has none), or when they are coming down each other's lane (_in_lane),
-## among the pairs and each man with the comrade he found in his way (`ahead`, _ahead).
+## short of the other (`cut`) and no man who stopped still gets on his way (_gets_on), however many
+## he stopped short of: a man coming up on the back of a slower comrade, with another at his
+## shoulder, only shortens his step. Or they are when coming down each other's lane (_in_lane).
+## Read among the pairs and each man with the comrade he found in his way (`ahead`, _ahead).
 ## Then the man who must go round is a walker: of a man heading for the other (his own step `want`
 ## has some part toward him) and one not, the one heading for him steps aside, and a man standing
 ## at his place (no step of his own) is never in anyone's way, so holds. When both head for each other, the one farther from his own place steps
@@ -32,11 +33,6 @@ static func _give_way(c: Crowd, pairs: PackedInt32Array, cut: PackedByteArray,
 	var n: int = c.pos.size()
 	var doubt := PackedByteArray()   # the men whose place lies under a man of another unit
 	doubt.resize(n)
-	var stopped := PackedInt32Array()   # how many comrades each man stopped short of
-	stopped.resize(n)
-	for k in range(0, pairs.size(), 2):
-		stopped[pairs[k]] += cut[k]
-		stopped[pairs[k + 1]] += cut[k + 1]
 	var meets := pairs.duplicate()   # the pairs, then each man and the comrade in his way
 	for m in range(n):
 		if ahead[m] >= 0:
@@ -50,10 +46,10 @@ static func _give_way(c: Crowd, pairs: PackedInt32Array, cut: PackedByteArray,
 		if stepped[i] == 1 or stepped[j] == 1 or c.team[i] != c.team[j] \
 				or c.down[i] == 1 or c.down[j] == 1 or c.stops[i] == 0 or c.stops[j] == 0:
 			continue
-		# Either man stopped short of the other, and no man who stopped has a free way to slide.
+		# Either man stopped short of the other, and no man who stopped still gets on.
 		var blocked: bool = k < pairs.size() and (cut[k] == 1 or cut[k + 1] == 1) \
-				and not (cut[k] == 1 and stopped[i] == 1 and PushBackYield._gets_on(c, i, want)) \
-				and not (cut[k + 1] == 1 and stopped[j] == 1 and PushBackYield._gets_on(c, j, want))
+				and not (cut[k] == 1 and PushBackYield._gets_on(c, i, want)) \
+				and not (cut[k + 1] == 1 and PushBackYield._gets_on(c, j, want))
 		if not blocked and not PushBackLanes._in_lane(c, i, j, want):
 			continue
 		var y: int = PushBackYield._yields(c, i, j, want)
