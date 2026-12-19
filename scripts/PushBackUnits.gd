@@ -66,6 +66,7 @@ static func gather(bodies: Array[Unit]) -> Crowd:
 		# (_runs).
 		var flight: PackedVector2Array = u._sim_flight_dir
 		var marks: bool = u.reads_men_this_frame() and u._sim_in_reach.size() == n
+		var rides: bool = not u._sim_chase_dir.is_empty()   # only then may a rider be chasing
 		var started: int = u._pos_at_step.size()
 		var dealt: bool = u._sim_soldier_file.size() == n
 		var brace: float = u.soldier_brace()
@@ -77,9 +78,9 @@ static func gather(bodies: Array[Unit]) -> Crowd:
 			var down: bool = i < u._sim_prone.size() and u._sim_prone[i] > 0.0
 			var holds: bool = rock and not PathField.inside_any_rect(p0, drawn)
 			var place: Vector2 = u._sim_to_place[i] if u._sim_to_place.size() == n else Vector2.ZERO
-			var runs: bool = _runs(v, flight[i] if i < flight.size() else Vector2.ZERO)
+			var runs: bool = i < flight.size() and _runs(v, flight[i])
 			var stops: bool = not runs and not (marks and u._sim_in_reach[i] != 0) \
-					and not SoldierPursuitStep.chasing(u, i)
+					and not (rides and SoldierPursuitStep.chasing(u, i))
 			c.add(p0, p, v, mass, r, strength, u.team, g, stops, holds, down, u.walk_speed, place,
 					brake, u._sim_soldier_file[i] if dealt else -1, runs, brace)
 		_set_leaders(c, u, n, first)

@@ -26,7 +26,7 @@ func _init(p_points: PackedVector2Array, p_cell: float) -> void:
 	for i in range(n - 1, -1, -1):   # so each cell lists its points in index order
 		cx[i] = floori(points[i].x / cell)
 		cy[i] = floori(points[i].y / cell)
-		var h: int = _hash(cx[i], cy[i])
+		var h: int = ((cx[i] * 73856093) ^ (cy[i] * 19349663)) & mask   # _hash, with no call
 		nxt[i] = head[h]
 		head[h] = i
 	SimOps.add(SimOps.GRID_INSERT, n)
