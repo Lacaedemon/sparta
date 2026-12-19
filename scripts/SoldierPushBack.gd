@@ -40,6 +40,8 @@ extends RefCounted
 ## (PushBackComrades._go_together). Two enemies collide
 ## (PushBackCollide._collide): their momentum carries them on together, as their masses say, and
 ## the man driven back pushes back with his legs; the blow presses on both (PushBackPart._part).
+## The cap on how fast a blow drives a man (SoldierCombat.capped_knockback_velocity) holds his whole
+## speed, so where it binds he loses some across that line as well.
 ## The edge of his ground holds off speed blows would carry him off it with
 ## (PushBackGround._carry_cap, PushBackGround._keep_on_ground), which may take speed off him
 ## across those lines too. A man touching nobody keeps the velocity his own step gave him. (A
