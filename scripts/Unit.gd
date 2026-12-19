@@ -7174,7 +7174,17 @@ func _explicatio_seen(count: int, dealt: PackedVector2Array = PackedVector2Array
 	near.resize(count)
 	for j in range(count):
 		near[j] = _explicatio_cell_men(cells, bodies[j], bodies[j], cell, 0.0, cell)
-	var pressed: PackedByteArray = ExplicatioSettled.pressed(bodies, touched, rock, r, near)
+	# Pressed by another body, not by the rock face alone; and pressed by either.
+	var no_rock: Array[Rect2] = []
+	var shoved: PackedByteArray = ExplicatioSettled.pressed(bodies, touched, no_rock, r, near)
+	var on_rock := PackedByteArray()
+	on_rock.resize(count)
+	var pressed: PackedByteArray = shoved.duplicate()
+	if not rock.is_empty():
+		for j in range(count):
+			if ExplicatioRock.against(bodies[j], rock):
+				on_rock[j] = 1
+				pressed[j] = 1
 	var stopped: PackedByteArray = ExplicatioSettled.stopped(bodies, own, seen_at, at_rest, pressed,
 			still)
 	for j in range(ok):
@@ -7199,15 +7209,13 @@ func _explicatio_seen(count: int, dealt: PackedVector2Array = PackedVector2Array
 	# a tick. Never his place, nor whether he gets nearer it. A man of another file in his way
 	# holds him only when he stands so and is gone from his own ground or his body is against rock;
 	# one walking off from him, or sliding along the rock face with no body pressing him, is no stop.
-	var no_rock: Array[Rect2] = []
-	var shoved: PackedByteArray = ExplicatioSettled.pressed(bodies, touched, no_rock, r, near)
 	var holding := PackedByteArray()
 	holding.resize(count)
 	var standing := PackedByteArray()
 	standing.resize(count)
 	for k in range(count):
 		holding[k] = 1 if at_rest[k] == 1 else (2 if shoved[k] == 1 else 0)
-		if moved[k] == 1 or ExplicatioRock.against(bodies[k], rock):
+		if moved[k] == 1 or on_rock[k] == 1:
 			standing[k] = holding[k]
 	for j in range(ok):
 		if placed[j] == 1 or pinned[j] == 1 or stopped[j] == 0:
