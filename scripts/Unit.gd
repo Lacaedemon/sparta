@@ -8931,7 +8931,7 @@ func formation_slots(count: int, apply_relief_corridor: bool = true,
 			var sq_ang: float = facing.angle() + PI * 0.5 + grid_fold()
 			sq_slots = UnitFormation.apply_traverse_flank_arcs(sq_slots, _sim_soldier_pos, position,
 					sq_ang, _sim_soldier_square_slot, square_file_count, file_pitch_wu(),
-					_sim_soldier_reflect_walker, traverse_arc_clearance)
+					_sim_soldier_reflect_walker, traverse_arc_clearance, _formation_mirror_x)
 		return sq_slots
 	var slots: PackedVector2Array
 	if _effective_file_major_reform():
@@ -8958,7 +8958,7 @@ func formation_slots(count: int, apply_relief_corridor: bool = true,
 				var r_ang: float = facing.angle() + PI * 0.5 + grid_fold()
 				r_slots = UnitFormation.apply_traverse_flank_arcs(r_slots, _sim_soldier_pos, position,
 						r_ang, _sim_soldier_row_slot, row_files, file_pitch_wu(),
-						_sim_soldier_reflect_walker, traverse_arc_clearance)
+						_sim_soldier_reflect_walker, traverse_arc_clearance, _formation_mirror_x)
 			slots = r_slots
 		else:
 			slots = UnitFormation.permute_slots(row_grid, _fallback_assignment(count, row_files))

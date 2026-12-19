@@ -28,8 +28,8 @@ static func _files(n: int) -> int:
 # back and forth tick to tick; it only re-widens once meaningfully recovered.
 const CLOSE_RANKS_CONTRACT_FRAC: float = 0.5
 const CLOSE_RANKS_RECOVER_FRAC: float = 0.65
-# How far outside the widest rank's outermost man, in file pitches, a hold-ground walker's path
-# runs at full strength when his own cell is on his rank's centre line (each pitch he stands off
+# How far outside the widest rank's outermost man, in file pitches, the lane a hold-ground walker
+# heads out for lies when his own cell is on his rank's centre line (each pitch he stands off
 # that centre adds one more; see apply_traverse_flank_arcs). A gameplay tunable, the default of
 # Unit.traverse_arc_clearance. 2.0 keeps a full rank's outermost walker on the path the arcs gave
 # him when the distance was read from his own rank: twice its half-width plus 2.0 pitches from
@@ -761,14 +761,21 @@ static func depth_reflection_walkers(held: PackedInt32Array, files: int) -> Pack
 ## A man swings out round his own flank, the side read from where the cell he now holds (perm[i])
 ## stands in its own rank, measured in files from that rank's centre: a short rank is centred on
 ## the block, so its file index alone would send the men right of its centre round the left
-## flank. At full strength every walker's path is moved out by the widest rank's half-width,
-## (files - 1) / 2 pitches, plus `clearance` pitches. That puts him `clearance` pitches, plus his
+## flank. Every walker's lane is moved out from his place by the widest rank's half-width,
+## (files - 1) / 2 pitches, plus `clearance` pitches. That puts it `clearance` pitches, plus his
 ## own distance from his rank's centre, outside the widest rank's outermost man, so he passes
 ## outside every rank he crosses, and two men on one flank keep the lateral interval they had
 ## (see TRAVERSE_ARC_CLEARANCE).
+##
+## Where he is sent next comes from where he stands. Ranks and files stand shoulder to shoulder, so
+## a man inside the flank has no room to cut the corner: he walks level along his rank until he is
+## clear of the outermost file, then straight down the side, and once he is level with his place he
+## walks in along that rank. `slots` are laid out before the block's left-right mirror is put on
+## them; pass `mirrored` while one is armed, so his side is read in the same frame.
 static func apply_traverse_flank_arcs(slots: PackedVector2Array, world_positions: PackedVector2Array,
 		unit_pos: Vector2, unit_ang: float, perm: PackedInt32Array, files: int, spacing: float,
-		walkers: PackedByteArray, clearance: float = TRAVERSE_ARC_CLEARANCE) -> PackedVector2Array:
+		walkers: PackedByteArray, clearance: float = TRAVERSE_ARC_CLEARANCE,
+		mirrored: bool = false) -> PackedVector2Array:
 	var n: int = slots.size()
 	if n <= 0 or files <= 0 or perm.size() != n or world_positions.size() != n \
 			or walkers.size() != n:
@@ -783,16 +790,18 @@ static func apply_traverse_flank_arcs(slots: PackedVector2Array, world_positions
 			# Files from the rank's centre: negative on the left flank. The centre man of an
 			# odd rank (0) goes round the left, as he did when the side was read by file index.
 			var lateral: float = float(cell % files) - float(rank_count - 1) * 0.5
-			var y_start: float = slots[i].y
-			var y_target: float = -y_start
-			var dy: float = y_target - y_start
-			if absf(dy) > 0.001:
-				var local_pos: Vector2 = (world_positions[i] - unit_pos).rotated(-unit_ang)
-				var t: float = clampf((local_pos.y - y_start) / dy, 0.0, 1.0)
-				var arc: float = smoothstep(0.0, 0.08, t) * (1.0 - smoothstep(0.92, 1.0, t))
-				var side: float = -1.0 if lateral <= 0.0 else 1.0
-				var flank_offset: float = side * (float(files - 1) * 0.5 + clearance) * spacing
-				out[i].x += arc * flank_offset
+			var side: float = -1.0 if lateral <= 0.0 else 1.0
+			var here: Vector2 = (world_positions[i] - unit_pos).rotated(-unit_ang)
+			if mirrored:
+				here.x = -here.x
+			if WalkersGoIn.is_round(here, slots[i], spacing):
+				continue   # level with his place: in along his rank
+			if here.x * side < float(files + 1) * 0.5 * spacing:
+				# Inside the flank: out along the rank he stands in.
+				out[i] = Vector2(slots[i].x + side * (float(files - 1) * 0.5 + clearance) * spacing,
+						here.y)
+			else:
+				out[i] = Vector2(here.x, slots[i].y)   # clear of the outermost file: down the side
 	return out
 
 
