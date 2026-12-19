@@ -28,7 +28,9 @@ static func begin(reserve: Unit, host: Unit, order: Order) -> void:
 
 ## Per-tick approach: drop the link and halt when the host is gone or the pair no longer
 ## qualifies, re-aim at a drifting host, and commit once the reserve stands at the
-## rendezvous facing the host's way. If the reserve routes, the routing gate in Unit
+## rendezvous facing the host's way, or has come up to it as far as its men can, one or more held
+## short of their places (MarchHeld): those keep its centre off the rendezvous for good, and each
+## man files in from where he stands. If the reserve routes, the routing gate in Unit
 ## bypasses this update and _rout() clears the order and friendly_target link.
 static func update(reserve: Unit, heading_tolerance_rad: float = HEADING_TOLERANCE_RAD) -> void:
 	var order: Order = reserve.current_order
@@ -40,7 +42,9 @@ static func update(reserve: Unit, heading_tolerance_rad: float = HEADING_TOLERAN
 		return
 	_aim(reserve, host)
 	var aligned: bool = absf(reserve.facing.angle_to(host.facing)) <= heading_tolerance_rad
-	if aligned and ReinforceApproach.at_rendezvous(reserve, host) \
+	var come_up: bool = ReinforceApproach.at_rendezvous(reserve, host) \
+			or MarchHeld.arrived(reserve, reserve.move_target)
+	if aligned and come_up \
 			and _bodies_aligned(reserve) and _bodies_aligned(host):
 		commit(reserve, host)
 
