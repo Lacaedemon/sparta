@@ -1506,3 +1506,28 @@ func test_files_first_half_file_ends_with_the_front_on_its_line() -> void:
 			% walk["ahead"])
 	assert_gte(walk["closest"], u.soldier_body_radius(),
 		"the nearest two men came within %.2f wu" % walk["closest"])
+
+
+## A man within one tick's step of his place has come to it, though a comrade or a place that moves
+## with his leader keeps him from standing dead still there: he reads as stopped, so the men behind
+## him get the word. Not at rest, for his body does move; and one a hair farther off is still coming.
+func test_a_man_jostled_on_his_own_place_has_come_to_it() -> void:
+	var u: Unit = await _stage()
+	_battle.enqueue_file_double([u.uid], 1, UnitFormation.Anchor.CENTRE, HALF_FILE, OUTWARD,
+			LENGTHEN, DuplicatioMarch.Reading.WALK, FILES_FIRST)
+	await get_tree().physics_frame
+	var n: int = u.soldiers
+	var own: PackedVector2Array = u.explicatio_dealt_places(n)
+	var step: float = u.walk_speed / float(Engine.physics_ticks_per_second)
+	var j: int = n - 1
+	u._explicatio_touched = PackedVector2Array()
+	for far: float in [0.5, 0.99, 1.01, 2.0]:
+		var place: Vector2 = u._sim_soldier_pos[j] + Vector2(far * step, 0)
+		own[j] = place
+		var seen_at: PackedVector2Array = u._sim_soldier_pos.slice(0, n)
+		seen_at[j] += Vector2(0, 0.04)   # he moved 2.4 wu/s since the last tick
+		u._explicatio_seen_at = seen_at
+		var seen: Dictionary = u._explicatio_seen(n, own)
+		assert_eq((seen["at_rest"] as PackedByteArray)[j], 0, "precondition: he is not at rest")
+		assert_eq((seen["stopped"] as PackedByteArray)[j], 1 if far < 1.0 else 0,
+				"%.2f of a step from his place" % far)

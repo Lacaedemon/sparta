@@ -993,6 +993,93 @@ func test_a_man_in_doubt_does_not_go_round_a_comrade_to_follow_his_leader() -> v
 			"the comrade clear of his step: he steps after his leader")
 
 
+## Two men of a file whose places bring them together walk until they touch, and stand touching, from
+## whatever distance they come: neither stops a part of a step short, where each would stand with a
+## hair of air before him and feel nobody in his way. Neither comes into the other.
+func test_two_men_who_meet_and_cannot_pass_come_to_touch() -> void:
+	for gap: float in [0.002, 0.005, 0.3, 1.0, 2.77]:
+		var men: Array[Vector2] = [Vector2(500, 500), Vector2(500 + TOUCH + gap, 500)]
+		var mid: Vector2 = 0.5 * (men[0] + men[1])
+		var vel: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO]
+		var closest: float = INF
+		var widest: float = 0.0   # over the last two seconds
+		for t in range(600):
+			var c := SoldierPushBack.Crowd.new()
+			c.add_group(TOUCH, [])
+			for k in range(2):
+				var to: Vector2 = mid + Vector2(-2.0 + 4.0 * k, 0) - men[k]
+				var pace: float = minf(22.0, sqrt(2.0 * ACCEL * to.length()))
+				var v: Vector2 = vel[k].move_toward(to.normalized() * pace, ACCEL * DELTA)
+				c.add(men[k], men[k] + v * DELTA, v, MASS, R, STRENGTH, 0, 0, true, false, false, 22.0, to, ACCEL, 0)
+			PushBackSettle.settle(c, DELTA)
+			for k in range(2):
+				men[k] = c.pos[k]
+				vel[k] = c.vel[k]
+			closest = minf(closest, men[0].distance_to(men[1]))
+			if t >= 480:
+				widest = maxf(widest, men[0].distance_to(men[1]))
+		gut.p("from %.3f apart: closest %.5f, standing at most %.5f" % [gap, closest, widest])
+		assert_lt(widest, TOUCH + 1e-3, "from %.3f apart they stand touching" % gap)
+		assert_gt(closest, TOUCH - 1e-3, "and neither comes into the other")
+
+
+## A man within a step of his place stands on it while his own step leans toward it and goes no
+## farther. One his speed carries off it, across it or past it is walking, however short the step, and
+## so still keeps to his own side of a man he is passing; and so is one farther off than a step.
+func test_a_man_carried_off_his_place_is_not_standing_on_it() -> void:
+	var place := Vector2(0.19, 0.14)   # 0.24 off, within a step of 22 wu/s
+	var steps := {place: 1, place * 0.1: 1, Vector2.ZERO: 1, -place * 0.5: 0, place * 1.2: 0,
+			Vector2(-0.18, 0.015): 0, Vector2(0.05, -0.15): 0}
+	var c := SoldierPushBack.Crowd.new()
+	c.add_group(TOUCH, [])
+	var want := PackedVector2Array()
+	for step: Vector2 in steps:
+		c.add(Vector2(500, 500), Vector2(500, 500) + step, step / DELTA, MASS, R, STRENGTH, 0, 0, true,
+				false, false, 22.0, place, ACCEL, 0)
+		want.append(step)
+	c.add(Vector2(500, 500), Vector2(500, 500), Vector2.ZERO, MASS, R, STRENGTH, 0, 0, true, false,
+			false, 22.0, place * 2.0, ACCEL, 0)
+	want.append(Vector2.ZERO)
+	var standing: PackedByteArray = PushBackDoubt._standing(c, want, DELTA)
+	for k in range(steps.size()):
+		assert_eq(standing[k], steps.values()[k], "his step %s, his place %s" % [want[k], place])
+	assert_eq(standing[steps.size()], 0, "his place farther off than a step")
+
+
+## A comrade who stands a hair off his place, leaning toward it, walks no lane: the way his own step
+## points says nothing. A man touching him whose own place lies past his shoulder slides by, and comes
+## to it, and is still on it long after; reading that lean as the comrade coming at him, or as a lane
+## he must not cross, held him at that shoulder for good. (The three stand as men of a drill did: the
+## man, the comrade, and the man's file leader at his back.)
+func test_a_man_gets_by_a_comrade_standing_at_his_place() -> void:
+	var men: Array[Vector2] = [Vector2.ZERO, Vector2(8.986664, -0.481171), Vector2(4.93, 7.56)]
+	var places: Array[Vector2] = [Vector2(4.921478, -28.45158), men[1] + Vector2(-0.020416, 0.006668)]
+	var vel: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]
+	var came: int = -1
+	var off: float = 0.0
+	for t in range(900):
+		var c := SoldierPushBack.Crowd.new()
+		c.add_group(TOUCH, [])
+		for k in range(3):
+			var to: Vector2 = places[k] - men[k] if k < 2 else Vector2.ZERO
+			var want: Vector2 = to.normalized() * minf(sqrt(2.0 * ACCEL * to.length()), to.length() / DELTA)
+			var v: Vector2 = vel[k].move_toward(want.limit_length(22.0), ACCEL * DELTA)
+			c.add(men[k], men[k] + v * DELTA, v, MASS, R, STRENGTH, 0, 0, true, false, false, 22.0, to, ACCEL, 0)
+		c.leader[0] = 2
+		PushBackSettle.settle(c, DELTA)
+		for k in range(3):
+			men[k] = c.pos[k]
+			vel[k] = c.vel[k]
+		var left: float = men[0].distance_to(places[0])
+		if came < 0 and left < 0.1:
+			came = t
+		elif came >= 0:
+			off = maxf(off, left)
+	gut.p("came to his place at tick %d, ended at %s" % [came, men[0]])
+	assert_between(came, 1, 300, "he goes on by the standing man to his own place")
+	assert_lt(off, 22.0 * DELTA, "and stays on it")
+
+
 ## Two comrades stepping against each other whose ways to their places are opposed are passing
 ## each other (PushBackWedge._passing).
 func test_two_men_stepping_against_each_other_to_opposed_places_are_passing() -> void:

@@ -11,7 +11,9 @@ const Grid = preload("res://scripts/PushBackGrid.gd")
 ## as stopping short and giving way (PushBackGiveWay._give_way) left it, no longer carries him
 ## toward his own place, is in doubt: nothing he has done this tick gets him round. So is a man the
 ## rule of the road found with his own place under a man of another unit (`taken`, per man, from
-## PushBackGiveWay._give_way; _place_taken): there is no side to go round to. When in doubt, a
+## PushBackGiveWay._give_way; _place_taken): there is no side to go round to. But a man on his own
+## place already (PushBackDoubt._on_place) has nobody to get round: he is in no doubt, and stands
+## there touching the man he stopped short of, or goes on with his place if it moves. In doubt, a
 ## soldier follows his leader: he steps toward the body of his file leader (Crowd.leader) at his
 ## own pace, and no nearer to him than touching. He takes that step whole or not at all: a step
 ## that would bring him nearer than touching to any other comrade of `pairs`, as that comrade stood
@@ -56,6 +58,8 @@ static func _follow(c: Crowd, pairs: PackedInt32Array, cut: PackedByteArray, del
 	for m in range(n):
 		var l: int = c.leader[m]
 		if doubt[m] == 0 or l < 0 or c.down[m] == 1 or c.down[l] == 1:
+			continue
+		if PushBackDoubt._on_place(c, m, delta):
 			continue
 		var to: Vector2 = c.start[l] - c.start[m]
 		var room: float = to.length() - PushBackTouch.touch(c, m, l)

@@ -17,14 +17,16 @@ const Crowd = preload("res://scripts/PushBackCrowd.gd")
 ## him, so the two must get by each other (PushBackWedge._coming_off_place). Two men whose places
 ## lie the same way are otherwise not passing each other, though one held up behind a body creeps a
 ## little back or across for a tick and so steps against the other; nor is a man who stands on a
-## comrade's place and steps on along his own way, away from him, as the men of a file closing up do.
-static func _keep_beside(c: Crowd, pairs: PackedInt32Array, want: PackedVector2Array) -> void:
+## comrade's place and steps on along his own way, away from him, as the men of a file closing up do;
+## nor is a man standing on his own place (`standing`, PushBackDoubt._standing) passing anybody.
+static func _keep_beside(c: Crowd, pairs: PackedInt32Array, want: PackedVector2Array,
+		standing: PackedByteArray) -> void:
 	for k in range(0, pairs.size(), 2):
 		var i: int = pairs[k]
 		var j: int = pairs[k + 1]
 		if c.team[i] != c.team[j] or c.down[i] == 1 or c.down[j] == 1:
 			continue
-		if not PushBackWedge._passing(c, i, j, want):
+		if standing[i] == 1 or standing[j] == 1 or not PushBackWedge._passing(c, i, j, want):
 			continue
 		var travel: Vector2 = want[i] - want[j]
 		var t_len: float = travel.length()

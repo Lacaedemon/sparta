@@ -16,6 +16,7 @@ static func _stop_short(c: Crowd, pairs: PackedInt32Array, delta: float, grid: G
 		look: float, longest: float) -> void:
 	PushBackDress._step_off(c, delta)
 	var want: PackedVector2Array = c.step.duplicate()   # each man's own step, before any stop
+	var standing: PackedByteArray = PushBackDoubt._standing(c, want, delta)   # on their own places
 	var cut := PackedByteArray()   # [k]: i stopped short of j; [k + 1]: j of i
 	cut.resize(pairs.size())
 	var ahead := PackedInt32Array()   # the comrade each man found in his way (_ahead), or -1
@@ -23,6 +24,7 @@ static func _stop_short(c: Crowd, pairs: PackedInt32Array, delta: float, grid: G
 	var beside := PackedInt32Array()   # the comrade each man found coming beside his way, or -1
 	beside.resize(c.pos.size())
 	var rush: PackedInt32Array = PushBackBrake._brake_for(c, delta, grid, longest, ahead, beside)
+	var walked: PackedVector2Array = c.pos.duplicate()   # where each man's step, braked, ends
 	# Stopping short of one comrade can slide a man along him into another, so the pairs are
 	# walked again while any man still had too much of his step; a pass per Gauss-Seidel round.
 	for round_count in range(maxi(1, SoldierPushBack.iterations)):
@@ -33,19 +35,20 @@ static func _stop_short(c: Crowd, pairs: PackedInt32Array, delta: float, grid: G
 			if c.team[i] != c.team[j] or c.down[i] == 1 or c.down[j] == 1:
 				continue
 			# Two men coming at each other get by through the rule of the road (_give_way), not by
-			# sliding along each other: a man stopped short of one holds where he began the tick.
-			var meeting: bool = PushBackLanes._meeting(c, i, j, want)
+			# sliding along each other: a man stopped short of one goes on until the two touch.
+			var meeting: bool = standing[i] == 0 and standing[j] == 0 \
+					and PushBackLanes._meeting(c, i, j, want)
 			if c.stops[i] == 1 and rush[i] != j and c.step[i] != Vector2.ZERO and _stop(c, i, j):
 				cut[k] = 1
 				fired = true
 				if meeting:
-					c.pos[i] = c.start[i]
+					c.pos[i] = _up_to(c, i, j, walked)
 			if c.stops[j] == 1 and rush[j] != i and c.step[j] != Vector2.ZERO \
 					and _stop(c, j, i):
 				cut[k + 1] = 1
 				fired = true
 				if meeting:
-					c.pos[j] = c.start[j]
+					c.pos[j] = _up_to(c, j, i, walked)
 		if not fired:
 			break
 	PushBackWedge._halt_wedged(c, pairs, cut, want, rush)
@@ -57,12 +60,22 @@ static func _stop_short(c: Crowd, pairs: PackedInt32Array, delta: float, grid: G
 		if beside[m] >= 0:
 			near.append(m)
 			near.append(beside[m])
-	PushBackBeside._keep_beside(c, near, want)
+	PushBackBeside._keep_beside(c, near, want, standing)
 	var doubt: PackedByteArray = PushBackGiveWay._give_way(c, pairs, cut, want, delta, grid, look,
 			ahead)
 	PushBackFollow._follow(c, pairs, cut, delta, doubt)
 	for i in range(c.pos.size()):
 		c.step[i] = c.pos[i] - c.start[i]
+
+
+## Where man `i` of `c`, meeting comrade `j`, comes to: along his own step, which ends at `walked`,
+## until the two touch, `j` taking his own step the while. No way along it when they touch already.
+static func _up_to(c: Crowd, i: int, j: int, walked: PackedVector2Array) -> Vector2:
+	var apart: Vector2 = c.start[i] - c.start[j]
+	var mine: Vector2 = walked[i] - c.start[i]
+	var both: Vector2 = mine - (walked[j] - c.start[j])
+	return c.start[i] + mine * PushBackWedge._share_before(apart, both,
+			minf(PushBackTouch.touch(c, i, j), apart.length()))
 
 
 ## Man `i` stops short of comrade `j`: he ends his step no nearer to where `j` stood when the tick

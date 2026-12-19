@@ -7134,7 +7134,9 @@ func _explicatio_places_by(plan: Dictionary, count: int) -> PackedVector2Array:
 ## What the first `count` men's bodies show the men behind them this tick, for the files-first
 ## hold (ExplicatioSettled.men), each man's place read from the deal (explicatio_follow_plan) before
 ## anyone is held in his file: "at_rest" (_explicatio_rest); "stopped", his own reading, at rest or
-## pressed (ExplicatioSettled.pressed) and no nearer his own place (ExplicatioSettled.stopped);
+## pressed (ExplicatioSettled.pressed) and no nearer his own place (ExplicatioSettled.stopped), or
+## come to it, within one tick's step of it at his own pace (as _men_formed_on_grid reads a man come
+## to his place), however the men beside him jostle him there;
 ## "moved", over a body radius from where he stood when the drill began (_explicatio_start);
 ## "placed", within REFORM_SETTLE_EPS of his place; "pinned", off it with rock between him and it
 ## and against him (ExplicatioRock.in_way) and no nearer it than on the last tick by more than a
@@ -7198,6 +7200,8 @@ func _explicatio_seen(count: int, dealt: PackedVector2Array = PackedVector2Array
 	for j in range(ok):
 		var to_place: Vector2 = own[j] - bodies[j]
 		placed[j] = 1 if to_place.length() <= REFORM_SETTLE_EPS else 0
+		if to_place.length() <= walk_speed / float(Engine.physics_ticks_per_second):
+			stopped[j] = 1
 		if placed[j] == 1:
 			continue
 		# Rock between him and his place, against him (ExplicatioRock.in_way), and however he

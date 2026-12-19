@@ -15,10 +15,11 @@ const Grid = preload("res://scripts/PushBackGrid.gd")
 ## Read among the pairs and each man with the comrade he found in his way (`ahead`, _ahead).
 ## Then the man who must go round is a walker: of a man heading for the other (his own step `want`
 ## has some part toward him) and one not, the one heading for him steps aside, and a man standing
-## at his place (no step of his own) is never in anyone's way, so holds. When both head for each other, the one farther from his own place steps
-## aside, and if he has no room on either side, the other does. When neither heads for the other,
-## both hold. Stepping aside (_sidestep) is read afresh each tick, so he keeps stepping aside
-## until he is out of the other's lane; PushBackBeside._keep_beside then stops him closing back in
+## at his place (no step of his own, or within a step of it, PushBackDoubt._on_place) heads for
+## nobody and is never in anyone's way, so holds. When both head for each other, the one farther
+## from his own place steps aside, and if he has no room on either side, the other does. When
+## neither heads for the other, both hold. Stepping aside (_sidestep) is read afresh each tick, so
+## he keeps stepping aside until he is out of the other's lane; PushBackBeside._keep_beside then stops him closing back in
 ## until they are past, and he goes on. One exception to going round: a walker stopped short of a man of his
 ## own file who stands between him and his place waits on him (_keeps_behind), and that man does
 ## not step aside for him either, so the file keeps its order. And a man whose own place lies under
@@ -52,7 +53,7 @@ static func _give_way(c: Crowd, pairs: PackedInt32Array, cut: PackedByteArray,
 				and not (cut[k + 1] == 1 and PushBackYield._gets_on(c, j, want))
 		if not blocked and not PushBackLanes._in_lane(c, i, j, want):
 			continue
-		var y: int = PushBackYield._yields(c, i, j, want)
+		var y: int = PushBackYield._yields(c, i, j, want, delta)
 		if y < 0:
 			continue
 		var o: int = j if y == i else i
@@ -66,7 +67,7 @@ static func _give_way(c: Crowd, pairs: PackedInt32Array, cut: PackedByteArray,
 		elif PushBackSidestep._sidestep(c, grid, look, y, o, want, delta):
 			stepped[y] = 1
 			continue
-		if not PushBackYield._heads(c, o, y, want):
+		if not PushBackYield._heads(c, o, y, want, delta):
 			continue
 		if PushBackFollow._place_taken(c, grid, look, o):
 			doubt[o] = 1
