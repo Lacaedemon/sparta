@@ -127,6 +127,29 @@ func test_a_drill_ordered_in_close_order_opens_the_block_first() -> void:
 	assert_eq(u.formation_mode, Unit.FORMATION_LOOSE, "in open order")
 
 
+## A formation ordered while the block opens out is the newer order: the opening ends, the drill
+## that waited on it is dropped, and the block closes to the order the player chose and stays there
+## at its old width.
+func test_a_formation_ordered_while_the_block_opens_drops_the_drill() -> void:
+	var u: Unit = await _stage()
+	var files: int = UnitFormation.frontage(u)
+	_battle.enqueue_file_double([u.uid], 1, CENTRE, HALF_FILE, OUTWARD, LENGTHEN)
+	for _t in range(30):
+		await get_tree().physics_frame
+	assert_true(u._drill_opening, "precondition: the block is still opening out")
+	_battle.enqueue_formation([u.uid], Unit.FORMATION_TIGHT)
+	for _t in range(CLOSE_TICKS):
+		await get_tree().physics_frame
+		if u.formation_mode == Unit.FORMATION_TIGHT and u._reform_bodies_settled():
+			break
+	assert_true(u._reform_bodies_settled(), "the men closed up")
+	for _t in range(600):   # ten seconds more: the dropped drill does not come back
+		await get_tree().physics_frame
+	assert_eq(u.formation_mode, Unit.FORMATION_TIGHT, "the block keeps the order the player chose")
+	assert_false(u.explicatio_drill_active(), "no opening and no drill")
+	assert_eq(UnitFormation.frontage(u), files, "the files never doubled")
+
+
 ## A widen on the same ground from locked shields is issued under the default: the block opens
 ## out to open order first, which has a closer order to take.
 func test_a_same_ground_drill_from_locked_shields_opens_first() -> void:

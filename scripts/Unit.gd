@@ -6575,8 +6575,14 @@ static func spacing_scale_for_mode(mode: int) -> float:
 ## Change the regiment's formation and recalculate its separation footprint.
 ## Uses _base_separation_radius (which absorb() keeps updated) so a formation
 ## cycle on a merged unit doesn't discard the merge-widened body.
+##
+## A change of formation while the block opens out for a drill (_begin_opening) is a newer order:
+## it ends the opening and drops the drill that waits on it. The opening itself takes open order
+## before it is under way, and a drill ends before it changes the order, so neither ends itself.
 func set_formation(mode: int) -> void:
 	if mode != formation_mode:
+		if _drill_opening:
+			_end_explicatio_drill()
 		# A new stance re-deals every slot, so no man is still walking to the slot a
 		# hold-ground re-square gave him.
 		clear_couple_transit()
