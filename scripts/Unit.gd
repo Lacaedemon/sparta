@@ -8597,7 +8597,7 @@ var _explicatio_follow_count: int = -1
 # _sim_soldier_square_slot[i] is the index, within the square grid UnitFormation.block_slots
 # lays out, of the cell soldier i occupies. Empty (and unread) for every other formation,
 # which keeps its own layout. Paired from where the men ACTUALLY stand
-# (UnitFormation.pair_slots_by_lateral_file) only on a deliberate reshape -- forming the
+# (UnitFormation.pair_slots_rear_rank_first) only on a deliberate reshape -- forming the
 # square, or its file count changing -- and otherwise closed up over a casualty from the cells
 # alone (close_up_square_slots, and _ensure_square_slot_assignment for a regiment-path loss or
 # a gain), so the slot targets a squared block steers onto never churn tick to tick while it
@@ -9176,12 +9176,13 @@ func install_file_assignment(file_ids: PackedInt32Array, ranks: PackedInt32Array
 ## caller's already-computed block_slots grid, passed in rather than recomputed, so a tick's
 ## repeated formation_slots/soldier_world_facings queries stay cheap.
 ##
-## Pairs by proximity from where the men actually stand
-## (UnitFormation.pair_slots_by_lateral_file) whenever the body layer is available, and
-## falls back to the identity pairing -- the historical index-order layout -- when it is
-## not. Identity is the CORRECT answer there, not a degraded one: a fresh spawn and a tier
-## promotion both build the bodies FROM these slots, so nobody has a prior position to stay
-## near.
+## Pairs by proximity from where the men actually stand, the short rear rank dealt on its own
+## (UnitFormation.pair_slots_rear_rank_first, as for a row-major block: its cells are centred, so
+## dealt with the left-hand files they send men already on their places round in a ring of
+## swaps), whenever the body layer is available, and falls back to the identity pairing -- the
+## historical index-order layout -- when it is not. Identity is the CORRECT answer there, not a
+## degraded one: a fresh spawn and a tier promotion both build the bodies FROM these slots, so
+## nobody has a prior position to stay near.
 ##
 ## A per-soldier casualty deliberately does NOT land here: SoldierMelee.reap() closes the
 ## pairing up over the men it removes (close_up_square_slots), keeping the array size and
@@ -9219,7 +9220,9 @@ func _ensure_square_slot_assignment(count: int, files: int, slots: PackedVector2
 	if live.is_empty():
 		_sim_soldier_square_slot = _fallback_assignment(count, files)
 	else:
-		_sim_soldier_square_slot = UnitFormation.pair_slots_by_lateral_file(live, slots, files)
+		# A square's ranks stand a file pitch apart, so half of it steps both its depths and files.
+		_sim_soldier_square_slot = UnitFormation.pair_slots_rear_rank_first(live, slots, files,
+				file_pitch_wu() * 0.5, file_pitch_wu() * 0.5)
 	# Commit the file count ONLY when the pairing was actually computed from live bodies. A
 	# fallback pairing is a placeholder for a tick whose body layer could not be read, not an
 	# answer: committing it here would satisfy this function's own early-out forever after, so
