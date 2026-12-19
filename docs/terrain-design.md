@@ -18,16 +18,21 @@ never from a per-unit-type table or a formation-level modifier.
 - Map patches are axis-aligned rectangles with `kind` = `block` (impassable rock)
   or `slow` (a speed scale), plus `sight` = `clear` / `screen` / `block`
   ([`BattleMap.gd`](../scripts/BattleMap.gd)).
+
 - `PathField.speed_at()` returns the last-registered slow rect's scale;
   A* never routes around slow zones ([`PathField.gd`](../scripts/PathField.gd)).
+
 - A formed regiment reads that scale once at `Unit.position`, so all its men slow together.
   Fleeing and pursuing men already read it at their own feet
   (`SoldierFlightStep`, `SoldierPursuitStep`).
+
 - Stamina is per regiment, by gait band ([`StaminaFlow.gd`](../scripts/StaminaFlow.gd));
   ground does not touch it.
+
 - Footing already exists in combat: each man is friction-anchored,
   with a static-friction threshold scaled by his mass
   ([`combat-model.md`](combat-model.md), "friction-anchored pivot").
+
 - No elevation in the sim yet.
 
 ## Design rules
@@ -37,6 +42,7 @@ never from a per-unit-type table or a formation-level modifier.
    terrain cost factor, foot friction, obstacle layout, water depth,
    and (after #951) height and grade.
    No ground type knows about unit types.
+
 2. **Speed and effort come from the man's own body.**
    The [Pandolf equation](https://en.wikipedia.org/wiki/Pandolf_equation)
    multiplies walking cost by a terrain factor
@@ -47,21 +53,26 @@ never from a per-unit-type table or a formation-level modifier.
    Slope cost follows [Minetti et al. 2002](https://iris.unibs.it/handle/11379/540545):
    walking is cheapest near a 10% downhill grade
    and costs about ten times level ground at +45%.
+
 3. **A man walks at the pace he can sustain and pays in his own stamina.**
    Stamina moves from per-regiment gait bands to per-man energy spent.
+
 4. **Disorder is never a number.**
    Each man dresses on his file leader and neighbours.
    Where ground under some men is slower, or a trunk or boulder stands in a man's way,
    gaps and bends open on their own.
    Leaders then choose: press on, halt and redress, or switch to a drill suited to the ground.
+
 5. **Footing feeds combat through the existing friction anchor.**
    The most a man can push or resist is bounded by his foot friction times his weight.
    Mud and marsh lower friction;
    a slope adds his weight's downhill share to a push.
    There is no "higher ground" bonus table.
+
 6. **Missiles and sight follow geometry.**
    A throw from higher ground travels further because the flight is longer;
    a man on a crest sees over the men below; woods screen as they do now.
+
 7. **Project rules hold:** no snapping, anchoring or slot targets;
    values authored in metres per [`units-convention.md`](units-convention.md);
    every coefficient lives in a ground-type data file, caller-configurable;
@@ -115,22 +126,29 @@ avoid the per-unit-type terrain tables of OpenRA, Wesnoth and Total War mods.
 
 1. [#2129](https://github.com/Lacaedemon/sparta/issues/2129) Ground types with
    physical values, read per spot.
+
 2. [#2130](https://github.com/Lacaedemon/sparta/issues/2130) Each formed man walks
    and tires on his own ground.
+
 3. [#2131](https://github.com/Lacaedemon/sparta/issues/2131) Ground friction in the
    shove and bracing.
+
 4. [#2132](https://github.com/Lacaedemon/sparta/issues/2132) Trees and boulders as
    bodies men step round.
+
 5. [#2133](https://github.com/Lacaedemon/sparta/issues/2133) Water depth, wading
    and fords.
+
 6. [#2134](https://github.com/Lacaedemon/sparta/issues/2134) Elevation effects
    (blocked by #951).
+
 7. [#2135](https://github.com/Lacaedemon/sparta/issues/2135) Named drills and
    leader choices for bad ground.
 
 ## Open questions
 
 - No measured terrain factor yet for stony ground or a woods floor.
+
 - Texts to check against full translations before the matching step ships:
   Vegetius 3.13 on choosing ground, Thucydides 4.96 on Delium's ravines,
   and Arrian 1.13-16 on the Granicus.
