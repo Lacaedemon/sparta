@@ -4,6 +4,7 @@ class_name MarchHeld
 ## way. The men held back keep the block's centre off the mark (SoldierBodies.couple), so the centre
 ## alone would never read as arrived, and the block would push at whoever stands there for good.
 ## Read from where each man stood on the last two ticks and whether he was pressed on the last.
+## No source held here says when such a march is over: this is the sim's own reading.
 
 ## How near his place at the mark a man stands on it: as near as a block's centre comes to its mark
 ## to have arrived there (Unit._think).

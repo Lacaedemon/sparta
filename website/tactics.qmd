@@ -1981,12 +1981,14 @@ It keeps its front and steps across to the new place as it faces, slantwise if n
 The same holds for the end of any march.
 Once its mark lies on the ground it stands on, a unit jostled off its line by its neighbours steps back to its mark.
 It does not wheel round after it.
+No source we hold describes this, so it is the sim's own reading.
 
 A march is over once the unit has come as far as its men can.
 Where another unit's men stand on some of the places it was sent to, the men who cannot reach theirs halt against them.
 Once everyone has stopped and some of the unit stand on their places, the order ends.
 The unit then eases back a little, until the men who were held up stand in their ranks again and lean on nobody.
 A unit halted before any of its men has reached his place keeps its order, and goes on when its way clears.
+No source we hold says when such a march is over, so this too is the sim's own reading.
 
 A levy, or any unit ordered to run, skips the pivot:
 its heading turns straight onto its path.

@@ -4680,7 +4680,8 @@ func _move_to(point: Vector2, delta: float, orderly: bool = false, formed_turn: 
 	# marches (SoldierBodies.couple), by tens of wu, and the bearing from the pushed centre swings
 	# round the mark. A block turning after it sweeps its flanks over the ground about the mark,
 	# which carries its men into whoever stands there and its centre further off. So close in it
-	# keeps its front and steps to the mark as it faces, as a side-step does.
+	# keeps its front and steps to the mark as it faces, as a side-step does. No source held here
+	# tells of it: this is the sim's own reading.
 	var close: bool = to.length_squared() < BEARING_STEER_FREEZE_RADIUS * BEARING_STEER_FREEZE_RADIUS \
 			or (orderly and _on_own_ground(to, extents))
 	var steer_dir: Vector2 = facing if close else dir
