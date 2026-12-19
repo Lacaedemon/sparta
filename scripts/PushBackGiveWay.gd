@@ -52,11 +52,11 @@ static func _give_way(c: Crowd, pairs: PackedInt32Array, cut: PackedByteArray,
 			continue
 		# Either man stopped short of the other, and no man who stopped has a free way to slide.
 		var blocked: bool = k < pairs.size() and (cut[k] == 1 or cut[k + 1] == 1) \
-				and not (cut[k] == 1 and stopped[i] == 1 and _gets_on(c, i, want)) \
-				and not (cut[k + 1] == 1 and stopped[j] == 1 and _gets_on(c, j, want))
+				and not (cut[k] == 1 and stopped[i] == 1 and PushBackYield._gets_on(c, i, want)) \
+				and not (cut[k + 1] == 1 and stopped[j] == 1 and PushBackYield._gets_on(c, j, want))
 		if not blocked and not PushBackLanes._in_lane(c, i, j, want):
 			continue
-		var y: int = _yields(c, i, j, want)
+		var y: int = PushBackYield._yields(c, i, j, want)
 		if y < 0:
 			continue
 		var o: int = j if y == i else i
@@ -70,40 +70,10 @@ static func _give_way(c: Crowd, pairs: PackedInt32Array, cut: PackedByteArray,
 		elif PushBackSidestep._sidestep(c, grid, look, y, o, want, delta):
 			stepped[y] = 1
 			continue
-		if not _heads(c, o, y, want):
+		if not PushBackYield._heads(c, o, y, want):
 			continue
 		if PushBackFollow._place_taken(c, grid, look, o):
 			doubt[o] = 1
 		elif PushBackSidestep._sidestep(c, grid, look, o, y, want, delta):
 			stepped[o] = 1
 	return doubt
-
-
-## Whether man `i` of `c` heads for `j`: his own step `want[i]` has some part toward him.
-static func _heads(c: Crowd, i: int, j: int, want: PackedVector2Array) -> bool:
-	return want[i].dot(c.start[j] - c.start[i]) > 0.0
-
-
-## Whether man `i` of `c` still takes some of his own step `want[i]` after stopping short.
-static func _gets_on(c: Crowd, i: int, want: PackedVector2Array) -> bool:
-	return (c.pos[i] - c.start[i]).dot(want[i]) > 0.0
-
-
-## Which of men `i` and `j` of `c`, in each other's way, steps aside: the one heading for the
-## other when only one is (the walker goes round the man who stands), or, both heading for each
-## other, the farther from his own place (the higher index when they are exactly as far, so the
-## answer never hangs on the order the pair was found in); -1 when neither heads for the other.
-static func _yields(c: Crowd, i: int, j: int, want: PackedVector2Array) -> int:
-	var i_heads: bool = _heads(c, i, j, want)
-	var j_heads: bool = _heads(c, j, i, want)
-	if i_heads and j_heads:
-		var i_far: float = c.place[i].length_squared()
-		var j_far: float = c.place[j].length_squared()
-		if i_far != j_far:
-			return i if i_far > j_far else j
-		return maxi(i, j)
-	if i_heads:
-		return i
-	if j_heads:
-		return j
-	return -1
