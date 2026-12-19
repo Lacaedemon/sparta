@@ -41,8 +41,11 @@ static func _part(c: Crowd, i: int, j: int, delta: float, left: PackedFloat32Arr
 	var j_step: float = c.step[j].dot(n)
 	var i_came: float = -(c.pos[i] - c.start[i]).dot(n)
 	var j_came: float = (c.pos[j] - c.start[j]).dot(n)
-	var ri: float = minf(left[i], mj * need) if j_came > maxf(0.0, i_step) else 0.0
-	var rj: float = minf(left[j], mi * need) if i_came > maxf(0.0, j_step) else 0.0
+	# Nor does a man push back on the comrade he dresses on (PushBackDress): he yields to him.
+	var ri: float = minf(left[i], mj * need) \
+			if j_came > maxf(0.0, i_step) and c.dresses[i] != j else 0.0
+	var rj: float = minf(left[j], mi * need) \
+			if i_came > maxf(0.0, j_step) and c.dresses[j] != i else 0.0
 	var mu: float = 1.0 / (1.0 / mi + 1.0 / mj)
 	var big_j: float = mu * (need + ri / mi + rj / mj)
 	if big_j < ri:
@@ -67,7 +70,8 @@ static func _part(c: Crowd, i: int, j: int, delta: float, left: PackedFloat32Arr
 ## them, at the speed their momentum gives both. But a man who stands has his feet planted: a blow
 ## that does not overcome his grip on the ground (SoldierCollision.overcomes_static_friction, the
 ## rule a struck defender stands by) goes into it, and he stops the other. A man on the move has no
-## such hold, so two men running jostle, the one struck carried on as much as the other is checked.
+## such hold, so two men running jostle, the one struck carried on as much as the other is checked;
+## nor does he set his feet against the comrade he dresses on (PushBackDress).
 ## `before` is each man's velocity as his own step left it. Neither gains energy by it: the speed
 ## they share lies between the two they came with.
 static func _go_together(c: Crowd, i: int, j: int, before: PackedVector2Array) -> void:
@@ -87,8 +91,9 @@ static func _go_together(c: Crowd, i: int, j: int, before: PackedVector2Array) -
 	var together: float = (mi * vi + mj * vj) / (mi + mj)
 	var blow: float = (vj - vi) * mi * mj / (mi + mj)   # the momentum that passes between them
 	var struck: int = i if absf(vi) < absf(vj) else j   # the slower: the one who may have his feet set
-	if not SoldierCollision.overcomes_static_friction(blow, before[struck].length_squared(),
-			c.mass[struck], c.brace[struck]):
+	var other: int = j if struck == i else i
+	if c.dresses[struck] != other and not SoldierCollision.overcomes_static_friction(
+			blow, before[struck].length_squared(), c.mass[struck], c.brace[struck]):
 		together = vi if struck == i else vj
 	c.vel[i] += n * (together - vi)
 	c.vel[j] += n * (together - vj)

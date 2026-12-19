@@ -26,9 +26,9 @@ static func _brake_for(c: Crowd, delta: float, grid: Grid, longest: float,
 		if c.stops[m] == 0 or c.down[m] == 1 or not is_finite(c.brake[m]) or c.brake[m] <= 0.0:
 			continue
 		var o: int = PushBackAhead._ahead(c, m, delta, grid, longest, beside)
-		ahead[m] = o
-		if o < 0:
+		if o < 0 or c.dresses[o] == m:
 			continue
+		ahead[m] = o
 		var apart: Vector2 = c.start[m] - c.start[o]
 		var d: float = apart.length()
 		if d <= SoldierPushBack.COINCIDENT:

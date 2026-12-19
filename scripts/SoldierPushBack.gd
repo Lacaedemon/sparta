@@ -7,7 +7,8 @@ extends RefCounted
 ##    the part of his step that would carry him nearer than touching a comrade, as that comrade
 ##    stood when the tick began and less what that comrade steps away from him, is not taken, nor
 ##    the speed that would carry him on into him. He may still go round the man or along with him.
-##    First, though, a man pressed by the comrade he dresses on steps off with him (PushBackDress).
+##    But he does not stop short of the man who dresses on him, who yields to his press and steps
+##    off with him the tick after he feels it (PushBackDress).
 ##    Men of a block in the fight and men in flight do not stop short. The rear ranks of a phalanx
 ##    in the press lean on the men ahead with their bodies (Asclepiodotus, Tactica 5.2: the ranks
 ##    behind the fifth "bear forward with their bodies"); the game gives every block in the fight

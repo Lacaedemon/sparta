@@ -4,48 +4,51 @@ extends RefCounted
 ## him. The drill has each man feel the elbow of the man toward the guide, and, as he marches,
 ## "yield to pressure coming from the side of the guide, and resist that coming from the opposite
 ## side" (Hardee, Rifle and Infantry Tactics, 2nd ed., School of the Soldier, par. 327). So a guide
-## who bears toward his own men is not shut in by them: the man beside him feels him come and gives,
-## the next man feels that man, and so down the rank. The other way nothing gives: a man who comes
-## on at the comrade he dresses on stops short of him (PushBackStopShort). Reading the ancient
-## block by this modern drill is the sim's own modelling: no ancient source we have checked says
-## which neighbour a man gives way to.
+## who bears toward his own men is not shut in by them: he does not stop short of the man who
+## dresses on him (PushBackStopShort), who sets neither his feet nor his strength against him
+## (PushBackPart), so the two go on together as their weights say. What a man feels of that press
+## one tick (_feel) he steps off with the next, on his own legs (SoldierBodies.step), and so presses
+## the next man, and so on down the rank. The other way nothing gives: a man who comes on at the
+## comrade he dresses on stops short of him, and is braced against. Reading the ancient block by
+## this modern drill is the sim's own modelling: no ancient source we have checked says which
+## neighbour a man gives way to.
 
 const Crowd = preload("res://scripts/PushBackCrowd.gd")
 
 
-## Each man of `c` who dresses on a comrade (Crowd.dresses) steps off with him as far as that
-## comrade's step presses into him (_yield_to). The comrade himself may have just stepped off with
-## the man he dresses on, so each chain of men is walked from the guide's end outward, once a tick.
-static func _step_off(c: Crowd, delta: float) -> void:
-	var n: int = c.pos.size()
-	var met := PackedByteArray()   # 1 for a man whose chain has been walked
-	met.resize(n)
-	for m in range(n):
-		if c.dresses[m] < 0 or met[m] == 1:
+## Reads into `c` the comrade each of `u`'s `n` men dresses on (Crowd.dresses); `first` is the
+## regiment's first man in the crowd. Nobody, while its men dress on no one.
+static func _set_dressing(c: Crowd, u: Unit, n: int, first: int) -> void:
+	if u._sim_dresses_on.size() != n:
+		return
+	for i in range(n):
+		if u._sim_dresses_on[i] >= 0:
+			c.dresses[first + i] = first + u._sim_dresses_on[i]
+
+
+## What each man of `c` feels of the comrade he dresses on (Crowd.felt), once the bodies have
+## settled: touching him, the speed that comrade's own step came on at him, away from him, when
+## it is faster than the man's own step went that way; nothing else is a press.
+static func _feel(c: Crowd) -> void:
+	for m in range(c.pos.size()):
+		var o: int = c.dresses[m]
+		if o < 0 or c.down[m] == 1 or c.down[o] == 1:
 			continue
-		var chain := PackedInt32Array()   # m, the man he dresses on, and on toward the guide
-		var k: int = m
-		while k >= 0 and met[k] == 0:
-			met[k] = 1
-			chain.append(k)
-			k = c.dresses[k]
-		for q in range(chain.size() - 1, -1, -1):
-			if c.dresses[chain[q]] >= 0:
-				_yield_to(c, chain[q], c.dresses[chain[q]], delta)
+		var gap: Vector2 = c.pos[m] - c.pos[o]
+		var d: float = gap.length()
+		if d <= SoldierPushBack.COINCIDENT or d > PushBackTouch.touch(c, m, o) * (1.0 + 1e-4):
+			continue
+		var n: Vector2 = gap / d   # from o toward m
+		var came: float = c.own[o].dot(n)
+		if came > maxf(0.0, c.own[m].dot(n)):
+			c.felt[m] = n * came
 
 
-## Man `m` of `c`, pressed by the comrade `o` he dresses on, adds to his own step the part of o's
-## that comes into him, and to his speed the speed o comes on at, each no more than his own legs can
-## give him in the tick. What he cannot give, `o` stops short of, as of any comrade.
-static func _yield_to(c: Crowd, m: int, o: int, delta: float) -> void:
-	if c.stops[m] == 0 or c.down[m] == 1 or c.down[o] == 1:
-		return
-	var press: float = PushBackTouch._excess(c, o, m)
-	if press <= PushBackTouch._roundoff(c, m):
-		return
-	var n: Vector2 = PushBackTouch._stop_normal(c, o, m)   # from m toward o
-	var legs: float = c.strength[m] / maxf(c.mass[m], 0.01) * delta   # the speed they can add
-	var off: Vector2 = n * minf(press + maxf(0.0, c.step[m].dot(n)), legs * delta)
-	c.pos[m] -= off
-	c.step[m] -= off
-	c.vel[m] -= n * clampf((c.vel[m] - c.vel[o]).dot(n), 0.0, legs)
+## The velocity `want` of a man who felt `press` last tick (_feel): he goes the way he was pressed
+## at least as fast as the man who pressed him came on.
+static func _yield_to(want: Vector2, press: Vector2) -> Vector2:
+	var pace: float = press.length()
+	if pace <= 0.0:
+		return want
+	var way: Vector2 = press / pace
+	return want + way * maxf(0.0, pace - want.dot(way))

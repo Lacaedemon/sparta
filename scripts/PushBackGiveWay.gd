@@ -19,15 +19,16 @@ const Grid = preload("res://scripts/PushBackGrid.gd")
 ## nobody and is never in anyone's way, so holds. When both head for each other, the one farther
 ## from his own place steps aside, and if he has no room on either side, the other does. When
 ## neither heads for the other, both hold. Stepping aside (_sidestep) is read afresh each tick, so
-## he keeps stepping aside until he is out of the other's lane; PushBackBeside._keep_beside then stops him closing back in
-## until they are past, and he goes on. One exception to going round: a walker stopped short of a man of his
-## own file who stands between him and his place waits on him (_keeps_behind), and that man does
-## not step aside for him either, so the file keeps its order. And a man whose own place lies under
-## the body of a man of another unit (PushBackFollow._place_taken) has no side to go round to: a
-## side read afresh each tick off where the two stand turns him back and forth. He is in doubt, so
-## he does not step aside but follows his leader (PushBackFollow._follow), at this meet or any
-## other; the man he meets, if heading for him, goes round him as round a man with no room on either
-## side. Returns, per man, 1 for each man in doubt so.
+## he keeps stepping aside until he is out of the other's lane; PushBackBeside._keep_beside then
+## stops him closing back in until they are past, and he goes on. One exception to going round: a
+## walker stopped short of a man of his own file who stands between him and his place waits on him
+## (_keeps_behind), and that man does not step aside for him either, so the file keeps its order.
+## And a man whose own place lies under the body of a man of another unit
+## (PushBackFollow._place_taken) has no side to go round to: a side read afresh each tick off where
+## the two stand turns him back and forth. He is in doubt, so he does not step aside but follows his
+## leader (PushBackFollow._follow), at this meet or any other; the man he meets, if heading for him,
+## goes round him as round a man with no room on either side. Returns, per man, 1 for each man in
+## doubt so.
 static func _give_way(c: Crowd, pairs: PackedInt32Array, cut: PackedByteArray,
 		want: PackedVector2Array, delta: float, grid: Grid, look: float,
 		ahead: PackedInt32Array) -> PackedByteArray:

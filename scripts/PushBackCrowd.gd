@@ -50,9 +50,10 @@ var file := PackedInt32Array()
 ## (PushBackOrder._set_leaders), whom he follows when in doubt (PushBackFollow); -1 for none (the
 ## head of a file, or a man whose unit deals no files).
 var leader := PackedInt32Array()
-## Per man: the comrade he dresses on (Unit._sim_dresses_on), whose press he steps off with
-## (PushBackDress); -1 for a man who dresses on nobody.
+## Per man: the comrade he dresses on (Unit._sim_dresses_on, PushBackDress); -1 for nobody.
 var dresses := PackedInt32Array()
+## Out, per man: the velocity that comrade came on at him, ZERO for none (PushBackDress._feel).
+var felt := PackedVector2Array()
 ## Per man: where contact may move him (_lay_fence), his ground grown to take in where he began
 ## the tick and where his own moves left him, so contact never carries him further off it than
 ## he went himself. No area for no bound.
@@ -71,6 +72,7 @@ func add(p_start: Vector2, p_pos: Vector2, p_vel: Vector2, p_mass: float, p_radi
 	file.append(p_file)
 	leader.append(-1)
 	dresses.append(-1)
+	felt.append(Vector2.ZERO)
 	pace.append(p_pace)
 	brake.append(p_brake)
 	place.append(p_place)

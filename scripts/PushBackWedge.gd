@@ -34,7 +34,8 @@ static func _halt_wedged(c: Crowd, pairs: PackedInt32Array, cut: PackedByteArray
 			var i: int = pairs[k + side]
 			var j: int = pairs[k + 1 - side]
 			if stopped[i] >= 2 and c.team[i] == c.team[j] and c.down[i] == 0 and c.down[j] == 0 \
-					and rush[i] != j and PushBackTouch._excess(c, i, j) > PushBackTouch._roundoff(c, i):
+					and rush[i] != j and c.dresses[j] != i \
+					and PushBackTouch._excess(c, i, j) > PushBackTouch._roundoff(c, i):
 				share[i] = minf(share[i], _clear_share(c, i, j))
 	for i in range(n):
 		if stopped[i] < 2:

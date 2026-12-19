@@ -62,8 +62,7 @@ static func gather(bodies: Array[Unit]) -> Crowd:
 		# (SoldierPursuitStep.chasing): ManContact files no man who only runs, so the rider closing
 		# on one is marked by no foe, yet he gallops at a man, not at a place in the ranks. Every
 		# other man stops short of them. Each man answers for himself: a man of a fighting regiment
-		# with no foe near him still stops short, and so does a man of a routed one who stands
-		# (_runs).
+		# with no foe near him stops short, and so does a man of a routed one who stands (_runs).
 		var flight: PackedVector2Array = u._sim_flight_dir
 		var marks: bool = u.reads_men_this_frame() and u._sim_in_reach.size() == n
 		var rides: bool = not u._sim_chase_dir.is_empty()   # only then may a rider be chasing
@@ -84,10 +83,7 @@ static func gather(bodies: Array[Unit]) -> Crowd:
 			c.add(p0, p, v, mass, r, strength, u.team, g, stops, holds, down, u.walk_speed, place,
 					brake, u._sim_soldier_file[i] if dealt else -1, runs, brace)
 		PushBackOrder._set_leaders(c, u, n, first)
-		if u._sim_dresses_on.size() == n:
-			for i in range(n):
-				if u._sim_dresses_on[i] >= 0:
-					c.dresses[first + i] = first + u._sim_dresses_on[i]
+		PushBackDress._set_dressing(c, u, n, first)
 	PushBackOrder._free_relief(c, bodies)
 	return c
 

@@ -6,15 +6,14 @@ const Crowd = preload("res://scripts/PushBackCrowd.gd")
 const Grid = preload("res://scripts/PushBackGrid.gd")
 
 
-## First a man pressed by the comrade he dresses on steps off with him (PushBackDress). Then
-## each man of `c` who stops short gives up the part of his step that would carry him into a
-## comrade's body, for every comrade pair in `pairs`; then two men who block each other give way
+## Each man of `c` who stops short gives up the part of his step that would carry him into a
+## comrade's body, for every comrade pair in `pairs`, but not into the man who dresses on him
+## (PushBackDress); then two men who block each other give way
 ## (_give_way), and a man held up with no way round follows his file leader (PushBackFollow).
 ## His step is then the step he took: a man who stopped short of another is no
 ## longer coming on at him, so he pushes back on him (_part).
 static func _stop_short(c: Crowd, pairs: PackedInt32Array, delta: float, grid: Grid,
 		look: float, longest: float) -> void:
-	PushBackDress._step_off(c, delta)
 	var want: PackedVector2Array = c.step.duplicate()   # each man's own step, before any stop
 	var standing: PackedByteArray = PushBackDoubt._standing(c, want, delta)   # on their own places
 	var cut := PackedByteArray()   # [k]: i stopped short of j; [k + 1]: j of i
@@ -83,7 +82,7 @@ static func _up_to(c: Crowd, i: int, j: int, walked: PackedVector2Array) -> Vect
 ## sheds the speed that would carry him on into `j` beyond the speed `j` draws away at. Returns
 ## whether he stopped short.
 static func _stop(c: Crowd, i: int, j: int) -> bool:
-	if c.stops[i] == 0:
+	if c.stops[i] == 0 or c.dresses[j] == i:
 		return false
 	var excess: float = PushBackTouch._excess(c, i, j)
 	if excess <= PushBackTouch._roundoff(c, i):
