@@ -328,22 +328,21 @@ static func file_major_block_slots(file_ids: PackedInt32Array, files: int, spaci
 		return PackedVector2Array()
 	var depth: float = rank_pitch if rank_pitch >= 0.0 else spacing
 	var rx0: float = -(files - 1) * 0.5 * spacing
-	var explicit: bool = rank_ids.size() == n
-	var rank_counts := PackedInt32Array()
-	rank_counts.resize(files)
-	var ranks := PackedInt32Array()
-	ranks.resize(n)
-	var max_rank: int = 0
+	var ranks: PackedInt32Array = rank_ids   # read only
+	if rank_ids.size() != n:
+		ranks = PackedInt32Array()
+		ranks.resize(n)
+		var rank_counts := PackedInt32Array()
+		rank_counts.resize(files)
+		for i in range(n):
+			var file: int = clampi(file_ids[i], 0, files - 1)
+			ranks[i] = rank_counts[file]
+			rank_counts[file] += 1
+	var rearmost: int = maxi(0, Array(ranks).max())
+	var y0: float = -rearmost * 0.5 * depth
 	for i in range(n):
-		var file: int = clampi(file_ids[i], 0, files - 1)
-		var rank: int = maxi(0, rank_ids[i]) if explicit else rank_counts[file]
-		ranks[i] = rank
-		rank_counts[file] = rank_counts[file] + 1
-		max_rank = maxi(max_rank, rank + 1)
-	var y0: float = -(max_rank - 1) * 0.5 * depth
-	for i in range(n):
-		var file: int = clampi(file_ids[i], 0, files - 1)
-		out[i] = Vector2(rx0 + file * spacing, y0 + ranks[i] * depth)
+		out[i] = Vector2(rx0 + clampi(file_ids[i], 0, files - 1) * spacing,
+				y0 + maxi(0, ranks[i]) * depth)
 	return out
 
 
