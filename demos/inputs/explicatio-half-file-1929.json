@@ -1,25 +1,25 @@
 {
-  "_comment": "A lone block of 96 Spearmen (6 files of 16) facing west, doubled to 12 files of 8 by a plain explicatio (B), which deals the half-file drill. Drill mode, no enemy. Each man follows a man he can see: the two middle files stand and the front rank keeps its ground while its file leaders open out on the guide's line, each wing outward, and the rear half of each file steps sideways into the interval on its outer side, then comes up it in column behind its half-file leader once the interval has opened where he is. The expects read the men's bodies. pairs_within_body_radius counts pairs of men whose centres stand closer than one body radius (4.5 wu), a man walking through another: 0 at ticks 120, 180 and 240, where main reads 2, 2 and 1. front_rank_line is where the front rank's men stand along the facing (the dump's facing is (-1, 0), so the value is minus x): the line the front stood on, -652.5, to a quarter of the 9 wu rank pitch, at ticks 480 to 600, where main's front rank stands 30.83 wu back (-683.33). Measured 2026-11-12 with FULL 2-tick dumps on seeds 0 to 4 for main, which played out identically on every seed, and, for this build, re-measured 2026-12-01 at 9ab5dbfb with FULL 2-tick dumps from tick 46 to 600 on seed run 0 (seed runs 0 to 4 hash alike): main fa620333 had a pair within a body radius on 90 of the 278 dumps every 2 ticks from tick 46, just after the order, to 600, closest 2.23 wu at tick 124; this build had none, closest 8.92 wu at tick 486, and its front rank stood at -652.5 from tick 480 and -652.53 at tick 600. Re-measured 2026-12-12 with FULL dumps every tick from tick 46 to 600 once each half-file leader slows his step across onto his new file's line (#2079): the front rank the same, the men who step across at most 0.05 wu past their lines, and the closest pair 7.37 wu at tick 209, nearer than before but more than a body radius apart, so the expects stand. While the drill runs the dumped slots are each man's place behind or beside the man he follows. Driven live through the real SelectionManager by tools/demo/DemoInputRecorder.gd; world coordinates; physics ticks (60/s).",
+  "_comment": "A lone block of 96 Spearmen (6 files of 16) facing west, doubled to 12 files of 8 by a plain explicatio (B), which deals the half-file drill. Drill mode, no enemy. The block starts in open order (36 wu between men), the order the drill is done in: from close order it would first open out, and the clip is about the drill. Each man follows a man he can see: the two middle files stand and the front rank keeps its ground while its file leaders open out on the guide's line, each wing outward, and the rear half of each file steps sideways into the interval on its outer side, then comes up it in column behind its half-file leader once the interval has opened where he is. The expects read the men's bodies. pairs_within_body_radius counts pairs of men whose centres stand closer than one body radius (4.5 wu), a man walking through another: 0 at ticks 240, 480 and 720, while the half-files step out and come up. front_rank_line is where the front rank's men stand along the facing (the dump's facing is (-1, 0), so the value is minus x): the line the front stood on, -490, at ticks 1080 to 1200. The half-file leaders come up into the front rank by tick 900 and the drill ends by tick 1140. Measured 2026-12-18 at 7a12490a on FULL dumps every 60 ticks, seed run 0 (no enemy, no roll). Driven live through the real SelectionManager by tools/demo/DemoInputRecorder.gd; world coordinates; physics ticks (60/s).",
   "seed": "1929",
   "drill": true,
   "scenario": [
-    {"team": 0, "type": "Spearmen", "x": 720, "y": 420, "count": 96, "facing": [-1, 0]}
+    {"team": 0, "type": "Spearmen", "formation": 2, "x": 760, "y": 420, "count": 96, "facing": [-1, 0]}
   ],
   "camera": [
-    {"tick": 0, "x": 720.0, "y": 420.0, "zoom": 2.2}
+    {"tick": 0, "x": 760.0, "y": 420.0, "zoom": 1.4}
   ],
   "steps": [
-    {"tick": 12, "click": [720, 420]},
+    {"tick": 12, "click": [760, 420]},
     {"tick": 45, "key": "B"}
   ],
-  "state": [8, 50, 60, 120, 180, 240, 300, 360, 420, 480, 540, 600],
+  "state": [8, 50, 60, 120, 180, 240, 300, 360, 420, 480, 540, 600, 660, 720, 780, 840, 900, 960, 1020, 1080, 1140, 1200],
   "expect": [
     {"tick": 50, "uid": 0, "field": "frontage", "value": 12},
-    {"tick": 120, "uid": 0, "field": "pairs_within_body_radius", "value": 0},
-    {"tick": 180, "uid": 0, "field": "pairs_within_body_radius", "value": 0},
     {"tick": 240, "uid": 0, "field": "pairs_within_body_radius", "value": 0},
-    {"tick": 480, "uid": 0, "field": "front_rank_line", "value": [-652.5, -652.5], "tol": 2.25},
-    {"tick": 540, "uid": 0, "field": "front_rank_line", "value": [-652.5, -652.5], "tol": 2.25},
-    {"tick": 600, "uid": 0, "field": "front_rank_line", "value": [-652.5, -652.5], "tol": 2.25}
+    {"tick": 480, "uid": 0, "field": "pairs_within_body_radius", "value": 0},
+    {"tick": 720, "uid": 0, "field": "pairs_within_body_radius", "value": 0},
+    {"tick": 1080, "uid": 0, "field": "front_rank_line", "value": [-490.0, -490.0], "tol": 2.25},
+    {"tick": 1140, "uid": 0, "field": "front_rank_line", "value": [-490.0, -490.0], "tol": 2.25},
+    {"tick": 1200, "uid": 0, "field": "front_rank_line", "value": [-490.0, -490.0], "tol": 2.25}
   ]
 }
