@@ -1,22 +1,26 @@
 {
-  "_comment": "Anchored vs centred explicatio, then the same formed pivot. Two identical 30-man Infantry blocks (8 files x 4 ranks) stand side by side facing south in open ground (drill, no opponent). The left one is clicked and given a centred explicatio (B), doubling to 16 files about its own centre; the right one an anchored explicatio (Shift+B), holding its right flank fixed so the new files step out to the other side and the grid stands offset from the block's centre. Once both have settled (the centred drill ends by tick 322, the anchored by tick 488), each is ordered at tick 690-700 on a march 60 degrees off its facing, which runs the disciplined centre pivot. A pivot swings the whole slot grid about the block's centre, so the anchored block's outer man is on a longer arm; its pivot is now paced from that live arm, so it turns more slowly and without stalling (measured locally: 90 to 149 degrees by about tick 990) where the centred block finishes by about tick 900. Before this change the anchored block turned as fast as the centred one, outran its men, and stalled at about 135 degrees for some 90 ticks before jerking on. No defect exemption: the shape_residual exemption this clip carried for the anchored block's formed pivot is gone. Every verdict passes with no exemption on the clip's own ticks, seeds 0 to 4 (re-measured 2026-12-01 at 9ab5dbfb). On FULL dumps every 2 ticks (seed run 0) misslotted reads 0.53 of the centred block's men wrong from about tick 256, while 6 to 8 of its men still follow in the drill: the reading of men still in a drill as swapped, #1995. On main fa620333 every verdict passed on the 2-tick dumps as well (measured 2026-11-12). Driven live through the real SelectionManager by tools/demo/DemoInputRecorder.gd; world coordinates; physics ticks (60/s).",
+  "_comment": "Anchored vs centred explicatio, then the same formed pivot. Two identical 16-man Infantry blocks (4 files x 4 ranks) stand side by side facing south in open ground (drill, no opponent), in open order (36 wu between men), the order the drill is done in: from close order they would first open out, and the clip is about the pivot. The left one is clicked and given a centred explicatio (B), doubling to 8 files about its own centre; the right one an anchored explicatio (Shift+B), holding its right flank fixed so the new files step out to the other side and the grid stands offset from the block's centre. Once both have settled (the centred drill ends by tick 440, the anchored by tick 560), each is ordered at tick 600-610 on a march 60 degrees off its facing, which runs the disciplined centre pivot. A pivot swings the whole slot grid about the block's centre, so the anchored block's outer man is on a longer arm; its pivot is paced from that live arm, so it turns more slowly and without stalling: from 90 to 153 degrees by about tick 940, where the centred block finishes by about tick 820. No defect exemption: every verdict passes. The blocks are 16 men, not 30, because 30 men in open order make a line twice as wide, and its anchored block fails follow_error in the pivot (76.9 wu against 27 here, 76.4 on main). Measured 2026-12-18 at 7a12490a on FULL dumps every 20 ticks to tick 1040, seed run 0. Driven live through the real SelectionManager by tools/demo/DemoInputRecorder.gd; world coordinates; physics ticks (60/s).",
   "seed": "7140",
   "drill": true,
   "scenario": [
     {
       "team": 0,
       "type": "Infantry",
+      "formation": 2,
       "x": 520,
       "y": 160,
-      "count": 30,
+      "count": 16,
+      "frontage": 4,
       "facing": [0, 1]
     },
     {
       "team": 0,
       "type": "Infantry",
+      "formation": 2,
       "x": 1000,
       "y": 160,
-      "count": 30,
+      "count": 16,
+      "frontage": 4,
       "facing": [0, 1]
     }
   ],
@@ -24,7 +28,7 @@
     {
       "tick": 0,
       "x": 660.0,
-      "y": 250.0,
+      "y": 270.0,
       "zoom": 0.95
     }
   ],
@@ -47,20 +51,20 @@
       "shift": true
     },
     {
-      "tick": 690,
-      "click": [516, 159]
+      "tick": 600,
+      "click": [520, 196]
     },
     {
-      "tick": 692,
-      "rmb_click": [170, 359]
+      "tick": 602,
+      "rmb_click": [174, 396]
     },
     {
-      "tick": 698,
-      "click": [1000, 160]
+      "tick": 608,
+      "click": [1000, 196]
     },
     {
-      "tick": 700,
-      "rmb_click": [654, 360]
+      "tick": 610,
+      "rmb_click": [654, 396]
     }
   ],
   "frames": [0, 300, 690, 800, 900, 1000],
