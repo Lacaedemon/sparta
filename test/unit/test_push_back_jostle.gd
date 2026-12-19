@@ -1,5 +1,5 @@
 extends GutTest
-## Two comrades on the move who jostle (PushBackPart._go_together): the shove carries the one struck
+## Two comrades on the move who jostle (PushBackComrades._go_together): the shove carries the one struck
 ## on as much as it checks the one who struck him, and no pass of the solver adds energy to a crowd.
 
 const DELTA := 1.0 / 60.0

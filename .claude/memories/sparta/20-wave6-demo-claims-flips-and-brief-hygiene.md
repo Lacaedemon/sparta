@@ -120,7 +120,8 @@ Without the fix the block still held the player's order at that moment, and went
 
 - **Do:** let the sim run on after the men settle, then assert, and read which assertions fail in the run without the fix.
 
-- **Don't:** count a run without the fix as proof because some assertion failed; the one that states the player's complaint has to fail.
+- **Don't:** count a run without the fix as proof because some assertion failed.
+  The one that states the player's complaint has to fail.
 
 (`Lacaedemon/sparta` PR #2078, 2026-12-18.)
 
