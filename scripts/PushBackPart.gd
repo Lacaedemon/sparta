@@ -64,7 +64,10 @@ static func _part(c: Crowd, i: int, j: int, delta: float, left: PackedFloat32Arr
 
 
 ## Neither of two touching comrades `i` and `j` of `c` keeps the speed that carries him into the
-## other beyond the speed the other draws away at: it only ever trims his own motion.
+## other beyond the speed the other draws away at: it only ever trims his own motion. But two men
+## both running from the enemy (Crowd.runs) jostle: neither is braced to stop the other, so the
+## shove that parts them carries the one struck on as much as it checks the one who struck him, and
+## the two go on along the line between them at the speed their momentum gives both.
 static func _stop_closing(c: Crowd, i: int, j: int) -> void:
 	if c.down[i] == 1 or c.down[j] == 1:
 		return
@@ -73,6 +76,14 @@ static func _stop_closing(c: Crowd, i: int, j: int) -> void:
 	if d <= SoldierPushBack.COINCIDENT or d > PushBackTouch.touch(c, i, j) * (1.0 + 1e-4):
 		return
 	var n: Vector2 = gap / d   # from j toward i
+	if c.runs[i] == 1 and c.runs[j] == 1:
+		var closing: float = (c.vel[j] - c.vel[i]).dot(n)
+		if closing > 0.0:
+			var mi: float = maxf(c.mass[i], 0.01)
+			var mj: float = maxf(c.mass[j], 0.01)
+			c.vel[i] += n * (closing * mj / (mi + mj))
+			c.vel[j] -= n * (closing * mi / (mi + mj))
+		return
 	var ci: float = -c.vel[i].dot(n) - maxf(0.0, -c.vel[j].dot(n))
 	if ci > 0.0:
 		c.vel[i] += n * ci
