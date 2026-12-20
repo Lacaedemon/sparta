@@ -12,14 +12,20 @@ const COMPARED := 60
 const ALL_TICKS := 1500
 
 var _prev_mode: int
+var _prev_steps: int
 
 
 func before_each() -> void:
 	_prev_mode = Replay.mode
+	_prev_steps = Engine.max_physics_steps_per_frame
+	# One tick to a drawn frame at most: the test looks for a trade once a drawn frame, and a slow
+	# machine that runs several ticks between two frames would step over trades.
+	Engine.max_physics_steps_per_frame = 1
 
 
 func after_each() -> void:
 	Replay.mode = _prev_mode
+	Engine.max_physics_steps_per_frame = _prev_steps
 	Replay.forced_seed = -1
 
 
@@ -36,7 +42,7 @@ func test_a_trading_re_form_goes_on_from_a_snapshot_as_it_would_have() -> void:
 	var battle: Node = load("res://scenes/Battle.tscn").instantiate()
 	battle.drill_mode = true   # set before add_child so Battle._ready reads it
 	battle.scenario = [{"team": 0, "type": "Spearmen", "x": 500, "y": 300, "count": 150,
-			"facing": [0, 1], "formation": Unit.FORMATION_TIGHT, "frontage": 10}]
+			"facing": [0, 1], "formation": Unit.FORMATION_TIGHT, "frontage": 15}]
 	add_child_autofree(battle)
 	while battle.current_tick() < ORDER_TICK:
 		await get_tree().physics_frame
