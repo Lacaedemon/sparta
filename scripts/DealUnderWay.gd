@@ -5,13 +5,13 @@ extends UncrossedDeal
 ## big block looks at so many pairs a tick, and its men stand fast until it is done, as a long line
 ## waits for a word passed down it: no source we hold says for how long, so the count below sets it.
 ## What the block does before then settles what becomes of the men:
-## - It goes (a march straight off, an attack, a support, once it answers the order), fights or routs:
+## - It goes (a march, an attack, a support, once it answers the order), has a foe in contact or routs:
 ##   they keep the lateral deal it began with, and go round each other where that crosses them.
 ## - It forms square, or a reserve files into it: they take the places that gives them.
-## - It is to march after a hold to re-form, or is fresh from a fight: they wait on.
-## - It turns about or aside to march: each man turns where he stands, and they wait on. An about-face
-##   or a wheel by itself is refused a block that holds to re-form.
-## - It is ordered onto other files: a new deal begins. A man falls: those behind him step up.
+## - It holds to re-form before a march, turns to march, wheels or is fresh from a fight: they wait on.
+##   Only a block given other files with no hold to re-form can wheel or turn about by itself.
+## - It is ordered onto other files, or reverses its ranks, turned about, to bring a full one to the
+##   front: a new deal begins. A man falls: those behind him step up.
 
 ## The largest block dealt at once.
 const MOST_MEN: int = 500
@@ -39,7 +39,7 @@ static func begin(unit: Unit, stood: PackedVector2Array) -> void:
 static func waited_for(unit: Unit) -> bool:
 	var deal: DealUnderWay = unit._deal_under_way
 	return deal != null and deal.men.size() == unit.soldiers and not unit.in_square() \
-			and not unit.state in [Unit.State.FIGHTING, Unit.State.ROUTING] \
+			and not unit._in_enemy_contact and not unit.state in [Unit.State.FIGHTING, Unit.State.ROUTING] \
 			and (unit.state != Unit.State.MOVING or unit._order_response_timer > 0.0 \
 					or unit._reform_holding())
 

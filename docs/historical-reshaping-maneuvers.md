@@ -296,7 +296,7 @@ A bigger one looks at a fixed number of pairs of men a tick (`DealUnderWay`), an
 That takes about 4 ticks for 501 men, 40 for 2,000 and 780 for 8,000, and the block gets the same places as if it were dealt at once.
 What the block does before then settles what becomes of its men:
 
-- If it marches straight off, attacks, goes to support another, fights or routs, the deal is dropped.
+- If it marches off, attacks, goes to support another, has a foe in contact or routs, the deal is dropped.
   Its men keep the first deal, by which they may still be sent past each other, and go round each other as at any other time.
   An order does this only once the block answers it.
 
@@ -304,8 +304,12 @@ What the block does before then settles what becomes of its men:
 
 - If it is ordered to march after a hold to re-form, or has only just left a fight, its men wait on.
 
-- If it marches to its rear or its side by turning first, each man turns where he stands, and they wait on.
-  An about-face or a wheel by itself is refused while a block holds to re-form.
+- If it marches to its rear or its side by turning first, each man turns where he stands, and they wait until the turn is done.
+  Then it marches off, and the deal is dropped.
+  A block that turns about with a short rear rank first halts to bring a full rank to its new front: a new deal begins, and it marches once that is done.
+
+- An about-face or a wheel by itself is refused while a block holds to re-form.
+  A block widened or narrowed with the plain `[` and `]` keys does not hold, so it can still wheel or turn about while its places are dealt, and its men wait on.
 
 - If it is ordered onto other files, a new deal begins from where its men stand.
 

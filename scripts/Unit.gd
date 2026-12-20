@@ -10398,7 +10398,10 @@ func reform_ranks(hold_ground: bool = false, bodies_on_old_slots: bool = false) 
 			if not _ensure_file_assignment(soldiers, files):
 				_sim_soldier_rank = UnitFormation.reversed_ranks_within_files(
 						_sim_soldier_file, _sim_soldier_rank)
+				var waited: bool = _deal_under_way != null
 				note_file_assignment_changed()
+				if waited:   # the deal was for the ranks as they were: begin again
+					DealUnderWay.begin(self, _slot_frame_positions(soldiers))
 		else:
 			# Row-major has no per-soldier depth array to reverse, so the same cancellation
 			# is expressed as a slot pairing instead: each man takes the cell whose reflected

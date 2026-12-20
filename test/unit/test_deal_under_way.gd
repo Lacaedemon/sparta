@@ -283,6 +283,61 @@ func test_a_block_re_formed_on_the_march_waits() -> void:
 	assert_eq(_places(u), due, "and the men get their places")
 
 
+## A march to the rear turns the men where they stand, and they wait until the turn is done. With every
+## rank full the block then goes, and the deal is dropped. With a short one it holds to reverse its
+## ranks, and the men get the places one go would deal them from there.
+func test_a_march_to_the_rear_in_the_middle_of_a_deal() -> void:
+	for files in [40, 44]:
+		var u: Unit = await _re_form(3000, 30, files)
+		_battle.enqueue_order([u.uid], u.position + Vector2(0, -250), -1)
+		await get_tree().physics_frame
+		assert_true(u.is_order_turning() and DealUnderWay.waited_for(u), "precondition: it turns and waits")
+		for _i in range(DEAL_TICKS):
+			await get_tree().physics_frame
+			if not u.is_order_turning():
+				break
+			assert_true(DealUnderWay.waited_for(u), "its men wait through the turn")
+		if files == 40:
+			await get_tree().physics_frame
+			await get_tree().physics_frame
+			assert_eq(u.state, Unit.State.MOVING, "precondition: it goes")
+			assert_true(u._deal_dropped, "and the deal is dropped")
+		else:
+			assert_true(u._reform_holding(), "precondition: it holds to reverse its ranks")
+			assert_true(DealUnderWay.waited_for(u), "and its men wait for a new deal")
+			var due: Array = _due(u)
+			for _i in range(5 * DEAL_TICKS):
+				await get_tree().physics_frame
+				if u._deal_under_way == null:
+					break
+			assert_false(u._deal_dropped, "which ends")
+			assert_eq(_places(u), due, "with the places one go would deal")
+		_battle.free()
+
+
+## A foe who comes into contact ends the wait, and the time to walk runs on, so the block is not kept
+## from fighting. Nor does a block already in contact wait at all.
+func test_a_foe_in_contact_ends_the_wait() -> void:
+	var u: Unit = await _re_form(1200, 40, 33, Unit.FORMATION_NORMAL, [
+			{"team": 1, "type": "Infantry", "x": 500, "y": 850, "count": 60, "facing": [0, -1]}])
+	assert_true(DealUnderWay.waited_for(u), "precondition: it waits")
+	var foe: Unit = _battle._units.get_child(1)
+	foe.position = u.position + Vector2(0, u._formation_local_half_extents().y + 20.0)
+	SoldierBodies.seed(foe)
+	u._order_response_timer = 0.0
+	for _i in range(2):
+		await get_tree().physics_frame
+	assert_true(u._in_enemy_contact, "precondition: the foe is in contact")
+	var timer: float = u.active_leaf().reform_timer
+	for _i in range(2):
+		await get_tree().physics_frame
+	assert_null(u._deal_under_way, "the men no longer wait")
+	assert_lt(u.active_leaf().reform_timer, timer, "and the hold runs out")
+	await _order(u, 44)
+	await get_tree().physics_frame
+	assert_null(u._deal_under_way, "ordered to re-form in contact, they do not wait")
+
+
 ## A block fresh out of a fight reads as engaged a while longer; one ordered to re-form then waits for
 ## its places like any other.
 func test_a_block_fresh_from_a_fight_waits() -> void:
