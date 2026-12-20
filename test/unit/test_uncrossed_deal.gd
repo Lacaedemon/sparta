@@ -91,6 +91,20 @@ func test_the_quick_passes_deal_the_same_places() -> void:
 		assert_eq(_places(dealt[0], dealt[1]), _every_pair(here, files, ranks), "the same deal %s" % [spec])
 
 
+## A man who changed earlier in a pass is looked at again by the men after him in that same pass, as
+## when every pair is. In this block, dealt its places at random, leaving that out deals five men
+## other places.
+func test_a_man_who_has_changed_in_this_pass_is_looked_at_again() -> void:
+	var here := PackedVector2Array()
+	for at in [[2, 0], [4, 2], [0, 0], [4, 0], [0, 1], [4, 1], [2, 2], [1, 0], [3, 1], [1, 2], [3, 2],
+			[3, 0], [1, 1], [2, 1], [0, 2]]:
+		here.append(Vector2(at[0], at[1]) * PITCH)
+	var files := PackedInt32Array([2, 1, 3, 1, 0, 3, 2, 2, 0, 4, 1, 4, 0, 3, 4])
+	var ranks := PackedInt32Array([2, 2, 1, 0, 2, 2, 1, 0, 0, 1, 1, 2, 1, 0, 0])
+	var dealt: Array[PackedInt32Array] = UncrossedDeal.of(here, files, ranks, PITCH, PITCH)
+	assert_eq(_places(dealt[0], dealt[1]), _every_pair(here, files, ranks), "the same deal")
+
+
 ## `count` Spearmen in normal order ordered from 10 files onto `files`, 40 ticks after the battle
 ## starts; the order is given when this returns.
 func _re_form(count: int, files: int) -> Unit:
