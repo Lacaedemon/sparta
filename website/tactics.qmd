@@ -2250,7 +2250,7 @@ off-heading move --- forward-oblique, to a flank, or rear-oblique --- and
 it wheels through the turn in one continuous swing while it keeps advancing, instead
 of stopping to about-face first, whenever that swing brings it nearer its mark. A wheel
 throws a deep block's centre far out round its corner, so the default nine-rank block
-mostly turns where it stands like foot, and no block wheels toward a mark straight
+mostly takes the same route foot would, and no block wheels toward a mark straight
 behind it; open the wing out into a shallow line to keep the wheel. That makes a mounted wing meaningfully more
 responsive to redirect mid-battle: reroute it toward a fresh opening the instant one
 appears, without paying the halt-and-turn cost a foot regiment given the same

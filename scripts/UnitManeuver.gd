@@ -259,9 +259,10 @@ static func moving_wheel_end_centre(centre: Vector2, facing: Vector2, hinge: Vec
 ## the whole block round its inner front corner (moving_wheel_end_centre), and the deeper the
 ## block, the farther its centre swings out: a block many ranks deep wheeled toward a mark
 ## behind or beside it ends farther from the mark than it began, and rides all that ground
-## back. When the swing would leave more ground to ride than there is now, the riders reach
-## the mark by the turns they make where they stand (an about-face, a quarter turn), the
-## drills a foot block uses, and ride straight there. A shallow line, or a block already
+## back. When the swing would leave more ground to ride than there is now, the riders take
+## the route a foot block given the same order takes: an about-face or a quarter turn where
+## they stand, or, for a mark too little off the front for either, a march that turns onto
+## the mark as it goes. A shallow line, or a block already
 ## riding on toward a mark ahead of it, still wheels.
 static func moving_wheel_suits(centre: Vector2, facing: Vector2, hinge: Vector2,
 		turn_angle: float, hinge_speed: float, turn_rate: float, dest: Vector2) -> bool:

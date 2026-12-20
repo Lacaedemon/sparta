@@ -659,11 +659,11 @@ A wheel carries the whole block round its inner front corner, though, and the de
 block, the farther its centre swings out: the default cavalry block is nine ranks deep, and
 a half-turn wheel would throw its centre about its own depth, nearly 1,000 wu, forward and
 away from a mark behind it. So the cavalry wheels only when the wheel leaves it nearer its
-mark, which a mark straight behind never allows. Otherwise the riders take the same standing
-route as foot, such as an about-face or a quarter-turn where they stand, and ride straight
-there. In
+mark, which a mark straight behind never allows. Otherwise the riders take the same route
+foot would: an about-face or a quarter-turn where they stand, or, for a mark only a little
+off their front, a march that turns onto it as they go. In
 practice a shallow line of horse wheels toward a mark well off its flank, while the deep
-default block mostly turns where it stands. The same
+default block mostly takes the foot route. The same
 choice applies whether the order comes from your own click or from an AI
 subcommander's directive (a "hold this ground" / "cover this flank" order): a
 subcommander leading a cavalry group from the front can decompose its own directive
