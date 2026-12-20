@@ -24,8 +24,8 @@ static func _keep_beside(c: Crowd, pairs: PackedInt32Array, want: PackedVector2A
 	for k in range(0, pairs.size(), 2):
 		var i: int = pairs[k]
 		var j: int = pairs[k + 1]
-		if c.team[i] != c.team[j] or c.down[i] == 1 or c.down[j] == 1:
-			continue
+		if want[i].dot(want[j]) >= 0.0 or c.team[i] != c.team[j] or c.down[i] == 1 or c.down[j] == 1:
+			continue   # not passing (the cheap test before the call), or not two comrades standing
 		if standing[i] == 1 or standing[j] == 1 or not PushBackWedge._passing(c, i, j, want):
 			continue
 		var travel: Vector2 = want[i] - want[j]

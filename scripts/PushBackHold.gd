@@ -54,8 +54,10 @@ static func _fence(c: Crowd, delta: float, heat: PackedByteArray) -> void:
 	if heat.find(1) < 0:
 		return   # nobody moved
 	for i in range(c.pos.size()):
+		if heat[i] == 0:
+			continue
 		var f: Rect2 = c.fence[i]
-		if heat[i] == 0 or not f.has_area():
+		if not f.has_area():
 			continue
 		var p: Vector2 = c.pos[i]
 		var q := Vector2(clampf(p.x, f.position.x, f.end.x), clampf(p.y, f.position.y, f.end.y))

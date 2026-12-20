@@ -540,11 +540,11 @@ func test_two_blows_along_the_edge_do_not_throw_a_man_off_his_ground() -> void:
 	assert_lte(man.vel.x, ACCEL * DELTA + 1e-3, "off his ground no faster than he can stop")
 
 
-## The work census counts each walk over the pairs once per pair. Two foes standing just touching
-## (one pair): parting walks it once and stops, as nothing overlaps; the velocity stage walks it
-## to find it touching, once for the enemy collisions (no change, so no second pass), and once for
-## the comrades: 1 + 3 = 4.
-func test_the_census_counts_each_walk_once_per_pair() -> void:
+## The work census counts each look at a pair. Two foes standing just touching (one pair): parting
+## looks at it once and stops, as nothing overlaps; the velocity stage looks at it to find it
+## touching, and once for the enemy collisions (no change, so no second pass); the comrades' pass
+## has no pair to look at: 1 + 2 = 3.
+func test_the_census_counts_each_look_at_a_pair() -> void:
 	var a := Man.new(Vector2.ZERO)
 	var b := Man.new(Vector2(TOUCH, 0))
 	b.team = 1
@@ -555,7 +555,7 @@ func test_the_census_counts_each_walk_once_per_pair() -> void:
 	var counted: int = SimOps.peek(SimOps.CONTACT_PAIR)
 	SimOps.enabled = false
 	SimOps.reset()
-	assert_eq(counted, 4)
+	assert_eq(counted, 3)
 
 
 ## A man running for the edge of his ground himself, touched from behind by a foe running a

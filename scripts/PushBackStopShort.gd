@@ -24,30 +24,24 @@ static func _stop_short(c: Crowd, pairs: PackedInt32Array, delta: float, grid: G
 	beside.resize(c.pos.size())
 	var rush: PackedInt32Array = PushBackBrake._brake_for(c, delta, grid, longest, ahead, beside)
 	var walked: PackedVector2Array = c.pos.duplicate()   # where each man's step, braked, ends
+	var halts: PackedInt32Array = PushBackHalts._may_stop(c, pairs, rush)
+	var touch_sq: PackedFloat64Array = PushBackHalts._touch_sq(c, pairs, halts)
 	# Stopping short of one comrade can slide a man along him into another, so the pairs are
 	# walked again while any man still had too much of his step; a pass per Gauss-Seidel round.
 	for round_count in range(maxi(1, SoldierPushBack.iterations)):
 		var fired: bool = false
-		for k in range(0, pairs.size(), 2):
-			var i: int = pairs[k]
-			var j: int = pairs[k + 1]
-			if c.team[i] != c.team[j] or c.down[i] == 1 or c.down[j] == 1:
-				continue
-			# Two men coming at each other get by through the rule of the road (_give_way), not by
-			# sliding along each other: a man stopped short of one goes on until the two touch.
-			var meeting: bool = standing[i] == 0 and standing[j] == 0 \
-					and PushBackLanes._meeting(c, i, j, want)
-			if c.stops[i] == 1 and rush[i] != j and c.step[i] != Vector2.ZERO and _stop(c, i, j):
-				cut[k] = 1
+		for m in range(halts.size()):
+			var h: int = halts[m]
+			var i: int = pairs[h]
+			var j: int = pairs[h ^ 1]   # the other man of his pair
+			# The cheap test before the call: clear of where j stood, he has nothing to stop for.
+			if c.pos[i].distance_squared_to(c.start[j]) < touch_sq[m] and _stop(c, i, j):
+				cut[h] = 1
 				fired = true
-				if meeting:
+				# Two men coming at each other get by through the rule of the road (_give_way), not by
+				# sliding along each other: a man stopped short of one goes on until the two touch.
+				if standing[i] == 0 and standing[j] == 0 and PushBackLanes._meeting(c, i, j, want):
 					c.pos[i] = _up_to(c, i, j, walked)
-			if c.stops[j] == 1 and rush[j] != i and c.step[j] != Vector2.ZERO \
-					and _stop(c, j, i):
-				cut[k + 1] = 1
-				fired = true
-				if meeting:
-					c.pos[j] = _up_to(c, j, i, walked)
 		if not fired:
 			break
 	PushBackWedge._halt_wedged(c, pairs, cut, want, rush)

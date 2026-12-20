@@ -91,6 +91,6 @@ static func settle(c: Crowd, delta: float) -> void:
 				and passes < 2 * maxi(1, SoldierPushBack.iterations):
 			passes += 1
 		hot = heat
-	var walks: int = PushBackSpeeds._contact_speeds(c, pairs, touch_sq, left, delta)
+	var looks: int = PushBackSpeeds._contact_speeds(c, pairs, touch_sq, left, delta)
 	PushBackDress._feel(c)
-	SimOps.add(SimOps.CONTACT_PAIR, checked + walks * (pairs.size() / 2))
+	SimOps.add(SimOps.CONTACT_PAIR, checked + looks)
