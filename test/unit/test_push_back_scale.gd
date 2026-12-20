@@ -74,3 +74,50 @@ func test_an_order_on_the_first_tick_still_keeps_the_corps_close() -> void:
 	assert_eq(corps.tier, FormationTier.CLOSE, "the order keeps it close")
 	battle._on_soldier_tick()
 	assert_eq(corps._sim_soldier_pos.size(), CORPS, "and its men step")
+
+
+## A field of `side` by `side` men a little over touching apart, each moved a hair from where the
+## grid stood him, the first of them by `shove` besides; returns how many men the look-up for new
+## pairs reads (SimOps.GRID_CANDIDATE).
+func _men_read(side: int, shove: float) -> int:
+	var c := SoldierPushBack.Crowd.new()
+	c.add_group(TOUCH, [] as Array[Rect2])
+	for k in range(side * side):
+		var p := Vector2(k % side, k / side) * TOUCH * 1.1
+		c.add(p, p, Vector2.ZERO, 1.0, R, 30.0, 0, 0, true, false)
+	var n: int = c.pos.size()
+	var grid := PushBackGrid.new(c.pos, TOUCH)
+	for k in range(n):
+		c.pos[k] += Vector2(0.1, 0.0)
+	c.pos[0] -= Vector2(shove, 0.0)   # off the field, away from everyone
+	var heat := PackedByteArray()
+	heat.resize(n)
+	heat.fill(1)
+	var reach := PackedFloat32Array()   # nobody was expected to move at all
+	reach.resize(n)
+	var moved := PackedFloat32Array()
+	moved.resize(n)
+	SimOps.enabled = true
+	SimOps.reset()
+	PushBackShoved._meet_shoved(c, grid, PackedInt32Array(), {}, heat, reach, moved)
+	var read: int = SimOps.peek(SimOps.GRID_CANDIDATE)
+	SimOps.enabled = false
+	return read
+
+
+## One man shoved right across the field makes no other man look further for the bodies he meets:
+## the men read are no more than with nobody shoved far. Looking out as far as anyone was shoved, all
+## 400 men would each read the whole field.
+func test_one_man_shoved_far_makes_nobody_else_look_further() -> void:
+	var near: int = _men_read(20, 0.0)
+	assert_gt(near, 400, "setup: every man looks round himself")
+	assert_lte(_men_read(20, 20.0 * TOUCH), near, "no more men read")
+
+
+## The bodies a shoved man meets are taken in the order the tick's grid holds them (by column, by row,
+## by index), whatever way he was shoved, so the pairs settle in one order run after run.
+func test_a_shoved_man_meets_the_others_in_the_grids_order() -> void:
+	var grid := PushBackGrid.new(PackedVector2Array([Vector2(25, 5), Vector2(5, 25), Vector2(5, 5),
+			Vector2(15, 5), Vector2(6, 6)]), 10.0)
+	assert_eq(PushBackShoved._in_grid_order(PackedInt32Array([0, 1, 2, 3, 4]), grid),
+			PackedInt32Array([2, 4, 1, 3, 0]))

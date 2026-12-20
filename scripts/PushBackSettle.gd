@@ -87,7 +87,7 @@ static func settle(c: Crowd, delta: float) -> void:
 		PushBackHold._rock(c, delta, heat)
 		if heat.find(1) < 0:
 			break   # nothing moved: no pair overlaps any more
-		if PushBackPairs._meet_shoved(c, grid, pairs, known, heat, reach, moved) \
+		if PushBackShoved._meet_shoved(c, grid, pairs, known, heat, reach, moved) \
 				and passes < 2 * maxi(1, SoldierPushBack.iterations):
 			passes += 1
 		hot = heat
