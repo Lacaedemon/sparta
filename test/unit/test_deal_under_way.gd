@@ -56,7 +56,7 @@ func test_a_deal_spread_out_deals_the_same_places() -> void:
 		assert_ne(whole, [deal.files, deal.ranks], "precondition: there is something to set right")
 		var times: int = 1
 		while not deal.go_on(spec[3]):
-			deal = DealUnderWay.restored(DealUnderWay.saved(deal))
+			deal = DealSnapshot.restored(DealSnapshot.saved(deal))
 			times += 1
 		assert_gt(times, 2, "precondition: it took several goes %s" % [spec])
 		assert_eq([deal.files, deal.ranks], whole, "the same places %s" % [spec])
@@ -305,6 +305,7 @@ func test_a_march_to_the_rear_in_the_middle_of_a_deal() -> void:
 		else:
 			assert_true(u._reform_holding(), "precondition: it holds to reverse its ranks")
 			assert_true(DealUnderWay.waited_for(u), "and its men wait for a new deal")
+			await get_tree().physics_frame   # in which it begins
 			var due: Array = _due(u)
 			for _i in range(5 * DEAL_TICKS):
 				await get_tree().physics_frame
@@ -313,6 +314,99 @@ func test_a_march_to_the_rear_in_the_middle_of_a_deal() -> void:
 			assert_false(u._deal_dropped, "which ends")
 			assert_eq(_places(u), due, "with the places one go would deal")
 		_battle.free()
+
+
+## The orders a player can give `u` in the middle of its deal, by name.
+func _orders(u: Unit, files: int) -> Dictionary:
+	var march: Callable = func(hold: bool, way: Vector2) -> void:
+		u.reform_before_move = hold
+		_battle.enqueue_order([u.uid], u.position + way, -1)
+	return {
+		"a form-up on the same files": _battle.enqueue_form_up.bind([u.uid], DEST, u.facing.angle(), files),
+		"a form-up on other files": _battle.enqueue_form_up.bind([u.uid], DEST, u.facing.angle(), files - 5),
+		"a march": march.bind(true, u.facing * 300.0),
+		"a march straight off": march.bind(false, u.facing * 300.0),
+		"a march to the rear": march.bind(true, u.facing * -300.0),
+		"a march to the side": march.bind(true, u.facing.orthogonal() * 500.0),
+		"the [ key": _battle.enqueue_frontage.bind([u.uid], -4),
+		"the ] key": _battle.enqueue_frontage.bind([u.uid], 4),
+		"an about-face": u.conversio,
+		"a wheel": _battle.enqueue_wheel.bind([u.uid], 1),
+		"a countermarch": _battle.enqueue_countermarch.bind([u.uid], 0),
+	}
+
+
+## Give `u` the order `what` in the middle of its deal. If the block then ends its wait without having
+## gone, no two of its men have places that lie the other way about from where the two stood.
+func _ends_its_wait_uncrossed(u: Unit, what: String, files: int) -> void:
+	assert_true(DealUnderWay.waited_for(u), "precondition: it waits")
+	_orders(u, files)[what].call()
+	var stood := PackedVector2Array()
+	for _i in range(5 * DEAL_TICKS):
+		stood = u._slot_frame_positions(u.soldiers)
+		await get_tree().physics_frame
+		if u._deal_under_way == null:
+			break
+	assert_null(u._deal_under_way, "%s: the wait ends" % what)
+	if u._deal_dropped:
+		assert_eq(u.state, Unit.State.MOVING, "%s: only a block that goes drops its deal" % what)
+		return
+	var crossed: int = 0
+	var place := PackedVector2Array()
+	for i in range(u.soldiers):
+		place.append(Vector2(u._sim_soldier_file[i] * u.file_pitch_wu(),
+				u._sim_soldier_rank[i] * u.rank_pitch_wu()))
+		for j in range(i):
+			crossed += 1 if (stood[j] - stood[i]).dot(place[j] - place[i]) < -0.01 else 0
+	assert_eq(crossed, 0, "%s: no two men have places the wrong way about" % what)
+
+
+## In its first deal, after a form-up (which holds to re-form) and after the ] key (which does not).
+func test_no_order_in_the_first_deal_leaves_places_crossed() -> void:
+	for hold in [true, false]:
+		for what in ["a form-up on the same files", "a form-up on other files", "a march",
+				"a march straight off", "a march to the rear", "a march to the side", "the [ key",
+				"the ] key", "an about-face", "a wheel", "a countermarch"]:
+			var u: Unit = await _re_form(1210, 20, 33 if hold else 20)
+			if not hold:
+				u.set_current_order(null)   # let the form-up go, which left it on its files
+				_battle.enqueue_frontage([u.uid], 13)
+				for _i in range(2):
+					await get_tree().physics_frame
+			assert_eq(u._reform_holding(), hold, "precondition: whether it holds to re-form")
+			await _ends_its_wait_uncrossed(u, what, 33)
+			_battle.free()
+
+
+## In its second, which begins once a block with a short rear rank has turned about to march to the rear.
+## The mirror that turn arms is taken off by the next order, which writes the files over.
+func test_no_order_in_the_second_deal_leaves_places_crossed() -> void:
+	for what in ["a form-up on the same files", "a form-up on other files", "a march",
+			"a march straight off", "a march to the rear", "a march to the side", "the [ key",
+			"the ] key", "an about-face", "a wheel", "a countermarch"]:
+		var u: Unit = await _re_form(3000, 30, 44)
+		_battle.enqueue_order([u.uid], u.position + Vector2(0, -250), -1)
+		for _i in range(DEAL_TICKS):
+			await get_tree().physics_frame
+			if u._reform_holding() and not u.is_order_turning() and u._formation_mirror_x:
+				break
+		assert_true(u._formation_mirror_x, "precondition: it has turned about")
+		for _i in range(2):
+			await get_tree().physics_frame
+		await _ends_its_wait_uncrossed(u, what, 44)
+		_battle.free()
+
+
+## A new deal due in the place of one written over is still due after a snapshot, and begins.
+func test_a_deal_due_outlives_a_snapshot() -> void:
+	var u: Unit = await _re_form(1200, 20, 33)
+	u.note_file_assignment_changed()
+	var snap: Dictionary = u.to_snapshot_dict()
+	u._deal_under_way.due = false
+	u.apply_snapshot_dict(snap)
+	assert_true(u._deal_under_way.due, "it is due")
+	await get_tree().physics_frame
+	assert_false(u._deal_under_way.due, "and begins in the next tick")
 
 
 ## A foe who comes into contact ends the wait, and the time to walk runs on, so the block is not kept

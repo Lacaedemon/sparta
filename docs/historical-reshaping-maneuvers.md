@@ -306,12 +306,14 @@ What the block does before then settles what becomes of its men:
 
 - If it marches to its rear or its side by turning first, each man turns where he stands, and they wait until the turn is done.
   Then it marches off, and the deal is dropped.
-  A block that turns about with a short rear rank first halts to bring a full rank to its new front: a new deal begins, and it marches once that is done.
+  If it was to re-form before the march, and turns about with a short rear rank, it first halts to bring a full rank to its new front, and a new deal begins.
+  It marches once its men have settled in those places, or once the time allowed for that runs out.
 
-- An about-face or a wheel by itself is refused while a block holds to re-form.
-  A block widened or narrowed with the plain `[` and `]` keys does not hold, so it can still wheel or turn about while its places are dealt, and its men wait on.
+- An about-face, a wheel or a countermarch by itself is refused while a block holds to re-form.
+  A block widened or narrowed with the plain `[` and `]` keys does not hold, so it can still do any of them while its places are dealt, and its men wait on.
+  If it has to open out before it countermarches, its men open out once they have their places.
 
-- If it is ordered onto other files, a new deal begins from where its men stand.
+- If it is ordered onto other files, or its files are numbered afresh for any other order, a new deal begins from where its men stand.
 
 - If a man falls, he leaves his place to the men behind him in his file.
 

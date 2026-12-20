@@ -9,9 +9,10 @@ extends UncrossedDeal
 ##   they keep the lateral deal it began with, and go round each other where that crosses them.
 ## - It forms square, or a reserve files into it: they take the places that gives them.
 ## - It holds to re-form before a march, turns to march, wheels or is fresh from a fight: they wait on.
-##   Only a block given other files with no hold to re-form can wheel or turn about by itself.
-## - It is ordered onto other files, or reverses its ranks, turned about, to bring a full one to the
-##   front: a new deal begins. A man falls: those behind him step up.
+##   Only a block given other files with no hold can wheel, turn about or countermarch by itself.
+## - Its files or ranks are written over, by an order onto other files, an order after a turn about or
+##   the ranks reversed to bring a full one to the front: a new deal begins. A man falls: those behind
+##   him step up.
 
 ## The largest block dealt at once.
 const MOST_MEN: int = 500
@@ -19,7 +20,13 @@ const MOST_MEN: int = 500
 ## count and not a clock's reading, so that a replay deals as the battle did.
 const PAIRS_A_TICK: int = MOST_MEN * (MOST_MEN - 1) / 2
 
+## What writing a block's files and ranks over does to the deal its men wait for: a new one is due
+## (AGAIN), it goes on (SAME: a fallen man is taken out of both), or it is dropped (OVER: each man is
+## given a place on purpose, or there are no men on the field to deal).
+enum Then { AGAIN, SAME, OVER }
+
 var men: PackedInt32Array   # who each man of the block now is, of the men it began with, in order
+var due: bool = false   # whether a new deal is due in its stead, from where the men then stand
 
 
 ## Set the deal `unit` has just made its men, who stood at `stood`, right: at once, or begin to.
@@ -44,13 +51,23 @@ static func waited_for(unit: Unit) -> bool:
 					or unit._reform_holding())
 
 
-## Go on for a tick with the deal `unit` waits for, or drop it if it no longer does.
+## Go on for a tick with the deal `unit` waits for, or the new one due, or drop it if it no longer waits.
 static func step(unit: Unit) -> void:
+	if waited_for(unit) and unit._deal_under_way.due:
+		begin(unit, unit._slot_frame_positions(unit.soldiers))
 	var deal: DealUnderWay = unit._deal_under_way
 	if not waited_for(unit):
 		drop(unit)
 	elif deal.go_on(PAIRS_A_TICK):
 		deal._hand_out(unit)
+
+
+## The files and ranks of `unit` have been written over.
+static func rewritten(unit: Unit, then: Then) -> void:
+	if then == Then.OVER:
+		drop(unit)
+	elif then == Then.AGAIN and unit._deal_under_way != null:
+		unit._deal_under_way.due = true
 
 
 ## Leave the men of `unit` the places they have, and note it if a deal was still to set them right.
@@ -70,27 +87,6 @@ func _hand_out(unit: Unit) -> void:
 	unit._sim_soldier_file = files
 	unit._sim_soldier_rank = ranks
 	unit.note_file_assignment_changed()
-
-
-## What a snapshot carries of the deal, or that it was dropped, and the deal made again from it.
-static func saved(deal: DealUnderWay, dropped: bool = false) -> Dictionary:
-	if deal == null:
-		return {"dropped": true} if dropped else {}
-	return {"here": deal.here, "files": deal.files.duplicate(),
-			"ranks": deal.ranks.duplicate(), "file_pitch": deal.file_pitch,
-			"rank_pitch": deal.rank_pitch, "last_pass": deal.last_pass.duplicate(),
-			"turn": deal.turn, "next": deal.next, "crossed": deal.crossed, "men": deal.men.duplicate()}
-
-
-static func restored(d: Dictionary) -> DealUnderWay:
-	if not d.has("here"):
-		return null
-	var deal := DealUnderWay.new(d["here"], d["files"], d["ranks"], d["file_pitch"], d["rank_pitch"])
-	for key in ["last_pass", "men"]:
-		deal.set(key, d[key].duplicate())
-	for key in ["turn", "next", "crossed"]:
-		deal.set(key, d[key])
-	return deal
 
 
 ## Whether the men of `unit` are walking to the places such a deal gave them: the hold of an order

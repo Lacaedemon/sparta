@@ -5872,12 +5872,11 @@ func live_rank_count(files: int) -> int:
 ## Record that _sim_soldier_file or _sim_soldier_rank was written. Every writer calls it
 ## (a deal, an install, a snapshot restore, a reap's splice, a rank reversal, a tier
 ## demotion's clear), so live_rank_count's cache is never read against another assignment.
-## A deal still being worked out (_deal_under_way) was for the assignment just written over, so it
-## is dropped, unless `same_deal`: a reap's splice takes the fallen man out of both.
-func note_file_assignment_changed(same_deal: bool = false) -> void:
+## A deal still being worked out (_deal_under_way) was for the assignment just written over, so a new
+## one is due, unless the writer says what else becomes of it (`then`, DealUnderWay.Then).
+func note_file_assignment_changed(then: DealUnderWay.Then = DealUnderWay.Then.AGAIN) -> void:
 	_file_assignment_gen += 1
-	if not same_deal:
-		DealUnderWay.drop(self)
+	DealUnderWay.rewritten(self, then)
 
 
 # The file assignment's generation (note_file_assignment_changed) and live_rank_count's
@@ -6977,7 +6976,7 @@ func _begin_duplicatio(back: Dictionary, new_files: int, held_flank: int,
 	_sim_soldier_rank = ranks_out
 	_sim_soldier_role = PackedByteArray()   # the roles belonged to the files the explicatio dealt
 	_file_assignment_files = new_files
-	note_file_assignment_changed()
+	note_file_assignment_changed(DealUnderWay.Then.OVER)
 	_explicatio_reverse = true
 	_duplicatio_returning = back["returning"]
 	_explicatio_stand_file = stand_file
@@ -7148,7 +7147,7 @@ func _begin_explicatio(dealt: Dictionary, old_files: int, held_flank: int, drill
 	_sim_soldier_rank = ranks_out
 	_sim_soldier_role = dealt["roles"]
 	_file_assignment_files = old_files * 2
-	note_file_assignment_changed()
+	note_file_assignment_changed(DealUnderWay.Then.OVER)
 	if stand < 0:
 		return
 	_explicatio_lane_split = split
@@ -9236,7 +9235,7 @@ func install_file_assignment(file_ids: PackedInt32Array, ranks: PackedInt32Array
 	_sim_soldier_role = PackedByteArray()   # the roles belonged to the files an explicatio dealt
 	_sim_soldier_file = file_ids
 	_sim_soldier_rank = ranks
-	note_file_assignment_changed()
+	note_file_assignment_changed(DealUnderWay.Then.OVER)
 	frontage_override = clampi(files, 1, maxi(1, max_soldiers))
 	_file_assignment_files = frontage_override
 	if frontage_anchor_offset != 0.0:
@@ -10398,10 +10397,7 @@ func reform_ranks(hold_ground: bool = false, bodies_on_old_slots: bool = false) 
 			if not _ensure_file_assignment(soldiers, files):
 				_sim_soldier_rank = UnitFormation.reversed_ranks_within_files(
 						_sim_soldier_file, _sim_soldier_rank)
-				var waited: bool = _deal_under_way != null
 				note_file_assignment_changed()
-				if waited:   # the deal was for the ranks as they were: begin again
-					DealUnderWay.begin(self, _slot_frame_positions(soldiers))
 		else:
 			# Row-major has no per-soldier depth array to reverse, so the same cancellation
 			# is expressed as a slot pairing instead: each man takes the cell whose reflected
@@ -14103,7 +14099,7 @@ func to_snapshot_dict() -> Dictionary:
 		# the class default (NONE/0), losing the per-type declaration the spawn path applied.
 		"subunit_structure": subunit_structure, "subunit_size": subunit_size,
 		"file_assignment_files": _file_assignment_files,
-		"deal_under_way": DealUnderWay.saved(_deal_under_way, _deal_dropped),
+		"deal_under_way": DealSnapshot.saved(_deal_under_way, _deal_dropped),
 		"square_slot_files": _square_slot_files,
 		"row_slot_files": _row_slot_files,
 		"row_layout_files": _row_layout_files,
@@ -14557,8 +14553,8 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	_sim_soldier_facing = (d["sim_soldier_facing"] as PackedVector2Array).duplicate()
 	_sim_soldier_file = (d["sim_soldier_file"] as PackedInt32Array).duplicate()
 	_sim_soldier_rank = (d["sim_soldier_rank"] as PackedInt32Array).duplicate()
-	note_file_assignment_changed()
-	_deal_under_way = DealUnderWay.restored(d.get("deal_under_way", {}))
+	note_file_assignment_changed(DealUnderWay.Then.OVER)
+	_deal_under_way = DealSnapshot.restored(d.get("deal_under_way", {}))
 	_deal_dropped = (d.get("deal_under_way", {}) as Dictionary).has("dropped")
 	# An explicatio under way rides the assignment just restored; an older snapshot carries
 	# none, and the men take their slots.
