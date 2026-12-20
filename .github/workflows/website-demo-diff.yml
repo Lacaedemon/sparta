@@ -125,7 +125,7 @@ jobs:
       - name: Dump state transcripts (this PR)
         timeout-minutes: 18
         run: |
-          GODOT_BIN=godot website/tools/dump-demo-states.sh /tmp/transcripts-pr "$GITHUB_WORKSPACE"
+          SPARTA_DUMP_JOBS="$(nproc)" GODOT_BIN=godot website/tools/dump-demo-states.sh /tmp/transcripts-pr "$GITHUB_WORKSPACE"
 
       - name: Dump state transcripts (merge-base)
         timeout-minutes: 18
@@ -133,7 +133,7 @@ jobs:
         # depends on the base revision already containing the script (or agreeing on the
         # tick cadence).
         run: |
-          GODOT_BIN=godot website/tools/dump-demo-states.sh /tmp/transcripts-base /tmp/base-tree
+          SPARTA_DUMP_JOBS="$(nproc)" GODOT_BIN=godot website/tools/dump-demo-states.sh /tmp/transcripts-base /tmp/base-tree
 
       - name: Hash-first pre-filter
         # Compare every clip's per-tick hash stream (hash_stream.jsonl, written by the dumps
