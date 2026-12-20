@@ -1,5 +1,5 @@
 {
-  "_comment": "Issue #2139: the parade line's left cavalry block (uid 3, 80 mounts in nine ranks, centre (1026.2, -180), facing south) is ordered to a mark 200 wu straight behind it. A wheel about its front corner would carry this 48 m deep block about 1,000 wu forward before it could ride back, so it turns about where it stands and rides straight to the mark. No enemy: drill. World coordinates; physics ticks (60/s).",
+  "_comment": "The parade line's left cavalry block (uid 3, 80 mounts in nine ranks, centre (1026.9, -180), facing south) is ordered to a mark 200 wu straight behind it. A wheel about its front corner would carry this 48 m deep block about 1,000 wu forward before it could ride back, so it turns about where it stands and rides straight to the mark. No enemy: drill. World coordinates; physics ticks (60/s).",
   "seed": "31337",
   "drill": true,
   "camera": [
@@ -54,10 +54,7 @@
       ]
     },
     {
-      "tick": [
-        440,
-        500
-      ],
+      "tick": 500,
       "uid": 3,
       "field": "maneuver",
       "value": "IDLE"
