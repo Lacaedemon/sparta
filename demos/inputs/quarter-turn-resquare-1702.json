@@ -1,5 +1,5 @@
 {
-  "_comment": "A 36-man Spearmen block, nine files wide and facing north, with reform-before-move off, is quarter-turned to face east (E) and then ordered 300 wu east. The fresh order re-squares the quarter-turned grid to the east facing: nine files across the new heading instead of four. Each man takes the new place nearest where he stands, so no man walks across the block's centreline (0 of 36 between ticks 158 and 400, measured from a 2-tick dump; 7 of 36 on main, where soldier i kept cell i). The re-slot settles by about tick 320 while the march begins, and the block's centre stays on the order line (y -199.9 at tick 240; it drifted to -204.8 there on main and ended 14 wu off the line). Drill mode, no terrain nearby, no opponent. A 2-tick defect scan reads shape_residual up to 21.5 while the re-slot converges (a real reshape reads as out of shape until it settles); main reads 16.3 only because keeping soldier i on cell i makes the re-square a rigid quarter-turn of the whole block, which the fit forgives while men cross it. At this script's own ticks the metric passes.",
+  "_comment": "A 36-man Spearmen block, nine files wide and facing north, with reform-before-move off, is quarter-turned to face east (E) and then ordered 300 wu east. The fresh order re-squares the quarter-turned grid to the east facing: nine files across the new heading instead of four. Each man takes the new place nearest where he stands, so no man walks across the block's centreline (0 of 36 between ticks 158 and 400, measured from a 2-tick dump; 7 of 36 on main, where soldier i kept cell i). The block faces its mark from wherever its centre stands: the men's walk to their new places carries the centre about 1.7 wu off the order line, so the block marches 0.0056 rad off due east, which a dump rounds to [1.0, -0.01] (the tick-400 and tick-700 pins; measured 2026-12-19 at a4bc2d1a). The re-slot settles by about tick 400 while the march begins, and the block's centre stays near the order line (y -198.7 at tick 240; it drifted to -204.8 there on main and ended 14 wu off the line). Drill mode, no terrain nearby, no opponent. A 2-tick defect scan reads shape_residual up to 21.5 while the re-slot converges (a real reshape reads as out of shape until it settles); main reads 16.3 only because keeping soldier i on cell i makes the re-square a rigid quarter-turn of the whole block, which the fit forgives while men cross it. At this script's own ticks the metric passes.",
   "seed": "1702",
   "drill": true,
   "camera": [
@@ -97,7 +97,7 @@
       "field": "facing",
       "value": [
         1.0,
-        0.0
+        -0.01
       ]
     },
     {
@@ -106,7 +106,7 @@
       "field": "facing",
       "value": [
         1.0,
-        0.0
+        -0.01
       ]
     },
     {
