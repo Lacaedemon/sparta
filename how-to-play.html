@@ -52,9 +52,9 @@ ul.task-list li input[type="checkbox"] {
 <link href="site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
 <script src="site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="site_libs/bootstrap/bootstrap-54e7ad5df77050bfad13d726df3acebb.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
-<link href="site_libs/bootstrap/bootstrap-dark-90844dec286a5b0640a11a8868529adb.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
-<link href="site_libs/bootstrap/bootstrap-54e7ad5df77050bfad13d726df3acebb.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-6dd9052e0f1047143ea2d78c730258fd.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-dark-8ec148bd8e38fde13cd2a17110e8e31b.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="site_libs/bootstrap/bootstrap-6dd9052e0f1047143ea2d78c730258fd.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -484,7 +484,7 @@ ul.task-list li input[type="checkbox"] {
     <div>
     <div class="quarto-title-meta-heading">Published</div>
     <div class="quarto-title-meta-contents">
-      <p class="date">Last updated: 2026-12-19</p>
+      <p class="date">Last updated: 2026-12-20</p>
     </div>
   </div>
   
@@ -1001,7 +1001,7 @@ Figure&nbsp;18: Turn and unfold on a deep block: 140 spearmen, 9 files of 16, qu
 </figure>
 </div>
 <p><strong>Wheel on a flank (circumductio, <kbd>Z</kbd> / <kbd>C</kbd>).</strong> Press <kbd>Z</kbd> to wheel the selected unit left, or <kbd>C</kbd> to wheel it right. One end of the line — the standing flank file — holds its ground while the rest of the block swings around it like a door on a hinge, reorienting the whole line 90° while every man keeps his place in the ranks. Unlike the quarter-turn, this is not a standing facing change: the far flank actually marches an arc, so the line ends up facing a new direction <em>and</em> lying along a new line. The swing is paced by the outer file — the corner man farthest from the hinge jogs his arc while the inner files slow proportionally — so a wide or deep block takes correspondingly longer to come around. Use it to refuse a flank, to swing a wing forward and take an enemy line in the side, or to change the front an entire wing presents without breaking its order.</p>
-<p><strong>Moving wheel (cavalry only).</strong> A mounted regiment doesn’t need to halt for any of the standing maneuvers above. Give a <strong>cavalry</strong> unit a move order sharply off its current heading — forward-oblique, to a flank, or to the rear, at any angle, even one that would otherwise call for a full about-face — and it gallops through the turn in a single continuous wheel: the hinge advances at the unit’s own march pace the whole swing while the outer files sweep faster to keep the line’s shape, then it rides straight into the march with no halt at either end. A foot regiment given the identical order still takes the standing route above — an about-face, an about-face plus flank pivot, or a lateral pivot, depending on the angle — since only cavalry is fast and maneuverable enough to carve the turn without breaking stride. The same choice applies whether the order comes from your own click or from an AI subcommander’s directive (a “hold this ground” / “cover this flank” order): a subcommander leading a cavalry group from the front can decompose its own directive into the same moving wheel followed by a forward march.</p>
+<p><strong>Moving wheel (cavalry only).</strong> A mounted regiment can often skip the halt the standing maneuvers above need. Give a <strong>cavalry</strong> unit a move order sharply off its current heading — forward-oblique, to a flank, or rear-oblique — and, where the wheel brings it nearer its mark (see below), it gallops through the turn in a single continuous wheel: the hinge advances at the unit’s own march pace the whole swing while the outer files sweep faster to keep the line’s shape, then it rides straight into the march with no halt at either end. A foot regiment given the identical order still takes the standing route above — an about-face, an about-face plus flank pivot, or a lateral pivot, depending on the angle — since only cavalry is fast and maneuverable enough to carve the turn without breaking stride. A wheel carries the whole block round its inner front corner, though, and the deeper the block, the farther its centre swings out: the default cavalry block is nine ranks deep, and a half-turn wheel would throw its centre about its own depth, nearly 1,000 wu, forward and away from a mark behind it. So the cavalry wheels only when the wheel leaves it nearer its mark, which a mark straight behind never allows. Otherwise the riders take the same route foot would: an about-face or a quarter-turn where they stand, or, for a mark only a little off their front, a march that turns onto it as they go. In practice a shallow line of horse wheels toward a mark well off its flank, while the deep default block mostly takes the foot route. The same choice applies whether the order comes from your own click or from an AI subcommander’s directive (a “hold this ground” / “cover this flank” order): a subcommander leading a cavalry group from the front can decompose its own directive into the same moving wheel followed by a forward march.</p>
 <div id="fig-moving-wheel" class="demo quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-moving-wheel-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
@@ -1012,7 +1012,7 @@ Figure&nbsp;18: Turn and unfold on a deep block: 140 spearmen, 9 files of 16, qu
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-moving-wheel-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;19: Moving wheel vs.&nbsp;the standing route: a cavalry regiment (left) and an infantry regiment (right) are each marching, then given the same sharply off-heading destination. The cavalry gallops through a single continuous wheel without ever stopping; the infantry halts, about-faces, wheels the remaining residual, then marches — visibly pausing where the cavalry never does.
+Figure&nbsp;19: Moving wheel vs.&nbsp;the standing route: a cavalry line two ranks deep (left) and an infantry regiment (right) are each marching south, then each is sent to a mark 70° off its heading, the cavalry to the west and the infantry to the east. The shallow cavalry line wheels round its near flank in one continuous swing without stopping, ending nearer its mark; the infantry halts, quarter-turns where it stands, then marches — visibly pausing where the cavalry never does.
 </figcaption>
 </figure>
 </div>
