@@ -53,13 +53,20 @@ const DEALS := {
 ## (NeighboursTrade.agreed), by `pick`.
 const AGREED_IN := "NeighboursTrade.gd"
 const AGREED := "^\\s*unit\\.(_sim_soldier_\\w+) = agreed\\(unit\\.\\1, pick\\)\\s*$"
-## A write to `pick`, and the only one allowed: what each man picked for himself
-## (NeighboursTrade.picks). The guard does not read inside picks; test_neighbours_trade.gd holds that
-## no man's pick there hangs on another's.
-const PICK_WRITE := "(?<!\\w)pick(\\s*(?<ix>\\[([^\\[\\]]|(?&ix))*\\]))*(: ?\\w+)?" \
-		+ "\\s*(([-+*/%|&^]|<<|>>|:)?=(?!=)|\\.(set|append|append_array|push_back|push_front|insert" \
-		+ "|fill|remove_at|resize|reverse|sort|clear|erase)\\()"
-const PICKED := "var pick: PackedInt32Array = picks("
+## Every statement that may name `pick` besides the agreed exchange: what each man picked for himself
+## (NeighboursTrade.picks), and the readings of it. Any other, such as a second name for it, a pick
+## made another way or one handed on to be changed, fails the script's exchanges. The guard does not
+## read inside picks; test_neighbours_trade.gd holds that no man's pick there hangs on another's.
+const PICK_USES: Array[String] = [
+	"var pick: PackedInt32Array = picks(unit.to_slot_frame(unit._sim_soldier_pos), places, files, ranks, near, may)",
+	"if agreed(files, pick) == files and agreed(ranks, pick) == ranks:",
+	"if _is_agreed(pick, i):",
+	"static func _is_agreed(pick: PackedInt32Array, i: int) -> bool:",
+	"return pick[i] >= 0 and pick[pick[i]] == i",
+	"static func agreed(table: Variant, pick: PackedInt32Array) -> Variant:",
+	"for i in range(pick.size()):",
+	"out[i] = table[pick[i]]",
+]
 
 
 func _push_back_scripts() -> PackedStringArray:
@@ -152,13 +159,29 @@ func test_the_write_pattern_catches_a_trade() -> void:
 		assert_null(re.search(line), "a read is not a write: %s" % line)
 
 
-## Whether every write to `pick` in `text` is what each man picked for himself (PICKED).
+## The statements of `text`, each on one line and without its comments: a line goes on while one of
+## its brackets is open, or after a backslash.
+func _statements(text: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	var going: String = ""
+	for line in text.split("\n"):
+		going += (" " if not going.is_empty() else "") + line.get_slice("#", 0).strip_edges()
+		if going.ends_with("\\"):
+			going = going.trim_suffix("\\").strip_edges()
+		elif going.count("(") + going.count("[") <= going.count(")") + going.count("]"):
+			out.append(going)
+			going = ""
+	return out
+
+
+## Whether every statement of `text` that names `pick` is one of PICK_USES or an agreed exchange.
 func _picks_stand(text: String) -> bool:
 	var re := RegEx.new()
-	assert_eq(re.compile(PICK_WRITE), OK, "the pick pattern compiles")
-	for line in text.split("\n"):
-		var code: String = line.get_slice("#", 0).strip_edges()
-		if re.search(code) != null and not code.begins_with(PICKED):
+	assert_eq(re.compile("\\bpick\\b"), OK, "the pick pattern compiles")
+	var agreed := RegEx.new()
+	assert_eq(agreed.compile(AGREED), OK, "the agreed pattern compiles")
+	for said in _statements(text):
+		if re.search(said) != null and not said in PICK_USES and agreed.search(said) == null:
 			return false
 	return true
 
@@ -210,13 +233,17 @@ func test_the_table_guard_sees_a_trade() -> void:
 			+ "\tunit._sim_soldier_file = agreed(unit._sim_soldier_file, pick)\n"
 	assert_eq(_undealt("NeighboursTrade.gd", both).size(), 0, "two men who picked each other may change")
 	assert_eq(_undealt("SomeTrade.gd", both).size(), 1, "in no other script")
-	var picked := "static func step(unit: Unit) -> void:\n\tvar pick: PackedInt32Array = picks(here, places)\n" \
-			+ "\tunit._sim_soldier_rank = agreed(unit._sim_soldier_rank, pick)\n"
+	var chosen: String = PICK_USES[0]
+	var picked := "static func step(unit: Unit) -> void:\n\t" + chosen.replace("near,", "\n\t\t\tnear,") \
+			+ "\n\tunit._sim_soldier_rank = agreed(unit._sim_soldier_rank, pick)\n"
 	assert_eq(_undealt("NeighboursTrade.gd", picked).size(), 0, "by what each picked for himself")
 	for joint in [both.replace(", pick)", ", settle(unit))"), both.replace(", pick)", ", pick) if b else r"),
 			both.replace("agreed(unit._sim_soldier_file", "agreed(unit._sim_soldier_rank"),
-			picked.replace("picks(", "settle("), picked.replace("places)\n", "places)\n\tpick[i] = j\n"),
-			picked.replace("places)\n", "places)\n\tpick.set(i, j)\n")]:
+			picked.replace("picks(", "settle("), picked.replace("may)", "may) if calm else settle(unit)"),
+			picked.replace("may)\n", "may) \\\n\t\t\tif calm else settle(unit)\n"),
+			picked.replace("may)", "may)\n\tpick[i] = j"), picked.replace("may)", "may)\n\tpick.set(i, j)"),
+			picked.replace("may)", "may)\n\tsettle(pick)"), picked.replace("may)", "may); settle(pick)"),
+			picked.replace("may)", "may)\n\tvar q := pick\n\tq[0] = 1")]:
 		assert_eq(_undealt("NeighboursTrade.gd", joint).size(), 1, "and by nothing else: %s" % joint)
 	var reap := "func reap() -> void:\n" + "\tunit._sim_soldier_rank = closed\n".repeat(2)
 	assert_eq(_undealt("SoldierMelee.gd", reap).size(), 0, "the casualty close-up may write")
