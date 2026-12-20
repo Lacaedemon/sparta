@@ -242,7 +242,7 @@ func test_moving_wheel_sweeps_past_180_degrees_in_a_live_battle() -> void:
 
 ## A deep cavalry block ordered to a mark close behind it turns about where it stands and
 ## rides straight there, rather than wheeling about its front corner: that swing would carry
-## the block forward by twice its depth and on past the mark, to ride back from the far side
+## the block forward by about its own depth and on past the mark, to ride back from the far side
 ## of its own sweep. The default parade line's left cavalry, 80 mounts nine ranks deep, ordered
 ## 200 wu straight back: the order the wheel used to send off across the field.
 func test_deep_cavalry_ordered_close_behind_arrives_without_riding_away() -> void:

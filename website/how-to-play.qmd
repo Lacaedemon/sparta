@@ -645,9 +645,9 @@ correspondingly longer to come around. Use it to refuse a flank, to swing a wing
 and take an enemy line in the side, or to change the front an entire wing presents without
 breaking its order.
 
-**Moving wheel (cavalry only).** A mounted regiment doesn't need to halt for any of
-the standing maneuvers above. Give a **cavalry** unit a move order sharply off its
-current heading --- forward-oblique, to a flank, or to the rear --- and, where the wheel
+**Moving wheel (cavalry only).** A mounted regiment can often skip the halt the
+standing maneuvers above need. Give a **cavalry** unit a move order sharply off its
+current heading --- forward-oblique, to a flank, or rear-oblique --- and, where the wheel
 brings it nearer its mark (see below), it gallops through the turn in a
 single continuous wheel: the hinge advances at the unit's own march pace the whole
 swing while the outer files sweep faster to keep the line's shape, then it rides
@@ -657,9 +657,11 @@ plus flank pivot, or a lateral pivot, depending on the angle --- since only cava
 fast and maneuverable enough to carve the turn without breaking stride.
 A wheel carries the whole block round its inner front corner, though, and the deeper the
 block, the farther its centre swings out: the default cavalry block is nine ranks deep, and
-a half-turn wheel would throw it about 500 wu forward, away from a mark behind it. So the
-cavalry wheels only when the wheel leaves it nearer its mark. Otherwise the riders turn the
-way foot do, about-facing or quarter-turning where they stand, and ride straight there. In
+a half-turn wheel would throw its centre about its own depth, nearly 1,000 wu, forward and
+away from a mark behind it. So the cavalry wheels only when the wheel leaves it nearer its
+mark, which a mark straight behind never allows. Otherwise the riders take the same standing
+route as foot, such as an about-face or a quarter-turn where they stand, and ride straight
+there. In
 practice a shallow line of horse wheels toward a mark well off its flank, while the deep
 default block mostly turns where it stands. The same
 choice applies whether the order comes from your own click or from an AI
