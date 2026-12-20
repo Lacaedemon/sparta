@@ -27,8 +27,9 @@ const NO_RUNNER := Vector2(INF, INF)
 ## Unit._sim_chase_dir holds his way, ZERO when he rides at none, and Unit._sim_chase_seen where
 ## he last saw the man he rode at. Under an attack on a routed unit, a rider who has lost sight
 ## of every runner is in doubt and follows the troop's leader, who keeps on toward where he last
-## saw his man (_in_doubt); a rider with nobody left to ride at rides back. The
-## arrays are empty while no rider rides, and are emptied when the last one stops.
+## saw his man (_in_doubt), while the leader was himself still riding when the last tick ended
+## (_led_by); a rider with nobody left to ride at rides back. The arrays are empty while no rider
+## rides, and are emptied when the last one stops.
 static func look_round(unit: Unit, n: int) -> void:
 	if not unit.is_cavalry or unit.state == Unit.State.ROUTING:
 		if not unit._sim_chase_dir.is_empty():
@@ -49,7 +50,8 @@ static func look_round(unit: Unit, n: int) -> void:
 	var frame: int = Engine.get_physics_frames()
 	var period: int = unit.rout_reaction_ticks()
 	var riding: bool = false
-	var ilarch: int = UNREAD   # the troop's leader, read once a doubt comes up (_ilarch)
+	var were: PackedVector2Array = unit._sim_chase_dir.duplicate()   # the ways the last tick left
+	var ilarch: int = UNREAD   # whom the troop follows, read once a doubt comes up (_led_by)
 	for i in range(n):
 		if (SoldierFlight.tick + i) % period == 0:
 			var spot: Vector2 = NO_RUNNER
@@ -65,7 +67,7 @@ static func look_round(unit: Unit, n: int) -> void:
 					unit._sim_chase_seen[i] = spot
 				elif quarry >= 0:
 					if ilarch == UNREAD:
-						ilarch = _ilarch(unit, n)
+						ilarch = _led_by(unit, n, were)
 					way = _in_doubt(unit, i, ilarch)
 				if way == Vector2.ZERO and unit._sim_chase_dir[i] != Vector2.ZERO:
 					_rides_back(unit, i, n)
@@ -76,6 +78,18 @@ static func look_round(unit: Unit, n: int) -> void:
 		unit._sim_chase_dir = PackedVector2Array()
 		unit._sim_chase_seen = PackedVector2Array()
 	SoldierFlight.work_usec += Time.get_ticks_usec() - t0
+
+
+## Whom the riders in doubt among `unit`'s first `n` follow: the ilarch (_ilarch) while he was
+## himself riding when the last tick ended, by the ways the riders then rode (`were`); otherwise
+## NO_ILARCH. A leader who has given the chase up leads nobody on: men who rode on at his body as he
+## pulled up, pressing into their comrades as a rider on a chase does (PushBackUnits.gather), would
+## drive him along before them, and so never find him level with them or behind.
+static func _led_by(unit: Unit, n: int, were: PackedVector2Array) -> int:
+	var ilarch: int = _ilarch(unit, n)
+	if ilarch == NO_ILARCH or ilarch >= were.size() or were[ilarch] == Vector2.ZERO:
+		return NO_ILARCH
+	return ilarch
 
 
 ## The troop's leader among `unit`'s first `n` riders: the man of its front rank in the middle of
@@ -128,7 +142,7 @@ static func _ilarch(unit: Unit, n: int) -> int:
 ## 7.3). The ilarch follows nobody: he keeps to the order, riding on the way he last saw his man
 ## while the spot he saw him at (Unit._sim_chase_seen) still lies ahead of him. ZERO for a rider
 ## who was riding at none, once the ilarch or the spot he rides at is level with him or behind him,
-## with no grid to find the ilarch in, or while the ilarch lies felled (Unit._sim_prone): a man down
+## with no ilarch to follow (_led_by), or while the ilarch lies felled (Unit._sim_prone): a man down
 ## leads nobody, as a felled file leader leads no man of his file (PushBackFollow).
 static func _in_doubt(unit: Unit, i: int, ilarch: int) -> Vector2:
 	var way: Vector2 = unit._sim_chase_dir[i]
