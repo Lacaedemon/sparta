@@ -53,7 +53,8 @@ func test_a_block_shifted_close_by_its_neighbour_keeps_its_front_and_arrives() -
 
 
 ## Deep riders sent to a mark on their own ground well off their front (past the moving wheel's
-## 45 degrees, short of a quarter turn) do not wheel: the wheel would carry them away from it
+## 45 degrees, short of the lateral pivot, which takes over where the move runs twice as far
+## across as ahead, about 63 degrees) do not wheel: the wheel would carry them away from it
 ## (Unit.moving_wheel_suits). They take the foot route instead, which on their own ground keeps
 ## their front and steps them to the mark.
 func test_deep_riders_sent_to_their_own_ground_off_their_front_keep_it() -> void:
@@ -66,6 +67,9 @@ func test_deep_riders_sent_to_their_own_ground_off_their_front_keep_it() -> void
 	var off: Vector2 = front.rotated(deg_to_rad(50.0)) * (half.x * 0.8 / sin(deg_to_rad(50.0)))
 	assert_true(u._on_own_ground(off), "precondition: a mark on its own ground")
 	assert_true(UnitManeuver.is_moving_wheel_turn(true, front, off), "precondition: wide enough to wheel")
+	assert_false(UnitManeuver.is_sidestep(front, off), "precondition: no side-step")
+	assert_false(UnitManeuver.is_lateral_pivot(front, off), "precondition: no quarter turn")
+	assert_false(UnitManeuver.is_rear_move(front, off), "precondition: no turn about")
 	assert_false(u.moving_wheel_suits(u.position + off), "precondition: a wheel would not suit")
 	var dest: Vector2 = u.position + off
 	_battle.enqueue_order([u.uid], dest, -1)
