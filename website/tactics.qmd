@@ -1449,6 +1449,7 @@ battlefield instincts. Three behaviours come out of this:
 - **Flank coverage** --- a unit repositions to cover a group flank an enemy is
   bearing down on, before casualties or a maneuver leave it open.
   It is sent to stand next in line beyond the end unit, with a man's width of open ground between the two.
+  If another friendly unit stands there already, it goes next in line beyond that one, and if the field has no room for it, nobody is sent.
   How near it stands is the game's own reading, since no source read so far gives it.
 
 A directive never overrides a unit's own immediate reactions --- turning to

@@ -417,6 +417,27 @@ func test_directive_applies_when_the_unit_has_no_attack_order_at_all() -> void:
 	assert_eq(int(cmd["target"]), -1, "no live chase in progress: the directive applies")
 
 
+func test_a_directive_to_a_point_the_field_cuts_short_is_given_once() -> void:
+	var u := _unit(1, Vector2(600, 600), 1)
+	u.field_bounds = Rect2(0, 0, 2000, 2000)
+	_unit(2, Vector2(600, 1900), 0)
+	var point := Vector2(600, 0)
+	var directive := {"type": Subcommander.DIRECTIVE_COVER_FLANK, "x": point.x, "y": point.y}
+	assert_false(UnitLeaderScript.decide(u, _all(), directive).is_empty(), "the order is given")
+	u.has_move_target = true
+	u.move_target = point
+	assert_gt(u.move_target.distance_to(point), Subcommander.POINT_EPSILON,
+			"it is pulled back onto the field")
+	assert_true(UnitLeaderScript.decide(u, _all(), directive).is_empty(), "not again on the way")
+	u.position = u.move_target
+	u._think(1.0 / 60.0)
+	assert_false(u.has_move_target, "its march is over")
+	assert_true(UnitLeaderScript.decide(u, _all(), directive).is_empty(), "nor once it is there")
+	u.position = Vector2(600, 600)
+	assert_false(UnitLeaderScript.decide(u, _all(), directive).is_empty(),
+			"but again once it has been moved off")
+
+
 # --- priority ordering ---------------------------------------------------------
 
 func test_flank_threat_takes_priority_over_square_formation() -> void:

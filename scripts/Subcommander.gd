@@ -324,7 +324,8 @@ static func _flank_coverage_directives(group: Array, all_units: Array, axis: Vec
 ## Checks one flank unit for an outflanking enemy (living, within FLANK_ENEMY_RANGE, not yet
 ## in melee contact, sitting further out in `outward` than the flank unit itself) and, if
 ## found, sends the nearest available (non-flank, non-`exclude`) ally to stand beside it
-## (_beside) -- extending the line past the exposed edge.
+## (_beside) -- extending the line past the exposed edge. With no room left there on the field
+## nobody is sent.
 static func _cover_one_flank(flank: Unit, outward: Vector2, group: Array, all_units: Array,
 		team: int, directives: Dictionary, exclude: Dictionary = {}) -> void:
 	if flank == null or flank.state == Unit.State.FIGHTING or directives.has(flank.uid):
@@ -334,19 +335,59 @@ static func _cover_one_flank(flank: Unit, outward: Vector2, group: Array, all_un
 	var covering: Unit = _nearest_available(flank.position, flank, group, directives, INF, exclude)
 	if covering == null:
 		return
-	var cover_point: Vector2 = _beside(flank, covering, outward)
+	var cover_point: Vector2 = _beside(flank, covering, outward, all_units)
+	if not cover_point.is_finite():
+		return
 	directives[covering.uid] = {"type": DIRECTIVE_COVER_FLANK, "x": cover_point.x, "y": cover_point.y}
 
 
 ## Where `covering`, fronting as the line does, stands next in line to `flank` on its `outward`
 ## side: as far out as `flank`'s men reach, then half its own width, with a man's width for each
-## of the two end men, so that a man's width of open ground lies between them. This is the sim's
-## own reading: no source read so far says how near a covering body stood.
-static func _beside(flank: Unit, covering: Unit, outward: Vector2) -> Vector2:
-	var reach: float = Unit._swept_width(flank._formation_local_half_extents(),
-			outward.angle_to(flank.facing) + flank._formation_angle)
-	return flank.position + outward * (reach + covering._formation_local_half_extents().x
-			+ 2.0 * (flank.soldier_body_radius() + covering.soldier_body_radius()))
+## of the two end men, so that a man's width of open ground lies between them. Where its men would
+## stand among another friend's there, the line is longer already, and it goes next to that one
+## instead. Vector2.INF where the field ends before it has room. This is the sim's own reading: no
+## source read so far says how near a covering body stood.
+static func _beside(flank: Unit, covering: Unit, outward: Vector2, all_units: Array) -> Vector2:
+	var half: Vector2 = covering._formation_local_half_extents() \
+			+ Vector2.ONE * covering.soldier_body_radius()
+	var passed: Array[Unit] = [covering]   # each friend is passed once, so this ends
+	var past: Unit = flank
+	var spot: Vector2 = flank.position
+	while past != null:
+		passed.append(past)
+		var its: Vector2 = past._formation_local_half_extents()
+		var ground: Transform2D = _ground(past)
+		var at: Vector2 = flank.position if past == flank else ground.origin
+		spot = flank.position + outward * ((at - flank.position).dot(outward)
+				+ its.x * absf(ground.x.dot(outward)) + its.y * absf(ground.y.dot(outward))
+				+ 2.0 * past.soldier_body_radius() + half.x + covering.soldier_body_radius())
+		past = _standing_at(spot, half, outward, passed, all_units)
+	return Vector2.INF if OrderFootprint.binding_constraint(null, spot, outward, half,
+			covering.field_bounds) != OrderFootprint.Constraint.NONE else spot
+
+
+## Where `u` stands, or is on its way to stand, and how its grid lies: x along its ranks.
+static func _ground(u: Unit) -> Transform2D:
+	return Transform2D(u.soldier_block_world_angle(), u.move_target if u.has_move_target else u.position)
+
+
+## A friend of those `passed`, and not one of them, whose men's places, where it stands or is going to,
+## would overlap those of a block at `spot`, its width along `outward` and its half-extents `half`;
+## null with none.
+static func _standing_at(spot: Vector2, half: Vector2, outward: Vector2, passed: Array[Unit],
+		all_units: Array) -> Unit:
+	for node in all_units:
+		var f := node as Unit
+		if f == null or f in passed or f.team != passed[0].team \
+				or f.state == Unit.State.DEAD or f.state == Unit.State.ROUTING:
+			continue
+		var its: Vector2 = f._formation_local_half_extents() + Vector2.ONE * f.soldier_body_radius()
+		var ground: Transform2D = _ground(f)
+		var held := PathField.new(Rect2())
+		held.block_rect(Rect2(-its, 2.0 * its))
+		if held.footprint_blocked(spot * ground, outward.rotated(-ground.get_rotation()), half):
+			return f
+	return null
 
 
 static func _flank_is_outflanked(flank: Unit, outward: Vector2, all_units: Array, team: int) -> bool:
