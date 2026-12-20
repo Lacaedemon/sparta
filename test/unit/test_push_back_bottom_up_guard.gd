@@ -47,9 +47,18 @@ const DEALS := {
 		"apply_snapshot_dict": 4,   # a saved battle is read back
 	},
 }
-## Script by script, the one form of write that changes a man's place after the deal: both men chose
-## it, since NeighboursTrade.agreed exchanges only the entries of two men who picked each other.
-const AGREED := {"NeighboursTrade.gd": " = agreed(unit._sim_soldier_"}
+## The one script that changes a man's place after the deal, and the one line it may do it by: a table
+## rewritten as itself with the entries of two men who picked each other exchanged
+## (NeighboursTrade.agreed), by `pick`.
+const AGREED_IN := "NeighboursTrade.gd"
+const AGREED := "^\\s*unit\\.(_sim_soldier_\\w+) = agreed\\(unit\\.\\1, pick\\)\\s*$"
+## A write to `pick`, and the only one allowed: what each man picked for himself
+## (NeighboursTrade.picks). The guard does not read inside picks; test_neighbours_trade.gd holds that
+## no man's pick there hangs on another's.
+const PICK_WRITE := "(?<!\\w)pick(\\s*(?<ix>\\[([^\\[\\]]|(?&ix))*\\]))*(: ?\\w+)?" \
+		+ "\\s*(([-+*/%|&^]|<<|>>|:)?=(?!=)|\\.(set|append|append_array|push_back|push_front|insert" \
+		+ "|fill|remove_at|resize|reverse|sort|clear|erase)\\()"
+const PICKED := "var pick: PackedInt32Array = picks("
 
 
 func _push_back_scripts() -> PackedStringArray:
@@ -142,11 +151,25 @@ func test_the_write_pattern_catches_a_trade() -> void:
 		assert_null(re.search(line), "a read is not a write: %s" % line)
 
 
+## Whether every write to `pick` in `text` is what each man picked for himself (PICKED).
+func _picks_stand(text: String) -> bool:
+	var re := RegEx.new()
+	assert_eq(re.compile(PICK_WRITE), OK, "the pick pattern compiles")
+	for line in text.split("\n"):
+		var code: String = line.get_slice("#", 0).strip_edges()
+		if re.search(code) != null and not code.begins_with(PICKED):
+			return false
+	return true
+
+
 ## The functions of `text` (the script `file`) that write a place table more often than DEALS lets
 ## them, each with its writes. An agreed trade's (AGREED) are not counted.
 func _undealt(file: String, text: String) -> PackedStringArray:
 	var re := RegEx.new()
 	assert_eq(re.compile(TABLE_WRITE), OK, "the table pattern compiles")
+	var agreed := RegEx.new()
+	assert_eq(agreed.compile(AGREED), OK, "the agreed pattern compiles")
+	var may_agree: bool = file == AGREED_IN and _picks_stand(text)
 	var writes := {}
 	var fn: String = ""
 	var lines: PackedStringArray = text.split("\n")
@@ -155,7 +178,7 @@ func _undealt(file: String, text: String) -> PackedStringArray:
 			fn = lines[k].get_slice("func ", 1).get_slice("(", 0)
 		var code: String = lines[k].get_slice("#", 0)
 		if re.search(code) != null and not code.begins_with("var ") \
-				and not (AGREED.has(file) and code.contains(AGREED[file])):
+				and not (may_agree and agreed.search(code) != null):
 			writes[fn] = writes.get(fn, []) + [k + 1]
 	var hits := PackedStringArray()
 	for f in writes:
@@ -186,6 +209,14 @@ func test_the_table_guard_sees_a_trade() -> void:
 			+ "\tunit._sim_soldier_file = agreed(unit._sim_soldier_file, pick)\n"
 	assert_eq(_undealt("NeighboursTrade.gd", both).size(), 0, "two men who picked each other may change")
 	assert_eq(_undealt("SomeTrade.gd", both).size(), 1, "in no other script")
+	var picked := "static func step(unit: Unit) -> void:\n\tvar pick: PackedInt32Array = picks(here, places)\n" \
+			+ "\tunit._sim_soldier_rank = agreed(unit._sim_soldier_rank, pick)\n"
+	assert_eq(_undealt("NeighboursTrade.gd", picked).size(), 0, "by what each picked for himself")
+	for joint in [both.replace(", pick)", ", settle(unit))"), both.replace(", pick)", ", pick) if b else r"),
+			both.replace("agreed(unit._sim_soldier_file", "agreed(unit._sim_soldier_rank"),
+			picked.replace("picks(", "settle("), picked.replace("places)\n", "places)\n\tpick[i] = j\n"),
+			picked.replace("places)\n", "places)\n\tpick.set(i, j)\n")]:
+		assert_eq(_undealt("NeighboursTrade.gd", joint).size(), 1, "and by nothing else: %s" % joint)
 	var reap := "func reap() -> void:\n" + "\tunit._sim_soldier_rank = closed\n".repeat(2)
 	assert_eq(_undealt("SoldierMelee.gd", reap).size(), 0, "the casualty close-up may write")
 	assert_eq(_undealt("SoldierMelee.gd", reap + "\tunit._sim_soldier_file[i] = f\n").size(), 1,
