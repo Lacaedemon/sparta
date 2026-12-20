@@ -223,7 +223,9 @@ Two men coming at each other never slide along each other's bodies: a man stoppe
 The rule is read afresh each tick from each man's own step and his way to his place, with no tie-break margin and no timer.
 When he is shoved from behind, pinned against rock, or caught between a charging enemy and his own rear ranks, the bodies are held apart instead:
 each man gives way only to a push stronger than the one his own legs push back with, so a single man shoving a standing comrade moves nothing, while a whole file driven into him does.
-The men of a block locked in the fight do not hold back from the men ahead of them: they lean their bodies on the front, as the ranks behind the fifth of a phalanx did ([Asclepiodotus, *Tactics* 5.2](https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Asclepiodotus/5*.html)), and the game gives every block in the fight the same licence.
+A man in the fight stops short of his comrades like any other.
+The ranks behind the fifth of a phalanx pressed the men ahead of them forward with their bodies ([Asclepiodotus, *Tactics* 5.2](https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Asclepiodotus/5*.html)), and the game does not model that press yet.
+Only a man running from the enemy, or a rider riding one down, runs on into the men in his way.
 A man who has fallen lies under the feet of the press rather than standing in it, so the men around him neither stop short of him nor are held off him.
 When he gets up under a comrade, the two step apart at walking pace rather than being thrown clear.
 Every soldier carries how hard he is being pressed, summed over every body and rock face against him, so a crush can be read man by man.

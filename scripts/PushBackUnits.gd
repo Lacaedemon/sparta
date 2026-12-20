@@ -57,14 +57,11 @@ static func gather(bodies: Array[Unit]) -> Crowd:
 		var mass: float = u.combat_profile()["mass"]
 		var strength: float = strength_of(u, mass)
 		var brake: float = u.pull_up_accel
-		# A running man presses on into his comrades, and so does a man with a foe in reach of him
-		# (ManContact's mark this tick), and a rider riding at a runner he sees
-		# (SoldierPursuitStep.chasing): ManContact files no man who only runs, so the rider closing
-		# on one is marked by no foe, yet he gallops at a man, not at a place in the ranks. Every
-		# other man stops short of them. Each man answers for himself: a man of a fighting regiment
-		# with no foe near him stops short, and so does a man of a routed one who stands (_runs).
+		# A running man presses on into his comrades, and so does a rider riding at a runner he sees
+		# (SoldierPursuitStep.chasing): he gallops at a man, not at a place in the ranks. Every other
+		# man stops short of them, a fighting man included. Each man answers for himself: a man of a
+		# routed regiment who stands stops short too (_runs).
 		var flight: PackedVector2Array = u._sim_flight_dir
-		var marks: bool = u.reads_men_this_frame() and u._sim_in_reach.size() == n
 		var rides: bool = not u._sim_chase_dir.is_empty()   # only then may a rider be chasing
 		var started: int = u._pos_at_step.size()
 		var dealt: bool = u._sim_soldier_file.size() == n
@@ -78,8 +75,7 @@ static func gather(bodies: Array[Unit]) -> Crowd:
 			var holds: bool = rock and not PathField.inside_any_rect(p0, drawn)
 			var place: Vector2 = u._sim_to_place[i] if u._sim_to_place.size() == n else Vector2.ZERO
 			var runs: bool = i < flight.size() and _runs(v, flight[i])
-			var stops: bool = not runs and not (marks and u._sim_in_reach[i] != 0) \
-					and not (rides and SoldierPursuitStep.chasing(u, i))
+			var stops: bool = not runs and not (rides and SoldierPursuitStep.chasing(u, i))
 			c.add(p0, p, v, mass, r, strength, u.team, g, stops, holds, down, u.walk_speed, place,
 					brake, u._sim_soldier_file[i] if dealt else -1, runs, brace)
 		PushBackOrder._set_leaders(c, u, n, first)

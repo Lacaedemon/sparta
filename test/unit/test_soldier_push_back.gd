@@ -626,8 +626,8 @@ func test_men_standing_touching_press_on_nobody() -> void:
 			most = maxf(most, f)
 	assert_lt(most, 1.0, "no man of the standing block is pressed with a thirtieth of one man's push")
 
-## A man standing is shoved by one comrade driven at him who does not stop short (a man of a block
-## in the press): of equal strength, he holds his ground.
+## A man standing is shoved by one comrade driven at him who does not stop short (a man running from
+## the enemy): of equal strength, he holds his ground.
 func test_a_man_holds_his_ground_against_a_push_no_stronger_than_his_own() -> void:
 	var pusher := Man.new(Vector2(-TOUCH, 0), Vector2(30, 0), false)
 	var stander := Man.new(Vector2(0, 0))
@@ -1152,22 +1152,19 @@ func test_a_file_closing_up_is_not_passing() -> void:
 	assert_false(PushBackWedge._passing(c, 0, 1, want), "so the two are not passing")
 
 
-## A unit of `count` men for PushBackUnits.gather, its men's reach marks read this frame.
+## A unit of `count` men for PushBackUnits.gather.
 func _gather_unit(count: int) -> Unit:
 	var u: Unit = Unit.new()
 	u.max_soldiers = count
 	add_child_autofree(u)
 	u.position = Vector2(500, 500)
 	u.seed_sim_soldiers()
-	u._sim_in_reach = PackedByteArray()
-	u._sim_in_reach.resize(u._sim_soldier_pos.size())
-	u._in_reach_frame = Engine.get_physics_frames()
 	return u
 
 
 ## Each man of a unit answers for himself whether he stops short of his comrades
-## (PushBackUnits.gather): a running man presses on, a man with a foe in reach presses on, a rider
-## riding at a runner presses on, and a man of a fighting regiment with no foe near him stops short.
+## (PushBackUnits.gather): a running man presses on, a rider riding at a runner presses on, and a
+## man of a fighting regiment with no foe near him stops short.
 func test_each_man_answers_for_himself_whether_he_stops_short() -> void:
 	var u := _gather_unit(4)
 	u.state = Unit.State.ROUTING
@@ -1180,12 +1177,8 @@ func test_each_man_answers_for_himself_whether_he_stops_short() -> void:
 	assert_false(c.stops.has(1), "a running man presses on")
 	u._sim_flight_dir = PackedVector2Array()   # rallied: no way of flight (Unit._reform_where_men_stand)
 	u.state = Unit.State.FIGHTING
-	u._sim_in_reach[0] = 1
-	u._in_reach_frame = Engine.get_physics_frames()
 	c = PushBackUnits.gather([u] as Array[Unit])
-	assert_eq(c.stops[0], 0, "a man with a foe in reach presses on")
 	assert_eq(c.stops[1], 1, "a man of a fighting regiment with no foe near him stops short")
-	u._sim_in_reach[0] = 0
 	u._sim_chase_dir = PackedVector2Array([Vector2.ZERO, Vector2.UP, Vector2.ZERO, Vector2.ZERO])
 	c = PushBackUnits.gather([u] as Array[Unit])
 	assert_eq(c.stops[1], 0, "a rider riding at a runner he sees presses on")

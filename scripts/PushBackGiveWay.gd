@@ -7,7 +7,7 @@ const Grid = preload("res://scripts/PushBackGrid.gd")
 
 
 ## The rule of the road between two comrades of `c` who both stop short of others (neither is
-## shoved along by a fight or a flight). A man under his own steering never walks into a comrade,
+## running from the enemy, nor riding a runner down). A man under his own steering never walks into a comrade,
 ## so any passing happens before they touch. A pair is in each other's way when either was stopped
 ## short of the other (`cut`) and no man who stopped still gets on his way (_gets_on), however many
 ## he stopped short of: a man coming up on the back of a slower comrade, with another at his

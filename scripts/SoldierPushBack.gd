@@ -9,13 +9,13 @@ extends RefCounted
 ##    the speed that would carry him on into him. He may still go round the man or along with him.
 ##    But he does not stop short of the man who dresses on him, who yields to his press and steps
 ##    off with him the tick after he feels it (PushBackDress).
-##    Men of a block in the fight and men in flight do not stop short. The rear ranks of a phalanx
-##    in the press lean on the men ahead with their bodies (Asclepiodotus, Tactica 5.2: the ranks
-##    behind the fifth "bear forward with their bodies"); the game gives every block in the fight
-##    that licence, and a crowd in flight shoves. Two men who block each other, with no free way
-##    to slide along each other, then follow a rule of the road read from their own headings and
-##    how far each is from his place (PushBackGiveWay._give_way): one steps back along his own
-##    approach.
+##    A man running from the enemy does not stop short, nor does a rider riding one down
+##    (PushBackUnits.gather): a crowd in flight shoves. A fighting man stops short like any other,
+##    so the rear ranks of a block in the fight do not lean on the men ahead of them, as the ranks
+##    behind the fifth of a phalanx did (Asclepiodotus, Tactica 5.2); that press is not modelled
+##    here. Two men who block each other, with no free way to slide along each other, then follow
+##    a rule of the road read from their own headings and how far each is from his place
+##    (PushBackGiveWay._give_way): one steps back along his own approach.
 ## 2. Bodies do not overlap (PushBackPart._part). Two bodies nearer than touching are pushed apart
 ##    until they touch, whatever either man is steering for, by an impulse that acts on both,
 ##    equal and opposite. A man is pressed by another when the other has come at him this tick
