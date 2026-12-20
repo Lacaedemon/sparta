@@ -3528,7 +3528,7 @@ func _think(delta: float) -> void:
 		# Guard on the order timer still being positive: if it expires this very frame
 		# (just hit 0 above), fall through so the reform block below ticks it once —
 		# not twice.
-		if _reform_holding() and _order_response_timer > 0.0:
+		if _reform_holding() and _order_response_timer > 0.0 and not DealUnderWay.waited_for(self):
 			var response_reform_leaf: Order = active_leaf()
 			response_reform_leaf.reform_timer = maxf(0.0, response_reform_leaf.reform_timer - delta)
 		if _order_response_timer > 0.0 and state != State.FIGHTING:
@@ -3544,7 +3544,8 @@ func _think(delta: float) -> void:
 			_commit_pending_reform()
 		else:
 			var reform_leaf: Order = active_leaf()
-			reform_leaf.reform_timer = maxf(0.0, reform_leaf.reform_timer - delta)
+			if not DealUnderWay.waited_for(self):   # the timeout is for the walk to their places
+				reform_leaf.reform_timer = maxf(0.0, reform_leaf.reform_timer - delta)
 			if reform_leaf.reform_until_settled and _reform_bodies_settled(reform_leaf.reform_settle_eps):
 				reform_leaf.reform_timer = 0.0   # ranks formed: no need to run out the timeout
 			if reform_leaf.reform_timer > 0.0:
@@ -5870,8 +5871,12 @@ func live_rank_count(files: int) -> int:
 ## Record that _sim_soldier_file or _sim_soldier_rank was written. Every writer calls it
 ## (a deal, an install, a snapshot restore, a reap's splice, a rank reversal, a tier
 ## demotion's clear), so live_rank_count's cache is never read against another assignment.
-func note_file_assignment_changed() -> void:
+## A deal still being worked out (_deal_under_way) was for the assignment just written over, so it
+## is dropped, unless `same_deal`: a reap's splice takes the fallen man out of both.
+func note_file_assignment_changed(same_deal: bool = false) -> void:
 	_file_assignment_gen += 1
+	if not same_deal:
+		_deal_under_way = null
 
 
 # The file assignment's generation (note_file_assignment_changed) and live_rank_count's
@@ -8552,6 +8557,8 @@ var _sim_soldier_rank: PackedInt32Array = PackedInt32Array()
 # duplicatio, the automatic ranks-closed narrowing) and the assignment should reflow fresh
 # rather than keep stale file ids from a now-different frontage. -1 = never assigned yet.
 var _file_assignment_files: int = -1
+# The deal of a block too big to be dealt its places in one tick, while its men wait for it, or null.
+var _deal_under_way: DealUnderWay = null
 # Each man's role (UnitFormation.SoldierRole), index-aligned with _sim_soldier_pos: the man an
 # explicatio made leader of his column up an interval (the hemilochites of a half-file, the
 # epistates of the alternate-rank drill). The follow plan reads it: only the man with the role
@@ -9077,8 +9084,9 @@ func formation_slots(count: int, apply_relief_corridor: bool = true,
 ## the file half is right.
 ##
 ## The two together still split an old file front from rear between two new ones, whose men then
-## meet. UncrossedDeal exchanges such places, here and once, until no two men are sent past
-## each other, in a block of up to UncrossedDeal.MOST_MEN.
+## meet. UncrossedDeal exchanges such places until no two men have places the other way about from
+## where the two stand: here and at once, or over the next ticks for a block of more than
+## DealUnderWay.MOST_MEN, whose men stand fast meanwhile.
 ##
 ## Falls back to the index-order fill (UnitFormation.file_ids_in_index_order) when there are
 ## no live bodies to deal against -- a fresh spawn or a tier promotion builds the bodies FROM
@@ -9120,12 +9128,10 @@ func _ensure_file_assignment(count: int, files: int) -> bool:
 	else:
 		_sim_soldier_file = UnitFormation.deal_file_ids_by_lateral_order(live, capacities)
 		_sim_soldier_rank = UnitFormation.deal_ranks_by_depth(live, _sim_soldier_file)
-		var uncrossed: Array[PackedInt32Array] = UncrossedDeal.of(live, _sim_soldier_file,
-				_sim_soldier_rank, file_pitch_wu(), rank_pitch_wu())
-		_sim_soldier_file = uncrossed[0]
-		_sim_soldier_rank = uncrossed[1]
 		dealt = true
 	note_file_assignment_changed()
+	if dealt:
+		DealUnderWay.begin(self, live)
 	# _slot_frame_positions returns nothing unless the body layer holds at least `count`
 	# entries, so a reshape can find FEWER bodies than live soldiers -- `count` having run
 	# ahead of the bodies, as a reinforcement does before SoldierBodies.step resizes them to
@@ -14090,6 +14096,7 @@ func to_snapshot_dict() -> Dictionary:
 		# the class default (NONE/0), losing the per-type declaration the spawn path applied.
 		"subunit_structure": subunit_structure, "subunit_size": subunit_size,
 		"file_assignment_files": _file_assignment_files,
+		"deal_under_way": DealUnderWay.saved(_deal_under_way),
 		"square_slot_files": _square_slot_files,
 		"row_slot_files": _row_slot_files,
 		"row_layout_files": _row_layout_files,
@@ -14544,6 +14551,7 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	_sim_soldier_file = (d["sim_soldier_file"] as PackedInt32Array).duplicate()
 	_sim_soldier_rank = (d["sim_soldier_rank"] as PackedInt32Array).duplicate()
 	note_file_assignment_changed()
+	_deal_under_way = DealUnderWay.restored(d.get("deal_under_way", {}))
 	# An explicatio under way rides the assignment just restored; an older snapshot carries
 	# none, and the men take their slots.
 	_explicatio_drill = int(d.get("explicatio_drill", UnitFormation.ExplicatioDrill.NONE))

@@ -192,6 +192,7 @@ static func seed(unit: Unit) -> void:
 ## (empty arrays) seeds every body on its slot at rest. Order-free across soldiers; driven
 ## by the fixed physics delta, so it reproduces on replay.
 static func step(unit: Unit, delta: float) -> void:
+	DealUnderWay.step(unit)
 	NeighboursTrade.step(unit, delta)
 	var slots: PackedVector2Array = unit.soldier_world_slots(unit.soldiers)
 	# Hand this tick's slots to couple() (see Unit._step_slots_for_couple's own doc) so it
@@ -421,6 +422,9 @@ static func step(unit: Unit, delta: float) -> void:
 		for i in range(n):
 			if is_engaged[i] == 0:
 				target_slots[i] = keep_places[i]
+	# Men whose places are still being dealt stand fast, each where he is.
+	if DealUnderWay.waited_for(unit):
+		target_slots = unit._sim_soldier_pos.duplicate()
 	var keep_leaders: PackedInt32Array = keeping.get("leaders", PackedInt32Array())
 	var keep_followers: PackedInt32Array = keeping.get("followers", PackedInt32Array())
 	var keep_dressers: PackedInt32Array = keeping.get("dressers", PackedInt32Array())
@@ -466,9 +470,10 @@ static func step(unit: Unit, delta: float) -> void:
 	var body_radius: float = unit.soldier_body_radius()
 	var two_bodies: float = body_radius * 2.0
 	var turning: bool = unit.is_maneuver_turning()
-	# The men a re-form deals onto other files walk straight to their places: the deal crosses no
-	# two of them (UncrossedDeal), so none has to go round the block (arrival_target).
-	var straight_in: bool = UncrossedDeal.walked(unit)
+	# The men a re-form deals onto other files walk straight to their places: the deal sends no two
+	# of them to places the other way about from where the two stand (UncrossedDeal), so none has to
+	# go round the block (arrival_target).
+	var straight_in: bool = DealUnderWay.walked(unit)
 	# The blend advances every step, turning or not, so it stays a measure of how long the
 	# block has been marching; the per-body loop below skips arrival_target entirely during a
 	# maneuver turn.

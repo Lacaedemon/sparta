@@ -520,7 +520,9 @@ static func reap(unit: Unit, killer: Unit, morale_flank: float = 1.0) -> void:
 				unit._sim_soldier_rank = UnitFormation.drop_rank_assignment(
 						unit._sim_soldier_rank, unit._sim_soldier_file, i)
 				unit._sim_soldier_file.remove_at(i)
-				unit.note_file_assignment_changed()
+				unit.note_file_assignment_changed(true)
+				if unit._deal_under_way != null:
+					unit._deal_under_way.men.remove_at(i)   # the deal under way goes on without him
 				if fallen_role != UnitFormation.SoldierRole.NONE \
 						and unit._sim_soldier_role.size() == unit._sim_soldier_file.size():
 					var heir: int = UnitFormation.successor_in_file(unit._sim_soldier_file,

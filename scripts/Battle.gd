@@ -1908,7 +1908,8 @@ func _spawn_rearguard_detachment(parent: Unit, soldier_count: int, delay_sec: fl
 	ud["guide_held_pace"] = 0.0
 	ud["forming_on_new_front"] = false
 	ud["kept_on_men"] = false
-	# An explicatio under way is the whole block's: the men left behind form up afresh.
+	# A deal or an explicatio under way is the whole block's: the men left behind form up afresh.
+	ud["deal_under_way"] = {}
 	ud["explicatio_drill"] = UnitFormation.ExplicatioDrill.NONE
 	ud["explicatio_reverse"] = false
 	ud["duplicatio_returning"] = PackedByteArray()

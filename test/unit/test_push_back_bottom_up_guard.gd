@@ -32,6 +32,7 @@ const TABLE_WRITE := "(?<!\\w)_sim_soldier_(file|rank|square_slot|row_slot)" \
 		+ "|fill|remove_at|resize|reverse|sort|clear|erase)\\()"
 ## The functions that may write those tables, and the writes each holds.
 const DEALS := {
+	"DealUnderWay.gd": {"_hand_out": 2},   # the places an order deals, set right, at once or ticks later
 	"SoldierMelee.gd": {"reap": 2},   # a casualty: the men behind him in his file close up
 	"TierTransition.gd": {"demote": 3},   # a unit gives up its bodies, and its places with them
 	"Unit.gd": {
@@ -39,7 +40,7 @@ const DEALS := {
 		"_begin_explicatio": 2, "_begin_opening": 1, "_begin_duplicatio": 2,
 		"install_file_assignment": 2, "deal_slots_where_men_stand": 1,
 		# A change of files deals them, and a loss or a gain closes the block up.
-		"_ensure_file_assignment": 7, "_ensure_square_slot_assignment": 4,
+		"_ensure_file_assignment": 5, "_ensure_square_slot_assignment": 4,
 		"_ensure_row_slot_assignment": 5, "close_up_row_slots": 3, "close_up_square_slots": 2,
 		# A turn re-squares the block on its new front: the places are dealt, or named anew.
 		"reform_ranks": 1, "_pair_after_quarter_fold": 1, "_bake_formation_mirror": 3,

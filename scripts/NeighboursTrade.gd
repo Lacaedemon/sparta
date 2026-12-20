@@ -35,7 +35,7 @@ static func step(unit: Unit, delta: float) -> void:
 		for cell in (unit._sim_soldier_square_slot if unit.in_square() else unit._sim_soldier_row_slot):
 			files.append(cell % wide)
 			ranks.append(cell / wide)
-	if places.size() != n or files.size() != n or ranks.size() != n:
+	if places.size() != n or files.size() != n or ranks.size() != n or DealUnderWay.waited_for(unit):
 		return
 	var near: float = 2.0 * unit.soldier_body_radius() + unit.jog_speed * delta
 	var pick: PackedInt32Array = picks(unit.to_slot_frame(unit._sim_soldier_pos), places, files, ranks,

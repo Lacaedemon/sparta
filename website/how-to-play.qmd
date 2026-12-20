@@ -1290,6 +1290,8 @@ A right-drag that gives a block another number of files re-forms it where it sta
 Each man is given his new place with the order.
 In drilled foot no two men are sent opposite ways past each other, though their ways may still cross at a slant.
 Cavalry and levies are not sorted this way.
+The men of a block of more than 500 stand fast while the places are worked out, as a long line waits for a word passed down it.
+That is under a second for 2,000 men, and about thirteen seconds for 8,000.
 Two men of drilled foot who still block each other may change places, if both choose to.
 With **Reform before move** off, they may do the same as the block marches.
 No source says how men sorted this out, so it is the game's own reading.

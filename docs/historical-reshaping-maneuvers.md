@@ -282,16 +282,20 @@ The order (`Battle.enqueue_file_double`, `Battle.enqueue_countermarch`) and the 
 
 A form-up that deals a block onto another number of files re-forms it where it stands, in whatever order of spacing it has, before it marches.
 The men do not open out for it first, as they do for the doublings above.
-Each man is dealt his file and rank once, as the order is given.
+Each man is dealt his file and rank once, from where he stands as the order is given.
 This is for drilled foot, which keeps its files.
 Cavalry and undisciplined foot are dealt by ranks, and their men may still be sent past each other.
-So may the men of a block of more than 500, where setting the deal right would stop the game.
 The deal sends no two men opposite ways past each other (`UncrossedDeal`):
 the way from one man's place to another's never points against the way from where the one stands to where the other does, by more than a right angle.
 So of two men side by side neither is sent to the other's far side, and of two in file neither is sent past the other.
 It rules out no more than that: two men's ways may still cross at a slant, and a man may still find a comrade in his way.
 Bodies do not pass through each other, and in normal order the gap between two men in their places is only one body wide.
 Men dealt places opposite ways past each other would therefore meet and stand pressed against each other.
+A block of up to 500 men has its places in the tick the order reaches it.
+A bigger one looks at a fixed number of pairs of men a tick (`DealUnderWay`), and its men stand fast until the deal is done, as the men of a long line wait for a word passed down it.
+That takes about 4 ticks for 501 men, 40 for 2,000 and 780 for 8,000, and the block gets the same places as if it were dealt at once.
+A block that marches off, meets the enemy or routs before then keeps the first deal, by which its men may still be sent past each other.
+No source we hold says how long men waited to be given their places, so the wait is the sim's own: it is as long as the count makes it.
 Each man then walks straight to his place, and a man held up who cannot see his way round follows his file leader, as anywhere in the sim.
 At locked shields there is no gap between two men in their places at all, so a man who comes in after his neighbours can find his place shut.
 

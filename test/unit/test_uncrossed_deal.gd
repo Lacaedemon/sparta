@@ -41,6 +41,14 @@ func _places(files: PackedInt32Array, ranks: PackedInt32Array) -> Array:
 	return out
 
 
+## The deal of `files` and `ranks` set right.
+func _set_right(here: PackedVector2Array, files: PackedInt32Array,
+		ranks: PackedInt32Array) -> Array[PackedInt32Array]:
+	var deal := UncrossedDeal.new(here, files, ranks, PITCH, PITCH)
+	assert_true(deal.go_on(UncrossedDeal.EVERY_PAIR), "it is done at one go")
+	return [deal.files, deal.ranks]
+
+
 func test_no_two_men_are_dealt_places_past_each_other() -> void:
 	for spec in [[150, 10, 21], [150, 10, 6], [60, 10, 30], [150, 15, 11]]:
 		var here: PackedVector2Array = _standing(spec[0], spec[1])
@@ -49,7 +57,7 @@ func test_no_two_men_are_dealt_places_past_each_other() -> void:
 		var ranks: PackedInt32Array = UnitFormation.deal_ranks_by_depth(here, files)
 		assert_gt(_crossed(here, files, ranks), 0, "precondition: the lateral deal crosses some %s" % [
 				spec])
-		var dealt: Array[PackedInt32Array] = UncrossedDeal.of(here, files, ranks, PITCH, PITCH)
+		var dealt: Array[PackedInt32Array] = _set_right(here, files, ranks)
 		assert_eq(_crossed(here, dealt[0], dealt[1]), 0, "nobody is sent past another %s" % [spec])
 		var before: Array = _places(files, ranks)
 		var after: Array = _places(dealt[0], dealt[1])
@@ -87,7 +95,7 @@ func test_the_quick_passes_deal_the_same_places() -> void:
 		var caps: PackedInt32Array = UnitFormation.file_capacities(spec[0], spec[2])
 		var files: PackedInt32Array = UnitFormation.deal_file_ids_by_lateral_order(here, caps)
 		var ranks: PackedInt32Array = UnitFormation.deal_ranks_by_depth(here, files)
-		var dealt: Array[PackedInt32Array] = UncrossedDeal.of(here, files, ranks, PITCH, PITCH)
+		var dealt: Array[PackedInt32Array] = _set_right(here, files, ranks)
 		assert_eq(_places(dealt[0], dealt[1]), _every_pair(here, files, ranks), "the same deal %s" % [spec])
 
 
@@ -101,24 +109,8 @@ func test_a_man_who_has_changed_in_this_pass_is_looked_at_again() -> void:
 		here.append(Vector2(at[0], at[1]) * PITCH)
 	var files := PackedInt32Array([2, 1, 3, 1, 0, 3, 2, 2, 0, 4, 1, 4, 0, 3, 4])
 	var ranks := PackedInt32Array([2, 2, 1, 0, 2, 2, 1, 0, 0, 1, 1, 2, 1, 0, 0])
-	var dealt: Array[PackedInt32Array] = UncrossedDeal.of(here, files, ranks, PITCH, PITCH)
+	var dealt: Array[PackedInt32Array] = _set_right(here, files, ranks)
 	assert_eq(_places(dealt[0], dealt[1]), _every_pair(here, files, ranks), "the same deal")
-
-
-## Looking at every pair of a corps would stop the game for seconds, so a block over the limit keeps
-## the deal it came with, and its men are not taken to have a clear way.
-func test_a_block_over_the_limit_keeps_the_deal_it_came_with() -> void:
-	for spec in [[UncrossedDeal.MOST_MEN, true], [UncrossedDeal.MOST_MEN + 1, false], [8000, false]]:
-		var here: PackedVector2Array = _standing(spec[0], 20)
-		var files: PackedInt32Array = UnitFormation.deal_file_ids_by_lateral_order(here,
-				UnitFormation.file_capacities(spec[0], 33))
-		var ranks: PackedInt32Array = UnitFormation.deal_ranks_by_depth(here, files)
-		var dealt: Array[PackedInt32Array] = UncrossedDeal.of(here, files, ranks, PITCH, PITCH)
-		assert_eq(dealt != [files, ranks], spec[1], "set right %s" % [spec])
-	var big: Unit = await _re_form(UncrossedDeal.MOST_MEN + 1, 21)
-	await get_tree().physics_frame
-	assert_true(big._reform_holding(), "precondition: it re-forms first")
-	assert_false(UncrossedDeal.walked(big), "and its men are not sent straight in")
 
 
 ## `count` Spearmen in normal order ordered from 10 files onto `files`, 40 ticks after the battle
