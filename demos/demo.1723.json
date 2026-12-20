@@ -1,0 +1,4 @@
+{
+  "skip": true,
+  "reason": "Documentation only: this PR adds the traversable-terrain design note and a terrain survey to docs/related-games.md. No game code changes, so there is no battle to record."
+}

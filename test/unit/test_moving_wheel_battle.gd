@@ -40,6 +40,8 @@ func test_moving_wheel_hinge_holds_pace_while_outer_file_runs_faster_then_settle
 	# Pin Tight (1 x 3 m floor). Default cavalry Normal is 2 x 6 m, which doubles the
 	# outer-file radius this fixture's sprint slop and swing budget were authored against.
 	target.set_formation(Unit.FORMATION_TIGHT)
+	# Opened out to four ranks: the moving wheel suits a shallow line (see the second order).
+	target.set_frontage(20)
 	target.seed_sim_soldiers()
 	for _s in range(40):
 		await get_tree().physics_frame
@@ -63,9 +65,13 @@ func test_moving_wheel_hinge_holds_pace_while_outer_file_runs_faster_then_settle
 	assert_gt(target.facing.dot(start_facing), 0.9,
 		"a straight-ahead march stays close to its start facing (only minor settling noise)")
 
-	# Second order: a sharp lateral turn (90° off the current heading), mid-march -- must
-	# arm a moving wheel rather than any of the standing composites or a plain re-aim.
-	var turn_dest: Vector2 = target.position + Vector2(320, 0)
+	# Second order: a sharp turn (60° off the current heading), mid-march -- must arm a
+	# moving wheel rather than any of the standing composites or a plain re-aim. The wheel
+	# swings a block round its inner front corner, so it only leaves a block nearer its mark
+	# when the block's centre lies close behind that corner (Unit.moving_wheel_suits): the
+	# block was opened out to four ranks above, and the mark lies 900 wu off.
+	var turn_bearing: Vector2 = start_facing.rotated(deg_to_rad(60.0))
+	var turn_dest: Vector2 = target.position + turn_bearing * 900.0
 	battle._apply_order_cmd({"units": [target.uid], "x": turn_dest.x, "y": turn_dest.y,
 			"target": -1})
 	assert_true(target.is_wheeling(), "the sharp mid-march turn armed a moving wheel")
@@ -110,13 +116,15 @@ func test_moving_wheel_hinge_holds_pace_while_outer_file_runs_faster_then_settle
 
 	# The far/outer file ran meaningfully faster than the hinge file at some point during
 	# the swing -- the issue's own "outer ranks accelerate temporarily" -- but never past the
-	# unit's own sprint (move_speed), the gait-rate cap's whole point (10% headroom over the
-	# cap, matching test_wheel.gd's own convention for the standing wheel's jog cap).
+	# ceiling the wheel's own carry holds every man under (UnitManeuver.bounded_wheel_carry:
+	# move_speed times the unit's superphysical_speed_frac). The rigid swing alone keeps the
+	# outer file at move_speed; a man still closing on his place adds a little on top. This
+	# four-rank block's outer file peaks about 12% over move_speed.
 	assert_gt(worst_far_speed, cruise_speed * 1.15,
 		"the outer file measurably outran the cruising pace during the swing (far %.1f vs cruise %.1f)"
 			% [worst_far_speed, cruise_speed])
-	assert_lt(worst_far_speed, target.move_speed * 1.1,
-		"the outer file never outruns the unit's own sprint (far %.1f vs move_speed %.1f)"
+	assert_lt(worst_far_speed, target.move_speed * target.superphysical_speed_frac,
+		"the outer file never outruns the body ceiling (far %.1f vs move_speed %.1f)"
 			% [worst_far_speed, target.move_speed])
 	# The hinge file, meanwhile, never got artificially sped up by the wheel itself -- its
 	# worst tick stays within the same ballpark as the cruise pace it was already holding
@@ -170,9 +178,9 @@ func test_moving_wheel_hinge_holds_pace_while_outer_file_runs_faster_then_settle
 	# computed straight from the move vector, not asserted as a fixed 90° turn from the
 	# start facing -- checked at the moment the swing completed, ahead of any further march
 	# leg drift.
-	assert_gt(facing_at_wheel_end.dot(Vector2.RIGHT), 0.99,
+	assert_gt(facing_at_wheel_end.dot(turn_bearing), 0.99,
 		"the wheel's own final facing matches the actual bearing to the ordered destination " +
-		"(due east, the direction turn_dest was placed in) -- got (%.4f, %.4f)"
+		"(60 degrees round, the direction turn_dest was placed in) -- got (%.4f, %.4f)"
 			% [facing_at_wheel_end.x, facing_at_wheel_end.y])
 
 
@@ -230,3 +238,39 @@ func test_moving_wheel_sweeps_past_180_degrees_in_a_live_battle() -> void:
 	assert_false(target.is_wheeling(), "the full 200° sweep completed within budget")
 	assert_gt(target.facing.dot(start_facing.rotated(turn_angle)), 0.99,
 		"facing lands on the actual >180° bearing requested, not the short way's complement")
+
+
+## A deep cavalry block ordered to a mark close behind it turns about where it stands and
+## rides straight there, rather than wheeling about its front corner: that swing would carry
+## the block forward by about its own depth and on past the mark, to ride back from the far side
+## of its own sweep. The default parade line's left cavalry, 80 mounts nine ranks deep, ordered
+## 200 wu straight back: the order the wheel used to send off across the field.
+func test_deep_cavalry_ordered_close_behind_arrives_without_riding_away() -> void:
+	Replay.forced_seed = 12345
+	var battle: Node = load("res://scenes/Battle.tscn").instantiate()
+	battle.drill_mode = true
+	add_child_autofree(battle)
+	for _k in range(40):
+		await get_tree().physics_frame
+	var target: Unit = null
+	for u in get_tree().get_nodes_in_group("units"):
+		var unit: Unit = u as Unit
+		if unit != null and unit.team == 0 and unit.is_cavalry \
+				and (target == null or unit.position.x < target.position.x):
+			target = unit
+	Replay.forced_seed = -1
+	assert_not_null(target, "found a team-0 cavalry unit")
+	if target == null:
+		return
+	var dest: Vector2 = target.position - target.facing * 200.0
+	battle._apply_order_cmd({"units": [target.uid], "x": dest.x, "y": dest.y, "target": -1})
+	assert_false(target.is_wheeling(), "no wheel toward a mark inside its own swing")
+	var farthest := 0.0
+	var ticks := 0
+	while target.current_order != null and ticks < 900:
+		await get_tree().physics_frame
+		farthest = maxf(farthest, target.position.distance_to(dest))
+		ticks += 1
+	assert_null(target.current_order, "the order ended within 900 ticks (took %d)" % ticks)
+	assert_lt(target.position.distance_to(dest), 2.0, "the block stands on its mark")
+	assert_lt(farthest, 201.0, "never farther from the mark than where it began (%.1f)" % farthest)

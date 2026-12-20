@@ -2270,12 +2270,15 @@ sent far to the rear on an angle steps off already lined up on its destination i
 correcting the last of the turn mid-march. You don't order this one; it's the drilled
 default for that shape of move (see [how-to-play](how-to-play.qmd#fig-wheel-turn)).
 
-**Cavalry never has to take that halt.** Send a **cavalry** regiment on any sharply
-off-heading move --- forward-oblique, to a flank, or to the rear, at any angle --- and
+**Cavalry can often skip that halt.** Send a **cavalry** regiment on a sharply
+off-heading move --- forward-oblique, to a flank, or rear-oblique --- and
 it wheels through the turn in one continuous swing while it keeps advancing, instead
-of stopping to about-face first. That makes a mounted wing meaningfully more
+of stopping to about-face first, whenever that swing brings it nearer its mark. A wheel
+throws a deep block's centre far out round its corner, so the default nine-rank block
+mostly takes the same route foot would, and no block wheels toward a mark straight
+behind it; open the wing out into a shallow line to keep the wheel. That makes a mounted wing meaningfully more
 responsive to redirect mid-battle: reroute it toward a fresh opening the instant one
-appears, without paying the halt-and-about-face cost a foot regiment given the same
+appears, without paying the halt-and-turn cost a foot regiment given the same
 order still pays (see [how-to-play](how-to-play.qmd#fig-moving-wheel)). It's also
 why an AI subcommander leading a cavalry wing can decompose its own directive into a
 wheel-then-march the moment the front shifts, rather than waiting for you to hand it

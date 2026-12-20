@@ -239,6 +239,42 @@ static func is_moving_wheel_turn(is_cavalry: bool, facing: Vector2, move_vec: Ve
 	return rad_to_deg(absf(facing.angle_to(move_vec))) >= MOVING_WHEEL_MIN_ANGLE_DEG
 
 
+## Where a moving wheel leaves a block's centre: a wheel carries the whole block round its
+## hinge, the leading man of the inner flank file, like a door round its post, so the
+## centre ends at the hinge plus the centre's own offset from it turned through
+## `turn_angle`; meanwhile the hinge man rides on along `facing` at `hinge_speed` for as long
+## as the swing takes (`turn_angle` at `turn_rate`, rad/s). `centre` and `hinge` share one
+## frame. With no swing (a zero or negative rate) the wheel never ends: +INF on both axes.
+static func moving_wheel_end_centre(centre: Vector2, facing: Vector2, hinge: Vector2,
+		turn_angle: float, hinge_speed: float, turn_rate: float) -> Vector2:
+	if turn_rate <= 0.0 or facing.length_squared() < 0.0001:
+		return Vector2(INF, INF)
+	var duration: float = absf(turn_angle) / turn_rate
+	var end_hinge: Vector2 = hinge + facing.normalized() * (hinge_speed * duration)
+	return end_hinge + (centre - hinge).rotated(turn_angle)
+
+
+## Whether a moving wheel toward `dest` suits a block: whether the swing leaves the block's
+## centre nearer `dest` than it stands now, with `dest` still ahead of it. A wheel carries
+## the whole block round its inner front corner (moving_wheel_end_centre), and the deeper the
+## block, the farther its centre swings out: a block many ranks deep wheeled toward a mark
+## behind or beside it ends farther from the mark than it began, and rides all that ground
+## back. When the swing would leave more ground to ride than there is now, the riders take
+## the route a foot block given the same order takes: an about-face or a quarter turn where
+## they stand, or, for a mark too little off the front for either, a march that turns onto
+## the mark as it goes. A shallow line, or a block already
+## riding on toward a mark ahead of it, still wheels.
+static func moving_wheel_suits(centre: Vector2, facing: Vector2, hinge: Vector2,
+		turn_angle: float, hinge_speed: float, turn_rate: float, dest: Vector2) -> bool:
+	var end_centre: Vector2 = moving_wheel_end_centre(centre, facing, hinge, turn_angle,
+			hinge_speed, turn_rate)
+	if not end_centre.is_finite():
+		return false
+	if end_centre.distance_squared_to(dest) >= centre.distance_squared_to(dest):
+		return false
+	return (dest - end_centre).dot(facing.rotated(turn_angle)) > 0.0
+
+
 ## The signed turn (radians, Vector2.rotated's convention -- so `facing.rotated(result)`
 ## points exactly at `move_vec`) a moving wheel sweeps from `facing` to face the
 ## destination directly: the shortest angle between the two, same magnitude

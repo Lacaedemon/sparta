@@ -256,9 +256,11 @@ func test_committed_foe_mid_peel_stands_down() -> void:
 	PathField.active = old_pf
 
 
-# --- cavalry: moving-wheel handoff --------------------------------------------
+# --- cavalry: about-face or moving-wheel handoff --------------------------------------------
 
-func test_cavalry_hands_off_to_a_moving_wheel_not_an_about_face() -> void:
+func test_cavalry_withdrawing_a_short_way_back_turns_about_rather_than_wheeling() -> void:
+	# A half-turn wheel would throw the block forward, into the foe it is leaving, farther
+	# than the mark lies behind it: the riders turn about where they stand, as foot do.
 	var old_pf: PathField = PathField.active
 	PathField.active = null
 	var u := _make_seeded_unit()
@@ -270,8 +272,26 @@ func test_cavalry_hands_off_to_a_moving_wheel_not_an_about_face() -> void:
 	u._in_enemy_contact = false
 	_run_until_handoff(u, 90)
 	assert_false(u._withdrawal_peeling, "the handoff ran")
-	var wheel_leaf: Order = o.children[0]
-	assert_true(wheel_leaf.is_moving_wheel,
+	assert_eq(o.children[0].type, Order.Type.ABOUT_FACE, "the withdrawal opens with an about-face")
+	assert_true(u.is_order_turning(), "turning where it stands")
+	PathField.active = old_pf
+
+
+func test_cavalry_withdrawal_hands_off_to_a_moving_wheel_where_the_wheel_gains_ground() -> void:
+	# A withdrawal's bearing recomputed at handoff can lie anywhere (see _arm_withdrawal_turn),
+	# and the handoff takes the same ladder a fresh order does. A shallow line standing with a
+	# far mark off its forward oblique: the swing round its near flank brings it nearer, so it
+	# wheels.
+	var old_pf: PathField = PathField.active
+	PathField.active = null
+	var u := _make_seeded_unit()
+	u.is_cavalry = true
+	u.set_frontage(30)
+	u.seed_sim_soldiers()
+	var o := Order.new_move(Vector2.DOWN.rotated(deg_to_rad(60.0)) * 4000.0)
+	u.set_current_order(o)
+	u._arm_withdrawal_turn()
+	assert_true(o.children[0].is_moving_wheel,
 		"cavalry opens with a single continuous moving wheel, mirroring the fresh-order ladder")
 	assert_false(u.is_order_turning(),
 		"a moving wheel swings continuously -- it is not an in-place turn")
