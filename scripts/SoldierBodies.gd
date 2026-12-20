@@ -1746,31 +1746,27 @@ static func _only_formed(indices: PackedInt32Array, formed: PackedByteArray) -> 
 ## bodies settles the block. Moving
 ## `position` moves the slots with it and leaves the bodies, so the sum does not depend on
 ## where `position` stands.
+##
+## A square fronts every way, so the men it has in contact may all stand on one side of it. Each of
+## them is read against his own place: against places round the whole ring, men standing fast on one
+## side would draw the square's centre out toward them.
 static func anchor_drift(unit: Unit, indices: PackedInt32Array, slots: PackedVector2Array) -> Vector2:
+	if unit.in_square():
+		return _own_place_drift(unit, indices, slots)
 	var body_centroid := Vector2.ZERO
 	var slot_centroid := Vector2.ZERO
 	var count: int = indices.size()
 	for i in indices:
 		body_centroid += unit._sim_soldier_pos[i]
-	# canonical_target_slot_indices' non-Square branch is always the contiguous
+	# canonical_target_slot_indices' non-Square result is always the contiguous
 	# 0..target_count-1 (see its own docstring: `slots` is a fresh rank-major grid, so
 	# the front `count` slots are always exactly those indices) -- sum straight over that
 	# range instead of materializing the index array just to walk it right back off
 	# (every engaged unit pays this once per tick in couple(), on top of step()'s own call to
-	# canonical_target_slot_indices()).
-	if unit.in_square():
-		var target_indices: PackedInt32Array = unit.canonical_target_slot_indices(slots, count)
-		for j in target_indices:
-			slot_centroid += slots[j]
-		if target_indices.size() != count:
-			count = maxi(1, target_indices.size())
-	else:
-		# `count` (an anchor selection, a subset of this unit's own bodies) can never exceed
-		# `slots.size()` (one slot per body, which both callers check), so the sum always runs
-		# over exactly `count` slots -- no size-mismatch fallback needed here, unlike the
-		# Square branch's live-perimeter selection above.
-		for j in range(count):
-			slot_centroid += slots[j]
+	# canonical_target_slot_indices()). `count` (an anchor selection, a subset of this unit's own
+	# bodies) can never exceed `slots.size()` (one slot per body, which both callers check).
+	for j in range(count):
+		slot_centroid += slots[j]
 	var inv: float = 1.0 / float(count)
 	return (body_centroid - slot_centroid) * inv
 
