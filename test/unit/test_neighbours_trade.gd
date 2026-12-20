@@ -8,6 +8,7 @@ const DEST := Vector2(500, 600)
 const ALL_TICKS := 4000
 # Longer than 36 Spearmen take to march 300 wu; a cap, not a reading.
 const MARCH_TICKS := 2400
+const TICK := 1.0 / 60.0
 
 var _battle: Node = null
 
@@ -32,7 +33,7 @@ func test_men_in_each_others_way_pick_each_other() -> void:
 	assert_eq(_picks([Vector2(0, 0), Vector2(9, 0)], [Vector2(30, 0), Vector2(-20, 0)]), [1, 0],
 			"each wants past the other")
 	assert_eq(_picks([Vector2(0, 0), Vector2(18, 0)], [Vector2(36, 0), Vector2(18, 0)]), [1, 0],
-			"the comrade is in his place, a pitch away")
+			"the comrade is in his place")
 
 
 ## Nobody picks a change that takes the two of them farther off, or a man out of reach, or one for
@@ -68,6 +69,43 @@ func test_of_two_alike_he_picks_the_one_nearer_the_front_then_the_left() -> void
 	assert_eq(_picks(here, places, [1, 0, 2], [1, 1, 0])[0], 2, "nearer the front")
 	assert_eq(_picks(here, places, [1, 0, 2], [0, 0, 0])[0], 1, "nearer the left")
 	assert_eq(_picks(here, places, [1, 2, 0], [0, 0, 0])[0], 2, "nearer the left, listed last")
+
+
+## In normal order the men stand a body apart. Two whose places are the wrong way about keep them while
+## there is a gap between them, and change once the one is up against the other.
+func test_a_man_changes_only_with_a_comrade_he_is_up_against() -> void:
+	_battle = load("res://scenes/Battle.tscn").instantiate()
+	_battle.drill_mode = true   # set before add_child so Battle._ready reads it
+	_battle.scenario = [{"team": 0, "type": "Spearmen", "x": 500, "y": 300, "count": 36,
+			"facing": [0, 1], "formation": Unit.FORMATION_NORMAL, "frontage": 6}]
+	add_child(_battle)
+	for _i in range(40):
+		await get_tree().physics_frame
+	var u: Unit = _battle._units.get_child(0)
+	_battle.enqueue_form_up([u.uid], DEST, -PI * 0.5, 8)
+	for _i in range(MARCH_TICKS):
+		await get_tree().physics_frame
+		if u.has_move_target and u.state == Unit.State.MOVING:
+			break
+	assert_true(u.has_move_target, "precondition: re-formed, and on the march")
+	assert_eq(u._sim_soldier_rank.size(), u.soldiers, "precondition: every man dealt a place")
+	var a: int = -1
+	var b: int = -1
+	for i in range(u.soldiers):
+		if u._sim_soldier_rank[i] == 2 and u._sim_soldier_file[i] == 2:
+			a = i
+		elif u._sim_soldier_rank[i] == 2 and u._sim_soldier_file[i] == 3:
+			b = i
+	u._sim_soldier_file[a] = 3
+	u._sim_soldier_file[b] = 2
+	var bodies: float = 2.0 * u.soldier_body_radius()
+	var away: Vector2 = u._sim_soldier_pos[a] - u._sim_soldier_pos[b]
+	assert_gt(away.length(), 1.5 * bodies, "precondition: a gap between them")
+	NeighboursTrade.step(u, TICK)
+	assert_eq([u._sim_soldier_file[a], u._sim_soldier_file[b]], [3, 2], "a file away: no change")
+	u._sim_soldier_pos[a] = u._sim_soldier_pos[b] + away.normalized() * bodies
+	NeighboursTrade.step(u, TICK)
+	assert_eq([u._sim_soldier_file[a], u._sim_soldier_file[b]], [2, 3], "up against him: they change")
 
 
 ## A block at locked shields widened to twice its files: there is no gap between two men in their

@@ -9,9 +9,9 @@ class_name NeighboursTrade
 ## the duplicatio). No source we hold says what men do here: it is the sim's reading.
 
 
-## Let the men of `unit` who are on their way change places. A comrade is a neighbour out to the
-## distance men stand apart in the ranks: one in his place already holds a gap a body wide shut
-## untouched. The places are laid out afresh from what a snapshot of the unit carries.
+## Let the men of `unit` who are on their way change places. A man changes only with a comrade he is
+## up against: their bodies touch, or would within a step. The places are laid out afresh from what a
+## snapshot of the unit carries.
 static func step(unit: Unit, delta: float) -> void:
 	var n: int = unit.soldiers
 	if unit.state == Unit.State.FIGHTING or unit.is_engaged() or unit.explicatio_drill_active() \
@@ -33,8 +33,7 @@ static func step(unit: Unit, delta: float) -> void:
 			ranks.append(cell / wide)
 	if places.size() != n or files.size() != n or ranks.size() != n:
 		return
-	var near: float = maxf(2.0 * unit.soldier_body_radius(), unit.file_pitch_wu()) \
-			+ unit.jog_speed * delta
+	var near: float = 2.0 * unit.soldier_body_radius() + unit.jog_speed * delta
 	var pick: PackedInt32Array = picks(unit.to_slot_frame(unit._sim_soldier_pos), places, files, ranks,
 			near, may)
 	if agreed(files, pick) == files and agreed(ranks, pick) == ranks:
