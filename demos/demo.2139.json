@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/cavalry-turns-about-close-mark-2139.json",
+  "caption": "A deep cavalry block ordered to a mark 200 wu straight behind it now turns about where it stands and rides straight there. Before this change it wheeled about its front corner, which carried the 48 m deep block about 1,000 wu forward and away, and it never arrived.",
+  "fixed_fps": 30,
+  "max_frames": 260,
+  "fps": 15,
+  "width": 720
+}

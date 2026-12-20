@@ -3615,7 +3615,8 @@ func _apply_order_cmd_unmarked(cmd: Dictionary, from_player: bool) -> void:
 				# there's no turn to avoid on a move that short.
 				var moving_wheel_turn: bool = not cmd.has("face") and not side_step and not back_step \
 						and u.state != UnitRef.State.FIGHTING \
-						and UnitManeuver.is_moving_wheel_turn(u.is_cavalry, u.facing, move_vec)
+						and UnitManeuver.is_moving_wheel_turn(u.is_cavalry, u.facing, move_vec) \
+						and u.moving_wheel_suits(point)
 				# A longer move into the rear sector about-faces (conversio) in place, then
 				# marches to the destination facing it -- rather than pivoting the whole
 				# block 180° about its centre. A form-up, a side-step, a back-step, a moving-
