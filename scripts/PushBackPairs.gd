@@ -19,9 +19,11 @@ static func _pairs(c: Crowd, grid: Grid, reach: PackedFloat32Array,
 	# The crowd's and the grid's arrays, read into locals once for the cell walk below.
 	var head: PackedInt32Array = grid.head
 	var nxt: PackedInt32Array = grid.nxt
-	var cx: PackedInt32Array = grid.cx
-	var cy: PackedInt32Array = grid.cy
-	var mask: int = grid.mask
+	var col: PackedInt32Array = grid.col
+	var x0: int = grid.x0
+	var y0: int = grid.y0
+	var cols: int = col.size()
+	var rows: int = grid.rows
 	var pos: PackedVector2Array = c.pos
 	var group: PackedInt32Array = c.group
 	var radius: PackedFloat32Array = c.radius
@@ -32,11 +34,16 @@ static func _pairs(c: Crowd, grid: Grid, reach: PackedFloat32Array,
 		var ri: float = radius[i]
 		var reach_i: float = reach[i]
 		var own_touch: float = c.group_touch[gi]
-		for x in range(floori((p.x - s) / cell), floori((p.x + s) / cell) + 1):
-			for y in range(floori((p.y - s) / cell), floori((p.y + s) / cell) + 1):
-				var j: int = head[((x * 73856093) ^ (y * 19349663)) & mask]
+		var y_lo: int = maxi(floori((p.y - s) / cell) - y0, 0)
+		var y_past: int = mini(floori((p.y + s) / cell) - y0 + 1, rows)
+		for x in range(maxi(floori((p.x - s) / cell) - x0, 0),
+				mini(floori((p.x + s) / cell) - x0 + 1, cols)):
+			if col[x] < 0:
+				continue
+			for k in range(col[x] + y_lo, col[x] + y_past):
+				var j: int = head[k]
 				while j >= 0:
-					if cx[j] == x and cy[j] == y and (span[j] < s or (span[j] == s and j > i)):
+					if span[j] < s or (span[j] == s and j > i):
 						seen += 1
 						var r: float = (own_touch if group[j] == gi else ri + radius[j]) \
 								+ reach_i + reach[j]

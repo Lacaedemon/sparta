@@ -26,9 +26,7 @@ static func _look_ahead(c: Crowd, delta: float, grid: Grid, longest: float,
 	# The crowd's and the grid's arrays, read into locals once for the walk below.
 	var head: PackedInt32Array = grid.head
 	var nxt: PackedInt32Array = grid.nxt
-	var cx: PackedInt32Array = grid.cx
-	var cy: PackedInt32Array = grid.cy
-	var mask: int = grid.mask
+	var col: PackedInt32Array = grid.col
 	var cell: float = grid.cell
 	var team: PackedInt32Array = c.team
 	var down: PackedByteArray = c.down
@@ -65,15 +63,15 @@ static func _look_ahead(c: Crowd, delta: float, grid: Grid, longest: float,
 		var best: int = -1
 		var best_along: float = INF
 		var next_along: float = INF
-		var y_first: int = floori(lo.y / cell)
-		var y_past: int = floori(hi.y / cell) + 1
-		for x in range(floori(lo.x / cell), floori(hi.x / cell) + 1):
-			for y in range(y_first, y_past):
-				var o: int = head[((x * 73856093) ^ (y * 19349663)) & mask]
+		var y_lo: int = maxi(floori(lo.y / cell) - grid.y0, 0)
+		var y_past: int = mini(floori(hi.y / cell) - grid.y0 + 1, grid.rows)
+		for x in range(maxi(floori(lo.x / cell) - grid.x0, 0),
+				mini(floori(hi.x / cell) - grid.x0 + 1, col.size())):
+			if col[x] < 0:
+				continue
+			for k in range(col[x] + y_lo, col[x] + y_past):
+				var o: int = head[k]
 				while o >= 0:
-					if cx[o] != x or cy[o] != y:
-						o = nxt[o]
-						continue
 					# Where he stands is asked first, since it turns most men away (`m` himself, who is
 					# no way along, among them): all these tests must pass, in whatever order.
 					var rel: Vector2 = start[o] - p0
