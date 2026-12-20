@@ -64,12 +64,13 @@ func test_a_deal_spread_out_deals_the_same_places() -> void:
 
 ## `count` Spearmen in `order` on `from` files ordered onto `files`, 40 ticks after the battle
 ## starts. Returns once the files are dealt.
-func _re_form(count: int, from: int, files: int, order: int = Unit.FORMATION_NORMAL) -> Unit:
+func _re_form(count: int, from: int, files: int, order: int = Unit.FORMATION_NORMAL,
+		others: Array = []) -> Unit:
 	Replay.forced_seed = 1971
 	_battle = load("res://scenes/Battle.tscn").instantiate()
 	_battle.drill_mode = true   # set before add_child so Battle._ready reads it
 	_battle.scenario = [{"team": 0, "type": "Spearmen", "x": 500, "y": 300, "count": count,
-			"facing": [0, 1], "formation": order, "frontage": from}]
+			"facing": [0, 1], "formation": order, "frontage": from}] + others
 	add_child(_battle)
 	for _i in range(40):
 		await get_tree().physics_frame
@@ -221,14 +222,114 @@ func test_an_order_in_the_middle_of_a_deal() -> void:
 	assert_eq(_places(u), due, "and gets it")
 	_battle.free()
 	u = await _re_form(1200, 20, 33)
+	u.reform_before_move = false
+	_battle.enqueue_order([u.uid], Vector2(500, 900), -1)
+	await _goes_with_the_lateral_deal(u, "a march straight off")
+
+
+## `u`, just ordered off in the middle of its deal, waits until it answers the order, and then goes with
+## the lateral deal, its men going round each other.
+func _goes_with_the_lateral_deal(u: Unit, what: String) -> void:
 	var lateral: Array = _places(u).duplicate(true)
-	u.current_order = null
-	u.has_move_target = true
-	u.move_target = DEST
-	u.state = Unit.State.MOVING
-	DealUnderWay.step(u)
-	assert_null(u._deal_under_way, "a block on the march does not wait")
-	assert_eq(_places(u), lateral, "and keeps the deal it has")
+	await get_tree().physics_frame
+	assert_gt(u._order_response_timer, 0.0, "precondition: %s has yet to be answered" % what)
+	assert_true(DealUnderWay.waited_for(u), "until then the men wait")
+	u._order_response_timer = 0.0
+	for _i in range(2):
+		await get_tree().physics_frame
+	assert_eq(u.state, Unit.State.MOVING, "precondition: %s is under way" % what)
+	assert_null(u._deal_under_way, "%s drops the deal" % what)
+	assert_eq(_places(u), lateral, "the men keep the places they have")
+	_re_form_hold(u)
+	assert_false(DealUnderWay.walked(u), "and go round each other, even in a hold to re-form")
+
+
+## Put `u` in the hold of an order that re-forms it, as it walks to its places.
+func _re_form_hold(u: Unit) -> void:
+	u.set_current_order(Order.new_move(DEST))
+	u.active_leaf().reform_timer = 1.0
+	u.active_leaf().reform_settle_eps = Unit.REFORM_SETTLE_EPS_RESHAPE
+	assert_true(u._reform_holding(), "precondition: it holds to re-form")
+
+
+## An attack or a support sends the block off without a march's mark, and it goes all the same.
+func test_an_attack_or_a_support_drops_the_deal() -> void:
+	for order in [0, Unit.ORDER_SUPPORT]:
+		var u: Unit = await _re_form(1200, 20, 33, Unit.FORMATION_NORMAL, [
+				{"team": 0 if order == Unit.ORDER_SUPPORT else 1, "type": "Infantry", "x": 1000,
+				"y": 320, "count": 60, "facing": [-1, 0]}])
+		var other: Unit = _battle._units.get_child(1)
+		_battle.enqueue_order([u.uid], other.position, other.uid, order)
+		assert_false(u.has_move_target, "precondition: it has no mark to march to")
+		await _goes_with_the_lateral_deal(u, "a support" if order == Unit.ORDER_SUPPORT else "an attack")
+		_battle.free()
+
+
+## A block ordered to re-form on the march still reads as marching until it answers, and waits.
+func test_a_block_re_formed_on_the_march_waits() -> void:
+	var u: Unit = await _re_form(1200, 20, 20)
+	u.reform_before_move = false
+	_battle.enqueue_order([u.uid], Vector2(500, 900), -1)
+	for _i in range(DEAL_TICKS):
+		await get_tree().physics_frame
+		if u.state == Unit.State.MOVING:
+			break
+	await _order(u, 33)
+	assert_eq(u.state, Unit.State.MOVING, "precondition: it has yet to halt")
+	var due: Array = _due(u)
+	await get_tree().physics_frame
+	assert_not_null(u._deal_under_way, "it waits")
+	assert_lt(await _until_dealt(u), DEAL_TICKS, "the deal ends")
+	assert_eq(_places(u), due, "and the men get their places")
+
+
+## A block fresh out of a fight reads as engaged a while longer; one ordered to re-form then waits for
+## its places like any other.
+func test_a_block_fresh_from_a_fight_waits() -> void:
+	var u: Unit = await _re_form(1200, 20, 33)
+	var due: Array = _due(u)
+	u._engaged_linger = Unit.ENGAGED_LINGER
+	await get_tree().physics_frame
+	assert_true(u.is_engaged(), "precondition: the fight lingers")
+	assert_not_null(u._deal_under_way, "it waits")
+	await _until_dealt(u)
+	assert_eq(_places(u), due, "and the men get their places")
+	assert_true(DealUnderWay.walked(u), "and walk straight to them")
+
+
+## The hold of a march does not turn the block's places round under men who stand fast.
+func test_the_hold_of_a_march_does_not_turn_the_block_while_it_waits() -> void:
+	var u: Unit = await _re_form(1200, 20, 33)
+	u.reform_before_move = true
+	_battle.enqueue_order([u.uid], Vector2(900, 600), -1)
+	u._order_response_timer = 0.0
+	var angle: float = u.soldier_block_world_angle()
+	for _i in range(4):
+		await get_tree().physics_frame
+	assert_true(u._reform_holding() and DealUnderWay.waited_for(u), "precondition: it holds and waits")
+	assert_eq(u.soldier_block_world_angle(), angle, "its places have not turned")
+	await _until_dealt(u)
+	for _i in range(10):
+		await get_tree().physics_frame
+	assert_ne(u.soldier_block_world_angle(), angle, "they turn once the men have them")
+
+
+## That a deal was dropped is kept in a snapshot, and forgotten when the next one begins.
+func test_a_dropped_deal_is_remembered_until_the_next() -> void:
+	var u: Unit = await _re_form(1200, 20, 33)
+	_re_form_hold(u)
+	assert_true(DealUnderWay.walked(u), "precondition: men dealt their places walk straight to them")
+	DealUnderWay.drop(u)
+	assert_false(DealUnderWay.walked(u), "men whose deal was dropped do not")
+	var snap: Dictionary = u.to_snapshot_dict()
+	u._deal_dropped = false
+	u.apply_snapshot_dict(snap)
+	assert_true(u._deal_dropped, "nor after a snapshot")
+	await _order(u, 44)
+	assert_not_null(u._deal_under_way, "precondition: a new deal begins")
+	assert_false(u._deal_dropped, "and the old one is forgotten")
+	await _until_dealt(u)
+	assert_false(u._deal_dropped, "a deal that ends is not dropped")
 
 
 ## Men who fall in the middle leave every file closed up, and the others the places one go would

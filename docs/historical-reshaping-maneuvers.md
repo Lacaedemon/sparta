@@ -294,7 +294,23 @@ Men dealt places opposite ways past each other would therefore meet and stand pr
 A block of up to 500 men has its places in the tick the order reaches it.
 A bigger one looks at a fixed number of pairs of men a tick (`DealUnderWay`), and its men stand fast until the deal is done, as the men of a long line wait for a word passed down it.
 That takes about 4 ticks for 501 men, 40 for 2,000 and 780 for 8,000, and the block gets the same places as if it were dealt at once.
-A block that marches off, meets the enemy or routs before then keeps the first deal, by which its men may still be sent past each other.
+What the block does before then settles what becomes of its men:
+
+- If it marches straight off, attacks, goes to support another, fights or routs, the deal is dropped.
+  Its men keep the first deal, by which they may still be sent past each other, and go round each other as at any other time.
+  An order does this only once the block answers it.
+
+- If it forms square, or a reserve files into it, the deal is dropped and its men take the places that gives them.
+
+- If it is ordered to march after a hold to re-form, or has only just left a fight, its men wait on.
+
+- If it marches to its rear or its side by turning first, each man turns where he stands, and they wait on.
+  An about-face or a wheel by itself is refused while a block holds to re-form.
+
+- If it is ordered onto other files, a new deal begins from where its men stand.
+
+- If a man falls, he leaves his place to the men behind him in his file.
+
 No source we hold says how long men waited to be given their places, so the wait is the sim's own: it is as long as the count makes it.
 Each man then walks straight to his place, and a man held up who cannot see his way round follows his file leader, as anywhere in the sim.
 At locked shields there is no gap between two men in their places at all, so a man who comes in after his neighbours can find his place shut.

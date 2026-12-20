@@ -3568,7 +3568,8 @@ func _think(delta: float) -> void:
 				# told to keep its front (march_front).
 				if deploy_facing != Vector2.ZERO:
 					_face_dir(deploy_facing)
-				elif ordered_facing == Vector2.ZERO and march_front == Vector2.ZERO:
+				elif ordered_facing == Vector2.ZERO and march_front == Vector2.ZERO \
+						and not DealUnderWay.waited_for(self):   # nor turns its places under men standing fast
 					var reform_dir: Vector2 = reform_leaf.target_pos - position
 					if disciplined and not _is_move_order_in_haste():
 						# Corner-man pacing, exactly as the marching pivot
@@ -5876,7 +5877,7 @@ func live_rank_count(files: int) -> int:
 func note_file_assignment_changed(same_deal: bool = false) -> void:
 	_file_assignment_gen += 1
 	if not same_deal:
-		_deal_under_way = null
+		DealUnderWay.drop(self)
 
 
 # The file assignment's generation (note_file_assignment_changed) and live_rank_count's
@@ -8559,6 +8560,9 @@ var _sim_soldier_rank: PackedInt32Array = PackedInt32Array()
 var _file_assignment_files: int = -1
 # The deal of a block too big to be dealt its places in one tick, while its men wait for it, or null.
 var _deal_under_way: DealUnderWay = null
+# Whether the last deal begun was dropped before it was done (DealUnderWay.drop), so that the men's
+# places may still send two of them past each other.
+var _deal_dropped: bool = false
 # Each man's role (UnitFormation.SoldierRole), index-aligned with _sim_soldier_pos: the man an
 # explicatio made leader of his column up an interval (the hemilochites of a half-file, the
 # epistates of the alternate-rank drill). The follow plan reads it: only the man with the role
@@ -14096,7 +14100,7 @@ func to_snapshot_dict() -> Dictionary:
 		# the class default (NONE/0), losing the per-type declaration the spawn path applied.
 		"subunit_structure": subunit_structure, "subunit_size": subunit_size,
 		"file_assignment_files": _file_assignment_files,
-		"deal_under_way": DealUnderWay.saved(_deal_under_way),
+		"deal_under_way": DealUnderWay.saved(_deal_under_way, _deal_dropped),
 		"square_slot_files": _square_slot_files,
 		"row_slot_files": _row_slot_files,
 		"row_layout_files": _row_layout_files,
@@ -14552,6 +14556,7 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	_sim_soldier_rank = (d["sim_soldier_rank"] as PackedInt32Array).duplicate()
 	note_file_assignment_changed()
 	_deal_under_way = DealUnderWay.restored(d.get("deal_under_way", {}))
+	_deal_dropped = (d.get("deal_under_way", {}) as Dictionary).has("dropped")
 	# An explicatio under way rides the assignment just restored; an older snapshot carries
 	# none, and the men take their slots.
 	_explicatio_drill = int(d.get("explicatio_drill", UnitFormation.ExplicatioDrill.NONE))
