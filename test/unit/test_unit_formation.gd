@@ -616,10 +616,9 @@ func test_live_front_indices_degenerate_inputs() -> void:
 		"target_count beyond the array size is clamped to the array size")
 
 
-# --- sort_indices_by_projection / sort_indices_by_angle ----------------------
+# --- sort_indices_by_projection ----------------------------------------------
 # The engaged/canonical pairing sort (SoldierBodies.step, via Unit.pairing_sort_indices):
-# sorts a group of body indices by actual lateral position (file axis) or angular position
-# (the square/schiltron ring) instead of raw array rank.
+# sorts a group of body indices by actual lateral position (file axis) instead of raw array rank.
 
 func test_sort_indices_by_projection_orders_by_lateral_position() -> void:
 	# Three points scored against axis=Vector2.RIGHT=(1,0) from the origin: ascending
@@ -672,27 +671,6 @@ func test_sort_indices_by_projection_matches_a_brute_force_full_sort() -> void:
 	var expected := PackedInt32Array(reference)
 	assert_eq(UnitFormation.sort_indices_by_projection(indices, positions, Vector2.ZERO, axis), expected,
 		"insertion sort matches the brute-force reference")
-
-
-func test_sort_indices_by_angle_orders_around_the_ring() -> void:
-	# Four ring points at the cardinal directions: angle() runs from -PI (west, exclusive)
-	# through 0 (east) to +PI (west again), so ascending angle order is north, east, south,
-	# west for this exact set -- regardless of the array order the indices are handed in.
-	var positions := PackedVector2Array([
-		Vector2(0, -1),   # 0: north (angle -PI/2)
-		Vector2(1, 0),    # 1: east (angle 0)
-		Vector2(-1, 0),   # 2: west (angle PI)
-		Vector2(0, 1),    # 3: south (angle PI/2)
-	])
-	var sorted := UnitFormation.sort_indices_by_angle(
-		PackedInt32Array([3, 2, 1, 0]), positions, Vector2.ZERO)
-	assert_eq(sorted, PackedInt32Array([0, 1, 3, 2]), "ascending angle: north, east, south, west")
-
-
-func test_sort_indices_by_angle_breaks_ties_by_index() -> void:
-	var positions := PackedVector2Array([Vector2(5, 0), Vector2(10, 0)])
-	assert_eq(UnitFormation.sort_indices_by_angle(PackedInt32Array([1, 0]), positions, Vector2.ZERO),
-		PackedInt32Array([0, 1]), "tied angles: lower index wins")
 
 
 # --- file_major_block_slots: file-major casualty reflow ---------------------

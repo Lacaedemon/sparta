@@ -336,13 +336,16 @@ static func step(unit: Unit, delta: float) -> void:
 	is_engaged.resize(n)
 	for idx in engaged_indices:
 		is_engaged[idx] = 1
-	# Engaged bodies are chosen by CURRENT POSITION (engaged_soldier_indices' live_front /
-	# live_perimeter selection), so after a casualty compacts the per-soldier arrays they can
+	# A square's engaged men keep their own places: it fronts every way, so the men a foe meets may all
+	# stand on one side of it, and dealt places round its whole ring they would draw it along with them
+	# (couple reads them against their own places too, anchor_drift). What follows is for a line.
+	# Engaged bodies are chosen by CURRENT POSITION (engaged_soldier_indices' live_front
+	# selection), so after a casualty compacts the per-soldier arrays they can
 	# land on any array index -- slots[i] for those same i's is then just whatever canonical
-	# grid cell array position i happens to hold post-compaction, not "the front/perimeter of
-	# the formation". Map each live-engaged body to a CANONICAL target slot instead, so an
-	# engaged body's own arrival target agrees with what SoldierBodies.couple() measures it
-	# against -- see Unit.canonical_target_slot_indices. The two arrays are paired by RANK, so
+	# grid cell array position i happens to hold post-compaction, not "the front of
+	# the formation". Map each live-engaged body to a CANONICAL target slot instead, one of the
+	# front slots SoldierBodies.couple() reads a line's front against (anchor_drift)
+	# -- see Unit.canonical_target_slot_indices. The two arrays are paired by RANK, so
 	# each rank has to mean the same thing on both sides: raw surviving array index tracks
 	# casualty-reindexed spawn order, not current position, so pairing by it can hand a body
 	# at one end of the live front rank a target slot at the opposite end. Sort both sides by
@@ -363,7 +366,7 @@ static func step(unit: Unit, delta: float) -> void:
 	# marches/turns/gets pushed by SoldierBodies.couple() -- the exact snap this is meant to
 	# fix, just for the unengaged majority.
 	var target_slots: PackedVector2Array = slots.duplicate()
-	if not engaged_indices.is_empty():
+	if not engaged_indices.is_empty() and not unit.in_square():
 		var frame: int = Engine.get_physics_frames()
 		var due_for_reassign: bool = unit._engaged_target_soldier_count != n \
 				or unit._engaged_target_pairing_engaged.is_empty() \
@@ -1758,7 +1761,7 @@ static func anchor_drift(unit: Unit, indices: PackedInt32Array, slots: PackedVec
 	var count: int = indices.size()
 	for i in indices:
 		body_centroid += unit._sim_soldier_pos[i]
-	# canonical_target_slot_indices' non-Square result is always the contiguous
+	# canonical_target_slot_indices' result is always the contiguous
 	# 0..target_count-1 (see its own docstring: `slots` is a fresh rank-major grid, so
 	# the front `count` slots are always exactly those indices) -- sum straight over that
 	# range instead of materializing the index array just to walk it right back off

@@ -11935,22 +11935,20 @@ func position_anchor_indices(count: int) -> PackedInt32Array:
 	return near_front_soldier_indices(count)
 
 
-## The `count` formation SLOTS (not live bodies) that count as "the front" (or, for
-## Square/Schiltron, "the outer ring") -- the canonical counterpart to
-## `engaged_soldier_indices`, scored with the exact same selection functions but applied to
-## the STATIC `slots` array instead of live `_sim_soldier_pos`. `engaged_soldier_indices`
+## The `count` formation SLOTS (not live bodies) that count as "the front" of a line -- the
+## canonical counterpart to `engaged_soldier_indices`, on the STATIC `slots` array instead of live
+## `_sim_soldier_pos`. `engaged_soldier_indices`
 ## picks bodies by their CURRENT position, so after a casualty compacts the per-soldier
 ## arrays (SoldierMelee.reap's remove_at splice), the returned array indices can land
 ## anywhere in the grid -- `slots[i]` for those same indices is then just whatever canonical
-## cell array position `i` happens to hold post-compaction, not "the front/perimeter of the
+## cell array position `i` happens to hold post-compaction, not "the front of the
 ## formation". This gives SoldierBodies.step()/couple() a like-for-like reference: the
 ## live-engaged group's actual bodies vs. where a group that size belongs by the formation's
-## own design, rather than each body vs. its own (possibly scattered) slot. Pure --
-## `slots` is a caller-supplied snapshot, so this has no side effects and is directly
+## own design, rather than each body vs. its own (possibly scattered) slot. A square has no front
+## to belong to, and step() and couple() both read each of its men against his own place instead.
+## Pure -- `slots` is a caller-supplied snapshot, so this has no side effects and is directly
 ## unit-testable.
 func canonical_target_slot_indices(slots: PackedVector2Array, count: int) -> PackedInt32Array:
-	if in_square():
-		return UnitFormation.live_perimeter_indices(slots, count)
 	# `slots` is always a fresh rank-major grid (soldier_world_slots), where every slot in
 	# the same rank scores identically along the forward axis and ties break by ascending
 	# index -- so the front `count` slots are always exactly 0..count-1, without needing
@@ -11973,13 +11971,10 @@ func canonical_target_slot_indices(slots: PackedVector2Array, count: int) -> Pac
 ## (engaged_ranks()), and every rank shares the same span of file positions, so a LATERAL-only
 ## sort would interleave ranks instead of keeping each one together. `forward`/`file_axis` are
 ## the same axes `_compute_engaged_soldier_indices`/`_wheel_pivot_point` already use.
-## SQUARE/Schiltron has no single file axis (the ring wraps all the way around the block), so
-## it sorts by angular position around the unit's own centre instead. Pure -- a function of
+## A square is never paired: its engaged men keep their own places. Pure -- a function of
 ## (indices, positions, facing, formation_mode, _formation_angle, formation_files) -- so both
 ## the live and the canonical call sort by the identical criterion and stay comparable.
 func pairing_sort_indices(indices: PackedInt32Array, positions: PackedVector2Array) -> PackedInt32Array:
-	if in_square():
-		return UnitFormation.sort_indices_by_angle(indices, positions, position)
 	var forward: Vector2 = facing.rotated(grid_fold())               # slot-grid local -Y direction
 	var file_axis: Vector2 = facing.rotated(PI * 0.5 + grid_fold())   # slot-grid local +X direction
 	var files: int = formation_files(indices.size())

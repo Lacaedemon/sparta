@@ -1811,8 +1811,8 @@ static func _heap_sift_down(heap_i: PackedInt32Array, heap_d: PackedFloat32Array
 
 ## Ascending insertion sort of `indices` by a parallel `scores` array (scores[k] is the score
 ## for indices[k], NOT an array indexed by the index value itself). Shared core for
-## `sort_indices_by_projection` and `sort_indices_by_angle` below -- both only differ in how
-## the score is computed. Small-k (bounded by an engaged group's size, a handful of bodies),
+## `sort_indices_by_projection` and `sort_indices_by_rank_then_lateral` below -- both only differ in
+## how the score is computed. Small-k (bounded by an engaged group's size, a handful of bodies),
 ## so a plain insertion sort beats a general-purpose comparator's overhead. Ties broken by
 ## ascending index, matching the tie convention `_worse` already uses in this file.
 static func _sort_indices_by_score(indices: PackedInt32Array, scores: PackedFloat32Array) -> PackedInt32Array:
@@ -1883,18 +1883,6 @@ static func sort_indices_by_rank_then_lateral(indices: PackedInt32Array, positio
 			out.push_back(idx)
 		i = end
 	return out
-
-
-## Sort `indices` ascending by angular position around `origin` -- the SQUARE/Schiltron
-## counterpart to `sort_indices_by_projection` above. A hollow-square/orbis ring has no
-## single file axis (it wraps all the way around the block), so pairing an engaged perimeter
-## group with its canonical ring slots by ANGLE instead lines up each live defender with the
-## ring slot nearest its own actual side of the block. Pure and deterministic.
-static func sort_indices_by_angle(indices: PackedInt32Array, positions: PackedVector2Array, origin: Vector2) -> PackedInt32Array:
-	var scores := PackedFloat32Array()
-	for idx in indices:
-		scores.push_back((positions[idx] - origin).angle())
-	return _sort_indices_by_score(indices, scores)
 
 
 ## File count after a 90° in-place turn (quarter-turn, #371): frontage and depth swap,
