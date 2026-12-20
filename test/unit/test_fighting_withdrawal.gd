@@ -258,12 +258,32 @@ func test_committed_foe_mid_peel_stands_down() -> void:
 
 # --- cavalry: moving-wheel handoff --------------------------------------------
 
-func test_cavalry_hands_off_to_a_moving_wheel_not_an_about_face() -> void:
+func test_cavalry_withdrawing_a_short_way_back_turns_about_rather_than_wheeling() -> void:
+	# A half-turn wheel would throw the block forward, into the foe it is leaving, farther
+	# than the mark lies behind it: the riders turn about where they stand, as foot do.
 	var old_pf: PathField = PathField.active
 	PathField.active = null
 	var u := _make_seeded_unit()
 	u.is_cavalry = true
 	var o := _order_move_to(u, Vector2(0, -300))
+	_engage(u)
+	for i in range(30):
+		_tick_engaged(u)
+	u._in_enemy_contact = false
+	_run_until_handoff(u, 90)
+	assert_false(u._withdrawal_peeling, "the handoff ran")
+	assert_eq(o.children[0].type, Order.Type.ABOUT_FACE, "the withdrawal opens with an about-face")
+	assert_true(u.is_order_turning(), "turning where it stands")
+	PathField.active = old_pf
+
+
+func test_cavalry_hands_off_to_a_moving_wheel_not_an_about_face() -> void:
+	# A mark far beyond the ground the swing covers: the block rides round to it in one wheel.
+	var old_pf: PathField = PathField.active
+	PathField.active = null
+	var u := _make_seeded_unit()
+	u.is_cavalry = true
+	var o := _order_move_to(u, Vector2(0, -4000))
 	_engage(u)
 	for i in range(30):
 		_tick_engaged(u)

@@ -2987,7 +2987,8 @@ func _arm_withdrawal_turn() -> void:
 	current_order.children.clear()
 	current_order._active_child = 0
 	var armed := false
-	if UnitManeuver.is_moving_wheel_turn(is_cavalry, facing, move_vec):
+	if UnitManeuver.is_moving_wheel_turn(is_cavalry, facing, move_vec) \
+			and moving_wheel_suits(current_order.target_pos):
 		var angle: float = UnitManeuver.moving_wheel_turn_angle(facing, move_vec)
 		var dir: int = 1 if angle >= 0.0 else -1
 		armed = begin_moving_wheel(current_order, dir, angle)
@@ -9593,6 +9594,27 @@ func begin_moving_wheel(order: Order, dir: int, turn_angle: float) -> bool:
 	return true
 
 
+## Whether a moving wheel toward `dest` suits this block as it stands now: whether `dest`
+## lies beyond the ground the swing round its inner front corner carries it over, at the rate
+## and hinge pace _advance_moving_wheel would ride it (UnitManeuver.moving_wheel_suits). A block many ranks deep wheeled toward a mark close
+## behind or beside it would sweep past the mark, so it turns where it stands instead. Read
+## from the block's live shape and pace.
+func moving_wheel_suits(dest: Vector2) -> bool:
+	var move_vec: Vector2 = dest - position
+	var angle: float = UnitManeuver.moving_wheel_turn_angle(facing, move_vec)
+	var hinge: Vector2 = _wheel_pivot_point(1 if angle >= 0.0 else -1)
+	return UnitManeuver.moving_wheel_suits(position, facing, hinge, angle,
+			_current_speed, _moving_wheel_rate(hinge), dest)
+
+
+## The rate (rad/s) a moving wheel about `hinge` swings at: its outer file rides at no more
+## than the pace the hinge man leaves spare (move_speed less his own live pace), under the
+## MOVING_WHEEL_TURN_RATE ceiling. See _advance_moving_wheel for why the spare pace.
+func _moving_wheel_rate(hinge: Vector2) -> float:
+	return UnitManeuver.wheel_gait_rate(MOVING_WHEEL_TURN_RATE,
+			maxf(0.0, move_speed - _current_speed), _wheel_outer_radius(hinge))
+
+
 ## Countermarch (exelismos, Asclepiodotus Ch.10 / Aelian Ch.27-28): reverse which end of the
 ## block faces the enemy by marching FILES through and around each other, rather than the
 ## whole block pivoting in place (that's conversio, above) or on a flank (a wheel). Built as a
@@ -10668,9 +10690,7 @@ func _advance_wheel(delta: float) -> bool:
 ## through SoldierBodies.step()'s own feed-forward on the same tick, measurably outrunning
 ## the gait cap above despite it being computed correctly.
 func _advance_moving_wheel(leaf: Order, delta: float) -> bool:
-	var rate: float = UnitManeuver.wheel_gait_rate(
-			MOVING_WHEEL_TURN_RATE, maxf(0.0, move_speed - _current_speed),
-			_wheel_outer_radius(leaf.pivot))
+	var rate: float = _moving_wheel_rate(leaf.pivot)
 	var max_step: float = rate * delta
 	var step: float = clampf(leaf.wheel_turn_remaining, -max_step, max_step)
 	leaf.wheel_turn_remaining -= step
