@@ -3546,7 +3546,10 @@ func _think(delta: float) -> void:
 			var reform_leaf: Order = active_leaf()
 			if not DealUnderWay.waited_for(self):   # the timeout is for the walk to their places
 				reform_leaf.reform_timer = maxf(0.0, reform_leaf.reform_timer - delta)
-			if reform_leaf.reform_until_settled and _reform_bodies_settled(reform_leaf.reform_settle_eps):
+			# Men with the walk of a re-form ahead settle as a re-form does, whatever the hold was for.
+			var settled: float = REFORM_SETTLE_EPS_RESHAPE if OnHisWay.straight_in(self) \
+					else reform_leaf.reform_settle_eps
+			if reform_leaf.reform_until_settled and _reform_bodies_settled(settled):
 				reform_leaf.reform_timer = 0.0   # ranks formed: no need to run out the timeout
 			if reform_leaf.reform_timer > 0.0:
 				state = State.IDLE
@@ -8562,6 +8565,9 @@ var _deal_under_way: DealUnderWay = null
 # Whether the last deal begun was dropped before it was done (DealUnderWay.drop), so that the men's
 # places may still send two of them past each other.
 var _deal_dropped: bool = false
+# Whether the men have been given the places of a deal they waited for and have not walked there yet, nor
+# has the block gone off, so that they have that walk ahead of them whatever order it holds for.
+var _deal_given: bool = false
 # Each man's role (UnitFormation.SoldierRole), index-aligned with _sim_soldier_pos: the man an
 # explicatio made leader of his column up an interval (the hemilochites of a half-file, the
 # epistates of the alternate-rank drill). The follow plan reads it: only the man with the role
@@ -14099,7 +14105,7 @@ func to_snapshot_dict() -> Dictionary:
 		# the class default (NONE/0), losing the per-type declaration the spawn path applied.
 		"subunit_structure": subunit_structure, "subunit_size": subunit_size,
 		"file_assignment_files": _file_assignment_files,
-		"deal_under_way": DealSnapshot.saved(_deal_under_way, _deal_dropped),
+		"deal_under_way": DealSnapshot.saved(_deal_under_way, _deal_dropped, _deal_given),
 		"square_slot_files": _square_slot_files,
 		"row_slot_files": _row_slot_files,
 		"row_layout_files": _row_layout_files,
@@ -14556,6 +14562,7 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	note_file_assignment_changed(DealUnderWay.Then.OVER)
 	_deal_under_way = DealSnapshot.restored(d.get("deal_under_way", {}))
 	_deal_dropped = (d.get("deal_under_way", {}) as Dictionary).has("dropped")
+	_deal_given = (d.get("deal_under_way", {}) as Dictionary).has("given")
 	# An explicatio under way rides the assignment just restored; an older snapshot carries
 	# none, and the men take their slots.
 	_explicatio_drill = int(d.get("explicatio_drill", UnitFormation.ExplicatioDrill.NONE))

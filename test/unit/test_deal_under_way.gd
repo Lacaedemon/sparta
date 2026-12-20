@@ -241,7 +241,7 @@ func _goes_with_the_lateral_deal(u: Unit, what: String) -> void:
 	assert_null(u._deal_under_way, "%s drops the deal" % what)
 	assert_eq(_places(u), lateral, "the men keep the places they have")
 	_re_form_hold(u)
-	assert_false(DealUnderWay.walked(u), "and go round each other, even in a hold to re-form")
+	assert_false(OnHisWay.straight_in(u), "and go round each other, even in a hold to re-form")
 
 
 ## Put `u` in the hold of an order that re-forms it, as it walks to its places.
@@ -409,6 +409,35 @@ func test_a_deal_due_outlives_a_snapshot() -> void:
 	assert_false(u._deal_under_way.due, "and begins in the next tick")
 
 
+## Men dealt their places while the block turned about to march to the rear have the whole walk there
+## ahead of them when it holds to reverse its ranks. They go straight in, as in any other re-form: after
+## 600 ticks no man is more than a pitch and a half from his place, where men sent round the block were
+## up to four and a half.
+func test_men_dealt_places_walk_straight_in_after_a_turn_about() -> void:
+	var u: Unit = await _re_form(1210, 20, 33)
+	_battle.enqueue_order([u.uid], u.position + Vector2(0, -250), -1)
+	for _i in range(DEAL_TICKS):
+		await get_tree().physics_frame
+		if u._reform_holding():
+			break
+	assert_eq(u.active_leaf().reform_settle_eps, Unit.REFORM_SETTLE_EPS,
+			"precondition: it holds to reverse its ranks")
+	assert_true(u._deal_under_way == null and OnHisWay.straight_in(u), "its men walk straight in")
+	var snap: Dictionary = u.to_snapshot_dict()
+	u._deal_given = false
+	u.apply_snapshot_dict(snap)
+	assert_true(OnHisWay.straight_in(u), "after a snapshot too")
+	for _i in range(600):
+		await get_tree().physics_frame
+	assert_true(u._reform_bodies_settled(1.5 * u.file_pitch_wu()), "and every man gets there or near it")
+	u._sim_soldier_pos = u.soldier_world_slots(u.soldiers)
+	u._sim_soldier_pos[0].x += 3.0
+	for _i in range(3):
+		await get_tree().physics_frame
+	assert_true(u.has_move_target, "the block marches once they are as near as in any other re-form")
+	assert_false(u._deal_given, "and has that walk behind it")
+
+
 ## A foe who comes into contact ends the wait, and the time to walk runs on, so the block is not kept
 ## from fighting. Nor does a block already in contact wait at all.
 func test_a_foe_in_contact_ends_the_wait() -> void:
@@ -443,7 +472,7 @@ func test_a_block_fresh_from_a_fight_waits() -> void:
 	assert_not_null(u._deal_under_way, "it waits")
 	await _until_dealt(u)
 	assert_eq(_places(u), due, "and the men get their places")
-	assert_true(DealUnderWay.walked(u), "and walk straight to them")
+	assert_true(OnHisWay.straight_in(u), "and walk straight to them")
 
 
 ## The hold of a march does not turn the block's places round under men who stand fast.
@@ -467,9 +496,9 @@ func test_the_hold_of_a_march_does_not_turn_the_block_while_it_waits() -> void:
 func test_a_dropped_deal_is_remembered_until_the_next() -> void:
 	var u: Unit = await _re_form(1200, 20, 33)
 	_re_form_hold(u)
-	assert_true(DealUnderWay.walked(u), "precondition: men dealt their places walk straight to them")
+	assert_true(OnHisWay.straight_in(u), "precondition: men dealt their places walk straight to them")
 	DealUnderWay.drop(u)
-	assert_false(DealUnderWay.walked(u), "men whose deal was dropped do not")
+	assert_false(OnHisWay.straight_in(u), "men whose deal was dropped do not")
 	var snap: Dictionary = u.to_snapshot_dict()
 	u._deal_dropped = false
 	u.apply_snapshot_dict(snap)
