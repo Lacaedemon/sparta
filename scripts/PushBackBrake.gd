@@ -8,11 +8,12 @@ const Grid = preload("res://scripts/PushBackGrid.gd")
 
 ## Each man of `c` who stops short brakes for the first comrade in his way, as he reads him at his
 ## speed (_look_ahead): he can shed no more than his brake (Crowd.brake) of his speed toward that
-## comrade in a tick, so he holds that speed to what he can still shed in the room between their bodies, and
-## a man coming on faster than that brakes as hard as he can. A man already too fast to pull up in
-## that room, even braking hard from this tick (a body cut across his path inside his stopping
-## distance), cannot stop short of that comrade: he runs into him, and the bodies are held apart
-## as for a shove (_part), the blow pressing on both. `grid` and `longest` are as for _look_ahead.
+## comrade in a tick, so he holds that speed to what he can still shed in the room between their
+## bodies, and a man coming on faster than that brakes as hard as he can. A man already too fast to
+## pull up in that room, even braking hard from this tick (a body cut across his path inside his
+## stopping distance), cannot stop short of that comrade: he runs into him, and the bodies are held
+## apart as for a shove (_part), the blow pressing on both. `grid` and `longest` are as for
+## _look_ahead.
 ## Notes in `ahead` and `beside` (as long as the crowd) the comrade each man found in his way and
 ## beside it (_look_ahead), or -1. Returns for each man the comrade he runs into, or -1.
 static func _brake_for(c: Crowd, delta: float, grid: Grid, longest: float,

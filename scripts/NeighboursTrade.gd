@@ -7,9 +7,10 @@ class_name NeighboursTrade
 ## It is the one change of place after the deal. A block standing still with no re-form on, at a
 ## drill or fighting makes none: there a man may have to pass a comrade on purpose (the countermarch,
 ## the duplicatio). The one exception is a countermarch ordered while men are still walking to places
-## they waited for (DealUnderWay): they go on changing places. A block never re-formed makes none either, on the march as well: its ranks are not
-## dealt, so it keeps the places it was drawn up in and its men follow the men they began behind.
-## No source we hold says what men do here: it is the sim's reading.
+## they waited for (DealUnderWay): they go on changing places. A block never re-formed makes none
+## either, on the march as well: its ranks are not dealt, so it keeps the places it was drawn up in
+## and its men follow the men they began behind. No source we hold says what men do here: it is the
+## sim's reading.
 
 
 ## Let the men of `unit` who are on their way change places. A man changes only with a comrade he is
