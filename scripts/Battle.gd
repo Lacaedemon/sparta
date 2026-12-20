@@ -2482,7 +2482,10 @@ func _on_soldier_tick() -> void:
 	# so on a battle's first tick the pass has not yet sent anyone to the far tier. The men it is
 	# about to send there sit this one out.
 	if _tick == 0:
-		units = TierGaps.stepping_men(units, live, tier_edge_gap_max_soldiers, demote_range)
+		var stepping: Array = TierGaps.stepping_men(units, live, tier_edge_gap_max_soldiers,
+				demote_range)
+		_sat_out = units.filter(func(u) -> bool: return not stepping.has(u))
+		units = stepping
 	# Friendly-avoidance steering (velocity bias) and enemy-contact resolution (a direct
 	# _sim_body_vel impulse, the continuous counterpart to combat knockback) both run BEFORE
 	# the bodies integrate, so this tick's contact is already "carried velocity" by the time
@@ -3116,8 +3119,28 @@ func _apply_order_cmd(cmd: Dictionary, from_player: bool = true) -> void:
 	ManContact.applying_order = was_applying
 
 
+## The units whose men sat out the battle's first body step (_on_soldier_tick), bound for the far tier
+## unless an order of that tick keeps them close.
+var _sat_out: Array = []
+
+
+## Place the men of any unit `cmd` names that sat out the battle's first body step, each on his slot
+## at rest, before the order reads them: a wheel, an about-face or a march to the rear turns the men
+## where they stand, and is refused a unit with no men on the field. They take no step this tick. The
+## tier pass still takes them off again unless the order keeps the unit close. An order that comes after
+## the pass, as the AI's do, finds the unit far and places nobody.
+func _place_men_who_sat_out(cmd: Dictionary) -> void:
+	for uid in cmd["units"] + [cmd["target"]]:
+		var u: Unit = _unit_by_uid(int(uid))
+		if u != null and u.tier == FormationTier.CLOSE and _sat_out.has(u):
+			_sat_out.erase(u)
+			SoldierBodies.seed(u)
+
+
 ## _apply_order_cmd's body, run with the reach marks held off.
 func _apply_order_cmd_unmarked(cmd: Dictionary, from_player: bool) -> void:
+	if _tick == 0:
+		_place_men_who_sat_out(cmd)
 	var target_uid: int = int(cmd["target"])
 	if from_player and target_uid != ORDER_DELEGATION_ONLY:
 		_revoke_delegation(cmd["units"])

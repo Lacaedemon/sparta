@@ -8,7 +8,16 @@ const TOUCH := 2.0 * R
 const CORPS := 600        # over FormationTier.EDGE_GAP_MAX_SOLDIERS: judged by its centre
 
 
+var _prev_mode: int
+
+
+func before_each() -> void:
+	_prev_mode = Replay.mode
+
+
 func after_each() -> void:
+	Replay.mode = _prev_mode
+	Replay._orders = []
 	Replay.forced_seed = -1
 	SimOps.enabled = false
 	SimOps.reset()
@@ -74,6 +83,65 @@ func test_an_order_on_the_first_tick_still_keeps_the_corps_close() -> void:
 	assert_eq(corps.tier, FormationTier.CLOSE, "the order keeps it close")
 	battle._on_soldier_tick()
 	assert_eq(corps._sim_soldier_pos.size(), CORPS, "and its men step")
+
+
+## An order that turns the men where they stand is refused a unit with none on the field. Given on the
+## first tick to the corps that sat the first step out, it puts them there first, whether it comes from
+## the player or from a replay, and the corps turns and stays close.
+func test_a_turn_ordered_on_the_first_tick_finds_the_men_of_the_corps() -> void:
+	for replayed in [false, true]:
+		for spec in [["wheel", Vector2(1, 0)], ["rear", Vector2(0, -400)], ["side", Vector2(700, 0)]]:
+			var what: String = "%s, %s" % [spec[0], "replayed" if replayed else "from the player"]
+			var battle: Node2D = _stage(800.0)
+			var corps: Unit = _corps(battle)
+			var wheel: bool = spec[0] == "wheel"
+			corps.reform_before_move = false
+			corps.facing = Vector2(0, 1)
+			var to: Vector2 = spec[1] if wheel else corps.position + spec[1]
+			if replayed:
+				Replay.mode = Replay.Mode.PLAYBACK
+				Replay._orders = [{"tick": 0, "units": [corps.uid], "x": to.x, "y": to.y,
+						"target": battle.ORDER_WHEEL if wheel else -1}]
+				Replay.rewind_cursor_to_tick(0)
+			battle._on_soldier_tick()
+			assert_eq(corps._sim_soldier_pos.size(), 0, "precondition: it sat the step out (%s)" % what)
+			if wheel and not replayed:
+				battle.enqueue_wheel([corps.uid], 1)
+			elif not replayed:
+				battle.enqueue_order([corps.uid], to, -1)
+			battle._physics_process(1.0 / 60.0)
+			assert_eq(battle.current_tick(), 1, "precondition: the tick ran (%s)" % what)
+			assert_true(corps.is_wheeling() if wheel else corps.is_order_turning(), "it turns (%s)" % what)
+			assert_eq(corps._sim_soldier_pos, corps.soldier_world_slots(CORPS),
+					"each man on his place (%s)" % what)
+			assert_eq(corps.tier, FormationTier.CLOSE, "and stays close (%s)" % what)
+			Replay.mode = _prev_mode
+			battle.free()
+
+
+## An order that does not keep the corps close puts nobody on the field past the tick's tier pass.
+func test_a_march_ordered_on_the_first_tick_leaves_the_corps_far() -> void:
+	var battle: Node2D = _stage(800.0)
+	var corps: Unit = _corps(battle)
+	corps.reform_before_move = false
+	battle._on_soldier_tick()
+	battle.enqueue_order([corps.uid], corps.position + corps.facing * 300.0, -1)
+	battle._physics_process(1.0 / 60.0)
+	assert_true(corps.has_move_target, "precondition: it marches")
+	assert_eq(corps.tier, FormationTier.FAR, "it goes far")
+	assert_eq(corps._sim_soldier_pos.size(), 0, "with no man on the field")
+
+
+## Nor does one that comes after the tier pass, as the AI's do: the corps is far already.
+func test_an_order_after_the_first_tier_pass_puts_no_men_on_the_field() -> void:
+	var battle: Node2D = _stage(800.0)
+	var corps: Unit = _corps(battle)
+	battle._on_soldier_tick()
+	battle._tick_tier_transitions()
+	battle._apply_order_cmd({"units": [corps.uid], "x": 800.0, "y": 0.0, "target": -1}, false)
+	assert_not_null(corps.current_order, "precondition: it has the order")
+	assert_eq(corps.tier, FormationTier.FAR, "it is far")
+	assert_eq(corps._sim_soldier_pos.size(), 0, "with no man on the field")
 
 
 ## A field of `side` by `side` men a little over touching apart, each moved a hair from where the
