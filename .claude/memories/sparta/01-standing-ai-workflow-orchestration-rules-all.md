@@ -44,6 +44,7 @@ modifier or an instant state switch that ignores it. Concretely:
   The guard allows one change after that: two men who still block each other may change places if both choose to (`NeighboursTrade`), which no source covers.
   It passes only the exact line that exchanges the entries of two men who picked each other, by a `pick` that comes whole from `picks()` and is used in no statement but those the guard lists.
   It does not read inside `picks()`, nor how the places and men handed to it were come by, so a joint decision written there is for the reviewer and `test_neighbours_trade.gd` to catch.
+  Nor does it see a statement in `agreed()` or `_is_agreed()` that never names `pick`.
   For the rest, read every new rule for a joint decision, a read of another man's decision this tick, or a write to shared per-man state, and send it back.
 
 - **No snaps.** A continuously-rendered or continuously-simulated quantity (speed,
