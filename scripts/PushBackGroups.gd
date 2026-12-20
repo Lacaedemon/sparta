@@ -9,6 +9,9 @@ var group := PackedInt32Array()
 var group_touch := PackedFloat32Array()
 ## Per group: the block rects grown by its men's radius (Array[Rect2]); empty for no rock.
 var group_grown: Array = []
+## Per group: the corners of the box round all of those rects; inside out for no rock.
+var group_rock_low := PackedVector2Array()
+var group_rock_high := PackedVector2Array()
 ## Per group: the ground its men may be pushed about on (UnitTargeting.ground_of); a rect with
 ## no area for none.
 var group_ground: Array[Rect2] = []
@@ -29,6 +32,13 @@ func add_group(touch: float, grown: Array[Rect2], ground: Rect2 = Rect2(),
 		shed: float = INF, legs: float = INF) -> int:
 	group_touch.append(touch)
 	group_grown.append(grown)
+	var low := Vector2.INF
+	var high := -Vector2.INF
+	for r in grown:
+		low = low.min(r.position)
+		high = high.max(r.end)
+	group_rock_low.append(low)
+	group_rock_high.append(high)
 	group_ground.append(ground)
 	group_shed.append(shed)
 	group_legs.append(legs)

@@ -15,11 +15,21 @@ static func _rock(c: Crowd, delta: float, heat: PackedByteArray) -> void:
 	SimOps.add(SimOps.TERRAIN_PROJECT, c.pos.size())
 	if heat.find(1) < 0:
 		return   # nobody moved
-	for i in range(c.pos.size()):
-		if c.holds[i] == 0 or heat[i] == 0:
+	var pos: PackedVector2Array = c.pos
+	var holds: PackedByteArray = c.holds
+	var group: PackedInt32Array = c.group
+	var low: PackedVector2Array = c.group_rock_low
+	var high: PackedVector2Array = c.group_rock_high
+	for i in range(pos.size()):
+		if heat[i] == 0 or holds[i] == 0:
 			continue
-		var grown: Array[Rect2] = c.group_grown[c.group[i]]
-		var p: Vector2 = c.pos[i]
+		var p: Vector2 = pos[i]
+		var g: int = group[i]
+		# Only a man strictly inside one of the grown rects is moved (PathField.push_out_of_rects), and
+		# each of them lies in the box round them all: a man out of the box, or on its edge, is in none.
+		if p.x <= low[g].x or p.x >= high[g].x or p.y <= low[g].y or p.y >= high[g].y:
+			continue
+		var grown: Array[Rect2] = c.group_grown[g]
 		var q: Vector2 = PathField.push_out_of_rects(p, grown, SoldierPushBack.ROCK_PASSES, c.bounds)
 		if q == p:
 			continue
