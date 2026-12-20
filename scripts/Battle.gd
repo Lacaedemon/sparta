@@ -2475,8 +2475,14 @@ func _on_soldier_tick() -> void:
 	# instant it broke -- the render then silently diverges further from the regiment's
 	# actual (moving) position every tick it stays routing, until some later state change
 	# forces a redraw and the bodies visibly snap to catch up.
-	var units: Array = get_tree().get_nodes_in_group("units")
+	var live: Array = get_tree().get_nodes_in_group("units")
+	var units: Array = live.duplicate()
 	units.append_array(get_tree().get_nodes_in_group("routers"))
+	# This step comes before the tick's tier pass (physics_frame fires ahead of _physics_process),
+	# so on a battle's first tick the pass has not yet sent anyone to the far tier. The men it is
+	# about to send there sit this one out.
+	if _tick == 0:
+		units = TierGaps.stepping_men(units, live, tier_edge_gap_max_soldiers, demote_range)
 	# Friendly-avoidance steering (velocity bias) and enemy-contact resolution (a direct
 	# _sim_body_vel impulse, the continuous counterpart to combat knockback) both run BEFORE
 	# the bodies integrate, so this tick's contact is already "carried velocity" by the time
@@ -3969,50 +3975,12 @@ func _tick_tier_transitions() -> Array:
 	_far_tier_count = 0
 	var reinforce_targets: Dictionary = \
 			TierTransition.live_reinforcement_targets(all_units)
-	# Each block's half-extents and grid rotation, read once per tick rather than once per
-	# pair: a block in a relief swap reads its extents off the live slots, an O(soldiers)
-	# rebuild. A promotion or demotion inside this pass keeps the headcount and the grid,
-	# so the snapshot stays exact for the rest of the pass.
-	# A block above tier_edge_gap_max_soldiers is judged by its centre for its own tier
-	# decision; every other block by the edge gap, the big enemy's reach included (see
-	# FormationTier.judged_by_edge).
-	var halves: Array[Vector2] = []
-	var angles: PackedFloat64Array = PackedFloat64Array()
-	var by_edge: Array[bool] = []
-	halves.resize(all_units.size())
-	angles.resize(all_units.size())
-	by_edge.resize(all_units.size())
-	for i in all_units.size():
-		var w = all_units[i] as UnitRef
-		if w != null and w.state != UnitRef.State.DEAD:
-			by_edge[i] = FormationTier.judged_by_edge(w.max_soldiers, tier_edge_gap_max_soldiers)
-			halves[i] = w.tier_half_extents()
-			angles[i] = w.soldier_block_world_angle()
+	var gaps := TierGaps.new(all_units, tier_edge_gap_max_soldiers)
 	for i in all_units.size():
 		var u = all_units[i] as UnitRef
 		if u == null or u.state == UnitRef.State.DEAD:
 			continue
-		# Nearest enemy by the gap between the two blocks' edges when this block is
-		# edge-judged (a deep block's front can stand hundreds of wu ahead of its centre),
-		# by the centre distance when it is not.
-		var nearest_gap: float = INF
-		for j in all_units.size():
-			var e = all_units[j] as UnitRef
-			if e == null or e.team == u.team or e.state == UnitRef.State.DEAD:
-				continue
-			var between: Vector2 = e.position - u.position
-			var gap: float = between.length()
-			if by_edge[i]:
-				gap = FormationTier.edge_gap(gap,
-						FormationTier.support_reach(halves[i], angles[i], between),
-						FormationTier.support_reach(halves[j], angles[j], -between))
-			if gap < nearest_gap:
-				nearest_gap = gap
-		# A unit whose target routs counts the centre distance to that quarry as one more gap:
-		# the one routing unit measured for its tier.
-		var quarry = u.target_enemy if is_instance_valid(u.target_enemy) else null
-		if quarry != null and quarry.state == UnitRef.State.ROUTING and quarry.team != u.team:
-			nearest_gap = minf(nearest_gap, u.position.distance_to(quarry.position))
+		var nearest_gap: float = gaps.nearest(i)
 		if nearest_gap == INF:
 			# No enemy in play: hold the current tier (the victory check ends the battle).
 			# Still counted, since it keeps whatever tier it is already on.
