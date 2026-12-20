@@ -383,6 +383,39 @@ func test_handoff_falls_back_to_a_plain_march_when_nothing_arms() -> void:
 	PathField.active = old_pf
 
 
+func test_a_block_that_backs_past_a_mark_close_by_steps_up_to_it_as_it_faces() -> void:
+	# Ordered to a mark a little behind it and to the side, the block is still in contact when it has
+	# backed past it. The mark then lies ahead of it, on the ground it stands on, so it goes there as
+	# any plain march to such a mark does: its front kept, no turn after the bearing.
+	var old_pf: PathField = PathField.active
+	PathField.active = null
+	var u := _make_seeded_unit()
+	var dest := Vector2(20, -45)
+	_order_move_to(u, dest)
+	_engage(u)
+	for i in range(600):
+		_tick_engaged(u)
+		if u.position.y < dest.y:
+			break
+	u._in_enemy_contact = false
+	_run_until_handoff(u, 90)
+	var off: Vector2 = dest - u.position
+	assert_false(u._withdrawal_peeling, "precondition: the fight is broken off")
+	assert_true(u.has_move_target, "precondition: a plain march, no drilled turn")
+	assert_true(u._on_own_ground(off), "precondition: the mark %s off is on its own ground" % off)
+	assert_gt(absf(u.facing.angle_to(off)), deg_to_rad(10.0), "precondition: off its front")
+	assert_eq(u.march_front, Vector2.DOWN, "told to keep its front")
+	var turned: float = 0.0
+	for _i in range(600):
+		u._think(DT)
+		turned = maxf(turned, absf(u.facing.angle_to(Vector2.DOWN)))
+		if not u.has_move_target:
+			break
+	assert_almost_eq(turned, 0.0, 0.001, "its front as it was")
+	assert_lt(u.position.distance_to(dest), u.soldier_body_radius(), "and it comes to its mark")
+	PathField.active = old_pf
+
+
 func test_discipline_gate_is_what_blocks_an_undisciplined_peel() -> void:
 	# Pins the gate itself, not just its downstream absence-of-peel effect: with every
 	# other condition satisfied, only the discipline flag flips eligibility.

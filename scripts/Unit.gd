@@ -3002,7 +3002,8 @@ func _fighting_withdrawal_step(delta: float) -> bool:
 ## bearing recomputed at handoff can drift across the rear/lateral boundary when the
 ## destination sits near it. A fight long enough to carry the unit past the destination
 ## classifies the bearing forward at handoff, where Battle's own fresh-order ladder also
-## takes the plain march -- the fallback is the matching arm there, not a gap.
+## takes the plain march -- the fallback is the matching arm there, not a gap. That march is told
+## how to go to its mark as any plain march is (_settle_front_for).
 #### A move issued while fighting carries a stale decomposition here: Battle split it into
 ## a reform leaf plus march leg at issue time (its not-turn_armed-and-reform branch), and
 ## the fighting bypass committed that reform immediately, leaving [spent reform, pending
@@ -3041,6 +3042,7 @@ func _arm_withdrawal_turn() -> void:
 	if armed:
 		start_order_response()
 	else:
+		_settle_front_for(current_order.target_pos)   # before the write, which reads the front
 		move_target = current_order.target_pos
 		has_move_target = true
 
