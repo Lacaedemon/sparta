@@ -24,25 +24,35 @@ static func _stop_short(c: Crowd, pairs: PackedInt32Array, delta: float, grid: G
 	beside.resize(c.pos.size())
 	var rush: PackedInt32Array = PushBackBrake._brake_for(c, delta, grid, longest, ahead, beside)
 	var walked: PackedVector2Array = c.pos.duplicate()   # where each man's step, braked, ends
-	var halts: PackedInt32Array = PushBackHalts._may_stop(c, pairs, rush)
-	var touch_sq: PackedFloat64Array = PushBackHalts._touch_sq(c, pairs, halts)
+	var halts := PushBackHalts.new(c, pairs, rush)
+	var who: PackedInt32Array = halts.who
+	var whom: PackedInt32Array = halts.whom
+	var touch_sq: PackedFloat64Array = halts.touch_sq
+	var pos: PackedVector2Array = c.pos   # the crowd's own array: it shows each man where he stands now
+	var start: PackedVector2Array = c.start
+	var fired := PackedByteArray()   # the men who stopped short in this round
+	fired.resize(c.pos.size())
+	var walk := PackedInt32Array(range(who.size()))   # the halts this round looks at
 	# Stopping short of one comrade can slide a man along him into another, so the pairs are
 	# walked again while any man still had too much of his step; a pass per Gauss-Seidel round.
 	for round_count in range(maxi(1, SoldierPushBack.iterations)):
-		var fired: bool = false
-		for m in range(halts.size()):
-			var h: int = halts[m]
-			var i: int = pairs[h]
-			var j: int = pairs[h ^ 1]   # the other man of his pair
+		fired.fill(0)
+		for m in walk:
+			var i: int = who[m]
+			var j: int = whom[m]
 			# The cheap test before the call: clear of where j stood, he has nothing to stop for.
-			if c.pos[i].distance_squared_to(c.start[j]) < touch_sq[m] and _stop(c, i, j):
-				cut[h] = 1
-				fired = true
+			if pos[i].distance_squared_to(start[j]) < touch_sq[m] and _stop(c, i, j):
+				cut[halts.at[m]] = 1
+				fired[i] = 1
 				# Two men coming at each other get by through the rule of the road (_give_way), not by
 				# sliding along each other: a man stopped short of one goes on until the two touch.
 				if standing[i] == 0 and standing[j] == 0 and PushBackLanes._meeting(c, i, j, want):
 					c.pos[i] = _up_to(c, i, j, walked)
-		if not fired:
+		# Whether a man stops short of a comrade hangs, of all that changes in these rounds, on
+		# where he himself stands. A man who stopped for nobody this round has not moved since each
+		# of his halts said no, and would be told no again: only the others are walked again.
+		walk = halts.of_men(walk, fired)
+		if walk.is_empty():
 			break
 	PushBackWedge._halt_wedged(c, pairs, cut, want, rush)
 	var near := pairs.duplicate()   # the pairs, then each man and the comrades ahead and beside him
