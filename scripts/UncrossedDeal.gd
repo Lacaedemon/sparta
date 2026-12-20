@@ -5,7 +5,8 @@ class_name UncrossedDeal
 ## down his file meets men coming up the next. Bodies do not pass through each other, and the men who
 ## met so stood pressed against each other for good. Dealt here, two neighbours who walk to their
 ## places in step never come nearer than the half diagonal of the pitch they stand at.
-## It is done once, as the order is given, like the deal it sets right: no man's place changes after.
+## It is done once, as the order is given, like the deal it sets right. After it two men who still
+## block each other may change places, if both choose to (NeighboursTrade).
 ## No source we hold says how the men of a re-form were told off to their places beyond the named
 ## doublings, so this is the sim's reading.
 

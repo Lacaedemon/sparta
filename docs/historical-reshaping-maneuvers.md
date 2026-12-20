@@ -282,15 +282,26 @@ The order (`Battle.enqueue_file_double`, `Battle.enqueue_countermarch`) and the 
 
 A form-up that deals a block onto another number of files re-forms it where it stands, in whatever order of spacing it has, before it marches.
 The men do not open out for it first, as they do for the doublings above.
-Each man is dealt his file and rank once, as the order is given, and keeps them.
+Each man is dealt his file and rank once, as the order is given.
 The deal sends no two men past each other (`UncrossedDeal`):
 where one man stands to the right of another, or behind him, his place never lies the other way about.
 Bodies do not pass through each other, and in normal order the gap between two men in their places is only one body wide.
 Men dealt places past each other would therefore meet and stand pressed against each other.
 Each man then walks straight to his place, and a man held up who cannot see his way round follows his file leader, as anywhere in the sim.
-At locked shields there is no gap between two men in their places at all.
-A man who comes in after his neighbours finds his place shut, so a deep block there can still march, at the end of its time limit, with men off their places.
-No source we hold says how the men of such a re-form were told off to their places, so this is the sim's own reading.
+At locked shields there is no gap between two men in their places at all, so a man who comes in after his neighbours can find his place shut.
+
+Two men who still block each other may change places, file and rank, if both choose to (`NeighboursTrade`).
+Each man picks for himself the one comrade beside him he would change with:
+the one with whom the change brings the two of them, taken together, nearest their places.
+He goes by where the men and their places stood last tick, and nobody decides for another.
+Two men change only when they picked each other.
+Some changes bring the two hardly any nearer, such as one between a man and the man right behind him when their places lie side by side.
+With the hold off, a block re-squares its files as it marches, and its men may change places in the same way.
+So may the men of a square, or of a block that keeps its ranks, whom an about-face on its ground sends round its flank:
+the first to come in along his rank goes on to the place further in when the next man comes up behind him.
+
+No source we hold covers any of this: neither how the men of such a re-form were told off to their places, nor what two men in each other's way did.
+Both are the sim's own reading.
 
 Arrian's *Tactica* (25.3 to 25.5, Hercher's Greek text on [classics.andrewgadsden.com](https://classics.andrewgadsden.com/library/arrian/tactica/25)) runs the other way:
 the men from the depth are first put into the spaces between the hoplites, and the front "is made dense" (πυκνοῦται),

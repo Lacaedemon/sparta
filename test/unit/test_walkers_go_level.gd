@@ -95,18 +95,21 @@ func test_the_walkers_go_out_level_and_come_back_in() -> void:
 	assert_eq(pushed.keys(), [], "no man who holds his ground is shouldered off it")
 
 
-## Two walkers of a 4-file block's front rank, the outer level with the rank and outside it, the
-## inner still on his way round: the outer takes the inner place. Once the inner is round too, or
-## when the man inside never walked, nobody trades.
+## Two walkers of a 4-file block's front rank, the outer come in as far as his own place and the inner
+## come up behind him: each picks the other, so the outer goes on in. With the inner still on his way
+## down the side, or with a man inside who never walked, nobody changes (NeighboursTrade).
 func test_the_first_man_round_goes_furthest_in() -> void:
 	var places := PackedVector2Array([Vector2(4.5, 27), Vector2(13.5, 27)])
-	var perm := PackedInt32Array([2, 3])
+	var files := PackedInt32Array([2, 3])
+	var ranks := PackedInt32Array([0, 0])
 	var both := PackedByteArray([1, 1])
-	var round_first := PackedVector2Array([Vector2(30, -10), Vector2(30, 26)])
-	assert_eq(WalkersGoIn.trade(perm, both, round_first, places, 4, 9.0),
-			PackedInt32Array([3, 2]), "the first man round takes the inner place")
-	var both_level := PackedVector2Array([Vector2(20, 33), Vector2(30, 26)])
-	assert_eq(WalkersGoIn.trade(perm, both, both_level, places, 4, 9.0), perm,
-			"a man who is round keeps his place, a step too far or not")
-	assert_eq(WalkersGoIn.trade(perm, PackedByteArray([0, 1]), round_first, places, 4, 9.0), perm,
-			"a man who holds his ground is asked for nothing")
+	var behind := PackedVector2Array([Vector2(22.5, 27), Vector2(13.5, 27)])
+	assert_eq(NeighboursTrade.picks(behind, places, files, ranks, 9.5, both), PackedInt32Array([1, 0]),
+			"the first man round and the man behind him pick each other")
+	assert_eq(NeighboursTrade.agreed(files, PackedInt32Array([1, 0])), PackedInt32Array([3, 2]),
+			"so the first takes the inner place")
+	var down_the_side := PackedVector2Array([Vector2(22.5, -10), Vector2(13.5, 27)])
+	assert_eq(NeighboursTrade.picks(down_the_side, places, files, ranks, 9.5, both),
+			PackedInt32Array([-1, -1]), "nobody changes with a man still on his way round")
+	assert_eq(NeighboursTrade.picks(behind, places, files, ranks, 9.5, PackedByteArray([0, 1])),
+			PackedInt32Array([-1, -1]), "a man who holds his ground is asked for nothing")

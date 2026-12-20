@@ -1,6 +1,6 @@
 extends GutTest
 ## A block re-formed on other files deals its men places no two of them have to pass each other for
-## (UncrossedDeal), and every man walks straight to his. No man's place changes after the deal.
+## (UncrossedDeal), and every man walks straight to his.
 
 const PITCH := 18.0
 const DEST := Vector2(500, 600)
@@ -124,7 +124,7 @@ func _re_form(count: int, files: int) -> Unit:
 ## 150 men onto 21 files, whose old deal sent men past each other along the ranks; 60 men onto 30,
 ## some of whom once went round the block's flank and came in at the wrong end of a full rank; and
 ## 150 onto 6, where a man comes in beside the man of his file he is to stand next to.
-func test_a_re_formed_block_marches_with_every_man_on_the_place_he_was_dealt() -> void:
+func test_a_re_formed_block_marches_with_every_man_on_a_place_it_was_dealt() -> void:
 	for spec in [[150, 21], [60, 30], [150, 6]]:
 		var u: Unit = await _re_form(spec[0], spec[1])
 		for _i in range(10):
@@ -138,8 +138,10 @@ func test_a_re_formed_block_marches_with_every_man_on_the_place_he_was_dealt() -
 		assert_true(u.has_move_target, "the block marches %s" % [spec])
 		assert_true(u._reform_bodies_settled(Unit.REFORM_SETTLE_EPS_RESHAPE),
 				"with every man on his place %s" % [spec])
-		assert_eq(_places(u._sim_soldier_file, u._sim_soldier_rank), dealt,
-				"and no man's place has changed since the deal %s" % [spec])
+		var held: Array = _places(u._sim_soldier_file, u._sim_soldier_rank)
+		held.sort()
+		dealt.sort()
+		assert_eq(held, dealt, "and the places are those it was dealt, one man to each %s" % [spec])
 		_battle.free()
 		_battle = null
 		await get_tree().physics_frame

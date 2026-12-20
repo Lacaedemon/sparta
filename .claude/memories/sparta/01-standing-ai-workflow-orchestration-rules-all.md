@@ -38,7 +38,9 @@ modifier or an instant state switch that ignores it. Concretely:
 
 - **Check an agent's patch against the bottom-up rule before committing it, not after a green count.**
   On #2078 a place trade (one decision setting two men's places, written back into the slot table) went in on "square 10/10" and only the pre-push review caught it.
-  `test/unit/test_push_back_bottom_up_guard.gd` now fails any write to a slot table or to a man's place in `scripts/PushBack*.gd`.
+  `test/unit/test_push_back_bottom_up_guard.gd` now fails any write to a slot table or to a man's place in `scripts/PushBack*.gd`, and any write to a man's file, rank or cell in any other script, outside the deals it names.
+  Places are dealt once, so that no two men cross (`UncrossedDeal`).
+  The guard allows one change after that: two men who still block each other may change places if both choose to (`NeighboursTrade`), which no source covers.
   For the rest, read every new rule for a joint decision, a read of another man's decision this tick, or a write to shared per-man state, and send it back.
 
 - **No snaps.** A continuously-rendered or continuously-simulated quantity (speed,
