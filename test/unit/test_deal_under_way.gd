@@ -62,14 +62,14 @@ func test_a_deal_spread_out_deals_the_same_places() -> void:
 		assert_eq([deal.files, deal.ranks], whole, "the same places %s" % [spec])
 
 
-## `count` Spearmen in normal order on `from` files ordered onto `files`, 40 ticks after the battle
+## `count` Spearmen in `order` on `from` files ordered onto `files`, 40 ticks after the battle
 ## starts. Returns once the files are dealt.
-func _re_form(count: int, from: int, files: int) -> Unit:
+func _re_form(count: int, from: int, files: int, order: int = Unit.FORMATION_NORMAL) -> Unit:
 	Replay.forced_seed = 1971
 	_battle = load("res://scenes/Battle.tscn").instantiate()
 	_battle.drill_mode = true   # set before add_child so Battle._ready reads it
 	_battle.scenario = [{"team": 0, "type": "Spearmen", "x": 500, "y": 300, "count": count,
-			"facing": [0, 1], "formation": Unit.FORMATION_NORMAL, "frontage": from}]
+			"facing": [0, 1], "formation": order, "frontage": from}]
 	add_child(_battle)
 	for _i in range(40):
 		await get_tree().physics_frame
@@ -119,11 +119,27 @@ func test_only_a_block_over_the_limit_waits_and_it_stands_fast() -> void:
 	var timer: float = u.active_leaf().reform_timer
 	for _i in range(5):
 		await get_tree().physics_frame
+	assert_gt(u._order_response_timer, 0.0, "precondition: it has yet to respond to the order")
+	u._order_response_timer = 0.0
+	for _i in range(5):
+		await get_tree().physics_frame
 	assert_not_null(u._deal_under_way, "precondition: it still waits")
 	assert_eq(u._sim_soldier_pos, stood, "and stands where it stood")
 	assert_eq(u.active_leaf().reform_timer, timer, "and its time to walk has not begun")
 	assert_lt(await _until_dealt(u), DEAL_TICKS, "the deal ends")
 	assert_eq(_places(u), due, "with the places one go would deal")
+
+
+## In tight order the men stand near enough to change places (NeighboursTrade), but nobody does before
+## the places are dealt.
+func test_nobody_changes_places_while_they_are_dealt() -> void:
+	var u: Unit = await _re_form(1200, 33, 20, Unit.FORMATION_TIGHT)
+	assert_not_null(u._deal_under_way, "precondition: it waits")
+	var lateral: Array = _places(u).duplicate(true)
+	for _i in range(4):
+		await get_tree().physics_frame
+	assert_not_null(u._deal_under_way, "it still waits")
+	assert_eq(_places(u), lateral, "and nobody has changed places")
 
 
 ## Blocks of 501 and 600 men that stood for good pressed against each other with the lateral deal
