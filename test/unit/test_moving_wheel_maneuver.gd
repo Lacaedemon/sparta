@@ -346,7 +346,7 @@ func test_a_moving_wheel_does_not_carry_a_galloping_man_past_the_body_ceiling() 
 
 # --- Battle-level integration ------------------------------------------------
 
-func _unit(uid: int, pos: Vector2, cavalry: bool) -> Unit:
+func _unit(uid: int, pos: Vector2, cavalry: bool, files: int = 0) -> Unit:
 	var u: Unit = UnitScript.new()
 	add_child_autofree(u)
 	u.uid = uid
@@ -354,14 +354,19 @@ func _unit(uid: int, pos: Vector2, cavalry: bool) -> Unit:
 	u.max_soldiers = 60
 	u.facing = FACING_DOWN
 	u.is_cavalry = cavalry
+	if files > 0:
+		u.set_frontage(files)
 	u.seed_sim_soldiers()
 	u.reform_before_move = false
 	return u
 
 
-# A mark this far off lies beyond any ground the 60-mount block's own swing covers, so a
-# moving wheel suits it (Unit.moving_wheel_suits). A mark inside that ground the riders reach
-# by turning where they stand instead (the close-mark tests at the end).
+# A wheel swings a block round its inner front corner. A shallow line (the 60 mounts in two
+# ranks) wheeled toward a far mark swings its centre round toward the mark, so the wheel
+# leaves it nearer (Unit.moving_wheel_suits) and the move wheels. The same mounts standing
+# in a deeper block swing their centre out away from it, and turn where they stand instead
+# (the tests at the end).
+const SHALLOW := 30
 const FAR := 4000.0
 
 
@@ -374,7 +379,7 @@ func _battle(units: Array) -> Node:
 
 
 func test_sharp_lateral_move_arms_a_moving_wheel_for_cavalry() -> void:
-	var u := _unit(1, Vector2.ZERO, true)
+	var u := _unit(1, Vector2.ZERO, true, SHALLOW)
 	var b := _battle([u])
 	var dest: Vector2 = Vector2(FAR, 0)   # 90° lateral, well past the min-angle threshold
 	b._apply_order_cmd({"units": [1], "x": dest.x, "y": dest.y, "target": -1})
@@ -389,7 +394,7 @@ func test_sharp_rear_move_arms_a_moving_wheel_for_cavalry_instead_of_the_wheel_t
 	# The same oblique rear-sector geometry test_wheel_turn_maneuver.gd's
 	# test_oblique_rear_move_arms_a_wheel_turn_composite exercises for infantry (140° off
 	# facing) -- for CAVALRY it must instead arm the single-phase moving wheel.
-	var u := _unit(1, Vector2.ZERO, true)
+	var u := _unit(1, Vector2.ZERO, true, SHALLOW)
 	var b := _battle([u])
 	var dest: Vector2 = FACING_DOWN.rotated(deg_to_rad(140.0)) * FAR
 	b._apply_order_cmd({"units": [1], "x": dest.x, "y": dest.y, "target": -1})
@@ -469,23 +474,25 @@ func test_infantry_moderate_oblique_move_still_gets_the_plain_gradual_pivot_marc
 
 func test_cavalry_same_moderate_oblique_move_arms_a_moving_wheel() -> void:
 	# The cavalry counterpart to the infantry test directly above, same geometry.
-	# The same bearing, with the mark beyond the ground the swing covers.
-	var u := _unit(1, Vector2.ZERO, true)
+	# The same bearing, for a shallow line and a far mark.
+	var u := _unit(1, Vector2.ZERO, true, SHALLOW)
 	var b := _battle([u])
 	var dest: Vector2 = FACING_DOWN.rotated(deg_to_rad(60.0)) * FAR
 	b._apply_order_cmd({"units": [1], "x": dest.x, "y": dest.y, "target": -1})
 	assert_true(u.is_wheeling(), "cavalry gets the moving wheel for the identical bearing")
 
 
-# --- a mark inside the ground the swing covers ------------------------------------
+# --- a wheel that would leave the block farther from its mark ----------------------
 # A wheel carries the whole block round its inner front corner, so a block many ranks deep
-# sweeps far: wheeled toward a mark close behind or beside it, it ends past the mark, with
-# all that ground to ride back. Such a mark its riders reach by the turns they make where
-# they stand, the drills a foot block uses.
+# swings its centre far out: wheeled toward a mark behind or beside it, it ends farther from
+# the mark than it began, with all that ground to ride back. Such a mark its riders reach by
+# the turns they make where they stand, the drills a foot block uses.
 
 ## A block 160 wu wide and 480 deep, facing down, its centre at the origin: the hinge for a
 ## turn to its right (-x here) is the leading man of that flank file.
 const DEEP_HINGE := Vector2(-80, 240)
+## A line 1160 wu wide and two ranks (120 wu) deep, the same way round.
+const SHALLOW_HINGE := Vector2(-580, 60)
 
 
 func test_moving_wheel_end_centre_turns_the_centre_round_the_hinge() -> void:
@@ -506,75 +513,62 @@ func test_moving_wheel_end_centre_adds_the_ground_the_hinge_rides_on() -> void:
 func test_moving_wheel_with_no_swing_never_ends() -> void:
 	assert_false(Maneuver.moving_wheel_end_centre(Vector2.ZERO, FACING_DOWN, DEEP_HINGE, PI,
 			0.0, 0.0).is_finite(), "a zero rate never finishes the swing")
-	assert_false(Maneuver.moving_wheel_suits(Vector2.ZERO, FACING_DOWN, DEEP_HINGE, PI, 0.0, 0.0,
-			Vector2(0, -2000)), "so it never suits")
-	assert_false(Maneuver.moving_wheel_suits(Vector2.ZERO, Vector2.ZERO, DEEP_HINGE, PI, 0.0, 0.3,
-			Vector2(0, -2000)), "nor does a block with no facing")
+	assert_false(Maneuver.moving_wheel_suits(Vector2.ZERO, FACING_DOWN, SHALLOW_HINGE, PI * 0.25,
+			0.0, 0.0, Vector2(-3000, 3000)), "so it never suits")
+	assert_false(Maneuver.moving_wheel_suits(Vector2.ZERO, Vector2.ZERO, SHALLOW_HINGE, PI * 0.25,
+			0.0, 0.3, Vector2(-3000, 3000)), "nor does a block with no facing")
 
 
-func test_moving_wheel_does_not_suit_a_mark_inside_its_swing() -> void:
-	# A half-turn throws the centre 506 wu forward and sideways: a mark 200 wu behind
-	# lies inside that.
-	assert_false(Maneuver.moving_wheel_suits(Vector2.ZERO, FACING_DOWN, DEEP_HINGE, PI, 0.0, 0.3,
-			Vector2(0, -200)), "a mark 200 wu straight behind")
-	# A quarter turn carries it 358 wu: a mark 300 wu beside it is inside that too.
-	assert_false(Maneuver.moving_wheel_suits(Vector2.ZERO, FACING_DOWN, DEEP_HINGE, PI * 0.5, 0.0,
-			0.3, Vector2(-300, 0)), "a mark 300 wu beside it")
+func test_a_half_turn_wheel_never_suits_a_standing_block() -> void:
+	# A half-turn about the front corner throws the centre forward by twice the corner's
+	# offset: the mark behind is farther for it however far off it lies.
+	for dist in [200.0, 2000.0, 20000.0]:
+		assert_false(Maneuver.moving_wheel_suits(Vector2.ZERO, FACING_DOWN, DEEP_HINGE, PI, 0.0,
+				0.3, Vector2(0, -dist)), "a mark %.0f wu straight behind" % dist)
 
 
-func test_moving_wheel_suits_a_mark_beyond_its_swing() -> void:
-	assert_true(Maneuver.moving_wheel_suits(Vector2.ZERO, FACING_DOWN, DEEP_HINGE, PI, 0.0, 0.3,
-			Vector2(0, -2000)), "a mark 2000 wu straight behind")
-	assert_true(Maneuver.moving_wheel_suits(Vector2.ZERO, FACING_DOWN, DEEP_HINGE, PI * 0.5, 0.0,
-			0.3, Vector2(-1500, 0)), "a mark 1500 wu beside it")
+func test_a_shallow_line_wheels_toward_a_far_oblique_mark_where_a_deep_block_does_not() -> void:
+	var dest := Vector2(-3000, 3000)
+	assert_true(Maneuver.moving_wheel_suits(Vector2.ZERO, FACING_DOWN, SHALLOW_HINGE, PI * 0.25,
+			0.0, 0.3, dest), "the line's centre swings round toward the mark")
+	assert_false(Maneuver.moving_wheel_suits(Vector2.ZERO, FACING_DOWN, DEEP_HINGE, PI * 0.25,
+			0.0, 0.3, dest), "the deep block's centre swings out away from it")
 
 
-func test_moving_wheel_counts_the_ground_the_hinge_rides_on_through_the_swing() -> void:
-	# Standing, the quarter wheel carries the block 358 wu, short of a mark 900 wu off. Riding
-	# on at 95 wu/s through a 6.3 s swing (a quarter turn at 0.25 rad/s), the hinge man
-	# carries it about 600 wu farther down the old heading, 930 wu in all: past the mark.
-	var dest := Vector2(-900, 0)
-	assert_true(Maneuver.moving_wheel_suits(Vector2.ZERO, FACING_DOWN, DEEP_HINGE, PI * 0.5,
-			0.0, 0.25, dest), "standing, the swing stops short of the mark")
-	assert_false(Maneuver.moving_wheel_suits(Vector2.ZERO, FACING_DOWN, DEEP_HINGE, PI * 0.5,
-			95.0, 0.25, dest), "riding on at pace, the same swing carries it past")
+func test_riding_on_through_the_swing_counts() -> void:
+	# Standing, the deep block's eighth-turn swings its centre out about 14 wu off the
+	# mark's bearing. Riding on at 34 wu/s through the 1.5 s swing carries it some 50 wu
+	# farther down its heading, which is half toward the mark: the wheel then gains ground.
+	var dest := Vector2(-3000, 3000)
+	assert_false(Maneuver.moving_wheel_suits(Vector2.ZERO, FACING_DOWN, DEEP_HINGE, PI * 0.25,
+			0.0, 0.537, dest), "standing, the swing loses ground")
+	assert_true(Maneuver.moving_wheel_suits(Vector2.ZERO, FACING_DOWN, DEEP_HINGE, PI * 0.25,
+			34.0, 0.537, dest), "riding on, it gains ground")
 
 
-## Half the distance the block's own half-turn swing carries its centre: a mark that close
-## lies inside the swing however the block is shaped.
-func _inside_half_turn(u: Unit) -> float:
-	var end := Maneuver.moving_wheel_end_centre(u.position, u.facing, u._wheel_pivot_point(1), PI,
-			u._current_speed, u._moving_wheel_rate(u._wheel_pivot_point(1)))
-	return u.position.distance_to(end) * 0.5
-
-
-func test_cavalry_ordered_inside_its_swing_straight_behind_turns_about() -> void:
+func test_cavalry_block_ordered_close_behind_turns_about() -> void:
 	var u := _unit(1, Vector2.ZERO, true)
 	var b := _battle([u])
-	var dist := _inside_half_turn(u)
-	assert_gt(dist, Maneuver.SIDESTEP_MAX_DISTANCE, "far enough not to be a back-step")
-	var dest: Vector2 = -FACING_DOWN * dist
+	var dest: Vector2 = -FACING_DOWN * 200.0
 	b._apply_order_cmd({"units": [1], "x": dest.x, "y": dest.y, "target": -1})
-	assert_false(u.is_wheeling(), "no wheel: it would carry the block past the mark")
+	assert_false(u.is_wheeling(), "no wheel: it would carry the block forward, away from the mark")
 	assert_true(u.is_order_turning(), "the riders about-face where they stand")
 	assert_eq(u.current_order.children[0].type, Order.Type.ABOUT_FACE)
 
 
-func test_cavalry_ordered_inside_its_swing_rear_oblique_takes_the_wheel_turn_composite() -> void:
+func test_cavalry_block_ordered_close_rear_oblique_takes_the_wheel_turn_composite() -> void:
 	var u := _unit(1, Vector2.ZERO, true)
 	var b := _battle([u])
-	var dest: Vector2 = FACING_DOWN.rotated(deg_to_rad(140.0)) * _inside_half_turn(u)
+	var dest: Vector2 = FACING_DOWN.rotated(deg_to_rad(140.0)) * 200.0
 	b._apply_order_cmd({"units": [1], "x": dest.x, "y": dest.y, "target": -1})
 	assert_true(u.is_order_turning(), "about-face first, as a foot block does")
 	assert_eq(u.current_order.children.size(), 3, "about-face, standing wheel, march")
 	assert_false(u.current_order.children[1].is_moving_wheel)
 
 
-func test_cavalry_ordered_inside_its_swing_beside_it_quarter_turns() -> void:
+func test_cavalry_block_ordered_close_beside_quarter_turns() -> void:
 	var u := _unit(1, Vector2.ZERO, true)
 	var b := _battle([u])
-	var dest := Vector2(_inside_half_turn(u), 0)
-	assert_gt(dest.x, Maneuver.SIDESTEP_MAX_DISTANCE, "far enough not to be a side-step")
-	b._apply_order_cmd({"units": [1], "x": dest.x, "y": dest.y, "target": -1})
-	assert_false(u.is_wheeling(), "no wheel: it would carry the block past the mark")
+	b._apply_order_cmd({"units": [1], "x": 300.0, "y": 0.0, "target": -1})
+	assert_false(u.is_wheeling(), "no wheel: it would swing the block out past the mark")
 	assert_true(u.is_order_turning(), "the riders quarter-turn toward the mark where they stand")

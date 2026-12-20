@@ -9594,11 +9594,12 @@ func begin_moving_wheel(order: Order, dir: int, turn_angle: float) -> bool:
 	return true
 
 
-## Whether a moving wheel toward `dest` suits this block as it stands now: whether `dest`
-## lies beyond the ground the swing round its inner front corner carries it over, at the rate
-## and hinge pace _advance_moving_wheel would ride it (UnitManeuver.moving_wheel_suits). A block many ranks deep wheeled toward a mark close
-## behind or beside it would sweep past the mark, so it turns where it stands instead. Read
-## from the block's live shape and pace.
+## Whether a moving wheel toward `dest` suits this block as it stands now: whether the swing
+## round its inner front corner, at the rate and hinge pace _advance_moving_wheel would ride
+## it, leaves the block nearer `dest` with `dest` still ahead (UnitManeuver.moving_wheel_suits).
+## A block many ranks deep wheeled toward a mark behind or beside it would swing out farther
+## from the mark, so it turns where it stands instead. Read from the block's live shape and
+## pace.
 func moving_wheel_suits(dest: Vector2) -> bool:
 	var move_vec: Vector2 = dest - position
 	var angle: float = UnitManeuver.moving_wheel_turn_angle(facing, move_vec)
