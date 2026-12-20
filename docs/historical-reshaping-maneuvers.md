@@ -285,6 +285,7 @@ The men do not open out for it first, as they do for the doublings above.
 Each man is dealt his file and rank once, as the order is given.
 This is for drilled foot, which keeps its files.
 Cavalry and undisciplined foot are dealt by ranks, and their men may still be sent past each other.
+So may the men of a block of more than 500, where setting the deal right would stop the game.
 The deal sends no two men opposite ways past each other (`UncrossedDeal`):
 the way from one man's place to another's never points against the way from where the one stands to where the other does, by more than a right angle.
 So of two men side by side neither is sent to the other's far side, and of two in file neither is sent past the other.

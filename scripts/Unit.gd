@@ -9078,7 +9078,7 @@ func formation_slots(count: int, apply_relief_corridor: bool = true,
 ##
 ## The two together still split an old file front from rear between two new ones, whose men then
 ## meet. UncrossedDeal exchanges such places, here and once, until no two men are sent past
-## each other.
+## each other, in a block of up to UncrossedDeal.MOST_MEN.
 ##
 ## Falls back to the index-order fill (UnitFormation.file_ids_in_index_order) when there are
 ## no live bodies to deal against -- a fresh spawn or a tier promotion builds the bodies FROM

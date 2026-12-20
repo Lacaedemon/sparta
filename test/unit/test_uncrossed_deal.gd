@@ -105,6 +105,22 @@ func test_a_man_who_has_changed_in_this_pass_is_looked_at_again() -> void:
 	assert_eq(_places(dealt[0], dealt[1]), _every_pair(here, files, ranks), "the same deal")
 
 
+## Looking at every pair of a corps would stop the game for seconds, so a block over the limit keeps
+## the deal it came with, and its men are not taken to have a clear way.
+func test_a_block_over_the_limit_keeps_the_deal_it_came_with() -> void:
+	for spec in [[UncrossedDeal.MOST_MEN, true], [UncrossedDeal.MOST_MEN + 1, false], [8000, false]]:
+		var here: PackedVector2Array = _standing(spec[0], 20)
+		var files: PackedInt32Array = UnitFormation.deal_file_ids_by_lateral_order(here,
+				UnitFormation.file_capacities(spec[0], 33))
+		var ranks: PackedInt32Array = UnitFormation.deal_ranks_by_depth(here, files)
+		var dealt: Array[PackedInt32Array] = UncrossedDeal.of(here, files, ranks, PITCH, PITCH)
+		assert_eq(dealt != [files, ranks], spec[1], "set right %s" % [spec])
+	var big: Unit = await _re_form(UncrossedDeal.MOST_MEN + 1, 21)
+	await get_tree().physics_frame
+	assert_true(big._reform_holding(), "precondition: it re-forms first")
+	assert_false(UncrossedDeal.walked(big), "and its men are not sent straight in")
+
+
 ## `count` Spearmen in normal order ordered from 10 files onto `files`, 40 ticks after the battle
 ## starts; the order is given when this returns.
 func _re_form(count: int, files: int) -> Unit:

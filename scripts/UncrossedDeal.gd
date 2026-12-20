@@ -10,16 +10,26 @@ class_name UncrossedDeal
 ## No source we hold says how the men of a re-form were told off to their places beyond the named
 ## doublings, so this is the sim's reading.
 
+## The largest block whose deal is set right. Every pair of men is looked at, so the time goes by the
+## square of their number: about 2 ms for 150 men, 6 to 22 ms for 500, half a second for 2,000 and
+## two to seven seconds for 8,000, with the game stopped meanwhile. Only a battle set up with corps of
+## thousands has blocks over this, and theirs have bodies only with an enemy near or none on the field.
+## Their men keep the lateral deal and go round each other as they can, and two who block each other
+## may still change places.
+const MOST_MEN: int = 500
+
 
 ## The places `files` and `ranks` deal the men standing at `here` (the block's own frame), exchanged
 ## between any two men whose places lie the other way about from where the two stand, until there are
 ## none. Each exchange brings the two nearer their places taken together (the squares of the
 ## distances), so it ends. Every pair is looked at in turn, pass after pass. After the first pass a
 ## pair is looked at again only if one of its two men has changed places since, which deals the same
-## places in well under a frame of the game. Returns [files, ranks].
+## places sooner. A block of more than `most` men keeps the deal it came with. Returns [files, ranks].
 static func of(here: PackedVector2Array, files: PackedInt32Array, ranks: PackedInt32Array,
-		file_pitch: float, rank_pitch: float) -> Array[PackedInt32Array]:
+		file_pitch: float, rank_pitch: float, most: int = MOST_MEN) -> Array[PackedInt32Array]:
 	var n: int = here.size()
+	if n > most:
+		return [files, ranks]
 	var place := PackedVector2Array()
 	for i in range(n):
 		place.append(Vector2(files[i] * file_pitch, ranks[i] * rank_pitch))
@@ -72,5 +82,6 @@ static func of(here: PackedVector2Array, files: PackedInt32Array, ranks: PackedI
 ## Whether the men of `unit` are walking to the places such a deal gave them: the hold of an order
 ## re-forms it on other files.
 static func walked(unit: Unit) -> bool:
-	return unit._reform_holding() and unit._effective_file_major_reform() and not unit.in_square() \
+	return unit.soldiers <= MOST_MEN and unit._reform_holding() \
+			and unit._effective_file_major_reform() and not unit.in_square() \
 			and unit.active_leaf().reform_settle_eps == Unit.REFORM_SETTLE_EPS_RESHAPE
