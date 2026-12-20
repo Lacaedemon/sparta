@@ -65,19 +65,10 @@ static func settle(c: Crowd, delta: float) -> void:
 		it += 1
 		var heat := PackedByteArray()
 		heat.resize(n)
-		var count: int = pairs.size() / 2
 		PushBackTouch._touch_sq(c, pairs, touch_sq)
 		# Alternate passes walk the pairs back to front, so a push carried along a file settles in
 		# a pass each way rather than one man per pass.
-		for m in range(count):
-			var q: int = m if it % 2 == 0 else count - 1 - m
-			var i: int = pairs[2 * q]
-			var j: int = pairs[2 * q + 1]
-			if hot[i] == 0 and hot[j] == 0:
-				continue
-			checked += 1
-			if c.pos[i].distance_squared_to(c.pos[j]) < touch_sq[q]:   # the cheap test before the call
-				PushBackPart._part(c, i, j, delta, left, heat)
+		checked += PushBackPart._part(c, pairs, touch_sq, hot, it % 2 == 1, delta, left, heat)
 		if it == 0:   # and the men stopping short and giving way moved before this pass
 			for i in range(n):
 				if c.pos[i] != grid.points[i]:

@@ -42,14 +42,18 @@ static func _give_way(c: Crowd, pairs: PackedInt32Array, cut: PackedByteArray,
 			meets.append(ahead[m])
 	var stepped := PackedByteArray()   # a man sidesteps once a tick, for the first man he meets
 	stepped.resize(n)
+	var met: int = pairs.size()
+	var team: PackedInt32Array = c.team
+	var down: PackedByteArray = c.down
+	var stops: PackedByteArray = c.stops
 	for k in range(0, meets.size(), 2):
 		var i: int = meets[k]
 		var j: int = meets[k + 1]
-		var stopped: bool = k < pairs.size() and (cut[k] == 1 or cut[k + 1] == 1)
+		var stopped: bool = k < met and (cut[k] == 1 or cut[k + 1] == 1)
 		if not stopped and want[i].dot(want[j]) >= 0.0:
 			continue   # neither stopped short of the other, nor in his lane (_in_lane)
-		if stepped[i] == 1 or stepped[j] == 1 or c.team[i] != c.team[j] \
-				or c.down[i] == 1 or c.down[j] == 1 or c.stops[i] == 0 or c.stops[j] == 0:
+		if stepped[i] == 1 or stepped[j] == 1 or team[i] != team[j] \
+				or down[i] == 1 or down[j] == 1 or stops[i] == 0 or stops[j] == 0:
 			continue
 		# Either man stopped short of the other, and no man who stopped still gets on.
 		var blocked: bool = stopped \
