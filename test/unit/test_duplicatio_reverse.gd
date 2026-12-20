@@ -3,7 +3,8 @@ extends GutTest
 ## explicatio dealt halves its front by sending the men who went up the intervals back to the
 ## stations they left (Asclepiodotus 10.20, Aelian 29.3). The front rank holds its line, the men
 ## of each interval fall back down it and step in behind the man they will follow, and nobody
-## walks to a slot. A block with no explicatio to undo keeps the lateral deal.
+## walks to a slot. Men who have changed places since go back with the places they hold. A block with
+## no explicatio to undo keeps the lateral deal.
 
 const SPAWN := Vector2(500, 300)
 const SPEARMEN := 140
@@ -238,6 +239,54 @@ func test_the_duplicatio_undoes_the_explicatio() -> void:
 			"%s: the line is as long as it was" % what)
 		assert_true(u._sim_soldier_role.is_empty(), "%s: the roles are gone" % what)
 		await _free_battle()
+
+
+## The man at `file`, `rank` of `u`.
+func _man_at(u: Unit, file: int, rank: int) -> int:
+	for i in range(u.soldiers):
+		if u._sim_soldier_file[i] == file and u._sim_soldier_rank[i] == rank:
+			return i
+	return -1
+
+
+## On the march after an explicatio the leader of a column changes places with the man behind him.
+## The lead is the place's, so the man now at the head of the column has it, and the duplicatio still
+## undoes the explicatio: each of the two goes back with the place he holds.
+func test_men_who_changed_places_on_the_march_go_back_with_the_places_they_hold() -> void:
+	var u: Unit = await _stage()
+	_battle.enqueue_file_double([u.uid], 1, CENTRE, HALF_FILE)
+	assert_gte(await _settle(u), 0, "precondition: the explicatio ended")
+	var leader: int = u._sim_soldier_role.find(UnitFormation.SoldierRole.HEMILOCHITES)
+	var behind: int = _man_at(u, u._sim_soldier_file[leader], 1)
+	assert_gte(behind, 0, "precondition: a man follows him")
+	u.reform_before_move = false
+	_battle.enqueue_order([u.uid], u.position + Vector2(0, 150), -1)
+	for _t in range(DRILL_TICKS):
+		await get_tree().physics_frame
+		if u.has_move_target and u.state == Unit.State.MOVING:
+			break
+	assert_true(u.has_move_target, "precondition: on the march")
+	# Each finds the other between him and his place, body to body.
+	var apart: Vector2 = (u._sim_soldier_pos[leader] - u._sim_soldier_pos[behind]).normalized() \
+			* u.soldier_body_radius()
+	var mid: Vector2 = 0.5 * (u._sim_soldier_pos[leader] + u._sim_soldier_pos[behind])
+	u._sim_soldier_pos[leader] = mid - apart
+	u._sim_soldier_pos[behind] = mid + apart
+	NeighboursTrade.step(u, 1.0 / 60.0)
+	assert_eq([u._sim_soldier_rank[leader], u._sim_soldier_rank[behind]], [1, 0],
+			"precondition: they change places")
+	assert_eq([u._sim_soldier_role[leader], u._sim_soldier_role[behind]],
+			[UnitFormation.SoldierRole.NONE, UnitFormation.SoldierRole.HEMILOCHITES],
+			"and the lead of the column goes with the place")
+	for _t in range(DRILL_TICKS):
+		await get_tree().physics_frame
+		if u.current_order == null and u.state == Unit.State.IDLE:
+			break
+	assert_true(u.explicatio_undoable(), "the explicatio can be undone after the march")
+	_battle.enqueue_file_double([u.uid], -1, CENTRE, HALF_FILE)
+	assert_true(u._explicatio_reverse, "N undoes it")
+	assert_gte(await _settle(u), 0, "and the duplicatio ends")
+	assert_eq(UnitFormation.frontage(u), 9, "on the files it began with")
 
 
 ## Every man covers his file leader: his place's line across his front runs through where the

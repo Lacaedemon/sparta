@@ -1,7 +1,9 @@
 class_name DuplicatioDrill
 extends RefCounted
 ## The duplicatio as the explicatio in reverse: the men an explicatio sent up the intervals go back
-## to the stations they left (Asclepiodotus 10.20, Aelian 29.3; Unit._refresh_duplicatio_follow).
+## to the stations they left (Asclepiodotus 10.20, Aelian 29.3; Unit._refresh_duplicatio_follow). Two
+## men who have changed places since (NeighboursTrade) each go back with the place he holds now, to the
+## station of the man who was dealt it.
 
 
 ## The deal back of a block whose files an explicatio dealt onto 2 * `new_files` files, its

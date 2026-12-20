@@ -462,6 +462,8 @@ What the sim builds (`DuplicatioDrill`, `Unit._begin_duplicatio`):
 
 - **The ground the explicatio kept.**
   The men go back to their original stations (10.20), so the duplicatio undoes whichever ground the explicatio kept, and the order does not choose it.
+  Two men who have changed places on a march since the explicatio (`NeighboursTrade`) each go back with the place he holds now, to the station of the other.
+  That is the sim's inference too.
   The block records that ground when the explicatio is dealt.
   An explicatio that lengthened the line is undone by closing the files on the file that stands, so the line halves its length again.
   No source describes that reverse, so it is the sim's inference.

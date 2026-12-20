@@ -1295,6 +1295,7 @@ No source says how men sorted this out, so it is the game's own reading.
 **Undoing an explicatio.**
 Press <kbd>N</kbd> on a block whose files an explicatio dealt, and the duplicatio undoes it.
 As Asclepiodotus has it (Tactics 10.20), "the men who have changed their position" go back "to their original stations".
+Two men who have changed places on a march since then each go back with the place he holds now, so each stands at the end where the other began.
 The men of each interval fall back down it in column and step in behind the man they will follow once they are behind him.
 The half-file falls in behind its own file, or every second man goes back between the men he stood behind.
 The files then close on the file that stands while the front rank keeps its line.

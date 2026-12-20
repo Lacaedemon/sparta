@@ -13,14 +13,16 @@ class_name NeighboursTrade
 
 ## Let the men of `unit` who are on their way change places. A man changes only with a comrade he is
 ## up against: their bodies touch, or would within a step. The places are laid out afresh from what a
-## snapshot of the unit carries.
+## snapshot of the unit carries. What goes with the place changes hands too: the lead of a column an
+## explicatio dealt (Unit._sim_soldier_role). And each of the two is on his way again, the one who stood
+## in his place already included, for the reading of where the block stands (Unit._couple_transit).
 static func step(unit: Unit, delta: float) -> void:
 	var n: int = unit.soldiers
 	if unit.state == Unit.State.FIGHTING or unit.is_engaged() or unit.explicatio_drill_active() \
 			or unit._sim_soldier_pos.size() != n:
 		return
 	var by_file: bool = unit._effective_file_major_reform() and not unit.in_square()
-	var may: PackedByteArray = _on_his_way(unit, by_file)
+	var may: PackedByteArray = OnHisWay.of(unit, by_file)
 	if may.size() != n or may.count(1) < 2:
 		return
 	var places: PackedVector2Array = unit.formation_slots(n, true, false)   # deals new ones first
@@ -43,32 +45,30 @@ static func step(unit: Unit, delta: float) -> void:
 	if by_file:
 		unit._sim_soldier_file = agreed(unit._sim_soldier_file, pick)
 		unit._sim_soldier_rank = agreed(unit._sim_soldier_rank, pick)
+		if unit._sim_soldier_role.size() == n:
+			unit._sim_soldier_role = agreed(unit._sim_soldier_role, pick)
 		unit.note_file_assignment_changed()
 	elif unit.in_square():
 		unit._sim_soldier_square_slot = agreed(unit._sim_soldier_square_slot, pick)
 	else:
 		unit._sim_soldier_row_slot = agreed(unit._sim_soldier_row_slot, pick)
+	if unit.couple_transit_active(n):
+		for i in range(n):
+			if _is_agreed(pick, i):
+				unit._couple_transit[i] = 1
 
 
-## Who is on his way to his place (1): every man of a block that keeps its files (`by_file`) and
-## re-forms on others or marches. Of a square or a block that keeps its ranks, the men an about-face
-## on its ground sends round its flank: the others stand where they are to stay.
-static func _on_his_way(unit: Unit, by_file: bool) -> PackedByteArray:
-	var hold: bool = unit._reform_holding()
-	if not by_file:
-		return unit._sim_soldier_reflect_walker if hold else PackedByteArray()
-	var out := PackedByteArray()
-	out.resize(unit.soldiers)
-	out.fill(1 if (unit.has_move_target and unit.state == Unit.State.MOVING) or (hold \
-			and unit.active_leaf().reform_settle_eps == Unit.REFORM_SETTLE_EPS_RESHAPE) else 0)
-	return out
+## Whether man `i` and the man he picked picked each other.
+static func _is_agreed(pick: PackedInt32Array, i: int) -> bool:
+	return pick[i] >= 0 and pick[pick[i]] == i
 
 
-## `table`, an entry to a man, with the entries of every two men who picked each other exchanged.
-static func agreed(table: PackedInt32Array, pick: PackedInt32Array) -> PackedInt32Array:
-	var out: PackedInt32Array = table.duplicate()
-	for i in range(table.size()):
-		if pick[i] >= 0 and pick[pick[i]] == i:
+## `table`, a packed array with an entry to a man, with the entries of every two men who picked each
+## other exchanged.
+static func agreed(table: Variant, pick: PackedInt32Array) -> Variant:
+	var out: Variant = table.duplicate()
+	for i in range(pick.size()):
+		if _is_agreed(pick, i):
 			out[i] = table[pick[i]]
 	return out
 

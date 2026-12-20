@@ -609,7 +609,8 @@ var _anchor_hold_until_tick: int = -1
 # Per-body flags (aligned to _sim_soldier_pos) for the men a hold-ground re-square, or a change
 # of width (send_to_new_places), sent walking onto a new slot: SoldierBodies.couple leaves each
 # one out of its whole-regiment drift average until he arrives, so the walk is not read as the
-# block standing off its slots. Empty when nothing is in transit. See arm_couple_transit.
+# block standing off its slots. A man who changes places meanwhile is flagged again
+# (NeighboursTrade). Empty when nothing is in transit. See arm_couple_transit.
 var _couple_transit: PackedByteArray = PackedByteArray()
 # Tick past which _couple_transit lapses even if some man never arrived (a body jammed
 # against a friend or terrain), so no man stays out of the average for good. -1 means
@@ -6822,8 +6823,7 @@ func set_frontage(files: int, anchor_offset: float = 0.0,
 			and explicatio_undoable():
 		back = DuplicatioDrill.reverse_assignment(_sim_soldier_file, _sim_soldier_rank,
 				_sim_soldier_role, target_files, _explicatio_lane_split, _explicatio_inward)
-		# The men go back to the stations they left: the ground the explicatio kept, not the
-		# order's reading now.
+		# The stations they go back to are on the ground the explicatio kept, not the order's reading now.
 		if _explicatio_ground == UnitFormation.ExplicatioGround.SAME_GROUND:
 			sparser = sparser_formation_mode(formation_mode)
 	_bake_formation_mirror()
@@ -6915,8 +6915,9 @@ static func sparser_formation_mode(mode: int) -> int:
 
 
 ## Whether a duplicatio of this block can be dealt as the explicatio that dealt its files done in
-## reverse (DuplicatioDrill): every man still holds the file, rank and role an explicatio dealt
-## him (a re-deal of the files takes the roles away), and the block is a file-major line
+## reverse (DuplicatioDrill): the files, ranks and roles stand as an explicatio dealt them, whichever
+## man holds each since (NeighboursTrade; a re-deal of the files takes the roles away), and the block
+## is a file-major line
 ## standing square to its facing, not fighting, as for the explicatio (_can_deal_explicatio).
 ## A countermarch or about-face since the explicatio turns the block about and takes the roles
 ## away (reform_ranks), and while the mirror it arms stands over the files (_formation_mirror_x)
@@ -8556,8 +8557,9 @@ var _file_assignment_files: int = -1
 # epistates of the alternate-rank drill). The follow plan reads it: only the man with the role
 # leads his column (UnitFormation.explicatio_follow_plan). It belongs to the files the explicatio
 # dealt: SoldierMelee.reap trims it and hands a fallen leader's role to the man who closes up into
-# his place, and any re-deal of the files clears it (_ensure_file_assignment,
-# install_file_assignment, append_soldier_bodies). Empty when no explicatio dealt the files.
+# his place, two men who change places hand it over with the place (NeighboursTrade), and any re-deal
+# of the files clears it (_ensure_file_assignment, install_file_assignment, append_soldier_bodies).
+# Empty when no explicatio dealt the files.
 var _sim_soldier_role: PackedByteArray = PackedByteArray()
 # The explicatio drill under way (UnitFormation.ExplicatioDrill; NONE when none is): while it
 # runs, every man follows a man he can see (_refresh_explicatio_follow) until he has taken his
