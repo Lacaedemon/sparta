@@ -283,10 +283,14 @@ The order (`Battle.enqueue_file_double`, `Battle.enqueue_countermarch`) and the 
 A form-up that deals a block onto another number of files re-forms it where it stands, in whatever order of spacing it has, before it marches.
 The men do not open out for it first, as they do for the doublings above.
 Each man is dealt his file and rank once, as the order is given.
-The deal sends no two men past each other (`UncrossedDeal`):
-where one man stands to the right of another, or behind him, his place never lies the other way about.
+This is for drilled foot, which keeps its files.
+Cavalry and undisciplined foot are dealt by ranks, and their men may still be sent past each other.
+The deal sends no two men opposite ways past each other (`UncrossedDeal`):
+the way from one man's place to another's never points against the way from where the one stands to where the other does, by more than a right angle.
+So of two men side by side neither is sent to the other's far side, and of two in file neither is sent past the other.
+It rules out no more than that: two men's ways may still cross at a slant, and a man may still find a comrade in his way.
 Bodies do not pass through each other, and in normal order the gap between two men in their places is only one body wide.
-Men dealt places past each other would therefore meet and stand pressed against each other.
+Men dealt places opposite ways past each other would therefore meet and stand pressed against each other.
 Each man then walks straight to his place, and a man held up who cannot see his way round follows his file leader, as anywhere in the sim.
 At locked shields there is no gap between two men in their places at all, so a man who comes in after his neighbours can find his place shut.
 

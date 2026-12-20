@@ -1976,11 +1976,19 @@ pacing cost during this pivot.
 The ramp is continuous, so an ordinary line keeps near-full jog pace through the
 turn and a stock cavalry block pays the most.
 
-A unit sent no further than the ground it already stands on does not turn at all.
+A unit of drilled men sent forward, no further than the ground it already stands on, does not turn at all.
 It keeps its front and steps across to the new place as it faces, slantwise if need be.
 That is settled once, when the order comes, by where you send it.
 Nothing on the way changes it, neither a bend in its route nor a shove from its neighbours.
 A unit sent further turns to its march, and finishes the turn.
+Some units do not keep their front this way:
+
+- a levy, or any unit ordered to run, turns straight onto its path;
+- a unit still in a fight turns as it goes, or backs out facing its enemy when the place lies behind it, and takes up the rule only once it is clear;
+- a unit you give a front of its own with a right-drag turns to that front;
+- a unit set up to keep its places by its neighbours, as in a few of this site's clips, follows the man who guides it.
+
+A place well off to its side or its rear still brings the drilled turn for that way, however near it lies.
 No source we hold describes this, so it is the sim's own reading.
 
 A march is over once the unit has come as far as its men can.
