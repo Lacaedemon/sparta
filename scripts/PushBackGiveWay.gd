@@ -12,7 +12,7 @@ const Grid = preload("res://scripts/PushBackGrid.gd")
 ## short of the other (`cut`) and no man who stopped still gets on his way (_gets_on), however many
 ## he stopped short of: a man coming up on the back of a slower comrade, with another at his
 ## shoulder, only shortens his step. Or they are when coming down each other's lane (_in_lane).
-## Read among the pairs and each man with the comrade he found in his way (`ahead`, _ahead).
+## Read among the pairs and each man with the comrade he found in his way (`ahead`, _look_ahead).
 ## Then the man who must go round is a walker: of a man heading for the other (his own step `want`
 ## has some part toward him) and one not, the one heading for him steps aside, and a man standing
 ## at his place (no step of his own, or within a step of it, PushBackDoubt._on_place) heads for

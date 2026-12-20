@@ -18,7 +18,7 @@ static func _stop_short(c: Crowd, pairs: PackedInt32Array, delta: float, grid: G
 	var standing: PackedByteArray = PushBackDoubt._standing(c, want, delta)   # on their own places
 	var cut := PackedByteArray()   # [k]: i stopped short of j; [k + 1]: j of i
 	cut.resize(pairs.size())
-	var ahead := PackedInt32Array()   # the comrade each man found in his way (_ahead), or -1
+	var ahead := PackedInt32Array()   # the comrade each man found in his way (_look_ahead), or -1
 	ahead.resize(c.pos.size())
 	var beside := PackedInt32Array()   # the comrade each man found coming beside his way, or -1
 	beside.resize(c.pos.size())
