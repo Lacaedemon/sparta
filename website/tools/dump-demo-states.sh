@@ -337,6 +337,17 @@ else
   for pid in "${pids[@]}"; do
     wait "$pid" || failed=1
   done
+  # A claim that cannot be written at all looks like another worker's, so check each row was run.
+  unrun=0
+  for i in "${!DEMOS[@]}"; do
+    if [ "$failed" -eq 0 ] && [ ! -e "$QUEUE/$i.log" ]; then
+      echo "::error::row $i of the catalog was never dumped: ${DEMOS[$i]}" >&2
+      unrun=1
+    fi
+  done
+  if [ "$unrun" -ne 0 ]; then
+    exit 1
+  fi
   if [ "$failed" -ne 0 ]; then
     echo "::error::a clip's dump failed; see its output above" >&2
     exit 1

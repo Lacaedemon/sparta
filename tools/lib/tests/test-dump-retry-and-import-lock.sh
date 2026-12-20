@@ -900,6 +900,18 @@ for jobs in 1 3; do
   STUB_BAD=b jobs_dump "$jobs" "bad-$jobs" >"$TMP/bad-$jobs.log" 2>&1 || rc=$?
   assert_eq "a clip that fails fails the run, $jobs at once" yes "$([ "$rc" -ne 0 ] && echo yes || echo no)"
 done
+# A queue that takes no files (a fake mktemp names a directory that is not there) claims no row for
+# anyone, so nothing is dumped: that must not read as done.
+mkdir -p "$TMP/noqueue"
+cat > "$TMP/noqueue/mktemp" <<EOF
+#!/usr/bin/env bash
+echo "$TMP/missing/queue"
+EOF
+chmod +x "$TMP/noqueue/mktemp"
+rc=0
+PATH="$TMP/noqueue:$PATH" jobs_dump 3 unclaimed >"$TMP/unclaimed.log" 2>&1 || rc=$?
+assert_eq "rows no worker could claim fail the run" 1 "$rc"
+assert_eq "and each is named" 5 "$(grep -c "was never dumped" "$TMP/unclaimed.log" || true)"
 rc=0
 jobs_dump 0 jobs-0 >/dev/null 2>&1 || rc=$?
 assert_eq "no jobs at all is refused" 2 "$rc"
