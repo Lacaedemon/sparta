@@ -96,19 +96,18 @@ func test_the_walkers_go_out_level_and_come_back_in() -> void:
 
 
 ## Two walkers of a 4-file block's front rank, the outer come in as far as his own place and the inner
-## come up behind him. The inner picks the outer, who stands in his way; the outer, on his own place,
-## has nobody in his way and picks nobody, so neither changes. With the inner still on his way down
-## the side, or with a man inside who never walked, nobody changes either (NeighboursTrade).
+## come up behind him: each picks the other, so the outer goes on in. With the inner still on his way
+## down the side, or with a man inside who never walked, nobody changes (NeighboursTrade).
 func test_the_first_man_round_goes_furthest_in() -> void:
 	var places := PackedVector2Array([Vector2(4.5, 27), Vector2(13.5, 27)])
 	var files := PackedInt32Array([2, 3])
 	var ranks := PackedInt32Array([0, 0])
 	var both := PackedByteArray([1, 1])
 	var behind := PackedVector2Array([Vector2(22.5, 27), Vector2(13.5, 27)])
-	assert_eq(NeighboursTrade.picks(behind, places, files, ranks, 9.5, both), PackedInt32Array([1, -1]),
-			"the man behind picks the first man round, who stands on his place and picks nobody")
-	assert_eq(NeighboursTrade.agreed(files, PackedInt32Array([1, -1])), PackedInt32Array([2, 3]),
-			"so nobody changes")
+	assert_eq(NeighboursTrade.picks(behind, places, files, ranks, 9.5, both), PackedInt32Array([1, 0]),
+			"the first man round and the man behind him pick each other")
+	assert_eq(NeighboursTrade.agreed(files, PackedInt32Array([1, 0])), PackedInt32Array([3, 2]),
+			"so the first takes the inner place")
 	var down_the_side := PackedVector2Array([Vector2(22.5, -10), Vector2(13.5, 27)])
 	assert_eq(NeighboursTrade.picks(down_the_side, places, files, ranks, 9.5, both),
 			PackedInt32Array([-1, -1]), "nobody changes with a man still on his way round")
