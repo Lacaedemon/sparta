@@ -540,6 +540,22 @@ func test_two_blows_along_the_edge_do_not_throw_a_man_off_his_ground() -> void:
 	assert_lte(man.vel.x, ACCEL * DELTA + 1e-3, "off his ground no faster than he can stop")
 
 
+## A man standing on the edge of his ground, ridden into from behind by a comrade on a horse who
+## does not stop short (a rider riding at a runner), is carried off it no faster than a foe's blow
+## would carry him: no faster than he can pull up from within no room at all, braking with his legs
+## (STRENGTH / MASS * DELTA = 0.5 wu/s). A comrade's blow is a blow.
+func test_a_comrade_rides_a_man_off_his_ground_no_faster_than_he_can_stop() -> void:
+	var men: Array = _strike_toward_edge(TOUCH)
+	men[0].stops = false
+	men[1].team = 0
+	men[1].group = 0
+	var c := _tick(men, [], Rect2(-100.0, -100.0, 100.0 + TOUCH, 200.0))
+	assert_eq(c.stops[0], 0, "precondition: the rider does not stop short of him")
+	assert_gt(men[1].vel.x, 0.0, "precondition: the rider carries him on")
+	assert_lte(men[1].vel.x, STRENGTH / MASS * DELTA + 1e-4,
+			"his comrade carries him off his ground no faster than he can stop")
+
+
 ## The work census counts each look at a pair. Two foes standing just touching (one pair): parting
 ## looks at it once and stops, as nothing overlaps; the velocity stage looks at it to find it
 ## touching, and once for the enemy collisions (no change, so no second pass); the comrades' pass
@@ -920,6 +936,23 @@ func _crowd_of(at: Array, to: Array) -> SoldierPushBack.Crowd:
 	return c
 
 
+## A man running from the enemy presses on into his comrades and steps aside for none
+## (PushBackGiveWay), so he holds no lane beside a comrade he passes either
+## (PushBackBeside._keep_beside): his step across the lane of a comrade walking the other way stands.
+func test_a_runner_passing_a_comrade_keeps_his_own_step() -> void:
+	var c := SoldierPushBack.Crowd.new()
+	c.add_group(TOUCH, [])
+	# The runner steps east and a little north; his comrade, 30 east and 12 north, walks west.
+	c.add(Vector2.ZERO, Vector2(10, 2), Vector2(600, 120), MASS, R, 1.0, 0, 0, false, false, false,
+			PACE, Vector2.ZERO, ACCEL, -1, true)
+	c.add(Vector2(30, 12), Vector2(20, 12), Vector2(-600, 0), MASS, R, 1.0, 0, 0, true, false)
+	var standing := PackedByteArray([0, 0])
+	assert_true(PushBackWedge._passing(c, 0, 1, c.step), "precondition: the two pass each other")
+	PushBackBeside._keep_beside(c, PackedInt32Array([0, 1]), c.step.duplicate(), standing)
+	assert_eq(c.pos[0], Vector2(10, 2), "the runner keeps his step across his comrade's lane")
+	assert_eq(c.vel[0], Vector2(600, 120), "and his speed")
+
+
 ## A man held up who cannot tell which way to get round: man 1, making for a place past man 2 who
 ## stands in his way, stopped short of him this tick and is left with no step toward his place.
 ## Man 0, at `leader_at`, is his file leader.
@@ -1218,6 +1251,28 @@ func test_each_man_knows_the_man_ahead_of_him_in_his_file() -> void:
 	c = PushBackUnits.gather([u] as Array[Unit])
 	assert_eq(c.leader[files], 0, "in the square, the man of the cell behind follows the man before him")
 	assert_eq(c.leader[0], -1, "and the front cell's man follows no one")
+
+
+## A unit that kept its files in the line and then formed square stands in the square's files: each
+## man's file (Crowd.file) is his file leader's, read off the same cells, not the line's files his
+## unit dealt before (Unit._sim_soldier_file, which the square leaves as it was).
+func test_in_the_square_a_mans_file_is_his_file_leaders() -> void:
+	var u := _gather_unit(24)
+	u.file_major_reform_mode = Unit.ReformMode.FILE_MAJOR
+	u.formation_slots(24, true, false)
+	u.set_formation(Unit.FORMATION_SQUARE)
+	u.formation_slots(24, true, false)
+	assert_true(u.in_square(), "setup: the unit stands in square")
+	assert_eq(u._sim_soldier_file.size(), 24, "setup: the line's files are still dealt")
+	var c := PushBackUnits.gather([u] as Array[Unit])
+	var led: int = 0
+	for m in range(c.pos.size()):
+		var l: int = c.leader[m]
+		if l < 0:
+			continue
+		led += 1
+		assert_eq(c.file[m], c.file[l], "man %d stands in his file leader's file" % m)
+	assert_gt(led, 0, "setup: some men have a file leader")
 
 
 # --- a place under another unit's man: in doubt, he follows his leader ------------------------
