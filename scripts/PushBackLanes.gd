@@ -44,6 +44,17 @@ static func _meeting(c: Crowd, i: int, j: int, want: PackedVector2Array) -> bool
 			and absf(apart.cross(want[j].normalized())) < t
 
 
+## Where man `i` of `c`, meeting comrade `j` (_meeting), comes to: along his own step, which ends at
+## `walked`, until the two touch, `j` taking his own step the while. No way along it when they touch
+## already (PushBackStopShort._stop_short).
+static func _up_to(c: Crowd, i: int, j: int, walked: PackedVector2Array) -> Vector2:
+	var apart: Vector2 = c.start[i] - c.start[j]
+	var mine: Vector2 = walked[i] - c.start[i]
+	var both: Vector2 = mine - (walked[j] - c.start[j])
+	return c.start[i] + mine * PushBackWedge._share_before(apart, both,
+			minf(PushBackTouch.touch(c, i, j), apart.length()))
+
+
 ## Whether man `y` of `c`, who would step aside for comrade `o`, keeps behind him instead: the two
 ## stand in one file of one unit (Crowd.file), and their places lie in the order the two men stand
 ## (y's place on his own side of o's, read along the line from him to o). A file keeps its order

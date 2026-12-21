@@ -1,7 +1,7 @@
 class_name PushBackCrowd
-extends PushBackGroups
+extends PushBackOut
 ## The men of every close-tier unit, as flat arrays: what resolve() works on, and what a test
-## builds by hand. Their units' shared rules are PushBackGroups.
+## builds by hand. Their units' shared rules are PushBackGroups; what it hands back, PushBackOut.
 ## Where each man stood when the tick began.
 var start := PackedVector2Array()
 ## Where his own step took him: resolved in place.
@@ -34,11 +34,6 @@ var down := PackedByteArray()
 var runs := PackedByteArray()
 ## His bracing (Unit.soldier_brace), against being felled.
 var brace := PackedFloat32Array()
-## Out: health he lost to blows this tick, whether a blow felled him, and the group of the last
-## enemy to strike him (-1 for none).
-var hurt := PackedFloat32Array()
-var fell := PackedByteArray()
-var struck_by := PackedInt32Array()
 ## The pace (wu/s) he steps out of a body he began the tick inside: his walking speed.
 var pace := PackedFloat32Array()
 ## His way (wu) from where he stood to his own place when he stepped (Unit._sim_to_place):
@@ -56,8 +51,6 @@ var file := PackedInt32Array()
 var leader := PackedInt32Array()
 ## Per man: the comrade he dresses on (Unit._sim_dresses_on, PushBackDress); -1 for nobody.
 var dresses := PackedInt32Array()
-## Out, per man: the velocity that comrade came on at him, ZERO for none (PushBackDress._feel).
-var felt := PackedVector2Array()
 ## Per man: where contact may move him (_lay_fence), his ground grown to take in where he began
 ## the tick and where his own moves left him, so contact never carries him further off it than
 ## he went himself. No area for no bound.
@@ -65,10 +58,6 @@ var fence: Array[Rect2] = []
 var bounds := Rect2()
 ## The largest of `radius`.
 var max_radius: float = 0.0
-## Out: the force pressed on each man this tick.
-var compression := PackedFloat32Array()
-## Out, by twos: man [2k] felt comrade [2k + 1] against him this tick (PushBackFelt).
-var felt_by := PackedInt32Array()
 
 ## Add one man; returns his index.
 func add(p_start: Vector2, p_pos: Vector2, p_vel: Vector2, p_mass: float, p_radius: float,

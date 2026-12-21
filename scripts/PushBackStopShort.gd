@@ -15,7 +15,6 @@ const Grid = preload("res://scripts/PushBackGrid.gd")
 static func _stop_short(c: Crowd, pairs: PackedInt32Array, delta: float, grid: Grid,
 		look: float, longest: float) -> void:
 	var want: PackedVector2Array = c.step.duplicate()   # each man's own step, before any stop
-
 	var standing: PackedByteArray = PushBackDoubt._standing(c, want, delta)   # on their own places
 	var cut := PackedByteArray()   # [k]: i stopped short of j; [k + 1]: j of i
 	cut.resize(pairs.size())
@@ -48,7 +47,7 @@ static func _stop_short(c: Crowd, pairs: PackedInt32Array, delta: float, grid: G
 				# Two men coming at each other get by through the rule of the road (_give_way), not by
 				# sliding along each other: a man stopped short of one goes on until the two touch.
 				if standing[i] == 0 and standing[j] == 0 and PushBackLanes._meeting(c, i, j, want):
-					c.pos[i] = _up_to(c, i, j, walked)
+					c.pos[i] = PushBackLanes._up_to(c, i, j, walked)
 		# Whether a man stops short of a comrade hangs, of all that changes in these rounds, on
 		# where he himself stands. A man who stopped for nobody this round has not moved since each
 		# of his halts said no, and would be told no again: only the others are walked again.
@@ -71,16 +70,6 @@ static func _stop_short(c: Crowd, pairs: PackedInt32Array, delta: float, grid: G
 	PushBackFollow._follow(c, pairs, cut, delta, doubt)
 	for i in range(c.pos.size()):
 		c.step[i] = c.pos[i] - c.start[i]
-
-
-## Where man `i` of `c`, meeting comrade `j`, comes to: along his own step, which ends at `walked`,
-## until the two touch, `j` taking his own step the while. No way along it when they touch already.
-static func _up_to(c: Crowd, i: int, j: int, walked: PackedVector2Array) -> Vector2:
-	var apart: Vector2 = c.start[i] - c.start[j]
-	var mine: Vector2 = walked[i] - c.start[i]
-	var both: Vector2 = mine - (walked[j] - c.start[j])
-	return c.start[i] + mine * PushBackWedge._share_before(apart, both,
-			minf(PushBackTouch.touch(c, i, j), apart.length()))
 
 
 ## Man `i` stops short of comrade `j`: he ends his step no nearer to where `j` stood when the tick

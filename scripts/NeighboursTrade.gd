@@ -30,15 +30,9 @@ static func step(unit: Unit, _delta: float) -> void:
 	if may.size() != n or may.count(1) < 2:
 		return
 	var places: PackedVector2Array = unit.formation_slots(n, true, false)   # deals new ones first
-	var files: PackedInt32Array = unit._sim_soldier_file
-	var ranks: PackedInt32Array = unit._sim_soldier_rank
-	if not by_file:
-		var wide: int = unit.formation_files(n)
-		files = PackedInt32Array()
-		ranks = PackedInt32Array()
-		for cell in (unit._sim_soldier_square_slot if unit.in_square() else unit._sim_soldier_row_slot):
-			files.append(cell % wide)
-			ranks.append(cell / wide)
+	var cells: Array = NeighboursCells.of(unit, n, by_file)
+	var files: PackedInt32Array = cells[0]
+	var ranks: PackedInt32Array = cells[1]
 	var felt: Array = unit._sim_felt
 	if places.size() != n or files.size() != n or ranks.size() != n or felt.size() != n \
 			or DealUnderWay.waited_for(unit):
