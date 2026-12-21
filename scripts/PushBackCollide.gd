@@ -55,12 +55,13 @@ static func _collide(c: Crowd, i: int, j: int, left: PackedFloat32Array, before:
 	var cap: float = PushBackGround._carry_cap(c, pressed, way, delta)
 	together = signf(together) * minf(absf(together), maxf(own, cap))
 	# A running man struck by an enemy is hurt and may be felled, and carried no faster than a blow
-	# drives a man (PushBackStruck). Two who stop each other dead carry neither: nobody is struck.
-	# What his legs and the ground took (`held`) the striker no longer has either.
-	if met != 0.0 and c.runs[pressed] == 1 and c.runs[j if pressed == i else i] == 0:
+	# drives a man (PushBackStruck). He is struck whichever of the two is carried, or neither, as
+	# ManContact hurts each man of a pair by his own change in speed. What the legs and the ground
+	# took (`held`) the striker no longer has either.
+	if c.runs[i] != c.runs[j]:
+		var m: int = i if c.runs[i] == 1 else j
 		var held: float = (met - together) * (mi + mj)
-		PushBackStruck._struck(c, pressed, j if pressed == i else i, i, n, vi, vj, mi, mj, together,
-				held)
+		PushBackStruck._struck(c, m, i + j - m, i, n, vi, vj, mi, mj, together, held)
 		blow[q] = 1
 		return true
 	c.vel[i] += n * (together - vi)

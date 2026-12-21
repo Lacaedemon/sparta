@@ -242,6 +242,38 @@ func test_a_dead_stop_strikes_the_runner_alike_whichever_man_comes_first() -> vo
 	assert_eq(got[0], got[1], "the runner is struck alike whichever man comes first")
 
 
+## A runner and a foe of his mass, touching and running at each other: the foe at 0.9, 1 and 1.1
+## times the runner's speed, so that the runner drives him back, the two stop each other dead, or
+## the foe drives the runner back. In all three the runner is struck, and hurt by his own change in
+## speed, as ManContact hurts each man of a pair by his own; alike whichever man comes first.
+func test_a_runner_meeting_a_foe_is_struck_whichever_of_them_is_carried() -> void:
+	var v: float = 2.0 * SoldierCombat.COLLISION_DAMAGE_MIN_SPEED
+	for k in [0.9, 1.0, 1.1]:
+		var got: Array = []
+		for runner_first in [true, false]:
+			var c := SoldierPushBack.Crowd.new()
+			c.add_group(TOUCH, [])
+			c.add_group(TOUCH, [])
+			for slot in range(2):
+				if (slot == 0) == runner_first:   # the runner, running east from the origin
+					c.add(Vector2.ZERO, Vector2.ZERO, Vector2(v, 0), 1.0, R, 0.0, 0, 0, false,
+							false, false, INF, Vector2.ZERO, INF, -1, true, BRACED)
+				else:   # his foe, touching him from the east and coming west
+					c.add(Vector2(TOUCH, 0), Vector2(TOUCH, 0), Vector2(-k * v, 0), 1.0, R, 0.0, 1,
+							1, false, false)
+			var left := PackedFloat32Array([0.0, 0.0])
+			PushBackSpeeds._contact_speeds(c, PackedInt32Array([0, 1]), PackedFloat32Array(), left,
+					DELTA)
+			var m: int = 0 if runner_first else 1
+			var change: float = 0.5 * (v + k * v)   # equal masses: each meets their speed together
+			var hurt: float = SoldierCombat.collision_damage(Vector2(change, 0))
+			assert_gt(hurt, 0.0, "precondition: a change of %s hurts a man" % change)
+			assert_almost_eq(c.hurt[m], hurt, 1e-4, "foe at %s: the runner is hurt by his change" % k)
+			assert_eq(c.struck_by[m], 1, "foe at %s: struck by the foe's unit" % k)
+			got.append([c.hurt[m], c.struck_by[m], c.fell[m], c.vel[m]])
+		assert_eq(got[0], got[1], "foe at %s: alike whichever man comes first" % k)
+
+
 ## The blows are laid on the units: a felled man lies prone, each man loses the health his blows
 ## cost him, and a man they kill is reaped from his unit.
 func test_land_lays_the_blows_on_the_units() -> void:
