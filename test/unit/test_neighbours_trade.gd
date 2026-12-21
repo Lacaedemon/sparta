@@ -106,9 +106,6 @@ func test_a_man_changes_only_with_a_comrade_he_is_up_against() -> void:
 	u._sim_soldier_pos[a] = u._sim_soldier_pos[b] + away.normalized() * bodies
 	u.send_to_new_places(1.0)
 	u._couple_transit.fill(0)   # everyone has come in to his place
-	# As each of the two last stepped, his way to his place ran on through the other.
-	u._sim_to_place[a] = u._sim_soldier_pos[b] - u._sim_soldier_pos[a]
-	u._sim_to_place[b] = u._sim_soldier_pos[a] - u._sim_soldier_pos[b]
 	NeighboursTrade.step(u, TICK)
 	assert_eq([u._sim_soldier_file[a], u._sim_soldier_file[b]], [2, 3], "up against him: they change")
 	assert_eq([u._couple_transit[a], u._couple_transit[b]], [1, 1], "and each is on his way again")

@@ -18,21 +18,14 @@ static func straight_in(unit: Unit) -> bool:
 			and not unit._deal_dropped
 
 
-## Who is on his way to his place (1). Of a block that keeps its files (`by_file`): every man of one
-## that walks to places dealt it, and otherwise each man who was not on his place when he last
-## stepped, by his own reading: his way to it then (Unit._sim_to_place) was longer than a step at his
-## walking pace over `delta`, as PushBackDoubt._on_place reads a man on his place. Of a square or a
-## block that keeps its ranks, the men an about-face on its ground sends round its flank: the others
-## stand where they are to stay.
-static func of(unit: Unit, by_file: bool, delta: float) -> PackedByteArray:
+## Who is on his way to his place (1): every man of a block that keeps its files (`by_file`) and
+## walks to places dealt it or marches. Of a square or a block that keeps its ranks, the men an about-face
+## on its ground sends round its flank: the others stand where they are to stay.
+static func of(unit: Unit, by_file: bool) -> PackedByteArray:
 	if not by_file:
 		return unit._sim_soldier_reflect_walker if unit._reform_holding() else PackedByteArray()
 	var out := PackedByteArray()
 	out.resize(unit.soldiers)
-	if to_places_dealt(unit):
-		out.fill(1)
-		return out
-	var way: PackedVector2Array = unit._sim_to_place
-	for i in range(mini(unit.soldiers, way.size())):
-		out[i] = 1 if way[i].length() > unit.walk_speed * delta else 0
+	out.fill(1 if (unit.has_move_target and unit.state == Unit.State.MOVING) \
+			or to_places_dealt(unit) else 0)
 	return out

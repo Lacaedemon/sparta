@@ -272,9 +272,6 @@ func test_men_who_changed_places_on_the_march_go_back_with_the_places_they_hold(
 	var mid: Vector2 = 0.5 * (u._sim_soldier_pos[leader] + u._sim_soldier_pos[behind])
 	u._sim_soldier_pos[leader] = mid - apart
 	u._sim_soldier_pos[behind] = mid + apart
-	# As each last stepped, his way to his place ran on through the other.
-	u._sim_to_place[leader] = u._sim_soldier_pos[behind] - u._sim_soldier_pos[leader]
-	u._sim_to_place[behind] = u._sim_soldier_pos[leader] - u._sim_soldier_pos[behind]
 	NeighboursTrade.step(u, 1.0 / 60.0)
 	assert_eq([u._sim_soldier_rank[leader], u._sim_soldier_rank[behind]], [1, 0],
 			"precondition: they change places")

@@ -4,12 +4,13 @@ class_name NeighboursTrade
 ## standing between him and his place, as stuck as he is. Each man picks for himself, from where he,
 ## the comrades about him and their places stood last tick, the one he would change with, and nobody
 ## decides for another: only two men who picked each other change.
-## It is the one change of place after the deal. Each man answers for himself whether he may change:
-## not while a foe stands in his reach (he is fighting), nor while he follows his leader in a drill,
-## where he may have to pass a comrade on purpose (the countermarch, the duplicatio). A block never
-## re-formed makes none, on the march as well: its ranks are not dealt, so it keeps the places it was
-## drawn up in and its men follow the men they began behind. Nor does any while men wait for the
-## places of a deal (DealUnderWay). No source we hold says what men do here: it is the sim's reading.
+## It is the one change of place after the deal. A block standing still with no re-form on, at a
+## drill or fighting makes none: there a man may have to pass a comrade on purpose (the countermarch,
+## the duplicatio). The one exception is a countermarch ordered while men are still walking to places
+## they waited for (DealUnderWay): they go on changing places. A block never re-formed makes none
+## either, on the march as well: its ranks are not dealt, so it keeps the places it was drawn up in
+## and its men follow the men they began behind. No source we hold says what men do here: it is the
+## sim's reading.
 
 
 ## Let the men of `unit` who are on their way change places. A man changes only with a comrade he is
@@ -19,16 +20,12 @@ class_name NeighboursTrade
 ## in his place already included, for the reading of where the block stands (Unit._couple_transit).
 static func step(unit: Unit, delta: float) -> void:
 	var n: int = unit.soldiers
-	if unit._sim_soldier_pos.size() != n:
+	if unit.state == Unit.State.FIGHTING or unit.is_engaged() or unit.explicatio_drill_active() \
+			or unit._sim_soldier_pos.size() != n:
 		return
 	var by_file: bool = unit._effective_file_major_reform() and not unit.in_square()
-	var may: PackedByteArray = OnHisWay.of(unit, by_file, delta).duplicate()
-	if may.size() != n:
-		return
-	for i in range(n):
-		if _held(unit, i):
-			may[i] = 0
-	if may.count(1) < 2:
+	var may: PackedByteArray = OnHisWay.of(unit, by_file)
+	if may.size() != n or may.count(1) < 2:
 		return
 	var places: PackedVector2Array = unit.formation_slots(n, true, false)   # deals new ones first
 	var files: PackedInt32Array = unit._sim_soldier_file
@@ -61,15 +58,6 @@ static func step(unit: Unit, delta: float) -> void:
 		for i in range(n):
 			if _is_agreed(pick, i):
 				unit._couple_transit[i] = 1
-
-
-## Whether man `i` of `unit` is held to the place he has, by what he himself sees: a foe stood in his
-## reach as the tick began (ManContact.mark, Unit._sim_in_reach), or he follows his leader in a drill
-## and has yet to take his place in it (Unit._explicatio_following).
-static func _held(unit: Unit, i: int) -> bool:
-	var reach: PackedByteArray = unit._sim_in_reach
-	var follows: PackedByteArray = unit._explicatio_following
-	return (i < reach.size() and reach[i] != 0) or (i < follows.size() and follows[i] == 1)
 
 
 ## Whether man `i` and the man he picked picked each other.
