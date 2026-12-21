@@ -187,6 +187,54 @@ verified before the next phase builds on it.
      A block none of whose men has reached his place keeps its order.
      No source held here says when such a march is over, so the rule is the sim's own reading.
 
+   - **Marching past standing friends.**
+     Solid bodies mean a block cannot cross ground a standing
+     friendly block holds, so its route goes round it (`MarchRoundFriends`, `FriendsGround`), as `PathField` takes it round a hill.
+     `RouteRoundBoxes` finds the shortest way past every standing friend's box and the closed ground together,
+     with Godot's `AStar2D` over the turns about those that lie across it.
+     `PathField`'s own search is not used for this: it works on a grid of 64 wu cells and on boxes squared to the field.
+     The block's position and route stand for its guide, who reads where the friends' men stood at the last tick.
+     Every block's ground is taken once, when the bodies have come to rest (`FriendsGround.take`),
+     so a wheel or a death later in the tick does not show one guide other ground than the next.
+     He keeps the way he found (`KeptWay`, on `Unit._kept_way`): the points still ahead,
+     and what he saw when he looked: the mark, the room his block needs, and the friends whose ground he looked at
+     (those his search went round or weighed, `RouteRoundBoxes.rounded`, and any his mark lies on).
+     While that is unchanged and the way stays open he keeps to it, since what is left of a shortest way is the shortest still
+     while those friends stand where they stood: a friend off the way does not shorten it by marching off,
+     and one who halts across it closes it.
+     A friend who shuffles aside does not draw him off one side onto the other.
+     With no way open he looks each tick, since one may open as he moves.
+     With no friend standing he keeps no way, so one who halts again is looked at afresh.
+     A friend stands unless it went on faster than a man at rest in the last tick (`Unit._approach_velocity`, `SoldierBodies.REST_SPEED`):
+     that is the pace its guide is set to walk, not where its men get, so friends told to march off stand until they step off,
+     and one held by rock or other blocks with its order in hand reads as on the march.
+     That bound is the sim's own reading.
+     The guide's travel reads nothing while a block wheels, is pressed in contact,
+     routs or strikes, so such a block reads as standing.
+     A block sent to relieve, reinforce or support a friend is not led round any friend, as before this rule:
+     its guide reads only his own order (`FriendsGround._sent_to_a_friend`).
+     Leading such a block round no friend is the sim's own reading.
+     Every other guide reads only where the friends' men stood, so a host on the march goes round a reserve that stands in its way,
+     halted or told to come up but not yet stepped off, and not one on its way up.
+     Once past them the block's front is settled for the mark again (`Unit._settle_front_for`):
+     it goes as it faces to a mark on the ground it covers, since turning there would sweep its flank over the friends beside it.
+     A mark in among the friends' men, or one no way is open to, is pulled back to where the block comes up on them,
+     and the order ends there.
+     The way is still the shortest to the mark itself, since the point he will halt at moves as he goes.
+     Where another leg is queued the block halts short of them by the room it needs to wheel,
+     comes to a stand, and then sets off on that leg.
+     A block that holds its front on the way (a form-up, a side-step, a back-step) needs the room
+     its grid sweeps along each leg (`Unit.terrain_clearance`), not that of its front.
+     A leader does not give the order again because the unit stands short of the point:
+     `Unit.march_ended_at` and `Unit.march_seen` keep where the march ended
+     and which of the friends whose ground its guide looked at then stood (`FriendsGround.seen`),
+     with no way open only those it halted short of or its mark lay on.
+     He gives it again once the unit has been moved from there or one of those friends no longer stands (`FriendsGround.still_stand`),
+     whatever orders the unit has had since.
+     When some of a block's men are held up all the same, `couple` keeps its centre back
+     while the free men still carry the whole ordered march, so they settle ahead of their places.
+     Not covered: a block whose men keep on each other (`Unit.relational_keeping`, off by default), whose guide walks his own route.
+
    - **Enemy collision -- deferred to #201, still blocked (see #296; #783 is fixed).** The next slice
      (move the not-both-engaged enemy separation + the spear-vs-cavalry hard block to the
      soldier level) hit a wall: the regiment's `_move_to` advances the charge (~170 u/s)
