@@ -26,14 +26,17 @@ static func _way(c: Crowd, i: int, want: PackedVector2Array) -> Vector2:
 ## to his right ("keep right": a convention of the game, not a drill rule from the sources;
 ## hoplite lines drifting right, Thucydides 5.71, are battle, not drill, and do not source it). He
 ## takes the whole sidestep or none: a side where it would bring him nearer than touching to any
-## other man, or into rock, is given up, for the other side only when he stands square, and with
-## no side open he holds. Returns whether he moved.
+## other man, or into rock, is given up, for the other side only when he stands square and `o` is
+## not coming at him (o's own step has no part toward him): a man coming at him keeps to his own
+## right as well, so the other side would meet him. With no side open he holds. Everything he reads
+## is as the men stood and stepped when the pass began. Returns the sidestep, from where he began
+## the tick; zero when he holds.
 static func _sidestep(c: Crowd, grid: Grid, look: float, y: int, o: int,
-		want: PackedVector2Array, delta: float) -> bool:
+		want: PackedVector2Array, delta: float) -> Vector2:
 	var apart: Vector2 = c.start[o] - c.start[y]
 	var d: float = apart.length()
 	if d <= SoldierPushBack.COINCIDENT:
-		return false
+		return Vector2.ZERO
 	var side: Vector2 = Vector2(-apart.y, apart.x) / d   # his right, facing `o`, in the y-down frame
 	var lean: float = 0.0
 	if want[o] != Vector2.ZERO:
@@ -45,7 +48,8 @@ static func _sidestep(c: Crowd, grid: Grid, look: float, y: int, o: int,
 	var way: Vector2 = _way(c, y, want)
 	if lean == 0.0:
 		lean = side.dot(way)   # o standing, or y square on o's line: the side his own way leans to
-	var square: bool = lean == 0.0   # square on the line: either side will do
+	# Square on the line, either side will do, unless o comes at him keeping to his own right.
+	var either: bool = lean == 0.0 and want[o].dot(-apart) <= 0.0
 	if lean < 0.0:
 		side = -side
 	if side.dot(way) < 0.0:
@@ -53,14 +57,12 @@ static func _sidestep(c: Crowd, grid: Grid, look: float, y: int, o: int,
 	var length: float = want[y].length()
 	var far: float = c.pace[y] * delta if is_finite(c.pace[y]) else length
 	if far <= 0.0:
-		return false
-	for attempt in range(2 if square else 1):
+		return Vector2.ZERO
+	for attempt in range(2 if either else 1):
 		var s: Vector2 = side if attempt == 0 else -side
 		if _side_open(c, grid, look, y, o, s * far):
-			c.pos[y] = c.start[y] + s * far
-			c.vel[y] = Vector2.ZERO
-			return true
-	return false
+			return s * far
+	return Vector2.ZERO
 
 
 ## Whether man `y` of `c` can take the whole sidestep `s` from where he began the tick: it brings
