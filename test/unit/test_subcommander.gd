@@ -230,6 +230,19 @@ func test_the_flank_cover_spot_is_on_the_field_or_nobody_is_sent() -> void:
 			"with its end man's body over the edge it is not")
 
 
+## The leader's order to a spot on rock is pulled back toward where the unit stands, maybe onto a friend.
+func test_the_flank_cover_spot_is_clear_of_rock_or_nobody_is_sent() -> void:
+	var before: PathField = PathField.active
+	var cover := _unit(9, Vector2.ZERO)
+	var deep: float = cover._formation_local_half_extents().y + cover.soldier_body_radius()
+	PathField.active = PathField.new(Rect2(-2000, 0, 4000, 2000))
+	PathField.active.block_rect(Rect2(90, 700 + deep + 1, 60, 60))
+	assert_eq(_cover_spot(-500.0, []), Vector2(130, 700), "with rock behind its ground it is sent")
+	PathField.active.block_rect(Rect2(90, 700 + deep - 1, 60, 60))
+	assert_eq(_cover_spot(-500.0, []), Vector2.INF, "with rock on its ground it is not")
+	PathField.active = before
+
+
 func test_the_flank_cover_spot_goes_past_a_third_unit_standing_there() -> void:
 	var third := _unit(4, Vector2(100, 690))
 	var spot: Vector2 = _cover_spot(-2000.0, [third])

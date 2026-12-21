@@ -3677,39 +3677,15 @@ func _apply_order_cmd_unmarked(cmd: Dictionary, from_player: bool) -> void:
 						u.move_target = point
 						u.has_move_target = true
 			else:
-				# Choose the drill maneuver for a plain move (a form-up commands its own
-				# facing, so it never side-steps). A small lateral shift holds facing and
-				# shuffles sideways instead of centre-pivoting to face travel and back.
+				# The drill a plain move goes by (a form-up commands its own facing, so it marches).
 				var move_vec: Vector2 = point - u.position
-				var side_step: bool = not cmd.has("face") \
-						and UnitManeuver.is_sidestep(u.facing, move_vec)
-				# A short rear-sector move reads as a nudge, not a repositioning march --
-				# it holds facing and shuffles backward, the same as a side-step, rather
-				# than about-facing for a move that barely covers any ground.
-				var back_step: bool = not cmd.has("face") and not side_step \
-						and UnitManeuver.is_backstep(u.facing, move_vec)
-				if side_step or back_step:
+				var drill: UnitManeuver.Drill = UnitManeuver.Drill.MARCH if cmd.has("face") \
+						else UnitManeuver.drill_for(u, move_vec)
+				if drill == UnitManeuver.Drill.SIDE_STEP or drill == UnitManeuver.Drill.BACK_STEP:
 					u.ordered_facing = u.facing
-				# A cavalry unit's move sharply off its current heading -- forward-oblique,
-				# lateral, or rear, any angle, potentially past 180° -- gallops through a
-				# single continuous moving wheel (hinge translating forward the whole swing)
-				# straight into the march, superseding the rear-move/lateral-pivot/wheel-turn
-				# composites below: a mounted unit doesn't need to halt first the way a foot
-				# regiment's drilled maneuvers do. A side-step/back-step nudge is unaffected --
-				# there's no turn to avoid on a move that short.
-				var moving_wheel_turn: bool = not cmd.has("face") and not side_step and not back_step \
-						and u.state != UnitRef.State.FIGHTING \
-						and UnitManeuver.is_moving_wheel_turn(u.is_cavalry, u.facing, move_vec) \
-						and u.moving_wheel_suits(point)
-				# A longer move into the rear sector about-faces (conversio) in place, then
-				# marches to the destination facing it -- rather than pivoting the whole
-				# block 180° about its centre. A form-up, a side-step, a back-step, a moving-
-				# wheel cavalry turn, and a fighting unit (conversio is blocked in melee) all
-				# keep the normal march.
-				var rear_move: bool = not cmd.has("face") and not side_step and not back_step \
-						and not moving_wheel_turn \
-						and u.state != UnitRef.State.FIGHTING \
-						and UnitManeuver.is_rear_move(u.facing, move_vec)
+				var moving_wheel_turn: bool = drill == UnitManeuver.Drill.MOVING_WHEEL
+				var rear_move: bool = drill == UnitManeuver.Drill.REAR_MOVE
+				var lateral_pivot: bool = drill == UnitManeuver.Drill.LATERAL_PIVOT
 				# An oblique rear-sector move -- one where the about-face's own 180°
 				# reversal alone would still leave a sizeable misalignment to the
 				# destination -- flank-pivots (wheels) the rest of the way onto the
@@ -3717,20 +3693,6 @@ func _apply_order_cmd_unmarked(cmd: Dictionary, from_player: bool) -> void:
 				# leaving the march's own gradual centre-pivot to close a large gap while
 				# already under way.
 				var wheel_turn: bool = rear_move and UnitManeuver.is_wheel_turn(u.facing, move_vec)
-				# A longer lateral move quarter-turns toward the destination's side in
-				# place, marches sideways to it keeping its pre-turn footprint, then
-				# quarter-turns back to the original facing on arrival -- a file march,
-				# not a repointed unit that ends up permanently facing the new direction.
-				# This is a professional drill maneuver in the same sense _move_to's own
-				# pivot_as_formation gate already treats a centre-pivot: an undisciplined
-				# unit (disciplined == false) skips it and falls straight through to the
-				# plain-march branch below, same as a fighting unit that can't turn in
-				# place -- it just turns to face the destination immediately and walks
-				# there directly.
-				var lateral_pivot: bool = not cmd.has("face") and not side_step \
-						and not back_step and not rear_move and not moving_wheel_turn \
-						and u.state != UnitRef.State.FIGHTING and u.disciplined \
-						and UnitManeuver.is_lateral_pivot(u.facing, move_vec)
 				# Drag-to-form-up: apply frontage/facing immediately so soldiers begin
 				# adjusting during the reform phase rather than after the march starts.
 				# Also hold the DEPLOYED facing for the whole march (ordered_facing, the same

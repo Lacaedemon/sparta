@@ -6092,10 +6092,13 @@ func _on_own_ground(offset: Vector2) -> bool:
 ## in the fight comes out of it by its own drill (_fighting_withdrawal_step), and one that keeps on
 ## its men follows its guide. No source held here tells of it: this is the sim's own reading.
 func _settle_front_for(mark: Vector2) -> void:
-	var keeps_front: bool = ordered_facing == Vector2.ZERO and deploy_facing == Vector2.ZERO \
+	march_front = facing if _keeps_front_to(mark) else Vector2.ZERO
+
+
+func _keeps_front_to(mark: Vector2) -> bool:
+	return ordered_facing == Vector2.ZERO and deploy_facing == Vector2.ZERO \
 			and disciplined and not _is_move_order_in_haste() and not is_engaged() \
 			and not can_keep_relationally() and _on_own_ground(mark - position)
-	march_front = facing if keeps_front else Vector2.ZERO
 
 
 ## The destination a move order toward `dest` should actually be given: `dest` itself
@@ -6120,6 +6123,22 @@ func clamp_order_destination(dest: Vector2, step: float = -1.0, tolerance: float
 	return OrderFootprint.clamp_destination(ctx["field"], position, dest, ctx["axis"],
 			ctx["half"], step if step > 0.0 else order_clear_step,
 			tolerance if tolerance > 0.0 else order_clear_tolerance, ctx["bounds"])
+
+
+## The way this unit's ranks will run, as an angle, once it stands at `mark`: at the end of the move it
+## is on (`under_way`), or of a plain one it would be given now (UnitManeuver.drill_for). A lateral pivot
+## marches as a file and turns back each man where he stands, so its ranks run along the way it came; any
+## other move ends on the facing held there (_order_held_facing), its ranks across it.
+func ranks_on_arrival(mark: Vector2, under_way: bool) -> float:
+	if under_way:
+		var files_back: bool = current_order != null and current_order.pivot_return_angle != 0.0
+		return _order_held_facing(mark).angle() + (0.0 if files_back else PI * 0.5 + _formation_angle)
+	var drill: UnitManeuver.Drill = UnitManeuver.drill_for(self, mark - position)
+	if drill == UnitManeuver.Drill.LATERAL_PIVOT:
+		return (mark - position).angle()
+	var keeps_front: bool = drill == UnitManeuver.Drill.SIDE_STEP or drill == UnitManeuver.Drill.BACK_STEP \
+			or drill == UnitManeuver.Drill.MARCH and _keeps_front_to(mark)
+	return (facing if keeps_front else _order_held_facing(mark)).angle() + PI * 0.5
 
 
 ## The terrain, field bounds and footprint clamp_order_destination() tests `dest` against.
