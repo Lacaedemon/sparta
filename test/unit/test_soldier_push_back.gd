@@ -936,23 +936,6 @@ func _crowd_of(at: Array, to: Array) -> SoldierPushBack.Crowd:
 	return c
 
 
-## A man running from the enemy presses on into his comrades and steps aside for none
-## (PushBackGiveWay), so he holds no lane beside a comrade he passes either
-## (PushBackBeside._keep_beside): his step across the lane of a comrade walking the other way stands.
-func test_a_runner_passing_a_comrade_keeps_his_own_step() -> void:
-	var c := SoldierPushBack.Crowd.new()
-	c.add_group(TOUCH, [])
-	# The runner steps east and a little north; his comrade, 30 east and 12 north, walks west.
-	c.add(Vector2.ZERO, Vector2(10, 2), Vector2(600, 120), MASS, R, 1.0, 0, 0, false, false, false,
-			PACE, Vector2.ZERO, ACCEL, -1, true)
-	c.add(Vector2(30, 12), Vector2(20, 12), Vector2(-600, 0), MASS, R, 1.0, 0, 0, true, false)
-	var standing := PackedByteArray([0, 0])
-	assert_true(PushBackWedge._passing(c, 0, 1, c.step), "precondition: the two pass each other")
-	PushBackBeside._keep_beside(c, PackedInt32Array([0, 1]), c.step.duplicate(), standing)
-	assert_eq(c.pos[0], Vector2(10, 2), "the runner keeps his step across his comrade's lane")
-	assert_eq(c.vel[0], Vector2(600, 120), "and his speed")
-
-
 ## A man held up who cannot tell which way to get round: man 1, making for a place past man 2 who
 ## stands in his way, stopped short of him this tick and is left with no step toward his place.
 ## Man 0, at `leader_at`, is his file leader.

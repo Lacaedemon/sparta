@@ -19,8 +19,6 @@ const Crowd = preload("res://scripts/PushBackCrowd.gd")
 ## little back or across for a tick and so steps against the other; nor is a man who stands on a
 ## comrade's place and steps on along his own way, away from him, as the men of a file closing up do;
 ## nor is a man standing on his own place (`standing`, PushBackDoubt._standing) passing anybody.
-## A man who does not stop short of his comrades (Crowd.stops: a runner, a rider riding at one)
-## steps aside for none (PushBackGiveWay), so neither he nor the comrade he meets keeps beside.
 static func _keep_beside(c: Crowd, pairs: PackedInt32Array, want: PackedVector2Array,
 		standing: PackedByteArray) -> void:
 	for k in range(0, pairs.size(), 2):
@@ -28,8 +26,7 @@ static func _keep_beside(c: Crowd, pairs: PackedInt32Array, want: PackedVector2A
 		var j: int = pairs[k + 1]
 		if want[i].dot(want[j]) >= 0.0 or c.team[i] != c.team[j] or c.down[i] == 1 or c.down[j] == 1:
 			continue   # not passing (the cheap test before the call), or not two comrades standing
-		if c.stops[i] == 0 or c.stops[j] == 0 or standing[i] == 1 or standing[j] == 1 \
-				or not PushBackWedge._passing(c, i, j, want):
+		if standing[i] == 1 or standing[j] == 1 or not PushBackWedge._passing(c, i, j, want):
 			continue
 		var travel: Vector2 = want[i] - want[j]
 		var t_len: float = travel.length()
