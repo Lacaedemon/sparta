@@ -43,7 +43,8 @@ static func _contact_speeds(c: Crowd, pairs: PackedInt32Array, touch_sq: PackedF
 				changed = true
 		if not changed:
 			break
-	PushBackGround._keep_on_ground(c, before, delta)
 	for q in comrades:
 		PushBackComrades._go_together(c, pairs[2 * q], pairs[2 * q + 1], before)
+	# The edge of his ground holds off what foes' and comrades' blows alike left him.
+	PushBackGround._keep_on_ground(c, before, delta)
 	return looks
