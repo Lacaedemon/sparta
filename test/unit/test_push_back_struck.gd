@@ -274,6 +274,34 @@ func test_a_runner_meeting_a_foe_is_struck_whichever_of_them_is_carried() -> voi
 		assert_eq(got[0], got[1], "foe at %s: alike whichever man comes first" % k)
 
 
+## A runner felled by the blow is not carried, and his legs take back only what he is carried: so
+## the push left in them, enough to have held the pair under the knockback cap, is not spent, nor
+## does it check the horseman, who rides on at all his speed. Unbraced, the first draw of a seed
+## found to fell him fells him, as in test_a_felled_runner_is_not_carried_but_is_hurt.
+func test_a_felled_runners_legs_do_not_check_the_striker() -> void:
+	var impulse: float = CHARGE * HORSE / (1.0 + HORSE)
+	var chance: float = SoldierCombat.prone_chance(impulse, 1.0, 0.0, false)
+	var probe := RandomNumberGenerator.new()
+	var fells: int = -1
+	for s in range(1, 10001):   # a seed whose first draw fells him
+		probe.seed = s
+		if probe.randf() < chance:
+			fells = s
+			break
+	assert_gt(fells, 0, "precondition: some seed of the first 10000 fells him")
+	if fells < 0:
+		return
+	var c := _scene(0.0)
+	var push: float = (_together(0.0) - 0.5 * SoldierCombat.KNOCKBACK_SPEED_MAX) * (1.0 + HORSE)
+	var left := PackedFloat32Array([push, 0.0])
+	Replay.rng.seed = fells
+	PushBackSpeeds._contact_speeds(c, PackedInt32Array([0, 1]), PackedFloat32Array(), left, DELTA)
+	assert_eq(c.fell[0], 1, "precondition: he is felled")
+	assert_eq(c.vel[0], Vector2.ZERO, "he is not carried")
+	assert_eq(c.vel[1], Vector2(-CHARGE, 0), "the horseman keeps all his speed")
+	assert_almost_eq(left[0], push, 1e-4, "his legs spent nothing")
+
+
 ## The blows are laid on the units: a felled man lies prone, each man loses the health his blows
 ## cost him, and a man they kill is reaped from his unit.
 func test_land_lays_the_blows_on_the_units() -> void:

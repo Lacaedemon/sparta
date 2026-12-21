@@ -23,8 +23,11 @@ const Crowd = preload("res://scripts/PushBackCrowd.gd")
 ## ManContact reckons it), drawn once from Replay.rng, the seeded stream ManContact draws its falls
 ## from. As in ManContact, the fall takes nothing off the hurt, and a blow that leaves his speed as
 ## it was neither hurts nor fells him. A felled man goes down where he is struck and is not
-## carried. The striker of a hard blow keeps the momentum that neither the struck man nor `held`
-## took. One who comes up against him with no hard blow is checked to the speed he
+## carried. Legs take back only what a man is carried (PushBackCollide), and the edge of his ground
+## holds only a man carried at it, so with nobody carried `held` holds nothing; his hurt is still
+## that of the blow as the legs met it, reckoned before the fall is drawn (the sim's own reading; no
+## source here tells of it). The striker of a hard blow keeps the momentum that neither the struck
+## man nor `held` took. One who comes up against him with no hard blow is checked to the speed he
 ## runs at: his body does not drive a running man along faster than his legs go (a guess; no
 ## source here tells of it).
 ## The caller strikes a pair once a tick (PushBackCollide).
@@ -47,6 +50,7 @@ static func _struck(c: Crowd, m: int, o: int, i: int, n: Vector2, vi: float, vj:
 			c.down[m] = 1
 			c.fell[m] = 1
 			after = was
+			held = 0.0   # nobody is carried, so neither legs nor ground held anything
 	c.vel[m] = after
 	if hard:
 		c.vel[o] += n * (((was - after).dot(n) * mm - held) / mo)
