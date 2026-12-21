@@ -42,7 +42,7 @@ var place := PackedVector2Array()
 ## The most speed (wu/s^2) he can shed pulling up (Unit.pull_up_accel): INF for a
 ## man who can always pull up short.
 var brake := PackedFloat32Array()
-## The file of his own place in his unit's order (Unit._sim_soldier_file): -1 for a man whose
+## The file of his own place in his unit's order (PushBackOrder._files): -1 for a man whose
 ## unit deals no files.
 var file := PackedInt32Array()
 ## Per man: his file leader, the man of his file one rank ahead of him in his unit's order

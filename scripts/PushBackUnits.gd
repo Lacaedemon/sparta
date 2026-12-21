@@ -66,7 +66,7 @@ static func gather(bodies: Array[Unit]) -> Crowd:
 		var rides: bool = not u._sim_chase_dir.is_empty()   # only then may a rider be chasing
 		var started: int = u._pos_at_step.size()
 		var went: int = u._vel_at_step.size()
-		var dealt: bool = u._sim_soldier_file.size() == n
+		var files: PackedInt32Array = PushBackOrder._files(u, n)
 		var brace: float = u.soldier_brace()
 		var first: int = c.pos.size()   # this unit's first man in the crowd
 		for i in range(n):
@@ -79,7 +79,7 @@ static func gather(bodies: Array[Unit]) -> Crowd:
 			var runs: bool = i < flight.size() and _runs(v, flight[i])
 			var stops: bool = not runs and not (rides and SoldierPursuitStep.chasing(u, i))
 			var k: int = c.add(p0, p, v, mass, r, strength, u.team, g, stops, holds, down,
-					u.walk_speed, place, brake, u._sim_soldier_file[i] if dealt else -1, runs, brace)
+					u.walk_speed, place, brake, files[i], runs, brace)
 			if i < went:   # a man added this tick was seen going as his own step left him
 				c.seen[k] = u._vel_at_step[i]
 		PushBackOrder._set_leaders(c, u, n, first)
