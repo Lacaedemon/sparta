@@ -15,6 +15,7 @@ const Grid = preload("res://scripts/PushBackGrid.gd")
 static func _stop_short(c: Crowd, pairs: PackedInt32Array, delta: float, grid: Grid,
 		look: float, longest: float) -> void:
 	var want: PackedVector2Array = c.step.duplicate()   # each man's own step, before any stop
+	var was: PackedVector2Array = c.vel.duplicate()   # each man's velocity, before any stop
 	var standing: PackedByteArray = PushBackDoubt._standing(c, want, delta)   # on their own places
 	var cut := PackedByteArray()   # [k]: i stopped short of j; [k + 1]: j of i
 	cut.resize(pairs.size())
@@ -22,7 +23,8 @@ static func _stop_short(c: Crowd, pairs: PackedInt32Array, delta: float, grid: G
 	ahead.resize(c.pos.size())
 	var beside := PackedInt32Array()   # the comrade each man found coming beside his way, or -1
 	beside.resize(c.pos.size())
-	var rush: PackedInt32Array = PushBackBrake._brake_for(c, delta, grid, longest, ahead, beside)
+	var rush: PackedInt32Array = PushBackBrake._brake_for(c, delta, grid, longest, ahead,
+			beside, was)
 	var walked: PackedVector2Array = c.pos.duplicate()   # where each man's step, braked, ends
 	var halts := PushBackHalts.new(c, pairs, rush)
 	var who: PackedInt32Array = halts.who
