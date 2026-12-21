@@ -1371,3 +1371,17 @@ func test_a_moving_comrade_goes_round_a_man_in_doubt() -> void:
 			break
 	assert_true(sidestepped, "the comrade coming at him steps aside")
 	assert_true(passed, "and gets by him")
+
+
+## A man whose nearest comrades stand at one distance from him steps out toward none of them: no
+## one of them is the nearest, and none is picked by the order the men are listed in
+## (PushBackSameSpot._to_own). A comrade nearer than both is the one he steps toward.
+func test_a_man_with_two_nearest_comrades_at_one_distance_picks_neither() -> void:
+	var c := SoldierPushBack.Crowd.new()
+	var no_rock: Array[Rect2] = []
+	c.add_group(TOUCH, no_rock)
+	for p in [Vector2(0, 0), Vector2(20, 0), Vector2(-20, 0)]:
+		c.add(p, p, Vector2.ZERO, MASS, R, STRENGTH, 0, 0, true, false)
+	assert_eq(PushBackSameSpot._to_own(c, 0), Vector2.ZERO, "two comrades at one distance: neither")
+	c.add(Vector2(0, 15), Vector2(0, 15), Vector2.ZERO, MASS, R, STRENGTH, 0, 0, true, false)
+	assert_eq(PushBackSameSpot._to_own(c, 0), Vector2(0, 1), "a nearer comrade: toward him")

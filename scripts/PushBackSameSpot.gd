@@ -18,7 +18,8 @@ static func _out_of(c: Crowd, i: int, j: int) -> Vector2:
 
 
 ## The way (unit length) from man `m` to the nearest man of his own unit as the tick began; zero
-## for a man with none, or one his comrades stand all around at one distance.
+## for a man with none, or one whose nearest comrades stand at one distance from him, as when they
+## stand all round him: no one of them is the nearest, so none is picked by the order they are listed.
 static func _to_own(c: Crowd, m: int) -> Vector2:
 	var nearest: float = INF
 	var way: Vector2 = Vector2.ZERO
@@ -27,7 +28,8 @@ static func _to_own(c: Crowd, m: int) -> Vector2:
 			continue
 		var off: Vector2 = c.start[k] - c.start[m]
 		var d_sq: float = off.length_squared()
-		if d_sq > SoldierPushBack.COINCIDENT * SoldierPushBack.COINCIDENT and d_sq < nearest:
-			nearest = d_sq
-			way = off.normalized()
+		if d_sq <= SoldierPushBack.COINCIDENT * SoldierPushBack.COINCIDENT or d_sq > nearest:
+			continue
+		way = off.normalized() if d_sq < nearest else Vector2.ZERO
+		nearest = d_sq
 	return way
