@@ -1302,8 +1302,10 @@ In drilled foot no two men are sent opposite ways past each other, though their 
 Cavalry and levies are not sorted this way.
 The men of a block of more than 500 stand fast while the places are worked out, as a long line waits for a word passed down it.
 That is under a second for 2,000 men, and about thirteen seconds for 8,000.
-Two men of drilled foot who still block each other may change places, if both choose to.
+Two men who still block each other may change places, if both choose to:
+each touches the other and stands in the other's way to his own place.
 With **Reform before move** off, they may do the same as the block marches.
+So may the men of a square, or of a block that keeps its ranks rather than its files (cavalry among them), whom an about-face on its ground sends round its flank.
 No source says how men sorted this out, so it is the game's own reading.
 
 **Undoing an explicatio.**
@@ -1441,7 +1443,7 @@ Choosing the explicatio from the keyboard: <kbd>Alt+B</kbd> steps the drill to t
   (Asclepiodotus 10.18, Polyaenus, Xenophon).
 - **Same ground** (Asclepiodotus 10.17, Aelian 29.3): the line keeps its length and becomes twice as dense.
   The block closes one order of spacing as it widens, loose into normal, both across and in depth.
-  A block standing closer than loose opens out to it first.
+  A block standing closer than loose opens out to it first, if it can be given the drill.
   Every original file keeps its place, file leader included,
   and each new file comes up in the gap beside the file it opened from (Asclepiodotus: "between the original files"),
   so every interval opens on one side, the spear side or the shield side.
@@ -1449,6 +1451,8 @@ Choosing the explicatio from the keyboard: <kbd>Alt+B</kbd> steps the drill to t
   A widen held on a flank (<kbd>Shift+B</kbd>, <kbd>Ctrl+B</kbd>) already opens every interval away from the held flank, so the held flank keeps its ground.
   The one new file beyond the last original file lengthens the line by half a file's old spacing on the open flank.
   A square has no closer order to take, and is not given the order.
+  Nor is a block in tight order, a shield wall or a testudo that cannot be given the drill, since it does not open out first and has no closer order to take either.
+  A block cannot be given the drill while it marches, fights or is not standing at rest, nor if it is cavalry, keeps its ranks rather than its files, or has its grid turned from its facing.
 - **Together** (the default, the game's own reading): the files open out while the men step into the intervals.
 - **Files first** (also the game's own reading): each file opens out to its distance with all its men still in it,
   and only once its file leader settles, on his place or held short of it, do its men step into the interval beside it and come up,
