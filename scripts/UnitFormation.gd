@@ -769,9 +769,10 @@ static func depth_reflection_walkers(held: PackedInt32Array, files: int) -> Pack
 ##
 ## Where he is sent next comes from where he stands. Ranks and files stand shoulder to shoulder, so
 ## a man inside the flank has no room to cut the corner: he walks level along his rank until he is
-## clear of the outermost file, then straight down the side, and once he is level with his place he
-## walks in along that rank. `slots` are laid out before the block's left-right mirror is put on
-## them; pass `mirrored` while one is armed, so his side is read in the same frame.
+## clear of the outermost file, or out in his own lane if that lies nearer in, then straight down
+## the side, and once he is level with his place he walks in along that rank. `slots` are laid out
+## before the block's left-right mirror is put on them; pass `mirrored` while one is armed, so his
+## side is read in the same frame.
 static func apply_traverse_flank_arcs(slots: PackedVector2Array, world_positions: PackedVector2Array,
 		unit_pos: Vector2, unit_ang: float, perm: PackedInt32Array, files: int, spacing: float,
 		walkers: PackedByteArray, clearance: float = TRAVERSE_ARC_CLEARANCE,
@@ -796,10 +797,11 @@ static func apply_traverse_flank_arcs(slots: PackedVector2Array, world_positions
 				here.x = -here.x
 			if WalkersGoIn.is_round(here, slots[i], spacing):
 				continue   # level with his place: in along his rank
-			if here.x * side < float(files + 1) * 0.5 * spacing:
-				# Inside the flank: out along the rank he stands in.
-				out[i] = Vector2(slots[i].x + side * (float(files - 1) * 0.5 + clearance) * spacing,
-						here.y)
+			var lane: float = slots[i].x + side * (float(files - 1) * 0.5 + clearance) * spacing
+			# He turns down once clear of the outermost file, or once out in his own lane where
+			# that lies nearer in (a clearance under a pitch): his lane is as far as he walks out.
+			if here.x * side < minf(float(files + 1) * 0.5 * spacing, lane * side):
+				out[i] = Vector2(lane, here.y)   # inside the flank: out along the rank he stands in
 			else:
 				out[i] = Vector2(here.x, slots[i].y)   # clear of the outermost file: down the side
 	return out

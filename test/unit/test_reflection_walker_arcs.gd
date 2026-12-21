@@ -363,3 +363,32 @@ func test_a_configured_clearance_sets_how_far_the_walkers_swing_out() -> void:
 		assert_eq(u.get("traverse_arc_clearance"), 3.5, "the clearance is configurable")
 		var walkers: Array = _re_square(u, square)
 		assert_eq(_arced(u, square), walkers, "square %s: the arcs bend exactly the walkers" % square)
+
+
+## A walker on the centre cell of an odd rank (the rear rank of three in 59 men on 8 files, his
+## whole rank walking), stepping each tick a wu toward where the arcs send him from where he stands.
+## With a clearance under a pitch his lane lies inside the point where he is clear of the outermost
+## file; he walks out as far as his lane, then down the side, and reaches his place, as he does at
+## the default clearance.
+func test_a_centre_walker_comes_round_at_a_clearance_under_a_pitch() -> void:
+	var n: int = 59
+	var files: int = 8
+	var pitch: float = 9.0
+	var slots: PackedVector2Array = UnitFormation.block_slots(n, files, pitch)
+	var walkers := PackedByteArray()
+	walkers.resize(n)
+	walkers[57] = 1
+	assert_eq(slots[57].x, 0.0, "setup: man 57 holds the centre cell of the rear rank of three")
+	for clearance in [0.5, UnitFormation.TRAVERSE_ARC_CLEARANCE]:
+		var pos := PackedVector2Array(slots)
+		pos[57] = Vector2(0.0, -slots[57].y)   # at the far end of the block from his place
+		var home: int = -1
+		for t in range(3000):
+			var out: PackedVector2Array = UnitFormation.apply_traverse_flank_arcs(slots, pos,
+					Vector2.ZERO, 0.0, UnitFormation.identity_assignment(n), files, pitch, walkers,
+					clearance)
+			pos[57] += (out[57] - pos[57]).limit_length(1.0)
+			if pos[57].is_equal_approx(slots[57]):
+				home = t
+				break
+		assert_gt(home, -1, "clearance %s: he reaches his place" % clearance)
