@@ -1259,6 +1259,25 @@ func test_in_the_square_a_mans_file_is_his_file_leaders() -> void:
 	assert_gt(led, 0, "setup: some men have a file leader")
 
 
+## A line that does not keep its files deals none: though a pairing holds its men on cells of its
+## row grid (Unit._sim_soldier_row_slot, as a hold-ground reflection holds them), no man of it
+## stands in a file (Crowd.file) or follows a file leader (Crowd.leader).
+func test_a_row_major_line_deals_no_files() -> void:
+	var u := _gather_unit(12)
+	u.file_major_reform_mode = Unit.ReformMode.ROW_MAJOR
+	var n: int = u._sim_soldier_pos.size()
+	u._sim_soldier_row_slot = PackedInt32Array()
+	for i in range(n):   # each man on the cell of the man opposite him
+		u._sim_soldier_row_slot.append(n - 1 - i)
+	u._row_slot_files = u.formation_files(n)
+	assert_false(u.in_square(), "setup: the unit stands in line")
+	var c := PushBackUnits.gather([u] as Array[Unit])
+	assert_eq(u._sim_soldier_row_slot.size(), n, "setup: the pairing still holds every man")
+	for m in range(n):
+		assert_eq(c.file[m], -1, "man %d stands in no file" % m)
+		assert_eq(c.leader[m], -1, "man %d follows no file leader" % m)
+
+
 # --- a place under another unit's man: in doubt, he follows his leader ------------------------
 
 ## Where man 0's place lies in the _under_foreign scene: past the comrade standing in his way, on

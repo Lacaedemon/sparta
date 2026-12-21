@@ -30,10 +30,12 @@ static func _set_leaders(c: Crowd, u: Unit, n: int, first: int) -> void:
 
 ## Each man of `u`'s file in his unit's order (Crowd.file, `n` men), read off the same cells as his
 ## file leader (_set_leaders): the dealt file of a line that keeps its files, the file of his cell
-## in the square or in a row-major line; -1 each where none is dealt. The line's dealt files stand
-## stale in the square and in a row-major line, whose own cells say where each man belongs.
+## in the square; -1 each in a row-major line, which deals no files, and where none is dealt. The
+## line's dealt files stand stale in the square, whose own cells say where each man belongs.
 static func _files(u: Unit, n: int) -> PackedInt32Array:
-	var files: PackedInt32Array = NeighboursCells.of(u, n, _by_file(u))[0]
+	var files := PackedInt32Array()
+	if u.in_square() or _by_file(u):
+		files = NeighboursCells.of(u, n, _by_file(u))[0]
 	if files.size() == n:
 		return files
 	var none := PackedInt32Array()
