@@ -173,14 +173,29 @@ func test_blows_from_turning_lines_never_ratchet_a_runner_faster() -> void:
 
 
 ## The horseman keeps the momentum the runner did not take: the pair's momentum along the blow is
-## what it was, felled or standing.
+## what it was, felled or standing. Braced, he stands; unbraced, the first draw of a seed found to
+## fell him fells him, as in test_a_felled_runner_is_not_carried_but_is_hurt.
 func test_the_striker_keeps_the_momentum_the_runner_did_not_take() -> void:
-	for brace in [BRACED, 0.0]:
-		var c := _scene(brace)
+	var impulse: float = CHARGE * HORSE / (1.0 + HORSE)
+	var chance: float = SoldierCombat.prone_chance(impulse, 1.0, 0.0, false)
+	var probe := RandomNumberGenerator.new()
+	var fells: int = -1
+	for s in range(1, 10001):   # a seed whose first draw fells him
+		probe.seed = s
+		if probe.randf() < chance:
+			fells = s
+			break
+	assert_gt(fells, 0, "precondition: some seed of the first 10000 fells him")
+	if fells < 0:
+		return
+	for felled in [false, true]:
+		var c := _scene(0.0 if felled else BRACED)
+		Replay.rng.seed = fells
 		var before: float = c.mass[0] * c.vel[0].x + c.mass[1] * c.vel[1].x
 		_speeds(c)
+		assert_eq(c.fell[0], 1 if felled else 0, "precondition: felled %s" % felled)
 		var after: float = c.mass[0] * c.vel[0].x + c.mass[1] * c.vel[1].x
-		assert_almost_eq(after, before, 1e-3, "momentum along the blow is kept (brace %s)" % brace)
+		assert_almost_eq(after, before, 1e-3, "momentum along the blow is kept (felled %s)" % felled)
 
 
 ## A runner whose legs push back against the blow takes that push out of the striker too: what his
