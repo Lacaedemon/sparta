@@ -35,12 +35,6 @@ static func _roundoff(c: Crowd, i: int) -> float:
 	return SoldierPushBack.ROUNDOFF * maxf(1.0, c.start[i].length())
 
 
-## Whether men `i` and `j` of `c`, `d` apart, touch: within the touching distance, give or take the
-## roundoff in where each of the two stands (_roundoff).
-static func touching(c: Crowd, i: int, j: int, d: float) -> bool:
-	return d <= touch(c, i, j) + _roundoff(c, i) + _roundoff(c, j)
-
-
 ## Where man `i` of `c` holds off comrade `j`: where `j` stood when the tick began, or where j's own
 ## step takes him when that is farther from where man `i`'s step has taken him. So a comrade coming
 ## on at him is held off from where he stood, and one stepping away, or abreast of him, from where

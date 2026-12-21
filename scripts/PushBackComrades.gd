@@ -24,7 +24,7 @@ static func _go_together(c: Crowd, i: int, j: int, before: PackedVector2Array) -
 		return
 	var gap: Vector2 = c.pos[i] - c.pos[j]
 	var d: float = gap.length()
-	if d <= SoldierPushBack.COINCIDENT or not PushBackTouch.touching(c, i, j, d):
+	if d <= SoldierPushBack.COINCIDENT or d > PushBackTouch.touch(c, i, j) * (1.0 + 1e-4):
 		return
 	var n: Vector2 = gap / d   # from j toward i
 	var vi: float = c.vel[i].dot(n)

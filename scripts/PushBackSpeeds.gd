@@ -11,6 +11,7 @@ const Crowd = preload("res://scripts/PushBackCrowd.gd")
 static func _contact_speeds(c: Crowd, pairs: PackedInt32Array, touch_sq: PackedFloat32Array,
 		left: PackedFloat32Array, delta: float) -> int:
 	PushBackTouch._touch_sq(c, pairs, touch_sq)
+	var near_sq: float = (1.0 + 1e-4) * (1.0 + 1e-4)   # touching, give or take roundoff
 	# Enemies collide first. A blow one pair takes can set its man closing on another foe, so their
 	# passes run until none changes a speed, up to the solver's pass count (a convergence count, as
 	# for parting). Then comrades meet each other, once (PushBackComrades._go_together): a man struck
@@ -22,9 +23,8 @@ static func _contact_speeds(c: Crowd, pairs: PackedInt32Array, touch_sq: PackedF
 	for q in range(pairs.size() / 2):
 		var i: int = pairs[2 * q]
 		var j: int = pairs[2 * q + 1]
-		var d_sq: float = c.pos[i].distance_squared_to(c.pos[j])
-		if d_sq > touch_sq[q] and not PushBackTouch.touching(c, i, j, sqrt(d_sq)):
-			continue   # not touching (PushBackTouch.touching): the squares first, before the root
+		if c.pos[i].distance_squared_to(c.pos[j]) > touch_sq[q] * near_sq:
+			continue   # the cheap test, before either call
 		if c.team[i] == c.team[j]:
 			comrades.append(q)
 		else:
