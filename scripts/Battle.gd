@@ -2540,6 +2540,7 @@ func _on_soldier_tick() -> void:
 	# noted (SoldierPushBack). Before the couple, so each regiment follows where its men stand.
 	PushBackUnits.resolve(units, delta)
 	UnitRef.couple_all_sim_soldiers(units, delta)
+	FriendsGround.take(units)   # the ground each block holds, for the guides of the others
 	# Advance in-flight volleys and land any that arrived this tick (resolved in launch order,
 	# one seeded shield roll per arrow -- see ProjectileField). After the bodies settle so a
 	# landing reads current positions.

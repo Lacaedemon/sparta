@@ -349,7 +349,8 @@ static func _support_directive_cmd(u: Unit, directive: Dictionary) -> Dictionary
 ## no live target_enemy) so a directive re-issued every AI tick doesn't restart the march. Nor is
 ## an order given again because the unit stands short of the point: rock, the field's edge or other men
 ## may have kept it there, and would again. It is given again once something has changed since: the
-## point itself, or where the unit stands (Unit.march_ended_at).
+## point itself, where the unit stands (Unit.march_ended_at), or the friends whose ground its guide
+## looked at on the way, as when one of them marches off (Unit.march_seen).
 ##
 ## `tolerance` defaults to Subcommander.POINT_EPSILON, the tight radius a hold-line point
 ## wants because it is computed from a line standing still. A screen's own points are
@@ -368,7 +369,8 @@ static func _move_directive_cmd(u: Unit, directive: Dictionary,
 	var already_going_there: bool = u.target_enemy == null and (
 		(u.has_move_target and (sent_there or u.move_target.distance_squared_to(point) < eps_sq))
 		or (not u.has_move_target and (u.position.distance_squared_to(point) < eps_sq
-				or (sent_there and u.position.distance_squared_to(u.march_ended_at) < eps_sq))))
+				or (sent_there and u.position.distance_squared_to(u.march_ended_at) < eps_sq
+				and FriendsGround.still_stand(u)))))
 	if already_going_there:
 		return {}
 	var cmd: Dictionary = {

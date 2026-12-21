@@ -358,6 +358,9 @@ var has_requested_move_target: bool = false
 ## Where the unit stood when its march to requested_move_target ended, on it or short of it;
 ## Vector2.INF while that march is still to end, or where it was broken off.
 var march_ended_at: Vector2 = Vector2.INF
+## And the friends whose ground its guide looked at on the way there, as stood then (FriendsGround.seen),
+## by uid.
+var march_seen: PackedInt32Array = PackedInt32Array()
 var has_move_target: bool = false
 ## The pull-back search clamp_order_destination() runs: its coarse probe stride and the
 ## precision it narrows the clear point to (see OrderFootprint).
@@ -2008,6 +2011,16 @@ var _vel_at_step: PackedVector2Array = PackedVector2Array()
 # Where the unit stood when this tick's bodies step began (BodyStep.begin); read through
 # seen_position only while the step runs.
 var _position_at_step: Vector2 = Vector2.ZERO
+# Whether its guide led it round standing friends the last tick it marched (MarchRoundFriends).
+var _going_round_friends: bool = false
+# And the way he keeps to past them on the march under way (KeptWay); empty before he has looked.
+var _kept_way: Dictionary = {}
+# The angle its slot grid stood at (soldier_block_world_angle) when the last tick's bodies had come to
+# rest (FriendsGround.take): with _ground_box, what another block's guide sees of it.
+var _grid_angle_at_step: float = 0.0
+# The box its men then stood in, in that grid's frame; no area while its guide went on at more than a
+# man at rest does (_approach_velocity), or with no bodies out.
+var _ground_box: Rect2 = Rect2()
 # Per man, whether an enemy body lies within the two bodies' radii of his this tick, index-aligned
 # with the bodies: cleared by SoldierTouch.mark before the bodies step, each read off _touch_look
 # when SoldierPress first asks for it (SoldierTouch.touching keeps it here: UNREAD, TOUCHING or
@@ -2401,6 +2414,8 @@ func set_current_order(order: Order) -> void:
 	current_order = order
 	_stepped_off = false   # nobody has moved off on this one yet (MarchHeld)
 	march_front = Vector2.ZERO   # and nothing is said yet of its front (_settle_front_for)
+	_going_round_friends = false
+	_kept_way = {}
 	# A fresh order starts from an unmirrored grid, so everything that reads the slot frame's
 	# local X (frontage anchors, resize grips, the relief corridor) means the same flank it
 	# does for any other block. The mirror is baked into the assignment rather than dropped:
@@ -4041,22 +4056,31 @@ func _think(delta: float) -> void:
 		# A block keeping on its men marches by its guide (guide_route): the march is done when he
 		# has walked it (SoldierKeepingGuide.arrived), and `position` only reads where the men are.
 		var on_guide: bool = keeps_relationally(soldiers) and marches_on_guide()
+		# Past friends standing in the way: where the march ends, and the point to head for.
+		var way: PackedVector2Array = PackedVector2Array([move_target, Vector2.INF]) if on_guide \
+				else MarchRoundFriends.way(self, move_target, true)
+		var mark: Vector2 = way[0]
 		var arrived: bool = SoldierKeepingGuide.arrived(self, delta) if on_guide \
-				else position.distance_squared_to(move_target) <= 25.0
+				else position.distance_squared_to(mark) <= 25.0
 		# Wait for the stop only when the unit can actually brake: a degenerate loadout
 		# with no positive brake rate (decel <= 0) can never bleed speed, so it finalizes
 		# on position alone -- the pre-braking contract -- instead of hanging on the
 		# speed guard forever.
-		var must_stop: bool = on_last_leg and arrival_brake_rate() > 0.0
+		var halts: bool = on_last_leg or mark != move_target   # or short of friends, whatever leg follows
+		var must_stop: bool = halts and arrival_brake_rate() > 0.0
 		# Or the block has come as far as its men can, some held short of their places at the mark
 		# by what stands there (MarchHeld): the march is over for all of them.
-		var held: bool = not on_guide and MarchHeld.arrived(self, move_target)
+		var held: bool = not on_guide and MarchHeld.arrived(self, mark)
 		if on_guide and not arrived:
 			state = State.MOVING   # the guide walks the march and the men follow him
 			_moved_last_frame = true
 		elif not on_guide and not held \
 				and (not arrived or (must_stop and _current_speed > ARRIVE_SPEED_EPSILON)):
-			_move_to(move_target, delta, true)
+			var round_them: bool = way[1].is_finite()
+			if _going_round_friends and not round_them:
+				_settle_front_for(mark)   # past them: the rest is a march of its own
+			_going_round_friends = round_them
+			_move_to(mark, delta, true, false, false, way[1], halts)
 		elif not on_last_leg:
 			# Each queued leg marches on its own terms: drop any side-step hold from
 			# the leg just finished so the next leg turns to face its own travel.
@@ -4096,6 +4120,7 @@ func _think(delta: float) -> void:
 			# already the unit's facing), so just drop the maneuver flag.
 			ordered_facing = Vector2.ZERO
 			march_front = Vector2.ZERO
+			march_seen = FriendsGround.seen(self)
 			# A drag-to-form-up order parks a deploy facing here; pivot to it on
 			# arrival (the soldier bodies then ease into the rotated formation).
 			if deploy_facing != Vector2.ZERO:
@@ -4643,7 +4668,18 @@ func _yield_step_away_from_contact(dir: Vector2) -> Vector2:
 	return yielded
 
 
-func _move_to(point: Vector2, delta: float, orderly: bool = false, formed_turn: bool = false, brake_arrival: bool = false) -> void:
+## The point to head for on the way to `point` round the rock (PathField.next_step), at the room this
+## block's half-extents `extents` need.
+func step_past_rock(point: Vector2, extents: Vector2) -> Vector2:
+	if PathField.active == null:
+		return point
+	# THIS leg's direction, not the block's facing (a pivot, side-step or file march can point anywhere):
+	# terrain_clearance() needs it to know whether the block's width or its depth sweeps across.
+	return PathField.active.next_step(position, point, terrain_clearance(point - position, extents),
+			funnel_lane_offset(point, extents), corner_clearance(extents))
+
+
+func _move_to(point: Vector2, delta: float, orderly: bool = false, formed_turn: bool = false, brake_arrival: bool = false, round_by: Vector2 = Vector2.INF, halts: bool = false) -> void:
 	_body_march_orderly = orderly and not _is_move_order_in_haste()
 	# Route around terrain via the pathfinding layer when one is active; with no
 	# obstacles registered the next step is the target itself (straight line).
@@ -4653,17 +4689,6 @@ func _move_to(point: Vector2, delta: float, orderly: bool = false, formed_turn: 
 	# the formed pivot's arm (_pivot_arm), so one call never rebuilds them twice.
 	var extents: Vector2 = UNKNOWN_EXTENTS
 	if PathField.active != null:
-		# The direction of THIS leg, not necessarily this block's own facing -- a formed
-		# pivot advances while still turning onto a new bearing, a side-step nudge holds
-		# facing fixed and moves perpendicular to it, and a lateral file-march or
-		# drag-to-form-up can point anywhere relative to the current facing.
-		# terrain_clearance() needs the real leg direction to know whether it is the
-		# block's width or its depth being swept across it. Named leg_dir, not
-		# travel_dir, so it doesn't collide with the unrelated travel_dir declared
-		# further down this same function (the soldier-body coupling's own advance
-		# direction, a completely different vector computed after PathField involvement
-		# is already done).
-		#
 		# _formation_local_half_extents() is deliberately UNCACHED (see its own doc
 		# comment), so this call computes the live slot layout ONCE for the whole
 		# PathField query and threads the result through terrain_clearance(),
@@ -4673,12 +4698,12 @@ func _move_to(point: Vector2, delta: float, orderly: bool = false, formed_turn: 
 		# block usually skips even that one rebuild: _far_tier_half_extents() reads the
 		# same bounds off the headcount in O(1), falling back to the live slots only
 		# during a relief swap (see its own doc comment).
-		var leg_dir: Vector2 = point - position
 		extents = _far_tier_half_extents() if tier == FormationTier.FAR \
 				else _formation_local_half_extents()
-		step = PathField.active.next_step(position, point, terrain_clearance(leg_dir, extents),
-				funnel_lane_offset(point, extents), corner_clearance(extents))
+		step = step_past_rock(point, extents)
 		terrain_speed = PathField.active.speed_at(position)
+	if round_by.is_finite():
+		step = round_by   # friends stand across the way: his way past them and the rock (MarchRoundFriends)
 	var to: Vector2 = step - position
 	if to.length_squared() < 1.0:
 		# Standing on the point already. An orderly (or brake_arrival) march bleeds any
@@ -4779,15 +4804,16 @@ func _move_to(point: Vector2, delta: float, orderly: bool = false, formed_turn: 
 	# the speed from which the unit can still stop exactly at the point -- with a d/delta
 	# ceiling so the target never asks to cross the point in one tick (the same arrive
 	# profile the soldier bodies use for their slots). An orderly march brakes on its
-	# route's LAST leg only, and a brake_arrival combat mover (the caracole pull-back,
-	# whose goal is a turn-around point, not a target to hit) brakes too. Other combat
+	# route's LAST leg, or on one that halts short of friends (`halts`), and a brake_arrival
+	# combat mover (the caracole pull-back, whose goal is a turn-around point, not a target
+	# to hit) brakes too. Other combat
 	# chases and kiting must charge through at full pace (the strike spends
 	# _approach_velocity, so braking would bleed the charge impact), and intermediate
 	# waypoints roll through their corners at pace.
 	var braking_to_stop: bool = false
 	var dist_to_stop: float = 0.0
 	var brake: float = arrival_brake_rate()
-	if (orderly or brake_arrival) and not _has_queued_move_leg() and brake > 0.0 and delta > 0.0:
+	if (halts or ((orderly or brake_arrival) and not _has_queued_move_leg())) and brake > 0.0 and delta > 0.0:
 		dist_to_stop = position.distance_to(point)
 		var envelope: float = minf(
 			sqrt(2.0 * brake * ARRIVAL_ENVELOPE_MARGIN * dist_to_stop),
@@ -6087,7 +6113,10 @@ func _on_own_ground(offset: Vector2) -> bool:
 ## all the way (march_front) at the pace ordered; to any other it turns. It turns round its
 ## centre, and turning to a mark so close sweeps its flanks over whoever stands beside it, which
 ## drives the centre off its line and the bearing to the mark round with it. The word is his, off
-## the mark he ordered: nothing on the way changes it, a corner of the route or a shove included.
+## the mark he ordered: nothing on the way changes it, a corner of the route or a shove included,
+## but for one thing. Once the guide has led the block round standing friends (MarchRoundFriends), the
+## word is given again where he is past them, in the middle of the leg (_think): the rest of the way is
+## a march of its own from where the block stands, and its front is settled by this same rule.
 ## Only a block that turns in formation is told so: an undisciplined or hurrying one just goes, one
 ## in the fight comes out of it by its own drill (_fighting_withdrawal_step), and one that keeps on
 ## its men follows its guide. No source held here tells of it: this is the sim's own reading.
@@ -14124,7 +14153,7 @@ func to_snapshot_dict() -> Dictionary:
 		"move_target": move_target, "has_move_target": has_move_target,
 		"requested_move_target": requested_move_target,
 		"has_requested_move_target": has_requested_move_target,
-		"march_ended_at": march_ended_at,
+		"march_ended_at": march_ended_at, "march_seen": march_seen,
 		"order_mode": order_mode, "knockback_push_indefinite": knockback_push_indefinite,
 		"formation_mode": formation_mode, "rank_relief": rank_relief,
 		"player_group_id": player_group_id, "subcommander_rank_title": subcommander_rank_title,
@@ -14209,6 +14238,10 @@ func to_snapshot_dict() -> Dictionary:
 		"engaged_linger": _engaged_linger, "brace_settled_time": _brace_settled_time,
 		"moved_last_frame": _moved_last_frame,
 		"approach_velocity": _approach_velocity, "current_speed": _current_speed,
+		"grid_angle_at_step": _grid_angle_at_step,
+		"going_round_friends": _going_round_friends,
+		"kept_way": _kept_way,
+		"ground_box": _ground_box,
 		"body_follow_vel": _body_follow_vel, "cycle_recharging": _cycle_recharging,
 		"cycle_back": _cycle_back, "cycle_foe_uid": _cycle_foe_uid,
 		"cycle_charge_runway": cycle_charge_runway,
@@ -14434,6 +14467,7 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	requested_move_target = d.get("requested_move_target", _move_target)
 	has_requested_move_target = bool(d.get("has_requested_move_target", has_move_target))
 	march_ended_at = d.get("march_ended_at", Vector2.INF)
+	march_seen = d.get("march_seen", PackedInt32Array())
 	order_mode = int(d["order_mode"])
 	knockback_push_indefinite = bool(d["knockback_push_indefinite"])
 	formation_mode = int(d["formation_mode"])
@@ -14523,6 +14557,10 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	_approach_velocity = d["approach_velocity"]
 	_current_speed = float(d["current_speed"])
 	_body_follow_vel = d["body_follow_vel"]
+	_going_round_friends = bool(d.get("going_round_friends", false))
+	_kept_way = d.get("kept_way", {})
+	_grid_angle_at_step = float(d.get("grid_angle_at_step", 0.0))
+	_ground_box = d.get("ground_box", Rect2())
 	_cycle_recharging = bool(d["cycle_recharging"])
 	_cycle_back = d.get("cycle_back", Vector2.ZERO)
 	_cycle_foe_uid = int(d.get("cycle_foe_uid", _cycle_foe_uid))
