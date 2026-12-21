@@ -1912,6 +1912,8 @@ func _spawn_rearguard_detachment(parent: Unit, soldier_count: int, delay_sec: fl
 	ud["deal_under_way"] = {}
 	ud["explicatio_drill"] = UnitFormation.ExplicatioDrill.NONE
 	ud["explicatio_reverse"] = false
+	ud["drill_opening"] = false
+	ud["opening_then"] = {}   # nor the order the block was opening out for
 	ud["duplicatio_returning"] = PackedByteArray()
 	ud["duplicatio_march"] = DuplicatioMarch.Reading.WALK   # a man still turned turns on to the front
 	# Truncate every per-soldier body array to the first `soldier_count` entries -- the
