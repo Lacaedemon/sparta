@@ -3190,6 +3190,47 @@ charge bonus --- it can't build full speed in the trees. Stage your charges from
 ground whenever possible.
 :::
 
+### A friendly unit standing in the way
+
+Soldiers cannot walk through each other, so a unit ordered past a friendly unit that stands across its way marches round it.
+It takes the shortest way past all the friendly units and hills that lie across its way, and then goes on to where it was sent.
+It keeps room on either side for its own width, and more where it turns, so it does not pass between two units standing closer together than that.
+The shortest way can still be a long march, as round a whole line of battle.
+A unit sent from the side into a gap in a line goes to the ground behind the gap, turns there and marches straight in.
+In a gap with only a man's width to spare, a few men can be left out of place.
+Its leader goes by what he sees of the friends' men.
+A friendly unit on the march is not gone round, since it is clearing the ground, but one that has been told to march and has yet to step off is.
+Nor is one whose ranks the marching unit is already in the midst of, as skirmishers can be: it can only go out through them.
+
+Where no way past is open, a unit halts where it comes up on the friends in its way, and its order ends there.
+So does a unit sent into the midst of a friendly unit.
+Where friends stand on only part of the ground it is sent to, as close behind another unit, it goes there all the same.
+Its order ends once the men whose places are taken can get no nearer, and those men stay out of place.
+If you have queued another leg of its march, it halts a little sooner, with room to turn, and then sets off on that leg.
+To put a fresh unit in a standing unit's place, relieve or reinforce that unit instead.
+A unit sent to relieve, reinforce or support another comes up by that order's own drill, and is not marched round any friend.
+
+A computer-led unit told to hold a point that friends keep it short of is given that order once.
+It is given it again when the point changes, when the unit has been moved, or when one of the friends it went round or halted short of marches off.
+
+A unit that has gone round friends turns to its mark again, unless the mark lies on ground the unit already covers: then it goes there as it faces.
+The game's authors have found no source that describes a march round a standing friendly unit, so this rule is a guess.
+
+::: {#fig-march-round-friends .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/march_round_friends.jpg">
+  <source src="media/march_round_friends.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Spearmen in open order are sent to a spot behind a line of friends who stand across their way.
+They march round the nearer end of the line and on to their spot, and the line does not move.
+:::
+
 ## Order-response delay
 
 Units don't react instantly to orders. There is a brief **reaction delay** before they
