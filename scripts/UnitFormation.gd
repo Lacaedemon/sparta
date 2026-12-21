@@ -768,11 +768,16 @@ static func depth_reflection_walkers(held: PackedInt32Array, files: int) -> Pack
 ## far out as he stands, so men who come clear as far out go down it one behind another.
 ##
 ## Where he is sent next comes from where he stands. Ranks and files stand shoulder to shoulder, so
-## a man inside the flank has no room to cut the corner: he walks level along his rank until he is
-## clear of the outermost file, or out in his own lane if that lies nearer in, then straight down
-## the side, and once he is level with his place he walks in along that rank. `slots` are laid out
-## before the block's left-right mirror is put on them; pass `mirrored` while one is armed, so his
-## side is read in the same frame.
+## a man inside the flank has no room to cut the corner: he walks level along his rank. Where his
+## lane lies further out than the point a pitch outside the outermost file, he turns down the side
+## at that point, where he is clear of the file. Where it does not, he turns once he is outside the
+## outermost file and goes down toward the foot of his lane, edging out to it as he goes, or
+## straight down if he already stands in it (the sim's own reading). Once level with his place he
+## walks in along that rank. Each leg sends him on past the point he turns at, never to it, so a
+## body that brakes to a stop a hair short of where it is sent still turns. The outermost file is
+## read off `slots`, so a block that holds one flank fixed is measured where it stands. `slots` are
+## laid out before the block's left-right mirror is put on them; pass `mirrored` while one is
+## armed, so his side is read in the same frame.
 static func apply_traverse_flank_arcs(slots: PackedVector2Array, world_positions: PackedVector2Array,
 		unit_pos: Vector2, unit_ang: float, perm: PackedInt32Array, files: int, spacing: float,
 		walkers: PackedByteArray, clearance: float = TRAVERSE_ARC_CLEARANCE,
@@ -784,6 +789,13 @@ static func apply_traverse_flank_arcs(slots: PackedVector2Array, world_positions
 	if ranks_for(n, files) <= 1:
 		return slots
 	var out: PackedVector2Array = slots.duplicate()
+	# How far out the outermost file stands on each flank, read off the grid itself, so a block
+	# that holds one flank fixed (frontage_anchor_offset) is measured where it stands.
+	var outer_left: float = -INF
+	var outer_right: float = -INF
+	for s in slots:
+		outer_left = maxf(outer_left, -s.x)
+		outer_right = maxf(outer_right, s.x)
 	for i in range(n):
 		if walkers[i] != 0:
 			var cell: int = clampi(perm[i], 0, n - 1)
@@ -798,12 +810,18 @@ static func apply_traverse_flank_arcs(slots: PackedVector2Array, world_positions
 			if WalkersGoIn.is_round(here, slots[i], spacing):
 				continue   # level with his place: in along his rank
 			var lane: float = slots[i].x + side * (float(files - 1) * 0.5 + clearance) * spacing
-			# He turns down once clear of the outermost file, or once out in his own lane where
-			# that lies nearer in (a clearance under a pitch): his lane is as far as he walks out.
-			if here.x * side < minf(float(files + 1) * 0.5 * spacing, lane * side):
-				out[i] = Vector2(lane, here.y)   # inside the flank: out along the rank he stands in
+			# Distances out from the block's centre line on his own flank.
+			var edge: float = outer_left if side < 0.0 else outer_right
+			var clear: float = edge + spacing
+			var out_x: float = here.x * side
+			if out_x >= minf(clear, lane * side):
+				out[i] = Vector2(here.x, slots[i].y)   # clear, or in his lane: straight down
+			elif lane * side > clear:
+				out[i] = Vector2(lane, here.y)   # along his rank toward his lane; turns when clear
+			elif out_x < edge:
+				out[i] = Vector2(side * clear, here.y)   # along his rank; turns outside the file
 			else:
-				out[i] = Vector2(here.x, slots[i].y)   # clear of the outermost file: down the side
+				out[i] = Vector2(lane, slots[i].y)   # down toward his lane's foot, edging out
 	return out
 
 

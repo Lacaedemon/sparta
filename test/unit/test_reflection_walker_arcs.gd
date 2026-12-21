@@ -392,3 +392,76 @@ func test_a_centre_walker_comes_round_at_a_clearance_under_a_pitch() -> void:
 				home = t
 				break
 		assert_gt(home, -1, "clearance %s: he reaches his place" % clearance)
+
+
+## The same walkers of 59 men on 8 files, each at the far end of the block from his place, under
+## a block turned and moved off the origin, and stepping as a real body does: half the way to where
+## he is sent each tick, at most a wu, and not at all once within SoldierBodies.ARRIVE_EPS of it,
+## where a body counts as on its mark. Man 57 holds the centre cell of the rear rank of three, so
+## at half a pitch his lane lies inside the point a pitch outside the outermost file. Man 3 holds a
+## centre cell of the front rank, half a pitch off the centre line, so at half a pitch his lane is
+## that very point. Neither reaches his lane exactly; both must still come round to their places.
+func test_a_braking_walker_comes_round_at_a_clearance_under_a_pitch() -> void:
+	var n: int = 59
+	var files: int = 8
+	var pitch: float = 9.0
+	var unit_pos := Vector2(310.0, -125.0)
+	var unit_ang: float = 0.7
+	var slots: PackedVector2Array = UnitFormation.block_slots(n, files, pitch)
+	var walkers := PackedByteArray()
+	walkers.resize(n)
+	walkers[57] = 1
+	walkers[3] = 1
+	assert_eq(slots[57].x, 0.0, "setup: man 57 holds the centre cell of the rear rank of three")
+	assert_eq(slots[3].x, -0.5 * pitch, "setup: man 3 holds a centre cell of the front rank")
+	for clearance in [0.5, UnitFormation.TRAVERSE_ARC_CLEARANCE]:
+		var pos := PackedVector2Array()
+		for s in slots:
+			pos.append(unit_pos + s.rotated(unit_ang))
+		for w in [57, 3]:
+			pos[w] = unit_pos + Vector2(slots[w].x, -slots[w].y).rotated(unit_ang)
+		var home := {}
+		for _t in range(3000):
+			var out: PackedVector2Array = UnitFormation.apply_traverse_flank_arcs(slots, pos,
+					unit_pos, unit_ang, UnitFormation.identity_assignment(n), files, pitch, walkers,
+					clearance)
+			for w in [57, 3]:
+				var to_go: Vector2 = unit_pos + out[w].rotated(unit_ang) - pos[w]
+				if to_go.length() > SoldierBodies.ARRIVE_EPS:
+					pos[w] += (to_go * 0.5).limit_length(1.0)
+				if pos[w].distance_to(unit_pos + slots[w].rotated(unit_ang)) \
+						<= SoldierBodies.ARRIVE_EPS:
+					home[w] = true
+			if home.size() == 2:
+				break
+		var got: Array = home.keys()
+		got.sort()
+		assert_eq(got, [3, 57], "clearance %s: both reach their places" % clearance)
+
+
+## A block that holds one flank fixed stands off its centre: here 24 men on 8 files shifted two
+## pitches right, so its right flank's outermost file stands 5.5 pitches right of the centre line
+## and its left flank's 1.5 pitches left. A man is clear of the outermost file a pitch outside it,
+## measured where it stands. The front rank's right-hand man, at the far end of the block in his
+## own file, is still in it and goes out along his rank; its left-hand man, 3 pitches left of the
+## centre line and so outside the left flank by more than a pitch, goes down the side.
+func test_a_block_holding_one_flank_is_cleared_where_it_stands() -> void:
+	var n: int = 24
+	var files: int = 8
+	var pitch: float = 9.0
+	var slots: PackedVector2Array = UnitFormation.apply_frontage_anchor_offset(
+			UnitFormation.block_slots(n, files, pitch), 2.0 * pitch)
+	assert_eq(slots[7].x, 5.5 * pitch, "setup: man 7 stands at the right of the front rank")
+	assert_eq(slots[0].x, -1.5 * pitch, "setup: man 0 stands at the left of the front rank")
+	var walkers := PackedByteArray()
+	walkers.resize(n)
+	walkers[7] = 1
+	walkers[0] = 1
+	var pos := PackedVector2Array(slots)
+	pos[7] = Vector2(slots[7].x, -slots[7].y)
+	pos[0] = Vector2(-3.0 * pitch, -slots[0].y)
+	var out: PackedVector2Array = UnitFormation.apply_traverse_flank_arcs(slots, pos,
+			Vector2.ZERO, 0.0, UnitFormation.identity_assignment(n), files, pitch, walkers)
+	assert_eq(out[7].y, pos[7].y, "the man still in the right flank's outermost file goes level")
+	assert_gt(out[7].x, pos[7].x, "and out past it")
+	assert_eq(out[0], Vector2(pos[0].x, slots[0].y), "the man clear of the left flank goes down")
