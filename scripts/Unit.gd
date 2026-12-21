@@ -6070,7 +6070,7 @@ func _formation_local_half_extents() -> Vector2:
 func _on_own_ground(offset: Vector2) -> bool:
 	var half: Vector2 = _far_tier_half_extents() if tier == FormationTier.FAR \
 			else _formation_local_half_extents()
-	var across: Vector2 = facing.rotated(PI * 0.5 + _formation_angle)
+	var across: Vector2 = facing.rotated(PI * 0.5 + grid_fold())
 	return absf(offset.dot(across)) <= half.x and absf(offset.cross(across)) <= half.y
 
 
