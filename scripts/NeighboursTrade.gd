@@ -1,9 +1,10 @@
 class_name NeighboursTrade
 ## Two men on their way to their places who block each other change places when both choose to.
 ## Bodies do not pass through each other, so a man who comes in after his neighbours can find them
-## standing between him and his place, as stuck as he is. Each man picks for himself, from where he,
-## the comrades about him and their places stood last tick, the one he would change with, and nobody
-## decides for another: only two men who picked each other change.
+## standing between him and his place, as stuck as he is. Each man picks for himself, from where he
+## and the comrades touching him stand and where his own place lies, the one in his way he would
+## change with, and nobody decides for another: only two men who touch and picked each other, each
+## standing in the other's way, change.
 ## It is the one change of place after the deal. Each man answers for himself whether he may change:
 ## not while a foe stands in his reach (he is fighting), nor while he follows his leader in a drill,
 ## where he may have to pass a comrade on purpose (the countermarch, the duplicatio). A block never
@@ -13,10 +14,11 @@ class_name NeighboursTrade
 
 
 ## Let the men of `unit` who are on their way change places. A man changes only with a comrade he is
-## up against: their bodies touch, or would within a step. The places are laid out afresh from what a
-## snapshot of the unit carries. What goes with the place changes hands too: the lead of a column an
-## explicatio dealt (Unit._sim_soldier_role). And each of the two is on his way again, the one who stood
-## in his place already included, for the reading of where the block stands (Unit._couple_transit).
+## up against: their bodies touch (PushBackUnits.same_unit_touch, give or take the roundoff in where
+## they stand, SoldierPushBack.ROUNDOFF). The places are laid out afresh from what a snapshot of the
+## unit carries. What goes with the place changes hands too: the lead of a column an explicatio dealt
+## (Unit._sim_soldier_role). And each of the two is on his way again, for the reading of where the
+## block stands (Unit._couple_transit).
 static func step(unit: Unit, delta: float) -> void:
 	var n: int = unit.soldiers
 	if unit._sim_soldier_pos.size() != n:
@@ -42,7 +44,10 @@ static func step(unit: Unit, delta: float) -> void:
 			ranks.append(cell / wide)
 	if places.size() != n or files.size() != n or ranks.size() != n or DealUnderWay.waited_for(unit):
 		return
-	var near: float = 2.0 * unit.soldier_body_radius() + unit.jog_speed * delta
+	var farthest: float = 1.0   # the roundoff in a position grows with its distance from the origin
+	for p in unit._sim_soldier_pos:
+		farthest = maxf(farthest, p.length())
+	var near: float = PushBackUnits.same_unit_touch(unit) + SoldierPushBack.ROUNDOFF * farthest
 	var pick: PackedInt32Array = picks(unit.to_slot_frame(unit._sim_soldier_pos), places, files, ranks,
 			near, may)
 	if agreed(files, pick) == files and agreed(ranks, pick) == ranks:
@@ -87,11 +92,13 @@ static func agreed(table: Variant, pick: PackedInt32Array) -> Variant:
 	return out
 
 
-## The comrade each man would change places with, or -1: of the men within `near` of him, the one with
-## whom the change brings the two of them nearest their places, taken together (the squares of the
-## distances add up to least against what they do now). Of two alike, the one whose place is nearer
-## the front, and then the one nearer the block's left (`files`, `ranks`). Only men `may` allows pick
-## and are picked. No man's pick reads another's.
+## The comrade each man would change places with, or -1. A man picks only a comrade he touches (within
+## `near` of him) who stands in his way to his own place: ahead of him along his way to it, so that a
+## step toward it runs into that comrade's body. He judges it by his own place alone, never by the
+## comrade's. Of several, the one most squarely in his way (the least angle off it), then the one whose
+## place is nearer the front, and then the one nearer the block's left (`files`, `ranks`). A man on
+## his place has no way to go and picks nobody. Only men `may` allows pick and are picked. No man's
+## pick reads another's.
 static func picks(here: PackedVector2Array, places: PackedVector2Array, files: PackedInt32Array,
 		ranks: PackedInt32Array, near: float, may: PackedByteArray) -> PackedInt32Array:
 	var grid := PushBackGrid.new(here, near)
@@ -99,14 +106,18 @@ static func picks(here: PackedVector2Array, places: PackedVector2Array, files: P
 	out.resize(here.size())
 	out.fill(-1)
 	for i in range(here.size()):
-		var most: float = 0.0
+		var way: Vector2 = (places[i] - here[i]).normalized()
+		var most: float = 0.0   # the cosine of the angle off his way of the comrade he picked
 		for j in (grid.near(here[i], near) if may[i] == 1 else PackedInt32Array()):
 			var apart: Vector2 = here[j] - here[i]
-			var gain: float = (places[i] - places[j]).dot(apart)
-			if j == i or may[j] == 0 or apart.length_squared() > near * near or gain <= 0.0 or gain < most:
+			var d: float = apart.length()
+			if j == i or may[j] == 0 or d > near or d <= 0.0:
 				continue
+			var square: float = apart.dot(way) / d
 			var k: int = out[i]
-			if gain > most or ranks[j] < ranks[k] or (ranks[j] == ranks[k] and files[j] < files[k]):
-				most = gain
+			if square <= 0.0 or square < most:
+				continue
+			if k < 0 or square > most or ranks[j] < ranks[k] or (ranks[j] == ranks[k] and files[j] < files[k]):
+				most = square
 				out[i] = j
 	return out

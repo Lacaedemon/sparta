@@ -2,7 +2,8 @@ extends GutTest
 ## Two men of a block re-forming on other files, or on the march, who block each other change places
 ## when each picks the other, instead of standing pressed against each other for good (NeighboursTrade).
 
-const NEAR := 18.5
+## Two bodies' width: the men touch within it.
+const NEAR := 9.0
 const DEST := Vector2(500, 600)
 # Longer than 150 Spearmen take to go from 10 files to 21 and march 300 wu; a cap, not a reading.
 const ALL_TICKS := 4000
@@ -27,45 +28,44 @@ func _picks(here: Array, places: Array, files: Array = [0, 1, 2], ranks: Array =
 			PackedInt32Array(files), PackedInt32Array(ranks), NEAR, PackedByteArray([1, 1, 1])))
 
 
-## Two men pick each other when the place of the one lies past the other, whether the other wants to
-## come the other way or stands in his own place already.
+## Two men who touch, each standing in the other's way to his own place, pick each other.
 func test_men_in_each_others_way_pick_each_other() -> void:
 	assert_eq(_picks([Vector2(0, 0), Vector2(9, 0)], [Vector2(30, 0), Vector2(-20, 0)]), [1, 0],
 			"each wants past the other")
-	assert_eq(_picks([Vector2(0, 0), Vector2(18, 0)], [Vector2(36, 0), Vector2(18, 0)]), [1, 0],
-			"the comrade is in his place")
 
 
-## Nobody picks a change that takes the two of them farther off, or a man out of reach, or one for
-## his own place.
+## A man picks only a comrade who touches him and stands in his way to his own place, judged by his
+## own place alone: not one behind him, nor one out of reach, nor any when he is on his place. A
+## comrade on his own place, or going on ahead the same way, has nobody in his way to pick back.
 func test_nobody_picks_a_change_for_nothing() -> void:
-	assert_eq(_picks([Vector2(0, 0), Vector2(9, 0)], [Vector2(30, 0), Vector2(39, 0)]), [-1, -1],
-			"the comrade goes on ahead of him")
+	assert_eq(_picks([Vector2(0, 0), Vector2(9, 0)], [Vector2(36, 0), Vector2(9, 0)]), [1, -1],
+			"the comrade is in his place, so picks nobody back")
+	assert_eq(_picks([Vector2(0, 0), Vector2(9, 0)], [Vector2(30, 0), Vector2(39, 0)]), [1, -1],
+			"the comrade goes on ahead of him, so picks nobody back")
 	assert_eq(_picks([Vector2(0, 0), Vector2(-9, 0)], [Vector2(30, 0), Vector2(-9, 0)]), [-1, -1],
 			"the comrade stands behind him")
-	assert_eq(_picks([Vector2(0, 0), Vector2(19, 0)], [Vector2(30, 0), Vector2(19, 0)]), [-1, -1],
-			"out of reach")
+	assert_eq(_picks([Vector2(0, 0), Vector2(9.5, 0)], [Vector2(30, 0), Vector2(-20, 0)]), [-1, -1],
+			"not touching")
 	assert_eq(_picks([Vector2(0, 0), Vector2(9, 0)], [Vector2(0, 0), Vector2(9, 0)]), [-1, -1],
 			"both in their places")
 
 
-## Each man picks for himself the change that gains the most, so a man may pick one who picks
-## another, and then he keeps his place.
+## Each man picks for himself, so a man may pick one who picks another, and then he keeps his place.
 func test_each_man_picks_for_himself() -> void:
 	assert_eq(_picks([Vector2(0, 0), Vector2(9, 0), Vector2(18, 0)],
-			[Vector2(20, 0), Vector2(10, 0), Vector2(-20, 0)]), [2, 2, 0],
-			"the middle man picks the last, who picks the first")
-	assert_eq(NeighboursTrade.agreed(PackedInt32Array([5, 6, 7]), PackedInt32Array([2, 2, 0])),
-			PackedInt32Array([7, 6, 5]), "so the first and the last change, and he does not")
+			[Vector2(20, 0), Vector2(10, 0), Vector2(-20, 0)]), [1, 2, 1],
+			"the first picks the middle man, who picks the last, who picks him back")
+	assert_eq(NeighboursTrade.agreed(PackedInt32Array([5, 6, 7]), PackedInt32Array([1, 2, 1])),
+			PackedInt32Array([5, 7, 6]), "so the middle and the last change, and the first does not")
 	assert_eq(NeighboursTrade.agreed(PackedInt32Array([5, 6]), PackedInt32Array([1, -1])),
 			PackedInt32Array([5, 6]), "nobody changes with a man who picked nobody")
 
 
-## Of two comrades he would gain as much by, a man picks the one whose place is nearer the front,
-## and then the one nearer the left, whatever order the men are listed in.
+## Of two comrades as squarely in his way, a man picks the one whose place is nearer the front, and
+## then the one nearer the left, whatever order the men are listed in.
 func test_of_two_alike_he_picks_the_one_nearer_the_front_then_the_left() -> void:
-	var here: Array = [Vector2(0, 0), Vector2(9, 0), Vector2(-9, 0)]
-	var places: Array = [Vector2(0, 0), Vector2(-9, 0), Vector2(9, 0)]
+	var here: Array = [Vector2(0, 0), Vector2(6, 6), Vector2(-6, 6)]
+	var places: Array = [Vector2(0, 30), Vector2(6, 6), Vector2(-6, 6)]
 	assert_eq(_picks(here, places, [1, 0, 2], [1, 1, 0])[0], 2, "nearer the front")
 	assert_eq(_picks(here, places, [1, 0, 2], [0, 0, 0])[0], 1, "nearer the left")
 	assert_eq(_picks(here, places, [1, 2, 0], [0, 0, 0])[0], 2, "nearer the left, listed last")
