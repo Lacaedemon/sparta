@@ -32,11 +32,10 @@ on:
 
 env:
   # How many parallel shards the suite runs in; the shard matrix is built from it.
-  # Five, not four: measured in December 2026 the suite needs about 19,400 s, so four
-  # shards would each run within 10% of the 5400 s budget, and a slow runner ran
-  # some scripts 40% over their recorded times. The longest script, 3955 s, then
-  # sets the slowest shard.
+  # The plan job fails when a shard's planned load is over the coverage budget.
   COVERAGE_SHARD_COUNT: 5
+  # Seconds each shard's coverage run may take (check.sh kills it past this).
+  COVERAGE_SHARD_BUDGET: 5400
 
 jobs:
   plan:
@@ -56,6 +55,19 @@ jobs:
           # Full history, so the diff against the PR's base resolves.
           fetch-depth: 0
           persist-credentials: false
+
+      - name: Check the planned shard loads
+        # The planner prints every shard's summed weight on stderr; a plan
+        # already over the budget cannot pass, so fail here, not 90 minutes on.
+        run: |
+          tools/ci/coverage-shards.sh 1 "$COVERAGE_SHARD_COUNT" 2>&1 >/dev/null \
+            | awk -v budget="$COVERAGE_SHARD_BUDGET" '
+                /^shard [0-9]+\/[0-9]+: weight [0-9]+ s$/ {
+                  n++
+                  if ($4 + 0 > budget + 0) { bad = 1; print "::error::" $0 " is over the " budget " s budget" }
+                  else print
+                }
+                END { if (n == 0) { print "::error::the planner printed no shard loads"; exit 1 } exit bad }'
 
       - name: Resolve the patch-coverage base
         # check.sh falls back to origin/main when the given base does not
@@ -128,7 +140,7 @@ jobs:
           # A hard kill: a hang fails the job loudly. No shard can be shorter
           # than its longest script, and test_explicatio_drill.gd fills one by
           # itself at the recorded weights.
-          SPARTA_CHECK_COVERAGE_TIMEOUT: 5400
+          SPARTA_CHECK_COVERAGE_TIMEOUT: ${{ env.COVERAGE_SHARD_BUDGET }}
           SPARTA_CHECK_COVERAGE_TEST_LIST: coverage-shard-tests.txt
         run: tools/check.sh coverage
 
