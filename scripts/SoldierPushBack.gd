@@ -15,7 +15,8 @@ extends RefCounted
 ##    behind the fifth of a phalanx did (Asclepiodotus, Tactica 5.2); that press is not modelled
 ##    here. Two men who block each other, with no free way to slide along each other, then follow
 ##    a rule of the road read from their own headings and how far each is from his place
-##    (PushBackGiveWay._give_way): one steps back along his own approach.
+##    (PushBackGiveWay._give_way): one steps aside, at right angles to the line between them
+##    (PushBackSidestep._sidestep).
 ## 2. Bodies do not overlap (PushBackPart._part). Two bodies nearer than touching are pushed apart
 ##    until they touch, whatever either man is steering for, by an impulse that acts on both,
 ##    equal and opposite. A man is pressed by another when the other has come at him this tick
