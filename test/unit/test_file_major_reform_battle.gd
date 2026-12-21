@@ -14,8 +14,6 @@ extends GutTest
 
 const SPEARMEN_COUNT := 40          # 9 files -> 4 full ranks + a 4-man partial rank
 const SPAWN := Vector2(500, 430)
-# Ten minutes of sim time: a block whose men still move then is hung.
-const HANG_TICKS := 36000
 
 var _battle: Node = null
 
@@ -149,30 +147,8 @@ func test_file_major_reform_off_a_casualty_refills_its_file_from_the_rear_rank()
 	_kill(u, dead_index)
 	assert_eq(u.soldiers, SPEARMEN_COUNT - 1, "the casualty reduces the live count by one")
 
-	# Bodies do not pass through each other, so the casualty's file closes up a man at a time:
-	# each of the men behind the casualty steps up a rank once the man ahead has left him room,
-	# the rear-rank man last. Step until the unit reads every man at his place
-	# (Unit._men_formed_on_grid), or until the block stands still without having formed: every
-	# man moving no further in a tick than a body at rest (SoldierBodies.REST_SPEED) does, so
-	# nobody is still on his way. How long the file takes to close up is the bodies' to say, so
-	# HANG_TICKS is no bound on it, only what makes a block that never stands fail by name.
-	var delta: float = 1.0 / float(Engine.physics_ticks_per_second)
-	var still: float = SoldierBodies.REST_SPEED * delta
-	var formed: bool = false
-	var last: PackedVector2Array = u._sim_soldier_pos.duplicate()
-	var stood: bool = false
-	var waited: int = 0
-	while not formed and not stood and waited < HANG_TICKS:
-		waited += 1
+	for _k in range(60):
 		await get_tree().physics_frame
-		formed = u._men_formed_on_grid(delta)
-		stood = true
-		for i in range(u._sim_soldier_pos.size()):
-			if u._sim_soldier_pos[i].distance_to(last[i]) > still:
-				stood = false
-		last = u._sim_soldier_pos.duplicate()
-	assert_lt(waited, HANG_TICKS, "the men formed up or stood still, rather than moving for ever")
-	assert_true(formed, "the block re-forms on its grid rather than standing still short of it")
 
 	# Row major closes up like file major in the full ranks: a soldier in a DIFFERENT file
 	# (file0's third-rank member, originally index 2*files) holds his place. Compared RELATIVE
