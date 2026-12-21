@@ -2420,6 +2420,7 @@ func append_order(order: Order) -> void:
 func retire_current_order() -> void:
 	if not orders.is_empty():
 		orders.pop_front()
+	march_front = Vector2.ZERO   # the word on its front went with the order (_settle_front_for)
 	current_order = orders[0] if not orders.is_empty() else null
 	_apply_promoted_stance()
 	_start_promoted_move()
@@ -2529,6 +2530,7 @@ func clear_orders() -> void:
 	_interrupt_current_order()
 	orders.clear()
 	current_order = null
+	march_front = Vector2.ZERO   # nor is anything said of its front
 
 
 ## Cancel an order from the queue by index. If cancelling index 0 (current_order),
