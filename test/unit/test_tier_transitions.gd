@@ -187,6 +187,22 @@ func test_demote_drops_every_per_soldier_array() -> void:
 		"the file-assignment cache key resets so promote() rebuilds fresh rather than reusing a stale files count")
 
 
+## Whom each man felt against him on the last tick (Unit._sim_felt) goes with the men: the men a
+## promotion builds have felt nobody, so the change of places finds no comrade to change with.
+func test_a_round_trip_through_the_far_tier_forgets_whom_the_men_felt() -> void:
+	var u := _make_seeded_unit()
+	var felt: Array = []
+	for i in range(10):
+		felt.append(PackedInt32Array([(i + 1) % 10]))
+	u._sim_felt = felt
+	TierTransition.demote(u)
+	assert_eq(u._sim_felt.size(), 0, "demotion drops whom each man felt")
+	TierTransition.promote(u, 100, 12345)
+	assert_eq(u._sim_soldier_pos.size(), 10, "precondition: promotion built the men again")
+	for i in range(u._sim_felt.size()):
+		assert_eq(u._sim_felt[i].size(), 0, "a man built by the promotion felt nobody: %d" % i)
+
+
 func test_demote_leaves_the_aggregate_fields_untouched() -> void:
 	var u := _make_seeded_unit()
 	u.soldiers = 7

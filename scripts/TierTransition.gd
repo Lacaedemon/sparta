@@ -163,6 +163,9 @@ static func demote(u: Unit) -> void:
 	u._sim_chase_seen = PackedVector2Array()
 	u._sim_riding_back = PackedByteArray()
 	u._sim_pulling_up = PackedByteArray()
+	# And whom each man felt against him on the last tick (PushBackFelt): the men promote() builds
+	# have felt nobody, and the change of places reads it whatever stands where.
+	u._sim_felt = []
 	# And what the men kept on each other: promote() builds new men, who start on their slots.
 	SoldierKeepingGuide.forget(u)
 	u._render_dirty = true   # the render swaps to the aggregate (formation-grid) marks
