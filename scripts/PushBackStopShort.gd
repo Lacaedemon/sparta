@@ -49,7 +49,7 @@ static func _stop_short(c: Crowd, pairs: PackedInt32Array, delta: float, grid: G
 				# Two men coming at each other get by through the rule of the road (_give_way), not by
 				# sliding along each other: a man stopped short of one goes on until the two touch.
 				if standing[i] == 0 and standing[j] == 0 and PushBackLanes._meeting(c, i, j, want):
-					c.pos[i] = _up_to(c, i, j, walked)
+					c.pos[i] = _up_to(c, i, j, walked, want)
 		# Whether a man stops short of a comrade hangs, of all that changes in these rounds, on
 		# where he himself stands. A man who stopped for nobody this round has not moved since each
 		# of his halts said no, and would be told no again: only the others are walked again.
@@ -74,11 +74,13 @@ static func _stop_short(c: Crowd, pairs: PackedInt32Array, delta: float, grid: G
 
 
 ## Where man `i` of `c`, meeting comrade `j`, comes to: along his own step, which ends at `walked`,
-## until the two touch, `j` taking his own step the while. No way along it when they touch already.
-static func _up_to(c: Crowd, i: int, j: int, walked: PackedVector2Array) -> Vector2:
+## until the two touch, `j` taking the step he began the pass with (`want`) the while, not the one
+## his own braking left him this tick. No way along it when they touch already.
+static func _up_to(c: Crowd, i: int, j: int, walked: PackedVector2Array,
+		want: PackedVector2Array) -> Vector2:
 	var apart: Vector2 = c.start[i] - c.start[j]
 	var mine: Vector2 = walked[i] - c.start[i]
-	var both: Vector2 = mine - (walked[j] - c.start[j])
+	var both: Vector2 = mine - want[j]
 	return c.start[i] + mine * PushBackWedge._share_before(apart, both,
 			minf(PushBackTouch.touch(c, i, j), apart.length()))
 
