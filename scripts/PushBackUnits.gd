@@ -58,11 +58,14 @@ static func gather(bodies: Array[Unit]) -> Crowd:
 		var mass: float = u.combat_profile()["mass"]
 		var strength: float = strength_of(u, mass)
 		var brake: float = u.pull_up_accel
-		# Every man stops short of his comrades but a running man and a rider riding a runner down
-		# (PushBackSeen.stops_short), a fighting man included. Each man answers for himself: a man of a
+		# A running man presses on into his comrades, and so does a rider riding at a runner he sees
+		# (SoldierPursuitStep.chasing): he gallops at a man, not at a place in the ranks. Every other
+		# man stops short of them, a fighting man included. Each man answers for himself: a man of a
 		# routed regiment who stands stops short too (_runs).
 		var flight: PackedVector2Array = u._sim_flight_dir
+		var rides: bool = not u._sim_chase_dir.is_empty()   # only then may a rider be chasing
 		var started: int = u._pos_at_step.size()
+		var went: int = u._vel_at_step.size()
 		var dealt: bool = u._sim_soldier_file.size() == n
 		var brace: float = u.soldier_brace()
 		var first: int = c.pos.size()   # this unit's first man in the crowd
@@ -74,10 +77,11 @@ static func gather(bodies: Array[Unit]) -> Crowd:
 			var holds: bool = rock and not PathField.inside_any_rect(p0, drawn)
 			var place: Vector2 = u._sim_to_place[i] if u._sim_to_place.size() == n else Vector2.ZERO
 			var runs: bool = i < flight.size() and _runs(v, flight[i])
-			var k: int = c.add(p0, p, v, mass, r, strength, u.team, g, PushBackSeen.stops_short(u, i, v),
-					holds, down, u.walk_speed, place, brake, u._sim_soldier_file[i] if dealt else -1,
-					runs, brace)
-			c._saw(k, u, i)
+			var stops: bool = not runs and not (rides and SoldierPursuitStep.chasing(u, i))
+			var k: int = c.add(p0, p, v, mass, r, strength, u.team, g, stops, holds, down,
+					u.walk_speed, place, brake, u._sim_soldier_file[i] if dealt else -1, runs, brace)
+			if i < went:   # a man added this tick was seen going as his own step left him
+				c.seen[k] = u._vel_at_step[i]
 		PushBackOrder._set_leaders(c, u, n, first)
 		PushBackDress._set_dressing(c, u, n, first)
 	PushBackOrder._free_relief(c, bodies)

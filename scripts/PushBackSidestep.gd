@@ -6,12 +6,10 @@ const Crowd = preload("res://scripts/PushBackCrowd.gd")
 const Grid = preload("res://scripts/PushBackGrid.gd")
 
 
-## The way man `i` of `c` is going, as man `by` reads it, as a unit vector: toward his own place
-## (Crowd.way_seen), or for a man with no place given, along his step `want[i]`; zero for a man
-## going nowhere.
-static func _way(c: Crowd, i: int, want: PackedVector2Array, by: int) -> Vector2:
-	var to: Vector2 = c.way_seen(i, by)
-	var w: Vector2 = to if to != Vector2.ZERO else want[i]
+## The way man `i` of `c` is going, as a unit vector: toward his own place, or for a man with no
+## place given, along his own step `want[i]`; zero for a man going nowhere.
+static func _way(c: Crowd, i: int, want: PackedVector2Array) -> Vector2:
+	var w: Vector2 = c.place[i] if c.place[i] != Vector2.ZERO else want[i]
 	var w_len: float = w.length()
 	return w / w_len if w_len > 0.0 else Vector2.ZERO
 
@@ -30,11 +28,10 @@ static func _way(c: Crowd, i: int, want: PackedVector2Array, by: int) -> Vector2
 ## takes the whole sidestep or none: a side where it would bring him nearer than touching to any
 ## other man, or into rock, is given up, for the other side only when he stands square, and with
 ## no side open he holds. `y`'s step is read in `want`, `o`'s in `steps` (the step `y` saw him
-## taking; or, read by `o` of `y`, the other way round), `y`'s way to his place as man `by` reads it
-## (_way), and both men as they stood when the tick began. Returns the sidestep, from where he
-## began the tick; zero when he holds.
+## taking; or, read by `o` of `y`, the other way round), and both men as they stood when the tick
+## began. Returns the sidestep, from where he began the tick; zero when he holds.
 static func _sidestep(c: Crowd, grid: Grid, look: float, y: int, o: int,
-		want: PackedVector2Array, steps: PackedVector2Array, delta: float, by: int) -> Vector2:
+		want: PackedVector2Array, steps: PackedVector2Array, delta: float) -> Vector2:
 	var apart: Vector2 = c.start[o] - c.start[y]
 	var d: float = apart.length()
 	if d <= SoldierPushBack.COINCIDENT:
@@ -47,7 +44,7 @@ static func _sidestep(c: Crowd, grid: Grid, look: float, y: int, o: int,
 		lean = side.dot(off - lane * off.dot(lane))   # which side of o's line he stands on
 		if absf(lean) <= PushBackTouch._roundoff(c, y):
 			lean = 0.0
-	var way: Vector2 = _way(c, y, want, by)
+	var way: Vector2 = _way(c, y, want)
 	if lean == 0.0:
 		lean = side.dot(way)   # o standing, or y square on o's line: the side his own way leans to
 	var square: bool = lean == 0.0   # square on the line: either side will do

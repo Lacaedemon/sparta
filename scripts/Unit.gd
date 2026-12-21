@@ -2000,13 +2000,6 @@ var _pos_at_step: PackedVector2Array = PackedVector2Array()
 # The men's velocities when the last bodies step began (BodyStep.begin): how each was going when
 # his comrades last saw him, which they brake and stop short against (PushBackCrowd.seen).
 var _vel_at_step: PackedVector2Array = PackedVector2Array()
-# Each man's way to his own place when the last bodies step began (BodyStep.begin): the way he read
-# when he stepped the tick before (_sim_to_place), as his comrades last saw him going for it
-# (PushBackSeen.seen_place).
-var _place_at_step: PackedVector2Array = PackedVector2Array()
-# 1 for each man who stopped short of his comrades when the last bodies step began (BodyStep.begin):
-# as his comrades last saw him, not running nor riding a runner down (PushBackSeen.seen_stops).
-var _stops_at_step: PackedByteArray = PackedByteArray()
 # Where the unit stood when this tick's bodies step began (BodyStep.begin); read through
 # seen_position only while the step runs.
 var _position_at_step: Vector2 = Vector2.ZERO
@@ -14206,7 +14199,6 @@ func to_snapshot_dict() -> Dictionary:
 		"body_march_ff_prev": _body_march_ff_prev, "body_march_orderly": _body_march_orderly,
 		"stepped_off": _stepped_off, "pos_at_step": _pos_at_step.duplicate(),
 		"vel_at_step": _vel_at_step.duplicate(),
-		"place_at_step": _place_at_step.duplicate(), "stops_at_step": _stops_at_step.duplicate(),
 		"march_target_frac": _march_target_frac,
 		"march_stopped_ticks": _march_stopped_ticks,
 		# Not reset before a routing unit's early return, so a router keeps reading it.
@@ -14530,8 +14522,6 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	_stepped_off = bool(d.get("stepped_off", false))
 	_pos_at_step = (d.get("pos_at_step", PackedVector2Array()) as PackedVector2Array).duplicate()
 	_vel_at_step = (d.get("vel_at_step", PackedVector2Array()) as PackedVector2Array).duplicate()
-	_place_at_step = (d.get("place_at_step", PackedVector2Array()) as PackedVector2Array).duplicate()
-	_stops_at_step = (d.get("stops_at_step", PackedByteArray()) as PackedByteArray).duplicate()
 	_march_target_frac = float(d.get("march_target_frac", _march_target_frac))
 	_march_stopped_ticks = int(d.get("march_stopped_ticks", _march_stopped_ticks))
 	_is_facing_turning = bool(d.get("is_facing_turning", _is_facing_turning))

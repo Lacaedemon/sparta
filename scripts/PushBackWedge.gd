@@ -74,7 +74,7 @@ static func _share_before(from: Vector2, step: Vector2, off: float) -> float:
 static func _passing(c: Crowd, i: int, j: int, want: PackedVector2Array) -> bool:
 	if want[i].dot(want[j]) >= 0.0:
 		return false   # not stepping against each other
-	if PushBackSidestep._way(c, i, want, i).dot(PushBackSidestep._way(c, j, want, j)) < 0.0:
+	if PushBackSidestep._way(c, i, want).dot(PushBackSidestep._way(c, j, want)) < 0.0:
 		return true    # their places lie opposite ways
 	return _coming_off_place(c, want, j, i) or _coming_off_place(c, want, i, j)
 
