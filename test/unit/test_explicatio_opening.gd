@@ -86,19 +86,28 @@ func _nearest_pair(points: PackedVector2Array) -> float:
 ## their old files on any tick ("held"), the farthest the leader of any file that stays, the
 ## front of an old file, stood ahead of where the front began ("leaders_ahead"), and the farthest
 ## any man's target moved as the drill ended, from his place on the last tick read to the slot the
-## grid then lays for him ("jump", -1 if it did not end; _jump).
+## grid then lays for him ("jump", -1 if it did not end; _jump). Also, of the men who stepped out
+## of their old files ("out", _stepped_out), how many did so while their old file still opened
+## out across the front ("out_opening").
 func _walk(u: Unit, drill: int, anchor: int, opening: int) -> Dictionary:
 	var forward: Vector2 = u.facing
 	var front0: float = _front(u, forward)
+	var stood: PackedVector2Array = u._sim_soldier_pos.duplicate()
+	var ahead_of: PackedInt32Array = _man_ahead(stood, forward, u.facing.orthogonal(),
+			u.file_pitch_wu())
 	_battle.enqueue_file_double([u.uid], 1, anchor, drill, OUTWARD, LENGTHEN,
 			DuplicatioMarch.Reading.WALK, opening)
 	var out := {"ahead": -INF, "behind": INF, "closest": INF, "ended": -1, "held": 0,
-			"leaders_ahead": -INF, "jump": -1.0}
+			"leaders_ahead": -INF, "jump": -1.0, "out": 0, "out_opening": 0}
 	var places := PackedVector2Array()
+	var gone := PackedByteArray()
+	gone.resize(u.soldiers)
 	for t in range(DRILL_TICKS):
 		if u.explicatio_drill_active():
 			places = u._explicatio_places.duplicate()
+		var was: PackedVector2Array = u._sim_soldier_pos.duplicate()
 		await get_tree().physics_frame
+		_stepped_out(u, stood, was, ahead_of, gone, out)
 		var front: float = _front(u, forward) - front0
 		out["ahead"] = maxf(out["ahead"], front)
 		out["behind"] = minf(out["behind"], front)
@@ -120,6 +129,48 @@ func _walk(u: Unit, drill: int, anchor: int, opening: int) -> Dictionary:
 			gut.p("ended %d, jump %.4f wu" % [t, out["jump"]])
 			break
 	return out
+
+
+## For each man standing at `stood`, the man just ahead of him (along `forward`) in his old file,
+## within a quarter of `file_pitch` of his line (along `across`); -1 for the front man of a file.
+func _man_ahead(stood: PackedVector2Array, forward: Vector2, across: Vector2,
+		file_pitch: float) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	out.resize(stood.size())
+	out.fill(-1)
+	for i in range(stood.size()):
+		var best: float = INF
+		for j in range(stood.size()):
+			var ahead: float = (stood[j] - stood[i]).dot(forward)
+			if absf((stood[j] - stood[i]).dot(across)) < 0.25 * file_pitch \
+					and ahead > 0.0 and ahead < best:
+				best = ahead
+				out[i] = j
+	return out
+
+
+## Count, into `out`, each man of `u` stepping out of his old file this tick: half a file pitch off
+## the line of the man ahead of him in it (`ahead_of`), across the front, measured from where the
+## two stood (`stood`) as the drill began; `gone` marks the men counted. "out_opening" counts those
+## who stepped out while the man ahead still moved across the front (over 1 wu/s, from `was`, where
+## he stood a tick before): while their old file still opened out.
+func _stepped_out(u: Unit, stood: PackedVector2Array, was: PackedVector2Array,
+		ahead_of: PackedInt32Array, gone: PackedByteArray, out: Dictionary) -> void:
+	var across: Vector2 = u.facing.orthogonal()
+	for i in range(u.soldiers):
+		var a: int = ahead_of[i]
+		if a < 0 or gone[i] == 1:
+			continue
+		var off: float = (u._sim_soldier_pos[i] - stood[i]).dot(across) \
+				- (u._sim_soldier_pos[a] - stood[a]).dot(across)
+		if absf(off) <= 0.5 * u.file_pitch_wu():
+			continue
+		gone[i] = 1
+		out["out"] += 1
+		var moving: float = absf((u._sim_soldier_pos[a] - was[a]).dot(across)) \
+				* Engine.physics_ticks_per_second
+		if moving > 1.0:
+			out["out_opening"] += 1
 
 
 ## The farthest any man of `u`'s target moved as the drill ended: from his place on the last tick
@@ -1143,12 +1194,23 @@ func test_the_reading_rides_the_live_order_and_a_snapshot() -> void:
 ## every other reading keeps. The men wait in their files on the way, and the drill ends with the
 ## files doubled and nobody closer than a body radius to another man. (In close order, together,
 ## each epistates pressed his leader forward, an eighth of the 9 wu pitch; the drill is done in
-## open order, where he comes up with room, so there is no such press to compare against.)
+## open order, where he comes up with room, so there is no such press to compare against.) So the
+## same drill is walked together first, to show the walk tells the two readings apart: together,
+## most men step out of their old files while those files still open out across the front; files
+## first, most wait until theirs has opened.
 # TODO(#1989): a man coming up into line with way on across his front still overshoots it.
 func test_files_first_keeps_the_alternate_rank_file_leaders_on_their_line() -> void:
 	for anchor in [UnitFormation.Anchor.CENTRE, UnitFormation.Anchor.RIGHT]:
+		var together: Dictionary = await _walk(await _stage(), ALTERNATE_RANK, anchor, TOGETHER)
+		await _free_battle()
+		assert_gt(together["out_opening"], 0.5 * together["out"],
+				"precondition, anchor %d: together, %d of %d men stepped out as their files opened"
+				% [anchor, together["out_opening"], together["out"]])
 		var u: Unit = await _stage()
 		var walk: Dictionary = await _walk(u, ALTERNATE_RANK, anchor, FILES_FIRST)
+		assert_lt(walk["out_opening"], 0.5 * walk["out"],
+				"anchor %d: files first, %d of %d men stepped out as their files opened"
+				% [anchor, walk["out_opening"], walk["out"]])
 		assert_gte(walk["ended"], 0, "anchor %d: the drill ended" % anchor)
 		assert_lte(walk["jump"], Unit.REFORM_SETTLE_EPS,
 				"anchor %d: no man's target moved more than %.3f wu as it ended" % [anchor, walk["jump"]])
