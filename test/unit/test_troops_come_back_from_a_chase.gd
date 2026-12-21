@@ -3,6 +3,10 @@ extends GutTest
 ## chase up, and no rider drives on at a leader's body, pushing him along: all come back.
 
 
+func after_each() -> void:
+	Replay.forced_seed = -1
+
+
 func _attack(p: Unit, r: Unit) -> void:
 	p.current_order = Order.new()
 	p.current_order.type = Order.Type.ATTACK
@@ -15,6 +19,7 @@ func _attack(p: Unit, r: Unit) -> void:
 ## fastest could pull up from his pace at the horse's own rate and then ride back, at the jog a man
 ## closes on his place at, as far as he overran and the farthest rider stood off his place.
 func test_two_troops_whose_runner_leaves_sight_come_back_to_their_places() -> void:
+	Replay.forced_seed = 12345   # one battle, run after run, whatever ran before it
 	var battle: Node = load("res://scenes/Battle.tscn").instantiate()
 	battle.all_teams_control = true
 	battle.demote_range = INF   # the troops keep their riders, however far the foe
@@ -50,6 +55,8 @@ func test_two_troops_whose_runner_leaves_sight_come_back_to_their_places() -> vo
 				assert_false(SoldierPursuitStep.is_pursuing(p), "no rider rides on without him")
 				due[p] = t + ceili(_seconds_back(p) * Engine.physics_ticks_per_second)
 	assert_eq(due.size(), 2, "both leaders gave the chase up")
+	if due.size() < 2:
+		return   # nothing to wait for: the failure above says why
 	while battle.current_tick() < due.values().max():
 		await _hold_out_of_sight(r)
 	for p: Unit in troops:
