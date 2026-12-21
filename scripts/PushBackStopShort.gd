@@ -23,8 +23,7 @@ static func _stop_short(c: Crowd, pairs: PackedInt32Array, delta: float, grid: G
 	ahead.resize(c.pos.size())
 	var beside := PackedInt32Array()   # the comrade each man found coming beside his way, or -1
 	beside.resize(c.pos.size())
-	var rush: PackedInt32Array = PushBackBrake._brake_for(c, delta, grid, longest, ahead,
-			beside, was)
+	var rush: PackedInt32Array = PushBackBrake._brake_for(c, delta, grid, longest, ahead, beside)
 	var walked: PackedVector2Array = c.pos.duplicate()   # where each man's step, braked, ends
 	var halts := PushBackHalts.new(c, pairs, rush)
 	var who: PackedInt32Array = halts.who

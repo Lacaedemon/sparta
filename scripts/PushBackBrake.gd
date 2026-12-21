@@ -13,13 +13,11 @@ const Grid = preload("res://scripts/PushBackGrid.gd")
 ## pull up in that room, even braking hard from this tick (a body cut across his path inside his
 ## stopping distance), cannot stop short of that comrade: he runs into him, and the bodies are held
 ## apart as for a shove (_part), the blow pressing on both. `grid` and `longest` are as for
-## _look_ahead. Each man reads the others' velocities as they stood when the pass began (`was`),
-## never what another's braking took off him this tick, so no man's braking hangs on the order the
-## men are taken in.
+## _look_ahead.
 ## Notes in `ahead` and `beside` (as long as the crowd) the comrade each man found in his way and
 ## beside it (_look_ahead), or -1. Returns for each man the comrade he runs into, or -1.
 static func _brake_for(c: Crowd, delta: float, grid: Grid, longest: float,
-		ahead: PackedInt32Array, beside: PackedInt32Array, was: PackedVector2Array) -> PackedInt32Array:
+		ahead: PackedInt32Array, beside: PackedInt32Array) -> PackedInt32Array:
 	var rush := PackedInt32Array()
 	rush.resize(c.pos.size())
 	rush.fill(-1)
@@ -35,11 +33,11 @@ static func _brake_for(c: Crowd, delta: float, grid: Grid, longest: float,
 		var t: float = PushBackTouch.touch(c, m, o)
 		var n: Vector2 = apart / d   # from o toward m
 		var room: float = maxf(0.0, d - t)
-		var meet: float = _brake_meet(c, m, o, was)
+		var meet: float = _brake_meet(c, m, o)
 		if meet >= 0.0:
 			room = meet
 			n = (apart + c.vel[m].normalized() * room) / t
-		var speed: float = -c.vel[m].dot(n) - maxf(0.0, -was[o].dot(n))   # his speed at o
+		var speed: float = -c.vel[m].dot(n) - maxf(0.0, -c.vel[o].dot(n))   # his speed at o
 		if speed <= 0.0:
 			continue
 		# The most speed he sheds this tick: what his own drive put on this tick, which he takes
@@ -57,7 +55,7 @@ static func _brake_for(c: Crowd, delta: float, grid: Grid, longest: float,
 		# a man drifting onto the shoulder of one marching abreast of him marches on.
 		var v_len: float = c.vel[m].length()
 		var into: float = -c.vel[m].dot(n) / v_len
-		var gains: float = v_len - maxf(0.0, was[o].dot(c.vel[m] / v_len))
+		var gains: float = v_len - maxf(0.0, c.vel[o].dot(c.vel[m] / v_len))
 		if slow > 0.0 and into > 0.0 and gains > 0.0:
 			var off: Vector2 = c.vel[m] / v_len * minf(slow / into, gains)
 			c.vel[m] -= off
@@ -78,13 +76,12 @@ static func _pull_up(brake: float, delta: float, room: float) -> float:
 ## short slides along him (_stop), so a man whose way only grazes o's body (passing a man who
 ## stands a body's width off his line) need shed little or none of it, and a man coming square at
 ## him all of it. Not when they touch already, when his way clears o's body, or when o comes on
-## toward him along his heading: then they are meeting, and he brakes for o as he stands. `o` is
-## read at the velocity he began the pass with (`was`).
-static func _brake_meet(c: Crowd, m: int, o: int, was: PackedVector2Array) -> float:
+## toward him along his heading: then they are meeting, and he brakes for o as he stands.
+static func _brake_meet(c: Crowd, m: int, o: int) -> float:
 	var apart: Vector2 = c.start[m] - c.start[o]
 	var t: float = PushBackTouch.touch(c, m, o)
 	var u: Vector2 = c.vel[m].normalized()
 	var across: float = absf(apart.cross(u))
-	if apart.length() <= t or across >= t or was[o].dot(u) < 0.0:
+	if apart.length() <= t or across >= t or c.vel[o].dot(u) < 0.0:
 		return -1.0
 	return maxf(0.0, -apart.dot(u) - sqrt(t * t - across * across))
