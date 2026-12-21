@@ -9,7 +9,8 @@ const Crowd = preload("res://scripts/PushBackCrowd.gd")
 
 ## Running man `m` of `c` is struck by enemy `o`, `n` the unit line from `j` toward `i` of the pair
 ## (`m` and `o` are `i` and `j` in some order), `vi` and `vj` their speeds along `n` before the
-## blow, `mi` and `mj` their masses, `together` the speed along `n` the blow would carry the pair at.
+## blow, `mi` and `mj` their masses, `together` the speed along `n` the blow would carry the pair at,
+## and `held` the momentum along `n` his legs and the edge of his ground took out of the pair first.
 ## The blow carries him no faster than a blow drives a man (SoldierCombat.capped_knockback_velocity:
 ## his own speed, or KNOCKBACK_SPEED_MAX when that is more). That caps his whole speed, his way
 ## across the blow's line with his way along it: a runner struck tick after tick, the line turning as
@@ -21,12 +22,12 @@ const Crowd = preload("res://scripts/PushBackCrowd.gd")
 ## ManContact reckons it), drawn once from Replay.rng, the seeded stream ManContact draws its falls
 ## from. As in ManContact, the fall takes nothing off the hurt, and a blow that leaves his speed as
 ## it was neither hurts nor fells him. A felled man goes down where he is
-## struck and is not carried. The striker of a hard blow keeps the momentum the struck man did not
-## take. One who comes up against him with no hard blow is checked to the speed he runs at: his body
+## struck and is not carried. The striker of a hard blow keeps the momentum that neither the struck
+## man nor `held` took. One who comes up against him with no hard blow is checked to the speed he runs at: his body
 ## does not drive a running man along faster than his legs go (a guess; no source here tells of it).
 ## The caller strikes a pair once a tick (PushBackCollide).
 static func _struck(c: Crowd, m: int, o: int, i: int, n: Vector2, vi: float, vj: float,
-		mi: float, mj: float, together: float) -> void:
+		mi: float, mj: float, together: float, held: float) -> void:
 	var vm: float = vi if m == i else vj
 	var mm: float = mi if m == i else mj
 	var mo: float = mj if m == i else mi
@@ -46,7 +47,7 @@ static func _struck(c: Crowd, m: int, o: int, i: int, n: Vector2, vi: float, vj:
 			after = was
 	c.vel[m] = after
 	if hard:
-		c.vel[o] += n * ((was - after).dot(n) * mm / mo)
+		c.vel[o] += n * (((was - after).dot(n) * mm - held) / mo)
 	else:
 		c.vel[o] += n * (after - c.vel[o]).dot(n)
 

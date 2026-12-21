@@ -38,6 +38,7 @@ static func _collide(c: Crowd, i: int, j: int, left: PackedFloat32Array, before:
 	var mi: float = maxf(c.mass[i], 0.01)
 	var mj: float = maxf(c.mass[j], 0.01)
 	var together: float = (mi * vi + mj * vj) / (mi + mj)
+	var met: float = together   # before his legs and the ground take their share
 	# Whoever the pair is carried away from the other: i when they go along n, j against it. His
 	# speed that way before this blow (`own`) is not this man's doing: his legs take back only what
 	# he is carried faster than that, so a man caught from behind running is never braked by them.
@@ -54,9 +55,12 @@ static func _collide(c: Crowd, i: int, j: int, left: PackedFloat32Array, before:
 	var cap: float = PushBackGround._carry_cap(c, pressed, way, delta)
 	together = signf(together) * minf(absf(together), maxf(own, cap))
 	# A running man struck by an enemy is hurt and may be felled, and carried no faster than a blow
-	# drives a man (PushBackStruck).
-	if c.runs[pressed] == 1 and c.runs[j if pressed == i else i] == 0:
-		PushBackStruck._struck(c, pressed, j if pressed == i else i, i, n, vi, vj, mi, mj, together)
+	# drives a man (PushBackStruck). Two who stop each other dead carry neither: nobody is struck.
+	# What his legs and the ground took (`held`) the striker no longer has either.
+	if met != 0.0 and c.runs[pressed] == 1 and c.runs[j if pressed == i else i] == 0:
+		var held: float = (met - together) * (mi + mj)
+		PushBackStruck._struck(c, pressed, j if pressed == i else i, i, n, vi, vj, mi, mj, together,
+				held)
 		blow[q] = 1
 		return true
 	c.vel[i] += n * (together - vi)
