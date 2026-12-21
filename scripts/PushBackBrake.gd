@@ -51,15 +51,17 @@ static func _brake_for(c: Crowd, delta: float, grid: Grid, longest: float,
 		# He brakes now for the room he will have left after this tick's step.
 		var after: float = maxf(0.0, room - speed * delta)
 		var slow: float = clampf(speed - _pull_up(c.brake[m], delta, after), 0.0, shed)
-		# Braking sheds his speed along his own line of travel, never turns him aside. It never
-		# slows him below the pace the comrade himself goes at along that line: at that pace he no
-		# longer gains on him, and what is left across it he gives up at the man's body (_stop). So
-		# a man drifting onto the shoulder of one marching abreast of him marches on.
+		# Braking sheds his speed along his own line of travel, never turns him aside, and no more
+		# of it than he sheds in a tick (`shed`), however little of it lies toward the comrade: a
+		# man grazing his shoulder slides along his body (_stop). It never slows him below the pace
+		# the comrade himself goes at along that line: at that pace he no longer gains on him, and
+		# what is left across it he gives up at the man's body. So a man drifting onto the shoulder
+		# of one marching abreast of him marches on.
 		var v_len: float = c.vel[m].length()
 		var into: float = -c.vel[m].dot(n) / v_len
 		var gains: float = v_len - maxf(0.0, c.seen[o].dot(c.vel[m] / v_len))
 		if slow > 0.0 and into > 0.0 and gains > 0.0:
-			var off: Vector2 = c.vel[m] / v_len * minf(slow / into, gains)
+			var off: Vector2 = c.vel[m] / v_len * minf(minf(slow / into, gains), shed)
 			c.vel[m] -= off
 			c.pos[m] -= off * delta
 	return rush
