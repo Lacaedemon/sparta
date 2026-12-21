@@ -117,6 +117,33 @@ func test_a_man_walking_at_a_standing_comrade_stops_short_of_his_body() -> void:
 	assert_gt(walker.pos.x, stander.pos.x + TOUCH, "he goes round the man and on past him")
 
 
+## A walker whose way only grazes a standing comrade's shoulder, his body a hair short of meeting
+## that man's: braking for him, he sheds no more of his own speed in the tick than he can shed in a
+## tick (PushBackBrake._brake_for), however little of it lies toward the man. Across 8.975 wu off
+## the man's line, his way meets the man's body 0.67 wu short of level with him, his speed toward
+## the man there is 0.0745 of his own, and 0.1 wu of room is left: he can pull up from it, and
+## sheds his tick's most toward the man, which is 13 times that of his own speed.
+func test_a_man_grazing_a_comrades_shoulder_sheds_no_more_than_his_brake() -> void:
+	var across: float = 8.975
+	var x: float = 30.0 - sqrt(TOUCH * TOUCH - across * across) - 0.1
+	var c := SoldierPushBack.Crowd.new()
+	c.add_group(TOUCH, [])
+	var v := Vector2(PACE, 0)
+	c.add(Vector2(x, across), Vector2(x, across) + v * DELTA, v, MASS, R, STRENGTH, 0, 0, true, false,
+			false, PACE, Vector2.ZERO, ACCEL)
+	c.add(Vector2(30, 0), Vector2(30, 0), Vector2.ZERO, MASS, R, STRENGTH, 0, 0, true, false, false,
+			PACE, Vector2.ZERO, ACCEL)
+	var ahead := PackedInt32Array([-1, -1])
+	var beside := PackedInt32Array([-1, -1])
+	var rush: PackedInt32Array = PushBackBrake._brake_for(c, DELTA, PushBackGrid.new(c.pos, TOUCH),
+			PACE * DELTA, ahead, beside)
+	assert_eq(ahead[0], 1, "precondition: the man is in his way")
+	assert_eq(rush[0], -1, "precondition: he can pull up short of him")
+	assert_lt(c.vel[0].length(), PACE, "precondition: he brakes")
+	assert_lte(PACE - c.vel[0].length(), 2.0 * ACCEL * DELTA + 1e-4,
+			"he sheds no more of his speed than his brake lets him in a tick")
+
+
 ## Whether the first of two men at x `at` (y = 0), of files `files`, making for places at x `to`,
 ## keeps behind the second rather than going round him (PushBackLanes._keeps_behind).
 func _keeps_behind(at: Array, to: Array, files: Array, groups: Array = [0, 0]) -> bool:

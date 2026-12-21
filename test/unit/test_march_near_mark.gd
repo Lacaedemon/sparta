@@ -199,3 +199,6 @@ func test_a_blocks_own_ground_turns_with_its_grid() -> void:
 	assert_true(u._on_own_ground(wide.rotated(PI * 0.5)), "its flank lies there once it faces east")
 	u._formation_angle = PI * 0.5
 	assert_true(u._on_own_ground(wide), "and back with its grid folded a quarter turn")
+	u._formation_angle = 0.0
+	u._grid_lag = PI * 0.5
+	assert_true(u._on_own_ground(wide), "or with its grid trailing its facing by a quarter turn")
