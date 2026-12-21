@@ -166,6 +166,15 @@ static func demote(u: Unit) -> void:
 	# And whom each man felt against him on the last tick (PushBackFelt): the men promote() builds
 	# have felt nobody, and the change of places reads it whatever stands where.
 	u._sim_felt = []
+	# And the rest of each man's last tick: where he stood and how he was going as his step began
+	# (read by the block on the next tick, MarchHeld, UnitReinforce), and the press, compression,
+	# dressing and way to his place contact left him. The men promote() builds have had no tick.
+	u._pos_at_step = PackedVector2Array()
+	u._vel_at_step = PackedVector2Array()
+	u._sim_pressed = PackedVector2Array()
+	u._sim_compression = PackedFloat32Array()
+	u._sim_dresses_on = PackedInt32Array()
+	u._sim_to_place = PackedVector2Array()
 	# And what the men kept on each other: promote() builds new men, who start on their slots.
 	SoldierKeepingGuide.forget(u)
 	u._render_dirty = true   # the render swaps to the aggregate (formation-grid) marks
