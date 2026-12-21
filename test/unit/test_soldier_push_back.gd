@@ -127,7 +127,7 @@ func _keeps_behind(at: Array, to: Array, files: Array, groups: Array = [0, 0]) -
 		var p := Vector2(at[k], 0)
 		c.add(p, p, Vector2.ZERO, MASS, R, 1.0, 0, groups[k], true, false, false, PACE,
 				Vector2(to[k], 0) - p, ACCEL, files[k])
-	return PushBackLanes._keeps_behind(c, 0, 1)
+	return PushBackLanes._keeps_behind(c, 0, 1, 0)
 
 
 ## A walker stopped short of a man of his own file between him and his place waits on him rather
@@ -159,7 +159,8 @@ func test_a_man_at_his_file_mates_shoulder_does_not_wait_on_him() -> void:
 	for k in range(2):
 		c.add(at[k], at[k], Vector2.ZERO, MASS, R, 1.0, 0, 0, true, false, false, PACE, to[k] - at[k],
 				ACCEL, 3)
-	assert_false(PushBackLanes._keeps_behind(c, 0, 1), "his way leads on past the man at his shoulder")
+	assert_false(PushBackLanes._keeps_behind(c, 0, 1, 0),
+			"his way leads on past the man at his shoulder")
 	assert_true(_keeps_behind([0.0, 10.0], [25.0, 35.0], [3, 3]), "a man behind another waits on him")
 
 
@@ -1279,14 +1280,14 @@ func _turns(dys: Array[float]) -> int:
 func test_setup_a_place_under_another_units_man_is_taken() -> void:
 	var c := _under_foreign(Vector2.ZERO, -1)
 	var grid := PushBackGrid.new(c.pos, TOUCH)
-	assert_true(PushBackFollow._place_taken(c, grid, 2.0 * TOUCH, 0), "his place lies under him")
+	assert_true(PushBackDoubt._place_taken(c, grid, 2.0 * TOUCH, 0, 0), "his place lies under him")
 	c = _under_foreign(Vector2.ZERO, -1, UNDER_PLACE + Vector2(TOUCH + 1.0, 0))
 	grid = PushBackGrid.new(c.pos, TOUCH)
-	assert_false(PushBackFollow._place_taken(c, grid, 2.0 * TOUCH, 0), "clear of him, it is not")
+	assert_false(PushBackDoubt._place_taken(c, grid, 2.0 * TOUCH, 0, 0), "clear of him, it is not")
 	c = _under_foreign(Vector2.ZERO, -1)
 	c.group[2] = 0
 	grid = PushBackGrid.new(c.pos, TOUCH)
-	assert_false(PushBackFollow._place_taken(c, grid, 2.0 * TOUCH, 0),
+	assert_false(PushBackDoubt._place_taken(c, grid, 2.0 * TOUCH, 0, 0),
 			"a comrade of his own unit on it takes no place from him")
 
 
@@ -1355,7 +1356,7 @@ func test_a_moving_comrade_goes_round_a_man_in_doubt() -> void:
 	var o_at := Vector2(TOUCH + 0.5, 0.0)
 	var c := _meeting_under_foreign(y_at, o_at)
 	var grid := PushBackGrid.new(c.pos, TOUCH)
-	assert_true(PushBackFollow._place_taken(c, grid, 2.0 * TOUCH, 0), "precondition: his place is taken")
+	assert_true(PushBackDoubt._place_taken(c, grid, 2.0 * TOUCH, 0, 0), "precondition: his place is taken")
 	assert_gt(c.place[0].length(), c.place[1].length(), "precondition: he is the farther from his place")
 	var passed: bool = false
 	var sidestepped: bool = false

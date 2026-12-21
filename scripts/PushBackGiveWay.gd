@@ -7,11 +7,13 @@ const Grid = preload("res://scripts/PushBackGrid.gd")
 
 
 ## The rule of the road for each man of `c` who stops short of others (none running from the enemy,
-## nor riding a runner down). A man under his own steering never walks into a comrade, so any
-## passing happens before they touch. Each man decides for himself, from his own step (`want`) and
-## from what he saw of the comrade on the last tick: where he stood and how he was going as the
-## tick began (Crowd.seen), and how far he was from his own place. Nobody reads what another
-## decides this tick, and no man's choice hangs on the order the men are taken in.
+## nor riding a runner down: a man reads that of himself as he goes now, and of the comrade as he saw
+## him going as the tick began, Crowd.seen_stops). A man under his own steering never walks into a
+## comrade, so any passing happens before they touch. Each man decides for himself, from his own
+## step (`want`) and way to his place, and from what he saw of the comrade on the last tick: where
+## he stood and how he was going as the tick began (Crowd.seen), and his way to his own place as he
+## read it when he last stepped (Crowd.seen_place). Nobody reads what another decides this tick,
+## and no man's choice hangs on the order the men are taken in.
 ## A man is in a comrade's way when he stopped short of him (`cut`) and gets nowhere on his own
 ## step (PushBackYield._gets_on), or when the two come down each other's lane (_in_lane). Read
 ## among the pairs and each man with the comrade he found in his way (`ahead`, _look_ahead).
@@ -30,7 +32,7 @@ const Grid = preload("res://scripts/PushBackGrid.gd")
 ## One exception to going round: a walker stopped short of a man of his own file who stands between
 ## him and his place waits on him (_keeps_behind), and that man does not step aside for him either,
 ## so the file keeps its order. And a man whose own place lies under the body of a man of another
-## unit (PushBackFollow._place_taken) has no side to go round to: a side read afresh each tick off
+## unit (PushBackDoubt._place_taken) has no side to go round to: a side read afresh each tick off
 ## where the two stand turns him back and forth. He is in doubt, so he does not step aside but
 ## follows his leader (PushBackFollow._follow), at this meet or any other; the man he meets, if
 ## heading for him, goes round him as round a man with no room on either side. Returns, per man, 1
@@ -59,12 +61,13 @@ static func _give_way(c: Crowd, pairs: PackedInt32Array, cut: PackedByteArray,
 	for k in range(0, meets.size(), 2):
 		var i: int = meets[k]
 		var j: int = meets[k + 1]
-		if c.team[i] != c.team[j] or c.down[i] == 1 or c.down[j] == 1 \
-				or c.stops[i] == 0 or c.stops[j] == 0:
+		if c.team[i] != c.team[j] or c.down[i] == 1 or c.down[j] == 1:
 			continue
 		for side in range(2):
 			var m: int = i if side == 0 else j
 			var o: int = j if side == 0 else i
+			if c.stops[m] == 0 or c.seen_stops[o] == 0:
+				continue
 			var stuck: bool = k < met and cut[k + side] == 1 and not PushBackYield._gets_on(c, m, want)
 			if not stuck and not PushBackLanes._in_lane(c, m, o, want, saw):
 				continue

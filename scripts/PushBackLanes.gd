@@ -65,10 +65,11 @@ static func _up_to(c: Crowd, i: int, j: int, walked: PackedVector2Array) -> Vect
 ## duplicatio), has to pass him to reach his place, and does, as any two comrades do. Nor does he
 ## wait on a man of his file whom his own way along the file leaves behind him: that man stands at
 ## his shoulder as the two come into the file from beside it, and there is nobody before him to wait
-## on.
-static func _keeps_behind(c: Crowd, y: int, o: int) -> bool:
+## on. Each man's way to his place is read as man `by` reads it (Crowd.way_seen).
+static func _keeps_behind(c: Crowd, y: int, o: int, by: int) -> bool:
 	if c.group[y] != c.group[o] or c.file[y] < 0 or c.file[y] != c.file[o]:
 		return false
 	var toward: Vector2 = c.start[o] - c.start[y]
-	var places: Vector2 = (c.start[y] + c.place[y]) - (c.start[o] + c.place[o])
-	return places.dot(toward) < 0.0 and c.place[y].dot(places) <= 0.0
+	var y_way: Vector2 = c.way_seen(y, by)
+	var places: Vector2 = (c.start[y] + y_way) - (c.start[o] + c.way_seen(o, by))
+	return places.dot(toward) < 0.0 and y_way.dot(places) <= 0.0

@@ -1,7 +1,8 @@
 class_name PushBackCrowd
-extends PushBackOut
+extends PushBackSeen
 ## The men of every close-tier unit, as flat arrays: what resolve() works on, and what a test
-## builds by hand. Their units' shared rules are PushBackGroups; what it hands back, PushBackOut.
+## builds by hand. Their units' shared rules are PushBackGroups; what it hands back, PushBackOut;
+## what each man's comrades saw of him on the last tick, PushBackSeen.
 ## Where each man stood when the tick began.
 var start := PackedVector2Array()
 ## Where his own step took him: resolved in place.
@@ -14,10 +15,6 @@ var vel := PackedVector2Array()
 ## His velocity as his own step left it, kept as gathered: the speed no hold takes off him
 ## (PushBackHold._fence).
 var own := PackedVector2Array()
-## His velocity as the tick began (Unit._vel_at_step): how his comrades saw him going on the last
-## tick, not the step he takes this tick, which nobody but he knows yet. A crowd built by hand
-## takes his velocity as his own step left it.
-var seen := PackedVector2Array()
 var mass := PackedFloat32Array()
 var radius := PackedFloat32Array()
 ## The most force (mass * wu/s^2) his legs push back with.
@@ -59,6 +56,11 @@ var bounds := Rect2()
 ## The largest of `radius`.
 var max_radius: float = 0.0
 
+## Man `x`'s way to his own place as man `by` reads it: his own as he reads it now (place), a
+## comrade's as `by` saw it on the last tick (seen_place).
+func way_seen(x: int, by: int) -> Vector2:
+	return place[x] if x == by else seen_place[x]
+
 ## Add one man; returns his index.
 func add(p_start: Vector2, p_pos: Vector2, p_vel: Vector2, p_mass: float, p_radius: float,
 		p_strength: float, p_team: int, p_group: int, p_stops: bool, p_holds: bool,
@@ -71,6 +73,7 @@ func add(p_start: Vector2, p_pos: Vector2, p_vel: Vector2, p_mass: float, p_radi
 	pace.append(p_pace)
 	brake.append(p_brake)
 	place.append(p_place)
+	seen_place.append(p_place)
 	start.append(p_start)
 	pos.append(p_pos)
 	step.append(p_pos - p_start)
@@ -84,6 +87,7 @@ func add(p_start: Vector2, p_pos: Vector2, p_vel: Vector2, p_mass: float, p_radi
 	team.append(p_team)
 	group.append(p_group)
 	stops.append(1 if p_stops else 0)
+	seen_stops.append(1 if p_stops else 0)
 	holds.append(1 if p_holds else 0)
 	runs.append(1 if p_runs else 0)
 	brace.append(p_brace)

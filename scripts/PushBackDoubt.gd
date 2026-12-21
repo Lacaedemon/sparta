@@ -4,6 +4,7 @@ extends RefCounted
 ## their leaders they give up.
 
 const Crowd = preload("res://scripts/PushBackCrowd.gd")
+const Grid = preload("res://scripts/PushBackGrid.gd")
 
 
 ## Each man of `c` in doubt, 1 for a man: those `taken` marks, and each man who stopped short of a
@@ -23,12 +24,32 @@ static func _in_doubt(c: Crowd, pairs: PackedInt32Array, cut: PackedByteArray,
 
 
 ## Whether man `m` of `c` is on his own place: it lies within one tick's step of him at his own pace
-## (Crowd.pace). The sim reads a man come to his place, or a guide to the end of his route, by the
+## (Crowd.pace), his way to it as man `by` reads it (Crowd.way_seen: `m` himself reads his own as he
+## reads it now). The sim reads a man come to his place, or a guide to the end of his route, by the
 ## same step (Unit._men_formed_on_grid, SoldierKeepingGuide.arrived). A man with no place, or no
 ## pace of his own (INF), has none to be on, or no step to read it by.
-static func _on_place(c: Crowd, m: int, delta: float) -> bool:
-	return c.place[m] != Vector2.ZERO and is_finite(c.pace[m]) \
-			and c.place[m].length() <= c.pace[m] * delta
+static func _on_place(c: Crowd, m: int, delta: float, by: int) -> bool:
+	var way: Vector2 = c.way_seen(m, by)
+	return way != Vector2.ZERO and is_finite(c.pace[m]) and way.length() <= c.pace[m] * delta
+
+
+## Whether the own place of man `m` of `c` lies under the body of a man of another unit: nearer
+## than touching to where a man of another unit (one on his feet, whose men do not pass through
+## his, Crowd.passes) stood when the tick began, the place laid from where `m` stood then along his
+## way to it as man `by` reads it (Crowd.way_seen). The men are looked up in `grid`, out to `look`
+## from the place (touching, and the steps they took since).
+static func _place_taken(c: Crowd, grid: Grid, look: float, m: int, by: int) -> bool:
+	var way: Vector2 = c.way_seen(m, by)
+	if way == Vector2.ZERO:
+		return false
+	var q: Vector2 = c.start[m] + way
+	for b in grid.near(q, look):
+		if c.group[b] == c.group[m] or c.down[b] == 1 or c.passes(m, b):
+			continue
+		var t: float = PushBackTouch.touch(c, m, b)
+		if q.distance_squared_to(c.start[b]) < t * t:
+			return true
+	return false
 
 
 ## Which men of `c` stand on their own places, 1 for a man: on it (_on_place), and his own step
@@ -42,7 +63,7 @@ static func _standing(c: Crowd, want: PackedVector2Array, delta: float) -> Packe
 	for m in range(c.pos.size()):
 		# On the circle whose diameter runs from him to his place, or inside it.
 		var past: float = want[m].dot(want[m] - c.place[m])
-		if past <= want[m].length() * PushBackTouch._roundoff(c, m) and _on_place(c, m, delta):
+		if past <= want[m].length() * PushBackTouch._roundoff(c, m) and _on_place(c, m, delta, m):
 			out[m] = 1
 	return out
 

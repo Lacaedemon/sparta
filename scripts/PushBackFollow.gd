@@ -4,15 +4,15 @@ extends RefCounted
 ## round steps after the man ahead of him in his file.
 
 const Crowd = preload("res://scripts/PushBackCrowd.gd")
-const Grid = preload("res://scripts/PushBackGrid.gd")
 
 
 ## Each man of `c` who stopped short of a comrade this tick (`cut`, over `pairs`) and whose step,
 ## as stopping short and giving way (PushBackGiveWay._give_way) left it, no longer carries him
 ## toward his own place, is in doubt: nothing he has done this tick gets him round. So is a man the
 ## rule of the road found with his own place under a man of another unit (`taken`, per man, from
-## PushBackGiveWay._give_way; _place_taken): there is no side to go round to. But a man on his own
-## place already (PushBackDoubt._on_place) has nobody to get round: he is in no doubt, and stands
+## PushBackGiveWay._give_way; PushBackDoubt._place_taken): there is no side to go round to. But a
+## man on his own place already (PushBackDoubt._on_place) has nobody to get round: he is in no
+## doubt, and stands
 ## there touching the man he stopped short of, or goes on with his place if it moves. In doubt, a
 ## soldier follows his leader: he steps toward the body of his file leader (Crowd.leader) at his
 ## own pace, and no nearer to him than touching. He takes that step whole or not at all: a step
@@ -59,7 +59,7 @@ static func _follow(c: Crowd, pairs: PackedInt32Array, cut: PackedByteArray, del
 		var l: int = c.leader[m]
 		if doubt[m] == 0 or l < 0 or c.down[m] == 1 or c.down[l] == 1:
 			continue
-		if PushBackDoubt._on_place(c, m, delta):
+		if PushBackDoubt._on_place(c, m, delta, m):
 			continue
 		var to: Vector2 = c.start[l] - c.start[m]
 		var room: float = to.length() - PushBackTouch.touch(c, m, l)
@@ -81,20 +81,3 @@ static func _follow(c: Crowd, pairs: PackedInt32Array, cut: PackedByteArray, del
 		c.vel[m] = s / delta
 		moved[m] = 1
 	PushBackDoubt._give_up_steps(c, pairs, moved)
-
-
-## Whether the own place of man `m` of `c` lies under the body of a man of another unit: nearer
-## than touching to where a man of another unit (one on his feet, whose men do not pass through
-## his, Crowd.passes) stood when the tick began, as `m` sees it from where he stood then. The men
-## are looked up in `grid`, out to `look` from the place (touching, and the steps they took since).
-static func _place_taken(c: Crowd, grid: Grid, look: float, m: int) -> bool:
-	if c.place[m] == Vector2.ZERO:
-		return false
-	var q: Vector2 = c.start[m] + c.place[m]
-	for b in grid.near(q, look):
-		if c.group[b] == c.group[m] or c.down[b] == 1 or c.passes(m, b):
-			continue
-		var t: float = PushBackTouch.touch(c, m, b)
-		if q.distance_squared_to(c.start[b]) < t * t:
-			return true
-	return false
