@@ -37,12 +37,12 @@ const Grid = preload("res://scripts/PushBackGrid.gd")
 ## shedding his speed, and never walks round his file leader to get ahead of him. The step round
 ## his leader too he takes whole or not at all.
 ##
-## Each man reads only his own place and step, whom he follows (the man before him in his file),
-## and that man's body and his comrades' where they stood when the tick began. A man with no
-## leader (the head of his file, or a man of a unit that deals no files), or who is down, or whose
-## leader is down, keeps the step he had: stopped short of the man in his way, he waits there. The
-## head of a file leads it; he acts on the order and on what he himself sees, and nothing he sees
-## shows him a way round.
+## Each man reads his own place and step, whom he follows (the man before him in his file), that
+## man's body and his comrades' where they stood when the tick began, and his leader's place as his
+## leader's steering set it this tick (a same-tick read). A man with no leader (the head of his
+## file, or a man of a unit that deals no files), or who is down, or whose leader is down, keeps the
+## step he had: stopped short of the man in his way, he waits there. The head of a file leads it; he
+## acts on the order and on what he himself sees, and nothing he sees shows him a way round.
 ##
 ## Ezra's direction for the drill: "when in doubt, soldiers should follow their leaders". It is the
 ## file's own order: a file is led by its file leader, and each man of it stands behind the man
