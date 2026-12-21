@@ -19,11 +19,13 @@ func after_each() -> void:
 	await get_tree().physics_frame
 
 
-func _start(scenario: Array, drill: bool, seed_run: int) -> Array[Unit]:
+func _start(scenario: Array, drill: bool, seed_run: int, map: Dictionary = {}) -> Array[Unit]:
 	Replay.forced_seed = seed_run
 	_battle = load("res://scenes/Battle.tscn").instantiate()
 	_battle.drill_mode = drill
 	_battle.scenario = scenario
+	for part: String in map:
+		_battle.set(part, map[part])
 	add_child(_battle)
 	for _i in range(8):
 		await get_tree().physics_frame
@@ -127,7 +129,9 @@ func test_out_of_rank_counts_a_man_level_with_or_past_the_man_ahead() -> void:
 	assert_eq(_out_of_rank(past, files, ranks, front, 4.5), 1, "the rear man past both")
 
 
-## A block marching in open order halts short of a friendly block standing across its way. Its
+## A block marching in open order halts short of a friendly block across its way. The friends march
+## the same way and are held by rock across the field with their guide still set to walk on, so
+## they read as on the march and are not gone round: the block comes up on a line held up. Its
 ## front rank stops short of the friends' bodies and the ranks behind come up on them; no man comes
 ## up level with or past the man ahead of him in his file, so rank order holds in every file on
 ## every tick. The block halted short: its order is not done, none of its men went past the
@@ -142,7 +146,8 @@ func test_a_block_in_open_order_halted_short_keeps_rank_order() -> void:
 		{"team": 0, "type": "Spearmen", "x": 600, "y": 150, "count": 64, "frontage": 8,
 				"facing": [0, 1]},
 		{"team": 0, "type": "Spearmen", "x": 600, "y": 480, "count": 96, "frontage": 48,
-				"facing": [0, 1]}], true, 2103)
+				"facing": [0, 1]}], true, 2103, BattleMap.parse({"field": [1200, 1000], "terrain": [
+		{"rect": [0, 620, 1200, 80], "type": "hill", "kind": "block"}]}))
 	var u: Unit = units[0]
 	var friends: Unit = units[1]
 	u.set_formation(Unit.FORMATION_LOOSE)
@@ -151,6 +156,8 @@ func test_a_block_in_open_order_halted_short_keeps_rank_order() -> void:
 		if u._reform_bodies_settled():
 			break
 	assert_eq(_unit_out_of_rank(u), 0, "precondition: the block stands in rank order")
+	friends.reform_before_move = false
+	_battle.enqueue_order([friends.uid], Vector2(600, 900), -1)
 	var dest := Vector2(600, 700)
 	_battle.enqueue_order([u.uid], dest, -1)
 	var worst: int = 0
