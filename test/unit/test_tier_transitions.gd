@@ -199,6 +199,9 @@ func test_a_round_trip_through_the_far_tier_forgets_whom_the_men_felt() -> void:
 	assert_eq(u._sim_felt.size(), 0, "demotion drops whom each man felt")
 	TierTransition.promote(u, 100, 12345)
 	assert_eq(u._sim_soldier_pos.size(), 10, "precondition: promotion built the men again")
+	# The promotion builds no felt list: the change of places reads one not a man long as nobody
+	# felt (NeighboursTrade).
+	assert_eq(u._sim_felt.size(), 0, "promotion leaves whom each man felt empty")
 	for i in range(u._sim_felt.size()):
 		assert_eq(u._sim_felt[i].size(), 0, "a man built by the promotion felt nobody: %d" % i)
 
