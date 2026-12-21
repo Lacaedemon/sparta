@@ -113,6 +113,25 @@ func test_a_block_told_to_keep_its_front_marches_at_the_pace_ordered() -> void:
 	assert_eq(u.march_front, Vector2.DOWN, "and the snapshot keeps the word")
 
 
+## The word on its front was given with its order, and goes with it: a cancelled order, and a queue
+## cleared (as a rout clears it), leave nothing said of the block's front.
+func test_the_word_on_its_front_goes_with_its_order() -> void:
+	for clear in [false, true]:
+		var u := Unit.new()
+		add_child_autofree(u)
+		u.position = Vector2.ZERO
+		u.facing = Vector2.DOWN
+		u.set_current_order(Order.new_move(Vector2(0, 10)))
+		u._settle_front_for(Vector2(0, 10))
+		assert_eq(u.march_front, Vector2.DOWN, "precondition: told to keep its front")
+		if clear:
+			u.clear_orders()
+		else:
+			u.cancel_order_at(0)
+		assert_eq(u.march_front, Vector2.ZERO,
+				"nothing said of its front once its order is %s" % ("cleared" if clear else "cancelled"))
+
+
 func test_an_ordered_block_turns_to_a_mark_only_off_its_own_ground() -> void:
 	for off_it in [false, true]:
 		var u := Unit.new()
