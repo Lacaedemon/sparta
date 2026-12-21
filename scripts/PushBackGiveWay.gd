@@ -11,7 +11,7 @@ const Grid = preload("res://scripts/PushBackGrid.gd")
 ## passing happens before they touch. Each man decides for himself, from his own step (`want`) and
 ## from what he saw of the comrade on the last tick: where he stood and how he was going as the
 ## tick began (Crowd.seen). Here no man reads the comrade's sidestep of this tick, and no choice
-## hangs on the order the meets are taken in. But he reads these of the comrade's from this tick:
+## hangs on the order the meets are taken in. But his inputs carry reads of this tick:
 ## - whether the comrade stops short (Crowd.stops, below), as the comrade's own steering left it;
 ## - the comrade's way to his place (Crowd.place), as that steering left it, where it says whether
 ##   the comrade heads for him or stands on his place (PushBackYield._heads,
@@ -22,11 +22,11 @@ const Grid = preload("res://scripts/PushBackGrid.gd")
 ## - `cut`, whether he stopped short of the comrade (PushBackStopShort._stop), which reads the
 ##   comrade's step of this tick (PushBackTouch._stood, _stop_normal and _excess read where it
 ##   ends, Crowd.step) and whom the comrade dresses on (Crowd.dresses);
-## - where he stands (Crowd.pos), which every pass before this one has moved on this tick's reads:
-##   for two men meeting, up to where each one's braked step ends (PushBackLanes._up_to); held where
-##   he stood when wedged (PushBackWedge._halt_wedged, which reads whom the comrade dresses on and
-##   his step, _clear_share); and kept beside a comrade (PushBackBeside._keep_beside, which reads
-##   the comrade's own step). Whether he gets on (PushBackYield._gets_on) reads that position;
+## - where he stands (Crowd.pos), which the passes before this one move on reads of the comrade
+##   from this tick, among them the slide along him (_stop), the brake for the man ahead
+##   (PushBackBrake), the meeting (PushBackLanes._up_to), the wedge, which shortens or holds his step
+##   (PushBackWedge._halt_wedged), and keeping beside him (PushBackBeside._keep_beside, which reads
+##   his step and his place). Whether he gets on (PushBackYield._gets_on) reads that position;
 ## - `ahead`, the comrade he found in his way (PushBackAhead._look_ahead), which reads whom that
 ##   comrade dresses on this tick (Crowd.dresses, set by SoldierBodies.step).
 ## A man is in a comrade's way when he stopped short of him (`cut`) and gets nowhere on his own
