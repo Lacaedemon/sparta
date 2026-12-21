@@ -183,6 +183,50 @@ func test_the_striker_keeps_the_momentum_the_runner_did_not_take() -> void:
 		assert_almost_eq(after, before, 1e-3, "momentum along the blow is kept (brace %s)" % brace)
 
 
+## A runner whose legs push back against the blow takes that push out of the striker too: what his
+## legs give the ground is momentum the pair no longer has. With push enough left in him to hold the
+## pair under the knockback cap, the horseman goes on at the runner's speed, not faster, and the
+## pair's momentum along the blow changes by just the push his legs spent.
+func test_the_runners_legs_check_the_striker_too() -> void:
+	var c := _scene(BRACED)
+	var held: float = 0.5 * SoldierCombat.KNOCKBACK_SPEED_MAX   # under the cap
+	var push: float = (_together(0.0) - held) * (1.0 + HORSE)   # what holds the pair at `held`
+	var left := PackedFloat32Array([push, 0.0])
+	var before: float = c.mass[0] * c.vel[0].x + c.mass[1] * c.vel[1].x
+	PushBackSpeeds._contact_speeds(c, PackedInt32Array([0, 1]), PackedFloat32Array(), left, DELTA)
+	assert_eq(c.fell[0], 0, "precondition: braced, he stays on his feet")
+	assert_almost_eq(-c.vel[0].x, held, 1e-3, "his legs hold him to the speed they leave the pair")
+	assert_almost_eq(c.vel[1].x, c.vel[0].x, 1e-3, "and the horseman goes on with him, no faster")
+	var after: float = c.mass[0] * c.vel[0].x + c.mass[1] * c.vel[1].x
+	assert_almost_eq(after - before, push - left[0], 1e-2, "the pair lost what his legs spent")
+
+
+## Two men of equal mass running at each other at one speed, the one running from the enemy and the
+## other not, stop each other dead: neither is carried. Whether the runner is struck does not hang
+## on which of the two the crowd holds first.
+func test_a_dead_stop_strikes_the_runner_alike_whichever_man_comes_first() -> void:
+	var v: float = SoldierCombat.COLLISION_DAMAGE_MIN_SPEED
+	var got: Array = []
+	for runner_first in [true, false]:
+		var c := SoldierPushBack.Crowd.new()
+		c.add_group(TOUCH, [])
+		c.add_group(TOUCH, [])
+		for k in range(2):
+			if (k == 0) == runner_first:   # the runner, running east from the origin
+				c.add(Vector2.ZERO, Vector2.ZERO, Vector2(v, 0), 1.0, R, 0.0, 0, 0, false, false,
+						false, INF, Vector2.ZERO, INF, -1, true, BRACED)
+			else:   # his foe, touching him from the east and coming west
+				c.add(Vector2(TOUCH, 0), Vector2(TOUCH, 0), Vector2(-v, 0), 1.0, R, 0.0, 1, 1,
+						false, false)
+		var left := PackedFloat32Array([0.0, 0.0])
+		PushBackSpeeds._contact_speeds(c, PackedInt32Array([0, 1]), PackedFloat32Array(), left,
+				DELTA)
+		var m: int = 0 if runner_first else 1
+		assert_eq(c.vel[m], Vector2.ZERO, "precondition: the two stop each other dead")
+		got.append([c.hurt[m], c.struck_by[m], c.fell[m]])
+	assert_eq(got[0], got[1], "the runner is struck alike whichever man comes first")
+
+
 ## The blows are laid on the units: a felled man lies prone, each man loses the health his blows
 ## cost him, and a man they kill is reaped from his unit.
 func test_land_lays_the_blows_on_the_units() -> void:
