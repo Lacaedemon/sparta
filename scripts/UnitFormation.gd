@@ -764,8 +764,8 @@ static func depth_reflection_walkers(held: PackedInt32Array, files: int) -> Pack
 ## flank. Every walker's lane is moved out from his place by the widest rank's half-width,
 ## (files - 1) / 2 pitches, plus `clearance` pitches. That puts it `clearance` pitches, plus his
 ## own distance from his rank's centre, outside the widest rank's outermost man, so he passes
-## outside every rank he crosses, and two men on one flank keep the lateral interval they had
-## (see TRAVERSE_ARC_CLEARANCE).
+## outside every rank he crosses (see TRAVERSE_ARC_CLEARANCE). Once clear he goes down the side as
+## far out as he stands, so men who come clear as far out go down it one behind another.
 ##
 ## Where he is sent next comes from where he stands. Ranks and files stand shoulder to shoulder, so
 ## a man inside the flank has no room to cut the corner: he walks level along his rank until he is
