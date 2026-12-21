@@ -12,7 +12,9 @@ const Grid = preload("res://scripts/PushBackGrid.gd")
 ## bodies, and a man coming on faster than that brakes as hard as he can. A man already too fast to
 ## pull up in that room, even braking hard from this tick (a body cut across his path inside his
 ## stopping distance), cannot stop short of that comrade: he runs into him, and the bodies are held
-## apart as for a shove (_part), the blow pressing on both. `grid` and `longest` are as for
+## apart as for a shove (_part), the blow pressing on both. He reads the comrade where he stood and
+## at the speed he was going as the tick began (Crowd.seen), as he saw him on the last tick, never
+## at the step the comrade takes or the braking he does this tick. `grid` and `longest` are as for
 ## _look_ahead.
 ## Notes in `ahead` and `beside` (as long as the crowd) the comrade each man found in his way and
 ## beside it (_look_ahead), or -1. Returns for each man the comrade he runs into, or -1.
@@ -37,7 +39,7 @@ static func _brake_for(c: Crowd, delta: float, grid: Grid, longest: float,
 		if meet >= 0.0:
 			room = meet
 			n = (apart + c.vel[m].normalized() * room) / t
-		var speed: float = -c.vel[m].dot(n) - maxf(0.0, -c.vel[o].dot(n))   # his speed at o
+		var speed: float = -c.vel[m].dot(n) - maxf(0.0, -c.seen[o].dot(n))   # his speed at o
 		if speed <= 0.0:
 			continue
 		# The most speed he sheds this tick: what his own drive put on this tick, which he takes
@@ -55,7 +57,7 @@ static func _brake_for(c: Crowd, delta: float, grid: Grid, longest: float,
 		# a man drifting onto the shoulder of one marching abreast of him marches on.
 		var v_len: float = c.vel[m].length()
 		var into: float = -c.vel[m].dot(n) / v_len
-		var gains: float = v_len - maxf(0.0, c.vel[o].dot(c.vel[m] / v_len))
+		var gains: float = v_len - maxf(0.0, c.seen[o].dot(c.vel[m] / v_len))
 		if slow > 0.0 and into > 0.0 and gains > 0.0:
 			var off: Vector2 = c.vel[m] / v_len * minf(slow / into, gains)
 			c.vel[m] -= off
@@ -82,6 +84,6 @@ static func _brake_meet(c: Crowd, m: int, o: int) -> float:
 	var t: float = PushBackTouch.touch(c, m, o)
 	var u: Vector2 = c.vel[m].normalized()
 	var across: float = absf(apart.cross(u))
-	if apart.length() <= t or across >= t or c.vel[o].dot(u) < 0.0:
+	if apart.length() <= t or across >= t or c.seen[o].dot(u) < 0.0:
 		return -1.0
 	return maxf(0.0, -apart.dot(u) - sqrt(t * t - across * across))

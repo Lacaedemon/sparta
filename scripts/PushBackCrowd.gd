@@ -14,6 +14,10 @@ var vel := PackedVector2Array()
 ## His velocity as his own step left it, kept as gathered: the speed no hold takes off him
 ## (PushBackHold._fence).
 var own := PackedVector2Array()
+## His velocity as the tick began (Unit._vel_at_step): how his comrades saw him going on the last
+## tick, not the step he takes this tick, which nobody but he knows yet. A crowd built by hand
+## takes his velocity as his own step left it.
+var seen := PackedVector2Array()
 var mass := PackedFloat32Array()
 var radius := PackedFloat32Array()
 ## The most force (mass * wu/s^2) his legs push back with.
@@ -81,6 +85,7 @@ func add(p_start: Vector2, p_pos: Vector2, p_vel: Vector2, p_mass: float, p_radi
 	step.append(p_pos - p_start)
 	vel.append(p_vel)
 	own.append(p_vel)
+	seen.append(p_vel)
 	mass.append(p_mass)
 	radius.append(p_radius)
 	max_radius = maxf(max_radius, p_radius)

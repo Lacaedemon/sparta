@@ -1997,6 +1997,9 @@ var _sim_riding_back: PackedByteArray = PackedByteArray()
 # while the step runs, and by the block itself on the next tick, as where each man stood a tick
 # before (MarchHeld).
 var _pos_at_step: PackedVector2Array = PackedVector2Array()
+# The men's velocities when the last bodies step began (BodyStep.begin): how each was going when
+# his comrades last saw him, which they brake and stop short against (PushBackCrowd.seen).
+var _vel_at_step: PackedVector2Array = PackedVector2Array()
 # Where the unit stood when this tick's bodies step began (BodyStep.begin); read through
 # seen_position only while the step runs.
 var _position_at_step: Vector2 = Vector2.ZERO
