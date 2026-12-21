@@ -14193,6 +14193,7 @@ func to_snapshot_dict() -> Dictionary:
 		"sim_riding_back": _sim_riding_back.duplicate(),
 		"body_march_ff_prev": _body_march_ff_prev, "body_march_orderly": _body_march_orderly,
 		"stepped_off": _stepped_off, "pos_at_step": _pos_at_step.duplicate(),
+		"vel_at_step": _vel_at_step.duplicate(),
 		"march_target_frac": _march_target_frac,
 		"march_stopped_ticks": _march_stopped_ticks,
 		# Not reset before a routing unit's early return, so a router keeps reading it.
@@ -14514,6 +14515,7 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	_body_march_orderly = bool(d.get("body_march_orderly", _body_march_orderly))
 	_stepped_off = bool(d.get("stepped_off", false))
 	_pos_at_step = (d.get("pos_at_step", PackedVector2Array()) as PackedVector2Array).duplicate()
+	_vel_at_step = (d.get("vel_at_step", PackedVector2Array()) as PackedVector2Array).duplicate()
 	_march_target_frac = float(d.get("march_target_frac", _march_target_frac))
 	_march_stopped_ticks = int(d.get("march_stopped_ticks", _march_stopped_ticks))
 	_is_facing_turning = bool(d.get("is_facing_turning", _is_facing_turning))
