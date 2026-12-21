@@ -161,6 +161,22 @@ func test_a_same_ground_drill_from_locked_shields_opens_first() -> void:
 	assert_eq(u._opening_then.get("ground", -1), SAME_GROUND, "the drill keeps its ground")
 
 
+## A widen on the same ground handed straight to a block at locked shields that cannot be given the
+## drill, here because it is marching, does not open out first, and locked shields have no closer
+## order to take: set_frontage reports it and leaves the width and the order as they were.
+func test_a_same_ground_widen_of_a_marching_block_at_locked_shields_is_reported() -> void:
+	var u: Unit = await _stage()
+	assert_eq(u.formation_mode, Unit.FORMATION_TIGHT, "precondition: Spearmen at locked shields")
+	var files: int = UnitFormation.frontage(u)
+	u.move_target = u.global_position + Vector2(0, 200)
+	u.has_move_target = true   # marching: the drill cannot be dealt to it
+	u.set_frontage(2 * files, 0.0, HALF_FILE, CENTRE, OUTWARD, SAME_GROUND)
+	assert_push_error("a widen on the same ground needs a closer order", "the impossible widen is reported")
+	assert_false(u._drill_opening, "the block does not open out")
+	assert_eq(UnitFormation.frontage(u), files, "the width stays")
+	assert_eq(u.formation_mode, Unit.FORMATION_TIGHT, "the order stays")
+
+
 ## A countermarch that marches men through the block (its rear rank short) is refused in close
 ## order under REFUSE, and opens the block first under the default.
 func test_a_countermarch_through_a_close_block_opens_first_or_is_refused() -> void:
