@@ -34,6 +34,9 @@ var down := PackedByteArray()
 var runs := PackedByteArray()
 ## His bracing (Unit.soldier_brace), against being felled.
 var brace := PackedFloat32Array()
+## The change in speed this tick's hard blows have made him so far, summed: he is hurt once by the
+## sum when the blows are done (PushBackStruck._hurt).
+var blown := PackedVector2Array()
 ## The pace (wu/s) he steps out of a body he began the tick inside: his walking speed.
 var pace := PackedFloat32Array()
 ## His way (wu) from where he stood to his own place when he stepped (Unit._sim_to_place):
@@ -87,6 +90,7 @@ func add(p_start: Vector2, p_pos: Vector2, p_vel: Vector2, p_mass: float, p_radi
 	holds.append(1 if p_holds else 0)
 	runs.append(1 if p_runs else 0)
 	brace.append(p_brace)
+	blown.append(Vector2.ZERO)
 	hurt.append(0.0)
 	fell.append(0)
 	struck_by.append(-1)

@@ -43,6 +43,7 @@ static func _contact_speeds(c: Crowd, pairs: PackedInt32Array, touch_sq: PackedF
 				changed = true
 		if not changed:
 			break
+	PushBackStruck._hurt(c)   # each runner once, by what all his blows summed to
 	for q in comrades:
 		PushBackComrades._go_together(c, pairs[2 * q], pairs[2 * q + 1], before)
 	# The edge of his ground holds off what foes' and comrades' blows alike left him.

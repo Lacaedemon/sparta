@@ -274,6 +274,45 @@ func test_a_runner_meeting_a_foe_is_struck_whichever_of_them_is_carried() -> voi
 		assert_eq(got[0], got[1], "foe at %s: alike whichever man comes first" % k)
 
 
+## A runner caught between two foes: he runs west into a standing footman, a hard blow that halves
+## his speed, and a horseman riding west on his heels then strikes him hard and carries him on, up
+## to the knockback cap. The two blows push him opposite ways. As ManContact hurts a man once a tick
+## by his net change in speed, the two blows' changes are summed and he is hurt once by that sum,
+## which here is his net change in speed: not by each blow's change in turn. Neither foe is hurt on
+## this path (the sim's own reading).
+func test_a_runner_between_two_foes_is_hurt_once_by_his_net_change() -> void:
+	var v: float = 1.2 * SoldierCombat.COLLISION_DAMAGE_MIN_SPEED
+	assert_lt(0.5 * v, SoldierCombat.KNOCKBACK_SPEED_MAX, "precondition: the horseman can carry him")
+	assert_true(SoldierCombat.is_hard_collision(CHARGE - 0.5 * v),
+			"precondition: the horseman strikes the stopped runner hard")
+	for runner_first in [true, false]:
+		var c := SoldierPushBack.Crowd.new()
+		c.add_group(TOUCH, [])
+		c.add_group(TOUCH, [])
+		var m: int = 0 if runner_first else 2
+		for slot in range(3):
+			if slot == m:   # the runner, at the origin, running west
+				c.add(Vector2.ZERO, Vector2.ZERO, Vector2(-v, 0), 1.0, R, 0.0, 0, 0, false, false,
+						false, INF, Vector2.ZERO, INF, -1, true, BRACED)
+			elif slot == 1:   # the footman, standing west of him
+				c.add(Vector2(-TOUCH, 0), Vector2(-TOUCH, 0), Vector2.ZERO, 1.0, R, 0.0, 1, 1,
+						false, false)
+			else:   # the horseman, east of him, riding west
+				c.add(Vector2(TOUCH, 0), Vector2(TOUCH, 0), Vector2(-CHARGE, 0), HORSE, R, 0.0, 1,
+						1, false, false)
+		var o: int = 2 - m
+		var left := PackedFloat32Array([0.0, 0.0, 0.0])
+		PushBackSpeeds._contact_speeds(c, PackedInt32Array([m, 1, m, o]), PackedFloat32Array(),
+				left, DELTA)
+		assert_eq(c.fell[m], 0, "precondition: braced, he stays on his feet")
+		assert_lt(c.vel[1].x, 0.0, "precondition: the footman was struck, and carried west")
+		assert_lt(c.vel[o].x, 0.0, "precondition: the horseman struck and rides on west")
+		var net: Vector2 = c.vel[m] - Vector2(-v, 0)
+		assert_almost_eq(c.hurt[m], SoldierCombat.collision_damage(net), 1e-4,
+				"runner first %s: hurt once, by his net change in speed" % runner_first)
+		assert_eq([c.hurt[1], c.hurt[o]], [0.0, 0.0], "neither foe is hurt")
+
+
 ## A runner felled by the blow is not carried, and his legs take back only what he is carried: so
 ## the push left in them, enough to have held the pair under the knockback cap, is not spent, nor
 ## does it check the horseman, who rides on at all his speed. Unbraced, the first draw of a seed

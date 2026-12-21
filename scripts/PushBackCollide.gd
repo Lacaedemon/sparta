@@ -56,9 +56,9 @@ static func _collide(c: Crowd, i: int, j: int, left: PackedFloat32Array, before:
 	together = signf(together) * minf(absf(together), maxf(own, cap))
 	# A running man struck by an enemy is hurt and may be felled, and carried no faster than a blow
 	# drives a man (PushBackStruck). He is struck whichever of the two is carried, or neither, as
-	# ManContact hurts each man of a pair by his own change in speed. What the legs and the ground
-	# took (`held`) the striker no longer has either; a felled man is not carried, so nothing was
-	# carried, and the legs spent nothing.
+	# ManContact hurts a man by his own change in speed whoever is carried. What the legs and the
+	# ground took (`held`) the striker no longer has either; a felled man is not carried, so nothing
+	# was carried, and the legs spent nothing.
 	if c.runs[i] != c.runs[j]:
 		var m: int = i if c.runs[i] == 1 else j
 		var held: float = (met - together) * (mi + mj)
