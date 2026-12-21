@@ -1505,8 +1505,8 @@ func _waiting_on_a_pressed_man(u: Unit) -> int:
 ## close pitch the block stood at x 1108 (1108 + 4 x 9 = 1144, its east file, a body radius and
 ## 1.5 wu short of the rock at 1150); in open order its east file stands 4 x 36 = 144 wu out, so
 ## the block stands at 1144 - 144 = 1000, its front rank on the hill's flank (FRONT_ON_THE_HILL_Y).
-# TODO(#2102): in open order the deal gives three interval leaders one place.
-# At 140 men no file waits for good behind them; the issue's 36 men in 4 ranks are not re-run.
+# TODO(#2102): when restaged at 140 men the deal still gave three interval leaders one place,
+# with no file waiting for good behind them; neither that nor the issue's 36 men is re-measured.
 func test_files_first_leaders_the_rock_stops_at_once_still_let_their_files_go() -> void:
 	var u: Unit = await _stage(Vector2(1108.0 + 4.0 * 9.0 - 4.0 * 36.0, FRONT_ON_THE_HILL_Y), 1948,
 			SPEARMEN, ROCK_FILES)
