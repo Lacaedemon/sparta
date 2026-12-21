@@ -18,7 +18,9 @@ const Grid = preload("res://scripts/PushBackGrid.gd")
 ## other way (his own step against the man's heading) down a lane next to his own: not in his way, but
 ## within a body's width of it, so that closing sideways would take him into that comrade's lane
 ## (PushBackBeside._keep_beside); -1 if none.
-## Nobody has braked yet, and no man reads another's speed here, so the crowd is read in one walk.
+## Nobody has braked yet, so the crowd is read in one walk. The man beside his way is read by the
+## step he takes this tick, read before anyone brakes, not by his speed as the tick began
+## (Crowd.seen): a read of what another does in the same tick.
 static func _look_ahead(c: Crowd, delta: float, grid: Grid, longest: float,
 		ahead: PackedInt32Array, beside: PackedInt32Array) -> void:
 	ahead.fill(-1)
