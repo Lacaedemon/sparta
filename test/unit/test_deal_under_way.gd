@@ -108,10 +108,14 @@ func _places(u: Unit) -> Array:
 	return [u._sim_soldier_file, u._sim_soldier_rank]
 
 
-## The largest block dealt at once does not wait; one more man and it does, and nobody stirs.
+## The largest block dealt at once does not wait; one more man and it does. A block big enough to
+## wait several ticks (1200 men) stands fast while it waits: nobody stirs.
 func test_only_a_block_over_the_limit_waits_and_it_stands_fast() -> void:
 	var small: Unit = await _re_form(DealUnderWay.MOST_MEN, 20, 33)
 	assert_null(small._deal_under_way, "it has its places at once")
+	_battle.free()
+	var over: Unit = await _re_form(DealUnderWay.MOST_MEN + 1, 20, 33)
+	assert_not_null(over._deal_under_way, "one more man and it waits for them")
 	_battle.free()
 	var u: Unit = await _re_form(1200, 20, 33)
 	assert_not_null(u._deal_under_way, "a bigger block waits for them")

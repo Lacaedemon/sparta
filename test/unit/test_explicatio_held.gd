@@ -426,8 +426,8 @@ func test_half_file_outward_by_rock_lets_every_file_go() -> void:
 	assert_gte(walk["cleared"], 0, "every man who waited in his file went on within the walk")
 
 
-## Alternate rank, a friendly block standing 1.5 wu off the east flank: its bodies hold the east
-## files' men as the rock does, and they let their files go. (The friend stood 82.5 wu east at the
+## Alternate rank, a friendly block's flank file 1.17 pitches off the east flank file: its bodies
+## hold the east files' men as the rock does, and they let their files go. (The friend stood 82.5 wu east at the
 ## 9 wu close pitch, 10.5 wu between the flank files; in open order it stands 4 x 82.5 = 330 wu
 ## east, 42 wu between them, the same 1.17 pitches.)
 func test_alternate_rank_beside_a_friend_lets_every_file_go() -> void:

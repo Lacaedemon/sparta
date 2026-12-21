@@ -460,6 +460,19 @@ func test_a_combo_same_ground_step_from_locked_shields_opens_first() -> void:
 	assert_eq(UnitFormation.frontage(u), files, "the width waits for the drill")
 
 
+## A narrowing on the same ground ignores the ground, at locked shields too, where no closer order
+## is left: the combo's step narrows the block, and so does the battle's order, which is issued.
+func test_a_narrowing_at_locked_shields_ignores_the_ground() -> void:
+	var u: Unit = await _stage()
+	u.set_formation(Unit.FORMATION_TIGHT)
+	var files: int = UnitFormation.frontage(u)
+	u._apply_file_double_step(Order.new_file_double(-1, HALF_FILE, SPEAR_SIDE, SAME_GROUND))
+	assert_lt(UnitFormation.frontage(u), files, "a narrowing step ignores the ground")
+	files = UnitFormation.frontage(u)
+	_battle.enqueue_file_double([u.uid], -1, CENTRE, HALF_FILE, OUTWARD, SAME_GROUND)
+	assert_lt(UnitFormation.frontage(u), files, "a narrow ignores the ground and is issued")
+
+
 ## On the same ground about the middle OUTWARD and INWARD read as the spear side; held on a flank
 ## they keep their side, which already opens every interval away from it; every other side, and
 ## every side when the line lengthens, is as named.

@@ -16,14 +16,15 @@ const TICKS := 30
 
 
 ## A man on foot (man 0) going south at `pace`, a horse (man 1) touching him from behind, a little to
-## one side, at GALLOP for `drives`: its rider spurs it back to that speed each tick at 100 wu/s^2.
-## `team`: the horse's. Returns the man's mean speed over the ground and the fastest he was left
-## going.
+## one side, at GALLOP: its rider spurs it back to that speed each tick at 100 wu/s^2. `team`: the
+## horse's. Returns the man's mean speed over the ground, the fastest he was left going, and the
+## slowest the horse was left going.
 func _ridden_into(pace: float, team: int, runs: bool) -> Dictionary:
 	var pos: Array = [Vector2.ZERO, Vector2(-0.3, -1.0).normalized() * TOUCH]
 	var want: Array = [Vector2(0, pace), Vector2(0, GALLOP)]
 	var vel: Array = want.duplicate()
 	var left: float = 0.0
+	var horse: float = INF
 	for _t in range(TICKS):
 		var c := SoldierPushBack.Crowd.new()
 		c.add_group(2.0 * FOOT_R, [], Rect2(), INF, LEGS)
@@ -38,7 +39,8 @@ func _ridden_into(pace: float, team: int, runs: bool) -> Dictionary:
 			pos[k] = c.pos[k]
 			vel[k] = c.vel[k]
 		left = maxf(left, vel[0].length())
-	var seen := {"mean": pos[0].length() / (TICKS * DELTA), "left": left}
+		horse = minf(horse, vel[1].length())
+	var seen := {"mean": pos[0].length() / (TICKS * DELTA), "left": left, "horse": horse}
 	gut.p("pace %s team %d runs %s: %s" % [pace, team, runs, seen])
 	return seen
 
@@ -65,3 +67,4 @@ func test_an_enemys_horse_does_not_push_a_runner_along_at_its_own_pace() -> void
 	var seen := _ridden_into(LEGS, 1, true)
 	assert_lt(float(seen["left"]), LEGS + 0.01, "he is left no faster than he ran")
 	assert_lt(float(seen["mean"]), 1.05 * LEGS, "nor is he pushed along faster")
+	assert_lt(float(seen["horse"]), GALLOP - 1.0, "control: the horse met him, and was checked")
