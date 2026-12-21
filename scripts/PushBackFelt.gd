@@ -19,14 +19,12 @@ static func _stopped(c: Crowd, pairs: PackedInt32Array, cut: PackedByteArray) ->
 
 
 ## Note in `c` that each man of the pairs of `pairs` whose bodies touch once they have settled
-## (within the touching distance, give or take the roundoff in where each of the two stands,
-## PushBackTouch._roundoff) felt the other.
+## (PushBackTouch.touching) felt the other.
 static func _touching(c: Crowd, pairs: PackedInt32Array) -> void:
 	for k in range(0, pairs.size(), 2):
 		var i: int = pairs[k]
 		var j: int = pairs[k + 1]
-		var roundoff: float = PushBackTouch._roundoff(c, i) + PushBackTouch._roundoff(c, j)
-		if c.pos[i].distance_to(c.pos[j]) <= PushBackTouch.touch(c, i, j) + roundoff:
+		if PushBackTouch.touching(c, i, j, c.pos[i].distance_to(c.pos[j])):
 			_note(c, i, j)
 			_note(c, j, i)
 

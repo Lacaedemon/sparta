@@ -36,7 +36,7 @@ static func _feel(c: Crowd) -> void:
 			continue
 		var gap: Vector2 = c.pos[m] - c.pos[o]
 		var d: float = gap.length()
-		if d <= SoldierPushBack.COINCIDENT or d > PushBackTouch.touch(c, m, o) * (1.0 + 1e-4):
+		if d <= SoldierPushBack.COINCIDENT or not PushBackTouch.touching(c, m, o, d):
 			continue
 		var n: Vector2 = gap / d   # from o toward m
 		var came: float = c.own[o].dot(n)
