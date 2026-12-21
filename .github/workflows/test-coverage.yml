@@ -32,7 +32,11 @@ on:
 
 env:
   # How many parallel shards the suite runs in; the shard matrix is built from it.
-  COVERAGE_SHARD_COUNT: 4
+  # Five, not four: measured in December 2026 the suite needs about 19,400 s, so four
+  # shards would each run within 10% of the 5400 s budget, and a slow runner ran
+  # some scripts 40% over their recorded times. The longest script, 3955 s, then
+  # sets the slowest shard.
+  COVERAGE_SHARD_COUNT: 5
 
 jobs:
   plan:
