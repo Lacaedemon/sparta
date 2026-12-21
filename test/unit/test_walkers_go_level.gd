@@ -95,6 +95,22 @@ func test_the_walkers_go_out_level_and_come_back_in() -> void:
 	assert_eq(pushed.keys(), [], "no man who holds his ground is shouldered off it")
 
 
+## Whom each of two men of one unit standing at `here` (a file's width, 9, apart touches) felt against
+## him once the bodies settled, as the push-back notes it (PushBackFelt._touching): a list to a man.
+func _felt(here: PackedVector2Array) -> Array:
+	var c := SoldierPushBack.Crowd.new()
+	c.add_group(9.0, [])
+	for p in here:
+		c.add(p, p, Vector2.ZERO, 80.0, 4.0, 1.0, 0, 0, true, false)
+	PushBackFelt._touching(c, PackedInt32Array([0, 1]))
+	var out: Array = [PackedInt32Array(), PackedInt32Array()]
+	for q in range(0, c.felt_by.size(), 2):
+		var mine: PackedInt32Array = out[c.felt_by[q]]
+		mine.append(c.felt_by[q + 1])
+		out[c.felt_by[q]] = mine
+	return out
+
+
 ## Two walkers of a 4-file block's front rank, the outer come in as far as his own place and the inner
 ## come up behind him: each picks the other, so the outer goes on in. With the inner still on his way
 ## down the side, or with a man inside who never walked, nobody changes (NeighboursTrade).
@@ -104,14 +120,15 @@ func test_the_first_man_round_goes_furthest_in() -> void:
 	var ranks := PackedInt32Array([0, 0])
 	var both := PackedByteArray([1, 1])
 	var behind := PackedVector2Array([Vector2(22.5, 27), Vector2(13.5, 27)])
-	var touching: Array = [PackedInt32Array([1]), PackedInt32Array([0])]   # each felt the other
+	var touching: Array = _felt(behind)
+	assert_eq(touching, [PackedInt32Array([1]), PackedInt32Array([0])],
+			"precondition: body to body, each felt the other")
 	assert_eq(NeighboursTrade.picks(behind, places, files, ranks, touching, both),
 			PackedInt32Array([1, 0]), "the first man round and the man behind him pick each other")
 	assert_eq(NeighboursTrade.agreed(files, PackedInt32Array([1, 0])), PackedInt32Array([3, 2]),
 			"so the first takes the inner place")
 	var down_the_side := PackedVector2Array([Vector2(22.5, -10), Vector2(13.5, 27)])
-	var apart: Array = [PackedInt32Array(), PackedInt32Array()]   # neither felt the other
-	assert_eq(NeighboursTrade.picks(down_the_side, places, files, ranks, apart, both),
+	assert_eq(NeighboursTrade.picks(down_the_side, places, files, ranks, _felt(down_the_side), both),
 			PackedInt32Array([-1, -1]), "nobody changes with a man still on his way round")
 	assert_eq(NeighboursTrade.picks(behind, places, files, ranks, touching, PackedByteArray([0, 1])),
 			PackedInt32Array([-1, -1]), "a man who holds his ground is asked for nothing")

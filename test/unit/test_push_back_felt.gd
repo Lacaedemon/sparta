@@ -1,0 +1,102 @@
+extends GutTest
+## PushBackFelt: whom each man felt against him on a tick, kept as his own memory for the next
+## (Unit._sim_felt), from which the change of places picks (NeighboursTrade). A man feels a comrade
+## of his own unit on his feet that he stopped short of, or whose body touches his once the bodies
+## settle; nobody of another unit, and nobody down.
+
+const Crowd = preload("res://scripts/PushBackCrowd.gd")
+const TOUCH := 9.0
+
+
+## A crowd of men standing still at `at`, of groups `groups` (all of one unit unless told), each
+## group touching at TOUCH; `down` marks men lying felled.
+func _crowd(at: Array, groups: Array = [], down: Array = []) -> Crowd:
+	var c := Crowd.new()
+	var most: int = 0
+	for g in groups:
+		most = maxi(most, g)
+	for _g in range(most + 1):
+		c.add_group(TOUCH, [])
+	for k in range(at.size()):
+		var g: int = groups[k] if k < groups.size() else 0
+		var p: Vector2 = at[k]
+		c.add(p, p, Vector2.ZERO, 80.0, 4.0, 1.0, 0, g, true, false, k in down)
+	return c
+
+
+## What `c` noted, as [man, comrade] pairs in the order noted.
+func _noted(c: Crowd) -> Array:
+	var out: Array = []
+	for q in range(0, c.felt_by.size(), 2):
+		out.append([c.felt_by[q], c.felt_by[q + 1]])
+	return out
+
+
+## A unit of `n` men, uid `id`, its bodies laid out (Unit._sim_soldier_pos).
+func _unit(id: int, n: int) -> Unit:
+	var u := Unit.new()
+	u.uid = id
+	u.max_soldiers = n
+	add_child_autofree(u)
+	u.seed_sim_soldiers()
+	return u
+
+
+func test_a_man_feels_only_a_comrade_of_his_own_unit_on_his_feet() -> void:
+	var c := _crowd([Vector2(0, 0), Vector2(TOUCH, 0), Vector2(0, TOUCH), Vector2(-TOUCH, 0)],
+			[0, 0, 1, 0], [3])
+	PushBackFelt._note(c, 0, 1)
+	assert_eq(_noted(c), [[0, 1]], "a comrade of his own unit: he felt him")
+	PushBackFelt._note(c, 0, 2)
+	assert_eq(_noted(c), [[0, 1]], "a man of another unit: not noted")
+	PushBackFelt._note(c, 0, 3)
+	PushBackFelt._note(c, 3, 0)
+	assert_eq(_noted(c), [[0, 1]], "a comrade lying felled, or a felled man himself: not noted")
+
+
+func test_a_man_feels_the_comrade_whose_body_touches_his() -> void:
+	var c := _crowd([Vector2(100, 0), Vector2(100 + TOUCH, 0), Vector2(100, TOUCH + 0.01)])
+	PushBackFelt._touching(c, PackedInt32Array([0, 1, 0, 2]))
+	assert_eq(_noted(c), [[0, 1], [1, 0]], "touching, each felt the other; a hair apart, neither")
+	# A thousand from the origin each stands to within ROUNDOFF * 1000, a thousandth: apart by
+	# touching and a thousandth, the two are as good as touching.
+	var hair := _crowd([Vector2(1000, 0), Vector2(1000 + TOUCH + 1e-3, 0)])
+	PushBackFelt._touching(hair, PackedInt32Array([0, 1]))
+	assert_eq(_noted(hair), [[0, 1], [1, 0]], "apart by no more than the roundoff of where they stand")
+
+
+func test_a_man_feels_the_comrade_he_stopped_short_of() -> void:
+	var c := _crowd([Vector2(0, 0), Vector2(20, 0), Vector2(40, 0), Vector2(60, 0)])
+	var pairs := PackedInt32Array([0, 1, 2, 3])
+	PushBackFelt._stopped(c, pairs, PackedByteArray([1, 0, 0, 1]))
+	assert_eq(_noted(c), [[0, 1], [3, 2]], "each the comrade he stopped short of, and only him")
+
+
+func test_each_unit_keeps_its_own_mens_lists_by_index_in_the_unit() -> void:
+	var first := _unit(1, 3)
+	var second := _unit(2, 4)
+	var bodies: Array[Unit] = [first, second]
+	assert_eq([first._sim_soldier_pos.size(), second._sim_soldier_pos.size()], [3, 4],
+			"precondition: the units field three men and four")
+	var c := _crowd([Vector2(0, 0), Vector2(TOUCH, 0), Vector2(50, 0),
+			Vector2(200, 0), Vector2(200, TOUCH), Vector2(250, 0), Vector2(300, 0)],
+			[0, 0, 0, 1, 1, 1, 1])
+	PushBackFelt._note(c, 0, 1)
+	PushBackFelt._note(c, 4, 3)   # the second unit's men 1 and 0
+	PushBackFelt._note(c, 4, 6)   # its men 1 and 3
+	PushBackFelt._note(c, 4, 3)   # felt twice: noted once
+	PushBackFelt._scatter(bodies, c)
+	assert_eq(first._sim_felt, [PackedInt32Array([1]), PackedInt32Array(), PackedInt32Array()],
+			"the first unit's men, by their index in it")
+	assert_eq(second._sim_felt, [PackedInt32Array(), PackedInt32Array([0, 3]), PackedInt32Array(),
+			PackedInt32Array()], "the second unit's men, by their index in it, each comrade once")
+
+
+func test_whom_the_men_felt_rides_a_snapshot() -> void:
+	var u := _unit(5, 3)
+	u._sim_felt = [PackedInt32Array([1]), PackedInt32Array([0, 2]), PackedInt32Array()]
+	var d: Dictionary = u.to_snapshot_dict()
+	var r := _unit(6, 3)
+	r.apply_snapshot_dict(d)
+	assert_eq(r._sim_felt, u._sim_felt, "restored, each man felt whom he felt")
+	assert_true(r._sim_felt[1] is PackedInt32Array, "as an index list to a man")
