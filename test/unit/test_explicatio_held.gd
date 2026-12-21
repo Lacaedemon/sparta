@@ -428,8 +428,8 @@ func test_half_file_outward_by_rock_lets_every_file_go() -> void:
 
 ## Alternate rank, a friendly block's flank file 1.17 pitches off the east flank file: its bodies
 ## hold the east files' men as the rock does, and they let their files go. (The friend stood
-## 82.5 wu east at the 9 wu close pitch, 10.5 wu between the flank files; in open order it stands 4 x 82.5 = 330 wu
-## east, 42 wu between them, the same 1.17 pitches.)
+## 82.5 wu east at the 9 wu close pitch, 10.5 wu between the flank files; in open order it
+## stands 4 x 82.5 = 330 wu east, 42 wu between them, the same 1.17 pitches.)
 func test_alternate_rank_beside_a_friend_lets_every_file_go() -> void:
 	var walk: Dictionary = await _walk(Vector2(500, 300),
 			UnitFormation.ExplicatioDrill.ALTERNATE_RANK, UnitFormation.ExplicatioSide.OUTWARD,
