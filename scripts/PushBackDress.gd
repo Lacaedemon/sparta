@@ -36,6 +36,7 @@ static func _feel(c: Crowd) -> void:
 			continue
 		var gap: Vector2 = c.pos[m] - c.pos[o]
 		var d: float = gap.length()
+		# TODO(#2157): a relative margin, not roundoff; PushBackFelt._touching reads touching otherwise.
 		if d <= SoldierPushBack.COINCIDENT or d > PushBackTouch.touch(c, m, o) * (1.0 + 1e-4):
 			continue
 		var n: Vector2 = gap / d   # from o toward m

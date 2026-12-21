@@ -21,9 +21,12 @@ const Grid = preload("res://scripts/PushBackGrid.gd")
 ##   step aside to (PushBackSidestep._way);
 ## - `cut`, whether he stopped short of the comrade (PushBackStopShort._stop), which reads the
 ##   comrade's step of this tick (PushBackTouch._stood, _stop_normal and _excess read where it
-##   ends, Crowd.step) and whom the comrade dresses on (Crowd.dresses); and where he stands for it,
-##   which for two men meeting is up to where they touch, read off where each one's braked step of
-##   this tick ends (PushBackLanes._up_to);
+##   ends, Crowd.step) and whom the comrade dresses on (Crowd.dresses);
+## - where he stands (Crowd.pos), which every pass before this one has moved on this tick's reads:
+##   for two men meeting, up to where each one's braked step ends (PushBackLanes._up_to); held where
+##   he stood when wedged (PushBackWedge._halt_wedged, which reads whom the comrade dresses on and
+##   his step, _clear_share); and kept beside a comrade (PushBackBeside._keep_beside, which reads
+##   the comrade's own step). Whether he gets on (PushBackYield._gets_on) reads that position;
 ## - `ahead`, the comrade he found in his way (PushBackAhead._look_ahead), which reads whom that
 ##   comrade dresses on this tick (Crowd.dresses, set by SoldierBodies.step).
 ## A man is in a comrade's way when he stopped short of him (`cut`) and gets nowhere on his own
