@@ -15,7 +15,7 @@ const Grid = preload("res://scripts/PushBackGrid.gd")
 static func _stop_short(c: Crowd, pairs: PackedInt32Array, delta: float, grid: Grid,
 		look: float, longest: float) -> void:
 	var want: PackedVector2Array = c.step.duplicate()   # each man's own step, before any stop
-	var was: PackedVector2Array = c.vel.duplicate()   # each man's velocity, before any stop
+
 	var standing: PackedByteArray = PushBackDoubt._standing(c, want, delta)   # on their own places
 	var cut := PackedByteArray()   # [k]: i stopped short of j; [k + 1]: j of i
 	cut.resize(pairs.size())
@@ -42,7 +42,7 @@ static func _stop_short(c: Crowd, pairs: PackedInt32Array, delta: float, grid: G
 			var i: int = who[m]
 			var j: int = whom[m]
 			# The cheap test before the call: clear of where j stood, he has nothing to stop for.
-			if pos[i].distance_squared_to(start[j]) < touch_sq[m] and _stop(c, i, j, was):
+			if pos[i].distance_squared_to(start[j]) < touch_sq[m] and _stop(c, i, j):
 				cut[halts.at[m]] = 1
 				fired[i] = 1
 				# Two men coming at each other get by through the rule of the road (_give_way), not by
@@ -85,9 +85,10 @@ static func _up_to(c: Crowd, i: int, j: int, walked: PackedVector2Array) -> Vect
 ## Man `i` stops short of comrade `j`: he ends his step no nearer to where `j` stood when the tick
 ## began than touching (or than he stood, if nearer), plus what `j` steps away from him, and he
 ## sheds the speed that would carry him on into `j` beyond the speed `j` draws away at, read at the
-## velocity `j` began the pass with (`was`), not at what `j`'s own stop took off him. Returns
-## whether he stopped short.
-static func _stop(c: Crowd, i: int, j: int, was: PackedVector2Array) -> bool:
+## velocity `j` had as the tick began (Crowd.seen), as `i` saw him going on the last tick, not at
+## the step `j` takes this tick or what `j`'s own stop took off him. Returns whether he stopped
+## short.
+static func _stop(c: Crowd, i: int, j: int) -> bool:
 	if c.stops[i] == 0 or c.dresses[j] == i:
 		return false
 	var excess: float = PushBackTouch._excess(c, i, j)
@@ -95,7 +96,7 @@ static func _stop(c: Crowd, i: int, j: int, was: PackedVector2Array) -> bool:
 		return false
 	var n: Vector2 = PushBackTouch._stop_normal(c, i, j)   # from j toward i
 	c.pos[i] += n * excess
-	var closing: float = -c.vel[i].dot(n) - maxf(0.0, -was[j].dot(n))
+	var closing: float = -c.vel[i].dot(n) - maxf(0.0, -c.seen[j].dot(n))
 	if closing > 0.0:
 		c.vel[i] += n * closing
 	return true

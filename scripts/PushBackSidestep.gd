@@ -16,7 +16,7 @@ static func _way(c: Crowd, i: int, want: PackedVector2Array) -> Vector2:
 
 ## Man `y` of `c` sidesteps out of comrade `o`'s way, at right angles to the line between them,
 ## at his walking pace (his own step's length for a man with no pace given). He steps away from
-## `o`'s line, the line `o` walks along (his own step `want[o]`), on the side of it he stands on,
+## `o`'s line, the line `o` walks along (his step `steps[o]`), on the side of it he stands on,
 ## so each tick of the encounter reads the same side off where the two stand; for an `o` standing
 ## still, or a `y` square on `o`'s line, to the side his own way (_way) leans to from the line to
 ## `o`. A side that takes him back from his own way is no way round: he goes round `o` on the other
@@ -27,17 +27,19 @@ static func _way(c: Crowd, i: int, want: PackedVector2Array) -> Vector2:
 ## hoplite lines drifting right, Thucydides 5.71, are battle, not drill, and do not source it). He
 ## takes the whole sidestep or none: a side where it would bring him nearer than touching to any
 ## other man, or into rock, is given up, for the other side only when he stands square, and with
-## no side open he holds. Returns whether he moved.
+## no side open he holds. `y`'s step is read in `want`, `o`'s in `steps` (the step `y` saw him
+## taking; or, read by `o` of `y`, the other way round), and both men as they stood when the tick
+## began. Returns the sidestep, from where he began the tick; zero when he holds.
 static func _sidestep(c: Crowd, grid: Grid, look: float, y: int, o: int,
-		want: PackedVector2Array, delta: float) -> bool:
+		want: PackedVector2Array, steps: PackedVector2Array, delta: float) -> Vector2:
 	var apart: Vector2 = c.start[o] - c.start[y]
 	var d: float = apart.length()
 	if d <= SoldierPushBack.COINCIDENT:
-		return false
+		return Vector2.ZERO
 	var side: Vector2 = Vector2(-apart.y, apart.x) / d   # his right, facing `o`, in the y-down frame
 	var lean: float = 0.0
-	if want[o] != Vector2.ZERO:
-		var lane: Vector2 = want[o].normalized()
+	if steps[o] != Vector2.ZERO:
+		var lane: Vector2 = steps[o].normalized()
 		var off: Vector2 = c.start[y] - c.start[o]
 		lean = side.dot(off - lane * off.dot(lane))   # which side of o's line he stands on
 		if absf(lean) <= PushBackTouch._roundoff(c, y):
@@ -53,14 +55,12 @@ static func _sidestep(c: Crowd, grid: Grid, look: float, y: int, o: int,
 	var length: float = want[y].length()
 	var far: float = c.pace[y] * delta if is_finite(c.pace[y]) else length
 	if far <= 0.0:
-		return false
+		return Vector2.ZERO
 	for attempt in range(2 if square else 1):
 		var s: Vector2 = side if attempt == 0 else -side
 		if _side_open(c, grid, look, y, o, s * far):
-			c.pos[y] = c.start[y] + s * far
-			c.vel[y] = Vector2.ZERO
-			return true
-	return false
+			return s * far
+	return Vector2.ZERO
 
 
 ## Whether man `y` of `c` can take the whole sidestep `s` from where he began the tick: it brings

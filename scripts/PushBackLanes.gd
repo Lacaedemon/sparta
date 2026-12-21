@@ -5,19 +5,21 @@ extends RefCounted
 const Crowd = preload("res://scripts/PushBackCrowd.gd")
 
 
-## Whether comrades `i` and `j` of `c` are coming down each other's lane: passing each other (their
-## own steps `want` have opposed parts), each still ahead of the other along the line of their
-## travel (their steps' difference), and nearer across it than touching, but not yet touching:
+## Whether comrades `i` and `j` of `c` are coming down each other's lane, as `i` reads it from his
+## own step `want` and `j`'s step as he saw him going on the last tick, `saw`: passing each other
+## (the two steps have opposed parts), each still ahead of the other along the line of their
+## travel (the steps' difference), and nearer across it than touching, but not yet touching:
 ## once they touch, one was shoved or pressed into the other, and that is pushed back against, not
 ## passed. Until one has stepped out of the other's lane they are in each other's way, however
 ## they slide.
-static func _in_lane(c: Crowd, i: int, j: int, want: PackedVector2Array) -> bool:
-	if want[i].dot(want[j]) >= 0.0:
+static func _in_lane(c: Crowd, i: int, j: int, want: PackedVector2Array,
+		saw: PackedVector2Array) -> bool:
+	if want[i].dot(saw[j]) >= 0.0:
 		return false
 	var t: float = PushBackTouch.touch(c, i, j)
 	if c.start[i].distance_squared_to(c.start[j]) <= t * t:
 		return false
-	var travel: Vector2 = want[i] - want[j]
+	var travel: Vector2 = want[i] - saw[j]
 	var t_len: float = travel.length()
 	if t_len <= 0.0:
 		return false
