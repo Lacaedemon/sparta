@@ -10,8 +10,15 @@ const Grid = preload("res://scripts/PushBackGrid.gd")
 ## nor riding a runner down). A man under his own steering never walks into a comrade, so any
 ## passing happens before they touch. Each man decides for himself, from his own step (`want`) and
 ## from what he saw of the comrade on the last tick: where he stood and how he was going as the
-## tick began (Crowd.seen), and how far he was from his own place. Nobody reads what another
-## decides this tick, and no man's choice hangs on the order the men are taken in.
+## tick began (Crowd.seen). No man reads the comrade's step or sidestep of this tick, and no man's
+## choice hangs on the order the men are taken in. But he reads two things of the comrade's as the
+## comrade's own steering left them this tick, before the push-back: whether the comrade stops
+## short (Crowd.stops, below), and the comrade's way to his place (Crowd.place), where it says
+## whether the comrade heads for him or stands on his place (PushBackYield._heads,
+## PushBackDoubt._on_place), which of them is the farther from his place (PushBackYield._yields),
+## whether one keeps behind the other in a file (_keeps_behind), whether the comrade's place is
+## under a man of another unit (PushBackFollow._place_taken), and which side the comrade would step
+## aside to (PushBackSidestep._way).
 ## A man is in a comrade's way when he stopped short of him (`cut`) and gets nowhere on his own
 ## step (PushBackYield._gets_on), or when the two come down each other's lane (_in_lane). Read
 ## among the pairs and each man with the comrade he found in his way (`ahead`, _look_ahead).
