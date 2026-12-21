@@ -10,15 +10,22 @@ const Grid = preload("res://scripts/PushBackGrid.gd")
 ## nor riding a runner down). A man under his own steering never walks into a comrade, so any
 ## passing happens before they touch. Each man decides for himself, from his own step (`want`) and
 ## from what he saw of the comrade on the last tick: where he stood and how he was going as the
-## tick began (Crowd.seen). No man reads the comrade's step or sidestep of this tick, and no man's
-## choice hangs on the order the men are taken in. But he reads two things of the comrade's as the
-## comrade's own steering left them this tick, before the push-back: whether the comrade stops
-## short (Crowd.stops, below), and the comrade's way to his place (Crowd.place), where it says
-## whether the comrade heads for him or stands on his place (PushBackYield._heads,
-## PushBackDoubt._on_place), which of them is the farther from his place (PushBackYield._yields),
-## whether one keeps behind the other in a file (_keeps_behind), whether the comrade's place is
-## under a man of another unit (PushBackFollow._place_taken), and which side the comrade would step
-## aside to (PushBackSidestep._way).
+## tick began (Crowd.seen). Here no man reads the comrade's sidestep of this tick, and no choice
+## hangs on the order the meets are taken in. But he reads these of the comrade's from this tick:
+## - whether the comrade stops short (Crowd.stops, below), as the comrade's own steering left it;
+## - the comrade's way to his place (Crowd.place), as that steering left it, where it says whether
+##   the comrade heads for him or stands on his place (PushBackYield._heads,
+##   PushBackDoubt._on_place), which of them is the farther from his place (PushBackYield._yields),
+##   whether one keeps behind the other in a file (_keeps_behind), whether the comrade's place is
+##   under a man of another unit (PushBackFollow._place_taken), and which side the comrade would
+##   step aside to (PushBackSidestep._way);
+## - `cut`, whether he stopped short of the comrade (PushBackStopShort._stop), which reads the
+##   comrade's step of this tick (PushBackTouch._stood, _stop_normal and _excess read where it
+##   ends, Crowd.step) and whom the comrade dresses on (Crowd.dresses); and where he stands for it,
+##   which for two men meeting is up to where they touch, read off where each one's braked step of
+##   this tick ends (PushBackLanes._up_to);
+## - `ahead`, the comrade he found in his way (PushBackAhead._look_ahead), which reads whom that
+##   comrade dresses on this tick (Crowd.dresses, set by SoldierBodies.step).
 ## A man is in a comrade's way when he stopped short of him (`cut`) and gets nowhere on his own
 ## step (PushBackYield._gets_on), or when the two come down each other's lane (_in_lane). Read
 ## among the pairs and each man with the comrade he found in his way (`ahead`, _look_ahead).
