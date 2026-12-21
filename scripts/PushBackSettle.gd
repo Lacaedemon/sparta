@@ -84,4 +84,5 @@ static func settle(c: Crowd, delta: float) -> void:
 		hot = heat
 	var looks: int = PushBackSpeeds._contact_speeds(c, pairs, touch_sq, left, delta)
 	PushBackDress._feel(c)
+	PushBackFelt._touching(c, pairs)
 	SimOps.add(SimOps.CONTACT_PAIR, checked + looks)

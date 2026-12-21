@@ -14,11 +14,13 @@ class_name NeighboursTrade
 
 
 ## Let the men of `unit` who are on their way change places. A man changes only with a comrade he is
-## up against: their bodies touch, or would within a step. The places are laid out afresh from what a
-## snapshot of the unit carries. What goes with the place changes hands too: the lead of a column an
-## explicatio dealt (Unit._sim_soldier_role). And each of the two is on his way again, the one who stood
-## in his place already included, for the reading of where the block stands (Unit._couple_transit).
-static func step(unit: Unit, delta: float) -> void:
+## up against, and each must have felt the other against him on the last tick (Unit._sim_felt,
+## PushBackFelt): each stopped short of the other, or their bodies touched. The places are laid out
+## afresh from what a snapshot of the unit carries. What goes with the place changes hands too: the
+## lead of a column an explicatio dealt (Unit._sim_soldier_role). And each of the two is on his way
+## again, the one who stood in his place already included, for the reading of where the block stands
+## (Unit._couple_transit).
+static func step(unit: Unit, _delta: float) -> void:
 	var n: int = unit.soldiers
 	if unit.state == Unit.State.FIGHTING or unit.is_engaged() or unit.explicatio_drill_active() \
 			or unit._sim_soldier_pos.size() != n:
@@ -37,11 +39,12 @@ static func step(unit: Unit, delta: float) -> void:
 		for cell in (unit._sim_soldier_square_slot if unit.in_square() else unit._sim_soldier_row_slot):
 			files.append(cell % wide)
 			ranks.append(cell / wide)
-	if places.size() != n or files.size() != n or ranks.size() != n or DealUnderWay.waited_for(unit):
+	var felt: Array = unit._sim_felt
+	if places.size() != n or files.size() != n or ranks.size() != n or felt.size() != n \
+			or DealUnderWay.waited_for(unit):
 		return
-	var near: float = 2.0 * unit.soldier_body_radius() + unit.jog_speed * delta
 	var pick: PackedInt32Array = picks(unit.to_slot_frame(unit._sim_soldier_pos), places, files, ranks,
-			near, may)
+			felt, may)
 	if agreed(files, pick) == files and agreed(ranks, pick) == ranks:
 		return
 	if by_file:
@@ -75,23 +78,23 @@ static func agreed(table: Variant, pick: PackedInt32Array) -> Variant:
 	return out
 
 
-## The comrade each man would change places with, or -1: of the men within `near` of him, the one with
-## whom the change brings the two of them nearest their places, taken together (the squares of the
-## distances add up to least against what they do now). Of two alike, the one whose place is nearer
-## the front, and then the one nearer the block's left (`files`, `ranks`). Only men `may` allows pick
-## and are picked. No man's pick reads another's.
+## The comrade each man would change places with, or -1: of the comrades he felt against him last
+## tick (`felt`, Unit._sim_felt: an index list to a man), the one with whom the change brings the two
+## of them nearest their places, taken together (the squares of the distances add up to least
+## against what they do now). Of two alike, the one whose place is nearer the front, and then the one
+## nearer the block's left (`files`, `ranks`). Only men `may` allows pick and are picked. No man's
+## pick reads another's, so two who picked each other each felt the other.
 static func picks(here: PackedVector2Array, places: PackedVector2Array, files: PackedInt32Array,
-		ranks: PackedInt32Array, near: float, may: PackedByteArray) -> PackedInt32Array:
-	var grid := PushBackGrid.new(here, near)
+		ranks: PackedInt32Array, felt: Array, may: PackedByteArray) -> PackedInt32Array:
 	var out := PackedInt32Array()
 	out.resize(here.size())
 	out.fill(-1)
 	for i in range(here.size()):
 		var most: float = 0.0
-		for j in (grid.near(here[i], near) if may[i] == 1 else PackedInt32Array()):
+		for j in (felt[i] if may[i] == 1 else PackedInt32Array()):
 			var apart: Vector2 = here[j] - here[i]
 			var gain: float = (places[i] - places[j]).dot(apart)
-			if j == i or may[j] == 0 or apart.length_squared() > near * near or gain <= 0.0 or gain < most:
+			if j == i or may[j] == 0 or gain <= 0.0 or gain < most:
 				continue
 			var k: int = out[i]
 			if gain > most or ranks[j] < ranks[k] or (ranks[j] == ranks[k] and files[j] < files[k]):

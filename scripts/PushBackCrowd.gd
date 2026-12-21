@@ -67,6 +67,8 @@ var bounds := Rect2()
 var max_radius: float = 0.0
 ## Out: the force pressed on each man this tick.
 var compression := PackedFloat32Array()
+## Out, by twos: man [2k] felt comrade [2k + 1] against him this tick (PushBackFelt).
+var felt_by := PackedInt32Array()
 
 ## Add one man; returns his index.
 func add(p_start: Vector2, p_pos: Vector2, p_vel: Vector2, p_mass: float, p_radius: float,

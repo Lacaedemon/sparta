@@ -104,12 +104,14 @@ func test_the_first_man_round_goes_furthest_in() -> void:
 	var ranks := PackedInt32Array([0, 0])
 	var both := PackedByteArray([1, 1])
 	var behind := PackedVector2Array([Vector2(22.5, 27), Vector2(13.5, 27)])
-	assert_eq(NeighboursTrade.picks(behind, places, files, ranks, 9.5, both), PackedInt32Array([1, 0]),
-			"the first man round and the man behind him pick each other")
+	var touching: Array = [PackedInt32Array([1]), PackedInt32Array([0])]   # each felt the other
+	assert_eq(NeighboursTrade.picks(behind, places, files, ranks, touching, both),
+			PackedInt32Array([1, 0]), "the first man round and the man behind him pick each other")
 	assert_eq(NeighboursTrade.agreed(files, PackedInt32Array([1, 0])), PackedInt32Array([3, 2]),
 			"so the first takes the inner place")
 	var down_the_side := PackedVector2Array([Vector2(22.5, -10), Vector2(13.5, 27)])
-	assert_eq(NeighboursTrade.picks(down_the_side, places, files, ranks, 9.5, both),
+	var apart: Array = [PackedInt32Array(), PackedInt32Array()]   # neither felt the other
+	assert_eq(NeighboursTrade.picks(down_the_side, places, files, ranks, apart, both),
 			PackedInt32Array([-1, -1]), "nobody changes with a man still on his way round")
-	assert_eq(NeighboursTrade.picks(behind, places, files, ranks, 9.5, PackedByteArray([0, 1])),
+	assert_eq(NeighboursTrade.picks(behind, places, files, ranks, touching, PackedByteArray([0, 1])),
 			PackedInt32Array([-1, -1]), "a man who holds his ground is asked for nothing")

@@ -20,6 +20,7 @@ static func resolve(units: Array, delta: float) -> void:
 	var crowd := gather(bodies)
 	PushBackSettle.settle(crowd, delta)
 	PushBackScatter.scatter(bodies, crowd, delta)
+	PushBackFelt._scatter(bodies, crowd)
 	PushBackStruck._land(bodies, crowd)
 
 

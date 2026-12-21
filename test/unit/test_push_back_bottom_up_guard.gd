@@ -58,7 +58,7 @@ const AGREED := "^\\s*unit\\.(_sim_soldier_\\w+) = agreed\\(unit\\.\\1, pick\\)\
 ## made another way or one handed on to be changed, fails the script's exchanges. The guard does not
 ## read inside picks; test_neighbours_trade.gd holds that no man's pick there hangs on another's.
 const PICK_USES: Array[String] = [
-	"var pick: PackedInt32Array = picks(unit.to_slot_frame(unit._sim_soldier_pos), places, files, ranks, near, may)",
+	"var pick: PackedInt32Array = picks(unit.to_slot_frame(unit._sim_soldier_pos), places, files, ranks, felt, may)",
 	"if agreed(files, pick) == files and agreed(ranks, pick) == ranks:",
 	"if _is_agreed(pick, i):",
 	"static func _is_agreed(pick: PackedInt32Array, i: int) -> bool:",
@@ -234,7 +234,7 @@ func test_the_table_guard_sees_a_trade() -> void:
 	assert_eq(_undealt("NeighboursTrade.gd", both).size(), 0, "two men who picked each other may change")
 	assert_eq(_undealt("SomeTrade.gd", both).size(), 1, "in no other script")
 	var chosen: String = PICK_USES[0]
-	var picked := "static func step(unit: Unit) -> void:\n\t" + chosen.replace("near,", "\n\t\t\tnear,") \
+	var picked := "static func step(unit: Unit) -> void:\n\t" + chosen.replace("felt,", "\n\t\t\tfelt,") \
 			+ "\n\tunit._sim_soldier_rank = agreed(unit._sim_soldier_rank, pick)\n"
 	assert_eq(_undealt("NeighboursTrade.gd", picked).size(), 0, "by what each picked for himself")
 	for joint in [both.replace(", pick)", ", settle(unit))"), both.replace(", pick)", ", pick) if b else r"),

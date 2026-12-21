@@ -21,10 +21,18 @@ func after_each() -> void:
 	await get_tree().physics_frame
 
 
-## The comrade each man would change with, the men dealt files 0, 1, 2 of one rank unless told.
+## The comrade each man would change with, the men dealt files 0, 1, 2 of one rank unless told. Each
+## man felt every comrade within NEAR of him on the last tick, and nobody farther off.
 func _picks(here: Array, places: Array, files: Array = [0, 1, 2], ranks: Array = [0, 0, 0]) -> Array:
+	var felt: Array = []
+	for i in range(here.size()):
+		var mine := PackedInt32Array()
+		for j in range(here.size()):
+			if j != i and (here[i] as Vector2).distance_to(here[j]) <= NEAR:
+				mine.append(j)
+		felt.append(mine)
 	return Array(NeighboursTrade.picks(PackedVector2Array(here), PackedVector2Array(places),
-			PackedInt32Array(files), PackedInt32Array(ranks), NEAR, PackedByteArray([1, 1, 1])))
+			PackedInt32Array(files), PackedInt32Array(ranks), felt, PackedByteArray([1, 1, 1])))
 
 
 ## Two men pick each other when the place of the one lies past the other, whether the other wants to
@@ -36,7 +44,7 @@ func test_men_in_each_others_way_pick_each_other() -> void:
 			"the comrade is in his place")
 
 
-## Nobody picks a change that takes the two of them farther off, or a man out of reach, or one for
+## Nobody picks a change that takes the two of them farther off, or a man he did not feel, or one for
 ## his own place.
 func test_nobody_picks_a_change_for_nothing() -> void:
 	assert_eq(_picks([Vector2(0, 0), Vector2(9, 0)], [Vector2(30, 0), Vector2(39, 0)]), [-1, -1],
@@ -106,6 +114,9 @@ func test_a_man_changes_only_with_a_comrade_he_is_up_against() -> void:
 	u._sim_soldier_pos[a] = u._sim_soldier_pos[b] + away.normalized() * bodies
 	u.send_to_new_places(1.0)
 	u._couple_transit.fill(0)   # everyone has come in to his place
+	# Up against each other, each felt the other on the last tick.
+	u._sim_felt[a] = PackedInt32Array([b])
+	u._sim_felt[b] = PackedInt32Array([a])
 	NeighboursTrade.step(u, TICK)
 	assert_eq([u._sim_soldier_file[a], u._sim_soldier_file[b]], [2, 3], "up against him: they change")
 	assert_eq([u._couple_transit[a], u._couple_transit[b]], [1, 1], "and each is on his way again")

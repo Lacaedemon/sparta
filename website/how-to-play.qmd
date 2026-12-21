@@ -1302,7 +1302,7 @@ In drilled foot no two men are sent opposite ways past each other, though their 
 Cavalry and levies are not sorted this way.
 The men of a block of more than 500 stand fast while the places are worked out, as a long line waits for a word passed down it.
 That is under a second for 2,000 men, and about thirteen seconds for 8,000.
-Two men who still block each other may change places, if both choose to.
+Two men who still block each other may change places, if both choose to and each felt the other against him a moment before.
 With **Reform before move** off, they may do the same as the block marches.
 So may the men of a square, or of a block that keeps its ranks rather than its files (cavalry among them), whom an about-face on its ground sends round its flank.
 No source says how men sorted this out, so it is the game's own reading.
