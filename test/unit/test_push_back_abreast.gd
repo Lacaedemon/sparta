@@ -39,8 +39,8 @@ func _march(at: Array, drive: Array, place: Vector2 = FAR_ON) -> Dictionary:
 
 ## A man marches a little behind the two at his shoulders, who close in on him across the front as
 ## they go, until there is no longer room for him between them. He falls back a little at a time,
-## and marches on at close to their pace; nobody is brought to a stand. He may lose to them no more
-## than he would by a whole tick's pulling up.
+## and marches on at close to their pace; nobody is brought to a stand. He never loses half his pace
+## to them, and they never lose a tenth of theirs.
 func test_a_man_between_two_closing_in_on_his_shoulders_marches_on() -> void:
 	var seen := _march([Vector2(-8.8, -2.3), Vector2(0, 0), Vector2(8.98, -0.62)],
 			[Vector2(2.3, -40), Vector2(0, -40), Vector2(0, -40)])

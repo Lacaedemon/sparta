@@ -82,6 +82,7 @@ func test_of_two_alike_he_picks_the_one_nearer_the_front_then_the_left() -> void
 ## In normal order the men stand a body apart. Two whose places are the wrong way about keep them while
 ## there is a gap between them, and change once the one is up against the other.
 func test_a_man_changes_only_with_a_comrade_he_is_up_against() -> void:
+	Replay.forced_seed = 1971
 	_battle = load("res://scenes/Battle.tscn").instantiate()
 	_battle.drill_mode = true   # set before add_child so Battle._ready reads it
 	_battle.scenario = [{"team": 0, "type": "Spearmen", "x": 500, "y": 300, "count": 36,
@@ -109,11 +110,15 @@ func test_a_man_changes_only_with_a_comrade_he_is_up_against() -> void:
 	var bodies: float = 2.0 * u.soldier_body_radius()
 	var away: Vector2 = u._sim_soldier_pos[a] - u._sim_soldier_pos[b]
 	assert_gt(away.length(), 1.5 * bodies, "precondition: a gap between them")
-	NeighboursTrade.step(u, TICK)
-	assert_eq([u._sim_soldier_file[a], u._sim_soldier_file[b]], [3, 2], "a file away: no change")
-	u._sim_soldier_pos[a] = u._sim_soldier_pos[b] + away.normalized() * bodies
 	u.send_to_new_places(1.0)
 	u._couple_transit.fill(0)   # everyone has come in to his place
+	# A gap between them: neither felt the other on the last tick.
+	u._sim_felt[a] = PackedInt32Array()
+	u._sim_felt[b] = PackedInt32Array()
+	NeighboursTrade.step(u, TICK)
+	assert_eq([u._sim_soldier_file[a], u._sim_soldier_file[b]], [3, 2], "a file away: no change")
+	assert_eq(u._couple_transit.count(1), 0, "and nobody is sent on his way")
+	u._sim_soldier_pos[a] = u._sim_soldier_pos[b] + away.normalized() * bodies
 	# Up against each other, each felt the other on the last tick.
 	u._sim_felt[a] = PackedInt32Array([b])
 	u._sim_felt[b] = PackedInt32Array([a])

@@ -130,5 +130,5 @@ func test_the_first_man_round_goes_furthest_in() -> void:
 	var down_the_side := PackedVector2Array([Vector2(22.5, -10), Vector2(13.5, 27)])
 	assert_eq(NeighboursTrade.picks(down_the_side, places, files, ranks, _felt(down_the_side), both),
 			PackedInt32Array([-1, -1]), "nobody changes with a man still on his way round")
-	assert_eq(NeighboursTrade.picks(behind, places, files, ranks, touching, PackedByteArray([0, 1])),
+	assert_eq(NeighboursTrade.picks(behind, places, files, ranks, touching, PackedByteArray([1, 0])),
 			PackedInt32Array([-1, -1]), "a man who holds his ground is asked for nothing")

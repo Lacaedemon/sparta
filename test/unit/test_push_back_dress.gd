@@ -94,8 +94,8 @@ func test_a_rank_resists_a_man_pressing_toward_the_guide() -> void:
 		assert_eq(seen["felt"][k], -1, "man %d feels no press he yields to" % k)
 
 
-## A block of men keeps what each felt until his next step, and no longer: the push-back writes it,
-## the step reads it, a snapshot carries it, and men who dress on nobody have none.
+## A block of men keeps what each felt for his next step: the push-back writes it, the step reads it,
+## a snapshot carries it, and once the men dress on nobody the push-back keeps none.
 func test_a_man_steps_off_with_the_press_he_felt_last_tick() -> void:
 	var seen: Array[Vector2] = []
 	for pressed: bool in [false, true]:
@@ -120,6 +120,8 @@ func test_a_man_steps_off_with_the_press_he_felt_last_tick() -> void:
 	assert_almost_eq((seen[1] - seen[0]).x, -ACCEL * DELTA, 0.1, "he steps off, on his own legs")
 	var rout := _block()
 	SoldierBodies.step(rout, DELTA)
+	PushBackUnits.resolve([rout], DELTA)
+	assert_eq(rout._sim_pressed.size(), 8, "the push-back writes each man's press")
 	rout.relational_keeping = false
 	SoldierBodies.step(rout, DELTA)
 	PushBackUnits.resolve([rout], DELTA)
