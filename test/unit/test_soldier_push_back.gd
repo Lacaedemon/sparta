@@ -788,7 +788,7 @@ func test_a_man_whose_own_step_takes_him_off_the_field_is_not_pulled_back() -> v
 # --- giving way ---------------------------------------------------------------------------------
 
 ## Runs `men` for `ticks` ticks. Returns the closest any two came, and for each man the number
-## of times his sideways (y) step reversed while he and `other[k]` (an index into `men`, -1: none)
+## of times his sideways step (across his own heading) reversed while he and `other[k]` (an index into `men`, -1: none)
 ## met. They meet, read from the man's own heading (his drive) at the start of the tick, while the
 ## other is ahead of him or beside him (not yet past: his body not wholly behind the man's along
 ## that heading) and within his lane (his body overlaps the strip the man's body sweeps going on
@@ -818,12 +818,12 @@ func _encounter(men: Array, other: Array, ticks: int, rocks: Array[Rect2] = []) 
 			var past: bool = ahead.dot(heading[k]) <= -TOUCH
 			var in_lane: bool = absf(ahead.cross(heading[k])) < TOUCH
 			var apart: bool = men[o].pos.distance_to(men[k].pos) > ahead.length() + 1e-6
-			var dy: float = men[k].pos.y - before[k].y
-			if past or not in_lane or apart or absf(dy) <= 1e-6:
+			var side: float = (men[k].pos - before[k]).cross(heading[k])   # across his heading
+			if past or not in_lane or apart or absf(side) <= 1e-6:
 				continue
-			if last[k] != 0.0 and signf(dy) != signf(last[k]):
+			if last[k] != 0.0 and signf(side) != signf(last[k]):
 				flips[k] += 1
-			last[k] = dy
+			last[k] = side
 	return {"closest": closest, "flips": flips}
 
 
