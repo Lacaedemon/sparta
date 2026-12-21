@@ -324,13 +324,12 @@ At locked shields there is no gap between two men in their places at all, so a m
 Two men who still block each other may change places, file and rank, if both choose to (`NeighboursTrade`).
 A man changes only with a comrade he is up against, body to body, never with one a file away in normal order.
 Each man picks for himself the one such comrade he would change with:
-the one with whom the change brings the two of them, taken together, nearest their places.
-He goes by where the men and their places stood last tick, and nobody decides for another.
-Two men change only when they picked each other.
-Some changes bring the two hardly any nearer, such as one between a man and the man right behind him when their places lie side by side.
+one who stands in his way to his own place, judged from his own place alone, and of several the one most squarely in his way.
+He goes by where he and the comrades touching him stand, and nobody decides for another.
+Two men change only when they picked each other, so each stands in the other's way.
+A man on his own place has nobody in his way and changes with nobody.
 With the hold off, a block re-squares its files as it marches, and its men may change places in the same way.
-So may the men of a square, or of a block that keeps its ranks, whom an about-face on its ground sends round its flank:
-the first to come in along his rank goes on to the place further in when the next man comes up behind him.
+So may the men of a square, or of a block that keeps its ranks, whom an about-face on its ground sends round its flank.
 
 No source we hold covers any of this: neither how the men of such a re-form were told off to their places, nor what two men in each other's way did.
 Both are the sim's own reading.
