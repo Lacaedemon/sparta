@@ -788,8 +788,8 @@ func test_a_man_whose_own_step_takes_him_off_the_field_is_not_pulled_back() -> v
 # --- giving way ---------------------------------------------------------------------------------
 
 ## Runs `men` for `ticks` ticks. Returns the closest any two came, and for each man the number
-## of times his sideways step (across his own heading) reversed while he and `other[k]` (an index into `men`, -1: none)
-## met. They meet, read from the man's own heading (his drive) at the start of the tick, while the
+## of times his sideways step (across his own heading) reversed while he and `other[k]` (an
+## index into `men`, -1: none) met. They meet, read from the man's own heading (his drive) at the start of the tick, while the
 ## other is ahead of him or beside him (not yet past: his body not wholly behind the man's along
 ## that heading) and within his lane (his body overlaps the strip the man's body sweeps going on
 ## along it: nearer across the heading than their bodies' touching distance), and they are closing
@@ -1254,6 +1254,7 @@ func test_in_the_square_a_mans_file_is_his_file_leaders() -> void:
 		if l < 0:
 			continue
 		led += 1
+		assert_gt(c.file[m], -1, "man %d has a file" % m)
 		assert_eq(c.file[m], c.file[l], "man %d stands in his file leader's file" % m)
 	assert_gt(led, 0, "setup: some men have a file leader")
 
