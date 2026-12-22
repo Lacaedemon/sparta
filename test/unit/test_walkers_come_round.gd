@@ -5,7 +5,7 @@ extends GutTest
 ## rear: its front rank of 8 and rear rank of 3 stand half a pitch apart across the block, so the
 ## about-face sends all eleven round, the rear rank's centre man and the front rank's two centre men
 ## among them. With real bodies, read through the block's turn and position, every one must get
-## clear of the outermost file by touching distance and come back into the ranks, to his own place.
+## out to where the arcs turn him down the side and come back into the ranks, to his own place.
 
 const SPAWN := Vector2(640, 520)
 const MEN := 59
@@ -68,27 +68,43 @@ func _local(i: int) -> Vector2:
 	return (_u._sim_soldier_pos[i] - _u.position).rotated(-_u.soldier_block_world_angle())
 
 
+## How far out from the block's centre line the walker's lane lies, for the cell he holds now:
+## (|lateral| + CLEARANCE) pitches outside the outermost file, where lateral is the cell's files
+## from its rank's centre.
+func _lane_out(i: int, pitch: float) -> float:
+	var cell: int = _u._sim_soldier_square_slot[i]
+	var rank_count: int = mini(FILES, MEN - (cell / FILES) * FILES)
+	var lateral: float = float(cell % FILES) - float(rank_count - 1) * 0.5
+	return (float(FILES - 1) * 0.5 + absf(lateral) + CLEARANCE) * pitch
+
+
 func test_every_walker_comes_round_at_a_clearance_under_a_pitch() -> void:
 	var pitch: float = _u.file_pitch_wu()
+	# The point the arcs turn a man down the side at: touching distance (the arcs' contact, two
+	# bodies' radii) outside the outermost file, or his lane where that lies no farther out, read
+	# as his body arrives there (SoldierBodies.ARRIVE_EPS short of it at most). Two walkers who
+	# come in one behind another may change cells (NeighboursTrade), and so lanes: the turn is read
+	# for every cell he holds during the walk, and the nearest taken.
+	var touch: float = float(FILES - 1) * 0.5 * pitch + 2.0 * _u.soldier_body_radius()
+	var turn := {}
 	var farthest := {}
 	for i in _walkers:
+		turn[i] = INF
 		farthest[i] = 0.0
 	var astray := {}
 	for t in range(WATCH):
 		await _ticks(1)
-		var slots: PackedVector2Array = _u.soldier_world_slots(MEN)
+		# His own place, not where the arcs send him next: a walker held on his way would
+		# otherwise read as standing on his slot.
+		var places: PackedVector2Array = _u.soldier_world_slots(MEN, true, false)
 		for i in _walkers:
+			turn[i] = minf(turn[i], minf(touch, _lane_out(i, pitch)))
 			farthest[i] = maxf(farthest[i], absf(_local(i).x))
-			if _u._sim_soldier_pos[i].distance_to(slots[i]) > pitch * 0.5 and t >= WATCH - STAND:
+			if _u._sim_soldier_pos[i].distance_to(places[i]) > pitch * 0.5 and t >= WATCH - STAND:
 				astray[i] = true
-	# Clear of the outermost file by touching distance, two bodies' radii, where the arcs turn a
-	# man down the side. At this clearance the centre men's lanes (lateral 0 or a half) lie at or
-	# inside that distance, so the rule alone turns them at their lanes; the men coming in
-	# behind them push them out the rest of the way.
-	var clear: float = float(FILES - 1) * 0.5 * pitch + 2.0 * _u.soldier_body_radius()
 	var short := []
 	for i in _walkers:
-		if farthest[i] < clear:
-			short.push_back("%d: %.3f of %.3f" % [i, farthest[i], clear])
-	assert_eq(short, [], "every walker clears the outermost file by touching distance")
-	assert_eq(astray.keys(), [], "every walker is back in the ranks and stands there")
+		if farthest[i] < turn[i] - SoldierBodies.ARRIVE_EPS:
+			short.push_back("%d: %.3f of %.3f" % [i, farthest[i], turn[i]])
+	assert_eq(short, [], "every walker gets out to where the arcs turn him down the side")
+	assert_eq(astray.keys(), [], "every walker is back on his own place and stands there")

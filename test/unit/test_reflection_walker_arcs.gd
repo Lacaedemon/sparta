@@ -367,16 +367,27 @@ func test_a_configured_clearance_sets_how_far_the_walkers_swing_out() -> void:
 
 ## A walker coming up to his lane stands near where the arcs send him, but not on his place, so the
 ## hold that waits for the ranks to re-form (Unit._reform_bodies_settled) does not end there. At a
-## clearance of half a pitch, 59 men on 8 files, the rear rank of three's centre man has his lane
-## within touching distance of the outermost file, so he walks level all the way to it. Every
-## walker is set half a wu short of where he is sent along his rank. One sent on from there (to
-## the foot of his lane, being clear by touching distance) is set back on his place, as is every
-## other man; the rest stand within the settle reading of where they are sent. With the walkers
-## then on their places, the ranks have re-formed.
+## clearance of half a pitch, 59 men on 8 files, the rear rank of three's centre man (cell 57) has
+## his lane half a pitch outside the outermost file, within touching distance at this pitch, so he
+## walks level all the way to it. The front rank's centre men (cells 3 and 4) have theirs a pitch
+## out, past touching distance plus the half wu, so they are sent on to the foot. Every walker is
+## set half a wu short of where he is sent along his rank. Those then sent on are set back on their
+## places, as is every other man; only the man of cell 57 stands within the settle reading of
+## where he is sent. With him then on his place, the ranks have re-formed.
 func test_a_walker_near_his_lane_has_not_re_formed() -> void:
 	var u := _make(59, false)
 	u.set("traverse_arc_clearance", 0.5)
 	var walkers: Array = _re_square(u, false)
+	var pitch: float = u.file_pitch_wu()
+	var contact: float = 2.0 * Unit.MARK_RADIUS
+	assert_lte(0.5 * pitch, contact, "setup: cell 57's lane lies within touching distance")
+	assert_gt(pitch - 0.5, contact, "setup: cells 3 and 4 are past it half a wu short of theirs")
+	var cells: PackedInt32Array = _pairing(u, false)
+	var expected: Array = []
+	for w in walkers:
+		if cells[w] == 57:
+			expected.push_back(w)
+	assert_eq(expected.size(), 1, "setup: the man of cell 57 walks")
 	# Called by name, so this file loads on a tree whose soldier_world_slots takes no arcs flag.
 	var places: PackedVector2Array = u.call("soldier_world_slots", u.soldiers, true, false)
 	var sent: PackedVector2Array = u.soldier_world_slots(u.soldiers)
@@ -391,7 +402,7 @@ func test_a_walker_near_his_lane_has_not_re_formed() -> void:
 			near.push_back(w)
 		else:
 			u._sim_soldier_pos[w] = places[w]
-	assert_gt(near.size(), 0, "setup: a walker stands within the settle reading of his mark")
+	assert_eq(near, expected, "setup: the man of cell 57 stands within the settle reading of his mark")
 	assert_false(u._reform_bodies_settled(), "near his lane he has not re-formed")
 	for w in near:
 		u._sim_soldier_pos[w] = places[w]
@@ -564,45 +575,64 @@ func _lane(slots: PackedVector2Array, files: int, pitch: float, w: int, side: fl
 	return slots[w].x + side * (float(files - 1) * 0.5 + clearance) * pitch
 
 
-## Spacing 9.3 is not a float32 value, so man 3's place, half a pitch left of the centre line, is
-## stored a hair further out than that. At half a pitch of clearance his lane then lies under a
-## millionth of a wu past the point a pitch outside the outermost file, where a rule that turned a
-## walker at that point stalled a braking body. A body that brakes within SoldierBodies.ARRIVE_EPS
-## of where it is sent must still come round: he turns down once clear of the outermost file by
-## touching distance, and comes down toward the foot of his lane, never past it.
+## The spacing between float32 values at `v`: 2 to the power of v's binary exponent less 23, the
+## bits of a float32's fraction. A Vector2 coordinate is a float32, so it is stored to within half
+## this of the value it was given.
+func _f32_ulp(v: float) -> float:
+	return pow(2.0, floorf(log(absf(v)) / log(2.0)) - 23.0)
+
+
+## The pitch is the float32 value next above touching distance (a body's width), so at half a pitch
+## of clearance man 3's lane, a pitch outside the outermost file, lies past the touching point by
+## less than float32 rounding at his lane. A braking body stops within SoldierBodies.ARRIVE_EPS
+## of where it is sent, so it never reaches the touching point; he turns down because his body
+## reads arriving in his lane, inside touching distance by under ARRIVE_EPS, and must come round.
 func test_a_braking_walker_comes_round_when_his_lane_lies_a_hair_past_the_turn() -> void:
 	var files: int = 8
-	var pitch: float = 9.3
+	var contact: float = 2.0 * Unit.MARK_RADIUS
+	var pitch: float = contact + _f32_ulp(contact)
 	var slots: PackedVector2Array = UnitFormation.block_slots(59, files, pitch)
-	var lane: float = _lane(slots, files, pitch, 3, -1.0, 0.5)
-	var outer_left: float = -INF
-	for s in slots:
-		outer_left = maxf(outer_left, -s.x)
-	assert_gt(-lane, outer_left + pitch, "setup: his lane lies past the point a pitch out")
-	assert_lt(-lane, outer_left + pitch + SoldierBodies.ARRIVE_EPS, "setup: by under a brake")
+	var lane: float = -_lane(slots, files, pitch, 3, -1.0, 0.5)
+	var touch: float = _edge(slots, -1.0) + contact
+	assert_gt(lane, touch, "setup: his lane lies past the touching point")
+	assert_lte(lane - touch, _f32_ulp(lane), "setup: by no more than float32 rounding at his lane")
 	var walk: Dictionary = _walk_braked(slots, files, pitch, [3], 0.5)
 	assert_eq(walk["home"].keys(), [3], "he reaches his place")
 	var turn: float = -_column(walk, 3)
 	var end: float = -_end_column(walk, slots, pitch, 3)
-	assert_gte(turn, outer_left + 2.0 * Unit.MARK_RADIUS,
-		"he turns down clear of the outermost file by touching distance")
-	assert_between(end, turn, -lane, "he comes down toward his lane, outward, never past it")
+	assert_between(turn, lane - SoldierBodies.ARRIVE_EPS, touch,
+		"he turns down as his body reads arriving in his lane, inside touching distance")
+	assert_between(end, turn, lane, "he comes down toward his lane, outward, never past it")
 
 
 ## At a clearance of a pitch, on a NORMAL pitch of two bodies' widths, the rear rank of three's
 ## centre man (57) has his lane a pitch outside the outermost file and a centre man of the front
 ## rank (3) a pitch and a half. Going down the side, neither comes within a body's width of a man
-## standing in the outermost file. (At half a pitch, man 57's lane lies exactly a body's width out,
-## and his braking body stops short of it: the function's doc names that case.)
+## standing in the outermost file. At half a pitch man 3's lane lies a pitch out, far past touching
+## distance, and he too goes down clear. Man 57's lane at half a pitch lies exactly a body's width
+## out, and his braking body may turn short of it (the function's doc gives the boundary: a lane no
+## more than touching distance plus ARRIVE_EPS out). Just past that boundary he goes down clear:
+## his lane one ARRIVE_EPS past it, so that a braking body, which closes on its mark by halves,
+## is sure to come within touching distance plus ARRIVE_EPS of the file while still more than
+## ARRIVE_EPS short of his lane, and turns there.
 func test_a_walker_goes_down_outside_the_outermost_file() -> void:
 	var files: int = 8
 	var pitch: float = 4.0 * Unit.MARK_RADIUS
+	var contact: float = 2.0 * Unit.MARK_RADIUS
 	var slots: PackedVector2Array = UnitFormation.block_slots(59, files, pitch)
-	var walk: Dictionary = _walk_braked(slots, files, pitch, [57, 3], 1.0)
-	var got: Array = walk["home"].keys()
-	got.sort()
-	assert_eq(got, [3, 57], "both reach their places")
-	assert_eq(_brushes(slots, walk), [], "neither brushes the outermost file going down")
+	var boundary: float = (contact + SoldierBodies.ARRIVE_EPS) / pitch
+	var cases: Array = [[[57, 3], 1.0], [[3], 0.5],
+			[[57], boundary + SoldierBodies.ARRIVE_EPS / pitch]]
+	for c in cases:
+		var who: Array = c[0]
+		var walk: Dictionary = _walk_braked(slots, files, pitch, who, c[1])
+		var got: Array = walk["home"].keys()
+		got.sort()
+		var want: Array = who.duplicate()
+		want.sort()
+		assert_eq(got, want, "clearance %s: they reach their places" % c[1])
+		assert_eq(_brushes(slots, walk), [],
+			"clearance %s: none brushes the outermost file going down" % c[1])
 
 
 ## Where each walker in `walk`, going down the side (from leaving the far rank he set out along
@@ -655,18 +685,29 @@ func test_a_walker_in_a_tight_spacing_goes_down_clear_of_the_outermost_file() ->
 			"scale %s: neither comes within a body of the outermost file going down" % scale)
 
 
-## The clearance sets where a walker comes down the side to: the foot of his lane, (|lateral| +
-## clearance) pitches outside the outermost file. Man 57 holds the centre cell of the rear rank of
-## three. He turns down where he is clear of the outermost file by touching distance, or in his
-## lane where that lies no farther out, and comes down toward the foot of his lane, never past
-## it: so the column he comes
+## The clearance sets the lane a walker heads down the side toward, (|lateral| + clearance) pitches
+## outside the outermost file. Man 57 holds the centre cell of the rear rank of three. Standing at
+## the touching point on his far rank he is sent exactly to the foot of that lane. Walking, he
+## turns down where he is clear of the outermost file by touching distance, or in his lane where
+## that lies no farther out, and comes down toward the foot, never past it: so the column he comes
 ## down to, where he turns in, moves out with the clearance.
 func test_the_descent_column_moves_with_the_clearance() -> void:
+	var n: int = 59
 	var files: int = 8
 	var pitch: float = 9.0
-	var slots: PackedVector2Array = UnitFormation.block_slots(59, files, pitch)
+	var slots: PackedVector2Array = UnitFormation.block_slots(n, files, pitch)
+	var walkers := PackedByteArray()
+	walkers.resize(n)
+	walkers[57] = 1
 	var prev: float = -INF
 	for clearance in [1.0, UnitFormation.TRAVERSE_ARC_CLEARANCE, 3.5]:
+		var pos := PackedVector2Array(slots)
+		pos[57] = Vector2(-(_edge(slots, -1.0) + 2.0 * Unit.MARK_RADIUS), -slots[57].y)
+		var out: PackedVector2Array = UnitFormation.apply_traverse_flank_arcs(slots, pos,
+				Vector2.ZERO, 0.0, UnitFormation.identity_assignment(n), files, pitch, walkers,
+				clearance)
+		var foot := Vector2(slots[57].x - (float(files - 1) * 0.5 + clearance) * pitch, slots[57].y)
+		assert_eq(out[57], foot, "clearance %s: at the touching point, to his lane's foot" % clearance)
 		var walk: Dictionary = _walk_braked(slots, files, pitch, [57], clearance)
 		assert_eq(walk["home"].keys(), [57], "clearance %s: he reaches his place" % clearance)
 		var lane: float = -_lane(slots, files, pitch, 57, -1.0, clearance)
@@ -687,7 +728,11 @@ func test_the_descent_column_moves_with_the_clearance() -> void:
 ## sent, at most a wu, so it slows only as it closes on that point. At the default clearance the
 ## rear rank of three's centre man (57) and a centre man of the front rank (3) are sent on past
 ## the point where they turn down the side, so from leaving the far rank until within half a pitch
-## of their own (WalkersGoIn.is_round) every step is the full wu, the harness's own pace.
+## of their own (WalkersGoIn.is_round) every step is the full wu, the harness's own pace. A step is
+## read off two float32 positions: each coordinate of each is stored to within half a float32
+## spacing at its size (_f32_ulp), so their difference is off by at most one spacing in each
+## coordinate, and its length by at most root two spacings; the stride the harness cut to one wu
+## (limit_length, in float32) is off by at most one spacing at 1. A full step reads within the sum.
 func test_a_walker_does_not_stop_at_the_corner() -> void:
 	var files: int = 8
 	var pitch: float = 9.0
@@ -704,7 +749,10 @@ func test_a_walker_does_not_stop_at_the_corner() -> void:
 			if WalkersGoIn.is_round(path[t - 1], slots[w], pitch):
 				break
 			var step: float = path[t].distance_to(path[t - 1])
-			if not is_equal_approx(step, 1.0):
+			var size: float = maxf(maxf(absf(path[t].x), absf(path[t].y)),
+					maxf(absf(path[t - 1].x), absf(path[t - 1].y)))
+			var rounding: float = sqrt(2.0) * _f32_ulp(size) + _f32_ulp(1.0)
+			if absf(step - 1.0) > rounding:
 				short.push_back("%d: %.4f" % [t, step])
 		assert_eq(short, [], "man %d keeps his full pace round the corner" % w)
 
