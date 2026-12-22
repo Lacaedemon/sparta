@@ -2021,6 +2021,9 @@ var _grid_angle_at_step: float = 0.0
 # The box its men then stood in, in that grid's frame; no area while its guide went on at more than a
 # man at rest does (_approach_velocity), or with no bodies out.
 var _ground_box: Rect2 = Rect2()
+# The same ground of a block on the march, for the guide of one coming up behind it (KeepBehind): no
+# area while it stands, or with no friend near enough to come up on it.
+var _march_box: Rect2 = Rect2()
 # Per man, whether an enemy body lies within the two bodies' radii of his this tick, index-aligned
 # with the bodies: cleared by SoldierTouch.mark before the bodies step, each read off _touch_look
 # when SoldierPress first asks for it (SoldierTouch.touching keeps it here: UNREAD, TOUCHING or
@@ -4798,6 +4801,9 @@ func _move_to(point: Vector2, delta: float, orderly: bool = false, formed_turn: 
 	# full sprint.
 	if order_mode == ORDER_WEDGE_CHARGE:
 		pace_speed *= WEDGE_CHARGE_SPEED_BONUS
+	# Behind friends marching ahead: the pace that keeps its men out of their rear (KeepBehind).
+	if orderly and extents.x >= 0.0:
+		pace_speed = KeepBehind.pace(self, step, extents, pace_speed)
 	# Final approach: brake to a stop on the destination instead of holding pace to the
 	# wire and letting the outer arrival check hard-reset _current_speed to 0 in a single
 	# tick. The pace is capped at the (margin-derated) arrival envelope sqrt(2 * a * d) --
@@ -14242,6 +14248,7 @@ func to_snapshot_dict() -> Dictionary:
 		"going_round_friends": _going_round_friends,
 		"kept_way": _kept_way,
 		"ground_box": _ground_box,
+		"march_box": _march_box,
 		"body_follow_vel": _body_follow_vel, "cycle_recharging": _cycle_recharging,
 		"cycle_back": _cycle_back, "cycle_foe_uid": _cycle_foe_uid,
 		"cycle_charge_runway": cycle_charge_runway,
@@ -14561,6 +14568,7 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	_kept_way = d.get("kept_way", {})
 	_grid_angle_at_step = float(d.get("grid_angle_at_step", 0.0))
 	_ground_box = d.get("ground_box", Rect2())
+	_march_box = d.get("march_box", Rect2())
 	_cycle_recharging = bool(d["cycle_recharging"])
 	_cycle_back = d.get("cycle_back", Vector2.ZERO)
 	_cycle_foe_uid = int(d.get("cycle_foe_uid", _cycle_foe_uid))
