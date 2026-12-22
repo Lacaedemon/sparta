@@ -528,5 +528,5 @@ jobs:
           fi
           MARKER="<!-- sparta-website-demo-diff -->"
           RUN="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
-          BODY=$(printf '%s\n\n### 🎞️ Website demo snapshot diff\n\n**The demo diff was cancelled on `%s` (most likely its time limit), so no clips were compared for this head.** See [the run](%s).\n\n<sub>Informational only — not a blocking gate.</sub>' "$MARKER" "${HEAD_SHA:0:8}" "$RUN")
+          BODY=$(printf '%s\n\n### 🎞️ Website demo snapshot diff\n\n**The demo diff was cancelled on `%s` (most likely its time limit), so no clips were compared for this head.** See [the run](%s).\n\n<sub>Informational only, not a blocking gate.</sub>' "$MARKER" "${HEAD_SHA:0:8}" "$RUN")
           tools/ci/upsert-pr-comment.sh "${{ github.repository }}" "$PR" "$MARKER" "$BODY" "website demo diff comment"
