@@ -87,7 +87,8 @@ func test_every_walker_comes_round_at_a_clearance_under_a_pitch() -> void:
 	# where he stands then is where he turned, and the cell he holds then gives the lane they
 	# read. Both are read at that tick, since two walkers who come in one behind another may
 	# change cells (NeighboursTrade), and so lanes, later. He must have turned no nearer than
-	# that bound, and so got out at least as far.
+	# that bound. How far out he got in all is kept for the message only: it is read from the same
+	# positions, so it is never less than where he turned.
 	var touch: float = float(FILES - 1) * 0.5 * pitch + 2.0 * _u.soldier_body_radius()
 	var bound := {}
 	var turned := {}
@@ -114,7 +115,7 @@ func test_every_walker_comes_round_at_a_clearance_under_a_pitch() -> void:
 	for i in _walkers:
 		if not bound.has(i):
 			short.push_back("%d: never turned" % i)
-		elif farthest[i] < bound[i] or turned[i] < bound[i]:
+		elif turned[i] < bound[i]:
 			short.push_back("%d: turned at %.3f, out to %.3f, of %.3f" \
 					% [i, turned[i], farthest[i], bound[i]])
 	assert_eq(short, [], "every walker gets out to where the arcs turn him down the side")

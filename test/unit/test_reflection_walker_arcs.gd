@@ -539,13 +539,24 @@ func _brushes(slots: PackedVector2Array, walk: Dictionary) -> Array:
 	return out
 
 
-## Where walker `w` of a _walk_braked walk turned down the side: the x of the first place on his
-## path off the far rank he set out along. NAN if he never left it.
+## The x of the first place on walker `w`'s path, in a _walk_braked walk, off the far rank he set
+## out along: one step on from where he turned down the side (_turn). NAN if he never left it.
 func _column(walk: Dictionary, w: int) -> float:
 	var path: PackedVector2Array = walk["paths"][w]
 	for p in path:
 		if p.y != path[0].y:
 			return p.x
+	return NAN
+
+
+## Where walker `w` of a _walk_braked walk turned down the side: the x of the last place on his
+## path on the far rank he set out along, from which the arcs sent him down. NAN if he never left
+## it.
+func _turn(walk: Dictionary, w: int) -> float:
+	var path: PackedVector2Array = walk["paths"][w]
+	for t in range(1, path.size()):
+		if path[t].y != path[0].y:
+			return path[t - 1].x
 	return NAN
 
 
@@ -640,7 +651,7 @@ func test_a_walker_goes_down_outside_the_outermost_file() -> void:
 	var at: Dictionary = _walk_braked(slots, files, pitch, [57], boundary)
 	var lane: float = -_lane(slots, files, pitch, 57, -1.0, boundary)
 	assert_gte(lane, touch + SoldierBodies.ARRIVE_EPS, "setup: his lane lies past the boundary")
-	assert_between(-_column(at, 57), touch, lane,
+	assert_between(-_turn(at, 57), touch, lane,
 		"at the boundary he turns at touching distance or beyond, short of his lane")
 
 
