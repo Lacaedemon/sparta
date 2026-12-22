@@ -523,6 +523,9 @@ var _far_tier_casualty_carry: float = 0.0
 var frontage_override: int = 0
 ## Default of least_gap_files: two files side by side, as a column of march goes on foot.
 const LEAST_GAP_FILES: int = 2
+## Default of gap_drill_price: the ground the block grows deeper by, front and rear, once as the files
+## fall back and once as they come up.
+const GAP_DRILL_PRICE := 4.0
 ## Whether the men keep formation on each other (SoldierKeeping) rather than on slots laid out
 ## from `position`: each man covers the man ahead of him in his file and dresses on the man to
 ## his right in his rank, and the right-hand file leader, the guide, walks guide_path (the guide is
@@ -2028,6 +2031,8 @@ var _sim_soldier_fell_back: PackedByteArray = PackedByteArray()
 var _coming_up_from: int = 0
 ## The fewest files the block's outer files leave marching in front when they fall back (NarrowWay.fronts).
 var least_gap_files: int = LEAST_GAP_FILES
+## The ground that drill must save for each wu the block's half-depth grows by (NarrowWay.best).
+var gap_drill_price: float = GAP_DRILL_PRICE
 # The angle its slot grid stood at (soldier_block_world_angle) when the last tick's bodies had come to
 # rest (FriendsGround.take): with _ground_box, what another block's guide sees of it.
 var _grid_angle_at_step: float = 0.0
@@ -14272,6 +14277,7 @@ func to_snapshot_dict() -> Dictionary:
 		"fronts_before": _fronts_before, "override_before": _override_before,
 		"sim_soldier_fell_back": _sim_soldier_fell_back.duplicate(), "coming_up_from": _coming_up_from,
 		"least_gap_files": least_gap_files,
+		"gap_drill_price": gap_drill_price,
 		"ground_box": _ground_box,
 		"march_box": _march_box,
 		"held_up_by": _held_up_by,
@@ -14597,6 +14603,7 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	_sim_soldier_fell_back = (d.get("sim_soldier_fell_back", PackedByteArray()) as PackedByteArray).duplicate()
 	_coming_up_from = int(d.get("coming_up_from", 0))
 	least_gap_files = int(d.get("least_gap_files", LEAST_GAP_FILES))
+	gap_drill_price = float(d.get("gap_drill_price", GAP_DRILL_PRICE))
 	_grid_angle_at_step = float(d.get("grid_angle_at_step", 0.0))
 	_ground_box = d.get("ground_box", Rect2())
 	_march_box = d.get("march_box", Rect2())

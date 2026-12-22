@@ -50,7 +50,7 @@ static func best(unit: Unit, on_fronts: PackedInt32Array, look: Callable) -> Dic
 			out = found.merged({"files": 0}, true)   # its own front, where no other is worth it
 			deep = half
 		var points: PackedVector2Array = found["points"]
-		var cost: float = 4.0 * (half - deep) if not points.is_empty() else INF
+		var cost: float = unit.gap_drill_price * (half - deep) if not points.is_empty() else INF
 		var at: Vector2 = unit.position
 		for p in points:
 			cost += at.distance_to(p)
