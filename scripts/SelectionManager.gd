@@ -1844,7 +1844,7 @@ func _issue_file_double(direction: int, anchor: int = UnitFormation.Anchor.CENTR
 func _begin_resize(u, grab_side: int, grab_pos: Variant = null) -> void:
 	_resizing = true
 	_resize_unit = u
-	_resize_files = UnitFormation.own_frontage(u)
+	_resize_files = UnitFormation.frontage(u)
 	_resize_anchor = -grab_side   # Anchor.LEFT/RIGHT are -1/+1, so the far flank is the negation
 	_resize_grab_offset = 0.0
 	if grab_pos != null:
@@ -1890,7 +1890,7 @@ func _finish_resize() -> void:
 	_resize_grab_offset = 0.0
 	if not is_instance_valid(u) or Replay.mode == Replay.Mode.PLAYBACK:
 		return
-	var delta: int = _resize_files - UnitFormation.own_frontage(u)
+	var delta: int = _resize_files - UnitFormation.frontage(u)
 	if delta != 0:
 		_battle.enqueue_frontage([u.uid], delta, anchor)
 		Sfx.play(&"order")

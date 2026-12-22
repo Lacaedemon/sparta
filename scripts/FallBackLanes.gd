@@ -86,7 +86,7 @@ static func take(unit: Unit, file_of: PackedInt32Array, rank_of: PackedInt32Arra
 ## How far the centre of `unit`, with its files fallen back, lies from where it will once they have come up:
 ## short of it, as they come up beside the front rank, and aside where more fell back on one flank.
 static func off_centre(unit: Unit) -> Vector2:
-	if unit._fronts_before.is_empty():
+	if unit._fronts_before.is_empty() or unit._fell_back.is_empty():
 		return Vector2.ZERO
 	var off: float = 0.0
 	var fronts: PackedInt32Array = unit._fronts_before + PackedInt32Array([unit._file_assignment_files])

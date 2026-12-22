@@ -19,7 +19,7 @@ static func tend(unit: Unit, points: PackedVector2Array, boxes: Array[KeepOffBox
 		if FilesFallBack.can(unit) and _tight(unit, points, boxes, on, 0.0) < INF:
 			FilesFallBack.fall_back(unit)
 	elif not unit._fronts_before.is_empty() and (to == 0 or to == on) \
-			and (not unit.has_move_target or unit._current_speed <= unit.walk_speed + Unit.ARRIVE_SPEED_EPSILON) \
+			and unit._current_speed <= unit.walk_speed + Unit.ARRIVE_SPEED_EPSILON \
 			and _room_to_come_up(unit, points, boxes, on):
 		unit._kept_way = {}   # on its wider front he looks for his way afresh
 		FilesFallBack.come_up(unit)
@@ -30,10 +30,11 @@ static func tend(unit: Unit, points: PackedVector2Array, boxes: Array[KeepOffBox
 static func tend_clear(unit: Unit, to: Vector2 = Vector2.INF) -> void:
 	if unit._fronts_before.is_empty() and unit._coming_up_from == 0:
 		return
-	unit._kept_way = {}
 	var points := PackedVector2Array()
 	if to.is_finite():
-		points.append(unit.step_past_rock(to, NarrowWay.extents(unit, 0)))
+		points = WaysPast.lay(unit, [] as Array[Unit], 0)[0].find(unit.position, to)
+		points = PackedVector2Array([to]) if points.is_empty() else points
+	unit._kept_way = {"points": points}   # what its pace is read against
 	tend(unit, points, WaysPast.ground_about(unit))
 
 
@@ -54,7 +55,8 @@ static func _room_to_come_up(unit: Unit, points: PackedVector2Array, boxes: Arra
 	var wide: int = unit._fronts_before[-1]
 	var half := Vector2(NarrowWay.extents(unit, wide).x, NarrowWay.extents(unit, on).y) \
 			+ Vector2.ONE * unit.soldier_body_radius()
-	var aside: float = FilesFallBack.aside(wide, on) * unit.file_pitch_wu()   # more may come up on one flank
+	var aside: float = 0.0 if FilesLostPlaces.lost(unit) \
+			else FilesFallBack.aside(wide, on) * unit.file_pitch_wu()   # more may come up on one flank
 	var ground := Transform2D(unit.soldier_block_world_angle(), unit.position) \
 			* (Transform2D(0.0, Vector2(aside, 0.0)) * PackedVector2Array([-half,
 			Vector2(half.x, -half.y), half, Vector2(-half.x, half.y)]))

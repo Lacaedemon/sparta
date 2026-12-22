@@ -9221,7 +9221,7 @@ func _ensure_file_assignment(count: int, files: int) -> bool:
 	var live := _slot_frame_positions(count) if reshaped else PackedVector2Array()
 	var dealt: bool = false
 	_sim_soldier_role = PackedByteArray()   # the roles belonged to the files an explicatio dealt
-	FilesFallBack.forget(self)   # and so did the places of any that had fallen back
+	FilesLostPlaces.lose(self)   # and so did the places of any that had fallen back
 	if live.is_empty():
 		_sim_soldier_file = UnitFormation.file_ids_in_index_order(capacities)
 		_sim_soldier_rank = PackedInt32Array()   # array order IS the depth order here
@@ -9938,7 +9938,7 @@ func _arm_combo_step(step: Order) -> bool:
 func _apply_file_double_step(step: Order) -> void:
 	var files: int = step.frontage
 	if step.dir != 0:
-		var current: int = UnitFormation.own_frontage(self)
+		var current: int = UnitFormation.frontage(self)
 		if _holds_quarter_fold():
 			current = UnitFormation.transposed_files(soldiers, current)
 			# The held files now run along the depth: the next deal reads them afresh from
@@ -10425,7 +10425,7 @@ func reform_ranks(hold_ground: bool = false, bodies_on_old_slots: bool = false) 
 		_drill_turn_fold = 0.0
 		return false
 	if absf(angle) > PI * 0.25:
-		FilesFallBack.forget(self)   # turned about, or to a flank, no file knows the place it left
+		FilesLostPlaces.lose(self)   # turned about, or to a flank, no file knows the place it left
 	var files: int = maxi(1, formation_files(soldiers))
 	var is_quarter_fold: bool = absf(absf(angle) - PI * 0.5) < 0.01
 	var is_half_fold: bool = absf(absf(angle) - PI) < 0.01

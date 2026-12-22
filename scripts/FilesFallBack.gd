@@ -46,7 +46,7 @@ static func fall_back(unit: Unit) -> void:
 		depth[f] += 1
 	if unit._fronts_before.is_empty():
 		unit._override_before = unit.frontage_override
-		unit._fell_back = PackedByteArray()
+	if unit._fell_back.is_empty():
 		unit._fell_back.resize(unit.soldiers)
 	var marks := unit._fell_back.duplicate()
 	for i in range(file_of.size()):
@@ -64,6 +64,8 @@ static func fall_back(unit: Unit) -> void:
 ## The files that fell back last come up again on the flanks of `unit`, whose middle files keep their
 ## ground.
 static func come_up(unit: Unit) -> void:
+	if FilesLostPlaces.lost(unit):
+		return FilesLostPlaces.form_afresh(unit)
 	var fronts := unit._fronts_before.duplicate()
 	var files: int = fronts[-1]
 	var on: int = unit._file_assignment_files
@@ -89,8 +91,7 @@ static func come_up(unit: Unit) -> void:
 		unit.frontage_override = unit._override_before
 
 
-## Another order for its front, another deal of its files or a turn about overtakes it: they stay as they
-## are dealt.
+## Another order for its front, or another deal of its files, overtakes it: they stay as they are dealt.
 static func forget(unit: Unit) -> void:
 	if not unit._fronts_before.is_empty():
 		unit.frontage_override = unit._override_before

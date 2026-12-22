@@ -2686,7 +2686,7 @@ func enqueue_frontage(uids: Array, delta: int,
 		var u: Unit = _unit_by_uid(int(uid))
 		if u == null:
 			continue
-		var current: int = UnitFormation.own_frontage(u)
+		var current: int = UnitFormation.frontage(u)
 		var files: int = clampi(current + delta, 1, maxi(1, u.max_soldiers))
 		var anchor_offset: float = 0.0
 		if anchor != UnitFormation.Anchor.CENTRE:
@@ -2790,7 +2790,7 @@ func enqueue_file_double(uids: Array, direction: int,
 				and ground == UnitFormation.ExplicatioGround.SAME_GROUND
 		if same_ground and UnitRef.denser_formation_mode(start_mode) < 0:
 			continue
-		var current: int = UnitFormation.own_frontage(u)
+		var current: int = UnitFormation.frontage(u)
 		var files: int
 		if direction > 0:
 			files = UnitFormation.widened_files(u.soldiers, current)
