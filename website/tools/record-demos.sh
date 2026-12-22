@@ -52,6 +52,10 @@ mkdir -p "$OUT_DIR"
 # the suffix-less placeholder mktemp creates is never the file we later remove.
 WORK_DIR="$(mktemp -d -t sparta-demo-XXXXXX)"
 trap 'rm -rf "$WORK_DIR"' EXIT
+# After the trap above, so the user folder's removal joins it instead of replacing it.
+# shellcheck source=../../tools/lib/isolated-user-dir.sh
+. "$PROJECT_ROOT/tools/lib/isolated-user-dir.sh"
+isolate_godot_user_dir
 
 # Import once so scripts/scenes resolve. Movie Maker would import on first run
 # anyway, but a clean import surfaces script errors up front.

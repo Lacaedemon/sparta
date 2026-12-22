@@ -319,12 +319,24 @@ static func soldier_summary_m(positions: PackedVector2Array, wu_per_m: float) ->
 ## so the order stays stable while units change groups mid-rout/rally. `order_mode_names` and
 ## `speed_scale` come from the live Battle node (its ORDER_MODE_NAMES / SPEED_SCALE); `full`
 ## also embeds the raw per-soldier arrays for deep debugging.
+## A dump moves no drill on. The men's slots and the grid's extent read each unit's drill plan
+## (Unit._refresh_explicatio_follow), and a unit's grid reads its relief partner's too, so every
+## unit's drill fields are taken before any record is read and put back after
+## (Unit.explicatio_drill_fields). Which unit's record reads a plan first changes no record: a
+## read gives the plan the same tick's men give whoever asks, and the fields a record reads
+## directly (the men still following, the men waiting) are ones no plan read writes.
+## TODO(#2166): the slot assignment formation_slots may fill on a read is not put back yet.
 static func build_snapshot(tree: SceneTree, tick: int, order_mode_names: Dictionary,
 		speed_scale: float, full: bool) -> Dictionary:
-	var units_out: Array = []
+	var units: Array = []
 	for group in COMBAT_GROUPS:
-		for u in tree.get_nodes_in_group(group):
-			units_out.append(unit_record(u, order_mode_names, speed_scale, full))
+		units.append_array(tree.get_nodes_in_group(group))
+	var kept: Array = []
+	for u in units:
+		kept.append(u.explicatio_drill_fields())
+	var units_out: Array = []
+	for u in units:
+		units_out.append(unit_record(u, order_mode_names, speed_scale, full))
 	var snap: Dictionary = {"tick": tick, "units": sort_records_by_uid(units_out)}
 	var hud_nodes: Array = tree.get_nodes_in_group("hud")
 	if not hud_nodes.is_empty():
@@ -341,6 +353,8 @@ static func build_snapshot(tree: SceneTree, tick: int, order_mode_names: Diction
 		var fo: Node = fog_overlay_nodes[0]
 		if fo != null and is_instance_valid(fo) and fo.has_method("terrain_stats"):
 			snap["fog_terrain"] = fo.terrain_stats()
+	for i in range(units.size()):
+		units[i].put_back_explicatio_drill(kept[i])
 	return snap
 
 
@@ -348,6 +362,9 @@ static func build_snapshot(tree: SceneTree, tick: int, order_mode_names: Diction
 ## (State/formation here, order_mode via the caller-supplied Battle.ORDER_MODE_NAMES).
 ## target_enemy is dumped as its uid (or null) so a snapshot references units by the same
 ## stable id, not a node path.
+## Its slots and grid read the unit's drill plan and its relief partner's, which writes their
+## drill fields: build_snapshot puts them back, and any other caller must take and put them back
+## itself, for the unit and its partner both (Unit.explicatio_drill_fields).
 static func unit_record(u: Node, order_mode_names: Dictionary, speed_scale: float,
 		full: bool) -> Dictionary:
 	var target_uid = u.target_enemy.uid \
@@ -537,7 +554,11 @@ static func queue_tail(u: Node) -> Array:
 ## are index-aligned floats. `slots` is the unit's CANONICAL slot grid
 ## (Unit.soldier_world_slots) at the same tick -- the ordered shape the bodies chase --
 ## dumped from the sim's own slot math so an offline analyzer comparing ordered vs actual
-## geometry (DemoDefects) never re-derives it and can't drift from the game.
+## geometry (DemoDefects) never re-derives it and can't drift from the game. The slots read the
+## unit's drill plan, and its relief partner's too while the partner opens a corridor through the
+## files, which writes their drill fields: build_snapshot puts them back, and any other caller
+## must take and put them back itself, for the unit and its partner both
+## (Unit.explicatio_drill_fields).
 static func soldier_arrays(u: Node) -> Dictionary:
 	var positions: Array = []
 	for p in u._sim_soldier_pos:
@@ -614,6 +635,11 @@ static func relations(u: Node) -> Dictionary:
 ## dumped alongside the arrays so analysis reads the sim's own tuning instead of
 ## hardcoding a copy that would silently drift when the game retunes (the same
 ## no-duplicated-ownership rule the units convention states for source files).
+## Its slot grid (slot_grid_footprint) takes no traverse arcs, so it reads no drill plan itself,
+## but while a relief partner opens a corridor through the files it reads the extent of the unit
+## and of its partner, which reads their drill plans and writes their drill fields. build_snapshot
+## puts them back; any other caller must take and put them back itself, for the unit and its
+## partner both (Unit.explicatio_drill_fields).
 static func motion_ref(u: Node) -> Dictionary:
 	return {
 		# The tighter of the two grid pitches: nnd/misslot thresholds derived from it
