@@ -238,7 +238,7 @@ verified before the next phase builds on it.
      whatever orders the unit has had since.
      Where friends and rock leave a gap narrower than its front, the block may go through on a narrower one.
      The guide looks for a way on his own front and on each narrower one (`NarrowWay.fronts`, down to `Unit.least_gap_files`),
-     and takes a narrower one where the way is shorter by more than four times what the block's half-depth grows by (`NarrowWay.best`).
+     and takes a narrower one where the way is shorter by more than `Unit.gap_drill_price` (4) times what the block's half-depth grows by (`NarrowWay.best`).
      That price is the sim's own reading.
      As the gap comes near (`GapPassage.tend`) the outer files fall back behind the middle ones (`FilesFallBack`),
      half the files at a time, a quarter from either flank, each whole behind one of the middle files.
