@@ -442,16 +442,3 @@ func test_files_stay_back_for_a_gap_in_the_rock_round_the_next_corner() -> void:
 			break
 	assert_eq(widest, on, "it went through the gap in the rock on its narrow front")
 	assert_true(u._fronts_before.is_empty(), "and its files came up beyond")
-
-
-## Two blocks whose ranks are among each other's can only march on: neither waits for the other.
-func test_blocks_whose_ranks_are_mixed_do_not_hold_each_other_up() -> void:
-	var units: Array[Unit] = await _start([Vector2(700, 300), Vector2(790, 310)], [60, 60])
-	var u: Unit = units[0]
-	var f: Unit = units[1]
-	f._march_box = f._ground_box
-	assert_eq(KeepBehind.room_behind(u, f, Vector2.DOWN, u._formation_local_half_extents()), INF, "not ahead of him")
-	_battle.enqueue_order([u.uid], Vector2(700, 700), -1)
-	_battle.enqueue_order([f.uid], Vector2(790, 710), -1)
-	await _ticks(500)
-	assert_gt(u.position.y, 440.0, "the one behind marches with the other")
