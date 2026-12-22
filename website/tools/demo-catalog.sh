@@ -153,6 +153,7 @@ DEMOS=(
   "push_back_press|demos/inputs/push-back-press-2053.json|30|300|720|input"
   "push_back_rock|demos/inputs/push-back-rock-2053.json|30|750|720|input"
   "march_round_friends|demos/inputs/march-round-friends-2137.json|30|1200|720|input"
+  "line_off_together|demos/inputs/line-off-together-2137.json|30|600|720|input"
   "files_fall_back|demos/inputs/files-fall-back-2137.json|30|870|720|input"
 )
 

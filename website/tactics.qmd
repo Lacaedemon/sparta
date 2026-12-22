@@ -3285,6 +3285,21 @@ Spearmen in open order are sent to a spot behind a line of friends who stand acr
 They march round the nearer end of the line and on to their spot, and the line does not move.
 :::
 
+::: {#fig-line-off-together .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/line_off_together.jpg">
+  <source src="media/line_off_together.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Spearmen, infantry and archers stand in line and are ordered off together, east and a little forward.
+They step off at different times, and each follows a rank's distance behind the one ahead of it, so all three reach their marks.
+:::
+
 ## Order-response delay
 
 Units don't react instantly to orders. There is a brief **reaction delay** before they
