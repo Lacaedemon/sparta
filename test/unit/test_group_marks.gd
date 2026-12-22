@@ -151,7 +151,6 @@ func test_a_leg_added_in_a_pause_is_shown_where_it_will_lead() -> void:
 	for u in units:
 		assert_not_null(u.current_order)
 		assert_lt(_mark(u).distance_to(shown[u.uid]), 0.01)
-	assert_lt(shown[1].x, units[1].position.x + 599.0, "precondition: the edge moved the mark")
 
 
 ## A block held back as fast as it steps on stands, whatever pace it is told to make.
@@ -171,3 +170,44 @@ func test_a_march_is_over_once_the_block_comes_no_nearer() -> void:
 	assert_between(over, 8, 11, "it has stood a second")
 	u.move_target = from + Vector2(100, 10)
 	assert_false(u._comes_no_nearer(u.move_target, 0.1), "a new march starts over")
+
+
+## The one ahead halts at the foot of a hill, short of its mark, and the one behind short of that.
+func test_a_unit_behind_halts_short_of_one_that_rock_holds_up() -> void:
+	var units: Array[Unit] = await _line([["Infantry", 300, 500, 60], ["Infantry", 600, 500, 60]])
+	var hill := PathField.new(_field)
+	hill.block_rect(Rect2(820, 200, 300, 600))
+	var was: PathField = PathField.active
+	PathField.active = hill
+	var middle: Vector2 = _middle(units)
+	var marks: Dictionary = GroupMarksApart.marks(units, middle, middle + Vector2(400, 0))
+	var foot: Vector2 = units[1].clamp_order_destination(marks[1])
+	assert_eq(marks[1], units[1].position + Vector2(400, 0), "it is told itself that rock is in its way")
+	assert_lt(foot.x, marks[1].x - 100.0, "precondition: the hill holds it well short")
+	assert_gt(_share(units[0], units[0].position + Vector2(400, 0), units[1], foot), 100.0,
+			"precondition: as far on as it was sent, the one behind would stand among its men")
+	assert_almost_eq(_share(units[0], marks[0], units[1], foot), 0.0, 1.0)
+	PathField.active = was
+
+
+## The front a form-up gave is over with the next order, so the marks do not go by it.
+func test_a_line_still_holding_an_old_front_gets_the_marks_of_a_fresh_one() -> void:
+	var units: Array[Unit] = await _line([["Infantry", 500, 500, 60], ["Infantry", 1100, 500, 60]])
+	var to: Vector2 = _middle(units) + Vector2(600, 40)
+	var fresh: Vector2 = GroupMark.given(units, _middle(units), to)
+	for u in units:
+		u.ordered_facing = Vector2(0, 1)
+		u.deploy_facing = Vector2(0, 1)
+	assert_gt(GroupMark.given(units, _middle(units), to).distance_to(fresh), 5.0,
+			"precondition: on the old front the line fits elsewhere")
+	_battle.enqueue_order(_uids(units), to, -1)
+	for u in units:
+		assert_lt(_mark(u).distance_to(u.position + fresh - _middle(units)), 0.01)
+
+
+func test_a_routed_unit_does_not_hold_the_line_back() -> void:
+	var units: Array[Unit] = await _line([["Infantry", 500, 500, 60], ["Infantry", 1500, 500, 60]])
+	units[1].state = Unit.State.ROUTING
+	var from: Vector2 = units[0].position
+	_battle.enqueue_order(_uids(units), _middle(units) + Vector2(300, 0), -1)
+	assert_lt(_mark(units[0]).distance_to(from + Vector2(300, 0)), 0.01)

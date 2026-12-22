@@ -198,6 +198,9 @@ func test_moving_wheel_hinge_holds_pace_while_outer_file_runs_faster_then_settle
 func test_moving_wheel_sweeps_past_180_degrees_in_a_live_battle() -> void:
 	var battle: Node = load("res://scenes/Battle.tscn").instantiate()
 	battle.drill_mode = true
+	# Alone on flat ground: friends or a hill in the swing would stop the horses and end it (ClearToWheel).
+	battle.terrain = []
+	battle.scenario = [{"team": 0, "type": "Cavalry", "x": 1027, "y": -180, "count": 80}]
 	add_child_autofree(battle)
 	for _k in range(40):
 		await get_tree().physics_frame

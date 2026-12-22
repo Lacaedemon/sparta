@@ -2260,7 +2260,8 @@ line in the **flank** --- the &times;1.5 side bonus (or &times;2 in the rear) is
 getting around them. Wheel a wing back to **refuse a flank** when the enemy laps around
 your end, presenting a fresh front instead of an exposed side. Because the far flank has
 to march an arc, a wheel takes time and covers ground: order it before contact, not in the
-grinding melee, and give the swinging flank room to travel. The swing is paced by the
+grinding melee, and give the swinging flank room to travel: where friends or a hill stop
+its men, the wheel ends there, part of the way round. The swing is paced by the
 **outer file** --- the corner man farthest from the hinge jogs his arc, and every inner
 file slows proportionally to hold the line straight --- so a wide or deep block wheels
 noticeably slower than a compact one. A fighting unit ignores the

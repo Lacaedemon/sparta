@@ -2539,7 +2539,9 @@ func _on_soldier_tick() -> void:
 	# Body contact across every unit's men, once all have stepped: each man stops short of his
 	# comrades, no two bodies overlap, a pressed man pushes back, and each man's compression is
 	# noted (SoldierPushBack). Before the couple, so each regiment follows where its men stand.
+	var wheelers: Dictionary[Unit, PackedVector2Array] = ClearToWheel.bound(units)
 	PushBackUnits.resolve(units, delta)
+	ClearToWheel.lost(wheelers)
 	UnitRef.couple_all_sim_soldiers(units, delta)
 	FriendsGround.take(units)   # the ground each block holds, for the guides of the others
 	# Advance in-flight volleys and land any that arrived this tick (resolved in launch order,
@@ -3423,11 +3425,15 @@ func _apply_order_cmd_unmarked(cmd: Dictionary, from_player: bool) -> void:
 	# into a fresh grid. Computed from live positions, so live play and playback
 	# (which reach the same positions at this tick) stay in lockstep.
 	var centroid := Vector2.ZERO
-	var marks := {}   # each unit's mark, by uid
+	var marks := {}   # by uid, the mark of each unit that marches now
 	if is_move:
 		centroid = _centroid_of_uids(cmd["units"])
-		dest = GroupMark.given(_units_of_uids(cmd["units"]), centroid, dest, _on_unit_order_outcome)
-		marks = GroupMarksApart.marks(_units_of_uids(cmd["units"]), centroid, dest)
+	if is_move and not append:
+		var marching: Array[Unit] = _marching_of_uids(cmd["units"])
+		for u in marching:
+			u.forget_ordered_front()   # the marks are read off how each will stand on this order
+		dest = GroupMark.given(marching, centroid, dest, _on_unit_order_outcome)
+		marks = GroupMarksApart.marks(marching, centroid, dest)
 	# In distributed attack mode, pre-sort all live enemies by proximity to the clicked
 	# target so each ordered unit gets its own assignment. Ties broken by uid for replay
 	# determinism. Falls back to focused (all share target_unit) when the list is empty.
@@ -3568,13 +3574,10 @@ func _apply_order_cmd_unmarked(cmd: Dictionary, from_player: bool) -> void:
 			# A fresh order restarts the cycle-charge loop in its charging phase, so a
 			# newly-ordered unit drives in rather than resuming a stale pull-back.
 			u._forget_cycle_charge()   # and notes its way back off its own next run
-			# Any fresh order drops a deploy facing a prior form-up parked; the form-up
-			# move branch below re-sets it. So attack / support / relief / plain move all
-			# clear it, and a unit can't pivot to a stale heading on arrival.
-			u.deploy_facing = Vector2.ZERO
-			# Drop any side-step hold from a prior order; the plain-move branch below
-			# re-sets it when this order is itself a small lateral shift.
-			u.ordered_facing = Vector2.ZERO
+			# Any fresh order drops a deploy facing a prior form-up parked and any side-step
+			# hold; the move branch below re-sets them. So attack / support / relief / plain
+			# move all clear them, and a unit can't pivot to a stale heading on arrival.
+			u.forget_ordered_front()
 			# A new order always cancels any in-progress reform from the previous one -- the
 			# hold itself (now a REFORM leaf on the old Order's tree) dies when set_current_order
 			# below replaces current_order outright; only the deferred on-arrival case
@@ -3650,7 +3653,7 @@ func _apply_order_cmd_unmarked(cmd: Dictionary, from_player: bool) -> void:
 				if relief_foe != null:
 					u.set_current_order(Order.new_attack(relief_foe.uid, mode))
 		else:
-			var point: Vector2 = marks[u.uid]   # formation move
+			var point: Vector2 = marks.get(u.uid, dest + (u.position - centroid))   # formation move
 			u.target_enemy = null
 			if append:
 				# Queue the leg -- the queued MOVE order IS the waypoint (phase 3). An
@@ -3910,11 +3913,12 @@ func _centroid_of_uids(uids: Array) -> Vector2:
 	return formation_centroid(ps)
 
 
-func _units_of_uids(uids: Array) -> Array[Unit]:
+## The units of `uids` that can march on an order: a routed one keeps no place in the line.
+func _marching_of_uids(uids: Array) -> Array[Unit]:
 	var units: Array[Unit] = []
 	for uid in uids:
 		var u: Unit = _unit_by_uid(int(uid))
-		if u != null:
+		if u != null and u.state != UnitRef.State.ROUTING and u.state != UnitRef.State.DEAD:
 			units.append(u)
 	return units
 
@@ -3923,7 +3927,7 @@ func _units_of_uids(uids: Array) -> Array[Unit]:
 ## While the sim is paused _physics_process doesn't drain _pending_orders, so an
 ## appended leg isn't queued on the unit's orders until the player unpauses; the order
 ## overlay calls this to preview those queued legs without mutating state. Each
-## point is derived exactly as _apply_order_cmd will (same formation centroid, same GroupMark and GroupMarksApart),
+## point is derived exactly as _apply_order_cmd will (same formation centroid),
 ## and positions are frozen while paused, so the preview matches the eventual leg.
 func pending_append_points_for(u: Unit) -> Array[Vector2]:
 	var points: Array[Vector2] = []
@@ -3933,9 +3937,7 @@ func pending_append_points_for(u: Unit) -> Array[Vector2]:
 		if not _uids_contain(cmd["units"], u.uid):
 			continue
 		var dest := Vector2(float(cmd["x"]), float(cmd["y"]))
-		var centroid: Vector2 = _centroid_of_uids(cmd["units"])
-		var units: Array[Unit] = _units_of_uids(cmd["units"])
-		points.append(GroupMarksApart.marks(units, centroid, GroupMark.given(units, centroid, dest))[u.uid])
+		points.append(dest + (u.position - _centroid_of_uids(cmd["units"])))
 	return points
 
 

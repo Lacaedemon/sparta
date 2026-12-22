@@ -1141,6 +1141,7 @@ const SPRINT_START_DISTANCE_SQ: float = SPRINT_START_DISTANCE * SPRINT_START_DIS
 # creeping the last fraction of a wu/s.
 const ARRIVE_SPEED_EPSILON: float = 1.0
 const ARRIVE_WAIT_S: float = 1.0   # the default of arrive_wait_s
+const WHEEL_HELD_LAG := 0.25 * WorldScaleRef.WU_PER_M   # the default of wheel_held_lag
 # Below this remaining distance, _move_to stops steering by the raw bearing to the
 # target -- see the comment at its use site for why. Comfortably above the routine
 # sub-world-unit noise soldier-body coupling introduces each tick, comfortably below a
@@ -2050,6 +2051,10 @@ var _march_nearest: float = INF
 var _march_stuck_s: float = 0.0
 ## How long a block at its mark comes no nearer before its march is over.
 var arrive_wait_s: float = ARRIVE_WAIT_S
+## How much of a wheel its men may lose, on the whole, to others who stop them before their leader ends
+## it (ClearToWheel.held). A block of the parade line that brushes past its neighbours loses up to 3 wu
+## and then no more; one that wheels into a friend loses more at every step.
+var wheel_held_lag: float = WHEEL_HELD_LAG
 # Per man, whether an enemy body lies within the two bodies' radii of his this tick, index-aligned
 # with the bodies: cleared by SoldierTouch.mark before the bodies step, each read off _touch_look
 # when SoldierPress first asks for it (SoldierTouch.touching keeps it here: UNREAD, TOUCHING or
@@ -3689,7 +3694,7 @@ func _think(delta: float) -> void:
 			# (via _finish_wheel) moves the tree cursor onto the march leaf, so active_leaf()
 			# afterward no longer names the wheel that actually ran this tick.
 			var wheeling_leaf: Order = active_leaf()
-			if _advance_wheel(delta):
+			if ClearToWheel.held(self) or _advance_wheel(delta):
 				_finish_wheel()
 			# A standing wheel is a drill -- the block doesn't advance as a march, so it reads
 			# IDLE, same as before this maneuver existed. A MOVING wheel keeps advancing the
@@ -6158,6 +6163,13 @@ func _on_own_ground(offset: Vector2) -> bool:
 ## its men follows its guide. No source held here tells of it: this is the sim's own reading.
 func _settle_front_for(mark: Vector2) -> void:
 	march_front = facing if _keeps_front_to(mark) else Vector2.ZERO
+
+
+## A fresh order drops the front the last one gave: a form-up's, a side-step's, a march's.
+func forget_ordered_front() -> void:
+	deploy_facing = Vector2.ZERO
+	ordered_facing = Vector2.ZERO
+	march_front = Vector2.ZERO
 
 
 ## Whether this block has come no nearer `mark` for arrive_wait_s, faster than a man at rest moves. It
@@ -14312,7 +14324,7 @@ func to_snapshot_dict() -> Dictionary:
 		"march_box": _march_box,
 		"held_up_by": _held_up_by,
 		"march_nearest": _march_nearest, "march_stuck_s": _march_stuck_s,
-		"arrive_wait_s": arrive_wait_s,
+		"arrive_wait_s": arrive_wait_s, "wheel_held_lag": wheel_held_lag,
 		"body_follow_vel": _body_follow_vel, "cycle_recharging": _cycle_recharging,
 		"cycle_back": _cycle_back, "cycle_foe_uid": _cycle_foe_uid,
 		"cycle_charge_runway": cycle_charge_runway,
@@ -14642,6 +14654,7 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	_march_nearest = float(d.get("march_nearest", INF))
 	_march_stuck_s = float(d.get("march_stuck_s", 0.0))
 	arrive_wait_s = float(d.get("arrive_wait_s", arrive_wait_s))
+	wheel_held_lag = float(d.get("wheel_held_lag", wheel_held_lag))
 	_cycle_recharging = bool(d["cycle_recharging"])
 	_cycle_back = d.get("cycle_back", Vector2.ZERO)
 	_cycle_foe_uid = int(d.get("cycle_foe_uid", _cycle_foe_uid))

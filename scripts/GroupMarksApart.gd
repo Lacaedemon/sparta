@@ -4,6 +4,9 @@ extends RefCounted
 ## turns to march stands longer that way than it did in line, so blocks that stood clear of each other
 ## would come to stand among each other's men. Of two such, the one behind halts short of the one ahead.
 ## Two who march beside each other keep their places in the line: neither is in the other's way.
+## A leg queued behind others is not looked at: where each will set off from, and which way it will
+## stand then, is not known yet, so its marks keep the line's shape and each unit halts short of friends
+## it finds there (MarchRoundFriends).
 
 ## How often a mark is looked at again, once it is drawn back from one unit's ground, for the others'.
 const LOOKS := 4   # a search bound, not a gameplay length
@@ -17,17 +20,22 @@ static func marks(units: Array[Unit], centre: Vector2, dest: Vector2, looks: int
 		var by: float = (a.position - b.position).dot(way)
 		return by > 0.0 or by == 0.0 and a.uid < b.uid)
 	var out := {}
+	var halts := {}   # where each will come to stand: rock may hold it short of its mark
 	var ahead: Array[Unit] = []
 	for u in from_front:
 		var mark: Vector2 = dest + (u.position - centre)
+		var halt: Vector2 = u.clamp_order_destination(mark)
 		for _look in looks:
-			var was: Vector2 = mark
+			var was: Vector2 = halt
 			for f in ahead:
 				if follows(f.position - u.position, way):
-					mark = short_of(u, mark, f, out[f.uid])
-			if mark == was:
+					halt = short_of(u, halt, f, halts[f.uid])
+			if halt == was:
 				break
+			halt = u.clamp_order_destination(halt)
+			mark = halt
 		out[u.uid] = mark
+		halts[u.uid] = halt
 		ahead.append(u)
 	return out
 

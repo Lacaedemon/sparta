@@ -56,10 +56,28 @@ func _wheel_out(u: Unit, f: Unit, ticks: int) -> Array:
 
 func test_foot_that_wheel_into_a_friend_stop_against_him() -> void:
 	var units: Array[Unit] = await _stand([["Infantry", 800, 500, 60, 10], ["Infantry", 830, 640, 60, 10]])
+	units[0].wheel_held_lag = INF   # however long he holds them
 	_battle.enqueue_wheel([0], -1)
 	var run: Array = await _wheel_out(units[0], units[1], 500)
 	assert_gt(run[0], 30, "precondition: it wheeled")
 	assert_lt(run[1], 0.5, "no man in another's body")
+
+
+## The leader does not swing on without the men a friend has stopped.
+func test_a_wheel_ends_where_a_friend_holds_its_men() -> void:
+	var units: Array[Unit] = await _stand([["Infantry", 800, 500, 60, 10], ["Infantry", 830, 640, 60, 10]])
+	var u: Unit = units[0]
+	_battle.enqueue_wheel([0], -1)
+	await _wheel_out(u, units[1], 500)
+	assert_false(u.is_wheeling())
+	assert_between(rad_to_deg(Vector2.DOWN.angle_to(u.facing)), -80.0, -20.0, "part of the way round")
+	for _t in range(900):
+		await get_tree().physics_frame
+	var places: PackedVector2Array = u.soldier_world_slots(u._sim_soldier_pos.size())
+	var off: float = 0.0
+	for i in range(places.size()):
+		off = maxf(off, places[i].distance_to(u._sim_soldier_pos[i]))
+	assert_lt(off, u.file_pitch_wu(), "every man in his place")
 
 
 ## Told to wheel whatever stands there, as when a friend comes up after the wheel began.
@@ -70,6 +88,7 @@ func test_horses_carried_on_a_wheel_stop_against_a_friend() -> void:
 	u.set_current_order(order)
 	assert_true(u.begin_moving_wheel(order, -1, UnitManeuver.moving_wheel_turn_angle(u.facing,
 			order.target_pos - u.position)))
+	u.wheel_held_lag = INF   # however long he holds them
 	var run: Array = await _wheel_out(u, units[1], 400)
 	assert_gt(run[0], 30, "precondition: it wheeled")
 	assert_lt(run[1], 0.5, "no horse in another's body")
@@ -86,6 +105,22 @@ func test_a_troop_does_not_wheel_over_a_friends_ground() -> void:
 			break
 	assert_null(u.current_order, "its march ends")
 	assert_lt(u.position.distance_to(Vector2(1400, 700)), 6.0, "at its mark")
+
+
+## A friend it touches already does not let it wheel on into him.
+func test_a_troop_touching_a_friend_does_not_wheel_farther_onto_his_ground() -> void:
+	var units: Array[Unit] = await _stand([["Cavalry", 800, 500, 24, 8], ["Infantry", 860, 680, 60, 10]])
+	var u: Unit = units[0]
+	var half: Vector2 = u._formation_local_half_extents() + Vector2.ONE * u.soldier_body_radius()
+	var f: Unit = units[1]
+	f._ground_box = f._ground_box.grow_side(SIDE_TOP if f._grid_angle_at_step == 0.0 else SIDE_BOTTOM,
+			180.0 - half.y - f._ground_box.size.y * 0.5 + 3.0)
+	var held := PathField.new(Rect2())
+	held.block_rect(f._ground_box)
+	var turned: float = -f._grid_angle_at_step
+	assert_gt(held.footprint_overlap_area(u.position.rotated(turned),
+			Vector2.from_angle(u.soldier_block_world_angle() + turned), half), 1.0, "precondition: they touch")
+	assert_false(u.moving_wheel_suits(Vector2(1400, 700)))
 
 
 func test_a_troop_with_the_ground_clear_still_wheels() -> void:
