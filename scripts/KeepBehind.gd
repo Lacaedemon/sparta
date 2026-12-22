@@ -20,8 +20,8 @@ static func pace(unit: Unit, to: Vector2, extents: Vector2, pace_wanted: float) 
 	if way.length_squared() < 1.0 or brake <= 0.0:   # tuned in wu
 		return out
 	for f in FriendsMarching.near(unit):
-		if unit._friendly_target_paired_with(f):
-			continue   # the two of a relief pass through each other, by that order's own drill
+		if f.current_order != null and f.current_order.target_uid == unit.uid:
+			continue   # sent to relieve, reinforce or support this block, he makes his own way to it
 		var room: float = room_behind(unit, f, way.normalized(), extents)
 		if is_finite(room):
 			var theirs: float = maxf(0.0, f._approach_velocity.dot(way.normalized()))
