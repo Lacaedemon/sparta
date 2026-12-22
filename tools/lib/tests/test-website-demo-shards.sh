@@ -127,6 +127,23 @@ case "$md" in *'`pr` side, shard 3 of 3: no result reported'*) pass "missing sha
   *) fail "missing shard not named: $md" ;; esac
 case "$md" in *'Not compared:'*) pass "skipped clips named" ;; *) fail "no clip list: $md" ;; esac
 
+# A PR that reweights the catalog puts a clip in different shards on the two sides; the
+# failure of either side's shard must still drop that clip from both trees.
+base_project="$tmp/base-project"
+mkdir -p "$base_project/website/tools"
+sed 's/"tiny_a|demos\/tiny_a.json|30|60/"tiny_a|demos\/tiny_a.json|30|3000/' \
+  "$project/website/tools/demo-catalog.sh" > "$base_project/website/tools/demo-catalog.sh"
+mk_transcripts
+for side in pr base; do for k in 1 2 3; do echo success > "$status/$side-$k.status"; done; done
+echo failure > "$status/base-1.status"
+base_shard1="$("$SHARDS" clips "$base_project" 1 3 | tr ',' '\n')"
+"$SHARDS" report "$status" 3 "$project" "$base_project" "$pr_out" "$base_out" "$tmp/out.md"
+dropped_ok=1
+for clip in $base_shard1; do
+  { [ ! -e "$pr_out/$clip" ] && [ ! -e "$base_out/$clip" ]; } || dropped_ok=0
+done
+check "differing catalogs: the failed side's clips leave both trees" 1 "$dropped_ok"
+
 # --- the repo's own catalog ----------------------------------------------------
 repo_all="$(for i in 1 2 3 4; do "$SHARDS" clips "$REPO_ROOT" "$i" 4 | tr ',' '\n'; done \
   | grep -v '^$' | LC_ALL=C sort)"
