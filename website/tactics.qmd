@@ -3202,7 +3202,7 @@ The unit marches through the gap on half its front, or on a quarter of it where 
 Once it is through and there is room beside it, the outer files step out and come up into line again.
 It marches at a walk while its files change places, whatever pace you ordered.
 It does this only where the way through is shorter than the way round by more ground than the drill costs it.
-Only drilled units in ordinary lines do it, whose men keep to their files: not a square, nor a unit told to hold its front as it marches.
+Only drilled foot soldiers in ordinary lines do it: not horsemen, a square, or a unit told to hold its front as it marches.
 A unit sent onto ground that friends hold does not do it either, since it would have no room there to come up again.
 
 This follows what Xenophon tells of the Greeks' retreat in his *Anabasis* (3.4.19 to 3.4.23).
