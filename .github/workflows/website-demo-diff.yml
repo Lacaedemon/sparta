@@ -33,7 +33,9 @@
 #
 # Shape (#2128): one serial sweep of the whole catalog outgrew its step limit (and made
 # the PR side and the merge-base side wait on each other), so the catalog is sharded.
-#   plan  -- lists the shard indices (DEMO_DIFF_SHARD_COUNT below).
+#   plan  -- lists the shard indices (DEMO_DIFF_SHARD_COUNT below) and computes the
+#            merge-base once, which every base shard and the diff job then check out. A
+#            plan-failed job posts a short comment if this job fails.
 #   dump  -- one job per (side, shard): the PR head and the merge-base each dump their
 #            own share of the catalog (tools/ci/website-demo-shards.sh assigns clips,
 #            balanced by covered ticks) at the same time, then upload the transcripts
@@ -94,10 +96,29 @@ jobs:
     timeout-minutes: 5
     outputs:
       shards: ${{ steps.shards.outputs.shards }}
+      base-sha: ${{ steps.base.outputs.sha }}
     steps:
       - name: List the shard indices
         id: shards
         run: echo "shards=[$(seq -s, 1 "$DEMO_DIFF_SHARD_COUNT")]" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v4
+        with:
+          # Full history, so the merge-base with the base branch resolves.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Compute the merge-base once
+        # Every base dump shard and the diff job check out exactly this commit, so all
+        # of them compare against one tree even if the base branch moves mid-run.
+        id: base
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+        run: |
+          set -euo pipefail
+          BASE_SHA=$(git merge-base "origin/${BASE_REF}" HEAD)
+          echo "Merge-base: $BASE_SHA"
+          echo "sha=$BASE_SHA" >> "$GITHUB_OUTPUT"
 
   dump:
     name: Dump ${{ matrix.side }} shard ${{ matrix.shard }}
@@ -117,10 +138,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          # The base side computes the PR's merge-base with the base branch below, which
-          # needs history; the PR side does not.
-          # (Quoted: a bare 0 is falsy in an expression, so `cond && 0 || 1` is always 1.)
-          fetch-depth: ${{ matrix.side == 'base' && '0' || '1' }}
           persist-credentials: false
 
       # The import happens inside dump-demo-states.sh itself (no workflow-level
@@ -137,12 +154,12 @@ jobs:
         # cadence).
         env:
           SIDE: ${{ matrix.side }}
-          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          BASE_SHA: ${{ needs.plan.outputs.base-sha }}
         run: |
           set -euo pipefail
           if [ "$SIDE" = base ]; then
-            BASE_SHA=$(git merge-base "origin/${BASE_REF}" HEAD)
-            echo "Merge-base: $BASE_SHA"
+            # The plan job's merge-base, fetched on its own: no history needed.
+            git fetch --depth=1 origin "$BASE_SHA"
             git worktree add /tmp/base-tree "$BASE_SHA"
             # The test files extend GutTest, so GUT must be present for the import inside
             # dump-demo-states.sh; reuse the clone the setup action made.
@@ -221,6 +238,31 @@ jobs:
           overwrite: true
           if-no-files-found: ignore
 
+  plan-failed:
+    name: Demo diff plan failed
+    needs: plan
+    # A failed plan runs no dump and no diff, so say so on the PR instead of staying
+    # silent. A fork PR skips the plan (result 'skipped'), so it never reaches this.
+    if: ${{ !cancelled() && needs.plan.result == 'failure' }}
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Post PR comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          PR=${{ github.event.pull_request.number }}
+          MARKER="<!-- sparta-website-demo-diff -->"
+          RUN="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          BODY=$(printf '%s\n\n### 🎞️ Website demo snapshot diff\n\n**The plan job failed, so no clips were dumped or compared.** See [the run](%s).\n\n<sub>Informational only — not a blocking gate.</sub>' "$MARKER" "$RUN")
+          tools/ci/upsert-pr-comment.sh "${{ github.repository }}" "$PR" "$MARKER" "$BODY" "website demo diff comment"
+
   diff:
     name: Website demo diff
     needs: [plan, dump]
@@ -236,9 +278,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          # The PR's actual merge-base with the base branch is computed below; fetch
-          # enough history for merge-base to resolve.
-          fetch-depth: 0
           persist-credentials: false
 
       # The hash pre-filter and the analyzers run Godot on this checkout, so it needs
@@ -249,11 +288,11 @@ jobs:
 
       - name: Check out the merge-base tree
         env:
-          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          BASE_SHA: ${{ needs.plan.outputs.base-sha }}
         run: |
           set -euo pipefail
-          BASE_SHA=$(git merge-base "origin/${BASE_REF}" HEAD)
-          echo "Merge-base: $BASE_SHA"
+          # The same commit the base dump shards used (computed once in the plan job).
+          git fetch --depth=1 origin "$BASE_SHA"
           git worktree add /tmp/base-tree "$BASE_SHA"
           mkdir -p /tmp/base-tree/addons
           cp -r /tmp/gut/addons/gut /tmp/base-tree/addons/gut
@@ -350,10 +389,16 @@ jobs:
           DEMO_DEFECT_DENSE_BASE_TREE: /tmp/base-tree
         run: |
           set -euo pipefail
-          GODOT_BIN=godot tools/ci/website-demo-defect-delta.sh \
-            /tmp/transcripts-base /tmp/transcripts-pr \
-            /tmp/website-demo-diff.md.changed /tmp/defect-delta.md "$GITHUB_WORKSPACE" \
-            /tmp/hash-verdict.tsv
+          # Nothing changed (or nothing was compared, when every share failed): there is
+          # no clip to analyze, so skip rather than run the analyzer over empty trees.
+          if [ -s /tmp/website-demo-diff.md.changed ]; then
+            GODOT_BIN=godot tools/ci/website-demo-defect-delta.sh \
+              /tmp/transcripts-base /tmp/transcripts-pr \
+              /tmp/website-demo-diff.md.changed /tmp/defect-delta.md "$GITHUB_WORKSPACE" \
+              /tmp/hash-verdict.tsv
+          else
+            : > /tmp/defect-delta.md
+          fi
           if [ -s /tmp/defect-delta.md ]; then
             cat /tmp/defect-delta.md >> /tmp/website-demo-diff.md
           fi

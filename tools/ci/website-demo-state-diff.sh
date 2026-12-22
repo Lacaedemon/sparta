@@ -171,7 +171,10 @@ for name in $(clip_names); do
 done
 
 {
-  if [ "$CHANGED" -eq 0 ] && [ -z "$ADDED" ] && [ -z "$REMOVED" ]; then
+  if [ "$CHANGED" -eq 0 ] && [ "$UNCHANGED" -eq 0 ] && [ -z "$ADDED" ] && [ -z "$REMOVED" ]; then
+    # Nothing on either side (every dump share failed): "identical" would be a false clear.
+    printf '**No clips were compared** -- neither side has a transcript to diff.\n'
+  elif [ "$CHANGED" -eq 0 ] && [ -z "$ADDED" ] && [ -z "$REMOVED" ]; then
     printf '**No sim-content changes** across %d clips -- every sampled tick of every website demo plays out identically to the merge-base.\n' "$UNCHANGED"
   else
     if [ "$CHANGED" -gt 0 ]; then

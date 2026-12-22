@@ -144,6 +144,30 @@ for clip in $base_shard1; do
 done
 check "differing catalogs: the failed side's clips leave both trees" 1 "$dropped_ok"
 
+# --- state diff headline when every share failed --------------------------------
+if command -v jq >/dev/null 2>&1; then
+  DIFF="$CI_DIR/website-demo-state-diff.sh"
+  mkdir -p "$tmp/none-pr" "$tmp/none-base"
+  "$DIFF" "$tmp/none-base" "$tmp/none-pr" "$tmp/none.md" >/dev/null
+  case "$(cat "$tmp/none.md")" in
+    *'No clips were compared'*) pass "nothing compared: says so" ;;
+    *) fail "nothing compared: wrong headline: $(cat "$tmp/none.md")" ;;
+  esac
+  case "$(cat "$tmp/none.md")" in
+    *identically*) fail "nothing compared: still claims identical plays" ;;
+    *) pass "nothing compared: no false all-clear" ;;
+  esac
+  mkdir -p "$tmp/one-pr/solo"
+  "$DIFF" "$tmp/none-base" "$tmp/one-pr" "$tmp/one.md" >/dev/null
+  case "$(cat "$tmp/one.md")" in
+    *'No clips were compared'*) fail "a new clip alone is not 'nothing compared'" ;;
+    *'New clips'*) pass "a clip on one side is still reported as new" ;;
+    *) fail "new clip not reported: $(cat "$tmp/one.md")" ;;
+  esac
+else
+  echo "skip: jq not found; state diff headline cases not run"
+fi
+
 # --- the repo's own catalog ----------------------------------------------------
 repo_all="$(for i in 1 2 3 4; do "$SHARDS" clips "$REPO_ROOT" "$i" 4 | tr ',' '\n'; done \
   | grep -v '^$' | LC_ALL=C sort)"
