@@ -901,11 +901,16 @@ for jobs in 1 3; do
   assert_eq "a clip that fails fails the run, $jobs at once" yes "$([ "$rc" -ne 0 ] && echo yes || echo no)"
 done
 # A queue that takes no files (a fake mktemp names a directory that is not there) claims no row for
-# anyone, so nothing is dumped: that must not read as done.
+# anyone, so nothing is dumped: that must not read as done. Only the queue's mktemp is faked; the
+# scratch user folder's mktemp goes to the real one, or the script would stop before the queue.
 mkdir -p "$TMP/noqueue"
+REAL_MKTEMP="$(command -v mktemp)"
 cat > "$TMP/noqueue/mktemp" <<EOF
 #!/usr/bin/env bash
-echo "$TMP/missing/queue"
+case "\$*" in
+  *dump-queue.*) echo "$TMP/missing/queue" ;;
+  *) exec "$REAL_MKTEMP" "\$@" ;;
+esac
 EOF
 chmod +x "$TMP/noqueue/mktemp"
 rc=0
