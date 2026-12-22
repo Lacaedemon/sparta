@@ -7681,6 +7681,32 @@ func _apply_explicatio_places(slots: PackedVector2Array, count: int) -> PackedVe
 	return to_slot_frame(_explicatio_places)
 
 
+## Every man's slot in world space, as soldier_world_slots gives it, read without keeping the
+## plan: what the plan read (_refresh_explicatio_follow) writes, the guide it may take up included,
+## is put back as it stood. So a read with no battle tick (a demo dump, after a restore or a
+## casualty left the plan unread) moves no drill on, and the next tick reads the plan itself.
+func soldier_world_slots_unkept(count: int) -> PackedVector2Array:
+	var kept: Array = [_explicatio_leaders.duplicate(), _explicatio_places.duplicate(),
+			_explicatio_rooms.duplicate(), _explicatio_waiting.duplicate(),
+			_explicatio_released_now.duplicate(), _explicatio_word_now.duplicate(),
+			_explicatio_follow_frame, _explicatio_follow_count, _duplicatio_steer.duplicate(),
+			_duplicatio_fronts.duplicate(), _explicatio_stand_file, _explicatio_stand_point]
+	var out: PackedVector2Array = soldier_world_slots(count)
+	_explicatio_leaders = kept[0]
+	_explicatio_places = kept[1]
+	_explicatio_rooms = kept[2]
+	_explicatio_waiting = kept[3]
+	_explicatio_released_now = kept[4]
+	_explicatio_word_now = kept[5]
+	_explicatio_follow_frame = kept[6]
+	_explicatio_follow_count = kept[7]
+	_duplicatio_steer = kept[8]
+	_duplicatio_fronts = kept[9]
+	_explicatio_stand_file = kept[10]
+	_explicatio_stand_point = kept[11]
+	return out
+
+
 ## Multiplier applied to incoming ranged damage. Shielded stances raise shields to
 ## cut missile casualties:
 ##   TIGHT       — shields raised, all directions.

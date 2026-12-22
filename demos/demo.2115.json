@@ -1,0 +1,4 @@
+{
+  "skip": true,
+  "reason": "Changes only what a full per-soldier state dump (SPARTA_DEMO_STATE_FULL) reads: the dump now reads the men's slots without keeping the explicatio plan. A recorded clip runs no state dump, so nothing on screen changes; the dumped slots and every per-tick state hash are byte-identical to main on the explicatio and duplicatio clips checked."
+}

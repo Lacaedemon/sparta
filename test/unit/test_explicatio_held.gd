@@ -538,3 +538,35 @@ func test_reading_the_demo_waiting_count_writes_nothing() -> void:
 	DemoState.explicatio_waiting(u)
 	assert_eq(_drill_state(u), before, "after a casualty: the read left the drill state as it was")
 	get_tree().physics_frame.connect(_battle._on_soldier_tick)
+
+
+## Dumping the men's slots writes nothing: after a restore and after a casualty, each leaving the
+## plan unread, the dump reads the slots the plan gives (where each man is going) and leaves the
+## unit's plan caches and its guide as they were, so a dumped run goes on as an undumped one.
+func test_dumping_the_slots_writes_nothing() -> void:
+	var u: Unit = await _rock_files_first()
+	get_tree().physics_frame.disconnect(_battle._on_soldier_tick)
+	u.apply_snapshot_dict(u.to_snapshot_dict())
+	var before: Array = _drill_state(u)
+	var dumped: Array = DemoState.soldier_arrays(u)["slots"]
+	assert_eq(_drill_state(u), before, "after a restore: the dump left the drill state as it was")
+	assert_true(u._refresh_explicatio_follow(u.soldiers), "precondition: a plan to read")
+	var slots: PackedVector2Array = u.soldier_world_slots(u.soldiers)
+	assert_eq(dumped.size(), slots.size(), "a slot for each man")
+	for i in range(slots.size()):
+		assert_eq(dumped[i], DemoState.vec2_pair(slots[i]), "man %d: his place in the drill" % i)
+	u._sim_soldier_hp[u._explicatio_waited.find(1)] = 0.0
+	SoldierMelee.reap(u, null)
+	before = _drill_state(u)
+	DemoState.soldier_arrays(u)
+	assert_eq(_drill_state(u), before, "after a casualty: the dump left the drill state as it was")
+	var dead_file: int = u._explicatio_stand_file
+	while u._sim_soldier_file.has(dead_file):
+		u._sim_soldier_hp[u._sim_soldier_file.find(dead_file)] = 0.0
+		SoldierMelee.reap(u, null)
+	before = _drill_state(u)
+	DemoState.soldier_arrays(u)
+	assert_eq(_drill_state(u), before, "the guide's file fallen: the dump took up no new guide")
+	assert_true(u._refresh_explicatio_follow(u.soldiers), "precondition: the plan reads on")
+	assert_ne(u._explicatio_stand_file, dead_file, "precondition: the plan read takes up a guide")
+	get_tree().physics_frame.connect(_battle._on_soldier_tick)

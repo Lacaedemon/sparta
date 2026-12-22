@@ -519,7 +519,8 @@ static func queue_tail(u: Node) -> Array:
 ## are index-aligned floats. `slots` is the unit's CANONICAL slot grid
 ## (Unit.soldier_world_slots) at the same tick -- the ordered shape the bodies chase --
 ## dumped from the sim's own slot math so an offline analyzer comparing ordered vs actual
-## geometry (DemoDefects) never re-derives it and can't drift from the game.
+## geometry (DemoDefects) never re-derives it and can't drift from the game. Read without keeping
+## the drill plan (Unit.soldier_world_slots_unkept), so the dump writes nothing a tick reads.
 static func soldier_arrays(u: Node) -> Dictionary:
 	var positions: Array = []
 	for p in u._sim_soldier_pos:
@@ -528,7 +529,7 @@ static func soldier_arrays(u: Node) -> Dictionary:
 	for fdir in u._sim_soldier_facing:
 		facings.append(vec2_pair(fdir))
 	var slots: Array = []
-	for s in u.soldier_world_slots(u.soldiers):
+	for s in u.soldier_world_slots_unkept(u.soldiers):
 		slots.append(vec2_pair(s))
 	var broken: Array = []
 	for b in u._sim_soldier_broken:
