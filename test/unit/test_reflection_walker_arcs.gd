@@ -539,16 +539,6 @@ func _brushes(slots: PackedVector2Array, walk: Dictionary) -> Array:
 	return out
 
 
-## The x of the first place on walker `w`'s path, in a _walk_braked walk, off the far rank he set
-## out along: one step on from where he turned down the side (_turn). NAN if he never left it.
-func _column(walk: Dictionary, w: int) -> float:
-	var path: PackedVector2Array = walk["paths"][w]
-	for p in path:
-		if p.y != path[0].y:
-			return p.x
-	return NAN
-
-
 ## Where walker `w` of a _walk_braked walk turned down the side: the x of the last place on his
 ## path on the far rank he set out along, from which the arcs sent him down. NAN if he never left
 ## it.
@@ -609,7 +599,7 @@ func test_a_braking_walker_comes_round_when_his_lane_lies_a_hair_past_the_turn()
 	assert_lte(lane - touch, _f32_ulp(lane), "setup: by no more than float32 rounding at his lane")
 	var walk: Dictionary = _walk_braked(slots, files, pitch, [3], 0.5)
 	assert_eq(walk["home"].keys(), [3], "he reaches his place")
-	var turn: float = -_column(walk, 3)
+	var turn: float = -_turn(walk, 3)
 	var end: float = -_end_column(walk, slots, pitch, 3)
 	assert_between(turn, lane - SoldierBodies.ARRIVE_EPS, touch,
 		"he turns down as his body reads arriving in his lane, inside touching distance")
@@ -700,7 +690,7 @@ func test_a_walker_in_a_tight_spacing_goes_down_clear_of_the_outermost_file() ->
 		got.sort()
 		assert_eq(got, [3, 57], "scale %s: both reach their places" % scale)
 		for w in [57, 3]:
-			assert_false(is_nan(_column(walk, w)), "scale %s: man %d goes down the side" % [scale, w])
+			assert_false(is_nan(_turn(walk, w)), "scale %s: man %d goes down the side" % [scale, w])
 		assert_eq(_descent_brushes(slots, pitch, walk), [],
 			"scale %s: neither comes within a body of the outermost file going down" % scale)
 
@@ -731,7 +721,7 @@ func test_the_descent_column_moves_with_the_clearance() -> void:
 		var walk: Dictionary = _walk_braked(slots, files, pitch, [57], clearance)
 		assert_eq(walk["home"].keys(), [57], "clearance %s: he reaches his place" % clearance)
 		var lane: float = -_lane(slots, files, pitch, 57, -1.0, clearance)
-		var turn: float = -_column(walk, 57)
+		var turn: float = -_turn(walk, 57)
 		var end: float = -_end_column(walk, slots, pitch, 57)
 		# At a pitch his lane lies exactly touching distance out: he turns there as his body
 		# reads arriving (SoldierBodies.ARRIVE_EPS short of it at most).
