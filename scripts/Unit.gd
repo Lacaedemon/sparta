@@ -521,6 +521,8 @@ var _far_tier_casualty_carry: float = 0.0
 # change rides the replay command stream so playback reproduces it. Honoured and
 # clamped to [1, max_soldiers] in UnitFormation.frontage.
 var frontage_override: int = 0
+## Default of least_gap_files: two files side by side, as a column of march goes on foot.
+const LEAST_GAP_FILES: int = 2
 ## Whether the men keep formation on each other (SoldierKeeping) rather than on slots laid out
 ## from `position`: each man covers the man ahead of him in his file and dresses on the man to
 ## his right in his rank, and the right-hand file leader, the guide, walks guide_path (the guide is
@@ -2015,6 +2017,17 @@ var _position_at_step: Vector2 = Vector2.ZERO
 var _going_round_friends: bool = false
 # And the way he keeps to past them on the march under way (KeptWay); empty before he has looked.
 var _kept_way: Dictionary = {}
+# The files that have fallen back behind the middle ones to pass a gap (FilesFallBack): the fronts the
+# block had before each fall-back, the widest first; the frontage_override it had before the first; for
+# each man, at which fall-back his file fell back, 0 for a man whose file never did (index-aligned with
+# the bodies, empty with none fallen back); and while they come up again, the front they come up from,
+# else 0.
+var _fronts_before: PackedInt32Array = PackedInt32Array()
+var _override_before: int = 0
+var _fell_back: PackedByteArray = PackedByteArray()
+var _coming_up_from: int = 0
+## The fewest files the block's outer files leave marching in front when they fall back (NarrowWay.fronts).
+var least_gap_files: int = LEAST_GAP_FILES
 # The angle its slot grid stood at (soldier_block_world_angle) when the last tick's bodies had come to
 # rest (FriendsGround.take): with _ground_box, what another block's guide sees of it.
 var _grid_angle_at_step: float = 0.0
@@ -3539,6 +3552,8 @@ func _think(delta: float) -> void:
 	_refresh_enemy_contact()
 
 	_update_current_order()
+	if not has_move_target and state == State.IDLE:
+		GapPassage.tend_standing(self)
 	# A cycle charge's pull-back is from the men of the foe struck: with him dead or gone it is
 	# over, on every tick, before any hold below can keep it for a foe met later. A pull-back with
 	# no foe taken yet (-1, as an older snapshot leaves it) is left for the loop to adopt its foe.
@@ -4596,7 +4611,7 @@ func shedding_flight() -> bool:
 ## haste correctly (see Order.gd and Battle._apply_order_cmd).
 func _is_move_order_in_haste() -> bool:
 	return current_order != null and current_order.type == Order.Type.MOVE \
-			and current_order.haste
+			and current_order.haste and not NarrowWay.passing(self)
 
 
 ## The pursuit-flavored stances: each exists to close on a (possibly fleeing) enemy --
@@ -4803,7 +4818,7 @@ func _move_to(point: Vector2, delta: float, orderly: bool = false, formed_turn: 
 		pace_speed *= WEDGE_CHARGE_SPEED_BONUS
 	# Behind friends marching ahead: the pace that keeps its men out of their rear (KeepBehind).
 	if orderly and extents.x >= 0.0:
-		pace_speed = KeepBehind.pace(self, step, extents, pace_speed)
+		pace_speed = GapPassage.pace(self, KeepBehind.pace(self, step, extents, pace_speed))
 	# Final approach: brake to a stop on the destination instead of holding pace to the
 	# wire and letting the outer arrival check hard-reset _current_speed to 0 in a single
 	# tick. The pace is capped at the (margin-derated) arrival envelope sqrt(2 * a * d) --
@@ -6860,6 +6875,7 @@ func set_frontage(files: int, anchor_offset: float = 0.0,
 		explicatio_opening: int = ExplicatioOpening.Reading.TOGETHER,
 		close_order: int = CloseOrderDrill.Reading.OPEN_FIRST) -> void:
 	var old_files: int = UnitFormation.frontage(self)
+	FilesFallBack.forget(self)   # the front the order gives is the block's now
 	var target_files: int = clampi(files, 1, maxi(1, max_soldiers))
 	if explicatio_drill != UnitFormation.ExplicatioDrill.NONE and in_close_order(formation_mode):
 		var widen: bool = target_files > old_files and _can_deal_explicatio(old_files, target_files)
@@ -9099,7 +9115,7 @@ func formation_slots(count: int, apply_relief_corridor: bool = true,
 				_sim_soldier_file, files, file_pitch_wu(), rank_pitch_wu(), _sim_soldier_rank)
 		slots = UnitFormation.apply_frontage_anchor_offset(out, frontage_anchor_offset)
 		if apply_traverse_arcs:
-			slots = _apply_explicatio_places(slots, count)
+			slots = FallBackLanes.places(self, _apply_explicatio_places(slots, count))
 	else:
 		var row_files: int = formation_files(count)
 		var row_grid: PackedVector2Array = UnitFormation.slots(self, count)
@@ -9205,6 +9221,7 @@ func _ensure_file_assignment(count: int, files: int) -> bool:
 	var live := _slot_frame_positions(count) if reshaped else PackedVector2Array()
 	var dealt: bool = false
 	_sim_soldier_role = PackedByteArray()   # the roles belonged to the files an explicatio dealt
+	FilesFallBack.forget(self)   # and so did the places of any that had fallen back
 	if live.is_empty():
 		_sim_soldier_file = UnitFormation.file_ids_in_index_order(capacities)
 		_sim_soldier_rank = PackedInt32Array()   # array order IS the depth order here
@@ -9316,6 +9333,7 @@ func install_file_assignment(file_ids: PackedInt32Array, ranks: PackedInt32Array
 		old_files: int = -1) -> void:
 	if old_files < 0:
 		old_files = UnitFormation.frontage(self)
+	FilesFallBack.forget(self)
 	clear_couple_transit()   # a fresh file assignment re-deals every slot (see set_formation)
 	_sim_soldier_role = PackedByteArray()   # the roles belonged to the files an explicatio dealt
 	_sim_soldier_file = file_ids
@@ -14247,6 +14265,8 @@ func to_snapshot_dict() -> Dictionary:
 		"grid_angle_at_step": _grid_angle_at_step,
 		"going_round_friends": _going_round_friends,
 		"kept_way": _kept_way,
+		"fronts_before": _fronts_before, "override_before": _override_before,
+		"fell_back": _fell_back.duplicate(), "coming_up_from": _coming_up_from,
 		"ground_box": _ground_box,
 		"march_box": _march_box,
 		"body_follow_vel": _body_follow_vel, "cycle_recharging": _cycle_recharging,
@@ -14566,6 +14586,10 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	_body_follow_vel = d["body_follow_vel"]
 	_going_round_friends = bool(d.get("going_round_friends", false))
 	_kept_way = d.get("kept_way", {})
+	_fronts_before = d.get("fronts_before", PackedInt32Array())
+	_override_before = int(d.get("override_before", 0))
+	_fell_back = (d.get("fell_back", PackedByteArray()) as PackedByteArray).duplicate()
+	_coming_up_from = int(d.get("coming_up_from", 0))
 	_grid_angle_at_step = float(d.get("grid_angle_at_step", 0.0))
 	_ground_box = d.get("ground_box", Rect2())
 	_march_box = d.get("march_box", Rect2())

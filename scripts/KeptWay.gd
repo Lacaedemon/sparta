@@ -15,15 +15,11 @@ static func look(unit: Unit, to: Vector2, ways: RouteRoundBoxes, theirs: Array[K
 	return {"points": points, "round": theirs.any(func(b: KeepOffBox) -> bool: return ways.rounded.has(b))}
 
 
-## The same, as `unit` keeps to it (Unit._kept_way, replaced whole and never written into), with
-## "seen", the mark and the room his block needed when he looked; and "friends", the uids of those
-## whose ground he looked at: went round or weighed (RouteRoundBoxes.rounded), or his mark lies on.
-## With no way open, those he halts short of take their place (MarchRoundFriends._short_of).
-static func keep(unit: Unit, to: Vector2, ways: RouteRoundBoxes, theirs: Array[KeepOffBox],
-		friends: Array[Unit]) -> Dictionary:
-	var seen := PackedVector2Array([to, Vector2(ways.clearance, ways.corner_clearance)])
+## The way `unit` keeps to (Unit._kept_way, replaced whole and never written into), as far as he has come
+## along it; empty where he must look for one afresh.
+static func still(unit: Unit, to: Vector2, ways: RouteRoundBoxes, friends: Array[Unit]) -> Dictionary:
 	var way: Dictionary = unit._kept_way
-	if way.get("seen", PackedVector2Array()) == seen and Array(way["friends"]).all(
+	if way.get("seen", PackedVector2Array()) == _seen(to, ways) and Array(way["friends"]).all(
 			func(uid: int) -> bool: return friends.any(func(f: Unit) -> bool: return f.uid == uid)):
 		var points: PackedVector2Array = way["points"]
 		var passed: int = 0
@@ -33,12 +29,24 @@ static func keep(unit: Unit, to: Vector2, ways: RouteRoundBoxes, theirs: Array[K
 		if not points.is_empty() and _open(ways, unit.position, points):
 			unit._kept_way = way.merged({"points": points}, true)
 			return unit._kept_way
-	var found: Dictionary = look(unit, to, ways, theirs)
+	return {}
+
+
+## Keep to the way `found` (look), with "seen", the mark and the room his block needed when he looked;
+## and "friends", the uids of those whose ground he looked at: went round or weighed
+## (RouteRoundBoxes.rounded), or his mark lies on. With no way open, those he halts short of take their
+## place (MarchRoundFriends._short_of).
+static func take(unit: Unit, to: Vector2, ways: RouteRoundBoxes, theirs: Array[KeepOffBox],
+		friends: Array[Unit], found: Dictionary) -> Dictionary:
 	var looked := PackedInt32Array(range(friends.size()).filter(func(i: int) -> bool:
 			return ways.rounded.has(theirs[i]) or theirs[i].rect.has_point(to.rotated(-theirs[i].angle))
 	).map(func(i: int) -> int: return friends[i].uid))
-	unit._kept_way = found.merged({"seen": seen, "friends": looked}, true)
+	unit._kept_way = found.merged({"seen": _seen(to, ways), "friends": looked}, true)
 	return unit._kept_way
+
+
+static func _seen(to: Vector2, ways: RouteRoundBoxes) -> PackedVector2Array:
+	return PackedVector2Array([to, Vector2(ways.clearance, ways.corner_clearance)])
 
 
 ## Whether the way from `from` through `points` is clear of every box.

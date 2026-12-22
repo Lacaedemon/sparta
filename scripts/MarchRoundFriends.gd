@@ -22,17 +22,23 @@ static func way(unit: Unit, to: Vector2, keeps: bool = false) -> PackedVector2Ar
 		if keeps:
 			unit._kept_way = {}   # nothing to keep to: one who halts again is looked at afresh
 		return PackedVector2Array([to, Vector2.INF])
-	var extents: Vector2 = unit._formation_local_half_extents()
-	var ways: RouteRoundBoxes = _ways(unit, extents)
-	var theirs: Array[KeepOffBox] = []
-	for f in friends:
-		theirs.append(ways.add(f._ground_box, f._grid_angle_at_step))
-	if PathField.active != null:
-		for rect in PathField.active.block_rects():
-			ways.add(rect, 0.0)   # and the closed ground
-	var found: Dictionary = KeptWay.keep(unit, to, ways, theirs, friends) if keeps \
-			else KeptWay.look(unit, to, ways, theirs)
+	var files: int = unit._kept_way.get("files", 0) if keeps else 0   # the front he goes on
+	var laid: Array = _lay(unit, friends, files)
+	var found: Dictionary = KeptWay.still(unit, to, laid[0], friends) if keeps else {}
+	if found.is_empty():
+		var by_front: Dictionary = {}
+		found = NarrowWay.best(unit, func(n: int) -> Dictionary:
+				by_front[n] = _lay(unit, friends, n)
+				return KeptWay.look(unit, to, by_front[n][0], by_front[n][1]))
+		files = found["files"]
+		laid = by_front[files if files > 0 else unit.formation_files(unit.soldiers)]
+		if keeps:
+			found = KeptWay.take(unit, to, laid[0], laid[1], friends, found)
+	var theirs: Array[KeepOffBox] = laid[1]
+	var extents: Vector2 = NarrowWay.extents(unit, files)
 	var points: PackedVector2Array = found["points"].duplicate()
+	if keeps:
+		GapPassage.tend(unit, points, laid[0].boxes)
 	if points.is_empty():
 		var short: Array = _short_of(unit, to, friends, extents)
 		if keeps:   # the friends he halts short of, not every one the search weighed
@@ -42,7 +48,23 @@ static func way(unit: Unit, to: Vector2, keeps: bool = false) -> PackedVector2Ar
 	for i in range(friends.size()):
 		if theirs[i].rect.has_point(to.rotated(-theirs[i].angle)):
 			points[-1] = _nearer(turn, points[-1], _up_to(unit, friends[i], turn, to, extents))
-	return PackedVector2Array([points[-1], points[0] if found["round"] and points.size() > 1 else Vector2.INF])
+	points[-1] -= unit.facing * NarrowWay.shy(unit) if points[-1] == to else Vector2.ZERO
+	var led: bool = files > 0 or (found["round"] and points.size() > 1)
+	return PackedVector2Array([points[-1], points[0] if led else Vector2.INF])
+
+
+## The ways open to `unit` on a front of `files` (NarrowWay.extents) past the ground of `friends` and the
+## closed ground, and the boxes of the friends' in turn.
+static func _lay(unit: Unit, friends: Array[Unit], files: int) -> Array:
+	var ways: RouteRoundBoxes = _ways(unit, NarrowWay.extents(unit, files),
+			files > 0 and files < unit.formation_files(unit.soldiers))
+	var theirs: Array[KeepOffBox] = []
+	for f in friends:
+		theirs.append(ways.add(f._ground_box, f._grid_angle_at_step))
+	if PathField.active != null:
+		for rect in PathField.active.block_rects():
+			ways.add(rect, 0.0)
+	return [ways, theirs]
 
 
 ## The ways open to `unit`: its turns are laid out at its half-diagonal, since it wheels there
@@ -50,13 +72,14 @@ static func way(unit: Unit, to: Vector2, keeps: bool = false) -> PackedVector2Ar
 ## hold its front, what its grid sweeps along the leg (Unit.terrain_clearance). One in haste, or
 ## undisciplined, turns its heading without its grid, so it needs its half-diagonal on a leg too: its
 ## fold, which each turn of the heading writes (Unit.lag_reading_cannot_feed_back), would make the
-## room change with the way he takes.
-static func _ways(unit: Unit, extents: Vector2) -> RouteRoundBoxes:
+## room change with the way he takes. One that makes for a gap on a `narrower` front goes in good order
+## whatever its haste (Unit._is_move_order_in_haste).
+static func _ways(unit: Unit, extents: Vector2, narrower: bool = false) -> RouteRoundBoxes:
 	var wheel: float = unit.corner_clearance(extents)
 	if unit.ordered_facing != Vector2.ZERO or unit.march_front != Vector2.ZERO:
 		return RouteRoundBoxes.new(wheel, wheel, unit.field_bounds, unit.terrain_clearance.bind(extents))
 	var front: float = Unit._swept_width(extents, PI * 0.5 + unit._formation_angle) + unit.soldier_body_radius()
-	return RouteRoundBoxes.new(front if unit.lag_reading_cannot_feed_back() else wheel, wheel, unit.field_bounds)
+	return RouteRoundBoxes.new(front if narrower or unit.lag_reading_cannot_feed_back() else wheel, wheel, unit.field_bounds)
 
 
 static func _nearer(from: Vector2, a: Vector2, b: Vector2) -> Vector2:
