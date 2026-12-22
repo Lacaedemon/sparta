@@ -87,9 +87,30 @@ func test_parse_rejects_bad_tables_with_named_errors() -> void:
 	var bad_legacy: Dictionary = _valid_raw()
 	bad_legacy["legacy_patch_types"] = {"forest": "marsh"}
 	cases.append(bad_legacy)
+	var type_not_object: Dictionary = _valid_raw()
+	type_not_object["types"]["ford"] = 1.5
+	cases.append(type_not_object)
+	var legacy_not_object: Dictionary = _valid_raw()
+	legacy_not_object["legacy_patch_types"] = ["forest"]
+	cases.append(legacy_not_object)
 	for raw in cases:
 		var out: Dictionary = GroundTable.parse_table(raw)
 		assert_true(out.has("error"), "a bad table is rejected: %s" % str(raw))
+
+
+func test_load_table_rejects_a_missing_or_malformed_file() -> void:
+	var missing: Dictionary = GroundTable.load_table("user://no_such_ground_table.json")
+	assert_true(missing.has("error"), "a missing file is an error")
+	var cases := {"not json {": "invalid JSON", "[1, 2]": "JSON object"}
+	var path := "user://ground_table_under_test.json"
+	for text in cases:
+		var f := FileAccess.open(path, FileAccess.WRITE)
+		f.store_string(text)
+		f.close()
+		var out: Dictionary = GroundTable.load_table(path)
+		assert_string_contains(str(out.get("error", "")), cases[text],
+				"a malformed file names its problem: %s" % text)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 
 
 # --- which ground a patch stands for -------------------------------------------
