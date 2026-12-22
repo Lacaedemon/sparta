@@ -23,6 +23,10 @@
 #
 # Requires `jq` on PATH; callers check for it and degrade themselves.
 
+# Each analyzer run gets an empty user folder (the analyzer boots the game's autoloads).
+# shellcheck source=isolated-user-dir.sh
+. "$(dirname "${BASH_SOURCE[0]}")/isolated-user-dir.sh"
+
 # demo_clip_script_source <clip-name> <tree>
 #
 # Absolute path to the file the analyzer should read `expect`/`defect_exemptions` from
@@ -101,10 +105,12 @@ demo_defect_verdict() {
   local raw status rc=0 tmp
   tmp="$(mktemp)"
   if [ -n "$script_src" ]; then
-    "$godot" --headless --path "$tree" -s tools/demo/analyze_transcript.gd -- \
+    run_in_isolated_user_dir "$godot" --headless --path "$tree" \
+      -s tools/demo/analyze_transcript.gd -- \
       "$dir" --json --script "$script_src" >"$tmp" 2>/dev/null || rc=$?
   else
-    "$godot" --headless --path "$tree" -s tools/demo/analyze_transcript.gd -- \
+    run_in_isolated_user_dir "$godot" --headless --path "$tree" \
+      -s tools/demo/analyze_transcript.gd -- \
       "$dir" --json >"$tmp" 2>/dev/null || rc=$?
   fi
   # Godot prints its own banner before the JSON line, so keep only the JSON.
