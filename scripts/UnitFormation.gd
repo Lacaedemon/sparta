@@ -30,11 +30,12 @@ const CLOSE_RANKS_CONTRACT_FRAC: float = 0.5
 const CLOSE_RANKS_RECOVER_FRAC: float = 0.65
 # How far outside the widest rank's outermost man, in file pitches, the lane a hold-ground walker
 # heads out for lies when his own cell is on his rank's centre line (each pitch he stands off
-# that centre adds one more; see apply_traverse_flank_arcs). He goes down the side in that lane,
-# so it sets his path. A gameplay tunable, the default of Unit.traverse_arc_clearance. 2.0 keeps a
-# full rank's outermost walker on the path the arcs gave him when the distance was read from his
-# own rank: twice its half-width plus 2.0 pitches from the centre line. It also keeps every lane
-# more than a foot soldier's width out in testudo, whose pitch is 0.6 of that width.
+# that centre adds one more; see apply_traverse_flank_arcs). He heads down the side for the foot
+# of that lane, so it sets where he comes down. A gameplay tunable, the default of
+# Unit.traverse_arc_clearance. 2.0 keeps a full rank's outermost walker on the path the arcs gave
+# him when the distance was read from his own rank: twice its half-width plus 2.0 pitches from the
+# centre line. It also keeps every lane more than a foot soldier's width out in testudo, whose
+# pitch is 0.6 of that width, so there too a walker turns at touching distance, short of his lane.
 const TRAVERSE_ARC_CLEARANCE: float = 2.0
 
 
@@ -770,22 +771,29 @@ static func depth_reflection_walkers(held: PackedInt32Array, files: int) -> Pack
 ##
 ## Where he is sent next comes from where he stands (the sim's own reading). Ranks and files stand
 ## shoulder to shoulder, so a man inside the flank has no room to cut the corner: he walks level
-## along his rank to his lane. He turns down once his own body reads that it has arrived there, by
-## the reading SoldierBodies stops a body at its mark by (no more than ARRIVE_EPS short of it), or
-## once he stands beyond it. From there he goes straight down the side in the column he stands in,
-## and once level with his place he walks in along that rank. So he goes down in his lane, short of
-## it by at most ARRIVE_EPS, and men who stand as far out go down it one behind another.
+## along his rank toward his lane. Once his body is clear of the outermost file on his flank by
+## `contact`, the distance at which two bodies touch (their two radii summed, as SoldierPushBack
+## reads two men of different blocks touching, PushBackTouch.touch), he heads for the foot of his
+## lane, the point in it level with his place, without stopping where he turns. The outermost file
+## is read off `slots`, its slot line, not off the bodies standing in it. He also heads for the foot
+## once his body reads that it has arrived in his lane, by the reading SoldierBodies stops a body
+## at its mark by (no more than ARRIVE_EPS short of it), or stands beyond it: that is where his
+## lane lies inside the touching point. From where he turns, short of his lane, he only edges
+## outward as he heads for the foot; a man who stands beyond his lane, pushed out by others, is
+## drawn back to it, never inside it. Once within half a pitch of his own rank
+## (WalkersGoIn.is_round) he walks in along it to his place.
 ##
-## The clearance sets that path. A clearance of a body's width per pitch or less can bring a centre
-## man within a body's width of the outermost file's men as he goes down, since his body may stop
-## short of his lane: in testudo, where a foot pitch is 0.6 of a body's width, any clearance up to
-## 1/0.6 pitches. The tunable allows it. `slots` are laid
-## out before the block's left-right mirror is put on them; pass `mirrored` while one is armed, so
-## his side is read in the same frame.
+## The clearance sets where he comes down to: the foot of his lane. A clearance under
+## `contact` per pitch puts a centre man's lane within touching of the outermost file's men; the
+## tunable allows it. The close-order cost: in testudo or shield wall a walker turns, and so
+## passes, one body's width outside the outermost man. Unit passes `contact` as twice its
+## soldier_body_radius; the default is two foot soldiers' radii. `slots` are laid out before the
+## block's left-right mirror is put on them; pass `mirrored` while one is armed, so his side is
+## read in the same frame.
 static func apply_traverse_flank_arcs(slots: PackedVector2Array, world_positions: PackedVector2Array,
 		unit_pos: Vector2, unit_ang: float, perm: PackedInt32Array, files: int, spacing: float,
 		walkers: PackedByteArray, clearance: float = TRAVERSE_ARC_CLEARANCE,
-		mirrored: bool = false) -> PackedVector2Array:
+		mirrored: bool = false, contact: float = 2.0 * Unit.MARK_RADIUS) -> PackedVector2Array:
 	var n: int = slots.size()
 	if n <= 0 or files <= 0 or perm.size() != n or world_positions.size() != n \
 			or walkers.size() != n:
@@ -793,6 +801,13 @@ static func apply_traverse_flank_arcs(slots: PackedVector2Array, world_positions
 	if ranks_for(n, files) <= 1:
 		return slots
 	var out: PackedVector2Array = slots.duplicate()
+	# How far out the outermost file's slots stand on each flank, read off the grid itself, so a
+	# block that holds one flank fixed (frontage_anchor_offset) is measured where it stands.
+	var outer_left: float = -INF
+	var outer_right: float = -INF
+	for s in slots:
+		outer_left = maxf(outer_left, -s.x)
+		outer_right = maxf(outer_right, s.x)
 	for i in range(n):
 		if walkers[i] != 0:
 			var cell: int = clampi(perm[i], 0, n - 1)
@@ -807,13 +822,16 @@ static func apply_traverse_flank_arcs(slots: PackedVector2Array, world_positions
 			if WalkersGoIn.is_round(here, slots[i], spacing):
 				continue   # level with his place: in along his rank
 			var lane: float = slots[i].x + side * (float(files - 1) * 0.5 + clearance) * spacing
-			# How far short of his lane he stands, outward on his own flank. More than the
-			# reading SoldierBodies walks a body on to its mark by (dist > ARRIVE_EPS), and he has
-			# not arrived: on along his rank to his lane. Else he is there, or beyond it.
-			if (lane - here.x) * side > SoldierBodies.ARRIVE_EPS:
+			# Distances out from the block's centre line on his own flank.
+			var out_x: float = here.x * side
+			var edge: float = outer_left if side < 0.0 else outer_right
+			# Not yet clear of the outermost file by touching distance, and more than the reading
+			# SoldierBodies walks a body on to its mark by (dist > ARRIVE_EPS) short of his lane:
+			# on along his rank toward his lane.
+			if out_x < edge + contact and (lane - here.x) * side > SoldierBodies.ARRIVE_EPS:
 				out[i] = Vector2(lane, here.y)
 			else:
-				out[i] = Vector2(here.x, slots[i].y)   # straight down his own column
+				out[i] = Vector2(lane, slots[i].y)   # to the foot of his lane
 	return out
 
 

@@ -4,8 +4,8 @@ extends GutTest
 ## itself. A squared block of 59 men on 8 files, alone on the field, is ordered straight to its
 ## rear: its front rank of 8 and rear rank of 3 stand half a pitch apart across the block, so the
 ## about-face sends all eleven round, the rear rank's centre man and the front rank's two centre men
-## among them. With real bodies, read through the block's turn and position, every one must get out
-## to his own lane outside the outermost file and come back into the ranks.
+## among them. With real bodies, read through the block's turn and position, every one must get
+## clear of the outermost file by touching distance and come back into the ranks, to his own place.
 
 const SPAWN := Vector2(640, 520)
 const MEN := 59
@@ -68,23 +68,10 @@ func _local(i: int) -> Vector2:
 	return (_u._sim_soldier_pos[i] - _u.position).rotated(-_u.soldier_block_world_angle())
 
 
-## How far out from the block's centre line the walker's lane lies: (|lateral| + CLEARANCE)
-## pitches outside the outermost file, where lateral is his cell's files from its rank's centre.
-func _lane_out(i: int, pitch: float) -> float:
-	var cell: int = _u._sim_soldier_square_slot[i]
-	var rank_count: int = mini(FILES, MEN - (cell / FILES) * FILES)
-	var lateral: float = float(cell % FILES) - float(rank_count - 1) * 0.5
-	return (float(FILES - 1) * 0.5 + absf(lateral) + CLEARANCE) * pitch
-
-
 func test_every_walker_comes_round_at_a_clearance_under_a_pitch() -> void:
 	var pitch: float = _u.file_pitch_wu()
-	# Read before the walk: two walkers who come in one behind another may change places
-	# (NeighboursTrade), and so cells and lanes.
-	var lane_out := {}
 	var farthest := {}
 	for i in _walkers:
-		lane_out[i] = _lane_out(i, pitch)
 		farthest[i] = 0.0
 	var astray := {}
 	for t in range(WATCH):
@@ -94,11 +81,14 @@ func test_every_walker_comes_round_at_a_clearance_under_a_pitch() -> void:
 			farthest[i] = maxf(farthest[i], absf(_local(i).x))
 			if _u._sim_soldier_pos[i].distance_to(slots[i]) > pitch * 0.5 and t >= WATCH - STAND:
 				astray[i] = true
-	# Out to the lane he set out for, as his own body reads arriving there
-	# (SoldierBodies.ARRIVE_EPS): past the outermost file, by at least half a pitch.
+	# Clear of the outermost file by touching distance, two bodies' radii, where the arcs turn a
+	# man down the side. At this clearance the centre men's lanes (lateral 0 or a half) lie at or
+	# inside that distance, so the rule alone turns them at their lanes; the men coming in
+	# behind them push them out the rest of the way.
+	var clear: float = float(FILES - 1) * 0.5 * pitch + 2.0 * _u.soldier_body_radius()
 	var short := []
 	for i in _walkers:
-		if lane_out[i] - farthest[i] > SoldierBodies.ARRIVE_EPS:
-			short.push_back("%d: %.3f of %.3f" % [i, farthest[i], lane_out[i]])
-	assert_eq(short, [], "every walker gets out to his own lane, outside the outermost file")
+		if farthest[i] < clear:
+			short.push_back("%d: %.3f of %.3f" % [i, farthest[i], clear])
+	assert_eq(short, [], "every walker clears the outermost file by touching distance")
 	assert_eq(astray.keys(), [], "every walker is back in the ranks and stands there")

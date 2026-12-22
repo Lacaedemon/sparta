@@ -1513,8 +1513,9 @@ const FLEE_SPEED_MULTIPLIER: float = GaitLimitsRef.FLEE_SPEED_MULTIPLIER
 # without touching the default every other unit relies on.
 var rout_time: float = ROUT_TIME
 # How far outside the block's widest rank, in file pitches, a hold-ground re-square's walkers swing
-# round their flank at the least: a man on his rank's centre line goes down the side that far out,
-# and each pitch he stands off it adds one (UnitFormation.apply_traverse_flank_arcs).
+# round their flank at the least: a man on his rank's centre line heads down the side for the foot
+# of a lane that far out, and each pitch he stands off it adds one
+# (UnitFormation.apply_traverse_flank_arcs).
 # Caller-configurable, defaulting to
 # UnitFormation.TRAVERSE_ARC_CLEARANCE, with rout_time's set-before-_ready contract.
 var traverse_arc_clearance: float = UnitFormation.TRAVERSE_ARC_CLEARANCE
@@ -9026,7 +9027,8 @@ func formation_slots(count: int, apply_relief_corridor: bool = true,
 			var sq_ang: float = facing.angle() + PI * 0.5 + grid_fold()
 			sq_slots = UnitFormation.apply_traverse_flank_arcs(sq_slots, _sim_soldier_pos, position,
 					sq_ang, _sim_soldier_square_slot, square_file_count, file_pitch_wu(),
-					_sim_soldier_reflect_walker, traverse_arc_clearance, _formation_mirror_x)
+					_sim_soldier_reflect_walker, traverse_arc_clearance, _formation_mirror_x,
+					2.0 * soldier_body_radius())
 		return sq_slots
 	var slots: PackedVector2Array
 	if _effective_file_major_reform():
@@ -9053,7 +9055,8 @@ func formation_slots(count: int, apply_relief_corridor: bool = true,
 				var r_ang: float = facing.angle() + PI * 0.5 + grid_fold()
 				r_slots = UnitFormation.apply_traverse_flank_arcs(r_slots, _sim_soldier_pos, position,
 						r_ang, _sim_soldier_row_slot, row_files, file_pitch_wu(),
-						_sim_soldier_reflect_walker, traverse_arc_clearance, _formation_mirror_x)
+						_sim_soldier_reflect_walker, traverse_arc_clearance, _formation_mirror_x,
+						2.0 * soldier_body_radius())
 			slots = r_slots
 		else:
 			slots = UnitFormation.permute_slots(row_grid, _fallback_assignment(count, row_files))
