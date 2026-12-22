@@ -19,25 +19,11 @@ static func take(units: Array) -> void:
 			continue
 		u._grid_angle_at_step = u.soldier_block_world_angle()
 		u._ground_box = _box(u) if _stands(u) else Rect2()
-		u._march_box = _box(u) if not _stands(u) and _followed(u, units) else Rect2()
+		u._march_box = _box(u) if not _stands(u) and FriendsMarching.followed(u, units) else Rect2()
 
 
 static func _stands(u: Unit) -> bool:
 	return u._approach_velocity.length() <= SoldierBodies.REST_SPEED
-
-
-## Whether a friend with a march in hand is near enough to `u` to come up on it: within the two blocks'
-## half-diagonals and the ground the friend needs to pull up in.
-static func _followed(u: Unit, units: Array) -> bool:
-	for o in units:
-		var f: Unit = o as Unit
-		if f == null or f == u or f.team != u.team or not f.has_move_target:
-			continue
-		var near: float = u._pivot_radius() + f._pivot_radius() + 2.0 * f.rank_pitch_wu() \
-				+ f.move_speed * f.move_speed / maxf(1.0, 2.0 * f.arrival_brake_rate())
-		if f.position.distance_squared_to(u.position) <= near * near:
-			return true
-	return false
 
 
 ## The box the men of `u` stand in, bodies and all, in the frame turned by its grid's angle: a field
@@ -78,7 +64,7 @@ static func _around(points: PackedVector2Array) -> Rect2:
 ## sim's own reading.
 static func standing(unit: Unit) -> Array[Unit]:
 	var out: Array[Unit] = []
-	if not unit.is_inside_tree() or unit.tier == FormationTier.FAR or _sent_to_a_friend(unit):
+	if not unit.is_inside_tree() or unit.tier == FormationTier.FAR or sent_to_a_friend(unit):
 		return out
 	for node in unit.get_tree().get_nodes_in_group("units"):
 		var f: Unit = node as Unit
@@ -86,27 +72,6 @@ static func standing(unit: Unit) -> Array[Unit]:
 				and not f._ground_box.has_point(unit.position.rotated(-f._grid_angle_at_step)):
 			out.append(f)
 	return out
-
-
-## The friendly blocks on the march near `unit`, as they stood at the last soldier tick (take): none for
-## the guides who see none standing.
-static func marching(unit: Unit) -> Array[Unit]:
-	var out: Array[Unit] = []
-	if not unit.is_inside_tree() or unit.tier == FormationTier.FAR or _sent_to_a_friend(unit):
-		return out
-	for node in unit.get_tree().get_nodes_in_group("units"):
-		var f: Unit = node as Unit
-		if f != null and f != unit and f.team == unit.team and f._march_box.has_area():
-			out.append(f)
-	return out
-
-
-## The uids of the friends still standing whose ground `unit`'s guide looked at when he last looked for
-## his way (KeptWay), as his march ends (Unit.march_seen). None off that way.
-static func seen(unit: Unit) -> PackedInt32Array:
-	var looked: PackedInt32Array = unit._kept_way.get("friends", PackedInt32Array())
-	return PackedInt32Array(standing(unit).map(func(f: Unit) -> int: return f.uid).filter(
-			func(uid: int) -> bool: return looked.has(uid)))
 
 
 ## Whether each friend of Unit.march_seen still stood at the last soldier tick (take), whatever orders
@@ -122,7 +87,7 @@ static func still_stand(unit: Unit) -> bool:
 
 ## Whether `unit`'s order names a friend still on the field (Order.target_uid), as a relief, a
 ## reinforcement or a support does.
-static func _sent_to_a_friend(unit: Unit) -> bool:
+static func sent_to_a_friend(unit: Unit) -> bool:
 	if unit.current_order == null or unit.current_order.target_uid < 0:
 		return false
 	for node in unit.get_tree().get_nodes_in_group("units"):

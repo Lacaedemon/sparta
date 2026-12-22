@@ -473,7 +473,8 @@ static func step(unit: Unit, delta: float) -> void:
 	# The men a re-form deals onto other files walk straight to their places: the deal sends no two
 	# of them to places the other way about from where the two stand (UncrossedDeal), so none has to
 	# go round the block (arrival_target).
-	var straight_in: bool = OnHisWay.straight_in(unit)
+	# Nor has one whose file falls back or comes up: he goes by his own lane (FallBackLanes).
+	var straight_in: bool = OnHisWay.straight_in(unit) or FallBackLanes.under_way(unit)
 	# The blend advances every step, turning or not, so it stays a measure of how long the
 	# block has been marching; the per-body loop below skips arrival_target entirely during a
 	# maneuver turn.

@@ -19,7 +19,7 @@ static func tend(unit: Unit, points: PackedVector2Array, boxes: Array[KeepOffBox
 		if FilesFallBack.can(unit) and _tight(unit, points, boxes, on, 0.0) < INF:
 			FilesFallBack.fall_back(unit)
 	elif not unit._fronts_before.is_empty() and (to == 0 or to == on) \
-			and _tight(unit, points, boxes, unit._fronts_before[-1], NarrowWay.extents(unit, on).y) == INF:
+			and _room_to_come_up(unit, points, boxes, on):
 		unit._kept_way = {}   # on its wider front he looks for his way afresh
 		FilesFallBack.come_up(unit)
 
@@ -43,6 +43,20 @@ static func done(unit: Unit) -> void:
 	unit._coming_up_from = 0
 	if unit._fronts_before.is_empty():
 		unit._fell_back = PackedByteArray()
+
+
+## Whether the files of `unit`, on a front of `on`, have room to come up: none of the ground beside it, from
+## its front rank to its last, is a friend's or rock, for they step out where they are and go up there;
+## and on the march (`points`), none close ahead leaves it less room than its wider front needs.
+static func _room_to_come_up(unit: Unit, points: PackedVector2Array, boxes: Array[KeepOffBox],
+		on: int) -> bool:
+	var wide: int = unit._fronts_before[-1]
+	var half := Vector2(NarrowWay.extents(unit, wide).x, NarrowWay.extents(unit, on).y) \
+			+ Vector2.ONE * unit.soldier_body_radius()
+	var ground := Transform2D(unit.soldier_block_world_angle(), unit.position) * PackedVector2Array([-half,
+			Vector2(half.x, -half.y), half, Vector2(-half.x, half.y)])
+	return not boxes.any(func(b: KeepOffBox) -> bool: return b.overlaps(ground)) \
+			and (points.is_empty() or _tight(unit, points, boxes, wide, NarrowWay.extents(unit, on).y) == INF)
 
 
 ## Where on its way the friends and the rock leave less room than a front of `files` needs, looking from

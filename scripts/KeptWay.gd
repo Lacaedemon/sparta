@@ -35,11 +35,11 @@ static func still(unit: Unit, to: Vector2, ways: RouteRoundBoxes, friends: Array
 ## Keep to the way `found` (look), with "seen", the mark and the room his block needed when he looked;
 ## and "friends", the uids of those whose ground he looked at: went round or weighed
 ## (RouteRoundBoxes.rounded), or his mark lies on. With no way open, those he halts short of take their
-## place (MarchRoundFriends._short_of).
+## place (HaltShort.short_of).
 static func take(unit: Unit, to: Vector2, ways: RouteRoundBoxes, theirs: Array[KeepOffBox],
 		friends: Array[Unit], found: Dictionary) -> Dictionary:
 	var looked := PackedInt32Array(range(friends.size()).filter(func(i: int) -> bool:
-			return ways.rounded.has(theirs[i]) or theirs[i].rect.has_point(to.rotated(-theirs[i].angle))
+			return ways.rounded.has(theirs[i]) or theirs[i].holds(to)
 	).map(func(i: int) -> int: return friends[i].uid))
 	unit._kept_way = found.merged({"seen": _seen(to, ways), "friends": looked}, true)
 	return unit._kept_way
@@ -58,3 +58,11 @@ static func _open(ways: RouteRoundBoxes, from: Vector2, points: PackedVector2Arr
 				return false
 		from = to
 	return true
+
+
+## The uids of the friends still standing whose ground `unit`'s guide looked at when he last looked for
+## his way, as his march ends (Unit.march_seen). None off that way.
+static func seen(unit: Unit) -> PackedInt32Array:
+	var looked: PackedInt32Array = unit._kept_way.get("friends", PackedInt32Array())
+	return PackedInt32Array(FriendsGround.standing(unit).map(func(f: Unit) -> int: return f.uid).filter(
+			func(uid: int) -> bool: return looked.has(uid)))

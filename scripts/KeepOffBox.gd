@@ -19,6 +19,18 @@ func _init(box: Rect2, turned: float) -> void:
 	_reach = rect.size.length() * 0.5
 
 
+## Whether the field point `point` is on the box's own ground.
+func holds(point: Vector2) -> bool:
+	return rect.has_point(point.rotated(-angle))
+
+
+## Whether any of the field ground inside `outline` is the box's.
+func overlaps(outline: PackedVector2Array) -> bool:
+	var mine := Transform2D(angle, Vector2.ZERO) * PackedVector2Array([rect.position,
+			Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y)])
+	return not Geometry2D.intersect_polygons(mine, outline).is_empty()
+
+
 ## Whether the leg from..to of a block that needs `clearance` either side of its centre lies across
 ## the box. One that comes no nearer the box's middle than its half-diagonal and that room does not.
 func across(from: Vector2, to: Vector2, clearance: float) -> bool:
@@ -27,9 +39,9 @@ func across(from: Vector2, to: Vector2, clearance: float) -> bool:
 
 
 ## Whether it bars the leg from..to: one that ends on the box's own ground it does not, since the
-## block goes as near as it can along that (MarchRoundFriends._up_to).
+## block goes as near as it can along that (HaltShort.up_to).
 func bars(from: Vector2, to: Vector2, clearance: float) -> bool:
-	return not rect.has_point(to.rotated(-angle)) and across(from, to, clearance)
+	return not holds(to) and across(from, to, clearance)
 
 
 ## The point of the leg from..to nearest the box's middle.

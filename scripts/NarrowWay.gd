@@ -16,12 +16,14 @@ static func fronts(unit: Unit) -> PackedInt32Array:
 	return out
 
 
-## The half-extents of `unit` on a front of `files`: as it stands, or as it stands once its files have
-## fallen back that far, each time as deep again.
+## The half-extents of `unit` on a front of `files` (0 for the one it is on): as its places lie, or, for
+## a front its files fall back to or come up to, as they will lie, each fall-back as deep again.
 static func extents(unit: Unit, files: int) -> Vector2:
 	var widest: int = unit.formation_files(unit.soldiers) if unit._fronts_before.is_empty() \
 			else unit._fronts_before[0]
-	if files <= 0 or files == widest:
+	if files <= 0:
+		files = unit.formation_files(unit.soldiers)
+	if files == widest and unit._fell_back.is_empty():
 		return unit._formation_local_half_extents()
 	var ranks: int = UnitFormation.ranks_for(unit.soldiers, widest)
 	while widest > files:
@@ -30,25 +32,18 @@ static func extents(unit: Unit, files: int) -> Vector2:
 	return Vector2((files - 1) * unit.file_pitch_wu(), (ranks - 1) * unit.rank_pitch_wu()) * 0.5
 
 
-## How far short of its mark the centre of `unit` halts with its files still fallen back, so that it stands
-## on the mark once they have come up beside its front rank.
-static func shy(unit: Unit) -> float:
-	return 0.0 if unit._fronts_before.is_empty() \
-			else extents(unit, unit.formation_files(unit.soldiers)).y - extents(unit, unit._fronts_before[0]).y
-
-
 ## Whether `unit` is on its way through a gap on a narrower front, or making for one.
 static func passing(unit: Unit) -> bool:
 	return not unit._fronts_before.is_empty() or unit._kept_way.get("files", 0) > 0
 
 
-## The way worth taking of those found for each front: `look` gives the way for a number of files
+## The way worth taking of those found for each of `on_fronts`, its own first: `look` gives the way for a number of files
 ## (KeptWay.look, "points" empty where there is none). With "files", its front, 0 for the one it is on.
-static func best(unit: Unit, look: Callable) -> Dictionary:
+static func best(unit: Unit, on_fronts: PackedInt32Array, look: Callable) -> Dictionary:
 	var out: Dictionary = {}
 	var least: float = INF
 	var deep: float = 0.0
-	for files in fronts(unit):
+	for files in on_fronts:
 		var found: Dictionary = look.call(files)
 		var half: float = extents(unit, files).y
 		if out.is_empty():

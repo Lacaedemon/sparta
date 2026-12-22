@@ -52,7 +52,7 @@ static func fall_back(unit: Unit) -> void:
 			marks[i] = unit._fronts_before.size() + 1
 	var fronts := unit._fronts_before.duplicate()
 	fronts.append(files)
-	_take_places(unit, file_of, rank_of, on, marks, fronts)
+	FallBackLanes.take(unit, file_of, rank_of, on, marks, fronts)
 
 
 ## The files that fell back last come up again on the flanks of `unit`, whose middle files keep their
@@ -73,7 +73,7 @@ static func come_up(unit: Unit) -> void:
 		rank_of[i] -= ahead[f]
 		file_of[i] = f if f < left else f + files - on
 	fronts.resize(fronts.size() - 1)
-	_take_places(unit, file_of, rank_of, files, unit._fell_back, fronts)
+	FallBackLanes.take(unit, file_of, rank_of, files, unit._fell_back, fronts)
 	unit._coming_up_from = on
 	if not unit.has_move_target:
 		unit.march_ended_at = unit.position   # the same march's end, read off the wider front
@@ -88,21 +88,3 @@ static func forget(unit: Unit) -> void:
 	unit._fronts_before = PackedInt32Array()
 	unit._fell_back = PackedByteArray()
 	unit._coming_up_from = 0
-
-
-## Give the men the files and ranks they go to, and lay the grid so that the men whose files stay
-## stand on their places as they did: only the others have a walk.
-static func _take_places(unit: Unit, file_of: PackedInt32Array, rank_of: PackedInt32Array, files: int,
-		marks: PackedByteArray, fronts: PackedInt32Array) -> void:
-	var level: int = maxi(fronts.size(), unit._fronts_before.size())
-	var guide: int = range(marks.size()).filter(func(i: int) -> bool: return marks[i] < level)[0]
-	var stood: Vector2 = unit.soldier_world_slots(unit.soldiers, false)[guide]
-	var old_files: int = unit._file_assignment_files
-	unit.install_file_assignment(file_of, rank_of, files, files)   # no reshape on the run: a drill
-	unit._fell_back = marks
-	unit._fronts_before = fronts
-	unit._coming_up_from = 0
-	unit.position += stood - unit.soldier_world_slots(unit.soldiers, false)[guide]
-	unit._arm_standoff_settle_window(unit._reshape_timeout(old_files))
-	unit.send_to_new_places(unit._reshape_timeout(old_files))
-	unit.note_front_depth()

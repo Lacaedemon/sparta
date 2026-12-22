@@ -358,7 +358,7 @@ var has_requested_move_target: bool = false
 ## Where the unit stood when its march to requested_move_target ended, on it or short of it;
 ## Vector2.INF while that march is still to end, or where it was broken off.
 var march_ended_at: Vector2 = Vector2.INF
-## And the friends whose ground its guide looked at on the way there, as stood then (FriendsGround.seen),
+## And the friends whose ground its guide looked at on the way there, as stood then (KeptWay.seen),
 ## by uid.
 var march_seen: PackedInt32Array = PackedInt32Array()
 var has_move_target: bool = false
@@ -4138,7 +4138,7 @@ func _think(delta: float) -> void:
 			# already the unit's facing), so just drop the maneuver flag.
 			ordered_facing = Vector2.ZERO
 			march_front = Vector2.ZERO
-			march_seen = FriendsGround.seen(self)
+			march_seen = KeptWay.seen(self)
 			# A drag-to-form-up order parks a deploy facing here; pivot to it on
 			# arrival (the soldier bodies then ease into the rotated formation).
 			if deploy_facing != Vector2.ZERO:

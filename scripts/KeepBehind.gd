@@ -2,7 +2,7 @@ class_name KeepBehind
 extends RefCounted
 ## The guide of a marching block does not lead it into the rear of a friendly block marching ahead of
 ## it: bodies are solid, and men who press in among another block's ranks stay there when it halts. He
-## reads the ground the other's men hold (FriendsGround), as over the heads of his own front rank, and
+## reads the ground the other's men hold (FriendsMarching), as over the heads of his own front rank, and
 ## keeps the pace that lets him pull up a rank's distance short of it. A friend who stands is ground to
 ## go round (MarchRoundFriends).
 ##
@@ -18,7 +18,7 @@ static func pace(unit: Unit, to: Vector2, extents: Vector2, pace_wanted: float) 
 	var brake: float = unit.arrival_brake_rate()
 	if way.length_squared() < 1.0 or brake <= 0.0:   # tuned in wu
 		return out
-	for f in FriendsGround.marching(unit):
+	for f in FriendsMarching.near(unit):
 		var room: float = room_behind(unit, f, way.normalized(), extents)
 		if is_finite(room):
 			var theirs: float = maxf(0.0, f._approach_velocity.dot(way.normalized()))
