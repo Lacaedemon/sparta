@@ -30,7 +30,7 @@
 # "failed" note, so a stale comment from an earlier head never reads as current. A diff
 # job that hits its timeout ends cancelled, not failed, and posts no note: the step runs
 # on failure() only, because a run cancelled by a newer push must not post after the
-# newer run's comment and overwrite a current result (tracked in #2171). The comment
+# newer run's comment and overwrite a current result. The comment
 # does carry a machine assist: a defect-delta table (DemoDefects verdicts on both sides
 # of every changed clip) that auto-labels a defect firing only on the PR side as a
 # candidate regression, so the human classification starts from those rows. Each row also
@@ -38,7 +38,7 @@
 # since the two are bit-identical before it and so every delta is post-divergence by
 # construction -- a late divergence means a short chaotic tail and weak evidence.
 #
-# Shape (#2128): one serial sweep of the whole catalog outgrew its step limit (and made
+# Shape: one serial sweep of the whole catalog outgrew its step limit (and made
 # the PR side and the merge-base side wait on each other), so the catalog is sharded.
 #   plan  -- lists the shard indices (DEMO_DIFF_SHARD_COUNT below) and computes the
 #            merge-base once, which every base shard and the diff job then check out. A
