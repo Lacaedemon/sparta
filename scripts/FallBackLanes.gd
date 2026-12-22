@@ -8,21 +8,21 @@ extends RefCounted
 ## reading.
 
 
-## How many men of each file of `unit` have none of `marks` (Unit._fell_back): the men ahead of those who
+## How many men of each file of `unit` have none of `marks` (Unit._sim_soldier_fell_back): the men ahead of those who
 ## have.
 static func ahead(unit: Unit, marks: int) -> PackedInt32Array:
 	var out := PackedInt32Array()
 	out.resize(unit._file_assignment_files)
-	for i in range(unit._fell_back.size()):
-		if not unit._fell_back[i] & marks:
+	for i in range(unit._sim_soldier_fell_back.size()):
+		if not unit._sim_soldier_fell_back[i] & marks:
 			out[unit._sim_soldier_file[i]] += 1
 	return out
 
 
 ## Whether files of `unit` are falling back or coming up, with men still on their way.
 static func under_way(unit: Unit) -> bool:
-	return not unit._fell_back.is_empty() and unit._fell_back.size() == unit._sim_soldier_pos.size() \
-			and unit.couple_transit_active(unit._fell_back.size())
+	return not unit._sim_soldier_fell_back.is_empty() and unit._sim_soldier_fell_back.size() == unit._sim_soldier_pos.size() \
+			and unit.couple_transit_active(unit._sim_soldier_fell_back.size())
 
 
 ## The places `slots` of the men of `unit` (its grid's own frame), with those who are still in the way
@@ -46,7 +46,7 @@ static func places(unit: Unit, slots: PackedVector2Array) -> PackedVector2Array:
 	var clear: float = 0.5 * maxf(0.0, unit.file_pitch_wu() - body)
 	var out := slots.duplicate()
 	for i in range(n):
-		if not unit._fell_back[i] & mark:
+		if not unit._sim_soldier_fell_back[i] & mark:
 			continue
 		var f: int = unit._sim_soldier_file[i]
 		if up:
@@ -73,7 +73,7 @@ static func take(unit: Unit, file_of: PackedInt32Array, rank_of: PackedInt32Arra
 	var stood: Vector2 = unit.soldier_world_slots(unit.soldiers, false)[guide]
 	var old_files: int = unit._file_assignment_files
 	unit.install_file_assignment(file_of, rank_of, files, files)   # no reshape on the run: a drill
-	unit._fell_back = marks
+	unit._sim_soldier_fell_back = marks
 	unit._fronts_before = fronts
 	unit._coming_up_from = 0
 	unit.position += stood - unit.soldier_world_slots(unit.soldiers, false)[guide]
@@ -86,7 +86,7 @@ static func take(unit: Unit, file_of: PackedInt32Array, rank_of: PackedInt32Arra
 ## How far the centre of `unit`, with its files fallen back, lies from where it will once they have come up:
 ## short of it, as they come up beside the front rank, and aside where more fell back on one flank.
 static func off_centre(unit: Unit) -> Vector2:
-	if unit._fronts_before.is_empty() or unit._fell_back.is_empty():
+	if unit._fronts_before.is_empty() or unit._sim_soldier_fell_back.is_empty():
 		return Vector2.ZERO
 	var off: float = 0.0
 	var fronts: PackedInt32Array = unit._fronts_before + PackedInt32Array([unit._file_assignment_files])

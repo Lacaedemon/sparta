@@ -23,7 +23,7 @@ static func extents(unit: Unit, files: int) -> Vector2:
 			else unit._fronts_before[0]
 	if files <= 0:
 		files = unit.formation_files(unit.soldiers)
-	if files == widest and unit._fronts_before.is_empty() and unit._fell_back.is_empty():
+	if files == widest and unit._fronts_before.is_empty() and unit._sim_soldier_fell_back.is_empty():
 		return unit._formation_local_half_extents()
 	var ranks: int = UnitFormation.ranks_for(unit.soldiers, widest)
 	while widest > files:

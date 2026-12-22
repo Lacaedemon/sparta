@@ -124,7 +124,7 @@ func test_the_files_that_stay_keep_their_ground_as_the_others_fall_back_and_come
 		assert_eq(on, FilesFallBack.middle(files), "%d men: half the front" % count)
 		var narrow: PackedVector2Array = u.soldier_world_slots(count, false)
 		for i in range(count):
-			if u._fell_back[i] == 0 and narrow[i].distance_to(places[i]) > 0.01:
+			if u._sim_soldier_fell_back[i] == 0 and narrow[i].distance_to(places[i]) > 0.01:
 				fail_test("%d men: man %d, whose file stays, was moved %s" % [count, i, narrow[i] - places[i]])
 				break
 		var off: Vector2 = FallBackLanes.off_centre(u)
@@ -138,7 +138,7 @@ func test_the_files_that_stay_keep_their_ground_as_the_others_fall_back_and_come
 		assert_eq(u._sim_soldier_file, file_of, "%d men: each in his own file" % count)
 		assert_eq(u.soldier_ranks(count), ranks, "%d men: and rank" % count)
 		assert_eq(u.frontage_override, override, "%d men: the front it was ordered" % count)
-		assert_true(u._fell_back.is_empty(), "%d men: and no mark is left" % count)
+		assert_true(u._sim_soldier_fell_back.is_empty(), "%d men: and no mark is left" % count)
 		_battle.free()
 
 
@@ -167,14 +167,14 @@ func test_a_file_comes_up_whole_after_losing_a_man_behind() -> void:
 	var files: int = u.formation_files(60)
 	FilesFallBack.fall_back(u)
 	await _until_done(u, 900)
-	var fell: int = Array(u._fell_back).find(1)
-	var stayed: int = Array(u._fell_back).find(0)
+	var fell: int = Array(u._sim_soldier_fell_back).find(1)
+	var stayed: int = Array(u._sim_soldier_fell_back).find(0)
 	for i in [maxi(fell, stayed), mini(fell, stayed)]:
 		u._sim_soldier_hp[i] = 0.0
 		SoldierMelee.reap(u, null)
 	await _ticks(2)
 	assert_eq(u.soldiers, 58, "precondition: two men fell")
-	assert_true(u._fell_back.is_empty() or u._fell_back.size() == 58, "the marks go with the men")
+	assert_true(u._sim_soldier_fell_back.is_empty() or u._sim_soldier_fell_back.size() == 58, "the marks go with the men")
 	for _t in range(1200):
 		await get_tree().physics_frame
 		if u._fronts_before.is_empty() and not FallBackLanes.under_way(u):
@@ -190,7 +190,7 @@ func test_an_order_for_its_front_overtakes_the_drill() -> void:
 	FilesFallBack.fall_back(u)
 	await _ticks(20)
 	u.set_frontage(15)
-	assert_true(u._fronts_before.is_empty() and u._fell_back.is_empty(), "no files are to come up")
+	assert_true(u._fronts_before.is_empty() and u._sim_soldier_fell_back.is_empty(), "no files are to come up")
 	await _ticks(900)
 	assert_eq(u.formation_files(60), 15, "it stands on the front it was given")
 	assert_lt(_furthest_off(u), u.file_pitch_wu(), "its men on their places")
@@ -379,9 +379,9 @@ func test_a_block_that_turns_about_stays_narrow_till_there_is_room_and_forms_afr
 
 func test_the_drill_ends_where_none_of_the_middle_files_is_left() -> void:
 	var u: Unit = await _narrowed()
-	u._fell_back.fill(1)
+	u._sim_soldier_fell_back.fill(1)
 	FilesFallBack.come_up(u)
-	assert_true(u._fronts_before.is_empty() and u._fell_back.is_empty(), "nobody to come up beside")
+	assert_true(u._fronts_before.is_empty() and u._sim_soldier_fell_back.is_empty(), "nobody to come up beside")
 	assert_eq(u._coming_up_from, 0, "and none under way")
 
 

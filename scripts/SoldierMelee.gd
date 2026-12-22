@@ -489,8 +489,8 @@ static func reap(unit: Unit, killer: Unit, morale_flank: float = 1.0) -> void:
 			if i < unit._sim_soldier_role.size():
 				fallen_role = unit._sim_soldier_role[i]
 				unit._sim_soldier_role.remove_at(i)
-			if i < unit._fell_back.size():
-				unit._fell_back.remove_at(i)   # and whether his file had fallen back
+			if i < unit._sim_soldier_fell_back.size():
+				unit._sim_soldier_fell_back.remove_at(i)   # and whether his file had fallen back
 			if i < unit._explicatio_following.size():
 				unit._explicatio_following.remove_at(i)   # and whether he had taken his place
 			if i < unit._explicatio_released.size():

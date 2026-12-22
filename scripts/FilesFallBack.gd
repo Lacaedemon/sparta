@@ -46,9 +46,9 @@ static func fall_back(unit: Unit) -> void:
 		depth[f] += 1
 	if unit._fronts_before.is_empty():
 		unit._override_before = unit.frontage_override
-	if unit._fell_back.is_empty():
-		unit._fell_back.resize(unit.soldiers)
-	var marks := unit._fell_back.duplicate()
+	if unit._sim_soldier_fell_back.is_empty():
+		unit._sim_soldier_fell_back.resize(unit.soldiers)
+	var marks := unit._sim_soldier_fell_back.duplicate()
 	for i in range(file_of.size()):
 		var f: int = file_of[i]
 		var stays: bool = f >= left and f < left + on
@@ -76,13 +76,13 @@ static func come_up(unit: Unit) -> void:
 	var ahead: PackedInt32Array = FallBackLanes.ahead(unit, last)
 	for i in range(file_of.size()):
 		var f: int = file_of[i]
-		if not unit._fell_back[i] & last:
+		if not unit._sim_soldier_fell_back[i] & last:
 			file_of[i] = f + left
 			continue
 		rank_of[i] -= ahead[f]
 		file_of[i] = f if f < left else f + files - on
 	fronts.resize(fronts.size() - 1)
-	if not FallBackLanes.take(unit, file_of, rank_of, files, unit._fell_back, fronts):
+	if not FallBackLanes.take(unit, file_of, rank_of, files, unit._sim_soldier_fell_back, fronts):
 		return
 	unit._coming_up_from = on
 	if not unit.has_move_target and unit.march_ended_at.is_finite():
@@ -96,5 +96,5 @@ static func forget(unit: Unit) -> void:
 	if not unit._fronts_before.is_empty():
 		unit.frontage_override = unit._override_before
 	unit._fronts_before = PackedInt32Array()
-	unit._fell_back = PackedByteArray()
+	unit._sim_soldier_fell_back = PackedByteArray()
 	unit._coming_up_from = 0

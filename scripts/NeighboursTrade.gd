@@ -46,8 +46,8 @@ static func step(unit: Unit, _delta: float) -> void:
 		unit._sim_soldier_rank = agreed(unit._sim_soldier_rank, pick)
 		if unit._sim_soldier_role.size() == n:
 			unit._sim_soldier_role = agreed(unit._sim_soldier_role, pick)
-		if unit._fell_back.size() == n:
-			unit._fell_back = agreed(unit._fell_back, pick)
+		if unit._sim_soldier_fell_back.size() == n:
+			unit._sim_soldier_fell_back = agreed(unit._sim_soldier_fell_back, pick)
 		unit.note_file_assignment_changed()
 	elif unit.in_square():
 		unit._sim_soldier_square_slot = agreed(unit._sim_soldier_square_slot, pick)

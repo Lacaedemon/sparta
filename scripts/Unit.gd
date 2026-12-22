@@ -2024,7 +2024,7 @@ var _kept_way: Dictionary = {}
 # else 0.
 var _fronts_before: PackedInt32Array = PackedInt32Array()
 var _override_before: int = 0
-var _fell_back: PackedByteArray = PackedByteArray()
+var _sim_soldier_fell_back: PackedByteArray = PackedByteArray()
 var _coming_up_from: int = 0
 ## The fewest files the block's outer files leave marching in front when they fall back (NarrowWay.fronts).
 var least_gap_files: int = LEAST_GAP_FILES
@@ -14268,7 +14268,8 @@ func to_snapshot_dict() -> Dictionary:
 		"going_round_friends": _going_round_friends,
 		"kept_way": _kept_way,
 		"fronts_before": _fronts_before, "override_before": _override_before,
-		"fell_back": _fell_back.duplicate(), "coming_up_from": _coming_up_from,
+		"sim_soldier_fell_back": _sim_soldier_fell_back.duplicate(), "coming_up_from": _coming_up_from,
+		"least_gap_files": least_gap_files,
 		"ground_box": _ground_box,
 		"march_box": _march_box,
 		"body_follow_vel": _body_follow_vel, "cycle_recharging": _cycle_recharging,
@@ -14590,8 +14591,9 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	_kept_way = d.get("kept_way", {})
 	_fronts_before = d.get("fronts_before", PackedInt32Array())
 	_override_before = int(d.get("override_before", 0))
-	_fell_back = (d.get("fell_back", PackedByteArray()) as PackedByteArray).duplicate()
+	_sim_soldier_fell_back = (d.get("sim_soldier_fell_back", PackedByteArray()) as PackedByteArray).duplicate()
 	_coming_up_from = int(d.get("coming_up_from", 0))
+	least_gap_files = int(d.get("least_gap_files", LEAST_GAP_FILES))
 	_grid_angle_at_step = float(d.get("grid_angle_at_step", 0.0))
 	_ground_box = d.get("ground_box", Rect2())
 	_march_box = d.get("march_box", Rect2())

@@ -9,14 +9,14 @@ extends RefCounted
 ## The men of `unit` no longer know the places they fell back from.
 static func lose(unit: Unit) -> void:
 	unit._fronts_before = unit._fronts_before.slice(0, 1)
-	unit._fell_back = PackedByteArray()
+	unit._sim_soldier_fell_back = PackedByteArray()
 	unit._coming_up_from = 0
 
 
 ## Whether those of `unit` who would come up next do not know their places.
 static func lost(unit: Unit) -> bool:
 	var last: int = 1 << (unit._fronts_before.size() - 1)
-	return not Array(unit._fell_back).any(func(marks: int) -> bool: return marks & last)
+	return not Array(unit._sim_soldier_fell_back).any(func(marks: int) -> bool: return marks & last)
 
 
 ## `unit` forms on the front it had, its men taking the places nearest them.
