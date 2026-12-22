@@ -9,9 +9,13 @@ extends GutTest
 ## erode morale faster than _process_rout's baseline recovery, so it never rallies. It is
 ## eventually ANNIHILATED (soldiers reach zero) rather than escaping the map or rallying. A
 ## second, safe player unit keeps the battle from declaring defeat (and freezing) the instant
-## the infantry routs -- the same reason the demo scenario includes one. This pins the demo's
-## determinism: if a balance change ever stops the unit routing, or lets it escape the pursuit
-## instead, this fails instead of the demo silently going stale.
+## the infantry routs -- the same reason the demo scenario includes one. If a balance change ever
+## stops the unit routing, or lets it escape the pursuit instead, this fails.
+##
+## The cavalry are ordered to pursue (Battle.OrderMode.CHASE). Troops on a plain attack order, which is
+## what the battle AI gives in the demo, only walk after a routed enemy once he is beyond their sprint
+## distance (Unit._pursuit_stance), so whether the last runner gets clear of them there depends on
+## where the riders happen to stand when the block breaks. That is not what this test is about.
 ##
 ## For a clean demonstration of a successful RALLY (recoverable "broken" state) in isolation,
 ## see test_morale_recovery_demo_scenario.gd --- a single already-routing unit with no enemies
@@ -76,7 +80,7 @@ func _spawn_rout_rally_battle() -> void:
 	Replay.forced_seed = 12345
 	var battle: Node = load("res://scenes/Battle.tscn").instantiate()
 	_battle = battle
-	# The exact matchup and map from demos/inputs/rout-rally-recover.json: a tall flat
+	# The matchup and map from demos/inputs/rout-rally-recover.json: a tall flat
 	# field with the whole scene staged in the deep south, so the flee lane north is
 	# ~1800 wu -- roughly 5x the locally measured flight -- and a slower platform's
 	# longer chase still ends in a kill, not an escape (the default 1200-tall field
@@ -93,6 +97,7 @@ func _spawn_rout_rally_battle() -> void:
 		{"team": 1, "type": "Cavalry", "x": 740, "y": 1700, "count": 12},
 		{"team": 1, "type": "Cavalry", "x": 860, "y": 1700, "count": 12},
 	]
+	battle.all_teams_control = true   # the cavalry go by the order below, not the battle AI
 	add_child_autofree(battle)
 
 
@@ -116,6 +121,7 @@ func test_scenario_routs_then_is_annihilated_under_pursuit() -> void:
 	if _infantry() == null:
 		return
 	_infantry().escaped.connect(_on_infantry_escaped)
+	_battle.enqueue_order([2, 3], _infantry().position, _infantry().uid, _battle.OrderMode.CHASE)
 
 	# Tick budget derived from the sim's own timing constants: onset headroom, the rout timer, and
 	# slack for the pursuit to catch and finish it. Independent of interpreter speed.

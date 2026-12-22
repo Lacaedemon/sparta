@@ -1,0 +1,4 @@
+{
+  "skip": true,
+  "reason": "Tests only: this part adds tests of the fall-back drill at its edges and changes nothing in the game."
+}
