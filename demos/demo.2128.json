@@ -1,0 +1,4 @@
+{
+  "skip": true,
+  "reason": "This PR changes only the website demo diff CI workflow and its shard helper script (it splits the catalog dump across parallel jobs). No game code or behaviour changes, so there is nothing to record."
+}
