@@ -2277,7 +2277,10 @@ default for that shape of move (see [how-to-play](how-to-play.qmd#fig-wheel-turn
 **Cavalry can often skip that halt.** Send a **cavalry** regiment on a sharply
 off-heading move --- forward-oblique, to a flank, or rear-oblique --- and
 it wheels through the turn in one continuous swing while it keeps advancing, instead
-of stopping to about-face first, whenever that swing brings it nearer its mark. A wheel
+of stopping to about-face first, whenever that swing brings it nearer its mark and no
+friends stand on the ground it sweeps. With friends standing there it turns as foot do and
+goes round them (@fig-wheel-past-friends), so leave a mounted wing room on the side you
+mean to send it. A wheel
 throws a deep block's centre far out round its corner, so the default nine-rank block
 mostly takes the same route foot would, and no block wheels toward a mark straight
 behind it; open the wing out into a shallow line to keep the wheel. That makes a mounted wing meaningfully more
@@ -2287,6 +2290,23 @@ order still pays (see [how-to-play](how-to-play.qmd#fig-moving-wheel)). It's als
 why an AI subcommander leading a cavalry wing can decompose its own directive into a
 wheel-then-march the moment the front shifts, rather than waiting for you to hand it
 a fresh order.
+
+::: {#fig-wheel-past-friends .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/wheel_past_friends.jpg">
+  <source src="media/wheel_past_friends.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Cavalry sent past friends who stand where its wheel would sweep. 30 riders in three
+ranks are ordered to a mark on their left, with 70 infantry standing in front of them
+on that side. The troop does not wheel: each rider turns his horse to the left, and
+the troop rides past the infantry to its mark without touching them.
+:::
 
 ## Order stances
 

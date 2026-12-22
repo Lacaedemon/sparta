@@ -2009,6 +2009,9 @@ var _sim_riding_back: PackedByteArray = PackedByteArray()
 # while the step runs, and by the block itself on the next tick, as where each man stood a tick
 # before (MarchHeld).
 var _pos_at_step: PackedVector2Array = PackedVector2Array()
+# Where the men stood before a wheel carried them on its arc this tick (_wheel_from); empty with no
+# wheel. BodyStep.begin takes these for _pos_at_step, so the arc is part of each man's own step.
+var _pos_before_wheel: PackedVector2Array = PackedVector2Array()
 # The men's velocities when the last bodies step began (BodyStep.begin): how each was going when
 # his comrades last saw him, which they brake and stop short against (PushBackCrowd.seen).
 var _vel_at_step: PackedVector2Array = PackedVector2Array()
@@ -10132,14 +10135,15 @@ func begin_moving_wheel(order: Order, dir: int, turn_angle: float) -> bool:
 ## round its inner front corner, at the rate and hinge pace _advance_moving_wheel would ride
 ## it, leaves the block nearer `dest` with `dest` still ahead (UnitManeuver.moving_wheel_suits).
 ## A block many ranks deep wheeled toward a mark behind or beside it would swing out farther
-## from the mark, so it takes the route a foot block would instead. Read from the block's live shape and
-## pace.
+## from the mark, so it takes the route a foot block would instead, as it does where a friend stands in
+## the swing (ClearToWheel). Read from the block's live shape and pace.
 func moving_wheel_suits(dest: Vector2) -> bool:
 	var move_vec: Vector2 = dest - position
 	var angle: float = UnitManeuver.moving_wheel_turn_angle(facing, move_vec)
 	var hinge: Vector2 = _wheel_pivot_point(1 if angle >= 0.0 else -1)
-	return UnitManeuver.moving_wheel_suits(position, facing, hinge, angle,
-			_current_speed, _moving_wheel_rate(hinge), dest)
+	var rate: float = _moving_wheel_rate(hinge)
+	return UnitManeuver.moving_wheel_suits(position, facing, hinge, angle, _current_speed, rate, dest) \
+			and ClearToWheel.clear(self, hinge, angle, _current_speed, rate)
 
 
 ## The rate (rad/s) a moving wheel about `hinge` swings at: its outer file rides at no more
@@ -11229,6 +11233,7 @@ func _advance_wheel(delta: float) -> bool:
 			WHEEL_TURN_RATE, jog_speed, _wheel_outer_radius(hinge))
 	_rotate_facing_toward(goal, delta, rate)
 	var step: float = angle_difference(before, facing.angle())
+	_wheel_from()
 	position = hinge + (position - hinge).rotated(step)
 	for i in range(_sim_soldier_pos.size()):
 		_sim_soldier_pos[i] = hinge + (_sim_soldier_pos[i] - hinge).rotated(step)
@@ -11297,6 +11302,7 @@ func _advance_moving_wheel(leaf: Order, delta: float) -> bool:
 	var hinge_old: Vector2 = leaf.pivot
 	var hinge_new: Vector2 = hinge_old + leaf.wheel_translate_dir * (_current_speed * delta)
 	leaf.pivot = hinge_new
+	_wheel_from()
 	position = hinge_new + (position - hinge_old).rotated(step)
 	for i in range(_sim_soldier_pos.size()):
 		var p: Vector2 = _sim_soldier_pos[i]
@@ -11312,6 +11318,12 @@ func _advance_moving_wheel(leaf: Order, delta: float) -> bool:
 	if arrived:
 		facing = leaf.turn_target   # snap exactly onto the captured goal, absorbing float drift
 	return arrived
+
+
+## Note where the men stand as the wheel is about to carry them: each steps along the arc from there, and
+## a body in his way stops him as it stops any other step (PushBackUnits.gather).
+func _wheel_from() -> void:
+	_pos_before_wheel = _sim_soldier_pos.duplicate()
 
 
 ## The farthest soldier's distance from the wheel's hinge — the radius that paces the whole
@@ -14300,6 +14312,7 @@ func to_snapshot_dict() -> Dictionary:
 		"march_box": _march_box,
 		"held_up_by": _held_up_by,
 		"march_nearest": _march_nearest, "march_stuck_s": _march_stuck_s,
+		"arrive_wait_s": arrive_wait_s,
 		"body_follow_vel": _body_follow_vel, "cycle_recharging": _cycle_recharging,
 		"cycle_back": _cycle_back, "cycle_foe_uid": _cycle_foe_uid,
 		"cycle_charge_runway": cycle_charge_runway,
@@ -14628,6 +14641,7 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	_held_up_by = int(d.get("held_up_by", -1))
 	_march_nearest = float(d.get("march_nearest", INF))
 	_march_stuck_s = float(d.get("march_stuck_s", 0.0))
+	arrive_wait_s = float(d.get("arrive_wait_s", arrive_wait_s))
 	_cycle_recharging = bool(d["cycle_recharging"])
 	_cycle_back = d.get("cycle_back", Vector2.ZERO)
 	_cycle_foe_uid = int(d.get("cycle_foe_uid", _cycle_foe_uid))
