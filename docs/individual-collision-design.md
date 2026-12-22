@@ -214,6 +214,7 @@ verified before the next phase builds on it.
      Blocks ordered off together each turn and step off in their own time, and every one hears the signal,
      so the first to look does not end its march for the rest.
      Two that hold back for each other (`KeepBehind`) do stand, so neither waits for good.
+     A tired block and the one relieving it pass through each other, so neither holds back for the other.
      The guide's travel reads nothing while a block is pressed in contact, routs, strikes or wheels where it stands,
      so such a block reads as standing.
      A block sent to relieve, reinforce or support a friend is not led round any friend, as before this rule:
