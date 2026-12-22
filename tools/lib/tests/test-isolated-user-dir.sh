@@ -96,12 +96,12 @@ case "$(uname -s)" in
       ". '$LIB'; isolate_godot_user_dir; echo \"\$GH_CONFIG_DIR\"")"
     if [ "$out" = "$real/GitHub CLI" ]; then ok "GH_CONFIG_DIR keeps the real location"
     else fail "GH_CONFIG_DIR is '$out', wanted '$real/GitHub CLI'"; fi ;;
-  *)
-    out="$(env -u APPDATA XDG_DATA_HOME="$real" PYTHONUSERBASE='' bash -c \
-      ". '$LIB'; isolate_godot_user_dir; echo \"[\$PYTHONUSERBASE][\${GH_CONFIG_DIR:-}]\"")"
-    if [ "$out" = "[][]" ]; then ok "nothing is pinned without APPDATA"
-    else fail "pinned variables set without APPDATA: $out"; fi ;;
 esac
+# Off Windows nothing is pinned, even with APPDATA set (a nested call sees the outer one's).
+out="$(APPDATA="$real" XDG_DATA_HOME="$real" PYTHONUSERBASE='' GH_CONFIG_DIR='' bash -c \
+  "OSTYPE=linux-gnu; . '$LIB'; isolate_godot_user_dir; echo \"[\$PYTHONUSERBASE][\$GH_CONFIG_DIR]\"")"
+if [ "$out" = "[][]" ]; then ok "nothing is pinned off Windows"
+else fail "pinned variables set off Windows: $out"; fi
 
 # An earlier trap that fails under set -e must not stop the folder's removal.
 folder="$(APPDATA="$real" XDG_DATA_HOME="$real" bash -c \
