@@ -45,6 +45,8 @@ run_in_isolated_user_dir() {
 #
 # Creates an empty scratch folder, exports APPDATA and XDG_DATA_HOME to it so every
 # Godot started afterwards by this shell or its children uses it, and removes it on exit.
+# On Windows it first exports PYTHONUSERBASE and GH_CONFIG_DIR at their current places, so
+# Python's user packages and gh's config do not move with APPDATA.
 # The removal is added to any EXIT trap already set, so call this AFTER the script's own
 # `trap ... EXIT` line; one set later would replace the removal.
 # Each call makes a new folder, so concurrent runs never share one.
@@ -53,10 +55,16 @@ isolate_godot_user_dir() {
   dir="$(_new_godot_user_dir)" || return 1
   # Other tools find their per-user files under the same variable: Python's user
   # site-packages (gdtoolkit's gdlint) and gh's config. Pin them where they are now.
-  if [ -n "${APPDATA:-}" ]; then
-    export PYTHONUSERBASE="${PYTHONUSERBASE:-$APPDATA/Python}"
-    export GH_CONFIG_DIR="${GH_CONFIG_DIR:-$APPDATA/GitHub CLI}"
-  fi
+  # Only on Windows, where those tools read APPDATA; gh prefers XDG_CONFIG_HOME when set.
+  case "${OSTYPE:-}" in
+    msys*|cygwin*|win32*)
+      if [ -n "${APPDATA:-}" ]; then
+        export PYTHONUSERBASE="${PYTHONUSERBASE:-$APPDATA/Python}"
+        if [ -z "${XDG_CONFIG_HOME:-}" ]; then
+          export GH_CONFIG_DIR="${GH_CONFIG_DIR:-$APPDATA/GitHub CLI}"
+        fi
+      fi ;;
+  esac
   export APPDATA="$dir" XDG_DATA_HOME="$dir"
   # `trap -p EXIT` prints `trap -- '<cmd>' EXIT`; eval re-reads that quoting into $1.
   prev="$(trap -p EXIT)"

@@ -98,8 +98,8 @@ SPARTA_DEMO_STATE_DIR="$AFTER_DIR" PROJECT_ROOT="$PROJECT_ROOT" \
 echo
 echo "== comparison result:"
 rc=0
-run_bounded "$COMPARE_TIMEOUT" "$GODOT_BIN" --headless --path "$PROJECT_ROOT" \
-  -s tools/demo/analyze_transcript.gd -- "$BEFORE_DIR" --compare-hashes "$AFTER_DIR" || rc=$?
+run_in_isolated_user_dir run_bounded "$COMPARE_TIMEOUT" "$GODOT_BIN" --headless \
+  --path "$PROJECT_ROOT" -s tools/demo/analyze_transcript.gd -- "$BEFORE_DIR" --compare-hashes "$AFTER_DIR" || rc=$?
 
 if [ "$rc" -eq 0 ]; then
   echo "Simulations match across common ticks."

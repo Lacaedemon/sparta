@@ -88,8 +88,26 @@ else fail "run_in_isolated_user_dir returned $rc, wanted 7"; fi
 # Other tools keep their per-user files under APPDATA; the helper pins them first.
 out="$(APPDATA="$real" XDG_DATA_HOME="$real" PYTHONUSERBASE='' bash -c \
   ". '$LIB'; isolate_godot_user_dir; echo \"\$PYTHONUSERBASE\"")"
-if [ "$out" = "$real/Python" ]; then ok "PYTHONUSERBASE keeps the real location"
-else fail "PYTHONUSERBASE is '$out', wanted '$real/Python'"; fi
+case "$(uname -s)" in
+  MINGW*|MSYS*|CYGWIN*)
+    if [ "$out" = "$real/Python" ]; then ok "PYTHONUSERBASE keeps the real location"
+    else fail "PYTHONUSERBASE is '$out', wanted '$real/Python'"; fi
+    out="$(APPDATA="$real" XDG_DATA_HOME="$real" GH_CONFIG_DIR='' XDG_CONFIG_HOME='' bash -c \
+      ". '$LIB'; isolate_godot_user_dir; echo \"\$GH_CONFIG_DIR\"")"
+    if [ "$out" = "$real/GitHub CLI" ]; then ok "GH_CONFIG_DIR keeps the real location"
+    else fail "GH_CONFIG_DIR is '$out', wanted '$real/GitHub CLI'"; fi ;;
+  *)
+    out="$(env -u APPDATA XDG_DATA_HOME="$real" PYTHONUSERBASE='' bash -c \
+      ". '$LIB'; isolate_godot_user_dir; echo \"[\$PYTHONUSERBASE][\${GH_CONFIG_DIR:-}]\"")"
+    if [ "$out" = "[][]" ]; then ok "nothing is pinned without APPDATA"
+    else fail "pinned variables set without APPDATA: $out"; fi ;;
+esac
+
+# An earlier trap that fails under set -e must not stop the folder's removal.
+folder="$(APPDATA="$real" XDG_DATA_HOME="$real" bash -c \
+  "set -e; trap 'false' EXIT; . '$LIB'; isolate_godot_user_dir; echo \"\$APPDATA\"" || true)"
+if [ -n "$folder" ] && [ ! -e "$folder" ]; then ok "folder removed although an earlier trap fails"
+else fail "folder '$folder' left behind by a failing earlier trap"; fi
 
 # 5. every script that launches Godot isolates. godot-import-lock.sh only imports the
 # project, which never starts the game's autoloads, and the library helpers are covered
