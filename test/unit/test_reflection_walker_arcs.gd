@@ -610,19 +610,23 @@ func test_a_braking_walker_comes_round_when_his_lane_lies_a_hair_past_the_turn()
 ## rank (3) a pitch and a half. Going down the side, neither comes within a body's width of a man
 ## standing in the outermost file. At half a pitch man 3's lane lies a pitch out, far past touching
 ## distance, and he too goes down clear. Man 57's lane at half a pitch lies exactly a body's width
-## out, and his braking body may turn short of it (the function's doc gives the boundary: a lane no
-## more than touching distance plus ARRIVE_EPS out). Just past that boundary he goes down clear:
-## his lane one ARRIVE_EPS past it, so that a braking body, which closes on its mark by halves,
-## is sure to come within touching distance plus ARRIVE_EPS of the file while still more than
-## ARRIVE_EPS short of his lane, and turns there.
+## out, and his braking body may turn inside touching distance (the function's doc gives the
+## boundary: he turns at touching distance or beyond where his lane lies touching distance plus
+## ARRIVE_EPS or more out). Here his lane lies four float32 spacings past that boundary, the
+## spacings taken at his lane, so float32 rounding of his place and his lane cannot carry it back
+## inside. Walking level he is sent to his lane, so each step lands short of it; he turns at the
+## first that stands at or past touching distance, which is then at least touching distance and
+## less than touching distance plus ARRIVE_EPS plus those spacings out, short of his lane. He goes
+## down clear.
 func test_a_walker_goes_down_outside_the_outermost_file() -> void:
 	var files: int = 8
 	var pitch: float = 4.0 * Unit.MARK_RADIUS
 	var contact: float = 2.0 * Unit.MARK_RADIUS
 	var slots: PackedVector2Array = UnitFormation.block_slots(59, files, pitch)
-	var boundary: float = (contact + SoldierBodies.ARRIVE_EPS) / pitch
-	var cases: Array = [[[57, 3], 1.0], [[3], 0.5],
-			[[57], boundary + SoldierBodies.ARRIVE_EPS / pitch]]
+	var touch: float = _edge(slots, -1.0) + contact
+	var past: float = 4.0 * _f32_ulp(touch + SoldierBodies.ARRIVE_EPS)
+	var boundary: float = (contact + SoldierBodies.ARRIVE_EPS + past) / pitch
+	var cases: Array = [[[57, 3], 1.0], [[3], 0.5], [[57], boundary]]
 	for c in cases:
 		var who: Array = c[0]
 		var walk: Dictionary = _walk_braked(slots, files, pitch, who, c[1])
@@ -633,6 +637,11 @@ func test_a_walker_goes_down_outside_the_outermost_file() -> void:
 		assert_eq(got, want, "clearance %s: they reach their places" % c[1])
 		assert_eq(_brushes(slots, walk), [],
 			"clearance %s: none brushes the outermost file going down" % c[1])
+	var at: Dictionary = _walk_braked(slots, files, pitch, [57], boundary)
+	var lane: float = -_lane(slots, files, pitch, 57, -1.0, boundary)
+	assert_gte(lane, touch + SoldierBodies.ARRIVE_EPS, "setup: his lane lies past the boundary")
+	assert_between(-_column(at, 57), touch, lane,
+		"at the boundary he turns at touching distance or beyond, short of his lane")
 
 
 ## Where each walker in `walk`, going down the side (from leaving the far rank he set out along
@@ -728,12 +737,20 @@ func test_the_descent_column_moves_with_the_clearance() -> void:
 ## sent, at most a wu, so it slows only as it closes on that point. At the default clearance the
 ## rear rank of three's centre man (57) and a centre man of the front rank (3) are sent on past
 ## the point where they turn down the side, so from leaving the far rank until within half a pitch
-## of their own (WalkersGoIn.is_round) every step is the full wu, the harness's own pace. A step is
-## read off two float32 positions: each coordinate of each is stored to within half a float32
-## spacing at its size (_f32_ulp), so their difference is off by at most one spacing in each
-## coordinate, and its length by at most root two spacings; the stride the harness cut to one wu
-## (limit_length, in float32) is off by at most one spacing at 1. A full step reads within the sum.
+## of their own (WalkersGoIn.is_round) every step is the full wu, the harness's own pace. A full
+## step reads off its float32 positions within the sum of three roundings, u being half the
+## float32 spacing at 1 (each float32 operation is off by at most u of its result):
+## - limit_length cuts the stride to one wu as v / |v|: |v| is a square root of a sum of two
+##   squares, off by at most 2u (u for each square and the sum, halved by the root, and u for
+##   the root), and each divided coordinate by u more, so the stride's length is off by 3u.
+## - path[t - 1] is the stored position itself; path[t] is it plus the stride, each coordinate
+##   rounded to within half a float32 spacing at its size (_f32_ulp), so the step is off by at
+##   most root two over two spacings at the larger coordinate of path[t].
+## - distance_to subtracts the coordinates, each difference under two wu and so off by at most
+##   half a spacing at 1 (root two over two in length), then takes a root of a sum of squares,
+##   off by 2u more.
 func test_a_walker_does_not_stop_at_the_corner() -> void:
+	var u: float = 0.5 * _f32_ulp(1.0)
 	var files: int = 8
 	var pitch: float = 9.0
 	var slots: PackedVector2Array = UnitFormation.block_slots(59, files, pitch)
@@ -749,9 +766,9 @@ func test_a_walker_does_not_stop_at_the_corner() -> void:
 			if WalkersGoIn.is_round(path[t - 1], slots[w], pitch):
 				break
 			var step: float = path[t].distance_to(path[t - 1])
-			var size: float = maxf(maxf(absf(path[t].x), absf(path[t].y)),
-					maxf(absf(path[t - 1].x), absf(path[t - 1].y)))
-			var rounding: float = sqrt(2.0) * _f32_ulp(size) + _f32_ulp(1.0)
+			var size: float = maxf(absf(path[t].x), absf(path[t].y))
+			var rounding: float = 3.0 * u + sqrt(2.0) * 0.5 * _f32_ulp(size) \
+					+ sqrt(2.0) * u + 2.0 * u
 			if absf(step - 1.0) > rounding:
 				short.push_back("%d: %.4f" % [t, step])
 		assert_eq(short, [], "man %d keeps his full pace round the corner" % w)

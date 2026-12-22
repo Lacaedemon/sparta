@@ -80,31 +80,42 @@ func _lane_out(i: int, pitch: float) -> float:
 
 func test_every_walker_comes_round_at_a_clearance_under_a_pitch() -> void:
 	var pitch: float = _u.file_pitch_wu()
-	# The point the arcs turn a man down the side at: touching distance (the arcs' contact, two
-	# bodies' radii) outside the outermost file, or his lane where that lies no farther out, read
-	# as his body arrives there (SoldierBodies.ARRIVE_EPS short of it at most). Two walkers who
-	# come in one behind another may change cells (NeighboursTrade), and so lanes: the turn is read
-	# for every cell he holds during the walk, and the nearest taken.
+	# The arcs walk a man level until he stands touching distance (their contact, two bodies'
+	# radii) outside the outermost file, or no more than SoldierBodies.ARRIVE_EPS short of his lane,
+	# whichever comes first. He leaves his level walk at the first tick the arcs, read where he
+	# stands, send him level with his own place (the foot of his lane, or his place once round):
+	# where he stands then is where he turned, and the cell he holds then gives the lane they
+	# read. Both are read at that tick, since two walkers who come in one behind another may
+	# change cells (NeighboursTrade), and so lanes, later. He must have turned no nearer than
+	# that bound, and so got out at least as far.
 	var touch: float = float(FILES - 1) * 0.5 * pitch + 2.0 * _u.soldier_body_radius()
-	var turn := {}
+	var bound := {}
+	var turned := {}
 	var farthest := {}
 	for i in _walkers:
-		turn[i] = INF
 		farthest[i] = 0.0
 	var astray := {}
 	for t in range(WATCH):
 		await _ticks(1)
+		var sent: PackedVector2Array = _u.formation_slots(MEN)
+		var own: PackedVector2Array = _u.formation_slots(MEN, true, true, false)
+		var here: PackedVector2Array = _u.to_slot_frame(_u._sim_soldier_pos)
 		# His own place, not where the arcs send him next: a walker held on his way would
 		# otherwise read as standing on his slot.
 		var places: PackedVector2Array = _u.soldier_world_slots(MEN, true, false)
 		for i in _walkers:
-			turn[i] = minf(turn[i], minf(touch, _lane_out(i, pitch)))
+			if not bound.has(i) and sent[i].y == own[i].y:
+				bound[i] = minf(touch, _lane_out(i, pitch) - SoldierBodies.ARRIVE_EPS)
+				turned[i] = absf(here[i].x)
 			farthest[i] = maxf(farthest[i], absf(_local(i).x))
 			if _u._sim_soldier_pos[i].distance_to(places[i]) > pitch * 0.5 and t >= WATCH - STAND:
 				astray[i] = true
 	var short := []
 	for i in _walkers:
-		if farthest[i] < turn[i] - SoldierBodies.ARRIVE_EPS:
-			short.push_back("%d: %.3f of %.3f" % [i, farthest[i], turn[i]])
+		if not bound.has(i):
+			short.push_back("%d: never turned" % i)
+		elif farthest[i] < bound[i] or turned[i] < bound[i]:
+			short.push_back("%d: turned at %.3f, out to %.3f, of %.3f" \
+					% [i, turned[i], farthest[i], bound[i]])
 	assert_eq(short, [], "every walker gets out to where the arcs turn him down the side")
 	assert_eq(astray.keys(), [], "every walker is back on his own place and stands there")
