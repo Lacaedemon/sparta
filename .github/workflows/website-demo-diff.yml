@@ -26,8 +26,11 @@
 # and diff jobs are continue-on-error, so none fails the check run; plan-failed and diff
 # post a plain comment (the dump jobs post nothing). (The plan job is the exception:
 # plan-failed reads its result, which continue-on-error would hide, and says on the PR
-# that the plan failed.) A diff job that fails replaces its comment with a short "failed"
-# note, so a stale comment from an earlier head never reads as current. The comment
+# that the plan failed.) A diff job with a failed step replaces its comment with a short
+# "failed" note, so a stale comment from an earlier head never reads as current. A diff
+# job that hits its timeout ends cancelled, not failed, and posts no note: the step runs
+# on failure() only, because a run cancelled by a newer push must not post after the
+# newer run's comment and overwrite a current result (tracked in #2171). The comment
 # does carry a machine assist: a defect-delta table (DemoDefects verdicts on both sides
 # of every changed clip) that auto-labels a defect firing only on the PR side as a
 # candidate regression, so the human classification starts from those rows. Each row also
