@@ -1,0 +1,4 @@
+{
+  "skip": true,
+  "reason": "Changes only what a demo state dump (SPARTA_DEMO_STATE) does after it reads: it puts back every unit's explicatio and duplicatio drill fields. A recorded clip runs no state dump, so nothing on screen changes. On the files-first rock and duplicatio clips, the per-tick state hash with full dumps every 3 ticks equals the hash with no per-soldier dumps, and both equal main's."
+}

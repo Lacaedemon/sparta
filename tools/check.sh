@@ -186,6 +186,8 @@ DUMP_TIMEOUT="${SPARTA_DUMP_STATE_TIMEOUT:-300}"
 . "$SCRIPT_DIR/lib/run-bounded.sh"
 # shellcheck source=lib/demo-defect-metrics.sh
 . "$SCRIPT_DIR/lib/demo-defect-metrics.sh"
+# shellcheck source=lib/isolated-user-dir.sh
+. "$SCRIPT_DIR/lib/isolated-user-dir.sh"
 
 DEFAULT_CHECKS=(validate test chars comments units file_length shell_tests markdown own_links)
 ALL_CHECKS=(validate test chars comments units file_length shell_tests markdown own_links coverage patch_coverage lint links demo_defects)
@@ -205,6 +207,10 @@ section() { printf '\n%s== %s ==%s\n' "$C_BOLD$C_BLUE" "$1" "$C_RESET"; }
 info()    { printf '%s\n' "$1"; }
 warn()    { printf '%s%s%s\n' "$C_YELLOW" "$1" "$C_RESET"; }
 err()     { printf '%s%s%s\n' "$C_RED" "$1" "$C_RESET" >&2; }
+
+# Every Godot this run starts gets an empty user folder, so no check can read or write
+# the player's own settings.cfg. Refuse to go on without one.
+isolate_godot_user_dir || { err "could not create an isolated user folder"; exit 1; }
 
 # Per-check results, kept in parallel indexed arrays (not an associative array,
 # so this stays compatible with the Bash 3.2 that ships on macOS).
@@ -1938,7 +1944,8 @@ check_demo_defects() {
       dir="$(mktemp -d "${TMPDIR:-/tmp}/sparta-check.XXXXXX")"
       info "Scanning $replay (via $sidecar) at ticks $ticks"
       rc=0
-      run_bounded "$DUMP_TIMEOUT" \
+      # Its own user folder: a setting the test suite left behind must not shape the clip.
+      run_in_isolated_user_dir run_bounded "$DUMP_TIMEOUT" \
         env SPARTA_DEMO_REPLAY="res://$replay" SPARTA_DEMO_STATE="$ticks" \
             SPARTA_DEMO_STATE_DIR="$dir" SPARTA_DEMO_STATE_FULL=1 \
         "$GODOT_BIN" --headless --fixed-fps 60 --path "$PROJECT_ROOT" \
