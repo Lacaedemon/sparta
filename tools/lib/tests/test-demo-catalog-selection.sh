@@ -102,7 +102,8 @@ trap 'rm -rf "$TREE"' EXIT
 # DEMOS, and a Godot stub whose analyzer output is one clean verdict.
 mkdir -p "$TREE/tools/ci" "$TREE/tools/lib" "$TREE/website/tools" "$TREE/demos/inputs"
 cp "$REPO_ROOT/tools/ci/website-demo-defect-sweep.sh" "$TREE/tools/ci/"
-cp "$REPO_ROOT/tools/lib/demo-defect-metrics.sh" "$TREE/tools/lib/"
+cp "$REPO_ROOT/tools/lib/demo-defect-metrics.sh" "$REPO_ROOT/tools/lib/isolated-user-dir.sh" \
+  "$TREE/tools/lib/"
 cp "$REPO_ROOT/tools/lib/demo-catalog-selection.sh" "$TREE/tools/lib/"
 cat > "$TREE/website/tools/demo-catalog.sh" <<EOF
 DEMOS=(

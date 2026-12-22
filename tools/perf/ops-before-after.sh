@@ -5,8 +5,8 @@
 #
 # Runs the benchmark TWICE, sequentially: once in a throwaway git worktree checked out at the
 # base ref, once in the current tree. Sequential is not incidental -- two Godot processes on
-# one machine share user://settings.cfg and the import cache, so a parallel run would corrupt
-# both sides (see .claude/memories/sparta.md).
+# one machine can share the import cache, so a parallel run could corrupt both sides (see
+# .claude/memories/sparta.md). Each run has its own user:// folder, so settings are not shared.
 #
 # Usage:
 #   tools/perf/ops-before-after.sh [base-ref] [out.png]

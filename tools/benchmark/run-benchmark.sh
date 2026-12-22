@@ -53,6 +53,11 @@ if [ "${1:-}" = "-h" ] || [ "${1:-}" = "--help" ]; then
   exit 0
 fi
 
+# The benchmark must not read or write the player's own user:// folder (settings, replays).
+# shellcheck source=../lib/isolated-user-dir.sh
+. "$SCRIPT_DIR/../lib/isolated-user-dir.sh"
+isolate_godot_user_dir
+
 SCENARIO="${1:-benchmarks/scenarios/large-battle.json}"
 SCALE="${2:-1}"
 

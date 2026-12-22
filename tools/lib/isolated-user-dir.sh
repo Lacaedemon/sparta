@@ -1,0 +1,63 @@
+# tools/lib/isolated-user-dir.sh -- shared helper: give a script's Godot runs a user
+# folder of their own.
+#
+# Sourced by every shell script that launches Godot (tools/check.sh, tools/demo/*.sh,
+# tools/benchmark/run-benchmark.sh, website/tools/*.sh, ...); not executable on its own.
+#
+# Why: Godot's `user://` is a per-project folder shared by every Godot on the PC, and
+# Settings.gd, the replay store and the melee-run store all write there. A test run
+# that changes a setting (or is killed before it puts the old value back), or several
+# runs at once, would rewrite the player's real settings.cfg -- and a saved setting
+# changes what a clip shows. project.godot sets no use_custom_user_dir, so the folder
+# is %APPDATA%/Godot/app_userdata/Sparta on Windows and $XDG_DATA_HOME/godot/app_userdata/
+# Sparta on Linux. Pointing those two variables at an empty folder makes each run start
+# from the defaults and leave the real folder alone.
+#
+# Not covered: macOS, where the folder hangs off $HOME (~/Library/Application Support/
+# Godot/app_userdata/Sparta). Moving HOME would also move git's and gh's config under the
+# same script, so it is left alone and a macOS run still uses the real folder.
+
+# _new_godot_user_dir: print the path of a new empty folder for Godot to use.
+_new_godot_user_dir() {
+  local dir
+  dir="$(mktemp -d "${TMPDIR:-/tmp}/sparta-userdir.XXXXXX")" || return 1
+  # Godot is a native program: on Windows hand it a path it can open, not an MSYS one.
+  if command -v cygpath >/dev/null 2>&1; then
+    dir="$(cygpath -m "$dir")" || return 1
+  fi
+  printf '%s\n' "$dir"
+}
+
+# run_in_isolated_user_dir <cmd...>
+#
+# For a sourced library function that cannot own the script's EXIT trap: runs one command
+# with a new empty user folder and removes the folder as soon as the command returns.
+# Returns the command's own status.
+run_in_isolated_user_dir() {
+  local dir rc=0
+  dir="$(_new_godot_user_dir)" || return 1
+  APPDATA="$dir" XDG_DATA_HOME="$dir" "$@" || rc=$?
+  rm -rf "$dir"
+  return "$rc"
+}
+
+# isolate_godot_user_dir
+#
+# Creates an empty scratch folder, exports APPDATA and XDG_DATA_HOME to it so every
+# Godot started afterwards by this shell or its children uses it, and removes it on exit.
+# The removal is added to any EXIT trap already set, so call this AFTER the script's own
+# `trap ... EXIT` line; one set later would replace the removal.
+# Each call makes a new folder, so concurrent runs never share one.
+isolate_godot_user_dir() {
+  local dir prev
+  dir="$(_new_godot_user_dir)" || return 1
+  export APPDATA="$dir" XDG_DATA_HOME="$dir"
+  # `trap -p EXIT` prints `trap -- '<cmd>' EXIT`; eval re-reads that quoting into $1.
+  prev="$(trap -p EXIT)"
+  if [ -n "$prev" ]; then
+    eval "set -- ${prev#trap -- }"
+    prev="$1"
+  fi
+  # shellcheck disable=SC2064  # $dir is meant to be expanded now
+  trap "${prev:+$prev; }rm -rf '$dir'" EXIT
+}

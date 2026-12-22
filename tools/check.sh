@@ -186,6 +186,11 @@ DUMP_TIMEOUT="${SPARTA_DUMP_STATE_TIMEOUT:-300}"
 . "$SCRIPT_DIR/lib/run-bounded.sh"
 # shellcheck source=lib/demo-defect-metrics.sh
 . "$SCRIPT_DIR/lib/demo-defect-metrics.sh"
+# shellcheck source=lib/isolated-user-dir.sh
+. "$SCRIPT_DIR/lib/isolated-user-dir.sh"
+# Every Godot this run starts gets an empty user folder, so no check can read or write
+# the player's own settings.cfg.
+isolate_godot_user_dir
 
 DEFAULT_CHECKS=(validate test chars comments units file_length shell_tests markdown own_links)
 ALL_CHECKS=(validate test chars comments units file_length shell_tests markdown own_links coverage patch_coverage lint links demo_defects)

@@ -24,6 +24,8 @@ COMPARE_TIMEOUT="${SPARTA_COMPARE_TIMEOUT:-300}"
 
 # shellcheck source=../lib/run-bounded.sh
 . "$SCRIPT_DIR/../lib/run-bounded.sh"
+# shellcheck source=../lib/isolated-user-dir.sh
+. "$SCRIPT_DIR/../lib/isolated-user-dir.sh"
 
 if [ "${1:-}" = "-h" ] || [ "${1:-}" = "--help" ] || [ "$#" -lt 1 ]; then
   sed -n '2,/^set /{/^set /d;s/^# \{0,1\}//;p}' "$0"
@@ -37,6 +39,7 @@ if [ "$1" = "--dirs" ]; then
   fi
   DIR1="$2"
   DIR2="$3"
+  isolate_godot_user_dir
   echo "Comparing demo hash streams between $DIR1 and $DIR2..."
   run_bounded "$COMPARE_TIMEOUT" "$GODOT_BIN" --headless --path "$PROJECT_ROOT" \
     -s tools/demo/analyze_transcript.gd -- "$DIR1" --compare-hashes "$DIR2"
@@ -80,6 +83,8 @@ cleanup() {
   rm -rf "$WORK_DIR"
 }
 trap cleanup EXIT
+# After the trap above, so the user folder's removal joins cleanup instead of replacing it.
+isolate_godot_user_dir
 
 echo "== before: $(git -C "$PROJECT_ROOT" log --oneline -1 "$BASE_SHA")"
 git -C "$PROJECT_ROOT" worktree add --detach --quiet "$BASE_TREE" "$BASE_SHA"

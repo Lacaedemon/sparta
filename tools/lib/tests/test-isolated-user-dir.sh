@@ -1,0 +1,106 @@
+#!/usr/bin/env bash
+# Unit test for tools/lib/isolated-user-dir.sh: a Godot run must never touch the
+# player's real user folder.
+#
+#   1. a fake Godot that writes settings.cfg under APPDATA and XDG_DATA_HOME leaves the
+#      real folder byte for byte as it was, and the scratch folder is gone afterwards
+#   2. two runs at once get different folders
+#   3. an EXIT trap the script already set still runs
+#   4. run_in_isolated_user_dir isolates one command, removes its folder, keeps its status
+#   5. every script that launches Godot isolates its user folder
+#
+# No Godot, no network. Run by tools/check.sh's shell_tests check.
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd "$SCRIPT_DIR/../../.." && pwd)"
+LIB="$REPO_ROOT/tools/lib/isolated-user-dir.sh"
+FAILURES=0
+
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+
+ok() { echo "ok: $1"; }
+fail() { echo "FAIL: $1"; FAILURES=$((FAILURES + 1)); }
+
+# The player's real folders: both variables point at one folder holding a settings.cfg.
+real="$tmp/real"
+mkdir -p "$real/Godot/app_userdata/Sparta" "$real/godot/app_userdata/Sparta"
+printf 'form_up_dist_default=3\n' > "$real/Godot/app_userdata/Sparta/settings.cfg"
+printf 'form_up_dist_default=3\n' > "$real/godot/app_userdata/Sparta/settings.cfg"
+snapshot() { find "$real" -type f -exec cksum {} + | sort; }
+before="$(snapshot)"
+
+# A fake Godot: writes where the real one would save Settings, and reports its folder.
+cat > "$tmp/fake-godot" <<'EOF'
+#!/usr/bin/env bash
+for d in "$APPDATA/Godot/app_userdata/Sparta" "$XDG_DATA_HOME/godot/app_userdata/Sparta"; do
+  mkdir -p "$d"
+  printf 'form_up_dist_default=0\n' > "$d/settings.cfg"
+done
+echo "$APPDATA"
+EOF
+chmod +x "$tmp/fake-godot"
+
+# 1. isolated run
+folder="$(APPDATA="$real" XDG_DATA_HOME="$real" bash -c \
+  ". '$LIB'; isolate_godot_user_dir; '$tmp/fake-godot'")"
+if [ "$(snapshot)" = "$before" ]; then ok "real settings.cfg untouched"
+else fail "real settings.cfg changed"; fi
+if [ -n "$folder" ] && [ "$folder" != "$real" ] && [ ! -e "$folder" ]; then
+  ok "scratch folder removed on exit"
+else fail "scratch folder '$folder' left behind or equals the real one"; fi
+
+# 2. concurrent runs
+APPDATA="$real" XDG_DATA_HOME="$real" bash -c \
+  ". '$LIB'; isolate_godot_user_dir; '$tmp/fake-godot'; sleep 1" > "$tmp/a.out" &
+APPDATA="$real" XDG_DATA_HOME="$real" bash -c \
+  ". '$LIB'; isolate_godot_user_dir; '$tmp/fake-godot'; sleep 1" > "$tmp/b.out" &
+wait
+if [ -s "$tmp/a.out" ] && ! cmp -s "$tmp/a.out" "$tmp/b.out" && [ "$(snapshot)" = "$before" ]; then
+  ok "concurrent runs use different folders and leave the real one alone"
+else fail "concurrent runs shared a folder or touched the real one"; fi
+
+# 3. an earlier EXIT trap survives
+out="$(APPDATA="$real" XDG_DATA_HOME="$real" bash -c \
+  "trap 'echo earlier-trap-ran' EXIT; . '$LIB'; isolate_godot_user_dir; '$tmp/fake-godot'")"
+case "$out" in
+  *earlier-trap-ran*) ok "existing EXIT trap still runs" ;;
+  *) fail "existing EXIT trap was replaced" ;;
+esac
+last="$(printf '%s\n' "$out" | head -n1)"
+if [ ! -e "$last" ]; then ok "scratch folder removed alongside the earlier trap"
+else fail "scratch folder '$last' left behind when an earlier trap existed"; fi
+
+# 4. single-command wrapper
+rc=0
+folder="$(APPDATA="$real" XDG_DATA_HOME="$real" bash -c \
+  ". '$LIB'; run_in_isolated_user_dir '$tmp/fake-godot'")" || rc=$?
+if [ "$rc" -eq 0 ] && [ "$(snapshot)" = "$before" ] && [ ! -e "$folder" ]; then
+  ok "run_in_isolated_user_dir leaves the real folder alone and cleans up"
+else fail "run_in_isolated_user_dir touched the real folder or left its own"; fi
+rc=0
+APPDATA="$real" XDG_DATA_HOME="$real" bash -c \
+  ". '$LIB'; run_in_isolated_user_dir bash -c 'exit 7'" || rc=$?
+if [ "$rc" -eq 7 ]; then ok "run_in_isolated_user_dir returns the command's status"
+else fail "run_in_isolated_user_dir returned $rc, wanted 7"; fi
+
+# 5. every script that launches Godot isolates. godot-import-lock.sh only imports the
+# project, which never starts the game's autoloads, and the library helpers are covered
+# through the scripts that source them (demo-defect-metrics.sh isolates its own runs).
+launchers=0
+while IFS= read -r f; do
+  grep -Eq '"\$(GODOT_BIN|\{GODOT_RUN\[@\]\})" +--|"\$godot" +--' "$f" || continue
+  launchers=$((launchers + 1))
+  if ! grep -Eq 'isolate_godot_user_dir|run_in_isolated_user_dir' "$f"; then
+    fail "${f#"$REPO_ROOT"/} launches Godot without an isolated user folder"
+  fi
+done < <(find "$REPO_ROOT/tools" "$REPO_ROOT/website/tools" -name '*.sh' \
+  -not -path '*/tests/*' -not -name godot-import-lock.sh -not -name isolated-user-dir.sh)
+if [ "$launchers" -ge 8 ]; then ok "checked $launchers Godot-launching scripts"
+else fail "found only $launchers Godot-launching scripts; the scan pattern is stale"; fi
+
+if [ "$FAILURES" -ne 0 ]; then
+  echo "$FAILURES failure(s)"
+  exit 1
+fi
