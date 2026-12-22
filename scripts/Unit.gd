@@ -2019,8 +2019,8 @@ var _going_round_friends: bool = false
 var _kept_way: Dictionary = {}
 # The files that have fallen back behind the middle ones to pass a gap (FilesFallBack): the fronts the
 # block had before each fall-back, the widest first; the frontage_override it had before the first; for
-# each man, at which fall-back his file fell back, 0 for a man whose file never did (index-aligned with
-# the bodies, empty with none fallen back); and while they come up again, the front they come up from,
+# each man, at which fall-backs his file fell back, one bit for each (1 the first), 0 for a man whose
+# file never did (index-aligned with the bodies, empty with none fallen back); and while they come up again, the front they come up from,
 # else 0.
 var _fronts_before: PackedInt32Array = PackedInt32Array()
 var _override_before: int = 0

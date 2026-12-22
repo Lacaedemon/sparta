@@ -49,7 +49,7 @@ static func fall_back(unit: Unit) -> void:
 		file_of[i] = f - left if stays else (f if f < left else f - (files - on))
 		if not stays:
 			rank_of[i] += depth[file_of[i] + left]
-			marks[i] = unit._fronts_before.size() + 1
+			marks[i] |= 1 << unit._fronts_before.size()   # a man may fall back more than once
 	var fronts := unit._fronts_before.duplicate()
 	fronts.append(files)
 	FallBackLanes.take(unit, file_of, rank_of, on, marks, fronts)
@@ -64,10 +64,11 @@ static func come_up(unit: Unit) -> void:
 	var left: int = (files - on) / 2
 	var file_of := unit._sim_soldier_file.duplicate()
 	var rank_of: PackedInt32Array = unit.soldier_ranks(unit.soldiers)
-	var ahead: PackedInt32Array = FallBackLanes.ahead(unit, fronts.size())
+	var last: int = 1 << (fronts.size() - 1)   # the mark of those who fell back last
+	var ahead: PackedInt32Array = FallBackLanes.ahead(unit, last)
 	for i in range(file_of.size()):
 		var f: int = file_of[i]
-		if unit._fell_back[i] < fronts.size():
+		if not unit._fell_back[i] & last:
 			file_of[i] = f + left
 			continue
 		rank_of[i] -= ahead[f]

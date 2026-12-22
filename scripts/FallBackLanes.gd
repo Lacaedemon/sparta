@@ -8,12 +8,13 @@ extends RefCounted
 ## reading.
 
 
-## How many men of each file of `unit` are not of those who fell back at `level`: the men ahead of them.
-static func ahead(unit: Unit, level: int) -> PackedInt32Array:
+## How many men of each file of `unit` have none of `marks` (Unit._fell_back): the men ahead of those who
+## have.
+static func ahead(unit: Unit, marks: int) -> PackedInt32Array:
 	var out := PackedInt32Array()
 	out.resize(unit._file_assignment_files)
 	for i in range(unit._fell_back.size()):
-		if unit._fell_back[i] < level:
+		if not unit._fell_back[i] & marks:
 			out[unit._sim_soldier_file[i]] += 1
 	return out
 
@@ -34,24 +35,26 @@ static func places(unit: Unit, slots: PackedVector2Array) -> PackedVector2Array:
 	if men.is_empty():
 		return slots
 	var up: bool = unit._coming_up_from > 0
-	var level: int = unit._fronts_before.size() + (1 if up else 0)
+	var mark: int = 1 << (unit._fronts_before.size() - (0 if up else 1))   # of those on their way
 	var files: int = unit._file_assignment_files if up else unit._fronts_before[-1]
 	var on: int = unit._coming_up_from if up else unit._file_assignment_files
 	var left: int = (files - on) / 2
-	var front: PackedInt32Array = ahead(unit, level)
+	var front: PackedInt32Array = ahead(unit, mark)
 	var ranks: PackedInt32Array = unit.soldier_ranks(n)
 	var body: float = 2.0 * unit.soldier_body_radius()
-	var clear: float = unit.file_pitch_wu() - SoldierBodies.standoff_min_sep(unit)   # no shouldering past
+	# He may go up nearer than a file's space to the men he passes, by half of what is not their bodies.
+	var clear: float = 0.5 * maxf(0.0, unit.file_pitch_wu() - body)
 	var out := slots.duplicate()
 	for i in range(n):
-		if unit._fell_back[i] != level:
+		if not unit._fell_back[i] & mark:
 			continue
 		var f: int = unit._sim_soldier_file[i]
 		if up:
 			var inside: float = (men[i].x - slots[i].x) * (1.0 if f < left else -1.0)
 			if inside > clear:
 				var behind: int = f + left if f < left else f - (files - on) + left
-				out[i].y += front[behind] * unit.rank_pitch_wu()
+				# half a rank more, so that he does not run onto the last man as the block halts
+				out[i].y += (front[behind] + 0.5) * unit.rank_pitch_wu()
 		elif men[i].y < slots[i].y - (ranks[i] - front[f] + 1) * unit.rank_pitch_wu() + body:
 			out[i].x += (-left if f < left else files - on - left) * unit.file_pitch_wu()
 	return out
@@ -61,8 +64,8 @@ static func places(unit: Unit, slots: PackedVector2Array) -> PackedVector2Array:
 ## stand on their places as they did: only the others have a walk.
 static func take(unit: Unit, file_of: PackedInt32Array, rank_of: PackedInt32Array, files: int,
 		marks: PackedByteArray, fronts: PackedInt32Array) -> void:
-	var level: int = maxi(fronts.size(), unit._fronts_before.size())
-	var guide: int = range(marks.size()).filter(func(i: int) -> bool: return marks[i] < level)[0]
+	var mark: int = 1 << (maxi(fronts.size(), unit._fronts_before.size()) - 1)   # of those who walk
+	var guide: int = range(marks.size()).filter(func(i: int) -> bool: return not marks[i] & mark)[0]
 	var stood: Vector2 = unit.soldier_world_slots(unit.soldiers, false)[guide]
 	var old_files: int = unit._file_assignment_files
 	unit.install_file_assignment(file_of, rank_of, files, files)   # no reshape on the run: a drill
@@ -84,6 +87,6 @@ static func off_centre(unit: Unit) -> Vector2:
 	var fronts: PackedInt32Array = unit._fronts_before + PackedInt32Array([unit._file_assignment_files])
 	for i in range(1, fronts.size()):
 		aside += (fronts[i - 1] - fronts[i]) * 0.5 - (fronts[i - 1] - fronts[i]) / 2
-	var deeper: int = Array(unit.soldier_ranks(unit.soldiers)).max() + 1 - Array(ahead(unit, 1)).max()
+	var deeper: int = Array(unit.soldier_ranks(unit.soldiers)).max() + 1 - Array(ahead(unit, 0xff)).max()
 	return Vector2(-aside * unit.file_pitch_wu(), deeper * 0.5 * unit.rank_pitch_wu()).rotated(
 			unit.soldier_block_world_angle())

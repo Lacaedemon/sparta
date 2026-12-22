@@ -38,8 +38,7 @@ static func tend_standing(unit: Unit) -> void:
 ## The files that came up stand on their places: they are the block's files again like any others.
 static func done(unit: Unit) -> void:
 	for i in range(unit._fell_back.size()):
-		if unit._fell_back[i] > unit._fronts_before.size():
-			unit._fell_back[i] = 0
+		unit._fell_back[i] &= (1 << unit._fronts_before.size()) - 1
 	unit._coming_up_from = 0
 	if unit._fronts_before.is_empty():
 		unit._fell_back = PackedByteArray()
