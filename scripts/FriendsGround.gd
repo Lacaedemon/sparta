@@ -61,10 +61,11 @@ static func _around(points: PackedVector2Array) -> Rect2:
 ## alone, led round no friend, as before any block went round friends (UnitRelief, UnitReinforce). He
 ## reads only his own order, and others only by their ground: a host on the march goes round a reserve
 ## that stands, halted or told to come up but not yet stepped off. No source tells of this: it is the
-## sim's own reading.
-static func standing(unit: Unit) -> Array[Unit]:
+## sim's own reading. `whatever_order` counts them all the same, for the room beside him.
+static func standing(unit: Unit, whatever_order: bool = false) -> Array[Unit]:
 	var out: Array[Unit] = []
-	if not unit.is_inside_tree() or unit.tier == FormationTier.FAR or sent_to_a_friend(unit):
+	if not unit.is_inside_tree() or unit.tier == FormationTier.FAR \
+			or not whatever_order and sent_to_a_friend(unit):
 		return out
 	for node in unit.get_tree().get_nodes_in_group("units"):
 		var f: Unit = node as Unit

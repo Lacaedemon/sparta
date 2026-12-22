@@ -61,11 +61,15 @@ static func places(unit: Unit, slots: PackedVector2Array) -> PackedVector2Array:
 
 
 ## Give the men the files and ranks they go to, and lay the grid so that the men whose files stay
-## stand on their places as they did: only the others have a walk.
+## stand on their places as they did: only the others have a walk. False, and the drill is over, where none
+## of the men whose files stay is left.
 static func take(unit: Unit, file_of: PackedInt32Array, rank_of: PackedInt32Array, files: int,
-		marks: PackedByteArray, fronts: PackedInt32Array) -> void:
+		marks: PackedByteArray, fronts: PackedInt32Array) -> bool:
 	var mark: int = 1 << (maxi(fronts.size(), unit._fronts_before.size()) - 1)   # of those who walk
-	var guide: int = range(marks.size()).filter(func(i: int) -> bool: return not marks[i] & mark)[0]
+	var guide: int = range(marks.size()).find_custom(func(i: int) -> bool: return not marks[i] & mark)
+	if guide < 0:
+		FilesFallBack.forget(unit)
+		return false
 	var stood: Vector2 = unit.soldier_world_slots(unit.soldiers, false)[guide]
 	var old_files: int = unit._file_assignment_files
 	unit.install_file_assignment(file_of, rank_of, files, files)   # no reshape on the run: a drill
@@ -76,6 +80,7 @@ static func take(unit: Unit, file_of: PackedInt32Array, rank_of: PackedInt32Arra
 	unit._arm_standoff_settle_window(unit._reshape_timeout(old_files))
 	unit.send_to_new_places(unit._reshape_timeout(old_files))
 	unit.note_front_depth()
+	return true
 
 
 ## How far the centre of `unit`, with its files fallen back, lies from where it will once they have come up:
@@ -83,10 +88,10 @@ static func take(unit: Unit, file_of: PackedInt32Array, rank_of: PackedInt32Arra
 static func off_centre(unit: Unit) -> Vector2:
 	if unit._fronts_before.is_empty():
 		return Vector2.ZERO
-	var aside: float = 0.0
+	var off: float = 0.0
 	var fronts: PackedInt32Array = unit._fronts_before + PackedInt32Array([unit._file_assignment_files])
 	for i in range(1, fronts.size()):
-		aside += (fronts[i - 1] - fronts[i]) * 0.5 - (fronts[i - 1] - fronts[i]) / 2
+		off += FilesFallBack.aside(fronts[i - 1], fronts[i])
 	var deeper: int = Array(unit.soldier_ranks(unit.soldiers)).max() + 1 - Array(ahead(unit, 0xff)).max()
-	return Vector2(-aside * unit.file_pitch_wu(), deeper * 0.5 * unit.rank_pitch_wu()).rotated(
+	return Vector2(-off * unit.file_pitch_wu(), deeper * 0.5 * unit.rank_pitch_wu()).rotated(
 			unit.soldier_block_world_angle())

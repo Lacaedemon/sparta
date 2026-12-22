@@ -241,7 +241,9 @@ verified before the next phase builds on it.
      so no man who stays is given a new place.
      Each man who falls back stays in his lane till the last man of the file he goes behind has passed him,
      and each who comes up steps out behind the standing men and then goes up beside them (`FallBackLanes`).
+     The block waits short of the gap until they are in their places (`GapPassage.pace`).
      The files come up once no friend or rock lies on the ground beside the block from its front rank to its last.
+     It drops to a walk for that, so that they close up on men who walk.
      A block whose mark lies on friends' ground does not do the drill, since it halts by them with no room to come up.
      The drill follows Xenophon, *Anabasis* 3.4.19 to 3.4.23, who tells of companies that fell back behind the wings as they closed in
      and filled the space again when they drew apart.

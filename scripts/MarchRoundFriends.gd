@@ -21,6 +21,7 @@ static func way(unit: Unit, to: Vector2, keeps: bool = false) -> PackedVector2Ar
 	if friends.is_empty():
 		if keeps:
 			unit._kept_way = {}   # nothing to keep to: one who halts again is looked at afresh
+			GapPassage.tend_clear(unit, to)
 		return PackedVector2Array([to, Vector2.INF])
 	var files: int = unit._kept_way.get("files", 0) if keeps else 0   # the front he goes on
 	var laid: Array = WaysPast.lay(unit, friends, files)

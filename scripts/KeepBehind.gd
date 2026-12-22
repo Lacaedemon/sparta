@@ -28,7 +28,8 @@ static func pace(unit: Unit, to: Vector2, extents: Vector2, pace_wanted: float) 
 
 ## How far `unit`'s front rank, marching along the unit vector `dir`, can go before it stands a rank's
 ## distance behind the men of `f`, who are ahead of it: negative where it is nearer already, INF where
-## none of them is on the ground its front will cover, or where they are level with it or behind.
+## none of them is on the ground its front will cover, or where they are level with it or behind, the last
+## of them no further on than its own middle.
 static func room_behind(unit: Unit, f: Unit, dir: Vector2, extents: Vector2) -> float:
 	var files: Vector2 = Vector2.from_angle(unit.soldier_block_world_angle())
 	var side: float = extents.x * absf(files.cross(dir)) + extents.y * absf(files.dot(dir))
@@ -48,4 +49,6 @@ static func room_behind(unit: Unit, f: Unit, dir: Vector2, extents: Vector2) -> 
 	for part in Geometry2D.intersect_polygons(theirs, lane):
 		for p in part:
 			nearest = minf(nearest, p.x)
+	if nearest <= 0.0:
+		return INF   # their ranks are among his already: he cannot stay out of them, only march on
 	return nearest - front - unit.rank_pitch_wu() + f.soldier_body_radius()   # the box is their bodies'

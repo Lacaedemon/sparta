@@ -15,6 +15,12 @@ static func middle(files: int) -> int:
 	return (files + 1) / 2
 
 
+## How many files the middle of a front of `wide` lies right of that of the `on` files that stay: half a file
+## where one more fell back on that flank.
+static func aside(wide: int, on: int) -> float:
+	return (wide - on) * 0.5 - (wide - on) / 2
+
+
 ## Whether `unit` can do it: drilled foot in line that keeps its files, square to the way it faces, not
 ## fighting and at no other drill.
 static func can(unit: Unit) -> bool:
@@ -74,15 +80,17 @@ static func come_up(unit: Unit) -> void:
 		rank_of[i] -= ahead[f]
 		file_of[i] = f if f < left else f + files - on
 	fronts.resize(fronts.size() - 1)
-	FallBackLanes.take(unit, file_of, rank_of, files, unit._fell_back, fronts)
+	if not FallBackLanes.take(unit, file_of, rank_of, files, unit._fell_back, fronts):
+		return
 	unit._coming_up_from = on
-	if not unit.has_move_target:
+	if not unit.has_move_target and unit.march_ended_at.is_finite():
 		unit.march_ended_at = unit.position   # the same march's end, read off the wider front
 	if fronts.is_empty():
 		unit.frontage_override = unit._override_before
 
 
-## Another order for its front, or another deal of its files, overtakes it: they stay as they are dealt.
+## Another order for its front, another deal of its files or a turn about overtakes it: they stay as they
+## are dealt.
 static func forget(unit: Unit) -> void:
 	if not unit._fronts_before.is_empty():
 		unit.frontage_override = unit._override_before

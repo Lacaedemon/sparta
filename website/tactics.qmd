@@ -3198,6 +3198,7 @@ It keeps room on either side for its own width, and more where it turns.
 The shortest way can still be a long march, as round a whole line of battle.
 
 Where friends, or friends and a hill, leave a gap narrower than the unit's front, its outer files fall back behind the middle ones.
+It waits short of the gap until they are in their places.
 The unit marches through the gap on half its front, or on a quarter of it where the gap is narrower still, and never on fewer than two files.
 Once it is through and there is room beside it, the outer files step out and come up into line again.
 It marches at a walk while its files change places, whatever pace you ordered.

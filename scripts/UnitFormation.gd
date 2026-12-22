@@ -72,6 +72,12 @@ static func cavalry_files(n: int) -> int:
 	return square_files(n)
 
 
+## The frontage `u` goes back to once the files that have fallen back to pass a gap come up again
+## (FilesFallBack), and its frontage where none have: what an order to widen or narrow it is read against.
+static func own_frontage(u: Unit) -> int:
+	return frontage(u) if u._fronts_before.is_empty() else u._fronts_before[0]
+
+
 ## The regiment's stable file count (frontage).
 ##
 ## Under declared subunit size (`FILE_GROUP` with `subunit_size > 0`), a unit fields

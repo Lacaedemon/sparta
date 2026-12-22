@@ -3552,8 +3552,8 @@ func _think(delta: float) -> void:
 	_refresh_enemy_contact()
 
 	_update_current_order()
-	if not has_move_target and state == State.IDLE:
-		GapPassage.tend_standing(self)
+	if not has_move_target:
+		GapPassage.tend_clear(self)
 	# A cycle charge's pull-back is from the men of the foe struck: with him dead or gone it is
 	# over, on every tick, before any hold below can keep it for a foe met later. A pull-back with
 	# no foe taken yet (-1, as an older snapshot leaves it) is left for the loop to adopt its foe.
@@ -9938,7 +9938,7 @@ func _arm_combo_step(step: Order) -> bool:
 func _apply_file_double_step(step: Order) -> void:
 	var files: int = step.frontage
 	if step.dir != 0:
-		var current: int = UnitFormation.frontage(self)
+		var current: int = UnitFormation.own_frontage(self)
 		if _holds_quarter_fold():
 			current = UnitFormation.transposed_files(soldiers, current)
 			# The held files now run along the depth: the next deal reads them afresh from
@@ -10424,6 +10424,8 @@ func reform_ranks(hold_ground: bool = false, bodies_on_old_slots: bool = false) 
 	if absf(angle) < 0.01:
 		_drill_turn_fold = 0.0
 		return false
+	if absf(angle) > PI * 0.25:
+		FilesFallBack.forget(self)   # turned about, or to a flank, no file knows the place it left
 	var files: int = maxi(1, formation_files(soldiers))
 	var is_quarter_fold: bool = absf(absf(angle) - PI * 0.5) < 0.01
 	var is_half_fold: bool = absf(absf(angle) - PI) < 0.01

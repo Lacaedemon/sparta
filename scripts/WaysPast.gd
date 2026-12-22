@@ -31,3 +31,14 @@ static func ways(unit: Unit, extents: Vector2, narrower: bool = false) -> RouteR
 		return RouteRoundBoxes.new(wheel, wheel, unit.field_bounds, unit.terrain_clearance.bind(extents))
 	var front: float = Unit._swept_width(extents, PI * 0.5 + unit._formation_angle) + unit.soldier_body_radius()
 	return RouteRoundBoxes.new(front if narrower or unit.lag_reading_cannot_feed_back() else wheel, wheel, unit.field_bounds)
+
+
+## The ground `unit` has to keep off: the friends' who stand, whatever its order says of them, and the rock.
+static func ground_about(unit: Unit) -> Array[KeepOffBox]:
+	var out: Array[KeepOffBox] = []
+	for f in FriendsGround.standing(unit, true):
+		out.append(KeepOffBox.new(f._ground_box, f._grid_angle_at_step))
+	if PathField.active != null:
+		for rect in PathField.active.block_rects():
+			out.append(KeepOffBox.new(rect, 0.0))
+	return out
