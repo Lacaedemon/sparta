@@ -2024,6 +2024,8 @@ var _ground_box: Rect2 = Rect2()
 # The same ground of a block on the march, for the guide of one coming up behind it (KeepBehind): no
 # area while it stands, or with no friend near enough to come up on it.
 var _march_box: Rect2 = Rect2()
+# The uid of the friend its guide held back behind the last tick it marched (KeepBehind), or -1.
+var _held_up_by: int = -1
 # Per man, whether an enemy body lies within the two bodies' radii of his this tick, index-aligned
 # with the bodies: cleared by SoldierTouch.mark before the bodies step, each read off _touch_look
 # when SoldierPress first asks for it (SoldierTouch.touching keeps it here: UNREAD, TOUCHING or
@@ -14249,6 +14251,7 @@ func to_snapshot_dict() -> Dictionary:
 		"kept_way": _kept_way,
 		"ground_box": _ground_box,
 		"march_box": _march_box,
+		"held_up_by": _held_up_by,
 		"body_follow_vel": _body_follow_vel, "cycle_recharging": _cycle_recharging,
 		"cycle_back": _cycle_back, "cycle_foe_uid": _cycle_foe_uid,
 		"cycle_charge_runway": cycle_charge_runway,
@@ -14569,6 +14572,7 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	_grid_angle_at_step = float(d.get("grid_angle_at_step", 0.0))
 	_ground_box = d.get("ground_box", Rect2())
 	_march_box = d.get("march_box", Rect2())
+	_held_up_by = int(d.get("held_up_by", -1))
 	_cycle_recharging = bool(d["cycle_recharging"])
 	_cycle_back = d.get("cycle_back", Vector2.ZERO)
 	_cycle_foe_uid = int(d.get("cycle_foe_uid", _cycle_foe_uid))

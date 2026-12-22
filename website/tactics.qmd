@@ -3199,7 +3199,8 @@ The shortest way can still be a long march, as round a whole line of battle.
 A unit sent from the side into a gap in a line goes to the ground behind the gap, turns there and marches straight in.
 In a gap with only a man's width to spare, a few men can be left out of place.
 Its leader goes by what he sees of the friends' men.
-A friendly unit on the march is not gone round, since it is clearing the ground, but one that has been told to march and has yet to step off is.
+A friendly unit on the march, or about to march off, is not gone round, since it is clearing the ground.
+So several units ordered off together set off together, and none goes round its neighbours or stops for them.
 Nor is one whose ranks the marching unit is already in the midst of, as skirmishers can be: it can only go out through them.
 
 Where no way past is open, a unit halts where it comes up on the friends in its way, and its order ends there.

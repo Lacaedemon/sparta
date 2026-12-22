@@ -206,11 +206,16 @@ verified before the next phase builds on it.
      With no way open he looks each tick, since one may open as he moves.
      With no friend standing he keeps no way, so one who halts again is looked at afresh.
      A friend stands unless it went on faster than a man at rest in the last tick (`Unit._approach_velocity`, `SoldierBodies.REST_SPEED`):
-     that is the pace its guide is set to walk, not where its men get, so friends told to march off stand until they step off,
-     and one held by rock or other blocks with its order in hand reads as on the march.
+     that is the pace its guide is set to walk, not where its men get,
+     so one held by rock or other blocks with its order in hand reads as on the march.
      That bound is the sim's own reading.
-     The guide's travel reads nothing while a block wheels, is pressed in contact,
-     routs or strikes, so such a block reads as standing.
+     Nor does a friend stand who is about to march off (`MarchingOff.about_to`):
+     one that hears its order still, turns or forms for it, or whose guide has his way open and has yet to gain speed.
+     Blocks ordered off together each turn and step off in their own time, and every one hears the signal,
+     so the first to look does not end its march for the rest.
+     Two that hold back for each other (`KeepBehind`) do stand, so neither waits for good.
+     The guide's travel reads nothing while a block is pressed in contact, routs, strikes or wheels where it stands,
+     so such a block reads as standing.
      A block sent to relieve, reinforce or support a friend is not led round any friend, as before this rule:
      its guide reads only his own order (`FriendsGround._sent_to_a_friend`).
      Leading such a block round no friend is the sim's own reading.
