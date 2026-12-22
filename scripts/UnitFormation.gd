@@ -768,16 +768,21 @@ static func depth_reflection_walkers(held: PackedInt32Array, files: int) -> Pack
 ## far out as he stands, so men who come clear as far out go down it one behind another.
 ##
 ## Where he is sent next comes from where he stands. Ranks and files stand shoulder to shoulder, so
-## a man inside the flank has no room to cut the corner: he walks level along his rank. Where his
-## lane lies further out than the point a pitch outside the outermost file, he turns down the side
-## at that point, where he is clear of the file. Where it does not, he turns once he is outside the
-## outermost file and goes down toward the foot of his lane, edging out to it as he goes, or
-## straight down if he already stands in it (the sim's own reading). Once level with his place he
-## walks in along that rank. Each leg sends him on past the point he turns at, never to it, so a
-## body that brakes to a stop a hair short of where it is sent still turns. The outermost file is
-## read off `slots`, so a block that holds one flank fixed is measured where it stands. `slots` are
-## laid out before the block's left-right mirror is put on them; pass `mirrored` while one is
-## armed, so his side is read in the same frame.
+## a man inside the flank has no room to cut the corner: he walks level along his rank until he is
+## as far out as the point he turns at, which is his lane, or the point a pitch outside the
+## outermost file where that comes first (the sim's own reading). From there he goes straight down
+## the side in the column he stands in, and once level with his place he walks in along that rank.
+## Along his rank he is sent to his lane, or a pitch past the point he turns at where his lane lies
+## nearer than that. That pitch is the formation's own file pitch, not a tuned margin: it keeps
+## where he is sent past where he turns, so a body that brakes to a stop short of where it is sent,
+## or a place stored a float32 rounding off, still turns. Going down he stays outside every rank's
+## outermost man, by at least `clearance` pitches where he turns at his lane and a pitch where he
+## turns at the clear point. A clearance under a body's width lets a centre man's lane run within a
+## body's width of that file's men (at the tightest spacing a body is a pitch wide); the tunable
+## allows it. The outermost file is read off `slots`, so a block that holds one flank fixed is
+## measured where it stands, and his lane stays at least `clearance` pitches outside it on either
+## flank. `slots` are laid out before the block's left-right mirror is put on them; pass
+## `mirrored` while one is armed, so his side is read in the same frame.
 static func apply_traverse_flank_arcs(slots: PackedVector2Array, world_positions: PackedVector2Array,
 		unit_pos: Vector2, unit_ang: float, perm: PackedInt32Array, files: int, spacing: float,
 		walkers: PackedByteArray, clearance: float = TRAVERSE_ARC_CLEARANCE,
@@ -810,18 +815,14 @@ static func apply_traverse_flank_arcs(slots: PackedVector2Array, world_positions
 			if WalkersGoIn.is_round(here, slots[i], spacing):
 				continue   # level with his place: in along his rank
 			var lane: float = slots[i].x + side * (float(files - 1) * 0.5 + clearance) * spacing
-			# Distances out from the block's centre line on his own flank.
+			# Distances out from the block's centre line on his own flank: where he turns down,
+			# his lane or the point a pitch outside the outermost file, whichever comes first.
 			var edge: float = outer_left if side < 0.0 else outer_right
-			var clear: float = edge + spacing
-			var out_x: float = here.x * side
-			if out_x >= minf(clear, lane * side):
-				out[i] = Vector2(here.x, slots[i].y)   # clear, or in his lane: straight down
-			elif lane * side > clear:
-				out[i] = Vector2(lane, here.y)   # along his rank toward his lane; turns when clear
-			elif out_x < edge:
-				out[i] = Vector2(side * clear, here.y)   # along his rank; turns outside the file
-			else:
-				out[i] = Vector2(lane, slots[i].y)   # down toward his lane's foot, edging out
+			var turn: float = minf(edge + spacing, lane * side)
+			if here.x * side >= turn:
+				out[i] = Vector2(here.x, slots[i].y)   # straight down his own column
+			else:   # along his rank, toward a point at least a pitch past where he turns
+				out[i] = Vector2(side * maxf(lane * side, turn + spacing), here.y)
 	return out
 
 

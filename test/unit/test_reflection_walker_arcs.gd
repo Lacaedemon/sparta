@@ -439,6 +439,110 @@ func test_a_braking_walker_comes_round_at_a_clearance_under_a_pitch() -> void:
 		assert_eq(got, [3, 57], "clearance %s: both reach their places" % clearance)
 
 
+## Steps the men in `who` from the far end of the block in their own files, as
+## test_a_braking_walker_comes_round_at_a_clearance_under_a_pitch does: half the way to where the
+## arcs send them each tick, at most a wu, and not at all once within SoldierBodies.ARRIVE_EPS of
+## it. Every other man stands on his place. Returns each walker's path, in the block's frame.
+func _walk_braked(slots: PackedVector2Array, files: int, pitch: float, who: Array,
+		clearance: float) -> Dictionary:
+	var n: int = slots.size()
+	var walkers := PackedByteArray()
+	walkers.resize(n)
+	var pos := PackedVector2Array(slots)
+	var paths := {}
+	for w in who:
+		walkers[w] = 1
+		pos[w] = Vector2(slots[w].x, -slots[w].y)
+		paths[w] = PackedVector2Array([pos[w]])
+	var home := {}
+	for _t in range(3000):
+		var out: PackedVector2Array = UnitFormation.apply_traverse_flank_arcs(slots, pos,
+				Vector2.ZERO, 0.0, UnitFormation.identity_assignment(n), files, pitch, walkers,
+				clearance)
+		for w in who:
+			var to_go: Vector2 = out[w] - pos[w]
+			if to_go.length() > SoldierBodies.ARRIVE_EPS:
+				pos[w] += (to_go * 0.5).limit_length(1.0)
+			paths[w].append(pos[w])
+			if pos[w].distance_to(slots[w]) <= SoldierBodies.ARRIVE_EPS:
+				home[w] = true
+		if home.size() == who.size():
+			break
+	return {"paths": paths, "home": home}
+
+
+## Where each walker in `walk` stood within a body's width of a man standing in a flank's outermost
+## file, in any rank but the two he walks along (the far rank he sets out from and his own).
+## Entries read "man@tick".
+func _brushes(slots: PackedVector2Array, walk: Dictionary) -> Array:
+	var width: float = 2.0 * Unit.MARK_RADIUS
+	var outer_left: float = -INF
+	var outer_right: float = -INF
+	for s in slots:
+		outer_left = maxf(outer_left, -s.x)
+		outer_right = maxf(outer_right, s.x)
+	var out: Array = []
+	for w in walk["paths"]:
+		var path: PackedVector2Array = walk["paths"][w]
+		for s in slots:
+			if s.x != -outer_left and s.x != outer_right:
+				continue
+			if s.y == slots[w].y or s.y == -slots[w].y:
+				continue
+			for t in range(path.size()):
+				if path[t].distance_to(s) < width:
+					out.push_back("%d@%d" % [w, t])
+					break
+	return out
+
+
+## Spacing 9.3 is not a float32 value, so man 3's place, half a pitch left of the centre line, is
+## stored a hair further out than that. At half a pitch of clearance his lane then lies under a
+## millionth of a wu past the point a pitch outside the outermost file, and a body that brakes
+## within SoldierBodies.ARRIVE_EPS of where it is sent must still come round.
+func test_a_braking_walker_comes_round_when_his_lane_lies_a_hair_past_the_turn() -> void:
+	var files: int = 8
+	var pitch: float = 9.3
+	var slots: PackedVector2Array = UnitFormation.block_slots(59, files, pitch)
+	var lane: float = slots[3].x - (float(files - 1) * 0.5 + 0.5) * pitch
+	var outer_left: float = -INF
+	for s in slots:
+		outer_left = maxf(outer_left, -s.x)
+	assert_gt(-lane, outer_left + pitch, "setup: his lane lies past the point he is clear")
+	assert_lt(-lane, outer_left + pitch + SoldierBodies.ARRIVE_EPS, "setup: by under a brake")
+	var walk: Dictionary = _walk_braked(slots, files, pitch, [3], 0.5)
+	assert_eq(walk["home"].keys(), [3], "he reaches his place")
+
+
+## At half a pitch of clearance, on a NORMAL pitch of two bodies' widths, men near their rank's
+## centre have their lanes inside the point a pitch outside the outermost file. Going down the
+## side, neither the rear rank of three's centre man (57) nor a centre man of the front rank (3)
+## comes within a body's width of a man standing in the outermost file.
+func test_a_walker_goes_down_outside_the_outermost_file() -> void:
+	var files: int = 8
+	var pitch: float = 4.0 * Unit.MARK_RADIUS
+	var slots: PackedVector2Array = UnitFormation.block_slots(59, files, pitch)
+	var walk: Dictionary = _walk_braked(slots, files, pitch, [57, 3], 0.5)
+	var got: Array = walk["home"].keys()
+	got.sort()
+	assert_eq(got, [3, 57], "both reach their places")
+	assert_eq(_brushes(slots, walk), [], "neither brushes the outermost file going down")
+
+
+## In a block two files wide every man stands in an outermost file. At half a pitch of clearance
+## the front rank's walkers still step out of their files before they go down the side, and come
+## round.
+func test_a_two_file_walker_steps_out_of_his_file() -> void:
+	var files: int = 2
+	var pitch: float = 4.0 * Unit.MARK_RADIUS
+	var slots: PackedVector2Array = UnitFormation.block_slots(8, files, pitch)
+	var walk: Dictionary = _walk_braked(slots, files, pitch, [0, 1], 0.5)
+	var got: Array = walk["home"].keys()
+	got.sort()
+	assert_eq(got, [0, 1], "both reach their places")
+	assert_eq(_brushes(slots, walk), [], "neither brushes his file's men going down")
+
+
 ## A block that holds one flank fixed stands off its centre: here 24 men on 8 files shifted two
 ## pitches right, so its right flank's outermost file stands 5.5 pitches right of the centre line
 ## and its left flank's 1.5 pitches left. A man is clear of the outermost file a pitch outside it,
