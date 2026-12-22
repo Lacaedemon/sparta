@@ -167,9 +167,10 @@ static func demote(u: Unit) -> void:
 	# And whom each man felt against him on the last tick (PushBackFelt): the men promote() builds
 	# have felt nobody, and the change of places reads it whatever stands where.
 	u._sim_felt = []
-	# And the rest of each man's last tick: where he stood and how he was going as his step began
-	# (read by the block on the next tick, MarchHeld, UnitReinforce), and the press, compression,
-	# dressing and way to his place contact left him. The men promote() builds have had no tick.
+	# And the rest of each man's last tick: where he stood as his step began (read by the block on
+	# the next tick, MarchHeld, UnitReinforce) and how he was going then (read by the push-back),
+	# the press and compression contact left him, and whom he dressed on and his way to his place
+	# as he stepped. The men promote() builds have had no tick.
 	u._pos_at_step = PackedVector2Array()
 	u._vel_at_step = PackedVector2Array()
 	u._sim_pressed = PackedVector2Array()
