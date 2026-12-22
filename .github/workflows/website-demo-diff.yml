@@ -310,6 +310,7 @@ jobs:
     permissions:
       contents: read
       pull-requests: write  # post/update the diff summary comment
+      actions: read  # list this workflow's runs in the timeout step
     # Never blocks a merge — this check is informational only (see file header).
     continue-on-error: true
     # The dumps are done by now; what is left is the compare and the dense re-dump of
