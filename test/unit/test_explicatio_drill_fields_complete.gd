@@ -5,9 +5,10 @@ extends GutTest
 ## way fails here rather than leaving a dump with a drill moved on.
 ##
 ## The read is made on a new unit restored from the drilling unit's snapshot, as a replay
-## restores one, so every variable the snapshot does not carry starts at its default and a cache
-## the live ticks had already settled shows as a change. What stays unseen: a variable the read
-## leaves at its default, one the read writes with the value it already held, an object held in a
+## restores one, so every variable the snapshot does not carry starts where a new unit's _ready
+## leaves it and a cache the live ticks had already settled shows as a change. What stays unseen:
+## a variable the read leaves where _ready left it, one the read writes with the value it already
+## held, an object held in a
 ## variable and changed in place (objects are compared by reference), and any state that is not
 ## a script variable of the unit itself (a static, another object's field).
 ## The read paths staged: the explicatio with its files first and men waiting, its guide taken up
@@ -143,12 +144,16 @@ func _read_and_check(u: Unit, when: String) -> Array:
 	return changed
 
 
-## Kill every man of the file `u` has for its guide; the file's number.
+## Kill every man of the file `u` has for its guide, one at a time and no more times than it has
+## men; the file's number.
 func _fell_the_guides_file(u: Unit) -> int:
 	var dead_file: int = u._explicatio_stand_file
-	while u._sim_soldier_file.has(dead_file):
+	for _i in range(u.soldiers):
+		if not u._sim_soldier_file.has(dead_file):
+			break
 		u._sim_soldier_hp[u._sim_soldier_file.find(dead_file)] = 0.0
 		SoldierMelee.reap(u, null)
+	assert_false(u._sim_soldier_file.has(dead_file), "the guide's file has no man left")
 	return dead_file
 
 
