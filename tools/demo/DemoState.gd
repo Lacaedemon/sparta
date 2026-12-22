@@ -537,9 +537,10 @@ static func queue_tail(u: Node) -> Array:
 ## (Unit.soldier_world_slots) at the same tick -- the ordered shape the bodies chase --
 ## dumped from the sim's own slot math so an offline analyzer comparing ordered vs actual
 ## geometry (DemoDefects) never re-derives it and can't drift from the game. The slots read the
-## drill plan of the unit and of its relief partner, which writes their drill fields:
-## build_snapshot puts them back, and any other caller must take and put them back itself, for
-## the unit and its partner both (Unit.explicatio_drill_fields).
+## unit's drill plan, and its relief partner's too while the partner opens a corridor through the
+## files, which writes their drill fields: build_snapshot puts them back, and any other caller
+## must take and put them back itself, for the unit and its partner both
+## (Unit.explicatio_drill_fields).
 static func soldier_arrays(u: Node) -> Dictionary:
 	var positions: Array = []
 	for p in u._sim_soldier_pos:
@@ -614,9 +615,11 @@ static func relations(u: Node) -> Dictionary:
 ## dumped alongside the arrays so analysis reads the sim's own tuning instead of
 ## hardcoding a copy that would silently drift when the game retunes (the same
 ## no-duplicated-ownership rule the units convention states for source files).
-## Its slot grid (slot_grid_footprint) reads the drill plan of the unit and of its relief partner,
-## which writes their drill fields: build_snapshot puts them back, and any other caller must take
-## and put them back itself, for the unit and its partner both (Unit.explicatio_drill_fields).
+## Its slot grid (slot_grid_footprint) takes no traverse arcs, so it reads no drill plan itself,
+## but while a relief partner opens a corridor through the files it reads the extent of the unit
+## and of its partner, which reads their drill plans and writes their drill fields. build_snapshot
+## puts them back; any other caller must take and put them back itself, for the unit and its
+## partner both (Unit.explicatio_drill_fields).
 static func motion_ref(u: Node) -> Dictionary:
 	return {
 		# The tighter of the two grid pitches: nnd/misslot thresholds derived from it
