@@ -80,14 +80,21 @@ func _stage_reverse(march: int) -> Unit:
 	return u
 
 
-## A new unit restored from `u`'s snapshot, the plan unread on this frame. It is no part of the
-## battle, so the battle's tick never reads it.
+## A new unit restored from `u`'s snapshot, the plan unread on this frame. Entering the tree
+## joins it to the "units" group the battle's tick steps and starts its own processing, so it is
+## taken out of the group and stopped, and made no part of any battle: nothing reads or steps it
+## but the test.
 func _restored(u: Unit) -> Unit:
 	if _holder == null:
 		_holder = Node.new()
 		add_child(_holder)
 	var v: Unit = Unit.new()
 	_holder.add_child(v)
+	v.remove_from_group("units")
+	v.set_physics_process(false)
+	v.set_process(false)
+	v._owning_battle = null
+	assert_false(v.is_in_group("units"), "precondition: the battle's tick does not step it")
 	v.apply_snapshot_dict(u.to_snapshot_dict())
 	assert_eq(v._explicatio_follow_frame, -1, "precondition: the restore left the plan unread")
 	assert_eq(v.soldiers, u.soldiers, "precondition: the men restored")
