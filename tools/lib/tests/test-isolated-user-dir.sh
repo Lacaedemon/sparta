@@ -152,6 +152,17 @@ if [ -d "$decoy" ]; then ok "a folder outside the test's temp directory was not 
 else fail "the test removed a folder outside its own temp directory"; fi
 rmdir "$decoy"
 
+# A folder that cannot be removed is named in one warning line on stderr, status unchanged.
+for body in 'isolate_godot_user_dir; exit 4' 'run_in_isolated_user_dir true; exit 4'; do
+  rc=0
+  TMPDIR="$tmp" APPDATA="$real" XDG_DATA_HOME="$real" bash -c \
+    "set -e; rm() { return 1; }; . '$LIB'; $body" 2> "$tmp/err.txt" || rc=$?
+  if [ "$rc" -eq 4 ] && [ "$(grep -c 'could not remove' "$tmp/err.txt")" -eq 1 ] \
+    && grep -q 'user folder .*sparta-userdir\.' "$tmp/err.txt"; then
+    ok "a failing removal warns once, naming the folder, and keeps the status ($body)"
+  else fail "failing removal warning/status wrong (rc $rc): $(cat "$tmp/err.txt")"; fi
+done
+
 # A wrapped shell function that sets globals named dir and rc must not redirect the removal
 # or change the status: the function leaves rc=9 and returns 0, and dir names a decoy.
 mkdir -p "$tmp/victim"
@@ -181,7 +192,11 @@ done
 # project, which never starts the game's autoloads, and the library helpers are covered
 # through the scripts that source them (demo-defect-metrics.sh isolates its own runs).
 # Matching is on the file, never through a pipe, so a large file cannot SIGPIPE a producer.
-LAUNCH_RE='("\$\{?(GODOT_BIN|godot)\}?"|"\$\{GODOT_RUN\[@\]\}"|(^|[[:space:]])godot)[[:space:]]*(\\$|-)'
+# A launch is a Godot variable (any name containing "godot", braced or not, with a default
+# or [@]) standing as a command word: followed by a flag, "$@", a line continuation or the
+# line's end. Not after `=`, `(` or a quote, which are assignments, arrays and prose.
+GODOT_VAR='"?\$(\{[A-Za-z_0-9]*[Gg][Oo][Dd][Oo][Tt][A-Za-z_0-9]*(:-[^}]*)?(\[@\])?\}|[A-Za-z_0-9]*[Gg][Oo][Dd][Oo][Tt][A-Za-z_0-9]*)"?'
+LAUNCH_RE='(^|[[:space:]])('"$GODOT_VAR"'([[:space:]]+(-|"?\$@|"?\$\{@)|[[:space:]]*\\?$)|godot[[:space:]]+-)'
 TRAP_RE='^[[:space:]]*trap[[:space:]].*[[:space:]](EXIT|0)([[:space:]]+[A-Za-z0-9]+)*[[:space:]]*(#.*)?$'
 # launcher_problems <file>: prints "launcher" for a Godot launcher, then one line for each
 # way it breaks the rule. Prints nothing for a file that launches no Godot.
@@ -193,6 +208,12 @@ launcher_problems() {
   if ! awk '!/^[[:space:]]*#/ && /isolate_godot_user_dir|run_in_isolated_user_dir/ { f = 1 }
       END { exit !f }' "$f"; then
     echo "launches Godot without an isolated user folder"
+  # The folder must exist before the first launch (line order; the call may share its line).
+  elif RE="$LAUNCH_RE" awk '!/^[[:space:]]*#/ {
+        if (!l && $0 ~ ENVIRON["RE"]) l = NR
+        if (!i && /isolate_godot_user_dir|run_in_isolated_user_dir/) i = NR }
+      END { exit !(i > l) }' "$f"; then
+    echo "isolates only after its first Godot launch"
   fi
   # A later `trap ... EXIT` would replace the folder's removal.
   if RE="$TRAP_RE" awk '/^[[:space:]]*isolate_godot_user_dir/ { on = 1 }
@@ -215,6 +236,8 @@ else fail "found only $launchers Godot-launching scripts; the scan pattern is st
 
 # The scan itself: planted launchers, each in a shape the first pattern missed, must fail.
 plant() { printf '%s\n' "$2" > "$tmp/$1.sh"; launcher_problems "$tmp/$1.sh" | grep -v '^launcher$' || true; }
+# launcher_problems_of: everything the scan prints, so an empty result means "not a launcher".
+launcher_problems_of() { printf '%s\n' "$2" > "$tmp/$1.sh"; launcher_problems "$tmp/$1.sh"; }
 for shape in 'run "${GODOT_RUN[@]}" \
   --rendering-driver x' '"${GODOT_BIN}" --headless' 'godot --headless' '"$GODOT_BIN" \
   --headless'; do
@@ -241,6 +264,26 @@ else fail "a trap on INT was flagged"; fi
 if [ -n "$(plant planted_comment '# call isolate_godot_user_dir here
 "$GODOT_BIN" --headless')" ]; then ok "a comment naming the helper does not isolate"
 else fail "a comment naming the helper passed the scan"; fi
+# More launch forms, each unisolated, must be found.
+for shape in '$GODOT_BIN --headless' '"${GODOT_BIN:-godot}" --headless' '"$GODOT_BIN" "$@"' \
+  'run_bounded 5 "$GODOT_BIN"' 'run_bounded 5 "$my_godot" --headless' \
+  'run_bounded 5 "${GODOT_ARGS[@]}"'; do
+  if [ -n "$(plant planted_form "$shape")" ]; then ok "planted launch form is flagged: $shape"
+  else fail "planted launch form not flagged: $shape"; fi
+done
+# Mentions of the variable that are not launches must not make a file a launcher.
+for shape in 'GODOT_BIN="${GODOT_BIN:-godot}"' 'if ! have "$GODOT_BIN"; then' 'RUN=("$GODOT_BIN")' \
+  "echo \"'\$GODOT_BIN' --version failed\"" 'GODOT_BIN="$GODOT_BIN" ./other.sh --x'; do
+  if [ -z "$(launcher_problems_of planted_non "$shape")" ]; then ok "not a launch: $shape"
+  else fail "wrongly read as a launch: $shape"; fi
+done
+# The folder must exist before the first launch, but the call may share the launch's line.
+if [ -n "$(plant planted_late '"$GODOT_BIN" --headless
+isolate_godot_user_dir')" ]; then ok "isolating after the first launch is flagged"
+else fail "isolating after the first launch was not flagged"; fi
+if [ -z "$(plant planted_same 'run_in_isolated_user_dir run_bounded 5 "$GODOT_BIN" --headless')" ]; then
+  ok "a wrapped launch on one line passes"
+else fail "a wrapped launch on one line was flagged"; fi
 
 if [ "$FAILURES" -ne 0 ]; then
   echo "$FAILURES failure(s)"

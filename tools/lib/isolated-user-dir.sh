@@ -31,6 +31,13 @@ _new_godot_user_dir() {
   printf '%s\n' "$dir"
 }
 
+# _remove_godot_user_dir <folder>: remove it. A folder that cannot be removed (a handle still
+# open on Windows) is named on stderr, and never changes the caller's status or aborts it.
+_remove_godot_user_dir() {
+  rm -rf "$1" || { echo "warning: could not remove the scratch user folder $1" >&2 || :; }
+  return 0
+}
+
 # run_in_isolated_user_dir <cmd...>
 #
 # For a sourced library function that cannot own the script's EXIT trap: runs one command
@@ -44,9 +51,7 @@ run_in_isolated_user_dir() {
   local _sparta_dir _sparta_status=0
   _sparta_dir="$(_new_godot_user_dir)" || return 1
   APPDATA="$_sparta_dir" XDG_DATA_HOME="$_sparta_dir" "$@" || _sparta_status=$?
-  # A folder that cannot be removed (a handle still open on Windows) must not abort a
-  # caller running under set -e, nor change the command's status.
-  rm -rf "$_sparta_dir" || true
+  _remove_godot_user_dir "$_sparta_dir"
   return "$_sparta_status"
 }
 
@@ -87,5 +92,5 @@ isolate_godot_user_dir() {
   # printf %q makes each piece one safe word, so a quote inside the earlier command
   # cannot break the rebuilt trap; eval re-reads the earlier command at exit.
   # shellcheck disable=SC2064  # $dir and $prev are meant to be expanded now
-  trap "_sparta_rc=\$?; rm -rf $(printf '%q' "$dir") || :${prev:+; (exit \$_sparta_rc) && :; eval $(printf '%q' "$prev")}" EXIT
+  trap "_sparta_rc=\$?; _remove_godot_user_dir $(printf '%q' "$dir")${prev:+; (exit \$_sparta_rc) && :; eval $(printf '%q' "$prev")}" EXIT
 }

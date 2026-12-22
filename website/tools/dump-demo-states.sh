@@ -105,7 +105,8 @@ DUMP_ATTEMPTS=$(( 10#$DUMP_ATTEMPTS ))
 . "$DEFAULT_ROOT/tools/lib/demo-catalog-selection.sh"
 # shellcheck source=../../tools/lib/isolated-user-dir.sh
 . "$DEFAULT_ROOT/tools/lib/isolated-user-dir.sh"
-# An empty user folder per dump, so a saved setting on this PC cannot change a clip.
+# One empty user folder per invocation, shared by the import and every clip it dumps, so a
+# saved setting on this PC cannot change a clip.
 isolate_godot_user_dir
 # Each tree's OWN catalog decides what it dumps (falling back to this script's sibling
 # for a tree that predates the extraction). This is what makes removed clips real in

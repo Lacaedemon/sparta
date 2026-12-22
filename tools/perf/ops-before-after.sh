@@ -119,8 +119,9 @@ cleanup() {
   rm -rf "$WORK_DIR"
 }
 trap cleanup EXIT
-# The base tree's own run-benchmark.sh may predate its isolation, so isolate here and let
-# both child runs inherit the folder. After the trap, so its removal joins cleanup.
+# The base tree's own run-benchmark.sh may predate its isolation, so isolate here: a base run
+# from before isolation inherits this folder (the current script isolates again for itself).
+# After the trap, so its removal joins cleanup.
 # shellcheck source=../lib/isolated-user-dir.sh
 . "$SCRIPT_DIR/../lib/isolated-user-dir.sh"
 isolate_godot_user_dir
