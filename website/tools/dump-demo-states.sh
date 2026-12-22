@@ -331,8 +331,9 @@ if [ "$DUMP_JOBS" -eq 1 ]; then
     dump_clip "$spec"
   done
 else
-  QUEUE="$(mktemp -d)"
-  trap 'rm -rf "$QUEUE"' EXIT
+  # The queue lives inside the scratch user folder, so the EXIT trap isolate_godot_user_dir set
+  # removes it too; a second `trap ... EXIT` here would replace that trap.
+  QUEUE="$(mktemp -d "$XDG_DATA_HOME/dump-queue.XXXXXX")"
   pids=()
   for (( w = 0; w < DUMP_JOBS; w++ )); do
     dump_worker &
