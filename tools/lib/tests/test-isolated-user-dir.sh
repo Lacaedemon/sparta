@@ -130,39 +130,59 @@ else fail "folder '$folder' left behind by a failing earlier trap"; fi
 
 # A folder that cannot be removed must neither skip the earlier trap, change the script's
 # status, nor change the status the earlier trap sees. `rm` is shadowed to fail.
+# The folders such runs leave behind land in the test's own $tmp (TMPDIR below), and a
+# decoy in the real temp directory must survive: the test removes nothing outside $tmp.
+decoy="$(mktemp -d "${TMPDIR:-/tmp}/sparta-userdir.XXXXXX")"
 for want in 0 5; do
   rc=0
-  out="$(APPDATA="$real" XDG_DATA_HOME="$real" bash -c \
+  out="$(TMPDIR="$tmp" APPDATA="$real" XDG_DATA_HOME="$real" bash -c \
     "set -e; rm() { return 1; }; trap 'echo prev-saw-\$?' EXIT; . '$LIB'; isolate_godot_user_dir; \
-     echo \"\$APPDATA\"; exit $want")" || rc=$?
+     exit $want")" || rc=$?
   if [ "$rc" -eq "$want" ] && printf '%s\n' "$out" | grep -qx "prev-saw-$want"; then
     ok "failing removal keeps status $want and runs the earlier trap"
   else fail "failing removal: status $rc (wanted $want), output: $out"; fi
-  command rm -rf "$(printf '%s\n' "$out" | head -n1)"
 done
 rc=0
-APPDATA="$real" XDG_DATA_HOME="$real" bash -c \
+TMPDIR="$tmp" APPDATA="$real" XDG_DATA_HOME="$real" bash -c \
   "set -e; rm() { return 1; }; . '$LIB'; run_in_isolated_user_dir bash -c 'exit 3' || true; \
    run_in_isolated_user_dir true" || rc=$?
 if [ "$rc" -eq 0 ]; then ok "run_in_isolated_user_dir survives a failing removal"
 else fail "run_in_isolated_user_dir aborted on a failing removal (rc $rc)"; fi
-find "${TMPDIR:-/tmp}" -maxdepth 1 -name 'sparta-userdir.*' -mmin -5 -exec rm -rf {} + 2>/dev/null || true
+if [ -d "$decoy" ]; then ok "a folder outside the test's temp directory was not removed"
+else fail "the test removed a folder outside its own temp directory"; fi
+rmdir "$decoy"
 
-# A relative TMPDIR must still give an absolute folder (Godot ignores a relative XDG_DATA_HOME).
+# A wrapped shell function that sets globals named dir and rc must not redirect the removal
+# or change the status: the function leaves rc=9 and returns 0, and dir names a decoy.
+mkdir -p "$tmp/victim"
+rc=0
+TMPDIR="$tmp" APPDATA="$real" XDG_DATA_HOME="$real" bash -c \
+  ". '$LIB'; clobber() { dir='$tmp/victim'; rc=9; return 0; }; run_in_isolated_user_dir clobber" \
+  || rc=$?
+if [ "$rc" -eq 0 ] && [ -d "$tmp/victim" ]; then ok "a wrapped function's globals dir and rc are harmless"
+else fail "wrapped globals changed the status ($rc) or removed the decoy"; fi
+
+# A relative TMPDIR must still give an absolute folder (Godot ignores a relative XDG_DATA_HOME),
+# also when CDPATH is set, which would make cd print the folder a second time.
 mkdir -p "$tmp/rel"
-out="$(cd "$tmp" && APPDATA="$real" XDG_DATA_HOME="$real" TMPDIR=rel bash -c \
-  ". '$LIB'; isolate_godot_user_dir; echo \"\$XDG_DATA_HOME\"")"
-case "$out" in
-  /*|[A-Za-z]:/*) ok "a relative TMPDIR gives an absolute user folder" ;;
-  *) fail "user folder '$out' is not absolute" ;;
-esac
+for cdpath in '' "$tmp:."; do
+  out="$(cd "$tmp" && APPDATA="$real" XDG_DATA_HOME="$real" TMPDIR=rel CDPATH="$cdpath" bash -c \
+    ". '$LIB'; isolate_godot_user_dir; [ -d \"\$XDG_DATA_HOME\" ] && echo exists; \
+     echo \"\$XDG_DATA_HOME\"")"
+  # A doubled path (cd printing the folder as well) is not a folder, so `exists` is missing.
+  case "$out" in
+    exists$'\n'/*|exists$'\n'[A-Za-z]:/*)
+      ok "a relative TMPDIR gives an absolute user folder (CDPATH='$cdpath')" ;;
+    *) fail "relative TMPDIR gave '$out' (CDPATH='$cdpath')" ;;
+  esac
+done
 
 # 5. every script that launches Godot isolates. godot-import-lock.sh only imports the
 # project, which never starts the game's autoloads, and the library helpers are covered
 # through the scripts that source them (demo-defect-metrics.sh isolates its own runs).
 # Matching is on the file, never through a pipe, so a large file cannot SIGPIPE a producer.
 LAUNCH_RE='("\$\{?(GODOT_BIN|godot)\}?"|"\$\{GODOT_RUN\[@\]\}"|(^|[[:space:]])godot)[[:space:]]*(\\$|-)'
-TRAP_RE='^[[:space:]]*trap .*[[:space:]](EXIT|0)[[:space:]]*(#.*)?$'
+TRAP_RE='^[[:space:]]*trap[[:space:]].*[[:space:]](EXIT|0)([[:space:]]+[A-Za-z0-9]+)*[[:space:]]*(#.*)?$'
 # launcher_problems <file>: prints "launcher" for a Godot launcher, then one line for each
 # way it breaks the rule. Prints nothing for a file that launches no Godot.
 launcher_problems() {
@@ -170,7 +190,8 @@ launcher_problems() {
   RE="$LAUNCH_RE" awk '!/^[[:space:]]*#/ && $0 ~ ENVIRON["RE"] { found = 1 } END { exit !found }' \
     "$f" || return 0
   echo launcher
-  if ! awk '/isolate_godot_user_dir|run_in_isolated_user_dir/ { f = 1 } END { exit !f }' "$f"; then
+  if ! awk '!/^[[:space:]]*#/ && /isolate_godot_user_dir|run_in_isolated_user_dir/ { f = 1 }
+      END { exit !f }' "$f"; then
     echo "launches Godot without an isolated user folder"
   fi
   # A later `trap ... EXIT` would replace the folder's removal.
@@ -207,6 +228,19 @@ if [ -n "$(plant planted_trap 'isolate_godot_user_dir
 trap cleanup 0
 "$GODOT_BIN" --headless')" ]; then ok "a later trap ... 0 is flagged"
 else fail "a later trap ... 0 was not flagged"; fi
+for later in 'trap cleanup EXIT INT TERM' 'trap cleanup 0 2 15' 'trap "rm x" EXIT # tidy'; do
+  if [ -n "$(plant planted_multi "isolate_godot_user_dir
+$later
+\"\$GODOT_BIN\" --headless")" ]; then ok "a later '$later' is flagged"
+  else fail "a later '$later' was not flagged"; fi
+done
+if [ -z "$(plant planted_sig "isolate_godot_user_dir
+trap 'echo 0' INT
+\"\$GODOT_BIN\" --headless")" ]; then ok "a trap on another signal is not flagged"
+else fail "a trap on INT was flagged"; fi
+if [ -n "$(plant planted_comment '# call isolate_godot_user_dir here
+"$GODOT_BIN" --headless')" ]; then ok "a comment naming the helper does not isolate"
+else fail "a comment naming the helper passed the scan"; fi
 
 if [ "$FAILURES" -ne 0 ]; then
   echo "$FAILURES failure(s)"

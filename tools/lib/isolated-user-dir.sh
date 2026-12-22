@@ -22,7 +22,8 @@ _new_godot_user_dir() {
   local dir
   dir="$(mktemp -d "${TMPDIR:-/tmp}/sparta-userdir.XXXXXX")" || return 1
   # A relative TMPDIR gives a relative path, and Godot ignores a relative XDG_DATA_HOME.
-  dir="$(cd "$dir" && pwd)" || return 1
+  # An empty CDPATH stops cd from printing the folder itself when CDPATH is set.
+  dir="$(CDPATH='' cd -- "$dir" && pwd)" || return 1
   # Godot is a native program: on Windows hand it a path it can open, not an MSYS one.
   if command -v cygpath >/dev/null 2>&1; then
     dir="$(cygpath -m "$dir")" || return 1
@@ -36,13 +37,17 @@ _new_godot_user_dir() {
 # with a new empty user folder and removes the folder as soon as the command returns.
 # Returns the command's own status.
 run_in_isolated_user_dir() {
-  local dir rc=0
-  dir="$(_new_godot_user_dir)" || return 1
-  APPDATA="$dir" XDG_DATA_HOME="$dir" "$@" || rc=$?
+  # Locals are dynamically scoped, so a wrapped shell function that sets a global `dir` or
+  # `rc` would reach them; the prefixed names make that collision implausible. The command
+  # runs in this shell, not a subshell: run_bounded sets a warn-once global that a subshell
+  # would lose.
+  local _sparta_dir _sparta_status=0
+  _sparta_dir="$(_new_godot_user_dir)" || return 1
+  APPDATA="$_sparta_dir" XDG_DATA_HOME="$_sparta_dir" "$@" || _sparta_status=$?
   # A folder that cannot be removed (a handle still open on Windows) must not abort a
   # caller running under set -e, nor change the command's status.
-  rm -rf "$dir" || true
-  return "$rc"
+  rm -rf "$_sparta_dir" || true
+  return "$_sparta_status"
 }
 
 # isolate_godot_user_dir
