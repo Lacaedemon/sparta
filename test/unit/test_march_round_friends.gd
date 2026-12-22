@@ -463,6 +463,53 @@ func test_a_block_sent_to_relieve_another_is_not_led_round_the_line() -> void:
 	assert_true(FriendsGround.standing(units[3]).is_empty(), "it sees no friends to go round")
 
 
+## A friend sent to a block makes his own way to it, so its guide does not hold back for him: the men of a
+## relief pass through each other.
+func test_a_block_does_not_hold_back_for_the_one_relieving_it() -> void:
+	await _keeps_pace_before_a_friend_sent("NORMAL")
+
+
+## A supporter comes up to a block that goes on with its march: each would wait for the other for good.
+func test_a_block_does_not_hold_back_for_the_one_supporting_it() -> void:
+	await _keeps_pace_before_a_friend_sent("SUPPORT", Vector2(1100, 800))
+
+
+## Send one block to another in `mode`, and that one to `mark` if given: while he comes on over the ground ahead of it, it keeps a pace so
+## high that a friend it kept behind there would slow it.
+func _keeps_pace_before_a_friend_sent(mode: String, mark: Vector2 = Vector2.INF) -> void:
+	var units: Array[Unit] = await _blocks([Vector2(700, 800), Vector2(700, 400)])
+	var host: Unit = units[0]
+	_battle.enqueue_order([units[1].uid], host.position, host.uid, _battle.OrderMode[mode])
+	if mark.is_finite():
+		_battle.enqueue_order([host.uid], mark, -1)
+	var in_the_way: bool = false
+	for _t in range(240):
+		await get_tree().physics_frame
+		if not FriendsMarching.near(host).has(units[1]):
+			continue
+		var to := Vector2(host.position.x, host.position.y - 600.0)
+		var extents: Vector2 = host._formation_local_half_extents()
+		if is_finite(KeepBehind.room_behind(host, units[1], Vector2.UP, extents)):
+			in_the_way = true
+			assert_eq(KeepBehind.pace(host, to, extents, 1e4), 1e4, "it keeps its pace")
+			break
+	assert_true(in_the_way, "precondition: he comes on over the ground ahead of it")
+
+
+## Two blocks whose ranks are among each other's can only march on: neither waits for the other.
+func test_blocks_whose_ranks_are_mixed_do_not_hold_each_other_up() -> void:
+	var units: Array[Unit] = await _blocks([Vector2(700, 300), Vector2(790, 310)])
+	var u: Unit = units[0]
+	var f: Unit = units[1]
+	f._march_box = f._ground_box
+	assert_eq(KeepBehind.room_behind(u, f, Vector2.DOWN, u._formation_local_half_extents()), INF, "not ahead of him")
+	_battle.enqueue_order([u.uid], Vector2(700, 700), -1)
+	_battle.enqueue_order([f.uid], Vector2(790, 710), -1)
+	for _t in range(500):
+		await get_tree().physics_frame
+	assert_gt(u.position.y, 440.0, "the one behind marches with the other")
+
+
 ## A reserve sent to reinforce a host goes by its order and joins the host's men: it sees no friends.
 func test_a_reserve_sent_to_reinforce_a_host_sees_no_friends() -> void:
 	var units: Array[Unit] = await _blocks([Vector2(700, 700), Vector2(700, 450)])
