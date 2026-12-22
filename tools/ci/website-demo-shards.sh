@@ -24,11 +24,12 @@
 #     further lines name the clip directories it dumped. A "success" whose listed
 #     directories are not all in that side's transcript tree (an upload or download that
 #     failed) is "transcripts-missing". A missing file (the job died or hit its time
-#     limit before reporting) or any outcome but "success" marks the shard incomplete. The clips of an incomplete shard are
-#     removed from BOTH transcript trees, so a clip with only one side's dump is never
-#     compared (it would read as added or removed), and are named in <out-md>, which is
-#     left empty when every shard succeeded. Always exits 0 on a readable input: the
-#     verdict is the markdown, so the comment still posts.
+#     limit before reporting) or any outcome but "success" marks the shard incomplete.
+#     The clips of an incomplete shard are removed from BOTH transcript trees, so a
+#     clip with only one side's dump is never compared (it would read as added or
+#     removed), and are named in <out-md>, which is left empty when every shard
+#     succeeded. Always exits 0 on a readable input: the verdict is the markdown, so
+#     the comment still posts.
 #
 # Environment:
 #   DEMO_DIFF_SHARD_SIDES  Sides to expect (default: "pr base").
