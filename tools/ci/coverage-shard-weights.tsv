@@ -94,6 +94,7 @@ res://test/unit/test_fight_reads_men.gd	0
 res://test/unit/test_fighting_withdrawal.gd	0
 res://test/unit/test_file_doubling_battle.gd	164
 res://test/unit/test_file_major_reform_battle.gd	7
+res://test/unit/test_files_fall_back.gd	339
 res://test/unit/test_flanking_maneuver_order.gd	0
 res://test/unit/test_fog_of_war.gd	112
 res://test/unit/test_formation.gd	0
@@ -138,6 +139,7 @@ res://test/unit/test_man_perception_cost.gd	2
 res://test/unit/test_march_gains_speed.gd	2
 res://test/unit/test_march_held.gd	76
 res://test/unit/test_march_near_mark.gd	135
+res://test/unit/test_march_round_friends.gd	1363
 res://test/unit/test_march_to_contact_battle.gd	2
 res://test/unit/test_march_to_contact_order.gd	0
 res://test/unit/test_marching_near_quarter_square.gd	0
