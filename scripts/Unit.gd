@@ -1513,7 +1513,9 @@ const FLEE_SPEED_MULTIPLIER: float = GaitLimitsRef.FLEE_SPEED_MULTIPLIER
 # without touching the default every other unit relies on.
 var rout_time: float = ROUT_TIME
 # How far outside the block's widest rank, in file pitches, a hold-ground re-square's walkers swing
-# round their flank (UnitFormation.apply_traverse_flank_arcs). Caller-configurable, defaulting to
+# round their flank at the least: a man on his rank's centre line goes down the side that far out,
+# and each pitch he stands off it adds one (UnitFormation.apply_traverse_flank_arcs).
+# Caller-configurable, defaulting to
 # UnitFormation.TRAVERSE_ARC_CLEARANCE, with rout_time's set-before-_ready contract.
 var traverse_arc_clearance: float = UnitFormation.TRAVERSE_ARC_CLEARANCE
 # Default for rout_reaction_time: a simple reaction to a visual stimulus takes about 0.2 s
@@ -8914,10 +8916,12 @@ func live_soldiers_near(local_point: Vector2, count: int) -> PackedVector2Array:
 
 
 ## Every man's slot in world space. `apply_relief_corridor` as formation_slots: false keeps the
-## grid's own shape, reading no relief partner.
-func soldier_world_slots(count: int, apply_relief_corridor: bool = true) -> PackedVector2Array:
+## grid's own shape, reading no relief partner. `apply_traverse_arcs` as formation_slots: false
+## gives a walker his own place, not where the arcs send him next.
+func soldier_world_slots(count: int, apply_relief_corridor: bool = true,
+		apply_traverse_arcs: bool = true) -> PackedVector2Array:
 	var out := PackedVector2Array()
-	var slots := formation_slots(count, apply_relief_corridor)
+	var slots := formation_slots(count, apply_relief_corridor, apply_traverse_arcs)
 	# _formation_angle lets a quarter-turn rotate every soldier's facing without moving the
 	# grid: it cancels the heading rotation here, so the slots (and the men) stay put.
 	var ang: float = facing.angle() + PI * 0.5 + grid_fold()
@@ -10699,9 +10703,11 @@ func _apply_square_slot_reflection(count: int, files: int) -> void:
 
 ## True when every soldier body stands within REFORM_SETTLE_EPS of its formation slot --
 ## the ranks have re-formed. Trivially true before the bodies seed. Deterministic (pure
-## positions, no RNG), so live play and replay agree tick for tick.
+## positions, no RNG), so live play and replay agree tick for tick. A walker the traverse arcs
+## send round the flank is read against his own place, not the point on his lane he is sent
+## to next: a man come to that point has not re-formed.
 func _reform_bodies_settled(eps: float = REFORM_SETTLE_EPS) -> bool:
-	var slots: PackedVector2Array = soldier_world_slots(soldiers)
+	var slots: PackedVector2Array = soldier_world_slots(soldiers, true, false)
 	var n: int = mini(slots.size(), _sim_soldier_pos.size())
 	for i in range(n):
 		if _sim_soldier_pos[i].distance_squared_to(slots[i]) > eps * eps:
