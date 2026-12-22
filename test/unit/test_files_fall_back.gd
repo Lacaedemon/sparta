@@ -234,3 +234,217 @@ func test_files_stay_back_until_there_is_room_beside_them() -> void:
 		units[1]._sim_soldier_pos[i].x -= 200.0
 	await _ticks(20)
 	assert_true(u._fronts_before.is_empty(), "with room they come up")
+
+
+func test_which_blocks_can_do_it_and_how_narrow_they_go() -> void:
+	var units: Array[Unit] = await _start([Vector2(700, 500)], [64])
+	var u: Unit = units[0]
+	var files: int = u.formation_files(64)
+	assert_eq(u.least_gap_files, Unit.LEAST_GAP_FILES, "the default")
+	assert_eq(NarrowWay.fronts(u)[0], files, "its own front first")
+	assert_gte(NarrowWay.fronts(u)[-1], u.least_gap_files, "no narrower than the least")
+	u.least_gap_files = files
+	assert_eq(NarrowWay.fronts(u), PackedInt32Array([files]), "none, where the least is its own front")
+	u.least_gap_files = Unit.LEAST_GAP_FILES
+	assert_true(FilesFallBack.can(u), "a drilled block in line can")
+	u.march_front = Vector2.DOWN
+	assert_false(FilesFallBack.can(u), "not one told to hold its front on the march")
+
+
+## Of two ways, the shorter on the narrower front is worth it only where it saves more ground than the
+## drill costs: four times what the block's half-depth grows by.
+func test_the_drill_is_weighed_against_the_way_round() -> void:
+	var units: Array[Unit] = await _start([Vector2(700, 500)], [64])
+	var u: Unit = units[0]
+	var fronts: PackedInt32Array = NarrowWay.fronts(u).slice(0, 2)
+	var costs: float = 4.0 * (NarrowWay.extents(u, fronts[1]).y - NarrowWay.extents(u, fronts[0]).y)
+	assert_gt(costs, 0.0, "precondition: the narrower front is deeper")
+	for saves: float in [costs - 1.0, costs + 1.0]:
+		var found: Dictionary = NarrowWay.best(u, fronts, func(n: int) -> Dictionary:
+				return {"points": PackedVector2Array([u.position + Vector2(0, 1000.0 - (saves if n == fronts[1] else 0.0))])})
+		assert_eq(found["files"], fronts[1] if saves > costs else 0, "saving %.0f for %.0f" % [saves, costs])
+	var none: Dictionary = NarrowWay.best(u, fronts, func(_n: int) -> Dictionary: return {"points": PackedVector2Array()})
+	assert_eq(none["files"], 0, "with no way on any front it keeps its own")
+
+
+func test_a_block_keeps_a_rank_behind_a_friend_marching_ahead() -> void:
+	var units: Array[Unit] = await _start([Vector2(700, 320), Vector2(700, 500)], [60, 60])
+	_battle.enqueue_order([units[1].uid], Vector2(700, 1100), -1)
+	_battle.enqueue_order([units[0].uid], Vector2(700, 960), -1, _battle.OrderMode.NORMAL,
+			_battle.GroupAttackMode.FOCUSED, Unit.GAIT_JOG)
+	var nearest: float = INF
+	for t in range(1500):
+		await get_tree().physics_frame
+		if t % 10 == 0:
+			var back: float = Array(units[1]._sim_soldier_pos).map(func(p: Vector2) -> float: return p.y).min()
+			var front: float = Array(units[0]._sim_soldier_pos).map(func(p: Vector2) -> float: return p.y).max()
+			nearest = minf(nearest, back - front)
+	gut.p("behind a friend: nearest %.1f" % nearest)
+	assert_gt(nearest, 2.0 * units[0].soldier_body_radius(), "its front rank never came up against their rear")
+
+
+func test_the_room_behind_a_friend_ahead_is_read_along_the_march() -> void:
+	var units: Array[Unit] = await _start([Vector2(700, 300), Vector2(700, 600)], [60, 60])
+	var u: Unit = units[0]
+	var f: Unit = units[1]
+	f._march_box = f._ground_box
+	var half: Vector2 = u._formation_local_half_extents()
+	var back: float = Array(f._sim_soldier_pos).map(func(p: Vector2) -> float: return p.y).min()
+	assert_almost_eq(KeepBehind.room_behind(u, f, Vector2.DOWN, half),
+			back - (u.position.y + half.y) - u.rank_pitch_wu(), 0.5, "to a rank's distance behind them")
+	assert_eq(KeepBehind.room_behind(u, f, Vector2.UP, half), INF, "none of them is ahead that way")
+	assert_eq(KeepBehind.room_behind(u, f, Vector2.RIGHT, half), INF, "nor on the ground beside")
+
+
+## A 60-man block whose files have fallen back, alone on the field, held as it is until the caller lets go.
+func _narrowed() -> Unit:
+	var units: Array[Unit] = await _start([Vector2(700, 500)], [60])
+	FilesFallBack.fall_back(units[0])
+	return units[0]
+
+
+## Rock beside `u`, its near side a world unit or two inside the ground its files come up on, `aside` files
+## off its middle.
+func _rock_beside(u: Unit, aside: float) -> void:
+	var wide: int = u._fronts_before[-1]
+	var reach: float = NarrowWay.extents(u, wide).x + u.soldier_body_radius() \
+			+ aside * u.file_pitch_wu()
+	var right: Vector2 = Vector2.RIGHT.rotated(u.soldier_block_world_angle())
+	var near: float = u.position.x + right.x * (reach - 2.0)
+	PathField.active.block_rect(Rect2(near if right.x > 0.0 else near - 40.0, u.position.y - 200.0, 40.0, 400.0))
+
+
+func test_files_stay_back_beside_rock_on_the_flank_where_more_come_up() -> void:
+	var u: Unit = await _narrowed()
+	var aside: float = FilesFallBack.aside(u._fronts_before[-1], u.formation_files(60))
+	assert_gt(aside, 0.0, "precondition: uneven flanks")
+	_rock_beside(u, aside)
+	await _until_done(u, 900)
+	await _ticks(60)
+	assert_eq(u._fronts_before.size(), 1, "rock stands where the outermost file would come up")
+
+
+func test_files_come_up_on_a_march_with_no_friends_about() -> void:
+	var u: Unit = await _narrowed()
+	_battle.enqueue_order([u.uid], Vector2(700, 1200), -1)
+	for _t in range(900):
+		await get_tree().physics_frame
+		if u._fronts_before.is_empty():
+			break
+	assert_true(u._fronts_before.is_empty(), "they came up")
+	assert_true(u.has_move_target, "on the march, not only once it halted")
+
+
+func test_a_block_that_starts_near_the_gap_does_not_go_in_before_its_files_are_back() -> void:
+	var units: Array[Unit] = await _start([Vector2(700, 390), Vector2(544, 520), Vector2(856, 520)], [60, 60, 60])
+	var u: Unit = units[0]
+	var theirs: float = Array(units[1]._sim_soldier_pos).map(func(p: Vector2) -> float: return p.y).min()
+	_battle.enqueue_order([u.uid], Vector2(700, 900), -1)
+	var fell: bool = false
+	var furthest: float = -INF
+	var nearest: float = INF
+	for _t in range(1500):
+		await get_tree().physics_frame
+		if u._coming_up_from == 0 and FallBackLanes.under_way(u):
+			fell = true
+			furthest = maxf(furthest, u.position.y + NarrowWay.extents(u, 0).y)
+			nearest = minf(nearest, _nearest(units))
+		elif fell:
+			break
+	gut.p("near the gap: front rank %.1f, theirs %.1f, nearest %.2f" % [furthest, theirs, nearest])
+	assert_true(fell, "precondition: its files fell back")
+	assert_lt(furthest, theirs, "its front rank waits short of the friends' line")
+	assert_gt(nearest, 2.0 * u.soldier_body_radius() - 0.1, "no two bodies overlapped")
+
+
+func test_a_block_that_turns_about_stays_narrow_till_there_is_room_and_forms_afresh() -> void:
+	var u: Unit = await _narrowed()
+	var files: int = u._fronts_before[0]
+	var on: int = u.formation_files(60)
+	var rock: Array[Rect2] = PathField.active.block_rects()
+	_rock_beside(u, 0.0)   # it forms afresh about its own middle
+	await _until_done(u, 900)
+	u._formation_angle = PI
+	u.reform_ranks()
+	await _ticks(60)
+	assert_eq(u.formation_files(60), on, "it does not widen onto the rock beside it")
+	assert_gte(Array(u.soldier_ranks(60)).min(), 0, "no man ahead of the front rank")
+	rock.pop_back()
+	await _ticks(1500)
+	assert_true(u._fronts_before.is_empty(), "with room it forms on its own front")
+	assert_eq(u.formation_files(60), files, "the one it had")
+	assert_gte(Array(u.soldier_ranks(60)).min(), 0, "no man ahead of the front rank then either")
+	assert_lt(_furthest_off(u), u.file_pitch_wu(), "its men on their places")
+
+
+func test_the_drill_ends_where_none_of_the_middle_files_is_left() -> void:
+	var u: Unit = await _narrowed()
+	u._sim_soldier_fell_back.fill(1)
+	FilesFallBack.come_up(u)
+	assert_true(u._fronts_before.is_empty() and u._sim_soldier_fell_back.is_empty(), "nobody to come up beside")
+	assert_eq(u._coming_up_from, 0, "and none under way")
+
+
+func test_coming_up_gives_no_march_end_to_a_block_that_made_no_march() -> void:
+	var u: Unit = await _narrowed()
+	assert_false(u.march_ended_at.is_finite(), "precondition: it has not marched")
+	FilesFallBack.come_up(u)
+	assert_false(u.march_ended_at.is_finite(), "nor has it since")
+
+
+func test_files_do_not_come_up_while_the_block_turns_in_place() -> void:
+	var u: Unit = await _narrowed()
+	u.clear_couple_transit()
+	u._engage_turn_target = Vector2.LEFT
+	GapPassage.tend_clear(u)
+	assert_eq(u._fronts_before.size(), 1, "one evolution at a time")
+	u._engage_turn_target = Vector2.ZERO
+	GapPassage.tend_clear(u)
+	assert_true(u._fronts_before.is_empty(), "then they come up")
+
+
+func test_an_order_to_narrow_never_widens_a_block_in_a_gap() -> void:
+	var u: Unit = await _narrowed()
+	var on: int = u.formation_files(60)
+	_battle.enqueue_frontage([u.uid], -1)
+	assert_eq(UnitFormation.frontage(u), on - 1, "one file fewer than it stands on, as the player sees it")
+	assert_true(u._fronts_before.is_empty(), "and that is its front from now on")
+
+
+func test_files_do_not_come_up_at_a_run() -> void:
+	var u: Unit = await _narrowed()
+	u.clear_couple_transit()
+	for pace: float in [u.jog_speed, u.walk_speed]:
+		u._current_speed = pace
+		GapPassage.tend_clear(u)
+		assert_eq(u._fronts_before.is_empty(), pace == u.walk_speed, "at %.0f" % pace)
+
+
+func test_files_stay_back_for_a_gap_in_the_rock_round_the_next_corner() -> void:
+	var u: Unit = await _narrowed()
+	var on: int = u.formation_files(60)
+	PathField.active.block_rect(Rect2(300, 700, 475, 160))
+	PathField.active.block_rect(Rect2(925, 700, 475, 160))
+	_battle.enqueue_order([u.uid], Vector2(850, 1200), -1)
+	var widest: int = 0
+	for _t in range(2400):
+		await get_tree().physics_frame
+		if u.position.y > 700.0 and u.position.y < 860.0:
+			widest = maxi(widest, u.formation_files(60))
+		if u.position.y > 860.0 and u._fronts_before.is_empty():
+			break
+	assert_eq(widest, on, "it went through the gap in the rock on its narrow front")
+	assert_true(u._fronts_before.is_empty(), "and its files came up beyond")
+
+
+## Two blocks whose ranks are among each other's can only march on: neither waits for the other.
+func test_blocks_whose_ranks_are_mixed_do_not_hold_each_other_up() -> void:
+	var units: Array[Unit] = await _start([Vector2(700, 300), Vector2(790, 310)], [60, 60])
+	var u: Unit = units[0]
+	var f: Unit = units[1]
+	f._march_box = f._ground_box
+	assert_eq(KeepBehind.room_behind(u, f, Vector2.DOWN, u._formation_local_half_extents()), INF, "not ahead of him")
+	_battle.enqueue_order([u.uid], Vector2(700, 700), -1)
+	_battle.enqueue_order([f.uid], Vector2(790, 710), -1)
+	await _ticks(500)
+	assert_gt(u.position.y, 440.0, "the one behind marches with the other")
