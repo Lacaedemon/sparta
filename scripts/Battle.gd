@@ -1862,7 +1862,7 @@ const SIM_SOLDIER_ARRAY_KEYS: Array[String] = [
 	"sim_soldier_weapon_id", "sim_soldier_shield_id", "sim_soldier_shield_hold_angle",
 	"sim_prone", "sim_soldier_stamina", "sim_soldier_facing", "sim_soldier_file",
 	"sim_soldier_rank", "sim_soldier_square_slot", "sim_soldier_broken", "sim_soldier_role",
-	"fell_back",
+	"sim_soldier_fell_back",
 ]
 
 
