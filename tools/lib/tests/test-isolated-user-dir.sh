@@ -193,14 +193,18 @@ done
 # through the scripts that source them (demo-defect-metrics.sh isolates its own runs).
 # Matching is on the file, never through a pipe, so a large file cannot SIGPIPE a producer.
 # A launch is a Godot variable (any name containing "godot", braced or not, with a default
-# or [@]) standing as a command word: after line start, a space or `(` (command
-# substitution), and followed by a flag, "$@", or a line-ending `\` continuation. Not after
-# `=` or a quote, which are assignments and prose.
-# Known limits, deliberately not widened: a launch with no arguments ending its line (no
-# `\`), a variable whose name lacks "godot", and an isolation call that comes later in the
+# or [@], in matched quotes or none) in COMMAND POSITION, followed by a flag, "$@" or the
+# line's end. Command position is the start of a line, after `|`, `;`, `&&`, `||` or `(`
+# (so `$(`), or after `exec`, `env`, `timeout`, `run_bounded` or `run_in_isolated_user_dir`
+# and their arguments. A variable anywhere else (an argument of echo, printf, command -v,
+# `[ ]`, return) is not a launch. A literal `godot` is read the same way.
+# Known limits, deliberately not widened: a variable whose name lacks "godot", a launch
+# behind a command word not listed above, and an isolation call that comes later in the
 # file than the first launch but runs first (a function defined above the call).
-GODOT_VAR='"?\$(\{[A-Za-z_0-9]*[Gg][Oo][Dd][Oo][Tt][A-Za-z_0-9]*(:-[^}]*)?(\[@\])?\}|[A-Za-z_0-9]*[Gg][Oo][Dd][Oo][Tt][A-Za-z_0-9]*)"?'
-LAUNCH_RE='(^|[[:space:](])('"$GODOT_VAR"'([[:space:]]+(-|"?\$@|"?\$\{@)|[[:space:]]*\\$)|godot[[:space:]]+-)'
+GODOT_BODY='\$(\{[A-Za-z_0-9]*[Gg][Oo][Dd][Oo][Tt][A-Za-z_0-9]*(:-[^}]*)?(\[@\])?\}|[A-Za-z_0-9]*[Gg][Oo][Dd][Oo][Tt][A-Za-z_0-9]*)'
+GODOT_VAR='("'"$GODOT_BODY"'"|'"$GODOT_BODY"')'
+CMD_POS='(^[[:space:]]*|[|;(][[:space:]]*|&&[[:space:]]*|(^|[[:space:]])(exec|env|timeout|run_bounded|run_in_isolated_user_dir)[[:space:]]+([^|;&]*[[:space:]])?)'
+LAUNCH_RE="$CMD_POS("''"$GODOT_VAR"'([[:space:]]+(-|"?\$@|"?\$\{@)|[[:space:]]*\\?$)|godot[[:space:]]+(-|"?\$@))'
 TRAP_RE='^[[:space:]]*trap[[:space:]].*[[:space:]](EXIT|0)([[:space:]]+[A-Za-z0-9]+)*[[:space:]]*(#.*)?$'
 # launcher_problems <file>: prints "launcher" for a Godot launcher, then one line for each
 # way it breaks the rule. Prints nothing for a file that launches no Godot.
@@ -242,7 +246,7 @@ else fail "found only $launchers Godot-launching scripts; the scan pattern is st
 plant() { printf '%s\n' "$2" > "$tmp/$1.sh"; launcher_problems "$tmp/$1.sh" | grep -v '^launcher$' || true; }
 # launcher_problems_of: everything the scan prints, so an empty result means "not a launcher".
 launcher_problems_of() { printf '%s\n' "$2" > "$tmp/$1.sh"; launcher_problems "$tmp/$1.sh"; }
-for shape in 'run "${GODOT_RUN[@]}" \
+for shape in 'env "K=v" "${GODOT_RUN[@]}" \
   --rendering-driver x' '"${GODOT_BIN}" --headless' 'godot --headless' '"$GODOT_BIN" \
   --headless'; do
   if [ -n "$(plant planted "$shape")" ]; then ok "planted unisolated launcher is flagged"
@@ -270,7 +274,9 @@ if [ -n "$(plant planted_comment '# call isolate_godot_user_dir here
 else fail "a comment naming the helper passed the scan"; fi
 # More launch forms, each unisolated, must be found.
 for shape in '$GODOT_BIN --headless' '"${GODOT_BIN:-godot}" --headless' '"$GODOT_BIN" "$@"' \
-  'X="$("$GODOT_BIN" --version)"' 'run_bounded 5 "$GODOT_BIN" \
+  'X="$("$GODOT_BIN" --version)"' 'out="$("$GODOT_BIN" --headless)"' 'godot "$@"' \
+  'a | "$GODOT_BIN" -x' 'cd x && "$GODOT_BIN" -x' 'exec "$GODOT_BIN" "$@"' \
+  'run_bounded 5 "$GODOT_BIN" \
   --x' 'run_bounded 5 "$my_godot" --headless' \
   'run_bounded 5 "${GODOT_ARGS[@]}" \
   --x'; do
@@ -279,7 +285,10 @@ for shape in '$GODOT_BIN --headless' '"${GODOT_BIN:-godot}" --headless' '"$GODOT
 done
 # Mentions of the variable that are not launches must not make a file a launcher.
 for shape in 'info "Using $GODOT_BIN"' 'echo $GODOT_BIN' 'warn "bad binary: $GODOT_BIN"' \
-  'printf "godot=%s\n" "${GODOT_VERSION:-unknown}"' 'GODOT_BIN="${GODOT_BIN:-godot}"''if ! have "$GODOT_BIN"; then' 'RUN=("$GODOT_BIN")' \
+  'printf "godot=%s\n" "${GODOT_VERSION:-unknown}"' 'GODOT_BIN="${GODOT_BIN:-godot}"' \
+  'if ! have "$GODOT_BIN"; then' 'RUN=("$GODOT_BIN")' 'echo "missing $GODOT_BIN"' \
+  'echo "$GODOT_BIN --version failed"' 'command -v "$GODOT_BIN"' \
+  'if [ "$needs_godot" -ne 1 ]; then' "printf 'godot=%s\\n' \"\${GODOT_VERSION:-unknown}\"" 'return "$GODOT_BIN" -1' \
   "echo \"'\$GODOT_BIN' --version failed\"" 'GODOT_BIN="$GODOT_BIN" ./other.sh --x'; do
   if [ -z "$(launcher_problems_of planted_non "$shape")" ]; then ok "not a launch: $shape"
   else fail "wrongly read as a launch: $shape"; fi
