@@ -22,8 +22,10 @@
 #     Checks that every (side, shard) dump job reported success. A side is "pr" or "base";
 #     its report is <status-dir>/<side>-<shard>.status: line 1 is the job's outcome, any
 #     further lines name the clip directories it dumped. A "success" whose listed
-#     directories are not all in that side's transcript tree (an upload or download that
-#     failed) is "transcripts-missing". A missing file (the job died or hit its time
+#     directories, or any clip the shard was assigned, are not all in that side's
+#     transcript tree (an upload or download that failed, or a dump that stopped short)
+#     is "transcripts-missing"; one whose directory is there but empty is
+#     "transcripts-empty", worded separately. A missing file (the job died or hit its time
 #     limit before reporting) or any outcome but "success" marks the shard incomplete.
 #     The clips of an incomplete shard are removed from BOTH transcript trees, so a
 #     clip with only one side's dump is never compared (it would read as added or
@@ -108,12 +110,20 @@ case "$mode" in
         [ -f "$status_file" ] && outcome="$(head -n 1 "$status_file" | tr -d '[:space:]')"
         if [ "$outcome" = "success" ]; then
           # A success whose transcripts did not arrive (a failed upload or download) is
-          # not one: every clip directory the job listed must be on this side's tree.
+          # not one: every clip directory the job listed, and every clip the shard was
+          # assigned, must be on this side's tree, and none may be empty. A shard that
+          # dumped fewer clips than it was assigned still reports success, so the
+          # assignment is the check, not only the listing.
           [ "$side" = pr ] && side_out="$pr_out" || side_out="$base_out"
+          assigned="$(shard_clips "$tree" "$k" "$count")"
+          is_empty=0
           while IFS= read -r listed; do
             [ -n "$listed" ] || continue
-            [ -d "$side_out/$listed" ] || { outcome="transcripts-missing"; break; }
-          done < <(tail -n +2 "$status_file")
+            if [ ! -d "$side_out/$listed" ]; then outcome="transcripts-missing"; is_empty=0; break; fi
+            [ -n "$(ls -A "$side_out/$listed")" ] || is_empty=1
+          done < <({ tail -n +2 "$status_file"; printf '%s\n' "$assigned"; } | LC_ALL=C sort -u)
+          # A missing directory outranks an empty one.
+          [ "$is_empty" -eq 0 ] || outcome="transcripts-empty"
         fi
         [ "$outcome" = "success" ] && continue
         clips="$(shard_clips "$tree" "$k" "$count" | paste -sd, - | sed 's/,/, /g')"
@@ -130,6 +140,8 @@ case "$mode" in
           reason="the transcript upload ended \`${outcome#upload-}\`"
         elif [ "$outcome" = "transcripts-missing" ]; then
           reason="the dump finished but its transcripts did not all arrive"
+        elif [ "$outcome" = "transcripts-empty" ]; then
+          reason="the dump finished but a clip directory arrived empty"
         else
           reason="dump step ended \`$outcome\`"
         fi
