@@ -21,6 +21,8 @@
 _new_godot_user_dir() {
   local dir
   dir="$(mktemp -d "${TMPDIR:-/tmp}/sparta-userdir.XXXXXX")" || return 1
+  # A relative TMPDIR gives a relative path, and Godot ignores a relative XDG_DATA_HOME.
+  dir="$(cd "$dir" && pwd)" || return 1
   # Godot is a native program: on Windows hand it a path it can open, not an MSYS one.
   if command -v cygpath >/dev/null 2>&1; then
     dir="$(cygpath -m "$dir")" || return 1
@@ -37,7 +39,9 @@ run_in_isolated_user_dir() {
   local dir rc=0
   dir="$(_new_godot_user_dir)" || return 1
   APPDATA="$dir" XDG_DATA_HOME="$dir" "$@" || rc=$?
-  rm -rf "$dir"
+  # A folder that cannot be removed (a handle still open on Windows) must not abort a
+  # caller running under set -e, nor change the command's status.
+  rm -rf "$dir" || true
   return "$rc"
 }
 
@@ -72,9 +76,11 @@ isolate_godot_user_dir() {
     eval "set -- ${prev#trap -- }"
     prev="$1"
   fi
-  # Removal first: under `set -e` a failing earlier trap would otherwise skip it.
+  # Removal first: under `set -e` a failing earlier trap would otherwise skip it. A removal
+  # that fails is ignored, and the script's own status is put back before the earlier trap
+  # runs (`(exit n) && :` sets $? to n without tripping set -e).
   # printf %q makes each piece one safe word, so a quote inside the earlier command
   # cannot break the rebuilt trap; eval re-reads the earlier command at exit.
   # shellcheck disable=SC2064  # $dir and $prev are meant to be expanded now
-  trap "rm -rf $(printf '%q' "$dir")${prev:+; eval $(printf '%q' "$prev")}" EXIT
+  trap "_sparta_rc=\$?; rm -rf $(printf '%q' "$dir") || :${prev:+; (exit \$_sparta_rc) && :; eval $(printf '%q' "$prev")}" EXIT
 }

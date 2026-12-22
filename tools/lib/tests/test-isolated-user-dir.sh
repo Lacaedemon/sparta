@@ -128,25 +128,85 @@ folder="$(APPDATA="$real" XDG_DATA_HOME="$real" bash -c \
 if [ -n "$folder" ] && [ ! -e "$folder" ]; then ok "folder removed although an earlier trap fails"
 else fail "folder '$folder' left behind by a failing earlier trap"; fi
 
+# A folder that cannot be removed must neither skip the earlier trap, change the script's
+# status, nor change the status the earlier trap sees. `rm` is shadowed to fail.
+for want in 0 5; do
+  rc=0
+  out="$(APPDATA="$real" XDG_DATA_HOME="$real" bash -c \
+    "set -e; rm() { return 1; }; trap 'echo prev-saw-\$?' EXIT; . '$LIB'; isolate_godot_user_dir; \
+     echo \"\$APPDATA\"; exit $want")" || rc=$?
+  if [ "$rc" -eq "$want" ] && printf '%s\n' "$out" | grep -qx "prev-saw-$want"; then
+    ok "failing removal keeps status $want and runs the earlier trap"
+  else fail "failing removal: status $rc (wanted $want), output: $out"; fi
+  command rm -rf "$(printf '%s\n' "$out" | head -n1)"
+done
+rc=0
+APPDATA="$real" XDG_DATA_HOME="$real" bash -c \
+  "set -e; rm() { return 1; }; . '$LIB'; run_in_isolated_user_dir bash -c 'exit 3' || true; \
+   run_in_isolated_user_dir true" || rc=$?
+if [ "$rc" -eq 0 ]; then ok "run_in_isolated_user_dir survives a failing removal"
+else fail "run_in_isolated_user_dir aborted on a failing removal (rc $rc)"; fi
+find "${TMPDIR:-/tmp}" -maxdepth 1 -name 'sparta-userdir.*' -mmin -5 -exec rm -rf {} + 2>/dev/null || true
+
+# A relative TMPDIR must still give an absolute folder (Godot ignores a relative XDG_DATA_HOME).
+mkdir -p "$tmp/rel"
+out="$(cd "$tmp" && APPDATA="$real" XDG_DATA_HOME="$real" TMPDIR=rel bash -c \
+  ". '$LIB'; isolate_godot_user_dir; echo \"\$XDG_DATA_HOME\"")"
+case "$out" in
+  /*|[A-Za-z]:/*) ok "a relative TMPDIR gives an absolute user folder" ;;
+  *) fail "user folder '$out' is not absolute" ;;
+esac
+
 # 5. every script that launches Godot isolates. godot-import-lock.sh only imports the
 # project, which never starts the game's autoloads, and the library helpers are covered
 # through the scripts that source them (demo-defect-metrics.sh isolates its own runs).
-launchers=0
-while IFS= read -r f; do
-  grep -Eq '"\$(GODOT_BIN|\{GODOT_RUN\[@\]\})" +--|"\$godot" +--' "$f" || continue
-  launchers=$((launchers + 1))
-  if ! grep -Eq 'isolate_godot_user_dir|run_in_isolated_user_dir' "$f"; then
-    fail "${f#"$REPO_ROOT"/} launches Godot without an isolated user folder"
+# Matching is on the file, never through a pipe, so a large file cannot SIGPIPE a producer.
+LAUNCH_RE='("\$\{?(GODOT_BIN|godot)\}?"|"\$\{GODOT_RUN\[@\]\}"|(^|[[:space:]])godot)[[:space:]]*(\\$|-)'
+TRAP_RE='^[[:space:]]*trap .*[[:space:]](EXIT|0)[[:space:]]*(#.*)?$'
+# launcher_problems <file>: prints "launcher" for a Godot launcher, then one line for each
+# way it breaks the rule. Prints nothing for a file that launches no Godot.
+launcher_problems() {
+  local f="$1"
+  RE="$LAUNCH_RE" awk '!/^[[:space:]]*#/ && $0 ~ ENVIRON["RE"] { found = 1 } END { exit !found }' \
+    "$f" || return 0
+  echo launcher
+  if ! awk '/isolate_godot_user_dir|run_in_isolated_user_dir/ { f = 1 } END { exit !f }' "$f"; then
+    echo "launches Godot without an isolated user folder"
   fi
   # A later `trap ... EXIT` would replace the folder's removal.
-  call_line="$(grep -n '^[[:space:]]*isolate_godot_user_dir' "$f" | head -n1 | cut -d: -f1 || true)"
-  if [ -n "$call_line" ] && tail -n +"$call_line" "$f" | grep -Eq '^[[:space:]]*trap .* EXIT'; then
-    fail "${f#"$REPO_ROOT"/} sets an EXIT trap after isolate_godot_user_dir"
+  if RE="$TRAP_RE" awk '/^[[:space:]]*isolate_godot_user_dir/ { on = 1 }
+      on && $0 ~ ENVIRON["RE"] { found = 1 } END { exit !found }' "$f"; then
+    echo "sets an EXIT trap after isolate_godot_user_dir"
   fi
+}
+launchers=0
+while IFS= read -r f; do
+  problems="$(launcher_problems "$f")"
+  [ -n "$problems" ] || continue
+  launchers=$((launchers + 1))
+  while IFS= read -r line; do
+    [ "$line" = launcher ] || fail "${f#"$REPO_ROOT"/} $line"
+  done <<< "$problems"
 done < <(find "$REPO_ROOT/tools" "$REPO_ROOT/website/tools" -name '*.sh' \
   -not -path '*/tests/*' -not -name godot-import-lock.sh -not -name isolated-user-dir.sh)
-if [ "$launchers" -ge 8 ]; then ok "checked $launchers Godot-launching scripts"
+if [ "$launchers" -ge 10 ]; then ok "checked $launchers Godot-launching scripts"
 else fail "found only $launchers Godot-launching scripts; the scan pattern is stale"; fi
+
+# The scan itself: planted launchers, each in a shape the first pattern missed, must fail.
+plant() { printf '%s\n' "$2" > "$tmp/$1.sh"; launcher_problems "$tmp/$1.sh" | grep -v '^launcher$' || true; }
+for shape in 'run "${GODOT_RUN[@]}" \
+  --rendering-driver x' '"${GODOT_BIN}" --headless' 'godot --headless' '"$GODOT_BIN" \
+  --headless'; do
+  if [ -n "$(plant planted "$shape")" ]; then ok "planted unisolated launcher is flagged"
+  else fail "planted launcher not flagged: $shape"; fi
+done
+if [ -z "$(plant planted_ok 'isolate_godot_user_dir
+"$GODOT_BIN" --headless')" ]; then ok "an isolated launcher passes the scan"
+else fail "an isolated launcher was flagged"; fi
+if [ -n "$(plant planted_trap 'isolate_godot_user_dir
+trap cleanup 0
+"$GODOT_BIN" --headless')" ]; then ok "a later trap ... 0 is flagged"
+else fail "a later trap ... 0 was not flagged"; fi
 
 if [ "$FAILURES" -ne 0 ]; then
   echo "$FAILURES failure(s)"
