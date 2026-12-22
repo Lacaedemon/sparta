@@ -5,8 +5,8 @@
 #
 # Runs the benchmark TWICE, sequentially: once in a throwaway git worktree checked out at the
 # base ref, once in the current tree. Sequential is not incidental -- two Godot processes on
-# one machine share user://settings.cfg and the import cache, so a parallel run would corrupt
-# both sides (see .claude/memories/sparta.md).
+# one machine can share the import cache, so a parallel run could corrupt both sides (see
+# .claude/memories/sparta.md). Each run has its own user:// folder, so settings are not shared.
 #
 # Usage:
 #   tools/perf/ops-before-after.sh [base-ref] [out.png]
@@ -119,6 +119,12 @@ cleanup() {
   rm -rf "$WORK_DIR"
 }
 trap cleanup EXIT
+# The base tree's own run-benchmark.sh may predate its isolation, so isolate here: a base run
+# from before isolation inherits this folder (the current script isolates again for itself).
+# After the trap, so its removal joins cleanup.
+# shellcheck source=../lib/isolated-user-dir.sh
+. "$SCRIPT_DIR/../lib/isolated-user-dir.sh"
+isolate_godot_user_dir
 
 # --- before: the base build, in its own worktree ------------------------------------------
 echo "== before: $(git -C "$PROJECT_ROOT" log --oneline -1 "$BASE_SHA")"

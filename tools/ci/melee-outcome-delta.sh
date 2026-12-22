@@ -85,6 +85,9 @@ TOOL_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 GODOT_BIN="${GODOT_BIN:-godot}"
 # shellcheck source=../lib/run-bounded.sh
 . "$TOOL_ROOT/tools/lib/run-bounded.sh"
+# shellcheck source=../lib/isolated-user-dir.sh
+. "$TOOL_ROOT/tools/lib/isolated-user-dir.sh"
+isolate_godot_user_dir
 
 # import_tree <tree> <log>: import a project once so its class_name globals resolve. A
 # failed import fails the delta with its log, rather than leaving every run to fail later
