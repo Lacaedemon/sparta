@@ -93,6 +93,8 @@ case "$mode" in
     is_positive_int "$count" || usage
     count=$(( 10#$count ))
     : > "$out_md"
+    drop_list="$(mktemp)"
+    trap 'rm -f "$drop_list"' EXIT
     for side in ${DEMO_DIFF_SHARD_SIDES:-pr base}; do
       case "$side" in
         pr) tree="$pr_tree" ;;
@@ -126,14 +128,17 @@ case "$mode" in
         fi
         printf -- '- `%s` side, shard %s of %s: %s. Not compared: %s\n' \
           "$side" "$k" "$count" "$reason" "${clips:-none}" >> "$out_md"
-        # Drop the clips from both trees: a half-dumped or one-sided clip must not read
-        # as a content change (or as an added or removed clip).
-        while IFS= read -r clip; do
-          [ -n "$clip" ] || continue
-          rm -rf "${pr_out:?}/$clip" "${base_out:?}/$clip"
-        done < <(shard_clips "$tree" "$k" "$count")
+        # Queue the clips for dropping from both trees (a half-dumped or one-sided clip
+        # must not read as a content change, or as added or removed). Dropping waits
+        # until every shard has been judged: an earlier drop must not make a later,
+        # healthy shard's listed directory look missing.
+        shard_clips "$tree" "$k" "$count" >> "$drop_list"
       done
     done
+    while IFS= read -r clip; do
+      [ -n "$clip" ] || continue
+      rm -rf "${pr_out:?}/$clip" "${base_out:?}/$clip"
+    done < "$drop_list"
     ;;
   *) usage ;;
 esac

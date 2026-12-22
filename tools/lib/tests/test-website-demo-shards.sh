@@ -161,6 +161,20 @@ for clip in $base_shard1; do
 done
 check "differing catalogs: the failed side's clips leave both trees" 1 "$dropped_ok"
 
+# Judging happens before dropping: pr shard 1 fails and its clips are dropped from the
+# base tree too, but a healthy base shard listing one of them stays a success.
+mk_transcripts
+for side in pr base; do for k in 1 2 3; do echo success > "$status/$side-$k.status"; done; done
+echo failure > "$status/pr-1.status"
+for k in 1 2 3; do
+  { echo success; "$SHARDS" clips "$base_project" "$k" 3 | tr ',' '\n'; } > "$status/base-$k.status"
+done
+"$SHARDS" report "$status" 3 "$project" "$base_project" "$pr_out" "$base_out" "$tmp/out.md"
+case "$(cat "$tmp/out.md")" in
+  *transcripts-missing*) fail "a drop made a healthy shard look missing: $(cat "$tmp/out.md")" ;;
+  *) pass "healthy shards are judged before any clip is dropped" ;;
+esac
+
 # --- state diff headline when every share failed --------------------------------
 if command -v jq >/dev/null 2>&1; then
   DIFF="$CI_DIR/website-demo-state-diff.sh"
@@ -194,7 +208,7 @@ repo_all="$(for i in $(seq 1 "$workflow_count"); do
   done | grep -v '^$' | LC_ALL=C sort)"
 repo_want="$(bash -c ". '$REPO_ROOT/website/tools/demo-catalog.sh'; \
   for s in \"\${DEMOS[@]}\"; do echo \"\${s%%|*}\"; done" | LC_ALL=C sort)"
-check "repo catalog: 4 shards cover every clip once" "$repo_want" "$repo_all"
+check "repo catalog: $workflow_count shards cover every clip once" "$repo_want" "$repo_all"
 
 if [ "$FAILURES" -ne 0 ]; then echo "$FAILURES failure(s)"; exit 1; fi
 echo "all passed"
