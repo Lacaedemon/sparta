@@ -20,8 +20,10 @@
 #   website-demo-shards.sh report <status-dir> <shard-count> <pr-tree> <base-tree> \
 #                                 <pr-transcripts> <base-transcripts> <out-md>
 #     Checks that every (side, shard) dump job reported success. A side is "pr" or "base";
-#     its report is <status-dir>/<side>-<shard>.status holding the dump step's outcome. A
-#     missing file (the job died or hit its time limit before reporting) or any outcome
+#     its report is <status-dir>/<side>-<shard>.status: line 1 is the job's outcome, any
+#     further lines name the clip directories it dumped. A "success" whose listed
+#     directories are not all in that side's transcript tree (an upload or download that
+#     failed) is "transcripts-missing". A missing file (the job died or hit its time limit before reporting) or any outcome
 #     but "success" marks the shard incomplete. The clips of an incomplete shard are
 #     removed from BOTH transcript trees, so a clip with only one side's dump is never
 #     compared (it would read as added or removed), and are named in <out-md>, which is
@@ -100,7 +102,16 @@ case "$mode" in
       for k in $(seq 1 "$count"); do
         status_file="$status_dir/$side-$k.status"
         outcome="missing"
-        [ -f "$status_file" ] && outcome="$(tr -d '[:space:]' < "$status_file")"
+        [ -f "$status_file" ] && outcome="$(head -n 1 "$status_file" | tr -d '[:space:]')"
+        if [ "$outcome" = "success" ]; then
+          # A success whose transcripts did not arrive (a failed upload or download) is
+          # not one: every clip directory the job listed must be on this side's tree.
+          [ "$side" = pr ] && side_out="$pr_out" || side_out="$base_out"
+          while IFS= read -r listed; do
+            [ -n "$listed" ] || continue
+            [ -d "$side_out/$listed" ] || { outcome="transcripts-missing"; break; }
+          done < <(tail -n +2 "$status_file")
+        fi
         [ "$outcome" = "success" ] && continue
         clips="$(shard_clips "$tree" "$k" "$count" | paste -sd, - | sed 's/,/, /g')"
         if [ ! -s "$out_md" ]; then

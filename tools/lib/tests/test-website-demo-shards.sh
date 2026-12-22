@@ -127,6 +127,23 @@ case "$md" in *'`pr` side, shard 3 of 3: no result reported'*) pass "missing sha
   *) fail "missing shard not named: $md" ;; esac
 case "$md" in *'Not compared:'*) pass "skipped clips named" ;; *) fail "no clip list: $md" ;; esac
 
+# A success whose transcripts never arrived (failed upload or download) is incomplete:
+# pr shard 1 lists its clips, but one directory is gone from the pr tree.
+mk_transcripts
+for side in pr base; do for k in 1 2 3; do echo success > "$status/$side-$k.status"; done; done
+shard1="$("$SHARDS" clips "$project" 1 3 | tr ',' '\n')"
+{ echo success; printf '%s\n' $shard1; } > "$status/pr-1.status"
+lost="$(printf '%s\n' $shard1 | sed -n 1p)"
+rm -rf "$pr_out/$lost"
+report
+case "$(cat "$tmp/out.md")" in
+  *'`pr` side, shard 1 of 3: dump step ended `transcripts-missing`'*)
+    pass "success with missing transcripts is incomplete" ;;
+  *) fail "missing transcripts not flagged: $(cat "$tmp/out.md")" ;;
+esac
+if [ -e "$base_out/$lost" ]; then fail "missing-transcript clip kept on the base side"
+else pass "missing-transcript clips dropped from both trees"; fi
+
 # A PR that reweights the catalog puts a clip in different shards on the two sides; the
 # failure of either side's shard must still drop that clip from both trees.
 base_project="$tmp/base-project"
@@ -169,8 +186,12 @@ else
 fi
 
 # --- the repo's own catalog ----------------------------------------------------
-repo_all="$(for i in 1 2 3 4; do "$SHARDS" clips "$REPO_ROOT" "$i" 4 | tr ',' '\n'; done \
-  | grep -v '^$' | LC_ALL=C sort)"
+workflow_count="$(sed -n 's/^  DEMO_DIFF_SHARD_COUNT: \([0-9][0-9]*\).*/\1/p' \
+  "$REPO_ROOT/.github/workflows/website-demo-diff.yml")"
+check "workflow declares a shard count" 1 "$(printf '%s\n' "$workflow_count" | grep -c '^[0-9][0-9]*$')"
+repo_all="$(for i in $(seq 1 "$workflow_count"); do
+    "$SHARDS" clips "$REPO_ROOT" "$i" "$workflow_count" | tr ',' '\n'
+  done | grep -v '^$' | LC_ALL=C sort)"
 repo_want="$(bash -c ". '$REPO_ROOT/website/tools/demo-catalog.sh'; \
   for s in \"\${DEMOS[@]}\"; do echo \"\${s%%|*}\"; done" | LC_ALL=C sort)"
 check "repo catalog: 4 shards cover every clip once" "$repo_want" "$repo_all"

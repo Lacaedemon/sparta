@@ -22,8 +22,10 @@
 # the author didn't necessarily touch directly, not a per-PR showcase.
 #
 # Deliberately INFORMATIONAL, not a blocking gate: a content change can be the PR's whole
-# point, so the verdict on each changed clip belongs to a human. The jobs are
-# continue-on-error and post a plain comment, never a check-run failure. The comment
+# point, so the verdict on each changed clip belongs to a human. The dump, plan-failed
+# and diff jobs are continue-on-error and post a plain comment, never a check-run
+# failure. (The plan job is the exception: plan-failed reads its result, which
+# continue-on-error would hide, and says on the PR that the plan failed.) The comment
 # does carry a machine assist: a defect-delta table (DemoDefects verdicts on both sides
 # of every changed clip) that auto-labels a defect firing only on the PR side as a
 # candidate regression, so the human classification starts from those rows. Each row also
@@ -77,9 +79,9 @@ concurrency:
   group: website-demo-diff-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
+# Read-only by default; only the two jobs that post the comment get write access.
 permissions:
   contents: read
-  pull-requests: write  # post/update the diff summary comment
 
 env:
   # How many shards each side's dump is split into; the shard matrix is built from it.
@@ -191,11 +193,28 @@ jobs:
         run: |
           GODOT_BIN=godot website/tools/dump-demo-states.sh /tmp/transcripts "$TREE_DIR"
 
+      - name: Upload this share's transcripts
+        # Uploaded BEFORE the status is recorded, so a status of success also means the
+        # transcripts reached the artifact store. A partial dump is kept too: it is the
+        # evidence for whatever stopped the share. 1 day, since the diff job's own
+        # artifact (below) keeps just the changed clips.
+        id: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: demo-diff-dump-${{ matrix.side }}-${{ matrix.shard }}
+          path: /tmp/transcripts
+          retention-days: 1
+          overwrite: true
+          if-no-files-found: ignore
+
       - name: Record this share's outcome
         # Runs however the earlier steps ended, so a failure or a step timeout still
         # leaves a status file for the diff job to name. A job that dies before this step
         # (a runner loss, the job timeout) leaves none, which the diff job reads as
-        # "no result reported".
+        # "no result reported". Line 1 is the outcome; the rest list the clip directories
+        # the dump produced, which the diff job checks arrived (a clip the dumper skips
+        # has no directory, so only what exists is listed).
         if: always()
         env:
           SIDE: ${{ matrix.side }}
@@ -203,6 +222,7 @@ jobs:
           CLIPS_OUTCOME: ${{ steps.clips.outcome }}
           CLIPS: ${{ steps.clips.outputs.clips }}
           DUMP_OUTCOME: ${{ steps.dump.outcome }}
+          UPLOAD_OUTCOME: ${{ steps.upload.outcome }}
         run: |
           set -euo pipefail
           if [ "$CLIPS_OUTCOME" != success ]; then
@@ -212,8 +232,14 @@ jobs:
           else
             outcome="$DUMP_OUTCOME"
           fi
+          if [ "$outcome" = success ] && [ "$UPLOAD_OUTCOME" != success ]; then
+            outcome="upload-$UPLOAD_OUTCOME"
+          fi
           mkdir -p /tmp/status /tmp/transcripts
-          echo "$outcome" > "/tmp/status/$SIDE-$SHARD.status"
+          {
+            echo "$outcome"
+            find /tmp/transcripts -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | LC_ALL=C sort
+          } > "/tmp/status/$SIDE-$SHARD.status"
           echo "$SIDE shard $SHARD: $outcome"
 
       - name: Upload this share's status
@@ -225,26 +251,18 @@ jobs:
           retention-days: 1
           overwrite: true
 
-      - name: Upload this share's transcripts
-        # Only a share that finished is used by the diff job, but a partial dump is kept
-        # too: it is the evidence for whatever stopped the share. 1 day, since the diff
-        # job's own artifact (below) keeps just the changed clips.
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: demo-diff-dump-${{ matrix.side }}-${{ matrix.shard }}
-          path: /tmp/transcripts
-          retention-days: 1
-          overwrite: true
-          if-no-files-found: ignore
-
   plan-failed:
     name: Demo diff plan failed
     needs: plan
     # A failed plan runs no dump and no diff, so say so on the PR instead of staying
     # silent. A fork PR skips the plan (result 'skipped'), so it never reaches this.
-    if: ${{ !cancelled() && needs.plan.result == 'failure' }}
+    # A plan that hits its time limit reports 'cancelled', not 'failure'; cancelled()
+    # is true only when the whole run was cancelled (a newer push), which stays silent.
+    if: ${{ !cancelled() && contains(fromJSON('["failure","cancelled"]'), needs.plan.result) }}
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write  # post/update the comment
     continue-on-error: true
     timeout-minutes: 5
     steps:
@@ -270,6 +288,9 @@ jobs:
     # comment rather than leaving none. Skipped with the plan job on a fork PR.
     if: ${{ !cancelled() && needs.plan.result == 'success' }}
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write  # post/update the diff summary comment
     # Never blocks a merge — this check is informational only (see file header).
     continue-on-error: true
     # The dumps are done by now; what is left is the compare and the dense re-dump of
