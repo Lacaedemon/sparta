@@ -214,8 +214,10 @@ for spec in "${DEMOS[@]}"; do
     continue
   fi
   if [ ! -f "$PROJECT_DIR/$SOURCE" ]; then
-    # A clip added (or renamed) by the PR won't exist in a merge-base checkout; the diff
-    # script reports the missing transcript dir as a new/removed clip, so just note it.
+    # A clip added (or renamed) by the PR won't exist in a merge-base checkout. The sharded
+    # diff (tools/ci/website-demo-shards.sh report) expects a transcript dir for every clip
+    # a shard is assigned, so a skipped clip marks its whole shard incomplete on that side
+    # and the shard's clips are not compared; just note it here.
     echo "== '$NAME': source $SOURCE not in this tree; skipping (new clip here?) =="
     continue
   fi
@@ -225,8 +227,9 @@ for spec in "${DEMOS[@]}"; do
   else
     # Replay-type rows need DemoStateSink (DemoRunner is freed on the scene swap, so the
     # sink carries the dump). A tree that predates it — e.g. the merge-base right after
-    # the sink lands — can't transcript replays; skip rather than fail, and the diff
-    # reports those clips as new on the side that can. Self-resolving after one merge.
+    # the sink lands — can't transcript replays; skip rather than fail. The sharded diff
+    # then names the shard as incomplete on that side and compares none of its clips.
+    # Self-resolving after one merge.
     if [ ! -f "$PROJECT_DIR/tools/demo/DemoStateSink.gd" ]; then
       echo "== '$NAME': replay-type row but this tree has no DemoStateSink; skipping =="
       continue

@@ -31,8 +31,8 @@
 #    16. a success missing a clip the shard was assigned is incomplete
 #    17. an empty clip directory has its own wording; in one shard with a missing
 #        directory, missing wins whichever sorts first
-#    18. the workflow's timeout step (cancelled()) compares HEAD_SHA with the PR's
-#        current head
+#    18. the workflow's cancelled() step stays silent only when a newer run of the
+#        workflow (a higher run id) exists for the PR's branch
 #
 # No network, no Godot. Run by tools/check.sh's shell_tests check.
 set -euo pipefail
@@ -256,16 +256,17 @@ for clip in dot small tiny_a tiny_b; do
 done
 check "empty-plus-missing shard: its clips leave both trees" 1 "$dropped_ok"
 
-# The workflow posts a note when the diff job is cancelled by its timeout, but only while
-# the run's head is still the PR's head.
+# The workflow posts a note when the diff job is cancelled (its timeout or a re-run), unless
+# a newer run of the workflow exists for the PR's branch (a higher run id).
 workflow="$REPO_ROOT/.github/workflows/website-demo-diff.yml"
 cancelled_step="$(awk '
   /^[^ ]|^  [^ ]/ { p = 0 }
   /^      - / { p = ($0 ~ /^      - name: Post failure comment after a timeout/) }
   p' "$workflow")"
 case "$cancelled_step" in
-  *'if: cancelled()'*'gh pr view'*headRefOid*'HEAD_SHA'*) pass "cancelled() step compares HEAD_SHA with the PR head" ;;
-  *) fail "no cancelled() step comparing the PR head: $cancelled_step" ;;
+  *'if: cancelled()'*'gh run list -R "$REPO" --workflow website-demo-diff.yml --branch "$HEAD_REF"'*'if [ "$id" -gt "$GITHUB_RUN_ID" ]; then'*'exit 0'*)
+    pass "cancelled() step stays silent when a newer run of the workflow exists" ;;
+  *) fail "no cancelled() step comparing run ids: $cancelled_step" ;;
 esac
 
 # A PR that reweights the catalog puts a clip in different shards on the two sides; the

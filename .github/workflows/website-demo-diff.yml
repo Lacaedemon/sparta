@@ -29,9 +29,11 @@
 # that the plan failed.) A diff job with a failed step replaces its comment with a short
 # "failed" note, so a stale comment from an earlier head never reads as current. A diff
 # job that hits its timeout ends cancelled, not failed, so a last step runs on cancelled()
-# and posts the same note, but only when this run's head is still the PR's current head
-# (read live with gh pr view): a run cancelled by a newer push must not post after the
-# newer run's comment and overwrite a current result. The comment
+# and posts the same note, unless a newer run of this workflow exists for the PR's branch
+# (read live with gh run list, compared by run id): a run cancelled by a newer push must
+# not post after the newer run's comment and overwrite a current result. A push the
+# paths filter ignores starts no run, so the head alone cannot say whether one is
+# coming. The comment
 # does carry a machine assist: a defect-delta table (DemoDefects verdicts on both sides
 # of every changed clip) that auto-labels a defect firing only on the PR side as a
 # candidate regression, so the human classification starts from those rows. Each row also
@@ -513,20 +515,28 @@ jobs:
         # A diff job that hits timeout-minutes ends cancelled, so the failure() step above
         # does not run and the previous head's comment stays up looking current. A run
         # cancelled by a newer push is cancelled too, and its note must not overwrite the
-        # newer run's result, so post only while this run's head is still the PR's head.
+        # newer run's result, so post unless a newer run of this workflow exists for the
+        # PR's branch (a higher run id). The question is the newer run, not the moved head:
+        # a push the paths filter ignores moves the head without starting a run, and then
+        # nothing else would replace the stale comment. The note names the sha it covers.
+        # Fail closed: if the run list cannot be read, the step fails and posts nothing.
         if: cancelled()
         env:
           GH_TOKEN: ${{ github.token }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
           PR=${{ github.event.pull_request.number }}
-          CURRENT=$(gh pr view "$PR" -R "${{ github.repository }}" --json headRefOid --jq .headRefOid)
-          if [ "$CURRENT" != "$HEAD_SHA" ]; then
-            echo "Head moved on to ${CURRENT:0:8}; a newer run owns the comment."
-            exit 0
-          fi
+          IDS=$(gh run list -R "$REPO" --workflow website-demo-diff.yml --branch "$HEAD_REF" --json databaseId --jq '.[].databaseId')
+          for id in $IDS; do
+            if [ "$id" -gt "$GITHUB_RUN_ID" ]; then
+              echo "Run $id is newer than this run; it owns the comment."
+              exit 0
+            fi
+          done
           MARKER="<!-- sparta-website-demo-diff -->"
           RUN="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
-          BODY=$(printf '%s\n\n### 🎞️ Website demo snapshot diff\n\n**The demo diff was cancelled on `%s` (most likely its time limit), so no clips were compared for this head.** See [the run](%s).\n\n<sub>Informational only, not a blocking gate.</sub>' "$MARKER" "${HEAD_SHA:0:8}" "$RUN")
+          BODY=$(printf '%s\n\n### 🎞️ Website demo snapshot diff\n\n**The demo diff was cancelled on `%s` (a time limit or a re-run), so no clips were compared for this head.** See [the run](%s).\n\n<sub>Informational only, not a blocking gate.</sub>' "$MARKER" "${HEAD_SHA:0:8}" "$RUN")
           tools/ci/upsert-pr-comment.sh "${{ github.repository }}" "$PR" "$MARKER" "$BODY" "website demo diff comment"
