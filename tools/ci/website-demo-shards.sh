@@ -23,8 +23,8 @@
 #     its report is <status-dir>/<side>-<shard>.status: line 1 is the job's outcome, any
 #     further lines name the clip directories it dumped. A "success" whose listed
 #     directories are not all in that side's transcript tree (an upload or download that
-#     failed) is "transcripts-missing". A missing file (the job died or hit its time limit before reporting) or any outcome
-#     but "success" marks the shard incomplete. The clips of an incomplete shard are
+#     failed) is "transcripts-missing". A missing file (the job died or hit its time
+#     limit before reporting) or any outcome but "success" marks the shard incomplete. The clips of an incomplete shard are
 #     removed from BOTH transcript trees, so a clip with only one side's dump is never
 #     compared (it would read as added or removed), and are named in <out-md>, which is
 #     left empty when every shard succeeded. Always exits 0 on a readable input: the
@@ -123,6 +123,8 @@ case "$mode" in
         fi
         if [ "$outcome" = "missing" ]; then
           reason="no result reported (the job crashed or hit its time limit)"
+        elif [ "${outcome#setup-}" != "$outcome" ]; then
+          reason="setup ended \`${outcome#setup-}\` before the dump"
         else
           reason="dump step ended \`$outcome\`"
         fi

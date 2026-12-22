@@ -383,6 +383,8 @@ jobs:
         # changed clip its exact first divergent tick + tier; without it every clip would get
         # the full jq compare (the standalone fallback the script still supports).
         run: |
+          # Some shards missing: the headline must not claim "every website demo".
+          if [ -s /tmp/incomplete-shards.md ]; then export DEMO_DIFF_PARTIAL=1; fi
           tools/ci/website-demo-state-diff.sh \
             /tmp/transcripts-base /tmp/transcripts-pr /tmp/website-demo-diff.md \
             /tmp/hash-verdict.tsv
@@ -462,7 +464,9 @@ jobs:
           set -euo pipefail
           PR=${{ github.event.pull_request.number }}
           MARKER="<!-- sparta-website-demo-diff -->"
-          INTRO="Per-tick sim state transcripts for every website demo clip, this PR's head vs its merge-base. A listed clip's sim content genuinely changed — either this PR's intended effect (worth a line in the description) or an unintended regression. Rendering-only changes are outside this net."
+          SCOPE="every website demo clip"
+          if [ -s /tmp/incomplete-shards.md ]; then SCOPE="every compared clip"; fi
+          INTRO="Per-tick sim state transcripts for ${SCOPE}, this PR's head vs its merge-base. A listed clip's sim content genuinely changed — either this PR's intended effect (worth a line in the description) or an unintended regression. Rendering-only changes are outside this net."
           # The incomplete-shards section (empty when every share finished) goes first,
           # so a gap in coverage is seen before the table it qualifies.
           INCOMPLETE="$(cat /tmp/incomplete-shards.md)"

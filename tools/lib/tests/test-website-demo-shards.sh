@@ -56,8 +56,13 @@ done
 union="$(printf '%s' "$all" | grep -v '^$' | LC_ALL=C sort)"
 check "shards cover every clip once" "$expected" "$union"
 
-check "heavy clips on separate shards" "big mid small" \
-  "$(for i in 1 2 3; do "$SHARDS" clips "$project" "$i" 3 | tr ',' '\n' | grep -E '^(big|mid|small)$'; done | tr '\n' ' ' | sed 's/ $//')"
+# Longest-first onto the lightest shard: big (1800), mid (1200) and small (600) each
+# open a shard, then the 120/120/60 tail all land on the lightest, shard 3. Pinning each
+# shard's exact contents (not just the union) is what fails when everything is shard 1.
+check "shard 1 holds exactly the heaviest clip" "big" "$("$SHARDS" clips "$project" 1 3)"
+check "shard 2 holds exactly the second heaviest" "mid" "$("$SHARDS" clips "$project" 2 3)"
+check "shard 3 holds the third heaviest and the tail" "dot,small,tiny_a,tiny_b" \
+  "$("$SHARDS" clips "$project" 3 3)"
 check "deterministic" "$("$SHARDS" clips "$project" 2 3)" "$("$SHARDS" clips "$project" 2 3)"
 check "one shard runs everything" "$(printf '%s' "$expected" | paste -sd, -)" \
   "$("$SHARDS" clips "$project" 1 1)"
@@ -127,6 +132,21 @@ case "$md" in *'`pr` side, shard 3 of 3: no result reported'*) pass "missing sha
   *) fail "missing shard not named: $md" ;; esac
 case "$md" in *'Not compared:'*) pass "skipped clips named" ;; *) fail "no clip list: $md" ;; esac
 
+# A setup failure is worded as one, not as a dump-step failure.
+mk_transcripts
+for side in pr base; do for k in 1 2 3; do echo success > "$status/$side-$k.status"; done; done
+echo setup-skipped > "$status/pr-2.status"
+report
+case "$(cat "$tmp/out.md")" in
+  *'`pr` side, shard 2 of 3: setup ended `skipped` before the dump'*)
+    pass "setup outcome has its own wording" ;;
+  *) fail "setup wording wrong: $(cat "$tmp/out.md")" ;;
+esac
+case "$(cat "$tmp/out.md")" in
+  *'dump step ended `setup-'*) fail "setup outcome still worded as a dump step" ;;
+  *) pass "setup outcome is not called a dump step" ;;
+esac
+
 # A success whose transcripts never arrived (failed upload or download) is incomplete:
 # pr shard 1 lists its clips, but one directory is gone from the pr tree.
 mk_transcripts
@@ -187,6 +207,20 @@ if command -v jq >/dev/null 2>&1; then
   case "$(cat "$tmp/none.md")" in
     *identically*) fail "nothing compared: still claims identical plays" ;;
     *) pass "nothing compared: no false all-clear" ;;
+  esac
+  # The no-change headline says "every website demo" only when no shard is missing.
+  mkdir -p "$tmp/same-pr/c1" "$tmp/same-base/c1"
+  printf 'HASHCMP\tc1\tSAME\t\t\n' > "$tmp/same.tsv"
+  "$DIFF" "$tmp/same-base" "$tmp/same-pr" "$tmp/same.md" "$tmp/same.tsv" >/dev/null
+  case "$(cat "$tmp/same.md")" in
+    *'of every website demo plays out'*) pass "complete run: headline says every website demo" ;;
+    *) fail "complete-run headline: $(cat "$tmp/same.md")" ;;
+  esac
+  DEMO_DIFF_PARTIAL=1 "$DIFF" "$tmp/same-base" "$tmp/same-pr" "$tmp/same-p.md" \
+    "$tmp/same.tsv" >/dev/null
+  case "$(cat "$tmp/same-p.md")" in
+    *'of every compared clip plays out'*) pass "partial run: headline says every compared clip" ;;
+    *) fail "partial-run headline: $(cat "$tmp/same-p.md")" ;;
   esac
   mkdir -p "$tmp/one-pr/solo"
   "$DIFF" "$tmp/none-base" "$tmp/one-pr" "$tmp/one.md" >/dev/null

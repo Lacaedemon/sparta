@@ -175,7 +175,10 @@ done
     # Nothing on either side (every dump share failed): "identical" would be a false clear.
     printf '**No clips were compared** -- neither side has a transcript to diff.\n'
   elif [ "$CHANGED" -eq 0 ] && [ -z "$ADDED" ] && [ -z "$REMOVED" ]; then
-    printf '**No sim-content changes** across %d clips -- every sampled tick of every website demo plays out identically to the merge-base.\n' "$UNCHANGED"
+    # With dump shards missing (DEMO_DIFF_PARTIAL set), "every demo" would overclaim.
+    scope="every website demo"
+    [ -z "${DEMO_DIFF_PARTIAL:-}" ] || scope="every compared clip"
+    printf '**No sim-content changes** across %d clips -- every sampled tick of %s plays out identically to the merge-base.\n' "$UNCHANGED" "$scope"
   else
     if [ "$CHANGED" -gt 0 ]; then
       printf '| Demo | First divergence | Tier | Changed fields |\n|---|---|---|---|\n%s\n' "$CHANGED_ROWS"
