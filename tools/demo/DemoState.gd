@@ -312,8 +312,9 @@ static func soldier_summary_m(positions: PackedVector2Array, wu_per_m: float) ->
 ## also embeds the raw per-soldier arrays for deep debugging.
 ## A dump reads and moves no drill on: the men's slots and the grid's extent read each unit's
 ## drill plan (Unit._refresh_explicatio_follow), a relief partner's too, so every unit's drill
-## fields are taken before the records are read and put back after
-## (Unit.explicatio_drill_fields), and a dumped run goes on as an undumped one.
+## fields are taken before any record is read and put back after
+## (Unit.explicatio_drill_fields), and the dump moves no drill on.
+## TODO(#2166): the slot assignment formation_slots may fill on a read is not put back yet.
 static func build_snapshot(tree: SceneTree, tick: int, order_mode_names: Dictionary,
 		speed_scale: float, full: bool) -> Dictionary:
 	var units: Array = []
@@ -531,7 +532,8 @@ static func queue_tail(u: Node) -> Array:
 ## (Unit.soldier_world_slots) at the same tick -- the ordered shape the bodies chase --
 ## dumped from the sim's own slot math so an offline analyzer comparing ordered vs actual
 ## geometry (DemoDefects) never re-derives it and can't drift from the game. The slots read the
-## drill plan; build_snapshot puts back what that read writes.
+## drill plan, which writes the unit's drill fields: build_snapshot puts them back, and any other
+## caller must take and put them back itself (Unit.explicatio_drill_fields).
 static func soldier_arrays(u: Node) -> Dictionary:
 	var positions: Array = []
 	for p in u._sim_soldier_pos:

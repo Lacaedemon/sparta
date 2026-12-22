@@ -332,6 +332,7 @@ func test_a_full_dump_in_the_duplicatio_writes_nothing() -> void:
 	assert_true(u._explicatio_reverse and u.explicatio_drill_active(), "precondition: under way")
 	get_tree().physics_frame.disconnect(_battle._on_soldier_tick)
 	u.apply_snapshot_dict(u.to_snapshot_dict())
+	assert_eq(u._explicatio_follow_frame, -1, "precondition: the restore left the plan unread")
 	var before: Dictionary = DrillFields.copy(u)
 	DemoState.build_snapshot(get_tree(), 0, {}, 1.0, true)
 	assert_eq(DrillFields.copy(u), before, "after a restore: the dump left the drill as it was")

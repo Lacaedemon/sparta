@@ -550,7 +550,7 @@ func _dump_slots() -> Array:
 ## A full state dump writes nothing: after a restore and after a casualty, each leaving the plan
 ## unread, and after the guide's whole file falls, the dump reads the slots the plan gives (where
 ## each man is going) and leaves every field of the unit's drill as it was, its plan caches and
-## its guide included, so a dumped run goes on as an undumped one.
+## its guide included.
 func test_a_full_dump_writes_nothing() -> void:
 	var u: Unit = await _rock_files_first()
 	get_tree().physics_frame.disconnect(_battle._on_soldier_tick)
@@ -564,7 +564,9 @@ func test_a_full_dump_writes_nothing() -> void:
 	assert_eq(dumped.size(), slots.size(), "a slot for each man")
 	for i in range(slots.size()):
 		assert_eq(dumped[i], DemoState.vec2_pair(slots[i]), "man %d: his place in the drill" % i)
-	u._sim_soldier_hp[u._explicatio_waited.find(1)] = 0.0
+	var waiting: int = u._explicatio_waited.find(1)
+	assert_gte(waiting, 0, "precondition: a man waits")
+	u._sim_soldier_hp[waiting] = 0.0
 	SoldierMelee.reap(u, null)
 	before = DrillFields.copy(u)
 	_dump_slots()
