@@ -119,7 +119,8 @@ for side in pr base; do for k in 1 2 3; do echo success > "$status/$side-$k.stat
 report
 check "all shards ok: markdown empty" "0" "$(wc -c < "$tmp/out.md" | tr -d ' ')"
 check "all shards ok: every clip kept" "6 6" \
-  "$(find "$pr_out" -mindepth 1 -maxdepth 1 | wc -l | tr -d ' ') $(find "$base_out" -mindepth 1 -maxdepth 1 | wc -l | tr -d ' ')"
+  "$(find "$pr_out" -mindepth 1 -maxdepth 1 | wc -l | tr -d ' ') \
+$(find "$base_out" -mindepth 1 -maxdepth 1 | wc -l | tr -d ' ')"
 
 # base shard 2 failed; pr shard 3 never reported.
 mk_transcripts
@@ -266,7 +267,8 @@ fi
 # --- the repo's own catalog ----------------------------------------------------
 workflow_count="$(sed -n 's/^  DEMO_DIFF_SHARD_COUNT: \([0-9][0-9]*\).*/\1/p' \
   "$REPO_ROOT/.github/workflows/website-demo-diff.yml")"
-check "workflow declares a shard count" 1 "$(printf '%s\n' "$workflow_count" | grep -c '^[0-9][0-9]*$')"
+check "workflow declares a shard count" 1 \
+  "$(printf '%s\n' "$workflow_count" | grep -c '^[0-9][0-9]*$')"
 repo_all="$(for i in $(seq 1 "$workflow_count"); do
     "$SHARDS" clips "$REPO_ROOT" "$i" "$workflow_count" | tr ',' '\n'
   done | grep -v '^$' | LC_ALL=C sort)"
