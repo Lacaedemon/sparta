@@ -39,9 +39,8 @@ if [ "$1" = "--dirs" ]; then
   fi
   DIR1="$2"
   DIR2="$3"
-  isolate_godot_user_dir
   echo "Comparing demo hash streams between $DIR1 and $DIR2..."
-  run_bounded "$COMPARE_TIMEOUT" "$GODOT_BIN" --headless --path "$PROJECT_ROOT" \
+  run_in_isolated_user_dir run_bounded "$COMPARE_TIMEOUT" "$GODOT_BIN" --headless --path "$PROJECT_ROOT" \
     -s tools/demo/analyze_transcript.gd -- "$DIR1" --compare-hashes "$DIR2"
   exit $?
 fi

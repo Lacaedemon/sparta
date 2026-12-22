@@ -85,6 +85,12 @@ APPDATA="$real" XDG_DATA_HOME="$real" bash -c \
 if [ "$rc" -eq 7 ]; then ok "run_in_isolated_user_dir returns the command's status"
 else fail "run_in_isolated_user_dir returned $rc, wanted 7"; fi
 
+# Other tools keep their per-user files under APPDATA; the helper pins them first.
+out="$(APPDATA="$real" XDG_DATA_HOME="$real" PYTHONUSERBASE='' bash -c \
+  ". '$LIB'; isolate_godot_user_dir; echo \"\$PYTHONUSERBASE\"")"
+if [ "$out" = "$real/Python" ]; then ok "PYTHONUSERBASE keeps the real location"
+else fail "PYTHONUSERBASE is '$out', wanted '$real/Python'"; fi
+
 # 5. every script that launches Godot isolates. godot-import-lock.sh only imports the
 # project, which never starts the game's autoloads, and the library helpers are covered
 # through the scripts that source them (demo-defect-metrics.sh isolates its own runs).
@@ -94,6 +100,11 @@ while IFS= read -r f; do
   launchers=$((launchers + 1))
   if ! grep -Eq 'isolate_godot_user_dir|run_in_isolated_user_dir' "$f"; then
     fail "${f#"$REPO_ROOT"/} launches Godot without an isolated user folder"
+  fi
+  # A later `trap ... EXIT` would replace the folder's removal.
+  call_line="$(grep -n '^[[:space:]]*isolate_godot_user_dir' "$f" | head -n1 | cut -d: -f1 || true)"
+  if [ -n "$call_line" ] && tail -n +"$call_line" "$f" | grep -Eq '^[[:space:]]*trap .* EXIT'; then
+    fail "${f#"$REPO_ROOT"/} sets an EXIT trap after isolate_godot_user_dir"
   fi
 done < <(find "$REPO_ROOT/tools" "$REPO_ROOT/website/tools" -name '*.sh' \
   -not -path '*/tests/*' -not -name godot-import-lock.sh -not -name isolated-user-dir.sh)

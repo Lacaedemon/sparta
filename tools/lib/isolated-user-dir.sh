@@ -51,6 +51,12 @@ run_in_isolated_user_dir() {
 isolate_godot_user_dir() {
   local dir prev
   dir="$(_new_godot_user_dir)" || return 1
+  # Other tools find their per-user files under the same variable: Python's user
+  # site-packages (gdtoolkit's gdlint) and gh's config. Pin them where they are now.
+  if [ -n "${APPDATA:-}" ]; then
+    export PYTHONUSERBASE="${PYTHONUSERBASE:-$APPDATA/Python}"
+    export GH_CONFIG_DIR="${GH_CONFIG_DIR:-$APPDATA/GitHub CLI}"
+  fi
   export APPDATA="$dir" XDG_DATA_HOME="$dir"
   # `trap -p EXIT` prints `trap -- '<cmd>' EXIT`; eval re-reads that quoting into $1.
   prev="$(trap -p EXIT)"
@@ -59,5 +65,6 @@ isolate_godot_user_dir() {
     prev="$1"
   fi
   # shellcheck disable=SC2064  # $dir is meant to be expanded now
-  trap "${prev:+$prev; }rm -rf '$dir'" EXIT
+  # Removal first: under `set -e` a failing earlier trap would otherwise skip it.
+  trap "rm -rf '$dir'${prev:+; $prev}" EXIT
 }
