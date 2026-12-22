@@ -252,17 +252,21 @@ func test_which_blocks_can_do_it_and_how_narrow_they_go() -> void:
 
 
 ## Of two ways, the shorter on the narrower front is worth it only where it saves more ground than the
-## drill costs: four times what the block's half-depth grows by.
+## drill costs: Unit.gap_drill_price times what the block's half-depth grows by.
 func test_the_drill_is_weighed_against_the_way_round() -> void:
 	var units: Array[Unit] = await _start([Vector2(700, 500)], [64])
 	var u: Unit = units[0]
 	var fronts: PackedInt32Array = NarrowWay.fronts(u).slice(0, 2)
-	var costs: float = 4.0 * (NarrowWay.extents(u, fronts[1]).y - NarrowWay.extents(u, fronts[0]).y)
-	assert_gt(costs, 0.0, "precondition: the narrower front is deeper")
-	for saves: float in [costs - 1.0, costs + 1.0]:
-		var found: Dictionary = NarrowWay.best(u, fronts, func(n: int) -> Dictionary:
-				return {"points": PackedVector2Array([u.position + Vector2(0, 1000.0 - (saves if n == fronts[1] else 0.0))])})
-		assert_eq(found["files"], fronts[1] if saves > costs else 0, "saving %.0f for %.0f" % [saves, costs])
+	var deeper: float = NarrowWay.extents(u, fronts[1]).y - NarrowWay.extents(u, fronts[0]).y
+	assert_gt(deeper, 0.0, "precondition: the narrower front is deeper")
+	assert_eq(u.gap_drill_price, Unit.GAP_DRILL_PRICE, "the default")
+	for price: float in [Unit.GAP_DRILL_PRICE, 2.0 * Unit.GAP_DRILL_PRICE]:
+		u.gap_drill_price = price
+		var costs: float = price * deeper
+		for saves: float in [costs - 1.0, costs + 1.0]:
+			var found: Dictionary = NarrowWay.best(u, fronts, func(n: int) -> Dictionary:
+					return {"points": PackedVector2Array([u.position + Vector2(0, 1000.0 - (saves if n == fronts[1] else 0.0))])})
+			assert_eq(found["files"], fronts[1] if saves > costs else 0, "saving %.0f for %.0f" % [saves, costs])
 	var none: Dictionary = NarrowWay.best(u, fronts, func(_n: int) -> Dictionary: return {"points": PackedVector2Array()})
 	assert_eq(none["files"], 0, "with no way on any front it keeps its own")
 
@@ -361,7 +365,10 @@ func test_a_block_that_turns_about_stays_narrow_till_there_is_room_and_forms_afr
 	var u: Unit = await _narrowed()
 	var files: int = u._fronts_before[0]
 	var on: int = u.formation_files(60)
-	var rock: Array[Rect2] = PathField.active.block_rects()
+	var open: PathField = PathField.active
+	PathField.active = PathField.new(open.field_bounds())   # the same field, to put the rock on
+	for rect in open.block_rects():
+		PathField.active.block_rect(rect)
 	_rock_beside(u, 0.0)   # it forms afresh about its own middle
 	await _until_done(u, 900)
 	u._formation_angle = PI
@@ -369,7 +376,7 @@ func test_a_block_that_turns_about_stays_narrow_till_there_is_room_and_forms_afr
 	await _ticks(60)
 	assert_eq(u.formation_files(60), on, "it does not widen onto the rock beside it")
 	assert_gte(Array(u.soldier_ranks(60)).min(), 0, "no man ahead of the front rank")
-	rock.pop_back()
+	PathField.active = open
 	await _ticks(1500)
 	assert_true(u._fronts_before.is_empty(), "with room it forms on its own front")
 	assert_eq(u.formation_files(60), files, "the one it had")
