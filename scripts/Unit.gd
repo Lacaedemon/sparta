@@ -7685,8 +7685,10 @@ func _apply_explicatio_places(slots: PackedVector2Array, count: int) -> PackedVe
 ## by name: whatever a read of the plan (_refresh_explicatio_follow) writes is among them, the
 ## guide it may take up included. A reader with no battle tick (a demo dump) takes them before it
 ## reads and puts them back after (put_back_explicatio_drill), so it moves no drill on and the
-## next tick reads the plan itself. The arrays are kept as they are, not copied: a plan read
-## replaces them with new ones and writes into none it did not make.
+## next tick reads the plan itself. The arrays are kept as they are, not copied, so the very arrays
+## the tick left come back, shared as it left them (the tick keeps _explicatio_waiting as
+## _explicatio_waited, one array): a plan read replaces them with new ones and writes into none it did
+## not make, which the tests of a dump hold it to by comparing deep copies.
 func explicatio_drill_fields() -> Dictionary:
 	var out: Dictionary = {}
 	for p in get_property_list():

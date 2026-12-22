@@ -18,3 +18,23 @@ static func copy(u: Unit) -> Dictionary:
 			v = v.duplicate(true) if typeof(v) <= TYPE_ARRAY else v.duplicate()
 		out[field] = v
 	return out
+
+
+## Assert, in test `t`, that a full state dump of the battle (DemoState.build_snapshot) leaves
+## every field of `u`'s drill and its whole snapshot (Unit.to_snapshot_dict) as they were, and
+## dumps the slots a read of the plan gives (where each man is going). `when` names the moment
+## for the messages. The read the slots are checked against keeps its plan, as a tick's would.
+static func assert_a_dump_writes_nothing(t: GutTest, u: Unit, when: String) -> void:
+	var drill: Dictionary = copy(u)
+	var snap: Dictionary = u.to_snapshot_dict()
+	var dump: Dictionary = DemoState.build_snapshot(u.get_tree(), 0, {}, 1.0, true)
+	t.assert_eq(copy(u), drill, "%s: the dump left the drill as it was" % when)
+	t.assert_eq(u.to_snapshot_dict(), snap, "%s: the dump left the unit as it was" % when)
+	var dumped: Array = []
+	for rec in dump["units"]:
+		if rec["uid"] == u.uid:
+			dumped = rec["soldiers_full"]["slots"]
+	var slots: PackedVector2Array = u.soldier_world_slots(u.soldiers)
+	t.assert_eq(dumped.size(), slots.size(), "%s: a slot for each man" % when)
+	for i in range(mini(dumped.size(), slots.size())):
+		t.assert_eq(dumped[i], DemoState.vec2_pair(slots[i]), "%s: man %d's place" % [when, i])

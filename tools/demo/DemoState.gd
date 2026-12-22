@@ -310,10 +310,12 @@ static func soldier_summary_m(positions: PackedVector2Array, wu_per_m: float) ->
 ## so the order stays stable while units change groups mid-rout/rally. `order_mode_names` and
 ## `speed_scale` come from the live Battle node (its ORDER_MODE_NAMES / SPEED_SCALE); `full`
 ## also embeds the raw per-soldier arrays for deep debugging.
-## A dump reads and moves no drill on: the men's slots and the grid's extent read each unit's
-## drill plan (Unit._refresh_explicatio_follow), a relief partner's too, so every unit's drill
-## fields are taken before any record is read and put back after
-## (Unit.explicatio_drill_fields), and the dump moves no drill on.
+## A dump moves no drill on. The men's slots and the grid's extent read each unit's drill plan
+## (Unit._refresh_explicatio_follow), and a unit's grid reads its relief partner's too, so every
+## unit's drill fields are taken before any record is read and put back after
+## (Unit.explicatio_drill_fields). Which unit's record reads a plan first changes no record: a
+## read gives the plan the same tick's men give whoever asks, and the fields a record reads
+## directly (the men still following, the men waiting) are ones no plan read writes.
 ## TODO(#2166): the slot assignment formation_slots may fill on a read is not put back yet.
 static func build_snapshot(tree: SceneTree, tick: int, order_mode_names: Dictionary,
 		speed_scale: float, full: bool) -> Dictionary:
@@ -351,6 +353,9 @@ static func build_snapshot(tree: SceneTree, tick: int, order_mode_names: Diction
 ## (State/formation here, order_mode via the caller-supplied Battle.ORDER_MODE_NAMES).
 ## target_enemy is dumped as its uid (or null) so a snapshot references units by the same
 ## stable id, not a node path.
+## Its slots and grid read the unit's drill plan and its relief partner's, which writes their
+## drill fields: build_snapshot puts them back, and any other caller must take and put them back
+## itself, for the unit and its partner both (Unit.explicatio_drill_fields).
 static func unit_record(u: Node, order_mode_names: Dictionary, speed_scale: float,
 		full: bool) -> Dictionary:
 	var target_uid = u.target_enemy.uid \

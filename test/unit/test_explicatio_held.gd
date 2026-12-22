@@ -458,13 +458,17 @@ func test_alternate_rank_inward_by_rock_facing_north_walks_no_file_through_itsel
 
 
 ## The rock demo's block (x 1108, y 470, facing south, seed 1948), 120 ticks into an
-## alternate-rank explicatio opening outward, files first.
-func _rock_files_first() -> Unit:
+## alternate-rank explicatio opening outward, files first. `friend` adds a second block of
+## spearmen far off to its west, the battle's second unit.
+func _rock_files_first(friend: bool = false) -> Unit:
 	Replay.forced_seed = 1948
 	_battle = load("res://scenes/Battle.tscn").instantiate()
 	_battle.drill_mode = true
 	_battle.scenario = [{"team": 0, "type": "Spearmen", "x": 1108, "y": 470, "count": SPEARMEN,
 			"facing": [0, 1]}]
+	if friend:
+		_battle.scenario.append({"team": 0, "type": "Spearmen", "x": 300, "y": 470, "count": 40,
+				"facing": [0, 1]})
 	add_child(_battle)
 	for _i in range(40):
 		await get_tree().physics_frame
@@ -541,44 +545,56 @@ func test_reading_the_demo_waiting_count_writes_nothing() -> void:
 	get_tree().physics_frame.connect(_battle._on_soldier_tick)
 
 
-## A full state dump of the battle (DemoState.build_snapshot), the men's slots in it.
-func _dump_slots() -> Array:
-	var snap: Dictionary = DemoState.build_snapshot(get_tree(), 0, {}, 1.0, true)
-	return snap["units"][0]["soldiers_full"]["slots"]
-
-
 ## A full state dump writes nothing: after a restore and after a casualty, each leaving the plan
-## unread, and after the guide's whole file falls, the dump reads the slots the plan gives (where
-## each man is going) and leaves every field of the unit's drill as it was, its plan caches and
-## its guide included.
+## unread, and after the guide's whole file falls, the dump leaves every field of the unit's drill
+## as it was, its plan caches and its guide included, and dumps where each man is going.
 func test_a_full_dump_writes_nothing() -> void:
 	var u: Unit = await _rock_files_first()
 	get_tree().physics_frame.disconnect(_battle._on_soldier_tick)
 	u.apply_snapshot_dict(u.to_snapshot_dict())
 	assert_eq(u._explicatio_follow_frame, -1, "precondition: the restore left the plan unread")
-	var before: Dictionary = DrillFields.copy(u)
-	var dumped: Array = _dump_slots()
-	assert_eq(DrillFields.copy(u), before, "after a restore: the dump left the drill as it was")
-	assert_true(u._refresh_explicatio_follow(u.soldiers), "precondition: a plan to read")
-	var slots: PackedVector2Array = u.soldier_world_slots(u.soldiers)
-	assert_eq(dumped.size(), slots.size(), "a slot for each man")
-	for i in range(slots.size()):
-		assert_eq(dumped[i], DemoState.vec2_pair(slots[i]), "man %d: his place in the drill" % i)
+	DrillFields.assert_a_dump_writes_nothing(self, u,"after a restore")
 	var waiting: int = u._explicatio_waited.find(1)
 	assert_gte(waiting, 0, "precondition: a man waits")
 	u._sim_soldier_hp[waiting] = 0.0
 	SoldierMelee.reap(u, null)
-	before = DrillFields.copy(u)
-	_dump_slots()
-	assert_eq(DrillFields.copy(u), before, "after a casualty: the dump left the drill as it was")
+	DrillFields.assert_a_dump_writes_nothing(self, u,"after a casualty")
 	var dead_file: int = u._explicatio_stand_file
 	while u._sim_soldier_file.has(dead_file):
 		u._sim_soldier_hp[u._sim_soldier_file.find(dead_file)] = 0.0
 		SoldierMelee.reap(u, null)
 	assert_eq(u._explicatio_stand_file, dead_file, "precondition: no guide taken up yet")
-	before = DrillFields.copy(u)
-	_dump_slots()
-	assert_eq(DrillFields.copy(u), before, "the guide's file fallen: the dump took up no new guide")
-	assert_true(u._refresh_explicatio_follow(u.soldiers), "precondition: the plan reads on")
+	DrillFields.assert_a_dump_writes_nothing(self, u,"the guide's file fallen")
 	assert_ne(u._explicatio_stand_file, dead_file, "precondition: the plan read takes up a guide")
+	get_tree().physics_frame.connect(_battle._on_soldier_tick)
+
+
+## A block in open order whose relief partner is mid-drill reads the partner's plan for its own
+## corridor (Unit.soldier_block_extent). Its record read first in the dump, the dump still leaves
+## the partner's drill and whole snapshot as they were, and gives where each of his men is going.
+func test_a_dump_leaves_a_relief_partners_drill_as_it_was() -> void:
+	var u: Unit = await _rock_files_first(true)
+	var friend: Unit = null
+	for child in _battle._units.get_children():
+		if child is Unit and child != u:
+			friend = child
+	get_tree().physics_frame.disconnect(_battle._on_soldier_tick)
+	_battle._units.move_child(friend, 0)
+	assert_eq(get_tree().get_nodes_in_group("units")[0], friend,
+			"precondition: the friend's record is read first")
+	friend.set_formation(Unit.FORMATION_LOOSE)
+	friend.current_order = Order.new_relief(u.uid)
+	friend.current_order.friendly_target = u
+	assert_gt(friend.file_clearance_wu(), 0.0, "precondition: the friend's files are open")
+	assert_eq(friend._relief_swap_partner(), u, "precondition: the drilling block is his partner")
+	u.apply_snapshot_dict(u.to_snapshot_dict())
+	assert_eq(u._explicatio_follow_frame, -1, "precondition: the restore left the plan unread")
+	var count_before: int = u._formation_slots_call_count
+	var drill: Dictionary = DrillFields.copy(u)
+	DemoState.motion_ref(friend)
+	assert_gt(u._formation_slots_call_count, count_before,
+			"precondition: the friend's record reads the partner's slots")
+	assert_ne(DrillFields.copy(u), drill, "precondition: that read alone keeps the partner's plan")
+	u.apply_snapshot_dict(u.to_snapshot_dict())
+	DrillFields.assert_a_dump_writes_nothing(self, u,"with a relief partner")
 	get_tree().physics_frame.connect(_battle._on_soldier_tick)

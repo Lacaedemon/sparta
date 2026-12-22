@@ -321,7 +321,8 @@ func test_a_casualty_mid_drill_keeps_the_drill() -> void:
 
 ## A full state dump (DemoState.build_snapshot) in the duplicatio writes nothing: after a restore,
 ## and after the whole file that stands falls, each leaving the plan unread, every field of the
-## unit's drill, the steering points and the guide included, stands as it was.
+## unit's drill, the steering points and the guide included, and the unit's whole snapshot stand
+## as they were, and the dump gives where each man is going.
 func test_a_full_dump_in_the_duplicatio_writes_nothing() -> void:
 	var u: Unit = await _stage()
 	_battle.enqueue_file_double([u.uid], 1, UnitFormation.Anchor.RIGHT, HALF_FILE)
@@ -333,9 +334,7 @@ func test_a_full_dump_in_the_duplicatio_writes_nothing() -> void:
 	get_tree().physics_frame.disconnect(_battle._on_soldier_tick)
 	u.apply_snapshot_dict(u.to_snapshot_dict())
 	assert_eq(u._explicatio_follow_frame, -1, "precondition: the restore left the plan unread")
-	var before: Dictionary = DrillFields.copy(u)
-	DemoState.build_snapshot(get_tree(), 0, {}, 1.0, true)
-	assert_eq(DrillFields.copy(u), before, "after a restore: the dump left the drill as it was")
+	DrillFields.assert_a_dump_writes_nothing(self, u, "after a restore")
 	assert_true(u._refresh_explicatio_follow(u.soldiers), "precondition: a plan to read")
 	assert_false(u._duplicatio_steer.is_empty(), "precondition: the plan has steering points")
 	for i in range(u.soldiers):
@@ -343,9 +342,7 @@ func test_a_full_dump_in_the_duplicatio_writes_nothing() -> void:
 			u._sim_soldier_hp[i] = 0.0
 	SoldierMelee.reap(u, null)
 	assert_eq(u._explicatio_stand_file, 8, "precondition: no guide taken up yet")
-	before = DrillFields.copy(u)
-	DemoState.build_snapshot(get_tree(), 0, {}, 1.0, true)
-	assert_eq(DrillFields.copy(u), before, "its file fallen: the dump took up no new guide")
+	DrillFields.assert_a_dump_writes_nothing(self, u, "its file fallen")
 	assert_true(u._refresh_explicatio_follow(u.soldiers), "precondition: the plan reads on")
 	assert_eq(u._explicatio_stand_file, 7, "precondition: the plan read takes up a guide")
 	get_tree().physics_frame.connect(_battle._on_soldier_tick)
