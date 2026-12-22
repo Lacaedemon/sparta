@@ -14,6 +14,7 @@ const CENTRE := UnitFormation.Anchor.CENTRE
 const OUTWARD := UnitFormation.ExplicatioSide.OUTWARD
 const LENGTHEN := UnitFormation.ExplicatioGround.LENGTHEN
 const SAME_GROUND := UnitFormation.ExplicatioGround.SAME_GROUND
+const DrillFields = preload("res://test/helpers/drill_fields_copy.gd")
 
 var _battle: Node = null
 
@@ -316,6 +317,35 @@ func test_a_casualty_mid_drill_keeps_the_drill() -> void:
 	assert_true(u.explicatio_drill_active(), "the drill runs on")
 	assert_gte(await _settle(u), 0, "and ends")
 	assert_eq(UnitFormation.frontage(u), 9, "on 9 files")
+
+
+## A full state dump (DemoState.build_snapshot) in the duplicatio writes nothing: after a restore,
+## and after the whole file that stands falls, each leaving the plan unread, every field of the
+## unit's drill, the steering points and the guide included, and the unit's whole snapshot stand
+## as they were, and the dump gives where each man is going.
+func test_a_full_dump_in_the_duplicatio_writes_nothing() -> void:
+	var u: Unit = await _stage()
+	_battle.enqueue_file_double([u.uid], 1, UnitFormation.Anchor.RIGHT, HALF_FILE)
+	assert_gte(await _settle(u), 0, "precondition: the explicatio ended")
+	_battle.enqueue_file_double([u.uid], -1, CENTRE, HALF_FILE)
+	for _t in range(20):
+		await get_tree().physics_frame
+	assert_true(u._explicatio_reverse and u.explicatio_drill_active(), "precondition: under way")
+	get_tree().physics_frame.disconnect(_battle._on_soldier_tick)
+	u.apply_snapshot_dict(u.to_snapshot_dict())
+	assert_eq(u._explicatio_follow_frame, -1, "precondition: the restore left the plan unread")
+	DrillFields.assert_a_dump_writes_nothing(self, u, "after a restore")
+	assert_true(u._refresh_explicatio_follow(u.soldiers), "precondition: a plan to read")
+	assert_false(u._duplicatio_steer.is_empty(), "precondition: the plan has steering points")
+	for i in range(u.soldiers):
+		if u._sim_soldier_file[i] == 8:
+			u._sim_soldier_hp[i] = 0.0
+	SoldierMelee.reap(u, null)
+	assert_eq(u._explicatio_stand_file, 8, "precondition: no guide taken up yet")
+	DrillFields.assert_a_dump_writes_nothing(self, u, "its file fallen")
+	assert_true(u._refresh_explicatio_follow(u.soldiers), "precondition: the plan reads on")
+	assert_eq(u._explicatio_stand_file, 7, "precondition: the plan read takes up a guide")
+	get_tree().physics_frame.connect(_battle._on_soldier_tick)
 
 
 ## Held on the right flank, the right corner file stands and the order records the held flank. If
