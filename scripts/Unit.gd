@@ -337,6 +337,7 @@ var move_target: Vector2:
 		requested_move_target = value
 		has_requested_move_target = true
 		march_ended_at = Vector2.INF
+		_march_nearest = INF
 		_move_target = clamp_order_destination(value)
 		if _move_target != value:
 			_report_order_outcome(value, _move_target)
@@ -1139,6 +1140,7 @@ const SPRINT_START_DISTANCE_SQ: float = SPRINT_START_DISTANCE * SPRINT_START_DIS
 # braked all the way down its arrival envelope finalizes its order instead of forever
 # creeping the last fraction of a wu/s.
 const ARRIVE_SPEED_EPSILON: float = 1.0
+const ARRIVE_WAIT_S: float = 1.0   # the default of arrive_wait_s
 # Below this remaining distance, _move_to stops steering by the raw bearing to the
 # target -- see the comment at its use site for why. Comfortably above the routine
 # sub-world-unit noise soldier-body coupling introduces each tick, comfortably below a
@@ -2039,6 +2041,12 @@ var _ground_box: Rect2 = Rect2()
 var _march_box: Rect2 = Rect2()
 # The uid of the friend its guide held back behind the last tick it marched (KeepBehind), or -1.
 var _held_up_by: int = -1
+# How near its mark the march has come (INF before its first look, _think), and for how many seconds it
+# has come no nearer (_comes_no_nearer).
+var _march_nearest: float = INF
+var _march_stuck_s: float = 0.0
+## How long a block at its mark comes no nearer before its march is over.
+var arrive_wait_s: float = ARRIVE_WAIT_S
 # Per man, whether an enemy body lies within the two bodies' radii of his this tick, index-aligned
 # with the bodies: cleared by SoldierTouch.mark before the bodies step, each read off _touch_look
 # when SoldierPress first asks for it (SoldierTouch.touching keeps it here: UNREAD, TOUCHING or
@@ -4088,6 +4096,7 @@ func _think(delta: float) -> void:
 		# speed guard forever.
 		var halts: bool = on_last_leg or mark != move_target   # or short of friends, whatever leg follows
 		var must_stop: bool = halts and arrival_brake_rate() > 0.0
+		var no_nearer: bool = _comes_no_nearer(move_target, delta)
 		# Or the block has come as far as its men can, some held short of their places at the mark
 		# by what stands there (MarchHeld): the march is over for all of them.
 		var held: bool = not on_guide and MarchHeld.arrived(self, mark)
@@ -4095,7 +4104,8 @@ func _think(delta: float) -> void:
 			state = State.MOVING   # the guide walks the march and the men follow him
 			_moved_last_frame = true
 		elif not on_guide and not held \
-				and (not arrived or (must_stop and _current_speed > ARRIVE_SPEED_EPSILON)):
+				and (not arrived or (must_stop and not no_nearer \
+						and _current_speed > ARRIVE_SPEED_EPSILON)):
 			var round_them: bool = way[1].is_finite()
 			if _going_round_friends and not round_them:
 				_settle_front_for(mark)   # past them: the rest is a march of its own
@@ -6145,6 +6155,20 @@ func _on_own_ground(offset: Vector2) -> bool:
 ## its men follows its guide. No source held here tells of it: this is the sim's own reading.
 func _settle_front_for(mark: Vector2) -> void:
 	march_front = facing if _keeps_front_to(mark) else Vector2.ZERO
+
+
+## Whether this block has come no nearer `mark` for arrive_wait_s, faster than a man at rest moves. It
+## has stopped then, whatever pace it is still told to make: men pressed where they stand hold it back as
+## fast as it steps on (SoldierBodies.couple), and jostle its centre to and fro. No source held here says
+## when a march is over: the wait is the sim's own.
+func _comes_no_nearer(mark: Vector2, delta: float) -> bool:
+	var off: float = position.distance_to(mark)
+	if off <= _march_nearest - SoldierBodies.REST_SPEED * arrive_wait_s:
+		_march_nearest = off
+		_march_stuck_s = 0.0
+	else:
+		_march_stuck_s += delta
+	return _march_stuck_s >= arrive_wait_s
 
 
 func _keeps_front_to(mark: Vector2) -> bool:
@@ -14275,6 +14299,7 @@ func to_snapshot_dict() -> Dictionary:
 		"ground_box": _ground_box,
 		"march_box": _march_box,
 		"held_up_by": _held_up_by,
+		"march_nearest": _march_nearest, "march_stuck_s": _march_stuck_s,
 		"body_follow_vel": _body_follow_vel, "cycle_recharging": _cycle_recharging,
 		"cycle_back": _cycle_back, "cycle_foe_uid": _cycle_foe_uid,
 		"cycle_charge_runway": cycle_charge_runway,
@@ -14601,6 +14626,8 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	_ground_box = d.get("ground_box", Rect2())
 	_march_box = d.get("march_box", Rect2())
 	_held_up_by = int(d.get("held_up_by", -1))
+	_march_nearest = float(d.get("march_nearest", INF))
+	_march_stuck_s = float(d.get("march_stuck_s", 0.0))
 	_cycle_recharging = bool(d["cycle_recharging"])
 	_cycle_back = d.get("cycle_back", Vector2.ZERO)
 	_cycle_foe_uid = int(d.get("cycle_foe_uid", _cycle_foe_uid))

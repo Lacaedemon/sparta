@@ -3423,8 +3423,11 @@ func _apply_order_cmd_unmarked(cmd: Dictionary, from_player: bool) -> void:
 	# into a fresh grid. Computed from live positions, so live play and playback
 	# (which reach the same positions at this tick) stay in lockstep.
 	var centroid := Vector2.ZERO
+	var marks := {}   # each unit's mark, by uid
 	if is_move:
 		centroid = _centroid_of_uids(cmd["units"])
+		dest = GroupMark.given(_units_of_uids(cmd["units"]), centroid, dest, _on_unit_order_outcome)
+		marks = GroupMarksApart.marks(_units_of_uids(cmd["units"]), centroid, dest)
 	# In distributed attack mode, pre-sort all live enemies by proximity to the clicked
 	# target so each ordered unit gets its own assignment. Ties broken by uid for replay
 	# determinism. Falls back to focused (all share target_unit) when the list is empty.
@@ -3647,7 +3650,7 @@ func _apply_order_cmd_unmarked(cmd: Dictionary, from_player: bool) -> void:
 				if relief_foe != null:
 					u.set_current_order(Order.new_attack(relief_foe.uid, mode))
 		else:
-			var point: Vector2 = dest + (u.position - centroid)   # formation move
+			var point: Vector2 = marks[u.uid]   # formation move
 			u.target_enemy = null
 			if append:
 				# Queue the leg -- the queued MOVE order IS the waypoint (phase 3). An
@@ -3907,11 +3910,20 @@ func _centroid_of_uids(uids: Array) -> Vector2:
 	return formation_centroid(ps)
 
 
+func _units_of_uids(uids: Array) -> Array[Unit]:
+	var units: Array[Unit] = []
+	for uid in uids:
+		var u: Unit = _unit_by_uid(int(uid))
+		if u != null:
+			units.append(u)
+	return units
+
+
 ## Points for a unit's not-yet-applied waypoint appends, in queue order.
 ## While the sim is paused _physics_process doesn't drain _pending_orders, so an
 ## appended leg isn't queued on the unit's orders until the player unpauses; the order
 ## overlay calls this to preview those queued legs without mutating state. Each
-## point is derived exactly as _apply_order_cmd will (same formation centroid),
+## point is derived exactly as _apply_order_cmd will (same formation centroid, same GroupMark and GroupMarksApart),
 ## and positions are frozen while paused, so the preview matches the eventual leg.
 func pending_append_points_for(u: Unit) -> Array[Vector2]:
 	var points: Array[Vector2] = []
@@ -3921,7 +3933,9 @@ func pending_append_points_for(u: Unit) -> Array[Vector2]:
 		if not _uids_contain(cmd["units"], u.uid):
 			continue
 		var dest := Vector2(float(cmd["x"]), float(cmd["y"]))
-		points.append(dest + (u.position - _centroid_of_uids(cmd["units"])))
+		var centroid: Vector2 = _centroid_of_uids(cmd["units"])
+		var units: Array[Unit] = _units_of_uids(cmd["units"])
+		points.append(GroupMarksApart.marks(units, centroid, GroupMark.given(units, centroid, dest))[u.uid])
 	return points
 
 
