@@ -349,7 +349,6 @@ res://test/unit/test_unit_snapshot.gd	0
 res://test/unit/test_unit_snapshot_completeness.gd	0
 res://test/unit/test_unit_stats.gd	0
 res://test/unit/test_volley_trail.gd	0
-res://test/unit/test_walkers_come_round.gd	29
 res://test/unit/test_walkers_go_level.gd	20
 res://test/unit/test_weapon_switch.gd	0
 res://test/unit/test_weapon_switch_battle.gd	9
