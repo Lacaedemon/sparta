@@ -260,10 +260,11 @@ check "empty-plus-missing shard: its clips leave both trees" 1 "$dropped_ok"
 # the run's head is still the PR's head.
 workflow="$REPO_ROOT/.github/workflows/website-demo-diff.yml"
 cancelled_step="$(awk '
-  /^      - name: / { p = ($0 ~ /Post failure comment after a timeout/) }
+  /^[^ ]|^  [^ ]/ { p = 0 }
+  /^      - / { p = ($0 ~ /^      - name: Post failure comment after a timeout/) }
   p' "$workflow")"
 case "$cancelled_step" in
-  *'gh pr view'*headRefOid*'HEAD_SHA'*) pass "cancelled() step compares HEAD_SHA with the PR head" ;;
+  *'if: cancelled()'*'gh pr view'*headRefOid*'HEAD_SHA'*) pass "cancelled() step compares HEAD_SHA with the PR head" ;;
   *) fail "no cancelled() step comparing the PR head: $cancelled_step" ;;
 esac
 
