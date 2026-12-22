@@ -188,6 +188,18 @@ exercised directly (it would trigger a real scene swap against the live test
 runner). Padding coverage with tests that don't guard real behavior is worse
 than a documented gap.
 
+## Your own settings are not touched
+
+Every script that launches Godot (`check.sh`, `demo/*.sh`, `benchmark/run-benchmark.sh`,
+`website/tools/*.sh`) starts it with `APPDATA` and `XDG_DATA_HOME` pointing at a new empty
+folder (`lib/isolated-user-dir.sh`), removed when the script exits.
+So a test run, a clip or the benchmark never reads or writes your real `user://` folder
+(`settings.cfg`, replays), and parallel runs never share one.
+On Windows it also pins `PYTHONUSERBASE` and `GH_CONFIG_DIR`, so Python packages and gh keep working.
+macOS is not covered, because its folder hangs off `$HOME`.
+A new script that launches Godot must call `isolate_godot_user_dir`;
+`lib/tests/test-isolated-user-dir.sh` fails if it does not.
+
 ## Orphaned Godot processes: prevention and cleanup
 
 Headless Godot runs survive their calling shell on Windows (no process-tree

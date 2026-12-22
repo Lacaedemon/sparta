@@ -1,0 +1,4 @@
+{
+  "skip": true,
+  "reason": "Test and clip tooling only: each run now gets its own empty user folder. No battle behaviour changes, so a recorded battle has nothing to show."
+}

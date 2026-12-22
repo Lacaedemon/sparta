@@ -690,7 +690,9 @@ func _build_snapshot(tick: int) -> Dictionary:
 
 ## One unit's readable record: the shared DemoState.unit_record, fed this battle's own
 ## name tables and the recorder's full-arrays flag. Kept as a method so tests can build a
-## single unit's record directly, as before the extraction.
+## single unit's record directly, as before the extraction. It does not put back the drill
+## fields the record's plan reads write (DemoState.unit_record): the recorder's own dumps go
+## through DemoState.build_snapshot.
 func _unit_record(u: Node) -> Dictionary:
 	return DemoState.unit_record(u, _battle.ORDER_MODE_NAMES, _battle.SPEED_SCALE, _state_full)
 

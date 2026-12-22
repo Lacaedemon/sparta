@@ -42,6 +42,11 @@ if [ "$#" -lt 2 ]; then
   exit 2
 fi
 
+# An empty user folder, so a saved setting on this PC cannot change what the clip shows.
+# shellcheck source=../lib/isolated-user-dir.sh
+. "$SCRIPT_DIR/../lib/isolated-user-dir.sh"
+isolate_godot_user_dir
+
 INPUT="$1"
 TICKS="$2"
 OUT_DIR="${3:-}"

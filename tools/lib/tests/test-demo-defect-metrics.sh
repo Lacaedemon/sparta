@@ -163,7 +163,8 @@ else
   # clip directory it is handed.
   mkdir -p "$TREE/sweep/tools/ci" "$TREE/sweep/tools/lib" "$TREE/sweep/website/tools" "$TREE/sweep/tx"
   cp "$SCRIPT_DIR/../../ci/website-demo-defect-sweep.sh" "$TREE/sweep/tools/ci/"
-  cp "$SCRIPT_DIR/../demo-defect-metrics.sh" "$SCRIPT_DIR/../demo-catalog-selection.sh" "$TREE/sweep/tools/lib/"
+  cp "$SCRIPT_DIR/../demo-defect-metrics.sh" "$SCRIPT_DIR/../demo-catalog-selection.sh" \
+    "$SCRIPT_DIR/../isolated-user-dir.sh" "$TREE/sweep/tools/lib/"
   printf 'DEMOS=(\n  "warnonly|demos/inputs/warnonly.json|30|100|640|input"\n  "mixed|demos/inputs/mixed.json|30|100|640|input"\n  "failonly|demos/inputs/failonly.json|30|100|640|input"\n)\n' \
     > "$TREE/sweep/website/tools/demo-catalog.sh"
   for clip in warnonly mixed failonly; do
