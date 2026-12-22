@@ -553,18 +553,18 @@ func test_a_full_dump_writes_nothing() -> void:
 	get_tree().physics_frame.disconnect(_battle._on_soldier_tick)
 	u.apply_snapshot_dict(u.to_snapshot_dict())
 	assert_eq(u._explicatio_follow_frame, -1, "precondition: the restore left the plan unread")
-	DrillFields.assert_a_dump_writes_nothing(self, u,"after a restore")
+	DrillFields.assert_a_dump_writes_nothing(self, u, "after a restore")
 	var waiting: int = u._explicatio_waited.find(1)
 	assert_gte(waiting, 0, "precondition: a man waits")
 	u._sim_soldier_hp[waiting] = 0.0
 	SoldierMelee.reap(u, null)
-	DrillFields.assert_a_dump_writes_nothing(self, u,"after a casualty")
+	DrillFields.assert_a_dump_writes_nothing(self, u, "after a casualty")
 	var dead_file: int = u._explicatio_stand_file
 	while u._sim_soldier_file.has(dead_file):
 		u._sim_soldier_hp[u._sim_soldier_file.find(dead_file)] = 0.0
 		SoldierMelee.reap(u, null)
 	assert_eq(u._explicatio_stand_file, dead_file, "precondition: no guide taken up yet")
-	DrillFields.assert_a_dump_writes_nothing(self, u,"the guide's file fallen")
+	DrillFields.assert_a_dump_writes_nothing(self, u, "the guide's file fallen")
 	assert_ne(u._explicatio_stand_file, dead_file, "precondition: the plan read takes up a guide")
 	get_tree().physics_frame.connect(_battle._on_soldier_tick)
 
@@ -596,5 +596,5 @@ func test_a_dump_leaves_a_relief_partners_drill_as_it_was() -> void:
 			"precondition: the friend's record reads the partner's slots")
 	assert_ne(DrillFields.copy(u), drill, "precondition: that read alone keeps the partner's plan")
 	u.apply_snapshot_dict(u.to_snapshot_dict())
-	DrillFields.assert_a_dump_writes_nothing(self, u,"with a relief partner")
+	DrillFields.assert_a_dump_writes_nothing(self, u, "with a relief partner")
 	get_tree().physics_frame.connect(_battle._on_soldier_tick)

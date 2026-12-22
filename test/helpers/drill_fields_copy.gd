@@ -22,8 +22,9 @@ static func copy(u: Unit) -> Dictionary:
 
 ## Assert, in test `t`, that a full state dump of the battle (DemoState.build_snapshot) leaves
 ## every field of `u`'s drill and its whole snapshot (Unit.to_snapshot_dict) as they were, and
-## dumps the slots a read of the plan gives (where each man is going). `when` names the moment
-## for the messages. The read the slots are checked against keeps its plan, as a tick's would.
+## dumps the slots a read of the plan gives (where each man is going), a plan there being to read.
+## `when` names the moment for the messages. The read the slots are checked against keeps its
+## plan, as a tick's would.
 static func assert_a_dump_writes_nothing(t: GutTest, u: Unit, when: String) -> void:
 	var drill: Dictionary = copy(u)
 	var snap: Dictionary = u.to_snapshot_dict()
@@ -34,6 +35,7 @@ static func assert_a_dump_writes_nothing(t: GutTest, u: Unit, when: String) -> v
 	for rec in dump["units"]:
 		if rec["uid"] == u.uid:
 			dumped = rec["soldiers_full"]["slots"]
+	t.assert_true(u._refresh_explicatio_follow(u.soldiers), "%s: a plan to read" % when)
 	var slots: PackedVector2Array = u.soldier_world_slots(u.soldiers)
 	t.assert_eq(dumped.size(), slots.size(), "%s: a slot for each man" % when)
 	for i in range(mini(dumped.size(), slots.size())):
