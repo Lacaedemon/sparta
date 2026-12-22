@@ -222,8 +222,9 @@ for k in 1 2 3; do
 done
 "$SHARDS" report "$status" 3 "$project" "$base_project" "$pr_out" "$base_out" "$tmp/out.md"
 case "$(cat "$tmp/out.md")" in
-  *transcripts-missing*) fail "a drop made a healthy shard look missing: $(cat "$tmp/out.md")" ;;
-  *) pass "healthy shards are judged before any clip is dropped" ;;
+  *'`base` side'*) fail "a drop made a healthy shard look missing: $(cat "$tmp/out.md")" ;;
+  *'`pr` side, shard 1 of 3'*) pass "healthy shards are judged before any clip is dropped" ;;
+  *) fail "failed pr shard 1 not named: $(cat "$tmp/out.md")" ;;
 esac
 
 # --- state diff headline when every share failed --------------------------------
