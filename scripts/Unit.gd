@@ -1512,12 +1512,10 @@ const FLEE_SPEED_MULTIPLIER: float = GaitLimitsRef.FLEE_SPEED_MULTIPLIER
 # already follow, so a demo/test/campaign unit can rout for a different duration
 # without touching the default every other unit relies on.
 var rout_time: float = ROUT_TIME
-# How far outside the block's widest rank, in file pitches, a hold-ground re-square's walkers swing
-# round their flank at the least: a man on his rank's centre line heads down the side for the foot
-# of a lane that far out, and each pitch he stands off it adds one
-# (UnitFormation.apply_traverse_flank_arcs).
-# Caller-configurable, defaulting to
-# UnitFormation.TRAVERSE_ARC_CLEARANCE, with rout_time's set-before-_ready contract.
+# How far outside the block's widest rank, in file pitches, the lane lies that a hold-ground
+# re-square's walker on his rank's centre line heads down the side toward; each pitch he stands
+# off that line adds one (UnitFormation.apply_traverse_flank_arcs). Caller-configurable,
+# defaulting to UnitFormation.TRAVERSE_ARC_CLEARANCE, with rout_time's set-before-_ready contract.
 var traverse_arc_clearance: float = UnitFormation.TRAVERSE_ARC_CLEARANCE
 # Default for rout_reaction_time: a simple reaction to a visual stimulus takes about 0.2 s
 # (R. J. Kosinski, "A Literature Review on Reaction Time", Clemson University, 2013, puts the

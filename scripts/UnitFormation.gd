@@ -30,8 +30,8 @@ const CLOSE_RANKS_CONTRACT_FRAC: float = 0.5
 const CLOSE_RANKS_RECOVER_FRAC: float = 0.65
 # How far outside the widest rank's outermost man, in file pitches, the lane a hold-ground walker
 # heads out for lies when his own cell is on his rank's centre line (each pitch he stands off
-# that centre adds one more; see apply_traverse_flank_arcs). He heads down the side for the foot
-# of that lane, so it sets where he comes down. A gameplay tunable, the default of
+# that centre adds one more; see apply_traverse_flank_arcs). He heads down the side toward the
+# foot of that lane, and turns in short of it. A gameplay tunable, the default of
 # Unit.traverse_arc_clearance. 2.0 keeps a full rank's outermost walker on the path the arcs gave
 # him when the distance was read from his own rank: twice its half-width plus 2.0 pitches from the
 # centre line. It also keeps every lane more than a foot soldier's width out in testudo, whose
@@ -771,25 +771,29 @@ static func depth_reflection_walkers(held: PackedInt32Array, files: int) -> Pack
 ##
 ## Where he is sent next comes from where he stands (the sim's own reading). Ranks and files stand
 ## shoulder to shoulder, so a man inside the flank has no room to cut the corner: he walks level
-## along his rank toward his lane. Once his body is clear of the outermost file on his flank by
-## `contact`, the distance at which two bodies touch (their two radii summed, as SoldierPushBack
-## reads two men of different blocks touching, PushBackTouch.touch), he heads for the foot of his
-## lane, the point in it level with his place, without stopping where he turns. The outermost file
-## is read off `slots`, its slot line, not off the bodies standing in it. He also heads for the foot
-## once his body reads that it has arrived in his lane, by the reading SoldierBodies stops a body
-## at its mark by (no more than ARRIVE_EPS short of it), or stands beyond it: that is where his
-## lane lies inside the touching point. From where he turns, short of his lane, he only edges
+## along his rank toward his lane. Once his centre is `contact` or more outside the outermost
+## file's, he heads for the foot of his lane, the point in it level with his place, without
+## stopping where he turns. `contact` is a body's width, two radii: centre to centre, the two
+## bodies just touch, with no gap. It is chosen over the reading SoldierPushBack takes of two men
+## of one block touching (PushBackUnits.same_unit_touch, the body's width or the pitch if
+## narrower), which in a close order would put the turn inside a body's width of the outermost
+## man. The outermost file is read off `slots`, its slot line, not off the bodies standing in it.
+## He also heads for the foot once his body reads that it has arrived in his lane, by the reading
+## SoldierBodies stops a body at its mark by (no more than ARRIVE_EPS short of it), or stands
+## beyond it. So where his lane lies no more than `contact` + ARRIVE_EPS outside the outermost
+## file, he walks level until his body reads arriving there, and that can be inside touching
+## distance: up to ARRIVE_EPS inside it. From where he turns, short of his lane, he only edges
 ## outward as he heads for the foot; a man who stands beyond his lane, pushed out by others, is
 ## drawn back to it, never inside it. Once within half a pitch of his own rank
-## (WalkersGoIn.is_round) he walks in along it to his place.
+## (WalkersGoIn.is_round) he walks in along it to his place, short of the foot.
 ##
-## The clearance sets where he comes down to: the foot of his lane. A clearance under
-## `contact` per pitch puts a centre man's lane within touching of the outermost file's men; the
-## tunable allows it. The close-order cost: in testudo or shield wall a walker turns, and so
-## passes, one body's width outside the outermost man. Unit passes `contact` as twice its
-## soldier_body_radius; the default is two foot soldiers' radii. `slots` are laid out before the
-## block's left-right mirror is put on them; pass `mirrored` while one is armed, so his side is
-## read in the same frame.
+## The clearance sets the lane he heads down toward. A clearance under `contact` per pitch puts a
+## centre man's lane within touching of the outermost file's men; the tunable allows it. The
+## close-order cost: in testudo or shield wall, as in any order, a walker turns at touching
+## distance from the outermost man's slot, centre to centre, with no gap between the two bodies,
+## and edges outward from there. Unit passes `contact` as twice its soldier_body_radius; the
+## default is two foot soldiers' radii. `slots` are laid out before the block's left-right mirror
+## is put on them; pass `mirrored` while one is armed, so his side is read in the same frame.
 static func apply_traverse_flank_arcs(slots: PackedVector2Array, world_positions: PackedVector2Array,
 		unit_pos: Vector2, unit_ang: float, perm: PackedInt32Array, files: int, spacing: float,
 		walkers: PackedByteArray, clearance: float = TRAVERSE_ARC_CLEARANCE,
