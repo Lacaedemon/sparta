@@ -23,9 +23,11 @@
 #
 # Deliberately INFORMATIONAL, not a blocking gate: a content change can be the PR's whole
 # point, so the verdict on each changed clip belongs to a human. The dump, plan-failed
-# and diff jobs are continue-on-error and post a plain comment, never a check-run
-# failure. (The plan job is the exception: plan-failed reads its result, which
-# continue-on-error would hide, and says on the PR that the plan failed.) The comment
+# and diff jobs are continue-on-error, so none fails the check run; plan-failed and diff
+# post a plain comment (the dump jobs post nothing). (The plan job is the exception:
+# plan-failed reads its result, which continue-on-error would hide, and says on the PR
+# that the plan failed.) A diff job that fails replaces its comment with a short "failed"
+# note, so a stale comment from an earlier head never reads as current. The comment
 # does carry a machine assist: a defect-delta table (DemoDefects verdicts on both sides
 # of every changed clip) that auto-labels a defect firing only on the PR side as a
 # candidate regression, so the human classification starts from those rows. Each row also
@@ -41,7 +43,8 @@
 #   dump  -- one job per (side, shard): the PR head and the merge-base each dump their
 #            own share of the catalog (tools/ci/website-demo-shards.sh assigns clips,
 #            balanced by covered ticks) at the same time, then upload the transcripts
-#            and a one-word status file.
+#            and a status file (the outcome on line 1, then one line per clip directory
+#            the dump produced).
 #   diff  -- gathers every share, names any share that failed, timed out or never
 #            reported and drops its clips from both sides (a clip with one side's dump
 #            is never compared), then runs the hash pre-filter, the diff summary and the
@@ -472,4 +475,22 @@ jobs:
           INCOMPLETE="$(cat /tmp/incomplete-shards.md)"
           BODY=$(printf '%s\n\n### 🎞️ Website demo snapshot diff\n\n%s\n\n%s\n\n%s\n\n<sub>Informational only — not a blocking gate. Transcript diffs are deterministic sim content, unlike the old rendered-clip byte hashes. See [#905](https://github.com/Lacaedemon/sparta/issues/905).</sub>' \
             "$MARKER" "$INTRO" "$INCOMPLETE" "$(cat /tmp/website-demo-diff.md)")
+          tools/ci/upsert-pr-comment.sh "${{ github.repository }}" "$PR" "$MARKER" "$BODY" "website demo diff comment"
+
+      - name: Post failure comment
+        # A diff job that fails before the comment (an import SCRIPT ERROR, a failed
+        # merge-base fetch, a failed report call) would leave the previous head's comment
+        # on the PR looking current. Replace it, under the same marker, with a note that
+        # names this head. failure() is true when any earlier step of this job failed;
+        # the download steps are continue-on-error, so their failures do not count.
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          PR=${{ github.event.pull_request.number }}
+          MARKER="<!-- sparta-website-demo-diff -->"
+          RUN="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          BODY=$(printf '%s\n\n### 🎞️ Website demo snapshot diff\n\n**The demo diff failed on `%s`, so no clips were compared for this head.** See [the run](%s).\n\n<sub>Informational only — not a blocking gate.</sub>' "$MARKER" "${HEAD_SHA:0:8}" "$RUN")
           tools/ci/upsert-pr-comment.sh "${{ github.repository }}" "$PR" "$MARKER" "$BODY" "website demo diff comment"

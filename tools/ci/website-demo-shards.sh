@@ -119,13 +119,17 @@ case "$mode" in
         clips="$(shard_clips "$tree" "$k" "$count" | paste -sd, - | sed 's/,/, /g')"
         if [ ! -s "$out_md" ]; then
           printf '%s\n' '#### Incomplete shards' '' \
-            "These dump shards did not finish, so their clips were NOT compared on either side:" \
+            "These dump shards are incomplete, so their clips were NOT compared on either side:" \
             '' >> "$out_md"
         fi
         if [ "$outcome" = "missing" ]; then
           reason="no result reported (the job crashed or hit its time limit)"
         elif [ "${outcome#setup-}" != "$outcome" ]; then
           reason="setup ended \`${outcome#setup-}\` before the dump"
+        elif [ "${outcome#upload-}" != "$outcome" ]; then
+          reason="the transcript upload ended \`${outcome#upload-}\`"
+        elif [ "$outcome" = "transcripts-missing" ]; then
+          reason="the dump finished but its transcripts did not all arrive"
         else
           reason="dump step ended \`$outcome\`"
         fi

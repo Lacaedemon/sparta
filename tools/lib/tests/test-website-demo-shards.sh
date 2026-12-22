@@ -4,7 +4,8 @@
 #
 #   clips
 #     1. the shards partition the catalog: every clip in exactly one shard
-#     2. the heavy clips land on different shards, and the split is deterministic
+#     2. each shard holds exactly the clips longest-first balancing gives it (a split
+#        that put everything on shard 1 fails), and the split is deterministic
 #     3. one shard holds the whole catalog; a shard past the clip count is empty
 #     4. a tree with no catalog falls back to this repo's own
 #     5. usage errors exit 2
@@ -12,7 +13,20 @@
 #     6. every shard reporting success leaves the transcripts alone and the markdown empty
 #     7. a failed shard and a shard that never reported are named, and their clips are
 #        dropped from BOTH transcript trees
-#     8. the repo's own catalog shards cleanly at the workflow's shard count
+#     8. a setup failure and an upload failure each get their own wording
+#     9. a success whose listed clip directories are missing is "transcripts-missing",
+#        worded as arrived-incomplete rather than a dump failure
+#    10. a PR that reweights the catalog (a clip in different shards per side) still has
+#        the failed side's clips dropped from both trees
+#    11. every shard is judged before any clip is dropped, so a drop never makes a
+#        healthy shard look missing
+#   state diff (tools/ci/website-demo-state-diff.sh)
+#    12. nothing on either side reads "No clips were compared", not "identical"
+#    13. a clip on one side only is still reported as new
+#    14. the no-change headline says "every website demo" on a complete run and
+#        "every compared clip" when DEMO_DIFF_PARTIAL is set
+#   the repo's own catalog
+#    15. shards cleanly at the workflow's shard count, every clip once
 #
 # No network, no Godot. Run by tools/check.sh's shell_tests check.
 set -euo pipefail
@@ -157,12 +171,28 @@ lost="$(printf '%s\n' $shard1 | sed -n 1p)"
 rm -rf "$pr_out/$lost"
 report
 case "$(cat "$tmp/out.md")" in
-  *'`pr` side, shard 1 of 3: dump step ended `transcripts-missing`'*)
+  *'`pr` side, shard 1 of 3: the dump finished but its transcripts did not all arrive'*)
     pass "success with missing transcripts is incomplete" ;;
   *) fail "missing transcripts not flagged: $(cat "$tmp/out.md")" ;;
 esac
+case "$(cat "$tmp/out.md")" in
+  *'dump step ended `transcripts-missing`'*) fail "missing transcripts called a dump failure" ;;
+  *'These dump shards are incomplete'*) pass "lead-in does not claim the shards did not finish" ;;
+  *) fail "lead-in wrong: $(cat "$tmp/out.md")" ;;
+esac
 if [ -e "$base_out/$lost" ]; then fail "missing-transcript clip kept on the base side"
 else pass "missing-transcript clips dropped from both trees"; fi
+
+# An upload failure is worded as one, not as a dump-step failure.
+mk_transcripts
+for side in pr base; do for k in 1 2 3; do echo success > "$status/$side-$k.status"; done; done
+echo upload-failure > "$status/base-3.status"
+report
+case "$(cat "$tmp/out.md")" in
+  *'`base` side, shard 3 of 3: the transcript upload ended `failure`'*)
+    pass "upload outcome has its own wording" ;;
+  *) fail "upload wording wrong: $(cat "$tmp/out.md")" ;;
+esac
 
 # A PR that reweights the catalog puts a clip in different shards on the two sides; the
 # failure of either side's shard must still drop that clip from both trees.
