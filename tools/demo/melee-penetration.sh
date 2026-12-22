@@ -38,6 +38,10 @@ GODOT_BIN="${GODOT_BIN:-godot}"
 TIMEOUT="${MELEE_PEN_TIMEOUT:-300}"
 # shellcheck source=../lib/run-bounded.sh
 . "$TOOL_ROOT/tools/lib/run-bounded.sh"
+# Every clip run, in the pool too (it re-invokes this script), gets an empty user folder.
+# shellcheck source=../lib/isolated-user-dir.sh
+. "$TOOL_ROOT/tools/lib/isolated-user-dir.sh"
+isolate_godot_user_dir
 
 PYTHON=""
 for cand in python3 python; do
