@@ -381,6 +381,8 @@ static func _move_directive_cmd(u: Unit, directive: Dictionary,
 	}
 	if mode >= 0:
 		cmd["mode"] = mode
+	if directive.has("flank_uid"):
+		cmd["cover"] = int(directive["flank_uid"])
 	return cmd
 
 

@@ -1451,6 +1451,7 @@ battlefield instincts. Three behaviours come out of this:
   It is sent to stand next in line beyond the end unit, with a man's width of open ground between the two.
   It is given room for the way it will be turned when it gets there, since a unit sent off at a slant ends its march facing the way it came.
   If another friendly unit stands there already, it goes next in line beyond that one, and if the field's edge or rock leaves no room for it, nobody is sent.
+  Until it gets there it does not count as the end of the line, so it marches on to its place, and nobody else is sent in its stead.
   How near it stands is the game's own reading, since no source read so far gives it.
 
 A directive never overrides a unit's own immediate reactions --- turning to
@@ -1458,6 +1459,21 @@ face a flank threat, forming anti-cavalry square, and calling for relief all
 still come first. It only shapes what an otherwise-idle unit does next, so
 the enemy line holds together without losing the individual judgement it
 already had.
+
+::: {#fig-reserve-covers-flank .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/reserve_covers_flank.jpg">
+  <source src="media/reserve_covers_flank.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Flank coverage: 64 spearmen walk up on the left and threaten the end of the red line.
+The 56 spearmen in reserve behind the gap march round behind the end unit and take their place in line beyond it.
+:::
 
 ::: {#fig-subcommander-mutual-support .demo}
 

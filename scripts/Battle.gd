@@ -3735,6 +3735,7 @@ func _apply_order_cmd_unmarked(cmd: Dictionary, from_player: bool) -> void:
 				# leave a partial rank at the front, and a hold before the wheel even starts
 				# would defeat the whole point of a continuous, no-halt maneuver.
 				var order := Order.new_move(point, mode, gait, gait >= UnitRef.GAIT_RUN)
+				order.cover_uid = int(cmd.get("cover", -1))
 				# Only a NORMAL-stance plain move gets the disengage-time policy -- see
 				# ENGAGED_FRACTION_CANCELS_MOVE's own doc comment. Set on the top-level `order`
 				# (current_order), not a REFORM/march child leaf split off it below --

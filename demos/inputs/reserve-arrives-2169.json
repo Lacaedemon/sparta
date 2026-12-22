@@ -1,0 +1,149 @@
+{
+  "_comment": "A reserve sent to a threatened end of the line gets there and stands there. Team 1 holds a defensive line of two 90-man infantry blocks, uid 2 at (700, 800) and uid 3 at (1010, 800), with 56 spearmen (uid 4) in reserve behind the gap. The player walks 64 spearmen (uid 0) to (650, 552), 253 wu from uid 2 and farther out to the left: near enough to threaten that end, not near enough for a fight, and holds them there. The subcommander sends uid 4 to stand next in line beyond uid 2. Before, uid 4 was taken for the end of the line itself once it had marched farther out than uid 2, was told to hold where it was, and dithered behind uid 2 at about (690, 899). A second player block (uid 1) stands far off so that the line fronts it.",
+  "seed": "21690",
+  "doctrine": "defensive",
+  "scenario": [
+    {
+      "team": 0,
+      "type": "Spearmen",
+      "x": 630,
+      "y": 480,
+      "count": 64,
+      "facing": [
+        0,
+        1
+      ]
+    },
+    {
+      "team": 0,
+      "type": "Infantry",
+      "x": 1040,
+      "y": 330,
+      "count": 80,
+      "facing": [
+        0,
+        1
+      ]
+    },
+    {
+      "team": 1,
+      "type": "Infantry",
+      "x": 700,
+      "y": 800,
+      "count": 90,
+      "facing": [
+        0,
+        -1
+      ]
+    },
+    {
+      "team": 1,
+      "type": "Infantry",
+      "x": 1010,
+      "y": 800,
+      "count": 90,
+      "facing": [
+        0,
+        -1
+      ]
+    },
+    {
+      "team": 1,
+      "type": "Spearmen",
+      "x": 850,
+      "y": 980,
+      "count": 56,
+      "facing": [
+        0,
+        -1
+      ]
+    }
+  ],
+  "camera": [
+    {
+      "tick": 0,
+      "x": 760.0,
+      "y": 770.0,
+      "zoom": 1.0
+    }
+  ],
+  "steps": [
+    {
+      "tick": 12,
+      "click": [
+        630,
+        480
+      ]
+    },
+    {
+      "tick": 20,
+      "key": "H"
+    },
+    {
+      "tick": 30,
+      "rmb_click": [
+        650,
+        552
+      ]
+    }
+  ],
+  "expect": [
+    {
+      "tick": 8,
+      "uid": 0,
+      "field": "position",
+      "value": [
+        630,
+        480
+      ]
+    },
+    {
+      "tick": 420,
+      "uid": 0,
+      "field": "state",
+      "value": "IDLE"
+    },
+    {
+      "tick": 1200,
+      "uid": 4,
+      "field": "current_order",
+      "value": "MOVE"
+    },
+    {
+      "tick": 1850,
+      "uid": 4,
+      "field": "state",
+      "value": "IDLE"
+    },
+    {
+      "tick": 1850,
+      "uid": 4,
+      "field": "position",
+      "value": [
+        557,
+        761
+      ],
+      "tol": 15
+    },
+    {
+      "tick": 1850,
+      "uid": 2,
+      "field": "position",
+      "value": [
+        700,
+        800
+      ],
+      "tol": 10
+    }
+  ],
+  "state": [
+    8,
+    420,
+    700,
+    950,
+    1200,
+    1450,
+    1700,
+    1850
+  ]
+}

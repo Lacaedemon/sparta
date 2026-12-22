@@ -185,7 +185,8 @@ func test_flank_coverage_sends_a_unit_to_cover_an_outflanked_edge() -> void:
 	var directives: Dictionary = SubcommanderScript.decide_group(group, all_units)
 
 	assert_eq(directives, {
-		mid.uid: {"type": SubcommanderScript.DIRECTIVE_COVER_FLANK, "x": 130.0, "y": 700.0},
+		mid.uid: {"type": SubcommanderScript.DIRECTIVE_COVER_FLANK, "x": 130.0, "y": 700.0,
+			"flank_uid": left.uid},
 	}, "the nearest available (non-flank) ally covers the outflanked left edge")
 
 
@@ -206,6 +207,53 @@ func test_the_flank_cover_spot_puts_no_man_on_the_flank_units_men() -> void:
 				nearest = minf(nearest, a.distance_to(b))
 		assert_gt(nearest, flank.soldier_body_radius() + cover.soldier_body_radius(),
 			"no place of the covering unit touches a man of a flank unit turned by %.2f" % turn)
+
+
+## Put `cover` on its way under `directive`, as Battle does with the leader's order.
+func _set_off(cover: Unit, directive: Dictionary) -> void:
+	var spot := Vector2(directive["x"], directive["y"])
+	var order := Order.new_move(spot)
+	order.cover_uid = int(directive["flank_uid"])
+	cover.set_current_order(order)
+	cover.move_target = spot
+	cover.has_move_target = true
+
+
+## The covering unit passes the end unit on its way out, and so stands farther out than it does.
+func test_a_covering_unit_farther_out_than_the_end_unit_goes_on_to_its_spot() -> void:
+	var flank := _unit(1, Vector2(400, 700))
+	var cover := _unit(2, Vector2(600, 850))
+	var far_end := _unit(3, Vector2(900, 700))
+	var all: Array = [flank, cover, far_end, _unit(4, Vector2(250, 500), 0), _unit(5, Vector2(1000, 0), 0)]
+	var group: Array = [flank, cover, far_end]
+	var sent: Dictionary = SubcommanderScript.decide_group(group, all, General.PLAN_DEFEND)
+	assert_eq(sent[cover.uid]["type"], SubcommanderScript.DIRECTIVE_COVER_FLANK, "the reserve is sent")
+	assert_eq(int(sent[cover.uid]["flank_uid"]), flank.uid, "to the threatened end")
+	_set_off(cover, sent[cover.uid])
+	cover.position = Vector2(330, 850)
+	var after: Dictionary = SubcommanderScript.decide_group(group, all, General.PLAN_DEFEND)
+	assert_eq(after[cover.uid]["type"], SubcommanderScript.DIRECTIVE_COVER_FLANK, "it goes on")
+	assert_eq(int(after[cover.uid]["flank_uid"]), flank.uid, "to the same end")
+	assert_eq(after[far_end.uid]["type"], SubcommanderScript.DIRECTIVE_HOLD_LINE, "and nobody else is sent")
+	cover.retire_current_order()
+	cover.has_move_target = false
+	after = SubcommanderScript.decide_group(group, all, General.PLAN_DEFEND)
+	assert_ne(int(after[cover.uid].get("flank_uid", -1)), flank.uid,
+			"with its march over it is the end of the line itself")
+
+
+func test_the_unit_already_on_its_way_covers_the_flank_though_another_is_nearer() -> void:
+	var flank := _unit(1, Vector2(400, 700))
+	var cover := _unit(2, Vector2(700, 900))
+	var nearer := _unit(3, Vector2(600, 700))
+	var enemy := _unit(4, Vector2(250, 900), 0)
+	var group: Array = [flank, cover, nearer]
+	for case: Array in [[Vector2(130, 700), cover], [Vector2(670, 700), nearer]]:
+		_set_off(cover, {"x": case[0].x, "y": case[0].y, "flank_uid": flank.uid})
+		var directives: Dictionary = {}
+		SubcommanderScript._cover_one_flank(flank, Vector2.LEFT, group, group + [enemy], 1, directives)
+		assert_eq(directives.keys(), [case[1].uid],
+				"a unit bound for the other side of the end unit is not on its way here")
 
 
 ## The spot a covering unit of 60 is sent to past a flank unit at (400, 700), on a field whose west

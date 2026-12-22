@@ -9,6 +9,7 @@ func test_round_trip_preserves_a_simple_leaf_orders_scalar_fields() -> void:
 	o.guard = Order.Guard.CONTACT_MADE
 	o.guard_param = 5.0
 	o.guard_uid = 7
+	o.cover_uid = 9
 	o._guard_ticks = 12
 	o.reform = true
 	o.pivot_return_angle = 0.4
@@ -24,6 +25,7 @@ func test_round_trip_preserves_a_simple_leaf_orders_scalar_fields() -> void:
 	assert_eq(r.guard, Order.Guard.CONTACT_MADE)
 	assert_almost_eq(r.guard_param, 5.0, 0.001)
 	assert_eq(r.guard_uid, 7)
+	assert_eq(r.cover_uid, 9)
 	assert_eq(r._guard_ticks, 12)
 	assert_true(r.reform)
 	assert_almost_eq(r.pivot_return_angle, 0.4, 0.001)

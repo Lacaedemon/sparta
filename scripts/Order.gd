@@ -410,6 +410,9 @@ var countermarch_variant: int = -1
 ## Battle.ReinforceAxis value -- FILES doubles the host's frontage). 0 (NONE) for every other
 ## order type. Set once at issue time; never mutated afterward.
 var reinforce_axis: int = 0
+## MOVE only: the uid of the unit at the end of the line that this march is to stand next in line to
+## (Subcommander's flank cover); -1 for every other order. Set once at issue time; never mutated afterward.
+var cover_uid: int = -1
 ## A live pass-through link to a friendly unit, settable by ANY order type -- not just
 ## RELIEF. While armed, Unit._separation_exempt lets the two units interpenetrate instead
 ## of shoving each other apart, and resolve_friendly_target (below) clears the link once
@@ -545,6 +548,7 @@ func to_dict() -> Dictionary:
 		"pivot_return_angle": pivot_return_angle,
 		"countermarch_variant": countermarch_variant,
 		"reinforce_axis": reinforce_axis,
+		"cover_uid": cover_uid,
 		"guard": guard,
 		"guard_param": guard_param,
 		"guard_uid": guard_uid,
@@ -603,6 +607,7 @@ static func from_dict(d: Dictionary) -> Order:
 	o.pivot_return_angle = float(d.get("pivot_return_angle", 0.0))
 	o.countermarch_variant = int(d.get("countermarch_variant", -1))
 	o.reinforce_axis = int(d.get("reinforce_axis", 0))
+	o.cover_uid = int(d.get("cover_uid", -1))
 	o.guard = int(d.get("guard", Guard.NONE))
 	o.guard_param = float(d.get("guard_param", 0.0))
 	o.guard_uid = int(d.get("guard_uid", -1))
