@@ -217,7 +217,7 @@ verified before the next phase builds on it.
      The guide's travel reads nothing while a block is pressed in contact, routs, strikes or wheels where it stands,
      so such a block reads as standing.
      A block sent to relieve, reinforce or support a friend is not led round any friend, as before this rule:
-     its guide reads only his own order (`FriendsGround._sent_to_a_friend`).
+     its guide reads only his own order (`FriendsGround.sent_to_a_friend`).
      Leading such a block round no friend is the sim's own reading.
      Every other guide reads only where the friends' men stood, so a host on the march goes round a reserve that stands in its way,
      halted or told to come up but not yet stepped off, and not one on its way up.
@@ -232,10 +232,31 @@ verified before the next phase builds on it.
      its grid sweeps along each leg (`Unit.terrain_clearance`), not that of its front.
      A leader does not give the order again because the unit stands short of the point:
      `Unit.march_ended_at` and `Unit.march_seen` keep where the march ended
-     and which of the friends whose ground its guide looked at then stood (`FriendsGround.seen`),
+     and which of the friends whose ground its guide looked at then stood (`KeptWay.seen`),
      with no way open only those it halted short of or its mark lay on.
      He gives it again once the unit has been moved from there or one of those friends no longer stands (`FriendsGround.still_stand`),
      whatever orders the unit has had since.
+     Where friends and rock leave a gap narrower than its front, the block may go through on a narrower one.
+     The guide looks for a way on his own front and on each narrower one (`NarrowWay.fronts`, down to `Unit.least_gap_files`),
+     and takes a narrower one where the way is shorter by more than four times what the block's half-depth grows by (`NarrowWay.best`).
+     That price is the sim's own reading.
+     As the gap comes near (`GapPassage.tend`) the outer files fall back behind the middle ones (`FilesFallBack`),
+     half the files at a time, a quarter from either flank, each whole behind one of the middle files.
+     The middle files keep their ground: `position` is shifted once, as the files are dealt, by the way the grid's centre moves,
+     so no man who stays is given a new place.
+     Each man who falls back stays in his lane till the last man of the file he goes behind has passed him,
+     and each who comes up steps out behind the standing men and then goes up beside them (`FallBackLanes`).
+     The block waits short of the gap until they are in their places (`GapPassage.pace`).
+     The files come up once no friend or rock lies on the ground beside the block from its front rank to its last.
+     It drops to a walk for that, so that they close up on men who walk.
+     One that turns about while it is narrowed stays so till then, and forms afresh, as its men are dealt new places (`FilesLostPlaces`).
+     An order to widen or narrow it is read against the front it stands on, and ends the drill.
+     A block whose mark lies on friends' ground does not do the drill, since it halts by them with no room to come up.
+     The drill follows Xenophon, *Anabasis* 3.4.19 to 3.4.23, who tells of companies that fell back behind the wings as they closed in
+     and filled the space again when they drew apart.
+     He tells of whole companies: the drill within one block, and how the men walk it, are the sim's own reading.
+     A block whose guide comes up behind friends on the march keeps a rank's distance behind them (`KeepBehind`),
+     since men who press in among another block's ranks stay there when it halts.
      When some of a block's men are held up all the same, `couple` keeps its centre back
      while the free men still carry the whole ordered march, so they settle ahead of their places.
      Not covered: a block whose men keep on each other (`Unit.relational_keeping`, off by default), whose guide walks his own route.
