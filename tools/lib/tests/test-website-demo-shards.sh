@@ -20,6 +20,9 @@
 #        the failed side's clips dropped from both trees
 #    11. every shard is judged before any clip is dropped, so a drop never makes a
 #        healthy shard look missing
+#        a success missing a clip the shard was assigned is incomplete too, and an empty
+#        clip directory has its own wording; the workflow's cancelled() step compares
+#        HEAD_SHA with the PR's current head
 #   state diff (tools/ci/website-demo-state-diff.sh)
 #    12. nothing on either side reads "No clips were compared", not "identical"
 #    13. a clip on one side only is still reported as new
@@ -193,6 +196,52 @@ case "$(cat "$tmp/out.md")" in
   *'`base` side, shard 3 of 3: the transcript upload ended `failure`'*)
     pass "upload outcome has its own wording" ;;
   *) fail "upload wording wrong: $(cat "$tmp/out.md")" ;;
+esac
+
+# A success that lists fewer clips than the shard was assigned is incomplete: the status
+# names only the directories the dump produced, so the assignment is what exposes a
+# clip the dump never reached.
+mk_transcripts
+for side in pr base; do for k in 1 2 3; do echo success > "$status/$side-$k.status"; done; done
+shard3_clips="$("$SHARDS" clips "$project" 3 3 | tr ',' '\n')"
+short="$(printf '%s\n' $shard3_clips | sed -n 1p)"
+rm -rf "$pr_out/$short"
+{ echo success; printf '%s\n' $shard3_clips | grep -vx "$short"; } > "$status/pr-3.status"
+report
+case "$(cat "$tmp/out.md")" in
+  *'`pr` side, shard 3 of 3: the dump finished but its transcripts did not all arrive'*)
+    pass "success missing an assigned clip is incomplete" ;;
+  *) fail "assigned clip missing not flagged: $(cat "$tmp/out.md")" ;;
+esac
+dropped_ok=1
+for clip in $shard3_clips; do
+  { [ ! -e "$pr_out/$clip" ] && [ ! -e "$base_out/$clip" ]; } || dropped_ok=0
+done
+check "assigned-clip gap: the shard's clips leave both trees" 1 "$dropped_ok"
+
+# An empty clip directory is its own case, not "transcripts-missing".
+mk_transcripts
+for side in pr base; do for k in 1 2 3; do echo success > "$status/$side-$k.status"; done; done
+rm -rf "${base_out:?}/big"
+mkdir "$base_out/big"
+report
+case "$(cat "$tmp/out.md")" in
+  *'`base` side, shard 1 of 3: the dump finished but a clip directory arrived empty'*)
+    pass "an empty clip directory has its own wording" ;;
+  *) fail "empty clip directory not flagged: $(cat "$tmp/out.md")" ;;
+esac
+case "$(cat "$tmp/out.md")" in
+  *'did not all arrive'*) fail "empty directory worded as missing transcripts" ;;
+  *) pass "an empty clip directory is not called missing" ;;
+esac
+
+# The workflow posts a note when the diff job is cancelled by its timeout, but only while
+# the run's head is still the PR's head.
+workflow="$REPO_ROOT/.github/workflows/website-demo-diff.yml"
+cancelled_step="$(awk '/if: cancelled\(\)/ { p = 1 } p' "$workflow")"
+case "$cancelled_step" in
+  *'gh pr view'*headRefOid*'HEAD_SHA'*) pass "cancelled() step compares HEAD_SHA with the PR head" ;;
+  *) fail "no cancelled() step comparing the PR head: $cancelled_step" ;;
 esac
 
 # A PR that reweights the catalog puts a clip in different shards on the two sides; the
