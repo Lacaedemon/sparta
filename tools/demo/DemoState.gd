@@ -310,12 +310,21 @@ static func soldier_summary_m(positions: PackedVector2Array, wu_per_m: float) ->
 ## so the order stays stable while units change groups mid-rout/rally. `order_mode_names` and
 ## `speed_scale` come from the live Battle node (its ORDER_MODE_NAMES / SPEED_SCALE); `full`
 ## also embeds the raw per-soldier arrays for deep debugging.
+## A dump reads and moves no drill on: the men's slots and the grid's extent read each unit's
+## drill plan (Unit._refresh_explicatio_follow), a relief partner's too, so every unit's drill
+## fields are taken before the records are read and put back after
+## (Unit.explicatio_drill_fields), and a dumped run goes on as an undumped one.
 static func build_snapshot(tree: SceneTree, tick: int, order_mode_names: Dictionary,
 		speed_scale: float, full: bool) -> Dictionary:
-	var units_out: Array = []
+	var units: Array = []
 	for group in COMBAT_GROUPS:
-		for u in tree.get_nodes_in_group(group):
-			units_out.append(unit_record(u, order_mode_names, speed_scale, full))
+		units.append_array(tree.get_nodes_in_group(group))
+	var kept: Array = []
+	for u in units:
+		kept.append(u.explicatio_drill_fields())
+	var units_out: Array = []
+	for u in units:
+		units_out.append(unit_record(u, order_mode_names, speed_scale, full))
 	var snap: Dictionary = {"tick": tick, "units": sort_records_by_uid(units_out)}
 	var hud_nodes: Array = tree.get_nodes_in_group("hud")
 	if not hud_nodes.is_empty():
@@ -332,6 +341,8 @@ static func build_snapshot(tree: SceneTree, tick: int, order_mode_names: Diction
 		var fo: Node = fog_overlay_nodes[0]
 		if fo != null and is_instance_valid(fo) and fo.has_method("terrain_stats"):
 			snap["fog_terrain"] = fo.terrain_stats()
+	for i in range(units.size()):
+		units[i].put_back_explicatio_drill(kept[i])
 	return snap
 
 
@@ -519,8 +530,8 @@ static func queue_tail(u: Node) -> Array:
 ## are index-aligned floats. `slots` is the unit's CANONICAL slot grid
 ## (Unit.soldier_world_slots) at the same tick -- the ordered shape the bodies chase --
 ## dumped from the sim's own slot math so an offline analyzer comparing ordered vs actual
-## geometry (DemoDefects) never re-derives it and can't drift from the game. Read without keeping
-## the drill plan (Unit.soldier_world_slots_unkept), so the dump writes nothing a tick reads.
+## geometry (DemoDefects) never re-derives it and can't drift from the game. The slots read the
+## drill plan; build_snapshot puts back what that read writes.
 static func soldier_arrays(u: Node) -> Dictionary:
 	var positions: Array = []
 	for p in u._sim_soldier_pos:
@@ -529,7 +540,7 @@ static func soldier_arrays(u: Node) -> Dictionary:
 	for fdir in u._sim_soldier_facing:
 		facings.append(vec2_pair(fdir))
 	var slots: Array = []
-	for s in u.soldier_world_slots_unkept(u.soldiers):
+	for s in u.soldier_world_slots(u.soldiers):
 		slots.append(vec2_pair(s))
 	var broken: Array = []
 	for b in u._sim_soldier_broken:

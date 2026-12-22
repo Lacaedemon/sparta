@@ -9,6 +9,7 @@ const DRILL_TICKS := 2400
 const R := 4.5   # a Spearman's body radius, wu
 const STILL := 0.5 / 60.0   # SoldierBodies.REST_SPEED carried in a tick at 60 ticks a second
 const NO_ROCK: Array[Rect2] = []
+const DrillFields = preload("res://test/helpers/drill_fields_copy.gd")
 
 var _battle: Node = null
 
@@ -540,16 +541,24 @@ func test_reading_the_demo_waiting_count_writes_nothing() -> void:
 	get_tree().physics_frame.connect(_battle._on_soldier_tick)
 
 
-## Dumping the men's slots writes nothing: after a restore and after a casualty, each leaving the
-## plan unread, the dump reads the slots the plan gives (where each man is going) and leaves the
-## unit's plan caches and its guide as they were, so a dumped run goes on as an undumped one.
-func test_dumping_the_slots_writes_nothing() -> void:
+## A full state dump of the battle (DemoState.build_snapshot), the men's slots in it.
+func _dump_slots() -> Array:
+	var snap: Dictionary = DemoState.build_snapshot(get_tree(), 0, {}, 1.0, true)
+	return snap["units"][0]["soldiers_full"]["slots"]
+
+
+## A full state dump writes nothing: after a restore and after a casualty, each leaving the plan
+## unread, and after the guide's whole file falls, the dump reads the slots the plan gives (where
+## each man is going) and leaves every field of the unit's drill as it was, its plan caches and
+## its guide included, so a dumped run goes on as an undumped one.
+func test_a_full_dump_writes_nothing() -> void:
 	var u: Unit = await _rock_files_first()
 	get_tree().physics_frame.disconnect(_battle._on_soldier_tick)
 	u.apply_snapshot_dict(u.to_snapshot_dict())
-	var before: Array = _drill_state(u)
-	var dumped: Array = DemoState.soldier_arrays(u)["slots"]
-	assert_eq(_drill_state(u), before, "after a restore: the dump left the drill state as it was")
+	assert_eq(u._explicatio_follow_frame, -1, "precondition: the restore left the plan unread")
+	var before: Dictionary = DrillFields.copy(u)
+	var dumped: Array = _dump_slots()
+	assert_eq(DrillFields.copy(u), before, "after a restore: the dump left the drill as it was")
 	assert_true(u._refresh_explicatio_follow(u.soldiers), "precondition: a plan to read")
 	var slots: PackedVector2Array = u.soldier_world_slots(u.soldiers)
 	assert_eq(dumped.size(), slots.size(), "a slot for each man")
@@ -557,16 +566,17 @@ func test_dumping_the_slots_writes_nothing() -> void:
 		assert_eq(dumped[i], DemoState.vec2_pair(slots[i]), "man %d: his place in the drill" % i)
 	u._sim_soldier_hp[u._explicatio_waited.find(1)] = 0.0
 	SoldierMelee.reap(u, null)
-	before = _drill_state(u)
-	DemoState.soldier_arrays(u)
-	assert_eq(_drill_state(u), before, "after a casualty: the dump left the drill state as it was")
+	before = DrillFields.copy(u)
+	_dump_slots()
+	assert_eq(DrillFields.copy(u), before, "after a casualty: the dump left the drill as it was")
 	var dead_file: int = u._explicatio_stand_file
 	while u._sim_soldier_file.has(dead_file):
 		u._sim_soldier_hp[u._sim_soldier_file.find(dead_file)] = 0.0
 		SoldierMelee.reap(u, null)
-	before = _drill_state(u)
-	DemoState.soldier_arrays(u)
-	assert_eq(_drill_state(u), before, "the guide's file fallen: the dump took up no new guide")
+	assert_eq(u._explicatio_stand_file, dead_file, "precondition: no guide taken up yet")
+	before = DrillFields.copy(u)
+	_dump_slots()
+	assert_eq(DrillFields.copy(u), before, "the guide's file fallen: the dump took up no new guide")
 	assert_true(u._refresh_explicatio_follow(u.soldiers), "precondition: the plan reads on")
 	assert_ne(u._explicatio_stand_file, dead_file, "precondition: the plan read takes up a guide")
 	get_tree().physics_frame.connect(_battle._on_soldier_tick)
