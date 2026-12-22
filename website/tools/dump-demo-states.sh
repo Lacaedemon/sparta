@@ -226,8 +226,8 @@ for spec in "${DEMOS[@]}"; do
     ENV_KEY=SPARTA_DEMO_INPUT
   else
     # Replay-type rows need DemoStateSink (DemoRunner is freed on the scene swap, so the
-    # sink carries the dump). A tree that predates it — e.g. the merge-base right after
-    # the sink lands — can't transcript replays; skip rather than fail. The sharded diff
+    # sink carries the dump). A tree that predates it (e.g. the merge-base right after
+    # the sink lands) can't transcript replays; skip rather than fail. The sharded diff
     # then names the shard as incomplete on that side and compares none of its clips.
     # Self-resolving after one merge.
     if [ ! -f "$PROJECT_DIR/tools/demo/DemoStateSink.gd" ]; then
