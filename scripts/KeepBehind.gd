@@ -14,6 +14,7 @@ extends RefCounted
 ## `extents`: slowed where a marching friend's men are ahead on the ground its front will cover.
 static func pace(unit: Unit, to: Vector2, extents: Vector2, pace_wanted: float) -> float:
 	var out: float = pace_wanted
+	unit._held_up_by = -1
 	var way: Vector2 = to - unit.position
 	var brake: float = unit.arrival_brake_rate()
 	if way.length_squared() < 1.0 or brake <= 0.0:   # tuned in wu
@@ -23,6 +24,8 @@ static func pace(unit: Unit, to: Vector2, extents: Vector2, pace_wanted: float) 
 		if is_finite(room):
 			var theirs: float = maxf(0.0, f._approach_velocity.dot(way.normalized()))
 			out = minf(out, maxf(0.0, theirs + signf(room) * sqrt(2.0 * brake * absf(room))))
+			if out <= SoldierBodies.REST_SPEED and unit._held_up_by < 0:
+				unit._held_up_by = f.uid
 	return out
 
 

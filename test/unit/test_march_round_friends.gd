@@ -333,18 +333,65 @@ func _step_off(f: Unit) -> void:
 	FriendsGround.take([f])
 
 
-## What friends have been told is not seen: told to march off, they stand until their men step off.
-func test_friends_ordered_off_are_marched_round_until_their_men_step_off() -> void:
+## Friends told to march off are not gone round, though their men have not stepped off yet: the signal
+## is heard by all. Told to turn where they stand, they stay, and are gone round.
+func test_friends_about_to_march_off_are_not_marched_round() -> void:
 	var units: Array[Unit] = await _start()
 	var u: Unit = units[0]
 	var friends: Unit = units[1]
 	var dest := Vector2(600, 1150)
 	assert_true(_goes_round(u, dest), "standing: round them")
+	friends.quarter_turn(1)
+	FriendsGround.take([friends])
+	assert_true(_goes_round(u, dest), "turning where they stand: round them")
 	_battle.enqueue_order([friends.uid], Vector2(1200, 900), -1)
 	FriendsGround.take([friends])
-	assert_true(_goes_round(u, dest), "told to go, they stand till they step off")
+	assert_eq(friends._approach_velocity, Vector2.ZERO, "precondition: they have not stepped off")
+	assert_false(_goes_round(u, dest), "told to go: straight on")
 	_step_off(friends)
 	assert_false(_goes_round(u, dest), "stepping off: straight on")
+
+
+## A block held up behind a friend is about to go, whether that one goes on or stays; two that hold back
+## for each other stand.
+func test_blocks_that_hold_back_for_each_other_stand() -> void:
+	var units: Array[Unit] = await _start()
+	for u in units:
+		u.set_current_order(Order.new_move(u.position + Vector2(300, 0)))
+		u.has_move_target = true
+	units[0]._held_up_by = units[1].uid
+	assert_true(MarchingOff.about_to(units[0], units), "behind one that goes on")
+	units[1].has_move_target = false
+	assert_true(MarchingOff.about_to(units[0], units), "behind one that stays, till he has looked again")
+	assert_false(MarchingOff.about_to(units[1], units), "one with no march in hand")
+	units[1].has_move_target = true
+	units[1]._held_up_by = units[0].uid
+	assert_false(MarchingOff.about_to(units[0], units), "each behind the other")
+	units[1]._held_up_by = -1
+	units[1]._kept_way = {"points": PackedVector2Array()}
+	assert_false(MarchingOff.about_to(units[1], units), "with no way open")
+
+
+## A line of unlike blocks ordered off sideways together, each onto the ground of the next or beyond it.
+## Each turns and steps off in its own time, and none takes the rest for blocks that stay.
+func test_a_line_ordered_off_together_marches_off_together() -> void:
+	const TICKS := 1500
+	const SHIFT := Vector2(220, 52)
+	var units: Array[Unit] = await _start([
+			{"team": 0, "type": "Spearmen", "x": 400, "y": 700, "count": 140, "facing": [0, 1]},
+			{"team": 0, "type": "Infantry", "x": 571, "y": 705, "count": 120, "facing": [0, 1]},
+			{"team": 0, "type": "Archers", "x": 922, "y": 660, "count": 90, "facing": [0, 1]}])
+	var dests: Array = units.map(func(u: Unit) -> Vector2: return u.position + SHIFT)
+	for i in range(units.size()):
+		_battle.enqueue_order([units[i].uid], dests[i], -1)
+	# The archers lead, with nobody before them; the two behind are the ones who might give up.
+	var short: Array = []
+	for _t in range(TICKS):
+		await get_tree().physics_frame
+		short = range(2).map(func(i: int) -> float: return units[i].position.distance_to(dests[i]))
+		if short.max() < 2.0 * units[0].soldier_body_radius():
+			break
+	assert_lt(short.max(), 2.0 * units[0].soldier_body_radius(), "each at its mark, off by %s" % [short])
 
 
 ## A guide keeps to the way he found while the friends stand, and it stays the one he would find if he

@@ -8,9 +8,9 @@ extends RefCounted
 ## Take the ground of every one of `units` once the bodies have come to rest (Battle._on_soldier_tick):
 ## the angle of its grid, and its box if it stands, not going on at more than a man at rest does
 ## (Unit._approach_velocity, SoldierBodies.REST_SPEED): the sim's own reading, as no source says when a
-## block stands. That travel is the pace its guide is set to walk, not where its men get: one ordered
-## off stands until he steps off, one held by rock or other blocks with its order in hand reads as on
-## the march, and one that wheels, is pressed in contact, routs or strikes reads as standing. What moves
+## block stands. That travel is the pace its guide is set to walk, not where its men get: one held by
+## rock or other blocks with its order in hand reads as on the march, as does one about to march off
+## (MarchingOff), and one pressed in contact, that routs or strikes reads as standing. What moves
 ## or kills men later in the tick shows at the next, so every guide sees the same ground.
 static func take(units: Array) -> void:
 	for o in units:
@@ -18,12 +18,13 @@ static func take(units: Array) -> void:
 		if u == null:
 			continue
 		u._grid_angle_at_step = u.soldier_block_world_angle()
-		u._ground_box = _box(u) if _stands(u) else Rect2()
-		u._march_box = _box(u) if not _stands(u) and FriendsMarching.followed(u, units) else Rect2()
+		var stands: bool = not goes_on(u) and not MarchingOff.about_to(u, units)
+		u._ground_box = _box(u) if stands else Rect2()
+		u._march_box = _box(u) if not stands and FriendsMarching.followed(u, units) else Rect2()
 
 
-static func _stands(u: Unit) -> bool:
-	return u._approach_velocity.length() <= SoldierBodies.REST_SPEED
+static func goes_on(u: Unit) -> bool:
+	return u._approach_velocity.length() > SoldierBodies.REST_SPEED
 
 
 ## The box the men of `u` stand in, bodies and all, in the frame turned by its grid's angle: a field
