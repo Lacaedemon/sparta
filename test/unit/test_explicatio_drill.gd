@@ -2110,3 +2110,28 @@ func test_a_drill_from_close_compact_order_or_a_shield_wall_opens_out_first() ->
 		assert_gte(walk["closest"], floor_wu,
 			"mode %d: the nearest two men came within %.2f wu" % [mode, walk["closest"]])
 		await _free_battle()
+
+
+## While a drill is under way, the hold that waits for the ranks to re-form (_reform_bodies_settled)
+## reads each man against his place in the drill (_apply_explicatio_places), as the bodies' steering
+## does: with every man stood on the slot the bodies steer for, the ranks read re-formed, though
+## those places are not the grid laid out before the drill. A reading that dropped the drill's
+## places along with the traverse arcs would read the men away from their places.
+func test_the_settle_reading_reads_the_drill_places() -> void:
+	var units: Array = await _stage([_spearmen()])
+	var u: Unit = units[0]
+	_battle.enqueue_file_double([u.uid], 1)
+	assert_true(u.explicatio_drill_active(), "precondition: the widen is the drill")
+	await _run(30)
+	assert_true(u.explicatio_drill_active(), "precondition: the drill is still under way")
+	var steered: PackedVector2Array = u.soldier_world_slots(u.soldiers)
+	var steered_local: PackedVector2Array = u.to_slot_frame(steered)
+	var grid: PackedVector2Array = u.formation_slots(u.soldiers, true, false)
+	var off_grid: int = 0
+	for i in range(u.soldiers):
+		if steered_local[i].distance_to(grid[i]) > Unit.REFORM_SETTLE_EPS:
+			off_grid += 1
+	assert_gt(off_grid, 0, "precondition: the drill places are not the grid")
+	for i in range(u.soldiers):
+		u._sim_soldier_pos[i] = steered[i]
+	assert_true(u._reform_bodies_settled(), "on the places the drill steers them for, re-formed")

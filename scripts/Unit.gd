@@ -8917,12 +8917,12 @@ func live_soldiers_near(local_point: Vector2, count: int) -> PackedVector2Array:
 
 
 ## Every man's slot in world space. `apply_relief_corridor` as formation_slots: false keeps the
-## grid's own shape, reading no relief partner. `apply_traverse_arcs` as formation_slots: false
-## gives a walker his own place, not where the arcs send him next.
+## grid's own shape, reading no relief partner. `send_walkers_round` as formation_slots: false
+## gives a walker his own place, not where the arcs send him next; a drill's places stay.
 func soldier_world_slots(count: int, apply_relief_corridor: bool = true,
-		apply_traverse_arcs: bool = true) -> PackedVector2Array:
+		send_walkers_round: bool = true) -> PackedVector2Array:
 	var out := PackedVector2Array()
-	var slots := formation_slots(count, apply_relief_corridor, apply_traverse_arcs)
+	var slots := formation_slots(count, apply_relief_corridor, true, send_walkers_round)
 	# _formation_angle lets a quarter-turn rotate every soldier's facing without moving the
 	# grid: it cancels the heading rotation here, so the slots (and the men) stay put.
 	var ang: float = facing.angle() + PI * 0.5 + grid_fold()
@@ -9012,9 +9012,13 @@ func _effective_file_major_reform() -> bool:
 ##
 ## `apply_traverse_arcs` defaults true so a hold-ground re-square's walkers are bent round their
 ## flank (UnitFormation.apply_traverse_flank_arcs). Pass false for the grid as laid out before
-## any arc, such as the footprint a demo dump measures the bent slots against.
+## any arc, such as the footprint a demo dump measures the bent slots against; false also leaves
+## out the places of a drill under way (_apply_explicatio_places). `send_walkers_round` false
+## leaves out only the arcs: a walker reads his own place, not where the arcs send him next, and
+## a drill's places stay.
 func formation_slots(count: int, apply_relief_corridor: bool = true,
-		apply_traverse_arcs: bool = true) -> PackedVector2Array:
+		apply_traverse_arcs: bool = true, send_walkers_round: bool = true) -> PackedVector2Array:
+	var arcs: bool = apply_traverse_arcs and send_walkers_round
 	_formation_slots_call_count += 1   # test-only instrumentation; see its own doc comment
 	if in_square():
 		var square_file_count: int = formation_files(count)
@@ -9022,7 +9026,7 @@ func formation_slots(count: int, apply_relief_corridor: bool = true,
 				count, square_file_count, file_pitch_wu())
 		_ensure_square_slot_assignment(count, square_file_count, square_grid)
 		var sq_slots: PackedVector2Array = UnitFormation.permute_slots(square_grid, _sim_soldier_square_slot)
-		if apply_traverse_arcs and _sim_soldier_pos.size() == count \
+		if arcs and _sim_soldier_pos.size() == count \
 				and _sim_soldier_square_slot.size() == count and _reform_holding():
 			var sq_ang: float = facing.angle() + PI * 0.5 + grid_fold()
 			sq_slots = UnitFormation.apply_traverse_flank_arcs(sq_slots, _sim_soldier_pos, position,
@@ -9050,7 +9054,7 @@ func formation_slots(count: int, apply_relief_corridor: bool = true,
 		_ensure_row_slot_assignment(count, row_files, row_grid)
 		if _sim_soldier_row_slot.size() == count and _row_slot_files == row_files:
 			var r_slots: PackedVector2Array = UnitFormation.permute_slots(row_grid, _sim_soldier_row_slot)
-			if apply_traverse_arcs and _sim_soldier_pos.size() == count and _reform_holding() \
+			if arcs and _sim_soldier_pos.size() == count and _reform_holding() \
 					and not _row_slot_dealt:
 				var r_ang: float = facing.angle() + PI * 0.5 + grid_fold()
 				r_slots = UnitFormation.apply_traverse_flank_arcs(r_slots, _sim_soldier_pos, position,
