@@ -20,9 +20,6 @@
 #        the failed side's clips dropped from both trees
 #    11. every shard is judged before any clip is dropped, so a drop never makes a
 #        healthy shard look missing
-#        a success missing a clip the shard was assigned is incomplete too, and an empty
-#        clip directory has its own wording; the workflow's cancelled() step compares
-#        HEAD_SHA with the PR's current head
 #   state diff (tools/ci/website-demo-state-diff.sh)
 #    12. nothing on either side reads "No clips were compared", not "identical"
 #    13. a clip on one side only is still reported as new
@@ -30,6 +27,12 @@
 #        "every compared clip" when DEMO_DIFF_PARTIAL is set
 #   the repo's own catalog
 #    15. shards cleanly at the workflow's shard count, every clip once
+#   report edge cases and the workflow
+#    16. a success missing a clip the shard was assigned is incomplete
+#    17. an empty clip directory has its own wording; in one shard with a missing
+#        directory, missing wins whichever sorts first
+#    18. the workflow's timeout step (cancelled()) compares HEAD_SHA with the PR's
+#        current head
 #
 # No network, no Godot. Run by tools/check.sh's shell_tests check.
 set -euo pipefail
@@ -235,10 +238,30 @@ case "$(cat "$tmp/out.md")" in
   *) pass "an empty clip directory is not called missing" ;;
 esac
 
+# An empty directory that sorts before a missing one in the same shard must not mask it:
+# shard 3 holds dot, small, tiny_a, tiny_b; dot is empty and tiny_b is gone.
+mk_transcripts
+for side in pr base; do for k in 1 2 3; do echo success > "$status/$side-$k.status"; done; done
+rm -rf "${pr_out:?}/dot" "${pr_out:?}/tiny_b"
+mkdir "$pr_out/dot"
+report
+case "$(cat "$tmp/out.md")" in
+  *'`pr` side, shard 3 of 3: the dump finished but its transcripts did not all arrive'*)
+    pass "a missing directory outranks an earlier-sorting empty one" ;;
+  *) fail "empty masked a missing directory: $(cat "$tmp/out.md")" ;;
+esac
+dropped_ok=1
+for clip in dot small tiny_a tiny_b; do
+  { [ ! -e "$pr_out/$clip" ] && [ ! -e "$base_out/$clip" ]; } || dropped_ok=0
+done
+check "empty-plus-missing shard: its clips leave both trees" 1 "$dropped_ok"
+
 # The workflow posts a note when the diff job is cancelled by its timeout, but only while
 # the run's head is still the PR's head.
 workflow="$REPO_ROOT/.github/workflows/website-demo-diff.yml"
-cancelled_step="$(awk '/if: cancelled\(\)/ { p = 1 } p' "$workflow")"
+cancelled_step="$(awk '
+  /^      - name: / { p = ($0 ~ /Post failure comment after a timeout/) }
+  p' "$workflow")"
 case "$cancelled_step" in
   *'gh pr view'*headRefOid*'HEAD_SHA'*) pass "cancelled() step compares HEAD_SHA with the PR head" ;;
   *) fail "no cancelled() step comparing the PR head: $cancelled_step" ;;
