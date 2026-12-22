@@ -1,0 +1,138 @@
+#!/usr/bin/env bash
+# Unit test for tools/ci/website-demo-shards.sh, the shard helper behind the parallel
+# website demo diff (.github/workflows/website-demo-diff.yml):
+#
+#   clips
+#     1. the shards partition the catalog: every clip in exactly one shard
+#     2. the heavy clips land on different shards, and the split is deterministic
+#     3. one shard holds the whole catalog; a shard past the clip count is empty
+#     4. a tree with no catalog falls back to this repo's own
+#     5. usage errors exit 2
+#   report
+#     6. every shard reporting success leaves the transcripts alone and the markdown empty
+#     7. a failed shard and a shard that never reported are named, and their clips are
+#        dropped from BOTH transcript trees
+#     8. the repo's own catalog shards cleanly at the workflow's shard count
+#
+# No network, no Godot. Run by tools/check.sh's shell_tests check.
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+CI_DIR="$(cd "$SCRIPT_DIR/../../ci" && pwd)"
+REPO_ROOT="$(cd "$SCRIPT_DIR/../../.." && pwd)"
+SHARDS="$CI_DIR/website-demo-shards.sh"
+FAILURES=0
+
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+
+pass() { echo "ok: $1"; }
+fail() { echo "FAIL: $1"; FAILURES=$((FAILURES + 1)); }
+check() {
+  local label="$1" want="$2" got="$3"
+  if [ "$got" = "$want" ]; then pass "$label"; else fail "$label: want '$want', got '$got'"; fi
+}
+
+# A catalog whose covered ticks are 1800, 1200, 600, 120, 120, 60 (max_frames * 60 / fps).
+project="$tmp/project"
+mkdir -p "$project/website/tools"
+cat > "$project/website/tools/demo-catalog.sh" <<'EOF'
+DEMOS=(
+  "big|demos/big.json|30|900|640|replay"
+  "mid|demos/mid.json|30|600|640|input"
+  "small|demos/small.json|30|300|640|input"
+  "tiny_a|demos/tiny_a.json|30|60|640|input"
+  "tiny_b|demos/tiny_b.json|30|60|640|input"
+  "dot|demos/dot.json|30|30|640|input"
+)
+EOF
+expected="$(printf '%s\n' big dot mid small tiny_a tiny_b)"
+
+# --- clips -------------------------------------------------------------------
+all=""
+for i in 1 2 3; do
+  all+="$("$SHARDS" clips "$project" "$i" 3 | tr ',' '\n')"$'\n'
+done
+union="$(printf '%s' "$all" | grep -v '^$' | LC_ALL=C sort)"
+check "shards cover every clip once" "$expected" "$union"
+
+check "heavy clips on separate shards" "big mid small" \
+  "$(for i in 1 2 3; do "$SHARDS" clips "$project" "$i" 3 | tr ',' '\n' | grep -E '^(big|mid|small)$'; done | tr '\n' ' ' | sed 's/ $//')"
+check "deterministic" "$("$SHARDS" clips "$project" 2 3)" "$("$SHARDS" clips "$project" 2 3)"
+check "one shard runs everything" "$(printf '%s' "$expected" | paste -sd, -)" \
+  "$("$SHARDS" clips "$project" 1 1)"
+check "a shard past the clip count is empty" "" "$("$SHARDS" clips "$project" 8 8)"
+
+empty_tree="$tmp/old-tree"
+mkdir -p "$empty_tree"
+fallback="$("$SHARDS" clips "$empty_tree" 1 1)"
+case ",$fallback," in
+  *,showcase,*) pass "a tree without a catalog falls back to this repo's" ;;
+  *) fail "no fallback catalog: got '$fallback'" ;;
+esac
+
+for args in "" "clips" "clips $project 0 3" "clips $project 4 3" "clips $project x 3" \
+    "clips $project 1 0" "bogus" "report only"; do
+  rc=0
+  # shellcheck disable=SC2086
+  "$SHARDS" $args >/dev/null 2>&1 || rc=$?
+  check "usage error exits 2 ($args)" 2 "$rc"
+done
+
+# --- report ------------------------------------------------------------------
+pr_out="$tmp/pr-transcripts"
+base_out="$tmp/base-transcripts"
+status="$tmp/status"
+mk_transcripts() {
+  rm -rf "$pr_out" "$base_out" "$status"
+  mkdir -p "$status"
+  local clip
+  for clip in $expected; do
+    mkdir -p "$pr_out/$clip" "$base_out/$clip"
+    : > "$pr_out/$clip/hash_stream.jsonl"
+    : > "$base_out/$clip/hash_stream.jsonl"
+  done
+}
+report() { "$SHARDS" report "$status" 3 "$project" "$project" "$pr_out" "$base_out" "$tmp/out.md"; }
+
+mk_transcripts
+for side in pr base; do for k in 1 2 3; do echo success > "$status/$side-$k.status"; done; done
+report
+check "all shards ok: markdown empty" "0" "$(wc -c < "$tmp/out.md" | tr -d ' ')"
+check "all shards ok: every clip kept" "6 6" \
+  "$(find "$pr_out" -mindepth 1 -maxdepth 1 | wc -l | tr -d ' ') $(find "$base_out" -mindepth 1 -maxdepth 1 | wc -l | tr -d ' ')"
+
+# base shard 2 failed; pr shard 3 never reported.
+mk_transcripts
+for side in pr base; do for k in 1 2 3; do echo success > "$status/$side-$k.status"; done; done
+echo failure > "$status/base-2.status"
+rm "$status/pr-3.status"
+shard2="$("$SHARDS" clips "$project" 2 3 | tr ',' '\n')"
+shard3="$("$SHARDS" clips "$project" 3 3 | tr ',' '\n')"
+report
+for clip in $shard2 $shard3; do
+  if [ -e "$pr_out/$clip" ] || [ -e "$base_out/$clip" ]; then
+    fail "incomplete shard's clip '$clip' still in a transcript tree"
+  else
+    pass "incomplete shard's clip '$clip' dropped from both trees"
+  fi
+done
+kept="$(find "$pr_out" -mindepth 1 -maxdepth 1 -type d | wc -l | tr -d ' ')"
+want_kept=$(( 6 - $(printf '%s\n%s\n' "$shard2" "$shard3" | grep -c .) ))
+check "clips of complete shards kept" "$want_kept" "$kept"
+md="$(cat "$tmp/out.md")"
+case "$md" in *'`base` side, shard 2 of 3: dump step ended `failure`'*) pass "failed shard named" ;;
+  *) fail "failed shard not named: $md" ;; esac
+case "$md" in *'`pr` side, shard 3 of 3: no result reported'*) pass "missing shard named" ;;
+  *) fail "missing shard not named: $md" ;; esac
+case "$md" in *'Not compared:'*) pass "skipped clips named" ;; *) fail "no clip list: $md" ;; esac
+
+# --- the repo's own catalog ----------------------------------------------------
+repo_all="$(for i in 1 2 3 4; do "$SHARDS" clips "$REPO_ROOT" "$i" 4 | tr ',' '\n'; done \
+  | grep -v '^$' | LC_ALL=C sort)"
+repo_want="$(bash -c ". '$REPO_ROOT/website/tools/demo-catalog.sh'; \
+  for s in \"\${DEMOS[@]}\"; do echo \"\${s%%|*}\"; done" | LC_ALL=C sort)"
+check "repo catalog: 4 shards cover every clip once" "$repo_want" "$repo_all"
+
+if [ "$FAILURES" -ne 0 ]; then echo "$FAILURES failure(s)"; exit 1; fi
+echo "all passed"
