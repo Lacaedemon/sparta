@@ -203,8 +203,12 @@ done
 # file than the first launch but runs first (a function defined above the call).
 GODOT_BODY='\$(\{[A-Za-z_0-9]*[Gg][Oo][Dd][Oo][Tt][A-Za-z_0-9]*(:-[^}]*)?(\[@\])?\}|[A-Za-z_0-9]*[Gg][Oo][Dd][Oo][Tt][A-Za-z_0-9]*)'
 GODOT_VAR='("'"$GODOT_BODY"'"|'"$GODOT_BODY"')'
-CMD_POS='(^[[:space:]]*|[|;(][[:space:]]*|&&[[:space:]]*|(^|[[:space:]])(exec|env|timeout|run_bounded|run_in_isolated_user_dir)[[:space:]]+([^|;&]*[[:space:]])?)'
-LAUNCH_RE="$CMD_POS("''"$GODOT_VAR"'([[:space:]]+(-|"?\$@|"?\$\{@)|[[:space:]]*\\?$)|godot[[:space:]]+(-|"?\$@))'
+# LEAD is a command position: a line start, `|` (so `||`), `;`, `&&`, or a `(` that does
+# not follow `=` (an array assignment such as `X=(`, `X+=(`). The wrapper words are only
+# read directly after a LEAD, so prose that mentions `env` is not a command position.
+LEAD='(^[[:space:]]*|[|;][[:space:]]*|&&[[:space:]]*|(^|[^=])\([[:space:]]*)'
+CMD_POS="$LEAD"'((exec|env|timeout|run_bounded|run_in_isolated_user_dir)[[:space:]]+([^|;&]*[[:space:]])?)?'
+LAUNCH_RE="$CMD_POS($GODOT_VAR"'([[:space:]]+(-|"?\$@|"?\$\{@)|[[:space:]]*\\?$)|godot[[:space:]]+(-|"?\$@))'
 TRAP_RE='^[[:space:]]*trap[[:space:]].*[[:space:]](EXIT|0)([[:space:]]+[A-Za-z0-9]+)*[[:space:]]*(#.*)?$'
 # launcher_problems <file>: prints "launcher" for a Godot launcher, then one line for each
 # way it breaks the rule. Prints nothing for a file that launches no Godot.
@@ -275,6 +279,9 @@ else fail "a comment naming the helper passed the scan"; fi
 # More launch forms, each unisolated, must be found.
 for shape in '$GODOT_BIN --headless' '"${GODOT_BIN:-godot}" --headless' '"$GODOT_BIN" "$@"' \
   'X="$("$GODOT_BIN" --version)"' 'out="$("$GODOT_BIN" --headless)"' 'godot "$@"' \
+  'X="$(run_bounded 5 "$GODOT_BIN" --version)"' 'X="$(timeout 5 "$GODOT_BIN" --version)"' \
+  'X="$(env A=1 "$GODOT_BIN" --version)"' '(exec "$GODOT_BIN" --headless)' \
+  'a || "$GODOT_BIN" -x' \
   'a | "$GODOT_BIN" -x' 'cd x && "$GODOT_BIN" -x' 'exec "$GODOT_BIN" "$@"' \
   'run_bounded 5 "$GODOT_BIN" \
   --x' 'run_bounded 5 "$my_godot" --headless' \
@@ -287,6 +294,9 @@ done
 for shape in 'info "Using $GODOT_BIN"' 'echo $GODOT_BIN' 'warn "bad binary: $GODOT_BIN"' \
   'printf "godot=%s\n" "${GODOT_VERSION:-unknown}"' 'GODOT_BIN="${GODOT_BIN:-godot}"' \
   'if ! have "$GODOT_BIN"; then' 'RUN=("$GODOT_BIN")' 'echo "missing $GODOT_BIN"' \
+  'GODOT_RUN=("$GODOT_BIN" --headless)' 'GODOT_RUN+=("$GODOT_BIN" --headless)' \
+  'ARGS=("$GODOT_BIN" --version)' 'echo "check env for $GODOT_BIN --version"' \
+  'echo "check env for" "$GODOT_BIN"' \
   'echo "$GODOT_BIN --version failed"' 'command -v "$GODOT_BIN"' \
   'if [ "$needs_godot" -ne 1 ]; then' "printf 'godot=%s\\n' \"\${GODOT_VERSION:-unknown}\"" 'return "$GODOT_BIN" -1' \
   "echo \"'\$GODOT_BIN' --version failed\"" 'GODOT_BIN="$GODOT_BIN" ./other.sh --x'; do
