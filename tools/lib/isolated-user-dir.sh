@@ -72,7 +72,9 @@ isolate_godot_user_dir() {
     eval "set -- ${prev#trap -- }"
     prev="$1"
   fi
-  # shellcheck disable=SC2064  # $dir is meant to be expanded now
   # Removal first: under `set -e` a failing earlier trap would otherwise skip it.
-  trap "rm -rf '$dir'${prev:+; $prev}" EXIT
+  # printf %q makes each piece one safe word, so a quote inside the earlier command
+  # cannot break the rebuilt trap; eval re-reads the earlier command at exit.
+  # shellcheck disable=SC2064  # $dir and $prev are meant to be expanded now
+  trap "rm -rf $(printf '%q' "$dir")${prev:+; eval $(printf '%q' "$prev")}" EXIT
 }

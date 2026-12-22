@@ -72,6 +72,25 @@ last="$(printf '%s\n' "$out" | head -n1)"
 if [ ! -e "$last" ]; then ok "scratch folder removed alongside the earlier trap"
 else fail "scratch folder '$last' left behind when an earlier trap existed"; fi
 
+# An earlier trap whose command holds a single quote must survive too.
+out="$(APPDATA="$real" XDG_DATA_HOME="$real" bash -c \
+  "trap 'echo \"it'\"'\"'s tricky\"' EXIT;. '$LIB'; isolate_godot_user_dir; '$tmp/fake-godot'")"
+case "$out" in
+  *"it's tricky"*) ok "earlier trap with a single quote still runs" ;;
+  *) fail "earlier trap with a single quote was lost" ;;
+esac
+last="$(printf '%s\n' "$out" | head -n1)"
+if [ ! -e "$last" ]; then ok "scratch folder removed beside a quoted earlier trap"
+else fail "scratch folder '$last' left behind beside a quoted earlier trap"; fi
+
+# An earlier trap whose own text does not parse (an odd single quote) must not stop the
+# folder's removal: the old rebuilt trap string failed to parse as a whole.
+folder="$(APPDATA="$real" XDG_DATA_HOME="$real" bash -c \
+  "trap 'echo it'\"'\"'s tricky' EXIT; . '$LIB'; isolate_godot_user_dir; echo \"\$APPDATA\"" \
+  2>/dev/null || true)"
+if [ -n "$folder" ] && [ ! -e "$folder" ]; then ok "folder removed beside an unparseable earlier trap"
+else fail "folder '$folder' left behind beside an unparseable earlier trap"; fi
+
 # 4. single-command wrapper
 rc=0
 folder="$(APPDATA="$real" XDG_DATA_HOME="$real" bash -c \
