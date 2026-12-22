@@ -2,7 +2,7 @@
   "input": "demos/inputs/reserve-arrives-2169.json",
   "caption": "64 spearmen walk up on the left and threaten the end of the red line. The 56 spearmen behind the gap march round behind the end unit and take their place in line beyond it. Before, they were told to halt once they had marched farther out than the end unit, and stayed behind it.",
   "fixed_fps": 30,
-  "max_frames": 940,
+  "max_frames": 860,
   "fps": 12,
   "width": 720
 }

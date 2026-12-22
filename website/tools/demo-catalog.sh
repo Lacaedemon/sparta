@@ -101,7 +101,7 @@ DEMOS=(
   "file_major_reform_contrast|demos/inputs/file-major-reform-contrast.json|30|720|720|input"
   "moving_wheel|demos/inputs/moving-wheel-vs-standing.json|30|330|800|input"
   "wheel_past_friends|demos/inputs/wheel-past-friends-2141.json|30|560|720|input"
-  "reserve_covers_flank|demos/inputs/reserve-arrives-2169.json|30|940|720|input"
+  "reserve_covers_flank|demos/inputs/reserve-arrives-2169.json|30|860|720|input"
   "disengage_step_back|demos/inputs/disengage-step-back.json|30|220|640|input"
   "shield_wall_encirclement|demos/inputs/shield-wall-encirclement.json|30|360|640|input"
   "player_delegation|demos/inputs/player-delegation.json|30|150|640|input"

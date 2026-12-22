@@ -356,6 +356,9 @@ var _reported_request: Vector2 = Vector2.ZERO
 ## clears), and has_requested_move_target is false only until the first write.
 var requested_move_target: Vector2 = Vector2.ZERO
 var has_requested_move_target: bool = false
+## The uid of the unit whose end of the line the last order sent this one to stand next to
+## (Order.cover_uid), kept once it stands there; -1 when it was sent elsewhere since, or never.
+var stands_beside_uid: int = -1
 ## Where the unit stood when its march to requested_move_target ended, on it or short of it;
 ## Vector2.INF while that march is still to end, or where it was broken off.
 var march_ended_at: Vector2 = Vector2.INF
@@ -2446,6 +2449,7 @@ func set_current_order(order: Order) -> void:
 		q.append(order)
 	orders = q
 	current_order = order
+	stands_beside_uid = order.cover_uid if order != null else -1
 	_stepped_off = false   # nobody has moved off on this one yet (MarchHeld)
 	march_front = Vector2.ZERO   # and nothing is said yet of its front (_settle_front_for)
 	_going_round_friends = false
@@ -14230,6 +14234,7 @@ func to_snapshot_dict() -> Dictionary:
 		"requested_move_target": requested_move_target,
 		"has_requested_move_target": has_requested_move_target,
 		"march_ended_at": march_ended_at, "march_seen": march_seen,
+		"stands_beside_uid": stands_beside_uid,
 		"order_mode": order_mode, "knockback_push_indefinite": knockback_push_indefinite,
 		"formation_mode": formation_mode, "rank_relief": rank_relief,
 		"player_group_id": player_group_id, "subcommander_rank_title": subcommander_rank_title,
@@ -14550,6 +14555,7 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	requested_move_target = d.get("requested_move_target", _move_target)
 	has_requested_move_target = bool(d.get("has_requested_move_target", has_move_target))
 	march_ended_at = d.get("march_ended_at", Vector2.INF)
+	stands_beside_uid = int(d.get("stands_beside_uid", -1))
 	march_seen = d.get("march_seen", PackedInt32Array())
 	order_mode = int(d["order_mode"])
 	knockback_push_indefinite = bool(d["knockback_push_indefinite"])

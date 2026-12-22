@@ -242,6 +242,74 @@ func test_a_covering_unit_farther_out_than_the_end_unit_goes_on_to_its_spot() ->
 			"with its march over it is the end of the line itself")
 
 
+## An enemy farther out still threatens the end when the covering unit has taken its place there.
+func test_the_old_end_unit_is_not_taken_out_of_the_line_to_go_round_the_new_one() -> void:
+	var old_end := _unit(1, Vector2(400, 700))
+	var cover := _unit(2, Vector2(270, 700))
+	var spare := _unit(3, Vector2(700, 900))
+	var enemy := _unit(4, Vector2(150, 550), 0)
+	_set_off(cover, {"x": 270.0, "y": 700.0, "flank_uid": old_end.uid})
+	cover.retire_current_order()
+	cover.has_move_target = false
+	for case: Array in [[[old_end, cover, spare], [spare.uid]], [[old_end, cover], []]]:
+		var directives: Dictionary = {}
+		SubcommanderScript._cover_one_flank(cover, Vector2.LEFT, case[0], case[0] + [enemy], 1, directives)
+		assert_eq(directives.keys(), case[1], "only a unit that is not next in line to it may go")
+
+
+func test_with_both_ends_threatened_neither_end_unit_is_sent_to_the_other() -> void:
+	var left := _unit(1, Vector2(400, 700))
+	var right := _unit(2, Vector2(900, 700))
+	var reserve := _unit(3, Vector2(600, 900))
+	var all: Array = [left, right, reserve, _unit(4, Vector2(250, 500), 0), _unit(5, Vector2(1050, 500), 0)]
+	var group: Array = [left, right, reserve]
+	var sent: Dictionary = SubcommanderScript.decide_group(group, all, General.PLAN_DEFEND)
+	var to: int = int(sent[reserve.uid]["flank_uid"])
+	for uid: int in [left.uid, right.uid]:
+		assert_eq(sent[uid]["type"], SubcommanderScript.DIRECTIVE_HOLD_LINE, "an end unit stays")
+	_set_off(reserve, sent[reserve.uid])
+	var after: Dictionary = SubcommanderScript.decide_group(group, all, General.PLAN_DEFEND)
+	assert_eq(int(after[reserve.uid].get("flank_uid", -1)), to, "and the reserve goes on to the same end")
+
+
+func test_a_unit_on_its_way_to_one_end_is_not_called_off_to_the_other() -> void:
+	var left := _unit(1, Vector2(400, 700))
+	var right := _unit(2, Vector2(900, 700))
+	var reserve := _unit(3, Vector2(600, 900))
+	var group: Array = [left, right, reserve]
+	_set_off(reserve, {"x": 1170.0, "y": 700.0, "flank_uid": right.uid})
+	var directives: Dictionary = {}
+	SubcommanderScript._cover_one_flank(left, Vector2.LEFT, group, group + [_unit(4, Vector2(250, 500), 0)],
+			1, directives, {}, right)
+	assert_true(directives.is_empty(), "the left goes without, and the right keeps its reserve")
+
+
+func test_a_unit_bound_for_the_same_spot_under_another_units_name_is_on_its_way() -> void:
+	var flank := _unit(1, Vector2(400, 700))
+	var cover := _unit(2, Vector2(700, 900))
+	var nearer := _unit(3, Vector2(600, 700))
+	var group: Array = [flank, cover, nearer]
+	cover.facing = Vector2.UP
+	_set_off(cover, {"x": 130.0, "y": 700.0, "flank_uid": 77})
+	var spot: Vector2 = SubcommanderScript._next_in_line(flank, cover, Vector2.LEFT, group, true)
+	_set_off(cover, {"x": spot.x, "y": spot.y, "flank_uid": 77})
+	var directives: Dictionary = {}
+	SubcommanderScript._cover_one_flank(flank, Vector2.LEFT, group,
+			group + [_unit(4, Vector2(250, 900), 0)], 1, directives)
+	assert_eq(directives.keys(), [cover.uid], "it goes on, and nobody nearer is sent in its stead")
+
+
+func test_a_unit_on_its_way_keeps_its_spot_while_that_shifts_only_a_little() -> void:
+	assert_eq(SubcommanderScript.COVER_DRIFT, 60.0, "3 m")
+	var flank := _unit(1, Vector2(400, 700))
+	var cover := _unit(2, Vector2(300, 900))
+	for case: Array in [[0.15, true], [0.6, false]]:
+		var outward: Vector2 = Vector2.LEFT.rotated(case[0])
+		_set_off(cover, {"x": 130.0, "y": 700.0, "flank_uid": flank.uid})
+		var spot: Vector2 = SubcommanderScript._beside(flank, cover, outward, [flank, cover])
+		assert_eq(spot == Vector2(130, 700), case[1], "the front has swung by %.2f" % case[0])
+
+
 func test_the_unit_already_on_its_way_covers_the_flank_though_another_is_nearer() -> void:
 	var flank := _unit(1, Vector2(400, 700))
 	var cover := _unit(2, Vector2(700, 900))
