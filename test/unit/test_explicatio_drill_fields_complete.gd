@@ -7,8 +7,9 @@ extends GutTest
 ## The read is made on a new unit restored from the drilling unit's snapshot, as a replay
 ## restores one, so every variable the snapshot does not carry starts at its default and a cache
 ## the live ticks had already settled shows as a change. What stays unseen: a variable the read
-## leaves at its default, one the read writes with the value it already held, and any state that
-## is not a script variable of the unit itself (a static, another object's field).
+## leaves at its default, one the read writes with the value it already held, an object held in a
+## variable and changed in place (objects are compared by reference), and any state that is not
+## a script variable of the unit itself (a static, another object's field).
 ## The read paths staged: the explicatio with its files first and men waiting, its guide taken up
 ## when the guide's file has fallen, and the duplicatio (the explicatio in reverse) in both of its
 ## readings, walking and facing about, and with its guide's file fallen.
@@ -16,10 +17,14 @@ extends GutTest
 const SPAWN := Vector2(500, 300)
 
 var _battle: Node = null
+var _holder: Node = null   # parent of the restored units, and of the effects a man's fall adds
 
 
 func after_each() -> void:
 	Replay.forced_seed = -1
+	if is_instance_valid(_holder):
+		_holder.free()
+	_holder = null
 	if is_instance_valid(_battle):
 		_battle.free()
 	_battle = null
@@ -75,13 +80,14 @@ func _stage_reverse(march: int) -> Unit:
 	return u
 
 
-## A new unit restored from `u`'s snapshot, the plan unread on this frame, the battle's own tick
-## stopped so nothing reads it before the test does.
+## A new unit restored from `u`'s snapshot, the plan unread on this frame. It is no part of the
+## battle, so the battle's tick never reads it.
 func _restored(u: Unit) -> Unit:
-	if get_tree().physics_frame.is_connected(_battle._on_soldier_tick):
-		get_tree().physics_frame.disconnect(_battle._on_soldier_tick)
+	if _holder == null:
+		_holder = Node.new()
+		add_child(_holder)
 	var v: Unit = Unit.new()
-	add_child_autofree(v)
+	_holder.add_child(v)
 	v.apply_snapshot_dict(u.to_snapshot_dict())
 	assert_eq(v._explicatio_follow_frame, -1, "precondition: the restore left the plan unread")
 	assert_eq(v.soldiers, u.soldiers, "precondition: the men restored")
