@@ -460,24 +460,37 @@ func test_a_block_sent_to_relieve_another_is_not_led_round_the_line() -> void:
 	assert_true(FriendsGround.standing(units[3]).is_empty(), "it sees no friends to go round")
 
 
-## The relieved block backs out through its reliever, who comes on through it: neither keeps behind the
-## other as behind a friend going its way.
-func test_a_relieved_block_does_not_hold_back_for_its_reliever() -> void:
-	var units: Array[Unit] = await _blocks([Vector2(700, 700), Vector2(700, 530)])
+## A friend sent to a block makes his own way to it, so its guide does not hold back for him: the men of a
+## relief pass through each other.
+func test_a_block_does_not_hold_back_for_the_one_relieving_it() -> void:
+	await _keeps_pace_before_a_friend_sent("NORMAL")
+
+
+## A supporter comes up to a block that goes on with its march: each would wait for the other for good.
+func test_a_block_does_not_hold_back_for_the_one_supporting_it() -> void:
+	await _keeps_pace_before_a_friend_sent("SUPPORT", Vector2(1100, 800))
+
+
+## Send one block to another in `mode`, and that one to `mark` if given: while he comes on over the ground ahead of it, it keeps a pace so
+## high that a friend it kept behind there would slow it.
+func _keeps_pace_before_a_friend_sent(mode: String, mark: Vector2 = Vector2.INF) -> void:
+	var units: Array[Unit] = await _blocks([Vector2(700, 800), Vector2(700, 400)])
 	var host: Unit = units[0]
-	_battle.enqueue_order([units[1].uid], host.position, host.uid)
+	_battle.enqueue_order([units[1].uid], host.position, host.uid, _battle.OrderMode[mode])
+	if mark.is_finite():
+		_battle.enqueue_order([host.uid], mark, -1)
 	var in_the_way: bool = false
 	for _t in range(240):
 		await get_tree().physics_frame
-		if host.current_order == null or not FriendsGround.marching(host).has(units[1]):
+		if not FriendsGround.marching(host).has(units[1]):
 			continue
-		var to := Vector2(host.position.x, host.position.y - 200.0)
+		var to := Vector2(host.position.x, host.position.y - 600.0)
 		var extents: Vector2 = host._formation_local_half_extents()
-		if KeepBehind.room_behind(host, units[1], Vector2.UP, extents) < 0.0:
+		if is_finite(KeepBehind.room_behind(host, units[1], Vector2.UP, extents)):
 			in_the_way = true
-			assert_eq(KeepBehind.pace(host, to, extents, 40.0), 40.0, "it keeps its pace")
+			assert_eq(KeepBehind.pace(host, to, extents, 1e4), 1e4, "it keeps its pace")
 			break
-	assert_true(in_the_way, "precondition: its reliever comes on over the ground behind it")
+	assert_true(in_the_way, "precondition: he comes on over the ground ahead of it")
 
 
 ## A reserve sent to reinforce a host goes by its order and joins the host's men: it sees no friends.
