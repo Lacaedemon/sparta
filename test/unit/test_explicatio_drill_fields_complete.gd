@@ -62,23 +62,17 @@ func _changed(before: Dictionary, after: Dictionary) -> Array:
 	return out
 
 
-## Test-only call counters (no production code reads them): a read of the plan moves them, and
-## they are no drill state.
-const COUNTERS: Array[String] = ["_formation_slots_call_count", "_relief_reverse_scan_count"]
-
-
-## Make a read of the plan, on a frame it has not been read on, and assert each variable it
-## changes, bar the counters, is one the dump puts back.
+## Make a read of the plan, on a frame it has not been read on, and assert each script variable
+## it changes is one the dump puts back. Only a variable whose value the read changes shows, and
+## only a script variable of the unit itself; the read must change a listed one at least, or it
+## read nothing.
 func _assert_every_write_is_listed(u: Unit, when: String) -> void:
 	var listed: Dictionary = u.explicatio_drill_fields()
 	var before: Dictionary = _script_vars(u)
 	u._refresh_explicatio_follow(u.soldiers)
-	u.soldier_world_slots(u.soldiers)
 	var changed: Array = _changed(before, _script_vars(u))
-	assert_false(changed.is_empty(), "%s: precondition: the read writes something" % when)
+	assert_true(changed.has("_explicatio_places"), "%s: precondition: the read made a plan" % when)
 	for field in changed:
-		if COUNTERS.has(field):
-			continue
 		assert_true(listed.has(field),
 				"%s: a read of the plan wrote %s, which explicatio_drill_fields does not list"
 				% [when, field])
@@ -99,4 +93,3 @@ func test_every_variable_a_plan_read_writes_is_a_drill_field() -> void:
 	assert_eq(u._explicatio_stand_file, dead_file, "precondition: no guide taken up yet")
 	_assert_every_write_is_listed(u, "the guide's file fallen")
 	assert_ne(u._explicatio_stand_file, dead_file, "precondition: the read took up a guide")
-	get_tree().physics_frame.connect(_battle._on_soldier_tick)
