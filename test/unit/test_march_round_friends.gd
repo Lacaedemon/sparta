@@ -51,7 +51,8 @@ func _march(u: Unit, dest: Vector2, ticks: int, after: int, ground: Array[Rect2]
 ## Run until `u`'s order ends or `ticks` have passed, then `after` more: the tick it ended (`ticks` if
 ## not), the furthest west and east `u` stood, the most of its men ever on one of `ground` at once, and
 ## how often its guide turned back, heading for a point over 90 degrees from the last and more than a
-## file's space off: a shorter way is a step aside, as one clears a corner on a deeper front.
+## file's space off: a shorter way is a step aside, as one clears a corner on a deeper front. Backing off
+## for room to turn (StepOff) is no turn.
 func _watch(u: Unit, ticks: int, after: int, ground: Array[Rect2] = []) -> Dictionary:
 	var out := {"took": ticks, "west": u.position.x, "east": -INF, "most": 0, "back": 0}
 	var last := Vector2.ZERO
@@ -62,9 +63,9 @@ func _watch(u: Unit, ticks: int, after: int, ground: Array[Rect2] = []) -> Dicti
 		for box in ground:
 			out["most"] = maxi(out["most"], Array(u._sim_soldier_pos).filter(box.has_point).size())
 		if u.has_move_target:
-			var way: PackedVector2Array = MarchRoundFriends.way(u, u.move_target)
-			var to: Vector2 = (way[1] if way[1].is_finite() else way[0]) - u.position
-			if to.length() > u.file_pitch_wu():
+			var way: PackedVector2Array = u._kept_way.get("points", PackedVector2Array())
+			var to: Vector2 = (u.move_target if way.is_empty() else way[0]) - u.position
+			if to.length() > u.file_pitch_wu() and not StepOff.on_leg(u):
 				out["back"] += int(to.dot(last) < 0.0)
 				last = to
 		elif u.current_order == null:
@@ -124,11 +125,11 @@ func test_a_block_goes_round_a_two_line_deployment() -> void:
 			Vector2(700, 700), Vector2(920, 700)], Vector2(700, 1000), 4200)
 
 
-## It stands nearer the first friends than its half-diagonal, so the wheel onto its way takes the men at
-## one corner, 6 at most, over the edge of their ground.
+## It stands nearer the first friends than its half-diagonal, so it backs off for room to wheel (StepOff),
+## and no man comes over the edge of their ground.
 func test_a_block_starting_close_up_to_friends_goes_round_all_of_them() -> void:
 	await _march_past([Vector2(700, 200), Vector2(596, 319), Vector2(876, 404), Vector2(583, 697)],
-			Vector2(700, 1000), 3600, 6)
+			Vector2(700, 1000), 3600)
 
 
 func test_a_block_keeps_to_one_way_past_friends_on_either_hand() -> void:
