@@ -54,6 +54,7 @@ func test_round_trip_preserves_a_reform_leaf() -> void:
 	o.reform_timer = 0.35
 	o.reform_until_settled = true
 	o.reform_settle_eps = 4.0
+	o.reform_met_foe = true
 
 	var r := Order.from_dict(o.to_dict())
 
@@ -61,6 +62,7 @@ func test_round_trip_preserves_a_reform_leaf() -> void:
 	assert_almost_eq(r.reform_timer, 0.35, 0.001)
 	assert_true(r.reform_until_settled)
 	assert_almost_eq(r.reform_settle_eps, 4.0, 0.001)
+	assert_true(r.reform_met_foe)
 
 
 func test_round_trip_preserves_a_composite_orders_children_and_active_child() -> void:

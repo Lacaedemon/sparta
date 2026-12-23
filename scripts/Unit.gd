@@ -3609,7 +3609,8 @@ func _think(delta: float) -> void:
 	# unit skips the hold and commits immediately so combat orders are never gated by a
 	# reform pause. A post-about-face reform (reform_until_settled) instead commits as soon
 	# as every body stands on its re-squared slot -- its timer is only the safety timeout.
-	if _reform_holding():
+	# A foe who comes up while it holds is fought first: the hold waits (MetWhileForming).
+	if _reform_holding() and not MetWhileForming.fights(self):
 		if state == State.FIGHTING:
 			_commit_pending_reform()
 		else:

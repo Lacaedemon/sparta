@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/ridden-at-while-forming-2147.json",
+  "caption": "Infantry halt to widen their front before a march, and horse ride at them before they are done. They fight the horse off, finish forming where the fight left them, and march. Before this change they stood still and let the horse strike them.",
+  "fixed_fps": 30,
+  "max_frames": 780,
+  "fps": 12,
+  "width": 720
+}

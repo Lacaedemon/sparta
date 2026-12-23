@@ -248,6 +248,26 @@ type starts with it on. The setting is a persistent property of each unit, and a
 mid-battle toggle is itself recorded, so replays reproduce whichever mode was active
 at the moment you issued each order.
 
+A foe who comes up while the men are still forming is fought at once, and the march waits.
+When he is beaten or gone, they finish forming on the ground the fight left them on,
+do not follow him, and set off (@fig-ridden-at-while-forming).
+A unit you order away while it is already fighting breaks off instead, and does not stop to form.
+
+::: {#fig-ridden-at-while-forming .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/ridden_at_while_forming.jpg">
+  <source src="media/ridden_at_while_forming.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Ninety infantry halt to widen their front before a march, and 14 horse ride at them before they
+are done. They fight the horse off, finish forming, and march.
+:::
+
 ::: {#fig-reversal-march .demo}
 
 ```{=html}

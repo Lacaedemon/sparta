@@ -157,6 +157,7 @@ res://test/unit/test_melee_reface_footprint_config.gd	0
 res://test/unit/test_melee_reface_inside_block.gd	0
 res://test/unit/test_melee_run_store.gd	0
 res://test/unit/test_melee_side_contact_battle.gd	62
+res://test/unit/test_met_while_forming.gd	120
 res://test/unit/test_metric_constant_pins.gd	0
 res://test/unit/test_missile_far_tier.gd	0
 res://test/unit/test_missile_profile.gd	0

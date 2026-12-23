@@ -1,0 +1,136 @@
+{
+  "_comment": "Infantry who are changing front are ridden at. The player clicks the 14 red horse and sends them at the 90 blue infantry (all_teams_control, so the horse take orders), then clicks the infantry and drags out a wider front for them 27 m further on. They halt to change front, 13 files to 27, and the horse reach them at about tick 280, before they are done. They fight, all 90 of them live, and the horse break at about tick 980. Then they finish forming where the fight left them and march off at about tick 1430. Before the fix they stood idle while the horse struck, for about 27 s, and were pushed some 25 m aside. The field is open ground, so the default hill does not hold the march.",
+  "seed": "21471",
+  "map": {
+    "field": [
+      1700,
+      1500
+    ],
+    "terrain": []
+  },
+  "all_teams_control": true,
+  "camera": [
+    {
+      "tick": 0,
+      "x": 760,
+      "y": 620,
+      "zoom": 0.9
+    }
+  ],
+  "scenario": [
+    {
+      "team": 0,
+      "type": "Infantry",
+      "x": 820,
+      "y": 440,
+      "count": 90
+    },
+    {
+      "team": 1,
+      "type": "Cavalry",
+      "x": 820,
+      "y": 800,
+      "count": 14
+    }
+  ],
+  "steps": [
+    {
+      "tick": 6,
+      "click": [
+        820,
+        800
+      ]
+    },
+    {
+      "tick": 12,
+      "rmb_click": [
+        820,
+        440
+      ]
+    },
+    {
+      "tick": 30,
+      "click": [
+        820,
+        440
+      ]
+    },
+    {
+      "tick": 38,
+      "rmb_drag": {
+        "from": [
+          1050,
+          980
+        ],
+        "to": [
+          590,
+          980
+        ]
+      }
+    }
+  ],
+  "expect": [
+    {
+      "tick": 8,
+      "uid": 0,
+      "field": "position",
+      "value": [
+        820,
+        440
+      ]
+    },
+    {
+      "tick": 480,
+      "uid": 0,
+      "field": "state",
+      "value": "FIGHTING"
+    },
+    {
+      "tick": 1200,
+      "uid": 1,
+      "field": "state",
+      "value": "ROUTING"
+    },
+    {
+      "tick": 1500,
+      "uid": 0,
+      "field": "state",
+      "value": "MOVING"
+    },
+    {
+      "tick": 1500,
+      "uid": 0,
+      "field": "soldiers",
+      "value": 90
+    }
+  ],
+  "state": [
+    8,
+    60,
+    120,
+    180,
+    240,
+    300,
+    360,
+    420,
+    480,
+    540,
+    600,
+    660,
+    720,
+    780,
+    840,
+    900,
+    960,
+    1020,
+    1080,
+    1140,
+    1200,
+    1260,
+    1320,
+    1380,
+    1440,
+    1500,
+    1560
+  ]
+}
