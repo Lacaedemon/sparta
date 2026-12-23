@@ -152,9 +152,6 @@ static func demote(u: Unit) -> void:
 	# promote() rebuilds the bodies FROM the slots, so it re-pairs to identity there.
 	u._sim_soldier_square_slot = PackedInt32Array()
 	u._square_slot_files = -1
-	# And the depth-reflection walker flags. Defensive: promote() builds the bodies on their
-	# slots, so no man is still walking the depth when the arcs could next read the flags.
-	u._sim_soldier_reflect_walker = PackedByteArray()
 	# And each man's role: the men promote() builds are new, so none leads a column.
 	u._sim_soldier_role = PackedByteArray()
 	# And each routed man's or rider's chosen way: the aggregate record has no men to run.

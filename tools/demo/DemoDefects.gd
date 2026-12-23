@@ -1131,7 +1131,7 @@ const DERIVED_FIELDS: Array[String] = [
 ## - slots_beyond_flanks: men whose slot lies more than half a file pitch outside the slot grid's
 ##   own footprint -- the men a drill sends out round the block's flank rather than through it.
 ##   The footprint is motion_ref.slot_grid (DemoState.slot_grid_footprint): the grid's file axis
-##   and its extent along it, read off the slots the unit lays out before any traverse arc bends
+##   and its extent along it, read off the slots the unit lays out before a drill moves
 ##   one. It is measured against the grid, not the bodies: the men it counts are walking, so the
 ##   outermost bodies would move with them (or with a straggler) and the count would change with
 ##   how far they have got rather than with where they are sent. It is measured along the grid's

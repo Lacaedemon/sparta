@@ -646,13 +646,12 @@ Sampled the tick after a reshape, they show where the reshape sends the men befo
 - `slots_beyond_flanks` -- how many men have their slot more than half a file pitch
   outside the slot grid's own footprint, `motion_ref.slot_grid`.
   The footprint is the grid's file axis and its extent along it,
-  read off the slots the unit lays out before a traverse arc bends one.
+  read off the slots the unit lays out before a drill moves one.
   It is measured along the grid's own axis,
   so a block whose grid is folded off its facing reads its own width.
-  These are the men a drill sends out round the block's flank rather than through it,
-  such as a hold-ground about-face's walkers once their walk is under way.
+  These are the men a drill sends out beside the block rather than through it.
   It reads slots against the grid, not against the bodies,
-  so the count does not change with how far the walkers have got.
+  so the count does not change with how far the men have got.
   It is an exact count, so pin it without a `tol`.
 
 - `grid_off_heading` -- how far the slot grid's front rank faces off the unit's heading,

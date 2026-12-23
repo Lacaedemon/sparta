@@ -920,16 +920,6 @@ func test_square_hold_ground_reform_holds_its_ground_from_an_out_of_sync_assignm
 		"the rebuild does not double-apply the reflection and march the block through itself")
 
 
-func test_traverse_flank_arcs_offsets_unpaired_traversing_soldiers() -> void:
-	var slots := PackedVector2Array([Vector2(0, -10), Vector2(0, 10)])
-	var positions := PackedVector2Array([Vector2(0, 0), Vector2(0, 10)])
-	var perm := PackedInt32Array([0, 1])
-	var result: PackedVector2Array = UnitFormation.apply_traverse_flank_arcs(
-		slots, positions, Vector2.ZERO, 0.0, perm, 1, 9.0, PackedByteArray([1, 0]))
-	assert_eq(result.size(), 2, "returns slot array of same size")
-	assert_ne(result[0].x, slots[0].x, "traversing soldier at mid-traverse receives lateral flank arc")
-
-
 ## Regression test: 40-soldier block at frontage 3 (files = 3) after an about-face
 ## with reform on holds ground for full-depth files and steps short files forward.
 func test_rear_move_partial_rank_holds_ground_and_steps_short_files() -> void:

@@ -602,7 +602,7 @@ static func soldier_arrays(u: Node) -> Dictionary:
 
 
 ## Who each man follows and dresses on (DemoRelations.plan), read off the unit's grid as laid
-## out before any traverse arc or corridor bends it, so it holds for every layout. A square's
+## out before a drill or a corridor bends it, so it holds for every layout. A square's
 ## grid is isotropic at the file pitch. The offsets and the dress offsets dump as (right, behind)
 ## pairs; the leaders and the dressing men as indices into the same arrays, -1 for none.
 static func relations(u: Node) -> Dictionary:
@@ -635,7 +635,7 @@ static func relations(u: Node) -> Dictionary:
 ## dumped alongside the arrays so analysis reads the sim's own tuning instead of
 ## hardcoding a copy that would silently drift when the game retunes (the same
 ## no-duplicated-ownership rule the units convention states for source files).
-## Its slot grid (slot_grid_footprint) takes no traverse arcs, so it reads no drill plan itself,
+## Its slot grid (slot_grid_footprint) leaves out the places of a drill, so it reads no drill plan itself,
 ## but while a relief partner opens a corridor through the files it reads the extent of the unit
 ## and of its partner, which reads their drill plans and writes their drill fields. build_snapshot
 ## puts them back; any other caller must take and put them back itself, for the unit and its
@@ -665,11 +665,11 @@ static func motion_ref(u: Node) -> Dictionary:
 	}
 
 
-## The unit's slot grid as laid out before any traverse arc bends a slot, along the grid's own
+## The unit's slot grid as laid out before a drill moves a slot, along the grid's own
 ## file axis: `axis` is the world direction of that axis (the block's angle, which carries the
 ## formation fold, with the lateral mirror applied), and `lateral_min` / `lateral_max` are the
 ## grid's extent along it from the unit's position, in world units. Read off the slots the unit
-## actually lays out (Unit.formation_slots with the arcs off), so it holds for every layout: a
+## actually lays out (Unit.formation_slots with a drill's places off), so it holds for every layout: a
 ## file-major block keeps each file at its own place when it is short of men, a row-major or
 ## squared one centres its ranks, and a frontage anchor shifts a line sideways. Empty with no men.
 ## The footprint DemoDefects' slots_beyond_flanks measures slots against. `front` is the world

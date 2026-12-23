@@ -255,7 +255,7 @@ func test_motion_ref_reports_both_grid_pitches_and_their_min() -> void:
 
 ## The footprint DemoState dumps for `u`, checked against the slots it actually lays out in
 ## the world: every slot's offset from the unit along the footprint's axis spans exactly the
-## footprint's extent. With no traverse arcs in play, these are the same slots.
+## footprint's extent. With no drill under way, these are the same slots.
 func _assert_footprint_matches_the_slots(u: Unit, what: String) -> void:
 	var grid: Dictionary = DemoState.motion_ref(u)["slot_grid"]
 	var axis := Vector2(float(grid["axis"][0]), float(grid["axis"][1]))

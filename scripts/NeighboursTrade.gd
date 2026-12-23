@@ -41,18 +41,13 @@ static func step(unit: Unit, _delta: float) -> void:
 			felt, may)
 	if agreed(files, pick) == files and agreed(ranks, pick) == ranks:
 		return
-	if by_file:
-		unit._sim_soldier_file = agreed(unit._sim_soldier_file, pick)
-		unit._sim_soldier_rank = agreed(unit._sim_soldier_rank, pick)
-		if unit._sim_soldier_role.size() == n:
-			unit._sim_soldier_role = agreed(unit._sim_soldier_role, pick)
-		if unit._sim_soldier_fell_back.size() == n:
-			unit._sim_soldier_fell_back = agreed(unit._sim_soldier_fell_back, pick)
-		unit.note_file_assignment_changed()
-	elif unit.in_square():
-		unit._sim_soldier_square_slot = agreed(unit._sim_soldier_square_slot, pick)
-	else:
-		unit._sim_soldier_row_slot = agreed(unit._sim_soldier_row_slot, pick)
+	unit._sim_soldier_file = agreed(unit._sim_soldier_file, pick)
+	unit._sim_soldier_rank = agreed(unit._sim_soldier_rank, pick)
+	if unit._sim_soldier_role.size() == n:
+		unit._sim_soldier_role = agreed(unit._sim_soldier_role, pick)
+	if unit._sim_soldier_fell_back.size() == n:
+		unit._sim_soldier_fell_back = agreed(unit._sim_soldier_fell_back, pick)
+	unit.note_file_assignment_changed()
 	if unit.couple_transit_active(n):
 		for i in range(n):
 			if _is_agreed(pick, i):

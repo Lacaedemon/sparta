@@ -211,7 +211,6 @@ res://test/unit/test_push_stance.gd	0
 res://test/unit/test_quarter_turn_battle.gd	34
 res://test/unit/test_rear_move_conversio.gd	0
 res://test/unit/test_rear_move_live_double_apply.gd	2
-res://test/unit/test_reflection_walker_arcs.gd	0
 res://test/unit/test_reform_battle.gd	15
 res://test/unit/test_reform_mirror_next_order.gd	64
 res://test/unit/test_reform_ranks.gd	3
