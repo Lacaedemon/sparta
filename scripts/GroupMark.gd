@@ -26,8 +26,9 @@ static func on_field(units: Array[Unit], shift: Vector2, looks: int = LOOKS) -> 
 			var field: Rect2 = stands["bounds"]
 			if not field.has_area():
 				continue
-			var ranks: Vector2 = (stands["axis"] as Vector2).abs() * stands["half"].x
-			var files: Vector2 = (stands["axis"] as Vector2).orthogonal().abs() * stands["half"].y
+			var along := Vector2.from_angle(u.ranks_on_arrival(u.position + shift, false))
+			var ranks: Vector2 = along.abs() * stands["half"].x
+			var files: Vector2 = along.orthogonal().abs() * stands["half"].y
 			var reach: Vector2 = ranks + files + Vector2.ONE * INSIDE
 			least = least.max((field.position + reach - u.position).min(Vector2.ZERO))
 			most = most.min((field.end - reach - u.position).max(Vector2.ZERO))

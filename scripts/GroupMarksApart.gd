@@ -24,7 +24,7 @@ static func marks(units: Array[Unit], centre: Vector2, dest: Vector2, looks: int
 	var ahead: Array[Unit] = []
 	for u in from_front:
 		var mark: Vector2 = dest + (u.position - centre)
-		var halt: Vector2 = u.clamp_order_destination(mark)
+		var halt: Vector2 = halt_at(u, mark)
 		for _look in looks:
 			var was: Vector2 = halt
 			for f in ahead:
@@ -32,12 +32,22 @@ static func marks(units: Array[Unit], centre: Vector2, dest: Vector2, looks: int
 					halt = short_of(u, halt, f, halts[f.uid])
 			if halt == was:
 				break
-			halt = u.clamp_order_destination(halt)
+			halt = halt_at(u, halt)
 			mark = halt
 		out[u.uid] = mark
 		halts[u.uid] = halt
 		ahead.append(u)
 	return out
+
+
+## Where rock or the field's edge has `u` halt on its way to `mark`, standing there as it will come to
+## stand (Unit.ranks_on_arrival). Before it has turned to march it does not stand that way yet, so
+## Unit.clamp_order_destination would have it halt too near the rock.
+static func halt_at(u: Unit, mark: Vector2) -> Vector2:
+	var stands: Dictionary = u._order_clamp_context(mark)
+	return OrderFootprint.clamp_destination(stands["field"], u.position, mark,
+			Vector2.from_angle(u.ranks_on_arrival(mark, false)), stands["half"], u.order_clear_step,
+			u.order_clear_tolerance, stands["bounds"])
 
 
 ## Whether a unit that has another `to_it` from it, both marching `way`, has it ahead more than beside.
