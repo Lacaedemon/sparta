@@ -524,6 +524,8 @@ var _far_tier_casualty_carry: float = 0.0
 var frontage_override: int = 0
 ## Default of least_gap_files: two files side by side, as a column of march goes on foot.
 const LEAST_GAP_FILES: int = 2
+## Default of gap_turn_within: a third of a quarter-turn. No source gives a figure; it is the sim's own.
+const GAP_TURN_WITHIN := PI / 6.0
 ## Default of gap_drill_price: the ground the block grows deeper by, front and rear, once as the files
 ## fall back and once as they come up.
 const GAP_DRILL_PRICE := 4.0
@@ -2037,6 +2039,8 @@ var _sim_soldier_fell_back: PackedByteArray = PackedByteArray()
 var _coming_up_from: int = 0
 ## The fewest files the block's outer files leave marching in front when they fall back (NarrowWay.fronts).
 var least_gap_files: int = LEAST_GAP_FILES
+## How far off the next leg of its way through a gap the block may face and still go on.
+var gap_turn_within: float = GAP_TURN_WITHIN
 ## The ground that drill must save for each wu the block's half-depth grows by (NarrowWay.best).
 var gap_drill_price: float = GAP_DRILL_PRICE
 # The angle its slot grid stood at (soldier_block_world_angle) when the last tick's bodies had come to
@@ -4775,6 +4779,9 @@ func _move_to(point: Vector2, delta: float, orderly: bool = false, formed_turn: 
 	# once `to` is this small is the right fix rather than a "no top-down gimmicks" violation.
 	var close: bool = to.length_squared() < BEARING_STEER_FREEZE_RADIUS * BEARING_STEER_FREEZE_RADIUS
 	var steer_dir: Vector2 = facing if close else dir
+	var in_gap: bool = round_by.is_finite() and NarrowWay.passing(self)
+	if in_gap:
+		steer_dir = KeptWay.heading(self, round_by)
 	if orderly and march_front != Vector2.ZERO:
 		steer_dir = march_front   # the commander's word (_settle_front_for)
 	var maneuvering: bool = ordered_facing != Vector2.ZERO
@@ -4843,7 +4850,7 @@ func _move_to(point: Vector2, delta: float, orderly: bool = false, formed_turn: 
 		pace_speed *= WEDGE_CHARGE_SPEED_BONUS
 	# Behind friends marching ahead: the pace that keeps its men out of their rear (KeepBehind).
 	if orderly and extents.x >= 0.0:
-		pace_speed = GapPassage.pace(self, KeepBehind.pace(self, step, extents, pace_speed))
+		pace_speed = GapPassage.pace(self, step, KeepBehind.pace(self, step, extents, pace_speed))
 	# Final approach: brake to a stop on the destination instead of holding pace to the
 	# wire and letting the outer arrival check hard-reset _current_speed to 0 in a single
 	# tick. The pace is capped at the (margin-derated) arrival envelope sqrt(2 * a * d) --
@@ -4968,7 +4975,10 @@ func _move_to(point: Vector2, delta: float, orderly: bool = false, formed_turn: 
 		if _current_speed > jog_speed:
 			var turn_body_accel: float = maxf(accel, SoldierBodies.BODY_ACCEL_FLOOR) * TURN_ACCEL_BUDGET_FRACTION
 			pivot_rate = minf(pivot_rate, UnitManeuver.max_turn_rate_for_speed(turn_body_accel, _current_speed))
-		_rotate_facing_toward(steer_dir, delta, pivot_rate)
+		# One drill at a time: while its files fall back or come up the men in front hold their ground, so a
+		# block that turned would swing about its front, and its rear into those beside it.
+		if not FallBackLanes.under_way(self):
+			_rotate_facing_toward(steer_dir, delta, pivot_rate)
 	elif orderly:
 		_reface(steer_dir)
 	else:
@@ -4981,7 +4991,11 @@ func _move_to(point: Vector2, delta: float, orderly: bool = false, formed_turn: 
 	# heading; side-steps are exempt (they march at a fixed walk perpendicular), and so
 	# is an undisciplined/in-haste march (it never pivots, so there's nothing to wait on).
 	if pivot_as_formation and not maneuvering:
-		effective_speed *= clampf(facing.dot(steer_dir) * 2.0, 0.0, 1.0)
+		var square: float = facing.dot(steer_dir)
+		# On its way through a gap it turns where the way turns, and only then goes on: its front is as wide
+		# as the gap allows, and the ranks behind it run deep.
+		var least: float = cos(gap_turn_within) if in_gap else 0.0
+		effective_speed *= clampf((square - least) * 2.0 / (1.0 - least), 0.0, 1.0)
 	# Orderly (player-move / disengage) marches yield to contact: the kinematic
 	# drive must not keep commanding the block through an enemy whose bodies are
 	# already resisting, or the rear ranks compress into the arrested front.
@@ -14349,6 +14363,7 @@ func to_snapshot_dict() -> Dictionary:
 		"sim_soldier_fell_back": _sim_soldier_fell_back.duplicate(), "coming_up_from": _coming_up_from,
 		"least_gap_files": least_gap_files,
 		"gap_drill_price": gap_drill_price,
+		"gap_turn_within": gap_turn_within,
 		"ground_box": _ground_box,
 		"march_box": _march_box,
 		"held_up_by": _held_up_by,
@@ -14677,6 +14692,7 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	_coming_up_from = int(d.get("coming_up_from", 0))
 	least_gap_files = int(d.get("least_gap_files", LEAST_GAP_FILES))
 	gap_drill_price = float(d.get("gap_drill_price", GAP_DRILL_PRICE))
+	gap_turn_within = float(d.get("gap_turn_within", GAP_TURN_WITHIN))
 	_grid_angle_at_step = float(d.get("grid_angle_at_step", 0.0))
 	_ground_box = d.get("ground_box", Rect2())
 	_march_box = d.get("march_box", Rect2())

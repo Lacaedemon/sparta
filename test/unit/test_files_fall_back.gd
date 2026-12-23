@@ -17,13 +17,13 @@ func after_each() -> void:
 	await get_tree().physics_frame
 
 
-## A drill with a foot block of `counts[i]` men at `places[i]`, all facing south.
-func _start(places: Array, counts: Array) -> Array[Unit]:
+## A drill with a foot block of `counts[i]` men at `places[i]`, all facing south; the first of type `first`.
+func _start(places: Array, counts: Array, first: String = "Infantry") -> Array[Unit]:
 	Replay.forced_seed = SEED
 	_battle = load("res://scenes/Battle.tscn").instantiate()
 	_battle.drill_mode = true
 	_battle.scenario = range(places.size()).map(func(i: int) -> Dictionary:
-			return {"team": 0, "type": "Infantry", "x": places[i].x, "y": places[i].y,
+			return {"team": 0, "type": first if i == 0 else "Infantry", "x": places[i].x, "y": places[i].y,
 					"count": counts[i], "facing": [0, 1]})
 	add_child(_battle)
 	await _ticks(8)
@@ -109,6 +109,37 @@ func test_a_block_goes_through_a_gap_narrower_than_its_front_and_forms_up_again(
 		assert_lt(units[i + 1].position.distance_to(stood[i]), 1.0, "the friends kept their ground")
 
 
+## Archers close behind their line have to turn along it to make for the gap, and turn again to go in.
+func test_archers_close_behind_their_line_turn_and_go_out_through_the_gap() -> void:
+	const TICKS := 4800
+	const MARK := Vector2(709, 661)
+	var units: Array[Unit] = await _start([Vector2(700, 320), Vector2(340, 500), Vector2(760, 500), Vector2(1180, 500)],
+			[45, 120, 120, 120], "Archers")
+	var u: Unit = units[0]
+	_battle.enqueue_order([u.uid], MARK, -1)
+	var least: int = u.formation_files(u.soldiers)
+	var turned: float = 0.0   # while its files changed places
+	var furthest: float = 0.0   # its front rank, out past the line
+	var took: int = TICKS
+	for t in range(TICKS):
+		var faced: Vector2 = u.facing
+		var changing: bool = FallBackLanes.under_way(u)
+		await get_tree().physics_frame
+		least = mini(least, u.formation_files(u.soldiers))
+		furthest = maxf(furthest, u.position.y + NarrowWay.extents(u, 0).y)
+		if changing and FallBackLanes.under_way(u):
+			turned = maxf(turned, absf(faced.angle_to(u.facing)))
+		if u.current_order == null and not u.has_move_target and t > 10:
+			took = t
+			break
+	gut.p("behind the line: took %d, least front %d, turned %.4f, furthest %.0f, at %s" % [took, least, turned, furthest, u.position])
+	assert_lt(took, TICKS, "their march ended")
+	assert_eq(least, 5, "they went on half their front")
+	assert_almost_eq(turned, 0.0, 0.0001, "they did not turn while their files changed places")
+	assert_lt(furthest, MARK.y + 5.5 * u.file_pitch_wu(), "their files came up as they left the gap, not once all were out")
+	assert_lt(u.position.distance_to(MARK), 4.0 * u.soldier_body_radius(), "they are out in front, at their mark")
+
+
 func test_the_files_that_stay_keep_their_ground_as_the_others_fall_back_and_come_up() -> void:
 	for count: int in [60, 64, 49]:
 		var units: Array[Unit] = await _start([Vector2(700, 500)], [count])
@@ -127,7 +158,7 @@ func test_the_files_that_stay_keep_their_ground_as_the_others_fall_back_and_come
 			if u._sim_soldier_fell_back[i] == 0 and narrow[i].distance_to(places[i]) > 0.01:
 				fail_test("%d men: man %d, whose file stays, was moved %s" % [count, i, narrow[i] - places[i]])
 				break
-		var off: Vector2 = FallBackLanes.off_centre(u)
+		var off: Vector2 = ComingOut.off_centre(u)
 		var narrow_at: Vector2 = u.position
 		assert_lt(await _until_done(u, 900), 900, "%d men: they fell back" % count)
 		FilesFallBack.come_up(u)

@@ -24,3 +24,11 @@ static func form_afresh(unit: Unit) -> void:
 	var ordered: int = unit._override_before
 	unit.set_frontage(unit._fronts_before[-1])
 	unit.frontage_override = ordered
+
+
+## Whether every man of `unit` is within a file's width of his place.
+static func dressed(unit: Unit) -> bool:
+	var places: PackedVector2Array = unit.soldier_world_slots(unit.soldiers)
+	var near: float = unit.file_pitch_wu() * unit.file_pitch_wu()
+	return range(mini(places.size(), unit._sim_soldier_pos.size())).all(func(i: int) -> bool:
+			return unit._sim_soldier_pos[i].distance_squared_to(places[i]) <= near)
