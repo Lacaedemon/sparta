@@ -64,7 +64,7 @@ static func _drill_ground(unit: Unit, files: int) -> float:
 
 ## The pace `unit` can keep, at most `wanted`: a walk while its files change places, and as soon as there is
 ## room for them to come up; and none into the gap before they have fallen back and, past friends, all
-## stand on their places, or men who trail as the block turns in would be caught behind the friends'
+## are behind its front, or men who trail wide as the block turns in would be caught behind the friends'
 ## corner. While they come up it goes no way but ahead: one that stepped aside to `to` would shoulder its
 ## last men, still in the gap, into the friends beside them.
 static func pace(unit: Unit, to: Vector2, wanted: float) -> float:
@@ -79,7 +79,7 @@ static func pace(unit: Unit, to: Vector2, wanted: float) -> float:
 	var out: float = minf(wanted, unit.walk_speed) if changing or ComingOut.has_room(unit, points, boxes,
 			unit.formation_files(unit.soldiers)) else wanted
 	var led: bool = unit._kept_way.has("aim")   # he keeps to a line past friends (KeptWay.still)
-	if unit._coming_up_from == 0 and (changing or led and not FilesLostPlaces.dressed(unit)):
+	if unit._coming_up_from == 0 and (changing or led and not FilesLostPlaces.in_column(unit)):
 		var first: float = tight(unit, points, boxes, unit._fronts_before[-1], 0.0)
 		var room: float = first - NarrowWay.extents(unit, 0).y - unit.soldier_body_radius()
 		if (changing or first > 0.0) and is_finite(room) and unit.arrival_brake_rate() > 0.0:

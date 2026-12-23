@@ -65,6 +65,13 @@ static func parse(block: Dictionary) -> Dictionary:
 			}
 			if kind == "slow":
 				patch["speed"] = float(p["speed"])
+			if p.has("ground"):
+				# The ground type a man standing in the patch reads (GroundTypes,
+				# GroundField). Optional: without it the patch's ground comes from
+				# its legacy `type` or the default, so older maps keep loading.
+				if not (p["ground"] is String) or not GroundTypes.has_ground(p["ground"]):
+					return {"error": "map.terrain patch ground must name a type in data/ground_types.json"}
+				patch["ground"] = str(p["ground"])
 			if p.has("screen_factor"):
 				if not _num(p.get("screen_factor")) or float(p["screen_factor"]) <= 0.0 or float(p["screen_factor"]) > 1.0 or not is_finite(float(p["screen_factor"])):
 					return {"error": "map.terrain patch screen_factor must be a finite number in (0.0, 1.0]"}
@@ -105,6 +112,8 @@ static func serialize(field: Rect2, terrain: Array, spawn_lines: Array,
 		}
 		if patch["kind"] == "slow":
 			patch["speed"] = float(p.get("speed", 1.0))
+		if p.has("ground"):
+			patch["ground"] = str(p["ground"])
 		var default_sight: String = "block" if patch["kind"] == "block" else "screen"
 		var sight: String = str(p.get("sight", default_sight))
 		if sight != default_sight:
@@ -149,6 +158,7 @@ static func differs_from_default(field: Rect2, terrain: Array, spawn_lines: Arra
 		if a.get("rect") != b.get("rect") or str(a.get("type", "")) != str(b.get("type", "")) \
 				or a_kind != b_kind \
 				or float(a.get("speed", 1.0)) != float(b.get("speed", 1.0)) \
+				or str(a.get("ground", "")) != str(b.get("ground", "")) \
 				or str(a.get("sight", a_default_sight)) != str(b.get("sight", b_default_sight)) \
 				or not is_equal_approx(float(a.get("screen_factor", Unit.SIGHT_SCREEN_FACTOR)),
 					float(b.get("screen_factor", Unit.SIGHT_SCREEN_FACTOR))):
