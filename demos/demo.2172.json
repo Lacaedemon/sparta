@@ -1,0 +1,4 @@
+{
+  "skip": true,
+  "reason": "This PR adds only a test-only guard (a GUT test that every variable a read of the drill plan writes is a listed drill field) and one doc-comment sentence in Unit.gd. No game behaviour changes, so there is nothing to record."
+}
