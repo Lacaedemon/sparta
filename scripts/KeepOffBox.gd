@@ -49,6 +49,12 @@ func nearest_on(from: Vector2, to: Vector2) -> Vector2:
 	return Geometry2D.get_closest_point_to_segment(middle, from, to)
 
 
+## Whether all of it lies behind a block at `point` that marches `way`.
+func behind(point: Vector2, way: Vector2) -> bool:
+	return AXES.all(func(axis: Vector2) -> bool:
+			return (middle + (axis * rect.size * 0.5).rotated(angle) - point).dot(way) <= 0.0)
+
+
 ## Whether the box leaves a block less than `clearance` at `point`.
 func crowds(point: Vector2, clearance: float) -> bool:
 	return PathField._distance_to_rect(point.rotated(-angle), rect) < clearance - PathField.CLEARANCE_SLACK

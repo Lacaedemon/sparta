@@ -322,6 +322,7 @@ res://test/unit/test_square_deal_stands.gd	13
 res://test/unit/test_square_reform_pairing.gd	64
 res://test/unit/test_stamina_flow.gd	1
 res://test/unit/test_state_transcript_routing.gd	4
+res://test/unit/test_step_off.gd	300
 res://test/unit/test_subcommander.gd	0
 res://test/unit/test_subunit_structure.gd	3
 res://test/unit/test_subunits_phase_2_foot_layout.gd	1
