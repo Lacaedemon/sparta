@@ -8101,7 +8101,9 @@ func _apply_explicatio_places(slots: PackedVector2Array, count: int) -> PackedVe
 ## next tick reads the plan itself. The arrays are kept as they are, not copied, so the very
 ## arrays the tick left come back, shared as it left them (the tick keeps _explicatio_waiting as
 ## _explicatio_waited, one array): a plan read replaces them with new ones and writes into none
-## it did not make, which the tests of a dump hold it to by comparing deep copies.
+## it did not make, which the tests of a dump hold it to by comparing deep copies. Every cache a
+## plan read writes must carry one of the two prefixes, or this list and the dump miss it; a test
+## diffs every script variable around a read to hold the code to that.
 func explicatio_drill_fields() -> Dictionary:
 	var out: Dictionary = {}
 	for p in get_property_list():
