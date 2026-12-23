@@ -26,6 +26,7 @@ const ROCK_NORTH := Vector2(ROCK_X, 480.0 - 7.5 * 9.0 + 7.5 * 36.0)
 const R := 4.5   # a Spearman's body radius, wu
 const STILL := 0.5 / 60.0   # SoldierBodies.REST_SPEED carried in a tick at 60 ticks a second
 const NO_ROCK: Array[Rect2] = []
+const CoverageLength = preload("res://test/helpers/coverage_length.gd")
 const DrillFields = preload("res://test/helpers/drill_fields_copy.gd")
 
 var _battle: Node = null
@@ -376,7 +377,7 @@ func _walk(at: Vector2, drill: int, side: int, friend_dx: float = 0.0, face: Arr
 		out["waited"] = maxi(out["waited"], now)
 		if now == 0 and out["waited"] > 0 and out["cleared"] < 0:
 			out["cleared"] = t
-			if not whole:
+			if not whole or CoverageLength.under_coverage():
 				break
 		if whole and not active:
 			break

@@ -8,6 +8,7 @@ extends GutTest
 ##   him has gone (Bingham's note on Aelian 29.3, "must be done in open order"; Aelian 33 and
 ##   Bingham's note on it, the files "moue on till the first distance recouered").
 
+const CoverageLength = preload("res://test/helpers/coverage_length.gd")
 const SPAWN := Vector2(500, 300)
 const SPEARMEN := 140
 ## The drill is done in open order (CloseOrderDrill), so the block stands in it from spawn
@@ -1101,7 +1102,7 @@ func test_a_casualty_keeps_last_ticks_standing_lined_up() -> void:
 ## stood.
 func _play_out(u: Unit) -> Dictionary:
 	var out := {"waiting": [], "following": [], "ended": -1}
-	for t in range(DRILL_TICKS):
+	for t in range(CoverageLength.ticks(DRILL_TICKS, 600)):
 		await get_tree().physics_frame
 		if not u.explicatio_drill_active():
 			out["ended"] = t
@@ -1200,7 +1201,7 @@ func test_the_reading_rides_the_live_order_and_a_snapshot() -> void:
 ## first, most wait until theirs has opened.
 # TODO(#1989): a man coming up into line with way on across his front still overshoots it.
 func test_files_first_keeps_the_alternate_rank_file_leaders_on_their_line() -> void:
-	for anchor in [UnitFormation.Anchor.CENTRE, UnitFormation.Anchor.RIGHT]:
+	for anchor in CoverageLength.cases([UnitFormation.Anchor.CENTRE, UnitFormation.Anchor.RIGHT], [1]):
 		var together: Dictionary = await _walk(await _stage(), ALTERNATE_RANK, anchor, TOGETHER)
 		await _free_battle()
 		assert_gt(together["out_opening"], 0.5 * together["out"],
@@ -1365,7 +1366,7 @@ func test_a_read_after_the_step_reads_what_the_next_tick_reads() -> void:
 	var compared: int = 0
 	var unlike: int = 0
 	var ahead: Array = []
-	for _t in range(DRILL_TICKS):
+	for _t in range(CoverageLength.ticks(DRILL_TICKS, 600)):
 		await get_tree().physics_frame
 		if not u.explicatio_drill_active() or u._explicatio_places.size() != u.soldiers:
 			break

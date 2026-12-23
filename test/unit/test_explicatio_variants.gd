@@ -11,6 +11,7 @@ extends GutTest
 ## Each variant, live, keeps the front on its line, lets nobody pass the man ahead of him, and
 ## keeps the nearest two men as far apart as the default drill does.
 
+const CoverageLength = preload("res://test/helpers/coverage_length.gd")
 const SPAWN := Vector2(500, 300)
 const SPEARMEN := 140
 ## The drill is done in open order (CloseOrderDrill), so the block stands in it from spawn
@@ -326,7 +327,7 @@ func test_each_side_opens_where_it_says_and_keeps_the_drill() -> void:
 	var steps := {OUTWARD: Vector2(4, 5), INWARD: Vector2(5, 4), SPEAR_SIDE: Vector2(4, 5),
 			SHIELD_SIDE: Vector2(5, 4)}
 	for drill in [HALF_FILE, ALTERNATE_RANK]:
-		for side in [INWARD, SPEAR_SIDE, SHIELD_SIDE]:
+		for side in CoverageLength.cases([INWARD, SPEAR_SIDE, SHIELD_SIDE], [0]):
 			var what: String = "drill %d side %d" % [drill, side]
 			var u: Unit = await _stage()
 			var right: Vector2 = _right(u)
@@ -550,18 +551,18 @@ func test_an_inward_widen_held_on_a_flank_is_the_outward_one() -> void:
 ## the flanks stand where they stood but for the one file that opens beyond the right flank's last
 ## file, half an old pitch.
 func test_the_same_ground_keeps_the_length_and_closes_the_order() -> void:
-	for combo in [[Unit.FORMATION_LOOSE, HALF_FILE, OUTWARD],
+	for combo in CoverageLength.cases([[Unit.FORMATION_LOOSE, HALF_FILE, OUTWARD],
 			[Unit.FORMATION_LOOSE, ALTERNATE_RANK, INWARD],
 			[Unit.FORMATION_LOOSE, ALTERNATE_RANK, SPEAR_SIDE],
 			[Unit.FORMATION_LOOSE, HALF_FILE, SHIELD_SIDE],
-			[Unit.FORMATION_LOOSE, ALTERNATE_RANK, SHIELD_SIDE]]:
+			[Unit.FORMATION_LOOSE, ALTERNATE_RANK, SHIELD_SIDE]], [0, 4]):
 		var start: int = combo[0]
 		var drill: int = combo[1]
 		var side: int = combo[2]
 		var what: String = "mode %d drill %d side %d" % [start, drill, side]
 		var u: Unit = await _stage()
 		u.set_formation(start)
-		for _i in range(DRILL_TICKS):
+		for _i in range(CoverageLength.ticks(DRILL_TICKS, 600)):
 			await get_tree().physics_frame
 		var old_pitch: float = u.file_pitch_wu()
 		var right: Vector2 = _right(u)

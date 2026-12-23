@@ -16,6 +16,7 @@ extends GutTest
 ## The live tests stage a lone block of Spearmen in drill mode and widen it through the order
 ## the B key issues (Battle.enqueue_file_double).
 
+const CoverageLength = preload("res://test/helpers/coverage_length.gd")
 const SPAWN := Vector2(500, 300)
 const SPEARMEN := 140
 ## Ticks the friendly block stands pressing the drilling block before it is marched off: 240 at
@@ -1251,7 +1252,7 @@ func test_a_drill_crowded_by_a_friendly_block_stays_in_it() -> void:
 	_battle.enqueue_file_double([u.uid], 1)
 	assert_true(u.explicatio_drill_active(), "precondition: the widen is the drill")
 	assert_eq(UnitFormation.frontage(u), 18, "precondition: widened to the 18 files FRIEND_OFF reads")
-	var walk: Dictionary = await _walk(u, 2 * DRILL_TICKS)
+	var walk: Dictionary = await _walk(u, CoverageLength.ticks(2 * DRILL_TICKS, 1600))
 	assert_gt(walk["pressed"], 0, "precondition: the friend pressed men of the drill")
 	assert_eq(walk["ended"], -1, "the drill goes on while it stands there")
 	assert_gt(u._explicatio_following.count(1), 0, "with men still following")
@@ -1303,7 +1304,7 @@ func _held_by_terrain(opening: int) -> void:
 			DuplicatioMarch.Reading.WALK, opening)
 	assert_true(u.explicatio_drill_active(), "precondition: the widen is the drill")
 	assert_eq(DemoState.explicatio_following(u), SPEARMEN, "the dump counts every man following")
-	var walk: Dictionary = await _walk(u, 2 * DRILL_TICKS)
+	var walk: Dictionary = await _walk(u, CoverageLength.ticks(2 * DRILL_TICKS, 2400))
 	assert_eq(walk["ended"], -1, "the drill is still under way")
 	var short: int = 0
 	for i in range(u.soldiers):
@@ -2082,11 +2083,12 @@ func test_a_drill_from_close_compact_order_or_a_shield_wall_opens_out_first() ->
 	var lanes := {Unit.FORMATION_TIGHT: 8.0, Unit.FORMATION_NORMAL: 9.0,
 			Unit.FORMATION_SHIELD_WALL: 5.75}
 	const OPEN_LANE := 9.0   # min(2 * 4.5 body radius, 36 - 1 settle eps)
-	for mode in [Unit.FORMATION_TIGHT, Unit.FORMATION_NORMAL, Unit.FORMATION_SHIELD_WALL]:
+	for mode in CoverageLength.cases(
+			[Unit.FORMATION_TIGHT, Unit.FORMATION_NORMAL, Unit.FORMATION_SHIELD_WALL], [2]):
 		var units: Array = await _stage([_spearmen()])
 		var u: Unit = units[0]
 		u.set_formation(mode)
-		await _run(DRILL_TICKS)
+		await _run(CoverageLength.ticks(DRILL_TICKS, 600))
 		assert_almost_eq(u.file_pitch_wu(), 9.0 * Unit.spacing_scale_for_mode(mode), 0.01,
 			"precondition: mode %d stands at its pitch" % mode)
 		var files: int = UnitFormation.frontage(u)
