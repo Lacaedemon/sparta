@@ -1,0 +1,58 @@
+class_name GroundField
+extends RefCounted
+## Where each ground type lies on the battlefield: ground_at(pos) returns the
+## ground record (GroundTypes) of the spot at `pos`, for the man standing there
+## to read (docs/terrain-design.md, rule 1). The open field is the default ground;
+## terrain patches lay other ground over it.
+##
+## Pure and deterministic: a lookup is a function of position alone, so replays
+## read the same ground every run. Where patches overlap, the last-registered one
+## wins -- the same precedence PathField.speed_at gives speed zones, so a patch's
+## ground and its speed scale always agree about which patch a spot belongs to.
+##
+## Nothing in the sim reads ground yet: a man's pace, effort and footing start
+## reading it in later terrain steps. Building the field changes no battle.
+
+## The live battle's ground; built in Battle._ready, cleared in _exit_tree.
+static var active: GroundField = null
+
+var _default: Dictionary
+var _rects: Array[Rect2] = []
+var _grounds: Array[Dictionary] = []
+
+
+func _init(default_ground: Dictionary) -> void:
+	assert(not default_ground.is_empty(), "a ground field needs a default ground")
+	_default = default_ground
+
+
+## Lay `ground` over `rect`. Later calls win where rects overlap.
+func add_rect(rect: Rect2, ground: Dictionary) -> void:
+	assert(not ground.is_empty(), "a ground patch needs a ground type")
+	_rects.append(rect)
+	_grounds.append(ground)
+
+
+## The ground at `pos`: the last-registered patch containing it, else the default.
+func ground_at(pos: Vector2) -> Dictionary:
+	for i in range(_rects.size() - 1, -1, -1):
+		if _rects[i].has_point(pos):
+			return _grounds[i]
+	return _default
+
+
+## How many patches lie over the default ground.
+func patch_count() -> int:
+	return _rects.size()
+
+
+## The ground field a terrain patch table describes, on the shipped ground table.
+## A patch's ground comes from GroundTypes.for_patch; impassable patches with no
+## ground of their own are left out, since no man stands on them.
+static func from_terrain(terrain: Array) -> GroundField:
+	var out := GroundField.new(GroundTypes.default_ground())
+	for patch in terrain:
+		var ground: Dictionary = GroundTypes.for_patch(patch)
+		if not ground.is_empty():
+			out.add_rect(patch["rect"], ground)
+	return out

@@ -122,6 +122,30 @@ In short: borrow 0 A.D.'s and Spring's idea of testing physical slope and water 
 against limits, moved onto each man;
 avoid the per-unit-type terrain tables of OpenRA, Wesnoth and Total War mods.
 
+## Ground data model (step 1)
+
+Ground types live in [`data/ground_types.json`](../data/ground_types.json),
+each with a Pandolf terrain factor, water depth and obstacle spacing in metres,
+and foot friction relative to firm ground.
+[`GroundTable.gd`](../scripts/GroundTable.gd) parses the file strictly
+and converts its lengths to world units once, at load.
+[`GroundTypes.gd`](../scripts/GroundTypes.gd) caches the shipped table
+and says which ground a terrain patch stands for.
+[`GroundField.gd`](../scripts/GroundField.gd) answers `ground_at(pos)`,
+with the last-registered patch winning where patches overlap, as `PathField.speed_at` does.
+
+A map patch may name its ground with a `ground` key.
+A patch without one keeps loading:
+a legacy `type` such as `forest` maps to a ground type through the table's `legacy_patch_types`,
+any other passable patch gets the default open ground,
+and an impassable patch carries no ground, since no man stands on it.
+A patch that only lays ground and slows nobody is a `slow` patch with `speed` 1.0.
+
+Nothing in the sim reads ground yet, so this step changes no battle.
+Water, obstacles and footing are 0 or 1.0 on every shipped type until their own steps give them sourced values.
+Polygon patches are left for a later step;
+patches are rectangles, like every other terrain reader today.
+
 ## Build order
 
 1. [#2129](https://github.com/Lacaedemon/sparta/issues/2129) Ground types with
