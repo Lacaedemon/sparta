@@ -763,6 +763,8 @@ func _ready() -> void:
 		var sight_val: String = patch.get("sight", "block" if patch.get("kind", "block") == "block" else "screen")
 		if sight_val == "block":
 			_sight_path_field.block_rect(patch["rect"])
+	# The ground each spot carries (GroundField), read per man; cleared in _exit_tree().
+	GroundField.active = GroundField.from_terrain(terrain)
 
 	# Build the procedural ground/terrain art (TerrainArt; render-only, fixed art seed --
 	# see the _ground_texture field docs). Built here once; _draw only ever samples them.
@@ -896,6 +898,7 @@ func _exit_tree() -> void:
 	# of whether the disconnect above ran, so a teardown that hits the null-tree case above
 	# still frees these. The next Battle._ready() republishes both.
 	PathField.active = null
+	GroundField.active = null
 	_sight_path_field = null
 	ProjectileField.active = null   # drop any in-flight arrows with the battle
 
