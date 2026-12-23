@@ -27,6 +27,12 @@
 #        "every compared clip" when DEMO_DIFF_PARTIAL is set
 #   the repo's own catalog
 #    15. shards cleanly at the workflow's shard count, every clip once
+#   report edge cases and the workflow
+#    16. a success missing a clip the shard was assigned is incomplete
+#    17. an empty clip directory has its own wording; in one shard with a missing
+#        directory, missing wins whichever sorts first
+#    18. the workflow's cancelled() step stays silent only when a newer run of the
+#        workflow (a higher run id) exists for the PR's branch
 #
 # No network, no Godot. Run by tools/check.sh's shell_tests check.
 set -euo pipefail
@@ -193,6 +199,74 @@ case "$(cat "$tmp/out.md")" in
   *'`base` side, shard 3 of 3: the transcript upload ended `failure`'*)
     pass "upload outcome has its own wording" ;;
   *) fail "upload wording wrong: $(cat "$tmp/out.md")" ;;
+esac
+
+# A success that lists fewer clips than the shard was assigned is incomplete: the status
+# names only the directories the dump produced, so the assignment is what exposes a
+# clip the dump never reached.
+mk_transcripts
+for side in pr base; do for k in 1 2 3; do echo success > "$status/$side-$k.status"; done; done
+shard3_clips="$("$SHARDS" clips "$project" 3 3 | tr ',' '\n')"
+short="$(printf '%s\n' $shard3_clips | sed -n 1p)"
+rm -rf "$pr_out/$short"
+{ echo success; printf '%s\n' $shard3_clips | grep -vx "$short"; } > "$status/pr-3.status"
+report
+case "$(cat "$tmp/out.md")" in
+  *'`pr` side, shard 3 of 3: the dump finished but its transcripts did not all arrive'*)
+    pass "success missing an assigned clip is incomplete" ;;
+  *) fail "assigned clip missing not flagged: $(cat "$tmp/out.md")" ;;
+esac
+dropped_ok=1
+for clip in $shard3_clips; do
+  { [ ! -e "$pr_out/$clip" ] && [ ! -e "$base_out/$clip" ]; } || dropped_ok=0
+done
+check "assigned-clip gap: the shard's clips leave both trees" 1 "$dropped_ok"
+
+# An empty clip directory is its own case, not "transcripts-missing".
+mk_transcripts
+for side in pr base; do for k in 1 2 3; do echo success > "$status/$side-$k.status"; done; done
+rm -rf "${base_out:?}/big"
+mkdir "$base_out/big"
+report
+case "$(cat "$tmp/out.md")" in
+  *'`base` side, shard 1 of 3: the dump finished but a clip directory arrived empty'*)
+    pass "an empty clip directory has its own wording" ;;
+  *) fail "empty clip directory not flagged: $(cat "$tmp/out.md")" ;;
+esac
+case "$(cat "$tmp/out.md")" in
+  *'did not all arrive'*) fail "empty directory worded as missing transcripts" ;;
+  *) pass "an empty clip directory is not called missing" ;;
+esac
+
+# An empty directory that sorts before a missing one in the same shard must not mask it:
+# shard 3 holds dot, small, tiny_a, tiny_b; dot is empty and tiny_b is gone.
+mk_transcripts
+for side in pr base; do for k in 1 2 3; do echo success > "$status/$side-$k.status"; done; done
+rm -rf "${pr_out:?}/dot" "${pr_out:?}/tiny_b"
+mkdir "$pr_out/dot"
+report
+case "$(cat "$tmp/out.md")" in
+  *'`pr` side, shard 3 of 3: the dump finished but its transcripts did not all arrive'*)
+    pass "a missing directory outranks an earlier-sorting empty one" ;;
+  *) fail "empty masked a missing directory: $(cat "$tmp/out.md")" ;;
+esac
+dropped_ok=1
+for clip in dot small tiny_a tiny_b; do
+  { [ ! -e "$pr_out/$clip" ] && [ ! -e "$base_out/$clip" ]; } || dropped_ok=0
+done
+check "empty-plus-missing shard: its clips leave both trees" 1 "$dropped_ok"
+
+# The workflow posts a note when the diff job is cancelled (its timeout or a re-run), unless
+# a newer run of the workflow exists for the PR's branch (a higher run id).
+workflow="$REPO_ROOT/.github/workflows/website-demo-diff.yml"
+cancelled_step="$(awk '
+  /^[^ ]|^  [^ ]/ { p = 0 }
+  /^      - / { p = ($0 ~ /^      - name: Post failure comment after a timeout/) }
+  p' "$workflow")"
+case "$cancelled_step" in
+  *'if: cancelled()'*'gh run list -R "$REPO" --workflow website-demo-diff.yml --branch "$HEAD_REF"'*'if [ "$id" -gt "$GITHUB_RUN_ID" ]; then'*'exit 0'*)
+    pass "cancelled() step stays silent when a newer run of the workflow exists" ;;
+  *) fail "no cancelled() step comparing run ids: $cancelled_step" ;;
 esac
 
 # A PR that reweights the catalog puts a clip in different shards on the two sides; the
