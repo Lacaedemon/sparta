@@ -1,4 +1,8 @@
 {
-  "skip": true,
-  "reason": "Tests only: this part adds tests of the fall-back drill at its edges and changes nothing in the game."
+  "input": "demos/inputs/skirmisher-screen.json",
+  "caption": "An archer unit is sent out in front of its own heavy line. It turns square to the interval between two blocks, which is narrower than its front, and goes through with its outer files behind the middle ones. As they leave the gap the outer files come up again, man after man, while the block goes no way but ahead. Before this change the archers never got through. The clip ends as the player's line comes up to them.",
+  "fixed_fps": 30,
+  "max_frames": 850,
+  "fps": 12,
+  "width": 640
 }
