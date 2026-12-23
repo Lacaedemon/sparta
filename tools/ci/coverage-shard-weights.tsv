@@ -219,6 +219,7 @@ res://test/unit/test_reinforce_held_short.gd	15
 res://test/unit/test_reinforce_layout.gd	0
 res://test/unit/test_reinforcement_battle.gd	87
 res://test/unit/test_relief_corridor.gd	10
+res://test/unit/test_relief_ends.gd	120
 res://test/unit/test_relief_lateral_pairing.gd	0
 res://test/unit/test_relief_separation_buffer.gd	204
 res://test/unit/test_reorder_reversal_battle.gd	13

@@ -20,7 +20,7 @@
     { "tick": 180, "uid": 0, "field": "current_order", "value": "MOVE" },
     { "tick": 1020, "uid": 1, "field": "state", "value": "FIGHTING" },
     { "tick": 1020, "uid": 0, "field": "current_order", "value": "MOVE" },
-    { "tick": 1140, "uid": 2, "field": "target_enemy_uid", "value": 1 },
+    { "tick": 1380, "uid": 2, "field": "target_enemy_uid", "value": 1 },
     { "tick": 1500, "uid": 0, "field": "position", "value": [619, 249], "tol": 60 },
     { "tick": 1500, "uid": 1, "field": "position", "value": [608, 366], "tol": 60 }
   ]

@@ -194,8 +194,7 @@ static func _rear_point(tired: Unit, fresh: Unit, least_wu: float = RETREAT_WU) 
 ## tired side holds no state. Delegates the actual clearing (read off the men, PassThrough)
 ## to Order.resolve_friendly_target, the generic helper any order type carrying a
 ## friendly_target link can reuse; clearing it disarms the separation exemption for both
-## sides and lets the RELIEF order retire
-## (see Unit._update_current_order).
+## sides and lets the RELIEF order retire (see Unit._update_current_order).
 ## An enemy who follows the relieved unit may bring it to a stand short of the rear. When the
 ## reliever's men come in among its own there, and it has no other order, it falls back again.
 static func update(u: Unit) -> void:
