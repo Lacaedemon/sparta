@@ -3216,6 +3216,7 @@ ground whenever possible.
 Soldiers cannot walk through each other, so a unit ordered past a friendly unit that stands across its way marches round it.
 It takes the shortest way past all the friendly units and hills that lie across its way, and then goes on to where it was sent.
 It keeps room on either side for its own width, and more where it turns.
+A unit that starts too close behind friends to turn there first backs away from them at a walk, still facing them, until it has room.
 The shortest way can still be a long march, as round a whole line of battle.
 
 Where friends, or friends and a hill, leave a gap narrower than the unit's front, its outer files fall back behind the middle ones.
@@ -3231,6 +3232,7 @@ This follows what Xenophon tells of the Greeks' retreat in his *Anabasis* (3.4.1
 When their wings had to close in, as at a bridge or a narrow road, the men were squeezed out of their ranks.
 So they told off six companies that fell back behind the wings as these closed in, and filled the space again when they drew apart.
 Xenophon tells of whole companies, not of the files of one unit, so the drill inside a unit is the game's own reading.
+Backing away with the front held is in Xenophon's *Cyropaedia* (7.5.6), where Cyrus's men draw off from the wall of Babylon that way, but he does not tell of it among friends.
 
 A unit marching up behind a friendly unit that is itself on the march slows down, and keeps a rank's distance behind its rear.
 

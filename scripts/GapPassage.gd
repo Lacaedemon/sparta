@@ -15,7 +15,9 @@ static func tend(unit: Unit, points: PackedVector2Array, boxes: Array[KeepOffBox
 	var on: int = unit.formation_files(unit.soldiers)
 	var to: int = unit._kept_way.get("files", 0)
 	if to > 0 and to < on and not points.is_empty():
-		if FilesFallBack.can(unit) and tight(unit, points, boxes, on, 0.0) < INF:
+		var way: Vector2 = unit.position.direction_to(points[0])   # those it leaves behind make no gap
+		if FilesFallBack.can(unit) and tight(unit, points, boxes.filter(func(b: KeepOffBox) -> bool:
+				return not b.behind(unit.position, way)), on, unit.position) < INF:
 			FilesFallBack.fall_back(unit)
 	elif not unit._fronts_before.is_empty() and (to == 0 or to == on) \
 			and unit._current_speed <= unit.walk_speed + Unit.ARRIVE_SPEED_EPSILON \
@@ -47,12 +49,12 @@ static func done(unit: Unit) -> void:
 
 
 ## Where on its way the friends and the rock leave less room than a front of `files` needs, looking from
-## `behind` its centre to as far ahead as it needs to fall back in time; INF where nowhere does. `more` is
-## room it needs besides.
+## its centre, at `from`, to as far ahead as it needs to fall back in time; INF where nowhere does. `more`
+## is room it needs besides.
 static func tight(unit: Unit, points: PackedVector2Array, boxes: Array[KeepOffBox], files: int,
-		behind: float, more: float = 0.0) -> float:
+		from: Vector2, more: float = 0.0) -> float:
 	var room: float = NarrowWay.extents(unit, files).x + unit.soldier_body_radius() + more
-	return NarrowWay.tight_at(unit, points, boxes, room, behind, _drill_ground(unit, files))
+	return NarrowWay.tight_at(unit, points, boxes, room, from, _drill_ground(unit, files))
 
 
 ## The ground `unit` needs ahead of its centre for a front of `files` to fall back before its first rank
@@ -69,8 +71,8 @@ static func _drill_ground(unit: Unit, files: int) -> float:
 ## last men, still in the gap, into the friends beside them.
 static func pace(unit: Unit, to: Vector2, wanted: float) -> float:
 	var changing: bool = unit.couple_transit_active(unit.soldiers)
-	if changing and unit._coming_up_from > 0 \
-			and unit.facing.dot(unit.position.direction_to(to)) < cos(unit.gap_turn_within):
+	if changing and unit._coming_up_from > 0 and (unit.facing.dot(to - unit.position) < 0.0
+			or absf(unit.facing.cross(to - unit.position)) > unit.soldier_body_radius()):
 		return 0.0
 	if unit._fronts_before.is_empty():
 		return minf(wanted, unit.walk_speed) if changing and unit._coming_up_from > 0 else wanted
@@ -80,7 +82,7 @@ static func pace(unit: Unit, to: Vector2, wanted: float) -> float:
 			unit.formation_files(unit.soldiers)) else wanted
 	var led: bool = unit._kept_way.has("aim")   # he keeps to a line past friends (KeptWay.still)
 	if unit._coming_up_from == 0 and (changing or led and not FilesLostPlaces.in_column(unit)):
-		var first: float = tight(unit, points, boxes, unit._fronts_before[-1], 0.0)
+		var first: float = tight(unit, points, boxes, unit._fronts_before[-1], unit.position)
 		var room: float = first - NarrowWay.extents(unit, 0).y - unit.soldier_body_radius()
 		if (changing or first > 0.0) and is_finite(room) and unit.arrival_brake_rate() > 0.0:
 			out = minf(out, sqrt(2.0 * unit.arrival_brake_rate() * maxf(0.0, room)))

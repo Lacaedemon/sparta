@@ -1,8 +1,8 @@
 {
-  "input": "demos/inputs/skirmisher-screen.json",
-  "caption": "An archer unit is sent out in front of its own heavy line. It turns square to the interval between two blocks, which is narrower than its front, and goes through with its outer files behind the middle ones. As they leave the gap the outer files come up again, man after man, while the block goes no way but ahead. Before this change the archers never got through. The clip ends as the player's line comes up to them.",
+  "input": "demos/inputs/through-a-narrow-interval-2137.json",
+  "caption": "Infantry stand close behind a friendly unit, beside an interval narrower than their own front, and are ordered to a mark beyond it. With no room to turn there, they back away with their front held, and the outer files fall back behind the middle ones. The block goes through the interval, and beyond it the outer files come up into line again.",
   "fixed_fps": 30,
-  "max_frames": 850,
+  "max_frames": 960,
   "fps": 12,
   "width": 640
 }
