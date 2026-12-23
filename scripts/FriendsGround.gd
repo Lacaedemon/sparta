@@ -61,8 +61,9 @@ static func _around(points: PackedVector2Array) -> Rect2:
 ## does a guide whose order names a friend, to relieve, reinforce or support it: he goes by that order
 ## alone, led round no friend, as before any block went round friends (UnitRelief, UnitReinforce). He
 ## reads only his own order, and others only by their ground: a host on the march goes round a reserve
-## that stands, halted or told to come up but not yet stepped off. No source tells of this: it is the
-## sim's own reading. `whatever_order` counts them all the same, for the room beside him.
+## that stands, halted or told to come up but not yet stepped off. Only a unit being relieved does not
+## go round the one relieving it: it falls back through those men (UnitRelief). No source tells of
+## this: it is the sim's own reading. `whatever_order` counts them all the same, for the room beside him.
 static func standing(unit: Unit, whatever_order: bool = false) -> Array[Unit]:
 	var out: Array[Unit] = []
 	if not unit.is_inside_tree() or unit.tier == FormationTier.FAR \
@@ -71,7 +72,8 @@ static func standing(unit: Unit, whatever_order: bool = false) -> Array[Unit]:
 	for node in unit.get_tree().get_nodes_in_group("units"):
 		var f: Unit = node as Unit
 		if f != null and f != unit and f.team == unit.team and f._ground_box.has_area() \
-				and not f._ground_box.has_point(unit.position.rotated(-f._grid_angle_at_step)):
+				and not f._ground_box.has_point(unit.position.rotated(-f._grid_angle_at_step)) \
+				and (whatever_order or not UnitRelief.relieves(f, unit)):
 			out.append(f)
 	return out
 
