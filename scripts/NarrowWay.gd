@@ -62,13 +62,13 @@ static func best(unit: Unit, on_fronts: PackedInt32Array, look: Callable) -> Dic
 
 
 ## How far along the way through `points` the friends and the rock (`boxes`) first leave the block's
-## centre less than `room` either side, looking from `behind` it to `ahead`; INF where they do not.
+## centre, now at `from`, less than `room` either side, looking as far as `ahead`; INF where they do not.
 static func tight_at(unit: Unit, points: PackedVector2Array, boxes: Array[KeepOffBox], room: float,
-		behind: float, ahead: float) -> float:
+		from: Vector2, ahead: float) -> float:
 	var step: float = unit.file_pitch_wu()
-	var at: Vector2 = unit.position - unit.facing * behind
-	var gone: float = -behind
-	for to: Vector2 in PackedVector2Array([unit.position]) + points:
+	var at: Vector2 = from
+	var gone: float = 0.0
+	for to in points:
 		var leg: float = at.distance_to(to)
 		var on: float = 0.0
 		while on < leg and gone + on <= ahead:
