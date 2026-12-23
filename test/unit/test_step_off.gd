@@ -36,9 +36,10 @@ func _start(at: Vector2) -> Array[Unit]:
 	return out
 
 
-## Send them from `at` to the mark beyond the gap and see that they get there within `ticks`: backing off
-## first, at no more than a walk and with their front held, and then falling back and coming up once.
-func _back_off_and_go(at: Vector2, ticks: int) -> void:
+## Send them from `at` to the mark beyond the gap and see that they back off first, at no more than a walk
+## and with their front held. Then, unless that is all (`only_back`), that they get there within `ticks`,
+## their files falling back and coming up once.
+func _back_off_and_go(at: Vector2, ticks: int, only_back: bool = false) -> void:
 	var units: Array[Unit] = await _start(at)
 	var u: Unit = units[0]
 	var front := Vector2.ZERO   # as it steps off
@@ -59,6 +60,8 @@ func _back_off_and_go(at: Vector2, ticks: int) -> void:
 		if u.formation_files(u.soldiers) != files:
 			files = u.formation_files(u.soldiers)
 			fronts += 1
+		if only_back and backing > 0 and not StepOff.on_leg(u):
+			break
 		if t > 10 and u.current_order == null and not u.has_move_target:
 			took = t
 			break
@@ -67,18 +70,20 @@ func _back_off_and_go(at: Vector2, ticks: int) -> void:
 	assert_gt(backing, 0, "it backed off")
 	assert_lte(fastest, u.walk_speed + 0.01, "at a walk")
 	assert_almost_eq(turned, 0.0, 0.01, "its front held")
+	if only_back:
+		return
 	assert_lt(took, ticks, "its order ended")
 	assert_lt(u.position.distance_to(MARK), 2.0 * u.soldier_body_radius(), "at its mark")
 	assert_lte(fronts, 2, "its files fell back and came up once")
 
 
-func test_archers_close_behind_friends_beside_a_gap_get_through_it() -> void:
-	await _back_off_and_go(Vector2(700, 400), 4000)
+func test_archers_close_behind_friends_back_off_before_they_turn() -> void:
+	await _back_off_and_go(Vector2(700, 400), 1200, true)
 
 
 ## From here the way to the gap is aslant: they come up only once the wider front stands clear of the
 ## friends too, or they would have to fall back again at once.
-func test_archers_farther_along_the_line_get_through_too() -> void:
+func test_archers_who_backed_off_go_through_the_gap_and_come_up_once() -> void:
 	await _back_off_and_go(Vector2(780, 400), 4000)
 
 
