@@ -1,0 +1,4 @@
+{
+  "skip": true,
+  "reason": "This PR changes only CI tooling: the website demo diff workflow, its shard helper script and that script's test. The diff now reports missing or empty shard dumps, posts a note when the diff job times out, and records why one-day dump artifacts are enough. No game code changes, so there is no gameplay to record."
+}
