@@ -10,8 +10,8 @@ extends RefCounted
 ## wins -- the same precedence PathField.speed_at gives speed zones, so a patch's
 ## ground and its speed scale always agree about which patch a spot belongs to.
 ##
-## Nothing in the sim reads ground yet: a man's pace, effort and footing start
-## reading it in later terrain steps. Building the field changes no battle.
+## A man's footing in a shove reads foot_friction_at (SoldierCombat's friction
+## anchor); his pace and effort start reading ground in later terrain steps.
 
 ## The live battle's ground; built in Battle._ready, cleared in _exit_tree.
 static var active: GroundField = null
@@ -39,6 +39,14 @@ func ground_at(pos: Vector2) -> Dictionary:
 		if _rects[i].has_point(pos):
 			return _grounds[i]
 	return _default
+
+
+## The foot friction, relative to firm ground, at `pos` on the live battle's
+## ground; 1.0 (firm ground) when no battle has published a field.
+static func foot_friction_at(pos: Vector2) -> float:
+	if active == null:
+		return 1.0
+	return float(active.ground_at(pos)["foot_friction"])
 
 
 ## How many patches lie over the default ground.

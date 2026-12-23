@@ -275,16 +275,21 @@ static func knockback_focus_clear_line_cap(clear_distance: float, body_accel: fl
 
 ## Anchoring capacity of a soldier's footing: the maximum impulse the feet can hold before
 ## breaking loose into translation. Scales with effective mass (mass * (1 + FRICTION_BRACING_MULTIPLIER * brace)).
-## In motion, anchoring capacity is scaled by KINETIC_ANCHOR_RATIO. Pure; never negative.
-static func anchor_capacity(defender_mass: float, brace_d: float = 0.0, is_moving: bool = false) -> float:
+## In motion, anchoring capacity is scaled by KINETIC_ANCHOR_RATIO. The feet hold only as
+## well as the ground holds them: `foot_friction` is the ground's friction relative to firm
+## ground (GroundField.foot_friction_at), so bog or mud lowers the anchor in proportion.
+## Pure; never negative.
+static func anchor_capacity(defender_mass: float, brace_d: float = 0.0, is_moving: bool = false,
+		foot_friction: float = 1.0) -> float:
 	var m_eff: float = effective_mass(defender_mass, brace_d)
-	var base: float = STATIC_FRICTION_THRESHOLD * m_eff
+	var base: float = STATIC_FRICTION_THRESHOLD * m_eff * maxf(0.0, foot_friction)
 	return base * KINETIC_ANCHOR_RATIO if is_moving else base
 
 
 ## Translational surplus impulse that breaks footing loose into translation. Pure; never negative.
-static func translational_impulse(impulse_j: float, defender_mass: float, brace_d: float = 0.0, is_moving: bool = false) -> float:
-	var anchor: float = anchor_capacity(defender_mass, brace_d, is_moving)
+static func translational_impulse(impulse_j: float, defender_mass: float, brace_d: float = 0.0,
+		is_moving: bool = false, foot_friction: float = 1.0) -> float:
+	var anchor: float = anchor_capacity(defender_mass, brace_d, is_moving, foot_friction)
 	return maxf(0.0, impulse_j - anchor)
 
 
@@ -294,8 +299,9 @@ static func translational_impulse(impulse_j: float, defender_mass: float, brace_
 ## roll (amplified by 1 / PIVOT_ADVANTAGE). The surplus J_trans breaks the feet loose into
 ## translational knockback.
 ## Returns [J_rot, J_trans]. Pure; replay-safe.
-static func partition_impulse(impulse_j: float, defender_mass: float, brace_d: float = 0.0, is_moving: bool = false) -> Array[float]:
-	var anchor: float = anchor_capacity(defender_mass, brace_d, is_moving)
+static func partition_impulse(impulse_j: float, defender_mass: float, brace_d: float = 0.0,
+		is_moving: bool = false, foot_friction: float = 1.0) -> Array[float]:
+	var anchor: float = anchor_capacity(defender_mass, brace_d, is_moving, foot_friction)
 	var j_rot: float = minf(maxf(0.0, impulse_j), anchor)
 	var j_trans: float = maxf(0.0, impulse_j - anchor)
 	return [j_rot, j_trans]
@@ -306,13 +312,17 @@ static func partition_impulse(impulse_j: float, defender_mass: float, brace_d: f
 ## A standing body's footing anchors the impulse, creating torque about the feet.
 ## Tipping threshold J_fall = PIVOT_ADVANTAGE * PRONE_FALL_THRESHOLD * m_eff * (KINETIC_ANCHOR_RATIO if is_moving else 1.0).
 ## Surplus impulse over the mass- and bracing-raised threshold scales with PRONE_SCALE * m_eff.
+## Slippery ground lowers the threshold with the anchor: `foot_friction` (relative to firm
+## ground) scales it the same way it scales anchor_capacity, so a man in bog goes down sooner.
 ## Pure; clamped to [0, PRONE_CHANCE_MAX].
-static func prone_chance(impulse_j: float, defender_mass: float, brace_d: float = 0.0, is_moving: bool = false) -> float:
+static func prone_chance(impulse_j: float, defender_mass: float, brace_d: float = 0.0,
+		is_moving: bool = false, foot_friction: float = 1.0) -> float:
 	var m_eff: float = effective_mass(defender_mass, brace_d)
 	if m_eff <= 0.0:
 		return 0.0
 	var motion_mult: float = KINETIC_ANCHOR_RATIO if is_moving else 1.0
-	var threshold: float = PIVOT_ADVANTAGE * PRONE_FALL_THRESHOLD * m_eff * motion_mult
+	var threshold: float = PIVOT_ADVANTAGE * PRONE_FALL_THRESHOLD * m_eff * motion_mult \
+			* maxf(0.0, foot_friction)
 	var surplus: float = maxf(0.0, impulse_j - threshold)
 	return clampf(surplus / (PRONE_SCALE * m_eff), 0.0, PRONE_CHANCE_MAX)
 

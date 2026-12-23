@@ -141,10 +141,28 @@ any other passable patch gets the default open ground,
 and an impassable patch carries no ground, since no man stands on it.
 A patch that only lays ground and slows nobody is a `slow` patch with `speed` 1.0.
 
-Nothing in the sim reads ground yet, so this step changes no battle.
+This step on its own changes no battle; step 3 below is the first reader.
 Water, obstacles and footing are 0 or 1.0 on every shipped type until their own steps give them sourced values.
 Polygon patches are left for a later step;
 patches are rectangles, like every other terrain reader today.
+
+## Footing in the shove (step 3)
+
+Each man in a melee exchange reads the foot friction under his own feet through `GroundField.foot_friction_at`.
+The striker's knockback impulse is scaled by his own friction, since a man with no grip cannot put his weight into a blow.
+The struck man's footing anchor (`SoldierCombat.anchor_capacity`) and his file's bracing capacity are scaled by his friction, so slick ground holds less of a shove.
+His fall threshold (`SoldierCombat.prone_chance`) is scaled by the same factor, in both melee strikes and hard body collisions.
+So slick ground weakens his hold and his balance in proportion, and the ratio between sliding and falling stays as it is on firm ground.
+This models a man whose feet go out from under him: on bog he is shoved back and felled more easily.
+
+The pivot model in [`combat-model.md`](combat-model.md) suggests a second reading.
+There only the slide threshold depends on friction, so on slick enough ground a man would slide back on his feet before he tipped.
+That reading is listed under open questions below.
+
+Firm ground is 1.0, which multiplies every product by exactly 1, so an all-firm map replays bit-identical.
+Every shipped ground type still has a foot friction of 1.0:
+no measured shoe-on-mud or shoe-on-sand friction has been found yet, so this step ships the mechanism and leaves the values open.
+Shoving in the press (`SoldierEnemyContact`'s body contact) does not read friction yet.
 
 ## Build order
 
@@ -172,6 +190,13 @@ patches are rectangles, like every other terrain reader today.
 ## Open questions
 
 - No measured terrain factor yet for stony ground or a woods floor.
+
+- No measured foot friction yet for bog, mud or loose sand,
+  so every shipped ground type keeps a foot friction of 1.0.
+
+- Whether slick ground should lower the fall threshold (feet going out, as shipped)
+  or leave it alone, so that a man slides on his feet before he tips (the pivot model's reading).
+  If the sources leave this open, both can ship as named options.
 
 - Texts to check against full translations before the matching step ships:
   Vegetius 3.13 on choosing ground, Thucydides 4.96 on Delium's ravines,
