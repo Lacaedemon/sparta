@@ -79,12 +79,17 @@ static func begin(u: Unit, tired: Unit, order: Order) -> void:
 	else:
 		u.move_target = tired.position   # truly no foe: advance onto its slot
 		u.has_move_target = true
+	_fall_back(tired, u)
+
+
+## `tired` breaks off and falls back, out of the way of `fresh`.
+static func _fall_back(tired: Unit, fresh: Unit) -> void:
 	# Tired unit disengages and falls back toward its own back edge -- a real MOVE order,
 	# so the retreat is queue-visible like any other march, and it replaces (interrupts)
 	# whatever the tired unit was doing, including a stale relief of its own.
 	tired.target_enemy = null
 	tired.guide_path = PackedVector2Array()   # the retreat is a new order: the old route is gone
-	var retreat := Order.new_move(_rear_point(tired, u))
+	var retreat := Order.new_move(_rear_point(tired, fresh))
 	tired.set_current_order(retreat)
 	# Back out of the line facing the enemy rather than turning tail: a relieved regiment
 	# withdraws as a fighting body, the same drill Unit.disengage uses for a step back. The
@@ -187,11 +192,17 @@ static func _rear_point(tired: Unit, fresh: Unit, least_wu: float = RETREAT_WU) 
 ## Resolve the pass-through link once the partner has left the line (gone, dead, or
 ## routing) or the reliever's men are through his. Runs on the reliever's tick only -- the
 ## tired side holds no state. Delegates the actual clearing (read off the men, PassThrough)
-## to Order.resolve_friendly_target, the generic helper any order type carrying a friendly_target link can reuse; clearing it
-## disarms the separation exemption for both sides and lets the RELIEF order retire
+## to Order.resolve_friendly_target, the generic helper any order type carrying a
+## friendly_target link can reuse; clearing it disarms the separation exemption for both
+## sides and lets the RELIEF order retire
 ## (see Unit._update_current_order).
+## An enemy who follows the relieved unit may bring it to a stand short of the rear. When the
+## reliever's men come in among its own there, and it has no other order, it falls back again.
 static func update(u: Unit) -> void:
 	var order: Order = u.current_order
 	if order == null or order.type != Order.Type.RELIEF:
 		return
 	Order.resolve_friendly_target(u)
+	var tired: Unit = order.friendly_target
+	if tired != null and tired.current_order == null and not PassThrough.clear(u, tired):
+		_fall_back(tired, u)
