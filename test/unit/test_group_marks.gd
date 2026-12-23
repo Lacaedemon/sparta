@@ -181,7 +181,7 @@ func test_a_unit_behind_halts_short_of_one_that_rock_holds_up() -> void:
 	PathField.active = hill
 	var middle: Vector2 = _middle(units)
 	var marks: Dictionary = GroupMarksApart.marks(units, middle, middle + Vector2(400, 0))
-	var foot: Vector2 = units[1].clamp_order_destination(marks[1])
+	var foot: Vector2 = GroupMarksApart.halt_at(units[1], marks[1])
 	assert_eq(marks[1], units[1].position + Vector2(400, 0), "it is told itself that rock is in its way")
 	assert_lt(foot.x, marks[1].x - 100.0, "precondition: the hill holds it well short")
 	assert_gt(_share(units[0], units[0].position + Vector2(400, 0), units[1], foot), 100.0,
@@ -193,7 +193,7 @@ func test_a_unit_behind_halts_short_of_one_that_rock_holds_up() -> void:
 ## The front a form-up gave is over with the next order, so the marks do not go by it.
 func test_a_line_still_holding_an_old_front_gets_the_marks_of_a_fresh_one() -> void:
 	var units: Array[Unit] = await _line([["Infantry", 500, 500, 60], ["Infantry", 1100, 500, 60]])
-	var to: Vector2 = _middle(units) + Vector2(600, 40)
+	var to: Vector2 = _middle(units) + Vector2(400, 700)
 	var fresh: Vector2 = GroupMark.given(units, _middle(units), to)
 	for u in units:
 		u.ordered_facing = Vector2(0, 1)
@@ -211,3 +211,43 @@ func test_a_routed_unit_does_not_hold_the_line_back() -> void:
 	var from: Vector2 = units[0].position
 	_battle.enqueue_order(_uids(units), _middle(units) + Vector2(300, 0), -1)
 	assert_lt(_mark(units[0]).distance_to(from + Vector2(300, 0)), 0.01)
+
+
+## Archers sent along their own line turn to march and stand longest that way, so a hill, or the edge
+## of the field, stops them farther off than it would in line. The unit behind leaves them that room.
+func test_a_unit_behind_leaves_room_for_archers_stopped_as_they_march() -> void:
+	for case: Array in [[[Rect2(1150, 380, 250, 200)], 594.0], [[], 800.0]]:
+		var hill: Array = case[0]
+		var units: Array[Unit] = await _line([["Infantry", 520, 420, 80], ["Archers", 800, 420, 60]])
+		var ground := PathField.new(_field if hill.is_empty() else Rect2(0, 0, 2200, 1200))
+		for rock: Rect2 in hill:
+			ground.block_rect(rock)
+		PathField.active = ground
+		for u in units:
+			u.field_bounds = _field if hill.is_empty() else Rect2(0, 0, 2200, 1200)
+		_battle.enqueue_order(_uids(units), _middle(units) + Vector2(case[1], 0), -1)
+		var ended := 0
+		for t in range(2400):
+			await get_tree().physics_frame
+			ended = units.filter(func(u: Unit) -> bool: return u.current_order == null).size()
+			if ended == 2:
+				break
+		var clear: float = soldiers_apart(units[0], units[1])
+		gut.p("least between two men: %.1f, at %s and %s" % [clear, units[0].position, units[1].position])
+		assert_eq(ended, 2, "both marches end")
+		assert_gt(units[0].position.x, 600.0, "precondition: the one behind marched")
+		assert_lt(units[1].position.x, 700.0 + case[1], "precondition: the archers were stopped short")
+		assert_gt(clear, 0.0, "no man of the one behind stands among the archers")
+		PathField.active = null
+		await after_each()
+
+
+## How far the rearmost man of `ahead` stands in front of the foremost of `behind`, along x.
+func soldiers_apart(behind: Unit, ahead: Unit) -> float:
+	var foremost := -INF
+	var rearmost := INF
+	for p in behind._sim_soldier_pos:
+		foremost = maxf(foremost, p.x)
+	for p in ahead._sim_soldier_pos:
+		rearmost = minf(rearmost, p.x)
+	return rearmost - foremost

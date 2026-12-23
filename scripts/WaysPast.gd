@@ -42,3 +42,8 @@ static func ground_about(unit: Unit) -> Array[KeepOffBox]:
 		for rect in PathField.active.block_rects():
 			out.append(KeepOffBox.new(rect, 0.0))
 	return out
+
+
+## Whether the way of `unit` from `from` through `points` is open to it on a front of `files`.
+static func open(unit: Unit, files: int, from: Vector2, points: PackedVector2Array) -> bool:
+	return KeptWay.is_open(lay(unit, FriendsGround.standing(unit), files)[0], from, points)

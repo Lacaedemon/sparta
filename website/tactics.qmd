@@ -3237,7 +3237,7 @@ The shortest way can still be a long march, as round a whole line of battle.
 Where friends, or friends and a hill, leave a gap narrower than the unit's front, its outer files fall back behind the middle ones.
 It waits short of the gap until they are in their places.
 The unit marches through the gap on half its front, or on a quarter of it where the gap is narrower still, and never on fewer than two files.
-Once it is through and there is room beside it, the outer files step out and come up into line again.
+As they come out of the gap, the men of the outer files step out one after the other and come up into line again.
 It marches at a walk while its files change places, whatever pace you ordered.
 It does this only where the way through is shorter than the way round by more ground than the drill costs it.
 Only drilled foot soldiers in ordinary lines do it: not horsemen, a square, or a unit told to hold its front as it marches.
@@ -3461,9 +3461,10 @@ open before it reaches the interval, because its own line will not come out to s
 </video>
 ```
 
-An enemy archer unit walks out ahead of its own heavy line, holds the ground between the
-armies as the player line advances, then breaks off and falls back toward the interval
-between two blocks while the line behind it holds its ground.
+An enemy archer unit marches out through the interval between two blocks of its own heavy
+line, its outer files falling back behind the middle ones to pass and coming up again as they
+leave the gap. It stands ahead of the line while the player line advances. The clip ends as
+the two meet.
 :::
 
 ---
