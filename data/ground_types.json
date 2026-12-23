@@ -1,0 +1,59 @@
+{
+  "_comment": "Ground types for the traversable-terrain plan (docs/terrain-design.md). Every value is physical and belongs to the ground, never to a unit type. terrain_factor is the Pandolf walking-cost multiplier (Soule and Goldman 1972 via the Pandolf equation); water_depth_m and obstacle_spacing_m are in metres (0 = none); foot_friction is relative to firm ground (1.0 = the footing the combat model already assumes everywhere).",
+  "default": "open",
+  "types": {
+    "open": {
+      "name": "Open firm ground",
+      "terrain_factor": 1.0,
+      "water_depth_m": 0.0,
+      "obstacle_spacing_m": 0.0,
+      "foot_friction": 1.0,
+      "source": "Pandolf baseline (blacktop road or treadmill = 1.0); no measured factor for firm grass yet"
+    },
+    "dirt_road": {
+      "name": "Dirt road or track",
+      "terrain_factor": 1.1,
+      "water_depth_m": 0.0,
+      "obstacle_spacing_m": 0.0,
+      "foot_friction": 1.0,
+      "source": "Pandolf terrain factor, dirt road"
+    },
+    "light_brush": {
+      "name": "Light brush",
+      "terrain_factor": 1.2,
+      "water_depth_m": 0.0,
+      "obstacle_spacing_m": 0.0,
+      "foot_friction": 1.0,
+      "source": "Pandolf terrain factor, light brush"
+    },
+    "heavy_brush": {
+      "name": "Heavy brush",
+      "terrain_factor": 1.5,
+      "water_depth_m": 0.0,
+      "obstacle_spacing_m": 0.0,
+      "foot_friction": 1.0,
+      "source": "Pandolf terrain factor, heavy brush"
+    },
+    "swampy_bog": {
+      "name": "Swampy bog",
+      "terrain_factor": 1.8,
+      "water_depth_m": 0.0,
+      "obstacle_spacing_m": 0.0,
+      "foot_friction": 1.0,
+      "source": "Pandolf terrain factor, swampy bog"
+    },
+    "loose_sand": {
+      "name": "Loose sand",
+      "terrain_factor": 2.1,
+      "water_depth_m": 0.0,
+      "obstacle_spacing_m": 0.0,
+      "foot_friction": 1.0,
+      "source": "Pandolf terrain factor, loose sand"
+    }
+  },
+  "legacy_patch_types": {
+    "forest": "heavy_brush",
+    "brush": "light_brush",
+    "plains": "open"
+  }
+}
