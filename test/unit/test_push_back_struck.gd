@@ -28,6 +28,7 @@ func before_each() -> void:
 
 
 func after_each() -> void:
+	GroundField.active = null
 	SoldierPushBack.iterations = _iterations
 	Replay.rng.seed = _rng_seed
 	Replay.rng.state = _rng_state
@@ -133,6 +134,36 @@ func test_a_felled_runner_is_not_carried_but_is_hurt() -> void:
 	assert_almost_eq(c.hurt[0], hurt, 1e-3, "hurt by the blow's capped change, felled or not")
 	assert_eq(c.struck_by[0], 1, "struck by the horseman's unit")
 	assert_eq(c.vel[1], Vector2(-CHARGE, 0), "the horseman keeps all his speed")
+
+
+## His footing is the ground under him, as ManContact reads it: the draw that fells him on firm
+## ground leaves him standing on ground of far firmer footing laid under him alone, not under the
+## horseman who strikes him.
+func test_the_ground_under_the_runner_holds_his_footing() -> void:
+	var impulse: float = CHARGE * HORSE / (1.0 + HORSE)
+	var chance: float = SoldierCombat.prone_chance(impulse, 1.0, 0.0, false)
+	var probe := RandomNumberGenerator.new()
+	var fells: int = -1
+	for s in range(1, 10001):   # a seed whose first draw fells him on firm ground
+		probe.seed = s
+		if probe.randf() < chance:
+			fells = s
+			break
+	assert_gt(fells, 0, "precondition: some seed of the first 10000 fells him")
+	if fells < 0:
+		return
+	var gripped := GroundField.new(GroundTypes.default_ground())
+	gripped.add_rect(Rect2(-R, -R, 2.0 * R, 2.0 * R), {"id": "grip", "name": "grip",
+			"terrain_factor": 1.0, "water_depth": 0.0, "obstacle_spacing": 0.0, "foot_friction": 100.0})
+	GroundField.active = gripped
+	assert_eq(GroundField.foot_friction_at(Vector2.ZERO), 100.0,
+			"precondition: the runner stands on the gripping ground")
+	assert_eq(GroundField.foot_friction_at(Vector2(TOUCH, 0)), 1.0,
+			"precondition: the horseman stands on firm ground")
+	var c := _scene(0.0)
+	Replay.rng.seed = fells
+	_speeds(c)
+	assert_eq(c.fell[0], 0, "on firmer footing the same blow leaves him standing")
 
 
 ## A runner already running the way the blow carries him faster than the knockback cap is carried no
