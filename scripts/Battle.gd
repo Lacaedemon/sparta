@@ -3694,6 +3694,7 @@ func _apply_order_cmd_unmarked(cmd: Dictionary, from_player: bool) -> void:
 				var moving_wheel_turn: bool = drill == UnitManeuver.Drill.MOVING_WHEEL
 				var rear_move: bool = drill == UnitManeuver.Drill.REAR_MOVE
 				var lateral_pivot: bool = drill == UnitManeuver.Drill.LATERAL_PIVOT
+				var from_flank: bool = drill == UnitManeuver.Drill.FROM_FLANK
 				# An oblique rear-sector move -- one where the about-face's own 180°
 				# reversal alone would still leave a sizeable misalignment to the
 				# destination -- flank-pivots (wheels) the rest of the way onto the
@@ -3746,7 +3747,8 @@ func _apply_order_cmd_unmarked(cmd: Dictionary, from_player: bool) -> void:
 					order.with_guard(Order.Guard.ENGAGED_FRACTION_ABOVE, ENGAGED_FRACTION_CANCELS_MOVE)
 					u._move_order_peak_engaged_fraction = 0.0
 				order.reform = u.reform_before_move and not lateral_pivot and not wheel_turn \
-						and not moving_wheel_turn
+						and not moving_wheel_turn \
+						and not (from_flank and FlankMarch.stays_by_flank(u, move_vec))
 				# A multi-unit drag-line form-up: tag this order as one member of the shared
 				# group (docs/atomic-order-decomposition-design.md) instead of the standalone
 				# order every other move is. The group node itself is built once per id and
@@ -3765,8 +3767,12 @@ func _apply_order_cmd_unmarked(cmd: Dictionary, from_player: bool) -> void:
 				# the old order had in flight (a standing drill turn folds and settles; a
 				# wheel stops mid-swing), so a fresh move always starts from consistent
 				# ground -- live play and playback take this same path.
-				u.set_current_order(order)
 				var turn_armed: bool = false
+				if from_flank:
+					turn_armed = FlankMarch.give(u, order, move_vec)
+					responded = turn_armed
+				else:
+					u.set_current_order(order)
 				if moving_wheel_turn:
 					# A single continuous wheel straight from the current facing to the
 					# destination bearing, immediately followed by the march -- no about-face,

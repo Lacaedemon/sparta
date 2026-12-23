@@ -6246,9 +6246,13 @@ func clamp_order_destination(dest: Vector2, step: float = -1.0, tolerance: float
 func ranks_on_arrival(mark: Vector2, under_way: bool) -> float:
 	if under_way:
 		var files_back: bool = current_order != null and current_order.pivot_return_angle != 0.0
-		return _order_held_facing(mark).angle() + (0.0 if files_back else PI * 0.5 + _formation_angle)
+		var fold: float = _formation_angle
+		if is_order_turning():
+			fold -= active_leaf().turn_start_facing.angle_to(active_leaf().turn_target)
+		return _order_held_facing(mark).angle() + (0.0 if files_back else PI * 0.5 + fold)
 	var drill: UnitManeuver.Drill = UnitManeuver.drill_for(self, mark - position)
-	if drill == UnitManeuver.Drill.LATERAL_PIVOT:
+	if drill == UnitManeuver.Drill.LATERAL_PIVOT \
+			or drill == UnitManeuver.Drill.FROM_FLANK and FlankMarch.stays_by_flank(self, mark - position):
 		return (mark - position).angle()
 	var keeps_front: bool = drill == UnitManeuver.Drill.SIDE_STEP or drill == UnitManeuver.Drill.BACK_STEP \
 			or drill == UnitManeuver.Drill.MARCH and _keeps_front_to(mark)
@@ -10083,6 +10087,15 @@ static func is_quarter_turn_off(turn: float) -> bool:
 	return quarters % 2 != 0
 
 
+## Take the grid as it lies under the men, what it still trails the heading by included, for a fold their
+## own turns made: nothing is then left to swing round once they turn again (FlankMarch).
+func stand_fold_on_men() -> void:
+	_formation_angle = wrapf(grid_fold(), -PI, PI)
+	_drill_turn_fold = _formation_angle
+	_grid_lag = 0.0
+	_grid_lag_resquare = false
+
+
 ## Arm the in-place turn opening (or, on a second call, closing) a phased MOVE order,
 ## turning `angle` radians (signed, Vector2.rotated's convention) from the current facing.
 ## The FIRST call on a fresh `order` splits it into a two-child tree -- this turn, and a
@@ -12876,7 +12889,8 @@ func resolve_soldier_melee(enemy: Unit, struck_out: PackedInt32Array = PackedInt
 ## Start the order-response countdown. Called by Battle after stamping new
 ## motion fields onto the unit. The unit holds its current action for
 ## order_response_delay seconds before executing the new order.
-func start_order_response() -> void:
+## With `keeps_places` the men keep the places they march in, however the block is turned (FlankMarch).
+func start_order_response(keeps_places: bool = false) -> void:
 	_order_response_timer = order_response_delay
 	# A new order replaces the guide's old route. On a plain march he walks what is left of it,
 	# from what he holds, until the order reaches the men (SoldierKeepingGuide.hold); any other
@@ -12894,6 +12908,9 @@ func start_order_response() -> void:
 	# was marching when the order came (MOVING, on a move, an attack or a chase). has_move_target
 	# adds the plain move; some order paths clear it before responding, so it cannot stand alone.
 	_order_square_marching = has_move_target or state == State.MOVING
+	if keeps_places:
+		_resquare_pending = false
+		return
 	_square_fold_for_order(current_order == null or current_order.countermarch_variant < 0,
 			not _order_square_marching)
 
