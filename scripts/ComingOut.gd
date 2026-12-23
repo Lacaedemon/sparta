@@ -39,12 +39,16 @@ static func beside(unit: Unit) -> Array[KeepOffBox]:
 	return []
 
 
-## Whether one of `boxes` lies across the step out, square to his lane, of the man of `unit` at `at` to the
-## file at `x` (both in its grid's own frame). He may brush by them with a shoulder.
-static func shut_in(unit: Unit, boxes: Array[KeepOffBox], at: Vector2, x: float) -> bool:
+## Whether one of `boxes` lies across the way out of the man of `unit` at `at` to his `place` (both in its
+## grid's own frame): the step square to his lane, or the walk up his own file from there. Were he to step
+## out short of friends who stand in his file, they would hold him there while his block went on. He may
+## brush by them with a shoulder.
+static func shut_in(unit: Unit, boxes: Array[KeepOffBox], at: Vector2, place: Vector2) -> bool:
 	var on_field := Transform2D(unit.soldier_block_world_angle(), unit.position)
-	return boxes.any(func(b: KeepOffBox) -> bool: return b.across(on_field * at, on_field * Vector2(x, at.y),
-			0.5 * unit.soldier_body_radius()))
+	var out: Vector2 = on_field * Vector2(place.x, at.y)
+	var brush: float = 0.5 * unit.soldier_body_radius()
+	return boxes.any(func(b: KeepOffBox) -> bool:
+		return b.across(on_field * at, out, brush) or b.across(out, on_field * place, brush))
 
 
 ## The men of a block whose ranks are `ranks`, those in front first.

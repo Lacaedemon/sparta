@@ -17,14 +17,16 @@ func after_each() -> void:
 	await get_tree().physics_frame
 
 
-## A drill with a foot block of `counts[i]` men at `places[i]`, all facing south; the first of type `first`.
-func _start(places: Array, counts: Array, first: String = "Infantry") -> Array[Unit]:
+## A drill with a foot block of `counts[i]` men at `places[i]`, all facing south; the first of type `first`,
+## the others as `others` says.
+func _start(places: Array, counts: Array, first: String = "Infantry",
+		others: Dictionary = {"type": "Infantry"}) -> Array[Unit]:
 	Replay.forced_seed = SEED
 	_battle = load("res://scenes/Battle.tscn").instantiate()
 	_battle.drill_mode = true
 	_battle.scenario = range(places.size()).map(func(i: int) -> Dictionary:
-			return {"team": 0, "type": first if i == 0 else "Infantry", "x": places[i].x, "y": places[i].y,
-					"count": counts[i], "facing": [0, 1]})
+			return {"team": 0, "x": places[i].x, "y": places[i].y,
+					"count": counts[i], "facing": [0, 1]}.merged({"type": first} if i == 0 else others))
 	add_child(_battle)
 	await _ticks(8)
 	var out: Array[Unit] = []
@@ -107,6 +109,30 @@ func test_a_block_goes_through_a_gap_narrower_than_its_front_and_forms_up_again(
 	assert_gt(same, 50, "the men in the files they marched off in, but for a few who changed places as they met")
 	for i in range(stood.size()):
 		assert_lt(units[i + 1].position.distance_to(stood[i]), 1.0, "the friends kept their ground")
+
+
+## The files come up while the men behind are still in the gap, so some have friends ahead of their own files.
+## Spearmen stand shoulder to shoulder: no man slips through between them.
+func test_no_man_steps_out_short_of_the_friends_and_is_left_behind_them() -> void:
+	const TICKS := 2400
+	const MARK := Vector2(960, 1120)
+	var units: Array[Unit] = await _start([Vector2(960, 640), Vector2(750, 860), Vector2(1170, 860)], [72, 90, 90],
+			"Infantry", {"type": "Spearmen", "frontage": 30})
+	var u: Unit = units[0]
+	_battle.enqueue_order([u.uid], MARK, -1)
+	var least: int = u.formation_files(u.soldiers)
+	var beside: bool = false   # its files came up with friends still beside the men behind
+	for t in range(TICKS):
+		await get_tree().physics_frame
+		least = mini(least, u.formation_files(u.soldiers))
+		beside = beside or u._coming_up_from > 0 and Array(u._sim_soldier_pos).any(
+				func(p: Vector2) -> bool: return p.y < units[1].position.y)
+		if u.current_order == null and t > 10 and not FallBackLanes.under_way(u):
+			break
+	gut.p("least front %d, beside %s, furthest off %.1f, at %s" % [least, beside, _furthest_off(u), u.position])
+	assert_eq(least, 6, "precondition: it went through on half its front")
+	assert_true(beside, "precondition: its files came up while men were still in the gap")
+	assert_lt(_furthest_off(u), u.file_pitch_wu(), "every man is on his place, none held up at the friends")
 
 
 ## Archers close behind their line have to turn along it to make for the gap, and turn again to go in.
