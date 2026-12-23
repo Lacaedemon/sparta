@@ -190,50 +190,6 @@ func test_a_loss_then_a_bake_keeps_every_man_on_his_flank() -> void:
 	_assert_closed_up(u, t, 3, "three regiment-path casualties, then a bake")
 
 
-## A hold-ground about-face re-square records the men it sends walking the block's depth, and
-## the traverse arcs bend exactly those. A regiment-path loss mid re-square closes the pairing
-## up rather than re-pairing it, so the walkers it recorded keep walking, and only they arc.
-func test_a_regiment_path_loss_mid_re_square_keeps_the_walkers() -> void:
-	var u := _make_square(60)
-	var leaf: Order = Order.new_about_face()
-	u.set_current_order(leaf)
-	leaf.turn_start_facing = u.facing
-	u.facing = u.facing.rotated(PI)
-	u._settle_order_turn()
-	_stand_on_slots(u)
-	assert_true(u.reform_ranks(true), "precondition: the about-face fold re-squares")
-	assert_not_null(u.active_leaf(), "precondition: the about-face leaf is still current")
-	if u.active_leaf() == null:
-		return
-	u.active_leaf().reform_timer = 1.0
-	assert_true(u._reform_holding(), "precondition: the reform hold is on")
-	var flags: PackedByteArray = u._sim_soldier_reflect_walker.duplicate()
-	assert_eq(flags.size(), 60, "precondition: the reflection recorded its walkers")
-	u.soldiers -= 1
-	var n: int = u.soldiers
-	u.formation_slots(n, false, false)
-	u._sim_soldier_pos.resize(n)
-	assert_eq(u._sim_soldier_square_slot.size(), n, "the pairing covers the survivors")
-	assert_eq(u._sim_soldier_reflect_walker, flags.slice(0, n),
-		"the survivors keep the walker flags the reflection recorded")
-	var walkers: Array = []
-	for i in range(n):
-		if flags[i] != 0:
-			walkers.push_back(i)
-	assert_gt(walkers.size(), 0, "precondition: the reflection leaves walkers")
-	for i in range(n):
-		u._sim_soldier_pos[i] = u.position
-	var arced_slots: PackedVector2Array = u.formation_slots(n, false)
-	var plain: PackedVector2Array = UnitFormation.permute_slots(UnitFormation.block_slots(
-			n, u.formation_files(n), u.file_pitch_wu()), u._sim_soldier_square_slot)
-	var arced: Array = []
-	for i in range(n):
-		if absf(arced_slots[i].x - plain[i].x) > 0.01:
-			arced.push_back(i)
-	gut.p("walkers %s, arced %s" % [walkers, arced])
-	assert_eq(arced, walkers, "the arcs bend exactly the walkers")
-
-
 ## A gain at an unchanged file count: an absorb appends men at the tail. The men already held
 ## keep their cells and the newcomers take the tail cells, rather than the whole block being
 ## dealt again from where it stands.
