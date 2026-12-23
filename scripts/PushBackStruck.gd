@@ -20,7 +20,8 @@ const Crowd = preload("res://scripts/PushBackCrowd.gd")
 ## (SoldierCombat.collision_damage, through the sum below), as ManContact hurts a man by his
 ## actual change in speed once its caps are laid on (SoldierEnemyContact.accumulate), and then
 ## fells him with SoldierCombat.prone_chance of the blow's impulse (closing speed times the pair's
-## reduced mass, as ManContact reckons it), drawn once from Replay.rng, the seeded stream
+## reduced mass, as ManContact reckons it, his footing the ground's friction under him as
+## ManContact reads it), drawn once from Replay.rng, the seeded stream
 ## ManContact draws its falls from. As in ManContact, the fall takes nothing off the hurt, and a
 ## blow that leaves his speed as it was neither hurts nor fells him. A felled man goes down where
 ## he is struck and is not carried. Legs take back only what a man is carried (PushBackCollide),
@@ -51,7 +52,9 @@ static func _struck(c: Crowd, m: int, o: int, i: int, n: Vector2, vi: float, vj:
 		c.struck_by[m] = c.group[o]
 		var impulse: float = closing * mm * mo / (mm + mo)
 		var moving: bool = c.own[m].length() > SoldierCombat.STATIC_FRICTION_VELOCITY_GATE
-		if Replay.rng.randf() < SoldierCombat.prone_chance(impulse, mm, c.brace[m], moving):
+		# His footing is the ground he stands on, as ManContact reads it (GroundField.foot_friction_at).
+		if Replay.rng.randf() < SoldierCombat.prone_chance(impulse, mm, c.brace[m], moving,
+				GroundField.foot_friction_at(c.pos[m])):
 			c.down[m] = 1
 			c.fell[m] = 1
 			after = was
