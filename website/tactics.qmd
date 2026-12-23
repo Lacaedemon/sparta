@@ -3446,6 +3446,10 @@ archers break off the exchange, turn about, and fall back on a diagonal aimed at
 **between** two of their own blocks rather than straight back through one
 (@fig-skirmisher-screen).
 
+The word to fall back stands until they are behind the line (@fig-skirmishers-recalled).
+They do not turn round to fight the men at their backs, and they are not sent out again while
+your line stands on the ground they left.
+
 Two things will follow for you. Chasing the screen with your own heavy line pulls that line
 forward out of dressing and hands the enemy blocks a ragged target, so it is usually better
 to walk up steadily and let the screen retire. And the moment the screen turns is the moment
@@ -3467,6 +3471,22 @@ An enemy archer unit marches out through the interval between two blocks of its 
 line, its outer files falling back behind the middle ones to pass and coming up again as they
 leave the gap. It stands ahead of the line while the player line advances. The clip ends as
 the two meet.
+:::
+
+::: {#fig-skirmishers-recalled .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/skirmishers_recalled.jpg">
+  <source src="media/skirmishers_recalled.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Enemy archers stand in front of their own line until two player infantry blocks come close.
+They turn about, go back through the interval between their two spear blocks, and stand behind
+the line.
 :::
 
 ---
