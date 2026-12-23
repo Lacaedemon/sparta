@@ -1,0 +1,4 @@
+{
+  "skip": true,
+  "reason": "Nothing in a played or recorded battle changes. The fix is for a battle begun partway through a physics step, which only tests and tools do; the game begins every battle between two steps. test_battle_starts_alike.gd begins one battle four ways and compares every man after each tick."
+}
