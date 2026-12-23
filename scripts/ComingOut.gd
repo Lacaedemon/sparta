@@ -10,8 +10,9 @@ extends RefCounted
 ## Whether the files of `unit`, on a front of `on`, have room to come up: none of the ground its wider front
 ## will stand on, nor that of the rank behind it where they step out, is a friend's or rock (`boxes`). Those
 ## who lost their places go straight to new ones from where they are, so they need it all the way back. On
-## the march (`points`), no gap close ahead leaves it less room than its wider front needs, but where its
-## way is open on that front all the same, its mark lying near them.
+## the march (`points`), no gap close ahead of where it stands or will stand leaves it less room than its wider front
+## needs, or it would fall back again at once, but where its way is open on that front all the same, its
+## mark lying near them.
 static func has_room(unit: Unit, points: PackedVector2Array, boxes: Array[KeepOffBox], on: int) -> bool:
 	var wide: int = unit._fronts_before[-1]
 	var lost: bool = FilesLostPlaces.lost(unit)
@@ -28,7 +29,8 @@ static func has_room(unit: Unit, points: PackedVector2Array, boxes: Array[KeepOf
 	# The centre of the wider front: in line with the front rank, or, formed afresh, where it is.
 	var from: Vector2 = on_field * Vector2(aside, 0.0 if lost else half.y - deep)
 	return points.is_empty() or WaysPast.open(unit, wide, from, points) \
-			or GapPassage.tight(unit, points, boxes, wide, 0.0, aside) == INF
+			or [unit.position, from].all(func(at: Vector2) -> bool:
+				return GapPassage.tight(unit, points, boxes, wide, at, aside) == INF)
 
 
 ## The friends and the rock beside `unit`, which the men who come up must not step out into; none unless it

@@ -4764,6 +4764,9 @@ func _move_to(point: Vector2, delta: float, orderly: bool = false, formed_turn: 
 	var in_gap: bool = round_by.is_finite() and NarrowWay.passing(self)
 	if in_gap:
 		steer_dir = KeptWay.heading(self, round_by)
+	var stepping_off: bool = round_by.is_finite() and StepOff.on_leg(self)
+	if stepping_off:
+		steer_dir = facing   # it has no room to turn yet
 	if orderly and march_front != Vector2.ZERO:
 		steer_dir = march_front   # the commander's word (_settle_front_for)
 	var maneuvering: bool = ordered_facing != Vector2.ZERO
@@ -4830,6 +4833,8 @@ func _move_to(point: Vector2, delta: float, orderly: bool = false, formed_turn: 
 	# full sprint.
 	if order_mode == ORDER_WEDGE_CHARGE:
 		pace_speed *= WEDGE_CHARGE_SPEED_BONUS
+	if stepping_off:
+		pace_speed = minf(pace_speed, walk_speed)
 	# Behind friends marching ahead: the pace that keeps its men out of their rear (KeepBehind).
 	if orderly and extents.x >= 0.0:
 		pace_speed = GapPassage.pace(self, step, KeepBehind.pace(self, step, extents, pace_speed))

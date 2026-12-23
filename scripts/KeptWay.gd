@@ -9,10 +9,12 @@ class_name KeptWay
 
 
 ## The way for `unit` to `to`, looked for afresh: "points" to head for in turn, none where no way is
-## open; and "round", whether a friend's box (`theirs`) bent it.
+## open; "round", whether a friend's box (`theirs`) bent it; and "off", where it has to step off first to
+## turn (StepOff).
 static func look(unit: Unit, to: Vector2, ways: RouteRoundBoxes, theirs: Array[KeepOffBox]) -> Dictionary:
 	var points: PackedVector2Array = ways.find(unit.position, to)
-	return {"points": points, "round": theirs.any(func(b: KeepOffBox) -> bool: return ways.rounded.has(b))}
+	return StepOff.first(unit, to, ways, {"points": points,
+			"round": theirs.any(func(b: KeepOffBox) -> bool: return ways.rounded.has(b))})
 
 
 ## The way `unit` keeps to (Unit._kept_way, replaced whole and never written into), as far as he has come
@@ -23,7 +25,8 @@ static func still(unit: Unit, to: Vector2, ways: RouteRoundBoxes, friends: Array
 			func(uid: int) -> bool: return friends.any(func(f: Unit) -> bool: return f.uid == uid)):
 		var points: PackedVector2Array = way["points"]
 		var passed: int = 0
-		while passed < points.size() - 1 and _come_to(unit, way["from"], points[passed]) \
+		while passed < points.size() - 1 and not StepOff.under_way(unit, way, points[passed]) \
+				and _come_to(unit, way["from"], points[passed]) \
 				and is_open(ways, unit.position, points.slice(passed + 1, passed + 2)):
 			passed += 1
 		points = points.slice(passed)
@@ -61,11 +64,10 @@ static func heading(unit: Unit, aim: Vector2) -> Vector2:
 	return leg.normalized() if leg.length_squared() > 1.0 else unit.position.direction_to(aim)   # tuned in wu
 
 
-## Keep to the way `found` (look), with "from", where its first leg starts; "aim", the point he makes for on
-## it; "seen", the mark and the room his block needed when he looked;
-## and "friends", the uids of those whose ground he looked at: went round or weighed
-## (RouteRoundBoxes.rounded), or his mark lies on. With no way open, those he halts short of take their
-## place (HaltShort.short_of).
+## Keep to the way `found` (look), with "from", where its first leg starts; "aim", the point he makes for
+## on it; "seen", the mark and the room his block needed when he looked; and "friends", the uids of those
+## whose ground he looked at: went round or weighed (RouteRoundBoxes.rounded), or his mark lies on. With no
+## way open, those he halts short of take their place (HaltShort.short_of).
 static func take(unit: Unit, to: Vector2, ways: RouteRoundBoxes, theirs: Array[KeepOffBox],
 		friends: Array[Unit], found: Dictionary) -> Dictionary:
 	var looked := PackedInt32Array(range(friends.size()).filter(func(i: int) -> bool:
