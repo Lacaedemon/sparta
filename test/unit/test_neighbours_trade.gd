@@ -122,7 +122,13 @@ func test_a_man_changes_only_with_a_comrade_he_is_up_against() -> void:
 	# Up against each other, each felt the other on the last tick.
 	u._sim_felt[a] = PackedInt32Array([b])
 	u._sim_felt[b] = PackedInt32Array([a])
+	for goes_with_place in [u._sim_soldier_role, u._sim_soldier_fell_back]:
+		goes_with_place.resize(u.soldiers)
+	u._sim_soldier_role[a] = 1
+	u._sim_soldier_fell_back[b] = 1
 	NeighboursTrade.step(u, TICK)
+	assert_eq([u._sim_soldier_role[a], u._sim_soldier_role[b]], [0, 1], "the lead of a column goes with the place")
+	assert_eq([u._sim_soldier_fell_back[a], u._sim_soldier_fell_back[b]], [1, 0], "and so does having fallen back")
 	assert_eq([u._sim_soldier_file[a], u._sim_soldier_file[b]], [2, 3], "up against him: they change")
 	assert_eq([u._couple_transit[a], u._couple_transit[b]], [1, 1], "and each is on his way again")
 	assert_eq(u._couple_transit.count(1), 2, "nobody else")
