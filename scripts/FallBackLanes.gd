@@ -58,7 +58,7 @@ static func places(unit: Unit, slots: PackedVector2Array) -> PackedVector2Array:
 				var behind: int = f + left if f < left else f - (files - on) + left
 				# half a rank more, so that he does not run onto the last man as the block halts
 				out[i].y += (front[behind] + 0.5) * unit.rank_pitch_wu()
-				if ComingOut.shut_in(unit, boxes, men[i], slots[i].x):
+				if ComingOut.shut_in(unit, boxes, men[i], slots[i]):
 					out[i] = Vector2(slots[i].x + (behind - f) * unit.file_pitch_wu(), slots[i].y
 							+ (front[behind] + waiting[f] - ranks[i]) * unit.rank_pitch_wu())
 				elif not boxes.is_empty():
