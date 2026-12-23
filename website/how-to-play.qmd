@@ -479,6 +479,32 @@ stays wide, moving sideways relative to its own printed shape), then
 quarter-turns back to its original facing on arrival.
 :::
 
+A **new move order** can reach a regiment while it is still marching this way.
+Each man then turns where he stands,
+to whichever side of the block is nearest the new mark
+(@fig-flank-march-turned-back).
+Toward one of the block's flanks, the regiment goes on by the flank
+and turns to its original facing on arrival;
+toward its front or its rear, it goes off in line and faces the way it marched.
+
+::: {#fig-flank-march-turned-back .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/flank_march_turned_back.jpg">
+  <source src="media/flank_march_turned_back.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+A flank march turned back:
+a troop of cavalry riding to its left is ordered back the way it came.
+Each rider turns about where he stands,
+the troop rides back in the same order,
+and at its mark it turns to its original facing.
+:::
+
 **About-face in place (conversio, <kbd>V</kbd>).** Press <kbd>V</kbd> with a unit
 selected to issue the *conversio*: every soldier reverses 180° where they stand --- the
 file/rank grid stays put, the front rank becomes the rear rank man-for-man, and the

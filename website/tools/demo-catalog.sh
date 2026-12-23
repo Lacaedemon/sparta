@@ -92,6 +92,7 @@ DEMOS=(
   "cavalry_grid|demos/inputs/cavalry-spacing.json|30|270|640|input"
   "interval_labels|demos/inputs/interval-labels.json|30|360|640|input"
   "reversal_march|demos/inputs/reversal-march.json|30|380|640|input"
+  "flank_march_turned_back|demos/inputs/horse-turned-back-on-the-flank-2144.json|30|570|640|input"
   "chase_canter|demos/inputs/stern-chase-canter.json|30|260|640|input"
   "funnel_lanes|demos/inputs/funnel-hug-lanes.json|60|1080|640|input"
   "wide_rank_pivot_settle|demos/inputs/wide-single-rank-chase-whipsaw-1616.json|30|60|720|input"
