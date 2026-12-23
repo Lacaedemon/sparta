@@ -580,8 +580,10 @@ func test_a_block_past_the_friends_goes_to_a_mark_beside_it_as_it_faces() -> voi
 ## A block in haste turns its heading without its grid. The room it keeps is not read off that heading,
 ## which would make the other way the shorter each time it turned onto one.
 ## Its outer files fall back to pass between the first two, and come up again where it halts.
+## From this start one man of its last rank ends up with comrades between him and his place, and it goes
+## into the gap without waiting for him: he is behind it.
 func test_a_block_in_haste_keeps_to_one_way() -> void:
-	await _march_past([Vector2(700, 200), Vector2(932, 493), Vector2(620, 375), Vector2(577, 737)],
+	await _march_past([Vector2(700.01, 200), Vector2(932, 493), Vector2(620, 375), Vector2(577, 737)],
 			Vector2(700, 1000), 3600, 6, Unit.GAIT_RUN, 400)
 
 

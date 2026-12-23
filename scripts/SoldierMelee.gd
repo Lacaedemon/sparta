@@ -295,8 +295,13 @@ static func _strike(attacker: Unit, ai: int, my_prof: Dictionary, defender: Unit
 	# "higher probability" both fall out of this one multiplier.
 	var kb_focus: bool = attacker.order_mode == Unit.ORDER_KNOCKBACK_FOCUS
 	var impulse_mult: float = SoldierCombat.KNOCKBACK_FOCUS_IMPULSE_MULT if kb_focus else 1.0
+	# Footing (docs/combat-model.md "friction-anchored pivot"): each man's push and hold are
+	# bounded by how well his own ground grips his feet, so a man in bog shoves weakly and
+	# is shoved off his feet easily. 1.0 on firm ground leaves every product unchanged.
+	var friction_a: float = GroundField.foot_friction_at(attacker._sim_soldier_pos[ai])
+	var friction_d: float = GroundField.foot_friction_at(defender._sim_soldier_pos[target])
 	var impulse_mag: float = SoldierCombat.knockback_impulse(
-			lethality_a, c, en_prof["mass"], eta, impulse_mult, is_piercing)
+			lethality_a, c, en_prof["mass"], eta, impulse_mult, is_piercing) * friction_a
 	# Bracing: a front-facing, set, deep file resists a shove with the whole column's
 	# footing (docs/combat-model.md "Bracing"). Walk the target's file rearward (phi > 0 only:
 	# a flank/rear blow gets no buttress), stopping at the first dead/missing rank. A
@@ -322,7 +327,7 @@ static func _strike(attacker: Unit, ai: int, my_prof: Dictionary, defender: Unit
 	# soldier's friction/mass-stacking alone -- see SoldierCombat.brace_capacity_for_type.
 	var j_cap: float = SoldierCombat.brace_capacity_for_type(
 			defender.is_cavalry, defender.anti_cavalry, defender.is_ranged)
-	var cap: float = j_cap * brace_d   # avoids a second walk of file_braces via brace_capacity()
+	var cap: float = j_cap * brace_d * friction_d   # avoids a second walk of file_braces via brace_capacity()
 	var received: float = maxf(0.0, impulse_mag - cap)
 	# Knockback focus's own per-order push-distance parameter (Unit.
 	# knockback_push_indefinite): "just clear the line" (the default) caps the shoved
@@ -377,7 +382,8 @@ static func _strike(attacker: Unit, ai: int, my_prof: Dictionary, defender: Unit
 		# A defender's footing anchors the impulse up to J_anchor (mass & bracing scaled).
 		# The anchored share J_rot turns into tipping torque; only the surplus J_trans breaks
 		# the footing loose to translate/shove the body.
-		var j_trans: float = SoldierCombat.translational_impulse(received, en_prof["mass"], brace_d, is_moving)
+		var j_trans: float = SoldierCombat.translational_impulse(
+				received, en_prof["mass"], brace_d, is_moving, friction_d)
 		if j_trans > 0.0:
 			var braced_impulse_defender: Vector2 = SoldierCollision.braced_defender_impulse(
 					impulse_defender, j_trans, impulse_mag)
@@ -399,7 +405,8 @@ static func _strike(attacker: Unit, ai: int, my_prof: Dictionary, defender: Unit
 	# fresh blow on a downed man refreshes the timer, keeping him down under assault.
 	var fall_roll: float = Replay.rng.randf()
 	if target < defender._sim_prone.size() \
-			and fall_roll < SoldierCombat.prone_chance(impulse_mag, en_prof["mass"], brace_d, is_moving):
+			and fall_roll < SoldierCombat.prone_chance(
+				impulse_mag, en_prof["mass"], brace_d, is_moving, friction_d):
 		defender._sim_prone[target] = SoldierCombat.PRONE_RISE_TIME
 	# Stamina drain: attacker pays KAPPA_A per strike thrown; defender pays KAPPA_D
 	# scaled by how much of the blow it had to meet (phi*(1+c) -- zero for prone/flanked).
