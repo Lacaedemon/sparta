@@ -10623,8 +10623,8 @@ func reform_ranks(hold_ground: bool = false, bodies_on_old_slots: bool = false) 
 			# hold-ground reform undoes the first exactly -- the pairing is an involution.
 			_apply_row_slot_reflection(soldiers, files)
 		# On an exact half-turn the full files keep their slots and the short files' slots move
-		# up a rank (file major) or swap ends (row major, square); a drilled half-turn's residue
-		# also swings every slot by the residue. Keep the men whose slot moved out of the anchor
+		# up a rank, in every layout; a drilled half-turn's residue also swings every slot by the
+		# residue. Keep the men whose slot moved out of the anchor
 		# coupling until they arrive, so `position` holds the ground the rest of the block
 		# holds. arm_couple_transit arms nothing for a block whose slots are centred on
 		# `position` (a full grid squaring a residue), where the walk is symmetric and reads
@@ -10803,7 +10803,6 @@ func _apply_row_slot_reflection(count: int, files: int) -> void:
 	var held: bool = _sim_soldier_row_slot.size() == count and _row_slot_files == files
 	var base: PackedInt32Array = _sim_soldier_row_slot if held \
 			else _fallback_assignment(count, files)
-	_sim_soldier_reflect_walker = UnitFormation.depth_reflection_walkers(base, files)
 	var out := PackedInt32Array()
 	out.resize(count)
 	for i in range(count):
@@ -10866,8 +10865,6 @@ func _apply_square_slot_reflection(count: int, files: int) -> void:
 		return
 	if _sim_soldier_square_slot.size() != count or _square_slot_files != files:
 		return
-	_sim_soldier_reflect_walker = UnitFormation.depth_reflection_walkers(
-			_sim_soldier_square_slot, files)
 	var out := PackedInt32Array()
 	out.resize(count)
 	for i in range(count):
