@@ -26,9 +26,9 @@ static func form_afresh(unit: Unit) -> void:
 	unit.frontage_override = ordered
 
 
-## Whether every man of `unit` is within a file's width of his place.
-static func dressed(unit: Unit) -> bool:
-	var places: PackedVector2Array = unit.soldier_world_slots(unit.soldiers)
-	var near: float = unit.file_pitch_wu() * unit.file_pitch_wu()
-	return range(mini(places.size(), unit._sim_soldier_pos.size())).all(func(i: int) -> bool:
-			return unit._sim_soldier_pos[i].distance_squared_to(places[i]) <= near)
+## Whether no man of `unit` stands out to the side of its front by more than a file's width. One behind it,
+## whose way to his place his comrades bar, follows it and is in nobody's way.
+static func in_column(unit: Unit) -> bool:
+	var to_block := Transform2D(unit.soldier_block_world_angle(), unit.position).affine_inverse()
+	var wide: float = NarrowWay.extents(unit, 0).x + unit.file_pitch_wu()
+	return Array(unit._sim_soldier_pos).all(func(at: Vector2) -> bool: return absf((to_block * at).x) <= wide)

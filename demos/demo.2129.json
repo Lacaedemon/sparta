@@ -1,0 +1,4 @@
+{
+  "skip": true,
+  "reason": "Adds the ground-type data model (data/ground_types.json, GroundField.ground_at) that later terrain steps read. Nothing in the sim reads ground yet, so every battle plays exactly as before and there is no change a clip could show."
+}
