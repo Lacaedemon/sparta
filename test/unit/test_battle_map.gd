@@ -163,6 +163,64 @@ func test_custom_terrain_blocks_routing_on_the_custom_map() -> void:
 			"the custom wall forces a detour on the live routing grid")
 
 
+func test_parse_reads_a_patch_ground_and_rejects_an_unknown_one() -> void:
+	var out: Dictionary = BattleMap.parse({"terrain": [
+		{"rect": [0, 0, 100, 100], "type": "marsh", "kind": "slow", "speed": 1.0,
+		"ground": "swampy_bog"},
+	]})
+	assert_eq(str(out["terrain"][0]["ground"]), "swampy_bog", "the ground key carries through")
+	var bad: Dictionary = BattleMap.parse({"terrain": [
+		{"rect": [0, 0, 100, 100], "kind": "slow", "speed": 1.0, "ground": "lava"},
+	]})
+	assert_true(bad.has("error"), "an unknown ground type fails the map loudly")
+	var not_text: Dictionary = BattleMap.parse({"terrain": [
+		{"rect": [0, 0, 100, 100], "kind": "slow", "speed": 1.0, "ground": 3},
+	]})
+	assert_true(not_text.has("error"), "a non-string ground fails the map loudly")
+
+
+func test_serialize_round_trips_a_patch_ground_and_omits_it_when_absent() -> void:
+	var terrain: Array = [
+		{"rect": Rect2(0, 0, 100, 100), "type": "marsh", "kind": "slow", "speed": 1.0,
+		"ground": "swampy_bog"},
+		{"rect": Rect2(200, 0, 100, 100), "type": "hill", "kind": "block"},
+	]
+	var ser: Dictionary = BattleMap.serialize(Rect2(0, 0, 800, 800), terrain, [100.0, 700.0])
+	assert_eq(str(ser["terrain"][0]["ground"]), "swampy_bog", "a set ground is recorded")
+	assert_false((ser["terrain"][1] as Dictionary).has("ground"),
+			"a patch with no ground records none, so default-map replays keep their shape")
+	var back: Dictionary = BattleMap.parse(ser)
+	assert_eq(str(back["terrain"][0]["ground"]), "swampy_bog", "and parses back")
+
+
+func test_differs_from_default_detects_a_ground_override() -> void:
+	var battle_script: GDScript = load("res://scripts/Battle.gd")
+	var base: Array = battle_script.TERRAIN
+	var changed: Array = base.duplicate(true)
+	changed[0]["ground"] = "swampy_bog"
+	assert_true(BattleMap.differs_from_default(battle_script.FIELD, changed,
+			battle_script.SPAWN_LINE_YS, battle_script.FIELD, base, battle_script.SPAWN_LINE_YS),
+			"a patch whose ground changed is a different map")
+	assert_false(BattleMap.differs_from_default(battle_script.FIELD, base,
+			battle_script.SPAWN_LINE_YS, battle_script.FIELD, base, battle_script.SPAWN_LINE_YS),
+			"the default map is still the default map")
+
+
+func test_battle_publishes_and_releases_its_ground_field() -> void:
+	var marsh: Array = [{"rect": Rect2(300, 200, 100, 100), "type": "marsh", "kind": "slow",
+			"speed": 1.0, "ground": "swampy_bog"}]
+	var battle: Node = _spawn_battle_with(Rect2(0, 0, 640, 640), marsh, [100.0, 540.0])
+	assert_not_null(GroundField.active, "the live battle publishes its ground")
+	assert_eq(str(GroundField.active.ground_at(Vector2(350, 250))["id"]), "swampy_bog",
+			"a man in the patch stands on its ground")
+	assert_eq(str(GroundField.active.ground_at(Vector2(50, 50))["id"]), "open",
+			"a man on the open field stands on open ground")
+	assert_eq(PathField.active.speed_at(Vector2(350, 250)), 1.0,
+			"a ground-only patch slows nobody yet: movement does not read ground in this step")
+	remove_child(battle)  # leaves the tree (_exit_tree); autofree still frees it
+	assert_null(GroundField.active, "a battle leaving the tree releases its ground")
+
+
 func test_custom_spawn_lines_place_the_default_armies() -> void:
 	var battle: Node = _spawn_battle_with(Rect2(0, 0, 1600, 1600), [], [250.0, 1350.0])
 	var top_ys: Array = []

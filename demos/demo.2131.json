@@ -1,0 +1,4 @@
+{
+  "skip": true,
+  "reason": "Ground friction now feeds each man's shove, bracing and footing, but every shipped ground type still has a foot friction of 1.0 (no measured shoe-on-bog value yet), so no battle changes and there is nothing new to film."
+}

@@ -418,6 +418,23 @@ func test_a_block_that_starts_near_the_gap_does_not_go_in_before_its_files_are_b
 	assert_gt(nearest, 2.0 * u.soldier_body_radius() - 0.1, "no two bodies overlapped")
 
 
+## A man wide of the front would be caught behind the friends' corner. One behind it would not, whatever
+## bars him from his place.
+func test_a_block_waits_at_a_gap_for_the_men_out_to_its_side_alone() -> void:
+	var u: Unit = await _narrowed()
+	assert_false(FilesLostPlaces.in_column(u), "its outer files have yet to fall back")
+	u._sim_soldier_pos.fill(u.position)
+	assert_true(FilesLostPlaces.in_column(u), "every man behind its front")
+	var aside := Vector2(NarrowWay.extents(u, 0).x + 2.0 * u.file_pitch_wu(), 0.0)
+	var man: Vector2 = u._sim_soldier_pos[0]
+	u._sim_soldier_pos[0] = u.position + Vector2(0.0, 6.0 * u.rank_pitch_wu()).rotated(u.soldier_block_world_angle())
+	assert_true(FilesLostPlaces.in_column(u), "one far behind it is no matter")
+	for side in [-1.0, 1.0]:
+		u._sim_soldier_pos[0] = u.position + (side * aside).rotated(u.soldier_block_world_angle())
+		assert_false(FilesLostPlaces.in_column(u), "one out on a flank is")
+	u._sim_soldier_pos[0] = man
+
+
 func test_a_block_that_turns_about_stays_narrow_till_there_is_room_and_forms_afresh() -> void:
 	var u: Unit = await _narrowed()
 	var files: int = u._fronts_before[0]

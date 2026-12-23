@@ -314,7 +314,8 @@ static func accumulate(units: Array, frame: int) -> void:
 		var is_moving: bool = (svel[k] as Vector2).length_squared() > SoldierCombat.STATIC_FRICTION_VELOCITY_GATE * SoldierCombat.STATIC_FRICTION_VELOCITY_GATE
 		var fall_roll: float = Replay.rng.randf()
 		if slot < owner._sim_prone.size() \
-				and fall_roll < SoldierCombat.prone_chance(collision_impulse, smass[k], sbrace[k], is_moving):
+				and fall_roll < SoldierCombat.prone_chance(collision_impulse, smass[k], sbrace[k],
+						is_moving, GroundField.foot_friction_at(spos[k])):
 			owner._sim_prone[slot] = SoldierCombat.PRONE_RISE_TIME
 		if not killer.has(owner):
 			killer[owner] = contact_enemy[k]
