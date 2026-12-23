@@ -28,9 +28,12 @@
 # plan-failed reads its result, which continue-on-error would hide, and says on the PR
 # that the plan failed.) A diff job with a failed step replaces its comment with a short
 # "failed" note, so a stale comment from an earlier head never reads as current. A diff
-# job that hits its timeout ends cancelled, not failed, and posts no note: the step runs
-# on failure() only, because a run cancelled by a newer push must not post after the
-# newer run's comment and overwrite a current result. The comment
+# job that hits its timeout ends cancelled, not failed, so a last step runs on cancelled()
+# and posts the same note, unless a newer run of this workflow exists for the PR's branch
+# (read live with gh run list, compared by run id): a run cancelled by a newer push must
+# not post after the newer run's comment and overwrite a current result. A push the
+# paths filter ignores starts no run, so the head alone cannot say whether one is
+# coming. The comment
 # does carry a machine assist: a defect-delta table (DemoDefects verdicts on both sides
 # of every changed clip) that auto-labels a defect firing only on the PR side as a
 # candidate regression, so the human classification starts from those rows. Each row also
@@ -54,6 +57,14 @@
 #            defect delta over what both sides finished, and posts the one comment. It
 #            runs even when shards failed, so a bad share costs a named gap in the
 #            comment instead of the whole report.
+#
+# Retention decision: the per-share dump and status artifacts keep 1 day. The diff job
+# needs them in the same workflow run (needs: dump) and downloads them as soon as the
+# dumps end, so a day is ample and a longer keep would only store tens of MB per clip
+# for nothing. The evidence a reviewer wants later is the diff job's own artifact (14 days,
+# changed clips only). The cost: re-running only the diff job more than a day after the
+# dumps finds no artifacts, and the comment then names every share as not reported, a
+# visible gap rather than a wrong comparison; re-run the whole workflow instead.
 
 name: Website demo diff
 
@@ -220,8 +231,9 @@ jobs:
         # leaves a status file for the diff job to name. A job that dies before this step
         # (a runner loss, the job timeout) leaves none, which the diff job reads as
         # "no result reported". Line 1 is the outcome; the rest list the clip directories
-        # the dump produced, which the diff job checks arrived (a clip the dumper skips
-        # has no directory, so only what exists is listed).
+        # the dump produced, which the diff job checks arrived. It also checks every clip
+        # the shard was assigned, so a clip the dumper skipped (no directory) makes the
+        # share read as incomplete instead of passing with fewer clips.
         if: always()
         env:
           SIDE: ${{ matrix.side }}
@@ -298,6 +310,7 @@ jobs:
     permissions:
       contents: read
       pull-requests: write  # post/update the diff summary comment
+      actions: read  # list this workflow's runs in the timeout step
     # Never blocks a merge — this check is informational only (see file header).
     continue-on-error: true
     # The dumps are done by now; what is left is the compare and the dense re-dump of
@@ -497,4 +510,34 @@ jobs:
           MARKER="<!-- sparta-website-demo-diff -->"
           RUN="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
           BODY=$(printf '%s\n\n### 🎞️ Website demo snapshot diff\n\n**The demo diff failed on `%s`, so no clips were compared for this head.** See [the run](%s).\n\n<sub>Informational only — not a blocking gate.</sub>' "$MARKER" "${HEAD_SHA:0:8}" "$RUN")
+          tools/ci/upsert-pr-comment.sh "${{ github.repository }}" "$PR" "$MARKER" "$BODY" "website demo diff comment"
+
+      - name: Post failure comment after a timeout
+        # A diff job that hits timeout-minutes ends cancelled, so the failure() step above
+        # does not run and the previous head's comment stays up looking current. A run
+        # cancelled by a newer push is cancelled too, and its note must not overwrite the
+        # newer run's result, so post unless a newer run of this workflow exists for the
+        # PR's branch (a higher run id). The question is the newer run, not the moved head:
+        # a push the paths filter ignores moves the head without starting a run, and then
+        # nothing else would replace the stale comment. The note names the sha it covers.
+        # Fail closed: if the run list cannot be read, the step fails and posts nothing.
+        if: cancelled()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          PR=${{ github.event.pull_request.number }}
+          IDS=$(gh run list -R "$REPO" --workflow website-demo-diff.yml --branch "$HEAD_REF" --json databaseId --jq '.[].databaseId')
+          for id in $IDS; do
+            if [ "$id" -gt "$GITHUB_RUN_ID" ]; then
+              echo "Run $id is newer than this run; it owns the comment."
+              exit 0
+            fi
+          done
+          MARKER="<!-- sparta-website-demo-diff -->"
+          RUN="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          BODY=$(printf '%s\n\n### 🎞️ Website demo snapshot diff\n\n**The demo diff was cancelled on `%s` (a time limit or a re-run), so no clips were compared for this head.** See [the run](%s).\n\n<sub>Informational only, not a blocking gate.</sub>' "$MARKER" "${HEAD_SHA:0:8}" "$RUN")
           tools/ci/upsert-pr-comment.sh "${{ github.repository }}" "$PR" "$MARKER" "$BODY" "website demo diff comment"
