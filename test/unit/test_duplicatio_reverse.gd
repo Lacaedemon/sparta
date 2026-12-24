@@ -396,10 +396,10 @@ func test_a_full_dump_in_the_duplicatio_writes_nothing() -> void:
 		if u._sim_soldier_file[i] == 8:
 			u._sim_soldier_hp[i] = 0.0
 	SoldierMelee.reap(u, null)
-	assert_eq(u._explicatio_stand_file, 8, "precondition: no guide taken up yet")
 	DrillFields.assert_a_dump_writes_nothing(self, u, "its file fallen")
 	assert_true(u._refresh_explicatio_follow(u.soldiers), "precondition: the plan reads on")
-	assert_eq(u._explicatio_stand_file, 7, "precondition: the plan read takes up a guide")
+	assert_eq(u._explicatio_guide_file, 7, "precondition: the plan reads a new guide")
+	assert_eq(u._explicatio_stand_file, 8, "but only a battle tick keeps him")
 	get_tree().physics_frame.connect(_battle._on_soldier_tick)
 
 
