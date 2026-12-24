@@ -2688,6 +2688,26 @@ and a handful of survivors is no longer worth a full regiment's fire.
 In a deep or very wide block the men farthest from the foe have nobody in reach and loose nothing:
 bring the block closer, or stand it in close order opposite its target, and more bows bear.
 
+An archer block sent at a foe **halts before it reaches him**.
+It comes on until half its men have a foe in reach, or until its front men stand within 6 m of him,
+and then stands and shoots (@fig-archers-stand-off).
+A block on Hold does not come on at all, and whoever has a foe in reach shoots.
+
+::: {#fig-archers-stand-off .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/archers_stand_off.jpg">
+  <source src="media/archers_stand_off.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+84 archers sent at 96 infantry who hold their ground halt some 6 m short of them and shoot from there.
+None of the archers is touched.
+:::
+
 So a longer reach is not a free upgrade.
 A pilum regiment at 14 m throws at a target it can only just reach,
 with about 64% of the effect it would deliver at 5 m.
@@ -2707,10 +2727,10 @@ so a longer-ranged skirmisher backs off further before it is caught.
 </video>
 ```
 
-Two player-controlled archer regiments stand on one line, both 14.5 m from an enemy regiment.
+Two player-controlled archer regiments stand on one line, the left one 14.5 m from an enemy
+regiment and the right one 17 m.
 The left one carries the pilum profile (15 m reach) and opens fire on its own; the
-right one carries the bow (8 m reach) and holds, the enemy out of both its reach and
-its auto-acquisition range.
+right one carries the bow (8 m reach) and holds, since none of its men has a foe in reach.
 :::
 
 ::: {#fig-trajectory-lob .demo}

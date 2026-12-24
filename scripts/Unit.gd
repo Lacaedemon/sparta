@@ -1276,6 +1276,10 @@ const SKIRMISH_KITE_DISTANCE: float = 100.0   # tuned in wu, between melee conta
 # Live kite distance -- a caller-configurable parameter defaulting to SKIRMISH_KITE_DISTANCE
 # above; equip_missile rescales it to SKIRMISH_KITE_FRACTION of the profile's range.
 var skirmish_kite_distance: float = SKIRMISH_KITE_DISTANCE
+# How a ranged unit closes on a foe before it halts to loose (MissileReach.opens_fire): until this
+# share of its men reach him, or its nearest man stands within this fraction of the missile range.
+var missile_bearing_share: float = 0.5
+var missile_closing_fraction: float = 0.75
 # Disengage and step back: how far a melee-engaged unit marches on the
 # combat-legal back-step maneuver (see disengage() below). Past melee contact (~62, same
 # baseline SKIRMISH_KITE_DISTANCE is pinned against) so the common case clears the fight
@@ -2360,7 +2364,9 @@ func _tick_idle_coast(delta: float) -> void:
 	# are read off the men (SoldierBodies.couple).
 	if keeps_relationally(mini(soldiers, _sim_soldier_pos.size())):
 		return
-	if not _moved_last_frame and state != State.FIGHTING \
+	# Archers who halted to loose come to a stand too. Only a hand-to-hand fight keeps the speed it
+	# was met at, for the blow to spend.
+	if not _moved_last_frame and (state != State.FIGHTING or (is_ranged and not _in_enemy_contact)) \
 			and not _held_march_continues_travel():
 		var travel_dir: Vector2 = _approach_velocity.normalized() \
 				if _approach_velocity.length_squared() > 0.0001 else Vector2.ZERO
@@ -3669,11 +3675,10 @@ func _think(delta: float) -> void:
 	for u in get_tree().get_nodes_in_group("units"):
 		if u is Unit and u.team != team and u.is_ranged and u.has_missile_ammo() \
 				and u.state != State.DEAD and u.state != State.ROUTING:
-			var d_sq: float = position.distance_squared_to(u.position)
-			if d_sq <= u.missile_range * u.missile_range and u._enemy_is_perceived(self):
+			if u._enemy_is_perceived(self) and MissileReach.within(u, self, u.missile_range):
 				had_threat = true
 				var can_reply_to_u: bool = is_ranged and has_missile_ammo() \
-						and d_sq <= missile_range * missile_range
+						and MissileReach.within(self, u, missile_range)
 				if not can_reply_to_u:
 					cannot_reply = true
 	if had_threat:
@@ -3808,9 +3813,10 @@ func _think(delta: float) -> void:
 		# contact -- so without this a skirmisher would visibly react to (and thereby
 		# reveal) a threat its own side has never sighted, the same class of tell the
 		# ranged-fire-at-standoff branch below already closes.
-		if is_ranged and order_mode == ORDER_SKIRMISH and dist_sq < skirmish_kite_distance * skirmish_kite_distance \
+		if is_ranged and order_mode == ORDER_SKIRMISH \
 				and (target_enemy != null or not has_move_target) \
-				and _enemy_is_perceived(enemy):
+				and _enemy_is_perceived(enemy) \
+				and MissileReach.within(self, enemy, skirmish_kite_distance):
 			var away: Vector2 = position - enemy.position
 			if away.length_squared() < 0.000001:
 				away = Vector2.UP if team == 0 else Vector2.DOWN   # degenerate: own back edge
@@ -3842,10 +3848,10 @@ func _think(delta: float) -> void:
 		# unit gets the identical treatment, so it cannot snipe blind past its own player's
 		# fog-restricted screen either -- the check is symmetric by construction, not an
 		# AI-only carve-out).
-		if is_ranged and has_missile_ammo() and not in_contact and dist_sq <= missile_range * missile_range \
+		if is_ranged and has_missile_ammo() and not in_contact \
 				and (target_enemy != null or not has_move_target or chasing \
 					or order_mode == ORDER_MARCH_TO_CONTACT) \
-				and _enemy_is_perceived(enemy):
+				and _enemy_is_perceived(enemy) and MissileReach.opens_fire(self, enemy):
 			state = State.FIGHTING
 			# Commit the auto-acquired foe so next tick's current_target() returns it
 			# instead of re-running nearest_enemy() from scratch -- see the melee branch's
@@ -4487,7 +4493,7 @@ func _support_tick(delta: float) -> void:
 		# before phase 5. An unperceived threat falls through to the "shadow the ward"
 		# behaviour below instead, exactly as if none had been detected at all.
 		if _enemy_is_perceived(threat):
-			if is_ranged and has_missile_ammo() and dist_sq <= missile_range * missile_range:
+			if is_ranged and has_missile_ammo() and MissileReach.opens_fire(self, threat):
 				state = State.FIGHTING
 				if _face_for_action(threat.position, delta, threat) and _attack_cd <= 0.0:
 					_attack_cd = missile_interval
@@ -14110,6 +14116,8 @@ func to_snapshot_dict() -> Dictionary:
 		"under_fire_morale_erosion": under_fire_morale_erosion,
 		"detection_range": detection_range,
 		"skirmish_kite_distance": skirmish_kite_distance,
+		"missile_bearing_share": missile_bearing_share,
+		"missile_closing_fraction": missile_closing_fraction,
 		"order_response_delay": order_response_delay,
 		"atomic_response_delay": atomic_response_delay,
 		"training": training, "disciplined": disciplined,
@@ -14402,6 +14410,8 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	under_fire_morale_erosion = float(d.get("under_fire_morale_erosion", UnitMorale.UNDER_FIRE_MORALE_EROSION_PER_SEC))
 	detection_range = float(d.get("detection_range", DETECTION_RANGE))
 	skirmish_kite_distance = float(d.get("skirmish_kite_distance", SKIRMISH_KITE_DISTANCE))
+	missile_bearing_share = float(d.get("missile_bearing_share", missile_bearing_share))
+	missile_closing_fraction = float(d.get("missile_closing_fraction", missile_closing_fraction))
 	order_response_delay = float(d["order_response_delay"])
 	atomic_response_delay = float(d["atomic_response_delay"])
 	# Defaulted rather than required: a snapshot written before this field existed still
