@@ -693,10 +693,11 @@ static func step(unit: Unit, delta: float) -> void:
 			var inbound: float = arrival_vel.dot(dir)
 			var max_inbound: float = dist / delta
 			# A slot that comes up on a man from behind as the block marches gives him none of its
-			# speed past what his own legs can add this tick: a man held up by the man before him
-			# is walked past by his slot, and sets off after it.
-			var landed: float = (new_vel - dir * inbound).length()
-			if inbound >= max_inbound and landed <= pre_tick_speed + accel_i * delta:
+			# speed past what his own legs can add this tick: a man held up by the man before him is
+			# walked past by his slot, and sets off after it, and a man knocked back against the
+			# march turns to it at his own acceleration.
+			if inbound >= max_inbound and carried_on(unit._sim_body_vel[i],
+					new_vel - dir * inbound, accel_i * delta):
 				step_vel -= dir * (inbound - max_inbound)
 				# The body arrives on slot this tick: use step_vel (clamped to dist/delta) to advance
 				# the body onto the slot this tick, and zero the arrival component along dir for the
@@ -850,6 +851,13 @@ static func standoff_min_sep(unit: Unit) -> float:
 	var rank_pitch: float = unit.rank_pitch_wu()
 	var min_pitch: float = minf(file_pitch, rank_pitch) if rank_pitch > 0.0 else file_pitch
 	return STANDOFF_MIN_SEP_FRAC * minf(unit.soldier_body_radius() * 2.0, min_pitch)
+
+
+## Whether a man who went at `vel` can go on at `landed` a tick later: no faster than he went by more
+## than the speed `gain` his legs can add in the tick, and if it takes him back the way he came, no
+## faster than they add from a stand.
+static func carried_on(vel: Vector2, landed: Vector2, gain: float) -> bool:
+	return landed.length() <= (vel.length() if vel.dot(landed) >= 0.0 else 0.0) + gain
 
 
 ## The extra acceleration (world units/s^2) each unengaged body may take this tick: the rate
