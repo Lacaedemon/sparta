@@ -37,21 +37,30 @@ func test_no_two_blocks_spawn_inside_each_other() -> void:
 	_battle.drill_mode = bool(spec.get("drill", false))
 	_battle.scenario = spec["scenario"]
 	add_child(_battle)
-	await get_tree().physics_frame
 	var units: Array[Unit] = _scenario_units()
 	assert_eq(units.size(), (spec["scenario"] as Array).size(), "every scenario unit deployed")
+	# Read each man's spawn slot before any physics tick runs: the first tick's push-back
+	# would already part bodies that spawned overlapping, and hide the overlap.
+	var slots: Array[PackedVector2Array] = []
+	for unit in units:
+		var unit_slots: PackedVector2Array = unit.soldier_world_slots(unit.soldiers)
+		assert_eq(unit_slots.size(), unit.soldiers, "%s has a slot for every man" % unit.unit_name)
+		slots.append(unit_slots)
+	var pairs_compared: int = 0
 	var worst_gap: float = INF
 	var worst_pair: String = ""
 	for i in range(units.size()):
 		for j in range(i + 1, units.size()):
 			var floor_dist: float = units[i].soldier_body_radius() + units[j].soldier_body_radius()
-			for a in units[i]._sim_soldier_pos:
-				for b in units[j]._sim_soldier_pos:
+			for a in slots[i]:
+				for b in slots[j]:
 					# Gap between the two bodies: centre distance less the two radii.
-					var gap: float = (a as Vector2).distance_to(b) - floor_dist
+					var gap: float = a.distance_to(b) - floor_dist
+					pairs_compared += 1
 					if gap < worst_gap:
 						worst_gap = gap
 						worst_pair = "%s / %s" % [units[i].unit_name, units[j].unit_name]
+	assert_gt(pairs_compared, 0, "men of different blocks were compared")
 	assert_true(worst_gap >= 0.0,
 			"no two men of different blocks start inside each other (closest bodies: %s, gap %.2f wu)"
 			% [worst_pair, worst_gap])
