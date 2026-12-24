@@ -1,0 +1,115 @@
+{
+  "_comment": "Men do not strike through rock (GrownRock.bare_rock). Eighteen Spearmen (blue) and eighteen Infantry (red) stand in one rank each on either side of a wall of rock 14 wu (0.7 m) thick, 42 wu apart: inside a spear's reach, with no way round but 400 wu of rock. Neither has an order, and team 1's AI is off (all_teams_control), so the only thing that could move or hurt them is a fight. Now no man counts as in reach of a foe with rock between them, so both ranks stand as they were laid. On main (51f3287c) both units go to FIGHTING by tick 8, and the Infantry lose 12 of their 18 men through the rock by tick 360. The tick-60 and tick-360 checks pin that neither unit is in contact and that neither has lost a man; the tick-8 positions pin that neither rank has stepped up to fight, as both do on main. Static camera. Deterministic (scenario + seed).",
+  "seed": "720431",
+  "all_teams_control": true,
+  "map": {
+    "field": [
+      1000,
+      800
+    ],
+    "terrain": [
+      {
+        "rect": [
+          300,
+          394,
+          400,
+          14
+        ],
+        "type": "hill",
+        "kind": "block"
+      }
+    ]
+  },
+  "scenario": [
+    {
+      "team": 0,
+      "type": "Spearmen",
+      "x": 500,
+      "y": 380,
+      "count": 18,
+      "frontage": 18,
+      "facing": [
+        0,
+        1
+      ]
+    },
+    {
+      "team": 1,
+      "type": "Infantry",
+      "x": 500,
+      "y": 422,
+      "count": 18,
+      "frontage": 18,
+      "facing": [
+        0,
+        -1
+      ]
+    }
+  ],
+  "camera": [
+    {
+      "tick": 0,
+      "x": 500.0,
+      "y": 401.0,
+      "zoom": 2.0
+    }
+  ],
+  "steps": [],
+  "state": [
+    8,
+    60,
+    120,
+    180,
+    240,
+    360,
+    480
+  ],
+  "expect": [
+    {
+      "tick": 8,
+      "uid": 0,
+      "field": "position",
+      "value": [
+        500,
+        380
+      ]
+    },
+    {
+      "tick": 8,
+      "uid": 1,
+      "field": "position",
+      "value": [
+        500,
+        422
+      ]
+    },
+    {
+      "tick": 60,
+      "uid": 0,
+      "field": "in_enemy_contact",
+      "value": false
+    },
+    {
+      "tick": 60,
+      "uid": 1,
+      "field": "in_enemy_contact",
+      "value": false
+    },
+    {
+      "tick": 360,
+      "uid": 0,
+      "field": "soldiers",
+      "value": 18
+    },
+    {
+      "tick": 360,
+      "uid": 1,
+      "field": "soldiers",
+      "value": 18
+    }
+  ],
+  "frames": [
+    60,
+    360
+  ]
+}

@@ -9,6 +9,8 @@ class_name SoldierMelee
 ## and a soldier whose health reaches 0 dies and is removed, re-packing the formation.
 ## Flanking (facing), the spear-vs-sword reach standoff, the charge, and compounding
 ## wounds all emerge here, not from modifiers.
+## Impassable rock in the line between two men stops a blow (GrownRock.bare_rock), so a man passes
+## over a foe behind it for the nearest he can reach.
 ## An enemy soldier that has got inside the attacker's block behind those front ranks is out
 ## of their reach, so after them every other man of the block within reach of such an enemy
 ## strikes him (the interior pass, SoldierInteriorStrike); with no enemy inside it does nothing.
@@ -93,6 +95,7 @@ static func resolve_men(attacker: Unit, attackers: PackedInt32Array, defenders: 
 
 	var my_prof: Dictionary = attacker.combat_profile()
 	var reach: float = attacker.soldier_reach()
+	var rock: Array[Rect2] = GrownRock.bare_rock()
 	# formation_attack_factor has no per-soldier override (it's SQUARE/SCHILTRON's own
 	# offence penalty, and neither formation ever marks a soldier broken -- see
 	# breaks_under_encirclement), so it's hoisted out here, attacker-side only;
@@ -146,7 +149,8 @@ static func resolve_men(attacker: Unit, attackers: PackedInt32Array, defenders: 
 				# OPTIMIZATION: Use distance_squared_to instead of distance_to to avoid expensive sqrt
 				var d_sq: float = apos.distance_squared_to(d._sim_soldier_pos[di])
 				if d_sq <= best_d_sq and (way == Vector2.ZERO \
-						or (d._sim_soldier_pos[di] - apos).dot(way) >= cos_half * sqrt(d_sq)):
+						or (d._sim_soldier_pos[di] - apos).dot(way) >= cos_half * sqrt(d_sq)) \
+						and not GrownRock.rock_between(apos, d._sim_soldier_pos[di], rock):
 					best_d_sq = d_sq
 					target = di
 					target_def = dj
@@ -165,7 +169,7 @@ static func resolve_men(attacker: Unit, attackers: PackedInt32Array, defenders: 
 	# (SoldierInteriorStrike). It runs after the striking ranks, so their draws keep their
 	# order, and draws nothing when no enemy is inside.
 	if _strike_interior(attacker, attackers, live_defenders, def_indices, def_prof, def_mods,
-			my_prof, reach, atk_formation_scale, already, struck_out):
+			my_prof, reach, rock, atk_formation_scale, already, struck_out):
 		struck = true
 
 	# reap() no-ops immediately when a given unit had zero deaths this cadence, so it's safe
@@ -185,7 +189,7 @@ static func resolve_men(attacker: Unit, attackers: PackedInt32Array, defenders: 
 ## is added to `struck_out`. Returns whether any man struck.
 static func _strike_interior(attacker: Unit, front: PackedInt32Array, live_defenders: Array[Unit],
 		def_indices: Array[PackedInt32Array], def_prof: Array[Dictionary], def_mods: Array[Vector2],
-		my_prof: Dictionary, reach: float, atk_formation_scale: float,
+		my_prof: Dictionary, reach: float, rock: Array[Rect2], atk_formation_scale: float,
 		already: PackedInt32Array, struck_out: PackedInt32Array) -> bool:
 	var inside: Array[PackedInt32Array] = SoldierInteriorStrike.inside_candidates(
 			attacker, front, live_defenders, def_indices)
@@ -210,7 +214,8 @@ static func _strike_interior(attacker: Unit, front: PackedInt32Array, live_defen
 				if d._sim_soldier_hp[di] <= 0.0:
 					continue
 				var d_sq: float = apos.distance_squared_to(d._sim_soldier_pos[di])
-				if d_sq <= best_d_sq:
+				if d_sq <= best_d_sq \
+						and not GrownRock.rock_between(apos, d._sim_soldier_pos[di], rock):
 					best_d_sq = d_sq
 					target = di
 					target_def = dj
