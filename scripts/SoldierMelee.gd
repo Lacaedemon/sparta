@@ -438,16 +438,6 @@ static func reap(unit: Unit, killer: Unit, morale_flank: float = 1.0) -> void:
 	var dead_positions := PackedVector2Array()
 	var dead_indices := PackedInt32Array()
 	var count_before: int = unit._sim_soldier_pos.size()
-	# A routed man, a rider running a man down and a rallied man pulling up each face the
-	# way he moves, and the step writes those facings man by man rather than laying them
-	# out from the formation. So his facing closes up with him whenever those arrays do.
-	# SoldierBodies.step sizes the facings to the men before it steps them, and a reinforcement
-	# appends both arrays alike, so the two lengths agree here. A unit with no men left has
-	# nothing to close up, though its empty arrays match its count of none.
-	var own_facings: bool = count_before > 0 and not (unit._sim_flight_dir.is_empty() \
-			and unit._sim_chase_dir.is_empty() and unit._sim_pulling_up.is_empty())
-	assert(not own_facings or unit._sim_soldier_facing.size() == count_before,
-			"a unit whose men hold their own facings has a facing for each man")
 	# An array shorter than the men holds nothing yet for those a reinforcement has just added at the
 	# end, so each is closed up over a dead man wherever it does hold something for him.
 	for i in range(unit._sim_soldier_hp.size() - 1, -1, -1):
@@ -508,8 +498,10 @@ static func reap(unit: Unit, killer: Unit, morale_flank: float = 1.0) -> void:
 				unit._explicatio_word_passed.remove_at(i)   # and whether he had passed the word back
 			if i < unit._duplicatio_returning.size():
 				unit._duplicatio_returning.remove_at(i)   # and whether he went up an interval
-			if (unit._per_soldier_facing or own_facings) and i < unit._sim_soldier_facing.size():
-				unit._sim_soldier_facing.remove_at(i)   # his own facing, when he or a drill holds it
+			if i < unit._sim_soldier_facing.size():
+				unit._sim_soldier_facing.remove_at(i)   # and the way he faces
+			if i < unit._sim_pressed.size():
+				unit._sim_pressed.remove_at(i)   # and the press he felt from the man he dresses on
 			if i < unit._sim_soldier_file.size():
 				var fallen_file: int = unit._sim_soldier_file[i]
 				var fallen_rank: int = unit._sim_soldier_rank[i] \
