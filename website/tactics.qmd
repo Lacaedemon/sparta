@@ -2729,8 +2729,9 @@ so a longer-ranged skirmisher backs off further before it is caught.
 
 Two player-controlled archer regiments stand on one line, the left one 14.5 m from an enemy
 regiment and the right one 17 m.
-The left one carries the pilum profile (15 m reach) and opens fire on its own; the
-right one carries the bow (8 m reach) and holds, since none of its men has a foe in reach.
+The left one carries the pilum profile (15 m reach) and opens fire on its own.
+Its men carry two pila each, and with both thrown they go in hand to hand.
+The right one carries the bow (8 m reach) and holds, since none of its men has a foe in reach.
 :::
 
 ::: {#fig-trajectory-lob .demo}
