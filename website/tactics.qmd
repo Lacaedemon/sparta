@@ -77,11 +77,27 @@ rides at the nearest routed man he can see and strikes the runners he reaches,
 while he sees one;
 a rider who sees none keeps his place in the ranks and the unit's own order.
 Sent after one broken unit, he goes for its men alone,
-past any runner of another unit who is nearer.
+past any runner of another unit who is nearer (@fig-keep-to-the-quarry).
 At Cannae the Numidian horse cut most of the fleeing Roman cavalry down (Polybius 3.116).
 Whether horse rode a broken enemy down without an order the sources reached do not say,
 so the game builds both readings, the sim's inference either way:
 only under an order (the default), or whenever its riders see routed men, off Hold.
+
+::: {#fig-keep-to-the-quarry .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/keep_to_the_quarry.jpg">
+  <source src="media/keep_to_the_quarry.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Horsemen sent after the broken spearmen on the left, while broken archers run closer by.
+Every rider goes for the spearmen and leaves the archers alone.
+The archers, with nobody after them, rally.
+:::
 
 ::: {#fig-router-runs-from-foes .demo}
 
