@@ -136,7 +136,8 @@ media.
   image keeps rendering after the branch is deleted on merge.
 - See `demos/README.md` for how to produce the PNG (pull a frame from the demo
   recording, or screenshot a scene) and the full image contract.
-- This is separate from the `demos/demo.json` video manifest: images go in the PR
+
+- This is separate from the `demos/demo.<slug>.json` video manifest: images go in the PR
   **body** (you post them by hand), while CI inserts the gameplay clip into the same
   body, in its own marked section (not a comment). For a static UI a recorded battle
   can't film, `skip` the clip (above) and rely on the
@@ -204,8 +205,8 @@ architecture, and CI changes are exempt.
 
   **`demos/demo.<slug>.json` manifest:** naming each manifest with your PR or
   issue number avoids merge conflicts when multiple PRs in flight add demo manifests.
-  If the legacy shared `demos/demo.json` is encountered in a merge conflict, keep
-  YOUR version (it describes the change being merged).
+  A PR that brings no manifest fails the "Demo video" check.
+  The legacy shared `demos/demo.json` is gone: if a merge conflict brings it back, delete it.
 
 **Figures and tables get labels + captions, via div syntax.** Every figure and
 table on the site -- images, markdown tables, and the raw-HTML `<video>` embeds --

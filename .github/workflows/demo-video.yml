@@ -15,15 +15,13 @@
 # most reviewers don't need at a glance, so it stays a PR COMMENT (its own sticky
 # marker) rather than growing the description further; the description links to it.
 #
-# What it records: if the PR commits a demo manifest (demos/demo.<slug>.json, or the
-# legacy shared demos/demo.json) it records the replay that names (chosen by the
-# author to show the PR's change); otherwise it falls back to the default
-# demos/showcase.json battle, posted with an honest "generic build demo" caption.
-# Either way a demo appears — unless the manifest sets "skip": true (a change a
-# recorded battle can't show, e.g. a paused-overlay interaction): then no clip is
-# recorded and a short note explaining the absence is upserted into the same
-# description section instead of an unrelated generic GIF. See demos/README.md for
-# the author contract.
+# What it records: the PR commits a demo manifest (demos/demo.<slug>.json), and the
+# clip that names is recorded (chosen by the author to show the PR's change). A PR
+# that brings none fails this check with a message saying what to add: a stand-in clip
+# or note would describe some other change. If the manifest sets "skip": true (a change
+# a recorded battle can't show, e.g. a paused-overlay interaction), no clip is recorded
+# and a short note explaining the absence is upserted into the same description
+# section. See demos/README.md for the author contract.
 #
 # Why a separate workflow (not claude.yml): claude.yml only *calls* an external
 # reusable workflow (Morrison-Lab/gha), so recording steps can't be added there.
@@ -91,104 +89,61 @@ jobs:
 
       - name: Resolve demo source
         id: demo
-        # Pick what to record, preferring the most specific manifest available:
-        #   1. A per-PR manifest (demos/demo.<slug>.json) ADDED OR MODIFIED in this
-        #      PR's diff -- a uniquely-named file, so two PRs in flight never
-        #      conflict on it. Modified counts because a follow-up slice of a
-        #      multi-PR issue re-points the manifest its own earlier slice added;
-        #      added-only made that slice's demo invisible and fell through to the
-        #      stale legacy pointer instead.
-        #   2. The legacy shared demos/demo.json, if present (still supported).
-        #   3. The default showcase battle (generic, honestly labelled).
-        # Records as long as some replay file resolves; only skips if even the
-        # fallback is missing.
+        # tools/ci/find-demo-manifest.sh finds the manifest this PR itself adds or
+        # modifies, and fails the check with a message when it brings none.
         env:
-          # From the event payload, but only as an input to `git merge-base` below --
-          # never diffed against directly. Via env (not ${{ }} interpolation in the
+          # From the event payload, but only compared through the live merge
+          # base (base...head). Via env (not ${{ }} interpolation in the
           # script body) for consistency with the author-controlled values elsewhere
           # in this workflow.
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           BASE_REF: ${{ github.base_ref }}
         run: |
           set -euo pipefail
-          M=""
-          # "Added in this PR" has to mean "added relative to where this PR's branch
-          # actually forked from the base branch," not the base SHA captured in the
-          # event payload at PR-creation time. That payload snapshot never advances as
-          # the base branch moves, so every manifest merged to the base after this PR
-          # opened would misreport as "added in this PR". Recompute the merge base live
-          # against the base branch's current tip, and diff to the PR's own head commit
-          # (not the merge-ref HEAD actions/checkout lands on) so a commit that landed
-          # on the base branch after this merge-base can't leak in either.
+          # Compared with the base branch's current tip, not the base SHA captured in the
+          # event payload: that snapshot never advances, so every manifest merged to the
+          # base after this PR opened would misreport as this PR's own. The head is the
+          # PR's own commit, not the merge ref actions/checkout lands on.
           git fetch -q origin "$BASE_REF" || true
-          MERGE_BASE=$(git merge-base "origin/$BASE_REF" "$HEAD_SHA" 2>/dev/null || echo "$HEAD_SHA")
-          # Manifests this PR ADDS come before ones it only MODIFIES: a PR that also
-          # corrects an older, already-merged manifest (say, a caption its change made
-          # stale) must still record its own new demo, not the older one.
-          ADDED=$(git diff --name-only --diff-filter=A \
-              "$MERGE_BASE"..."$HEAD_SHA" -- 'demos/demo.*.json' \
-              2>/dev/null | sort || true)
-          MODIFIED=$(git diff --name-only --diff-filter=M \
-              "$MERGE_BASE"..."$HEAD_SHA" -- 'demos/demo.*.json' \
-              2>/dev/null | sort || true)
-          TOUCHED=$(printf '%s\n%s\n' "$ADDED" "$MODIFIED" | sed '/^$/d')
-          if [ -n "$TOUCHED" ]; then
-            M=$(echo "$TOUCHED" | head -n1)
-            if [ "$(echo "$TOUCHED" | wc -l)" -gt 1 ]; then
-              echo "::warning::Multiple demos/demo.*.json manifests touched in this PR; using $M (added before modified, then alphabetical)."
-            fi
-            echo "Using per-PR demo manifest: $M"
-          elif [ -f demos/demo.json ]; then
-            M=demos/demo.json
-            echo "Using demos/demo.json (legacy shared pointer)"
+          M=$(tools/ci/find-demo-manifest.sh "origin/$BASE_REF" "$HEAD_SHA")
+          echo "Using demo manifest: $M"
+          # A change the recorded-battle pipeline can't capture (a paused-overlay
+          # interaction, an editor-only tool, a non-visual refactor) can set
+          # "skip": true. CI then posts a short note explaining the absence.
+          if [ "$(jq -r '.skip // false' "$M")" = "true" ]; then
+            REASON=$(jq -r '.reason // .caption // "This change cannot be shown by a recorded battle clip."' "$M")
+            echo "$M sets skip=true — posting a note instead of a clip."
+            DELIM="reason_eof_$(openssl rand -hex 8)"
+            {
+              echo "record=false"
+              echo "skip=true"
+              echo "manifest=$M"
+              echo "reason<<$DELIM"
+              printf '%s\n' "$REASON"
+              echo "$DELIM"
+            } >> "$GITHUB_OUTPUT"
+            exit 0
           fi
-          if [ -n "$M" ]; then
-            # A change the recorded-battle pipeline can't capture (a paused-overlay
-            # interaction, an editor-only tool, a non-visual refactor) can set
-            # "skip": true to suppress an unrelated generic clip. CI then posts a
-            # short note explaining the absence instead of a misleading GIF (#75).
-            if [ "$(jq -r '.skip // false' "$M")" = "true" ]; then
-              REASON=$(jq -r '.reason // .caption // "This change cannot be shown by a recorded battle clip."' "$M")
-              echo "$M sets skip=true — posting a note instead of a clip."
-              DELIM="reason_eof_$(openssl rand -hex 8)"
-              {
-                echo "record=false"
-                echo "skip=true"
-                echo "manifest=$M"
-                echo "reason<<$DELIM"
-                printf '%s\n' "$REASON"
-                echo "$DELIM"
-              } >> "$GITHUB_OUTPUT"
-              exit 0
-            fi
-            CAPTION=$(jq -r '.caption // "Gameplay demo for this PR."' "$M")
-            FIXED_FPS=$(jq -r '.fixed_fps // 30' "$M")
-            MAX_FRAMES=$(jq -r '.max_frames // 300' "$M")
-            GIF_FPS=$(jq -r '.fps // 12' "$M")
-            WIDTH=$(jq -r '.width // 640' "$M")
-            # A demo is either a scripted-input recording ("input": a tools/demo input
-            # script driven live through the real controls) or a saved-replay playback
-            # ("replay"). Input wins when present; each picks its own recorder scene + env.
-            # res:// prefixes are stripped (the runner re-adds them).
-            INPUT=$(jq -r '.input // empty' "$M")
-            if [ -n "$INPUT" ]; then
-              SOURCE="${INPUT#res://}"; SCENE=DemoInputRecorder.tscn; ENVVAR=SPARTA_DEMO_INPUT
-              echo "Using $M (scripted input: $SOURCE)"
-            else
-              REPLAY=$(jq -r '.replay // "demos/showcase.json"' "$M")
-              SOURCE="${REPLAY#res://}"; SCENE=DemoRunner.tscn; ENVVAR=SPARTA_DEMO_REPLAY
-              echo "Using $M (replay: $SOURCE)"
-            fi
+          CAPTION=$(jq -r '.caption // "Gameplay demo for this PR."' "$M")
+          FIXED_FPS=$(jq -r '.fixed_fps // 30' "$M")
+          MAX_FRAMES=$(jq -r '.max_frames // 300' "$M")
+          GIF_FPS=$(jq -r '.fps // 12' "$M")
+          WIDTH=$(jq -r '.width // 640' "$M")
+          # A demo is either a scripted-input recording ("input": a tools/demo input
+          # script driven live through the real controls) or a saved-replay playback
+          # ("replay"). Input wins when present; each picks its own recorder scene + env.
+          # res:// prefixes are stripped (the runner re-adds them).
+          INPUT=$(jq -r '.input // empty' "$M")
+          if [ -n "$INPUT" ]; then
+            SOURCE="${INPUT#res://}"; SCENE=DemoInputRecorder.tscn; ENVVAR=SPARTA_DEMO_INPUT
+            echo "Using $M (scripted input: $SOURCE)"
           else
-            echo "No demo manifest (demos/demo.<slug>.json or demos/demo.json) — recording the default showcase battle. Add one to tailor the demo (see demos/README.md)."
-            SOURCE=demos/showcase.json; SCENE=DemoRunner.tscn; ENVVAR=SPARTA_DEMO_REPLAY
-            # The backticks are literal Markdown, not a command substitution.
-            # shellcheck disable=SC2016
-            CAPTION='⚙️ Generic build demo — no PR-specific demo was provided. To show what this PR changes, commit a `demos/demo.<slug>.json` pointing at a replay that exercises it (see `demos/README.md`).'
-            FIXED_FPS=30; MAX_FRAMES=300; GIF_FPS=12; WIDTH=640
+            REPLAY=$(jq -r '.replay' "$M")
+            SOURCE="${REPLAY#res://}"; SCENE=DemoRunner.tscn; ENVVAR=SPARTA_DEMO_REPLAY
+            echo "Using $M (replay: $SOURCE)"
           fi
           # The machine-readable state transcript is dumped by DemoInputRecorder, which
-          # only runs for a scripted-input demo. A replay/showcase demo uses DemoRunner,
+          # only runs for a scripted-input demo. A replay demo uses DemoRunner,
           # which has no state-dump path, so a transcript can't be produced for those.
           # Resolve the ticks to dump from the input script's own state:/frames: list
           # (the ticks the demo already cares about), falling back to a sensible default
@@ -236,9 +191,8 @@ jobs:
             echo "No state transcript: $SCENE has no state-dump path (only scripted-input demos do)."
           fi
           if [ ! -f "$SOURCE" ]; then
-            echo "Demo source '$SOURCE' not found; skipping demo."
-            echo "record=false" >> "$GITHUB_OUTPUT"
-            exit 0
+            echo "::error file=$M::$M names '$SOURCE', which does not exist."
+            exit 1
           fi
           # caption is free text (may contain spaces/markdown) -> multiline output.
           # Random delimiter so no author-provided caption can collide with it and
@@ -345,7 +299,7 @@ jobs:
         # Best-effort, exactly like the MP4 encode: a dump failure must never block the
         # GIF (the primary demo) or fail the job. Everything is wrapped in an if/else that
         # warns and continues, and `state_ok` gates the publish step. Only runs for a
-        # scripted-input demo (the only path with a state-dump); a replay/showcase demo
+        # scripted-input demo (the only path with a state-dump); a replay demo
         # sets dump_state=false in the resolve step and skips this entirely.
         id: transcript
         if: steps.demo.outputs.record == 'true' && steps.demo.outputs.dump_state == 'true'
@@ -449,7 +403,7 @@ jobs:
           CAPTION: ${{ steps.demo.outputs.caption }}
           SOURCE: ${{ steps.demo.outputs.source }}
           # Whether the state transcript dumped cleanly (best-effort; may be unset when
-          # the dump step was skipped for a replay/showcase demo).
+          # the dump step was skipped for a replay demo).
           STATE_OK: ${{ steps.transcript.outputs.state_ok }}
         run: |
           set -euo pipefail
@@ -594,8 +548,7 @@ jobs:
 
       - name: Post 'no clip applies' note
         # The author marked this change as not demonstrable by a recorded battle
-        # ("skip": true in the resolved manifest — a per-PR demos/demo.<slug>.json or
-        # the legacy demos/demo.json). Rather than post an unrelated generic clip —
+        # ("skip": true in its demos/demo.<slug>.json). Rather than post an unrelated generic clip —
         # the #75 anti-pattern — upsert the same demo section slot (in the PR
         # DESCRIPTION, same as the clip path above) with a short note explaining why
         # there's no GIF, so reviewers get an honest, relevant signal without needing

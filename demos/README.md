@@ -26,9 +26,9 @@ rather than relying on generic showcases or copying stale scenarios without tail
 Add a manifest on your PR branch, named **`demos/demo.<slug>.json`** -- `<slug>`
 is your issue or PR number (e.g. `demos/demo.371.json`). Each PR's manifest gets
 its own unique filename, so two PRs in flight never conflict editing the same
-file (the older shared `demos/demo.json` pointer still works as a fallback, but
-a uniquely-named manifest is preferred for exactly this reason -- see
-[Resolution order](#resolution-order)):
+file.
+A PR that brings no manifest fails the "Demo video" check
+(see [Which manifest CI picks](#which-manifest-ci-picks)):
 
 ```json
 {
@@ -54,25 +54,31 @@ a uniquely-named manifest is preferred for exactly this reason -- see
 | `reason` | no | Used only with `skip` -- the explanation shown in the note (falls back to `caption`). |
 
 `demo.example.json` is a copy-paste starting point -- copy it to
-`demos/demo.<slug>.json` rather than `demos/demo.json`. Any **other** keys are
+`demos/demo.<slug>.json`.
+Any **other** keys are
 ignored by the workflow (its `jq` only reads the fields above), so a leading
 `"_comment"` note -- as used in `demo.example.json` itself -- is safe to include.
 
-### Resolution order
+### Which manifest CI picks
 
-CI's "Resolve demo source" step picks the most specific manifest available:
+CI's "Resolve demo source" step
+([`tools/ci/find-demo-manifest.sh`](../tools/ci/find-demo-manifest.sh))
+uses the `demos/demo.<slug>.json` that your PR adds or modifies,
+compared with the base branch.
+There is nothing to fall back on:
+an older manifest or a generic battle would describe some other change under your PR's name.
+The check fails when:
 
-1. A **per-PR manifest** (`demos/demo.*.json`, e.g. `demos/demo.371.json`) that
-   was **added** in your PR's diff against the base branch. Preferred -- see above.
-2. The legacy shared `demos/demo.json`, if present. Still works, but every PR
-   that uses it is editing the same file, so two such PRs in flight will conflict
-   on merge (`demos/demo.json` is a perennial source of merge conflicts for
-   exactly this reason -- prefer the per-PR filename to avoid it).
-3. The default `showcase.json` battle (generic, honestly labelled).
+- the PR adds or modifies no manifest,
 
-If your PR touches more than one `demos/demo.*.json` file, CI warns and picks a
-manifest the PR added before one it only modified, then the first
-alphabetically -- stick to one new manifest per PR.
+- the manifest names neither `input` nor `replay` at its top level
+  and is not a `"skip": true` with a `reason`, or
+
+- the clip it names does not exist.
+
+If your PR touches more than one manifest, CI warns.
+It picks one the PR added before one it only modified,
+then the first alphabetically, so stick to one new manifest per PR.
 
 ## Scripted-input demos
 
@@ -1118,8 +1124,9 @@ verifying behaviour.
 
 It's **best-effort**, like the MP4 encode: a dump failure never blocks the GIF or fails the job --
 the demo just posts without a transcript. It applies only to scripted-input demos; a **replay**
-or the generic **showcase** fallback records via `DemoRunner`, which has no state-dump path, so
-those post the clip alone. A `"skip": true` manifest posts neither clip nor transcript.
+records via `DemoRunner`, which has no state-dump path, so
+it posts the clip alone.
+A `"skip": true` manifest posts neither clip nor transcript.
 
 The summary block is built by [`../tools/ci/state-transcript-summary.sh`](../tools/ci/state-transcript-summary.sh),
 which merges the per-tick `state_<tick>.json` files into one JSON and renders the markdown table.
@@ -1297,12 +1304,11 @@ since there are no player-input ticks to fall out of sync between the two runs.
   `project.godot` (a "user-visible change"). Docs/CI/test-only PRs don't trigger it.
   Fork PRs are excluded because CI needs write access to push the clip to the
   `demo-media` branch.
-- **A demo is always posted on those PRs.** With a manifest (`demos/demo.<slug>.json`
-  or the legacy `demos/demo.json`), it records the replay you named (tailored to
-  your change). Without one, it falls back to the default `demos/showcase.json`
-  battle, posted with an honest "generic build demo" caption that nudges you to
-  add a manifest. So the manifest is how you make the demo *demonstrate your
-  change* -- skipping it gives a generic clip, not nothing.
+
+- **A manifest is required on those PRs.**
+  CI records the clip your `demos/demo.<slug>.json` names.
+  Without a manifest the check fails with a message saying what to add.
+
 - **Unless you opt out.** A manifest with `"skip": true` posts a short note
   instead of a clip -- see below.
 
@@ -1327,7 +1333,7 @@ To say so, commit a `demos/demo.<slug>.json` that opts out:
 CI records nothing and upserts the demo section of the PR **description** with an
 honest note (`🚫 No gameplay clip for this PR -- <reason>`) rather than a misleading
 GIF. Only use this when the change really can't be filmed -- for anything visible in
-a normal battle, a tailored replay (or `showcase.json`) is far better.
+a normal battle, a tailored clip is far better.
 
 ## Still images for static features
 
@@ -1373,7 +1379,7 @@ Use the **commit SHA** (immutable) so the image keeps rendering after the branch
 deleted on merge -- a branch-name URL works while the PR is open but breaks once the
 branch is gone. The PNG is committed in-repo, so it's permanent in `main` after merge.
 
-This is independent of the `demos/demo.json` manifest: the manifest drives the CI
+This is independent of the `demos/demo.<slug>.json` manifest: the manifest drives the CI
 gameplay **clip**, which CI itself inserts into the PR **description** (see
 [Where the GIF lives](#where-the-gif-lives)), while these images live in the same
 **description** but you add them yourself, by hand, outside CI's marked section. For
