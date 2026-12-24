@@ -5,7 +5,7 @@
   "map": {"field": [1500, 1100], "terrain": []},
   "camera": [
     {"tick": 0, "x": 760, "y": 520, "zoom": 1.1},
-    {"tick": 200, "x": 760, "y": 660, "zoom": 1.5}
+    {"tick": 200, "x": 760, "y": 640, "zoom": 1.2}
   ],
   "scenario": [
     {"team": 0, "type": "Cavalry", "x": 760, "y": 330, "count": 32, "facing": [0, 1], "frontage": 8},
@@ -14,6 +14,15 @@
   "steps": [
     {"tick": 10, "click": [760, 330]},
     {"tick": 24, "rmb_click": [760, 720]},
-    {"tick": 40, "key": "Escape"}
+    {"tick": 40, "click": [1300, 200]}
+  ],
+  "state": [60, 180, 240, 300, 360, 420, 480, 540, 600, 660, 720, 780, 840, 880],
+  "expect": [
+    {"tick": 24, "uid": 0, "field": "position", "value": [760, 330], "tol": 5},
+    {"tick": 300, "uid": 0, "field": "state", "value": "FIGHTING"},
+    {"tick": 300, "uid": 1, "field": "state", "value": "FIGHTING"},
+    {"tick": 600, "uid": 0, "field": "soldiers", "value": 32, "tol": 2},
+    {"tick": 880, "uid": 0, "field": "soldiers", "value": 32, "tol": 2},
+    {"tick": 880, "uid": 1, "field": "soldiers", "value": 20, "tol": 12}
   ]
 }
