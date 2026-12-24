@@ -122,8 +122,8 @@ func test_a_man_changes_only_with_a_comrade_he_is_up_against() -> void:
 	# Up against each other, each felt the other on the last tick.
 	u._sim_felt[a] = PackedInt32Array([b])
 	u._sim_felt[b] = PackedInt32Array([a])
-	for goes_with_place in [u._sim_soldier_role, u._sim_soldier_fell_back]:
-		goes_with_place.resize(u.soldiers)
+	u._sim_soldier_role.resize(u.soldiers)
+	u._sim_soldier_fell_back.resize(u.soldiers)
 	u._sim_soldier_role[a] = 1
 	u._sim_soldier_fell_back[b] = 1
 	NeighboursTrade.step(u, TICK)
