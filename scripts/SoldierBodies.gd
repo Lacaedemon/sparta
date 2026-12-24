@@ -1280,17 +1280,17 @@ static func _separate_same_unit(unit: Unit, n: int, target_slots: PackedVector2A
 	if not any_unsettled:
 		return PackedVector2Array()
 
-	# The push is capped by the block's state the same way inside a REFORM hold as outside one:
-	# a jog while the block stands (IDLE), the superphysical march cap while it moves.
-	# STANDOFF_MAX_SPEED is lower than either for most unit types, so it is usually the cap
-	# that binds.
-	var speed_cap: float = unit.jog_speed if unit.state == Unit.State.IDLE \
-			else unit.move_speed * unit.superphysical_speed_frac
-	var max_sep_speed: float = minf(STANDOFF_MAX_SPEED, speed_cap)
+	# Each man's part is bounded by his own paces, whatever his unit is doing: he steps aside no
+	# faster than his jog (nor than STANDOFF_MAX_SPEED, the lower for every type but the
+	# Spearmen), and his closing on another man is stopped up to his own top pace.
+	# Two men of a standing block who walk back to their places meet as two of a marching one do.
+	var max_sep_speed: float = minf(STANDOFF_MAX_SPEED, unit.jog_speed)
+	var stop_cap: float = unit.move_speed * unit.superphysical_speed_frac
 	# A pair still closing inside the contact band has its closing stopped as well (see
 	# STANDOFF_CONTACT_SEP_FRAC) when one of the two is walking back to his place: farther off it
 	# than the distance that marks a block out of good order above, and not in the press of a
-	# fight (SoldierPress): a man held there by the fight is not walking back. Its stopping reaches the speed the block's men may move at.
+	# fight (SoldierPress): a man held there by the fight is not walking back.
+	# Its stopping reaches a man's own top pace.
 	# TODO(#1954): a man is off his place by where his slot on the grid lies, as the hold's own
 	# trigger above reads it; a unit that falls in on its own men retires the slot reading.
 	# Each man is read only when a pair of his inside the band asks (SoldierOffPlace). With no
@@ -1301,7 +1301,7 @@ static func _separate_same_unit(unit: Unit, n: int, target_slots: PackedVector2A
 	if not SoldierPress.filed_now() and off_place.any_far_off():
 		SoldierPress.file_for(unit)
 	return _standoff_pairs(unit, n, is_engaged, is_settled, off_place, min_sep, max_sep_speed,
-			speed_cap)
+			stop_cap)
 
 
 ## Body contact for men who run free of any slot: a pursuing rider (SoldierPursuitStep) and a

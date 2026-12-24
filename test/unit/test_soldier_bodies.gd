@@ -923,6 +923,50 @@ func test_same_unit_standoff_cancels_closing_speed_outside_a_reform_hold_too() -
 		"outside a REFORM hold a closing pair takes half its closing speed each as well")
 
 
+## The standoff's push on each of two men `d` apart, both far off their places, running at each
+## other at `pace` each, in a block whose state is `state`.
+## His own jog is `jog`, or the default with 0.
+func _meet_running(d: float, pace: float, state: int, jog: float = 0.0) -> PackedVector2Array:
+	var u := _make_unit(42, 2)
+	if jog > 0.0:
+		u.jog_speed = jog
+	u.frontage_override = 1
+	u.position = Vector2(0.0, 50.0)
+	SoldierBodies.seed(u)
+	u.state = state
+	u._standoff_settle_until_tick = Engine.get_physics_frames() + 60
+	u._sim_soldier_pos[0] = Vector2.ZERO
+	u._sim_soldier_pos[1] = Vector2(d, 0.0)
+	u._sim_body_vel[0] = Vector2(pace, 0.0)
+	u._sim_body_vel[1] = Vector2(-pace, 0.0)
+	SoldierPress.reset()
+	return SoldierBodies._separate_same_unit(u, 2, u.soldier_world_slots(2),
+			PackedByteArray([0, 0]), 1.0 / 60.0)
+
+
+func test_two_men_meeting_at_a_run_are_stopped_whatever_their_block_is_doing() -> void:
+	var probe := _make_unit(42, 2)
+	probe.frontage_override = 1
+	var d: float = _standoff_min_sep(probe) * SoldierBodies.STANDOFF_CONTACT_SEP_FRAC * 0.5
+	var run: float = 0.9 * probe.move_speed
+	assert_gt(run, probe.jog_speed, "precondition: faster than a jog")
+	for state in [Unit.State.IDLE, Unit.State.MOVING, Unit.State.FIGHTING]:
+		var still: PackedVector2Array = _meet_running(d, 0.0, state)
+		var met: PackedVector2Array = _meet_running(d, run, state)
+		assert_almost_eq(met[0].x - still[0].x, -run, 0.01,
+				"state %d: the first man's run is stopped whole" % state)
+		assert_almost_eq(met[1].x - still[1].x, run, 0.01,
+				"state %d: and the second man's" % state)
+
+
+func test_two_crowded_men_step_apart_no_faster_than_their_jog_whatever_their_block_is_doing() -> void:
+	var slow: float = 0.5 * SoldierBodies.STANDOFF_MAX_SPEED
+	for state in [Unit.State.IDLE, Unit.State.MOVING, Unit.State.FIGHTING]:
+		var push: PackedVector2Array = _meet_running(0.01, 0.0, state, slow)
+		assert_between(push[1].length(), 0.99 * slow, slow + 0.001,
+				"state %d: on one spot, each steps aside at his jog" % state)
+
+
 ## How much more body 0 of a pair off its places is pushed back when body 1 closes at 10 wu/s
 ## (-5 with the band, 0 with the push alone), with one man of an enemy unit in `state` standing
 ## `gap` from body 0: running when `running`, and the block's target when `aimed_at`.
