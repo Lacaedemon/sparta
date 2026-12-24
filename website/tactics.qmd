@@ -3005,6 +3005,22 @@ so a spot or a foe straight behind a wide hill can be reached.
 Units of one side that round the same corner together keep to separate lanes,
 all of them on the open side of it.
 
+::: {#fig-march-behind-hill .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/march_behind_hill.jpg">
+  <source src="media/march_behind_hill.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+36 infantry are sent to a spot straight behind a hill.
+They march east along its near side, down past its end, and back west along the far side,
+and halt on the spot in their ranks.
+:::
+
 A move order (a click, an arrow-key side-step, or an AI order) whose formation
 footprint at the destination would overlap impassable terrain is pulled back along
 the move to the nearest spot where the whole formation fits, laid out in the facing
