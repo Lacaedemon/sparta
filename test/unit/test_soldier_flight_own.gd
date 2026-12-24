@@ -9,6 +9,12 @@ const EDGE: int = SoldierFlight.Refuge.EDGE
 const LINES: int = SoldierFlight.Refuge.LINES
 
 
+func before_each() -> void:
+	# Several tests can run in one frame, and the men's sight is prepared once a frame: without
+	# this a test would look over the last one's units, which are gone.
+	SoldierFlight._frame = -1
+
+
 func _unit(at: Vector2, count: int) -> Unit:
 	var u: Unit = Unit.new()
 	u.max_soldiers = count
