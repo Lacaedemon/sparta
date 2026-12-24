@@ -68,8 +68,10 @@ static func nearest_enemy(u: Unit, predicate: Callable = Callable()) -> Unit:
 ## closer rejected candidate must not be able to shadow a farther accepted one out of
 ## consideration).
 ##
-## A router past detection_range that u is already in frontal or side melee contact with is returned
-## when no router within it qualifies, as nearest_enemy_to's `contact_fallback` does.
+## A router past detection_range that u's men already stand in contact with is returned when no
+## router within it qualifies, as nearest_enemy_to's `contact_fallback` does. Whether they do is read
+## off the men (Unit.in_physical_contact): a runner in reach of one of u's men is at hand however far
+## apart the two regiments' centres lie, and one whose men have all got clear is not.
 static func nearest_routing_enemy(u: Unit, predicate: Callable = Callable()) -> Unit:
 	var best_router: Unit = null
 	var best_router_d_sq: float = u.detection_range * u.detection_range
@@ -95,7 +97,7 @@ static func nearest_routing_enemy(u: Unit, predicate: Callable = Callable()) -> 
 			best_router = other
 		# A router: its base range omits u's radius, so the extension counts all of u's reach.
 		elif best_router == null and d_sq < held_d_sq and d_sq >= range_sq \
-				and MeleeFrontLine.within_contact(u, other,
+				and u.in_physical_contact(other,
 					melee_contact_distance(u.attack_range, Unit.RADIUS, other), d_sq, 0.0):
 			held_d_sq = d_sq
 			held = other

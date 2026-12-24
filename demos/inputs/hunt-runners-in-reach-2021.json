@@ -1,0 +1,33 @@
+{
+  "_comment": "A deep column of spearmen (uid 0) is told to hunt runners (Ctrl+comma, Sweep routers). Its front men stand in reach of the tail of a broken column (uid 1), whose centre lies 265 wu off, past the 200 wu at which a unit looks for foes. A standing foe (uid 2) is nearer by its centre. The spearmen go after the runners their men are already at, not after the standing foe. Both sides are under the player's hand, so no enemy AI moves the standing foe. Static camera.",
+  "seed": "20210",
+  "map": {"field": [2000, 2200], "terrain": []},
+  "scenario": [
+    {"team": 0, "type": "Spearmen", "x": 1000, "y": 700, "count": 160, "frontage_override": 4, "facing": [0, 1]},
+    {"team": 1, "type": "Infantry", "x": 1000, "y": 965, "count": 40, "morale": 1, "starting_state": 3, "facing": [0, 1], "frontage_override": 4},
+    {"team": 1, "type": "Infantry", "x": 840, "y": 640, "count": 60, "facing": [1, 0]}
+  ],
+  "all_teams_control": true,
+  "camera": [
+    {"tick": 0, "x": 960.0, "y": 930.0, "zoom": 0.8}
+  ],
+  "steps": [
+    {"tick": 1, "click": [1000, 700]},
+    {"tick": 3, "key": "Comma", "ctrl": true}
+  ],
+  "state": [2, 5, 60, 120, 240, 320],
+  "expect": [
+    {"tick": 2, "uid": 0, "field": "position", "value": [1000, 700], "tol": 2.0},
+    {"tick": 2, "uid": 1, "field": "state", "value": "ROUTING"},
+    {"tick": 5, "uid": 0, "field": "order_mode", "value": "Sweep routers"},
+    {"tick": 120, "uid": 0, "field": "order_mode", "value": "Sweep routers"},
+    {"tick": 240, "uid": 0, "field": "order_mode", "value": "Sweep routers"},
+    {"tick": 320, "uid": 0, "field": "order_mode", "value": "Sweep routers"},
+    {"tick": 5, "uid": 0, "field": "target_enemy_uid", "value": 1},
+    {"tick": 120, "uid": 0, "field": "target_enemy_uid", "value": 1},
+    {"tick": 240, "uid": 0, "field": "target_enemy_uid", "value": 1},
+    {"tick": 320, "uid": 0, "field": "target_enemy_uid", "value": 1},
+    {"tick": 320, "uid": 0, "field": "position", "min": [980, 780], "max": [1020, null]},
+    {"tick": 320, "uid": 2, "field": "soldiers", "value": 60}
+  ]
+}
