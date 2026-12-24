@@ -823,6 +823,8 @@ optimal rather than standing in for it; a rigid turn or march leaves every resid
 and cannot register. It deliberately does **not** use the convergence-aware sustain rule,
 which would forgive precisely the defect it is built to catch. Sub-floor travel is dropped
 first, so ordinary press-jitter cannot accumulate into a verdict.
+Two men who go one behind the other in one line do not count, although round a bend the second
+man's route cuts across the first's: neither came to the other's side.
 
 What it cannot do is read intent. A counter-march, an about-face, and a form-up all move
 men across their own block on purpose, and geometry alone does not distinguish a drill
