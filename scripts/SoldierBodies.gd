@@ -273,28 +273,32 @@ static func step(unit: Unit, delta: float) -> void:
 	# and none pulls up while no man of it does, so the per-man asks below wait on these.
 	var pursuing: bool = SoldierPursuitStep.is_pursuing(unit)
 	var pulling: bool = not unit._sim_pulling_up.is_empty()
+	# A rider on his way home from a chase has his own pace and faces his way (SoldierRideHome).
+	var riders_back: bool = not unit._sim_riding_back.is_empty()
 	if not unit._per_soldier_facing and not routing:
 		var own: PackedVector2Array = unit._sim_soldier_facing
 		unit._sim_soldier_facing = unit.soldier_world_facings(n)
 		# Each keeps his own facing until his step turns it, so a man stopped dead keeps it.
-		if pursuing or pulling:
+		if pursuing or pulling or riders_back:
 			for i in range(mini(n, own.size())):
-				if SoldierPursuitStep.chasing(unit, i) or unit.pulling_up(i):
+				if SoldierPursuitStep.chasing(unit, i) or unit.pulling_up(i) \
+						or SoldierRideHome.riding_home(unit, i):
 					unit._sim_soldier_facing[i] = own[i]
 	# A felled body rises on its own: decay its prone timer toward 0 each tick. Stamina
 	# follows the regiment's pace during the same pass (Unit.stamina_flow_per_s: regen at
 	# rest, neutral at a walk, a drain at a jog or sprint -- one reading per regiment per
 	# tick, since every body shares its unit's pace); rising from prone costs KAPPA_P on
 	# the tick it happens. The body still arrives at its slot below (it's down, not removed).
-	# A man off the unit's pace -- a routed man, a rider riding a runner down, a rallied man still
-	# pulling up -- is billed at the pace he moved last tick (Unit.man_stamina_flow_per_s).
+	# A man off the unit's pace -- a routed man, a rider riding a runner down or home from it, a
+	# rallied man still pulling up -- is billed at the pace he moved last tick (Unit.man_stamina_flow_per_s).
 	var stamina_flow: float = unit.stamina_flow_per_s() * delta
 	for p in range(n):
 		var was_prone: bool = unit._sim_prone[p] > 0.0
 		unit._sim_prone[p] = maxf(0.0, unit._sim_prone[p] - delta)
 		var just_rose: bool = was_prone and unit._sim_prone[p] == 0.0
 		var own_pace: bool = routing or (pulling and unit.pulling_up(p)) \
-				or (pursuing and SoldierPursuitStep.chasing(unit, p))
+				or (pursuing and SoldierPursuitStep.chasing(unit, p)) \
+				or (riders_back and SoldierRideHome.riding_home(unit, p))
 		var flow: float = unit.man_stamina_flow_per_s(p) * delta if own_pace else stamina_flow
 		unit._sim_soldier_stamina[p] = clampf(
 			unit._sim_soldier_stamina[p] + flow
@@ -462,8 +466,6 @@ static func step(unit: Unit, delta: float) -> void:
 	# the two combined are still bounded, by the superphysical clamp applied to the fully
 	# integrated velocity below, not by this jog-pace arrival cap.
 	var max_arrive: float = unit.jog_speed
-	# A rider on his way back from a chase takes his own quicker pace (SoldierPursuitStep).
-	var riders_back: bool = not unit._sim_riding_back.is_empty()
 	# Hoisted out of the per-soldier loop below: mass is uniform across a unit's own
 	# soldiers (SoldierCombat.profile_for keys it only on unit-level type/training), so
 	# looking it up once per unit-step -- like body_accel and max_arrive above -- avoids
@@ -572,7 +574,7 @@ static func step(unit: Unit, delta: float) -> void:
 				keep_part += onto * s
 		var arrive_cap: float = unit.guide_speed() if keeps_i and not keeper else max_arrive
 		if riders_back:
-			arrive_cap = maxf(arrive_cap, SoldierPursuitStep.pace_to_place(unit, i))
+			arrive_cap = maxf(arrive_cap, SoldierRideHome.pace(unit, i))
 		# During an in-place turn the slot targets rotate with unit.facing, which would drag
 		# bodies to intermediate positions and back. Drop the arrival term so bodies aim only at
 		# the feed-forward (~zero for a turn in place); they decelerate to rest where they stand
@@ -589,8 +591,10 @@ static func step(unit: Unit, delta: float) -> void:
 		# any other man.
 		var follow_right: Vector2 = Vector2.ZERO
 		if not turning:
-			if keeps_i or (straight_in and leader == SoldierFollow.NOT_FOLLOWING):
-				to_slot = own_slot - unit._sim_soldier_pos[i]   # straight for his place
+			if keeps_i or ((straight_in or riders_back and SoldierRideHome.riding_home(unit, i))
+					and leader == SoldierFollow.NOT_FOLLOWING):
+				# Straight for his place; so rides a man home from the open field, too.
+				to_slot = own_slot - unit._sim_soldier_pos[i]
 			elif leader != SoldierFollow.NOT_FOLLOWING:
 				var man_facing: Vector2 = unit.follow_front(i)
 				to_slot = SoldierFollowSteer.steer_point(unit._sim_soldier_pos[i], man_facing, own_slot,
@@ -789,7 +793,7 @@ static func step(unit: Unit, delta: float) -> void:
 		if (unit._reform_holding() or unit.state == Unit.State.IDLE) and not keeps_i:
 			var facing: Vector2 = unit._sim_soldier_facing[i] if i < unit._sim_soldier_facing.size() \
 					else unit.facing
-			var pace: float = SoldierPursuitStep.pace_to_place(unit, i) if riders_back else unit.jog_speed
+			var pace: float = SoldierRideHome.pace(unit, i) if riders_back else unit.jog_speed
 			# backward he goes no faster than any man of the block, whatever his pace
 			var back_frac: float = unit.back_speed_fraction * unit.jog_speed / maxf(pace, MIN_DIST)
 			step_vel = _cap_body_speed_vec(step_vel, facing, pace, back_frac)
@@ -814,6 +818,10 @@ static func step(unit: Unit, delta: float) -> void:
 		var superphysical_cap: float = maxf(
 			top_pace * unit.superphysical_speed_frac, pre_tick_speed)
 		unit._sim_body_vel[i] = unit._sim_body_vel[i].limit_length(superphysical_cap)
+		if riders_back and not unit._per_soldier_facing and SoldierRideHome.riding_home(unit, i):
+			unit._sim_soldier_facing[i] = SoldierRideHome.heading(unit._sim_soldier_facing[i],
+					unit._sim_body_vel[i], (own_slot - unit._sim_soldier_pos[i]).length(),
+					unit.facing, unit.rank_pitch_wu(), delta)
 		# The same-unit contact wins over his own drive under the ceiling, as for a free-running
 		# man (with_contact): shortening the sum would shorten the push and the stop with it, and
 		# a man at his top pace would ride on into a friend (a rider at the gallop reached 1.27 wu

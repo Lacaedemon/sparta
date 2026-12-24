@@ -29,17 +29,6 @@ static func riding_back(unit: Unit, i: int) -> bool:
 	return i < unit._sim_riding_back.size() and unit._sim_riding_back[i] != 0
 
 
-## The pace rider `i` of `unit` takes up his place at: the canter (Unit.canter_speed) while he rides
-## back from a chase, else the trot (Unit.jog_speed). The US Cavalry Drill Regulations of 1916 (par.
-## 561) have the rally "always executed at a very rapid gait", and Xenophon has horse who "pursue and
-## retreat at the gallop" come through with the least harm (On the Cavalry Commander 8.24). Which of
-## the two quicker gaits it is, is the sim's choice: these horses have galloped already.
-static func pace_to_place(unit: Unit, i: int) -> float:
-	if riding_back(unit, i) and not chasing(unit, i):
-		return maxf(unit.jog_speed, unit.canter_speed)   # a type with no canter keeps its jog
-	return unit.jog_speed
-
-
 ## Whether any rider of `unit` is away on a chase: riding a runner down, or riding back from one.
 static func any_away(unit: Unit) -> bool:
 	return is_pursuing(unit) or unit._sim_riding_back.has(1)
