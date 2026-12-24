@@ -1,5 +1,5 @@
 {
-  "_comment": "Riders ride home from a chase at the canter, each facing the way he rides (SoldierRideHome). A 28-man horse troop (uid 0), four files wide, stands at (420, 250) facing east under the Sweep routers stance (Ctrl+Comma at tick 10). Seven archers (uid 1) start broken at (640, 400), run south and off the field's south edge. Twenty of the troop's riders ride after them, lose sight of the last by about tick 400 and turn back; eight keep their places. The farthest rider is about 330 wu from his place at tick 900 and 133 at tick 1000, and one is still over 10 wu off his at 1100. With the riders trotting home, facing the troop's front all the way, he was 404, 349 and 299 wu off, and four were still out at tick 1400 (seed 75316, Linux, 2026-12-24; seeds 0 to 3 read alike). Uid 2, an infantry block at (900, 120), keeps the battle from ending and the troop simulated man by man; all_teams_control keeps it where it stands.",
+  "_comment": "Riders ride home from a chase at the canter, each facing the way he rides (SoldierRideHome). A 28-man horse troop (uid 0), four files wide, stands at (420, 250) facing east under the Sweep routers stance (Ctrl+Comma at tick 10; the click at tick 16 puts the selection away). Seven archers (uid 1) start broken at (640, 400), run south and off the field's south edge. Twenty of the troop's riders ride after them, lose sight of the last by about tick 400 and turn back; eight keep their places. The farthest rider is about 330 wu from his place at tick 900 and 133 at tick 1000, and one is still over 10 wu off his at 1100. With the riders trotting home, facing the troop's front all the way, he was 404, 349 and 299 wu off, and four were still out at tick 1400 (seed 75316, Linux, 2026-12-24; seeds 0 to 3 read alike). Uid 2, an infantry block at (900, 120), keeps the battle from ending and the troop simulated man by man; all_teams_control keeps it where it stands.",
   "seed": "75316",
   "all_teams_control": true,
   "map": {
@@ -68,6 +68,13 @@
       "tick": 10,
       "key": "Comma",
       "ctrl": true
+    },
+    {
+      "tick": 16,
+      "click": [
+        700,
+        600
+      ]
     }
   ],
   "state": [
