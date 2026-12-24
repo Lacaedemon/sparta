@@ -1,0 +1,139 @@
+{
+  "_comment": "Riders of a horse troop chase a broken foot block and ride home. The 24-man troop (uid 0) stands at (1130, 790) under the Sweep routers stance. A 4-man infantry block at morale 1 (uid 2) meets 24 infantry on Hold (uid 1) at (930, 500), breaks and runs off to the left. Twenty of the troop's riders ride after the runners, ride them down by about tick 450 and turn back. They fall in as they come (RidersFallIn): their routes read under the path_crossing and file_crossing limits, where on main, each making for his own old place, they read 0.42 and 0.75 against 0.15. At tick 1100 six riders are still over 10 wu off their places, against twelve on main (seed 207647, Linux, 2026-12-24). Uid 3, a far spear block, keeps the battle from ending when the infantry is gone; all_teams_control keeps it where it stands.",
+  "seed": "207647",
+  "all_teams_control": true,
+  "map": {
+    "field": [
+      1700,
+      1200
+    ],
+    "terrain": []
+  },
+  "scenario": [
+    {
+      "team": 0,
+      "type": "Cavalry",
+      "x": 1130,
+      "y": 790,
+      "count": 24,
+      "facing": [
+        0,
+        -1
+      ],
+      "frontage": 6
+    },
+    {
+      "team": 0,
+      "type": "Infantry",
+      "x": 930,
+      "y": 500,
+      "count": 24,
+      "facing": [
+        0,
+        1
+      ],
+      "frontage": 8
+    },
+    {
+      "team": 1,
+      "type": "Infantry",
+      "x": 930,
+      "y": 560,
+      "count": 4,
+      "morale": 1.0,
+      "facing": [
+        0,
+        -1
+      ],
+      "frontage": 2
+    },
+    {
+      "team": 1,
+      "type": "Spearmen",
+      "x": 120,
+      "y": 120,
+      "count": 30,
+      "facing": [
+        1,
+        0
+      ]
+    }
+  ],
+  "camera": [
+    {
+      "tick": 0,
+      "x": 860,
+      "y": 720,
+      "zoom": 1.0
+    }
+  ],
+  "steps": [
+    {
+      "tick": 6,
+      "click": [
+        1130,
+        790
+      ]
+    },
+    {
+      "tick": 10,
+      "key": "Comma",
+      "ctrl": true
+    },
+    {
+      "tick": 16,
+      "click": [
+        930,
+        500
+      ]
+    },
+    {
+      "tick": 20,
+      "key": "H",
+      "ctrl": true
+    }
+  ],
+  "state": [
+    10,
+    200,
+    240,
+    300,
+    400,
+    480,
+    500,
+    600,
+    700,
+    720,
+    800,
+    900,
+    960,
+    1000,
+    1100,
+    1200
+  ],
+  "expect": [
+    {
+      "tick": 10,
+      "uid": 0,
+      "field": "position",
+      "value": [
+        1130,
+        790
+      ],
+      "tol": 1.0
+    },
+    {
+      "tick": 200,
+      "uid": 2,
+      "field": "state",
+      "value": "ROUTING"
+    },
+    {
+      "tick": 1100,
+      "uid": 0,
+      "field": "slot_distance_max",
+      "value": 71.0,
+      "tol": 10.0
+    }
+  ]
+}

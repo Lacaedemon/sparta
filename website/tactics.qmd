@@ -76,6 +76,12 @@ A rider under an order to pursue
 rides at the nearest routed man he can see and strikes the runners he reaches,
 while he sees one;
 a rider who sees none keeps his place in the ranks and the unit's own order.
+When the last runner is out of his sight a rider turns back to the troop,
+and the riders fall in as they come rather than each at his old place:
+two whose ways back would cross change places,
+and the first to arrive ride on to the far places and leave the near ones for the men behind.
+So the 1916 US cavalry drill book has a troop rally,
+"without reference to their previous situation or formation".
 At Cannae the Numidian horse cut most of the fleeing Roman cavalry down (Polybius 3.116).
 Whether horse rode a broken enemy down without an order the sources reached do not say,
 so the game builds both readings, the sim's inference either way:

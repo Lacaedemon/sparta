@@ -193,6 +193,7 @@ static func seed(unit: Unit) -> void:
 ## by the fixed physics delta, so it reproduces on replay.
 static func step(unit: Unit, delta: float) -> void:
 	DealUnderWay.step(unit)
+	RidersFallIn.step(unit)
 	NeighboursTrade.step(unit, delta)
 	var slots: PackedVector2Array = unit.soldier_world_slots(unit.soldiers)
 	# Hand this tick's slots to couple() (see Unit._step_slots_for_couple's own doc) so it
@@ -321,7 +322,7 @@ static func step(unit: Unit, delta: float) -> void:
 		var free_t0: int = Time.get_ticks_usec()
 		free = SoldierFreeSteps.step(unit, n, pulling, pursuing, delta)
 		SoldierFlight.work_usec += Time.get_ticks_usec() - free_t0
-	# A rider whose chase has ended rides back to his own place in the ranks, on the steps below.
+	# A rider whose chase has ended rides back to a place in the ranks (RidersFallIn), on the steps below.
 	# The BODY-DYNAMICS tier, not the melee-resolution one: identical geometry and gate, but
 	# capped so it never covers the whole block. Everything below this line -- the dropped
 	# march feed-forward, the canonical-slot re-pairing -- is written relative to an unengaged
@@ -1587,8 +1588,8 @@ static func couple(unit: Unit, delta: float) -> void:
 	# their places from one (SoldierPursuitStep.come_back). The riders who stand in their places
 	# (formed_riders) are the troop, as troopers scattered in a pursuit rally on the troop's leader
 	# when it ends (US Cavalry Drill Regulations 1916, par. 565 and "Rally" in the definitions). The
-	# drill rallies on the leader's command or signal and in order of arrival; here each rider rides
-	# back once he sees no runner left, and to his own place: the drift
+	# drill rallies on the leader's command or signal; here each rider rides back once he sees no
+	# runner left, in order of arrival (RidersFallIn): the drift
 	# below is read off them alone, with the turn hold above and the front anchor below, so a rider
 	# away neither carries their grid off with him nor draws it to wherever he stopped. A rider
 	# riding back joins them once he stands in his place. While no rider stands in his place the

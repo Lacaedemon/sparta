@@ -188,7 +188,8 @@ var _cached_combat_profile: Dictionary = {}
 # (SoldierFlightStep; rout_reaction_ticks).
 @export var rout_reaction_time: float = ROUT_REACTION_TIME
 # Whether a rallied unit's men are dealt places from where they stand (RallyDeal.STAND) or
-# walk back to their own places in their files (RallyDeal.OWN); see _rally.
+# walk back to their own places in their files (RallyDeal.OWN); see _rally. Riders back from a chase
+# read it too (RidersFallIn).
 @export var rally_deal: int = RallyDeal.STAND
 # How far this unit, if foot, follows a rout it has broken (SoldierFootPursuit.Mode: FOLLOW, the
 # sim's choice, or SHORT, breaking off once the runners are out of reach, Thucydides 5.73.4).
@@ -9537,6 +9538,16 @@ func _resize_reflect_walkers(held_rows: int, count: int) -> void:
 	_sim_soldier_reflect_walker.resize(count)
 	for i in range(start, count):
 		_sim_soldier_reflect_walker[i] = 0
+
+
+## Have every man of a row-major block hold his own cell of the grid by name, so that two men can
+## change places. A block that holds no pairing yet has each man on his own layout's cell.
+func hold_row_places() -> void:
+	var files: int = formation_files(soldiers)
+	if _sim_soldier_row_slot.size() != soldiers or _row_slot_files != files:
+		_sim_soldier_row_slot = _fallback_assignment(soldiers, files)
+		_row_slot_files = files
+	_row_slot_dealt = true
 
 
 ## Close the row-major pairing up over the men SoldierMelee.reap() removes at the indices in
