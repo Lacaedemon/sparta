@@ -2055,6 +2055,9 @@ still snaps round onto it while the routers' centre stands clear of the troop's 
 so it keeps its front on a quarry that flees.
 With that centre among its ranks, or when it does not follow the rout,
 it keeps its heading, and its men strike the runners in their reach.
+So do the men of any unit that stands or fights:
+a rider shut in among a foot block's ranks when his troop breaks
+is struck by the men beside him, however far off the rest of his troop has fled.
 A troop also snaps round onto an enemy formed in a square or schiltron, whose faces it slides along.
 
 ::: {#fig-cavalry-wheel-past-threshold .demo}

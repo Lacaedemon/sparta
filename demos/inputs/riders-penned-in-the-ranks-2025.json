@@ -1,0 +1,105 @@
+{
+  "_comment": "Riders left penned in a foot block when their troop breaks are struck by the men round them. A 70-man Infantry block (10 files by 7 ranks) stands on Hold facing south on open ground, and a brittle 14-horse Cavalry troop (morale 4) in two ranks charges it from the north-east, rides into its flank and breaks. The troop runs off to the east, but some riders are shut in among the foot. Before, the foot looked for a foe by where his regiment stood, so with the troop gone nobody struck the riders left: one stood in the ranks unharmed from tick 700 past tick 1200 on each of seeds 0 to 2, and cut down a man on two of them. Now the men beside a runner strike him, and no rider is left within reach of the block at tick 1000, so the block is out of contact there. Static camera. Deterministic (scenario + seed + scripted input).",
+  "seed": "20250",
+  "map": {
+    "field": [
+      2400,
+      1600
+    ],
+    "terrain": []
+  },
+  "scenario": [
+    {
+      "team": 0,
+      "type": "Infantry",
+      "x": 1010,
+      "y": 640,
+      "count": 70,
+      "frontage": 10,
+      "facing": [
+        0,
+        1
+      ]
+    },
+    {
+      "team": 1,
+      "type": "Cavalry",
+      "x": 1400,
+      "y": 520,
+      "count": 14,
+      "frontage": 7,
+      "facing": [
+        -0.96,
+        0.29
+      ],
+      "morale": 4.0
+    }
+  ],
+  "camera": [
+    {
+      "tick": 0,
+      "x": 1060,
+      "y": 650,
+      "zoom": 1.5
+    }
+  ],
+  "steps": [
+    {
+      "tick": 5,
+      "click": [
+        1010,
+        640
+      ]
+    },
+    {
+      "tick": 11,
+      "key": "H",
+      "ctrl": true
+    }
+  ],
+  "state": [
+    8,
+    500,
+    700,
+    800,
+    1000,
+    1080
+  ],
+  "expect": [
+    {
+      "tick": 8,
+      "uid": 0,
+      "field": "position",
+      "value": [
+        1010,
+        640
+      ]
+    },
+    {
+      "tick": 500,
+      "uid": 0,
+      "field": "in_enemy_contact",
+      "value": true
+    },
+    {
+      "tick": 800,
+      "uid": 1,
+      "field": "state",
+      "value": "ROUTING"
+    },
+    {
+      "tick": 1000,
+      "uid": 0,
+      "field": "in_enemy_contact",
+      "value": false
+    },
+    {
+      "tick": 1000,
+      "uid": 0,
+      "field": "order_mode",
+      "value": "Hold"
+    }
+  ],
+  "fixed_fps": 30,
+  "max_frames": 540
+}
