@@ -60,14 +60,23 @@ static func picks(here: PackedVector2Array, places: PackedVector2Array, back: Pa
 	var out := PackedInt32Array()
 	out.resize(here.size())
 	out.fill(-1)
+	var now := PackedFloat64Array()
+	var most := PackedFloat64Array()
 	for i in back:
-		var most: float = 0.01   # wu: less than this is rounding, and would change back and forth
-		for j in back:
-			var now: float = _ride(here[i], places[i], power) + _ride(here[j], places[j], power)
-			var saved: float = now - _ride(here[i], places[j], power) - _ride(here[j], places[i], power)
-			if saved > most:
-				most = saved
+		now.append(_ride(here[i], places[i], power))
+		most.append(0.01)   # wu: less than this is rounding, and would change back and forth
+	for a in range(back.size()):
+		var i: int = back[a]
+		for b in range(a + 1, back.size()):   # what a change saves is the same read from either man
+			var j: int = back[b]
+			var saved: float = now[a] + now[b] - _ride(here[i], places[j], power) \
+					- _ride(here[j], places[i], power)
+			if saved > most[a]:
+				most[a] = saved
 				out[i] = j
+			if saved > most[b]:
+				most[b] = saved
+				out[j] = i
 	return out
 
 

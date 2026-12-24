@@ -107,3 +107,13 @@ func test_the_first_in_rides_on_to_the_farther_of_two_places() -> void:
 	places = PackedVector2Array([Vector2(0.0, 0.0), Vector2(40.0, 0.0)])
 	assert_eq(RidersFallIn.picks(here, places, back, RidersFallIn.LONG_RIDE_POWER),
 			PackedInt32Array([-1, -1]), "and once so dealt they stay")
+
+
+func test_no_riders_pick_hangs_on_anothers() -> void:
+	var here := PackedVector2Array([Vector2(0.0, 0.0), Vector2(40.0, 0.0), Vector2(80.0, 0.0)])
+	var places := PackedVector2Array([Vector2(80.0, 200.0), Vector2(40.0, 200.0), Vector2(0.0, 200.0)])
+	var all: PackedInt32Array = RidersFallIn.picks(here, places, PackedInt32Array([0, 1, 2]), 1.2)
+	assert_eq(all, PackedInt32Array([2, 0, 0]), "two may pick the same man; only 0 and 2 agree")
+	var turned: PackedInt32Array = RidersFallIn.picks(here, places, PackedInt32Array([2, 1, 0]), 1.2)
+	assert_eq(turned[0], 2, "the order they are read in does not change who agrees")
+	assert_eq(turned[2], 0, "the order they are read in does not change who agrees")
