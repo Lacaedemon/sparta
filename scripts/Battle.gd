@@ -1932,16 +1932,16 @@ func _spawn_rearguard_detachment(parent: Unit, soldier_count: int, delay_sec: fl
 	ud["sim_is_cornered"] = PackedByteArray()
 	ud["sim_pulling_up"] = PackedByteArray()
 	# Its men keep their indices (the slice above), so the front its parent noted this tick is
-	# kept the same way, over the men it holds: struck with while none has fallen since, as the
-	# parent's own is (Unit.engaged_soldier_indices), and read afresh once one has.
+	# kept the same way, over the men it holds: struck with as the parent's own is, or read afresh
+	# where the parent reads its own afresh (Unit.engaged_soldier_indices).
 	for key in ["fighting_men", "fighting_men_prev", "front_at_act"]:
 		var kept := PackedInt32Array()
 		for j in ud[key]:
 			if j < soldier_count:
 				kept.push_back(j)
 		ud[key] = kept
-	var none_fallen: bool = int(ud["front_count"]) == parent_men
-	ud["front_count"] = ud["sim_soldier_pos"].size() if none_fallen else -1
+	var front_stands: bool = int(ud["front_count"]) == parent_men
+	ud["front_count"] = ud["sim_soldier_pos"].size() if front_stands else -1
 	var u := _spawn_from_snapshot(ud)
 	_by_uid[u.uid] = u
 	u.is_rearguard_detachment = true

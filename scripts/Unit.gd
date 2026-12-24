@@ -2048,8 +2048,8 @@ var _fighting_men_prev: PackedInt32Array = PackedInt32Array()
 var _fighting_tick: int = -1
 # The engaged front read at the start of battle tick _front_tick's soldier tick
 # (SoldierFightingMen.note_fronts), over _front_count men: the front its melee strikes with that
-# tick (engaged_soldier_indices returns it while no man has fallen), with the men reaped since
-# dropped (forget_man), and the pick SoldierFightingMen.remember saves. Snapshot state, so a run
+# tick (engaged_soldier_indices returns it) and the pick SoldierFightingMen.remember saves, with
+# the men reaped since dropped from it and from its count (forget_man). Snapshot state, so a run
 # restored between the soldier tick and the units' ticks strikes and saves the same men.
 var _front_at_act: PackedInt32Array = PackedInt32Array()
 var _front_count: int = -1
@@ -11719,8 +11719,9 @@ func engaged_soldier_indices(count: int, use_cache: bool = true) -> PackedInt32A
 	if not use_cache:
 		return _compute_engaged_soldier_indices(count)
 	var engaged: bool = is_engaged()
-	# The front noted at this battle tick's soldier tick, while no man has fallen since: the one
-	# its melee strikes with, restored with the unit by a seek.
+	# The front noted at this battle tick's soldier tick, less the men who fell since: the one its
+	# melee strikes with, restored with the unit by a seek. It is read afresh only once the unit has
+	# taken men in since (append_soldier_bodies), which leaves the count noted short.
 	if engaged and _front_tick == SoldierFlight.tick and _front_count == count:
 		return _front_at_act
 	var frame: int = Engine.get_physics_frames()
