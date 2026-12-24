@@ -13,6 +13,8 @@ const TICK: float = 1.0 / 60.0
 ## A seeded 40-man unit at 8 files: 5 full ranks, so the frontage the block presents after a
 ## quarter-turn (its old rank count) is 5, and an explicatio measured against the new facing
 ## lands on 10 files -- not on 16, which is what doubling the grid's own file count would give.
+## Staged in open order, where the explicatio is done (CloseOrderDrill): from the default compact
+## order the widen would first open the block out, and these tests read the widen itself.
 func _make_unit(count: int = 40, files: int = 8) -> Unit:
 	var u: Unit = Unit.new()
 	u.max_soldiers = count
@@ -20,6 +22,7 @@ func _make_unit(count: int = 40, files: int = 8) -> Unit:
 	u.position = Vector2.ZERO
 	u.facing = Vector2.DOWN
 	u.frontage_override = files
+	u.set_formation(Unit.FORMATION_LOOSE)
 	u.seed_sim_soldiers()
 	return u
 
@@ -157,7 +160,9 @@ func test_combo_turns_then_doubles_the_frontage_across_the_new_facing() -> void:
 	# physics frame, so the frames have to pass), then check the footprint is a LINE across
 	# the new facing: 10 files x 4 ranks reads as wide-across / shallow-deep in the new frame.
 	assert_true(u.explicatio_drill_active(), "the widen is the drill")
-	for _i in range(900):
+	# 900 ticks did it at compact order's 18 wu pitch; open order's 36 wu doubles every man's way
+	# up the intervals, so 2 * 900.
+	for _i in range(2 * 900):
 		if not u.explicatio_drill_active():
 			break
 		await get_tree().physics_frame   # the tree runs the unit's own _physics_process

@@ -55,8 +55,9 @@ static func places(positions: PackedVector2Array, facings: PackedVector2Array,
 	out.resize(n)
 	for i in range(n):
 		var j: int = leaders[i]
-		if j >= 0 and j < n:
-			out[i] = place(positions[j], offsets[i], facings[i])
+		var front: Vector2 = facings[i].normalized()
+		if j >= 0 and j < n:   # place(), written out here, as this runs for every man every tick
+			out[i] = positions[j] + Vector2(-front.y, front.x) * offsets[i].x - front * offsets[i].y
 		elif j == STAND and i < points.size():
 			out[i] = points[i]
 		else:
@@ -72,6 +73,5 @@ static func places(positions: PackedVector2Array, facings: PackedVector2Array,
 			line = points[i]
 		else:
 			continue
-		var front: Vector2 = facings[i].normalized()
 		out[i] += front * (line - out[i]).dot(front)
 	return out

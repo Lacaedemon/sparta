@@ -5,7 +5,24 @@ extends GutTest
 ## So every file goes, however the rock or the friend holds the men ahead of it.
 
 const SPEARMEN := 140
-const DRILL_TICKS := 2400
+## The drill is done in open order (CloseOrderDrill), so every block stands in it from spawn
+## (Unit.FORMATION_LOOSE). Its pitch is 36 wu, 4 x the 9 wu close pitch the old limit of 2400 was
+## set at, and every walk in the drill is a whole number of pitches: 4 x 2400 = 9600.
+const DRILL_TICKS := 9600
+## The block beside the field's hill (Battle.TERRAIN, x 1150, y 380 to 580), as it stood at the
+## close pitch: SPEARMEN in ROCK_FILES files, 16 ranks, its east flank 1.5 wu off the rock and its
+## front rank on the hill. It stands open (36 wu pitch), so its 16 ranks run 15 x 36 = 540 wu deep,
+## past the hill's end, where at the 9 wu pitch they lay all along it; the front ranks stand by the
+## rock and the rear ranks come up past them. Its front rank stands where it stood: facing south at
+## y 470 + 7.5 x 9 (the close-order centre plus 7.5 rank pitches), so the open centre is 7.5 x 36
+## behind that; facing north at y 480 - 7.5 x 9, the open centre 7.5 x 36 south of it.
+const ROCK_FILES := 9
+## The east flank stood at x 1108 + 4 x 9 = 1144, 1.5 wu off the rock at 1150; in open order the
+## block's east file stands 4 x 36 = 144 wu out from its centre, so the centre is at 1144 - 144.
+const ROCK_X := 1108.0 + 4.0 * 9.0 - 4.0 * 36.0
+const ROCK_SOUTH := Vector2(ROCK_X, 470.0 + 7.5 * 9.0 - 7.5 * 36.0)
+const ROCK_SOUTH_LOW := Vector2(ROCK_X, 460.0 + 7.5 * 9.0 - 7.5 * 36.0)
+const ROCK_NORTH := Vector2(ROCK_X, 480.0 - 7.5 * 9.0 + 7.5 * 36.0)
 const R := 4.5   # a Spearman's body radius, wu
 const STILL := 0.5 / 60.0   # SoldierBodies.REST_SPEED carried in a tick at 60 ticks a second
 const NO_ROCK: Array[Rect2] = []
@@ -316,7 +333,8 @@ func test_a_man_standing_in_his_lane_holds_him() -> void:
 # --- The drill walked next to rock and a friend -----------------------------------
 
 
-## 140 Spearmen facing `face` (south by default) at `at`, with a second block `friend_dx` east of
+## 140 Spearmen, standing open in `frontage` files (0: the default frontage),
+## facing `face` (south by default) at `at`, with a second block of 140 `friend_dx` east of
 ## them if it is not 0, widened files first by `drill` opening on `side`, walked until nobody waits
 ## in his file (or, `whole`, until the drill ends or the walk does): "cleared", the tick nobody
 ## waits, -1 if that does not happen within the walk; "waited", the most men waiting on any tick;
@@ -325,15 +343,18 @@ func test_a_man_standing_in_his_lane_holds_him() -> void:
 ## (DemoDefects.crossing_indices, files by the finished grid, DemoState.relations), as the demo
 ## analyzer judges file_crossing.
 func _walk(at: Vector2, drill: int, side: int, friend_dx: float = 0.0, face: Array = [0, 1],
-		whole: bool = false) -> Dictionary:
+		whole: bool = false, frontage: int = 0) -> Dictionary:
 	Replay.forced_seed = 1948
 	_battle = load("res://scenes/Battle.tscn").instantiate()
 	_battle.drill_mode = true
-	var blocks: Array = [{"team": 0, "type": "Spearmen", "x": at.x, "y": at.y,
-			"count": SPEARMEN, "facing": face}]
+	var block: Dictionary = {"team": 0, "type": "Spearmen", "x": at.x, "y": at.y,
+			"count": SPEARMEN, "facing": face, "formation": Unit.FORMATION_LOOSE}
+	if frontage > 0:
+		block["frontage_override"] = frontage
+	var blocks: Array = [block]
 	if friend_dx != 0.0:
 		blocks.append({"team": 0, "type": "Spearmen", "x": at.x + friend_dx, "y": at.y,
-				"count": SPEARMEN, "facing": face})
+				"count": SPEARMEN, "facing": face, "formation": Unit.FORMATION_LOOSE})
 	_battle.scenario = blocks
 	add_child(_battle)
 	for _i in range(40):
@@ -375,38 +396,45 @@ func _walk(at: Vector2, drill: int, side: int, friend_dx: float = 0.0, face: Arr
 
 
 ## Alternate rank, intervals opening outward, the block's east flank 1.5 wu off the rock face (x
-## 1108): the rock and the men it holds shove the east files' men about where they stand, short of
-## their places or on them, never at rest; stopped, each lets the men behind him go.
+## 1150): the rock and the men it holds shove the east files' men about where they stand, short of
+## their places or on them, never at rest; stopped, each lets the men behind him go. (Staged open
+## at ROCK_SOUTH: the centre at x 1000 and y 267.5 keeps the flank's distance from the rock and the
+## front rank's place on the hill; at close order it stood at x 1108, y 470.)
 func test_alternate_rank_outward_by_rock_lets_every_file_go() -> void:
-	var walk: Dictionary = await _walk(Vector2(1108, 470),
-			UnitFormation.ExplicatioDrill.ALTERNATE_RANK, UnitFormation.ExplicatioSide.OUTWARD)
+	var walk: Dictionary = await _walk(ROCK_SOUTH,
+			UnitFormation.ExplicatioDrill.ALTERNATE_RANK, UnitFormation.ExplicatioSide.OUTWARD,
+			0.0, [0, 1], false, ROCK_FILES)
 	assert_gt(walk["waited"], 0, "precondition: men waited in their files")
 	assert_gte(walk["cleared"], 0, "every man who waited in his file went on within the walk")
 
 
 ## The same with the intervals opening inward.
 func test_alternate_rank_inward_by_rock_lets_every_file_go() -> void:
-	var walk: Dictionary = await _walk(Vector2(1108, 470),
-			UnitFormation.ExplicatioDrill.ALTERNATE_RANK, UnitFormation.ExplicatioSide.INWARD)
+	var walk: Dictionary = await _walk(ROCK_SOUTH,
+			UnitFormation.ExplicatioDrill.ALTERNATE_RANK, UnitFormation.ExplicatioSide.INWARD,
+			0.0, [0, 1], false, ROCK_FILES)
 	assert_gt(walk["waited"], 0, "precondition: men waited in their files")
 	assert_gte(walk["cleared"], 0, "every man who waited in his file went on within the walk")
 
 
-## Half file, intervals opening outward, at x 1108 by the rock: an interval file's leader comes up
-## a lane men of other files stand in, so he is held there and lets his file go.
+## Half file, intervals opening outward, by the rock (staged as above, ROCK_SOUTH): an interval
+## file's leader comes up a lane men of other files stand in, so he is held there and lets his
+## file go.
 func test_half_file_outward_by_rock_lets_every_file_go() -> void:
-	var walk: Dictionary = await _walk(Vector2(1108, 470), UnitFormation.ExplicatioDrill.HALF_FILE,
-			UnitFormation.ExplicatioSide.OUTWARD)
+	var walk: Dictionary = await _walk(ROCK_SOUTH, UnitFormation.ExplicatioDrill.HALF_FILE,
+			UnitFormation.ExplicatioSide.OUTWARD, 0.0, [0, 1], false, ROCK_FILES)
 	assert_gt(walk["waited"], 0, "precondition: men waited in their files")
 	assert_gte(walk["cleared"], 0, "every man who waited in his file went on within the walk")
 
 
-## Alternate rank, a friendly block standing 1.5 wu off the east flank: its bodies hold the east
-## files' men as the rock does, and they let their files go.
+## Alternate rank, a friendly block's flank file 1.17 pitches off the east flank file: its bodies
+## hold the east files' men as the rock does, and they let their files go. (The friend stood
+## 82.5 wu east at the 9 wu close pitch, 10.5 wu between the flank files; in open order it
+## stands 4 x 82.5 = 330 wu east, 42 wu between them, the same 1.17 pitches.)
 func test_alternate_rank_beside_a_friend_lets_every_file_go() -> void:
 	var walk: Dictionary = await _walk(Vector2(500, 300),
 			UnitFormation.ExplicatioDrill.ALTERNATE_RANK, UnitFormation.ExplicatioSide.OUTWARD,
-			82.5)
+			4.0 * 82.5)
 	var u: Unit = walk["unit"]
 	var friend: Unit = null
 	for child in _battle._units.get_children():
@@ -417,11 +445,12 @@ func test_alternate_rank_beside_a_friend_lets_every_file_go() -> void:
 	assert_gte(walk["cleared"], 0, "every man who waited in his file went on within the walk")
 
 
-## Half file, intervals opening outward, a friendly block 110 wu west: its bodies hold the west
-## files' men, and every file goes.
+## Half file, intervals opening outward, a friendly block 110 wu west at the 9 wu close pitch (4 x
+## 110 = 440 wu in open order, the same distance in pitches): its bodies hold the west files' men,
+## and every file goes.
 func test_half_file_with_a_friend_to_the_west_lets_every_file_go() -> void:
 	var walk: Dictionary = await _walk(Vector2(500, 300), UnitFormation.ExplicatioDrill.HALF_FILE,
-			UnitFormation.ExplicatioSide.OUTWARD, -110.0)
+			UnitFormation.ExplicatioSide.OUTWARD, 4.0 * -110.0)
 	assert_gt(walk["waited"], 0, "precondition: men waited in their files")
 	assert_gte(walk["cleared"], 0, "every man who waited in his file went on within the walk")
 
@@ -434,9 +463,9 @@ func test_half_file_with_a_friend_to_the_west_lets_every_file_go() -> void:
 ## does not come back through the men behind him, and no file walks through itself on any two
 ## samples running, as the analyzer judges file_crossing.
 func test_alternate_rank_inward_by_rock_facing_south_walks_no_file_through_itself() -> void:
-	var walk: Dictionary = await _walk(Vector2(1108, 460),
+	var walk: Dictionary = await _walk(ROCK_SOUTH_LOW,
 			UnitFormation.ExplicatioDrill.ALTERNATE_RANK, UnitFormation.ExplicatioSide.INWARD,
-			0.0, [0, 1], true)
+			0.0, [0, 1], true, ROCK_FILES)
 	assert_gt(walk["waited"], 0, "precondition: men waited in their files")
 	assert_gte(walk["cleared"], 0, "every man who waited in his file went on within the walk")
 	assert_lt(walk["crossing"], DemoDefects.MIN_SUSTAIN, "no file crossed itself two samples running")
@@ -446,9 +475,9 @@ func test_alternate_rank_inward_by_rock_facing_south_walks_no_file_through_itsel
 ## short and shoved about, not at rest, passes the word only once his body is behind the body of
 ## the man he dresses on, so the man behind him does not walk on past him.
 func test_alternate_rank_inward_by_rock_facing_north_walks_no_file_through_itself() -> void:
-	var walk: Dictionary = await _walk(Vector2(1108, 480),
+	var walk: Dictionary = await _walk(ROCK_NORTH,
 			UnitFormation.ExplicatioDrill.ALTERNATE_RANK, UnitFormation.ExplicatioSide.INWARD,
-			0.0, [0, -1], true)
+			0.0, [0, -1], true, ROCK_FILES)
 	assert_gt(walk["waited"], 0, "precondition: men waited in their files")
 	assert_gte(walk["cleared"], 0, "every man who waited in his file went on within the walk")
 	assert_lt(walk["crossing"], DemoDefects.MIN_SUSTAIN, "no file crossed itself two samples running")
@@ -457,15 +486,17 @@ func test_alternate_rank_inward_by_rock_facing_north_walks_no_file_through_itsel
 # --- The demo's count of the men waiting -------------------------------------------
 
 
-## The rock demo's block (x 1108, y 470, facing south, seed 1948), 120 ticks into an
-## alternate-rank explicatio opening outward, files first. `friend` adds a second block of
-## spearmen far off to its west, the battle's second unit.
+## The rock demo's block (facing south, seed 1948), 120 ticks into an alternate-rank explicatio
+## opening outward, files first. It stands open (the drill is done in open order), its 140 men
+## kept so the counts below are of the same men, at x ROCK_X (the close-order x 1108 moved by the
+## open pitch, as ROCK_SOUTH) and y 470 as before. `friend` adds a second block of spearmen far
+## off to its west, the battle's second unit.
 func _rock_files_first(friend: bool = false) -> Unit:
 	Replay.forced_seed = 1948
 	_battle = load("res://scenes/Battle.tscn").instantiate()
 	_battle.drill_mode = true
-	_battle.scenario = [{"team": 0, "type": "Spearmen", "x": 1108, "y": 470, "count": SPEARMEN,
-			"facing": [0, 1]}]
+	_battle.scenario = [{"team": 0, "type": "Spearmen", "x": ROCK_X, "y": 470, "count": SPEARMEN,
+			"facing": [0, 1], "formation": Unit.FORMATION_LOOSE}]
 	if friend:
 		_battle.scenario.append({"team": 0, "type": "Spearmen", "x": 300, "y": 470, "count": 40,
 				"facing": [0, 1]})

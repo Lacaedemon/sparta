@@ -187,6 +187,56 @@ func test_demote_drops_every_per_soldier_array() -> void:
 		"the file-assignment cache key resets so promote() rebuilds fresh rather than reusing a stale files count")
 
 
+## Whom each man felt against him on the last tick (Unit._sim_felt) goes with the men: the men a
+## promotion builds have felt nobody, so the change of places finds no comrade to change with.
+func test_a_round_trip_through_the_far_tier_forgets_whom_the_men_felt() -> void:
+	var u := _make_seeded_unit()
+	var felt: Array = []
+	for i in range(10):
+		felt.append(PackedInt32Array([(i + 1) % 10]))
+	u._sim_felt = felt
+	TierTransition.demote(u)
+	assert_eq(u._sim_felt.size(), 0, "demotion drops whom each man felt")
+	TierTransition.promote(u, 100, 12345)
+	assert_eq(u._sim_soldier_pos.size(), 10, "precondition: promotion built the men again")
+	# The promotion builds no felt list: the change of places reads one not a man long as nobody
+	# felt (NeighboursTrade).
+	assert_eq(u._sim_felt.size(), 0, "promotion leaves whom each man felt empty")
+
+
+## What each man did and met on his last tick goes with the men too: where he stood and how he was
+## going as his step began, the press, compression and dressing contact left him, and his way to his
+## place. Promoted again at the same strength, after a far-tier march, the new men read none of it:
+## the block did not move the whole far march in one tick (UnitReinforce._moved_last_tick), and no
+## man yields to a press from before the far tier.
+func test_a_round_trip_through_the_far_tier_forgets_each_mans_last_tick() -> void:
+	var u := _make_seeded_unit()
+	var n: int = u._sim_soldier_pos.size()
+	u._pos_at_step = u._sim_soldier_pos.duplicate()
+	u._vel_at_step = u._sim_body_vel.duplicate()
+	var pressed := PackedVector2Array()
+	var to_place := PackedVector2Array()
+	var compression := PackedFloat32Array()
+	var dresses := PackedInt32Array()
+	for i in range(n):
+		pressed.append(Vector2(5, 0))
+		to_place.append(Vector2(0, 3))
+		compression.append(1.0)
+		dresses.append((i + 1) % n)
+	u._sim_pressed = pressed
+	u._sim_to_place = to_place
+	u._sim_compression = compression
+	u._sim_dresses_on = dresses
+	TierTransition.demote(u)
+	u.position += Vector2(2000, 0)   # the far-tier march
+	TierTransition.promote(u, 100, 12345)
+	assert_eq(u._sim_soldier_pos.size(), n, "precondition: promotion built the men again")
+	assert_false(UnitReinforce._moved_last_tick(u), "the far march is no step of the last tick")
+	for arr in [u._pos_at_step, u._vel_at_step, u._sim_pressed, u._sim_to_place,
+			u._sim_compression, u._sim_dresses_on]:
+		assert_ne(arr.size(), n, "no man of the new block carries a last tick from the old")
+
+
 func test_demote_leaves_the_aggregate_fields_untouched() -> void:
 	var u := _make_seeded_unit()
 	u.soldiers = 7

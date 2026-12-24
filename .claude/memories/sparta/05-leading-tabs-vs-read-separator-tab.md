@@ -626,12 +626,7 @@ not transfer to a DELIBERATE RESHAPE, which is a discrete one-off event where a 
 could be computed once and held. Don't let the docstring's reasoning talk you out of
 checking the reshape case.
 
-The right primitive already exists unused for this purpose:
-`UnitFormation.sort_indices_by_angle()` pairs soldiers to ring slots by angle about the
-centroid, described in its own docstring as lining up "each live defender with the ring
-slot nearest its own actual side of the block" -- currently wired only into engaged-soldier
-selection, not into any reform's slot assignment. #547 (explicit per-soldier slot
-ownership) would subsume the whole family.
+A square's men now own their places (`_sim_soldier_square_slot`), in a fight as out of it, so nothing pairs them by angle any more.
 
 Verification technique for any fix here is the per-index, local-frame comparison described
 under "The identity checks are real, but they are blind DURING a reshape" in

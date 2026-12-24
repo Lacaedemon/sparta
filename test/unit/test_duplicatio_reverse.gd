@@ -3,11 +3,15 @@ extends GutTest
 ## explicatio dealt halves its front by sending the men who went up the intervals back to the
 ## stations they left (Asclepiodotus 10.20, Aelian 29.3). The front rank holds its line, the men
 ## of each interval fall back down it and step in behind the man they will follow, and nobody
-## walks to a slot. A block with no explicatio to undo keeps the lateral deal.
+## walks to a slot. Men who have changed places since go back with the places they hold. A block with
+## no explicatio to undo keeps the lateral deal.
 
 const SPAWN := Vector2(500, 300)
 const SPEARMEN := 140
-const DRILL_TICKS := 1200
+## The drill is done in open order (CloseOrderDrill), so the block stands in it from spawn
+## ("formation" in _stage). Its pitch is 36 wu, 4 x the 9 wu close pitch the old limit of 1200 was
+## set at, and every walk in the drill is a whole number of pitches: 4 x 1200 = 4800.
+const DRILL_TICKS := 4800
 const HALF_FILE := UnitFormation.ExplicatioDrill.HALF_FILE
 const ALTERNATE_RANK := UnitFormation.ExplicatioDrill.ALTERNATE_RANK
 const CENTRE := UnitFormation.Anchor.CENTRE
@@ -32,7 +36,7 @@ func _stage(count: int = SPEARMEN) -> Unit:
 	_battle = load("res://scenes/Battle.tscn").instantiate()
 	_battle.drill_mode = true
 	_battle.scenario = [{"team": 0, "type": "Spearmen", "x": SPAWN.x, "y": SPAWN.y,
-			"count": count, "facing": [0, 1]}]
+			"count": count, "facing": [0, 1], "formation": Unit.FORMATION_LOOSE}]
 	add_child(_battle)
 	for _i in range(40):
 		await get_tree().physics_frame
@@ -238,6 +242,57 @@ func test_the_duplicatio_undoes_the_explicatio() -> void:
 		await _free_battle()
 
 
+## The man at `file`, `rank` of `u`.
+func _man_at(u: Unit, file: int, rank: int) -> int:
+	for i in range(u.soldiers):
+		if u._sim_soldier_file[i] == file and u._sim_soldier_rank[i] == rank:
+			return i
+	return -1
+
+
+## On the march after an explicatio the leader of a column changes places with the man behind him.
+## The lead is the place's, so the man now at the head of the column has it, and the duplicatio still
+## undoes the explicatio: each of the two goes back with the place he holds.
+func test_men_who_changed_places_on_the_march_go_back_with_the_places_they_hold() -> void:
+	var u: Unit = await _stage()
+	_battle.enqueue_file_double([u.uid], 1, CENTRE, HALF_FILE)
+	assert_gte(await _settle(u), 0, "precondition: the explicatio ended")
+	var leader: int = u._sim_soldier_role.find(UnitFormation.SoldierRole.HEMILOCHITES)
+	var behind: int = _man_at(u, u._sim_soldier_file[leader], 1)
+	assert_gte(behind, 0, "precondition: a man follows him")
+	u.reform_before_move = false
+	_battle.enqueue_order([u.uid], u.position + Vector2(0, 150), -1)
+	for _t in range(DRILL_TICKS):
+		await get_tree().physics_frame
+		if u.has_move_target and u.state == Unit.State.MOVING:
+			break
+	assert_true(u.has_move_target, "precondition: on the march")
+	# Each finds the other between him and his place, body to body.
+	var apart: Vector2 = (u._sim_soldier_pos[leader] - u._sim_soldier_pos[behind]).normalized() \
+			* u.soldier_body_radius()
+	var mid: Vector2 = 0.5 * (u._sim_soldier_pos[leader] + u._sim_soldier_pos[behind])
+	u._sim_soldier_pos[leader] = mid - apart
+	u._sim_soldier_pos[behind] = mid + apart
+	# Body to body, each felt the other on the last tick.
+	u._sim_felt[leader] = PackedInt32Array([behind])
+	u._sim_felt[behind] = PackedInt32Array([leader])
+	NeighboursTrade.step(u, 1.0 / 60.0)
+	assert_eq([u._sim_soldier_rank[leader], u._sim_soldier_rank[behind]], [1, 0],
+			"precondition: they change places")
+	assert_eq([u._sim_soldier_role[leader], u._sim_soldier_role[behind]],
+			[UnitFormation.SoldierRole.NONE, UnitFormation.SoldierRole.HEMILOCHITES],
+			"and the lead of the column goes with the place")
+	for _t in range(DRILL_TICKS):
+		await get_tree().physics_frame
+		if u.current_order == null and u.state == Unit.State.IDLE:
+			break
+	assert_true(u.explicatio_undoable(), "the explicatio can be undone after the march")
+	_battle.enqueue_file_double([u.uid], -1, CENTRE, HALF_FILE)
+	assert_true(u._explicatio_reverse, "N undoes it")
+	assert_gte(await _settle(u), 0, "and the duplicatio ends")
+	assert_eq(UnitFormation.frontage(u), 9, "on the files it began with")
+
+
 ## Every man covers his file leader: his place's line across his front runs through where the
 ## leader stands, so the file closes as he does,
 ## even where the man he follows still stands in an interval (every second man, where each man of
@@ -265,15 +320,14 @@ func test_each_man_covers_his_file_leader() -> void:
 
 
 ## On the same ground the men of the intervals go back out of the gaps and the block opens one
-## order, the files that stayed keeping their places (Asclepiodotus 10.20 on 10.17).
+## order, the files that stayed keeping their places (Asclepiodotus 10.20 on 10.17). The block
+## stands in open order, where the drill is done, so the explicatio closes it into compact and the
+## duplicatio opens it back out, with no opening first: its reverse opens the order itself.
 func test_the_same_ground_opens_the_order() -> void:
 	var u: Unit = await _stage()
-	u.set_formation(Unit.FORMATION_NORMAL)
-	for _t in range(600):
-		await get_tree().physics_frame   # the block opens out to the new order
 	_battle.enqueue_file_double([u.uid], 1, CENTRE, HALF_FILE, OUTWARD, SAME_GROUND)
 	assert_gte(await _settle(u), 0, "precondition: the explicatio ended")
-	assert_eq(u.formation_mode, Unit.FORMATION_TIGHT, "precondition: closed one order")
+	assert_eq(u.formation_mode, Unit.FORMATION_NORMAL, "precondition: closed one order")
 	var right: Vector2 = SoldierFollow.right_of(u.facing)
 	var across0: Dictionary = {}
 	for i in range(u.soldiers):
@@ -282,7 +336,8 @@ func test_the_same_ground_opens_the_order() -> void:
 				u._explicatio_lane_split):
 			across0[i] = u._sim_soldier_pos[i].dot(right)
 	_battle.enqueue_file_double([u.uid], -1, CENTRE, HALF_FILE, OUTWARD, SAME_GROUND)
-	assert_eq(u.formation_mode, Unit.FORMATION_NORMAL, "the block opens one order")
+	assert_true(u._explicatio_reverse, "the narrowing is the drill, with no opening first")
+	assert_eq(u.formation_mode, Unit.FORMATION_LOOSE, "the block opens one order")
 	assert_gte(await _settle(u), 0, "the duplicatio ended")
 	var drift: float = 0.0
 	for i in across0:
@@ -407,9 +462,6 @@ func test_the_duplicatio_undoes_the_explicatios_own_ground() -> void:
 	for grounds in [[LENGTHEN, SAME_GROUND], [SAME_GROUND, LENGTHEN]]:
 		var what: String = "widen %d, N reading %d" % grounds
 		var u: Unit = await _stage()
-		u.set_formation(Unit.FORMATION_NORMAL)
-		for _t in range(600):
-			await get_tree().physics_frame   # the block opens out to the new order
 		var files0: PackedInt32Array = u._sim_soldier_file.duplicate()
 		var ranks0: PackedInt32Array = _ranks(u)
 		var width0: float = _width(u)
@@ -431,7 +483,7 @@ func test_the_duplicatio_undoes_the_explicatios_own_ground() -> void:
 		assert_gte(await _settle(u, 2 * DRILL_TICKS), 0, "%s: the duplicatio ended" % what)
 		assert_eq(u._sim_soldier_file, files0, "%s: every man is back in his file" % what)
 		assert_eq(_ranks(u), ranks0, "%s: and at his rank" % what)
-		assert_eq(u.formation_mode, Unit.FORMATION_NORMAL, "%s: at the old order" % what)
+		assert_eq(u.formation_mode, Unit.FORMATION_LOOSE, "%s: at the old order" % what)
 		assert_almost_eq(_width(u), width0, 0.25 * u.file_pitch_wu(),
 			"%s: the line is as long as it was" % what)
 		await _free_battle()

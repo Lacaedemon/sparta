@@ -1,5 +1,5 @@
 {
-  "_comment": "Default two-army deployment on the deeper field: every block dresses its front rank on its army's line (team 0 at y 300, team 1 at y 660) and its depth runs back from there. The two 960 wu deep cavalry squadrons on each side's right stand behind their line, clear of the hill (Rect2(1150, 380, 250, 200)) and of the enemy's cavalry, which they used to reach into when centred on the line. The camera opens wide on the whole field, then team 0's three foot blocks (uids 0-2) are box-selected and marched forward, the two left blocks into the forest, while the cavalry hold. Default spawn, seed 1674, AI on team 1. Driven live through the real SelectionManager by tools/demo/DemoInputRecorder.gd; world coordinates; physics ticks (60/s).",
+  "_comment": "Default two-army deployment on the deeper field: every block dresses its front rank on its army's line (team 0 at y 300, team 1 at y 660) and its depth runs back from there. The two 960 wu deep cavalry squadrons on each side's right stand behind their line, clear of the hill (Rect2(1150, 380, 250, 200)) and of the enemy's cavalry, which they used to reach into when centred on the line. The edge files of the two squadrons stand closer side by side than two horses are wide, so from the first tick those riders walk apart, which is why a squadron's centre stands 0.12 wu off its ground at tick 8. Measured 2026-12-19 at a4bc2d1a. The camera opens wide on the whole field, then team 0's three foot blocks (uids 0-2) are box-selected and marched forward, the two left blocks into the forest, while the cavalry hold. Default spawn, seed 1674, AI on team 1. Driven live through the real SelectionManager by tools/demo/DemoInputRecorder.gd; world coordinates; physics ticks (60/s).",
   "seed": "1674",
   "spawn_fingerprint": "162bed3a3bdaf3f7ac00045254efa6d9",
   "camera": [
@@ -89,7 +89,7 @@
       "uid": 3,
       "field": "position",
       "value": [
-        1026.94,
+        1026.88,
         -180.0
       ]
     },
@@ -98,7 +98,7 @@
       "uid": 8,
       "field": "position",
       "value": [
-        1026.94,
+        1026.88,
         1140.0
       ]
     },

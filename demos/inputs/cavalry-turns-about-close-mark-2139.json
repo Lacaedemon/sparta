@@ -1,7 +1,13 @@
 {
-  "_comment": "The parade line's left cavalry block (uid 3, 80 mounts in nine ranks, centre (1026.9, -180), facing south) is ordered to a mark 200 wu straight behind it. A wheel about its front corner would carry this 48 m deep block about 1,000 wu forward before it could ride back, so it turns about where it stands and rides straight to the mark. No enemy: drill. World coordinates; physics ticks (60/s).",
+  "_comment": "The parade line's left cavalry block (uid 3, 80 mounts in nine ranks, centre (1026.9, -180), facing south) is ordered to a mark 200 wu straight behind it. A wheel about its front corner would carry this 48 m deep block about 1,000 wu forward before it could ride back, so it turns about where it stands and rides straight to the mark. It turns about between ticks 80 and 120, then rides at its ordered 34 wu/s. With the push-back change its men's centre covers about 29 wu/s from tick 160 to 440, against 36 before it (#2152), so it first reads IDLE at tick 560, not 480, and settles at y -383.8, 3.8 wu past the mark, where main stops at -379.85. Its centre at tick 8 stands at x 1026.88, not 1026.94, as in cycle-charge: squadrons drawn up closer than two horses are wide part in the first ticks. Measured 2026-12-20 on the merge of the push-back branch with main 31f9cf62, every 40 ticks. A wheel would still be riding forward at tick 200; the turned block is already about 42 wu behind its start (the check asks for 20). Sampled after the halt (ticks 600 and 720), the analyzer's follow error for the block reads over 400 wu on main too (#2153). No enemy: drill. World coordinates; physics ticks (60/s).",
   "seed": "31337",
   "drill": true,
+  "defect_exemptions": {
+    "follow_error": {
+      "uids": [3],
+      "reason": "Sampled after the halt, the analyzer's follow error for the turned-about block reads over 400 wu on main 31f9cf62 too (440.4 there, 432.8 here), on a block about 100 wu across whose centre stands within 4 wu of its mark (#2153)."
+    }
+  },
   "camera": [
     {
       "tick": 0,
@@ -34,7 +40,9 @@
     280,
     360,
     440,
-    500
+    500,
+    600,
+    720
   ],
   "frames": [
     40,
@@ -49,15 +57,28 @@
       "uid": 3,
       "field": "position",
       "value": [
-        1026.94,
+        1026.88,
         -180.0
       ]
     },
     {
-      "tick": 500,
+      "tick": 200,
+      "uid": 3,
+      "field": "position",
+      "max": [null, -200.0]
+    },
+    {
+      "tick": 600,
       "uid": 3,
       "field": "maneuver",
       "value": "IDLE"
+    },
+    {
+      "tick": 720,
+      "uid": 3,
+      "field": "position",
+      "value": [1026.2, -382.0],
+      "tol": 2.5
     }
   ]
 }

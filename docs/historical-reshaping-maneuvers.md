@@ -180,13 +180,17 @@ Whether the doubled line keeps its pitch or its ground (`UnitFormation.Explicati
   The one new file beyond the last original file then lengthens the line by half the old pitch on the open flank,
   on the right on the spear side and on the left on the shield side, which is also the sim's inference.
   Bingham's note on 29.3 says it "must be done in open order".
-  A block already at locked shields, or in a shield wall, testudo or square, has no closer order to take,
-  so it cannot keep its ground: the order is not issued to it.
+  A block in close order opens out to open order first under the default close-order reading (below),
+  so it does this drill from open order and closes to compact.
+  A block that does not open first and has no closer order to take, at locked shields or in a shield wall, testudo or square,
+  cannot keep its ground: the order is not issued to it.
 
 When the files open, against when the men step into the intervals (`ExplicatioOpening.Reading`):
 
 - **`together`** (the default, the sim's own inference).
   The files open out sideways while the men who change file step out and come up the intervals.
+  A man comes up his interval only where it has opened: no man of another file stands in his lane ahead of him, and none still has to step across it to reach his place.
+  Bodies do not pass through each other, so a file still opening across an interval keeps the column out of it until the file has passed.
 
 - **`files_first`** (also the sim's inference).
   Each old file opens out to its distance as a whole, every man keeping his place in it behind the man ahead of him,
@@ -243,9 +247,93 @@ When the files open, against when the men step into the intervals (`ExplicatioOp
   and 0.31 wu held on the right
   ([#1989](https://github.com/Lacaedemon/sparta/issues/1989)).
   These figures are measurements, not asserted values: the farthest the front stood ahead of the line it began on,
-  all taken 2026-12-01 by `test/unit/test_explicatio_opening.gd`'s `_walk` (seed 1967),
+  all taken 2026-12-01 by `test/unit/test_explicatio_opening.gd`'s `_walk` (seed 1967)
+  on a block drilling in close order, before blocks opened out to open order first (`CloseOrderDrill`),
   whose tests assert only that the file leaders stay within a fortieth of a rank pitch files first and the front within a quarter.
   So the front's run ahead in the alternate-rank drill moves from the file leaders to the column leaders and is not removed.
+
+What a drill does when it is ordered to a block standing closer than open order (`CloseOrderDrill.Reading`):
+the explicatio, the duplicatio that undoes it, and the countermarch of a block whose men it marches through.
+Bingham's note on Aelian 29.3 (p. 134) has the files "standing in open order" for the doubling and says it "must be done in open order".
+Open order is four cubits a man in length and depth (Asclepiodotus 4.1), the sim's loose order, four times its authored pitch.
+The sim's compact order, its locked shields, its shield wall and its testudo all stand closer.
+Bodies do not pass through each other, so in those orders a man has no room to pass between two files, or a file to pass through another.
+No source says what a commander does with a block that stands closer when he orders the drill,
+so each reading below is the sim's own, and Alt+Shift+N steps from one to the next.
+The order (`Battle.enqueue_file_double`, `Battle.enqueue_countermarch`) and the replay entry (`"close_order"`) carry the reading.
+
+- **`open then drill`** (the default).
+  The block first opens out to open order, and then does the drill from open order.
+  Each man keeps his file and rank as it opens, as the files open in Aelian 33 ("moue on till the first distance recouered", Bingham's note, p. 142):
+  every man behind the head of his file keeps a rank pitch of open order behind the man ahead of him, on his file leader's line,
+  and every file leader dresses on the next file leader toward the file that stands, a file pitch of open order across from him.
+  That file is the one the drill stands on (the explicatio's file on the flank it holds, the duplicatio's on the flank its explicatio held, the middle file for the countermarch),
+  and its leader holds the ground he stands on.
+  Nobody walks to a slot.
+  Once every man stands on his place behind a man at rest, the drill begins from where the men stand.
+  A man who falls while the block opens does not stop it:
+  the drill then begins from where the men stand.
+  A march, a fight or another order, a change of formation included, cancels the drill along with the opening.
+
+- **`refuse in close order`**.
+  The order is not accepted from close order.
+  The toast says why: the drill is done in open order, and the block stands closer.
+  The block keeps its width, order and facing.
+
+A form-up that deals a block onto another number of files re-forms it where it stands, in whatever order of spacing it has, before it marches.
+The men do not open out for it first, as they do for the doublings above.
+Each man is dealt his file and rank once, from where he stands as the order is given.
+This is for drilled foot, which keeps its files.
+Cavalry and undisciplined foot are dealt by ranks, and their men may still be sent past each other.
+The deal sends no two men opposite ways past each other (`UncrossedDeal`):
+the way from one man's place to another's never points against the way from where the one stands to where the other does, by more than a right angle.
+So of two men side by side neither is sent to the other's far side, and of two in file neither is sent past the other.
+It rules out no more than that: two men's ways may still cross at a slant, and a man may still find a comrade in his way.
+Bodies do not pass through each other, and in normal order the gap between two men in their places is only one body wide.
+Men dealt places opposite ways past each other would therefore meet and stand pressed against each other.
+A block of up to 500 men has its places in the tick the order reaches it.
+A bigger one looks at a fixed number of pairs of men a tick (`DealUnderWay`), and its men stand fast until the deal is done, as the men of a long line wait for a word passed down it.
+That takes about 4 ticks for 501 men, 40 for 2,000 and 780 for 8,000, and the block gets the same places as if it were dealt at once.
+What the block does before then settles what becomes of its men:
+
+- If it marches off, attacks, goes to support another, has a foe in contact or routs, the deal is dropped.
+  Its men keep the first deal, by which they may still be sent past each other, and go round each other as at any other time.
+  An order does this only once the block answers it.
+
+- If it forms square, or a reserve files into it, the deal is dropped and its men take the places that gives them.
+
+- If it is ordered to march after a hold to re-form, or has only just left a fight, its men wait on.
+
+- If it marches to its rear or its side by turning first, each man turns where he stands, and they wait until the turn is done.
+  Then it marches off, and the deal is dropped.
+  If it was to re-form before the march, and turns about with a short rear rank, it first halts to bring a full rank to its new front, and a new deal begins.
+  It marches once its men have settled in those places, or once the time allowed for that runs out.
+
+- An about-face, a wheel or a countermarch by itself is refused while a block holds to re-form.
+  A block widened or narrowed with the plain `[` and `]` keys does not hold, so it can still do any of them while its places are dealt, and its men wait on.
+  If it has to open out before it countermarches, its men open out once they have their places.
+
+- If it is ordered onto other files, or its files are numbered afresh for any other order, a new deal begins from where its men stand.
+
+- If a man falls, he leaves his place to the men behind him in his file.
+
+No source we hold says how long men waited to be given their places, so the wait is the sim's own: it is as long as the count makes it.
+Each man then walks straight to his place, and a man held up who cannot see his way round follows his file leader, as anywhere in the sim.
+At locked shields there is no gap between two men in their places at all, so a man who comes in after his neighbours can find his place shut.
+
+Two men who still block each other may change places, file and rank, if both choose to (`NeighboursTrade`).
+A man changes only with a comrade he is up against, body to body, never with one a file away in normal order.
+Each man picks for himself the one such comrade he would change with:
+the one with whom the change brings the two of them, taken together, nearest their places.
+He goes by where the men and their places stood last tick, and nobody decides for another.
+Two men change only when they picked each other.
+Some changes bring the two hardly any nearer, such as one between a man and the man right behind him when their places lie side by side.
+With the hold off, a block re-squares its files as it marches, and its men may change places in the same way.
+So may the men of a square, or of a block that keeps its ranks, whom an about-face on its ground sends round its flank:
+the first to come in along his rank goes on to the place further in when the next man comes up behind him.
+
+No source we hold covers any of this: neither how the men of such a re-form were told off to their places, nor what two men in each other's way did.
+Both are the sim's own reading.
 
 Arrian's *Tactica* (25.3 to 25.5, Hercher's Greek text on [classics.andrewgadsden.com](https://classics.andrewgadsden.com/library/arrian/tactica/25)) runs the other way:
 the men from the depth are first put into the spaces between the hoplites, and the front "is made dense" (πυκνοῦται),
@@ -361,12 +449,13 @@ What the sim builds (`DuplicatioDrill`, `Unit._begin_duplicatio`):
   A file a casualty has shortened still closes into one unbroken file.
 
 - **How they go back.**
-  Each man follows the man who will stand ahead of him in his old file, a rank behind, and covers his file leader.
-  He takes his line across his front from where his file leader stands, so a file closes only as its leader does and none of its men cuts ahead of him into the next file's way.
+  Each man who stayed follows the man who will stand ahead of him in his old file, a rank behind, and covers his file leader.
+  Each column of an interval goes back with its rear man leading, as in the face-about reading below (`DuplicatioMarch.march_plan`), since the man at its head cannot go back through the men of his column behind him: that order is the sim's inference.
+  Each man takes his line across his front from where his file leader stands, so a file closes only as its leader does and none of its men cuts ahead of him into the next file's way.
   He steps across to his file's line only while nobody of the other part of the block (the men who went up, or the men who stayed) stands level with him between him and that line.
   Until then he keeps his own line and drops back along it.
-  So the men of each interval fall back down it in column and step in behind the man they follow once they are behind him.
-  The files that stayed close up only once the intervals beside them are empty.
+  So the men of each interval fall back down it in column, the rear man first, and each steps across to his file's line once he is behind its last man who stayed.
+  The files that stayed close up only once the intervals beside them are empty, down to each file's last man, since a file closes on its leader's line along its whole depth.
   That walk, facing front, is the sim's inference, and the default.
   The sources say "countermarch", and a countermarch turns the men about, so the sim also builds a reading with the men facing about, below.
 
@@ -375,7 +464,7 @@ What the sim builds (`DuplicatioDrill`, `Unit._begin_duplicatio`):
   The men who stayed in the files do not turn: they did not change their position.
   He turns through his own facing at the drill's turn rate (`Unit.CONVERSIO_TURN_RATE`, half a second for a half turn), through his right when he faces straight away from where he turns to, never in a snap.
   He faces about until he has taken his station, then turns front again.
-  The column's rear man leads it: each man with a man of his own column to stand right behind him follows that man, a rank ahead of him, and the others follow the nearest man of their file ahead of them who stayed (`DuplicatioMarch.march_plan`).
+  The column's rear man leads it, as in the walk: each man with a man of his own column to stand right behind him follows that man, a rank ahead of him, and the others follow the nearest man of their file ahead of them who stayed (`DuplicatioMarch.march_plan`).
   So after the half-file drill the column's rear man marches back until he stands as many ranks behind his file's last man as his column has men, and the men before him follow him down.
   After the every-second-man drill each man follows the man he will stand behind, as in the walk.
   He covers the same file leader and waits on the same men as in the walk, and steers by his file's front, which he reads off his file leader, since his own facing is turned about.
@@ -404,6 +493,8 @@ What the sim builds (`DuplicatioDrill`, `Unit._begin_duplicatio`):
 
 - **The ground the explicatio kept.**
   The men go back to their original stations (10.20), so the duplicatio undoes whichever ground the explicatio kept, and the order does not choose it.
+  Two men who have changed places on a march since the explicatio (`NeighboursTrade`) each go back with the place he holds now, to the station of the other.
+  That is the sim's inference too.
   The block records that ground when the explicatio is dealt.
   An explicatio that lengthened the line is undone by closing the files on the file that stands, so the line halves its length again.
   No source describes that reverse, so it is the sim's inference.

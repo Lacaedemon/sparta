@@ -78,12 +78,11 @@ static func hold_unopened(plan: Dictionary, file_ids: PackedInt32Array, ranks: P
 			var best: float = (bodies[head] - bodies[i]).dot(f)
 			for j in files[k]:
 				var d: Vector2 = bodies[j] - bodies[i]
-				var gap: float = d.dot(f)
-				if j == i or gap <= 0.0 or gap >= best or absf(d.dot(side)) >= file_pitch \
-						or d.dot(facings[j].normalized()) <= 0.0:
-					continue   # not the nearest ahead of him in his file, by his eyes and his own
-				a = j
-				best = gap
+				# The nearest ahead of him in his file, by his eyes and the other's own.
+				if d.dot(f) > 0.0 and d.dot(f) < best and j != i and absf(d.dot(side)) < file_pitch \
+						and d.dot(facings[j].normalized()) > 0.0:
+					a = j
+					best = d.dot(f)
 			var told: bool = word.size() == n and word[a] == 1   # as passed back on the last tick
 			var gone: bool = told
 			if a != head and not UnitFormation.explicatio_file_stays(file_ids[a], lane_split, inward):

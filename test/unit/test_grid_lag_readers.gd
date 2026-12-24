@@ -146,7 +146,10 @@ func test_a_file_double_on_a_square_grid_over_a_quarter_fold() -> void:
 	# The fold a quarter-turn one way, the lag a quarter-turn back: the grid stands square, its
 	# files across the facing, but the lag would close it onto the quarter fold. The files widen
 	# as they stand, and stay across the facing once the lag has closed.
+	# In open order, where the explicatio is done (CloseOrderDrill): from the default compact order
+	# the widen of a square grid, the drill, would first open the block out at its old width.
 	var u := _unit()
+	u.set_formation(Unit.FORMATION_LOOSE)
 	_stand_resquare(u, PI * 0.5, -PI * 0.5)
 	assert_false(u._holds_quarter_fold(), "setup: the grid as it stands is square")
 	u._apply_file_double_step(Order.new_file_double(1))

@@ -378,6 +378,22 @@ func test_a_rearguard_takes_neither_its_parent_s_guide_nor_his_path() -> void:
 			"the main body keeps both")
 
 
+func test_a_rearguard_takes_no_opening_its_parent_had_under_way() -> void:
+	var battle := _spawn([
+		{"team": 0, "type": "Infantry", "x": SPAWN.x, "y": SPAWN.y, "count": 8, "facing": [0, 1]},
+	])
+	while battle.current_tick() < 5:
+		await get_tree().physics_frame
+	var main_body: Unit = _units_by_uid(battle).values()[0]
+	main_body._drill_opening = true   # opening out for a countermarch it was ordered
+	main_body._opening_then = {"kind": "countermarch", "variant": 0, "close_order": 0}
+	var rearguard: Unit = battle._spawn_rearguard_detachment(main_body, 3, 1.0)
+	assert_false(rearguard.explicatio_drill_active(), "the men left behind form up afresh")
+	assert_true(rearguard._opening_then.is_empty(), "and owe none of the main body's orders")
+	assert_true(main_body._drill_opening and not main_body._opening_then.is_empty(),
+			"the main body keeps its own")
+
+
 func test_a_rearguard_spawned_on_the_tick_its_parent_s_front_was_noted_saves_only_its_own_men() -> void:
 	var battle := _spawn([
 		{"team": 0, "type": "Infantry", "x": SPAWN.x, "y": SPAWN.y, "count": 8, "facing": [0, 1]},
