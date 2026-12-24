@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/keep-to-the-quarry-2020.json",
+  "caption": "Horsemen are sent after the broken spearmen on the left while broken archers run closer by. Every rider goes for the spearmen and they are run down. Before, the riders saw an archer nearer to them, gave up the chase, and the spearmen rallied.",
+  "fixed_fps": 30,
+  "max_frames": 280,
+  "fps": 15,
+  "width": 720
+}

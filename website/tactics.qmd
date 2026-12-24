@@ -76,6 +76,8 @@ A rider under an order to pursue
 rides at the nearest routed man he can see and strikes the runners he reaches,
 while he sees one;
 a rider who sees none keeps his place in the ranks and the unit's own order.
+Sent after one broken unit, he goes for its men alone,
+past any runner of another unit who is nearer.
 At Cannae the Numidian horse cut most of the fleeing Roman cavalry down (Polybius 3.116).
 Whether horse rode a broken enemy down without an order the sources reached do not say,
 so the game builds both readings, the sim's inference either way:

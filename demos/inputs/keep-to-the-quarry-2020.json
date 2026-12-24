@@ -1,0 +1,32 @@
+{
+  "_comment": "Horse sent after one broken unit keep to it past a nearer runner of another. Sixteen horse (uid 0) are ordered at tick 14 onto forty broken spearmen (uid 1) fleeing south ahead of them; twenty broken archers (uid 2) flee south on the horses' left, nearer to them than the spearmen. The archers are the nearest runners to most of the horsemen, yet each rides at the nearest spearman he sees, so the troop catches the spearmen and keeps them running; were the archers to draw the riders off, the troop would follow in its ranks at a trot and the spearmen would rally by about tick 400. all_teams_control keeps team 1 without orders of its own; the ground is open.",
+  "seed": "4",
+  "all_teams_control": true,
+  "drill": true,
+  "map": {
+    "field": [1500, 2600],
+    "terrain": [],
+    "spawn_lines": [250.0, 2300.0]
+  },
+  "scenario": [
+    {"team": 0, "type": "Cavalry", "x": 800, "y": 330, "count": 16},
+    {"team": 1, "type": "Spearmen", "x": 600, "y": 590, "count": 40, "morale": 1.0, "starting_state": 3},
+    {"team": 1, "type": "Archers", "x": 880, "y": 500, "count": 20, "morale": 1.0, "starting_state": 3}
+  ],
+  "camera": [
+    {"tick": 0, "x": 730.0, "y": 560.0, "zoom": 0.75},
+    {"tick": 260, "x": 690.0, "y": 790.0, "zoom": 0.75}
+  ],
+  "steps": [
+    {"tick": 6, "click": [800, 330]},
+    {"tick": 14, "rmb_click": [600, 600]}
+  ],
+  "state": [8, 40, 80, 120, 160, 200, 240, 280, 320, 360, 400, 440, 480, 520, 560],
+  "expect": [
+    {"tick": 8, "uid": 0, "field": "position", "value": [799.99, 329.98]},
+    {"tick": 560, "uid": 0, "field": "target_enemy_uid", "value": 1},
+    {"tick": 400, "uid": 1, "field": "state", "value": "ROUTING"},
+    {"tick": 560, "uid": 1, "field": "state", "value": "ROUTING"},
+    {"tick": 560, "uid": 2, "field": "state", "value": "IDLE"}
+  ]
+}

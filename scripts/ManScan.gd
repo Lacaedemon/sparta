@@ -42,9 +42,11 @@ static func still_valid(unit: Unit, index: int, cached: Dictionary) -> bool:
 ## body's position and facing, INF for an out-of-range index), "nearest_pos" (that body's
 ## position) and "contributors" ([unit, body count] for every foe unit with a perceived
 ## body). `rule` is ManSight.compile's answer for the frame, `foes` the frame's ManFoes,
-## `radius` his sight in world units. With `routed_only`, only the bodies of routed foes count.
+## `radius` his sight in world units. With `routed_only`, only the bodies of routed foes count,
+## and of those only the unit of uid `only_uid`'s when it is not -1.
 static func scan(unit: Unit, index: int, radius: float, rule: Dictionary, foes: RefCounted,
-		half_angle: float, rear: float, routed_only: bool = false) -> Dictionary:
+		half_angle: float, rear: float, routed_only: bool = false,
+		only_uid: int = -1) -> Dictionary:
 	var out: Dictionary = none()
 	if index < 0 or index >= unit._sim_soldier_pos.size():
 		return out
@@ -63,7 +65,8 @@ static func scan(unit: Unit, index: int, radius: float, rule: Dictionary, foes: 
 	for foe in foes.candidates(pos, radius):
 		# TODO(#1996): a man is a runner by what he does, not by his regiment's state.
 		if foe.team == unit.team or foe.state == Unit.State.DEAD \
-				or (routed_only and foe.state != Unit.State.ROUTING):
+				or (routed_only and (foe.state != Unit.State.ROUTING
+				or (only_uid >= 0 and foe.uid != only_uid))):
 			continue
 		var reach_out: float = radius + foes.reach_of(foe)
 		if foe.seen_position().distance_squared_to(pos) > reach_out * reach_out:
