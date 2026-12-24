@@ -88,3 +88,41 @@ func _reserve_comes_up(swing_deg: float = 0.0) -> Unit:
 				host._sim_soldier_pos[i] += Vector2(0.02, 0)
 	gut.p("held reserve, host turning %.0f: filed in at %d" % [swing_deg, _took])
 	return host
+
+
+## A reserve drawn up `short` wu behind the rendezvous already, near enough that its march is over
+## before anyone steps off: it files in from where it stands. Nothing would bring it any nearer.
+func _drawn_up_behind(short: float) -> void:
+	Replay.forced_seed = 12345
+	_battle = load("res://scenes/Battle.tscn").instantiate()
+	_battle.drill_mode = true
+	_battle.scenario = [
+		{"team": 0, "type": "Infantry", "count": 40, "x": HOST.x, "y": HOST.y},
+		{"team": 0, "type": "Infantry", "count": 60, "x": RESERVE.x, "y": RESERVE.y}]
+	add_child(_battle)
+	await get_tree().physics_frame
+	var host: Unit = _unit_at(HOST)
+	var reserve: Unit = _unit_at(RESERVE)
+	var by: Vector2 = ReinforceApproach.rendezvous_point(host, reserve) - Vector2(0, short) - reserve.position
+	reserve.position += by
+	for i in range(reserve.soldiers):
+		reserve._sim_soldier_pos[i] += by
+	_battle._apply_order_cmd({"units": [reserve.uid], "x": HOST.x, "y": HOST.y, "target": host.uid,
+			"mode": BattleScript.OrderMode.NORMAL, "reinforce": BattleScript.ReinforceAxis.FILES})
+	_took = TICKS
+	for t in range(300):
+		await get_tree().physics_frame
+		if not is_instance_valid(reserve) or reserve.state == Unit.State.DEAD:
+			_took = t
+			break
+	assert_lt(_took, 300, "drawn up %.0f wu short, it files in" % short)
+	assert_eq(host.soldiers, 100, "with every man")
+
+
+func test_a_reserve_drawn_up_a_step_short_of_its_host_files_in() -> void:
+	await _drawn_up_behind(3.0)
+
+
+func test_a_reserve_drawn_up_further_off_marches_up_and_files_in() -> void:
+	await _drawn_up_behind(12.0)
+	assert_gt(_took, 20, "it marches up first")

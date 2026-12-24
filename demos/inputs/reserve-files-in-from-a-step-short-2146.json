@@ -1,0 +1,28 @@
+{
+  "_comment": "A reserve that comes to a stop a step short of its host still files in. A host of 48 infantry at (571, 624) faces down the field with a reserve of 72 straight behind it at (571, 444). The player clicks the reserve, presses Shift+M and right-clicks the host, and while the reserve is on its way selects the host and drags it a new front, about 21 degrees round to the left on the screen. The reserve goes after the rendezvous as it swings aside, comes to a stop within a step of it with every man on his place, and files in from there: one block of 120. Before the change it stood there for good, REINFORCING and at rest.",
+  "seed": "2146",
+  "drill": true,
+  "map": {"field": [1400, 1200], "terrain": []},
+  "scenario": [
+    {"team": 0, "type": "Infantry", "count": 48, "x": 571, "y": 624},
+    {"team": 0, "type": "Infantry", "count": 72, "x": 571, "y": 444}
+  ],
+  "camera": [{"tick": 0, "x": 561, "y": 554, "zoom": 1.7}],
+  "steps": [
+    {"tick": 12, "click": [571, 444]},
+    {"tick": 22, "key": "M", "shift": true},
+    {"tick": 32, "rmb_click": [571, 624]},
+    {"tick": 79, "click": [571, 624]},
+    {"tick": 89, "rmb_drag": {"from": [632, 601], "to": [510, 647]}}
+  ],
+  "state": [8, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330, 360, 390, 420, 450, 480, 510, 540, 570, 600, 630, 660, 690],
+  "expect": [
+    {"tick": 8, "uid": 0, "field": "position", "value": [571, 624]},
+    {"tick": 8, "uid": 1, "field": "position", "value": [571, 444]},
+    {"tick": 60, "uid": 1, "field": "maneuver", "value": "REINFORCING"},
+    {"tick": 150, "uid": 1, "field": "maneuver", "value": "REINFORCING"},
+    {"tick": 150, "uid": 0, "field": "soldiers", "value": 48},
+    {"tick": 600, "uid": 0, "field": "soldiers", "value": 120},
+    {"tick": 690, "uid": 0, "field": "soldiers", "value": 120}
+  ]
+}
