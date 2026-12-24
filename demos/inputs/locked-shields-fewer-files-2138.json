@@ -1,0 +1,23 @@
+{
+  "_comment": "A block with locked shields changes its files without a jam. 100 Infantry stand on open ground facing south, 10 files wide. A right-drag sends them 170 world units on and gives them 7 files. The men walk to their new places before the block steps off, and shoulder to shoulder nobody can pass between two others. A man whose place a comrade has yet to leave presses in for a while and then stands a body off it, by turns, and a man beside an empty place steps up into it for one who cannot get by. So the block marches with every man in his place.",
+  "seed": "2138",
+  "drill": true,
+  "map": {"field": [1100, 900], "terrain": []},
+  "scenario": [
+    {"team": 0, "type": "Infantry", "formation": 1, "x": 520, "y": 330, "count": 100, "frontage": 10, "facing": [0, 1]}
+  ],
+  "camera": [{"tick": 0, "x": 520, "y": 420, "zoom": 2.4}],
+  "steps": [
+    {"tick": 8, "click": [520, 330]},
+    {"tick": 30, "rmb_drag": {"from": [548, 540], "to": [492, 540]}}
+  ],
+  "expect": [
+    {"tick": 8, "uid": 0, "field": "frontage", "value": 10},
+    {"tick": 60, "uid": 0, "field": "frontage", "value": 7},
+    {"tick": 360, "uid": 0, "field": "state", "value": "IDLE"},
+    {"tick": 780, "uid": 0, "field": "state", "value": "MOVING"},
+    {"tick": 1260, "uid": 0, "field": "state", "value": "IDLE"},
+    {"tick": 1260, "uid": 0, "field": "position", "value": [520, 540], "tol": 3}
+  ],
+  "state": [8, 60, 120, 240, 360, 480, 600, 720, 780, 840, 960, 1080, 1200, 1260]
+}

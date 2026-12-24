@@ -99,6 +99,7 @@ DEMOS=(
   "small_unit_melee|demos/inputs/small-unit-melee.json|30|300|640|input"
   "give_ground|demos/inputs/give-ground.json|30|660|640|input"
   "file_major_reform_contrast|demos/inputs/file-major-reform-contrast.json|30|720|720|input"
+  "locked_shields_files|demos/inputs/locked-shields-fewer-files-2138.json|30|640|640|input"
   "moving_wheel|demos/inputs/moving-wheel-vs-standing.json|30|330|800|input"
   "disengage_step_back|demos/inputs/disengage-step-back.json|30|220|640|input"
   "shield_wall_encirclement|demos/inputs/shield-wall-encirclement.json|30|360|640|input"

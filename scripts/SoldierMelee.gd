@@ -482,6 +482,8 @@ static func reap(unit: Unit, killer: Unit, morale_flank: float = 1.0) -> void:
 				unit._sim_steer.remove_at(i)   # keep the steering array index-aligned
 			if i < unit._sim_prone.size():
 				unit._sim_prone.remove_at(i)   # and the prone timer
+			if i < unit._sim_shut_out.size():
+				unit._sim_shut_out.remove_at(i)   # and how long he has found his place taken
 			if i < unit._sim_soldier_stamina.size():
 				unit._sim_soldier_stamina.remove_at(i)   # and the stamina pool
 			if i < unit._sim_soldier_weapon_id.size():
