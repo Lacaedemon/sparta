@@ -2,15 +2,15 @@
 # Gather helpers for .github/workflows/publish-site.yml, whose parallel jobs each record
 # a share of website/tools/demo-catalog.sh. A clip that is not in the gathered folder
 # disappears from the live site at the next deploy, so the workflow asks what is missing
-# and fills it from an earlier run. Two modes:
+# and keeps the live site's copy of it. Two modes:
 #
 #   website-demo-gather.sh missing <project-dir> <media-dir>
 #     Prints the catalog clips <media-dir> does not hold, comma-separated, in catalog
 #     order (an empty line when it holds them all). A clip is held when both its .mp4
 #     and its .jpg poster are there and not empty.
 #
-#   website-demo-gather.sh fill <project-dir> <media-dir> <earlier-dir> <out-md>
-#     Copies each missing clip and its poster from <earlier-dir>, which may be absent,
+#   website-demo-gather.sh fill <project-dir> <media-dir> <live-dir> <out-md>
+#     Copies each missing clip and its poster from <live-dir>, which may be absent,
 #     and appends to <out-md> which clips were filled and which are still missing. Only
 #     clips in the catalog are copied, so one that was removed does not come back.
 #
@@ -19,7 +19,7 @@ set -euo pipefail
 
 usage() {
   echo "usage: $0 missing <project-dir> <media-dir>" >&2
-  echo "       $0 fill <project-dir> <media-dir> <earlier-dir> <out-md>" >&2
+  echo "       $0 fill <project-dir> <media-dir> <live-dir> <out-md>" >&2
   exit 2
 }
 
@@ -63,15 +63,15 @@ if [ "$mode" = missing ]; then
   exit 0
 fi
 
-earlier="$4"
+live="$4"
 out_md="$5"
 filled=()
 absent=()
 mkdir -p "$media"
 while IFS= read -r clip; do
   [ -n "$clip" ] || continue
-  if has_clip "$earlier" "$clip"; then
-    cp -f "$earlier/$clip.mp4" "$earlier/$clip.jpg" "$media/"
+  if has_clip "$live" "$clip"; then
+    cp -f "$live/$clip.mp4" "$live/$clip.jpg" "$media/"
     filled+=("$clip")
   else
     absent+=("$clip")
@@ -79,6 +79,6 @@ while IFS= read -r clip; do
 done < <(missing_clips "$media")
 {
   printf '#### Demo clips not re-recorded\n\n'
-  list_line "Kept from an earlier run" ${filled[@]+"${filled[@]}"}
+  list_line "Kept as they were on the site" ${filled[@]+"${filled[@]}"}
   list_line "Missing from the site" ${absent[@]+"${absent[@]}"}
 } >> "$out_md"

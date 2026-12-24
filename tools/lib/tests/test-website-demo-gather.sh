@@ -4,11 +4,12 @@
 #   website/tools/record-demos.sh, with stub godot and ffmpeg
 #     1. SPARTA_RECORD_CLIPS records only the clips it names; unset records them all
 #     2. a misspelt name fails and records nothing
-#     3. a run that fails part-way leaves its finished clips, and no part of the failed one
+#     3. a clip that fails to record, encode or finish in time fails the run, leaves no
+#        part of itself, and does not stop the clips after it
 #   tools/ci/website-demo-gather.sh
 #     4. missing: a clip with no video, no poster or an empty file is missing
 #     5. fill: copies only missing catalog clips, keeps the fresh ones, names both lists
-#     6. fill: an absent earlier folder leaves the gap, named
+#     6. fill: an absent live folder leaves the gap, named
 #     7. usage errors exit 2
 #
 # No network, no Godot. Run by tools/check.sh's shell_tests check.
@@ -45,11 +46,17 @@ EOF
 
 # --- record-demos.sh ---------------------------------------------------------
 # The stub Godot writes the file after --write-movie, and the stub ffmpeg writes its last
-# argument. ffmpeg fails after writing part of the clip FAIL_CLIP names.
+# argument. For the clip FAIL_CLIP names, FAIL_HOW picks what goes wrong: Godot crashes,
+# hangs or writes no movie, or ffmpeg fails after writing part of the clip.
 cat > "$tmp/bin/godot" <<'EOF'
 #!/usr/bin/env bash
 while [ "$#" -gt 0 ]; do
-  if [ "$1" = --write-movie ]; then echo movie > "$2"; fi
+  if [ "$1" = --write-movie ]; then
+    case "$2" in */"${FAIL_CLIP:-none}".avi)
+      case "$FAIL_HOW" in crash) exit 3 ;; hang) sleep 30 ;; empty) exit 0 ;; esac ;;
+    esac
+    echo movie > "$2"
+  fi
   shift
 done
 EOF
@@ -57,7 +64,9 @@ cat > "$tmp/bin/ffmpeg" <<'EOF'
 #!/usr/bin/env bash
 for out in "$@"; do :; done
 echo encoded > "$out"
-case "$out" in */"${FAIL_CLIP:-none}".mp4) exit 1 ;; esac
+if [ "${FAIL_HOW:-}" = encode ]; then
+  case "$out" in */"${FAIL_CLIP:-none}".mp4) exit 1 ;; esac
+fi
 EOF
 chmod +x "$tmp/bin/godot" "$tmp/bin/ffmpeg"
 
@@ -89,13 +98,19 @@ case "$(cat "$tmp/record.log")" in
   *) fail "wrong error: $(cat "$tmp/record.log")" ;;
 esac
 
-rc=0; FAIL_CLIP=two record || rc=$?
-if [ "$rc" -ne 0 ]; then pass "a failed encode fails the run"; else fail "a failed encode passed"; fi
-check "a failed run keeps only finished clips" "one.jpg one.mp4" "$(files "$tmp/out")"
+for how in crash hang empty encode; do
+  rc=0; FAIL_CLIP=two FAIL_HOW="$how" SPARTA_RECORD_DEMO_TIMEOUT=2 record || rc=$?
+  check "$how: the run fails and keeps the other clips" \
+    "1 one.jpg one.mp4 three.jpg three.mp4" "$rc $(files "$tmp/out")"
+  case "$(cat "$tmp/record.log")" in
+    *"1 clip(s) failed: two"*) pass "$how: the failed clip is named" ;;
+    *) fail "$how: failed clip not named: $(tail -n 2 "$tmp/record.log")" ;;
+  esac
+done
 
 # --- website-demo-gather.sh --------------------------------------------------
 media="$tmp/media"
-earlier="$tmp/earlier"
+live="$tmp/live"
 mk_clip() { mkdir -p "$1"; echo "$3" > "$1/$2.mp4"; echo "$3" > "$1/$2.jpg"; }
 
 mk_clip "$media" one new; mk_clip "$media" two new; mk_clip "$media" three new
@@ -109,26 +124,28 @@ check "an empty video is missing" "three" "$("$GATHER" missing "$project" "$medi
 check "an absent folder misses every clip" "one,two,three" \
   "$("$GATHER" missing "$project" "$tmp/nowhere")"
 
-# one is fresh; two is in the earlier run; three is in neither; gone left the catalog.
+# one is fresh; two is on the live site; three is there without its poster; gone left
+# the catalog.
 rm -rf "$media"
 mk_clip "$media" one new
-mk_clip "$earlier" one old; mk_clip "$earlier" two old; mk_clip "$earlier" gone old
+mk_clip "$live" one old; mk_clip "$live" two old; mk_clip "$live" gone old
+echo old > "$live/three.mp4"
 : > "$tmp/out.md"
-"$GATHER" fill "$project" "$media" "$earlier" "$tmp/out.md"
+"$GATHER" fill "$project" "$media" "$live" "$tmp/out.md"
 check "fill copies only missing catalog clips" "one.jpg one.mp4 two.jpg two.mp4" "$(files "$media")"
 check "fill keeps the fresh clip" new "$(cat "$media/one.mp4")"
-check "fill takes the earlier clip" old "$(cat "$media/two.mp4")"
+check "fill takes the live clip" old "$(cat "$media/two.mp4")"
 check "fill names both lists" \
-  "- Kept from an earlier run (1): two|- Missing from the site (1): three" \
+  "- Kept as they were on the site (1): two|- Missing from the site (1): three" \
   "$(grep '^- ' "$tmp/out.md" | paste -sd'|' -)"
 
 rm -rf "$media"
 : > "$tmp/out.md"
 "$GATHER" fill "$project" "$media" "$tmp/nowhere" "$tmp/out.md"
-check "no earlier run: every clip is named missing" \
+check "no live folder: every clip is named missing" \
   "- Missing from the site (3): one, two, three" "$(grep '^- ' "$tmp/out.md")"
 
-for args in "" "missing $project" "fill $project $media $earlier" "bogus a b" \
+for args in "" "missing $project" "fill $project $media $live" "bogus a b" \
     "missing $tmp/nowhere $media"; do
   rc=0
   # shellcheck disable=SC2086
