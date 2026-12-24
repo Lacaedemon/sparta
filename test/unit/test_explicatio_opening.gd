@@ -21,6 +21,8 @@ const DRILL_TICKS := 9600
 ## them. Its front rank stands where it stood: the centre stands 7.5 x 36 wu behind y 537.5.
 const FRONT_ON_THE_HILL_Y := 470.0 + 7.5 * 9.0 - 7.5 * 36.0
 const ROCK_FILES := 9
+## Enough men gone from their files, of 131 who go, to have seen every file open out.
+const MANY_GONE := 60
 const HALF_FILE := UnitFormation.ExplicatioDrill.HALF_FILE
 const ALTERNATE_RANK := UnitFormation.ExplicatioDrill.ALTERNATE_RANK
 const TOGETHER := ExplicatioOpening.Reading.TOGETHER
@@ -349,6 +351,68 @@ func test_only_a_man_of_the_interval_file_steps_out() -> void:
 	assert_eq((held["waiting"] as PackedByteArray)[6], 1,
 		"a man out in the interval is not in the line: the man behind waits on his leader")
 	assert_eq((held["leaders"] as PackedInt32Array)[6], 4, "on the leader")
+
+
+## As a file opens out sideways its men trail its leader, so each man ahead stands off the line of
+## the man behind him. That is not stepping out: he stands between that man's line and the
+## leader's, and the man behind waits on him. Past both their lines, to either side, he is out.
+func test_a_man_trailing_his_leader_sideways_has_not_stepped_out() -> void:
+	var f: Dictionary = _two_old_files()
+	var following := PackedByteArray([1, 1, 1, 1, 1, 1, 1, 1])
+	var slant: PackedVector2Array = (f["bodies"] as PackedVector2Array).duplicate()
+	for k in range(4):
+		slant[4 + k] += Vector2(-5.0 * k, 0.0)   # old file 1 slants back from its leader (man 4)
+	var held: Dictionary = _hold(f, slant, following)
+	assert_gt(slant[5].x - slant[6].x, 4.5, "setup: over half a file pitch off the next man's line")
+	assert_eq((held["waiting"] as PackedByteArray).slice(5, 8), PackedByteArray([1, 1, 1]),
+		"the men behind the leader wait, each on the man ahead of him")
+	assert_eq((held["leaders"] as PackedInt32Array)[6], 5, "the third man on the second")
+	for c in [[5.0, -7.0], [2.0, 8.0]]:   # the leader, and the man ahead, across from the man behind
+		var bodies: PackedVector2Array = slant.duplicate()
+		bodies[6].x = bodies[4].x - c[0]
+		bodies[5].x = bodies[6].x + c[1]
+		held = _hold(f, bodies, following)
+		assert_eq((held["waiting"] as PackedByteArray)[6], 0,
+			"%.0f wu over, past both their lines: he is out of the file" % c[1])
+
+
+## How far a man stands out of his file, read across it from the man behind him and the leader.
+func test_out_of_file_is_measured_past_both_the_other_mens_lines() -> void:
+	var cases: Array = [   # man, leader (both across, the man behind at 0) -> how far out
+		[3.0, 0.0, 3.0], [-3.0, 0.0, 3.0], [6.0, 10.0, -4.0], [12.0, 10.0, 2.0], [-2.0, 10.0, 2.0],
+		[-6.0, -10.0, -4.0], [-12.0, -10.0, 2.0],
+	]
+	for c in cases:
+		assert_almost_eq(ExplicatioOpening.out_of_file(Vector2(c[0], 5.0), Vector2.ZERO,
+				Vector2(c[1], 20.0), Vector2.RIGHT), c[2], 0.0001, str(c))
+
+
+## The drill itself, files first, with the left flank held so the files farthest off open the
+## longest way: no man goes on a comrade who is still waiting in the file.
+func test_no_man_leaves_his_file_because_the_man_ahead_trails() -> void:
+	var u: Unit = await _stage(SPAWN, 1948)
+	_battle.enqueue_file_double([u.uid], 1, 1, ALTERNATE_RANK, OUTWARD, LENGTHEN,
+			DuplicatioMarch.Reading.WALK, FILES_FIRST)
+	var early: int = 0
+	var was := PackedByteArray()
+	var ahead := PackedInt32Array()   # the man each waited on, on the last tick
+	var word := PackedByteArray()
+	for _t in range(DRILL_TICKS):
+		await get_tree().physics_frame
+		var now: PackedByteArray = u._explicatio_released.duplicate()
+		var waiting: PackedByteArray = u._explicatio_waiting
+		if was.size() == now.size() and waiting.size() == now.size():
+			for i in range(now.size()):
+				var a: int = ahead[i]
+				if now[i] == 1 and was[i] == 0 and a >= 0 and waiting[a] == 1 and word[a] == 0:
+					early += 1
+		was = now
+		ahead = u._explicatio_leaders.duplicate()
+		word = u._explicatio_word_passed.duplicate()
+		if now.count(1) >= MANY_GONE:
+			break
+	assert_gte(was.count(1), MANY_GONE, "setup: men have gone by now")
+	assert_eq(early, 0, "every man who went saw the man ahead of him gone, or had his word")
 
 
 ## A man of the old file who has come up ahead of its leader is not in the line ahead of the men

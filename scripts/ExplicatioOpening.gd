@@ -24,13 +24,12 @@ const NAMES := {Reading.TOGETHER: "together", Reading.FILES_FIRST: "files first"
 ## line and ahead of him by both men's facings, so no two men wait on each other (the leader never
 ## waits; with nobody ahead a man does not wait this tick). A man waits until that man has settled
 ## and passed the word back on the last tick (ExplicatioSettled.men; `seen` "word"), never this
-## tick's, or steps out: a man of the interval file by the deal, over half a file pitch off his
-## line (motion cannot tell him from a man trailing sideways: traced on 2fbd9c88, 8061 step-out
-## offsets, 0 to 4.6 wu, within the 5.64 wu trailing men reached). Gone, and half a file pitch off
-## his leader's line, he has stepped out for good; and a man told to go, the word passed him from
-## the man ahead, has heard it for good and never waits again, though that man's word drops the
-## next tick (jostled off rest, say): the sim's inference, as the word itself is. Adds "waiting",
-## "released", "word_passed".
+## tick's, or steps out: a man of the interval file by the deal, over half a file pitch out of the
+## file (out_of_file).
+## Gone, and half a file pitch off his leader's line, he has stepped out for good; and a man told to
+## go, the word passed him from the man ahead, has heard it for good and never waits again, though
+## that man's word drops the next tick (jostled off rest, say): the sim's inference, as the word
+## itself is. Adds "waiting", "released", "word_passed".
 static func hold_unopened(plan: Dictionary, file_ids: PackedInt32Array, ranks: PackedInt32Array,
 		bodies: PackedVector2Array, facings: PackedVector2Array, lane_split: int, inward: bool,
 		following: PackedByteArray, seen: Dictionary, released: PackedByteArray,
@@ -86,7 +85,7 @@ static func hold_unopened(plan: Dictionary, file_ids: PackedInt32Array, ranks: P
 			var told: bool = word.size() == n and word[a] == 1   # as passed back on the last tick
 			var gone: bool = told
 			if a != head and not UnitFormation.explicatio_file_stays(file_ids[a], lane_split, inward):
-				gone = gone or absf((bodies[a] - bodies[i]).dot(side)) > half   # stepped out
+				gone = gone or out_of_file(bodies[a], bodies[i], bodies[head], side) > half
 			if best > 0.0 and not gone:
 				leaders[i] = a
 				offsets[i] = Vector2(0.0, rank_pitch)
@@ -103,4 +102,15 @@ static func hold_unopened(plan: Dictionary, file_ids: PackedInt32Array, ranks: P
 	plan["waiting"] = waiting
 	plan["released"] = out
 	return plan
+
+
+## How far the man at `man` stands out of his file, across it (`side`, a unit vector), to the man
+## behind him at `behind`, who sees him and their file leader at `head`: how far he is past both
+## their lines to the same side, 0 or less while he is between them. As the file opens out sideways
+## its men trail its leader, each a little less far over than the man ahead of him, so a man who
+## only trails stands between the two, however far off the line of the man behind him.
+static func out_of_file(man: Vector2, behind: Vector2, head: Vector2, side: Vector2) -> float:
+	var off: float = (man - behind).dot(side)
+	var lead: float = (head - behind).dot(side)
+	return maxf(off - maxf(lead, 0.0), minf(lead, 0.0) - off)
 
