@@ -16,6 +16,9 @@
 #   SPARTA_RECORD_DEMO_TIMEOUT
 #                 Hard per-clip timeout in seconds (default 900), so a hung Movie
 #                 Maker run is killed instead of surviving as an orphan.
+#   SPARTA_RECORD_CLIPS
+#                 Comma-separated catalog clip names to record (default: empty, the
+#                 whole catalog). publish-site.yml gives each parallel job its share.
 #
 # Requirements: a Godot 4.7 binary, ffmpeg, and (on a headless Linux host) xvfb —
 # the script auto-wraps Godot in `xvfb-run` when no DISPLAY is set and it's available.
@@ -34,6 +37,11 @@ RECORD_TIMEOUT="${SPARTA_RECORD_DEMO_TIMEOUT:-900}"
 # the per-PR state-transcript diff must cover exactly the clips this script records).
 # shellcheck source=demo-catalog.sh
 . "$SCRIPT_DIR/demo-catalog.sh"
+# shellcheck source=../../tools/lib/demo-catalog-selection.sh
+. "$PROJECT_ROOT/tools/lib/demo-catalog-selection.sh"
+ONLY_CLIPS="${SPARTA_RECORD_CLIPS:-}"
+# A misspelt narrowing must fail here, not record nothing and exit 0.
+demo_catalog_check_selection "$ONLY_CLIPS" SPARTA_RECORD_CLIPS
 
 # Wrap Godot in a virtual framebuffer on a headless host (CI). Movie Maker needs a
 # render context; software GL under Xvfb is fine (no GPU required).
@@ -47,8 +55,8 @@ command -v ffmpeg >/dev/null 2>&1 || { echo "error: ffmpeg not found on PATH" >&
 cd "$PROJECT_ROOT"
 mkdir -p "$OUT_DIR"
 
-# Scratch dir for the intermediate AVIs, removed on exit. mktemp -d is portable
-# (BSD + GNU); naming the AVI inside it avoids the leak of `$(mktemp).avi`, where
+# Scratch dir for the AVIs and the unfinished encodes, removed on exit. mktemp -d is
+# portable (BSD + GNU); naming the AVI inside it avoids the leak of `$(mktemp).avi`, where
 # the suffix-less placeholder mktemp creates is never the file we later remove.
 WORK_DIR="$(mktemp -d -t sparta-demo-XXXXXX)"
 trap 'rm -rf "$WORK_DIR"' EXIT
@@ -61,9 +69,11 @@ isolate_godot_user_dir
 # anyway, but a clean import surfaces script errors up front.
 run_bounded "$RECORD_TIMEOUT" "$GODOT_BIN" --headless --import || true
 
+RECORDED=0
 for spec in "${DEMOS[@]}"; do
   IFS='|' read -r NAME SOURCE FIXED_FPS MAX_FRAMES WIDTH TYPE <<<"$spec"
   TYPE="${TYPE:-replay}"
+  demo_catalog_selected "$NAME" "$ONLY_CLIPS" || continue
   if [ "$TYPE" = "input" ]; then
     SCENE=res://tools/demo/DemoInputRecorder.tscn
     ENV_KEY=SPARTA_DEMO_INPUT
@@ -95,17 +105,21 @@ for spec in "${DEMOS[@]}"; do
   # stays even (a libx264 requirement). The demo runner force-enables SFX
   # (tools/demo/DemoRunner.gd), so the AVI carries any battle sound that fires
   # (still silent if a replay happens to trigger no sound events).
+  # Encoded in the scratch dir and moved when whole, so a run stopped part-way leaves
+  # only finished clips in OUT_DIR for the caller to publish.
   ffmpeg -y -i "$AVI" \
     -vf "scale=$WIDTH:-2:flags=lanczos" \
     -c:v libx264 -pix_fmt yuv420p -profile:v high -movflags +faststart \
     -c:a aac -b:a 128k \
-    "$OUT_DIR/$NAME.mp4"
+    "$WORK_DIR/$NAME.mp4"
 
   # Poster frame (~1s in) used as the <video poster=…> placeholder.
-  ffmpeg -y -ss 1 -i "$OUT_DIR/$NAME.mp4" -frames:v 1 -q:v 3 "$OUT_DIR/$NAME.jpg"
+  ffmpeg -y -ss 1 -i "$WORK_DIR/$NAME.mp4" -frames:v 1 -q:v 3 "$WORK_DIR/$NAME.jpg"
+  mv -f "$WORK_DIR/$NAME.jpg" "$WORK_DIR/$NAME.mp4" "$OUT_DIR/"
 
   rm -f "$AVI"
+  RECORDED=$((RECORDED + 1))
   echo "  -> $OUT_DIR/$NAME.mp4  +  $OUT_DIR/$NAME.jpg"
 done
 
-echo "Done — wrote ${#DEMOS[@]} demo clip(s) to $OUT_DIR"
+echo "Done -- wrote $RECORDED demo clip(s) to $OUT_DIR"
