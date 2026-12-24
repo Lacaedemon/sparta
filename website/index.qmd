@@ -30,7 +30,7 @@ tactical battles** --- built in **Godot 4.7** with GDScript.
 ```
 
 A deterministic auto-battle (seed&nbsp;12345): two armies advance,
-press into melee, and one side breaks and routs.
+press into melee, and wear each other down.
 :::
 
 ## What is Sparta?
