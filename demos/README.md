@@ -823,6 +823,14 @@ optimal rather than standing in for it; a rigid turn or march leaves every resid
 and cannot register. It deliberately does **not** use the convergence-aware sustain rule,
 which would forgive precisely the defect it is built to catch. Sub-floor travel is dropped
 first, so ordinary press-jitter cannot accumulate into a verdict.
+Routes are read twice: between every two samples,
+and again over windows of at least a second (`DemoRouteWindows`).
+On samples a few ticks apart a man at a walk never clears that floor,
+so without the second reading a clip could pass just by being sampled more closely.
+Men on walks of several seconds do not all meet in the same one,
+so over those windows the men who cross are also added up over ten seconds:
+it fails when more than 15% do so beyond the worst single window.
+A man who rides a runner down at any sample of a window is left out of it.
 
 What it cannot do is read intent. A counter-march, an about-face, and a form-up all move
 men across their own block on purpose, and geometry alone does not distinguish a drill
