@@ -438,43 +438,39 @@ static func reap(unit: Unit, killer: Unit, morale_flank: float = 1.0) -> void:
 	var dead_positions := PackedVector2Array()
 	var dead_indices := PackedInt32Array()
 	var count_before: int = unit._sim_soldier_pos.size()
-	var trim_flight: bool = unit._sim_flight_dir.size() == count_before
-	var trim_cornered: bool = unit._sim_is_cornered.size() == count_before
-	var trim_touch: bool = unit._sim_touching_foe.size() == count_before
-	var trim_chase: bool = unit._sim_chase_dir.size() == count_before
-	var trim_seen: bool = unit._sim_chase_seen.size() == count_before
-	var trim_back: bool = unit._sim_riding_back.size() == count_before
-	var trim_pull: bool = unit._sim_pulling_up.size() == count_before
 	# A routed man, a rider running a man down and a rallied man pulling up each face the
 	# way he moves, and the step writes those facings man by man rather than laying them
 	# out from the formation. So his facing closes up with him whenever those arrays do.
 	# SoldierBodies.step sizes the facings to the men before it steps them, and a reinforcement
 	# appends both arrays alike, so the two lengths agree here. A unit with no men left has
 	# nothing to close up, though its empty arrays match its count of none.
-	var own_facings: bool = count_before > 0 and (trim_flight or trim_chase or trim_pull)
+	var own_facings: bool = count_before > 0 and not (unit._sim_flight_dir.is_empty() \
+			and unit._sim_chase_dir.is_empty() and unit._sim_pulling_up.is_empty())
 	assert(not own_facings or unit._sim_soldier_facing.size() == count_before,
 			"a unit whose men hold their own facings has a facing for each man")
+	# An array shorter than the men holds nothing yet for those a reinforcement has just added at the
+	# end, so each is closed up over a dead man wherever it does hold something for him.
 	for i in range(unit._sim_soldier_hp.size() - 1, -1, -1):
 		if unit._sim_soldier_hp[i] <= 0.0:
 			dead_indices.push_back(i)
 			dead_positions.push_back(unit._sim_soldier_pos[i])
 			unit._sim_soldier_pos.remove_at(i)
 			unit._sim_body_vel.remove_at(i)
-			if trim_flight:
+			if i < unit._sim_flight_dir.size():
 				unit._sim_flight_dir.remove_at(i)   # each survivor keeps his own chosen way
-			if trim_cornered:
+			if i < unit._sim_is_cornered.size():
 				unit._sim_is_cornered.remove_at(i)   # and whether he was cornered when he chose it
-			if trim_touch:
+			if i < unit._sim_touching_foe.size():
 				unit._sim_touching_foe.remove_at(i)   # and whether he touched a foe this tick
 				if unit._touch_look != null:
 					unit._touch_look.remove_at(i)   # and where he stood when that was filed
-			if trim_chase:
+			if i < unit._sim_chase_dir.size():
 				unit._sim_chase_dir.remove_at(i)   # and each rider's way
-			if trim_seen:
+			if i < unit._sim_chase_seen.size():
 				unit._sim_chase_seen.remove_at(i)   # and where he last saw his man
-			if trim_back:
+			if i < unit._sim_riding_back.size():
 				unit._sim_riding_back.remove_at(i)   # and whether he rides back from a chase
-			if trim_pull:
+			if i < unit._sim_pulling_up.size():
 				unit._sim_pulling_up.remove_at(i)   # and whether he still pulls up
 			SoldierFightingMen.forget_man(unit, i)   # and who fought last tick, or this frame
 			unit._sim_soldier_hp.remove_at(i)
