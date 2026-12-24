@@ -231,6 +231,9 @@ The historical range figures, by contrast, are front-to-front throwing and shoot
 That correction is left to Phase 2, which is where a profile first gets authored;
 it moves the effective reach in the direction of the longer numbers, so it does not disturb the comparisons in this section.
 
+The game has since stopped reading the reach between centres.
+Each archer reaches as far as his missile carries from where he stands ([`scripts/MissileReach.gd`](../scripts/MissileReach.gd)), so an authored `range_m` is the man's own reach and needs no lengthening.
+
 At the *Close* preset the bows, the sling, and both artillery pieces reach the enemy line outright at deployment, the javelin reaches only at the top of its band, and the pilum does not reach at all, so for most of the table the missile phase is instantaneous and there is nothing to manoeuvre for.
 At the *Far-tier opening* preset a bow or sling reaches across the gap and a javelin does not, so the light troops must be pushed forward to be used at all.
 At the *Historical* preset only artillery reaches outright, a sling or composite bow reaches only at the very top of its band, and nothing else reaches at all, so the approach march opens under artillery fire and comes under everything else only partway across it, which is what the skirmisher-screening passage in the sibling design is describing.
