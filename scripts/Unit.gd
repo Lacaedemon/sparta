@@ -5035,7 +5035,7 @@ func _adjacent_engaged_enemy_units() -> Array[Unit]:
 ## regiment (_separation_candidates), and every foe one of whose men stood in reach of one of this
 ## regiment's as the units began to act (_met, off the marks), wherever its centre stands, since
 ## the broad phase's radius is a regiment's and a deep block's front ranks meet a foe's far outside
-## it. The two men of a meeting pair note it on both units (ManReach.seen), a runner filed for no one
+## it. The two men of a meeting pair note it on both units (ManReach.meet), a runner filed for no one
 ## included, so _met alone lists every pair _men_meet reads as meeting.
 func _adjacent_candidates() -> Array:
 	var near: Array = _separation_candidates(true)

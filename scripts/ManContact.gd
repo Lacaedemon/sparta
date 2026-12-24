@@ -3,9 +3,9 @@ extends RefCounted
 ## Which men stand in a foe's reach as the units begin to act. Each close-tier man of every unit is
 ## marked (Unit._sim_in_reach) when a living foe man stands within the longer of their two weapons'
 ## reach of him, centre to centre (Unit.soldier_reach), or their bodies touch: he can strike the foe,
-## or the foe him. Every man reads every foe man (ManReach.foes_of), routed or formed, but a routed
-## man who only runs marks no one (ManReach.file). Battle runs it once a tick, before the AI and any
-## unit acts, on the men where the last tick left them, so no answer hangs on which unit acts first.
+## or the foe him. Every man reads every foe man, routed or formed, but a routed man who only runs marks no one
+## (FiledMen). Battle runs it once a tick, before the AI and any unit acts, on the men where the
+## last tick left them, so no answer hangs on which unit acts first.
 ## A unit is in contact while one of its men is marked (Unit._refresh_enemy_contact); a routing unit
 ## cannot rally while a man of a regiment that is not routing stands in reach of one of its men
 ## (Unit._can_rally). The marks carry the physics frame they were filled on (Unit._in_reach_frame),
@@ -29,7 +29,7 @@ const HELD: int = 2
 static func mark(units: Array) -> void:
 	var frame: int = Engine.get_physics_frames()
 	var near: Array[Unit] = []
-	var cell: float = 0.0   # the widest range any pair can reach, so a 3x3 look misses no foe
+	var teams: Dictionary = {}
 	for o in units:
 		var u: Unit = o as Unit
 		if u == null:
@@ -43,23 +43,17 @@ static func mark(units: Array) -> void:
 		if u.state != Unit.State.DEAD and u.tier != FormationTier.FAR \
 				and not u._sim_soldier_pos.is_empty():
 			near.append(u)
-			cell = maxf(cell, maxf(u.soldier_reach(), 2.0 * u.soldier_body_radius()))
-	if near.is_empty() or cell <= 0.0:
-		# No man is filed this tick, so none of an earlier tick's is read (ManReach.nearest_pair).
-		ManReach.file([] as Array[Unit], 1.0)
-		return
-	ManReach.file(near, cell)
-	var pairs: int = 0
+			teams[u.team] = true
+	# With none near, none of an earlier tick's men stays filed either (ManReach.nearest_pair).
+	ManReach.file(near)
+	if teams.size() < 2:
+		return   # no foe man on the field, so no man is marked
 	for u in near:
-		var foes: Array = ManReach.foes_of(u)
-		if foes.is_empty():
-			continue
-		var reach: float = u.soldier_reach()
-		var radius: float = u.soldier_body_radius()
 		u._sim_in_reach.resize(u._sim_soldier_pos.size())
-		for i in range(u._sim_soldier_pos.size()):
-			if ManReach.alive(u, i):
-				var seen: Vector2i = ManReach.seen(u, u._sim_soldier_pos[i], reach, radius, foes, cell)
-				u._sim_in_reach[i] = seen.x
-				pairs += seen.y
-	SimOps.add(SimOps.CONTACT_PAIR, pairs)
+		u._sim_in_reach.fill(0)
+	var measured: int = 0
+	for i in range(near.size()):
+		for j in range(i + 1, near.size()):
+			if near[i].team != near[j].team:
+				measured += ManReach.meet(near[i], near[j])
+	SimOps.add(SimOps.CONTACT_PAIR, measured)

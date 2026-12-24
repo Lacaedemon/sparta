@@ -332,7 +332,7 @@ func test_the_nearest_pair_of_men_is_the_nearest_of_all_pairs() -> void:
 		var foe := _unit(1, l[1], int(l[2]) * int(l[3]))
 		_block_at(ours, l[0], Vector2.UP, 12, 6, 18.0, rng)
 		_block_at(foe, l[1], Vector2.DOWN, int(l[2]), int(l[3]), 18.0, rng)
-		ManReach.file([ours, foe] as Array[Unit], 64.0)
+		ManReach.file([ours, foe] as Array[Unit])
 		var best: float = INF
 		for a in ours._sim_soldier_pos:
 			for b in foe._sim_soldier_pos:
@@ -369,7 +369,7 @@ func test_the_nearest_pair_is_exact_among_men_mixed_in_each_others_ranks() -> vo
 		for i in range(40):
 			foe._sim_soldier_pos[i] = AT + Vector2(rng.randf_range(-120, 120),
 					rng.randf_range(-120, 120))
-		ManReach.file([ours, foe] as Array[Unit], 64.0)
+		ManReach.file([ours, foe] as Array[Unit])
 		var best: float = INF
 		for a in ours._sim_soldier_pos:
 			for b in foe._sim_soldier_pos:

@@ -1,51 +1,85 @@
 class_name ManReach
 extends RefCounted
-## The foe men ManContact.mark reads each man's reach against: this tick's men, filed by team and
-## cell, each with his weapon's reach, his body's radius, the bit he sets on a foe man he stands in
-## reach of (ManContact.ROUTED_IN_REACH or ManContact.HELD) and his unit.
+## This tick's men, filed unit by unit (FiledMen), and the reads of which of them stand in each
+## other's reach: every meeting between two units (meet), and their nearest two men (nearest_pair).
 
-# This tick's men, filed by team and cell: team -> {cell key -> PackedInt32Array of man ids}.
-static var _men: Dictionary = {}
-static var _pos := PackedVector2Array()
-static var _reach := PackedVector2Array()   # per filed man: (weapon reach, body radius)
-static var _held := PackedByteArray()
-static var _unit: Array[Unit] = []
-# Each filed unit's men, by instance id: the span [x, y) of their ids in _pos.
-static var _span: Dictionary = {}
+## Farther than rounding can move a man between the prunings below and the exact distance test.
+const SLACK: float = 0.1   # tuned in wu
+
+# Each filed unit's men, by the unit's instance id.
+static var _filed: Dictionary = {}
 
 
-## File the living men of `near` in cells of side `cell`. A routed man who only runs
-## (SoldierBreakOut.fights) is filed for no one, as SoldierTouch files him: brushing past, he holds
-## no one in a fight.
-static func file(near: Array[Unit], cell: float) -> void:
-	_men = {}
-	_pos = PackedVector2Array()
-	_reach = PackedVector2Array()
-	_held = PackedByteArray()
-	_unit = []
-	_span = {}
+## File the living men of `near`, and forget an earlier tick's.
+static func file(near: Array[Unit]) -> void:
+	_filed = {}
 	for u in near:
-		var first: int = _pos.size()
-		var by_cell: Dictionary = _men.get_or_add(u.team, {})
-		# TODO(#1996): a man holds a routed man by what he does, not by his regiment's state.
-		var holds: int = ManContact.ROUTED_IN_REACH if u._contact_routed else ManContact.HELD
-		var grown: Array[Rect2] = GrownRock.grown_rock(u) \
-				if u._contact_routed and u.cornered == SoldierBreakOut.Mode.CUT else ([] as Array[Rect2])
-		var reach := Vector2(u.soldier_reach(), u.soldier_body_radius())
-		for i in range(u._sim_soldier_pos.size()):
-			if not alive(u, i) or (u._contact_routed
-					and not SoldierBreakOut.fights(u, i, SoldierFlight.way_of(u, i), grown)):
+		_filed[u.get_instance_id()] = FiledMen.new(u)
+
+
+## Mark every man of `a` and `b`, both filed and of different teams, who stands within the longer of
+## their two weapons' reach of a man of the other, or touches him (Unit._sim_in_reach), if that man
+## is one a foe reads. A pair with either man so read notes each unit on the other (Unit._met), and
+## each man's unit the other's as touched when he reads him body to body (Unit._touched); a formed
+## man in reach of a routed one notes it on his unit (Unit._holds_rout). Both sides are marked off
+## one measuring of the pair. Only men near the other side's box are read, in order along the longer
+## side of the ground the two share, so each is measured against the few abreast of him, and a pair
+## with nothing left to mark is passed over. Returns how many men were looked at and pairs measured.
+static func meet(a: Unit, b: Unit) -> int:
+	var ours: FiledMen = _filed[a.get_instance_id()]
+	var theirs: FiledMen = _filed[b.get_instance_id()]
+	if ours.living.is_empty() or theirs.living.is_empty():
+		return 0
+	var touch: float = ours.radius + theirs.radius
+	var reach: float = maxf(maxf(ours.reach, theirs.reach), touch)
+	var near_us: Rect2 = ours.box.grow(reach + SLACK)
+	var near_them: Rect2 = theirs.box.grow(reach + SLACK)
+	if not near_us.intersects(theirs.box):
+		return 0
+	var shared: Vector2 = near_us.intersection(near_them).size
+	var axis: int = Vector2.AXIS_X if shared.x >= shared.y else Vector2.AXIS_Y
+	var our_men: PackedVector2Array = ours.along(axis, near_them)
+	var their_men: PackedVector2Array = theirs.along(axis, near_us)
+	var measured: int = ours.living.size() + theirs.living.size()
+	var first: int = 0   # the first of theirs not yet left behind along the axis
+	var our_marks: PackedByteArray = a._sim_in_reach   # shared, not copied: marked in place
+	var their_marks: PackedByteArray = b._sim_in_reach
+	var noted: bool = false   # each unit has met and touched the other, so only men are left to mark
+	for man in our_men:
+		while first < their_men.size() and their_men[first].x < man.x - reach - SLACK:
+			first += 1
+		var i: int = int(man.y)
+		var on_him: int = ours.sets[i]
+		for k in range(first, their_men.size()):
+			if their_men[k].x > man.x + reach + SLACK:
+				break
+			var j: int = int(their_men[k].y)
+			var on_us: int = theirs.sets[j]
+			if noted and our_marks[i] & on_us == on_us and their_marks[j] & on_him == on_him:
 				continue
-			var q: Vector2 = u._sim_soldier_pos[i]
-			var key: int = _key(floori(q.x / cell), floori(q.y / cell))
-			if not by_cell.has(key):
-				by_cell[key] = PackedInt32Array()
-			by_cell[key].append(_pos.size())
-			_pos.append(q)
-			_reach.append(reach)
-			_held.append(holds)
-			_unit.append(u)
-		_span[u.get_instance_id()] = Vector2i(first, _pos.size())
+			measured += 1
+			var d_sq: float = theirs.at[j].distance_squared_to(ours.at[i])
+			if d_sq > reach * reach:
+				continue
+			our_marks[i] |= on_us
+			their_marks[j] |= on_him
+			if not noted:
+				_note(a, b, on_us, d_sq <= touch * touch)
+				_note(b, a, on_him, d_sq <= touch * touch)
+				noted = a._touched.has(b.get_instance_id()) and b._touched.has(a.get_instance_id())
+	return measured
+
+
+## Note that a man of `u` stands in reach of a man of `foe` who sets `bit` on him, if he sets one.
+static func _note(u: Unit, foe: Unit, bit: int, touching: bool) -> void:
+	if bit == 0:
+		return
+	u._met[foe.get_instance_id()] = true
+	foe._met[u.get_instance_id()] = true
+	if touching:
+		u._touched[foe.get_instance_id()] = true
+	if bit == ManContact.HELD and u._contact_routed:
+		foe._holds_rout = true
 
 
 ## Where the nearest two filed men of `u` and `other` stood as the men were filed: [u's man,
@@ -54,14 +88,14 @@ static func file(near: Array[Unit], cell: float) -> void:
 ## pair can beat, reaches the nearest pair found: between two blocks, only the men facing each
 ## other are measured against each other. Of pairs equally near, the first measured is kept.
 static func nearest_pair(u: Unit, other: Unit) -> PackedVector2Array:
-	var ours: Vector2i = _span.get(u.get_instance_id(), Vector2i.ZERO)
-	var theirs: Vector2i = _span.get(other.get_instance_id(), Vector2i.ZERO)
-	if ours.x >= ours.y or theirs.x >= theirs.y:
+	var ours: PackedVector2Array = _read_men(u)
+	var theirs: PackedVector2Array = _read_men(other)
+	if ours.is_empty() or theirs.is_empty():
 		return PackedVector2Array()
 	var our_men: Array = _nearest_first(ours, _box(theirs))
 	var their_men: Array = _nearest_first(theirs, _box(ours))
 	var best: float = INF
-	var out := PackedVector2Array([_pos[ours.x], _pos[theirs.x]])
+	var out := PackedVector2Array([ours[0], theirs[0]])
 	var pairs: int = 0
 	for a: Vector2 in our_men:
 		if a.x >= best:
@@ -71,29 +105,39 @@ static func nearest_pair(u: Unit, other: Unit) -> PackedVector2Array:
 			if b.x >= best:
 				break
 			pairs += 1
-			var d_sq: float = _pos[i].distance_squared_to(_pos[int(b.y)])
+			var d_sq: float = ours[i].distance_squared_to(theirs[int(b.y)])
 			if d_sq < best:
 				best = d_sq
-				out[0] = _pos[i]
-				out[1] = _pos[int(b.y)]
+				out[0] = ours[i]
+				out[1] = theirs[int(b.y)]
 	SimOps.add(SimOps.CONTACT_PAIR, pairs + our_men.size() + their_men.size())
 	return out
 
 
-## The box the men of the filed `span` fill.
-static func _box(span: Vector2i) -> Rect2:
-	var box := Rect2(_pos[span.x], Vector2.ZERO)
-	for m in range(span.x + 1, span.y):
-		box = box.expand(_pos[m])
+## Where the men of `u` a foe reads were filed, none for a unit not filed this tick.
+static func _read_men(u: Unit) -> PackedVector2Array:
+	var men: FiledMen = _filed.get(u.get_instance_id())
+	var out := PackedVector2Array()
+	if men != null:
+		for i in men.living:
+			if men.sets[i] != 0:
+				out.append(men.at[i])
+	return out
+
+
+## The box `men` fill.
+static func _box(men: PackedVector2Array) -> Rect2:
+	var box := Rect2(men[0], Vector2.ZERO)
+	for p in men:
+		box = box.expand(p)
 	return box
 
 
-## The men of the filed `span` as (squared distance to `box`, filing id), nearest first, ties by
-## filing id.
-static func _nearest_first(span: Vector2i, box: Rect2) -> Array:
+## `men` as (squared distance to `box`, place in `men`), nearest first, ties by place.
+static func _nearest_first(men: PackedVector2Array, box: Rect2) -> Array:
 	var out: Array = []
-	for m in range(span.x, span.y):
-		var p: Vector2 = _pos[m]
+	for m in range(men.size()):
+		var p: Vector2 = men[m]
 		var off := Vector2(maxf(maxf(box.position.x - p.x, 0.0), p.x - box.end.x),
 				maxf(maxf(box.position.y - p.y, 0.0), p.y - box.end.y))
 		out.append(Vector2(off.length_squared(), m))
@@ -101,56 +145,5 @@ static func _nearest_first(span: Vector2i, box: Rect2) -> Array:
 	return out
 
 
-## The filed cells of the foe men a man of `u` reads: every filed man of every other team, routed or
-## formed, as each man reads whoever stands within a weapon's reach of him.
-static func foes_of(u: Unit) -> Array:
-	var foes: Array = []
-	for t: int in _men:
-		if t != u.team:
-			foes.append(_men[t])
-	return foes
-
-
-## The bits for a man at `p` with weapon reach `reach` and body radius `radius` against the foe men
-## filed in `foes` (x), and how many he was measured against (y). His unit `u` and each foe unit whose
-## man he stands in reach of note each other (Unit._met), so a runner filed for no one, who reads a
-## foe man, is met by that man's unit too; and a formed foe man in reach of a routed man notes it on
-## his own unit (Unit._holds_rout).
-static func seen(u: Unit, p: Vector2, reach: float, radius: float, foes: Array, cell: float) -> Vector2i:
-	var cx: int = floori(p.x / cell)
-	var cy: int = floori(p.y / cell)
-	var out := Vector2i.ZERO
-	for by_cell: Dictionary in foes:
-		for dx in range(-1, 2):
-			for dy in range(-1, 2):
-				var bucket: Variant = by_cell.get(_key(cx + dx, cy + dy))
-				if bucket != null:
-					var s: Vector2i = _seen_in(u, p, reach, radius, bucket)
-					out = Vector2i(out.x | s.x, out.y + s.y)   # the bits are or-ed, the counts added
-	return out
-
-
-## seen for the foe men in one cell's `bucket`.
-static func _seen_in(u: Unit, p: Vector2, reach: float, radius: float, bucket: PackedInt32Array) -> Vector2i:
-	var bits: int = 0
-	for m: int in bucket:
-		var touch: float = radius + _reach[m].y
-		var r: float = maxf(maxf(reach, _reach[m].x), touch)
-		var d_sq: float = _pos[m].distance_squared_to(p)
-		if d_sq <= r * r:
-			bits |= _held[m]
-			u._met[_unit[m].get_instance_id()] = true
-			_unit[m]._met[u.get_instance_id()] = true   # the two men meet, whichever read it
-			if d_sq <= touch * touch:
-				u._touched[_unit[m].get_instance_id()] = true
-			if _held[m] == ManContact.HELD and u._contact_routed:
-				_unit[m]._holds_rout = true
-	return Vector2i(bits, bucket.size())
-
-
 static func alive(u: Unit, i: int) -> bool:
 	return i >= u._sim_soldier_hp.size() or u._sim_soldier_hp[i] > 0.0
-
-
-static func _key(x: int, y: int) -> int:
-	return (x << 32) ^ (y & 0xFFFFFFFF)
