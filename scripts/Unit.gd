@@ -1143,6 +1143,8 @@ const SPRINT_START_DISTANCE: float = 200.0   # tuned in wu: gameplay pacing dist
 const SPRINT_START_DISTANCE_SQ: float = SPRINT_START_DISTANCE * SPRINT_START_DISTANCE
 # The open ground at which this unit's men run in on a foe (ChargeGround).
 var charge_distance: float = SPRINT_START_DISTANCE
+# The share of its men that may stand out of their files as the unit breaks into its charge.
+var charge_stragglers: float = 0.1
 # Below this current speed a unit counts as stopped for arrival purposes -- small enough
 # not to read as motion (every pace/gait is well above it), but nonzero so a unit that has
 # braked all the way down its arrival envelope finalizes its order instead of forever
@@ -14318,6 +14320,7 @@ func to_snapshot_dict() -> Dictionary:
 		"cycle_back": _cycle_back, "cycle_foe_uid": _cycle_foe_uid,
 		"cycle_charge_runway": cycle_charge_runway,
 		"charge_distance": charge_distance,
+		"charge_stragglers": charge_stragglers,
 		"combat_intermixing": _combat_intermixing,
 		"per_soldier_facing": _per_soldier_facing,
 		"engage_turn_target": _engage_turn_target,
@@ -14648,6 +14651,7 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	_cycle_foe_uid = int(d.get("cycle_foe_uid", _cycle_foe_uid))
 	cycle_charge_runway = float(d.get("cycle_charge_runway", cycle_charge_runway))
 	charge_distance = float(d.get("charge_distance", charge_distance))
+	charge_stragglers = float(d.get("charge_stragglers", charge_stragglers))
 	_combat_intermixing = float(d["combat_intermixing"])
 	_per_soldier_facing = bool(d["per_soldier_facing"])
 	_engage_turn_target = d["engage_turn_target"]

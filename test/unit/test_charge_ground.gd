@@ -88,6 +88,27 @@ func test_after_a_foe_who_runs_it_is_measured_from_the_regiment() -> void:
 	assert_false(ChargeGround.reached(both[0], both[1].position, both[1]))
 
 
+func test_men_out_of_their_files_do_not_run_in() -> void:
+	var both: Array[Unit] = await _horse_and_foot(720.0)
+	var horse: Unit = both[0]
+	horse.charge_distance = _open_ground(both) + 5.0
+	assert_true(ChargeGround.in_order(horse), "drawn up, each rides behind the man he follows")
+	# Every man of the hindmost two ranks a file or more off to one side.
+	for i in range(horse.soldiers - 14, horse.soldiers):
+		horse._sim_soldier_pos[i] += Vector2(1.5 * horse.rank_pitch_wu(), 0.0)
+	ManContact.mark(both)
+	assert_false(ChargeGround.in_order(horse))
+	assert_false(ChargeGround.reached(horse, both[1].position, both[1]), "they do not break into a run")
+	horse._current_speed = horse.move_speed
+	assert_true(ChargeGround.reached(horse, both[1].position, both[1]), "but those running already run on")
+	horse._current_speed = 0.0
+	horse.charge_stragglers = 0.5
+	assert_true(ChargeGround.reached(horse, both[1].position, both[1]), "the share allowed can be set")
+	horse.charge_stragglers = 0.0
+	assert_true(ChargeGround.reached(horse, horse.position + Vector2(0.0, 10.0), both[1]),
+			"nor does it hold back a regiment already on its foe")
+
+
 func test_a_saved_unit_keeps_its_distance() -> void:
 	var both: Array[Unit] = await _horse_and_foot(720.0)
 	both[0].charge_distance = 321.0
