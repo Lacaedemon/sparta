@@ -1046,7 +1046,7 @@ tests, regression coverage), because they live in a separate doc the brief never
 **CI now fails such a PR** (`tools/ci/find-demo-manifest.sh`), so the gap shows as a red
 "Demo video" check instead of a wrong clip.
 The rest of this entry records how it went unnoticed before.
-When no per-PR manifest landed, CI's resolution order (`demos/README.md`'s "Resolution order")
+When no per-PR manifest landed, CI's resolution order (`demos/README.md`'s "Which manifest CI picks")
 silently falls back to the legacy shared `demos/demo.json` -- which usually holds **another,
 unrelated PR's** input script and caption (it's a perennial stale leftover; see "Shared-checkout
 hazard" above). The posted demo section then looks complete (a GIF renders, a caption reads
