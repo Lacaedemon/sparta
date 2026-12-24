@@ -462,6 +462,8 @@ static func step(unit: Unit, delta: float) -> void:
 	# the two combined are still bounded, by the superphysical clamp applied to the fully
 	# integrated velocity below, not by this jog-pace arrival cap.
 	var max_arrive: float = unit.jog_speed
+	# A rider on his way back from a chase takes his own quicker pace (SoldierPursuitStep).
+	var riders_back: bool = not unit._sim_riding_back.is_empty()
 	# Hoisted out of the per-soldier loop below: mass is uniform across a unit's own
 	# soldiers (SoldierCombat.profile_for keys it only on unit-level type/training), so
 	# looking it up once per unit-step -- like body_accel and max_arrive above -- avoids
@@ -569,6 +571,8 @@ static func step(unit: Unit, delta: float) -> void:
 					s = clampf((-b + sqrt(maxf(0.0, b * b - a * c))) / a, 0.0, s)   # rounding can put c above 0
 				keep_part += onto * s
 		var arrive_cap: float = unit.guide_speed() if keeps_i and not keeper else max_arrive
+		if riders_back:
+			arrive_cap = maxf(arrive_cap, SoldierPursuitStep.pace_to_place(unit, i))
 		# During an in-place turn the slot targets rotate with unit.facing, which would drag
 		# bodies to intermediate positions and back. Drop the arrival term so bodies aim only at
 		# the feed-forward (~zero for a turn in place); they decelerate to rest where they stand
@@ -785,8 +789,11 @@ static func step(unit: Unit, delta: float) -> void:
 		if (unit._reform_holding() or unit.state == Unit.State.IDLE) and not keeps_i:
 			var facing: Vector2 = unit._sim_soldier_facing[i] if i < unit._sim_soldier_facing.size() \
 					else unit.facing
-			step_vel = _cap_body_speed_vec(step_vel, facing, unit.jog_speed, unit.back_speed_fraction)
-			new_vel = _cap_body_speed_vec(new_vel, facing, unit.jog_speed, unit.back_speed_fraction)
+			var pace: float = SoldierPursuitStep.pace_to_place(unit, i) if riders_back else unit.jog_speed
+			# backward he goes no faster than any man of the block, whatever his pace
+			var back_frac: float = unit.back_speed_fraction * unit.jog_speed / maxf(pace, MIN_DIST)
+			step_vel = _cap_body_speed_vec(step_vel, facing, pace, back_frac)
+			new_vel = _cap_body_speed_vec(new_vel, facing, pace, back_frac)
 		unit._sim_body_vel[i] = new_vel
 		# Final physical ceiling, applied after every adjustment above and to every body
 		# alike (marching, engaged, idle/reforming): a man cannot exceed his own top pace (his
