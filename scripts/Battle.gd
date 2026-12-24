@@ -169,6 +169,9 @@ const REFORM_MODE_TOGGLE_LEAVE := -1
 # marker. A cmd missing the "line" key entirely (an older replay, or a non-form-up order) is the
 # same "unchanged" case -- see _apply_order_cmd's read below.
 const LINE_INDEX_UNCHANGED := -1
+# The Unit fields a staged scenario may set to say how a unit's men run once it breaks
+# (SoldierFlight.Follow, SoldierFlight.Refuge).
+const FLIGHT_READINGS: Array[String] = ["rout_follow", "rout_refuge"]
 # How far a single arrow-key nudge shifts the unit (world units). 30 wu is ~1.5 m
 # (WORLD_UNITS_PER_METER = 20) — a few soldier-widths, and under the side-step
 # distance ceiling (UnitManeuver.SIDESTEP_MAX_DISTANCE) so a lateral nudge always
@@ -1425,6 +1428,9 @@ func _spawn_unit(d: Dictionary, team: int, facing: Vector2, pos: Vector2, unit_l
 		u.missile_launch_angle = float(d["missile_launch_angle"])
 	if d.has("under_fire_morale_floor"):
 		u.under_fire_morale_floor = float(d["under_fire_morale_floor"])
+	for reading in FLIGHT_READINGS:   # how its men run when it breaks
+		if d.has(reading):
+			u.set(reading, int(d[reading]))
 	if d.has("frontage_override"):
 		u.frontage_override = int(d["frontage_override"])
 	# Apply a starting state if specified (ROUTING for demo recovery scenarios, etc).
@@ -1468,6 +1474,9 @@ func _spawn_scenario(specs: Array) -> void:
 			d["missile_launch_angle"] = float(spec["missile_launch_angle"])
 		if spec.has("under_fire_morale_floor"):
 			d["under_fire_morale_floor"] = float(spec["under_fire_morale_floor"])
+		for reading in FLIGHT_READINGS:
+			if spec.has(reading):
+				d[reading] = int(spec[reading])
 		if spec.has("starting_state"):
 			d["starting_state"] = int(spec["starting_state"])
 		if spec.has("disciplined"):

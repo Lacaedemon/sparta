@@ -168,11 +168,15 @@ var _cached_combat_profile: Dictionary = {}
 # tick cannot hand its men an unbounded kick.
 @export var march_share_max_accel_mult: float = SoldierBodies.MARCH_SHARE_MAX_ACCEL_MULT
 # Which refuge this unit's routed men run for (SoldierFlight.Refuge: EDGE, their own rear edge,
-# or LINES, the nearest formed friendly unit).
+# or LINES, the nearest formed friendly unit; EACH leaves it to every man, SoldierFlightOwn).
 @export var rout_refuge: int = SoldierFlight.Refuge.EDGE
 # How a routed man takes his line from the comrades he sees running ahead of him
-# (SoldierFlight.Follow: HERD, COLUMN or ALONE).
+# (SoldierFlight.Follow: HERD, COLUMN or ALONE; EACH leaves it to every man, SoldierFlightOwn).
 @export var rout_follow: int = SoldierFlight.Follow.HERD
+# Under EACH, how many men in proportion draw each reading, in the order of
+# SoldierFlightOwn.FOLLOWS (herd, column, alone) and SoldierFlightOwn.REFUGES (edge, lines).
+@export var rout_follow_shares: PackedFloat64Array = PackedFloat64Array([1.0, 1.0, 1.0])
+@export var rout_refuge_shares: PackedFloat64Array = PackedFloat64Array([1.0, 1.0])
 # Helbing's herding weight p (SoldierComrades.line), 0 to 1: how much of his direction a
 # routed man takes from the comrades he sees ahead of him. 0.4 lies inside the range of p over
 # which Helbing, Farkas and Vicsek (Nature 407, 2000) found mixed individual and herd behaviour.
@@ -1982,6 +1986,10 @@ var _sim_flight_dir: PackedVector2Array = PackedVector2Array()
 # under CUT only a cornered man forcing his way out fights (SoldierBreakOut.fights). Kept and
 # emptied with _sim_flight_dir.
 var _sim_is_cornered: PackedByteArray = PackedByteArray()
+# What each routed man made up his mind to as he broke, index-aligned with the bodies
+# (SoldierFlightOwn): empty unless rout_follow or rout_refuge leaves it to him. Emptied with
+# _sim_flight_dir.
+var _sim_flight_own: PackedByteArray = PackedByteArray()
 # Each pursuing rider's chosen way, index-aligned with the bodies (SoldierPursuitStep): the
 # direction he rides in until he next looks round. Empty outside a chase; SoldierMelee.reap
 # trims a dead man's entry.
@@ -13040,6 +13048,7 @@ func _rout() -> void:
 	_fighting_men_prev = PackedInt32Array()
 	_sim_flight_dir = PackedVector2Array()
 	_sim_is_cornered = PackedByteArray()
+	_sim_flight_own = PackedByteArray()
 	_sim_chase_dir = PackedVector2Array()
 	_sim_chase_seen = PackedVector2Array()
 	_sim_riding_back = PackedByteArray()
@@ -13336,6 +13345,7 @@ func rally_stops() -> PackedVector2Array:
 func _reform_where_men_stand() -> void:
 	_sim_flight_dir = PackedVector2Array()
 	_sim_is_cornered = PackedByteArray()
+	_sim_flight_own = PackedByteArray()
 	_sim_chase_dir = PackedVector2Array()
 	_sim_chase_seen = PackedVector2Array()
 	_fold_grid_lag()
@@ -14231,6 +14241,7 @@ func to_snapshot_dict() -> Dictionary:
 		"front_tick": _front_tick,
 		"sim_flight_dir": _sim_flight_dir.duplicate(),
 		"sim_is_cornered": _sim_is_cornered.duplicate(),
+		"sim_flight_own": _sim_flight_own.duplicate(),
 		"sim_chase_dir": _sim_chase_dir.duplicate(),
 		"sim_chase_seen": _sim_chase_seen.duplicate(),
 		"sim_riding_back": _sim_riding_back.duplicate(),
@@ -14254,6 +14265,8 @@ func to_snapshot_dict() -> Dictionary:
 		"rearguard_sacrifice_frac": rearguard_sacrifice_frac,
 		"rearguard_delay_sec": rearguard_delay_sec,
 		"rout_time": rout_time, "rout_refuge": rout_refuge, "rout_follow": rout_follow,
+		"rout_follow_shares": rout_follow_shares.duplicate(),
+		"rout_refuge_shares": rout_refuge_shares.duplicate(),
 		"rout_herding": rout_herding, "rout_refuge_weight": rout_refuge_weight,
 		"rout_herd_radius": rout_herd_radius,
 		"rally_deal": rally_deal, "rout_reaction_time": rout_reaction_time,
@@ -14552,6 +14565,7 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	_front_tick = int(d.get("front_tick", -1))
 	_sim_flight_dir = PackedVector2Array(d.get("sim_flight_dir", PackedVector2Array()))
 	_sim_is_cornered = PackedByteArray(d.get("sim_is_cornered", PackedByteArray()))
+	_sim_flight_own = PackedByteArray(d.get("sim_flight_own", PackedByteArray()))
 	_sim_chase_dir = PackedVector2Array(d.get("sim_chase_dir", PackedVector2Array()))
 	_sim_chase_seen = PackedVector2Array(d.get("sim_chase_seen", PackedVector2Array()))
 	_sim_riding_back = PackedByteArray(d.get("sim_riding_back", PackedByteArray()))
@@ -14575,6 +14589,8 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	rout_time = float(d.get("rout_time", rout_time))
 	rout_refuge = int(d.get("rout_refuge", rout_refuge))
 	rout_follow = int(d.get("rout_follow", rout_follow))
+	rout_follow_shares = PackedFloat64Array(d.get("rout_follow_shares", rout_follow_shares))
+	rout_refuge_shares = PackedFloat64Array(d.get("rout_refuge_shares", rout_refuge_shares))
 	rout_herding = float(d.get("rout_herding", rout_herding))
 	rout_herd_radius = float(d.get("rout_herd_radius", rout_herd_radius))
 	rout_refuge_weight = float(d.get("rout_refuge_weight", rout_refuge_weight))
