@@ -2315,7 +2315,9 @@ into different tools:
 
 - **Hold** (<kbd>H</kbd>) --- the unit stands its ground instead of chasing bait. It
   goes one step past the plain default: it also refuses to chase a foe it has *already*
-  fought and that then pulls back, where an un-stanced unit pursues. Anchor a line, or
+  fought and that then pulls back, where an un-stanced unit pursues. This also holds
+  when you give the order in the middle of the fight, with <kbd>Ctrl+H</kbd>. Only a foe
+  you ordered it to attack is still followed. Anchor a line, or
   keep a screen in place while your cavalry swings wide.
 - **Attack flank** (<kbd>F</kbd>) / **Attack rear** (<kbd>R</kbd>) --- the unit
   maneuvers for the side or back rather than the front, cashing in the &times;1.5 / &times;2
@@ -2433,7 +2435,7 @@ into different tools:
   second sets it fully --- the doc's "you must be set before it arrives" ---
   raising its resistance to being knocked back or knocked down, and it stops
   the unit from pressing forward or auto-advancing while armed, the same as
-  Hold. A grounded spear/pike line braces harder than a shield-only one at
+  Hold. Told to brace in the middle of a fight, it lets a foe who pulls back go. A grounded spear/pike line braces harder than a shield-only one at
   the same posture, so set spears before contact rather than shields alone
   when you can choose which.
 - **Flanking maneuver** (<kbd>F6</kbd>) --- an envelopment stance for an engaged unit:

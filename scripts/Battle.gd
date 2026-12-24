@@ -3228,6 +3228,7 @@ func _apply_order_cmd_unmarked(cmd: Dictionary, from_player: bool) -> void:
 				continue
 			if stance >= 0:
 				u.order_mode = stance
+				StanceTaken.by(u, stance)
 				# KNOCKBACK_FOCUS's own per-order parameter: how far to push a struck body
 				# (see Unit.knockback_push_indefinite). Only meaningful for this stance --
 				# refreshed every time the stance is (re)issued so the player can pick
