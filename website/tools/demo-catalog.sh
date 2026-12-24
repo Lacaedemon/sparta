@@ -157,7 +157,7 @@ DEMOS=(
   "march_round_friends|demos/inputs/march-round-friends-2137.json|30|1200|720|input"
   "line_off_together|demos/inputs/line-off-together-2137.json|30|600|720|input"
   "files_fall_back|demos/inputs/files-fall-back-2137.json|30|870|720|input"
-  "ridden_at_while_forming|demos/inputs/ridden-at-while-forming-2147.json|30|780|720|input"
+  "ridden_at_while_forming|demos/inputs/ridden-at-while-forming-2147.json|30|910|720|input"
 )
 
 # The SPARTA_DUMP_CLIPS narrowing helpers (demo_catalog_selected,
