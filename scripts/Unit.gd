@@ -1136,13 +1136,13 @@ const MELEE_INTERMIX_MAX: float = 0.85
 # of move speed. The separation / engaged-enemy front-rank floor counters it, so the
 # value only sets how fast the lines close to contact, not the final spacing.
 # AUTO mode walks by default (walk_speed), jogs when a ranged enemy has this unit
-# inside its missile_range (jog_speed, under fire), and sprints (move_speed) once within
-# SPRINT_START_DISTANCE of the target. WALK mode holds walk pace throughout —
+# inside its missile_range (jog_speed, under fire), and sprints (move_speed) once its men are
+# within charge_distance of the foe's (ChargeGround). WALK mode holds walk pace throughout --
 # mandatory for formed stances (shield wall, pike phalanx) that break on a jog.
-# Measured centre to centre: a charge into a deep block front to front meets its front ranks
-# (MeleeFrontLine's extended contact) sooner, with that much less of the sprint behind it.
 const SPRINT_START_DISTANCE: float = 200.0   # tuned in wu: gameplay pacing distance from target to start the full-speed charge
 const SPRINT_START_DISTANCE_SQ: float = SPRINT_START_DISTANCE * SPRINT_START_DISTANCE
+# The open ground at which this unit's men run in on a foe (ChargeGround).
+var charge_distance: float = SPRINT_START_DISTANCE
 # Below this current speed a unit counts as stopped for arrival purposes -- small enough
 # not to read as motion (every pace/gait is well above it), but nonzero so a unit that has
 # braked all the way down its arrival envelope finalizes its order instead of forever
@@ -1346,8 +1346,6 @@ const CYCLE_CHARGE_STANDOFF: float = 280.0
 # halt at his own acceleration, move_speed^2 / (2 accel), since the pull-back brakes to a halt on
 # its goal. For the default cavalry (8.5 m/s at 2.0 m/s^2, Battle._default_loadout) that is
 # 18.1 m, 361 wu. Set it to 0 or more to fix the runway.
-# TODO(#1843): the run's sprint is still triggered centre to centre (SPRINT_START_DISTANCE), so a
-# deep pair whose centres stand far apart closes at a jog.
 var cycle_charge_runway: float = -1.0
 # The pull-back counts as opened once within this remainder of the standoff -- matching
 # _move_to's own ~1 wu standing-on-the-point threshold, so a braking pull-back completes
@@ -4049,10 +4047,10 @@ func _think(delta: float) -> void:
 			# the next contact when _face_for_action runs again).
 			if _engage_turn_target != Vector2.ZERO:
 				_settle_engage_turn()
-			var goal: Vector2 = enemy.position
 			if order_mode == ORDER_ATTACK_FLANK or order_mode == ORDER_ATTACK_REAR:
-				goal = UnitTargeting.attack_approach_point(self, enemy)
-			_move_to(goal, delta, false, true)
+				_move_to(UnitTargeting.attack_approach_point(self, enemy), delta, false, true)
+			else:
+				_close_on(enemy, delta)
 			return
 
 	# Obey a move order (disengaging if needed), else auto-advance on a near enemy.
@@ -4218,7 +4216,7 @@ func _think(delta: float) -> void:
 		# keep up with the march.
 		if _engage_turn_target != Vector2.ZERO:
 			_settle_engage_turn()
-		_move_to(enemy.position, delta, false, true)
+		_close_on(enemy, delta)
 	else:
 		# Idle: no enemy; a HOLD/BRACE stance that won't chase; or a directly
 		# player-commanded unit holding formation (auto_advance_on_detect false) with nothing
@@ -4569,7 +4567,7 @@ func _support_tick(delta: float) -> void:
 			# the march (the turn re-arms on the next contact).
 			if _engage_turn_target != Vector2.ZERO:
 				_settle_engage_turn()
-			_move_to(threat.position, delta, false, true)
+			_close_on(threat, delta)
 			return
 	# No threat near the ward (none detected, or one out of weapon range that this unit's
 	# side does not yet perceive): shadow it, holding station a short distance off so the
@@ -4725,7 +4723,13 @@ func step_past_rock(point: Vector2, extents: Vector2) -> Vector2:
 			funnel_lane_offset(point, extents), corner_clearance(extents))
 
 
-func _move_to(point: Vector2, delta: float, orderly: bool = false, formed_turn: bool = false, brake_arrival: bool = false, round_by: Vector2 = Vector2.INF, halts: bool = false) -> void:
+## Close on `foe` where he stands now, running in once this unit's men are near enough to his
+## (ChargeGround).
+func _close_on(foe: Unit, delta: float) -> void:
+	_move_to(foe.position, delta, false, true, false, Vector2.INF, false, foe)
+
+
+func _move_to(point: Vector2, delta: float, orderly: bool = false, formed_turn: bool = false, brake_arrival: bool = false, round_by: Vector2 = Vector2.INF, halts: bool = false, foe: Unit = null) -> void:
 	_body_march_orderly = orderly and not _is_move_order_in_haste()
 	# Route around terrain via the pathfinding layer when one is active; with no
 	# obstacles registered the next step is the target itself (straight line).
@@ -4819,7 +4823,7 @@ func _move_to(point: Vector2, delta: float, orderly: bool = false, formed_turn: 
 		# recovery leg and arriving at the turn-around point with the most momentum
 		# exactly where the flip back toward the enemy needs the least.
 		pace_speed = jog_speed
-	elif position.distance_squared_to(point) <= SPRINT_START_DISTANCE_SQ:
+	elif ChargeGround.reached(self, point, foe):
 		pace_speed = move_speed  # sprint distance beats under-fire: charge through the kill zone at full speed
 	elif _pursuit_stance() and not orderly and canter_speed > 0.0 and _target_routing():
 		# Horse in a pursuit stance going after a routed quarry canters (canter_speed):
@@ -14313,6 +14317,7 @@ func to_snapshot_dict() -> Dictionary:
 		"body_follow_vel": _body_follow_vel, "cycle_recharging": _cycle_recharging,
 		"cycle_back": _cycle_back, "cycle_foe_uid": _cycle_foe_uid,
 		"cycle_charge_runway": cycle_charge_runway,
+		"charge_distance": charge_distance,
 		"combat_intermixing": _combat_intermixing,
 		"per_soldier_facing": _per_soldier_facing,
 		"engage_turn_target": _engage_turn_target,
@@ -14642,6 +14647,7 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	_cycle_back = d.get("cycle_back", Vector2.ZERO)
 	_cycle_foe_uid = int(d.get("cycle_foe_uid", _cycle_foe_uid))
 	cycle_charge_runway = float(d.get("cycle_charge_runway", cycle_charge_runway))
+	charge_distance = float(d.get("charge_distance", charge_distance))
 	_combat_intermixing = float(d["combat_intermixing"])
 	_per_soldier_facing = bool(d["per_soldier_facing"])
 	_engage_turn_target = d["engage_turn_target"]

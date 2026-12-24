@@ -120,8 +120,8 @@ func _stage(gap: float) -> Array:
 	return [battle, cav, inf]
 
 
-## The cavalry's fastest regiment pace over `ticks` ticks while it stays past the sprint
-## window from `inf` (0 if it never moved there).
+## The cavalry's fastest regiment pace over `ticks` ticks while its men stay past the sprint
+## window from the men of `inf` (0 if it never moved there).
 func _pace_past_sprint_window(battle: Node, cav: Unit, inf: Unit, ticks: int) -> float:
 	var fastest: float = 0.0
 	var deadline: int = battle.current_tick() + ticks
@@ -129,9 +129,7 @@ func _pace_past_sprint_window(battle: Node, cav: Unit, inf: Unit, ticks: int) ->
 		await get_tree().physics_frame
 		if not is_instance_valid(inf) or not is_instance_valid(cav):
 			break
-		var past: bool = cav.position.distance_to(inf.position) \
-				> Unit.SPRINT_START_DISTANCE + SPRINT_WINDOW_MARGIN
-		if past:
+		if not ManReach.any_within(cav, inf, Unit.SPRINT_START_DISTANCE + SPRINT_WINDOW_MARGIN):
 			fastest = maxf(fastest, cav.current_speed)
 	return fastest
 

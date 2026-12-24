@@ -12,6 +12,8 @@ static var _held := PackedByteArray()
 static var _unit: Array[Unit] = []
 # Each filed unit's men, by instance id: the span [x, y) of their ids in _pos.
 static var _span: Dictionary = {}
+# The box each filed unit's men fill, by instance id.
+static var _boxes: Dictionary = {}
 
 
 ## File the living men of `near` in cells of side `cell`. A routed man who only runs
@@ -24,6 +26,7 @@ static func file(near: Array[Unit], cell: float) -> void:
 	_held = PackedByteArray()
 	_unit = []
 	_span = {}
+	_boxes = {}
 	for u in near:
 		var first: int = _pos.size()
 		var by_cell: Dictionary = _men.get_or_add(u.team, {})
@@ -45,7 +48,10 @@ static func file(near: Array[Unit], cell: float) -> void:
 			_reach.append(reach)
 			_held.append(holds)
 			_unit.append(u)
-		_span[u.get_instance_id()] = Vector2i(first, _pos.size())
+		var filed := Vector2i(first, _pos.size())
+		_span[u.get_instance_id()] = filed
+		if filed.x < filed.y:
+			_boxes[u.get_instance_id()] = _box(filed)
 
 
 ## Where the nearest two filed men of `u` and `other` stood as the men were filed: [u's man,
@@ -58,8 +64,8 @@ static func nearest_pair(u: Unit, other: Unit) -> PackedVector2Array:
 	var theirs: Vector2i = _span.get(other.get_instance_id(), Vector2i.ZERO)
 	if ours.x >= ours.y or theirs.x >= theirs.y:
 		return PackedVector2Array()
-	var our_men: Array = _nearest_first(ours, _box(theirs))
-	var their_men: Array = _nearest_first(theirs, _box(ours))
+	var our_men: Array = _nearest_first(ours, _boxes[other.get_instance_id()])
+	var their_men: Array = _nearest_first(theirs, _boxes[u.get_instance_id()])
 	var best: float = INF
 	var out := PackedVector2Array([_pos[ours.x], _pos[theirs.x]])
 	var pairs: int = 0
@@ -78,6 +84,18 @@ static func nearest_pair(u: Unit, other: Unit) -> PackedVector2Array:
 				out[1] = _pos[int(b.y)]
 	SimOps.add(SimOps.CONTACT_PAIR, pairs + our_men.size() + their_men.size())
 	return out
+
+
+## Whether a filed man of `u` and one of `other` stood within `reach` wu of each other as the men
+## were filed. Two units whose men's boxes lie further apart than that hold no such pair, so none is
+## measured.
+static func any_within(u: Unit, other: Unit, reach: float) -> bool:
+	var ours: Variant = _boxes.get(u.get_instance_id())
+	var theirs: Variant = _boxes.get(other.get_instance_id())
+	if ours == null or theirs == null or not (ours as Rect2).grow(reach).intersects(theirs, true):
+		return false
+	var met: PackedVector2Array = nearest_pair(u, other)
+	return met[0].distance_squared_to(met[1]) <= reach * reach
 
 
 ## The box the men of the filed `span` fill.
