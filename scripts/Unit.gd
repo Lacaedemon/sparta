@@ -11520,8 +11520,9 @@ const BODY_TIER_RANKS_CAP: int = 3
 # FOLLOW_RATE*delta of the way toward its soldiers' centroid (geometric decay, stable for
 # FOLLOW_RATE*delta < 1; ~10%/tick at 60 Hz). The step is capped at MAX_FOLLOW_SPEED*delta
 # so the center can never teleport -- it only ever moves at a bounded velocity, like the
-# soldier bodies. During a clean march the bodies sit on their slots, so the drift is ~0
-# and the coupling is silent; it activates only when bodies are pushed off formation.
+# soldier bodies. During a clean march the bodies stand only the march's own step ahead of
+# their slots, which couple() leaves out, so the drift is ~0 and the coupling is silent; it
+# activates only when bodies are pushed off formation.
 #
 # MAX_FOLLOW_SPEED must exceed the fastest a regiment can advance (CHARGE_REFERENCE_SPEED
 # 170, up to ~1.3x that under a wedge-charge bonus) -- otherwise the cap is structurally
