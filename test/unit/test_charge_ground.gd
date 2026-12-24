@@ -116,3 +116,13 @@ func test_a_saved_unit_keeps_its_distance() -> void:
 	both[0].charge_distance = 5.0
 	both[0].apply_snapshot_dict(saved)
 	assert_eq(both[0].charge_distance, 321.0)
+
+
+func test_horse_sent_at_a_flank_walk_round_to_it() -> void:
+	var both: Array[Unit] = await _horse_and_foot(420.0)
+	var from: Vector2 = both[0].position
+	_battle.enqueue_order([0], both[1].position, 1, Unit.ORDER_ATTACK_FLANK)
+	await _ticks(180)
+	assert_gt(absf(both[0].position.x - from.x), 5.0, "they make for his flank")
+	assert_almost_eq(both[0]._current_speed, both[0].walk_speed, 1.0,
+			"with the ground to it still to cover, they walk, however near his front they pass")
