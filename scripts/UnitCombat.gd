@@ -204,10 +204,10 @@ static func strike(u: Unit, enemy: Unit) -> void:
 ## A ranged volley: like a melee strike without the cavalry charge, scaled by the shooter's
 ## own missile_damage_factor and its range-accuracy falloff (Unit.missile_accuracy) --
 ## archers trade per-hit punch for striking from beyond melee reach, and a profile that
-## loses accuracy with distance lands lighter at the edge of its reach. Draws from the same
-## seeded RNG stream. Damage flows through take_casualties, so
-## volleys inherit the same flank/rear multiplier as melee (relative to the TARGET's
-## facing): fire into a flank or rear deals the full bonus.
+## loses accuracy with distance lands lighter at the edge of its reach. Each archer looses his
+## own arrow (ArcherShots), drawing from the same seeded RNG stream. Volleys inherit the same
+## flank/rear multiplier as melee (relative to the TARGET's facing): fire into a flank or rear
+## deals the full bonus.
 static func shoot(u: Unit, enemy: Unit) -> void:
 	# Far tier: same split as strike() above -- the volley's expected casualties are booked
 	# continuously by FarTierCombat, so this path returns before the RNG draw rather than
@@ -220,9 +220,6 @@ static func shoot(u: Unit, enemy: Unit) -> void:
 		return
 	if u.missile_ammo > 0:
 		u.missile_ammo -= 1
-	# RNG consumed first so the seeded stream stays deterministic regardless of which unit
-	# is ultimately hit.
-	var rng_roll: float = Replay.rng.randf_range(0.6, 1.4)
 	var angle: float = _volley_angle(u, enemy)
 	var interceptor: Unit = friendly_interceptor(u, enemy, angle)
 	var target: Unit = enemy if interceptor == null else interceptor
@@ -246,40 +243,28 @@ static func shoot(u: Unit, enemy: Unit) -> void:
 	# all-direction cover reduces the base damage, it doesn't erase the flanking geometry.
 	#
 	# The shooter's own damage factor and range-accuracy falloff come from its missile profile
-	# (Unit.missile_damage_factor / missile_accuracy). For an unprofiled unit both reproduce
-	# the pre-profile formula exactly: the factor IS the old constant and the falloff is a
-	# multiplication by 1.0, so an existing replay stays bit-identical. The distance is to
-	# whoever is actually hit -- an interceptor that caught the volley is closer than the aim.
-	var accuracy: float = 1.0
-	if u.missile_accuracy_at_max != 1.0:
-		accuracy = u.missile_accuracy(u.position.distance_to(target.position))
-	var dmg: float = base * u.missile_damage_factor * accuracy * rng_roll \
-			* target.missile_defense_factor(u)
+	# (Unit.missile_damage_factor / missile_accuracy, the latter read for each archer over his own
+	# distance in ArcherShots). The distance is to whoever is actually hit -- an interceptor that
+	# caught the volley is closer than the aim.
+	var dmg: float = base * u.missile_damage_factor * target.missile_defense_factor(u)
 	Sfx.play(&"shoot")
 	# Cosmetic volley trail: arrows streak toward whoever was actually hit, so the player
 	# can see why a friendly is taking damage. Spawned on the (deterministic) sim tick but
 	# animated/faded on render time -- no effect on replays.
 	if u.is_inside_tree():
 		VolleyTrail.spawn(u.get_parent(), u.global_position, target.global_position, u.team_color)
-	# Per-soldier casualties when the target has a soldier layer: the volley kills specific
-	# near-side men in the health pool (so which men fall is geometric and the bodies compact),
-	# instead of the regiment blindly dropping arbitrary rear soldiers. The count COMPUTED here
-	# is identical to the formula path -- both round dmg to `raw` first, then apply the same
-	# flank (take_casualties does `round(raw * flank)`; the per-soldier path matches it exactly).
-	# What that count now means differs by branch: with a projectile field it is the number of
-	# arrows LAUNCHED rather than the number of men who fall, because each arrow is then tested
-	# against the shield its man is holding. No new RNG is drawn here (the one volley roll above
-	# stays first); the per-arrow shield rolls are drawn in the field, when the volley lands.
-	var raw: int = int(round(dmg))
+	# Per-soldier casualties when the target has a soldier layer: the arrows reach specific
+	# near-side men (so which men fall is geometric and the bodies compact), instead of the
+	# regiment blindly dropping arbitrary rear soldiers. With a projectile field the count is the
+	# number of arrows that find a man rather than the number of men who fall, because each is then
+	# tested against the shield its man is holding; those rolls are drawn when the volley lands.
 	if Unit.INDIVIDUAL_COLLISION and not target._sim_soldier_hp.is_empty() \
 			and target.state != Unit.State.DEAD and target.state != Unit.State.ROUTING:
 		var flank: float = flank_multiplier(target, u)
 		# Named for the volley rather than for either outcome, because the same number means
 		# two different things below: with a field it is how many ARROWS fly, without one it
-		# is how many men fall. A profile whose accuracy falls to zero suppresses the volley
-		# entirely, while a small-but-nonzero accuracy rounds up to at least one arrow.
-		var volley_size: int = (0 if accuracy <= 0.0
-				else max(1, int(round(float(raw) * flank))))
+		# is how many men fall.
+		var volley_size: int = ArcherShots.hits(u, target, dmg * flank, Replay.rng)
 		if volley_size > 0:
 			if ProjectileField.active != null:
 				# Fly the volley: the arrows deliver when they LAND, after their real flight time,
@@ -296,8 +281,10 @@ static func shoot(u: Unit, enemy: Unit) -> void:
 				# field, so the shield gate is never skipped in play; only a fieldless unit test
 				# sees the older, blunter resolution.
 				SoldierMelee.apply_ranged_casualties(target, u.position, u, volley_size, flank)
-	elif accuracy > 0.0:
-		take_casualties(target, raw, u)
+	else:
+		var struck: int = ArcherShots.hits(u, target, dmg, Replay.rng)
+		if struck > 0:
+			take_casualties(target, struck, u)
 
 
 ## The launch angle a volley from `shooter` flies at (radians above horizontal):

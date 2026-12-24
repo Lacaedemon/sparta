@@ -31,6 +31,7 @@ func _sample_unit() -> Unit:
 	u.armor_type_id = LoadoutRegistry.ARMOR_TUNIC       # non-default, so the round-trip is provable
 	u.mount_type_id = LoadoutRegistry.MOUNT_WARHORSE    # non-default, so the round-trip is provable
 	u.equip_missile(LoadoutRegistry.MISSILE_PILUM)      # non-default, so the round-trip is provable
+	u.missile_volley_men = 40
 	u.order_response_delay = 0.5
 	u.atomic_response_delay = 0.35
 	u.training = 0.75
@@ -271,6 +272,7 @@ func test_to_snapshot_dict_round_trips_every_captured_field() -> void:
 	assert_almost_eq(restored.missile_range, original.missile_range, 0.001)
 	assert_almost_eq(restored.missile_interval, original.missile_interval, 0.001)
 	assert_almost_eq(restored.missile_damage_factor, original.missile_damage_factor, 0.001)
+	assert_eq(restored.missile_volley_men, original.missile_volley_men)
 	assert_almost_eq(restored.missile_accuracy_at_max, original.missile_accuracy_at_max, 0.001)
 	assert_almost_eq(restored.missile_launch_angle, original.missile_launch_angle, 0.001)
 	assert_eq(restored.missile_ammo, original.missile_ammo)
@@ -420,6 +422,7 @@ func test_snapshot_restore_defaults_legacy_missile_and_range_fields() -> void:
 	d.erase("missile_range")
 	d.erase("missile_interval")
 	d.erase("missile_damage_factor")
+	d.erase("missile_volley_men")
 	d.erase("missile_accuracy_at_max")
 	d.erase("missile_launch_angle")
 	d.erase("missile_ammo")
@@ -437,6 +440,7 @@ func test_snapshot_restore_defaults_legacy_missile_and_range_fields() -> void:
 	assert_almost_eq(restored.missile_range, Unit.RANGED_RANGE, 0.001)
 	assert_almost_eq(restored.missile_interval, Unit.RANGED_INTERVAL, 0.001)
 	assert_almost_eq(restored.missile_damage_factor, Unit.RANGED_DAMAGE_FACTOR, 0.001)
+	assert_eq(restored.missile_volley_men, Unit.RANGED_VOLLEY_MEN)
 	assert_almost_eq(restored.missile_accuracy_at_max, Unit.RANGED_ACCURACY_AT_MAX, 0.001)
 	assert_almost_eq(restored.missile_launch_angle, ProjectilePhysics.ANGLE_ARCED, 0.001)
 	assert_eq(restored.missile_ammo, MissileProfile.AMMO_UNLIMITED)

@@ -1660,6 +1660,9 @@ const RANGED_DAMAGE_FACTOR: float = 0.7
 # Fraction of nominal volley damage delivered at maximum range (MissileProfile.accuracy_at's
 # linear falloff): 1.0 is no falloff at all, so an unprofiled unit's formula is unchanged.
 const RANGED_ACCURACY_AT_MAX: float = 1.0
+# The number of archers whose volley lands what missile_damage_factor gives: a standard block.
+# Each archer has an equal share of it (ArcherShots).
+const RANGED_VOLLEY_MEN: int = 90
 # Where either side of a pair has no men to read (a far-tier block; see _can_rally), a router
 # in archer reach of the other has not broken contact. Its own constant at the pre-profile
 # archer reach (8 m) rather than an alias of RANGED_RANGE: what it measures is how close an
@@ -1681,6 +1684,7 @@ var missile_type_id: int = LoadoutRegistry.MISSILE_BOW
 var missile_range: float = RANGED_RANGE
 var missile_interval: float = RANGED_INTERVAL
 var missile_damage_factor: float = RANGED_DAMAGE_FACTOR
+var missile_volley_men: int = RANGED_VOLLEY_MEN
 var missile_accuracy_at_max: float = RANGED_ACCURACY_AT_MAX
 var missile_launch_angle: float = ProjectilePhysics.ANGLE_ARCED
 var missile_ammo: int = MissileProfile.AMMO_UNLIMITED
@@ -14097,6 +14101,7 @@ func to_snapshot_dict() -> Dictionary:
 		"missile_range": missile_range,
 		"missile_interval": missile_interval,
 		"missile_damage_factor": missile_damage_factor,
+		"missile_volley_men": missile_volley_men,
 		"missile_accuracy_at_max": missile_accuracy_at_max,
 		"missile_launch_angle": missile_launch_angle,
 		"missile_ammo": missile_ammo,
@@ -14388,6 +14393,7 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	missile_range = float(d.get("missile_range", RANGED_RANGE))
 	missile_interval = float(d.get("missile_interval", RANGED_INTERVAL))
 	missile_damage_factor = float(d.get("missile_damage_factor", RANGED_DAMAGE_FACTOR))
+	missile_volley_men = int(d.get("missile_volley_men", RANGED_VOLLEY_MEN))
 	missile_accuracy_at_max = float(d.get("missile_accuracy_at_max", RANGED_ACCURACY_AT_MAX))
 	missile_launch_angle = float(d.get("missile_launch_angle", ProjectilePhysics.ANGLE_ARCED))
 	missile_ammo = int(d.get("missile_ammo", MissileProfile.AMMO_UNLIMITED))

@@ -179,7 +179,7 @@ Both factors are the same square root read in opposite directions: at a fixed ra
 
 `FarTierRates` (`scripts/FarTierRates.gd`) is the live twin of `FarTierRules`, evaluating the same expectation math directly against a real `Unit`'s own fields, and it already carries a ranged branch that is a faithful mirror of the close tier's numbers rather than an independent model.
 `strike_expectation` branches on `resolves_as_ranged` (gated on `attacker.is_ranged`) to skip the melee-stance offence penalty, apply `Unit.RANGED_DAMAGE_FACTOR`, and blunt through `missile_defense_factor`;
-`casualty_rate` uses `Unit.RANGED_INTERVAL` for the cadence (via `attack_interval`) and deliberately does not apply the Lanchester thinning term to a ranged attacker, because `UnitCombat.shoot` draws from the flat attack stat with no soldier-count scaling;
+`casualty_rate` uses `Unit.RANGED_INTERVAL` for the cadence (via `attack_interval`) and scales a ranged attacker by its living archers over `missile_volley_men` rather than by the Lanchester thinning term, because each archer looses his own arrow in `UnitCombat.shoot` (`ArcherShots`);
 `in_striking_range` uses `Unit.RANGED_RANGE` for a ranged attacker instead of the melee reach (via `striking_reach`).
 `FarTierRules` still carries the same arithmetic against the standalone `FarTierFormation` record, and `FarTierFormation.is_ranged` mirrors `Unit.is_ranged` and is copied across on demotion, but it stays the isolated reference model that no live battle constructs.
 

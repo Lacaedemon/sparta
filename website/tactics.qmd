@@ -2665,7 +2665,7 @@ A profile fixes six things at once:
 
 - **Gravity** --- per-profile vertical acceleration governing flight hang time and arc height.
 
-- **Punch** --- how hard each volley hits against a melee strike of the same stats.
+- **Punch** --- how hard a full regiment's volley hits against a melee strike of the same stats.
 
 - **Accuracy at range** --- how much of that punch survives to the edge of the
   reach.
@@ -2681,6 +2681,12 @@ A profile fixes six things at once:
 - **Overhead friendly clearance** --- volleys passing over friendly troops test ballistic arc height.
   Shots clearing the 2.0 m shoulder clearance threshold pass safely overhead without friendly fire,
   while low or flat shots through friendly lines are intercepted.
+
+**Every archer looses his own arrow**, and only at a foe within his own reach.
+So a regiment worn down to half its men shoots half as hard,
+and a handful of survivors is no longer worth a full regiment's fire.
+In a deep or very wide block the men farthest from the foe have nobody in reach and loose nothing:
+bring the block closer, or stand it in close order opposite its target, and more bows bear.
 
 So a longer reach is not a free upgrade.
 A pilum regiment at 14 m throws at a target it can only just reach,
@@ -2795,8 +2801,8 @@ Shield arc under archery: two identical 60-man Infantry blocks, each under fire
 from its own Archers regiment due north.
 The left block faces the arrows and its shields cover them, while the right block
 is turned east and its flank is bare.
-Watch the two soldier counts diverge --- the facing block ends the clip at 56 of
-60 with morale 78, the turned one at 27 of 60 with morale 40.
+Watch the two soldier counts diverge --- the facing block ends the clip at 51 of
+60 with morale 71, the turned one at 22 of 60 with morale 33.
 :::
 
 ## Group attack distribution

@@ -87,6 +87,7 @@ var is_ranged: bool = false
 var missile_range: float = Unit.RANGED_RANGE
 var missile_interval: float = Unit.RANGED_INTERVAL
 var missile_damage_factor: float = Unit.RANGED_DAMAGE_FACTOR
+var missile_volley_men: int = Unit.RANGED_VOLLEY_MEN
 var missile_accuracy_at_max: float = 1.0
 
 ## Fractional casualties accumulated by the far tier's continuous attrition rate, carried
@@ -157,6 +158,7 @@ static func from_unit(u: Unit) -> FarTierFormation:
 	rec.missile_range = u.missile_range
 	rec.missile_interval = u.missile_interval
 	rec.missile_damage_factor = u.missile_damage_factor
+	rec.missile_volley_men = u.missile_volley_men
 	rec.missile_accuracy_at_max = u.missile_accuracy_at_max
 	rec.routing = u.state == Unit.State.ROUTING
 	if rec.routing:
