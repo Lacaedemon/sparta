@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/archers-caught-by-horse-2240.json",
+  "caption": "32 horsemen (blue) ride at 48 archers (red) and reach them. Each archer now fights with his own sidearm and can hurt only a rider he is pressed against, so the riders cut the block down for hardly any loss. Before this change the archers killed four or more riders at each blow, wherever the riders stood, and won with 46 men left.",
+  "fixed_fps": 30,
+  "max_frames": 440,
+  "fps": 15,
+  "width": 720
+}

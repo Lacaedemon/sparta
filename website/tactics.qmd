@@ -1563,6 +1563,8 @@ opening strikes of a clash while a shorter-weapon enemy is still closing the gap
 - **Swords** (infantry, cavalry) are the mid-length baseline (~1.3--1.5 m).
 - **Archers** carry only a short sidearm (~0.6 m); they're meant to shoot, not duel
   in the press.
+  Caught hand to hand, each archer fights with that sidearm and can hurt only the man in front of him,
+  so foot or horse who reach a line of archers cut it down for few losses.
 
 So a spear line meeting a sword line head-on gets free hits during the approach ---
 another reason to lead with spearmen and let the shorter weapons pin and flank. Combat

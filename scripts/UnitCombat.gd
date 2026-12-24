@@ -139,9 +139,10 @@ static func strike(u: Unit, enemy: Unit) -> void:
 	# calibrated for a full regiment and can wipe a small unit in one tick. That
 	# wipe was not "bodies never closed": FIGHTING is gated on regiment circles, so
 	# the formula fired while soldier bodies were already overlapping inside weapon
-	# reach and the per-soldier path was still locked out. Ranged volleys and units
-	# with no soldier layer still fall through to the formula.
-	if Unit.INDIVIDUAL_COLLISION and not u.is_ranged and u.is_engaged() \
+	# reach and the per-soldier path was still locked out. Archers caught hand to hand
+	# fight here too, each man with his sidearm; their volleys never come this way (shoot).
+	# Only units with no soldier layer fall through to the formula.
+	if Unit.INDIVIDUAL_COLLISION and u.is_engaged() \
 			and not u._sim_soldier_pos.is_empty() and not enemy._sim_soldier_pos.is_empty():
 		# TODO(#1996): a man is a runner by what he does, not by his regiment's state.
 		if enemy.state == Unit.State.ROUTING:

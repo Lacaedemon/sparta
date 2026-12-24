@@ -1,0 +1,19 @@
+{
+  "_comment": "A squadron of 32 horsemen rides at 48 archers standing on open ground and reaches them. Hand to hand, each archer has only his sidearm and can hurt only a rider in reach, so the riders cut the line down for few losses. Before, each blow by the archers took several whole riders off the squadron, wherever they were, and the archers won.",
+  "seed": "61",
+  "all_teams_control": true,
+  "map": {"field": [1500, 1100], "terrain": []},
+  "camera": [
+    {"tick": 0, "x": 760, "y": 520, "zoom": 1.1},
+    {"tick": 200, "x": 760, "y": 660, "zoom": 1.5}
+  ],
+  "scenario": [
+    {"team": 0, "type": "Cavalry", "x": 760, "y": 330, "count": 32, "facing": [0, 1], "frontage": 8},
+    {"team": 1, "type": "Archers", "x": 760, "y": 720, "count": 48, "facing": [0, -1], "frontage": 12}
+  ],
+  "steps": [
+    {"tick": 10, "click": [760, 330]},
+    {"tick": 24, "rmb_click": [760, 720]},
+    {"tick": 40, "key": "Escape"}
+  ]
+}
