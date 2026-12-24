@@ -354,7 +354,8 @@ func record_order(tick: int, uids: Array, pos: Vector2, target_uid: int,
 		file_major_reform_mode_toggle: int = -1,
 		line_index: int = -1, reinforce: int = 0, explicatio: int = 0,
 		explicatio_held: int = 0, explicatio_side: int = 0, explicatio_ground: int = 0,
-		duplicatio_march: int = 0, explicatio_opening: int = 0, close_order: int = 0) -> void:
+		duplicatio_march: int = 0, explicatio_opening: int = 0, close_order: int = 0,
+		gait: int = -1, knockback_indefinite: bool = false, between_steps: bool = false) -> void:
 	if mode != Mode.RECORD:
 		return
 	_order_stream.append(ReplayOrderEntryRef.build(tick, uids, pos, target_uid,
@@ -363,7 +364,8 @@ func record_order(tick: int, uids: Array, pos: Vector2, target_uid: int,
 			form_up_group, walk_advance_toggle, reform_toggle,
 			file_major_reform_mode_toggle,
 			line_index, reinforce, explicatio, explicatio_held, explicatio_side,
-			explicatio_ground, duplicatio_march, explicatio_opening, close_order))
+			explicatio_ground, duplicatio_march, explicatio_opening, close_order,
+			gait, knockback_indefinite, between_steps))
 
 
 ## PLAYBACK: reposition the order-read cursor (via ReplayOrders.rewind_cursor_to_tick)
@@ -390,6 +392,12 @@ func orders_for_tick(tick: int) -> Array:
 	if mode != Mode.PLAYBACK:
 		return []
 	return _order_stream.orders_for_tick(tick)
+
+
+## PLAYBACK: the orders of `tick` that were given before the men took that tick's step. Does
+## not advance the read cursor. Returns an empty array when not in playback.
+func orders_between_steps(tick: int) -> Array:
+	return _order_stream.between_steps(tick) if mode == Mode.PLAYBACK else []
 
 
 ## RECORD: capture the camera at `tick`. No-op otherwise. A sample equal to the last

@@ -1,0 +1,32 @@
+{
+  "camera": [
+    {
+      "tick": 0,
+      "x": 420.0,
+      "y": 400.0,
+      "zoom": 1.0
+    }
+  ],
+  "commit_sha": "dev",
+  "created": 1798095495.16031,
+  "duration_ticks": 503,
+  "orders": [
+    {
+      "between_steps": true,
+      "gait": 2,
+      "mode": 0,
+      "target": -1,
+      "tick": 31,
+      "units": [
+        0
+      ],
+      "x": 120.0,
+      "y": 520.0
+    }
+  ],
+  "physics_tps": 60,
+  "result": "Demo",
+  "seed": "2101407",
+  "spawn_fingerprint": "162bed3a3bdaf3f7ac00045254efa6d9",
+  "version": 1
+}
