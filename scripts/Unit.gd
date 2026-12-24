@@ -2018,16 +2018,12 @@ var _touch_look: TouchLook = null
 # is not routing), index-aligned with the bodies as they stood then: cleared and filled by
 # ManContact.mark before any unit acts. Empty for a unit with no men, or with no foe man on the field.
 var _sim_in_reach: PackedByteArray = PackedByteArray()
-# The physics frame ManContact.mark last filled _sim_in_reach, _contact_routed, _holds_rout, _met
-# and _touched on; they are read on that frame only (reads_men_this_frame).
+# The physics frame ManContact.mark last filled _sim_in_reach, _contact_routed, _met and
+# _touched on; they are read on that frame only (reads_men_this_frame).
 var _in_reach_frame: int = -1
 # Whether this unit was routing as the units began to act this tick (set by ManContact.mark), so
 # every unit's contact this tick reads the same pairs off the men, whichever unit acts first.
 var _contact_routed: bool = false
-# Whether a man of this formed unit stood in reach of a routed man as the units began to act this
-# tick (set by ManContact.mark, read on _in_reach_frame only), so its bodies resist the rout's
-# (contact_soldier_indices) though a runner who only runs puts it in no contact.
-var _holds_rout: bool = false
 # The foe units (by instance id) whose men stood in reach of a man of this unit as the units began
 # to act this tick, whichever of the two men read it (set by ManContact.mark, read on _in_reach_frame
 # only), so a pair is read off its own men alone (_men_meet).
@@ -11751,13 +11747,11 @@ func _compute_engaged_soldier_indices(count: int) -> PackedInt32Array:
 ## NOT cached like engaged_soldier_indices(): its callers (SoldierEnemyContact.accumulate,
 ## OrderGuards.current_engaged_fraction, position_anchor_indices) are few per tick.
 ##
-## For the enemy body pass only (`bodies`, SoldierEnemyContact.accumulate), a formed unit whose men
-## stood in reach of a routed man as the units began to act counts too (_holds_rout, read on the
-## frame ManContact.mark filled it only), though the rout puts it in no contact: a runner who only
-## runs fights no one, but his body still meets theirs. The other callers read contact alone.
-func contact_soldier_indices(count: int, bodies: bool = false) -> PackedInt32Array:
-	if not (is_engaged() or _in_enemy_contact or (bodies and _holds_rout and reads_men_this_frame())) \
-			or count <= 0:
+## A runner who only runs puts a formed unit in no contact (ManContact), so its men are not in this
+## selection for him: what keeps his body off theirs is the push-back (PushBackUnits.resolve), which
+## takes in every man of every unit.
+func contact_soldier_indices(count: int) -> PackedInt32Array:
+	if not (is_engaged() or _in_enemy_contact) or count <= 0:
 		return PackedInt32Array()
 	return _select_near_front_indices(count, grid_front_forward())
 
