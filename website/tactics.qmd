@@ -3425,6 +3425,7 @@ and any move ordered at the run, still break off the old way --- pace over poise
 
 A fighting regiment ordered to a destination behind it backs out facing-held first ---
 no mid-press pivot --- then turns about and marches on once clear of the fight.
+With the enemy close behind, it sets off without stopping to dress its ranks.
 :::
 
 ## Facing a skirmisher screen

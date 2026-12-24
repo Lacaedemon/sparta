@@ -258,6 +258,8 @@ var reform_until_settled: bool = false
 var reform_settle_eps: float = 0.0
 ## True while the unit has broken off this hold to fight a foe who came up to it (MetWhileForming).
 var reform_met_foe: bool = false
+## True once this order has taken the unit out of a fight: its men stop for no foe who follows them.
+var breaking_off: bool = false
 
 
 ## The Phase name this order reads as from the outside (the transcript's `order_phase`
@@ -523,6 +525,7 @@ func to_dict() -> Dictionary:
 		"reform_until_settled": reform_until_settled,
 		"reform_settle_eps": reform_settle_eps,
 		"reform_met_foe": reform_met_foe,
+		"breaking_off": breaking_off,
 		"target_pos": target_pos,
 		"target_uid": target_uid,
 		"friendly_target_uid": friendly_target.uid if (friendly_target != null and is_instance_valid(friendly_target)) else friendly_target_uid,
@@ -576,6 +579,7 @@ static func from_dict(d: Dictionary) -> Order:
 	o.reform_until_settled = bool(d.get("reform_until_settled", false))
 	o.reform_settle_eps = float(d.get("reform_settle_eps", 0.0))
 	o.reform_met_foe = bool(d.get("reform_met_foe", false))
+	o.breaking_off = bool(d.get("breaking_off", false))
 	o.target_pos = d.get("target_pos", Vector2.ZERO)
 	o.target_uid = int(d.get("target_uid", -1))
 	o.friendly_target_uid = int(d.get("friendly_target_uid", -1))

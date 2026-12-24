@@ -10,6 +10,8 @@ extends RefCounted
 ## ordered to attack would be.
 static func fights(unit: Unit) -> bool:
 	var leaf: Order = unit.active_leaf()
+	if unit.current_order.breaking_off:
+		return false
 	if unit.state == Unit.State.FIGHTING and not leaf.reform_met_foe:
 		return false
 	var foe: Unit = _foe(unit)
@@ -26,6 +28,11 @@ static func fights(unit: Unit) -> bool:
 			unit.facing = unit.deploy_facing
 		unit._reform_where_men_stand()
 	return foe != null
+
+
+## Whether `unit`, holding to re-form on its way out of a fight, has been followed: it goes at once.
+static func leaves(unit: Unit) -> bool:
+	return unit.current_order.breaking_off and _foe(unit) != null
 
 
 ## The foe `unit` fights: the one it is fighting while he stays in contact, else the nearest who is.

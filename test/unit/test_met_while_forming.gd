@@ -101,6 +101,17 @@ func test_ordered_off_in_a_fight_they_break_it_off() -> void:
 	assert_true(u.has_move_target, "a fresh order takes them out of it")
 
 
+func test_on_their_way_out_of_a_fight_they_go_when_followed() -> void:
+	var u: Unit = await _forming([Vector2(600, 640)])
+	u.current_order.breaking_off = true
+	await _ticks(3)
+	assert_true(u._reform_holding(), "precondition: with nobody near they form first")
+	_bring_up(_unit(1), u)
+	await _ticks(3)
+	assert_true(u.has_move_target, "with a foe upon them they set off as they are")
+	assert_null(u.target_enemy, "and fight nobody")
+
+
 func test_they_keep_to_the_foe_they_fight_and_leave_one_who_runs() -> void:
 	var u: Unit = await _forming([Vector2(500, 640), Vector2(700, 640)])
 	var first: Unit = _unit(1)

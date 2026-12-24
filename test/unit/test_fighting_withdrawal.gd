@@ -107,6 +107,7 @@ func test_peel_ends_by_arming_the_drilled_about_face_then_marches() -> void:
 	assert_false(u._withdrawal_peeling, "the peel phase ended once the latch expired")
 	assert_true(o.children.size() >= 2,
 		"the handoff armed a drilled composite (turn leaf + march leaf)")
+	assert_true(o.breaking_off, "and the order is known for one that leaves a fight")
 	assert_true(u.is_order_turning(), "the opening turn is turning")
 	assert_false(u.has_move_target, "the march stays parked until the turn completes")
 	for _i in range(240):

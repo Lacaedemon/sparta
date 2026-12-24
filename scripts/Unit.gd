@@ -3089,6 +3089,7 @@ func _arm_withdrawal_turn() -> void:
 	has_move_target = false
 	ordered_facing = Vector2.ZERO
 	march_front = Vector2.ZERO   # the drilled turn settles it now
+	current_order.breaking_off = true
 	current_order.children.clear()
 	current_order._active_child = 0
 	var armed := false
@@ -3611,7 +3612,7 @@ func _think(delta: float) -> void:
 	# as every body stands on its re-squared slot -- its timer is only the safety timeout.
 	# A foe who comes up while it holds is fought first: the hold waits (MetWhileForming).
 	if _reform_holding() and not MetWhileForming.fights(self):
-		if state == State.FIGHTING:
+		if state == State.FIGHTING or MetWhileForming.leaves(self):
 			_commit_pending_reform()
 		else:
 			var reform_leaf: Order = active_leaf()
