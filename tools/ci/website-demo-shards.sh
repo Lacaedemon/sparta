@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Shard helpers for .github/workflows/website-demo-diff.yml.
+# Shard helpers for .github/workflows/website-demo-diff.yml, and for the clip recording
+# in .github/workflows/publish-site.yml (`clips` only, for SPARTA_RECORD_CLIPS).
 #
 # The demo diff dumps every clip of website/tools/demo-catalog.sh for the PR head and its
 # merge-base. One serial sweep outgrew a single step's time limit, so the workflow splits
