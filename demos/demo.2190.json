@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/multi-click-speeds.json",
+  "caption": "Multi-click speeds, re-spaced: four 80-horse Cavalry units, each sent on the same 260 wu move with one, two, three or four clicks (Walk, Jog, Run, Sprint). Before, the lanes spawned 150 wu apart while each unit is 320 wu wide, so their files were interleaved and the units started inside each other. Now the lanes are 400 wu apart, with 80 wu between the nearest men of neighbouring units, and each unit stays on its own lane while the four pull apart at their own paces.",
+  "fixed_fps": 30,
+  "max_frames": 330,
+  "fps": 15,
+  "width": 720
+}
