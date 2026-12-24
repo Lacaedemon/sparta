@@ -70,14 +70,26 @@ func test_pairs_no_deeper_than_the_minimum_depth_are_touching_not_overlapping() 
 
 
 func test_a_negative_minimum_depth_is_treated_as_zero() -> void:
-	# Two touching discs (centres exactly one diameter apart) and two apart: none overlap.
+	# Two touching discs (centres exactly one diameter apart), and two a little apart in neighbouring
+	# grid cells (cell = 2 * radius = 8), which the count does compare: none overlap.
 	var groups: Array = [
 		_group(0, 4.0, [Vector2(0, 0), Vector2(30, 0)]),
-		_group(1, 4.0, [Vector2(8, 0), Vector2(40, 0)]),
+		_group(1, 4.0, [Vector2(8, 0), Vector2(39, 0)]),
 	]
 	var r: Dictionary = BodyOverlap.count_pairs(groups, -5.0)
 	assert_eq(r["foe_pairs"], 0)
 	assert_eq(r["friend_pairs"], 0)
+
+
+func test_no_pair_is_deeper_than_a_minimum_depth_beyond_the_touching_distance() -> void:
+	# The deepest two discs can lie is on one spot, 8 deep here.
+	var groups: Array = [
+		_group(0, 4.0, [Vector2(5, 5)]),
+		_group(1, 4.0, [Vector2(5, 5)]),
+	]
+	assert_eq(BodyOverlap.count_pairs(groups, 7.0)["foe_pairs"], 1, "control: 8 deep is over 7")
+	assert_eq(BodyOverlap.count_pairs(groups, 8.0)["foe_pairs"], 0)
+	assert_eq(BodyOverlap.count_pairs(groups, 10.0)["foe_pairs"], 0)
 
 
 func test_mixed_radii_use_their_sum() -> void:
