@@ -1,12 +1,12 @@
 {
-  "_comment": "Shield arc against an exposed flank under archery. Two 60-man Infantry blocks (scutum, plain order, so no stance missile bonus is in play either way) stand on Hold (Ctrl+H) 150 wu south of one 40-man Archers block each, and the archers loose volley after volley. The left block faces north, straight into the arrows, so its shields cover them. The right block is turned east, with a flank the shields do not cover. all_teams_control keeps the archers where they stand, and no man touches a foe up to tick 660, so arrows alone make the difference. At tick 660 the facing block has 56 and 52 men left on runs 0 and 1 (SPARTA_DEMO_SEED_RUN; Linux, 2026-12-24) and the turned one 27 and 19.",
+  "_comment": "Shield arc against an exposed flank under archery. Two 60-man Infantry blocks (scutum, plain order, so no stance missile bonus is in play either way) stand on Hold (Ctrl+H) 150 wu south of one 40-man Archers block each, and the archers loose volley after volley. The left block faces north, straight into the arrows, so its shields cover them. The right block is turned east, with a flank the shields do not cover. all_teams_control keeps the archers where they stand, and no man touches a foe up to tick 660, so arrows alone make the difference. At tick 660 the facing block has 52 to 56 men left on runs 0 to 4 (SPARTA_DEMO_SEED_RUN; Linux, 2026-12-24) and the turned one 21 to 27.",
   "seed": "435002",
   "spawn_fingerprint": "78537041b84c1e671042298fcd58bdef",
   "all_teams_control": true,
   "map": {"field": [1600, 1000], "terrain": []},
   "scenario": [
-    {"team": 1, "type": "Archers", "x": 520, "y": 420, "count": 40, "frontage": 20, "facing": [0, 1]},
-    {"team": 1, "type": "Archers", "x": 1080, "y": 420, "count": 40, "frontage": 20, "facing": [0, 1]},
+    {"team": 1, "type": "Archers", "x": 520, "y": 420, "count": 40, "frontage": 14, "facing": [0, 1]},
+    {"team": 1, "type": "Archers", "x": 1080, "y": 420, "count": 40, "frontage": 14, "facing": [0, 1]},
     {"team": 0, "type": "Infantry", "x": 520, "y": 570, "count": 60, "formation": 0, "frontage": 10, "facing": [0, -1]},
     {"team": 0, "type": "Infantry", "x": 1080, "y": 570, "count": 60, "formation": 0, "frontage": 6, "facing": [1, 0]}
   ],
