@@ -14,7 +14,7 @@
     {"tick": 2, "click": [1170, 1580]},
     {"tick": 4, "key": "Comma", "ctrl": true}
   ],
-  "state": [10, 200, 300, 520, 700, 900, 1100, 1300],
+  "state": [10, 200, 300, 520, 600, 700, 800, 900, 1000, 1100, 1200, 1300],
   "expect": [
     {"tick": 300, "uid": 2, "field": "state", "value": "ROUTING"},
     {"tick": 520, "uid": 0, "field": "position", "value": [1170.0, 1580.0], "tol": 0.6},
