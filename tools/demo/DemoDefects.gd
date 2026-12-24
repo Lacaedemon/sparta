@@ -136,6 +136,9 @@ const MISSLOT_SETTLED_FRAC := 0.25
 ## (men the rock holds short, as its clip comment says); both were re-measured on seed run 0
 ## on 2026-12-13.
 const DRILL_STALL_SECONDS := 1.0
+## How far a man may move, as a fraction of the grid pitch, and still count as standing while a
+## drill is judged stalled (DemoDrill.stalled_out_of_place).
+const DRILL_STILL_FRAC := 0.05
 ## ...and only while the men stand still among themselves: the median speed of a man relative to
 ## the block's own drift (wu/s) is within this fraction of the unit's walk speed. Men walking up
 ## into the places a reflow or a re-deal gave them stand on the grid, behind other men than
@@ -316,8 +319,8 @@ static func max_soldier_speed(prev: Array, cur: Array, dt_ticks: int, tps: float
 ## a verdict that passes and carries `warn` true when the men still following (`following_men`)
 ## number the same, more than none, at every sample of a run that ends the clip and spans at least
 ## DRILL_STALL_SECONDS at `tps` ticks a second (so two samples or more). Its men are left out of
-## misslotted, so a drill stalled with them out of place would otherwise go unread; whether it
-## stalled on purpose (men held short against terrain) or not, the clip's reader decides. A drill
+## misslotted, and are judged by drill_out_of_place (DemoDrill), which fails for men out of their
+## places; a stall with every man on his place is only reported here. A drill
 ## that began at the last sample, a single sample, or final samples closer than DRILL_STALL_SECONDS
 ## say nothing of a stall and are not reported. `worst` is the men still following at the end.
 static func drill_stalled_verdict(uid: int, s: Dictionary, tps: float = 60.0) -> Dictionary:
@@ -474,7 +477,8 @@ static func analyze(snapshots: Array) -> Dictionary:
 					"last_reshape_tick": [], "last_redeal_tick": [], "anchor_held": [],
 					"nnd_min": [], "nnd_med": [], "facing_angle": [], "pos": [],
 					"edges": [], "follow_rms": [], "follow_far": [], "misslotted": [], "files": [], "deal": [], "pieces": [],
-					"misslot_judged": [], "walking": [], "following_men": [], "front_missing": [],
+					"misslot_judged": [], "walking": [], "following_men": [], "drill": [],
+					"front_missing": [],
 					"chasing_men": [], "riding_back_men": [],
 					"motion_ref": u["motion_ref"],
 				}
@@ -525,6 +529,7 @@ static func analyze(snapshots: Array) -> Dictionary:
 			for flag in rel.get("following", []):
 				following_men += 1 if int(flag) != 0 else 0
 			s["following_men"].append(following_men)
+			s["drill"].append(rel.get("drill", {}))
 			s["edges"].append(rd["edges"])
 			s["follow_rms"].append(rd["rms"])
 			s["follow_far"].append(rd["far"])
@@ -792,6 +797,12 @@ static func _unit_verdicts(uid: int, s: Dictionary) -> Array:
 					uid, int(misslot["front_missing"])])
 		out.append(misslot)
 		out.append(drill_stalled_verdict(uid, s))
+		# The men of a stalled drill against what the drill gives them: none may stand anywhere
+		# but his own place. A clip that shows men held short by rock says so in an exemption.
+		var astray: int = DemoDrill.stalled_out_of_place(s["ticks"], s["pos"], s["drill"],
+				spacing * MISSLOT_SETTLED_FRAC, spacing * DRILL_STILL_FRAC, DRILL_STALL_SECONDS)
+		out.append({"uid": uid, "metric": "drill_out_of_place", "pass": astray == 0,
+				"worst": astray, "threshold": 0})
 
 	# Facing whipsaw while marching.
 	var moving_angles: Array = []
@@ -1400,7 +1411,7 @@ static func check_expectations(expects: Array, snapshots: Array) -> Array:
 ## keyed on any other name (a retired metric, a typo) forgives nothing and would sit unnoticed.
 const EXEMPTABLE_METRICS: Array[String] = [
 	"blob", "overlap", "follow_error", "misslotted", "facing_whipsaw", "facing_flutter",
-	"superphysical_speed", "path_crossing", "file_crossing",
+	"superphysical_speed", "path_crossing", "file_crossing", "drill_out_of_place",
 ]
 
 

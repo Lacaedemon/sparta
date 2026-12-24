@@ -15,6 +15,12 @@
     {"tick": 44, "key": "B"}
   ],
   "state": [8, 46, 60, 120, 180, 240, 300, 360, 420, 480, 540, 600, 660, 720, 780, 840, 900, 960, 1020, 1080, 1140, 1200, 1260, 1320, 1380, 1420, 1440, 1486, 1487, 1500, 1560, 1620, 1680, 1740, 1800, 1860, 1920],
+  "defect_exemptions": {
+    "drill_out_of_place": {
+      "uids": [0],
+      "reason": "The files nearest the hill open onto its rock, which holds their men short of their places for good; showing men held so is what the clip is for."
+    }
+  },
   "expect": [
     {"tick": 46, "uid": 0, "field": "frontage", "value": 18},
     {"tick": 120, "uid": 0, "field": "explicatio_waiting", "value": 58},
