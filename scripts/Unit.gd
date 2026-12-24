@@ -3465,6 +3465,12 @@ func in_melee_contact(other: Unit, base: float, dist_sq: float, ra: float = RADI
 	return MeleeFrontLine.within_contact(self, other, base, dist_sq, ra)
 
 
+## Whether this unit and `other` were both formed as the units began to act and a man of one stood
+## in reach of a man of the other (_men_meet).
+func meets_formed_men(other: Unit) -> bool:
+	return _reads_pair_off_men(other) and _men_meet(other)
+
+
 ## Whether in_melee_contact reads this unit's contact with `other` off the men: both formed as the
 ## units began to act (_contact_routed), and both with men to read (_no_men_between).
 func _reads_pair_off_men(other: Unit) -> bool:

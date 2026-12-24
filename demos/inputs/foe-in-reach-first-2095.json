@@ -1,0 +1,26 @@
+{
+  "_comment": "A block with no orders fights the foe whose men reach its front, not the one it merely sees. 120 Infantry stand 6 files wide and 20 deep, facing south, with no orders. 24 Infantry of the other side hold still beside them, 170 world units from centre to centre and out of reach. 90 Spearmen, 6 files wide, come up from the south on an attack order. When the spears reach the block's front rank their centre is still far off, but their men are the ones in reach, so the block fights them at once.",
+  "seed": "2095",
+  "drill": true,
+  "all_teams_control": true,
+  "map": {"field": [1400, 1500], "terrain": []},
+  "scenario": [
+    {"team": 0, "type": "Infantry", "x": 600, "y": 400, "count": 120, "frontage": 6, "facing": [0, 1]},
+    {"team": 1, "type": "Infantry", "x": 770, "y": 330, "count": 24, "frontage": 4, "facing": [-1, 0]},
+    {"team": 1, "type": "Spearmen", "x": 600, "y": 860, "count": 90, "frontage": 6, "facing": [0, -1]}
+  ],
+  "camera": [{"tick": 0, "x": 640, "y": 560, "zoom": 1.2}],
+  "steps": [
+    {"tick": 6, "click": [770, 330]},
+    {"tick": 10, "key": "H", "ctrl": true},
+    {"tick": 14, "click": [600, 860]},
+    {"tick": 20, "rmb_click": [600, 400]}
+  ],
+  "expect": [
+    {"tick": 480, "uid": 0, "field": "state", "value": "IDLE"},
+    {"tick": 600, "uid": 0, "field": "state", "value": "FIGHTING"},
+    {"tick": 600, "uid": 0, "field": "target_enemy_uid", "value": 2},
+    {"tick": 720, "uid": 1, "field": "state", "value": "IDLE"}
+  ],
+  "state": [8, 60, 120, 180, 240, 300, 360, 420, 480, 540, 600, 660, 720]
+}
