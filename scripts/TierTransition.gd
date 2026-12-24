@@ -145,7 +145,7 @@ static func demote(u: Unit) -> void:
 	# triggered by the size mismatch against promote()'s own soldier_world_slots() call).
 	u._sim_soldier_file = PackedInt32Array()
 	u._sim_soldier_rank = PackedInt32Array()
-	u.note_file_assignment_changed()
+	u.note_file_assignment_changed(DealUnderWay.Then.OVER)
 	u._file_assignment_files = -1
 	# Same for the square slot pairing: it is meaningless without bodies to pair, and
 	# promote() rebuilds the bodies FROM the slots, so it re-pairs to identity there.
@@ -160,8 +160,22 @@ static func demote(u: Unit) -> void:
 	u._sim_flight_dir = PackedVector2Array()
 	u._sim_is_cornered = PackedByteArray()
 	u._sim_chase_dir = PackedVector2Array()
+	u._sim_chase_seen = PackedVector2Array()
 	u._sim_riding_back = PackedByteArray()
 	u._sim_pulling_up = PackedByteArray()
+	# And whom each man felt against him on the last tick (PushBackFelt): the men promote() builds
+	# have felt nobody, and the change of places reads it whatever stands where.
+	u._sim_felt = []
+	# And the rest of each man's last tick: where he stood as his step began (read by the block on
+	# the next tick, MarchHeld, UnitReinforce) and how he was going then (read by the push-back),
+	# the press and compression contact left him, and whom he dressed on and his way to his place
+	# as he stepped. The men promote() builds have had no tick.
+	u._pos_at_step = PackedVector2Array()
+	u._vel_at_step = PackedVector2Array()
+	u._sim_pressed = PackedVector2Array()
+	u._sim_compression = PackedFloat32Array()
+	u._sim_dresses_on = PackedInt32Array()
+	u._sim_to_place = PackedVector2Array()
 	# And what the men kept on each other: promote() builds new men, who start on their slots.
 	SoldierKeepingGuide.forget(u)
 	u._render_dirty = true   # the render swaps to the aggregate (formation-grid) marks

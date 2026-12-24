@@ -99,6 +99,44 @@ An explicit target list replaces the defaults, so there is no "defaults plus" to
 
 (`Lacaedemon/sparta` PR #1759, 2026-10-09.)
 
+## A PR that lengthens tests also owes new coverage shard weights
+
+PR #2078 made the explicatio drills longer.
+`test_explicatio_drill.gd` then took 5157 s under coverage, but `tools/ci/coverage-shard-weights.tsv` still gave it 1452 s.
+The balancer stacked more scripts on its shard, which was killed at 5400 s.
+
+- **Do:** when a coverage shard times out, run `tools/ci/coverage-shard-weights.sh` on all the shards' logs and compare each script's time with its recorded weight.
+
+- **Do:** keep the old weight of a script the killed shard never started, since the generator lists only scripts that ran.
+
+- **Don't:** raise the timeout, or rely on speedups alone, before checking the weights.
+
+(`Lacaedemon/sparta` PR #2078, 2026-12-18.)
+
+## A test that an order is dropped must run on past the point where it looks dropped
+
+The test for a formation order cancelling a drill first stopped once the men had closed up.
+Without the fix the block still held the player's order at that moment, and went back to loose order later.
+
+- **Do:** let the sim run on after the men settle, then assert, and read which assertions fail in the run without the fix.
+
+- **Don't:** count a run without the fix as proof because some assertion failed.
+  The one that states the player's complaint has to fail.
+
+(`Lacaedemon/sparta` PR #2078, 2026-12-18.)
+
+## A green unit suite does not clear a change to how men move
+
+On PR #2078 all 5248 tests passed while a lone block following its guide stopped 70 wu short of its path's end.
+Some 20 clips that were not about the change failed expects that pass on main, and only a late run of every clip with expects showed it.
+File 31's rule to hash every `demos/inputs` script against main already covered this, and it was not applied.
+
+- **Do:** run every `demos/inputs` script that has expects, on the branch and on main, as soon as a movement change first works, before speedups, docs and reviews.
+
+- **Don't:** treat the unit suite, the rout count and the change's own clips as the whole check.
+
+(`Lacaedemon/sparta` PR #2078, 2026-12-18.)
+
 ## "Does not close #N" still closes #N
 
 GitHub parses closing keywords without reading negation.

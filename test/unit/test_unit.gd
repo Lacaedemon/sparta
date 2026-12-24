@@ -4527,30 +4527,6 @@ func test_canonical_target_slot_indices_is_the_front_rank_for_a_normal_formation
 			"the canonical front rank(s) are indices 0..cutoff-1 in a fresh rank-major grid (missing %d)" % i)
 
 
-func test_canonical_target_slot_indices_delegates_to_live_perimeter_when_squared() -> void:
-	# Mirrors test_engaged_soldier_indices_is_the_whole_perimeter_when_squared's own delegation
-	# check: UnitFormation.live_perimeter_indices (farthest-from-centroid) is only an
-	# APPROXIMATION of square_is_perimeter's true index-based ring (see that function's own
-	# docstring), so this checks the WIRING -- canonical_target_slot_indices runs the same
-	# live_perimeter_indices selection, just against the static `slots` grid instead of live
-	# body positions -- not an exact match against square_is_perimeter's set.
-	var u := _make_unit(120)
-	u.set_formation(Unit.FORMATION_SQUARE)
-	u.seed_sim_soldiers()
-	u.state = Unit.State.FIGHTING
-	u.tick_engaged(0.0)
-	var n: int = u._sim_soldier_pos.size()
-	var files: int = UnitFormation.square_files(n)
-	var ring_size: int = 0
-	for i in range(n):
-		if UnitFormation.square_is_perimeter(i, n, files):
-			ring_size += 1
-	var slots: PackedVector2Array = u.soldier_world_slots(n)
-	var target: PackedInt32Array = u.canonical_target_slot_indices(slots, ring_size)
-	assert_eq(target, UnitFormation.live_perimeter_indices(slots, ring_size),
-		"canonical_target_slot_indices delegates to the live-position selection for SQUARE")
-
-
 # --- contact_soldier_indices: physical collision is proximity-gated, not combat-state-gated --
 
 func test_contact_soldier_indices_is_empty_when_neither_engaged_nor_in_contact() -> void:

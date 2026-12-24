@@ -18,16 +18,53 @@ extends GutTest
 
 const SPAWN := Vector2(500, 300)
 const SPEARMEN := 140
-## Ticks the friendly block stands pressing the drilling block before it is marched off.
-const FRIEND_STANDS := 240
-## Ticks for the drill to play out: the half-file drill measured on this build ends by tick 620
-## centred and tick 737 held on a flank, the alternate-rank drill by ticks 389 and 476.
-const DRILL_TICKS := 800
-## The x 1090 terrain drill stays in the drill, the rock holding its outer files short of their
-## places: over the walk its front may fall back no more than a quarter of the 9 wu rank pitch, the
-## bound the front holds its ground to elsewhere (test_the_front_rank_holds_its_ground), and no two
-## men may come nearer than the 2.25 wu under which the defect scan reads two men as overlapping
-## (DemoDefects "overlap").
+## Ticks the friendly block stands pressing the drilling block before it is marched off: 240 at
+## the 9 wu close pitch, and the wing walks 4 times as far to reach it at the 36 wu open pitch.
+const FRIEND_STANDS := 4 * 240
+## How far west of the drilling block a friendly block stands where its wing opens. The friend
+## stands in close order (9 wu pitch), as it did, so its men stand body to body and no man of the
+## drill can pass between them; only the drilling block stands open. At the 9 wu pitch it stood
+## 110 wu off, its outer file just inside the widened wing's: the wing's outer file is 8.5 pitches
+## out (18 files), so at the 36 wu open pitch that file stands 3 x 8.5 x 9 wu further out, and
+## the friend 110 + 3 x 8.5 x 9 = 339.5 wu off.
+const FRIEND_OFF := 110.0 + 3.0 * 8.5 * 9.0
+
+## The block beside the hill: SPEARMEN in ROCK_FILES files at BY_THE_ROCK, standing open.
+func _by_the_rock() -> Dictionary:
+	var spec: Dictionary = _spearmen([0, 1], BY_THE_ROCK)
+	spec["frontage_override"] = ROCK_FILES
+	return spec
+
+
+## A friendly block FRIEND_OFF west of SPAWN in close order (FRIEND_OFF).
+func _close_friend() -> Dictionary:
+	var spec: Dictionary = _spearmen([0, 1], SPAWN + Vector2(-FRIEND_OFF, 0))
+	spec["formation"] = Unit.FORMATION_TIGHT
+	return spec
+
+
+## Where the block widened beside the field's hill stands: its east flank 24 wu short of the hill's
+## patch at x 1150, as the block at x 1090 stood at the close pitch (4 files of 9 wu either side of
+## the middle file: 1090 + 36 = 1126 = 1150 - 24). In open order the half-width is 4 x 36 = 144 wu,
+## so the block stands at 1150 - 24 - 144 = 982. At the close pitch its whole flank lay along the
+## hill (the patch spans y 380 to 580): SPEARMEN in ROCK_FILES files, 16 ranks, 15 x 9 = 135 wu
+## deep, the front at y 537.5. It stands open, so its 16 ranks run 15 x 36 = 540 wu deep, past the
+## hill's end: the front ranks stand by the rock and the rear ranks come up past them. Its front
+## rank stands where it stood, so its centre stands 7.5 x 36 wu behind y 537.5, at 267.5.
+const BY_THE_ROCK := Vector2(1150.0 - 24.0 - 4.0 * 36.0, 470.0 + 7.5 * 9.0 - 7.5 * 36.0)
+## The files of the block beside the hill (BY_THE_ROCK), as it stood at the close pitch.
+const ROCK_FILES := 9
+## Ticks for the drill to play out. In close order (9 wu pitch) the half-file drill ended by tick
+## 620 centred and 737 held on a flank, the alternate-rank drill by ticks 389 and 476, under a limit
+## of 800. The drill is done in open order (CloseOrderDrill), so the blocks stand in it from spawn:
+## its pitch is 36 wu, 4 x 9, and every distance a man walks in the drill (across to his interval,
+## up it by ranks) is a whole number of pitches, so at the same walk the limit is 4 x 800 = 3200.
+const DRILL_TICKS := 3200
+## The terrain drill (BY_THE_ROCK) stays in the drill, the rock holding its outer files short of their
+## places: over the walk its front may fall back no more than 2.25 wu, a quarter of a body's
+## width, as it was bounded in close order (the fall is a push on the front, not a walk, so it does
+## not scale with the pitch), and no two men may come nearer than the 2.25 wu under which the
+## defect scan reads two men as overlapping (DemoDefects "overlap").
 const TERRAIN_FELL := 0.25 * 9.0
 const TERRAIN_CLOSEST := 2.25
 const HALF_FILE := UnitFormation.ExplicatioDrill.HALF_FILE
@@ -59,9 +96,11 @@ func _stage(units: Array) -> Array:
 	return out
 
 
+## A block of Spearmen standing in open order, where the drill is done (CloseOrderDrill): from
+## close order the order would first open the block out, which test_close_order_drill covers.
 func _spearmen(facing: Array = [0, 1], at: Vector2 = SPAWN, count: int = SPEARMEN) -> Dictionary:
 	return {"team": 0, "type": "Spearmen", "x": at.x, "y": at.y, "count": count,
-			"facing": facing}
+			"facing": facing, "formation": Unit.FORMATION_LOOSE}
 
 
 func _run(ticks: int) -> void:
@@ -398,9 +437,14 @@ func test_a_centred_explicatio_opens_each_wing_outward() -> void:
 			var u: Unit = units[0]
 			u.formation_slots(u.soldiers)
 			if mirrored:
-				# A standing mirror, and the men re-formed on it, as an about-face leaves them.
+				# A standing mirror, and the men standing on it, as an about-face leaves them. They
+				# are put on the mirrored grid, not walked there: with the facing kept, the mirror
+				# reverses every rank, and no about-face makes a man cross his whole rank.
 				u._formation_mirror_x = true
-				await _run(DRILL_TICKS)
+				var slots: PackedVector2Array = u.soldier_world_slots(u.soldiers)
+				for i in range(slots.size()):
+					u._sim_soldier_pos[i] = slots[i]
+				await _run(2)
 			var right := Vector2(-u.facing.y, u.facing.x)
 			var before: Vector2 = _extent(u, right)
 			_battle.enqueue_file_double([u.uid], 1)
@@ -804,10 +848,11 @@ func test_a_man_pressed_by_another_regiment_stays_in_the_drill() -> void:
 ## What the men behind see of another regiment holding a man is a body of that regiment against
 ## his (ExplicatioTouch.men), never the steering that body's push leaves on him: a friend's man
 ## set within the two radii of one of ours touches him and nobody else. The friend's regiment stands
-## 400 wu off, so the body that touches stands far outside its slot grid: only where the bodies
-## stand decides, and reading it asks neither regiment for its slots (formation_slots).
+## 1600 wu off (the 400 wu it stood at the 9 wu close pitch, times 4 for the 36 wu open pitch the
+## blocks now stand at), so the body that touches stands far outside its slot grid: only where the
+## bodies stand decides, and reading it asks neither regiment for its slots (formation_slots).
 func test_a_man_is_touched_only_by_a_body_of_another_regiment() -> void:
-	var units: Array = await _stage([_spearmen(), _spearmen([0, 1], SPAWN + Vector2(-400, 0))])
+	var units: Array = await _stage([_spearmen(), _spearmen([0, 1], SPAWN + Vector2(-1600, 0))])
 	var u: Unit = units[0]
 	var friend: Unit = units[1]
 	var places := PackedVector2Array()   # every man of ours making east, his way along +x
@@ -890,20 +935,25 @@ func _touched_count(touched: PackedVector2Array) -> int:
 
 
 ## The touches are read for every regiment before any of them moves this tick, so the order the
-## battle steps the regiments in changes none of them: two regiments drilling side by side, close
-## enough that their men touch, give the same touches tick by tick stepped either way round. Each
+## battle steps the regiments in changes none of them: a regiment drilling beside another, close
+## enough that their men touch, gives the same touches tick by tick stepped either way round. Each
 ## tick is its own physics frame, so the plan and the last tick's reading move on as in a battle.
 ## The battle's soldier tick (Battle._on_soldier_tick, on the tree's physics_frame) is
 ## disconnected and its own processing held, so the test alone steps the bodies, once a frame, in
-## the order it names; after_each frees the battle.
+## the order it names; after_each frees the battle. Men who walk stop short of another man's body,
+## and in open order they can pass between the men of a block standing open, so the second
+## regiment stands in close order where the first's wing opens (_close_friend), its men body to
+## body: the wing's men walk up against them and touch.
 func test_the_touches_do_not_hang_on_the_order_the_regiments_step_in() -> void:
-	var units: Array = await _stage([_spearmen(), _spearmen([0, 1], SPAWN + Vector2(0, 60))])
+	var units: Array = await _stage([_spearmen(), _close_friend()])
 	var a: Unit = units[0]
 	var b: Unit = units[1]
-	_battle.enqueue_file_double([a.uid, b.uid], 1)
+	# Only the first drills: the friend, ordered too, would open out of its close order first.
+	_battle.enqueue_file_double([a.uid], 1)
 	await get_tree().physics_frame
-	assert_true(a.explicatio_drill_active() and b.explicatio_drill_active(),
-		"precondition: both regiments drill")
+	assert_true(a.explicatio_drill_active() and not a._drill_opening,
+		"precondition: the first regiment drills")
+	assert_eq(b.formation_mode, Unit.FORMATION_TIGHT, "precondition: the friend stands in close order")
 	_battle.set_physics_process(false)
 	if get_tree().physics_frame.is_connected(_battle._on_soldier_tick):
 		get_tree().physics_frame.disconnect(_battle._on_soldier_tick)
@@ -920,10 +970,11 @@ func test_the_touches_do_not_hang_on_the_order_the_regiments_step_in() -> void:
 	assert_eq(backward, forward, "the same touches, stepped either way round")
 
 
-## Each tick's touches of `a` then `b`, stepped `order` round for 200 ticks, a physics frame each.
+## Each tick's touches of `a` then `b`, stepped `order` round for 800 ticks, a physics frame each:
+## 200 at the 9 wu close pitch, and the wing walks 4 times as far at the 36 wu open pitch.
 func _touch_ticks(a: Unit, b: Unit, order: Array) -> Array:
 	var out: Array = []
-	for _t in range(200):
+	for _t in range(800):
 		await get_tree().physics_frame
 		Unit.step_all_sim_soldiers(order, 1.0 / 60.0)
 		out.append(a._explicatio_touched + b._explicatio_touched)
@@ -1003,8 +1054,9 @@ func test_a_man_in_his_lane_holds_him_back_for_as_long_as_he_stands_there() -> v
 
 
 ## The cells each man's lane is read from (_explicatio_cells, _explicatio_cell_men) hold every
-## man who stands in it: over a drill, every tenth tick, the room read from the cells matches
-## lane_blockers handed every man of the block, with the men facing the block's way and with each
+## man who stands in it or has still to cross it: over a drill, every tenth tick, the room read
+## from the cells matches lane_blockers handed every man of the block, with the men facing the
+## block's way and with each
 ## man's facing turned a little off it, alternately each way.
 func test_the_cells_hold_every_man_in_a_lane() -> void:
 	for tilt in [0.0, 0.2]:
@@ -1031,7 +1083,8 @@ func test_the_cells_hold_every_man_in_a_lane() -> void:
 				var lane: PackedInt32Array = SoldierFollowSteer.lane_blockers(
 						u._sim_soldier_pos[i], u._sim_soldier_facing[i], u._explicatio_places[i],
 						u._sim_soldier_pos, everyone, u._sim_soldier_file, u._sim_soldier_file[i],
-						u.explicatio_lane_clear(), u.rank_pitch_wu(), u.soldier_body_radius())
+						u.explicatio_lane_clear(), u.rank_pitch_wu(), u.soldier_body_radius(),
+						u._explicatio_places)
 				checked += 1
 				if not lane.is_empty():
 					blocked += 1
@@ -1047,10 +1100,13 @@ func test_the_cells_hold_every_man_in_a_lane() -> void:
 ## allow for (Unit.EXPLICATIO_TILT_MAX): at the close-order pitch (cells 9 wu, lane 8 wu each side),
 ## a man standing on his line just short of a cell's edge, turned that far, has the far corner of
 ## his lane, a rank ahead and a lane's width across, past the next cell over; a man of another
-## file standing there is among the men read.
+## file standing there is among the men read. The test reads the cells alone, as a function of the
+## pitch, so it sets the close order itself: the blocks here stand in open order, where the drill is
+## done, and there the cells (36 wu) are far wider than a lane, so no corner reaches past the next.
 func test_the_cells_reach_the_far_corner_of_a_turned_mans_lane() -> void:
 	var units: Array = await _stage([_spearmen()])
 	var u: Unit = units[0]
+	u.set_formation(Unit.FORMATION_TIGHT)
 	var cell: float = maxf(u.rank_pitch_wu(), u.explicatio_lane_clear())
 	var clear: float = u.explicatio_lane_clear()
 	assert_almost_eq(cell, 9.0, 0.001, "precondition: 9 wu cells")
@@ -1187,12 +1243,14 @@ func test_a_casualty_mid_drill_keeps_the_follow_flags_lined_up() -> void:
 
 ## A friendly block standing where the right wing opens out crowds the drill: the men it presses
 ## off their places stay in the drill, and the drill goes on while it stands there. On main a man
-## the press held stopped following for good and the drill ended with him short.
+## the press held stopped following for good and the drill ended with him short. The friend stands
+## FRIEND_OFF west, where the wing opens.
 func test_a_drill_crowded_by_a_friendly_block_stays_in_it() -> void:
-	var units: Array = await _stage([_spearmen(), _spearmen([0, 1], SPAWN + Vector2(-110, 0))])
+	var units: Array = await _stage([_spearmen(), _close_friend()])
 	var u: Unit = units[0]
 	_battle.enqueue_file_double([u.uid], 1)
 	assert_true(u.explicatio_drill_active(), "precondition: the widen is the drill")
+	assert_eq(UnitFormation.frontage(u), 18, "precondition: widened to the 18 files FRIEND_OFF reads")
 	var walk: Dictionary = await _walk(u, 2 * DRILL_TICKS)
 	assert_gt(walk["pressed"], 0, "precondition: the friend pressed men of the drill")
 	assert_eq(walk["ended"], -1, "the drill goes on while it stands there")
@@ -1215,11 +1273,11 @@ func test_a_files_first_drill_held_off_its_places_by_terrain_stays_in_it() -> vo
 	await _held_by_terrain(ExplicatioOpening.Reading.FILES_FIRST)
 
 
-## The x 1090 block held short by the rock, freed of it (the field's block terrain lifted), goes
+## The block held short by the rock, freed of it (the field's block terrain lifted), goes
 ## on to its places and the drill ends, laying the grid where the men already stand: no man's
 ## target moves further than the reform settle distance as it ends, and nobody ends short.
 func test_a_block_freed_from_the_rock_ends_its_drill_as_a_readout() -> void:
-	var units: Array = await _stage([_spearmen([0, 1], Vector2(1090, 470))])
+	var units: Array = await _stage([_by_the_rock()])
 	var u: Unit = units[0]
 	_battle.enqueue_file_double([u.uid], 1)
 	await _run(600)
@@ -1234,11 +1292,11 @@ func test_a_block_freed_from_the_rock_ends_its_drill_as_a_readout() -> void:
 			"no man's target moved more than %.3f wu as it ended" % walk["jump"])
 
 
-## Widen 140 Spearmen at x 1090, 24 wu short of the field's hill, by `opening`, walk it twice
+## Widen the SPEARMEN at BY_THE_ROCK, 24 wu short of the field's hill, by `opening`, walk it twice
 ## DRILL_TICKS, and assert it is still under way with men short of their places, the front within
 ## TERRAIN_FELL of its line, no two men nearer than TERRAIN_CLOSEST, and nobody on the rock.
 func _held_by_terrain(opening: int) -> void:
-	var units: Array = await _stage([_spearmen([0, 1], Vector2(1090, 470))])
+	var units: Array = await _stage([_by_the_rock()])
 	var u: Unit = units[0]
 	_battle.enqueue_file_double([u.uid], 1, UnitFormation.Anchor.CENTRE, HALF_FILE,
 			UnitFormation.ExplicatioSide.OUTWARD, UnitFormation.ExplicatioGround.LENGTHEN,
@@ -1258,10 +1316,26 @@ func _held_by_terrain(opening: int) -> void:
 	assert_lte(-walk["behind"], TERRAIN_FELL, "the front fell %.2f wu back" % -walk["behind"])
 	assert_gte(walk["closest"], TERRAIN_CLOSEST, "the nearest two men came %.2f wu apart"
 			% walk["closest"])
-	var right_edge: float = -INF
+	# The rock is the hill's patch, x 1150 to 1400 and y 380 to 580. The open block's rear ranks
+	# stand north of it (BY_THE_ROCK), where a man may go east of x 1150 without standing on it,
+	# so it is the patch itself, not its west edge, that nobody may stand on.
+	var rock := Rect2()
+	for patch in _battle.terrain:
+		if patch["kind"] == "block":
+			rock = patch["rect"]
+	assert_eq(rock, Rect2(1150, 380, 250, 200), "precondition: the field's hill is the rock")
+	var on_rock: int = 0
+	var into_rock: int = 0
+	var r: float = u.soldier_body_radius()
 	for p in u._sim_soldier_pos:
-		right_edge = maxf(right_edge, p.x)
-	assert_lt(right_edge, 1150.0, "nobody stands on the rock")
+		if rock.has_point(p):
+			on_rock += 1
+		var nearest := Vector2(clampf(p.x, rock.position.x, rock.end.x),
+				clampf(p.y, rock.position.y, rock.end.y))
+		if p.distance_to(nearest) < r:
+			into_rock += 1
+	assert_eq(on_rock, 0, "nobody stands on the rock")
+	assert_eq(into_rock, 0, "nor does any man's body reach into it: at most he touches it")
 	gut.p("opening %d: following %d, short %d, fell %.4f, closest %.4f" % [opening,
 			u._explicatio_following.count(1), short, -walk["behind"], walk["closest"]])
 
@@ -1295,10 +1369,11 @@ func test_the_drill_ends_with_the_grid_on_every_man() -> void:
 ## another regiment used to stop a man following for good. (A friendly block on the march passes
 ## through a drilling block without pressing it, so the friend stands, then goes.)
 func test_a_friendly_block_that_presses_and_goes_leaves_nobody_short() -> void:
-	var units: Array = await _stage([_spearmen(), _spearmen([0, 1], SPAWN + Vector2(-110, 0))])
+	var units: Array = await _stage([_spearmen(), _close_friend()])
 	var u: Unit = units[0]
 	var friend: Unit = units[1]
 	_battle.enqueue_file_double([u.uid], 1)
+	assert_eq(UnitFormation.frontage(u), 18, "precondition: widened to the 18 files FRIEND_OFF reads")
 	var walk: Dictionary = await _walk(u, FRIEND_STANDS)
 	assert_gt(walk["pressed"], 0, "precondition: the friend pressed men of the drill")
 	assert_eq(walk["ended"], -1, "precondition: the drill went on while it pressed")
@@ -1332,7 +1407,7 @@ func test_the_drill_ends_only_as_a_readout() -> void:
 ## on exactly as before: what each man showed on the last tick (where he stood, the press) rides
 ## the snapshot, so the same men follow on every tick and every man stands where he stood.
 func test_a_drill_held_short_plays_on_alike_after_a_restore() -> void:
-	var units: Array = await _stage([_spearmen([0, 1], Vector2(1090, 470))])
+	var units: Array = await _stage([_by_the_rock()])
 	var u: Unit = units[0]
 	_battle.enqueue_file_double([u.uid], 1)
 	await _run(300)
@@ -1363,7 +1438,7 @@ func _play_out(u: Unit) -> Dictionary:
 ## with the men left, where each stood on the last tick and whether he was pressed closed up with
 ## them, and the drill plays on.
 func test_a_casualty_while_men_are_held_keeps_the_drill_lined_up() -> void:
-	var units: Array = await _stage([_spearmen([0, 1], Vector2(1090, 470))])
+	var units: Array = await _stage([_by_the_rock()])
 	var u: Unit = units[0]
 	_battle.enqueue_file_double([u.uid], 1)
 	await _run(300)
@@ -1390,21 +1465,22 @@ func test_a_casualty_while_men_are_held_keeps_the_drill_lined_up() -> void:
 	assert_true(u.explicatio_drill_active(), "the drill plays on")
 
 
-## The file-doubling clip's block (the default army's Spearmen on seed 12345, beside the other
-## units of the army), widened 100 or 110 ticks into a duplicatio: men still walking from the
-## duplicatio jostle men of their own block who are still following, and nobody ends the drill
-## short of his place. A man held for a tick by the jostle stands only while it holds him, so it
-## does not keep him off his place.
+## A block widened 400 or 440 ticks into a duplicatio: men still walking from the duplicatio jostle
+## men of their own block who are still following, and nobody ends the drill short of his place. A
+## man held for a tick by the jostle stands only while it holds him, so it does not keep him off
+## his place. The drill is done in open order (CloseOrderDrill), so the block is staged standing
+## open (_spearmen), alone; it was the file-doubling clip's block (the default army's Spearmen on
+## seed 12345), whose army stands too close for one block to stand open beside the others. The
+## gaps were 100 and 110 ticks at the 9 wu close pitch, and the men walk 4 times as far at the
+## 36 wu open pitch, so 400 and 440.
 func test_men_jostled_by_their_own_block_do_not_take_their_places_short() -> void:
-	for gap in [100, 110]:
-		Replay.forced_seed = 12345
-		_battle = load("res://scenes/Battle.tscn").instantiate()
-		_battle.drill_mode = true   # set before add_child so Battle._ready reads it
-		add_child(_battle)
-		await _run(40)
-		var u: Unit = _battle._unit_by_uid(0)
+	for gap in [400, 440]:
+		var units: Array = await _stage([_spearmen()])
+		var u: Unit = units[0]
 		_battle.enqueue_file_double([u.uid], -1)
 		await _run(gap)
+		assert_false(u._reform_bodies_settled(),
+				"precondition, gap %d: men still walk from the duplicatio" % gap)
 		_battle.enqueue_file_double([u.uid], 1)
 		assert_true(u.explicatio_drill_active(), "precondition, gap %d: the widen is the drill" % gap)
 		var walk: Dictionary = await _walk(u, 2 * DRILL_TICKS)
@@ -1890,6 +1966,53 @@ func test_lane_blockers_are_the_men_in_his_lane() -> void:
 			files, 0, 9.0, 9.0, 4.5), PackedInt32Array([2]), "only the candidates he is handed")
 
 
+## Read with each man's place, a man of another file still on the wrong side of the line stands in
+## the lane too, however far off it: his body stands on one side of the line, across the reader's
+## front, and his place on the other. Facing south, the right is -x. Two men 27 and 18 wu to the
+## left (x = +27, +18) with places to the right, and a man 20 to the right (x = -20) with his place
+## to the left, must cross; a man 27 to the right and one 27 to the left stand on their places'
+## side and will stay, and a crossing man 20 ahead is out of reach. The file numbers play no part:
+## the same men with the numbers run the other way (a mirror) read the same.
+func test_a_man_still_to_cross_his_lane_stands_in_it() -> void:
+	var f := Vector2(0, 1)
+	var line := Vector2(0, 40)
+	var men := PackedVector2Array([Vector2(0, 0), Vector2(27, 5), Vector2(18, -3),
+			Vector2(-20, 6), Vector2(-27, 5), Vector2(27, 4), Vector2(27, 20)])
+	var places := PackedVector2Array([line, Vector2(-27, 40), Vector2(-18, 40), Vector2(27, 40),
+			Vector2(-27, 40), Vector2(27, 40), Vector2(-27, 40)])
+	var files := PackedInt32Array([0, 2, 2, -1, 2, -1, 2])
+	var mirrored := PackedInt32Array([0, -2, -2, 1, -2, 1, -2])
+	var all := PackedInt32Array(range(men.size()))
+	assert_eq(SoldierFollowSteer.lane_blockers(men[0], f, line, men, all, files, 0, 8.0, 9.0, 4.5,
+			places), PackedInt32Array([1, 2, 3]), "the men still to cross, within reach")
+	assert_eq(SoldierFollowSteer.lane_blockers(men[0], f, line, men, all, mirrored, 0, 8.0, 9.0,
+			4.5, places), PackedInt32Array([1, 2, 3]), "the same with the files numbered the other way")
+	assert_eq(SoldierFollowSteer.lane_blockers(men[0], f, line, men, all, files, 0, 8.0, 9.0, 4.5),
+			PackedInt32Array(), "without places, only men within the clearance")
+
+
+## In a duplicatio, a man waits on a man of the other part of the block (between him and his line)
+## while that man stands level with him; a man who stays waits too on a man going back past the
+## men who stayed in his own file, anywhere from far ahead back to his file's last man, but not on
+## one going back to a rank between them (every second man), who never passes a file. Clear 8,
+## the file's last man 36 behind (behind 44).
+func test_a_man_who_stays_waits_on_the_men_going_back_past_his_file() -> void:
+	assert_true(Unit.duplicatio_waits_on(true, 3.0, 8.0, 44.0, false),
+			"level with him: waits, every second man or not")
+	assert_true(Unit.duplicatio_waits_on(false, -3.0, 8.0, 8.0, true), "a man going back waits level")
+	assert_false(Unit.duplicatio_waits_on(false, 20.0, 8.0, 8.0, true),
+			"a man going back does not wait on a man far ahead")
+	assert_true(Unit.duplicatio_waits_on(true, 60.0, 8.0, 44.0, true),
+			"a man who stays waits on a man far ahead going back past his file")
+	assert_true(Unit.duplicatio_waits_on(true, -40.0, 8.0, 44.0, true),
+			"and on one still beside his file's last man")
+	assert_false(Unit.duplicatio_waits_on(true, -45.0, 8.0, 44.0, true),
+			"but not once he is past it")
+	assert_false(Unit.duplicatio_waits_on(true, 9.0, 8.0, 44.0, false),
+			"nor on a man going back to a rank between the men who stayed, once not level")
+	assert_false(Unit.duplicatio_waits_on(true, -20.0, 8.0, 44.0, false), "behind him either")
+
+
 ## Of the files that stay and have a leader, the guide's is the nearest the file that stood, the
 ## lower of a tie; the file that stood while it still has a leader; none when no file that stays
 ## has one. Split at 0, so the even files stay.
@@ -1945,16 +2068,20 @@ func test_a_drill_about_to_end_has_no_plan_read_before_it_ends() -> void:
 	assert_false(u.explicatio_drill_active(), "the advance ended the drill")
 
 
-## The drill reads the room off the men's bodies, not the pitch, so it plays out in close order
-## (the Spearmen's own, a 9 wu pitch), in a looser and in a closer order: it ends, the files
-## doubled. Its lane is the lesser of a body's width and the pitch less REFORM_SETTLE_EPS: 8 wu at
-## the 9 wu pitch, 9 wu in normal order's 18 wu pitch, 5.75 wu in a shield wall's 6.75 wu. In
-## normal order no two men come within a body radius of each other; in close order and in the
-## shield wall, closer than two bodies' radii, the bound is the demo scan's overlap floor (2.25 wu),
-## for the reason test_no_two_men_come_onto_each_other gives.
-func test_the_drill_plays_out_in_close_loose_order_and_a_shield_wall() -> void:
+## A block standing in close order (the Spearmen's own, a 9 wu pitch), in compact order or in a
+## shield wall takes the B order by opening out first and then doing the drill in open order
+## (CloseOrderDrill): it ends, the files doubled. The men read the room off their bodies, not the
+## pitch: the lane is the lesser of a body's width and the pitch less REFORM_SETTLE_EPS. Standing,
+## that is 8 wu at the 9 wu pitch, 9 wu in compact order's 18 wu pitch and 5.75 wu in a shield
+## wall's 6.75 wu; once the B order opens the block to open order's 36 wu pitch it is a body's
+## width, 9 wu, from every one of them, and the drill runs there. From compact order no two men
+## come within a body radius of each other; from close order and the shield wall, where they start
+## closer than two bodies' radii, the bound is the demo scan's overlap floor (2.25 wu), for the
+## reason test_no_two_men_come_onto_each_other gives.
+func test_a_drill_from_close_compact_order_or_a_shield_wall_opens_out_first() -> void:
 	var lanes := {Unit.FORMATION_TIGHT: 8.0, Unit.FORMATION_NORMAL: 9.0,
 			Unit.FORMATION_SHIELD_WALL: 5.75}
+	const OPEN_LANE := 9.0   # min(2 * 4.5 body radius, 36 - 1 settle eps)
 	for mode in [Unit.FORMATION_TIGHT, Unit.FORMATION_NORMAL, Unit.FORMATION_SHIELD_WALL]:
 		var units: Array = await _stage([_spearmen()])
 		var u: Unit = units[0]
@@ -1969,7 +2096,10 @@ func test_the_drill_plays_out_in_close_loose_order_and_a_shield_wall() -> void:
 		assert_almost_eq(u.explicatio_lane_clear(), float(lanes[mode]), 0.001,
 			"mode %d: the lane's half-width" % mode)
 		_battle.enqueue_file_double([u.uid], 1)
-		assert_true(u.explicatio_drill_active(), "mode %d: the widen is the drill" % mode)
+		assert_true(u._drill_opening, "mode %d: the block opens out first" % mode)
+		assert_eq(u.formation_mode, Unit.FORMATION_LOOSE, "mode %d: to open order" % mode)
+		assert_almost_eq(u.explicatio_lane_clear(), OPEN_LANE, 0.001,
+			"mode %d: the lane's half-width in open order" % mode)
 		var walk: Dictionary = await _walk(u, 2 * DRILL_TICKS)
 		assert_gte(walk["ended"], 0, "mode %d: the drill ended" % mode)
 		assert_eq(UnitFormation.frontage(u), 2 * files, "mode %d: the files doubled" % mode)
@@ -1980,3 +2110,28 @@ func test_the_drill_plays_out_in_close_loose_order_and_a_shield_wall() -> void:
 		assert_gte(walk["closest"], floor_wu,
 			"mode %d: the nearest two men came within %.2f wu" % [mode, walk["closest"]])
 		await _free_battle()
+
+
+## While a drill is under way, the hold that waits for the ranks to re-form (_reform_bodies_settled)
+## reads each man against his place in the drill (_apply_explicatio_places), as the bodies' steering
+## does: with every man stood on the slot the bodies steer for, the ranks read re-formed, though
+## those places are not the grid laid out before the drill. A reading that dropped the drill's
+## places along with the traverse arcs would read the men away from their places.
+func test_the_settle_reading_reads_the_drill_places() -> void:
+	var units: Array = await _stage([_spearmen()])
+	var u: Unit = units[0]
+	_battle.enqueue_file_double([u.uid], 1)
+	assert_true(u.explicatio_drill_active(), "precondition: the widen is the drill")
+	await _run(30)
+	assert_true(u.explicatio_drill_active(), "precondition: the drill is still under way")
+	var steered: PackedVector2Array = u.soldier_world_slots(u.soldiers)
+	var steered_local: PackedVector2Array = u.to_slot_frame(steered)
+	var grid: PackedVector2Array = u.formation_slots(u.soldiers, true, false)
+	var off_grid: int = 0
+	for i in range(u.soldiers):
+		if steered_local[i].distance_to(grid[i]) > Unit.REFORM_SETTLE_EPS:
+			off_grid += 1
+	assert_gt(off_grid, 0, "precondition: the drill places are not the grid")
+	for i in range(u.soldiers):
+		u._sim_soldier_pos[i] = steered[i]
+	assert_true(u._reform_bodies_settled(), "on the places the drill steers them for, re-formed")

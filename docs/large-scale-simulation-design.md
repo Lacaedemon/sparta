@@ -140,6 +140,12 @@ block's support distance toward the other block (`FormationTier.support_reach`
 over `Unit.tier_half_extents()` in the block's grid rotation);
 the pass reads
 them once per tick (`Battle._tick_tier_transitions`).
+A battle's first body step runs before its first tier pass, while every unit still reads close-tier,
+so the units that pass is about to demote sit that step out (`TierGaps.stepping_men`):
+a corps deployed far from any enemy has no bodies even for one tick.
+An order given to such a unit on that tick, after the step, puts its men on their slots before it is read
+(`Battle._place_men_who_sat_out`), since a wheel, an about-face or a march to the rear turns the men where they stand.
+They stay on the field only if the order keeps the unit close.
 The thresholds are
 unchanged by the switch, and two blocks in contact sit at a gap of exactly 0.
 

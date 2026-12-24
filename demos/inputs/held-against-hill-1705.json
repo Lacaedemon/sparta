@@ -1,5 +1,5 @@
 {
-  "_comment": "A Spearmen block (48 men, 12 files, facing north) held against the south face of the default hill (Rect2(1150, 380, 250, 200)), its front rank's slots 2 wu inside the hill's margin: a band one body radius (4.5 wu) wide around the hill that the soldier terrain backstop keeps every body out of. No orders: the block just stands. The front rank stands on the margin's edge (y = 584.5) from the first tick and stays there with no jitter, no man ever enters the hill, and the block's centre slides 2 wu south, away from the hill, until its slots clear the margin (y 596.0 -> 598.0, settled by about tick 180 and pinned at 300). Once settled no body moves, so the render stops rewriting the block. Drill mode: no opponent.",
+  "_comment": "A Spearmen block (48 men, 12 files, facing north) held against the south face of the default hill (Rect2(1150, 380, 250, 200)), its front rank's slots 2 wu inside the hill's margin: a band one body radius (4.5 wu) wide around the hill that the soldier terrain backstop keeps every body out of. No orders: the block just stands. The front rank stands on the margin's edge (y = 584.5) from the first tick and stays there with no jitter, no man ever enters the hill, and the block's centre slides 2 wu south, away from the hill, until its slots clear the margin (y 596.0 -> 598.0, settled by about tick 90 and pinned at 300). It also comes to rest 0.15 wu west of where it began: while the front rank is held at the margin, the men of the second rank step aside out of its way, more of them to one side than to the other (measured 2026-12-19 at a4bc2d1a). Once settled no body moves, so the render stops rewriting the block. Drill mode: no opponent.",
   "seed": "1705",
   "drill": true,
   "camera": [
@@ -67,7 +67,7 @@
       "uid": 0,
       "field": "position",
       "value": [
-        1275.0,
+        1274.85,
         598.0
       ]
     }

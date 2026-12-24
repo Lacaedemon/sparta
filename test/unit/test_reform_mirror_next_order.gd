@@ -484,13 +484,16 @@ func _laterals(u: Unit, axis: Vector2) -> PackedFloat32Array:
 ## files, right flank held: 6 rows of 6 and a 4-man partial rank, so the about-face re-squares),
 ## then a drilled rear move: they about-face, re-square holding their
 ## ground, march, and halt idle with the mirror still armed. Returns the unit, or null.
+## The block stands in open (loose) order from spawn, where the explicatio is done
+## (CloseOrderDrill), so the widening below begins at once rather than opening the block first.
 func _live_idle_mirrored_block() -> Unit:
 	Replay.forced_seed = 13579
 	_battle = load("res://scenes/Battle.tscn").instantiate()
 	_battle.drill_mode = true
 	_battle.scenario = [
 		{"team": 0, "type": "Spearmen", "x": SPAWN.x, "y": SPAWN.y,
-			"count": SPEARMEN_COUNT, "facing": [0, 1], "frontage_override": 9},
+			"count": SPEARMEN_COUNT, "facing": [0, 1], "frontage_override": 9,
+			"formation": Unit.FORMATION_LOOSE},
 	]
 	add_child(_battle)
 	var u: Unit = null
@@ -569,7 +572,9 @@ func test_live_anchored_explicatio_on_a_mirrored_block_holds_its_edge() -> void:
 	_battle.enqueue_file_double([u.uid], 1, UnitFormation.Anchor.RIGHT)
 	assert_gt(UnitFormation.frontage(u), files_before, "precondition: the explicatio widened it")
 	var waited: int = 0
-	while u.explicatio_drill_active() and waited < 1200:
+	# 1200 ticks at close order's 9 wu pitch; open order's is 36 wu, 4 x 9, and every walk in
+	# the drill is a whole number of pitches, so 4 x 1200 = 4800.
+	while u.explicatio_drill_active() and waited < 4800:
 		await get_tree().physics_frame
 		waited += 1
 	assert_false(u.explicatio_drill_active(), "precondition: the drill ended")

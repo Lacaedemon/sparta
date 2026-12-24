@@ -1556,6 +1556,7 @@ func test_issue_countermarch_only_turns_own_team_units() -> void:
 	autofree(b)
 	sm._battle = b
 	var friend := _seeded_unit(0)
+	friend.set_formation(Unit.FORMATION_LOOSE)   # open order: the countermarch arms at once
 	friend.uid = 30
 	b._by_uid[30] = friend
 	var enemy := _seeded_unit(1)
@@ -1693,6 +1694,7 @@ func test_dispatch_key_shift_v_issues_choral_countermarch() -> void:
 	autofree(b)
 	sm._battle = b
 	var u := _seeded_unit(0)
+	u.set_formation(Unit.FORMATION_LOOSE)   # open order: the countermarch arms at once
 	u.uid = 32
 	b._by_uid[32] = u
 	sm._select(u)
@@ -1706,6 +1708,7 @@ func test_dispatch_key_ctrl_v_issues_macedonian_countermarch() -> void:
 	autofree(b)
 	sm._battle = b
 	var u := _seeded_unit(0)
+	u.set_formation(Unit.FORMATION_LOOSE)   # open order: the countermarch arms at once
 	u.uid = 33
 	b._by_uid[33] = u
 	sm._select(u)
@@ -1719,6 +1722,7 @@ func test_dispatch_key_ctrl_shift_v_issues_laconian_countermarch() -> void:
 	autofree(b)
 	sm._battle = b
 	var u := _seeded_unit(0)
+	u.set_formation(Unit.FORMATION_LOOSE)   # open order: the countermarch arms at once
 	u.uid = 34
 	b._by_uid[34] = u
 	sm._select(u)
@@ -1789,6 +1793,30 @@ func test_issue_turn_explicatio_only_turns_own_team_units() -> void:
 			"the own-team unit received the turn -> explicatio combo")
 	assert_null(enemy.current_order,
 			"an enemy unit in the selection is skipped outside all-teams control")
+
+
+## Shift+Q/E under REFUSE says nothing at the key press: whether the widen after the turn is the
+## close-order drill depends on the shape the turn leaves, so the refusal is said where the unit
+## decides it (Unit.close_order_refused, said by Battle), not predicted here from the shape before
+## the turn. The combo is issued as usual.
+func test_issue_turn_explicatio_under_refuse_says_nothing_at_the_key_press() -> void:
+	var sm := _sm()
+	var b = BattleScript.new()
+	autofree(b)
+	sm._battle = b
+	var hud := _StubPanelHud.new()
+	sm._hud = hud
+	b._hud = hud
+	var u := _seeded_unit(0)
+	u.uid = 43
+	b._by_uid[43] = u
+	sm._selected = [u]
+	assert_true(u.drill_in_close_order(1),
+			"precondition: before the turn its own widen would be the close-order drill")
+	sm.close_order = CloseOrderDrill.Reading.REFUSE
+	sm._issue_turn_explicatio(1)
+	assert_eq(u.current_order.type, Order.Type.COMBO, "the turn -> explicatio combo is issued")
+	assert_eq(hud.messages, [], "nothing is said refused at the key press")
 
 
 func test_issue_turn_explicatio_noops_during_playback() -> void:
@@ -3318,6 +3346,18 @@ class _StubHud:
 
 	func flash_message(text: String) -> void:
 		messages.append(text)
+
+
+## _StubHud that also takes the unit panel calls SelectionManager._refresh_hud makes after an
+## order, for a test that hands it to both the selection manager and Battle.
+class _StubPanelHud:
+	extends _StubHud
+
+	func show_unit(_unit: Variant, _count: int) -> void:
+		pass
+
+	func clear_unit() -> void:
+		pass
 
 
 ## Build a selection manager wired to a bare Battle plus one Infantry-shaped unit: a

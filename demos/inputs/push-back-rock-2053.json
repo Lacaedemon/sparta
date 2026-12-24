@@ -1,0 +1,25 @@
+{
+  "_comment": "Bodies pressed against rock never overlap (SoldierPushBack). A deep block of 140 spearmen at the foot of the default hill (drill mode, so no enemy) is selected and ordered to open its files outward (Alt+B arms the explicatio, Alt+Ctrl+Shift+B picks its variant, B issues it). The men whose new files lie across the rock face walk into it and the men behind them press them against it. On main the bodies sink into each other: the closest two men of the block come within 2.7 wu (0.14 m) of each other, under a third of two bodies' width (9 wu). On this branch the closest pair stays at 9 wu: each man stops short of the man ahead, and a man pressed against the rock pushes back on the man pressing him. The expects pin body_overlap_max near 0 and no man in the rock through the press. How hard the men stay pressed there is not pinned yet: #2126.",
+  "seed": "0",
+  "drill": true,
+  "scenario": [
+    {"team": 0, "type": "Spearmen", "x": 1108, "y": 460, "count": 140, "facing": [0, 1]}
+  ],
+  "camera": [
+    {"tick": 0, "x": 1120.0, "y": 470.0, "zoom": 1.8}
+  ],
+  "steps": [
+    {"tick": 12, "click": [1108, 460]},
+    {"tick": 24, "key": "B", "alt": true},
+    {"tick": 36, "key": "B", "alt": true, "ctrl": true, "shift": true},
+    {"tick": 44, "key": "B"}
+  ],
+  "state": [8, 46, 120, 240, 360, 480, 600, 720, 840, 960, 1080, 1200, 1320, 1440, 1500],
+  "expect": [
+    {"tick": 360, "uid": 0, "field": "body_overlap_max", "value": 0, "tol": 0.1},
+    {"tick": 840, "uid": 0, "field": "body_overlap_max", "value": 0, "tol": 0.1},
+    {"tick": 1500, "uid": 0, "field": "body_overlap_max", "value": 0, "tol": 0.1},
+    {"tick": 360, "uid": 0, "field": "soldiers_in_block_terrain", "value": 0},
+    {"tick": 1500, "uid": 0, "field": "soldiers_in_block_terrain", "value": 0}
+  ]
+}

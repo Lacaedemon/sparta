@@ -173,6 +173,11 @@ func test_soldiers_at_block_terrain_edge_counts_men_on_the_margin_but_not_inside
 			"no active field reads as none at the edge")
 
 
+func test_compression_max_is_the_most_any_man_is_pressed_with() -> void:
+	assert_eq(DemoState.compression_max(PackedFloat32Array([0.0, 30.0, 12.5])), 30.0)
+	assert_eq(DemoState.compression_max(PackedFloat32Array()), 0.0, "no men reads as none pressed")
+
+
 func test_soldier_summary_counts_prone() -> void:
 	var pos := PackedVector2Array([Vector2(0, 0), Vector2(1, 0), Vector2(2, 0)])
 	# prone > 0 means down: index 0 and 2 prone, index 1 standing.

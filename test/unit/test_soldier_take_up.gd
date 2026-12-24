@@ -104,15 +104,37 @@ func test_a_standing_order_to_pursue_or_on_sight_rides_runners_down() -> void:
 	assert_false(SoldierPursuitStep.is_pursuing(p), "but not off HOLD")
 
 
+## Under a standing order to pursue (no attack on the routed unit), a rider who loses sight of
+## every runner has nobody to follow on to him: the chase ends and nothing is remembered.
 func test_the_chase_ends_when_no_rider_sees_a_runner() -> void:
 	var s: Array = _scene()
 	var p: Unit = s[1]
-	_attack(p, s[0])
+	p.order_mode = Unit.ORDER_CHASE
 	await _look_once(p, s)
 	assert_true(SoldierPursuitStep.is_pursuing(p), "setup: a rider rides")
 	(s[0] as Unit)._sim_soldier_pos[0] = AT + Vector2(0, -p.sight_range - 400.0)
 	await _look_once(p, s)
 	assert_true(p._sim_chase_dir.is_empty(), "the runner gone from sight, nothing is remembered")
+
+
+## Under an attack on the routed unit, the squadron-commander who loses sight of his man rides on
+## the way he last saw him while the spot he saw him at lies ahead (SoldierTakeUp._in_doubt), and
+## the chase ends once he has reached it with nobody in sight.
+func test_under_an_attack_the_ilarch_rides_on_to_where_he_last_saw_the_runner() -> void:
+	var s: Array = _scene()
+	var p: Unit = s[1]
+	_attack(p, s[0])
+	await _look_once(p, s)
+	assert_eq(SoldierTakeUp._ilarch(p, 2), 0, "setup: rider 0, of the front rank's middle, leads")
+	assert_eq(p._sim_chase_dir[0], Vector2.UP, "setup: he rides north at the runner")
+	(s[0] as Unit)._sim_soldier_pos[0] = AT + Vector2(0, -p.sight_range - 400.0)
+	await _look_once(p, s)
+	assert_eq(p._sim_chase_dir, PackedVector2Array([Vector2.UP, Vector2.ZERO]),
+			"the runner gone from sight, the ilarch rides on toward where he last saw him")
+	assert_eq(p._sim_chase_seen[0], AT, "the spot he last saw his man at")
+	p._sim_soldier_pos[0] = AT + Vector2(0, -1)   # past that spot
+	await _look_once(p, s)
+	assert_true(p._sim_chase_dir.is_empty(), "past it, with nobody in sight, the chase is over")
 
 
 func test_a_troop_whose_riders_ride_stands_where_they_are() -> void:
@@ -142,7 +164,8 @@ func _end_chase_by_step(p: Unit, s: Array, state: int, on_place: bool = false) -
 	if not on_place:   # the chase has left every rider far off his place
 		p._sim_soldier_pos[0] = slots[0] + Vector2(0, -400)
 		p._sim_soldier_pos[1] = slots[1] + Vector2(0, -400)
-	else:   # rider 1 kept his place
+	else:   # rider 1 kept his place; rider 0, the ilarch, rode past where he last saw his man
+		p._sim_soldier_pos[0] = AT + Vector2(0, -1)
 		p._sim_soldier_pos[1] = slots[1]
 	await get_tree().physics_frame
 	SoldierFlight.tick = 0   # rider 0 looks round on this tick
@@ -269,3 +292,19 @@ func test_a_troop_whose_riders_all_rode_off_rides_back_to_its_places() -> void:
 	assert_true(p._sim_chase_dir.is_empty(), "the chase is over")
 	assert_eq(p._last_redeal_tick, -1, "no re-form: each rider rides back to his own place")
 	assert_true(p._sim_pulling_up.is_empty(), "and none pulls up as from a rout")
+
+
+## A rider in doubt follows the ilarch's body while the ilarch is on his feet; a felled ilarch
+## leads nobody, as a felled file leader leads no man of his file (PushBackFollow).
+func test_a_rider_in_doubt_does_not_follow_a_felled_ilarch() -> void:
+	var p := _unit(1, 2, AT, 2)
+	p.is_cavalry = true
+	p._sim_soldier_pos[0] = AT + Vector2(0, -50)   # the ilarch, ahead of rider 1 on his way north
+	p._sim_soldier_pos[1] = AT
+	p._sim_chase_dir = PackedVector2Array([Vector2.UP, Vector2.UP])
+	p._sim_chase_seen = PackedVector2Array([AT + Vector2(0, -200), AT + Vector2(0, -200)])
+	p._sim_prone.resize(2)
+	p._sim_prone.fill(0.0)
+	assert_eq(SoldierTakeUp._in_doubt(p, 1, 0), Vector2.UP, "on his feet, the ilarch is followed")
+	p._sim_prone[0] = SoldierCombat.PRONE_RISE_TIME
+	assert_eq(SoldierTakeUp._in_doubt(p, 1, 0), Vector2.ZERO, "felled, he leads nobody")

@@ -254,3 +254,10 @@ static func clamp_to_field(u: Unit, p: Vector2) -> Vector2:
 	return Vector2(
 		clampf(p.x, u.field_bounds.position.x, u.field_bounds.end.x),
 		clampf(p.y, u.field_bounds.position.y, u.field_bounds.end.y))
+
+
+## The ground a man of `u` may be pushed about on: the playable field, or for a man in flight the
+## field and the margin a router may flee into (retreat_bounds) before he escapes.
+## SoldierPushBack holds a man inside it, so body contact never moves him off the field.
+static func ground_of(u: Unit) -> Rect2:
+	return u.retreat_bounds if u.state == Unit.State.ROUTING else u.field_bounds

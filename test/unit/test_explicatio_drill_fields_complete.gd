@@ -32,37 +32,46 @@ func after_each() -> void:
 	await get_tree().physics_frame
 
 
-## A battle of one block of spearmen at `at`, 40 physics frames old.
+## A battle of one block of spearmen at `at`, 40 physics frames old. It stands in open order, where
+## the drill is done (CloseOrderDrill), so an order to drill starts the drill itself, not the
+## opening out to open order that comes first from a closer order.
 func _stage(seed_value: int, at: Vector2) -> Unit:
 	Replay.forced_seed = seed_value
 	_battle = load("res://scenes/Battle.tscn").instantiate()
 	_battle.drill_mode = true
 	_battle.scenario = [{"team": 0, "type": "Spearmen", "x": at.x, "y": at.y, "count": 140,
-			"facing": [0, 1]}]
+			"facing": [0, 1], "formation": Unit.FORMATION_LOOSE}]
 	add_child(_battle)
 	for _i in range(40):
 		await get_tree().physics_frame
 	return _battle._units.get_child(0)
 
 
-## A forward drill under way with its files first and men waiting in their files.
+## A forward drill under way with its files first and men waiting in their files, beside the
+## field's hill as test_explicatio_opening stages it: at the 9 wu close pitch the block stood at
+## x 1108, y 470; in open order (36 wu) it stands at x 1108 + 4 x 9 - 4 x 36 = 1000, so its east
+## file is as near the rock as it was, with its front rank on the same line, y 470 + 7.5 x 9 -
+## 7.5 x 36.
 func _stage_forward() -> Unit:
-	var u: Unit = await _stage(1948, Vector2(1108, 470))
+	var u: Unit = await _stage(1948, Vector2(1108.0 + 4.0 * 9.0 - 4.0 * 36.0,
+			470.0 + 7.5 * 9.0 - 7.5 * 36.0))
 	_battle.enqueue_file_double([u.uid], 1, UnitFormation.Anchor.CENTRE,
 			UnitFormation.ExplicatioDrill.ALTERNATE_RANK, UnitFormation.ExplicatioSide.OUTWARD,
 			UnitFormation.ExplicatioGround.LENGTHEN, DuplicatioMarch.Reading.WALK,
 			ExplicatioOpening.Reading.FILES_FIRST)
 	for _i in range(120):
 		await get_tree().physics_frame
-	assert_true(u.explicatio_drill_active() and not u._explicatio_reverse,
-			"precondition: a forward drill under way")
+	assert_true(u.explicatio_drill_active() and not u._explicatio_reverse \
+			and not u._drill_opening, "precondition: a forward drill under way")
 	return u
 
 
-## A duplicatio under way, its men going back by `march` (a DuplicatioMarch.Reading).
+## A duplicatio under way, its men going back by `march` (a DuplicatioMarch.Reading). The
+## explicatio it undoes is held about the centre, as the duplicatio is, so its files open both
+## ways and it ends within the frames below in open order.
 func _stage_reverse(march: int) -> Unit:
 	var u: Unit = await _stage(1966, SPAWN)
-	_battle.enqueue_file_double([u.uid], 1, UnitFormation.Anchor.RIGHT,
+	_battle.enqueue_file_double([u.uid], 1, UnitFormation.Anchor.CENTRE,
 			UnitFormation.ExplicatioDrill.HALF_FILE)
 	var ended: bool = false
 	for _t in range(1200):

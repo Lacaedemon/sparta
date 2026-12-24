@@ -28,7 +28,9 @@ static func begin(reserve: Unit, host: Unit, order: Order) -> void:
 
 ## Per-tick approach: drop the link and halt when the host is gone or the pair no longer
 ## qualifies, re-aim at a drifting host, and commit once the reserve stands at the
-## rendezvous facing the host's way. If the reserve routes, the routing gate in Unit
+## rendezvous facing the host's way, or has come up to it as far as its men can, one or more held
+## short of their places (MarchHeld): those keep its centre off the rendezvous for good, and each
+## man files in from where he stands. If the reserve routes, the routing gate in Unit
 ## bypasses this update and _rout() clears the order and friendly_target link.
 static func update(reserve: Unit, heading_tolerance_rad: float = HEADING_TOLERANCE_RAD) -> void:
 	var order: Order = reserve.current_order
@@ -40,7 +42,9 @@ static func update(reserve: Unit, heading_tolerance_rad: float = HEADING_TOLERAN
 		return
 	_aim(reserve, host)
 	var aligned: bool = absf(reserve.facing.angle_to(host.facing)) <= heading_tolerance_rad
-	if aligned and ReinforceApproach.at_rendezvous(reserve, host) \
+	var come_up: bool = ReinforceApproach.at_rendezvous(reserve, host) \
+			or MarchHeld.arrived(reserve, reserve.move_target)
+	if aligned and come_up \
 			and _bodies_aligned(reserve) and _bodies_aligned(host):
 		commit(reserve, host)
 
@@ -95,7 +99,21 @@ static func _aim(reserve: Unit, host: Unit) -> void:
 	# facing the reserve will hold there.
 	reserve.ordered_facing = host.facing
 	reserve.move_target = ReinforceApproach.rendezvous_point(host, reserve)
+	# A host on the move leads its reserve on to a new place, and nobody has stepped off for that one
+	# yet (MarchHeld). Not read off the rendezvous, which shifts with the reserve's own men too.
+	if _moved_last_tick(host):
+		reserve._stepped_off = false
 	reserve.has_move_target = true
+
+## Whether `u` as a block moved on the last tick: its men's mean step, at rest or not (REST_SPEED).
+static func _moved_last_tick(u: Unit) -> bool:
+	var n: int = u._sim_soldier_pos.size()
+	if n == 0 or u._pos_at_step.size() != n:
+		return false
+	var shift := Vector2.ZERO
+	for i in range(n):
+		shift += u._sim_soldier_pos[i] - u._pos_at_step[i]
+	return shift.length() / n * Engine.physics_ticks_per_second > SoldierBodies.REST_SPEED
 
 ## Drop the pass-through link and stop the reserve where it stands -- no march, no enemy
 ## left over from a previous order for targeting to resume on -- so that with no link and

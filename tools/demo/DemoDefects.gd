@@ -131,9 +131,9 @@ const MISSLOT_SETTLED_FRAC := 0.25
 ## (drill_stalled_verdict). Shorter, the clip may only have stopped sampling between two men
 ## taking their places. Measured on seed run 0 over all 263 clips, and on seed runs 1-4 over every
 ## clip where men still walk in a drill and every clip whose misslotted reading changed: only
-## explicatio-held-against-rock-1967 (three men the rock holds short, as its clip comment says)
+## explicatio-held-against-rock-1967 (men the rock holds short, as its clip comment says)
 ## was reported, on every seed run. explicatio-files-first-rock-2011, added since, is reported too
-## (nine men the rock holds short, as its clip comment says); both were re-measured on seed run 0
+## (men the rock holds short, as its clip comment says); both were re-measured on seed run 0
 ## on 2026-12-13.
 const DRILL_STALL_SECONDS := 1.0
 ## ...and only while the men stand still among themselves: the median speed of a man relative to

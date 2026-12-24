@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/push-back-rock-2053.json",
+  "caption": "A spear block in close order opens its files outward beside the rock face, as in the clip on the issue. Before, the men nearest the rock were squeezed into one another until bodies overlapped. Now no two bodies overlap: each man stops short of the man beside him, and the men pinned against the rock push back and are held on its edge, their compression shown in the state dump.",
+  "fixed_fps": 30,
+  "max_frames": 800,
+  "fps": 15,
+  "width": 720
+}

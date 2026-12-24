@@ -33,6 +33,11 @@
 #                            run fails. Only a timeout is retried -- any other failure
 #                            fails at once. Under parallel load on Windows about 1 dump in
 #                            40 hung and then passed on a plain rerun.
+#   SPARTA_DUMP_JOBS         How many clips to dump at once (default 1). Each clip is a Godot
+#                            process of its own writing to a directory of its own, so the
+#                            transcripts are the same either way. With more than one, a clip's
+#                            output is printed when it is done, and after a failure no new
+#                            clip is started.
 #   SPARTA_STATE_TICK_STEP   Tick sampling cadence (default 60 -- once per sim second).
 #   SPARTA_STATE_DENSE_FROM  When set, also sample every SPARTA_STATE_DENSE_STEP ticks
 #                            (default 2) from this tick through the clip's end, on top of
@@ -96,6 +101,15 @@ if [ $(( 10#$DUMP_ATTEMPTS )) -le 0 ]; then
   exit 2
 fi
 DUMP_ATTEMPTS=$(( 10#$DUMP_ATTEMPTS ))
+DUMP_JOBS="${SPARTA_DUMP_JOBS:-1}"
+case "$DUMP_JOBS" in
+  ''|*[!0-9]*) echo "SPARTA_DUMP_JOBS must be a positive count, got '$DUMP_JOBS'" >&2; exit 2 ;;
+esac
+DUMP_JOBS=$(( 10#$DUMP_JOBS ))
+if [ "$DUMP_JOBS" -le 0 ]; then
+  echo "SPARTA_DUMP_JOBS must be a positive count, got '$DUMP_JOBS'" >&2
+  exit 2
+fi
 
 # shellcheck source=../../tools/lib/run-bounded.sh
 . "$DEFAULT_ROOT/tools/lib/run-bounded.sh"
@@ -207,11 +221,12 @@ fresh_clip_out() {
   mkdir -p "$CLIP_OUT"
 }
 
-for spec in "${DEMOS[@]}"; do
-  IFS='|' read -r NAME SOURCE FIXED_FPS MAX_FRAMES WIDTH TYPE <<<"$spec"
+# Dump one catalog row.
+dump_clip() {
+  IFS='|' read -r NAME SOURCE FIXED_FPS MAX_FRAMES WIDTH TYPE <<<"$1"
   TYPE="${TYPE:-replay}"
   if ! demo_catalog_selected "$NAME" "$ONLY_CLIPS"; then
-    continue
+    return 0
   fi
   if [ ! -f "$PROJECT_DIR/$SOURCE" ]; then
     # A clip added (or renamed) by the PR won't exist in a merge-base checkout. The sharded
@@ -219,7 +234,7 @@ for spec in "${DEMOS[@]}"; do
     # a shard is assigned, so a skipped clip marks its whole shard incomplete on that side
     # and the shard's clips are not compared; just note it here.
     echo "== '$NAME': source $SOURCE not in this tree; skipping (new clip here?) =="
-    continue
+    return 0
   fi
   if [ "$TYPE" = "input" ]; then
     SCENE=res://tools/demo/DemoInputRecorder.tscn
@@ -232,7 +247,7 @@ for spec in "${DEMOS[@]}"; do
     # Self-resolving after one merge.
     if [ ! -f "$PROJECT_DIR/tools/demo/DemoStateSink.gd" ]; then
       echo "== '$NAME': replay-type row but this tree has no DemoStateSink; skipping =="
-      continue
+      return 0
     fi
     SCENE=res://tools/demo/DemoRunner.tscn
     ENV_KEY=SPARTA_DEMO_REPLAY
@@ -289,6 +304,63 @@ for spec in "${DEMOS[@]}"; do
       echo "::warning::'$NAME' wrote an empty bit_dump.jsonl -- tick(s) ${SPARTA_DEMO_BITDUMP} lie past this clip's covered range"
     fi
   fi
-done
+}
+
+# One of DUMP_JOBS workers: take the next row nobody has taken until none is left or a dump has
+# failed. A noclobber write claims a row, so no two take the same; mkdir(1) can report success for
+# a directory that already exists (tools/lib/godot-import-lock.sh).
+dump_worker() {
+  local i rc
+  for i in "${!DEMOS[@]}"; do
+    if [ -e "$QUEUE/failed" ]; then
+      return 1
+    fi
+    ( set -C; : > "$QUEUE/$i" ) 2>/dev/null || continue
+    # errexit is off inside `cmd || ...`, so the status is read without one.
+    set +e
+    ( set -e; dump_clip "${DEMOS[$i]}" ) > "$QUEUE/$i.log" 2>&1
+    rc=$?
+    set -e
+    cat "$QUEUE/$i.log"
+    if [ "$rc" -ne 0 ]; then
+      : > "$QUEUE/failed"
+      return "$rc"
+    fi
+  done
+}
+
+if [ "$DUMP_JOBS" -eq 1 ]; then
+  for spec in "${DEMOS[@]}"; do
+    dump_clip "$spec"
+  done
+else
+  # The queue lives inside the scratch user folder, so the EXIT trap isolate_godot_user_dir set
+  # removes it too; a second `trap ... EXIT` here would replace that trap.
+  QUEUE="$(mktemp -d "$XDG_DATA_HOME/dump-queue.XXXXXX")"
+  pids=()
+  for (( w = 0; w < DUMP_JOBS; w++ )); do
+    dump_worker &
+    pids+=("$!")
+  done
+  failed=0
+  for pid in "${pids[@]}"; do
+    wait "$pid" || failed=1
+  done
+  # A claim that cannot be written at all looks like another worker's, so check each row was run.
+  unrun=0
+  for i in "${!DEMOS[@]}"; do
+    if [ "$failed" -eq 0 ] && [ ! -e "$QUEUE/$i.log" ]; then
+      echo "::error::row $i of the catalog was never dumped: ${DEMOS[$i]}" >&2
+      unrun=1
+    fi
+  done
+  if [ "$unrun" -ne 0 ]; then
+    exit 1
+  fi
+  if [ "$failed" -ne 0 ]; then
+    echo "::error::a clip's dump failed; see its output above" >&2
+    exit 1
+  fi
+fi
 
 echo "Done. State transcripts in: $OUT_DIR"

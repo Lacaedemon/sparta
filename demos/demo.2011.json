@@ -1,8 +1,8 @@
 {
   "input": "demos/inputs/explicatio-files-first-rock-2011.json",
-  "caption": "Files first by the rock: 140 Spearmen with their left flank on the rock's face double their files by the alternate rank, opening the files first. The files that open into the rock hold their men short, shoved about and never quite at rest. Before, those men never settled, so the men behind them waited in their unopened files for ever (on main at 64f1cc2d, 20 still waiting at the end of the clip); now a man pressed where he stands and getting no nearer his place counts as stopped, settles and passes the word back, and every file goes (none waiting from tick 991).",
+  "caption": "Files first by the rock: 72 Spearmen in open order, their left flank just short of the rock's face, double their files by the alternate rank, opening the files first. The files that open into the rock hold their men short, shoved about and never quite at rest. Before, those men never settled, so the men behind them waited in their unopened files for ever (at 64f1cc2d, with the 140 men in close order this clip first staged, 20 were still waiting at its end); now a man pressed where he stands and getting no nearer his place counts as stopped, settles and passes the word back, and every file goes (none waiting from tick 1519).",
   "fixed_fps": 30,
-  "max_frames": 750,
+  "max_frames": 960,
   "fps": 12,
   "width": 720
 }

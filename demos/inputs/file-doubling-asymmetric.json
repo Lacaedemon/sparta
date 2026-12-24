@@ -1,15 +1,21 @@
 {
-  "_comment": "Asymmetric (anchored) explicatio demo (drill mode -- a single Spearmen unit staged alone via 'scenario', no enemy, no auto-win, no other player-side units in frame). The default line spawn's other four units (Infantry/Archers/Cavalry) fall within camera range at this zoom and genuinely overlap the Spearmen block in world space once it widens, so this scenario isolates the one unit the demo is meant to showcase -- the same isolation other maneuver demos (about-face.json, decel-arrival.json) already use. Select the lone Spearmen at (500,300), press Shift+B for a RIGHT-anchored explicatio -- the right corner file stands while the whole widen lands off the LEFT flank, every rear half-file stepping into the interval on its file's left, unlike the plain explicatio (B), which stands the files next to the middle and opens each wing outward. Driven live through the real SelectionManager by tools/demo/DemoInputRecorder.gd; world coordinates; physics ticks (60/s).",
+  "_comment": "Asymmetric (anchored) explicatio demo (drill mode -- a single Spearmen unit staged alone via 'scenario', no enemy, no auto-win, no other player-side units in frame). The block starts in open order (36 wu between men), the order the drill is done in: from close order it would first open out, and the clip is about the drill. Select the lone block of 72 Spearmen (9 files of 8), press Shift+B for a RIGHT-anchored explicatio -- the right corner file stands while the whole widen lands off the LEFT flank, every rear half-file stepping into the interval on its file's left, unlike the plain explicatio (B), which stands the files next to the middle and opens each wing outward. The drill ends by tick 1100, with the front rank still on its line at y 426. Measured 2026-12-18 at 7a12490a on FULL dumps every 60 ticks, seed run 0 (no enemy, no roll). Driven live through the real SelectionManager by tools/demo/DemoInputRecorder.gd; world coordinates; physics ticks (60/s).",
   "seed": "12345",
   "drill": true,
   "scenario": [
-    {"team": 0, "type": "Spearmen", "x": 500, "y": 300, "facing": [0, 1]}
+    {"team": 0, "type": "Spearmen", "formation": 2, "x": 640, "y": 300, "count": 72, "frontage": 9, "facing": [0, 1]}
   ],
   "camera": [
-    {"tick": 0, "x": 500.0, "y": 300.0, "zoom": 2.0}
+    {"tick": 0, "x": 800.0, "y": 300.0, "zoom": 1.8}
   ],
   "steps": [
-    {"tick": 10, "click": [500, 300]},
+    {"tick": 10, "click": [640, 300]},
     {"tick": 40, "key": "B", "shift": true}
+  ],
+  "state": [8, 42, 60, 120, 180, 240, 300, 360, 420, 480, 540, 600, 660, 720, 780, 840, 900, 960, 1020, 1080, 1100],
+  "expect": [
+    {"tick": 42, "uid": 0, "field": "frontage", "value": 18},
+    {"tick": 1100, "uid": 0, "field": "front_rank_line", "value": [426.0, 426.0], "tol": 2.25},
+    {"tick": 1100, "uid": 0, "field": "explicatio_following", "value": null}
   ]
 }

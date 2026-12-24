@@ -209,7 +209,7 @@ jobs:
         env:
           SPARTA_DUMP_CLIPS: ${{ steps.clips.outputs.clips }}
         run: |
-          GODOT_BIN=godot website/tools/dump-demo-states.sh /tmp/transcripts "$TREE_DIR"
+          SPARTA_DUMP_JOBS="$(nproc)" GODOT_BIN=godot website/tools/dump-demo-states.sh /tmp/transcripts "$TREE_DIR"
 
       - name: Upload this share's transcripts
         # Uploaded BEFORE the status is recorded, so a status of success also means the

@@ -32,6 +32,8 @@ const EXCLUDED := {
 	"_reported_request": REPORT,
 	"_owning_battle": LINK,
 	"_formation_slots_call_count": COUNTER,
+	"_deal_dropped": "saved inside deal_under_way (DealSnapshot.saved), which a snapshot restores it from",
+	"_deal_given": "saved inside deal_under_way (DealSnapshot.saved), which a snapshot restores it from",
 	"_combat_wheel_tick": "saved as combat_wheel_ticks_ago and rebased onto the clock on restore, since the physics frame counter does not rewind on a replay seek",
 	"_facing_turn_step": "this tick's heading pivot, cleared at the top of every tick and read only later in the same tick (_hold_pivot_for_resquare, _advance_grid_lag), so no snapshot taken between ticks needs it",
 	"_quarry": "this tick's enemy _think picked: cleared at the top of every _think and set where _think chooses its enemy, and read only by the pace ladder (_target_routing, reached through _move_to from inside _think), so no read ever sees a value from an earlier tick and a snapshot taken between ticks needs none",
@@ -41,6 +43,7 @@ const EXCLUDED := {
 	"_file_assignment_gen": CACHE,
 	"_explicatio_leaders": "this tick's follow plan of an explicatio under way, read afresh each tick from the men and the restored drill state (_refresh_explicatio_follow)",
 	"_explicatio_places": "this tick's follow places of an explicatio under way, read afresh each tick from the men and the restored drill state (_refresh_explicatio_follow)",
+	"_explicatio_dealt": "this tick's dealt places of an explicatio under way, read afresh each tick with _explicatio_places (_refresh_explicatio_follow), whose frame the restore clears; ExplicatioTouch lays them out afresh when it finds none",
 	"_explicatio_rooms": "this tick's room each man of an explicatio under way has to step into his place, read afresh each tick from the men (_refresh_explicatio_follow)",
 	"_duplicatio_steer": "this tick's point each man of a duplicatio under way heads for, read afresh each tick from the men (_refresh_duplicatio_follow)",
 	"_duplicatio_fronts": "this tick's front each man of a face-about duplicatio steers by, read afresh each tick from the men (_refresh_duplicatio_follow)",
@@ -81,8 +84,7 @@ const EXCLUDED := {
 	"_met": CACHE,   # likewise
 	"_touched": CACHE,   # likewise, the body-to-body subset of _met
 	"_in_reach_frame": CACHE,   # the frame ManContact.mark filled the five above
-	"_pos_at_step": CACHE,   # refilled by BodyStep.begin each tick, read only while the bodies step
-	"_position_at_step": CACHE,   # likewise, the unit's position when the step began
+	"_position_at_step": CACHE,   # refilled by BodyStep.begin each tick, read only while the bodies step
 	"_struck_men": CACHE,   # the men the melee pass struck with this tick (_struck_frame)
 	"_struck_frame": CACHE,
 	"_engaged_indices_cache_frame": CACHE,

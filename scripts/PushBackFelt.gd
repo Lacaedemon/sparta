@@ -1,0 +1,63 @@
+class_name PushBackFelt
+extends RefCounted
+## SoldierPushBack's touch: which comrades each man felt against him this tick. A man feels a comrade
+## he stopped short of (his step was cut at that comrade's body, PushBackStopShort), and one whose
+## body touches his once the bodies have settled. Each man's own memory, kept for the next tick
+## (Unit._sim_felt), where two men who change places must each have felt the other
+## (NeighboursTrade).
+
+const Crowd = preload("res://scripts/PushBackCrowd.gd")
+
+
+## Note in `c` that the men of each pair of `pairs` that `cut` marks stopped short of the other
+## (cut[k]: pairs[k] of pairs[k + 1]; cut[k + 1]: the other way).
+static func _stopped(c: Crowd, pairs: PackedInt32Array, cut: PackedByteArray) -> void:
+	for k in range(0, pairs.size(), 2):
+		for side in range(2):
+			if cut[k + side] == 1:
+				_note(c, pairs[k + side], pairs[k + 1 - side])
+
+
+## Note in `c` that each man of the pairs of `pairs` whose bodies touch once they have settled
+## (within the touching distance, give or take the roundoff in where each of the two stands,
+## PushBackTouch._roundoff) felt the other.
+static func _touching(c: Crowd, pairs: PackedInt32Array) -> void:
+	for k in range(0, pairs.size(), 2):
+		var i: int = pairs[k]
+		var j: int = pairs[k + 1]
+		var roundoff: float = PushBackTouch._roundoff(c, i) + PushBackTouch._roundoff(c, j)
+		if c.pos[i].distance_to(c.pos[j]) <= PushBackTouch.touch(c, i, j) + roundoff:
+			_note(c, i, j)
+			_note(c, j, i)
+
+
+## Note that man `i` of `c` felt comrade `j` of his own unit (Crowd.felt_by).
+static func _note(c: Crowd, i: int, j: int) -> void:
+	if c.group[i] == c.group[j] and c.down[i] == 0 and c.down[j] == 0:
+		c.felt_by.append(i)
+		c.felt_by.append(j)
+
+
+## Each man of `bodies` (the units of `c`, in its order), the comrades of his unit he felt this tick,
+## by their index in it: Unit._sim_felt.
+static func _scatter(bodies: Array[Unit], c: Crowd) -> void:
+	var first := PackedInt32Array()   # each unit's first man in the crowd
+	var felt: Array = []
+	var k: int = 0
+	for u in bodies:
+		first.append(k)
+		var n: int = u._sim_soldier_pos.size()
+		var each: Array = []
+		for i in range(n):
+			each.append(PackedInt32Array())
+		felt.append(each)
+		k += n
+	for q in range(0, c.felt_by.size(), 2):
+		var g: int = c.group[c.felt_by[q]]
+		var mine: PackedInt32Array = felt[g][c.felt_by[q] - first[g]]
+		var him: int = c.felt_by[q + 1] - first[g]
+		if not mine.has(him):
+			mine.append(him)
+			felt[g][c.felt_by[q] - first[g]] = mine
+	for g in range(bodies.size()):
+		bodies[g]._sim_felt = felt[g]

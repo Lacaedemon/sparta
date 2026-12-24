@@ -177,6 +177,16 @@ verified before the next phase builds on it.
      layer up; the enemy front-rank closeup and the spear-vs-cavalry hard block are
      unchanged. Soldiers separate substantially (not yet to a perfect zero-overlap; the last
      residual is a later tuning refinement).
+
+   - **Arriving where others stand.**
+     Solid bodies can keep some men off their places at a march's mark, and `couple` then keeps the block's centre off it too.
+     So a march also ends when the block has come as far as its men can (`MarchHeld`):
+     one man at least stands on his place at the mark, one at least is held short of his, and every man has stopped.
+     With the order over the centre no longer presses on, and `couple` settles the grid back
+     to where the held men stand on their places, so they stop leaning on the bodies that held them.
+     A block none of whose men has reached his place keeps its order.
+     No source held here says when such a march is over, so the rule is the sim's own reading.
+
    - **Enemy collision -- deferred to #201, still blocked (see #296; #783 is fixed).** The next slice
      (move the not-both-engaged enemy separation + the spear-vs-cavalry hard block to the
      soldier level) hit a wall: the regiment's `_move_to` advances the charge (~170 u/s)

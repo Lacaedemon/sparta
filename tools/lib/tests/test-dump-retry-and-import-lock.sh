@@ -859,6 +859,68 @@ RM_FAILS=3 PATH="$TMP/fakebin:$PATH" dump "$TMP/wipe-bad" >"$TMP/wipe-bad.log" 2
 assert_eq "a wipe that fails three times fails the run" 1 "$rc"
 assert_eq "the wipe failure is named" 1 "$(grep -c "could not clear .* (3 tries); failing the run" "$TMP/wipe-bad.log" || true)"
 
+# Several clips at once (SPARTA_DUMP_JOBS): every clip is dumped exactly once and as it is one at a
+# time, and a clip that fails fails the run. A stub of its own logs each clip it dumps.
+cat > "$TREE/website/tools/demo-catalog.sh" <<'EOF'
+DEMOS=(
+  "a|demos/inputs/alpha.json|30|100|640|input"
+  "b|demos/inputs/alpha.json|30|100|640|input"
+  "c|demos/inputs/alpha.json|30|100|640|input"
+  "d|demos/inputs/alpha.json|30|100|640|input"
+  "e|demos/inputs/alpha.json|30|100|640|input"
+)
+EOF
+cat > "$TMP/godot-jobs-stub" <<'EOF'
+#!/usr/bin/env bash
+case " $* " in
+  *" --version "*) echo "4.7.stub"; exit 0 ;;
+  *" --import "*) exit 0 ;;
+esac
+clip="$(basename "$SPARTA_DEMO_STATE_DIR")"
+echo "$clip" >> "$STUB_CLIPS"
+if [ "$clip" = "${STUB_BAD:-}" ]; then exit 3; fi
+echo "{\"clip\":\"$clip\"}" > "$SPARTA_DEMO_STATE_DIR/state_00008.json"
+EOF
+chmod +x "$TMP/godot-jobs-stub"
+jobs_dump() {
+  env GODOT_BIN="$TMP/godot-jobs-stub" SPARTA_DUMP_JOBS="$1" STUB_CLIPS="$TMP/$2.clips" \
+    bash "$REPO_ROOT/website/tools/dump-demo-states.sh" "$TMP/$2" "$TREE"
+}
+for jobs in 1 3 9; do
+  rc=0
+  jobs_dump "$jobs" "jobs-$jobs" >"$TMP/jobs-$jobs.log" 2>&1 || rc=$?
+  assert_eq "a dump of five clips, $jobs at once, succeeds" 0 "$rc"
+  assert_eq "each of the five is dumped once, $jobs at once" "a b c d e" \
+    "$(sort "$TMP/jobs-$jobs.clips" | paste -sd' ' -)"
+  assert_eq "$jobs at once writes what one at a time does" same \
+    "$(diff -r "$TMP/jobs-1" "$TMP/jobs-$jobs" >/dev/null && echo same || echo differs)"
+done
+for jobs in 1 3; do
+  rc=0
+  STUB_BAD=b jobs_dump "$jobs" "bad-$jobs" >"$TMP/bad-$jobs.log" 2>&1 || rc=$?
+  assert_eq "a clip that fails fails the run, $jobs at once" yes "$([ "$rc" -ne 0 ] && echo yes || echo no)"
+done
+# A queue that takes no files (a fake mktemp names a directory that is not there) claims no row for
+# anyone, so nothing is dumped: that must not read as done. Only the queue's mktemp is faked; the
+# scratch user folder's mktemp goes to the real one, or the script would stop before the queue.
+mkdir -p "$TMP/noqueue"
+REAL_MKTEMP="$(command -v mktemp)"
+cat > "$TMP/noqueue/mktemp" <<EOF
+#!/usr/bin/env bash
+case "\$*" in
+  *dump-queue.*) echo "$TMP/missing/queue" ;;
+  *) exec "$REAL_MKTEMP" "\$@" ;;
+esac
+EOF
+chmod +x "$TMP/noqueue/mktemp"
+rc=0
+PATH="$TMP/noqueue:$PATH" jobs_dump 3 unclaimed >"$TMP/unclaimed.log" 2>&1 || rc=$?
+assert_eq "rows no worker could claim fail the run" 1 "$rc"
+assert_eq "and each is named" 5 "$(grep -c "was never dumped" "$TMP/unclaimed.log" || true)"
+rc=0
+jobs_dump 0 jobs-0 >/dev/null 2>&1 || rc=$?
+assert_eq "no jobs at all is refused" 2 "$rc"
+
 if [ "$FAILURES" -ne 0 ]; then
   echo "$FAILURES failure(s)" >&2
   exit 1

@@ -2043,32 +2043,20 @@ func test_distributed_attack_does_not_assign_a_hidden_enemy_to_another_ordered_u
 				"y": FARTHER_VISIBLE_POS.y},   # visible, farther from the click
 	]
 	add_child_autofree(battle)
-	# Told apart by their spawn positions, so read before the first tick: the blocks stand
-	# with men in reach of each other, fight from tick 1, and have moved by then.
 
-	var attacker1: Unit = null
-	var attacker2: Unit = null
-	var spotter: Unit = null
-	for u in _team_units(0):
-		if is_equal_approx(u.position.x, 900.0):
-			attacker1 = u
-		elif is_equal_approx(u.position.x, 940.0):
-			attacker2 = u
-		else:
-			spotter = u
-	assert_not_null(attacker1, "sanity: attacker 1 spawned")
-	assert_not_null(attacker2, "sanity: attacker 2 spawned")
-	assert_not_null(spotter, "sanity: the spotter spawned at SPOTTER_POS")
-	var clicked_target: Unit = null
-	var hidden_enemy: Unit = null
-	var visible_enemy: Unit = null
-	for u in _team_units(1):
-		if is_equal_approx(u.position.x, WATCHER_POS.x) and is_equal_approx(u.position.y, WATCHER_POS.y):
-			clicked_target = u
-		elif is_equal_approx(u.position.y, DETECTED_NOT_PERCEIVED_POS.y):
-			hidden_enemy = u
-		else:
-			visible_enemy = u
+	# Each team's units in scenario order. Not looked up by their spawn point: these blocks
+	# spawn with their bodies overlapping (the attackers 40 wu apart, the spotter 30 wu from
+	# the visible enemy), and the push-back that parts them moves each a little off it by tick 1.
+	var team0: Array = _team_units(0)
+	var team1: Array = _team_units(1)
+	assert_eq(team0.size(), 3, "sanity: both attackers and the spotter spawned")
+	assert_eq(team1.size(), 3, "sanity: the clicked target and both enemies spawned")
+	var attacker1: Unit = team0[0]
+	var attacker2: Unit = team0[1]
+	var spotter: Unit = team0[2]
+	var clicked_target: Unit = team1[0]
+	var hidden_enemy: Unit = team1[1]
+	var visible_enemy: Unit = team1[2]
 	assert_not_null(clicked_target, "sanity: the clicked target spawned at WATCHER_POS")
 	assert_not_null(hidden_enemy, "sanity: the hidden enemy spawned at DETECTED_NOT_PERCEIVED_POS")
 	assert_not_null(visible_enemy, "sanity: the visible enemy spawned at FARTHER_VISIBLE_POS")
@@ -2123,23 +2111,16 @@ func test_distributed_attack_still_assigns_the_nearest_enemy_when_fog_is_off() -
 		{"team": 1, "type": "Infantry", "x": FARTHER_VISIBLE_POS.x, "y": FARTHER_VISIBLE_POS.y},
 	]
 	add_child_autofree(battle)
-	# Told apart by their spawn positions, so read before the first tick: the blocks stand
-	# with men in reach of each other, fight from tick 1, and have moved by then.
 
-	var attacker1: Unit = null
-	var attacker2: Unit = null
-	for u in _team_units(0):
-		if is_equal_approx(u.position.x, 900.0):
-			attacker1 = u
-		elif is_equal_approx(u.position.x, 940.0):
-			attacker2 = u
-	var clicked_target: Unit = null
-	var nearer_enemy: Unit = null
-	for u in _team_units(1):
-		if is_equal_approx(u.position.x, WATCHER_POS.x) and is_equal_approx(u.position.y, WATCHER_POS.y):
-			clicked_target = u
-		elif is_equal_approx(u.position.y, DETECTED_NOT_PERCEIVED_POS.y):
-			nearer_enemy = u
+	# In scenario order, as in the fog-on test above.
+	var team0: Array = _team_units(0)
+	var team1: Array = _team_units(1)
+	assert_eq(team0.size(), 3, "sanity: both attackers and the spotter spawned")
+	assert_eq(team1.size(), 3, "sanity: the clicked target and both enemies spawned")
+	var attacker1: Unit = team0[0]
+	var attacker2: Unit = team0[1]
+	var clicked_target: Unit = team1[0]
+	var nearer_enemy: Unit = team1[1]
 	while battle.current_tick() < 1:
 		await get_tree().physics_frame
 	attacker1.sight_range = SHRUNK_SIGHT   # irrelevant with fog off; set for parity

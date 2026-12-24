@@ -442,6 +442,7 @@ static func reap(unit: Unit, killer: Unit, morale_flank: float = 1.0) -> void:
 	var trim_cornered: bool = unit._sim_is_cornered.size() == count_before
 	var trim_touch: bool = unit._sim_touching_foe.size() == count_before
 	var trim_chase: bool = unit._sim_chase_dir.size() == count_before
+	var trim_seen: bool = unit._sim_chase_seen.size() == count_before
 	var trim_back: bool = unit._sim_riding_back.size() == count_before
 	var trim_pull: bool = unit._sim_pulling_up.size() == count_before
 	# A routed man, a rider running a man down and a rallied man pulling up each face the
@@ -469,6 +470,8 @@ static func reap(unit: Unit, killer: Unit, morale_flank: float = 1.0) -> void:
 					unit._touch_look.remove_at(i)   # and where he stood when that was filed
 			if trim_chase:
 				unit._sim_chase_dir.remove_at(i)   # and each rider's way
+			if trim_seen:
+				unit._sim_chase_seen.remove_at(i)   # and where he last saw his man
 			if trim_back:
 				unit._sim_riding_back.remove_at(i)   # and whether he rides back from a chase
 			if trim_pull:
@@ -524,7 +527,9 @@ static func reap(unit: Unit, killer: Unit, morale_flank: float = 1.0) -> void:
 				unit._sim_soldier_rank = UnitFormation.drop_rank_assignment(
 						unit._sim_soldier_rank, unit._sim_soldier_file, i)
 				unit._sim_soldier_file.remove_at(i)
-				unit.note_file_assignment_changed()
+				unit.note_file_assignment_changed(DealUnderWay.Then.SAME)
+				if unit._deal_under_way != null:
+					unit._deal_under_way.men.remove_at(i)   # the deal under way goes on without him
 				if fallen_role != UnitFormation.SoldierRole.NONE \
 						and unit._sim_soldier_role.size() == unit._sim_soldier_file.size():
 					var heir: int = UnitFormation.successor_in_file(unit._sim_soldier_file,

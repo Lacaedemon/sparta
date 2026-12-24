@@ -13,8 +13,8 @@ extends GutTest
 ## SoldierBodies.couple()'s drift measurement both read `slots[i]` for that same (possibly
 ## reindexed) `i`, comparing each live-engaged body against a mismatched target, and the
 ## drift that leaks out of the mismatch turns the whole block. Fixed via
-## `Unit.canonical_target_slot_indices()`, which scores the STATIC slot grid with the same
-## selection functions so step() and couple() agree on a like-for-like target. Casualties
+## `Unit.canonical_target_slot_indices()`, which takes the front of the STATIC slot grid
+## so step() and couple() agree on a like-for-like target. Casualties
 ## are what arm the defect, so the window below is asserted to contain real ones -- a
 ## bloodless window would pass this guard for the wrong reason.
 ##

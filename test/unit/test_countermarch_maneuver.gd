@@ -12,6 +12,8 @@ const TICK: float = 1.0 / 60.0
 ## A seeded unit whose grid has a PARTIAL last rank: 60 men at 8 files = 7 full ranks + 4.
 ## Same shape test_reform_ranks.gd uses, so the countermarch's reform step can be checked the
 ## same way: does a FULL rank end up leading, with the partial rank tucked to the new rear.
+## Staged in open (loose) order, the order the files pass through each other in, so the
+## countermarch begins at once rather than opening the block first (CloseOrderDrill).
 func _make_partial_unit() -> Unit:
 	var u: Unit = Unit.new()
 	u.max_soldiers = 60
@@ -19,6 +21,7 @@ func _make_partial_unit() -> Unit:
 	u.position = Vector2.ZERO
 	u.facing = Vector2.DOWN
 	u.frontage_override = 8
+	u.set_formation(Unit.FORMATION_LOOSE)
 	u.seed_sim_soldiers()
 	return u
 
@@ -58,8 +61,10 @@ func _tick(u: Unit) -> void:
 ## Run the whole countermarch composite to completion (current_order retires), or give up
 ## after `budget` ticks. Generous budget: an about-face (~0.5s), a reform hold sized to the
 ## unit's own depth/pace, and (for MACEDONIAN/LACONIAN) a real march at walk pace -- all
-## comfortably inside a few hundred ticks for this test's small unit.
-func _run_to_completion(u: Unit, budget: int = 900) -> void:
+## comfortably inside a few hundred ticks for this test's small unit. The 900 ticks were sized
+## at normal order's 18 wu pitch; open order's is 36 wu, twice it (36 = 2 x 18), and the reform
+## and march legs scale with the block's depth, so 2 x 900 = 1800.
+func _run_to_completion(u: Unit, budget: int = 1800) -> void:
 	for _i in range(budget):
 		if u.current_order == null:
 			return

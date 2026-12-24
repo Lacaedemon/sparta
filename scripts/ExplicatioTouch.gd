@@ -19,7 +19,11 @@ static func read_all(units: Array) -> void:
 	var cache: Dictionary = {}
 	for u in drilling:
 		u._refresh_explicatio_follow(u.soldiers)
-		u._explicatio_touch_now = men(u, units, u.explicatio_dealt_places(u.soldiers), cell, cache)
+		# The dealt places the refresh read this tick; laid out afresh only where it read none (a
+		# block opening out, or a duplicatio, whose follow plan is another).
+		var dealt: PackedVector2Array = u._explicatio_dealt \
+				if u._explicatio_dealt.size() == u.soldiers else u.explicatio_dealt_places(u.soldiers)
+		u._explicatio_touch_now = men(u, units, dealt, cell, cache)
 
 
 ## For each of `u`'s men, the nearest body of another regiment of `units` touching him in his way

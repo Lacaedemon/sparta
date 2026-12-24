@@ -56,6 +56,9 @@ static func _decode_order(o: Dictionary) -> Dictionary:
 	# Absent in a replay recorded before the files-first reading: together.
 	if o.has("explicatio_opening"):
 		entry["explicatio_opening"] = int(o["explicatio_opening"])
+	# Absent in a replay recorded before the close-order readings: open then drill.
+	if o.has("close_order"):
+		entry["close_order"] = int(o["close_order"])
 	return entry
 
 

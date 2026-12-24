@@ -192,6 +192,8 @@ static func seed(unit: Unit) -> void:
 ## (empty arrays) seeds every body on its slot at rest. Order-free across soldiers; driven
 ## by the fixed physics delta, so it reproduces on replay.
 static func step(unit: Unit, delta: float) -> void:
+	DealUnderWay.step(unit)
+	NeighboursTrade.step(unit, delta)
 	var slots: PackedVector2Array = unit.soldier_world_slots(unit.soldiers)
 	# Hand this tick's slots to couple() (see Unit._step_slots_for_couple's own doc) so it
 	# doesn't redo the identical computation moments later in the same tick.
@@ -301,6 +303,7 @@ static func step(unit: Unit, delta: float) -> void:
 	# slot to arrive on, and the terrain backstop has the last word as for any body.
 	if routing:
 		SoldierKeepingGuide.forget(unit)   # a rout keeps nothing
+		unit._sim_dresses_on = PackedInt32Array()
 		var flight_t0: int = Time.get_ticks_usec()
 		var flight_guard: Dictionary = _terrain_entry_guard(unit, n)
 		SoldierFlightStep.step(unit, n, flight_guard, delta)
@@ -334,13 +337,16 @@ static func step(unit: Unit, delta: float) -> void:
 	is_engaged.resize(n)
 	for idx in engaged_indices:
 		is_engaged[idx] = 1
-	# Engaged bodies are chosen by CURRENT POSITION (engaged_soldier_indices' live_front /
-	# live_perimeter selection), so after a casualty compacts the per-soldier arrays they can
+	# A square's engaged men keep their own places: it fronts every way, so the men a foe meets may all
+	# stand on one side of it, and dealt places round its whole ring they would draw it along with them
+	# (couple reads them against their own places too, anchor_drift). What follows is for a line.
+	# Engaged bodies are chosen by CURRENT POSITION (engaged_soldier_indices' live_front
+	# selection), so after a casualty compacts the per-soldier arrays they can
 	# land on any array index -- slots[i] for those same i's is then just whatever canonical
-	# grid cell array position i happens to hold post-compaction, not "the front/perimeter of
-	# the formation". Map each live-engaged body to a CANONICAL target slot instead, so an
-	# engaged body's own arrival target agrees with what SoldierBodies.couple() measures it
-	# against -- see Unit.canonical_target_slot_indices. The two arrays are paired by RANK, so
+	# grid cell array position i happens to hold post-compaction, not "the front of
+	# the formation". Map each live-engaged body to a CANONICAL target slot instead, one of the
+	# front slots SoldierBodies.couple() reads a line's front against (anchor_drift)
+	# -- see Unit.canonical_target_slot_indices. The two arrays are paired by RANK, so
 	# each rank has to mean the same thing on both sides: raw surviving array index tracks
 	# casualty-reindexed spawn order, not current position, so pairing by it can hand a body
 	# at one end of the live front rank a target slot at the opposite end. Sort both sides by
@@ -361,7 +367,7 @@ static func step(unit: Unit, delta: float) -> void:
 	# marches/turns/gets pushed by SoldierBodies.couple() -- the exact snap this is meant to
 	# fix, just for the unengaged majority.
 	var target_slots: PackedVector2Array = slots.duplicate()
-	if not engaged_indices.is_empty():
+	if not engaged_indices.is_empty() and not unit.in_square():
 		var frame: int = Engine.get_physics_frames()
 		var due_for_reassign: bool = unit._engaged_target_soldier_count != n \
 				or unit._engaged_target_pairing_engaged.is_empty() \
@@ -416,9 +422,17 @@ static func step(unit: Unit, delta: float) -> void:
 		for i in range(n):
 			if is_engaged[i] == 0:
 				target_slots[i] = keep_places[i]
+	# Men whose places are still being dealt stand fast, each where he is.
+	if DealUnderWay.waited_for(unit):
+		target_slots = unit._sim_soldier_pos.duplicate()
 	var keep_leaders: PackedInt32Array = keeping.get("leaders", PackedInt32Array())
 	var keep_followers: PackedInt32Array = keeping.get("followers", PackedInt32Array())
 	var keep_dressers: PackedInt32Array = keeping.get("dressers", PackedInt32Array())
+	# Whom each man dresses on, for the push-back (PushBackDress): a man in the fight on nobody.
+	unit._sim_dresses_on = keep_dressers.duplicate() if keeps else PackedInt32Array()
+	for idx in engaged_indices:
+		if idx < unit._sim_dresses_on.size():
+			unit._sim_dresses_on[idx] = SoldierKeepingPlan.NONE
 	var keep_dressed_start: PackedInt32Array = keeping.get("dressed_start", PackedInt32Array())
 	var keep_dressed_by: PackedInt32Array = keeping.get("dressed_by", PackedInt32Array())
 	var keep_bodies: PackedVector2Array = keeping.get("bodies", PackedVector2Array())
@@ -456,6 +470,10 @@ static func step(unit: Unit, delta: float) -> void:
 	var body_radius: float = unit.soldier_body_radius()
 	var two_bodies: float = body_radius * 2.0
 	var turning: bool = unit.is_maneuver_turning()
+	# The men a re-form deals onto other files walk straight to their places: the deal sends no two
+	# of them to places the other way about from where the two stand (UncrossedDeal), so none has to
+	# go round the block (arrival_target).
+	var straight_in: bool = OnHisWay.straight_in(unit)
 	# The blend advances every step, turning or not, so it stays a measure of how long the
 	# block has been marching; the per-body loop below skips arrival_target entirely during a
 	# maneuver turn.
@@ -492,7 +510,10 @@ static func step(unit: Unit, delta: float) -> void:
 	# slot this tick is his place beside or behind that man, and he heads for it the way a man in
 	# a file does (SoldierFollowSteer.steer_point), not along the slot grid's corridors.
 	var follow_width: float = unit.follow_line_width()
+	unit._sim_to_place.resize(n)
 	for i in range(n):
+		unit._sim_to_place[i] = target_slots[i] - unit._sim_soldier_pos[i] \
+				if i < target_slots.size() else Vector2.ZERO
 		if pursuing and SoldierPursuitStep.chasing(unit, i):
 			continue   # a rider riding a runner down was stepped above
 		if pulling and unit.pulling_up(i):
@@ -563,7 +584,7 @@ static func step(unit: Unit, delta: float) -> void:
 		# any other man.
 		var follow_right: Vector2 = Vector2.ZERO
 		if not turning:
-			if keeps_i:
+			if keeps_i or (straight_in and leader == SoldierFollow.NOT_FOLLOWING):
 				to_slot = own_slot - unit._sim_soldier_pos[i]   # straight for his place
 			elif leader != SoldierFollow.NOT_FOLLOWING:
 				var man_facing: Vector2 = unit.follow_front(i)
@@ -583,6 +604,9 @@ static func step(unit: Unit, delta: float) -> void:
 		var dist: float = to_slot.length()
 		if keeper:
 			desired_vel += keep_part   # carried, less the share of his offset he takes up (above)
+			# and he yields to the press he felt last tick from the man he dresses on
+			if unit._sim_pressed.size() == n:
+				desired_vel = PushBackDress._yield_to(desired_vel, unit._sim_pressed[i])
 		elif dist > ARRIVE_EPS:
 			# v = sqrt(2 a d) decelerates to 0 exactly at the slot in continuous time. The extra
 			# dist/delta cap keeps the DESIRED velocity from asking for more than the remaining
@@ -651,16 +675,28 @@ static func step(unit: Unit, delta: float) -> void:
 		# its slope steepens near the slot faster than a bounded decel can follow, so a body
 		# arriving with residual inbound speed (built up from the previous tick's move_toward)
 		# would coast a hair past and start a tiny oscillation. Clamp the arrival component
-		# (velocity relative to the feed-forward) so it advances at most the remaining distance
-		# this tick, for any positive distance -- the body lands exactly on the slot instead of
-		# coasting through it. No overshoot, no oscillation.
+		# (velocity relative to the slot's own motion: the feed-forward less the steering bias,
+		# which moves no slot) so it advances at most the remaining distance this tick, for any
+		# positive distance -- the body lands exactly on the slot instead of coasting through it.
+		# No overshoot, no oscillation. The steer (a crowding friendly's push, or a fighting man's
+		# standoff, press or give-ground bias) is no arrival speed either way. Its part away from
+		# the slot is left out: a man reaches it at his own acceleration, and measured against it
+		# the speed he has not yet reached would read as a run onto his slot, and the clamp would
+		# set him at the steer at once. Its part toward the slot is a push through it, fed forward
+		# as before, so the clamp does not stop him on his slot.
 		var step_vel: Vector2 = new_vel
 		if not turning and delta > 0.0 and dist > MIN_DIST and not keeper:
 			var dir: Vector2 = to_slot / dist
-			var arrival_vel: Vector2 = new_vel - feed_forward
+			var steer: Vector2 = unit._sim_steer[i]
+			var arrival_vel: Vector2 = new_vel - (feed_forward - steer) \
+					- dir * maxf(0.0, steer.dot(dir))
 			var inbound: float = arrival_vel.dot(dir)
 			var max_inbound: float = dist / delta
-			if inbound >= max_inbound:
+			# A slot that comes up on a man from behind as the block marches gives him none of its
+			# speed past what his own legs can add this tick: a man held up by the man before him
+			# is walked past by his slot, and sets off after it.
+			var landed: float = (new_vel - dir * inbound).length()
+			if inbound >= max_inbound and landed <= pre_tick_speed + accel_i * delta:
 				step_vel -= dir * (inbound - max_inbound)
 				# The body arrives on slot this tick: use step_vel (clamped to dist/delta) to advance
 				# the body onto the slot this tick, and zero the arrival component along dir for the
@@ -1349,6 +1385,7 @@ static func _standoff_pairs(unit: Unit, n: int, is_engaged: PackedByteArray,
 	var min_sep_sq: float = min_sep * min_sep
 	var inv_min_sep: float = 1.0 / min_sep
 	var has_vel: bool = unit._sim_body_vel.size() == n
+	var nobody := PackedInt32Array()   # an empty cell's men
 
 	for i in range(n):
 		if i < unit._sim_soldier_hp.size() and unit._sim_soldier_hp[i] <= 0.0:
@@ -1364,11 +1401,7 @@ static func _standoff_pairs(unit: Unit, n: int, is_engaged: PackedByteArray,
 
 		for dx in range(-1, 2):
 			for dy in range(-1, 2):
-				var nkey := Vector2i(ck.x + dx, ck.y + dy)
-				if not cells.has(nkey):
-					continue
-				var arr: PackedInt32Array = cells[nkey]
-				for j: int in arr:
+				for j: int in cells.get(Vector2i(ck.x + dx, ck.y + dy), nobody):
 					if j <= i:
 						continue
 					if settled_i and is_settled[j] == 1:
@@ -1721,31 +1754,27 @@ static func _only_formed(indices: PackedInt32Array, formed: PackedByteArray) -> 
 ## bodies settles the block. Moving
 ## `position` moves the slots with it and leaves the bodies, so the sum does not depend on
 ## where `position` stands.
+##
+## A square fronts every way, so the men it has in contact may all stand on one side of it. Each of
+## them is read against his own place: against places round the whole ring, men standing fast on one
+## side would draw the square's centre out toward them.
 static func anchor_drift(unit: Unit, indices: PackedInt32Array, slots: PackedVector2Array) -> Vector2:
+	if unit.in_square():
+		return _own_place_drift(unit, indices, slots)
 	var body_centroid := Vector2.ZERO
 	var slot_centroid := Vector2.ZERO
 	var count: int = indices.size()
 	for i in indices:
 		body_centroid += unit._sim_soldier_pos[i]
-	# canonical_target_slot_indices' non-Square branch is always the contiguous
+	# canonical_target_slot_indices' result is always the contiguous
 	# 0..target_count-1 (see its own docstring: `slots` is a fresh rank-major grid, so
 	# the front `count` slots are always exactly those indices) -- sum straight over that
 	# range instead of materializing the index array just to walk it right back off
 	# (every engaged unit pays this once per tick in couple(), on top of step()'s own call to
-	# canonical_target_slot_indices()).
-	if unit.in_square():
-		var target_indices: PackedInt32Array = unit.canonical_target_slot_indices(slots, count)
-		for j in target_indices:
-			slot_centroid += slots[j]
-		if target_indices.size() != count:
-			count = maxi(1, target_indices.size())
-	else:
-		# `count` (an anchor selection, a subset of this unit's own bodies) can never exceed
-		# `slots.size()` (one slot per body, which both callers check), so the sum always runs
-		# over exactly `count` slots -- no size-mismatch fallback needed here, unlike the
-		# Square branch's live-perimeter selection above.
-		for j in range(count):
-			slot_centroid += slots[j]
+	# canonical_target_slot_indices()). `count` (an anchor selection, a subset of this unit's own
+	# bodies) can never exceed `slots.size()` (one slot per body, which both callers check).
+	for j in range(count):
+		slot_centroid += slots[j]
 	var inv: float = 1.0 / float(count)
 	return (body_centroid - slot_centroid) * inv
 

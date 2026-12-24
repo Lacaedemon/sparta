@@ -109,6 +109,16 @@ func _centroid(unit: Unit) -> Vector2:
 	return c / maxf(1.0, float(unit._sim_soldier_pos.size()))
 
 
+## Whether man `i` of `unit` touches a comrade's body (within its touching distance, a part in a
+## thousand over for rounding).
+func _touching(unit: Unit, i: int) -> bool:
+	var reach: float = PushBackUnits.same_unit_touch(unit) * 1.001
+	for j in range(unit._sim_soldier_pos.size()):
+		if j != i and unit._sim_soldier_pos[i].distance_to(unit._sim_soldier_pos[j]) <= reach:
+			return true
+	return false
+
+
 func _speeds(unit: Unit) -> PackedFloat32Array:
 	var out := PackedFloat32Array()
 	for v in unit._sim_body_vel:
@@ -135,6 +145,8 @@ func test_close_tier_router_flees_at_flee_speed_as_its_own_men() -> void:
 	var worst_readout: float = 0.0
 	var worst_kick: float = 0.0
 	var worst_facing: float = 0.0
+	var free_reads: int = 0
+	var all_reads: int = 0
 	var ramp_end: int = _battle.current_tick() + RAMP_TICKS
 	while _battle.current_tick() < ramp_end and router.state == Unit.State.ROUTING:
 		var prev: PackedVector2Array = router._sim_body_vel.duplicate()
@@ -142,13 +154,20 @@ func test_close_tier_router_flees_at_flee_speed_as_its_own_men() -> void:
 		worst_readout = maxf(worst_readout, router.position.distance_to(_centroid(router)))
 		for i in range(mini(prev.size(), router._sim_body_vel.size())):
 			var v: Vector2 = router._sim_body_vel[i]
-			worst_kick = maxf(worst_kick, (v - prev[i]).length() * 60.0 - body_accel)
+			# A rider against another's body is stopped by it, not by his own legs
+			# (SoldierPushBack): only a rider touching nobody is held to his own acceleration.
+			if not _touching(router, i):
+				free_reads += 1
+				worst_kick = maxf(worst_kick, (v - prev[i]).length() * 60.0 - body_accel)
+			all_reads += 1
 			if v.length() > 1.0:
 				worst_facing = maxf(worst_facing,
 						absf(v.normalized().angle_to(router.soldier_facing(i))))
 	assert_eq(router.state, Unit.State.ROUTING, "still routing after the build-up")
 	assert_lt(worst_readout, READOUT_EPS,
 			"position is the men's centroid every tick (worst %.4f wu)" % worst_readout)
+	gut.p("riders read touching nobody: %d of %d" % [free_reads, all_reads])
+	assert_gt(free_reads, all_reads / 2, "most readings are of riders touching nobody")
 	assert_lt(worst_kick, ACCEL_SLACK, "no man changes his velocity faster than his own"
 			+ " acceleration (worst %.3f wu/s^2 over it)" % worst_kick)
 	assert_lt(worst_facing, 0.001, "each running man faces the way he runs")

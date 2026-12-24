@@ -1,0 +1,15 @@
+class_name PushBackOut
+extends PushBackGroups
+## What the push-back hands back of each man of its crowd (PushBackCrowd), once resolve() has run.
+
+## Health he lost to blows this tick, whether a blow felled him, and the group of the last enemy to
+## strike him (-1 for none).
+var hurt := PackedFloat32Array()
+var fell := PackedByteArray()
+var struck_by := PackedInt32Array()
+## The velocity the comrade he dresses on came on at him, ZERO for none (PushBackDress._feel).
+var felt := PackedVector2Array()
+## The force pressed on him this tick.
+var compression := PackedFloat32Array()
+## By twos: man [2k] felt comrade [2k + 1] against him this tick (PushBackFelt).
+var felt_by := PackedInt32Array()

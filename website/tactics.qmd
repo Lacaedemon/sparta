@@ -154,13 +154,12 @@ and the squadron gets clear of them about two seconds after it breaks.
 </video>
 ```
 
-A brittle spear block (blue) facing west is ordered to attack an infantry block,
-breaks while still in contact and flees north.
+A brittle spear block (blue) facing west is ordered to attack a larger infantry block,
+breaks while still in contact and flees north and east.
 Each man runs on his own from the infantry he sees,
 the leading men first and the men still pressed against the infantry as they get free,
 and the infantry follows in its ranks.
-On this clip's seed the spearmen first get clear of the infantry
-a little over two seconds after they break.
+It stays close enough behind that the spearmen never get clear of it in this clip.
 :::
 
 - **Routs are contagious.** A nearby ally watching a unit break is more likely to
@@ -832,6 +831,8 @@ squeeze down a lane or mass depth to punch through one point.
 Neither reshape snaps.
 In an explicatio, and in a duplicatio that undoes one, each man follows a man he can see.
 In any other duplicatio the men walk to their new slots.
+A block standing closer than loose order opens out to it before an explicatio, and before most duplicatios that undo one,
+so it needs more time and ground than a block already standing loose.
 Either way there's a beat of disorder while the block reshapes --- don't start the maneuver in contact, and give it room before the enemy arrives.
 A natural rhythm is duplicatio to march a column through a chokepoint, then explicatio to deploy back into line on the far side.
 
@@ -1846,7 +1847,8 @@ keeps the line aligned, so you can nudge a unit a few paces to close a gap or
 overlap an enemy flank without ever presenting your own flank in the process.
 
 The cut-off is roughly a unit's own width: a move that heads forward, wider than
-that or not, turns and marches normally. A **wider lateral shift** is a different
+that or not, marches normally, and turns first unless it is a short one
+(see [the centre pivot](#the-centre-pivot)). A **wider lateral shift** is a different
 maneuver again --- see the lateral pivot below --- rather than a plain centre
 pivot. So to reposition laterally in good order, make the adjustment small --- a
 short step keeps the line intact, a long one commits the unit to a pivot and a
@@ -1972,6 +1974,29 @@ Only a block that is much deeper than its own file spacing pays a noticeable
 pacing cost during this pivot.
 The ramp is continuous, so an ordinary line keeps near-full jog pace through the
 turn and a stock cavalry block pays the most.
+
+A unit of drilled men sent forward, no further than the ground it already stands on, does not turn at all.
+It keeps its front and steps across to the new place as it faces, slantwise if need be.
+That is settled once, when the order comes, by where you send it.
+Nothing on the way changes it, neither a bend in its route nor a shove from its neighbours.
+A unit sent further turns to its march, and finishes the turn.
+Some units do not keep their front this way:
+
+- a levy, or any unit ordered to run, turns straight onto its path;
+- a unit sent forward from a fight turns as it goes, for the whole of that order;
+- a unit sent back from a fight backs out facing its enemy, and takes up the rule only once it is clear;
+- a unit you give a front of its own with a right-drag turns to that front;
+- a unit set up to keep its places by its neighbours, as in a few of this site's clips, follows the man who guides it.
+
+A place well off to its side or its rear still brings the drilled turn for that way, however near it lies.
+No source we hold describes this, so it is the sim's own reading.
+
+A march is over once the unit has come as far as its men can.
+Where another unit's men stand on some of the places it was sent to, the men who cannot reach theirs halt against them.
+Once everyone has stopped and some of the unit stand on their places, the order ends.
+The unit then eases back a little, until the men who were held up stand in their ranks again and lean on nobody.
+A unit halted before any of its men has reached his place keeps its order, and goes on when its way clears.
+No source we hold says when such a march is over, so this too is the sim's own reading.
 
 A levy, or any unit ordered to run, skips the pivot:
 its heading turns straight onto its path.
@@ -2449,8 +2474,8 @@ impact, while the unbraced line visibly presses forward into the melee.
 A cycle-charge caracole: the horse lands its impact, peels back to a trot,
 brakes onto the standoff, wheels about, and trots in for another run.
 Opening melee is per-soldier, so the first blow no longer deletes a 70-man
-line; the loop still peels and returns. The same loop keeps after a target
-that actually breaks and flees.
+line; the loop still peels and returns.
+The target here never breaks: it follows the horse, and the clip ends before a second strike lands.
 :::
 
 ::: {#fig-chase-canter .demo}
