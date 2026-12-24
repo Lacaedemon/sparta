@@ -98,6 +98,7 @@ Each rider sees the infantry ahead of him and runs away from them and round them
 turning away from the riders he can see beside him,
 so the squadron parts round both ends of the block
 rather than running into it or standing still in front of it.
+The infantry cut down the few who pass within their reach.
 :::
 
 A routing man runs faster than he marches.
