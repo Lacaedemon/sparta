@@ -503,6 +503,8 @@ static func step(unit: Unit, delta: float) -> void:
 	# turn_rate x its offset from the anchor, and that is fed forward with the march.
 	var turn_rate: float = unit._grid_lag_rate
 	var top_pace: float = unit.move_speed
+	# A block coming out of a fight steps back together, the men in reach of the foe too.
+	var giving_ground: bool = GivingGround.under_way(unit)
 	# In-transit same-unit standoff velocities for crowding same-unit bodies:
 	var sep_vels: PackedVector2Array = _separate_same_unit(unit, n, target_slots, is_engaged, delta)
 	var terrain_guard: Dictionary = _terrain_entry_guard(unit, n)
@@ -533,7 +535,7 @@ static func step(unit: Unit, delta: float) -> void:
 		# coupling slides the two apart. _sim_steer is zero for any body not gathered by the
 		# steering pass this tick (it clears all steer first), so this reduces to the plain
 		# march for the uncrowded bulk.
-		var feed_forward: Vector2 = unit._sim_steer[i] if is_engaged[i] == 1 \
+		var feed_forward: Vector2 = unit._sim_steer[i] if is_engaged[i] == 1 and not giving_ground \
 				else march_vel + unit._sim_steer[i]
 		# A following man steers on his place beside or behind the man he follows, which the
 		# arrival term closes on; he carries no march feed-forward of the block's.
@@ -1570,6 +1572,9 @@ static func couple(unit: Unit, delta: float) -> void:
 	unit._step_slots_for_couple_valid = false
 	if slots.size() != n:
 		return   # arrays mid-resize this tick; couple next tick when they realign
+	if GivingGround.under_way(unit):
+		GivingGround.read_off_men(unit, slots, delta)
+		return
 	# An in-place turn (an about-face or quarter-turn, standalone or a rear move's TURN phase,
 	# from the order's response delay on) holds the men where they stand while the slots swing
 	# about `position`. A block with a short rear rank has its slot centroid off `position`,

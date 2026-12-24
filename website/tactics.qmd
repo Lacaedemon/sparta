@@ -3275,7 +3275,10 @@ When that mid-fight destination lies **behind** the regiment --- a genuine pull-
 the fight --- a well-drilled unit doesn't pivot in place under pressure. It backs straight
 out instead, shields still toward the line it just left, ranks square the whole way, and
 only once it is clear of the grapple does it drill its about-face and march the rest of the
-way (@fig-plain-move-withdrawal). The same drill the relieved regiment uses during a line
+way (@fig-plain-move-withdrawal).
+Every man steps back at his own pace, the men in reach of the foe along with the rest,
+and a unit pressed all the way to its mark stops there and fights on.
+The same drill the relieved regiment uses during a line
 relief, available on demand: order any disciplined, non-hasting unit rearward while it is
 engaged and it withdraws as a fighting body rather than turning tail. Undisciplined units,
 and any move ordered at the run, still break off the old way --- pace over poise.

@@ -1288,13 +1288,6 @@ const DISENGAGE_STEP_DISTANCE: float = 70.0   # tuned in wu, just past melee con
 # already follow, so a demo/test/campaign unit can withdraw a different distance
 # without touching the default every other unit relies on.
 var disengage_step_distance: float = DISENGAGE_STEP_DISTANCE
-# Fighting withdrawal steer lookahead: how far behind the block the peel plants its
-# steering goal each tick while backing out of contact holding facing (see
-# _fighting_withdrawal_step). A lookahead carrot, not a travel distance -- the phase ends
-# on the engagement state clearing, never on reaching this point. Short enough that the
-# goal tracks the retreating block closely (a long carrot would let body-coupling drift
-# bend the retreat line), long enough that _move_to's bearing stays well defined.
-const WITHDRAWAL_STEER_DISTANCE: float = 30.0   # tuned in wu
 # Disengage with sacrifice (rearguard detachment): default fraction of remaining
 # soldiers split off into a genuine rearguard Unit that stays at the point of contact and
 # keeps fighting for real, while the rest of the regiment retreats -- see
@@ -2949,14 +2942,11 @@ func _fighting_withdrawal_eligible() -> bool:
 ##
 ## Two phases off one flag:
 ##
-## - PEEL (engaged): march a synthetic goal a WITHDRAWAL_STEER_DISTANCE lookahead behind
-##   the block each tick, holding facing via ordered_facing and keeping deploy_facing
-##   zeroed so no re-square rotates the grid under the retreating ranks. The slot grid
-##   therefore stays FIXED in world space while the block backs onto it -- bodies chase
-##   slots they can actually see, instead of chasing a grid swinging across the block
-##   depth the way a mid-press centre-pivot forces. The phase ends on the engagement
-##   state clearing (contact broken AND ENGAGED_LINGER decayed), never on reaching the
-##   goal -- the goal is a bearing anchor, not a destination.
+## - PEEL (engaged): every man steps back at his own walk, facing the foe, and the block
+##   stands where its men stand (GivingGround). The heading is held via ordered_facing, and
+##   deploy_facing kept zeroed so no re-square turns the ranks as they step back. The phase
+##   ends once the fight is behind them (contact broken AND ENGAGED_LINGER decayed), or once
+##   the block has come back as far as its mark.
 ## - HANDOFF (clear of the fight): arm the drilled opening turn exactly as
 ##   Battle._apply_order_cmd would for a fresh move from this state -- moving wheel for
 ##   cavalry, about-face+wheel for an oblique rear destination, plain conversio otherwise,
@@ -2965,8 +2955,7 @@ func _fighting_withdrawal_eligible() -> bool:
 ##   let _finish_order_turn commit the march leaf when the turn lands.
 ##
 ## Checked in _think AFTER _resolve_disengage_move_order() (a guard-cancel wins outright)
-## and BEFORE the arrival checks (a peel goal must never satisfy them -- it isn't the
-## order's destination).
+## and BEFORE the arrival checks (the block is not marching to its mark yet).
 func _fighting_withdrawal_step(delta: float) -> bool:
 	if not _withdrawal_peeling:
 		if not _fighting_withdrawal_eligible():
@@ -2979,13 +2968,19 @@ func _fighting_withdrawal_step(delta: float) -> bool:
 		# must not survive them.
 		_withdrawal_peeling = false
 		return false
-	if not (_in_enemy_contact or is_engaged()):
+	var come_back_enough: bool = (current_order.target_pos - position).dot(facing) >= 0.0
+	if come_back_enough or not (_in_enemy_contact or is_engaged()):
 		_withdrawal_peeling = false
 		_arm_withdrawal_turn()
 		return true
 	ordered_facing = facing
 	deploy_facing = Vector2.ZERO
-	_move_to(position - facing.normalized() * WITHDRAWAL_STEER_DISTANCE, delta, true)
+	_approach_velocity = GivingGround.pace_back(self, delta)
+	_body_march_orderly = true
+	if _sim_soldier_pos.is_empty():
+		position += _approach_velocity * delta   # no men to read it off
+	state = State.MOVING
+	_moved_last_frame = true
 	return true
 
 
@@ -3050,7 +3045,7 @@ func _arm_withdrawal_turn() -> void:
 	if armed:
 		start_order_response()
 	else:
-		_settle_front_for(current_order.target_pos)   # before the write, which reads the front
+		_settle_front_for(current_order.target_pos, true)   # before the write, which reads the front
 		move_target = current_order.target_pos
 		has_move_target = true
 
@@ -6085,10 +6080,13 @@ func _on_own_ground(offset: Vector2) -> bool:
 ## the mark he ordered: nothing on the way changes it, a corner of the route or a shove included.
 ## Only a block that turns in formation is told so: an undisciplined or hurrying one just goes, one
 ## in the fight comes out of it by its own drill (_fighting_withdrawal_step), and one that keeps on
-## its men follows its guide. No source held here tells of it: this is the sim's own reading.
-func _settle_front_for(mark: Vector2) -> void:
+## its men follows its guide. A block that has come back to its mark out of a fight
+## (`out_of_fight`) is told so too, though the foe still presses it: it steps up to the mark facing
+## him. No source held here tells of it: this is the sim's own reading.
+func _settle_front_for(mark: Vector2, out_of_fight: bool = false) -> void:
 	var keeps_front: bool = ordered_facing == Vector2.ZERO and deploy_facing == Vector2.ZERO \
-			and disciplined and not _is_move_order_in_haste() and not is_engaged() \
+			and disciplined and not _is_move_order_in_haste() \
+			and (out_of_fight or not is_engaged()) \
 			and not can_keep_relationally() and _on_own_ground(mark - position)
 	march_front = facing if keeps_front else Vector2.ZERO
 
