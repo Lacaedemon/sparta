@@ -196,6 +196,11 @@ var _cached_combat_profile: Dictionary = {}
 # walk back to their own places in their files (RallyDeal.OWN); see _rally. Riders back from a chase
 # read it too (RidersFallIn).
 @export var rally_deal: int = RallyDeal.STAND
+# Whom this unit's routed men rally on (RallyLeaders.On): LEADERS, any leader of their own;
+# COMMANDER or STANDARD, that man alone; or ANYWHERE.
+@export var rally_on: int = RallyLeaders.On.LEADERS
+# How near him a man must be to rally on him, world units: as far as a man sees by default.
+@export var rally_radius: float = DEFAULT_SIGHT_SCALE
 # How far this unit, if foot, follows a rout it has broken (SoldierFootPursuit.Mode: FOLLOW, the
 # sim's choice, or SHORT, breaking off once the runners are out of reach, Thucydides 5.73.4).
 @export var foot_pursuit: int = SoldierFootPursuit.Mode.FOLLOW
@@ -2015,6 +2020,9 @@ var _sim_is_cornered: PackedByteArray = PackedByteArray()
 # (SoldierFlightOwn): empty unless rout_follow or rout_refuge leaves it to him. Emptied with
 # _sim_flight_dir.
 var _sim_flight_own: PackedByteArray = PackedByteArray()
+# The post each man held as the unit broke (RallyLeaders.Post), index-aligned with the bodies.
+# Empty outside a rout; SoldierMelee.reap trims a dead man's entry, and nobody takes up his post.
+var _sim_rally_post: PackedByteArray = PackedByteArray()
 # Each pursuing rider's chosen way, index-aligned with the bodies (SoldierPursuitStep): the
 # direction he rides in until he next looks round. Empty outside a chase; SoldierMelee.reap
 # trims a dead man's entry.
@@ -2023,8 +2031,9 @@ var _sim_chase_dir: PackedVector2Array = PackedVector2Array()
 # the bodies: having lost sight of him he rides on until he has come level with it. Kept and
 # emptied with _sim_chase_dir; SoldierMelee.reap trims a dead man's entry.
 var _sim_chase_seen: PackedVector2Array = PackedVector2Array()
-# 1 for each rider riding back to his place from a chase (SoldierTakeUp sets it when he sees no
-# runner left, SoldierPursuitStep.come_back clears it once he stands in his place), index-aligned
+# SoldierPursuitStep.BACK for each rider riding back to his place from a chase (SoldierTakeUp sets it
+# when he sees no runner left) and for each man of a rallied unit on his way to the leader it re-forms
+# on, who is marked LEADS (_reform_on), until he stands in his place (come_back); index-aligned
 # with the bodies. Empty while none rides back; SoldierMelee.reap trims a dead man's entry.
 var _sim_riding_back: PackedByteArray = PackedByteArray()
 # Where the men stood when the last bodies step began (BodyStep.begin); read through seen_bodies
@@ -13219,6 +13228,8 @@ func _rout() -> void:
 	_sim_pulling_up = PackedByteArray()
 	_fighting_men = PackedInt32Array()   # a routed man fights only when cornered (SoldierBreakOut)
 	_fighting_men_prev = PackedInt32Array()
+	_sim_rally_post = PackedByteArray()
+	RallyLeaders.note_posts(self)   # before the first of them falls in the flight
 	_sim_flight_dir = PackedVector2Array()
 	_sim_is_cornered = PackedByteArray()
 	_sim_flight_own = PackedByteArray()
@@ -13400,8 +13411,26 @@ func bounded_turn_accel(radius: float = -1.0) -> float:
 ## an enemy within RALLY_CONTACT_RADIUS, or in frontal or side melee contact past it
 ## (MeleeFrontLine), holds the rally. Positions + counts only, so it's deterministic and
 ## replay-safe.
+## Its men must also have a leader of their own near them to rally on (RallyLeaders.leader).
 func _can_rally() -> bool:
-	if soldiers < int(round(max_soldiers * shatter_strength_frac)):
+	return _clear_to_rally() and (not _rallies_on_a_man() \
+			or RallyLeaders.leader(self, _enough_to_rally()) != RallyLeaders.NOBODY)
+
+
+## The fewest men this unit can re-form with (shatter_strength_frac of its full strength).
+func _enough_to_rally() -> int:
+	return int(round(max_soldiers * shatter_strength_frac))
+
+
+## Whether this unit's men look for a man of their own to rally on. A unit with no bodies has none.
+func _rallies_on_a_man() -> bool:
+	return rally_on != RallyLeaders.On.ANYWHERE and tier != FormationTier.FAR \
+			and not _sim_soldier_pos.is_empty()
+
+
+## Whether enough of this unit's men are left to re-form and none is still in the press.
+func _clear_to_rally() -> bool:
+	if soldiers < _enough_to_rally():
 		return false
 	if reads_men_this_frame() and _men_in_reach(ManContact.HELD):
 		return false
@@ -13433,7 +13462,10 @@ func _rally() -> void:
 	# A close-tier unit's men pull up from their run each on his own; a far-tier unit has no men to
 	# pull up, and its aggregate flight stops where it rallies.
 	if tier != FormationTier.FAR:
-		_reform_where_men_will_stop()
+		var leader: int = RallyLeaders.leader(self, _enough_to_rally()) if _rallies_on_a_man() \
+				else RallyLeaders.NOBODY
+		_reform_where_men_will_stop(leader)
+		_sim_rally_post = PackedByteArray()
 		_sim_pulling_up = PackedByteArray()
 		_sim_pulling_up.resize(_sim_soldier_pos.size())
 		_sim_pulling_up.fill(1)
@@ -13453,7 +13485,9 @@ func _rally() -> void:
 ## is (OrderFootprint.clamp_destination, clamp_order_destination), so no man is dealt a place
 ## inside the rock or off the field. Men who stand off the field already are drawn in no deeper.
 ## TODO(#1954): a unit that falls in on its own men, rather than on a grid laid while they still run.
-func _reform_where_men_will_stop() -> void:
+## The men re-form on the man `leader`, if there is one: the grid is laid with his own place where
+## he will stop, and the others are on their way to it (_reform_on).
+func _reform_where_men_will_stop(leader: int = RallyLeaders.NOBODY) -> void:
 	var stops: PackedVector2Array = rally_stops()
 	if stops.is_empty():
 		_reform_where_men_stand()
@@ -13471,13 +13505,40 @@ func _reform_where_men_will_stop() -> void:
 	_reform_where_men_stand()
 	formation_slots(soldiers, false)   # a square or file-major deal is made now, from the stops
 	_sim_soldier_pos = here
+	if leader == RallyLeaders.NOBODY or not _reform_on(leader, stops[leader], now):
+		position = _drawn_onto_open_field(now, position)
+
+
+## Where the grid laid at `at` comes to lie once drawn back toward `now`, the men's centroid, as far
+## as its footprint reaches past the field's edge or lies on rock.
+func _drawn_onto_open_field(now: Vector2, at: Vector2) -> Vector2:
 	var field: PathField = PathField.active
 	if field != null and not field.has_block_terrain():
 		field = null
 	var body: float = soldier_body_radius()
-	position = OrderFootprint.clamp_destination(field, now, position, facing.rotated(PI * 0.5),
+	return OrderFootprint.clamp_destination(field, now, at, facing.rotated(PI * 0.5),
 			_formation_local_half_extents() + Vector2(body, body), order_clear_step,
 			order_clear_tolerance, field_bounds)
+
+
+## Re-form on the man `leader`, who will stop at `stop`: his own place comes to lie there, and every
+## other man is on his way to his (_sim_riding_back), as riders are who come back to their troop from
+## a chase: until he is in it, the unit stands where the leader and those in their places stand
+## (SoldierBodies.couple). So it forms where the leader is, not at the middle of its scattered men.
+## Returns false, and moves nothing, when he will stop where the unit has no room to form on him, by
+## the field's edge or a rock (_drawn_onto_open_field, from the men's centroid `now`).
+func _reform_on(leader: int, stop: Vector2, now: Vector2) -> bool:
+	var places: PackedVector2Array = soldier_world_slots(soldiers)
+	if leader >= places.size():
+		return false
+	var at: Vector2 = position + stop - places[leader]
+	if _drawn_onto_open_field(now, at).distance_to(at) > soldier_body_radius():
+		return false
+	position = at
+	_sim_riding_back.resize(_sim_soldier_pos.size())
+	_sim_riding_back.fill(SoldierPursuitStep.BACK)
+	_sim_riding_back[leader] = SoldierPursuitStep.LEADS
+	return true
 
 
 ## Where each man will come to rest running on along his velocity at his braking rate
@@ -14455,6 +14516,8 @@ func to_snapshot_dict() -> Dictionary:
 		"rearguard_delay_sec": rearguard_delay_sec,
 		"rout_time": rout_time, "rout_refuge": rout_refuge, "rout_follow": rout_follow,
 		"rout_follow_shares": rout_follow_shares.duplicate(),
+		"rally_on": rally_on, "rally_radius": rally_radius,
+		"sim_rally_post": _sim_rally_post.duplicate(),
 		"rout_refuge_shares": rout_refuge_shares.duplicate(),
 		"rout_herding": rout_herding, "rout_refuge_weight": rout_refuge_weight,
 		"rout_herd_radius": rout_herd_radius,
@@ -14800,6 +14863,9 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	rout_time = float(d.get("rout_time", rout_time))
 	rout_refuge = int(d.get("rout_refuge", rout_refuge))
 	rout_follow = int(d.get("rout_follow", rout_follow))
+	rally_on = int(d.get("rally_on", rally_on))
+	rally_radius = float(d.get("rally_radius", rally_radius))
+	_sim_rally_post = PackedByteArray(d.get("sim_rally_post", PackedByteArray()))
 	rout_follow_shares = PackedFloat64Array(d.get("rout_follow_shares", rout_follow_shares))
 	rout_refuge_shares = PackedFloat64Array(d.get("rout_refuge_shares", rout_refuge_shares))
 	rout_herding = float(d.get("rout_herding", rout_herding))

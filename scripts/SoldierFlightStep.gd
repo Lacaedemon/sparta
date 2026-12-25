@@ -81,6 +81,7 @@ static func face_run(unit: Unit, i: int, vel: Vector2) -> void:
 ## cornered.
 static func _size_choices(unit: Unit, n: int) -> void:
 	SoldierFlightOwn.make_up_minds(unit, n)
+	RallyLeaders.note_posts(unit)
 	unit._sim_is_cornered.resize(n)   # a man added since the last look has not been cornered
 	var have: int = unit._sim_flight_dir.size()
 	if have == n:
