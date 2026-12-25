@@ -3614,7 +3614,7 @@ func _think(delta: float) -> void:
 	_refresh_enemy_contact()
 
 	_update_current_order()
-	if not has_move_target:
+	if not has_move_target and not FordPassage.chasing_over(self):
 		GapPassage.tend_clear(self)
 	# A cycle charge's pull-back is from the men of the foe struck: with him dead or gone it is
 	# over, on every tick, before any hold below can keep it for a foe met later. A pull-back with
@@ -3974,8 +3974,11 @@ func _think(delta: float) -> void:
 		# MARCH_TO_CONTACT never disengages from a foe it's already in contact with
 		# either -- see ORDER_MARCH_TO_CONTACT's own doc comment for the stop-then-
 		# resume mechanism this shares with the "obey a move order" branch below.
+		# Nor does a block that waits its turn at a ford, or is at bay by the water: it fights, then marches on.
+		var waits: bool = in_contact and target_enemy == null and has_move_target \
+				and (FordTurn.waits(self) or RiverCrossing.at_bay(self, move_target))
 		if in_contact and (target_enemy != null or not has_move_target or chasing \
-				or order_mode == ORDER_MARCH_TO_CONTACT):
+				or order_mode == ORDER_MARCH_TO_CONTACT or waits):
 			state = State.FIGHTING
 			# Commit the auto-acquired foe: current_target() (UnitTargeting.gd) only keeps
 			# returning an already-live target_enemy -- it never writes back the nearest_enemy()
@@ -4009,7 +4012,7 @@ func _think(delta: float) -> void:
 			# branch below pursue it anyway the instant contact breaks -- exactly the HOLD
 			# failure mode above, just reached via a plain move order instead of a HELD one.
 			if order_mode != ORDER_HOLD and order_mode != ORDER_MARCH_TO_CONTACT \
-					and order_mode != ORDER_BRACE:
+					and order_mode != ORDER_BRACE and not waits:
 				target_enemy = enemy
 			# Re-face for action: a large swing off the current fronting turns the men in
 			# place gradually (they hold their ground) before the line strikes; a small
@@ -4152,8 +4155,8 @@ func _think(delta: float) -> void:
 		var must_stop: bool = halts and arrival_brake_rate() > 0.0
 		var no_nearer: bool = _comes_no_nearer(move_target, delta)
 		# Or the block has come as far as its men can, some held short of their places at the mark
-		# by what stands there (MarchHeld): the march is over for all of them.
-		var held: bool = not on_guide and MarchHeld.arrived(self, mark)
+		# by what stands there (MarchHeld), or to the edge of water it cannot pass: the march is over.
+		var held: bool = not on_guide and (MarchHeld.arrived(self, mark) or RiverCrossing.ends_march(self, mark))
 		if on_guide and not arrived:
 			state = State.MOVING   # the guide walks the march and the men follow him
 			_moved_last_frame = true
@@ -4760,7 +4763,7 @@ func step_past_rock(point: Vector2, extents: Vector2) -> Vector2:
 		return point
 	# THIS leg's direction, not the block's facing (a pivot, side-step or file march can point anywhere):
 	# terrain_clearance() needs it to know whether the block's width or its depth sweeps across.
-	return PathField.active.next_step(position, point, terrain_clearance(point - position, extents),
+	return PathField.for_unit(self).next_step(position, point, terrain_clearance(point - position, extents),
 			funnel_lane_offset(point, extents), corner_clearance(extents))
 
 
@@ -4772,8 +4775,12 @@ func _close_on(foe: Unit, delta: float) -> void:
 
 func _move_to(point: Vector2, delta: float, orderly: bool = false, formed_turn: bool = false, brake_arrival: bool = false, round_by: Vector2 = Vector2.INF, halts: bool = false, foe: Unit = null) -> void:
 	_body_march_orderly = orderly and not _is_move_order_in_haste()
+	var over_water: bool = not round_by.is_finite() and FordPassage.bars(self, point)
+	if over_water and not orderly:   # a march has its way already (_think)
+		round_by = FordPassage.way(self, point)
 	# Route around terrain via the pathfinding layer when one is active; with no
 	# obstacles registered the next step is the target itself (straight line).
+	# Where deep water lies across it and no ford leads there, he goes to the water's edge.
 	var step: Vector2 = point
 	var terrain_speed: float = 1.0
 	# The live half-extents, computed once below when routing needs them and reused by
@@ -4791,10 +4798,11 @@ func _move_to(point: Vector2, delta: float, orderly: bool = false, formed_turn: 
 		# during a relief swap (see its own doc comment).
 		extents = _far_tier_half_extents() if tier == FormationTier.FAR \
 				else _formation_local_half_extents()
-		step = step_past_rock(point, extents)
+		if not over_water and not round_by.is_finite():
+			step = step_past_rock(point, extents)
 		terrain_speed = PathField.active.speed_at(position)
 	if round_by.is_finite():
-		step = round_by   # friends stand across the way: his way past them and the rock (MarchRoundFriends)
+		step = round_by   # friends or deep water across the way: his way past them (MarchRoundFriends)
 	var to: Vector2 = step - position
 	if to.length_squared() < 1.0:
 		# Standing on the point already. An orderly (or brake_arrival) march bleeds any
@@ -5056,6 +5064,15 @@ func _move_to(point: Vector2, delta: float, orderly: bool = false, formed_turn: 
 	# would stall a shorter-reach charger short of its own strike range.
 	var travel_dir: Vector2 = dir
 	var travel_frac: float = 1.0
+	var goes_first: Unit = FordTurn.waits_for(self, point) if orderly else null
+	if goes_first != null:
+		_held_up_by = goes_first.uid
+	if goes_first != null or over_water and not round_by.is_finite() and RiverCrossing.at_the_brink(self, dir):
+		_current_speed = 0.0   # the front men stand; each man sheds his own way at his own rate
+		state = State.MOVING
+		_moved_last_frame = true
+		_approach_velocity = Vector2.ZERO
+		return
 	if orderly and _in_enemy_contact:
 		var leftover: Vector2 = _yield_step_away_from_contact(dir)
 		var leftover_len: float = leftover.length()
@@ -6291,10 +6308,12 @@ func _keeps_front_to(mark: Vector2, out_of_fight: bool = false) -> bool:
 ## disengage_with_sacrifice()) calls start_order_response() before the write, so a quarter
 ## fold it re-squares is already gone when the footprint is laid out; writers that never
 ## respond never re-square either. `step` and `tolerance`
-## default to this unit's order_clear_step and order_clear_tolerance.
+## default to this unit's order_clear_step and order_clear_tolerance. Water with no way across it
+## halts the unit on the near side first (RiverCrossing).
 func clamp_order_destination(dest: Vector2, step: float = -1.0, tolerance: float = -1.0) -> Vector2:
 	var ctx: Dictionary = _order_clamp_context(dest)
-	return OrderFootprint.clamp_destination(ctx["field"], position, dest, ctx["axis"],
+	var halt: Vector2 = RiverCrossing.halt_short(self, dest, ctx["axis"], ctx["half"], order_clear_step)
+	return OrderFootprint.clamp_destination(ctx["field"], position, halt, ctx["axis"],
 			ctx["half"], step if step > 0.0 else order_clear_step,
 			tolerance if tolerance > 0.0 else order_clear_tolerance, ctx["bounds"])
 
@@ -6321,7 +6340,7 @@ func ranks_on_arrival(mark: Vector2, under_way: bool) -> float:
 
 ## The terrain, field bounds and footprint clamp_order_destination() tests `dest` against.
 func _order_clamp_context(dest: Vector2) -> Dictionary:
-	var field: PathField = PathField.active
+	var field: PathField = PathField.for_unit(self)
 	if field != null and not field.has_block_terrain():
 		field = null
 	var extents: Vector2 = _far_tier_half_extents() if tier == FormationTier.FAR \
@@ -6703,7 +6722,7 @@ const FUNNEL_LANE_COUNT := 3   # tuned: see the doc comment above funnel_lane_of
 ## _move_to() passes the extents it already computed this call through.
 func funnel_lane_offset(point: Vector2, extents: Vector2 = UNKNOWN_EXTENTS) -> float:
 	var travel_dir: Vector2 = point - position
-	if PathField.active == null or not PathField.active.is_leg_blocked(position, point, terrain_clearance(travel_dir, extents)):
+	if PathField.active == null or not PathField.for_unit(self).is_leg_blocked(position, point, terrain_clearance(travel_dir, extents)):
 		return 0.0
 	if not _has_congested_same_team_router(extents):
 		return 0.0
@@ -7434,7 +7453,7 @@ func _explicatio_seen(count: int, dealt: PackedVector2Array = PackedVector2Array
 	var placed := PackedByteArray()
 	placed.resize(count)
 	var r: float = soldier_body_radius()
-	var field: PathField = PathField.active
+	var field: PathField = PathField.for_unit(self)
 	var touched: PackedVector2Array = _explicatio_touched
 	var seen_at: PackedVector2Array = _explicatio_seen_at
 	var still: float = SoldierBodies.REST_SPEED / float(Engine.physics_ticks_per_second)
@@ -10542,7 +10561,8 @@ func _finish_order_turn() -> void:
 ## stands). arm_couple_transit needs it when an out-of-step assignment had to be re-dealt from
 ## the bodies and no pre-deal slots could be read: it then judges the walkers by where the men
 ## stand, which would flag every man of a block still braking out of a flight. Default false.
-func reform_ranks(hold_ground: bool = false, bodies_on_old_slots: bool = false) -> bool:
+## `full_too` squares a half-turned full grid as well, which has no gap to tuck away: its files can fall back then.
+func reform_ranks(hold_ground: bool = false, bodies_on_old_slots: bool = false, full_too: bool = false) -> bool:
 	_absorbed_fold = 0.0   # the whole fold is squared here (or reads square), absorbed part too
 	var angle: float = wrapf(_formation_angle, -PI, PI)
 	if absf(angle) < 0.01:
@@ -10571,9 +10591,9 @@ func reform_ranks(hold_ground: bool = false, bodies_on_old_slots: bool = false) 
 	# A single rank has no rear to tuck a gap into under a HALF-turn (its one rank IS the
 	# fullest, and a half-turn of it is just a lateral mirror of the same centred row) --
 	# but that's only true for the ±PI fold; any other fold still needs squaring below.
-	if is_half_fold and UnitFormation.ranks_for(soldiers, files) <= 1:
+	if is_half_fold and not full_too and UnitFormation.ranks_for(soldiers, files) <= 1:
 		return false
-	if is_half_fold and soldiers % files == 0:
+	if is_half_fold and not full_too and soldiers % files == 0:
 		return false
 	# A drilled half-turn on a full grid still has its residue to square, but nothing to bring
 	# forward either, so it holds its ground: no countermarch runs, as none runs for the exact
@@ -13502,7 +13522,7 @@ func _reform_where_men_will_stop(leader: int = RallyLeaders.NOBODY) -> void:
 ## Where the grid laid at `at` comes to lie once drawn back toward `now`, the men's centroid, as far
 ## as its footprint reaches past the field's edge or lies on rock.
 func _drawn_onto_open_field(now: Vector2, at: Vector2) -> Vector2:
-	var field: PathField = PathField.active
+	var field: PathField = PathField.for_unit(self)
 	if field != null and not field.has_block_terrain():
 		field = null
 	var body: float = soldier_body_radius()
@@ -13541,7 +13561,7 @@ func rally_stops() -> PackedVector2Array:
 	var rate: float = maxf(SoldierBodies.body_brake_accel_for(self), decel)
 	if rate <= 0.0:
 		return out
-	var field: PathField = PathField.active
+	var field: PathField = PathField.for_unit(self)
 	var grown: Array[Rect2] = []
 	if field != null and field.has_block_terrain():
 		grown = field.grown_block_rects(soldier_body_radius())

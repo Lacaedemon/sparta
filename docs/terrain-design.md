@@ -142,7 +142,8 @@ and an impassable patch carries no ground, since no man stands on it.
 A patch that only lays ground and slows nobody is a `slow` patch with `speed` 1.0.
 
 This step on its own changes no battle; step 3 below is the first reader.
-Water, obstacles and footing are 0 or 1.0 on every shipped type until their own steps give them sourced values.
+Obstacles and footing are 0 or 1.0 on every shipped type until their own steps give them sourced values.
+Water lies in a map's rivers (step 5 below) rather than in a ground type, whose water depth stays 0.
 Polygon patches are left for a later step;
 patches are rectangles, like every other terrain reader today.
 
@@ -163,6 +164,52 @@ Firm ground is 1.0, which multiplies every product by exactly 1, so an all-firm 
 Every shipped ground type still has a foot friction of 1.0:
 no measured shoe-on-mud or shoe-on-sand friction has been found yet, so this step ships the mechanism and leaves the values open.
 Shoving in the press (`SoldierEnemyContact`'s body contact) does not read friction yet.
+
+## Rivers and fords (step 5, first part)
+
+A map lays a river with a `rivers` entry ([`RiverMap.gd`](../scripts/RiverMap.gd)):
+a rect holding the whole channel, the axis it flows along, its depth, its banks and shelving edges,
+and any number of fords, each a stretch with a shallower bed.
+[`River.gd`](../scripts/River.gd) answers the depth at any spot from that one cross-section.
+
+**How deep a man will go.**
+The sources differ, so the limit is named, and a map chooses one with `wading_limit`
+([`data/wading.json`](../data/wading.json)):
+
+| Name | On foot | Mounted | Source |
+| --- | --- | --- | --- |
+| `breast_deep` (default) | 1.22 m | 1.52 m | Halleck's fords: infantry about four feet, cavalry four to five ([text](https://www.gutenberg.org/files/16170/16170-h/16170-h.htm)). Romans crossed breast-high water at the Trebia (Livy 21.54); water above the breast turned Xenophon's men back at the Centrites (Anab. 4.3.6) |
+| `heads_clear` | 1.40 m | 1.52 m | Caesar's legionaries forded the Thames with only their heads clear ([Gallic War 5.18](https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Caesar/Gallic_War/5A*.html)) |
+
+Deeper water is closed ground, and nobody is pushed into it.
+It stops neither sight nor a blow.
+Horsemen ford some water that stops men on foot.
+
+**How a block goes over** ([`FordPassage.gd`](../scripts/FordPassage.gd)).
+Its guide leads it the shortest way with a ford in it, as he leads it past standing friends.
+Where the ford is narrower than its front, its outer files fall back behind the middle ones,
+as at any narrow gap (Xenophon, *Anabasis* 3.4.19-23),
+and come up again once the last man is out of the ford.
+Only drilled foot can fall back.
+Horsemen and undrilled men go over only by a ford as wide as they are,
+so they must be given a narrower front first.
+With no way across, a block ordered over halts on the near side,
+and one going at a foe beyond it stops when its first man reaches his depth
+([`RiverCrossing.gd`](../scripts/RiverCrossing.gd)).
+A block that keeps on its men's relations rather than on the grid (`relational_keeping`) does not look for fords yet.
+
+**Whose turn it is** ([`FordTurn.gd`](../scripts/FordTurn.gd)).
+Friendly blocks on the march cross one after another, as Xenophon's companies did at a bridge (*Anabasis* 3.4.23).
+One that follows another keeps clear of its rear.
+Of two that come from either bank, the one farther from the ford waits on its own bank until the other is over.
+No source tells how two friendly blocks met at a ford, so that second rule is the sim's own reading.
+A block bound for ground where the other stands waiting halts short of it, as for any standing friend.
+One that meets a foe while it waits fights, and marches on when its turn comes, its ranks dressed first where the fight left them askew.
+One that a foe presses against the deep fights there too, and goes on by the ford, if there is one, once he lets go of it.
+Blocks sent at a foe do not wait for each other.
+
+Shallower water costs nothing yet: what wading and climbing a bank do to a man's pace and footing is the second part of this step.
+Not modelled yet either: the current, cold, wet missiles and swimming.
 
 ## Build order
 

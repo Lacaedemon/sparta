@@ -12,9 +12,7 @@ static func lay(unit: Unit, friends: Array[Unit], files: int) -> Array:
 	var theirs: Array[KeepOffBox] = []
 	for f in friends:
 		theirs.append(out.add(f._ground_box, f._grid_angle_at_step))
-	if PathField.active != null:
-		for rect in PathField.active.block_rects():
-			out.add(rect, 0.0)
+	FordPassage.add_ground(unit, out)
 	return [out, theirs]
 
 
@@ -29,7 +27,7 @@ static func ways(unit: Unit, extents: Vector2, narrower: bool = false) -> RouteR
 	var wheel: float = unit.corner_clearance(extents)
 	if unit.ordered_facing != Vector2.ZERO or unit.march_front != Vector2.ZERO:
 		return RouteRoundBoxes.new(wheel, wheel, unit.field_bounds, unit.terrain_clearance.bind(extents))
-	var front: float = Unit._swept_width(extents, PI * 0.5 + unit._formation_angle) + unit.soldier_body_radius()
+	var front: float = Unit._swept_width(extents, PI * 0.5 + FordPassage.fold(unit)) + unit.soldier_body_radius()
 	return RouteRoundBoxes.new(front if narrower or unit.lag_reading_cannot_feed_back() else wheel, wheel, unit.field_bounds)
 
 
@@ -39,7 +37,7 @@ static func ground_about(unit: Unit) -> Array[KeepOffBox]:
 	for f in FriendsGround.standing(unit, true):
 		out.append(KeepOffBox.new(f._ground_box, f._grid_angle_at_step))
 	if PathField.active != null:
-		for rect in PathField.active.block_rects():
+		for rect in PathField.for_unit(unit).block_rects():
 			out.append(KeepOffBox.new(rect, 0.0))
 	return out
 

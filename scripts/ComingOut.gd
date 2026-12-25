@@ -12,8 +12,10 @@ extends RefCounted
 ## who lost their places go straight to new ones from where they are, so they need it all the way back. On
 ## the march (`points`), no gap close ahead of where it stands or will stand leaves it less room than its wider front
 ## needs, or it would fall back again at once, but where its way is open on that front all the same, its
-## mark lying near them.
+## mark lying near them. In a ford they wait for the last man to be over.
 static func has_room(unit: Unit, points: PackedVector2Array, boxes: Array[KeepOffBox], on: int) -> bool:
+	if FordPassage.in_ford(unit):
+		return false
 	var wide: int = unit._fronts_before[-1]
 	var lost: bool = FilesLostPlaces.lost(unit)
 	var half: Vector2 = NarrowWay.extents(unit, wide)

@@ -519,9 +519,9 @@ static func unit_record(u: Node, order_mode_names: Dictionary, speed_scale: floa
 	if u.tier != FormationTier.FAR:
 		rec["soldier_summary"] = soldier_summary(u._sim_soldier_pos, u._sim_prone, u._sim_soldier_broken)
 		rec["soldier_summary_m"] = soldier_summary_m(u._sim_soldier_pos, WorldScaleRef.WU_PER_M)
-		rec["soldiers_in_block_terrain"] = soldiers_in_block_terrain(u._sim_soldier_pos, PathField.active)
+		rec["soldiers_in_block_terrain"] = soldiers_in_block_terrain(u._sim_soldier_pos, PathField.for_unit(u))
 		rec["soldiers_at_block_terrain_edge"] = soldiers_at_block_terrain_edge(
-				u._sim_soldier_pos, PathField.active, u.soldier_body_radius())
+				u._sim_soldier_pos, PathField.for_unit(u), u.soldier_body_radius())
 		# The deepest any man of this unit stands inside another body's touching distance, any
 		# unit's (PushBackOverlap.deepest_overlap), and the most force any of its men is pressed
 		# with this tick (Unit._sim_compression), so a demo can pin "no body overlaps" and "the

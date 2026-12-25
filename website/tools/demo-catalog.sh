@@ -167,6 +167,7 @@ DEMOS=(
   "skirmishers_recalled|demos/inputs/skirmishers-recalled-2191.json|30|600|720|input"
   "ridden_at_while_forming|demos/inputs/ridden-at-while-forming-2147.json|30|910|720|input"
   "rider_carries_the_order|demos/inputs/rider-carries-the-order.json|30|300|720|input"
+  "river_ford|demos/inputs/river-ford-crossing.json|30|1250|720|input"
 )
 
 # The SPARTA_DUMP_CLIPS narrowing helpers (demo_catalog_selected,
