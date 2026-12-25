@@ -45,18 +45,22 @@ const DEALS := {
 		# A turn re-squares the block on its new front: the places are dealt, or named anew.
 		"reform_ranks": 1, "_pair_after_quarter_fold": 1, "_bake_formation_mirror": 3,
 		"_apply_row_slot_reflection": 1, "_apply_square_slot_reflection": 1,
+		"hold_row_places": 1,   # each man's own cell is written down, and nobody moves
 		"apply_snapshot_dict": 4,   # a saved battle is read back
 	},
 }
-## The one script that changes a man's place after the deal, and the one line it may do it by: a table
+## The two scripts that change a man's place after the deal: men who block each other on the way to
+## their places (NeighboursTrade), and riders on their way back from a chase, whom the 1916 drill has
+## fall in without reference to their old places (RidersFallIn). The one line each may do it by: a table
 ## rewritten as itself with the entries of two men who picked each other exchanged
 ## (NeighboursTrade.agreed), by `pick`.
-const AGREED_IN := "NeighboursTrade.gd"
-const AGREED := "^\\s*unit\\.(_sim_soldier_\\w+) = agreed\\(unit\\.\\1, pick\\)\\s*$"
+const AGREED_IN: Array[String] = ["NeighboursTrade.gd", "RidersFallIn.gd"]
+const AGREED := "^\\s*unit\\.(_sim_soldier_\\w+) = (NeighboursTrade\\.)?agreed\\(unit\\.\\1, pick\\)\\s*$"
 ## Every statement that may name `pick` besides the agreed exchange: what each man picked for himself
-## (NeighboursTrade.picks), and the readings of it. Any other, such as a second name for it, a pick
+## (picks, in either script), and the readings of it. Any other, such as a second name for it, a pick
 ## made another way or one handed on to be changed, fails the script's exchanges. The guard does not
-## read inside picks; test_neighbours_trade.gd holds that no man's pick there hangs on another's.
+## read inside picks; test_neighbours_trade.gd and test_riders_fall_in.gd hold that no man's pick there
+## hangs on another's.
 const PICK_USES: Array[String] = [
 	"var pick: PackedInt32Array = picks(unit.to_slot_frame(unit._sim_soldier_pos), places, files, ranks, felt, may, on_place)",
 	"if agreed(files, pick) == files and agreed(ranks, pick) == ranks:",
@@ -66,6 +70,7 @@ const PICK_USES: Array[String] = [
 	"static func agreed(table: Variant, pick: PackedInt32Array) -> Variant:",
 	"for i in range(pick.size()):",
 	"out[i] = table[pick[i]]",
+	"var pick: PackedInt32Array = picks(unit.to_slot_frame(unit._sim_soldier_pos), places, back, power)",
 ]
 
 
@@ -193,7 +198,7 @@ func _undealt(file: String, text: String) -> PackedStringArray:
 	assert_eq(re.compile(TABLE_WRITE), OK, "the table pattern compiles")
 	var agreed := RegEx.new()
 	assert_eq(agreed.compile(AGREED), OK, "the agreed pattern compiles")
-	var may_agree: bool = file == AGREED_IN and _picks_stand(text)
+	var may_agree: bool = file in AGREED_IN and _picks_stand(text)
 	var writes := {}
 	var fn: String = ""
 	var lines: PackedStringArray = text.split("\n")
@@ -233,6 +238,11 @@ func test_the_table_guard_sees_a_trade() -> void:
 			+ "\tunit._sim_soldier_file = agreed(unit._sim_soldier_file, pick)\n"
 	assert_eq(_undealt("NeighboursTrade.gd", both).size(), 0, "two men who picked each other may change")
 	assert_eq(_undealt("SomeTrade.gd", both).size(), 1, "in no other script")
+	var riders: String = "static func step(unit: Unit) -> void:\n\t" + PICK_USES[-1] \
+			+ "\n\tunit._sim_soldier_row_slot = NeighboursTrade.agreed(unit._sim_soldier_row_slot, pick)\n"
+	assert_eq(_undealt("RidersFallIn.gd", riders).size(), 0, "but the riders back from a chase")
+	assert_eq(_undealt("RidersFallIn.gd", riders.replace("power)", "power)\n\tpick[i] = j")).size(), 1,
+			"who pick each for himself too")
 	var chosen: String = PICK_USES[0]
 	var picked := "static func step(unit: Unit) -> void:\n\t" + chosen.replace("felt,", "\n\t\t\tfelt,") \
 			+ "\n\tunit._sim_soldier_rank = agreed(unit._sim_soldier_rank, pick)\n"

@@ -25,6 +25,12 @@ static func strength_ratio(u: Unit) -> float:
 	return clampf(float(u.soldiers) / float(u.max_soldiers), 0.0, 1.0)
 
 
+## The archers left to loose a volley, as a share of the men a whole volley takes: every archer
+## looses his own arrow in the close tier (ArcherShots).
+static func volley_share(u: Unit) -> float:
+	return float(maxi(0, u.soldiers)) / float(maxi(1, u.missile_volley_men))
+
+
 ## Centroid distance at which the two regiments are in melee contact: the attacker's reach
 ## plus both radii, the figure Unit._think computes and FarTierRules' attack_range + RADIUS*2.
 ## When the defender is routing, contact distance contracts to attack_range + defender.RADIUS
@@ -96,8 +102,8 @@ static func strike_expectation(attacker: Unit, defender: Unit) -> float:
 
 ## Expected casualties per second: one expected strike per attack_interval, scaled by the
 ## defender's flank exposure (UnitCombat.flank_multiplier -- the close tier's own function).
-## A MELEE exchange also scales by the attacker's remaining-strength ratio; a volley does
-## not, since UnitCombat.shoot has no soldier-count scaling. `interval` and `flank` override
+## A MELEE exchange also scales by the attacker's remaining-strength ratio, and a volley by the
+## archers left to loose it (volley_share). `interval` and `flank` override
 ## the derived values, negative deriving each, so a caller holding a computed multiplier
 ## passes it rather than paying twice; a non-positive cadence yields no attrition.
 static func casualty_rate(attacker: Unit, defender: Unit, interval: float = -1.0,
@@ -107,6 +113,6 @@ static func casualty_rate(attacker: Unit, defender: Unit, interval: float = -1.0
 		return 0.0
 	var exposure: float = UnitCombat.flank_multiplier(defender, attacker) if flank < 0.0 \
 			else flank
-	var thinning: float = 1.0 if resolves_as_ranged(attacker, defender) \
+	var thinning: float = volley_share(attacker) if resolves_as_ranged(attacker, defender) \
 			else strength_ratio(attacker)
 	return strike_expectation(attacker, defender) * exposure * thinning / cadence

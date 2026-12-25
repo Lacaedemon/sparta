@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/riders-canter-home-2075.json",
+  "caption": "Riders of a horse troop chase a few broken archers off the field, then turn back. Each faces the way he rides and canters home, and turns to the troop's front as he comes into his place. Before, they went home at a trot, sideways or backward, still facing the front.",
+  "fixed_fps": 30,
+  "max_frames": 600,
+  "fps": 15,
+  "width": 720
+}

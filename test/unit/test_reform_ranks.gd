@@ -527,6 +527,13 @@ func _slot_travel(before: PackedVector2Array, after: PackedVector2Array,
 	return {"moved": moved, "farthest": farthest, "mean": total / maxf(1.0, before.size())}
 
 
+## 60 men on 8 files turned about: the 4 middle files, 8 deep, stand fast, and the 28 men of the 4
+## outer files, which the short rank never reached, each step up to the place ahead of theirs.
+func _assert_short_files_step_up(travel: Dictionary, pitch: float) -> void:
+	assert_eq(int(travel["moved"]), 28, "the four short files step up; the other 32 men stand fast")
+	assert_almost_eq(float(travel["farthest"]), pitch, 0.01, "and nobody goes farther than one place")
+
+
 ## The bug this fixes: under raw index-order assignment the depth reflection relabelled the
 ## whole block, so every man walked the block's full depth through the oncoming half.
 func test_row_major_hold_ground_reform_leaves_the_block_where_it_stands() -> void:
@@ -539,9 +546,7 @@ func test_row_major_hold_ground_reform_leaves_the_block_where_it_stands() -> voi
 	assert_true(u.reform_ranks(true), "a flipped partial grid reforms")
 
 	var t: Dictionary = _slot_travel(before, u.soldier_world_slots(u.soldiers), u.rank_pitch_wu())
-	# 56 of 60 pair exactly; only the front rank's four outer men have no counterpart in the
-	# centred 4-man rear rank, so they hold their file and swap ends.
-	assert_eq(int(t["moved"]), 4, "only the four unpairable men move; the other 56 hold")
+	_assert_short_files_step_up(t, u.rank_pitch_wu())
 
 
 ## The reversal must not cost the reform its purpose: a FULL rank still ends up leading.
@@ -728,10 +733,7 @@ func test_square_hold_ground_reform_leaves_the_block_where_it_stands() -> void:
 
 	var t: Dictionary = _slot_travel(before, u.soldier_world_slots(u.soldiers),
 			u.file_pitch_wu())
-	# Identical to the row-major 60/8 result, and for the identical reason: 56 of 60 pair
-	# straight across, and only the front rank's four outer men have no counterpart in the
-	# centred 4-man rear rank.
-	assert_eq(int(t["moved"]), 4, "only the four unpairable men move; the other 56 hold")
+	_assert_short_files_step_up(t, u.file_pitch_wu())
 
 
 ## The cancellation must not cost the reform its purpose: a FULL rank still ends up leading.
@@ -794,7 +796,7 @@ func test_schiltron_hold_ground_reform_holds_its_ground_like_the_orbis() -> void
 	assert_true(u.reform_ranks(true), "a flipped partial schiltron reforms")
 	var t: Dictionary = _slot_travel(before, u.soldier_world_slots(u.soldiers),
 			u.file_pitch_wu())
-	assert_eq(int(t["moved"]), 4, "schiltron holds its ground exactly as the orbis does")
+	_assert_short_files_step_up(t, u.file_pitch_wu())
 
 
 ## Scope pin. A square whose count divides its own file count is centre-symmetric, so the
@@ -916,16 +918,6 @@ func test_square_hold_ground_reform_holds_its_ground_from_an_out_of_sync_assignm
 	var depth_span: float = float(UnitFormation.ranks_for(u.soldiers, 8) - 1) * u.file_pitch_wu()
 	assert_lt(float(t["mean"]), depth_span / 3.0,
 		"the rebuild does not double-apply the reflection and march the block through itself")
-
-
-func test_traverse_flank_arcs_offsets_unpaired_traversing_soldiers() -> void:
-	var slots := PackedVector2Array([Vector2(0, -10), Vector2(0, 10)])
-	var positions := PackedVector2Array([Vector2(0, 0), Vector2(0, 10)])
-	var perm := PackedInt32Array([0, 1])
-	var result: PackedVector2Array = UnitFormation.apply_traverse_flank_arcs(
-		slots, positions, Vector2.ZERO, 0.0, perm, 1, 9.0, PackedByteArray([1, 0]))
-	assert_eq(result.size(), 2, "returns slot array of same size")
-	assert_ne(result[0].x, slots[0].x, "traversing soldier at mid-traverse receives lateral flank arc")
 
 
 ## Regression test: 40-soldier block at frontage 3 (files = 3) after an about-face

@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/gap-behind-the-fallen-2022.json",
+  "caption": "A small infantry block attacks a small spear block that stands to meet it. When a man falls, the man behind him sees the gap and steps up on the next tick, so nobody strikes from a fallen man's place on the tick he fell. The clip looks like any small fight: the change is in who strikes on that one tick.",
+  "fixed_fps": 30,
+  "max_frames": 300,
+  "fps": 15,
+  "width": 720
+}

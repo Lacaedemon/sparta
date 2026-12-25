@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/reserve-files-in-from-a-step-short-2146.json",
+  "caption": "A reserve of 72 marches up to file into a host of 48, and the player turns the host as it comes. The reserve goes after its new place behind the host, stops a step short of it with every man where he belongs, and files in from there: one block of 120. Before this change it stood there for good, still reading REINFORCING.",
+  "fixed_fps": 30,
+  "max_frames": 350,
+  "fps": 15,
+  "width": 720
+}

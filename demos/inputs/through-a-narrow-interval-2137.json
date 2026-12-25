@@ -1,0 +1,136 @@
+{
+ "_comment": "A lone Infantry block stands close behind a friendly column, beside an interval narrower than its own front, and is ordered to a mark on the far side. It backs off with its front held until its outer files have room, they fall back behind the middle ones, the block goes through the interval, and beyond it the files come up again.",
+ "seed": "21805",
+ "drill": true,
+ "camera": [
+  {
+   "tick": 0,
+   "x": 690,
+   "y": 580,
+   "zoom": 0.95
+  }
+ ],
+ "scenario": [
+  {
+   "team": 0,
+   "type": "Infantry",
+   "x": 770,
+   "y": 425,
+   "count": 56,
+   "facing": [
+    0,
+    1
+   ]
+  },
+  {
+   "team": 0,
+   "type": "Spearmen",
+   "x": 580,
+   "y": 600,
+   "count": 80,
+   "facing": [
+    0,
+    1
+   ]
+  },
+  {
+   "team": 0,
+   "type": "Spearmen",
+   "x": 800,
+   "y": 600,
+   "count": 80,
+   "facing": [
+    0,
+    1
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "tick": 10,
+   "click": [
+    770,
+    425
+   ]
+  },
+  {
+   "tick": 30,
+   "rmb_click": [
+    690,
+    830
+   ]
+  }
+ ],
+ "expect": [
+  {
+   "tick": 8,
+   "uid": 0,
+   "field": "position",
+   "value": [
+    770,
+    425
+   ]
+  },
+  {
+   "tick": 8,
+   "uid": 0,
+   "field": "frontage",
+   "value": 10
+  },
+  {
+   "tick": 1000,
+   "uid": 0,
+   "field": "frontage",
+   "value": 5
+  },
+  {
+   "tick": 2250,
+   "uid": 0,
+   "field": "frontage",
+   "value": 10
+  },
+  {
+   "tick": 2250,
+   "uid": 0,
+   "field": "state",
+   "value": "IDLE"
+  }
+ ],
+ "state": [
+  8,
+  1000,
+  1900,
+  60,
+  120,
+  180,
+  240,
+  300,
+  360,
+  420,
+  480,
+  540,
+  600,
+  660,
+  720,
+  780,
+  840,
+  900,
+  960,
+  1020,
+  1080,
+  1140,
+  1200,
+  1260,
+  1320,
+  1380,
+  1440,
+  1500,
+  1560,
+  1620,
+  1680,
+  1740,
+  1800,
+  1860,
+  1920
+ ]
+}

@@ -1,0 +1,137 @@
+{
+  "_comment": "Each archer looses his own arrow (ArcherShots), so 90 archers shoot harder than 18. The two blocks stand 150 wu (7.5 m) from centre to centre, in close order so that nearly every man has a foe within his bow's 8 m, on open ground. Both hold their ground. At tick 250 the 90 have 87 to 89 men left and the 18 have 5 to 12 on runs 0 to 4 (SPARTA_DEMO_SEED_RUN; Linux, 2026-12-24). While a volley was as strong whoever loosed it, the 18 felled 12 to 14 of the 90 by then, as many as the 90 felled of them.",
+  "seed": "224117",
+  "spawn_fingerprint": "8042af0b37c6861e09718ab030616200",
+  "all_teams_control": true,
+  "map": {
+    "field": [
+      1300,
+      900
+    ],
+    "terrain": []
+  },
+  "scenario": [
+    {
+      "team": 0,
+      "type": "Archers",
+      "x": 650,
+      "y": 530,
+      "count": 90,
+      "formation": 0,
+      "frontage": 15,
+      "facing": [
+        0,
+        -1
+      ]
+    },
+    {
+      "team": 1,
+      "type": "Archers",
+      "x": 650,
+      "y": 380,
+      "count": 18,
+      "formation": 0,
+      "frontage": 9,
+      "facing": [
+        0,
+        1
+      ]
+    }
+  ],
+  "camera": [
+    {
+      "tick": 0,
+      "x": 650.0,
+      "y": 465.0,
+      "zoom": 2.0
+    }
+  ],
+  "steps": [
+    {
+      "tick": 4,
+      "click": [
+        650,
+        530
+      ]
+    },
+    {
+      "tick": 6,
+      "key": "H",
+      "ctrl": true
+    },
+    {
+      "tick": 8,
+      "click": [
+        650,
+        380
+      ]
+    },
+    {
+      "tick": 10,
+      "key": "H",
+      "ctrl": true
+    },
+    {
+      "tick": 14,
+      "click": [
+        200,
+        800
+      ]
+    }
+  ],
+  "state": [
+    10,
+    20,
+    30,
+    40,
+    50,
+    60,
+    70,
+    80,
+    90,
+    100,
+    110,
+    120,
+    130,
+    140,
+    150,
+    160,
+    170,
+    180,
+    190,
+    200,
+    210,
+    220,
+    230,
+    240,
+    250
+  ],
+  "expect": [
+    {
+      "tick": 60,
+      "uid": 0,
+      "field": "order_mode",
+      "value": "Hold"
+    },
+    {
+      "tick": 60,
+      "uid": 1,
+      "field": "order_mode",
+      "value": "Hold"
+    },
+    {
+      "tick": 250,
+      "uid": 0,
+      "field": "soldiers",
+      "value": 88,
+      "tol": 3
+    },
+    {
+      "tick": 250,
+      "uid": 1,
+      "field": "soldiers",
+      "value": 11,
+      "tol": 6
+    }
+  ]
+}

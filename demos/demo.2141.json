@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/wheel-past-friends-2141.json",
+  "caption": "30 cavalry are sent to a mark on their left, past 70 infantry who stand on the ground their wheel would sweep. The troop does not wheel. Each rider turns his horse to the left, and the troop rides past the infantry to its mark without touching them. Before, it wheeled into the infantry, the horses went through them, and the troop was held there short of its mark.",
+  "fixed_fps": 30,
+  "max_frames": 560,
+  "fps": 12,
+  "width": 720
+}

@@ -1,28 +1,157 @@
 {
-  "_comment": "Battle AI phase 1 (#584) showcase: three unit-leader decisions issued as real queue orders, with no direct target_enemy write. (1) The AI spearmen (anti_cavalry) on the left forms the anti-cavalry square on its own as player cavalry closes -- no player key press arms it, unlike the player-driven anti-cav-square.json demo. (2) The AI infantry on the right advances and attacks the player infantry it's assigned (the advance/attack fallback, now a real ATTACK order) while a second player unit is walked onto its flank; the AI leader reacts by re-facing onto the flanker. Deterministic (scenario + seed + scripted input). The map keeps the default forest but leaves off the hill: the second player Cavalry troop is staged where the hill's south-west corner stands, and the clip is about AI decisions, not terrain.",
-  "seed": "12345",
-  "map": {"terrain": [{"rect": [200, 380, 250, 200], "type": "forest", "kind": "slow", "speed": 0.6}]},
+  "_comment": "Two decisions of the enemy's unit leaders, given as real queue orders (docs/battle-ai-design.md). Left: 14 player horse (uid 0) are drawn out in one wide line (right-drag) and ride at the enemy's spearmen (uid 1), who march to meet them; once the horse are within the leader's square range, he forms the anti-cavalry square on his own. Right: the enemy's infantry (uid 4) marches on the player's infantry (uid 2) and fights it; at tick 400 a dozen player horse (uid 3) are sent at its flank, and its leader turns the block onto them. Every man starts well clear of his foes (the nearest are over 100 wu apart), so the clip shows the approach and the leaders' decisions, not a fight already under way. Open ground: the default hill and forest would slow the marches. The infantry turns onto them at about tick 620, and from about tick 680 it turns between its two foes.",
+  "seed": "20704",
+  "map": {
+    "terrain": []
+  },
   "scenario": [
-    {"team": 0, "type": "Cavalry", "x": 400, "y": 700, "count": 60},
-    {"team": 1, "type": "Spearmen", "x": 400, "y": 500, "count": 140},
-    {"team": 0, "type": "Infantry", "x": 900, "y": 620, "count": 100},
-    {"team": 0, "type": "Cavalry", "x": 1080, "y": 650, "count": 60},
-    {"team": 1, "type": "Infantry", "x": 900, "y": 500, "count": 120}
+    {
+      "team": 0,
+      "type": "Cavalry",
+      "x": 480,
+      "y": 900,
+      "count": 14,
+      "facing": [
+        0,
+        -1
+      ]
+    },
+    {
+      "team": 1,
+      "type": "Spearmen",
+      "x": 520,
+      "y": 480,
+      "count": 100,
+      "facing": [
+        0,
+        1
+      ]
+    },
+    {
+      "team": 0,
+      "type": "Infantry",
+      "x": 900,
+      "y": 800,
+      "count": 100,
+      "facing": [
+        0,
+        -1
+      ]
+    },
+    {
+      "team": 0,
+      "type": "Cavalry",
+      "x": 1250,
+      "y": 660,
+      "count": 12,
+      "facing": [
+        -1,
+        0
+      ]
+    },
+    {
+      "team": 1,
+      "type": "Infantry",
+      "x": 900,
+      "y": 480,
+      "count": 120,
+      "facing": [
+        0,
+        1
+      ]
+    }
   ],
   "camera": [
-    {"tick": 0, "x": 650.0, "y": 560.0, "zoom": 1.1}
+    {
+      "tick": 0,
+      "x": 745.0,
+      "y": 660.0,
+      "zoom": 0.85
+    }
   ],
   "steps": [
-    {"tick": 8, "click": [400, 700]},
-    {"tick": 10, "rmb_click": [400, 590]},
-    {"tick": 150, "click": [1080, 650]},
-    {"tick": 155, "rmb_click": [910, 545]}
-  ],
-  "state": [30, 150, 250, 300, 330, 360, 420, 450, 480, 510, 540, 570, 600],
-  "defect_exemptions": {
-    "follow_error": {
-      "uids": [1],
-      "reason": "follow_error, the relational successor of shape_residual, reads uid1 25.85 against 6.75 on this tree (dense 2-tick FULL dump, Windows, seed 0, measured 2026-11-13); the slot-based shape_residual this exemption was written against read 25.8. This exemption covers uid 1 only. uid 1 (team 1's 140-strong spearmen block): the AI's ATTACK order re-targets it from enemy uid 0 to uid 2 between ticks 300 and 330, and that order's re-square re-slots the block onto a freshly-rotated grid before its first reform has settled: uid 1's grid is still walking onto its second, freshly-rotated set of target slots at every sample tick from 330 through the end of the clip, so the best-fit rigid-transform residual against the (already-superseded) prior orientation stays large the whole time (measured worst 29.26 wu against the 6.75 wu threshold, at ~tick 420). It is genuinely converging (in a dense local dump, own_slot_dist_med falls from ~78.5 wu at tick 310 to ~0.38 wu by tick 720; the sampled ticks show the same descent), just too slowly for a 140-man block to settle within this clip's length once the AI's mid-march re-target restarted the reform. Measured 2026-09-08 (issue #1544). Uids 2, 3 and 4, which the earlier exemption also named, read 1.76, 27 and 10.4 on seed 0 and, on seeds 1 to 4, 1.76 to 7.21 (uid 2), 4.41 to 15.4 (uid 3) and 10.4 (uid 4), all under their thresholds (13.5, 30 and 13.5), so they are no longer exempt."
+    {
+      "tick": 20,
+      "click": [
+        480,
+        900
+      ]
+    },
+    {
+      "tick": 24,
+      "rmb_drag": {
+        "from": [
+          340,
+          700
+        ],
+        "to": [
+          620,
+          700
+        ]
+      }
+    },
+    {
+      "tick": 400,
+      "click": [
+        1250,
+        660
+      ]
+    },
+    {
+      "tick": 404,
+      "rmb_click": [
+        900,
+        600
+      ]
     }
-  }
+  ],
+  "state": [
+    8,
+    120,
+    240,
+    320,
+    400,
+    480,
+    560,
+    640,
+    720
+  ],
+  "expect": [
+    {
+      "tick": 240,
+      "uid": 1,
+      "field": "formation",
+      "value": "TIGHT"
+    },
+    {
+      "tick": 240,
+      "uid": 1,
+      "field": "engaged",
+      "value": false
+    },
+    {
+      "tick": 240,
+      "uid": 4,
+      "field": "engaged",
+      "value": false
+    },
+    {
+      "tick": 440,
+      "uid": 1,
+      "field": "formation",
+      "value": "SQUARE"
+    },
+    {
+      "tick": 600,
+      "uid": 4,
+      "field": "target_enemy_uid",
+      "value": 2
+    },
+    {
+      "tick": 640,
+      "uid": 4,
+      "field": "target_enemy_uid",
+      "value": 3
+    }
+  ]
 }

@@ -116,8 +116,8 @@ func test_a_screening_unit_is_never_drafted_to_cover_a_flank() -> void:
 	var light := _archers(3, Vector2(400, 780))
 	var flank := _unit(1, Vector2(300, 780))
 	var group: Array = [flank, _unit(2, Vector2(800, 780)), light]
-	var outflanker := _unit(4, Vector2(200, 700), 0)
-	var far_enemy := _unit(5, Vector2(800, 700), 0)   # balances the axis to straight up
+	var outflanker := _unit(4, Vector2(200, 540), 0)   # not yet up to the screen's own ground
+	var far_enemy := _unit(5, Vector2(800, 540), 0)   # balances the axis to straight up
 
 	var directives: Dictionary = Subcommander.decide_group(
 		group, group + [outflanker, far_enemy], General.PLAN_ADVANCE_LINE, true)
@@ -216,6 +216,40 @@ func test_a_routing_enemy_does_not_trigger_the_withdrawal() -> void:
 
 	assert_eq(out[light.uid]["type"], ScreenScript.DIRECTIVE_SCREEN,
 		"a fleeing enemy is not the closing heavy line the recall exists for")
+
+
+func test_the_word_to_fall_back_stands_until_the_screen_is_behind_the_line() -> void:
+	var group: Array = _heavy_line()
+	var light := _archers(3, Vector2(600, 460))
+	group.append(light)
+	var enemy := _unit(4, Vector2(600, 460 - (ScreenScript.WITHDRAW_TRIGGER_RANGE + 50.0)), 0)
+	light.requested_move_target = Vector2(600, LINE_Y + ScreenScript.RALLY_DEPTH)
+	light.move_target = light.requested_move_target
+	light.has_move_target = true
+	var out: Dictionary = {}
+	ScreenScript.directives(group, group + [enemy], AXIS, out)
+	assert_eq(out[light.uid]["type"], ScreenScript.DIRECTIVE_WITHDRAW,
+			"on its way back, it goes on though the enemy is out of the trigger range again")
+
+	light.has_move_target = false
+	out = {}
+	ScreenScript.directives(group, group + [enemy], AXIS, out)
+	assert_eq(out[light.uid]["type"], ScreenScript.DIRECTIVE_SCREEN, "control: with no such march, it screens")
+
+
+func test_a_screen_behind_the_line_is_not_sent_out_into_a_line_that_has_come_up() -> void:
+	var group: Array = _heavy_line()
+	var light := _archers(3, Vector2(600, LINE_Y + ScreenScript.RALLY_DEPTH))
+	group.append(light)
+	var enemy := _unit(4, Vector2(500, LINE_Y - ScreenScript.SCREEN_LEAD_DISTANCE), 0)
+	for wanted: Array in [[enemy.position, ScreenScript.DIRECTIVE_WITHDRAW, "its ground is taken"],
+			[Vector2(500, 300), ScreenScript.DIRECTIVE_SCREEN, "the enemy is still well off"],
+			[Vector2(-400, enemy.position.y), ScreenScript.DIRECTIVE_SCREEN, "he stands far out past the flank"],
+			[Vector2(500, LINE_Y + 400), ScreenScript.DIRECTIVE_SCREEN, "he is behind the line"]]:
+		enemy.position = wanted[0]
+		var out: Dictionary = {}
+		ScreenScript.directives(group, group + [enemy], AXIS, out)
+		assert_eq(out[light.uid]["type"], wanted[1], wanted[2])
 
 
 # --- withdrawing THROUGH the intervals ---------------------------------------------
@@ -523,6 +557,23 @@ func test_a_withdraw_directive_recalls_a_screener_that_is_already_fighting() -> 
 	assert_almost_eq(float(cmd["y"]), 860.0, 0.01)
 	assert_false(cmd.has("mode"),
 		"withdrawing in the default stance, so the march is not held up by kiting")
+
+
+## Turned to go back, it has the foe it breaks off from at its back: no attack from behind to turn on.
+func test_a_recalled_screen_does_not_turn_on_the_foe_it_falls_back_from() -> void:
+	var u := _archers(1, Vector2(600, 460))
+	u.facing = Vector2.DOWN   # toward its own line
+	var enemy := _unit(2, Vector2(600, 420), 0)
+	var directive: Dictionary = {"type": ScreenScript.DIRECTIVE_WITHDRAW, "x": 600.0, "y": 860.0}
+	assert_eq(int(UnitLeaderScript.decide(u, [u, enemy])["target"]), enemy.uid,
+			"control: with no word to fall back, it turns on him")
+	var cmd: Dictionary = UnitLeaderScript.decide(u, [u, enemy], directive)
+	assert_eq(int(cmd["target"]), -1, "recalled, it marches")
+	assert_almost_eq(float(cmd["y"]), 860.0, 0.01, "back")
+
+	var across := _unit(3, Vector2(640, 465), 0)   # on its flank, on the ground it falls back over
+	assert_eq(int(UnitLeaderScript.decide(u, [u, enemy, across], directive)["target"]), across.uid,
+			"a foe across its way back it does turn on")
 
 
 # --- how the screen composes with the subcommander's other behaviours --------------

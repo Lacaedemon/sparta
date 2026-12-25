@@ -1,0 +1,25 @@
+{
+  "_comment": "A troop of 22 horse on 6 files, alone, marching by its flank, is told to go back the way it came. It is selected at tick 10 and sent to (1130, 380), square to its left as it faces south, at tick 20, so each man turns to that side and the troop rides off by the flank. At tick 330, well on its way, it is told to go to (530, 380), straight behind the way it is riding. Each man turns about where he stands, the troop rides back by its other flank and, at its mark, turns to its old front.",
+  "seed": "21447",
+  "drill": true,
+  "scenario": [
+    {"team": 0, "type": "Cavalry", "x": 670, "y": 380, "count": 22, "frontage": 6, "facing": [0, 1]}
+  ],
+  "camera": [
+    {"tick": 0, "x": 700, "y": 380, "zoom": 1.0}
+  ],
+  "steps": [
+    {"tick": 10, "click": [670, 380]},
+    {"tick": 20, "rmb_click": [1130, 380]},
+    {"tick": 330, "rmb_click": [530, 380]}
+  ],
+  "expect": [
+    {"tick": 8, "uid": 0, "field": "position", "value": [670, 380], "tol": 0.1},
+    {"tick": 300, "uid": 0, "field": "facing", "value": [1, 0], "tol": 0.02},
+    {"tick": 500, "uid": 0, "field": "facing", "value": [-1, 0], "tol": 0.02},
+    {"tick": 1120, "uid": 0, "field": "position", "value": [530, 380], "tol": 6},
+    {"tick": 1120, "uid": 0, "field": "facing", "value": [0, 1], "tol": 0.02}
+  ],
+  "frames": [300, 345, 420, 700, 1000],
+  "state": [8, 60, 120, 200, 300, 329, 335, 345, 360, 380, 400, 440, 500, 600, 700, 800, 900, 1000, 1100, 1200]
+}

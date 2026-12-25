@@ -1,0 +1,19 @@
+{
+  "_comment": "Units ordered off together, each on ground of its own (GroupMarksApart). Three blocks stand in line facing down the field: 100 spearmen, 80 infantry and 60 archers. All three are selected and sent to the right along their own line, so each turns to the right and stands longer that way than it did in line. The one behind halts short of the ground the one ahead of it will hold, and all three marches end. No enemy is on the field.",
+  "seed": "2141073",
+  "drill": true,
+  "camera": [
+    {"tick": 0, "x": 860.0, "y": 420.0, "zoom": 0.8}
+  ],
+  "scenario": [
+    {"team": 0, "type": "Spearmen", "x": 260, "y": 420, "count": 100},
+    {"team": 0, "type": "Infantry", "x": 520, "y": 420, "count": 80},
+    {"team": 0, "type": "Archers",  "x": 800, "y": 420, "count": 60}
+  ],
+  "steps": [
+    {"tick": 12, "box": {"from": [60, 260], "to": [1040, 580]}},
+    {"tick": 44, "rmb_click": [1120, 420]},
+    {"tick": 70, "click": [860, 780]}
+  ],
+  "state": [0, 60, 200, 400, 600, 800, 1000, 1200, 1400]
+}

@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/archers-stand-off-2242.json",
+  "caption": "84 archers (blue) are sent at 96 heavy infantry (red) who hold their ground. They halt some 6 m short, stand there and shoot, and none of them is touched. Before this change they walked into the infantry without loosing a single volley, because the reach was measured between the two blocks' centres.",
+  "fixed_fps": 30,
+  "max_frames": 360,
+  "fps": 15,
+  "width": 720
+}
