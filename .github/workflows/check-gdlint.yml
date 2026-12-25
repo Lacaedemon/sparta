@@ -10,6 +10,10 @@ on:
   pull_request:
   workflow_dispatch:
 
+# Every job reads the checked-out code and nothing more unless it says so itself.
+permissions:
+  contents: read
+
 jobs:
   check:
     name: GDScript lint

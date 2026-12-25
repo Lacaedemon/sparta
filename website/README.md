@@ -61,6 +61,8 @@ GODOT_BIN="/Applications/Godot.app/Contents/MacOS/Godot" \
 quarto preview      # now the clips show locally
 ```
 
+Set `SPARTA_RECORD_CLIPS` to a comma-separated list of clip names to record only those.
+
 If the clips are absent (e.g. a plain local render), the `<video>` elements simply
 show their poster / fallback text -- the site still builds fine.
 
@@ -72,8 +74,12 @@ per-PR state-transcript diff, so a new clip joins both automatically).
 ## Deployment
 
 Pushing to `main` (touching `website/**` or game code) triggers `publish-site.yml`.
-Its `demos` job records the clips and uploads them as an artifact; its `publish`
-job calls the shared reusable workflow
+Its `demos` jobs record the clips in parallel, each taking a share of the catalog.
+Its `demo-media` job gathers them into one artifact.
+A clip that could not be recorded keeps the copy the live site has.
+The run then fails and an issue is filed, but the site still deploys.
+If the clips cannot be gathered at all, nothing is deployed and the live site stays as it is.
+The `publish` job calls the shared reusable workflow
 [`Morrison-Lab/gha/.github/workflows/quarto-publish.yml@v2`](https://github.com/Morrison-Lab/gha),
 which pulls that artifact into `website/media`, renders the Quarto project, and
 deploys to the `gh-pages` branch. The render/deploy logic lives in `gha` (reused

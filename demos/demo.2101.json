@@ -1,0 +1,8 @@
+{
+  "replay": "demos/ordered-run-replays-2101.json",
+  "caption": "A saved battle played back. The spearmen on the left were ordered to run at the enemy. Before this change the replay lost the pace: they walked, and had not reached the enemy when the clip ends. Now they run and meet him, as they did in the battle.",
+  "fixed_fps": 30,
+  "max_frames": 240,
+  "fps": 15,
+  "width": 720
+}

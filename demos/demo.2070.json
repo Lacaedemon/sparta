@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/battle-ai-unit-leaders.json",
+  "caption": "Two decisions of the enemy's unit leaders, now with every man clear of his foes at the start. Left: player cavalry ride in a wide line at the enemy's spearmen, who form the anti-cavalry square on their own as the horses close. Right: the enemy's infantry marches up and fights the player's infantry, then turns onto a second cavalry troop that closes on its flank. Before, the two sides started 6 to 10 wu apart and fought from the first tick.",
+  "fixed_fps": 60,
+  "max_frames": 720,
+  "fps": 15,
+  "width": 720
+}

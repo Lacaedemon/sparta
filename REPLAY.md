@@ -36,8 +36,14 @@ The simulation is deterministic by construction:
   **presentation track** that's purely cosmetic -- it reproduces how the battle was
   framed without ever feeding the sim. The player's mouse (cursor, selection,
   drag-box, armed stance) rides along in a second such track, for the demo overlay.
-- Orders are queued and applied on the **next** physics tick, so live play and
-  playback take the exact same code path (`Battle._apply_order_cmd`).
+
+- Each order reaches the units at the same point in both.
+  A click or a key comes between two physics ticks,
+  before the men take the next tick's step, and the order takes effect at once.
+  It is recorded as given there (`between_steps`),
+  and playback gives it back there (`Battle._give_orders_between_steps`).
+  An order that waits for the tick itself, such as an added waypoint, waits in both.
+  Live play and playback take the same code path (`Battle._apply_order_cmd`).
 
 > Note: results are reproducible on the **same build and platform**. Bit-exact
 > cross-platform floating-point replay is out of scope.
@@ -111,6 +117,13 @@ on it):
 - a `uid` on the **enemy** team -- **attack** that unit (`x,y` ignored).
 - a `uid` on the **same** team -- **relief**, **merge**, or **support**, depending on
   whether the target is one of the ordered `units` and on the order `mode`.
+
+An order may also carry these, each left out when it has nothing to say:
+
+- `gait` -- the pace ordered (`Battle.Gait`); without it the unit picks its own.
+- `knockback_indefinite` -- a knockback order drives its man back without limit.
+- `between_steps` -- the order came before the men took that tick's step.
+  Without it, as in every older replay, the order is given at the tick itself.
 
 The seed is stored as a **string** on purpose: JSON
 numbers are float64 and would silently lose precision on a full 64-bit seed,
