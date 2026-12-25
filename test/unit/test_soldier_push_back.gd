@@ -467,6 +467,7 @@ func test_a_lone_foe_pair_on_a_slant_meets_once_however_many_passes() -> void:
 	var c: SoldierPushBack.Crowd = one[0]
 	assert_ne(c.vel[1], _slant * RUN, "setup: they met, and the runner is slowed")
 	assert_lt(one[1][0], _SLANT_LEFT, "setup: the standing man's legs pushed back")
+	assert_gt(c.vel[1].dot(_slant), c.vel[0].dot(_slant), "setup: the runner still reads a hair faster")
 	assert_eq(four[0].vel[0], c.vel[0], "the standing man's speed is one meeting's")
 	assert_eq(four[0].vel[1], c.vel[1], "and so is the runner's")
 	assert_eq(four[1][0], one[1][0], "and the standing man's strength is spent once")
@@ -487,6 +488,38 @@ func _slant_pair_after(passes: int) -> Array:
 	var left := PackedFloat32Array([_SLANT_LEFT, 0.0])
 	PushBackSpeeds._contact_speeds(c, PackedInt32Array([0, 1]), PackedFloat32Array(), left, DELTA)
 	return [c, left]
+
+
+## Three men in a line along x, all of one mass, with no legs left to push back: j in the middle,
+## a foe i ahead of him and a foe k behind. j at 4 wu/s runs onto i standing: both go on at 2. Then
+## k at 10 runs onto j, later in the pass: both go on at 6, so j now comes on at i again. A second
+## pass brings i and j together at 4, as a fresh meeting of the two would, and then k, at 6, onto j
+## at 4: both at 5.
+func test_a_blow_from_a_third_man_brings_a_met_pair_to_meet_again() -> void:
+	var one: SoldierPushBack.Crowd = _chain_after(1)
+	assert_eq(one.vel[0].x, 2.0, "setup: the one pass leaves i as his meeting with j left him")
+	assert_eq(one.vel[1].x, 6.0, "setup: k's blow then changed j")
+	var two: SoldierPushBack.Crowd = _chain_after(2)
+	var fresh: float = (one.vel[0].x + one.vel[1].x) / 2.0
+	assert_eq(two.vel[0].x, fresh, "i and j meet again, as a fresh meeting")
+	assert_eq(two.vel[1].x, 5.0, "and k then comes onto j once more")
+	assert_eq(two.vel[2].x, 5.0, "to the one speed they share")
+
+
+## The chain of the test above, through _contact_speeds at `passes`.
+func _chain_after(passes: int) -> SoldierPushBack.Crowd:
+	SoldierPushBack.iterations = passes
+	var c := SoldierPushBack.Crowd.new()
+	for _g in range(3):
+		c.add_group(TOUCH, [])
+	var ahead := Vector2(TOUCH, 0)
+	var back := Vector2(-TOUCH, 0)
+	c.add(ahead, ahead, Vector2.ZERO, MASS, R, 0.0, 0, 0, false, false)
+	c.add(Vector2.ZERO, Vector2.ZERO, Vector2(4, 0), MASS, R, 0.0, 1, 1, false, false)
+	c.add(back, back, Vector2(10, 0), MASS, R, 0.0, 0, 2, false, false)
+	var left := PackedFloat32Array([0.0, 0.0, 0.0])
+	PushBackSpeeds._contact_speeds(c, PackedInt32Array([0, 1, 2, 1]), PackedFloat32Array(), left, DELTA)
+	return c
 
 
 ## A horseman at 35 wu/s and the foe he strikes toward the edge of the foe's ground.
