@@ -88,6 +88,9 @@ jobs:
           # merge base (recomputed live, not the PR-creation-time base SHA) to find a
           # per-PR demo manifest (demos/demo.<slug>.json) added or modified in this PR.
           fetch-depth: 0
+          # The later fetch reads a public repository, and the publish step brings
+          # its own token, so no step needs one left in the checkout.
+          persist-credentials: false
 
       - name: Resolve demo source
         id: demo
