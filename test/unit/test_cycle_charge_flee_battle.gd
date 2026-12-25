@@ -10,7 +10,7 @@ extends GutTest
 ## Stages the catalog clip's matchup (demos/inputs/cycle-charge-flee.json, drawn in
 ## closer): a lone cycle-charge cavalry against a brittle infantry line. Opening
 ## melee is per-soldier, so the first blow no longer deletes 70 men; the loop is
-## proven by a SECOND strike() cadence -- peel out at a trot, brake and turn at the
+## proven by a SECOND strike() cadence -- peel out at a canter, brake and turn at the
 ## standoff, canter back in, and strike again. Cycle charge peels after strike()
 ## runs, not after a wound: a single opposed-roll cadence can miss even when the
 ## fronts are in reach, so this test treats the peel flag as the landed-cadence
@@ -21,7 +21,7 @@ extends GutTest
 ## Ticks for the opening charge to land from ~200 wu out: the sprint window opens
 ## immediately, so contact is one accel ramp away (~2.5 s) -- budgeted with wide headroom.
 const FIRST_STRIKE_BUDGET: int = 600
-## Ticks from the first strike to the second: peel ~280 wu at a trot (~4 s), brake and
+## Ticks from the first strike to the second: peel ~280 wu at a canter (~2.5 s), brake and
 ## turn (~2 s), then re-close the standoff plus the router's lead at the canter-vs-flee
 ## closure rate (~11 s), and sprint the last stretch -- roughly 700 ticks in practice,
 ## budgeted at about double for headroom.

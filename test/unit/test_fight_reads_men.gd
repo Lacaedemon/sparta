@@ -634,6 +634,32 @@ func _assert_forgotten(ours: Unit, how: String) -> void:
 	assert_eq(ours._cycle_back, Vector2.ZERO, how + " forgets its way back")
 
 
+## The pace `ours` comes up to in the first half second of a pull-back.
+func _pull_back_pace(canter: float) -> float:
+	var ours := _pulling_back()
+	ours.canter_speed = canter
+	ours.accel = 600.0   # at pace well before he has to brake
+	ours.decel = 600.0
+	ours.target_enemy.position = AT + Vector2(0, 60)
+	ours.target_enemy._sim_soldier_pos[0] = AT + Vector2(0, 40)
+	var top: float = 0.0
+	for i in range(30):
+		ours._physics_process(1.0 / 60.0)
+		assert_true(ours._cycle_recharging, "precondition: still pulling back, tick %d" % i)
+		top = maxf(top, ours._current_speed)
+	return top
+
+
+func test_riders_pull_back_from_a_charge_at_their_canter() -> void:
+	# A trot is no faster than men on foot run, so the foot they had charged kept up with them.
+	assert_almost_eq(_pull_back_pace(100.0), 100.0, 0.5)
+
+
+func test_a_type_with_no_canter_pulls_back_at_its_trot() -> void:
+	var trot: float = _pulling_back().jog_speed
+	assert_almost_eq(_pull_back_pace(0.0), trot, 0.5)
+
+
 func test_cancelling_the_order_forgets_the_cycle_charge_pull_back() -> void:
 	var ours := _pulling_back()
 	ours.cancel_order_at(0)
