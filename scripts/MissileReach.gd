@@ -10,17 +10,31 @@ extends RefCounted
 const STRAY: float = 2.0
 
 
-## Whether `u` halts and looses at `enemy` from where it stands. A block that may not close on the
-## foe looses as soon as one man reaches. One that may comes on until missile_bearing_share of its
+## Whether `u` halts and looses at `enemy` from where it stands. A block that is not closing on the
+## foe looses as soon as one man reaches. One that is comes on until missile_bearing_share of its
 ## men reach, or its nearest man stands missile_closing_fraction of the reach from a foe: the men
 ## behind him would still like to come up, but he is near enough.
 static func opens_fire(u: Unit, enemy: Unit) -> bool:
-	if u.order_mode == Unit.ORDER_HOLD or u.order_mode == Unit.ORDER_BRACE:
+	if not _closes_on(u, enemy):
 		return within(u, enemy, u.missile_range)
 	if within(u, enemy, u.missile_range * u.missile_closing_fraction):
 		return true
 	var share: int = maxi(1, ceili(float(u.soldiers) * u.missile_bearing_share))
 	return bearing(u, enemy, u.missile_range, share) >= share
+
+
+## Whether `u` is on its way to `enemy`: sent at a foe or supporting a friend against him, chasing
+## as its stance has it, or advancing on a foe it detects (Unit.auto_advance_on_detect). A block told
+## to hold or brace never is, nor one standing with no such word, though a man of its already reaches.
+static func _closes_on(u: Unit, enemy: Unit) -> bool:
+	if u.order_mode == Unit.ORDER_HOLD or u.order_mode == Unit.ORDER_BRACE:
+		return false
+	var given: Order = u.current_order
+	if u.order_mode == Unit.ORDER_CHASE or given != null \
+			and given.type in [Order.Type.ATTACK, Order.Type.SUPPORT]:
+		return true
+	return u.auto_advance_on_detect \
+			and u.position.distance_squared_to(enemy.position) < u.detection_range * u.detection_range
 
 
 ## Whether a living man of `u` stands within `reach` of a living man of `other`. Where a side has
