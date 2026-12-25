@@ -867,74 +867,99 @@ static func _unit_verdicts(uid: int, s: Dictionary) -> Array:
 	# it falls to zero as the men arrive. Forgiving convergence here would forgive the
 	# very defect this metric exists to catch, since a bad route still converges on a
 	# correct end state; that is why the settled-state metrics cannot see this at all.
-	var min_travel: float = spacing * CROSS_MIN_TRAVEL_FRAC
-	var worst_cross := 0.0
-	var worst_file_cross := 0.0
-	var file_cross_run := 0
-	var worst_file_run := 0
-	var cross_run := 0
-	var worst_cross_run := 0
-	for i in range(1, n):
-		if s["counts"][i] != s["counts"][i - 1] or not (bool(mask[i]) and bool(mask[i - 1])):
-			cross_run = 0   # renumbered by a casualty, or an exempt sample
-			file_cross_run = 0
-			continue
-		# A rider riding a runner down at either end rides his own way (SoldierPursuitStep.step),
-		# not a route his slot sends him on, so his route is not judged. Nor is the rigid fit the
-		# routes are read against taken off him or off a rider riding back, who has yet to rejoin
-		# the block: in the 2018 demo, 300 to 520, a 40.8 degree fit off 23 chasers crossed two
-		# riders standing in their places. A rider riding back is stepped to his slot, so his route
-		# is judged against the fit of the men standing in theirs. With none standing in his place
-		# (every man kept is riding back), the fit is read off them all, as before any rode.
-		var kept: Array = _men_not_flagged(s, "chasing_men", i, range(int(s["counts"][i])))
-		var settled: Array = _men_not_flagged(s, "riding_back_men", i, kept)
+	# Read between every two samples, and again over windows a man at a walk can clear the travel
+	# floor in (DemoRouteWindows): on closely spaced samples the first reading looks at nobody.
+	# Men on walks of several seconds do not all meet in the same one, so over the windows crossings
+	# a few at a time fail as well, once as many add up as a second bad window would hold.
+	var path := {"worst": 0.0, "run": 0}
+	var file := {"worst": 0.0, "run": 0}
+	for stretch: Array in DemoRouteWindows.stretches(s["counts"], mask):
+		_read_crossings(uid, s, stretch, judged_relations, path, file)
+		var ends: Array = DemoRouteWindows.ends(stretch, s["ticks"])
+		var met: Dictionary = _read_crossings(uid, s, ends, judged_relations, path, file)
+		for reading: Array in [[path, met["path"], {0: s["counts"][stretch[0]]}],
+				[file, met["file"], met["file_sizes"]]]:
+			var spread: float = DemoRouteWindows.spread(reading[1], ends, s["ticks"], reading[2])
+			if spread > CROSS_MAX_FRAC:
+				reading[0]["run"] = maxi(reading[0]["run"], MIN_SUSTAIN)
+				reading[0]["worst"] = maxf(reading[0]["worst"], spread)
+	out.append({"uid": uid, "metric": "path_crossing", "pass": int(path["run"]) < MIN_SUSTAIN,
+			"worst": path["worst"], "threshold": CROSS_MAX_FRAC})
+	if judged_relations:
+		out.append({"uid": uid, "metric": "file_crossing", "pass": int(file["run"]) < MIN_SUSTAIN,
+				"worst": file["worst"], "threshold": CROSS_MAX_FRAC})
+	return out
+
+
+## The men's routes from each of `samples` (indices, one stretch of the same men) to the next: raises
+## `path` and `file` (the worst share crossing, and the longest run of intervals over CROSS_MAX_FRAC)
+## to what is read there, over the whole block and within any one file. Returns the men who crossed
+## in each interval as man -> 0 (the block) under "path" and man -> his file under "file", and each
+## file's size under "file_sizes".
+static func _read_crossings(uid: int, s: Dictionary, samples: Array, by_file: bool,
+		path: Dictionary, file: Dictionary) -> Dictionary:
+	var min_travel: float = float(s["motion_ref"]["formation_spacing"]) * CROSS_MIN_TRAVEL_FRAC
+	var path_run := 0
+	var file_run := 0
+	var met := {"path": [], "file": [], "file_sizes": {}}
+	for at in range(1, samples.size()):
+		var h: int = samples[at - 1]
+		var i: int = samples[at]
+		# A rider riding a runner down at any sample of the interval rides his own way
+		# (SoldierPursuitStep.step), not a route his slot sends him on, so his route is not judged.
+		# Nor is the rigid fit the routes are read against taken off him or off a rider riding back,
+		# who has yet to rejoin the block: in the 2018 demo, 300 to 520, a 40.8 degree fit off 23
+		# chasers crossed two riders standing in their places. A rider riding back is stepped to his
+		# slot, so his route is judged against the fit of the men standing in theirs. With none
+		# standing in his place (every man kept is riding back), the fit is read off them all, as
+		# before any rode.
+		var kept: Array = _men_not_flagged(s, "chasing_men", h, i, range(int(s["counts"][i])))
+		var settled: Array = _men_not_flagged(s, "riding_back_men", h, i, kept)
 		var fit_men: Array = []
 		for k in range(kept.size()):
 			if settled.has(kept[k]):
 				fit_men.append(k)
-		var prev: Array = kept.map(func(k: int) -> Array: return s["pos"][i - 1][k])
+		var prev: Array = kept.map(func(k: int) -> Array: return s["pos"][h][k])
 		var cur: Array = kept.map(func(k: int) -> Array: return s["pos"][i][k])
-		var crossed: int = crossing_indices(prev, cur, min_travel, [], fit_men).size()
-		var frac: float = float(crossed) / maxf(1.0, float(kept.size()))
-		worst_cross = maxf(worst_cross, frac)
-		cross_run = cross_run + 1 if frac > CROSS_MAX_FRAC else 0
-		worst_cross_run = maxi(worst_cross_run, cross_run)
+		var crossed: Array = crossing_indices(prev, cur, min_travel, [], fit_men)
+		var frac: float = float(crossed.size()) / maxf(1.0, float(kept.size()))
+		var in_block: Dictionary = {}
+		for k in crossed:
+			in_block[kept[k]] = 0
+		met["path"].append(in_block)
+		path["worst"] = maxf(path["worst"], frac)
+		path_run = path_run + 1 if frac > CROSS_MAX_FRAC else 0
+		path["run"] = maxi(path["run"], path_run)
+		met["file"].append({})
+		if not by_file:
+			continue
 		var all_files: Array = s["files"][i]
-		if judged_relations and (all_files.is_empty() or all_files.size() == s["pos"][i].size()):
-			var files: Array = kept.map(func(k: int) -> int: return int(all_files[k])) \
-					if not all_files.is_empty() else []
-			var file_frac: float = _worst_file_share(
-					crossing_indices(prev, cur, min_travel, files, fit_men), files)
-			worst_file_cross = maxf(worst_file_cross, file_frac)
-			file_cross_run = file_cross_run + 1 if file_frac > CROSS_MAX_FRAC else 0
-			worst_file_run = maxi(worst_file_run, file_cross_run)
-		elif judged_relations:
+		if not all_files.is_empty() and all_files.size() != s["pos"][i].size():
 			# One file per man or none: a list of another length would read each man in another's.
 			push_error("uid %d tick %d: %d files for %d men; file_crossing skips the interval"
 					% [uid, int(s["ticks"][i]), all_files.size(), s["pos"][i].size()])
-			file_cross_run = 0
-	out.append({"uid": uid, "metric": "path_crossing", "pass": worst_cross_run < MIN_SUSTAIN,
-			"worst": worst_cross, "threshold": CROSS_MAX_FRAC})
-	if judged_relations:
-		out.append({"uid": uid, "metric": "file_crossing", "pass": worst_file_run < MIN_SUSTAIN,
-				"worst": worst_file_cross, "threshold": CROSS_MAX_FRAC})
-	return out
+			file_run = 0
+			continue
+		var files: Array = kept.map(func(k: int) -> int: return int(all_files[k])) \
+				if not all_files.is_empty() else []
+		var in_file: Array = crossing_indices(prev, cur, min_travel, files, fit_men)
+		var file_frac: float = _worst_file_share(in_file, files)
+		for k in in_file:
+			met["file"][-1][kept[k]] = files[k]
+			met["file_sizes"][files[k]] = files.count(files[k])
+		file["worst"] = maxf(file["worst"], file_frac)
+		file_run = file_run + 1 if file_frac > CROSS_MAX_FRAC else 0
+		file["run"] = maxi(file["run"], file_run)
+	return met
 
 
-## Those of the men `men` (indices) of series `s` whom the per-man flag series `key` marks at
-## neither sample `i - 1` nor `i`, in order. Every one of them when a sample carries no flags (a
+## Those of the men `men` (indices) of series `s` whom the per-man flag series `key` marks at none
+## of the samples `from` to `to`, in order. Every one of them when a sample carries no flags (a
 ## dump taken before the field existed).
-static func _men_not_flagged(s: Dictionary, key: String, i: int, men: Array) -> Array:
-	var flags: Array = s.get(key, [])
-	var before: Array = flags[i - 1] if flags.size() > i else []
-	var after: Array = flags[i] if flags.size() > i else []
-	var kept: Array = []
-	for k in men:
-		var away: bool = (k < before.size() and int(before[k]) == 1) \
-				or (k < after.size() and int(after[k]) == 1)
-		if not away:
-			kept.append(k)
-	return kept
+static func _men_not_flagged(s: Dictionary, key: String, from: int, to: int, men: Array) -> Array:
+	var flags: Array = s.get(key, []).slice(from, to + 1)
+	return men.filter(func(k: int) -> bool:
+		return not flags.any(func(f: Array) -> bool: return k < f.size() and int(f[k]) == 1))
 
 
 ## The largest share of any one file's men among `crossed` (indices of men), `files` giving each
