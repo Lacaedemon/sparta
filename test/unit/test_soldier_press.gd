@@ -120,6 +120,7 @@ func test_a_cut_router_who_cuts_down_the_foe_in_his_way_is_saved_as_fighting() -
 	foe._sim_is_cornered = PackedByteArray([1])
 	for _blow in range(60):   # his own ticks, each with a blow due, until one lands
 		foe._attack_cd = 0.0
+		foe._sim_attack_cd.fill(0.0)
 		foe._physics_process(1.0 / 60.0)   # he strikes, and his fighting men are saved
 		if ours._sim_soldier_pos.is_empty():
 			break
