@@ -465,6 +465,7 @@ binary match.
   straight: `<binary> --headless --fixed-fps 60 -s addons/gut/gut_cmdln.gd -gdir=res://test
   -ginclude_subdirs -gexit`.
   Without `--fixed-fps 60` every battle test waits out its ticks in real time.
+
 - **The `test_settings.gd` doubler quirk** is the same GUT-on-4.7 issue
   described just below -- if a lone `test_settings.gd` doubler parse error
   appears it's that known quirk, not a regression. Since the #420 upgrade the
