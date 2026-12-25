@@ -361,4 +361,5 @@ res://test/unit/test_wedge_charge.gd	3
 res://test/unit/test_wheel.gd	4
 res://test/unit/test_wheel_battle.gd	165
 res://test/unit/test_wheel_turn_maneuver.gd	6
+res://test/unit/test_word_to_general.gd	82
 res://test/unit/test_world_scale.gd	2
