@@ -25,6 +25,7 @@ res://test/unit/test_battle_spawn_clearance.gd	4
 res://test/unit/test_battle_spawn_formation.gd	1
 res://test/unit/test_battle_spawn_no_overlap.gd	2
 res://test/unit/test_battle_teardown_leak.gd	19
+res://test/unit/test_behind_the_fight.gd	20
 res://test/unit/test_benchmark_runner.gd	0
 res://test/unit/test_benchmark_stats.gd	0
 res://test/unit/test_body_catches_up_on_march_start.gd	1

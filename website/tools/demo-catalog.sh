@@ -12,7 +12,7 @@
 DEMOS=(
   "showcase|demos/showcase.json|30|650|800|replay"
   "clash|demos/clash.json|30|240|640|replay"
-  "charge|demos/charge_demo.json|30|750|640|replay"
+  "charge|demos/inputs/cavalry-charge-open-ground.json|30|360|640|input"
   "support|demos/support_demo.json|30|600|640|replay"
   "group_attack|demos/inputs/group-attack-distributed.json|30|400|640|input"
   "pace_modes|demos/inputs/pace-modes.json|30|720|640|input"
@@ -35,7 +35,7 @@ DEMOS=(
   "quarter_turn_residue|demos/inputs/quarter-turn-onto-residue-1731.json|30|360|640|input"
   "about_face_residue|demos/inputs/about-face-onto-residue-1741.json|30|630|640|input"
   "order_outcome_report|demos/inputs/order-outcome-report-1711.json|30|180|640|input"
-  "cycle_charge|demos/inputs/cycle-charge.json|30|650|640|input"
+  "cycle_charge|demos/inputs/cycle-charge-open-ground.json|30|700|640|input"
   "cycle_charge_flee|demos/inputs/cycle-charge-flee.json|30|520|640|input"
   "router_outruns_pursuer|demos/inputs/close-tier-router-outruns-pursuer.json|30|176|640|input"
   "router_runs_from_foes|demos/inputs/router-runs-from-foes-1949.json|30|150|640|input"
