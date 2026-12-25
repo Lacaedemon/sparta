@@ -16,8 +16,18 @@ mkdir -p addons && cp -r /tmp/gut/addons/gut addons/gut
 Headless (what CI runs -- see `.github/workflows/godot-ci.yml`):
 
 ```sh
-godot --headless -s addons/gut/gut_cmdln.gd -gdir=res://test -ginclude_subdirs -gexit
+godot --headless --fixed-fps 60 -s addons/gut/gut_cmdln.gd -gdir=res://test -ginclude_subdirs -gexit
 ```
+
+`--fixed-fps 60` runs one physics tick per frame, as fast as the machine can step.
+Without it Godot paces physics to the wall clock,
+so a test that plays a battle takes as long as the battle does.
+To run one file, replace `-gdir=res://test -ginclude_subdirs`
+with `-gdir= -gtest=res://test/unit/<file>.gd`.
+
+CI runs the suite in parallel parts:
+[`tools/ci/coverage-shards.sh`](../tools/ci/coverage-shards.sh) assigns each test script to one part,
+and each part runs `tools/check.sh test` with `SPARTA_CHECK_TEST_LIST`.
 
 Or, in the editor, enable the GUT plugin (**Project → Project Settings →
 Plugins**) and use the GUT bottom panel.
@@ -65,7 +75,7 @@ or via `tools/check.sh coverage`:
 
 ```sh
 COVERAGE_LCOV_FILE=res://coverage/lcov.info \
-  godot --headless -s addons/gut/gut_cmdln.gd \
+  godot --headless --fixed-fps 60 -s addons/gut/gut_cmdln.gd \
     -gdir=res://test -ginclude_subdirs -gexit \
     -gpre_run_script=res://test/pre_run_hook.gd \
     -gpost_run_script=res://test/post_run_hook.gd

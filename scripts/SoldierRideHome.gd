@@ -11,7 +11,7 @@ extends RefCounted
 ## Whether rider `i` of `unit` is on his way home now: back from a chase, not off after a runner
 ## again, and done pulling up.
 static func riding_home(unit: Unit, i: int) -> bool:
-	return SoldierPursuitStep.riding_back(unit, i) and not SoldierPursuitStep.chasing(unit, i) \
+	return unit.is_cavalry and SoldierPursuitStep.riding_back(unit, i) and not SoldierPursuitStep.chasing(unit, i) \
 			and not unit.pulling_up(i)
 
 

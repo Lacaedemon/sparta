@@ -48,6 +48,7 @@ DEMOS=(
   "morale_recovery|demos/inputs/morale-recovery.json|30|270|640|input"
   "row_major_rally_reform|demos/inputs/row-major-rally-reform.json|30|300|640|input"
   "square_rally_reform|demos/inputs/square-rally-reform.json|30|300|640|input"
+  "rally_on_the_leader|demos/inputs/rally-on-the-leader-2120.json|30|550|720|input"
   "testudo_under_fire|demos/inputs/testudo-under-fire.json|30|300|640|input"
   "shielded_stances|demos/inputs/shielded-stance-visuals.json|30|180|640|input"
   "decel_arrival|demos/inputs/decel-arrival.json|30|300|640|input"
@@ -165,6 +166,7 @@ DEMOS=(
   "files_fall_back|demos/inputs/files-fall-back-2137.json|30|870|720|input"
   "skirmishers_recalled|demos/inputs/skirmishers-recalled-2191.json|30|600|720|input"
   "ridden_at_while_forming|demos/inputs/ridden-at-while-forming-2147.json|30|910|720|input"
+  "rider_carries_the_order|demos/inputs/rider-carries-the-order.json|30|300|720|input"
 )
 
 # The SPARTA_DUMP_CLIPS narrowing helpers (demo_catalog_selected,

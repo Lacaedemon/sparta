@@ -179,6 +179,7 @@ res://test/unit/test_order.gd	0
 res://test/unit/test_order_footprint.gd	0
 res://test/unit/test_order_guards.gd	0
 res://test/unit/test_order_guards_battle.gd	499
+res://test/unit/test_order_messengers.gd	200
 res://test/unit/test_order_outcome_report.gd	4
 res://test/unit/test_order_reissue_keeps_fold.gd	3
 res://test/unit/test_order_snapshot.gd	0
