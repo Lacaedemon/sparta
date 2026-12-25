@@ -1,7 +1,8 @@
 # tools/lib/demo-catalog-selection.sh -- shared helper: narrow a catalog walk to the
 # clips SPARTA_DUMP_CLIPS names, and refuse a narrowing that would select nothing.
 #
-# Sourced by website/tools/dump-demo-states.sh and tools/ci/website-demo-defect-sweep.sh
+# Sourced by website/tools/record-demos.sh (whose variable is SPARTA_RECORD_CLIPS),
+# website/tools/dump-demo-states.sh and tools/ci/website-demo-defect-sweep.sh
 # from the tree the SCRIPT lives in, never from the tree whose catalog is being walked:
 # the demo diff dumps the merge-base tree with the PR's dump script, and that tree's
 # demo-catalog.sh may predate these helpers. Keeping them here (rather than inside the
@@ -29,15 +30,16 @@ demo_catalog_selected() {
   return 1
 }
 
-# demo_catalog_check_selection <selection>
+# demo_catalog_check_selection <selection> [variable-name]
 #
+# [variable-name] is the setting the errors name (default: SPARTA_DUMP_CLIPS).
 # Fails (exit 1, saying why on stderr) when <selection> names a clip the catalog does
 # not have, or is non-empty yet names nothing at all ("," or whitespace). Either would
 # otherwise select nothing, and a dump or sweep of nothing exits 0 with an empty tree --
 # the one outcome a diagnostic dispatch cannot tell from "the clip was dumped and is
 # clean". Call it once, before the row loop.
 demo_catalog_check_selection() {
-  local selection="$1" name spec catalog_name unknown="" named=0
+  local selection="$1" setting="${2:-SPARTA_DUMP_CLIPS}" name spec catalog_name unknown="" named=0
   local -a names
   [ -n "$selection" ] || return 0
   IFS=',' read -r -a names <<<"$selection"
@@ -54,10 +56,10 @@ demo_catalog_check_selection() {
     unknown="$unknown $name"
   done
   if [ "$named" -eq 0 ]; then
-    echo "error: SPARTA_DUMP_CLIPS is set but names no clip (unset it to select every row)" >&2
+    echo "error: $setting is set but names no clip (unset it to select every row)" >&2
     return 1
   fi
   [ -z "$unknown" ] && return 0
-  echo "error: SPARTA_DUMP_CLIPS names clips not in website/tools/demo-catalog.sh:$unknown" >&2
+  echo "error: $setting names clips not in website/tools/demo-catalog.sh:$unknown" >&2
   return 1
 }

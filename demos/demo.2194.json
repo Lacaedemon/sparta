@@ -1,0 +1,4 @@
+{
+  "skip": true,
+  "reason": "Changes only how CI finds a pull request's demo: the Demo video check now fails, with a message saying what to add, when the pull request brings no demo manifest. The game is unchanged."
+}
