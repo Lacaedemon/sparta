@@ -77,6 +77,7 @@ func test_without_men_to_read_the_centres_stand_for_them() -> void:
 func test_a_block_that_may_close_comes_on_until_enough_men_reach() -> void:
 	var archers: Unit = _archers(10, Vector2(0, 0))
 	var foe: Unit = _file(1, 10, Vector2(0, -130), Vector2.UP)
+	archers.current_order = Order.new_attack(foe.uid)
 	assert_false(MissileReach.opens_fire(archers, foe), "two men of ten are not enough")
 	archers.order_mode = Unit.ORDER_HOLD
 	assert_true(MissileReach.opens_fire(archers, foe), "held in place, two men shoot all the same")
@@ -85,9 +86,30 @@ func test_a_block_that_may_close_comes_on_until_enough_men_reach() -> void:
 	assert_true(MissileReach.opens_fire(archers, foe), "two of ten are enough when a fifth is asked")
 
 
+func test_a_block_nobody_sent_shoots_from_where_it_stands() -> void:
+	# The skirmishers before a line who saw a foe come up: with one man in reach they walked out to
+	# meet him instead of shooting from their place.
+	var archers: Unit = _archers(10, Vector2(0, 0))
+	var foe: Unit = _file(1, 10, Vector2(0, -150), Vector2.UP)
+	assert_eq(MissileReach.bearing(archers, foe, archers.missile_range, 10), 1, "precondition: one man reaches")
+	assert_true(MissileReach.opens_fire(archers, foe), "he shoots, and the block stands")
+	archers.auto_advance_on_detect = true
+	assert_true(MissileReach.opens_fire(archers, foe), "so does one that goes out to a foe it detects, not yet detected")
+	archers.detection_range = 1000.0
+	assert_false(MissileReach.opens_fire(archers, foe), "once detected, it is on its way to him")
+	archers.auto_advance_on_detect = false
+	for given: Order in [Order.new_attack(foe.uid), Order.new_support(foe.uid)]:
+		archers.current_order = given
+		assert_false(MissileReach.opens_fire(archers, foe), "sent, it comes on until more men reach")
+	archers.current_order = null
+	archers.order_mode = Unit.ORDER_CHASE
+	assert_false(MissileReach.opens_fire(archers, foe), "and so when its stance is to chase")
+
+
 func test_a_block_near_enough_shoots_with_the_men_it_has_in_reach() -> void:
 	var archers: Unit = _archers(20, Vector2(0, 0))
 	var foe: Unit = _file(1, 10, Vector2(0, -119), Vector2.UP)
+	archers.current_order = Order.new_attack(foe.uid)
 	assert_true(MissileReach.opens_fire(archers, foe), "the front man stands within 6 m of a foe")
 
 

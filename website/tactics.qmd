@@ -2700,7 +2700,8 @@ bring the block closer, or stand it in close order opposite its target, and more
 An archer block sent at a foe **halts before it reaches him**.
 It comes on until half its men have a foe in reach, or until its front men stand within 6 m of him,
 and then stands and shoots (@fig-archers-stand-off).
-A block on Hold does not come on at all, and whoever has a foe in reach shoots.
+A block on Hold, or one standing with no order to attack, does not go out to him at all,
+and whoever has a foe in reach shoots.
 
 ::: {#fig-archers-stand-off .demo}
 
