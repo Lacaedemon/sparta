@@ -94,10 +94,12 @@ func test_a_block_with_its_way_clear_still_marches_all_the_way() -> void:
 	assert_lt(u.position.distance_to(dest), 1.5, "at its mark, not short of it")
 
 
-## A block standing on its places at its own position, as if it had been marching.
-func _standing() -> Unit:
+## A block standing on its places at its own position, as if it had been marching, its pitch
+## `spacing` times the authored one (Unit.spacing_scale).
+func _standing(spacing: float = Unit.NORMAL_SPACING_SCALE) -> Unit:
 	var u := Unit.new()
 	u.max_soldiers = 20
+	u.spacing_scale = spacing
 	add_child_autofree(u)
 	u.seed_sim_soldiers()
 	u._sim_compression.resize(u.soldiers)
@@ -120,6 +122,109 @@ func test_the_march_is_over_when_some_have_arrived_and_the_rest_have_stopped() -
 	assert_false(MarchHeld.arrived(u, u.position), "one man walking round, nobody pressing him")
 	u._sim_compression[0] = 1.0
 	assert_true(MarchHeld.arrived(u, u.position), "jostled where he is held, no nearer his place")
+
+
+## A man held short of his place, shoved about but no nearer it and with no body pressing on him,
+## is held all the same when a comrade's body is against his: men standing touching press on nobody.
+func test_a_man_held_against_a_comrade_ends_the_march() -> void:
+	var u: Unit = _standing()
+	u._sim_soldier_pos[0] += Vector2(0, 30)
+	u._pos_at_step[0] = u._sim_soldier_pos[0] + Vector2(0.5, 0)
+	assert_false(MarchHeld.arrived(u, u.position), "setup: shoved about, nothing holding him")
+	var felt: Array = []
+	for i in range(u.soldiers):
+		felt.append(PackedInt32Array())
+	felt[0] = PackedInt32Array([1])
+	u._sim_felt = felt
+	assert_true(MarchHeld.arrived(u, u.position), "held against a comrade, no nearer his place")
+
+
+## A man on the edge of his ground with his place out past it, no body pressing on him and no
+## comrade felt, is not held: the edge bounds only where contact carries him, never his own step
+## (PushBackHold._fence), so he walks on to his place and the march goes on.
+func test_a_man_on_the_edge_of_his_ground_with_his_place_out_past_it_is_not_held() -> void:
+	var u: Unit = _standing()
+	u._sim_soldier_pos[0] += Vector2(0, 30)
+	u._pos_at_step[0] = u._sim_soldier_pos[0] + Vector2(0.5, 0)
+	var p: Vector2 = u._sim_soldier_pos[0]
+	# Its north edge under him, his place out past it.
+	u.field_bounds = Rect2(p.x - 1000.0, p.y, 2000.0, 1000.0)
+	assert_eq(p.y, u.field_bounds.position.y, "setup: he stands on that edge")
+	assert_true(u._sim_felt.is_empty() and u._sim_compression[0] == 0.0,
+			"setup: no comrade felt, no body pressing on him")
+	assert_false(MarchHeld.pressed(u, 0, u.soldier_world_slots(u.soldiers)[0]), "his own step is not held")
+	assert_false(MarchHeld.arrived(u, u.position), "and the march goes on")
+
+
+## Whom each man of `u` touches where he stands, as the body contact pass notes it once the bodies
+## settle (PushBackFelt._touching): Unit._sim_felt.
+func _felt_as_touching(u: Unit) -> Array:
+	var touch: float = PushBackUnits.same_unit_touch(u)
+	var at: PackedVector2Array = u._sim_soldier_pos
+	var out: Array = []
+	for i in range(at.size()):
+		var mine := PackedInt32Array()
+		for j in range(at.size()):
+			var d: float = at[i].distance_to(at[j])
+			var roundoff: float = PushBackRoundoff.at(at[i]) + PushBackRoundoff.at(at[j])
+			if j != i and d > SoldierPushBack.COINCIDENT and d <= touch + roundoff:
+				mine.append(j)
+		out.append(mine)
+	return out
+
+
+## In a close order every man on his place touches his neighbours, and touching is not being held
+## short of one's place: a man walking round a comrade who touches him on his far side from his place
+## is not held, and the march goes on; one whose way to his place that comrade bars is held.
+func test_a_close_order_man_walking_round_a_comrade_touching_him_is_not_held() -> void:
+	var u: Unit = _standing(Unit.TIGHT_SPACING_SCALE)
+	var touch: float = PushBackUnits.same_unit_touch(u)
+	var n: int = u.soldiers
+	u._sim_felt = _felt_as_touching(u)
+	var touching: int = 0
+	for mine in u._sim_felt:
+		touching += 0 if (mine as PackedInt32Array).is_empty() else 1
+	assert_eq(touching, n, "setup: in a close order every man on his place touches a neighbour")
+	var place: Vector2 = u._sim_soldier_pos[0]
+	var out: Vector2 = (place - u.position).normalized()   # away from the block
+	u._sim_soldier_pos[0] = place + out * 30.0
+	u._pos_at_step[0] = u._sim_soldier_pos[0] + out.orthogonal() * 0.5   # he stepped across his way
+	var other: int = n - 1   # a comrade at rest beyond him, touching him on his far side
+	var against: float = touch - 0.01   # touching, the float positions' roundoff aside
+	u._sim_soldier_pos[other] = u._sim_soldier_pos[0] + out * against
+	u._pos_at_step[other] = u._sim_soldier_pos[other]
+	u._sim_felt = _felt_as_touching(u)
+	assert_eq(u._sim_felt[0], PackedInt32Array([other]), "setup: he touches that comrade and only him")
+	assert_false(MarchHeld.arrived(u, u.position), "walking round, his way to his place clear")
+	u._sim_soldier_pos[other] = u._sim_soldier_pos[0] - out * against   # between him and his place
+	u._pos_at_step[other] = u._sim_soldier_pos[other]
+	u._sim_felt = _felt_as_touching(u)
+	assert_eq(u._sim_felt[0], PackedInt32Array([other]), "setup: he touches that comrade and only him")
+	assert_true(MarchHeld.arrived(u, u.position), "that comrade in his way holds him short of his place")
+
+
+## A comrade touching a man exactly abreast of him, his place straight ahead, is not in his way, far
+## from the origin as near it: there the float positions round a comrade's offset off square by more
+## than a thousandth, which would tip the reading either way (MarchHeld.in_his_way). One straight
+## ahead is in his way all the same. Read at sixty headings round the compass.
+func test_a_comrade_abreast_far_from_the_origin_is_not_in_his_way() -> void:
+	var u := Unit.new()
+	u.max_soldiers = 2
+	add_child_autofree(u)
+	u.seed_sim_soldiers()
+	u._sim_felt = [PackedInt32Array([1]), PackedInt32Array([0])]
+	var touch: float = PushBackUnits.same_unit_touch(u)
+	var here := Vector2(10000.3, 10000.7)
+	var abreast: int = 0
+	var ahead: int = 0
+	for k in range(60):
+		var way := Vector2.from_angle(0.1 * k)
+		u._sim_soldier_pos = PackedVector2Array([here, here + way.orthogonal() * touch])
+		abreast += 1 if MarchHeld.in_his_way(u, 0, here + way * 30.0) else 0
+		u._sim_soldier_pos = PackedVector2Array([here, here + way * touch])
+		ahead += 1 if MarchHeld.in_his_way(u, 0, here + way * 30.0) else 0
+	assert_eq(abreast, 0, "no comrade abreast of him holds him (%d of 60 did)" % abreast)
+	assert_eq(ahead, 60, "every comrade straight ahead of him holds him")
 
 
 func test_a_block_yet_to_step_off_has_not_arrived() -> void:
