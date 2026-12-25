@@ -6487,8 +6487,8 @@ const FUNNEL_LANE_SEPARATION_FRACTION := 0.15   # tuned
 ## physics to break it after they're jammed: derive a stable left/right lane
 ## from `uid`, the same idiom _separate() already uses for its own co-located
 ## push-apart tie-break (uid, not get_instance_id(), so it's replay-stable).
-## The offset is applied along the corner's tangent direction (see
-## PathField._funnel_corner), so it never pulls a unit closer to the obstacle
+## The offset is applied along the corner's tangent direction, and only outward (see
+## PathField._funnel_corner and RoundRock.lane_corner), so it never pulls a unit closer to the obstacle
 ## than its own clearance already allows -- the offset corner still has to
 ## pass the same full-margin sightline check as the unaffected one.
 ##
