@@ -25,7 +25,7 @@ const LONG_RIDE_POWER: float = 1.2
 ## keeps his until he turns back, and the troop's leader always keeps his own.
 static func step(unit: Unit, power: float = LONG_RIDE_POWER) -> void:
 	var n: int = unit.soldiers
-	if unit._sim_riding_back.size() != n or unit._sim_soldier_pos.size() != n \
+	if not unit.is_cavalry or unit._sim_riding_back.size() != n or unit._sim_soldier_pos.size() != n \
 			or unit.rally_deal != Unit.RallyDeal.STAND or unit.in_square() \
 			or unit._effective_file_major_reform() \
 			or SoldierFlight.tick % unit.rout_reaction_ticks() != 0:

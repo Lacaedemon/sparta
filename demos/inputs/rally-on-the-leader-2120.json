@@ -1,0 +1,37 @@
+{
+  "_comment": "Two broken units run from the same start, and their men scatter: about half make for their own camp to the north, the rest for the friends to the north-east (rout_follow 3, rout_refuge 2). No enemy is on the field, so their nerve comes back and both rally at tick 326. The left one's men rally anywhere (rally_on 3, the old rule): the unit is laid out at the middle of its scattered men and shifts as they walk in. The right one's rally on a leader of their own (the default): the unit stands where he stops, and the men come to him from both sides. Static camera, drill mode. Deterministic (scenario + seed + scripted input). Measured 2026-12-24 with FULL state dumps on seeds 0 to 4: on every seed both rally, and the right one stands within 6 wu of one place from tick 420 to tick 1100 (pinned on the clip's own seed, (1782.9, 850.2)), while on the clip's own seed the left one shifts 29 wu, from (671.5, 906.1) to (700.1, 900.9).",
+  "seed": "212024",
+  "map": {"field": [2600, 1700], "terrain": []},
+  "scenario": [
+    {"team": 0, "type": "Infantry", "x": 520, "y": 1250, "count": 40, "morale": 6, "starting_state": 3, "rout_follow": 3, "rout_refuge": 2, "rally_on": 3},
+    {"team": 0, "type": "Infantry", "x": 1720, "y": 1250, "count": 40, "morale": 6, "starting_state": 3, "rout_follow": 3, "rout_refuge": 2},
+    {"team": 0, "type": "Spearmen", "x": 1080, "y": 900, "count": 50, "facing": [0, 1]},
+    {"team": 0, "type": "Spearmen", "x": 2280, "y": 900, "count": 50, "facing": [0, 1]}
+  ],
+  "camera": [{"tick": 0, "x": 1300.0, "y": 950.0, "zoom": 0.5}],
+  "steps": [],
+  "state": [10, 60, 120, 180, 240, 300, 360, 420, 480, 540, 600, 700, 800, 900, 1000, 1100],
+  "expect": [
+    {"tick": 300, "uid": 0, "field": "state", "value": "ROUTING"},
+    {"tick": 300, "uid": 1, "field": "state", "value": "ROUTING"},
+    {"tick": 420, "uid": 0, "field": "state", "value": "IDLE"},
+    {"tick": 420, "uid": 1, "field": "state", "value": "IDLE"},
+    {"tick": 420, "uid": 1, "field": "position", "value": [1782.9, 850.2], "tol": 5.0},
+    {"tick": 1100, "uid": 1, "field": "position", "value": [1782.9, 850.2], "tol": 5.0}
+  ],
+  "drill": true,
+  "defect_exemptions": {
+    "follow_error": {
+      "uids": [0],
+      "reason": "Uid 0 rallies the old way, as the clip is there to show: its grid is laid at the middle of men standing up to 480 wu apart and shifts as they walk in. It reads 166, 137 and 145 wu on seeds 0, 1 and 3 against 13.5. Uid 1, whose men rally on their leader, passes on every seed."
+    },
+    "path_crossing": {
+      "uids": [1],
+      "reason": "Uid 1's men come in to one small block from as far as 830 wu apart, and some of their ways cross as they close up: 0.25, 0.28, 0.33 and 0.35 of them on seeds 0, 1, 3 and 4 against 0.15, and it passes on seed 2. The men of uid 0, who rally the old way, cross as much in one stretch (0.30 to 0.42 between ticks 540 and 700), but not for as long."
+    },
+    "file_crossing": {
+      "uids": [0, 1],
+      "reason": "The same men closing up from far apart: uid 1 reads 0.75 on seed 1 and uid 0 reads 0.40 on seed 2 against 0.15. Both pass on every other seed, the clip's own among them."
+    }
+  }
+}

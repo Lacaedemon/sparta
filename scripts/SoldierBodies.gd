@@ -1623,7 +1623,8 @@ static func couple(unit: Unit, delta: float) -> void:
 	if turning:
 		slots = unit.turn_start_slots(slots)
 	# A troop some of whose riders are away on a chase: riding a runner down, or riding back to
-	# their places from one (SoldierPursuitStep.come_back). The riders who stand in their places
+	# their places from one (SoldierPursuitStep.come_back), or a rallied unit whose men are on their
+	# way to the leader they rally on (Unit._reform_on). The riders who stand in their places
 	# (formed_riders) are the troop, as troopers scattered in a pursuit rally on the troop's leader
 	# when it ends (US Cavalry Drill Regulations 1916, par. 565 and "Rally" in the definitions). The
 	# drill rallies on the leader's command or signal; here each rider rides back once he sees no
@@ -1637,6 +1638,10 @@ static func couple(unit: Unit, delta: float) -> void:
 	var formed := PackedByteArray()
 	if SoldierPursuitStep.any_away(unit) and SoldierPursuitStep.come_back(unit, n, slots):
 		formed = formed_riders(unit, n, slots)
+		var leader: int = unit._sim_riding_back.find(SoldierPursuitStep.LEADS)
+		if leader >= 0 and unit.pulling_up(leader):
+			unit._body_follow_vel = Vector2.ZERO   # the grid is laid where he will stop
+			return
 		if formed.is_empty():
 			_follow_riders(unit, n, slots, delta)
 			return
@@ -1767,7 +1772,9 @@ static func formed_riders(unit: Unit, n: int, slots: PackedVector2Array) -> Pack
 		# this function keeps its own contract when called without come_back, as the tests do.
 		if SoldierPursuitStep.chasing(unit, i) or SoldierPursuitStep.riding_back(unit, i):
 			continue
-		if not SoldierPursuitStep.on_his_place(unit, i, slots):
+		# The man the others rally on is formed wherever he stands: they form where he is.
+		if not SoldierPursuitStep.leads(unit, i) \
+				and not SoldierPursuitStep.on_his_place(unit, i, slots):
 			continue
 		out[i] = 1
 		any = true
