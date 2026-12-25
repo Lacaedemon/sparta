@@ -1,5 +1,5 @@
 class_name ArcherShots
-extends Object
+extends RefCounted
 ## How many arrows of one volley find their mark: each living archer looses his own arrow, if a
 ## foe stands within his own reach, and each arrow has its own chance. So a thinned block shoots
 ## in proportion to the men it has left, and the men of a deep or wide block whom the foe is out
