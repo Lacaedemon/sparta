@@ -262,3 +262,39 @@ func test_the_leader_cut_down_while_his_men_come_to_him() -> void:
 	assert_lt(u.position.distance_to(at), Unit.MAX_FOLLOW_SPEED * TICK + 0.01, "the block does not jump")
 	_step(u, 900)
 	assert_false(SoldierPursuitStep.any_away(u), "and his men all come into their places")
+
+
+func test_a_leader_who_runs_off_the_field_rallies_nobody() -> void:
+	var u := _routed(RallyLeaders.On.COMMANDER)
+	var commander: int = _holder(u, RallyLeaders.Post.COMMANDER)
+	u.field_bounds = Rect2(0, 0, 1000, 1000)
+	assert_true(u._can_rally(), "setup: he is on the field")
+	u._sim_soldier_pos[commander] = Vector2(500, 2)
+	for i in range(COUNT):
+		u._sim_body_vel[i] = Vector2.ZERO
+		if i != commander:
+			u._sim_soldier_pos[i] = Vector2(480 + i, 40)
+	assert_true(u._can_rally(), "setup: he stands just inside the edge")
+	u._sim_body_vel[commander] = Vector2(0, -u.move_speed)
+	assert_false(u._can_rally(), "he will be over it before he can pull up")
+	u._sim_body_vel[commander] = Vector2.ZERO
+	u._sim_soldier_pos[commander] = Vector2(500, -2)
+	assert_false(u._can_rally(), "nor does he rally anyone from beyond it")
+
+
+func test_a_unit_with_no_room_on_its_leader_forms_on_the_field() -> void:
+	var u := _routed(RallyLeaders.On.COMMANDER)
+	var commander: int = _holder(u, RallyLeaders.Post.COMMANDER)
+	u.field_bounds = Rect2(0, 0, 1000, 1000)
+	for i in range(COUNT):
+		u._sim_body_vel[i] = Vector2.ZERO
+		u._sim_soldier_pos[i] = Vector2(500 + (i % 6) * 12, 400 + (i / 6) * 12)
+	u._sim_soldier_pos[commander] = Vector2(2, 400)   # at the very edge
+	for i in range(12, 20):   # and men beyond it, whose places would lie off the field
+		u._sim_soldier_pos[i] = Vector2(-60 - i, 380 + i * 2)
+	u.rally_radius = 1000.0
+	u._rally()
+	assert_true(u._sim_riding_back.is_empty(), "nobody comes to a man they cannot form on")
+	_step(u, 900)
+	for p in u.soldier_world_slots(COUNT):
+		assert_true(u.field_bounds.has_point(p), "every place lies on the field")

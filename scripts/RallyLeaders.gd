@@ -45,20 +45,24 @@ static func note_posts(unit: Unit) -> void:
 	var commander: int = SoldierTakeUp.front_middle(cells[0], cells[1])
 	unit._sim_rally_post[commander] = Post.COMMANDER
 	var bearer: int = SoldierTakeUp.front_middle(cells[0], cells[1], commander)
-	if bearer != NOBODY:
+	if bearer != SoldierTakeUp.NO_ILARCH:
 		unit._sim_rally_post[bearer] = Post.STANDARD
 
 
 ## The man `unit`'s men rally on now, or NOBODY: of those its rally_on allows who are on their feet,
 ## the one most of its men are near, himself counted, if they are `enough`; of two alike, the senior.
+## One who has run off the field, or will before he can pull up (Unit.rally_stops), rallies nobody.
 static func leader(unit: Unit, enough: int) -> int:
 	note_posts(unit)
 	var rock: Array[Rect2] = GrownRock.bare_rock()
+	var stops: PackedVector2Array = unit.rally_stops()
 	var best: int = NOBODY
 	var most: int = maxi(enough, 1)
 	for i in range(mini(unit._sim_rally_post.size(), unit._sim_soldier_pos.size())):
 		var post: int = unit._sim_rally_post[i]
 		if not _allows(unit.rally_on, post) or (i < unit._sim_prone.size() and unit._sim_prone[i] > 0.0):
+			continue
+		if not unit.field_bounds.has_point(stops[i] if i < stops.size() else unit._sim_soldier_pos[i]):
 			continue
 		var near: int = _men_near(unit, i, rock)
 		if near > most or (near == most and (best == NOBODY or post > unit._sim_rally_post[best])):

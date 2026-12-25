@@ -13495,13 +13495,18 @@ func _reform_where_men_will_stop(leader: int = RallyLeaders.NOBODY) -> void:
 	_reform_where_men_stand()
 	formation_slots(soldiers, false)   # a square or file-major deal is made now, from the stops
 	_sim_soldier_pos = here
-	if leader != RallyLeaders.NOBODY:
-		_reform_on(leader, stops[leader])
+	if leader == RallyLeaders.NOBODY or not _reform_on(leader, stops[leader], now):
+		position = _drawn_onto_open_field(now, position)
+
+
+## Where the grid laid at `at` comes to lie once drawn back toward `now`, the men's centroid, as far
+## as its footprint reaches past the field's edge or lies on rock.
+func _drawn_onto_open_field(now: Vector2, at: Vector2) -> Vector2:
 	var field: PathField = PathField.active
 	if field != null and not field.has_block_terrain():
 		field = null
 	var body: float = soldier_body_radius()
-	position = OrderFootprint.clamp_destination(field, now, position, facing.rotated(PI * 0.5),
+	return OrderFootprint.clamp_destination(field, now, at, facing.rotated(PI * 0.5),
 			_formation_local_half_extents() + Vector2(body, body), order_clear_step,
 			order_clear_tolerance, field_bounds)
 
@@ -13510,14 +13515,20 @@ func _reform_where_men_will_stop(leader: int = RallyLeaders.NOBODY) -> void:
 ## other man is on his way to his (_sim_riding_back), as riders are who come back to their troop from
 ## a chase: until he is in it, the unit stands where the leader and those in their places stand
 ## (SoldierBodies.couple). So it forms where the leader is, not at the middle of its scattered men.
-func _reform_on(leader: int, stop: Vector2) -> void:
+## Returns false, and moves nothing, when he will stop where the unit has no room to form on him, by
+## the field's edge or a rock (_drawn_onto_open_field, from the men's centroid `now`).
+func _reform_on(leader: int, stop: Vector2, now: Vector2) -> bool:
 	var places: PackedVector2Array = soldier_world_slots(soldiers)
 	if leader >= places.size():
-		return
-	position += stop - places[leader]
+		return false
+	var at: Vector2 = position + stop - places[leader]
+	if _drawn_onto_open_field(now, at).distance_to(at) > soldier_body_radius():
+		return false
+	position = at
 	_sim_riding_back.resize(_sim_soldier_pos.size())
 	_sim_riding_back.fill(SoldierPursuitStep.BACK)
 	_sim_riding_back[leader] = SoldierPursuitStep.LEADS
+	return true
 
 
 ## Where each man will come to rest running on along his velocity at his braking rate
