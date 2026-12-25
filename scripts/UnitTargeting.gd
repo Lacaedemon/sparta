@@ -168,9 +168,11 @@ static func nearest_enemy_to(u: Unit, center: Vector2, radius: float,
 	# guard around the ward, measured from the ward): an enemy past `radius`
 	# that is already in frontal or side melee contact with u (two deep blocks held at their
 	# front ranks, or a block held at a wide line's end file, can stand further apart than the
-	# detection radius) is returned when nothing
-	# within `radius` qualifies, so a search that finds anyone inside its radius answers as
-	# it always has. A caller-chosen radius stays an upper bound unless it passes the flag.
+	# detection radius) is returned when nothing within `radius` qualifies. And a formed enemy whose
+	# men stand in reach of `contact_unit`'s comes before any who is merely detected, wherever the
+	# regiments' centres lie: the men fight whoever stands in front of them. Only a pair read off
+	# the men (Unit.meets_formed_men) ranks so; with several met, the nearest centre is taken.
+	# A caller-chosen radius stays an upper bound unless it passes the flag.
 	# Contact here is the pair's, from the longer of the two reaches: a block a longer weapon is
 	# already fighting. It is read as the fight decision reads it (Unit.in_melee_contact): off the
 	# men while both sides are formed and have men to read, else the regiments' range. The contact
@@ -181,6 +183,8 @@ static func nearest_enemy_to(u: Unit, center: Vector2, radius: float,
 	var from_u: bool = contact_fallback and center == from.position
 	var held: Unit = null
 	var held_d_sq: float = INF
+	var met: Unit = null
+	var met_d_sq: float = INF
 	var groups: Array = ["units", "routers"] if include_routing else ["units"]
 	for group in groups:
 		for o in u.get_tree().get_nodes_in_group(group):
@@ -193,6 +197,9 @@ static func nearest_enemy_to(u: Unit, center: Vector2, radius: float,
 				continue
 			# OPTIMIZATION: Use distance_squared_to instead of distance_to to avoid expensive sqrt
 			var d_sq: float = center.distance_squared_to(other.position)
+			if from_u and d_sq < met_d_sq and from.meets_formed_men(other):
+				met_d_sq = d_sq
+				met = other
 			if d_sq < best_d_sq or (inclusive and best == null and d_sq <= best_d_sq):
 				best_d_sq = d_sq
 				best = other
@@ -204,6 +211,8 @@ static func nearest_enemy_to(u: Unit, center: Vector2, radius: float,
 						melee_contact_attacker_radius(Unit.RADIUS, other)):
 				held_d_sq = d_sq
 				held = other
+	if met != null:
+		return met
 	return best if best != null else held
 
 

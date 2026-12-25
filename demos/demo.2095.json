@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/foe-in-reach-first-2095.json",
+  "caption": "120 infantry with no orders stand beside a small enemy block they can see but not reach. Spearmen come up to their front. The infantry fight the spearmen as soon as the first men are in reach. Before this change they stood idle under the spears for about two seconds and lost four men, because the block beside them had the nearer centre.",
+  "fixed_fps": 30,
+  "max_frames": 360,
+  "fps": 12,
+  "width": 720
+}

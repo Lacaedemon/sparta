@@ -1019,9 +1019,9 @@ and both fight from that moment.
 Against a routing unit the pursuers keep the regiments' range,
 measured between the blocks,
 and run on after the runners rather than stopping to fight the first within reach.
-A unit with no orders takes up the nearest enemy whose centre lies inside its detection range,
-and turns on a block whose men stand in reach of its own, but whose centre lies farther off,
-only when no enemy lies inside that range.
+A unit with no orders fights the enemy whose men stand in reach of its own,
+even when another enemy's centre lies nearer.
+With no enemy in reach it takes up the nearest one whose centre lies inside its detection range.
 A deep cavalry block whose leading riders reach a square or a braced line
 therefore fights there, at the points,
 rather than walking its riders on through the enemy's men
