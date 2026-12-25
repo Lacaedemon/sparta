@@ -29,6 +29,7 @@ res://test/unit/test_benchmark_runner.gd	0
 res://test/unit/test_benchmark_stats.gd	0
 res://test/unit/test_body_catches_up_on_march_start.gd	1
 res://test/unit/test_body_overlap.gd	0
+res://test/unit/test_borne_along.gd	20
 res://test/unit/test_camera_controller.gd	0
 res://test/unit/test_camera_keyframes.gd	0
 res://test/unit/test_campaign_battle.gd	0

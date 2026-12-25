@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/out-of-its-way-2266.json",
+  "caption": "A squadron (blue) rides in among archers (red). A man whom a horse shoves along before it now steps aside across its path, and the horse goes by him. Before, a man could be carried 6 m on a horse's chest, never stepping out of its way.",
+  "fixed_fps": 30,
+  "max_frames": 300,
+  "fps": 15,
+  "width": 720
+}
