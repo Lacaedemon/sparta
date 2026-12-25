@@ -215,7 +215,7 @@ static func shoot(u: Unit, enemy: Unit) -> void:
 	if u.tier == FormationTier.FAR:
 		return
 	# Finite ammunition check (docs/longer-range-missile-design.md, phase 3): empty units
-	# cannot loose. Decrements after passing the check before the RNG draw.
+	# cannot loose. The volley is spent here, whether or not any of its arrows finds a man.
 	if not u.has_missile_ammo():
 		return
 	if u.missile_ammo > 0:

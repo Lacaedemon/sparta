@@ -5420,6 +5420,7 @@ func test_friendly_fire_intercepts_unit_in_path() -> void:
 	var enemy_before: int = enemy.soldiers
 	var blocker_before: int = blocker.soldiers
 
+	Replay.rng.seed = 2241   # each arrow has its own chance, so fix the draws
 	UnitCombat.shoot(archer, enemy)
 
 	assert_eq(enemy.soldiers, enemy_before,
@@ -5447,6 +5448,7 @@ func test_no_friendly_fire_when_path_clear() -> void:
 	var enemy_before: int = enemy.soldiers
 	var bystander_before: int = bystander.soldiers
 
+	Replay.rng.seed = 2241   # each arrow has its own chance, so fix the draws
 	UnitCombat.shoot(archer, enemy)
 
 	assert_lt(enemy.soldiers, enemy_before,
