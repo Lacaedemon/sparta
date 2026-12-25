@@ -3489,6 +3489,7 @@ A unit marching up behind a friendly unit that is itself on the march slows down
 
 Two friendly units that march at each other both halt as they come up on each other (@fig-friends-meet-head-on).
 The one with fewer men goes first, since it has the shorter way round.
+At a ford the units take turns by the order in which they come to it, whatever their size.
 The other stands until it has gone by, and then marches on.
 No source found so far tells how two friendly units settled this, so which goes first is the game's own reading.
 

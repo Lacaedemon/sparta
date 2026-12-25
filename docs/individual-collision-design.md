@@ -216,6 +216,7 @@ verified before the next phase builds on it.
      Of blocks that hold back for each other (`KeepBehind`), one goes first (`GivesWay`):
      the one before it halts, stands as ground to go round, and marches on once the other has gone by.
      The one with the fewest men goes first, and of equals the one drawn up first, by the sim's own reading.
+     At a ford `FordTurn` settles who waits, and `GivesWay` keeps out of it.
      Were both to stand, each would find a way round the other, set off, and find it on the march again.
      A block does not hold back for a friend sent to relieve, reinforce or support it: he makes his own way to it.
      The guide's travel reads nothing while a block is pressed in contact, routs, strikes or wheels where it stands,

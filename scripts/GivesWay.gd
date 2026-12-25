@@ -4,8 +4,8 @@ extends RefCounted
 ## (KeepBehind), and none has standing ground to go round. So one goes first: the leader before it halts
 ## his men and stands till it has gone by, and it goes round them as round any block that stands
 ## (MarchRoundFriends). The block with the fewest men goes first, having the shortest way round, and of
-## equals the one that was drawn up first (Unit.uid). No source read so far tells how two friendly
-## blocks settled it: this is the sim's own reading.
+## equals the one that was drawn up first (Unit.uid). At a ford it is FordTurn that says who waits. No
+## source read so far tells how two friendly blocks settled it: this is the sim's own reading.
 
 
 ## Settle who gives way among `units` once the bodies have come to rest (FriendsGround.take): one who
@@ -19,7 +19,7 @@ static func take(units: Array) -> void:
 		var u: Unit = o as Unit
 		if u != null:
 			var ring: Array[Unit] = _ring(u, units)
-			if not ring.is_empty() and ring.all(func(m: Unit) -> bool: return m._gives_way_to < 0):
+			if not ring.is_empty() and ring.all(func(m: Unit) -> bool: return m._gives_way_to < 0 and not _waits_at_a_ford(m)):
 				var first: Unit = ring[0]
 				for m in ring:
 					if m.soldiers < first.soldiers or m.soldiers == first.soldiers and m.uid < first.uid:
@@ -29,8 +29,12 @@ static func take(units: Array) -> void:
 
 ## Whether `f` still has `u`, who gives way to it, before it on its march.
 static func _still_comes(f: Unit, u: Unit) -> bool:
-	return f != null and _marches(f) and _marches(u) \
+	return f != null and _marches(f) and _marches(u) and not _waits_at_a_ford(f) \
 			and (u.position - f.position).dot(f.move_target - f.position) > 0.0
+
+
+static func _waits_at_a_ford(u: Unit) -> bool:
+	return FordTurn.waits_for(u, u.move_target) != null
 
 
 static func _marches(u: Unit) -> bool:

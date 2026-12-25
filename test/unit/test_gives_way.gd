@@ -18,12 +18,13 @@ func after_each() -> void:
 	await get_tree().physics_frame
 
 
-func _start(scenario: Array) -> Array[Unit]:
+func _start(scenario: Array, rivers: Array = []) -> Array[Unit]:
 	Replay.forced_seed = SEED
 	_battle = load("res://scenes/Battle.tscn").instantiate()
 	_battle.drill_mode = true
 	_battle.terrain = []
 	_battle.scenario = scenario
+	_battle.rivers.assign(RiverMap.parse(rivers)["rivers"] if not rivers.is_empty() else [])
 	add_child(_battle)
 	for _i in range(8):
 		await get_tree().physics_frame
@@ -60,6 +61,30 @@ func test_two_blocks_who_meet_head_on_both_come_to_their_marks() -> void:
 	assert_eq(gone, 0, "the smaller goes first")
 	for i in range(2):
 		assert_lt(units[i].position.distance_to(marks[i]), 5.0, "block %d is at its mark" % i)
+
+
+func test_at_a_ford_he_who_waits_his_turn_there_is_not_let_go_first() -> void:
+	# The larger block comes to the ford first, so the smaller waits for it there. In the first meeting they
+	# hold back for each other only at the water, in the second one already gave way before they came to it.
+	for meet: Array in [[480, 800, Vector2(400, 820), Vector2(860, 100)],
+			[720, 680, Vector2(620, 820), Vector2(620, 100)]]:
+		var units: Array[Unit] = await _start([
+				{"team": 0, "type": "Infantry", "x": meet[0], "y": 120, "count": 40, "facing": [0, 1]},
+				{"team": 0, "type": "Infantry", "x": 620, "y": 760, "count": 24, "facing": [0, -1]}],
+				[{"rect": [0, 300, 1100, 200], "flow": "x", "depth_m": 1.9, "bank_rise_m": 0.2, "bank_run_m": 0.5,
+				"shelf_m": 4.3, "fords": [{"from": 560, "to": meet[1], "depth_m": 0.7}]}])
+		for i in range(2):
+			_battle.enqueue_order([units[i].uid], meet[2 + i], -1)
+		var waited: int = 0
+		for _t in range(4800):
+			await get_tree().physics_frame
+			waited += int(units[1].has_move_target and FordTurn.waits_for(units[1], units[1].move_target) == units[0])
+			if units[0].current_order == null and units[1].current_order == null:
+				break
+		assert_gt(waited, 60, "the smaller waits at the ford")
+		for i in range(2):
+			assert_lt(units[i].position.distance_to(meet[2 + i]), 5.0, "block %d is at its mark" % i)
+		await after_each()
 
 
 func test_the_smallest_goes_first_and_of_equals_the_first_drawn_up() -> void:
