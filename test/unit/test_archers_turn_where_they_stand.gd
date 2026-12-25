@@ -88,3 +88,29 @@ func test_the_ranks_are_squared_once_the_shooting_is_over() -> void:
 		await get_tree().physics_frame
 	assert_almost_eq(archers._formation_angle, 0.0, 0.01, "the ranks stand square to the front again")
 	assert_eq(archers._absorbed_fold, 0.0, "nothing is left to square")
+
+
+func test_archers_who_guard_another_unit_turn_on_the_spot_too() -> void:
+	var battle: Node = BattleScript.instantiate()
+	var staged: Dictionary = await _stage(battle)
+	var archers: Unit = staged["archers"]
+	var ward: Unit = Unit.new()
+	ward.team = 0
+	ward.max_soldiers = 10
+	add_child_autofree(ward)
+	ward.position = archers.position + Vector2(-100, -90)
+	ward.set_physics_process(false)
+	archers.support_target = ward
+	archers.order_mode = Unit.ORDER_SUPPORT
+	archers.state = Unit.State.IDLE
+	var facing: Vector2 = archers.facing
+	var ranks: float = archers.soldier_block_world_angle()
+	var foe: Unit = staged["foe"]
+	var nearer := Vector2(80, 50)
+	foe.position += nearer
+	for i in range(foe._sim_soldier_pos.size()):
+		foe._sim_soldier_pos[i] += nearer
+	archers._think(1.0 / 60.0)
+	assert_true(archers._loosing, "sanity: they shoot to guard the unit before them")
+	assert_gt(absf(facing.angle_to(archers.facing)), 0.1, "sanity: they turned after the foe")
+	assert_almost_eq(archers.soldier_block_world_angle(), ranks, 0.001, "their ranks lie as before")
