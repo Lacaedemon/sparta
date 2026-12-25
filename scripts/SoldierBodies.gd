@@ -1654,6 +1654,12 @@ static func couple(unit: Unit, delta: float) -> void:
 			return
 		var inv: float = 1.0 / float(count)
 		drift = (body_centroid - slot_centroid) * inv
+	# The men have taken this tick's step of the march and the unit has yet to take its own, so
+	# they stand that step ahead of their places: the march, not a push. Read as a push it would
+	# carry the block on faster than the pace it was ordered. The front men of an engaged unit
+	# take no step of the march (step), so nothing is left out of theirs.
+	if indices.is_empty() or not unit.is_engaged():
+		drift -= unit._body_march_ff_prev * delta
 	_follow(unit, drift, delta)
 
 
