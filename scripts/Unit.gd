@@ -4909,7 +4909,8 @@ func _move_to(point: Vector2, delta: float, orderly: bool = false, formed_turn: 
 	if orderly and extents.x >= 0.0:
 		pace_speed = GapPassage.pace(self, step, KeepBehind.pace(self, step, extents, pace_speed))
 	elif formed_turn and extents.x >= 0.0:
-		pace_speed = BehindTheFight.pace(self, foe, step, extents, pace_speed)
+		var sent_at: Unit = foe if foe != null else BehindTheFight.beside_whom(self)
+		pace_speed = BehindTheFight.pace(self, sent_at, step, extents, pace_speed)
 	# Final approach: brake to a stop on the destination instead of holding pace to the
 	# wire and letting the outer arrival check hard-reset _current_speed to 0 in a single
 	# tick. The pace is capped at the (margin-derated) arrival envelope sqrt(2 * a * d) --

@@ -13,6 +13,13 @@ extends RefCounted
 enum Way { WAIT, PRESS_ON }
 
 
+## The foe on whose flank or into whose rear `unit` is ordered, null under any other order: its way leads
+## to a point beside him (UnitTargeting.attack_approach_point), not to him.
+static func beside_whom(unit: Unit) -> Unit:
+	return unit.target_enemy if unit.order_mode == Unit.ORDER_ATTACK_FLANK \
+			or unit.order_mode == Unit.ORDER_ATTACK_REAR else null
+
+
 ## The pace `unit` keeps on its way to `to`, closing on `foe`, at most `pace_wanted`, with the block's
 ## half-extents `extents`: slowed to a halt behind friends who fight on the ground its front will cover.
 static func pace(unit: Unit, foe: Unit, to: Vector2, extents: Vector2, pace_wanted: float) -> float:

@@ -68,6 +68,16 @@ func test_horse_halt_a_rank_behind_friends_who_fight_and_go_on_when_the_way_is_c
 	assert_gt(horse.position.y, stood + 60.0, "with the ground clear they go on at the foe")
 
 
+func test_horse_sent_at_a_foes_flank_or_rear_wait_there_too() -> void:
+	for mode in [Unit.ORDER_ATTACK_FLANK, Unit.ORDER_ATTACK_REAR]:
+		var units: Array[Unit] = await _start(BehindTheFight.Way.WAIT)
+		units[2].order_mode = mode
+		await _run(480)
+		assert_lt(units[2]._current_speed, 15.0, "the horse stand behind the foot")
+		assert_gt(_gap(units[0], units[2]), 0.5 * units[2].rank_pitch_wu(), "clear of their rear")
+		await after_each()
+
+
 func test_horse_told_to_press_on_ride_into_their_rear() -> void:
 	var units: Array[Unit] = await _start(BehindTheFight.Way.PRESS_ON)
 	await _run(480)
