@@ -16,6 +16,9 @@
 #   SPARTA_RECORD_DEMO_TIMEOUT
 #                 Hard per-clip timeout in seconds (default 900), so a hung Movie
 #                 Maker run is killed instead of surviving as an orphan.
+#   SPARTA_RECORD_CLIPS
+#                 Comma-separated catalog clip names to record (default: empty, the
+#                 whole catalog). publish-site.yml gives each parallel job its share.
 #
 # Requirements: a Godot 4.7 binary, ffmpeg, and (on a headless Linux host) xvfb —
 # the script auto-wraps Godot in `xvfb-run` when no DISPLAY is set and it's available.
@@ -34,6 +37,11 @@ RECORD_TIMEOUT="${SPARTA_RECORD_DEMO_TIMEOUT:-900}"
 # the per-PR state-transcript diff must cover exactly the clips this script records).
 # shellcheck source=demo-catalog.sh
 . "$SCRIPT_DIR/demo-catalog.sh"
+# shellcheck source=../../tools/lib/demo-catalog-selection.sh
+. "$SCRIPT_DIR/../../tools/lib/demo-catalog-selection.sh"
+ONLY_CLIPS="${SPARTA_RECORD_CLIPS:-}"
+# A misspelt narrowing must fail here, not record nothing and exit 0.
+demo_catalog_check_selection "$ONLY_CLIPS" SPARTA_RECORD_CLIPS
 
 # Wrap Godot in a virtual framebuffer on a headless host (CI). Movie Maker needs a
 # render context; software GL under Xvfb is fine (no GPU required).
@@ -47,8 +55,8 @@ command -v ffmpeg >/dev/null 2>&1 || { echo "error: ffmpeg not found on PATH" >&
 cd "$PROJECT_ROOT"
 mkdir -p "$OUT_DIR"
 
-# Scratch dir for the intermediate AVIs, removed on exit. mktemp -d is portable
-# (BSD + GNU); naming the AVI inside it avoids the leak of `$(mktemp).avi`, where
+# Scratch dir for the AVIs and the unfinished encodes, removed on exit. mktemp -d is
+# portable (BSD + GNU); naming the AVI inside it avoids the leak of `$(mktemp).avi`, where
 # the suffix-less placeholder mktemp creates is never the file we later remove.
 WORK_DIR="$(mktemp -d -t sparta-demo-XXXXXX)"
 trap 'rm -rf "$WORK_DIR"' EXIT
@@ -61,8 +69,10 @@ isolate_godot_user_dir
 # anyway, but a clean import surfaces script errors up front.
 run_bounded "$RECORD_TIMEOUT" "$GODOT_BIN" --headless --import || true
 
-for spec in "${DEMOS[@]}"; do
-  IFS='|' read -r NAME SOURCE FIXED_FPS MAX_FRAMES WIDTH TYPE <<<"$spec"
+# Record one catalog row. Every failure returns explicitly: errexit is off inside a
+# function called as `record_clip ... || ...`.
+record_clip() {
+  IFS='|' read -r NAME SOURCE FIXED_FPS MAX_FRAMES WIDTH TYPE <<<"$1"
   TYPE="${TYPE:-replay}"
   if [ "$TYPE" = "input" ]; then
     SCENE=res://tools/demo/DemoInputRecorder.tscn
@@ -82,30 +92,50 @@ for spec in "${DEMOS[@]}"; do
     --write-movie "$AVI" --fixed-fps "$FIXED_FPS" \
     --quit-after "$MAX_FRAMES" "$SCENE" || rc=$?
   if run_bounded_timed_out "$rc"; then
-    echo "ERROR: recording '$NAME' timed out after ${RECORD_TIMEOUT}s and was killed (no orphan left behind)." >&2
-    exit 1
+    echo "::error::recording '$NAME' timed out after ${RECORD_TIMEOUT}s and was killed (no orphan left behind)." >&2
+    return 1
   fi
   if [ "$rc" -ne 0 ]; then
-    exit "$rc"
+    echo "::error::recording '$NAME' exited with status $rc" >&2
+    return 1
   fi
-  [ -s "$AVI" ] || { echo "::error::Movie Maker produced no output for '$NAME'"; exit 1; }
+  [ -s "$AVI" ] || { echo "::error::Movie Maker produced no output for '$NAME'" >&2; return 1; }
 
   # MP4 with sound: H.264 + AAC in yuv420p with +faststart is the most widely
   # browser-playable combination (Safari included). scale uses -2 so the height
   # stays even (a libx264 requirement). The demo runner force-enables SFX
   # (tools/demo/DemoRunner.gd), so the AVI carries any battle sound that fires
   # (still silent if a replay happens to trigger no sound events).
+  # Encoded in the scratch dir and moved when whole, so a run stopped part-way leaves
+  # only finished clips in OUT_DIR for the caller to publish.
   ffmpeg -y -i "$AVI" \
     -vf "scale=$WIDTH:-2:flags=lanczos" \
     -c:v libx264 -pix_fmt yuv420p -profile:v high -movflags +faststart \
     -c:a aac -b:a 128k \
-    "$OUT_DIR/$NAME.mp4"
+    "$WORK_DIR/$NAME.mp4" || { echo "::error::encoding '$NAME' failed" >&2; return 1; }
 
-  # Poster frame (~1s in) used as the <video poster=…> placeholder.
-  ffmpeg -y -ss 1 -i "$OUT_DIR/$NAME.mp4" -frames:v 1 -q:v 3 "$OUT_DIR/$NAME.jpg"
-
-  rm -f "$AVI"
+  # Poster frame (~1s in) used as the <video poster=...> placeholder.
+  ffmpeg -y -ss 1 -i "$WORK_DIR/$NAME.mp4" -frames:v 1 -q:v 3 "$WORK_DIR/$NAME.jpg" \
+    || { echo "::error::making the poster for '$NAME' failed" >&2; return 1; }
+  mv -f "$WORK_DIR/$NAME.jpg" "$WORK_DIR/$NAME.mp4" "$OUT_DIR/" || return 1
   echo "  -> $OUT_DIR/$NAME.mp4  +  $OUT_DIR/$NAME.jpg"
+}
+
+# One clip that fails does not cost the ones after it: go on, and fail at the end.
+RECORDED=0
+FAILED=()
+for spec in "${DEMOS[@]}"; do
+  demo_catalog_selected "${spec%%|*}" "$ONLY_CLIPS" || continue
+  if record_clip "$spec"; then
+    RECORDED=$((RECORDED + 1))
+  else
+    FAILED+=("${spec%%|*}")
+  fi
+  rm -f "$WORK_DIR/${spec%%|*}".*
 done
 
-echo "Done — wrote ${#DEMOS[@]} demo clip(s) to $OUT_DIR"
+echo "Done -- wrote $RECORDED demo clip(s) to $OUT_DIR"
+if [ "${#FAILED[@]}" -gt 0 ]; then
+  echo "::error::${#FAILED[@]} clip(s) failed: ${FAILED[*]}" >&2
+  exit 1
+fi
