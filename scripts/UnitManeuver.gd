@@ -59,7 +59,7 @@ const WHEEL_MIN_RESIDUAL_ANGLE_DEG := 30.0
 const MOVING_WHEEL_MIN_ANGLE_DEG := 45.0
 
 ## How a plain move order goes: see drill_for.
-enum Drill { MARCH, SIDE_STEP, BACK_STEP, MOVING_WHEEL, REAR_MOVE, LATERAL_PIVOT }
+enum Drill { MARCH, SIDE_STEP, BACK_STEP, MOVING_WHEEL, REAR_MOVE, LATERAL_PIVOT, FROM_FLANK }
 
 
 ## The drill a plain move by `move_vec` goes by, given to `u` as it stands.
@@ -73,8 +73,11 @@ enum Drill { MARCH, SIDE_STEP, BACK_STEP, MOVING_WHEEL, REAR_MOVE, LATERAL_PIVOT
 ## toward the side of a longer lateral one, marches to it on its pre-turn footprint and quarter-turns
 ## back on arrival: a file march, not a unit that ends up facing the new way for good. That last is a
 ## professional drill, so an undisciplined unit does without and walks straight there. A fighting unit
-## cannot turn in place and just marches, as does any other move.
+## cannot turn in place and just marches, as does any other move. A block already on such a file march turns
+## to the face nearest its new mark, whatever its way (FlankMarch).
 static func drill_for(u: Unit, move_vec: Vector2) -> Drill:
+	if FlankMarch.goes(u) and not move_vec.is_zero_approx():
+		return Drill.FROM_FLANK
 	if is_sidestep(u.facing, move_vec):
 		return Drill.SIDE_STEP
 	if is_backstep(u.facing, move_vec):

@@ -400,15 +400,8 @@ had been tucked safely at the back. So after the turn the regiment **reforms**:
 the men re-square without marching through the block,
 dressing the line without countermarching.
 Most of the block stands fast on the ground it holds, through the turn and the reform alike.
-In a block that reforms file by file, only the files the short rank never reached step forward one place to close the new front.
-In one that reforms by rows (cavalry always does, and so does foot whose Reform button is set to Row-major, or to Auto when it is not disciplined),
-only the few men with no counterpart across the flip keep their file and swap ends.
-Each of those men is given a path out round his own flank,
-clear of the block's widest rank,
-rather than through the men standing fast.
-A squared block reforms the same way.
-In a block that reforms by rows,
-a loss taken while the men walk does not change which of them are sent round.
+Only the files the short rank never reached step forward one place to close the new front.
+Cavalry, foot that reforms by rows, and a squared block all do it the same way.
 The reform keeps every man on the flank he stood on,
 and the orders after it do not swap the men to the opposite flanks.
 With **Reform before move** on (the default) this happens before the unit steps off;
@@ -484,6 +477,32 @@ Lateral pivot: ordered far to its own side, the regiment quarter-turns toward th
 destination in place, marches straight there without reforming (the wide line
 stays wide, moving sideways relative to its own printed shape), then
 quarter-turns back to its original facing on arrival.
+:::
+
+A **new move order** can reach a regiment while it is still marching this way.
+Each man then turns where he stands,
+to whichever side of the block is nearest the new mark
+(@fig-flank-march-turned-back).
+Toward one of the block's flanks, the regiment goes on by the flank
+and turns to its original facing on arrival;
+toward its front or its rear, it goes off in line and faces the way it marched.
+
+::: {#fig-flank-march-turned-back .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/flank_march_turned_back.jpg">
+  <source src="media/flank_march_turned_back.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+A flank march turned back:
+a troop of cavalry riding to its left is ordered back the way it came.
+Each rider turns about where he stands,
+the troop rides back in the same order,
+and at its mark it turns to its original facing.
 :::
 
 **About-face in place (conversio, <kbd>V</kbd>).** Press <kbd>V</kbd> with a unit

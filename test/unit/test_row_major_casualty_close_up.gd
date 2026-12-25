@@ -376,53 +376,6 @@ func test_a_regiment_path_casualty_in_a_press_closes_up_from_the_cells() -> void
 			"amplitude %.2f: the pairing is the close-up from the cells, not a deal" % amplitude)
 
 
-## A front-rank reap leaves the closed-up pairing held; a hold-ground re-square then composes the
-## depth reflection onto it. The traverse flank arcs must bend exactly the men the reflection
-## leaves on their own cells (the walkers, who cross the block's depth), not the men whose index
-## happens to equal their cell. With every body at the block's centre depth, halfway through any
-## walk, the arc is at full strength, so a man is arced exactly when his slot is bent sideways.
-## Read by index instead, the gate missed six walkers here (measured on 91c5b0b8).
-func test_a_hold_ground_re_square_after_a_reap_arcs_exactly_its_walkers() -> void:
-	var u := _make_foot(8)
-	_reap(u, [3])
-	_stand_on_slots(u)
-	var leaf: Order = Order.new_about_face()
-	u.set_current_order(leaf)
-	leaf.turn_start_facing = u.facing
-	u.facing = u.facing.rotated(PI)
-	u._settle_order_turn()
-	_stand_on_slots(u)
-	var n: int = u.soldiers
-	var base: PackedInt32Array = u._sim_soldier_row_slot.duplicate()
-	assert_eq(base.size(), n, "precondition: the reap left a pairing held")
-	assert_true(u.reform_ranks(true), "precondition: the about-face fold re-squares")
-	# The hold a re-square runs under (the arcs bend paths only while it runs).
-	assert_not_null(u.active_leaf(), "precondition: the about-face leaf is still current")
-	if u.active_leaf() == null:
-		return
-	u.active_leaf().reform_timer = 1.0
-	assert_true(u._reform_holding(), "precondition: the reform hold is on")
-	assert_false(u._row_slot_dealt, "precondition: the held pairing is a reflection")
-	var after: PackedInt32Array = u._sim_soldier_row_slot.duplicate()
-	var files: int = u.formation_files(n)
-	var ranks: int = UnitFormation.ranks_for(n, files)
-	var walkers: Array = []
-	for i in range(n):
-		var r: int = after[i] / files
-		if after[i] == base[i] and r != ranks - 1 - r:
-			walkers.push_back(i)
-	assert_gt(walkers.size(), 0, "precondition: the reflection leaves walkers")
-	for i in range(n):
-		u._sim_soldier_pos[i] = u.position
-	var arced_slots: PackedVector2Array = u.formation_slots(n, false)
-	var plain: PackedVector2Array = UnitFormation.permute_slots(UnitFormation.slots(u, n), after)
-	var arced: Array = []
-	for i in range(n):
-		if absf(arced_slots[i].x - plain[i].x) > 0.01:
-			arced.push_back(i)
-	assert_eq(arced, walkers, "the arcs bend exactly the walkers")
-
-
 ## A gain after a reap: an absorb appends men at the tail. The men already held keep their
 ## cells, and the newcomers take the tail cells, as the identity layout gives them, rather than
 ## the whole block being dealt again from where it stands.

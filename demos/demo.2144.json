@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/horse-turned-back-on-the-flank-2144.json",
+  "caption": "22 cavalry riding to their left are told to go back the way they came. Each rider turns his horse about where he stands, the troop rides back in the same order, and at its mark it turns to its old front. Before, the new order dealt every rider a new place: the troop scattered across itself as it rode, and ended drawn out in a long, thin block that did not face its old front.",
+  "fixed_fps": 30,
+  "max_frames": 570,
+  "fps": 12,
+  "width": 720
+}

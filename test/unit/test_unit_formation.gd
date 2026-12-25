@@ -837,25 +837,31 @@ func test_depth_reflection_pairing_is_an_involution() -> void:
 	assert_eq(failures, 0, "pairing twice is the identity, for every (n, files)")
 
 
-## The geometric claim the pairing exists to make: a PAIRED cell's target, once the grid is
-## reflected in depth, sits exactly where the original cell was. Checked against block_slots
-## itself rather than re-deriving the arithmetic the pairing already encodes.
-func test_depth_reflection_pairing_holds_its_ground_under_the_mirror() -> void:
-	var mismatches: int = 0
-	var paired_seen: int = 0
+## The claim the pairing exists to make, read off block_slots itself: once the grid is reflected in
+## depth, a man stands where he stood or one place on toward the new front, at most half a file to
+## the side. Nobody goes back, and nobody goes farther.
+func test_depth_reflection_pairing_sends_nobody_past_the_place_ahead() -> void:
+	var astray: int = 0
+	var stood: int = 0
+	var stepped: int = 0
 	for n in range(1, 121):
 		for files in range(1, 41):
 			var p: PackedInt32Array = UnitFormation.depth_reflection_pairing(n, files)
 			var grid: PackedVector2Array = UnitFormation.block_slots(n, files, 10.0)
 			for c in range(p.size()):
-				if p[c] == c:
-					continue   # the unmatched case: holds its file, swaps ends
-				paired_seen += 1
 				var tgt: Vector2 = grid[p[c]]
-				if grid[c].distance_to(Vector2(tgt.x, -tgt.y)) > 0.001:
-					mismatches += 1
-	assert_gt(paired_seen, 0, "the sweep actually exercised paired cells, not just fixed ones")
-	assert_eq(mismatches, 0, "a paired cell's reflected target is the ground it already held")
+				var step: Vector2 = Vector2(tgt.x, -tgt.y) - grid[c]
+				if absf(step.x) > 5.001:
+					astray += 1
+				elif absf(step.y) <= 0.001:
+					stood += 1
+				elif absf(step.y - 10.0) <= 0.001:   # the new front is the old rear, +y
+					stepped += 1
+				else:
+					astray += 1
+	assert_gt(stood, 0, "the sweep has men who stand fast")
+	assert_gt(stepped, 0, "and men who step up")
+	assert_eq(astray, 0, "and nobody does anything else")
 
 
 ## A FULL grid is centre-symmetric, so the reflection already fronts a full rank and every man
@@ -871,8 +877,8 @@ func test_depth_reflection_pairing_pairs_every_cell_of_a_full_grid() -> void:
 	assert_eq(held, 24, "every man of a 3x8 block holds his ground under the mirror")
 
 
-## The partial-rank case, which is the one reform_ranks actually reaches. Only the men whose
-## lateral position has no counterpart in the shorter rank opposite them have to move.
+## The partial-rank case, which is the one reform_ranks actually reaches. Only the files the short
+## rank never reached have to move.
 func test_depth_reflection_pairing_moves_only_the_outer_files_of_a_partial_grid() -> void:
 	# 60 at 8 files = 7 full ranks + a centred 4-man rear rank.
 	var p: PackedInt32Array = UnitFormation.depth_reflection_pairing(60, 8)
@@ -882,7 +888,7 @@ func test_depth_reflection_pairing_moves_only_the_outer_files_of_a_partial_grid(
 		var tgt: Vector2 = grid[p[c]]
 		if grid[c].distance_to(Vector2(tgt.x, -tgt.y)) <= 0.001:
 			held += 1
-	assert_eq(held, 56, "56 of 60 hold their ground; only the front rank's outer four move")
+	assert_eq(held, 32, "the 4 middle files hold their ground; the 4 outer ones step up")
 
 
 func test_depth_reflection_pairing_is_empty_for_nonpositive_inputs() -> void:

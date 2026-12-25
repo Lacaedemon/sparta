@@ -95,6 +95,7 @@ res://test/unit/test_fighting_withdrawal.gd	0
 res://test/unit/test_file_doubling_battle.gd	164
 res://test/unit/test_file_major_reform_battle.gd	7
 res://test/unit/test_files_fall_back.gd	750
+res://test/unit/test_flank_march.gd	300
 res://test/unit/test_flanking_maneuver_order.gd	0
 res://test/unit/test_fog_of_war.gd	112
 res://test/unit/test_formation.gd	0
@@ -352,8 +353,6 @@ res://test/unit/test_unit_snapshot.gd	0
 res://test/unit/test_unit_snapshot_completeness.gd	0
 res://test/unit/test_unit_stats.gd	0
 res://test/unit/test_volley_trail.gd	0
-res://test/unit/test_walkers_come_round.gd	29
-res://test/unit/test_walkers_go_level.gd	20
 res://test/unit/test_weapon_switch.gd	0
 res://test/unit/test_weapon_switch_battle.gd	9
 res://test/unit/test_wedge_charge.gd	3
