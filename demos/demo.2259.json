@@ -1,0 +1,4 @@
+{
+  "skip": true,
+  "reason": "This change only decides which GitHub check runs are cancelled. Nothing in the game changes."
+}
