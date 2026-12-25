@@ -2404,7 +2404,7 @@ on its own and the two lock in melee on contact.
 ```
 
 An infantry line on Hold is attacked at its left corner.
-Every man turns to the foe on his own ground, and the line keeps the place it was told to hold.
+Every man turns to the foe where he stands, and the line keeps its shape, though the foe presses it back a little.
 :::
 
 Each order can carry a *stance*, armed with a hotkey before you click (a coloured
