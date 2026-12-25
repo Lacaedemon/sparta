@@ -49,6 +49,8 @@ func holds(order: Dictionary, by_uid: Callable) -> bool:
 	var friend: int = int(order["friend"])
 	cmd["units"] = (cmd["units"] as Array).filter(
 			func(uid: int) -> bool: return _alive(by_uid.call(int(uid))))
+	if cmd.has("directive"):
+		return not cmd["units"].is_empty()
 	var about: String = matter(cmd)
 	if friend >= 0 and _overtaken(friend, about, seq):
 		return false

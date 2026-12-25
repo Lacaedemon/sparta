@@ -3508,14 +3508,30 @@ This models the time for orders to travel down the chain of command. In practice
   disengage *and* takes a moment to start moving --- don't disengage into a second
   threat without enough margin.
 
-### Orders by rider {#how-orders-travel}
+### Choosing how orders travel {#how-orders-travel}
 
 By default an order is with the unit the moment you give it, and only the delay above
-follows. Choose **☰ Menu → Orders by rider** to have a mounted man take each of your orders from
-the next battle on. He gallops from your general to the unit, slowed by distance and rough
-ground, and its officers pass the order down to the men. Your general stands behind the middle of
-your line as it deploys. For now this is for your orders only: the enemy's units, and units you
-hand to a subcommander, still take their orders at once.
+follows. **☰ Menu → Orders, from the next battle on…** offers four other ways.
+Ancient armies used several of them together. Here you try each on its own:
+
+::: {#tbl-order-carriage}
+
+| Way | What carries the order | What it cannot do |
+| --- | --- | --- |
+| Rider | A mounted man gallops from the general to the unit, and its officers pass the order down to the men. | Arrive at once: distance and slow ground cost time. |
+| Trumpet | A call the whole army hears together. | Say more than "attack" or "break off", speak to only part of the army, or (we assume) carry over a hill. |
+| Raised flag | A flag shown to the units you order. | Say more than the trumpet, or be seen through trees or over a hill. |
+| Word along the line | Each officer shouts it to the next, and over to the next unit. | Cross a gap wider than a shout: a man has to run it over. |
+
+The four ways an order can travel.
+:::
+
+An order the trumpet or the flag cannot carry goes by rider instead. Your
+general stands behind the middle of your line as it deploys. The enemy's general has to send
+word too. His orders name a place or a man to support, which no trumpet or flag can say, so
+they go by rider, or by word along the line where you chose that. His units act on the last word
+they had from him, though each still answers a threat it sees for itself. Units you hand to a
+subcommander take his orders at once.
 
 - **Order the far units first.** The near ones will hear sooner.
 - **Give the order before you need it.** A unit carries on with its old order until the new
@@ -3535,6 +3551,20 @@ hand to a subcommander, still take their orders at once.
 
 One order to march, given to three units at once. A rider goes to each, and the nearest
 sets off first.
+:::
+
+::: {#fig-word-along-the-line .demo}
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/word_along_the_line.jpg">
+  <source src="media/word_along_the_line.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+One order to march, passed by word along the line. It starts with the unit in the middle and is
+shouted out to each side, so the wings step off last.
 :::
 
 ## Disengaging --- a risky lever

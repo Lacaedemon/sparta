@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/word-along-the-line.json",
+  "caption": "One order to march, given to five units at once, with the new choice Orders by word along the line. The general tells the middle unit, and its officers shout the word along to the next unit on each side (the moving dots; a ring marks a unit whose officers are passing it down). The middle steps off first and the two wings last. By default orders still arrive at once.",
+  "fixed_fps": 30,
+  "max_frames": 270,
+  "fps": 12,
+  "width": 720
+}

@@ -1,6 +1,6 @@
 extends Node2D
-## Draws the orders on their way: a rider, with a thread to the unit he is for,
-## and a ring round a unit whose officers are passing it down. Reads, never writes.
+## Draws the orders on their way: a rider, or the word going along the line, with a thread to the unit
+## it is for, and a ring round a unit whose officers are passing it down. Reads, never writes.
 
 const RIDER_RADIUS := 0.6 * WorldScale.WU_PER_M
 const RING_RADIUS := 1.5 * WorldScale.WU_PER_M
