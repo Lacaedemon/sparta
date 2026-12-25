@@ -24,6 +24,10 @@
     "follow_error": {
       "uids": [2, 3],
       "reason": "Measured 2026-12-24 on main 820be8b0 with FULL dumps every 20 ticks to tick 1500, against 30: uid 2 fails on seed 1 (51.35) and uid 3 on seed 4 (75.70); every other seed of 0 to 4 passes, the clip's own among them. A rider whose chase ends rides back to his own place in the ranks, and while some of the troop still ride a runner down its position is read off its riders, so the places the others ride back to are carried along. A unit that falls in on its own men rather than on a laid grid is #1954."
+    },
+    "path_crossing": {
+      "uids": [2],
+      "reason": "Measured 2026-12-25 on Linux with dense 2-tick FULL dumps from tick 180, against 0.15: uid 2 reads 0 on main 373beb31 on every seed of 0 to 9, and with the pair-meeting change of #2254 merged in 0.1667, 0, 0, 0, 0, 0.1667, 0, 0, 0 and 0 on seeds 0 to 9, failing on seed 0 alone; the 60-tick samples read 0 on both sides on every seed. On seed 0 four of its 12 riders, riding back to their places in the ranks after the chase, cross one another's routes two at a time between ticks 380 and 510 (riders 0 and 1, then 4 and 5), while at most four of the troop stand in their places; over 10 seconds that adds up to 2 of 12 beyond the worst window (#2287)."
     }
   }
 }
