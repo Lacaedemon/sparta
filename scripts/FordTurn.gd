@@ -55,10 +55,10 @@ static func _friends_on_the_march(units: Array, unit: Unit) -> Array:
 
 ## Those of `units` who come over against `unit`, or wait for it: no ground to go round till it is out with room to turn.
 static func coming_against(units: Array, unit: Unit, to: Vector2) -> Array:
-	var by: Array = PathField.for_unit(unit).crossings.filter(func(c: Dictionary) -> bool: return _off(unit, c) <= _reach(unit))
-	by.append(ahead(unit))
-	return [] if by[0].is_empty() else _friends_on_the_march(units, unit).filter(func(f: Unit) -> bool:
-			return _against(f, to, by[0]) and (f._held_up_by == unit.uid or _goes_over(f, by[0], true)))
+	var next: Dictionary = ahead(unit)
+	var fords: Array = PathField.for_unit(unit).crossings.filter(func(c: Dictionary) -> bool: return c == next or _off(unit, c) <= _reach(unit))
+	return _friends_on_the_march(units, unit).filter(func(f: Unit) -> bool: return fords.any(func(c: Dictionary) -> bool:
+			return _against(f, to, c) and (f._held_up_by == unit.uid or _goes_over(f, c, true))))
 
 
 ## The friend for whom `unit`, on its way to `to`, waits its turn at a ford: one bound the other way, till he

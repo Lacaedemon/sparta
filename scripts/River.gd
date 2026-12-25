@@ -13,10 +13,8 @@ var depth: float
 var bank_rise: float
 var bank_run: float
 var shelf: float
-## Each ford: {from, to: along the flow axis, depth}.
-var fords: Array[Dictionary] = []
-## The map entry it was read from (RiverMap), which is what a replay records.
-var source: Dictionary = {}
+var fords: Array[Dictionary] = []   # each {from, to: along the flow axis, depth}
+var source: Dictionary = {}   # the map entry it was read from (RiverMap), which is what a replay records
 
 
 ## The full depth of the channel at `along`, a coordinate on the flow axis: the shallowest

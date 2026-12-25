@@ -49,8 +49,7 @@ var _block_rects: Array[Rect2] = []      # exact terrain rects; all sightline te
 ## Those of _block_rects that also stop sight and blows, rock, and those that do not, deep water: read only.
 var solid_rects: Array[Rect2] = []
 var closed_water: Array[Rect2] = []
-## The ways over that water (River.crossings).
-var crossings: Array[Dictionary] = []
+var crossings: Array[Dictionary] = []   # the ways over that water (River.crossings)
 var _speed_rects: Array[Rect2] = []      # exact speed-zone rects, registration order
 var _speed_scales: PackedFloat32Array = PackedFloat32Array()
 

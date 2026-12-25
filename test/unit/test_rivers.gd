@@ -158,10 +158,12 @@ func _over(u: Unit) -> int:
 
 
 func test_a_block_wider_than_the_ford_goes_over_by_it() -> void:
-	for facing: int in [1, -1]:   # and though it stands turned about
-		# 60 men, 11 files wide, need 9.5 m; the ford is 6 m wide and lies off their straight way.
-		var u: Unit = (await _start(FORD, [_foot(60, Vector2(480, 160)).merged({"facing": [0, facing]}, true)]))[0]
+	# 60 men, 11 files wide, need 9.5 m; the ford is 6 m wide. They go though turned about, or far from any foe.
+	for stands: Array in [[1, false], [-1, false], [1, true]]:
+		var u: Unit = (await _start(FORD, [_foot(60, Vector2(480, 160)).merged({"facing": [0, stands[0]]}, true)]))[0]
 		var files: int = u.formation_files(u.soldiers)
+		if stands[1]:
+			TierTransition.demote(u)
 		assert_true(await _goes_over(u, Vector2(520, 720)), "it gets there, and none goes through the deep")
 		assert_eq(_over(u), 60, "every man of it")
 		assert_lt(_fewest_files, files, "its outer files fell back to pass")
@@ -203,12 +205,6 @@ func _goes_over(u: Unit, mark: Vector2) -> bool:
 		if t > 120 and not u.has_move_target and u.current_order == null:
 			break
 	return dry and u.position.distance_to(mark) < 10.0
-
-
-func test_a_block_far_from_any_foe_goes_by_the_ford() -> void:
-	var u: Unit = (await _start(FORD, [_foot(60, Vector2(480, 160))]))[0]
-	TierTransition.demote(u)
-	assert_true(await _goes_over(u, Vector2(520, 720)), "its men come out for it, and find their footing")
 
 
 ## Send `south` and a block of 40 foot over the river against each other, by a ford from x = 560 to `to`, with
@@ -312,6 +308,14 @@ func test_a_block_waits_for_nobody_at_another_ford() -> void:
 		if FordPassage.in_ford(units[1]):
 			break
 	assert_true(FordPassage.in_ford(units[1]), "it goes straight in")
+
+
+func test_a_block_out_of_one_of_two_fords_side_by_side_knows_who_waits_there() -> void:
+	var units: Array[Unit] = await _start([{"from": 560, "to": 640, "depth_m": 0.7}, {"from": 660, "to": 740, "depth_m": 0.7}],
+			[_foot(40, Vector2(650, 490)), _foot(40, Vector2(700, 700))])
+	units[1].move_target = Vector2(700, 60)
+	units[1].has_move_target = true
+	assert_eq(FordTurn.coming_against(units, units[0], Vector2(700, 800)), [units[1]], "at the other one")
 
 
 func test_a_block_under_way_halts_at_the_water_where_no_ford_is_left() -> void:
