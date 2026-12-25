@@ -15,18 +15,49 @@ const TOUCH_SLACK: float = 0.05
 ## after the passes that lay each man's steering bias down (Unit._sim_steer) and before the bodies step.
 static func mark(units: Array, slack: float = TOUCH_SLACK) -> void:
 	var horse: Array[Unit] = []
+	var riding: Array[PackedInt32Array] = []   # each troop's riders quick enough to bear a man along
+	var ground: Array[Rect2] = []              # and the ground they are on
 	for o in units:
 		var u: Unit = o as Unit
 		if u != null and u.is_cavalry and _stands(u):
 			horse.append(u)
+			riding.append(_quicker(u, 0.0))
+			ground.append(_ground(u, riding[-1]))
 	if horse.is_empty():
 		return
 	for o in units:
 		var u: Unit = o as Unit
-		if u != null and not u.is_cavalry and _stands(u) and u.state != Unit.State.ROUTING:
-			for h in horse:
-				if h.team != u.team:
-					_turn_aside(u, h, slack)
+		if u == null or u.is_cavalry or not _stands(u) or u.state == Unit.State.ROUTING:
+			continue
+		var moving: PackedInt32Array = _quicker(u, u.walk_speed)
+		if moving.is_empty():
+			continue
+		var place: Rect2 = _ground(u, moving)
+		for k in range(horse.size()):
+			var h: Unit = horse[k]
+			var touch: float = (u.soldier_body_radius() + h.soldier_body_radius()) * (1.0 + slack)
+			if h.team != u.team and not riding[k].is_empty() \
+					and place.grow(touch).intersects(ground[k], true):
+				_turn_aside(u, moving, h, riding[k], ground[k].grow(touch), touch)
+
+
+## The men of `u` who move faster than `pace`.
+static func _quicker(u: Unit, pace: float) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	for i in range(u._sim_body_vel.size()):
+		if u._sim_body_vel[i].length_squared() > pace * pace:
+			out.append(i)
+	return out
+
+
+## The smallest box round the men `who` of `u`.
+static func _ground(u: Unit, who: PackedInt32Array) -> Rect2:
+	if who.is_empty():
+		return Rect2()
+	var box := Rect2(u._sim_soldier_pos[who[0]], Vector2.ZERO)
+	for i in who:
+		box = box.expand(u._sim_soldier_pos[i])
+	return box
 
 
 ## Whether `u` has bodies for the pass to read.
@@ -36,17 +67,10 @@ static func _stands(u: Unit) -> bool:
 			and u._sim_body_vel.size() == u._sim_soldier_pos.size()
 
 
-static func _turn_aside(u: Unit, h: Unit, slack: float) -> void:
-	var touch: float = (u.soldier_body_radius() + h.soldier_body_radius()) * (1.0 + slack)
-	var walk_sq: float = u.walk_speed * u.walk_speed
-	var riding := PackedInt32Array()   # the riders quick enough to bear a man along
-	for j in range(h._sim_body_vel.size()):
-		if h._sim_body_vel[j].length_squared() > walk_sq:
-			riding.append(j)
-	if riding.is_empty():
-		return
-	for i in range(u._sim_body_vel.size()):
-		if u._sim_body_vel[i].length_squared() <= walk_sq:
+static func _turn_aside(u: Unit, moving: PackedInt32Array, h: Unit, riding: PackedInt32Array,
+		near: Rect2, touch: float) -> void:
+	for i in moving:
+		if not near.has_point(u._sim_soldier_pos[i]):
 			continue
 		for j in riding:
 			if u._sim_soldier_pos[i].distance_squared_to(h._sim_soldier_pos[j]) > touch * touch:
