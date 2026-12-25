@@ -34,8 +34,8 @@ static func _collide(c: Crowd, i: int, j: int, left: PackedFloat32Array, before:
 	var vj: float = c.vel[j].dot(n)
 	# Closing at all: j comes on at i however little faster. A speed is carried tick to tick, so no
 	# closing speed is too small to bring one into the other. Speeds a blow has made one may read a
-	# float apart along the line again; meeting again shares them once more, and the caller's pass
-	# count bounds how often.
+	# float apart along a slant; the caller passes such a pair by until another pair's blow changes
+	# one of their speeds (PushBackSpeeds._contact_speeds).
 	if vj - vi <= 0.0:
 		return false
 	var mi: float = maxf(c.mass[i], 0.01)

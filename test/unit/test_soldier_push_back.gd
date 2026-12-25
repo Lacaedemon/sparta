@@ -455,6 +455,40 @@ func test_a_foe_overtaking_another_by_a_hair_still_collides_with_him() -> void:
 	assert_eq(c.vel[0].x, c.vel[1].x, "to the one speed they share")
 
 
+## Two foes touching on a slant, 6 degrees off the x axis: one standing, strength enough left to
+## stop the pair, and one running into him at RUN. Along a slant the two speeds a blow makes one
+## read back a few units in the last place apart, the runner still a hair the faster. Nothing else
+## touches either man, so that is no closing of his doing: the passes after the first find them as
+## the first left them and pass them by. Four passes leave both men's speeds and the standing
+## man's strength bit for bit as one pass leaves them, so his legs are not spent a second time.
+func test_a_lone_foe_pair_on_a_slant_meets_once_however_many_passes() -> void:
+	var one: Array = _slant_pair_after(1)
+	var four: Array = _slant_pair_after(SoldierPushBack.ITERATIONS)
+	var c: SoldierPushBack.Crowd = one[0]
+	assert_ne(c.vel[1], _slant * RUN, "setup: they met, and the runner is slowed")
+	assert_lt(one[1][0], _SLANT_LEFT, "setup: the standing man's legs pushed back")
+	assert_eq(four[0].vel[0], c.vel[0], "the standing man's speed is one meeting's")
+	assert_eq(four[0].vel[1], c.vel[1], "and so is the runner's")
+	assert_eq(four[1][0], one[1][0], "and the standing man's strength is spent once")
+
+
+const _SLANT_LEFT := 100.0
+var _slant := Vector2.from_angle(deg_to_rad(6.0))   # the line between them
+
+
+## The slanted pair of the test above, through _contact_speeds at `passes`: [crowd, left].
+func _slant_pair_after(passes: int) -> Array:
+	SoldierPushBack.iterations = passes
+	var c := SoldierPushBack.Crowd.new()
+	c.add_group(TOUCH, [])
+	c.add_group(TOUCH, [])
+	c.add(_slant * TOUCH, _slant * TOUCH, Vector2.ZERO, MASS, R, 0.0, 0, 0, false, false)
+	c.add(Vector2.ZERO, Vector2.ZERO, _slant * RUN, MASS, R, 0.0, 1, 1, false, false)
+	var left := PackedFloat32Array([_SLANT_LEFT, 0.0])
+	PushBackSpeeds._contact_speeds(c, PackedInt32Array([0, 1]), PackedFloat32Array(), left, DELTA)
+	return [c, left]
+
+
 ## A horseman at 35 wu/s and the foe he strikes toward the edge of the foe's ground.
 func _strike_toward_edge(foe_x: float) -> Array:
 	var horse: float = SoldierCombat.profile_for(true, false, false, 1.0, 0,
