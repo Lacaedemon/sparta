@@ -298,3 +298,13 @@ func test_a_unit_with_no_room_on_its_leader_forms_on_the_field() -> void:
 	_step(u, 900)
 	for p in u.soldier_world_slots(COUNT):
 		assert_true(u.field_bounds.has_point(p), "every place lies on the field")
+
+
+func test_no_men_have_no_ranks_and_nobody_forms_on_a_man_who_is_not_there() -> void:
+	var u := _routed()
+	assert_true(SoldierTakeUp.files_and_ranks(u, 0).is_empty(), "no man, no file or rank")
+	assert_eq(SoldierTakeUp._ilarch(u, 0), SoldierTakeUp.NO_ILARCH, "nor anyone to lead them")
+	var at: Vector2 = u.position
+	assert_false(u._reform_on(COUNT, at + Vector2(100, 0), at), "there is no man past the last")
+	assert_eq(u.position, at, "so the unit stays where it is")
+	assert_true(u._sim_riding_back.is_empty(), "and nobody sets off")
