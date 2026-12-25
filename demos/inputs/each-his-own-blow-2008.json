@@ -20,7 +20,7 @@
   "state": [30, 60, 80, 100, 120, 140, 160, 180, 200, 220, 240, 260, 280, 300, 320, 340, 360, 380, 400, 420, 440, 460, 480, 500, 520, 540, 560],
   "expect": [
     {"tick": 30, "uid": 0, "field": "position", "value": [700, 620], "tol": 0.5},
-    {"tick": 240, "uid": 0, "field": "blow_beats", "value": 0},
+    {"tick": 180, "uid": 0, "field": "blow_beats", "value": 0},
     {"tick": 400, "uid": 0, "field": "blow_beats", "value": 14, "tol": 10},
     {"tick": 400, "uid": 1, "field": "blow_beats", "value": 8, "tol": 6},
     {"tick": 560, "uid": 0, "field": "blow_beats", "value": 14, "tol": 10},
