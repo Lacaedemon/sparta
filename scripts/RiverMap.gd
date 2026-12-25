@@ -43,9 +43,8 @@ static func parse(raw) -> Dictionary:
 				return {"error": "a ford needs from, to (from first) and depth_m"}
 			river.fords.append({"from": float(f["from"]), "to": float(f["to"]),
 					"depth": WorldScaleRef.m_to_wu(float(f["depth_m"]))})
-		var bad: String = _shape_error(river)
-		if bad != "":
-			return {"error": bad}
+		if _shape_error(river) != "":
+			return {"error": _shape_error(river)}
 		rivers.append(river)
 	return {"rivers": rivers}
 

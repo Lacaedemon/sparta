@@ -4,7 +4,6 @@ extends RefCounted
 ## bed and any number of fords. A cross-section from one side to the other falls `bank_rise` over `bank_run` to the
 ## waterline, shelves to full depth over `shelf`, runs flat, and climbs out the same way. A ford is a stretch along
 ## the river where the bed is shallower.
-##
 ## Everything is a pure function of position, so a replay reads the same water. World units.
 
 var rect: Rect2

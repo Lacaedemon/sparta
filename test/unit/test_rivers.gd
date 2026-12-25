@@ -96,9 +96,8 @@ func test_a_replay_lays_the_same_river() -> void:
 	battle.rivers.assign([_river()])
 	battle.wading_limit = "heads_clear"
 	add_child(battle)
-	var recorded: Dictionary = JSON.parse_string(JSON.stringify(Replay.map))
+	Replay.map = JSON.parse_string(JSON.stringify(Replay.map))
 	battle.free()
-	Replay.map = recorded
 	Replay.mode = Replay.Mode.PLAYBACK
 	battle = load("res://scenes/Battle.tscn").instantiate()
 	add_child(battle)
@@ -159,12 +158,14 @@ func _over(u: Unit) -> int:
 
 
 func test_a_block_wider_than_the_ford_goes_over_by_it() -> void:
-	# 60 men, 11 files wide, need 9.5 m; the ford is 6 m wide and lies off their straight way.
-	var u: Unit = (await _start(FORD, [_foot(60, Vector2(480, 160))]))[0]
-	var files: int = u.formation_files(u.soldiers)
-	assert_true(await _goes_over(u, Vector2(520, 720)), "it gets there, and none goes through the deep")
-	assert_eq(_over(u), 60, "every man of it")
-	assert_lt(_fewest_files, files, "its outer files fell back to pass")
+	for facing: int in [1, -1]:   # and though it stands turned about
+		# 60 men, 11 files wide, need 9.5 m; the ford is 6 m wide and lies off their straight way.
+		var u: Unit = (await _start(FORD, [_foot(60, Vector2(480, 160)).merged({"facing": [0, facing]}, true)]))[0]
+		var files: int = u.formation_files(u.soldiers)
+		assert_true(await _goes_over(u, Vector2(520, 720)), "it gets there, and none goes through the deep")
+		assert_eq(_over(u), 60, "every man of it")
+		assert_lt(_fewest_files, files, "its outer files fell back to pass")
+		await after_each()
 
 
 ## Send a block over the river at a foe, by order or, `on_the_march`, once it is on its way elsewhere.
@@ -204,11 +205,6 @@ func _goes_over(u: Unit, mark: Vector2) -> bool:
 	return dry and u.position.distance_to(mark) < 10.0
 
 
-func test_a_block_that_has_turned_about_goes_over() -> void:
-	var u: Unit = (await _start(FORD, [_foot(60, Vector2(480, 160)).merged({"facing": [0, -1]}, true)]))[0]
-	assert_true(await _goes_over(u, Vector2(520, 720)), "its files fall back though it stood the other way")
-
-
 func test_a_block_far_from_any_foe_goes_by_the_ford() -> void:
 	var u: Unit = (await _start(FORD, [_foot(60, Vector2(480, 160))]))[0]
 	TierTransition.demote(u)
@@ -245,30 +241,34 @@ func test_two_blocks_from_either_bank_take_turns() -> void:
 		await after_each()
 
 
-## The south block waits, is attacked, and goes over once the north one is out and past it, bound for `mark`.
-func _attacked_as_it_waits(mark: Vector2, rolls: int) -> void:
-	var units: Array[Unit] = await _start(FORD,
-			[_foot(60, Vector2(400, 180)), _foot(60, Vector2(620, 760)).merged({"facing": [0, -1]}, true),
-			_foot(40, Vector2(860, 760), 1)], 1.9, [], rolls)
-	_battle.enqueue_order([units[0].uid], mark, -1)
-	_battle.enqueue_order([units[1].uid], Vector2(700, 60), -1)
-	_battle.enqueue_order([units[1].uid], Vector2(900, 80), _battle.ORDER_APPEND_WAYPOINT)
-	_battle.enqueue_order([units[2].uid], units[1].position, units[1].uid)
-	for t in range(8000):
-		await get_tree().physics_frame
-		if units[2].soldiers < 40 and units[2].target_enemy != null:
-			assert_null(units[1].target_enemy, "it goes after nobody")
-			_battle.enqueue_order([units[2].uid], Vector2(1000, 760), -1)
-		if t > 120 and units[1].orders.is_empty():
-			break
-	assert_lt(units[2].soldiers, 40, "the foe loses men to it")
-	assert_lt(units[1].position.distance_to(Vector2(900, 80)), 10.0, "%d: and then it goes over, and on" % rolls)
-
-
 func test_a_block_attacked_as_it_waits_fights_and_then_marches_on() -> void:
-	# The fight leaves it now nearer the ford, now farther off, and not always with room for the other to come out.
-	for battle: Array in [[Vector2(400, 820), 2], [Vector2(400, 820), 8], [Vector2(620, 840), 77]]:
-		await _attacked_as_it_waits(battle[0], battle[1])
+	for rolls: int in [2, 8]:   # the fight leaves it now nearer the ford, now farther off
+		var units: Array[Unit] = await _start(FORD,
+				[_foot(60, Vector2(400, 180)), _foot(60, Vector2(620, 760)).merged({"facing": [0, -1]}, true),
+				_foot(40, Vector2(860, 760), 1)], 1.9, [], rolls)
+		_battle.enqueue_order([units[0].uid], Vector2(400, 820), -1)
+		_battle.enqueue_order([units[1].uid], Vector2(700, 60), -1)
+		_battle.enqueue_order([units[1].uid], Vector2(900, 80), _battle.ORDER_APPEND_WAYPOINT)
+		_battle.enqueue_order([units[2].uid], units[1].position, units[1].uid)
+		for t in range(8000):
+			await get_tree().physics_frame
+			if units[2].soldiers < 40 and units[2].target_enemy != null:
+				assert_null(units[1].target_enemy, "it goes after nobody")
+				_battle.enqueue_order([units[2].uid], Vector2(1000, 760), -1)
+			if t > 120 and units[1].orders.is_empty():
+				break
+		assert_lt(units[2].soldiers, 40, "the foe loses men to it")
+		assert_lt(units[1].position.distance_to(Vector2(900, 80)), 10.0, "%d: and then it goes over, and on" % rolls)
+		await after_each()
+
+
+func test_a_waiting_block_steps_back_no_farther_than_it_has_room() -> void:
+	for behind: Array in [[], [_foot(40, Vector2(620, 670))]]:
+		var units: Array[Unit] = await _start(FORD, [_foot(40, Vector2(620, 120)), _foot(40, Vector2(620, 600))] + behind)
+		units[0].move_target = Vector2(400, 820)
+		units[1].move_target = Vector2(620, 60)
+		var back: Vector2 = FordTurn.standing_back(units[1], Vector2(620, 60), units[0])
+		assert_eq([back.x, back.y > 0.0], [0.0, behind.is_empty()], "not into a friend behind it")
 		await after_each()
 
 

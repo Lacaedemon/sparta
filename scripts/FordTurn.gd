@@ -61,14 +61,7 @@ static func coming_against(units: Array, unit: Unit, to: Vector2) -> Array:
 			return _against(f, to, ford) and (f._held_up_by == unit.uid or _goes_over(f, ford, true)))
 
 
-## Whether `unit`, on its march, stands waiting its turn (waits_for): it notes for whom.
-static func waits(unit: Unit) -> bool:
-	var f: Unit = waits_for(unit, unit.move_target)
-	unit._held_up_by = f.uid if f != null else unit._held_up_by
-	return f != null
-
-
-## The friend for whom `unit`, on its way to `to`, waits its turn at a ford: one who comes over the other way, till he
+## The friend for whom `unit`, on its way to `to`, waits its turn at a ford: one bound the other way, till he
 ## is out and past it (or, bound for where it stands, till it has room to go), or one before it not yet clear of its front.
 static func waits_for(unit: Unit, to: Vector2) -> Unit:
 	var ford: Dictionary = ahead(unit) if not FordPassage.water(unit).is_empty() else {}
@@ -88,13 +81,20 @@ static func waits_for(unit: Unit, to: Vector2) -> Unit:
 	return null
 
 
-## How `unit`, halted on its way to `to`, goes: it stands, but where it waits for `f` and a fight has left it too near the
-## ford for `f` to come out, it steps back, its front held as StepOff has it, till there is room.
+## How `unit`, halted on its way to `to`, goes: it stands, but where it waits for `f` too near the ford for him to come
+## out, it steps back from the water till there is room, or as far as the field, rock and standing friends let it.
 static func standing_back(unit: Unit, to: Vector2, f: Unit) -> Vector2:
 	var ford: Dictionary = ahead(unit)
 	if f == null or not _against(f, to, ford) or unit._in_enemy_contact or unit.is_engaged() \
 			or 2.0 * _reach(f) + _reach(unit) - _off(unit, ford) <= unit.file_pitch_wu():
 		return Vector2.ZERO
 	var over: Vector2 = (ford["far"] - ford["near"]).normalized()
-	return over * signf((unit.position - ford["ford"].get_center()).dot(over)) \
-			* minf(unit.walk_speed, unit.jog_speed * unit.back_speed_fraction)
+	var back: Vector2 = over * signf((unit.position - ford["ford"].get_center()).dot(over))
+	var half: Vector2 = NarrowWay.extents(unit, 0)
+	var files: Vector2 = Vector2.from_angle(unit.soldier_block_world_angle())
+	var side: Vector2 = back.orthogonal() * (half.x * absf(files.cross(back)) + half.y * absf(files.dot(back)))
+	var rear: Vector2 = unit.position + back * (half.x * absf(files.dot(back)) + half.y * absf(files.cross(back)) + unit.file_pitch_wu())
+	var behind := PackedVector2Array([unit.position - side, unit.position + side, rear + side, rear - side])
+	if not unit.field_bounds.has_point(rear) or WaysPast.ground_about(unit).any(func(b: KeepOffBox) -> bool: return b.overlaps(behind)):
+		return Vector2.ZERO
+	return back * minf(unit.walk_speed, unit.jog_speed * unit.back_speed_fraction)
