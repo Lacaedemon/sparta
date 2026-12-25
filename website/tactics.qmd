@@ -1154,6 +1154,7 @@ A block marching when the order comes wheels a fold of up to 25 degrees past a q
 rather than reflecting it, also described below.
 A cavalry troop with foot or other horsemen among it
 still wheels its formation to follow its enemy.
+A man on foot whom a horse shoves along before it steps aside and lets it go by.
 
 ::: {#fig-cavalry-inside-foot .demo}
 
@@ -1655,7 +1656,6 @@ opening strikes of a clash while a shorter-weapon enemy is still closing the gap
   in the press.
   Caught hand to hand, each archer fights with that sidearm and can hurt only the man in front of him,
   so foot or horse who reach a line of archers cut it down for few losses.
-  A man on foot whom a horse shoves along before it steps aside and lets it go by.
 
 So a spear line meeting a sword line head-on gets free hits during the approach ---
 another reason to lead with spearmen and let the shorter weapons pin and flank. Combat
