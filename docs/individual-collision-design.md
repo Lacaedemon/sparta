@@ -275,6 +275,8 @@ verified before the next phase builds on it.
      He tells of whole companies: the drill within one block, and how the men walk it, are the sim's own reading.
      A block whose guide comes up behind friends on the march keeps a rank's distance behind them (`KeepBehind`),
      since men who press in among another block's ranks stay there when it halts.
+     Horse sent at a foe do the same behind friends already fighting, until they are near enough to charge
+     (`BehindTheFight`; `Unit.behind_the_fight` turns it off).
      When some of a block's men are held up all the same, `couple` keeps its centre back
      while the free men still carry the whole ordered march, so they settle ahead of their places.
      Not covered: a block whose men keep on each other (`Unit.relational_keeping`, off by default), whose guide walks his own route.
