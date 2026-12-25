@@ -1,5 +1,5 @@
 extends Node2D
-## Draws the orders on their way: a rider, or the word going along the line, with a thread to the unit
+## Draws the orders and the news on their way: a rider, or the word going along the line, with a thread to the unit
 ## it is for, and a ring round a unit whose officers are passing it down. Reads, never writes.
 
 const RIDER_RADIUS := 0.6 * WorldScale.WU_PER_M
@@ -13,8 +13,10 @@ func _ready() -> void:
 	z_index = 5   # above the men, below the selection box and the HUD
 
 
-## Show `carried` (OrderDispatch.carried); `only_team` leaves out the other side's, or -1 shows both.
-func show_orders(carried: Array, by_uid: Callable, only_team: int) -> void:
+## Show `carried` (OrderDispatch.carried), and the riders bringing word (`news`, WordToGeneral.riders) to
+## the generals at `posts`; `only_team` leaves out the other side's, or -1 shows both.
+func show_orders(carried: Array, by_uid: Callable, only_team: int, news: Array = [],
+		posts: Dictionary = {}) -> void:
 	_marks.clear()
 	for order: Dictionary in carried:
 		if only_team >= 0 and int(order["team"]) != only_team:
@@ -24,6 +26,10 @@ func show_orders(carried: Array, by_uid: Callable, only_team: int) -> void:
 			if unit != null:
 				_marks.append({"at": bearer["at"], "to": unit.position, "team": int(order["team"]),
 						"there": float(bearer["wait"]) >= 0.0})
+	for rider: Dictionary in news:
+		if only_team < 0 or int(rider["team"]) == only_team:
+			_marks.append({"at": rider["at"], "to": posts[int(rider["team"])], "team": int(rider["team"]),
+					"there": false})
 	queue_redraw()
 
 

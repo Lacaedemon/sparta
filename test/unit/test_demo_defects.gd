@@ -10,11 +10,9 @@ const SPACING := 9.0
 ## far past any reshape window, so a window anchored to the stamp has expired by then.
 const LATE_TICKS := [0, 60, 6000, 6060, 6120]
 ## The men read wrong when the front-left four by four of an eight-by-eight block stand turned a
-## quarter turn round in place: the quarter's edge men.
-const QUARTER_TURN_READ := 13
-## The same quarter turned a quarter turn the other way: men 24-26 (its back rank, files 0-2) and
-## 32-35 (the rank behind it, files 0-3), measured, the same set whichever way the front faces.
-const QUARTER_TURN_BACK_READ := 7
+## quarter turn round in place: its sixteen men, and the four men behind it (32-35), who have
+## another man than their leader ahead of them.
+const QUARTER_TURN_READ := 20
 
 
 func _grid(files: int, ranks: int, spacing: float, origin: Vector2 = Vector2.ZERO,
@@ -893,18 +891,11 @@ func test_a_dump_without_the_grid_front_is_named_in_the_verdict() -> void:
 			"each sample read without the front is counted")
 
 
-func test_a_quarter_of_a_block_standing_a_quarter_turn_round_in_place_reads_only_its_edges() -> void:
-	# A known blind spot, pinned so a change to it shows. The front-left four by four of an
-	# eight-by-eight block stand turned a quarter turn round the middle of their quarter. Each of
-	# them has his leader and his dressing man where a quarter turn of the grid puts them, so his
-	# neighbours fit him a quarter turn, which the half-turn read leaves as it is: only the men on
-	# the quarter's edges read wrong, thirteen of sixty-four, not over the threshold. Its turned men's
-	# own turns lie 1.14 to 1.57 rad off the front. Men standing in their places at the samples this
-	# verdict judges lie up to 1.333 rad off it (one pressed schiltron's one judged sample; 1.107
-	# on every other man of the clips scanned on 2026-12-02, seed 0; neither figure has been
-	# re-measured since then). The two ranges overlap, so no single bound on a
-	# man's own turn separates them.
-	# TODO(#2012): read a part of a block turned a quarter round in place.
+func test_a_quarter_of_a_block_standing_a_quarter_turn_round_in_place_reads() -> void:
+	# The front-left four by four of an eight-by-eight block stand turned a quarter turn round the
+	# middle of their quarter. Each of them has his leader and his dressing man where a quarter
+	# turn of the grid puts them, so read in his own turn only a man on the quarter's edge finds a
+	# stranger near him. The turn itself, which the men stand on together, reads them all.
 	var slots: Array = _grid(8, 8, SPACING)
 	var quad: Array = []
 	for r in range(4):
@@ -920,8 +911,8 @@ func test_a_quarter_of_a_block_standing_a_quarter_turn_round_in_place_reads_only
 		men[i] = [p.x, p.y]
 	var snaps: Array = [_snapshot(0, men, slots, false, "IDLE"), _snapshot(30, men, slots, false, "IDLE")]
 	var misslot: Dictionary = _verdict(DemoDefects.analyze(snaps), "misslotted")
-	assert_almost_eq(float(misslot["worst"]), float(QUARTER_TURN_READ) / 64.0, 0.001, "only the quarter's edge men read")
-	assert_true(bool(misslot["pass"]), "so the verdict passes: the blind spot this test pins")
+	assert_almost_eq(float(misslot["worst"]), float(QUARTER_TURN_READ) / 64.0, 0.001, "the quarter, and the men behind it")
+	assert_false(bool(misslot["pass"]), "so the verdict fails")
 
 
 func test_a_quarter_turned_quarter_reads_the_same_whichever_way_the_front_faces() -> void:
@@ -940,7 +931,6 @@ func test_a_quarter_turned_quarter_reads_the_same_whichever_way_the_front_faces(
 	mid /= float(quad.size())
 	# The quarter turned either way, the whole turned square to the world and obliquely to it.
 	for quarter in [PI * 0.5, -PI * 0.5]:
-		var expected: int = QUARTER_TURN_READ if quarter > 0.0 else QUARTER_TURN_BACK_READ
 		var square_men: Array = []
 		var placed: Array = []
 		for i in range(slots.size()):
@@ -957,7 +947,7 @@ func test_a_quarter_turned_quarter_reads_the_same_whichever_way_the_front_faces(
 			wrong_men.sort()
 			if world == 0.0:
 				square_men = wrong_men
-				assert_eq(wrong_men.size(), expected, "quarter %.2f: %s" % [quarter, str(read["why"])])
+				assert_eq(wrong_men.size(), QUARTER_TURN_READ, "quarter %.2f: %s" % [quarter, str(read["why"])])
 			assert_eq(wrong_men, square_men,
 					"quarter %.2f, front %s: the same men whichever way, %s"
 					% [quarter, str(front), str(read["why"])])

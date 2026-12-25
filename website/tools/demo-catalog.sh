@@ -72,6 +72,7 @@ DEMOS=(
   # backstop holds bodies out of the hill, so a spawn overlapping it changes the fight).
   "trapped_routing|demos/inputs/routing-terrain-pathfinding.json|30|360|640|input"
   "terrain_exact_footprint|demos/inputs/terrain-exact-footprint-lane.json|30|350|640|input"
+  "river_ford|demos/inputs/river-ford-crossing.json|30|1250|720|input"
   "pin_down|demos/inputs/pin-down-attack.json|30|320|640|input"
   "sweep_routers|demos/inputs/sweep-routers.json|30|130|720|input"
   "keep_to_the_quarry|demos/inputs/keep-to-the-quarry-2020.json|30|280|720|input"
@@ -169,7 +170,7 @@ DEMOS=(
   "each_his_own_blow|demos/inputs/each-his-own-blow-2008.json|30|280|720|input"
   "rider_carries_the_order|demos/inputs/rider-carries-the-order.json|30|300|720|input"
   "word_along_the_line|demos/inputs/word-along-the-line.json|30|270|720|input"
-  "river_ford|demos/inputs/river-ford-crossing.json|30|1250|720|input"
+  "word_comes_back|demos/inputs/word-comes-back.json|30|330|720|input"
 )
 
 # The SPARTA_DUMP_CLIPS narrowing helpers (demo_catalog_selected,

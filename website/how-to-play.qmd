@@ -1984,6 +1984,8 @@ and accelerate to full speed on contact.
    the way is clear, and the HUD tells you so with a short message naming the unit,
    such as "Infantry 1: halting short of impassable ground" or
    "Infantry 1: no way through -- holding".
+   Where orders are carried by messenger, the message comes when the unit's rider reaches
+   your general.
    Units under AI command, including a group you have delegated, do not show these
    messages.
 5. **Exploit the break** --- when a unit **routs**, it flees (its flag fading) and stops
