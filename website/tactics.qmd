@@ -3533,6 +3533,11 @@ they go by rider, or by word along the line where you chose that. His units act 
 they had from him, though each still answers a threat it sees for itself. Units you hand to a
 subcommander take his orders at once.
 
+News travels as well. When a unit cannot do what you ordered, it sends a man back, and you read
+its message once he has reached your general. With fog of war on, the enemy's general makes his
+plans only on the units he has been told of, sees for himself, or had in view as the battle
+opened. His men near you still act at once on what they see.
+
 - **Order the far units first.** The near ones will hear sooner.
 - **Give the order before you need it.** A unit carries on with its old order until the new
   one arrives.
@@ -3565,6 +3570,20 @@ sets off first.
 
 One order to march, passed by word along the line. It starts with the unit in the middle and is
 shouted out to each side, so the wings step off last.
+:::
+
+::: {#fig-word-comes-back .demo}
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/word_comes_back.jpg">
+  <source src="media/word_comes_back.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Archers ordered onto a hill they cannot stand on. A rider takes the order out, and their own man
+brings word back that they will halt short.
 :::
 
 ## Disengaging --- a risky lever

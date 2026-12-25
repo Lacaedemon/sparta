@@ -453,6 +453,16 @@ never on the shared checkout.
 The shared `demos/demo.json` is gone:
 if a merge brings it back, delete it and keep your own `demos/demo.<slug>.json`.
 
+## Check that the thing shown came about in the way the caption says
+
+A right outcome can come from the wrong cause.
+The first word-along-the-line clip (#2275) claimed officers shouting an order from unit to unit.
+Its units stepped off in the right order, so the state dump and the defect scan passed, and the automated review called it consistent.
+But the general stood 10 m back with a shout set to reach 8 m, so the game had fallen back to sending a rider to each unit.
+
+- **Do:** when the feature has a fallback, read the value that says which way was taken (there, each bearer's `by`), and look at frames of the moving part, not only at the end result.
+- **Don't:** take "they moved in the expected order" as proof of how the order reached them.
+
 ## An inherited demo scenario must still resolve within its own frame budget
 
 When a demo's `input` scenario gets reused or adapted from an earlier feature

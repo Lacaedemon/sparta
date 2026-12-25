@@ -33,19 +33,27 @@ static func pass_down(unit: Unit, rules: Dictionary) -> float:
 	return float(rules["pass_down_s"]) + float(rules["telling_s"]) * maxi(0, shouts - 1)
 
 
-## A rider goes round what he cannot ride through, and slows on the ground that slows a unit.
 static func _ride(bearer: Dictionary, unit: Unit, rules: Dictionary, delta: float) -> void:
 	var at: Vector2 = bearer["at"]
 	var pace: float = float(rules["runner_speed" if bearer["on_foot"] else "rider_speed"])
-	var mark: Vector2 = unit.position
-	if PathField.active != null:
-		pace *= PathField.active.speed_at(at)
-		mark = PathField.active.next_step(at, unit.position, unit.soldier_body_radius())
-	var left: float = gap_to(at, unit)
-	if left <= pace * delta:
+	if gap_to(at, unit) <= pace * _going(at) * delta:
 		bearer["wait"] = pass_down(unit, rules)
 	else:
-		bearer["at"] = at.move_toward(mark, pace * delta)
+		bearer["at"] = ride(at, unit.position, pace, unit.soldier_body_radius(), delta)
+
+
+## Where a man riding from `at` to `goal` at `pace` is after `delta` seconds, keeping `clear` of what he
+## cannot ride through, and slowed by the ground he is on.
+static func ride(at: Vector2, goal: Vector2, pace: float, clear: float, delta: float) -> Vector2:
+	var mark: Vector2 = goal
+	if PathField.active != null:
+		mark = PathField.active.next_step(at, goal, clear)
+	return at.move_toward(mark, pace * _going(at) * delta)
+
+
+## The share of his pace that the ground at `at` leaves a rider.
+static func _going(at: Vector2) -> float:
+	return 1.0 if PathField.active == null else PathField.active.speed_at(at)
 
 
 static func _found(own: Array, uid: int) -> Unit:

@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/word-comes-back.json",
+  "caption": "With the choice Orders by rider, news travels too. A block of Archers is ordered onto a hill it cannot stand on. A rider (the dot) takes the order out; the Archers will halt short, so they send a man back; and the message that they are halting short shows only once he has reached the general. By default orders and news still arrive at once.",
+  "fixed_fps": 30,
+  "max_frames": 330,
+  "fps": 12,
+  "width": 720
+}

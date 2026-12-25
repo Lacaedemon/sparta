@@ -730,7 +730,9 @@ met, `test_ai_decisions_replay_identically_with_fog_active`.
   *Since built, off by default:* `OrderCarriage` gives four ways an order can travel, and
   the enemy general's directives go out by rider or by word along the line (`HeldDirectives`).
   A player's delegated groups still hear their subcommander at once.
-  Reports back up the chain still arrive at once.
+  Reports go back up by rider too (`WordToGeneral`): a unit's change to an order, and, under fog,
+  the foes the enemy's units see, which their general plans on only once he has been told.
+  What he then knows of a foe is still where the foe is now, not where he was reported (#1626).
 
 - **Group assignment dynamics.** Are unit groups fixed at spawn from the
   doctrine profile, or can the general re-group mid-battle (e.g. fold a
