@@ -2263,6 +2263,10 @@ func _physics_process(delta: float) -> void:
 	if (_attack_cd <= 0.0 or melee_struck) and SoldierPursuitStrike.strike(self) \
 			and not melee_struck:
 		_start_attack_cd(melee_attack_interval())
+	# The men of a unit standing or fighting strike a runner beside them on the same ticks, whoever
+	# their unit's own foe is (SoldierRoutedBeside.strike).
+	if (_attack_cd <= 0.0 or melee_struck) and SoldierRoutedBeside.strike(self) and not melee_struck:
+		_start_attack_cd(melee_attack_interval())
 	SoldierFlight.work_usec += Time.get_ticks_usec() - strike_t0
 	SoldierFightingMen.remember(self)   # the men its melee picked this tick, for next tick's press
 	_advance_grid_lag(delta)
