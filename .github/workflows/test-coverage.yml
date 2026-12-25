@@ -30,6 +30,10 @@ on:
   pull_request:
   workflow_dispatch:
 
+# Every job reads the checked-out code and nothing more unless it says so itself.
+permissions:
+  contents: read
+
 env:
   # How many parallel shards the suite runs in; the shard matrix is built from it.
   # The plan job fails when a shard's planned load is over the coverage budget.

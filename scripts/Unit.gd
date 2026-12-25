@@ -188,7 +188,8 @@ var _cached_combat_profile: Dictionary = {}
 # (SoldierFlightStep; rout_reaction_ticks).
 @export var rout_reaction_time: float = ROUT_REACTION_TIME
 # Whether a rallied unit's men are dealt places from where they stand (RallyDeal.STAND) or
-# walk back to their own places in their files (RallyDeal.OWN); see _rally.
+# walk back to their own places in their files (RallyDeal.OWN); see _rally. Riders back from a chase
+# read it too (RidersFallIn).
 @export var rally_deal: int = RallyDeal.STAND
 # How far this unit, if foot, follows a rout it has broken (SoldierFootPursuit.Mode: FOLLOW, the
 # sim's choice, or SHORT, breaking off once the runners are out of reach, Thucydides 5.73.4).
@@ -2030,16 +2031,12 @@ var _touch_look: TouchLook = null
 # is not routing), index-aligned with the bodies as they stood then: cleared and filled by
 # ManContact.mark before any unit acts. Empty for a unit with no men, or with no foe man on the field.
 var _sim_in_reach: PackedByteArray = PackedByteArray()
-# The physics frame ManContact.mark last filled _sim_in_reach, _contact_routed, _holds_rout, _met
-# and _touched on; they are read on that frame only (reads_men_this_frame).
+# The physics frame ManContact.mark last filled _sim_in_reach, _contact_routed, _met and
+# _touched on; they are read on that frame only (reads_men_this_frame).
 var _in_reach_frame: int = -1
 # Whether this unit was routing as the units began to act this tick (set by ManContact.mark), so
 # every unit's contact this tick reads the same pairs off the men, whichever unit acts first.
 var _contact_routed: bool = false
-# Whether a man of this formed unit stood in reach of a routed man as the units began to act this
-# tick (set by ManContact.mark, read on _in_reach_frame only), so its bodies resist the rout's
-# (contact_soldier_indices) though a runner who only runs puts it in no contact.
-var _holds_rout: bool = false
 # The foe units (by instance id) whose men stood in reach of a man of this unit as the units began
 # to act this tick, whichever of the two men read it (set by ManContact.mark, read on _in_reach_frame
 # only), so a pair is read off its own men alone (_men_meet).
@@ -9558,6 +9555,16 @@ func _resize_reflect_walkers(held_rows: int, count: int) -> void:
 		_sim_soldier_reflect_walker[i] = 0
 
 
+## Have every man of a row-major block hold his own cell of the grid by name, so that two men can
+## change places. A block that holds no pairing yet has each man on his own layout's cell.
+func hold_row_places() -> void:
+	var files: int = formation_files(soldiers)
+	if _sim_soldier_row_slot.size() != soldiers or _row_slot_files != files:
+		_sim_soldier_row_slot = _fallback_assignment(soldiers, files)
+		_row_slot_files = files
+	_row_slot_dealt = true
+
+
 ## Close the row-major pairing up over the men SoldierMelee.reap() removes at the indices in
 ## `dead`, from a block of `count_before` (UnitFormation.close_up_slot_assignment_over): the men
 ## behind each in his file step up, and the rear rank fills the back of that file, so every
@@ -11770,13 +11777,11 @@ func _compute_engaged_soldier_indices(count: int) -> PackedInt32Array:
 ## NOT cached like engaged_soldier_indices(): its callers (SoldierEnemyContact.accumulate,
 ## OrderGuards.current_engaged_fraction, position_anchor_indices) are few per tick.
 ##
-## For the enemy body pass only (`bodies`, SoldierEnemyContact.accumulate), a formed unit whose men
-## stood in reach of a routed man as the units began to act counts too (_holds_rout, read on the
-## frame ManContact.mark filled it only), though the rout puts it in no contact: a runner who only
-## runs fights no one, but his body still meets theirs. The other callers read contact alone.
-func contact_soldier_indices(count: int, bodies: bool = false) -> PackedInt32Array:
-	if not (is_engaged() or _in_enemy_contact or (bodies and _holds_rout and reads_men_this_frame())) \
-			or count <= 0:
+## A runner who only runs puts a formed unit in no contact (ManContact), so its men are not in this
+## selection for him: what keeps his body off theirs is the push-back (PushBackUnits.resolve), which
+## takes in every man of every unit.
+func contact_soldier_indices(count: int) -> PackedInt32Array:
+	if not (is_engaged() or _in_enemy_contact) or count <= 0:
 		return PackedInt32Array()
 	return _select_near_front_indices(count, grid_front_forward())
 
