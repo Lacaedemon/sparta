@@ -24,6 +24,7 @@
       "units": [
         {
           "anchor_held": false,
+          "blow_beats": 0,
           "body_overlap_max": 0.0,
           "compression_max": 0.0,
           "countermarch_variant": null,
@@ -132,6 +133,7 @@
       "units": [
         {
           "anchor_held": false,
+          "blow_beats": 0,
           "body_overlap_max": 0.0,
           "compression_max": 0.0,
           "countermarch_variant": null,
@@ -246,6 +248,7 @@
       "units": [
         {
           "anchor_held": false,
+          "blow_beats": 0,
           "body_overlap_max": 0.0,
           "compression_max": 0.0,
           "countermarch_variant": null,
@@ -360,6 +363,7 @@
       "units": [
         {
           "anchor_held": false,
+          "blow_beats": 0,
           "body_overlap_max": 0.0,
           "compression_max": 0.0,
           "countermarch_variant": null,
@@ -474,6 +478,7 @@
       "units": [
         {
           "anchor_held": false,
+          "blow_beats": 0,
           "body_overlap_max": 0.0,
           "compression_max": 0.0,
           "countermarch_variant": null,
@@ -588,6 +593,7 @@
       "units": [
         {
           "anchor_held": false,
+          "blow_beats": 0,
           "body_overlap_max": 0.0,
           "compression_max": 0.0,
           "countermarch_variant": null,
@@ -702,6 +708,7 @@
       "units": [
         {
           "anchor_held": false,
+          "blow_beats": 0,
           "body_overlap_max": 0.0,
           "compression_max": 0.0,
           "countermarch_variant": null,
@@ -816,6 +823,7 @@
       "units": [
         {
           "anchor_held": false,
+          "blow_beats": 0,
           "body_overlap_max": 0.0,
           "compression_max": 0.0,
           "countermarch_variant": null,
@@ -930,6 +938,7 @@
       "units": [
         {
           "anchor_held": false,
+          "blow_beats": 0,
           "body_overlap_max": 0.0,
           "compression_max": 0.0,
           "countermarch_variant": null,
