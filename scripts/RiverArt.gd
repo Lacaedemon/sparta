@@ -8,8 +8,7 @@ const WorldScaleRef = preload("res://scripts/WorldScale.gd")
 const BANK := Color(0.45, 0.38, 0.24)
 const SHALLOW := Color(0.50, 0.62, 0.58)
 const DEEP := Color(0.10, 0.24, 0.36)
-## The depth the darkest water stands for.
-const DARKEST: float = 2.0 * WorldScaleRef.WU_PER_M
+const DARKEST: float = 2.0 * WorldScaleRef.WU_PER_M   # the depth the darkest water stands for
 
 
 static func image(river: River, seed_value: int) -> Image:

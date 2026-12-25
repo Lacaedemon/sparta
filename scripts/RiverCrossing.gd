@@ -1,10 +1,9 @@
 class_name RiverCrossing
 extends RefCounted
-## Where rivers stop a battle's men: water deeper than a man on foot can wade, or than a horse
-## can, is closed to him (PathField), and he routes to a ford (FordPassage). Horsemen get a field of
-## their own (PathField.active_mounted) only when some water stops one and not the other. A block with no
-## ford it could pass halts on its own bank: its officer sees as he gives the order that there is none, or
-## its men stop as the first of them reaches the depth he can wade to.
+## Where rivers stop a battle's men: water deeper than a man on foot can wade, or than a horse can, is closed to
+## him (PathField), and he routes to a ford (FordPassage). Horsemen get a field of their own (PathField.active_mounted)
+## only when some water stops one and not the other. A block with no ford it could pass halts on its own bank: its
+## officer sees none as he gives the order, or its men stop as the first of them reaches the depth he can wade to.
 
 
 ## Close `rivers`' deep water in the live PathField, to the depths the named `limit` of

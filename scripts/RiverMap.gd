@@ -7,8 +7,7 @@ extends RefCounted
 
 const WorldScaleRef = preload("res://scripts/WorldScale.gd")
 
-## Steepest bank or shelf a map may lay: the cost of climbing has been measured up to here
-## (Minetti et al. 2002).
+## Steepest bank or shelf a map may lay: the cost of climbing was measured up to here (Minetti et al. 2002).
 const MAX_GRADE := 0.45
 const LENGTH_KEYS := ["depth_m", "bank_rise_m", "bank_run_m", "shelf_m"]
 
@@ -63,8 +62,7 @@ static func _shape_error(river: River) -> String:
 	return ""
 
 
-## The JSON-ready form of `rivers`: the very entries they were parsed from, so a replay lays
-## the same water to the last bit.
+## `rivers` as JSON: the very entries they were parsed from, so a replay lays the same water to the last bit.
 static func serialize(rivers: Array) -> Array:
 	return rivers.map(func(r: River) -> Dictionary: return r.source.duplicate(true))
 

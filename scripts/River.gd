@@ -1,10 +1,9 @@
 class_name River
 extends RefCounted
-## One stretch of river across a battlefield: a channel cut below the ground, with banks,
-## shelving edges, a flat bed and any number of fords. A cross-section from one side to the
-## other falls `bank_rise` over `bank_run` to the waterline, shelves to full depth over
-## `shelf`, runs flat, and climbs out the same way. A ford is a stretch along the river
-## where the bed is shallower.
+## One stretch of river across a battlefield: a channel cut below the ground, with banks, shelving edges, a flat
+## bed and any number of fords. A cross-section from one side to the other falls `bank_rise` over `bank_run` to the
+## waterline, shelves to full depth over `shelf`, runs flat, and climbs out the same way. A ford is a stretch along
+## the river where the bed is shallower.
 ##
 ## Everything is a pure function of position, so a replay reads the same water. World units.
 
@@ -39,18 +38,15 @@ func _in_from_side(pos: Vector2) -> float:
 
 ## The depth of water at `pos`; 0 on the banks and outside the river.
 func depth_at(pos: Vector2) -> float:
-	if not rect.has_point(pos):
-		return 0.0
 	var wet: float = _in_from_side(pos) - bank_run
-	if wet <= 0.0:
+	if not rect.has_point(pos) or wet <= 0.0:
 		return 0.0
 	var full: float = bed_depth(pos[flow])
 	return full if wet >= shelf else full * wet / shelf
 
 
-## The water too deep for a body that can wade to `limit`, as rects: the channel between the
-## two lines where the shelving bed passes `limit`, along every stretch no ford makes
-## shallow enough.
+## The water too deep for a body that can wade to `limit`, as rects: the channel between the two lines where the
+## shelving bed passes `limit`, along every stretch no ford makes shallow enough.
 func too_deep(limit: float) -> Array[Rect2]:
 	var out: Array[Rect2] = []
 	var cuts: Array[float] = [rect.position[flow], rect.end[flow]]

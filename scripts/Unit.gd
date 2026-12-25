@@ -5071,7 +5071,8 @@ func _move_to(point: Vector2, delta: float, orderly: bool = false, formed_turn: 
 		_current_speed = 0.0   # the front men stand; each man sheds his own way at his own rate
 		state = State.MOVING
 		_moved_last_frame = true
-		_approach_velocity = Vector2.ZERO
+		_approach_velocity = FordTurn.standing_back(self, point, goes_first)
+		position += _approach_velocity * delta
 		return
 	if orderly and _in_enemy_contact:
 		var leftover: Vector2 = _yield_step_away_from_contact(dir)

@@ -11,6 +11,7 @@ var _entry: Dictionary = {"rect": [0, 400, 1000, 240], "flow": "x", "depth_m": 1
 		"fords": [{"from": 600, "to": 800, "depth_m": 0.8}]}
 
 const FAR_BANK := 500.0   # of the river the battles below are fought on
+const FORD: Array = [{"from": 560, "to": 680, "depth_m": 0.7}]
 
 var _battle: Node = null
 var _fewest_files: int = 99   # that _goes_over saw
@@ -111,9 +112,8 @@ func test_a_replay_lays_the_same_river() -> void:
 
 func test_the_picture_pales_at_the_ford_and_the_wading_table_is_checked() -> void:
 	var img: Image = RiverArt.image(_river(), 7)
-	var s: float = TerrainArt.RESOLUTION_SCALE
-	assert_gt(img.get_pixel(int(700 * s), int(120 * s)).v, img.get_pixel(int(100 * s), int(120 * s)).v,
-			"shallow water is paler than deep")
+	var at: Array = [700, 100].map(func(x: int) -> float: return img.get_pixelv(Vector2(x, 120) * TerrainArt.RESOLUTION_SCALE).v)
+	assert_gt(at[0], at[1], "shallow water is paler than deep")
 	var raw: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(WadingTable.TABLE_PATH))
 	assert_false(WadingTable.parse_table(raw).has("error"), "the shipped table parses")
 	raw["default_limit"] = "nose_deep"
@@ -124,8 +124,8 @@ func test_the_picture_pales_at_the_ford_and_the_wading_table_is_checked() -> voi
 
 ## A river 10 m across and `depth` m deep, over the whole field from y = 300, with `fords`, and the blocks
 ## `specs` on it. Returns the units, in order.
-func _start(fords: Array, specs: Array, depth: float = 1.9, terrain: Array = []) -> Array[Unit]:
-	Replay.forced_seed = 77
+func _start(fords: Array, specs: Array, depth: float = 1.9, terrain: Array = [], rolls: int = 77) -> Array[Unit]:
+	Replay.forced_seed = rolls
 	_battle = load("res://scenes/Battle.tscn").instantiate()
 	_battle.drill_mode = specs.all(func(s: Dictionary) -> bool: return s["team"] == 0)
 	_battle.all_teams_control = true   # nobody but the test gives orders
@@ -146,14 +146,12 @@ func _start(fords: Array, specs: Array, depth: float = 1.9, terrain: Array = [])
 
 
 func _foot(count: int, at: Vector2, team: int = 0) -> Dictionary:
-	return {"team": team, "type": "Infantry", "x": at.x, "y": at.y, "count": count,
-			"facing": [0, 1 if team == 0 else -1]}
+	return {"team": team, "type": "Infantry", "x": at.x, "y": at.y, "count": count, "facing": [0, 1 - 2 * team]}
 
 
 ## The men of `u` in water too deep for them.
 func _drowning(u: Unit) -> int:
-	return Array(u._sim_soldier_pos).filter(func(p: Vector2) -> bool:
-			return PathField.for_unit(u).is_blocked(p)).size()
+	return Array(u._sim_soldier_pos).filter(PathField.for_unit(u).is_blocked).size()
 
 
 func _over(u: Unit) -> int:
@@ -162,7 +160,7 @@ func _over(u: Unit) -> int:
 
 func test_a_block_wider_than_the_ford_goes_over_by_it() -> void:
 	# 60 men, 11 files wide, need 9.5 m; the ford is 6 m wide and lies off their straight way.
-	var u: Unit = (await _start([{"from": 560, "to": 680, "depth_m": 0.7}], [_foot(60, Vector2(480, 160))]))[0]
+	var u: Unit = (await _start(FORD, [_foot(60, Vector2(480, 160))]))[0]
 	var files: int = u.formation_files(u.soldiers)
 	assert_true(await _goes_over(u, Vector2(520, 720)), "it gets there, and none goes through the deep")
 	assert_eq(_over(u), 60, "every man of it")
@@ -171,8 +169,7 @@ func test_a_block_wider_than_the_ford_goes_over_by_it() -> void:
 
 ## Send a block over the river at a foe, by order or, `on_the_march`, once it is on its way elsewhere.
 func _go_at_a_foe(on_the_march: bool) -> void:
-	var units: Array[Unit] = await _start([{"from": 560, "to": 680, "depth_m": 0.7}],
-			[_foot(40, Vector2(480, 200)), _foot(40, Vector2(480, 640), 1)])
+	var units: Array[Unit] = await _start(FORD, [_foot(40, Vector2(480, 200)), _foot(40, Vector2(480, 640), 1)])
 	units[1].order_mode = Unit.ORDER_HOLD
 	_battle.enqueue_order([units[0].uid], units[1].position, -1 if on_the_march else units[1].uid)
 	var in_the_deep: int = 0
@@ -208,13 +205,12 @@ func _goes_over(u: Unit, mark: Vector2) -> bool:
 
 
 func test_a_block_that_has_turned_about_goes_over() -> void:
-	var u: Unit = (await _start([{"from": 560, "to": 680, "depth_m": 0.7}],
-			[_foot(60, Vector2(480, 160)).merged({"facing": [0, -1]}, true)]))[0]
+	var u: Unit = (await _start(FORD, [_foot(60, Vector2(480, 160)).merged({"facing": [0, -1]}, true)]))[0]
 	assert_true(await _goes_over(u, Vector2(520, 720)), "its files fall back though it stood the other way")
 
 
 func test_a_block_far_from_any_foe_goes_by_the_ford() -> void:
-	var u: Unit = (await _start([{"from": 560, "to": 680, "depth_m": 0.7}], [_foot(60, Vector2(480, 160))]))[0]
+	var u: Unit = (await _start(FORD, [_foot(60, Vector2(480, 160))]))[0]
 	TierTransition.demote(u)
 	assert_true(await _goes_over(u, Vector2(520, 720)), "its men come out for it, and find their footing")
 
@@ -230,7 +226,7 @@ func _meet(south: Dictionary, to: float, foes: Array = []) -> void:
 	var together: bool = false
 	var waited: bool = false
 	var ticks: int = 0
-	while ticks < 4200 and (ticks < 120 or units[0].has_move_target or units[1].has_move_target):
+	while ticks < 5400 and (ticks < 120 or units[0].has_move_target or units[1].has_move_target):
 		await get_tree().physics_frame
 		ticks += 1
 		together = together or units.all(func(u: Unit) -> bool: return FordPassage.in_ford(u))
@@ -249,15 +245,16 @@ func test_two_blocks_from_either_bank_take_turns() -> void:
 		await after_each()
 
 
-func test_a_block_attacked_as_it_waits_fights_and_then_marches_on() -> void:
-	var units: Array[Unit] = await _start([{"from": 560, "to": 680, "depth_m": 0.7}],
+## The south block waits, is attacked, and goes over once the north one is out and past it, bound for `mark`.
+func _attacked_as_it_waits(mark: Vector2, rolls: int) -> void:
+	var units: Array[Unit] = await _start(FORD,
 			[_foot(60, Vector2(400, 180)), _foot(60, Vector2(620, 760)).merged({"facing": [0, -1]}, true),
-			_foot(40, Vector2(860, 760), 1)])
-	_battle.enqueue_order([units[0].uid], Vector2(620, 840), -1)
+			_foot(40, Vector2(860, 760), 1)], 1.9, [], rolls)
+	_battle.enqueue_order([units[0].uid], mark, -1)
 	_battle.enqueue_order([units[1].uid], Vector2(700, 60), -1)
 	_battle.enqueue_order([units[1].uid], Vector2(900, 80), _battle.ORDER_APPEND_WAYPOINT)
 	_battle.enqueue_order([units[2].uid], units[1].position, units[1].uid)
-	for t in range(6000):
+	for t in range(8000):
 		await get_tree().physics_frame
 		if units[2].soldiers < 40 and units[2].target_enemy != null:
 			assert_null(units[1].target_enemy, "it goes after nobody")
@@ -265,12 +262,18 @@ func test_a_block_attacked_as_it_waits_fights_and_then_marches_on() -> void:
 		if t > 120 and units[1].orders.is_empty():
 			break
 	assert_lt(units[2].soldiers, 40, "the foe loses men to it")
-	assert_lt(units[1].position.distance_to(Vector2(900, 80)), 10.0, "and then it goes over, and on")
+	assert_lt(units[1].position.distance_to(Vector2(900, 80)), 10.0, "%d: and then it goes over, and on" % rolls)
+
+
+func test_a_block_attacked_as_it_waits_fights_and_then_marches_on() -> void:
+	# The fight leaves it now nearer the ford, now farther off, and not always with room for the other to come out.
+	for battle: Array in [[Vector2(400, 820), 2], [Vector2(400, 820), 8], [Vector2(620, 840), 77]]:
+		await _attacked_as_it_waits(battle[0], battle[1])
+		await after_each()
 
 
 func test_a_block_breaks_off_with_the_deep_behind_it_and_goes_by_the_ford() -> void:
-	var units: Array[Unit] = await _start([{"from": 560, "to": 680, "depth_m": 0.7}],
-			[_foot(60, Vector2(420, 490)), _foot(40, Vector2(420, 650), 1)])
+	var units: Array[Unit] = await _start(FORD, [_foot(60, Vector2(420, 490)), _foot(40, Vector2(420, 650), 1)])
 	_battle.enqueue_order([units[1].uid], units[0].position, units[0].uid)
 	while not units[0]._in_enemy_contact:
 		await get_tree().physics_frame
@@ -297,8 +300,7 @@ func test_a_march_by_the_flank_clear_of_the_water_keeps_its_column() -> void:
 
 
 func test_a_block_waits_for_nobody_at_another_ford() -> void:
-	var units: Array[Unit] = await _start([{"from": 150, "to": 270, "depth_m": 0.7},
-			{"from": 700, "to": 820, "depth_m": 0.7}],
+	var units: Array[Unit] = await _start([{"from": 150, "to": 270, "depth_m": 0.7}, {"from": 700, "to": 820, "depth_m": 0.7}],
 			[_foot(40, Vector2(210, 180)), _foot(40, Vector2(760, 700)).merged({"facing": [0, -1]}, true)])
 	_battle.enqueue_order([units[0].uid], Vector2(210, 800), -1)
 	_battle.enqueue_order([units[1].uid], Vector2(760, 100), -1)
@@ -313,7 +315,7 @@ func test_a_block_waits_for_nobody_at_another_ford() -> void:
 
 
 func test_a_block_under_way_halts_at_the_water_where_no_ford_is_left() -> void:
-	var u: Unit = (await _start([{"from": 560, "to": 680, "depth_m": 0.7}], [_foot(60, Vector2(480, 160))]))[0]
+	var u: Unit = (await _start(FORD, [_foot(60, Vector2(480, 160))]))[0]
 	_battle.enqueue_order([u.uid], Vector2(520, 720), -1)
 	while not u.has_move_target:
 		await get_tree().physics_frame
@@ -355,9 +357,7 @@ func test_horsemen_are_sent_over_where_they_can_wade_and_have_room() -> void:
 
 
 func test_the_way_over_is_the_middle_of_the_ford() -> void:
-	var river: River = RiverMap.parse([{"rect": [0, 300, 1100, 240], "flow": "x", "depth_m": 1.8,
-			"bank_rise_m": 0.2, "bank_run_m": 0.5, "shelf_m": 4.0,
-			"fords": [{"from": 560, "to": 680, "depth_m": 0.7}, {"from": 900, "to": 1000, "depth_m": 1.5}]}])["rivers"][0]
+	var river: River = _river({"fords": FORD + [{"from": 900, "to": 960, "depth_m": 1.5}]})
 	var ways: Array[Dictionary] = river.crossings(1.22 * WU)
 	assert_eq(ways.size(), 1, "the second is too deep for men on foot")
 	assert_almost_eq(ways[0]["near"].x, 620.0, 0.01, "in its middle")

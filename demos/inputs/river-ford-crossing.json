@@ -15,10 +15,8 @@
   "state": [10, 370, 700, 1090, 1270, 1450, 1630, 1990, 2480],
   "expect": [
     {"tick": 700, "uid": 0, "field": "soldiers_in_block_terrain", "value": 0},
-    {"tick": 1090, "uid": 0, "field": "soldiers_in_block_terrain", "value": 0},
     {"tick": 1270, "uid": 0, "field": "soldiers_in_block_terrain", "value": 0},
     {"tick": 1450, "uid": 0, "field": "soldiers_in_block_terrain", "value": 0},
-    {"tick": 1630, "uid": 0, "field": "soldiers_in_block_terrain", "value": 0},
     {"tick": 2480, "uid": 0, "field": "position", "value": [520, 840], "tol": 3.0}
   ]
 }

@@ -18,8 +18,7 @@ static func shipped() -> Dictionary:
 	return _cache
 
 
-## Validate `raw` into {limits: {id: {foot, mounted}}, default_limit}, or {error: String}
-## naming the first problem.
+## Validate `raw` into {limits: {id: {foot, mounted}}, default_limit}, or {error: String} naming the first problem.
 static func parse_table(raw: Dictionary) -> Dictionary:
 	var out: Dictionary = {"limits": {}, "default_limit": str(raw.get("default_limit", ""))}
 	var limits = raw.get("limits")
