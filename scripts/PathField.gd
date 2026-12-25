@@ -36,6 +36,8 @@ const CELL := 64.0
 
 # Published instance the units consult. null => everyone moves in straight lines.
 static var active: PathField = null
+# The same field for horsemen, who ford deeper than men on foot; null when the two ford alike.
+static var active_mounted: PathField = null
 
 var _cell: float
 var _bounds: Rect2                       # the field rect exactly as given (the grid rounds up)
@@ -44,6 +46,10 @@ var _cols: int
 var _rows: int
 var _blocked: Dictionary = {}            # Vector2i -> true (A* corridor topology only)
 var _block_rects: Array[Rect2] = []      # exact terrain rects; all sightline tests
+## Those of _block_rects that also stop sight and blows, rock, and those that do not, deep water: read only.
+var solid_rects: Array[Rect2] = []
+var closed_water: Array[Rect2] = []
+var crossings: Array[Dictionary] = []   # the ways over that water (River.crossings)
 var _speed_rects: Array[Rect2] = []      # exact speed-zone rects, registration order
 var _speed_scales: PackedFloat32Array = PackedFloat32Array()
 
@@ -56,10 +62,17 @@ func _init(bounds: Rect2, cell: float = CELL) -> void:
 	_rows = int(ceil(bounds.size.y / cell))
 
 
+## The field whose ground stops `unit`'s men: a horse wades where a man on foot cannot.
+static func for_unit(unit: Unit) -> PathField:
+	return active_mounted if active_mounted != null and unit.is_cavalry else active
+
+
 ## Register `rect` (world space) as impassable terrain: stored exactly for the
-## sightline tests, and coarsened onto the A* grid for corridor topology.
-func block_rect(rect: Rect2) -> void:
+## sightline tests, and coarsened onto the A* grid for corridor topology. `solid` is false
+## for water too deep to wade, which stops a man but neither his sight nor a blow.
+func block_rect(rect: Rect2, solid: bool = true) -> void:
 	_block_rects.append(rect)
+	(solid_rects if solid else closed_water).append(rect)
 	var lo := _cell_coord(rect.position)
 	# rect.end is exclusive: nudge inward so a cell-aligned edge maps to the last
 	# overlapped cell, not the next one over (which would block a wider band).

@@ -16,6 +16,8 @@ static func about_to(u: Unit, units: Array) -> bool:
 		return false
 	if _readies(u):
 		return true
+	if FordTurn.waits_for(u, u.move_target) != null:
+		return false   # it stands on its bank till the other is over
 	if u._gives_way_to >= 0 or not u.has_move_target or u._kept_way.has("points") and u._kept_way["points"].is_empty():
 		return false
 	var asked: Array[Unit] = []

@@ -1,0 +1,5 @@
+{
+  "input": "demos/inputs/river-ford-crossing.json",
+  "caption": "Sixty infantry are ordered straight over a river 1.8 m deep. The water ahead is over their heads and the ford (the pale stretch, 7 m wide) is narrower than their front, so their outer files fall back behind the middle ones, they go over by the ford, and the files come up again beyond.",
+  "fixed_fps": 30, "max_frames": 1250, "fps": 15, "width": 720
+}
