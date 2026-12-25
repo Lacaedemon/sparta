@@ -1280,6 +1280,10 @@ var skirmish_kite_distance: float = SKIRMISH_KITE_DISTANCE
 # share of its men reach him, or its nearest man stands within this fraction of the missile range.
 var missile_bearing_share: float = 0.5
 var missile_closing_fraction: float = 0.75
+# Whether the unit stands and looses this tick (_think sets it afresh each tick). Its men turn
+# where they stand onto a foe who moves across them (_face_for_action), and the ranks are squared
+# to the new front only once the loosing is over (_advance_grid_lag).
+var _loosing: bool = false
 # Disengage and step back: how far a melee-engaged unit marches on the
 # combat-legal back-step maneuver (see disengage() below). Past melee contact (~62, same
 # baseline SKIRMISH_KITE_DISTANCE is pinned against) so the common case clears the fight
@@ -3524,6 +3528,7 @@ func _think(delta: float) -> void:
 	# actually read it.
 	SimOps.bump(SimOps.UNIT_THINK)
 	_quarry = null
+	_loosing = false
 	_refresh_enemy_contact()
 
 	_update_current_order()
@@ -3865,8 +3870,9 @@ func _think(delta: float) -> void:
 			if order_mode != ORDER_HOLD and order_mode != ORDER_MARCH_TO_CONTACT \
 					and order_mode != ORDER_BRACE:
 				target_enemy = enemy
-			# Turn to bring the line to bear before loosing; a large swing turns in place
-			# gradually, a small correction snaps. Fire is withheld until faced.
+			# Turn to bear before loosing; a large swing turns in place gradually, a small one
+			# at once, and either way the men keep where they stand. Fire is withheld until faced.
+			_loosing = true
 			if _face_for_action(enemy.position, delta, enemy) and _attack_cd <= 0.0:
 				_start_attack_cd(missile_interval)
 				UnitCombat.shoot(self, enemy)
@@ -4495,6 +4501,7 @@ func _support_tick(delta: float) -> void:
 		if _enemy_is_perceived(threat):
 			if is_ranged and has_missile_ammo() and MissileReach.opens_fire(self, threat):
 				state = State.FIGHTING
+				_loosing = true
 				if _face_for_action(threat.position, delta, threat) and _attack_cd <= 0.0:
 					_attack_cd = missile_interval
 					UnitCombat.shoot(self, threat)
@@ -5213,13 +5220,15 @@ func _face_for_action(point: Vector2, delta: float, enemy_unit: Unit = null) -> 
 	# time, on every tick the block is out of contact (_bleed_absorbed_fold), or with the rest of
 	# the fold by an order (_square_fold_for_order) or the rally. A later engage settle, snap or
 	# folded lag drops the count, and then only an order or the rally squares the fold.
+	# Archers who loose at a foe moving across them do the same: each man turns where he stands,
+	# and the block does not wheel after its mark.
 	# Every other small re-face turns the grid with the heading: holding the grid back as a
 	# march does (_reface) let foot blocks in a melee grind into each other and held a block
 	# that broke in the press, and a troop of horse keeps its own front to follow. A troop of
 	# horse in contact turns the two together as a bounded wheel (_wheel_combat_reface), so its
 	# deep grid never turns faster than the riders on its corners can follow.
 	if offset <= ENGAGE_TURN_THRESHOLD:
-		if _in_enemy_contact and _cavalry_inside_foot_footprint(enemy_unit):
+		if _loosing or (_in_enemy_contact and _cavalry_inside_foot_footprint(enemy_unit)):
 			_face_dir(dir, true)
 		elif _in_enemy_contact:
 			return _wheel_combat_reface(dir, offset, delta, enemy_unit)
@@ -5636,7 +5645,7 @@ func _advance_grid_lag(delta: float) -> void:
 	if _resquare_pending and _contact_cleared() and not is_maneuver_turning():
 		_run_waiting_resquare()
 	if _grid_lag == 0.0 and _absorbed_fold != 0.0 and delta > 0.0 and not _in_enemy_contact \
-			and not _resquare_pending and not is_maneuver_turning():
+			and not _resquare_pending and not is_maneuver_turning() and not _loosing:
 		_bleed_absorbed_fold(delta)
 		return
 	if _grid_lag != 0.0 and delta > 0.0 and _grid_lag_resquare and _is_facing_turning \

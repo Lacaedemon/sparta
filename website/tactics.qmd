@@ -2708,6 +2708,25 @@ A block on Hold does not come on at all, and whoever has a foe in reach shoots.
 None of the archers is touched.
 :::
 
+When the foe moves across their front, **each archer turns where he stands** (@fig-bowmen-turn-in-place).
+The block does not wheel after its mark, so its ranks and files keep their ground,
+and they square themselves to the new front only once the shooting is over.
+
+::: {#fig-bowmen-turn-in-place .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/bowmen_turn_in_place.jpg">
+  <source src="media/bowmen_turn_in_place.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+50 archers on Hold shoot at spearmen who march across their front from left to right.
+The archers turn after them, and none of them leaves his place.
+:::
+
 So a longer reach is not a free upgrade.
 A pilum regiment at 14 m throws at a target it can only just reach,
 with about 64% of the effect it would deliver at 5 m.

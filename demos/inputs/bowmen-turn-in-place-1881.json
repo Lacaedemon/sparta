@@ -1,0 +1,28 @@
+{
+  "_comment": "Archers turn where they stand after a foe who marches across their front. 50 player Archers on Hold face up the field on open ground. 48 enemy Spearmen, ordered under all_teams_control, march across their front from left to right, a few metres beyond them, and neither turn on them nor touch them. The archers shoot from the start, and as the spearmen pass their front comes round from half left to half right. Each man turns on his own spot, so the block's centre and shape stay as they were. World coordinates; physics ticks (60/s).",
+  "seed": "188107",
+  "all_teams_control": true,
+  "map": {"field": [1600, 1000], "terrain": []},
+  "scenario": [
+    {"team": 0, "type": "Archers", "x": 800, "y": 640, "count": 50, "facing": [0, -1]},
+    {"team": 1, "type": "Spearmen", "x": 600, "y": 400, "count": 48, "facing": [1, 0]}
+  ],
+  "camera": [{"tick": 0, "x": 800.0, "y": 520.0, "zoom": 1.35}],
+  "steps": [
+    {"tick": 4, "click": [800, 640]},
+    {"tick": 6, "key": "H", "ctrl": true},
+    {"tick": 10, "click": [600, 400]},
+    {"tick": 14, "rmb_click": [1420, 400]},
+    {"tick": 20, "click": [800, 640]}
+  ],
+  "state": [20, 60, 100, 140, 180, 220, 260, 300, 340, 380, 420, 460, 500, 540, 580, 620, 660, 700, 740, 780, 820, 860, 900],
+  "expect": [
+    {"tick": 20, "uid": 0, "field": "position", "value": [800, 640], "tol": 0.5},
+    {"tick": 220, "uid": 0, "field": "facing", "value": [-0.53, -0.85], "tol": 0.1},
+    {"tick": 500, "uid": 0, "field": "state", "value": "FIGHTING"},
+    {"tick": 820, "uid": 0, "field": "facing", "value": [0.35, -0.94], "tol": 0.1},
+    {"tick": 900, "uid": 0, "field": "position", "value": [800, 640], "tol": 0.5},
+    {"tick": 900, "uid": 0, "field": "in_enemy_contact", "value": false},
+    {"tick": 900, "uid": 0, "field": "soldiers", "value": 50}
+  ]
+}
