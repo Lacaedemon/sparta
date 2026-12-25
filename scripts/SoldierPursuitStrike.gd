@@ -5,10 +5,9 @@ extends RefCounted
 
 ## Each of `unit`'s riders riding a runner down (SoldierPursuitStep.chasing) strikes the routed men
 ## of any routed foe within his reach, as a fighting rank does (SoldierMelee.resolve_men), whatever
-## his unit's state. The pass runs on the tick the unit's cooldown (Unit._attack_cd) comes round,
-## as its melee pass does (UnitCombat.strike); a rider that melee pass struck with this tick
-## (Unit._struck_men, each man who threw a blow in it) does not strike again, and every other rider with a runner in reach does. Returns whether any
-## rider struck at a runner, so the caller arms the next cooldown.
+## his unit's state. The pass runs every tick, and a rider strikes once his own arm is free
+## (SoldierBlowReady); one the unit's melee pass struck with this tick (Unit._struck_men, each man who
+## threw a blow in it) does not strike again. Returns whether any rider struck at a runner.
 static func strike(unit: Unit) -> bool:
 	if not SoldierPursuitStep.is_pursuing(unit) or unit._sim_soldier_pos.is_empty():
 		return false
@@ -17,7 +16,8 @@ static func strike(unit: Unit) -> bool:
 		struck = unit._struck_men
 	var men := PackedInt32Array()
 	for i in range(unit._sim_soldier_pos.size()):
-		if SoldierPursuitStep.chasing(unit, i) and not struck.has(i):
+		if SoldierBlowReady.ready(unit, i) and SoldierPursuitStep.chasing(unit, i) \
+				and not struck.has(i):
 			men.push_back(i)
 	if men.is_empty():
 		return false

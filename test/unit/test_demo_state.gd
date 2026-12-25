@@ -148,6 +148,13 @@ func test_soldier_summary_centroid_and_bbox() -> void:
 	assert_almost_eq(s["bbox"][1], 4.0, 0.0001)
 
 
+func test_blow_beats_counts_the_different_waits_of_the_men_recovering() -> void:
+	assert_eq(DemoState.blow_beats(PackedFloat32Array()), 0, "no man, no beat")
+	assert_eq(DemoState.blow_beats(PackedFloat32Array([0.0, 0.0])), 0, "no man is recovering")
+	assert_eq(DemoState.blow_beats(PackedFloat32Array([0.5, 0.0, 0.5])), 1, "two struck together")
+	assert_eq(DemoState.blow_beats(PackedFloat32Array([0.5, 0.25, 0.5])), 2, "a third struck later")
+
+
 func test_soldiers_in_block_terrain_counts_only_men_inside_a_block_rect() -> void:
 	var field := PathField.new(Rect2(0, 0, 400, 400))
 	field.block_rect(Rect2(100, 100, 50, 50))

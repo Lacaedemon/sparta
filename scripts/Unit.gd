@@ -1839,6 +1839,9 @@ const CHARGE_REFERENCE_SPEED: float = 8.5 * WorldScaleRef.WU_PER_M
 const ANTI_CAV_CHARGE_BACKFIRE: float = 0.5
 const ANTI_CAV_CHARGE_FLOOR: float = 0.6
 
+# The regiment's own cadence, for what it does as one: loosing a volley, a blow by the regiment
+# formula, a cycle charge's turn back and the pin-down exposure window. Its men strike hand to hand
+# each on his own timer (_sim_attack_cd).
 var _attack_cd: float = 0.0
 # Counts down from PIN_DOWN_EXPOSURE_DURATION after a PIN_DOWN strike/shot lands;
 # while positive, pin_down_defense_factor() reports the unit's own lowered defense.
@@ -2208,14 +2211,13 @@ func _physics_process(delta: float) -> void:
 		# was at the break, it would keep the router's bodies colliding as if still pressed
 		# against the enemy it has fled.
 		_refresh_enemy_contact()
-		# A cornered man strikes at his unit's own cadence (SoldierBreakOut.fight).
 		_attack_cd = maxf(0.0, _attack_cd - delta)
+		SoldierBlowReady.tick(self, delta)
 		var fight_t0: int = Time.get_ticks_usec()
 		# Its men who fight this tick, for next tick's press: read before they strike, so a man who
 		# cuts down the foe in his way is saved as fighting on the tick he did it.
 		SoldierFightingMen.remember_routed(self)
-		if _attack_cd <= 0.0 and SoldierBreakOut.fight(self):
-			_start_attack_cd(melee_attack_interval())
+		SoldierBreakOut.fight(self)
 		SoldierFlight.work_usec += Time.get_ticks_usec() - fight_t0
 		# A far-tier router is billed at the pace it carried into this tick, as a close-tier
 		# router's men are (SoldierBodies.step), so a rally on this tick does not drop the bill.
@@ -2230,6 +2232,7 @@ func _physics_process(delta: float) -> void:
 		return
 
 	_attack_cd = max(0.0, _attack_cd - delta)
+	SoldierBlowReady.tick(self, delta)
 	_pin_down_exposure_cd = max(0.0, _pin_down_exposure_cd - delta)
 	if is_rearguard_detachment:
 		_rearguard_lifetime_timer = max(0.0, _rearguard_lifetime_timer - delta)
@@ -2251,13 +2254,9 @@ func _physics_process(delta: float) -> void:
 		_forming_on_new_front = false
 
 	_think(delta)
-	# A unit riding a router down strikes the runners its men reach (SoldierPursuitStrike.strike):
-	# when its cooldown comes round, or on the tick its melee pass struck, with the riders that pass
-	# did not strike with.
+	# The riders riding a router down strike the runners they reach (SoldierPursuitStrike.strike).
 	var strike_t0: int = Time.get_ticks_usec()
-	var melee_struck: bool = _struck_frame == Engine.get_physics_frames()
-	if (_attack_cd <= 0.0 or melee_struck) and SoldierPursuitStrike.strike(self) \
-			and not melee_struck:
+	if SoldierPursuitStrike.strike(self) and _attack_cd <= 0.0:
 		_start_attack_cd(melee_attack_interval())
 	SoldierFlight.work_usec += Time.get_ticks_usec() - strike_t0
 	SoldierFightingMen.remember(self)   # the men its melee picked this tick, for next tick's press
@@ -3058,8 +3057,8 @@ func _arm_withdrawal_turn() -> void:
 ## This unit's own melee attack cadence: the equipped weapon's attack_interval_s,
 ## falling back to the flat ATTACK_INTERVAL baseline when the weapon id doesn't
 ## resolve (defensive; weapon_type_id is always a valid registry key in practice --
-## mirrors soldier_lethality's own fallback). Regiment-level, not per-soldier: every
-## soldier in a unit shares the same weapon_type_id today.
+## mirrors soldier_lethality's own fallback). The regiment's own clock (_attack_cd) runs on it; a
+## man's own wait is read off the weapon he holds (SoldierBlowReady.interval).
 func melee_attack_interval() -> float:
 	var w: Weapon = LoadoutRegistry.weapon(weapon_type_id)
 	return w.attack_interval_s if w != null else ATTACK_INTERVAL
@@ -3915,13 +3914,15 @@ func _think(delta: float) -> void:
 			# correction snaps and fights now. _face_for_action reports when the front is
 			# brought to bear — the strike is withheld until then.
 			var faced: bool = _face_for_action(contact_point(enemy), delta, enemy)
-			if faced and _attack_cd <= 0.0:
-				_start_attack_cd(melee_attack_interval())
+			if faced:
+				var due: bool = _attack_cd <= 0.0
+				if due:
+					_start_attack_cd(melee_attack_interval())
 				# resolve_soldier_melee (via UnitCombat.strike's engaged branch) already fights
 				# every adjacent engaged enemy simultaneously, per soldier -- no round-robin
 				# needed to spread damage across a multi-attacker press; see that function's
-				# own doc.
-				UnitCombat.strike(self, enemy)
+				# own doc. Each man strikes on his own timer, so the pass runs every tick.
+				UnitCombat.strike(self, enemy, due)
 			# MULTIPLE_ENGAGE: reflow this regiment's own frontage toward the combined width
 			# of every distinct enemy currently pressing it, once there are genuinely 2+ of
 			# them in contact -- see _multiple_engage_reflow's own doc for the debounce/
@@ -4461,9 +4462,11 @@ func _support_tick(delta: float) -> void:
 		var in_contact: bool = in_melee_contact(threat, contact_dist, dist_sq)
 		if in_contact:
 			state = State.FIGHTING
-			if _face_for_action(contact_point(threat), delta, threat) and _attack_cd <= 0.0:
-				_attack_cd = melee_attack_interval()
-				UnitCombat.strike(self, threat)
+			if _face_for_action(contact_point(threat), delta, threat):
+				var due: bool = _attack_cd <= 0.0
+				if due:
+					_attack_cd = melee_attack_interval()
+				UnitCombat.strike(self, threat, due)
 			return
 		# Threat not yet in melee contact: fire at standoff (ranged) or chase it (closing to
 		# melee), but only when this unit's own side currently perceives it
@@ -8471,6 +8474,11 @@ var _sim_soldier_shield_hold_angle: PackedFloat32Array = PackedFloat32Array()
 # (SoldierBodies.step decrements it). Seeded to 0 (everyone standing).
 var _sim_prone: PackedFloat32Array = PackedFloat32Array()
 
+# Per-soldier: seconds until each man has recovered from his last blow and may strike again
+# (0 = his arm is free; SoldierBlowReady), index-aligned with _sim_soldier_pos from the unit's first
+# tick on.
+var _sim_attack_cd: PackedFloat32Array = PackedFloat32Array()
+
 # Per-soldier compression: the force (mass * wu/s^2) the bodies and rock touching each man
 # pressed on him over the last soldier tick, summed over every contact (PushBackUnits.resolve).
 # 0 for a man nothing presses on. Rewritten every soldier tick and indexed like _sim_soldier_pos
@@ -9249,6 +9257,8 @@ func to_slot_frame(points: PackedVector2Array) -> PackedVector2Array:
 ## the interleaved assignment (install_file_assignment) -- and the render-only progress
 ## arrays resize lazily on the next draw, as they do after a reap.
 func append_soldier_bodies(other: Unit) -> void:
+	_sim_attack_cd.resize(_sim_soldier_pos.size())
+	_sim_attack_cd.append_array(other._sim_attack_cd)
 	_sim_soldier_pos.append_array(other._sim_soldier_pos)
 	_sim_body_vel.append_array(other._sim_body_vel)
 	_sim_steer.append_array(other._sim_steer)
@@ -14299,6 +14309,7 @@ func to_snapshot_dict() -> Dictionary:
 		"sim_soldier_shield_id": _sim_soldier_shield_id.duplicate(),
 		"sim_soldier_shield_hold_angle": _sim_soldier_shield_hold_angle.duplicate(),
 		"sim_prone": _sim_prone.duplicate(),
+		"sim_attack_cd": _sim_attack_cd.duplicate(),
 		"sim_compression": _sim_compression.duplicate(),
 		"sim_to_place": _sim_to_place.duplicate(),
 		"sim_dresses_on": _sim_dresses_on.duplicate(),
@@ -14621,6 +14632,7 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	_sim_soldier_shield_hold_angle = \
 			(d["sim_soldier_shield_hold_angle"] as PackedFloat32Array).duplicate()
 	_sim_prone = (d["sim_prone"] as PackedFloat32Array).duplicate()
+	_sim_attack_cd = PackedFloat32Array(d.get("sim_attack_cd", PackedFloat32Array()))
 	_sim_compression = PackedFloat32Array(d.get("sim_compression", PackedFloat32Array()))
 	_sim_to_place = PackedVector2Array(d.get("sim_to_place", PackedVector2Array()))
 	_sim_dresses_on = PackedInt32Array(d.get("sim_dresses_on", PackedInt32Array()))

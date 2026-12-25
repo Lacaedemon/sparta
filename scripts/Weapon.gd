@@ -26,9 +26,9 @@ const WorldScaleRef = preload("res://scripts/WorldScale.gd")
 # Rest pose: the angle (radians, relative to the soldier's facing) the weapon
 # is held at when not striking. Feeds the render once visuals read the type.
 @export var default_hold_angle: float
-# How often this weapon lands a melee damage tick, in seconds — the regiment's
-# aggregate battle-pace cadence (see Unit.ATTACK_INTERVAL's own doc comment: not a
-# literal per-soldier swing rate). Per-weapon-type since a telegraphed thrust and a
+# How long a man who has landed a melee damage tick with this weapon waits before his next, in
+# seconds (SoldierBlowReady): a battle-pace rate (see Unit.ATTACK_INTERVAL's own doc comment: not
+# a literal swing rate). Per-weapon-type since a telegraphed thrust and a
 # quick slashing exchange land at genuinely different tempos.
 @export var attack_interval_s: float
 # Attack hit mechanics: piercing attacks (spears, lances, daggers, pilum thrusts) focus

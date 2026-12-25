@@ -80,14 +80,15 @@ static func fights(unit: Unit, i: int, way: Vector2, grown: Array[Rect2]) -> boo
 
 ## The routed men of `unit` who fight (fights) strike, as a fighting rank does: a man standing at
 ## the foes within his reach, a man forcing his way out under CUT at a foe in his way only
-## (SoldierMelee.resolve_men's sector). Whether any struck, so the caller arms the next cooldown.
+## (SoldierMelee.resolve_men's sector), each once his own arm is free (SoldierBlowReady). Whether any
+## struck.
 static func fight(unit: Unit) -> bool:
 	var men := PackedInt32Array()
 	var ways := PackedVector2Array()
 	var grown: Array[Rect2] = GrownRock.grown_rock(unit)
 	for i in range(mini(unit._sim_flight_dir.size(), unit._sim_soldier_pos.size())):
 		var way: Vector2 = unit._sim_flight_dir[i]
-		if fights(unit, i, way, grown):
+		if SoldierBlowReady.ready(unit, i) and fights(unit, i, way, grown):
 			men.push_back(i)
 			ways.push_back(way)
 	if men.is_empty():
