@@ -35,7 +35,6 @@ static func mark(units: Array) -> void:
 			continue
 		u._sim_in_reach = PackedByteArray()
 		u._contact_routed = u.state == Unit.State.ROUTING
-		u._holds_rout = false
 		u._met = {}
 		u._touched = {}
 		u._in_reach_frame = frame
