@@ -185,8 +185,92 @@ func test_flank_coverage_sends_a_unit_to_cover_an_outflanked_edge() -> void:
 	var directives: Dictionary = SubcommanderScript.decide_group(group, all_units)
 
 	assert_eq(directives, {
-		mid.uid: {"type": SubcommanderScript.DIRECTIVE_COVER_FLANK, "x": 320.0, "y": 700.0},
+		mid.uid: {"type": SubcommanderScript.DIRECTIVE_COVER_FLANK, "x": 130.0, "y": 700.0},
 	}, "the nearest available (non-flank) ally covers the outflanked left edge")
+
+
+func test_the_flank_cover_spot_puts_no_man_on_the_flank_units_men() -> void:
+	var flank := _unit(1, Vector2(400, 700))
+	var cover := _unit(2, Vector2(600, 700))
+	cover.facing = Vector2.UP   # fronting as the line does, square to the way out
+	for turn in [0.0, PI / 6.0, PI / 4.0, PI / 2.0]:
+		flank.facing = Vector2.UP.rotated(turn)
+		cover.position = Vector2(600, 700)
+		var directives: Dictionary = {}
+		SubcommanderScript._cover_one_flank(flank, Vector2.LEFT, [flank, cover],
+			[flank, cover, _unit(3, Vector2(250, 700), 0)], 1, directives)
+		cover.position = Vector2(directives[cover.uid]["x"], directives[cover.uid]["y"])
+		var nearest: float = INF
+		for a in flank.soldier_world_slots(flank.soldiers):
+			for b in cover.soldier_world_slots(cover.soldiers):
+				nearest = minf(nearest, a.distance_to(b))
+		assert_gt(nearest, flank.soldier_body_radius() + cover.soldier_body_radius(),
+			"no place of the covering unit touches a man of a flank unit turned by %.2f" % turn)
+
+
+## The spot a covering unit of 60 is sent to past a flank unit at (400, 700), on a field whose west
+## edge is at `west`, with `others` standing about; Vector2.INF where it is sent nowhere.
+func _cover_spot(west: float, others: Array) -> Vector2:
+	var flank := _unit(1, Vector2(400, 700))
+	var cover := _unit(2, Vector2(600, 700))
+	cover.facing = Vector2.UP
+	cover.field_bounds = Rect2(west, 0, 2000, 2000)
+	var directives: Dictionary = {}
+	SubcommanderScript._cover_one_flank(flank, Vector2.LEFT, [flank, cover],
+			[flank, cover, _unit(3, Vector2(250, 900), 0)] + others, 1, directives)
+	if not directives.has(cover.uid):
+		return Vector2.INF
+	return Vector2(directives[cover.uid]["x"], directives[cover.uid]["y"])
+
+
+func test_the_flank_cover_spot_is_on_the_field_or_nobody_is_sent() -> void:
+	var half: float = _unit(9, Vector2.ZERO)._formation_local_half_extents().x
+	assert_eq(_cover_spot(130.0 - half - 5.0, []), Vector2(130, 700), "with room there it is sent")
+	assert_eq(_cover_spot(130.0 - half, []), Vector2.INF,
+			"with its end man's body over the edge it is not")
+
+
+## The leader's order to a spot on rock is pulled back toward where the unit stands, maybe onto a friend.
+func test_the_flank_cover_spot_is_clear_of_rock_or_nobody_is_sent() -> void:
+	var before: PathField = PathField.active
+	var cover := _unit(9, Vector2.ZERO)
+	var deep: float = cover._formation_local_half_extents().y + cover.soldier_body_radius()
+	PathField.active = PathField.new(Rect2(-2000, 0, 4000, 2000))
+	PathField.active.block_rect(Rect2(90, 700 + deep + 1, 60, 60))
+	assert_eq(_cover_spot(-500.0, []), Vector2(130, 700), "with rock behind its ground it is sent")
+	PathField.active.block_rect(Rect2(90, 700 + deep - 1, 60, 60))
+	assert_eq(_cover_spot(-500.0, []), Vector2.INF, "with rock on its ground it is not")
+	PathField.active = before
+
+
+func test_the_flank_cover_spot_goes_past_a_third_unit_standing_there() -> void:
+	var third := _unit(4, Vector2(100, 690))
+	var spot: Vector2 = _cover_spot(-2000.0, [third])
+	assert_almost_eq(spot.x, -170.0, 0.01, "next in line to the unit standing there")
+	assert_almost_eq(spot.y, 700.0, 0.01, "in the flank unit's line")
+	third.position = Vector2(100, 1500)
+	third.has_move_target = true
+	third.move_target = Vector2(100, 690)
+	assert_almost_eq(_cover_spot(-2000.0, [third]).x, -170.0, 0.01, "or on its way there")
+
+
+## A friend come up with its grid still turning onto its heading (Unit._grid_lag) stands on the ground
+## its grid covers, which its facing alone does not tell.
+func test_the_flank_cover_spot_goes_past_a_friend_whose_grid_lags_its_heading() -> void:
+	for deg: int in [-74, -60, 30, 60, 70, 90]:
+		var third := _unit(4, Vector2(130, 700))
+		third.facing = Vector2.DOWN.rotated(deg_to_rad(deg))
+		third._grid_lag = -deg_to_rad(deg)
+		var spot: Vector2 = _cover_spot(-2000.0, [third])
+		assert_true(spot.is_finite(), "it is sent, with the grid %d degrees behind" % deg)
+		var cover := _unit(5, spot)
+		cover.facing = Vector2.UP
+		var nearest: float = INF
+		for a in third.soldier_world_slots(third.soldiers):
+			for b in cover.soldier_world_slots(cover.soldiers):
+				nearest = minf(nearest, a.distance_to(b))
+		assert_almost_eq(nearest, 4.0 * cover.soldier_body_radius(), 0.01,
+				"and a man's width of open ground lies between them")
 
 
 func test_flank_coverage_does_nothing_when_no_flank_is_threatened() -> void:

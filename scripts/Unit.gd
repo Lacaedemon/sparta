@@ -336,6 +336,7 @@ var move_target: Vector2:
 	set(value):
 		requested_move_target = value
 		has_requested_move_target = true
+		march_ended_at = Vector2.INF
 		_move_target = clamp_order_destination(value)
 		if _move_target != value:
 			_report_order_outcome(value, _move_target)
@@ -354,6 +355,9 @@ var _reported_request: Vector2 = Vector2.ZERO
 ## clears), and has_requested_move_target is false only until the first write.
 var requested_move_target: Vector2 = Vector2.ZERO
 var has_requested_move_target: bool = false
+## Where the unit stood when its march to requested_move_target ended, on it or short of it;
+## Vector2.INF while that march is still to end, or where it was broken off.
+var march_ended_at: Vector2 = Vector2.INF
 var has_move_target: bool = false
 ## The pull-back search clamp_order_destination() runs: its coarse probe stride and the
 ## precision it narrows the clear point to (see OrderFootprint).
@@ -4086,6 +4090,7 @@ func _think(delta: float) -> void:
 					retire_current_order()
 		else:
 			has_move_target = false
+			march_ended_at = position
 			state = State.IDLE
 			# The side-step maneuver is spent on arrival; the held facing stays (it is
 			# already the unit's facing), so just drop the maneuver flag.
@@ -6095,10 +6100,13 @@ func _on_own_ground(offset: Vector2) -> bool:
 ## in the fight comes out of it by its own drill (_fighting_withdrawal_step), and one that keeps on
 ## its men follows its guide. No source held here tells of it: this is the sim's own reading.
 func _settle_front_for(mark: Vector2) -> void:
-	var keeps_front: bool = ordered_facing == Vector2.ZERO and deploy_facing == Vector2.ZERO \
+	march_front = facing if _keeps_front_to(mark) else Vector2.ZERO
+
+
+func _keeps_front_to(mark: Vector2) -> bool:
+	return ordered_facing == Vector2.ZERO and deploy_facing == Vector2.ZERO \
 			and disciplined and not _is_move_order_in_haste() and not is_engaged() \
 			and not can_keep_relationally() and _on_own_ground(mark - position)
-	march_front = facing if keeps_front else Vector2.ZERO
 
 
 ## The destination a move order toward `dest` should actually be given: `dest` itself
@@ -6123,6 +6131,22 @@ func clamp_order_destination(dest: Vector2, step: float = -1.0, tolerance: float
 	return OrderFootprint.clamp_destination(ctx["field"], position, dest, ctx["axis"],
 			ctx["half"], step if step > 0.0 else order_clear_step,
 			tolerance if tolerance > 0.0 else order_clear_tolerance, ctx["bounds"])
+
+
+## The way this unit's ranks will run, as an angle, once it stands at `mark`: at the end of the move it
+## is on (`under_way`), or of a plain one it would be given now (UnitManeuver.drill_for). A lateral pivot
+## marches as a file and turns back each man where he stands, so its ranks run along the way it came; any
+## other move ends on the facing held there (_order_held_facing), its ranks across it.
+func ranks_on_arrival(mark: Vector2, under_way: bool) -> float:
+	if under_way:
+		var files_back: bool = current_order != null and current_order.pivot_return_angle != 0.0
+		return _order_held_facing(mark).angle() + (0.0 if files_back else PI * 0.5 + _formation_angle)
+	var drill: UnitManeuver.Drill = UnitManeuver.drill_for(self, mark - position)
+	if drill == UnitManeuver.Drill.LATERAL_PIVOT:
+		return (mark - position).angle()
+	var keeps_front: bool = drill == UnitManeuver.Drill.SIDE_STEP or drill == UnitManeuver.Drill.BACK_STEP \
+			or drill == UnitManeuver.Drill.MARCH and _keeps_front_to(mark)
+	return (facing if keeps_front else _order_held_facing(mark)).angle() + PI * 0.5
 
 
 ## The terrain, field bounds and footprint clamp_order_destination() tests `dest` against.
@@ -14133,6 +14157,7 @@ func to_snapshot_dict() -> Dictionary:
 		"move_target": move_target, "has_move_target": has_move_target,
 		"requested_move_target": requested_move_target,
 		"has_requested_move_target": has_requested_move_target,
+		"march_ended_at": march_ended_at,
 		"order_mode": order_mode, "knockback_push_indefinite": knockback_push_indefinite,
 		"formation_mode": formation_mode, "rank_relief": rank_relief,
 		"player_group_id": player_group_id, "subcommander_rank_title": subcommander_rank_title,
@@ -14441,6 +14466,7 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	has_move_target = bool(d["has_move_target"])
 	requested_move_target = d.get("requested_move_target", _move_target)
 	has_requested_move_target = bool(d.get("has_requested_move_target", has_move_target))
+	march_ended_at = d.get("march_ended_at", Vector2.INF)
 	order_mode = int(d["order_mode"])
 	knockback_push_indefinite = bool(d["knockback_push_indefinite"])
 	formation_mode = int(d["formation_mode"])

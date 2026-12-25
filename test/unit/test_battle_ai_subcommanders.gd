@@ -186,6 +186,85 @@ func test_a_subcommander_directive_reaches_a_team1_unit_as_a_support_order() -> 
 			% SUPPORT_SCENARIO_TICK_WINDOW)
 
 
+## A reserve deeper than it is wide, sent to cover a flank by the subcommander's own directive and its
+## leader's own order, stands when its march is done with no man on the flank unit's ground. `from` is
+## where it starts, facing as the flank unit at (900, 700) does.
+func _assert_a_deep_reserve_stands_clear(from: Vector2, what: String) -> void:
+	var battle: Node = load("res://scenes/Battle.tscn").instantiate()
+	battle.drill_mode = true   # nobody thinks for either side: the orders are given below
+	battle.scenario = [
+		{"team": 1, "type": "Infantry", "x": 900, "y": 700, "count": 60, "facing": [0, 1]},
+		{"team": 1, "type": "Infantry", "x": from.x, "y": from.y, "count": 120, "frontage": 6, "facing": [0, 1]},
+	]
+	add_child_autofree(battle)
+	await get_tree().physics_frame
+	var ours: Array = _team1_units(battle)
+	ours.sort_custom(func(a: Unit, b: Unit) -> bool: return a.soldiers < b.soldiers)
+	var flank: Unit = ours[0]
+	var reserve: Unit = ours[1]
+	var foe: Unit = autofree(Unit.new())   # the commander sees him; he never fights
+	foe.team = 0
+	foe.position = flank.position + Vector2(-200, 100)
+	var sent := false
+	var stands := false
+	for tick in range(40 * 60):
+		if tick % AI_PERIOD == 0:
+			var directives: Dictionary = {}
+			Subcommander._cover_one_flank(flank, Vector2.LEFT, ours, ours + [foe], 1, directives)
+			var cmd: Dictionary = UnitLeader.decide(reserve, ours, directives.get(reserve.uid, {}))
+			if not cmd.is_empty():
+				battle._apply_order_cmd(cmd, false)
+				sent = true
+			elif sent and reserve.current_order == null:
+				stands = true
+				break
+		await get_tree().physics_frame
+	assert_true(stands, "%s: it is sent, gets there and is not sent again" % what)
+	var half: Vector2 = flank._formation_local_half_extents() + Vector2.ONE * flank.soldier_body_radius()
+	var ground := Transform2D(flank.soldier_block_world_angle(), flank.position)
+	var on_it: int = 0
+	for man in reserve._sim_soldier_pos:
+		on_it += int(Rect2(-half, 2.0 * half).has_point(man * ground))
+	assert_eq(on_it, 0, "%s: none of its men stands on the flank unit's ground" % what)
+
+
+func test_a_deep_reserve_marching_aslant_stands_clear_of_the_flank_unit() -> void:
+	await _assert_a_deep_reserve_stands_clear(Vector2(300, 450), "it ends turned the way it came")
+
+
+func test_a_deep_reserve_going_by_the_file_march_stands_clear_of_the_flank_unit() -> void:
+	await _assert_a_deep_reserve_stands_clear(Vector2(300, 700), "it turns back to its front")
+
+
+## A block going by the file march reads the way its ranks will run when it stands at its mark as the
+## way they ran before it turned: it turns back to its front there (Unit.ranks_on_arrival). So it does
+## from the quarter-turn on, before it has stepped off as much as on the march.
+func test_a_block_on_the_file_march_reads_its_ranks_as_they_will_stand() -> void:
+	var battle: Node = load("res://scenes/Battle.tscn").instantiate()
+	battle.drill_mode = true
+	battle.scenario = [{"team": 1, "type": "Infantry", "x": 300, "y": 700, "count": 60, "facing": [0, 1]}]
+	add_child_autofree(battle)
+	await get_tree().physics_frame
+	var u: Unit = _team1_units(battle)[0]
+	var before: float = u.soldier_block_world_angle()
+	battle.enqueue_order([u.uid], Vector2(900, 700), -1)
+	var turning: int = 0
+	var marching: int = 0
+	for _t in range(30 * 60):
+		await get_tree().physics_frame
+		if u.current_order == null:
+			break
+		if u.current_order.pivot_return_angle == 0.0:
+			continue
+		turning += int(not u.has_move_target)
+		marching += int(u.has_move_target)
+		var ranks: float = u.ranks_on_arrival(u.current_order.target_pos, true)
+		assert_almost_eq(absf(sin(ranks - before)), 0.0, 0.001,
+				"its ranks will run as they did before it turned (tick %d)" % _t)
+	assert_gt(turning, 0, "precondition: it quarter-turned before it stepped off")
+	assert_gt(marching, 0, "precondition: and went by the file march")
+
+
 func test_subcommander_directives_replay_identically_on_the_same_seed() -> void:
 	# Two independent live runs of the same seed must reach the same AI order on the same
 	# unit at the same tick -- including any order shaped by a subcommander directive, not
