@@ -8549,6 +8549,11 @@ var _sim_pressed: PackedVector2Array = PackedVector2Array()
 # tick's change of places (NeighboursTrade), so it is saved in a snapshot; the reader checks its size.
 var _sim_felt: Array = []
 
+# Per-soldier the seconds he has found a comrade standing on his place since the block's men set off
+# for places dealt them: he presses in and stands clear by turns (StandsClear). Empty while they are
+# not on their way so.
+var _sim_shut_out: PackedFloat32Array = PackedFloat32Array()
+
 # Per-soldier RENDER-only prone progress (0 = standing, 1 = fully fallen), index-aligned
 # with _sim_prone/_sim_soldier_pos -- _refresh_flock_render eases each soldier's mark toward
 # _sim_prone[i] > 0.0's target every frame (PRONE_EASE_RATE below), the same "ease toward a
@@ -14355,6 +14360,7 @@ func to_snapshot_dict() -> Dictionary:
 		"sim_dresses_on": _sim_dresses_on.duplicate(),
 		"sim_pressed": _sim_pressed.duplicate(),
 		"sim_felt": _sim_felt.duplicate(true),
+		"sim_shut_out": _sim_shut_out.duplicate(),
 		"sim_soldier_stamina": _sim_soldier_stamina.duplicate(),
 		"sim_soldier_facing": _sim_soldier_facing.duplicate(),
 		"sim_soldier_file": _sim_soldier_file.duplicate(),
@@ -14680,6 +14686,7 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	_sim_felt = []
 	for felt in d.get("sim_felt", []):
 		_sim_felt.append(PackedInt32Array(felt))
+	_sim_shut_out = PackedFloat32Array(d.get("sim_shut_out", PackedFloat32Array()))
 	_sim_soldier_stamina = (d["sim_soldier_stamina"] as PackedFloat32Array).duplicate()
 	_sim_soldier_facing = (d["sim_soldier_facing"] as PackedVector2Array).duplicate()
 	_sim_soldier_file = (d["sim_soldier_file"] as PackedInt32Array).duplicate()

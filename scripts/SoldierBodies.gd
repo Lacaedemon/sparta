@@ -474,6 +474,13 @@ static func step(unit: Unit, delta: float) -> void:
 	# of them to places the other way about from where the two stand (UncrossedDeal), so none has to
 	# go round the block (arrival_target).
 	var straight_in: bool = OnHisWay.straight_in(unit)
+	# Where each man heads for: his place, or a body off it while he lets a comrade leave it.
+	var heads_for: PackedVector2Array = target_slots
+	if straight_in and target_slots.size() == n:
+		heads_for = StandsClear.step(unit, target_slots, PushBackUnits.same_unit_touch(unit),
+				body_radius, delta)
+	elif not unit._sim_shut_out.is_empty():
+		unit._sim_shut_out = PackedFloat32Array()   # the next deal finds nobody shut out yet
 	# The blend advances every step, turning or not, so it stays a measure of how long the
 	# block has been marching; the per-body loop below skips arrival_target entirely during a
 	# maneuver turn.
@@ -512,8 +519,8 @@ static func step(unit: Unit, delta: float) -> void:
 	var follow_width: float = unit.follow_line_width()
 	unit._sim_to_place.resize(n)
 	for i in range(n):
-		unit._sim_to_place[i] = target_slots[i] - unit._sim_soldier_pos[i] \
-				if i < target_slots.size() else Vector2.ZERO
+		unit._sim_to_place[i] = heads_for[i] - unit._sim_soldier_pos[i] \
+				if i < heads_for.size() else Vector2.ZERO
 		if pursuing and SoldierPursuitStep.chasing(unit, i):
 			continue   # a rider riding a runner down was stepped above
 		if pulling and unit.pulling_up(i):
@@ -585,7 +592,7 @@ static func step(unit: Unit, delta: float) -> void:
 		var follow_right: Vector2 = Vector2.ZERO
 		if not turning:
 			if keeps_i or (straight_in and leader == SoldierFollow.NOT_FOLLOWING):
-				to_slot = own_slot - unit._sim_soldier_pos[i]   # straight for his place
+				to_slot = heads_for[i] - unit._sim_soldier_pos[i]   # straight for his place
 			elif leader != SoldierFollow.NOT_FOLLOWING:
 				var man_facing: Vector2 = unit.follow_front(i)
 				to_slot = SoldierFollowSteer.steer_point(unit._sim_soldier_pos[i], man_facing, own_slot,

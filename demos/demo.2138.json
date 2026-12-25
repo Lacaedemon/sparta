@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/locked-shields-fewer-files-2138.json",
+  "caption": "100 infantry with locked shields go from 10 files to 7 and march. A man who finds a comrade on his place presses in for a while and then stands clear to let him go on, and a man beside an empty place steps up into it for one who cannot get by. The block sets off about ten seconds after the order. Before this change a few men jammed, and it stood for 24 seconds.",
+  "fixed_fps": 30,
+  "max_frames": 640,
+  "fps": 12,
+  "width": 720
+}
