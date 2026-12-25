@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/no-blow-through-rock-2010.json",
+  "caption": "Two ranks stand on either side of a thin wall of rock, within a spear's reach of each other. They no longer fight through it. Before, the spearmen killed 12 of the 18 men beyond the rock.",
+  "fixed_fps": 30,
+  "max_frames": 200,
+  "fps": 15,
+  "width": 720
+}

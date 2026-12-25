@@ -1590,6 +1590,9 @@ So a spear line meeting a sword line head-on gets free hits during the approach 
 another reason to lead with spearmen and let the shorter weapons pin and flank. Combat
 resolves **per soldier** by weapon reach: a spearman strikes any enemy within its
 longer reach, while a swordsman beyond its own (shorter) reach cannot strike back.
+No weapon passes through impassable rock:
+men with a hill's corner or a wall of rock between them are out of each other's reach,
+and units with rock between all their men are not in contact.
 That is also how a clash *starts*: the opening blow is the same per-soldier contest,
 not a regiment-sized lump of casualties fired the moment the two centres cross a
 circle of weapon-range-plus-radii. A small unit therefore cannot vanish in one tick

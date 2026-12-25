@@ -12,6 +12,8 @@ static var _held := PackedByteArray()
 static var _unit: Array[Unit] = []
 # Each filed unit's men, by instance id: the span [x, y) of their ids in _pos.
 static var _span: Dictionary = {}
+# The rock a blow cannot pass (GrownRock.bare_rock) as the men were filed.
+static var _rock: Array[Rect2] = []
 
 
 ## File the living men of `near` in cells of side `cell`. A routed man who only runs
@@ -24,6 +26,7 @@ static func file(near: Array[Unit], cell: float) -> void:
 	_held = PackedByteArray()
 	_unit = []
 	_span = {}
+	_rock = GrownRock.bare_rock()
 	for u in near:
 		var first: int = _pos.size()
 		var by_cell: Dictionary = _men.get_or_add(u.team, {})
@@ -115,7 +118,7 @@ static func foes_of(u: Unit) -> Array:
 ## filed in `foes` (x), and how many he was measured against (y). His unit `u` and each foe unit whose
 ## man he stands in reach of note each other (Unit._met), so a runner filed for no one, who reads a
 ## foe man, is met by that man's unit too; and a formed foe man in reach of a routed man notes it on
-## his own unit (Unit._holds_rout).
+## his own unit (Unit._holds_rout). A foe with rock between is in no one's reach.
 static func seen(u: Unit, p: Vector2, reach: float, radius: float, foes: Array, cell: float) -> Vector2i:
 	var cx: int = floori(p.x / cell)
 	var cy: int = floori(p.y / cell)
@@ -137,7 +140,7 @@ static func _seen_in(u: Unit, p: Vector2, reach: float, radius: float, bucket: P
 		var touch: float = radius + _reach[m].y
 		var r: float = maxf(maxf(reach, _reach[m].x), touch)
 		var d_sq: float = _pos[m].distance_squared_to(p)
-		if d_sq <= r * r:
+		if d_sq <= r * r and not GrownRock.rock_between(p, _pos[m], _rock):
 			bits |= _held[m]
 			u._met[_unit[m].get_instance_id()] = true
 			_unit[m]._met[u.get_instance_id()] = true   # the two men meet, whichever read it

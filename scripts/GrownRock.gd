@@ -14,6 +14,14 @@ static func grown_rock(unit: Unit) -> Array[Rect2]:
 	return field.grown_block_rects(unit.soldier_body_radius())
 
 
+## The impassable ground as it lies, for a blow: a weapon passes where a body cannot, so a man
+## strikes a foe who stands pressed against the rock, or past its corner, and none with rock in the
+## line between them (SoldierMelee.resolve_men). None on a map with no block terrain.
+static func bare_rock() -> Array[Rect2]:
+	var field: PathField = PathField.active
+	return field.block_rects() if field != null else ([] as Array[Rect2])
+
+
 ## How far along `way` from `pos`, as a fraction of `sight`, the first grown rock lies (1: none).
 static func clear(pos: Vector2, way: Vector2, sight: float, grown: Array[Rect2]) -> float:
 	var t: float = 1.0

@@ -3,7 +3,7 @@ extends RefCounted
 ## Which men stand in a foe's reach as the units begin to act. Each close-tier man of every unit is
 ## marked (Unit._sim_in_reach) when a living foe man stands within the longer of their two weapons'
 ## reach of him, centre to centre (Unit.soldier_reach), or their bodies touch: he can strike the foe,
-## or the foe him. Every man reads every foe man (ManReach.foes_of), routed or formed, but a routed
+## or the foe him. Rock between the two keeps both out of reach. Every man reads every foe man (ManReach.foes_of), routed or formed, but a routed
 ## man who only runs marks no one (ManReach.file). Battle runs it once a tick, before the AI and any
 ## unit acts, on the men where the last tick left them, so no answer hangs on which unit acts first.
 ## A unit is in contact while one of its men is marked (Unit._refresh_enemy_contact); a routing unit
