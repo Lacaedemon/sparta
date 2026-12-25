@@ -358,6 +358,8 @@ The contract between levels, in both directions:
   A player-commanded unit's report shows in the HUD; an AI-commanded or
   delegated unit's report collects in `Battle.ai_report_inbox`, which no
   commander reads yet.
+  Where orders travel, both go by rider (`WordToGeneral`); a delegated unit still
+  tells its subcommander at once.
   Commanders acting on reports, maneuver refusals, and coalescing a group's
   messages are tracked in #1732.
 

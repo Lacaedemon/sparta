@@ -18,10 +18,11 @@ func _spec(team: int, x: float, y: float) -> Dictionary:
 
 
 ## A battle under fog, its orders carried `by`, with nothing yet moved on its first tick.
-func _battle(specs: Array, by: String = "rider", fog: bool = true, drill: bool = false) -> Node:
+func _battle(specs: Array, by: String = "rider", fog: bool = true, drill: bool = false,
+		terrain: Array = []) -> Node:
 	Settings.set_fog_of_war_session(fog)
 	Replay.forced_seed = 1712
-	var map: Dictionary = BattleMap.parse({"field": FIELD, "terrain": [], "orders": {"carried_by": by}})
+	var map: Dictionary = BattleMap.parse({"field": FIELD, "terrain": terrain, "orders": {"carried_by": by}})
 	assert_false(map.has("error"), str(map.get("error", "")))
 	var battle: Node = load("res://scenes/Battle.tscn").instantiate()
 	battle.drill_mode = drill
@@ -67,8 +68,26 @@ func test_the_enemy_general_knows_of_a_foe_only_once_the_rider_is_in() -> void:
 	_known(b)
 	assert_eq(b._word.riders.size(), 1, "one man is enough")
 	# Some 1,000 wu less a shout, at 11.1 m/s: under three seconds, and two more to tell it.
-	assert_between(await _ride_out(b), 180, 360)
+	assert_between(_ride_out(b), 180, 360)
 	assert_true(_known(b), "now he has been told")
+
+
+## His unit 2 stands far ahead of the others, out of the foe's sight: a plan against a foe calls it back
+## into line.
+func test_his_plans_wait_for_the_rider() -> void:
+	var b: Node = await _battle([_spec(1, 500, 1900), _spec(1, 800, 1900), _spec(1, 1400, 1500),
+			_spec(0, 900, 300)])
+	b.set_physics_process(false)
+	b.ai_doctrine = ""
+	b._dispatch.posts[1] = Vector2(300, 2200)
+	b.unit_by_uid(3).position = Vector2(900, 1650)
+	b._run_enemy_ai()
+	assert_eq(b._word.riders.size(), 1, "a man is on his way")
+	assert_true(b._held_directives.sent.get(2, {}).is_empty(), "the general has no foe to plan on")
+	assert_gt(_ride_out(b), 0)
+	b.unit_by_uid(2).cancel_order_at(0)   # its own chase of the foe, which he would leave it to
+	b._run_enemy_ai()
+	assert_false(b._held_directives.sent.get(2, {}).is_empty(), "told, he sends his unit an order")
 
 
 func test_a_foe_lost_to_sight_is_news_again_when_it_shows() -> void:
@@ -98,11 +117,22 @@ func test_what_was_in_view_at_the_start_needs_no_rider() -> void:
 
 
 func test_without_fog_or_with_orders_at_once_he_knows_all_his_units_see() -> void:
-	var b: Node = await _battle([_spec(1, 300, 1900), _spec(0, 1300, 300)], "rider", false)
-	assert_eq(b._known_to_enemy_general(b._ai_perceptible_units(1)), b._ai_perceptible_units(1))
-	b.free()
-	b = await _battle([_spec(1, 300, 1900), _spec(0, 1300, 300)], "at_once")
-	assert_eq(b._known_to_enemy_general(b._ai_perceptible_units(1)), b._ai_perceptible_units(1))
+	for by in [["rider", false], ["at_once", false], ["at_once", true]]:
+		var b: Node = await _battle([_spec(0, 1300, 1700), _spec(1, 1300, 1900)], by[0], by[1])
+		assert_eq(b._known_to_enemy_general(b._ai_perceptible_units(1)), b._ai_perceptible_units(1), str(by))
+		assert_false(b._word.opened, "nothing is counted as told: " + str(by))
+		assert_true(b._word.riders.is_empty())
+		b.free()
+
+
+func test_when_the_fog_comes_back_on_he_still_knows_of_what_was_in_view() -> void:
+	var b: Node = await _out_of_sight()
+	Settings.set_fog_of_war_session(false)
+	b.unit_by_uid(2).position = Vector2(1300, 1700)
+	assert_true(_known(b), "no fog")
+	Settings.set_fog_of_war_session(true)
+	assert_true(_known(b), "he has not forgotten it")
+	assert_true(b._word.riders.is_empty())
 
 
 func test_the_nearest_unit_that_sees_the_foe_sends_the_man() -> void:
@@ -114,18 +144,58 @@ func test_the_nearest_unit_that_sees_the_foe_sends_the_man() -> void:
 	assert_eq(b._word.riders[0]["from"], 1)
 
 
-func test_a_units_change_to_an_order_reaches_the_player_with_the_rider() -> void:
+## One unit of the player's, 0, with his general well away to the left and nothing on the screen.
+func _far_from_the_player() -> Node:
 	var b: Node = await _battle([_spec(0, 1300, 600)], "rider", false, true)
 	b.set_physics_process(false)
 	b._dispatch.posts[0] = Vector2(300, 300)
 	b._hud._flash_label.text = ""
+	return b
+
+
+func test_a_units_change_to_an_order_reaches_the_player_with_the_rider() -> void:
+	var b: Node = await _far_from_the_player()
 	var u: Unit = b.unit_by_uid(0)
 	var outcome := OrderOutcomeReport.create(u, Vector2(900, 900), u.position,
 			OrderOutcomeReport.Reason.REFUSED_HOLD)
 	b._on_unit_order_outcome(outcome)
 	assert_eq(b._hud._flash_label.text, "", "he has not heard yet")
-	assert_between(await _ride_out(b), 200, 420)
+	assert_between(_ride_out(b), 200, 420)
 	assert_eq(b._hud._flash_label.text, outcome.message())
+
+
+func test_a_drill_the_unit_refuses_reaches_the_player_with_the_rider() -> void:
+	var b: Node = await _far_from_the_player()
+	b.unit_by_uid(0).close_order_refused.emit("Refused")
+	assert_eq(b._hud._flash_label.text, "")
+	assert_gt(_ride_out(b), 0)
+	assert_eq(b._hud._flash_label.text, "Refused")
+
+
+func test_the_player_hears_even_if_the_unit_is_handed_over_or_lost_meanwhile() -> void:
+	for lost in [false, true]:
+		var b: Node = await _far_from_the_player()
+		var u: Unit = b.unit_by_uid(0)
+		var outcome := OrderOutcomeReport.create(u, Vector2(900, 900), u.position,
+				OrderOutcomeReport.Reason.REFUSED_HOLD)
+		var said: String = outcome.message()
+		b._on_unit_order_outcome(outcome)
+		if lost:
+			b._by_uid.erase(0)
+		else:
+			u.player_group_id = 1
+		assert_gt(_ride_out(b), 0)
+		assert_eq(b._hud._flash_label.text, said, "lost: %s" % lost)
+
+
+func test_a_group_order_past_the_edge_is_cut_short_as_it_is_given() -> void:
+	var b: Node = await _battle([_spec(0, 900, 600), _spec(0, 1300, 600)], "rider", false, true)
+	b._hud._flash_label.text = ""
+	b.enqueue_order([0, 1], Vector2(1590, 600), -1)
+	for _i in range(3):
+		await get_tree().physics_frame
+	assert_string_contains(b._hud._flash_label.text, "edge of the field")
+	assert_true(b._word.riders.is_empty(), "no unit has heard the order yet")
 
 
 func test_a_delegated_unit_tells_its_subcommander_at_once() -> void:
@@ -156,25 +226,45 @@ func _state(b: Node) -> String:
 	return var_to_str(out)
 
 
+## The first tick of `states` that `b` plays otherwise, over `ticks` more, or -1.
+func _first_difference(b: Node, states: Dictionary, ticks: int) -> int:
+	for _i in range(ticks):
+		await get_tree().physics_frame
+		var t: int = b.current_tick()
+		if states.has(t) and states[t] != _state(b):
+			return t
+	return -1
+
+
+## The enemy's right-hand unit sees 2 march up, and 3 is ordered onto a hill: both kinds of news.
 func test_a_battle_with_news_on_the_road_replays_and_rewinds_the_same() -> void:
-	var specs: Array = [_spec(1, 300, 1500), _spec(1, 1300, 1500), _spec(0, 1300, 1160)]
-	var b: Node = await _battle(specs)
-	b._dispatch.posts[1] = Vector2(300, 2000)
-	b.enqueue_order([2], Vector2(1300, 1450), -1)   # he marches into the right-hand unit's sight
+	var hill: Array = [{"rect": [200, 500, 300, 160], "type": "hill", "kind": "block"}]
+	var specs: Array = [_spec(1, 300, 1500), _spec(1, 1300, 1500), _spec(0, 1300, 1160), _spec(0, 350, 300)]
+	var b: Node = await _battle(specs, "rider", true, false, hill)
+	b.enqueue_order([2], Vector2(1300, 1450), -1)
+	b.enqueue_order([3], Vector2(350, 580), -1)
 	var states: Dictionary = {}
-	var on_the_road: int = -1
-	var snap: Dictionary = {}
-	for _i in range(600):
+	var out: Dictionary = {}   # "foes" and "say" -> the first tick a rider had such news
+	while b.current_tick() < 1500 and (out.size() < 2 or b.current_tick() < int(out.values().max()) + 200):
 		await get_tree().physics_frame
 		states[b.current_tick()] = _state(b)
-		if on_the_road < 0 and not b._word.riders.is_empty():
-			on_the_road = b.current_tick()
-			snap = b.capture_snapshot()
-	assert_gt(on_the_road, 0, "a rider did set out")
-	if on_the_road < 0:
+		for rider in b._word.riders:
+			for word in ["foes", "say"]:
+				if rider.has(word) and not out.has(word):
+					out[word] = b.current_tick()
+	assert_eq(out.size(), 2, "both kinds of rider set out: " + str(out))
+	if out.size() < 2:
 		return
-	b.restore_snapshot(snap)
-	assert_eq(_state(b), states[on_the_road])
-	for _i in range(600 - on_the_road):
-		await get_tree().physics_frame
-		assert_eq(_state(b).hash(), str(states.get(b.current_tick(), "")).hash(), "tick %d" % b.current_tick())
+	var path: String = Replay.save("Test", b.current_tick())
+	b.free()
+	await get_tree().physics_frame
+	assert_true(Replay.start_playback(path))
+	b = load("res://scenes/Battle.tscn").instantiate()
+	b.scenario = specs
+	b.replay_snapshot_interval_ticks = 20
+	add_child_autofree(b)
+	assert_eq(await _first_difference(b, states, 900), -1, "played back")
+	for word in out:
+		b.seek_to_tick(out[word] + 60)   # lands on the last snapshot before that
+		assert_false(b._word.riders.is_empty(), "still on the road: " + word)
+		assert_eq(await _first_difference(b, states, 300), -1, "rewound to " + word)

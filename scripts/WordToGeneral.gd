@@ -4,13 +4,14 @@ extends RefCounted
 ## plea to Alexander at Gaugamela (Plutarch, Alexander 33). A unit sends a man when it sees a foe the
 ## general has not been told of, and when it changes or refuses his order. That every unit sends a rider
 ## for each is our inference. Its own men act at once on what they see (UnitLeader); only his plans wait.
-## What he sees from where he stands, and what was in view as the battle opened, he needs no man for.
+## What he sees from where he stands, and what was in view as the battle opened (or the fog was turned
+## on), he needs no man for.
 ## A foe that every unit loses sight of he counts on no longer, and is told of afresh when it shows again.
 
 const PerceptionRef = preload("res://scripts/Perception.gd")
 
 var told: Dictionary = {}    # uid -> true: the foes the enemy's general knows of
-var riders: Array = []       # plain data: "team", "from" (uid), "at", "wait", and "foes" or "report"
+var riders: Array = []       # plain data: "team", "from" (uid), "at", "wait", and "foes", "say" or "report"
 var opened: bool = false
 
 
@@ -31,17 +32,18 @@ func sight(team: int, own: Array, seen: Array, post: Vector2, sees: Callable) ->
 	opened = true
 	for unit: Unit in own:
 		if by_man.has(unit.uid):
-			_send(team, unit, {"foes": by_man[unit.uid]})
+			send(team, unit, {"foes": by_man[unit.uid]})
 	return seen.filter(func(foe: Unit) -> bool: return told.has(foe.uid))
 
 
-## Send `team`'s general word that a unit changed or refused his order.
-func report(team: int, outcome: OrderOutcomeReport) -> void:
-	_send(team, outcome.unit, {"report": [outcome.requested, outcome.granted, outcome.reason]})
+## `unit` sends a man to `team`'s general with `word`: {"foes": uids}, {"say": text} for the player, or
+## {"report": [requested, granted, reason]}, an OrderOutcomeReport's.
+func send(team: int, unit: Unit, word: Dictionary) -> void:
+	riders.append({"team": team, "from": unit.uid, "at": unit.position, "wait": -1.0}.merged(word))
 
 
-## Take every rider on by `delta` seconds towards his general (`posts`, by team). Returns the reports
-## that have reached one, as {"from": uid, "report": [requested, granted, reason]}.
+## Take every rider on by `delta` seconds towards his general (`posts`, by team). Returns the
+## riders whose "say" or "report" has been told; foes told of are kept in `told`.
 func step(delta: float, posts: Dictionary, rules: Dictionary) -> Array:
 	var heard: Array = []
 	var still: Array = []
@@ -56,17 +58,13 @@ func step(delta: float, posts: Dictionary, rules: Dictionary) -> Array:
 		rider["wait"] = float(rider["wait"]) - delta
 		if rider["wait"] > 0.0:
 			still.append(rider)
-		elif rider.has("report"):
-			heard.append(rider)
-		else:
+		elif rider.has("foes"):
 			for uid in rider["foes"]:
 				told[int(uid)] = true
+		else:
+			heard.append(rider)
 	riders = still
 	return heard
-
-
-func _send(team: int, unit: Unit, word: Dictionary) -> void:
-	riders.append({"team": team, "from": unit.uid, "at": unit.position, "wait": -1.0}.merged(word))
 
 
 func _on_the_way(uid: int) -> bool:
