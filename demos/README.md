@@ -1392,6 +1392,12 @@ upserts it into the PR **description** between `<!-- sparta-demo -->` /
 [`tools/ci/upsert-pr-body-section.sh`](../tools/ci/upsert-pr-body-section.sh). The
 filename carries the commit SHA so GitHub never shows a stale cached frame.
 
+Every PR pushes to that one branch, and
+[`tools/ci/publish-demo-media.sh`](../tools/ci/publish-demo-media.sh) does it.
+It reads only the list of clips already there, never the clips themselves,
+so the time in which another PR can get in between is a second or two.
+When one does, it tries again on the new tip.
+
 ## Sound
 
 The inline preview is a GIF (it plays once and freezes on the final frame), and

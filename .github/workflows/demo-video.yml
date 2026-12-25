@@ -464,58 +464,19 @@ jobs:
           DEST_MP4="pr-${PR}-${SHA}.mp4"   # the sound version, when one was encoded
           DEST_STATE="pr-${PR}-${SHA}.state.json"   # the full state transcript, when one dumped
 
-          # Publish onto the long-lived media branch. An isolated clone keeps the PR
-          # checkout untouched. Different PRs share this branch, so a concurrent push
-          # can reject ours as non-fast-forward — retry the whole clone→commit→push so
-          # each attempt rebuilds on the latest tip. This covers both first-time
-          # branch creation and the cross-PR move race with no data loss; a blind
-          # --force would instead drop another PR's just-pushed GIF.
+          # Publish onto the long-lived media branch, which every PR shares. Only the
+          # latest GIF + MP4 + state JSON per PR are kept; the description is always
+          # repointed to the newest URLs. The MP4 and the state transcript are
+          # best-effort: STATE_OK gates the transcript, whose compact summary is
+          # inlined in the comment below and which is linked from there in full.
           REPO_URL="https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git"
-          publish_once() {
-            rm -rf /tmp/media
-            if ! git clone -q --depth 1 --branch "$MEDIA_BRANCH" "$REPO_URL" /tmp/media 2>/dev/null; then
-              echo "Media branch '$MEDIA_BRANCH' not found; creating it."
-              git clone -q --depth 1 "$REPO_URL" /tmp/media
-              git -C /tmp/media checkout -q --orphan "$MEDIA_BRANCH"
-              git -C /tmp/media rm -rf . >/dev/null 2>&1 || true
-              # The backticks are literal Markdown, not a command substitution.
-              # shellcheck disable=SC2016
-              printf '# Demo media\n\nAuto-generated gameplay GIFs (silent, inline) and MP4s (with sound) posted to PRs by `.github/workflows/demo-video.yml`.\n' \
-                > /tmp/media/README.md
-            fi
-            git -C /tmp/media config user.name "github-actions[bot]"
-            git -C /tmp/media config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            # Keep only the latest GIF + MP4 + state JSON per PR; the comment is always
-            # repointed to the newest URLs. Subshell + nullglob so the glob expands inside
-            # the checkout and an empty match is a no-op, not a literal pattern.
-            ( cd /tmp/media && shopt -s nullglob && for f in "pr-${PR}-"*.gif "pr-${PR}-"*.mp4 "pr-${PR}-"*.state.json; do git rm -f "$f" >/dev/null 2>&1 || rm -f "$f"; done )
-            cp /tmp/demo.gif "/tmp/media/$DEST"
-            git -C /tmp/media add "$DEST"
-            # Add the sound MP4 too, when the encode produced one (best-effort).
-            if [ -s /tmp/demo.mp4 ]; then
-              cp /tmp/demo.mp4 "/tmp/media/$DEST_MP4"
-              git -C /tmp/media add "$DEST_MP4"
-            fi
-            # Add the full state transcript JSON too, when the dump produced one
-            # (best-effort — STATE_OK gates it; the compact summary is inlined in the
-            # comment below and this is the linked full-detail artifact).
-            if [ "${STATE_OK:-false}" = "true" ] && [ -s /tmp/transcript.json ]; then
-              cp /tmp/transcript.json "/tmp/media/$DEST_STATE"
-              git -C /tmp/media add "$DEST_STATE"
-            fi
-            # README exists on every clone after first creation; tolerate it missing.
-            git -C /tmp/media add README.md 2>/dev/null || true
-            # A manual re-run of the same commit changes nothing; tolerate it.
-            git -C /tmp/media commit -q -m "demo: PR #${PR} @ ${SHA}" || echo "nothing new to commit"
-            git -C /tmp/media push origin "HEAD:$MEDIA_BRANCH"
-          }
-          published=
-          for attempt in 1 2 3 4 5; do
-            if publish_once; then published=1; break; fi
-            echo "publish attempt $attempt failed (likely a concurrent push to $MEDIA_BRANCH); retrying with a fresh clone…"
-            sleep $((attempt * 2))
-          done
-          [ -n "$published" ] || { echo "::error::could not publish demo to $MEDIA_BRANCH after 5 attempts"; exit 1; }
+          FILES=("/tmp/demo.gif=$DEST")
+          [ ! -s /tmp/demo.mp4 ] || FILES+=("/tmp/demo.mp4=$DEST_MP4")
+          if [ "${STATE_OK:-false}" = "true" ] && [ -s /tmp/transcript.json ]; then
+            FILES+=("/tmp/transcript.json=$DEST_STATE")
+          fi
+          bash tools/ci/publish-demo-media.sh "$REPO_URL" "$MEDIA_BRANCH" "$PR" \
+            "demo: PR #${PR} @ ${SHA}" "${FILES[@]}"
 
           RAW_URL="https://raw.githubusercontent.com/${{ github.repository }}/${MEDIA_BRANCH}/${DEST}"
           MARKER_OPEN="<!-- sparta-demo -->"
