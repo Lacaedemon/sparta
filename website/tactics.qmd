@@ -156,10 +156,10 @@ its riders running together as a block.
 
 A brittle cavalry squadron (blue) facing west
 is caught on its left flank by a spear block marching up from the south,
-breaks while still in contact and flees north,
-with the spearmen following in their ranks at the edge of their reach.
-Each rider runs on his own from the spearmen he sees,
-and the squadron gets clear of them about two seconds after it breaks.
+and breaks while still in contact.
+Each rider turns away from the spearmen he sees,
+so the squadron parts to left and right, and is out of their reach about a second later.
+The riders then make for their own edge, to the north, and rally there.
 :::
 
 ::: {#fig-router-anchor-flight-side .demo}
