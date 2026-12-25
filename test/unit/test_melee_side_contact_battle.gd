@@ -17,6 +17,9 @@ const ATTACKER_GAP := 330.0
 # Ticks watched after the pair first reads in contact.
 const WATCH_TICKS := 300
 const CONTACT_BUDGET_TICKS := 600
+# The defender's men on each side taken for loose ones, knocked out of the block or run out of it:
+# they do not stretch the rectangle it covers.
+const LOOSE_MEN := 4
 
 var _battle: Node = null
 
@@ -50,24 +53,26 @@ func _start(defender_facing: Vector2) -> Array:
 
 
 ## How many of `enemy`'s live men stand more than one rank inside the rectangle `u`'s own live
-## men cover (along and across the way they face), measured from its nearest edge, whichever
+## men cover (along and across the way they face, LOOSE_MEN left out on each side), measured from its nearest edge, whichever
 ## side that is: the men a flank or rear attack should never put inside a block. The men, not
 ## the slots: while the defender turns about in place its slots swing but its men stand fast.
 func _men_deeper_than_a_rank(u: Unit, enemy: Unit) -> int:
 	var fwd: Vector2 = MeleeFrontGeometry.grid_front(u)
 	var side: Vector2 = fwd.orthogonal()
-	var front: float = -INF
-	var rear: float = INF
-	var lo: float = INF
-	var hi: float = -INF
+	var ranks: Array[float] = []
+	var files: Array[float] = []
 	for j in u._sim_soldier_pos.size():
 		if j < u._sim_soldier_hp.size() and u._sim_soldier_hp[j] <= 0.0:
 			continue
 		var rel: Vector2 = u._sim_soldier_pos[j] - u.position
-		front = maxf(front, rel.dot(fwd))
-		rear = minf(rear, rel.dot(fwd))
-		lo = minf(lo, rel.dot(side))
-		hi = maxf(hi, rel.dot(side))
+		ranks.append(rel.dot(fwd))
+		files.append(rel.dot(side))
+	ranks.sort()
+	files.sort()
+	var rear: float = ranks[LOOSE_MEN]
+	var front: float = ranks[-1 - LOOSE_MEN]
+	var lo: float = files[LOOSE_MEN]
+	var hi: float = files[-1 - LOOSE_MEN]
 	var pitch: float = u.rank_pitch_wu()
 	var n: int = 0
 	for i in enemy._sim_soldier_pos.size():

@@ -141,8 +141,9 @@ all three units and a move order lands only on them.
 :::
 
 **Pace modes (AUTO by default).** Units walk on approach, jog when a ranged enemy is
-within range (under missile fire), and accelerate to full sprint speed once within
-about 10 m of the target --- preserving stamina on the approach walk and spending it
+within range (under missile fire), and accelerate to full sprint speed once their
+leading men are within about 10 m of the nearest foe and the files behind them are in
+order --- preserving stamina on the approach walk and spending it
 only on the terminal charge (or when jogging under fire or pursuing).
 Check **Walk advance** in the unit settings panel to
 lock the selection to walk pace throughout; this is required for formed stances like
