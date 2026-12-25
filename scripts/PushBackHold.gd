@@ -33,14 +33,7 @@ static func _rock(c: Crowd, delta: float, heat: PackedByteArray) -> void:
 		var q: Vector2 = PathField.push_out_of_rects(p, grown, SoldierPushBack.ROCK_PASSES, c.bounds)
 		if q == p:
 			continue
-		var push: float = p.distance_to(q)
-		var outward: Vector2 = (q - p) / push
-		c.pos[i] = q
-		heat[i] = 1
-		var into: float = c.vel[i].dot(outward)
-		if into < 0.0:
-			c.vel[i] -= outward * into
-		c.compression[i] += c.mass[i] * push / (delta * delta)
+		_hold(c, i, q, Vector2.ZERO, delta, heat)
 
 
 ## Lay each man's `fence` once his own moves are done (his step, and any stop, step-back or
@@ -54,7 +47,6 @@ static func _lay_fence(c: Crowd) -> void:
 		c.fence[i] = ground.expand(c.start[i]).expand(c.pos[i]) if ground.has_area() else Rect2()
 
 
-# TODO(#2087): the hold block repeats _rock's; share it once the parallel branches have landed.
 ## Hold every body of `c` inside his `fence`, as _rock holds him off the rock: the edge's reaction
 ## is added to the man's compression and the speed carrying him past it beyond his own speed that
 ## way (Crowd.own, as his step left him) is dropped. The fence holds off what contact carries him,
@@ -73,12 +65,21 @@ static func _fence(c: Crowd, delta: float, heat: PackedByteArray) -> void:
 		var q := Vector2(clampf(p.x, f.position.x, f.end.x), clampf(p.y, f.position.y, f.end.y))
 		if q == p:
 			continue
-		var push: float = p.distance_to(q)
-		var outward: Vector2 = (q - p) / push
-		c.pos[i] = q
-		heat[i] = 1
-		var into: float = c.vel[i].dot(outward)
-		var his: float = minf(0.0, c.own[i].dot(outward))   # his own speed past the edge
-		if into < his:
-			c.vel[i] -= outward * (into - his)
-		c.compression[i] += c.mass[i] * push / (delta * delta)
+		_hold(c, i, q, c.own[i], delta, heat)
+
+
+## Move man `i` of `c` out to `q`, where something holds him off: its reaction is added to his
+## compression, he is marked in `heat`, and the speed carrying him into it beyond that of `own` is
+## dropped (`own` ZERO: all of it).
+static func _hold(c: Crowd, i: int, q: Vector2, own: Vector2, delta: float,
+		heat: PackedByteArray) -> void:
+	var p: Vector2 = c.pos[i]
+	var push: float = p.distance_to(q)
+	var outward: Vector2 = (q - p) / push
+	c.pos[i] = q
+	heat[i] = 1
+	var into: float = c.vel[i].dot(outward)
+	var his: float = minf(0.0, own.dot(outward))
+	if into < his:
+		c.vel[i] -= outward * (into - his)
+	c.compression[i] += c.mass[i] * push / (delta * delta)
