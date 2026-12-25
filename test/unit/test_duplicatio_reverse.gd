@@ -6,6 +6,7 @@ extends GutTest
 ## walks to a slot. Men who have changed places since go back with the places they hold. A block with
 ## no explicatio to undo keeps the lateral deal.
 
+const CoverageLength = preload("res://test/helpers/coverage_length.gd")
 const SPAWN := Vector2(500, 300)
 const SPEARMEN := 140
 ## The drill is done in open order (CloseOrderDrill), so the block stands in it from spawn
@@ -569,7 +570,7 @@ func test_the_keys_undo_each_reading() -> void:
 		["held right", [], _key(KEY_B, false, false, true)],
 		["alternate rank", [_key(KEY_B, true)], _key(KEY_B)],
 	]
-	for case in cases:
+	for case in CoverageLength.cases(cases, [1]):
 		var what: String = case[0]
 		var u: Unit = await _stage()
 		var sm: Node = _battle.get_node("SelectionManager")

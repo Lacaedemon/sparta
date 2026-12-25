@@ -2,6 +2,7 @@ extends GutTest
 ## A block too big to have its deal set right in one tick (DealUnderWay) waits for it standing fast,
 ## and gets the places one go would deal it.
 
+const CoverageLength = preload("res://test/helpers/coverage_length.gd")
 const PITCH := 18.0
 const DEST := Vector2(500, 600)
 # Longer than any deal here takes; a cap, not a reading.
@@ -385,9 +386,9 @@ func test_no_order_in_the_first_deal_leaves_places_crossed() -> void:
 ## In its second, which begins once a block with a short rear rank has turned about to march to the rear.
 ## The mirror that turn arms is taken off by the next order, which writes the files over.
 func test_no_order_in_the_second_deal_leaves_places_crossed() -> void:
-	for what in ["a form-up on the same files", "a form-up on other files", "a march",
-			"a march straight off", "a march to the rear", "a march to the side", "the [ key",
-			"the ] key", "an about-face", "a wheel", "a countermarch"]:
+	for what in CoverageLength.cases(["a form-up on the same files", "a form-up on other files",
+			"a march", "a march straight off", "a march to the rear", "a march to the side",
+			"the [ key", "the ] key", "an about-face", "a wheel", "a countermarch"], [1, 4]):
 		var u: Unit = await _re_form(3000, 30, 44)
 		_battle.enqueue_order([u.uid], u.position + Vector2(0, -250), -1)
 		for _i in range(DEAL_TICKS):
