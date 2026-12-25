@@ -140,6 +140,8 @@ func test_a_shove_fells_a_man_in_the_ford_sooner() -> void:
 	var in_ford: float = WaterUnderfoot.grip_at(who, Vector2(700, 520))
 	assert_lt(in_ford, 1.0, "the water lightens his tread")
 	assert_eq(WaterUnderfoot.grip_at(who, Vector2(700, 100)), 1.0, "not the man on the bank's")
+	assert_eq(WaterUnderfoot.grip_of(_unit, Vector2(700, 520)), in_ford, "asked for one man")
+	assert_eq(WaterUnderfoot.grip_of(_unit, Vector2(700, 100)), 1.0, "one man on the bank")
 	assert_gt(SoldierCombat.prone_chance(30.0, 1.0, 0.0, false, in_ford),
 			SoldierCombat.prone_chance(30.0, 1.0, 0.0, false, 1.0), "so he goes down more easily")
 

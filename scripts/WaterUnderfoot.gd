@@ -6,7 +6,7 @@ extends RefCounted
 
 ## `unit`'s men as wading bodies (Wading.body), or {} on a map with no river: the horse, when
 ## there is one, carries the rider and his armour; a man on foot carries his own armour. A
-## caller asks once a tick and hands the answer to the lookups below for each man.
+## caller with many men to ask for asks once and hands the answer to the lookups below for each.
 static func wader(unit: Unit) -> Dictionary:
 	if GroundField.active == null or GroundField.active.rivers.is_empty():
 		return {}
@@ -50,3 +50,10 @@ static func block_pace(unit: Unit, dir: Vector2, pace: float) -> float:
 ## The share of his weight the water leaves on the feet of a man at `pos`, and so his grip.
 static func grip_at(who: Dictionary, pos: Vector2) -> float:
 	return 1.0 if who.is_empty() else Wading.grip(who, GroundField.active.river_depth_at(pos))
+
+
+## The same for a single man of `unit` at `pos`: what his body weighs is worked out only if he stands in water.
+static func grip_of(unit: Unit, pos: Vector2) -> float:
+	if GroundField.active == null or GroundField.active.river_depth_at(pos) <= 0.0:
+		return 1.0
+	return grip_at(wader(unit), pos)

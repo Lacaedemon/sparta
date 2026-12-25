@@ -316,7 +316,7 @@ static func accumulate(units: Array, frame: int) -> void:
 		if slot < owner._sim_prone.size() \
 				and fall_roll < SoldierCombat.prone_chance(collision_impulse, smass[k], sbrace[k],
 						is_moving, GroundField.foot_friction_at(spos[k])
-						* WaterUnderfoot.grip_at(WaterUnderfoot.wader(owner), spos[k])):
+						* WaterUnderfoot.grip_of(owner, spos[k])):
 			owner._sim_prone[slot] = SoldierCombat.PRONE_RISE_TIME
 		if not killer.has(owner):
 			killer[owner] = contact_enemy[k]
