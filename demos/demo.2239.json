@@ -1,8 +1,4 @@
 {
-  "input": "demos/inputs/shaken-blocks-press-a-line.json",
-  "caption": "Two shaken enemy blocks come on at a line on a slant and fight it pressed body to body until both break and run. Two touching foes now meet whenever one comes on at the other at all. Before, a pair closing by no more than a millionth of the faster man's speed along the line between them (or of 1 wu/s, at slower speeds) met no blow. A pair a meeting has made one is not met again that tick until another pair's blow changes one of their speeds, so speeds that read a float apart along a slant do not spend the men's legs again. Each such meeting changes a speed by less than a millionth, far below what a frame can show, so the fight runs its course as on main.",
-  "fixed_fps": 30,
-  "max_frames": 500,
-  "fps": 15,
-  "width": 720
+  "skip": true,
+  "reason": "Two touching foes now meet whenever one comes on at the other at all. Before this change (4656e2a6), a pair closing by no more than a millionth of the faster man's speed along the line between them (or of 1 wu/s, at slower speeds) met no blow. A pair a meeting has made one is not met again that tick until another pair's blow changes one of their speeds. Such a meeting changes the pair's speeds by under that millionth, and no state field differs consistently between 4656e2a6 and this change across seeds: in a press of two shaken 30-man Infantry blocks against a 120-man line on seeds 0 to 4 (Windows, 2026-12-25), state, in_enemy_contact, soldiers and morale at 13 sampled ticks differed only as the seeds differ among themselves, though the press met 9 to 63 such pairs a seed. Chaos can still carry the change into a clip's later course, so a clip would show no difference of its own. The evidence is the unit tests: test_a_foe_overtaking_another_by_a_hair_still_collides_with_him, test_a_lone_foe_pair_on_a_slant_meets_once_however_many_passes and test_a_blow_from_a_third_man_brings_a_met_pair_to_meet_again in test/unit/test_soldier_push_back.gd, and test_a_runner_met_at_a_crawl_takes_a_drive_behind_his_foe_the_next_tick in test/unit/test_push_back_struck.gd."
 }

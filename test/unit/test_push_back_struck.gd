@@ -14,6 +14,8 @@ const CHARGE := 2.0 * maxf(SoldierCombat.COLLISION_DAMAGE_MIN_SPEED,
 		SoldierCombat.KNOCKBACK_SPEED_MAX)
 ## A bracing past any fall: the blow's impulse stays under the runner's tipping threshold.
 const BRACED := 100.0
+## A runner's speed (wu/s) in flight, for a foe closing on him at a crawl.
+const FLEE := 20.0
 
 var _iterations: int = SoldierPushBack.ITERATIONS
 var _rng_state: int = 0
@@ -438,6 +440,54 @@ func test_runs_is_his_own_step_with_his_own_way() -> void:
 	assert_true(PushBackUnits._runs(Vector2(0, 2.0 * gate), Vector2.LEFT), "going round")
 	assert_false(PushBackUnits._runs(Vector2(-0.5 * gate, 0), Vector2.LEFT), "barely moving")
 	assert_false(PushBackUnits._runs(Vector2(-2.0 * gate, 0), Vector2.ZERO), "with no way of flight")
+
+
+## A braced runner (man 0) running west at FLEE, a foe (man 1) touching his back and coming on at
+## him by a few units in the last place of FLEE, under ROUNDOFF * FLEE, and the foe's enemy, a
+## horseman (man 2), touching the foe's back and riding west at CHARGE. The runner and his foe meet
+## first, in the first pass: no hard blow, so the foe is checked to the runner's speed, and that is
+## the runner's blow from him this tick. The horseman then drives the foe on at him hard, but the
+## runner has had his blow from this foe this tick: the foe's new speed is what the runner meets
+## next tick, when the hard blow lands and hurts him. A foe not closing on him at all meets him
+## not at all in the first pass, so the horseman's drive is the first blow he takes from him, and
+## lands the same tick.
+func test_a_runner_met_at_a_crawl_takes_a_drive_behind_his_foe_the_next_tick() -> void:
+	const CLOSE := 8e-6
+	assert_lt(CLOSE, SoldierPushBack.ROUNDOFF * FLEE, "precondition: within a roundoff of FLEE")
+	var c := _drive_scene(CLOSE)
+	assert_gt(-c.vel[1].x, -c.vel[0].x, "precondition: the foe comes on at him, as stored")
+	_drive_speeds(c)
+	assert_eq(c.hurt[0], 0.0, "met at a crawl first, he is not hurt this tick")
+	assert_almost_eq(-c.vel[0].x, FLEE, 1e-4, "and runs on at his speed")
+	assert_gt(-c.vel[1].x - FLEE, SoldierCombat.COLLISION_DAMAGE_MIN_SPEED,
+			"precondition: the horseman drove the foe on at him hard")
+	_drive_speeds(c)
+	assert_gt(c.hurt[0], 0.0, "the next tick the foe's hard blow lands and hurts him")
+	var still := _drive_scene(0.0)
+	_drive_speeds(still)
+	assert_gt(still.hurt[0], 0.0, "a foe not closing at all strikes him hard the same tick")
+
+
+## The runner, his foe closing by `close` and the horseman behind the foe, of the test above.
+func _drive_scene(close: float) -> SoldierPushBack.Crowd:
+	var c := SoldierPushBack.Crowd.new()
+	for _g in range(3):
+		c.add_group(TOUCH, [])
+	c.add(Vector2.ZERO, Vector2.ZERO, Vector2(-FLEE, 0), 1.0, R, 0.0, 0, 0, false, false, false,
+			INF, Vector2.ZERO, INF, -1, true, BRACED)
+	var foe := Vector2(TOUCH, 0)
+	c.add(foe, foe, Vector2(-FLEE - close, 0), 1.0, R, 0.0, 1, 1, false, false)
+	var horse := Vector2(2.0 * TOUCH, 0)
+	c.add(horse, horse, Vector2(-CHARGE, 0), HORSE, R, 0.0, 0, 2, false, false)
+	return c
+
+
+## One tick's contact speeds of the runner and his foe, then the foe and the horseman.
+func _drive_speeds(c: SoldierPushBack.Crowd) -> void:
+	var left := PackedFloat32Array()
+	left.resize(c.pos.size())
+	PushBackSpeeds._contact_speeds(c, PackedInt32Array([0, 1, 1, 2]), PackedFloat32Array(), left,
+			DELTA)
 
 
 func _unit(team: int, count: int) -> Unit:
