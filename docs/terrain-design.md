@@ -234,7 +234,7 @@ With `r` its pace in the water as a share of that dry pace:
 - `drag` is the water's resistance on the part of the body under it, over the effort of moving that body's mass.
   The drag widths are our own estimate.
   At a walk they give a man 38% off his pace in 0.35 m of still water;
-  [Li et al. 2026](https://research-information.bris.ac.uk/en/publications/impacts-of-water-depth-on-pedestrian-speed-gait-and-stability-res/)
+  [Li et al. 2026](https://ojs.cvut.cz/ojs/index.php/APP/article/view/11596)
   measured 38.6%, and found, as this does, that each further step of depth costs less.
   Running and riding paces are carried over from that walking fit, not measured.
 
