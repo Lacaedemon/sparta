@@ -112,7 +112,11 @@ static func order_mode_modifiers(u: Unit, target: Unit) -> Vector2:
 	return Vector2(attack_mult, defense_mult)
 
 
-static func strike(u: Unit, enemy: Unit) -> void:
+## `u` fights `enemy` hand to hand this tick. Where both have men, each man strikes on his own timer
+## (SoldierBlowReady), so the pass runs every tick of the fight. `unit_due` says whether the
+## regiment's own cadence (Unit._attack_cd) has come round, which a blow by the regiment formula
+## waits for.
+static func strike(u: Unit, enemy: Unit, unit_due: bool = true) -> void:
 	# Far tier: this regiment's attrition is resolved once per tick as a continuous
 	# expectation (FarTierCombat.tick_all, driven from Battle's own tick) rather than as a
 	# per-cooldown damage roll here, so landing the strike as well would bill one fight
@@ -167,8 +171,15 @@ static func strike(u: Unit, enemy: Unit) -> void:
 			# pick with no foe in reach threw no blow, and may strike a runner.
 			u._struck_men = struck
 		u._struck_frame = Engine.get_physics_frames()
-		u._approach_velocity = Vector2.ZERO   # spend the charge on this contact strike
-		Sfx.play(&"hit")
+		# The charge is spent by the first blows it carries, or once the regiment's own cadence comes
+		# round with nobody in reach, not on a tick between when no man struck: riders bearing down
+		# on a runner keep their pace until one of them reaches him.
+		if unit_due or not u._struck_men.is_empty():
+			u._approach_velocity = Vector2.ZERO
+		if not u._struck_men.is_empty():
+			Sfx.play(&"hit")
+		return
+	if not unit_due:
 		return
 
 	# Tired troops hit softer; a freshly-merged unit hits softer still until it gels; a

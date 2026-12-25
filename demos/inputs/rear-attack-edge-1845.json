@@ -17,7 +17,7 @@
     {"tick": 240, "uid": 0, "field": "in_enemy_contact", "value": false},
     {"tick": 260, "uid": 0, "field": "in_enemy_contact", "value": true},
     {"tick": 540, "uid": 0, "field": "state", "value": "FIGHTING"},
-    {"tick": 540, "uid": 0, "field": "position", "value": [813.0, 820.5], "tol": 14.0},
+    {"tick": 540, "uid": 0, "field": "position", "value": [820.0, 820.0], "tol": 14.0},
     {"tick": 540, "uid": 1, "field": "position", "value": [795.5, 687.0], "tol": 4.0}
   ],
   "fixed_fps": 30,

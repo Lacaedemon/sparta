@@ -112,9 +112,12 @@
 #   SPARTA_CHECK_VALIDATE_TIMEOUT / SPARTA_CHECK_TEST_TIMEOUT /
 #   SPARTA_CHECK_COVERAGE_TIMEOUT
 #                Per-check hard timeouts in seconds for the Godot runs (defaults
-#                900 / 1800 / 5400). Generous hang-detectors, not perf gates: a
+#                900 / 7200 / 5400). Generous hang-detectors, not perf gates: a
 #                run that hits one was never going to finish, and killing it
 #                stops an orphaned Godot process from piling up on the machine.
+#   SPARTA_CHECK_TEST_LIST
+#                As SPARTA_CHECK_COVERAGE_TEST_LIST below, for the plain `test` check.
+#                godot-ci.yml uses it to run the suite in parallel parts.
 #   SPARTA_CHECK_COVERAGE_TEST_LIST
 #                File of res:// test script paths, one per line. When set, the
 #                `coverage` check runs only those scripts (GUT's -gtest, with
@@ -175,8 +178,12 @@ GUT_VERSION="${GUT_VERSION:-v9.7.0}"
 # killed instead of surviving as an orphaned process. See the header for the
 # rationale; override via the SPARTA_CHECK_*_TIMEOUT variables above.
 VALIDATE_TIMEOUT="${SPARTA_CHECK_VALIDATE_TIMEOUT:-900}"
-TEST_TIMEOUT="${SPARTA_CHECK_TEST_TIMEOUT:-1800}"
+TEST_TIMEOUT="${SPARTA_CHECK_TEST_TIMEOUT:-7200}"
 COVERAGE_TIMEOUT="${SPARTA_CHECK_COVERAGE_TIMEOUT:-5400}"
+# How every GUT run is clocked: one 1/60 s physics tick per frame, as fast as the machine
+# can step. Paced by the wall clock instead (Godot's default, headless too), a test that
+# plays a battle waits out every tick of it in real time.
+GUT_CLOCK=(--fixed-fps 60)
 # Same variable/default tools/demo/dump-state.sh and website/tools/dump-demo-states.sh
 # use for their own headless dump runs; reused here for demo_defects' replay-sidecar
 # dump so all three stay in sync under one override.
@@ -557,11 +564,20 @@ check_test() {
   # to parse (see has_script_errors above). Tee the output so the run still
   # streams live, and fail on the same script/parse-error markers
   # check_validate already fails on.
+  # The whole suite, or the listed scripts (one part of godot-ci.yml's parallel run); see
+  # check_coverage for the empty -gconfig.
+  local selection=(-gdir=res://test -ginclude_subdirs)
+  local test_list="${SPARTA_CHECK_TEST_LIST:-}" listed=""
+  if [ -n "$test_list" ]; then
+    listed="$(test_list_entries SPARTA_CHECK_TEST_LIST "$test_list")" || return 1
+    selection=(-gconfig= -glog=1 -gdisable_colors "-gtest=$(printf '%s\n' "$listed" | paste -sd, -)")
+    info "Running the $(printf '%s\n' "$listed" | wc -l | tr -d ' ') test scripts listed in $test_list."
+  fi
   local log; log="$(mktemp)"
   local rc=0
   ( cd "$PROJECT_ROOT" && run_bounded "$TEST_TIMEOUT" \
-      "$GODOT_BIN" --headless -s addons/gut/gut_cmdln.gd \
-      -gdir=res://test -ginclude_subdirs -gexit ) 2>&1 | tee "$log"
+      "$GODOT_BIN" --headless "${GUT_CLOCK[@]}" -s addons/gut/gut_cmdln.gd \
+      "${selection[@]}" -gexit ) 2>&1 | tee "$log"
   rc="${PIPESTATUS[0]}"
   if run_bounded_timed_out "$rc"; then
     err "GUT suite timed out after ${TEST_TIMEOUT}s and was killed (no orphan left behind)."
@@ -592,38 +608,42 @@ check_test() {
     rm -f "$log"
     return 1
   fi
+  if [ -n "$test_list" ] && ! listed_scripts_ran "$listed" "$log"; then
+    rm -f "$log"
+    return 1
+  fi
   rm -f "$log"
   return 0
 }
 
-# coverage_test_list_entries <file> -- print the res:// test scripts listed in
-# <file> (blank lines dropped). Fails on a missing or empty list, or an entry that
+# test_list_entries <variable> <file> -- print the res:// test scripts listed in <file>,
+# which <variable> named (blank lines dropped). Fails on a missing or empty list, or an entry that
 # is not a res://test/**/*.gd path: GUT would skip such an entry without saying so.
-coverage_test_list_entries() {
-  local file="$1" entries bad
+test_list_entries() {
+  local variable="$1" file="$2" entries bad
   if [ ! -s "$file" ]; then
-    err "SPARTA_CHECK_COVERAGE_TEST_LIST names a missing or empty file: $file"
+    err "$variable names a missing or empty file: $file"
     return 1
   fi
   entries="$(sed 's/[[:space:]]*$//' "$file" | grep -v '^$')"
   if [ -z "$entries" ]; then
-    err "SPARTA_CHECK_COVERAGE_TEST_LIST lists no test scripts: $file"
+    err "$variable lists no test scripts: $file"
     return 1
   fi
   bad="$(printf '%s\n' "$entries" | grep -vE '^res://test/[^,[:space:]]+\.gd$')"
   if [ -n "$bad" ]; then
-    err "SPARTA_CHECK_COVERAGE_TEST_LIST has entries that are not res://test/**/*.gd paths:"
+    err "$variable has entries that are not res://test/**/*.gd paths:"
     err "$bad"
     return 1
   fi
   printf '%s\n' "$entries"
 }
 
-# coverage_listed_scripts_ran <entries> <log> -- true when GUT started every listed
+# listed_scripts_ran <entries> <log> -- true when GUT started every listed
 # script. GUT prints each script's path on its own line as it starts it; a listed
 # path it cannot find is skipped with no error, so a clean exit alone would let a
-# shard silently drop tests from the merged coverage.
-coverage_listed_scripts_ran() {
+# shard silently drop its tests.
+listed_scripts_ran() {
   local entries="$1" log="$2" started missing
   started="$(sed 's/^[[:space:]]*//; s/[[:space:]]*$//' "$log" | grep -E '^res://test/.*\.gd$' | LC_ALL=C sort -u)"
   missing="$(printf '%s\n' "$entries" | LC_ALL=C sort -u | LC_ALL=C comm -23 - <(printf '%s\n' "$started"))"
@@ -655,7 +675,7 @@ check_coverage() {
   local test_list="${SPARTA_CHECK_COVERAGE_TEST_LIST:-}"
   if [ -n "$test_list" ]; then
     local listed
-    if ! listed="$(coverage_test_list_entries "$test_list")"; then
+    if ! listed="$(test_list_entries SPARTA_CHECK_COVERAGE_TEST_LIST "$test_list")"; then
       set_result _suite_health fail
       return 1
     fi
@@ -666,7 +686,7 @@ check_coverage() {
   local rc=0
   ( cd "$PROJECT_ROOT" && COVERAGE_LCOV_FILE=res://coverage/lcov.info \
       run_bounded "$COVERAGE_TIMEOUT" \
-      "$GODOT_BIN" --headless -s addons/gut/gut_cmdln.gd \
+      "$GODOT_BIN" --headless "${GUT_CLOCK[@]}" -s addons/gut/gut_cmdln.gd \
       "${selection[@]}" -gexit \
       -gpre_run_script=res://test/pre_run_hook.gd \
       -gpost_run_script=res://test/post_run_hook.gd ) 2>&1 | tee "$log"
@@ -699,7 +719,7 @@ check_coverage() {
     set_result _suite_health fail
     return 1
   fi
-  if [ -n "$test_list" ] && ! coverage_listed_scripts_ran "$listed" "$log"; then
+  if [ -n "$test_list" ] && ! listed_scripts_ran "$listed" "$log"; then
     rm -f "$log"
     set_result _suite_health fail
     return 1

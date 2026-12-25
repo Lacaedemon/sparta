@@ -224,6 +224,17 @@ static func soldier_summary(positions: PackedVector2Array, prone: PackedFloat32A
 	}
 
 
+## How many beats a unit's men strike on: of the men still recovering from a blow, the number of
+## different waits left in `waits` (Unit._sim_attack_cd), to a hundredth of a second. 1 when all of
+## them struck on the same tick, 0 when no man is recovering.
+static func blow_beats(waits: PackedFloat32Array) -> int:
+	var beats := {}
+	for wait in waits:
+		if wait > 0.0:
+			beats[roundi(wait * 100.0)] = true
+	return beats.size()
+
+
 ## How many of `positions` stand inside impassable terrain registered on `field` -- the
 ## direct reading of "did any man end up inside a hill", so a demo can pin it with a
 ## plain `expect` entry. 0 when no field is active. Pure: reads only its arguments.
@@ -520,6 +531,7 @@ static func unit_record(u: Node, order_mode_names: Dictionary, speed_scale: floa
 		rec["soldier_summary"] = soldier_summary(u._sim_soldier_pos, u._sim_prone, u._sim_soldier_broken)
 		rec["soldier_summary_m"] = soldier_summary_m(u._sim_soldier_pos, WorldScaleRef.WU_PER_M)
 		rec["soldiers_in_block_terrain"] = soldiers_in_block_terrain(u._sim_soldier_pos, PathField.for_unit(u))
+		rec["blow_beats"] = blow_beats(u._sim_attack_cd)
 		rec["soldiers_at_block_terrain_edge"] = soldiers_at_block_terrain_edge(
 				u._sim_soldier_pos, PathField.for_unit(u), u.soldier_body_radius())
 		# The deepest any man of this unit stands inside another body's touching distance, any

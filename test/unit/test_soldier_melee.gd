@@ -319,7 +319,7 @@ func test_melee_is_deterministic() -> void:
 
 func test_in_reach_strike_shoves_the_defender_away() -> void:
 	# Attacker at the origin facing down; unbraced defender just ahead, in reach. A moderate
-	# charge (approach velocity) guarantees the surviving impulse clears the RESTING defender's
+	# charge (the attacker's own speed) guarantees the surviving impulse clears the RESTING defender's
 	# static-friction threshold (SoldierCollision.overcomes_static_friction, wired into this
 	# path) even for the weakest (turned-aside) blow -- without a charge, a defended blow at
 	# mass 1 / brace 0 is BELOW that threshold and would (correctly) leave a resting body
@@ -329,7 +329,7 @@ func test_in_reach_strike_shoves_the_defender_away() -> void:
 	# reap the body before we read it.
 	var a := _unit(1, 0, 1, Vector2(0, 0), Vector2.DOWN, false)
 	var closing: float = 150.0
-	a._approach_velocity = Vector2(0, closing)
+	a._sim_body_vel.fill(Vector2(0, closing))
 	var b := _unit(2, 1, 1, Vector2(0, 6), Vector2.UP, false)
 	b.order_mode = Unit.ORDER_SKIRMISH   # unbraced: pure knockback with no absorption
 	b._sim_soldier_hp[0] = 9999.0
@@ -402,7 +402,7 @@ func test_settled_brace_order_absorbs_more_than_the_merely_engaged_default() -> 
 	Replay.rng.seed = SEED
 	var closing: float = 220.0   # a real charge, well above the static-friction floor
 	var attacker := _unit(1, 0, 1, Vector2(0, 0), Vector2.DOWN, true)   # spear, for a high J_cap
-	attacker._approach_velocity = Vector2(0, closing)
+	attacker._sim_body_vel.fill(Vector2(0, closing))
 
 	var engaged := _unit(2, 1, 1, Vector2(0, 6), Vector2.UP, true)
 	engaged._sim_soldier_hp[0] = 9999.0
@@ -421,7 +421,7 @@ func test_settled_brace_order_absorbs_more_than_the_merely_engaged_default() -> 
 	Replay.rng.seed = SEED
 	attacker.resolve_soldier_melee(engaged)
 	var attacker2 := _unit(4, 0, 1, Vector2(0, 0), Vector2.DOWN, true)
-	attacker2._approach_velocity = Vector2(0, closing)
+	attacker2._sim_body_vel.fill(Vector2(0, closing))
 	Replay.rng.seed = SEED
 	attacker2.resolve_soldier_melee(braced)
 
@@ -434,10 +434,10 @@ func test_settled_brace_order_absorbs_more_than_the_merely_engaged_default() -> 
 func test_knockback_points_away_from_the_attacker() -> void:
 	# Off-axis geometry: the impulse follows the attacker->defender line, not a fixed axis.
 	# Defender is in skirmish (unbraced) so the impulse is never absorbed by brace capacity.
-	# With approach velocity clearing the moving anchoring threshold, the translational
+	# With a speed clearing the moving anchoring threshold, the translational
 	# shove pushes the defender along +x and +y, overcoming its initial -x/-y motion.
 	var a := _unit(1, 0, 1, Vector2(0, 0), Vector2.DOWN, false)
-	a._approach_velocity = Vector2(80, 80)
+	a._sim_body_vel.fill(Vector2(80, 80))
 	var b := _unit(2, 1, 1, Vector2(5, 5), Vector2.UP, false)
 	b.order_mode = Unit.ORDER_SKIRMISH
 	b._sim_soldier_hp[0] = 9999.0
@@ -595,12 +595,12 @@ func _deep_unit(uid: int, n: int, pos: Vector2, face: Vector2) -> Unit:
 
 func test_deep_set_file_is_knocked_back_less_than_a_lone_man() -> void:
 	# A 3-deep single-file engaged phalanx buttresses the front man's footing with the
-	# whole column (docs/combat-model.md "Bracing"). The attacker's approach velocity is
+	# whole column (docs/combat-model.md "Bracing"). The attacker's own speed is
 	# set high so even a defended blow generates an impulse that clears the lone man's
 	# brace capacity — proving the depth absorbs surplus the lone man can't.
 	Replay.rng.seed = SEED
 	var atk1 := _unit(1, 0, 1, Vector2(0, 0), Vector2.DOWN, false)
-	atk1._approach_velocity = Vector2(0, 500.0)   # large charge — impulse clears lone brace
+	atk1._sim_body_vel.fill(Vector2(0, 500.0))   # large charge -- impulse clears lone brace
 	var lone := _unit(2, 1, 1, Vector2(0, 6), Vector2.UP, false)
 	lone._sim_soldier_hp[0] = 9999.0
 	SoldierMelee.resolve(atk1, [lone])
@@ -608,13 +608,43 @@ func test_deep_set_file_is_knocked_back_less_than_a_lone_man() -> void:
 
 	Replay.rng.seed = SEED
 	var atk2 := _unit(3, 0, 1, Vector2(0, 0), Vector2.DOWN, false)
-	atk2._approach_velocity = Vector2(0, 500.0)
+	atk2._sim_body_vel.fill(Vector2(0, 500.0))
 	var deep := _deep_unit(4, 3, Vector2(0, 6), Vector2.UP)
 	SoldierMelee.resolve(atk2, [deep])
 	var deep_kb: float = deep._sim_body_vel[0].length()
 
 	assert_gt(lone_kb, 0.0, "the lone set man is knocked back (shove clears his lone brace capacity)")
 	assert_lt(deep_kb, lone_kb, "the 3-deep set file is knocked back less — depth buttresses the front")
+
+
+## How hard a man's own blow throws him back, wu/s, with the two men's own velocities and his
+## regiment's along the line between them: the blow's full impulse, however much of it the other
+## man's footing takes up. Every blow draws the same seeded rolls, so only the speeds tell two
+## apart.
+func _recoil(own: float, foes: float, regiments: float) -> float:
+	Replay.rng.seed = SEED
+	var a := _unit(1, 0, 1, Vector2(0, 0), Vector2.DOWN, false)
+	a._sim_body_vel[0] = Vector2(0, own)
+	a._approach_velocity = Vector2(0, regiments)
+	var b := _unit(2, 1, 1, Vector2(0, 6), Vector2.UP, false)
+	b._sim_soldier_hp[0] = 9999.0
+	b._sim_body_vel[0] = Vector2(0, foes)
+	a.resolve_soldier_melee(b)
+	var recoil: float = own - a._sim_body_vel[0].y
+	b.free()   # or the next man to strike would find this one in his way
+	a.free()
+	return recoil
+
+
+func test_a_blow_carries_the_men_s_own_speed_and_not_the_regiment_s() -> void:
+	var standing: float = _recoil(0.0, 0.0, 0.0)
+	var coming_on: float = _recoil(60.0, 0.0, 0.0)
+	assert_gt(standing, 0.0, "control: a standing blow throws the striker back a little")
+	assert_gt(coming_on, standing, "a man still coming on strikes with his weight, his regiment stopped")
+	assert_eq(_recoil(0.0, 0.0, 60.0), standing, "a man stopped strikes a standing blow, his regiment moving")
+	assert_almost_eq(_recoil(0.0, -60.0, 0.0), coming_on, 1e-3,
+			"and a standing man strikes as hard at one who rides onto him")
+	assert_almost_eq(_recoil(-20.0, 0.0, 0.0), standing, 1e-3, "a man drawing off puts no weight in it")
 
 
 func test_flank_blow_gets_no_bracing() -> void:
@@ -628,7 +658,7 @@ func test_flank_blow_gets_no_bracing() -> void:
 	var charge_speed: float = SoldierCombat.CHARGE_REFERENCE_SPEED * 0.4
 	Replay.rng.seed = SEED
 	var atk_front := _unit(1, 0, 1, Vector2(0, 0), Vector2.DOWN, false)
-	atk_front._approach_velocity = Vector2(0.0, charge_speed)   # same magnitude as the flank
+	atk_front._sim_body_vel.fill(Vector2(0.0, charge_speed))   # same magnitude as the flank
 	var def_front := _unit(2, 1, 1, Vector2(0, 6), Vector2.UP, false)   # faces the attacker: phi > 0
 	def_front._sim_soldier_hp[0] = 9999.0
 	SoldierMelee.resolve(atk_front, [def_front])
@@ -636,7 +666,7 @@ func test_flank_blow_gets_no_bracing() -> void:
 
 	Replay.rng.seed = SEED
 	var atk_flank := _unit(3, 0, 1, Vector2(-6, 0), Vector2.RIGHT, false)
-	atk_flank._approach_velocity = Vector2(charge_speed, 0.0)   # same charge magnitude, lateral
+	atk_flank._sim_body_vel.fill(Vector2(charge_speed, 0.0))   # same charge magnitude, lateral
 	var def_flank := _unit(4, 1, 1, Vector2(0, 0), Vector2.DOWN, false)   # faces down: phi = 0
 	def_flank._sim_soldier_hp[0] = 9999.0
 	SoldierMelee.resolve(atk_flank, [def_flank])

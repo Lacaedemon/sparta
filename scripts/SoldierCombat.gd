@@ -176,12 +176,19 @@ static func profile_for(p_is_cavalry: bool, p_anti_cavalry: bool, p_is_ranged: b
 	return prof
 
 
-## The charge factor c from a closing speed (world units/sec) along the strike axis:
+## How fast two men close on each other along `to_target` (unit vector, striker to struck),
+## world units/sec: the striker's own speed towards the other plus the other's towards him.
+## Negative when they part. The same whichever of the two strikes.
+static func closing_speed(striker_vel: Vector2, struck_vel: Vector2, to_target: Vector2) -> float:
+	return (striker_vel - struck_vel).dot(to_target)
+
+
+## The charge factor c from a speed `closing` (world units/sec) along the strike axis:
 ## the relative velocity aimed at the target, clamped non-negative and normalised by
 ## the reference gallop. Symmetric in the pair by construction (both combatants see
 ## the same closing speed). See docs/combat-model.md "Closing velocity".
-static func charge_factor(closing_speed: float) -> float:
-	return maxf(0.0, closing_speed) / CHARGE_REFERENCE_SPEED
+static func charge_factor(closing: float) -> float:
+	return maxf(0.0, closing) / CHARGE_REFERENCE_SPEED
 
 
 ## The facing gate phi_D in [0,1]: how well the defender can bring active defence

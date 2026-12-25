@@ -455,8 +455,10 @@ var contact_stale_ticks: int = 10 * Replay.PHYSICS_TPS
 # Settable BEFORE the node enters the tree; empty takes the player's setting (Settings.order_carriage).
 # Published with the replay's map, so a replay's orders travel as they did.
 var order_carriage: Dictionary = {}
-# The orders on their way; null and unused while orders arrive at once.
+# The orders on their way, and what the enemy's unit leaders were last told; null and unused while
+# orders arrive at once.
 var _dispatch: OrderDispatch = null
+var _held_directives := HeldDirectives.new()
 var _messengers: Node2D = null
 # Whose view the screen shows under fog: the player's team.
 var fog_team: int = 0
@@ -882,7 +884,7 @@ func _ready() -> void:
 			_spawn_line(1, Vector2.UP, float(spawn_line_ys[1]), dfn_count)
 
 	if not order_carriage.is_empty() and order_carriage["reading"] != OrderCarriage.Reading.AT_ONCE:
-		_dispatch = OrderDispatch.new(order_carriage)
+		_dispatch = OrderDispatch.new(order_carriage, terrain)
 		for team in [0, 1]:
 			_dispatch.posts[team] = GeneralPost.now(_team_units(team), GeneralPost.at_deployment(
 					_team_units(team), float(order_carriage["general_back"]), field))
@@ -1734,6 +1736,7 @@ func capture_snapshot() -> Dictionary:
 		snap["projectile_field"] = ProjectileField.active.to_snapshot_dict()
 	if _dispatch != null:
 		snap["orders_on_the_way"] = _dispatch.to_snapshot_dict()
+		snap["held_directives"] = _held_directives.to_snapshot_dict()
 	return snap
 
 
@@ -1757,6 +1760,9 @@ func restore_snapshot(snap: Dictionary) -> void:
 				# otherwise see both the outgoing and incoming units at once.
 				u.remove_from_group("units")
 				u.remove_from_group("routers")
+				# Nor may an outgoing unit act once more: where the units still have their own
+				# tick to run this frame, its men's blows would draw from the restored RNG stream.
+				u.set_physics_process(false)
 				u.queue_free()
 
 	var by_uid: Dictionary = {}
@@ -1829,6 +1835,7 @@ func restore_snapshot(snap: Dictionary) -> void:
 	_reapply_fog_after_restore()
 	if _dispatch != null and snap.has("orders_on_the_way"):
 		_dispatch.apply_snapshot_dict(snap["orders_on_the_way"])
+		_held_directives.apply_snapshot_dict(snap["held_directives"])
 	if _hud != null and _hud.has_method("_sync_fog_label"):
 		_hud._sync_fog_label()
 		_hud._sync_setting_toggles()
@@ -2678,7 +2685,14 @@ func _give_order(cmd: Dictionary) -> void:
 		_revoke_delegation(cmd["units"])
 	var marks: Dictionary = _marks_as_given(cmd) if int(cmd["target"]) == -1 else {}
 	for parcel in OrderParcel.split(cmd, _unit_by_uid, marks):
-		_dispatch.send(parcel, _unit_by_uid(int(parcel["to"][0])).team)
+		var team: int = _unit_by_uid(int(parcel["to"][0])).team
+		var target: Unit = _unit_by_uid(int(cmd["target"])) if int(cmd["target"]) >= 0 else null
+		var signalled: bool = OrderParcel.can_signal(cmd, target, team)
+		if _dispatch.reading() == OrderCarriage.Reading.TRUMPET:
+			# A call speaks to the whole army: it cannot single a unit out.
+			signalled = signalled and _team_units(team).all(
+					func(u: Unit) -> bool: return _uids_contain(cmd["units"], u.uid))
+		_dispatch.send(parcel, team, signalled, _team_units(team))
 
 
 ## Where each unit of a line ordered to march is to stand, by uid. The general settles it for the whole
@@ -2706,9 +2720,11 @@ func _carry_orders(delta: float) -> void:
 		return
 	for team in _dispatch.posts:
 		_dispatch.posts[team] = GeneralPost.now(_team_units(team), _dispatch.posts[team])
-	for order in _dispatch.step(delta, _unit_by_uid):
+	for order in _dispatch.step(delta, _unit_by_uid, _team_units):
 		var cmd: Dictionary = order["cmd"]
-		if not cmd.has("cancels"):
+		if cmd.has("directive"):
+			_held_directives.held[int(cmd["units"][0])] = cmd["directive"]
+		elif not cmd.has("cancels"):
 			var stances: Dictionary = {}
 			for uid in order["keep_stance"]:
 				var kept: Unit = _unit_by_uid(int(uid))
@@ -2723,6 +2739,19 @@ func _carry_orders(delta: float) -> void:
 					int(cmd.get("frontage", 0)))
 			_apply_order_cmd(cmd, false)
 	_messengers.show_orders(_dispatch.carried, _unit_by_uid, fog_team if is_fog_active() else -1)
+
+
+## What the enemy's unit leaders act on: their general's `directives` themselves where orders arrive
+## at once, else what each last had from him, with a messenger sent to every one whose task changed.
+func _directives_heard(units: Array, directives: Dictionary) -> Dictionary:
+	if _dispatch == null:
+		return directives
+	var moved: float = float(order_carriage["changed_mind"])
+	var news: Dictionary = _held_directives.changed(units, directives, moved)
+	for uid in news:
+		_dispatch.send({"cmd": {"units": [uid], "target": -1, "directive": news[uid]}, "to": [uid]},
+				1, false, units)
+	return _held_directives.held
 
 
 ## The formation `u` stands in, or the one it was last ordered into when that word is still on its way.
@@ -4281,6 +4310,7 @@ func _run_enemy_ai() -> void:
 		for uid in group_directives:
 			directives[uid] = group_directives[uid]
 	var pursue_routers: bool = bool(decision.get("pursue_routers", true))
+	directives = _directives_heard(team1, directives)
 	for u in team1:
 		var directive: Dictionary = directives.get(u.uid, {})
 		var cmd: Dictionary = UnitLeader.decide(u, all_units, directive, pursue_routers)

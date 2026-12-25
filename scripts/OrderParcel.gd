@@ -16,9 +16,16 @@ static func is_carried(cmd: Dictionary) -> bool:
 	return not UNCARRIED.has(int(cmd["target"]))
 
 
+## Whether a call or a flag can say it: go in, or come away. Whom to go in at is
+## taken as arranged before, though the player picks him in the moment.
+static func can_signal(cmd: Dictionary, target: Unit, team: int) -> bool:
+	return int(cmd["target"]) == BattleRef.ORDER_DISENGAGE \
+			or (target != null and target.team != team)
+
+
 ## The parcels of `cmd`: an Array of {"cmd": Dictionary, "to": Array of uids}, and in a merge or a relief
-## "friend", the uid of the unit the others join or relieve. `by_uid` finds a unit. `marks` holds, by uid, where each
-## unit of a line on the march is to stand (Battle._marks_as_given); one without a mark keeps its place
+## "friend", the uid of the unit the others join or relieve. `by_uid` finds a unit. `marks` holds, by
+## uid, where each unit of a line on the march is to stand (Battle._marks_as_given); one without a mark keeps its place
 ## from the middle of them all.
 static func split(cmd: Dictionary, by_uid: Callable, marks: Dictionary = {}) -> Array:
 	var ordered: Array = []

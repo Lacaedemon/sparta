@@ -150,6 +150,7 @@ static func seed(unit: Unit) -> void:
 	unit._sim_soldier_hp.fill(unit.combat_profile()["max_health"])   # everyone starts at full health
 	unit._sim_prone = PackedFloat32Array()
 	unit._sim_prone.resize(unit._sim_soldier_pos.size())             # 0 = standing
+	unit._sim_attack_cd = PackedFloat32Array()   # every man's arm is free (SoldierBlowReady)
 	unit._sim_soldier_stamina = PackedFloat32Array()
 	unit._sim_soldier_stamina.resize(unit._sim_soldier_pos.size())
 	unit._sim_soldier_stamina.fill(unit.combat_profile()["max_stamina"])
