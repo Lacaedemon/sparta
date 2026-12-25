@@ -1,0 +1,4 @@
+{
+  "skip": true,
+  "reason": "This change is to how the website's clips are recorded and gathered when the site is published. Nothing in the game changes, so a recorded battle can't show it."
+}
