@@ -3010,7 +3010,8 @@ Once a unit has already committed to an explicit attack order, it keeps closing 
 
 ## Terrain
 
-Two types of terrain patch appear on the battle field:
+Two types of terrain patch appear on the standard battlefield,
+and a custom map can also lay [rivers](#rivers-and-fords):
 
 ::: {#tbl-terrain}
 
@@ -3230,6 +3231,32 @@ settles onto its new course.
 A [routing](#morale-routing) unit has no route of its own: each of its men veers
 along the face of a hill he is running at, toward the shorter way round to the far side,
 and goes round it.
+
+### Rivers and fords
+
+A custom map can run a river across the field, with fords where the bed is shallow.
+Pale water is shallow and dark water is deep.
+
+- **Deep water stops men** --- men on foot wade to about 1.2 m, breast deep, and horses to about 1.5 m.
+  Units route to a ford on their own, and cavalry can cross in places infantry cannot.
+- **With no ford, the river holds** --- a unit ordered over halts on the near bank,
+  and one going at an enemy on the far side stops at the water's edge.
+- **A river hides nobody** --- men see and shoot across it.
+
+::: {#fig-river-ford .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/river_ford.jpg">
+  <source src="media/river_ford.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+40 infantry are ordered straight over a river too deep to wade.
+They go round by the ford, the pale stretch, and on to where they were sent.
+:::
 
 ::: {.callout-tip}
 ## Forests slow cavalry charges

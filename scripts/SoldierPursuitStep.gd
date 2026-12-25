@@ -65,7 +65,7 @@ static func step(unit: Unit, n: int, guard: Dictionary, delta: float) -> void:
 	var mass: float = unit.combat_profile()["mass"]
 	var top: float = unit.move_speed
 	var cap_floor: float = top * unit.superphysical_speed_frac
-	var field: PathField = PathField.active
+	var field: PathField = PathField.for_unit(unit)
 	var contact: PackedVector2Array = SoldierBodies.standoff_free(unit, n, cap_floor)
 	for i in range(n):
 		if not chasing(unit, i):

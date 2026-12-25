@@ -387,7 +387,7 @@ static func _next_in_line(flank: Unit, covering: Unit, outward: Vector2, all_uni
 		ranks = Vector2.from_angle(covering.ranks_on_arrival(flank.position + outward * beyond, under_way))
 		spot = flank.position + outward * (room + _reach(half, ranks, outward))
 		past = _standing_at(spot, half + Vector2.ONE * body, ranks, passed, all_units)
-	return Vector2.INF if OrderFootprint.binding_constraint(PathField.active, spot, ranks,
+	return Vector2.INF if OrderFootprint.binding_constraint(PathField.for_unit(covering), spot, ranks,
 			half + Vector2.ONE * body, covering.field_bounds) != OrderFootprint.Constraint.NONE else spot
 
 

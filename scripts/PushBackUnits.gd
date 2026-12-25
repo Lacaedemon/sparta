@@ -44,12 +44,12 @@ static func strength_of(unit: Unit, mass: float) -> float:
 ## Build the crowd from `bodies` (close-tier units in uid order) after their step.
 static func gather(bodies: Array[Unit]) -> Crowd:
 	var c := Crowd.new()
-	var field: PathField = PathField.active
-	var rock: bool = field != null and field.has_block_terrain()
-	var drawn: Array[Rect2] = field.block_rects() if rock else ([] as Array[Rect2])
-	if rock:
-		c.bounds = field.field_bounds()
 	for u in bodies:
+		var field: PathField = PathField.for_unit(u)
+		var rock: bool = field != null and field.has_block_terrain()
+		var drawn: Array[Rect2] = field.block_rects() if rock else ([] as Array[Rect2])
+		if rock:
+			c.bounds = field.field_bounds()
 		var n: int = u._sim_soldier_pos.size()
 		var r: float = u.soldier_body_radius()
 		var grown: Array[Rect2] = field.grown_block_rects(r) if rock else ([] as Array[Rect2])

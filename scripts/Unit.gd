@@ -4686,7 +4686,7 @@ func _move_to(point: Vector2, delta: float, orderly: bool = false, formed_turn: 
 		var leg_dir: Vector2 = point - position
 		extents = _far_tier_half_extents() if tier == FormationTier.FAR \
 				else _formation_local_half_extents()
-		step = PathField.active.next_step(position, point, terrain_clearance(leg_dir, extents),
+		step = PathField.for_unit(self).next_step(position, point, terrain_clearance(leg_dir, extents),
 				funnel_lane_offset(point, extents), corner_clearance(extents))
 		terrain_speed = PathField.active.speed_at(position)
 	var to: Vector2 = step - position
@@ -4929,6 +4929,12 @@ func _move_to(point: Vector2, delta: float, orderly: bool = false, formed_turn: 
 	# would stall a shorter-reach charger short of its own strike range.
 	var travel_dir: Vector2 = dir
 	var travel_frac: float = 1.0
+	if NoWayAcross.at_the_brink(self, point, dir):
+		_current_speed = 0.0   # the front men stand; each man sheds his own way at his own rate
+		state = State.MOVING
+		_moved_last_frame = true
+		_approach_velocity = Vector2.ZERO
+		return
 	if orderly and _in_enemy_contact:
 		var leftover: Vector2 = _yield_step_away_from_contact(dir)
 		var leftover_len: float = leftover.length()
@@ -6127,10 +6133,13 @@ func _keeps_front_to(mark: Vector2) -> bool:
 ## disengage_with_sacrifice()) calls start_order_response() before the write, so a quarter
 ## fold it re-squares is already gone when the footprint is laid out; writers that never
 ## respond never re-square either. `step` and `tolerance`
-## default to this unit's order_clear_step and order_clear_tolerance.
+## default to this unit's order_clear_step and order_clear_tolerance. Water with no way across it
+## halts the unit on the near side first (NoWayAcross).
 func clamp_order_destination(dest: Vector2, step: float = -1.0, tolerance: float = -1.0) -> Vector2:
 	var ctx: Dictionary = _order_clamp_context(dest)
-	return OrderFootprint.clamp_destination(ctx["field"], position, dest, ctx["axis"],
+	var halt: Vector2 = NoWayAcross.halt_short(ctx["field"], position, dest, ctx["axis"], ctx["half"],
+			order_clear_step)
+	return OrderFootprint.clamp_destination(ctx["field"], position, halt, ctx["axis"],
 			ctx["half"], step if step > 0.0 else order_clear_step,
 			tolerance if tolerance > 0.0 else order_clear_tolerance, ctx["bounds"])
 
@@ -6153,7 +6162,7 @@ func ranks_on_arrival(mark: Vector2, under_way: bool) -> float:
 
 ## The terrain, field bounds and footprint clamp_order_destination() tests `dest` against.
 func _order_clamp_context(dest: Vector2) -> Dictionary:
-	var field: PathField = PathField.active
+	var field: PathField = PathField.for_unit(self)
 	if field != null and not field.has_block_terrain():
 		field = null
 	var extents: Vector2 = _far_tier_half_extents() if tier == FormationTier.FAR \
@@ -6535,7 +6544,7 @@ const FUNNEL_LANE_COUNT := 3   # tuned: see the doc comment above funnel_lane_of
 ## _move_to() passes the extents it already computed this call through.
 func funnel_lane_offset(point: Vector2, extents: Vector2 = UNKNOWN_EXTENTS) -> float:
 	var travel_dir: Vector2 = point - position
-	if PathField.active == null or not PathField.active.is_leg_blocked(position, point, terrain_clearance(travel_dir, extents)):
+	if PathField.active == null or not PathField.for_unit(self).is_leg_blocked(position, point, terrain_clearance(travel_dir, extents)):
 		return 0.0
 	if not _has_congested_same_team_router(extents):
 		return 0.0
@@ -7269,7 +7278,7 @@ func _explicatio_seen(count: int, dealt: PackedVector2Array = PackedVector2Array
 	var placed := PackedByteArray()
 	placed.resize(count)
 	var r: float = soldier_body_radius()
-	var field: PathField = PathField.active
+	var field: PathField = PathField.for_unit(self)
 	var touched: PackedVector2Array = _explicatio_touched
 	var seen_at: PackedVector2Array = _explicatio_seen_at
 	var still: float = SoldierBodies.REST_SPEED / float(Engine.physics_ticks_per_second)
@@ -13344,7 +13353,7 @@ func _reform_where_men_will_stop() -> void:
 	_reform_where_men_stand()
 	formation_slots(soldiers, false)   # a square or file-major deal is made now, from the stops
 	_sim_soldier_pos = here
-	var field: PathField = PathField.active
+	var field: PathField = PathField.for_unit(self)
 	if field != null and not field.has_block_terrain():
 		field = null
 	var body: float = soldier_body_radius()
@@ -13363,7 +13372,7 @@ func rally_stops() -> PackedVector2Array:
 	var rate: float = maxf(SoldierBodies.body_brake_accel_for(self), decel)
 	if rate <= 0.0:
 		return out
-	var field: PathField = PathField.active
+	var field: PathField = PathField.for_unit(self)
 	var grown: Array[Rect2] = []
 	if field != null and field.has_block_terrain():
 		grown = field.grown_block_rects(soldier_body_radius())

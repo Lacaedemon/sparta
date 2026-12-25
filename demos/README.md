@@ -148,6 +148,17 @@ script under `demos/inputs/`:
   recorded on a custom map carries it in its header, so playback reconstructs the same
   battlefield (`demos/inputs/custom-map-defile.json` is the worked example).
 
+  - `rivers` lays water: `[{"rect": [x, y, w, h], "flow": "x", "depth_m": 1.8,
+    "bank_rise_m": 0.3, "bank_run_m": 1.5, "shelf_m": 4.0,
+    "fords": [{"from": 500, "to": 740, "depth_m": 0.7}]}]`.
+    `rect` is the whole channel, banks included, and `flow` is the axis it runs along.
+    `rect`, `from` and `to` are in world units like the rest of the map; every `_m` value is in metres.
+    `bank_run_m` is how wide each bank is, and `shelf_m` how far the bed takes to reach its full depth.
+    `demos/inputs/river-ford-crossing.json` is the worked example.
+
+  - `wading_limit` names how deep men will wade: `"breast_deep"` (the default) or `"heads_clear"`,
+    both in `data/wading.json`.
+
 - `deployment_gap_m` (optional) -- **open the battle at a chosen deployment distance**:
   the distance in metres between the two spawn lines, which is where the two armies' front ranks stand (the default map's is 18 m).
   Team 0's line stays put,

@@ -11,7 +11,7 @@ extends RefCounted
 ## engine state -- directly unit-testable, like DemoState/DemoFrames.
 
 ## Parse a `map` block into {field: Rect2, terrain: Array, spawn_lines: Array,
-## sight_scale: float, fog_of_war: bool}.
+## sight_scale: float, fog_of_war: bool, rivers: Array[River], wading_limit: String}.
 ## Every key is optional; an absent key means "keep the battle's current
 ## default" and comes back absent from the result, so a caller merges only what
 ## the block actually set. Returns {error: String} instead when the block is
@@ -78,6 +78,16 @@ static func parse(block: Dictionary) -> Dictionary:
 				patch["screen_factor"] = float(p["screen_factor"])
 			parsed.append(patch)
 		out["terrain"] = parsed
+	if block.has("rivers"):
+		var rivers: Dictionary = RiverMap.parse(block["rivers"])
+		if rivers.has("error"):
+			return rivers
+		out["rivers"] = rivers["rivers"]
+	if block.has("wading_limit"):
+		# How deep a man will wade, by the name of one of data/wading.json's limits.
+		if not (block["wading_limit"] is String) or not WadingTable.shipped()["limits"].has(block["wading_limit"]):
+			return {"error": "map.wading_limit must name a limit in data/wading.json"}
+		out["wading_limit"] = block["wading_limit"]
 	if block.has("spawn_lines"):
 		var s = block["spawn_lines"]
 		if not (s is Array) or (s as Array).size() != 2 or not _num(s[0]) or not _num(s[1]):

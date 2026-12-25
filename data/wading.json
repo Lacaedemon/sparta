@@ -1,0 +1,16 @@
+{
+  "_comment": "How deep men will wade (docs/terrain-design.md, Rivers and fords). Depths are metres, for a man on foot and for a horse with its rider; none belongs to a unit type.",
+  "default_limit": "breast_deep",
+  "limits": {
+    "breast_deep": {
+      "foot_m": 1.22,
+      "mounted_m": 1.52,
+      "source": "Halleck, Elements of Military Art and Science: infantry ford about four feet, cavalry four to five. The breast-high water at the Trebia (Livy 21.54) is this depth; at the Centrites water above the breast turned Xenophon's hoplites back (Anab. 4.3.6)"
+    },
+    "heads_clear": {
+      "foot_m": 1.4,
+      "mounted_m": 1.52,
+      "source": "Caesar's legionaries crossed the Thames with only their heads clear of the water (Gallic War 5.18); collarbone depth on a 1.70 m man"
+    }
+  }
+}

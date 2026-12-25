@@ -36,6 +36,8 @@ const CELL := 64.0
 
 # Published instance the units consult. null => everyone moves in straight lines.
 static var active: PathField = null
+# The same field for horsemen, who ford deeper than men on foot; null when the two ford alike.
+static var active_mounted: PathField = null
 
 var _cell: float
 var _bounds: Rect2                       # the field rect exactly as given (the grid rounds up)
@@ -44,6 +46,7 @@ var _cols: int
 var _rows: int
 var _blocked: Dictionary = {}            # Vector2i -> true (A* corridor topology only)
 var _block_rects: Array[Rect2] = []      # exact terrain rects; all sightline tests
+var _solid_rects: Array[Rect2] = []      # those of _block_rects that also stop sight and blows
 var _speed_rects: Array[Rect2] = []      # exact speed-zone rects, registration order
 var _speed_scales: PackedFloat32Array = PackedFloat32Array()
 
@@ -56,10 +59,18 @@ func _init(bounds: Rect2, cell: float = CELL) -> void:
 	_rows = int(ceil(bounds.size.y / cell))
 
 
+## The field whose ground stops `unit`'s men: a horse wades where a man on foot cannot.
+static func for_unit(unit: Unit) -> PathField:
+	return active_mounted if active_mounted != null and unit.is_cavalry else active
+
+
 ## Register `rect` (world space) as impassable terrain: stored exactly for the
-## sightline tests, and coarsened onto the A* grid for corridor topology.
-func block_rect(rect: Rect2) -> void:
+## sightline tests, and coarsened onto the A* grid for corridor topology. `solid` is false
+## for water too deep to wade, which stops a man but neither his sight nor a blow.
+func block_rect(rect: Rect2, solid: bool = true) -> void:
 	_block_rects.append(rect)
+	if solid:
+		_solid_rects.append(rect)
 	var lo := _cell_coord(rect.position)
 	# rect.end is exclusive: nudge inward so a cell-aligned edge maps to the last
 	# overlapped cell, not the next one over (which would block a wider band).
@@ -117,6 +128,44 @@ func grown_block_rects(clearance: float) -> Array[Rect2]:
 ## The impassable rects exactly as drawn (no clearance). The live array: read it, never modify it.
 func block_rects() -> Array[Rect2]:
 	return _block_rects
+
+
+## The impassable rects that also stop sight and blows (block_rect): rock, not deep water. The
+## live array: read it, never modify it.
+func solid_rects() -> Array[Rect2]:
+	return _solid_rects
+
+
+## Whether deep water closes any of this field (block_rect).
+func has_closed_water() -> bool:
+	return _block_rects.size() > _solid_rects.size()
+
+
+## Whether some way leads from `from` to `to`. Asked only of water: a field with none answers
+## yes, and a block that meets rock goes as it always has.
+func can_reach(from: Vector2, to: Vector2) -> bool:
+	return not has_closed_water() or not _segment_blocked(from, to, 0.0) \
+			or not find_path(from, _open_goal(to)).is_empty()
+
+
+## `to`, or when deep water closes the routing cell it lies in, the centre of the nearest open
+## cell beside it that sees it: a man on the shore stands in a cell the water only clips.
+func _open_goal(to: Vector2) -> Vector2:
+	var goal: Vector2i = _cell_coord(to)
+	if not has_closed_water() or not _blocked.has(goal):
+		return to
+	var best: Vector2 = to
+	var nearest: float = INF
+	for dx in [-1, 0, 1]:
+		for dy in [-1, 0, 1]:
+			var c := Vector2i(goal.x + dx, goal.y + dy)
+			var centre: Vector2 = _cell_centre(c)
+			var away: float = centre.distance_squared_to(to)
+			if _in_bounds(c) and not _blocked.has(c) and away < nearest \
+					and not _segment_blocked(centre, to, 0.0):
+				best = centre
+				nearest = away
+	return best
 
 
 ## push_out_of_block against rects already grown (see grown_block_rects). `bounds`, when it
@@ -350,7 +399,7 @@ func next_step(from: Vector2, to: Vector2, clearance: float = 0.0, lane_offset: 
 		corner_clearance: float = -1.0) -> Vector2:
 	if not _segment_blocked(from, to, clearance):
 		return to
-	var path := find_path(from, to)
+	var path := find_path(from, _open_goal(to))
 	if path.size() < 2:
 		return to
 	# Corridor candidate: the farthest A* path point in direct line of sight.

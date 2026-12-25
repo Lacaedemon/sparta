@@ -74,6 +74,10 @@ const SPAWN_LINE_YS: Array = [300.0, 660.0]
 # (Replay.map) so playback reconstructs the battlefield it was recorded on.
 var field: Rect2 = FIELD
 var terrain: Array = TERRAIN
+# Rivers across the field, and how deep a man will wade in them: the name of one of
+# data/wading.json's limits, "" for the table's own default.
+var rivers: Array[River] = []
+var wading_limit: String = ""
 var spawn_line_ys: Array = SPAWN_LINE_YS
 # Distance in metres between the two spawn lines, for a caller that wants the battle to
 # open wider (or narrower) than the map's own lines: _ready applies it through
@@ -410,6 +414,7 @@ var _general_routed_emitted: Dictionary = {}
 # battle in a test).
 var _ground_texture: ImageTexture = null
 var _terrain_textures: Array = []
+var _river_textures: Array[ImageTexture] = []
 
 # Drill / solo mode: deploy only the player army (team 0) and never auto-end on "no enemies",
 # so a unit can rehearse a maneuver with no combat. Set BEFORE the node enters the tree (the
@@ -698,6 +703,13 @@ func _ready() -> void:
 			Replay.map = BattleMapRef.serialize(field, terrain, spawn_line_ys,
 					custom_sight if custom_sight > 0.0 else UnitRef.DEFAULT_SIGHT_SCALE,
 					recording_fog)
+		if not rivers.is_empty():
+			if Replay.map.is_empty():
+				Replay.map = BattleMapRef.serialize(field, terrain, spawn_line_ys,
+						UnitRef.DEFAULT_SIGHT_SCALE, recording_fog)
+			Replay.map["rivers"] = RiverMap.serialize(rivers)
+			if wading_limit != "":
+				Replay.map["wading_limit"] = wading_limit
 		Replay.init_fog(recording_fog)
 	else:
 		# Playback: restore the recorded map (empty = the default map) BEFORE any
@@ -710,6 +722,8 @@ func _ready() -> void:
 			else:
 				field = parsed.get("field", field)
 				terrain = parsed.get("terrain", terrain)
+				rivers = parsed.get("rivers", rivers)
+				wading_limit = parsed.get("wading_limit", wading_limit)
 				spawn_line_ys = parsed.get("spawn_lines", spawn_line_ys)
 				if parsed.has("sight_scale"):
 					sight_scale = float(parsed["sight_scale"])
@@ -767,6 +781,7 @@ func _ready() -> void:
 			_sight_path_field.block_rect(patch["rect"])
 	# The ground each spot carries (GroundField), read per man; cleared in _exit_tree().
 	GroundField.active = GroundField.from_terrain(terrain)
+	RiverCrossing.lay(rivers, terrain, field, wading_limit)
 
 	# Build the procedural ground/terrain art (TerrainArt; render-only, fixed art seed --
 	# see the _ground_texture field docs). Built here once; _draw only ever samples them.
@@ -785,6 +800,8 @@ func _ready() -> void:
 			_:
 				img = TerrainArt.field_image(rect.size, TerrainArt.ART_SEED, col)
 		_terrain_textures.append(ImageTexture.create_from_image(img))
+	_river_textures.assign(rivers.map(func(r: River) -> ImageTexture:
+			return ImageTexture.create_from_image(RiverArt.image(r, TerrainArt.ART_SEED))))
 
 	# The main menu's "Parade Ground" button requests drill mode across the scene swap the
 	# same way CampaignBattle ferries a clash's config (Godot's change_scene_to_file can't
@@ -900,6 +917,7 @@ func _exit_tree() -> void:
 	# of whether the disconnect above ran, so a teardown that hits the null-tree case above
 	# still frees these. The next Battle._ready() republishes both.
 	PathField.active = null
+	PathField.active_mounted = null
 	GroundField.active = null
 	_sight_path_field = null
 	ProjectileField.active = null   # drop any in-flight arrows with the battle
@@ -930,6 +948,8 @@ func _draw() -> void:
 	var mid_y: float = field.get_center().y
 	draw_line(Vector2(field.position.x, mid_y), Vector2(field.end.x, mid_y),
 		Color(1, 1, 1, 0.08), 2.0)
+	for i in range(_river_textures.size()):
+		draw_texture_rect(_river_textures[i], rivers[i].rect, false)
 	# Terrain patches — drawn over the field, under units (Battle is the parent). Each
 	# patch keeps its outline so the boundary (the part the sim actually enforces) stays
 	# crisp over the textured fill.

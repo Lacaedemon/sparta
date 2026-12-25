@@ -154,6 +154,7 @@ DEMOS=(
   "push_back_press|demos/inputs/push-back-press-2053.json|30|300|720|input"
   "push_back_rock|demos/inputs/push-back-rock-2053.json|30|750|720|input"
   "march_behind_hill|demos/inputs/march-behind-the-hill-2195.json|30|1080|720|input"
+  "river_ford|demos/inputs/river-ford-crossing.json|30|800|720|input"
 )
 
 # The SPARTA_DUMP_CLIPS narrowing helpers (demo_catalog_selected,
