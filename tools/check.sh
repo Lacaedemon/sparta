@@ -566,7 +566,7 @@ check_test() {
       "${selection[@]}" -gexit ) 2>&1 | tee "$log"
   rc="${PIPESTATUS[0]}"
   if run_bounded_timed_out "$rc"; then
-    err "GUT suite timed out after ${TEST_TIMEOUT}s and was killed (no orphan left behind)."
+    err "$(gut_run_killed "GUT suite" "$TEST_TIMEOUT" "$rc" "$log")"
     rm -f "$log"
     return 1
   fi
@@ -685,7 +685,7 @@ check_coverage() {
       -gpost_run_script=res://test/post_run_hook.gd ) 2>&1 | tee "$log"
   rc="${PIPESTATUS[0]}"
   if run_bounded_timed_out "$rc"; then
-    err "Coverage run timed out after ${COVERAGE_TIMEOUT}s and was killed (no orphan left behind)."
+    err "$(gut_run_killed "Coverage run" "$COVERAGE_TIMEOUT" "$rc" "$log")"
     rm -f "$log"
     set_result _suite_health fail
     return 1

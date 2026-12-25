@@ -38,6 +38,7 @@ ERROR: BUG: Unreferenced static string to 0: servers
 EOF
 { grep -v BUG "$tmp/cut.log"; printf 'Totals\nScripts               2\nTests                 3\n'; } > "$tmp/whole.log"
 printf 'Godot Engine v4.7\n' > "$tmp/nothing.log"
+printf 'res://test/unit/test_first.gd\n    - [Script skipped]:  on purpose\n[GUT ERROR]:  Nothing was run.\n' > "$tmp/skipped.log"
 printf '\033[4mres://test/unit/test_first.gd\033[0m\n\033[32m* test_one\033[0m\n' > "$tmp/coloured.log"
 printf 'res://test/unit/test_first.gd\n* test_one\nres://test/unit/test_second.gd\n' > "$tmp/between.log"
 
@@ -45,7 +46,7 @@ if said="$(gut_run_cut_short "$tmp/cut.log")"; then ok "a run with no totals is 
 has "names how many scripts had started" "$said" "started 2 test script(s)"
 has "names the last script and test" "$said" "res://test/unit/test_second.gd, at test_three."
 
-for finished in whole nothing; do
+for finished in whole nothing skipped; do
   if said="$(gut_run_cut_short "$tmp/$finished.log")"; then fail "$finished: not cut short"; else ok "$finished: not cut short"; fi
   if [ -z "$said" ]; then ok "$finished: says nothing"; else fail "$finished: says nothing"; fi
 done
@@ -79,11 +80,16 @@ run_check() {
 }
 
 for check in test coverage; do
-  for ending in 0 1 139; do
+  for ending in 0 1 124 137 139; do
     run_check "$check" "$tmp/cut.log" "$ending"
     if [ "$status" -ne 0 ]; then ok "$check: a cut-short run ending with $ending fails"; else fail "$check: a cut-short run ending with $ending fails"; fi
     has "$check: and says it was cut short ($ending)" "$said" "The run was cut short"
   done
+  run_check "$check" "$tmp/cut.log" 124
+  has "$check: the time limit is named" "$said" "timed out after"
+  run_check "$check" "$tmp/cut.log" 137
+  lacks "$check: a kill from outside is not put down to the time limit alone" "$said" "timed out after"
+  has "$check: a kill from outside is named" "$said" "something outside killed it"
   run_check "$check" "$tmp/nothing.log" 0
   if [ "$status" -ne 0 ]; then ok "$check: a run that starts nothing fails"; else fail "$check: a run that starts nothing fails"; fi
   has "$check: and says nothing was loaded" "$said" "zero test scripts loaded"
