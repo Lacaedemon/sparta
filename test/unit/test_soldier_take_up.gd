@@ -205,6 +205,28 @@ func test_an_order_that_is_no_attack_on_the_runners_sends_no_rider() -> void:
 	assert_false(SoldierPursuitStep.is_pursuing(p), "an attack ordered on another unit sends none")
 
 
+## Two routed units in sight, the other's man the nearer: the rider keeps to the unit he was sent
+## after. Under a standing order to pursue he takes the nearest, whoever he is.
+func test_a_rider_sent_after_one_routed_unit_rides_past_a_nearer_runner_of_another() -> void:
+	var s: Array = _scene()
+	var p: Unit = s[1]
+	var other := _unit(0, 1, AT + Vector2(60, 100), 3)
+	other._sim_soldier_pos[0] = AT + Vector2(60, 100)   # 60 wu to the rider's right, his man 100 ahead
+	other._rout()
+	_attack(p, s[0])
+	await _look_once(p, [s[0], p, other])
+	assert_true(SoldierPursuitStep.chasing(p, 0), "his own runner in plain sight, he rides")
+	assert_eq(p._sim_chase_seen[0], AT, "at the runner of the unit his order names")
+	(s[0] as Unit)._sim_soldier_pos[0] = AT + Vector2(0, -p.sight_range - 400.0)
+	p._sim_soldier_pos[0] = AT + Vector2(0, -1)   # past the spot he last saw him at
+	await _look_once(p, [s[0], p, other])
+	assert_false(SoldierPursuitStep.is_pursuing(p), "his runner gone, the other unit's is not his to ride at")
+	p.current_order = null
+	p.order_mode = Unit.ORDER_CHASE
+	await _look_once(p, [s[0], p, other])
+	assert_eq(p._sim_chase_seen[0], AT + Vector2(60, 100), "sent after any rout, he takes the nearest")
+
+
 func test_a_rider_whose_chase_ends_rides_back_to_his_place_while_others_kept_theirs() -> void:
 	var s: Array = _scene()
 	var p: Unit = s[1]
