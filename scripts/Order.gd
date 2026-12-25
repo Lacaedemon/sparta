@@ -416,7 +416,7 @@ var cover_uid: int = -1
 ## A live pass-through link to a friendly unit, settable by ANY order type -- not just
 ## RELIEF. While armed, Unit._separation_exempt lets the two units interpenetrate instead
 ## of shoving each other apart, and resolve_friendly_target (below) clears the link once
-## the pair is apart or the partner has left the line. The whole link dies with the order
+## the unit's men are through or the partner has left the line. The whole link dies with the order
 ## on an interrupt, since the pass-through's execution state lives here, not on either
 ## unit. null when idle or resolved. RELIEF is the first consumer (UnitRelief.begin arms
 ## it, UnitRelief.update resolves it via the shared helper below); a future multi-unit
@@ -470,39 +470,14 @@ func with_guard(guard_kind: int, param: float = 0.0, uid: int = -1) -> Order:
 	return self
 
 
-## Resolve `u`'s live friendly_target link on its current order, if any: clears it once
-## the named partner has left the line (gone, dead, or routing) or the two units have
-## moved clear of each other. No-op when there's no live link, so any maneuver's own
-## per-tick update can call this unconditionally.
-##
-## The "clear of each other" distance adds each unit's own soldier_block_extent() (the
-## same reach the render/shadow already size off, a function of soldier count, frontage
-## and formation density -- not a flat per-type radius) on top of the regiments'
-## separation_radius floor. The pass-through exemption this resolves is all-or-nothing
-## across every soldier-body pair between the two regiments (see SoldierSteering), so
-## clearing it on the regiments' bare CENTER distance alone can fire while a wide
-## LOOSE-order block's edge is still well inside the other block -- every overlapping
-## body pair then gets shoved apart on the same tick, a chaotic swirl. Extracted from
-## UnitRelief so any future order type that arms friendly_target reuses this exact
-## distance math instead of re-deriving it (and risking that same bug).
+## Resolve `u`'s live friendly_target link on its current order, if any: clears it once the
+## march through the named partner is over (PassThrough.over), read off the men. No-op when
+## there's no live link, so any maneuver's own per-tick update can call this unconditionally.
 static func resolve_friendly_target(u: Unit) -> void:
 	var order: Order = u.current_order
 	if order == null or order.friendly_target == null:
 		return
-	var partner: Unit = order.friendly_target
-	var gone: bool = not is_instance_valid(partner) \
-		or partner.state == Unit.State.DEAD \
-		or partner.state == Unit.State.ROUTING
-	# Compute the contact threshold once -- soldier_block_extent() is a real call and this runs
-	# per unit per tick -- but keep it inside the validity guard. partner is expected to become a
-	# freed instance mid-relief, which is exactly what the `gone` check above detects, so reading
-	# its fields unconditionally would fault one line before that guard can fire.
-	var apart: bool = false
-	if is_instance_valid(partner):
-		var contact: float = u.separation_radius + partner.separation_radius \
-			+ u.soldier_block_extent() + partner.soldier_block_extent()
-		apart = u.position.distance_squared_to(partner.position) > contact * contact
-	if gone or apart:
+	if PassThrough.over(u, order.friendly_target):
 		order.friendly_target = null
 
 

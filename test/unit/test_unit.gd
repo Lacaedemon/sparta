@@ -3448,7 +3448,7 @@ func test_relief_exemption_clears_when_partner_routs() -> void:
 		"a routed partner is no longer exempt — it gets shouldered again")
 
 
-func test_relief_exemption_clears_once_pair_moves_apart() -> void:
+func test_relief_exemption_clears_once_the_reliever_is_out_in_front() -> void:
 	var fresh := _make_unit()
 	var tired := _make_unit()
 	fresh.team = 0
@@ -3457,15 +3457,17 @@ func test_relief_exemption_clears_once_pair_moves_apart() -> void:
 	fresh.position = Vector2.ZERO
 	_begin_relief(fresh, tired)
 	assert_true(fresh._separation_exempt(tired), "exempt while still overlapping")
-	# Move the reliever well clear of the tired unit: past the regiments' separation
-	# radii AND past both blocks' own soldier extents (see UnitRelief.update), which
-	# the clearing distance is measured against -- not just a flat regiment radius.
+	# Well clear of the tired unit: past both blocks' own soldier extents.
 	var clear_distance: float = fresh.separation_radius + tired.separation_radius \
 		+ fresh.soldier_block_extent() + tired.soldier_block_extent() + 10.0
-	fresh.position = Vector2(clear_distance, 0.0)
+	fresh.position = -tired.facing * clear_distance
+	fresh.has_move_target = true
+	UnitRelief.update(fresh)
+	assert_true(fresh._separation_exempt(tired), "still exempt, however far, while on its way up")
+	fresh.position = tired.facing * clear_distance
 	UnitRelief.update(fresh)
 	assert_false(fresh._separation_exempt(tired),
-		"the exemption ends once the swapping pair has moved apart")
+		"the exemption ends once the reliever's men are out in front")
 
 
 func test_relief_exemption_dies_with_a_replaced_order() -> void:

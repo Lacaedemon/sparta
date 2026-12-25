@@ -409,6 +409,13 @@ recovers (see [How to play](how-to-play.qmd) for the controls).
 - **The retreat is an order like any other.** The relieved unit falls back under a
   normal move order (hold <kbd>Space</kbd> to see it), and you can redirect it ---
   to a safer rest spot, or straight to another fight if you must.
+- **The swap lasts until the fresh men are through.** The two units can pass
+  through each other from the moment you give the order, however far off the fresh
+  one starts, until its last man has come out in front of the tired one's front
+  rank. The tired unit falls back far enough to leave the whole fresh block clear.
+- **An enemy may follow the unit that falls back.** The tired unit then has to turn
+  and fight. It gives way again when the fresh men come up into its ranks. So send
+  the relief from close behind, before the enemy can follow.
 - **Interrupting the reliever cancels the swap.** The swap lives on the reliever's
   relief order, so a fresh order mid-pass ends it where it stands and the pair
   stops ignoring each other's bodies. Avoid changing your mind while the two

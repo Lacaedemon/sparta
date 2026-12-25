@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/relief-ends-2154.json",
+  "caption": "Fresh spearmen are sent from far behind to relieve tired ones. The tired men fall back, and the enemy follows and catches them. The fresh men come up through their ranks and take over the fight, and the tired men fall back again behind them. Before, the two units turned solid to each other at once, so the fresh men stopped behind the tired ones and never reached the fight.",
+  "fixed_fps": 30,
+  "max_frames": 770,
+  "fps": 12,
+  "width": 720
+}

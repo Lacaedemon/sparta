@@ -1006,7 +1006,8 @@ through.
 The reliever takes over the melee, and the relieved unit's retreat is a real move
 order, so holding <kbd>Space</kbd> shows it like any other march. The relieved
 regiment backs out **facing the enemy** rather than turning its back on the line it
-just left, so it keeps its ranks square the whole way out. Any fresh order to the
+just left, so it keeps its ranks square the whole way out. You can send the fresh unit
+from as far back as you like, and the swap lasts until its men are through. Any fresh order to the
 reliever cancels the swap where it stands. Relief is how you win a long grind ---
 see [Tactics](tactics.qmd#line-relief).
 

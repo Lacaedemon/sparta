@@ -4,9 +4,9 @@ class_name UnitRelief
 ## execution state lives on the reliever's RELIEF order (Order.friendly_target, a generic
 ## pass-through link any order type can arm): the pair is mutually exempt from separation
 ## while the link is live (Unit._separation_exempt checks it from either side), so they
-## pass through each other during the swap, and the exemption clears once they're apart --
-## or dies with the order on an interrupt, since the order owns it. While the link is live
-## both blocks also widen slot spacing in the ranks the partner is actually
+## pass through each other during the swap, and the exemption clears once the reliever's
+## men are all through the tired block's (PassThrough) -- or dies with the order on an
+## interrupt, since the order owns it. While the link is live both blocks also widen slot spacing in the ranks the partner is actually
 ## passing through (Unit._apply_relief_corridor_to_slots) so the incoming front
 ## can march between without intra-unit overlap. Ranks the partner has not
 ## reached stay on the base grid, and only a block whose derived file clearance
@@ -19,6 +19,12 @@ class_name UnitRelief
 ## live play and replay swap identically. RELIEF is just one consumer of the generic
 ## friendly_target link and its Order.resolve_friendly_target helper (see Order.gd); this
 ## file only adds the RELIEF-specific swap behavior (targeting takeover + retreat order).
+
+
+const WorldScaleRef = preload("res://scripts/WorldScale.gd")
+
+## The least a relieved unit falls back.
+const RETREAT_WU: float = 8.0 * WorldScaleRef.WU_PER_M
 
 
 ## Begin relieving an engaged friendly: `u` (fresh) takes over `tired`'s fight and
@@ -73,12 +79,17 @@ static func begin(u: Unit, tired: Unit, order: Order) -> void:
 	else:
 		u.move_target = tired.position   # truly no foe: advance onto its slot
 		u.has_move_target = true
+	_fall_back(tired, u)
+
+
+## `tired` breaks off and falls back, out of the way of `fresh`.
+static func _fall_back(tired: Unit, fresh: Unit) -> void:
 	# Tired unit disengages and falls back toward its own back edge -- a real MOVE order,
 	# so the retreat is queue-visible like any other march, and it replaces (interrupts)
 	# whatever the tired unit was doing, including a stale relief of its own.
 	tired.target_enemy = null
 	tired.guide_path = PackedVector2Array()   # the retreat is a new order: the old route is gone
-	var retreat := Order.new_move(_rear_point(tired))
+	var retreat := Order.new_move(_rear_point(tired, fresh))
 	tired.set_current_order(retreat)
 	# Back out of the line facing the enemy rather than turning tail: a relieved regiment
 	# withdraws as a fighting body, the same drill Unit.disengage uses for a step back. The
@@ -159,21 +170,38 @@ static func _mean_position(units: Array) -> Vector2:
 	return total / float(units.size())
 
 
-## A point toward `u`'s own back edge -- where a relieved unit retreats to.
-static func _rear_point(u: Unit) -> Vector2:
-	var back: Vector2 = Vector2.UP if u.team == 0 else Vector2.DOWN
-	return u.position + back * 160.0
+## Whether `fresh` is on its way through `tired`'s ranks to relieve it.
+static func relieves(fresh: Unit, tired: Unit) -> bool:
+	var o: Order = fresh.current_order
+	return o != null and o.type == Order.Type.RELIEF and o.friendly_target == tired
+
+
+## A point toward `tired`'s own back edge -- where a relieved unit retreats to: at least
+## `least_wu` off, and far enough that its front rank stands a rank's space behind the last man
+## of `fresh` come up onto the ground it leaves, turned the way he marched there or squared to
+## the line.
+static func _rear_point(tired: Unit, fresh: Unit, least_wu: float = RETREAT_WU) -> Vector2:
+	var back: Vector2 = Vector2.UP if tired.team == 0 else Vector2.DOWN
+	var angle: float = tired.soldier_block_world_angle()
+	var coming: float = fresh.position.angle_to_point(tired.position) + PI * 0.5
+	var through: float = PassThrough.half_depth(tired, angle, back) + fresh.rank_pitch_wu() \
+			+ maxf(PassThrough.half_depth(fresh, angle, back), PassThrough.half_depth(fresh, coming, back))
+	return tired.position + back * maxf(least_wu, through)
 
 
 ## Resolve the pass-through link once the partner has left the line (gone, dead, or
-## routing) or the swapping pair has moved clear of each other. Runs on the reliever's
-## tick only -- the tired side holds no state. Delegates the actual clearing (and its
-## soldier_block_extent-aware distance check) to Order.resolve_friendly_target, the
-## generic helper any order type carrying a friendly_target link can reuse; clearing it
-## disarms the separation exemption for both sides and lets the RELIEF order retire
-## (see Unit._update_current_order).
+## routing) or the reliever's men are through his. Runs on the reliever's tick only -- the
+## tired side holds no state. Delegates the actual clearing (read off the men, PassThrough)
+## to Order.resolve_friendly_target, the generic helper any order type carrying a
+## friendly_target link can reuse; clearing it disarms the separation exemption for both
+## sides and lets the RELIEF order retire (see Unit._update_current_order).
+## An enemy who follows the relieved unit may bring it to a stand short of the rear. When the
+## reliever's men come in among its own there, and it has no other order, it falls back again.
 static func update(u: Unit) -> void:
 	var order: Order = u.current_order
 	if order == null or order.type != Order.Type.RELIEF:
 		return
 	Order.resolve_friendly_target(u)
+	var tired: Unit = order.friendly_target
+	if tired != null and tired.current_order == null and not PassThrough.clear(u, tired):
+		_fall_back(tired, u)
