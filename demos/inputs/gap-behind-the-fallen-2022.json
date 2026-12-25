@@ -1,0 +1,34 @@
+{
+  "_comment": "Two small foot blocks fight to the death of a few men on open ground (#2022): 28 Infantry (team 1) four files wide are sent at 30 Spearmen (team 0) five files wide, who stand and act first each tick. On the tick a man falls, the unit he fell from strikes with the front it noted as the tick began, less him: the man behind him steps up on the next tick. Before, a unit whose man had been cut down earlier in the same tick read a fresh front and struck with the man behind as well.",
+  "seed": "20227",
+  "fixed_fps": 30,
+  "max_frames": 300,
+  "fps": 15,
+  "width": 720,
+  "all_teams_control": true,
+  "map": {"field": [1000, 900], "terrain": []},
+  "scenario": [
+    {"team": 0, "type": "Spearmen", "x": 470, "y": 520, "count": 30, "frontage": 5, "facing": [0, -1]},
+    {"team": 1, "type": "Infantry", "x": 470, "y": 330, "count": 28, "frontage": 4, "facing": [0, 1]}
+  ],
+  "camera": [
+    {"tick": 0, "x": 470.0, "y": 440.0, "zoom": 2.6}
+  ],
+  "steps": [
+    {"tick": 10, "click": [470, 330]},
+    {"tick": 20, "rmb_click": [470, 520]}
+  ],
+  "frames": [200, 330, 480, 600],
+  "state": [8, 60, 120, 180, 240, 300, 360, 420, 480, 540, 600],
+  "expect": [
+    {"tick": 8, "uid": 0, "field": "frontage", "value": 5},
+    {"tick": 8, "uid": 1, "field": "frontage", "value": 4},
+    {"tick": 8, "uid": 1, "field": "state", "value": "IDLE"},
+    {"tick": 240, "uid": 0, "field": "state", "value": "FIGHTING"},
+    {"tick": 240, "uid": 1, "field": "state", "value": "FIGHTING"},
+    {"tick": 240, "uid": 1, "field": "in_enemy_contact", "value": true},
+    {"tick": 360, "uid": 0, "field": "state", "value": "FIGHTING"},
+    {"tick": 360, "uid": 1, "field": "state", "value": "FIGHTING"},
+    {"tick": 360, "uid": 1, "field": "soldiers", "max": 26}
+  ]
+}

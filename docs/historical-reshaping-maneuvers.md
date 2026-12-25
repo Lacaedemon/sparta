@@ -223,8 +223,10 @@ When the files open, against when the men step into the intervals (`ExplicatioOp
   While he waits he trails the man ahead of him, a rank pitch behind.
   What he sees of that man's motion cannot tell a man stepping out from one trailing the file sideways as it opens
   (in a centred alternate-rank drill all 8061 offsets of men stepping out, 0 to 4.6 wu, lay within the 5.64 wu trailing men reached, traced on commit 2fbd9c88),
-  so the step-out is read from the deal: a man the deal put in the interval file who stands over half a file pitch off the line has stepped out,
-  and a man of the file that stays only trails.
+  so the step-out is read from the deal and from where he stands between two others.
+  A man of the file that stays only trails.
+  A man the deal put in the interval file has stepped out once he stands over half a file pitch outside both the line of the man behind him and their file leader's, to the same side.
+  As the file opens each man is a little less far over than the man ahead of him, so a man who only trails stands between those two lines, however far off the line of the man behind him.
   Once a man has gone and stands off his leader's line he has stepped out and never falls back to wait in his file,
   as a man who has taken his place never follows again;
   and once he has the word to go he has it for good, and never waits in his file again, however the man ahead of him is jostled after.

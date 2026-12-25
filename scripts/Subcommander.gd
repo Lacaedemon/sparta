@@ -28,7 +28,8 @@ class_name Subcommander
 ## Directive shapes (all plain Dictionaries; UnitLeader is the only reader):
 ##   {"type": DIRECTIVE_SUPPORT, "ward_uid": int}       -- guard this fighting ally.
 ##   {"type": DIRECTIVE_HOLD_LINE, "x": float, "y": float}    -- hold near this point on the line.
-##   {"type": DIRECTIVE_COVER_FLANK, "x": float, "y": float}  -- reposition to cover this point.
+##   {"type": DIRECTIVE_COVER_FLANK, "x": float, "y": float, "flank_uid": int}
+##                                                       -- stand here, next in line to this end unit.
 ## SkirmisherScreen adds two more of the same shape (see that class): DIRECTIVE_SCREEN,
 ## "contest the ground ahead of the line", and DIRECTIVE_WITHDRAW, "fall back through it".
 ##
@@ -57,6 +58,8 @@ class_name Subcommander
 ##     gets its flank covered by some other ally, rather than the coverage being skipped
 ##     because the screen claimed it first.
 
+const WorldScaleRef = preload("res://scripts/WorldScale.gd")
+
 const DIRECTIVE_SUPPORT := "support"
 const DIRECTIVE_HOLD_LINE := "hold_line"
 const DIRECTIVE_COVER_FLANK := "cover_flank"
@@ -82,6 +85,10 @@ const FLANK_ENEMY_RANGE := 260.0
 ## build move-style directives -- kept here (not on UnitLeader) since both hold-line and
 ## flank-coverage points are computed from this same tolerance's geometry.
 const POINT_EPSILON := 12.0
+
+## How far the spot next in line to an end unit may shift before a unit on its way there is sent to the
+## new one (_beside).
+const COVER_DRIFT := 3.0 * WorldScaleRef.WU_PER_M
 
 
 ## Decide this AI tick's directives for one team's group. `group` is the team's own living,
@@ -294,12 +301,12 @@ static func _median(sorted_values: Array[float]) -> float:
 ## but less urgent than an ally already mid-fight. `exclude` is a uid set that may not be
 ## drafted as the coverer -- the screen's own units, which the merge in decide_group has not
 ## written into `directives` yet precisely so a screening flank still gets covered.
+## A unit still on its way to extend the line does not stand in it yet, so it is not taken for its end.
 static func _flank_coverage_directives(group: Array, all_units: Array, axis: Vector2,
 		directives: Dictionary, exclude: Dictionary = {}) -> void:
 	if axis == Vector2.ZERO or group.size() < 2:
 		return
 	var perp := Vector2(-axis.y, axis.x)
-	var centroid: Vector2 = _centroid(group)
 	var team: int = (group[0] as Unit).team
 	var left_flank: Unit = null
 	var right_flank: Unit = null
@@ -307,37 +314,93 @@ static func _flank_coverage_directives(group: Array, all_units: Array, axis: Vec
 	var right_lat: float = -INF
 	for node in group:
 		var u := node as Unit
-		if u == null:
+		if u == null or _errand(u) != null:
 			continue
-		var lat: float = (u.position - centroid).dot(perp)
+		var lat: float = u.position.dot(perp)
 		if lat < left_lat:
 			left_lat = lat
 			left_flank = u
 		if lat > right_lat:
 			right_lat = lat
 			right_flank = u
-	_cover_one_flank(left_flank, -perp, group, all_units, team, directives, exclude)
-	if right_flank != left_flank:
-		_cover_one_flank(right_flank, perp, group, all_units, team, directives, exclude)
+	# An end that is itself threatened keeps its unit, and whoever is on its way to it.
+	var left_open: bool = left_flank != null and _flank_is_outflanked(left_flank, -perp, all_units, team)
+	var right_open: bool = right_flank != null and _flank_is_outflanked(right_flank, perp, all_units, team)
+	_cover_one_flank(left_flank, -perp, group, all_units, team, directives, exclude,
+			right_flank if right_open else null)
+	_cover_one_flank(right_flank, perp, group, all_units, team, directives, exclude,
+			left_flank if left_open else null)
+
+
+## The order `u` is on its way under to stand next in line to an end unit (Order.cover_uid); null with none.
+static func _errand(u: Unit) -> Order:
+	var order: Order = u.current_order
+	return order if order != null and order.cover_uid >= 0 and u.state != Unit.State.FIGHTING else null
+
+
+## The uids of the units that may not be taken from where they are to cover `flank`: those of `exclude`,
+## the line's `other_end` where that is threatened too, whoever is on its way to cover that one, and the
+## units `flank` itself came to stand next in line to, and they in turn. Drawn from there, they would
+## leave a gap in the line.
+static func _bound(flank: Unit, other_end: Unit, group: Array, exclude: Dictionary) -> Dictionary:
+	var bound: Dictionary = exclude.duplicate()
+	if other_end != null and other_end != flank:
+		bound[other_end.uid] = true
+	var beside: Dictionary = {}
+	for node in group:
+		var u := node as Unit
+		if u == null:
+			continue
+		beside[u.uid] = u.stands_beside_uid
+		if other_end != null and other_end != flank and _errand(u) != null \
+				and _errand(u).cover_uid == other_end.uid:
+			bound[u.uid] = true
+	var next: int = flank.stands_beside_uid
+	while beside.has(next) and not bound.has(next):
+		bound[next] = true
+		next = beside[next]
+	return bound
+
+
+## The unit already on its way to stand next in line to `flank` on its `outward` side, whether sent to
+## `flank` or to another whose place in line comes to the same spot; null with none.
+static func _sent_to(flank: Unit, outward: Vector2, group: Array, all_units: Array, directives: Dictionary,
+		exclude: Dictionary) -> Unit:
+	for node in group:
+		var u := node as Unit
+		if not _is_available(u, flank, directives) or exclude.has(u.uid):
+			continue
+		var order: Order = _errand(u)
+		if order == null:
+			continue
+		if order.cover_uid == flank.uid and (order.target_pos - flank.position).dot(outward) > 0.0 \
+				or _beside(flank, u, outward, all_units).distance_to(order.target_pos) < POINT_EPSILON:
+			return u
+	return null
 
 
 ## Checks one flank unit for an outflanking enemy (living, within FLANK_ENEMY_RANGE, not yet
 ## in melee contact, sitting further out in `outward` than the flank unit itself) and, if
-## found, sends the nearest available (non-flank, non-`exclude`) ally to stand beside it
-## (_beside) -- extending the line past the exposed edge. With no room left there nobody is sent.
+## found, sends the ally already on its way there, or else the nearest available
+## one that may be taken from where it is (_bound), to stand beside it (_beside) -- extending the line
+## past the exposed edge. With no room left there, or nobody free to go, nobody is sent.
 static func _cover_one_flank(flank: Unit, outward: Vector2, group: Array, all_units: Array,
-		team: int, directives: Dictionary, exclude: Dictionary = {}) -> void:
+		team: int, directives: Dictionary, exclude: Dictionary = {}, other_end: Unit = null) -> void:
 	if flank == null or flank.state == Unit.State.FIGHTING or directives.has(flank.uid):
 		return
 	if not _flank_is_outflanked(flank, outward, all_units, team):
 		return
-	var covering: Unit = _nearest_available(flank.position, flank, group, directives, INF, exclude)
+	var bound: Dictionary = _bound(flank, other_end, group, exclude)
+	var covering: Unit = _sent_to(flank, outward, group, all_units, directives, bound)
+	if covering == null:
+		covering = _nearest_available(flank.position, flank, group, directives, INF, bound)
 	if covering == null:
 		return
 	var cover_point: Vector2 = _beside(flank, covering, outward, all_units)
 	if not cover_point.is_finite():
 		return
-	directives[covering.uid] = {"type": DIRECTIVE_COVER_FLANK, "x": cover_point.x, "y": cover_point.y}
+	directives[covering.uid] = {"type": DIRECTIVE_COVER_FLANK, "x": cover_point.x, "y": cover_point.y,
+			"flank_uid": flank.uid}
 
 
 ## Where `covering` stands next in line to `flank` on its `outward` side: as far out as `flank`'s men
@@ -347,12 +410,19 @@ static func _cover_one_flank(flank: Unit, outward: Vector2, group: Array, all_un
 ## already, and it goes next to that one instead. Vector2.INF where the field ends, or rock lies, before
 ## it has room: its order would be pulled back from there (Unit.clamp_order_destination). This is the
 ## sim's own reading: no source read so far says how near a covering body stood.
-static func _beside(flank: Unit, covering: Unit, outward: Vector2, all_units: Array) -> Vector2:
+## A unit on its way there keeps the spot it was given while that lies within `drift` of the one it would
+## be given now: the enemy's moves swing the line's front a little all the time, and an order given
+## again halts the march and turns the block anew.
+static func _beside(flank: Unit, covering: Unit, outward: Vector2, all_units: Array,
+		drift: float = COVER_DRIFT) -> Vector2:
 	var order: Order = covering.current_order
 	if order != null and order.type == Order.Type.MOVE:
 		# On its way to a spot already, it ends that march as it began it.
 		var held: Vector2 = _next_in_line(flank, covering, outward, all_units, true)
-		if held.distance_to(order.target_pos) < POINT_EPSILON:
+		var off: float = held.distance_to(order.target_pos)
+		if off < drift and order.cover_uid == flank.uid:
+			return order.target_pos
+		if off < POINT_EPSILON:
 			return held
 	return _next_in_line(flank, covering, outward, all_units, false)
 

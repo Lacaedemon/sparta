@@ -31,6 +31,7 @@ func _sample_unit() -> Unit:
 	u.armor_type_id = LoadoutRegistry.ARMOR_TUNIC       # non-default, so the round-trip is provable
 	u.mount_type_id = LoadoutRegistry.MOUNT_WARHORSE    # non-default, so the round-trip is provable
 	u.equip_missile(LoadoutRegistry.MISSILE_PILUM)      # non-default, so the round-trip is provable
+	u.missile_volley_men = 40
 	u.order_response_delay = 0.5
 	u.atomic_response_delay = 0.35
 	u.training = 0.75
@@ -271,6 +272,7 @@ func test_to_snapshot_dict_round_trips_every_captured_field() -> void:
 	assert_almost_eq(restored.missile_range, original.missile_range, 0.001)
 	assert_almost_eq(restored.missile_interval, original.missile_interval, 0.001)
 	assert_almost_eq(restored.missile_damage_factor, original.missile_damage_factor, 0.001)
+	assert_eq(restored.missile_volley_men, original.missile_volley_men)
 	assert_almost_eq(restored.missile_accuracy_at_max, original.missile_accuracy_at_max, 0.001)
 	assert_almost_eq(restored.missile_launch_angle, original.missile_launch_angle, 0.001)
 	assert_eq(restored.missile_ammo, original.missile_ammo)
@@ -420,6 +422,7 @@ func test_snapshot_restore_defaults_legacy_missile_and_range_fields() -> void:
 	d.erase("missile_range")
 	d.erase("missile_interval")
 	d.erase("missile_damage_factor")
+	d.erase("missile_volley_men")
 	d.erase("missile_accuracy_at_max")
 	d.erase("missile_launch_angle")
 	d.erase("missile_ammo")
@@ -437,6 +440,7 @@ func test_snapshot_restore_defaults_legacy_missile_and_range_fields() -> void:
 	assert_almost_eq(restored.missile_range, Unit.RANGED_RANGE, 0.001)
 	assert_almost_eq(restored.missile_interval, Unit.RANGED_INTERVAL, 0.001)
 	assert_almost_eq(restored.missile_damage_factor, Unit.RANGED_DAMAGE_FACTOR, 0.001)
+	assert_eq(restored.missile_volley_men, Unit.RANGED_VOLLEY_MEN)
 	assert_almost_eq(restored.missile_accuracy_at_max, Unit.RANGED_ACCURACY_AT_MAX, 0.001)
 	assert_almost_eq(restored.missile_launch_angle, ProjectilePhysics.ANGLE_ARCED, 0.001)
 	assert_eq(restored.missile_ammo, MissileProfile.AMMO_UNLIMITED)
@@ -460,7 +464,9 @@ func test_spawn_role_tunables_and_late_state_round_trip() -> void:
 		"_fighting_men": PackedInt32Array([0, 2]), "_fighting_men_prev": PackedInt32Array([1]),
 		"_fighting_tick": 41,
 		"_sim_flight_dir": PackedVector2Array([Vector2(0, 1)]),
-		"_sim_is_cornered": PackedByteArray([1]),
+		"_sim_is_cornered": PackedByteArray([1]), "_sim_flight_own": PackedByteArray([9]),
+		"rout_follow_shares": PackedFloat64Array([1.0, 2.0, 0.0]),
+		"rout_refuge_shares": PackedFloat64Array([0.0, 1.0]),
 		"_sim_chase_dir": PackedVector2Array([Vector2(1, 0), Vector2.ZERO]),
 		"_sim_riding_back": PackedByteArray([0, 1]),
 		"rout_reaction_time": 1.75, "foot_pursuit": SoldierFootPursuit.Mode.SHORT,
@@ -512,7 +518,7 @@ func test_newly_captured_fields_default_for_older_snapshots() -> void:
 		"fighting_men_prev": "_fighting_men_prev", "fighting_tick": "_fighting_tick",
 		"sim_flight_dir": "_sim_flight_dir", "sim_chase_dir": "_sim_chase_dir",
 		"sim_riding_back": "_sim_riding_back",
-		"sim_is_cornered": "_sim_is_cornered",
+		"sim_is_cornered": "_sim_is_cornered", "sim_flight_own": "_sim_flight_own",
 		"grid_lag": "_grid_lag", "grid_lag_rate": "_grid_lag_rate", "grid_lag_resquare": "_grid_lag_resquare",
 		"resquare_pending": "_resquare_pending", "contact_clear_time": "_contact_clear_time",
 		"absorbed_fold": "_absorbed_fold", "absorbed_drill_turn": "_absorbed_drill_turn",
@@ -526,7 +532,8 @@ func test_newly_captured_fields_default_for_older_snapshots() -> void:
 	for tunable in ["order_clear_step", "order_clear_tolerance", "formed_turn_tracking_frac",
 			"melee_press_fraction", "routing_melee_press_fraction", "disengage_step_distance",
 			"rearguard_sacrifice_frac", "rearguard_delay_sec", "rout_time", "shatter_strength_frac",
-			"rally_morale_threshold", "rout_refuge", "rout_follow", "rout_herding", "rout_herd_radius",
+			"rally_morale_threshold", "rout_refuge", "rout_follow",
+			"rout_follow_shares", "rout_refuge_shares", "rout_herding", "rout_herd_radius",
 			"rout_refuge_weight", "rally_deal", "rout_reaction_time", "foot_pursuit",
 			"horse_pursuit", "cornered", "melee_front_line_scale",
 			"melee_front_line_min_cos",

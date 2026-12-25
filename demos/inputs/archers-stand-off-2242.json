@@ -1,0 +1,144 @@
+{
+  "_comment": "Archers sent at a deep block open fire once enough of their own men have foes within their 8 m (MissileReach), and stand there while they shoot. 84 archers in their usual loose order march east at 96 heavy infantry who hold their ground. Their front men halt some 6 m short of the infantry's, although the two blocks' centres are then still farther apart than a bow reaches. At tick 720 all 84 are left and the infantry has 91 to 96, on runs 0 to 4 (SPARTA_DEMO_SEED_RUN; Linux, 2026-12-24). While the reach was read off the centres, they walked into the infantry without loosing once, and had 71 men left by then.",
+  "seed": "224251",
+  "spawn_fingerprint": "96a1efd04251c5cfcb6a72d6e72b2aa8",
+  "all_teams_control": true,
+  "map": {
+    "field": [
+      1500,
+      1000
+    ],
+    "terrain": []
+  },
+  "scenario": [
+    {
+      "team": 0,
+      "type": "Archers",
+      "x": 480,
+      "y": 500,
+      "count": 84,
+      "facing": [
+        1,
+        0
+      ]
+    },
+    {
+      "team": 1,
+      "type": "Infantry",
+      "x": 840,
+      "y": 500,
+      "count": 96,
+      "facing": [
+        -1,
+        0
+      ]
+    }
+  ],
+  "camera": [
+    {
+      "tick": 0,
+      "x": 680.0,
+      "y": 500.0,
+      "zoom": 1.5
+    }
+  ],
+  "steps": [
+    {
+      "tick": 4,
+      "click": [
+        840,
+        500
+      ]
+    },
+    {
+      "tick": 6,
+      "key": "H",
+      "ctrl": true
+    },
+    {
+      "tick": 10,
+      "click": [
+        480,
+        500
+      ]
+    },
+    {
+      "tick": 14,
+      "rmb_click": [
+        840,
+        500
+      ]
+    },
+    {
+      "tick": 20,
+      "click": [
+        200,
+        900
+      ]
+    }
+  ],
+  "state": [
+    20,
+    40,
+    60,
+    80,
+    100,
+    120,
+    140,
+    160,
+    180,
+    200,
+    220,
+    240,
+    260,
+    280,
+    300,
+    320,
+    340,
+    360,
+    380,
+    400,
+    420,
+    440,
+    460,
+    480,
+    500,
+    520,
+    540,
+    560,
+    580,
+    600,
+    620,
+    640,
+    660,
+    680,
+    700,
+    720
+  ],
+  "expect": [
+    {
+      "tick": 60,
+      "uid": 0,
+      "field": "target_enemy_uid",
+      "value": 1
+    },
+    {
+      "tick": 480,
+      "uid": 0,
+      "field": "state",
+      "value": "FIGHTING"
+    },
+    {
+      "tick": 720,
+      "uid": 0,
+      "field": "in_enemy_contact",
+      "value": false
+    },
+    {
+      "tick": 720,
+      "uid": 0,
+      "field": "soldiers",
+      "value": 84
+    }
+  ]
+}

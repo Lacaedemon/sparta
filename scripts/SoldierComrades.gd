@@ -44,7 +44,8 @@ static func ahead(unit: Unit, i: int, own: Vector2, frame: int,
 ## pitch behind the nearest of them.
 static func line(unit: Unit, i: int, own: Vector2, comrades: PackedInt32Array,
 		pitch: float) -> Vector2:
-	if comrades.is_empty() or unit.rout_follow == SoldierFlight.Follow.ALONE or pitch <= 0.0:
+	var follow: int = SoldierFlightOwn.follow(unit, i)
+	if comrades.is_empty() or follow == SoldierFlight.Follow.ALONE or pitch <= 0.0:
 		return own
 	var pos: Vector2 = unit._sim_soldier_pos[i]
 	var runs := Vector2.ZERO
@@ -68,7 +69,7 @@ static func line(unit: Unit, i: int, own: Vector2, comrades: PackedInt32Array,
 	# Their mean run, its length how far they agree (1 all one way, near 0 split round both sides):
 	# comrades streaming round either side of a block pull him into neither.
 	var to: Vector2 = runs / weight
-	if unit.rout_follow == SoldierFlight.Follow.COLUMN:
+	if follow == SoldierFlight.Follow.COLUMN:
 		var lead: Vector2 = unit._sim_body_vel[nearest].normalized()
 		var to_place: Vector2 = SoldierFollow.place(unit._sim_soldier_pos[nearest],
 				Vector2(0.0, pitch), lead) - pos

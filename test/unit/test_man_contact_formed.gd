@@ -40,8 +40,6 @@ func test_two_front_ranks_in_reach_are_in_contact_however_far_apart_the_centres(
 	var reach: float = maxf(ours.soldier_reach(), foe.soldier_reach())
 	assert_eq(_at(ours, foe, reach + 1.0), [false, false] as Array[bool], "a wu past the reach, neither is")
 	assert_eq(_at(ours, foe, reach - 1.0), [true, true] as Array[bool], "a wu inside it, both are")
-	assert_false(ours._holds_rout, "and a formed man holding a formed man holds no rout")
-	assert_false(foe._holds_rout, "either way round")
 
 
 func test_contact_switches_once_at_the_longer_reach_whichever_way_the_men_move() -> void:

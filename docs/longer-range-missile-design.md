@@ -179,7 +179,7 @@ Both factors are the same square root read in opposite directions: at a fixed ra
 
 `FarTierRates` (`scripts/FarTierRates.gd`) is the live twin of `FarTierRules`, evaluating the same expectation math directly against a real `Unit`'s own fields, and it already carries a ranged branch that is a faithful mirror of the close tier's numbers rather than an independent model.
 `strike_expectation` branches on `resolves_as_ranged` (gated on `attacker.is_ranged`) to skip the melee-stance offence penalty, apply `Unit.RANGED_DAMAGE_FACTOR`, and blunt through `missile_defense_factor`;
-`casualty_rate` uses `Unit.RANGED_INTERVAL` for the cadence (via `attack_interval`) and deliberately does not apply the Lanchester thinning term to a ranged attacker, because `UnitCombat.shoot` draws from the flat attack stat with no soldier-count scaling;
+`casualty_rate` uses `Unit.RANGED_INTERVAL` for the cadence (via `attack_interval`) and scales a ranged attacker by its living archers over `missile_volley_men` rather than by the Lanchester thinning term, because each archer looses his own arrow in `UnitCombat.shoot` (`ArcherShots`);
 `in_striking_range` uses `Unit.RANGED_RANGE` for a ranged attacker instead of the melee reach (via `striking_reach`).
 `FarTierRules` still carries the same arithmetic against the standalone `FarTierFormation` record, and `FarTierFormation.is_ranged` mirrors `Unit.is_ranged` and is copied across on demotion, but it stays the isolated reference model that no live battle constructs.
 
@@ -230,6 +230,9 @@ Every preset reading below is centre to centre, matching the code, so the gaps a
 The historical range figures, by contrast, are front-to-front throwing and shooting distances, so an authored `range_m` consumed as a centre-to-centre bound has to be *lengthened* by half of each block's depth -- on the order of 180 wu at today's depths -- rather than taken from the table unchanged.
 That correction is left to Phase 2, which is where a profile first gets authored;
 it moves the effective reach in the direction of the longer numbers, so it does not disturb the comparisons in this section.
+
+The game has since stopped reading the reach between centres.
+Each archer reaches as far as his missile carries from where he stands ([`scripts/MissileReach.gd`](../scripts/MissileReach.gd)), so an authored `range_m` is the man's own reach and needs no lengthening.
 
 At the *Close* preset the bows, the sling, and both artillery pieces reach the enemy line outright at deployment, the javelin reaches only at the top of its band, and the pilum does not reach at all, so for most of the table the missile phase is instantaneous and there is nothing to manoeuvre for.
 At the *Far-tier opening* preset a bow or sling reaches across the gap and a javelin does not, so the light troops must be pushed forward to be used at all.

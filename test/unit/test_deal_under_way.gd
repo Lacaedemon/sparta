@@ -460,7 +460,8 @@ func test_a_foe_in_contact_ends_the_wait() -> void:
 	for _i in range(2):
 		await get_tree().physics_frame
 	assert_null(u._deal_under_way, "the men no longer wait")
-	assert_lt(u.active_leaf().reform_timer, timer, "and the hold runs out")
+	assert_eq(u.state, Unit.State.FIGHTING, "they fight him")
+	assert_eq(u.active_leaf().reform_timer, timer, "and the hold waits for them")
 	await _order(u, 44)
 	await get_tree().physics_frame
 	assert_null(u._deal_under_way, "ordered to re-form in contact, they do not wait")

@@ -178,7 +178,7 @@ lost="$(printf '%s\n' $shard1 | sed -n 1p)"
 rm -rf "$pr_out/$lost"
 report
 case "$(cat "$tmp/out.md")" in
-  *'`pr` side, shard 1 of 3: the dump finished but its transcripts did not all arrive'*)
+  *'`pr` side, shard 1 of 3: the dump finished but its transcripts did not all arrive (a clip that dumped nothing arrives as missing)'*)
     pass "success with missing transcripts is incomplete" ;;
   *) fail "missing transcripts not flagged: $(cat "$tmp/out.md")" ;;
 esac
@@ -212,7 +212,7 @@ rm -rf "$pr_out/$short"
 { echo success; printf '%s\n' $shard3_clips | grep -vx "$short"; } > "$status/pr-3.status"
 report
 case "$(cat "$tmp/out.md")" in
-  *'`pr` side, shard 3 of 3: the dump finished but its transcripts did not all arrive'*)
+  *'`pr` side, shard 3 of 3: the dump finished but its transcripts did not all arrive (a clip that dumped nothing arrives as missing)'*)
     pass "success missing an assigned clip is incomplete" ;;
   *) fail "assigned clip missing not flagged: $(cat "$tmp/out.md")" ;;
 esac
@@ -246,7 +246,7 @@ rm -rf "${pr_out:?}/dot" "${pr_out:?}/tiny_b"
 mkdir "$pr_out/dot"
 report
 case "$(cat "$tmp/out.md")" in
-  *'`pr` side, shard 3 of 3: the dump finished but its transcripts did not all arrive'*)
+  *'`pr` side, shard 3 of 3: the dump finished but its transcripts did not all arrive (a clip that dumped nothing arrives as missing)'*)
     pass "a missing directory outranks an earlier-sorting empty one" ;;
   *) fail "empty masked a missing directory: $(cat "$tmp/out.md")" ;;
 esac

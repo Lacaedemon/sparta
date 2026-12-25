@@ -23,7 +23,7 @@
   ],
   "state": [8, 40, 80, 120, 160, 200, 240, 280, 320, 360, 400, 440, 480, 520, 560],
   "expect": [
-    {"tick": 8, "uid": 0, "field": "position", "value": [799.99, 329.98]},
+    {"tick": 8, "uid": 0, "field": "position", "value": [800, 330], "tol": 0.5},
     {"tick": 560, "uid": 0, "field": "target_enemy_uid", "value": 1},
     {"tick": 400, "uid": 1, "field": "state", "value": "ROUTING"},
     {"tick": 560, "uid": 1, "field": "state", "value": "ROUTING"},

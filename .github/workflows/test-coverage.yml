@@ -37,7 +37,7 @@ permissions:
 env:
   # How many parallel shards the suite runs in; the shard matrix is built from it.
   # The plan job fails when a shard's planned load is over the coverage budget.
-  COVERAGE_SHARD_COUNT: 5
+  COVERAGE_SHARD_COUNT: 6
   # Seconds each shard's coverage run may take (check.sh kills it past this).
   COVERAGE_SHARD_BUDGET: 5400
 

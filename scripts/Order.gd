@@ -256,6 +256,10 @@ var reform_until_settled: bool = false
 ## same-shape fold, Unit.REFORM_SETTLE_EPS_RESHAPE for a full frontage reshape. Unused while
 ## reform_until_settled is false.
 var reform_settle_eps: float = 0.0
+## True while the unit has broken off this hold to fight a foe who came up to it (MetWhileForming).
+var reform_met_foe: bool = false
+## True once this order has taken the unit out of a fight: its men stop for no foe who follows them.
+var breaking_off: bool = false
 
 
 ## The Phase name this order reads as from the outside (the transcript's `order_phase`
@@ -385,6 +389,9 @@ var wheel_translate_dir: Vector2 = Vector2.ZERO
 ## instant facing first crosses near the goal from the wrong side. Zero (unused) for a
 ## standing wheel.
 var wheel_turn_remaining: float = 0.0
+## A wheel, standing or moving: how much of its way others have taken from its men, on the whole, by
+## stopping them (ClearToWheel.lost).
+var wheel_lost: Vector2 = Vector2.ZERO
 ## MOVE only: the reform-before-move drill choice the issuing command carried (the recorded
 ## "reform" field). For a rear move: true = re-form the ranks square to the new heading
 ## between the about-face and the march; false = step off at once and re-form on arrival.
@@ -407,10 +414,13 @@ var countermarch_variant: int = -1
 ## Battle.ReinforceAxis value -- FILES doubles the host's frontage). 0 (NONE) for every other
 ## order type. Set once at issue time; never mutated afterward.
 var reinforce_axis: int = 0
+## MOVE only: the uid of the unit at the end of the line that this march is to stand next in line to
+## (Subcommander's flank cover); -1 for every other order. Set once at issue time; never mutated afterward.
+var cover_uid: int = -1
 ## A live pass-through link to a friendly unit, settable by ANY order type -- not just
 ## RELIEF. While armed, Unit._separation_exempt lets the two units interpenetrate instead
 ## of shoving each other apart, and resolve_friendly_target (below) clears the link once
-## the pair is apart or the partner has left the line. The whole link dies with the order
+## the unit's men are through or the partner has left the line. The whole link dies with the order
 ## on an interrupt, since the pass-through's execution state lives here, not on either
 ## unit. null when idle or resolved. RELIEF is the first consumer (UnitRelief.begin arms
 ## it, UnitRelief.update resolves it via the shared helper below); a future multi-unit
@@ -464,39 +474,14 @@ func with_guard(guard_kind: int, param: float = 0.0, uid: int = -1) -> Order:
 	return self
 
 
-## Resolve `u`'s live friendly_target link on its current order, if any: clears it once
-## the named partner has left the line (gone, dead, or routing) or the two units have
-## moved clear of each other. No-op when there's no live link, so any maneuver's own
-## per-tick update can call this unconditionally.
-##
-## The "clear of each other" distance adds each unit's own soldier_block_extent() (the
-## same reach the render/shadow already size off, a function of soldier count, frontage
-## and formation density -- not a flat per-type radius) on top of the regiments'
-## separation_radius floor. The pass-through exemption this resolves is all-or-nothing
-## across every soldier-body pair between the two regiments (see SoldierSteering), so
-## clearing it on the regiments' bare CENTER distance alone can fire while a wide
-## LOOSE-order block's edge is still well inside the other block -- every overlapping
-## body pair then gets shoved apart on the same tick, a chaotic swirl. Extracted from
-## UnitRelief so any future order type that arms friendly_target reuses this exact
-## distance math instead of re-deriving it (and risking that same bug).
+## Resolve `u`'s live friendly_target link on its current order, if any: clears it once the
+## march through the named partner is over (PassThrough.over), read off the men. No-op when
+## there's no live link, so any maneuver's own per-tick update can call this unconditionally.
 static func resolve_friendly_target(u: Unit) -> void:
 	var order: Order = u.current_order
 	if order == null or order.friendly_target == null:
 		return
-	var partner: Unit = order.friendly_target
-	var gone: bool = not is_instance_valid(partner) \
-		or partner.state == Unit.State.DEAD \
-		or partner.state == Unit.State.ROUTING
-	# Compute the contact threshold once -- soldier_block_extent() is a real call and this runs
-	# per unit per tick -- but keep it inside the validity guard. partner is expected to become a
-	# freed instance mid-relief, which is exactly what the `gone` check above detects, so reading
-	# its fields unconditionally would fault one line before that guard can fire.
-	var apart: bool = false
-	if is_instance_valid(partner):
-		var contact: float = u.separation_radius + partner.separation_radius \
-			+ u.soldier_block_extent() + partner.soldier_block_extent()
-		apart = u.position.distance_squared_to(partner.position) > contact * contact
-	if gone or apart:
+	if PassThrough.over(u, order.friendly_target):
 		order.friendly_target = null
 
 
@@ -514,6 +499,8 @@ func to_dict() -> Dictionary:
 		"reform_timer": reform_timer,
 		"reform_until_settled": reform_until_settled,
 		"reform_settle_eps": reform_settle_eps,
+		"reform_met_foe": reform_met_foe,
+		"breaking_off": breaking_off,
 		"target_pos": target_pos,
 		"target_uid": target_uid,
 		"friendly_target_uid": friendly_target.uid if (friendly_target != null and is_instance_valid(friendly_target)) else friendly_target_uid,
@@ -537,11 +524,12 @@ func to_dict() -> Dictionary:
 		"pivot": pivot,
 		"is_moving_wheel": is_moving_wheel,
 		"wheel_translate_dir": wheel_translate_dir,
-		"wheel_turn_remaining": wheel_turn_remaining,
+		"wheel_turn_remaining": wheel_turn_remaining, "wheel_lost": wheel_lost,
 		"reform": reform,
 		"pivot_return_angle": pivot_return_angle,
 		"countermarch_variant": countermarch_variant,
 		"reinforce_axis": reinforce_axis,
+		"cover_uid": cover_uid,
 		"guard": guard,
 		"guard_param": guard_param,
 		"guard_uid": guard_uid,
@@ -565,6 +553,8 @@ static func from_dict(d: Dictionary) -> Order:
 	o.reform_timer = float(d.get("reform_timer", 0.0))
 	o.reform_until_settled = bool(d.get("reform_until_settled", false))
 	o.reform_settle_eps = float(d.get("reform_settle_eps", 0.0))
+	o.reform_met_foe = bool(d.get("reform_met_foe", false))
+	o.breaking_off = bool(d.get("breaking_off", false))
 	o.target_pos = d.get("target_pos", Vector2.ZERO)
 	o.target_uid = int(d.get("target_uid", -1))
 	o.friendly_target_uid = int(d.get("friendly_target_uid", -1))
@@ -595,10 +585,12 @@ static func from_dict(d: Dictionary) -> Order:
 	o.is_moving_wheel = bool(d.get("is_moving_wheel", false))
 	o.wheel_translate_dir = d.get("wheel_translate_dir", Vector2.ZERO)
 	o.wheel_turn_remaining = float(d.get("wheel_turn_remaining", 0.0))
+	o.wheel_lost = d.get("wheel_lost", Vector2.ZERO)
 	o.reform = bool(d.get("reform", false))
 	o.pivot_return_angle = float(d.get("pivot_return_angle", 0.0))
 	o.countermarch_variant = int(d.get("countermarch_variant", -1))
 	o.reinforce_axis = int(d.get("reinforce_axis", 0))
+	o.cover_uid = int(d.get("cover_uid", -1))
 	o.guard = int(d.get("guard", Guard.NONE))
 	o.guard_param = float(d.get("guard_param", 0.0))
 	o.guard_uid = int(d.get("guard_uid", -1))

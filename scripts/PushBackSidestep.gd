@@ -27,7 +27,8 @@ static func _way(c: Crowd, i: int, want: PackedVector2Array) -> Vector2:
 ## hoplite lines drifting right, Thucydides 5.71, are battle, not drill, and do not source it). He
 ## takes the whole sidestep or none: a side where it would bring him nearer than touching to any
 ## other man, or into rock, is given up, for the other side only when he stands square, and with
-## no side open he holds. `y`'s step is read in `want`, `o`'s in `steps` (the step `y` saw him
+## no side open he holds. But where `o` and another standing man of `o`'s unit close his way between
+## them, he goes along their row instead (PushBackAlongRow). `y`'s step is read in `want`, `o`'s in `steps` (the step `y` saw him
 ## taking; or, read by `o` of `y`, the other way round), and both men as they stood when the tick
 ## began. Returns the sidestep, from where he began the tick; zero when he holds.
 static func _sidestep(c: Crowd, grid: Grid, look: float, y: int, o: int,
@@ -56,6 +57,9 @@ static func _sidestep(c: Crowd, grid: Grid, look: float, y: int, o: int,
 	var far: float = c.pace[y] * delta if is_finite(c.pace[y]) else length
 	if far <= 0.0:
 		return Vector2.ZERO
+	var next: int = PushBackAlongRow.closes_with(c, grid, look, y, o, way)
+	if next >= 0:
+		return PushBackAlongRow.step(c, grid, look, y, o, next, way, far)
 	for attempt in range(2 if square else 1):
 		var s: Vector2 = side if attempt == 0 else -side
 		if _side_open(c, grid, look, y, o, s * far):

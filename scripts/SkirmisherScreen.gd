@@ -58,12 +58,13 @@ static func directives(group: Array, all_units: Array, axis: Vector2, out: Dicti
 	var perp := Vector2(-axis.y, axis.x)
 	var depth: float = ScreenIntervals.median_depth(heavy, axis)
 	var gaps: Array[float] = ScreenIntervals.interval_laterals(heavy, perp)
+	var closed: bool = _lines_closing(group[0], all_units, axis, gaps, depth, depth + lead)
 	for node in light:
 		var u := node as Unit
 		var lateral: float = u.position.dot(perp)
 		var unit_station: float = maxf(station, u.skirmish_kite_distance)
 		var unit_trigger: float = maxf(trigger, u.skirmish_kite_distance)
-		if _enemy_within(u, all_units, unit_trigger):
+		if closed or _falling_back(u, axis, depth) or _enemy_within(u, all_units, unit_trigger):
 			# Reconstructed from the (axis, perp) basis like Subcommander's hold-line point:
 			# the line's depth minus the rally offset, at the nearest gap between blocks
 			# instead of the unit's own lateral -- which is what puts the path through one.
@@ -106,3 +107,26 @@ static func _enemy_within(u: Unit, all_units: Array, radius: float) -> bool:
 		if u.position.distance_squared_to(e.position) <= r_sq or u._men_meet(e):
 			return true
 	return false
+
+
+## Whether a living enemy of `ours` that is not routing has come up to the line, between its open ends
+## (`gaps`, the laterals of its intervals, the ends included), from `near` along `axis` to
+## `far`, where the screen would stand, by its front rank: that ground is no longer a screen's to contest,
+## so one that has come back behind the line is not sent out again.
+static func _lines_closing(ours: Unit, all_units: Array, axis: Vector2, gaps: Array[float], near: float,
+		far: float) -> bool:
+	return all_units.any(func(e: Unit) -> bool:
+			if e == null or e.team == ours.team or e.state in [Unit.State.DEAD, Unit.State.ROUTING]:
+				return false
+			var ahead: float = e.position.dot(axis)
+			var front: float = ahead - NarrowWay.extents(e, e.formation_files(e.soldiers)).y
+			var lateral: float = e.position.dot(Vector2(-axis.y, axis.x))
+			return ahead >= near and front <= far and lateral >= gaps.min() and lateral <= gaps.max())
+
+
+## Whether `u` is on its way back already: its order leads to ground behind the line, which stands
+## `depth` along `axis`. The word to fall back stands until it is there, though its foes drop out of
+## reach on the way.
+static func _falling_back(u: Unit, axis: Vector2, depth: float) -> bool:
+	return u.has_move_target and u.has_requested_move_target \
+			and u.requested_move_target.dot(axis) < depth

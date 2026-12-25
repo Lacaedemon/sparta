@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/covers-the-pace-ordered-2152.json",
+  "caption": "Archers and cavalry walk over open ground. Each block now covers exactly the pace it is ordered: 1.5 m/s for the archers and 1.7 m/s for the horses. Before this change every marching block went 9% faster than its order, because the step its own men had just taken was read as a push from outside.",
+  "fixed_fps": 30,
+  "max_frames": 240,
+  "fps": 15,
+  "width": 720
+}

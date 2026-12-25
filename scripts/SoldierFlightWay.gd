@@ -20,7 +20,7 @@ extends RefCounted
 static func choose(unit: Unit, i: int, threat: Vector2,
 		grown: Array[Rect2] = []) -> Vector2:
 	var pos: Vector2 = unit._sim_soldier_pos[i]
-	var refuge: Vector2 = SoldierFlight.refuge_direction(unit, pos)
+	var refuge: Vector2 = SoldierFlight.refuge_direction(unit, pos, i)
 	if threat.length_squared() <= 0.000001:
 		return refuge
 	var away: Vector2 = -threat.normalized()

@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/files-fall-back-2137.json",
+  "caption": "72 infantry, 12 files wide, are sent to a mark beyond two friendly lines that stand with a gap narrower than their front between them. The three outer files on each flank fall back behind the middle six, the unit marches through the gap, and at its mark they step out and come up into line again. No man touches another, and the standing lines do not move.",
+  "fixed_fps": 30,
+  "max_frames": 870,
+  "fps": 12,
+  "width": 720
+}

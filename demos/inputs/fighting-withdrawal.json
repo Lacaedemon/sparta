@@ -1,5 +1,5 @@
 {
-  "_comment": "Fighting withdrawal under a plain MOVE order: two even Infantry regiments spawn 200wu apart (staging borrowed from disengage-step-back.json -- the enemy AI closes and locks both in melee under its own order, contact lands ~tick 183). At tick 300, with the block fully engaged, the player right-clicks EMPTY GROUND well behind the line: a plain MOVE into the rear sector. Before this fix the engaged unit obeyed by centre-pivot-turning inside the press -- its slot grid swung across the whole block depth while phantom ramp-up speed throttled the pivot, so the melee-scattered bodies stacked (nnd_min ~0.1-0.7wu against a 2.25 threshold) chasing slots they could never settle onto. Now the disciplined block peels straight BACK holding the facing it fought in -- taking rear strikes for it, the documented cost of disengaging against an unbroken pursuer -- while every soldier tracks the slot grid it would have if still standing. The clip ends mid-withdrawal, before morale breaks; the drilled about-face that completes the move once contact clears is covered by the unit suite. State dumps verify: post-click facing holds the heading the block fought in (0.008 rad off due south, which a dump rounds to (-0.01, 1.0): an engaged block faces the enemy's centre, and by tick 300 the jostling of the two front ranks has carried the two centres 0.4 wu apart sideways; measured 2026-12-19 at a4bc2d1a) while the regiment backs north, and nearest-neighbour spacing never collapses. The same rear-rank correction also nudges the pursuer's re-catch a bit later (~tick 433 vs ~tick 413 before this fix), still safely inside the 305-470 window this expect covers.",
+  "_comment": "Fighting withdrawal under a plain MOVE order: two even Infantry regiments spawn 200wu apart (staging borrowed from disengage-step-back.json -- the enemy AI closes and locks both in melee under its own order, contact lands ~tick 183). At tick 300, with the block fully engaged, the player right-clicks EMPTY GROUND well behind the line: a plain MOVE into the rear sector. Before this fix the engaged unit obeyed by centre-pivot-turning inside the press -- its slot grid swung across the whole block depth while phantom ramp-up speed throttled the pivot, so the melee-scattered bodies stacked (nnd_min ~0.1-0.7wu against a 2.25 threshold) chasing slots they could never settle onto. Now the disciplined block peels straight BACK holding the facing it fought in -- taking rear strikes for it, the documented cost of disengaging against an unbroken pursuer -- while every soldier tracks the slot grid it would have if still standing. Once contact clears, at about tick 440, they face about, and as the enemy is close behind they march straight off without stopping to dress their ranks (tick 500 on), reaching the mark at about the end of the clip. State dumps verify: post-click facing holds the heading the block fought in (0.008 rad off due south, which a dump rounds to (-0.01, 1.0): an engaged block faces the enemy's centre, and by tick 300 the jostling of the two front ranks has carried the two centres 0.4 wu apart sideways; measured 2026-12-19 at a4bc2d1a) while the regiment backs north, and nearest-neighbour spacing never collapses. The same rear-rank correction also nudges the pursuer's re-catch a bit later (~tick 433 vs ~tick 413 before this fix), still safely inside the 305-470 window this expect covers.",
   "seed": "48213",
   "scenario": [
     {
@@ -23,6 +23,18 @@
       "x": 500.0,
       "y": 460.0,
       "zoom": 1.6
+    },
+    {
+      "tick": 480,
+      "x": 500.0,
+      "y": 380.0,
+      "zoom": 1.6
+    },
+    {
+      "tick": 800,
+      "x": 500.0,
+      "y": 200.0,
+      "zoom": 1.6
     }
   ],
   "steps": [
@@ -37,7 +49,7 @@
       "tick": 300,
       "rmb_click": [
         500,
-        240
+        60
       ]
     }
   ],
@@ -49,7 +61,8 @@
     380,
     420,
     470,
-    560
+    560,
+    800
   ],
   "expect": [
     {
@@ -68,6 +81,15 @@
       "tick": [
         305,
         470
+      ],
+      "uid": 0,
+      "field": "state",
+      "value": "MOVING"
+    },
+    {
+      "tick": [
+        560,
+        800
       ],
       "uid": 0,
       "field": "state",
