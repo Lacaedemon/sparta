@@ -436,6 +436,7 @@ func test_a_heavier_foe_meeting_a_lighter_head_on_drives_him_back() -> void:
 ## no blow would pass between them though one is coming on at the other.
 func test_a_foe_overtaking_another_by_a_hair_still_collides_with_him() -> void:
 	const CLOSE := 5e-5
+	assert_lt(CLOSE, SoldierPushBack.ROUNDOFF * RUN, "precondition: within a roundoff of RUN")
 	var c := SoldierPushBack.Crowd.new()
 	c.add_group(TOUCH, [])
 	c.add_group(TOUCH, [])

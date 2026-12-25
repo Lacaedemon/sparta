@@ -450,7 +450,8 @@ func test_runs_is_his_own_step_with_his_own_way() -> void:
 ## runner has had his blow from this foe this tick: the foe's new speed is what the runner meets
 ## next tick, when the hard blow lands and hurts him. A foe not closing on him at all meets him
 ## not at all in the first pass, so the horseman's drive is the first blow he takes from him, and
-## lands the same tick.
+## lands the same tick. Whether a meeting at a crawl should spend the runner's blow for the tick is
+## an open question on the tracker, filed as the crawl meeting that holds off a hard blow a tick.
 func test_a_runner_met_at_a_crawl_takes_a_drive_behind_his_foe_the_next_tick() -> void:
 	const CLOSE := 8e-6
 	assert_lt(CLOSE, SoldierPushBack.ROUNDOFF * FLEE, "precondition: within a roundoff of FLEE")
