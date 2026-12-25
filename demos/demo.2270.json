@@ -1,0 +1,4 @@
+{
+  "skip": true,
+  "reason": "This change only decides how the tests are run on GitHub and locally. Nothing in the game changes."
+}

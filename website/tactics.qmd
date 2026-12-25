@@ -209,8 +209,22 @@ It stays close enough behind that the spearmen never get clear of it in this cli
   his weapon's or theirs, whichever is longer,
   however close the two units' centres stand.
   An enemy that is itself fleeing holds no one.
-  It re-forms where its men stand when it rallies:
-  its formation is laid out at their centre, square to the way they were running,
+  Its men rally only on **a leader of their own**:
+  their commander, their standard, or the first man of a file,
+  whichever has the most of them within 15 m, where they can see him.
+  A leader who has run off the field rallies nobody,
+  and one cut down in the flight is not replaced,
+  so a unit whose whole front rank has been ridden down does not rally.
+  A unit far from the camera is not simulated man by man and rallies without this.
+  Caesar tells of a cohort giving way
+  with all its centurions and its standard-bearer killed and its standard lost
+  (*Gallic War* 2.25),
+  and of men out of their ranks who joined whatever standard they met (4.26).
+  How near a man must be, and how many it takes, is the game's own reading.
+  A unit can instead be set to rally on its commander alone,
+  on its standard alone, or anywhere.
+  It re-forms on the man they rally on:
+  its formation is laid out where he stops, square to the way they were running,
   and each man is given the place in it nearest where he stands,
   so the block forms up out of the crowd
   rather than each man hunting through it for his old place.
@@ -301,8 +315,8 @@ returns to your control. (The regression guard for this behavior is
 ```
 
 The same recovery for a **Row-major** regiment.
-It re-forms where its men stand when it rallies:
-its grid is laid out at their centre, square to the way they were running,
+It re-forms on the leader its men rally on:
+its grid is laid out where he stops, square to the way they were running,
 and each man is dealt the place nearest where he stands,
 row by row with the short rear rank dealt on its own.
 Each man pulls up from his run on his own and then walks to his place.
@@ -322,7 +336,26 @@ Each man pulls up from his run on his own and then walks to his place.
 The same recovery once more, for a regiment holding **square**.
 A square keeps its own assignment of men to cells,
 so the rally deals the square's own cells from where the men stand when it rallies,
-and the block forms up where it stands instead of each man hunting through it for his old cell.
+and the block forms up where its leader stands
+instead of each man hunting through it for his old cell.
+:::
+
+::: {#fig-rally-on-the-leader .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/rally_on_the_leader.jpg">
+  <source src="media/rally_on_the_leader.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Two broken units scatter, some men for their camp and some for the friends to the north-east.
+The men of the left one are set to rally anywhere,
+so it re-forms at their middle and drifts as they walk in.
+The men of the right one rally on a leader of their own:
+he stops, the unit stands where he is, and his men come to him.
 :::
 
 ::: {#fig-rout-rally .demo}
