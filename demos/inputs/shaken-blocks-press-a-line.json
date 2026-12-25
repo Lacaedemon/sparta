@@ -1,0 +1,23 @@
+{
+  "_comment": "Foes closing at a crawl, for the exact closing test of PushBackCollide._collide and the met-pair pass-by of PushBackSpeeds._contact_speeds. Freshly authored: a 120-man Infantry line of team 0 stands at (620, 380), and two shaken 30-man Infantry blocks of team 1 (morale 40) start below it at (520, 540) and (700, 550), so the AI brings each onto the line on a slant. They fight pressed body to body from about tick 180 until both blocks break by tick 840. Where men stand pressed, a foe often comes on at another by no more than a millionth of the faster man's speed along the line between them (or of 1 wu/s, at slower speeds), which main's roundoff margin read as no closing. On the head, an instrumented copy of _contact_speeds counted 42, 9, 19, 63 and 58 such meetings by tick 960 on seeds 0 to 4, the first at ticks 182, 197, 259, 182 and 241, and 7, 4, 1, 1 and 0 met pairs passed by as their meeting left them where main would have met them again (Windows, 2026-12-25). Each such meeting changes the pair's speeds by less than a millionth, so no unit field shows it: the expects below pin the fight's course, which holds on seeds 0 to 4 on main and on the head alike.",
+  "seed": "40517",
+  "scenario": [
+    {"team": 0, "type": "Infantry", "x": 620, "y": 380},
+    {"team": 1, "type": "Infantry", "x": 520, "y": 540, "count": 30, "morale": 40},
+    {"team": 1, "type": "Infantry", "x": 700, "y": 550, "count": 30, "morale": 40}
+  ],
+  "camera": [
+    {"tick": 0, "x": 610.0, "y": 470.0, "zoom": 0.6}
+  ],
+  "steps": [],
+  "state": [60, 120, 180, 240, 300, 360, 420, 480, 540, 600, 720, 840, 960],
+  "expect": [
+    {"tick": 240, "uid": 0, "field": "state", "value": "FIGHTING"},
+    {"tick": 240, "uid": 1, "field": "in_enemy_contact", "value": true},
+    {"tick": 240, "uid": 2, "field": "in_enemy_contact", "value": true},
+    {"tick": 360, "uid": 1, "field": "state", "value": "FIGHTING"},
+    {"tick": 360, "uid": 2, "field": "state", "value": "FIGHTING"},
+    {"tick": 840, "uid": 1, "field": "state", "value": "ROUTING"},
+    {"tick": 840, "uid": 2, "field": "state", "value": "ROUTING"}
+  ]
+}

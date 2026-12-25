@@ -1,6 +1,6 @@
 {
-  "input": "demos/inputs/real-mass-cavalry-charge.json",
-  "caption": "Cavalry charging into infantry, where foes meet foes in body contact every tick. Two touching enemies now meet whenever one is closing on the other at all, with no roundoff applied to their speeds; before, a pair closing by less than a millionth of their speed met no blow. A pair a meeting has made one is not met again that tick until another pair's blow changes one of their speeds, so speeds that read a float apart along a slant do not spend the men's legs again. The clip should be identical to main's (compared with main at 4656e2a6, 2026-12-24): the per-tick state hash, the sampled state dumps and the transcript analysis all match main's bit for bit.",
+  "input": "demos/inputs/shaken-blocks-press-a-line.json",
+  "caption": "Two shaken enemy blocks come on at a line on a slant and fight it pressed body to body until both break and run. Two touching foes now meet whenever one comes on at the other at all. Before, a pair closing by no more than a millionth of the faster man's speed along the line between them (or of 1 wu/s, at slower speeds) met no blow. A pair a meeting has made one is not met again that tick until another pair's blow changes one of their speeds, so speeds that read a float apart along a slant do not spend the men's legs again. Each such meeting changes a speed by less than a millionth, far below what a frame can show, so the fight runs its course as on main.",
   "fixed_fps": 30,
   "max_frames": 500,
   "fps": 15,

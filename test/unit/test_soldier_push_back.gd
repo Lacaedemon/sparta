@@ -494,20 +494,23 @@ func _slant_pair_after(passes: int) -> Array:
 ## a foe i ahead of him and a foe k behind. j at 4 wu/s runs onto i standing: both go on at 2. Then
 ## k at 10 runs onto j, later in the pass: both go on at 6, so j now comes on at i again. A second
 ## pass brings i and j together at 4, as a fresh meeting of the two would, and then k, at 6, onto j
-## at 4: both at 5.
+## at 4: both at 5. The pair of i and j is listed both ways round, so k's blow changes the speed of
+## the pair's first man in one listing and of its second in the other.
 func test_a_blow_from_a_third_man_brings_a_met_pair_to_meet_again() -> void:
-	var one: SoldierPushBack.Crowd = _chain_after(1)
-	assert_eq(one.vel[0].x, 2.0, "setup: the one pass leaves i as his meeting with j left him")
-	assert_eq(one.vel[1].x, 6.0, "setup: k's blow then changed j")
-	var two: SoldierPushBack.Crowd = _chain_after(2)
-	var fresh: float = (one.vel[0].x + one.vel[1].x) / 2.0
-	assert_eq(two.vel[0].x, fresh, "i and j meet again, as a fresh meeting")
-	assert_eq(two.vel[1].x, 5.0, "and k then comes onto j once more")
-	assert_eq(two.vel[2].x, 5.0, "to the one speed they share")
+	for pairs in [PackedInt32Array([0, 1, 2, 1]), PackedInt32Array([1, 0, 2, 1])]:
+		var way: String = " (pairs %s)" % [pairs]
+		var one: SoldierPushBack.Crowd = _chain_after(1, pairs)
+		assert_eq(one.vel[0].x, 2.0, "setup: the one pass leaves i as his meeting with j left him" + way)
+		assert_eq(one.vel[1].x, 6.0, "setup: k's blow then changed j" + way)
+		var two: SoldierPushBack.Crowd = _chain_after(2, pairs)
+		var fresh: float = (one.vel[0].x + one.vel[1].x) / 2.0
+		assert_eq(two.vel[0].x, fresh, "i and j meet again, as a fresh meeting" + way)
+		assert_eq(two.vel[1].x, 5.0, "and k then comes onto j once more" + way)
+		assert_eq(two.vel[2].x, 5.0, "to the one speed they share" + way)
 
 
-## The chain of the test above, through _contact_speeds at `passes`.
-func _chain_after(passes: int) -> SoldierPushBack.Crowd:
+## The chain of the test above, through _contact_speeds at `passes`, its touching pairs `pairs`.
+func _chain_after(passes: int, pairs: PackedInt32Array) -> SoldierPushBack.Crowd:
 	SoldierPushBack.iterations = passes
 	var c := SoldierPushBack.Crowd.new()
 	for _g in range(3):
@@ -518,7 +521,7 @@ func _chain_after(passes: int) -> SoldierPushBack.Crowd:
 	c.add(Vector2.ZERO, Vector2.ZERO, Vector2(4, 0), MASS, R, 0.0, 1, 1, false, false)
 	c.add(back, back, Vector2(10, 0), MASS, R, 0.0, 0, 2, false, false)
 	var left := PackedFloat32Array([0.0, 0.0, 0.0])
-	PushBackSpeeds._contact_speeds(c, PackedInt32Array([0, 1, 2, 1]), PackedFloat32Array(), left, DELTA)
+	PushBackSpeeds._contact_speeds(c, pairs, PackedFloat32Array(), left, DELTA)
 	return c
 
 
