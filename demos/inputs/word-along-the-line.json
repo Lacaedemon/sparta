@@ -12,7 +12,8 @@
       "carried_by": "word_along_line",
       "pass_down_s": 1.0,
       "telling_s": 1.0,
-      "shout_m": 8.0
+      "shout_m": 13.0,
+      "general_back_m": 8.0
     }
   },
   "scenario": [
