@@ -359,6 +359,26 @@ func test_a_man_with_no_foe_in_sight_answers_again_from_the_cache() -> void:
 	assert_eq(mp.perceive(man, 0, 2)["perceived"], 1, "the next frame sees him")
 
 
+func test_a_look_for_one_units_runners_passes_over_the_rest() -> void:
+	var man := _observer()
+	var near := _unit(2, 1, PackedVector2Array([Vector2(0.0, 60.0)]))
+	var far := _unit(3, 1, PackedVector2Array([Vector2(0.0, 120.0)]))
+	var formed := _unit(4, 1, PackedVector2Array([Vector2(0.0, 30.0)]))
+	near.state = Unit.State.ROUTING
+	far.state = Unit.State.ROUTING
+	var mp := ManPerception.new()
+	mp.prepare(1, [man, near, far, formed], [], null)
+	# One frame, one man, every kind of look: each has an answer of its own, asked in any order.
+	for _again in range(2):
+		assert_eq(mp.perceive(man, 0, 1, false, 3)["nearest_unit"], formed, "a uid narrows only the look for runners")
+		assert_eq(mp.perceive(man, 0, 1)["nearest_unit"], formed, "any foe")
+		assert_eq(mp.perceive(man, 0, 1, true)["nearest_unit"], near, "any runner")
+		var r: Dictionary = mp.perceive(man, 0, 1, true, 3)
+		assert_eq(r["nearest_unit"], far, "the runner of the unit asked for, past the nearer one")
+		assert_eq(r["perceived"], 1, "and he alone counts")
+		assert_eq(mp.perceive(man, 0, 1, true, 4)["nearest_unit"], null, "a unit in good order has no runner")
+
+
 func test_perceive_for_a_frame_that_was_not_prepared_is_refused() -> void:
 	var man := _observer()
 	var foe := _unit(2, 1, PackedVector2Array([Vector2(0.0, 100.0)]))

@@ -86,6 +86,66 @@ func test_a_pursuer_whose_man_reaches_a_runner_keeps_the_pursuits_range() -> voi
 	assert_true(_meets(foe, ours), "and the runner reads the pair alike")
 
 
+func test_a_runner_past_sight_is_hunted_only_while_a_man_stands_in_reach_of_him() -> void:
+	# A unit sent after routers looks for them within its detection range. One further off counts
+	# only while the men are already at him, wherever the two regiments' centres stand.
+	var ours := _unit(0, AT, AT + APART * 0.5)
+	var foe := _unit(1, AT + APART, AT + APART * 0.5 + Vector2(0, ours.soldier_reach() - 1.0))
+	foe.state = Unit.State.ROUTING
+	foe.remove_from_group("units")
+	foe.add_to_group("routers")
+	assert_gt(APART.length(), ours.detection_range, "setup: the centres stand past detection")
+	ManContact.mark([ours, foe])
+	assert_eq(UnitTargeting.nearest_routing_enemy(ours), foe, "a runner in a man's reach is at hand")
+	foe._sim_soldier_pos[0] += Vector2(0, 2.0 * ours.soldier_reach())
+	ManContact.mark([ours, foe])
+	assert_null(UnitTargeting.nearest_routing_enemy(ours), "one who has got clear is not")
+
+
+func test_a_runner_reached_only_by_a_rider_on_a_chase_does_not_draw_the_troop_after_him() -> void:
+	var ours := _unit(0, AT, AT + APART * 0.5)
+	var foe := _unit(1, AT + APART, AT + APART * 0.5 + Vector2(0, ours.soldier_reach() - 1.0))
+	ours.is_cavalry = true
+	foe.state = Unit.State.ROUTING
+	foe.remove_from_group("units")
+	foe.add_to_group("routers")
+	ManContact.mark([ours, foe])
+	assert_eq(UnitTargeting.nearest_routing_enemy(ours), foe, "setup: a rider in the ranks reaches him")
+	ours._sim_chase_dir = PackedVector2Array([Vector2.DOWN])
+	assert_null(UnitTargeting.nearest_routing_enemy(ours), "a rider chasing leaves the troop where it is")
+	ours._sim_chase_dir = PackedVector2Array([Vector2.ZERO])
+	ours._sim_riding_back = PackedByteArray([1])
+	assert_null(UnitTargeting.nearest_routing_enemy(ours), "and so does one riding back")
+	ours._sim_riding_back = PackedByteArray([0])
+	assert_eq(UnitTargeting.nearest_routing_enemy(ours), foe, "back in his place, he counts again")
+
+
+func test_a_broken_archers_bow_does_not_bring_him_in_reach_of_a_troop() -> void:
+	var ours := _unit(0, AT, AT + APART * 0.5)
+	var bow: float = 4.0 * ours.soldier_reach()
+	var foe := _unit(1, AT + APART, AT + APART * 0.5 + Vector2(0, bow - 1.0))
+	foe.attack_range = bow
+	foe.state = Unit.State.ROUTING
+	foe.remove_from_group("units")
+	foe.add_to_group("routers")
+	ManContact.mark([ours, foe])
+	assert_true(ours._men_meet(foe), "setup: ours stands within the runner's bowshot")
+	assert_null(UnitTargeting.nearest_routing_enemy(ours), "but nobody of ours can strike him")
+
+
+func test_a_runner_whose_men_are_clear_is_let_go_though_the_regiments_range_is_met() -> void:
+	var ours := _unit(0, AT, AT + Vector2(-200, 0))
+	var foe := _unit(1, AT + Vector2(0, 20), AT + Vector2(200, 20))
+	foe.state = Unit.State.ROUTING
+	foe.remove_from_group("units")
+	foe.add_to_group("routers")
+	ours.detection_range = 10.0   # so only contact can bring the runner in
+	assert_eq(UnitTargeting.nearest_routing_enemy(ours), foe,
+		"with no men read this frame, the regiments' range decides")
+	ManContact.mark([ours, foe])
+	assert_null(UnitTargeting.nearest_routing_enemy(ours), "with men to read, no man is in reach")
+
+
 ## Where `ours` stands after one tick fighting `foe`, a foe man body to body with ours's man, or,
 ## with `touching` false, in reach of him but clear of his body.
 func _after_pressing(foe_routs: bool, touching: bool = true) -> Vector2:

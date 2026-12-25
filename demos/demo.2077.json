@@ -1,0 +1,4 @@
+{
+  "skip": true,
+  "reason": "This changes how the demo scan reads recorded clips, not the game: every battle plays exactly as before, so there is nothing to film. The scan now also reads men's routes over a second at a time, so a clip can no longer pass the crossing checks just by being sampled closely."
+}

@@ -614,7 +614,7 @@ static func soldier_arrays(u: Node) -> Dictionary:
 
 
 ## Who each man follows and dresses on (DemoRelations.plan), read off the unit's grid as laid
-## out before any traverse arc or corridor bends it, so it holds for every layout. A square's
+## out before a drill or a corridor bends it, so it holds for every layout. A square's
 ## grid is isotropic at the file pitch. The offsets and the dress offsets dump as (right, behind)
 ## pairs; the leaders and the dressing men as indices into the same arrays, -1 for none.
 static func relations(u: Node) -> Dictionary:
@@ -634,12 +634,48 @@ static func relations(u: Node) -> Dictionary:
 	var following: Array = []
 	if u.explicatio_drill_active() and u._explicatio_following.size() == u.soldiers:
 		following = Array(u._explicatio_following)
-	return {
+	var out: Dictionary = {
 		"leaders": Array(plan["leaders"]),
 		"offsets": offsets,
 		"dress": Array(plan["dress"]),
 		"dress_offsets": dress_offsets,
 		"following": following,
+	}
+	# What the drill itself gives each man while it is under way, absent when none is.
+	var drill: Dictionary = drill_dealt(u)
+	if not drill.is_empty():
+		out["drill"] = drill
+	return out
+
+
+## What the explicatio or duplicatio drill under way in `u` gives each man, index-aligned with the
+## bodies, for DemoDrill to judge him by: `leaders` (SoldierFollow.HOLD for a man who follows nobody and keeps the ground he
+## stands on), `offsets` as (right, behind) pairs off his leader, `fronts` (Unit.follow_front) and
+## `waiting`, 1 for a man still held in his old file (empty in a drill where nobody is). An empty
+## dictionary with no drill under way, or no plan to read.
+## Reading a plan writes the unit's drill fields: a caller takes and puts them back
+## (build_snapshot).
+static func drill_dealt(u: Node) -> Dictionary:
+	var n: int = u.soldiers
+	if not u.explicatio_drill_active() or u._explicatio_following.size() != n \
+			or not u._refresh_explicatio_follow(n):
+		return {}
+	var offsets: Array = []
+	var fronts: Array = []
+	for i in range(n):
+		var front: Vector2 = u.follow_front(i).normalized()
+		var leader: int = u._explicatio_leaders[i]
+		var off := Vector2.ZERO
+		if leader >= 0:
+			off = u._explicatio_places[i] - u._sim_soldier_pos[leader]
+		offsets.append(vec2_pair(
+				Vector2(off.dot(SoldierFollow.right_of(front)), -off.dot(front))))
+		fronts.append(vec2_pair(front))
+	return {
+		"leaders": Array(u._explicatio_leaders),
+		"offsets": offsets,
+		"fronts": fronts,
+		"waiting": Array(u._explicatio_waiting),
 	}
 
 
@@ -647,7 +683,7 @@ static func relations(u: Node) -> Dictionary:
 ## dumped alongside the arrays so analysis reads the sim's own tuning instead of
 ## hardcoding a copy that would silently drift when the game retunes (the same
 ## no-duplicated-ownership rule the units convention states for source files).
-## Its slot grid (slot_grid_footprint) takes no traverse arcs, so it reads no drill plan itself,
+## Its slot grid (slot_grid_footprint) leaves out the places of a drill, so it reads no drill plan itself,
 ## but while a relief partner opens a corridor through the files it reads the extent of the unit
 ## and of its partner, which reads their drill plans and writes their drill fields. build_snapshot
 ## puts them back; any other caller must take and put them back itself, for the unit and its
@@ -677,11 +713,11 @@ static func motion_ref(u: Node) -> Dictionary:
 	}
 
 
-## The unit's slot grid as laid out before any traverse arc bends a slot, along the grid's own
+## The unit's slot grid as laid out before a drill moves a slot, along the grid's own
 ## file axis: `axis` is the world direction of that axis (the block's angle, which carries the
 ## formation fold, with the lateral mirror applied), and `lateral_min` / `lateral_max` are the
 ## grid's extent along it from the unit's position, in world units. Read off the slots the unit
-## actually lays out (Unit.formation_slots with the arcs off), so it holds for every layout: a
+## actually lays out (Unit.formation_slots with a drill's places off), so it holds for every layout: a
 ## file-major block keeps each file at its own place when it is short of men, a row-major or
 ## squared one centres its ranks, and a frontage anchor shifts a line sideways. Empty with no men.
 ## The footprint DemoDefects' slots_beyond_flanks measures slots against. `front` is the world

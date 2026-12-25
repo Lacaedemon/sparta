@@ -169,6 +169,9 @@ const REFORM_MODE_TOGGLE_LEAVE := -1
 # marker. A cmd missing the "line" key entirely (an older replay, or a non-form-up order) is the
 # same "unchanged" case -- see _apply_order_cmd's read below.
 const LINE_INDEX_UNCHANGED := -1
+# The Unit fields a staged scenario may set to say how a unit's men run once it breaks
+# (SoldierFlight.Follow, SoldierFlight.Refuge).
+const FLIGHT_READINGS: Array[String] = ["rout_follow", "rout_refuge"]
 # How far a single arrow-key nudge shifts the unit (world units). 30 wu is ~1.5 m
 # (WORLD_UNITS_PER_METER = 20) — a few soldier-widths, and under the side-step
 # distance ceiling (UnitManeuver.SIDESTEP_MAX_DISTANCE) so a lateral nudge always
@@ -393,6 +396,12 @@ var camera_smoothing: float = CAMERA_SMOOTHING
 
 # Fixed-step clock driving the whole simulation; also the timeline for replays.
 var _tick: int = 0
+## Whether the men have taken their first step (_on_soldier_tick), which comes before the first tick.
+var _men_have_stepped: bool = false
+## The tick whose men's step (_on_soldier_tick) has been taken: it comes ahead of the tick itself.
+var _stepped_tick: int = -1
+## PLAYBACK: the tick whose orders between two steps have been given (_give_orders_between_steps).
+var _given_tick: int = -1
 var _ended: bool = false
 # Battle-event signal tracking state
 var _last_tide_stronger_team: int = -2
@@ -867,13 +876,14 @@ func _ready() -> void:
 		Replay.spawn_fingerprint = live_fingerprint
 
 	# Drive the parallel individual-soldier layer once per tick. physics_frame
-	# fires AFTER every unit's _physics_process, so the seed reads settled
-	# positions and the global separation runs on this tick's geometry. Connected
+	# fires before any node's _physics_process, so the men step from where the last
+	# tick left every unit, and the units of this tick act on men who have stepped. Connected
 	# only when the layer is enabled; it's non-authoritative (nothing in the sim
 	# reads _sim_soldier_pos). See docs/individual-collision-design.md.
 	if UnitRef.INDIVIDUAL_COLLISION:
 		get_tree().physics_frame.connect(_on_soldier_tick)
 	Settings.changed.connect(_on_settings_changed)
+	_give_orders_between_steps.call_deferred(_tick)
 
 
 func _exit_tree() -> void:
@@ -1425,6 +1435,9 @@ func _spawn_unit(d: Dictionary, team: int, facing: Vector2, pos: Vector2, unit_l
 		u.missile_launch_angle = float(d["missile_launch_angle"])
 	if d.has("under_fire_morale_floor"):
 		u.under_fire_morale_floor = float(d["under_fire_morale_floor"])
+	for reading in FLIGHT_READINGS:   # how its men run when it breaks
+		if d.has(reading):
+			u.set(reading, int(d[reading]))
 	if d.has("frontage_override"):
 		u.frontage_override = int(d["frontage_override"])
 	# Apply a starting state if specified (ROUTING for demo recovery scenarios, etc).
@@ -1468,6 +1481,9 @@ func _spawn_scenario(specs: Array) -> void:
 			d["missile_launch_angle"] = float(spec["missile_launch_angle"])
 		if spec.has("under_fire_morale_floor"):
 			d["under_fire_morale_floor"] = float(spec["under_fire_morale_floor"])
+		for reading in FLIGHT_READINGS:
+			if spec.has(reading):
+				d[reading] = int(spec[reading])
 		if spec.has("starting_state"):
 			d["starting_state"] = int(spec["starting_state"])
 		if spec.has("disciplined"):
@@ -1659,6 +1675,7 @@ func capture_snapshot() -> Dictionary:
 		units.append((u as UnitRef).to_snapshot_dict())
 	var snap: Dictionary = {
 		"tick": _tick,
+		"given_tick": _given_tick,
 		"rng_state": Replay.rng.state,
 		"next_uid": _next_uid,
 		"units": units,
@@ -1719,6 +1736,7 @@ func restore_snapshot(snap: Dictionary) -> void:
 		_resolve_unit_order_friendly_targets(u, by_uid)
 
 	_tick = int(snap["tick"])
+	_given_tick = int(snap.get("given_tick", -1))
 	# The battle tick the units run next (Battle._physics_process brings _tick to it before they
 	# act): a restore between the soldier tick and the units' own ticks would otherwise have them
 	# save their fighting men (SoldierFightingMen.remember) under the tick before the seek.
@@ -1868,6 +1886,7 @@ const SIM_SOLDIER_ARRAY_KEYS: Array[String] = [
 	"sim_soldier_weapon_id", "sim_soldier_shield_id", "sim_soldier_shield_hold_angle",
 	"sim_prone", "sim_soldier_stamina", "sim_soldier_facing", "sim_soldier_file",
 	"sim_soldier_rank", "sim_soldier_square_slot", "sim_soldier_broken", "sim_soldier_role",
+	"sim_soldier_fell_back",
 ]
 
 
@@ -1935,16 +1954,16 @@ func _spawn_rearguard_detachment(parent: Unit, soldier_count: int, delay_sec: fl
 	ud["sim_is_cornered"] = PackedByteArray()
 	ud["sim_pulling_up"] = PackedByteArray()
 	# Its men keep their indices (the slice above), so the front its parent noted this tick is
-	# kept the same way, over the men it holds: struck with while none has fallen since, as the
-	# parent's own is (Unit.engaged_soldier_indices), and read afresh once one has.
+	# kept the same way, over the men it holds: struck with as the parent's own is, or read afresh
+	# where the parent reads its own afresh (Unit.engaged_soldier_indices).
 	for key in ["fighting_men", "fighting_men_prev", "front_at_act"]:
 		var kept := PackedInt32Array()
 		for j in ud[key]:
 			if j < soldier_count:
 				kept.push_back(j)
 		ud[key] = kept
-	var none_fallen: bool = int(ud["front_count"]) == parent_men
-	ud["front_count"] = ud["sim_soldier_pos"].size() if none_fallen else -1
+	var front_stands: bool = int(ud["front_count"]) == parent_men
+	ud["front_count"] = ud["sim_soldier_pos"].size() if front_stands else -1
 	var u := _spawn_from_snapshot(ud)
 	_by_uid[u.uid] = u
 	u.is_rearguard_detachment = true
@@ -1978,6 +1997,12 @@ func _physics_process(delta: float) -> void:
 	if _ended:
 		return
 
+	# The men step before each tick, as the physics step opens. A battle that joins the tree, or is
+	# unpaused, once a step has opened comes too late for that, so its men take their first step here.
+	# Without it the battle would play out differently from the same one begun between two steps.
+	if UnitRef.INDIVIDUAL_COLLISION and not _men_have_stepped:
+		_on_soldier_tick()
+
 	# Cache a derived snapshot of the state we're about to simulate FROM this tick, on the
 	# configured density -- captured here, before this tick's own order-
 	# application/AI/unit processing runs, so it reproduces exactly what a fresh restore
@@ -1997,7 +2022,8 @@ func _physics_process(delta: float) -> void:
 	# (also recorded) otherwise.
 	if Replay.mode == Replay.Mode.PLAYBACK:
 		for cmd in Replay.orders_for_tick(_tick):
-			_apply_order_cmd(cmd)
+			if _given_tick != _tick or not cmd.get("between_steps", false):
+				_apply_order_cmd(cmd)
 		# Re-apply a recorded slow-motion change at the tick it was made, so this tick's
 		# own delta (and every later one, until the next recorded change) matches what the
 		# original recording actually integrated against -- see Replay._time_scale_track's
@@ -2049,7 +2075,9 @@ func _physics_process(delta: float) -> void:
 					int(o.get("explicatio_ground", UnitFormation.ExplicatioGround.LENGTHEN)),
 					int(o.get("duplicatio_march", DuplicatioMarch.Reading.WALK)),
 					int(o.get("explicatio_opening", ExplicatioOpening.Reading.TOGETHER)),
-					int(o.get("close_order", CloseOrderDrill.Reading.OPEN_FIRST)))
+					int(o.get("close_order", CloseOrderDrill.Reading.OPEN_FIRST)),
+					int(o.get("gait", -1)), bool(o.get("knockback_indefinite", false)),
+					bool(o.get("between_steps", false)))
 			# Apply each order EXACTLY ONCE. Live input is applied the instant it's
 			# enqueued (zero-latency feedback / paused preview) and tagged; the drain
 			# only records it here, it must not apply it a second time. A second apply
@@ -2114,6 +2142,20 @@ func _physics_process(delta: float) -> void:
 	_check_victory()
 	_evaluate_battle_event_signals()
 	_tick += 1
+	_give_orders_between_steps.call_deferred(_tick)
+
+
+## PLAYBACK: give the orders of `tick` that the player gave before the men took that tick's step.
+## Deferred from the tick before, so they reach the units where the player's own did: every unit
+## has acted, and the men have yet to step. Given at the tick itself, they would find every man
+## one step further on.
+func _give_orders_between_steps(tick: int) -> void:
+	if Replay.mode != Replay.Mode.PLAYBACK or _ended or tick != _tick or not is_inside_tree() \
+			or _stepped_tick == _tick or _given_tick == _tick:
+		return
+	_given_tick = _tick
+	for cmd in Replay.orders_between_steps(_tick):
+		_apply_order_cmd(cmd)
 
 
 ## Fog of war. With Settings.fog_of_war on, the fog team's units each perceive a
@@ -2478,6 +2520,8 @@ func _sync_rout_margin() -> void:
 func _on_soldier_tick() -> void:
 	if _ended or get_tree().paused:
 		return
+	_men_have_stepped = true
+	_stepped_tick = _tick
 	# Both groups: a ROUTING unit leaves "units" for "routers" but its soldier bodies must
 	# keep stepping/coupling while it flees, or they freeze at wherever they were the
 	# instant it broke -- the render then silently diverges further from the regiment's
@@ -2544,8 +2588,11 @@ func _on_soldier_tick() -> void:
 	# Body contact across every unit's men, once all have stepped: each man stops short of his
 	# comrades, no two bodies overlap, a pressed man pushes back, and each man's compression is
 	# noted (SoldierPushBack). Before the couple, so each regiment follows where its men stand.
+	var wheelers: Dictionary[Unit, PackedVector2Array] = ClearToWheel.bound(units)
 	PushBackUnits.resolve(units, delta)
+	ClearToWheel.lost(wheelers)
 	UnitRef.couple_all_sim_soldiers(units, delta)
+	FriendsGround.take(units)   # the ground each block holds, for the guides of the others
 	# Advance in-flight volleys and land any that arrived this tick (resolved in launch order,
 	# one seeded shield roll per arrow -- see ProjectileField). After the bodies settle so a
 	# landing reads current positions.
@@ -2559,10 +2606,12 @@ func _on_soldier_tick() -> void:
 ## once, on the same deterministic _apply_order_cmd path as a replayed order. The
 ## tag lives only on the in-memory _pending_orders dict; Replay.record_order copies
 ## explicit fields, so it never reaches the recorded stream (and a PLAYBACK order,
-## untagged, still applies once via orders_for_tick).
+## untagged, still applies once). Whether the men had yet to take the coming tick's step is
+## recorded, so a replay gives the order at the same point (_give_orders_between_steps).
 func _apply_order_live(cmd: Dictionary) -> void:
 	_apply_order_cmd(cmd)
 	cmd["applied_live"] = true
+	cmd["between_steps"] = _stepped_tick != _tick
 
 
 ## Called by SelectionManager when the player issues a right-click order. The order
@@ -3114,12 +3163,10 @@ func enqueue_cancel_order(uids: Array, order_index: int) -> void:
 ## tick. See Unit.player_group_id's own doc comment.
 ##
 ## An order reads no man's reach marks as it is applied (ManContact.applying_order): a live order
-## is applied between two physics frames, on the last tick's marks, and its recorded copy at the
-## top of the next tick, before this tick's are filled, so the two would read different marks. It
-## measures between the regiments instead, as orders did before contact was read off the men. A
-## unit takes the men up again from the marks once it acts.
-## TODO(#2101): the soldier tick between the two runs (SceneTree.physics_frame, ahead of every
-## node's _physics_process) also moves the regiments a coupling step, which this hold leaves open.
+## is applied between two physics frames, on the last tick's marks, and one that waits for the tick
+## (a waypoint, an older replay's orders) at its top, before this tick's are filled, so the two
+## would read different marks. It measures between the regiments instead, as orders did before
+## contact was read off the men. A unit takes the men up again from the marks once it acts.
 func _apply_order_cmd(cmd: Dictionary, from_player: bool = true) -> void:
 	var was_applying: bool = ManContact.applying_order
 	ManContact.applying_order = true
@@ -3231,6 +3278,7 @@ func _apply_order_cmd_unmarked(cmd: Dictionary, from_player: bool) -> void:
 				continue
 			if stance >= 0:
 				u.order_mode = stance
+				StanceTaken.by(u, stance)
 				# KNOCKBACK_FOCUS's own per-order parameter: how far to push a struck body
 				# (see Unit.knockback_push_indefinite). Only meaningful for this stance --
 				# refreshed every time the stance is (re)issued so the player can pick
@@ -3427,8 +3475,15 @@ func _apply_order_cmd_unmarked(cmd: Dictionary, from_player: bool) -> void:
 	# into a fresh grid. Computed from live positions, so live play and playback
 	# (which reach the same positions at this tick) stay in lockstep.
 	var centroid := Vector2.ZERO
+	var marks := {}   # by uid, the mark of each unit that marches now
 	if is_move:
 		centroid = _centroid_of_uids(cmd["units"])
+	if is_move and not append:
+		var marching: Array[Unit] = _marching_of_uids(cmd["units"])
+		for u in marching:
+			u.forget_ordered_front()   # the marks are read off how each will stand on this order
+		dest = GroupMark.given(marching, centroid, dest, _on_unit_order_outcome)
+		marks = GroupMarksApart.marks(marching, centroid, dest)
 	# In distributed attack mode, pre-sort all live enemies by proximity to the clicked
 	# target so each ordered unit gets its own assignment. Ties broken by uid for replay
 	# determinism. Falls back to focused (all share target_unit) when the list is empty.
@@ -3569,13 +3624,10 @@ func _apply_order_cmd_unmarked(cmd: Dictionary, from_player: bool) -> void:
 			# A fresh order restarts the cycle-charge loop in its charging phase, so a
 			# newly-ordered unit drives in rather than resuming a stale pull-back.
 			u._forget_cycle_charge()   # and notes its way back off its own next run
-			# Any fresh order drops a deploy facing a prior form-up parked; the form-up
-			# move branch below re-sets it. So attack / support / relief / plain move all
-			# clear it, and a unit can't pivot to a stale heading on arrival.
-			u.deploy_facing = Vector2.ZERO
-			# Drop any side-step hold from a prior order; the plain-move branch below
-			# re-sets it when this order is itself a small lateral shift.
-			u.ordered_facing = Vector2.ZERO
+			# Any fresh order drops a deploy facing a prior form-up parked and any side-step
+			# hold; the move branch below re-sets them. So attack / support / relief / plain
+			# move all clear them, and a unit can't pivot to a stale heading on arrival.
+			u.forget_ordered_front()
 			# A new order always cancels any in-progress reform from the previous one -- the
 			# hold itself (now a REFORM leaf on the old Order's tree) dies when set_current_order
 			# below replaces current_order outright; only the deferred on-arrival case
@@ -3651,7 +3703,7 @@ func _apply_order_cmd_unmarked(cmd: Dictionary, from_player: bool) -> void:
 				if relief_foe != null:
 					u.set_current_order(Order.new_attack(relief_foe.uid, mode))
 		else:
-			var point: Vector2 = dest + (u.position - centroid)   # formation move
+			var point: Vector2 = marks.get(u.uid, dest + (u.position - centroid))   # formation move
 			u.target_enemy = null
 			if append:
 				# Queue the leg -- the queued MOVE order IS the waypoint (phase 3). An
@@ -3683,39 +3735,16 @@ func _apply_order_cmd_unmarked(cmd: Dictionary, from_player: bool) -> void:
 						u.move_target = point
 						u.has_move_target = true
 			else:
-				# Choose the drill maneuver for a plain move (a form-up commands its own
-				# facing, so it never side-steps). A small lateral shift holds facing and
-				# shuffles sideways instead of centre-pivoting to face travel and back.
+				# The drill a plain move goes by (a form-up commands its own facing, so it marches).
 				var move_vec: Vector2 = point - u.position
-				var side_step: bool = not cmd.has("face") \
-						and UnitManeuver.is_sidestep(u.facing, move_vec)
-				# A short rear-sector move reads as a nudge, not a repositioning march --
-				# it holds facing and shuffles backward, the same as a side-step, rather
-				# than about-facing for a move that barely covers any ground.
-				var back_step: bool = not cmd.has("face") and not side_step \
-						and UnitManeuver.is_backstep(u.facing, move_vec)
-				if side_step or back_step:
+				var drill: UnitManeuver.Drill = UnitManeuver.Drill.MARCH if cmd.has("face") \
+						else UnitManeuver.drill_for(u, move_vec)
+				if drill == UnitManeuver.Drill.SIDE_STEP or drill == UnitManeuver.Drill.BACK_STEP:
 					u.ordered_facing = u.facing
-				# A cavalry unit's move sharply off its current heading -- forward-oblique,
-				# lateral, or rear, any angle, potentially past 180° -- gallops through a
-				# single continuous moving wheel (hinge translating forward the whole swing)
-				# straight into the march, superseding the rear-move/lateral-pivot/wheel-turn
-				# composites below: a mounted unit doesn't need to halt first the way a foot
-				# regiment's drilled maneuvers do. A side-step/back-step nudge is unaffected --
-				# there's no turn to avoid on a move that short.
-				var moving_wheel_turn: bool = not cmd.has("face") and not side_step and not back_step \
-						and u.state != UnitRef.State.FIGHTING \
-						and UnitManeuver.is_moving_wheel_turn(u.is_cavalry, u.facing, move_vec) \
-						and u.moving_wheel_suits(point)
-				# A longer move into the rear sector about-faces (conversio) in place, then
-				# marches to the destination facing it -- rather than pivoting the whole
-				# block 180° about its centre. A form-up, a side-step, a back-step, a moving-
-				# wheel cavalry turn, and a fighting unit (conversio is blocked in melee) all
-				# keep the normal march.
-				var rear_move: bool = not cmd.has("face") and not side_step and not back_step \
-						and not moving_wheel_turn \
-						and u.state != UnitRef.State.FIGHTING \
-						and UnitManeuver.is_rear_move(u.facing, move_vec)
+				var moving_wheel_turn: bool = drill == UnitManeuver.Drill.MOVING_WHEEL
+				var rear_move: bool = drill == UnitManeuver.Drill.REAR_MOVE
+				var lateral_pivot: bool = drill == UnitManeuver.Drill.LATERAL_PIVOT
+				var from_flank: bool = drill == UnitManeuver.Drill.FROM_FLANK
 				# An oblique rear-sector move -- one where the about-face's own 180°
 				# reversal alone would still leave a sizeable misalignment to the
 				# destination -- flank-pivots (wheels) the rest of the way onto the
@@ -3723,20 +3752,6 @@ func _apply_order_cmd_unmarked(cmd: Dictionary, from_player: bool) -> void:
 				# leaving the march's own gradual centre-pivot to close a large gap while
 				# already under way.
 				var wheel_turn: bool = rear_move and UnitManeuver.is_wheel_turn(u.facing, move_vec)
-				# A longer lateral move quarter-turns toward the destination's side in
-				# place, marches sideways to it keeping its pre-turn footprint, then
-				# quarter-turns back to the original facing on arrival -- a file march,
-				# not a repointed unit that ends up permanently facing the new direction.
-				# This is a professional drill maneuver in the same sense _move_to's own
-				# pivot_as_formation gate already treats a centre-pivot: an undisciplined
-				# unit (disciplined == false) skips it and falls straight through to the
-				# plain-march branch below, same as a fighting unit that can't turn in
-				# place -- it just turns to face the destination immediately and walks
-				# there directly.
-				var lateral_pivot: bool = not cmd.has("face") and not side_step \
-						and not back_step and not rear_move and not moving_wheel_turn \
-						and u.state != UnitRef.State.FIGHTING and u.disciplined \
-						and UnitManeuver.is_lateral_pivot(u.facing, move_vec)
 				# Drag-to-form-up: apply frontage/facing immediately so soldiers begin
 				# adjusting during the reform phase rather than after the march starts.
 				# Also hold the DEPLOYED facing for the whole march (ordered_facing, the same
@@ -3771,6 +3786,7 @@ func _apply_order_cmd_unmarked(cmd: Dictionary, from_player: bool) -> void:
 				# leave a partial rank at the front, and a hold before the wheel even starts
 				# would defeat the whole point of a continuous, no-halt maneuver.
 				var order := Order.new_move(point, mode, gait, gait >= UnitRef.GAIT_RUN)
+				order.cover_uid = int(cmd.get("cover", -1))
 				# Only a NORMAL-stance plain move gets the disengage-time policy -- see
 				# ENGAGED_FRACTION_CANCELS_MOVE's own doc comment. Set on the top-level `order`
 				# (current_order), not a REFORM/march child leaf split off it below --
@@ -3781,7 +3797,8 @@ func _apply_order_cmd_unmarked(cmd: Dictionary, from_player: bool) -> void:
 					order.with_guard(Order.Guard.ENGAGED_FRACTION_ABOVE, ENGAGED_FRACTION_CANCELS_MOVE)
 					u._move_order_peak_engaged_fraction = 0.0
 				order.reform = u.reform_before_move and not lateral_pivot and not wheel_turn \
-						and not moving_wheel_turn
+						and not moving_wheel_turn \
+						and not (from_flank and FlankMarch.stays_by_flank(u, move_vec))
 				# A multi-unit drag-line form-up: tag this order as one member of the shared
 				# group (docs/atomic-order-decomposition-design.md) instead of the standalone
 				# order every other move is. The group node itself is built once per id and
@@ -3800,8 +3817,12 @@ func _apply_order_cmd_unmarked(cmd: Dictionary, from_player: bool) -> void:
 				# the old order had in flight (a standing drill turn folds and settles; a
 				# wheel stops mid-swing), so a fresh move always starts from consistent
 				# ground -- live play and playback take this same path.
-				u.set_current_order(order)
 				var turn_armed: bool = false
+				if from_flank:
+					turn_armed = FlankMarch.give(u, order, move_vec)
+					responded = turn_armed
+				else:
+					u.set_current_order(order)
 				if moving_wheel_turn:
 					# A single continuous wheel straight from the current facing to the
 					# destination bearing, immediately followed by the march -- no about-face,
@@ -3947,6 +3968,16 @@ func _centroid_of_uids(uids: Array) -> Vector2:
 		if cu != null:
 			ps.append(cu.position)
 	return formation_centroid(ps)
+
+
+## The units of `uids` that can march on an order: a routed one keeps no place in the line.
+func _marching_of_uids(uids: Array) -> Array[Unit]:
+	var units: Array[Unit] = []
+	for uid in uids:
+		var u: Unit = _unit_by_uid(int(uid))
+		if u != null and u.state != UnitRef.State.ROUTING and u.state != UnitRef.State.DEAD:
+			units.append(u)
+	return units
 
 
 ## Points for a unit's not-yet-applied waypoint appends, in queue order.

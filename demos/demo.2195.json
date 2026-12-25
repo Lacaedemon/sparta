@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/march-behind-the-hill-2195.json",
+  "caption": "A block of infantry is sent to a spot behind a hill and goes all the way round to it. Before, it stopped at the hill's first corner and never got past.",
+  "fixed_fps": 30,
+  "max_frames": 1080,
+  "fps": 15,
+  "width": 720
+}

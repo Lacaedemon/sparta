@@ -11,6 +11,6 @@
 # conflict, not a genuine either/or -- git's built-in union merge driver takes
 # both sides' lines automatically instead of producing conflict markers. Don't
 # apply this more broadly: most other recurring-conflict files in this repo
-# (demos/demo.json, website/tactics.qmd, FarTierRules.gd docstrings) need
+# (website/tactics.qmd, FarTierRules.gd docstrings) need
 # understanding-based consolidation, not a naive line union.
 website/tools/record-demos.sh merge=union

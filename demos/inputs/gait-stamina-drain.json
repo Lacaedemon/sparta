@@ -1,5 +1,5 @@
 {
-  "_comment": "Per-gait stamina flow demo: a lone 120-man Infantry regiment staged alone in drill mode at (800, 150) facing south [0, 1], with the stat sheet's new 'Stamina per man' readout on screen the whole clip. Selected at tick 10 and given a two-click Jog order to (800, 1050) at ticks 14/17, so it jogs a long straight leg south while its pool bleeds at the slow jog drain (KAPPA_JOG per second). At tick 540, still mid-jog, it is re-ordered with a four-click Sprint to a fresh destination (800, 1120), so the pool drains at the fast sprint rate (KAPPA_SPRINT per second) for the rest of the approach with no rest interval in between to mask the difference. The readout falls slowly through the jog leg and steeply through the sprint leg; the same two legs are pinned by the stamina_mean expectations below, taken from a dump-state.sh run. The regiment reads 62.4 once its sprint has slowed to a walk: each man speeds up from the jog to the sprint at what his own legs can add, so the regiment comes up to its pace later, arrives later and sprints longer on the same order (measured 2026-12-19 at a4bc2d1a). A walk would have been neutral and a halt regenerates, so the clip shows only the two paces that cost anything.",
+  "_comment": "Per-gait stamina flow demo: a lone 120-man Infantry regiment staged alone in drill mode at (800, 150) facing south [0, 1], with the stat sheet's new 'Stamina per man' readout on screen the whole clip. Selected at tick 10 and given a two-click Jog order to (800, 1050) at ticks 14/17, so it jogs a long straight leg south while its pool bleeds at the slow jog drain (KAPPA_JOG per second). At tick 540, still mid-jog, it is re-ordered with a four-click Sprint to a fresh destination (800, 1120), so the pool drains at the fast sprint rate (KAPPA_SPRINT per second) for the rest of the approach with no rest interval in between to mask the difference. The readout falls slowly through the jog leg and steeply through the sprint leg; the same two legs are pinned by the stamina_mean expectations below, taken from a dump-state.sh run. The regiment reads 59.6 as its sprint slows to a walk: each man speeds up from the jog to the sprint at what his own legs can add, so the regiment comes up to its pace later, arrives later and sprints longer on the same order (measured 2026-12-24, with a block marching at the pace ordered and no faster). A walk would have been neutral and a halt regenerates, so the clip shows only the two paces that cost anything.",
   "seed": "31466",
   "drill": true,
   "scenario": [
@@ -156,7 +156,7 @@
       "tick": 1050,
       "uid": 0,
       "field": "stamina_mean",
-      "value": 62.4
+      "value": 59.6
     }
   ],
   "spawn_fingerprint": "c3d9aadb709d1e7c0d87ceafc2d2e2e3"

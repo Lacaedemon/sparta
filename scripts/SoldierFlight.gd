@@ -19,13 +19,14 @@ extends RefCounted
 ## Both are a place he knows rather than one he sees: he marched out past his own lines and from
 ## his camp, so he knows where they lie, as he knows the camp edge. That he knows where a friendly
 ## unit stands now, unseen and after it has moved, is the sim's inference; LINES reads the unit's
-## present position.
-enum Refuge { EDGE, LINES }
+## present position. EACH: every man makes up his own mind which (SoldierFlightOwn).
+enum Refuge { EDGE, LINES, EACH }
 ## Crowd readings. HERD: Helbing's mixed direction, toward the mean run of his comrades, read over
 ## the comrades he sees ahead rather than all round him (the sim's inference, SoldierComrades).
 ## COLUMN: he falls in one rank pitch behind the nearest of them (SoldierFollow.place), so the
 ## rout streams in files. ALONE: he takes no line from anyone (Helbing's p = 0).
-enum Follow { HERD, COLUMN, ALONE }
+## EACH: every man makes up his own mind which of the three (SoldierFlightOwn).
+enum Follow { HERD, COLUMN, ALONE, EACH }
 
 ## Whether routers query ManPerception at all; off, they flee toward refuge alone. The cost
 ## instrument (test_router_perception_cost.gd) flips it to measure the queries' cost.
@@ -54,23 +55,24 @@ static func prepare(frame: int, units: Array, terrain: Array, path_field: Object
 ## What man `i` of `unit` perceives (ManPerception.perceive's answer), out to his unit's whole
 ## sight_range: a man running from foes still sees the ones ahead of him, so the fog's routing cut
 ## does not apply. Nothing when perception is off or nothing prepared it this frame. With
-## `routed_only`, only routed foes count (a rider riding a rout down).
-static func perceived(unit: Unit, i: int, frame: int, routed_only: bool = false) -> Dictionary:
+## `routed_only`, only routed foes count (a rider riding a rout down), of the unit `of` alone if set.
+static func perceived(unit: Unit, i: int, frame: int, routed_only := false, of := -1) -> Dictionary:
 	looks += 1
 	if not perceive_threats or frame != _frame:
 		return {"threat": Vector2.ZERO, "nearest_unit": null, "nearest_index": -1,
 				"nearest_distance": INF}
-	return RouterSight.perception().perceive(unit, i, frame, routed_only)
+	return RouterSight.perception().perceive(unit, i, frame, routed_only, of)
 
 
-## The unit direction from `pos` toward the refuge `unit`'s men know. Under LINES that is the
+## The unit direction from `pos` toward the refuge man `man` of `unit` makes for
+## (SoldierFlightOwn.refuge; -1: no one man, a unit too far off to have any). Under LINES that is the
 ## nearest friendly unit standing on his camp's side of him: what he knows is where his camp lies
 ## and where his friends stand (the Refuge doc), and he makes for friends between him and his camp,
 ## not for ones he has run past, so a man who reaches and passes his friends runs on for his camp.
-static func refuge_direction(unit: Unit, pos: Vector2) -> Vector2:
+static func refuge_direction(unit: Unit, pos: Vector2, man: int = -1) -> Vector2:
 	# Team 0 deploys from the top edge and team 1 from the bottom, so a man's camp lies that way.
 	var camp: Vector2 = Vector2.UP if unit.team == 0 else Vector2.DOWN
-	if unit.rout_refuge == Refuge.LINES and unit.is_inside_tree():
+	if SoldierFlightOwn.refuge(unit, man) == Refuge.LINES and unit.is_inside_tree():
 		var best: Unit = null
 		var best_sq: float = INF
 		# TODO(#1996): a friend is read by his regiment's state and place, known unseen and
@@ -95,5 +97,5 @@ static func refuge_direction(unit: Unit, pos: Vector2) -> Vector2:
 static func way_of(unit: Unit, i: int) -> Vector2:
 	if i < unit._sim_flight_dir.size():
 		return unit._sim_flight_dir[i]
-	return refuge_direction(unit, unit._sim_soldier_pos[i])
+	return refuge_direction(unit, unit._sim_soldier_pos[i], i)
 

@@ -141,8 +141,9 @@ all three units and a move order lands only on them.
 :::
 
 **Pace modes (AUTO by default).** Units walk on approach, jog when a ranged enemy is
-within range (under missile fire), and accelerate to full sprint speed once within
-about 10 m of the target --- preserving stamina on the approach walk and spending it
+within range (under missile fire), and accelerate to full sprint speed once their
+leading men are within about 10 m of the nearest foe and the files behind them are in
+order --- preserving stamina on the approach walk and spending it
 only on the terminal charge (or when jogging under fire or pursuing).
 Check **Walk advance** in the unit settings panel to
 lock the selection to walk pace throughout; this is required for formed stances like
@@ -247,6 +248,26 @@ responsiveness matters more to a mounted regiment than settling ranks); every ot
 type starts with it on. The setting is a persistent property of each unit, and any
 mid-battle toggle is itself recorded, so replays reproduce whichever mode was active
 at the moment you issued each order.
+
+A foe who comes up while the men are still forming is fought at once, and the march waits.
+When he is beaten or gone, they finish forming on the ground the fight left them on,
+do not follow him, and set off (@fig-ridden-at-while-forming).
+A unit you order away while it is already fighting breaks off instead, and does not stop to form.
+
+::: {#fig-ridden-at-while-forming .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/ridden_at_while_forming.jpg">
+  <source src="media/ridden_at_while_forming.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Ninety infantry halt to widen their front before a march, and 14 horse ride at them before they
+are done. They fight the horse off, finish forming, and march.
+:::
 
 ::: {#fig-reversal-march .demo}
 
@@ -400,15 +421,8 @@ had been tucked safely at the back. So after the turn the regiment **reforms**:
 the men re-square without marching through the block,
 dressing the line without countermarching.
 Most of the block stands fast on the ground it holds, through the turn and the reform alike.
-In a block that reforms file by file, only the files the short rank never reached step forward one place to close the new front.
-In one that reforms by rows (cavalry always does, and so does foot whose Reform button is set to Row-major, or to Auto when it is not disciplined),
-only the few men with no counterpart across the flip keep their file and swap ends.
-Each of those men is given a path out round his own flank,
-clear of the block's widest rank,
-rather than through the men standing fast.
-A squared block reforms the same way.
-In a block that reforms by rows,
-a loss taken while the men walk does not change which of them are sent round.
+Only the files the short rank never reached step forward one place to close the new front.
+Cavalry, foot that reforms by rows, and a squared block all do it the same way.
 The reform keeps every man on the flank he stood on,
 and the orders after it do not swap the men to the opposite flanks.
 With **Reform before move** on (the default) this happens before the unit steps off;
@@ -484,6 +498,32 @@ Lateral pivot: ordered far to its own side, the regiment quarter-turns toward th
 destination in place, marches straight there without reforming (the wide line
 stays wide, moving sideways relative to its own printed shape), then
 quarter-turns back to its original facing on arrival.
+:::
+
+A **new move order** can reach a regiment while it is still marching this way.
+Each man then turns where he stands,
+to whichever side of the block is nearest the new mark
+(@fig-flank-march-turned-back).
+Toward one of the block's flanks, the regiment goes on by the flank
+and turns to its original facing on arrival;
+toward its front or its rear, it goes off in line and faces the way it marched.
+
+::: {#fig-flank-march-turned-back .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/flank_march_turned_back.jpg">
+  <source src="media/flank_march_turned_back.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+A flank march turned back:
+a troop of cavalry riding to its left is ordered back the way it came.
+Each rider turns about where he stands,
+the troop rides back in the same order,
+and at its mark it turns to its original facing.
 :::
 
 **About-face in place (conversio, <kbd>V</kbd>).** Press <kbd>V</kbd> with a unit
@@ -987,7 +1027,8 @@ through.
 The reliever takes over the melee, and the relieved unit's retreat is a real move
 order, so holding <kbd>Space</kbd> shows it like any other march. The relieved
 regiment backs out **facing the enemy** rather than turning its back on the line it
-just left, so it keeps its ranks square the whole way out. Any fresh order to the
+just left, so it keeps its ranks square the whole way out. You can send the fresh unit
+from as far back as you like, and the swap lasts until its men are through. Any fresh order to the
 reliever cancels the swap where it stands. Relief is how you win a long grind ---
 see [Tactics](tactics.qmd#line-relief).
 
@@ -1306,6 +1347,27 @@ Two men who still block each other may change places, if both choose to and each
 With **Reform before move** off, they may do the same as the block marches.
 So may the men of a square, or of a block that keeps its ranks rather than its files (cavalry among them), whom an about-face on its ground sends round its flank.
 No source says how men sorted this out, so it is the game's own reading.
+
+At locked shields the men stand body to body, and nobody can pass between two others.
+So in drilled foot, a man who finds a comrade on his place, held up or pressed against him, presses in for a moment and then stands a step clear to let that comrade go on.
+If the comrade is still there some seconds later, he presses in again.
+And a man beside an empty place steps up into it, leaving his own to a man who cannot get by him.
+These too are the game's own reading (@fig-locked-shields-files).
+
+::: {#fig-locked-shields-files .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/locked_shields_files.jpg">
+  <source src="media/locked_shields_files.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Fewer files at locked shields: 100 infantry go from 10 files to 7 where they stand, then march.
+Men stand clear for the comrades on their places, and the last gaps close as the men beside them step up.
+:::
 
 **Undoing an explicatio.**
 Press <kbd>N</kbd> on a block whose files an explicatio dealt, and the duplicatio undoes it.

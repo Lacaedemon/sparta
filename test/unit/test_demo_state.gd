@@ -262,7 +262,7 @@ func test_motion_ref_reports_both_grid_pitches_and_their_min() -> void:
 
 ## The footprint DemoState dumps for `u`, checked against the slots it actually lays out in
 ## the world: every slot's offset from the unit along the footprint's axis spans exactly the
-## footprint's extent. With no traverse arcs in play, these are the same slots.
+## footprint's extent. With no drill under way, these are the same slots.
 func _assert_footprint_matches_the_slots(u: Unit, what: String) -> void:
 	var grid: Dictionary = DemoState.motion_ref(u)["slot_grid"]
 	var axis := Vector2(float(grid["axis"][0]), float(grid["axis"][1]))
@@ -408,6 +408,19 @@ func test_requested_move_target_survives_a_snapshot_round_trip() -> void:
 	assert_eq(v.move_target, u.move_target, "the clamped target is restored as it was")
 
 
+func test_where_a_march_ended_survives_a_snapshot_round_trip() -> void:
+	var u: Unit = Unit.new()
+	add_child_autofree(u)
+	u.march_ended_at = Vector2(412, 287)
+	var v: Unit = Unit.new()
+	add_child_autofree(v)
+	v.apply_snapshot_dict(u.to_snapshot_dict())
+	assert_eq(v.march_ended_at, Vector2(412, 287), "where the march ended is restored")
+	u.march_ended_at = Vector2.INF
+	v.apply_snapshot_dict(u.to_snapshot_dict())
+	assert_eq(v.march_ended_at, Vector2.INF, "and so is a march still to end")
+
+
 func test_an_older_snapshot_without_the_request_restores_a_coherent_one() -> void:
 	# A snapshot saved before the request was recorded: a unit mid-march restores with its
 	# target as the request, so the dump never shows a live target beside a null request.
@@ -505,43 +518,6 @@ func test_build_snapshot_captures_fog_terrain_when_present() -> void:
 	assert_eq(snap["fog_terrain"]["total_cells"], 6, "records the total cell count")
 	assert_eq(snap["fog_terrain"]["visible_now_count"], 1, "records the currently-visible count")
 	assert_true(snap["fog_terrain"]["active"], "records the overlay's active flag")
-
-
-
-func test_motion_ref_slot_grid_leaves_out_the_traverse_arcs() -> void:
-	# A hold-ground re-square under its reform hold, with every body at the block's centre so
-	# the walkers' arcs are at full strength: their slots are bent out past the grid, but the
-	# footprint is the grid's own, 3.5 pitches either side of 61 men on 8 files, in a line and
-	# in a square alike.
-	for square in [false, true]:
-		var u := _footprint_unit(61, 8, Unit.ReformMode.ROW_MAJOR)
-		u.position = Vector2.ZERO
-		if square:
-			u.set_formation(Unit.FORMATION_SQUARE)
-		var leaf: Order = Order.new_about_face()
-		u.set_current_order(leaf)
-		leaf.turn_start_facing = u.facing
-		u.facing = u.facing.rotated(PI)
-		u._settle_order_turn()
-		var stand: PackedVector2Array = u.soldier_world_slots(u.soldiers)
-		for i in range(stand.size()):
-			u._sim_soldier_pos[i] = stand[i]
-		assert_true(u.reform_ranks(true), "precondition: the about-face fold re-squares")
-		u.active_leaf().reform_timer = 1.0
-		for i in range(u.soldiers):
-			u._sim_soldier_pos[i] = u.position
-		var grid: Dictionary = DemoState.motion_ref(u)["slot_grid"]
-		var p: float = u.file_pitch_wu()
-		assert_almost_eq(float(grid["lateral_min"]), -3.5 * p, 0.02,
-				"square %s: the grid's near edge" % square)
-		assert_almost_eq(float(grid["lateral_max"]), 3.5 * p, 0.02,
-				"square %s: the grid's far edge" % square)
-		var axis := Vector2(float(grid["axis"][0]), float(grid["axis"][1]))
-		var widest: float = 0.0
-		for s in u.soldier_world_slots(u.soldiers):
-			widest = maxf(widest, absf((s - u.position).dot(axis)))
-		assert_gt(widest, 4.0 * p,
-				"square %s: precondition: the arcs bend slots out past the grid" % square)
 
 
 func _assert_men_stand_in_their_relations(u: Unit, what: String) -> void:

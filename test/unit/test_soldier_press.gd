@@ -184,6 +184,25 @@ func test_a_reap_before_or_after_the_pick_is_saved_leaves_the_same_men() -> void
 			"whichever unit runs first, the same men are saved: no man left is promoted")
 
 
+func test_no_man_strikes_from_a_fallen_man_s_place_on_the_tick_he_fell() -> void:
+	var u := _deep_engaged()
+	SoldierFightingMen.note_fronts([u])
+	var front: PackedInt32Array = u._front_at_act.duplicate()
+	assert_lt(front.size(), 8, "setup: men stand behind the front")
+	var stood: PackedVector2Array = u._sim_soldier_pos.duplicate()
+	var struck_first: Array = Array(front).map(func(i: int) -> Vector2: return stood[i])
+	var fallen: int = front[0]
+	struck_first.erase(stood[fallen])
+	u._sim_soldier_hp[fallen] = 0.0
+	SoldierMelee.reap(u, null)   # a foe earlier in tree order cuts him down before his unit strikes
+	assert_eq(u._sim_soldier_pos.size(), 7, "setup: he is out of the arrays")
+	var strikers: PackedInt32Array = u.engaged_soldier_indices(7)
+	assert_eq(Array(strikers).map(func(i: int) -> Vector2: return u._sim_soldier_pos[i]), struck_first,
+			"the men who strike are the noted front less the fallen man, and no man from behind")
+	SoldierFightingMen.remember(u)
+	assert_eq(u._fighting_men, strikers, "and they are the men saved as fighting")
+
+
 func test_a_unit_that_closed_after_the_fronts_were_noted_saves_its_engaged_front() -> void:
 	var u := _unit(0, AT, 4)
 	u.state = Unit.State.MOVING
@@ -278,13 +297,13 @@ func test_reap_keeps_each_man_pulling_up_his_own_facing() -> void:
 			"the fallen man's facing goes with him; each man pulling up keeps his own")
 
 
-func test_reap_leaves_a_formed_unit_s_facings_to_its_formation() -> void:
+func test_a_man_of_a_formed_unit_keeps_his_own_facing_when_a_comrade_falls() -> void:
 	var u := _unit(0, AT, 3)
 	u._sim_soldier_facing = PackedVector2Array([Vector2.UP, Vector2.RIGHT, Vector2.LEFT])
 	u._sim_soldier_hp[0] = 0.0
 	SoldierMelee.reap(u, null)
-	assert_eq(u._sim_soldier_facing, PackedVector2Array([Vector2.UP, Vector2.RIGHT, Vector2.LEFT]),
-			"a formed unit's facings are laid out from its formation on its next step, not closed up")
+	assert_eq(u._sim_soldier_facing, PackedVector2Array([Vector2.RIGHT, Vector2.LEFT]),
+			"whoever reads a facing before the next step reads the man's own")
 
 
 func test_touch_marks_every_man_whose_body_touches_a_foe_wherever_he_stands() -> void:

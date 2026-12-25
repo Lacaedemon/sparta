@@ -44,6 +44,9 @@ func test_plain_move_sets_target_and_clears_waypoints() -> void:
 	assert_eq(u.move_target, Vector2(0, 50), "a plain move sets the destination")
 	assert_true(u.has_move_target, "and marks the unit as moving")
 	assert_true(u.queued_move_points().is_empty(), "a fresh order discards any queued route")
+	assert_eq(u.current_order.cover_uid, -1, "a plain move covers no end unit")
+	b._apply_order_cmd({"units": [1], "x": 0.0, "y": 50.0, "target": -1, "cover": 7})
+	assert_eq(u.current_order.cover_uid, 7, "a march to cover one keeps which it is")
 
 
 func test_rear_move_arms_the_about_face_and_parks_the_march() -> void:

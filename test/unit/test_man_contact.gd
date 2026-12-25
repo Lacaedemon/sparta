@@ -3,6 +3,11 @@ extends GutTest
 ## read off where the men of both sides stand, not where the regiments' centres are.
 
 const AT := Vector2(500, 500)
+const GALLOP: float = 200.0
+
+
+func after_each() -> void:
+	GroundField.active = null
 
 
 func _unit(team: int, at: Vector2, count: int = 1) -> Unit:
@@ -147,43 +152,48 @@ func test_a_routed_man_who_only_runs_puts_no_one_in_contact() -> void:
 	assert_false(_contact(ours), "so the formed unit is out of contact with the rout")
 	assert_eq(int(foe._sim_in_reach[0]), ManContact.HELD, "while the formed man still holds him")
 	assert_true(_contact(foe), "and the rout is in contact")
-	assert_true(ours._holds_rout, "the formed unit notes that its man holds a routed man")
 
 
-func test_a_formed_man_s_body_resists_a_runner_who_holds_no_one() -> void:
-	# The one-sided contact of test_a_routed_man_who_only_runs_puts_no_one_in_contact, the two
-	# bodies overlapping: both still enter the enemy body pass, so the pair is pushed apart.
+## One man standing at AT, run into by a foe man at a gallop. Returns whether the blow fells him,
+## with the draws taken from `draws`: his is the first.
+func _is_felled(draws: int) -> bool:
 	var ours := _unit(0, AT)
-	var foe := _unit(1, AT + Vector2(4, 0))
-	foe.state = Unit.State.ROUTING
-	foe._sim_flight_dir = PackedVector2Array([Vector2.RIGHT])
-	ManContact.mark([ours, foe])
-	assert_false(_contact(ours), "the formed unit is out of contact")
-	assert_true(_contact(foe), "the rout is in contact")
-	assert_eq(ours.contact_soldier_indices(1, true), PackedInt32Array([0]), "but its man's body still counts")
-	assert_true(ours.contact_soldier_indices(1).is_empty(), "in the body pass only: contact readers see none")
+	var foe := _unit(1, AT + Vector2(8, 0))
 	ours.uid = 1   # each body pair is resolved once, keyed on the soldiers' ids
 	foe.uid = 2
 	ours._sim_body_vel = PackedVector2Array([Vector2.ZERO])
-	foe._sim_body_vel = PackedVector2Array([Vector2.ZERO])
-	SoldierEnemyContact.accumulate([ours, foe], 1)
-	assert_lt(ours._sim_body_vel[0].x, 0.0, "the formed man is pushed off the runner")
-	assert_gt(foe._sim_body_vel[0].x, 0.0, "and the runner off him: neither walks through")
-
-
-func test_a_stale_hold_on_a_runner_puts_no_body_in_the_pass() -> void:
-	var ours := _unit(0, AT)
-	var foe := _unit(1, AT + Vector2(4, 0))
-	foe.state = Unit.State.ROUTING
-	foe._sim_flight_dir = PackedVector2Array([Vector2.RIGHT])
+	foe._sim_body_vel = PackedVector2Array([Vector2(-GALLOP, 0)])
+	for u: Unit in [ours, foe]:
+		u._sim_soldier_hp[0] = 1.0e6   # neither dies of the blow
 	ManContact.mark([ours, foe])
-	assert_true(ours._holds_rout, "its man held the runner as the units began to act")
-	ours._in_reach_frame -= 1
-	assert_true(ours.contact_soldier_indices(1, true).is_empty(), "a hold from another frame is not read")
+	_contact(ours)
+	_contact(foe)
+	Replay.rng.seed = draws
+	SoldierEnemyContact.accumulate([ours, foe], 1)
+	assert_ne(ours._sim_body_vel[0], Vector2.ZERO, "setup: the blow lands")
+	return ours._sim_prone[0] > 0.0
+
+
+## His footing is the ground under him: a draw that fells him on firm ground leaves him standing on
+## ground of far firmer footing laid under him alone, not under the man who strikes him.
+func test_the_ground_under_the_struck_man_holds_his_footing() -> void:
+	var fells: int = -1
+	for draws in range(1, 201):
+		if _is_felled(draws):
+			fells = draws
+			break
+	assert_gt(fells, 0, "precondition: some seed of the first 200 fells him on firm ground")
+	var gripped := GroundField.new(GroundTypes.default_ground())
+	gripped.add_rect(Rect2(AT - Vector2(3, 3), Vector2(6, 6)), {"id": "grip", "name": "grip",
+			"terrain_factor": 1.0, "water_depth": 0.0, "obstacle_spacing": 0.0, "foot_friction": 100.0})
+	GroundField.active = gripped
+	assert_eq(GroundField.foot_friction_at(AT), 100.0, "precondition: he stands on the firmer ground")
+	assert_eq(GroundField.foot_friction_at(AT + Vector2(8, 0)), 1.0, "precondition: his foe does not")
+	assert_false(_is_felled(fells), "the same draw leaves him standing there")
 
 
 func test_a_one_sided_pair_meets_whichever_unit_acts_first() -> void:
-	# The pair of test_a_formed_man_s_body_resists_a_runner_who_holds_no_one, read either way
+	# A formed man and a runner who holds no one, their bodies overlapping, read either way
 	# round, and again after the units that acted first have changed state and contact this tick.
 	var ours := _unit(0, AT)
 	var foe := _unit(1, AT + Vector2(4, 0))
@@ -332,7 +342,7 @@ func test_the_nearest_pair_of_men_is_the_nearest_of_all_pairs() -> void:
 		var foe := _unit(1, l[1], int(l[2]) * int(l[3]))
 		_block_at(ours, l[0], Vector2.UP, 12, 6, 18.0, rng)
 		_block_at(foe, l[1], Vector2.DOWN, int(l[2]), int(l[3]), 18.0, rng)
-		ManReach.file([ours, foe] as Array[Unit], 64.0)
+		ManReach.file([ours, foe] as Array[Unit])
 		var best: float = INF
 		for a in ours._sim_soldier_pos:
 			for b in foe._sim_soldier_pos:
@@ -369,7 +379,7 @@ func test_the_nearest_pair_is_exact_among_men_mixed_in_each_others_ranks() -> vo
 		for i in range(40):
 			foe._sim_soldier_pos[i] = AT + Vector2(rng.randf_range(-120, 120),
 					rng.randf_range(-120, 120))
-		ManReach.file([ours, foe] as Array[Unit], 64.0)
+		ManReach.file([ours, foe] as Array[Unit])
 		var best: float = INF
 		for a in ours._sim_soldier_pos:
 			for b in foe._sim_soldier_pos:

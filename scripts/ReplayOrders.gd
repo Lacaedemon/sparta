@@ -31,6 +31,18 @@ func orders_for_tick(tick: int) -> Array:
 	return due
 
 
+## The orders of `tick` that were given before the men took that tick's step, in record order.
+## Leaves the cursor alone: orders_for_tick still returns them with the rest.
+func between_steps(tick: int) -> Array:
+	var given: Array = []
+	for i in range(play_index, orders.size()):
+		if int(orders[i]["tick"]) > tick:
+			break
+		if int(orders[i]["tick"]) == tick and orders[i].get("between_steps", false):
+			given.append(orders[i])
+	return given
+
+
 func pulses_for_tick(tick: int, window: int) -> Array:
 	var out: Array = []
 	for o in orders:

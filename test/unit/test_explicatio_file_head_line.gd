@@ -1,5 +1,5 @@
 extends GutTest
-## A man who steps sideways onto his new file line in the explicatio stops on it, and does not run
+## A man who steps sideways onto his new file's line in the explicatio stops on it, and does not run
 ## on past it into the next file's lane (SoldierFollowSteer.step_onto_line). He sheds his speed
 ## across his front within his own acceleration, judged by his own distance to his line and his
 ## own speed, before he spends what is left on coming up along it.

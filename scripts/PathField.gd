@@ -514,21 +514,8 @@ const CLEARANCE_SLACK := 0.5   # tuned in wu
 # (segment_intersects_rect counts endpoints), so the tangent leg toward a corner
 # sitting right on the margin would read as blocked. Must exceed CLEARANCE_SLACK.
 # A solver epsilon like the slack above, not a gameplay margin.
+# A walker this close to a corner has reached it: from there the next corner along is in sight.
 const CORNER_STANDOFF := 2.0   # tuned in wu, solver epsilon
-
-# A funnel corner this close to the walker is "reached": steering for it again
-# would aim the unit at (nearly) its own feet and stall the walk at the corner --
-# the NEXT corner along the boundary always loses a straight-line cost comparison
-# to the one underfoot (triangle inequality), so the reached corner must be
-# excluded rather than out-scored. Half a routing cell, because it must dominate
-# a formed REGIMENT's own position wobble: the unit anchor follows its soldier
-# bodies (SoldierBodies.couple), which swings a wide line's position by tens of
-# wu while cornering -- a smaller radius lets the wobble flip the corner in and
-# out of "reached" and the regiment orbits a corner it keeps re-targeting
-# (observed on a 120-man line at a 4.0 radius). When excluding the near corner
-# leaves no visible candidate for a beat, next_step's corridor fallback covers
-# the handoff. Solver epsilon, same family as the two above.
-const CORNER_ARRIVE_EPS := CELL * 0.5   # tuned in wu, solver epsilon
 
 # How far off the corridor_axis line (in world units, measured as perpendicular
 # distance -- |cross| / axis.length(), not a raw cross-product magnitude, so
@@ -715,11 +702,12 @@ func _first_blocking_rect_index(from: Vector2, to: Vector2, clearance: float) ->
 
 ## The next funnel waypoint for a blocked from..to leg: the corner of the
 ## clearance-grown first-blocking rect, on the A* corridor's side of the leg,
-## that is cleanly visible at the full margin and cheapest by straight-line
-## detour cost. Returns Vector2.INF when no corner qualifies -- the caller keeps
-## the corridor cell centre instead (compound obstacle geometry where every
-## corner of the first rect is masked by another, or a walker already inside its
-## own margin, whose sightlines the room cap handles on the corridor path).
+## that is cleanly visible at the full margin and cheapest by the length of the
+## way over it to `to`, round the rect (RoundRock.way_on). Returns Vector2.INF when
+## no corner qualifies -- the caller keeps the corridor cell centre instead
+## (compound obstacle geometry where every corner of the first rect is masked by
+## another, or a walker already inside its own margin, whose sightlines the room
+## cap handles on the corridor path).
 ##
 ## The corner comes from the grown rect's own geometry, deliberately NOT from a
 ## re-capped sightline probe: probing "pull the waypoint toward the goal until
@@ -730,13 +718,14 @@ func _first_blocking_rect_index(from: Vector2, to: Vector2, clearance: float) ->
 ## same point every tick regardless of how close the last leg drifted.
 ##
 ## `lane_offset` nudges each of the (up to 4) candidate corners along the
-## rect's own tangent direction — perpendicular to `heading` — before the
-## visibility and cost checks run, so an offset candidate is only accepted
-## when it still clears the obstacle by the full margin, exactly like the
-## un-offset corner. This still returns the same point every tick for a given
-## `lane_offset` (it's baked into the candidate before any sightline test
-## runs, not derived from one), so it doesn't reopen the ratcheting hazard
-## the paragraph above rules out.
+## rect's own tangent direction -- perpendicular to `heading`, and only outward
+## (RoundRock.lane_corner) -- before the visibility check runs, so an offset
+## candidate is only accepted when it still clears the obstacle by the full
+## margin, exactly like the un-offset corner. The cost check compares the
+## corners without their lanes, so no lane makes a passed corner the cheaper.
+## This still returns the same point every tick for a given `lane_offset` (it's
+## baked into the candidate before any sightline test runs, not derived from one),
+## so it doesn't reopen the ratcheting hazard the paragraph above rules out.
 ##
 ## `clearance` picks WHICH rect blocks the leg -- the straight leg's own swept
 ## margin, the same one next_step()'s blocked check used -- and `corner_clearance`
@@ -940,12 +929,15 @@ func _funnel_corner(from: Vector2, to: Vector2, path: PackedVector2Array, cleara
 			route_side = side
 	var best: Vector2 = Vector2.INF
 	var best_cost: float = INF
-	for raw_c in [grown.position, Vector2(grown.end.x, grown.position.y),
-			grown.end, Vector2(grown.position.x, grown.end.y)]:
-		var c: Vector2 = raw_c + tangent * lane_offset
-		# OPTIMIZATION: Use distance_squared_to instead of distance_to to avoid expensive sqrt
-		if from.distance_squared_to(c) < CORNER_ARRIVE_EPS * CORNER_ARRIVE_EPS:
-			continue
+	var corners: Array[Vector2] = [grown.position, Vector2(grown.end.x, grown.position.y),
+			grown.end, Vector2(grown.position.x, grown.end.y)]
+	# The rock as the last leg to `to` must clear it: by the walker's margin, or the room `to` leaves.
+	var rock: Rect2 = rect.grow(maxf(0.0,
+			minf(minf(clearance, margin), _grow_room(to, rect) - CLEARANCE_SLACK)))
+	for k in range(corners.size()):
+		var raw_c: Vector2 = corners[k]
+		var c: Vector2 = RoundRock.lane_corner(raw_c, tangent * lane_offset, centre)
+		var reached: bool = from.distance_squared_to(c) < CORNER_STANDOFF * CORNER_STANDOFF
 		# The corner's side about the same centre/axis route_side was
 		# measured on (corridor_axis, not `heading` -- see the comment
 		# above for why the two must not be mixed): a corner strictly on
@@ -956,12 +948,18 @@ func _funnel_corner(from: Vector2, to: Vector2, path: PackedVector2Array, cleara
 		var side: float = signf(corridor_axis.cross(raw_c - centre))
 		if route_side != 0.0 and side != 0.0 and side != route_side:
 			continue
-		if _segment_blocked(from, c, margin, Leg.CANDIDATE):
+		if not reached and _segment_blocked(from, c, margin, Leg.CANDIDATE):
 			continue
-		var cost: float = from.distance_to(c) + c.distance_to(to)
+		# The way on from the corner goes round the rock: measured straight through it, the corner
+		# just passed reads as the cheaper one, and the walker turns back to it for good.
+		var cost: float = from.distance_to(raw_c) + RoundRock.way_on(k, corners, to, rock)
+		# The walker makes for a corner until the next one along comes into sight, at the corner
+		# itself: the next is then the shorter way. A corner reached is not steered for again, but
+		# still bounds the rest, so none that leads back round the rock is chosen; with none
+		# better, the corridor carries the walker past it (next_step).
 		if cost < best_cost:
 			best_cost = cost
-			best = c
+			best = Vector2.INF if reached else c
 	return best
 
 

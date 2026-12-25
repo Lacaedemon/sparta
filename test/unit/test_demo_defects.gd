@@ -1594,6 +1594,24 @@ func test_crossing_indices_drops_jostle_below_the_travel_floor() -> void:
 			"sub-floor jitter is press, not a journey across the block")
 
 
+func test_men_in_one_line_round_a_bend_cross_nobody() -> void:
+	# The second man's route cuts across the first's by a wu or two, one behind the other all the way.
+	var stay: Array = [[0.0, 300.0], [40.0, 300.0]]
+	var before: Array = [[20.0, 0.0], [0.0, -4.0]] + stay
+	var after: Array = [[90.0, 1.0], [70.0, 3.0]] + stay
+	assert_eq(DemoDefects.crossing_indices(before, after, SPACING, [], [2, 3]), [],
+			"neither of the two came to the other's side")
+	after[1] = [70.0, 8.0]
+	assert_eq(DemoDefects.crossing_indices(before, after, SPACING, [], [2, 3]), [0, 1],
+			"a man who comes out well to the side of the one ahead has crossed him")
+	assert_true(DemoDefects._one_behind_the_other(Vector2(20, 1), Vector2(20, -2), Vector2(70, 1),
+			Vector2(70, 4), 5.0), "in line, the same man ahead")
+	assert_false(DemoDefects._one_behind_the_other(Vector2(20, 1), Vector2(-20, -2), Vector2(70, 1),
+			Vector2(110, 4), 5.0), "the man behind has gone past")
+	assert_false(DemoDefects._one_behind_the_other(Vector2(20, 1), Vector2(20, -2), Vector2(-70, 1),
+			Vector2(70, 4), 5.0), "they go opposite ways")
+
+
 func test_repeated_place_trading_fails_path_crossing_while_a_turn_passes() -> void:
 	var grid: Array = _grid(6, 4, SPACING)
 	var swapped: Array = _swap_corners(grid)
@@ -1607,6 +1625,57 @@ func test_repeated_place_trading_fails_path_crossing_while_a_turn_passes() -> vo
 		_snapshot(60, _grid(6, 4, SPACING, Vector2.ZERO, deg_to_rad(40.0)), grid)]
 	assert_true(bool(_verdict(DemoDefects.analyze(turning), "path_crossing")["pass"]),
 			"a block turning through the same angles keeps every man on his own route")
+
+
+## Samples `every` ticks apart of a 6 x 4 block whose men walk straight to one another's places in
+## four seconds, each sample flagging the men `chasing` finds there (tick -> men).
+func _walk_through_each_other(every: int, chasing: Callable = func(_t: int) -> Array: return []) -> Array:
+	var grid: Array = _grid(6, 4, SPACING)
+	var snaps: Array = []
+	for t in range(0, 241, every):
+		var men: Array = []
+		for i in range(grid.size()):
+			var from := Vector2(grid[i][0], grid[i][1])
+			var to: Array = grid[(i * 7 + 3) % grid.size()]
+			var at: Vector2 = from.lerp(Vector2(to[0], to[1]), t / 240.0)
+			men.append([at.x, at.y])
+		snaps.append(_snapshot(t, men, grid))
+		snaps[-1]["units"][0]["soldiers_full"]["chasing"] = _flags(chasing.call(t))
+	return snaps
+
+
+func test_men_walking_through_each_other_fail_path_crossing_however_closely_sampled() -> void:
+	for every in [60, 10, 2]:
+		assert_false(bool(_verdict(DemoDefects.analyze(_walk_through_each_other(every)),
+				"path_crossing")["pass"]), "samples %d ticks apart" % every)
+
+
+func test_men_who_cross_a_few_at_a_time_fail_path_crossing() -> void:
+	# Samples ten ticks apart of a 10 x 4 block. Four men of the front two ranks trade places
+	# corner to corner in a second; three seconds later four others, and then four more.
+	var grid: Array = _grid(10, 4, SPACING)
+	var snaps: Array = []
+	for t in range(0, 541, 10):
+		var men: Array = grid.duplicate()
+		for bout in range(3):
+			var done: float = clampf((t - bout * 240) / 60.0, 0.0, 1.0)
+			var f: int = bout * 4
+			for trade in [[f, f + 11], [f + 11, f], [f + 1, f + 10], [f + 10, f + 1]]:
+				var from := Vector2(grid[trade[0]][0], grid[trade[0]][1])
+				var at: Vector2 = from.lerp(Vector2(grid[trade[1]][0], grid[trade[1]][1]), done)
+				men[trade[0]] = [at.x, at.y]
+		snaps.append(_snapshot(t, men, grid))
+	var all: Dictionary = _verdict(DemoDefects.analyze(snaps), "path_crossing")
+	assert_false(bool(all["pass"]), "a tenth of the block at a time, three tenths in all")
+	assert_almost_eq(float(all["worst"]), 0.2, 0.0001, "two tenths beyond the worst second")
+	var one: Dictionary = _verdict(DemoDefects.analyze(snaps.slice(0, 24)), "path_crossing")
+	assert_true(bool(one["pass"]), "four men trading places once is within tolerance")
+
+
+func test_a_rider_who_chases_between_two_ends_of_a_window_is_left_out_of_it() -> void:
+	var half: Callable = func(t: int) -> Array: return range(24) if t % 60 == 30 else []
+	assert_eq(float(_verdict(DemoDefects.analyze(_walk_through_each_other(10, half)),
+			"path_crossing")["worst"]), 0.0, "every man chases at some sample of every window")
 
 
 func test_crossing_indices_with_groups_pairs_only_men_of_one_group() -> void:

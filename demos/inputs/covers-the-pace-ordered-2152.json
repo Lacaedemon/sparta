@@ -1,0 +1,27 @@
+{
+  "_comment": "Archers and cavalry, each marching at the walk over open ground. 54 archers at (380, 300) and 30 horsemen at (900, 300) face down the field; the player clicks each and right-clicks the ground 560 below it. Both walk for the whole clip: the archers at 30 wu/s (1.5 m/s), the horsemen at 34 wu/s (1.7 m/s). Between ticks 180 and 480, five seconds, the archers cover 150 wu and the horsemen 170, the pace each reads. Before the change they covered 164 and 185: nine hundredths more than they were ordered, all the way.",
+  "seed": "52152",
+  "drill": true,
+  "map": {"field": [1300, 1200], "terrain": []},
+  "scenario": [
+    {"team": 0, "type": "Archers", "count": 54, "x": 380, "y": 300},
+    {"team": 0, "type": "Cavalry", "count": 30, "x": 900, "y": 300}
+  ],
+  "camera": [{"tick": 0, "x": 640, "y": 430, "zoom": 0.85}],
+  "steps": [
+    {"tick": 10, "click": [380, 300]},
+    {"tick": 20, "rmb_click": [380, 860]},
+    {"tick": 30, "click": [900, 300]},
+    {"tick": 40, "rmb_click": [900, 860]},
+    {"tick": 60, "click": [640, 700]}
+  ],
+  "state": [8, 60, 120, 180, 240, 300, 360, 420, 480],
+  "expect": [
+    {"tick": 8, "uid": 0, "field": "position", "value": [380, 300]},
+    {"tick": 8, "uid": 1, "field": "position", "value": [900, 300]},
+    {"tick": 180, "uid": 0, "field": "position", "value": [380, 344.8], "tol": 0.5},
+    {"tick": 180, "uid": 1, "field": "position", "value": [900, 354.4], "tol": 0.5},
+    {"tick": 480, "uid": 0, "field": "position", "value": [380, 494.8], "tol": 0.5},
+    {"tick": 480, "uid": 1, "field": "position", "value": [900, 524.4], "tol": 0.5}
+  ]
+}

@@ -55,7 +55,7 @@ var _sight: Dictionary = {}
 var _foes := Foes.new()
 # unit -> {index -> result}; Scan.still_valid says whether a result still holds.
 var _results: Dictionary = {}
-# The same, counting only routed foes (perceive's routed_only).
+# The same, counting only routed foes (perceive's routed_only): only_uid -> unit -> {index -> result}.
 var _routed_results: Dictionary = {}
 
 
@@ -85,19 +85,23 @@ func prepare(frame: int, units: Array, terrain: Array, path_field: Object) -> vo
 ## `frame` must be the frame prepare() was last called with, else an error is reported and
 ## nothing is perceived: a missed prepare() would answer from last frame's cache. With
 ## `routed_only` he counts only the bodies of routed foes, as a rider riding a rout down looks for
-## runners.
-func perceive(unit: Unit, index: int, frame: int, routed_only: bool = false) -> Dictionary:
+## runners; an `only_uid` other than -1 narrows that to the men of the one unit with that uid, as
+## a rider ordered after that unit looks past the runners of others.
+func perceive(unit: Unit, index: int, frame: int, routed_only: bool = false,
+		only_uid: int = -1) -> Dictionary:
 	if frame != _frame:
 		push_error("ManPerception: perceive() for frame %d, prepared for %d" % [frame, _frame])
 		return _public(Scan.none())
-	var cache: Dictionary = _routed_results if routed_only else _results
+	var cache: Dictionary = _results
+	if routed_only:
+		cache = _routed_results.get_or_add(only_uid, {})
 	var by_index: Dictionary = cache.get(unit, {})
 	cache[unit] = by_index
 	if by_index.has(index) and Scan.still_valid(unit, index, by_index[index]):
 		return _public(by_index[index])
 	var radius: float = sight_radius if sight_radius > 0.0 else unit.sight_range
 	var result: Dictionary = Scan.scan(unit, index, radius, _sight, _foes,
-		visual_field_half_angle, rear_weight, routed_only)
+		visual_field_half_angle, rear_weight, routed_only, only_uid)
 	by_index[index] = result
 	return _public(result)
 
