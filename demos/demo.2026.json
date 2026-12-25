@@ -1,0 +1,8 @@
+{
+  "caption": "A deep cavalry squadron on Hold is attacked from its right front. It wheels round to face the infantry while its front ranks fight, and its files stay together. The clip now starts the infantry out of reach, so the squadron stands idle until they arrive.",
+  "input": "demos/inputs/melee-reface-wheels-1806.json",
+  "fixed_fps": 30,
+  "max_frames": 450,
+  "fps": 15,
+  "width": 720
+}

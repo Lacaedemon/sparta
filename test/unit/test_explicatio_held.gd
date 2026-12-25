@@ -26,6 +26,7 @@ const ROCK_NORTH := Vector2(ROCK_X, 480.0 - 7.5 * 9.0 + 7.5 * 36.0)
 const R := 4.5   # a Spearman's body radius, wu
 const STILL := 0.5 / 60.0   # SoldierBodies.REST_SPEED carried in a tick at 60 ticks a second
 const NO_ROCK: Array[Rect2] = []
+const CoverageLength = preload("res://test/helpers/coverage_length.gd")
 const DrillFields = preload("res://test/helpers/drill_fields_copy.gd")
 
 var _battle: Node = null
@@ -376,7 +377,7 @@ func _walk(at: Vector2, drill: int, side: int, friend_dx: float = 0.0, face: Arr
 		out["waited"] = maxi(out["waited"], now)
 		if now == 0 and out["waited"] > 0 and out["cleared"] < 0:
 			out["cleared"] = t
-			if not whole:
+			if not whole or CoverageLength.under_coverage():
 				break
 		if whole and not active:
 			break
@@ -540,14 +541,14 @@ func test_the_demo_waiting_count_reads_the_drill_as_it_stands() -> void:
 
 
 ## The unit's drill state the plan read and the guide write (Unit._refresh_explicatio_follow,
-## Unit._take_up_explicatio_guide), copied.
+## Unit._read_explicatio_guide), copied.
 func _drill_state(u: Unit) -> Array:
 	return [u._explicatio_follow_frame, u._explicatio_follow_count,
 			u._explicatio_waiting.duplicate(), u._explicatio_waited.duplicate(),
 			u._explicatio_leaders.duplicate(), u._explicatio_places.duplicate(),
 			u._explicatio_rooms.duplicate(), u._explicatio_released_now.duplicate(),
 			u._explicatio_word_now.duplicate(), u._explicatio_stand_file,
-			u._explicatio_stand_point]
+			u._explicatio_stand_point, u._explicatio_guide_file, u._explicatio_guide_point]
 
 
 ## Reading the demo's waiting count writes nothing: on a frame with no battle tick (the plan
@@ -594,10 +595,33 @@ func test_a_full_dump_writes_nothing() -> void:
 	while u._sim_soldier_file.has(dead_file):
 		u._sim_soldier_hp[u._sim_soldier_file.find(dead_file)] = 0.0
 		SoldierMelee.reap(u, null)
-	assert_eq(u._explicatio_stand_file, dead_file, "precondition: no guide taken up yet")
 	DrillFields.assert_a_dump_writes_nothing(self, u, "the guide's file fallen")
-	assert_ne(u._explicatio_stand_file, dead_file, "precondition: the plan read takes up a guide")
+	assert_ne(u._explicatio_guide_file, dead_file, "precondition: the plan reads a new guide")
 	get_tree().physics_frame.connect(_battle._on_soldier_tick)
+
+
+## A read of the unit's slots with no battle tick, such as the preview of its form-up in a paused
+## battle (SelectionManager._draw_formation_preview), keeps nothing: after the guide's whole file
+## falls, whatever a snapshot carries of the drill stands as it was, and the next tick takes up the new guide.
+func test_a_slot_read_with_no_battle_tick_takes_up_no_guide() -> void:
+	var u: Unit = await _rock_files_first()
+	get_tree().physics_frame.disconnect(_battle._on_soldier_tick)
+	var dead_file: int = u._explicatio_stand_file
+	while u._sim_soldier_file.has(dead_file):
+		u._sim_soldier_hp[u._sim_soldier_file.find(dead_file)] = 0.0
+		SoldierMelee.reap(u, null)
+	var before: Dictionary = u.to_snapshot_dict().duplicate(true)
+	assert_eq(before["explicatio_stand_file"], dead_file, "precondition: no guide taken up yet")
+	await get_tree().physics_frame   # whatever reads the unit between ticks may read its slots too
+	assert_eq(u.formation_slots(u.soldiers).size(), u.soldiers, "precondition: the slots are read")
+	assert_ne(u._explicatio_guide_file, dead_file, "precondition: the men have a new guide")
+	var after: Dictionary = u.to_snapshot_dict()
+	for key in before:
+		if key.begins_with("explicatio_") or key.begins_with("duplicatio_"):
+			assert_eq(after[key], before[key], "the read left %s as it was" % key)
+	get_tree().physics_frame.connect(_battle._on_soldier_tick)
+	await get_tree().physics_frame
+	assert_ne(u._explicatio_stand_file, dead_file, "the next tick keeps the new guide")
 
 
 ## A block in open order whose relief partner is mid-drill reads the partner's plan for its own

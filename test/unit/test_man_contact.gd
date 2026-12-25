@@ -3,6 +3,11 @@ extends GutTest
 ## read off where the men of both sides stand, not where the regiments' centres are.
 
 const AT := Vector2(500, 500)
+const GALLOP: float = 200.0
+
+
+func after_each() -> void:
+	GroundField.active = null
 
 
 func _unit(team: int, at: Vector2, count: int = 1) -> Unit:
@@ -169,6 +174,44 @@ func test_a_formed_man_s_body_resists_a_runner_who_holds_no_one() -> void:
 	SoldierEnemyContact.accumulate([ours, foe], 1)
 	assert_lt(ours._sim_body_vel[0].x, 0.0, "the formed man is pushed off the runner")
 	assert_gt(foe._sim_body_vel[0].x, 0.0, "and the runner off him: neither walks through")
+
+
+## One man standing at AT, run into by a foe man at a gallop. Returns whether the blow fells him,
+## with the draws taken from `draws`: his is the first.
+func _is_felled(draws: int) -> bool:
+	var ours := _unit(0, AT)
+	var foe := _unit(1, AT + Vector2(8, 0))
+	ours.uid = 1   # each body pair is resolved once, keyed on the soldiers' ids
+	foe.uid = 2
+	ours._sim_body_vel = PackedVector2Array([Vector2.ZERO])
+	foe._sim_body_vel = PackedVector2Array([Vector2(-GALLOP, 0)])
+	for u: Unit in [ours, foe]:
+		u._sim_soldier_hp[0] = 1.0e6   # neither dies of the blow
+	ManContact.mark([ours, foe])
+	_contact(ours)
+	_contact(foe)
+	Replay.rng.seed = draws
+	SoldierEnemyContact.accumulate([ours, foe], 1)
+	assert_ne(ours._sim_body_vel[0], Vector2.ZERO, "setup: the blow lands")
+	return ours._sim_prone[0] > 0.0
+
+
+## His footing is the ground under him: a draw that fells him on firm ground leaves him standing on
+## ground of far firmer footing laid under him alone, not under the man who strikes him.
+func test_the_ground_under_the_struck_man_holds_his_footing() -> void:
+	var fells: int = -1
+	for draws in range(1, 201):
+		if _is_felled(draws):
+			fells = draws
+			break
+	assert_gt(fells, 0, "precondition: some seed of the first 200 fells him on firm ground")
+	var gripped := GroundField.new(GroundTypes.default_ground())
+	gripped.add_rect(Rect2(AT - Vector2(3, 3), Vector2(6, 6)), {"id": "grip", "name": "grip",
+			"terrain_factor": 1.0, "water_depth": 0.0, "obstacle_spacing": 0.0, "foot_friction": 100.0})
+	GroundField.active = gripped
+	assert_eq(GroundField.foot_friction_at(AT), 100.0, "precondition: he stands on the firmer ground")
+	assert_eq(GroundField.foot_friction_at(AT + Vector2(8, 0)), 1.0, "precondition: his foe does not")
+	assert_false(_is_felled(fells), "the same draw leaves him standing there")
 
 
 func test_a_stale_hold_on_a_runner_puts_no_body_in_the_pass() -> void:

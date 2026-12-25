@@ -21,5 +21,11 @@
     {"tick": [60, 150], "uid": 1, "field": "maneuver", "value": "REINFORCING"},
     {"tick": [300, 450], "uid": 0, "field": "soldiers", "value": 80},
     {"tick": [300, 450], "uid": 0, "field": "frontage", "value": 9}
-  ]
+  ],
+  "defect_exemptions": {
+    "file_crossing": {
+      "uids": [0],
+      "reason": "Each reserve rank steps in between two host ranks, so the reserves of a file walk forward past the host's rear men of that file while those fall back to make room. Routes read over a second show it (0.5 of a file, 2026-12-24); samples 20 ticks apart showed it once only."
+    }
+  }
 }

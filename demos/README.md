@@ -26,9 +26,9 @@ rather than relying on generic showcases or copying stale scenarios without tail
 Add a manifest on your PR branch, named **`demos/demo.<slug>.json`** -- `<slug>`
 is your issue or PR number (e.g. `demos/demo.371.json`). Each PR's manifest gets
 its own unique filename, so two PRs in flight never conflict editing the same
-file (the older shared `demos/demo.json` pointer still works as a fallback, but
-a uniquely-named manifest is preferred for exactly this reason -- see
-[Resolution order](#resolution-order)):
+file.
+A PR that brings no manifest fails the "Demo video" check
+(see [Which manifest CI picks](#which-manifest-ci-picks)):
 
 ```json
 {
@@ -54,25 +54,31 @@ a uniquely-named manifest is preferred for exactly this reason -- see
 | `reason` | no | Used only with `skip` -- the explanation shown in the note (falls back to `caption`). |
 
 `demo.example.json` is a copy-paste starting point -- copy it to
-`demos/demo.<slug>.json` rather than `demos/demo.json`. Any **other** keys are
+`demos/demo.<slug>.json`.
+Any **other** keys are
 ignored by the workflow (its `jq` only reads the fields above), so a leading
 `"_comment"` note -- as used in `demo.example.json` itself -- is safe to include.
 
-### Resolution order
+### Which manifest CI picks
 
-CI's "Resolve demo source" step picks the most specific manifest available:
+CI's "Resolve demo source" step
+([`tools/ci/find-demo-manifest.sh`](../tools/ci/find-demo-manifest.sh))
+uses the `demos/demo.<slug>.json` that your PR adds or modifies,
+compared with the base branch.
+There is nothing to fall back on:
+an older manifest or a generic battle would describe some other change under your PR's name.
+The check fails when:
 
-1. A **per-PR manifest** (`demos/demo.*.json`, e.g. `demos/demo.371.json`) that
-   was **added** in your PR's diff against the base branch. Preferred -- see above.
-2. The legacy shared `demos/demo.json`, if present. Still works, but every PR
-   that uses it is editing the same file, so two such PRs in flight will conflict
-   on merge (`demos/demo.json` is a perennial source of merge conflicts for
-   exactly this reason -- prefer the per-PR filename to avoid it).
-3. The default `showcase.json` battle (generic, honestly labelled).
+- the PR adds or modifies no manifest,
 
-If your PR touches more than one `demos/demo.*.json` file, CI warns and picks a
-manifest the PR added before one it only modified, then the first
-alphabetically -- stick to one new manifest per PR.
+- the manifest names neither `input` nor `replay` at its top level
+  and is not a `"skip": true` with a `reason`, or
+
+- the clip it names does not exist.
+
+If your PR touches more than one manifest, CI warns.
+It picks one the PR added before one it only modified,
+then the first alphabetically, so stick to one new manifest per PR.
 
 ## Scripted-input demos
 
@@ -759,9 +765,24 @@ A man whose leader rides a runner down (`DemoChasers`) is not read as the front 
 A man is judged only when some relation between men in their places reaches him.
 The verdict reports the most men left out at any sample (`walking_max`) and at the last (`walking_last`).
 A sample with no man judged holds no reading: it reads neither 0 nor ends a run of failing samples around it.
-Judging a man by what the drill gives him while he is still in it needs the drill's own offsets and front,
-which the dump does not carry (#2007).
-So a drill stalled at the clip's end is reported by its own verdict, `drill_stalled`,
+A man still in a drill is judged by what the drill gives him, in `drill_out_of_place`.
+While a drill is under way the dump's `relations.drill` carries, for each man, whom he follows (`leaders`),
+his place off that man as (to his right, behind him) in the front he steers by (`offsets` and `fronts`),
+and whether he still waits in his old file (`waiting`).
+The verdict looks only at a drill that has stalled:
+not one of its men has moved more than a twentieth of the grid pitch for `DRILL_STALL_SECONDS` (one second).
+It then fails when any man stands more than a quarter of the grid pitch from the place his leader gives him,
+and its worst is the number of such men.
+While anybody still walks, a man standing off his place may only be waiting for his leader or for the way to clear,
+so nothing is read.
+A man who follows nobody, or who waits in his old file, is where the drill has him.
+Men whom rock holds short of their places fail it too,
+so a clip that shows that names it in `defect_exemptions`.
+Measured on 2026-12-24 over the 20 clips that deal a drill (seed run 0, a sample every 30 ticks),
+only the two clips that stage men held by rock fail,
+`explicatio-held-against-rock-1967` and `explicatio-files-first-rock-2011`, each with 6 men,
+and both read the same on seed runs 1 to 3.
+A drill stalled at the clip's end is also reported by its own verdict, `drill_stalled`,
 which never fails the clip but carries a warning (`WARN` in the analyzer's output,
 `drill_stalled (uidN) [warn]` in the website sweep's and delta's summaries)
 whose worst is the number of men still following.
@@ -823,6 +844,14 @@ optimal rather than standing in for it; a rigid turn or march leaves every resid
 and cannot register. It deliberately does **not** use the convergence-aware sustain rule,
 which would forgive precisely the defect it is built to catch. Sub-floor travel is dropped
 first, so ordinary press-jitter cannot accumulate into a verdict.
+Routes are read twice: between every two samples,
+and again over windows of at least a second (`DemoRouteWindows`).
+On samples a few ticks apart a man at a walk never clears that floor,
+so without the second reading a clip could pass just by being sampled more closely.
+Men on walks of several seconds do not all meet in the same one,
+so over those windows the men who cross are also added up over ten seconds:
+it fails when more than 15% do so beyond the worst single window.
+A man who rides a runner down at any sample of a window is left out of it.
 
 What it cannot do is read intent. A counter-march, an about-face, and a form-up all move
 men across their own block on purpose, and geometry alone does not distinguish a drill
@@ -1118,8 +1147,9 @@ verifying behaviour.
 
 It's **best-effort**, like the MP4 encode: a dump failure never blocks the GIF or fails the job --
 the demo just posts without a transcript. It applies only to scripted-input demos; a **replay**
-or the generic **showcase** fallback records via `DemoRunner`, which has no state-dump path, so
-those post the clip alone. A `"skip": true` manifest posts neither clip nor transcript.
+records via `DemoRunner`, which has no state-dump path, so
+it posts the clip alone.
+A `"skip": true` manifest posts neither clip nor transcript.
 
 The summary block is built by [`../tools/ci/state-transcript-summary.sh`](../tools/ci/state-transcript-summary.sh),
 which merges the per-tick `state_<tick>.json` files into one JSON and renders the markdown table.
@@ -1297,12 +1327,11 @@ since there are no player-input ticks to fall out of sync between the two runs.
   `project.godot` (a "user-visible change"). Docs/CI/test-only PRs don't trigger it.
   Fork PRs are excluded because CI needs write access to push the clip to the
   `demo-media` branch.
-- **A demo is always posted on those PRs.** With a manifest (`demos/demo.<slug>.json`
-  or the legacy `demos/demo.json`), it records the replay you named (tailored to
-  your change). Without one, it falls back to the default `demos/showcase.json`
-  battle, posted with an honest "generic build demo" caption that nudges you to
-  add a manifest. So the manifest is how you make the demo *demonstrate your
-  change* -- skipping it gives a generic clip, not nothing.
+
+- **A manifest is required on those PRs.**
+  CI records the clip your `demos/demo.<slug>.json` names.
+  Without a manifest the check fails with a message saying what to add.
+
 - **Unless you opt out.** A manifest with `"skip": true` posts a short note
   instead of a clip -- see below.
 
@@ -1327,7 +1356,7 @@ To say so, commit a `demos/demo.<slug>.json` that opts out:
 CI records nothing and upserts the demo section of the PR **description** with an
 honest note (`🚫 No gameplay clip for this PR -- <reason>`) rather than a misleading
 GIF. Only use this when the change really can't be filmed -- for anything visible in
-a normal battle, a tailored replay (or `showcase.json`) is far better.
+a normal battle, a tailored clip is far better.
 
 ## Still images for static features
 
@@ -1373,7 +1402,7 @@ Use the **commit SHA** (immutable) so the image keeps rendering after the branch
 deleted on merge -- a branch-name URL works while the PR is open but breaks once the
 branch is gone. The PNG is committed in-repo, so it's permanent in `main` after merge.
 
-This is independent of the `demos/demo.json` manifest: the manifest drives the CI
+This is independent of the `demos/demo.<slug>.json` manifest: the manifest drives the CI
 gameplay **clip**, which CI itself inserts into the PR **description** (see
 [Where the GIF lives](#where-the-gif-lives)), while these images live in the same
 **description** but you add them yourself, by hand, outside CI's marked section. For
@@ -1391,6 +1420,12 @@ upserts it into the PR **description** between `<!-- sparta-demo -->` /
 (no spam, and the rest of your description is left untouched) -- see
 [`tools/ci/upsert-pr-body-section.sh`](../tools/ci/upsert-pr-body-section.sh). The
 filename carries the commit SHA so GitHub never shows a stale cached frame.
+
+Every PR pushes to that one branch, and
+[`tools/ci/publish-demo-media.sh`](../tools/ci/publish-demo-media.sh) does it.
+It reads only the list of clips already there, never the clips themselves,
+so the time in which another PR can get in between is a second or two.
+When one does, it tries again on the new tip.
 
 ## Sound
 

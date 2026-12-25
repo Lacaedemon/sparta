@@ -9,9 +9,9 @@ class_name ScreenIntervals
 ## determinism contract Subcommander and General already carry.
 const WorldScaleRef = preload("res://scripts/WorldScale.gd")
 
-## How far outboard of the end block the line's open flank counts as an interval. Matched to
-## Subcommander.FLANK_COVER_OFFSET's own reasoning: far enough out to clear the end block's
-## own frontage rather than crowding into it.
+## How far outboard of the end block's centre the line's open flank counts as an interval. A fixed
+## distance, which does not read the end block's width: one wider than twice this still stands
+## across it.
 const FLANK_INTERVAL_OFFSET := 4.0 * WorldScaleRef.WU_PER_M
 
 

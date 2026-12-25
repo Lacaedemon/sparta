@@ -622,12 +622,48 @@ static func relations(u: Node) -> Dictionary:
 	var following: Array = []
 	if u.explicatio_drill_active() and u._explicatio_following.size() == u.soldiers:
 		following = Array(u._explicatio_following)
-	return {
+	var out: Dictionary = {
 		"leaders": Array(plan["leaders"]),
 		"offsets": offsets,
 		"dress": Array(plan["dress"]),
 		"dress_offsets": dress_offsets,
 		"following": following,
+	}
+	# What the drill itself gives each man while it is under way, absent when none is.
+	var drill: Dictionary = drill_dealt(u)
+	if not drill.is_empty():
+		out["drill"] = drill
+	return out
+
+
+## What the explicatio or duplicatio drill under way in `u` gives each man, index-aligned with the
+## bodies, for DemoDrill to judge him by: `leaders` (SoldierFollow.HOLD for a man who follows nobody and keeps the ground he
+## stands on), `offsets` as (right, behind) pairs off his leader, `fronts` (Unit.follow_front) and
+## `waiting`, 1 for a man still held in his old file (empty in a drill where nobody is). An empty
+## dictionary with no drill under way, or no plan to read.
+## Reading a plan writes the unit's drill fields: a caller takes and puts them back
+## (build_snapshot).
+static func drill_dealt(u: Node) -> Dictionary:
+	var n: int = u.soldiers
+	if not u.explicatio_drill_active() or u._explicatio_following.size() != n \
+			or not u._refresh_explicatio_follow(n):
+		return {}
+	var offsets: Array = []
+	var fronts: Array = []
+	for i in range(n):
+		var front: Vector2 = u.follow_front(i).normalized()
+		var leader: int = u._explicatio_leaders[i]
+		var off := Vector2.ZERO
+		if leader >= 0:
+			off = u._explicatio_places[i] - u._sim_soldier_pos[leader]
+		offsets.append(vec2_pair(
+				Vector2(off.dot(SoldierFollow.right_of(front)), -off.dot(front))))
+		fronts.append(vec2_pair(front))
+	return {
+		"leaders": Array(u._explicatio_leaders),
+		"offsets": offsets,
+		"fronts": fronts,
+		"waiting": Array(u._explicatio_waiting),
 	}
 
 

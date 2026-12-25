@@ -1,0 +1,27 @@
+{
+  "_comment": "A reserve sent to a threatened flank keeps clear of the end unit. Team 1 holds a defensive line of two deep spear blocks, uid 2 at (780, 900) and uid 3 at (1130, 900), with 60 infantry (uid 4) in reserve behind the gap. The player walks a small infantry block (uid 1) in from the right to (1370, 900), 240 wu from uid 3: near enough to outflank it, not near enough to fight. The subcommander sends uid 4 to stand next in line beyond uid 3. The spot is reckoned from how far both blocks' men reach, so at tick 550 the march is bound for about (1261, 1004), well outside uid 3 (x 1112 to 1148). With the old fixed 80 wu offset the reserve went in against uid 3's rear ranks and pressed there. The reserve still halts short of its spot, at about (1044, 1044): once it is farther out than uid 3 it is taken for the end of the line itself and told to hold where it is. The old code halts it the same way.",
+  "seed": "60417",
+  "doctrine": "defensive",
+  "scenario": [
+    {"team": 0, "type": "Infantry", "x": 960, "y": 470, "count": 72, "facing": [0, 1]},
+    {"team": 0, "type": "Infantry", "x": 1500, "y": 900, "count": 48, "facing": [-1, 0]},
+    {"team": 1, "type": "Spearmen", "x": 780, "y": 900, "count": 80, "facing": [0, -1]},
+    {"team": 1, "type": "Spearmen", "x": 1130, "y": 900, "count": 80, "facing": [0, -1]},
+    {"team": 1, "type": "Infantry", "x": 960, "y": 1060, "count": 60, "facing": [0, -1]}
+  ],
+  "camera": [
+    {"tick": 0, "x": 1090.0, "y": 940.0, "zoom": 1.0}
+  ],
+  "steps": [
+    {"tick": 12, "click": [1500, 900]},
+    {"tick": 30, "rmb_click": [1370, 900]}
+  ],
+  "expect": [
+    {"tick": 8, "uid": 1, "field": "position", "value": [1500, 900]},
+    {"tick": 550, "uid": 4, "field": "state", "value": "MOVING"},
+    {"tick": 550, "uid": 4, "field": "current_order", "value": "MOVE"},
+    {"tick": 850, "uid": 4, "field": "state", "value": "IDLE"},
+    {"tick": 850, "uid": 3, "field": "state", "value": "IDLE"}
+  ],
+  "state": [8, 250, 400, 550, 700, 850, 950]
+}

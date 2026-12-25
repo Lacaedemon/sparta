@@ -76,6 +76,13 @@ CI runs the suite in parallel shards instead of one run:
 each shard runs `tools/check.sh coverage` with `SPARTA_CHECK_COVERAGE_TEST_LIST`,
 and [`tools/ci/merge-lcov.sh`](../tools/ci/merge-lcov.sh) sums the shards' reports into one.
 
+The slowest battle tests play fewer cases or ticks under coverage
+([`helpers/coverage_length.gd`](helpers/coverage_length.gd)).
+The plain run in [`godot-ci.yml`](../.github/workflows/godot-ci.yml) always plays them in full.
+When you shorten another test,
+check that the lines the full test covers are still covered,
+by the short test or by the rest of the suite.
+
 The report lands at `coverage/lcov.info` (git-ignored). CI uploads it to Codecov
 in a **separate, non-gating** job, so a coverage dip never blocks a PR; the fast
 gate stays in `godot-ci.yml`.

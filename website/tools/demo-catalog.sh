@@ -72,6 +72,7 @@ DEMOS=(
   "terrain_exact_footprint|demos/inputs/terrain-exact-footprint-lane.json|30|350|640|input"
   "pin_down|demos/inputs/pin-down-attack.json|30|320|640|input"
   "sweep_routers|demos/inputs/sweep-routers.json|30|130|720|input"
+  "keep_to_the_quarry|demos/inputs/keep-to-the-quarry-2020.json|30|280|720|input"
   "roll_the_line|demos/inputs/roll-the-line.json|30|270|640|input"
   "multi_click_speeds|demos/inputs/multi-click-speeds.json|30|330|720|input"
   "knockback_focus|demos/inputs/knockback-focus.json|30|400|720|input"
@@ -99,6 +100,7 @@ DEMOS=(
   "small_unit_melee|demos/inputs/small-unit-melee.json|30|300|640|input"
   "give_ground|demos/inputs/give-ground.json|30|660|640|input"
   "file_major_reform_contrast|demos/inputs/file-major-reform-contrast.json|30|720|720|input"
+  "locked_shields_files|demos/inputs/locked-shields-fewer-files-2138.json|30|640|640|input"
   "moving_wheel|demos/inputs/moving-wheel-vs-standing.json|30|330|800|input"
   "disengage_step_back|demos/inputs/disengage-step-back.json|30|220|640|input"
   "shield_wall_encirclement|demos/inputs/shield-wall-encirclement.json|30|360|640|input"
@@ -151,6 +153,7 @@ DEMOS=(
   "explicatio_held_against_rock|demos/inputs/explicatio-held-against-rock-1967.json|30|750|720|input"
   "push_back_press|demos/inputs/push-back-press-2053.json|30|300|720|input"
   "push_back_rock|demos/inputs/push-back-rock-2053.json|30|750|720|input"
+  "march_behind_hill|demos/inputs/march-behind-the-hill-2195.json|30|1080|720|input"
 )
 
 # The SPARTA_DUMP_CLIPS narrowing helpers (demo_catalog_selected,

@@ -1307,6 +1307,27 @@ With **Reform before move** off, they may do the same as the block marches.
 So may the men of a square, or of a block that keeps its ranks rather than its files (cavalry among them), whom an about-face on its ground sends round its flank.
 No source says how men sorted this out, so it is the game's own reading.
 
+At locked shields the men stand body to body, and nobody can pass between two others.
+So in drilled foot, a man who finds a comrade on his place, held up or pressed against him, presses in for a moment and then stands a step clear to let that comrade go on.
+If the comrade is still there some seconds later, he presses in again.
+And a man beside an empty place steps up into it, leaving his own to a man who cannot get by him.
+These too are the game's own reading (@fig-locked-shields-files).
+
+::: {#fig-locked-shields-files .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/locked_shields_files.jpg">
+  <source src="media/locked_shields_files.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Fewer files at locked shields: 100 infantry go from 10 files to 7 where they stand, then march.
+Men stand clear for the comrades on their places, and the last gaps close as the men beside them step up.
+:::
+
 **Undoing an explicatio.**
 Press <kbd>N</kbd> on a block whose files an explicatio dealt, and the duplicatio undoes it.
 As Asclepiodotus has it (Tactics 10.20), "the men who have changed their position" go back "to their original stations".

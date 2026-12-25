@@ -1,0 +1,113 @@
+{
+  "_comment": "A march goes all the way round a hill (PathField._funnel_corner, RoundRock.way_on). Thirty-six Infantry (9 files, 4 ranks) stand north of a hill 300 wu wide and 150 wu (7.5 m) deep, facing it, and are ordered to a spot 40 wu east of straight behind them, 100 wu beyond its south side. They go round its east end: past the north-east corner by tick 800, down the east side, past the south-east corner by tick 1400, and stand on the spot by tick 2200. On main (51f3287c) the way on from a corner was measured straight through the hill, so at the north-east corner the corner just passed kept looking cheaper than the next: the block hung about there from tick 800, still at (856, 338) and marching at tick 2200. The tick-8 positions pin the start, the tick-2200 checks the arrival. Static camera, no enemy. Deterministic (scenario + seed).",
+  "seed": "219510",
+  "drill": true,
+  "map": {
+    "field": [
+      1240,
+      960
+    ],
+    "terrain": [
+      {
+        "rect": [
+          470,
+          390,
+          300,
+          150
+        ],
+        "type": "hill",
+        "kind": "block"
+      }
+    ]
+  },
+  "scenario": [
+    {
+      "team": 0,
+      "type": "Infantry",
+      "x": 600,
+      "y": 310,
+      "count": 36,
+      "frontage": 9,
+      "facing": [
+        0,
+        1
+      ]
+    }
+  ],
+  "camera": [
+    {
+      "tick": 0,
+      "x": 680.0,
+      "y": 490.0,
+      "zoom": 1.2
+    }
+  ],
+  "steps": [
+    {
+      "tick": 4,
+      "click": [
+        600,
+        310
+      ]
+    },
+    {
+      "tick": 10,
+      "rmb_click": [
+        640,
+        640
+      ]
+    }
+  ],
+  "state": [
+    8,
+    200,
+    400,
+    600,
+    800,
+    1000,
+    1200,
+    1400,
+    1600,
+    1800,
+    2000,
+    2200
+  ],
+  "expect": [
+    {
+      "tick": 8,
+      "uid": 0,
+      "field": "position",
+      "value": [
+        600,
+        310
+      ]
+    },
+    {
+      "tick": 2200,
+      "uid": 0,
+      "field": "state",
+      "value": "IDLE"
+    },
+    {
+      "tick": 2200,
+      "uid": 0,
+      "field": "position",
+      "value": [
+        640.11,
+        639.98
+      ],
+      "tol": 1.0
+    },
+    {
+      "tick": 2200,
+      "uid": 0,
+      "field": "soldiers",
+      "value": 36
+    }
+  ],
+  "frames": [
+    800,
+    1400,
+    2200
+  ]
+}

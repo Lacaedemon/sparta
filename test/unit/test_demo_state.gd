@@ -401,6 +401,19 @@ func test_requested_move_target_survives_a_snapshot_round_trip() -> void:
 	assert_eq(v.move_target, u.move_target, "the clamped target is restored as it was")
 
 
+func test_where_a_march_ended_survives_a_snapshot_round_trip() -> void:
+	var u: Unit = Unit.new()
+	add_child_autofree(u)
+	u.march_ended_at = Vector2(412, 287)
+	var v: Unit = Unit.new()
+	add_child_autofree(v)
+	v.apply_snapshot_dict(u.to_snapshot_dict())
+	assert_eq(v.march_ended_at, Vector2(412, 287), "where the march ended is restored")
+	u.march_ended_at = Vector2.INF
+	v.apply_snapshot_dict(u.to_snapshot_dict())
+	assert_eq(v.march_ended_at, Vector2.INF, "and so is a march still to end")
+
+
 func test_an_older_snapshot_without_the_request_restores_a_coherent_one() -> void:
 	# A snapshot saved before the request was recorded: a unit mid-march restores with its
 	# target as the request, so the dump never shows a live target beside a null request.

@@ -54,13 +54,13 @@ static func prepare(frame: int, units: Array, terrain: Array, path_field: Object
 ## What man `i` of `unit` perceives (ManPerception.perceive's answer), out to his unit's whole
 ## sight_range: a man running from foes still sees the ones ahead of him, so the fog's routing cut
 ## does not apply. Nothing when perception is off or nothing prepared it this frame. With
-## `routed_only`, only routed foes count (a rider riding a rout down).
-static func perceived(unit: Unit, i: int, frame: int, routed_only: bool = false) -> Dictionary:
+## `routed_only`, only routed foes count (a rider riding a rout down), of the unit `of` alone if set.
+static func perceived(unit: Unit, i: int, frame: int, routed_only := false, of := -1) -> Dictionary:
 	looks += 1
 	if not perceive_threats or frame != _frame:
 		return {"threat": Vector2.ZERO, "nearest_unit": null, "nearest_index": -1,
 				"nearest_distance": INF}
-	return RouterSight.perception().perceive(unit, i, frame, routed_only)
+	return RouterSight.perception().perceive(unit, i, frame, routed_only, of)
 
 
 ## The unit direction from `pos` toward the refuge `unit`'s men know. Under LINES that is the

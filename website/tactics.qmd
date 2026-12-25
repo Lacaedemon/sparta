@@ -76,10 +76,28 @@ A rider under an order to pursue
 rides at the nearest routed man he can see and strikes the runners he reaches,
 while he sees one;
 a rider who sees none keeps his place in the ranks and the unit's own order.
+Sent after one broken unit, he goes for its men alone,
+past any runner of another unit who is nearer (@fig-keep-to-the-quarry).
 At Cannae the Numidian horse cut most of the fleeing Roman cavalry down (Polybius 3.116).
 Whether horse rode a broken enemy down without an order the sources reached do not say,
 so the game builds both readings, the sim's inference either way:
 only under an order (the default), or whenever its riders see routed men, off Hold.
+
+::: {#fig-keep-to-the-quarry .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/keep_to_the_quarry.jpg">
+  <source src="media/keep_to_the_quarry.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Horsemen sent after the broken spearmen on the left, while broken archers run closer by.
+Every rider goes for the spearmen and leaves the archers alone.
+The archers, with nobody after them, rally.
+:::
 
 ::: {#fig-router-runs-from-foes .demo}
 
@@ -98,6 +116,7 @@ Each rider sees the infantry ahead of him and runs away from them and round them
 turning away from the riders he can see beside him,
 so the squadron parts round both ends of the block
 rather than running into it or standing still in front of it.
+The infantry cut down the few who pass within their reach.
 :::
 
 A routing man runs faster than he marches.
@@ -137,10 +156,10 @@ its riders running together as a block.
 
 A brittle cavalry squadron (blue) facing west
 is caught on its left flank by a spear block marching up from the south,
-breaks while still in contact and flees north,
-with the spearmen following in their ranks at the edge of their reach.
-Each rider runs on his own from the spearmen he sees,
-and the squadron gets clear of them about two seconds after it breaks.
+and breaks while still in contact.
+Each rider turns away from the spearmen he sees,
+so the squadron parts to left and right, and is out of their reach about a second later.
+The riders then make for their own edge, to the north, and rally there.
 :::
 
 ::: {#fig-router-anchor-flight-side .demo}
@@ -1000,9 +1019,9 @@ and both fight from that moment.
 Against a routing unit the pursuers keep the regiments' range,
 measured between the blocks,
 and run on after the runners rather than stopping to fight the first within reach.
-A unit with no orders takes up the nearest enemy whose centre lies inside its detection range,
-and turns on a block whose men stand in reach of its own, but whose centre lies farther off,
-only when no enemy lies inside that range.
+A unit with no orders fights the enemy whose men stand in reach of its own,
+even when another enemy's centre lies nearer.
+With no enemy in reach it takes up the nearest one whose centre lies inside its detection range.
 A deep cavalry block whose leading riders reach a square or a braced line
 therefore fights there, at the points,
 rather than walking its riders on through the enemy's men
@@ -1448,6 +1467,10 @@ battlefield instincts. Three behaviours come out of this:
   that's already fighting, rather than standing idle nearby.
 - **Flank coverage** --- a unit repositions to cover a group flank an enemy is
   bearing down on, before casualties or a maneuver leave it open.
+  It is sent to stand next in line beyond the end unit, with a man's width of open ground between the two.
+  It is given room for the way it will be turned when it gets there, since a unit sent off at a slant ends its march facing the way it came.
+  If another friendly unit stands there already, it goes next in line beyond that one, and if the field's edge or rock leaves no room for it, nobody is sent.
+  How near it stands is the game's own reading, since no source read so far gives it.
 
 A directive never overrides a unit's own immediate reactions --- turning to
 face a flank threat, forming anti-cavalry square, and calling for relief all
@@ -1568,6 +1591,9 @@ So a spear line meeting a sword line head-on gets free hits during the approach 
 another reason to lead with spearmen and let the shorter weapons pin and flank. Combat
 resolves **per soldier** by weapon reach: a spearman strikes any enemy within its
 longer reach, while a swordsman beyond its own (shorter) reach cannot strike back.
+No weapon passes through impassable rock:
+men with a hill's corner or a wall of rock between them are out of each other's reach,
+and units with rock between all their men are not in contact.
 That is also how a clash *starts*: the opening blow is the same per-soldier contest,
 not a regiment-sized lump of casualties fired the moment the two centres cross a
 circle of weapon-range-plus-radii. A small unit therefore cannot vanish in one tick
@@ -2055,6 +2081,9 @@ still snaps round onto it while the routers' centre stands clear of the troop's 
 so it keeps its front on a quarry that flees.
 With that centre among its ranks, or when it does not follow the rout,
 it keeps its heading, and its men strike the runners in their reach.
+So do the men of any unit that stands or fights:
+a rider shut in among a foot block's ranks when his troop breaks
+is struck by the men beside him, however far off the rest of his troop has fled.
 A troop also snaps round onto an enemy formed in a square or schiltron, whose faces it slides along.
 
 ::: {#fig-cavalry-wheel-past-threshold .demo}
@@ -2347,6 +2376,8 @@ into different tools:
   line starts to crack. Beyond the sprint window, horse canters after a router, so
   the sweeper actually gains on a fleeing router instead of strolling after it;
   foot jogs after one, and horse trots after a foe that is still fighting.
+  A block whose men already stand in reach of the runners goes after them,
+  however far apart the two blocks' centres lie.
 - **Roll the line** (<kbd>;</kbd>) --- once the current target routs or is
   destroyed, the unit automatically re-targets the next-closest enemy still
   fighting instead of standing idle or chasing a broken foe down. A single
@@ -2998,6 +3029,28 @@ holds rank-and-file around the turn instead of smearing into a crowd. The forest
 is a different trade-off: going *around* it costs distance; going *through* it costs
 time. Generally it is faster to push cavalry or fast-moving infantry through rather
 than around a narrow forest.
+
+A unit rounds a hill corner by corner, far enough out for the whole block to swing clear of the rock.
+At each corner it makes for the next one along, never back to the one it has passed,
+so a spot or a foe straight behind a wide hill can be reached.
+Units of one side that round the same corner together keep to separate lanes,
+all of them on the open side of it.
+
+::: {#fig-march-behind-hill .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/march_behind_hill.jpg">
+  <source src="media/march_behind_hill.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+36 infantry are sent to a spot straight behind a hill.
+They march east along its near side, down past its end, and back west along the far side,
+and halt on the spot in their ranks.
+:::
 
 A move order (a click, an arrow-key side-step, or an AI order) whose formation
 footprint at the destination would overlap impassable terrain is pulled back along

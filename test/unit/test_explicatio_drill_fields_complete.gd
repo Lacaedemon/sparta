@@ -174,9 +174,9 @@ func test_every_variable_a_forward_plan_read_writes_is_a_drill_field() -> void:
 	assert_true(v._explicatio_waiting.has(1), "the files-first waiting branch ran")
 	var w: Unit = _restored(u)
 	var dead_file: int = _fell_the_guides_file(w)
-	assert_eq(w._explicatio_stand_file, dead_file, "precondition: no guide taken up yet")
 	_read_and_check(w, "forward, the guide's file fallen")
-	assert_ne(w._explicatio_stand_file, dead_file, "the read took up a guide")
+	assert_ne(w._explicatio_guide_file, dead_file, "the plan has a new guide")
+	assert_eq(w._explicatio_stand_file, dead_file, "which the read keeps for no later tick")
 
 
 ## The duplicatio walking back: its plan, with no fronts of its own.
@@ -199,12 +199,12 @@ func test_every_variable_a_facing_about_duplicatio_read_writes_is_a_drill_field(
 	assert_eq(v._duplicatio_fronts.size(), v.soldiers, "a front for each man")
 
 
-## The duplicatio with the guide's whole file fallen: the read takes up a new guide inline.
+## The duplicatio with the guide's whole file fallen: the read finds a new guide inline.
 func test_every_variable_a_duplicatio_guide_take_up_writes_is_a_drill_field() -> void:
 	var u: Unit = await _stage_reverse(DuplicatioMarch.Reading.WALK)
 	var v: Unit = _restored(u)
 	var dead_file: int = _fell_the_guides_file(v)
-	assert_eq(v._explicatio_stand_file, dead_file, "precondition: no guide taken up yet")
 	var changed: Array = _read_and_check(v, "duplicatio, the guide's file fallen")
-	assert_ne(v._explicatio_stand_file, dead_file, "the read took up a guide")
-	assert_true(changed.has("_explicatio_stand_point"), "the guide's stand point was written")
+	assert_ne(v._explicatio_guide_file, dead_file, "the plan has a new guide")
+	assert_true(changed.has("_explicatio_guide_point"), "the guide's ground was written")
+	assert_eq(v._explicatio_stand_file, dead_file, "which the read keeps for no later tick")

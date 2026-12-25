@@ -8,6 +8,7 @@ extends GutTest
 ##   him has gone (Bingham's note on Aelian 29.3, "must be done in open order"; Aelian 33 and
 ##   Bingham's note on it, the files "moue on till the first distance recouered").
 
+const CoverageLength = preload("res://test/helpers/coverage_length.gd")
 const SPAWN := Vector2(500, 300)
 const SPEARMEN := 140
 ## The drill is done in open order (CloseOrderDrill), so the block stands in it from spawn
@@ -1096,12 +1097,12 @@ func test_a_casualty_keeps_last_ticks_standing_lined_up() -> void:
 	assert_eq(u._explicatio_touched, pressed, "and who was pressed")
 
 
-## Walk `u`'s drill to its end, or DRILL_TICKS, recording who waits and who follows on every
+## Walk `u`'s drill to its end, or DRILL_TICKS (`fewer` under coverage), recording who waits and who follows on every
 ## tick, then 30 ticks more; return them, the tick it ended (-1 if it did not) and where each man
 ## stood.
-func _play_out(u: Unit) -> Dictionary:
+func _play_out(u: Unit, fewer: int = 600) -> Dictionary:
 	var out := {"waiting": [], "following": [], "ended": -1}
-	for t in range(DRILL_TICKS):
+	for t in range(CoverageLength.ticks(DRILL_TICKS, fewer)):
 		await get_tree().physics_frame
 		if not u.explicatio_drill_active():
 			out["ended"] = t
@@ -1200,7 +1201,7 @@ func test_the_reading_rides_the_live_order_and_a_snapshot() -> void:
 ## first, most wait until theirs has opened.
 # TODO(#1989): a man coming up into line with way on across his front still overshoots it.
 func test_files_first_keeps_the_alternate_rank_file_leaders_on_their_line() -> void:
-	for anchor in [UnitFormation.Anchor.CENTRE, UnitFormation.Anchor.RIGHT]:
+	for anchor in CoverageLength.cases([UnitFormation.Anchor.CENTRE, UnitFormation.Anchor.RIGHT], [1]):
 		var together: Dictionary = await _walk(await _stage(), ALTERNATE_RANK, anchor, TOGETHER)
 		await _free_battle()
 		assert_gt(together["out_opening"], 0.5 * together["out"],
@@ -1297,14 +1298,15 @@ func test_files_first_a_man_pressed_short_lets_the_men_behind_him_go() -> void:
 					snap[other] = (other as Unit).to_snapshot_dict()
 			break
 	assert_gt(waited_on_pressed, 0, "precondition: men waited on a man of their file pressed")
-	var first: Dictionary = await _play_out(u)
+	# The pressed file opens after some 760 ticks, and the drill ends after some 940.
+	var first: Dictionary = await _play_out(u, 1200)
 	var opened: bool = false
 	for waiting in first["waiting"]:
 		opened = opened or (waiting as PackedByteArray).count(1) == 0
 	assert_true(opened, "every man who waited went on, the file behind the pressed man too")
 	for other in snap:
 		(other as Unit).apply_snapshot_dict(snap[other])
-	var again: Dictionary = await _play_out(u)
+	var again: Dictionary = await _play_out(u, 1200)
 	assert_eq(again["ended"], first["ended"], "restored, it ends on the same tick or goes on alike")
 	assert_eq(again["waiting"], first["waiting"], "with the same men waiting on every tick")
 
@@ -1365,7 +1367,7 @@ func test_a_read_after_the_step_reads_what_the_next_tick_reads() -> void:
 	var compared: int = 0
 	var unlike: int = 0
 	var ahead: Array = []
-	for _t in range(DRILL_TICKS):
+	for _t in range(CoverageLength.ticks(DRILL_TICKS, 600)):
 		await get_tree().physics_frame
 		if not u.explicatio_drill_active() or u._explicatio_places.size() != u.soldiers:
 			break

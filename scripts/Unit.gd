@@ -336,6 +336,7 @@ var move_target: Vector2:
 	set(value):
 		requested_move_target = value
 		has_requested_move_target = true
+		march_ended_at = Vector2.INF
 		_move_target = clamp_order_destination(value)
 		if _move_target != value:
 			_report_order_outcome(value, _move_target)
@@ -354,6 +355,9 @@ var _reported_request: Vector2 = Vector2.ZERO
 ## clears), and has_requested_move_target is false only until the first write.
 var requested_move_target: Vector2 = Vector2.ZERO
 var has_requested_move_target: bool = false
+## Where the unit stood when its march to requested_move_target ended, on it or short of it;
+## Vector2.INF while that march is still to end, or where it was broken off.
+var march_ended_at: Vector2 = Vector2.INF
 var has_move_target: bool = false
 ## The pull-back search clamp_order_destination() runs: its coarse probe stride and the
 ## precision it narrows the clear point to (see OrderFootprint).
@@ -2259,6 +2263,10 @@ func _physics_process(delta: float) -> void:
 	if (_attack_cd <= 0.0 or melee_struck) and SoldierPursuitStrike.strike(self) \
 			and not melee_struck:
 		_start_attack_cd(melee_attack_interval())
+	# The men of a unit standing or fighting strike a runner beside them on the same ticks, whoever
+	# their unit's own foe is (SoldierRoutedBeside.strike).
+	if (_attack_cd <= 0.0 or melee_struck) and SoldierRoutedBeside.strike(self) and not melee_struck:
+		_start_attack_cd(melee_attack_interval())
 	SoldierFlight.work_usec += Time.get_ticks_usec() - strike_t0
 	SoldierFightingMen.remember(self)   # the men its melee picked this tick, for next tick's press
 	_advance_grid_lag(delta)
@@ -3465,6 +3473,12 @@ func in_melee_contact(other: Unit, base: float, dist_sq: float, ra: float = RADI
 	return MeleeFrontLine.within_contact(self, other, base, dist_sq, ra)
 
 
+## Whether this unit and `other` were both formed as the units began to act and a man of one stood
+## in reach of a man of the other (_men_meet).
+func meets_formed_men(other: Unit) -> bool:
+	return _reads_pair_off_men(other) and _men_meet(other)
+
+
 ## Whether in_melee_contact reads this unit's contact with `other` off the men: both formed as the
 ## units began to act (_contact_routed), and both with men to read (_no_men_between).
 func _reads_pair_off_men(other: Unit) -> bool:
@@ -4086,6 +4100,7 @@ func _think(delta: float) -> void:
 					retire_current_order()
 		else:
 			has_move_target = false
+			march_ended_at = position
 			state = State.IDLE
 			# The side-step maneuver is spent on arrival; the held facing stays (it is
 			# already the unit's facing), so just drop the maneuver flag.
@@ -6087,10 +6102,13 @@ func _on_own_ground(offset: Vector2) -> bool:
 ## in the fight comes out of it by its own drill (_fighting_withdrawal_step), and one that keeps on
 ## its men follows its guide. No source held here tells of it: this is the sim's own reading.
 func _settle_front_for(mark: Vector2) -> void:
-	var keeps_front: bool = ordered_facing == Vector2.ZERO and deploy_facing == Vector2.ZERO \
+	march_front = facing if _keeps_front_to(mark) else Vector2.ZERO
+
+
+func _keeps_front_to(mark: Vector2) -> bool:
+	return ordered_facing == Vector2.ZERO and deploy_facing == Vector2.ZERO \
 			and disciplined and not _is_move_order_in_haste() and not is_engaged() \
 			and not can_keep_relationally() and _on_own_ground(mark - position)
-	march_front = facing if keeps_front else Vector2.ZERO
 
 
 ## The destination a move order toward `dest` should actually be given: `dest` itself
@@ -6115,6 +6133,22 @@ func clamp_order_destination(dest: Vector2, step: float = -1.0, tolerance: float
 	return OrderFootprint.clamp_destination(ctx["field"], position, dest, ctx["axis"],
 			ctx["half"], step if step > 0.0 else order_clear_step,
 			tolerance if tolerance > 0.0 else order_clear_tolerance, ctx["bounds"])
+
+
+## The way this unit's ranks will run, as an angle, once it stands at `mark`: at the end of the move it
+## is on (`under_way`), or of a plain one it would be given now (UnitManeuver.drill_for). A lateral pivot
+## marches as a file and turns back each man where he stands, so its ranks run along the way it came; any
+## other move ends on the facing held there (_order_held_facing), its ranks across it.
+func ranks_on_arrival(mark: Vector2, under_way: bool) -> float:
+	if under_way:
+		var files_back: bool = current_order != null and current_order.pivot_return_angle != 0.0
+		return _order_held_facing(mark).angle() + (0.0 if files_back else PI * 0.5 + _formation_angle)
+	var drill: UnitManeuver.Drill = UnitManeuver.drill_for(self, mark - position)
+	if drill == UnitManeuver.Drill.LATERAL_PIVOT:
+		return (mark - position).angle()
+	var keeps_front: bool = drill == UnitManeuver.Drill.SIDE_STEP or drill == UnitManeuver.Drill.BACK_STEP \
+			or drill == UnitManeuver.Drill.MARCH and _keeps_front_to(mark)
+	return (facing if keeps_front else _order_held_facing(mark)).angle() + PI * 0.5
 
 
 ## The terrain, field bounds and footprint clamp_order_destination() tests `dest` against.
@@ -6459,8 +6493,8 @@ const FUNNEL_LANE_SEPARATION_FRACTION := 0.15   # tuned
 ## physics to break it after they're jammed: derive a stable left/right lane
 ## from `uid`, the same idiom _separate() already uses for its own co-located
 ## push-apart tie-break (uid, not get_instance_id(), so it's replay-stable).
-## The offset is applied along the corner's tangent direction (see
-## PathField._funnel_corner), so it never pulls a unit closer to the obstacle
+## The offset is applied along the corner's tangent direction, and only outward (see
+## PathField._funnel_corner and RoundRock.lane_corner), so it never pulls a unit closer to the obstacle
 ## than its own clearance already allows -- the offset corner still has to
 ## pass the same full-margin sightline check as the unaffected one.
 ##
@@ -7181,19 +7215,24 @@ func _begin_explicatio(dealt: Dictionary, old_files: int, held_flank: int, drill
 ## SoldierFollow.places), read from where the men stand now, before anyone is held in his file
 ## (ExplicatioOpening.hold_unopened): the place a man is making for once his file has opened, the
 ## way his files-first readings (_explicatio_seen) and his touch (ExplicatioTouch) are read along.
+## The men dress on the guide this tick's plan has read, or, unread, on the one last kept.
 func explicatio_dealt_places(count: int) -> PackedVector2Array:
+	var read: bool = _explicatio_follow_frame == Engine.get_physics_frames() \
+			and _explicatio_follow_count == count
+	var stand_file: int = _explicatio_guide_file if read else _explicatio_stand_file
 	return _explicatio_places_by(UnitFormation.explicatio_follow_plan(_sim_soldier_file,
-			_sim_soldier_rank, _sim_soldier_role, _explicatio_lane_split, _explicatio_stand_file,
-			file_pitch_wu(), rank_pitch_wu(), _explicatio_inward), count)
+			_sim_soldier_rank, _sim_soldier_role, _explicatio_lane_split, stand_file,
+			file_pitch_wu(), rank_pitch_wu(), _explicatio_inward), count,
+			_explicatio_guide_point if read else _explicatio_stand_point)
 
 
 ## Each of the first `count` men's place by the follow plan `plan` (explicatio_follow_plan, or
 ## that plan with the files-first hold laid on it), read from where the men stand now
-## (SoldierFollow.places), the whole block making for _explicatio_stand_point.
-func _explicatio_places_by(plan: Dictionary, count: int) -> PackedVector2Array:
+## (SoldierFollow.places), the whole block making for the guide's ground, `stand`.
+func _explicatio_places_by(plan: Dictionary, count: int, stand: Vector2) -> PackedVector2Array:
 	var points := PackedVector2Array()
 	points.resize(count)
-	points.fill(_explicatio_stand_point)
+	points.fill(stand)
 	return SoldierFollow.places(_sim_soldier_pos.slice(0, count),
 			_sim_soldier_facing.slice(0, count), plan["leaders"], plan["offsets"], points,
 			plan["guides"])
@@ -7359,11 +7398,12 @@ func explicatio_drill_active() -> bool:
 ## (_explicatio_cells), so each man reads only the men near his way. Read afresh when the tick
 ## or `count` changes, so a casualty during the tick is read anew. Files first, who waits and who
 ## has stepped out and passed the word this tick go into caches too (_explicatio_waiting,
-## _explicatio_released_now, _explicatio_word_now), read from what the last advance kept; only the
-## advance keeps them, once a battle tick. So a read with no battle tick (a paused preview, a
-## demo dump, a read after a restore or a casualty) moves no drill on. True when the caches hold a
-## plan for `count` men; false, with them empty, when no drill is under way, the arrays do not
-## line up, or no file that stays has a leader to be the guide.
+## _explicatio_released_now, _explicatio_word_now), and so does the guide the men dress on, when the
+## last has fallen (_explicatio_guide_file, _explicatio_guide_point), read from what the last
+## advance kept; only the advance keeps them, once a battle tick. So a read with no battle tick (a
+## paused preview, a demo dump, a read after a restore or a casualty) moves no drill on. True when
+## the caches hold a plan for `count` men; false, with them empty, when no drill is under way, the
+## arrays do not line up, or no file that stays has a leader to be the guide.
 func _refresh_explicatio_follow(count: int) -> bool:
 	var frame: int = Engine.get_physics_frames()
 	if _explicatio_follow_frame == frame and _explicatio_follow_count == count:
@@ -7375,6 +7415,8 @@ func _refresh_explicatio_follow(count: int) -> bool:
 	_explicatio_waiting = PackedByteArray()
 	_explicatio_released_now = PackedByteArray()
 	_explicatio_word_now = PackedByteArray()
+	_explicatio_guide_file = _explicatio_stand_file
+	_explicatio_guide_point = _explicatio_stand_point
 	_explicatio_follow_frame = frame
 	_explicatio_follow_count = count
 	_duplicatio_steer = PackedVector2Array()
@@ -7384,10 +7426,10 @@ func _refresh_explicatio_follow(count: int) -> bool:
 	if not explicatio_drill_active() or _sim_soldier_pos.size() < count \
 			or _sim_soldier_file.size() != count or _sim_soldier_rank.size() != count \
 			or _sim_soldier_role.size() != count or _sim_soldier_facing.size() < count \
-			or not _take_up_explicatio_guide(count):
+			or not _read_explicatio_guide(count):
 		return false
 	var plan: Dictionary = UnitFormation.explicatio_follow_plan(_sim_soldier_file,
-			_sim_soldier_rank, _sim_soldier_role, _explicatio_lane_split, _explicatio_stand_file,
+			_sim_soldier_rank, _sim_soldier_role, _explicatio_lane_split, _explicatio_guide_file,
 			file_pitch_wu(), rank_pitch_wu(), _explicatio_inward)
 	var leaders: PackedInt32Array = plan["leaders"]
 	if leaders.size() != count:
@@ -7397,7 +7439,7 @@ func _refresh_explicatio_follow(count: int) -> bool:
 	# and the lane rule below reads that: it is the lane he will walk across.
 	var dealt := PackedVector2Array()
 	if _explicatio_opening == ExplicatioOpening.Reading.FILES_FIRST:
-		dealt = _explicatio_places_by(plan, count)
+		dealt = _explicatio_places_by(plan, count, _explicatio_guide_point)
 		var seen: Dictionary = _explicatio_seen(count, dealt)
 		seen["word"] = _explicatio_word_passed
 		plan = ExplicatioOpening.hold_unopened(plan, _sim_soldier_file, _sim_soldier_rank,
@@ -7410,7 +7452,7 @@ func _refresh_explicatio_follow(count: int) -> bool:
 		_explicatio_released_now = plan["released"]
 		_explicatio_word_now = plan.get("word_passed", PackedByteArray())
 	_explicatio_leaders = leaders
-	_explicatio_places = _explicatio_places_by(plan, count)
+	_explicatio_places = _explicatio_places_by(plan, count, _explicatio_guide_point)
 	if dealt.size() == count and _explicatio_waiting.size() == count:
 		# A man held in his file keeps his rank pitch behind the man ahead of him in it, but is not
 		# carried past his own place's rank by his own facing: had he been, he would come back over
@@ -7497,19 +7539,19 @@ func _refresh_duplicatio_follow(count: int) -> bool:
 	for i in range(count):
 		if _sim_soldier_rank[i] == 0:
 			led[_sim_soldier_file[i]] = i
-	if not led.has(_explicatio_stand_file):
-		var f: int = Unit.nearest_led_file(led, _explicatio_stand_file)
+	if not led.has(_explicatio_guide_file):
+		var f: int = Unit.nearest_led_file(led, _explicatio_guide_file)
 		if f < 0:
 			return false
 		# He holds the ground he stands on, as the explicatio's guide does
-		# (_take_up_explicatio_guide); the other files close on him by their relations.
-		_explicatio_stand_file = f
-		_explicatio_stand_point = _sim_soldier_pos[led[f]]
+		# (_read_explicatio_guide); the other files close on him by their relations.
+		_explicatio_guide_file = f
+		_explicatio_guide_point = _sim_soldier_pos[led[f]]
 	var plan: Dictionary = DuplicatioDrill.follow_plan(_sim_soldier_file, _sim_soldier_rank,
-			_explicatio_stand_file, file_pitch_wu(), rank_pitch_wu())
+			_explicatio_guide_file, file_pitch_wu(), rank_pitch_wu())
 	var points := PackedVector2Array()
 	points.resize(count)
-	points.fill(_explicatio_stand_point)
+	points.fill(_explicatio_guide_point)
 	var bodies: PackedVector2Array = _sim_soldier_pos.slice(0, count)
 	# Each man's front for the drill: his own facing, or, for a man who went up an interval and
 	# faces about, his file leader's, since his own is turned about.
@@ -7688,12 +7730,13 @@ func _explicatio_cell_men(cells: Dictionary, pos: Vector2, place: Vector2, cell:
 	return out
 
 
-## The guide's file: while the leader of the file that stands leads it, nothing changes. When he
+## Read the guide's file into this tick's plan (_explicatio_guide_file, _explicatio_guide_point; the
+## advance keeps it): while the leader of the file that stands leads it, nothing changes. When he
 ## has fallen and nobody has closed up into his place, the leader of the nearest file that stays
 ## (UnitFormation.explicatio_guide_file) becomes the guide, holding the ground he stands on, so
 ## the front rank dresses on a man, never on a point no man occupies. False, said out loud, when
 ## no file that stays has a leader left: the drill then has no guide and ends.
-func _take_up_explicatio_guide(count: int) -> bool:
+func _read_explicatio_guide(count: int) -> bool:
 	var leader_of: Dictionary = {}
 	for i in range(count):
 		if _sim_soldier_rank[i] == 0:
@@ -7701,12 +7744,12 @@ func _take_up_explicatio_guide(count: int) -> bool:
 	var f: int = UnitFormation.explicatio_guide_file(leader_of, _explicatio_stand_file,
 			_explicatio_lane_split, _explicatio_inward)
 	if f < 0:
-		push_error("Unit._take_up_explicatio_guide: no file that stays has a leader to be the "
+		push_error("Unit._read_explicatio_guide: no file that stays has a leader to be the "
 				+ "guide; the explicatio ends with the grid laid on the men")
 		return false
 	if f != _explicatio_stand_file:
-		_explicatio_stand_file = f
-		_explicatio_stand_point = _sim_soldier_pos[leader_of[f]]
+		_explicatio_guide_file = f
+		_explicatio_guide_point = _sim_soldier_pos[leader_of[f]]
 	return true
 
 
@@ -7951,6 +7994,8 @@ func _advance_explicatio_drill() -> void:
 		else:
 			still = true
 	_explicatio_seen_at = _sim_soldier_pos.slice(0, soldiers)
+	_explicatio_stand_file = _explicatio_guide_file   # a new guide holds the ground he stands on
+	_explicatio_stand_point = _explicatio_guide_point
 	_explicatio_released = _explicatio_released_now
 	_explicatio_word_passed = _explicatio_word_now
 	_explicatio_waited = _explicatio_waiting
@@ -8042,10 +8087,10 @@ func _apply_explicatio_places(slots: PackedVector2Array, count: int) -> PackedVe
 
 
 ## Every field of the explicatio or duplicatio drill (each named _explicatio_* or _duplicatio_*),
-## by name: whatever a read of the plan (_refresh_explicatio_follow) writes is among them, the
-## guide it may take up included. A reader with no battle tick (a demo dump) takes them before it
-## reads and puts them back after (put_back_explicatio_drill), so it moves no drill on and the
-## next tick reads the plan itself. The arrays are kept as they are, not copied, so the very
+## by name: whatever a read of the plan (_refresh_explicatio_follow) writes is among them.
+## A reader with no battle tick (a demo dump) takes them before it reads and puts them back after
+## (put_back_explicatio_drill), so it moves no drill on and the next tick reads the plan itself.
+## The arrays are kept as they are, not copied, so the very
 ## arrays the tick left come back, shared as it left them (the tick keeps _explicatio_waiting as
 ## _explicatio_waited, one array): a plan read replaces them with new ones and writes into none
 ## it did not make, which the tests of a dump hold it to by comparing deep copies. Every cache a
@@ -8507,6 +8552,11 @@ var _sim_pressed: PackedVector2Array = PackedVector2Array()
 # (PushBackFelt.forget), and men seeded or joining afresh have felt nobody yet.
 var _sim_felt: Array = []
 
+# Per-soldier the seconds he has found a comrade standing on his place since the block's men set off
+# for places dealt them: he presses in and stands clear by turns (StandsClear). Empty while they are
+# not on their way so.
+var _sim_shut_out: PackedFloat32Array = PackedFloat32Array()
+
 # Per-soldier RENDER-only prone progress (0 = standing, 1 = fully fallen), index-aligned
 # with _sim_prone/_sim_soldier_pos -- _refresh_flock_render eases each soldier's mark toward
 # _sim_prone[i] > 0.0's target every frame (PRONE_EASE_RATE below), the same "ease toward a
@@ -8710,6 +8760,11 @@ var _explicatio_opening: int = ExplicatioOpening.Reading.TOGETHER
 # like _explicatio_waiting, cleared with it, so no snapshot carries them.
 var _explicatio_released_now: PackedByteArray = PackedByteArray()
 var _explicatio_word_now: PackedByteArray = PackedByteArray()
+# The file whose leader the men dress on by this tick's plan and the ground he holds: those kept in
+# _explicatio_stand_file and _explicatio_stand_point, or a new guide's when that leader has fallen
+# (_read_explicatio_guide). Kept into them by the advance alone, like the two above.
+var _explicatio_guide_file: int = -1
+var _explicatio_guide_point: Vector2 = Vector2.ZERO
 var _explicatio_follow_frame: int = -1
 var _explicatio_follow_count: int = -1
 
@@ -14131,6 +14186,7 @@ func to_snapshot_dict() -> Dictionary:
 		"move_target": move_target, "has_move_target": has_move_target,
 		"requested_move_target": requested_move_target,
 		"has_requested_move_target": has_requested_move_target,
+		"march_ended_at": march_ended_at,
 		"order_mode": order_mode, "knockback_push_indefinite": knockback_push_indefinite,
 		"formation_mode": formation_mode, "rank_relief": rank_relief,
 		"player_group_id": player_group_id, "subcommander_rank_title": subcommander_rank_title,
@@ -14310,6 +14366,7 @@ func to_snapshot_dict() -> Dictionary:
 		"sim_dresses_on": _sim_dresses_on.duplicate(),
 		"sim_pressed": _sim_pressed.duplicate(),
 		"sim_felt": _sim_felt.duplicate(true),
+		"sim_shut_out": _sim_shut_out.duplicate(),
 		"sim_soldier_stamina": _sim_soldier_stamina.duplicate(),
 		"sim_soldier_facing": _sim_soldier_facing.duplicate(),
 		"sim_soldier_file": _sim_soldier_file.duplicate(),
@@ -14439,6 +14496,7 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	has_move_target = bool(d["has_move_target"])
 	requested_move_target = d.get("requested_move_target", _move_target)
 	has_requested_move_target = bool(d.get("has_requested_move_target", has_move_target))
+	march_ended_at = d.get("march_ended_at", Vector2.INF)
 	order_mode = int(d["order_mode"])
 	knockback_push_indefinite = bool(d["knockback_push_indefinite"])
 	formation_mode = int(d["formation_mode"])
@@ -14634,6 +14692,7 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	_sim_felt = []
 	for felt in d.get("sim_felt", []):
 		_sim_felt.append(PackedInt32Array(felt))
+	_sim_shut_out = PackedFloat32Array(d.get("sim_shut_out", PackedFloat32Array()))
 	_sim_soldier_stamina = (d["sim_soldier_stamina"] as PackedFloat32Array).duplicate()
 	_sim_soldier_facing = (d["sim_soldier_facing"] as PackedVector2Array).duplicate()
 	_sim_soldier_file = (d["sim_soldier_file"] as PackedInt32Array).duplicate()

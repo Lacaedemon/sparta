@@ -9,6 +9,8 @@ class_name SoldierMelee
 ## and a soldier whose health reaches 0 dies and is removed, re-packing the formation.
 ## Flanking (facing), the spear-vs-sword reach standoff, the charge, and compounding
 ## wounds all emerge here, not from modifiers.
+## Impassable rock in the line between two men stops a blow (GrownRock.bare_rock), so a man passes
+## over a foe behind it for the nearest he can reach.
 ## An enemy soldier that has got inside the attacker's block behind those front ranks is out
 ## of their reach, so after them every other man of the block within reach of such an enemy
 ## strikes him (the interior pass, SoldierInteriorStrike); with no enemy inside it does nothing.
@@ -93,6 +95,7 @@ static func resolve_men(attacker: Unit, attackers: PackedInt32Array, defenders: 
 
 	var my_prof: Dictionary = attacker.combat_profile()
 	var reach: float = attacker.soldier_reach()
+	var rock: Array[Rect2] = GrownRock.bare_rock()
 	# formation_attack_factor has no per-soldier override (it's SQUARE/SCHILTRON's own
 	# offence penalty, and neither formation ever marks a soldier broken -- see
 	# breaks_under_encirclement), so it's hoisted out here, attacker-side only;
@@ -146,7 +149,8 @@ static func resolve_men(attacker: Unit, attackers: PackedInt32Array, defenders: 
 				# OPTIMIZATION: Use distance_squared_to instead of distance_to to avoid expensive sqrt
 				var d_sq: float = apos.distance_squared_to(d._sim_soldier_pos[di])
 				if d_sq <= best_d_sq and (way == Vector2.ZERO \
-						or (d._sim_soldier_pos[di] - apos).dot(way) >= cos_half * sqrt(d_sq)):
+						or (d._sim_soldier_pos[di] - apos).dot(way) >= cos_half * sqrt(d_sq)) \
+						and not GrownRock.rock_between(apos, d._sim_soldier_pos[di], rock):
 					best_d_sq = d_sq
 					target = di
 					target_def = dj
@@ -165,7 +169,7 @@ static func resolve_men(attacker: Unit, attackers: PackedInt32Array, defenders: 
 	# (SoldierInteriorStrike). It runs after the striking ranks, so their draws keep their
 	# order, and draws nothing when no enemy is inside.
 	if _strike_interior(attacker, attackers, live_defenders, def_indices, def_prof, def_mods,
-			my_prof, reach, atk_formation_scale, already, struck_out):
+			my_prof, reach, rock, atk_formation_scale, already, struck_out):
 		struck = true
 
 	# reap() no-ops immediately when a given unit had zero deaths this cadence, so it's safe
@@ -185,7 +189,7 @@ static func resolve_men(attacker: Unit, attackers: PackedInt32Array, defenders: 
 ## is added to `struck_out`. Returns whether any man struck.
 static func _strike_interior(attacker: Unit, front: PackedInt32Array, live_defenders: Array[Unit],
 		def_indices: Array[PackedInt32Array], def_prof: Array[Dictionary], def_mods: Array[Vector2],
-		my_prof: Dictionary, reach: float, atk_formation_scale: float,
+		my_prof: Dictionary, reach: float, rock: Array[Rect2], atk_formation_scale: float,
 		already: PackedInt32Array, struck_out: PackedInt32Array) -> bool:
 	var inside: Array[PackedInt32Array] = SoldierInteriorStrike.inside_candidates(
 			attacker, front, live_defenders, def_indices)
@@ -210,7 +214,8 @@ static func _strike_interior(attacker: Unit, front: PackedInt32Array, live_defen
 				if d._sim_soldier_hp[di] <= 0.0:
 					continue
 				var d_sq: float = apos.distance_squared_to(d._sim_soldier_pos[di])
-				if d_sq <= best_d_sq:
+				if d_sq <= best_d_sq \
+						and not GrownRock.rock_between(apos, d._sim_soldier_pos[di], rock):
 					best_d_sq = d_sq
 					target = di
 					target_def = dj
@@ -438,56 +443,37 @@ static func reap(unit: Unit, killer: Unit, morale_flank: float = 1.0) -> void:
 	var dead_positions := PackedVector2Array()
 	var dead_indices := PackedInt32Array()
 	var count_before: int = unit._sim_soldier_pos.size()
-	var trim_flight: bool = unit._sim_flight_dir.size() == count_before
-	var trim_cornered: bool = unit._sim_is_cornered.size() == count_before
-	var trim_touch: bool = unit._sim_touching_foe.size() == count_before
-	var trim_chase: bool = unit._sim_chase_dir.size() == count_before
-	var trim_seen: bool = unit._sim_chase_seen.size() == count_before
-	var trim_back: bool = unit._sim_riding_back.size() == count_before
-	var trim_pull: bool = unit._sim_pulling_up.size() == count_before
-	# The force on each man this tick closes up with him.
-	var trim_press: bool = unit._sim_compression.size() == count_before
-	# So do the comrades he felt against him (PushBackFelt.forget) and his way to his place, both
-	# written by this tick's push-back or step and read by the next tick's men and by MarchHeld.
-	var trim_felt: bool = unit._sim_felt.size() == count_before
-	var trim_place: bool = unit._sim_to_place.size() == count_before
-	assert(trim_felt or unit._sim_felt.is_empty(), "a unit's felt lists are one to a man, or none")
-	# A routed man, a rider running a man down and a rallied man pulling up each face the
-	# way he moves, and the step writes those facings man by man rather than laying them
-	# out from the formation. So his facing closes up with him whenever those arrays do.
-	# SoldierBodies.step sizes the facings to the men before it steps them, and a reinforcement
-	# appends both arrays alike, so the two lengths agree here. A unit with no men left has
-	# nothing to close up, though its empty arrays match its count of none.
-	var own_facings: bool = count_before > 0 and (trim_flight or trim_chase or trim_pull)
-	assert(not own_facings or unit._sim_soldier_facing.size() == count_before,
-			"a unit whose men hold their own facings has a facing for each man")
+	# An array shorter than the men holds nothing yet for those a reinforcement has just added at the
+	# end, so each is closed up over a dead man wherever it does hold something for him.
 	for i in range(unit._sim_soldier_hp.size() - 1, -1, -1):
 		if unit._sim_soldier_hp[i] <= 0.0:
 			dead_indices.push_back(i)
 			dead_positions.push_back(unit._sim_soldier_pos[i])
 			unit._sim_soldier_pos.remove_at(i)
 			unit._sim_body_vel.remove_at(i)
-			if trim_flight:
+			if i < unit._sim_flight_dir.size():
 				unit._sim_flight_dir.remove_at(i)   # each survivor keeps his own chosen way
-			if trim_cornered:
+			if i < unit._sim_is_cornered.size():
 				unit._sim_is_cornered.remove_at(i)   # and whether he was cornered when he chose it
-			if trim_touch:
+			if i < unit._sim_touching_foe.size():
 				unit._sim_touching_foe.remove_at(i)   # and whether he touched a foe this tick
 				if unit._touch_look != null:
 					unit._touch_look.remove_at(i)   # and where he stood when that was filed
-			if trim_chase:
+			if i < unit._sim_chase_dir.size():
 				unit._sim_chase_dir.remove_at(i)   # and each rider's way
-			if trim_seen:
+			if i < unit._sim_chase_seen.size():
 				unit._sim_chase_seen.remove_at(i)   # and where he last saw his man
-			if trim_back:
+			if i < unit._sim_riding_back.size():
 				unit._sim_riding_back.remove_at(i)   # and whether he rides back from a chase
-			if trim_pull:
+			if i < unit._sim_pulling_up.size():
 				unit._sim_pulling_up.remove_at(i)   # and whether he still pulls up
-			if trim_press:
+			# This tick's push-back and step wrote the next three, which the next tick's men and
+			# MarchHeld read.
+			if i < unit._sim_compression.size():
 				unit._sim_compression.remove_at(i)   # and the force on him this tick
-			if trim_felt:
+			if i < unit._sim_felt.size():
 				PushBackFelt.forget(unit, i)   # and who he felt, his comrades renumbered
-			if trim_place:
+			if i < unit._sim_to_place.size():
 				unit._sim_to_place.remove_at(i)   # and his way to his place
 			SoldierFightingMen.forget_man(unit, i)   # and who fought last tick, or this frame
 			unit._sim_soldier_hp.remove_at(i)
@@ -495,6 +481,8 @@ static func reap(unit: Unit, killer: Unit, morale_flank: float = 1.0) -> void:
 				unit._sim_steer.remove_at(i)   # keep the steering array index-aligned
 			if i < unit._sim_prone.size():
 				unit._sim_prone.remove_at(i)   # and the prone timer
+			if i < unit._sim_shut_out.size():
+				unit._sim_shut_out.remove_at(i)   # and how long he has found his place taken
 			if i < unit._sim_soldier_stamina.size():
 				unit._sim_soldier_stamina.remove_at(i)   # and the stamina pool
 			if i < unit._sim_soldier_weapon_id.size():
@@ -525,8 +513,10 @@ static func reap(unit: Unit, killer: Unit, morale_flank: float = 1.0) -> void:
 				unit._explicatio_word_passed.remove_at(i)   # and whether he had passed the word back
 			if i < unit._duplicatio_returning.size():
 				unit._duplicatio_returning.remove_at(i)   # and whether he went up an interval
-			if (unit._per_soldier_facing or own_facings) and i < unit._sim_soldier_facing.size():
-				unit._sim_soldier_facing.remove_at(i)   # his own facing, when he or a drill holds it
+			if i < unit._sim_soldier_facing.size():
+				unit._sim_soldier_facing.remove_at(i)   # and the way he faces
+			if i < unit._sim_pressed.size():
+				unit._sim_pressed.remove_at(i)   # and the press he felt from the man he dresses on
 			if i < unit._sim_soldier_file.size():
 				var fallen_file: int = unit._sim_soldier_file[i]
 				var fallen_rank: int = unit._sim_soldier_rank[i] \
