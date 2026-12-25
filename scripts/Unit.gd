@@ -2080,6 +2080,8 @@ var _ground_box: Rect2 = Rect2()
 var _march_box: Rect2 = Rect2()
 # The uid of the friend its guide held back behind the last tick it marched (KeepBehind), or -1.
 var _held_up_by: int = -1
+# The uid of the friend it stands and lets go by first, where each held the other up (GivesWay), or -1.
+var _gives_way_to: int = -1
 # How near its mark the march has come (INF before its first look, _think), and for how many seconds it
 # has come no nearer (_comes_no_nearer).
 var _march_nearest: float = INF
@@ -14466,6 +14468,7 @@ func to_snapshot_dict() -> Dictionary:
 		"ground_box": _ground_box,
 		"march_box": _march_box,
 		"held_up_by": _held_up_by,
+		"gives_way_to": _gives_way_to,
 		"march_nearest": _march_nearest, "march_stuck_s": _march_stuck_s,
 		"arrive_wait_s": arrive_wait_s, "wheel_held_lag": wheel_held_lag,
 		"body_follow_vel": _body_follow_vel, "cycle_recharging": _cycle_recharging,
@@ -14805,6 +14808,7 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	_ground_box = d.get("ground_box", Rect2())
 	_march_box = d.get("march_box", Rect2())
 	_held_up_by = int(d.get("held_up_by", -1))
+	_gives_way_to = int(d.get("gives_way_to", -1))
 	_march_nearest = float(d.get("march_nearest", INF))
 	_march_stuck_s = float(d.get("march_stuck_s", 0.0))
 	arrive_wait_s = float(d.get("arrive_wait_s", arrive_wait_s))

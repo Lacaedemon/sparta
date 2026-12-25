@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/two-columns-meet-2285.json",
+  "caption": "Two friendly bodies of swordsmen march at each other, each across the other's way. They come up on each other and halt. The smaller goes first, round the larger, which stands until it has gone by, and then marches on. Before, both stopped and started for good, and neither got past.",
+  "fixed_fps": 30,
+  "max_frames": 1050,
+  "fps": 12,
+  "width": 720
+}

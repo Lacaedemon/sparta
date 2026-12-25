@@ -213,7 +213,10 @@ verified before the next phase builds on it.
      one that hears its order still, turns or forms for it, or whose guide has his way open and has yet to gain speed.
      Blocks ordered off together each turn and step off in their own time, and every one hears the signal,
      so the first to look does not end its march for the rest.
-     Two that hold back for each other (`KeepBehind`) do stand, so neither waits for good.
+     Of blocks that hold back for each other (`KeepBehind`), one goes first (`GivesWay`):
+     the one before it halts, stands as ground to go round, and marches on once the other has gone by.
+     The one with the fewest men goes first, and of equals the one drawn up first, by the sim's own reading.
+     Were both to stand, each would find a way round the other, set off, and find it on the march again.
      A block does not hold back for a friend sent to relieve, reinforce or support it: he makes his own way to it.
      The guide's travel reads nothing while a block is pressed in contact, routs, strikes or wheels where it stands,
      so such a block reads as standing.
