@@ -108,8 +108,8 @@ jobs:
     # The branch rules require a check of this name, so it reports for all the jobs above.
     name: Validate & test
     needs: [compile, part]
-    # Runs when a job above failed too: a skipped required check would not block a merge.
-    if: ${{ !cancelled() }}
+    # Runs even when a job above failed or was cancelled: a skipped check would not block a merge.
+    if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
