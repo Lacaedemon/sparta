@@ -197,6 +197,17 @@ var fog_of_war: bool = false:
 			_save()
 			changed.emit()
 
+# How orders reach the units (OrderCarriage.Reading), read as a battle begins: a change here is for
+# the next battle. Default 0, at once, so every existing demo, replay, and test plays as before.
+var order_carriage: int = 0:
+	set(value):
+		if value == order_carriage or not OrderCarriage.LABELS.has(value):
+			return
+		order_carriage = value
+		if not _loading:
+			_save()
+			changed.emit()
+
 # Frame-rate counter: display Engine.get_frames_per_second() in a HUD corner. Handy for
 # spotting perf regressions. Default off -- most players don't want it as permanent clutter.
 var show_fps: bool = false:
@@ -418,6 +429,7 @@ func _to_storage_dict() -> Dictionary:
 		"show_position_anchor": show_position_anchor,
 		"show_combat_state_rings": show_combat_state_rings,
 		"fog_of_war": fog_of_war,
+		"order_carriage": order_carriage,
 		"show_fps": show_fps,
 		"show_performance_graph": show_performance_graph,
 		"show_unit_card_tray": show_unit_card_tray,
@@ -444,6 +456,7 @@ func _load(path: String = SAVE_PATH) -> void:
 	show_position_anchor = loaded.get("show_position_anchor", show_position_anchor)
 	show_combat_state_rings = loaded.get("show_combat_state_rings", show_combat_state_rings)
 	fog_of_war = loaded.get("fog_of_war", fog_of_war)
+	order_carriage = loaded.get("order_carriage", order_carriage)
 	show_fps = loaded.get("show_fps", show_fps)
 	show_performance_graph = loaded.get("show_performance_graph", show_performance_graph)
 	show_unit_card_tray = loaded.get("show_unit_card_tray", show_unit_card_tray)
