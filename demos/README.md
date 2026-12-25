@@ -755,14 +755,15 @@ standing half a turn round in place, each with his leader behind him, and the fr
 The front is the unit's, not any man's own facing, because the men of a block faced about
 (after a rout, or in a wheel-turn) face away from it while every man still stands behind his leader by the grid,
 and it names no place: it tells which of two half-turned readings the men's own relations mean.
-A part of the block standing a quarter turn round in place is not read beyond its edge men (#2012).
-Its men's own turns lie 1.14 to 1.57 rad off the front in the test's quarter of a block.
-Men standing in their places lie up to 1.333 rad off it at the samples the verdict judges,
-on one pressed schiltron's one judged sample,
-and up to 1.107 rad on every other man of the clips scanned on 2026-12-02 (seed 0).
-Neither 1.333 nor 1.107 has been re-measured since then,
-though clips have been added and the simulation and the per-sample read `misslotted` takes its turns from (`DemoRelational.read`) have changed.
-The two ranges overlap, so no single bound on a man's own turn separates them.
+A part of the block standing turned round in place by more than an eighth of a turn
+is read by the turn itself (`DemoTurnedMen`), since in his own turn each of its men finds his leader ahead of him.
+A man pressed in the ranks can have neighbours who fit as large a turn,
+so what is asked is whether they stand on it:
+his own leader, follower and dressing men must all stand within a quarter of the spacing (RMS)
+of where that turn puts them.
+The men beside him are turned with him while they stand where his turn puts them.
+When half or more of the block stands turned, the block as a whole stands across its front
+and nobody in it is read as turned.
 A man whose own turn lies a quarter turn from the front, to within rounding
 (`DemoRelational.QUARTER_TURN_ROUNDING`), is read as he stands, whichever way the front faces.
 A dump with relations but no front is still read, without the half-turn read.
