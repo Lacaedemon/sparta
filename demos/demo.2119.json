@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/rider-carries-the-order.json",
+  "caption": "One order to march, given to three units at once, with the new choice Orders by rider. Each blue dot is a messenger from the general at the top; a ring marks a unit whose officers are passing the order down. The nearest unit marches first and the farthest last. By default orders still arrive at once, and all three set off together.",
+  "fixed_fps": 30,
+  "max_frames": 300,
+  "fps": 12,
+  "width": 640
+}

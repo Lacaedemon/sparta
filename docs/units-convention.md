@@ -40,7 +40,9 @@ At 20 wu/m, the 1600 wu wide default field is an 80 m engagement frontage.
    conversions in hot loops; the reference battle already sits at the 60 fps
    tick budget. The only metric→wu conversions at runtime are the loadout
    spawn in `Battle.gd` (gait speeds, weapon reach -- converted once per unit
-   at spawn) -- plus the parse-time const folding above.
+   at spawn) and the tables and settings named in metres, converted once as they
+   are loaded through `WorldScale.m_to_wu` (`Weapon`, `MissileProfile`,
+   `GroundTable`, `OrderCarriage`) -- plus the parse-time const folding above.
 
 3. **Every user-facing number displays in metric.** Any rendering of a
    length, distance, or speed the player sees must route through
