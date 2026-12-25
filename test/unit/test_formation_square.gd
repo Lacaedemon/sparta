@@ -199,6 +199,8 @@ class _StubBattle:
 	var last_formation: int = -999
 	func enqueue_formation(_uids: Array, formation: int) -> void:
 		last_formation = formation
+	func ordered_formation(u: Unit) -> int:
+		return u.formation_mode
 
 
 func test_cycle_formation_enqueues_the_next_mode() -> void:
