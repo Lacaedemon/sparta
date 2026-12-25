@@ -10,7 +10,9 @@ static func build(tick: int, uids: Array, pos: Vector2, target_uid: int,
 		line_index: int = -1, reinforce: int = 0, explicatio: int = 0,
 		explicatio_held: int = 0, explicatio_side: int = 0,
 		explicatio_ground: int = 0, duplicatio_march: int = 0,
-		explicatio_opening: int = 0, close_order: int = 0) -> Dictionary:
+		explicatio_opening: int = 0, close_order: int = 0,
+		gait: int = -1, knockback_indefinite: bool = false,
+		between_steps: bool = false) -> Dictionary:
 	var entry := {
 		"tick": tick,
 		"units": uids.duplicate(),
@@ -87,4 +89,14 @@ static func build(tick: int, uids: Array, pos: Vector2, target_uid: int,
 	# then drill, so a replay of the default stays byte-identical on re-save.
 	if close_order != 0:
 		entry["close_order"] = close_order
+	# The pace ordered (Order.gait); omitted when -1, the unit's own choice.
+	if gait != -1:
+		entry["gait"] = gait
+	# Whether a knockback order drives its man back without limit; omitted when it does not.
+	if knockback_indefinite:
+		entry["knockback_indefinite"] = true
+	# Whether the order was given before the men took this tick's step (ReplayOrders.
+	# between_steps); omitted when after it, as every order in an older replay reads.
+	if between_steps:
+		entry["between_steps"] = true
 	return entry

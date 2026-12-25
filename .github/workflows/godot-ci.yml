@@ -1,6 +1,6 @@
 # CI for the Godot game: imports the project (validating scripts/scenes in full
-# context) and runs the GUT unit-test suite headlessly. No export presets exist
-# yet, so this validates and tests rather than exporting a build.
+# context) and runs the GUT unit-test suite headlessly, in parallel parts. No export
+# presets exist yet, so this validates and tests rather than exporting a build.
 #
 # Runs on every PR AND on every push to main. The push-to-main trigger matters on
 # its own: a PR only ever sees the two-way merge of its branch with main at review
@@ -21,10 +21,35 @@ on:
   pull_request:
   workflow_dispatch:
 
+# A newer commit on the same branch cancels the runs of the older one, which it replaces.
+concurrency:
+  group: outdated-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# Every job reads the checked-out code and nothing more unless it says so itself.
+permissions:
+  contents: read
+
+env:
+  # How many parallel parts the suite runs in; the matrix is built from it.
+  TEST_PART_COUNT: 4
+
 jobs:
-  test:
-    name: Validate & test
+  plan:
+    name: Test plan
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      parts: ${{ steps.parts.outputs.parts }}
+    steps:
+      - name: List the parts
+        id: parts
+        run: echo "parts=[$(seq -s, 1 "$TEST_PART_COUNT")]" >> "$GITHUB_OUTPUT"
+
+  compile:
+    name: Compile every script
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
@@ -46,23 +71,61 @@ jobs:
         # check_validate.
         run: godot --headless -s tools/ci/compile_all_scripts.gd
 
-      - name: Run unit tests (GUT)
-        # gut_cmdln runs without enabling the editor plugin; -gexit sets a
-        # non-zero exit code if any test fails or errors -- but NOT if a test
-        # script fails to parse. GUT's loader reports that with a plain print(),
-        # not through the counters -gexit's exit code is derived from, so a
-        # script that fails to parse is silently dropped from the run while the
-        # suite still reports success and exits 0. Godot does print the
-        # underlying script/parse-error markers to the log, though -- the same
-        # ones the import step above already greps for -- so fail the job on
-        # those too. Mirrors tools/check.sh's check_test.
+  part:
+    name: Test part ${{ matrix.part }}
+    needs: plan
+    runs-on: ubuntu-latest
+    # Above the setup, the import (900 s budget) and the 3600 s test budget below, so
+    # check.sh's own kill message fires before the runner cancels the job.
+    timeout-minutes: 90
+    strategy:
+      # Let the other parts finish, so one failure does not hide another.
+      fail-fast: false
+      matrix:
+        part: ${{ fromJSON(needs.plan.outputs.parts) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Godot project
+        uses: ./.github/actions/setup-godot-project
+
+      - name: List this part's test scripts
+        # The coverage run's planner: every test script lands in exactly one part.
+        env:
+          PART: ${{ matrix.part }}
         run: |
-          set -o pipefail
-          godot --headless -s addons/gut/gut_cmdln.gd \
-            -gdir=res://test -ginclude_subdirs -gexit \
-            -gjunit_xml_file=res://test_results.xml 2>&1 | tee test.log
-          if grep -E "SCRIPT ERROR|Failed to load script|Parse Error|Compile Error" test.log; then
-            echo "::error::GUT reported script/parse errors -- a test script failed to load and its tests were silently skipped"
+          tools/ci/coverage-shards.sh "$PART" "$TEST_PART_COUNT" > test-part.txt
+          echo "Part $PART runs $(wc -l < test-part.txt) test scripts."
+
+      - name: Run this part's tests (GUT)
+        # Fails on a failing test, on a script or parse error in the log (GUT drops a
+        # script it cannot parse and still exits 0), and on a listed script that never
+        # started.
+        env:
+          GODOT_BIN: godot
+          SPARTA_CHECK_TEST_TIMEOUT: 3600
+          SPARTA_CHECK_TEST_LIST: test-part.txt
+        run: tools/check.sh test
+
+  test:
+    # The branch rules require a check of this name, so it reports for all the jobs above.
+    name: Validate & test
+    needs: [compile, part]
+    # Runs even when a job above failed or was cancelled: a skipped check would not block a merge.
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check the compile sweep and every test part
+        env:
+          COMPILE_RESULT: ${{ needs.compile.result }}
+          PART_RESULT: ${{ needs.part.result }}
+        run: |
+          echo "Compile sweep: $COMPILE_RESULT. Test parts: $PART_RESULT."
+          if [ "$COMPILE_RESULT" != success ] || [ "$PART_RESULT" != success ]; then
+            echo "::error::see the failing job above"
             exit 1
           fi
 

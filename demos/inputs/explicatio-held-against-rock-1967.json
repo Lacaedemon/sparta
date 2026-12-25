@@ -13,6 +13,12 @@
     {"tick": 30, "key": "B"}
   ],
   "state": [8, 32, 60, 120, 180, 240, 300, 360, 420, 480, 540, 600, 660, 720, 780, 840, 900, 960, 1020, 1080, 1100, 1140, 1200, 1260, 1320, 1380, 1440, 1500],
+  "defect_exemptions": {
+    "drill_out_of_place": {
+      "uids": [0],
+      "reason": "The wing that opens toward the hill runs its outer files onto the rock, which holds their men short of their places for good; showing men held so is what the clip is for."
+    }
+  },
   "expect": [
     {"tick": 32, "uid": 0, "field": "frontage", "value": 18},
     {"tick": 32, "uid": 0, "field": "explicatio_following", "value": 26},

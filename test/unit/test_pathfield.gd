@@ -759,36 +759,29 @@ func _near_tie_field() -> PathField:
 	return pf
 
 
-## Straight-line detour cost from `p` round `corner` to `to`: the quantity the funnel
-## ranks visible corners by.
-func _live_detour_cost(p: Vector2, corner: Vector2, to: Vector2) -> float:
+## Straight-line detour cost from `p` round `corner` to `to`, rock or no rock.
+func _straight_detour_cost(p: Vector2, corner: Vector2, to: Vector2) -> float:
 	return p.distance_to(corner) + corner.distance_to(to)
 
 
-func test_funnel_corner_near_cost_tie_still_flips_under_drift() -> void:
-	# Documents a known instability rather than a wanted behaviour. Both west corners
-	# of hill.grow(590 + CORNER_STANDOFF), (558, -212) and (558, 1172), are visible
-	# from `from_a`, and neither is filtered by side. Their straight-line detour costs
-	# from the live position differ by under 0.1 wu, so the drift below -- one tick's
-	# worth of soldier-body coupling -- reorders them, and the funnel steers south one
-	# tick and north the next, about 144 degrees apart. Ranking from the walker's cell
-	# centre instead only moved the flip onto the cell boundaries, and did not reduce
-	# drift flips in the catalog, so the stateless ranking stays.
-	# TODO(#1756): per-unit hysteresis should hold the chosen corner here too; then
-	# assert step_a == step_b instead.
+func test_funnel_corner_does_not_flip_on_a_tie_that_runs_through_the_rock() -> void:
+	# Both west corners of hill.grow(590 + CORNER_STANDOFF), (558, -212) and (558, 1172), are
+	# visible from `from_a`, and neither is filtered by side. Measured straight on from each corner
+	# to `to`, the two ways differ by under 0.1 wu, and the drift below -- one tick's worth of
+	# soldier-body coupling -- reorders them. But the way on from the north corner runs through the
+	# hill's own margin, so a walker sent there has farther to go: he keeps to the south one.
 	var pf := _near_tie_field()
 	var to := Vector2(1025.0, 825.0)
 	var from_a := Vector2(370.2562, 190.3583)
 	var from_b := from_a + Vector2(-0.0006, -0.0417)
 	var north := Vector2(558.0, -212.0)
 	var south := Vector2(558.0, 1172.0)
-	var gap_a: float = _live_detour_cost(from_a, north, to) - _live_detour_cost(from_a, south, to)
-	var gap_b: float = _live_detour_cost(from_b, north, to) - _live_detour_cost(from_b, south, to)
-	assert_lt(absf(gap_a), 0.1, "sanity: from from_a the two corners' live costs are within 0.1 wu")
-	assert_true(gap_a > 0.0 and gap_b < 0.0,
-		"sanity: the drift reorders the live costs (south cheaper from from_a, north from from_b)")
-	assert_eq(pf.next_step(from_a, to, 590.0), south, "from from_a the cheaper south corner is taken")
-	assert_eq(pf.next_step(from_b, to, 590.0), north, "from from_b the drift has made the north corner cheaper")
+	assert_gt(_straight_detour_cost(from_a, north, to), _straight_detour_cost(from_a, south, to),
+		"sanity: straight on, the south corner is the cheaper from from_a")
+	assert_lt(_straight_detour_cost(from_b, north, to), _straight_detour_cost(from_b, south, to),
+		"sanity: straight on, the north corner is the cheaper from from_b")
+	assert_eq(pf.next_step(from_a, to, 590.0), south, "from from_a he makes for the south corner")
+	assert_eq(pf.next_step(from_b, to, 590.0), south, "and still does after the drift")
 
 
 func test_corridor_fallback_drift_between_cells_of_one_run_keeps_the_bearing() -> void:
@@ -1067,9 +1060,10 @@ func test_funnel_corner_near_collinear_two_point_path_reads_no_preference() -> v
 	# side != route_side") never trips, so the cheapest corner by cost alone
 	# wins -- the same "no preference" semantics the empty-path tests above
 	# pin intentionally, just reached here through near-collinear rounding
-	# noise instead of an empty path.
+	# noise instead of an empty path. That is the south-west one: it is in sight
+	# past the whole west face, and the way over the north-west one passes it too.
 	var expected := Vector2(rect.position.x - 20.0 - PathField.CORNER_STANDOFF,
-			rect.position.y - 20.0 - PathField.CORNER_STANDOFF)
+			rect.end.y + 20.0 + PathField.CORNER_STANDOFF)
 	assert_eq(corner, expected,
 		"a near-collinear (not exact) 2-point corridor reads no preference, not a side from rounding noise")
 

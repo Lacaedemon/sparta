@@ -17,6 +17,9 @@ const ATTACKER_GAP := 330.0
 # Ticks watched after the pair first reads in contact.
 const WATCH_TICKS := 300
 const CONTACT_BUDGET_TICKS := 600
+# The defender's men on each side taken for loose ones, knocked out of the block or run out of it:
+# they do not stretch the rectangle it covers.
+const LOOSE_MEN := 4
 
 var _battle: Node = null
 
@@ -50,24 +53,26 @@ func _start(defender_facing: Vector2) -> Array:
 
 
 ## How many of `enemy`'s live men stand more than one rank inside the rectangle `u`'s own live
-## men cover (along and across the way they face), measured from its nearest edge, whichever
+## men cover (along and across the way they face, LOOSE_MEN left out on each side), measured from its nearest edge, whichever
 ## side that is: the men a flank or rear attack should never put inside a block. The men, not
 ## the slots: while the defender turns about in place its slots swing but its men stand fast.
 func _men_deeper_than_a_rank(u: Unit, enemy: Unit) -> int:
 	var fwd: Vector2 = MeleeFrontGeometry.grid_front(u)
 	var side: Vector2 = fwd.orthogonal()
-	var front: float = -INF
-	var rear: float = INF
-	var lo: float = INF
-	var hi: float = -INF
+	var ranks: Array[float] = []
+	var files: Array[float] = []
 	for j in u._sim_soldier_pos.size():
 		if j < u._sim_soldier_hp.size() and u._sim_soldier_hp[j] <= 0.0:
 			continue
 		var rel: Vector2 = u._sim_soldier_pos[j] - u.position
-		front = maxf(front, rel.dot(fwd))
-		rear = minf(rear, rel.dot(fwd))
-		lo = minf(lo, rel.dot(side))
-		hi = maxf(hi, rel.dot(side))
+		ranks.append(rel.dot(fwd))
+		files.append(rel.dot(side))
+	ranks.sort()
+	files.sort()
+	var rear: float = ranks[LOOSE_MEN]
+	var front: float = ranks[-1 - LOOSE_MEN]
+	var lo: float = files[LOOSE_MEN]
+	var hi: float = files[-1 - LOOSE_MEN]
 	var pitch: float = u.rank_pitch_wu()
 	var n: int = 0
 	for i in enemy._sim_soldier_pos.size():
@@ -78,6 +83,16 @@ func _men_deeper_than_a_rank(u: Unit, enemy: Unit) -> int:
 		var across: float = rel.dot(side)
 		var inside: float = minf(minf(front - along, along - rear), minf(across - lo, hi - across))
 		if inside > pitch:
+			n += 1
+	return n
+
+
+## How many of `u`'s men still standing have taken a wound.
+func _hurt(u: Unit) -> int:
+	var full: float = u.combat_profile()["max_health"]
+	var n: int = 0
+	for h in u._sim_soldier_hp:
+		if h < full:
 			n += 1
 	return n
 
@@ -94,7 +109,7 @@ func _attack(defender_facing: Vector2) -> Dictionary:
 		return {}
 	a.target_enemy = d
 	var out := {"contact_tick": -1, "contact_gap": -1.0, "min_gap": INF, "deep": 0,
-		"defender_lost": 0, "attacker_lost": 0}
+		"defender_lost": 0, "defender_hurt": 0, "attacker_lost": 0}
 	var tick: int = 0
 	while tick < CONTACT_BUDGET_TICKS + WATCH_TICKS:
 		await get_tree().physics_frame
@@ -114,6 +129,7 @@ func _attack(defender_facing: Vector2) -> Dictionary:
 		out["min_gap"] = minf(out["min_gap"], gap)
 		out["deep"] = maxi(out["deep"], _men_deeper_than_a_rank(d, a))
 	out["defender_lost"] = 120 - (d.soldiers if is_instance_valid(d) else 0)
+	out["defender_hurt"] = int(out["defender_lost"]) + (_hurt(d) if is_instance_valid(d) else 0)
 	out["attacker_lost"] = 120 - (a.soldiers if is_instance_valid(a) else 0)
 	return out
 
@@ -132,7 +148,8 @@ func test_a_rear_attack_stops_at_the_defender_rear_rank() -> void:
 		"the press stops at the rear rank (closest gap %.1f)" % run["min_gap"])
 	assert_lte(int(run["deep"]), 4,
 		"at most a handful of attackers ever stand more than a rank inside (%d)" % run["deep"])
-	assert_gt(int(run["defender_lost"]), 0, "the attacker strikes the rear rank")
+	# Wounded or fallen: over 12 seeds a rear attack fells none to six men in the watch.
+	assert_gt(int(run["defender_hurt"]), 0, "the attacker strikes the rear rank")
 
 
 ## The attacker's front rank stops on the defender's end file: the centres hold the attacker's

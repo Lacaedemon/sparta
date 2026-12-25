@@ -89,7 +89,12 @@ static func decide(u: Unit, all_units: Array, directive: Dictionary = {},
 	if u.current_order != null and u.current_order.type == Order.Type.REINFORCE:
 		return {}
 
-	var flanker: Unit = _flank_threat(u, all_units)
+	# A recalled screen turns its back on the foes it breaks off from, so those are no threat to turn
+	# on: only one on the ground it falls back over is.
+	var back := Vector2.ZERO
+	if String(directive.get("type", "")) == SkirmisherScreen.DIRECTIVE_WITHDRAW:
+		back = Vector2(float(directive["x"]), float(directive["y"])) - u.position
+	var flanker: Unit = _flank_threat(u, all_units, back)
 	if flanker != null:
 		return _attack_cmd(u, flanker)
 
@@ -107,8 +112,8 @@ static func decide(u: Unit, all_units: Array, directive: Dictionary = {},
 	# group-level intent that must never pull a unit out of its own fight; this one exists
 	# precisely to end a firefight -- light troops break off and pass back through the line
 	# before the heavy blocks arrive, which is the whole maneuver. It still sits below the
-	# unit's own flank-threat and square reactions above: a screen already caught in melee
-	# from the flank turns to meet it rather than presenting its back.
+	# unit's own flank-threat and square reactions above: a screen with a foe across its way
+	# back turns to meet him.
 	if not already_relieving \
 			and String(directive.get("type", "")) == SkirmisherScreen.DIRECTIVE_WITHDRAW:
 		return _move_directive_cmd(u, directive, _station_of(directive))
@@ -164,8 +169,9 @@ static func is_chasing_live_target(u: Unit) -> bool:
 ## doesn't spin to face a distant threat it hasn't met yet -- the advance/attack fallback
 ## closes the distance first, and by the time the lines meet the frontal approach usually
 ## already has the unit facing the right way; this reacts to the case where it doesn't
-## (a flanking maneuver, or an enemy that closed on an unengaged side).
-static func _flank_threat(u: Unit, all_units: Array) -> Unit:
+## (a flanking maneuver, or an enemy that closed on an unengaged side). For a unit falling back over
+## `back`, only an enemy on that side of it counts.
+static func _flank_threat(u: Unit, all_units: Array, back := Vector2.ZERO) -> Unit:
 	var best: Unit = null
 	var best_dot := FLANK_DOT_THRESHOLD
 	for node in all_units:
@@ -181,7 +187,7 @@ static func _flank_threat(u: Unit, all_units: Array) -> Unit:
 		# The bearing of the gap the contact test measured (MeleeFrontLine.toward).
 		var to_e: Vector2 = MeleeFrontLine.toward(u, e).normalized()
 		var d: float = u.facing.dot(to_e)
-		if d < best_dot:
+		if d < best_dot and (back == Vector2.ZERO or to_e.dot(back) > 0.0):
 			best_dot = d
 			best = e
 	return best
@@ -346,7 +352,11 @@ static func _support_directive_cmd(u: Unit, directive: Dictionary) -> Dictionary
 ## A HOLD_LINE, COVER_FLANK or screen-recall directive: all of them just move the unit to a
 ## directed point and stop chasing, so they share one apply path. Idempotent within
 ## `tolerance` of the directed point (whether already arrived, or already marching there with
-## no live target_enemy) so a directive re-issued every AI tick doesn't restart the march.
+## no live target_enemy) so a directive re-issued every AI tick doesn't restart the march. Nor is
+## an order given again because the unit stands short of the point: rock, the field's edge or other men
+## may have kept it there, and would again. It is given again once something has changed since: the
+## point itself, where the unit stands (Unit.march_ended_at), or the friends whose ground its guide
+## looked at on the way, as when one of them marches off (Unit.march_seen).
 ##
 ## `tolerance` defaults to Subcommander.POINT_EPSILON, the tight radius a hold-line point
 ## wants because it is computed from a line standing still. A screen's own points are
@@ -360,9 +370,13 @@ static func _move_directive_cmd(u: Unit, directive: Dictionary,
 	var point := Vector2(float(directive.get("x", u.position.x)), float(directive.get("y", u.position.y)))
 	# OPTIMIZATION: Use distance_squared_to instead of distance_to to avoid expensive sqrt
 	var eps_sq: float = tolerance * tolerance
+	var sent_there: bool = u.has_requested_move_target \
+			and u.requested_move_target.distance_squared_to(point) < eps_sq
 	var already_going_there: bool = u.target_enemy == null and (
-		(u.has_move_target and u.move_target.distance_squared_to(point) < eps_sq)
-		or (not u.has_move_target and u.position.distance_squared_to(point) < eps_sq))
+		(u.has_move_target and (sent_there or u.move_target.distance_squared_to(point) < eps_sq))
+		or (not u.has_move_target and (u.position.distance_squared_to(point) < eps_sq
+				or (sent_there and u.position.distance_squared_to(u.march_ended_at) < eps_sq
+				and FriendsGround.still_stand(u)))))
 	if already_going_there:
 		return {}
 	var cmd: Dictionary = {
@@ -373,6 +387,8 @@ static func _move_directive_cmd(u: Unit, directive: Dictionary,
 	}
 	if mode >= 0:
 		cmd["mode"] = mode
+	if directive.has("flank_uid"):
+		cmd["cover"] = int(directive["flank_uid"])
 	return cmd
 
 

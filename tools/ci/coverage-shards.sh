@@ -2,7 +2,8 @@
 # Print the GUT test scripts one shard of the sharded coverage run executes.
 #
 # The instrumented suite outgrew a single job's budget, so test-coverage.yml splits
-# it across parallel jobs and merges their lcov reports. Every shard instruments all
+# it across parallel jobs and merges their lcov reports. godot-ci.yml splits its plain
+# run into parallel parts with this same planner. Every shard instruments all
 # of res://scripts, so the merged report is the same as one full run's.
 #
 # Scripts are found the way GUT finds them under -gdir=res://test -ginclude_subdirs

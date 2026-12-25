@@ -1,0 +1,4 @@
+{
+  "skip": true,
+  "reason": "Only tests change: the slowest drill tests play fewer cases and ticks when line coverage is measured. The game plays exactly as before."
+}

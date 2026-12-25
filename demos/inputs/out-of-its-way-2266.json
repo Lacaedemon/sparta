@@ -1,0 +1,27 @@
+{
+  "_comment": "A squadron rides in among archers on open ground. 32 player Cavalry stand in two ranks at the bottom; 70 enemy Archers stand in three ranks above them under all_teams_control and shoot. The riders get their order at tick 16, and at the archers' line their horses shove men along before them. Each man so shoved steps aside across the horse's path, and it goes by him. World coordinates; physics ticks (60/s).",
+  "seed": "226643",
+  "all_teams_control": true,
+  "map": {"field": [1400, 1200], "terrain": []},
+  "scenario": [
+    {"team": 0, "type": "Cavalry", "x": 690, "y": 900, "count": 32, "frontage": 16, "facing": [0, -1]},
+    {"team": 1, "type": "Archers", "x": 690, "y": 560, "count": 70, "frontage": 24, "facing": [0, 1]}
+  ],
+  "camera": [
+    {"tick": 0, "x": 690.0, "y": 720.0, "zoom": 1.2},
+    {"tick": 180, "x": 690.0, "y": 580.0, "zoom": 1.9}
+  ],
+  "steps": [
+    {"tick": 9, "click": [690, 900]},
+    {"tick": 16, "rmb_click": [690, 560]},
+    {"tick": 26, "click": [150, 1100]}
+  ],
+  "state": [30, 60, 90, 120, 150, 180, 200, 220, 240, 260, 280, 300, 320, 340, 360, 380, 400, 420, 440, 460, 480, 500, 520, 540, 560, 580, 600],
+  "expect": [
+    {"tick": 30, "uid": 1, "field": "position", "value": [690, 560], "tol": 0.5},
+    {"tick": 180, "uid": 0, "field": "state", "value": "MOVING"},
+    {"tick": 300, "uid": 0, "field": "state", "value": "FIGHTING"},
+    {"tick": 600, "uid": 0, "field": "soldiers", "value": 27, "tol": 6},
+    {"tick": 600, "uid": 1, "field": "soldiers", "value": 48, "tol": 16}
+  ]
+}

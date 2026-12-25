@@ -16,7 +16,7 @@ const CACHE := "a cache keyed to the current physics frame or slot layout, rebui
 const COUNTER := "an instrumentation counter read only by tests and benchmarks"
 const DERIVED := "re-derived on restore from fields the snapshot does carry"
 const LINK := "a scene or UI link, not simulation state"
-const REPORT := "order-report bookkeeping: an upward notification, not simulation state; a restored unit starts with none, so a re-issued order reports afresh"
+const REPORT := "saved inside last_order_report (OrderOutcomeReport.saved), which a snapshot restores it from"
 
 ## Members deliberately not captured, each with its reason.
 const EXCLUDED := {
@@ -27,13 +27,13 @@ const EXCLUDED := {
 	"auto_advance_on_detect": DERIVED + " (Battle._spawn_from_snapshot recomputes it from the team)",
 	"incoming_friendly_links": DERIVED + " (each restored order's friendly_target setter recounts it)",
 	"selected": LINK,
-	"last_order_report": REPORT,
 	"_reported_order": REPORT,
 	"_reported_request": REPORT,
 	"_owning_battle": LINK,
 	"_formation_slots_call_count": COUNTER,
 	"_deal_dropped": "saved inside deal_under_way (DealSnapshot.saved), which a snapshot restores it from",
 	"_deal_given": "saved inside deal_under_way (DealSnapshot.saved), which a snapshot restores it from",
+	"_loosing": "set afresh at the start of every _think",
 	"_combat_wheel_tick": "saved as combat_wheel_ticks_ago and rebased onto the clock on restore, since the physics frame counter does not rewind on a replay seek",
 	"_facing_turn_step": "this tick's heading pivot, cleared at the top of every tick and read only later in the same tick (_hold_pivot_for_resquare, _advance_grid_lag), so no snapshot taken between ticks needs it",
 	"_quarry": "this tick's enemy _think picked: cleared at the top of every _think and set where _think chooses its enemy, and read only by the pace ladder (_target_routing, reached through _move_to from inside _think), so no read ever sees a value from an earlier tick and a snapshot taken between ticks needs none",
@@ -56,6 +56,12 @@ const EXCLUDED := {
 		"this tick's word passed back as read with the plan (_refresh_explicatio_follow) from the " +
 		"captured _explicatio_word_passed, kept into it only by the advance; the restore clears " +
 		"_explicatio_follow_frame so it is read afresh",
+	"_explicatio_guide_file":
+		"the guide's file as read with this tick's plan (_refresh_explicatio_follow) from the " +
+		"captured _explicatio_stand_file, kept into it only by the advance; the restore clears " +
+		"_explicatio_follow_frame so it is read afresh",
+	"_explicatio_guide_point":
+		"the guide's ground, read and kept with _explicatio_guide_file",
 	"_explicatio_touch_now":
 		"this tick's touches, written by ExplicatioTouch.read_all at the top of every " +
 		"Unit.step_all_sim_soldiers call before any advance there reads it, and cleared by the " +
@@ -80,10 +86,10 @@ const EXCLUDED := {
 	"_touch_look": CACHE,   # refilled by SoldierTouch with the marks above
 	"_sim_in_reach": CACHE,   # filled by ManContact.mark before the units act, read that frame only
 	"_contact_routed": CACHE,   # likewise, set by ManContact.mark as the units begin to act
-	"_holds_rout": CACHE,   # likewise
 	"_met": CACHE,   # likewise
 	"_touched": CACHE,   # likewise, the body-to-body subset of _met
-	"_in_reach_frame": CACHE,   # the frame ManContact.mark filled the five above
+	"_in_reach_frame": CACHE,   # the frame ManContact.mark filled the four above
+	"_pos_before_wheel": CACHE,   # noted by a wheel and used up by BodyStep.begin within the same tick
 	"_position_at_step": CACHE,   # refilled by BodyStep.begin each tick, read only while the bodies step
 	"_struck_men": CACHE,   # the men the melee pass struck with this tick (_struck_frame)
 	"_struck_frame": CACHE,

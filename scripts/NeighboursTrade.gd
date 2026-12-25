@@ -3,7 +3,8 @@ class_name NeighboursTrade
 ## Bodies do not pass through each other, so a man who comes in after his neighbours can find them
 ## standing between him and his place, as stuck as he is. Each man picks for himself, from where he,
 ## the comrades about him and their places stood last tick, the one he would change with, and nobody
-## decides for another: only two men who picked each other change.
+## decides for another: only two men who picked each other change. A man no such change helps may take
+## the place of a comrade who steps up into an empty one (StepsUp).
 ## It is the one change of place after the deal. A block standing still with no re-form on, at a
 ## drill or fighting makes none: there a man may have to pass a comrade on purpose (the countermarch,
 ## the duplicatio). The one exception is a countermarch ordered while men are still walking to places
@@ -37,20 +38,18 @@ static func step(unit: Unit, _delta: float) -> void:
 	if places.size() != n or files.size() != n or ranks.size() != n or felt.size() != n \
 			or DealUnderWay.waited_for(unit):
 		return
+	var on_place: float = unit.soldier_body_radius() if OnHisWay.straight_in(unit) else 0.0
 	var pick: PackedInt32Array = picks(unit.to_slot_frame(unit._sim_soldier_pos), places, files, ranks,
-			felt, may)
+			felt, may, on_place)
 	if agreed(files, pick) == files and agreed(ranks, pick) == ranks:
 		return
-	if by_file:
-		unit._sim_soldier_file = agreed(unit._sim_soldier_file, pick)
-		unit._sim_soldier_rank = agreed(unit._sim_soldier_rank, pick)
-		if unit._sim_soldier_role.size() == n:
-			unit._sim_soldier_role = agreed(unit._sim_soldier_role, pick)
-		unit.note_file_assignment_changed()
-	elif unit.in_square():
-		unit._sim_soldier_square_slot = agreed(unit._sim_soldier_square_slot, pick)
-	else:
-		unit._sim_soldier_row_slot = agreed(unit._sim_soldier_row_slot, pick)
+	unit._sim_soldier_file = agreed(unit._sim_soldier_file, pick)
+	unit._sim_soldier_rank = agreed(unit._sim_soldier_rank, pick)
+	if unit._sim_soldier_role.size() == n:
+		unit._sim_soldier_role = agreed(unit._sim_soldier_role, pick)
+	if unit._sim_soldier_fell_back.size() == n:
+		unit._sim_soldier_fell_back = agreed(unit._sim_soldier_fell_back, pick)
+	unit.note_file_assignment_changed()
 	if unit.couple_transit_active(n):
 		for i in range(n):
 			if _is_agreed(pick, i):
@@ -76,10 +75,13 @@ static func agreed(table: Variant, pick: PackedInt32Array) -> Variant:
 ## tick (`felt`, Unit._sim_felt: an index list to a man), the one with whom the change brings the two
 ## of them nearest their places, taken together (the squares of the distances add up to least
 ## against what they do now). Of two alike, the one whose place is nearer the front, and then the one
-## nearer the block's left (`files`, `ranks`). Only men `may` allows pick and are picked. No man's
-## pick reads another's, so two who picked each other each felt the other.
+## nearer the block's left (`files`, `ranks`). A man with none picks as StepsUp.choice has it, if he is
+## not within `on_place` of his place (0: nobody does). Only men `may` allows pick and are picked. No
+## man's pick reads another's, so two who picked each other each felt the other.
 static func picks(here: PackedVector2Array, places: PackedVector2Array, files: PackedInt32Array,
-		ranks: PackedInt32Array, felt: Array, may: PackedByteArray) -> PackedInt32Array:
+		ranks: PackedInt32Array, felt: Array, may: PackedByteArray,
+		on_place: float = 0.0) -> PackedInt32Array:
+	var off := OffTheirPlaces.new(here, places, on_place, maxf(2.0 * on_place, 1.0))
 	var out := PackedInt32Array()
 	out.resize(here.size())
 	out.fill(-1)
@@ -94,4 +96,6 @@ static func picks(here: PackedVector2Array, places: PackedVector2Array, files: P
 			if gain > most or ranks[j] < ranks[k] or (ranks[j] == ranks[k] and files[j] < files[k]):
 				most = gain
 				out[i] = j
+		if out[i] < 0 and may[i] == 1 and not off.men.is_empty():
+			out[i] = StepsUp.choice(i, here, places, felt[i], may, off)
 	return out

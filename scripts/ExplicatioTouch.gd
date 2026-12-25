@@ -7,7 +7,7 @@ class_name ExplicatioTouch
 
 ## Give each drilling regiment of `units` whose drill goes on this tick
 ## (Unit.explicatio_drill_holds) its touches (Unit._explicatio_touch_now), all read first, along
-## the dealt places this tick (Unit.explicatio_dealt_places, the guide taken up first).
+## the dealt places this tick (Unit.explicatio_dealt_places, the tick's guide read first).
 static func read_all(units: Array) -> void:
 	var live: Array = units.filter(func(o): return o is Unit and o.state != Unit.State.DEAD)
 	var drilling: Array = live.filter(func(o): return o.explicatio_drill_holds())

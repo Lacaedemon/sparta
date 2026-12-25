@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/own-weight-2252.json",
+  "caption": "A column of horse (blue) rides onto a line of foot (red), and its front rank breaks in among them, each rider at his own moment. Each blow now carries the speed of the two men who trade it: a rider still coming on strikes with his weight behind the lance and can throw his man down, while one already stopped strikes a standing blow. Before, the whole squadron shared one speed, spent on its first blows, so riders who arrived later struck as if they stood still. The fight as a whole ends much as it did.",
+  "fixed_fps": 30,
+  "max_frames": 280,
+  "fps": 15,
+  "width": 720
+}

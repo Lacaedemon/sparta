@@ -1,0 +1,32 @@
+{
+  "_comment": "Cavalry whose wheel would sweep over standing friends turn as foot do and ride past them. 30 cavalry (uid 0), ten files wide, stand at (480, 400) facing south; 70 infantry (uid 1) stand at (560, 610), on the ground the troop's wheel to its left would sweep. The troop is sent to (980, 560). Before, it wheeled into the foot, its horses went as far as 10.6 wu into them, and at tick 1400 it was still held behind them, 396 wu short of its mark.",
+  "seed": "21418",
+  "drill": true,
+  "map": {"field": [1600, 1200], "terrain": []},
+  "scenario": [
+    {"team": 0, "type": "Cavalry", "x": 480, "y": 400, "count": 30, "frontage": 10, "facing": [0, 1]},
+    {"team": 0, "type": "Infantry", "x": 560, "y": 610, "count": 70, "frontage": 14, "facing": [0, 1]}
+  ],
+  "camera": [
+    {"tick": 0, "x": 640.0, "y": 510.0, "zoom": 1.0}
+  ],
+  "steps": [
+    {"tick": 14, "click": [480, 400]},
+    {"tick": 30, "rmb_click": [980, 560]}
+  ],
+  "expect": [
+    {"tick": 8, "uid": 0, "field": "position", "value": [480, 400], "tol": 0.1},
+    {"tick": 8, "uid": 1, "field": "position", "value": [560, 610], "tol": 0.1},
+    {"tick": 120, "uid": 0, "field": "body_overlap_max", "value": 0, "tol": 0.1},
+    {"tick": 120, "uid": 1, "field": "body_overlap_max", "value": 0, "tol": 0.1},
+    {"tick": 300, "uid": 0, "field": "body_overlap_max", "value": 0, "tol": 0.1},
+    {"tick": 300, "uid": 1, "field": "body_overlap_max", "value": 0, "tol": 0.1},
+    {"tick": 700, "uid": 0, "field": "body_overlap_max", "value": 0, "tol": 0.1},
+    {"tick": 700, "uid": 1, "field": "body_overlap_max", "value": 0, "tol": 0.1},
+    {"tick": 1200, "uid": 0, "field": "position", "value": [980, 560], "tol": 6},
+    {"tick": 1200, "uid": 0, "field": "current_order", "value": null},
+    {"tick": 1200, "uid": 1, "field": "position", "value": [560, 610], "tol": 1}
+  ],
+  "frames": [8, 150, 400, 900],
+  "state": [0, 8, 60, 120, 180, 240, 300, 400, 500, 700, 900, 1200]
+}

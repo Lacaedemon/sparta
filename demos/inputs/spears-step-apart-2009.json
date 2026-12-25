@@ -1,0 +1,108 @@
+{
+  "_comment": "Two spear blocks of 45 close head on across open ground. In the fight the men behind the front rank crowd up and step apart from each other, each no faster than his own jog, whether his block stands, marches or fights. The men are kept apart by body contact alone, so the scan's overlap check is the one to read. Driven live through the real SelectionManager by tools/demo/DemoInputRecorder.gd; world coordinates; physics ticks (60/s).",
+  "seed": "200920",
+  "all_teams_control": true,
+  "map": {
+    "field": [
+      1400,
+      900
+    ],
+    "terrain": []
+  },
+  "scenario": [
+    {
+      "team": 0,
+      "type": "Spearmen",
+      "x": 560,
+      "y": 450,
+      "count": 45,
+      "facing": [
+        1,
+        0
+      ],
+      "frontage": 9
+    },
+    {
+      "team": 1,
+      "type": "Spearmen",
+      "x": 720,
+      "y": 470,
+      "count": 45,
+      "facing": [
+        -1,
+        0
+      ],
+      "frontage": 9
+    }
+  ],
+  "camera": [
+    {
+      "tick": 0,
+      "x": 640,
+      "y": 460,
+      "zoom": 1.7
+    }
+  ],
+  "steps": [
+    {
+      "tick": 12,
+      "click": [
+        560,
+        450
+      ]
+    },
+    {
+      "tick": 20,
+      "rmb_click": [
+        720,
+        470
+      ]
+    }
+  ],
+  "state": [
+    10,
+    120,
+    240,
+    360,
+    450,
+    600,
+    720,
+    900
+  ],
+  "expect": [
+    {
+      "tick": 10,
+      "uid": 0,
+      "field": "position",
+      "value": [
+        560,
+        450
+      ],
+      "tol": 2.25
+    },
+    {
+      "tick": 120,
+      "uid": 0,
+      "field": "state",
+      "value": "MOVING"
+    },
+    {
+      "tick": 120,
+      "uid": 1,
+      "field": "state",
+      "value": "IDLE"
+    },
+    {
+      "tick": 450,
+      "uid": 0,
+      "field": "state",
+      "value": "FIGHTING"
+    },
+    {
+      "tick": 450,
+      "uid": 1,
+      "field": "state",
+      "value": "FIGHTING"
+    }
+  ]
+}

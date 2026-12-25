@@ -205,6 +205,16 @@ func test_charge_factor_is_monotonic() -> void:
 		"a faster close gives a bigger charge")
 
 
+func test_closing_speed_is_the_pair_s_and_the_same_from_either_side() -> void:
+	var rider := Vector2(0, 120)
+	var man := Vector2(0, -30)
+	assert_almost_eq(SoldierCombat.closing_speed(rider, man, Vector2.DOWN), 150.0, TOL, "head on, the speeds add")
+	assert_almost_eq(SoldierCombat.closing_speed(man, rider, Vector2.UP), 150.0, TOL, "seen from the other man too")
+	assert_almost_eq(SoldierCombat.closing_speed(rider, Vector2.ZERO, Vector2.RIGHT), 0.0, TOL,
+		"a rider going past closes on nobody beside him")
+	assert_lt(SoldierCombat.closing_speed(Vector2.ZERO, rider, Vector2.DOWN), 0.0, "a man riding off parts from him")
+
+
 # --- Facing gate phi (docs/combat-model.md "The land contest") ----------------
 
 func test_facing_gate_full_to_the_front() -> void:

@@ -171,10 +171,11 @@ etc.) -- don't reflexively `skip` them.
    stamped with a physics tick (60/s) and use world coords: `click [x,y]`,
    `shift_click`, `rmb_click`, `box {from,to}`, `rmb_drag {from,to,shift?}`,
    `key "Y"`.
-2. Point a **per-PR** manifest `demos/demo.<issue-or-PR#>.json` at it (NOT the
-   bare `demos/demo.json` -- that single shared file caused constant merge
-   conflicts; #416/#417 switched CI to prefer a `demos/demo.*.json` file *added*
-   in the PR diff, falling back to `demo.json` then `showcase.json`). Shape:
+
+2. Point a **per-PR** manifest `demos/demo.<issue-or-PR#>.json` at it.
+   CI uses only a manifest the PR itself adds or modifies,
+   and the "Demo video" check fails when there is none.
+   Shape:
    `{ "input":"demos/inputs/<name>.json", "caption":…, "fixed_fps":30,
    "max_frames":150, "fps":15, "width":720 }`. For a static/illegible-in-motion
    change, `{ "skip":true, "reason":… }` and rely on stills in the PR body.
@@ -448,13 +449,19 @@ scripts into the diff also re-triggers.
 
 **Shared-checkout hazard:** this repo often has concurrent AI sessions on the local
 checkout. Always do PR work in an isolated `git worktree` off `origin/<branch>`,
-never on the shared checkout. `main` moves fast (physics slices), so expect
-repeated `demos/demo.json` merge conflicts -- resolve by keeping your branch's
-manifest, and check for a `demos/demo.<PR#>.json` first: CI prefers a
-`demos/demo.*.json` file *added in the PR diff* over the bare `demo.json`, so the
-correct clip records even if the merge left `demo.json` holding another PR's
-content. Still fix `demo.json` when it's stale -- a `git merge origin/main`
-silently takes main's `demo.json` (theirs).
+never on the shared checkout.
+The shared `demos/demo.json` is gone:
+if a merge brings it back, delete it and keep your own `demos/demo.<slug>.json`.
+
+## Check that the thing shown came about in the way the caption says
+
+A right outcome can come from the wrong cause.
+The first word-along-the-line clip (#2275) claimed officers shouting an order from unit to unit.
+Its units stepped off in the right order, so the state dump and the defect scan passed, and the automated review called it consistent.
+But the general stood 10 m back with a shout set to reach 8 m, so the game had fallen back to sending a rider to each unit.
+
+- **Do:** when the feature has a fallback, read the value that says which way was taken (there, each bearer's `by`), and look at frames of the moving part, not only at the end result.
+- **Don't:** take "they moved in the expected order" as proof of how the order reached them.
 
 ## An inherited demo scenario must still resolve within its own frame budget
 
@@ -1046,7 +1053,10 @@ Briefing an agent (human or AI) to "implement issue X" does not automatically pr
 `demos/demo.<slug>.json` for the resulting PR -- the demos/README.md "author contract" and its
 required self-check are easy to omit from a task brief that's otherwise thorough (data model,
 tests, regression coverage), because they live in a separate doc the brief never pointed at.
-When no per-PR manifest lands, CI's resolution order (`demos/README.md`'s "Resolution order")
+**CI now fails such a PR** (`tools/ci/find-demo-manifest.sh`), so the gap shows as a red
+"Demo video" check instead of a wrong clip.
+The rest of this entry records how it went unnoticed before.
+When no per-PR manifest landed, CI's resolution order (`demos/README.md`'s "Which manifest CI picks")
 silently falls back to the legacy shared `demos/demo.json` -- which usually holds **another,
 unrelated PR's** input script and caption (it's a perennial stale leftover; see "Shared-checkout
 hazard" above). The posted demo section then looks complete (a GIF renders, a caption reads
@@ -1092,6 +1102,9 @@ swap in AI targeting math -- 0 sim changes across 73 clips AND no render path in
 genuinely skippable on both counts.)
 
 ## A skip manifest that exists but uses the wrong schema fails exactly as silently as a missing one
+
+**CI now fails this too**, naming the keys it needs at the top level.
+The rest of this entry records what happened before that check.
 
 The entry above covers a *missing* `demos/demo.<slug>.json`. A **present but wrongly-shaped**
 one is just as silent a failure: `demo-video.yml`'s "Resolve demo source" step reads the

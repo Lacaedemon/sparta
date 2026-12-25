@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/explicatio-trailing-files-2015.json",
+  "caption": "100 infantry double their files toward their left, files first. The far files open the longest way, and their men trail sideways behind the file leaders. Each man now keeps his place until the man ahead of him passes the word back or really steps out of the file. Before, a man who only trailed was taken for one who had stepped out, so the men behind him left their files too soon.",
+  "fixed_fps": 30,
+  "max_frames": 360,
+  "fps": 15,
+  "width": 720
+}

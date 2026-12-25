@@ -1,0 +1,20 @@
+{
+  "_comment": "News by rider, drill mode (no enemy): one block of Archers stands 20 m in front of its general and is ordered onto a hill it cannot stand on. A rider takes the order out. The Archers march and will halt short of the hill, so they send a man back, and only when he has reached the general does the player read that they are halting short.",
+  "seed": "171201",
+  "drill": true,
+  "map": {
+    "field": [2400, 1700],
+    "terrain": [{"rect": [1010, 1050, 380, 160], "type": "hill", "kind": "block"}],
+    "orders": {"carried_by": "rider", "pass_down_s": 1.0, "telling_s": 1.0, "shout_m": 3.0, "general_back_m": 20.0}
+  },
+  "scenario": [
+    {"team": 0, "type": "Archers", "x": 1200, "y": 820, "count": 48, "facing": [0, 1]}
+  ],
+  "camera": [{"tick": 0, "x": 1200.0, "y": 780.0, "zoom": 0.82}],
+  "steps": [
+    {"tick": 10, "click": [1200, 820]},
+    {"tick": 40, "rmb_click": [1200, 1130]},
+    {"tick": 50, "click": [1600, 600]}
+  ],
+  "state": [60, 180, 300, 420, 540, 660]
+}

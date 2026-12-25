@@ -1,0 +1,26 @@
+{
+  "_comment": "Who stands in a foe's reach, read off the men each tick. A 66-man Spearmen block holds open ground, facing south. A 54-man enemy Infantry block comes on against its front, and a 24-man one with little heart left (morale 6) against its east flank. The spears meet both, the weak block breaks and runs, and the front fight goes on. Both sides of each meeting must be marked in contact on the same tick, and the runners let go once they are out of reach. The battle is the same, tick for tick, as before the reading was made cheaper.",
+  "seed": "2084",
+  "map": {"field": [1400, 1100], "terrain": []},
+  "scenario": [
+    {"team": 0, "type": "Spearmen", "x": 640, "y": 470, "count": 66, "facing": [0, 1], "frontage": 11},
+    {"team": 1, "type": "Infantry", "x": 640, "y": 690, "count": 54, "facing": [0, -1], "frontage": 9},
+    {"team": 1, "type": "Infantry", "x": 880, "y": 500, "count": 24, "facing": [-1, 0], "frontage": 6, "morale": 6}
+  ],
+  "camera": [{"tick": 0, "x": 720, "y": 550, "zoom": 1.5}],
+  "steps": [
+    {"tick": 8, "click": [640, 470]},
+    {"tick": 20, "key": "H", "ctrl": true}
+  ],
+  "expect": [
+    {"tick": 8, "uid": 0, "field": "position", "value": [640, 470], "tol": 2},
+    {"tick": 180, "uid": 0, "field": "engaged", "value": false},
+    {"tick": 300, "uid": 0, "field": "engaged", "value": true},
+    {"tick": 300, "uid": 1, "field": "engaged", "value": true},
+    {"tick": 300, "uid": 2, "field": "engaged", "value": true},
+    {"tick": 480, "uid": 1, "field": "engaged", "value": true},
+    {"tick": 480, "uid": 2, "field": "state", "value": "ROUTING"},
+    {"tick": 480, "uid": 2, "field": "engaged", "value": false}
+  ],
+  "state": [8, 60, 120, 180, 240, 300, 360, 420, 480, 540, 600]
+}

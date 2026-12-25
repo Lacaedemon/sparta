@@ -1,0 +1,23 @@
+{
+  "_comment": "Two broken units run from the same start, with friends standing to their north-east. The men of the left one all run the same way: each with the crowd, for his own camp to the north. In the right one every man makes up his own mind as he breaks (rout_follow 3, rout_refuge 2): some go with the crowd, some fall in behind a comrade, some run alone, and about half make for the friends and not for the camp. No enemy, so nothing else turns them. Static camera. Deterministic (scenario + seed + scripted input). Measured with FULL state dumps every 10 ticks on seeds 0 to 4: the clip ends at tick 340, before they rally. The left one's men keep their spacing sideways the whole way (spread 50 wu) and end straight north of their start. The right one's spread to 110 to 123 wu by tick 340, and their middle stands 90 to 139 wu east of their start, toward the friends.",
+  "seed": "61997",
+  "map": {"field": [2200, 1600], "terrain": []},
+  "scenario": [
+    {"team": 0, "type": "Infantry", "x": 500, "y": 1000, "count": 48, "morale": 1, "starting_state": 3},
+    {"team": 0, "type": "Infantry", "x": 1500, "y": 1000, "count": 48, "morale": 1, "starting_state": 3, "rout_follow": 3, "rout_refuge": 2},
+    {"team": 0, "type": "Spearmen", "x": 900, "y": 500, "count": 60, "facing": [0, 1]},
+    {"team": 0, "type": "Spearmen", "x": 1900, "y": 500, "count": 60, "facing": [0, 1]}
+  ],
+  "camera": [{"tick": 0, "x": 1100.0, "y": 750.0, "zoom": 0.55}],
+  "steps": [],
+  "state": [10, 60, 120, 180, 240, 300, 340],
+  "expect": [
+    {"tick": 10, "uid": 0, "field": "state", "value": "ROUTING"},
+    {"tick": 10, "uid": 1, "field": "state", "value": "ROUTING"},
+    {"tick": 340, "uid": 0, "field": "state", "value": "ROUTING"},
+    {"tick": 340, "uid": 0, "field": "position", "value": [500.0, 610.4], "tol": 5.0},
+    {"tick": 340, "uid": 1, "field": "state", "value": "ROUTING"},
+    {"tick": 340, "uid": 1, "field": "position", "min": [1575.0, null], "max": [1655.0, null]}
+  ],
+  "drill": true
+}

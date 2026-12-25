@@ -9,6 +9,8 @@ class_name SoldierMelee
 ## and a soldier whose health reaches 0 dies and is removed, re-packing the formation.
 ## Flanking (facing), the spear-vs-sword reach standoff, the charge, and compounding
 ## wounds all emerge here, not from modifiers.
+## Impassable rock in the line between two men stops a blow (GrownRock.bare_rock), so a man passes
+## over a foe behind it for the nearest he can reach.
 ## An enemy soldier that has got inside the attacker's block behind those front ranks is out
 ## of their reach, so after them every other man of the block within reach of such an enemy
 ## strikes him (the interior pass, SoldierInteriorStrike); with no enemy inside it does nothing.
@@ -20,8 +22,9 @@ class_name SoldierMelee
 ## TWO Replay.rng draws per in-reach strike (the land roll, then the fall roll), and no
 ## RNG in the death-reaping.
 
-## Resolve one melee cadence of `attacker`'s engaged front rank striking whichever of
-## `defenders` each attacking soldier finds nearest within reach. `defenders` is the
+## Resolve one tick's blows of `attacker`'s engaged front rank: each man whose own arm is free
+## (SoldierBlowReady) strikes whichever of `defenders` he finds nearest within reach.
+## `defenders` is the
 ## strike target plus every other adjacent engaged enemy this tick (see
 ## Unit.resolve_soldier_melee) -- the primary target is included even if it has not
 ## latched engaged yet, so the opening blow of a fresh contact still searches its
@@ -44,6 +47,19 @@ static func resolve_men(attacker: Unit, attackers: PackedInt32Array, defenders: 
 		already: PackedInt32Array = PackedInt32Array(),
 		struck_out: PackedInt32Array = PackedInt32Array()) -> bool:
 	if attackers.is_empty() or defenders.is_empty():
+		return false
+	# The men who may strike this tick, as places in `attackers`: with none here and none behind
+	# them, no foe is searched.
+	var near: PackedByteArray = SoldierBlowReady.marks(attacker, defenders)
+	var free := PackedInt32Array()
+	for k in range(attackers.size()):
+		if SoldierBlowReady.may_strike(attacker, attackers[k], near):
+			free.push_back(k)
+	var behind := PackedInt32Array()
+	for i in SoldierInteriorStrike.interior_strikers(attacker, attackers):
+		if SoldierBlowReady.may_strike(attacker, i, near) and not already.has(i):
+			behind.push_back(i)
+	if free.is_empty() and behind.is_empty():
 		return false
 
 	# Sorted by uid (not array/instance order, which the caller's contact-query iteration
@@ -92,7 +108,8 @@ static func resolve_men(attacker: Unit, attackers: PackedInt32Array, defenders: 
 		return false
 
 	var my_prof: Dictionary = attacker.combat_profile()
-	var reach: float = attacker.soldier_reach()
+	var reaches: PackedFloat32Array = strike_reaches_sq(attacker, live_defenders)
+	var rock: Array[Rect2] = GrownRock.bare_rock()
 	# formation_attack_factor has no per-soldier override (it's SQUARE/SCHILTRON's own
 	# offence penalty, and neither formation ever marks a soldier broken -- see
 	# breaks_under_encirclement), so it's hoisted out here, attacker-side only;
@@ -113,10 +130,8 @@ static func resolve_men(attacker: Unit, attackers: PackedInt32Array, defenders: 
 	var searchers: int = 0
 	var struck := false
 	var cos_half: float = cos(half_angle)
-	for k in range(attackers.size()):
+	for k in free:
 		var ai: int = attackers[k]
-		if ai < attacker._sim_prone.size() and attacker._sim_prone[ai] > 0.0:
-			continue   # a felled attacker can't strike (no target search, no RNG — order stays stable)
 		searchers += 1
 		var apos: Vector2 = attacker._sim_soldier_pos[ai]
 		var way: Vector2 = ways[k] if k < ways.size() else Vector2.ZERO
@@ -134,19 +149,21 @@ static func resolve_men(attacker: Unit, attackers: PackedInt32Array, defenders: 
 		# last-checked-wins tie rule).
 		var target: int = -1
 		var target_def: int = -1
-		var best_d_sq: float = reach * reach
+		var best_d_sq: float = INF
 		for dj in range(live_defenders.size()):
 			var candidates: PackedInt32Array = def_indices[dj]
 			if candidates.is_empty():
 				continue
 			var d: Unit = live_defenders[dj]
+			var reach_sq: float = reaches[dj]
 			for di in candidates:
 				if d._sim_soldier_hp[di] <= 0.0:
 					continue
 				# OPTIMIZATION: Use distance_squared_to instead of distance_to to avoid expensive sqrt
 				var d_sq: float = apos.distance_squared_to(d._sim_soldier_pos[di])
-				if d_sq <= best_d_sq and (way == Vector2.ZERO \
-						or (d._sim_soldier_pos[di] - apos).dot(way) >= cos_half * sqrt(d_sq)):
+				if d_sq <= best_d_sq and d_sq <= reach_sq and (way == Vector2.ZERO \
+						or (d._sim_soldier_pos[di] - apos).dot(way) >= cos_half * sqrt(d_sq)) \
+						and not GrownRock.rock_between(apos, d._sim_soldier_pos[di], rock):
 					best_d_sq = d_sq
 					target = di
 					target_def = dj
@@ -164,8 +181,9 @@ static func resolve_men(attacker: Unit, attackers: PackedInt32Array, defenders: 
 	# out of their reach, so every other man of the block within reach of him strikes him
 	# (SoldierInteriorStrike). It runs after the striking ranks, so their draws keep their
 	# order, and draws nothing when no enemy is inside.
-	if _strike_interior(attacker, attackers, live_defenders, def_indices, def_prof, def_mods,
-			my_prof, reach, atk_formation_scale, already, struck_out):
+	if not behind.is_empty() and _strike_interior(attacker, attackers, behind, live_defenders,
+			def_indices, def_prof, def_mods, my_prof, reaches, rock, atk_formation_scale,
+			struck_out):
 		struck = true
 
 	# reap() no-ops immediately when a given unit had zero deaths this cadence, so it's safe
@@ -177,16 +195,17 @@ static func resolve_men(attacker: Unit, attackers: PackedInt32Array, defenders: 
 	return struck
 
 
-## The interior pass of resolve(): each man of `attacker` outside the striking set `front`
-## strikes the nearest living enemy soldier within reach that is inside the block behind
-## that set (SoldierInteriorStrike.inside_candidates), in soldier-id order, with the same
+## The interior pass of resolve(): each man of `behind`, those of `attacker` outside the striking
+## set `front` who may strike (SoldierBlowReady.may_strike), strikes the nearest living enemy
+## soldier within reach that is inside the block behind that set
+## (SoldierInteriorStrike.inside_candidates), in soldier-id order, with the same
 ## per-strike resolution as the striking ranks. Nothing is searched or drawn when no enemy
-## is inside. A man in `already` struck earlier this pass and is passed over; each man who strikes
-## is added to `struck_out`. Returns whether any man struck.
-static func _strike_interior(attacker: Unit, front: PackedInt32Array, live_defenders: Array[Unit],
-		def_indices: Array[PackedInt32Array], def_prof: Array[Dictionary], def_mods: Array[Vector2],
-		my_prof: Dictionary, reach: float, atk_formation_scale: float,
-		already: PackedInt32Array, struck_out: PackedInt32Array) -> bool:
+## is inside. Each man who strikes is added to `struck_out`. Returns whether any man struck.
+static func _strike_interior(attacker: Unit, front: PackedInt32Array, behind: PackedInt32Array,
+		live_defenders: Array[Unit], def_indices: Array[PackedInt32Array],
+		def_prof: Array[Dictionary], def_mods: Array[Vector2],
+		my_prof: Dictionary, reaches: PackedFloat32Array, rock: Array[Rect2],
+		atk_formation_scale: float, struck_out: PackedInt32Array) -> bool:
 	var inside: Array[PackedInt32Array] = SoldierInteriorStrike.inside_candidates(
 			attacker, front, live_defenders, def_indices)
 	if inside.is_empty():
@@ -196,21 +215,21 @@ static func _strike_interior(attacker: Unit, front: PackedInt32Array, live_defen
 	for di_list in inside:
 		inside_count += di_list.size()
 	var searchers: int = 0
-	for ai in SoldierInteriorStrike.interior_strikers(attacker, front):
-		if (ai < attacker._sim_prone.size() and attacker._sim_prone[ai] > 0.0) or already.has(ai):
-			continue
+	for ai in behind:
 		searchers += 1
 		var apos: Vector2 = attacker._sim_soldier_pos[ai]
 		var target: int = -1
 		var target_def: int = -1
-		var best_d_sq: float = reach * reach
+		var best_d_sq: float = INF
 		for dj in range(live_defenders.size()):
 			var d: Unit = live_defenders[dj]
+			var reach_sq: float = reaches[dj]
 			for di in inside[dj]:
 				if d._sim_soldier_hp[di] <= 0.0:
 					continue
 				var d_sq: float = apos.distance_squared_to(d._sim_soldier_pos[di])
-				if d_sq <= best_d_sq:
+				if d_sq <= best_d_sq and d_sq <= reach_sq \
+						and not GrownRock.rock_between(apos, d._sim_soldier_pos[di], rock):
 					best_d_sq = d_sq
 					target = di
 					target_def = dj
@@ -226,15 +245,30 @@ static func _strike_interior(attacker: Unit, front: PackedInt32Array, live_defen
 	return struck
 
 
-## One strike of `attacker`'s soldier `ai` on `defender`'s soldier `target`: the seeded land
-## and fall rolls (always both, in that order), the wound, the knockback impulse pair, the
-## prone timer and the stamina drain. `my_prof` and `en_prof` are the two sides' combat
+## How far off, squared, a man of `attacker` can strike a man of each of `defenders`: his weapon's
+## reach, or as near as the two bodies stand when they touch, whichever is longer. A horse keeps a
+## man with a short blade further off than the blade is long, and he strikes the horse or its rider
+## all the same once he is pressed against it (the same rule ManContact marks contact by).
+static func strike_reaches_sq(attacker: Unit, defenders: Array[Unit]) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	for d in defenders:
+		var r: float = maxf(attacker.soldier_reach(),
+				attacker.soldier_body_radius() + d.soldier_body_radius())
+		out.append(r * r)
+	return out
+
+
+## One strike of `attacker`'s soldier `ai` on `defender`'s soldier `target`, who then waits out his
+## own interval (SoldierBlowReady.threw): the seeded land and fall rolls (always both, in that
+## order), the wound, the knockback impulse pair, the prone timer and the stamina drain.
+## `my_prof` and `en_prof` are the two sides' combat
 ## profiles, `mods` is UnitCombat.order_mode_modifiers(attacker, defender), and
 ## `atk_formation_scale` and `atk_melee_scale` are the attacker-side wound scales resolve()
 ## computes.
 static func _strike(attacker: Unit, ai: int, my_prof: Dictionary, defender: Unit, target: int,
 		en_prof: Dictionary, mods: Vector2, atk_formation_scale: float,
 		atk_melee_scale: float) -> void:
+	SoldierBlowReady.threw(attacker, ai)
 	var my_maxhp: float = my_prof["max_health"]
 	var my_maxstam: float = my_prof["max_stamina"]
 	var apos: Vector2 = attacker._sim_soldier_pos[ai]
@@ -256,10 +290,11 @@ static func _strike(attacker: Unit, ai: int, my_prof: Dictionary, defender: Unit
 	var dpos: Vector2 = defender._sim_soldier_pos[target]
 	var axis: Vector2 = dpos - apos
 	var push_dir: Vector2 = axis.normalized() if axis.length_squared() > 0.000001 else Vector2.ZERO
-	# Closing speed along the strike axis -> the charge term c (bind on its own
-	# line; an inline ternary as a call arg can mis-evaluate in GDScript).
-	var closing: float = attacker._approach_velocity.dot(push_dir)
-	var c: float = SoldierCombat.charge_factor(closing)
+	# The two men's own closing speed along the strike axis -> the charge term c. A rider still
+	# coming on strikes with his weight, one who has been stopped strikes a standing blow,
+	# whatever the rest of his regiment is doing.
+	var c: float = SoldierCombat.charge_factor(SoldierCombat.closing_speed(
+			attacker._sim_body_vel[ai], defender._sim_body_vel[target], push_dir))
 	# A prone defender has no active defence (phi -> 0): only its armour saves it.
 	var prone_d: bool = target < defender._sim_prone.size() and defender._sim_prone[target] > 0.0
 	var phi: float = 0.0 if prone_d else SoldierCombat.facing_gate(defender.facing, apos - dpos)
@@ -438,43 +473,33 @@ static func reap(unit: Unit, killer: Unit, morale_flank: float = 1.0) -> void:
 	var dead_positions := PackedVector2Array()
 	var dead_indices := PackedInt32Array()
 	var count_before: int = unit._sim_soldier_pos.size()
-	var trim_flight: bool = unit._sim_flight_dir.size() == count_before
-	var trim_cornered: bool = unit._sim_is_cornered.size() == count_before
-	var trim_touch: bool = unit._sim_touching_foe.size() == count_before
-	var trim_chase: bool = unit._sim_chase_dir.size() == count_before
-	var trim_seen: bool = unit._sim_chase_seen.size() == count_before
-	var trim_back: bool = unit._sim_riding_back.size() == count_before
-	var trim_pull: bool = unit._sim_pulling_up.size() == count_before
-	# A routed man, a rider running a man down and a rallied man pulling up each face the
-	# way he moves, and the step writes those facings man by man rather than laying them
-	# out from the formation. So his facing closes up with him whenever those arrays do.
-	# SoldierBodies.step sizes the facings to the men before it steps them, and a reinforcement
-	# appends both arrays alike, so the two lengths agree here. A unit with no men left has
-	# nothing to close up, though its empty arrays match its count of none.
-	var own_facings: bool = count_before > 0 and (trim_flight or trim_chase or trim_pull)
-	assert(not own_facings or unit._sim_soldier_facing.size() == count_before,
-			"a unit whose men hold their own facings has a facing for each man")
+	# An array shorter than the men holds nothing yet for those a reinforcement has just added at the
+	# end, so each is closed up over a dead man wherever it does hold something for him.
 	for i in range(unit._sim_soldier_hp.size() - 1, -1, -1):
 		if unit._sim_soldier_hp[i] <= 0.0:
 			dead_indices.push_back(i)
 			dead_positions.push_back(unit._sim_soldier_pos[i])
 			unit._sim_soldier_pos.remove_at(i)
 			unit._sim_body_vel.remove_at(i)
-			if trim_flight:
+			if i < unit._sim_flight_dir.size():
 				unit._sim_flight_dir.remove_at(i)   # each survivor keeps his own chosen way
-			if trim_cornered:
+			if i < unit._sim_rally_post.size():
+				unit._sim_rally_post.remove_at(i)   # and the post he held as the unit broke
+			if i < unit._sim_is_cornered.size():
 				unit._sim_is_cornered.remove_at(i)   # and whether he was cornered when he chose it
-			if trim_touch:
+			if i < unit._sim_flight_own.size():
+				unit._sim_flight_own.remove_at(i)   # and what he made up his mind to as he broke
+			if i < unit._sim_touching_foe.size():
 				unit._sim_touching_foe.remove_at(i)   # and whether he touched a foe this tick
 				if unit._touch_look != null:
 					unit._touch_look.remove_at(i)   # and where he stood when that was filed
-			if trim_chase:
+			if i < unit._sim_chase_dir.size():
 				unit._sim_chase_dir.remove_at(i)   # and each rider's way
-			if trim_seen:
+			if i < unit._sim_chase_seen.size():
 				unit._sim_chase_seen.remove_at(i)   # and where he last saw his man
-			if trim_back:
+			if i < unit._sim_riding_back.size():
 				unit._sim_riding_back.remove_at(i)   # and whether he rides back from a chase
-			if trim_pull:
+			if i < unit._sim_pulling_up.size():
 				unit._sim_pulling_up.remove_at(i)   # and whether he still pulls up
 			SoldierFightingMen.forget_man(unit, i)   # and who fought last tick, or this frame
 			unit._sim_soldier_hp.remove_at(i)
@@ -482,6 +507,10 @@ static func reap(unit: Unit, killer: Unit, morale_flank: float = 1.0) -> void:
 				unit._sim_steer.remove_at(i)   # keep the steering array index-aligned
 			if i < unit._sim_prone.size():
 				unit._sim_prone.remove_at(i)   # and the prone timer
+			if i < unit._sim_attack_cd.size():
+				unit._sim_attack_cd.remove_at(i)   # and his wait after his last blow
+			if i < unit._sim_shut_out.size():
+				unit._sim_shut_out.remove_at(i)   # and how long he has found his place taken
 			if i < unit._sim_soldier_stamina.size():
 				unit._sim_soldier_stamina.remove_at(i)   # and the stamina pool
 			if i < unit._sim_soldier_weapon_id.size():
@@ -496,6 +525,8 @@ static func reap(unit: Unit, killer: Unit, morale_flank: float = 1.0) -> void:
 			if i < unit._sim_soldier_role.size():
 				fallen_role = unit._sim_soldier_role[i]
 				unit._sim_soldier_role.remove_at(i)
+			if i < unit._sim_soldier_fell_back.size():
+				unit._sim_soldier_fell_back.remove_at(i)   # and whether his file had fallen back
 			if i < unit._explicatio_following.size():
 				unit._explicatio_following.remove_at(i)   # and whether he had taken his place
 			if i < unit._explicatio_released.size():
@@ -512,8 +543,10 @@ static func reap(unit: Unit, killer: Unit, morale_flank: float = 1.0) -> void:
 				unit._explicatio_word_passed.remove_at(i)   # and whether he had passed the word back
 			if i < unit._duplicatio_returning.size():
 				unit._duplicatio_returning.remove_at(i)   # and whether he went up an interval
-			if (unit._per_soldier_facing or own_facings) and i < unit._sim_soldier_facing.size():
-				unit._sim_soldier_facing.remove_at(i)   # his own facing, when he or a drill holds it
+			if i < unit._sim_soldier_facing.size():
+				unit._sim_soldier_facing.remove_at(i)   # and the way he faces
+			if i < unit._sim_pressed.size():
+				unit._sim_pressed.remove_at(i)   # and the press he felt from the man he dresses on
 			if i < unit._sim_soldier_file.size():
 				var fallen_file: int = unit._sim_soldier_file[i]
 				var fallen_rank: int = unit._sim_soldier_rank[i] \
@@ -538,10 +571,6 @@ static func reap(unit: Unit, killer: Unit, morale_flank: float = 1.0) -> void:
 						unit._sim_soldier_role[heir] = fallen_role
 			if i < unit._sim_soldier_broken.size():
 				unit._sim_soldier_broken.remove_at(i)   # and the encirclement-broken flag
-			if i < unit._sim_soldier_reflect_walker.size():
-				# And the depth-reflection walker flags, so the men still walking are the ones
-				# the traverse arcs bend once the pairing has closed up over him.
-				unit._sim_soldier_reflect_walker.remove_at(i)
 			if i < unit._couple_transit.size():
 				# And a hold-ground re-square's walker flags, so a casualty mid re-square keeps
 				# every other walker out of the anchor coupling instead of dropping them all.

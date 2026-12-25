@@ -35,8 +35,8 @@ static func look_round(unit: Unit, n: int) -> void:
 		if not unit._sim_chase_dir.is_empty():
 			unit._sim_chase_dir = PackedVector2Array()
 			unit._sim_chase_seen = PackedVector2Array()
-		if not unit._sim_riding_back.is_empty():
-			unit._sim_riding_back = PackedByteArray()
+		if unit.state == Unit.State.ROUTING and not unit._sim_riding_back.is_empty():
+			unit._sim_riding_back = PackedByteArray()   # foot may be on their way to a rally
 		return
 	var quarry: int = _quarry_uid(unit)
 	var any: bool = _any_routed(unit)
@@ -102,15 +102,24 @@ static func _led_by(unit: Unit, n: int, were: PackedVector2Array) -> int:
 ## each rider's cell of its row-major grid (Unit._sim_soldier_row_slot, or his index where no
 ## pairing is held). NO_ILARCH when it has no grid.
 static func _ilarch(unit: Unit, n: int) -> int:
+	var cells: Array[PackedInt32Array] = files_and_ranks(unit, n)
+	return NO_ILARCH if cells.is_empty() else front_middle(cells[0], cells[1])
+
+
+## The file and the rank of each of `unit`'s first `n` men, as _ilarch reads them; empty when the
+## unit has no grid.
+static func files_and_ranks(unit: Unit, n: int) -> Array[PackedInt32Array]:
 	var files := PackedInt32Array()
 	var ranks := PackedInt32Array()
+	if n <= 0:
+		return []
 	if unit._sim_soldier_file.size() >= n:
 		files = unit._sim_soldier_file.slice(0, n)
 		ranks = unit.soldier_ranks(n)
 	else:
 		var wide: int = unit.formation_files(n)
 		if wide <= 0:
-			return NO_ILARCH
+			return []
 		var paired: bool = unit._sim_soldier_row_slot.size() == n
 		files.resize(n)
 		ranks.resize(n)
@@ -118,18 +127,22 @@ static func _ilarch(unit: Unit, n: int) -> int:
 			var cell: int = unit._sim_soldier_row_slot[i] if paired else i
 			files[i] = cell % wide
 			ranks[i] = cell / wide
-	if n <= 0:
-		return NO_ILARCH
+	return [files, ranks]
+
+
+## The man of the front rank nearest the middle file, by each man's file and rank, passing over the
+## man `but`; NO_ILARCH with no other man.
+static func front_middle(files: PackedInt32Array, ranks: PackedInt32Array, but: int = -1) -> int:
 	var lo: int = files[0]
 	var hi: int = files[0]
-	for i in range(n):
-		lo = mini(lo, files[i])
-		hi = maxi(hi, files[i])
+	for file in files:
+		lo = mini(lo, file)
+		hi = maxi(hi, file)
 	var middle: int = (lo + hi) / 2
 	var best: int = NO_ILARCH
-	for i in range(n):
-		if best == NO_ILARCH or ranks[i] < ranks[best] or (ranks[i] == ranks[best]
-				and absi(files[i] - middle) < absi(files[best] - middle)):
+	for i in range(files.size()):
+		if i != but and (best == NO_ILARCH or ranks[i] < ranks[best] or (ranks[i] == ranks[best]
+				and absi(files[i] - middle) < absi(files[best] - middle))):
 			best = i
 	return best
 
@@ -163,17 +176,16 @@ static func _in_doubt(unit: Unit, i: int, ilarch: int) -> Vector2:
 static func _rides_back(unit: Unit, i: int, n: int) -> void:
 	if unit._sim_riding_back.size() != n:
 		unit._sim_riding_back.resize(n)
-	unit._sim_riding_back[i] = 1
+	unit._sim_riding_back[i] = SoldierPursuitStep.BACK
 
 
 ## Where the man rider `i` rides at stands: the nearest running man he sees (ManPerception's
-## routed-only look), when `any` or when that man is of the unit his order attacks (uid
-## `quarry`); NO_RUNNER when he sees none, or the nearest runner he sees is of another unit.
-## TODO(#2020): under an order he gives up his quarry's runners when another unit's is nearer.
+## routed-only look), of any unit when `any`, else of the unit his order attacks (uid `quarry`),
+## past any nearer runner of another unit; NO_RUNNER when he sees none.
 static func _look(unit: Unit, i: int, frame: int, quarry: int, any: bool) -> Vector2:
-	var seen: Dictionary = SoldierFlight.perceived(unit, i, frame, true)
+	var seen: Dictionary = SoldierFlight.perceived(unit, i, frame, true, -1 if any else quarry)
 	var foe: Unit = seen["nearest_unit"]
-	if foe == null or not (any or foe.uid == quarry):
+	if foe == null:
 		return NO_RUNNER
 	return foe.seen_bodies()[seen["nearest_index"]]
 

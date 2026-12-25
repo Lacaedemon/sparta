@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/bowmen-turn-in-place-1881.json",
+  "caption": "50 archers (blue) on Hold shoot at spearmen (red) who march across their front. Each archer turns where he stands to follow the mark, and the block keeps its ground and its ranks. Before this change the whole block wheeled after the spearmen, so the archers shuffled to and fro between their places while they shot.",
+  "fixed_fps": 30,
+  "max_frames": 450,
+  "fps": 15,
+  "width": 720
+}

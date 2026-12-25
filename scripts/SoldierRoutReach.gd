@@ -8,7 +8,7 @@ extends RefCounted
 
 
 ## The body indices of `attacker`'s men with a body of `router` within their reach
-## (Unit.soldier_reach), in ascending order.
+## (Unit.soldier_reach) and an arm free to strike him (SoldierBlowReady), in ascending order.
 static func men_in_reach(attacker: Unit, router: Unit) -> PackedInt32Array:
 	var out := PackedInt32Array()
 	if router._sim_soldier_pos.is_empty():
@@ -22,7 +22,7 @@ static func men_in_reach(attacker: Unit, router: Unit) -> PackedInt32Array:
 	box = box.grow(reach)
 	for i in range(attacker._sim_soldier_pos.size()):
 		var pos: Vector2 = attacker._sim_soldier_pos[i]
-		if not _in_box(box, pos):
+		if not SoldierBlowReady.ready(attacker, i) or not _in_box(box, pos):
 			continue
 		for p in router._sim_soldier_pos:
 			if pos.distance_squared_to(p) <= reach_sq:

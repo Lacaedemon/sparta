@@ -3448,7 +3448,7 @@ func test_relief_exemption_clears_when_partner_routs() -> void:
 		"a routed partner is no longer exempt — it gets shouldered again")
 
 
-func test_relief_exemption_clears_once_pair_moves_apart() -> void:
+func test_relief_exemption_clears_once_the_reliever_is_out_in_front() -> void:
 	var fresh := _make_unit()
 	var tired := _make_unit()
 	fresh.team = 0
@@ -3457,15 +3457,17 @@ func test_relief_exemption_clears_once_pair_moves_apart() -> void:
 	fresh.position = Vector2.ZERO
 	_begin_relief(fresh, tired)
 	assert_true(fresh._separation_exempt(tired), "exempt while still overlapping")
-	# Move the reliever well clear of the tired unit: past the regiments' separation
-	# radii AND past both blocks' own soldier extents (see UnitRelief.update), which
-	# the clearing distance is measured against -- not just a flat regiment radius.
+	# Well clear of the tired unit: past both blocks' own soldier extents.
 	var clear_distance: float = fresh.separation_radius + tired.separation_radius \
 		+ fresh.soldier_block_extent() + tired.soldier_block_extent() + 10.0
-	fresh.position = Vector2(clear_distance, 0.0)
+	fresh.position = -tired.facing * clear_distance
+	fresh.has_move_target = true
+	UnitRelief.update(fresh)
+	assert_true(fresh._separation_exempt(tired), "still exempt, however far, while on its way up")
+	fresh.position = tired.facing * clear_distance
 	UnitRelief.update(fresh)
 	assert_false(fresh._separation_exempt(tired),
-		"the exemption ends once the swapping pair has moved apart")
+		"the exemption ends once the reliever's men are out in front")
 
 
 func test_relief_exemption_dies_with_a_replaced_order() -> void:
@@ -5420,6 +5422,7 @@ func test_friendly_fire_intercepts_unit_in_path() -> void:
 	var enemy_before: int = enemy.soldiers
 	var blocker_before: int = blocker.soldiers
 
+	Replay.rng.seed = 2241   # each arrow has its own chance, so fix the draws
 	UnitCombat.shoot(archer, enemy)
 
 	assert_eq(enemy.soldiers, enemy_before,
@@ -5447,6 +5450,7 @@ func test_no_friendly_fire_when_path_clear() -> void:
 	var enemy_before: int = enemy.soldiers
 	var bystander_before: int = bystander.soldiers
 
+	Replay.rng.seed = 2241   # each arrow has its own chance, so fix the draws
 	UnitCombat.shoot(archer, enemy)
 
 	assert_lt(enemy.soldiers, enemy_before,
@@ -6859,7 +6863,8 @@ func _make_caracole_unit() -> Unit:
 	return u
 
 
-func test_cycle_charge_pull_back_retires_at_a_trot_not_a_sprint() -> void:
+func test_a_type_with_no_canter_retires_from_a_cycle_charge_at_a_trot_not_a_sprint() -> void:
+	# Horse with a canter retire at it (test_fight_reads_men.gd); this unit has none.
 	# The peel's re-planted goal always sits inside SPRINT_START_DISTANCE, so without the
 	# recharging pace arm the plain ladder reads it as a close destination and gallops
 	# AWAY at full sprint -- the recovery leg must ride at a trot (jog) instead.
@@ -6879,7 +6884,7 @@ func test_cycle_charge_pull_back_retires_at_a_trot_not_a_sprint() -> void:
 		if not u._cycle_recharging:
 			break
 	assert_lt(top_speed, u.move_speed - 1.0, "the pull-back must not gallop at sprint pace")
-	assert_almost_eq(top_speed, u.jog_speed, 2.0, "the pull-back rides at a trot (jog pace)")
+	assert_almost_eq(top_speed, u.jog_speed, 2.0, "with no canter, the pull-back rides at a trot (jog pace)")
 	PathField.active = old_pf
 
 

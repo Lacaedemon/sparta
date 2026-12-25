@@ -1630,7 +1630,7 @@ func _toggle_rank_relief() -> void:
 	var uids: Array = _selected_uids()
 	if uids.is_empty():
 		return
-	var turning_on: bool = not _selected[0].rank_relief
+	var turning_on: bool = not _battle.ordered_rank_relief(_selected[0])
 	var toggle: int = BattleRef.RankRelief.ON if turning_on else BattleRef.RankRelief.OFF
 	_battle.enqueue_stance(uids, -1, toggle)
 	if _hud != null:
@@ -1665,7 +1665,8 @@ func _toggle_weapon() -> void:
 		if _hud != null:
 			_hud.flash_message("%s carries no second weapon" % lead.unit_name)
 		return
-	var target_id: int = lead.spawn_weapon_type_id if lead.weapon_type_id == lead.sidearm_type_id \
+	var target_id: int = lead.spawn_weapon_type_id \
+			if _battle.ordered_weapon(lead) == lead.sidearm_type_id \
 			else lead.sidearm_type_id
 	var target: Weapon = LoadoutRegistry.weapon(target_id)
 	if target == null:
@@ -1772,7 +1773,7 @@ func _toggle_testudo() -> void:
 func _toggle_formation(mode: int) -> void:
 	if _selected.is_empty() or not is_instance_valid(_selected[0]):
 		return
-	var target: int = Unit.FORMATION_NORMAL if _selected[0].formation_mode == mode else mode
+	var target: int = Unit.FORMATION_NORMAL if _battle.ordered_formation(_selected[0]) == mode else mode
 	set_formation_to(target)
 
 
@@ -1784,8 +1785,8 @@ func _cycle_formation(reverse: bool = false) -> void:
 		return
 	if _selected.is_empty() or not is_instance_valid(_selected[0]):
 		return
-	var next: int = prev_formation(_selected[0].formation_mode) if reverse \
-			else next_formation(_selected[0].formation_mode)
+	var last: int = _battle.ordered_formation(_selected[0])
+	var next: int = prev_formation(last) if reverse else next_formation(last)
 	var uids: Array = []
 	for unit in _selected:
 		if is_instance_valid(unit):
@@ -1890,8 +1891,9 @@ func _finish_resize() -> void:
 	_resize_grab_offset = 0.0
 	if not is_instance_valid(u) or Replay.mode == Replay.Mode.PLAYBACK:
 		return
-	var delta: int = _resize_files - UnitFormation.frontage(u)
-	if delta != 0:
+	var delta: int = _resize_files - _battle.ordered_frontage(u)
+	# A grip let go where it was asks for nothing, even with an order for another width on its way.
+	if delta != 0 and _resize_files != UnitFormation.frontage(u):
 		_battle.enqueue_frontage([u.uid], delta, anchor)
 		Sfx.play(&"order")
 	_refresh_hud()

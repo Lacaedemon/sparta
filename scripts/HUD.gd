@@ -47,6 +47,8 @@ enum { MENU_RESTART, MENU_RESTART_REPLAY, MENU_LOAD, MENU_EDGE_SCROLL, MENU_SFX,
 		MENU_FPS_CORNER_TOP_LEFT, MENU_FPS_CORNER_TOP_RIGHT, MENU_FPS_CORNER_BOTTOM_LEFT,
 		MENU_FPS_CORNER_BOTTOM_RIGHT, MENU_KEYBINDINGS, MENU_SHORTCUTS,
 		MENU_QUIT_TO_MENU }
+# The "how orders travel" radios: this id plus the OrderCarriage.Reading.
+const MENU_ORDER_CARRIAGE := 200
 
 var _info: Label
 # UID of the unit currently shown in the info panel (-1 if none selected).
@@ -405,6 +407,9 @@ func _ready() -> void:
 	popup.add_separator("Frame rate corner…")
 	for entry in _FPS_CORNER_ENTRIES:
 		popup.add_radio_check_item(entry["label"], entry["id"])
+	popup.add_separator("Orders, from the next battle on…")
+	for reading in OrderCarriage.LABELS:
+		popup.add_radio_check_item(OrderCarriage.LABELS[reading], MENU_ORDER_CARRIAGE + reading)
 	popup.add_item("Keybindings…", MENU_KEYBINDINGS)
 	popup.add_item("Shortcuts… (?)", MENU_SHORTCUTS)
 	popup.add_separator()
@@ -708,6 +713,9 @@ func _sync_setting_toggles() -> void:
 			Settings.show_position_anchor)
 	popup.set_item_checked(popup.get_item_index(MENU_COMBAT_STATE_RINGS),
 			Settings.show_combat_state_rings)
+	for reading in OrderCarriage.LABELS:
+		popup.set_item_checked(popup.get_item_index(MENU_ORDER_CARRIAGE + reading),
+				Settings.order_carriage == reading)
 	popup.set_item_checked(popup.get_item_index(MENU_SHOW_FPS), Settings.show_fps)
 	popup.set_item_checked(popup.get_item_index(MENU_PERFORMANCE_GRAPH), Settings.show_performance_graph)
 	popup.set_item_checked(popup.get_item_index(MENU_UNIT_CARD_TRAY), Settings.show_unit_card_tray)
@@ -746,6 +754,9 @@ func _on_menu_id(id: int) -> void:
 			# the label via _sync_fps_label.
 			Settings.fps_corner = entry["corner"]
 			return
+	if OrderCarriage.LABELS.has(id - MENU_ORDER_CARRIAGE):
+		Settings.order_carriage = id - MENU_ORDER_CARRIAGE
+		return
 	match id:
 		MENU_RESTART:
 			_on_restart()

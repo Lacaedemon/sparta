@@ -104,6 +104,23 @@ func test_rewriting_the_same_request_under_the_same_order_does_not_report_again(
 	assert_eq(_reports.size(), 1, "the one order is reported once however often it is re-clamped")
 
 
+func test_a_unit_put_back_from_a_snapshot_does_not_send_the_same_report_twice() -> void:
+	var u := _make_deep_block(Vector2(1110, 330))
+	var asked: Vector2 = u.position + BattleScript.nudge_offset(u.facing, BattleScript.NudgeDir.RIGHT)
+	u.ordered_facing = u.facing
+	u.set_current_order(Order.new_move(asked))
+	u.move_target = asked
+	assert_eq(_reports.size(), 1, "sanity check: reported once")
+	u.apply_snapshot_dict(u.to_snapshot_dict())
+	u.move_target = asked
+	assert_eq(_reports.size(), 1, "the same request under the same order")
+	assert_eq(u.last_order_report.message(), _reports[0].message())
+	u.set_current_order(Order.new_move(asked))
+	u.apply_snapshot_dict(u.to_snapshot_dict())
+	u.move_target = asked
+	assert_eq(_reports.size(), 2, "a fresh order is a fresh report")
+
+
 func test_a_new_order_to_the_same_point_reports_again() -> void:
 	var u := _make_deep_block(Vector2(1110, 330))
 	var asked: Vector2 = u.position + BattleScript.nudge_offset(u.facing, BattleScript.NudgeDir.RIGHT)

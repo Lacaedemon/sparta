@@ -47,7 +47,7 @@ static func step(unit: Unit, n: int, guard: Dictionary, delta: float) -> void:
 		var desired: Vector2 = unit._sim_steer[i]
 		if own != Vector2.ZERO:
 			var comrades: PackedInt32Array = PackedInt32Array() \
-					if unit.rout_follow == SoldierFlight.Follow.ALONE \
+					if SoldierFlightOwn.follow(unit, i) == SoldierFlight.Follow.ALONE \
 					else SoldierComrades.ahead(unit, i, own, frame, comrade_cells)
 			var dir: Vector2 = SoldierComrades.line(unit, i, own, comrades, pitch)
 			desired += dir * top * (field.speed_at(pos) if field != null else 1.0)
@@ -80,11 +80,13 @@ static func face_run(unit: Unit, i: int, vel: Vector2) -> void:
 ## One chosen direction per man; a man with none yet runs for his refuge until he looks round, not
 ## cornered.
 static func _size_choices(unit: Unit, n: int) -> void:
+	SoldierFlightOwn.make_up_minds(unit, n)
+	RallyLeaders.note_posts(unit)
 	unit._sim_is_cornered.resize(n)   # a man added since the last look has not been cornered
 	var have: int = unit._sim_flight_dir.size()
 	if have == n:
 		return
 	unit._sim_flight_dir.resize(n)
 	for i in range(have, n):
-		unit._sim_flight_dir[i] = SoldierFlight.refuge_direction(unit, unit._sim_soldier_pos[i])
+		unit._sim_flight_dir[i] = SoldierFlight.refuge_direction(unit, unit._sim_soldier_pos[i], i)
 

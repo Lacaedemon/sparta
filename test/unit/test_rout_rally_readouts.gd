@@ -91,6 +91,7 @@ func test_a_rally_lays_the_grid_at_once_and_each_man_pulls_up_on_his_own() -> vo
 
 func test_a_rally_lays_the_grid_on_where_each_man_will_stop() -> void:
 	var u := _unit(2)
+	u.rally_on = RallyLeaders.On.ANYWHERE   # no leader to re-form on (test_rally_leaders)
 	u._rout()
 	var fast: float = u.jog_speed * 3.0
 	u._sim_body_vel[0] = Vector2(0, -fast)   # running north
@@ -123,6 +124,8 @@ func test_a_rallying_unit_stays_in_the_close_tier_until_its_men_have_pulled_up()
 	u._rally()
 	assert_false(TierTransition.can_demote(u), "its men are still running on their own")
 	u._sim_pulling_up = PackedByteArray()
+	assert_false(TierTransition.can_demote(u), "nor while they are on their way to their leader")
+	u._sim_riding_back = PackedByteArray()
 	assert_true(TierTransition.can_demote(u), "once none pulls up it may demote like any idle unit")
 
 

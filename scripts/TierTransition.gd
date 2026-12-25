@@ -134,6 +134,7 @@ static func demote(u: Unit) -> void:
 	u._sim_steer = PackedVector2Array()
 	u._sim_soldier_hp = PackedFloat32Array()
 	u._sim_prone = PackedFloat32Array()
+	u._sim_attack_cd = PackedFloat32Array()
 	u._sim_soldier_stamina = PackedFloat32Array()
 	u._sim_soldier_weapon_id = PackedInt32Array()
 	u._sim_soldier_shield_id = PackedInt32Array()
@@ -146,19 +147,19 @@ static func demote(u: Unit) -> void:
 	u._sim_soldier_file = PackedInt32Array()
 	u._sim_soldier_rank = PackedInt32Array()
 	u.note_file_assignment_changed(DealUnderWay.Then.OVER)
+	FilesFallBack.forget(u)
 	u._file_assignment_files = -1
 	# Same for the square slot pairing: it is meaningless without bodies to pair, and
 	# promote() rebuilds the bodies FROM the slots, so it re-pairs to identity there.
 	u._sim_soldier_square_slot = PackedInt32Array()
 	u._square_slot_files = -1
-	# And the depth-reflection walker flags. Defensive: promote() builds the bodies on their
-	# slots, so no man is still walking the depth when the arcs could next read the flags.
-	u._sim_soldier_reflect_walker = PackedByteArray()
 	# And each man's role: the men promote() builds are new, so none leads a column.
 	u._sim_soldier_role = PackedByteArray()
 	# And each routed man's or rider's chosen way: the aggregate record has no men to run.
 	u._sim_flight_dir = PackedVector2Array()
 	u._sim_is_cornered = PackedByteArray()
+	u._sim_flight_own = PackedByteArray()
+	u._sim_rally_post = PackedByteArray()
 	u._sim_chase_dir = PackedVector2Array()
 	u._sim_chase_seen = PackedVector2Array()
 	u._sim_riding_back = PackedByteArray()
@@ -166,6 +167,7 @@ static func demote(u: Unit) -> void:
 	# And whom each man felt against him on the last tick (PushBackFelt): the men promote() builds
 	# have felt nobody, and the change of places reads it whatever stands where.
 	u._sim_felt = []
+	u._sim_shut_out = PackedFloat32Array()
 	# And the rest of each man's last tick: where he stood as his step began (read by the block on
 	# the next tick, MarchHeld, UnitReinforce) and how he was going then (read by the push-back),
 	# the press and compression contact left him, and whom he dressed on and his way to his place
@@ -231,6 +233,7 @@ static func promote(u: Unit, tick: int, battle_seed: int) -> void:
 	u._sim_steer = PackedVector2Array()
 	u._sim_steer.resize(n)
 	u._sim_prone = PackedFloat32Array()
+	u._sim_attack_cd = PackedFloat32Array()
 	u._sim_prone.resize(n)   # 0 = standing
 	u._sim_soldier_stamina = PackedFloat32Array()
 	u._sim_soldier_stamina.resize(n)

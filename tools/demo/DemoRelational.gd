@@ -210,8 +210,8 @@ static func _column_fault(pos: Array, i: int, leader: int, turn: float,
 ## nearest fitted place of any man and from each place to the nearest man (DemoGridMatch): small
 ## for men on the grid whoever stands where, large for men in transit or trailing off the grid.
 ## `why`: each man read wrong, and the first rule that read him so ("dress", "column",
-## "leader_behind", "front_man"). A part of the block standing a quarter turn round in place is
-## not read: each man's neighbours fit him a quarter turn, which the half-turn read leaves as it is.
+## "leader_behind", "front_man", "turned"). The men of a part of the block standing turned in place
+## fit their neighbours in their own turn, so they are read by that turn (DemoTurnedMen).
 static func read(pos: Array, rel: Dictionary, stand: float, half_width: float,
 		front: Vector2 = Vector2.ZERO) -> Dictionary:
 	var list: Array = edges(pos, rel)
@@ -273,6 +273,9 @@ static func read(pos: Array, rel: Dictionary, stand: float, half_width: float,
 					level, (1.0 + DemoRelations.REACH_FRAC) * rank_pitch, Vector2.ZERO, out_mask)
 			if fault != "":
 				wrong[i] = fault
+	for i in DemoTurnedMen.read(placed, n, front, stand):
+		if not wrong.has(i):
+			wrong[i] = "turned"
 	# A man is judged when he is not left out and some relation between placed men reaches him (a
 	# turn to read him in); a man no such relation reaches is read by no rule.
 	var walkers: int = 0

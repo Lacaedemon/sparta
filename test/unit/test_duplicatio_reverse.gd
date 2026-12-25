@@ -6,6 +6,7 @@ extends GutTest
 ## walks to a slot. Men who have changed places since go back with the places they hold. A block with
 ## no explicatio to undo keeps the lateral deal.
 
+const CoverageLength = preload("res://test/helpers/coverage_length.gd")
 const SPAWN := Vector2(500, 300)
 const SPEARMEN := 140
 ## The drill is done in open order (CloseOrderDrill), so the block stands in it from spawn
@@ -396,10 +397,10 @@ func test_a_full_dump_in_the_duplicatio_writes_nothing() -> void:
 		if u._sim_soldier_file[i] == 8:
 			u._sim_soldier_hp[i] = 0.0
 	SoldierMelee.reap(u, null)
-	assert_eq(u._explicatio_stand_file, 8, "precondition: no guide taken up yet")
 	DrillFields.assert_a_dump_writes_nothing(self, u, "its file fallen")
 	assert_true(u._refresh_explicatio_follow(u.soldiers), "precondition: the plan reads on")
-	assert_eq(u._explicatio_stand_file, 7, "precondition: the plan read takes up a guide")
+	assert_eq(u._explicatio_guide_file, 7, "precondition: the plan reads a new guide")
+	assert_eq(u._explicatio_stand_file, 8, "but only a battle tick keeps him")
 	get_tree().physics_frame.connect(_battle._on_soldier_tick)
 
 
@@ -569,7 +570,7 @@ func test_the_keys_undo_each_reading() -> void:
 		["held right", [], _key(KEY_B, false, false, true)],
 		["alternate rank", [_key(KEY_B, true)], _key(KEY_B)],
 	]
-	for case in cases:
+	for case in CoverageLength.cases(cases, [1]):
 		var what: String = case[0]
 		var u: Unit = await _stage()
 		var sm: Node = _battle.get_node("SelectionManager")

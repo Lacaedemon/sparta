@@ -150,6 +150,7 @@ static func seed(unit: Unit) -> void:
 	unit._sim_soldier_hp.fill(unit.combat_profile()["max_health"])   # everyone starts at full health
 	unit._sim_prone = PackedFloat32Array()
 	unit._sim_prone.resize(unit._sim_soldier_pos.size())             # 0 = standing
+	unit._sim_attack_cd = PackedFloat32Array()   # every man's arm is free (SoldierBlowReady)
 	unit._sim_soldier_stamina = PackedFloat32Array()
 	unit._sim_soldier_stamina.resize(unit._sim_soldier_pos.size())
 	unit._sim_soldier_stamina.fill(unit.combat_profile()["max_stamina"])
@@ -193,6 +194,7 @@ static func seed(unit: Unit) -> void:
 ## by the fixed physics delta, so it reproduces on replay.
 static func step(unit: Unit, delta: float) -> void:
 	DealUnderWay.step(unit)
+	RidersFallIn.step(unit)
 	NeighboursTrade.step(unit, delta)
 	var slots: PackedVector2Array = unit.soldier_world_slots(unit.soldiers)
 	# Hand this tick's slots to couple() (see Unit._step_slots_for_couple's own doc) so it
@@ -272,28 +274,32 @@ static func step(unit: Unit, delta: float) -> void:
 	# and none pulls up while no man of it does, so the per-man asks below wait on these.
 	var pursuing: bool = SoldierPursuitStep.is_pursuing(unit)
 	var pulling: bool = not unit._sim_pulling_up.is_empty()
+	# A rider on his way home from a chase has his own pace and faces his way (SoldierRideHome).
+	var riders_back: bool = not unit._sim_riding_back.is_empty()
 	if not unit._per_soldier_facing and not routing:
 		var own: PackedVector2Array = unit._sim_soldier_facing
 		unit._sim_soldier_facing = unit.soldier_world_facings(n)
 		# Each keeps his own facing until his step turns it, so a man stopped dead keeps it.
-		if pursuing or pulling:
+		if pursuing or pulling or riders_back:
 			for i in range(mini(n, own.size())):
-				if SoldierPursuitStep.chasing(unit, i) or unit.pulling_up(i):
+				if SoldierPursuitStep.chasing(unit, i) or unit.pulling_up(i) \
+						or SoldierRideHome.riding_home(unit, i):
 					unit._sim_soldier_facing[i] = own[i]
 	# A felled body rises on its own: decay its prone timer toward 0 each tick. Stamina
 	# follows the regiment's pace during the same pass (Unit.stamina_flow_per_s: regen at
 	# rest, neutral at a walk, a drain at a jog or sprint -- one reading per regiment per
 	# tick, since every body shares its unit's pace); rising from prone costs KAPPA_P on
 	# the tick it happens. The body still arrives at its slot below (it's down, not removed).
-	# A man off the unit's pace -- a routed man, a rider riding a runner down, a rallied man still
-	# pulling up -- is billed at the pace he moved last tick (Unit.man_stamina_flow_per_s).
+	# A man off the unit's pace -- a routed man, a rider riding a runner down or home from it, a
+	# rallied man still pulling up -- is billed at the pace he moved last tick (Unit.man_stamina_flow_per_s).
 	var stamina_flow: float = unit.stamina_flow_per_s() * delta
 	for p in range(n):
 		var was_prone: bool = unit._sim_prone[p] > 0.0
 		unit._sim_prone[p] = maxf(0.0, unit._sim_prone[p] - delta)
 		var just_rose: bool = was_prone and unit._sim_prone[p] == 0.0
 		var own_pace: bool = routing or (pulling and unit.pulling_up(p)) \
-				or (pursuing and SoldierPursuitStep.chasing(unit, p))
+				or (pursuing and SoldierPursuitStep.chasing(unit, p)) \
+				or (riders_back and SoldierRideHome.riding_home(unit, p))
 		var flow: float = unit.man_stamina_flow_per_s(p) * delta if own_pace else stamina_flow
 		unit._sim_soldier_stamina[p] = clampf(
 			unit._sim_soldier_stamina[p] + flow
@@ -321,7 +327,7 @@ static func step(unit: Unit, delta: float) -> void:
 		var free_t0: int = Time.get_ticks_usec()
 		free = SoldierFreeSteps.step(unit, n, pulling, pursuing, delta)
 		SoldierFlight.work_usec += Time.get_ticks_usec() - free_t0
-	# A rider whose chase has ended rides back to his own place in the ranks, on the steps below.
+	# A rider whose chase has ended rides back to a place in the ranks (RidersFallIn), on the steps below.
 	# The BODY-DYNAMICS tier, not the melee-resolution one: identical geometry and gate, but
 	# capped so it never covers the whole block. Everything below this line -- the dropped
 	# march feed-forward, the canonical-slot re-pairing -- is written relative to an unengaged
@@ -473,7 +479,16 @@ static func step(unit: Unit, delta: float) -> void:
 	# The men a re-form deals onto other files walk straight to their places: the deal sends no two
 	# of them to places the other way about from where the two stand (UncrossedDeal), so none has to
 	# go round the block (arrival_target).
-	var straight_in: bool = OnHisWay.straight_in(unit)
+	var dealt: bool = OnHisWay.straight_in(unit)
+	# Nor has one whose file falls back or comes up: he goes by his own lane (FallBackLanes).
+	var straight_in: bool = dealt or FallBackLanes.under_way(unit)
+	# Where each man heads for: his place, or a body off it while he lets a comrade leave it.
+	var heads_for: PackedVector2Array = target_slots
+	if dealt and target_slots.size() == n:
+		heads_for = StandsClear.step(unit, target_slots, PushBackUnits.same_unit_touch(unit),
+				body_radius, delta)
+	elif not unit._sim_shut_out.is_empty():
+		unit._sim_shut_out = PackedFloat32Array()   # the next deal finds nobody shut out yet
 	# The blend advances every step, turning or not, so it stays a measure of how long the
 	# block has been marching; the per-body loop below skips arrival_target entirely during a
 	# maneuver turn.
@@ -503,6 +518,8 @@ static func step(unit: Unit, delta: float) -> void:
 	# turn_rate x its offset from the anchor, and that is fed forward with the march.
 	var turn_rate: float = unit._grid_lag_rate
 	var top_pace: float = unit.move_speed
+	# A block coming out of a fight steps back together, the men in reach of the foe too.
+	var giving_ground: bool = GivingGround.under_way(unit)
 	# In-transit same-unit standoff velocities for crowding same-unit bodies:
 	var sep_vels: PackedVector2Array = _separate_same_unit(unit, n, target_slots, is_engaged, delta)
 	var terrain_guard: Dictionary = _terrain_entry_guard(unit, n)
@@ -512,8 +529,8 @@ static func step(unit: Unit, delta: float) -> void:
 	var follow_width: float = unit.follow_line_width()
 	unit._sim_to_place.resize(n)
 	for i in range(n):
-		unit._sim_to_place[i] = target_slots[i] - unit._sim_soldier_pos[i] \
-				if i < target_slots.size() else Vector2.ZERO
+		unit._sim_to_place[i] = heads_for[i] - unit._sim_soldier_pos[i] \
+				if i < heads_for.size() else Vector2.ZERO
 		if pursuing and SoldierPursuitStep.chasing(unit, i):
 			continue   # a rider riding a runner down was stepped above
 		if pulling and unit.pulling_up(i):
@@ -533,7 +550,7 @@ static func step(unit: Unit, delta: float) -> void:
 		# coupling slides the two apart. _sim_steer is zero for any body not gathered by the
 		# steering pass this tick (it clears all steer first), so this reduces to the plain
 		# march for the uncrowded bulk.
-		var feed_forward: Vector2 = unit._sim_steer[i] if is_engaged[i] == 1 \
+		var feed_forward: Vector2 = unit._sim_steer[i] if is_engaged[i] == 1 and not giving_ground \
 				else march_vel + unit._sim_steer[i]
 		# A following man steers on his place beside or behind the man he follows, which the
 		# arrival term closes on; he carries no march feed-forward of the block's.
@@ -568,6 +585,8 @@ static func step(unit: Unit, delta: float) -> void:
 					s = clampf((-b + sqrt(maxf(0.0, b * b - a * c))) / a, 0.0, s)   # rounding can put c above 0
 				keep_part += onto * s
 		var arrive_cap: float = unit.guide_speed() if keeps_i and not keeper else max_arrive
+		if riders_back:
+			arrive_cap = maxf(arrive_cap, SoldierRideHome.pace(unit, i))
 		# During an in-place turn the slot targets rotate with unit.facing, which would drag
 		# bodies to intermediate positions and back. Drop the arrival term so bodies aim only at
 		# the feed-forward (~zero for a turn in place); they decelerate to rest where they stand
@@ -584,8 +603,10 @@ static func step(unit: Unit, delta: float) -> void:
 		# any other man.
 		var follow_right: Vector2 = Vector2.ZERO
 		if not turning:
-			if keeps_i or (straight_in and leader == SoldierFollow.NOT_FOLLOWING):
-				to_slot = own_slot - unit._sim_soldier_pos[i]   # straight for his place
+			if keeps_i or ((straight_in or riders_back and SoldierRideHome.riding_home(unit, i))
+					and leader == SoldierFollow.NOT_FOLLOWING):
+				# Straight for his place; so rides a man home from the open field, too.
+				to_slot = heads_for[i] - unit._sim_soldier_pos[i]
 			elif leader != SoldierFollow.NOT_FOLLOWING:
 				var man_facing: Vector2 = unit.follow_front(i)
 				to_slot = SoldierFollowSteer.steer_point(unit._sim_soldier_pos[i], man_facing, own_slot,
@@ -605,7 +626,8 @@ static func step(unit: Unit, delta: float) -> void:
 		if keeper:
 			desired_vel += keep_part   # carried, less the share of his offset he takes up (above)
 			# and he yields to the press he felt last tick from the man he dresses on
-			if unit._sim_pressed.size() == n:
+			# (one who joined since then felt none).
+			if i < unit._sim_pressed.size():
 				desired_vel = PushBackDress._yield_to(desired_vel, unit._sim_pressed[i])
 		elif dist > ARRIVE_EPS:
 			# v = sqrt(2 a d) decelerates to 0 exactly at the slot in continuous time. The extra
@@ -693,10 +715,11 @@ static func step(unit: Unit, delta: float) -> void:
 			var inbound: float = arrival_vel.dot(dir)
 			var max_inbound: float = dist / delta
 			# A slot that comes up on a man from behind as the block marches gives him none of its
-			# speed past what his own legs can add this tick: a man held up by the man before him
-			# is walked past by his slot, and sets off after it.
-			var landed: float = (new_vel - dir * inbound).length()
-			if inbound >= max_inbound and landed <= pre_tick_speed + accel_i * delta:
+			# speed past what his own legs can add this tick: a man held up by the man before him is
+			# walked past by his slot, and sets off after it, and a man knocked back against the
+			# march turns to it at his own acceleration.
+			if inbound >= max_inbound and carried_on(unit._sim_body_vel[i],
+					new_vel - dir * inbound, accel_i * delta):
 				step_vel -= dir * (inbound - max_inbound)
 				# The body arrives on slot this tick: use step_vel (clamped to dist/delta) to advance
 				# the body onto the slot this tick, and zero the arrival component along dir for the
@@ -784,8 +807,11 @@ static func step(unit: Unit, delta: float) -> void:
 		if (unit._reform_holding() or unit.state == Unit.State.IDLE) and not keeps_i:
 			var facing: Vector2 = unit._sim_soldier_facing[i] if i < unit._sim_soldier_facing.size() \
 					else unit.facing
-			step_vel = _cap_body_speed_vec(step_vel, facing, unit.jog_speed, unit.back_speed_fraction)
-			new_vel = _cap_body_speed_vec(new_vel, facing, unit.jog_speed, unit.back_speed_fraction)
+			var pace: float = SoldierRideHome.pace(unit, i) if riders_back else unit.jog_speed
+			# backward he goes no faster than any man of the block, whatever his pace
+			var back_frac: float = unit.back_speed_fraction * unit.jog_speed / maxf(pace, MIN_DIST)
+			step_vel = _cap_body_speed_vec(step_vel, facing, pace, back_frac)
+			new_vel = _cap_body_speed_vec(new_vel, facing, pace, back_frac)
 		unit._sim_body_vel[i] = new_vel
 		# Final physical ceiling, applied after every adjustment above and to every body
 		# alike (marching, engaged, idle/reforming): a man cannot exceed his own top pace (his
@@ -806,6 +832,10 @@ static func step(unit: Unit, delta: float) -> void:
 		var superphysical_cap: float = maxf(
 			top_pace * unit.superphysical_speed_frac, pre_tick_speed)
 		unit._sim_body_vel[i] = unit._sim_body_vel[i].limit_length(superphysical_cap)
+		if riders_back and not unit._per_soldier_facing and SoldierRideHome.riding_home(unit, i):
+			unit._sim_soldier_facing[i] = SoldierRideHome.heading(unit._sim_soldier_facing[i],
+					unit._sim_body_vel[i], (own_slot - unit._sim_soldier_pos[i]).length(),
+					unit.facing, unit.rank_pitch_wu(), delta)
 		# The same-unit contact wins over his own drive under the ceiling, as for a free-running
 		# man (with_contact): shortening the sum would shorten the push and the stop with it, and
 		# a man at his top pace would ride on into a friend (a rider at the gallop reached 1.27 wu
@@ -850,6 +880,13 @@ static func standoff_min_sep(unit: Unit) -> float:
 	var rank_pitch: float = unit.rank_pitch_wu()
 	var min_pitch: float = minf(file_pitch, rank_pitch) if rank_pitch > 0.0 else file_pitch
 	return STANDOFF_MIN_SEP_FRAC * minf(unit.soldier_body_radius() * 2.0, min_pitch)
+
+
+## Whether a man who went at `vel` can go on at `landed` a tick later: no faster than he went by more
+## than the speed `gain` his legs can add in the tick, and if it takes him back the way he came, no
+## faster than they add from a stand.
+static func carried_on(vel: Vector2, landed: Vector2, gain: float) -> bool:
+	return landed.length() <= (vel.length() if vel.dot(landed) >= 0.0 else 0.0) + gain
 
 
 ## The extra acceleration (world units/s^2) each unengaged body may take this tick: the rate
@@ -1280,17 +1317,17 @@ static func _separate_same_unit(unit: Unit, n: int, target_slots: PackedVector2A
 	if not any_unsettled:
 		return PackedVector2Array()
 
-	# The push is capped by the block's state the same way inside a REFORM hold as outside one:
-	# a jog while the block stands (IDLE), the superphysical march cap while it moves.
-	# STANDOFF_MAX_SPEED is lower than either for most unit types, so it is usually the cap
-	# that binds.
-	var speed_cap: float = unit.jog_speed if unit.state == Unit.State.IDLE \
-			else unit.move_speed * unit.superphysical_speed_frac
-	var max_sep_speed: float = minf(STANDOFF_MAX_SPEED, speed_cap)
+	# Each man's part is bounded by his own paces, whatever his unit is doing: he steps aside no
+	# faster than his jog (nor than STANDOFF_MAX_SPEED, the lower for every type but the
+	# Spearmen), and his closing on another man is stopped up to his own top pace.
+	# Two men of a standing block who walk back to their places meet as two of a marching one do.
+	var max_sep_speed: float = minf(STANDOFF_MAX_SPEED, unit.jog_speed)
+	var stop_cap: float = unit.move_speed * unit.superphysical_speed_frac
 	# A pair still closing inside the contact band has its closing stopped as well (see
 	# STANDOFF_CONTACT_SEP_FRAC) when one of the two is walking back to his place: farther off it
 	# than the distance that marks a block out of good order above, and not in the press of a
-	# fight (SoldierPress): a man held there by the fight is not walking back. Its stopping reaches the speed the block's men may move at.
+	# fight (SoldierPress): a man held there by the fight is not walking back.
+	# Its stopping reaches a man's own top pace.
 	# TODO(#1954): a man is off his place by where his slot on the grid lies, as the hold's own
 	# trigger above reads it; a unit that falls in on its own men retires the slot reading.
 	# Each man is read only when a pair of his inside the band asks (SoldierOffPlace). With no
@@ -1301,7 +1338,7 @@ static func _separate_same_unit(unit: Unit, n: int, target_slots: PackedVector2A
 	if not SoldierPress.filed_now() and off_place.any_far_off():
 		SoldierPress.file_for(unit)
 	return _standoff_pairs(unit, n, is_engaged, is_settled, off_place, min_sep, max_sep_speed,
-			speed_cap)
+			stop_cap)
 
 
 ## Body contact for men who run free of any slot: a pursuing rider (SoldierPursuitStep) and a
@@ -1570,6 +1607,9 @@ static func couple(unit: Unit, delta: float) -> void:
 	unit._step_slots_for_couple_valid = false
 	if slots.size() != n:
 		return   # arrays mid-resize this tick; couple next tick when they realign
+	if GivingGround.under_way(unit):
+		GivingGround.read_off_men(unit, slots, delta)
+		return
 	# An in-place turn (an about-face or quarter-turn, standalone or a rear move's TURN phase,
 	# from the order's response delay on) holds the men where they stand while the slots swing
 	# about `position`. A block with a short rear rank has its slot centroid off `position`,
@@ -1584,11 +1624,12 @@ static func couple(unit: Unit, delta: float) -> void:
 	if turning:
 		slots = unit.turn_start_slots(slots)
 	# A troop some of whose riders are away on a chase: riding a runner down, or riding back to
-	# their places from one (SoldierPursuitStep.come_back). The riders who stand in their places
+	# their places from one (SoldierPursuitStep.come_back), or a rallied unit whose men are on their
+	# way to the leader they rally on (Unit._reform_on). The riders who stand in their places
 	# (formed_riders) are the troop, as troopers scattered in a pursuit rally on the troop's leader
 	# when it ends (US Cavalry Drill Regulations 1916, par. 565 and "Rally" in the definitions). The
-	# drill rallies on the leader's command or signal and in order of arrival; here each rider rides
-	# back once he sees no runner left, and to his own place: the drift
+	# drill rallies on the leader's command or signal; here each rider rides back once he sees no
+	# runner left, in order of arrival (RidersFallIn): the drift
 	# below is read off them alone, with the turn hold above and the front anchor below, so a rider
 	# away neither carries their grid off with him nor draws it to wherever he stopped. A rider
 	# riding back joins them once he stands in his place. While no rider stands in his place the
@@ -1596,8 +1637,14 @@ static func couple(unit: Unit, delta: float) -> void:
 	# not carry it off ahead of them. Either way `position` moves by the couple's own follow
 	# (_follow), so a rider leaving or joining the formed riders never jumps the grid.
 	var formed := PackedByteArray()
+	if unit.is_engaged() and unit._sim_riding_back.has(SoldierPursuitStep.LEADS):
+		unit._sim_riding_back = PackedByteArray()   # the enemy is on them: each man fights where he is
 	if SoldierPursuitStep.any_away(unit) and SoldierPursuitStep.come_back(unit, n, slots):
 		formed = formed_riders(unit, n, slots)
+		var leader: int = unit._sim_riding_back.find(SoldierPursuitStep.LEADS)
+		if leader >= 0 and unit.pulling_up(leader):
+			unit._body_follow_vel = Vector2.ZERO   # the grid is laid where he will stop
+			return
 		if formed.is_empty():
 			_follow_riders(unit, n, slots, delta)
 			return
@@ -1654,6 +1701,12 @@ static func couple(unit: Unit, delta: float) -> void:
 			return
 		var inv: float = 1.0 / float(count)
 		drift = (body_centroid - slot_centroid) * inv
+	# The men have taken this tick's step of the march and the unit has yet to take its own, so
+	# they stand that step ahead of their places: the march, not a push. Read as a push it would
+	# carry the block on faster than the pace it was ordered. The front men of an engaged unit
+	# take no step of the march (step), so nothing is left out of theirs.
+	if indices.is_empty() or not unit.is_engaged():
+		drift -= unit._body_march_ff_prev * delta
 	_follow(unit, drift, delta)
 
 
@@ -1722,7 +1775,9 @@ static func formed_riders(unit: Unit, n: int, slots: PackedVector2Array) -> Pack
 		# this function keeps its own contract when called without come_back, as the tests do.
 		if SoldierPursuitStep.chasing(unit, i) or SoldierPursuitStep.riding_back(unit, i):
 			continue
-		if not SoldierPursuitStep.on_his_place(unit, i, slots):
+		# The man the others rally on is formed wherever he stands: they form where he is.
+		if not SoldierPursuitStep.leads(unit, i) \
+				and not SoldierPursuitStep.on_his_place(unit, i, slots):
 			continue
 		out[i] = 1
 		any = true

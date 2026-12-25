@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/riders-penned-in-the-ranks-2025.json",
+  "caption": "Cavalry charge a foot block that holds its ground, and break. Riders shut in among the foot as their troop runs are now struck by the men around them. Before, they stood in the ranks unharmed for as long as the battle went on, because the block no longer had their regiment near it to fight.",
+  "fixed_fps": 30,
+  "max_frames": 540,
+  "fps": 15,
+  "width": 720
+}

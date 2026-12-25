@@ -127,7 +127,8 @@ func test_out_of_rank_counts_a_man_level_with_or_past_the_man_ahead() -> void:
 	assert_eq(_out_of_rank(past, files, ranks, front, 4.5), 1, "the rear man past both")
 
 
-## A block marching in open order halts short of a friendly block standing across its way. Its
+## A block marching in open order halts short of a friendly block standing across its way. Its order
+## names them, so its guide goes by it alone and is not led round them (FriendsGround.standing). Its
 ## front rank stops short of the friends' bodies and the ranks behind come up on them; no man comes
 ## up level with or past the man ahead of him in his file, so rank order holds in every file on
 ## every tick. The block halted short: its order is not done, none of its men went past the
@@ -153,6 +154,7 @@ func test_a_block_in_open_order_halted_short_keeps_rank_order() -> void:
 	assert_eq(_unit_out_of_rank(u), 0, "precondition: the block stands in rank order")
 	var dest := Vector2(600, 700)
 	_battle.enqueue_order([u.uid], dest, -1)
+	u.current_order.target_uid = friends.uid
 	var worst: int = 0
 	var touched: bool = false
 	var reach: float = 2.0 * u.soldier_body_radius() + 0.5

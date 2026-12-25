@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/line-off-together-2137.json",
+  "caption": "100 spearmen, 80 infantry and 60 archers stand in line and are ordered off together, east and a little forward. They step off at different times. A unit that looks before its neighbour has stepped off waits for it to leave, then follows behind it, so all three reach their marks. Before, the infantry took the ground ahead for closed and never stepped off, and the spearmen behind them never got to their mark.",
+  "fixed_fps": 30,
+  "max_frames": 600,
+  "fps": 12,
+  "width": 720
+}

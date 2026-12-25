@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/each-man-his-own-flight-1997.json",
+  "caption": "Two broken units run from the same start. On the left every man does the same: he goes with the crowd, for his own camp. On the right every man makes up his own mind as he breaks: with the crowd, behind a comrade or alone, for the camp or for the friends to the north-east.",
+  "fixed_fps": 30,
+  "max_frames": 170,
+  "fps": 15,
+  "width": 720
+}

@@ -1,0 +1,22 @@
+{
+  "_comment": "Orders by rider, drill mode (no enemy): three 40-man Infantry blocks stand one beyond another, with the general behind the nearest. All three are box-selected and given ONE order to march. A rider sets out to each. The nearest block has the word first and marches while the riders to the other two are still on their way; then the second goes, then the third.",
+  "seed": "211901",
+  "drill": true,
+  "map": {
+    "field": [1600, 1900],
+    "terrain": [],
+    "orders": {"carried_by": "rider", "pass_down_s": 1.5}
+  },
+  "scenario": [
+    {"team": 0, "type": "Infantry", "x": 480, "y": 420, "count": 40, "facing": [0, 1]},
+    {"team": 0, "type": "Infantry", "x": 800, "y": 740, "count": 40, "facing": [0, 1]},
+    {"team": 0, "type": "Infantry", "x": 1120, "y": 1060, "count": 40, "facing": [0, 1]}
+  ],
+  "camera": [{"tick": 0, "x": 800.0, "y": 760.0, "zoom": 0.62}],
+  "steps": [
+    {"tick": 10, "box": {"from": [330, 330], "to": [1270, 1150]}},
+    {"tick": 40, "rmb_click": [800, 1060]},
+    {"tick": 50, "click": [1500, 1200]}
+  ],
+  "state": [60, 150, 240, 330, 420, 540]
+}

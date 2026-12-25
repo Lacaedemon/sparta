@@ -20,6 +20,7 @@ const SECTIONS := {
 	"show_unit_card_tray": "camera",
 	"tray_row_order_placement": "gameplay",
 	"fog_of_war": "gameplay",
+	"order_carriage": "gameplay",
 	"fps_corner": "camera",
 }
 

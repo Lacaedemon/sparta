@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/flank-reserve-2137.json",
+  "caption": "A small block walks in from the right to threaten the end of the red line. The reserve behind the gap is sent to the ground beyond the end unit, and keeps clear of that unit's men. Before, it was sent to a spot among them and pressed against their rear ranks.",
+  "fixed_fps": 30,
+  "max_frames": 480,
+  "fps": 15,
+  "width": 720
+}

@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/spears-step-apart-2009.json",
+  "caption": "Two blocks of spearmen meet head on. The men crowding up behind the front step apart from each other no faster than they jog, and two who run into each other stop, whether their block stands, marches or fights.",
+  "fixed_fps": 30,
+  "max_frames": 450,
+  "fps": 15,
+  "width": 720
+}

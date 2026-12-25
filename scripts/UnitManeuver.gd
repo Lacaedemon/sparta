@@ -58,6 +58,40 @@ const WHEEL_MIN_RESIDUAL_ANGLE_DEG := 30.0
 # still a fine fit -- there is no "poor fit" to route around for a modest heading correction.
 const MOVING_WHEEL_MIN_ANGLE_DEG := 45.0
 
+## How a plain move order goes: see drill_for.
+enum Drill { MARCH, SIDE_STEP, BACK_STEP, MOVING_WHEEL, REAR_MOVE, LATERAL_PIVOT, FROM_FLANK }
+
+
+## The drill a plain move by `move_vec` goes by, given to `u` as it stands.
+##
+## A small lateral shift holds facing and shuffles sideways, and a short rear-sector move holds it and
+## shuffles backward, rather than turning for a move that barely covers any ground. Past those, cavalry
+## gallops through one continuous moving wheel (hinge translating forward the whole swing) straight into
+## the march, at any sharp angle: a mounted unit needs none of the foot drills' halts, unless the swing
+## would leave it farther from its mark (Unit.moving_wheel_suits), when it goes as foot does. Foot about-faces
+## (conversio) in place for a longer move to the rear and marches there facing it, and quarter-turns
+## toward the side of a longer lateral one, marches to it on its pre-turn footprint and quarter-turns
+## back on arrival: a file march, not a unit that ends up facing the new way for good. That last is a
+## professional drill, so an undisciplined unit does without and walks straight there. A fighting unit
+## cannot turn in place and just marches, as does any other move. A block already on such a file march turns
+## to the face nearest its new mark, whatever its way (FlankMarch).
+static func drill_for(u: Unit, move_vec: Vector2) -> Drill:
+	if FlankMarch.goes(u) and not move_vec.is_zero_approx():
+		return Drill.FROM_FLANK
+	if is_sidestep(u.facing, move_vec):
+		return Drill.SIDE_STEP
+	if is_backstep(u.facing, move_vec):
+		return Drill.BACK_STEP
+	if u.state == Unit.State.FIGHTING:
+		return Drill.MARCH
+	if is_moving_wheel_turn(u.is_cavalry, u.facing, move_vec) and u.moving_wheel_suits(u.position + move_vec):
+		return Drill.MOVING_WHEEL
+	if is_rear_move(u.facing, move_vec):
+		return Drill.REAR_MOVE
+	if u.disciplined and is_lateral_pivot(u.facing, move_vec):
+		return Drill.LATERAL_PIVOT
+	return Drill.MARCH
+
 
 ## Whether a move order from `facing` along `move_vec` should be executed as a
 ## side-step (hold facing, translate) rather than a turn-and-march. `facing` is

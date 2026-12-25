@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/each-his-own-blow-2008.json",
+  "caption": "A line of spearmen (blue) receives a line of foot (red). Each man strikes when a foe comes within his reach, and again when his own arm has recovered, so men fall one here and one there, all through the fight. Before this change every man of a unit struck on the same tick, and men fell in bursts, once every 0.6 seconds for the spearmen.",
+  "fixed_fps": 30,
+  "max_frames": 280,
+  "fps": 15,
+  "width": 720
+}
