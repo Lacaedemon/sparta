@@ -1860,7 +1860,7 @@ func test_a_column_whose_file_has_fallen_comes_up_on_the_next_file() -> void:
 ## A caller that has not picked the guide again hands the plan a file that stands with every man
 ## of it fallen, and a column opened from that file: the walk along the chain has no file to reach
 ## and ends at once in the defensive SoldierFollow.STAND, never walking on. Unit picks the guide
-## again before it reads the plan (Unit._take_up_explicatio_guide), so the drill never gets here.
+## again before it reads the plan (Unit._read_explicatio_guide), so the drill never gets here.
 func test_a_column_whose_fallen_file_stood_ends_the_walk_in_stand() -> void:
 	var hemi: int = UnitFormation.SoldierRole.HEMILOCHITES
 	var p: Dictionary = UnitFormation.explicatio_follow_plan(PackedInt32Array([1]),

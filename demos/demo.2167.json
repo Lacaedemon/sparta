@@ -1,0 +1,4 @@
+{
+  "skip": true,
+  "reason": "Only what a read between battle ticks may keep changes, such as the preview in a paused battle. Every battle plays exactly as before."
+}

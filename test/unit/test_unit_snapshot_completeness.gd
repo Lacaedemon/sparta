@@ -56,6 +56,12 @@ const EXCLUDED := {
 		"this tick's word passed back as read with the plan (_refresh_explicatio_follow) from the " +
 		"captured _explicatio_word_passed, kept into it only by the advance; the restore clears " +
 		"_explicatio_follow_frame so it is read afresh",
+	"_explicatio_guide_file":
+		"the guide's file as read with this tick's plan (_refresh_explicatio_follow) from the " +
+		"captured _explicatio_stand_file, kept into it only by the advance; the restore clears " +
+		"_explicatio_follow_frame so it is read afresh",
+	"_explicatio_guide_point":
+		"the guide's ground, read and kept with _explicatio_guide_file",
 	"_explicatio_touch_now":
 		"this tick's touches, written by ExplicatioTouch.read_all at the top of every " +
 		"Unit.step_all_sim_soldiers call before any advance there reads it, and cleared by the " +
