@@ -206,7 +206,8 @@ func test_a_close_order_man_walking_round_a_comrade_touching_him_is_not_held() -
 ## A comrade touching a man exactly abreast of him, his place straight ahead, is not in his way, far
 ## from the origin as near it: there the float positions round a comrade's offset off square by more
 ## than a thousandth, which would tip the reading either way (MarchHeld.in_his_way). One straight
-## ahead is in his way all the same. Read at sixty headings round the compass.
+## ahead is in his way all the same, and both hold with his place nearer him than the comrade, where
+## the roundoff of the way to it counts too. Read at sixty headings round the compass.
 func test_a_comrade_abreast_far_from_the_origin_is_not_in_his_way() -> void:
 	var u := Unit.new()
 	u.max_soldiers = 2
@@ -225,6 +226,19 @@ func test_a_comrade_abreast_far_from_the_origin_is_not_in_his_way() -> void:
 		ahead += 1 if MarchHeld.in_his_way(u, 0, here + way * 30.0) else 0
 	assert_eq(abreast, 0, "no comrade abreast of him holds him (%d of 60 did)" % abreast)
 	assert_eq(ahead, 60, "every comrade straight ahead of him holds him")
+	# His place a hundredth of the comrade's offset off: then the roundoff in where his place stands
+	# turns the short way off square by more than the offset's own roundoff along it.
+	var short: float = touch / 100.0
+	abreast = 0
+	ahead = 0
+	for k in range(60):
+		var way := Vector2.from_angle(0.1 * k)
+		u._sim_soldier_pos = PackedVector2Array([here, here + way.orthogonal() * touch])
+		abreast += 1 if MarchHeld.in_his_way(u, 0, here + way * short) else 0
+		u._sim_soldier_pos = PackedVector2Array([here, here + way * touch])
+		ahead += 1 if MarchHeld.in_his_way(u, 0, here + way * short) else 0
+	assert_eq(abreast, 0, "his place close by, none abreast holds him (%d of 60 did)" % abreast)
+	assert_eq(ahead, 60, "his place close by, every comrade straight ahead holds him")
 
 
 func test_a_block_yet_to_step_off_has_not_arrived() -> void:

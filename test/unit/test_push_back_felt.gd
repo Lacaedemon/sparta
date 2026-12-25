@@ -100,3 +100,23 @@ func test_whom_the_men_felt_rides_a_snapshot() -> void:
 	r.apply_snapshot_dict(d)
 	assert_eq(r._sim_felt, u._sim_felt, "restored, each man felt whom he felt")
 	assert_true(r._sim_felt[1] is PackedInt32Array, "as an index list to a man")
+
+
+## A reap closes the men's felt lists up over the dead (PushBackFelt.forget), as it closes up the
+## force on each man (Unit._sim_compression): each dead man's list goes, every survivor forgets him,
+## and a comrade cited above a dead man is renumbered one down for each dead man below him.
+func test_a_reap_closes_whom_the_men_felt_up_over_the_dead() -> void:
+	var u := _unit(7, 6)
+	u._sim_felt = [PackedInt32Array([1, 3, 5]), PackedInt32Array([0, 2]), PackedInt32Array([1, 3]),
+			PackedInt32Array([2, 4, 5]), PackedInt32Array([3]), PackedInt32Array([4, 0, 3])]
+	u._sim_compression = PackedFloat32Array([10.0, 11.0, 12.0, 13.0, 14.0, 15.0])
+	u._sim_soldier_hp[1] = 0.0
+	u._sim_soldier_hp[4] = 0.0
+	SoldierMelee.reap(u, null)
+	assert_eq(u._sim_soldier_pos.size(), 4, "setup: men 1 and 4 fell and were reaped")
+	# The survivors, men 0, 2, 3 and 5, are now men 0 to 3.
+	var felt: Array = [PackedInt32Array([2, 3]), PackedInt32Array([2]), PackedInt32Array([1, 3]),
+			PackedInt32Array([0, 2])]
+	assert_eq(u._sim_felt, felt, "each survivor's comrades, the dead gone and the rest renumbered")
+	assert_eq(u._sim_compression, PackedFloat32Array([10.0, 12.0, 13.0, 15.0]),
+			"and the force on each survivor is his own")

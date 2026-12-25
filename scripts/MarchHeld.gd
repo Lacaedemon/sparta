@@ -62,7 +62,7 @@ static func pressed(u: Unit, i: int, place: Vector2) -> bool:
 	var n: int = u._sim_soldier_pos.size()
 	assert(u._sim_compression.size() == n, "the force on each man, one to a man (arrived)")
 	assert(u._sim_felt.is_empty() or u._sim_felt.size() == n,
-			"the comrades each man felt, one list to a man, or none (SoldierMelee.reap)")
+			"whom each man felt, one list to a man or none, as the force on him (Unit._sim_felt)")
 	return u._sim_compression[i] > 0.0 or (not u._sim_felt.is_empty() and in_his_way(u, i, place))
 
 
@@ -70,15 +70,20 @@ static func pressed(u: Unit, i: int, place: Vector2) -> bool:
 ## short of, or one touching him once the bodies settled) stood on his side toward `place`, as the
 ## two stood then: a step toward his place would carry him into that comrade's body. One touching
 ## him beside or behind him, as every man of a close order touches his neighbours, does not hold
-## him short of it, nor one abreast of him to within the roundoff in where each of the two stands
-## (PushBackRoundoff.at, as PushBackFelt reads touching): that roundoff in the comrade's offset
-## moves its reading along the way to his place by up to its own size times that way's length.
+## him short of it, nor one abreast of him to within the roundoff in where he, the comrade and his
+## place stand (PushBackRoundoff.at, as PushBackFelt reads touching). The comrade's offset carries
+## the roundoff of his and the comrade's positions (off_r), the way that of his and his place's
+## (way_r), so their product reads up to off_r * |way| + |offset| * way_r + off_r * way_r off its
+## true value, and a comrade that near abreast may stand on either side: R wu from the origin,
+## about 2e-6 * R * (1 / |offset| + 1 / |way|) radians, 0.6 degrees 1 km out (WorldScale.WU_PER_M)
+## for a comrade half a metre off and a way of 30 cm.
 static func in_his_way(u: Unit, i: int, place: Vector2) -> bool:
 	var here: Vector2 = u._sim_soldier_pos[i]
 	var way: Vector2 = place - here
+	var way_r: float = PushBackRoundoff.at(here) + PushBackRoundoff.at(place)
 	for j in (u._sim_felt[i] as PackedInt32Array):
-		var there: Vector2 = u._sim_soldier_pos[j]
-		var roundoff: float = PushBackRoundoff.at(here) + PushBackRoundoff.at(there)
-		if (there - here).dot(way) > roundoff * way.length():
+		var offset: Vector2 = u._sim_soldier_pos[j] - here
+		var off_r: float = PushBackRoundoff.at(here) + PushBackRoundoff.at(u._sim_soldier_pos[j])
+		if offset.dot(way) > off_r * way.length() + offset.length() * way_r + off_r * way_r:
 			return true
 	return false
