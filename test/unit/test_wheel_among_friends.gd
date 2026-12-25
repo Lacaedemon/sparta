@@ -107,6 +107,29 @@ func test_a_troop_does_not_wheel_over_a_friends_ground() -> void:
 	assert_lt(u.position.distance_to(Vector2(1400, 700)), 6.0, "at its mark")
 
 
+## Its march brings a rider of its flank up against the corner of the foot, who stand too close for him
+## to ride between: he goes along them and round, and the troop is not left waiting for him.
+func test_a_rider_brought_up_against_a_friends_corner_gets_round_it() -> void:
+	var units: Array[Unit] = await _stand([["Cavalry", 801, 500, 24, 8], ["Infantry", 860, 680, 60, 10]])
+	var u: Unit = units[0]
+	_battle.enqueue_order([0], Vector2(1400, 700), -1)
+	var longest: int = 0   # the longest any rider stood still while he was well off his place
+	var still := PackedInt32Array()
+	still.resize(24)
+	for _t in range(1500):
+		await get_tree().physics_frame
+		if u.current_order == null:
+			break
+		var places: PackedVector2Array = u.soldier_world_slots(24)
+		for i in range(24):
+			var held: bool = u._sim_body_vel[i].length() < 5.0 \
+					and places[i].distance_to(u._sim_soldier_pos[i]) > 2.0 * u.file_pitch_wu()
+			still[i] = still[i] + 1 if held else 0
+			longest = maxi(longest, still[i])
+	assert_null(u.current_order, "its march ends")
+	assert_lt(longest, 400, "nobody is left standing against the foot")
+
+
 ## A friend it touches already does not let it wheel on into him.
 func test_a_troop_touching_a_friend_does_not_wheel_farther_onto_his_ground() -> void:
 	var units: Array[Unit] = await _stand([["Cavalry", 800, 500, 24, 8], ["Infantry", 860, 680, 60, 10]])

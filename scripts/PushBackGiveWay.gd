@@ -30,7 +30,8 @@ const Grid = preload("res://scripts/PushBackGrid.gd")
 ## - `ahead`, the comrade he found in his way (PushBackAhead._look_ahead), which reads whom that
 ##   comrade dresses on this tick (Crowd.dresses, set by SoldierBodies.step).
 ## A man is in a comrade's way when he stopped short of him (`cut`) and gets nowhere on his own
-## step (PushBackYield._gets_on), or when the two come down each other's lane (_in_lane). Read
+## step (PushBackYield._gets_on), when he walks into the hollow between him and another standing man
+## of his unit (PushBackAlongRow.in_hollow), or when the two come down each other's lane (_in_lane). Read
 ## among the pairs and each man with the comrade he found in his way (`ahead`, _look_ahead).
 ## Then the man who must go round is a walker (PushBackYield._yields): of a man heading for the
 ## other (his own step has some part toward him) and one not, the one heading for him steps aside,
@@ -82,7 +83,8 @@ static func _give_way(c: Crowd, pairs: PackedInt32Array, cut: PackedByteArray,
 		for side in range(2):
 			var m: int = i if side == 0 else j
 			var o: int = j if side == 0 else i
-			var stuck: bool = k < met and cut[k + side] == 1 and not PushBackYield._gets_on(c, m, want)
+			var stuck: bool = (k < met and cut[k + side] == 1 and not PushBackYield._gets_on(c, m,
+					want)) or PushBackAlongRow.in_hollow(c, grid, look, m, o, want, delta)
 			if not stuck and not PushBackLanes._in_lane(c, m, o, want, saw):
 				continue
 			var s: Vector2 = PushBackGoRound._round(c, grid, look, m, o, want, saw, delta, doubt)
