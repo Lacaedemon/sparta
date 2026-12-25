@@ -19,7 +19,6 @@ func _routed(on: int = RallyLeaders.On.LEADERS, cavalry := false) -> Unit:
 	u.frontage_override = FILES
 	u.seed_sim_soldiers()
 	u._rout()
-	RallyLeaders.note_posts(u)
 	return u
 
 
@@ -163,3 +162,103 @@ func test_posts_are_saved_with_the_battle() -> void:
 	assert_eq(v._sim_rally_post, u._sim_rally_post)
 	assert_eq(v.rally_on, RallyLeaders.On.STANDARD)
 	assert_eq(v.rally_radius, 120.0)
+
+
+func test_a_leader_cut_down_as_the_unit_breaks_is_not_replaced() -> void:
+	var u := _routed()
+	assert_eq(u._sim_rally_post.count(RallyLeaders.Post.COMMANDER), 1, "noted as it breaks")
+	_fell(u, [RallyLeaders.Post.COMMANDER])   # before the first step of the flight
+	RallyLeaders.note_posts(u)
+	assert_eq(_holder(u, RallyLeaders.Post.COMMANDER), -1, "nobody takes his post")
+
+
+func test_a_second_rout_reads_the_posts_afresh() -> void:
+	var u := _routed()
+	_fell(u, [RallyLeaders.Post.COMMANDER])
+	u._rally()
+	assert_true(u._sim_rally_post.is_empty())
+	u._rout()
+	assert_eq(u._sim_rally_post.count(RallyLeaders.Post.COMMANDER), 1, "the ranks chose a new one")
+	assert_true(u._sim_riding_back.is_empty() or not u._sim_riding_back.has(SoldierPursuitStep.LEADS),
+			"and nobody is still on his way to the last")
+	assert_true(u._can_rally())
+
+
+func test_a_square_reforms_on_its_leader_too() -> void:
+	var u := _routed()
+	u.set_formation(Unit.FORMATION_SQUARE)
+	var at: Vector2 = Vector2.ZERO
+	for i in range(COUNT):
+		u._sim_body_vel[i] = Vector2.ZERO
+	var leader: int = RallyLeaders.leader(u, 4)
+	at = u._sim_soldier_pos[leader]
+	u._rally()
+	assert_almost_eq(u.soldier_world_slots(COUNT)[leader], at, Vector2(0.01, 0.01))
+
+
+func test_men_behind_a_rock_do_not_see_him() -> void:
+	var field_before: PathField = PathField.active
+	var u := _routed()
+	u.rally_on = RallyLeaders.On.COMMANDER
+	var commander: int = _holder(u, RallyLeaders.Post.COMMANDER)
+	for i in range(COUNT):
+		u._sim_soldier_pos[i] = Vector2(480 + i, 600)
+	u._sim_soldier_pos[commander] = Vector2(500, 500)
+	assert_true(u._can_rally(), "setup: his men are near him")
+	PathField.active = PathField.new(Rect2(0, 0, 1000, 1000))
+	PathField.active.block_rect(Rect2(300, 545, 400, 10))
+	assert_false(u._can_rally(), "with a wall between them they do not rally on him")
+	PathField.active = field_before
+
+
+## A unit rallied on its commander with half its men 400 wu to the east of him, still on their way.
+func _half_on_their_way() -> Unit:
+	var u := _routed()
+	for i in range(COUNT):
+		u._sim_body_vel[i] = Vector2.ZERO
+		if i >= COUNT / 2:
+			u._sim_soldier_pos[i] += Vector2(400, 0)
+	u._rally()
+	return u
+
+
+func _step(u: Unit, ticks: int) -> void:
+	for t in range(ticks):
+		SoldierBodies.step(u, TICK)
+		SoldierBodies.couple(u, TICK)
+
+
+func test_a_man_who_runs_across_his_place_is_not_back_in_it() -> void:
+	var u := _half_on_their_way()
+	var man: int = COUNT - 1
+	var slots: PackedVector2Array = u.soldier_world_slots(COUNT)
+	u._sim_soldier_pos[man] = slots[man]
+	u._sim_body_vel[man] = Vector2(0, -u.jog_speed)
+	SoldierPursuitStep.come_back(u, COUNT, slots)
+	assert_true(SoldierPursuitStep.riding_back(u, man), "he is still pulling up")
+	u._sim_body_vel[man] = Vector2.ZERO
+	SoldierPursuitStep.come_back(u, COUNT, slots)
+	assert_false(SoldierPursuitStep.riding_back(u, man), "standing in it he is")
+
+
+func test_men_the_enemy_reaches_fight_where_they_are() -> void:
+	var u := _half_on_their_way()
+	_step(u, 5)
+	assert_true(SoldierPursuitStep.any_away(u), "setup: men are on their way")
+	u._engaged_linger = 1.0
+	assert_true(u.is_engaged(), "setup")
+	SoldierBodies.couple(u, TICK)
+	assert_false(SoldierPursuitStep.any_away(u), "each is a man of the fight, not one on his way")
+
+
+func test_the_leader_cut_down_while_his_men_come_to_him() -> void:
+	var u := _half_on_their_way()
+	_step(u, 5)
+	var leader: int = u._sim_riding_back.find(SoldierPursuitStep.LEADS)
+	u._sim_soldier_hp[leader] = 0.0
+	SoldierMelee.reap(u, null)
+	var at: Vector2 = u.position
+	SoldierBodies.couple(u, TICK)
+	assert_lt(u.position.distance_to(at), Unit.MAX_FOLLOW_SPEED * TICK + 0.01, "the block does not jump")
+	_step(u, 900)
+	assert_false(SoldierPursuitStep.any_away(u), "and his men all come into their places")

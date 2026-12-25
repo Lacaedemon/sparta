@@ -213,7 +213,8 @@ It stays close enough behind that the spearmen never get clear of it in this cli
   their commander, their standard, or the first man of a file,
   whichever has the most of them within 15 m, where they can see him.
   A leader cut down in the flight is not replaced,
-  so a unit whose whole front rank has been ridden down never rallies.
+  so a unit whose whole front rank has been ridden down does not rally.
+  A unit far from the camera is not simulated man by man and rallies without this.
   Caesar tells of a cohort giving way
   with all its centurions and its standard-bearer killed and its standard lost
   (*Gallic War* 2.25),

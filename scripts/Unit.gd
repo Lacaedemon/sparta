@@ -13219,6 +13219,7 @@ func _rout() -> void:
 	_fighting_men = PackedInt32Array()   # a routed man fights only when cornered (SoldierBreakOut)
 	_fighting_men_prev = PackedInt32Array()
 	_sim_rally_post = PackedByteArray()
+	RallyLeaders.note_posts(self)   # before the first of them falls in the flight
 	_sim_flight_dir = PackedVector2Array()
 	_sim_is_cornered = PackedByteArray()
 	_sim_flight_own = PackedByteArray()

@@ -1636,6 +1636,8 @@ static func couple(unit: Unit, delta: float) -> void:
 	# not carry it off ahead of them. Either way `position` moves by the couple's own follow
 	# (_follow), so a rider leaving or joining the formed riders never jumps the grid.
 	var formed := PackedByteArray()
+	if unit.is_engaged() and unit._sim_riding_back.has(SoldierPursuitStep.LEADS):
+		unit._sim_riding_back = PackedByteArray()   # the enemy is on them: each man fights where he is
 	if SoldierPursuitStep.any_away(unit) and SoldierPursuitStep.come_back(unit, n, slots):
 		formed = formed_riders(unit, n, slots)
 		var leader: int = unit._sim_riding_back.find(SoldierPursuitStep.LEADS)
