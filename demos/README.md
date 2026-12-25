@@ -765,9 +765,24 @@ A man whose leader rides a runner down (`DemoChasers`) is not read as the front 
 A man is judged only when some relation between men in their places reaches him.
 The verdict reports the most men left out at any sample (`walking_max`) and at the last (`walking_last`).
 A sample with no man judged holds no reading: it reads neither 0 nor ends a run of failing samples around it.
-Judging a man by what the drill gives him while he is still in it needs the drill's own offsets and front,
-which the dump does not carry (#2007).
-So a drill stalled at the clip's end is reported by its own verdict, `drill_stalled`,
+A man still in a drill is judged by what the drill gives him, in `drill_out_of_place`.
+While a drill is under way the dump's `relations.drill` carries, for each man, whom he follows (`leaders`),
+his place off that man as (to his right, behind him) in the front he steers by (`offsets` and `fronts`),
+and whether he still waits in his old file (`waiting`).
+The verdict looks only at a drill that has stalled:
+not one of its men has moved more than a twentieth of the grid pitch for `DRILL_STALL_SECONDS` (one second).
+It then fails when any man stands more than a quarter of the grid pitch from the place his leader gives him,
+and its worst is the number of such men.
+While anybody still walks, a man standing off his place may only be waiting for his leader or for the way to clear,
+so nothing is read.
+A man who follows nobody, or who waits in his old file, is where the drill has him.
+Men whom rock holds short of their places fail it too,
+so a clip that shows that names it in `defect_exemptions`.
+Measured on 2026-12-24 over the 20 clips that deal a drill (seed run 0, a sample every 30 ticks),
+only the two clips that stage men held by rock fail,
+`explicatio-held-against-rock-1967` and `explicatio-files-first-rock-2011`, each with 6 men,
+and both read the same on seed runs 1 to 3.
+A drill stalled at the clip's end is also reported by its own verdict, `drill_stalled`,
 which never fails the clip but carries a warning (`WARN` in the analyzer's output,
 `drill_stalled (uidN) [warn]` in the website sweep's and delta's summaries)
 whose worst is the number of men still following.
