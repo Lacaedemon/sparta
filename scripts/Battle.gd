@@ -447,6 +447,13 @@ const LEGACY_SIGHT_SCALE_FRACTION: float = 0.25
 # fully faded by then (FogGhostLayer.stale_ticks). 10 s of sim time; settable before
 # _ready.
 var contact_stale_ticks: int = 10 * Replay.PHYSICS_TPS
+# How orders get from each general to his units (OrderCarriage): a map's `orders` block, parsed.
+# Settable BEFORE the node enters the tree; empty takes the player's setting (Settings.order_carriage).
+# Published with the replay's map, so a replay's orders travel as they did.
+var order_carriage: Dictionary = {}
+# The orders on their way; null and unused while orders arrive at once.
+var _dispatch: OrderDispatch = null
+var _messengers: Node2D = null
 # Whose view the screen shows under fog: the player's team.
 var fog_team: int = 0
 # The fog team's last-known table (Perception.record_contacts's shape, keyed by enemy
@@ -697,7 +704,10 @@ func _ready() -> void:
 		if sight_scale > 0.0 and is_finite(sight_scale):
 			custom_sight = sight_scale
 		var recording_fog: bool = is_fog_active()
-		if BattleMapRef.differs_from_default(field, terrain, spawn_line_ys,
+		if order_carriage.is_empty():
+			order_carriage = OrderCarriage.parse(OrderCarriage.block_of(Settings.order_carriage))
+		var orders_travel: bool = order_carriage["reading"] != OrderCarriage.Reading.AT_ONCE
+		if orders_travel or BattleMapRef.differs_from_default(field, terrain, spawn_line_ys,
 				FIELD, TERRAIN, SPAWN_LINE_YS, custom_sight, recording_fog):
 			# A published map always carries the sight scale the battle runs at, the
 			# default included, so playback never has to derive one: a map block without
@@ -705,6 +715,8 @@ func _ready() -> void:
 			Replay.map = BattleMapRef.serialize(field, terrain, spawn_line_ys,
 					custom_sight if custom_sight > 0.0 else UnitRef.DEFAULT_SIGHT_SCALE,
 					recording_fog)
+			if orders_travel:
+				Replay.map["orders"] = OrderCarriage.serialize(order_carriage)
 		Replay.init_fog(recording_fog)
 	else:
 		# Playback: restore the recorded map (empty = the default map) BEFORE any
@@ -727,6 +739,9 @@ func _ready() -> void:
 					sight_scale = LEGACY_SIGHT_SCALE_FRACTION * minf(field.size.x, field.size.y)
 				if parsed.has("fog_of_war"):
 					_recorded_fog_of_war = bool(parsed["fog_of_war"])
+				order_carriage = parsed.get("orders", {})
+		if not Replay.map.has("orders"):
+			order_carriage = {}   # recorded when every order arrived at once
 
 	# Sight scale takes the fixed default unless explicitly overridden before _ready.
 	if sight_scale <= 0.0 or not is_finite(sight_scale):
@@ -849,6 +864,15 @@ func _ready() -> void:
 		# from the first tick (see FIELD).
 		if not drill_mode:
 			_spawn_line(1, Vector2.UP, float(spawn_line_ys[1]), dfn_count)
+
+	if not order_carriage.is_empty() and order_carriage["reading"] != OrderCarriage.Reading.AT_ONCE:
+		_dispatch = OrderDispatch.new(order_carriage)
+		for team in [0, 1]:
+			_dispatch.posts[team] = GeneralPost.now(_team_units(team), GeneralPost.at_deployment(
+					_team_units(team), float(order_carriage["general_back"]), field))
+		_messengers = preload("res://scripts/MessengerLayer.gd").new()
+		_messengers.name = "Messengers"
+		add_child(_messengers)
 
 	# Hand the sides' faction identities to the HUD so its formation button, formation menu,
 	# form-up menu, and doctrine readout can carry the historical names. Done here (not in
@@ -1689,6 +1713,8 @@ func capture_snapshot() -> Dictionary:
 	}
 	if ProjectileField.active != null:
 		snap["projectile_field"] = ProjectileField.active.to_snapshot_dict()
+	if _dispatch != null:
+		snap["orders_on_the_way"] = _dispatch.to_snapshot_dict()
 	return snap
 
 
@@ -1782,6 +1808,8 @@ func restore_snapshot(snap: Dictionary) -> void:
 		_fog_explored.resize(_fog_grid_w * _fog_grid_h)
 		_fog_explored_remaining = _fog_grid_w * _fog_grid_h
 	_reapply_fog_after_restore()
+	if _dispatch != null and snap.has("orders_on_the_way"):
+		_dispatch.apply_snapshot_dict(snap["orders_on_the_way"])
 	if _hud != null and _hud.has_method("_sync_fog_label"):
 		_hud._sync_fog_label()
 		_hud._sync_setting_toggles()
@@ -2020,7 +2048,7 @@ func _physics_process(delta: float) -> void:
 	if Replay.mode == Replay.Mode.PLAYBACK:
 		for cmd in Replay.orders_for_tick(_tick):
 			if _given_tick != _tick or not cmd.get("between_steps", false):
-				_apply_order_cmd(cmd)
+				_give_order(cmd)
 		# Re-apply a recorded slow-motion change at the tick it was made, so this tick's
 		# own delta (and every later one, until the next recorded change) matches what the
 		# original recording actually integrated against -- see Replay._time_scale_track's
@@ -2084,7 +2112,7 @@ func _physics_process(delta: float) -> void:
 			# chases the crept body). An order NOT applied live (a waypoint append,
 			# which is tick-authoritative) still drains-applies here, once.
 			if not o.get("applied_live", false):
-				_apply_order_cmd(o)
+				_give_order(o)
 		_pending_orders.clear()
 		# Capture the camera each tick so a live recording reproduces what the player saw.
 		Replay.record_camera(_tick, _camera.position, _camera.zoom.x)
@@ -2097,6 +2125,8 @@ func _physics_process(delta: float) -> void:
 			# Capture any gameplay hotkeys pressed since the last tick, so a demo replay
 			# can flash the keys on screen alongside the cursor.
 			Replay.record_keys(_tick, _selection.take_keys_this_tick())
+
+	_carry_orders(delta)
 
 	# Simulation-tier transitions are part of the deterministic sim too: evaluate the
 	# distance triggers and promote/demote BEFORE the units act this tick, so both runs
@@ -2605,10 +2635,92 @@ func _on_soldier_tick() -> void:
 ## explicit fields, so it never reaches the recorded stream (and a PLAYBACK order,
 ## untagged, still applies once). Whether the men had yet to take the coming tick's step is
 ## recorded, so a replay gives the order at the same point (_give_orders_between_steps).
+##
+## An order a messenger has to take is left for the tick, live as on replay, which sends it off.
 func _apply_order_live(cmd: Dictionary) -> void:
+	if _dispatch != null and OrderParcel.is_carried(cmd):
+		_revoke_delegation(cmd["units"])
+		cmd["taken_back"] = true
+		return
 	_apply_order_cmd(cmd)
 	cmd["applied_live"] = true
 	cmd["between_steps"] = _stepped_tick != _tick
+
+
+## Give a player's order at its tick: it sets out from his general, or, where orders arrive at once
+## or no word has to go (OrderParcel.is_carried), takes effect here.
+func _give_order(cmd: Dictionary) -> void:
+	if _dispatch == null or not OrderParcel.is_carried(cmd):
+		_apply_order_cmd(cmd)
+		return
+	# He takes a delegated unit back as he gives the order (_apply_order_live, in live play), so one still
+	# on its way when he delegates the unit does not take it back again.
+	if not cmd.get("taken_back", false):
+		_revoke_delegation(cmd["units"])
+	for parcel in OrderParcel.split(cmd, _unit_by_uid):
+		_dispatch.send(parcel, _unit_by_uid(int(parcel["to"][0])).team)
+
+
+## Take the orders on their way a tick further, and carry out those that have reached their men.
+func _carry_orders(delta: float) -> void:
+	if _dispatch == null:
+		return
+	for team in _dispatch.posts:
+		_dispatch.posts[team] = GeneralPost.now(_team_units(team), _dispatch.posts[team])
+	for order in _dispatch.step(delta, _unit_by_uid):
+		var cmd: Dictionary = order["cmd"]
+		if not cmd.has("cancels"):
+			var stances: Dictionary = {}
+			for uid in order["keep_stance"]:
+				var kept: Unit = _unit_by_uid(int(uid))
+				stances[kept] = [kept.order_mode, kept.knockback_push_indefinite]
+			_apply_order_cmd(cmd, false)
+			for kept: Unit in stances:
+				kept.order_mode = stances[kept][0]
+				kept.knockback_push_indefinite = stances[kept][1]
+		else:
+			# A replay leaves "frontage" out of a cancellation of the current order, 0.
+			cmd["frontage"] = OrderParcel.find_order(_unit_by_uid(int(cmd["units"][0])), cmd["cancels"],
+					int(cmd.get("frontage", 0)))
+			_apply_order_cmd(cmd, false)
+	_messengers.show_orders(_dispatch.carried, _unit_by_uid, fog_team if is_fog_active() else -1)
+
+
+## The formation `u` stands in, or the one it was last ordered into when that word is still on its way.
+func ordered_formation(u: Unit) -> int:
+	return int(_last_sent(u, "formation").get("formation", u.formation_mode))
+
+
+## The files `u` stands in, or was last ordered into, as ordered_formation.
+func ordered_frontage(u: Unit) -> int:
+	return int(_last_sent(u, "frontage").get("frontage", UnitFormation.frontage(u)))
+
+
+## Whether `u` relieves its ranks, or was last told to, as ordered_formation.
+func ordered_rank_relief(u: Unit) -> bool:
+	var last: Dictionary = _last_sent(u, "rank relief")
+	return u.rank_relief if last.is_empty() else int(last["frontage"]) == RankRelief.ON
+
+
+## The weapon `u` has in hand, or was last told to take up, as ordered_formation.
+func ordered_weapon(u: Unit) -> int:
+	return int(_last_sent(u, "weapon").get("mode", u.weapon_type_id))
+
+
+## The ground a file takes in ordered_formation.
+func _ordered_file_pitch(u: Unit) -> float:
+	if _last_sent(u, "formation").is_empty():
+		return u.file_pitch_wu()
+	return u.file_pitch * UnitRef.spacing_scale_for_mode(ordered_formation(u))
+
+
+func _ordered_anchor_offset(u: Unit) -> float:
+	var last: Dictionary = _last_sent(u, "frontage")
+	return u.unmirrored_anchor_offset() if last.is_empty() else float(last.get("anchor_offset", 0.0))
+
+
+func _last_sent(u: Unit, matter: String) -> Dictionary:
+	return {} if _dispatch == null else _dispatch.last_sent(u.uid, matter, _pending_orders)
 
 
 ## Called by SelectionManager when the player issues a right-click order. The order
@@ -2640,8 +2752,9 @@ func enqueue_order(uids: Array, world_pos: Vector2, target_uid: int,
 	_pending_orders.append(cmd)
 	# A waypoint append is tick-authoritative (its point is derived from positions at
 	# the tick, matching replay), so leave it untagged and let the tick apply it once.
-	# Every other order applies live now and is tagged so the tick won't repeat it.
-	if target_uid != ORDER_APPEND_WAYPOINT:
+	# Every other order applies live now and is tagged so the tick won't repeat it. Where a messenger
+	# takes the order, a waypoint is only sent for (_apply_order_live), like any other.
+	if target_uid != ORDER_APPEND_WAYPOINT or _dispatch != null:
 		_apply_order_live(cmd)
 
 
@@ -2736,12 +2849,12 @@ func enqueue_frontage(uids: Array, delta: int,
 		var u: Unit = _unit_by_uid(int(uid))
 		if u == null:
 			continue
-		var current: int = UnitFormation.frontage(u)
+		var current: int = ordered_frontage(u)
 		var files: int = clampi(current + delta, 1, maxi(1, u.max_soldiers))
 		var anchor_offset: float = 0.0
 		if anchor != UnitFormation.Anchor.CENTRE:
-			anchor_offset = u.unmirrored_anchor_offset() + UnitFormation.anchor_shift(
-					current, files, u.file_pitch_wu(), anchor)
+			anchor_offset = _ordered_anchor_offset(u) + UnitFormation.anchor_shift(
+					current, files, _ordered_file_pitch(u), anchor)
 		var cmd := {
 			"units": [uid],
 			"x": 0.0,
@@ -2835,24 +2948,24 @@ func enqueue_file_double(uids: Array, direction: int,
 					"The explicatio" if direction > 0 else "The duplicatio"), u)
 			continue   # refused in close order (CloseOrderDrill)
 		# A block that opens out first does the drill from open order.
-		var start_mode: int = UnitRef.FORMATION_LOOSE if closed else u.formation_mode
+		var start_mode: int = UnitRef.FORMATION_LOOSE if closed else ordered_formation(u)
 		var same_ground: bool = direction > 0 and drill != UnitFormation.ExplicatioDrill.NONE \
 				and ground == UnitFormation.ExplicatioGround.SAME_GROUND
 		if same_ground and UnitRef.denser_formation_mode(start_mode) < 0:
 			continue
-		var current: int = UnitFormation.frontage(u)
+		var current: int = ordered_frontage(u)
 		var files: int
 		if direction > 0:
 			files = UnitFormation.widened_files(u.soldiers, current)
 		else:
 			files = UnitFormation.narrowed_files(current)
 		files = clampi(files, 1, maxi(1, u.max_soldiers))
-		var spacing: float = u.file_pitch_wu()
+		var spacing: float = _ordered_file_pitch(u)
 		var anchor_offset: float
 		if anchor == UnitFormation.Anchor.CENTRE:
 			anchor_offset = 0.0
 		else:
-			anchor_offset = u.unmirrored_anchor_offset() \
+			anchor_offset = _ordered_anchor_offset(u) \
 				+ UnitFormation.anchor_shift(current, files, spacing, anchor)
 		var cmd := {
 			"units": [uid],
