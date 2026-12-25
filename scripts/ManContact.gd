@@ -14,9 +14,8 @@ extends RefCounted
 
 ## Set while an order is applied (Battle._apply_order_cmd): no reader takes the marks then
 ## (Unit.reads_men_this_frame), so an order applied live between two frames, which would read the
-## last tick's marks, and its replayed copy at the top of the next tick, which would find this
-## tick's not yet filled, both measure between the regiments.
-## TODO(#2101): the regiments themselves stand one soldier tick apart between the two runs.
+## last tick's marks, and one applied at the top of a tick, which would find this tick's not yet
+## filled, both measure between the regiments.
 static var applying_order: bool = false
 
 ## Bit: a man of a routing regiment stands in his reach.
@@ -36,7 +35,6 @@ static func mark(units: Array) -> void:
 			continue
 		u._sim_in_reach = PackedByteArray()
 		u._contact_routed = u.state == Unit.State.ROUTING
-		u._holds_rout = false
 		u._met = {}
 		u._touched = {}
 		u._in_reach_frame = frame

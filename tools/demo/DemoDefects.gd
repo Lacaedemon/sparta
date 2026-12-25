@@ -404,6 +404,19 @@ static func _passed_through(before: Vector2, after: Vector2, width: float) -> bo
 	return after.dot(axis) < 0.0 and absf(after.cross(axis)) < width
 
 
+## Whether two men went one behind the other: both the same way, `going_a` and `going_b`, the same man
+## ahead at either end, and neither ever more than `width` to the side of the other (their separation
+## `before` and `after`, read across their way). Where such a line bends, the second man's route cuts
+## across the first's, yet neither came to the other's side.
+static func _one_behind_the_other(before: Vector2, after: Vector2, going_a: Vector2,
+		going_b: Vector2, width: float) -> bool:
+	if going_a.dot(going_b) <= 0.0:
+		return false
+	var way: Vector2 = (going_a + going_b).normalized()
+	return before.dot(way) * after.dot(way) > 0.0 \
+			and absf(before.cross(way)) < width and absf(after.cross(way)) < width
+
+
 ## Which soldiers take a CROSSING route between two consecutive body samples -- the
 ## route-quality question every other metric here structurally cannot ask, because the
 ## rest all score where the men END UP and a bad route still reaches a good end state.
@@ -416,7 +429,8 @@ static func _passed_through(before: Vector2, after: Vector2, width: float) -> bo
 ## press-jitter cannot accumulate into a verdict.
 ##
 ## Index-aligned: both samples must describe the same men in the same order, so callers
-## skip pairs spanning a casualty compaction (which renumbers everyone). O(n^2) in the
+## skip pairs spanning a casualty compaction (which renumbers everyone). Men who go one behind the
+## other, within half of `min_travel` of one line, swap no sides and do not count. O(n^2) in the
 ## routed subset, which is empty for a block that is merely marching.
 ## With `groups` (one group id per man, such as his file), only men of one group are paired:
 ## two men of one file whose routes cross have walked through each other.
@@ -442,10 +456,13 @@ static func crossing_indices(prev: Array, cur: Array, min_travel: float,
 				continue
 			if not groups.is_empty() and groups[i] != groups[j]:
 				continue
-			var met: bool = _segments_cross(_vec(start[i]), _vec(cur[i]), _vec(start[j]), _vec(cur[j]))
+			var before: Vector2 = _vec(start[i]) - _vec(start[j])
+			var after: Vector2 = _vec(cur[i]) - _vec(cur[j])
+			var met: bool = _segments_cross(_vec(start[i]), _vec(cur[i]), _vec(start[j]), _vec(cur[j])) \
+					and not _one_behind_the_other(before, after, _vec(cur[i]) - _vec(start[i]),
+							_vec(cur[j]) - _vec(start[j]), min_travel * 0.5)
 			if not met and not groups.is_empty():
-				met = _passed_through(_vec(start[i]) - _vec(start[j]), _vec(cur[i]) - _vec(cur[j]),
-						min_travel * 2.0)
+				met = _passed_through(before, after, min_travel * 2.0)
 			if met:
 				crossed[i] = true
 				crossed[j] = true
