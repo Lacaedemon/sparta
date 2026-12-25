@@ -229,6 +229,17 @@ verified before the next phase builds on it.
      The way is still the shortest to the mark itself, since the point he will halt at moves as he goes.
      Where another leg is queued the block halts short of them by the room it needs to wheel,
      comes to a stand, and then sets off on that leg.
+     A wheel carries every man on an arc round its hinge, and that arc is a step like any other:
+     `BodyStep.begin` takes where he stood before it (`Unit._pos_before_wheel`), so he stops against a friend on the way.
+     A cavalry leader who sees friends standing on the ground his troop's moving wheel would sweep does not begin it (`ClearToWheel`),
+     and the troop takes the foot route, which goes round them.
+     Once the men of a wheel have lost a quarter of a metre of their way, on the whole, to those who stop them,
+     the leader ends it on the front it has come to (`Unit.wheel_held_lag`).
+     When a leader held off a wheel or ended one is the sim's own reading.
+     Blocks ordered off together are given marks on ground of their own.
+     Where the line's place does not fit the field the whole line's mark is moved, so the blocks keep their places in it (`GroupMark`),
+     and a block following another halts short of the ground that one is to hold (`GroupMarksApart`).
+     A block that stands within a quarter of a metre of its mark and has come no nearer for a second has arrived (`Unit.arrive_wait_s`).
      A block that holds its front on the way (a form-up, a side-step, a back-step) needs the room
      its grid sweeps along each leg (`Unit.terrain_clearance`), not that of its front.
      A leader does not give the order again because the unit stands short of the point:

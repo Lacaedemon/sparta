@@ -19,21 +19,15 @@ func _speed(before: Vector2, after: Vector2, delta: float) -> float:
 func test_moving_wheel_hinge_holds_pace_while_outer_file_runs_faster_then_settles() -> void:
 	var battle: Node = load("res://scenes/Battle.tscn").instantiate()
 	battle.drill_mode = true   # player line only -- isolates the maneuver from enemy AI
+	# Alone: a troop does not wheel over ground where friends stand (ClearToWheel).
+	battle.scenario = [{"team": 0, "type": "Cavalry", "x": 1027, "y": -180, "count": 80}]
 	add_child_autofree(battle)
 	for _k in range(40):                       # spawn the army and let the bodies settle
 		await get_tree().physics_frame
 
-	# Pick the LEFTMOST team-0 cavalry unit specifically -- the default map's hill
-	# (Battle.TERRAIN, rect x:[1150,1400]) sits directly south of the OTHER cavalry
-	# regiment's spawn point, and a straight-ahead march for that one would need to route
-	# around it (a real, correct PathField detour, not a bug) -- which would confound this
-	# test's own "a straight march needs no turn" sanity check with unrelated terrain noise.
 	var target: Unit = null
 	for u in get_tree().get_nodes_in_group("units"):
-		var unit: Unit = u as Unit
-		if unit != null and unit.team == 0 and unit.is_cavalry \
-				and (target == null or unit.position.x < target.position.x):
-			target = unit
+		target = u as Unit
 	assert_not_null(target, "found a team-0 cavalry unit")
 	if target == null:
 		return
@@ -196,6 +190,9 @@ func test_moving_wheel_hinge_holds_pace_while_outer_file_runs_faster_then_settle
 func test_moving_wheel_sweeps_past_180_degrees_in_a_live_battle() -> void:
 	var battle: Node = load("res://scenes/Battle.tscn").instantiate()
 	battle.drill_mode = true
+	# Alone on flat ground: friends or a hill in the swing would stop the horses and end it (ClearToWheel).
+	battle.terrain = []
+	battle.scenario = [{"team": 0, "type": "Cavalry", "x": 1027, "y": -180, "count": 80}]
 	add_child_autofree(battle)
 	for _k in range(40):
 		await get_tree().physics_frame

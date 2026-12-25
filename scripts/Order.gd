@@ -385,6 +385,9 @@ var wheel_translate_dir: Vector2 = Vector2.ZERO
 ## instant facing first crosses near the goal from the wrong side. Zero (unused) for a
 ## standing wheel.
 var wheel_turn_remaining: float = 0.0
+## A wheel, standing or moving: how much of its way others have taken from its men, on the whole, by
+## stopping them (ClearToWheel.lost).
+var wheel_lost: Vector2 = Vector2.ZERO
 ## MOVE only: the reform-before-move drill choice the issuing command carried (the recorded
 ## "reform" field). For a rear move: true = re-form the ranks square to the new heading
 ## between the about-face and the march; false = step off at once and re-form on arrival.
@@ -537,7 +540,7 @@ func to_dict() -> Dictionary:
 		"pivot": pivot,
 		"is_moving_wheel": is_moving_wheel,
 		"wheel_translate_dir": wheel_translate_dir,
-		"wheel_turn_remaining": wheel_turn_remaining,
+		"wheel_turn_remaining": wheel_turn_remaining, "wheel_lost": wheel_lost,
 		"reform": reform,
 		"pivot_return_angle": pivot_return_angle,
 		"countermarch_variant": countermarch_variant,
@@ -595,6 +598,7 @@ static func from_dict(d: Dictionary) -> Order:
 	o.is_moving_wheel = bool(d.get("is_moving_wheel", false))
 	o.wheel_translate_dir = d.get("wheel_translate_dir", Vector2.ZERO)
 	o.wheel_turn_remaining = float(d.get("wheel_turn_remaining", 0.0))
+	o.wheel_lost = d.get("wheel_lost", Vector2.ZERO)
 	o.reform = bool(d.get("reform", false))
 	o.pivot_return_angle = float(d.get("pivot_return_angle", 0.0))
 	o.countermarch_variant = int(d.get("countermarch_variant", -1))
