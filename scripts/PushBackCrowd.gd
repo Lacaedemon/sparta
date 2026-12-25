@@ -29,7 +29,7 @@ var stops := PackedByteArray()
 var holds := PackedByteArray()
 ## 1 when he lies felled.
 var down := PackedByteArray()
-## 1 for a man running from the enemy (PushBackUnits._runs): struck by an enemy he is hurt and may be
+## 1 for a man running from the enemy (PushBackRuns.runs): struck by an enemy he is hurt and may be
 ## felled (PushBackStruck).
 var runs := PackedByteArray()
 ## His bracing (Unit.soldier_brace), against being felled.
