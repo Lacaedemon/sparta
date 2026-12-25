@@ -1,0 +1,4 @@
+{
+  "skip": true,
+  "reason": "This change only limits what the automated checks may do on GitHub: four workflows can now only read the code, and the demo workflow no longer leaves a token in its checkout. Nothing in the game changes, so there is nothing to film."
+}
