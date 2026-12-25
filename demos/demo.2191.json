@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/skirmishers-recalled-2191.json",
+  "caption": "Archers stand out in front of their own line until our infantry come close. Then they turn about, go back through the interval between their two spear blocks, and stay behind the line. Before this change they kept turning round to fight the men at their backs, and never got behind it.",
+  "fixed_fps": 30,
+  "max_frames": 650,
+  "fps": 12,
+  "width": 720
+}

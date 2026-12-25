@@ -89,7 +89,12 @@ static func decide(u: Unit, all_units: Array, directive: Dictionary = {},
 	if u.current_order != null and u.current_order.type == Order.Type.REINFORCE:
 		return {}
 
-	var flanker: Unit = _flank_threat(u, all_units)
+	# A recalled screen turns its back on the foes it breaks off from, so those are no threat to turn
+	# on: only one on the ground it falls back over is.
+	var back := Vector2.ZERO
+	if String(directive.get("type", "")) == SkirmisherScreen.DIRECTIVE_WITHDRAW:
+		back = Vector2(float(directive["x"]), float(directive["y"])) - u.position
+	var flanker: Unit = _flank_threat(u, all_units, back)
 	if flanker != null:
 		return _attack_cmd(u, flanker)
 
@@ -107,8 +112,8 @@ static func decide(u: Unit, all_units: Array, directive: Dictionary = {},
 	# group-level intent that must never pull a unit out of its own fight; this one exists
 	# precisely to end a firefight -- light troops break off and pass back through the line
 	# before the heavy blocks arrive, which is the whole maneuver. It still sits below the
-	# unit's own flank-threat and square reactions above: a screen already caught in melee
-	# from the flank turns to meet it rather than presenting its back.
+	# unit's own flank-threat and square reactions above: a screen with a foe across its way
+	# back turns to meet him.
 	if not already_relieving \
 			and String(directive.get("type", "")) == SkirmisherScreen.DIRECTIVE_WITHDRAW:
 		return _move_directive_cmd(u, directive, _station_of(directive))
@@ -164,8 +169,9 @@ static func is_chasing_live_target(u: Unit) -> bool:
 ## doesn't spin to face a distant threat it hasn't met yet -- the advance/attack fallback
 ## closes the distance first, and by the time the lines meet the frontal approach usually
 ## already has the unit facing the right way; this reacts to the case where it doesn't
-## (a flanking maneuver, or an enemy that closed on an unengaged side).
-static func _flank_threat(u: Unit, all_units: Array) -> Unit:
+## (a flanking maneuver, or an enemy that closed on an unengaged side). For a unit falling back over
+## `back`, only an enemy on that side of it counts.
+static func _flank_threat(u: Unit, all_units: Array, back := Vector2.ZERO) -> Unit:
 	var best: Unit = null
 	var best_dot := FLANK_DOT_THRESHOLD
 	for node in all_units:
@@ -181,7 +187,7 @@ static func _flank_threat(u: Unit, all_units: Array) -> Unit:
 		# The bearing of the gap the contact test measured (MeleeFrontLine.toward).
 		var to_e: Vector2 = MeleeFrontLine.toward(u, e).normalized()
 		var d: float = u.facing.dot(to_e)
-		if d < best_dot:
+		if d < best_dot and (back == Vector2.ZERO or to_e.dot(back) > 0.0):
 			best_dot = d
 			best = e
 	return best

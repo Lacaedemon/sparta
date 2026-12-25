@@ -1,0 +1,135 @@
+{
+ "_comment": "A skirmisher screen is called back. Team 1 runs the 'screening' doctrine: two spear blocks hold their line at y = 860, with an interval between them as wide as the front of the 30 archers who stand 8 m ahead of it. The player's two infantry blocks are clicked and sent to ground just in front of the archers. The first comes within 6 m of them at about tick 540. The archers turn about, go back through the interval with the foe behind them, and stand behind the line by about tick 1090, all 30 of them. Before the recall was fixed they kept turning on the foe at their backs, and were still fighting in front of their line at the end. The field is open ground, so the default hill does not hold the player's blocks. Deterministic (scenario + seed + doctrine + scripted input).",
+ "seed": "21911",
+ "doctrine": "screening",
+ "camera": [
+  {
+   "tick": 0,
+   "x": 900,
+   "y": 740,
+   "zoom": 0.8
+  }
+ ],
+ "scenario": [
+  {
+   "team": 0,
+   "type": "Infantry",
+   "x": 630,
+   "y": 400,
+   "count": 100
+  },
+  {
+   "team": 0,
+   "type": "Infantry",
+   "x": 1170,
+   "y": 400,
+   "count": 100
+  },
+  {
+   "team": 1,
+   "type": "Spearmen",
+   "x": 630,
+   "y": 860,
+   "count": 120
+  },
+  {
+   "team": 1,
+   "type": "Spearmen",
+   "x": 1170,
+   "y": 860,
+   "count": 120
+  },
+  {
+   "team": 1,
+   "type": "Archers",
+   "x": 900,
+   "y": 700,
+   "count": 30
+  }
+ ],
+ "steps": [
+  {
+   "tick": 10,
+   "click": [
+    630,
+    400
+   ]
+  },
+  {
+   "tick": 30,
+   "rmb_click": [
+    760,
+    640
+   ]
+  },
+  {
+   "tick": 50,
+   "click": [
+    1170,
+    400
+   ]
+  },
+  {
+   "tick": 70,
+   "rmb_click": [
+    1040,
+    640
+   ]
+  }
+ ],
+ "expect": [
+  {
+   "tick": 8,
+   "uid": 4,
+   "field": "position",
+   "value": [
+    900,
+    700
+   ]
+  },
+  {
+   "tick": 1290,
+   "uid": 4,
+   "field": "state",
+   "value": "IDLE"
+  },
+  {
+   "tick": 1290,
+   "uid": 4,
+   "field": "soldiers",
+   "value": 30
+  }
+ ],
+ "state": [
+  8,
+  60,
+  120,
+  180,
+  240,
+  300,
+  360,
+  420,
+  480,
+  540,
+  600,
+  660,
+  720,
+  780,
+  840,
+  900,
+  960,
+  1020,
+  1080,
+  1140,
+  1200,
+  1260,
+  1290
+ ],
+ "map": {
+  "field": [
+   1800,
+   1400
+  ],
+  "terrain": []
+ }
+}
