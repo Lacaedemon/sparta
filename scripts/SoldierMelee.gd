@@ -445,6 +445,13 @@ static func reap(unit: Unit, killer: Unit, morale_flank: float = 1.0) -> void:
 	var trim_seen: bool = unit._sim_chase_seen.size() == count_before
 	var trim_back: bool = unit._sim_riding_back.size() == count_before
 	var trim_pull: bool = unit._sim_pulling_up.size() == count_before
+	# The force on each man this tick closes up with him.
+	var trim_press: bool = unit._sim_compression.size() == count_before
+	# So do the comrades he felt against him (PushBackFelt.forget) and his way to his place, both
+	# written by this tick's push-back or step and read by the next tick's men and by MarchHeld.
+	var trim_felt: bool = unit._sim_felt.size() == count_before
+	var trim_place: bool = unit._sim_to_place.size() == count_before
+	assert(trim_felt or unit._sim_felt.is_empty(), "a unit's felt lists are one to a man, or none")
 	# A routed man, a rider running a man down and a rallied man pulling up each face the
 	# way he moves, and the step writes those facings man by man rather than laying them
 	# out from the formation. So his facing closes up with him whenever those arrays do.
@@ -476,6 +483,12 @@ static func reap(unit: Unit, killer: Unit, morale_flank: float = 1.0) -> void:
 				unit._sim_riding_back.remove_at(i)   # and whether he rides back from a chase
 			if trim_pull:
 				unit._sim_pulling_up.remove_at(i)   # and whether he still pulls up
+			if trim_press:
+				unit._sim_compression.remove_at(i)   # and the force on him this tick
+			if trim_felt:
+				PushBackFelt.forget(unit, i)   # and who he felt, his comrades renumbered
+			if trim_place:
+				unit._sim_to_place.remove_at(i)   # and his way to his place
 			SoldierFightingMen.forget_man(unit, i)   # and who fought last tick, or this frame
 			unit._sim_soldier_hp.remove_at(i)
 			if i < unit._sim_steer.size():

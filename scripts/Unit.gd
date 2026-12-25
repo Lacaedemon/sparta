@@ -8474,17 +8474,18 @@ var _sim_prone: PackedFloat32Array = PackedFloat32Array()
 # Per-soldier compression: the force (mass * wu/s^2) the bodies and rock touching each man
 # pressed on him over the last soldier tick, summed over every contact (PushBackUnits.resolve).
 # 0 for a man nothing presses on. Rewritten every soldier tick and indexed like _sim_soldier_pos
-# as that pass left it; a casualty, merge or tier change after it is not carried into it, so a
-# reader outside the tick that wrote it checks that its size still matches _sim_soldier_pos.
+# as that pass left it. A casualty closes it up with him (SoldierMelee.reap); a merge or tier change
+# after it is not carried into it, so a reader outside the tick that wrote it checks that its size
+# still matches _sim_soldier_pos.
 # Saved in a snapshot, so a restored battle's readouts match the run it rewinds.
 var _sim_compression: PackedFloat32Array = PackedFloat32Array()
 
 # Per-soldier way (wu) from where he stands to his own place, as he read it when he stepped this
 # soldier tick (SoldierBodies.step_all_sim_soldiers): what SoldierPushBack's rule of the road
 # reads to tell which of two men in each other's way is the farther from where he is going, and
-# which side of the other's way he stands on. Rewritten each tick the men step to their places,
-# size-checked by its reader, and saved in a snapshot: a routed unit's men step to no place, so
-# the push-back reads what they last wrote, ticks after it was written.
+# which side of the other's way he stands on. Rewritten each tick the men step, ZERO for each man
+# of a routed unit (he has no place to go to), closed up over the dead (SoldierMelee.reap),
+# size-checked by its reader, and saved in a snapshot.
 var _sim_to_place: PackedVector2Array = PackedVector2Array()
 
 # Per-soldier index of the man he dresses on while the block keeps on its men (SoldierKeeping), -1
@@ -8501,7 +8502,9 @@ var _sim_pressed: PackedVector2Array = PackedVector2Array()
 
 # Per-soldier the comrades (by index in the unit) he felt against him last tick: he stopped short of
 # them, or their bodies touched his (PushBackFelt). Written by the push-back and read by the next
-# tick's change of places (NeighboursTrade), so it is saved in a snapshot; the reader checks its size.
+# tick's change of places (NeighboursTrade) and by the reading of a march held short (MarchHeld), so
+# it is saved in a snapshot. One list to a man or none: every reap closes it up over the dead
+# (PushBackFelt.forget), and men seeded or joining afresh have felt nobody yet.
 var _sim_felt: Array = []
 
 # Per-soldier RENDER-only prone progress (0 = standing, 1 = fully fallen), index-aligned
@@ -9263,6 +9266,9 @@ func append_soldier_bodies(other: Unit) -> void:
 	# The insertion re-deals the files, so no man leads a column an explicatio dealt; an
 	# explicatio under way then ends (_advance_explicatio_drill).
 	_sim_soldier_role = PackedByteArray()
+	# Nor has any man felt a comrade beside him in the new order: the next push-back fills that in
+	# (PushBackFelt), and till then nobody changes places and nobody is held by a comrade (MarchHeld).
+	_sim_felt = []
 
 
 ## Install an explicit file-major assignment -- `file_ids` and `ranks` index-aligned with the
