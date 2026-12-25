@@ -1,0 +1,132 @@
+{
+  "_comment": "Infantry who are changing front are ridden at. The player clicks the 14 red horse and sends them at the 90 blue infantry (all_teams_control, so the horse take orders), then clicks the infantry and drags out a wider front for them 29 m further on, down to the left. They halt to change front, 13 files to 27, and the horse reach them at about tick 280, before they are done. They fight, at most one of the 90 falls, and the horse break at about tick 980. Then they finish forming where the fight left them and march off, from about tick 1430. The spot they march to lies away from where the beaten horse rally: a march is called off after a hard fight when an unbroken foe stands on its goal. The fight never goes twice alike, and over seven starts they are on the march by tick 1600, so the last checks are at tick 1600. The horse who are left rally only on a leader still on the field; from this clip's own start the last of them ride off it near tick 1670, which ends the battle. Nothing is sampled between ticks 1200 and 1600: from some starts the few horse left rally then, spread over some 80 m, and ride back to their leader, which reads as men far out of place. Before the fix they stood idle while the horse struck, for about 27 s, and were pushed some 25 m aside. The field is open ground, so the default hill does not hold the march.",
+  "seed": "21471",
+  "map": {
+    "field": [
+      1700,
+      1500
+    ],
+    "terrain": []
+  },
+  "all_teams_control": true,
+  "camera": [
+    {
+      "tick": 0,
+      "x": 560,
+      "y": 620,
+      "zoom": 0.9
+    }
+  ],
+  "scenario": [
+    {
+      "team": 0,
+      "type": "Infantry",
+      "x": 820,
+      "y": 440,
+      "count": 90
+    },
+    {
+      "team": 1,
+      "type": "Cavalry",
+      "x": 820,
+      "y": 800,
+      "count": 14
+    }
+  ],
+  "steps": [
+    {
+      "tick": 6,
+      "click": [
+        820,
+        800
+      ]
+    },
+    {
+      "tick": 12,
+      "rmb_click": [
+        820,
+        440
+      ]
+    },
+    {
+      "tick": 30,
+      "click": [
+        820,
+        440
+      ]
+    },
+    {
+      "tick": 38,
+      "rmb_drag": {
+        "from": [
+          650,
+          860
+        ],
+        "to": [
+          190,
+          860
+        ]
+      }
+    }
+  ],
+  "expect": [
+    {
+      "tick": 8,
+      "uid": 0,
+      "field": "position",
+      "value": [
+        820,
+        440
+      ]
+    },
+    {
+      "tick": 420,
+      "uid": 0,
+      "field": "state",
+      "value": "FIGHTING"
+    },
+    {
+      "tick": 1200,
+      "uid": 1,
+      "field": "state",
+      "value": "ROUTING"
+    },
+    {
+      "tick": 1600,
+      "uid": 0,
+      "field": "state",
+      "value": "MOVING"
+    },
+    {
+      "tick": 1600,
+      "uid": 0,
+      "field": "soldiers",
+      "value": 89,
+      "tol": 1.0
+    }
+  ],
+  "state": [
+    8,
+    60,
+    120,
+    180,
+    240,
+    300,
+    360,
+    420,
+    480,
+    540,
+    600,
+    660,
+    720,
+    780,
+    840,
+    900,
+    960,
+    1020,
+    1080,
+    1140,
+    1200,
+    1600
+  ]
+}

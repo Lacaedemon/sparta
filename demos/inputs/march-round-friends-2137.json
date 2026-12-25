@@ -1,0 +1,33 @@
+{
+  "_comment": "A block ordered past friends who stand across its way marches round them (MarchRoundFriends). 64 Spearmen in open order (uid 0, 8 files, 36 wu between men) are sent 450 wu south to (840, -20), and 64 Spearmen (uid 1) stand across their way, 32 files wide and two ranks deep with shields locked (9 wu between files). No two bodies overlap at tick 0. Without the way round, the front men come up against the standing line and stay there: the order never ends, and the block still reads MOVING at about (841, -298) at tick 2400. With it, they go round the line's east end, the nearer, and their order ends by tick 2105. The position at 1200 says they are out past that end; its tol is one open-order file (36 wu). At 2400 the order is over, the block is on its mark within a body's width (9 wu), and no man is further than a body radius (4.5 wu) from his place. The checks on the standing line say it never moved; they pass without the way round too. No source read so far tells of a march round a standing friendly block, so the way round is the sim's own reading. Open ground and no enemy: drill. World coordinates; physics ticks (60/s).",
+  "seed": "2137",
+  "drill": true,
+  "scenario": [
+    {"team": 0, "type": "Spearmen", "x": 840, "y": -470, "count": 64, "frontage": 8, "facing": [0, 1], "formation": 2},
+    {"team": 0, "type": "Spearmen", "x": 800, "y": -220, "count": 64, "frontage": 32, "facing": [0, 1]}
+  ],
+  "camera": [
+    {"tick": 0, "x": 930.0, "y": -225.0, "zoom": 0.75}
+  ],
+  "spawn_fingerprint": "af35f2771f0c11846292e99333705ffe",
+  "steps": [
+    {"tick": 10, "click": [840, -470]},
+    {"tick": 30, "rmb_click": [840, -20]}
+  ],
+  "frames": [8, 600, 1200, 1680, 2400],
+  "state": [0, 8, 200, 400, 600, 800, 1000, 1200, 1400, 1600, 1800, 2000, 2200, 2400],
+  "expect": [
+    {"tick": 0, "uid": 0, "field": "body_overlap_max", "value": 0},
+    {"tick": 0, "uid": 1, "field": "body_overlap_max", "value": 0},
+    {"tick": 1200, "uid": 0, "field": "position", "value": [1086.9, -198.6], "tol": 36},
+    {"tick": 1200, "uid": 0, "field": "body_overlap_max", "value": 0, "tol": 0.1},
+    {"tick": 1200, "uid": 1, "field": "position", "value": [800, -220], "tol": 0.1},
+    {"tick": 2400, "uid": 0, "field": "current_order", "value": null},
+    {"tick": 2400, "uid": 0, "field": "state", "value": "IDLE"},
+    {"tick": 2400, "uid": 0, "field": "position", "value": [840, -20], "tol": 9},
+    {"tick": 2400, "uid": 0, "field": "slot_distance_max", "value": 0, "tol": 4.5},
+    {"tick": 2400, "uid": 0, "field": "interval_error_max", "value": 0, "tol": 4.5},
+    {"tick": 2400, "uid": 1, "field": "position", "value": [800, -220], "tol": 0.1},
+    {"tick": 2400, "uid": 1, "field": "slot_distance_max", "value": 0, "tol": 0.5}
+  ]
+}

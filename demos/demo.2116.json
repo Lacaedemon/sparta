@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/withdraw-facing-the-foe-2116.json",
+  "caption": "Spearmen in a fight are ordered to a mark far behind them. Every man steps back facing the foe, the front rank with the rest, so the block goes straight back in its ranks. Before this change the front rank hung back and the block was dragged some 2.5 m farther to the side.",
+  "fixed_fps": 30,
+  "max_frames": 400,
+  "fps": 12,
+  "width": 720
+}

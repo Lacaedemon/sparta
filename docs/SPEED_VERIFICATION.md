@@ -85,6 +85,9 @@ sprint: 80 world-units/s (4.0 m/s).
   and 6.0 m/s is the midpoint of Cavalry's trot and charge (3.5 and 8.5 m/s),
   which bills as a jog:
   a canter is sustained work, nearer a trot than a gallop.
+  A cycle-charging regiment pulls back at the canter too:
+  the 3.5 m/s trot is slower than Infantry's 4.0 m/s sprint,
+  so the foot it had just charged kept up with it.
   A faster canter would bill as a sprint;
   test_cavalry_rides_down_routers.gd pins the jog billing.
 

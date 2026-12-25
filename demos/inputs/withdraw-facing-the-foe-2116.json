@@ -1,0 +1,25 @@
+{
+  "_comment": "A block ordered out of a fight steps back man by man, facing the foe. 96 Spearmen, 10 files wide, face south. 140 Infantry come up and fight them. At tick 366 the spearmen are ordered to a mark far behind them. Every man steps back at his own pace with his face to the foe, the front rank with the rest, so the block goes straight back in its ranks.",
+  "seed": "2116",
+  "drill": true,
+  "all_teams_control": true,
+  "map": {"field": [1500, 1400], "terrain": []},
+  "scenario": [
+    {"team": 0, "type": "Spearmen", "x": 700, "y": 800, "count": 96, "frontage": 10, "facing": [0, 1]},
+    {"team": 1, "type": "Infantry", "x": 700, "y": 940, "count": 140, "frontage": 14, "facing": [0, -1]}
+  ],
+  "camera": [{"tick": 0, "x": 680, "y": 780, "zoom": 1.6}],
+  "steps": [
+    {"tick": 6, "click": [700, 940]},
+    {"tick": 12, "rmb_click": [700, 800]},
+    {"tick": 360, "click": [695, 805]},
+    {"tick": 366, "rmb_click": [700, 250]}
+  ],
+  "expect": [
+    {"tick": 350, "uid": 0, "field": "state", "value": "FIGHTING"},
+    {"tick": 400, "uid": 0, "field": "state", "value": "MOVING"},
+    {"tick": 720, "uid": 0, "field": "facing", "value": [0.32, 0.95], "tol": 0.1},
+    {"tick": 720, "uid": 0, "field": "position", "value": [655, 710], "tol": 15}
+  ],
+  "state": [8, 60, 120, 180, 240, 300, 350, 372, 400, 440, 480, 520, 560, 600, 640, 680, 720, 760, 800]
+}

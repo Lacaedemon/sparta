@@ -1,0 +1,34 @@
+{
+  "_comment": "Fifty spearmen under the default stance take on the sixty infantry who come up to them. In the middle of the fight they are told to brace (Ctrl+F4, tick 420). At tick 600 the infantry are ordered back the way they came, and the spearmen stay where they stand. Before this change they kept the infantry as their target and marched after them. all_teams_control keeps the computer commander from ordering anybody. World coordinates; physics ticks (60/s).",
+  "seed": "20601",
+  "all_teams_control": true,
+  "map": { "field": [1200, 1000], "terrain": [] },
+  "scenario": [
+    { "team": 0, "type": "Spearmen", "x": 640, "y": 420, "count": 50, "facing": [0, 1] },
+    { "team": 1, "type": "Infantry", "x": 640, "y": 600, "count": 60, "facing": [0, -1] }
+  ],
+  "camera": [
+    { "tick": 0, "x": 630, "y": 500, "zoom": 1.5 },
+    { "tick": 700, "x": 630, "y": 500, "zoom": 1.5 },
+    { "tick": 1100, "x": 640, "y": 600, "zoom": 1.35 }
+  ],
+  "steps": [
+    { "tick": 10, "click": [640, 600] },
+    { "tick": 20, "rmb_click": [640, 420] },
+    { "tick": 60, "click": [640, 420] },
+    { "tick": 420, "key": "F4", "ctrl": true },
+    { "tick": 590, "click": [672, 480] },
+    { "tick": 600, "rmb_click": [640, 860] }
+  ],
+  "state": [8, 200, 390, 440, 580, 620, 700, 800, 1000, 1200],
+  "expect": [
+    { "tick": 8, "uid": 0, "field": "position", "value": [640, 420], "tol": 2 },
+    { "tick": 390, "uid": 0, "field": "target_enemy_uid", "value": 1 },
+    { "tick": 440, "uid": 0, "field": "order_mode", "value": "Brace" },
+    { "tick": 440, "uid": 0, "field": "state", "value": "FIGHTING" },
+    { "tick": 620, "uid": 1, "field": "state", "value": "MOVING" },
+    { "tick": [1000, 1200], "uid": 0, "field": "state", "value": "IDLE" },
+    { "tick": 1200, "uid": 0, "field": "position", "max": [null, 440] },
+    { "tick": 1200, "uid": 1, "field": "position", "min": [null, 560] }
+  ]
+}

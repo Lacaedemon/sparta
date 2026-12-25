@@ -367,11 +367,12 @@ routed through `DistanceLegend`.
   `global_position` mix-up is a latent bug that stays dormant until that changes.
   `flank_multiplier` and all the `SoldierMelee` geometry use `.position`; match them.
 
-- **GUT's `assert_almost_eq` does not support `Vector2` operands -- it silently
-  passes regardless of the actual difference.** The `diff > margin` check reduces
-  to `Vector2 > float`, which GDScript always evaluates as `false`. For an *exact*
-  Vector2 comparison use `assert_eq`; for approximate component checks, split into
-  `assert_almost_eq(v.x, …)` and `assert_almost_eq(v.y, …)`.
+- **GUT's `assert_almost_eq` takes a `Vector2` margin for `Vector2` operands.**
+  Measured on GUT 9.7.0, the version `tools/check.sh` fetches:
+  with `Vector2(0.01, 0.01)` as the margin it compares x and y each, and fails when either is off;
+  with a `float` margin it always fails, on the mismatched types.
+  Neither form passes silently.
+  `assert_lt(a.distance_to(b), tolerance, ...)` says the same in one number.
 
 - **When testing a normalized Vector2, always assert both `x` and `y`.** Checking
   only one component misses bugs where the vector is `(1.0, epsilon)` instead of

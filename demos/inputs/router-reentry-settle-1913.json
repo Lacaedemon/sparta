@@ -1,5 +1,5 @@
 {
-  "_comment": "A broken squadron caught on its flank by spearmen gets clear of them, each rider on his own. A brittle player squadron (20 Cavalry at morale 0.4) stands facing west. An enemy Spearmen block (48 men, 12 files) starts 240 wu to its south, faces it, and marches up onto its left flank. No player input. Measured on main 820be8b0 with FULL state dumps on seeds 0 to 4: they meet at tick 312, and the squadron breaks at tick 420 (422 on seed 3) with a rider or two dead and the spearmen still in reach. Each rider turns away from the spearmen he sees, so those on the left ride off to the left and those on the right to the right, and the squadron is out of the spearmen's reach from tick 482 on every seed, one second after it breaks. The two parts then ride for their own edge, north, and the squadron rallies there between ticks 780 and 790. At tick 700 the riders' middle stands at (923.0, 620.3), (922.6, 622.2), (923.0, 619.7), (899.4, 627.8) and (923.2, 620.0) on seeds 0 to 4, pinned at the middle of that span. A squadron stuck at the spearmen would read about (900, 736), far outside it. The clip was first made for a router whose place jumped back and forth at the edge of the spearmen's reach. It then broke at tick 676, because a unit counted as in contact by the distance between regiment centres; contact is now read off the men, so the fight and the rout come sooner.",
+  "_comment": "A broken squadron caught on its flank by spearmen gets clear of them, each rider on his own. A brittle player squadron (20 Cavalry at morale 0.4) stands facing west. An enemy Spearmen block (48 men, 12 files) starts 240 wu to its south, faces it, and marches up onto its left flank. No player input. Measured with FULL state dumps every 6 ticks on seeds 0 to 4: they meet by tick 338, and the squadron breaks by tick 458 with a rider dead and the spearmen still in reach. Each rider turns away from the spearmen he sees, so those on the left ride off to the left and those on the right to the right, and the squadron is out of the spearmen's reach by tick 524 on every seed, about a second after it breaks. The two parts then ride for their own edge, north, and the squadron rallies there by tick 818. At tick 700 the riders' middle stands within a wu of (898.5, 692.8) on every seed. A squadron stuck at the spearmen would read about (900, 736), outside the check. The clip was first made for a router whose place jumped back and forth at the edge of the spearmen's reach. It then broke at tick 676, because a unit counted as in contact by the distance between regiment centres; contact is now read off the men, so the fight and the rout come sooner.",
   "seed": "383830975",
   "scenario": [
     {"team": 0, "type": "Cavalry", "x": 900, "y": 700, "count": 20, "morale": 0.4, "facing": [-1, 0]},
@@ -7,18 +7,18 @@
   ],
   "camera": [{"tick": 0, "x": 900.0, "y": 760.0, "zoom": 0.8}],
   "steps": [],
-  "state": [10, 200, 300, 330, 400, 410, 426, 440, 460, 480, 500, 550, 600, 650, 700, 750, 800],
+  "state": [10, 200, 300, 350, 400, 440, 464, 480, 500, 540, 600, 650, 700, 750, 800, 840],
   "expect": [
     {"tick": 10, "uid": 0, "field": "state", "value": "IDLE"},
     {"tick": 300, "uid": 0, "field": "state", "value": "IDLE"},
-    {"tick": 330, "uid": 0, "field": "state", "value": "FIGHTING"},
-    {"tick": 426, "uid": 0, "field": "state", "value": "ROUTING"},
-    {"tick": 426, "uid": 0, "field": "in_enemy_contact", "value": true},
-    {"tick": 500, "uid": 0, "field": "state", "value": "ROUTING"},
-    {"tick": 500, "uid": 0, "field": "in_enemy_contact", "value": false},
+    {"tick": 350, "uid": 0, "field": "state", "value": "FIGHTING"},
+    {"tick": 464, "uid": 0, "field": "state", "value": "ROUTING"},
+    {"tick": 464, "uid": 0, "field": "in_enemy_contact", "value": true},
+    {"tick": 540, "uid": 0, "field": "state", "value": "ROUTING"},
+    {"tick": 540, "uid": 0, "field": "in_enemy_contact", "value": false},
     {"tick": 700, "uid": 0, "field": "state", "value": "ROUTING"},
-    {"tick": 700, "uid": 0, "field": "position", "value": [911.3, 623.7], "tol": 25.0},
-    {"tick": 800, "uid": 0, "field": "state", "value": "IDLE"},
-    {"tick": 800, "uid": 0, "field": "in_enemy_contact", "value": false}
+    {"tick": 700, "uid": 0, "field": "position", "value": [898.5, 692.8], "tol": 25.0},
+    {"tick": 840, "uid": 0, "field": "state", "value": "IDLE"},
+    {"tick": 840, "uid": 0, "field": "in_enemy_contact", "value": false}
   ]
 }

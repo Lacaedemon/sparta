@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/few-archers-many-archers-2241.json",
+  "caption": "90 archers (blue) and 18 archers (red) stand 7.5 m apart and shoot at each other. Each archer now looses his own arrow, so the 90 lose only one to three men by the end of the clip while the 18 lose six or more. Before this change a volley was as strong whoever loosed it, and the 18 felled as many men as the 90 did.",
+  "fixed_fps": 30,
+  "max_frames": 125,
+  "fps": 15,
+  "width": 720
+}

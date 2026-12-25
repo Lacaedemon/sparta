@@ -1,0 +1,4 @@
+{
+  "skip": true,
+  "reason": "Only a test of the shell tools changes. The game plays exactly as before."
+}

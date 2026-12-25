@@ -22,6 +22,18 @@ const ARRIVED: float = 5.0
 ## when its way clears. Nor is one whose men have yet to step off arrived (Unit._stepped_off):
 ## standing still, they say nothing of what holds them.
 static func arrived(u: Unit, mark: Vector2) -> bool:
+	return _come_up(u, mark, true)
+
+
+## Whether `u`, marching to `mark`, has come up to it: every man has stopped (ExplicatioSettled.stopped),
+## and either it has come as far as its men can (arrived), or its march is over (Unit._think) and all
+## of them stand on their places there. Nobody had to step off for that if the mark is where he stood.
+static func come_up(u: Unit, mark: Vector2) -> bool:
+	return _come_up(u, mark, false)
+
+
+## The reading behind both: with `one_short`, only a block with a man short of his place.
+static func _come_up(u: Unit, mark: Vector2, one_short: bool) -> bool:
 	var n: int = u.soldiers
 	var seen_at: PackedVector2Array = u._pos_at_step
 	if n <= 0 or u._sim_soldier_pos.size() != n or seen_at.size() != n \
@@ -35,7 +47,7 @@ static func arrived(u: Unit, mark: Vector2) -> bool:
 		at_rest[i] = 1 if u._sim_soldier_pos[i].distance_to(seen_at[i]) <= still else 0
 		moving = moving or at_rest[i] == 0
 	u._stepped_off = u._stepped_off or moving
-	if not u._stepped_off:
+	if one_short and not u._stepped_off:
 		return false
 	var places: PackedVector2Array = u.soldier_world_slots(n)
 	if places.size() != n:
@@ -50,7 +62,9 @@ static func arrived(u: Unit, mark: Vector2) -> bool:
 		there = there or on
 		short = short or not on
 		held[i] = 1 if on or pressed(u, i, places[i]) else 0
-	return there and short and not ExplicatioSettled.stopped(u._sim_soldier_pos, places, seen_at, at_rest, held,
+	if short and not u._stepped_off or not short and (one_short or u.state != Unit.State.IDLE):
+		return false
+	return there and not ExplicatioSettled.stopped(u._sim_soldier_pos, places, seen_at, at_rest, held,
 			still).has(0)
 
 

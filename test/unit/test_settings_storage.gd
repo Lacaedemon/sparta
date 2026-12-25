@@ -25,6 +25,7 @@ func _sample_defaults() -> Dictionary:
 		"show_position_anchor": false,
 		"show_combat_state_rings": true,
 		"fog_of_war": false,
+		"order_carriage": 0,
 		"show_fps": false,
 		"show_performance_graph": false,
 		"show_unit_card_tray": false,
@@ -54,6 +55,7 @@ func test_save_and_load_round_trip() -> void:
 	values["show_position_anchor"] = true
 	values["show_combat_state_rings"] = false
 	values["fog_of_war"] = true
+	values["order_carriage"] = 2
 	values["show_fps"] = true
 	values["show_performance_graph"] = true
 	values["show_unit_card_tray"] = true

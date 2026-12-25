@@ -1,0 +1,26 @@
+{
+  "_comment": "A deep block of 48 horse is sent against 70 infantry standing on open ground. The horse walk up, and once the nearest rider stands about 10 m (200 wu) from the nearest infantryman they gallop in, though the two regiments' centres are still more than 20 m (400 wu) apart as the men meet. Before this change they walked all the way, at 1.7 m/s (34 wu/s), and met more than 100 ticks later. all_teams_control keeps the computer commander from ordering anybody. World coordinates; physics ticks (60/s).",
+  "seed": "206441",
+  "all_teams_control": true,
+  "map": {"field": [1700, 1300], "terrain": []},
+  "scenario": [
+    {"team": 0, "type": "Cavalry", "x": 570, "y": 620, "count": 48, "facing": [1, 0]},
+    {"team": 1, "type": "Infantry", "x": 1230, "y": 620, "count": 70, "facing": [-1, 0]}
+  ],
+  "camera": [
+    {"tick": 0, "x": 790, "y": 620, "zoom": 0.75}
+  ],
+  "steps": [
+    {"tick": 10, "click": [570, 620]},
+    {"tick": 20, "rmb_click": [1230, 620]}
+  ],
+  "state": [8, 120, 240, 280, 340, 400],
+  "expect": [
+    {"tick": 8, "uid": 0, "field": "position", "value": [570, 620], "tol": 2},
+    {"tick": 120, "uid": 0, "field": "current_speed", "max": 40},
+    {"tick": 240, "uid": 0, "field": "current_speed", "min": 90},
+    {"tick": 300, "uid": 0, "field": "state", "value": "FIGHTING"},
+    {"tick": 280, "uid": 0, "field": "current_speed", "min": 100},
+    {"tick": 280, "uid": 0, "field": "position", "max": [830, null]}
+  ]
+}

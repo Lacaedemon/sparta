@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/deep-horse-charges-home-2064.json",
+  "caption": "A deep block of cavalry sent against infantry walks up, then gallops in once its leading riders are about 10 m from the nearest infantryman. Before, the distance was read between the middles of the two regiments, so a block this deep never came near enough to charge and walked into the fight.",
+  "fixed_fps": 30,
+  "max_frames": 210,
+  "fps": 15,
+  "width": 720
+}

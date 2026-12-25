@@ -171,7 +171,7 @@ func test_the_attacker_stance_cases_actually_move_the_rate() -> void:
 			"an attacker in a hunkered stance hits softer than one in line")
 
 
-func test_ranged_rate_matches_the_record_model_and_skips_the_thinning_term() -> void:
+func test_ranged_rate_matches_the_record_model_and_falls_with_the_archers_left() -> void:
 	# Beyond melee contact, where a volley is what actually resolves -- see
 	# resolves_as_ranged, and the in-contact case below.
 	var pair := _volley_pair()
@@ -179,15 +179,15 @@ func test_ranged_rate_matches_the_record_model_and_skips_the_thinning_term() -> 
 	var defender: Unit = pair[1]
 	assert_true(FarTierRates.resolves_as_ranged(attacker, defender),
 		"the pair is staged where the exchange really is a volley")
-	attacker.soldiers = 12   # a gutted archer regiment still volleys at full weight
+	attacker.soldiers = 12
 	assert_almost_eq(_per_strike(attacker, defender),
 		_rules_per_strike(attacker, defender), TOL,
 		"a ranged attacker's live rate matches the reference model")
 	var full: Unit = _far_unit(1, attacker.position, attacker.facing)
 	full.is_ranged = true
 	assert_almost_eq(FarTierRates.casualty_rate(attacker, defender),
-		FarTierRates.casualty_rate(full, defender), TOL,
-		"ranged output does not scale with the shooter's remaining strength")
+		FarTierRates.casualty_rate(full, defender) * 12.0 / full.soldiers, TOL,
+		"12 archers land 12 men's share of what the whole block lands")
 
 
 func test_a_ranged_attacker_in_melee_contact_resolves_as_melee() -> void:
