@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/rout-keeps-slots-1765.json",
+  "caption": "A routed man has no place to go to. A cavalry troop and the infantry company before it break under an enemy charge and run north. Before this fix each routed man's push-back kept reading the way to the place he last held in his unit's order, ticks after the unit broke; now it reads none, so which of two routed men gives way to the other is no longer decided by places they have left. The state dumps match main's at every dumped tick through 140 and differ from tick 160, after the rout, with the same 37 transcript checks passing. The rest of this change (a man struck dead in the push-back taking his contact readings with him, and a march ending when a comrade in a man's way holds him short) is covered by unit tests: the held-march demos scanned against main (1687, 1705, 1967) run identically.",
+  "fixed_fps": 30,
+  "max_frames": 550,
+  "fps": 15,
+  "width": 720
+}
