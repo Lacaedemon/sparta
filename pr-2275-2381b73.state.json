@@ -1000,8 +1000,8 @@
           "compression_max": 0.0,
           "countermarch_variant": null,
           "current_order": "MOVE",
-          "current_speed": 1.0,
-          "current_speed_mps": 0.05,
+          "current_speed": 0.0,
+          "current_speed_mps": 0.0,
           "delegated_group_id": null,
           "engaged": false,
           "explicatio_following": null,
@@ -1017,33 +1017,27 @@
           "in_enemy_contact": false,
           "last_redeal_tick": -1,
           "last_reshape_tick": -1,
-          "maneuver": "MARCHING",
+          "maneuver": "IDLE",
           "missile_ammo": null,
           "morale": 100.0,
-          "move_target": [
-            520.0,
-            980.0
-          ],
+          "move_target": null,
           "name": "Spearmen 2",
           "order_guard": "ENGAGED_FRACTION_ABOVE",
           "order_mode": "Normal",
-          "order_phase": "MARCH",
+          "order_phase": "REFORM",
           "position": [
             520.0,
-            420.03
+            420.0
           ],
           "position_m": [
             26.0,
-            21.002
+            21.0
           ],
           "queue_tail": [],
           "rally_halting": false,
           "rank_pitch": 9.0,
           "rank_relief": true,
-          "requested_move_target": [
-            520.0,
-            980.0
-          ],
+          "requested_move_target": null,
           "soldier_summary": {
             "bbox": [
               27.0,
@@ -1052,7 +1046,7 @@
             "broken_count": 0,
             "centroid": [
               520.0,
-              420.05
+              420.0
             ],
             "count": 64,
             "prone_count": 0
@@ -1064,14 +1058,14 @@
             ],
             "centroid_m": [
               26.0,
-              21.002
+              21.0
             ]
           },
           "soldiers": 64,
           "soldiers_at_block_terrain_edge": 0,
           "soldiers_in_block_terrain": 0,
           "stamina_mean": 100.0,
-          "state": "MOVING",
+          "state": "IDLE",
           "subcommander_rank": null,
           "subunit_size": 16,
           "subunit_structure": "FILE_GROUP",
@@ -1090,8 +1084,8 @@
           "compression_max": 0.0,
           "countermarch_variant": null,
           "current_order": "MOVE",
-          "current_speed": 12.7,
-          "current_speed_mps": 0.633,
+          "current_speed": 11.3,
+          "current_speed_mps": 0.567,
           "delegated_group_id": null,
           "engaged": false,
           "explicatio_following": null,
@@ -1120,11 +1114,11 @@
           "order_phase": "MARCH",
           "position": [
             800.0,
-            424.11
+            423.3
           ],
           "position_m": [
             40.0,
-            21.206
+            21.165
           ],
           "queue_tail": [],
           "rally_halting": false,
@@ -1142,7 +1136,7 @@
             "broken_count": 0,
             "centroid": [
               800.0,
-              424.32
+              423.49
             ],
             "count": 64,
             "prone_count": 0
@@ -1154,7 +1148,7 @@
             ],
             "centroid_m": [
               40.0,
-              21.216
+              21.174
             ]
           },
           "soldiers": 64,
@@ -1180,8 +1174,8 @@
           "compression_max": 0.0,
           "countermarch_variant": null,
           "current_order": "MOVE",
-          "current_speed": 1.0,
-          "current_speed_mps": 0.05,
+          "current_speed": 0.0,
+          "current_speed_mps": 0.0,
           "delegated_group_id": null,
           "engaged": false,
           "explicatio_following": null,
@@ -1197,33 +1191,27 @@
           "in_enemy_contact": false,
           "last_redeal_tick": -1,
           "last_reshape_tick": -1,
-          "maneuver": "MARCHING",
+          "maneuver": "IDLE",
           "missile_ammo": null,
           "morale": 100.0,
-          "move_target": [
-            1080.0,
-            980.0
-          ],
+          "move_target": null,
           "name": "Spearmen 4",
           "order_guard": "ENGAGED_FRACTION_ABOVE",
           "order_mode": "Normal",
-          "order_phase": "MARCH",
+          "order_phase": "REFORM",
           "position": [
             1080.0,
-            420.03
+            420.0
           ],
           "position_m": [
             54.0,
-            21.002
+            21.0
           ],
           "queue_tail": [],
           "rally_halting": false,
           "rank_pitch": 9.0,
           "rank_relief": true,
-          "requested_move_target": [
-            1080.0,
-            980.0
-          ],
+          "requested_move_target": null,
           "soldier_summary": {
             "bbox": [
               27.0,
@@ -1232,7 +1220,7 @@
             "broken_count": 0,
             "centroid": [
               1080.0,
-              420.05
+              420.0
             ],
             "count": 64,
             "prone_count": 0
@@ -1244,14 +1232,14 @@
             ],
             "centroid_m": [
               54.0,
-              21.002
+              21.0
             ]
           },
           "soldiers": 64,
           "soldiers_at_block_terrain_edge": 0,
           "soldiers_in_block_terrain": 0,
           "stamina_mean": 100.0,
-          "state": "MOVING",
+          "state": "IDLE",
           "subcommander_rank": null,
           "subunit_size": 16,
           "subunit_structure": "FILE_GROUP",
@@ -1378,8 +1366,8 @@
           "compression_max": 0.0,
           "countermarch_variant": null,
           "current_order": "MOVE",
-          "current_speed": 8.7,
-          "current_speed_mps": 0.433,
+          "current_speed": 0.0,
+          "current_speed_mps": 0.0,
           "delegated_group_id": null,
           "engaged": false,
           "explicatio_following": null,
@@ -1395,33 +1383,27 @@
           "in_enemy_contact": false,
           "last_redeal_tick": -1,
           "last_reshape_tick": -1,
-          "maneuver": "MARCHING",
+          "maneuver": "IDLE",
           "missile_ammo": null,
           "morale": 100.0,
-          "move_target": [
-            240.0,
-            980.0
-          ],
+          "move_target": null,
           "name": "Spearmen 1",
           "order_guard": "ENGAGED_FRACTION_ABOVE",
           "order_mode": "Normal",
-          "order_phase": "MARCH",
+          "order_phase": "REFORM",
           "position": [
             240.0,
-            421.95
+            420.0
           ],
           "position_m": [
             12.0,
-            21.097
+            21.0
           ],
           "queue_tail": [],
           "rally_halting": false,
           "rank_pitch": 9.0,
           "rank_relief": true,
-          "requested_move_target": [
-            240.0,
-            980.0
-          ],
+          "requested_move_target": null,
           "soldier_summary": {
             "bbox": [
               27.0,
@@ -1430,7 +1412,7 @@
             "broken_count": 0,
             "centroid": [
               240.0,
-              422.09
+              420.0
             ],
             "count": 64,
             "prone_count": 0
@@ -1442,14 +1424,14 @@
             ],
             "centroid_m": [
               12.0,
-              21.104
+              21.0
             ]
           },
           "soldiers": 64,
           "soldiers_at_block_terrain_edge": 0,
           "soldiers_in_block_terrain": 0,
           "stamina_mean": 100.0,
-          "state": "MOVING",
+          "state": "IDLE",
           "subcommander_rank": null,
           "subunit_size": 16,
           "subunit_structure": "FILE_GROUP",
@@ -1468,8 +1450,8 @@
           "compression_max": 0.0,
           "countermarch_variant": null,
           "current_order": "MOVE",
-          "current_speed": 22.0,
-          "current_speed_mps": 1.1,
+          "current_speed": 18.7,
+          "current_speed_mps": 0.933,
           "delegated_group_id": null,
           "engaged": false,
           "explicatio_following": null,
@@ -1498,11 +1480,11 @@
           "order_phase": "MARCH",
           "position": [
             520.0,
-            442.17
+            428.86
           ],
           "position_m": [
             26.0,
-            22.109
+            21.443
           ],
           "queue_tail": [],
           "rally_halting": false,
@@ -1520,7 +1502,7 @@
             "broken_count": 0,
             "centroid": [
               520.0,
-              442.54
+              429.17
             ],
             "count": 64,
             "prone_count": 0
@@ -1532,7 +1514,7 @@
             ],
             "centroid_m": [
               26.0,
-              22.127
+              21.458
             ]
           },
           "soldiers": 64,
@@ -1588,11 +1570,11 @@
           "order_phase": "MARCH",
           "position": [
             800.0,
-            455.0
+            453.54
           ],
           "position_m": [
             40.0,
-            22.75
+            22.677
           ],
           "queue_tail": [],
           "rally_halting": false,
@@ -1610,7 +1592,7 @@
             "broken_count": 0,
             "centroid": [
               800.0,
-              455.37
+              453.9
             ],
             "count": 64,
             "prone_count": 0
@@ -1622,7 +1604,7 @@
             ],
             "centroid_m": [
               40.0,
-              22.769
+              22.695
             ]
           },
           "soldiers": 64,
@@ -1648,8 +1630,8 @@
           "compression_max": 0.0,
           "countermarch_variant": null,
           "current_order": "MOVE",
-          "current_speed": 22.0,
-          "current_speed_mps": 1.1,
+          "current_speed": 18.7,
+          "current_speed_mps": 0.933,
           "delegated_group_id": null,
           "engaged": false,
           "explicatio_following": null,
@@ -1678,11 +1660,11 @@
           "order_phase": "MARCH",
           "position": [
             1080.0,
-            442.17
+            428.86
           ],
           "position_m": [
             54.0,
-            22.109
+            21.443
           ],
           "queue_tail": [],
           "rally_halting": false,
@@ -1700,7 +1682,7 @@
             "broken_count": 0,
             "centroid": [
               1080.0,
-              442.54
+              429.17
             ],
             "count": 64,
             "prone_count": 0
@@ -1712,7 +1694,7 @@
             ],
             "centroid_m": [
               54.0,
-              22.127
+              21.458
             ]
           },
           "soldiers": 64,
@@ -1738,8 +1720,8 @@
           "compression_max": 0.0,
           "countermarch_variant": null,
           "current_order": "MOVE",
-          "current_speed": 8.7,
-          "current_speed_mps": 0.433,
+          "current_speed": 0.0,
+          "current_speed_mps": 0.0,
           "delegated_group_id": null,
           "engaged": false,
           "explicatio_following": null,
@@ -1755,33 +1737,27 @@
           "in_enemy_contact": false,
           "last_redeal_tick": -1,
           "last_reshape_tick": -1,
-          "maneuver": "MARCHING",
+          "maneuver": "IDLE",
           "missile_ammo": null,
           "morale": 100.0,
-          "move_target": [
-            1360.0,
-            980.0
-          ],
+          "move_target": null,
           "name": "Spearmen 5",
           "order_guard": "ENGAGED_FRACTION_ABOVE",
           "order_mode": "Normal",
-          "order_phase": "MARCH",
+          "order_phase": "REFORM",
           "position": [
             1360.0,
-            421.95
+            420.0
           ],
           "position_m": [
             68.0,
-            21.097
+            21.0
           ],
           "queue_tail": [],
           "rally_halting": false,
           "rank_pitch": 9.0,
           "rank_relief": true,
-          "requested_move_target": [
-            1360.0,
-            980.0
-          ],
+          "requested_move_target": null,
           "soldier_summary": {
             "bbox": [
               27.0,
@@ -1790,7 +1766,7 @@
             "broken_count": 0,
             "centroid": [
               1360.0,
-              422.09
+              420.0
             ],
             "count": 64,
             "prone_count": 0
@@ -1802,14 +1778,14 @@
             ],
             "centroid_m": [
               68.0,
-              21.104
+              21.0
             ]
           },
           "soldiers": 64,
           "soldiers_at_block_terrain_edge": 0,
           "soldiers_in_block_terrain": 0,
           "stamina_mean": 100.0,
-          "state": "MOVING",
+          "state": "IDLE",
           "subcommander_rank": null,
           "subunit_size": 16,
           "subunit_structure": "FILE_GROUP",
@@ -1882,11 +1858,11 @@
           "order_phase": "MARCH",
           "position": [
             240.0,
-            450.6
+            435.57
           ],
           "position_m": [
             12.0,
-            22.53
+            21.779
           ],
           "queue_tail": [],
           "rally_halting": false,
@@ -1904,7 +1880,7 @@
             "broken_count": 0,
             "centroid": [
               240.0,
-              450.97
+              435.94
             ],
             "count": 64,
             "prone_count": 0
@@ -1916,7 +1892,7 @@
             ],
             "centroid_m": [
               12.0,
-              22.549
+              21.797
             ]
           },
           "soldiers": 64,
@@ -1972,11 +1948,11 @@
           "order_phase": "MARCH",
           "position": [
             520.0,
-            475.17
+            461.6
           ],
           "position_m": [
             26.0,
-            23.759
+            23.08
           ],
           "queue_tail": [],
           "rally_halting": false,
@@ -1994,7 +1970,7 @@
             "broken_count": 0,
             "centroid": [
               520.0,
-              475.54
+              461.97
             ],
             "count": 64,
             "prone_count": 0
@@ -2006,7 +1982,7 @@
             ],
             "centroid_m": [
               26.0,
-              23.777
+              23.099
             ]
           },
           "soldiers": 64,
@@ -2062,11 +2038,11 @@
           "order_phase": "MARCH",
           "position": [
             800.0,
-            488.0
+            486.54
           ],
           "position_m": [
             40.0,
-            24.4
+            24.327
           ],
           "queue_tail": [],
           "rally_halting": false,
@@ -2084,7 +2060,7 @@
             "broken_count": 0,
             "centroid": [
               800.0,
-              488.37
+              486.9
             ],
             "count": 64,
             "prone_count": 0
@@ -2096,7 +2072,7 @@
             ],
             "centroid_m": [
               40.0,
-              24.419
+              24.345
             ]
           },
           "soldiers": 64,
@@ -2152,11 +2128,11 @@
           "order_phase": "MARCH",
           "position": [
             1080.0,
-            475.17
+            461.6
           ],
           "position_m": [
             54.0,
-            23.759
+            23.08
           ],
           "queue_tail": [],
           "rally_halting": false,
@@ -2174,7 +2150,7 @@
             "broken_count": 0,
             "centroid": [
               1080.0,
-              475.54
+              461.97
             ],
             "count": 64,
             "prone_count": 0
@@ -2186,7 +2162,7 @@
             ],
             "centroid_m": [
               54.0,
-              23.777
+              23.099
             ]
           },
           "soldiers": 64,
@@ -2242,11 +2218,11 @@
           "order_phase": "MARCH",
           "position": [
             1360.0,
-            450.6
+            435.57
           ],
           "position_m": [
             68.0,
-            22.53
+            21.779
           ],
           "queue_tail": [],
           "rally_halting": false,
@@ -2264,7 +2240,7 @@
             "broken_count": 0,
             "centroid": [
               1360.0,
-              450.97
+              435.94
             ],
             "count": 64,
             "prone_count": 0
@@ -2276,7 +2252,7 @@
             ],
             "centroid_m": [
               68.0,
-              22.549
+              21.797
             ]
           },
           "soldiers": 64,
@@ -2356,11 +2332,11 @@
           "order_phase": "MARCH",
           "position": [
             240.0,
-            494.6
+            479.57
           ],
           "position_m": [
             12.0,
-            24.73
+            23.979
           ],
           "queue_tail": [],
           "rally_halting": false,
@@ -2378,7 +2354,7 @@
             "broken_count": 0,
             "centroid": [
               240.0,
-              494.97
+              479.94
             ],
             "count": 64,
             "prone_count": 0
@@ -2390,7 +2366,7 @@
             ],
             "centroid_m": [
               12.0,
-              24.749
+              23.997
             ]
           },
           "soldiers": 64,
@@ -2446,11 +2422,11 @@
           "order_phase": "MARCH",
           "position": [
             520.0,
-            519.17
+            505.6
           ],
           "position_m": [
             26.0,
-            25.959
+            25.28
           ],
           "queue_tail": [],
           "rally_halting": false,
@@ -2468,7 +2444,7 @@
             "broken_count": 0,
             "centroid": [
               520.0,
-              519.54
+              505.97
             ],
             "count": 64,
             "prone_count": 0
@@ -2480,7 +2456,7 @@
             ],
             "centroid_m": [
               26.0,
-              25.977
+              25.299
             ]
           },
           "soldiers": 64,
@@ -2536,11 +2512,11 @@
           "order_phase": "MARCH",
           "position": [
             800.0,
-            532.0
+            530.54
           ],
           "position_m": [
             40.0,
-            26.6
+            26.527
           ],
           "queue_tail": [],
           "rally_halting": false,
@@ -2558,7 +2534,7 @@
             "broken_count": 0,
             "centroid": [
               800.0,
-              532.37
+              530.9
             ],
             "count": 64,
             "prone_count": 0
@@ -2570,7 +2546,7 @@
             ],
             "centroid_m": [
               40.0,
-              26.618
+              26.545
             ]
           },
           "soldiers": 64,
@@ -2626,11 +2602,11 @@
           "order_phase": "MARCH",
           "position": [
             1080.0,
-            519.17
+            505.6
           ],
           "position_m": [
             54.0,
-            25.959
+            25.28
           ],
           "queue_tail": [],
           "rally_halting": false,
@@ -2648,7 +2624,7 @@
             "broken_count": 0,
             "centroid": [
               1080.0,
-              519.54
+              505.97
             ],
             "count": 64,
             "prone_count": 0
@@ -2660,7 +2636,7 @@
             ],
             "centroid_m": [
               54.0,
-              25.977
+              25.299
             ]
           },
           "soldiers": 64,
@@ -2716,11 +2692,11 @@
           "order_phase": "MARCH",
           "position": [
             1360.0,
-            494.6
+            479.57
           ],
           "position_m": [
             68.0,
-            24.73
+            23.979
           ],
           "queue_tail": [],
           "rally_halting": false,
@@ -2738,7 +2714,7 @@
             "broken_count": 0,
             "centroid": [
               1360.0,
-              494.97
+              479.94
             ],
             "count": 64,
             "prone_count": 0
@@ -2750,7 +2726,7 @@
             ],
             "centroid_m": [
               68.0,
-              24.749
+              23.997
             ]
           },
           "soldiers": 64,
