@@ -29,9 +29,8 @@ static func _is_in(f: Unit, ford: Dictionary) -> bool:
 
 ## Whether `f`, if he goes over `ford`, goes the other way from a block bound for `to`.
 static func _against(f: Unit, to: Vector2, ford: Dictionary) -> bool:
-	var over: Vector2 = ford["far"] - ford["near"]
 	var middle: Vector2 = ford["ford"].get_center()
-	return (to - middle).dot(over) * (f.move_target - middle).dot(over) < 0.0
+	return (to - middle).dot(ford["far"] - middle) * (f.move_target - middle).dot(ford["far"] - middle) < 0.0
 
 
 static func _off(unit: Unit, ford: Dictionary) -> float:
@@ -54,11 +53,12 @@ static func _friends_on_the_march(units: Array, unit: Unit) -> Array:
 			return f != unit and f.team == unit.team and f.has_move_target and f.tier != FormationTier.FAR)
 
 
-## Those of `units` who come over against `unit`, on its way to `to`, or wait for it: no ground to go round.
+## Those of `units` who come over against `unit`, or wait for it: no ground to go round till it is out with room to turn.
 static func coming_against(units: Array, unit: Unit, to: Vector2) -> Array:
-	var ford: Dictionary = ahead(unit)
-	return [] if ford.is_empty() else _friends_on_the_march(units, unit).filter(func(f: Unit) -> bool:
-			return _against(f, to, ford) and (f._held_up_by == unit.uid or _goes_over(f, ford, true)))
+	var by: Array = PathField.for_unit(unit).crossings.filter(func(c: Dictionary) -> bool: return _off(unit, c) <= _reach(unit))
+	by.append(ahead(unit))
+	return [] if by[0].is_empty() else _friends_on_the_march(units, unit).filter(func(f: Unit) -> bool:
+			return _against(f, to, by[0]) and (f._held_up_by == unit.uid or _goes_over(f, by[0], true)))
 
 
 ## The friend for whom `unit`, on its way to `to`, waits its turn at a ford: one bound the other way, till he
@@ -88,8 +88,8 @@ static func standing_back(unit: Unit, to: Vector2, f: Unit) -> Vector2:
 	if f == null or not _against(f, to, ford) or unit._in_enemy_contact or unit.is_engaged() \
 			or 2.0 * _reach(f) + _reach(unit) - _off(unit, ford) <= unit.file_pitch_wu():
 		return Vector2.ZERO
-	var over: Vector2 = (ford["far"] - ford["near"]).normalized()
-	var back: Vector2 = over * signf((unit.position - ford["ford"].get_center()).dot(over))
+	var own_side: String = "near" if unit.position.distance_to(ford["near"]) < unit.position.distance_to(ford["far"]) else "far"
+	var back: Vector2 = ford["ford"].get_center().direction_to(ford[own_side])
 	var half: Vector2 = NarrowWay.extents(unit, 0)
 	var files: Vector2 = Vector2.from_angle(unit.soldier_block_world_angle())
 	var side: Vector2 = back.orthogonal() * (half.x * absf(files.cross(back)) + half.y * absf(files.dot(back)))
