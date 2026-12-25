@@ -158,6 +158,7 @@ static func demote(u: Unit) -> void:
 	u._sim_flight_dir = PackedVector2Array()
 	u._sim_is_cornered = PackedByteArray()
 	u._sim_flight_own = PackedByteArray()
+	u._sim_rally_post = PackedByteArray()
 	u._sim_chase_dir = PackedVector2Array()
 	u._sim_chase_seen = PackedVector2Array()
 	u._sim_riding_back = PackedByteArray()

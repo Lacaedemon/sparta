@@ -468,6 +468,8 @@ static func reap(unit: Unit, killer: Unit, morale_flank: float = 1.0) -> void:
 			unit._sim_body_vel.remove_at(i)
 			if i < unit._sim_flight_dir.size():
 				unit._sim_flight_dir.remove_at(i)   # each survivor keeps his own chosen way
+			if i < unit._sim_rally_post.size():
+				unit._sim_rally_post.remove_at(i)   # and the post he held as the unit broke
 			if i < unit._sim_is_cornered.size():
 				unit._sim_is_cornered.remove_at(i)   # and whether he was cornered when he chose it
 			if i < unit._sim_flight_own.size():
