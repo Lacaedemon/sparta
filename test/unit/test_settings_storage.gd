@@ -55,7 +55,7 @@ func test_save_and_load_round_trip() -> void:
 	values["show_position_anchor"] = true
 	values["show_combat_state_rings"] = false
 	values["fog_of_war"] = true
-	values["order_carriage"] = 1
+	values["order_carriage"] = 2
 	values["show_fps"] = true
 	values["show_performance_graph"] = true
 	values["show_unit_card_tray"] = true

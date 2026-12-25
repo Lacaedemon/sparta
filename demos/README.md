@@ -147,8 +147,8 @@ script under `demos/inputs/`:
   contorting a staging around the default map's fixed forest and hill -- and note a replay
   recorded on a custom map carries it in its header, so playback reconstructs the same
   battlefield (`demos/inputs/custom-map-defile.json` is the worked example).
-  Its `orders` block sets how orders travel: `carried_by` (`at_once` or `rider`),
-  and any setting in `OrderCarriage.DEFAULTS`
+  Its `orders` block sets how orders travel: `carried_by` (`at_once`, `rider`, `trumpet`,
+  `flag` or `word_along_line`), and any setting in `OrderCarriage.DEFAULTS`
   (`demos/inputs/rider-carries-the-order.json` uses one).
 
 - `deployment_gap_m` (optional) -- **open the battle at a chosen deployment distance**:

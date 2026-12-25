@@ -1,0 +1,120 @@
+{
+  "_comment": "Orders by word along the line, drill mode (no enemy): five blocks of Spearmen stand abreast, the general behind the middle one. All five are box-selected and given ONE order to march. He tells the middle block; its officers shout the word along their front and over to the next block on each side, and so on out to the wings. The middle steps off first and the two wings last.",
+  "seed": "211902",
+  "drill": true,
+  "map": {
+    "field": [
+      1600,
+      1400
+    ],
+    "terrain": [],
+    "orders": {
+      "carried_by": "word_along_line",
+      "pass_down_s": 1.0,
+      "telling_s": 1.0,
+      "shout_m": 8.0
+    }
+  },
+  "scenario": [
+    {
+      "team": 0,
+      "type": "Spearmen",
+      "x": 240,
+      "y": 420,
+      "count": 64,
+      "facing": [
+        0,
+        1
+      ]
+    },
+    {
+      "team": 0,
+      "type": "Spearmen",
+      "x": 520,
+      "y": 420,
+      "count": 64,
+      "facing": [
+        0,
+        1
+      ]
+    },
+    {
+      "team": 0,
+      "type": "Spearmen",
+      "x": 800,
+      "y": 420,
+      "count": 64,
+      "facing": [
+        0,
+        1
+      ]
+    },
+    {
+      "team": 0,
+      "type": "Spearmen",
+      "x": 1080,
+      "y": 420,
+      "count": 64,
+      "facing": [
+        0,
+        1
+      ]
+    },
+    {
+      "team": 0,
+      "type": "Spearmen",
+      "x": 1360,
+      "y": 420,
+      "count": 64,
+      "facing": [
+        0,
+        1
+      ]
+    }
+  ],
+  "camera": [
+    {
+      "tick": 0,
+      "x": 800.0,
+      "y": 560.0,
+      "zoom": 0.9
+    }
+  ],
+  "steps": [
+    {
+      "tick": 10,
+      "box": {
+        "from": [
+          60,
+          250
+        ],
+        "to": [
+          1540,
+          600
+        ]
+      }
+    },
+    {
+      "tick": 40,
+      "rmb_click": [
+        800,
+        980
+      ]
+    },
+    {
+      "tick": 50,
+      "click": [
+        60,
+        1300
+      ]
+    }
+  ],
+  "state": [
+    60,
+    150,
+    240,
+    330,
+    420,
+    540
+  ]
+}
