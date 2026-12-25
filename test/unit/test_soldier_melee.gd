@@ -600,7 +600,7 @@ func test_deep_set_file_is_knocked_back_less_than_a_lone_man() -> void:
 	# brace capacity — proving the depth absorbs surplus the lone man can't.
 	Replay.rng.seed = SEED
 	var atk1 := _unit(1, 0, 1, Vector2(0, 0), Vector2.DOWN, false)
-	atk1._sim_body_vel.fill(Vector2(0, 500.0))   # large charge — impulse clears lone brace
+	atk1._sim_body_vel.fill(Vector2(0, 500.0))   # large charge -- impulse clears lone brace
 	var lone := _unit(2, 1, 1, Vector2(0, 6), Vector2.UP, false)
 	lone._sim_soldier_hp[0] = 9999.0
 	SoldierMelee.resolve(atk1, [lone])
