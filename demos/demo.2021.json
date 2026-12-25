@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/hunt-runners-in-reach-2021.json",
+  "caption": "A column of spearmen is told to hunt runners (Ctrl+comma, Sweep routers). Its front men already stand in reach of a broken column's last men, so it goes straight after them. It used to measure from centre to centre, judge the runners too far off, and turn on the standing foe at its side instead.",
+  "fixed_fps": 30,
+  "max_frames": 160,
+  "fps": 15,
+  "width": 720
+}

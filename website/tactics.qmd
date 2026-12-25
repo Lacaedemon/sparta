@@ -2376,6 +2376,8 @@ into different tools:
   line starts to crack. Beyond the sprint window, horse canters after a router, so
   the sweeper actually gains on a fleeing router instead of strolling after it;
   foot jogs after one, and horse trots after a foe that is still fighting.
+  A block whose men already stand in reach of the runners goes after them,
+  however far apart the two blocks' centres lie.
 - **Roll the line** (<kbd>;</kbd>) --- once the current target routs or is
   destroyed, the unit automatically re-targets the next-closest enemy still
   fighting instead of standing idle or chasing a broken foe down. A single
