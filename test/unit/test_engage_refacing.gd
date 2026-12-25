@@ -100,6 +100,7 @@ func test_men_hold_positions_during_reface() -> void:
 	# regiment must not reposition as it pivots. (Once the front comes to bear the unit is
 	# fighting and legitimately presses into contact — a separate, intended motion.)
 	for _i in range(60):
+		SoldierBlowReady.tick(a, 0.05)     # and each man's wait after a blow, as the unit's own tick does
 		a._think(0.05)
 		a.step_sim_soldiers(0.05)          # advance the persistent bodies, as the battle loop does
 		# Count a tick as "turning" only if the turn is STILL in progress after the think —

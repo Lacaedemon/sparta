@@ -170,7 +170,11 @@ static func strike(u: Unit, enemy: Unit, unit_due: bool = true) -> void:
 			# pick with no foe in reach threw no blow, and may strike a runner.
 			u._struck_men = struck
 		u._struck_frame = Engine.get_physics_frames()
-		u._approach_velocity = Vector2.ZERO   # spend the charge on this contact strike
+		# The charge is spent by the first blows it carries, or once the regiment's own cadence comes
+		# round with nobody in reach, not on a tick between when no man struck: riders bearing down
+		# on a runner keep their pace until one of them reaches him.
+		if unit_due or not u._struck_men.is_empty():
+			u._approach_velocity = Vector2.ZERO
 		if not u._struck_men.is_empty():
 			Sfx.play(&"hit")
 		return

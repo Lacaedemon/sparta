@@ -166,3 +166,20 @@ func test_only_men_marked_near_a_foe_are_searched_while_the_marks_answer() -> vo
 	foes._contact_routed = false
 	ours._sim_in_reach.push_back(0)
 	assert_eq(SoldierBlowReady.marks(ours, [foes]), none, "nor once a man has fallen")
+
+
+func test_a_charge_is_kept_on_a_tick_no_man_strikes_until_the_regiment_s_cadence_comes_round() -> void:
+	var pair: Array[Unit] = _two_a_side()
+	var ours: Unit = pair[0]
+	var foes: Unit = pair[1]
+	var charge := Vector2(0, 80.0)
+	foes._sim_soldier_pos[0] = Vector2(0, 10.0 * ours.soldier_reach())
+	ours._approach_velocity = charge
+	UnitCombat.strike(ours, foes, false)
+	assert_eq(ours._approach_velocity, charge, "nobody struck, so the charge is still to come")
+	UnitCombat.strike(ours, foes, true)
+	assert_eq(ours._approach_velocity, Vector2.ZERO, "spent once the regiment's cadence comes round")
+	ours._approach_velocity = charge
+	foes._sim_soldier_pos[0] = Vector2(0, 0.5 * ours.soldier_reach())
+	UnitCombat.strike(ours, foes, false)
+	assert_eq(ours._approach_velocity, Vector2.ZERO, "and spent by the first blow it carries")
