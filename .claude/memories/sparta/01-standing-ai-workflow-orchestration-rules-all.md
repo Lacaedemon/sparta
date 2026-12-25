@@ -462,8 +462,9 @@ binary match.
 - **Getting the binary:** point `GODOT_BIN` at a 4.7 binary (the `_console`
   variant gives terminal output on Windows), e.g.
   `GODOT_BIN=<path> bash tools/check.sh validate test chars`, or run GUT
-  straight: `<binary> --headless -s addons/gut/gut_cmdln.gd -gdir=res://test
+  straight: `<binary> --headless --fixed-fps 60 -s addons/gut/gut_cmdln.gd -gdir=res://test
   -ginclude_subdirs -gexit`.
+  Without `--fixed-fps 60` every battle test waits out its ticks in real time.
 - **The `test_settings.gd` doubler quirk** is the same GUT-on-4.7 issue
   described just below -- if a lone `test_settings.gd` doubler parse error
   appears it's that known quirk, not a regression. Since the #420 upgrade the
@@ -550,7 +551,7 @@ wsl.exe -d Ubuntu -- bash -lc "cd ~ && git clone --quiet https://github.com/Laca
 ```
 
 Then vendor GUT (mirroring `tools/check.sh ensure_gut`) and run the same
-`godot --headless -s addons/gut/gut_cmdln.gd ...` invocation used locally.
+`godot --headless --fixed-fps 60 -s addons/gut/gut_cmdln.gd ...` invocation used locally.
 
 **Windows Git Bash mangles `/tmp/...` paths passed to `wsl.exe`.** MSYS
 auto-translates POSIX-looking absolute-path *arguments* to a program it treats

@@ -72,7 +72,8 @@ tools/check.sh && git push
 | `SPARTA_ALLOW_GODOT_VERSION_MISMATCH` | _(unset)_ | Set to `1` to run even when `GODOT_BIN`'s `major.minor` differs from the version `project.godot` targets. Off by default -- see "A Godot version mismatch fails fast" below. |
 | `NO_COLOR` | _(unset)_ | Set to disable coloured output. |
 | `SPARTA_CHECK_VALIDATE_TIMEOUT` | `900` | Hard timeout (s) for the `validate` Godot run. |
-| `SPARTA_CHECK_TEST_TIMEOUT` | `1800` | Hard timeout (s) for the `test` Godot run. |
+| `SPARTA_CHECK_TEST_TIMEOUT` | `7200` | Hard timeout (s) for the `test` Godot run. |
+| `SPARTA_CHECK_TEST_LIST` | _(unset)_ | File of `res://` test script paths, one per line. `test` then runs only those scripts and fails unless every one started. CI's test parts use it (`tools/ci/coverage-shards.sh`). |
 | `SPARTA_CHECK_COVERAGE_TIMEOUT` | `5400` | Hard timeout (s) for the `coverage` Godot run. |
 | `SPARTA_CHECK_COVERAGE_TEST_LIST` | _(unset)_ | File of `res://` test script paths, one per line. `coverage` then runs only those scripts and fails unless every one started. CI's coverage shards use it (`tools/ci/coverage-shards.sh`). |
 | `SPARTA_CHECK_COVERAGE_REPORT` | _(unset)_ | Existing lcov report for `patch_coverage` to gate against instead of regenerating `coverage/lcov.info`; fails if missing or empty. CI points it at the merged shard report (`tools/ci/merge-lcov.sh`). |
@@ -109,7 +110,7 @@ reports as a plain `FAIL test` / `FAIL patch_coverage`. From the summary that is
 indistinguishable from a real defect in the diff, and the backtrace points at
 files the author never touched -- so the natural response is to go hunting
 through their own changes. Failing at the version probe instead names the actual
-cause, and costs a `--version` call rather than the suite's twenty-odd minutes.
+cause, and costs a `--version` call rather than the suite's hour or so.
 
 **Major.minor only.** A 4.7.1 binary against a 4.7 target passes; pinning the
 patch level would make the guard itself the nuisance.
@@ -140,7 +141,7 @@ already running). `patch_coverage` internally runs `coverage`, which is a
 strict superset of what `test` checks (same suite, same pass/fail semantics,
 plus the same script-parse-error guard) -- `main()` reorders a same-invocation
 `test` to run *after* `coverage`/`patch_coverage` and `check_test` then
-reuses that result instead of re-running the whole ~4-5 min GUT suite a
+reuses that result instead of re-running the whole GUT suite (about an hour) a
 second time. This dedup only works **within one process invocation**:
 `RESULT_NAMES`/`RESULT_STATUSES` are in-memory bash arrays that don't survive
 between separate `tools/check.sh` calls, so running `tools/check.sh test`
