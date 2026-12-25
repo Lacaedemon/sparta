@@ -1,7 +1,7 @@
 # Builds the Sparta documentation site (Quarto, in website/) and deploys it to
-# GitHub Pages. The site embeds gameplay demo clips, so a first job records a
-# couple of deterministic replays headlessly (Godot Movie Maker -> ffmpeg ->
-# mp4 + poster) and uploads them as an artifact; the publish job (the reusable
+# GitHub Pages. The site embeds gameplay demo clips, so parallel jobs first record
+# the demo catalog headlessly (Godot Movie Maker -> ffmpeg -> mp4 + poster) and a
+# gather job collects them into one artifact; the publish job (the reusable
 # Morrison-Lab/gha quarto-publish workflow) pulls that artifact in before render.
 # So no binaries live in git and the clips always reflect the current main build.
 #
@@ -24,6 +24,8 @@ on:
       - 'project.godot'
       - 'demos/**'
       - 'tools/demo/**'
+      - 'tools/ci/website-demo-gather.sh'
+      - 'tools/ci/website-demo-shards.sh'
   workflow_dispatch:
 
 # Read-only by default; the publish job grants its own Pages permissions below.
@@ -36,15 +38,27 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # Best-effort: record the demo clips and hand them to the publish job as an
-  # artifact. If Godot/Movie Maker flakes (headless GL can deadlock) this job
-  # fails but never blocks the deploy (continue-on-error + publish's if: always);
-  # the pages then render without fresh video and the <video> embeds fall back.
+  # Record the demo clips, split across parallel jobs: the whole catalog in one job
+  # takes 27-38 minutes on a typical runner and about 58 on a slow one.
+  # website-demo-shards.sh gives each job its share, balanced by covered ticks. To
+  # change the number of jobs, edit the matrix list; nothing else counts them.
+  # continue-on-error, because a failed job anywhere upstream makes the reusable
+  # publish workflow skip its deploy job. demo-media fills the gap a failure leaves,
+  # and clips-recorded reports it.
   demos:
+    name: Record demos ${{ matrix.shard }}
     if: github.repository == 'Lacaedemon/sparta'
     runs-on: ubuntu-latest
     continue-on-error: true
-    timeout-minutes: 60
+    # More than the steps' own limits add up to. A step that hits its limit fails, and
+    # its clips are still uploaded; a job that hits this one is cancelled, which
+    # skips the upload and the deploy.
+    timeout-minutes: 50
+    strategy:
+      # Every share is wanted; one failing must not cancel the rest.
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -57,50 +71,148 @@ jobs:
       # workflow-level import step here: record-demos.sh does its own
       # `godot --headless --import` before recording.
       - name: Set up Godot project
+        timeout-minutes: 5
         uses: ./.github/actions/setup-godot-project
         with:
           run-import: false
 
       - name: Install Xvfb + ffmpeg
+        timeout-minutes: 5
         run: |
           sudo apt-get update
           sudo apt-get install -y xvfb ffmpeg
 
+      - name: Pick this job's clips
+        id: clips
+        env:
+          SHARD: ${{ matrix.shard }}
+          SHARD_COUNT: ${{ strategy.job-total }}
+        run: |
+          set -euo pipefail
+          CLIPS=$(tools/ci/website-demo-shards.sh clips "$GITHUB_WORKSPACE" "$SHARD" "$SHARD_COUNT")
+          echo "Job $SHARD of $SHARD_COUNT records: ${CLIPS:-nothing}"
+          echo "clips=$CLIPS" >> "$GITHUB_OUTPUT"
+
       - name: Record demo clips
-        # Matches website-demo-diff.yml's budget for the same full, unfiltered
-        # record-demos.sh run -- the DEMOS array has grown to 40+ entries (each
-        # feature PR appends its own clip), so the per-run wall time has grown
-        # with it; a tighter guard here would just be a stale leftover from when
-        # the array was much smaller.
-        timeout-minutes: 45
+        # An empty list would mean the WHOLE catalog to the recorder, so a job with no
+        # clips (more jobs than clips) skips the step instead. With 4 jobs a share is
+        # about 10 minutes, or 15 on a slow runner; raise the job count, not this limit,
+        # when the catalog outgrows it.
+        if: steps.clips.outputs.clips != ''
+        timeout-minutes: 30
+        env:
+          SPARTA_RECORD_CLIPS: ${{ steps.clips.outputs.clips }}
+          # The longest clip took 106 s on a slow runner, so a clip past this is hung,
+          # and the rest of the share still fits in the step.
+          SPARTA_RECORD_DEMO_TIMEOUT: 300
         run: website/tools/record-demos.sh "$GITHUB_WORKSPACE/website/media"
+
+      - name: Upload this job's clips
+        # Also after a failure or a timeout: the recorder leaves only finished clips
+        # here, and every one of them is worth publishing.
+        if: ${{ !cancelled() }}
+        timeout-minutes: 5
+        uses: actions/upload-artifact@v4
+        with:
+          name: demo-media-shard-${{ matrix.shard }}
+          path: |
+            website/media/*.mp4
+            website/media/*.jpg
+          if-no-files-found: warn
+          overwrite: true
+          # Long enough to re-run only the failed jobs some days later.
+          retention-days: 7
+
+  # Gather the jobs' clips into the one artifact the publish job downloads. Each deploy
+  # replaces the site's files, so a clip left out here would disappear from the live
+  # site: one that was not recorded keeps the copy the site has now. Any step that fails
+  # here stops the deploy (see publish), so the site is never left with fewer clips.
+  demo-media:
+    name: Gather demo clips
+    needs: demos
+    if: ${{ !cancelled() && github.repository == 'Lacaedemon/sparta' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      missing: ${{ steps.missing.outputs.clips }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Download the recorded clips
+        # Best-effort: whatever does not arrive counts as missing below.
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          pattern: demo-media-shard-*
+          merge-multiple: true
+          path: website/media
+
+      - name: List the clips that were not recorded
+        id: missing
+        run: |
+          set -euo pipefail
+          MISSING=$(tools/ci/website-demo-gather.sh missing "$GITHUB_WORKSPACE" website/media)
+          echo "Not recorded: ${MISSING:-none}"
+          echo "clips=$MISSING" >> "$GITHUB_OUTPUT"
+
+      - name: Check out the live site's clips
+        if: steps.missing.outputs.clips != ''
+        uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+          path: live-site
+          sparse-checkout: media
+          persist-credentials: false
+
+      - name: Fill the missing clips
+        if: steps.missing.outputs.clips != ''
+        run: |
+          tools/ci/website-demo-gather.sh fill "$GITHUB_WORKSPACE" website/media \
+            live-site/media "$GITHUB_STEP_SUMMARY"
 
       - name: Upload demo media
         # One artifact carrying both the clips and their posters; the publish job
-        # extracts it into website/media before Quarto renders. Retained 14 days
-        # (not the default/shorter window) as a buffer against this job's own
-        # occasional Movie Maker/headless-GL flake (continue-on-error above): a
-        # longer window gives more room for a fallback to a recent successful
-        # run's artifact if that's ever needed. Not consumed by any other
-        # workflow — website-demo-diff.yml generates its own transcripts via an
-        # in-job git worktree merge-base checkout, not this artifact.
+        # extracts it into website/media before Quarto renders. Retained 14 days, to
+        # look at or restore by hand.
         uses: actions/upload-artifact@v4
         with:
           name: demo-media
           path: |
             website/media/*.mp4
             website/media/*.jpg
-          if-no-files-found: warn
+          if-no-files-found: error
+          overwrite: true
           retention-days: 14
+
+  # Turn the run red when a clip was not re-recorded, so report-failure files it. A job
+  # of its own that publish does not need, so the site still deploys.
+  clips-recorded:
+    name: Every clip re-recorded
+    needs: demo-media
+    if: ${{ !cancelled() && needs.demo-media.outputs.missing != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Name the clips
+        env:
+          MISSING: ${{ needs.demo-media.outputs.missing }}
+        run: |
+          echo "::error::These demo clips were not re-recorded: $MISSING"
+          exit 1
 
   # Render + deploy via the shared reusable workflow (Morrison-Lab/gha). It checks
   # out the repo, pulls the demo-media artifact into website/media, renders the
-  # Quarto project, and deploys to the gh-pages branch. Runs even if the demos
-  # job flaked. As of gha v2 the deploy pushes to gh-pages (not the Pages
-  # artifact), so the job needs contents: write rather than pages/id-token.
+  # Quarto project, and deploys to the gh-pages branch. Skipped when the clips could not
+  # be gathered: an old site with its clips beats a new one without. Its own download of
+  # the artifact is best-effort, so a failure there still deploys without clips. As of
+  # gha v2 the deploy pushes to gh-pages (not the Pages artifact), so the job needs
+  # contents: write rather than pages/id-token.
   publish:
-    needs: [demos]
-    if: always() && github.repository == 'Lacaedemon/sparta'
+    needs: [demo-media]
+    if: ${{ !cancelled() && needs.demo-media.result == 'success' }}
     permissions:
       contents: write
     uses: Morrison-Lab/gha/.github/workflows/quarto-publish.yml@v2
@@ -109,14 +221,17 @@ jobs:
       pre-render-artifact: demo-media
       pre-render-artifact-path: website/media
 
-  # Main-branch deploy failures only show in the Actions tab unless something
-  # files an issue. Repeat failures comment on the issue already open for this
-  # title instead of filing another; close it once publish is green again.
+  # Main-branch deploy and recording failures only show in the Actions tab unless
+  # something files an issue. Repeat failures comment on the issue already open for this
+  # title instead of filing another; close it once the workflow is green again.
   report-failure:
-    needs: publish
+    needs: [demo-media, clips-recorded, publish]
     if: >-
-      always()
-      && needs.publish.result == 'failure'
+      !cancelled()
+      && (needs.publish.result == 'failure'
+          || needs.publish.result == 'cancelled'
+          || needs.demo-media.result != 'success'
+          || needs.clips-recorded.result == 'failure')
       && github.event_name != 'pull_request'
       && github.repository == 'Lacaedemon/sparta'
     permissions:
@@ -124,4 +239,7 @@ jobs:
     uses: Morrison-Lab/gha/.github/workflows/report-failure.yml@v2
     with:
       title: Publish site workflow is failing
-      body: The documentation site did not deploy, so the published site may be stale.
+      body: >-
+        The documentation site did not deploy, or some of its demo clips could not be
+        re-recorded, so the published site may be stale. The run's summary names the
+        clips.
