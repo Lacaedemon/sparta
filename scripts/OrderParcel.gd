@@ -17,8 +17,10 @@ static func is_carried(cmd: Dictionary) -> bool:
 
 
 ## The parcels of `cmd`: an Array of {"cmd": Dictionary, "to": Array of uids}, and in a merge or a relief
-## "friend", the uid of the unit the others join or relieve. `by_uid` finds a unit.
-static func split(cmd: Dictionary, by_uid: Callable) -> Array:
+## "friend", the uid of the unit the others join or relieve. `by_uid` finds a unit. `marks` holds, by uid, where each
+## unit of a line on the march is to stand (Battle._marks_as_given); one without a mark keeps its place
+## from the middle of them all.
+static func split(cmd: Dictionary, by_uid: Callable, marks: Dictionary = {}) -> Array:
 	var ordered: Array = []
 	for uid in cmd["units"]:
 		if by_uid.call(int(uid)) != null:
@@ -48,8 +50,9 @@ static func split(cmd: Dictionary, by_uid: Callable) -> Array:
 		var own: Dictionary = cmd.duplicate(true)
 		own["units"] = [u.uid]
 		if goes_to_ground:
-			own["x"] = float(cmd["x"]) + u.position.x - centre.x
-			own["y"] = float(cmd["y"]) + u.position.y - centre.y
+			var mark: Vector2 = marks.get(u.uid, Vector2(cmd["x"], cmd["y"]) + u.position - centre)
+			own["x"] = mark.x
+			own["y"] = mark.y
 		if target_uid == BattleRef.ORDER_CANCEL_ONLY:
 			own["cancels"] = order_name(u, int(cmd.get("frontage", 0)))
 		out.append({"cmd": own, "to": [u.uid]})

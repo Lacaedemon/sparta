@@ -62,6 +62,32 @@ func test_a_rider_takes_longer_to_the_farther_unit_and_each_keeps_its_place() ->
 	assert_almost_eq(b.unit_by_uid(1).current_order.target_pos.x, 1100.0, 1.0, "the right unit keeps the right")
 
 
+func test_a_line_is_given_the_same_marks_by_rider_as_at_once() -> void:
+	var beside: Array = [_spec(0, 500, 400), _spec(0, 1100, 400)]
+	var behind: Array = [_spec(0, 300, 505, "Infantry", 120).merged({"facing": [0, 1]}),
+			_spec(0, 651, 460, "Archers", 90).merged({"facing": [0, 1]})]
+	for case in [[beside, Vector2(1300, 900)], [behind, Vector2(774, 561)]]:
+		var given: Array = []
+		var asked: Vector2
+		for by in ["at_once", "rider"]:
+			var b: Node = _battle(case[0], {"carried_by": by, "pass_down_s": 0.0})
+			await _ticks(2)
+			b.unit_by_uid(0).ordered_facing = Vector2.LEFT
+			asked = b.unit_by_uid(0).position + case[1] - b._centroid_of_uids([0, 1])
+			b.enqueue_order([0, 1], case[1], -1)
+			await _ticks(1)
+			if by == "rider":
+				assert_eq(b.unit_by_uid(0).ordered_facing, Vector2.LEFT, "his men hold their front till they hear")
+				given.append(b._dispatch.carried.map(
+						func(o: Dictionary) -> Vector2: return Vector2(o["cmd"]["x"], o["cmd"]["y"])))
+			else:
+				given.append([0, 1].map(func(uid: int) -> Vector2: return b.unit_by_uid(uid).current_order.target_pos))
+			b.free()
+		for i in 2:
+			assert_lt(given[0][i].distance_to(given[1][i]), 0.1, "unit %d: %s" % [i, given])
+		assert_gt(asked.distance_to(given[1][0]), 10.0, "its mark was moved, off the edge or short of the other")
+
+
 func test_slow_ground_slows_the_rider() -> void:
 	var took: Array = []
 	for patches in [[], [WOOD]]:

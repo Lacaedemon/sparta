@@ -2657,8 +2657,28 @@ func _give_order(cmd: Dictionary) -> void:
 	# on its way when he delegates the unit does not take it back again.
 	if not cmd.get("taken_back", false):
 		_revoke_delegation(cmd["units"])
-	for parcel in OrderParcel.split(cmd, _unit_by_uid):
+	var marks: Dictionary = _marks_as_given(cmd) if int(cmd["target"]) == -1 else {}
+	for parcel in OrderParcel.split(cmd, _unit_by_uid, marks):
 		_dispatch.send(parcel, _unit_by_uid(int(parcel["to"][0])).team)
+
+
+## Where each unit of a line ordered to march is to stand, by uid. The general settles it for the whole
+## line as he gives the order, since the word reaches each unit by itself, at its own time. Each still
+## holds the front its last order gave it until the word comes.
+func _marks_as_given(cmd: Dictionary) -> Dictionary:
+	var marching: Array[Unit] = _marching_of_uids(cmd["units"])
+	var fronts: Array = marching.map(
+			func(u: Unit) -> Array: return [u.deploy_facing, u.ordered_facing, u.march_front])
+	for u in marching:
+		u.forget_ordered_front()   # the marks are read off how each will stand on this order
+	var centre: Vector2 = _centroid_of_uids(cmd["units"])
+	var marks: Dictionary = GroupMarksApart.marks(marching, centre, GroupMark.given(
+			marching, centre, Vector2(cmd["x"], cmd["y"]), _on_unit_order_outcome))
+	for i in marching.size():
+		marching[i].deploy_facing = fronts[i][0]
+		marching[i].ordered_facing = fronts[i][1]
+		marching[i].march_front = fronts[i][2]
+	return marks
 
 
 ## Take the orders on their way a tick further, and carry out those that have reached their men.
