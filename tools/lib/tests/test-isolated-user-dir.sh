@@ -199,8 +199,10 @@ done
 # and their arguments. A variable anywhere else (an argument of echo, printf, command -v,
 # `[ ]`, return) is not a launch. A literal `godot` is read the same way.
 # Known limits, deliberately not widened: a variable whose name lacks "godot", a launch
-# behind a command word not listed above, and an isolation call that comes later in the
-# file than the first launch but runs first (a function defined above the call).
+# behind a command word not listed above, an isolation call that comes later in the
+# file than a launch but runs first (a function defined above the call), and `|` or `;`
+# inside quotes, which counts as a command position (`echo "a; $GODOT_BIN --version"`), so
+# the scan can be too strict there but never too lax.
 GODOT_BODY='\$(\{[A-Za-z_0-9]*[Gg][Oo][Dd][Oo][Tt][A-Za-z_0-9]*(:-[^}]*)?(\[@\])?\}|[A-Za-z_0-9]*[Gg][Oo][Dd][Oo][Tt][A-Za-z_0-9]*)'
 GODOT_VAR='("'"$GODOT_BODY"'"|'"$GODOT_BODY"')'
 # LEAD is a command position: a line start, `|` (so `||`), `;`, `&&`, or a `(` that does
@@ -208,7 +210,7 @@ GODOT_VAR='("'"$GODOT_BODY"'"|'"$GODOT_BODY"')'
 # read directly after a LEAD, so prose that mentions `env` is not a command position.
 LEAD='(^[[:space:]]*|[|;][[:space:]]*|&&[[:space:]]*|(^|[^=])\([[:space:]]*)'
 CMD_POS="$LEAD"'((exec|env|timeout|run_bounded|run_in_isolated_user_dir)[[:space:]]+([^|;&]*[[:space:]])?)?'
-LAUNCH_RE="$CMD_POS($GODOT_VAR"'([[:space:]]+(-|"?\$@|"?\$\{@)|[[:space:]]*\\?$)|godot[[:space:]]+(-|"?\$@))'
+LAUNCH_RE="$CMD_POS($GODOT_VAR"'([[:space:]]+(-|"?\$@|"?\$\{@)|[[:space:]]*\\?$)|godot([[:space:]]+(-|"?\$@)|[[:space:]]*\\?$))'
 TRAP_RE='^[[:space:]]*trap[[:space:]].*[[:space:]](EXIT|0)([[:space:]]+[A-Za-z0-9]+)*[[:space:]]*(#.*)?$'
 # launcher_problems <file>: prints "launcher" for a Godot launcher, then one line for each
 # way it breaks the rule. Prints nothing for a file that launches no Godot.
@@ -217,34 +219,53 @@ launcher_problems() {
   RE="$LAUNCH_RE" awk '!/^[[:space:]]*#/ && $0 ~ ENVIRON["RE"] { found = 1 } END { exit !found }' \
     "$f" || return 0
   echo launcher
-  if ! awk '!/^[[:space:]]*#/ && /isolate_godot_user_dir|run_in_isolated_user_dir/ { f = 1 }
-      END { exit !f }' "$f"; then
-    echo "launches Godot without an isolated user folder"
-  # The folder must exist before the first launch (line order; the call may share its line).
-  elif RE="$LAUNCH_RE" awk '!/^[[:space:]]*#/ {
-        if (!l && $0 ~ ENVIRON["RE"]) l = NR
-        if (!i && /isolate_godot_user_dir|run_in_isolated_user_dir/) i = NR }
-      END { exit !(i > l) }' "$f"; then
-    echo "isolates only after its first Godot launch"
-  fi
+  # Each launch needs its own cover: isolate_godot_user_dir no later in the file (its line may
+  # be the launch's own), or run_in_isolated_user_dir in the same command, which may have begun
+  # on an earlier line that ends in a backslash.
+  RE="$LAUNCH_RE" awk '
+      /^[[:space:]]*#/ { next }
+      { command = (goes_on ? command " " : "") $0; goes_on = /\\$/ }
+      /isolate_godot_user_dir/ { isolated = 1 }
+      /isolate_godot_user_dir|run_in_isolated_user_dir/ { any = 1 }
+      $0 ~ ENVIRON["RE"] && !isolated && command !~ /run_in_isolated_user_dir/ { bare = bare " " NR }
+      END {
+        if (bare == "") exit
+        if (!any) print "launches Godot without an isolated user folder"
+        else if (isolated) print "isolates only after its Godot launch on line" bare
+        else print "wraps some Godot launches, but not the one on line" bare }' "$f"
   # A later `trap ... EXIT` would replace the folder's removal.
   if RE="$TRAP_RE" awk '/^[[:space:]]*isolate_godot_user_dir/ { on = 1 }
       on && $0 ~ ENVIRON["RE"] { found = 1 } END { exit !found }' "$f"; then
     echo "sets an EXIT trap after isolate_godot_user_dir"
   fi
 }
-launchers=0
+# Every script the scan should find. A script that starts to launch Godot is added here, once it
+# isolates; a script missing from what the scan found means that the pattern has gone stale.
+EXPECTED_LAUNCHERS="tools/benchmark/run-benchmark.sh
+tools/check.sh
+tools/ci/melee-outcome-delta.sh
+tools/demo/capture-frames.sh
+tools/demo/compare-demos.sh
+tools/demo/dump-state.sh
+tools/demo/melee-penetration.sh
+tools/lib/demo-defect-metrics.sh
+website/tools/dump-demo-states.sh
+website/tools/record-demos.sh"
+found_launchers=""
 while IFS= read -r f; do
   problems="$(launcher_problems "$f")"
   [ -n "$problems" ] || continue
-  launchers=$((launchers + 1))
+  found_launchers="$found_launchers${f#"$REPO_ROOT"/}
+"
   while IFS= read -r line; do
     [ "$line" = launcher ] || fail "${f#"$REPO_ROOT"/} $line"
   done <<< "$problems"
 done < <(find "$REPO_ROOT/tools" "$REPO_ROOT/website/tools" -name '*.sh' \
   -not -path '*/tests/*' -not -name godot-import-lock.sh -not -name isolated-user-dir.sh)
-if [ "$launchers" -ge 10 ]; then ok "checked $launchers Godot-launching scripts"
-else fail "found only $launchers Godot-launching scripts; the scan pattern is stale"; fi
+found_launchers="$(printf '%s' "$found_launchers" | LC_ALL=C sort)"
+if [ "$found_launchers" = "$EXPECTED_LAUNCHERS" ]; then ok "found the expected Godot-launching scripts"
+else fail "the Godot-launching scripts differ from EXPECTED_LAUNCHERS (< expected, > found):
+$(diff <(printf '%s\n' "$EXPECTED_LAUNCHERS") <(printf '%s\n' "$found_launchers") || true)"; fi
 
 # The scan itself: planted launchers, each in a shape the first pattern missed, must fail.
 plant() { printf '%s\n' "$2" > "$tmp/$1.sh"; launcher_problems "$tmp/$1.sh" | grep -v '^launcher$' || true; }
@@ -256,6 +277,17 @@ for shape in 'env "K=v" "${GODOT_RUN[@]}" \
   if [ -n "$(plant planted "$shape")" ]; then ok "planted unisolated launcher is flagged"
   else fail "planted launcher not flagged: $shape"; fi
 done
+# One wrapped launch does not cover another that is not.
+if [ -n "$(plant planted_half 'run_in_isolated_user_dir "$GODOT_BIN" --headless
+"$GODOT_BIN" --version')" ]; then ok "a bare launch beside a wrapped one is flagged"
+else fail "a bare launch beside a wrapped one was not flagged"; fi
+if [ -n "$(plant planted_before 'run_in_isolated_user_dir "$GODOT_BIN" --headless
+"$GODOT_BIN" --version
+isolate_godot_user_dir')" ]; then ok "a bare launch between a wrapped one and the call is flagged"
+else fail "a bare launch between a wrapped one and the call was not flagged"; fi
+if [ -z "$(plant planted_split 'run_in_isolated_user_dir run_bounded 5 \
+  "$GODOT_BIN" --headless')" ]; then ok "a wrapped launch over two lines passes"
+else fail "a wrapped launch over two lines was flagged"; fi
 if [ -z "$(plant planted_ok 'isolate_godot_user_dir
 "$GODOT_BIN" --headless')" ]; then ok "an isolated launcher passes the scan"
 else fail "an isolated launcher was flagged"; fi
@@ -286,7 +318,8 @@ for shape in '$GODOT_BIN --headless' '"${GODOT_BIN:-godot}" --headless' '"$GODOT
   'run_bounded 5 "$GODOT_BIN" \
   --x' 'run_bounded 5 "$my_godot" --headless' \
   'run_bounded 5 "${GODOT_ARGS[@]}" \
-  --x'; do
+  --x' 'run_bounded 5 godot \
+  --x' 'exec godot'; do
   if [ -n "$(plant planted_form "$shape")" ]; then ok "planted launch form is flagged: $shape"
   else fail "planted launch form not flagged: $shape"; fi
 done

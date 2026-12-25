@@ -1,0 +1,4 @@
+{
+  "skip": true,
+  "reason": "This changes only how CI puts recorded clips on the shared media branch. Nothing in the game changes, so a recorded battle would show no difference; tools/lib/tests/test-publish-demo-media.sh shows the effect, with eight PRs publishing at the same moment."
+}
