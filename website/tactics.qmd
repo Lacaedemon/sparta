@@ -1448,6 +1448,10 @@ battlefield instincts. Three behaviours come out of this:
   that's already fighting, rather than standing idle nearby.
 - **Flank coverage** --- a unit repositions to cover a group flank an enemy is
   bearing down on, before casualties or a maneuver leave it open.
+  It is sent to stand next in line beyond the end unit, with a man's width of open ground between the two.
+  It is given room for the way it will be turned when it gets there, since a unit sent off at a slant ends its march facing the way it came.
+  If another friendly unit stands there already, it goes next in line beyond that one, and if the field's edge or rock leaves no room for it, nobody is sent.
+  How near it stands is the game's own reading, since no source read so far gives it.
 
 A directive never overrides a unit's own immediate reactions --- turning to
 face a flank threat, forming anti-cavalry square, and calling for relief all
