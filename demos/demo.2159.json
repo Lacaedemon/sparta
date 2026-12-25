@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/no-instant-turn-round-2159.json",
+  "caption": "Archers give ground before a cavalry charge and then turn to come back. Seven of them are still being carried away at about 30 wu/s (1.5 m/s) as the block turns; each slows, stops and turns at the pace his own legs allow, and the ranks stay even. Before this change those seven were flung the other way at the same speed in a single tick and landed on the men beside them.",
+  "fixed_fps": 30,
+  "max_frames": 300,
+  "fps": 15,
+  "width": 720
+}

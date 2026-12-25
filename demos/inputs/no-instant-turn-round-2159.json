@@ -1,0 +1,26 @@
+{
+  "_comment": "Men who are thrown one way turn back at the pace their own legs allow. 56 cavalry at (420, 500) are sent straight at 100 enemy archers drawn up at (808, 470). The archers give ground to the right with the riders on their heels, and as they turn to come back at about tick 396, seven of them are still being carried to the right at about 30 wu/s. Each slows, stops and comes back over the next second. Before the change those seven were flung round to the left at the same speed within a single tick, and stood up to 40 wu ahead of where they should be a second and a half later.",
+  "seed": "1008",
+  "all_teams_control": true,
+  "map": {"field": [1500, 1000], "terrain": []},
+  "scenario": [
+    {"team": 0, "type": "Cavalry", "count": 56, "x": 420, "y": 500},
+    {"team": 1, "type": "Archers", "count": 100, "x": 808, "y": 470}
+  ],
+  "camera": [
+    {"tick": 0, "x": 640, "y": 500, "zoom": 1.2},
+    {"tick": 300, "x": 770, "y": 440, "zoom": 1.7}
+  ],
+  "steps": [
+    {"tick": 10, "click": [420, 500]},
+    {"tick": 20, "rmb_click": [699, 500]}
+  ],
+  "state": [8, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330, 360, 370, 380, 390, 400, 410, 420, 430, 440, 450, 460, 470, 480, 500, 520, 540, 560, 580, 600],
+  "expect": [
+    {"tick": 8, "uid": 0, "field": "position", "value": [382.43, 508.52]},
+    {"tick": 8, "uid": 1, "field": "position", "value": [768.37, 474.3]},
+    {"tick": 360, "uid": 1, "field": "state", "value": "FIGHTING"},
+    {"tick": 400, "uid": 1, "field": "state", "value": "MOVING"},
+    {"tick": 600, "uid": 1, "field": "soldiers", "value": 100}
+  ]
+}

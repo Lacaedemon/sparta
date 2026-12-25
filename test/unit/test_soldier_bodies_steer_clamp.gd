@@ -55,3 +55,28 @@ func test_a_steer_away_from_his_slot_is_reached_at_his_own_acceleration() -> voi
 	assert_gt(PUSH, 0.5 / DT, "precondition: read as a run onto his slot, the steer would trip the clamp")
 	assert_lte(absf(u._sim_body_vel[0].x), accel * DT + 1e-3,
 			"he is not set at the steer at once, but gains it at his acceleration")
+
+
+## One tick of a man a hair (0.2 wu) ahead of his place in a block marching east at `march` wu/s, who
+## goes at `vel` as it starts: the velocity it leaves him.
+func _overtaken(march: float, vel: Vector2) -> Vector2:
+	var u := _man()
+	u._sim_soldier_pos[0] += Vector2(0.2, 0)
+	u._approach_velocity = Vector2(march, 0)
+	u._body_march_ff_prev = u._approach_velocity   # the march is under way, not setting off
+	u._sim_body_vel[0] = vel
+	SoldierBodies.step(u, DT)
+	return u._sim_body_vel[0]
+
+
+func test_a_man_knocked_back_against_his_march_turns_round_at_his_own_acceleration() -> void:
+	var u := _man()
+	var accel: float = maxf(u.accel, SoldierBodies.BODY_ACCEL_FLOOR)
+	var march := 22.0
+	var back := Vector2(-21.5, 0)
+	var friction: float = (SoldierCollision.apply_kinetic_friction(back, u.combat_profile()["mass"],
+			0.0, DT) - back).x
+	assert_lte(_overtaken(march, back).x, back.x + friction + accel * DT + 1e-3,
+			"his place coming up on him from behind does not set him going with it at once")
+	assert_almost_eq(_overtaken(march, Vector2(march, 0)).x, march, 2.0 * accel * DT,
+			"while a man marching with his place goes on with it")

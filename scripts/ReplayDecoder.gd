@@ -26,6 +26,11 @@ static func _decode_order(o: Dictionary) -> Dictionary:
 		entry["face"] = float(o["face"])
 	if o.has("group_attack"):
 		entry["group_attack"] = int(o["group_attack"])
+	if o.has("gait"):
+		entry["gait"] = int(o["gait"])
+	for key in ["knockback_indefinite", "between_steps"]:
+		if o.has(key):
+			entry[key] = bool(o[key])
 	if o.has("form_up_group"):
 		entry["form_up_group"] = int(o["form_up_group"])
 	if o.has("walk_advance_toggle"):

@@ -1594,6 +1594,24 @@ func test_crossing_indices_drops_jostle_below_the_travel_floor() -> void:
 			"sub-floor jitter is press, not a journey across the block")
 
 
+func test_men_in_one_line_round_a_bend_cross_nobody() -> void:
+	# The second man's route cuts across the first's by a wu or two, one behind the other all the way.
+	var stay: Array = [[0.0, 300.0], [40.0, 300.0]]
+	var before: Array = [[20.0, 0.0], [0.0, -4.0]] + stay
+	var after: Array = [[90.0, 1.0], [70.0, 3.0]] + stay
+	assert_eq(DemoDefects.crossing_indices(before, after, SPACING, [], [2, 3]), [],
+			"neither of the two came to the other's side")
+	after[1] = [70.0, 8.0]
+	assert_eq(DemoDefects.crossing_indices(before, after, SPACING, [], [2, 3]), [0, 1],
+			"a man who comes out well to the side of the one ahead has crossed him")
+	assert_true(DemoDefects._one_behind_the_other(Vector2(20, 1), Vector2(20, -2), Vector2(70, 1),
+			Vector2(70, 4), 5.0), "in line, the same man ahead")
+	assert_false(DemoDefects._one_behind_the_other(Vector2(20, 1), Vector2(-20, -2), Vector2(70, 1),
+			Vector2(110, 4), 5.0), "the man behind has gone past")
+	assert_false(DemoDefects._one_behind_the_other(Vector2(20, 1), Vector2(20, -2), Vector2(-70, 1),
+			Vector2(70, 4), 5.0), "they go opposite ways")
+
+
 func test_repeated_place_trading_fails_path_crossing_while_a_turn_passes() -> void:
 	var grid: Array = _grid(6, 4, SPACING)
 	var swapped: Array = _swap_corners(grid)
