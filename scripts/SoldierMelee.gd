@@ -20,9 +20,9 @@ class_name SoldierMelee
 ## TWO Replay.rng draws per in-reach strike (the land roll, then the fall roll), and no
 ## RNG in the death-reaping.
 
-## Resolve one tick's blows of `attacker`'s engaged front rank, each man whose own arm is free
-## (SoldierBlowReady) striking whichever of
-## `defenders` each attacking soldier finds nearest within reach. `defenders` is the
+## Resolve one tick's blows of `attacker`'s engaged front rank: each man whose own arm is free
+## (SoldierBlowReady) strikes whichever of `defenders` he finds nearest within reach.
+## `defenders` is the
 ## strike target plus every other adjacent engaged enemy this tick (see
 ## Unit.resolve_soldier_melee) -- the primary target is included even if it has not
 ## latched engaged yet, so the opening blow of a fresh contact still searches its
@@ -190,12 +190,14 @@ static func resolve_men(attacker: Unit, attackers: PackedInt32Array, defenders: 
 
 
 ## The interior pass of resolve(): each man of `behind`, those of `attacker` outside the striking
-## set `front` who may strike (SoldierBlowReady.may_strike), strikes the nearest living enemy soldier within reach that is inside the block behind
-## that set (SoldierInteriorStrike.inside_candidates), in soldier-id order, with the same
+## set `front` who may strike (SoldierBlowReady.may_strike), strikes the nearest living enemy
+## soldier within reach that is inside the block behind that set
+## (SoldierInteriorStrike.inside_candidates), in soldier-id order, with the same
 ## per-strike resolution as the striking ranks. Nothing is searched or drawn when no enemy
 ## is inside. Each man who strikes is added to `struck_out`. Returns whether any man struck.
 static func _strike_interior(attacker: Unit, front: PackedInt32Array, behind: PackedInt32Array,
-		live_defenders: Array[Unit], def_indices: Array[PackedInt32Array], def_prof: Array[Dictionary], def_mods: Array[Vector2],
+		live_defenders: Array[Unit], def_indices: Array[PackedInt32Array],
+		def_prof: Array[Dictionary], def_mods: Array[Vector2],
 		my_prof: Dictionary, reach: float, atk_formation_scale: float,
 		struck_out: PackedInt32Array) -> bool:
 	var inside: Array[PackedInt32Array] = SoldierInteriorStrike.inside_candidates(
@@ -236,8 +238,9 @@ static func _strike_interior(attacker: Unit, front: PackedInt32Array, behind: Pa
 
 
 ## One strike of `attacker`'s soldier `ai` on `defender`'s soldier `target`, who then waits out his
-## own interval (SoldierBlowReady.threw): the seeded land and fall rolls (always both, in that order), the wound, the knockback impulse pair, the
-## prone timer and the stamina drain. `my_prof` and `en_prof` are the two sides' combat
+## own interval (SoldierBlowReady.threw): the seeded land and fall rolls (always both, in that
+## order), the wound, the knockback impulse pair, the prone timer and the stamina drain.
+## `my_prof` and `en_prof` are the two sides' combat
 ## profiles, `mods` is UnitCombat.order_mode_modifiers(attacker, defender), and
 ## `atk_formation_scale` and `atk_melee_scale` are the attacker-side wound scales resolve()
 ## computes.

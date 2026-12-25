@@ -3,8 +3,8 @@ extends RefCounted
 ## When each man may strike. A blow takes the man who throws it his own weapon's interval to
 ## recover from (Weapon.attack_interval_s), and he strikes again once his own arm is free and a foe
 ## stands in his reach (SoldierMelee.resolve_men), whatever the men beside him do. Unit._sim_attack_cd
-## holds the seconds each man has still to wait, index-aligned with his body. A unit sizes it on its
-## own first tick (tick); before that, every man's arm is free.
+## holds the seconds each man has still to wait, index-aligned with his body. It is sized on the
+## unit's own first tick (tick) or its first blow (threw); before that, every man's arm is free.
 
 
 ## Count `delta` seconds off every man's wait, with an entry for each man: one who has joined since
@@ -25,8 +25,9 @@ static func ready(unit: Unit, i: int) -> bool:
 
 ## Man `i` of `unit` has thrown a blow: he waits out his interval.
 static func threw(unit: Unit, i: int) -> void:
-	if i < unit._sim_attack_cd.size():
-		unit._sim_attack_cd[i] = interval(unit, i)
+	if i >= unit._sim_attack_cd.size():
+		unit._sim_attack_cd.resize(unit._sim_soldier_pos.size())
+	unit._sim_attack_cd[i] = interval(unit, i)
 
 
 ## The seconds man `i` of `unit` takes to recover from a blow: his own weapon's interval, or the pin
