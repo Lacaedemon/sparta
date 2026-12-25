@@ -128,6 +128,29 @@ func test_a_man_steps_off_with_the_press_he_felt_last_tick() -> void:
 	assert_eq(rout._sim_pressed.size(), 0, "men who dress on nobody keep no press")
 
 
+## A comrade falls between the push-back and the next step. The others keep what each felt, so a man
+## still steps off with his own press, and nobody takes over the fallen man's or a neighbour's.
+func test_a_man_steps_off_with_his_own_press_though_a_comrade_fell() -> void:
+	var seen: Array = []
+	for pressed: bool in [false, true]:
+		var u := _block()
+		SoldierBodies.step(u, DELTA)
+		assert_true(u._sim_dresses_on[6] >= 0, "setup: the man dresses on a comrade")
+		u._sim_pressed.resize(8)
+		u._sim_pressed.fill(Vector2.ZERO)
+		if pressed:
+			u._sim_pressed[6] = Vector2(-12, 0)
+			u._sim_pressed[4] = Vector2(0, 12)
+		u._sim_soldier_hp[4] = 0.0
+		SoldierMelee.reap(u, null)
+		assert_eq(u._sim_pressed.size(), 7, "the fallen man's press goes with him")
+		SoldierBodies.step(u, DELTA)
+		seen.append(u._sim_body_vel.duplicate())
+	assert_almost_eq(seen[1][5].x - seen[0][5].x, -ACCEL * DELTA, 0.1, "he steps off")
+	for i in [0, 1, 2, 3, 4, 6]:
+		assert_eq(seen[1][i], seen[0][i], "man %d felt nothing, and goes as he would" % i)
+
+
 func _block() -> Unit:
 	var u := Unit.new()
 	u.max_soldiers = 8

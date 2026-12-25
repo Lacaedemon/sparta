@@ -612,7 +612,8 @@ static func step(unit: Unit, delta: float) -> void:
 		if keeper:
 			desired_vel += keep_part   # carried, less the share of his offset he takes up (above)
 			# and he yields to the press he felt last tick from the man he dresses on
-			if unit._sim_pressed.size() == n:
+			# (one who joined since then felt none).
+			if i < unit._sim_pressed.size():
 				desired_vel = PushBackDress._yield_to(desired_vel, unit._sim_pressed[i])
 		elif dist > ARRIVE_EPS:
 			# v = sqrt(2 a d) decelerates to 0 exactly at the slot in continuous time. The extra

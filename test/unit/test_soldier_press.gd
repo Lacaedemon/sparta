@@ -278,13 +278,13 @@ func test_reap_keeps_each_man_pulling_up_his_own_facing() -> void:
 			"the fallen man's facing goes with him; each man pulling up keeps his own")
 
 
-func test_reap_leaves_a_formed_unit_s_facings_to_its_formation() -> void:
+func test_a_man_of_a_formed_unit_keeps_his_own_facing_when_a_comrade_falls() -> void:
 	var u := _unit(0, AT, 3)
 	u._sim_soldier_facing = PackedVector2Array([Vector2.UP, Vector2.RIGHT, Vector2.LEFT])
 	u._sim_soldier_hp[0] = 0.0
 	SoldierMelee.reap(u, null)
-	assert_eq(u._sim_soldier_facing, PackedVector2Array([Vector2.UP, Vector2.RIGHT, Vector2.LEFT]),
-			"a formed unit's facings are laid out from its formation on its next step, not closed up")
+	assert_eq(u._sim_soldier_facing, PackedVector2Array([Vector2.RIGHT, Vector2.LEFT]),
+			"whoever reads a facing before the next step reads the man's own")
 
 
 func test_touch_marks_every_man_whose_body_touches_a_foe_wherever_he_stands() -> void:
