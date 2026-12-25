@@ -428,6 +428,33 @@ func test_a_heavier_foe_meeting_a_lighter_head_on_drives_him_back() -> void:
 	assert_almost_eq(heavy.vel.x, light.vel.x, 1e-4, "and the heavier goes on with him")
 
 
+## A foe running east at RUN, overtaken by a foe touching his back who runs a hair faster: CLOSE,
+## a few units in the last place of RUN and under ROUNDOFF * RUN. However little faster, the man
+## behind is coming on at him, so they collide (no legs left to push back with, no ground to keep
+## to): the man ahead is carried on faster than he ran and the man behind is slowed, to the one
+## speed they share. Read against a roundoff, a closing speed that small would count as none, and
+## no blow would pass between them though one is coming on at the other.
+func test_a_foe_overtaking_another_by_a_hair_still_collides_with_him() -> void:
+	const CLOSE := 5e-5
+	var c := SoldierPushBack.Crowd.new()
+	c.add_group(TOUCH, [])
+	c.add_group(TOUCH, [])
+	c.add(Vector2(TOUCH, 0), Vector2(TOUCH, 0), Vector2(RUN, 0), MASS, R, 0.0, 0, 0, false, false)
+	c.add(Vector2.ZERO, Vector2.ZERO, Vector2(RUN + CLOSE, 0), MASS, R, 0.0, 1, 1, false, false)
+	var ahead: float = c.vel[0].x
+	var behind: float = c.vel[1].x
+	assert_gt(behind, ahead, "setup: the man behind runs faster, as stored")
+	var left := PackedFloat32Array()
+	left.resize(2)
+	var blow := PackedByteArray()
+	blow.resize(1)
+	var met: bool = PushBackCollide._collide(c, 0, 1, left, c.vel.duplicate(), DELTA, blow, 0)
+	assert_true(met, "they collide")
+	assert_gt(c.vel[0].x, ahead, "the man ahead is carried on faster than he ran")
+	assert_lt(c.vel[1].x, behind, "and the man behind is slowed")
+	assert_eq(c.vel[0].x, c.vel[1].x, "to the one speed they share")
+
+
 ## A horseman at 35 wu/s and the foe he strikes toward the edge of the foe's ground.
 func _strike_toward_edge(foe_x: float) -> Array:
 	var horse: float = SoldierCombat.profile_for(true, false, false, 1.0, 0,
