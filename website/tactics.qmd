@@ -1154,6 +1154,7 @@ A block marching when the order comes wheels a fold of up to 25 degrees past a q
 rather than reflecting it, also described below.
 A cavalry troop with foot or other horsemen among it
 still wheels its formation to follow its enemy.
+A man on foot whom a horse shoves along before it steps aside and lets it go by.
 
 ::: {#fig-cavalry-inside-foot .demo}
 
