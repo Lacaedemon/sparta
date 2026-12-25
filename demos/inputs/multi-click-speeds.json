@@ -1,13 +1,13 @@
 {
-  "_comment": "Multi-click move speeds demo (#385): four identical Cavalry units (drill mode, no enemy) lined up side by side are each sent on the same 260 px move, one at a time, but with a different right-click count on the destination: 1 click = Walk, 2 = Jog, 3 = Run, 4 = Sprint. All four orders land within the first ~3 s, so the lanes visibly pull apart at different paces (walk/trot/gallop for cavalry -- Run has no pace of its own, it's a distance-gated jog/sprint blend) and the Walk unit is still only two-thirds of the way there once Sprint has already stopped -- the opposite of pace-modes.json's AUTO walk/jog/sprint transitions, which react to distance/fire rather than being chosen by the player via click count. Lanes sit west of the hill's cavalry-clearance margin (terrain footprints are exact and per-unit now), so every lane runs dead straight and the comparison stays purely about gait.",
+  "_comment": "Multi-click move speeds demo (#385): four identical Cavalry units (drill mode, no enemy) lined up side by side are each sent on the same 260 px move, one at a time, but with a different right-click count on the destination: 1 click = Walk, 2 = Jog, 3 = Run, 4 = Sprint. All four orders land within the first ~3 s, so the lanes visibly pull apart at different paces (walk/trot/gallop for cavalry -- Run has no pace of its own, it's a distance-gated jog/sprint blend) and the Walk unit is still well short once Sprint has already stopped -- the opposite of pace-modes.json's AUTO walk/jog/sprint transitions, which react to distance/fire rather than being chosen by the player via click count. Staging (#2190): each 80-horse block is 320 wu wide between its outer files' centres (9 files at a 40 wu pitch), 340 wu counting the outer horses' bodies (Unit.CAV_MARK_RADIUS, 10 wu), so the lanes sit 400 wu apart (x 200, 600, 1000, 1400) and the nearest men of neighbouring blocks stand 80 wu apart. The earlier lanes were 150 wu apart, so the blocks spawned inside each other with their overlapping files interleaved 10 wu apart, and men of different blocks came within 0.5 wu during the move. Four blocks this wide do not fit between the forest and the hill (x 200 to 450 and 1150 to 1400, y 380 to 580), so the lanes start north of both at y -420 and halt at y -160, front ranks 60 wu short of the terrain; the camera is zoomed out to 0.64 to show all four. Measured 2026-12-23 on c4358c9e with full state dumps, SPARTA_DEMO_SEED_RUN unset and 0 to 4 (different hash streams, identical tick-660 state and verdicts, since a drill move draws nothing that matters): every unit holds its spawn x exactly from tick 8 to 660, so each lane runs dead straight; the nearest men of different units are 80.00 wu apart at every 10th tick; Jog and Run reach IDLE by tick 370, Sprint by 390 and Walk by 510; when Sprint stops, Walk has covered 207 of its 260 wu (80%); current_speed peaks at 34 (walk), 70 (jog), 95.3 (run) and 96.3 (sprint); 45/45 verdicts pass. The tick-8 position pins were re-measured because the staging moved: uid 0 [200.0, -420.0] and uid 3 [1400.0, -420.0] (before, on main at 51f3287c: [470.44, 300.0] and [919.66, 300.0], the outer blocks already 0.44 and 0.34 wu off their spawn x toward the middle). On the merged tree (main at 51f3287c, where bodies no longer pass through each other) the clip's own ticks 8, 90, 250, 460 and 660 read the same positions and speeds as on c4358c9e, and 45/45 verdicts pass on seed runs 0 to 4.",
   "seed": "12345",
   "drill": true,
   "scenario": [
     {
       "team": 0,
       "type": "Cavalry",
-      "x": 470,
-      "y": 300,
+      "x": 200,
+      "y": -420,
       "facing": [
         0,
         1
@@ -16,8 +16,8 @@
     {
       "team": 0,
       "type": "Cavalry",
-      "x": 620,
-      "y": 300,
+      "x": 600,
+      "y": -420,
       "facing": [
         0,
         1
@@ -26,8 +26,8 @@
     {
       "team": 0,
       "type": "Cavalry",
-      "x": 770,
-      "y": 300,
+      "x": 1000,
+      "y": -420,
       "facing": [
         0,
         1
@@ -36,8 +36,8 @@
     {
       "team": 0,
       "type": "Cavalry",
-      "x": 920,
-      "y": 300,
+      "x": 1400,
+      "y": -420,
       "facing": [
         0,
         1
@@ -47,108 +47,108 @@
   "camera": [
     {
       "tick": 0,
-      "x": 695.0,
-      "y": 480.0,
-      "zoom": 1.0
+      "x": 590.0,
+      "y": -120.0,
+      "zoom": 0.64
     }
   ],
   "steps": [
     {
       "tick": 5,
       "click": [
-        470,
-        300
+        200,
+        -420
       ]
     },
     {
       "tick": 8,
       "rmb_click": [
-        470,
-        560
+        200,
+        -160
       ]
     },
     {
       "tick": 15,
       "click": [
-        620,
-        300
+        600,
+        -420
       ]
     },
     {
       "tick": 18,
       "rmb_click": [
-        620,
-        560
+        600,
+        -160
       ]
     },
     {
       "tick": 21,
       "rmb_click": [
-        620,
-        560
+        600,
+        -160
       ]
     },
     {
       "tick": 30,
       "click": [
-        770,
-        300
+        1000,
+        -420
       ]
     },
     {
       "tick": 33,
       "rmb_click": [
-        770,
-        560
+        1000,
+        -160
       ]
     },
     {
       "tick": 36,
       "rmb_click": [
-        770,
-        560
+        1000,
+        -160
       ]
     },
     {
       "tick": 39,
       "rmb_click": [
-        770,
-        560
+        1000,
+        -160
       ]
     },
     {
       "tick": 45,
       "click": [
-        920,
-        300
+        1400,
+        -420
       ]
     },
     {
       "tick": 48,
       "rmb_click": [
-        920,
-        560
+        1400,
+        -160
       ]
     },
     {
       "tick": 51,
       "rmb_click": [
-        920,
-        560
+        1400,
+        -160
       ]
     },
     {
       "tick": 54,
       "rmb_click": [
-        920,
-        560
+        1400,
+        -160
       ]
     },
     {
       "tick": 57,
       "rmb_click": [
-        920,
-        560
+        1400,
+        -160
       ]
     }
   ],
@@ -165,8 +165,8 @@
       "uid": 0,
       "field": "position",
       "value": [
-        470.44,
-        300.0
+        200.0,
+        -420.0
       ]
     },
     {
@@ -174,8 +174,8 @@
       "uid": 3,
       "field": "position",
       "value": [
-        919.66,
-        300.0
+        1400.0,
+        -420.0
       ]
     },
     {
@@ -185,5 +185,5 @@
       "value": "IDLE"
     }
   ],
-  "spawn_fingerprint": "7c41c13e04ad1706625707bad8469627"
+  "spawn_fingerprint": "9c3e2a32d09139d36eb872ef49cfa104"
 }

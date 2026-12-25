@@ -393,6 +393,10 @@ var camera_smoothing: float = CAMERA_SMOOTHING
 
 # Fixed-step clock driving the whole simulation; also the timeline for replays.
 var _tick: int = 0
+## The tick whose men's step (_on_soldier_tick) has been taken: it comes ahead of the tick itself.
+var _stepped_tick: int = -1
+## PLAYBACK: the tick whose orders between two steps have been given (_give_orders_between_steps).
+var _given_tick: int = -1
 var _ended: bool = false
 # Battle-event signal tracking state
 var _last_tide_stronger_team: int = -2
@@ -867,13 +871,14 @@ func _ready() -> void:
 		Replay.spawn_fingerprint = live_fingerprint
 
 	# Drive the parallel individual-soldier layer once per tick. physics_frame
-	# fires AFTER every unit's _physics_process, so the seed reads settled
-	# positions and the global separation runs on this tick's geometry. Connected
+	# fires before any node's _physics_process, so the men step from where the last
+	# tick left every unit, and the units of this tick act on men who have stepped. Connected
 	# only when the layer is enabled; it's non-authoritative (nothing in the sim
 	# reads _sim_soldier_pos). See docs/individual-collision-design.md.
 	if UnitRef.INDIVIDUAL_COLLISION:
 		get_tree().physics_frame.connect(_on_soldier_tick)
 	Settings.changed.connect(_on_settings_changed)
+	_give_orders_between_steps.call_deferred(_tick)
 
 
 func _exit_tree() -> void:
@@ -1659,6 +1664,7 @@ func capture_snapshot() -> Dictionary:
 		units.append((u as UnitRef).to_snapshot_dict())
 	var snap: Dictionary = {
 		"tick": _tick,
+		"given_tick": _given_tick,
 		"rng_state": Replay.rng.state,
 		"next_uid": _next_uid,
 		"units": units,
@@ -1716,6 +1722,7 @@ func restore_snapshot(snap: Dictionary) -> void:
 		_resolve_unit_order_friendly_targets(u, by_uid)
 
 	_tick = int(snap["tick"])
+	_given_tick = int(snap.get("given_tick", -1))
 	# The battle tick the units run next (Battle._physics_process brings _tick to it before they
 	# act): a restore between the soldier tick and the units' own ticks would otherwise have them
 	# save their fighting men (SoldierFightingMen.remember) under the tick before the seek.
@@ -1994,7 +2001,8 @@ func _physics_process(delta: float) -> void:
 	# (also recorded) otherwise.
 	if Replay.mode == Replay.Mode.PLAYBACK:
 		for cmd in Replay.orders_for_tick(_tick):
-			_apply_order_cmd(cmd)
+			if _given_tick != _tick or not cmd.get("between_steps", false):
+				_apply_order_cmd(cmd)
 		# Re-apply a recorded slow-motion change at the tick it was made, so this tick's
 		# own delta (and every later one, until the next recorded change) matches what the
 		# original recording actually integrated against -- see Replay._time_scale_track's
@@ -2046,7 +2054,9 @@ func _physics_process(delta: float) -> void:
 					int(o.get("explicatio_ground", UnitFormation.ExplicatioGround.LENGTHEN)),
 					int(o.get("duplicatio_march", DuplicatioMarch.Reading.WALK)),
 					int(o.get("explicatio_opening", ExplicatioOpening.Reading.TOGETHER)),
-					int(o.get("close_order", CloseOrderDrill.Reading.OPEN_FIRST)))
+					int(o.get("close_order", CloseOrderDrill.Reading.OPEN_FIRST)),
+					int(o.get("gait", -1)), bool(o.get("knockback_indefinite", false)),
+					bool(o.get("between_steps", false)))
 			# Apply each order EXACTLY ONCE. Live input is applied the instant it's
 			# enqueued (zero-latency feedback / paused preview) and tagged; the drain
 			# only records it here, it must not apply it a second time. A second apply
@@ -2111,6 +2121,20 @@ func _physics_process(delta: float) -> void:
 	_check_victory()
 	_evaluate_battle_event_signals()
 	_tick += 1
+	_give_orders_between_steps.call_deferred(_tick)
+
+
+## PLAYBACK: give the orders of `tick` that the player gave before the men took that tick's step.
+## Deferred from the tick before, so they reach the units where the player's own did: every unit
+## has acted, and the men have yet to step. Given at the tick itself, they would find every man
+## one step further on.
+func _give_orders_between_steps(tick: int) -> void:
+	if Replay.mode != Replay.Mode.PLAYBACK or _ended or tick != _tick or not is_inside_tree() \
+			or _stepped_tick == _tick or _given_tick == _tick:
+		return
+	_given_tick = _tick
+	for cmd in Replay.orders_between_steps(_tick):
+		_apply_order_cmd(cmd)
 
 
 ## Fog of war. With Settings.fog_of_war on, the fog team's units each perceive a
@@ -2475,6 +2499,7 @@ func _sync_rout_margin() -> void:
 func _on_soldier_tick() -> void:
 	if _ended or get_tree().paused:
 		return
+	_stepped_tick = _tick
 	# Both groups: a ROUTING unit leaves "units" for "routers" but its soldier bodies must
 	# keep stepping/coupling while it flees, or they freeze at wherever they were the
 	# instant it broke -- the render then silently diverges further from the regiment's
@@ -2556,10 +2581,12 @@ func _on_soldier_tick() -> void:
 ## once, on the same deterministic _apply_order_cmd path as a replayed order. The
 ## tag lives only on the in-memory _pending_orders dict; Replay.record_order copies
 ## explicit fields, so it never reaches the recorded stream (and a PLAYBACK order,
-## untagged, still applies once via orders_for_tick).
+## untagged, still applies once). Whether the men had yet to take the coming tick's step is
+## recorded, so a replay gives the order at the same point (_give_orders_between_steps).
 func _apply_order_live(cmd: Dictionary) -> void:
 	_apply_order_cmd(cmd)
 	cmd["applied_live"] = true
+	cmd["between_steps"] = _stepped_tick != _tick
 
 
 ## Called by SelectionManager when the player issues a right-click order. The order
@@ -3111,12 +3138,10 @@ func enqueue_cancel_order(uids: Array, order_index: int) -> void:
 ## tick. See Unit.player_group_id's own doc comment.
 ##
 ## An order reads no man's reach marks as it is applied (ManContact.applying_order): a live order
-## is applied between two physics frames, on the last tick's marks, and its recorded copy at the
-## top of the next tick, before this tick's are filled, so the two would read different marks. It
-## measures between the regiments instead, as orders did before contact was read off the men. A
-## unit takes the men up again from the marks once it acts.
-## TODO(#2101): the soldier tick between the two runs (SceneTree.physics_frame, ahead of every
-## node's _physics_process) also moves the regiments a coupling step, which this hold leaves open.
+## is applied between two physics frames, on the last tick's marks, and one that waits for the tick
+## (a waypoint, an older replay's orders) at its top, before this tick's are filled, so the two
+## would read different marks. It measures between the regiments instead, as orders did before
+## contact was read off the men. A unit takes the men up again from the marks once it acts.
 func _apply_order_cmd(cmd: Dictionary, from_player: bool = true) -> void:
 	var was_applying: bool = ManContact.applying_order
 	ManContact.applying_order = true
