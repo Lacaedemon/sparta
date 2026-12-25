@@ -101,6 +101,7 @@ static func step(unit: Unit, n: int, guard: Dictionary, delta: float) -> void:
 	var top: float = unit.move_speed
 	var cap_floor: float = top * unit.superphysical_speed_frac
 	var field: PathField = PathField.for_unit(unit)
+	var wader: Dictionary = WaterUnderfoot.wader(unit)
 	var contact: PackedVector2Array = SoldierBodies.standoff_free(unit, n, cap_floor)
 	for i in range(n):
 		if not chasing(unit, i):
@@ -108,7 +109,8 @@ static func step(unit: Unit, n: int, guard: Dictionary, delta: float) -> void:
 		var pos: Vector2 = unit._sim_soldier_pos[i]
 		var vel: Vector2 = unit._sim_body_vel[i]
 		var dir: Vector2 = unit._sim_chase_dir[i]
-		var pace: float = top * (field.speed_at(pos) if field != null else 1.0)
+		var pace: float = top * (field.speed_at(pos) if field != null else 1.0) \
+				* WaterUnderfoot.pace_at(wader, pos, dir, top)
 		var desired: Vector2 = (dir * pace + unit._sim_steer[i]).limit_length(pace)
 		if not guard.is_empty() and guard["inside"][i] == 0:
 			desired = SoldierBodies.router_terrain_avoid(pos, vel,

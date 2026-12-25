@@ -164,6 +164,12 @@ func test_the_ground_under_the_runner_holds_his_footing() -> void:
 	Replay.rng.seed = fells
 	_speeds(c)
 	assert_eq(c.fell[0], 0, "on firmer footing the same blow leaves him standing")
+	GroundField.active = null
+	c = _scene(0.0)
+	c.grip = PackedFloat32Array([100.0, 1.0])
+	Replay.rng.seed = fells
+	_speeds(c)
+	assert_eq(c.fell[0], 0, "and so does more weight on his feet (WaterUnderfoot.grip_at)")
 
 
 ## A runner already running the way the blow carries him faster than the knockback cap is carried no

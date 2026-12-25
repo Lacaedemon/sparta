@@ -1,0 +1,52 @@
+class_name WaterUnderfoot
+extends RefCounted
+## What the live battle's rivers do to the men in them, each reading the water and the slope
+## at his own feet (GroundField, Wading). Every answer is exactly 1.0 on a map with no river.
+
+
+## `unit`'s men as wading bodies (Wading.body), or {} on a map with no river: the horse, when
+## there is one, carries the rider and his armour; a man on foot carries his own armour. A
+## caller asks once a tick and hands the answer to the lookups below for each man.
+static func wader(unit: Unit) -> Dictionary:
+	if GroundField.active == null or GroundField.active.rivers.is_empty():
+		return {}
+	var man: float = unit.combat_profile()["body_mass_kg"]
+	var armour: Armor = LoadoutRegistry.armor(unit.armor_type_id)
+	var worn: float = armour.weight_kg if armour != null else 0.0
+	var mount: Mount = LoadoutRegistry.mount(unit.mount_type_id)
+	if mount != null and mount.mass_kg > 0.0:
+		return Wading.body(true, mount.mass_kg, man + worn)
+	return Wading.body(false, man, worn)
+
+
+## The body of a man of `man_kg` alone with an order to carry (OrderBearer), a runner `on_foot` or on the horse
+## `mount`, or {}.
+static func messenger(on_foot: bool, man_kg: float = 75.0, mount: int = LoadoutRegistry.MOUNT_WARHORSE) -> Dictionary:
+	if GroundField.active == null or GroundField.active.rivers.is_empty():
+		return {}
+	return Wading.body(false, man_kg, 0.0) if on_foot else Wading.body(true, LoadoutRegistry.mount(mount).mass_kg, man_kg)
+
+
+## The share of `pace` a man at `pos` makes going along `dir` (a unit vector).
+static func pace_at(who: Dictionary, pos: Vector2, dir: Vector2, pace: float) -> float:
+	if who.is_empty():
+		return 1.0
+	var field: GroundField = GroundField.active
+	return Wading.pace_share(who, field.river_depth_at(pos), field.slope_at(pos).dot(dir), pace)
+
+
+## The share of `pace` a formed block makes going along `dir`: men keeping their ranks go no
+## faster than the one among them the water or the bank slows most. With no men out, its middle answers.
+static func block_pace(unit: Unit, dir: Vector2, pace: float) -> float:
+	var who: Dictionary = wader(unit)
+	if who.is_empty() or pace <= 0.0:
+		return 1.0
+	var slowest: float = pace_at(who, unit.position, dir, pace) if unit._sim_soldier_pos.is_empty() else 1.0
+	for pos in unit._sim_soldier_pos:
+		slowest = minf(slowest, pace_at(who, pos, dir, pace))
+	return slowest
+
+
+## The share of his weight the water leaves on the feet of a man at `pos`, and so his grip.
+static func grip_at(who: Dictionary, pos: Vector2) -> float:
+	return 1.0 if who.is_empty() else Wading.grip(who, GroundField.active.river_depth_at(pos))
