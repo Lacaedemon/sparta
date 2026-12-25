@@ -1,0 +1,27 @@
+{
+  "_comment": "A column of horse rides onto a line of foot on open ground. 36 player Cavalry stand six abreast and six deep at the left; 72 enemy Infantry stand under all_teams_control and wait. The riders get their order at tick 14 and reach the foot at about tick 200. The front rank rides in among the foot, each man at his own moment, and the ranks behind wait their turn. Each blow carries the speed of the two men who trade it, so a rider still coming on throws his man down, and one already stopped strikes a standing blow. World coordinates; physics ticks (60/s).",
+  "seed": "225231",
+  "all_teams_control": true,
+  "map": {"field": [1500, 1100], "terrain": []},
+  "scenario": [
+    {"team": 0, "type": "Cavalry", "x": 360, "y": 450, "count": 36, "frontage": 6, "facing": [1, 0]},
+    {"team": 1, "type": "Infantry", "x": 860, "y": 450, "count": 72, "frontage": 24, "facing": [-1, 0]}
+  ],
+  "camera": [
+    {"tick": 0, "x": 640.0, "y": 450.0, "zoom": 1.4},
+    {"tick": 150, "x": 800.0, "y": 450.0, "zoom": 2.2}
+  ],
+  "steps": [
+    {"tick": 8, "click": [360, 450]},
+    {"tick": 14, "rmb_click": [860, 450]},
+    {"tick": 24, "click": [200, 1000]}
+  ],
+  "state": [30, 60, 90, 120, 150, 180, 190, 200, 210, 220, 230, 240, 250, 260, 270, 280, 290, 300, 320, 340, 360, 380, 400, 420, 440, 460, 480, 500, 520, 540, 560],
+  "expect": [
+    {"tick": 30, "uid": 1, "field": "position", "value": [860, 450], "tol": 0.5},
+    {"tick": 180, "uid": 0, "field": "state", "value": "MOVING"},
+    {"tick": 300, "uid": 0, "field": "state", "value": "FIGHTING"},
+    {"tick": 560, "uid": 0, "field": "soldiers", "value": 28, "tol": 5},
+    {"tick": 560, "uid": 1, "field": "soldiers", "value": 71, "tol": 3}
+  ]
+}
