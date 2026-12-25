@@ -50,7 +50,8 @@ func _march(u: Unit, dest: Vector2, ticks: int, after: int, ground: Array[Rect2]
 
 ## Run until `u`'s order ends or `ticks` have passed, then `after` more: the tick it ended (`ticks` if
 ## not), the furthest west and east `u` stood, the most of its men ever on one of `ground` at once, and
-## how often its guide turned back, heading for a point over 90 degrees from the last.
+## how often its guide turned back, heading for a point over 90 degrees from the last and more than a
+## file's space off: a shorter way is a step aside, as one clears a corner on a deeper front.
 func _watch(u: Unit, ticks: int, after: int, ground: Array[Rect2] = []) -> Dictionary:
 	var out := {"took": ticks, "west": u.position.x, "east": -INF, "most": 0, "back": 0}
 	var last := Vector2.ZERO
@@ -63,8 +64,9 @@ func _watch(u: Unit, ticks: int, after: int, ground: Array[Rect2] = []) -> Dicti
 		if u.has_move_target:
 			var way: PackedVector2Array = MarchRoundFriends.way(u, u.move_target)
 			var to: Vector2 = (way[1] if way[1].is_finite() else way[0]) - u.position
-			out["back"] += int(to.dot(last) < 0.0 and to.length() > u.soldier_body_radius())
-			last = to
+			if to.length() > u.file_pitch_wu():
+				out["back"] += int(to.dot(last) < 0.0)
+				last = to
 		elif u.current_order == null:
 			out["took"] = t
 			break
@@ -100,14 +102,15 @@ func _blocks(places: Array) -> Array[Unit]:
 ## that its order ends there within `ticks`, its men on their places, that no more than `crowded` of
 ## them were ever on a friend's ground at once, and that its guide never turned back: no point he heads
 ## for lies over 90 degrees from the last.
-func _march_past(places: Array, dest: Vector2, ticks: int, crowded: int = 0, gait: int = -1) -> void:
+func _march_past(places: Array, dest: Vector2, ticks: int, crowded: int = 0, gait: int = -1,
+		after: int = 120) -> void:
 	var units: Array[Unit] = await _blocks(places)
 	var u: Unit = units[0]
 	var ground: Array[Rect2] = []
 	for f in units.slice(1):
 		ground.append(_ground(f))
 	_battle.enqueue_order([u.uid], dest, -1, _battle.OrderMode.NORMAL, _battle.GroupAttackMode.FOCUSED, gait)
-	var run: Dictionary = await _watch(u, ticks, 120, ground)
+	var run: Dictionary = await _watch(u, ticks, after, ground)
 	gut.p("past %d friends: %s, at %s, furthest off %.1f" % [ground.size(), run, u.position, _furthest_off(u)])
 	assert_lt(run["took"], ticks, "its order ended")
 	assert_lt(u.position.distance_to(dest), 2.0 * u.soldier_body_radius(), "at its mark")
@@ -482,7 +485,7 @@ func _keeps_pace_before_a_friend_sent(mode: String, mark: Vector2 = Vector2.INF)
 	var in_the_way: bool = false
 	for _t in range(240):
 		await get_tree().physics_frame
-		if not FriendsGround.marching(host).has(units[1]):
+		if not FriendsMarching.near(host).has(units[1]):
 			continue
 		var to := Vector2(host.position.x, host.position.y - 600.0)
 		var extents: Vector2 = host._formation_local_half_extents()
@@ -576,9 +579,10 @@ func test_a_block_past_the_friends_goes_to_a_mark_beside_it_as_it_faces() -> voi
 
 ## A block in haste turns its heading without its grid. The room it keeps is not read off that heading,
 ## which would make the other way the shorter each time it turned onto one.
+## Its outer files fall back to pass between the first two, and come up again where it halts.
 func test_a_block_in_haste_keeps_to_one_way() -> void:
 	await _march_past([Vector2(700, 200), Vector2(932, 493), Vector2(620, 375), Vector2(577, 737)],
-			Vector2(700, 1000), 3600, 6, Unit.GAIT_RUN)
+			Vector2(700, 1000), 3600, 6, Unit.GAIT_RUN, 400)
 
 
 ## Friends stand before the one it is sent onto, with a way round either side. Where it will halt shifts

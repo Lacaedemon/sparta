@@ -1,8 +1,8 @@
 {
-  "input": "demos/inputs/march-round-friends-2137.json",
-  "caption": "64 spearmen in open order are sent to a mark behind a line of friends who stand across their way. Before, they came up against the line and stayed stuck there, and their order never ended. Now their leader takes them round the nearer end of the line and on to the mark, and the standing line does not move.",
+  "input": "demos/inputs/files-fall-back-2137.json",
+  "caption": "72 infantry, 12 files wide, are sent to a mark beyond two friendly lines that stand with a gap narrower than their front between them. The three outer files on each flank fall back behind the middle six, the unit marches through the gap, and at its mark they step out and come up into line again. No man touches another, and the standing lines do not move.",
   "fixed_fps": 30,
-  "max_frames": 1200,
+  "max_frames": 870,
   "fps": 12,
   "width": 720
 }
