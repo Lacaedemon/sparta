@@ -31,7 +31,7 @@ static func look(unit: Unit, i: int, frame: int, grown: Array[Rect2]) -> void:
 			if to_foe.length_squared() > 0.0:
 				unit._sim_soldier_facing[i] = to_foe.normalized()
 	else:
-		own = way_round_rock(unit, i, own, grown)
+		own = RunRoundFoes.way(unit, i, way_round_rock(unit, i, own, grown), grown)
 	unit._sim_flight_dir[i] = own
 
 
