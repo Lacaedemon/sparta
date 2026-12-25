@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Shard helpers for .github/workflows/website-demo-diff.yml.
+# Shard helpers for .github/workflows/website-demo-diff.yml, and for the clip recording
+# in .github/workflows/publish-site.yml (`clips` only, for SPARTA_RECORD_CLIPS).
 #
 # The demo diff dumps every clip of website/tools/demo-catalog.sh for the PR head and its
 # merge-base. One serial sweep outgrew a single step's time limit, so the workflow splits
@@ -25,7 +26,10 @@
 #     directories, or any clip the shard was assigned, are not all in that side's
 #     transcript tree (an upload or download that failed, or a dump that stopped short)
 #     is "transcripts-missing"; one whose directory is there but empty is
-#     "transcripts-empty", worded separately. A missing file (the job died or hit its time
+#     "transcripts-empty", worded separately. actions/upload-artifact uploads files only
+#     (findFilesToUpload in its src/shared/search.ts skips every directory), so a clip
+#     that dumped nothing does not come back as an empty directory but as a missing one,
+#     and the "transcripts-missing" wording names that case too. A missing file (the job died or hit its time
 #     limit before reporting) or any outcome but "success" marks the shard incomplete.
 #     The clips of an incomplete shard are removed from BOTH transcript trees, so a
 #     clip with only one side's dump is never compared (it would read as added or
@@ -139,7 +143,7 @@ case "$mode" in
         elif [ "${outcome#upload-}" != "$outcome" ]; then
           reason="the transcript upload ended \`${outcome#upload-}\`"
         elif [ "$outcome" = "transcripts-missing" ]; then
-          reason="the dump finished but its transcripts did not all arrive"
+          reason="the dump finished but its transcripts did not all arrive (a clip that dumped nothing arrives as missing)"
         elif [ "$outcome" = "transcripts-empty" ]; then
           reason="the dump finished but a clip directory arrived empty"
         else
