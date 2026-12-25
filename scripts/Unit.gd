@@ -1532,11 +1532,6 @@ const FLEE_SPEED_MULTIPLIER: float = GaitLimitsRef.FLEE_SPEED_MULTIPLIER
 # already follow, so a demo/test/campaign unit can rout for a different duration
 # without touching the default every other unit relies on.
 var rout_time: float = ROUT_TIME
-# How far outside the block's widest rank, in file pitches, the lane lies that a hold-ground
-# re-square's walker on his rank's centre line heads down the side toward; each pitch he stands
-# off that line adds one (UnitFormation.apply_traverse_flank_arcs). Caller-configurable,
-# defaulting to UnitFormation.TRAVERSE_ARC_CLEARANCE, with rout_time's set-before-_ready contract.
-var traverse_arc_clearance: float = UnitFormation.TRAVERSE_ARC_CLEARANCE
 # Default for rout_reaction_time: a simple reaction to a visual stimulus takes about 0.2 s
 # (R. J. Kosinski, "A Literature Review on Reaction Time", Clemson University, 2013, puts the
 # mean for young adults at about 180 to 200 ms). A man choosing where to flee reacts at least
@@ -6801,10 +6796,6 @@ func set_formation(mode: int) -> void:
 		# A new stance re-deals every slot, so no man is still walking to the slot a
 		# hold-ground re-square gave him.
 		clear_couple_transit()
-		# The walkers a reflection recorded name cells of the layout being left. Defensive:
-		# leaving a square for the line finds no row pairing of the live count to arc over,
-		# and forming one re-pairs from the bodies, which clears them anyway.
-		_sim_soldier_reflect_walker = PackedByteArray()
 		# A deliberate reshape. The square slot pairing is taken from where the men
 		# stand at the moment the square forms (_ensure_square_slot_assignment), so a
 		# pairing left over from an earlier square must not survive a spell back in
@@ -8916,21 +8907,6 @@ var _row_slot_files: int = -1
 # tells _ensure_row_slot_assignment that a block which never paired has changed its file
 # count. -1 = never laid out yet, so the first layout is the identity grid the bodies seed from.
 var _row_layout_files: int = -1
-# Whether _sim_soldier_row_slot was dealt from where the men stood (a file-count or headcount
-# change, or a quarter-fold re-square) rather than composed from a depth reflection. The
-# traverse flank arcs a reform hold bends men's paths with apply to a depth reflection's walkers,
-# which a lateral deal has none of, so they skip a dealt pairing.
-var _row_slot_dealt: bool = false
-# Per-soldier flags (aligned to _sim_soldier_pos) for the men the last hold-ground depth
-# reflection left on their own cell, so they walk the block's depth to its other end
-# (UnitFormation.depth_reflection_walkers). The traverse flank arcs bend exactly these men. Recorded
-# when the reflection is composed, on whichever pairing it was composed onto (the row-major or the
-# square one), and carried with the men from then on: reap drops a dead man's flag, a regiment-path
-# close-up drops the tail men's, and a gain appends unflagged newcomers. Neither a man's index nor
-# the reflection's fixed cells at the current size can say who is walking once the pairing is
-# composed onto a non-identity base or a casualty has closed it up. Any re-deal of the slots (a
-# reform, a deal from the bodies, a stance change) clears it. Empty when nobody is walking.
-var _sim_soldier_reflect_walker: PackedByteArray = PackedByteArray()
 
 # Per-soldier facing (the drill-maneuver foundation), index-aligned with
 # _sim_soldier_pos. By default every body faces the unit heading (kept synced each
@@ -9088,12 +9064,10 @@ func live_soldiers_near(local_point: Vector2, count: int) -> PackedVector2Array:
 
 
 ## Every man's slot in world space. `apply_relief_corridor` as formation_slots: false keeps the
-## grid's own shape, reading no relief partner. `send_walkers_round` as formation_slots: false
-## gives a walker his own place, not where the arcs send him next; a drill's places stay.
-func soldier_world_slots(count: int, apply_relief_corridor: bool = true,
-		send_walkers_round: bool = true) -> PackedVector2Array:
+## grid's own shape, reading no relief partner.
+func soldier_world_slots(count: int, apply_relief_corridor: bool = true) -> PackedVector2Array:
 	var out := PackedVector2Array()
-	var slots := formation_slots(count, apply_relief_corridor, true, send_walkers_round)
+	var slots := formation_slots(count, apply_relief_corridor)
 	# _formation_angle lets a quarter-turn rotate every soldier's facing without moving the
 	# grid: it cancels the heading rotation here, so the slots (and the men) stay put.
 	var ang: float = facing.angle() + PI * 0.5 + grid_fold()
@@ -9181,30 +9155,18 @@ func _effective_file_major_reform() -> bool:
 ## formation_slots(true) from there would recurse forever through
 ## _relief_corridor_spread_strength / soldier_block_half_extents -> formation_slots.
 ##
-## `apply_traverse_arcs` defaults true so a hold-ground re-square's walkers are bent round their
-## flank (UnitFormation.apply_traverse_flank_arcs). Pass false for the grid as laid out before
-## any arc, such as the footprint a demo dump measures the bent slots against; false also leaves
-## out the places of a drill under way (_apply_explicatio_places). `send_walkers_round` false
-## leaves out only the arcs: a walker reads his own place, not where the arcs send him next, and
-## a drill's places stay.
+## `apply_drill_places` false leaves out the places of a drill under way (_apply_explicatio_places)
+## and of files fallen back behind the others (FallBackLanes), for the plain grid under them, such
+## as the footprint a demo dump measures.
 func formation_slots(count: int, apply_relief_corridor: bool = true,
-		apply_traverse_arcs: bool = true, send_walkers_round: bool = true) -> PackedVector2Array:
-	var arcs: bool = apply_traverse_arcs and send_walkers_round
+		apply_drill_places: bool = true) -> PackedVector2Array:
 	_formation_slots_call_count += 1   # test-only instrumentation; see its own doc comment
 	if in_square():
 		var square_file_count: int = formation_files(count)
 		var square_grid: PackedVector2Array = UnitFormation.block_slots(
 				count, square_file_count, file_pitch_wu())
 		_ensure_square_slot_assignment(count, square_file_count, square_grid)
-		var sq_slots: PackedVector2Array = UnitFormation.permute_slots(square_grid, _sim_soldier_square_slot)
-		if arcs and _sim_soldier_pos.size() == count \
-				and _sim_soldier_square_slot.size() == count and _reform_holding():
-			var sq_ang: float = facing.angle() + PI * 0.5 + grid_fold()
-			sq_slots = UnitFormation.apply_traverse_flank_arcs(sq_slots, _sim_soldier_pos, position,
-					sq_ang, _sim_soldier_square_slot, square_file_count, file_pitch_wu(),
-					_sim_soldier_reflect_walker, traverse_arc_clearance, _formation_mirror_x,
-					2.0 * soldier_body_radius())
-		return sq_slots
+		return UnitFormation.permute_slots(square_grid, _sim_soldier_square_slot)
 	var slots: PackedVector2Array
 	if _effective_file_major_reform():
 		var files: int = formation_files(count)
@@ -9212,7 +9174,7 @@ func formation_slots(count: int, apply_relief_corridor: bool = true,
 		var out := UnitFormation.file_major_block_slots(
 				_sim_soldier_file, files, file_pitch_wu(), rank_pitch_wu(), _sim_soldier_rank)
 		slots = UnitFormation.apply_frontage_anchor_offset(out, frontage_anchor_offset)
-		if apply_traverse_arcs:
+		if apply_drill_places:
 			slots = FallBackLanes.places(self, _apply_explicatio_places(slots, count))
 	else:
 		var row_files: int = formation_files(count)
@@ -9224,15 +9186,7 @@ func formation_slots(count: int, apply_relief_corridor: bool = true,
 		# against a frontage they were never computed for.
 		_ensure_row_slot_assignment(count, row_files, row_grid)
 		if _sim_soldier_row_slot.size() == count and _row_slot_files == row_files:
-			var r_slots: PackedVector2Array = UnitFormation.permute_slots(row_grid, _sim_soldier_row_slot)
-			if arcs and _sim_soldier_pos.size() == count and _reform_holding() \
-					and not _row_slot_dealt:
-				var r_ang: float = facing.angle() + PI * 0.5 + grid_fold()
-				r_slots = UnitFormation.apply_traverse_flank_arcs(r_slots, _sim_soldier_pos, position,
-						r_ang, _sim_soldier_row_slot, row_files, file_pitch_wu(),
-						_sim_soldier_reflect_walker, traverse_arc_clearance, _formation_mirror_x,
-						2.0 * soldier_body_radius())
-			slots = r_slots
+			slots = UnitFormation.permute_slots(row_grid, _sim_soldier_row_slot)
 		else:
 			slots = UnitFormation.permute_slots(row_grid, _fallback_assignment(count, row_files))
 	if apply_relief_corridor:
@@ -9473,8 +9427,8 @@ func install_file_assignment(file_ids: PackedInt32Array, ranks: PackedInt32Array
 ## regiment-path casualty (UnitCombat.take_casualties) leaves `count` smaller than the pairing,
 ## and the body layer trims its tail, so the pairing closes up over the tail men; a gain (an
 ## absorb or a merge appends men at the tail) gives the newcomers the tail cells. Either way the
-## men already held keep their cells, and the walker flags a hold-ground re-square recorded stay
-## with them, rather than the whole block being dealt again from wherever a press has pushed it.
+## men already held keep their cells, rather than the whole block being dealt again from wherever a
+## press has pushed it.
 ## Only a file-count change, or a pairing never dealt (or left as a placeholder), deals again.
 ##
 ## Returns true when this call dealt the pairing again (from the bodies, or the identity
@@ -9494,11 +9448,8 @@ func _ensure_square_slot_assignment(count: int, files: int, slots: PackedVector2
 					file_pitch_wu())
 		else:
 			_sim_soldier_square_slot = _extended_slots(_sim_soldier_square_slot, count, files)
-		_resize_reflect_walkers(held, count)
 		return false
 	var live: PackedVector2Array = _slot_frame_positions(count)
-	# A re-pair hands every man a cell near where he stands, so nobody is left walking the depth.
-	_sim_soldier_reflect_walker = PackedByteArray()
 	if live.is_empty():
 		_sim_soldier_square_slot = _fallback_assignment(count, files)
 	else:
@@ -9638,16 +9589,13 @@ func _ensure_row_slot_assignment(count: int, files: int, grid: PackedVector2Arra
 			_sim_soldier_row_slot = _closed_up_slots(_sim_soldier_row_slot, tail, files, rank_pitch_wu())
 		else:
 			_sim_soldier_row_slot = _extended_slots(_sim_soldier_row_slot, count, files)
-		_resize_reflect_walkers(held_rows, count)
 		_row_layout_files = files
 		return false
 	var live: PackedVector2Array = _slot_frame_positions(count)
 	if live.is_empty():
 		if _sim_soldier_pos.is_empty():
 			_sim_soldier_row_slot = PackedInt32Array()
-			_sim_soldier_reflect_walker = PackedByteArray()
 			_row_slot_files = -1
-			_row_slot_dealt = false
 			_row_layout_files = files
 		return false
 	if _formation_mirror_x:
@@ -9664,29 +9612,8 @@ func _ensure_row_slot_assignment(count: int, files: int, grid: PackedVector2Arra
 		_sim_soldier_row_slot = UnitFormation.pair_slots_rear_rank_first(
 				live, grid, files, rank_pitch_wu() * 0.5, file_pitch_wu() * 0.5)
 	_row_slot_files = files
-	_row_slot_dealt = true
 	_row_layout_files = files
-	# A deal leaves nobody walking the depth. Defensive: formation_slots already skips the arcs
-	# over a dealt pairing, and the next reflection records its own walkers.
-	_sim_soldier_reflect_walker = PackedByteArray()
 	return true
-
-
-## Keep the walker flags (_sim_soldier_reflect_walker) aligned with a row-major pairing that a
-## headcount change took from `held_rows` men to `count`: the tail men a regiment-path close-up
-## drops lose their flags, and the newcomers an extension appends take the tail unflagged (a man
-## who has just joined is walking to his cell, not the block's depth). Flags of another length
-## than `held_rows` were not recorded for this pairing and are left for nobody to read.
-func _resize_reflect_walkers(held_rows: int, count: int) -> void:
-	if _sim_soldier_reflect_walker.size() != held_rows:
-		return
-	if count < held_rows:
-		_sim_soldier_reflect_walker = _sim_soldier_reflect_walker.slice(0, count)
-		return
-	var start: int = _sim_soldier_reflect_walker.size()
-	_sim_soldier_reflect_walker.resize(count)
-	for i in range(start, count):
-		_sim_soldier_reflect_walker[i] = 0
 
 
 ## Close the row-major pairing up over the men SoldierMelee.reap() removes at the indices in
@@ -9710,7 +9637,6 @@ func close_up_row_slots(dead: PackedInt32Array, count_before: int) -> void:
 	if row_major and _sim_soldier_row_slot.is_empty() and _row_layout_files == files:
 		_sim_soldier_row_slot = _fallback_assignment(count_before, files)
 		_row_slot_files = files
-		_row_slot_dealt = true
 	if row_major and _row_slot_files == files:
 		_sim_soldier_row_slot = _closed_up_slots(_sim_soldier_row_slot, dead, files,
 				rank_pitch_wu())
@@ -10569,9 +10495,6 @@ func reform_ranks(hold_ground: bool = false, bodies_on_old_slots: bool = false) 
 	# now bound for a different slot: drop the old flags (the branch below re-arms its own).
 	# The early returns above re-deal nothing, so they leave a walk in progress flagged.
 	clear_couple_transit()
-	# Likewise the men an earlier depth reflection sent walking: the hold-ground branch below
-	# records its own.
-	_sim_soldier_reflect_walker = PackedByteArray()
 	# Past this point the reform re-slots the block (an about-face's depth reflection, or a
 	# quarter-turn's re-square) -- the file-crossing traversal the standoff pass exists to
 	# police, including the hasty variant's deferred call once the march that carried it
@@ -10694,7 +10617,6 @@ func _pair_after_quarter_fold(count: int) -> void:
 	_sim_soldier_row_slot = UnitFormation.pair_slots_by_lateral_file(
 			live, UnitFormation.slots(self, count), files)
 	_row_slot_files = files
-	_row_slot_dealt = true
 	_row_layout_files = files
 
 
@@ -10827,7 +10749,6 @@ func _apply_row_slot_reflection(count: int, files: int) -> void:
 		out[i] = pairing[clampi(base[i], 0, count - 1)]
 	_sim_soldier_row_slot = out
 	_row_slot_files = files
-	_row_slot_dealt = false
 
 
 ## Cancel a hold-ground reform's depth reflection for a SQUARED block, on the square's own
@@ -10892,11 +10813,9 @@ func _apply_square_slot_reflection(count: int, files: int) -> void:
 
 ## True when every soldier body stands within REFORM_SETTLE_EPS of its formation slot --
 ## the ranks have re-formed. Trivially true before the bodies seed. Deterministic (pure
-## positions, no RNG), so live play and replay agree tick for tick. A walker the traverse arcs
-## send round the flank is read against his own place, not the point on his lane he is sent
-## to next: a man come to that point has not re-formed.
+## positions, no RNG), so live play and replay agree tick for tick.
 func _reform_bodies_settled(eps: float = REFORM_SETTLE_EPS) -> bool:
-	var slots: PackedVector2Array = soldier_world_slots(soldiers, true, false)
+	var slots: PackedVector2Array = soldier_world_slots(soldiers)
 	var n: int = mini(slots.size(), _sim_soldier_pos.size())
 	for i in range(n):
 		if _sim_soldier_pos[i].distance_squared_to(slots[i]) > eps * eps:
@@ -13541,9 +13460,7 @@ func deal_slots_where_men_stand() -> void:
 	_sim_soldier_row_slot = UnitFormation.pair_slots_rear_rank_first(live, grid, files,
 			rank_pitch_wu() * 0.5, file_pitch_wu() * 0.5)
 	_row_slot_files = files
-	_row_slot_dealt = true
 	_row_layout_files = files
-	_sim_soldier_reflect_walker = PackedByteArray()
 
 
 ## Shatter: a routed ("broken") unit that couldn't recover in time --- still in contact,
@@ -14349,8 +14266,6 @@ func to_snapshot_dict() -> Dictionary:
 		"square_slot_files": _square_slot_files,
 		"row_slot_files": _row_slot_files,
 		"row_layout_files": _row_layout_files,
-		"row_slot_dealt": _row_slot_dealt,
-		"sim_soldier_reflect_walker": _sim_soldier_reflect_walker.duplicate(),
 		"explicatio_drill": _explicatio_drill,
 		"explicatio_lane_split": _explicatio_lane_split,
 		"explicatio_inward": _explicatio_inward,
@@ -14460,7 +14375,6 @@ func to_snapshot_dict() -> Dictionary:
 		"melee_side_contact_max_cos": melee_side_contact_max_cos,
 		"shatter_strength_frac": shatter_strength_frac,
 		"rally_morale_threshold": rally_morale_threshold,
-		"traverse_arc_clearance": traverse_arc_clearance,
 		"flanking_maneuver_wrap_files": flanking_maneuver_wrap_files,
 		"flanking_maneuver_cooldown_ticks": flanking_maneuver_cooldown_ticks,
 		"flanking_maneuver_hysteresis": flanking_maneuver_hysteresis,
@@ -14692,10 +14606,6 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	_square_slot_files = int(d["square_slot_files"])
 	_row_slot_files = int(d.get("row_slot_files", -1))
 	_row_layout_files = int(d.get("row_layout_files", -1))
-	_row_slot_dealt = bool(d.get("row_slot_dealt", false))
-	# An older snapshot carries no walker flags: a restore mid re-square arcs nobody.
-	_sim_soldier_reflect_walker = (d.get("sim_soldier_reflect_walker",
-			PackedByteArray()) as PackedByteArray).duplicate()
 	_under_fire = bool(d["under_fire"])
 	_under_fire_can_reply = bool(d.get("under_fire_can_reply", false))
 	_in_enemy_contact = bool(d["in_enemy_contact"])
@@ -14807,7 +14717,6 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 			melee_side_contact_max_cos))
 	shatter_strength_frac = float(d.get("shatter_strength_frac", shatter_strength_frac))
 	rally_morale_threshold = float(d.get("rally_morale_threshold", rally_morale_threshold))
-	traverse_arc_clearance = float(d.get("traverse_arc_clearance", traverse_arc_clearance))
 	flanking_maneuver_wrap_files = int(d.get("flanking_maneuver_wrap_files", flanking_maneuver_wrap_files))
 	flanking_maneuver_cooldown_ticks = int(d.get("flanking_maneuver_cooldown_ticks", flanking_maneuver_cooldown_ticks))
 	flanking_maneuver_hysteresis = int(d.get("flanking_maneuver_hysteresis", flanking_maneuver_hysteresis))

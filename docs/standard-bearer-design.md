@@ -47,7 +47,6 @@ Thucydides, *History of the Peloponnesian War* V.70.
 - Formation anchoring is unchanged by this design, which settles #820's first open question: the standard-bearer complements, and does not replace, the position anchor that #821 settled and #861 shipped (`Unit.ANCHOR_RANKS = 2`, the near-front anchor computed by `Unit.near_front_soldier_indices()`);
   the front-rank-midpoint anchor tried in #818 was reverted there and redirected to #821.
   Formation slots are computed from `Unit.position`, facing, and soldier count (`Unit.formation_slots` -> `soldier_world_slots`), and soldier bodies are steered onto those slots.
-  The one existing feedback path is transient and per-soldier: during a hold-ground reform, `UnitFormation.apply_traverse_flank_arcs()` reads live soldier positions to shape the flank arcs.
   Anchoring every slot on the bearer's body would instead make one soldier's dressing output the whole unit's dressing input, a standing unit-wide loop this design does not add.
   The carried standard is the visual embodiment of the unit's anchor, not its source of truth.
 

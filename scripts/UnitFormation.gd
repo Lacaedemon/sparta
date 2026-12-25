@@ -28,15 +28,6 @@ static func _files(n: int) -> int:
 # back and forth tick to tick; it only re-widens once meaningfully recovered.
 const CLOSE_RANKS_CONTRACT_FRAC: float = 0.5
 const CLOSE_RANKS_RECOVER_FRAC: float = 0.65
-# How far outside the widest rank's outermost man, in file pitches, the lane a hold-ground walker
-# heads out for lies when his own cell is on his rank's centre line (each pitch he stands off
-# that centre adds one more; see apply_traverse_flank_arcs). He heads down the side toward the
-# foot of that lane, and turns in short of it. A gameplay tunable, the default of
-# Unit.traverse_arc_clearance. 2.0 keeps a full rank's outermost walker on the path the arcs gave
-# him when the distance was read from his own rank: twice its half-width plus 2.0 pitches from the
-# centre line. It also keeps every lane more than a foot soldier's width out in testudo, whose
-# pitch is 0.6 of that width, so there too a walker turns at touching distance, short of his lane.
-const TRAVERSE_ARC_CLEARANCE: float = 2.0
 
 
 ## Whether the auto frontage should currently be contracted a notch, with hysteresis:
@@ -711,123 +702,6 @@ static func permute_slots(slots: PackedVector2Array, perm: PackedInt32Array) -> 
 	out.resize(n)
 	for i in range(n):
 		out[i] = slots[clampi(perm[i], 0, n - 1)]
-	return out
-
-
-## Which men a hold-ground reform's depth reflection leaves to walk the block's depth, when it is
-## composed onto `held` (held[i] = the cell soldier i holds on a `block_slots(held.size(), files)`
-## grid): entry i is 1 when the reflection leaves soldier i on his own cell (depth_reflection_pairing
-## maps that cell to itself) outside the block's middle rank, so he keeps his file and swaps ends.
-## Every other man takes the cell that inherits the ground he stands on, and holds it. Read at the
-## moment of composing, against the pairing the reflection is composed onto, and then carried with
-## the men: a casualty, a close-up or an extension renumbers the cells under them, after which the
-## reflection's fixed cells at the new size are no longer the men who are walking. Empty for an
-## empty pairing or a non-positive file count.
-static func depth_reflection_walkers(held: PackedInt32Array, files: int) -> PackedByteArray:
-	var out := PackedByteArray()
-	var n: int = held.size()
-	var pairing: PackedInt32Array = depth_reflection_pairing(n, files)
-	if pairing.size() != n:
-		return out
-	var ranks: int = ranks_for(n, files)
-	out.resize(n)
-	for i in range(n):
-		var cell: int = clampi(held[i], 0, n - 1)
-		var r: int = cell / files
-		out[i] = 1 if pairing[cell] == cell and r != ranks - 1 - r else 0
-	return out
-
-
-## Applies outward lateral flank arcs to the men a depth-reflection reform sends walking the
-## block's depth, so they do not walk through the stationary neighbours they cross.
-##
-## `walkers` names those men, index-aligned with `slots` (see depth_reflection_walkers): the set is
-## recorded when the reflection is composed and carried through casualties, because neither a
-## man's index nor his cell says whether he is walking once the pairing has been composed onto a
-## non-identity base or closed up under a casualty. A `walkers` array of another length arcs
-## nobody.
-##
-## A man swings out round his own flank, the side read from where the cell he now holds (perm[i])
-## stands in its own rank, measured in files from that rank's centre: a short rank is centred on
-## the block, so its file index alone would send the men right of its centre round the left
-## flank. Every walker's lane is moved out from his place by the widest rank's half-width,
-## (files - 1) / 2 pitches, plus `clearance` pitches. In a block whose ranks are centred on one
-## line, shifted or not, that puts it (|lateral| + clearance) pitches outside the widest rank's
-## outermost man on his flank, where lateral is his own files from his rank's centre, so he passes
-## outside every rank he crosses (see TRAVERSE_ARC_CLEARANCE).
-##
-## Where he is sent next comes from where he stands (the sim's own reading). Ranks and files stand
-## shoulder to shoulder, so a man inside the flank has no room to cut the corner: he walks level
-## along his rank toward his lane. Once his centre is `contact` or more outside the outermost
-## file's, he heads for the foot of his lane, the point in it level with his place, without
-## stopping where he turns. `contact` is a body's width, two radii: centre to centre, the two
-## bodies just touch, with no gap. It is chosen over the reading SoldierPushBack takes of two men
-## of one block touching (PushBackUnits.same_unit_touch, the body's width or the pitch if
-## narrower), which in a close order would put the turn inside a body's width of the outermost
-## man. The outermost file is read off `slots`, its slot line, not off the bodies standing in it.
-## He also heads for the foot once he stands no more than ARRIVE_EPS short of his lane, the reading
-## SoldierBodies stops a body at its mark by, or beyond it. So, with g how far his lane lies
-## outside the outermost file, he walks level while he stands less than both `contact` and
-## g - ARRIVE_EPS outside it, and turns at the first place that is not. Where g is at least
-## `contact` + ARRIVE_EPS he turns at touching distance or beyond. Where g is less he can turn
-## inside touching distance, by up to (`contact` - g) + ARRIVE_EPS: at most ARRIVE_EPS for a lane
-## at least `contact` out, more for a lane inside touching distance. From where he turns, short of
-## his lane, he only edges
-## outward as he heads for the foot; a man who stands beyond his lane, pushed out by others, is
-## drawn back to it, never inside it. Once within half a pitch of his own rank
-## (WalkersGoIn.is_round) he walks in along it to his place, short of the foot.
-##
-## The clearance sets the lane he heads down toward. A clearance under `contact` per pitch puts a
-## centre man's lane within touching of the outermost file's men; the tunable allows it. The
-## close-order cost: where his lane lies `contact` + ARRIVE_EPS or more outside the outermost
-## file, as every lane does at the default clearance in testudo and shield wall as in any order,
-## a walker turns at touching distance from the outermost man's slot or beyond, centre to centre
-## with no gap between the two bodies at the least, and edges outward from there. Unit passes
-## `contact` as twice its soldier_body_radius; the default is two foot soldiers' radii. `slots`
-## are laid out before the block's left-right mirror is put on them; pass `mirrored` while one is
-## armed, so his side is read in the same frame.
-static func apply_traverse_flank_arcs(slots: PackedVector2Array, world_positions: PackedVector2Array,
-		unit_pos: Vector2, unit_ang: float, perm: PackedInt32Array, files: int, spacing: float,
-		walkers: PackedByteArray, clearance: float = TRAVERSE_ARC_CLEARANCE,
-		mirrored: bool = false, contact: float = 2.0 * Unit.MARK_RADIUS) -> PackedVector2Array:
-	var n: int = slots.size()
-	if n <= 0 or files <= 0 or perm.size() != n or world_positions.size() != n \
-			or walkers.size() != n:
-		return slots
-	if ranks_for(n, files) <= 1:
-		return slots
-	var out: PackedVector2Array = slots.duplicate()
-	# How far out the outermost file's slots stand on each flank, read off the grid itself, so a
-	# block that holds one flank fixed (frontage_anchor_offset) is measured where it stands.
-	var outer_left: float = -INF
-	var outer_right: float = -INF
-	for s in slots:
-		outer_left = maxf(outer_left, -s.x)
-		outer_right = maxf(outer_right, s.x)
-	for i in range(n):
-		if walkers[i] != 0:
-			var cell: int = clampi(perm[i], 0, n - 1)
-			var rank_count: int = mini(files, n - (cell / files) * files)
-			# Files from the rank's centre: negative on the left flank. The centre man of an
-			# odd rank (0) goes round the left, as he did when the side was read by file index.
-			var lateral: float = float(cell % files) - float(rank_count - 1) * 0.5
-			var side: float = -1.0 if lateral <= 0.0 else 1.0
-			var here: Vector2 = (world_positions[i] - unit_pos).rotated(-unit_ang)
-			if mirrored:
-				here.x = -here.x
-			if WalkersGoIn.is_round(here, slots[i], spacing):
-				continue   # level with his place: in along his rank
-			var lane: float = slots[i].x + side * (float(files - 1) * 0.5 + clearance) * spacing
-			# Distances out from the block's centre line on his own flank.
-			var out_x: float = here.x * side
-			var edge: float = outer_left if side < 0.0 else outer_right
-			# Not yet clear of the outermost file by touching distance, and more than the reading
-			# SoldierBodies walks a body on to its mark by (dist > ARRIVE_EPS) short of his lane:
-			# on along his rank toward his lane.
-			if out_x < edge + contact and (lane - here.x) * side > SoldierBodies.ARRIVE_EPS:
-				out[i] = Vector2(lane, here.y)
-			else:
-				out[i] = Vector2(lane, slots[i].y)   # to the foot of his lane
 	return out
 
 

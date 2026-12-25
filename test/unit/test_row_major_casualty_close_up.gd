@@ -334,7 +334,6 @@ func test_a_regiment_path_casualty_from_the_front_flank_closes_up() -> void:
 		pairing[COUNT - 2] = 1
 		u._sim_soldier_row_slot = pairing
 		u._row_slot_files = files
-		u._row_slot_dealt = true
 		_stand_on_slots(u)
 		var before: PackedVector2Array = u.soldier_world_slots(u.soldiers)
 		u.soldiers -= 2
