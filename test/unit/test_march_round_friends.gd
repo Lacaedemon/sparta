@@ -428,7 +428,7 @@ func test_a_guide_looks_again_when_friends_he_goes_round_march_off() -> void:
 	assert_lt(west.x, u.position.x, "precondition: he goes round the first block by its west")
 	_step_off(units[1])
 	var kept: Vector2 = MarchRoundFriends.way(u, dest, true)[1]
-	assert_almost_eq(kept, MarchRoundFriends.way(u, dest)[1], Vector2.ONE, "the way he would find afresh")
+	assert_lt(kept.distance_to(MarchRoundFriends.way(u, dest)[1]), 1.0, "the way he would find afresh")
 	assert_gt(kept.x, u.position.x, "by the east of the second")
 
 
@@ -447,7 +447,7 @@ func test_a_guide_looks_afresh_when_a_friend_he_went_round_halts_again() -> void
 	units[1]._ground_box = Rect2(stood.position + Vector2(40, 150).rotated(-units[1]._grid_angle_at_step),
 			stood.size)
 	var kept: Vector2 = MarchRoundFriends.way(u, dest, true)[1]
-	assert_almost_eq(kept, MarchRoundFriends.way(u, dest)[1], Vector2.ONE, "halted again: the way afresh")
+	assert_lt(kept.distance_to(MarchRoundFriends.way(u, dest)[1]), 1.0, "halted again: the way afresh")
 
 
 ## A block sent to relieve one in a line comes up through the line by the relief's own drill, as it did
@@ -736,7 +736,7 @@ func test_a_box_at_an_angle_is_gone_round_in_its_own_frame() -> void:
 	var plain: PackedVector2Array = _route([BOX], 30.0)
 	assert_eq(points.size(), plain.size())
 	for i in range(mini(points.size(), plain.size())):
-		assert_almost_eq(points[i], plain[i].rotated(0.5), Vector2(0.01, 0.01), "turn %d" % i)
+		assert_lt(points[i].distance_to(plain[i].rotated(0.5)), 0.01, "turn %d" % i)
 
 
 func test_a_leg_past_a_corner_is_judged_by_its_distance_from_the_corner() -> void:

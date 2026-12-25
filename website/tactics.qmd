@@ -1803,6 +1803,7 @@ since men in flight run faster than their own sprint
 The canter gains on routed infantry and spearmen, but barely on routed archers
 (5.85 m/s), the fastest men on foot: a stern chase after archers is a long one.
 It costs stamina at the jog rate.
+Horse on cycle charge also canters as it pulls back from a charge.
 
 That sprint gap is a lever: cavalry cross the field and reach an exposed flank far
 sooner than infantry can re-form to face them, so commit horse decisively and time
@@ -1860,7 +1861,8 @@ or one that arrives after the window has passed) restarts the count at Walk.
 There are only three real paces a move order can choose per unit type (walk, jog
 and sprint; for cavalry, walk, trot and charge --- see the speed table above).
 Cavalry's canter is not on this ladder: a horse takes it by itself only when
-pursuing a routed enemy in a pursuit stance (Chase, Sweep routers or Cycle charge). Run has no pace of its own: it holds jog
+pursuing a routed enemy in a pursuit stance (Chase, Sweep routers or Cycle charge),
+or when pulling back between two cycle charges. Run has no pace of its own: it holds jog
 speed while still far from the destination and switches to sprint speed
 once inside the same close-range threshold AUTO uses, so it's a distance-gated
 mix of the two rather than a fourth gait.
@@ -2434,7 +2436,8 @@ into different tools:
   lands its impact hit, then peels back to a standoff and charges again, instead of
   grinding in a static melee where the charge bonus is already spent. The charge
   bonus scales with closing speed, so each fresh run lands hard --- but don't cycle
-  into braced spears, where a fast charge backfires. The retire leg rides at a trot
+  into braced spears, where a fast charge backfires. The retire leg rides at a canter,
+  so men on foot cannot keep up with it,
   and brakes onto the standoff before wheeling about, and the run back in trots
   until the final sprint (@fig-cycle-charge-flee). Where the riders met the foe's
   men, they ride back the way they came in, until the ground between the nearest
@@ -2576,7 +2579,7 @@ impact, while the unbraced line visibly presses forward into the melee.
 </video>
 ```
 
-A cycle-charge caracole: the horse lands its impact, peels back to a trot,
+A cycle-charge caracole: the horse lands its impact, peels back at a canter,
 brakes onto the standoff, wheels about, and trots in for another run.
 Opening melee is per-soldier, so the first blow no longer deletes a 70-man
 line; the loop still peels and returns.

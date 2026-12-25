@@ -97,7 +97,8 @@ var uid: int = -1
 @export var walk_speed: float = 45.0
 @export var jog_speed: float = 67.5
 ## A mounted type's canter, in world units/s: the horse's gait between its trot (jog_speed) and
-## its charge (move_speed). A pursuit-stance regiment rides a routing target down at it beyond
+## its charge (move_speed). A cycle-charging regiment pulls back at it, and a
+## pursuit-stance regiment rides a routing target down at it beyond
 ## the sprint window (_move_to's pace ladder), since a trot never closes on men running at their
 ## flee pace. Battle sets it from the loadout's canter_mps (Cavalry: 6.0 m/s, the middle of the
 ## cited 4.4-7.5 m/s canter range; docs/SPEED_VERIFICATION.md). 0 for a type with no canter (foot,
@@ -4289,7 +4290,7 @@ func _cycle_charge_tick(enemy: Unit, in_contact: bool, delta: float) -> bool:
 	# momentum carried into the flip left the soldier bodies coasting far past the
 	# standoff for seconds, dragging the regiment with them (SoldierBodies.couple) while
 	# a fleeing target opened a lead the walk-pace stern chase could never close. The
-	# trot pace for this leg lives in _move_to's own ladder (the _cycle_recharging arm).
+	# canter pace for this leg lives in _move_to's own ladder (the _cycle_recharging arm).
 	if _cycle_recharging:
 		var away: Vector2
 		var short: float   # how much further to pull back, 0 or less once opened
@@ -4848,12 +4849,14 @@ func _move_to(point: Vector2, delta: float, orderly: bool = false, formed_turn: 
 	elif maneuvering or walk_advance:
 		pace_speed = walk_speed
 	elif order_mode == ORDER_CYCLE_CHARGE and _cycle_recharging:
-		# Caracole pull-back: retire at a trot. The peel's re-planted goal always sits
-		# inside SPRINT_START_DISTANCE, so the plain ladder below would read it as a
-		# close destination and gallop AWAY at full sprint -- spending stamina on the
-		# recovery leg and arriving at the turn-around point with the most momentum
-		# exactly where the flip back toward the enemy needs the least.
-		pace_speed = jog_speed
+		# Caracole pull-back: retire at a canter, the trot for a type with none. A trot is
+		# no faster than men on foot run, so foot they had just charged kept up with them,
+		# and a rider late in getting clear shoved a man along in front of him. The peel's
+		# re-planted goal always sits inside SPRINT_START_DISTANCE, so the plain ladder
+		# below would read it as a close destination and gallop AWAY at full sprint --
+		# spending stamina on the recovery leg and arriving at the turn-around point with
+		# the most momentum exactly where the flip back toward the enemy needs the least.
+		pace_speed = maxf(jog_speed, canter_speed)
 	elif ChargeGround.reached(self, point, foe):
 		pace_speed = move_speed  # sprint distance beats under-fire: charge through the kill zone at full speed
 	elif _pursuit_stance() and not orderly and canter_speed > 0.0 and _target_routing():
