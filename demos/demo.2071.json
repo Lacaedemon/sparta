@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/hold-turns-on-its-ground-2071.json",
+  "caption": "Men on Hold turn to a foe at their corner where they stand. An 80-man infantry line on Hold, facing east, is attacked at its left corner: every man turns to the foe on his own ground and the line keeps its place. Before, the whole line swung round its middle after its heading, and the men at its ends walked off the ground they were told to hold.",
+  "fixed_fps": 30,
+  "max_frames": 330,
+  "fps": 15,
+  "width": 720
+}

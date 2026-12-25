@@ -2309,13 +2309,31 @@ its position never shifts --- while the AI enemy (bottom) marches the full dista
 on its own and the two lock in melee on contact.
 :::
 
+::: {#fig-hold-turns-on-its-ground .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/hold_turns_on_its_ground.jpg">
+  <source src="media/hold_turns_on_its_ground.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+An infantry line on Hold is attacked at its left corner.
+Every man turns to the foe on his own ground, and the line keeps the place it was told to hold.
+:::
+
 Each order can carry a *stance*, armed with a hotkey before you click (a coloured
 cursor shows which is active; <kbd>Esc</kbd> clears it). Stances turn the same units
 into different tools:
 
 - **Hold** (<kbd>H</kbd>) --- the unit stands its ground instead of chasing bait. It
   goes one step past the plain default: it also refuses to chase a foe it has *already*
-  fought and that then pulls back, where an un-stanced unit pursues. Anchor a line, or
+  fought and that then pulls back, where an un-stanced unit pursues.
+  A foot unit on Hold also turns to a foe man by man, each on the spot where he stands,
+  so its line does not swing off the ground it was told to keep (@fig-hold-turns-on-its-ground).
+  Anchor a line, or
   keep a screen in place while your cavalry swings wide.
 - **Attack flank** (<kbd>F</kbd>) / **Attack rear** (<kbd>R</kbd>) --- the unit
   maneuvers for the side or back rather than the front, cashing in the &times;1.5 / &times;2

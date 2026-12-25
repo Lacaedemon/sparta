@@ -1,0 +1,31 @@
+{
+  "_comment": "A foot block ordered to hold turns to a foe at its corner man by man: its heading comes round and no man leaves his ground. An 80-man Infantry block (20 files by 4 ranks) stands at (620, 640) facing east, put on Hold by Ctrl+H at tick 14. A 48-man Infantry block, no order given it but its side's battle AI, comes at its left corner from (790, 430) and is in the fight by tick 240 (300 on run 1). The holding block then faces 51 degrees to its left. Its men's box stays 54 to 57 wu deep and 342 to 347 wu long through tick 660, and the mean of its men within 15 wu of where they stood. On main 51f3287c the whole line swung round after the heading: its men's box was 111 wu deep at tick 300, 244 at 420 and 338 at 660. Measured with state dumps on the clip's own seed, Linux, 2026-12-25; run 1 reads alike.",
+  "seed": "20711",
+  "map": {
+    "field": [1600, 1200],
+    "terrain": []
+  },
+  "scenario": [
+    {"team": 0, "type": "Infantry", "x": 620, "y": 640, "count": 80, "frontage": 20, "facing": [1, 0]},
+    {"team": 1, "type": "Infantry", "x": 790, "y": 430, "count": 48, "frontage": 8, "facing": [-0.6, 0.8]}
+  ],
+  "camera": [
+    {"tick": 0, "x": 665, "y": 600, "zoom": 1.5}
+  ],
+  "steps": [
+    {"tick": 6, "click": [620, 640]},
+    {"tick": 14, "key": "H", "ctrl": true}
+  ],
+  "fixed_fps": 30,
+  "max_frames": 330,
+  "state": [8, 60, 120, 180, 210, 240, 300, 360, 420, 480, 540, 600, 660],
+  "expect": [
+    {"tick": 8, "uid": 0, "field": "position", "value": [620, 640], "tol": 1.0},
+    {"tick": 8, "uid": 0, "field": "order_mode", "value": "Normal"},
+    {"tick": 300, "uid": 0, "field": "state", "value": "FIGHTING"},
+    {"tick": 300, "uid": 0, "field": "order_mode", "value": "Hold"},
+    {"tick": 300, "uid": 0, "field": "facing", "value": [0.63, -0.78], "tol": 0.15},
+    {"tick": 600, "uid": 0, "field": "position", "value": [620, 640], "tol": 20.0},
+    {"tick": 600, "uid": 0, "field": "state", "value": "FIGHTING"}
+  ]
+}

@@ -5209,7 +5209,7 @@ func _face_for_action(point: Vector2, delta: float, enemy_unit: Unit = null) -> 
 	# horse in contact turns the two together as a bounded wheel (_wheel_combat_reface), so its
 	# deep grid never turns faster than the riders on its corners can follow.
 	if offset <= ENGAGE_TURN_THRESHOLD:
-		if _in_enemy_contact and _cavalry_inside_foot_footprint(enemy_unit):
+		if _in_enemy_contact and (_holds_its_ground() or _cavalry_inside_foot_footprint(enemy_unit)):
 			_face_dir(dir, true)
 		elif _in_enemy_contact:
 			return _wheel_combat_reface(dir, offset, delta, enemy_unit)
@@ -5408,6 +5408,14 @@ func _cavalry_inside_foot_footprint(enemy_unit: Unit) -> bool:
 	var half: Vector2 = soldier_block_half_extents() * melee_reface_fold_footprint_scale
 	var local: Vector2 = (enemy_unit.position - position).rotated(-soldier_block_world_angle())
 	return absf(local.x) <= half.x and absf(local.y) <= half.y
+
+
+## Whether the men of this unit, fighting, turn to a foe each on his own ground: a foot block ordered
+## to hold. A turn of the whole grid about its middle would march the men at its corners off the
+## ground they were told to keep, and the block after them. Horse can't turn a mount in its place in
+## the press, and the far tier has no men to turn, so both go on turning as one body.
+func _holds_its_ground() -> bool:
+	return order_mode == ORDER_HOLD and not is_cavalry and tier != FormationTier.FAR
 
 
 ## Finish an engage turn-in-place: fold the rotation into _formation_angle (so the men keep
