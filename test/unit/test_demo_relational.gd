@@ -198,3 +198,63 @@ func test_men_no_relation_connects_are_pieces_of_their_own_and_fit_separately() 
 	var read: Dictionary = DemoRelational.read(men, rel, PITCH * 0.25, PITCH * 0.5)
 	assert_eq(int(read["pieces"]), 4, "the first block is one piece, each unconnected man another")
 	assert_almost_eq(float(read["far"]), 0.0, 0.001, "each piece fits on its own, wherever the others stand")
+
+
+## The men of a six-by-six block whose front-left three by three stand moved by `move`, which takes
+## a man's place and the middle of his part and gives where he stands.
+func _with_part_moved(move: Callable) -> Array:
+	var mid := Vector2(PITCH, RANK)
+	var men: Array = []
+	var local: PackedVector2Array = _local(6, 6)
+	for i in range(local.size()):
+		var in_part: bool = i % 6 < 3 and i < 18
+		var at: Vector2 = move.call(local[i], mid) if in_part else local[i]
+		men.append([at.x, at.y])
+	return men
+
+
+## The men DemoTurnedMen names in that block, ascending, its front up the page.
+func _turned(men: Array, front: Vector2 = Vector2.UP) -> Array:
+	var list: Array = DemoRelational.edges(men, _rel(_local(6, 6)))
+	var named: Array = DemoTurnedMen.read(list, men.size(), front, 0.25 * PITCH).keys()
+	named.sort()
+	return named
+
+
+func test_the_men_of_a_part_turned_round_together_are_named() -> void:
+	for turn in [PI / 3.0, PI * 0.5, -PI * 0.5]:
+		var men: Array = _with_part_moved(func(at: Vector2, mid: Vector2) -> Vector2:
+				return mid + (at - mid).rotated(turn))
+		assert_eq(_turned(men), [0, 1, 2, 6, 7, 8, 12, 13, 14], "turned by %.2f" % turn)
+
+
+func test_a_part_turned_less_than_an_eighth_of_a_turn_is_not_named() -> void:
+	var men: Array = _with_part_moved(func(at: Vector2, mid: Vector2) -> Vector2:
+			return mid + (at - mid).rotated(PI * 0.2))
+	assert_eq(_turned(men), [])
+
+
+func test_men_pressed_out_of_shape_are_not_named_however_far_their_neighbours_turn() -> void:
+	# The part is pushed over sideways till each man's leader stands well to one side of him: his
+	# neighbours fit him a turn past an eighth, and stand nowhere near where that turn puts them.
+	var men: Array = _with_part_moved(func(at: Vector2, mid: Vector2) -> Vector2:
+			return Vector2(at.x + 2.5 * (at.y - mid.y), at.y))
+	var list: Array = DemoRelational.edges(men, _rel(_local(6, 6)))
+	var own: Array = list.filter(func(e: Array) -> bool: return e[2] == 7 or e[3] == 7)
+	assert_gt(absf(DemoRelational.angle(own)), DemoTurnedMen.TURNED_FROM,
+			"setup: the middle man's neighbours fit him a turn past an eighth")
+	assert_eq(_turned(men), [])
+
+
+func test_a_block_turned_whole_has_no_turned_part() -> void:
+	var men: Array = []
+	for at in _local(6, 6):
+		var stood: Vector2 = at.rotated(PI * 0.5)
+		men.append([stood.x, stood.y])
+	assert_eq(_turned(men), [], "the block stands across its front, and every man in his place")
+
+
+func test_no_part_is_read_without_the_way_the_block_faces() -> void:
+	var men: Array = _with_part_moved(func(at: Vector2, mid: Vector2) -> Vector2:
+			return mid + (at - mid).rotated(PI * 0.5))
+	assert_eq(_turned(men, Vector2.ZERO), [])
