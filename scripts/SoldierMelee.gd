@@ -92,7 +92,7 @@ static func resolve_men(attacker: Unit, attackers: PackedInt32Array, defenders: 
 		return false
 
 	var my_prof: Dictionary = attacker.combat_profile()
-	var reach: float = attacker.soldier_reach()
+	var reaches: PackedFloat32Array = strike_reaches_sq(attacker, live_defenders)
 	# formation_attack_factor has no per-soldier override (it's SQUARE/SCHILTRON's own
 	# offence penalty, and neither formation ever marks a soldier broken -- see
 	# breaks_under_encirclement), so it's hoisted out here, attacker-side only;
@@ -134,18 +134,19 @@ static func resolve_men(attacker: Unit, attackers: PackedInt32Array, defenders: 
 		# last-checked-wins tie rule).
 		var target: int = -1
 		var target_def: int = -1
-		var best_d_sq: float = reach * reach
+		var best_d_sq: float = INF
 		for dj in range(live_defenders.size()):
 			var candidates: PackedInt32Array = def_indices[dj]
 			if candidates.is_empty():
 				continue
 			var d: Unit = live_defenders[dj]
+			var reach_sq: float = reaches[dj]
 			for di in candidates:
 				if d._sim_soldier_hp[di] <= 0.0:
 					continue
 				# OPTIMIZATION: Use distance_squared_to instead of distance_to to avoid expensive sqrt
 				var d_sq: float = apos.distance_squared_to(d._sim_soldier_pos[di])
-				if d_sq <= best_d_sq and (way == Vector2.ZERO \
+				if d_sq <= best_d_sq and d_sq <= reach_sq and (way == Vector2.ZERO \
 						or (d._sim_soldier_pos[di] - apos).dot(way) >= cos_half * sqrt(d_sq)):
 					best_d_sq = d_sq
 					target = di
@@ -165,7 +166,7 @@ static func resolve_men(attacker: Unit, attackers: PackedInt32Array, defenders: 
 	# (SoldierInteriorStrike). It runs after the striking ranks, so their draws keep their
 	# order, and draws nothing when no enemy is inside.
 	if _strike_interior(attacker, attackers, live_defenders, def_indices, def_prof, def_mods,
-			my_prof, reach, atk_formation_scale, already, struck_out):
+			my_prof, reaches, atk_formation_scale, already, struck_out):
 		struck = true
 
 	# reap() no-ops immediately when a given unit had zero deaths this cadence, so it's safe
@@ -185,7 +186,7 @@ static func resolve_men(attacker: Unit, attackers: PackedInt32Array, defenders: 
 ## is added to `struck_out`. Returns whether any man struck.
 static func _strike_interior(attacker: Unit, front: PackedInt32Array, live_defenders: Array[Unit],
 		def_indices: Array[PackedInt32Array], def_prof: Array[Dictionary], def_mods: Array[Vector2],
-		my_prof: Dictionary, reach: float, atk_formation_scale: float,
+		my_prof: Dictionary, reaches: PackedFloat32Array, atk_formation_scale: float,
 		already: PackedInt32Array, struck_out: PackedInt32Array) -> bool:
 	var inside: Array[PackedInt32Array] = SoldierInteriorStrike.inside_candidates(
 			attacker, front, live_defenders, def_indices)
@@ -203,14 +204,15 @@ static func _strike_interior(attacker: Unit, front: PackedInt32Array, live_defen
 		var apos: Vector2 = attacker._sim_soldier_pos[ai]
 		var target: int = -1
 		var target_def: int = -1
-		var best_d_sq: float = reach * reach
+		var best_d_sq: float = INF
 		for dj in range(live_defenders.size()):
 			var d: Unit = live_defenders[dj]
+			var reach_sq: float = reaches[dj]
 			for di in inside[dj]:
 				if d._sim_soldier_hp[di] <= 0.0:
 					continue
 				var d_sq: float = apos.distance_squared_to(d._sim_soldier_pos[di])
-				if d_sq <= best_d_sq:
+				if d_sq <= best_d_sq and d_sq <= reach_sq:
 					best_d_sq = d_sq
 					target = di
 					target_def = dj
@@ -224,6 +226,19 @@ static func _strike_interior(attacker: Unit, front: PackedInt32Array, live_defen
 		struck_out.push_back(ai)
 	SimOps.add(SimOps.MELEE_CHECK, searchers * inside_count)
 	return struck
+
+
+## How far off, squared, a man of `attacker` can strike a man of each of `defenders`: his weapon's
+## reach, or as near as the two bodies stand when they touch, whichever is longer. A horse keeps a
+## man with a short blade further off than the blade is long, and he strikes the horse or its rider
+## all the same once he is pressed against it (the same rule ManContact marks contact by).
+static func strike_reaches_sq(attacker: Unit, defenders: Array[Unit]) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	for d in defenders:
+		var r: float = maxf(attacker.soldier_reach(),
+				attacker.soldier_body_radius() + d.soldier_body_radius())
+		out.append(r * r)
+	return out
 
 
 ## One strike of `attacker`'s soldier `ai` on `defender`'s soldier `target`: the seeded land

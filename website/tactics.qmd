@@ -76,6 +76,13 @@ A rider under an order to pursue
 rides at the nearest routed man he can see and strikes the runners he reaches,
 while he sees one;
 a rider who sees none keeps his place in the ranks and the unit's own order.
+When the last runner is out of his sight a rider turns his horse and canters back to the troop
+(the 1916 US cavalry drill book has the rally "always executed at a very rapid gait"),
+and the riders fall in as they come rather than each at his old place:
+two whose ways back would cross change places,
+and the first to arrive ride on to the far places and leave the near ones for the men behind.
+So the 1916 US cavalry drill book has a troop rally,
+"without reference to their previous situation or formation".
 At Cannae the Numidian horse cut most of the fleeing Roman cavalry down (Polybius 3.116).
 Whether horse rode a broken enemy down without an order the sources reached do not say,
 so the game builds both readings, the sim's inference either way:
@@ -1563,6 +1570,8 @@ opening strikes of a clash while a shorter-weapon enemy is still closing the gap
 - **Swords** (infantry, cavalry) are the mid-length baseline (~1.3--1.5 m).
 - **Archers** carry only a short sidearm (~0.6 m); they're meant to shoot, not duel
   in the press.
+  Caught hand to hand, each archer fights with that sidearm and can hurt only the man in front of him,
+  so foot or horse who reach a line of archers cut it down for few losses.
 
 So a spear line meeting a sword line head-on gets free hits during the approach ---
 another reason to lead with spearmen and let the shorter weapons pin and flank. Combat
@@ -2315,7 +2324,9 @@ into different tools:
 
 - **Hold** (<kbd>H</kbd>) --- the unit stands its ground instead of chasing bait. It
   goes one step past the plain default: it also refuses to chase a foe it has *already*
-  fought and that then pulls back, where an un-stanced unit pursues. Anchor a line, or
+  fought and that then pulls back, where an un-stanced unit pursues. This also holds
+  when you give the order in the middle of the fight, with <kbd>Ctrl+H</kbd>. Only a foe
+  you ordered it to attack is still followed. Anchor a line, or
   keep a screen in place while your cavalry swings wide.
 - **Attack flank** (<kbd>F</kbd>) / **Attack rear** (<kbd>R</kbd>) --- the unit
   maneuvers for the side or back rather than the front, cashing in the &times;1.5 / &times;2
@@ -2433,7 +2444,7 @@ into different tools:
   second sets it fully --- the doc's "you must be set before it arrives" ---
   raising its resistance to being knocked back or knocked down, and it stops
   the unit from pressing forward or auto-advancing while armed, the same as
-  Hold. A grounded spear/pike line braces harder than a shield-only one at
+  Hold. Told to brace in the middle of a fight, it lets a foe who pulls back go. A grounded spear/pike line braces harder than a shield-only one at
   the same posture, so set spears before contact rather than shields alone
   when you can choose which.
 - **Flanking maneuver** (<kbd>F6</kbd>) --- an envelopment stance for an engaged unit:
@@ -2663,7 +2674,7 @@ A profile fixes six things at once:
 
 - **Gravity** --- per-profile vertical acceleration governing flight hang time and arc height.
 
-- **Punch** --- how hard each volley hits against a melee strike of the same stats.
+- **Punch** --- how hard a full regiment's volley hits against a melee strike of the same stats.
 
 - **Accuracy at range** --- how much of that punch survives to the edge of the
   reach.
@@ -2679,6 +2690,51 @@ A profile fixes six things at once:
 - **Overhead friendly clearance** --- volleys passing over friendly troops test ballistic arc height.
   Shots clearing the 2.0 m shoulder clearance threshold pass safely overhead without friendly fire,
   while low or flat shots through friendly lines are intercepted.
+
+**Every archer looses his own arrow**, and only at a foe within his own reach.
+So a regiment worn down to half its men shoots half as hard,
+and a handful of survivors is no longer worth a full regiment's fire.
+In a deep or very wide block the men farthest from the foe have nobody in reach and loose nothing:
+bring the block closer, or stand it in close order opposite its target, and more bows bear.
+
+An archer block sent at a foe **halts before it reaches him**.
+It comes on until half its men have a foe in reach, or until its front men stand within 6 m of him,
+and then stands and shoots (@fig-archers-stand-off).
+A block on Hold does not come on at all, and whoever has a foe in reach shoots.
+
+::: {#fig-archers-stand-off .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/archers_stand_off.jpg">
+  <source src="media/archers_stand_off.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+84 archers sent at 96 infantry who hold their ground halt some 6 m short of them and shoot from there.
+None of the archers is touched.
+:::
+
+When the foe moves across their front, **each archer turns where he stands** (@fig-bowmen-turn-in-place).
+The block does not wheel after its mark, so its ranks and files keep their ground,
+and they square themselves to the new front only once the shooting is over.
+
+::: {#fig-bowmen-turn-in-place .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/bowmen_turn_in_place.jpg">
+  <source src="media/bowmen_turn_in_place.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+50 archers on Hold shoot at spearmen who march across their front from left to right.
+The archers turn after them, and none of them leaves his place.
+:::
 
 So a longer reach is not a free upgrade.
 A pilum regiment at 14 m throws at a target it can only just reach,
@@ -2699,10 +2755,11 @@ so a longer-ranged skirmisher backs off further before it is caught.
 </video>
 ```
 
-Two player-controlled archer regiments stand on one line, both 14.5 m from an enemy regiment.
-The left one carries the pilum profile (15 m reach) and opens fire on its own; the
-right one carries the bow (8 m reach) and holds, the enemy out of both its reach and
-its auto-acquisition range.
+Two player-controlled archer regiments stand on one line, the left one 14.5 m from an enemy
+regiment and the right one 17 m.
+The left one carries the pilum profile (15 m reach) and opens fire on its own.
+Its men carry two pila each, and with both thrown they go in hand to hand.
+The right one carries the bow (8 m reach) and holds, since none of its men has a foe in reach.
 :::
 
 ::: {#fig-trajectory-lob .demo}
@@ -2793,8 +2850,8 @@ Shield arc under archery: two identical 60-man Infantry blocks, each under fire
 from its own Archers regiment due north.
 The left block faces the arrows and its shields cover them, while the right block
 is turned east and its flank is bare.
-Watch the two soldier counts diverge --- the facing block ends the clip at 53 of
-60 with morale 75, the turned one at 25 of 60 with morale 32.
+Watch the two soldier counts diverge --- the facing block ends the clip at 51 of
+60 with morale 71, the turned one at 22 of 60 with morale 33.
 :::
 
 ## Group attack distribution

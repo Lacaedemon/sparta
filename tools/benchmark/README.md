@@ -36,6 +36,10 @@ runner." Two complementary pieces cover the gap:
   unit-testable (same reason `DemoInputRecorder.gd`'s scene-driving isn't -- it needs a real
   battle instance), so it's verified by actually running the benchmark (below).
 
+- `BodyOverlap.gd` -- counts the pairs of men whose bodies overlap at the start, for the check
+  described under "Spawn staging" below.
+  Unit-tested in `test/unit/test_body_overlap.gd`.
+
 - `run-benchmark.sh` -- wrapper, mirrors `tools/demo/dump-state.sh`'s shape (`GODOT_BIN` env var,
   headless invocation, human-readable summary printed at the end).
 
@@ -57,7 +61,8 @@ than `demos/inputs/`:
   `DemoInputRecorder.gd` -- it has no `steps`/`camera`/`frames`/`state` input track, so it isn't
   a valid *demo* input script.
 - `demos/inputs/**` is in `demo-video.yml`'s path filter (a PR touching it gets a gameplay-clip
-  CI run). A benchmark scenario isn't a gameplay demo (see `demos/demo.json` skip note below),
+  CI run).
+  A benchmark scenario isn't a gameplay demo (see the demo skip note below),
   so keeping it out of `demos/` avoids implying it's demo content and avoids an unrelated CI
   trigger.
 

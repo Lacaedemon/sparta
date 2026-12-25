@@ -1,16 +1,162 @@
 {
-  "_comment": "Shield arc vs an exposed flank under archery. Two identical 60-man Infantry blocks (scutum, plain NORMAL order so no stance missile bonus is in play either way) stand 170 world units south of one Archers regiment each, and the archers loose volley after volley. The left block faces north, straight into the arrows, so its shields cover the incoming line and most arrows are deflected or lodge in the shield faces. The right block is turned east, presenting a flank the shields do not cover, so the same volleys drive through. No player input -- the scenario, the facings, and the seed make the contrast deterministic; the camera frames both blocks at once so the two casualty counts can be read side by side.",
+  "_comment": "Shield arc against an exposed flank under archery. Two 60-man Infantry blocks (scutum, plain order, so no stance missile bonus is in play either way) stand on Hold (Ctrl+H) 150 wu south of one 90-man Archers block each, 15 abreast in close order so that most archers have a foe within their 8 m, and they loose volley after volley. The left block faces north, straight into the arrows, so its shields cover them. The right block is turned east, with a flank the shields do not cover. all_teams_control keeps the archers where they stand, and no man touches a foe up to tick 660, so arrows alone make the difference. At tick 660 the facing block has 51 to 55 men left on runs 0 to 4 (SPARTA_DEMO_SEED_RUN; Linux, 2026-12-24) and the turned one 22 to 34.",
   "seed": "435002",
-  "spawn_fingerprint": "51270cb8caf92c9d6608c402f4276ac8",
+  "spawn_fingerprint": "e2d8af4fefd26a7f2633a386bf386565",
+  "all_teams_control": true,
+  "map": {
+    "field": [
+      1600,
+      1000
+    ],
+    "terrain": []
+  },
   "scenario": [
-    {"team": 1, "type": "Archers", "x": 520, "y": 400, "count": 40},
-    {"team": 1, "type": "Archers", "x": 1080, "y": 400, "count": 40},
-    {"team": 0, "type": "Infantry", "x": 520, "y": 570, "count": 60, "formation": 0, "facing": [0, -1]},
-    {"team": 0, "type": "Infantry", "x": 1080, "y": 570, "count": 60, "formation": 0, "facing": [1, 0]}
+    {
+      "team": 1,
+      "type": "Archers",
+      "x": 520,
+      "y": 420,
+      "count": 90,
+      "frontage": 15,
+      "facing": [
+        0,
+        1
+      ],
+      "formation": 0
+    },
+    {
+      "team": 1,
+      "type": "Archers",
+      "x": 1080,
+      "y": 420,
+      "count": 90,
+      "frontage": 15,
+      "facing": [
+        0,
+        1
+      ],
+      "formation": 0
+    },
+    {
+      "team": 0,
+      "type": "Infantry",
+      "x": 520,
+      "y": 570,
+      "count": 60,
+      "formation": 0,
+      "frontage": 10,
+      "facing": [
+        0,
+        -1
+      ]
+    },
+    {
+      "team": 0,
+      "type": "Infantry",
+      "x": 1080,
+      "y": 570,
+      "count": 60,
+      "formation": 0,
+      "frontage": 6,
+      "facing": [
+        1,
+        0
+      ]
+    }
   ],
   "camera": [
-    {"tick": 0, "x": 800.0, "y": 500.0, "zoom": 1.05}
+    {
+      "tick": 0,
+      "x": 800.0,
+      "y": 500.0,
+      "zoom": 1.05
+    }
   ],
-  "steps": [],
-  "state": [30, 120, 240, 360, 480, 600, 660]
+  "steps": [
+    {
+      "tick": 2,
+      "click": [
+        520,
+        570
+      ]
+    },
+    {
+      "tick": 3,
+      "key": "H",
+      "ctrl": true
+    },
+    {
+      "tick": 5,
+      "click": [
+        1080,
+        570
+      ]
+    },
+    {
+      "tick": 6,
+      "key": "H",
+      "ctrl": true
+    },
+    {
+      "tick": 8,
+      "click": [
+        800,
+        850
+      ]
+    }
+  ],
+  "state": [
+    10,
+    60,
+    120,
+    180,
+    240,
+    300,
+    360,
+    420,
+    480,
+    540,
+    600,
+    660
+  ],
+  "expect": [
+    {
+      "tick": 60,
+      "uid": 2,
+      "field": "order_mode",
+      "value": "Hold"
+    },
+    {
+      "tick": 60,
+      "uid": 3,
+      "field": "order_mode",
+      "value": "Hold"
+    },
+    {
+      "tick": 660,
+      "uid": 2,
+      "field": "in_enemy_contact",
+      "value": false
+    },
+    {
+      "tick": 660,
+      "uid": 3,
+      "field": "in_enemy_contact",
+      "value": false
+    },
+    {
+      "tick": 660,
+      "uid": 2,
+      "field": "soldiers",
+      "value": 53,
+      "tol": 5
+    },
+    {
+      "tick": 660,
+      "uid": 3,
+      "field": "soldiers",
+      "value": 28,
+      "tol": 9
+    }
+  ]
 }

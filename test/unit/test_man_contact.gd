@@ -147,43 +147,10 @@ func test_a_routed_man_who_only_runs_puts_no_one_in_contact() -> void:
 	assert_false(_contact(ours), "so the formed unit is out of contact with the rout")
 	assert_eq(int(foe._sim_in_reach[0]), ManContact.HELD, "while the formed man still holds him")
 	assert_true(_contact(foe), "and the rout is in contact")
-	assert_true(ours._holds_rout, "the formed unit notes that its man holds a routed man")
-
-
-func test_a_formed_man_s_body_resists_a_runner_who_holds_no_one() -> void:
-	# The one-sided contact of test_a_routed_man_who_only_runs_puts_no_one_in_contact, the two
-	# bodies overlapping: both still enter the enemy body pass, so the pair is pushed apart.
-	var ours := _unit(0, AT)
-	var foe := _unit(1, AT + Vector2(4, 0))
-	foe.state = Unit.State.ROUTING
-	foe._sim_flight_dir = PackedVector2Array([Vector2.RIGHT])
-	ManContact.mark([ours, foe])
-	assert_false(_contact(ours), "the formed unit is out of contact")
-	assert_true(_contact(foe), "the rout is in contact")
-	assert_eq(ours.contact_soldier_indices(1, true), PackedInt32Array([0]), "but its man's body still counts")
-	assert_true(ours.contact_soldier_indices(1).is_empty(), "in the body pass only: contact readers see none")
-	ours.uid = 1   # each body pair is resolved once, keyed on the soldiers' ids
-	foe.uid = 2
-	ours._sim_body_vel = PackedVector2Array([Vector2.ZERO])
-	foe._sim_body_vel = PackedVector2Array([Vector2.ZERO])
-	SoldierEnemyContact.accumulate([ours, foe], 1)
-	assert_lt(ours._sim_body_vel[0].x, 0.0, "the formed man is pushed off the runner")
-	assert_gt(foe._sim_body_vel[0].x, 0.0, "and the runner off him: neither walks through")
-
-
-func test_a_stale_hold_on_a_runner_puts_no_body_in_the_pass() -> void:
-	var ours := _unit(0, AT)
-	var foe := _unit(1, AT + Vector2(4, 0))
-	foe.state = Unit.State.ROUTING
-	foe._sim_flight_dir = PackedVector2Array([Vector2.RIGHT])
-	ManContact.mark([ours, foe])
-	assert_true(ours._holds_rout, "its man held the runner as the units began to act")
-	ours._in_reach_frame -= 1
-	assert_true(ours.contact_soldier_indices(1, true).is_empty(), "a hold from another frame is not read")
 
 
 func test_a_one_sided_pair_meets_whichever_unit_acts_first() -> void:
-	# The pair of test_a_formed_man_s_body_resists_a_runner_who_holds_no_one, read either way
+	# A formed man and a runner who holds no one, their bodies overlapping, read either way
 	# round, and again after the units that acted first have changed state and contact this tick.
 	var ours := _unit(0, AT)
 	var foe := _unit(1, AT + Vector2(4, 0))

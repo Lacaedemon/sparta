@@ -196,10 +196,13 @@ static func nearest_enemy_to(u: Unit, center: Vector2, radius: float,
 				best = other
 			# Once anything inside the radius has qualified, `held` can no longer be returned, so
 			# the contact test is skipped from then on.
+			# A foe one of an archer block's men can already shoot at (MissileReach) counts as well.
 			elif from_u and best == null and d_sq < held_d_sq and d_sq >= radius * radius \
-					and from.in_melee_contact(other, melee_contact_distance(
+					and (from.in_melee_contact(other, melee_contact_distance(
 						maxf(from.attack_range, other.attack_range), Unit.RADIUS, other), d_sq,
-						melee_contact_attacker_radius(Unit.RADIUS, other)):
+						melee_contact_attacker_radius(Unit.RADIUS, other))
+						or (from.is_ranged and from.has_missile_ammo()
+						and MissileReach.within(from, other, from.missile_range))):
 				held_d_sq = d_sq
 				held = other
 	return best if best != null else held

@@ -188,7 +188,8 @@ var _cached_combat_profile: Dictionary = {}
 # (SoldierFlightStep; rout_reaction_ticks).
 @export var rout_reaction_time: float = ROUT_REACTION_TIME
 # Whether a rallied unit's men are dealt places from where they stand (RallyDeal.STAND) or
-# walk back to their own places in their files (RallyDeal.OWN); see _rally.
+# walk back to their own places in their files (RallyDeal.OWN); see _rally. Riders back from a chase
+# read it too (RidersFallIn).
 @export var rally_deal: int = RallyDeal.STAND
 # How far this unit, if foot, follows a rout it has broken (SoldierFootPursuit.Mode: FOLLOW, the
 # sim's choice, or SHORT, breaking off once the runners are out of reach, Thucydides 5.73.4).
@@ -1276,6 +1277,14 @@ const SKIRMISH_KITE_DISTANCE: float = 100.0   # tuned in wu, between melee conta
 # Live kite distance -- a caller-configurable parameter defaulting to SKIRMISH_KITE_DISTANCE
 # above; equip_missile rescales it to SKIRMISH_KITE_FRACTION of the profile's range.
 var skirmish_kite_distance: float = SKIRMISH_KITE_DISTANCE
+# How a ranged unit closes on a foe before it halts to loose (MissileReach.opens_fire): until this
+# share of its men reach him, or its nearest man stands within this fraction of the missile range.
+var missile_bearing_share: float = 0.5
+var missile_closing_fraction: float = 0.75
+# Whether the unit stands and looses this tick (_think sets it afresh each tick). Its men turn
+# where they stand onto a foe who moves across them (_face_for_action), and the ranks are squared
+# to the new front only once the loosing is over (_advance_grid_lag).
+var _loosing: bool = false
 # Disengage and step back: how far a melee-engaged unit marches on the
 # combat-legal back-step maneuver (see disengage() below). Past melee contact (~62, same
 # baseline SKIRMISH_KITE_DISTANCE is pinned against) so the common case clears the fight
@@ -1660,6 +1669,9 @@ const RANGED_DAMAGE_FACTOR: float = 0.7
 # Fraction of nominal volley damage delivered at maximum range (MissileProfile.accuracy_at's
 # linear falloff): 1.0 is no falloff at all, so an unprofiled unit's formula is unchanged.
 const RANGED_ACCURACY_AT_MAX: float = 1.0
+# The number of archers whose volley lands what missile_damage_factor gives: a standard block.
+# Each archer has an equal share of it (ArcherShots).
+const RANGED_VOLLEY_MEN: int = 90
 # Where either side of a pair has no men to read (a far-tier block; see _can_rally), a router
 # in archer reach of the other has not broken contact. Its own constant at the pre-profile
 # archer reach (8 m) rather than an alias of RANGED_RANGE: what it measures is how close an
@@ -1681,6 +1693,7 @@ var missile_type_id: int = LoadoutRegistry.MISSILE_BOW
 var missile_range: float = RANGED_RANGE
 var missile_interval: float = RANGED_INTERVAL
 var missile_damage_factor: float = RANGED_DAMAGE_FACTOR
+var missile_volley_men: int = RANGED_VOLLEY_MEN
 var missile_accuracy_at_max: float = RANGED_ACCURACY_AT_MAX
 var missile_launch_angle: float = ProjectilePhysics.ANGLE_ARCED
 var missile_ammo: int = MissileProfile.AMMO_UNLIMITED
@@ -2018,16 +2031,12 @@ var _touch_look: TouchLook = null
 # is not routing), index-aligned with the bodies as they stood then: cleared and filled by
 # ManContact.mark before any unit acts. Empty for a unit with no men, or with no foe man on the field.
 var _sim_in_reach: PackedByteArray = PackedByteArray()
-# The physics frame ManContact.mark last filled _sim_in_reach, _contact_routed, _holds_rout, _met
-# and _touched on; they are read on that frame only (reads_men_this_frame).
+# The physics frame ManContact.mark last filled _sim_in_reach, _contact_routed, _met and
+# _touched on; they are read on that frame only (reads_men_this_frame).
 var _in_reach_frame: int = -1
 # Whether this unit was routing as the units began to act this tick (set by ManContact.mark), so
 # every unit's contact this tick reads the same pairs off the men, whichever unit acts first.
 var _contact_routed: bool = false
-# Whether a man of this formed unit stood in reach of a routed man as the units began to act this
-# tick (set by ManContact.mark, read on _in_reach_frame only), so its bodies resist the rout's
-# (contact_soldier_indices) though a runner who only runs puts it in no contact.
-var _holds_rout: bool = false
 # The foe units (by instance id) whose men stood in reach of a man of this unit as the units began
 # to act this tick, whichever of the two men read it (set by ManContact.mark, read on _in_reach_frame
 # only), so a pair is read off its own men alone (_men_meet).
@@ -2356,7 +2365,9 @@ func _tick_idle_coast(delta: float) -> void:
 	# are read off the men (SoldierBodies.couple).
 	if keeps_relationally(mini(soldiers, _sim_soldier_pos.size())):
 		return
-	if not _moved_last_frame and state != State.FIGHTING \
+	# Archers who halted to loose come to a stand too. Only a hand-to-hand fight keeps the speed it
+	# was met at, for the blow to spend.
+	if not _moved_last_frame and (state != State.FIGHTING or (is_ranged and not _in_enemy_contact)) \
 			and not _held_march_continues_travel():
 		var travel_dir: Vector2 = _approach_velocity.normalized() \
 				if _approach_velocity.length_squared() > 0.0001 else Vector2.ZERO
@@ -3514,6 +3525,7 @@ func _think(delta: float) -> void:
 	# actually read it.
 	SimOps.bump(SimOps.UNIT_THINK)
 	_quarry = null
+	_loosing = false
 	_refresh_enemy_contact()
 
 	_update_current_order()
@@ -3665,11 +3677,10 @@ func _think(delta: float) -> void:
 	for u in get_tree().get_nodes_in_group("units"):
 		if u is Unit and u.team != team and u.is_ranged and u.has_missile_ammo() \
 				and u.state != State.DEAD and u.state != State.ROUTING:
-			var d_sq: float = position.distance_squared_to(u.position)
-			if d_sq <= u.missile_range * u.missile_range and u._enemy_is_perceived(self):
+			if u._enemy_is_perceived(self) and MissileReach.within(u, self, u.missile_range):
 				had_threat = true
 				var can_reply_to_u: bool = is_ranged and has_missile_ammo() \
-						and d_sq <= missile_range * missile_range
+						and MissileReach.within(self, u, missile_range)
 				if not can_reply_to_u:
 					cannot_reply = true
 	if had_threat:
@@ -3804,9 +3815,10 @@ func _think(delta: float) -> void:
 		# contact -- so without this a skirmisher would visibly react to (and thereby
 		# reveal) a threat its own side has never sighted, the same class of tell the
 		# ranged-fire-at-standoff branch below already closes.
-		if is_ranged and order_mode == ORDER_SKIRMISH and dist_sq < skirmish_kite_distance * skirmish_kite_distance \
+		if is_ranged and order_mode == ORDER_SKIRMISH \
 				and (target_enemy != null or not has_move_target) \
-				and _enemy_is_perceived(enemy):
+				and _enemy_is_perceived(enemy) \
+				and MissileReach.within(self, enemy, skirmish_kite_distance):
 			var away: Vector2 = position - enemy.position
 			if away.length_squared() < 0.000001:
 				away = Vector2.UP if team == 0 else Vector2.DOWN   # degenerate: own back edge
@@ -3838,10 +3850,10 @@ func _think(delta: float) -> void:
 		# unit gets the identical treatment, so it cannot snipe blind past its own player's
 		# fog-restricted screen either -- the check is symmetric by construction, not an
 		# AI-only carve-out).
-		if is_ranged and has_missile_ammo() and not in_contact and dist_sq <= missile_range * missile_range \
+		if is_ranged and has_missile_ammo() and not in_contact \
 				and (target_enemy != null or not has_move_target or chasing \
 					or order_mode == ORDER_MARCH_TO_CONTACT) \
-				and _enemy_is_perceived(enemy):
+				and _enemy_is_perceived(enemy) and MissileReach.opens_fire(self, enemy):
 			state = State.FIGHTING
 			# Commit the auto-acquired foe so next tick's current_target() returns it
 			# instead of re-running nearest_enemy() from scratch -- see the melee branch's
@@ -3855,8 +3867,9 @@ func _think(delta: float) -> void:
 			if order_mode != ORDER_HOLD and order_mode != ORDER_MARCH_TO_CONTACT \
 					and order_mode != ORDER_BRACE:
 				target_enemy = enemy
-			# Turn to bring the line to bear before loosing; a large swing turns in place
-			# gradually, a small correction snaps. Fire is withheld until faced.
+			# Turn to bear before loosing; a large swing turns in place gradually, a small one
+			# at once, and either way the men keep where they stand. Fire is withheld until faced.
+			_loosing = true
 			if _face_for_action(enemy.position, delta, enemy) and _attack_cd <= 0.0:
 				_start_attack_cd(missile_interval)
 				UnitCombat.shoot(self, enemy)
@@ -4483,8 +4496,9 @@ func _support_tick(delta: float) -> void:
 		# before phase 5. An unperceived threat falls through to the "shadow the ward"
 		# behaviour below instead, exactly as if none had been detected at all.
 		if _enemy_is_perceived(threat):
-			if is_ranged and has_missile_ammo() and dist_sq <= missile_range * missile_range:
+			if is_ranged and has_missile_ammo() and MissileReach.opens_fire(self, threat):
 				state = State.FIGHTING
+				_loosing = true
 				if _face_for_action(threat.position, delta, threat) and _attack_cd <= 0.0:
 					_attack_cd = missile_interval
 					UnitCombat.shoot(self, threat)
@@ -5203,13 +5217,15 @@ func _face_for_action(point: Vector2, delta: float, enemy_unit: Unit = null) -> 
 	# time, on every tick the block is out of contact (_bleed_absorbed_fold), or with the rest of
 	# the fold by an order (_square_fold_for_order) or the rally. A later engage settle, snap or
 	# folded lag drops the count, and then only an order or the rally squares the fold.
+	# Archers who loose at a foe moving across them do the same: each man turns where he stands,
+	# and the block does not wheel after its mark.
 	# Every other small re-face turns the grid with the heading: holding the grid back as a
 	# march does (_reface) let foot blocks in a melee grind into each other and held a block
 	# that broke in the press, and a troop of horse keeps its own front to follow. A troop of
 	# horse in contact turns the two together as a bounded wheel (_wheel_combat_reface), so its
 	# deep grid never turns faster than the riders on its corners can follow.
 	if offset <= ENGAGE_TURN_THRESHOLD:
-		if _in_enemy_contact and _cavalry_inside_foot_footprint(enemy_unit):
+		if _loosing or (_in_enemy_contact and _cavalry_inside_foot_footprint(enemy_unit)):
 			_face_dir(dir, true)
 		elif _in_enemy_contact:
 			return _wheel_combat_reface(dir, offset, delta, enemy_unit)
@@ -5626,7 +5642,7 @@ func _advance_grid_lag(delta: float) -> void:
 	if _resquare_pending and _contact_cleared() and not is_maneuver_turning():
 		_run_waiting_resquare()
 	if _grid_lag == 0.0 and _absorbed_fold != 0.0 and delta > 0.0 and not _in_enemy_contact \
-			and not _resquare_pending and not is_maneuver_turning():
+			and not _resquare_pending and not is_maneuver_turning() and not _loosing:
 		_bleed_absorbed_fold(delta)
 		return
 	if _grid_lag != 0.0 and delta > 0.0 and _grid_lag_resquare and _is_facing_turning \
@@ -9539,6 +9555,16 @@ func _resize_reflect_walkers(held_rows: int, count: int) -> void:
 		_sim_soldier_reflect_walker[i] = 0
 
 
+## Have every man of a row-major block hold his own cell of the grid by name, so that two men can
+## change places. A block that holds no pairing yet has each man on his own layout's cell.
+func hold_row_places() -> void:
+	var files: int = formation_files(soldiers)
+	if _sim_soldier_row_slot.size() != soldiers or _row_slot_files != files:
+		_sim_soldier_row_slot = _fallback_assignment(soldiers, files)
+		_row_slot_files = files
+	_row_slot_dealt = true
+
+
 ## Close the row-major pairing up over the men SoldierMelee.reap() removes at the indices in
 ## `dead`, from a block of `count_before` (UnitFormation.close_up_slot_assignment_over): the men
 ## behind each in his file step up, and the rear rank fills the back of that file, so every
@@ -11751,13 +11777,11 @@ func _compute_engaged_soldier_indices(count: int) -> PackedInt32Array:
 ## NOT cached like engaged_soldier_indices(): its callers (SoldierEnemyContact.accumulate,
 ## OrderGuards.current_engaged_fraction, position_anchor_indices) are few per tick.
 ##
-## For the enemy body pass only (`bodies`, SoldierEnemyContact.accumulate), a formed unit whose men
-## stood in reach of a routed man as the units began to act counts too (_holds_rout, read on the
-## frame ManContact.mark filled it only), though the rout puts it in no contact: a runner who only
-## runs fights no one, but his body still meets theirs. The other callers read contact alone.
-func contact_soldier_indices(count: int, bodies: bool = false) -> PackedInt32Array:
-	if not (is_engaged() or _in_enemy_contact or (bodies and _holds_rout and reads_men_this_frame())) \
-			or count <= 0:
+## A runner who only runs puts a formed unit in no contact (ManContact), so its men are not in this
+## selection for him: what keeps his body off theirs is the push-back (PushBackUnits.resolve), which
+## takes in every man of every unit.
+func contact_soldier_indices(count: int) -> PackedInt32Array:
+	if not (is_engaged() or _in_enemy_contact) or count <= 0:
 		return PackedInt32Array()
 	return _select_near_front_indices(count, grid_front_forward())
 
@@ -14097,6 +14121,7 @@ func to_snapshot_dict() -> Dictionary:
 		"missile_range": missile_range,
 		"missile_interval": missile_interval,
 		"missile_damage_factor": missile_damage_factor,
+		"missile_volley_men": missile_volley_men,
 		"missile_accuracy_at_max": missile_accuracy_at_max,
 		"missile_launch_angle": missile_launch_angle,
 		"missile_ammo": missile_ammo,
@@ -14105,6 +14130,8 @@ func to_snapshot_dict() -> Dictionary:
 		"under_fire_morale_erosion": under_fire_morale_erosion,
 		"detection_range": detection_range,
 		"skirmish_kite_distance": skirmish_kite_distance,
+		"missile_bearing_share": missile_bearing_share,
+		"missile_closing_fraction": missile_closing_fraction,
 		"order_response_delay": order_response_delay,
 		"atomic_response_delay": atomic_response_delay,
 		"training": training, "disciplined": disciplined,
@@ -14388,6 +14415,7 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	missile_range = float(d.get("missile_range", RANGED_RANGE))
 	missile_interval = float(d.get("missile_interval", RANGED_INTERVAL))
 	missile_damage_factor = float(d.get("missile_damage_factor", RANGED_DAMAGE_FACTOR))
+	missile_volley_men = int(d.get("missile_volley_men", RANGED_VOLLEY_MEN))
 	missile_accuracy_at_max = float(d.get("missile_accuracy_at_max", RANGED_ACCURACY_AT_MAX))
 	missile_launch_angle = float(d.get("missile_launch_angle", ProjectilePhysics.ANGLE_ARCED))
 	missile_ammo = int(d.get("missile_ammo", MissileProfile.AMMO_UNLIMITED))
@@ -14396,6 +14424,8 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	under_fire_morale_erosion = float(d.get("under_fire_morale_erosion", UnitMorale.UNDER_FIRE_MORALE_EROSION_PER_SEC))
 	detection_range = float(d.get("detection_range", DETECTION_RANGE))
 	skirmish_kite_distance = float(d.get("skirmish_kite_distance", SKIRMISH_KITE_DISTANCE))
+	missile_bearing_share = float(d.get("missile_bearing_share", missile_bearing_share))
+	missile_closing_fraction = float(d.get("missile_closing_fraction", missile_closing_fraction))
 	order_response_delay = float(d["order_response_delay"])
 	atomic_response_delay = float(d["atomic_response_delay"])
 	# Defaulted rather than required: a snapshot written before this field existed still

@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/braced-lets-him-go-2060.json",
+  "caption": "Spearmen told to brace in the middle of a fight stay where they stand when the infantry they fight go back. Before, they still counted the infantry as their target and marched after them.",
+  "fixed_fps": 30,
+  "max_frames": 600,
+  "fps": 15,
+  "width": 720
+}

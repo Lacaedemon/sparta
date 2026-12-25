@@ -1,8 +1,8 @@
 extends GutTest
 ## The design note's phase-2 acceptance scenario, run through the real Battle: a pilum-armed
 ## regiment staged 290 wu from an enemy fires at its own 300-wu reach, while an unprofiled
-## Archers regiment beside it, the same 290 wu away, holds -- the enemy is past both its
-## 160-wu reach and its 190-wu detection. A `missile` key on a scenario spec is how a demo
+## Archers regiment beside it, 340 wu away, holds -- the enemy is past the 160-wu reach of every
+## one of its men and past its 190-wu detection. A `missile` key on a scenario spec is how a demo
 ## or a test names the profile.
 
 const WorldScaleRef = preload("res://scripts/WorldScale.gd")
@@ -29,15 +29,15 @@ func test_a_pilum_unit_fires_at_its_own_range_while_an_unprofiled_one_holds() ->
 	_battle = load("res://scenes/Battle.tscn").instantiate()
 	_battle.drill_mode = true            # never auto-ends; the enemy still deploys and fights
 	_battle.all_teams_control = true     # no team-1 AI, so the enemy stands where posted
-	# Both shooters 290 wu from the enemy block (160 across, ~241.9 down); the pilum's 300-wu
-	# reach covers it, the bow's 160-wu reach and 190-wu detection do not. The shooters stand
-	# 320 wu apart so their 252-wu lines never touch, and each spawns facing the enemy so no
-	# turn-to-bear precedes the first volley (the same staging as the PR's demo).
+	# The pilum block stands 290 wu from the enemy block (160 across, ~241.9 down), inside its
+	# 300-wu reach. The bow block stands 340 wu off, so none of its men has a foe within his
+	# 160-wu reach and the enemy is past its 190-wu detection. The shooters' 252-wu lines never
+	# touch, and each spawns facing the enemy so no turn-to-bear precedes the first volley.
 	_battle.scenario = [
 		{"team": 0, "type": "Archers", "x": 500, "y": 300, "count": 30,
 				"missile": LoadoutRegistry.MISSILE_PILUM, "facing": [160, 241.87]},
-		{"team": 0, "type": "Archers", "x": 820, "y": 300, "count": 30,
-				"facing": [-160, 241.87]},
+		{"team": 0, "type": "Archers", "x": 900, "y": 300, "count": 30,
+				"facing": [-240, 241.87]},
 		{"team": 1, "type": "Archers", "x": 660, "y": 541.87, "count": 40},
 	]
 	add_child(_battle)

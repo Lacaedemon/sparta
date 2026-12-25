@@ -34,6 +34,7 @@ const EXCLUDED := {
 	"_formation_slots_call_count": COUNTER,
 	"_deal_dropped": "saved inside deal_under_way (DealSnapshot.saved), which a snapshot restores it from",
 	"_deal_given": "saved inside deal_under_way (DealSnapshot.saved), which a snapshot restores it from",
+	"_loosing": "set afresh at the start of every _think",
 	"_combat_wheel_tick": "saved as combat_wheel_ticks_ago and rebased onto the clock on restore, since the physics frame counter does not rewind on a replay seek",
 	"_facing_turn_step": "this tick's heading pivot, cleared at the top of every tick and read only later in the same tick (_hold_pivot_for_resquare, _advance_grid_lag), so no snapshot taken between ticks needs it",
 	"_quarry": "this tick's enemy _think picked: cleared at the top of every _think and set where _think chooses its enemy, and read only by the pace ladder (_target_routing, reached through _move_to from inside _think), so no read ever sees a value from an earlier tick and a snapshot taken between ticks needs none",
@@ -80,10 +81,9 @@ const EXCLUDED := {
 	"_touch_look": CACHE,   # refilled by SoldierTouch with the marks above
 	"_sim_in_reach": CACHE,   # filled by ManContact.mark before the units act, read that frame only
 	"_contact_routed": CACHE,   # likewise, set by ManContact.mark as the units begin to act
-	"_holds_rout": CACHE,   # likewise
 	"_met": CACHE,   # likewise
 	"_touched": CACHE,   # likewise, the body-to-body subset of _met
-	"_in_reach_frame": CACHE,   # the frame ManContact.mark filled the five above
+	"_in_reach_frame": CACHE,   # the frame ManContact.mark filled the four above
 	"_position_at_step": CACHE,   # refilled by BodyStep.begin each tick, read only while the bodies step
 	"_struck_men": CACHE,   # the men the melee pass struck with this tick (_struck_frame)
 	"_struck_frame": CACHE,

@@ -6,6 +6,11 @@ const WorldScaleRef = preload("res://scripts/WorldScale.gd")
 const TOL: float = 0.0001
 
 
+# Each archer's arrow has its own chance, so the draws are fixed: a volley can miss altogether.
+func before_each() -> void:
+	Replay.rng.seed = 2241
+
+
 func _unit(uid: int, team: int, pos: Vector2, n: int = 20) -> Unit:
 	var u: Unit = Unit.new()
 	u.max_soldiers = n
