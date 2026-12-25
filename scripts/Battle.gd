@@ -1741,6 +1741,9 @@ func restore_snapshot(snap: Dictionary) -> void:
 				# otherwise see both the outgoing and incoming units at once.
 				u.remove_from_group("units")
 				u.remove_from_group("routers")
+				# Nor may an outgoing unit act once more: where the units still have their own
+				# tick to run this frame, its men's blows would draw from the restored RNG stream.
+				u.set_physics_process(false)
 				u.queue_free()
 
 	var by_uid: Dictionary = {}

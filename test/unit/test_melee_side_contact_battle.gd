@@ -87,6 +87,16 @@ func _men_deeper_than_a_rank(u: Unit, enemy: Unit) -> int:
 	return n
 
 
+## How many of `u`'s men still standing have taken a wound.
+func _hurt(u: Unit) -> int:
+	var full: float = u.combat_profile()["max_health"]
+	var n: int = 0
+	for h in u._sim_soldier_hp:
+		if h < full:
+			n += 1
+	return n
+
+
 ## Run the attack: the centre gap at first contact, and over the watch the smallest centre gap
 ## and the most attacker men more than a rank inside the defender.
 func _attack(defender_facing: Vector2) -> Dictionary:
@@ -99,7 +109,7 @@ func _attack(defender_facing: Vector2) -> Dictionary:
 		return {}
 	a.target_enemy = d
 	var out := {"contact_tick": -1, "contact_gap": -1.0, "min_gap": INF, "deep": 0,
-		"defender_lost": 0, "attacker_lost": 0}
+		"defender_lost": 0, "defender_hurt": 0, "attacker_lost": 0}
 	var tick: int = 0
 	while tick < CONTACT_BUDGET_TICKS + WATCH_TICKS:
 		await get_tree().physics_frame
@@ -119,6 +129,7 @@ func _attack(defender_facing: Vector2) -> Dictionary:
 		out["min_gap"] = minf(out["min_gap"], gap)
 		out["deep"] = maxi(out["deep"], _men_deeper_than_a_rank(d, a))
 	out["defender_lost"] = 120 - (d.soldiers if is_instance_valid(d) else 0)
+	out["defender_hurt"] = int(out["defender_lost"]) + (_hurt(d) if is_instance_valid(d) else 0)
 	out["attacker_lost"] = 120 - (a.soldiers if is_instance_valid(a) else 0)
 	return out
 
@@ -137,7 +148,8 @@ func test_a_rear_attack_stops_at_the_defender_rear_rank() -> void:
 		"the press stops at the rear rank (closest gap %.1f)" % run["min_gap"])
 	assert_lte(int(run["deep"]), 4,
 		"at most a handful of attackers ever stand more than a rank inside (%d)" % run["deep"])
-	assert_gt(int(run["defender_lost"]), 0, "the attacker strikes the rear rank")
+	# Wounded or fallen: over 12 seeds a rear attack fells none to six men in the watch.
+	assert_gt(int(run["defender_hurt"]), 0, "the attacker strikes the rear rank")
 
 
 ## The attacker's front rank stops on the defender's end file: the centres hold the attacker's

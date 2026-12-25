@@ -6863,7 +6863,8 @@ func _make_caracole_unit() -> Unit:
 	return u
 
 
-func test_cycle_charge_pull_back_retires_at_a_trot_not_a_sprint() -> void:
+func test_a_type_with_no_canter_retires_from_a_cycle_charge_at_a_trot_not_a_sprint() -> void:
+	# Horse with a canter retire at it (test_fight_reads_men.gd); this unit has none.
 	# The peel's re-planted goal always sits inside SPRINT_START_DISTANCE, so without the
 	# recharging pace arm the plain ladder reads it as a close destination and gallops
 	# AWAY at full sprint -- the recovery leg must ride at a trot (jog) instead.
@@ -6883,7 +6884,7 @@ func test_cycle_charge_pull_back_retires_at_a_trot_not_a_sprint() -> void:
 		if not u._cycle_recharging:
 			break
 	assert_lt(top_speed, u.move_speed - 1.0, "the pull-back must not gallop at sprint pace")
-	assert_almost_eq(top_speed, u.jog_speed, 2.0, "the pull-back rides at a trot (jog pace)")
+	assert_almost_eq(top_speed, u.jog_speed, 2.0, "with no canter, the pull-back rides at a trot (jog pace)")
 	PathField.active = old_pf
 
 

@@ -134,6 +134,7 @@ static func demote(u: Unit) -> void:
 	u._sim_steer = PackedVector2Array()
 	u._sim_soldier_hp = PackedFloat32Array()
 	u._sim_prone = PackedFloat32Array()
+	u._sim_attack_cd = PackedFloat32Array()
 	u._sim_soldier_stamina = PackedFloat32Array()
 	u._sim_soldier_weapon_id = PackedInt32Array()
 	u._sim_soldier_shield_id = PackedInt32Array()
@@ -232,6 +233,7 @@ static func promote(u: Unit, tick: int, battle_seed: int) -> void:
 	u._sim_steer = PackedVector2Array()
 	u._sim_steer.resize(n)
 	u._sim_prone = PackedFloat32Array()
+	u._sim_attack_cd = PackedFloat32Array()
 	u._sim_prone.resize(n)   # 0 = standing
 	u._sim_soldier_stamina = PackedFloat32Array()
 	u._sim_soldier_stamina.resize(n)

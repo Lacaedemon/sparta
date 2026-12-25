@@ -1683,6 +1683,30 @@ per-soldier: neither roster vanishes in one tick at regiment-circle range, and b
 sides trade wounds once the men are actually in reach.
 :::
 
+**Each man strikes on his own timer.**
+He strikes as soon as a foe comes within his reach,
+then recovers for a moment (0.6 seconds with a spear, 1.2 with a gladius) and strikes again.
+Men who meet the enemy later strike later,
+so the blows fall all along the line at different moments (@fig-each-his-own-blow),
+and nobody waits for the rest of the regiment to be ready.
+Only volleys are loosed by the whole regiment together.
+
+::: {#fig-each-his-own-blow .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/each_his_own_blow.jpg">
+  <source src="media/each_his_own_blow.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+A line of spearmen receives a line of foot.
+Men fall one here and one there all through the fight, not in bursts,
+because each man strikes when his own foe is in reach and his own arm has recovered.
+:::
+
 That opening-strike edge now **holds up once the lines are locked**, not just on the
 approach. A spearman doesn't back away once a swordsman closes in --- it holds its
 ground and keeps fighting, and its reach advantage keeps landing hits the same way it
