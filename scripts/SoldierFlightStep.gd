@@ -23,7 +23,7 @@ static func step(unit: Unit, n: int, guard: Dictionary, delta: float) -> void:
 	var body_accel: float = maxf(unit.accel, SoldierBodies.BODY_ACCEL_FLOOR)
 	var mass: float = unit.combat_profile()["mass"]
 	var pitch: float = unit.rank_pitch_wu()
-	var field: PathField = PathField.active
+	var field: PathField = PathField.for_unit(unit)
 	var top: float = unit.flee_speed()
 	var cap_floor: float = top * unit.superphysical_speed_frac
 	var period: int = unit.rout_reaction_ticks()

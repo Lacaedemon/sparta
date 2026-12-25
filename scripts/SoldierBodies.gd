@@ -1004,7 +1004,7 @@ static func brake_biased_step(vel: Vector2, desired: Vector2, accel: float, brak
 ## "inside": one flag per body}. Empty on a map with no block terrain, which turns the
 ## backstop off.
 static func _terrain_entry_guard(unit: Unit, n: int) -> Dictionary:
-	var field: PathField = PathField.active
+	var field: PathField = PathField.for_unit(unit)
 	if field == null or not field.has_block_terrain():
 		return {}
 	var drawn: Array[Rect2] = field.block_rects()

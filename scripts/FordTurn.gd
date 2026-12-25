@@ -1,0 +1,100 @@
+class_name FordTurn
+extends RefCounted
+## Whose turn it is at a ford two friendly blocks make for. They cross in turn, as Xenophon's companies did at a
+## bridge (Anabasis 3.4.23): one keeps clear of the rear of another it follows, and of two from either bank the
+## farther waits, with room for the other to come out. No source tells how two met: that is the sim's own reading.
+
+
+## The ford that what is left of the way of `unit`, on its march, leads over (River.crossings); empty with none.
+static func ahead(unit: Unit) -> Dictionary:
+	var at: Vector2 = unit.position
+	var points: PackedVector2Array = unit._kept_way.get("points", PackedVector2Array())
+	for to: Vector2 in points if not points.is_empty() else PackedVector2Array([unit.move_target]):
+		for c in PathField.for_unit(unit).crossings:
+			if PathField.segment_intersects_rect(at, to, c["ford"]):
+				return c
+		at = to
+	return {}
+
+
+## Whether friend `f` makes for the ground of `ford`: a horseman's may differ in where the deep begins, and be the same.
+static func _makes_for(f: Unit, ford: Dictionary) -> bool:
+	return ahead(f).get("ford", Rect2()).intersects(ford["ford"])
+
+
+## Whether a man of `f` is in `ford`. Only one near it can have any there.
+static func _is_in(f: Unit, ford: Dictionary) -> bool:
+	return _off(f, ford) <= 2.0 * _reach(f) and FordPassage.stands_in(f, ford)
+
+
+## Whether `f`, if he goes over `ford`, goes the other way from a block bound for `to`.
+static func _against(f: Unit, to: Vector2, ford: Dictionary) -> bool:
+	var middle: Vector2 = ford["ford"].get_center()
+	return (to - middle).dot(ford["far"] - middle) * (f.move_target - middle).dot(ford["far"] - middle) < 0.0
+
+
+static func _off(unit: Unit, ford: Dictionary) -> float:
+	return PathField._distance_to_rect(unit.position, ford["ford"])
+
+
+## Half the diagonal of `unit` on the front it goes over on, or has gone over on while its files come up again.
+static func _reach(unit: Unit) -> float:
+	var files: int = unit._coming_up_from if unit._coming_up_from > 0 else unit._kept_way.get("files", 0)
+	return (NarrowWay.extents(unit, files) if files > 0 else unit._far_tier_half_extents()).length()
+
+
+## Whether `f` makes for `ford` or is in it, or, going `against` one who waits, has yet to leave the bank he comes to.
+static func _goes_over(f: Unit, ford: Dictionary, against: bool) -> bool:
+	return _makes_for(f, ford) or (_off(f, ford) <= 2.0 * _reach(f) if against else _is_in(f, ford))
+
+
+static func _friends_on_the_march(units: Array, unit: Unit) -> Array:
+	return units.filter(func(f: Unit) -> bool:
+			return f != unit and f.team == unit.team and f.has_move_target and f.tier != FormationTier.FAR)
+
+
+## Those of `units` who come over against `unit`, or wait for it: no ground to go round till it is out with room to turn.
+static func coming_against(units: Array, unit: Unit, to: Vector2) -> Array:
+	var next: Dictionary = ahead(unit)
+	var fords: Array = PathField.for_unit(unit).crossings.filter(func(c: Dictionary) -> bool: return c == next or _off(unit, c) <= _reach(unit))
+	return _friends_on_the_march(units, unit).filter(func(f: Unit) -> bool: return fords.any(func(c: Dictionary) -> bool:
+			return _against(f, to, c) and (f._held_up_by == unit.uid or _goes_over(f, c, true))))
+
+
+## The friend for whom `unit`, on its way to `to`, waits its turn at a ford: one bound the other way, till he
+## is out and past it (or, bound for where it stands, till it has room to go), or one before it not yet clear of its front.
+static func waits_for(unit: Unit, to: Vector2) -> Unit:
+	var ford: Dictionary = ahead(unit) if not FordPassage.water(unit).is_empty() else {}
+	if ford.is_empty() or _is_in(unit, ford):
+		return null
+	var off: float = _off(unit, ford)
+	for f: Unit in _friends_on_the_march(unit.get_tree().get_nodes_in_group("units"), unit):
+		var against: bool = _against(f, to, ford)
+		var both: float = _reach(f) + _reach(unit)
+		var near: bool = unit.position.distance_to(f.position) < both
+		var passes: bool = against and near and _off(f, ford) < off and not f.is_engaged() \
+				and unit.position.distance_to(f.move_target) > both
+		var goes: bool = (both + _reach(f) > off if against else near) and _goes_over(f, ford, against)
+		var theirs: float = _off(f, ford) if _makes_for(f, ford) and not _is_in(f, ford) else -1.0
+		if (passes or goes) and (theirs < off or theirs == off and f.uid < unit.uid):
+			return f
+	return null
+
+
+## How `unit`, halted on its way to `to`, goes: it stands, but where it waits for `f` too near the ford for him to come
+## out, it steps back from the water till there is room, or as far as the field, rock and standing friends let it.
+static func standing_back(unit: Unit, to: Vector2, f: Unit) -> Vector2:
+	var ford: Dictionary = ahead(unit)
+	if f == null or not _against(f, to, ford) or unit._in_enemy_contact or unit.is_engaged() \
+			or 2.0 * _reach(f) + _reach(unit) - _off(unit, ford) <= unit.file_pitch_wu():
+		return Vector2.ZERO
+	var own_side: String = "near" if unit.position.distance_to(ford["near"]) < unit.position.distance_to(ford["far"]) else "far"
+	var back: Vector2 = ford["ford"].get_center().direction_to(ford[own_side])
+	var half: Vector2 = NarrowWay.extents(unit, 0)
+	var files: Vector2 = Vector2.from_angle(unit.soldier_block_world_angle())
+	var side: Vector2 = back.orthogonal() * (half.x * absf(files.cross(back)) + half.y * absf(files.dot(back)))
+	var rear: Vector2 = unit.position + back * (half.x * absf(files.dot(back)) + half.y * absf(files.cross(back)) + unit.file_pitch_wu())
+	var behind := PackedVector2Array([unit.position - side, unit.position + side, rear + side, rear - side])
+	if not unit.field_bounds.has_point(rear) or WaysPast.ground_about(unit).any(func(b: KeepOffBox) -> bool: return b.overlaps(behind)):
+		return Vector2.ZERO
+	return back * minf(unit.walk_speed, unit.jog_speed * unit.back_speed_fraction)
