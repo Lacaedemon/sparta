@@ -4,7 +4,9 @@ extends GutTest
 ## Regression guard for the "combat-only velocity" gap SoldierEnemyContact.accumulate fixes:
 ## before it, soldier-level bodies had no enemy-vs-enemy repulsion at all outside a landed
 ## strike, so nothing but the regiment circle's kinematic push_share stood between a charge
-## and interpenetration. Live-battle, tick by tick, per this repo's own convention of
+## and interpenetration. Other rules between bodies hold the horse as well by now, so this guards
+## the arrest itself and passes with that one rule off; test_soldier_enemy_contact.gd guards the
+## rule. Live-battle, tick by tick, per this repo's own convention of
 ## verifying maneuver/collision physics against real body positions rather than eyeballing
 ## demo frames -- see .claude/memories/sparta.md.
 ##
@@ -12,6 +14,12 @@ extends GutTest
 ## (Cavalry) is the enemy AI, which auto-advances and auto-targets without an explicit
 ## order -- mirrors demos/inputs/anti-cav-square.json's own team assignment.
 
+
+## How long after the first contact the horse are read as settled, and over how long, in ticks.
+## They have run up against the square by then, and have not yet turned to ride back for a second
+## charge; a later reading can take that ride for an advance.
+const SETTLE_TICKS := 80
+const SETTLED_TICKS := 30
 
 var _battle: Node = null
 
@@ -67,7 +75,8 @@ func test_charge_decelerates_sharply_after_contact_with_a_braced_square() -> voi
 
 	var prev_pos: Vector2 = _men_centre(charger)
 	var free_charge_step: float = 0.0    # per-tick displacement while still approaching
-	var settled_step: float = 0.0        # per-tick displacement once well into contact
+	var settled_from: Vector2 = Vector2.INF
+	var settled_step: float = INF        # per-tick displacement once well into contact
 	var contact_tick: int = -1
 
 	for tick in range(600):
@@ -81,19 +90,20 @@ func test_charge_decelerates_sharply_after_contact_with_a_braced_square() -> voi
 				free_charge_step = maxf(free_charge_step, step)
 		elif contact_tick == -1:
 			contact_tick = tick
+		if contact_tick == -1:
+			continue
+		if tick >= contact_tick + SETTLE_TICKS:
+			assert_eq(charger.state, Unit.State.FIGHTING, "the horse are still at the square")
+		if tick == contact_tick + SETTLE_TICKS:
+			settled_from = prev_pos
+		elif tick == contact_tick + SETTLE_TICKS + SETTLED_TICKS:
+			settled_step = settled_from.distance_to(prev_pos) / float(SETTLED_TICKS)
+			break
 
 	assert_gt(contact_tick, -1, "the charge made contact with the braced square within the window")
 	assert_gt(free_charge_step, 0.0, "captured a real free-charge displacement rate before contact")
 	if contact_tick == -1 or free_charge_step <= 0.0:
 		return
-
-	# Re-run the last 60 ticks' worth of settled displacement isn't available after the
-	# loop above already consumed them -- sample directly by continuing the same battle a
-	# further half-second and measuring displacement over that window instead.
-	prev_pos = _men_centre(charger)
-	for _k in range(30):
-		await get_tree().physics_frame
-	settled_step = prev_pos.distance_to(_men_centre(charger)) / 30.0
 
 	assert_lt(settled_step, free_charge_step * 0.5,
 		"once settled into contact with a braced square, the charger's per-tick advance drops to well under half its free-charge rate (contact tick %d, free-charge step %.3f, settled step %.3f)"
