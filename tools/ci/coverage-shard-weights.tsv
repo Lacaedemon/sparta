@@ -94,6 +94,8 @@ res://test/unit/test_fight_reads_men.gd	0
 res://test/unit/test_fighting_withdrawal.gd	0
 res://test/unit/test_file_doubling_battle.gd	164
 res://test/unit/test_file_major_reform_battle.gd	7
+res://test/unit/test_files_fall_back.gd	750
+res://test/unit/test_flank_march.gd	300
 res://test/unit/test_flanking_maneuver_order.gd	0
 res://test/unit/test_fog_of_war.gd	112
 res://test/unit/test_formation.gd	0
@@ -138,6 +140,7 @@ res://test/unit/test_man_perception_cost.gd	2
 res://test/unit/test_march_gains_speed.gd	2
 res://test/unit/test_march_held.gd	76
 res://test/unit/test_march_near_mark.gd	135
+res://test/unit/test_march_round_friends.gd	1600
 res://test/unit/test_march_to_contact_battle.gd	2
 res://test/unit/test_march_to_contact_order.gd	0
 res://test/unit/test_marching_near_quarter_square.gd	0
@@ -154,6 +157,7 @@ res://test/unit/test_melee_reface_footprint_config.gd	0
 res://test/unit/test_melee_reface_inside_block.gd	0
 res://test/unit/test_melee_run_store.gd	0
 res://test/unit/test_melee_side_contact_battle.gd	62
+res://test/unit/test_met_while_forming.gd	120
 res://test/unit/test_metric_constant_pins.gd	0
 res://test/unit/test_missile_far_tier.gd	0
 res://test/unit/test_missile_profile.gd	0
@@ -208,7 +212,6 @@ res://test/unit/test_push_stance.gd	0
 res://test/unit/test_quarter_turn_battle.gd	34
 res://test/unit/test_rear_move_conversio.gd	0
 res://test/unit/test_rear_move_live_double_apply.gd	2
-res://test/unit/test_reflection_walker_arcs.gd	0
 res://test/unit/test_reform_battle.gd	15
 res://test/unit/test_reform_mirror_next_order.gd	64
 res://test/unit/test_reform_ranks.gd	3
@@ -217,6 +220,7 @@ res://test/unit/test_reinforce_held_short.gd	15
 res://test/unit/test_reinforce_layout.gd	0
 res://test/unit/test_reinforcement_battle.gd	87
 res://test/unit/test_relief_corridor.gd	10
+res://test/unit/test_relief_ends.gd	120
 res://test/unit/test_relief_lateral_pairing.gd	0
 res://test/unit/test_relief_separation_buffer.gd	204
 res://test/unit/test_reorder_reversal_battle.gd	13
@@ -320,6 +324,7 @@ res://test/unit/test_square_deal_stands.gd	13
 res://test/unit/test_square_reform_pairing.gd	64
 res://test/unit/test_stamina_flow.gd	1
 res://test/unit/test_state_transcript_routing.gd	4
+res://test/unit/test_step_off.gd	300
 res://test/unit/test_subcommander.gd	0
 res://test/unit/test_subunit_structure.gd	3
 res://test/unit/test_subunits_phase_2_foot_layout.gd	1
@@ -349,8 +354,6 @@ res://test/unit/test_unit_snapshot.gd	0
 res://test/unit/test_unit_snapshot_completeness.gd	0
 res://test/unit/test_unit_stats.gd	0
 res://test/unit/test_volley_trail.gd	0
-res://test/unit/test_walkers_come_round.gd	29
-res://test/unit/test_walkers_go_level.gd	20
 res://test/unit/test_weapon_switch.gd	0
 res://test/unit/test_weapon_switch_battle.gd	9
 res://test/unit/test_wedge_charge.gd	3

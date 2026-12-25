@@ -29,14 +29,17 @@ static func hold() -> void:
 	epoch += 1
 
 
-## Note where every man of `units`, and each unit, stands before the bodies step, and how fast each
-## man is going (Unit._pos_at_step, Unit._position_at_step, Unit._vel_at_step), and mark the step
-## begun.
+## Note where every man of `units`, and each unit, stands before the bodies step (a man in a wheel,
+## before it carried him this tick), and how fast each man is going (Unit._pos_at_step,
+## Unit._position_at_step, Unit._vel_at_step), and mark the step begun.
 static func begin(units: Array) -> void:
 	for o in units:
 		var u: Unit = o as Unit
 		if u != null:
-			u._pos_at_step = u._sim_soldier_pos.duplicate()   # packed arrays are shared by reference
+			var wheeled: bool = u._pos_before_wheel.size() == u._sim_soldier_pos.size()
+			u._pos_at_step = u._pos_before_wheel if wheeled \
+					else u._sim_soldier_pos.duplicate()   # packed arrays are shared by reference
+			u._pos_before_wheel = PackedVector2Array()
 			u._vel_at_step = u._sim_body_vel.duplicate()
 			u._position_at_step = u.position
 	stepping = true

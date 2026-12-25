@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/two-fronts-in-reach-2084.json",
+  "caption": "A block of spearmen on open ground is met in front by one enemy block and on its flank by another with little heart, which breaks and runs. Finding who stands within a weapon's reach now costs the game several times less each tick. The battle plays exactly as before.",
+  "fixed_fps": 30,
+  "max_frames": 300,
+  "fps": 12,
+  "width": 720
+}

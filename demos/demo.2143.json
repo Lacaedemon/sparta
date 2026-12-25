@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/broken-riders-run-round-2143.json",
+  "caption": "Riders break inside a foot block, with their home on its far side. Each rider who finds a man in his way turns aside just far enough to pass him. Before this change one of them pushed a man 10 m along in front of him.",
+  "fixed_fps": 30,
+  "max_frames": 360,
+  "fps": 12,
+  "width": 720
+}

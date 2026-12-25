@@ -71,7 +71,9 @@ static func nearest_enemy(u: Unit, predicate: Callable = Callable()) -> Unit:
 ## A router past detection_range that u's men already stand in contact with is returned when no
 ## router within it qualifies, as nearest_enemy_to's `contact_fallback` does. Whether they do is read
 ## off the men (Unit.in_physical_contact): a runner in reach of one of u's men is at hand however far
-## apart the two regiments' centres lie, and one whose men have all got clear is not.
+## apart the two regiments' centres lie, and one whose men have all got clear is not. A runner whom
+## only riders away on a chase have reached is theirs to ride down: the troop stays in its place
+## (SoldierPursuitStep.ranks_reach).
 static func nearest_routing_enemy(u: Unit, predicate: Callable = Callable()) -> Unit:
 	var best_router: Unit = null
 	var best_router_d_sq: float = u.detection_range * u.detection_range
@@ -98,7 +100,8 @@ static func nearest_routing_enemy(u: Unit, predicate: Callable = Callable()) -> 
 		# A router: its base range omits u's radius, so the extension counts all of u's reach.
 		elif best_router == null and d_sq < held_d_sq and d_sq >= range_sq \
 				and u.in_physical_contact(other,
-					melee_contact_distance(u.attack_range, Unit.RADIUS, other), d_sq, 0.0):
+					melee_contact_distance(u.attack_range, Unit.RADIUS, other), d_sq, 0.0) \
+				and SoldierPursuitStep.ranks_reach(u, other):
 			held_d_sq = d_sq
 			held = other
 
@@ -205,10 +208,13 @@ static func nearest_enemy_to(u: Unit, center: Vector2, radius: float,
 				best = other
 			# Once anything inside the radius has qualified, `held` can no longer be returned, so
 			# the contact test is skipped from then on.
+			# A foe one of an archer block's men can already shoot at (MissileReach) counts as well.
 			elif from_u and best == null and d_sq < held_d_sq and d_sq >= radius * radius \
-					and from.in_melee_contact(other, melee_contact_distance(
+					and (from.in_melee_contact(other, melee_contact_distance(
 						maxf(from.attack_range, other.attack_range), Unit.RADIUS, other), d_sq,
-						melee_contact_attacker_radius(Unit.RADIUS, other)):
+						melee_contact_attacker_radius(Unit.RADIUS, other))
+						or (from.is_ranged and from.has_missile_ammo()
+						and MissileReach.within(from, other, from.missile_range))):
 				held_d_sq = d_sq
 				held = other
 	if met != null:

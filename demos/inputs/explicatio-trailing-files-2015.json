@@ -1,0 +1,27 @@
+{
+  "_comment": "100 infantry in open order, 10 files of 10, double their files toward their left with the right flank held (Shift+B), by every second man (Alt+B) and files first (Alt+Ctrl+Shift+B). The files farthest from the held flank open the longest way, and their men trail behind the file leaders sideways. Each man keeps his place in his file until the man ahead of him passes the word back or steps out of the file. explicatio_waiting counts the men still in their unopened files: 82 at tick 360, 73 at 480, 62 at 720. At 820be8b0 it read 70, 52 and 34, because a man who only trailed his file was taken for one who had stepped out. Measured 2026-12-24, seed runs 0 to 4 (no enemy, no roll). Static camera on open ground.",
+  "seed": "20153",
+  "map": {"field": [3200, 1500], "terrain": []},
+  "drill": true,
+  "scenario": [
+    {"team": 0, "type": "Infantry", "formation": 2, "x": 1100, "y": 700, "count": 100, "frontage": 10, "facing": [0, 1]}
+  ],
+  "camera": [
+    {"tick": 0, "x": 1300.0, "y": 700.0, "zoom": 0.8}
+  ],
+  "steps": [
+    {"tick": 6, "click": [1100, 700]},
+    {"tick": 16, "key": "B", "alt": true},
+    {"tick": 26, "key": "B", "alt": true, "ctrl": true, "shift": true},
+    {"tick": 36, "key": "B", "shift": true}
+  ],
+  "state": [30, 60, 120, 240, 300, 360, 480, 600, 720],
+  "expect": [
+    {"tick": 60, "uid": 0, "field": "frontage", "value": 20},
+    {"tick": 60, "uid": 0, "field": "explicatio_waiting", "value": 88},
+    {"tick": 360, "uid": 0, "field": "explicatio_waiting", "value": 82},
+    {"tick": 480, "uid": 0, "field": "explicatio_waiting", "value": 73},
+    {"tick": 720, "uid": 0, "field": "explicatio_waiting", "value": 62},
+    {"tick": 720, "uid": 0, "field": "soldiers", "value": 100}
+  ]
+}

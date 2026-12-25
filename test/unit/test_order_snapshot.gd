@@ -9,6 +9,7 @@ func test_round_trip_preserves_a_simple_leaf_orders_scalar_fields() -> void:
 	o.guard = Order.Guard.CONTACT_MADE
 	o.guard_param = 5.0
 	o.guard_uid = 7
+	o.cover_uid = 9
 	o._guard_ticks = 12
 	o.reform = true
 	o.pivot_return_angle = 0.4
@@ -24,6 +25,7 @@ func test_round_trip_preserves_a_simple_leaf_orders_scalar_fields() -> void:
 	assert_eq(r.guard, Order.Guard.CONTACT_MADE)
 	assert_almost_eq(r.guard_param, 5.0, 0.001)
 	assert_eq(r.guard_uid, 7)
+	assert_eq(r.cover_uid, 9)
 	assert_eq(r._guard_ticks, 12)
 	assert_true(r.reform)
 	assert_almost_eq(r.pivot_return_angle, 0.4, 0.001)
@@ -52,6 +54,8 @@ func test_round_trip_preserves_a_reform_leaf() -> void:
 	o.reform_timer = 0.35
 	o.reform_until_settled = true
 	o.reform_settle_eps = 4.0
+	o.reform_met_foe = true
+	o.breaking_off = true
 
 	var r := Order.from_dict(o.to_dict())
 
@@ -59,6 +63,8 @@ func test_round_trip_preserves_a_reform_leaf() -> void:
 	assert_almost_eq(r.reform_timer, 0.35, 0.001)
 	assert_true(r.reform_until_settled)
 	assert_almost_eq(r.reform_settle_eps, 4.0, 0.001)
+	assert_true(r.reform_met_foe)
+	assert_true(r.breaking_off)
 
 
 func test_round_trip_preserves_a_composite_orders_children_and_active_child() -> void:

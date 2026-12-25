@@ -1,0 +1,36 @@
+{
+  "_comment": "Units of unlike kinds ordered off together set off together, and one behind another keeps a rank behind it. 100 spearmen (uid 0) at (465, 760), 80 infantry (uid 1) at (600, 760) and 60 archers (uid 2) at (900, 760) stand in line, facing south, and are boxed and sent 260 wu to the east and 40 south. They turn and step off at different times, so the first to look finds the others still standing on the ground it is to cross. It takes them for units about to leave, holds back a rank behind the one ahead, and follows. Before, the infantry took the ground ahead for closed and never stepped off, and the spearmen behind them never got to their mark.",
+  "seed": "71304",
+  "drill": true,
+  "scenario": [
+    {"team": 0, "type": "Spearmen", "x": 465, "y": 760, "count": 100, "facing": [0, 1]},
+    {"team": 0, "type": "Infantry", "x": 600, "y": 760, "count": 80, "facing": [0, 1]},
+    {"team": 0, "type": "Archers", "x": 900, "y": 760, "count": 60, "facing": [0, 1]}
+  ],
+  "camera": [
+    {"tick": 0, "x": 760.0, "y": 780.0, "zoom": 0.8}
+  ],
+  "steps": [
+    {"tick": 14, "box": {"from": [250, 560], "to": [1190, 960]}},
+    {"tick": 50, "rmb_click": [915.0, 800]}
+  ],
+  "expect": [
+    {"tick": 8, "uid": 0, "field": "position", "value": [465, 760], "tol": 0.1},
+    {"tick": 8, "uid": 1, "field": "position", "value": [600, 760], "tol": 0.1},
+    {"tick": 8, "uid": 2, "field": "position", "value": [900, 760], "tol": 0.1},
+    {"tick": 300, "uid": 0, "field": "state", "value": "MOVING"},
+    {"tick": 300, "uid": 1, "field": "state", "value": "MOVING"},
+    {"tick": 300, "uid": 2, "field": "state", "value": "MOVING"},
+    {"tick": 700, "uid": 0, "field": "body_overlap_max", "value": 0, "tol": 0.1},
+    {"tick": 700, "uid": 1, "field": "body_overlap_max", "value": 0, "tol": 0.1},
+    {"tick": 700, "uid": 2, "field": "body_overlap_max", "value": 0, "tol": 0.1},
+    {"tick": 1500, "uid": 0, "field": "position", "value": [725, 800], "tol": 9},
+    {"tick": 1500, "uid": 0, "field": "current_order", "value": null},
+    {"tick": 1500, "uid": 1, "field": "position", "value": [860, 800], "tol": 9},
+    {"tick": 1500, "uid": 1, "field": "current_order", "value": null},
+    {"tick": 1500, "uid": 2, "field": "position", "value": [1160, 800], "tol": 9},
+    {"tick": 1500, "uid": 2, "field": "current_order", "value": null}
+  ],
+  "frames": [8, 300, 700, 1200],
+  "state": [0, 8, 60, 120, 180, 300, 500, 700, 900, 1200, 1500]
+}

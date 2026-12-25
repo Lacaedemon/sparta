@@ -1,10 +1,10 @@
 {
-  "_comment": "Skirmisher-screen subcommander directive (#1467). Team 1 runs the new 'screening' doctrine: three heavy blocks holding their line at x = 340 / 760 / 1180, with one archer unit spawned behind and 60 wu left of the middle one. That offset is deliberate: the line's intervals sit at 260 / 550 / 970 / 1260, so an archer at x = 700 is 150 wu from the left interval and 270 wu from the right one -- the fall-back direction the caption claims is decided by a clear margin rather than by an exact tie the unit could drift out of. On the first AI tick the subcommander pushes the archers out ahead of the line to contest the ground between the armies (SKIRMISH stance); the player line is then walked forward by a scripted box-select and right-click, and once it closes inside the withdraw trigger the same subcommander recalls the archers -- back through the INTERVAL between two blocks, not through a block. Deterministic (scenario + seed + doctrine + scripted input).",
+  "_comment": "Skirmisher-screen subcommander directive. Team 1 runs the 'screening' doctrine: three heavy blocks holding their line at x = 340 / 760 / 1180, and one archer unit on clear ground straight behind the interval between the left and middle ones (x = 550). On the first AI tick the subcommander sends the archers out ahead of the line (SKIRMISH stance). The interval is narrower than their front: their outer files fall back behind the middle ones, they march out through it, and the files come up again as each leaves it. They reach their ground at about tick 1600. The player line, near enough from the start that the archers keep their bodies (FormationTier.DEMOTE_RANGE), is walked forward by a scripted box-select and right-click at tick 1200. The clip ends as the two lines meet. Deterministic (scenario + seed + doctrine + scripted input).",
   "seed": "1467001",
   "doctrine": "screening",
-  "spawn_fingerprint": "cbab1414c6372e667004ffee2fe3cde3",
+  "spawn_fingerprint": "43bdfa23c418b2206d312be471a5d5cc",
   "camera": [
-    {"tick": 0, "x": 760.0, "y": 620.0, "zoom": 0.95}
+    {"tick": 0, "x": 640.0, "y": 700.0, "zoom": 0.75}
   ],
   "scenario": [
     {"team": 0, "type": "Infantry", "x": 340,  "y": 300},
@@ -14,12 +14,12 @@
     {"team": 1, "type": "Infantry", "x": 340,  "y": 800},
     {"team": 1, "type": "Infantry", "x": 760,  "y": 800},
     {"team": 1, "type": "Infantry", "x": 1180, "y": 800},
-    {"team": 1, "type": "Archers",  "x": 700,  "y": 880, "count": 45}
+    {"team": 1, "type": "Archers",  "x": 550,  "y": 980, "count": 45}
   ],
   "steps": [
-    {"tick": 10, "box": {"from": [220, 230], "to": [1320, 370]}},
-    {"tick": 40, "rmb_click": [760, 520]},
-    {"tick": 70, "click": [180, 1120]}
+    {"tick": 1170, "box": {"from": [220, 230], "to": [1320, 370]}},
+    {"tick": 1200, "rmb_click": [760, 520]},
+    {"tick": 1230, "click": [180, 1120]}
   ],
-  "state": [0, 60, 120, 180, 240, 300, 360, 420, 480, 540, 600, 660, 720, 780, 840, 900, 960]
+  "state": [0, 80, 160, 240, 320, 400, 480, 560, 640, 720, 800, 880, 960, 1040, 1120, 1200, 1280, 1360, 1440, 1520, 1600]
 }

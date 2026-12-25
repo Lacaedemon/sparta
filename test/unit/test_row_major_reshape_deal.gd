@@ -468,61 +468,6 @@ func test_a_hold_ground_re_square_over_a_pending_reshape_moves_nobody() -> void:
 		"no man walks the block's depth (farthest %.1f wu)" % float(t["farthest"]))
 
 
-## A reform hold bends the paths of men a depth reflection leaves walking the block's depth (the
-## traverse flank arcs). It reads a man on his own cell index as one of those, which means
-## nothing in a lateral deal, so a dealt pairing takes no arcs: its slots are exactly the cells
-## it names, even with every body midway through the block where the arcs would bow widest.
-func test_a_dealt_pairing_takes_no_flank_arcs_under_a_reform_hold() -> void:
-	var u := _make_foot(8)
-	_stand_on_slots(u)
-	u.set_frontage(7)
-	_stand_on_slots(u)
-	assert_true(u._row_slot_dealt, "precondition: the pairing was dealt")
-	var pairing: PackedInt32Array = u._sim_soldier_row_slot.duplicate()
-	var ranks: int = UnitFormation.ranks_for(COUNT, 7)
-	var would_bow: int = 0
-	for i in range(COUNT):
-		if pairing[i] == i and i / 7 != ranks - 1 - i / 7:
-			would_bow += 1
-	assert_gt(would_bow, 0, "precondition: the deal leaves men the arcs would bow")
-	u.set_current_order(Order.new_move(u.position + u.facing * 200.0))
-	u.active_leaf().reform_timer = 1.0
-	assert_true(u._reform_holding(), "precondition: a reform hold")
-	for i in range(COUNT):
-		u._sim_soldier_pos[i] = u.position
-	var slots: PackedVector2Array = u.formation_slots(COUNT, false)
-	assert_eq(slots, UnitFormation.permute_slots(UnitFormation.slots(u, COUNT), pairing),
-		"every man's slot is the dealt cell, unbowed")
-
-
-## A quarter-fold re-square deals its pairing from where the men stand too, so it is tagged as
-## dealt and its reform hold takes no arcs either (the gate itself is the test above).
-func test_a_quarter_fold_pairing_takes_no_flank_arcs_under_its_reform_hold() -> void:
-	var u := _make_foot(8)
-	_stand_on_slots(u)
-	# A settled quarter-turn drill: the facing turns and the grid folds the turn back.
-	var leaf: Order = Order.new_quarter_turn(1)
-	u.set_current_order(leaf)
-	leaf.turn_start_facing = u.facing
-	u.facing = u.facing.rotated(PI * 0.5)
-	u._settle_order_turn()
-	_stand_on_slots(u)
-	assert_almost_eq(absf(u._formation_angle), PI * 0.5, 0.001, "precondition: a quarter fold")
-	assert_true(u.reform_ranks(true), "precondition: the quarter fold re-squares")
-	assert_true(u._row_slot_dealt, "the quarter-fold pairing is tagged as dealt")
-	var pairing: PackedInt32Array = u._sim_soldier_row_slot.duplicate()
-	assert_eq(pairing.size(), COUNT, "precondition: the fold was re-paired")
-	if u.active_leaf() == null:
-		u.set_current_order(Order.new_move(u.position + u.facing * 200.0))
-	u.active_leaf().reform_timer = 1.0
-	assert_true(u._reform_holding(), "precondition: a reform hold")
-	for i in range(COUNT):
-		u._sim_soldier_pos[i] = u.position
-	assert_eq(u.formation_slots(COUNT, false),
-		UnitFormation.permute_slots(UnitFormation.slots(u, COUNT), pairing),
-		"every man's slot is the dealt cell, unbowed")
-
-
 ## A block that never changes its file count holds no pairing: the identity layout is
 ## untouched by this, cell i for soldier i, through spawn and casualties alike.
 func test_an_unchanged_frontage_holds_no_pairing() -> void:
@@ -544,14 +489,11 @@ func test_row_layout_state_survives_a_snapshot() -> void:
 	var restored := Unit.new()
 	restored.apply_snapshot_dict(d)
 	assert_eq(restored._row_layout_files, 7, "the layout file count round-trips")
-	assert_true(restored._row_slot_dealt, "the dealt flag round-trips")
 	restored.free()
 	d.erase("row_layout_files")
-	d.erase("row_slot_dealt")
 	var old := Unit.new()
 	old.apply_snapshot_dict(d)
 	assert_eq(old._row_layout_files, -1, "an older snapshot falls back to never laid out")
-	assert_false(old._row_slot_dealt, "and to a pairing that was not dealt")
 	old.free()
 
 

@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/riders-fall-in-2076.json",
+  "caption": "Riders of the right-hand troop chase a few broken foot off to the left, then ride home. They fall in as they come, side by side, instead of each crossing the others to reach his old place.",
+  "fixed_fps": 30,
+  "max_frames": 600,
+  "fps": 15,
+  "width": 720
+}

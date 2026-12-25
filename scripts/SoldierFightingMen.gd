@@ -13,7 +13,8 @@ extends RefCounted
 ## (Unit.engaged_soldier_indices): that is what a foe beside him sees (SoldierPress). So the pick
 ## is the front noted at this tick's soldier tick (note_fronts), the one its melee strikes with,
 ## less the men reaped since, as forget_man drops them: a reap before or after this call leaves the
-## same men, and no man left is promoted into a dead man's place. A unit that closed after the
+## same men. No man left steps into a dead man's place, or strikes from it, within the tick he fell
+## in: the man behind him sees the gap on the next one. A unit that closed after the
 ## soldier tick saves the front its melee read this frame (the frame's cached read).
 static func remember(unit: Unit) -> void:
 	_turn_over(unit)
@@ -68,17 +69,19 @@ static func last_tick(unit: Unit) -> PackedInt32Array:
 
 
 ## Drop man `i` of `unit`, reaped out of its arrays, from both saved picks and from the front noted
-## this tick (note_fronts), and shift the men after him down one to their new indices.
+## this tick (note_fronts), and shift the men after him down one to their new indices. The noted
+## front then stands over one man fewer, so the unit's melee still strikes with it.
 static func forget_man(unit: Unit, i: int) -> void:
 	unit._fighting_men = _without(unit._fighting_men, i)
 	unit._fighting_men_prev = _without(unit._fighting_men_prev, i)
 	if unit._front_tick == SoldierFlight.tick:
 		unit._front_at_act = _without(unit._front_at_act, i)
+		unit._front_count -= 1
 
 
 ## Note each engaged unit's front at the start of this battle tick's soldier tick
 ## (Battle._on_soldier_tick, before the bodies step), which its melee strikes with
-## (Unit.engaged_soldier_indices returns it while no man has fallen). Snapshot state, so a seek
+## (Unit.engaged_soldier_indices returns it, less the men reaped since). Snapshot state, so a seek
 ## between the soldier tick and the units' ticks strikes and saves the men its run did.
 static func note_fronts(units: Array) -> void:
 	for node in units:

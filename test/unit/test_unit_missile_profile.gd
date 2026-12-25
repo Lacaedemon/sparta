@@ -303,7 +303,7 @@ func _volley_kills(profile: int, dist: float, column: float,
 	target.state = Unit.State.FIGHTING
 	target.seed_sim_soldiers()
 	var shooter := _unit(10 + int(dist) + uid_offset, 0,
-			Vector2(column, -dist), Vector2.DOWN, 10)
+			Vector2(column, -dist), Vector2.DOWN, Unit.RANGED_VOLLEY_MEN)
 	shooter.is_ranged = true
 	shooter.attack = 40
 	target.defense = 0
@@ -336,14 +336,14 @@ func test_a_profile_without_falloff_lands_the_same_volley_at_any_distance() -> v
 
 
 func test_the_shooters_own_damage_factor_scales_the_volley() -> void:
-	# Bit-for-bit the pre-profile formula for the default factor; a halved instance factor
-	# halves the volley (to within rounding), which the fieldless path exposes as kills.
+	# A halved instance factor halves every archer's chance, which the fieldless path exposes
+	# as kills.
 	var baseline: int = _volley_kills(LoadoutRegistry.MISSILE_BOW, 30.0, 0.0)
 	Replay.rng.seed = SEED
 	var target := _unit(90, 1, Vector2(600.0, 0.0), Vector2.UP, 60)   # its own column, as above
 	target.state = Unit.State.FIGHTING
 	target.seed_sim_soldiers()
-	var shooter := _unit(91, 0, Vector2(600.0, -30.0), Vector2.DOWN, 10)
+	var shooter := _unit(91, 0, Vector2(600.0, -30.0), Vector2.DOWN, Unit.RANGED_VOLLEY_MEN)
 	shooter.is_ranged = true
 	shooter.attack = 40
 	target.defense = 0
@@ -351,8 +351,8 @@ func test_the_shooters_own_damage_factor_scales_the_volley() -> void:
 	UnitCombat.shoot(shooter, target)
 	var halved: int = 60 - target.soldiers
 	assert_lt(halved, baseline, "half the damage factor kills fewer men")
-	assert_true(absi(halved * 2 - baseline) <= 1,
-		"about half of them (%d vs %d), within rounding" % [halved, baseline])
+	assert_between(float(halved) / float(baseline), 0.3, 0.7,
+		"about half of them (%d vs %d)" % [halved, baseline])
 
 
 # --- the constants that stopped following the reach ---------------------------------

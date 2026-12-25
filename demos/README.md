@@ -330,6 +330,14 @@ script under `demos/inputs/`:
     that unanswered incoming missile fire can erode the unit down to.
     See `demos/inputs/suppression-ammo-1567.json`.
 
+  - `rout_follow` (optional) -- how the unit's men take a line from each other once it breaks,
+    as the int value of `SoldierFlight.Follow`
+    (`0` with the crowd, `1` in files, `2` each alone, `3` every man makes up his own mind).
+
+  - `rout_refuge` (optional) -- where they run to, as the int value of `SoldierFlight.Refuge`
+    (`0` their own camp edge, `1` the nearest friends, `2` every man makes up his own mind).
+    See `demos/inputs/each-man-his-own-flight-1997.json`.
+
   - `missile_range` (optional) -- world-unit missile range override for the unit.
     Also updates `detection_range` and `skirmish_kite_distance` proportionally.
     See `demos/inputs/trajectory-lob-1567.json`.
@@ -652,13 +660,12 @@ Sampled the tick after a reshape, they show where the reshape sends the men befo
 - `slots_beyond_flanks` -- how many men have their slot more than half a file pitch
   outside the slot grid's own footprint, `motion_ref.slot_grid`.
   The footprint is the grid's file axis and its extent along it,
-  read off the slots the unit lays out before a traverse arc bends one.
+  read off the slots the unit lays out before a drill moves one.
   It is measured along the grid's own axis,
   so a block whose grid is folded off its facing reads its own width.
-  These are the men a drill sends out round the block's flank rather than through it,
-  such as a hold-ground about-face's walkers once their walk is under way.
+  These are the men a drill sends out beside the block rather than through it.
   It reads slots against the grid, not against the bodies,
-  so the count does not change with how far the walkers have got.
+  so the count does not change with how far the men have got.
   It is an exact count, so pin it without a `tol`.
 
 - `grid_off_heading` -- how far the slot grid's front rank faces off the unit's heading,
@@ -852,6 +859,8 @@ Men on walks of several seconds do not all meet in the same one,
 so over those windows the men who cross are also added up over ten seconds:
 it fails when more than 15% do so beyond the worst single window.
 A man who rides a runner down at any sample of a window is left out of it.
+Two men who go one behind the other in one line do not count, although round a bend the second
+man's route cuts across the first's: neither came to the other's side.
 
 What it cannot do is read intent. A counter-march, an about-face, and a form-up all move
 men across their own block on purpose, and geometry alone does not distinguish a drill

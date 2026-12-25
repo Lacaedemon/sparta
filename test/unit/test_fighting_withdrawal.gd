@@ -84,6 +84,8 @@ func test_peel_backs_straight_out_holding_facing() -> void:
 	var start_y: float = u.position.y
 	for i in range(40):
 		_tick_engaged(u)
+		SoldierBodies.step(u, DT)   # the men step back, and the block stands where they stand
+		SoldierBodies.couple(u, DT)
 		assert_true(u._withdrawal_peeling,
 			"tick %d: the peel phase is active while engaged" % i)
 		assert_true(u.facing.is_equal_approx(start_facing),
@@ -107,6 +109,7 @@ func test_peel_ends_by_arming_the_drilled_about_face_then_marches() -> void:
 	assert_false(u._withdrawal_peeling, "the peel phase ended once the latch expired")
 	assert_true(o.children.size() >= 2,
 		"the handoff armed a drilled composite (turn leaf + march leaf)")
+	assert_true(o.breaking_off, "and the order is known for one that leaves a fight")
 	assert_true(u.is_order_turning(), "the opening turn is turning")
 	assert_false(u.has_move_target, "the march stays parked until the turn completes")
 	for _i in range(240):
@@ -415,6 +418,8 @@ func test_a_block_that_backs_past_a_mark_close_by_steps_up_to_it_as_it_faces() -
 	_engage(u)
 	for i in range(600):
 		_tick_engaged(u)
+		SoldierBodies.step(u, DT)
+		SoldierBodies.couple(u, DT)
 		if u.position.y < dest.y:
 			break
 	u._in_enemy_contact = false

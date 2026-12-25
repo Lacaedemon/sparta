@@ -423,7 +423,9 @@ func test_a_directive_to_a_point_the_field_cuts_short_is_given_once() -> void:
 	_unit(2, Vector2(600, 1900), 0)
 	var point := Vector2(600, 0)
 	var directive := {"type": Subcommander.DIRECTIVE_COVER_FLANK, "x": point.x, "y": point.y}
-	assert_false(UnitLeaderScript.decide(u, _all(), directive).is_empty(), "the order is given")
+	directive["flank_uid"] = 7
+	var given: Dictionary = UnitLeaderScript.decide(u, _all(), directive)
+	assert_eq(int(given["cover"]), 7, "the order is given, and names the end unit it goes to")
 	u.has_move_target = true
 	u.move_target = point
 	assert_gt(u.move_target.distance_to(point), Subcommander.POINT_EPSILON,

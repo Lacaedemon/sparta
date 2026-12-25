@@ -1,5 +1,5 @@
 {
-  "_comment": "A deep cavalry squadron on Hold wheels onto an enemy in contact, instead of turning its whole grid at once under its riders. The squadron (60 Cavalry, 8 files by 8 ranks, at (900, 700)) faces north. A 30-man Infantry block (team 1, the enemy AI) starts at (1190, 410), 45 degrees off the squadron's right front and out of either side's reach, and marches straight at it. They meet at tick 332. The squadron then wheels toward the infantry while it fights: its heading reads 0 degrees at tick 340, 4 at 400, 18 at 500 and 27 at 560, and never turns more than 0.81 degrees in 4 ticks. By tick 900 it has turned 70 to 79 degrees, following the infantry as they work round its front. The clip was first made for a squadron that turned 45 degrees in one tick when it met the infantry, its grid with it: 23 of its 60 riders then had their place across the centreline from them. The checks just after contact (tick 338) and at tick 560 would catch that again. The infantry used to start at (970, 630), inside the squadron's own ground. That passed only while contact was read off the regiments' centres; read off the men, the two fight from tick 2. Measured on seeds 0 to 4 with FULL state dumps every 4 ticks from 300 to 900, on main 820be8b0. Only seed 0 differs before tick 600: it loses contact briefly near tick 590. Static camera. Deterministic (scenario + seed + scripted input).",
+  "_comment": "A deep cavalry squadron on Hold wheels onto an enemy in contact, instead of turning its whole grid at once under its riders. The squadron (60 Cavalry, 8 files by 8 ranks, at (900, 700)) faces north. A 30-man Infantry block (team 1, the enemy AI) starts at (1190, 410), 45 degrees off the squadron's right front and out of either side's reach, and marches straight at it. They meet at tick 220, as the nearest men come into reach. The squadron then wheels toward the infantry while it fights: its heading has turned 6 degrees at tick 300, 20 at 400, 28 at 448 and 45 at 560, and never more than 1.2 degrees in 4 ticks. By tick 900 it has turned 81 to 96 degrees, following the infantry as they work round its front. The clip was first made for a squadron that turned 45 degrees in one tick when it met the infantry, its grid with it: 23 of its 60 riders then had their place across the centreline from them. The checks just after contact (tick 226) and at tick 448 would catch that again. The infantry used to start at (970, 630), inside the squadron's own ground. That passed only while contact was read off the regiments' centres; read off the men, the two fight from tick 2. Measured on seeds 0 to 4 with FULL state dumps every 4 ticks. Static camera. Deterministic (scenario + seed + scripted input).",
   "seed": "18061",
   "map": {"field": [2000, 1400], "terrain": []},
   "scenario": [
@@ -11,18 +11,18 @@
     {"tick": 1, "click": [900, 820]},
     {"tick": 2, "key": "H", "ctrl": true}
   ],
-  "state": [2, 160, 326, 338, 400, 480, 560, 640, 720, 800, 900],
+  "state": [2, 160, 200, 226, 300, 380, 448, 560, 640, 720, 800, 900],
   "expect": [
-    {"tick": 326, "uid": 0, "field": "state", "value": "IDLE"},
-    {"tick": 326, "uid": 0, "field": "facing", "value": [0, -1], "tol": 0.01},
-    {"tick": 326, "uid": 0, "field": "file_offset_max", "value": 0.0, "tol": 0.5},
-    {"tick": 338, "uid": 0, "field": "state", "value": "FIGHTING"},
-    {"tick": 338, "uid": 0, "field": "facing", "value": [0, -1], "tol": 0.05},
-    {"tick": 338, "uid": 0, "field": "slots_across_centreline", "value": 0},
-    {"tick": 338, "uid": 0, "field": "slot_lateral_excess", "value": 0.0, "tol": 12.0},
-    {"tick": 560, "uid": 0, "field": "state", "value": "FIGHTING"},
-    {"tick": 560, "uid": 0, "field": "facing", "value": [0.459, -0.889], "tol": 0.1},
-    {"tick": 560, "uid": 0, "field": "slots_across_centreline", "value": 0, "tol": 5},
+    {"tick": 200, "uid": 0, "field": "state", "value": "IDLE"},
+    {"tick": 200, "uid": 0, "field": "facing", "value": [0, -1], "tol": 0.01},
+    {"tick": 200, "uid": 0, "field": "file_offset_max", "value": 0.0, "tol": 0.5},
+    {"tick": 226, "uid": 0, "field": "state", "value": "FIGHTING"},
+    {"tick": 226, "uid": 0, "field": "facing", "value": [0, -1], "tol": 0.05},
+    {"tick": 226, "uid": 0, "field": "slots_across_centreline", "value": 0},
+    {"tick": 226, "uid": 0, "field": "slot_lateral_excess", "value": 0.0, "tol": 12.0},
+    {"tick": 448, "uid": 0, "field": "state", "value": "FIGHTING"},
+    {"tick": 448, "uid": 0, "field": "facing", "value": [0.459, -0.889], "tol": 0.1},
+    {"tick": 448, "uid": 0, "field": "slots_across_centreline", "value": 0, "tol": 5},
     {"tick": 900, "uid": 0, "field": "state", "value": "FIGHTING"}
   ]
 }

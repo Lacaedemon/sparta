@@ -1,0 +1,4 @@
+{
+  "skip": true,
+  "reason": "Only tests and a developer README change. The game plays exactly as before."
+}

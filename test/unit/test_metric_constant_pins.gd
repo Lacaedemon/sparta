@@ -11,6 +11,7 @@ extends GutTest
 const UnitScript = preload("res://scripts/Unit.gd")
 const SoldierCombatScript = preload("res://scripts/SoldierCombat.gd")
 const WorldScaleRef = preload("res://scripts/WorldScale.gd")
+const UnitReliefScript = preload("res://scripts/UnitRelief.gd")
 
 
 func test_unit_geometry_constants_hold_their_exact_world_unit_values() -> void:
@@ -63,3 +64,7 @@ func test_spatial_hash_cell_covers_the_widest_separation_floor() -> void:
 	# within separation distance ONLY while a cell exceeds two cavalry bodies --
 	# the margin the cell size's comment states, held as an executable invariant.
 	assert_gt(SoldierSpatialHash.CELL_SIZE, 2.0 * UnitScript.CAV_MARK_RADIUS)
+
+
+func test_relief_retreat_distance_holds_its_exact_world_unit_value() -> void:
+	assert_eq(UnitReliefScript.RETREAT_WU, 160.0)

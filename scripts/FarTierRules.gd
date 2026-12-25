@@ -27,9 +27,8 @@ extends RefCounted
 ## formation presents less fighting frontage), which is where the model earns its
 ## Lanchester-style attrition curves: the close tier's live per-soldier melee scales output
 ## with living fighters the same way, so the ratio keeps the aggregate broadly consistent
-## with it. A RANGED attacker is exempt from this thinning term: UnitCombat.shoot draws
-## volley damage from the flat attack stat with no soldier-count scaling, so the far tier's
-## ranged output stays flat too, to keep mirroring it faithfully.
+## with it. A RANGED attacker's output scales with the archers left to loose, since each of
+## them looses his own arrow in the close tier (ArcherShots).
 
 
 ## A routing formation's flee pace, relative to its (stance-capped) effective speed -- mirrors
@@ -188,12 +187,13 @@ static func strike_expectation(attacker: FarTierFormation, defender: FarTierForm
 ## missile_interval), scaled by the defender's flank exposure. A melee attacker's output is
 ## also scaled by its remaining-strength ratio (the Lanchester-style thinning term) — mirroring
 ## the close tier's per-soldier melee, which naturally loses output as fighters fall. A ranged
-## attacker is NOT thinned this way: UnitCombat.shoot draws volley damage from the flat
-## attack stat with no soldier-count scaling, so a 10-man archer regiment volleys exactly as
-## hard as a 140-man one, and the far tier must match that to stay a faithful mirror.
+## attacker's is scaled by its living archers over the men a whole volley takes, as each of
+## them looses his own arrow (ArcherShots).
 static func casualty_rate(attacker: FarTierFormation, defender: FarTierFormation) -> float:
 	var interval: float = attacker.missile_interval if attacker.is_ranged else Unit.ATTACK_INTERVAL
-	var thinning: float = 1.0 if attacker.is_ranged else strength_ratio(attacker)
+	var thinning: float = strength_ratio(attacker)
+	if attacker.is_ranged:
+		thinning = float(maxi(0, attacker.count)) / float(maxi(1, attacker.missile_volley_men))
 	return strike_expectation(attacker, defender) \
 			* flank_multiplier(defender, attacker.position) \
 			* thinning / interval

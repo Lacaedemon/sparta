@@ -1,0 +1,130 @@
+{
+  "_comment": "Riders ride home from a chase at the canter, each facing the way he rides (SoldierRideHome). A 28-man horse troop (uid 0), four files wide, stands at (420, 250) facing east under the Sweep routers stance (Ctrl+Comma at tick 10; the click at tick 16 puts the selection away). Seven archers (uid 1) start broken at (700, 400), run south and off the field's south edge. Twenty of the troop's riders ride after them, lose sight of the last by about tick 400 and turn back; eight keep their places. At tick 1000 the farthest rider is 60 to 219 wu from his place on runs 0 to 4 (SPARTA_DEMO_SEED_RUN; Linux, 2026-12-25), the span the pin takes; trotting home, facing the troop's front all the way, he was 359 to 397 wu off. On run 3 the archers rally beyond the field's edge and the troop rides at them, so the position check at tick 900 does not hold there. Uid 2, an infantry block at (900, 120), keeps the battle from ending and the troop simulated man by man; all_teams_control keeps it where it stands.",
+  "seed": "75316",
+  "all_teams_control": true,
+  "map": {
+    "field": [
+      1100,
+      700
+    ],
+    "terrain": []
+  },
+  "scenario": [
+    {
+      "team": 0,
+      "type": "Cavalry",
+      "x": 420,
+      "y": 250,
+      "count": 28,
+      "facing": [
+        1,
+        0
+      ],
+      "frontage": 4
+    },
+    {
+      "team": 1,
+      "type": "Archers",
+      "x": 700,
+      "y": 400,
+      "count": 7,
+      "morale": 1.0,
+      "starting_state": 3,
+      "facing": [
+        1,
+        0
+      ],
+      "frontage": 7
+    },
+    {
+      "team": 1,
+      "type": "Infantry",
+      "x": 900,
+      "y": 120,
+      "count": 20,
+      "facing": [
+        1,
+        0
+      ]
+    }
+  ],
+  "camera": [
+    {
+      "tick": 0,
+      "x": 560,
+      "y": 440,
+      "zoom": 1.0
+    }
+  ],
+  "steps": [
+    {
+      "tick": 6,
+      "click": [
+        420,
+        250
+      ]
+    },
+    {
+      "tick": 10,
+      "key": "Comma",
+      "ctrl": true
+    },
+    {
+      "tick": 16,
+      "click": [
+        700,
+        600
+      ]
+    }
+  ],
+  "state": [
+    10,
+    100,
+    200,
+    300,
+    400,
+    500,
+    600,
+    700,
+    800,
+    900,
+    1000,
+    1100,
+    1200
+  ],
+  "expect": [
+    {
+      "tick": 10,
+      "uid": 0,
+      "field": "position",
+      "value": [
+        420,
+        250
+      ],
+      "tol": 1.0
+    },
+    {
+      "tick": 100,
+      "uid": 1,
+      "field": "state",
+      "value": "ROUTING"
+    },
+    {
+      "tick": 900,
+      "uid": 0,
+      "field": "position",
+      "value": [
+        420,
+        250
+      ],
+      "tol": 3.0
+    },
+    {
+      "tick": 1000,
+      "uid": 0,
+      "field": "slot_distance_max",
+      "value": 140.0,
+      "tol": 81.0
+    }
+  ]
+}

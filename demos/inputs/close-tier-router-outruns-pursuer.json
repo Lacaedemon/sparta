@@ -27,7 +27,7 @@
     {"tick": 350, "uid": 1, "field": "state", "value": "ROUTING"},
     {"tick": 8, "uid": 0, "field": "position", "value": [860.0, 400.0], "tol": 1.0},
     {"tick": 8, "uid": 1, "field": "position", "value": [860.0, 950.4], "tol": 1.0},
-    {"tick": 350, "uid": 0, "field": "position", "value": [860.0, 923.6], "tol": 5.0},
+    {"tick": 350, "uid": 0, "field": "position", "value": [860.0, 915.1], "tol": 5.0},
     {"tick": 350, "uid": 1, "field": "position", "value": [860.0, 1616.5], "tol": 5.0}
   ]
 }

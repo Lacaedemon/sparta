@@ -34,6 +34,22 @@ static func any_away(unit: Unit) -> bool:
 	return is_pursuing(unit) or unit._sim_riding_back.has(1)
 
 
+## Whether a man of `unit` who is not away on a chase has a man of the routed `other` within his own
+## weapon's reach (Unit.soldier_reach): what the runner could reach, a broken archer's bow above all,
+## does not count. True for a pair with no men to read (Unit._no_men_between).
+static func ranks_reach(unit: Unit, other: Unit) -> bool:
+	if unit._no_men_between(other):
+		return true
+	var reach_sq: float = unit.soldier_reach() * unit.soldier_reach()
+	for i in unit._sim_soldier_pos.size():
+		if chasing(unit, i) or riding_back(unit, i):
+			continue
+		for runner in other._sim_soldier_pos:
+			if unit._sim_soldier_pos[i].distance_squared_to(runner) <= reach_sq:
+				return true
+	return false
+
+
 ## Whether rider `i` of `unit` stands in his place: his place in `slots` lies under his own horse,
 ## within his body's radius (Unit.soldier_body_radius) of him, the contact distance of the body sim.
 static func on_his_place(unit: Unit, i: int, slots: PackedVector2Array) -> bool:
