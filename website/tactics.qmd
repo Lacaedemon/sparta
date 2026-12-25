@@ -3499,6 +3499,35 @@ This models the time for orders to travel down the chain of command. In practice
   disengage *and* takes a moment to start moving --- don't disengage into a second
   threat without enough margin.
 
+### Orders by rider {#how-orders-travel}
+
+By default an order is with the unit the moment you give it, and only the delay above
+follows. Choose **☰ Menu → Orders by rider** to have a mounted man take each of your orders from
+the next battle on. He gallops from your general to the unit, slowed by distance and rough
+ground, and its officers pass the order down to the men. Your general stands behind the middle of
+your line as it deploys. For now this is for your orders only: the enemy's units, and units you
+hand to a subcommander, still take their orders at once.
+
+- **Order the far units first.** The near ones will hear sooner.
+- **Give the order before you need it.** A unit carries on with its old order until the new
+  one arrives.
+- **You cannot call a rider back.** Send a later order instead: the unit keeps to the latest
+  one. An attack on an enemy who is gone when the word arrives lapses.
+
+::: {#fig-rider-carries-the-order .demo}
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/rider_carries_the_order.jpg">
+  <source src="media/rider_carries_the_order.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+One order to march, given to three units at once. A rider goes to each, and the nearest
+sets off first.
+:::
+
 ## Disengaging --- a risky lever
 
 Right-click the ground (a **move** order) to pull a unit *out* of melee. It's how

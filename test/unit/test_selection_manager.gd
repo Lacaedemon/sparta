@@ -48,6 +48,11 @@ func _sm() -> Node2D:
 	return sm
 
 
+## The selection manager asks its parent, the battle, for this; a test that parents it here has no messengers.
+func ordered_frontage(u: Unit) -> int:
+	return UnitFormation.frontage(u)
+
+
 func _unit() -> Unit:
 	var u: Unit = UnitScript.new()
 	add_child_autofree(u)

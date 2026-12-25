@@ -727,6 +727,9 @@ met, `test_ai_decisions_replay_identically_with_fog_active`.
   lag (messenger time) would add historical texture and make deep hierarchies
   meaningfully slower than flat ones -- but also complicates tuning. Defer to
   phase 2, default to no extra latency beyond the existing per-unit delay.
+  *Since built for the player's orders, off by default:* a rider can carry them (`OrderCarriage`).
+  The general's directives to his subcommanders and units still arrive at once.
+
 - **Group assignment dynamics.** Are unit groups fixed at spawn from the
   doctrine profile, or can the general re-group mid-battle (e.g. fold a
   mauled group into a neighbor)? Phase 3 decides; start static.

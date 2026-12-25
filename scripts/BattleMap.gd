@@ -11,7 +11,7 @@ extends RefCounted
 ## engine state -- directly unit-testable, like DemoState/DemoFrames.
 
 ## Parse a `map` block into {field: Rect2, terrain: Array, spawn_lines: Array,
-## sight_scale: float, fog_of_war: bool}.
+## sight_scale: float, fog_of_war: bool, orders: Dictionary (OrderCarriage.parse's shape)}.
 ## Every key is optional; an absent key means "keep the battle's current
 ## default" and comes back absent from the result, so a caller merges only what
 ## the block actually set. Returns {error: String} instead when the block is
@@ -93,6 +93,10 @@ static func parse(block: Dictionary) -> Dictionary:
 		if not (fow is bool):
 			return {"error": "map.fog_of_war must be a boolean"}
 		out["fog_of_war"] = bool(fow)
+	if block.has("orders"):
+		out["orders"] = OrderCarriage.parse(block["orders"])
+		if out["orders"].has("error"):
+			return {"error": out["orders"]["error"]}
 	return out
 
 
