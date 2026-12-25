@@ -16,10 +16,9 @@ static func watches(unit: Unit) -> bool:
 			and not SoldierPursuitStep.is_pursuing(unit)
 
 
-## Each of `unit`'s men with a runner in his reach strikes him, but for those who threw a blow in
-## its melee this tick (Unit._struck_men). It runs on the tick the unit's cooldown
-## (Unit._attack_cd) comes round, as its melee does. Returns whether any man struck, so the caller
-## arms the next cooldown.
+## Each of `unit`'s men with a runner in his reach strikes him once his own arm is free
+## (SoldierBlowReady), but for those who threw a blow in its melee this tick (Unit._struck_men). It
+## runs every tick, as its melee does. Returns whether any man struck.
 static func strike(unit: Unit) -> bool:
 	if not watches(unit) or not unit.is_inside_tree():
 		return false
