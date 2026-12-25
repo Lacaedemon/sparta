@@ -393,6 +393,8 @@ var camera_smoothing: float = CAMERA_SMOOTHING
 
 # Fixed-step clock driving the whole simulation; also the timeline for replays.
 var _tick: int = 0
+## Whether the men have taken their first step (_on_soldier_tick), which comes before the first tick.
+var _men_have_stepped: bool = false
 var _ended: bool = false
 # Battle-event signal tracking state
 var _last_tide_stronger_team: int = -2
@@ -1975,6 +1977,12 @@ func _physics_process(delta: float) -> void:
 	if _ended:
 		return
 
+	# The men step before each tick, as the physics step opens. A battle that joins the tree, or is
+	# unpaused, once a step has opened comes too late for that, so its men take their first step here.
+	# Without it the battle would play out differently from the same one begun between two steps.
+	if UnitRef.INDIVIDUAL_COLLISION and not _men_have_stepped:
+		_on_soldier_tick()
+
 	# Cache a derived snapshot of the state we're about to simulate FROM this tick, on the
 	# configured density -- captured here, before this tick's own order-
 	# application/AI/unit processing runs, so it reproduces exactly what a fresh restore
@@ -2475,6 +2483,7 @@ func _sync_rout_margin() -> void:
 func _on_soldier_tick() -> void:
 	if _ended or get_tree().paused:
 		return
+	_men_have_stepped = true
 	# Both groups: a ROUTING unit leaves "units" for "routers" but its soldier bodies must
 	# keep stepping/coupling while it flees, or they freeze at wherever they were the
 	# instant it broke -- the render then silently diverges further from the regiment's

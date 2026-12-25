@@ -78,12 +78,9 @@ func _run_pass(seed: int) -> Array:
 	]
 	# Add the battle while the tree is PAUSED, then unpause on a frame boundary, so both
 	# _physics_process (which advances _tick) and _on_soldier_tick (which steps the soldier
-	# bodies) begin together on the same frame in BOTH passes. Without this, whether
-	# _on_soldier_tick fires on the same frame as the first _physics_process is a startup
-	# phase race -- it leaves the two passes with a one-step offset between the body-step
-	# count and _tick, so identical seeds produce sub-pixel-divergent settling at the same
-	# tick number. Pausing suppresses both (the soldier tick early-returns while paused,
-	# _physics_process doesn't run at all), so the unpause is the single shared start line.
+	# bodies) begin together on the same frame in BOTH passes. A battle gives its men their
+	# first step itself when it begins too late in a frame for _on_soldier_tick
+	# (test_battle_starts_alike.gd), so this only keeps the two passes' start line the same.
 	get_tree().paused = true
 	add_child(_battle)
 	await get_tree().physics_frame   # spawn the armies; nothing steps while paused
