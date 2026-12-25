@@ -1,5 +1,5 @@
 class_name MissileReach
-extends Object
+extends RefCounted
 ## Whether a block's archers have foes in reach, read off the men: each archer reaches as far as
 ## his own missile carries from where he stands, wherever the two blocks' centres are. A deep block
 ## so opens fire while its front men still have ground before them, and does not walk into the foe
