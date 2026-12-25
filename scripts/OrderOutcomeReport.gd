@@ -50,3 +50,21 @@ func message() -> String:
 			return "%s: halting at the edge of the field" % label
 		_:
 			return "%s: no way through -- holding" % label
+
+
+## `of`'s latest report for a snapshot, while it still answers an order `of` has (or none): it is what
+## keeps the same answer from being sent twice. Empty when a repeat could no longer match it.
+static func saved(of: Unit) -> Dictionary:
+	var last: OrderOutcomeReport = of.last_order_report
+	var at: int = of.orders.find(of._reported_order)
+	if last == null or (at < 0 and of._reported_order != null):
+		return {}
+	return {"order": at, "requested": last.requested, "granted": last.granted, "reason": last.reason}
+
+
+## Give `to` the report `held` (from saved()), once its orders are back.
+static func restore(to: Unit, held: Dictionary) -> void:
+	to.last_order_report = null if held.is_empty() \
+			else create(to, held["requested"], held["granted"], int(held["reason"]))
+	to._reported_order = null if int(held.get("order", -1)) < 0 else to.orders[int(held["order"])]
+	to._reported_request = held.get("requested", Vector2.ZERO)

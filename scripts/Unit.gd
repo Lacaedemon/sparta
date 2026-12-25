@@ -14553,6 +14553,7 @@ func to_snapshot_dict() -> Dictionary:
 		# Orders queue (Order is a plain RefCounted; see Order.to_dict()). current_order is
 		# always orders[0] (or null) -- see set_current_order -- so it isn't captured twice.
 		"orders": orders.map(func(o: Order) -> Dictionary: return o.to_dict()),
+		"last_order_report": OrderOutcomeReport.saved(self),
 
 		# Per-soldier bodies, duplicated so a later live mutation of this unit's own arrays
 		# can never alias (and silently corrupt) a cached snapshot.
@@ -14904,6 +14905,7 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 		restored.append(Order.from_dict(od))
 	orders = restored
 	current_order = orders[0] if not orders.is_empty() else null
+	OrderOutcomeReport.restore(self, d.get("last_order_report", {}))
 
 	_sim_soldier_pos = (d["sim_soldier_pos"] as PackedVector2Array).duplicate()
 	_sim_body_vel = (d["sim_body_vel"] as PackedVector2Array).duplicate()

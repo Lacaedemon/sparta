@@ -193,7 +193,9 @@ every level of one team's chain reads the same set this AI tick,
 matching this document's own "Phase 3 below implements the team-wide view first
 and the commander-scoped narrowing second" sequencing
 (see "Friendly visibility" above).
-Commander-scoped narrowing and up-the-chain report propagation are tracked
+Where orders travel by messenger, the enemy's general is narrowed further,
+to the foes riders have told him of (`WordToGeneral`).
+The rest of commander-scoped narrowing and report propagation is tracked
 as [#1625](https://github.com/Lacaedemon/sparta/issues/1625);
 AI reasoning over a stale `last_known` contact
 (this document's own "Last-known contact" section above)
@@ -782,6 +784,7 @@ access is a cheap regression test, and one belongs in the suite.
 - **Reports.**
   A subordinate's sighting reaches its superior through `reports()`, which is how a general learns of a flanking force it cannot itself see.
   Report latency is a natural knob and is deliberately left at zero in the first pass, matching `docs/battle-ai-design.md`'s own "chain latency" open question, which defaults to no extra latency beyond the existing per-unit `order_response_delay`.
+  Since then, where orders travel by messenger, the enemy general's reports take as long as the ride (`WordToGeneral`).
 
 ### Difficulty never comes from perception
 
@@ -990,7 +993,8 @@ second.
 **As shipped:** the team-wide view (`Battle._ai_perceptible_units`), with no
 formal `CommanderView` type -- the caller's own array remains the interface,
 same as the omniscient implementation it replaced.
-Commander-scoped narrowing and report propagation are
+Where orders travel by messenger, riders bring the enemy's general his sightings;
+the rest of commander-scoped narrowing and report propagation is
 [#1625](https://github.com/Lacaedemon/sparta/issues/1625).
 
 **Dependencies.**

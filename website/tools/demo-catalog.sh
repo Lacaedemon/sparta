@@ -169,6 +169,7 @@ DEMOS=(
   "each_his_own_blow|demos/inputs/each-his-own-blow-2008.json|30|280|720|input"
   "rider_carries_the_order|demos/inputs/rider-carries-the-order.json|30|300|720|input"
   "word_along_the_line|demos/inputs/word-along-the-line.json|30|270|720|input"
+  "word_comes_back|demos/inputs/word-comes-back.json|30|330|720|input"
 )
 
 # The SPARTA_DUMP_CLIPS narrowing helpers (demo_catalog_selected,

@@ -455,6 +455,7 @@ var order_carriage: Dictionary = {}
 # orders arrive at once.
 var _dispatch: OrderDispatch = null
 var _held_directives := HeldDirectives.new()
+var _word := WordToGeneral.new()
 var _messengers: Node2D = null
 # Whose view the screen shows under fog: the player's team.
 var fog_team: int = 0
@@ -1296,7 +1297,21 @@ func is_player_commanded(u: Unit) -> bool:
 ## A unit amended or refused a move order. Deterministic routing, a pure function of the
 ## unit's team, delegation and all_teams_control: the player hears it as a HUD toast, an AI
 ## commander in its inbox. Never recorded -- a replay re-derives it from the same sim state.
+## Where orders travel, so does this: the unit sends a rider with it (WordToGeneral), who carries the
+## words themselves to the player, whatever becomes of the unit meanwhile. A delegated unit answers to a
+## subcommander, who is with it.
 func _on_unit_order_outcome(report: OrderOutcomeReport) -> void:
+	if _dispatch == null or report.unit.is_delegated():
+		_tell_order_outcome(report)
+	elif is_player_commanded(report.unit):
+		_word.send(report.unit.team, report.unit, {"say": report.message()})
+	else:
+		_word.send(report.unit.team, report.unit,
+				{"report": [report.requested, report.granted, report.reason]})
+
+
+## Give `report` to whoever commands the unit, as he hears it.
+func _tell_order_outcome(report: OrderOutcomeReport) -> void:
 	if is_player_commanded(report.unit):
 		if _hud != null:
 			_hud.flash_message(report.message())
@@ -1305,14 +1320,22 @@ func _on_unit_order_outcome(report: OrderOutcomeReport) -> void:
 
 
 ## Say on the HUD why `unit`'s drill was refused in close order (`text`, CloseOrderDrill.refusal),
-## when the player commands it. Called where the refusal is decided: Unit.close_order_refused,
-## and enqueue_file_double's own refusal. A B order refused there is never queued, so it is not
+## when the player commands it. Called where the refusal is decided: Unit.close_order_refused
+## (through _on_close_order_refused), and enqueue_file_double's own refusal. A B order refused there is never queued, so it is not
 ## recorded and replay playback does not say it. A countermarch or a combo step is recorded and
 ## refused by the unit as playback applies it (_apply_order_cmd), so playback says that refusal
 ## again. This is meant: playback says what the units did, and a refused B never reached one.
 func _say_close_order_refusal(text: String, unit: Unit) -> void:
 	if _hud != null and is_player_commanded(unit):
 		_hud.flash_message(text)
+
+
+## `unit` itself refused a drill as the order reached it: where orders travel, its rider says so.
+func _on_close_order_refused(text: String, unit: Unit) -> void:
+	if _dispatch != null and is_player_commanded(unit):
+		_word.send(unit.team, unit, {"say": text})
+	else:
+		_say_close_order_refusal(text, unit)
 
 
 func _spawn_unit(d: Dictionary, team: int, facing: Vector2, pos: Vector2, unit_label: String) -> Unit:
@@ -1443,7 +1466,7 @@ func _spawn_unit(d: Dictionary, team: int, facing: Vector2, pos: Vector2, unit_l
 	u.field_bounds = field   # so a skirmisher kites without backing off the map
 	u.retreat_bounds = field_with_margin   # a router may flee this far before it escapes
 	u.order_outcome_reported.connect(_on_unit_order_outcome)
-	u.close_order_refused.connect(_say_close_order_refusal.bind(u))
+	u.close_order_refused.connect(_on_close_order_refused.bind(u))
 	_units.add_child(u)
 	# Set after add_child() so _ready() has already established the type's base
 	# separation_radius for set_formation() to scale from, and set soldiers from
@@ -1718,6 +1741,7 @@ func capture_snapshot() -> Dictionary:
 	if _dispatch != null:
 		snap["orders_on_the_way"] = _dispatch.to_snapshot_dict()
 		snap["held_directives"] = _held_directives.to_snapshot_dict()
+		snap["word_to_general"] = _word.to_snapshot_dict()
 	return snap
 
 
@@ -1817,6 +1841,7 @@ func restore_snapshot(snap: Dictionary) -> void:
 	if _dispatch != null and snap.has("orders_on_the_way"):
 		_dispatch.apply_snapshot_dict(snap["orders_on_the_way"])
 		_held_directives.apply_snapshot_dict(snap["held_directives"])
+		_word.apply_snapshot_dict(snap["word_to_general"])
 	if _hud != null and _hud.has_method("_sync_fog_label"):
 		_hud._sync_fog_label()
 		_hud._sync_setting_toggles()
@@ -1901,7 +1926,7 @@ func _spawn_from_snapshot(ud: Dictionary) -> Unit:
 	u.facing = ud["facing"]
 	u.position = ud["position"]
 	u.order_outcome_reported.connect(_on_unit_order_outcome)
-	u.close_order_refused.connect(_say_close_order_refusal.bind(u))
+	u.close_order_refused.connect(_on_close_order_refused.bind(u))
 	_units.add_child(u)
 	u.apply_snapshot_dict(ud)
 	if int(ud["state"]) == UnitRef.State.ROUTING:
@@ -2273,13 +2298,13 @@ func _fog_observers() -> Array:
 ## the same tick.
 ##
 ## Team-wide, not commander-scoped: every level of team `team`'s chain reads this same set
-## this tick (no narrower subcommander-scoped view, no report-latency model). That is the
+## this tick, unless orders travel (see the end of this paragraph). That is the
 ## design doc's own phase-3 sequencing ("team-wide fogged view first; commander-scoped
 ## narrowing plus report propagation second") stopping at its first half -- this phase's own
 ## acceptance test (an AI general reacts on the first decision tick after a unit CAN see a
 ## flanking force) only needs a team ever perceiving the enemy, not which of its own units
-## did. Commander-scoped narrowing and up-the-chain report propagation are deferred as
-## follow-ups.
+## did. Where orders travel, the enemy's general is narrowed further, to the foes he has had word
+## of (_known_to_enemy_general); narrowing a subcommander to his own units' view is a follow-up.
 ##
 ## Does not surface last-known/stale contacts (Perception.record_contacts' table): the AI
 ## reasons only about what `team` currently perceives, matching the acceptance test's own
@@ -2687,8 +2712,9 @@ func _marks_as_given(cmd: Dictionary) -> Dictionary:
 	for u in marching:
 		u.forget_ordered_front()   # the marks are read off how each will stand on this order
 	var centre: Vector2 = _centroid_of_uids(cmd["units"])
+	# A mark cut short here is cut by whoever gives the order, as he gives it, so no rider brings it back.
 	var marks: Dictionary = GroupMarksApart.marks(marching, centre, GroupMark.given(
-			marching, centre, Vector2(cmd["x"], cmd["y"]), _on_unit_order_outcome))
+			marching, centre, Vector2(cmd["x"], cmd["y"]), _tell_order_outcome))
 	for i in marching.size():
 		marching[i].deploy_facing = fronts[i][0]
 		marching[i].ordered_facing = fronts[i][1]
@@ -2720,7 +2746,31 @@ func _carry_orders(delta: float) -> void:
 			cmd["frontage"] = OrderParcel.find_order(_unit_by_uid(int(cmd["units"][0])), cmd["cancels"],
 					int(cmd.get("frontage", 0)))
 			_apply_order_cmd(cmd, false)
-	_messengers.show_orders(_dispatch.carried, _unit_by_uid, fog_team if is_fog_active() else -1)
+	for news in _word.step(delta, _dispatch.posts, order_carriage):
+		var from: Unit = _unit_by_uid(int(news["from"]))
+		if news.has("say"):
+			if _hud != null:
+				_hud.flash_message(news["say"])
+		elif from != null:   # the inbox holds each unit's latest answer, and a unit that is gone has none
+			ai_report_inbox.receive(OrderOutcomeReport.create(
+					from, news["report"][0], news["report"][1], news["report"][2]))
+	_messengers.show_orders(_dispatch.carried, _unit_by_uid, fog_team if is_fog_active() else -1,
+			_word.riders, _dispatch.posts)
+
+
+## Of `all_units` (what the enemy's units see), those his general knows of: his own, and the foes he has
+## had word of. With no fog, or where orders arrive at once, he knows of them all.
+func _known_to_enemy_general(all_units: Array) -> Array:
+	if _dispatch == null:
+		return all_units
+	if not is_fog_active():
+		_word.opened = false   # should the fog come on, he starts from what is then in view
+		return all_units
+	var own: Array = all_units.filter(func(u: Unit) -> bool: return u.team == 1)
+	var foes: Array = all_units.filter(func(u: Unit) -> bool: return u.team != 1)
+	return own + _word.sight(1, own, foes, _dispatch.posts[1],
+			func(from: Vector2, reach: float, at: Vector2) -> bool:
+				return PerceptionRef.perceives(from, reach, at, terrain, _sight_path_field))
 
 
 ## What the enemy's unit leaders act on: their general's `directives` themselves where orders arrive
@@ -4256,8 +4306,8 @@ func _tick_far_tier_combat(units: Array, delta: float) -> void:
 ## nearest` write left open (see the design doc's "Today's AI is a backdoor" section).
 ##
 ## Phase 3 adds the general: General.decide_army reads team 1's doctrine profile
-## (ai_doctrine, via DoctrineRegistry) and the same perception every other level reads, and
-## returns a plan, a split into one or more Subcommander groups, a reserve pool, and the
+## (ai_doctrine, via DoctrineRegistry) and the foes he knows of (_known_to_enemy_general: all that
+## team 1 perceives, or, where orders travel, those he has had word of), and returns a plan, a split into one or more Subcommander groups, a reserve pool, and the
 ## doctrine's rout-exploitation flag. Subcommander.decide_group runs once PER GROUP (phase 2
 ## ran it once for the whole team); the general's own reserve-hold directives (General.
 ## reserve_directives) are folded in alongside them, so a held-back reserve unit gets a
@@ -4275,6 +4325,7 @@ func _tick_far_tier_combat(units: Array, delta: float) -> void:
 ## fog of war"): `all_units` comes from _ai_perceptible_units(1) instead of an unfiltered
 ## group query, so every level of the chain -- General, Subcommander, and (through it)
 ## UnitLeader's own advance/attack fallback -- sees only what team 1 currently perceives.
+## Where orders travel, General and Subcommander see only the part of it he has had word of.
 ## Deterministic: a pure function of already-serialized unit state (including the fogged
 ## view itself), decided in uid order, so live play and replay reach identical decisions.
 func _run_enemy_ai() -> void:
@@ -4282,13 +4333,14 @@ func _run_enemy_ai() -> void:
 	var team1: Array = _team_units(1)
 	var team1_roster: Array = _team_roster(1)
 	var doctrine: Dictionary = DoctrineRegistry.doctrine(ai_doctrine)
-	var decision: Dictionary = General.decide_army(team1_roster, all_units, doctrine)
+	var known: Array = _known_to_enemy_general(all_units)
+	var decision: Dictionary = General.decide_army(team1_roster, known, doctrine)
 	var plan: String = String(decision.get("plan", General.PLAN_ADVANCE_LINE))
 	var directives: Dictionary = General.reserve_directives(
-		decision["reserve_units"], decision.get("active_units", []), all_units)
+		decision["reserve_units"], decision.get("active_units", []), known)
 	var screen: bool = bool(decision.get("skirmisher_screen", false))
 	for group in decision["groups"]:
-		var group_directives: Dictionary = Subcommander.decide_group(group, all_units, plan, screen)
+		var group_directives: Dictionary = Subcommander.decide_group(group, known, plan, screen)
 		for uid in group_directives:
 			directives[uid] = group_directives[uid]
 	var pursue_routers: bool = bool(decision.get("pursue_routers", true))

@@ -3179,6 +3179,7 @@ Fast cavalry must stay in contact, shadowing routers until they shatter or break
 
 The fog reaches beyond the enemy general's own plans, down to every unit that decides anything.
 Every AI side --- the enemy general down through its unit leaders, and a delegated group under your own command --- reads exactly the same fogged view fog gives you: a unit it can't currently perceive is a unit it can't newly engage or newly react to.
+Where [orders travel](#how-orders-travel), the enemy general knows less than his units do: he plans on a unit only once word of it has reached him.
 There is no separate, easier ruleset behind the enemy's decisions;
 the same sight discs, the same terrain occlusion and screening, the same "own units always known" rule apply on both sides.
 This cuts both ways tactically.
@@ -3561,6 +3562,12 @@ they go by rider, or by word along the line where you chose that. His units act 
 they had from him, though each still answers a threat it sees for itself. Units you hand to a
 subcommander take his orders at once.
 
+News travels as well. When a unit cannot do what you ordered, it sends a man back, and you read
+its message once he has reached your general. A place off the field is cut short as you give the
+order to several units, so you are told of that at once. With fog of war on, the enemy's general makes his
+plans only on the units he has been told of, sees for himself, or had in view as the battle
+opened. His men near you still act at once on what they see.
+
 - **Order the far units first.** The near ones will hear sooner.
 - **Give the order before you need it.** A unit carries on with its old order until the new
   one arrives.
@@ -3593,6 +3600,20 @@ sets off first.
 
 One order to march, passed by word along the line. It starts with the unit in the middle and is
 shouted out to each side, so the wings step off last.
+:::
+
+::: {#fig-word-comes-back .demo}
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/word_comes_back.jpg">
+  <source src="media/word_comes_back.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Archers ordered onto a hill they cannot stand on. A rider takes the order out, and their own man
+brings word back that they will halt short.
 :::
 
 ## Disengaging --- a risky lever
