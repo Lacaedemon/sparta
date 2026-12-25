@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/rally-on-the-leader-2120.json",
+  "caption": "Two broken units scatter, some men for the camp and some for the friends to the north-east. On the left they re-form at the middle of their scattered men, as before, and the unit drifts as they walk in. On the right they rally on a leader of their own: he stops, the unit stands where he is, and his men come to him.",
+  "fixed_fps": 30,
+  "max_frames": 550,
+  "fps": 15,
+  "width": 720
+}

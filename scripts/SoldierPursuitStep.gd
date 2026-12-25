@@ -9,6 +9,12 @@ extends RefCounted
 ## nearest is the sim's choice. Foot follow a rout in their ranks (SoldierFootPursuit).
 
 
+## What Unit._sim_riding_back holds for a man on his way back to his place, and for the man a rallied
+## unit re-forms on (Unit._reform_on), whom the others come back to.
+const BACK: int = 1
+const LEADS: int = 2
+
+
 ## Whether any rider of `unit` is riding at a routed man he sees. Read off the men.
 static func is_pursuing(unit: Unit) -> bool:
 	if not unit.is_cavalry:
@@ -26,12 +32,17 @@ static func chasing(unit: Unit, i: int) -> bool:
 
 ## Whether rider `i` of `unit` rides back to his place from a chase (Unit._sim_riding_back).
 static func riding_back(unit: Unit, i: int) -> bool:
-	return i < unit._sim_riding_back.size() and unit._sim_riding_back[i] != 0
+	return i < unit._sim_riding_back.size() and unit._sim_riding_back[i] == BACK
+
+
+## Whether man `i` of `unit` is the one the others are on their way back to (LEADS).
+static func leads(unit: Unit, i: int) -> bool:
+	return i < unit._sim_riding_back.size() and unit._sim_riding_back[i] == LEADS
 
 
 ## Whether any rider of `unit` is away on a chase: riding a runner down, or riding back from one.
 static func any_away(unit: Unit) -> bool:
-	return is_pursuing(unit) or unit._sim_riding_back.has(1)
+	return is_pursuing(unit) or unit._sim_riding_back.has(BACK)
 
 
 ## Whether a man of `unit` who is not away on a chase has a man of the routed `other` within his own
@@ -58,20 +69,28 @@ static func on_his_place(unit: Unit, i: int, slots: PackedVector2Array) -> bool:
 
 
 ## Each of `unit`'s first `n` riders riding back from a chase who now stands in his place (on
-## `slots`) is back: he no longer rides back. Returns whether any rider is still away (any_away).
+## `slots`) is back: he no longer rides back. A rallied unit's man who runs across his place as he pulls
+## up from his flight is not back yet. Returns whether any rider is still away (any_away).
 static func come_back(unit: Unit, n: int, slots: PackedVector2Array) -> bool:
 	if unit._sim_riding_back.is_empty():
 		return is_pursuing(unit)
 	if unit._sim_riding_back.size() != n:
 		unit._sim_riding_back.resize(n)   # a rider added since the chase began rode in no chase
 	var back: int = 0
+	var rallying: bool = unit._sim_riding_back.has(LEADS)
 	for i in range(n):
-		if unit._sim_riding_back[i] != 0 and not chasing(unit, i) and on_his_place(unit, i, slots):
+		if riding_back(unit, i) and not chasing(unit, i) and on_his_place(unit, i, slots) \
+				and not (rallying and _runs_across(unit, i)):
 			unit._sim_riding_back[i] = 0
-		back += unit._sim_riding_back[i]
+		back += int(riding_back(unit, i))
 	if back == 0:
 		unit._sim_riding_back = PackedByteArray()
 	return any_away(unit)
+
+
+## Whether man `i` of `unit` still moves faster than a walk over the unit's own march.
+static func _runs_across(unit: Unit, i: int) -> bool:
+	return (unit._sim_body_vel[i] - unit._approach_velocity).length() > unit.walk_speed
 
 
 ## Step those of `unit`'s first `n` riders who are riding a routed man down by `delta`; `guard`
