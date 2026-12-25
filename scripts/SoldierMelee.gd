@@ -290,10 +290,11 @@ static func _strike(attacker: Unit, ai: int, my_prof: Dictionary, defender: Unit
 	var dpos: Vector2 = defender._sim_soldier_pos[target]
 	var axis: Vector2 = dpos - apos
 	var push_dir: Vector2 = axis.normalized() if axis.length_squared() > 0.000001 else Vector2.ZERO
-	# Closing speed along the strike axis -> the charge term c (bind on its own
-	# line; an inline ternary as a call arg can mis-evaluate in GDScript).
-	var closing: float = attacker._approach_velocity.dot(push_dir)
-	var c: float = SoldierCombat.charge_factor(closing)
+	# The two men's own closing speed along the strike axis -> the charge term c. A rider still
+	# coming on strikes with his weight, one who has been stopped strikes a standing blow,
+	# whatever the rest of his regiment is doing.
+	var c: float = SoldierCombat.charge_factor(SoldierCombat.closing_speed(
+			attacker._sim_body_vel[ai], defender._sim_body_vel[target], push_dir))
 	# A prone defender has no active defence (phi -> 0): only its armour saves it.
 	var prone_d: bool = target < defender._sim_prone.size() and defender._sim_prone[target] > 0.0
 	var phi: float = 0.0 if prone_d else SoldierCombat.facing_gate(defender.facing, apos - dpos)

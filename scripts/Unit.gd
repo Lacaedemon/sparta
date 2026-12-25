@@ -1901,9 +1901,10 @@ var _is_facing_turning: bool = false
 var _facing_turn_step: float = 0.0
 # This unit's actual travel velocity (direction + magnitude, world units/s) — not a
 # combat-only quantity, just historically under-documented as one: the cavalry charge
-# bonus (UnitCombat.charge_multiplier) reads it at contact, but so does the soldier-body
-# march feed-forward (SoldierBodies.step) and the closing-speed term in SoldierMelee.
-# _strike spends it on the contact-making strike (so only that first strike charges, not
+# bonus of the regiment formula (UnitCombat.charge_multiplier) reads it at contact, but so does
+# the soldier-body march feed-forward (SoldierBodies.step). A man's own blow reads his own
+# velocity instead (SoldierMelee._strike).
+# UnitCombat.strike spends it on the contact-making strike (so only that first strike charges, not
 # the grinding strikes after); otherwise, while idle, it decays in lockstep with
 # _current_speed below rather than snapping to zero — one friction rule, not a separate
 # instant "combat balance" reset (see the decay guard in _physics_process). Kept

@@ -75,7 +75,7 @@ func test_lance_strikes_at_reach_before_body_collision_distance() -> void:
 	var inf := _make_infantry_unit(2, 1, Vector2.ZERO, 1)
 	cav._sim_soldier_pos[0] = Vector2(0, -50)
 	inf._sim_soldier_pos[0] = Vector2.ZERO
-	cav._approach_velocity = Vector2(0, 100)
+	cav._sim_body_vel.fill(Vector2(0, 100))
 
 	var inf_hp_before: float = inf._sim_soldier_hp[0]
 	cav.resolve_soldier_melee(inf)

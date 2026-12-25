@@ -987,6 +987,9 @@ something else does the killing.
 ### 🐎 Cavalry
 **Fast** --- they charge at ~8.5 m/s, far quicker than any foot
 unit's advance, with a **charge bonus** that grows with closing speed.
+Each rider strikes with the speed he has at that moment,
+so one still coming on hits hard and one who has been stopped does not.
+A man who strikes at a rider coming onto him gains by the same speed.
 Devastating into a flank or rear, but blunted when it charges into braced spears.
 :::
 

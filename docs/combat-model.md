@@ -195,6 +195,11 @@ And two bodies closing head-on sum their speeds into one large shared $c$, so a
 **mutual charge -- cavalry into cavalry -- is the deadliest exchange in the game**:
 both sides strike, wound, and knock back at maximal force on the same tick.
 
+> **Implemented:** `SoldierMelee._strike` reads $\vec{v}_A$ and $\vec{v}_D$ off the two men
+> (`Unit._sim_body_vel`), so each blow carries the speed those two close at when it is struck.
+> Only the regiment formula (`UnitCombat.charge_multiplier`, for units with no soldier layer)
+> still reads the regiment's own velocity.
+
 ### 1. The land contest (opposed roll, facing-gated)
 
 The blow does not roll against a fixed number -- it is an **opposed roll** of the
