@@ -246,10 +246,16 @@ verified before the next phase builds on it.
      The middle files keep their ground: `position` is shifted once, as the files are dealt, by the way the grid's centre moves,
      so no man who stays is given a new place.
      Each man who falls back stays in his lane till the last man of the file he goes behind has passed him,
-     and each who comes up steps out behind the standing men and then goes up beside them (`FallBackLanes`).
-     The block waits short of the gap until they are in their places (`GapPassage.pace`).
-     The files come up once no friend or rock lies on the ground beside the block from its front rank to its last.
-     It drops to a walk for that, so that they close up on men who walk.
+     and each who comes up steps out behind the men who stayed and then goes up beside them (`FallBackLanes`).
+     The block waits short of the gap until they are in their places, and past friends until every man is within a file's width of his (`GapPassage.pace`).
+     Its guide keeps to the line of each leg on the way through (`KeptWay`),
+     and it turns only at the end of a leg and halts to do it, going on once it faces within `Unit.gap_turn_within` (30 degrees) of the next.
+     That figure is the sim's own.
+     The files come up as they leave the gap (`ComingOut`):
+     once no friend or rock lies on the ground their wider front will take, or on the rank behind it,
+     each man walks up his lane till he is past whatever stands beside him, steps out and goes up on the flank.
+     The block walks for that, so that they close up on men who walk, and only straight ahead:
+     it neither turns nor steps aside while its files change places, since its last men are still in the gap.
      One that turns about while it is narrowed stays so till then, and forms afresh, as its men are dealt new places (`FilesLostPlaces`).
      An order to widen or narrow it is read against the front it stands on, and ends the drill.
      A block whose mark lies on friends' ground does not do the drill, since it halts by them with no room to come up.

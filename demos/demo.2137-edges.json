@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/through-a-narrow-interval-2137.json",
+  "caption": "Infantry stand close behind a friendly unit, beside an interval narrower than their own front, and are ordered to a mark beyond it. With no room to turn there, they back away with their front held, and the outer files fall back behind the middle ones. The block goes through the interval, and beyond it the outer files come up into line again.",
+  "fixed_fps": 30,
+  "max_frames": 960,
+  "fps": 12,
+  "width": 640
+}

@@ -52,6 +52,7 @@ static func way(unit: Unit, to: Vector2, keeps: bool = false) -> PackedVector2Ar
 	for i in range(friends.size()):
 		if theirs[i].holds(to):
 			points[-1] = HaltShort.nearer(turn, points[-1], HaltShort.up_to(unit, friends[i], turn, to, extents))
-	points[-1] += FallBackLanes.off_centre(unit) if points[-1] == to else Vector2.ZERO
+	points[-1] += ComingOut.off_centre(unit) if points[-1] == to else Vector2.ZERO
 	var led: bool = files > 0 or (found["round"] and points.size() > 1)
-	return PackedVector2Array([points[-1], points[0] if led else Vector2.INF])
+	var aim: Vector2 = found.get("aim", points[0]) if points.size() > 1 else points[0]
+	return PackedVector2Array([points[-1], aim if led else Vector2.INF])

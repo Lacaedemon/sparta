@@ -24,3 +24,11 @@ static func form_afresh(unit: Unit) -> void:
 	var ordered: int = unit._override_before
 	unit.set_frontage(unit._fronts_before[-1])
 	unit.frontage_override = ordered
+
+
+## Whether no man of `unit` stands out to the side of its front by more than a file's width. One behind it,
+## whose way to his place his comrades bar, follows it and is in nobody's way.
+static func in_column(unit: Unit) -> bool:
+	var to_block := Transform2D(unit.soldier_block_world_angle(), unit.position).affine_inverse()
+	var wide: float = NarrowWay.extents(unit, 0).x + unit.file_pitch_wu()
+	return Array(unit._sim_soldier_pos).all(func(at: Vector2) -> bool: return absf((to_block * at).x) <= wide)

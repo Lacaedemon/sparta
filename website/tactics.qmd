@@ -3195,12 +3195,13 @@ ground whenever possible.
 Soldiers cannot walk through each other, so a unit ordered past a friendly unit that stands across its way marches round it.
 It takes the shortest way past all the friendly units and hills that lie across its way, and then goes on to where it was sent.
 It keeps room on either side for its own width, and more where it turns.
+A unit that starts too close behind friends to turn there first backs away from them at a walk, still facing them, until it has room.
 The shortest way can still be a long march, as round a whole line of battle.
 
 Where friends, or friends and a hill, leave a gap narrower than the unit's front, its outer files fall back behind the middle ones.
 It waits short of the gap until they are in their places.
 The unit marches through the gap on half its front, or on a quarter of it where the gap is narrower still, and never on fewer than two files.
-Once it is through and there is room beside it, the outer files step out and come up into line again.
+As they come out of the gap, the men of the outer files step out one after the other and come up into line again.
 It marches at a walk while its files change places, whatever pace you ordered.
 It does this only where the way through is shorter than the way round by more ground than the drill costs it.
 Only drilled foot soldiers in ordinary lines do it: not horsemen, a square, or a unit told to hold its front as it marches.
@@ -3210,6 +3211,7 @@ This follows what Xenophon tells of the Greeks' retreat in his *Anabasis* (3.4.1
 When their wings had to close in, as at a bridge or a narrow road, the men were squeezed out of their ranks.
 So they told off six companies that fell back behind the wings as these closed in, and filled the space again when they drew apart.
 Xenophon tells of whole companies, not of the files of one unit, so the drill inside a unit is the game's own reading.
+Backing away with the front held is in Xenophon's *Cyropaedia* (7.5.6), where Cyrus's men draw off from the wall of Babylon that way, but he does not tell of it among friends.
 
 A unit marching up behind a friendly unit that is itself on the march slows down, and keeps a rank's distance behind its rear.
 
@@ -3424,9 +3426,10 @@ open before it reaches the interval, because its own line will not come out to s
 </video>
 ```
 
-An enemy archer unit walks out ahead of its own heavy line, holds the ground between the
-armies as the player line advances, then breaks off and falls back toward the interval
-between two blocks while the line behind it holds its ground.
+An enemy archer unit marches out through the interval between two blocks of its own heavy
+line, its outer files falling back behind the middle ones to pass and coming up again as they
+leave the gap. It stands ahead of the line while the player line advances. The clip ends as
+the two meet.
 :::
 
 ---

@@ -4,8 +4,8 @@ extends RefCounted
 ## of the men who go on, since bodies are solid. One falling back stays in the lane his file marched in
 ## until he sees the last man of the file he goes behind past him, and only then steps in behind. One
 ## coming up steps out from behind that file at his own depth, till he can pass the men he goes up beside
-## without shouldering them, and only then goes up. No source tells how the men went: it is the sim's own
-## reading.
+## without shouldering them, and only then goes up; in a gap he first walks up behind that file till he is
+## out of it (ComingOut). No source tells how the men went: it is the sim's own reading.
 
 
 ## How many men of each file of `unit` have none of `marks` (Unit._sim_soldier_fell_back): the men ahead of those who
@@ -45,7 +45,10 @@ static func places(unit: Unit, slots: PackedVector2Array) -> PackedVector2Array:
 	# He may go up nearer than a file's space to the men he passes, by half of what is not their bodies.
 	var clear: float = 0.5 * maxf(0.0, unit.file_pitch_wu() - body)
 	var out := slots.duplicate()
-	for i in range(n):
+	var boxes: Array[KeepOffBox] = ComingOut.beside(unit)
+	var waiting := PackedInt32Array()   # men still in each lane, from its head
+	waiting.resize(files)
+	for i in ComingOut.by_rank(ranks) if up else range(n):
 		if not unit._sim_soldier_fell_back[i] & mark:
 			continue
 		var f: int = unit._sim_soldier_file[i]
@@ -55,6 +58,12 @@ static func places(unit: Unit, slots: PackedVector2Array) -> PackedVector2Array:
 				var behind: int = f + left if f < left else f - (files - on) + left
 				# half a rank more, so that he does not run onto the last man as the block halts
 				out[i].y += (front[behind] + 0.5) * unit.rank_pitch_wu()
+				if ComingOut.shut_in(unit, boxes, men[i], slots[i]):
+					out[i] = Vector2(slots[i].x + (behind - f) * unit.file_pitch_wu(), slots[i].y
+							+ (front[behind] + waiting[f] - ranks[i]) * unit.rank_pitch_wu())
+				elif not boxes.is_empty():
+					out[i].y = minf(out[i].y, men[i].y)   # he steps out where he has come to
+				waiting[f] += 1
 		elif men[i].y < slots[i].y - (ranks[i] - front[f] + 1) * unit.rank_pitch_wu() + body:
 			out[i].x += (-left if f < left else files - on - left) * unit.file_pitch_wu()
 	return out
@@ -81,17 +90,3 @@ static func take(unit: Unit, file_of: PackedInt32Array, rank_of: PackedInt32Arra
 	unit.send_to_new_places(unit._reshape_timeout(old_files))
 	unit.note_front_depth()
 	return true
-
-
-## How far the centre of `unit`, with its files fallen back, lies from where it will once they have come up:
-## short of it, as they come up beside the front rank, and aside where more fell back on one flank.
-static func off_centre(unit: Unit) -> Vector2:
-	if unit._fronts_before.is_empty() or unit._sim_soldier_fell_back.is_empty():
-		return Vector2.ZERO
-	var off: float = 0.0
-	var fronts: PackedInt32Array = unit._fronts_before + PackedInt32Array([unit._file_assignment_files])
-	for i in range(1, fronts.size()):
-		off += FilesFallBack.aside(fronts[i - 1], fronts[i])
-	var deeper: int = Array(unit.soldier_ranks(unit.soldiers)).max() + 1 - Array(ahead(unit, 0xff)).max()
-	return Vector2(-off * unit.file_pitch_wu(), deeper * 0.5 * unit.rank_pitch_wu()).rotated(
-			unit.soldier_block_world_angle())
