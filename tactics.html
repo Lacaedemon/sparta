@@ -1799,7 +1799,7 @@ Figure&nbsp;54: An infantry line on Hold is attacked at its left corner. Every m
 <li><strong>Hold</strong> (<kbd>H</kbd>) — the unit stands its ground instead of chasing bait. It goes one step past the plain default: it also refuses to chase a foe it has <em>already</em> fought and that then pulls back, where an un-stanced unit pursues. This also holds when you give the order in the middle of the fight, with <kbd>Ctrl+H</kbd>. Only a foe you ordered it to attack is still followed. A foot unit on Hold also turns to a foe man by man, each on the spot where he stands, so its line does not swing off the ground it was told to keep (<a href="#fig-hold-turns-on-its-ground" class="quarto-xref">Figure&nbsp;54</a>). Anchor a line, or keep a screen in place while your cavalry swings wide.</li>
 <li><strong>Attack flank</strong> (<kbd>F</kbd>) / <strong>Attack rear</strong> (<kbd>R</kbd>) — the unit maneuvers for the side or back rather than the front, cashing in the ×1.5 / ×2 multipliers above. Pair it with a frontal pin.</li>
 <li><strong>Skirmish</strong> (<kbd>K</kbd>) — a ranged unit kites: it backs off when a threat closes inside its kite distance, a fixed fraction of its own missile reach, trading ground to keep shooting rather than being caught in melee. A longer-ranged missile weapon kites proportionally further out.</li>
-<li><strong>Support</strong> (<kbd>G</kbd>) — the unit guards a chosen ally, shadowing it and intercepting any enemy that closes on it. Good for gluing spearmen to vulnerable horse, or a guard onto your archers.</li>
+<li><strong>Support</strong> (<kbd>G</kbd>) — the unit guards a chosen ally, shadowing it and intercepting any enemy that closes on it. Good for gluing spearmen to vulnerable horse, or a guard onto your archers. It halts beside the ally rather than among its ranks, and goes round other friends on its way (<a href="#fig-support-keeps-clear" class="quarto-xref">Figure&nbsp;81</a>).</li>
 <li><strong>Cycle charge</strong> (<kbd>J</kbd>) — a caracole for cavalry: the unit charges, lands its impact hit, then peels back to a standoff and charges again, instead of grinding in a static melee where the charge bonus is already spent. The charge bonus scales with closing speed, so each fresh run lands hard — but don’t cycle into braced spears, where a fast charge backfires. The retire leg rides at a canter, so men on foot cannot keep up with it, and brakes onto the standoff before wheeling about, and the run back in trots until the final sprint (<a href="#fig-cycle-charge-flee" class="quarto-xref">Figure&nbsp;56</a>). Where the riders met the foe’s men, they ride back the way they came in, until the ground between the nearest rider and the nearest foe is the run a horse needs to reach its gallop from a halt: 18 m for the default cavalry. The same loop also keeps after a target that breaks and flees, instead of strolling off behind it and never re-engaging, and a routed target draws the horse’s canter rather than its trot.</li>
 <li><strong>Sweep routers</strong> (<kbd>,</kbd>) — the unit prioritizes a routing (fleeing) enemy over a closer enemy that’s still standing and fighting, even as the gap to the router narrows. Arm it on a unit you want cleaning up broken formations rather than getting drawn into (or staying stuck in) a fresh melee with whoever happens to be nearest — a natural pairing with a flanking cavalry sweep once the enemy line starts to crack. Beyond the sprint window, horse canters after a router, so the sweeper actually gains on a fleeing router instead of strolling after it; foot jogs after one, and horse trots after a foe that is still fighting. A block whose men already stand in reach of the runners goes after them, however far apart the two blocks’ centres lie.</li>
 <li><strong>Roll the line</strong> (<kbd>;</kbd>) — once the current target routs or is destroyed, the unit automatically re-targets the next-closest enemy still fighting instead of standing idle or chasing a broken foe down. A single attack order can carry a unit through a whole line of weaker enemies one after another — useful once you’ve broken through a flank and want the advance to keep rolling without a fresh order for every foe.</li>
@@ -2378,9 +2378,24 @@ Figure&nbsp;80: 60 infantry are ordered straight over a river too deep to wade. 
 <p>Where friends, or friends and a hill, leave a gap narrower than the unit’s front, its outer files fall back behind the middle ones. It waits short of the gap until they are in their places. The unit marches through the gap on half its front, or on a quarter of it where the gap is narrower still, and never on fewer than two files. As they come out of the gap, the men of the outer files step out one after the other and come up into line again. It marches at a walk while its files change places, whatever pace you ordered. It does this only where the way through is shorter than the way round by more ground than the drill costs it. Only drilled foot soldiers in ordinary lines do it: not horsemen, a square, or a unit told to hold its front as it marches. A unit sent onto ground that friends hold does not do it either, since it would have no room there to come up again.</p>
 <p>This follows what Xenophon tells of the Greeks’ retreat in his <em>Anabasis</em> (3.4.19 to 3.4.23). When their wings had to close in, as at a bridge or a narrow road, the men were squeezed out of their ranks. So they told off six companies that fell back behind the wings as these closed in, and filled the space again when they drew apart. Xenophon tells of whole companies, not of the files of one unit, so the drill inside a unit is the game’s own reading. Backing away with the front held is in Xenophon’s <em>Cyropaedia</em> (7.5.6), where Cyrus’s men draw off from the wall of Babylon that way, but he does not tell of it among friends.</p>
 <p>A unit marching up behind a friendly unit that is itself on the march slows down, and keeps a rank’s distance behind its rear.</p>
-<p>Two friendly units that march at each other both halt as they come up on each other (<a href="#fig-friends-meet-head-on" class="quarto-xref">Figure&nbsp;82</a>). The one with fewer men goes first, since it has the shorter way round. The other stands until it has gone by, and then marches on. At a <a href="#rivers-and-fords">ford</a> the one farther from the water waits instead, whichever is larger. No source found so far tells how two friendly units settled this, so which goes first is the game’s own reading.</p>
+<p>Two friendly units that march at each other both halt as they come up on each other (<a href="#fig-friends-meet-head-on" class="quarto-xref">Figure&nbsp;83</a>). The one with fewer men goes first, since it has the shorter way round. The other stands until it has gone by, and then marches on. At a <a href="#rivers-and-fords">ford</a> the one farther from the water waits instead, whichever is larger. No source found so far tells how two friendly units settled this, so which goes first is the game’s own reading.</p>
 <p>A unit sent from the side into a gap in a line goes to the ground behind the gap, turns there and marches straight in. In a gap with only a man’s width to spare, a few men can be left out of place. Its leader goes by what he sees of the friends’ men. A friendly unit on the march, or about to march off, is not gone round, since it is clearing the ground. So several units ordered off together set off together, and none goes round its neighbours or stops for them. Nor is one whose ranks the marching unit is already in the midst of, as skirmishers can be: it can only go out through them.</p>
-<p>Where no way past is open, a unit halts where it comes up on the friends in its way, and its order ends there. So does a unit sent into the midst of a friendly unit. Where friends stand on only part of the ground it is sent to, as close behind another unit, it goes there all the same. Its order ends once the men whose places are taken can get no nearer, and those men stay out of place. If you have queued another leg of its march, it halts a little sooner, with room to turn, and then sets off on that leg. To put a fresh unit in a standing unit’s place, relieve or reinforce that unit instead. A unit sent to relieve or reinforce another goes round the friends who stand on its way (<a href="#fig-reserve-round-bystander" class="quarto-xref">Figure&nbsp;81</a>), and goes up through the line the other stands in by that order’s own drill. It is not led round anyone when it is sent to support a unit, or to take over a fight.</p>
+<p>Where no way past is open, a unit halts where it comes up on the friends in its way, and its order ends there. So does a unit sent into the midst of a friendly unit. Where friends stand on only part of the ground it is sent to, as close behind another unit, it goes there all the same. Its order ends once the men whose places are taken can get no nearer, and those men stay out of place. If you have queued another leg of its march, it halts a little sooner, with room to turn, and then sets off on that leg. To put a fresh unit in a standing unit’s place, relieve or reinforce that unit instead. A unit sent to relieve or reinforce another goes round the friends who stand on its way (<a href="#fig-reserve-round-bystander" class="quarto-xref">Figure&nbsp;82</a>), and goes up through the line the other stands in by that order’s own drill. It is not led round anyone when it is sent to take over a fight.</p>
+<p>A unit sent to <a href="#order-stances">support</a> another goes round the friends on its way too, and halts as it comes up on the unit it guards. When that unit marches off, its guard waits until it has gone on, and then keeps behind it (<a href="#fig-support-keeps-clear" class="quarto-xref">Figure&nbsp;81</a>).</p>
+<div id="fig-support-keeps-clear" class="demo quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-support-keeps-clear-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<video class="demo-video" controls="" muted="" loop="" playsinline="" preload="metadata" poster="media/support_keeps_clear.jpg">
+  <source src="media/support_keeps_clear.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-support-keeps-clear-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;81: Infantry told to support the spearmen goes round the archers on its way and halts at the spearmen’s flank. They march off, and it follows behind them.
+</figcaption>
+</figure>
+</div>
 <div id="fig-reserve-round-bystander" class="demo quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-reserve-round-bystander-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
@@ -2391,7 +2406,7 @@ Figure&nbsp;80: 60 infantry are ordered straight over a river too deep to wade. 
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-reserve-round-bystander-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;81: A reserve sent to reinforce the infantry in front goes round the archers on its way, comes up behind its friends and files in among them.
+Figure&nbsp;82: A reserve sent to reinforce the infantry in front goes round the archers on its way, comes up behind its friends and files in among them.
 </figcaption>
 </figure>
 </div>
@@ -2407,7 +2422,7 @@ Figure&nbsp;81: A reserve sent to reinforce the infantry in front goes round the
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-friends-meet-head-on-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;82: Two friendly infantry units march at each other. The smaller goes round the larger, which stands until it has gone by.
+Figure&nbsp;83: Two friendly infantry units march at each other. The smaller goes round the larger, which stands until it has gone by.
 </figcaption>
 </figure>
 </div>
@@ -2421,7 +2436,7 @@ Figure&nbsp;82: Two friendly infantry units march at each other. The smaller goe
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-files-fall-back-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;83: Infantry come to a gap between two friendly lines that is narrower than their front. Their outer files fall back behind the middle ones, the unit goes through, and they come up into line again.
+Figure&nbsp;84: Infantry come to a gap between two friendly lines that is narrower than their front. Their outer files fall back behind the middle ones, the unit goes through, and they come up into line again.
 </figcaption>
 </figure>
 </div>
@@ -2435,7 +2450,7 @@ Figure&nbsp;83: Infantry come to a gap between two friendly lines that is narrow
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-march-round-friends-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;84: Spearmen in open order are sent to a spot behind a line of friends who stand across their way. They march round the nearer end of the line and on to their spot, and the line does not move.
+Figure&nbsp;85: Spearmen in open order are sent to a spot behind a line of friends who stand across their way. They march round the nearer end of the line and on to their spot, and the line does not move.
 </figcaption>
 </figure>
 </div>
@@ -2449,7 +2464,7 @@ Figure&nbsp;84: Spearmen in open order are sent to a spot behind a line of frien
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-line-off-together-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;85: Spearmen, infantry and archers stand in line and are ordered off together, east and a little forward. They step off at different times, and each follows a rank’s distance behind the one ahead of it, so all three reach their marks.
+Figure&nbsp;86: Spearmen, infantry and archers stand in line and are ordered off together, east and a little forward. They step off at different times, and each follows a rank’s distance behind the one ahead of it, so all three reach their marks.
 </figcaption>
 </figure>
 </div>
@@ -2529,7 +2544,7 @@ Table&nbsp;6: The four ways an order can travel.
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-rider-carries-the-order-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;86: One order to march, given to three units at once. A rider goes to each, and the nearest sets off first.
+Figure&nbsp;87: One order to march, given to three units at once. A rider goes to each, and the nearest sets off first.
 </figcaption>
 </figure>
 </div>
@@ -2543,7 +2558,7 @@ Figure&nbsp;86: One order to march, given to three units at once. A rider goes t
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-word-along-the-line-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;87: One order to march, passed by word along the line. It starts with the unit in the middle and is shouted out to each side, so the wings step off last.
+Figure&nbsp;88: One order to march, passed by word along the line. It starts with the unit in the middle and is shouted out to each side, so the wings step off last.
 </figcaption>
 </figure>
 </div>
@@ -2557,7 +2572,7 @@ Figure&nbsp;87: One order to march, passed by word along the line. It starts wit
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-word-comes-back-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;88: Archers ordered onto a hill they cannot stand on. A rider takes the order out, and their own man brings word back that they will halt short.
+Figure&nbsp;89: Archers ordered onto a hill they cannot stand on. A rider takes the order out, and their own man brings word back that they will halt short.
 </figcaption>
 </figure>
 </div>
@@ -2591,7 +2606,7 @@ Figure&nbsp;88: Archers ordered onto a hill they cannot stand on. A rider takes 
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-disengaged-march-through-contact-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;89: A player Infantry regiment is ordered straight through a held enemy line. The front arrests at contact and the rear ranks stay dressed instead of compressing into the held men.
+Figure&nbsp;90: A player Infantry regiment is ordered straight through a held enemy line. The front arrests at contact and the rear ranks stay dressed instead of compressing into the held men.
 </figcaption>
 </figure>
 </div>
@@ -2606,11 +2621,11 @@ Figure&nbsp;89: A player Infantry regiment is ordered straight through a held en
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-move-cancel-on-engagement-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;90: Redirecting an engaged unit: a mid-fight move order marches the unit off right away, but once its engagement with the enemy dies down the destination is checked one last time — if the enemy still holds that ground, the order cancels outright and the unit falls back into the fight instead of marching into occupied territory.
+Figure&nbsp;91: Redirecting an engaged unit: a mid-fight move order marches the unit off right away, but once its engagement with the enemy dies down the destination is checked one last time — if the enemy still holds that ground, the order cancels outright and the unit falls back into the fight instead of marching into occupied territory.
 </figcaption>
 </figure>
 </div>
-<p>When that mid-fight destination lies <strong>behind</strong> the regiment — a genuine pull-back out of the fight — a well-drilled unit doesn’t pivot in place under pressure. It backs straight out instead, shields still toward the line it just left, ranks square the whole way, and only once it is clear of the grapple does it drill its about-face and march the rest of the way (<a href="#fig-plain-move-withdrawal" class="quarto-xref">Figure&nbsp;91</a>). Every man steps back at his own pace, the men in reach of the foe along with the rest, and a unit pressed all the way to its mark stops there and fights on. The same drill the relieved regiment uses during a line relief, available on demand: order any disciplined, non-hasting unit rearward while it is engaged and it withdraws as a fighting body rather than turning tail. Undisciplined units, and any move ordered at the run, still break off the old way — pace over poise.</p>
+<p>When that mid-fight destination lies <strong>behind</strong> the regiment — a genuine pull-back out of the fight — a well-drilled unit doesn’t pivot in place under pressure. It backs straight out instead, shields still toward the line it just left, ranks square the whole way, and only once it is clear of the grapple does it drill its about-face and march the rest of the way (<a href="#fig-plain-move-withdrawal" class="quarto-xref">Figure&nbsp;92</a>). Every man steps back at his own pace, the men in reach of the foe along with the rest, and a unit pressed all the way to its mark stops there and fights on. The same drill the relieved regiment uses during a line relief, available on demand: order any disciplined, non-hasting unit rearward while it is engaged and it withdraws as a fighting body rather than turning tail. Undisciplined units, and any move ordered at the run, still break off the old way — pace over poise.</p>
 <div id="fig-plain-move-withdrawal" class="demo quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-plain-move-withdrawal-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
@@ -2621,7 +2636,7 @@ Figure&nbsp;90: Redirecting an engaged unit: a mid-fight move order marches the 
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-plain-move-withdrawal-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;91: A fighting regiment ordered to a destination behind it backs out facing-held first — no mid-press pivot — then turns about and marches on once clear of the fight. With the enemy close behind, it sets off without stopping to dress its ranks.
+Figure&nbsp;92: A fighting regiment ordered to a destination behind it backs out facing-held first — no mid-press pivot — then turns about and marches on once clear of the fight. With the enemy close behind, it sets off without stopping to dress its ranks.
 </figcaption>
 </figure>
 </div>
@@ -2629,8 +2644,8 @@ Figure&nbsp;91: A fighting regiment ordered to a destination behind it backs out
 <section id="facing-a-skirmisher-screen" class="level2">
 <h2 class="anchored" data-anchor-id="facing-a-skirmisher-screen">Facing a skirmisher screen</h2>
 <p><strong>Not in play yet.</strong> Screening is a property of a general’s doctrine profile, and nothing in the game selects a profile yet — every battle runs the aggressive doctrine, which does not screen. The behaviour below is built, tested, and shown in the clip; what it is waiting on is a scenario or campaign that can hand a general a different profile. It is described here so the tactics are on the page when that lands.</p>
-<p>A screening general opens the battle by pushing its light troops out in front of the heavy line rather than keeping them in it. The archers move out to a contest line about eight metres ahead of that line — one ranged reach, so their fire covers the ground immediately in front of it — hold there in the skirmish stance, and shoot at whatever comes into range. Their own heavy blocks do not break formation to rescue them. Once the opposing line closes to within about six metres of the screen, or any of its archers already stands within an enemy’s weapon reach, the same subcommander pulls it back — the archers break off the exchange, turn about, and fall back on a diagonal aimed at a gap <strong>between</strong> two of their own blocks rather than straight back through one (<a href="#fig-skirmisher-screen" class="quarto-xref">Figure&nbsp;92</a>).</p>
-<p>The word to fall back stands until they are behind the line (<a href="#fig-skirmishers-recalled" class="quarto-xref">Figure&nbsp;93</a>). They do not turn round to fight the men at their backs, and they are not sent out again while your line stands on the ground they left.</p>
+<p>A screening general opens the battle by pushing its light troops out in front of the heavy line rather than keeping them in it. The archers move out to a contest line about eight metres ahead of that line — one ranged reach, so their fire covers the ground immediately in front of it — hold there in the skirmish stance, and shoot at whatever comes into range. Their own heavy blocks do not break formation to rescue them. Once the opposing line closes to within about six metres of the screen, or any of its archers already stands within an enemy’s weapon reach, the same subcommander pulls it back — the archers break off the exchange, turn about, and fall back on a diagonal aimed at a gap <strong>between</strong> two of their own blocks rather than straight back through one (<a href="#fig-skirmisher-screen" class="quarto-xref">Figure&nbsp;93</a>).</p>
+<p>The word to fall back stands until they are behind the line (<a href="#fig-skirmishers-recalled" class="quarto-xref">Figure&nbsp;94</a>). They do not turn round to fight the men at their backs, and they are not sent out again while your line stands on the ground they left.</p>
 <p>Two things will follow for you. Chasing the screen with your own heavy line pulls that line forward out of dressing and hands the enemy blocks a ragged target, so it is usually better to walk up steadily and let the screen retire. And the moment the screen turns is the moment it is most exposed: cavalry sent wide, or a unit already on that flank, can catch it in the open before it reaches the interval, because its own line will not come out to save it.</p>
 <div id="fig-skirmisher-screen" class="demo quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-fig figure">
@@ -2642,7 +2657,7 @@ Figure&nbsp;91: A fighting regiment ordered to a destination behind it backs out
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-skirmisher-screen-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;92: An enemy archer unit marches out through the interval between two blocks of its own heavy line, its outer files falling back behind the middle ones to pass and coming up again as they leave the gap. It stands ahead of the line while the player line advances. The clip ends as the two meet.
+Figure&nbsp;93: An enemy archer unit marches out through the interval between two blocks of its own heavy line, its outer files falling back behind the middle ones to pass and coming up again as they leave the gap. It stands ahead of the line while the player line advances. The clip ends as the two meet.
 </figcaption>
 </figure>
 </div>
@@ -2656,7 +2671,7 @@ Figure&nbsp;92: An enemy archer unit marches out through the interval between tw
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-skirmishers-recalled-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;93: Enemy archers stand in front of their own line until two player infantry blocks come close. They turn about, go back through the interval between their two spear blocks, and stand behind the line.
+Figure&nbsp;94: Enemy archers stand in front of their own line until two player infantry blocks come close. They turn about, go back through the interval between their two spear blocks, and stand behind the line.
 </figcaption>
 </figure>
 </div>
