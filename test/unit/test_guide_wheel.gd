@@ -30,7 +30,7 @@ func _tick(u: Unit) -> void:
 func _order(u: Unit, points: Array[Vector2]) -> void:
 	u.orders.clear()
 	for p in points:
-		u.orders.append(Order.new_move(p, 0, -1))
+		u.orders.append(Order.new_move(p, 0, Unit.GAIT_WALK))
 	u.current_order = u.orders[0]
 	u.move_target = points[0]
 	u.has_move_target = true

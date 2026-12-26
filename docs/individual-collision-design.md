@@ -293,6 +293,9 @@ verified before the next phase builds on it.
      A block whose men keep on each other (`Unit.relational_keeping`, off by default) follows its guide,
      who goes round rock and standing friends by turns and waits at each for his men to come up (`GuideWay`).
      He does not keep behind friends on the march yet.
+     He goes at the pace the order asks of any block (`Unit._order_pace`), slowed by the ground under his own feet.
+     His block wheels onto its way before he steps off (`GuideWheel`);
+     told to run, he goes on meanwhile at half his pace.
 
    - **Enemy collision -- deferred to #201, still blocked (see #296; #783 is fixed).** The next slice
      (move the not-both-engaged enemy separation + the spear-vs-cavalry hard block to the

@@ -13,6 +13,8 @@ const LEAST := deg_to_rad(3.0)
 const WORTH := 1.0
 ## The default for Unit.guide_wheel_pace.
 const PACE := 0.6
+## The default for Unit.guide_haste_pace.
+const HASTE_PACE := 0.5
 
 
 ## One tick of `unit`'s guide on his march: gives him the front of a leg he has just taken up, and

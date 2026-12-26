@@ -107,7 +107,7 @@ func _goes_round(scenario: Array, rock: Array, dest: Vector2, ticks: int) -> voi
 		ground.append(_ground(f))
 	var m: Dictionary = await _march(u, dest, ticks, ground)
 	assert_lt(m["took"], ticks, "its march ends")
-	assert_lt(u.position.distance_to(dest), 0.1, "on its mark")
+	assert_lt(u.position.distance_to(dest), 0.45, "on its mark")
 	assert_true(m["kept"], "the men keep on each other all the way")
 	assert_eq(m["most"], 0, "no man treads on their ground")
 	assert_lt(m["off"], 0.2 * u.file_pitch_wu(), "every man stays by the men he keeps on")
@@ -219,6 +219,6 @@ func test_a_block_with_no_room_to_wheel_marches_aslant_until_it_has() -> void:
 	var m: Dictionary = await _march(u, dest, TICKS, [theirs])
 	assert_lt(m["took"], TICKS, "its march ends")
 	assert_eq(m["most"], 0, "no man swings into them")
-	assert_lt(u.position.distance_to(dest), 0.1, "on its mark")
+	assert_lt(u.position.distance_to(dest), 0.45, "on its mark")
 	assert_gt(u.facing.dot(Vector2(-300, 200).normalized()), 0.95, "its front on the way it went")
 

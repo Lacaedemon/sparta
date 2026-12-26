@@ -580,6 +580,9 @@ var guide_wheel_worth: float = GuideWheel.WORTH
 ## The share of his jog, and of his body's acceleration, that a wheel asks of its outermost man; the
 ## rest is his to close up with.
 var guide_wheel_pace: float = GuideWheel.PACE
+## The share of the pace he is told to go at that the guide of a block told to run
+## (_is_move_order_in_haste) keeps up while his block wheels: it has no time to wheel standing.
+var guide_haste_pace: float = GuideWheel.HASTE_PACE
 ## The front of the leg the guide walks, given once as he takes it up, and the mark it was given for
 ## (GuideWheel.step): INF before any is.
 var guide_front: Vector2 = Vector2.ZERO
@@ -4835,6 +4838,81 @@ func _close_on(foe: Unit, delta: float) -> void:
 	_move_to(foe.position, delta, false, true, false, Vector2.INF, false, foe)
 
 
+## The pace (wu/s) this unit's order asks of it at `from` on its way to `point`, whoever sets it: the
+## block's own march (_move_to), read at its centre, or the guide of one that keeps on its men
+## (guide_speed), read where he stands. `foe` is the unit it closes on there, null for any other way;
+## `orderly` as in _move_to.
+func _order_pace(from: Vector2, point: Vector2, orderly: bool, foe: Unit = null) -> float:
+	var maneuvering: bool = ordered_facing != Vector2.ZERO
+	# Pace: a maneuver or walk-advance holds walk speed throughout. AUTO otherwise
+	# walks by default, jogs under missile fire, and sprints at full speed once
+	# close to the target. Each pace is this unit's own gait speed, not a fraction
+	# of another -- see walk_speed/jog_speed/move_speed above.
+	# A MOVE order with an explicit gait (from multi-click) overrides AUTO: single-click
+	# forces walk, double-click forces jog, triple-click defaults to run, quadruple-click
+	# forces sprint.
+	var pace_speed: float
+	# Check if current_order specifies a gait to use
+	var override_gait: bool = current_order != null and current_order.type == Order.Type.MOVE \
+			and current_order.gait >= 0
+	if override_gait:
+		match current_order.gait:
+			GAIT_WALK:
+				pace_speed = walk_speed
+			GAIT_JOG:
+				pace_speed = jog_speed
+			GAIT_RUN:
+				pace_speed = move_speed if from.distance_squared_to(point) <= SPRINT_START_DISTANCE_SQ else jog_speed
+			GAIT_SPRINT:
+				pace_speed = move_speed
+			_:
+				pace_speed = walk_speed  # fallback
+	elif maneuvering or walk_advance:
+		pace_speed = walk_speed
+	elif order_mode == ORDER_CYCLE_CHARGE and _cycle_recharging:
+		# Caracole pull-back: retire at a canter, the trot for a type with none. A trot is
+		# no faster than men on foot run, so foot they had just charged kept up with them,
+		# and a rider late in getting clear shoved a man along in front of him. The peel's
+		# re-planted goal always sits inside SPRINT_START_DISTANCE, so the plain ladder
+		# below would read it as a close destination and gallop AWAY at full sprint --
+		# spending stamina on the recovery leg and arriving at the turn-around point with
+		# the most momentum exactly where the flip back toward the enemy needs the least.
+		pace_speed = maxf(jog_speed, canter_speed)
+	elif from.distance_squared_to(point) <= charge_distance * charge_distance \
+			or foe != null and ChargeGround.reached(self, point, foe):
+		pace_speed = move_speed  # sprint distance beats under-fire: charge through the kill zone at full speed
+	elif _pursuit_stance() and not orderly and canter_speed > 0.0 and _target_routing():
+		# Horse in a pursuit stance going after a routed quarry canters (canter_speed):
+		# men in flight run at their flee pace, faster than their own sprint, and riding
+		# broken foot down was the horse's work. Above the under-fire branch, whose jog
+		# would slow the pursuer, the reverse of what that branch is for.
+		pace_speed = canter_speed
+	elif _under_fire:
+		pace_speed = jog_speed
+	elif _pursuit_stance() and not orderly:
+		# Pursuit approach beyond the sprint window: close at the jog (see
+		# _pursuit_stance for which stances and why). An orderly march (a plain
+		# disengage move order) keeps the ordinary walk, and so does a plain no-stance
+		# attack on a fleeing target -- conserving stamina is the default; running a
+		# quarry down is what these stances opt into.
+		pace_speed = jog_speed
+	else:
+		pace_speed = walk_speed
+	# A rearguard detachment slows a pursuer through real contact/melee physics -- it's a
+	# genuine engaged Unit blocking the way, not a flat multiplier applied here.
+	# A planted close-order stance (shield wall, testudo, or the anti-cav square) caps
+	# its top pace: the men hold a locked ring/wall and only creep, so the target pace
+	# is scaled down before the ramp.
+	pace_speed *= formation_speed_factor()
+	# Wedge charge trades defense and fatigue (UnitCombat.order_mode_modifiers,
+	# UnitMorale.tick_fatigue) for a faster approach -- the whole point of the stance is to
+	# hit the enemy line harder and sooner, so the bonus applies to every pace, not just a
+	# full sprint.
+	if order_mode == ORDER_WEDGE_CHARGE:
+		pace_speed *= WEDGE_CHARGE_SPEED_BONUS
+	return pace_speed
+
+
 func _move_to(point: Vector2, delta: float, orderly: bool = false, formed_turn: bool = false, brake_arrival: bool = false, round_by: Vector2 = Vector2.INF, halts: bool = false, foe: Unit = null) -> void:
 	_body_march_orderly = orderly and not _is_move_order_in_haste()
 	var over_water: bool = not round_by.is_finite() and FordPassage.bars(self, point)
@@ -4902,71 +4980,7 @@ func _move_to(point: Vector2, delta: float, orderly: bool = false, formed_turn: 
 	if orderly and march_front != Vector2.ZERO:
 		steer_dir = march_front   # the commander's word (_settle_front_for)
 	var maneuvering: bool = ordered_facing != Vector2.ZERO
-	# Pace: a maneuver or walk-advance holds walk speed throughout. AUTO otherwise
-	# walks by default, jogs under missile fire, and sprints at full speed once
-	# close to the target. Each pace is this unit's own gait speed, not a fraction
-	# of another -- see walk_speed/jog_speed/move_speed above.
-	# A MOVE order with an explicit gait (from multi-click) overrides AUTO: single-click
-	# forces walk, double-click forces jog, triple-click defaults to run, quadruple-click
-	# forces sprint.
-	var pace_speed: float
-	# Check if current_order specifies a gait to use
-	var override_gait: bool = current_order != null and current_order.type == Order.Type.MOVE \
-			and current_order.gait >= 0
-	if override_gait:
-		match current_order.gait:
-			GAIT_WALK:
-				pace_speed = walk_speed
-			GAIT_JOG:
-				pace_speed = jog_speed
-			GAIT_RUN:
-				pace_speed = move_speed if position.distance_squared_to(point) <= SPRINT_START_DISTANCE_SQ else jog_speed
-			GAIT_SPRINT:
-				pace_speed = move_speed
-			_:
-				pace_speed = walk_speed  # fallback
-	elif maneuvering or walk_advance:
-		pace_speed = walk_speed
-	elif order_mode == ORDER_CYCLE_CHARGE and _cycle_recharging:
-		# Caracole pull-back: retire at a canter, the trot for a type with none. A trot is
-		# no faster than men on foot run, so foot they had just charged kept up with them,
-		# and a rider late in getting clear shoved a man along in front of him. The peel's
-		# re-planted goal always sits inside SPRINT_START_DISTANCE, so the plain ladder
-		# below would read it as a close destination and gallop AWAY at full sprint --
-		# spending stamina on the recovery leg and arriving at the turn-around point with
-		# the most momentum exactly where the flip back toward the enemy needs the least.
-		pace_speed = maxf(jog_speed, canter_speed)
-	elif ChargeGround.reached(self, point, foe):
-		pace_speed = move_speed  # sprint distance beats under-fire: charge through the kill zone at full speed
-	elif _pursuit_stance() and not orderly and canter_speed > 0.0 and _target_routing():
-		# Horse in a pursuit stance going after a routed quarry canters (canter_speed):
-		# men in flight run at their flee pace, faster than their own sprint, and riding
-		# broken foot down was the horse's work. Above the under-fire branch, whose jog
-		# would slow the pursuer, the reverse of what that branch is for.
-		pace_speed = canter_speed
-	elif _under_fire:
-		pace_speed = jog_speed
-	elif _pursuit_stance() and not orderly:
-		# Pursuit approach beyond the sprint window: close at the jog (see
-		# _pursuit_stance for which stances and why). An orderly march (a plain
-		# disengage move order) keeps the ordinary walk, and so does a plain no-stance
-		# attack on a fleeing target -- conserving stamina is the default; running a
-		# quarry down is what these stances opt into.
-		pace_speed = jog_speed
-	else:
-		pace_speed = walk_speed
-	# A rearguard detachment slows a pursuer through real contact/melee physics -- it's a
-	# genuine engaged Unit blocking the way, not a flat multiplier applied here.
-	# A planted close-order stance (shield wall, testudo, or the anti-cav square) caps
-	# its top pace: the men hold a locked ring/wall and only creep, so the target pace
-	# is scaled down before the ramp.
-	pace_speed *= formation_speed_factor()
-	# Wedge charge trades defense and fatigue (UnitCombat.order_mode_modifiers,
-	# UnitMorale.tick_fatigue) for a faster approach -- the whole point of the stance is to
-	# hit the enemy line harder and sooner, so the bonus applies to every pace, not just a
-	# full sprint.
-	if order_mode == ORDER_WEDGE_CHARGE:
-		pace_speed *= WEDGE_CHARGE_SPEED_BONUS
+	var pace_speed: float = _order_pace(position, point, orderly, foe)
 	if stepping_off:
 		pace_speed = minf(pace_speed, walk_speed)
 	# Behind friends marching ahead: the pace that keeps its men out of their rear (KeepBehind).
@@ -8193,24 +8207,24 @@ static func _marching_mode(mode: int) -> bool:
 	return mode == 0 or mode == ORDER_HOLD or mode == ORDER_BRACE
 
 
-## The guide's gait (wu/s): on a march, the order's gait at the formation's pace (a walk unless it
-## asks for a jog or a run, both jog_speed here, or a sprint at move_speed); otherwise guide_gait,
-## or walk_speed while that is negative. Until a march order has reached the men the guide keeps
-## the gait he was walking at when it came (_guide_held_pace), whatever the new order asks.
+## The guide's gait (wu/s): on a march, the pace the order asks where he stands on his way to its end
+## (_order_pace), as of any other block, slowed by the ground under his feet; otherwise guide_gait, or walk_speed while that is negative.
+## Until a march order has reached the men the guide keeps the gait he was walking at when it came
+## (_guide_held_pace), whatever the new order asks.
 func guide_speed() -> float:
 	if not marches_on_guide():
 		return guide_gait if guide_gait >= 0.0 else walk_speed
 	if _order_response_timer > 0.0:
 		return _guide_held_pace
+	var share: float = 1.0
 	if GuideWheel.left(self) != 0.0:
-		return 0.0   # he marks time while the block wheels round him
-	var pace: float = walk_speed
-	match current_order.gait:
-		GAIT_JOG, GAIT_RUN:
-			pace = jog_speed
-		GAIT_SPRINT:
-			pace = move_speed
-	return pace * formation_speed_factor()
+		if not _is_move_order_in_haste():
+			return 0.0   # he marks time while the block wheels round him
+		share = guide_haste_pace
+	var here: Vector2 = GuideWay.middle(self)
+	var ground: float = 1.0 if PathField.active == null \
+			else PathField.active.speed_at(_sim_soldier_pos[SoldierKeepingGuide.guide_of(self)])
+	return _order_pace(here, GuideWay.end(self), true) * ground * share
 
 
 ## Advance an explicatio drill under way, before the bodies step. Each man who is still
@@ -14485,6 +14499,7 @@ func to_snapshot_dict() -> Dictionary:
 		"keep_guide_file": keep_guide_file,
 		"guide_awaits_right": guide_awaits_right,
 		"guide_wheels": guide_wheels, "guide_wheel_least": guide_wheel_least,
+		"guide_haste_pace": guide_haste_pace,
 		"guide_wheel_worth": guide_wheel_worth,
 		"guide_wheel_pace": guide_wheel_pace,
 		"guide_front": guide_front, "guide_front_mark": guide_front_mark,
@@ -14823,6 +14838,7 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	guide_awaits_right = bool(d.get("guide_awaits_right", false))
 	guide_wheels = bool(d.get("guide_wheels", true))
 	guide_wheel_least = float(d.get("guide_wheel_least", GuideWheel.LEAST))
+	guide_haste_pace = float(d.get("guide_haste_pace", GuideWheel.HASTE_PACE))
 	guide_wheel_worth = float(d.get("guide_wheel_worth", GuideWheel.WORTH))
 	guide_wheel_pace = float(d.get("guide_wheel_pace", GuideWheel.PACE))
 	guide_front = d.get("guide_front", Vector2.ZERO)
