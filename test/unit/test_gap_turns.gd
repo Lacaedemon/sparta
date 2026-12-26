@@ -1,0 +1,98 @@
+extends GutTest
+## Where the guide of a block narrowed for a gap turns, and whether it gets by with its front kept (GapTurns,
+## GuideFlank), on plain ground with boxes laid on it. The marches that rest on it are in test_guide_gap.gd,
+## test_rivers.gd and test_march_round_friends.gd.
+
+const DOWN := Vector2.DOWN
+const HALF := Vector2(50, 100)   # a column twice as deep as it is wide
+const BODY := 5.0
+
+
+func _box(rect: Rect2) -> Array[KeepOffBox]:
+	var out: Array[KeepOffBox] = [KeepOffBox.new(rect, 0.0)]
+	return out
+
+
+func _ways(rects: Array) -> RouteRoundBoxes:
+	var out := RouteRoundBoxes.new(HALF.x, HALF.length(), Rect2(-2000, -2000, 4000, 4000))
+	for r: Rect2 in rects:
+		out.add(r, 0.0)
+	return out
+
+
+func _block() -> Unit:
+	var u: Unit = autofree(Unit.new())
+	u.max_soldiers = 60
+	u.soldiers = 60
+	u.frontage_override = 6
+	u.facing = DOWN
+	return u
+
+
+func test_a_front_kept_on_a_slant_sweeps_the_depth_of_the_block_too() -> void:
+	var from := Vector2.ZERO
+	assert_true(GuideFlank.is_open(_box(Rect2(-400, 100, 200, 100)), from, Vector2(0, 300), DOWN, HALF, BODY),
+			"straight ahead it passes a box beyond its flank")
+	assert_false(GuideFlank.is_open(_box(Rect2(-400, 100, 200, 100)), from, Vector2(-300, 300), DOWN, HALF, BODY),
+			"aslant it does not")
+	assert_false(GuideFlank.is_open(_box(Rect2(-400, -90, 200, 60)), from, Vector2(-300, 0), DOWN, HALF, BODY),
+			"by the flank its last ranks catch on a box behind its middle")
+
+
+func test_a_block_wheels_onto_a_slant_that_shuts_out_its_kept_front_if_it_is_long_enough() -> void:
+	var box: Array[KeepOffBox] = _box(Rect2(-200, 100, 100, 60))
+	assert_true(GuideFlank.must_wheel(box, Vector2.ZERO, Vector2(-100, 250), DOWN, HALF, BODY), "a slant past the box")
+	assert_false(GuideFlank.must_wheel(box, Vector2.ZERO, Vector2(0, 250), DOWN, HALF, BODY), "straight on it is clear")
+	assert_false(GuideFlank.must_wheel(box, Vector2.ZERO, Vector2(-250, 120), DOWN, HALF, BODY),
+			"more than half a right angle off it goes by the flank")
+	assert_false(GuideFlank.must_wheel(box, Vector2.ZERO, Vector2(-40, 80), DOWN, HALF, BODY),
+			"a leg shorter than its front is wide is not worth it")
+
+
+func test_a_block_goes_off_by_the_flank_only_once_its_last_men_are_past_the_corner() -> void:
+	var friends: Array[KeepOffBox] = _box(Rect2(-300, 0, 300, 50))
+	var legs: Array[Vector2] = [Vector2(60, -300), Vector2(60, 80), Vector2(-250, 250)]
+	var at: Vector2 = GuideFlank.past(friends, legs, DOWN, HALF, BODY)
+	assert_almost_eq(at.x, 60.0, 0.01, "on the leg it is on")
+	assert_gt(at.y - HALF.y - BODY, 30.0, "its last rank is out, or nearly so where the slant carries it clear")
+	assert_true(GuideFlank.is_open(friends, at, legs[2], DOWN, HALF, BODY), "and the way from there is open")
+	assert_eq(GuideFlank.past(friends, [Vector2(60, -300), Vector2(60, 400), Vector2(-250, 400)] as Array[Vector2],
+			DOWN, HALF, BODY), Vector2(60, 400), "a turn clear already stays")
+	var shut: Array[KeepOffBox] = friends + _box(Rect2(0, 200, 200, 50))
+	assert_eq(GuideFlank.past(shut, legs, DOWN, HALF, BODY), Vector2.INF, "with others across the way on there is none")
+
+
+func test_the_turns_before_and_beyond_a_gap_leave_a_column_room_to_wheel() -> void:
+	var u: Unit = _block()
+	var half: Vector2 = NarrowWay.extents(u, 5)
+	var side: float = half.x + 1.5 * u.soldier_body_radius()
+	var ways: RouteRoundBoxes = _ways([Rect2(-900, 400, 900 - side, 80), Rect2(side, 400, 900 - side, 80)])
+	ways.clearance = half.x
+	var from := Vector2(-700, -300)
+	var points := PackedVector2Array([Vector2(0, 390), Vector2(0, 490), Vector2(700, 1200)])
+	var out: PackedVector2Array = GapTurns.with_room(u, ways, from, points, 5)
+	assert_eq(out[-1], points[-1], "its mark is its mark")
+	assert_lt(out[0].y, points[0].y - 0.9 * half.y, "it turns well short of the gap")
+	assert_gt(out[1].y, points[1].y + 0.9 * half.y, "and is through before it turns again")
+	assert_lt(absf(out[1].x), 2.0 * side, "in line with the gap")
+	ways.add(Rect2(-900, 660, 1800, 40), 0.0)
+	assert_true(GapTurns.with_room(u, ways, from, points, 5, true).is_empty(), "no way where it cannot turn beyond the gap")
+
+
+func test_a_column_too_close_up_behind_others_goes_straight_back_first() -> void:
+	var u: Unit = _block()
+	var ways: RouteRoundBoxes = _ways([Rect2(-400, 60, 800, 60)])
+	var out: PackedVector2Array = GapTurns.with_room(u, ways, Vector2.ZERO,
+			PackedVector2Array([Vector2(500, 90), Vector2(500, 600)]), 3)
+	assert_eq(out.size(), 3, "one leg more")
+	assert_almost_eq(out[0].x, 0.0, 0.01, "straight")
+	assert_lt(out[0].y, 0.0, "back")
+
+
+func test_the_heading_of_a_way_kept_to_another_point_is_not_used() -> void:
+	var u: Unit = _block()
+	var aim := Vector2(100, 0)
+	u._kept_way = {"points": PackedVector2Array([Vector2(0, 100)]), "from": Vector2.ZERO}
+	assert_eq(KeptWay.heading(u, aim), Vector2.RIGHT, "a way with no point it makes for")
+	u._kept_way["aim"] = aim
+	assert_eq(KeptWay.heading(u, aim), Vector2.DOWN, "the leg it keeps to")

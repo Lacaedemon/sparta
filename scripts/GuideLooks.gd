@@ -15,6 +15,8 @@ const AMPLE_WAY := 1.25
 ## (Unit.step_past_rock).
 static func way(unit: Unit, from: Vector2) -> PackedVector2Array:
 	var to: Vector2 = MarchRoundFriends.way(unit, unit.move_target, false, false)[0]
+	if to == unit.move_target + ComingOut.off_centre(unit):
+		to = unit.move_target   # how far short of it he halts he sees as he comes to it (ComingOut.led_to)
 	var close: PackedVector2Array = GuideWay.ways(unit).find(from, to)
 	var ample: PackedVector2Array = _ample(unit).find(from, to)
 	if not ample.is_empty() and (close.is_empty()

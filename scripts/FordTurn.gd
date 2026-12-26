@@ -9,6 +9,8 @@ extends RefCounted
 static func ahead(unit: Unit) -> Dictionary:
 	var at: Vector2 = unit.position
 	var points: PackedVector2Array = unit._kept_way.get("points", PackedVector2Array())
+	if PathField.for_unit(unit) == null:
+		return {}
 	for to: Vector2 in points if not points.is_empty() else PackedVector2Array([unit.move_target]):
 		for c in PathField.for_unit(unit).crossings:
 			if PathField.segment_intersects_rect(at, to, c["ford"]):
@@ -71,7 +73,8 @@ static func coming_against(units: Array, unit: Unit, to: Vector2) -> Array:
 
 ## The friend for whom `unit`, on its way to `to`, waits its turn at a ford: one bound the other way, till he
 ## is out and past it (or, bound for where it stands, till it has room to go), or one before it not yet clear of its front.
-static func waits_for(unit: Unit, to: Vector2) -> Unit:
+## It leaves the first `more` room than it needs to stand where it does.
+static func waits_for(unit: Unit, to: Vector2, more: float = 0.0) -> Unit:
 	var ford: Dictionary = ahead(unit) if not FordPassage.water(unit).is_empty() else {}
 	if ford.is_empty() or _is_in(unit, ford):
 		return null
@@ -82,7 +85,7 @@ static func waits_for(unit: Unit, to: Vector2) -> Unit:
 		var near: bool = unit.position.distance_to(f.position) < both
 		var passes: bool = against and near and _off(f, ford) < off and not f.is_engaged() \
 				and unit.position.distance_to(f.move_target) > both
-		var goes: bool = (_room(f, unit) > off if against else near) and _goes_over(f, ford, against)
+		var goes: bool = (_room(f, unit) + more > off if against else near) and _goes_over(f, ford, against)
 		var theirs: float = _off(f, ford) if _makes_for(f, ford) and not _is_in(f, ford) else -1.0
 		if (passes or goes) and (theirs < off or theirs == off and f.uid < unit.uid):
 			return f
@@ -92,17 +95,47 @@ static func waits_for(unit: Unit, to: Vector2) -> Unit:
 ## How `unit`, halted on its way to `to`, goes: it stands, but where it waits for `f` too near the ford for him to come
 ## out, it steps back from the water till there is room, or as far as the field, rock and standing friends let it.
 static func standing_back(unit: Unit, to: Vector2, f: Unit) -> Vector2:
+	var back: Vector2 = _back(unit, to, f)
+	if back == Vector2.ZERO or not _clear_behind(unit, back, unit.file_pitch_wu()):
+		return Vector2.ZERO
+	return back * minf(unit.walk_speed, unit.jog_speed * unit.back_speed_fraction)
+
+
+## Where the middle of `unit`, whose men keep on each other, goes to give the friend it waits for room to come out
+## (standing_back), or INF where it stands: its guide leads it there at one word.
+static func leg_back(unit: Unit) -> Vector2:
+	var f: Unit = waits_for(unit, unit.move_target)
+	var back: Vector2 = _back(unit, unit.move_target, f)
+	var step: float = unit.file_pitch_wu()
+	var steps: int = 0
+	while back != Vector2.ZERO and steps * step < _room(f, unit) - _off(unit, ahead(unit)) \
+			and _clear_behind(unit, back, (steps + 1) * step):
+		steps += 1
+	return unit.position + back * steps * step if steps > 0 else Vector2.INF
+
+
+## Whether the leg `unit`'s guide is on leads away from the ford it waits its turn at.
+static func on_leg_back(unit: Unit) -> bool:
+	var ford: Rect2 = ahead(unit)["ford"]
+	return PathField._distance_to_rect(GuideWay.mark(unit), ford) > PathField._distance_to_rect(GuideWay.middle(unit), ford)
+
+
+## Which way `unit` steps back from the ford where it waits for `f`, or zero where it has no call to.
+static func _back(unit: Unit, to: Vector2, f: Unit) -> Vector2:
 	var ford: Dictionary = ahead(unit)
 	if f == null or not _against(f, to, ford) or unit._in_enemy_contact or unit.is_engaged() \
 			or _room(f, unit) - _off(unit, ford) <= unit.file_pitch_wu():
 		return Vector2.ZERO
 	var own_side: String = "near" if unit.position.distance_to(ford["near"]) < unit.position.distance_to(ford["far"]) else "far"
-	var back: Vector2 = ford["ford"].get_center().direction_to(ford[own_side])
+	return ford["ford"].get_center().direction_to(ford[own_side])
+
+
+## Whether the ground is open for `unit` to step back `far` along `back`.
+static func _clear_behind(unit: Unit, back: Vector2, far: float) -> bool:
 	var half: Vector2 = NarrowWay.extents(unit, 0)
 	var files: Vector2 = Vector2.from_angle(unit.soldier_block_world_angle())
 	var side: Vector2 = back.orthogonal() * (half.x * absf(files.cross(back)) + half.y * absf(files.dot(back)))
-	var rear: Vector2 = unit.position + back * (half.x * absf(files.dot(back)) + half.y * absf(files.cross(back)) + unit.file_pitch_wu())
+	var rear: Vector2 = unit.position + back * (half.x * absf(files.dot(back)) + half.y * absf(files.cross(back)) + far)
 	var behind := PackedVector2Array([unit.position - side, unit.position + side, rear + side, rear - side])
-	if not unit.field_bounds.has_point(rear) or WaysPast.ground_about(unit).any(func(b: KeepOffBox) -> bool: return b.overlaps(behind)):
-		return Vector2.ZERO
-	return back * minf(unit.walk_speed, unit.jog_speed * unit.back_speed_fraction)
+	return unit.field_bounds.has_point(rear) \
+			and not WaysPast.ground_about(unit).any(func(b: KeepOffBox) -> bool: return b.overlaps(behind))

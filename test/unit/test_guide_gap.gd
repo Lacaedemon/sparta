@@ -138,17 +138,20 @@ func test_a_block_stands_till_its_turn_at_a_ford_comes() -> void:
 		await get_tree().physics_frame
 	_battle.enqueue_order([second.uid], Vector2(850, 130), -1)
 	var waited: int = 0
-	var moved: float = 0.0
+	var moved: float = 0.0   # any way but straight back, to give the first room to come out
+	var turned: float = 0.0
 	for _t in range(3800):
 		await get_tree().physics_frame
 		if first.has_move_target and first.position.y < 500.0:
 			waited += 1
-			moved = maxf(moved, second.position.distance_to(Vector2(690, 700)))
+			moved = maxf(moved, maxf(700.0 - second.position.y, absf(second.position.x - 690.0)))
+			turned = maxf(turned, absf(second.facing.angle_to(Vector2.UP)))
 		if waited > 0 and not first.has_move_target and not second.has_move_target:
 			break
 	gut.p("waited %d, moved %.1f, at %s and %s" % [waited, moved, first.position, second.position])
 	assert_gt(waited, 300, "the first is long on its way over")
-	assert_lt(moved, 2.0, "the other stands and does not wheel till then")   # tuned in wu
+	assert_lt(moved, 2.0, "the other goes no nearer till then")   # tuned in wu
+	assert_lt(turned, 0.02, "nor does it wheel")
 	assert_lt(first.position.distance_to(Vector2(330, 860)), 3.0, "the first is on its mark")   # tuned in wu
 	assert_lt(second.position.distance_to(Vector2(850, 130)), 3.0, "and so is the other")   # tuned in wu
 

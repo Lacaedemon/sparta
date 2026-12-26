@@ -12,16 +12,20 @@ extends RefCounted
 ## halts by them, with no ground to come up on again.
 static func look(unit: Unit, from: Vector2) -> PackedVector2Array:
 	unit._kept_way = {"points": unit.guide_way}
-	var to: Vector2 = MarchRoundFriends.way(unit, unit.move_target, false, false)[0]
 	var fronts: PackedInt32Array = NarrowWay.fronts(unit)
-	if to == unit.move_target and fronts.size() > 1:
+	var on_it: bool = WaysPast.lay(unit, friends(unit), 0)[1].any(func(b: KeepOffBox) -> bool: return b.holds(unit.move_target))
+	if not on_it and fronts.size() > 1:
 		var found: Dictionary = _best(unit, from, fronts, true)
 		if found["points"].is_empty():
 			found = _best(unit, from, fronts, false)   # the only way there is
 		if found["files"] > 0:
 			unit._kept_way = {"files": found["files"]}
 			return found["points"]
-	return GuideLooks.way(unit, from)
+	var way: PackedVector2Array = GuideLooks.way(unit, from)
+	var ways: RouteRoundBoxes = GuideWay.ways(unit)
+	if NarrowWay.passing(unit) and KeptWay.is_open(ways, from, way):
+		return GapTurns.with_room(unit, ways, from, way, unit.formation_files(unit.soldiers))
+	return way
 
 
 ## The way worth taking on one of `fronts` (NarrowWay.best); if `ample`, a narrower one only where it runs
@@ -31,6 +35,8 @@ static func _best(unit: Unit, from: Vector2, fronts: PackedInt32Array, ample: bo
 	return NarrowWay.best(unit, fronts, func(n: int) -> Dictionary:
 			var ways: RouteRoundBoxes = WaysPast.lay(unit, in_way, n)[0]
 			var points: PackedVector2Array = ways.find(from, unit.move_target)
+			if n != fronts[0]:
+				points = GapTurns.with_room(unit, ways, from, points, n, ample)
 			if ample and n != fronts[0] and not _clear_ahead(ways, from, points, NarrowWay.extents(unit, n).y):
 				points = PackedVector2Array()
 			return {"points": points})
@@ -61,10 +67,23 @@ static func friends(unit: Unit) -> Array[Unit]:
 	return out
 
 
+## The uids of the friends who keep `unit`'s guide from its mark as its march ends (Unit.march_seen): those
+## he would go round from where the block stands or who stand on the mark, or with no way there, those he
+## halts short of.
+static func seen(unit: Unit) -> PackedInt32Array:
+	var by: Array[Unit] = friends(unit)
+	var laid: Array = WaysPast.lay(unit, by, files(unit))
+	var to: Vector2 = unit.move_target
+	if laid[0].find(unit.position, to).is_empty():
+		return HaltShort.short_of(unit, to, by, NarrowWay.extents(unit, files(unit)))[1]
+	return PackedInt32Array(range(by.size()).filter(func(i: int) -> bool:
+			return laid[0].rounded.has(laid[1][i]) or laid[1][i].holds(to)).map(func(i: int) -> int: return by[i].uid))
+
+
 ## One tick of it on the march: the files of `unit` fall back, or come up, as its way asks. None do while
-## the block wheels.
+## the block wheels, or waits its turn at a ford.
 static func tend(unit: Unit) -> void:
-	if unit._order_response_timer > 0.0:
+	if unit._order_response_timer > 0.0 or FordTurn.waits_for(unit, unit.move_target) != null:
 		return
 	unit._kept_way = {"files": files(unit), "points": unit.guide_way, "aim": GuideWay.mark(unit), "friends": []}
 	if GuideWheel.left(unit) == 0.0 and (NarrowWay.passing(unit) or unit._coming_up_from > 0):
@@ -73,9 +92,12 @@ static func tend(unit: Unit) -> void:
 
 ## The pace of `unit`'s guide, who would walk at `wanted`: he halts before the gap till his files have
 ## fallen back, and walks while they come up (GapPassage.pace). While others go over a ford before him he
-## stands (FordTurn).
+## stands, once he has given them room to come out (FordTurn). He does not go off by the flank while his
+## files still fall back or come up: they do so along lanes that he would lead away from under them.
 static func pace(unit: Unit, wanted: float) -> float:
-	if FordTurn.waits_for(unit, unit.move_target) != null:
+	if FordTurn.waits_for(unit, unit.move_target) != null and not FordTurn.on_leg_back(unit):
+		return 0.0
+	if unit.guide_aside != 0.0 and unit.couple_transit_active(unit.soldiers):
 		return 0.0
 	var to: Vector2 = GuideWay.mark(unit)
 	return GapPassage.pace(unit, to, KeepBehind.pace(unit, to, unit._formation_local_half_extents(), wanted))

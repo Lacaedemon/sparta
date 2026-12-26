@@ -76,7 +76,8 @@ static func facings(unit: Unit, n: int) -> PackedVector2Array:
 
 ## Gives the front of the leg to `unit`'s mark: the one on which the guide's own way there runs
 ## straight ahead of him. The front stands for a leg too short to be worth a wheel
-## (Unit.guide_wheel_worth) or a turn of less than guide_wheel_least. The guide of a wheel is the leader
+## (Unit.guide_wheel_worth), unless others leave no room to go aslant, or a turn of less than
+## guide_wheel_least. The guide of a wheel is the leader
 ## of the file on the side it turns to. With no room to wheel (WheelRoom) he gives none yet. Where the
 ## front stands, the men go aslant, or by the flank (GuideFlank).
 static func _take_up_leg(unit: Unit) -> void:
@@ -84,8 +85,9 @@ static func _take_up_leg(unit: Unit) -> void:
 	var way: Vector2 = mark - unit.position
 	var turn: float = unit.facing.angle_to(way)
 	var front: Vector2 = unit.facing
-	if way.length() > unit.guide_wheel_worth * 2.0 * unit.corner_clearance() \
-			and absf(turn) > unit.guide_wheel_least:
+	if absf(turn) > unit.guide_wheel_least and way.length() > unit.guide_wheel_worth * 2.0 * unit.corner_clearance() \
+			or GuideFlank.must_wheel(GuideWay.ways(unit).boxes, unit.position, mark,
+			unit.facing, unit._formation_local_half_extents(), unit.soldier_body_radius()):
 		var guide: int = SoldierKeepingGuide.leads_from(unit, turn > 0.0)
 		# On a front f his post lies across the block's centre line by `across`, so his way there runs
 		# straight ahead when the mark lies that far off to his other side.
