@@ -7753,6 +7753,8 @@ func _refresh_duplicatio_follow(count: int) -> bool:
 		_explicatio_guide_point = _sim_soldier_pos[led[f]]
 	var plan: Dictionary = DuplicatioDrill.follow_plan(_sim_soldier_file, _sim_soldier_rank,
 			_explicatio_guide_file, file_pitch_wu(), rank_pitch_wu())
+	if _drill_opening:
+		plan = LeavesRoom.lay(plan, self, _explicatio_guide_file, _explicatio_guide_point, true)
 	var points := PackedVector2Array()
 	points.resize(count)
 	points.fill(_explicatio_guide_point)
@@ -10323,7 +10325,7 @@ func _moving_wheel_rate(hinge: Vector2) -> float:
 ## fronts a full rank, and nobody crosses (reform_ranks). Bodies do not pass through each other,
 ## so from close order (in_close_order) such a block cannot cross, and `close_order`
 ## (CloseOrderDrill.Reading) says what it does: opens out to open order first (_begin_opening,
-## the file in the middle standing, or the one beside rock, OpensAway) and then countermarches, or
+## the file in the middle standing, or the one beside rock or a friend, OpensAway) and then countermarches, or
 ## refuses, said out loud.
 func countermarch(variant: int,
 		close_order: int = CloseOrderDrill.Reading.OPEN_FIRST) -> void:

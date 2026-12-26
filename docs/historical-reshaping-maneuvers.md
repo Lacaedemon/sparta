@@ -282,6 +282,11 @@ The order (`Battle.enqueue_file_double`, `Battle.enqueue_countermarch`) and the 
   Where that leaves less than two pitches between two old files, the men who would step into the interval stay in their file:
   the wing stands as deep as it did, and the rest of the block doubles.
   The manuals say nothing of ground that lacks the distance: this too is the sim's own reading.
+  A friendly unit that stands beside the block is ground it has not got, as rock is (`GroundTaken`):
+  the file next to him stands and the rest open away from him, or, with friends on both sides, the files open as far as leaves everyone his distance.
+  Once he marches off the files on that side open and their men step up.
+  With too little ground even for the files it has, a close block opens out only as far as there is ground, its files sharing it alike.
+  A friend who comes up later sends no file back.
   Nobody walks to a slot.
   Once every man stands on his place behind a man at rest, the drill begins from where the men stand.
   A man who falls while the block opens does not stop it:
