@@ -67,5 +67,9 @@ func test_spatial_hash_cell_covers_the_widest_separation_floor() -> void:
 	assert_gt(SoldierSpatialHash.CELL_SIZE, 2.0 * UnitScript.CAV_MARK_RADIUS)
 
 
+func test_dress_past_holds_a_mans_breadth() -> void:
+	assert_eq(DressOnTheLine.PAST, 9.0)
+
+
 func test_relief_retreat_distance_holds_its_exact_world_unit_value() -> void:
 	assert_eq(UnitReliefScript.RETREAT_WU, 160.0)

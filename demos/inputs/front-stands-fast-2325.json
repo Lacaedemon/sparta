@@ -1,0 +1,26 @@
+{
+  "_comment": "A line keeps its front while a reserve files in. 36 infantry nine files broad stand at (640, 470) facing up the field, keeping formation on each other (relational_keeping), and 36 more stand behind them at (640, 640). The player clicks the reserve, presses Shift+M and right-clicks the host. The reserve comes up into the host's intervals: the host's file leaders stand fast, they open out to the left, and each newcomer comes up level with them once his interval is open, ending in one straight front eighteen files broad. Before the change the leaders dressed on the newcomers beside them, who were still behind, so the front bowed back to meet them.",
+  "seed": "2325",
+  "drill": true,
+  "map": {"field": [1300, 1000], "terrain": []},
+  "scenario": [
+    {"team": 0, "type": "Infantry", "count": 36, "x": 640, "y": 470, "frontage": 9, "facing": [0, -1], "relational_keeping": true},
+    {"team": 0, "type": "Infantry", "count": 36, "x": 640, "y": 640, "frontage": 9, "facing": [0, -1], "relational_keeping": true}
+  ],
+  "camera": [{"tick": 0, "x": 590, "y": 540, "zoom": 1.7}],
+  "steps": [
+    {"tick": 14, "click": [640, 640]},
+    {"tick": 26, "key": "M", "shift": true},
+    {"tick": 38, "rmb_click": [640, 470]}
+  ],
+  "state": [8, 60, 120, 180, 240, 300, 360, 420, 480, 540, 600, 660, 720, 780, 840, 900, 960, 1020, 1080, 1140, 1200],
+  "expect": [
+    {"tick": 8, "uid": 0, "field": "position", "value": [640, 470]},
+    {"tick": 8, "uid": 1, "field": "position", "value": [640, 640]},
+    {"tick": 60, "uid": 1, "field": "maneuver", "value": "REINFORCING"},
+    {"tick": 600, "uid": 0, "field": "soldiers", "value": 72},
+    {"tick": 600, "uid": 0, "field": "frontage", "value": 18},
+    {"tick": 900, "uid": 0, "field": "position", "value": [577.1, 470.4], "tol": 2.0},
+    {"tick": 1200, "uid": 0, "field": "position", "value": [577.1, 470.4], "tol": 2.0}
+  ]
+}
