@@ -30,7 +30,7 @@ func _block(uid: int) -> Unit:
 	return u
 
 
-func _order(u: Unit, dest: Vector2, gait: int = -1) -> void:
+func _order(u: Unit, dest: Vector2, gait: int = Unit.GAIT_WALK) -> void:
 	u.current_order = Order.new_move(dest, 0, gait)
 	u.move_target = dest
 	u.has_move_target = true
@@ -512,7 +512,7 @@ func test_the_man_who_takes_the_role_from_a_fallen_guide_waits_for_nobody() -> v
 	SoldierMelee.reap(u, null)
 	assert_false(u.guide_awaits_right, "the wait was the fallen man's")
 	var file: int = u.keep_guide_file
-	assert_gt(file, -1, "setup: the role passed to another file")
+	assert_gt(file, Unit.GAIT_WALK, "setup: the role passed to another file")
 	_tick(u, 60)
 	assert_eq(u.keep_guide_file, file, "and he leads on")
 
@@ -630,7 +630,7 @@ func test_only_a_plain_march_or_a_block_standing_unordered_keeps() -> void:
 
 ## Gives `u` a route of plain march legs to `points` in turn, the second and later queued behind
 ## the first, as a waypoint route queues them; `modes` sets each queued leg's stance.
-func _route(u: Unit, points: Array[Vector2], modes: Array[int] = [], gait: int = -1) -> void:
+func _route(u: Unit, points: Array[Vector2], modes: Array[int] = [], gait: int = Unit.GAIT_WALK) -> void:
 	_order(u, points[0], gait)
 	u.orders.clear()
 	u.orders.append(u.current_order)
@@ -672,7 +672,7 @@ func test_a_route_of_two_legs_is_walked_at_pace() -> void:
 func test_a_route_turning_a_corner_is_walked_through_and_halts_in_shape() -> void:
 	# The second leg turns half-left: the guide slows for the turn only as far as his body needs
 	# (SoldierKeepingGuide.corner_speed), at a walk, a jog and a sprint; the men keep on him.
-	_bend(_block(41), 45.0, -1, "walk")
+	_bend(_block(41), 45.0, Unit.GAIT_WALK, "walk")
 	_bend(_block(55), 45.0, Unit.GAIT_JOG, "jog")
 	_bend(_block(56), 45.0, Unit.GAIT_SPRINT, "sprint")
 
@@ -878,7 +878,7 @@ func test_a_quarter_turn_in_the_route_is_taken_at_the_speed_the_guide_can_turn()
 	# The guide carries into the turn only the speed from which his body turns his velocity onto
 	# the new leg before he crosses its line (SoldierKeepingGuide.corner_speed, the sim's own
 	# modelling), at a walk, a jog and a sprint alike.
-	_quarter_turn(_block(44), -1, "walk")
+	_quarter_turn(_block(44), Unit.GAIT_WALK, "walk")
 	_quarter_turn(_block(50), Unit.GAIT_JOG, "jog")
 	_quarter_turn(_block(51), Unit.GAIT_SPRINT, "sprint")
 
@@ -947,11 +947,11 @@ func test_a_short_leg_after_a_turn_is_braked_for_at_every_gait() -> void:
 	# Last legs shorter than the room the turn takes, each needing turn_room: 50 degrees onto 9 wu at
 	# each gait, a quarter turn onto 5 wu, and a leg back of 5 wu, under his 9 wu reach, which ends
 	# ahead of where he turns.
-	_short_leg(_block(60), 50.0, 9.0, -1, "walk, 50 degrees onto 9 wu")
+	_short_leg(_block(60), 50.0, 9.0, Unit.GAIT_WALK, "walk, 50 degrees onto 9 wu")
 	_short_leg(_block(61), 50.0, 9.0, Unit.GAIT_JOG, "jog, 50 degrees onto 9 wu")
 	_short_leg(_block(62), 50.0, 9.0, Unit.GAIT_SPRINT, "sprint, 50 degrees onto 9 wu")
-	_short_leg(_block(63), 90.0, 5.0, -1, "a quarter turn onto 5 wu")
-	_short_leg(_block(64), 180.0, 5.0, -1, "back 5 wu")
+	_short_leg(_block(63), 90.0, 5.0, Unit.GAIT_WALK, "a quarter turn onto 5 wu")
+	_short_leg(_block(64), 180.0, 5.0, Unit.GAIT_WALK, "back 5 wu")
 
 
 func test_a_point_slipped_aside_of_a_straight_route_is_walked_straight_through() -> void:

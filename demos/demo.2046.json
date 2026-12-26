@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/guide-runs-2046.json",
+  "caption": "55 men who keep formation on each other are told to run to a point off to their right (triple right-click). Their leader goes on while the block wheels round him, and sprints the last stretch, with every man keeping up. Before, he stood still until the wheel was done and never went faster than a jog.",
+  "fixed_fps": 30,
+  "max_frames": 530,
+  "fps": 12,
+  "width": 720
+}

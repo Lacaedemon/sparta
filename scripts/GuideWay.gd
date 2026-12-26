@@ -25,7 +25,7 @@ static func step(unit: Unit, delta: float) -> void:
 	if turns and KeptWay.is_open(ways(unit), unit.guide_way[0], unit.guide_way.slice(1, 2)):
 		unit.guide_way = unit.guide_way.slice(1)
 	elif fresh or turns or not _open(unit):
-		var way: PackedVector2Array = GuideLooks.way(unit, _middle(unit))
+		var way: PackedVector2Array = GuideLooks.way(unit, middle(unit))
 		# He stays on the leg he is on unless the new one leads elsewhere.
 		if fresh or way.size() != unit.guide_way.size() \
 				or way[0].distance_to(unit.guide_way[0]) > unit.guide_reach():
@@ -39,6 +39,12 @@ static func mark(unit: Unit) -> Vector2:
 			else unit.guide_way[0]
 
 
+## Where the block's centre comes to at the end of the way its guide walks.
+static func end(unit: Unit) -> Vector2:
+	return unit.move_target if unit.guide_way.is_empty() or unit.guide_way_to != unit.move_target \
+			else unit.guide_way[-1]
+
+
 ## Whether `unit`'s guide has the last leg of his way before him.
 static func on_last_leg(unit: Unit) -> bool:
 	return unit.guide_way.size() < 2 or unit.guide_way_to != unit.move_target
@@ -47,7 +53,7 @@ static func on_last_leg(unit: Unit) -> bool:
 ## Whether the leg he is on is open still. One that ends on ground friends have come to stand on is not.
 static func _open(unit: Unit) -> bool:
 	var past: RouteRoundBoxes = ways(unit)
-	return KeptWay.is_open(past, _middle(unit), unit.guide_way.slice(0, 1)) \
+	return KeptWay.is_open(past, middle(unit), unit.guide_way.slice(0, 1)) \
 			and not past.boxes.any(func(b: KeepOffBox) -> bool: return b.holds(unit.guide_way[0]))
 
 
@@ -59,7 +65,7 @@ static func _come_up(unit: Unit) -> bool:
 
 
 ## Where the middle of the block comes to stand, once its men are up, by where its guide is now.
-static func _middle(unit: Unit) -> Vector2:
+static func middle(unit: Unit) -> Vector2:
 	var guide: int = SoldierKeepingGuide.guide_of(unit)
 	return unit._sim_soldier_pos[guide] - unit._guide_post(guide)
 
