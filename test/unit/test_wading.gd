@@ -261,10 +261,11 @@ func test_a_block_wades_slower_however_far_the_foe_is() -> void:
 	assert_lt(await _marched(0.9, 1700.0), 0.75 * await _marched(0.0, 1700.0), "with no foe near")
 
 
-## How far the men of a block that breaks amid the water have run, on average, in four seconds, after riders
-## of the other side if they are `ridden_down`; and how far the riders have.
+## How far the men of a block that breaks amid the water have run, on average, in two and a half seconds, and
+## how far the riders of the other side sent after them have. These start far enough off to come up with them
+## only at the end: among the runners some are held up, and how many has nothing to do with the water.
 func _ran(depth: float) -> PackedFloat64Array:
-	var u: Unit = await _start([_block(0, 600), _block(1, 700, 12, "Cavalry")], depth)
+	var u: Unit = await _start([_block(0, 600), _block(1, 760, 12, "Cavalry")], depth)
 	var riders: Unit = Array(_battle._units.get_children()).filter(func(o: Node) -> bool: return o is Unit and o.team == 1)[0]
 	u._rout()
 	_battle.enqueue_order([riders.uid], u.position, u.uid)
@@ -274,6 +275,8 @@ func _ran(depth: float) -> PackedFloat64Array:
 	for _i in range(150):
 		await get_tree().physics_frame
 	var out := PackedFloat64Array([from[0] - mean.call(u), from[1] - mean.call(riders)])
+	var paces: Array = Array(riders._sim_body_vel).map(func(v: Vector2) -> float: return v.length())
+	assert_gt(paces.min(), 0.5 * paces.max(), "setup: no rider is held up among the runners")
 	await after_each()
 	return out
 
