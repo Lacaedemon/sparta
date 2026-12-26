@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/drilled-foot-wheel-off-2048.json",
+  "caption": "Two blocks are sent the same way, well off their front. On the left drilled spearmen, whose men now keep formation on each other by default: the block wheels on the leader of its flank file and marches off behind him. On the right undrilled foot, as before: the block pivots about its middle and goes.",
+  "fixed_fps": 30,
+  "max_frames": 990,
+  "fps": 15,
+  "width": 720
+}
