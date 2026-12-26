@@ -32,8 +32,11 @@ static func _collide(c: Crowd, i: int, j: int, left: PackedFloat32Array, before:
 	var n: Vector2 = gap / d   # from j toward i
 	var vi: float = c.vel[i].dot(n)
 	var vj: float = c.vel[j].dot(n)
-	# Closing, beyond the roundoff of speeds a blow has just made equal.
-	if vj - vi <= SoldierPushBack.ROUNDOFF * maxf(1.0, maxf(absf(vi), absf(vj))):
+	# Closing at all: j comes on at i however little faster. A speed is carried tick to tick, so no
+	# closing speed is too small to bring one into the other. Speeds a blow has made one may read a
+	# float apart along a slant; the caller passes such a pair by until another pair's blow changes
+	# one of their speeds (PushBackSpeeds._contact_speeds).
+	if vj - vi <= 0.0:
 		return false
 	var mi: float = maxf(c.mass[i], 0.01)
 	var mj: float = maxf(c.mass[j], 0.01)
