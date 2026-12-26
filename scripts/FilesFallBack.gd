@@ -25,7 +25,8 @@ static func aside(wide: int, on: int) -> float:
 ## fighting and at no other drill.
 static func can(unit: Unit) -> bool:
 	return unit._effective_file_major_reform() and not unit.in_square() and not unit.is_engaged() \
-			and not unit.can_keep_relationally() and not unit.explicatio_drill_active() \
+			and (not unit.can_keep_relationally() or unit.keeps_relationally(unit.soldiers)) \
+			and not unit.explicatio_drill_active() \
 			and unit.ordered_facing == Vector2.ZERO and unit.march_front == Vector2.ZERO \
 			and unit.frontage_anchor_offset == 0.0 and not unit._formation_mirror_x \
 			and unit.tier != FormationTier.FAR and unit._sim_soldier_pos.size() == unit.soldiers \
@@ -58,7 +59,9 @@ static func fall_back(unit: Unit) -> void:
 			marks[i] |= 1 << unit._fronts_before.size()   # a man may fall back more than once
 	var fronts := unit._fronts_before.duplicate()
 	fronts.append(files)
-	FallBackLanes.take(unit, file_of, rank_of, on, marks, fronts)
+	var guide: int = KeepersFallBack.guide_of(unit)
+	if FallBackLanes.take(unit, file_of, rank_of, on, marks, fronts):
+		KeepersFallBack.hand_over(unit, guide, false)
 
 
 ## The files that fell back last come up again on the flanks of `unit`, whose middle files keep their
@@ -82,9 +85,11 @@ static func come_up(unit: Unit) -> void:
 		rank_of[i] -= ahead[f]
 		file_of[i] = f if f < left else f + files - on
 	fronts.resize(fronts.size() - 1)
+	var guide: int = KeepersFallBack.guide_of(unit)
 	if not FallBackLanes.take(unit, file_of, rank_of, files, unit._sim_soldier_fell_back, fronts):
 		return
 	unit._coming_up_from = on
+	KeepersFallBack.hand_over(unit, guide, true)
 	if not unit.has_move_target and unit.march_ended_at.is_finite():
 		unit.march_ended_at = unit.position   # the same march's end, read off the wider front
 	if fronts.is_empty():

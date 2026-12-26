@@ -131,6 +131,7 @@ res://test/unit/test_ground_types.gd	0
 res://test/unit/test_group_marks.gd	64
 res://test/unit/test_grown_rock.gd	0
 res://test/unit/test_guide_gaits.gd	60
+res://test/unit/test_guide_gap.gd	120
 res://test/unit/test_guide_way.gd	800
 res://test/unit/test_guide_wheel.gd	130
 res://test/unit/test_hold_formation_default.gd	0
