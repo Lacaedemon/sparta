@@ -1547,7 +1547,7 @@ harder than orbis does, at a deeper offence cost.
 ```
 
 Two AI unit-leader decisions in one clash: the AI spearmen on the left form the
-anti-cavalry square on their own as player cavalry closes, with no player key
+anti-cavalry square on their own once player cavalry is upon them, with no player key
 press arming it. The AI infantry on the right advances and attacks, then
 re-targets and turns to face a second player unit that closes on its flank
 instead of fighting on with its back exposed.

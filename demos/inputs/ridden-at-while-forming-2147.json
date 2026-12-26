@@ -1,5 +1,5 @@
 {
-  "_comment": "Infantry who are changing front are ridden at. The player clicks the 14 red horse and sends them at the 90 blue infantry (all_teams_control, so the horse take orders), then clicks the infantry and drags out a wider front for them 29 m further on, down to the left. They halt to change front, 13 files to 27, and the horse reach them at about tick 280, before they are done. They fight, at most one of the 90 falls, and the horse break at about tick 780. Then they finish forming where the fight left them and march off, from about tick 1180. The spot they march to lies away from where the beaten horse rally: a march is called off after a hard fight when an unbroken foe stands on its goal. The fight never goes twice alike: over seven starts they set off between ticks 1200 and 1450. The horse who are left rally only on a leader still on the field; from this clip's own start the last of them ride off it near tick 1410, which ends the battle, so the last checks are at tick 1300. Nothing is sampled between ticks 1140 and 1300: from some starts the few horse left rally then, spread over some 80 m, and ride back to their leader, which reads as men far out of place. Before the fix they stood idle while the horse struck, for about 27 s, and were pushed some 25 m aside. The field is open ground, so the default hill does not hold the march.",
+  "_comment": "Infantry who are changing front are ridden at. The player clicks the 14 red horse and sends them at the 90 blue infantry (all_teams_control, so the horse take orders), then clicks the infantry and drags out a wider front for them 29 m further on, down to the left. They halt to change front, 13 files to 27, and the horse reach them at about tick 190, before they are done. They fight, at most one of the 90 falls, and the horse break between ticks 820 and 900, after drawing off once and coming on again. Then they finish forming where the fight left them and march off, from about tick 1070. The spot they march to lies away from where the beaten horse rally: a march is called off after a hard fight when an unbroken foe stands on its goal. The fight never goes twice alike: over four starts they set off between ticks 1060 and 1170, and on one the beaten horse rally near the spot, so the march is called off. The horse who are left rally only on a leader still on the field; from this clip's own start the last of them ride off it near tick 1410, which ends the battle, so the last checks are at tick 1300. Nothing is sampled between ticks 1140 and 1300: from some starts the few horse left rally then, spread over some 80 m, and ride back to their leader, which reads as men far out of place. Before the fix they stood idle while the horse struck, for about 27 s, and were pushed some 25 m aside. The field is open ground, so the default hill does not hold the march.",
   "seed": "21471",
   "map": {
     "field": [
@@ -80,7 +80,7 @@
       ]
     },
     {
-      "tick": 420,
+      "tick": 300,
       "uid": 0,
       "field": "state",
       "value": "FIGHTING"
