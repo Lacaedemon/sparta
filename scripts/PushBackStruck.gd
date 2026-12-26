@@ -52,9 +52,10 @@ static func _struck(c: Crowd, m: int, o: int, i: int, n: Vector2, vi: float, vj:
 		c.struck_by[m] = c.group[o]
 		var impulse: float = closing * mm * mo / (mm + mo)
 		var moving: bool = c.own[m].length() > SoldierCombat.STATIC_FRICTION_VELOCITY_GATE
-		# His footing is the ground he stands on, as ManContact reads it (GroundField.foot_friction_at).
+		# His footing is the ground he stands on, as ManContact reads it (GroundField.foot_friction_at), and
+		# the grip the water leaves him.
 		if Replay.rng.randf() < SoldierCombat.prone_chance(impulse, mm, c.brace[m], moving,
-				GroundField.foot_friction_at(c.pos[m])):
+				GroundField.foot_friction_at(c.pos[m]) * (c.grip[m] if m < c.grip.size() else 1.0)):
 			c.down[m] = 1
 			c.fell[m] = 1
 			after = was

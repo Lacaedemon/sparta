@@ -512,7 +512,7 @@ func test_the_man_who_takes_the_role_from_a_fallen_guide_waits_for_nobody() -> v
 	SoldierMelee.reap(u, null)
 	assert_false(u.guide_awaits_right, "the wait was the fallen man's")
 	var file: int = u.keep_guide_file
-	assert_gt(file, Unit.GAIT_WALK, "setup: the role passed to another file")
+	assert_gt(file, -1, "setup: the role passed to another file")
 	_tick(u, 60)
 	assert_eq(u.keep_guide_file, file, "and he leads on")
 
