@@ -19,10 +19,13 @@ static func straight_in(unit: Unit) -> bool:
 
 
 ## Whether `unit` stands with nothing to do, so that men the last fight left out of their ranks can fall
-## in again as those of a block on the march do.
+## in again as those of a block on the march do. Not while men walk to places a drill, an order for its
+## front or a reserve come in among them gave them: there each man's file and rank are what was ordered.
 static func stands_about(unit: Unit) -> bool:
-	return unit.state == Unit.State.IDLE and not unit._drill_opening and not unit.is_engaged() and not unit._in_enemy_contact \
-			and not unit.has_move_target and not unit.is_maneuver_turning() and not unit._reform_holding()
+	return unit.state == Unit.State.IDLE and not unit._drill_opening and not unit.couple_transit_active(unit.soldiers) \
+			and not unit.position_anchor_held() \
+			and not unit.is_engaged() and not unit._in_enemy_contact and not unit.has_move_target \
+			and not unit.is_maneuver_turning() and not unit._reform_holding()
 
 
 ## Who is on his way to his place (1): every man of a block that keeps its files (`by_file`) and

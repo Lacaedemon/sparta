@@ -34,7 +34,8 @@ static func step(unit: Unit, _delta: float) -> void:
 	var places: PackedVector2Array = unit.formation_slots(n, true, false)   # deals new ones first
 	var felt: Array = unit._sim_felt
 	var on_place: float = unit.soldier_body_radius() if OnHisWay.straight_in(unit) else 0.0
-	if OnHisWay.stands_about(unit) and places.size() == n:
+	var standing: bool = OnHisWay.stands_about(unit)
+	if standing and places.size() == n:
 		on_place = unit.soldier_body_radius()
 		felt = NextToHim.of(unit.to_slot_frame(unit._sim_soldier_pos), places, unit._sim_body_vel, on_place,
 				NextToHim.reach_in(unit), NextToHim.NO_HEADWAY * unit.walk_speed)
@@ -47,7 +48,7 @@ static func step(unit: Unit, _delta: float) -> void:
 			or DealUnderWay.waited_for(unit):
 		return
 	var pick: PackedInt32Array = picks(unit.to_slot_frame(unit._sim_soldier_pos), places, files, ranks,
-			felt, may, on_place)
+			felt, may, on_place, standing)
 	if agreed(files, pick) == files and agreed(ranks, pick) == ranks:
 		return
 	unit.write_down_ranks()
@@ -84,13 +85,13 @@ static func agreed(table: Variant, pick: PackedInt32Array) -> Variant:
 ## of them nearest their places, taken together (the squares of the distances add up to least
 ## against what they do now). Of two alike, the one whose place is nearer the front, and then the one
 ## nearer the block's left (`files`, `ranks`). A man with none picks as StepsUp.choice has it, if he is
-## not within `on_place` of his place (0: nobody does), and then none makes a change that leaves the
-## longer of the two walks as long or longer: men would change to step up, and the next tick change
-## back. Only men `may` allows pick and are picked. No man's pick reads another's, so two who picked
-## each other each felt the other.
+## not within `on_place` of his place (0: nobody does). In a block that stands (`standing`) none makes a
+## change that leaves the longer of the two walks as long or longer: men who feel each other all the
+## while would change to step up, and the next tick change back. Only men `may` allows pick and are
+## picked. No man's pick reads another's, so two who picked each other each felt the other.
 static func picks(here: PackedVector2Array, places: PackedVector2Array, files: PackedInt32Array,
 		ranks: PackedInt32Array, felt: Array, may: PackedByteArray,
-		on_place: float = 0.0) -> PackedInt32Array:
+		on_place: float = 0.0, standing: bool = false) -> PackedInt32Array:
 	var off := OffTheirPlaces.new(here, places, on_place, maxf(2.0 * on_place, 1.0))
 	var out := PackedInt32Array()
 	out.resize(here.size())
@@ -101,14 +102,16 @@ static func picks(here: PackedVector2Array, places: PackedVector2Array, files: P
 			var apart: Vector2 = here[j] - here[i]
 			var gain: float = (places[i] - places[j]).dot(apart)
 			if j == i or may[j] == 0 or gain <= 0.0 or gain < most \
-					or (on_place > 0.0 and not eases_the_longer_walk(here[i], here[j], places[i], places[j])):
+					or (standing and not eases_the_longer_walk(here[i], here[j], places[i], places[j])):
 				continue
 			var k: int = out[i]
 			if gain > most or ranks[j] < ranks[k] or (ranks[j] == ranks[k] and files[j] < files[k]):
 				most = gain
 				out[i] = j
 		if out[i] < 0 and may[i] == 1 and not off.men.is_empty():
-			out[i] = StepsUp.choice(i, here, places, felt[i], may, off)
+			var k: int = StepsUp.choice(i, here, places, felt[i], may, off)
+			if k >= 0 and (not standing or eases_the_longer_walk(here[i], here[k], places[i], places[k])):
+				out[i] = k
 	return out
 
 

@@ -63,7 +63,7 @@ const AGREED := "^\\s*unit\\.(_sim_soldier_\\w+) = (NeighboursTrade\\.)?agreed\\
 ## read inside picks; test_neighbours_trade.gd and test_riders_fall_in.gd hold that no man's pick there
 ## hangs on another's.
 const PICK_USES: Array[String] = [
-	"var pick: PackedInt32Array = picks(unit.to_slot_frame(unit._sim_soldier_pos), places, files, ranks, felt, may, on_place)",
+	"var pick: PackedInt32Array = picks(unit.to_slot_frame(unit._sim_soldier_pos), places, files, ranks, felt, may, on_place, standing)",
 	"if agreed(files, pick) == files and agreed(ranks, pick) == ranks:",
 	"if _is_agreed(pick, i):",
 	"static func _is_agreed(pick: PackedInt32Array, i: int) -> bool:",
@@ -250,11 +250,11 @@ func test_the_table_guard_sees_a_trade() -> void:
 	assert_eq(_undealt("NeighboursTrade.gd", picked).size(), 0, "by what each picked for himself")
 	for joint in [both.replace(", pick)", ", settle(unit))"), both.replace(", pick)", ", pick) if b else r"),
 			both.replace("agreed(unit._sim_soldier_file", "agreed(unit._sim_soldier_rank"),
-			picked.replace("picks(", "settle("), picked.replace("on_place)", "on_place) if calm else settle(unit)"),
-			picked.replace("on_place)\n", "on_place) \\\n\t\t\tif calm else settle(unit)\n"),
-			picked.replace("on_place)", "on_place)\n\tpick[i] = j"), picked.replace("on_place)", "on_place)\n\tpick.set(i, j)"),
-			picked.replace("on_place)", "on_place)\n\tsettle(pick)"), picked.replace("on_place)", "on_place); settle(pick)"),
-			picked.replace("on_place)", "on_place)\n\tvar q := pick\n\tq[0] = 1")]:
+			picked.replace("picks(", "settle("), picked.replace("standing)", "standing) if calm else settle(unit)"),
+			picked.replace("standing)\n", "standing) \\\n\t\t\tif calm else settle(unit)\n"),
+			picked.replace("standing)", "standing)\n\tpick[i] = j"), picked.replace("standing)", "standing)\n\tpick.set(i, j)"),
+			picked.replace("standing)", "standing)\n\tsettle(pick)"), picked.replace("standing)", "standing); settle(pick)"),
+			picked.replace("standing)", "standing)\n\tvar q := pick\n\tq[0] = 1")]:
 		assert_eq(_undealt("NeighboursTrade.gd", joint).size(), 1, "and by nothing else: %s" % joint)
 	var reap := "func reap() -> void:\n" + "\tunit._sim_soldier_rank = closed\n".repeat(2)
 	assert_eq(_undealt("SoldierMelee.gd", reap).size(), 0, "the casualty close-up may write")
