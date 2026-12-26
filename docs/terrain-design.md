@@ -197,7 +197,9 @@ so they must be given a narrower front first.
 With no way across, a block ordered over halts on the near side,
 and one going at a foe beyond it stops when its first man reaches his depth
 ([`RiverCrossing.gd`](../scripts/RiverCrossing.gd)).
-A block that keeps on its men's relations rather than on the grid (`relational_keeping`) does not look for fords yet.
+A block that keeps on its men's relations rather than on the grid (`relational_keeping`)
+goes round rock and deep water behind its guide ([`GuideWay.gd`](../scripts/GuideWay.gd)),
+but does not narrow its front for a ford yet.
 
 **Whose turn it is** ([`FordTurn.gd`](../scripts/FordTurn.gd)).
 Friendly blocks on the march cross one after another, as Xenophon's companies did at a bridge (*Anabasis* 3.4.23).

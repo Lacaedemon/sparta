@@ -9,25 +9,26 @@ extends RefCounted
 
 ## The default for Unit.guide_wheel_least.
 const LEAST := deg_to_rad(3.0)
+## The default for Unit.guide_wheel_worth.
+const WORTH := 1.0
 ## The default for Unit.guide_wheel_pace.
 const PACE := 0.6
 
 
 ## One tick of `unit`'s guide on his march: gives him the front of a leg he has just taken up, and
 ## turns him toward it. He gathers his turn and slows it so that the man farthest from him keeps up at
-## Unit.guide_wheel_pace of his jog and of what his body can speed up and brake by. When the wheel is done he hands the role back to the right (give_to_the_right).
+## Unit.guide_wheel_pace of his jog and of what his body can speed up and brake by. Once round, he hands
+## the role back to the right (give_to_the_right).
 static func step(unit: Unit, delta: float) -> void:
 	if not unit.guide_wheels or unit._order_response_timer > 0.0:
 		return
-	if unit.guide_front_mark != unit.move_target:
+	if unit.guide_front_mark != GuideWay.mark(unit):
 		_take_up_leg(unit)
 	var turn: float = left(unit)
 	if turn == 0.0:
 		return
-	var guide: int = SoldierKeepingGuide.guide_of(unit)
-	var arm: float = 0.0
-	for pos in unit._sim_soldier_pos:
-		arm = maxf(arm, pos.distance_to(unit._sim_soldier_pos[guide]))
+	var arm: float = WheelRoom.reach(unit._sim_soldier_pos,
+			unit._sim_soldier_pos[SoldierKeepingGuide.guide_of(unit)])
 	var share: float = unit.guide_wheel_pace
 	unit._guide_turn_rate = Unit.bounded_turn_step(unit._guide_turn_rate, turn,
 			minf(Unit.TURN_RATE, unit.bounded_turn_rate(arm) * unit.formation_speed_factor() * share),
@@ -42,7 +43,7 @@ static func step(unit: Unit, delta: float) -> void:
 
 ## How far `unit`'s guide has still to turn (radians, signed) onto the front of the leg he walks.
 static func left(unit: Unit) -> float:
-	if unit.guide_front_mark != unit.move_target or not unit.has_move_target:
+	if unit.guide_front_mark != GuideWay.mark(unit) or not unit.has_move_target:
 		return 0.0
 	return unit.facing.angle_to(unit.guide_front)
 
@@ -70,24 +71,26 @@ static func facings(unit: Unit, n: int) -> PackedVector2Array:
 
 
 ## Gives the front of the leg to `unit`'s mark: the one on which the guide's own way there runs
-## straight ahead of him. The front stands for a mark on the block's own ground
-## (Unit._on_own_ground) or a turn of less than guide_wheel_least. The guide of a wheel is the leader
-## of the file on the side it turns to.
+## straight ahead of him. The front stands for a leg too short to be worth a wheel
+## (Unit.guide_wheel_worth) or a turn of less than guide_wheel_least. The guide of a wheel is the leader
+## of the file on the side it turns to. With no room to wheel (WheelRoom) he gives none yet, and the
+## block goes on aslant.
 static func _take_up_leg(unit: Unit) -> void:
-	unit.guide_front = unit.facing
-	unit.guide_front_mark = unit.move_target
-	var way: Vector2 = unit.move_target - unit.position
-	if way.is_zero_approx() or unit._on_own_ground(way):
-		return
+	var mark: Vector2 = GuideWay.mark(unit)
+	var way: Vector2 = mark - unit.position
 	var turn: float = unit.facing.angle_to(way)
-	if absf(turn) <= unit.guide_wheel_least:
-		return
-	SoldierKeepingGuide.lead_from(unit, turn > 0.0)
-	var guide: int = SoldierKeepingGuide.guide_of(unit)
-	var post: Vector2 = unit._guide_post(guide)
-	# On a front f his post lies across the block's centre line by `across`, so his way there runs
-	# straight ahead when the mark lies that far off to his other side.
-	var across: float = post.dot(SoldierFollow.right_of(unit.facing))
-	var to_mark: Vector2 = unit.move_target - unit._sim_soldier_pos[guide]
-	if absf(across) < to_mark.length():
-		unit.guide_front = to_mark.rotated(asin(across / to_mark.length())).normalized()
+	var front: Vector2 = unit.facing
+	if way.length() > unit.guide_wheel_worth * 2.0 * unit.corner_clearance() \
+			and absf(turn) > unit.guide_wheel_least:
+		var guide: int = SoldierKeepingGuide.leads_from(unit, turn > 0.0)
+		# On a front f his post lies across the block's centre line by `across`, so his way there runs
+		# straight ahead when the mark lies that far off to his other side.
+		var across: float = unit._guide_post(guide).dot(SoldierFollow.right_of(unit.facing))
+		var to_mark: Vector2 = mark - unit._sim_soldier_pos[guide]
+		if absf(across) < to_mark.length():
+			front = to_mark.rotated(asin(across / to_mark.length())).normalized()
+		if not WheelRoom.has(unit, guide, unit.facing.angle_to(front), mark):
+			return
+		SoldierKeepingGuide.lead_from(unit, turn > 0.0)
+	unit.guide_front = front
+	unit.guide_front_mark = mark

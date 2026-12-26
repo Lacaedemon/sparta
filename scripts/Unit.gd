@@ -574,6 +574,9 @@ var guide_wheels: bool = true
 ## The least turn (radians) the guide wheels the block through; under it he keeps the front and lets
 ## the march run that little off it.
 var guide_wheel_least: float = GuideWheel.LEAST
+## How long a leg must be for the guide to wheel the block onto it, in lengths of the block from corner
+## to corner; one shorter he marches aslant, its front kept.
+var guide_wheel_worth: float = GuideWheel.WORTH
 ## The share of his jog, and of his body's acceleration, that a wheel asks of its outermost man; the
 ## rest is his to close up with.
 var guide_wheel_pace: float = GuideWheel.PACE
@@ -581,6 +584,15 @@ var guide_wheel_pace: float = GuideWheel.PACE
 ## (GuideWheel.step): INF before any is.
 var guide_front: Vector2 = Vector2.ZERO
 var guide_front_mark: Vector2 = Vector2.INF
+## The points the block's centre goes to in turn on his way to the mark he is sent to, and that mark
+## (GuideWay). The last is the mark, or where he halts short of friends who stand on it.
+var guide_way: PackedVector2Array = PackedVector2Array()
+var guide_way_to: Vector2 = Vector2.INF
+## How many times as long a way the guide goes to leave friends and rock room for the block whichever way
+## it faces, rather than for its front alone (GuideWay).
+var guide_ample_way: float = GuideLooks.AMPLE_WAY
+## The share of a walk his men must have slowed to before the guide goes on from a turn (GuideWay).
+var guide_goes_on_at: float = GuideWay.GOES_ON_AT
 ## How fast he is turning onto it (rad/s, signed).
 var _guide_turn_rate: float = 0.0
 ## What the guide was walking (his route and gait, guide_route and guide_speed) when a march order
@@ -3710,7 +3722,8 @@ func _think(delta: float) -> void:
 				if deploy_facing != Vector2.ZERO:
 					_face_dir(deploy_facing)
 				elif ordered_facing == Vector2.ZERO and march_front == Vector2.ZERO \
-						and not DealUnderWay.waited_for(self):   # nor turns its places under men standing fast
+						and not DealUnderWay.waited_for(self) \
+						and not GuideWay.wheel_to_come(self):   # nor turns its places under men standing fast
 					var reform_dir: Vector2 = reform_leaf.target_pos - position
 					if disciplined and not _is_move_order_in_haste():
 						# Corner-man pacing, exactly as the marching pivot
@@ -4179,6 +4192,7 @@ func _think(delta: float) -> void:
 				else MarchRoundFriends.way(self, move_target, true)
 		var mark: Vector2 = way[0]
 		if on_guide:
+			GuideWay.step(self, delta)
 			GuideWheel.step(self, delta)
 		var arrived: bool = SoldierKeepingGuide.arrived(self, delta) if on_guide \
 				else position.distance_squared_to(mark) <= 25.0
@@ -8123,7 +8137,9 @@ func guide_route(guide: int) -> PackedVector2Array:
 	var post: Vector2 = _guide_post(guide)
 	if not post.is_finite():
 		return guide_path
-	var route := PackedVector2Array([move_target + post])
+	var route := PackedVector2Array([GuideWay.mark(self) + post])
+	if not GuideWay.on_last_leg(self):
+		return route
 	for k in range(1, orders.size()):
 		if not _rolls_on(orders[k]) or GuideWheel.wheels_between(self, orders[k - 1].target_pos \
 				if k > 1 else move_target, orders[k].target_pos):
@@ -13009,6 +13025,7 @@ func start_order_response(keeps_places: bool = false) -> void:
 	# order moves the block on the slot grid and the route is simply gone.
 	guide_path = PackedVector2Array()
 	guide_front_mark = Vector2.INF
+	guide_way = PackedVector2Array()
 	_guide_turn_rate = 0.0
 	# A move/attack order squares a folded unit back to its heading, so it marches as a proper
 	# line rather than crabbing sideways, without swinging the slot grid under the men in one
@@ -14449,8 +14466,11 @@ func to_snapshot_dict() -> Dictionary:
 		"keep_guide_file": keep_guide_file,
 		"guide_awaits_right": guide_awaits_right,
 		"guide_wheels": guide_wheels, "guide_wheel_least": guide_wheel_least,
+		"guide_wheel_worth": guide_wheel_worth,
 		"guide_wheel_pace": guide_wheel_pace,
 		"guide_front": guide_front, "guide_front_mark": guide_front_mark,
+		"guide_way": guide_way.duplicate(), "guide_way_to": guide_way_to,
+		"guide_ample_way": guide_ample_way, "guide_goes_on_at": guide_goes_on_at,
 		"guide_turn_rate": _guide_turn_rate,
 		"guide_held_route": _guide_held_route.duplicate(), "guide_held_pace": _guide_held_pace,
 		"forming_on_new_front": _forming_on_new_front, "kept_on_men": _kept_on_men,
@@ -14781,9 +14801,14 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	guide_awaits_right = bool(d.get("guide_awaits_right", false))
 	guide_wheels = bool(d.get("guide_wheels", true))
 	guide_wheel_least = float(d.get("guide_wheel_least", GuideWheel.LEAST))
+	guide_wheel_worth = float(d.get("guide_wheel_worth", GuideWheel.WORTH))
 	guide_wheel_pace = float(d.get("guide_wheel_pace", GuideWheel.PACE))
 	guide_front = d.get("guide_front", Vector2.ZERO)
 	guide_front_mark = d.get("guide_front_mark", Vector2.INF)
+	guide_way = PackedVector2Array(d.get("guide_way", PackedVector2Array()))
+	guide_way_to = d.get("guide_way_to", Vector2.INF)
+	guide_ample_way = d.get("guide_ample_way", GuideLooks.AMPLE_WAY)
+	guide_goes_on_at = d.get("guide_goes_on_at", GuideWay.GOES_ON_AT)
 	_guide_turn_rate = float(d.get("guide_turn_rate", 0.0))
 	_guide_held_route = PackedVector2Array(d.get("guide_held_route", PackedVector2Array()))
 	_guide_held_pace = float(d.get("guide_held_pace", 0.0))

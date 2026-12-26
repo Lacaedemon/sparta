@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/guide-way-2047.json",
+  "caption": "48 infantry whose men keep formation on each other are sent past a rocky hill (right-click), with spearmen standing close by it on the other side. The man who guides them leads them round it by turns, waits at the turn for them to come up, and wheels them wherever there is room. Before, he walked straight at the hill and the block stood against it.",
+  "fixed_fps": 30,
+  "max_frames": 1410,
+  "fps": 12,
+  "width": 720
+}
