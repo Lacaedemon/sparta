@@ -2198,6 +2198,7 @@ Some units do not keep their front this way:
   If it is sent off its front, it first wheels round the leader of the file on that side, and then marches straight ahead.
   Told to run, it does not stop for that: the leader goes on while the block comes round.
   Where a hill or standing friends lie in its way, its guide leads it round them by turns.
+  Before a gap or a ford narrower than its front, its outer files fall back behind the middle ones, and come up again once the whole unit is through.
   When a reserve files into it, its front stands fast and opens, and each new file comes up once its interval is open.
 
 A place well off to its side or its rear still brings the drilled turn for that way, however near it lies.

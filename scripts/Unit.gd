@@ -4213,6 +4213,7 @@ func _think(delta: float) -> void:
 		if on_guide:
 			GuideWay.step(self, delta)
 			GuideWheel.step(self, delta)
+			GuideGap.tend(self)
 		var arrived: bool = SoldierKeepingGuide.arrived(self, delta) if on_guide \
 				else position.distance_squared_to(mark) <= 25.0
 		# Wait for the stop only when the unit can actually brake: a degenerate loadout
@@ -8224,7 +8225,7 @@ func guide_speed() -> float:
 	var here: Vector2 = GuideWay.middle(self)
 	var ground: float = 1.0 if PathField.active == null \
 			else PathField.active.speed_at(_sim_soldier_pos[SoldierKeepingGuide.guide_of(self)])
-	return _order_pace(here, GuideWay.end(self), true) * ground * share
+	return GuideGap.pace(self, _order_pace(here, GuideWay.end(self), true) * ground * share)
 
 
 ## Advance an explicatio drill under way, before the bodies step. Each man who is still
