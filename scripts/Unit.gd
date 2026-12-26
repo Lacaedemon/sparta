@@ -554,7 +554,7 @@ const GAP_DRILL_PRICE := 4.0
 ## from `position`: each man covers the man ahead of him in his file and dresses on the man to
 ## his right in his rank, and the right-hand file leader, the guide, walks guide_path (the guide is
 ## the sim's own modelling, SoldierKeepingPlan). Off by default; read by keeps_relationally().
-var relational_keeping: bool = false
+var relational_keeping: bool = true
 ## The points the guide walks in turn while the men keep relationally (SoldierKeepingGuide.step).
 ## He halts on the last; with none he stands. SoldierBodies.step drops each point he has passed,
 ## and a new order drops the rest (start_order_response).
@@ -14827,7 +14827,7 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	training = float(d["training"])
 	disciplined = bool(d["disciplined"])
 	# Defaulted: a snapshot written before relational keeping existed keeps to the slots.
-	relational_keeping = bool(d.get("relational_keeping", false))
+	relational_keeping = bool(d.get("relational_keeping", true))
 	guide_path = PackedVector2Array(d.get("guide_path", PackedVector2Array()))
 	guide_gait = float(d.get("guide_gait", -1.0))
 	keep_close_rate = float(d.get("keep_close_rate", KEEP_CLOSE_RATE))

@@ -1480,7 +1480,7 @@ func _spawn_unit(d: Dictionary, team: int, facing: Vector2, pos: Vector2, unit_l
 	# Whether its men can fight each for himself, out of the line (GoesIn).
 	u.fights_singly = bool(d.get("fights_singly", false))
 	# Relational formation keeping (SoldierKeeping), and the path its guide walks.
-	u.relational_keeping = bool(d.get("relational_keeping", false))
+	u.relational_keeping = bool(d.get("relational_keeping", true))
 	if d.has("guide_path"):
 		u.guide_path = PackedVector2Array(d["guide_path"])
 	u.guide_wheels = bool(d.get("guide_wheels", true))
