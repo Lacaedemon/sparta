@@ -165,7 +165,7 @@ Every shipped ground type still has a foot friction of 1.0:
 no measured shoe-on-mud or shoe-on-sand friction has been found yet, so this step ships the mechanism and leaves the values open.
 Shoving in the press (`SoldierEnemyContact`'s body contact) does not read friction yet.
 
-## Rivers and fords (step 5, first part)
+## Rivers and fords (step 5)
 
 A map lays a river with a `rivers` entry ([`RiverMap.gd`](../scripts/RiverMap.gd)):
 a rect holding the whole channel, the axis it flows along, its depth, its banks and shelving edges,
@@ -214,8 +214,49 @@ One that meets a foe while it waits fights, and marches on when its turn comes, 
 One that a foe presses against the deep fights there too, and goes on by the ford, if there is one, once he lets go of it.
 Blocks sent at a foe do not wait for each other.
 
-Shallower water costs nothing yet: what wading and climbing a bank do to a man's pace and footing is the second part of this step.
-Not modelled yet either: the current, cold, wet missiles and swimming.
+## Wading (step 5)
+
+[`Wading.gd`](../scripts/Wading.gd) says what water and a bank do to one body, a man on foot or a horse with its rider,
+from the depth and the slope at its own feet ([`River.gd`](../scripts/River.gd)).
+Its figures are in [`data/wading.json`](../data/wading.json).
+
+**Pace.**
+A body spends the same effort a second in the water as at its pace on dry level ground.
+With `r` its pace in the water as a share of that dry pace:
+
+`carry * r + drag * r^3 = 1`
+
+- `carry` is the share of its weight still on its feet, times the cost of the slope.
+  The share comes from men weighed standing in water:
+  59% at the hip bone, 35% at the tip of the breastbone, 12% at the collarbone
+  ([Schneider et al. 2007](https://thieme-connect.de/products/ejournals/abstract/10.1055/s-2007-960475), men).
+  A horse carries 10-15% less at elbow depth and 75% less at hip depth
+  ([UC Davis](https://cehhorsereport.vetmed.ucdavis.edu/node/1191)).
+  Water does not bear up the armour, or the rider.
+  The slope's cost is Minetti's, used up to the 45% grade he measured.
+  Going down a bank is no faster than the flat.
+
+- `drag` is the water's resistance on the part of the body under it, over the effort of moving that body's mass.
+  The drag widths are our own estimate.
+  At a walk they give a man 38% off his pace in 0.35 m of still water;
+  [Li et al. 2026](https://ojs.cvut.cz/ojs/index.php/APP/article/view/11596)
+  measured 38.6%, and found, as this does, that each further step of depth costs less.
+  Running and riding paces are carried over from that walking fit, not measured.
+
+**Footing.**
+A man's grip against a blow is his ground's friction times the share of his weight still on his feet,
+so a man deep in a ford is knocked back and felled more easily than the man on the bank.
+Pushing man against man in the press does not read it yet, as it does not read friction.
+
+**Who reads it** ([`WaterUnderfoot.gd`](../scripts/WaterUnderfoot.gd)).
+Routed and pursuing men, and every man who strikes or is struck, read the water at their own feet.
+A formed block goes at the pace of the man among them the water or the bank slows most, since men keeping ranks can go no faster,
+on the march and as it presses on or gives ground in a fight.
+A block so far from any foe that its men are not simulated one by one goes by the water at its middle.
+A rider with an order, or with news for the general, goes over where a horse can, and the water slows him too.
+Step 2 replaces that with each man wading at his own pace, which is when a ford will string a block out.
+
+Not modelled yet: the current, cold, wet missiles, swimming, and stamina spent wading (step 2 moves stamina onto each man).
 
 ## Build order
 
