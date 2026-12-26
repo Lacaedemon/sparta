@@ -202,7 +202,8 @@ A block that keeps on its men's relations rather than on the grid (`relational_k
 Friendly blocks on the march cross one after another, as Xenophon's companies did at a bridge (*Anabasis* 3.4.23).
 One that follows another keeps clear of its rear.
 Of two that come from either bank, the one farther from the ford waits on its own bank until the other is over and past it.
-Where it stands too near the ford for the other to come out, as after a fight, it first steps back.
+It halts far enough from the water for the other to come out and wheel round it.
+Where it stands nearer than that, as after a fight, it first steps back.
 No source tells how two friendly blocks met at a ford, so that second rule is the sim's own reading.
 A block bound for ground where the other stands waiting halts short of it, as for any standing friend.
 One that meets a foe while it waits fights, and marches on when its turn comes, its ranks dressed first where the fight left them askew.

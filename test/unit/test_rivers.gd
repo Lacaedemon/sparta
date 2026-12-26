@@ -230,9 +230,11 @@ func _meet(south: Dictionary, to: float, foes: Array = []) -> void:
 
 func test_two_blocks_from_either_bank_take_turns() -> void:
 	var horse: Dictionary = _foot(12, Vector2(680, 120)).merged({"type": "Cavalry"}, true)
-	# At a narrow ford, at a wide one, horse with foot, and far from any foe.
+	# At a narrow ford, at a wide one, horse with foot, far from any foe, and where the first out has to wheel round
+	# the other to go on.
 	for meet: Array in [[_foot(40, Vector2(480, 120)), 680.0, []], [_foot(40, Vector2(680, 120)), 800.0, []],
-			[horse, 800.0, []], [_foot(40, Vector2(680, 120)), 800.0, [_foot(10, Vector2(680, 4000), 1)]]]:
+			[horse, 800.0, []], [_foot(40, Vector2(680, 120)), 800.0, [_foot(10, Vector2(680, 4000), 1)]],
+			[_foot(60, Vector2(620, 120)), 1000.0, []]]:
 		await _meet(meet[0], meet[1], meet[2])
 		await after_each()
 
