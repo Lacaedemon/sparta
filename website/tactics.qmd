@@ -3552,7 +3552,24 @@ Where friends stand on only part of the ground it is sent to, as close behind an
 Its order ends once the men whose places are taken can get no nearer, and those men stay out of place.
 If you have queued another leg of its march, it halts a little sooner, with room to turn, and then sets off on that leg.
 To put a fresh unit in a standing unit's place, relieve or reinforce that unit instead.
-A unit sent to relieve, reinforce or support another comes up by that order's own drill, and is not marched round any friend.
+A unit sent to relieve or reinforce another goes round the friends who stand on its way (@fig-reserve-round-bystander),
+and goes up through the line the other stands in by that order's own drill.
+It is not led round anyone when it is sent to support a unit, or to take over a fight.
+
+::: {#fig-reserve-round-bystander .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/reserve_round_bystander.jpg">
+  <source src="media/reserve_round_bystander.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+A reserve sent to reinforce the infantry in front goes round the archers on its way,
+comes up behind its friends and files in among them.
+:::
 
 A computer-led unit told to hold a point that friends keep it short of is given that order once.
 It is given it again when the point changes, when the unit has been moved, or when one of the friends it went round or halted short of marches off.

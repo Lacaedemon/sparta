@@ -22,7 +22,7 @@ static func followed(u: Unit, units: Array) -> bool:
 ## the guides who see none standing.
 static func near(unit: Unit) -> Array[Unit]:
 	var out: Array[Unit] = []
-	if not unit.is_inside_tree() or unit.tier == FormationTier.FAR or FriendsGround.sent_to_a_friend(unit):
+	if not unit.is_inside_tree() or unit.tier == FormationTier.FAR or FriendsGround.sent_to(unit) != null:
 		return out
 	for node in unit.get_tree().get_nodes_in_group("units"):
 		var f: Unit = node as Unit
