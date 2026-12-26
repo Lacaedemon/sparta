@@ -164,6 +164,7 @@ DEMOS=(
   "march_behind_hill|demos/inputs/march-behind-the-hill-2195.json|30|1080|720|input"
   "march_round_friends|demos/inputs/march-round-friends-2137.json|30|1200|720|input"
   "line_off_together|demos/inputs/line-off-together-2137.json|30|600|720|input"
+  "friends_meet_head_on|demos/inputs/two-columns-meet-2285.json|30|1050|720|input"
   "files_fall_back|demos/inputs/files-fall-back-2137.json|30|870|720|input"
   "skirmishers_recalled|demos/inputs/skirmishers-recalled-2191.json|30|600|720|input"
   "ridden_at_while_forming|demos/inputs/ridden-at-while-forming-2147.json|30|700|720|input"
