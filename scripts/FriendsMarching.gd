@@ -9,7 +9,7 @@ extends RefCounted
 static func followed(u: Unit, units: Array) -> bool:
 	for o in units:
 		var f: Unit = o as Unit
-		if f == null or f == u or f.team != u.team or not f.has_move_target:
+		if f == null or f == u or f.team != u.team or not (f.has_move_target or ByHisWard.guards(f)):
 			continue
 		var reach: float = u._pivot_radius() + f._pivot_radius() + 2.0 * f.rank_pitch_wu() \
 				+ f.move_speed * f.move_speed / maxf(1.0, 2.0 * f.arrival_brake_rate())

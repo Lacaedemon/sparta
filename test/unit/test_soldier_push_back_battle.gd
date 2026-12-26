@@ -69,12 +69,12 @@ func test_a_block_standing_in_close_order_presses_on_nobody() -> void:
 
 ## The staging that showed the crush: a deep block of spearmen at the foot of the hill opens its
 ## files toward the rock face, and the men driven against the face are pressed between the rock
-## and the men behind them. A second hill on its other side leaves it no ground to open away from the first
-## (OpensAway).
+## and the men behind them. A second hill on its other side leaves too little ground for even the files it
+## has to open away from the first (OpensAway) or to leave each other their distance (LeavesRoom).
 func test_a_block_opened_against_the_rock_face_keeps_every_body_apart() -> void:
 	var units: Array[Unit] = await _start([{"team": 0, "type": "Spearmen", "x": 1108, "y": 460,
 			"count": 140, "facing": [0, 1]}], true, 0,
-			[{"rect": Rect2(640, 380, 110, 200), "type": "hill", "kind": "block"}])
+			[{"rect": Rect2(790, 380, 110, 200), "type": "hill", "kind": "block"}])
 	var u: Unit = units[0]
 	assert_true(PathField.active != null and PathField.active.has_block_terrain(),
 			"precondition: the hill's rock is on the field")

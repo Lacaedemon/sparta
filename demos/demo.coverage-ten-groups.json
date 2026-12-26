@@ -1,0 +1,4 @@
+{
+  "skip": true,
+  "reason": "Only the number of parallel groups the coverage run is split into on GitHub changes; nothing in the game does."
+}

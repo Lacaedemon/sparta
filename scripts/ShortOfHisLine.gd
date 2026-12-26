@@ -11,7 +11,7 @@ extends RefCounted
 ## of `unit`'s march. The end of the march, not where the friend is now, for a block relieved falls back.
 static func stands(unit: Unit, friend: Unit, f: Unit) -> bool:
 	if f == friend or not unit.has_move_target:
-		return false   # sent to support him, or into his fight: no march (UnitRelief.begin)
+		return false   # sent into his fight: no march (UnitRelief.begin)
 	var deep: Vector2 = friend.facing.normalized()
 	if (unit.position - unit.move_target).dot(deep) < 0.0:
 		deep = -deep   # from the line toward him

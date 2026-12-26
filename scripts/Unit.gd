@@ -4632,11 +4632,7 @@ func _support_tick(delta: float) -> void:
 	# perception), settle it here so the body arrival isn't left frozen indefinitely.
 	if _engage_turn_target != Vector2.ZERO:
 		_settle_engage_turn()
-	# OPTIMIZATION: Use distance_squared_to instead of distance_to to avoid expensive sqrt
-	if position.distance_squared_to(ward.position) > SUPPORT_FOLLOW_DISTANCE * SUPPORT_FOLLOW_DISTANCE:
-		_move_to(ward.position, delta, false, true)
-	else:
-		state = State.IDLE
+	ByHisWard.keep(self, delta)
 
 
 # --- Movement --------------------------------------------------------------
@@ -4925,6 +4921,7 @@ func _move_to(point: Vector2, delta: float, orderly: bool = false, formed_turn: 
 	elif formed_turn and extents.x >= 0.0:
 		var sent_at: Unit = foe if foe != null else BehindTheFight.beside_whom(self)
 		pace_speed = BehindTheFight.pace(self, sent_at, step, extents, pace_speed)
+		pace_speed = ByHisWard.pace(self, foe, step, extents, pace_speed)
 	# Final approach: brake to a stop on the destination instead of holding pace to the
 	# wire and letting the outer arrival check hard-reset _current_speed to 0 in a single
 	# tick. The pace is capped at the (margin-derated) arrival envelope sqrt(2 * a * d) --
@@ -7422,10 +7419,10 @@ func explicatio_dealt_places(count: int) -> PackedVector2Array:
 	var read: bool = _explicatio_follow_frame == Engine.get_physics_frames() \
 			and _explicatio_follow_count == count
 	var stand_file: int = _explicatio_guide_file if read else _explicatio_stand_file
-	return _explicatio_places_by(UnitFormation.explicatio_follow_plan(_sim_soldier_file,
+	var stand: Vector2 = _explicatio_guide_point if read else _explicatio_stand_point
+	return _explicatio_places_by(LeavesRoom.lay(UnitFormation.explicatio_follow_plan(_sim_soldier_file,
 			_sim_soldier_rank, _sim_soldier_role, _explicatio_lane_split, stand_file,
-			file_pitch_wu(), rank_pitch_wu(), _explicatio_inward), count,
-			_explicatio_guide_point if read else _explicatio_stand_point)
+			file_pitch_wu(), rank_pitch_wu(), _explicatio_inward), self, stand_file, stand), count, stand)
 
 
 ## Each of the first `count` men's place by the follow plan `plan` (explicatio_follow_plan, or
@@ -7636,11 +7633,14 @@ func _refresh_explicatio_follow(count: int) -> bool:
 	var leaders: PackedInt32Array = plan["leaders"]
 	if leaders.size() != count:
 		return false
+	plan = LeavesRoom.lay(plan, self, _explicatio_guide_file, _explicatio_guide_point)
+	var shut: Dictionary = plan["shut"]
+	var files_first: bool = _explicatio_opening == ExplicatioOpening.Reading.FILES_FIRST
 	# Where each man is dealt, before anyone is held in his file. Files first, a waiting man is
 	# held on his place in his old file, but the place he crosses to once released is his dealt one,
 	# and the lane rule below reads that: it is the lane he will walk across.
 	var dealt := PackedVector2Array()
-	if _explicatio_opening == ExplicatioOpening.Reading.FILES_FIRST:
+	if files_first or not shut.is_empty():
 		dealt = _explicatio_places_by(plan, count, _explicatio_guide_point)
 		var seen: Dictionary = _explicatio_seen(count, dealt)
 		seen["word"] = _explicatio_word_passed
@@ -7648,7 +7648,7 @@ func _refresh_explicatio_follow(count: int) -> bool:
 				_sim_soldier_pos.slice(0, count), _sim_soldier_facing.slice(0, count),
 				_explicatio_lane_split, _explicatio_inward, _explicatio_following,
 				seen, _explicatio_released, file_pitch_wu(),
-				rank_pitch_wu())
+				rank_pitch_wu(), shut, not files_first)
 		leaders = plan["leaders"]
 		_explicatio_waiting = plan["waiting"]
 		_explicatio_released_now = plan["released"]
@@ -7666,6 +7666,8 @@ func _refresh_explicatio_follow(count: int) -> bool:
 			var past: float = (_explicatio_places[i] - dealt[i]).dot(hf)
 			if past > 0.0:
 				_explicatio_places[i] -= hf * past
+			if shut.has(_sim_soldier_file[i] / 2):
+				dealt[i] = _explicatio_places[i]   # with no ground to go on to, he makes for no other
 	# Each man's dealt place: read above files first, else the follow plan's, which is then the same.
 	_explicatio_dealt = dealt if dealt.size() == count else _explicatio_places
 	_explicatio_rooms = _explicatio_lane_rooms(count, _explicatio_dealt)
