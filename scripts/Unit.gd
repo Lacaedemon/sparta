@@ -13670,6 +13670,7 @@ func _drawn_onto_open_field(now: Vector2, at: Vector2) -> Vector2:
 ## Returns false, and moves nothing, when he will stop where the unit has no room to form on him, by
 ## the field's edge or a rock (_drawn_onto_open_field, from the men's centroid `now`).
 func _reform_on(leader: int, stop: Vector2, now: Vector2) -> bool:
+	KeepersRally.form_on(self, leader)
 	var places: PackedVector2Array = soldier_world_slots(soldiers)
 	if leader >= places.size():
 		return false

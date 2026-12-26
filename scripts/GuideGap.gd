@@ -77,4 +77,5 @@ static func tend(unit: Unit) -> void:
 static func pace(unit: Unit, wanted: float) -> float:
 	if FordTurn.waits_for(unit, unit.move_target) != null:
 		return 0.0
-	return GapPassage.pace(unit, GuideWay.mark(unit), wanted)
+	var to: Vector2 = GuideWay.mark(unit)
+	return GapPassage.pace(unit, to, KeepBehind.pace(unit, to, unit._formation_local_half_extents(), wanted))
