@@ -34,7 +34,7 @@
   "defect_exemptions": {
     "follow_error": {
       "uids": [2],
-      "reason": "Measured 2026-12-26 on Windows on the clip's own ticks on seeds 0 to 4, at 62976622 and at main deccf4b4. For the enemy cavalry (uid 2) the analyzer reports EXEMPT on seed 0 and STALE on seeds 1 to 4, the same at both commits, so only seed 0 needs this exemption. Its worst samples read 52.00, 0.00, 34.18, 12.19 and 0.00 on seeds 0 to 4 at 62976622, and 52.00, 0.00, 21.06, 12.19 and 20.09 at deccf4b4. The clip's state is the same at both commits on seeds 0, 1 and 3. Which riders stand off their places on seed 0, and why, was not traced. #1914 lists this clip among the demo inputs that fail on main. The troop (uid 0) reads PASS on every seed at 62976622 and STALE on every seed at deccf4b4 (worst sample 7.93), so it is no longer exempted."
+      "reason": "Measured 2026-12-26 on Windows on the clip's own ticks on seeds 0 to 4, at 62976622 and at main deccf4b4. For the enemy cavalry (uid 2) the analyzer reports EXEMPT on seed 0 and STALE on seeds 1 to 4, the same at both commits, so only seed 0 needs this exemption. Its worst samples read 52.00, 0.00, 34.18, 12.19 and 0.00 on seeds 0 to 4 at 62976622, and 52.00, 0.00, 21.06, 12.19 and 20.09 at deccf4b4. The clip's state is the same at both commits on seeds 0, 1 and 3. Which riders stand off their places on seed 0, and why, was not traced. It is tracked in #2345. The troop (uid 0) reads PASS on every seed at 62976622 and STALE on every seed at deccf4b4 (worst sample 7.93), so it is no longer exempted."
     }
   }
 }
