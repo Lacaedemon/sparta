@@ -108,12 +108,12 @@ func test_a_wheel_that_would_leave_its_way_on_shut_is_none() -> void:
 	var half: Vector2 = NarrowWay.extents(u, 3)
 	var to := Vector2(600, 0)
 	var turn: float = u.facing.angle_to(to)
-	assert_true(GapTurns._goes_off(u, _ways([]), Vector2.ZERO, to, half), "on open ground it wheels off")
+	assert_true(GapTurns.goes_off(u, _ways([]), Vector2.ZERO, to, half), "on open ground it wheels off")
 	var at: Vector2 = GapTurns._aside(u.facing, turn, half)
 	var shut: RouteRoundBoxes = _ways([Rect2(at.x + 250, at.y - 20, 60, 40)])
 	assert_true(WheelRoom.swings(shut.boxes, Vector2.ZERO, u.facing, half, GapTurns._hinge(u.facing, turn, half), turn),
 			"the box is out of its swing")
-	assert_false(GapTurns._goes_off(u, shut, Vector2.ZERO, to, half), "but across the way on from there")
+	assert_false(GapTurns.goes_off(u, shut, Vector2.ZERO, to, half), "but across the way on from there")
 
 
 func test_a_column_shut_in_all_round_finds_no_way() -> void:

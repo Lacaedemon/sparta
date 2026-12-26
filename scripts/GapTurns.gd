@@ -21,24 +21,19 @@ static func with_room(unit: Unit, ways: RouteRoundBoxes, from: Vector2, points: 
 	var half: Vector2 = NarrowWay.extents(unit, files)
 	# Its files fall back behind its front rank, so its middle comes to stand farther back.
 	from -= unit.facing * maxf(0.0, half.y - unit._formation_local_half_extents().y)
-	var out: PackedVector2Array = _placed(unit, ways, from, points, half, all_of_them)
-	if points.is_empty() or not out.is_empty() and _goes_off(unit, ways, from, out[0], half):
-		return _from_here(unit, from, out)
-	var first: Vector2 = _first_to(unit, ways, from, points, half)
+	var out: PackedVector2Array = placed(unit, ways, from, points, half, all_of_them)
+	if points.is_empty() or not out.is_empty() and goes_off(unit, ways, from, out[0], half):
+		return InLineWithGap.from_here(unit, from, out)
+	var first: Vector2 = InLineWithGap.first(unit, ways, from, points, half)
 	if first.is_finite():
-		out = _placed(unit, ways, from, PackedVector2Array([first]) + points, half, all_of_them)
+		out = placed(unit, ways, from, PackedVector2Array([first]) + points, half, all_of_them)
 	elif all_of_them:
 		return PackedVector2Array()
-	return _from_here(unit, from, out)
-
-
-## The way `points` from `from`, less its first point if he stands there already.
-static func _from_here(unit: Unit, from: Vector2, points: PackedVector2Array) -> PackedVector2Array:
-	return points.slice(1) if points.size() > 1 and from.distance_to(points[0]) <= unit.guide_reach() else points
+	return InLineWithGap.from_here(unit, from, out)
 
 
 ## The way through `points` with each turn moved to where the block has room for it, as with_room says.
-static func _placed(unit: Unit, ways: RouteRoundBoxes, from: Vector2, points: PackedVector2Array, half: Vector2,
+static func placed(unit: Unit, ways: RouteRoundBoxes, from: Vector2, points: PackedVector2Array, half: Vector2,
 		all_of_them: bool) -> PackedVector2Array:
 	var out: PackedVector2Array = points.duplicate()
 	var front: Vector2 = unit.facing
@@ -66,7 +61,7 @@ static func _wheels(unit: Unit, ways: RouteRoundBoxes, from: Vector2, to: Vector
 
 
 ## Whether the block, faced as it is, can go off from `from` to `to`: with its front kept, or wheeling and on from there.
-static func _goes_off(unit: Unit, ways: RouteRoundBoxes, from: Vector2, to: Vector2, half: Vector2) -> bool:
+static func goes_off(unit: Unit, ways: RouteRoundBoxes, from: Vector2, to: Vector2, half: Vector2) -> bool:
 	return GuideFlank.is_open(ways.boxes, from, to, unit.facing, half, unit.soldier_body_radius()) \
 			or _wheels(unit, ways, from, to, unit.facing, half) and _swings(unit, ways, from, to, half) \
 			and KeptWay.is_open(ways, from + _aside(unit.facing, unit.facing.angle_to(to - from), half), PackedVector2Array([to]))
@@ -77,31 +72,6 @@ static func _swings(unit: Unit, ways: RouteRoundBoxes, from: Vector2, to: Vector
 	var turn: float = unit.facing.angle_to(to - from)
 	return WheelRoom.swings(ways.boxes, from, unit.facing, half + Vector2.ONE * unit.soldier_body_radius(),
 			_hinge(unit.facing, turn, half), turn)
-
-
-## Where the block goes first before it can go off on `points`: straight back, or, with its front kept, before
-## the gap and in line with it, to go straight ahead from there, whichever is the shorter way; INF where neither
-## helps.
-static func _first_to(unit: Unit, ways: RouteRoundBoxes, from: Vector2, points: PackedVector2Array, half: Vector2) -> Vector2:
-	var to: Vector2 = points[0]
-	var out := Vector2.INF
-	var least: float = INF
-	for k in range(1, ceili(4.0 * half.length() / STEP) + 1):
-		var at: Vector2 = to - unit.facing * k * STEP
-		if not GuideFlank.is_open(ways.boxes, at, to, unit.facing, half, unit.soldier_body_radius()):
-			break
-		if from.distance_to(at) + k * STEP < least \
-				and GuideFlank.is_open(ways.boxes, from, at, unit.facing, half, unit.soldier_body_radius()):
-			out = at
-			least = from.distance_to(at) + k * STEP
-	for k in range(1, ceili(2.0 * half.length() / STEP) + 1):
-		var at: Vector2 = from - unit.facing * k * STEP
-		if k * STEP + at.distance_to(to) >= least or not KeptWay.is_open(ways, from, PackedVector2Array([at])):
-			break
-		var on: PackedVector2Array = _placed(unit, ways, at, points, half, true)
-		if not on.is_empty() and _goes_off(unit, ways, at, on[0], half):
-			return at
-	return out
 
 
 ## Whom, off its middle, such a block wheels on by `turn`: the leader of the file on that flank.
