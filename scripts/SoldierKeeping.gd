@@ -93,7 +93,7 @@ static func targets(unit: Unit, n: int, was := PackedVector2Array(), delta: floa
 	var keeping: Dictionary = SoldierKeepingPlan.plan(files, ranks, unit.keep_guide_file)
 	var bodies: PackedVector2Array = unit._sim_soldier_pos.slice(0, n)
 	var vels: PackedVector2Array = unit._sim_body_vel.slice(0, n)
-	var facings: PackedVector2Array = unit._sim_soldier_facing.slice(0, n)
+	var facings: PackedVector2Array = GuideFlank.fronts(unit).slice(0, n)
 	var leaders: PackedInt32Array = keeping["leaders"]
 	var followers := PackedInt32Array()
 	followers.resize(n)

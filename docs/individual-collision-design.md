@@ -305,6 +305,9 @@ verified before the next phase builds on it.
      He goes at the pace the order asks of any block (`Unit._order_pace`), slowed by the ground under his own feet.
      His block wheels onto its way before he steps off (`GuideWheel`);
      told to run, he goes on meanwhile at half his pace.
+     Where he has no room to wheel it, or too short a way to be worth it, and that way lies nearer a flank or the rear than the front,
+     each man turns in his place at the word and the block marches as it stands, its front kept,
+     till the men turn back (`GuideFlank`).
      Each man dresses on the nearest man toward the guide who stands in line,
      and looks past one more than a man's breadth behind or before it (`DressOnTheLine`; `Unit.dress_past`).
      So the front stands fast while a reserve's files come up into it.

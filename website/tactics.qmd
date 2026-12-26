@@ -2197,6 +2197,7 @@ Some units do not keep their front this way:
 - a unit set up to keep its places by its neighbours, as in a few of this site's clips, follows the man who guides it.
   If it is sent off its front, it first wheels round the leader of the file on that side, and then marches straight ahead.
   Told to run, it does not stop for that: the leader goes on while the block comes round.
+  With no room to wheel, the men turn in their places to the flank or about, march that way as they stand, and turn to their front again.
   Where a hill or standing friends lie in its way, its guide leads it round them by turns.
   Before a gap or a ford narrower than its front, its outer files fall back behind the middle ones, and come up again once the whole unit is through.
   Of two such units who march at each other the larger stands while the smaller goes round it, and after a rout the men form on the leader they rally on.

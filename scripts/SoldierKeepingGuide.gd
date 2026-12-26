@@ -251,7 +251,7 @@ static func give_to_the_right(unit: Unit, delta: float) -> void:
 	if guide == NONE:
 		return
 	var up: float = (unit._sim_soldier_pos[right] - unit._sim_soldier_pos[guide]).dot(
-			unit._sim_soldier_facing[guide].normalized())
+			GuideFlank.fronts(unit)[guide].normalized())
 	if up >= -unit.guide_speed() * delta and _in_his_interval(unit, guide, right):
 		unit.guide_awaits_right = false
 		take_over(unit, guide, right, -1)
@@ -260,7 +260,7 @@ static func give_to_the_right(unit: Unit, delta: float) -> void:
 ## Whether man `right`, who leads `unit`'s right-hand file, stands no farther out from man `guide` than a man's
 ## breadth past the interval the files between them take up.
 static func _in_his_interval(unit: Unit, guide: int, right: int) -> bool:
-	var face: Vector2 = unit._sim_soldier_facing[guide].normalized()
+	var face: Vector2 = GuideFlank.fronts(unit)[guide].normalized()
 	var out: float = (unit._sim_soldier_pos[right] - unit._sim_soldier_pos[guide]).dot(Vector2(-face.y, face.x))
 	var between: int = absi(unit._sim_soldier_file[right] - unit._sim_soldier_file[guide])
 	return out <= between * unit.file_pitch_wu() + 2.0 * unit.soldier_body_radius()
@@ -292,7 +292,7 @@ static func lead_from(unit: Unit, right: bool) -> void:
 ## he stands is his own closing up, which the old guide's line does not carry.
 static func take_over(unit: Unit, guide: int, best: int, file: int) -> void:
 	unit.keep_guide_file = file
-	var face: Vector2 = unit._sim_soldier_facing[best].normalized()
+	var face: Vector2 = GuideFlank.fronts(unit)[best].normalized()
 	var right: Vector2 = Vector2(-face.y, face.x)
 	var shift: Vector2 = right * (unit._sim_soldier_pos[best] - unit._sim_soldier_pos[guide]).dot(right)
 	unit.guide_path = _shifted(unit.guide_path, shift)
