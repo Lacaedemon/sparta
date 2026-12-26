@@ -19,11 +19,13 @@ func after_each() -> void:
 	await get_tree().physics_frame
 
 
-func _start(scenario: Array, drill: bool, seed_run: int) -> Array[Unit]:
+func _start(scenario: Array, drill: bool, seed_run: int,
+		hills: Array[Dictionary] = []) -> Array[Unit]:
 	Replay.forced_seed = seed_run
 	_battle = load("res://scenes/Battle.tscn").instantiate()
 	_battle.drill_mode = drill
 	_battle.scenario = scenario
+	_battle.terrain = _battle.TERRAIN + hills
 	add_child(_battle)
 	for _i in range(8):
 		await get_tree().physics_frame
@@ -67,10 +69,12 @@ func test_a_block_standing_in_close_order_presses_on_nobody() -> void:
 
 ## The staging that showed the crush: a deep block of spearmen at the foot of the hill opens its
 ## files toward the rock face, and the men driven against the face are pressed between the rock
-## and the men behind them.
+## and the men behind them. A second hill on its other side leaves it no ground to open away from the first
+## (OpensAway).
 func test_a_block_opened_against_the_rock_face_keeps_every_body_apart() -> void:
 	var units: Array[Unit] = await _start([{"team": 0, "type": "Spearmen", "x": 1108, "y": 460,
-			"count": 140, "facing": [0, 1]}], true, 0)
+			"count": 140, "facing": [0, 1]}], true, 0,
+			[{"rect": Rect2(640, 380, 110, 200), "type": "hill", "kind": "block"}])
 	var u: Unit = units[0]
 	assert_true(PathField.active != null and PathField.active.has_block_terrain(),
 			"precondition: the hill's rock is on the field")

@@ -7024,7 +7024,8 @@ func _reset_shield_hold_angles() -> void:
 ## undoes it, does when the block stands closer than open order (in_close_order): the block opens
 ## out to open order first (_begin_opening) and then does the drill, or the order is refused, said
 ## out loud, with the width left as it was. A change of width that is not dealt as the drill
-## ignores it.
+## ignores it. A drilled widen about the middle with rock in the way of one wing only holds the flank
+## beside the rock instead (OpensAway), on new ground from open order or as the close block opens out.
 func set_frontage(files: int, anchor_offset: float = 0.0,
 		explicatio_drill: int = UnitFormation.ExplicatioDrill.NONE,
 		held_flank: int = UnitFormation.Anchor.CENTRE,
@@ -7036,8 +7037,18 @@ func set_frontage(files: int, anchor_offset: float = 0.0,
 	var old_files: int = UnitFormation.frontage(self)
 	FilesFallBack.forget(self)   # the front the order gives is the block's now
 	var target_files: int = clampi(files, 1, maxi(1, max_soldiers))
-	if explicatio_drill != UnitFormation.ExplicatioDrill.NONE and in_close_order(formation_mode):
-		var widen: bool = target_files > old_files and _can_deal_explicatio(old_files, target_files)
+	var close: bool = in_close_order(formation_mode)
+	var widen: bool = explicatio_drill != UnitFormation.ExplicatioDrill.NONE and target_files > old_files \
+			and _can_deal_explicatio(old_files, target_files)
+	var opens: bool = close and close_order == CloseOrderDrill.Reading.OPEN_FIRST
+	var lengthens: bool = not close and explicatio_ground == UnitFormation.ExplicatioGround.LENGTHEN
+	if widen and (opens or lengthens):
+		# With rock in the way of one wing, the file beside it stands, as the block opens out and in the drill.
+		var beside: int = OpensAway.held(self, target_files, held_flank)
+		if beside != held_flank:
+			anchor_offset += UnitFormation.anchor_shift(old_files, target_files, file_pitch_wu(), beside)
+			held_flank = beside
+	if explicatio_drill != UnitFormation.ExplicatioDrill.NONE and close:
 		var undo: bool = target_files * 2 == old_files and _undo_opens_first()
 		if widen or undo:
 			if close_order == CloseOrderDrill.Reading.REFUSE:
@@ -10310,7 +10321,8 @@ func _moving_wheel_rate(hinge: Vector2) -> float:
 ## fronts a full rank, and nobody crosses (reform_ranks). Bodies do not pass through each other,
 ## so from close order (in_close_order) such a block cannot cross, and `close_order`
 ## (CloseOrderDrill.Reading) says what it does: opens out to open order first (_begin_opening,
-## the file in the middle standing) and then countermarches, or refuses, said out loud.
+## the file in the middle standing, or the one beside rock, OpensAway) and then countermarches, or
+## refuses, said out loud.
 func countermarch(variant: int,
 		close_order: int = CloseOrderDrill.Reading.OPEN_FIRST) -> void:
 	if not _can_drill():
@@ -10320,8 +10332,9 @@ func countermarch(variant: int,
 			# A refusal the player chose: expected, said through the signal, not an error.
 			close_order_refused.emit(CloseOrderDrill.refusal("The countermarch"))
 			return
-		if _begin_opening(UnitFormation.explicatio_stand_old_file(
-				maxi(1, formation_files(soldiers)), UnitFormation.Anchor.CENTRE),
+		var files: int = maxi(1, formation_files(soldiers))
+		if _begin_opening(UnitFormation.explicatio_stand_old_file(files,
+				OpensAway.held(self, files, UnitFormation.Anchor.CENTRE)),
 				{"kind": "countermarch", "variant": variant, "close_order": close_order}):
 			return
 	var order := Order.new_move(_countermarch_target(variant))

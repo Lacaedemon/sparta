@@ -1267,6 +1267,7 @@ Each rear half then comes up its interval in column behind its half-file leader 
 who comes up into line beside his own file leader as the interval opens.
 Nobody passes the man in front of him,
 and if the leader falls, the man behind him takes the lead.
+With rock in the way of one wing only, the file beside the rock stands instead, and the line grows away from the rock.
 With an even number of files both flanks step out by the same amount.
 With an odd number the middle file and the one on its left stand, the middle file counting with the right wing,
 so the right flank steps out one file further than the left:
@@ -1279,7 +1280,7 @@ Each man is done once he stands on his place behind or beside the man he follows
 A man who cannot get there, held off it by rock or pressed by a friendly block, stands where he is
 and goes on the moment nothing holds him; the men behind him dress on him where he stands.
 The drill ends only once every man has taken his place, and the block's grid is then laid where the men stand.
-A block widened against a hill whose rock holds some of its men short stays in the drill, standing where the rock holds it,
+A block widened between two hills, or toward a hill by a held flank, whose rock holds some of its men short stays in the drill, standing where the rock holds it,
 until you give it a new order or it comes into contact.
 
 ::: {#fig-explicatio-held-by-terrain .demo}
@@ -1293,7 +1294,8 @@ until you give it a new order or it comes into contact.
 </video>
 ```
 
-A block of 140 spearmen in open order widens beside a hill.
+A block of 140 spearmen in open order widens between two hills, the second off to the left,
+so it has no open side to grow into.
 The men of the wing it opens toward the rock are held off their places,
 and the men behind them dress on them where they stand.
 :::
@@ -1309,7 +1311,7 @@ and the men behind them dress on them where they stand.
 </video>
 ```
 
-The same block widened right against the hill:
+The same block widened right against the first hill:
 the rock holds the men of the outer files short of their places, they stand where it holds them,
 and the block stays in the drill rather than walking back.
 :::
@@ -1330,12 +1332,29 @@ In normal or tight order, a shield wall or a testudo, men have no room to pass b
 So a block standing that close first opens out to loose order at its old width, and then does the drill.
 A block that widened on the same ground and still stands in normal order is the exception:
 undoing that widen takes the inserted men back out of the gaps, which opens the block by itself.
+With rock in the way of one wing only, the file beside the rock stands, and the block opens and widens away from it (@fig-open-away-from-rock).
 Every man keeps his place in his file as it opens, behind the man ahead of him,
 and the info panel reads "Opening order" with the drill's name.
 A march, a fight or another order, a change of formation included, cancels the opening and the drill with it.
 No source says what a commander does with a closer block, so this is the game's own reading.
 Press <kbd>Alt+Shift+N</kbd> to choose the other one, which refuses the drill and says why.
 Each press steps between the two, and a message names the choice.
+
+::: {#fig-open-away-from-rock .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/open_away_from_rock.jpg">
+  <source src="media/open_away_from_rock.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Swordsmen in close order, their left beside a hill, double their front.
+The file beside the rock stands, the rest open out away from it,
+and then the rear men step up between the files.
+:::
 
 A right-drag that gives a block another number of files re-forms it where it stands, in any order, while **Reform before move** is on.
 Each man is given his new place with the order.

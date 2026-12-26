@@ -920,6 +920,7 @@ In an explicatio, and in a duplicatio that undoes one, each man follows a man he
 In any other duplicatio the men walk to their new slots.
 A block standing closer than loose order opens out to it before an explicatio, and before most duplicatios that undo one,
 so it needs more time and ground than a block already standing loose.
+Beside a rock it takes that ground on the open side, so expect the line to grow away from the rock.
 Either way there's a beat of disorder while the block reshapes --- don't start the maneuver in contact, and give it room before the enemy arrives.
 A natural rhythm is duplicatio to march a column through a chokepoint, then explicatio to deploy back into line on the far side.
 
