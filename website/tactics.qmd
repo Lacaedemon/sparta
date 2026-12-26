@@ -3818,7 +3818,7 @@ Its flag and the middle of its front go forward only as its men gain ground,
 and back only as they give it,
 so a regiment does not drift off while its men are locked in place.
 When a man in the front falls the man behind him steps up into his place,
-as Polybius has it of the phalanx (18.30),
+as Asclepiodotus has it of the phalanx (*Tactics* 3),
 and the regiment stays where it was while he does.
 
 ::: {#fig-position-with-its-men .demo}
