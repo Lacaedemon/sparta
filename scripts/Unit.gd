@@ -14834,7 +14834,7 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	training = float(d["training"])
 	disciplined = bool(d["disciplined"])
 	# Defaulted: a snapshot written before relational keeping existed keeps to the slots.
-	relational_keeping = bool(d.get("relational_keeping", true))
+	relational_keeping = bool(d.get("relational_keeping", false))
 	guide_path = PackedVector2Array(d.get("guide_path", PackedVector2Array()))
 	guide_gait = float(d.get("guide_gait", -1.0))
 	keep_close_rate = float(d.get("keep_close_rate", KEEP_CLOSE_RATE))
