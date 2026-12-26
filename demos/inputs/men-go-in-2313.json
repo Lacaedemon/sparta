@@ -1,0 +1,103 @@
+{
+  "_comment": "Two lines of 96 swordsmen meet with the blue one off to the left of the red one, so at first only their near ends fight. File leaders with no foe before them and one within 5 m go in on him, their files behind them, and the two fronts close along their length and fight on. Pinned from the measured runs: both still fight at tick 1400. Before this change most of both front ranks stood waiting a few strides off, and on two of four starts the lines had lost touch by then and were marching past each other.",
+  "seed": "23130",
+  "map": {
+    "terrain": []
+  },
+  "all_teams_control": true,
+  "show_soldier_ids": false,
+  "scenario": [
+    {
+      "team": 0,
+      "type": "Infantry",
+      "x": 840,
+      "y": 760,
+      "count": 96,
+      "facing": [
+        0,
+        -1
+      ]
+    },
+    {
+      "team": 1,
+      "type": "Infantry",
+      "x": 1000,
+      "y": 520,
+      "count": 96,
+      "facing": [
+        0,
+        1
+      ]
+    }
+  ],
+  "camera": [
+    {
+      "tick": 0,
+      "x": 920.0,
+      "y": 610.0,
+      "zoom": 1.25
+    }
+  ],
+  "steps": [
+    {
+      "tick": 12,
+      "click": [
+        840,
+        760
+      ]
+    },
+    {
+      "tick": 30,
+      "rmb_click": [
+        1000,
+        520
+      ]
+    }
+  ],
+  "state": [
+    8,
+    200,
+    300,
+    400,
+    500,
+    600,
+    700,
+    800,
+    900,
+    1000,
+    1100,
+    1200,
+    1300,
+    1400
+  ],
+  "expect": [
+    {
+      "tick": 8,
+      "uid": 0,
+      "field": "position",
+      "value": [
+        840,
+        760
+      ],
+      "tol": 10.0
+    },
+    {
+      "tick": 600,
+      "uid": 0,
+      "field": "engaged",
+      "value": true
+    },
+    {
+      "tick": 1400,
+      "uid": 0,
+      "field": "state",
+      "value": "FIGHTING"
+    },
+    {
+      "tick": 1400,
+      "uid": 1,
+      "field": "state",
+      "value": "FIGHTING"
+    }
+  ]
+}
