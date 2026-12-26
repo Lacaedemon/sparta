@@ -7252,16 +7252,7 @@ func _begin_opening(stand_wanted: int, then: Dictionary) -> bool:
 	_ensure_file_assignment(soldiers, files)
 	if _sim_soldier_file.size() != soldiers or _sim_soldier_pos.size() < soldiers or soldiers <= 0:
 		return false
-	if _sim_soldier_rank.size() != soldiers:
-		# No ranks dealt: each man's rank is his order among the earlier men of his file, as an
-		# empty rank array reads; written out, since the opening follows by rank.
-		var ranks := PackedInt32Array()
-		var seen: Dictionary = {}
-		for f in _sim_soldier_file:
-			ranks.push_back(int(seen.get(f, 0)))
-			seen[f] = ranks[-1] + 1
-		_sim_soldier_rank = ranks
-		note_file_assignment_changed()
+	write_down_ranks()   # the opening follows by rank
 	var led: Dictionary = {}
 	for i in range(soldiers):
 		if _sim_soldier_rank[i] == 0:
@@ -8019,6 +8010,15 @@ func soldier_ranks(count: int) -> PackedInt32Array:
 	if _sim_soldier_rank.size() >= count:
 		return _sim_soldier_rank.slice(0, count)
 	return SoldierKeepingPlan.ranks_in_index_order(_sim_soldier_file.slice(0, count))
+
+
+## Have every man of a block as it was drawn up hold the rank he stands in by name, so that men can
+## change places or follow by rank: his order among the earlier men of his file, as an empty rank
+## array reads. Nobody moves. A block whose ranks are dealt keeps them.
+func write_down_ranks() -> void:
+	if _sim_soldier_rank.size() != soldiers:
+		_sim_soldier_rank = soldier_ranks(soldiers)
+		note_file_assignment_changed()
 
 
 ## Whether the march under way is one a keeping block's guide walks: the step of the order under

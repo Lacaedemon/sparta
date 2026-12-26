@@ -37,7 +37,7 @@ const DEALS := {
 	"TierTransition.gd": {"demote": 3},   # a unit gives up its bodies, and its places with them
 	"Unit.gd": {
 		# An order deals the men their places, or a drill the files it makes.
-		"_begin_explicatio": 2, "_begin_opening": 1, "_begin_duplicatio": 2,
+		"_begin_explicatio": 2, "_begin_duplicatio": 2,
 		"install_file_assignment": 2, "deal_slots_where_men_stand": 1,
 		# A change of files deals them, and a loss or a gain closes the block up.
 		"_ensure_file_assignment": 5, "_ensure_square_slot_assignment": 4,
@@ -46,6 +46,7 @@ const DEALS := {
 		"reform_ranks": 1, "_pair_after_quarter_fold": 1, "_bake_formation_mirror": 3,
 		"_apply_row_slot_reflection": 1, "_apply_square_slot_reflection": 1,
 		"hold_row_places": 1,   # each man's own cell is written down, and nobody moves
+		"write_down_ranks": 1,   # so is each man's own rank
 		"apply_snapshot_dict": 4,   # a saved battle is read back
 	},
 }

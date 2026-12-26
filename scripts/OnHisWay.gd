@@ -18,13 +18,20 @@ static func straight_in(unit: Unit) -> bool:
 			and not unit._deal_dropped
 
 
+## Whether `unit` stands with nothing to do, so that men the last fight left out of their ranks can fall
+## in again as those of a block on the march do.
+static func stands_about(unit: Unit) -> bool:
+	return unit.state == Unit.State.IDLE and not unit.is_engaged() and not unit._in_enemy_contact \
+			and not unit.has_move_target and not unit.is_maneuver_turning() and not unit._reform_holding()
+
+
 ## Who is on his way to his place (1): every man of a block that keeps its files (`by_file`) and
-## walks to places dealt it or marches. Nobody of a square or a block that keeps its ranks.
+## walks to places dealt it, marches, or stands with nothing to do. Nobody of a square or a block that keeps its ranks.
 static func of(unit: Unit, by_file: bool) -> PackedByteArray:
 	if not by_file:
 		return PackedByteArray()
 	var out := PackedByteArray()
 	out.resize(unit.soldiers)
 	out.fill(1 if (unit.has_move_target and unit.state == Unit.State.MOVING) \
-			or to_places_dealt(unit) else 0)
+			or to_places_dealt(unit) or stands_about(unit) else 0)
 	return out

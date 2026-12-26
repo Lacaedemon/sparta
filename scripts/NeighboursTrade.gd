@@ -5,18 +5,19 @@ class_name NeighboursTrade
 ## the comrades about him and their places stood last tick, the one he would change with, and nobody
 ## decides for another: only two men who picked each other change. A man no such change helps may take
 ## the place of a comrade who steps up into an empty one (StepsUp).
-## It is the one change of place after the deal. A block standing still with no re-form on, at a
-## drill or fighting makes none: there a man may have to pass a comrade on purpose (the countermarch,
-## the duplicatio). The one exception is a countermarch ordered while men are still walking to places
-## they waited for (DealUnderWay): they go on changing places. A block never re-formed makes none
-## either, on the march as well: its ranks are not dealt, so it keeps the places it was drawn up in
-## and its men follow the men they began behind. No source we hold says what men do here: it is the
-## sim's reading.
+## A block that keeps its files and stands with nothing to do (OnHisWay.stands_about) does the same for
+## men the last fight left out of their ranks, and there a man may ask any comrade next to him
+## (NextToHim).
+## It is the one change of place after the deal. A block at a drill or fighting makes none: there a man
+## may have to pass a comrade on purpose (the countermarch, the duplicatio). The one exception is a
+## countermarch ordered while men are still walking to places they waited for (DealUnderWay): they go on
+## changing places. A block never re-formed makes none on the march: its ranks are not dealt, so its men
+## follow the men they began behind. No source we hold says what men do here: it is the sim's reading.
 
 
-## Let the men of `unit` who are on their way change places. A man changes only with a comrade he is
-## up against, and each must have felt the other against him on the last tick (Unit._sim_felt,
-## PushBackFelt): each stopped short of the other, or their bodies touched. The places are laid out
+## Let the men of `unit` who are on their way change places. A man of a block on the move changes only
+## with a comrade he is up against, and each must have felt the other against him on the last tick
+## (Unit._sim_felt, PushBackFelt): each stopped short of the other, or their bodies touched. The places are laid out
 ## afresh from what a snapshot of the unit carries. What goes with the place changes hands too: the
 ## lead of a column an explicatio dealt (Unit._sim_soldier_role). And each of the two is on his way
 ## again, the one who stood in his place already included, for the reading of where the block stands
@@ -31,18 +32,24 @@ static func step(unit: Unit, _delta: float) -> void:
 	if may.size() != n or may.count(1) < 2:
 		return
 	var places: PackedVector2Array = unit.formation_slots(n, true, false)   # deals new ones first
+	var felt: Array = unit._sim_felt
+	var on_place: float = unit.soldier_body_radius() if OnHisWay.straight_in(unit) else 0.0
+	if OnHisWay.stands_about(unit) and places.size() == n:
+		on_place = unit.soldier_body_radius()
+		felt = NextToHim.of(unit.to_slot_frame(unit._sim_soldier_pos), places, on_place, NextToHim.reach_in(unit))
+		if felt.is_empty():
+			return   # everyone is in his place
 	var cells: Array = NeighboursCells.of(unit, n, by_file)
 	var files: PackedInt32Array = cells[0]
 	var ranks: PackedInt32Array = cells[1]
-	var felt: Array = unit._sim_felt
 	if places.size() != n or files.size() != n or ranks.size() != n or felt.size() != n \
 			or DealUnderWay.waited_for(unit):
 		return
-	var on_place: float = unit.soldier_body_radius() if OnHisWay.straight_in(unit) else 0.0
 	var pick: PackedInt32Array = picks(unit.to_slot_frame(unit._sim_soldier_pos), places, files, ranks,
 			felt, may, on_place)
 	if agreed(files, pick) == files and agreed(ranks, pick) == ranks:
 		return
+	unit.write_down_ranks()
 	unit._sim_soldier_file = agreed(unit._sim_soldier_file, pick)
 	unit._sim_soldier_rank = agreed(unit._sim_soldier_rank, pick)
 	if unit._sim_soldier_role.size() == n:
