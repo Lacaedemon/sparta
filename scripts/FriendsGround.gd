@@ -13,6 +13,7 @@ extends RefCounted
 ## (MarchingOff), and one pressed in contact, that routs or strikes reads as standing. What moves
 ## or kills men later in the tick shows at the next, so every guide sees the same ground.
 static func take(units: Array) -> void:
+	GivesWay.take(units)
 	for o in units:
 		var u: Unit = o as Unit
 		if u == null:

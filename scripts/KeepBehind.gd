@@ -14,7 +14,9 @@ extends RefCounted
 ## `extents`: slowed where a marching friend's men are ahead on the ground its front will cover.
 static func pace(unit: Unit, to: Vector2, extents: Vector2, pace_wanted: float) -> float:
 	var out: float = pace_wanted
-	unit._held_up_by = -1
+	unit._held_up_by = unit._gives_way_to
+	if unit._gives_way_to >= 0:
+		return 0.0   # his men stand till that friend has gone by (GivesWay)
 	var way: Vector2 = to - unit.position
 	var brake: float = unit.arrival_brake_rate()
 	if way.length_squared() < 1.0 or brake <= 0.0:   # tuned in wu

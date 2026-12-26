@@ -3512,6 +3512,12 @@ Backing away with the front held is in Xenophon's *Cyropaedia* (7.5.6), where Cy
 
 A unit marching up behind a friendly unit that is itself on the march slows down, and keeps a rank's distance behind its rear.
 
+Two friendly units that march at each other both halt as they come up on each other (@fig-friends-meet-head-on).
+The one with fewer men goes first, since it has the shorter way round.
+The other stands until it has gone by, and then marches on.
+At a [ford](#rivers-and-fords) the one farther from the water waits instead, whichever is larger.
+No source found so far tells how two friendly units settled this, so which goes first is the game's own reading.
+
 A unit sent from the side into a gap in a line goes to the ground behind the gap, turns there and marches straight in.
 In a gap with only a man's width to spare, a few men can be left out of place.
 Its leader goes by what he sees of the friends' men.
@@ -3532,6 +3538,21 @@ It is given it again when the point changes, when the unit has been moved, or wh
 
 A unit that has gone round friends turns to its mark again, unless the mark lies on ground the unit already covers: then it goes there as it faces.
 The game's authors have found no source that describes a march round a standing friendly unit, so this rule is a guess.
+
+::: {#fig-friends-meet-head-on .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/friends_meet_head_on.jpg">
+  <source src="media/friends_meet_head_on.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Two friendly infantry units march at each other.
+The smaller goes round the larger, which stands until it has gone by.
+:::
 
 ::: {#fig-files-fall-back .demo}
 

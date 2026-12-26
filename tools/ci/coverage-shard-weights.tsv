@@ -118,6 +118,7 @@ res://test/unit/test_formation_tier.gd	0
 res://test/unit/test_frontage_slot_pairing.gd	18
 res://test/unit/test_general.gd	0
 res://test/unit/test_give_ground_order.gd	0
+res://test/unit/test_gives_way.gd	180
 res://test/unit/test_giving_ground.gd	3
 res://test/unit/test_grid_lag_readers.gd	1
 res://test/unit/test_grid_readers_follow_lag.gd	0

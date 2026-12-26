@@ -9,7 +9,7 @@ extends RefCounted
 ## Whether `u` is about to march off: it hears its order still, or turns or forms for it, which each end
 ## by themselves; or its guide has the way open, or has yet to look. He may hold back behind one of
 ## `units` (KeepBehind): that one goes on, or stays, and then he looks for a way round it. Those who
-## hold back for each other stand.
+## hold back for each other stand, as does one who lets a friend go by first (GivesWay).
 static func about_to(u: Unit, units: Array) -> bool:
 	if u.state == Unit.State.FIGHTING or u.state == Unit.State.ROUTING \
 			or u.current_order == null or u.current_order.type != Order.Type.MOVE:
@@ -18,7 +18,7 @@ static func about_to(u: Unit, units: Array) -> bool:
 		return true
 	if FordTurn.waits_for(u, u.move_target) != null:
 		return false   # it stands on its bank till the other is over
-	if not u.has_move_target or u._kept_way.has("points") and u._kept_way["points"].is_empty():
+	if u._gives_way_to >= 0 or not u.has_move_target or u._kept_way.has("points") and u._kept_way["points"].is_empty():
 		return false
 	var asked: Array[Unit] = []
 	var f: Unit = u
