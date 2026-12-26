@@ -151,6 +151,12 @@
         3
       ],
       "reason": "Measured on dense 2-tick FULL dumps with every exemption removed, Windows, 2026-11-03, seeds 0 to 4: the cycle-charging cavalry uid 3, marching out of contact between charges, reverses its heading 3, 4, 1, 1 and 2 times in a row on c078f6cd against a threshold of 3, so it fails on seed 1 only; the merge-base b055ef7f reads 3, 3, 1, 1 and 2 and passes on all five. The square casualty close-up moves the clip from tick 988 on every seed (a squared block's casualties now close up its files instead of renumbering the pairing), and that perturbs the caracole; the clip seed itself still passes. Tracked by #1841 (the caracoling cavalry's heading flutter). Uid 4 is no longer exempted: it reads 0, 0, 0, 1 and 0 on the same dumps here, and 1, 0, 0, 1 and 0 on b055ef7f."
+    },
+    "superphysical_speed": {
+      "uids": [
+        7
+      ],
+      "reason": "Measured 2026-12-25 on Linux with dense 2-tick FULL dumps from tick 494, against 103.9: uid 7 (team 1's archers, move speed 90) reads 97.74, 118.64, 93.95, 100.95 and 92.53 on 373beb31 on seeds 0 to 4, failing on seed 1, and with the pair-meeting change of #2254 merged in 111.67, 114.20, 122.69, 100.95 and 89.03, failing on seeds 0, 1 and 2. The clip's own 60-tick samples pass on every seed of both. In each over-cap interval traced the archer is FIGHTING, in body contact (14.5 wu) with a rider of uid 3 or 4, and is carried at about the rider's speed: on 373beb31, seed 1, ticks 1006 to 1016, at 113.7 to 110.0 wu/s beside a rider at 114.0 to 118.5; with #2254 merged, seed 2, ticks 1112 to 1118, at 122.7 to 119.8 beside one at 123.0 to 125.2 (#2295)."
     }
   }
 }

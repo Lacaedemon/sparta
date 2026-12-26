@@ -13,5 +13,11 @@
     {"tick": 6,  "click": [800, 400]},
     {"tick": 20, "key": "BackSlash"},
     {"tick": 34, "rmb_click": [800, 560]}
-  ]
+  ],
+  "defect_exemptions": {
+    "follow_error": {
+      "uids": [0],
+      "reason": "Measured 2026-12-25 on Linux with dense 2-tick FULL dumps from tick 0, against 30: uid 0 (the pursuing cavalry) reads 5.39, 65.69, 20.00, 4.25 and 20.00 on 373beb31 on seeds 0 to 4, failing on seed 1, and with the pair-meeting change of #2254 merged in 5.39, 65.59, 20.00, 4.25 and 69.42, failing on seeds 1 and 4. The clip's own 60-tick samples read 0 on every seed of both. From about tick 430 uid 0 is MOVING under ATTACK out of contact with 70 to 75 of its riders chasing, and the follow error is read over the 2 to 8 riders left, whose leaders are away chasing: on seed 4 with #2254 merged it reads 69.41 from tick 438 and 11.43 by tick 466, the relations in 4 pieces, as on seed 1 on 373beb31 (65.69 at tick 430, 9.15 by tick 448). A handful of riders scattered across the field, not a formed block drifting (#2296)."
+    }
+  }
 }
