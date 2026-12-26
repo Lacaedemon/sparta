@@ -1,0 +1,4 @@
+{
+  "skip": true,
+  "reason": "Only a unit test changes: it now judges riders in water over four chases instead of one. The game plays as before; the wading clip on #2292 shows what the test covers."
+}
