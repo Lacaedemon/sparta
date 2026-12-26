@@ -30,10 +30,13 @@ const NAMES := {Reading.TOGETHER: "together", Reading.FILES_FIRST: "files first"
 ## go, the word passed him from the man ahead, has heard it for good and never waits again, though
 ## that man's word drops the next tick (jostled off rest, say): the sim's inference, as the word
 ## itself is. Adds "waiting", "released", "word_passed".
+## The men of the old files in the set `shut` (LeavesRoom) all wait for good, having no ground to step out
+## on; `shut_only`, nobody else waits, as where the files open and the men step out together.
 static func hold_unopened(plan: Dictionary, file_ids: PackedInt32Array, ranks: PackedInt32Array,
 		bodies: PackedVector2Array, facings: PackedVector2Array, lane_split: int, inward: bool,
 		following: PackedByteArray, seen: Dictionary, released: PackedByteArray,
-		file_pitch: float, rank_pitch: float) -> Dictionary:
+		file_pitch: float, rank_pitch: float, shut: Dictionary = {},
+		shut_only: bool = false) -> Dictionary:
 	var n: int = file_ids.size()
 	var waiting := PackedByteArray()
 	waiting.resize(n)
@@ -67,9 +70,12 @@ static func hold_unopened(plan: Dictionary, file_ids: PackedInt32Array, ranks: P
 		var head: int = int(heads.get(k, -1))
 		if head < 0:
 			continue   # no leader to open out on
+		var stay: bool = shut.has(k)
+		if shut_only and not stay:
+			continue
 		var hf: Vector2 = facings[head].normalized()
 		for i in files[k]:
-			if out[i] == 1 or following[i] == 0:
+			if (out[i] == 1 or following[i] == 0) and not stay:
 				continue   # he has stepped out, or taken his place: he never waits again
 			var f: Vector2 = facings[i].normalized()
 			var side := Vector2(-f.y, f.x)
@@ -86,7 +92,7 @@ static func hold_unopened(plan: Dictionary, file_ids: PackedInt32Array, ranks: P
 			var gone: bool = told
 			if a != head and not UnitFormation.explicatio_file_stays(file_ids[a], lane_split, inward):
 				gone = gone or out_of_file(bodies[a], bodies[i], bodies[head], side) > half
-			if best > 0.0 and not gone:
+			if best > 0.0 and (stay or not gone):
 				leaders[i] = a
 				offsets[i] = Vector2(0.0, rank_pitch)
 				guides[i] = SoldierFollow.NOT_FOLLOWING

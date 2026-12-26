@@ -38,7 +38,8 @@ func test_the_file_beside_the_rock_stands() -> void:
 	var far := Rect2(500, 380, 480, 200)
 	for case: Array in [[1108.0, Vector2.DOWN, [ROCK], CENTRE, LEFT], [1108.0, Vector2.UP, [ROCK], CENTRE, RIGHT],
 			[500.0, Vector2.DOWN, [ROCK], CENTRE, CENTRE], [1108.0, Vector2.DOWN, [ROCK], RIGHT, RIGHT],
-			[1060.0, Vector2.DOWN, [ROCK, far], CENTRE, CENTRE]]:
+			[1060.0, Vector2.DOWN, [ROCK, far], CENTRE, CENTRE],
+			[1108.0, Vector2.DOWN, [ROCK, Rect2(700, 380, 80, 200)], CENTRE, LEFT]]:
 		var u: Unit = await _stage(Vector2(case[0], 470), case[1], case[2])
 		assert_eq(OpensAway.held(u, 2 * UnitFormation.frontage(u), case[3]), case[4],
 				"at %d facing %s, %d rocks, held %d" % [case[0], case[1], case[2].size(), case[3]])

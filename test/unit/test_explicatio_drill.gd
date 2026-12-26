@@ -65,11 +65,11 @@ const ROCK_FILES := 9
 ## its pitch is 36 wu, 4 x 9, and every distance a man walks in the drill (across to his interval,
 ## up it by ranks) is a whole number of pitches, so at the same walk the limit is 4 x 800 = 3200.
 const DRILL_TICKS := 3200
-## The terrain drill (BY_THE_ROCK) stays in the drill, the rock holding its outer files short of their
-## places: over the walk its front may fall back no more than 2.25 wu, a quarter of a body's
+## The terrain drill (BY_THE_ROCK) stays in the drill, the files by the rock having no ground to open
+## on: over the walk its front may fall back no more than 2.25 wu, a quarter of a body's
 ## width, as it was bounded in close order (the fall is a push on the front, not a walk, so it does
-## not scale with the pitch), and no two men may come nearer than the 2.25 wu under which the
-## defect scan reads two men as overlapping (DemoDefects "overlap").
+## not scale with the pitch), and no two men may come nearer, as they step past each other, than the
+## 2.25 wu under which the defect scan reads two men as overlapping (DemoDefects "overlap").
 const TERRAIN_FELL := 0.25 * 9.0
 const TERRAIN_CLOSEST := 2.25
 const HALF_FILE := UnitFormation.ExplicatioDrill.HALF_FILE
@@ -1263,18 +1263,17 @@ func test_a_drill_crowded_by_a_friendly_block_stays_in_it() -> void:
 	assert_gt(u._explicatio_following.count(1), 0, "with men still following")
 
 
-## A block widened beside the field's hill (Battle.TERRAIN's block patch at x 1150) opens its east
-## wing onto the rock: the men it holds off their places stand where it holds them and stay in the
-## drill, and so does the block, its front on its line and nobody crowded (TERRAIN_FELL,
-## TERRAIN_CLOSEST). The grid is never laid on men short of their places, so nobody presses on for
-## a slot on the rock and the block never walks back after them.
+## A block widened beside the field's hill (Battle.TERRAIN's block patch at x 1150), with a second hill
+## to its west, has no ground for its east files to open on: their men stay in them, and the block stays
+## in the drill, its front on its line and nobody crowded (TERRAIN_FELL, TERRAIN_CLOSEST). The grid is
+## never laid on men still in their files, so nobody presses on for a slot on the rock and the block
+## never walks back after them.
 func test_a_drill_held_off_its_places_by_terrain_stays_in_it() -> void:
 	await _held_by_terrain(ExplicatioOpening.Reading.TOGETHER)
 
 
-## The same block widened files first: the leader of the old file the rock holds stands, the men
-## behind him see him held there and move off, so that file opens too, and the block stays in the
-## drill likewise.
+## The same block widened files first: the files that have the ground open and their men go on, and the
+## block stays in the drill likewise.
 func test_a_files_first_drill_held_off_its_places_by_terrain_stays_in_it() -> void:
 	await _held_by_terrain(ExplicatioOpening.Reading.FILES_FIRST)
 
@@ -1299,7 +1298,7 @@ func test_a_block_freed_from_the_rock_ends_its_drill_as_a_readout() -> void:
 
 
 ## Widen the SPEARMEN at BY_THE_ROCK, 24 wu short of the field's hill, by `opening`, walk it twice
-## DRILL_TICKS, and assert it is still under way with men short of their places, the front within
+## DRILL_TICKS, and assert it is still under way with some files unopened, the front within
 ## TERRAIN_FELL of its line, no two men nearer than TERRAIN_CLOSEST, and nobody on the rock.
 func _held_by_terrain(opening: int) -> void:
 	var units: Array = await _stage([_by_the_rock()], [FAR_HILL])
@@ -1315,10 +1314,16 @@ func _held_by_terrain(opening: int) -> void:
 	for i in range(u.soldiers):
 		if u._sim_soldier_pos[i].distance_to(u._explicatio_places[i]) > Unit.REFORM_SETTLE_EPS:
 			short += 1
-	assert_gt(short, 0, "with men the rock holds short of their places")
+	assert_eq(short, 0, "with nobody pressed short of his place")
+	var apart: float = INF
+	for i in range(u.soldiers):
+		for k in range(i):
+			apart = minf(apart, u._sim_soldier_pos[i].distance_to(u._sim_soldier_pos[k]))
+	assert_gt(apart, 0.9 * u.file_pitch_wu(), "nor nearer a comrade than open order")
+	assert_gt(walk["last_waiting"], 0, "the men by the rock stay in their files")
+	assert_lt(walk["last_waiting"], SPEARMEN / 2, "and most of the block has opened")
 	if opening == ExplicatioOpening.Reading.FILES_FIRST:
-		assert_gt(walk["waited"], 0, "precondition: men waited in their old files")
-		assert_eq(walk["last_waiting"], 0, "every file opened, the one the rock holds too")
+		assert_gt(walk["waited"], walk["last_waiting"], "the others waited and went on")
 	assert_lte(-walk["behind"], TERRAIN_FELL, "the front fell %.2f wu back" % -walk["behind"])
 	assert_gte(walk["closest"], TERRAIN_CLOSEST, "the nearest two men came %.2f wu apart"
 			% walk["closest"])

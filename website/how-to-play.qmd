@@ -1280,7 +1280,9 @@ Each man is done once he stands on his place behind or beside the man he follows
 A man who cannot get there, held off it by rock or pressed by a friendly block, stands where he is
 and goes on the moment nothing holds him; the men behind him dress on him where he stands.
 The drill ends only once every man has taken his place, and the block's grid is then laid where the men stand.
-A block widened between two hills, or toward a hill by a held flank, whose rock holds some of its men short stays in the drill, standing where the rock holds it,
+A block widened between two hills, or toward a hill by a held flank, may not have the ground for every file.
+The files by the rock then keep their distance from each other and stay as deep as they were, and the rest double.
+The block stays in the drill
 until you give it a new order or it comes into contact.
 
 ::: {#fig-explicatio-held-by-terrain .demo}
@@ -1296,8 +1298,7 @@ until you give it a new order or it comes into contact.
 
 A block of 140 spearmen in open order widens between two hills, the second off to the left,
 so it has no open side to grow into.
-The men of the wing it opens toward the rock are held off their places,
-and the men behind them dress on them where they stand.
+The two files nearest the rock have no room to open, so their men stay in them.
 :::
 
 ::: {#fig-explicatio-held-against-rock .demo}
@@ -1312,8 +1313,24 @@ and the men behind them dress on them where they stand.
 ```
 
 The same block widened right against the first hill:
-the rock holds the men of the outer files short of their places, they stand where it holds them,
+four files have no room to open and stay as deep as they were,
 and the block stays in the drill rather than walking back.
+:::
+
+::: {#fig-files-leave-room .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/files_leave_room.jpg">
+  <source src="media/files_leave_room.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+A block of 96 infantry in close order, close beside one of two ridges, is told to double its files.
+It opens out away from that ridge, and the rear halves of its files step up between them.
+The three files by the far ridge have no room between them, so their men stay behind their leaders.
 :::
 
 Press <kbd>N</kbd> for
