@@ -1,4 +1,5 @@
 extends GutTest
+const UnseenFriend = preload("res://test/helpers/unseen_friend.gd")
 ## The explicatio as the drill manuals describe it: the front stays where it stands, and the men
 ## who change file step sideways into the interval beside their own file and come up it in
 ## column, the man who leads the column first and nobody passing the man ahead of him. Nobody
@@ -44,16 +45,10 @@ func _close_friend() -> Dictionary:
 	return spec
 
 
-## The block and that friend. File leaders keep off the ground they see a friend stand on (GroundTaken),
-## so here his is kept from them on every tick, for the wing's men to walk up against his.
+## The block and that friend, whose ground its leaders do not see: the wing's men walk up against him.
 func _stage_crowded() -> Array:
 	var units: Array = await _stage([_spearmen(), _close_friend()])
-	var friend: Unit = units[1]
-	var unseen: Callable = func() -> void:
-		if is_instance_valid(friend):
-			friend._ground_box = Rect2()
-	get_tree().physics_frame.connect(unseen)
-	_unseen = unseen
+	UnseenFriend.hide_in(_battle, units[1])
 	await get_tree().physics_frame
 	return units
 
@@ -90,7 +85,6 @@ const HALF_FILE := UnitFormation.ExplicatioDrill.HALF_FILE
 const ALTERNATE_RANK := UnitFormation.ExplicatioDrill.ALTERNATE_RANK
 
 var _battle: Node = null
-var _unseen := Callable()   # what hides the friend's ground (_stage_crowded)
 
 
 func after_each() -> void:
@@ -130,8 +124,6 @@ func _run(ticks: int) -> void:
 
 
 func _free_battle() -> void:
-	if _unseen.is_valid() and get_tree().physics_frame.is_connected(_unseen):
-		get_tree().physics_frame.disconnect(_unseen)
 	_battle.free()
 	_battle = null
 	await get_tree().physics_frame

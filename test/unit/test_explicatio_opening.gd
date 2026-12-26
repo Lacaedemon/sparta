@@ -1,4 +1,5 @@
 extends GutTest
+const UnseenFriend = preload("res://test/helpers/unseen_friend.gd")
 ## When an explicatio's files open, against when its men step into the intervals
 ## (ExplicatioOpening.Reading; the sources are quoted there and in
 ## docs/historical-reshaping-maneuvers.md, "The explicatio drills"):
@@ -1530,7 +1531,7 @@ func test_rock_pins_a_man_only_while_he_gets_no_nearer_his_place() -> void:
 
 
 ## A centred files-first half-file drill under way with a friendly block standing where its west
-## wing opens, pressing its men (test_explicatio_drill.gd's crowded drill).
+## wing opens, pressing its men (test_explicatio_drill.gd's crowded drill). Its leaders do not see his ground.
 func _stage_pressed_by_a_friend() -> Unit:
 	Replay.forced_seed = 1948
 	_battle = load("res://scenes/Battle.tscn").instantiate()
@@ -1548,6 +1549,9 @@ func _stage_pressed_by_a_friend() -> Unit:
 	for child in _battle._units.get_children():
 		if child is Unit and (child as Unit).position.distance_to(SPAWN) < 50.0:
 			u = child
+		elif child is Unit:
+			UnseenFriend.hide_in(_battle, child)
+	await get_tree().physics_frame
 	_battle.enqueue_file_double([u.uid], 1, UnitFormation.Anchor.CENTRE, HALF_FILE, OUTWARD,
 			LENGTHEN, DuplicatioMarch.Reading.WALK, FILES_FIRST)
 	return u
