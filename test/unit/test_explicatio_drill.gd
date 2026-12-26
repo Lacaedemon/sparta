@@ -1,4 +1,5 @@
 extends GutTest
+const UnseenFriend = preload("res://test/helpers/unseen_friend.gd")
 ## The explicatio as the drill manuals describe it: the front stays where it stands, and the men
 ## who change file step sideways into the interval beside their own file and come up it in
 ## column, the man who leads the column first and nobody passing the man ahead of him. Nobody
@@ -42,6 +43,14 @@ func _close_friend() -> Dictionary:
 	var spec: Dictionary = _spearmen([0, 1], SPAWN + Vector2(-FRIEND_OFF, 0))
 	spec["formation"] = Unit.FORMATION_TIGHT
 	return spec
+
+
+## The block and that friend, whose ground its leaders do not see: the wing's men walk up against him.
+func _stage_crowded() -> Array:
+	var units: Array = await _stage([_spearmen(), _close_friend()])
+	UnseenFriend.hide_in(_battle, units[1])
+	await get_tree().physics_frame
+	return units
 
 
 ## Where the block widened beside the field's hill stands: its east flank 24 wu short of the hill's
@@ -951,7 +960,7 @@ func _touched_count(touched: PackedVector2Array) -> int:
 ## regiment stands in close order where the first's wing opens (_close_friend), its men body to
 ## body: the wing's men walk up against them and touch.
 func test_the_touches_do_not_hang_on_the_order_the_regiments_step_in() -> void:
-	var units: Array = await _stage([_spearmen(), _close_friend()])
+	var units: Array = await _stage_crowded()
 	var a: Unit = units[0]
 	var b: Unit = units[1]
 	# Only the first drills: the friend, ordered too, would open out of its close order first.
@@ -1252,7 +1261,7 @@ func test_a_casualty_mid_drill_keeps_the_follow_flags_lined_up() -> void:
 ## the press held stopped following for good and the drill ended with him short. The friend stands
 ## FRIEND_OFF west, where the wing opens.
 func test_a_drill_crowded_by_a_friendly_block_stays_in_it() -> void:
-	var units: Array = await _stage([_spearmen(), _close_friend()])
+	var units: Array = await _stage_crowded()
 	var u: Unit = units[0]
 	_battle.enqueue_file_double([u.uid], 1)
 	assert_true(u.explicatio_drill_active(), "precondition: the widen is the drill")
@@ -1380,7 +1389,7 @@ func test_the_drill_ends_with_the_grid_on_every_man() -> void:
 ## another regiment used to stop a man following for good. (A friendly block on the march passes
 ## through a drilling block without pressing it, so the friend stands, then goes.)
 func test_a_friendly_block_that_presses_and_goes_leaves_nobody_short() -> void:
-	var units: Array = await _stage([_spearmen(), _close_friend()])
+	var units: Array = await _stage_crowded()
 	var u: Unit = units[0]
 	var friend: Unit = units[1]
 	_battle.enqueue_file_double([u.uid], 1)

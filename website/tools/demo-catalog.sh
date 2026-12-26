@@ -162,6 +162,7 @@ DEMOS=(
   "explicatio_held_by_terrain|demos/inputs/explicatio-held-by-terrain-1967.json|30|600|720|input"
   "explicatio_held_against_rock|demos/inputs/explicatio-held-against-rock-1967.json|30|750|720|input"
   "files_leave_room|demos/inputs/files-leave-room-2123.json|30|900|720|input"
+  "widen_between_friends|demos/inputs/widen-between-friends-2118.json|30|990|720|input"
   "open_away_from_rock|demos/inputs/open-away-from-rock-2185.json|30|650|720|input"
   "push_back_press|demos/inputs/push-back-press-2053.json|30|300|720|input"
   "push_back_rock|demos/inputs/push-back-rock-2053.json|30|750|720|input"

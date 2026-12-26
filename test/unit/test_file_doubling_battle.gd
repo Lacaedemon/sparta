@@ -152,7 +152,12 @@ func test_explicatio_right_anchored_holds_the_right_flank_in_place() -> void:
 	# reshape now deals it by lateral proximity, so that index is just some interior man.
 	# The block's own left and right edges are what "the flank" means here, and they are
 	# a property of the grid rather than of who is labelled where.
+	# Staged by itself, with the ground its wing opens onto free: in the default battle the next
+	# regiment stands on it, and the files stop short of him (LeavesRoom).
 	var battle: Node = load("res://scenes/Battle.tscn").instantiate()
+	battle.drill_mode = true
+	battle.scenario = [{"team": 0, "type": "Archers", "x": 641.9, "y": 192.0, "count": 90,
+			"facing": [0, 1], "formation": Unit.FORMATION_LOOSE}]
 	add_child_autofree(battle)
 	for _k in range(40):                      # spawn the armies and let the bodies settle
 		await get_tree().physics_frame
@@ -221,8 +226,7 @@ func test_explicatio_right_anchored_settles_with_the_front_held_and_body_centroi
 	# The block stands alone, with room on its widening flank: the default battle's target (90
 	# Archers in loose order, facing +Y, front line at y = 300), staged by itself in drill mode.
 	# In the default battle its widened slots land about 175 wu inside the next regiment, whose
-	# men's bodies the widening men cannot enter. What men should do when a widen runs into a
-	# neighbour is a separate question from what this test checks.
+	# ground the widening files keep off (test_widens_beside_friends.gd).
 	var battle: Node = load("res://scenes/Battle.tscn").instantiate()
 	battle.drill_mode = true
 	battle.scenario = [{"team": 0, "type": "Archers", "x": 641.9, "y": 192.0, "count": 90,
