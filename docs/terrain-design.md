@@ -190,6 +190,7 @@ Its guide leads it the shortest way with a ford in it, as he leads it past stand
 Where the ford is narrower than its front, its outer files fall back behind the middle ones,
 as at any narrow gap (Xenophon, *Anabasis* 3.4.19-23),
 and come up again once the last man is out of the ford.
+With friends or rock close behind, it first marches on until there is room there for the deeper column (`GapPassage`).
 Only drilled foot can fall back.
 Horsemen and undrilled men go over only by a ford as wide as they are,
 so they must be given a narrower front first.
