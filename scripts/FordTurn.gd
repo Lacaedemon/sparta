@@ -117,7 +117,9 @@ static func leg_back(unit: Unit) -> Vector2:
 ## Whether the leg `unit`'s guide is on leads away from the ford it waits its turn at.
 static func on_leg_back(unit: Unit) -> bool:
 	var ford: Rect2 = ahead(unit)["ford"]
-	return PathField._distance_to_rect(GuideWay.mark(unit), ford) > PathField._distance_to_rect(GuideWay.middle(unit), ford)
+	var at: Vector2 = GuideWay.middle(unit)
+	return PathField._distance_to_rect(GuideWay.mark(unit), ford) > PathField._distance_to_rect(at, ford) \
+			and not PathField.segment_intersects_rect(at, GuideWay.mark(unit), ford)
 
 
 ## Which way `unit` steps back from the ford where it waits for `f`, or zero where it has no call to.
