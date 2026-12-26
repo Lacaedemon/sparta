@@ -617,6 +617,8 @@ static func step(unit: Unit, delta: float) -> void:
 					follow_right = SoldierFollow.right_of(man_facing.normalized())
 			else:
 				to_slot = arrival_target(unit, i, own_slot, n, march_frac, straight_march)
+			if riders_back and not keeps_i:
+				to_slot = WayHome.leg(unit, i, heads_for[i], to_slot)
 		# Arrival: approach the slot at a speed that decelerates to 0 by the time the body
 		# reaches it (v = sqrt(2 a d)), capped at the unit's jog pace, then move the body's
 		# velocity toward that desired velocity at the bounded acceleration. No spring, so no
