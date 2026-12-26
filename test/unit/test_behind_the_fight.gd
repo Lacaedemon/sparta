@@ -53,13 +53,22 @@ func _run(ticks: int) -> void:
 		await get_tree().physics_frame
 
 
+## The pace `horse` keep down the field over the next second, in world units a second. The foot ahead
+## step on as men fall and the horse close up on them a step at a time, so the pace at one tick can be
+## that of such a step.
+func _pace_over_a_second(horse: Unit) -> float:
+	var from: float = horse.position.y
+	await _run(60)
+	return horse.position.y - from
+
+
 func test_horse_halt_a_rank_behind_friends_who_fight_and_go_on_when_the_way_is_clear() -> void:
 	var units: Array[Unit] = await _start(BehindTheFight.Way.WAIT)
 	var horse: Unit = units[2]
 	assert_eq(horse.behind_the_fight, BehindTheFight.Way.WAIT, "a staged unit takes the setting")
-	await _run(480)
+	await _run(420)
+	assert_lt(await _pace_over_a_second(horse), 15.0, "the horse stand behind them")
 	assert_true(units[0].is_engaged(), "the foot fight")
-	assert_lt(horse._current_speed, 15.0, "the horse stand behind them")
 	assert_gt(_gap(units[0], horse), 0.5 * horse.rank_pitch_wu(), "clear of their rear")
 	assert_lt(_gap(units[0], horse), 2.0 * horse.rank_pitch_wu(), "but close up behind them")
 	var stood: float = horse.position.y
@@ -72,8 +81,8 @@ func test_horse_sent_at_a_foes_flank_or_rear_wait_there_too() -> void:
 	for mode in [Unit.ORDER_ATTACK_FLANK, Unit.ORDER_ATTACK_REAR]:
 		var units: Array[Unit] = await _start(BehindTheFight.Way.WAIT)
 		units[2].order_mode = mode
-		await _run(480)
-		assert_lt(units[2]._current_speed, 15.0, "the horse stand behind the foot")
+		await _run(420)
+		assert_lt(await _pace_over_a_second(units[2]), 15.0, "the horse stand behind the foot")
 		assert_gt(_gap(units[0], units[2]), 0.5 * units[2].rank_pitch_wu(), "clear of their rear")
 		await after_each()
 
