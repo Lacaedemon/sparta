@@ -53,13 +53,14 @@ func _run(ticks: int) -> void:
 		await get_tree().physics_frame
 
 
-## The pace `horse` keep down the field over the next second, in world units a second. The foot ahead
-## step on as men fall and the horse close up on them a step at a time, so the pace at one tick can be
-## that of such a step.
-func _pace_over_a_second(horse: Unit) -> float:
-	var from: float = horse.position.y
+## How much nearer the hindmost of the foot `horse` come over the next second, in world units. The
+## foot step on as men fall and the horse close up behind them, so their own pace tells less: over
+## eight starts of this fight and each of the three orders, horse who wait went forward by up to 20 wu
+## but came at most 8 nearer the foot, and horse told to press on came at least 18 nearer.
+func _closing(foot: Unit, horse: Unit) -> float:
+	var before: float = _gap(foot, horse)
 	await _run(60)
-	return horse.position.y - from
+	return before - _gap(foot, horse)
 
 
 func test_horse_halt_a_rank_behind_friends_who_fight_and_go_on_when_the_way_is_clear() -> void:
@@ -67,7 +68,7 @@ func test_horse_halt_a_rank_behind_friends_who_fight_and_go_on_when_the_way_is_c
 	var horse: Unit = units[2]
 	assert_eq(horse.behind_the_fight, BehindTheFight.Way.WAIT, "a staged unit takes the setting")
 	await _run(420)
-	assert_lt(await _pace_over_a_second(horse), 15.0, "the horse stand behind them")
+	assert_lt(await _closing(units[0], horse), 15.0, "the horse close no further on them")
 	assert_true(units[0].is_engaged(), "the foot fight")
 	assert_gt(_gap(units[0], horse), 0.5 * horse.rank_pitch_wu(), "clear of their rear")
 	assert_lt(_gap(units[0], horse), 2.0 * horse.rank_pitch_wu(), "but close up behind them")
@@ -82,7 +83,7 @@ func test_horse_sent_at_a_foes_flank_or_rear_wait_there_too() -> void:
 		var units: Array[Unit] = await _start(BehindTheFight.Way.WAIT)
 		units[2].order_mode = mode
 		await _run(420)
-		assert_lt(await _pace_over_a_second(units[2]), 15.0, "the horse stand behind the foot")
+		assert_lt(await _closing(units[0], units[2]), 15.0, "the horse close no further on the foot")
 		assert_gt(_gap(units[0], units[2]), 0.5 * units[2].rank_pitch_wu(), "clear of their rear")
 		await after_each()
 
