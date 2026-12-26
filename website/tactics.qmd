@@ -3861,6 +3861,31 @@ The archers' dot stays with the men who have not moved,
 and the infantry's goes forward as its men do.
 :::
 
+Where two lines meet at one end only,
+Roman-style infantry do not all wait their turn (@fig-men-go-in).
+A man at the head of a file who has no enemy before him goes in on one within 5 m,
+and his file follows him.
+Polybius says that the Roman soldier fights as well singly as with the whole army,
+and that the phalanx soldier can do neither (*Histories* 18.32),
+so spearmen keep their line and leave the men beside the fight idle.
+Infantry told to hold or to brace, or in a shield wall, keep their line too,
+and nobody runs after a unit that is riding past or has broken.
+
+::: {#fig-men-go-in .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/men_go_in.jpg">
+  <source src="media/men_go_in.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Two lines of infantry meet off-centre.
+The files beside the fight go in, and the two fronts close along their length.
+:::
+
 A move order given while the unit is still fighting takes hold right away --- the unit
 starts marching off toward the new destination immediately, it doesn't hold the line and
 keep trading blows first. If no real fight happened under this order, the march just

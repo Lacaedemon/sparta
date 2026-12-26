@@ -26,8 +26,8 @@ static func under_way(unit: Unit) -> bool:
 ## Lay `unit`'s slot grid on its men as they stand after this tick's step: `position` moves by the
 ## men's mean offset from their places in `slots`, all of it at once, so it neither leads them nor
 ## holds them back. `ahead` is a step they have taken that the block has yet to take itself. The men
-## `at_blows` and those on their way to new places (Unit._couple_transit) are left out while others
-## are left to go by.
+## `at_blows`, those on their way to new places (Unit._couple_transit) and those who have gone in on a
+## foe (Unit._going_in) are left out while others are left to go by.
 static func read_off_men(unit: Unit, slots: PackedVector2Array, delta: float, ahead := Vector2.ZERO,
 		at_blows := PackedInt32Array()) -> void:
 	var n: int = slots.size()
@@ -38,6 +38,9 @@ static func read_off_men(unit: Unit, slots: PackedVector2Array, delta: float, ah
 			if unit._sim_soldier_pos[i].distance_to(slots[i]) <= Unit.REFORM_SETTLE_EPS:
 				unit._couple_transit[i] = 0
 		left_out = unit._couple_transit.duplicate()
+	for i in range(mini(n, unit._going_in.size())):
+		if unit._going_in[i] != 0:
+			left_out[i] = 1   # he has left his place to go in on a foe, or behind one who has
 	for i in at_blows:
 		left_out[i] = 1
 	if left_out.count(0) == 0:

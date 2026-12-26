@@ -1233,7 +1233,7 @@ func _line_start_x(half_widths: Array[float], xs: Array[float], field_width: flo
 func _default_loadout() -> Array:
 	return [
 		{"name": "Spearmen", "anti_cav": true, "cav": false, "soldiers": 140, "atk": 11, "def": 8, "walk_mps": 1.1, "jog_mps": 1.8, "sprint_mps": 2.8, "accel_mps2": 1.0, "decel_mps2": 2.5, "back_fraction": 0.35, "weapon": LoadoutRegistry.WEAPON_SPEAR, "sidearm": LoadoutRegistry.WEAPON_SIDEARM, "shield": LoadoutRegistry.SHIELD_SCUTUM, "armor": LoadoutRegistry.ARMOR_LINOTHORAX, "mount": LoadoutRegistry.MOUNT_NONE, "training": 0.75, "formation": Unit.FORMATION_TIGHT, "walk_advance_default": true, "subunit_structure": "file_group", "subunit_size": 16},
-		{"name": "Infantry", "anti_cav": false, "cav": false, "soldiers": 120, "atk": 13, "def": 6, "walk_mps": 1.3, "jog_mps": 2.5, "sprint_mps": 4.0, "accel_mps2": 1.5, "decel_mps2": 3.0, "back_fraction": 0.45, "weapon": LoadoutRegistry.WEAPON_GLADIUS, "sidearm": LoadoutRegistry.WEAPON_PILUM, "shield": LoadoutRegistry.SHIELD_SCUTUM, "armor": LoadoutRegistry.ARMOR_HAMATA, "mount": LoadoutRegistry.MOUNT_NONE, "training": 0.5, "formation": Unit.FORMATION_NORMAL, "subunit_structure": "lateral_halves"},
+		{"name": "Infantry", "anti_cav": false, "cav": false, "soldiers": 120, "atk": 13, "def": 6, "walk_mps": 1.3, "jog_mps": 2.5, "sprint_mps": 4.0, "accel_mps2": 1.5, "decel_mps2": 3.0, "back_fraction": 0.45, "weapon": LoadoutRegistry.WEAPON_GLADIUS, "sidearm": LoadoutRegistry.WEAPON_PILUM, "shield": LoadoutRegistry.SHIELD_SCUTUM, "armor": LoadoutRegistry.ARMOR_HAMATA, "mount": LoadoutRegistry.MOUNT_NONE, "training": 0.5, "formation": Unit.FORMATION_NORMAL, "subunit_structure": "lateral_halves", "fights_singly": true},
 		{"name": "Archers", "anti_cav": false, "cav": false, "ranged": true, "soldiers": 90, "atk": 10, "def": 4, "walk_mps": 1.5, "jog_mps": 3.0, "sprint_mps": 4.5, "accel_mps2": 2.0, "decel_mps2": 3.5, "back_fraction": 0.55, "weapon": LoadoutRegistry.WEAPON_SIDEARM, "shield": LoadoutRegistry.SHIELD_NONE, "armor": LoadoutRegistry.ARMOR_TUNIC, "mount": LoadoutRegistry.MOUNT_NONE, "training": 0.3, "formation": Unit.FORMATION_LOOSE},
 		{"name": "Cavalry", "anti_cav": false, "cav": true, "soldiers": 80, "atk": 16, "def": 5, "walk_mps": 1.7, "jog_mps": 3.5, "canter_mps": 6.0, "sprint_mps": 8.5, "accel_mps2": 2.0, "decel_mps2": 2.0, "back_fraction": 0.3, "weapon": LoadoutRegistry.WEAPON_SPATHA, "sidearm": LoadoutRegistry.WEAPON_LANCE, "shield": LoadoutRegistry.SHIELD_ROUND, "armor": LoadoutRegistry.ARMOR_SQUAMATA, "mount": LoadoutRegistry.MOUNT_WARHORSE, "training": 0.6, "formation": Unit.FORMATION_NORMAL, "file_pitch_m": 1.0, "rank_pitch_m": 3.0, "reform_before_move_default": false, "file_major_reform_default": false},
 		{"name": "Cavalry", "anti_cav": false, "cav": true, "soldiers": 80, "atk": 16, "def": 5, "walk_mps": 1.7, "jog_mps": 3.5, "canter_mps": 6.0, "sprint_mps": 8.5, "accel_mps2": 2.0, "decel_mps2": 2.0, "back_fraction": 0.3, "weapon": LoadoutRegistry.WEAPON_SPATHA, "sidearm": LoadoutRegistry.WEAPON_LANCE, "shield": LoadoutRegistry.SHIELD_ROUND, "armor": LoadoutRegistry.ARMOR_SQUAMATA, "mount": LoadoutRegistry.MOUNT_WARHORSE, "training": 0.6, "formation": Unit.FORMATION_NORMAL, "file_pitch_m": 1.0, "rank_pitch_m": 3.0, "reform_before_move_default": false, "file_major_reform_default": false},
@@ -1477,6 +1477,8 @@ func _spawn_unit(d: Dictionary, team: int, facing: Vector2, pos: Vector2, unit_l
 	# malus (higher); a dict without the key keeps the Unit default.
 	if d.has("atomic_response_s"):
 		u.atomic_response_delay = float(d["atomic_response_s"])
+	# Whether its men can fight each for himself, out of the line (GoesIn).
+	u.fights_singly = bool(d.get("fights_singly", false))
 	# Relational formation keeping (SoldierKeeping), and the path its guide walks.
 	u.relational_keeping = bool(d.get("relational_keeping", false))
 	if d.has("guide_path"):
@@ -1588,6 +1590,8 @@ func _spawn_scenario(specs: Array) -> void:
 		# and a cast here would flatten it before that parse ever saw it.
 		if spec.has("subunit_structure"):
 			d["subunit_structure"] = spec["subunit_structure"]
+		if spec.has("fights_singly"):
+			d["fights_singly"] = bool(spec["fights_singly"])
 		if spec.has("subunit_size"):
 			d["subunit_size"] = int(spec["subunit_size"])
 		if spec.has("frontage_override"):
@@ -2651,6 +2655,8 @@ func _on_soldier_tick() -> void:
 	# pairs, no friendly-contact-tier expansion) than SoldierSteering's own rebuild above, so
 	# it can't share that key without silently reusing the wrong grid.
 	SoldierEnemyContact.accumulate(units, -frame - 1)
+	# Which foes stand near enough a fighting unit for its idle files to go in on.
+	GoesIn.look(units)
 	BorneAlong.mark(units)   # a man a horse shoves along steps out of its way
 	# Ticks run, this one included: set first, so the press below reads the men who fought on
 	# the tick just run, and a seek (which rewinds _tick) rewinds it before anything reads it.
