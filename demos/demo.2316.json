@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/leave-the-square-2316.json",
+  "caption": "Sixteen horse ride at the enemy's spearmen, who square up and beat them off. When the horse break, the spearmen's leader opens his men out into the close order they came in, and they can march again. Before this change they stayed in square for the rest of the battle, at a crawl.",
+  "fixed_fps": 30,
+  "max_frames": 480,
+  "fps": 15,
+  "width": 720
+}

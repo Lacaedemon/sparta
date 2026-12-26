@@ -269,6 +269,7 @@ tactical calls that need no permission:
   He goes by the riders nearest his men and the pace they could reach
   (`SquareInTime`), so a wide line of horse and a deep column bring the word alike;
   horse that stand, or ride elsewhere, do not.
+  He opens the square again once no horse could reach his men before they had opened out and squared up once more.
 
 - **Call for relief when wavering** -- a unit low on morale or stamina with a
   fresh ally behind it requests relief; the ally's leader (or the
