@@ -126,3 +126,22 @@ func test_a_friend_who_comes_up_beside_it_sends_no_file_back() -> void:
 	assert_gt(out, 50.0, "precondition: files stand on that ground already")
 	assert_almost_eq(LeavesRoom._open(u, taken, Vector2(AT.x, 352.0), 1.0, 1000.0), out, 0.5,
 			"the ground they stand on is theirs")
+
+
+func test_the_front_does_not_come_forward_when_a_friend_stands_where_it_is_told_to_widen() -> void:
+	# Its right flank is to stand and its files to go out to the left, where the friend is.
+	var units: Array[Unit] = await _stage([570.0])
+	var u: Unit = units[0]
+	var line: float = _front(u)
+	_battle.enqueue_file_double([u.uid], 1, UnitFormation.Anchor.RIGHT)
+	var forward: float = 0.0
+	for _i in range(700):
+		await get_tree().physics_frame
+		forward = maxf(forward, line - _front(u))
+	assert_lt(forward, 0.25 * u.rank_pitch_wu(), "no man of the front rank is shoved off his place")
+	assert_gt(_room(u, u), 0.9 * u.file_pitch_wu(), "and nobody is squeezed")
+
+
+## Where the foremost man of `u`, who faces up the field, stands.
+func _front(u: Unit) -> float:
+	return Array(u._sim_soldier_pos).map(func(p: Vector2) -> float: return p.y).min()
