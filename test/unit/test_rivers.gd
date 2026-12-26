@@ -362,6 +362,13 @@ func test_horsemen_are_sent_over_where_they_can_wade_and_have_room() -> void:
 	assert_lt(units[0].clamp_order_destination(Vector2(800, 720)).y, 250.0, "nor over by a ford too narrow for them")
 
 
+func test_a_block_as_wide_as_the_ford_does_not_try_it_on_its_own_front() -> void:
+	# Its men just fit between the deep on either side, with no ground to stray in as they wheel into it.
+	var units: Array[Unit] = await _start([{"from": 560, "to": 720, "depth_m": 0.7}], [_foot(44, Vector2(720, 120))])
+	assert_true(await _goes_over(units[0], Vector2(620, 820)), "it is over")
+	assert_lt(_fewest_files, 9, "its outer files fell back")
+
+
 func test_the_way_over_is_the_middle_of_the_ford() -> void:
 	var river: River = _river({"fords": FORD + [{"from": 900, "to": 960, "depth_m": 1.5}]})
 	var ways: Array[Dictionary] = river.crossings(1.22 * WU)

@@ -46,11 +46,11 @@ func add(rect: Rect2, angle: float) -> KeepOffBox:
 func find(from: Vector2, goal: Vector2) -> PackedVector2Array:
 	var deep: Array[Rect2] = []
 	for box in water:
-		box.rect = box.rect.grow(spare)
+		box.grow(spare)
 		deep.append(box.rect.grow(PathField.CLEARANCE_SLACK))
 	var points: PackedVector2Array = _find(PathField.push_out_of_rects(from, deep), goal)
 	for box in water:
-		box.rect = box.rect.grow(-spare)
+		box.grow(-spare)
 	return points
 
 
