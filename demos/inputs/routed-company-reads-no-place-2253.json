@@ -1,0 +1,26 @@
+{
+  "_comment": "Staging: a column of spearmen, three files of eight (uid 0, morale 8), and a company of 20 infantry (uid 1, morale 0.5) stand side by side facing south; 30 enemy horse (uid 2) start 180 wu south of the company, facing north. A routed man has no place to go to (#2253). Measured 2026-12-26 with this script (seed 52253) on a tree of aa025b83, whose scripts/ match 136e1686's, and at main deccf4b4, with the push-back instrumented to print, each pass, each routed unit's men, how many read a way to a place and how many stand in a file, and a line each time a man holds behind a man of his file. Seed run 0, dumped every tick from 81 to 86: the company reads ROUTING from tick 82 and the column from tick 83; why the column routs was not traced. Seed run 0: the commits first differ at tick 83, where 3 of the column's men stand apart by at most 0.014 wu; what moves them was not traced. Seed runs 1 to 4 also first differ at tick 83. Every seed run, every pass while it routs: the column prints 24 men, 24 with a way, 24 in a file at deccf4b4 and 24, 0, 0 here; the company prints a way and a file for all 20 men on 89 to 96 passes at deccf4b4, and a file but no way for every man on its passes with fewer than 20, and no way and no file on every pass here. Seed run 0, survivors of the company here against deccf4b4: 20 and 20 at tick 120, 19 and 18 at 180, 18 and 14 at 240, 15 and 10 at 300, 9 and 8 at 360, 7 and 6 at 420, 6 and 6 at 480; the column keeps 24 at both, its men standing up to 4.53 wu apart between the commits at tick 120, 25.25 at 240 and 32.76 at 300. Hold lines printed: seed runs 0, 2 and 4 print 0, 2 and 4 at both commits; seed run 1 prints 22 at deccf4b4 (2 in the first group gathered, by its men 10 and 7 on frames 63 and 64, and 20 in the second, by its men 25 and 35 on 7 frames from 240 to 285) and 2 here; seed run 3 prints 1 at deccf4b4 (second group, men 32 and 37, frame 178); frames are the engine's physics frame counts, not the clip's ticks (on seed run 0 the company's first routed pass prints at frame 84, its state dumps ROUTING from tick 82) and 0 here.",
+  "seed": "52253",
+  "drill": true,
+  "map": {"field": [1400, 1400], "terrain": []},
+  "scenario": [
+    {"team": 0, "type": "Spearmen", "x": 740, "y": 820, "count": 24, "frontage": 3,
+     "facing": [0, 1], "morale": 8.0},
+    {"team": 0, "type": "Infantry", "x": 600, "y": 820, "count": 20, "facing": [0, 1],
+     "morale": 0.5},
+    {"team": 1, "type": "Cavalry", "x": 600, "y": 1000, "count": 30, "facing": [0, -1]}
+  ],
+  "camera": [
+    {"tick": 0, "x": 680, "y": 830, "zoom": 2.0},
+    {"tick": 60, "x": 720, "y": 810, "zoom": 2.0},
+    {"tick": 230, "x": 960, "y": 660, "zoom": 1.8}
+  ],
+  "state": [8, 60, 90, 120, 180, 240, 300, 360, 420, 480],
+  "steps": [],
+  "expect": [
+    {"tick": 8, "uid": 0, "field": "soldiers", "value": 24},
+    {"tick": 8, "uid": 1, "field": "soldiers", "value": 20},
+    {"tick": [120, 180], "uid": 0, "field": "state", "value": "ROUTING"},
+    {"tick": [120, 180], "uid": 0, "field": "soldiers", "value": 24}
+  ]
+}
