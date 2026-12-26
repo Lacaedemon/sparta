@@ -69,6 +69,10 @@ exclude = [
   # until the site renews its certificate; re-check periodically and remove
   # this exclusion once https://game-icons.net/ loads cleanly again.
   "^https://game-icons\\.net",
+  # Schneider et al. 2007 (linked from docs/terrain-design.md): thieme-connect.de answers some
+  # of the runner's requests with HTTP 404 and others, for the same page, with 200, on the bare
+  # host and on www alike. Only this page is skipped.
+  "^https://www\\.thieme-connect\\.de/products/ejournals/abstract/10\\.1055/s-2007-960475$",
   # spotterup.com rejects lychee's automated request with HTTP 415
   # (Unsupported Media Type) even though the page loads fine in a browser —
   # the same false-positive pattern as pixabay/opengameart above. Linked as a
