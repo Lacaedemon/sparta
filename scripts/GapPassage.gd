@@ -19,7 +19,7 @@ static func tend(unit: Unit, points: PackedVector2Array, boxes: Array[KeepOffBox
 		if FilesFallBack.can(unit):
 			var first: float = tight(unit, points, boxes.filter(func(b: KeepOffBox) -> bool:
 					return not b.behind(unit.position, way)), on, unit.position)
-			if first < INF and (_near(unit, first) or _room_behind(unit, boxes, on)):
+			if first < INF and (_near(unit, first) or _room_behind(unit, on)):
 				FilesFallBack.fall_back(unit)
 	elif not unit._fronts_before.is_empty() and (to == 0 or to == on) \
 			and unit._current_speed <= unit.walk_speed + Unit.ARRIVE_SPEED_EPSILON \
@@ -28,15 +28,16 @@ static func tend(unit: Unit, points: PackedVector2Array, boxes: Array[KeepOffBox
 		FilesFallBack.come_up(unit)
 
 
-## Whether the ground behind `unit` that its files fall back on, from a front of `files`, is clear of `boxes`.
-## Men who fell back among the ranks of friends who stand there would stay caught in them, so till it is
+## Whether the ground behind `unit` that its files fall back on, from a front of `files`, is clear of
+## friends who stand. Men who fell back among their ranks would stay caught in them, so till it is
 ## clear the block marches on as it is.
-static func _room_behind(unit: Unit, boxes: Array[KeepOffBox], files: int) -> bool:
+static func _room_behind(unit: Unit, files: int) -> bool:
 	var deeper: Vector2 = NarrowWay.extents(unit, FilesFallBack.middle(files))
 	var side: Vector2 = unit.facing.orthogonal() * (deeper.x + unit.soldier_body_radius())
 	var tail: Vector2 = unit.position - unit.facing * (deeper.y + unit.rank_pitch_wu())
 	var ground := PackedVector2Array([unit.position - side, unit.position + side, tail + side, tail - side])
-	return not boxes.any(func(b: KeepOffBox) -> bool: return b.overlaps(ground))
+	return not FriendsGround.standing(unit, true).any(func(f: Unit) -> bool:
+			return KeepOffBox.new(f._ground_box, f._grid_angle_at_step).overlaps(ground))
 
 
 ## Whether `unit` is so near the gap, `first` ahead of its centre, that it can only just halt before it.

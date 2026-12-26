@@ -60,10 +60,12 @@ static func _friends_on_the_march(units: Array, unit: Unit) -> Array:
 
 
 ## Those of `units` who come over against `unit`, or wait for it: no ground to go round till it is out with room to turn.
+## Once it is on its way round one, he stays in the way it keeps: forgetting him as it backs off to turn would send it back over.
 static func coming_against(units: Array, unit: Unit, to: Vector2) -> Array:
 	var next: Dictionary = ahead(unit)
 	var fords: Array = PathField.for_unit(unit).crossings.filter(func(c: Dictionary) -> bool: return c == next or _off(unit, c) <= _reach(unit))
-	return _friends_on_the_march(units, unit).filter(func(f: Unit) -> bool: return fords.any(func(c: Dictionary) -> bool:
+	var round_whom: Array = unit._kept_way.get("friends", []) if unit._kept_way.get("round", false) else []
+	return _friends_on_the_march(units, unit).filter(func(f: Unit) -> bool: return not round_whom.has(f.uid) and fords.any(func(c: Dictionary) -> bool:
 			return _against(f, to, c) and (f._held_up_by == unit.uid or _goes_over(f, c, true))))
 
 

@@ -207,14 +207,15 @@ func _goes_over(u: Unit, mark: Vector2) -> bool:
 	return dry and u.position.distance_to(mark) < 10.0
 
 
-## Send `south` and a block of 40 foot over the river against each other, by a ford from x = 560 to `to`, with
-## `foes` about.
-func _meet(south: Dictionary, to: float, foes: Array = []) -> void:
+## Send `south` and a block of 40 foot over the river against each other to their `marks`, by a ford from x = 560 to
+## `to`, with `foes` about.
+func _meet(south: Dictionary, to: float, foes: Array = [],
+		marks: Array = [Vector2(400, 820), Vector2(860, 100)]) -> void:
 	var units: Array[Unit] = await _start([{"from": 560, "to": to, "depth_m": 0.7}],
 			[south, _foot(40, Vector2(620, 760)).merged({"facing": [0, -1]}, true)] + foes)
 	units.resize(2)
-	_battle.enqueue_order([units[0].uid], Vector2(400, 820), -1)
-	_battle.enqueue_order([units[1].uid], Vector2(860, 100), -1)
+	for i in range(2):
+		_battle.enqueue_order([units[i].uid], marks[i], -1)
 	var together: bool = false
 	var waited: bool = false
 	var ticks: int = 0
@@ -225,7 +226,7 @@ func _meet(south: Dictionary, to: float, foes: Array = []) -> void:
 		waited = waited or units.any(func(u: Unit) -> bool: return FordTurn.waits_for(u, u.move_target) != null)
 	assert_true(waited and not together, "one waits, and they are never both in it")
 	assert_gt(units[0].position.y, FAR_BANK + 100.0, "one is over")
-	assert_lt(units[1].position.distance_to(Vector2(860, 100)), 10.0, "and so is the other")
+	assert_lt(units[1].position.distance_to(marks[1]), 10.0, "and so is the other")
 
 
 func test_two_blocks_from_either_bank_take_turns() -> void:
@@ -237,6 +238,8 @@ func test_two_blocks_from_either_bank_take_turns() -> void:
 			[_foot(60, Vector2(620, 120)), 1000.0, []]]:
 		await _meet(meet[0], meet[1], meet[2])
 		await after_each()
+	# Straight across, where the first out has to back off to have room to turn round the one who waits.
+	await _meet(_foot(60, Vector2(620, 120)), 720.0, [], [Vector2(620, 820), Vector2(620, 100)])
 
 
 func test_a_block_attacked_as_it_waits_fights_and_then_marches_on() -> void:
