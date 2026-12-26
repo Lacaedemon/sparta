@@ -3,7 +3,9 @@ extends GutTest
 ## (Unit._sim_to_place empty, SoldierBodies.step), so the push-back's rule of the road reads no
 ## place for him (PushBackUnits.gather), not the way he last read while his unit stood in order, and
 ## no place in a file either, so he waits on no man of his old file (PushBackLanes._keeps_behind).
-## A reap closes the ways up over a dead man (SoldierMelee.reap), so each survivor keeps his own.
+## A reap closes the ways up over a dead man (SoldierMelee.reap), so each survivor keeps his own, and
+## bodies seeded or joining afresh read none of the old bodies' ways or force (SoldierBodies.seed,
+## Unit.append_soldier_bodies).
 
 const TICK := 1.0 / 60.0
 const MEN := 6
@@ -77,6 +79,50 @@ func test_a_routed_man_reads_no_place_to_go_to_and_after_a_reap() -> void:
 	c = PushBackUnits.gather(bodies)
 	assert_eq(c.place, _none(MEN - 1), "and the push-back reads none, one to a man")
 	assert_eq(c.file, _no_file(MEN - 1), "nor a place in a file")
+
+
+## Bodies seeded afresh, as many as before, read no way to a place nor any force on them: the push-back
+## reads no place for them till they step, and the readings of the bodies before them go with them.
+func test_bodies_seeded_afresh_read_no_way_nor_force_of_the_bodies_before() -> void:
+	var u: Unit = _formed()
+	u._sim_compression.resize(MEN)
+	u._sim_compression.fill(1.0)
+	assert_ne(u._sim_to_place, _none(MEN), "setup: each man read a way to a place he stands off")
+	u.seed_sim_soldiers()
+	assert_eq(u._sim_soldier_pos.size(), MEN, "setup: as many men stand in their stead")
+	assert_eq(u._sim_compression, PackedFloat32Array(), "no force on any man yet")
+	var bodies: Array[Unit] = [u]
+	var c := PushBackUnits.gather(bodies)
+	assert_eq(c.place, _none(MEN), "and the push-back reads no way to a place")
+	assert_eq(c.file, _no_file(MEN), "nor a place in a file")
+
+
+## Two men are taken off the count and two of a reserve join (Unit.append_soldier_bodies), which brings
+## the men back to as many as the force and the ways read before: neither is read off the old men.
+func test_a_reserve_joining_after_men_are_taken_off_reads_none_of_their_readings() -> void:
+	var u: Unit = _formed()
+	u._sim_compression.resize(MEN)
+	u._sim_compression.fill(1.0)
+	assert_eq(u._sim_to_place.size(), MEN, "setup: each man read his way")
+	for field in ["_sim_soldier_pos", "_sim_body_vel", "_sim_steer", "_sim_soldier_hp", "_sim_prone",
+			"_sim_soldier_stamina", "_sim_soldier_broken", "_sim_soldier_weapon_id",
+			"_sim_soldier_shield_id", "_sim_soldier_shield_hold_angle", "_sim_soldier_facing"]:
+		var men: Variant = u.get(field)
+		if men.size() == MEN:   # the tail trim (SoldierBodies.step), on what it holds for each man
+			men.resize(MEN - 2)
+			u.set(field, men)
+	var reserve := Unit.new()
+	reserve.max_soldiers = 2
+	add_child_autofree(reserve)
+	reserve.position = u.position
+	reserve.seed_sim_soldiers()
+	u.append_soldier_bodies(reserve)
+	assert_eq(u._sim_soldier_pos.size(), MEN, "setup: the reserve has joined")
+	assert_eq(u._sim_compression, PackedFloat32Array(), "no force read off the men taken off")
+	var bodies: Array[Unit] = [u]
+	var c := PushBackUnits.gather(bodies)
+	assert_eq(c.place, _none(MEN), "nor a way to a place in the old order")
+	assert_eq(c.file, _no_file(MEN), "nor a place in a file till the men step")
 
 
 ## Two routed men who stood in one file: with no place to go to, neither waits on the other, as two

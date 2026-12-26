@@ -141,7 +141,11 @@ const STANDOFF_TIE_BREAK_DIRS: int = 99
 ## at full per-type health.
 static func seed(unit: Unit) -> void:
 	unit._sim_soldier_pos = unit.soldier_world_slots(unit.soldiers)
-	unit._sim_felt = []   # fresh bodies have felt nobody yet (PushBackFelt)
+	# Fresh bodies have felt nobody yet (PushBackFelt), had no force on them, and read no way to a
+	# place: the last bodies' readings go with them, though as many men stand in their stead.
+	unit._sim_felt = []
+	unit._sim_compression = PackedFloat32Array()
+	unit._sim_to_place = PackedVector2Array()
 	unit._sim_body_vel = PackedVector2Array()
 	unit._sim_body_vel.resize(unit._sim_soldier_pos.size())
 	unit._sim_steer = PackedVector2Array()

@@ -509,8 +509,10 @@ static func reap(unit: Unit, killer: Unit, morale_flank: float = 1.0) -> void:
 				unit._sim_rounds.remove_at(i)   # and the corner he goes round on his way
 			if i < unit._sim_pulling_up.size():
 				unit._sim_pulling_up.remove_at(i)   # and whether he still pulls up
-			# This tick's push-back and step wrote the next three, which the next tick's men and
-			# MarchHeld read.
+			# This tick's push-back and step wrote the next three, which the next tick's men read
+			# (NeighboursTrade whom each felt). MarchHeld reads them too, but only once where each
+			# man stood when he stepped (Unit._pos_at_step), which the reap leaves as it was, is
+			# one to a man again: not before the men step again.
 			if i < unit._sim_compression.size():
 				unit._sim_compression.remove_at(i)   # and the force on him this tick
 			if i < unit._sim_felt.size():

@@ -8764,10 +8764,11 @@ var _sim_attack_cd: PackedFloat32Array = PackedFloat32Array()
 # Per-soldier compression: the force (mass * wu/s^2) the bodies and rock touching each man
 # pressed on him over the last soldier tick, summed over every contact (PushBackUnits.resolve).
 # 0 for a man nothing presses on. Rewritten every soldier tick and indexed like _sim_soldier_pos
-# as that pass left it. A reaped casualty closes it up with him (SoldierMelee.reap); men taken off
-# the count (soldiers -=, which may take off several at once) leave it too long by as many men from
-# the tail trim (SoldierBodies.step) to the next push-back, and a merge or tier change is not
-# carried into it, so a reader outside the tick that wrote it checks that its size still matches
+# as that pass left it. A reaped casualty closes it up with him (SoldierMelee.reap), and men seeded
+# or joining afresh empty it (SoldierBodies.seed, append_soldier_bodies); men taken off the count
+# (soldiers -=, which may take off several at once) leave it too long by as many men from the tail
+# trim (SoldierBodies.step) to the next push-back, and a merge or tier change is not carried into
+# it, so a reader outside the tick that wrote it checks that its size still matches
 # _sim_soldier_pos.
 # Saved in a snapshot, so a restored battle's readouts match the run it rewinds.
 var _sim_compression: PackedFloat32Array = PackedFloat32Array()
@@ -8777,8 +8778,8 @@ var _sim_compression: PackedFloat32Array = PackedFloat32Array()
 # reads to tell which of two men in each other's way is the farther from where he is going, and
 # which side of the other's way he stands on. Rewritten each tick the men step, empty for a
 # routed unit (no man of it has a place to go to, which its reader takes as no place in a file
-# either), closed up over the dead (SoldierMelee.reap), size-checked by its reader, and saved in a
-# snapshot.
+# either), closed up over the dead (SoldierMelee.reap), emptied when men are seeded or join afresh
+# (SoldierBodies.seed, append_soldier_bodies), size-checked by its reader, and saved in a snapshot.
 var _sim_to_place: PackedVector2Array = PackedVector2Array()
 
 # Per-soldier index of the man he dresses on while the block keeps on its men (SoldierKeeping), -1
@@ -9537,9 +9538,13 @@ func append_soldier_bodies(other: Unit) -> void:
 	# The insertion re-deals the files, so no man leads a column an explicatio dealt; an
 	# explicatio under way then ends (_advance_explicatio_drill).
 	_sim_soldier_role = PackedByteArray()
-	# Nor has any man felt a comrade beside him in the new order: the next push-back fills that in
-	# (PushBackFelt), and till then nobody changes places and nobody is held by a comrade (MarchHeld).
+	# Nor has any man felt a comrade beside him in the new order, nor a force on him, nor read his way
+	# to a place in it: the next step and push-back fill those in (PushBackFelt), and till then nobody
+	# changes places and nobody is held (MarchHeld). Men taken off the count before the join leave
+	# those readings as long as the men again, so their size cannot tell the old men's from none.
 	_sim_felt = []
+	_sim_compression = PackedFloat32Array()
+	_sim_to_place = PackedVector2Array()
 
 
 ## Install an explicit file-major assignment -- `file_ids` and `ranks` index-aligned with the
