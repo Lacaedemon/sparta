@@ -123,6 +123,7 @@ DEMOS=(
   "disengage_sacrifice_rearguard|demos/inputs/disengage-with-sacrifice-rearguard.json|30|150|640|input"
   "disengaged_march_through_contact|demos/inputs/disengaged-march-through-contact.json|30|210|720|input"
   "position_with_its_men|demos/inputs/position-with-its-men-2058.json|30|450|720|input"
+  "men_go_in|demos/inputs/men-go-in-2313.json|30|710|720|input"
   "push_stance|demos/inputs/push-stance.json|30|500|640|input"
   "weapon_switch|demos/inputs/weapon-switch.json|30|240|640|input"
   "spearmen_declared_frontage|demos/inputs/spearmen-declared-frontage.json|30|240|640|input"
