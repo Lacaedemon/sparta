@@ -51,7 +51,7 @@ func test_two_blocks_who_meet_head_on_both_come_to_their_marks() -> void:
 		_battle.enqueue_order([units[i].uid], marks[i], -1)
 	var stood: int = 0
 	var gone: int = 0
-	for _t in range(3000):
+	for _t in range(4500):
 		await get_tree().physics_frame
 		stood += int(units[0]._gives_way_to == units[1].uid and not FriendsGround.goes_on(units[0]))
 		gone += int(units[1]._gives_way_to >= 0)

@@ -16,8 +16,8 @@ func after_each() -> void:
 
 
 ## 45 archers at `at`, facing south to three blocks of friends that stand shoulder to shoulder but for a
-## gap narrower than the archers' front.
-func _start(at: Vector2) -> Array[Unit]:
+## gap narrower than the archers' front. They march on the slot grid unless they `keep` on each other.
+func _start(at: Vector2, keep: bool = false) -> Array[Unit]:
 	Replay.forced_seed = 2180
 	_battle = load("res://scenes/Battle.tscn").instantiate()
 	_battle.drill_mode = true
@@ -31,6 +31,7 @@ func _start(at: Vector2) -> Array[Unit]:
 	var out: Array[Unit] = []
 	for child in _battle._units.get_children():
 		if child is Unit:
+			child.relational_keeping = keep
 			out.append(child)
 	out.sort_custom(func(a: Unit, b: Unit) -> bool: return a.uid < b.uid)
 	return out
@@ -85,6 +86,32 @@ func test_archers_close_behind_friends_back_off_before_they_turn() -> void:
 ## friends too, or they would have to fall back again at once.
 func test_archers_who_backed_off_go_through_the_gap_and_come_up_once() -> void:
 	await _back_off_and_go(Vector2(780, 400), 4000)
+
+
+## Men who keep on each other: the outer files fall back where the block stands, and only then does their guide
+## lead them off by the flank and round into the gap.
+func test_archers_who_keep_on_each_other_go_through_the_gap_too() -> void:
+	const TICKS := 4800
+	var units: Array[Unit] = await _start(Vector2(780, 362), true)
+	var u: Unit = units[0]
+	var off: bool = false   # by the flank, with files still on the way to their places
+	_battle.enqueue_order([u.uid], MARK, -1)
+	var took: int = TICKS
+	var fronts: int = 0
+	var files: int = u.formation_files(u.soldiers)
+	for t in range(TICKS):
+		await get_tree().physics_frame
+		off = off or u.guide_aside != 0.0 and u.couple_transit_active(u.soldiers) and u.guide_speed() > 0.0
+		fronts += int(u.formation_files(u.soldiers) != files)
+		files = u.formation_files(u.soldiers)
+		if t > 10 and u.current_order == null and not u.has_move_target:
+			took = t
+			break
+	gut.p("keeping: %d ticks, %d changes of front, at %s" % [took, fronts, u.position])
+	assert_lt(took, TICKS, "their order ended")
+	assert_false(off, "their guide waited for the files that fell back")
+	assert_lt(u.position.distance_to(MARK), 2.0 * u.soldier_body_radius(), "at their mark")
+	assert_eq(fronts, 2, "their files fell back and came up once")
 
 
 ## Pure of any march: who steps off, and which way.

@@ -484,6 +484,7 @@ func test_a_block_fresh_from_a_fight_waits() -> void:
 ## The hold of a march does not turn the block's places round under men who stand fast.
 func test_the_hold_of_a_march_does_not_turn_the_block_while_it_waits() -> void:
 	var u: Unit = await _re_form(1200, 20, 33)
+	u.relational_keeping = false   # a test of the slot grid
 	u.reform_before_move = true
 	_battle.enqueue_order([u.uid], Vector2(900, 600), -1)
 	u._order_response_timer = 0.0

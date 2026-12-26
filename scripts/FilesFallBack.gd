@@ -25,7 +25,8 @@ static func aside(wide: int, on: int) -> float:
 ## fighting and at no other drill.
 static func can(unit: Unit) -> bool:
 	return unit._effective_file_major_reform() and not unit.in_square() and not unit.is_engaged() \
-			and (not unit.can_keep_relationally() or unit.keeps_relationally(unit.soldiers)) \
+			and (not unit.can_keep_relationally() or unit.keeps_relationally(unit.soldiers) \
+					or unit.target_enemy != null or unit.support_target != null) \
 			and not unit.explicatio_drill_active() \
 			and unit.ordered_facing == Vector2.ZERO and unit.march_front == Vector2.ZERO \
 			and unit.frontage_anchor_offset == 0.0 and not unit._formation_mirror_x \

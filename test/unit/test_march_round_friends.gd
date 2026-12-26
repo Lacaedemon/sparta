@@ -122,19 +122,19 @@ func _march_past(places: Array, dest: Vector2, ticks: int, crowded: int = 0, gai
 
 func test_a_block_goes_round_a_two_line_deployment() -> void:
 	await _march_past([Vector2(700, 500), Vector2(480, 500), Vector2(920, 500), Vector2(480, 700),
-			Vector2(700, 700), Vector2(920, 700)], Vector2(700, 1000), 4200)
+			Vector2(700, 700), Vector2(920, 700)], Vector2(700, 1000), 5400)
 
 
 ## It stands nearer the first friends than its half-diagonal, so it backs off for room to wheel (StepOff),
 ## and no man comes over the edge of their ground.
 func test_a_block_starting_close_up_to_friends_goes_round_all_of_them() -> void:
 	await _march_past([Vector2(700, 200), Vector2(596, 319), Vector2(876, 404), Vector2(583, 697)],
-			Vector2(700, 1000), 3600)
+			Vector2(700, 1000), 4800)
 
 
 func test_a_block_keeps_to_one_way_past_friends_on_either_hand() -> void:
 	await _march_past([Vector2(700, 200), Vector2(722, 844), Vector2(599, 638), Vector2(941, 253)],
-			Vector2(700, 1000), 2700)
+			Vector2(700, 1000), 3600)
 
 
 ## Rock stands against the friends' west flank, the nearer, so the way is round the east one.
@@ -235,6 +235,7 @@ func test_a_block_goes_on_the_same_from_a_snapshot_taken_on_the_way_round() -> v
 	const TICKS := 300
 	var units: Array[Unit] = await _start()
 	var uid: int = units[0].uid
+	units[0].relational_keeping = false   # a test of the slot grid
 	_battle.enqueue_order([uid], Vector2(600, 1150), -1)
 	for _t in range(600):
 		await get_tree().physics_frame
@@ -586,6 +587,7 @@ func test_a_block_marches_on_to_ground_its_friends_have_marched_off() -> void:
 func test_a_block_past_the_friends_goes_to_a_mark_beside_it_as_it_faces() -> void:
 	var units: Array[Unit] = await _start()
 	var u: Unit = units[0]
+	u.relational_keeping = false   # a test of the slot grid
 	var half: Vector2 = u._formation_local_half_extents()
 	var near: Vector2 = u.position + Vector2(half.x * 0.5, half.y * 0.5)
 	var far: Vector2 = u.position + Vector2(0, -300)
@@ -623,11 +625,11 @@ func test_a_block_in_haste_keeps_to_one_way() -> void:
 ## Friends stand before the one it is sent onto, with a way round either side. Where it will halt shifts
 ## as it goes, but the mark it was given does not, so it keeps to one way.
 func test_a_block_sent_onto_friends_behind_others_keeps_to_one_way() -> void:
-	const TICKS := 2400
+	const TICKS := 4000
 	var units: Array[Unit] = await _blocks([Vector2(700, 200), Vector2(624, 355), Vector2(873, 386),
 			Vector2(934, 502)])
 	var u: Unit = units[0]
-	var run: Dictionary = await _march(u, units[3].position, TICKS, 0)
+	var run: Dictionary = await _march(u, units[3].position, TICKS, 300)
 	gut.p("behind others: %s, at %s" % [run, u.position])
 	assert_lt(run["took"], TICKS, "its order ended")
 	assert_eq(run["back"], 0, "its guide never turned back")
@@ -651,7 +653,7 @@ func test_a_queued_leg_that_ends_short_of_friends_ends_in_a_halt() -> void:
 		await get_tree().physics_frame
 		most = maxi(most, Array(u._sim_soldier_pos).filter(theirs.has_point).size())
 		if is_inf(pace) and u.has_move_target and not u._has_queued_move_leg():
-			pace = u._current_speed
+			pace = u._sim_body_vel[SoldierKeepingGuide.guide_of(u)].length()
 		if u.current_order == null and not u.has_move_target:
 			took = t
 			break

@@ -21,10 +21,10 @@ static func guide_of(unit: Unit) -> int:
 static func hand_over(unit: Unit, was: int, up: bool) -> void:
 	if was == NONE:
 		return
+	unit.guide_way = PackedVector2Array()   # he looks for his way afresh, from where he stands and on this front
 	if up:
 		unit.keep_guide_file = unit._sim_soldier_file[was]
 		unit.guide_awaits_right = true
-		unit.guide_way = PackedVector2Array()   # on the wider front he looks for his way afresh
 		return
 	unit.guide_awaits_right = false
 	unit.keep_guide_file = -1
