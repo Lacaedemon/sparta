@@ -28,9 +28,8 @@ static func leg(unit: Unit, i: int, place: Vector2, straight: Vector2) -> Vector
 			or not SoldierPursuitStep.riding_back(unit, i):
 		return straight
 	var n: int = unit._sim_soldier_pos.size()
-	if unit._sim_rounds.size() != n:
-		unit._sim_rounds.resize(n)
-		unit._sim_rounds.fill(STRAIGHT)
+	while unit._sim_rounds.size() < n:   # the men of a reserve joined since have no corner to go round yet
+		unit._sim_rounds.append(STRAIGHT)
 	var here: Vector2 = unit._sim_soldier_pos[i]
 	var corner: Vector2 = unit._sim_rounds[i]
 	var goal: Vector2 = open_ground(unit, field, place)

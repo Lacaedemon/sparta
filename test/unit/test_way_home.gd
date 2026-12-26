@@ -114,3 +114,18 @@ func test_he_looks_for_his_way_once_a_reaction_time() -> void:
 func test_a_man_with_no_way_home_steers_straight() -> void:
 	var wall: PathField = _rock(Rect2(0, 300, 1000, 40))
 	assert_eq(WayHome.next_corner(wall, Vector2(500, 180), Vector2(500, 500), 5.0), WayHome.STRAIGHT)
+
+
+func test_men_who_join_wipe_nobodys_way() -> void:
+	PathField.active = _rock(Rect2(400, 300, 260, 40))
+	var u: Unit = _unit(false, Vector2(500, 180))
+	var place: Vector2 = u.soldier_world_slots(COUNT)[MAN]
+	SoldierFlight.tick = u.rout_reaction_ticks() * 50 - MAN
+	WayHome.leg(u, MAN, place, Vector2.DOWN)
+	var corner: Vector2 = u._sim_rounds[MAN]
+	assert_ne(corner, WayHome.STRAIGHT, "setup: he has a corner to go round")
+	u._sim_soldier_pos.append(Vector2(500, 600))   # a man of a reserve joins
+	SoldierFlight.tick += 1
+	WayHome.leg(u, MAN, place, Vector2.DOWN)
+	assert_eq(u._sim_rounds[MAN], corner, "he keeps to it")
+	assert_eq(u._sim_rounds[COUNT], WayHome.STRAIGHT, "and the newcomer has none")
