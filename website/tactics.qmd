@@ -1475,6 +1475,27 @@ Their leader calls for the square while the horse are still walking,
 and it stands before the first rider arrives.
 :::
 
+He opens his men out again once the horse are gone (@fig-leave-the-square):
+when none of them could reach his men before they had opened and squared up once more.
+Fresh horse standing within about 33 m therefore pin him in square, though they never charge.
+Horse that are broken, or busy with somebody else, do not.
+A square ordered by hand stays until you order something else.
+
+::: {#fig-leave-the-square .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/leave_the_square.jpg">
+  <source src="media/leave_the_square.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Sixteen player horse break on the AI spearmen's square,
+and its leader opens his men out into the close order they came in.
+:::
+
 - **Square up early** --- before the charge lands, not as it connects. The mobility
   penalty means a late square may not finish forming in time.
 - **Drop back to Normal** the moment the horse is beaten off or pulls away, or the

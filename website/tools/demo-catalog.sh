@@ -63,6 +63,7 @@ DEMOS=(
   "cannae_scale|demos/inputs/cannae-scale.json|60|300|720|input"
   "battle_ai_leaders|demos/inputs/battle-ai-unit-leaders.json|60|720|640|input"
   "square_in_time|demos/inputs/square-in-time-2315.json|30|340|720|input"
+  "leave_the_square|demos/inputs/leave-the-square-2316.json|30|480|720|input"
   "back_speed_by_type|demos/inputs/back-speed-by-type.json|30|430|720|input"
   "formation_shift_reverse|demos/inputs/formation-shift-reverse-505.json|30|130|640|input"
   "sprint_reshape|demos/inputs/sprint-reshape-reversal.json|30|340|640|input"

@@ -1,4 +1,5 @@
 class_name SquareInTime
+extends RefCounted
 ## When a leader of foot calls for the square against horse: while his men can still finish it before
 ## the first rider is among them. He goes by the ground between the edges of the two blocks, the
 ## riders nearest him and not the middle of the squadron, so a wide line of horse and a deep column
@@ -16,6 +17,23 @@ const FORM_SECONDS: float = 3.0
 static func calls_for_it(u: Unit, foe: Unit, seconds: float = FORM_SECONDS) -> bool:
 	return comes_at(u, foe) and WordAlongLine.gap_between(u, foe) <= ground_covered(
 			foe._approach_velocity.length(), foe.accel, foe.move_speed, seconds)
+
+
+## Whether the leader of `u` may open the square he called for himself: no horse of the foe among
+## `all_units` could be at his men before they had opened out and squared up once more, `seconds` for
+## each. Any horse near enough to do it keeps him in square, whichever way they face now, save those
+## broken or at blows with somebody else. A square he was ordered into is not his to open.
+static func may_open(u: Unit, all_units: Array, seconds: float = FORM_SECONDS) -> bool:
+	if u.squared_up_from == Unit.NOT_HIS_SQUARE or not u.in_square() or u._in_enemy_contact:
+		return false
+	for foe: Unit in all_units:
+		if foe.team == u.team or not foe.is_cavalry or foe._in_enemy_contact \
+				or foe.state == Unit.State.DEAD or foe.state == Unit.State.ROUTING:
+			continue
+		if WordAlongLine.gap_between(u, foe) <= ground_covered(
+				foe._approach_velocity.length(), foe.accel, foe.move_speed, 2.0 * seconds):
+			return false
+	return true
 
 
 ## Whether `foe` ride at `u`: the lane their block sweeps on its present course crosses his.

@@ -3460,6 +3460,7 @@ func _apply_order_cmd_unmarked(cmd: Dictionary, from_player: bool) -> void:
 			var u: Unit = _unit_by_uid(int(uid))
 			if u != null:
 				u.set_formation(fm)
+				u.squared_up_from = int(cmd.get("squared_up_from", Unit.NOT_HIS_SQUARE))
 				# Instantaneous mode write: only occupy the queue when the unit is idle.
 				# Replacing a live order would interrupt the maneuver/march it drives
 				# (phase 2), and the durable mode change is already transcript-visible

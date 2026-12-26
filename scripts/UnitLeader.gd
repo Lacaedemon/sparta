@@ -28,7 +28,8 @@ const BattleRef = preload("res://scripts/Battle.gd")
 ##      gets retargeted so the unit turns to meet it (Unit._face_for_action re-faces
 ##      toward target_enemy; see UnitCombat.flank_multiplier for the same geometry).
 ##   2. Form anti-cavalry square -- an anti_cavalry unit not already square, with enemy
-##      cavalry riding at it, forms FORMATION_SQUARE in time (SquareInTime).
+##      cavalry riding at it, forms FORMATION_SQUARE in time (SquareInTime), and goes back to
+##      the formation it stood in once no horse could catch it opening out.
 ##   3. Call for relief when wavering -- a unit below RELIEF_MORALE_THRESHOLD, already in
 ##      contact, with a fresh (non-fighting, high-morale) ally within RELIEF_CALL_RANGE,
 ##      requests that ally relieve it.
@@ -97,7 +98,11 @@ static func decide(u: Unit, all_units: Array, directive: Dictionary = {},
 		return _attack_cmd(u, flanker)
 
 	if _should_form_square(u, all_units):
-		return _formation_cmd(u, Unit.FORMATION_SQUARE)
+		var cmd: Dictionary = _formation_cmd(u, Unit.FORMATION_SQUARE)
+		cmd["squared_up_from"] = u.formation_mode
+		return cmd
+	if SquareInTime.may_open(u, all_units):
+		return _formation_cmd(u, u.squared_up_from)
 
 	# A unit mid-RELIEF is left alone by every branch below, and by the screen recall just
 	# after it -- see the fallback's own comment for why a fresh order would clobber the

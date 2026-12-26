@@ -478,6 +478,11 @@ var _owning_battle: Node = null
 # by SoldierMelee.resolve() only when order_mode == ORDER_KNOCKBACK_FOCUS; meaningless otherwise.
 var knockback_push_indefinite: bool = false
 var formation_mode: int = FORMATION_NORMAL
+# The formation the unit's own leader called his men out of when he formed square against horse, so
+# that he can open them out into it again (SquareInTime.may_open). NOT_HIS_SQUARE for a square he was
+# ordered into, and outside a square.
+const NOT_HIS_SQUARE: int = -1
+var squared_up_from: int = NOT_HIS_SQUARE
 # Intra-unit rank-relief: whether rear ranks rotate forward to relieve their own unit's
 # fighting line. A durable mode (the design doc's verbs-vs-modes split), written by a
 # STANCE order, NOT a queue entry -- the rotation is standing behavior inside one unit,
@@ -6883,6 +6888,7 @@ static func spacing_scale_for_mode(mode: int) -> float:
 ## before it is under way, and a drill ends before it changes the order, so neither ends itself.
 func set_formation(mode: int) -> void:
 	if mode != formation_mode:
+		squared_up_from = NOT_HIS_SQUARE
 		if _drill_opening:
 			_end_explicatio_drill()
 		# A new stance re-deals every slot, so no man is still walking to the slot a
@@ -14431,7 +14437,8 @@ func to_snapshot_dict() -> Dictionary:
 		"march_ended_at": march_ended_at, "march_seen": march_seen,
 		"stands_beside_uid": stands_beside_uid,
 		"order_mode": order_mode, "knockback_push_indefinite": knockback_push_indefinite,
-		"formation_mode": formation_mode, "rank_relief": rank_relief,
+		"formation_mode": formation_mode, "squared_up_from": squared_up_from,
+		"rank_relief": rank_relief,
 		"player_group_id": player_group_id, "subcommander_rank_title": subcommander_rank_title,
 		"engage_reshape_mode": engage_reshape_mode, "tier": tier, "far_stamina": far_stamina,
 		"frontage_override": frontage_override,
@@ -14769,6 +14776,7 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	order_mode = int(d["order_mode"])
 	knockback_push_indefinite = bool(d["knockback_push_indefinite"])
 	formation_mode = int(d["formation_mode"])
+	squared_up_from = int(d.get("squared_up_from", squared_up_from))
 	rank_relief = bool(d["rank_relief"])
 	player_group_id = int(d["player_group_id"])
 	subcommander_rank_title = String(d["subcommander_rank_title"])
