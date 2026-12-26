@@ -37,7 +37,7 @@ const DEALS := {
 	"TierTransition.gd": {"demote": 3},   # a unit gives up its bodies, and its places with them
 	"Unit.gd": {
 		# An order deals the men their places, or a drill the files it makes.
-		"_begin_explicatio": 2, "_begin_opening": 1, "_begin_duplicatio": 2,
+		"_begin_explicatio": 2, "_begin_duplicatio": 2,
 		"install_file_assignment": 2, "deal_slots_where_men_stand": 1,
 		# A change of files deals them, and a loss or a gain closes the block up.
 		"_ensure_file_assignment": 5, "_ensure_square_slot_assignment": 4,
@@ -46,6 +46,7 @@ const DEALS := {
 		"reform_ranks": 1, "_pair_after_quarter_fold": 1, "_bake_formation_mirror": 3,
 		"_apply_row_slot_reflection": 1, "_apply_square_slot_reflection": 1,
 		"hold_row_places": 1,   # each man's own cell is written down, and nobody moves
+		"write_down_ranks": 1,   # so is each man's own rank
 		"apply_snapshot_dict": 4,   # a saved battle is read back
 	},
 }
@@ -62,7 +63,7 @@ const AGREED := "^\\s*unit\\.(_sim_soldier_\\w+) = (NeighboursTrade\\.)?agreed\\
 ## read inside picks; test_neighbours_trade.gd and test_riders_fall_in.gd hold that no man's pick there
 ## hangs on another's.
 const PICK_USES: Array[String] = [
-	"var pick: PackedInt32Array = picks(unit.to_slot_frame(unit._sim_soldier_pos), places, files, ranks, felt, may, on_place)",
+	"var pick: PackedInt32Array = picks(unit.to_slot_frame(unit._sim_soldier_pos), places, files, ranks, felt, may, on_place, standing)",
 	"if agreed(files, pick) == files and agreed(ranks, pick) == ranks:",
 	"if _is_agreed(pick, i):",
 	"static func _is_agreed(pick: PackedInt32Array, i: int) -> bool:",
@@ -249,11 +250,11 @@ func test_the_table_guard_sees_a_trade() -> void:
 	assert_eq(_undealt("NeighboursTrade.gd", picked).size(), 0, "by what each picked for himself")
 	for joint in [both.replace(", pick)", ", settle(unit))"), both.replace(", pick)", ", pick) if b else r"),
 			both.replace("agreed(unit._sim_soldier_file", "agreed(unit._sim_soldier_rank"),
-			picked.replace("picks(", "settle("), picked.replace("on_place)", "on_place) if calm else settle(unit)"),
-			picked.replace("on_place)\n", "on_place) \\\n\t\t\tif calm else settle(unit)\n"),
-			picked.replace("on_place)", "on_place)\n\tpick[i] = j"), picked.replace("on_place)", "on_place)\n\tpick.set(i, j)"),
-			picked.replace("on_place)", "on_place)\n\tsettle(pick)"), picked.replace("on_place)", "on_place); settle(pick)"),
-			picked.replace("on_place)", "on_place)\n\tvar q := pick\n\tq[0] = 1")]:
+			picked.replace("picks(", "settle("), picked.replace("standing)", "standing) if calm else settle(unit)"),
+			picked.replace("standing)\n", "standing) \\\n\t\t\tif calm else settle(unit)\n"),
+			picked.replace("standing)", "standing)\n\tpick[i] = j"), picked.replace("standing)", "standing)\n\tpick.set(i, j)"),
+			picked.replace("standing)", "standing)\n\tsettle(pick)"), picked.replace("standing)", "standing); settle(pick)"),
+			picked.replace("standing)", "standing)\n\tvar q := pick\n\tq[0] = 1")]:
 		assert_eq(_undealt("NeighboursTrade.gd", joint).size(), 1, "and by nothing else: %s" % joint)
 	var reap := "func reap() -> void:\n" + "\tunit._sim_soldier_rank = closed\n".repeat(2)
 	assert_eq(_undealt("SoldierMelee.gd", reap).size(), 0, "the casualty close-up may write")

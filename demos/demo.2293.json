@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/men-fall-in-again-2293.json",
+  "caption": "Horse charge swordsmen who hold their place, throw a score of them out of their ranks and draw off. Within about four seconds every man left among the wrong ranks is back in a place, by changing places with comrades next to him. Before, some stood wedged between their comrades until the next charge.",
+  "fixed_fps": 30,
+  "max_frames": 500,
+  "fps": 15,
+  "width": 720
+}
