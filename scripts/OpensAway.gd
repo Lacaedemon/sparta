@@ -10,17 +10,19 @@ class_name OpensAway
 
 ## The flank `unit` holds (UnitFormation.Anchor) as it opens out and widens to `files` files, `held` in the
 ## order. A flank the order names is held; so is the middle, unless rock lies in the way of one wing only
-## and the ground on the other side has room for all of them.
+## and the ground on the other side has room for all of them, or, where it has not, room for the files the
+## block has now: they open out first, and those that then find no ground stay as they are (LeavesRoom).
 static func held(unit: Unit, files: int, held_flank: int) -> int:
 	if held_flank != UnitFormation.Anchor.CENTRE:
 		return held_flank
 	var rock: Array[Rect2] = GrownRock.grown_rock(unit)
 	var now: float = NarrowWay.extents(unit, 0).x
 	var pitch: float = unit.file_pitch_wu() * Unit.LOOSE_SPACING_SCALE / Unit.spacing_scale_for_mode(unit.formation_mode)
-	var wide: float = files * pitch
-	for flank: int in [UnitFormation.Anchor.RIGHT, UnitFormation.Anchor.LEFT]:
-		if _barred(unit, rock, flank, wide * 0.5, pitch) and not _barred(unit, rock, -flank, wide - now, pitch):
-			return flank
+	for n: int in [files, UnitFormation.frontage(unit)]:
+		var wide: float = n * pitch
+		for flank: int in [UnitFormation.Anchor.RIGHT, UnitFormation.Anchor.LEFT]:
+			if _barred(unit, rock, flank, wide * 0.5, pitch) and not _barred(unit, rock, -flank, wide - now, pitch):
+				return flank
 	return held_flank
 
 

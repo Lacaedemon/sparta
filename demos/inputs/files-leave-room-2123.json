@@ -1,0 +1,109 @@
+{
+  "_comment": "96 infantry in close order, 8 files of 12, stand facing north between two ridges 480 wu apart, their right flank 9.5 wu off the eastern one, and are told to double their files (B). They open out away from the ridge beside them, the file next to it standing, and then the files that have the ground open and their rear halves come up beside them. The files toward the western ridge leave each other their intervals, so there is no room between them for their rear halves, whose men stay where they are. Before, the block opened about its middle and its right files were pressed body to body against the ridge.",
+  "seed": "2123",
+  "drill": true,
+  "map": {
+    "terrain": [
+      {
+        "rect": [
+          250,
+          250,
+          130,
+          420
+        ],
+        "type": "hill",
+        "kind": "block"
+      },
+      {
+        "rect": [
+          860,
+          250,
+          160,
+          420
+        ],
+        "type": "hill",
+        "kind": "block"
+      }
+    ]
+  },
+  "scenario": [
+    {
+      "team": 0,
+      "type": "Infantry",
+      "x": 783,
+      "y": 440,
+      "count": 96,
+      "frontage": 8,
+      "facing": [
+        0,
+        -1
+      ]
+    }
+  ],
+  "camera": [
+    {
+      "tick": 0,
+      "x": 620.0,
+      "y": 500.0,
+      "zoom": 1.15
+    }
+  ],
+  "steps": [
+    {
+      "tick": 15,
+      "click": [
+        783,
+        440
+      ]
+    },
+    {
+      "tick": 40,
+      "key": "B"
+    }
+  ],
+  "state": [
+    8,
+    60,
+    180,
+    300,
+    420,
+    540,
+    660,
+    780,
+    900,
+    1020,
+    1140,
+    1260,
+    1380,
+    1500,
+    1620,
+    1740,
+    1800
+  ],
+  "expect": [
+    {
+      "tick": 8,
+      "uid": 0,
+      "field": "frontage",
+      "value": 8
+    },
+    {
+      "tick": 540,
+      "uid": 0,
+      "field": "frontage",
+      "value": 8
+    },
+    {
+      "tick": 1800,
+      "uid": 0,
+      "field": "frontage",
+      "value": 16
+    },
+    {
+      "tick": 1800,
+      "uid": 0,
+      "field": "explicatio_waiting",
+      "value": 33
+    }
+  ]
+}

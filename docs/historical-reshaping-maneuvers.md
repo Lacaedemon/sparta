@@ -276,7 +276,12 @@ The order (`Battle.enqueue_file_double`, `Battle.enqueue_countermarch`) and the 
   That is how Aelian 33 opens a phalanx closed on a wing: "the rightwing-corner-file to stand ... and the rest proceeding on to the Target" (p. 141).
   That a block does so for want of ground is the sim's own reading: no source found says what one did beside rock.
   A block already in open order, told to widen onto new ground about its middle, does the same.
-  With rock on both sides, or beside a wing the order sends that way, the men it stops stand short, and the drill waits for them.
+  With rock on both sides the block still opens away from the rock beside it if there is room for the files it has.
+  Where rock bars a wing all the same, a file leader sees the rock beyond him and the files between,
+  and opens only so far that each of them has its file pitch, so nobody is pressed against the rock (`LeavesRoom`).
+  Where that leaves less than two pitches between two old files, the men who would step into the interval stay in their file:
+  the wing stands as deep as it did, and the rest of the block doubles.
+  The manuals say nothing of ground that lacks the distance: this too is the sim's own reading.
   Nobody walks to a slot.
   Once every man stands on his place behind a man at rest, the drill begins from where the men stand.
   A man who falls while the block opens does not stop it:
@@ -415,7 +420,7 @@ Nobody walks to a slot laid out from the unit's centre: each man follows a man h
   a file's or a column's leader, who dresses level with the man beside him, and a man the rock or another regiment holds settle where they are held;
   and a man waiting in his file keeps his rank pitch behind the man ahead of him but is not carried past his own place's rank,
   so once he goes he does not come back through the men behind him.
-  So next to rock or another regiment every file still goes (the sim's own modelling).
+  So next to another regiment, or a face of rock, every file that has ground to open on still goes (the sim's own modelling).
   So each file is dressed from the front back, each man once the man ahead of him is,
   by what each man sees of his own place and of the man ahead.
   Nothing measures the block against its slots, and nothing times it.
@@ -433,8 +438,8 @@ When the guide's whole file has fallen, the guide is picked again first, from th
 When every man of the file a column opened from has fallen,
 the man leading the column dresses on the leader of the next file that stays along that file's chain toward the guide,
 taking his own column's place beside it.
-A block widened against a hill whose rock holds a file short of its places stays in the drill,
-its men standing where the rock holds them, and never walks back.
+A block with files that have no ground to open on beside a hill stays in the drill,
+their men standing in their files, and never walks back.
 It stays in the drill until a new order or contact ends it.
 
 The drill is for a block standing still, from wherever its men stand, settled on their slots or not.
