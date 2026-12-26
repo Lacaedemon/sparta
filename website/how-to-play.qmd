@@ -1330,6 +1330,7 @@ In normal or tight order, a shield wall or a testudo, men have no room to pass b
 So a block standing that close first opens out to loose order at its old width, and then does the drill.
 A block that widened on the same ground and still stands in normal order is the exception:
 undoing that widen takes the inserted men back out of the gaps, which opens the block by itself.
+With rock in the way of one wing only, the file beside the rock stands, and the block opens and widens away from it.
 Every man keeps his place in his file as it opens, behind the man ahead of him,
 and the info panel reads "Opening order" with the drill's name.
 A march, a fight or another order, a change of formation included, cancels the opening and the drill with it.

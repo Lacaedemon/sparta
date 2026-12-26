@@ -7042,6 +7042,11 @@ func set_frontage(files: int, anchor_offset: float = 0.0,
 				close_order_refused.emit(CloseOrderDrill.refusal(
 						"The explicatio" if widen else "The duplicatio"))
 				return
+			if widen:   # with rock in the way of one wing, the file beside it stands, in the drill too
+				var beside: int = OpensAway.held(self, target_files, held_flank)
+				if beside != held_flank:
+					anchor_offset += UnitFormation.anchor_shift(old_files, target_files, file_pitch_wu(), beside)
+					held_flank = beside
 			# The file that stands in the drill stands while the block opens: the explicatio's on
 			# the flank this order holds, the duplicatio's on the flank its explicatio held.
 			var stand: int = UnitFormation.explicatio_stand_old_file(old_files, held_flank) \
@@ -10306,7 +10311,8 @@ func _moving_wheel_rate(hinge: Vector2) -> float:
 ## fronts a full rank, and nobody crosses (reform_ranks). Bodies do not pass through each other,
 ## so from close order (in_close_order) such a block cannot cross, and `close_order`
 ## (CloseOrderDrill.Reading) says what it does: opens out to open order first (_begin_opening,
-## the file in the middle standing) and then countermarches, or refuses, said out loud.
+## the file in the middle standing, or the one beside rock, OpensAway) and then countermarches, or
+## refuses, said out loud.
 func countermarch(variant: int,
 		close_order: int = CloseOrderDrill.Reading.OPEN_FIRST) -> void:
 	if not _can_drill():
@@ -10316,8 +10322,9 @@ func countermarch(variant: int,
 			# A refusal the player chose: expected, said through the signal, not an error.
 			close_order_refused.emit(CloseOrderDrill.refusal("The countermarch"))
 			return
-		if _begin_opening(UnitFormation.explicatio_stand_old_file(
-				maxi(1, formation_files(soldiers)), UnitFormation.Anchor.CENTRE),
+		var files: int = maxi(1, formation_files(soldiers))
+		if _begin_opening(UnitFormation.explicatio_stand_old_file(files,
+				OpensAway.held(self, files, UnitFormation.Anchor.CENTRE)),
 				{"kind": "countermarch", "variant": variant, "close_order": close_order}):
 			return
 	var order := Order.new_move(_countermarch_target(variant))

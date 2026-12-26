@@ -271,6 +271,11 @@ The order (`Battle.enqueue_file_double`, `Battle.enqueue_countermarch`) and the 
   and every file leader dresses on the next file leader toward the file that stands, a file pitch of open order across from him.
   That file is the one the drill stands on (the explicatio's file on the flank it holds, the duplicatio's on the flank its explicatio held, the middle file for the countermarch),
   and its leader holds the ground he stands on.
+  Where the drill is ordered about the middle and rock lies in the way of one wing only,
+  the file on that flank stands instead, and the rest open and then double away from the rock (`OpensAway`).
+  That is how Aelian 33 opens a phalanx closed on a wing: "the rightwing-corner-file to stand ... and the rest proceeding on to the Target" (p. 141).
+  That a block does so for want of ground is the sim's own reading: no source found says what one did beside rock.
+  With rock on both sides, or beside a wing the order sends that way, the men it stops stand short, and the drill waits for them.
   Nobody walks to a slot.
   Once every man stands on his place behind a man at rest, the drill begins from where the men stand.
   A man who falls while the block opens does not stop it:
