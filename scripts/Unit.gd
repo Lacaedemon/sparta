@@ -12249,6 +12249,13 @@ func position_anchor_indices(count: int) -> PackedInt32Array:
 	return near_front_soldier_indices(count)
 
 
+## Whether the block, in a fight or in touch with a foe, stands where its men stand
+## (GivingGround.read_off_men). While a reserve's men are still walking in from behind
+## (position_anchor_held) they would draw it back, so it goes by its front men then.
+func stands_on_its_men_at_grips() -> bool:
+	return (is_engaged() or _in_enemy_contact) and not position_anchor_held()
+
+
 ## The `count` formation SLOTS (not live bodies) that count as "the front" of a line -- the
 ## canonical counterpart to `engaged_soldier_indices`, on the STATIC `slots` array instead of live
 ## `_sim_soldier_pos`. `engaged_soldier_indices`

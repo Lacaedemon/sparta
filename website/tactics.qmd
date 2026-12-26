@@ -3773,6 +3773,31 @@ front arrests at contact and the rear ranks stay dressed instead of compressing
 into the held men.
 :::
 
+A regiment in a fight stands where its men stand.
+Its flag and the middle of its front go forward only as its men gain ground,
+and back only as they give it,
+so a regiment does not drift off while its men are locked in place.
+When a man in the front falls the man behind him steps up into his place,
+as Polybius has it of the phalanx (18.30),
+and the regiment stays where it was while he does.
+
+::: {#fig-position-with-its-men .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/position_with_its_men.jpg">
+  <source src="media/position_with_its_men.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Infantry (blue) strike a line of archers at one end.
+The dot marks where each regiment stands.
+The archers' dot stays with the men who have not moved,
+and the infantry's goes forward as its men do.
+:::
+
 A move order given while the unit is still fighting takes hold right away --- the unit
 starts marching off toward the new destination immediately, it doesn't hold the line and
 keep trading blows first. If no real fight happened under this order, the march just

@@ -61,12 +61,13 @@ func test_a_square_pressed_on_one_side_keeps_its_centre_while_its_men_stand() ->
 func test_a_square_follows_its_men_driven_back_on_one_side() -> void:
 	var u: Unit = _square_pressed_on_its_right()
 	var back := Vector2(-3.0, 0.0)
-	for i in u.position_anchor_indices(u.soldiers):
+	var driven: PackedInt32Array = u.position_anchor_indices(u.soldiers)
+	for i in driven:
 		u._sim_soldier_pos[i] += back
 	var before: Vector2 = u.position
 	SoldierBodies.couple(u, DELTA)
-	assert_almost_eq(u.position, before + back * Unit.FOLLOW_RATE * DELTA, Vector2(0.01, 0.01),
-			"the centre follows the men in contact the way they were driven")
+	assert_almost_eq(u.position, before + back * driven.size() / u.soldiers, Vector2(0.01, 0.01),
+			"the centre stays the middle of its men")
 
 
 ## The men step as well as the centre, for ten seconds. Nobody is pushed and nobody is hurt, so a
