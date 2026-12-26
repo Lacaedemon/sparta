@@ -8684,10 +8684,11 @@ var _sim_prone: PackedFloat32Array = PackedFloat32Array()
 # Per-soldier compression: the force (mass * wu/s^2) the bodies and rock touching each man
 # pressed on him over the last soldier tick, summed over every contact (PushBackUnits.resolve).
 # 0 for a man nothing presses on. Rewritten every soldier tick and indexed like _sim_soldier_pos
-# as that pass left it. A reaped casualty closes it up with him (SoldierMelee.reap); one taken off
-# the count (soldiers -=) leaves it a man too long from the tail trim (SoldierBodies.step) to the
-# next push-back, and a merge or tier change is not carried into it, so a reader outside the tick
-# that wrote it checks that its size still matches _sim_soldier_pos.
+# as that pass left it. A reaped casualty closes it up with him (SoldierMelee.reap); men taken off
+# the count (soldiers -=, which may take off several at once) leave it too long by as many men from
+# the tail trim (SoldierBodies.step) to the next push-back, and a merge or tier change is not
+# carried into it, so a reader outside the tick that wrote it checks that its size still matches
+# _sim_soldier_pos.
 # Saved in a snapshot, so a restored battle's readouts match the run it rewinds.
 var _sim_compression: PackedFloat32Array = PackedFloat32Array()
 
