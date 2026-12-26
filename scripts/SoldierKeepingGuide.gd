@@ -212,6 +212,7 @@ static func pass_on(unit: Unit) -> void:
 			best = i
 	if best == NONE:
 		return
+	unit.guide_awaits_right = false   # the fallen man's to give: who takes it from him keeps it
 	_take_over(unit, guide, best, files[best])
 
 
