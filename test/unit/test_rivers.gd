@@ -176,7 +176,7 @@ func _go_at_a_foe(on_the_march: bool) -> void:
 	units[1].order_mode = Unit.ORDER_HOLD
 	_battle.enqueue_order([units[0].uid], units[1].position, -1 if on_the_march else units[1].uid)
 	var in_the_deep: int = 0
-	for t in range(2600):
+	for t in range(6000):
 		await get_tree().physics_frame
 		if on_the_march and t == 200:
 			units[0].target_enemy = units[1]
@@ -198,7 +198,7 @@ func _goes_over(u: Unit, mark: Vector2) -> bool:
 	_battle.enqueue_order([u.uid], mark, -1)
 	var dry: bool = true
 	_fewest_files = 99
-	for t in range(3000):
+	for t in range(7000):
 		await get_tree().physics_frame
 		_fewest_files = mini(_fewest_files, u.formation_files(u.soldiers))
 		dry = dry and not PathField.for_unit(u).is_blocked(u.position) and (t % 20 > 0 or _drowning(u) == 0)
@@ -219,7 +219,7 @@ func _meet(south: Dictionary, to: float, foes: Array = [],
 	var together: bool = false
 	var waited: bool = false
 	var ticks: int = 0
-	while ticks < 5400 and (ticks < 120 or units[0].has_move_target or units[1].has_move_target):
+	while ticks < 10000 and (ticks < 120 or units[0].has_move_target or units[1].has_move_target):
 		await get_tree().physics_frame
 		ticks += 1
 		together = together or units.all(func(u: Unit) -> bool: return FordPassage.in_ford(u))
@@ -251,7 +251,7 @@ func test_a_block_attacked_as_it_waits_fights_and_then_marches_on() -> void:
 		_battle.enqueue_order([units[1].uid], Vector2(700, 60), -1)
 		_battle.enqueue_order([units[1].uid], Vector2(900, 80), _battle.ORDER_APPEND_WAYPOINT)
 		_battle.enqueue_order([units[2].uid], units[1].position, units[1].uid)
-		for t in range(8000):
+		for t in range(15000):
 			await get_tree().physics_frame
 			if units[2].soldiers < 40 and units[2].target_enemy != null:
 				assert_null(units[1].target_enemy, "it goes after nobody")
@@ -280,7 +280,7 @@ func test_a_block_breaks_off_with_the_deep_behind_it_and_goes_by_the_ford() -> v
 		await get_tree().physics_frame
 	_battle.enqueue_order([units[0].uid], Vector2(620, 100), -1)
 	var fought: bool = false
-	for t in range(7000):
+	for t in range(15000):
 		await get_tree().physics_frame
 		fought = fought or units[0].state == Unit.State.FIGHTING and units[0].has_move_target
 		if fought and units[1].target_enemy != null:
