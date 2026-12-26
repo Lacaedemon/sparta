@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/support-keeps-clear-2307.json",
+  "caption": "42 infantry are told to support the 64 spearmen (G, right-click), and 24 archers stand in the way. The infantry goes round the archers and halts at the spearmen's flank. When the spearmen march off it waits until they have gone on, then keeps behind them. Before, a unit told to support a friend walked straight through anyone in its way and into the ranks of the friend it was to guard.",
+  "fixed_fps": 30,
+  "max_frames": 900,
+  "fps": 12,
+  "width": 720
+}

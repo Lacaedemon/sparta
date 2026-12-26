@@ -4628,11 +4628,7 @@ func _support_tick(delta: float) -> void:
 	# perception), settle it here so the body arrival isn't left frozen indefinitely.
 	if _engage_turn_target != Vector2.ZERO:
 		_settle_engage_turn()
-	# OPTIMIZATION: Use distance_squared_to instead of distance_to to avoid expensive sqrt
-	if position.distance_squared_to(ward.position) > SUPPORT_FOLLOW_DISTANCE * SUPPORT_FOLLOW_DISTANCE:
-		_move_to(ward.position, delta, false, true)
-	else:
-		state = State.IDLE
+	ByHisWard.keep(self, delta)
 
 
 # --- Movement --------------------------------------------------------------
@@ -4921,6 +4917,7 @@ func _move_to(point: Vector2, delta: float, orderly: bool = false, formed_turn: 
 	elif formed_turn and extents.x >= 0.0:
 		var sent_at: Unit = foe if foe != null else BehindTheFight.beside_whom(self)
 		pace_speed = BehindTheFight.pace(self, sent_at, step, extents, pace_speed)
+		pace_speed = ByHisWard.pace(self, foe, step, extents, pace_speed)
 	# Final approach: brake to a stop on the destination instead of holding pace to the
 	# wire and letting the outer arrival check hard-reset _current_speed to 0 in a single
 	# tick. The pace is capped at the (margin-derated) arrival envelope sqrt(2 * a * d) --
