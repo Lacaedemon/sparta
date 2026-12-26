@@ -1,0 +1,27 @@
+{
+  "_comment": "A leader of spearmen opens the square he called for once the horse are beaten. The player's 16 horse ride at 90 enemy spearmen, whose leader squares them up by tick 140. The horse break on the square at 620 to 660 on four starts, and by 680 the leader has his men back in the close order they stood in, 60 ticks at most after the horse broke. The player's infantry stand far down the field and take no part.",
+  "seed": "23164",
+  "fixed_fps": 30,
+  "max_frames": 480,
+  "map": {"field": [2000, 1700], "terrain": []},
+  "scenario": [
+    {"team": 0, "type": "Cavalry", "x": 900, "y": 840, "count": 16, "morale": 45, "facing": [0, -1]},
+    {"team": 0, "type": "Infantry", "x": 1000, "y": 1300, "count": 80, "facing": [0, -1]},
+    {"team": 1, "type": "Spearmen", "x": 900, "y": 300, "count": 90, "facing": [0, 1]}
+  ],
+  "camera": [{"tick": 0, "x": 900, "y": 560, "zoom": 0.9}],
+  "steps": [
+    {"tick": 20, "click": [900, 840]},
+    {"tick": 30, "rmb_click": [900, 330]}
+  ],
+  "state": [8, 100, 160, 340, 460, 600, 700, 800, 940],
+  "expect": [
+    {"tick": 8, "uid": 0, "field": "position", "value": [900, 840]},
+    {"tick": 100, "uid": 2, "field": "formation", "value": "TIGHT"},
+    {"tick": 160, "uid": 2, "field": "formation", "value": "SQUARE"},
+    {"tick": 600, "uid": 2, "field": "formation", "value": "SQUARE"},
+    {"tick": 700, "uid": 0, "field": "state", "value": "ROUTING"},
+    {"tick": 700, "uid": 2, "field": "formation", "value": "TIGHT"},
+    {"tick": 940, "uid": 2, "field": "formation", "value": "TIGHT"}
+  ]
+}

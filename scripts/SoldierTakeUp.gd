@@ -177,6 +177,7 @@ static func _rides_back(unit: Unit, i: int, n: int) -> void:
 	if unit._sim_riding_back.size() != n:
 		unit._sim_riding_back.resize(n)
 	unit._sim_riding_back[i] = SoldierPursuitStep.BACK
+	WayHome.sets_off(unit, i)
 
 
 ## Where the man rider `i` rides at stands: the nearest running man he sees (ManPerception's

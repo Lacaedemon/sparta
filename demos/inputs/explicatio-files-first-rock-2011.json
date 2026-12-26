@@ -1,7 +1,12 @@
 {
-  "_comment": "A lone block of 72 Spearmen (9 files of 8) facing south with its left flank (east) 24 wu short of the rock's west face (the hill block at x 1150 to 1400), doubled to 18 files of 4 by the alternate-rank explicatio read files first: Alt+B steps the drill to the alternate rank, Alt+Ctrl+Shift+B steps the opening to files first, and a plain B deals it. The block starts in open order (36 wu between men), the order the drill is done in: from close order it would first open out, and the clip is about the drill. The files open outward, so the files nearest the rock open into it and their men are held short of their places. A man held so counts as stopped (pressed where he stands and no nearer his place than on the last tick), so he settles and passes the word back, and a man told to go goes for good; the game's own modelling, since the manuals say nothing of men held short in the opening. explicatio_waiting counts the men still held in their unopened files: 58 from tick 117 to 134, 3 at tick 1420, 2 from tick 1426 to 1486, 1 from tick 1487 to 1546, and 0 from tick 1547 on. That is 60 ticks later than at 820be8b0, where a man who only trailed his opening file sideways was taken for one who had stepped out, and the man behind him went too soon. explicatio_following is 13 at tick 1920: men the rock holds short of their places keep following, and the block stands at [947.55, 467.42]. That is three fewer still following than the 16 measured at a4bc2d1a; the change came with fe45eac5, where each man began to give way and stop short by his own reading of the last tick. The waiting counts were measured 2026-12-24 at every tick from 1400 to 1600, seed run 0 (no enemy, no roll); following and position were re-measured 2026-12-23 at d4b5342f from FULL dumps at the clip's 37 listed ticks, on seed runs 0 to 4. Driven live through the real SelectionManager by tools/demo/DemoInputRecorder.gd; world coordinates; physics ticks (60/s).",
+  "_comment": "A lone block of 72 Spearmen (9 files of 8) facing south with its left flank (east) 24 wu short of the rock's west face (the hill block at x 1150 to 1400), doubled to 18 files of 4 by the alternate-rank explicatio read files first: Alt+B steps the drill to the alternate rank, Alt+Ctrl+Shift+B steps the opening to files first, and a plain B deals it. The block starts in open order (36 wu between men), the order the drill is done in: from close order it would first open out, and the clip is about the drill. The files open outward. The four files nearest the rock have no ground to open on: 28 men, all but their leaders, stay in them for good, and the other five files open and send their men up. explicatio_waiting counts the men still in their unopened files: 61 at tick 120, 31 at tick 1420, and from tick 1547 on the 28 who stay. No two men stand nearer than their open order at the end (on main before this, 20 men stood squeezed against the rock, the nearest body to body). Measured 2026-12-26 from FULL dumps at the clip's listed ticks, seed runs 0 and 1 (no enemy, no roll). Driven live through the real SelectionManager by tools/demo/DemoInputRecorder.gd; world coordinates; physics ticks (60/s). The map has the default field's forest and hill and a second hill (x 500 to 580): with rock in the way on both sides the block widens about its middle, where with open ground on the west it would widen away from the hill (OpensAway). The files toward the rock leave each other their intervals, so there is no room between them for the men who would step up, and those stay in their file (LeavesRoom).",
   "seed": "20113",
   "drill": true,
+  "map": {"terrain": [
+    {"rect": [200, 380, 250, 200], "type": "forest", "kind": "slow", "speed": 0.6},
+    {"rect": [1150, 380, 250, 200], "type": "hill", "kind": "block"},
+    {"rect": [500, 380, 80, 200], "type": "hill", "kind": "block"}
+  ]},
   "scenario": [
     {"team": 0, "type": "Spearmen", "formation": 2, "x": 982, "y": 401.5, "count": 72, "frontage": 9, "facing": [0, 1]}
   ],
@@ -15,21 +20,15 @@
     {"tick": 44, "key": "B"}
   ],
   "state": [8, 46, 60, 120, 180, 240, 300, 360, 420, 480, 540, 600, 660, 720, 780, 840, 900, 960, 1020, 1080, 1140, 1200, 1260, 1320, 1380, 1420, 1440, 1486, 1487, 1500, 1546, 1547, 1560, 1620, 1680, 1740, 1800, 1860, 1920],
-  "defect_exemptions": {
-    "drill_out_of_place": {
-      "uids": [0],
-      "reason": "The files nearest the hill open onto its rock, which holds their men short of their places for good; showing men held so is what the clip is for."
-    }
-  },
   "expect": [
     {"tick": 46, "uid": 0, "field": "frontage", "value": 18},
-    {"tick": 120, "uid": 0, "field": "explicatio_waiting", "value": 58},
-    {"tick": 1420, "uid": 0, "field": "explicatio_waiting", "value": 3},
-    {"tick": 1486, "uid": 0, "field": "explicatio_waiting", "value": 2},
-    {"tick": 1546, "uid": 0, "field": "explicatio_waiting", "value": 1},
-    {"tick": 1547, "uid": 0, "field": "explicatio_waiting", "value": 0},
-    {"tick": 1920, "uid": 0, "field": "explicatio_waiting", "value": 0},
-    {"tick": 1920, "uid": 0, "field": "explicatio_following", "value": 13},
-    {"tick": 1920, "uid": 0, "field": "position", "value": [947.55, 467.42], "tol": 2.25}
+    {"tick": 120, "uid": 0, "field": "explicatio_waiting", "value": 61},
+    {"tick": 1420, "uid": 0, "field": "explicatio_waiting", "value": 31},
+    {"tick": 1486, "uid": 0, "field": "explicatio_waiting", "value": 30},
+    {"tick": 1546, "uid": 0, "field": "explicatio_waiting", "value": 29},
+    {"tick": 1547, "uid": 0, "field": "explicatio_waiting", "value": 28},
+    {"tick": 1920, "uid": 0, "field": "explicatio_waiting", "value": 28},
+    {"tick": 1920, "uid": 0, "field": "explicatio_following", "value": 28},
+    {"tick": 1920, "uid": 0, "field": "position", "value": [938.5, 441.5], "tol": 2.25}
   ]
 }

@@ -151,6 +151,13 @@ script under `demos/inputs/`:
   `flag` or `word_along_line`), and any setting in `OrderCarriage.DEFAULTS`
   (`demos/inputs/rider-carries-the-order.json` uses one).
 
+  - `rivers` lays water: `[{"rect": [x, y, w, h], "flow": "x", "depth_m": 1.8,
+    "bank_rise_m": 0.3, "bank_run_m": 1.5, "shelf_m": 4.0,
+    "fords": [{"from": 500, "to": 740, "depth_m": 0.7}]}]`.
+    `rect` (the whole channel, banks included), `from` and `to` are in world units, every `_m` value is in metres, and the river runs along the axis `flow`.
+    Each bank falls `bank_rise_m` from the field to the water's edge over a width of `bank_run_m`, and `shelf_m` is how far the bed takes to reach its full depth.
+    `wading_limit` beside it names how deep men will wade, `"breast_deep"` (the default) or `"heads_clear"` (`data/wading.json`), as in `demos/inputs/river-ford-crossing.json`.
+
 - `deployment_gap_m` (optional) -- **open the battle at a chosen deployment distance**:
   the distance in metres between the two spawn lines, which is where the two armies' front ranks stand (the default map's is 18 m).
   Team 0's line stays put,
@@ -340,6 +347,10 @@ script under `demos/inputs/`:
   - `rout_refuge` (optional) -- where they run to, as the int value of `SoldierFlight.Refuge`
     (`0` their own camp edge, `1` the nearest friends, `2` every man makes up his own mind).
     See `demos/inputs/each-man-his-own-flight-1997.json`.
+
+  - `behind_the_fight` (optional) -- what the unit, if horse, does on its way to a foe behind friends
+    already fighting, as the int value of `BehindTheFight.Way`
+    (`0` halts a rank's distance behind them, `1` presses on into their rear).
 
   - `missile_range` (optional) -- world-unit missile range override for the unit.
     Also updates `detection_range` and `skirmish_kite_distance` proportionally.
@@ -1047,8 +1058,8 @@ cat /tmp/tx-ci/transcripts/platform.txt   # os=Linux, the Godot version, the tic
     --json --script demos/inputs/<clip-script>.json
 #    A replay row has no input script.
 #    When its sidecar exists -- the catalog SOURCE with .json replaced by
-#    .defects.json, e.g. demos/support_demo.json pairs with
-#    demos/support_demo.defects.json -- pass that:
+#    .defects.json, e.g. demos/charge_demo.json pairs with
+#    demos/charge_demo.defects.json -- pass that:
 "$GODOT_BIN" --headless --path . -s tools/demo/analyze_transcript.gd -- /tmp/tx-ci/transcripts/<clip> \
     --json --script demos/<replay-source>.defects.json
 #    and when it does not, pass no --script at all:
@@ -1240,7 +1251,7 @@ it's captured live and back-compatible -- replays without a keys track show no c
 
 You can also write a replay JSON by hand -- a **scenario** -- to stage a specific
 clash deterministically, rather than recording one by playing. The files under
-`demos/scenarios/` (and `charge_demo.json`, `support_demo.json`, `clash.json`)
+`demos/scenarios/` (and `charge_demo.json`, `clash.json`)
 are built this way. A scenario is an ordinary replay file (see
 [`../REPLAY.md`](../REPLAY.md) for the schema): a `seed` plus a list of `orders`,
 each stamped with the physics `tick` it fires on.

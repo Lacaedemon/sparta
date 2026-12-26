@@ -1,5 +1,5 @@
 {
-  "_comment": "Two decisions of the enemy's unit leaders, given as real queue orders (docs/battle-ai-design.md). Left: 14 player horse (uid 0) are drawn out in one wide line (right-drag) and ride at the enemy's spearmen (uid 1), who march to meet them; once the horse are within the leader's square range, he forms the anti-cavalry square on his own. Right: the enemy's infantry (uid 4) marches on the player's infantry (uid 2) and fights it; at tick 400 a dozen player horse (uid 3) are sent at its flank, and its leader turns the block onto them. Every man starts well clear of his foes (the nearest are over 100 wu apart), so the clip shows the approach and the leaders' decisions, not a fight already under way. Open ground: the default hill and forest would slow the marches. The infantry turns onto them at about tick 620, and from about tick 680 it turns between its two foes.",
+  "_comment": "Two decisions of the enemy's unit leaders, given as real queue orders (docs/battle-ai-design.md). Left: 14 player horse (uid 0) are drawn out in one wide line (right-drag) and ride at the enemy's spearmen (uid 1), who march to meet them; while the riders nearest his men still have some 14 m to go, their leader forms the anti-cavalry square on his own, at tick 130 over four starts. Right: the enemy's infantry (uid 4) marches on the player's infantry (uid 2) and fights it; at tick 400 a dozen player horse (uid 3) are sent at its flank, and its leader turns the block onto them. Every man starts well clear of his foes (the nearest are over 100 wu apart), so the clip shows the approach and the leaders' decisions, not a fight already under way. Open ground: the default hill and forest would slow the marches. The infantry turns onto them at about tick 620, and from about tick 680 it turns between its two foes.",
   "seed": "20704",
   "map": {
     "terrain": []
@@ -108,6 +108,7 @@
   "state": [
     8,
     120,
+    180,
     240,
     320,
     400,
@@ -118,7 +119,7 @@
   ],
   "expect": [
     {
-      "tick": 240,
+      "tick": 120,
       "uid": 1,
       "field": "formation",
       "value": "TIGHT"
@@ -136,7 +137,7 @@
       "value": false
     },
     {
-      "tick": 520,
+      "tick": 180,
       "uid": 1,
       "field": "formation",
       "value": "SQUARE"

@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/open-away-from-rock-2185.json",
+  "caption": "Swordsmen in close order, their left beside the rock, are told to double their front. They first open out from the file beside the rock, which stands while the rest move off to the right, and then the rear men step up between the files: 18 files where there were 9. Before, the block opened about its middle, the rock stopped its left files, and it never got to the drill.",
+  "fixed_fps": 30,
+  "max_frames": 650,
+  "fps": 12,
+  "width": 720
+}

@@ -161,6 +161,7 @@ func test_anti_cavalry_unit_forms_square_when_cavalry_closes() -> void:
 	u.anti_cavalry = true
 	var cav := _unit(2, Vector2(100, 0), 0)
 	cav.is_cavalry = true
+	cav._approach_velocity = Vector2(-60, 0)   # riding at it
 	var cmd: Dictionary = UnitLeaderScript.decide(u, _all())
 	assert_eq(int(cmd["target"]), BattleScript.ORDER_FORMATION_ONLY)
 	assert_eq(int(cmd["formation"]), Unit.FORMATION_SQUARE)
@@ -171,6 +172,7 @@ func test_non_anti_cavalry_unit_does_not_form_square() -> void:
 	var u := _unit(1, Vector2(0, 0), 1)   # anti_cavalry left false
 	var cav := _unit(2, Vector2(100, 0), 0)
 	cav.is_cavalry = true
+	cav._approach_velocity = Vector2(-60, 0)   # riding at it
 	var cmd: Dictionary = UnitLeaderScript.decide(u, _all())
 	assert_ne(int(cmd.get("target", -99)), BattleScript.ORDER_FORMATION_ONLY,
 		"only an anti-cavalry unit forms the anti-cav square")
@@ -182,6 +184,7 @@ func test_already_square_unit_does_not_re_form() -> void:
 	u.set_formation(Unit.FORMATION_SQUARE)
 	var cav := _unit(2, Vector2(100, 0), 0)
 	cav.is_cavalry = true
+	cav._approach_velocity = Vector2(-60, 0)   # riding at it
 	var cmd: Dictionary = UnitLeaderScript.decide(u, _all())
 	assert_ne(int(cmd.get("target", -99)), BattleScript.ORDER_FORMATION_ONLY,
 		"already square: no repeated formation order")
@@ -190,8 +193,9 @@ func test_already_square_unit_does_not_re_form() -> void:
 func test_distant_cavalry_does_not_trigger_square() -> void:
 	var u := _unit(1, Vector2(0, 0), 1)
 	u.anti_cavalry = true
-	var cav := _unit(2, Vector2(2000, 0), 0)   # far outside SQUARE_TRIGGER_RANGE
+	var cav := _unit(2, Vector2(2000, 0), 0)   # too far off to arrive in time (SquareInTime)
 	cav.is_cavalry = true
+	cav._approach_velocity = Vector2(-60, 0)   # riding at it
 	var cmd: Dictionary = UnitLeaderScript.decide(u, _all())
 	assert_ne(int(cmd.get("target", -99)), BattleScript.ORDER_FORMATION_ONLY,
 		"cavalry not yet closing: no square order")

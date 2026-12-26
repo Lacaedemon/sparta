@@ -50,12 +50,15 @@ func test_each_rider_keeps_his_own_chase() -> void:
 	for i in range(HOST):
 		u._sim_chase_dir.push_back(_way(i) if i in [1, 3] else Vector2.ZERO)
 		u._sim_chase_seen.push_back(Vector2(i, 0))
+		u._sim_rounds.push_back(Vector2(0, i))
 	_two_fall(u)
 	assert_eq(u._sim_riding_back, PackedByteArray([0, 0, 0, 1, 0]), "rider 4 still rides back")
 	assert_eq(u._sim_chase_dir, PackedVector2Array(
 			[Vector2.ZERO, Vector2.ZERO, _way(3), Vector2.ZERO, Vector2.ZERO]), "rider 3 still chases")
 	assert_eq(u._sim_chase_seen, PackedVector2Array([Vector2(0, 0), Vector2(2, 0), Vector2(3, 0),
 			Vector2(4, 0), Vector2(5, 0)]), "each remembers where he saw his own man")
+	assert_eq(u._sim_rounds, PackedVector2Array([Vector2(0, 0), Vector2(0, 2), Vector2(0, 3),
+			Vector2(0, 4), Vector2(0, 5)]), "and the corner he goes round on his way back")
 	assert_eq(u._sim_soldier_facing.size(), HOST + RESERVE - 2, "the facings close up with them")
 	for i in range(2, HOST):
 		assert_eq(u._sim_soldier_facing[i - 1], _way(i), "rider %d faces his own way" % i)

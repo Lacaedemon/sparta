@@ -26,7 +26,7 @@ static func compile(terrain: Array, path_field: Object) -> Dictionary:
 			if _sight_of(patch) == "block":
 				blocks.append(patch["rect"])
 	elif PathFieldRef.active != null:
-		blocks.append_array(PathFieldRef.active.block_rects())
+		blocks.append_array(PathFieldRef.active.solid_rects)
 	return {"screens": screens, "factors": factors, "blocks": blocks}
 
 

@@ -1,0 +1,4 @@
+{
+  "skip": true,
+  "reason": "This change only sets the seed that one test file draws its rolls from. Nothing in the game changes."
+}

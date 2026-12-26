@@ -1,12 +1,14 @@
 {
-  "_comment": "An infantry block attacks another block in the rear and stops at its rear rank. Team 0's 80 men stand 10 files by 8 ranks, 63 wu from centre to front rank; team 1's 96 men stand 12 files by 8 ranks, its rear rank also 63 wu behind its centre. Team 1 stands with its back to team 0 (all_teams_control, so it is not ordered to turn). Team 0 is ordered to attack it at tick 12. Team 0 breaks into a run once its nearest man is 200 wu from the nearest man ahead, and contact begins with the centres about 150 wu apart, as its front rank comes within reach of team 1's rear rank (in contact by tick 260, not yet at tick 240). The press then holds the centres about 132 wu apart from tick 320 to 600: the mean of team 0's front rank stands 0.6 to 1.3 ranks short of the mean of team 1's rear rank all that time, and neither block's men stand inside the other. On main 2c2955cc contact began only within 62 wu, and 90 ticks after it the centres stood 25 wu apart, team 0's front-rank slots 6 ranks inside team 1. Measured with full state dumps on main 2c2955cc and on this branch. Static camera. Deterministic (scenario + seed + scripted input).",
+  "_comment": "An infantry block attacks another block in the rear and stops at its rear rank. Team 0's 80 men stand 10 files by 8 ranks, 63 wu from centre to front rank; team 1's 96 men stand 12 files by 8 ranks, its rear rank also 63 wu behind its centre. Team 1 stands with its back to team 0 (all_teams_control, so it is not ordered to turn). Team 0 is ordered to attack it at tick 12. Team 0 breaks into a run once its nearest man is 200 wu from the nearest man ahead, and contact begins with the centres about 150 wu apart, as its front rank comes within reach of team 1's rear rank (in contact by tick 260, not yet at tick 240). The press then holds the centres about 130 to 140 wu apart from tick 320 to 600: the mean of team 0's front rank stands 0.6 to 1.3 ranks short of the mean of team 1's rear rank all that time, and neither block's men stand inside the other. On main 2c2955cc contact began only within 62 wu, and 90 ticks after it the centres stood 25 wu apart, team 0's front-rank slots 6 ranks inside team 1. Measured with full state dumps on main 2c2955cc and on this branch. Static camera. Deterministic (scenario + seed + scripted input).",
   "seed": "18450",
   "all_teams_control": true,
   "scenario": [
     {"team": 0, "type": "Infantry", "x": 800, "y": 1010, "count": 80, "frontage": 10, "facing": [0, -1]},
     {"team": 1, "type": "Infantry", "x": 800, "y": 700, "count": 96, "frontage": 12, "facing": [0, -1]}
   ],
-  "camera": [{"tick": 0, "x": 800, "y": 820, "zoom": 1.4}],
+  "camera": [
+    {"tick": 0, "x": 800, "y": 820, "zoom": 1.4}
+  ],
   "steps": [
     {"tick": 6, "click": [800, 1010]},
     {"tick": 12, "rmb_click": [800, 700]}
@@ -17,8 +19,8 @@
     {"tick": 240, "uid": 0, "field": "in_enemy_contact", "value": false},
     {"tick": 260, "uid": 0, "field": "in_enemy_contact", "value": true},
     {"tick": 540, "uid": 0, "field": "state", "value": "FIGHTING"},
-    {"tick": 540, "uid": 0, "field": "position", "value": [820.0, 820.0], "tol": 14.0},
-    {"tick": 540, "uid": 1, "field": "position", "value": [795.5, 687.0], "tol": 4.0}
+    {"tick": 540, "uid": 0, "field": "position", "value": [794.0, 829.0], "tol": 14.0},
+    {"tick": 540, "uid": 1, "field": "position", "value": [801.0, 696.0], "tol": 6.0}
   ],
   "fixed_fps": 30,
   "max_frames": 300

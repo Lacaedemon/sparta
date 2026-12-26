@@ -473,6 +473,10 @@ static func reap(unit: Unit, killer: Unit, morale_flank: float = 1.0) -> void:
 	var dead_positions := PackedVector2Array()
 	var dead_indices := PackedInt32Array()
 	var count_before: int = unit._sim_soldier_pos.size()
+	# Where each man's place lay, for a block at grips that has lost a man (SteppingUp).
+	var places := PackedVector2Array()
+	if unit.stands_on_its_men_at_grips() and SteppingUp.has_fallen(unit):
+		places = SteppingUp.places(unit, count_before)
 	# An array shorter than the men holds nothing yet for those a reinforcement has just added at the
 	# end, so each is closed up over a dead man wherever it does hold something for him.
 	for i in range(unit._sim_soldier_hp.size() - 1, -1, -1):
@@ -499,6 +503,8 @@ static func reap(unit: Unit, killer: Unit, morale_flank: float = 1.0) -> void:
 				unit._sim_chase_seen.remove_at(i)   # and where he last saw his man
 			if i < unit._sim_riding_back.size():
 				unit._sim_riding_back.remove_at(i)   # and whether he rides back from a chase
+			if i < unit._sim_rounds.size():
+				unit._sim_rounds.remove_at(i)   # and the corner he goes round on his way
 			if i < unit._sim_pulling_up.size():
 				unit._sim_pulling_up.remove_at(i)   # and whether he still pulls up
 			SoldierFightingMen.forget_man(unit, i)   # and who fought last tick, or this frame
@@ -592,6 +598,8 @@ static func reap(unit: Unit, killer: Unit, morale_flank: float = 1.0) -> void:
 	unit.close_up_row_slots(dead_indices, count_before)
 	unit.close_up_square_slots(dead_indices, count_before)
 	unit.soldiers = maxi(0, unit.soldiers - dead)
+	if not places.is_empty():
+		SteppingUp.note(unit, places, dead_indices, unit._reform_timeout())
 	UnitCombat.register_casualties(unit, dead, killer, morale_flank, dead_positions)
 
 

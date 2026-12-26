@@ -1,0 +1,4 @@
+{
+  "skip": true,
+  "reason": "This change only decides what the test runner says when a test run stops midway. Nothing in the game changes."
+}

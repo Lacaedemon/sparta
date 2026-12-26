@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/files-leave-room-2123.json",
+  "caption": "96 infantry stand in close order between two ridges, close beside the right-hand one, and are told to double their files (B). They open out away from that ridge, and then the rear halves of the files step up between them. The three files by the left-hand ridge have no room between them, so their men stay behind their leaders, each with his full interval. Before, the block opened into the ridge beside it, a third of its men were squeezed there body to body, and the drill never began.",
+  "fixed_fps": 30,
+  "max_frames": 900,
+  "fps": 12,
+  "width": 720
+}

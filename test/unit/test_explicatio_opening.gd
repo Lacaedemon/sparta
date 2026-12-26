@@ -1,4 +1,5 @@
 extends GutTest
+const UnseenFriend = preload("res://test/helpers/unseen_friend.gd")
 ## When an explicatio's files open, against when its men step into the intervals
 ## (ExplicatioOpening.Reading; the sources are quoted there and in
 ## docs/historical-reshaping-maneuvers.md, "The explicatio drills"):
@@ -22,6 +23,9 @@ const DRILL_TICKS := 9600
 ## them. Its front rank stands where it stood: the centre stands 7.5 x 36 wu behind y 537.5.
 const FRONT_ON_THE_HILL_Y := 470.0 + 7.5 * 9.0 - 7.5 * 36.0
 const ROCK_FILES := 9
+## A second hill off the west flank, so that the block has no ground to widen away from the field's hill
+## (test_explicatio_drill.gd's FAR_HILL).
+const FAR_HILL := {"rect": Rect2(500, 380, 80, 200), "type": "hill", "kind": "block"}
 ## Enough men gone from their files, of 131 who go, to have seen every file open out.
 const MANY_GONE := 60
 const HALF_FILE := UnitFormation.ExplicatioDrill.HALF_FILE
@@ -44,7 +48,7 @@ func after_each() -> void:
 
 ## Stage `count` Spearmen at `at`, standing open, in `files` files (0: the default frontage).
 func _stage(at: Vector2 = SPAWN, seed_run: int = 1967, count: int = SPEARMEN,
-		files: int = 0) -> Unit:
+		files: int = 0, hills: Array[Dictionary] = []) -> Unit:
 	Replay.forced_seed = seed_run
 	_battle = load("res://scenes/Battle.tscn").instantiate()
 	_battle.drill_mode = true   # set before add_child so Battle._ready reads it
@@ -53,6 +57,7 @@ func _stage(at: Vector2 = SPAWN, seed_run: int = 1967, count: int = SPEARMEN,
 	if files > 0:
 		spec["frontage_override"] = files
 	_battle.scenario = [spec]
+	_battle.terrain = _battle.TERRAIN + hills
 	add_child(_battle)
 	for _i in range(40):
 		await get_tree().physics_frame
@@ -1067,7 +1072,7 @@ func _stage_alternate_rank() -> Unit:
 ## where each man stood decides who goes.
 func _stage_against_rock() -> Unit:
 	var u: Unit = await _stage(Vector2(1150.0 - 24.0 - 4.0 * 36.0, FRONT_ON_THE_HILL_Y), 1948,
-			SPEARMEN, ROCK_FILES)
+			SPEARMEN, ROCK_FILES, [FAR_HILL])
 	_battle.enqueue_file_double([u.uid], 1, UnitFormation.Anchor.CENTRE, HALF_FILE,
 			OUTWARD, LENGTHEN, DuplicatioMarch.Reading.WALK, FILES_FIRST)
 	return u
@@ -1511,12 +1516,12 @@ func test_rock_pins_a_man_only_while_he_gets_no_nearer_his_place() -> void:
 	var seen_at: PackedVector2Array = u._sim_soldier_pos.slice(0, n)
 	seen_at[j] = at - way * 2.0   # 2 wu further from his place on the last tick
 	u._explicatio_seen_at = seen_at
-	var slid: int = (u._explicatio_seen(n)["pinned"] as PackedByteArray)[j]
+	var slid: int = (u._explicatio_seen(n, own)["pinned"] as PackedByteArray)[j]
 	seen_at[j] = at   # no nearer
 	u._explicatio_seen_at = seen_at
-	var stood: int = (u._explicatio_seen(n)["pinned"] as PackedByteArray)[j]
+	var stood: int = (u._explicatio_seen(n, own)["pinned"] as PackedByteArray)[j]
 	u._explicatio_seen_at = PackedVector2Array()
-	var unseen: int = (u._explicatio_seen(n)["pinned"] as PackedByteArray)[j]
+	var unseen: int = (u._explicatio_seen(n, own)["pinned"] as PackedByteArray)[j]
 	PathField.active = field
 	assert_true(ExplicatioRock.in_way(at, own[j], scratch.grown_block_rects(r)),
 		"precondition: the rock lies across his way, against him")
@@ -1526,7 +1531,7 @@ func test_rock_pins_a_man_only_while_he_gets_no_nearer_his_place() -> void:
 
 
 ## A centred files-first half-file drill under way with a friendly block standing where its west
-## wing opens, pressing its men (test_explicatio_drill.gd's crowded drill).
+## wing opens, pressing its men (test_explicatio_drill.gd's crowded drill). Its leaders do not see his ground.
 func _stage_pressed_by_a_friend() -> Unit:
 	Replay.forced_seed = 1948
 	_battle = load("res://scenes/Battle.tscn").instantiate()
@@ -1544,6 +1549,9 @@ func _stage_pressed_by_a_friend() -> Unit:
 	for child in _battle._units.get_children():
 		if child is Unit and (child as Unit).position.distance_to(SPAWN) < 50.0:
 			u = child
+		elif child is Unit:
+			UnseenFriend.hide_in(_battle, child)
+	await get_tree().physics_frame
 	_battle.enqueue_file_double([u.uid], 1, UnitFormation.Anchor.CENTRE, HALF_FILE, OUTWARD,
 			LENGTHEN, DuplicatioMarch.Reading.WALK, FILES_FIRST)
 	return u
@@ -1563,53 +1571,57 @@ func _waiting_on_a_pressed_man(u: Unit) -> int:
 	return n
 
 
-## Files first, a block whose east flank stands 1.5 wu clear of the rock, its intervals opening
-## toward the middle: the rock stops the leaders of the east files within a body radius of where
-## they began, so they never count as gone from their ground. The rock in a man's way holds him
-## however little he has moved, and a man of another file who has gone and stands in his way does
-## too, so every file still opens: within the walk no man is left waiting in his file. At the 9 wu
-## close pitch the block stood at x 1108 (1108 + 4 x 9 = 1144, its east file, a body radius and
-## 1.5 wu short of the rock at 1150); in open order its east file stands 4 x 36 = 144 wu out, so
-## the block stands at 1144 - 144 = 1000, its front rank on the hill's flank (FRONT_ON_THE_HILL_Y).
-# TODO(#2102): when restaged at 140 men the deal still gave three interval leaders one place,
-# with no file waiting for good behind them; neither that nor the issue's 36 men is re-measured.
-func test_files_first_leaders_the_rock_stops_at_once_still_let_their_files_go() -> void:
-	var u: Unit = await _stage(Vector2(1108.0 + 4.0 * 9.0 - 4.0 * 36.0, FRONT_ON_THE_HILL_Y), 1948,
-			SPEARMEN, ROCK_FILES)
-	var r: float = u.soldier_body_radius()
-	var east: int = 0
-	for i in range(u.soldiers):
-		if u._sim_soldier_pos[i].x > u._sim_soldier_pos[east].x:
-			east = i
-	assert_not_null(PathField.active, "precondition: the field has its rock")
-	assert_true(PathField.active.is_blocked(u._sim_soldier_pos[east] + Vector2(r, 0), r),
-		"precondition: the east flank stands within a body radius of the rock")
-	_battle.enqueue_file_double([u.uid], 1, UnitFormation.Anchor.CENTRE, HALF_FILE,
-			UnitFormation.ExplicatioSide.INWARD, LENGTHEN, DuplicatioMarch.Reading.WALK,
-			FILES_FIRST)
-	await get_tree().physics_frame
-	var start: PackedVector2Array = u._explicatio_start.duplicate()
-	var waited: int = 0
-	var left: int = -1
-	for t in range(DRILL_TICKS):
+## Files first, a block whose east flank stands 1.5 wu clear of the rock, with a second hill to its west
+## (FAR_HILL), its intervals opening toward the middle: the files by the rock have no ground to open on,
+## so their men stay in them, every other file opens and its men go on, and no two men end up nearer
+## than their open order.
+func test_files_first_the_files_beside_the_rock_stay_and_the_rest_open() -> void:
+	# 16 ranks, and 4 with the front rank on the same line.
+	for case: Vector2 in [Vector2(SPEARMEN, FRONT_ON_THE_HILL_Y), Vector2(36, 483.5)]:
+		var men: int = int(case.x)
+		var u: Unit = await _stage(Vector2(1108.0 + 4.0 * 9.0 - 4.0 * 36.0, case.y), 1948,
+				men, ROCK_FILES, [FAR_HILL])
+		_battle.enqueue_file_double([u.uid], 1, UnitFormation.Anchor.CENTRE, HALF_FILE,
+				UnitFormation.ExplicatioSide.INWARD, LENGTHEN, DuplicatioMarch.Reading.WALK,
+				FILES_FIRST)
 		await get_tree().physics_frame
-		var now: int = u._explicatio_waiting.count(1) if u.explicatio_drill_active() else 0
-		waited = maxi(waited, now)
-		if now == 0 and waited > 0:
-			left = t
-			break
-	assert_gt(waited, 0, "precondition: men waited in their files")
-	# File leaders, not the guide's, the rock stopped off their places within a body radius of
-	# their ground.
-	var stuck: int = 0
-	var places: PackedVector2Array = u._explicatio_places
-	for i in range(u.soldiers if places.size() == u.soldiers else 0):
-		if u._sim_soldier_rank[i] == 0 and u._sim_soldier_file[i] != u._explicatio_stand_file \
-				and start.size() == u.soldiers and u._sim_soldier_pos[i].distance_to(start[i]) <= r \
-				and u._sim_soldier_pos[i].distance_to(places[i]) > Unit.REFORM_SETTLE_EPS:
-			stuck += 1
-	assert_gt(stuck, 0, "precondition: a file leader stopped within a body radius of his ground")
-	assert_gte(left, 0, "every man who waited in his file has gone on")
+		var shut: Dictionary = _shut(u)
+		assert_gt(shut.size(), 0, "%d men: some file has no ground to open on" % men)
+		assert_lt(shut.size(), ROCK_FILES / 2, "and more than half of them have")
+		var ticks: int = 0
+		while ticks < DRILL_TICKS and _waiting_outside(u, shut) > 0:
+			await get_tree().physics_frame
+			ticks += 1
+		assert_eq(_waiting_outside(u, shut), 0, "every man of the other files has gone on")
+		assert_eq(_shut(u), shut, "the same files stay")
+		for _i in range(600):
+			await get_tree().physics_frame
+		assert_gt(_nearest(u._sim_soldier_pos), 0.9 * u.file_pitch_wu(), "nobody is squeezed")
+		await _free_battle()
+
+
+## The old files of `u` whose men stay in them for want of ground.
+func _shut(u: Unit) -> Dictionary:
+	return LeavesRoom.lay(UnitFormation.explicatio_follow_plan(u._sim_soldier_file, u._sim_soldier_rank,
+			u._sim_soldier_role, u._explicatio_lane_split, u._explicatio_stand_file, u.file_pitch_wu(),
+			u.rank_pitch_wu(), u._explicatio_inward), u, u._explicatio_stand_file,
+			u._explicatio_stand_point)["shut"]
+
+
+## How many men of `u` still wait in a file that is not one of `shut`.
+func _waiting_outside(u: Unit, shut: Dictionary) -> int:
+	var n: int = 0
+	for i in range(u._explicatio_waiting.size()):
+		n += int(u._explicatio_waiting[i] == 1 and not shut.has(u._sim_soldier_file[i] / 2))
+	return n
+
+
+func _nearest(men: PackedVector2Array) -> float:
+	var out: float = INF
+	for i in range(men.size()):
+		for k in range(i):
+			out = minf(out, men[i].distance_to(men[k]))
+	return out
 
 
 ## Together, the default, nobody waits in his old file.

@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/horse-wait-behind-the-fight-2193.json",
+  "caption": "Forty horsemen are sent at spearmen whom their own swordsmen are already fighting. They walk up and halt a rank's distance behind the swordsmen, keeping their ranks. Before, they rode on into their friends' backs and the block strung out.",
+  "fixed_fps": 30,
+  "max_frames": 300,
+  "fps": 15,
+  "width": 720
+}

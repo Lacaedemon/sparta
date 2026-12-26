@@ -195,6 +195,8 @@ DUMP_TIMEOUT="${SPARTA_DUMP_STATE_TIMEOUT:-300}"
 . "$SCRIPT_DIR/lib/demo-defect-metrics.sh"
 # shellcheck source=lib/isolated-user-dir.sh
 . "$SCRIPT_DIR/lib/isolated-user-dir.sh"
+# shellcheck source=lib/gut-run-log.sh
+. "$SCRIPT_DIR/lib/gut-run-log.sh"
 
 DEFAULT_CHECKS=(validate test chars comments units file_length shell_tests markdown own_links)
 ALL_CHECKS=(validate test chars comments units file_length shell_tests markdown own_links coverage patch_coverage lint links demo_defects)
@@ -439,22 +441,6 @@ has_script_errors() {
   grep -E "SCRIPT ERROR|Failed to load script|Parse Error|Compile Error|class_names have not been imported" "$log" >&2
 }
 
-# gut_ran_tests <log> — true when GUT's own end-of-run summary confirms it
-# actually loaded script files ("Scripts   N" with N > 0), not just that the
-# process exited cleanly with no error marker. A killed/aborted GUT run (e.g.
-# addons/gut/version_conversion.gd's class_name guard aborting gut_cmdln's
-# _init before a single test file loads) still exits 0 and prints no text
-# has_script_errors' markers match, so a "no errors" log alone doesn't prove
-# anything ran. Reserved as a backstop independent of ensure_project_imported
-# below -- covers any other way the suite could come back empty (an -gdir typo,
-# a future change to what GUT prints on early abort) without needing to name
-# that specific failure mode here.
-gut_ran_tests() {
-  local log="$1" scripts
-  scripts="$(grep -E '^Scripts[[:space:]]+[0-9]+' "$log" | tail -1 | awk '{print $2}')"
-  [ -n "$scripts" ] && [ "$scripts" -gt 0 ]
-}
-
 # ensure_project_imported — run Godot's project import once per invocation, so
 # `test`/`coverage` don't silently depend on `validate` having run first.
 # Godot's `class_name` globals (GUT's GutTest, GutMain, ... included) and every
@@ -580,7 +566,14 @@ check_test() {
       "${selection[@]}" -gexit ) 2>&1 | tee "$log"
   rc="${PIPESTATUS[0]}"
   if run_bounded_timed_out "$rc"; then
-    err "GUT suite timed out after ${TEST_TIMEOUT}s and was killed (no orphan left behind)."
+    err "$(gut_run_killed "GUT suite" "$TEST_TIMEOUT" "$rc" "$log")"
+    rm -f "$log"
+    return 1
+  fi
+  # Before the status: a run ended from outside can exit with any status, 0 included.
+  local cut_short
+  if cut_short="$(gut_run_cut_short "$log")"; then
+    err "$cut_short"
     rm -f "$log"
     return 1
   fi
@@ -692,7 +685,14 @@ check_coverage() {
       -gpost_run_script=res://test/post_run_hook.gd ) 2>&1 | tee "$log"
   rc="${PIPESTATUS[0]}"
   if run_bounded_timed_out "$rc"; then
-    err "Coverage run timed out after ${COVERAGE_TIMEOUT}s and was killed (no orphan left behind)."
+    err "$(gut_run_killed "Coverage run" "$COVERAGE_TIMEOUT" "$rc" "$log")"
+    rm -f "$log"
+    set_result _suite_health fail
+    return 1
+  fi
+  local cut_short
+  if cut_short="$(gut_run_cut_short "$log")"; then
+    err "$cut_short"
     rm -f "$log"
     set_result _suite_health fail
     return 1

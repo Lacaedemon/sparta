@@ -1,0 +1,136 @@
+{
+  "_comment": "63 archers in open order, 9 files of 7, stand between 80 infantry on their left and 80 spearmen on their right, all facing north, and are told to double their files (B). There is not the ground for 18 files, so the files open only as far as leaves each of them, and the friend beside them, a file's distance: three files on either flank keep their men behind their leaders (explicatio_waiting 36 at tick 990) and the three in the middle double. At tick 1015 the spearmen are sent off. Once they are clear the files on that side open too and their men step up (18 still wait at tick 1980, all beside the infantry). Before, the outer files pressed into the friends on both sides, 7 of the 63 men squeezed. Measured 2026-12-26 on FULL dumps, seed runs 0 to 3.",
+  "seed": "21180",
+  "drill": true,
+  "map": {
+    "terrain": []
+  },
+  "scenario": [
+    {
+      "team": 0,
+      "type": "Archers",
+      "x": 700,
+      "y": 460,
+      "count": 63,
+      "frontage": 9,
+      "formation": "loose",
+      "facing": [
+        0,
+        -1
+      ]
+    },
+    {
+      "team": 0,
+      "type": "Spearmen",
+      "x": 1010,
+      "y": 430,
+      "count": 80,
+      "frontage": 10,
+      "facing": [
+        0,
+        -1
+      ]
+    },
+    {
+      "team": 0,
+      "type": "Infantry",
+      "x": 380,
+      "y": 430,
+      "count": 80,
+      "frontage": 10,
+      "facing": [
+        0,
+        -1
+      ]
+    }
+  ],
+  "camera": [
+    {
+      "tick": 0,
+      "x": 700.0,
+      "y": 440.0,
+      "zoom": 0.8
+    }
+  ],
+  "steps": [
+    {
+      "tick": 20,
+      "click": [
+        700,
+        460
+      ]
+    },
+    {
+      "tick": 40,
+      "key": "B"
+    },
+    {
+      "tick": 1000,
+      "click": [
+        1010,
+        430
+      ]
+    },
+    {
+      "tick": 1015,
+      "rmb_click": [
+        1010,
+        60
+      ]
+    }
+  ],
+  "state": [
+    8,
+    60,
+    120,
+    240,
+    360,
+    480,
+    600,
+    720,
+    840,
+    990,
+    1080,
+    1140,
+    1200,
+    1260,
+    1320,
+    1380,
+    1440,
+    1500,
+    1620,
+    1740,
+    1860,
+    1980
+  ],
+  "expect": [
+    {
+      "tick": 8,
+      "uid": 0,
+      "field": "frontage",
+      "value": 9
+    },
+    {
+      "tick": 990,
+      "uid": 0,
+      "field": "explicatio_waiting",
+      "value": 36
+    },
+    {
+      "tick": 990,
+      "uid": 1,
+      "field": "position",
+      "value": [
+        1010,
+        430
+      ],
+      "tol": 2.0
+    },
+    {
+      "tick": 1980,
+      "uid": 0,
+      "field": "explicatio_waiting",
+      "value": 18
+    }
+  ]
+}

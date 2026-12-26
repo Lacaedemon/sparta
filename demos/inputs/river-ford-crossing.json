@@ -1,0 +1,24 @@
+{
+  "_comment": "A river 12 m across flows over the field, 1.8 m deep, with one ford 7 m wide and 0.7 m deep. Sixty swordsmen, 11 files wide, are ordered straight across at a walk: the water ahead of them is over their heads and the ford is narrower than their front, so their outer files fall back behind, they go over by the ford and the files come up again beyond. Drill mode.",
+  "seed": "21330",
+  "drill": true,
+  "map": {
+    "field": [1000, 1100],
+    "terrain": [],
+    "rivers": [
+      {"rect": [0, 400, 1000, 240], "flow": "x", "depth_m": 1.8, "bank_rise_m": 0.3, "bank_run_m": 1.5, "shelf_m": 4.0,
+       "fords": [{"from": 540, "to": 680, "depth_m": 0.7}]}
+    ]
+  },
+  "scenario": [{"team": 0, "type": "Infantry", "x": 480, "y": 220, "count": 60, "facing": [0, 1]}],
+  "steps": [{"tick": 10, "click": [480, 220]}, {"tick": 20, "rmb_click": [520, 840]}],
+  "state": [10, 370, 700, 1090, 1270, 1450, 1630, 1990, 2480],
+  "expect": [
+    {"tick": 700, "uid": 0, "field": "soldiers_in_block_terrain", "value": 0},
+    {"tick": 1090, "uid": 0, "field": "soldiers_in_block_terrain", "value": 0},
+    {"tick": 1270, "uid": 0, "field": "soldiers_in_block_terrain", "value": 0},
+    {"tick": 1450, "uid": 0, "field": "soldiers_in_block_terrain", "value": 0},
+    {"tick": 1630, "uid": 0, "field": "soldiers_in_block_terrain", "value": 0},
+    {"tick": 2480, "uid": 0, "field": "position", "value": [520, 840], "tol": 3.0}
+  ]
+}

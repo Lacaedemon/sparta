@@ -351,10 +351,10 @@ func test_the_room_behind_a_friend_ahead_is_read_along_the_march() -> void:
 	f._march_box = f._ground_box
 	var half: Vector2 = u._formation_local_half_extents()
 	var back: float = Array(f._sim_soldier_pos).map(func(p: Vector2) -> float: return p.y).min()
-	assert_almost_eq(KeepBehind.room_behind(u, f, Vector2.DOWN, half),
+	assert_almost_eq(KeepBehind.room_behind(u, f, Vector2.DOWN, half, f._march_box),
 			back - (u.position.y + half.y) - u.rank_pitch_wu(), 0.5, "to a rank's distance behind them")
-	assert_eq(KeepBehind.room_behind(u, f, Vector2.UP, half), INF, "none of them is ahead that way")
-	assert_eq(KeepBehind.room_behind(u, f, Vector2.RIGHT, half), INF, "nor on the ground beside")
+	assert_eq(KeepBehind.room_behind(u, f, Vector2.UP, half, f._march_box), INF, "none of them is ahead that way")
+	assert_eq(KeepBehind.room_behind(u, f, Vector2.RIGHT, half, f._march_box), INF, "nor on the ground beside")
 
 
 ## A 60-man block whose files have fallen back, alone on the field, held as it is until the caller lets go.

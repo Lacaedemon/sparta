@@ -77,7 +77,7 @@ const LINE_AHEAD_THRESHOLD := 90.0
 
 ## How far beyond a flank unit a living enemy may sit and still count as bearing down on
 ## that open flank -- generous enough to react before the enemy actually closes, the same
-## "react before contact, not after" spirit as UnitLeader.SQUARE_TRIGGER_RANGE, just at the
+## "react before contact, not after" spirit as SquareInTime, just at the
 ## group's larger scale.
 const FLANK_ENEMY_RANGE := 260.0
 

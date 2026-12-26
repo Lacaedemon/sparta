@@ -123,6 +123,17 @@ does not recognize.
 **Deliberate cross-version runs** set
 `SPARTA_ALLOW_GODOT_VERSION_MISMATCH=1`, which skips the comparison entirely.
 
+## A test run that was cut short
+
+GUT prints its totals only at the end.
+When `test` or `coverage` finds a run that started test scripts and never printed them, it fails and says
+how many scripts had started and which script and test came last.
+That test is where the run stood, not necessarily what stopped it.
+A run ended from outside (a closed terminal, a tool's time limit, a killed process) looks the same,
+and Godot may add `BUG: Unreferenced static string to 0: servers`, which only means
+that the process ended without Godot's normal shutdown.
+Run the named script alone: if it passes, start the whole run again and leave it to finish.
+
 ## Checking patch coverage before you push
 
 The CI `Coverage` job (`test-coverage.yml`) runs this same check, and Codecov's

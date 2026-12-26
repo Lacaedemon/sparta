@@ -74,6 +74,9 @@ const SPAWN_LINE_YS: Array = [300.0, 660.0]
 # (Replay.map) so playback reconstructs the battlefield it was recorded on.
 var field: Rect2 = FIELD
 var terrain: Array = TERRAIN
+# Rivers across the field, and which of data/wading.json's limits men wade to ("" for its default).
+var rivers: Array[River] = []
+var wading_limit: String = ""
 var spawn_line_ys: Array = SPAWN_LINE_YS
 # Distance in metres between the two spawn lines, for a caller that wants the battle to
 # open wider (or narrower) than the map's own lines: _ready applies it through
@@ -170,8 +173,9 @@ const REFORM_MODE_TOGGLE_LEAVE := -1
 # same "unchanged" case -- see _apply_order_cmd's read below.
 const LINE_INDEX_UNCHANGED := -1
 # The Unit fields a staged scenario may set to say how a unit's men run once it breaks
-# (SoldierFlight.Follow, SoldierFlight.Refuge) and whom they rally on (RallyLeaders.On).
-const FLIGHT_READINGS: Array[String] = ["rout_follow", "rout_refuge", "rally_on"]
+# (SoldierFlight.Follow, SoldierFlight.Refuge), whom they rally on (RallyLeaders.On) and what its horse
+# do behind friends already fighting (BehindTheFight.Way).
+const FLIGHT_READINGS: Array[String] = ["rout_follow", "rout_refuge", "rally_on", "behind_the_fight"]
 # How far a single arrow-key nudge shifts the unit (world units). 30 wu is ~1.5 m
 # (WORLD_UNITS_PER_METER = 20) — a few soldier-widths, and under the side-step
 # distance ceiling (UnitManeuver.SIDESTEP_MAX_DISTANCE) so a lateral nudge always
@@ -417,6 +421,7 @@ var _general_routed_emitted: Dictionary = {}
 # battle in a test).
 var _ground_texture: ImageTexture = null
 var _terrain_textures: Array = []
+var _river_textures: Array[ImageTexture] = []
 
 # Drill / solo mode: deploy only the player army (team 0) and never auto-end on "no enemies",
 # so a unit can rehearse a maneuver with no combat. Set BEFORE the node enters the tree (the
@@ -720,6 +725,13 @@ func _ready() -> void:
 					recording_fog)
 			if orders_travel:
 				Replay.map["orders"] = OrderCarriage.serialize(order_carriage)
+		if not rivers.is_empty():
+			if Replay.map.is_empty():
+				Replay.map = BattleMapRef.serialize(field, terrain, spawn_line_ys,
+						UnitRef.DEFAULT_SIGHT_SCALE, recording_fog)
+			Replay.map["rivers"] = RiverMap.serialize(rivers)
+			if wading_limit != "":
+				Replay.map["wading_limit"] = wading_limit
 		Replay.init_fog(recording_fog)
 	else:
 		# Playback: restore the recorded map (empty = the default map) BEFORE any
@@ -732,6 +744,8 @@ func _ready() -> void:
 			else:
 				field = parsed.get("field", field)
 				terrain = parsed.get("terrain", terrain)
+				rivers = parsed.get("rivers", rivers)
+				wading_limit = parsed.get("wading_limit", wading_limit)
 				spawn_line_ys = parsed.get("spawn_lines", spawn_line_ys)
 				if parsed.has("sight_scale"):
 					sight_scale = float(parsed["sight_scale"])
@@ -792,6 +806,7 @@ func _ready() -> void:
 			_sight_path_field.block_rect(patch["rect"])
 	# The ground each spot carries (GroundField), read per man; cleared in _exit_tree().
 	GroundField.active = GroundField.from_terrain(terrain)
+	RiverCrossing.lay(rivers, terrain, field, wading_limit)
 
 	# Build the procedural ground/terrain art (TerrainArt; render-only, fixed art seed --
 	# see the _ground_texture field docs). Built here once; _draw only ever samples them.
@@ -810,6 +825,8 @@ func _ready() -> void:
 			_:
 				img = TerrainArt.field_image(rect.size, TerrainArt.ART_SEED, col)
 		_terrain_textures.append(ImageTexture.create_from_image(img))
+	_river_textures.assign(rivers.map(func(r: River) -> ImageTexture:
+			return ImageTexture.create_from_image(RiverArt.image(r, TerrainArt.ART_SEED))))
 
 	# The main menu's "Parade Ground" button requests drill mode across the scene swap the
 	# same way CampaignBattle ferries a clash's config (Godot's change_scene_to_file can't
@@ -935,6 +952,7 @@ func _exit_tree() -> void:
 	# of whether the disconnect above ran, so a teardown that hits the null-tree case above
 	# still frees these. The next Battle._ready() republishes both.
 	PathField.active = null
+	PathField.active_mounted = null
 	GroundField.active = null
 	_sight_path_field = null
 	ProjectileField.active = null   # drop any in-flight arrows with the battle
@@ -965,6 +983,8 @@ func _draw() -> void:
 	var mid_y: float = field.get_center().y
 	draw_line(Vector2(field.position.x, mid_y), Vector2(field.end.x, mid_y),
 		Color(1, 1, 1, 0.08), 2.0)
+	for i in range(_river_textures.size()):
+		draw_texture_rect(_river_textures[i], rivers[i].rect, false)
 	# Terrain patches — drawn over the field, under units (Battle is the parent). Each
 	# patch keeps its outline so the boundary (the part the sim actually enforces) stays
 	# crisp over the textured fill.
@@ -1213,7 +1233,7 @@ func _line_start_x(half_widths: Array[float], xs: Array[float], field_width: flo
 func _default_loadout() -> Array:
 	return [
 		{"name": "Spearmen", "anti_cav": true, "cav": false, "soldiers": 140, "atk": 11, "def": 8, "walk_mps": 1.1, "jog_mps": 1.8, "sprint_mps": 2.8, "accel_mps2": 1.0, "decel_mps2": 2.5, "back_fraction": 0.35, "weapon": LoadoutRegistry.WEAPON_SPEAR, "sidearm": LoadoutRegistry.WEAPON_SIDEARM, "shield": LoadoutRegistry.SHIELD_SCUTUM, "armor": LoadoutRegistry.ARMOR_LINOTHORAX, "mount": LoadoutRegistry.MOUNT_NONE, "training": 0.75, "formation": Unit.FORMATION_TIGHT, "walk_advance_default": true, "subunit_structure": "file_group", "subunit_size": 16},
-		{"name": "Infantry", "anti_cav": false, "cav": false, "soldiers": 120, "atk": 13, "def": 6, "walk_mps": 1.3, "jog_mps": 2.5, "sprint_mps": 4.0, "accel_mps2": 1.5, "decel_mps2": 3.0, "back_fraction": 0.45, "weapon": LoadoutRegistry.WEAPON_GLADIUS, "sidearm": LoadoutRegistry.WEAPON_PILUM, "shield": LoadoutRegistry.SHIELD_SCUTUM, "armor": LoadoutRegistry.ARMOR_HAMATA, "mount": LoadoutRegistry.MOUNT_NONE, "training": 0.5, "formation": Unit.FORMATION_NORMAL, "subunit_structure": "lateral_halves"},
+		{"name": "Infantry", "anti_cav": false, "cav": false, "soldiers": 120, "atk": 13, "def": 6, "walk_mps": 1.3, "jog_mps": 2.5, "sprint_mps": 4.0, "accel_mps2": 1.5, "decel_mps2": 3.0, "back_fraction": 0.45, "weapon": LoadoutRegistry.WEAPON_GLADIUS, "sidearm": LoadoutRegistry.WEAPON_PILUM, "shield": LoadoutRegistry.SHIELD_SCUTUM, "armor": LoadoutRegistry.ARMOR_HAMATA, "mount": LoadoutRegistry.MOUNT_NONE, "training": 0.5, "formation": Unit.FORMATION_NORMAL, "subunit_structure": "lateral_halves", "fights_singly": true},
 		{"name": "Archers", "anti_cav": false, "cav": false, "ranged": true, "soldiers": 90, "atk": 10, "def": 4, "walk_mps": 1.5, "jog_mps": 3.0, "sprint_mps": 4.5, "accel_mps2": 2.0, "decel_mps2": 3.5, "back_fraction": 0.55, "weapon": LoadoutRegistry.WEAPON_SIDEARM, "shield": LoadoutRegistry.SHIELD_NONE, "armor": LoadoutRegistry.ARMOR_TUNIC, "mount": LoadoutRegistry.MOUNT_NONE, "training": 0.3, "formation": Unit.FORMATION_LOOSE},
 		{"name": "Cavalry", "anti_cav": false, "cav": true, "soldiers": 80, "atk": 16, "def": 5, "walk_mps": 1.7, "jog_mps": 3.5, "canter_mps": 6.0, "sprint_mps": 8.5, "accel_mps2": 2.0, "decel_mps2": 2.0, "back_fraction": 0.3, "weapon": LoadoutRegistry.WEAPON_SPATHA, "sidearm": LoadoutRegistry.WEAPON_LANCE, "shield": LoadoutRegistry.SHIELD_ROUND, "armor": LoadoutRegistry.ARMOR_SQUAMATA, "mount": LoadoutRegistry.MOUNT_WARHORSE, "training": 0.6, "formation": Unit.FORMATION_NORMAL, "file_pitch_m": 1.0, "rank_pitch_m": 3.0, "reform_before_move_default": false, "file_major_reform_default": false},
 		{"name": "Cavalry", "anti_cav": false, "cav": true, "soldiers": 80, "atk": 16, "def": 5, "walk_mps": 1.7, "jog_mps": 3.5, "canter_mps": 6.0, "sprint_mps": 8.5, "accel_mps2": 2.0, "decel_mps2": 2.0, "back_fraction": 0.3, "weapon": LoadoutRegistry.WEAPON_SPATHA, "sidearm": LoadoutRegistry.WEAPON_LANCE, "shield": LoadoutRegistry.SHIELD_ROUND, "armor": LoadoutRegistry.ARMOR_SQUAMATA, "mount": LoadoutRegistry.MOUNT_WARHORSE, "training": 0.6, "formation": Unit.FORMATION_NORMAL, "file_pitch_m": 1.0, "rank_pitch_m": 3.0, "reform_before_move_default": false, "file_major_reform_default": false},
@@ -1457,6 +1477,8 @@ func _spawn_unit(d: Dictionary, team: int, facing: Vector2, pos: Vector2, unit_l
 	# malus (higher); a dict without the key keeps the Unit default.
 	if d.has("atomic_response_s"):
 		u.atomic_response_delay = float(d["atomic_response_s"])
+	# Whether its men can fight each for himself, out of the line (GoesIn).
+	u.fights_singly = bool(d.get("fights_singly", false))
 	# Relational formation keeping (SoldierKeeping), and the path its guide walks.
 	u.relational_keeping = bool(d.get("relational_keeping", false))
 	if d.has("guide_path"):
@@ -1567,6 +1589,8 @@ func _spawn_scenario(specs: Array) -> void:
 		# and a cast here would flatten it before that parse ever saw it.
 		if spec.has("subunit_structure"):
 			d["subunit_structure"] = spec["subunit_structure"]
+		if spec.has("fights_singly"):
+			d["fights_singly"] = bool(spec["fights_singly"])
 		if spec.has("subunit_size"):
 			d["subunit_size"] = int(spec["subunit_size"])
 		if spec.has("frontage_override"):
@@ -2627,6 +2651,8 @@ func _on_soldier_tick() -> void:
 	# pairs, no friendly-contact-tier expansion) than SoldierSteering's own rebuild above, so
 	# it can't share that key without silently reusing the wrong grid.
 	SoldierEnemyContact.accumulate(units, -frame - 1)
+	# Which foes stand near enough a fighting unit for its idle files to go in on.
+	GoesIn.look(units)
 	BorneAlong.mark(units)   # a man a horse shoves along steps out of its way
 	# Ticks run, this one included: set first, so the press below reads the men who fought on
 	# the tick just run, and a seek (which rewinds _tick) rewinds it before anything reads it.
@@ -3440,6 +3466,7 @@ func _apply_order_cmd_unmarked(cmd: Dictionary, from_player: bool) -> void:
 			var u: Unit = _unit_by_uid(int(uid))
 			if u != null:
 				u.set_formation(fm)
+				u.squared_up_from = int(cmd.get("squared_up_from", Unit.NOT_HIS_SQUARE))
 				# Instantaneous mode write: only occupy the queue when the unit is idle.
 				# Replacing a live order would interrupt the maneuver/march it drives
 				# (phase 2), and the durable mode change is already transcript-visible
@@ -4253,7 +4280,7 @@ func _tick_tier_transitions() -> Array:
 		var u = all_units[i] as UnitRef
 		if u == null or u.state == UnitRef.State.DEAD:
 			continue
-		var nearest_gap: float = gaps.nearest(i)
+		var nearest_gap: float = 0.0 if FordPassage.needs_its_men(u) else gaps.nearest(i)
 		if nearest_gap == INF:
 			# No enemy in play: hold the current tier (the victory check ends the battle).
 			# Still counted, since it keeps whatever tier it is already on.
