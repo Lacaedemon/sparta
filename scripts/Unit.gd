@@ -555,6 +555,9 @@ const GAP_DRILL_PRICE := 4.0
 ## his right in his rank, and the right-hand file leader, the guide, walks guide_path (the guide is
 ## the sim's own modelling, SoldierKeepingPlan). Off by default; read by keeps_relationally().
 var relational_keeping: bool = false
+## How far before or behind the line a man of such a block stands before others dress past him
+## (DressOnTheLine); below 0 they always dress on the man beside them.
+var dress_past: float = DressOnTheLine.PAST
 ## The points the guide walks in turn while the men keep relationally (SoldierKeepingGuide.step).
 ## He halts on the last; with none he stands. SoldierBodies.step drops each point he has passed,
 ## and a new order drops the rest (start_order_response).
@@ -14495,7 +14498,7 @@ func to_snapshot_dict() -> Dictionary:
 		"atomic_response_delay": atomic_response_delay,
 		"training": training, "disciplined": disciplined,
 		"relational_keeping": relational_keeping, "guide_path": guide_path.duplicate(),
-		"guide_gait": guide_gait, "keep_close_rate": keep_close_rate,
+		"guide_gait": guide_gait, "keep_close_rate": keep_close_rate, "dress_past": dress_past,
 		"keep_guide_file": keep_guide_file,
 		"guide_awaits_right": guide_awaits_right,
 		"guide_wheels": guide_wheels, "guide_wheel_least": guide_wheel_least,
@@ -14834,6 +14837,7 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	guide_path = PackedVector2Array(d.get("guide_path", PackedVector2Array()))
 	guide_gait = float(d.get("guide_gait", -1.0))
 	keep_close_rate = float(d.get("keep_close_rate", KEEP_CLOSE_RATE))
+	dress_past = float(d.get("dress_past", DressOnTheLine.PAST))
 	keep_guide_file = int(d.get("keep_guide_file", -1))
 	guide_awaits_right = bool(d.get("guide_awaits_right", false))
 	guide_wheels = bool(d.get("guide_wheels", true))
