@@ -1,6 +1,6 @@
 class_name OpensAway
-## Which file stands as a block in close order opens out beside rock, to drill from open order
-## (Unit._begin_opening). Ordered about the middle, each wing opens outward, and with rock in the way of
+## Which file stands as a block opens out beside rock to drill from open order (Unit._begin_opening), and as
+## a block in open order widens (Unit.set_frontage). Ordered about the middle, each wing opens outward, and with rock in the way of
 ## one wing its files never get their distance. The leader of the file on that flank sees the rock beside
 ## him, so his file stands and the rest open away from it, as from a corner file in Aelian 33 (Bingham,
 ## 1616, p. 141): "the rightwing-corner-file to stand (for it hath the right place already) and the rest

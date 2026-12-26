@@ -1,5 +1,5 @@
 extends GutTest
-## A block in close order that is ordered to drill beside rock opens out away from it (OpensAway).
+## A block ordered to drill beside rock opens out, or widens from open order, away from it (OpensAway).
 
 const ROCK := Rect2(1150, 380, 250, 200)
 const LEFT := UnitFormation.Anchor.LEFT
@@ -17,7 +17,8 @@ func after_each() -> void:
 
 
 ## A block of 57 spearmen in close order at `at`, facing `facing`, with `rocks` on the field.
-func _stage(at: Vector2, facing: Vector2, rocks: Array) -> Unit:
+func _stage(at: Vector2, facing: Vector2, rocks: Array, formation: int = Unit.FORMATION_NORMAL,
+		count: int = 57) -> Unit:
 	Replay.forced_seed = 2185
 	_battle = load("res://scenes/Battle.tscn").instantiate()
 	_battle.drill_mode = true
@@ -25,7 +26,7 @@ func _stage(at: Vector2, facing: Vector2, rocks: Array) -> Unit:
 	for rock: Rect2 in rocks:
 		terrain.append({"rect": rock, "type": "hill", "kind": "block"})
 	_battle.terrain = terrain
-	_battle.scenario = [{"team": 0, "type": "Spearmen", "x": at.x, "y": at.y, "count": 57,
+	_battle.scenario = [{"team": 0, "type": "Spearmen", "x": at.x, "y": at.y, "count": count, "formation": formation,
 			"facing": [facing.x, facing.y]}]
 	add_child(_battle)
 	for _i in range(20):
@@ -64,3 +65,22 @@ func test_a_block_beside_rock_opens_away_from_it_to_countermarch() -> void:
 	u.countermarch(Unit.CountermarchVariant.CHORAL)
 	assert_true(u._drill_opening, "it opens out first")
 	assert_eq(u._explicatio_stand_file, 0, "from the file beside the rock")
+
+
+func test_a_block_already_in_open_order_widens_away_from_the_rock() -> void:
+	var u: Unit = await _stage(Vector2(982, 401.5), Vector2.DOWN, [ROCK], Unit.FORMATION_LOOSE, 72)
+	var files: int = UnitFormation.frontage(u)
+	_battle.enqueue_file_double([u.uid], 1)
+	await get_tree().physics_frame
+	assert_eq(u._explicatio_held, LEFT, "the file beside the rock stands")
+	var ticks: int = 0
+	while ticks < 4000 and u.explicatio_drill_active():
+		await get_tree().physics_frame
+		ticks += 1
+	assert_false(u.explicatio_drill_active(), "nobody is held short, so the drill ends")
+	assert_eq(UnitFormation.frontage(u), 2 * files, "on twice the files")
+	var nearest: float = INF
+	for i in range(u.soldiers):
+		for k in range(i):
+			nearest = minf(nearest, u._sim_soldier_pos[i].distance_to(u._sim_soldier_pos[k]))
+	assert_gt(nearest, 0.9 * u.file_pitch_wu(), "and no two men stand squeezed together")

@@ -22,6 +22,9 @@ const DRILL_TICKS := 9600
 ## them. Its front rank stands where it stood: the centre stands 7.5 x 36 wu behind y 537.5.
 const FRONT_ON_THE_HILL_Y := 470.0 + 7.5 * 9.0 - 7.5 * 36.0
 const ROCK_FILES := 9
+## A second hill off the west flank, so that the block has no ground to widen away from the field's hill
+## (test_explicatio_drill.gd's FAR_HILL).
+const FAR_HILL := {"rect": Rect2(500, 380, 80, 200), "type": "hill", "kind": "block"}
 ## Enough men gone from their files, of 131 who go, to have seen every file open out.
 const MANY_GONE := 60
 const HALF_FILE := UnitFormation.ExplicatioDrill.HALF_FILE
@@ -44,7 +47,7 @@ func after_each() -> void:
 
 ## Stage `count` Spearmen at `at`, standing open, in `files` files (0: the default frontage).
 func _stage(at: Vector2 = SPAWN, seed_run: int = 1967, count: int = SPEARMEN,
-		files: int = 0) -> Unit:
+		files: int = 0, hills: Array[Dictionary] = []) -> Unit:
 	Replay.forced_seed = seed_run
 	_battle = load("res://scenes/Battle.tscn").instantiate()
 	_battle.drill_mode = true   # set before add_child so Battle._ready reads it
@@ -53,6 +56,7 @@ func _stage(at: Vector2 = SPAWN, seed_run: int = 1967, count: int = SPEARMEN,
 	if files > 0:
 		spec["frontage_override"] = files
 	_battle.scenario = [spec]
+	_battle.terrain = _battle.TERRAIN + hills
 	add_child(_battle)
 	for _i in range(40):
 		await get_tree().physics_frame
@@ -1067,7 +1071,7 @@ func _stage_alternate_rank() -> Unit:
 ## where each man stood decides who goes.
 func _stage_against_rock() -> Unit:
 	var u: Unit = await _stage(Vector2(1150.0 - 24.0 - 4.0 * 36.0, FRONT_ON_THE_HILL_Y), 1948,
-			SPEARMEN, ROCK_FILES)
+			SPEARMEN, ROCK_FILES, [FAR_HILL])
 	_battle.enqueue_file_double([u.uid], 1, UnitFormation.Anchor.CENTRE, HALF_FILE,
 			OUTWARD, LENGTHEN, DuplicatioMarch.Reading.WALK, FILES_FIRST)
 	return u
@@ -1575,7 +1579,7 @@ func _waiting_on_a_pressed_man(u: Unit) -> int:
 # with no file waiting for good behind them; neither that nor the issue's 36 men is re-measured.
 func test_files_first_leaders_the_rock_stops_at_once_still_let_their_files_go() -> void:
 	var u: Unit = await _stage(Vector2(1108.0 + 4.0 * 9.0 - 4.0 * 36.0, FRONT_ON_THE_HILL_Y), 1948,
-			SPEARMEN, ROCK_FILES)
+			SPEARMEN, ROCK_FILES, [FAR_HILL])
 	var r: float = u.soldier_body_radius()
 	var east: int = 0
 	for i in range(u.soldiers):

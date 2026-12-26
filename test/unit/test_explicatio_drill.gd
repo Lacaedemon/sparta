@@ -53,6 +53,10 @@ func _close_friend() -> Dictionary:
 ## hill's end: the front ranks stand by the rock and the rear ranks come up past them. Its front
 ## rank stands where it stood, so its centre stands 7.5 x 36 wu behind y 537.5, at 267.5.
 const BY_THE_ROCK := Vector2(1150.0 - 24.0 - 4.0 * 36.0, 470.0 + 7.5 * 9.0 - 7.5 * 36.0)
+## A second hill, off the block's west flank: clear of the files a widening about the middle sends west,
+## and in the way of all of them if they went that side. So the block has no ground to widen away from the
+## field's hill (OpensAway), widens about its middle, and the hill holds its east files short.
+const FAR_HILL := {"rect": Rect2(500, 380, 80, 200), "type": "hill", "kind": "block"}
 ## The files of the block beside the hill (BY_THE_ROCK), as it stood at the close pitch.
 const ROCK_FILES := 9
 ## Ticks for the drill to play out. In close order (9 wu pitch) the half-file drill ended by tick
@@ -82,11 +86,12 @@ func after_each() -> void:
 	await get_tree().physics_frame
 
 
-func _stage(units: Array) -> Array:
+func _stage(units: Array, hills: Array[Dictionary] = []) -> Array:
 	Replay.forced_seed = 1948
 	_battle = load("res://scenes/Battle.tscn").instantiate()
 	_battle.drill_mode = true   # set before add_child so Battle._ready reads it
 	_battle.scenario = units
+	_battle.terrain = _battle.TERRAIN + hills
 	add_child(_battle)
 	for _i in range(40):
 		await get_tree().physics_frame
@@ -1278,7 +1283,7 @@ func test_a_files_first_drill_held_off_its_places_by_terrain_stays_in_it() -> vo
 ## on to its places and the drill ends, laying the grid where the men already stand: no man's
 ## target moves further than the reform settle distance as it ends, and nobody ends short.
 func test_a_block_freed_from_the_rock_ends_its_drill_as_a_readout() -> void:
-	var units: Array = await _stage([_by_the_rock()])
+	var units: Array = await _stage([_by_the_rock()], [FAR_HILL])
 	var u: Unit = units[0]
 	_battle.enqueue_file_double([u.uid], 1)
 	await _run(600)
@@ -1297,7 +1302,7 @@ func test_a_block_freed_from_the_rock_ends_its_drill_as_a_readout() -> void:
 ## DRILL_TICKS, and assert it is still under way with men short of their places, the front within
 ## TERRAIN_FELL of its line, no two men nearer than TERRAIN_CLOSEST, and nobody on the rock.
 func _held_by_terrain(opening: int) -> void:
-	var units: Array = await _stage([_by_the_rock()])
+	var units: Array = await _stage([_by_the_rock()], [FAR_HILL])
 	var u: Unit = units[0]
 	_battle.enqueue_file_double([u.uid], 1, UnitFormation.Anchor.CENTRE, HALF_FILE,
 			UnitFormation.ExplicatioSide.OUTWARD, UnitFormation.ExplicatioGround.LENGTHEN,
@@ -1321,7 +1326,7 @@ func _held_by_terrain(opening: int) -> void:
 	# stand north of it (BY_THE_ROCK), where a man may go east of x 1150 without standing on it,
 	# so it is the patch itself, not its west edge, that nobody may stand on.
 	var rock := Rect2()
-	for patch in _battle.terrain:
+	for patch in _battle.TERRAIN:
 		if patch["kind"] == "block":
 			rock = patch["rect"]
 	assert_eq(rock, Rect2(1150, 380, 250, 200), "precondition: the field's hill is the rock")
@@ -1408,7 +1413,7 @@ func test_the_drill_ends_only_as_a_readout() -> void:
 ## on exactly as before: what each man showed on the last tick (where he stood, the press) rides
 ## the snapshot, so the same men follow on every tick and every man stands where he stood.
 func test_a_drill_held_short_plays_on_alike_after_a_restore() -> void:
-	var units: Array = await _stage([_by_the_rock()])
+	var units: Array = await _stage([_by_the_rock()], [FAR_HILL])
 	var u: Unit = units[0]
 	_battle.enqueue_file_double([u.uid], 1)
 	await _run(300)
@@ -1439,7 +1444,7 @@ func _play_out(u: Unit) -> Dictionary:
 ## with the men left, where each stood on the last tick and whether he was pressed closed up with
 ## them, and the drill plays on.
 func test_a_casualty_while_men_are_held_keeps_the_drill_lined_up() -> void:
-	var units: Array = await _stage([_by_the_rock()])
+	var units: Array = await _stage([_by_the_rock()], [FAR_HILL])
 	var u: Unit = units[0]
 	_battle.enqueue_file_double([u.uid], 1)
 	await _run(300)
