@@ -1,4 +1,5 @@
 class_name SquareInTime
+extends RefCounted
 ## When a leader of foot calls for the square against horse: while his men can still finish it before
 ## the first rider is among them. He goes by the ground between the edges of the two blocks, the
 ## riders nearest him and not the middle of the squadron, so a wide line of horse and a deep column
