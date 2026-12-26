@@ -22,13 +22,15 @@ const HASTE_PACE := 0.5
 ## Unit.guide_wheel_pace of his jog and of what his body can speed up and brake by. Once round, he hands
 ## the role back to the right (give_to_the_right).
 static func step(unit: Unit, delta: float) -> void:
-	if not unit.guide_wheels or unit._order_response_timer > 0.0:
-		return
+	if not unit.guide_wheels or unit._order_response_timer > 0.0 or unit._coming_up_from > 0:
+		return   # nor while files are coming up beside him
 	if unit.guide_front_mark != GuideWay.mark(unit):
+		if FordTurn.waits_for(unit, unit.move_target) != null:
+			return   # nor before its turn at a ford
 		_take_up_leg(unit)
 	var turn: float = left(unit)
-	if turn == 0.0:
-		return
+	if turn == 0.0 or GuideFlank.turning(unit):
+		return   # nor before his men, turned aside (GuideFlank), look to their front again
 	var arm: float = WheelRoom.reach(unit._sim_soldier_pos,
 			unit._sim_soldier_pos[SoldierKeepingGuide.guide_of(unit)])
 	var share: float = unit.guide_wheel_pace
@@ -59,7 +61,7 @@ static func wheels_between(unit: Unit, from: Vector2, to: Vector2) -> bool:
 ## Which way each of `unit`'s first `n` men faces this tick: the guide the unit's front, and every
 ## other man as the man he keeps on faced last tick.
 static func facings(unit: Unit, n: int) -> PackedVector2Array:
-	var was: PackedVector2Array = unit._sim_soldier_facing.slice(0, n)
+	var was: PackedVector2Array = GuideFlank.fronts(unit).slice(0, n)
 	var out: PackedVector2Array = unit.soldier_world_facings(n)
 	if was == out:
 		return out
@@ -75,8 +77,8 @@ static func facings(unit: Unit, n: int) -> PackedVector2Array:
 ## Gives the front of the leg to `unit`'s mark: the one on which the guide's own way there runs
 ## straight ahead of him. The front stands for a leg too short to be worth a wheel
 ## (Unit.guide_wheel_worth) or a turn of less than guide_wheel_least. The guide of a wheel is the leader
-## of the file on the side it turns to. With no room to wheel (WheelRoom) he gives none yet, and the
-## block goes on aslant.
+## of the file on the side it turns to. With no room to wheel (WheelRoom) he gives none yet. Where the
+## front stands, the men go aslant, or by the flank (GuideFlank).
 static func _take_up_leg(unit: Unit) -> void:
 	var mark: Vector2 = GuideWay.mark(unit)
 	var way: Vector2 = mark - unit.position
@@ -92,7 +94,11 @@ static func _take_up_leg(unit: Unit) -> void:
 		if absf(across) < to_mark.length():
 			front = to_mark.rotated(asin(across / to_mark.length())).normalized()
 		if not WheelRoom.has(unit, guide, unit.facing.angle_to(front), mark):
+			GuideFlank.take_up(unit, way)
 			return
+		unit.guide_aside = 0.0
 		SoldierKeepingGuide.lead_from(unit, turn > 0.0)
+	else:
+		GuideFlank.take_up(unit, way)
 	unit.guide_front = front
 	unit.guide_front_mark = mark

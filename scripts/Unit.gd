@@ -599,7 +599,14 @@ var guide_way_to: Vector2 = Vector2.INF
 var guide_ample_way: float = GuideLooks.AMPLE_WAY
 ## The share of a walk his men must have slowed to before the guide goes on from a turn (GuideWay).
 var guide_goes_on_at: float = GuideWay.GOES_ON_AT
-## How fast he is turning onto it (rad/s, signed).
+## How far the men are to turn off their front (radians, clockwise on screen, in quarters) to march by
+## the flank or to the rear, the mark that was settled for, and how far they have turned (GuideFlank).
+var guide_aside: float = 0.0
+var guide_aside_mark: Vector2 = Vector2.INF
+var _turned_aside: float = 0.0
+## How far (wu) the men sidestep, rather than turn to their flank for it (GuideFlank).
+var guide_sidesteps: float = UnitManeuver.SIDESTEP_MAX_DISTANCE
+## How fast the guide is turning onto the front of his leg (rad/s, signed).
 var _guide_turn_rate: float = 0.0
 ## What the guide was walking (his route and gait, guide_route and guide_speed) when a march order
 ## came; he keeps at it until the order has reached the men (SoldierKeepingGuide.hold).
@@ -4214,6 +4221,7 @@ func _think(delta: float) -> void:
 		if on_guide:
 			GuideWay.step(self, delta)
 			GuideWheel.step(self, delta)
+			GuideGap.tend(self)
 		var arrived: bool = SoldierKeepingGuide.arrived(self, delta) if on_guide \
 				else position.distance_squared_to(mark) <= 25.0
 		# Wait for the stop only when the unit can actually brake: a degenerate loadout
@@ -8219,6 +8227,8 @@ func guide_speed() -> float:
 		return guide_gait if guide_gait >= 0.0 else walk_speed
 	if _order_response_timer > 0.0:
 		return _guide_held_pace
+	if GuideFlank.turning(self):
+		return 0.0   # nor does he step off before the men have turned
 	var share: float = 1.0
 	if GuideWheel.left(self) != 0.0:
 		if not _is_move_order_in_haste():
@@ -8227,7 +8237,7 @@ func guide_speed() -> float:
 	var here: Vector2 = GuideWay.middle(self)
 	var ground: float = 1.0 if PathField.active == null \
 			else PathField.active.speed_at(_sim_soldier_pos[SoldierKeepingGuide.guide_of(self)])
-	return _order_pace(here, GuideWay.end(self), true) * ground * share
+	return GuideGap.pace(self, _order_pace(here, GuideWay.end(self), true) * ground * share)
 
 
 ## Advance an explicatio drill under way, before the bodies step. Each man who is still
@@ -13058,6 +13068,7 @@ func start_order_response(keeps_places: bool = false) -> void:
 	# order moves the block on the slot grid and the route is simply gone.
 	guide_path = PackedVector2Array()
 	guide_front_mark = Vector2.INF
+	guide_aside_mark = Vector2.INF
 	guide_way = PackedVector2Array()
 	_guide_turn_rate = 0.0
 	# A move/attack order squares a folded unit back to its heading, so it marches as a proper
@@ -13669,6 +13680,7 @@ func _drawn_onto_open_field(now: Vector2, at: Vector2) -> Vector2:
 ## Returns false, and moves nothing, when he will stop where the unit has no room to form on him, by
 ## the field's edge or a rock (_drawn_onto_open_field, from the men's centroid `now`).
 func _reform_on(leader: int, stop: Vector2, now: Vector2) -> bool:
+	KeepersRally.form_on(self, leader)
 	var places: PackedVector2Array = soldier_world_slots(soldiers)
 	if leader >= places.size():
 		return false
@@ -14508,7 +14520,8 @@ func to_snapshot_dict() -> Dictionary:
 		"guide_front": guide_front, "guide_front_mark": guide_front_mark,
 		"guide_way": guide_way.duplicate(), "guide_way_to": guide_way_to,
 		"guide_ample_way": guide_ample_way, "guide_goes_on_at": guide_goes_on_at,
-		"guide_turn_rate": _guide_turn_rate,
+		"guide_turn_rate": _guide_turn_rate, "guide_sidesteps": guide_sidesteps,
+		"guide_aside": guide_aside, "guide_aside_mark": guide_aside_mark, "turned_aside": _turned_aside,
 		"guide_held_route": _guide_held_route.duplicate(), "guide_held_pace": _guide_held_pace,
 		"forming_on_new_front": _forming_on_new_front, "kept_on_men": _kept_on_men,
 		"field_bounds": field_bounds, "retreat_bounds": retreat_bounds,
@@ -14852,6 +14865,10 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	guide_ample_way = d.get("guide_ample_way", GuideLooks.AMPLE_WAY)
 	guide_goes_on_at = d.get("guide_goes_on_at", GuideWay.GOES_ON_AT)
 	_guide_turn_rate = float(d.get("guide_turn_rate", 0.0))
+	guide_sidesteps = float(d.get("guide_sidesteps", UnitManeuver.SIDESTEP_MAX_DISTANCE))
+	guide_aside = float(d.get("guide_aside", 0.0))
+	guide_aside_mark = d.get("guide_aside_mark", Vector2.INF)
+	_turned_aside = float(d.get("turned_aside", 0.0))
 	_guide_held_route = PackedVector2Array(d.get("guide_held_route", PackedVector2Array()))
 	_guide_held_pace = float(d.get("guide_held_pace", 0.0))
 	_forming_on_new_front = bool(d.get("forming_on_new_front", false))

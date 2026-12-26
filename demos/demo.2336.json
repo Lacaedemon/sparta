@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/keepers-go-by-the-flank-2336.json",
+  "caption": "Friends stand across the way of a unit whose men keep formation on each other, too near for it to wheel. Each man turns in his place to the flank and the unit marches along the line that way, then the men turn to their front again. Before, it walked the whole way sideways.",
+  "fixed_fps": 30,
+  "max_frames": 1240,
+  "fps": 10,
+  "width": 720
+}

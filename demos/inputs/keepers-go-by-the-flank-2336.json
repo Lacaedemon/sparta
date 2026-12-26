@@ -1,0 +1,26 @@
+{
+  "_comment": "Friends stand across the way of a body whose men keep formation on each other (relational_keeping), too near for it to wheel. Thirty-six spearmen twelve files broad stand at (660, 620) facing up the field, with ninety infantry in a line of thirty files before them at (720, 505). The player right-clicks a mark beyond the line. Each man turns in his place to the flank, and the body marches along the line by the flank, its front kept. Past the line's end the men turn to their front again, and it goes on to its mark. Before, it walked the whole way along the line sideways, every man looking at the backs of his friends.",
+  "seed": "41883",
+  "drill": true,
+  "map": {"field": [1400, 900], "terrain": []},
+  "scenario": [
+    {"team": 0, "type": "Spearmen", "count": 36, "x": 660, "y": 620, "frontage": 12, "facing": [0, -1], "relational_keeping": true},
+    {"team": 0, "type": "Infantry", "count": 90, "x": 720, "y": 505, "frontage": 30, "facing": [0, -1]}
+  ],
+  "camera": [{"tick": 0, "x": 620, "y": 470, "zoom": 1.2}],
+  "steps": [
+    {"tick": 10, "click": [660, 620]},
+    {"tick": 18, "rmb_click": [600, 290]}
+  ],
+  "state": [8, 25, 50, 75, 100, 125, 150, 175, 200, 225, 250, 275, 300, 325, 350, 375, 400, 425, 450, 475, 500, 525, 550, 575, 600, 625, 650, 675, 700, 725, 750, 775, 800, 825, 850, 875, 900, 925, 950, 975, 1000, 1025, 1050, 1075, 1100, 1125, 1150, 1175, 1200, 1225, 1250, 1275, 1300, 1325, 1350, 1375, 1400, 1425, 1450, 1475, 1500, 1525, 1550, 1575, 1600, 1625, 1650, 1675, 1700, 1725, 1750, 1775, 1800, 1825, 1850, 1875, 1900, 1925, 1950, 1975, 2000, 2025, 2050, 2075, 2100, 2125, 2150, 2175, 2200, 2225, 2250, 2275, 2300, 2325, 2350, 2375, 2400, 2425, 2450, 2475],
+  "expect": [
+    {"tick": 8, "uid": 0, "field": "position", "value": [660, 620]},
+    {"tick": 8, "uid": 1, "field": "position", "value": [720, 505]},
+    {"tick": 600, "uid": 0, "field": "position", "value": [497, 593], "tol": 10.0},
+    {"tick": 600, "uid": 0, "field": "facing", "value": [0, -1], "tol": 0.01},
+    {"tick": 1200, "uid": 0, "field": "position", "value": [400, 502], "tol": 10.0},
+    {"tick": 2475, "uid": 0, "field": "state", "value": "IDLE"},
+    {"tick": 2475, "uid": 0, "field": "position", "value": [600, 290], "tol": 1.0},
+    {"tick": 2475, "uid": 1, "field": "position", "value": [720, 505], "tol": 1.0}
+  ]
+}

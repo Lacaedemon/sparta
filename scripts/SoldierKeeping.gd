@@ -93,7 +93,7 @@ static func targets(unit: Unit, n: int, was := PackedVector2Array(), delta: floa
 	var keeping: Dictionary = SoldierKeepingPlan.plan(files, ranks, unit.keep_guide_file)
 	var bodies: PackedVector2Array = unit._sim_soldier_pos.slice(0, n)
 	var vels: PackedVector2Array = unit._sim_body_vel.slice(0, n)
-	var facings: PackedVector2Array = unit._sim_soldier_facing.slice(0, n)
+	var facings: PackedVector2Array = GuideFlank.fronts(unit).slice(0, n)
 	var leaders: PackedInt32Array = keeping["leaders"]
 	var followers := PackedInt32Array()
 	followers.resize(n)
@@ -124,6 +124,7 @@ static func targets(unit: Unit, n: int, was := PackedVector2Array(), delta: floa
 			carried[i] += (out[i] - unturned[i]) / delta
 	if not line.is_empty():
 		out = DressOnTheLine.up_when_open(out, bodies, facings, files, leaders, line, unit.dress_past)
+	out = KeepersFallBack.in_lanes(unit, out, bodies, facings)
 	var guide: int = keeping["guide"]
 	var passed: int = 0
 	var carry: float = 0.0

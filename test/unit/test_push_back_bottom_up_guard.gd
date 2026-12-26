@@ -33,6 +33,7 @@ const TABLE_WRITE := "(?<!\\w)_sim_soldier_(file|rank|square_slot|row_slot)" \
 ## The functions that may write those tables, and the writes each holds.
 const DEALS := {
 	"DealUnderWay.gd": {"_hand_out": 2},   # the places an order deals, set right, at once or ticks later
+	"KeepersRally.gd": {"form_on": 2},   # the places a rally deals: its leader has the head of his file
 	"SoldierMelee.gd": {"reap": 2},   # a casualty: the men behind him in his file close up
 	"TierTransition.gd": {"demote": 3},   # a unit gives up its bodies, and its places with them
 	"Unit.gd": {

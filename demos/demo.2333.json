@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/keepers-meet-head-on-2333.json",
+  "caption": "Two friendly units whose men keep formation on each other are sent at each other. They halt as they come up, the smaller goes round, the larger stands until it is by, and both march on to their marks. Before, they walked through each other.",
+  "fixed_fps": 30,
+  "max_frames": 1020,
+  "fps": 10,
+  "width": 720
+}

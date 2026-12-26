@@ -292,10 +292,22 @@ verified before the next phase builds on it.
      while the free men still carry the whole ordered march, so they settle ahead of their places.
      A block whose men keep on each other (`Unit.relational_keeping`, off by default) follows its guide,
      who goes round rock and standing friends by turns and waits at each for his men to come up (`GuideWay`).
-     He does not keep behind friends on the march yet.
+     Behind friends on the march he holds back, and of two who march at each other one goes first,
+     as any block's guide does (`KeepBehind`, `GivesWay`).
+     After a rout the leader the men rally on is guide, at the head of his file, till the right-hand file is in its place
+     (`KeepersRally`).
+     Before a gap or a ford narrower than its front he has its outer files fall back, as any block's do (`GuideGap`).
+     Each man falling back drops back in his own lane till the last man of the file he goes behind is past him,
+     and a leader who stays in front is guide meanwhile (`KeepersFallBack`).
+     The files come up again once the whole block is out.
+     He takes a narrower front only where the deeper block runs up against nothing at its turns.
+     He waits his turn at a ford, but does not step back to give room to one who comes over.
      He goes at the pace the order asks of any block (`Unit._order_pace`), slowed by the ground under his own feet.
      His block wheels onto its way before he steps off (`GuideWheel`);
      told to run, he goes on meanwhile at half his pace.
+     Where he has no room to wheel it, or too short a way to be worth it, and that way lies nearer a flank or the rear than the front,
+     each man turns in his place at the word and the block marches as it stands, its front kept,
+     till the men turn back (`GuideFlank`).
      Each man dresses on the nearest man toward the guide who stands in line,
      and looks past one more than a man's breadth behind or before it (`DressOnTheLine`; `Unit.dress_past`).
      So the front stands fast while a reserve's files come up into it.

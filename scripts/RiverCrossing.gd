@@ -57,7 +57,7 @@ static func halt_short(unit: Unit, dest: Vector2, axis: Vector2, half: Vector2, 
 ## Whether some way leads `unit` to `dest`, on its own front or the narrowest it could fall back to.
 static func _passes(unit: Unit, dest: Vector2) -> bool:
 	var files := PackedInt32Array([unit.formation_files(unit.soldiers)])
-	while unit._effective_file_major_reform() and not unit.can_keep_relationally() and files[-1] > 1 \
+	while unit._effective_file_major_reform() and files[-1] > 1 \
 			and FilesFallBack.middle(files[-1]) >= maxi(1, unit.least_gap_files):
 		files.append(FilesFallBack.middle(files[-1]))
 	return Array(files).any(func(n: int) -> bool:
