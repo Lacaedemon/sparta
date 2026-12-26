@@ -121,6 +121,9 @@ exclude = [
   # cts.perseids.org (Perseus text passages linked from docs/terrain-design.md)
   # returned HTTP 502 Bad Gateway to every lychee probe on PR #2136.
   "^https://cts\\.perseids\\.org",
+  # cehhorsereport.vetmed.ucdavis.edu (horses standing in water, cited in
+  # docs/terrain-design.md) refuses lychee with HTTP 403 (PR #2292).
+  '^https://cehhorsereport[.]vetmed[.]ucdavis[.]edu',
   # discovery.ucl.ac.uk (a paper cited in docs/related-games.md) answers
   # lychee with Cloudflare HTTP 520.
   "^https://discovery\\.ucl\\.ac\\.uk",

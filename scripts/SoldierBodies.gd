@@ -1748,7 +1748,7 @@ static func _read_keeper_off_men(unit: Unit, n: int) -> void:
 	unit._body_follow_vel = vel
 	unit._approach_velocity = vel
 	unit._current_speed = vel.length()
-	unit.position = unit.explicatio_grid_position()
+	unit.position = KeepersFallBack.stand(unit, n)
 
 
 ## A routed unit's readout of its `n` men: `position` their centroid, `facing` the sum of their

@@ -25,12 +25,13 @@ static func step(unit: Unit, delta: float) -> void:
 	if turns and KeptWay.is_open(ways(unit), unit.guide_way[0], unit.guide_way.slice(1, 2)):
 		unit.guide_way = unit.guide_way.slice(1)
 	elif fresh or turns or not _open(unit):
-		var way: PackedVector2Array = GuideLooks.way(unit, middle(unit))
+		var way: PackedVector2Array = GuideGap.look(unit, middle(unit))
 		# He stays on the leg he is on unless the new one leads elsewhere.
 		if fresh or way.size() != unit.guide_way.size() \
 				or way[0].distance_to(unit.guide_way[0]) > unit.guide_reach():
 			unit.guide_way = way
 			unit.guide_way_to = unit.move_target
+			unit._kept_way["points"] = way   # what he waits his turn at a ford by (FordTurn.ahead)
 
 
 ## The point the block's centre goes to on the leg `unit`'s guide walks now.
@@ -72,7 +73,7 @@ static func middle(unit: Unit) -> Vector2:
 
 ## The ways open to `unit` past the standing friends, the rock and deep water, on the room of its front.
 static func ways(unit: Unit) -> RouteRoundBoxes:
-	return WaysPast.lay(unit, FriendsGround.standing(unit), 0)[0]
+	return WaysPast.lay(unit, GuideGap.friends(unit), GuideGap.files(unit))[0]
 
 
 ## Whether `unit`, holding to form its ranks before a march, is to wheel onto its way behind its guide

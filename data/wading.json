@@ -1,5 +1,23 @@
 {
-  "_comment": "How deep men will wade (docs/terrain-design.md, Rivers and fords). Depths are metres, for a man on foot and for a horse with its rider; none belongs to a unit type.",
+  "_comment": "How a body wades, and how deep (docs/terrain-design.md, Rivers and fords, and Wading). Every value belongs to a body, a man on foot or a horse with its rider, or to water itself; none belongs to a unit type. Lengths are metres, masses kilograms. Drag widths are drag coefficient times width facing the water. weight_on_feet lists [depth in metres, share of the body's own weight still on its feet].",
+  "water_density_kg_m3": 1000.0,
+  "muscle_efficiency": 0.25,
+  "bodies": {
+    "foot": {
+      "leg_drag_width_m": 0.29,
+      "trunk_height_m": 0.8,
+      "trunk_drag_width_m": 0.35,
+      "weight_on_feet": [[0.0, 1.0], [0.93, 0.591], [1.19, 0.353], [1.39, 0.118]],
+      "source": "Weight on feet: Schneider et al. 2007, mean of men, at hip bone 59.1%, breastbone tip 35.3%, collarbone 11.8%; those landmarks put at 55, 70 and 82% of a 1.70 m stature. Drag widths: two shins 0.12 m wide as cylinders (drag coefficient 1.2), then a trunk 0.35 m wide (1.0); our estimate, checked against Li et al. 2026 (men 38.6% slower in 0.35 m of still water)"
+    },
+    "mounted": {
+      "leg_drag_width_m": 0.38,
+      "trunk_height_m": 0.8,
+      "trunk_drag_width_m": 0.4,
+      "weight_on_feet": [[0.0, 1.0], [0.8, 0.875], [1.0, 0.45], [1.35, 0.25]],
+      "source": "Weight on feet: a horse carries 10-15% less at elbow depth, 50-60% less at shoulder depth, 75% less at hip depth (UC Davis equine report; osteoarthritis study reported by Farms.com); landmarks for a horse of about 1.42 m. Drag widths are our estimate: four cannon-width legs, then a streamlined barrel 0.5 m wide"
+    }
+  },
   "default_limit": "breast_deep",
   "limits": {
     "breast_deep": {

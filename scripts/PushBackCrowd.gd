@@ -34,6 +34,8 @@ var down := PackedByteArray()
 var runs := PackedByteArray()
 ## His bracing (Unit.soldier_brace), against being felled.
 var brace := PackedFloat32Array()
+## The grip the water leaves him (WaterUnderfoot.grip_at). Empty on a map with no river.
+var grip := PackedFloat32Array()
 ## The change in speed this tick's hard blows have made him so far, summed: he is hurt once by the
 ## sum when the blows are done (PushBackStruck._hurt).
 var blown := PackedVector2Array()

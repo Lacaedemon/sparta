@@ -35,25 +35,32 @@ static func pass_down(unit: Unit, rules: Dictionary) -> float:
 
 static func _ride(bearer: Dictionary, unit: Unit, rules: Dictionary, delta: float) -> void:
 	var at: Vector2 = bearer["at"]
-	var pace: float = float(rules["runner_speed" if bearer["on_foot"] else "rider_speed"])
-	if gap_to(at, unit) <= pace * _going(at) * delta:
+	var on_foot: bool = bearer["on_foot"]
+	var way: Array = _way(at, unit.position, float(rules["runner_speed" if on_foot else "rider_speed"]),
+			unit.soldier_body_radius(), on_foot)
+	if gap_to(at, unit) <= float(way[1]) * delta:
 		bearer["wait"] = pass_down(unit, rules)
 	else:
-		bearer["at"] = ride(at, unit.position, pace, unit.soldier_body_radius(), delta)
+		bearer["at"] = at.move_toward(way[0], float(way[1]) * delta)
 
 
 ## Where a man riding from `at` to `goal` at `pace` is after `delta` seconds, keeping `clear` of what he
-## cannot ride through, and slowed by the ground he is on.
+## cannot ride through, and slowed by the ground and the water he is on.
 static func ride(at: Vector2, goal: Vector2, pace: float, clear: float, delta: float) -> Vector2:
+	var way: Array = _way(at, goal, pace, clear, false)
+	return at.move_toward(way[0], float(way[1]) * delta)
+
+
+## The point a messenger at `at` makes for next on his way to `goal`, and how fast he goes there, out of
+## `pace`: he goes round what stops a man on foot or on a horse, whichever he is, and the ground and any
+## water slow him.
+static func _way(at: Vector2, goal: Vector2, pace: float, clear: float, on_foot: bool) -> Array:
+	var ground: PathField = PathField.active if on_foot or PathField.active_mounted == null else PathField.active_mounted
 	var mark: Vector2 = goal
-	if PathField.active != null:
-		mark = PathField.active.next_step(at, goal, clear)
-	return at.move_toward(mark, pace * _going(at) * delta)
-
-
-## The share of his pace that the ground at `at` leaves a rider.
-static func _going(at: Vector2) -> float:
-	return 1.0 if PathField.active == null else PathField.active.speed_at(at)
+	if ground != null:
+		pace *= ground.speed_at(at)
+		mark = ground.next_step(at, goal, clear)
+	return [mark, pace * WaterUnderfoot.pace_at(WaterUnderfoot.messenger(on_foot), at, at.direction_to(mark), pace)]
 
 
 static func _found(own: Array, uid: int) -> Unit:

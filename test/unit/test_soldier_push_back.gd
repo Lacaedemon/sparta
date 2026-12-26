@@ -428,6 +428,104 @@ func test_a_heavier_foe_meeting_a_lighter_head_on_drives_him_back() -> void:
 	assert_almost_eq(heavy.vel.x, light.vel.x, 1e-4, "and the heavier goes on with him")
 
 
+## A foe running east at RUN, overtaken by a foe touching his back who runs a hair faster: CLOSE,
+## a few units in the last place of RUN and under ROUNDOFF * RUN. However little faster, the man
+## behind is coming on at him, so they collide (no legs left to push back with, no ground to keep
+## to): the man ahead is carried on faster than he ran and the man behind is slowed, to the one
+## speed they share. Read against a roundoff, a closing speed that small would count as none, and
+## no blow would pass between them though one is coming on at the other.
+func test_a_foe_overtaking_another_by_a_hair_still_collides_with_him() -> void:
+	const CLOSE := 5e-5
+	assert_lt(CLOSE, SoldierPushBack.ROUNDOFF * RUN, "precondition: within a roundoff of RUN")
+	var c := SoldierPushBack.Crowd.new()
+	c.add_group(TOUCH, [])
+	c.add_group(TOUCH, [])
+	c.add(Vector2(TOUCH, 0), Vector2(TOUCH, 0), Vector2(RUN, 0), MASS, R, 0.0, 0, 0, false, false)
+	c.add(Vector2.ZERO, Vector2.ZERO, Vector2(RUN + CLOSE, 0), MASS, R, 0.0, 1, 1, false, false)
+	var ahead: float = c.vel[0].x
+	var behind: float = c.vel[1].x
+	assert_gt(behind, ahead, "setup: the man behind runs faster, as stored")
+	var left := PackedFloat32Array()
+	left.resize(2)
+	var blow := PackedByteArray()
+	blow.resize(1)
+	var met: bool = PushBackCollide._collide(c, 0, 1, left, c.vel.duplicate(), DELTA, blow, 0)
+	assert_true(met, "they collide")
+	assert_gt(c.vel[0].x, ahead, "the man ahead is carried on faster than he ran")
+	assert_lt(c.vel[1].x, behind, "and the man behind is slowed")
+	assert_eq(c.vel[0].x, c.vel[1].x, "to the one speed they share")
+
+
+## Two foes touching on a slant, 6 degrees off the x axis: one standing, strength enough left to
+## stop the pair, and one running into him at RUN. Along a slant the two speeds a blow makes one
+## read back a few units in the last place apart, the runner still a hair the faster. Nothing else
+## touches either man, so that is no closing of his doing: the passes after the first find them as
+## the first left them and pass them by. Four passes leave both men's speeds and the standing
+## man's strength bit for bit as one pass leaves them, so his legs are not spent a second time.
+func test_a_lone_foe_pair_on_a_slant_meets_once_however_many_passes() -> void:
+	var one: Array = _slant_pair_after(1)
+	var four: Array = _slant_pair_after(SoldierPushBack.ITERATIONS)
+	var c: SoldierPushBack.Crowd = one[0]
+	assert_ne(c.vel[1], _slant * RUN, "setup: they met, and the runner is slowed")
+	assert_lt(one[1][0], _SLANT_LEFT, "setup: the standing man's legs pushed back")
+	assert_gt(c.vel[1].dot(_slant), c.vel[0].dot(_slant), "setup: the runner still reads a hair faster")
+	assert_eq(four[0].vel[0], c.vel[0], "the standing man's speed is one meeting's")
+	assert_eq(four[0].vel[1], c.vel[1], "and so is the runner's")
+	assert_eq(four[1][0], one[1][0], "and the standing man's strength is spent once")
+
+
+const _SLANT_LEFT := 100.0
+var _slant := Vector2.from_angle(deg_to_rad(6.0))   # the line between them
+
+
+## The slanted pair of the test above, through _contact_speeds at `passes`: [crowd, left].
+func _slant_pair_after(passes: int) -> Array:
+	SoldierPushBack.iterations = passes
+	var c := SoldierPushBack.Crowd.new()
+	c.add_group(TOUCH, [])
+	c.add_group(TOUCH, [])
+	c.add(_slant * TOUCH, _slant * TOUCH, Vector2.ZERO, MASS, R, 0.0, 0, 0, false, false)
+	c.add(Vector2.ZERO, Vector2.ZERO, _slant * RUN, MASS, R, 0.0, 1, 1, false, false)
+	var left := PackedFloat32Array([_SLANT_LEFT, 0.0])
+	PushBackSpeeds._contact_speeds(c, PackedInt32Array([0, 1]), PackedFloat32Array(), left, DELTA)
+	return [c, left]
+
+
+## Three men in a line along x, all of one mass, with no legs left to push back: j in the middle,
+## a foe i ahead of him and a foe k behind. j at 4 wu/s runs onto i standing: both go on at 2. Then
+## k at 10 runs onto j, later in the pass: both go on at 6, so j now comes on at i again. A second
+## pass brings i and j together at 4, as a fresh meeting of the two would, and then k, at 6, onto j
+## at 4: both at 5. The pair of i and j is listed both ways round, so k's blow changes the speed of
+## the pair's first man in one listing and of its second in the other.
+func test_a_blow_from_a_third_man_brings_a_met_pair_to_meet_again() -> void:
+	for pairs in [PackedInt32Array([0, 1, 2, 1]), PackedInt32Array([1, 0, 2, 1])]:
+		var way: String = " (pairs %s)" % [pairs]
+		var one: SoldierPushBack.Crowd = _chain_after(1, pairs)
+		assert_eq(one.vel[0].x, 2.0, "setup: the one pass leaves i as his meeting with j left him" + way)
+		assert_eq(one.vel[1].x, 6.0, "setup: k's blow then changed j" + way)
+		var two: SoldierPushBack.Crowd = _chain_after(2, pairs)
+		var fresh: float = (one.vel[0].x + one.vel[1].x) / 2.0
+		assert_eq(two.vel[0].x, fresh, "i and j meet again, as a fresh meeting" + way)
+		assert_eq(two.vel[1].x, 5.0, "and k then comes onto j once more" + way)
+		assert_eq(two.vel[2].x, 5.0, "to the one speed they share" + way)
+
+
+## The chain of the test above, through _contact_speeds at `passes`, its touching pairs `pairs`.
+func _chain_after(passes: int, pairs: PackedInt32Array) -> SoldierPushBack.Crowd:
+	SoldierPushBack.iterations = passes
+	var c := SoldierPushBack.Crowd.new()
+	for _g in range(3):
+		c.add_group(TOUCH, [])
+	var ahead := Vector2(TOUCH, 0)
+	var back := Vector2(-TOUCH, 0)
+	c.add(ahead, ahead, Vector2.ZERO, MASS, R, 0.0, 0, 0, false, false)
+	c.add(Vector2.ZERO, Vector2.ZERO, Vector2(4, 0), MASS, R, 0.0, 1, 1, false, false)
+	c.add(back, back, Vector2(10, 0), MASS, R, 0.0, 0, 2, false, false)
+	var left := PackedFloat32Array([0.0, 0.0, 0.0])
+	PushBackSpeeds._contact_speeds(c, pairs, PackedFloat32Array(), left, DELTA)
+	return c
+
+
 ## A horseman at 35 wu/s and the foe he strikes toward the edge of the foe's ground.
 func _strike_toward_edge(foe_x: float) -> Array:
 	var horse: float = SoldierCombat.profile_for(true, false, false, 1.0, 0,

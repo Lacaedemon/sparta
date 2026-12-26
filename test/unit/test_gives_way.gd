@@ -76,7 +76,7 @@ func test_at_a_ford_he_who_waits_his_turn_there_is_not_let_go_first() -> void:
 		for i in range(2):
 			_battle.enqueue_order([units[i].uid], meet[2 + i], -1)
 		var waited: int = 0
-		for _t in range(4800):
+		for _t in range(9000):   # the ford is waded, and slowly
 			await get_tree().physics_frame
 			waited += int(units[1].has_move_target and FordTurn.waits_for(units[1], units[1].move_target) == units[0])
 			if units[0].current_order == null and units[1].current_order == null:

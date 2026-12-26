@@ -11,14 +11,14 @@
     ]
   },
   "scenario": [{"team": 0, "type": "Infantry", "x": 480, "y": 220, "count": 60, "facing": [0, 1]}],
-  "steps": [{"tick": 10, "click": [480, 220]}, {"tick": 20, "rmb_click": [520, 840]}],
-  "state": [10, 370, 700, 1090, 1270, 1450, 1630, 1990, 2480],
+  "steps": [{"tick": 10, "click": [480, 220]}, {"tick": 20, "rmb_click": [520, 780]}],
+  "state": [10, 370, 700, 1090, 1270, 1450, 1630, 1990, 2480, 3420],
   "expect": [
     {"tick": 700, "uid": 0, "field": "soldiers_in_block_terrain", "value": 0},
     {"tick": 1090, "uid": 0, "field": "soldiers_in_block_terrain", "value": 0},
     {"tick": 1270, "uid": 0, "field": "soldiers_in_block_terrain", "value": 0},
     {"tick": 1450, "uid": 0, "field": "soldiers_in_block_terrain", "value": 0},
     {"tick": 1630, "uid": 0, "field": "soldiers_in_block_terrain", "value": 0},
-    {"tick": 2480, "uid": 0, "field": "position", "value": [520, 840], "tol": 3.0}
+    {"tick": 3420, "uid": 0, "field": "position", "value": [520, 780], "tol": 3.0}
   ]
 }

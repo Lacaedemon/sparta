@@ -1,0 +1,29 @@
+{
+  "_comment": "A river 10 m across, 1.7 m deep, with two fords 8 m wide: the left one 0.35 m deep, the right one 1.1 m. Two blocks of 28 swordsmen, seven files wide, set off side by side for the far bank. The men on the left wade to the shin, those on the right to the waist, so the left block is over first; both are slowest where they climb out. Drill mode.",
+  "seed": "9041",
+  "drill": true,
+  "map": {
+    "field": [1040, 860],
+    "terrain": [],
+    "rivers": [
+      {"rect": [0, 330, 1040, 200], "flow": "x", "depth_m": 1.7, "bank_rise_m": 0.2, "bank_run_m": 1.0, "shelf_m": 3.9,
+       "fords": [{"from": 260, "to": 420, "depth_m": 0.35}, {"from": 620, "to": 780, "depth_m": 1.1}]}
+    ]
+  },
+  "scenario": [
+    {"team": 0, "type": "Infantry", "x": 340, "y": 250, "count": 28, "facing": [0, 1]},
+    {"team": 0, "type": "Infantry", "x": 700, "y": 250, "count": 28, "facing": [0, 1]}
+  ],
+  "steps": [
+    {"tick": 10, "click": [340, 250]}, {"tick": 16, "rmb_click": [340, 660]},
+    {"tick": 24, "click": [700, 250]}, {"tick": 30, "rmb_click": [700, 660]}
+  ],
+  "state": [8, 300, 600, 900, 1200, 1500, 1800, 2100, 2350],
+  "expect": [
+    {"tick": 1500, "uid": 0, "field": "soldiers_in_block_terrain", "value": 0},
+    {"tick": 1500, "uid": 1, "field": "soldiers_in_block_terrain", "value": 0},
+    {"tick": 1800, "uid": 0, "field": "position", "value": [340, 660], "tol": 3.0},
+    {"tick": 1800, "uid": 1, "field": "position", "value": [700, 549], "tol": 15.0},
+    {"tick": 2350, "uid": 1, "field": "position", "value": [700, 660], "tol": 3.0}
+  ]
+}

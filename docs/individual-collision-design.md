@@ -293,6 +293,12 @@ verified before the next phase builds on it.
      A block whose men keep on each other (`Unit.relational_keeping`, off by default) follows its guide,
      who goes round rock and standing friends by turns and waits at each for his men to come up (`GuideWay`).
      He does not keep behind friends on the march yet.
+     Before a gap or a ford narrower than its front he has its outer files fall back, as any block's do (`GuideGap`).
+     Each man falling back drops back in his own lane till the last man of the file he goes behind is past him,
+     and a leader who stays in front is guide meanwhile (`KeepersFallBack`).
+     The files come up again once the whole block is out.
+     He takes a narrower front only where the deeper block runs up against nothing at its turns.
+     He waits his turn at a ford, but does not step back to give room to one who comes over.
      He goes at the pace the order asks of any block (`Unit._order_pace`), slowed by the ground under his own feet.
      His block wheels onto its way before he steps off (`GuideWheel`);
      told to run, he goes on meanwhile at half his pace.

@@ -11,7 +11,8 @@ extends RefCounted
 ## ground and its speed scale always agree about which patch a spot belongs to.
 ##
 ## A man's footing in a shove reads foot_friction_at (SoldierCombat's friction
-## anchor); his pace and effort start reading ground in later terrain steps.
+## anchor). His pace, on foot or horse, reads the rivers (WaterUnderfoot); other ground
+## starts to weigh on it in later terrain steps.
 
 ## The live battle's ground; built in Battle._ready, cleared in _exit_tree.
 static var active: GroundField = null
@@ -19,6 +20,8 @@ static var active: GroundField = null
 var _default: Dictionary
 var _rects: Array[Rect2] = []
 var _grounds: Array[Dictionary] = []
+## The rivers cut through this ground, in the map's order.
+var rivers: Array[River] = []
 
 
 func _init(default_ground: Dictionary) -> void:
@@ -47,6 +50,23 @@ static func foot_friction_at(pos: Vector2) -> float:
 	if active == null:
 		return 1.0
 	return float(active.ground_at(pos)["foot_friction"])
+
+
+## The depth of river water at `pos`: the deepest where rivers meet, 0 on dry ground.
+func river_depth_at(pos: Vector2) -> float:
+	var depth: float = 0.0
+	for river in rivers:
+		depth = maxf(depth, river.depth_at(pos))
+	return depth
+
+
+## Which way the ground at `pos` climbs, as rise over run: the first river holding `pos` says.
+## Zero everywhere else, the field being flat.
+func slope_at(pos: Vector2) -> Vector2:
+	for river in rivers:
+		if river.rect.has_point(pos):
+			return river.slope_at(pos)
+	return Vector2.ZERO
 
 
 ## How many patches lie over the default ground.

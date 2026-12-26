@@ -50,6 +50,7 @@ static func gather(bodies: Array[Unit]) -> Crowd:
 		var drawn: Array[Rect2] = field.block_rects() if rock else ([] as Array[Rect2])
 		if rock:
 			c.bounds = field.field_bounds()
+		var wader: Dictionary = WaterUnderfoot.wader(u)
 		var n: int = u._sim_soldier_pos.size()
 		var r: float = u.soldier_body_radius()
 		var grown: Array[Rect2] = field.grown_block_rects(r) if rock else ([] as Array[Rect2])
@@ -80,6 +81,8 @@ static func gather(bodies: Array[Unit]) -> Crowd:
 			var stops: bool = not runs and not (rides and SoldierPursuitStep.chasing(u, i))
 			var k: int = c.add(p0, p, v, mass, r, strength, u.team, g, stops, holds, down,
 					u.walk_speed, place, brake, files[i], runs, brace)
+			if not wader.is_empty():
+				c.grip.append(WaterUnderfoot.grip_at(wader, p))
 			if i < went:   # a man added this tick was seen going as his own step left him
 				c.seen[k] = u._vel_at_step[i]
 		PushBackOrder._set_leaders(c, u, n, first)

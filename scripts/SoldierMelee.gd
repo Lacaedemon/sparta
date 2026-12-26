@@ -333,8 +333,10 @@ static func _strike(attacker: Unit, ai: int, my_prof: Dictionary, defender: Unit
 	# Footing (docs/combat-model.md "friction-anchored pivot"): each man's push and hold are
 	# bounded by how well his own ground grips his feet, so a man in bog shoves weakly and
 	# is shoved off his feet easily. 1.0 on firm ground leaves every product unchanged.
-	var friction_a: float = GroundField.foot_friction_at(attacker._sim_soldier_pos[ai])
-	var friction_d: float = GroundField.foot_friction_at(defender._sim_soldier_pos[target])
+	var friction_a: float = GroundField.foot_friction_at(attacker._sim_soldier_pos[ai]) \
+			* WaterUnderfoot.grip_of(attacker, attacker._sim_soldier_pos[ai])
+	var friction_d: float = GroundField.foot_friction_at(defender._sim_soldier_pos[target]) \
+			* WaterUnderfoot.grip_of(defender, defender._sim_soldier_pos[target])
 	var impulse_mag: float = SoldierCombat.knockback_impulse(
 			lethality_a, c, en_prof["mass"], eta, impulse_mult, is_piercing) * friction_a
 	# Bracing: a front-facing, set, deep file resists a shove with the whole column's

@@ -14,6 +14,7 @@ static func pace_back(unit: Unit, delta: float) -> Vector2:
 			* unit.formation_speed_factor()
 	if PathField.active != null:
 		pace *= PathField.active.speed_at(unit.position)
+	pace *= WaterUnderfoot.block_pace(unit, -unit.facing.normalized(), pace)
 	unit._current_speed = move_toward(unit._current_speed, pace, unit.accel * delta)
 	return -unit.facing.normalized() * unit._current_speed
 
