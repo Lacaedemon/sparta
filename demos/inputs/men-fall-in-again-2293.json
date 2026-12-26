@@ -26,7 +26,7 @@
     {"tick": 60, "uid": 0, "field": "order_mode", "value": "Hold"},
     {"tick": 60, "uid": 1, "field": "order_mode", "value": "Cycle charge"},
     {"tick": 300, "uid": 0, "field": "state", "value": "FIGHTING"},
-    {"tick": 600, "uid": 0, "field": "state", "value": "IDLE"},
+    {"tick": 800, "uid": 0, "field": "state", "value": "IDLE"},
     {"tick": 1000, "uid": 0, "field": "state", "value": "IDLE"}
   ],
   "defect_exemptions": {
