@@ -32,10 +32,8 @@ static func choice(i: int, here: PackedVector2Array, places: PackedVector2Array,
 	return out
 
 
-## Whether man `b` stands nearer to the place of man `a` than any other man who is not on his own.
+## Whether man `b` stands nearer to the place of man `a` than `a` himself and any other man not on his own.
+## Were `a` the nearer, the two would change back on the next tick, and so on without end.
 static func _is_beside(a: int, b: int, here: PackedVector2Array, places: PackedVector2Array,
 		off: OffTheirPlaces) -> bool:
-	for k in off.about(places[a], here[b].distance_to(places[a])):
-		if k != a:
-			return false
-	return true
+	return off.about(places[a], here[b].distance_to(places[a])).is_empty()

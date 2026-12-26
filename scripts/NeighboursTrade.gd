@@ -6,8 +6,8 @@ class_name NeighboursTrade
 ## decides for another: only two men who picked each other change. A man no such change helps may take
 ## the place of a comrade who steps up into an empty one (StepsUp).
 ## A block that keeps its files and stands with nothing to do (OnHisWay.stands_about) does the same for
-## men the last fight left out of their ranks, and there a man may ask any comrade next to him
-## (NextToHim).
+## men the last fight left out of their ranks, and there a man who makes no headway may ask any
+## comrade next to him (NextToHim).
 ## It is the one change of place after the deal. A block at a drill or fighting makes none: there a man
 ## may have to pass a comrade on purpose (the countermarch, the duplicatio). The one exception is a
 ## countermarch ordered while men are still walking to places they waited for (DealUnderWay): they go on
@@ -36,9 +36,10 @@ static func step(unit: Unit, _delta: float) -> void:
 	var on_place: float = unit.soldier_body_radius() if OnHisWay.straight_in(unit) else 0.0
 	if OnHisWay.stands_about(unit) and places.size() == n:
 		on_place = unit.soldier_body_radius()
-		felt = NextToHim.of(unit.to_slot_frame(unit._sim_soldier_pos), places, on_place, NextToHim.reach_in(unit))
+		felt = NextToHim.of(unit.to_slot_frame(unit._sim_soldier_pos), places, unit._sim_body_vel, on_place,
+				NextToHim.reach_in(unit), NextToHim.NO_HEADWAY * unit.walk_speed)
 		if felt.is_empty():
-			return   # everyone is in his place
+			return   # everyone is in his place, or on a clear way to it
 	var cells: Array = NeighboursCells.of(unit, n, by_file)
 	var files: PackedInt32Array = cells[0]
 	var ranks: PackedInt32Array = cells[1]
@@ -83,8 +84,10 @@ static func agreed(table: Variant, pick: PackedInt32Array) -> Variant:
 ## of them nearest their places, taken together (the squares of the distances add up to least
 ## against what they do now). Of two alike, the one whose place is nearer the front, and then the one
 ## nearer the block's left (`files`, `ranks`). A man with none picks as StepsUp.choice has it, if he is
-## not within `on_place` of his place (0: nobody does). Only men `may` allows pick and are picked. No
-## man's pick reads another's, so two who picked each other each felt the other.
+## not within `on_place` of his place (0: nobody does), and then none makes a change that leaves the
+## longer of the two walks as long or longer: men would change to step up, and the next tick change
+## back. Only men `may` allows pick and are picked. No man's pick reads another's, so two who picked
+## each other each felt the other.
 static func picks(here: PackedVector2Array, places: PackedVector2Array, files: PackedInt32Array,
 		ranks: PackedInt32Array, felt: Array, may: PackedByteArray,
 		on_place: float = 0.0) -> PackedInt32Array:
@@ -97,7 +100,8 @@ static func picks(here: PackedVector2Array, places: PackedVector2Array, files: P
 		for j in (felt[i] if may[i] == 1 else PackedInt32Array()):
 			var apart: Vector2 = here[j] - here[i]
 			var gain: float = (places[i] - places[j]).dot(apart)
-			if j == i or may[j] == 0 or gain <= 0.0 or gain < most:
+			if j == i or may[j] == 0 or gain <= 0.0 or gain < most \
+					or (on_place > 0.0 and not eases_the_longer_walk(here[i], here[j], places[i], places[j])):
 				continue
 			var k: int = out[i]
 			if gain > most or ranks[j] < ranks[k] or (ranks[j] == ranks[k] and files[j] < files[k]):
@@ -106,3 +110,10 @@ static func picks(here: PackedVector2Array, places: PackedVector2Array, files: P
 		if out[i] < 0 and may[i] == 1 and not off.men.is_empty():
 			out[i] = StepsUp.choice(i, here, places, felt[i], may, off)
 	return out
+
+
+## Whether, of a man at `at` with his place at `place` and one at `at_b` with his at `place_b`, the one
+## who then has the longer way to go has less far than either has now, if they change places.
+static func eases_the_longer_walk(at: Vector2, at_b: Vector2, place: Vector2, place_b: Vector2) -> bool:
+	return maxf(at.distance_squared_to(place_b), at_b.distance_squared_to(place)) \
+			< maxf(at.distance_squared_to(place), at_b.distance_squared_to(place_b))

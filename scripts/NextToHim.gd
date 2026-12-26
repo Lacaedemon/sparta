@@ -5,22 +5,32 @@ class_name NextToHim
 ## themselves out after a fight: it is the sim's reading.
 
 
+## The share of a walk below which a man on his way makes no headway.
+const NO_HEADWAY: float = 0.5
+
+
 ## An index list to a man, as Unit._sim_felt has it: for each man of `here` farther than `on_place` from
-## his place the comrades within `reach` of him, and for each of those comrades that man. Empty when
-## everyone is on his place.
-static func of(here: PackedVector2Array, places: PackedVector2Array, on_place: float, reach: float) -> Array:
+## his place who makes no headway, moving (`vel`) at less than `slow`, the comrades within `reach` of
+## him, and for each of those comrades that man. One who walks on to his place asks nobody. Empty when
+## nobody asks.
+static func of(here: PackedVector2Array, places: PackedVector2Array, vel: PackedVector2Array,
+		on_place: float, reach: float, slow: float) -> Array:
 	var off := OffTheirPlaces.new(here, places, on_place, reach)
+	var held := PackedByteArray()
+	held.resize(here.size())
+	for i in off.men:
+		held[i] = 1 if vel[i].length() < slow else 0
 	var out: Array = []
-	if off.men.is_empty():
+	if held.count(1) == 0:
 		return out
 	for i in range(here.size()):
 		out.append(PackedInt32Array())
 	for i in range(here.size()):
 		for k in off.about(here[i], reach):
-			if k == i:
+			if k == i or held[k] == 0:
 				continue
 			out[i].append(k)
-			if off.is_off[i] == 0:
+			if held[i] == 0:
 				out[k].append(i)
 	return out
 

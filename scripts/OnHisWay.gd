@@ -21,7 +21,7 @@ static func straight_in(unit: Unit) -> bool:
 ## Whether `unit` stands with nothing to do, so that men the last fight left out of their ranks can fall
 ## in again as those of a block on the march do.
 static func stands_about(unit: Unit) -> bool:
-	return unit.state == Unit.State.IDLE and not unit.is_engaged() and not unit._in_enemy_contact \
+	return unit.state == Unit.State.IDLE and not unit._drill_opening and not unit.is_engaged() and not unit._in_enemy_contact \
 			and not unit.has_move_target and not unit.is_maneuver_turning() and not unit._reform_holding()
 
 

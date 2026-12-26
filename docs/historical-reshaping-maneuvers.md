@@ -335,8 +335,10 @@ So may the men of a square, or of a block that keeps its ranks, whom an about-fa
 the first to come in along his rank goes on to the place further in when the next man comes up behind him.
 
 A block that keeps its files does the same while it stands with nothing to do, for the men its last fight left out of their ranks.
-There a man may ask any comrade next to him, not only one he is up against (`NextToHim`).
+There a man who makes no headway may ask any comrade next to him, not only one he is up against (`NextToHim`).
 A man thrown among the ranks behind stops a hand's breadth short of every comrade, so he is up against nobody.
+The same clears the jam as a block closes up into compact order or a shield wall, where all come in at once.
+Two men change only where the longer of their two walks gets shorter, so no two change back and forth.
 No source we hold says how men sorted themselves out after a fight, so this too is the sim's reading.
 
 No source we hold covers any of this: neither how the men of such a re-form were told off to their places, nor what two men in each other's way did.
