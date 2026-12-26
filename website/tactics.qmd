@@ -1092,6 +1092,31 @@ the floor that holds the two regiments apart is still measured centre to centre.
 Cavalry's press still stops where the men meet;
 missile troops do not press into a melee at all.
 
+Horsemen sent at an enemy whom your own men in front of them are already fighting
+do not ride into your men's backs (@fig-horse-wait-behind-the-fight).
+They halt a rank's distance behind them and keep their ranks.
+They go on once the way ahead is clear,
+or once an enemy comes near enough to charge.
+The same goes for an order to attack his flank or rear.
+So send them round a flank with a move order if you want them in the fight sooner.
+None of the sources read so far says whether ancient horse waited there or pressed on,
+so a staged battle can be set up either way.
+
+::: {#fig-horse-wait-behind-the-fight .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/horse_wait_behind_the_fight.jpg">
+  <source src="media/horse_wait_behind_the_fight.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Forty horsemen (top) are sent at the spearmen whom their own swordsmen are fighting.
+They walk up, halt a rank's distance behind the swordsmen, and wait there in their ranks.
+:::
+
 ::: {#fig-rear-attack-edge .demo}
 
 ```{=html}

@@ -173,8 +173,9 @@ const REFORM_MODE_TOGGLE_LEAVE := -1
 # same "unchanged" case -- see _apply_order_cmd's read below.
 const LINE_INDEX_UNCHANGED := -1
 # The Unit fields a staged scenario may set to say how a unit's men run once it breaks
-# (SoldierFlight.Follow, SoldierFlight.Refuge) and whom they rally on (RallyLeaders.On).
-const FLIGHT_READINGS: Array[String] = ["rout_follow", "rout_refuge", "rally_on"]
+# (SoldierFlight.Follow, SoldierFlight.Refuge), whom they rally on (RallyLeaders.On) and what its horse
+# do behind friends already fighting (BehindTheFight.Way).
+const FLIGHT_READINGS: Array[String] = ["rout_follow", "rout_refuge", "rally_on", "behind_the_fight"]
 # How far a single arrow-key nudge shifts the unit (world units). 30 wu is ~1.5 m
 # (WORLD_UNITS_PER_METER = 20) — a few soldier-widths, and under the side-step
 # distance ceiling (UnitManeuver.SIDESTEP_MAX_DISTANCE) so a lateral nudge always
