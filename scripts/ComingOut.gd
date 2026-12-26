@@ -18,11 +18,13 @@ static func has_room(unit: Unit, points: PackedVector2Array, boxes: Array[KeepOf
 		return false
 	var wide: int = unit._fronts_before[-1]
 	var lost: bool = FilesLostPlaces.lost(unit)
+	# Nor do men who keep on each other step out beside those still in the gap.
+	var whole: bool = lost or unit.can_keep_relationally()
 	var half: Vector2 = NarrowWay.extents(unit, wide)
 	var deep: float = NarrowWay.extents(unit, on).y
 	var body: float = unit.soldier_body_radius()
 	var aside: float = 0.0 if lost else FilesFallBack.aside(wide, on) * unit.file_pitch_wu()   # more on one flank
-	var last: float = deep if lost else minf(deep, 2.0 * half.y - deep + unit.rank_pitch_wu())
+	var last: float = deep if whole else minf(deep, 2.0 * half.y - deep + unit.rank_pitch_wu())
 	var ground := Rect2(aside - half.x, -deep, 2.0 * half.x, deep + last).grow(body)
 	var on_field := Transform2D(unit.soldier_block_world_angle(), unit.position)
 	if boxes.any(func(b: KeepOffBox) -> bool: return b.overlaps(on_field * PackedVector2Array([ground.position,
