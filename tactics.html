@@ -1273,7 +1273,7 @@ Figure&nbsp;33: Schiltron: the same rear cavalry charge as above, but the unit f
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-battle-ai-leaders-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;34: Two AI unit-leader decisions in one clash: the AI spearmen on the left form the anti-cavalry square on their own as player cavalry closes, with no player key press arming it. The AI infantry on the right advances and attacks, then re-targets and turns to face a second player unit that closes on its flank instead of fighting on with its back exposed.
+Figure&nbsp;34: Two AI unit-leader decisions in one clash: the AI spearmen on the left form the anti-cavalry square on their own once player cavalry is upon them, with no player key press arming it. The AI infantry on the right advances and attacks, then re-targets and turns to face a second player unit that closes on its flank instead of fighting on with its back exposed.
 </figcaption>
 </figure>
 </div>
@@ -2610,6 +2610,21 @@ Figure&nbsp;90: A player Infantry regiment is ordered straight through a held en
 </figcaption>
 </figure>
 </div>
+<p>A regiment in a fight stands where its men stand. Its flag and the middle of its front go forward only as its men gain ground, and back only as they give it, so a regiment does not drift off while its men are locked in place. When a man in the front falls the man behind him steps up into his place, as Asclepiodotus has it of the phalanx (<em>Tactics</em> 3), and the regiment stays where it was while he does.</p>
+<div id="fig-position-with-its-men" class="demo quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-position-with-its-men-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<video class="demo-video" controls="" muted="" loop="" playsinline="" preload="metadata" poster="media/position_with_its_men.jpg">
+  <source src="media/position_with_its_men.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-position-with-its-men-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;91: Infantry (blue) strike a line of archers at one end. The dot marks where each regiment stands. The archers’ dot stays with the men who have not moved, and the infantry’s goes forward as its men do.
+</figcaption>
+</figure>
+</div>
 <p>A move order given while the unit is still fighting takes hold right away — the unit starts marching off toward the new destination immediately, it doesn’t hold the line and keep trading blows first. If no real fight happened under this order, the march just continues to its destination as normal. If the unit <em>was</em> engaged, the destination gets one more check once the fight has genuinely died down: if the ground you were marching toward is now held by a living enemy, the order cancels outright instead of marching the unit into occupied ground, so the commander isn’t left dragging it toward a destination the battle has since invalidated. If the destination is still clear, the march continues as normal even though a fight happened along the way. Reissue the order once the ground clears (or pick a different destination) to redirect the unit for real.</p>
 <div id="fig-move-cancel-on-engagement" class="demo quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-fig figure">
@@ -2621,11 +2636,11 @@ Figure&nbsp;90: A player Infantry regiment is ordered straight through a held en
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-move-cancel-on-engagement-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;91: Redirecting an engaged unit: a mid-fight move order marches the unit off right away, but once its engagement with the enemy dies down the destination is checked one last time — if the enemy still holds that ground, the order cancels outright and the unit falls back into the fight instead of marching into occupied territory.
+Figure&nbsp;92: Redirecting an engaged unit: a mid-fight move order marches the unit off right away, but once its engagement with the enemy dies down the destination is checked one last time — if the enemy still holds that ground, the order cancels outright and the unit falls back into the fight instead of marching into occupied territory.
 </figcaption>
 </figure>
 </div>
-<p>When that mid-fight destination lies <strong>behind</strong> the regiment — a genuine pull-back out of the fight — a well-drilled unit doesn’t pivot in place under pressure. It backs straight out instead, shields still toward the line it just left, ranks square the whole way, and only once it is clear of the grapple does it drill its about-face and march the rest of the way (<a href="#fig-plain-move-withdrawal" class="quarto-xref">Figure&nbsp;92</a>). Every man steps back at his own pace, the men in reach of the foe along with the rest, and a unit pressed all the way to its mark stops there and fights on. The same drill the relieved regiment uses during a line relief, available on demand: order any disciplined, non-hasting unit rearward while it is engaged and it withdraws as a fighting body rather than turning tail. Undisciplined units, and any move ordered at the run, still break off the old way — pace over poise.</p>
+<p>When that mid-fight destination lies <strong>behind</strong> the regiment — a genuine pull-back out of the fight — a well-drilled unit doesn’t pivot in place under pressure. It backs straight out instead, shields still toward the line it just left, ranks square the whole way, and only once it is clear of the grapple does it drill its about-face and march the rest of the way (<a href="#fig-plain-move-withdrawal" class="quarto-xref">Figure&nbsp;93</a>). Every man steps back at his own pace, the men in reach of the foe along with the rest, and a unit pressed all the way to its mark stops there and fights on. The same drill the relieved regiment uses during a line relief, available on demand: order any disciplined, non-hasting unit rearward while it is engaged and it withdraws as a fighting body rather than turning tail. Undisciplined units, and any move ordered at the run, still break off the old way — pace over poise.</p>
 <div id="fig-plain-move-withdrawal" class="demo quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-plain-move-withdrawal-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
@@ -2636,7 +2651,7 @@ Figure&nbsp;91: Redirecting an engaged unit: a mid-fight move order marches the 
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-plain-move-withdrawal-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;92: A fighting regiment ordered to a destination behind it backs out facing-held first — no mid-press pivot — then turns about and marches on once clear of the fight. With the enemy close behind, it sets off without stopping to dress its ranks.
+Figure&nbsp;93: A fighting regiment ordered to a destination behind it backs out facing-held first — no mid-press pivot — then turns about and marches on once clear of the fight. With the enemy close behind, it sets off without stopping to dress its ranks.
 </figcaption>
 </figure>
 </div>
@@ -2644,8 +2659,8 @@ Figure&nbsp;92: A fighting regiment ordered to a destination behind it backs out
 <section id="facing-a-skirmisher-screen" class="level2">
 <h2 class="anchored" data-anchor-id="facing-a-skirmisher-screen">Facing a skirmisher screen</h2>
 <p><strong>Not in play yet.</strong> Screening is a property of a general’s doctrine profile, and nothing in the game selects a profile yet — every battle runs the aggressive doctrine, which does not screen. The behaviour below is built, tested, and shown in the clip; what it is waiting on is a scenario or campaign that can hand a general a different profile. It is described here so the tactics are on the page when that lands.</p>
-<p>A screening general opens the battle by pushing its light troops out in front of the heavy line rather than keeping them in it. The archers move out to a contest line about eight metres ahead of that line — one ranged reach, so their fire covers the ground immediately in front of it — hold there in the skirmish stance, and shoot at whatever comes into range. Their own heavy blocks do not break formation to rescue them. Once the opposing line closes to within about six metres of the screen, or any of its archers already stands within an enemy’s weapon reach, the same subcommander pulls it back — the archers break off the exchange, turn about, and fall back on a diagonal aimed at a gap <strong>between</strong> two of their own blocks rather than straight back through one (<a href="#fig-skirmisher-screen" class="quarto-xref">Figure&nbsp;93</a>).</p>
-<p>The word to fall back stands until they are behind the line (<a href="#fig-skirmishers-recalled" class="quarto-xref">Figure&nbsp;94</a>). They do not turn round to fight the men at their backs, and they are not sent out again while your line stands on the ground they left.</p>
+<p>A screening general opens the battle by pushing its light troops out in front of the heavy line rather than keeping them in it. The archers move out to a contest line about eight metres ahead of that line — one ranged reach, so their fire covers the ground immediately in front of it — hold there in the skirmish stance, and shoot at whatever comes into range. Their own heavy blocks do not break formation to rescue them. Once the opposing line closes to within about six metres of the screen, or any of its archers already stands within an enemy’s weapon reach, the same subcommander pulls it back — the archers break off the exchange, turn about, and fall back on a diagonal aimed at a gap <strong>between</strong> two of their own blocks rather than straight back through one (<a href="#fig-skirmisher-screen" class="quarto-xref">Figure&nbsp;94</a>).</p>
+<p>The word to fall back stands until they are behind the line (<a href="#fig-skirmishers-recalled" class="quarto-xref">Figure&nbsp;95</a>). They do not turn round to fight the men at their backs, and they are not sent out again while your line stands on the ground they left.</p>
 <p>Two things will follow for you. Chasing the screen with your own heavy line pulls that line forward out of dressing and hands the enemy blocks a ragged target, so it is usually better to walk up steadily and let the screen retire. And the moment the screen turns is the moment it is most exposed: cavalry sent wide, or a unit already on that flank, can catch it in the open before it reaches the interval, because its own line will not come out to save it.</p>
 <div id="fig-skirmisher-screen" class="demo quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-fig figure">
@@ -2657,7 +2672,7 @@ Figure&nbsp;92: A fighting regiment ordered to a destination behind it backs out
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-skirmisher-screen-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;93: An enemy archer unit marches out through the interval between two blocks of its own heavy line, its outer files falling back behind the middle ones to pass and coming up again as they leave the gap. It stands ahead of the line while the player line advances. The clip ends as the two meet.
+Figure&nbsp;94: An enemy archer unit marches out through the interval between two blocks of its own heavy line, its outer files falling back behind the middle ones to pass and coming up again as they leave the gap. It stands ahead of the line while the player line advances. The clip ends as the two meet.
 </figcaption>
 </figure>
 </div>
@@ -2671,7 +2686,7 @@ Figure&nbsp;93: An enemy archer unit marches out through the interval between tw
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-skirmishers-recalled-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;94: Enemy archers stand in front of their own line until two player infantry blocks come close. They turn about, go back through the interval between their two spear blocks, and stand behind the line.
+Figure&nbsp;95: Enemy archers stand in front of their own line until two player infantry blocks come close. They turn about, go back through the interval between their two spear blocks, and stand behind the line.
 </figcaption>
 </figure>
 </div>
