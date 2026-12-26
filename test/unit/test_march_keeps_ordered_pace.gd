@@ -5,6 +5,8 @@ extends GutTest
 
 const SPEED_TOLERANCE: float = 0.01   # share of the ordered pace
 const SETTLED_TICK: int = 240
+## A block that wheels onto its way first is at its pace later.
+const WHEELED_TICK: int = 600
 const MEASURED_TICKS: int = 120
 const DELTA: float = 1.0 / 60.0
 const MARCH: Vector2 = Vector2(0.0, 30.0)
@@ -45,16 +47,16 @@ func _run_to(tick: int) -> void:
 
 
 ## Send every block `way` and check what its men and it cover against the pace each was ordered.
-func _march(way: Vector2) -> void:
+func _march(way: Vector2, settled: int = SETTLED_TICK) -> void:
 	var units: Array = DemoStateHash.units_by_uid(get_tree())
 	assert_eq(units.size(), 3, "the three blocks are drawn up")
 	for u in units:
 		_battle.enqueue_order([u.uid], u.position + way, -1)
-	await _run_to(SETTLED_TICK)
+	await _run_to(settled)
 	var men: Array = units.map(_men_at)
 	var stood: Array = units.map(func(u: Unit) -> Vector2: return u.position)
 	var seconds: float = float(MEASURED_TICKS) / Engine.physics_ticks_per_second
-	await _run_to(SETTLED_TICK + MEASURED_TICKS)
+	await _run_to(settled + MEASURED_TICKS)
 	for i in range(units.size()):
 		var u: Unit = units[i]
 		var pace: float = u._current_speed
@@ -70,12 +72,13 @@ func test_a_block_sent_forward_covers_the_pace_ordered() -> void:
 
 
 func test_a_block_sent_off_at_a_slant_covers_the_pace_ordered() -> void:
-	await _march(Vector2(300, 700))
+	await _march(Vector2(300, 700), WHEELED_TICK)
 
 
 ## A lone block whose `led` men have just taken one step of a march at MARCH and the rest have not.
 func _block_a_step_on(led: Callable) -> Unit:
 	var u: Unit = Unit.new()
+	u.relational_keeping = false   # a test of the slot grid
 	u.max_soldiers = 40
 	add_child_autofree(u)
 	u.position = Vector2(400, 400)

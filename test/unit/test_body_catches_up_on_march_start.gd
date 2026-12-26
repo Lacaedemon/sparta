@@ -14,6 +14,7 @@ const TICK: float = 1.0 / 60.0
 ## every body seeded on its slot at rest.
 func _make_block() -> Unit:
 	var u: Unit = Unit.new()
+	u.relational_keeping = false   # a test of the slot grid
 	u.max_soldiers = 30
 	add_child_autofree(u)
 	u.position = Vector2(500, 500)

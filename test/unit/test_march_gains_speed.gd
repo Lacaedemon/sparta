@@ -21,6 +21,7 @@ func _lone_speed(u: Unit, ticks: int) -> float:
 ## starting up to `astray` wu ahead of or behind his place, alternately.
 func _block_speed(astray: float) -> Array[float]:
 	var u := Unit.new()
+	u.relational_keeping = false   # a test of the slot grid
 	u.max_soldiers = 60
 	add_child_autofree(u)
 	u.uid = 1

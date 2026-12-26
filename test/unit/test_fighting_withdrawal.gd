@@ -413,6 +413,7 @@ func test_a_block_that_backs_past_a_mark_close_by_steps_up_to_it_as_it_faces() -
 	var old_pf: PathField = PathField.active
 	PathField.active = null
 	var u := _make_seeded_unit()
+	u.relational_keeping = false   # a test of the slot grid
 	var dest := Vector2(20, -45)
 	_order_move_to(u, dest)
 	_engage(u)

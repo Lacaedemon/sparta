@@ -30,6 +30,7 @@ const FED_GAP_SHARE := 0.25
 
 func _unit(face: Vector2) -> Unit:
 	var u: Unit = Unit.new()
+	u.relational_keeping = false   # a test of the slot grid
 	u.max_soldiers = MEN
 	add_child_autofree(u)   # _ready() sets soldiers = max_soldiers
 	u.uid = 1

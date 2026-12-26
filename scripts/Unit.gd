@@ -8082,7 +8082,7 @@ func follow_line_width() -> float:
 ## in (relational_keeping), and it keeps files and ranks, file-major, as a disciplined foot block
 ## does. Cavalry and a row-major block have no files to keep, so they stand on their slots.
 func can_keep_relationally() -> bool:
-	return relational_keeping and _effective_file_major_reform()
+	return relational_keeping and disciplined and _effective_file_major_reform()
 
 
 ## Whether `count` men step on SoldierKeeping this tick: the block can keep (can_keep_relationally),
@@ -13659,6 +13659,7 @@ func _reform_where_men_will_stop(leader: int = RallyLeaders.NOBODY) -> void:
 	_sim_soldier_pos = here
 	if leader == RallyLeaders.NOBODY or not _reform_on(leader, stops[leader], now):
 		position = _drawn_onto_open_field(now, position)
+		KeepersRally.form_up(self)
 
 
 ## Where the grid laid at `at` comes to lie once drawn back toward `now`, the men's centroid, as far

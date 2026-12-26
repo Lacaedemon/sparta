@@ -61,7 +61,7 @@ static func in_lanes(unit: Unit, places: PackedVector2Array, bodies: PackedVecto
 ## Where `unit` stands, read off its men (Unit.explicatio_grid_position), but for those still on their way
 ## to new places (Unit._couple_transit), each till he comes within a man's breadth of his. While they rally on a leader it stands by him.
 static func stand(unit: Unit, n: int) -> Vector2:
-	if unit._sim_riding_back.has(SoldierPursuitStep.LEADS):
+	if not unit._sim_riding_back.is_empty():
 		return KeepersRally.stand(unit, n)
 	var local: PackedVector2Array = unit.formation_slots(n, false, false)
 	if not unit.couple_transit_active(n) or local.size() != n:

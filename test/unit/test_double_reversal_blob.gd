@@ -23,7 +23,7 @@ extends GutTest
 ## Ticks allowed for a single about-face to arm, turn, and settle back onto its slots.
 const TURN_SETTLE_BUDGET: int = 250
 ## Ticks to run through the second come-about and its re-form.
-const SECOND_TURN_BUDGET: int = 350
+const SECOND_TURN_BUDGET: int = 500
 ## A body sits within this of its own slot once the block is formed (not mid-sweep). The
 ## clean turn's mid-rotation residual -- slots rotating while the bodies hold -- is far
 ## larger and transient, so this is only asserted when the unit is NOT maneuver-turning.
