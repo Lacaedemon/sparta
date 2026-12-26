@@ -102,6 +102,15 @@ func test_whom_the_men_felt_rides_a_snapshot() -> void:
 	assert_true(r._sim_felt[1] is PackedInt32Array, "as an index list to a man")
 
 
+## Bodies seeded afresh have felt nobody: the last bodies' lists go with them.
+func test_bodies_seeded_afresh_have_felt_nobody() -> void:
+	var u := _unit(9, 3)
+	u._sim_felt = [PackedInt32Array([1]), PackedInt32Array([0, 2]),
+			PackedInt32Array([1])]
+	u.seed_sim_soldiers()
+	assert_eq(u._sim_felt, [], "seeded again, no man has felt anyone")
+
+
 ## A reap closes the men's felt lists up over the dead (PushBackFelt.forget), as it closes up the
 ## force on each man (Unit._sim_compression): each dead man's list goes, every survivor forgets him,
 ## and a comrade cited above a dead man is renumbered one down for each dead man below him.

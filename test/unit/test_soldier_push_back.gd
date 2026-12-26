@@ -1272,6 +1272,7 @@ func test_a_row_major_line_deals_no_files() -> void:
 		u._sim_soldier_row_slot.append(n - 1 - i)
 	u._row_slot_files = u.formation_files(n)
 	assert_false(u.in_square(), "setup: the unit stands in line")
+	u._sim_to_place.resize(n)   # each man has read his way to his place, as his step does
 	var c := PushBackUnits.gather([u] as Array[Unit])
 	assert_eq(u._sim_soldier_row_slot.size(), n, "setup: the pairing still holds every man")
 	for m in range(n):
