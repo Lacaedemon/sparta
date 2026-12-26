@@ -42,6 +42,23 @@ func depth_at(pos: Vector2) -> float:
 	return full if wet >= shelf else full * wet / shelf
 
 
+## The slope of the ground at `pos`: which way it climbs, as rise over run. Zero on the
+## flat bed and outside the river.
+func slope_at(pos: Vector2) -> Vector2:
+	if not rect.has_point(pos):
+		return Vector2.ZERO
+	var inward: float = _in_from_side(pos)
+	var grade: float = 0.0
+	if inward < bank_run:
+		grade = bank_rise / bank_run
+	elif inward < bank_run + shelf:
+		grade = bed_depth(pos[flow]) / shelf
+	var across: int = 1 - flow
+	var up := Vector2.ZERO
+	up[across] = -1.0 if pos[across] - rect.position[across] <= rect.end[across] - pos[across] else 1.0
+	return up * grade
+
+
 ## The water too deep for a body that can wade to `limit`, as rects: the channel between the two lines where the
 ## shelving bed passes `limit`, along every stretch no ford makes shallow enough.
 func too_deep(limit: float) -> Array[Rect2]:

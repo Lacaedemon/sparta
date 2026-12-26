@@ -3512,6 +3512,14 @@ A custom map can run a river across the field, dark where it is deep and pale at
 
 - **Deep water stops men** --- men on foot wade to about 1.2 m, breast deep, and horses to about 1.5 m.
   Cavalry can cross in places infantry cannot.
+- **Wading is slow** --- water to a man's knees takes more than a third off his walking pace, and deeper water takes more.
+  A run or a charge loses more than a walk does.
+- **Banks are slow to climb** --- the way out of a river costs more time than the way in.
+- **A block keeps its ranks in the water** --- it goes at the pace of the man the water or the bank slows most,
+  until the last of its men is out.
+- **Men in the water stand badly** --- the water takes weight off their feet,
+  so a blow knocks them back or down more easily than the men on the bank.
+  Hold the far bank and let the enemy come to you through the ford.
 - **Units find the ford** --- order a unit over and it goes the shortest way with a ford in it.
   Where the ford is narrower than its front, drilled infantry fall their outer files back behind the middle,
   go through, and [come up into line again](#a-friendly-unit-standing-in-the-way) on the far side.
@@ -3540,6 +3548,21 @@ A custom map can run a river across the field, dark where it is deep and pale at
 60 infantry are ordered straight over a river too deep to wade.
 The ford, the pale stretch, is narrower than their front,
 so their outer files fall back behind the middle ones, they go over, and the files come up again beyond.
+:::
+
+::: {#fig-wading .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/wading.jpg">
+  <source src="media/wading.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Two blocks of 28 infantry set off side by side.
+The left ford is 0.35 m deep and the right one 1.1 m, so the left block is over first.
 :::
 
 ::: {.callout-tip}

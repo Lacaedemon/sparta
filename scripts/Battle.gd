@@ -806,6 +806,7 @@ func _ready() -> void:
 			_sight_path_field.block_rect(patch["rect"])
 	# The ground each spot carries (GroundField), read per man; cleared in _exit_tree().
 	GroundField.active = GroundField.from_terrain(terrain)
+	GroundField.active.rivers = rivers
 	RiverCrossing.lay(rivers, terrain, field, wading_limit)
 
 	# Build the procedural ground/terrain art (TerrainArt; render-only, fixed art seed --

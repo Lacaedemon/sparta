@@ -2490,6 +2490,7 @@ func _tick_idle_coast(delta: float) -> void:
 		# last touched _approach_velocity.
 		var terrain_speed: float = PathField.active.speed_at(position) \
 				if PathField.active != null else 1.0
+		terrain_speed *= WaterUnderfoot.block_pace(self, travel_dir, _current_speed)
 		_approach_velocity = travel_dir * (_current_speed * terrain_speed)
 		if _current_speed > 0.0 and travel_dir != Vector2.ZERO:
 			position += travel_dir * (_current_speed * terrain_speed * delta)
@@ -5075,7 +5076,8 @@ func _move_to(point: Vector2, delta: float, orderly: bool = false, formed_turn: 
 		_reface(steer_dir)
 	else:
 		_face_dir(steer_dir)
-	var effective_speed: float = _current_speed * terrain_speed
+	var effective_speed: float = _current_speed * terrain_speed \
+			* WaterUnderfoot.block_pace(self, dir, _current_speed)
 	# Turn-before-march: while centre-pivoting a formed march, scale the advance by how
 	# far the unit has come onto its heading. A sharp turn (e.g. a 180° pivot to a rear
 	# destination) nearly halts and pivots, then accelerates as it aligns -- so it
@@ -5164,6 +5166,7 @@ func _press_into(point: Vector2, delta: float, pressing_router: bool = false) ->
 		return
 	var frac: float = routing_melee_press_fraction if pressing_router else melee_press_fraction
 	var dist: float = to.length()
+	frac *= WaterUnderfoot.block_pace(self, to / dist, move_speed * frac)
 	var step: float = minf(move_speed * frac * delta, dist)
 	position += to / dist * step
 	# Same field-edge stop as _move_to: a non-routing unit doesn't follow a routing
@@ -13436,8 +13439,8 @@ func _fled_clear() -> bool:
 ## TODO(#2019): the record's facing does not follow its flight, and a far rally keeps its old fold.
 func _far_flight(delta: float) -> bool:
 	_far_flee_pace = move_toward(_far_flee_pace, flee_speed(), accel * delta)
-	var next: Vector2 = position + SoldierFlight.refuge_direction(self, position) \
-			* _far_flee_pace * delta
+	var way: Vector2 = SoldierFlight.refuge_direction(self, position)
+	var next: Vector2 = position + way * _far_flee_pace * delta * WaterUnderfoot.block_pace(self, way, _far_flee_pace)
 	if next.x < retreat_bounds.position.x or next.x > retreat_bounds.end.x \
 			or next.y < retreat_bounds.position.y or next.y > retreat_bounds.end.y:
 		_escape()
