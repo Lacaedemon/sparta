@@ -144,13 +144,31 @@ static func arrived(unit: Unit, delta: float) -> bool:
 	var route: PackedVector2Array = unit.guide_route(guide)
 	if route.is_empty():
 		return true
-	if GuideWheel.left(unit) != 0.0:
+	if GuideWheel.left(unit) != 0.0 or not GuideWay.on_last_leg(unit):
 		return false
 	if unit.marches_on_guide() and route.size() > 1:
 		return unit._sim_soldier_pos[guide].distance_to(route[0]) <= unit.guide_reach()
+	return stands_at_end(unit, guide, delta)
+
+
+## Whether man `guide` stands at the last point of his route, no faster than one tick of his body's
+## acceleration can stop: within one tick's step at his gait of it, or as near as an ordinary block
+## comes to its mark (MarchHeld.ARRIVED) and, having stepped off (Unit._stepped_off), no nearer than on
+## the last tick, as the men who stand there let him come no farther.
+static func stands_at_end(unit: Unit, guide: int, delta: float) -> bool:
+	var route: PackedVector2Array = unit.guide_route(guide)
+	if guide == NONE or route.is_empty():
+		return false
 	var stop: float = maxf(unit.accel, SoldierBodies.BODY_ACCEL_FLOOR) * delta
-	return unit._sim_soldier_pos[guide].distance_to(route[route.size() - 1]) \
-			<= unit.guide_speed() * delta and unit._sim_body_vel[guide].length() <= stop
+	if unit._sim_body_vel[guide].length() > stop:
+		return false
+	var end: Vector2 = route[route.size() - 1]
+	var short: float = unit._sim_soldier_pos[guide].distance_to(end)
+	if short <= unit.guide_speed() * delta:
+		return true
+	return short <= MarchHeld.ARRIVED and unit._stepped_off \
+			and unit._pos_at_step.size() == unit._sim_soldier_pos.size() \
+			and unit._pos_at_step[guide].distance_to(end) - short <= SoldierBodies.REST_SPEED * delta
 
 
 ## Which of `unit`'s men is its guide (SoldierKeepingPlan), NONE when it has none.
@@ -239,21 +257,25 @@ static func give_to_the_right(unit: Unit, delta: float) -> void:
 		_take_over(unit, guide, right, -1)
 
 
-## Hands `unit`'s guide's role to the leader of its right-hand file, or of its left-hand one if not
-## `right`: he stands in the front rank, and the block wheels on him (GuideWheel).
-static func lead_from(unit: Unit, right: bool) -> void:
+## The leader of `unit`'s right-hand file, or of its left-hand one if not `right`.
+static func leads_from(unit: Unit, right: bool) -> int:
 	var n: int = mini(unit.soldiers, unit._sim_soldier_pos.size())
 	var files: PackedInt32Array = unit._sim_soldier_file.slice(0, n)
-	var ranks: PackedInt32Array = unit.soldier_ranks(n)
 	var file: int = -1
 	if not right:
 		file = files[0]
 		for f in files:
 			file = mini(file, f)
-	var to: int = SoldierKeepingPlan.plan(files, ranks, file)["guide"]
+	return SoldierKeepingPlan.plan(files, unit.soldier_ranks(n), file)["guide"]
+
+
+## Hands `unit`'s guide's role to that man (leads_from): he stands in the front rank, and the block
+## wheels on him (GuideWheel).
+static func lead_from(unit: Unit, right: bool) -> void:
+	var to: int = leads_from(unit, right)
 	var guide: int = guide_of(unit)
 	if to != guide:
-		_take_over(unit, guide, to, file)
+		_take_over(unit, guide, to, -1 if right else unit._sim_soldier_file[to])
 
 
 ## Man `best` takes the role over from man `guide`, and `file` is what Unit.keep_guide_file then

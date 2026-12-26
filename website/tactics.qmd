@@ -2196,6 +2196,7 @@ Some units do not keep their front this way:
 - a unit you give a front of its own with a right-drag turns to that front;
 - a unit set up to keep its places by its neighbours, as in a few of this site's clips, follows the man who guides it.
   If it is sent off its front, it first wheels round the leader of the file on that side, and then marches straight ahead.
+  Where a hill or standing friends lie in its way, its guide leads it round them by turns.
 
 A place well off to its side or its rear still brings the drilled turn for that way, however near it lies.
 No source we hold describes this, so it is the sim's own reading.

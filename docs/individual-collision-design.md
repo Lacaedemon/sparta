@@ -290,7 +290,9 @@ verified before the next phase builds on it.
      (`BehindTheFight`; `Unit.behind_the_fight` turns it off).
      When some of a block's men are held up all the same, `couple` keeps its centre back
      while the free men still carry the whole ordered march, so they settle ahead of their places.
-     Not covered: a block whose men keep on each other (`Unit.relational_keeping`, off by default), whose guide walks his own route.
+     A block whose men keep on each other (`Unit.relational_keeping`, off by default) follows its guide,
+     who goes round rock and standing friends by turns and waits at each for his men to come up (`GuideWay`).
+     He does not keep behind friends on the march yet.
 
    - **Enemy collision -- deferred to #201, still blocked (see #296; #783 is fixed).** The next slice
      (move the not-both-engaged enemy separation + the spear-vs-cavalry hard block to the

@@ -1,0 +1,165 @@
+{
+ "_comment": "A lone block of 48 Infantry, 8 files of 6, facing west (-x) at (1150, 1160), whose men keep formation on each other (relational_keeping), is sent through the real controls (a right-click at tick 40) to (690, 1130), on the far side of a rocky hill. 72 Spearmen stand close by the hill to the south, so the way is round its north end. Its guide wheels the block onto the first leg, walks to the turn and waits there for his men to come up, crosses the hill's north end on the front he has, having no room to wheel beside it, wheels again once clear, and the block stands on its mark by tick 2800. Before, he walked straight at the hill and the block stood against it. The positions are pinned within 2.25 wu, an eighth of the 18 wu pitch, on seed runs 0 to 4, which read the same.",
+ "seed": "20473",
+ "drill": true,
+ "map": {
+  "terrain": [
+   {
+    "rect": [
+     850,
+     1085,
+     90,
+     130
+    ],
+    "type": "hill",
+    "kind": "block"
+   }
+  ]
+ },
+ "scenario": [
+  {
+   "team": 0,
+   "type": "Infantry",
+   "x": 1150,
+   "y": 1160,
+   "count": 48,
+   "frontage": 8,
+   "facing": [
+    -1,
+    0
+   ],
+   "file_major_reform": true,
+   "relational_keeping": true
+  },
+  {
+   "team": 0,
+   "type": "Spearmen",
+   "x": 895,
+   "y": 1300,
+   "count": 72,
+   "facing": [
+    -1,
+    0
+   ]
+  }
+ ],
+ "camera": [
+  {
+   "tick": 0,
+   "x": 850.0,
+   "y": 1090.0,
+   "zoom": 1.1
+  }
+ ],
+ "steps": [
+  {
+   "tick": 14,
+   "click": [
+    1150,
+    1160
+   ]
+  },
+  {
+   "tick": 40,
+   "rmb_click": [
+    690,
+    1130
+   ]
+  }
+ ],
+ "state": [
+  8,
+  200,
+  400,
+  600,
+  800,
+  1000,
+  1200,
+  1400,
+  1600,
+  1800,
+  2000,
+  2200,
+  2400,
+  2600,
+  2800
+ ],
+ "expect": [
+  {
+   "tick": 8,
+   "uid": 0,
+   "field": "position",
+   "value": [
+    1150.0,
+    1160.0
+   ],
+   "tol": 2.25
+  },
+  {
+   "tick": 8,
+   "uid": 1,
+   "field": "position",
+   "value": [
+    895.0,
+    1300.0
+   ],
+   "tol": 2.25
+  },
+  {
+   "tick": 800,
+   "uid": 0,
+   "field": "facing",
+   "value": [
+    -0.52,
+    -0.85
+   ],
+   "tol": 0.03
+  },
+  {
+   "tick": 1200,
+   "uid": 0,
+   "field": "position",
+   "value": [
+    897.0,
+    1003.0
+   ],
+   "tol": 2.25
+  },
+  {
+   "tick": 2400,
+   "uid": 0,
+   "field": "facing",
+   "value": [
+    0.11,
+    0.99
+   ],
+   "tol": 0.03
+  },
+  {
+   "tick": 2800,
+   "uid": 0,
+   "field": "position",
+   "value": [
+    690.0,
+    1130.0
+   ],
+   "tol": 2.25
+  },
+  {
+   "tick": 2800,
+   "uid": 0,
+   "field": "state",
+   "value": "IDLE"
+  },
+  {
+   "tick": 2800,
+   "uid": 1,
+   "field": "position",
+   "value": [
+    895.0,
+    1300.0
+   ],
+   "tol": 2.25
+  }
+ ]
+}
