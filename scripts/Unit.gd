@@ -647,7 +647,8 @@ var _couple_transit: PackedByteArray = PackedByteArray()
 # on one near at hand (GoesIn). False for men who fight only as one line, such as a phalanx.
 @export var fights_singly: bool = false
 # How near his place a foe must stand for a file leader to go in on him.
-@export var go_in_within: float = 5.0 * WorldScaleRef.WU_PER_M
+const GO_IN_WITHIN: float = 5.0 * WorldScaleRef.WU_PER_M
+@export var go_in_within: float = GO_IN_WITHIN
 # How near he goes, as a share of his own reach.
 @export var go_in_stand_frac: float = 0.5
 # Which men go in on a foe this tick (GoesIn.step), one byte a man; read again every tick.
