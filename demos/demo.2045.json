@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/guide-wheels-2045.json",
+  "caption": "70 spearmen whose men keep formation on each other are sent to their right front and then back to their left (right-click, then shift-right-click). Each time the block first wheels onto its way, round the leader of the file on the side it turns to, and then marches straight ahead. Before, it marched slantwise and never turned its front.",
+  "fixed_fps": 30,
+  "max_frames": 960,
+  "fps": 12,
+  "width": 720
+}

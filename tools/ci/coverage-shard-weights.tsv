@@ -127,6 +127,7 @@ res://test/unit/test_ground_footing.gd	0
 res://test/unit/test_ground_types.gd	0
 res://test/unit/test_group_marks.gd	102
 res://test/unit/test_grown_rock.gd	0
+res://test/unit/test_guide_wheel.gd	90
 res://test/unit/test_hold_formation_default.gd	0
 res://test/unit/test_hold_turns_on_its_ground.gd	0
 res://test/unit/test_hud_faction_identity.gd	1

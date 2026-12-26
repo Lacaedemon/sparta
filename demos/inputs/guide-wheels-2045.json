@@ -1,0 +1,27 @@
+{
+  "_comment": "A lone block of 70 Spearmen, 10 files of 7, facing south (+y) at (820, 260), whose men keep formation on each other (relational_keeping), is sent off its front twice through the real controls: at tick 40 a right-click at (710, 360), to its right front, and at 46 a shift right-click that queues a second leg on to (790, 540), back to its left. It wheels before it steps off on each leg, round the leader of the file on the side it turns to: the right-hand file first, then, from about tick 850, the left-hand one, after which the right-hand man leads the march again. It stands on the second mark by tick 1900. Before, it marched both legs slantwise with its front still to the south. The positions are pinned within 2.25 wu, an eighth of the 18 wu pitch, on seed runs 0 to 4, which read the same.",
+  "seed": "20451",
+  "drill": true,
+  "scenario": [
+    {"team": 0, "type": "Spearmen", "x": 820, "y": 260, "count": 70, "frontage": 10,
+      "facing": [0, 1], "file_major_reform": true, "reform_before_move": false,
+      "relational_keeping": true}
+  ],
+  "camera": [
+    {"tick": 0, "x": 720.0, "y": 420.0, "zoom": 1.6}
+  ],
+  "steps": [
+    {"tick": 14, "click": [820, 260]},
+    {"tick": 40, "rmb_click": [710, 360]},
+    {"tick": 46, "rmb_drag": {"from": [790, 540], "to": [790, 540], "shift": true}}
+  ],
+  "state": [8, 100, 200, 300, 400, 500, 600, 700, 800, 900, 1000, 1100, 1200, 1300, 1400, 1500, 1600, 1700, 1900],
+  "expect": [
+    {"tick": 8, "uid": 0, "field": "position", "value": [820.0, 260.0], "tol": 2.25},
+    {"tick": 500, "uid": 0, "field": "facing", "value": [-0.92, 0.39], "tol": 0.03},
+    {"tick": 700, "uid": 0, "field": "position", "value": [747.0, 344.0], "tol": 2.25},
+    {"tick": 1500, "uid": 0, "field": "facing", "value": [0.75, 0.66], "tol": 0.03},
+    {"tick": 1900, "uid": 0, "field": "position", "value": [790.0, 540.0], "tol": 2.25},
+    {"tick": 1900, "uid": 0, "field": "state", "value": "IDLE"}
+  ]
+}
