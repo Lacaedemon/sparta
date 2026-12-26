@@ -13,16 +13,16 @@ func after_each() -> void:
 	await get_tree().physics_frame
 
 
-## A block of 63 archers in open order, nine files of seven, with a block of 80 spearmen level with it at
+## A block of 63 archers in `formation`, nine files of seven, with a block of 80 spearmen level with it at
 ## each of `friends` (x). The widening block comes first.
-func _stage(friends: Array) -> Array[Unit]:
+func _stage(friends: Array, formation: int = Unit.FORMATION_LOOSE) -> Array[Unit]:
 	Replay.forced_seed = 2118
 	_battle = load("res://scenes/Battle.tscn").instantiate()
 	_battle.drill_mode = true
 	var bare: Array[Dictionary] = []
 	_battle.terrain = bare
 	_battle.scenario = [{"team": 0, "type": "Archers", "x": AT.x, "y": AT.y, "count": 63, "frontage": 9,
-			"formation": Unit.FORMATION_LOOSE, "facing": [0, -1]}]
+			"formation": formation, "facing": [0, -1]}]
 	for x: float in friends:
 		_battle.scenario.append({"team": 0, "type": "Spearmen", "x": x, "y": AT.y, "count": 80, "frontage": 10,
 				"facing": [0, -1]})
@@ -79,6 +79,21 @@ func test_between_two_friends_the_files_open_as_far_as_there_is_ground() -> void
 	assert_gt(_room(u, u), 0.9 * u.file_pitch_wu(), "nobody is squeezed")
 	for f: Unit in [units[1], units[2]]:
 		assert_gt(_room(u, f), 0.9 * u.file_pitch_wu(), "nobody comes nearer a friend than a file's distance")
+
+
+func test_a_close_block_with_too_little_ground_shares_what_there_is() -> void:
+	# In close order, 162 wu of front with 60 wu free on either side: too little for its nine files in open
+	# order, which need 288.
+	var units: Array[Unit] = await _stage([981.0, 619.0], Unit.FORMATION_NORMAL)
+	var u: Unit = units[0]
+	assert_almost_eq(u.file_pitch_wu(), 18.0, 0.01, "precondition: it stands in close order")
+	_battle.enqueue_file_double([u.uid], 1)
+	assert_true(u._drill_opening, "precondition: it opens out first")
+	await _run(900)
+	assert_false(u._drill_opening, "it has opened as far as it can")
+	assert_gt(_room(u, u), 18.5, "every man has more room than he had")
+	for f: Unit in [units[1], units[2]]:
+		assert_gt(_room(u, f), 0.9 * u.file_pitch_wu(), "and nobody is pressed against a friend")
 
 
 func test_the_rest_step_up_once_the_friend_has_marched_off() -> void:

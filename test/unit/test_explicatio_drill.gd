@@ -44,6 +44,20 @@ func _close_friend() -> Dictionary:
 	return spec
 
 
+## The block and that friend. File leaders keep off the ground they see a friend stand on (GroundTaken),
+## so here his is kept from them on every tick, for the wing's men to walk up against his.
+func _stage_crowded() -> Array:
+	var units: Array = await _stage([_spearmen(), _close_friend()])
+	var friend: Unit = units[1]
+	var unseen: Callable = func() -> void:
+		if is_instance_valid(friend):
+			friend._ground_box = Rect2()
+	get_tree().physics_frame.connect(unseen)
+	_unseen = unseen
+	await get_tree().physics_frame
+	return units
+
+
 ## Where the block widened beside the field's hill stands: its east flank 24 wu short of the hill's
 ## patch at x 1150, as the block at x 1090 stood at the close pitch (4 files of 9 wu either side of
 ## the middle file: 1090 + 36 = 1126 = 1150 - 24). In open order the half-width is 4 x 36 = 144 wu,
@@ -76,6 +90,7 @@ const HALF_FILE := UnitFormation.ExplicatioDrill.HALF_FILE
 const ALTERNATE_RANK := UnitFormation.ExplicatioDrill.ALTERNATE_RANK
 
 var _battle: Node = null
+var _unseen := Callable()   # what hides the friend's ground (_stage_crowded)
 
 
 func after_each() -> void:
@@ -115,6 +130,8 @@ func _run(ticks: int) -> void:
 
 
 func _free_battle() -> void:
+	if _unseen.is_valid() and get_tree().physics_frame.is_connected(_unseen):
+		get_tree().physics_frame.disconnect(_unseen)
 	_battle.free()
 	_battle = null
 	await get_tree().physics_frame
@@ -951,7 +968,7 @@ func _touched_count(touched: PackedVector2Array) -> int:
 ## regiment stands in close order where the first's wing opens (_close_friend), its men body to
 ## body: the wing's men walk up against them and touch.
 func test_the_touches_do_not_hang_on_the_order_the_regiments_step_in() -> void:
-	var units: Array = await _stage([_spearmen(), _close_friend()])
+	var units: Array = await _stage_crowded()
 	var a: Unit = units[0]
 	var b: Unit = units[1]
 	# Only the first drills: the friend, ordered too, would open out of its close order first.
@@ -1252,7 +1269,7 @@ func test_a_casualty_mid_drill_keeps_the_follow_flags_lined_up() -> void:
 ## the press held stopped following for good and the drill ended with him short. The friend stands
 ## FRIEND_OFF west, where the wing opens.
 func test_a_drill_crowded_by_a_friendly_block_stays_in_it() -> void:
-	var units: Array = await _stage([_spearmen(), _close_friend()])
+	var units: Array = await _stage_crowded()
 	var u: Unit = units[0]
 	_battle.enqueue_file_double([u.uid], 1)
 	assert_true(u.explicatio_drill_active(), "precondition: the widen is the drill")
@@ -1380,7 +1397,7 @@ func test_the_drill_ends_with_the_grid_on_every_man() -> void:
 ## another regiment used to stop a man following for good. (A friendly block on the march passes
 ## through a drilling block without pressing it, so the friend stands, then goes.)
 func test_a_friendly_block_that_presses_and_goes_leaves_nobody_short() -> void:
-	var units: Array = await _stage([_spearmen(), _close_friend()])
+	var units: Array = await _stage_crowded()
 	var u: Unit = units[0]
 	var friend: Unit = units[1]
 	_battle.enqueue_file_double([u.uid], 1)

@@ -7756,6 +7756,8 @@ func _refresh_duplicatio_follow(count: int) -> bool:
 		_explicatio_guide_point = _sim_soldier_pos[led[f]]
 	var plan: Dictionary = DuplicatioDrill.follow_plan(_sim_soldier_file, _sim_soldier_rank,
 			_explicatio_guide_file, file_pitch_wu(), rank_pitch_wu())
+	if _drill_opening:
+		plan = LeavesRoom.lay(plan, self, _explicatio_guide_file, _explicatio_guide_point, true)
 	var points := PackedVector2Array()
 	points.resize(count)
 	points.fill(_explicatio_guide_point)

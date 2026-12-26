@@ -12,8 +12,9 @@ const NEAR := 0.05
 
 ## Lay `plan` (UnitFormation.explicatio_follow_plan) on the ground `unit` has: the leaders of the files that
 ## stay dress nearer each other where their wing is barred. `stand` is the ground of the guide, the leader
-## of `stand_file`. Adds "shut", a set of the old files whose men stay in their file.
-static func lay(plan: Dictionary, unit: Unit, stand_file: int, stand: Vector2) -> Dictionary:
+## of `stand_file`. Adds "shut", a set of the old files whose men stay in their file. With `opening`, the plan
+## (DuplicatioDrill.follow_plan) opens a close block out to drill: every file stays and none is shut.
+static func lay(plan: Dictionary, unit: Unit, stand_file: int, stand: Vector2, opening: bool = false) -> Dictionary:
 	plan["shut"] = {}
 	var taken: Array[KeepOffBox] = GroundTaken.by(unit, unit.file_pitch_wu())
 	var ids: PackedInt32Array = unit._sim_soldier_file
@@ -22,7 +23,7 @@ static func lay(plan: Dictionary, unit: Unit, stand_file: int, stand: Vector2) -
 		return plan
 	var heads: Dictionary = {}
 	for i in range(ids.size()):
-		if unit._sim_soldier_rank[i] == 0 and _stays(unit, ids[i]):
+		if unit._sim_soldier_rank[i] == 0 and (opening or _stays(unit, ids[i])):
 			heads[ids[i]] = i
 	if not heads.has(stand_file):
 		return plan
@@ -41,7 +42,7 @@ static func lay(plan: Dictionary, unit: Unit, stand_file: int, stand: Vector2) -
 		if ahead >= 0 and at.has(ids[ahead]):
 			offsets[heads[f]].x = at[f] - at[ids[ahead]]
 	plan["offsets"] = offsets
-	for n in range(files.size()):
+	for n in range(0 if opening else files.size()):
 		var right: bool = UnitFormation.explicatio_opens_right(files[n] / 2, unit._explicatio_lane_split,
 				unit._explicatio_inward)
 		var next: int = n + (1 if right else -1)
