@@ -16,6 +16,9 @@ const COMMIT_BUDGET_TICKS: int = 900
 ## showed the anchor 54 wu rearward within 20 ticks and still there 200 ticks later.
 const ANCHOR_HOLD_CHECK_TICKS: int = 120
 
+## Ticks for a reserve's files to walk up level with the front.
+const WALK_UP_TICKS: int = 600
+
 const HOST_POS := Vector2(600, 520)
 const RESERVE_POS := Vector2(600, 340)
 
@@ -260,6 +263,54 @@ func test_a_keeping_host_keeps_its_own_guide_when_the_files_come_up() -> void:
 
 func test_a_guide_the_role_passed_to_stays_guide_when_the_files_come_up() -> void:
 	await _assert_keeping_host_keeps_its_guide(true)
+
+
+## Has `reserve_count` men come up into a host keeping on its men, and waits WALK_UP_TICKS after the
+## commit for them. Returns {"host", "guide" (the man who led at the commit), "back" (how far he
+## fell back meanwhile)}.
+func _come_up_beside_the_guide(reserve_count: int) -> Dictionary:
+	_spawn("Infantry", 40, reserve_count, true)
+	await get_tree().physics_frame
+	var host: Unit = _unit_at(HOST_POS)
+	var reserve: Unit = _unit_at(RESERVE_POS)
+	var guide: int = SoldierKeeping.targets(host, host.soldiers)["guide"]
+	_order_reinforce(reserve, host, BattleScript.ReinforceAxis.FILES)
+	for _tick in range(COMMIT_BUDGET_TICKS):
+		await get_tree().physics_frame
+		if not is_instance_valid(reserve) or reserve.state == Unit.State.DEAD:
+			break
+	assert_eq(host.soldiers, 40 + reserve_count, "setup: the reserve commits")
+	assert_eq(SoldierKeeping.targets(host, host.soldiers)["guide"], guide, "he leads as they come up")
+	var stood: float = host._sim_soldier_pos[guide].y
+	var back: float = 0.0
+	for _tick in range(WALK_UP_TICKS):
+		await get_tree().physics_frame
+		back = maxf(back, stood - host._sim_soldier_pos[guide].y)
+	return {"host": host, "guide": guide, "back": back}
+
+
+func test_the_guide_gives_the_right_hand_file_his_role_once_it_is_up() -> void:
+	var run: Dictionary = await _come_up_beside_the_guide(40)
+	var host: Unit = run["host"]
+	var now: int = SoldierKeeping.targets(host, host.soldiers)["guide"]
+	assert_ne(now, run["guide"], "the role has passed")
+	assert_eq(host._sim_soldier_file[now], ReinforceApproach.deepest(host._sim_soldier_file),
+			"to the right-hand file")
+	assert_eq(host.soldier_ranks(host.soldiers)[now], 0, "to its head")
+	assert_eq(host.keep_guide_file, -1, "and nothing pins it")
+	assert_almost_eq(host._sim_soldier_pos[now].y, host._sim_soldier_pos[run["guide"]].y, 1.0,
+			"who stands level with the man who led")
+	assert_lt(float(run["back"]), 1.0, "and he has not fallen back to him")
+
+
+## Ten men make two files, and neither comes up to the right of the host's right-hand file.
+func test_a_guide_still_on_the_right_keeps_his_role() -> void:
+	var run: Dictionary = await _come_up_beside_the_guide(10)
+	var host: Unit = run["host"]
+	assert_eq(host._sim_soldier_file[run["guide"]],
+			ReinforceApproach.deepest(host._sim_soldier_file), "setup: he is on the right still")
+	assert_eq(SoldierKeeping.targets(host, host.soldiers)["guide"], run["guide"], "he leads on")
+	assert_false(host.guide_awaits_right, "and waits for nobody")
 
 
 func test_guards_refuse_the_pair() -> void:

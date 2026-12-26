@@ -502,6 +502,20 @@ func test_a_guide_falling_mid_march_hands_the_order_to_the_next_file_leader() ->
 	_check_halted(u, dest, "after the guide fell")
 
 
+func test_the_man_who_takes_the_role_from_a_fallen_guide_waits_for_nobody() -> void:
+	var u := _block(9)
+	_order(u, u.position + Vector2(0.0, 150.0))
+	_tick(u, 60)
+	u.guide_awaits_right = true   # as with a reserve's file on its way up
+	u._sim_soldier_hp[_guide(u)] = 0.0
+	SoldierMelee.reap(u, null)
+	assert_false(u.guide_awaits_right, "the wait was the fallen man's")
+	var file: int = u.keep_guide_file
+	assert_gt(file, -1, "setup: the role passed to another file")
+	_tick(u, 60)
+	assert_eq(u.keep_guide_file, file, "and he leads on")
+
+
 func test_a_guide_falling_while_an_order_is_on_its_way_hands_on_what_he_holds() -> void:
 	var u := _block(23)
 	_order(u, u.position + Vector2(0.0, 200.0))

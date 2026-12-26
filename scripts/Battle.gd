@@ -2010,6 +2010,7 @@ func _spawn_rearguard_detachment(parent: Unit, soldier_count: int, delay_sec: fl
 	ud["relational_keeping"] = false
 	ud["guide_path"] = PackedVector2Array()
 	ud["keep_guide_file"] = -1
+	ud["guide_awaits_right"] = false
 	ud["guide_held_route"] = PackedVector2Array()
 	ud["guide_held_pace"] = 0.0
 	ud["forming_on_new_front"] = false

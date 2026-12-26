@@ -411,6 +411,8 @@ static func step(unit: Unit, delta: float) -> void:
 	# target is his place on the men he keeps on, and the guide's is his mark on his path, all read
 	# from where the men stood when the tick began. No slot and no unit.position enters it. A man
 	# in the fight keeps to the fight's own targets.
+	if unit.keeps_relationally(n):
+		SoldierKeepingGuide.give_to_the_right(unit, delta)
 	var keeping: Dictionary = SoldierKeeping.targets(unit, n) if unit.keeps_relationally(n) else {}
 	var keeps: bool = n > 0 and not keeping.is_empty() \
 			and keeping.get("places", PackedVector2Array()).size() == n
