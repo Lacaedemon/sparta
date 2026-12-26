@@ -43,6 +43,12 @@ static func _reach(unit: Unit) -> float:
 	return (NarrowWay.extents(unit, files) if files > 0 else unit._far_tier_half_extents()).length()
 
 
+## How far from the water `unit` waits for `f`, who comes out against it: far enough for him to turn there and go
+## round it, and a file's width over, since it does not step back for less (standing_back).
+static func _room(f: Unit, unit: Unit) -> float:
+	return _reach(f) + f.corner_clearance(NarrowWay.extents(f, 0)) + _reach(unit) + unit.file_pitch_wu()
+
+
 ## Whether `f` makes for `ford` or is in it, or, going `against` one who waits, has yet to leave the bank he comes to.
 static func _goes_over(f: Unit, ford: Dictionary, against: bool) -> bool:
 	return _makes_for(f, ford) or (_off(f, ford) <= 2.0 * _reach(f) if against else _is_in(f, ford))
@@ -54,10 +60,12 @@ static func _friends_on_the_march(units: Array, unit: Unit) -> Array:
 
 
 ## Those of `units` who come over against `unit`, or wait for it: no ground to go round till it is out with room to turn.
+## Once it is on its way round one, he stays in the way it keeps: forgetting him as it backs off to turn would send it back over.
 static func coming_against(units: Array, unit: Unit, to: Vector2) -> Array:
 	var next: Dictionary = ahead(unit)
 	var fords: Array = PathField.for_unit(unit).crossings.filter(func(c: Dictionary) -> bool: return c == next or _off(unit, c) <= _reach(unit))
-	return _friends_on_the_march(units, unit).filter(func(f: Unit) -> bool: return fords.any(func(c: Dictionary) -> bool:
+	var round_whom: Array = unit._kept_way.get("friends", []) if unit._kept_way.get("round", false) else []
+	return _friends_on_the_march(units, unit).filter(func(f: Unit) -> bool: return not round_whom.has(f.uid) and fords.any(func(c: Dictionary) -> bool:
 			return _against(f, to, c) and (f._held_up_by == unit.uid or _goes_over(f, c, true))))
 
 
@@ -74,7 +82,7 @@ static func waits_for(unit: Unit, to: Vector2) -> Unit:
 		var near: bool = unit.position.distance_to(f.position) < both
 		var passes: bool = against and near and _off(f, ford) < off and not f.is_engaged() \
 				and unit.position.distance_to(f.move_target) > both
-		var goes: bool = (both + _reach(f) > off if against else near) and _goes_over(f, ford, against)
+		var goes: bool = (_room(f, unit) > off if against else near) and _goes_over(f, ford, against)
 		var theirs: float = _off(f, ford) if _makes_for(f, ford) and not _is_in(f, ford) else -1.0
 		if (passes or goes) and (theirs < off or theirs == off and f.uid < unit.uid):
 			return f
@@ -86,7 +94,7 @@ static func waits_for(unit: Unit, to: Vector2) -> Unit:
 static func standing_back(unit: Unit, to: Vector2, f: Unit) -> Vector2:
 	var ford: Dictionary = ahead(unit)
 	if f == null or not _against(f, to, ford) or unit._in_enemy_contact or unit.is_engaged() \
-			or 2.0 * _reach(f) + _reach(unit) - _off(unit, ford) <= unit.file_pitch_wu():
+			or _room(f, unit) - _off(unit, ford) <= unit.file_pitch_wu():
 		return Vector2.ZERO
 	var own_side: String = "near" if unit.position.distance_to(ford["near"]) < unit.position.distance_to(ford["far"]) else "far"
 	var back: Vector2 = ford["ford"].get_center().direction_to(ford[own_side])

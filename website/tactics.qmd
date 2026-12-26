@@ -3456,8 +3456,8 @@ A custom map can run a river across the field, dark where it is deep and pale at
 - **Cavalry and undrilled infantry need room** --- they cannot fall files back,
   so give them a front narrower than the ford first.
 - **Marching units take turns, attacking units do not** --- one that follows another over keeps clear of its rear,
-  and of two that come from either bank, the one farther from the ford waits,
-  stepping back if it is too near the ford, until the other is over and past it.
+  and of two that come from either bank, the one farther from the ford waits until the other is over and past it.
+  It halts far enough off for the other to come out and wheel round it, and steps back if it is too near.
   If an enemy falls on it while it waits, it fights, and marches on when its turn comes.
 - **With no way over, the river holds** --- a unit ordered over halts on the near bank,
   and one going at an enemy on the far side stops at the water's edge.

@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/two-ways-over-a-ford-2294.json",
+  "caption": "Eighty friendly swordsmen come over a ford (the pale stretch) while thirty wait on the far bank to go the other way. The thirty now halt far enough from the water for the eighty to wheel round them, march on, and leave the ford to them. Before, they stood too near: the eighty swung about at the water's edge and the thirty never got their turn.",
+  "fixed_fps": 30,
+  "max_frames": 1500,
+  "fps": 12,
+  "width": 720
+}

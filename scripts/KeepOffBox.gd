@@ -16,6 +16,12 @@ func _init(box: Rect2, turned: float) -> void:
 	rect = box
 	angle = turned
 	middle = rect.get_center().rotated(angle)
+	grow(0.0)
+
+
+## Make the box larger by `by` on every side, or smaller again.
+func grow(by: float) -> void:
+	rect = rect.grow(by)
 	_reach = rect.size.length() * 0.5
 
 

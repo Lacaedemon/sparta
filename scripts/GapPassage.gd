@@ -16,14 +16,35 @@ static func tend(unit: Unit, points: PackedVector2Array, boxes: Array[KeepOffBox
 	var to: int = unit._kept_way.get("files", 0)
 	if to > 0 and to < on and not points.is_empty():
 		var way: Vector2 = unit.position.direction_to(points[0])   # those it leaves behind make no gap
-		if FilesFallBack.can(unit) and tight(unit, points, boxes.filter(func(b: KeepOffBox) -> bool:
-				return not b.behind(unit.position, way)), on, unit.position) < INF:
-			FilesFallBack.fall_back(unit)
+		if FilesFallBack.can(unit):
+			var first: float = tight(unit, points, boxes.filter(func(b: KeepOffBox) -> bool:
+					return not b.behind(unit.position, way)), on, unit.position)
+			if first < INF and (_near(unit, first) or _room_behind(unit, on)):
+				FilesFallBack.fall_back(unit)
 	elif not unit._fronts_before.is_empty() and (to == 0 or to == on) \
 			and unit._current_speed <= unit.walk_speed + Unit.ARRIVE_SPEED_EPSILON \
 			and ComingOut.has_room(unit, points, boxes, on):
 		unit._kept_way = {}   # on its wider front he looks for his way afresh
 		FilesFallBack.come_up(unit)
+
+
+## Whether the ground behind `unit` that its files fall back on, from a front of `files`, is clear of
+## friends who stand. Men who fell back among their ranks would stay caught in them, so till it is
+## clear the block marches on as it is.
+static func _room_behind(unit: Unit, files: int) -> bool:
+	var deeper: Vector2 = NarrowWay.extents(unit, FilesFallBack.middle(files))
+	var side: Vector2 = unit.facing.orthogonal() * (deeper.x + unit.soldier_body_radius())
+	var tail: Vector2 = unit.position - unit.facing * (deeper.y + unit.rank_pitch_wu())
+	var ground := PackedVector2Array([unit.position - side, unit.position + side, tail + side, tail - side])
+	return not FriendsGround.standing(unit, true).any(func(f: Unit) -> bool:
+			return KeepOffBox.new(f._ground_box, f._grid_angle_at_step).overlaps(ground))
+
+
+## Whether `unit` is so near the gap, `first` ahead of its centre, that it can only just halt before it.
+static func _near(unit: Unit, first: float) -> bool:
+	var brake: float = unit.arrival_brake_rate()
+	var room: float = first - NarrowWay.extents(unit, 0).y - unit.soldier_body_radius()
+	return brake <= 0.0 or room <= unit._current_speed * unit._current_speed / (2.0 * brake) + unit.rank_pitch_wu()
 
 
 ## Tend it where no friends stand in the way of `unit`: its files come up as soon as there is room, where it

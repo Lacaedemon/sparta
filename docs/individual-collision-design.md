@@ -258,6 +258,9 @@ verified before the next phase builds on it.
      That price is the sim's own reading.
      As the gap comes near (`GapPassage.tend`) the outer files fall back behind the middle ones (`FilesFallBack`),
      half the files at a time, a quarter from either flank, each whole behind one of the middle files.
+     Where friends stand on the ground just behind, the block marches on until that is clear,
+     or until it can only just halt before the gap: men who fall back in among friends' ranks stay caught there.
+     No source found so far speaks of this, so it is the sim's own reading.
      The middle files keep their ground: `position` is shifted once, as the files are dealt, by the way the grid's centre moves,
      so no man who stays is given a new place.
      Each man who falls back stays in his lane till the last man of the file he goes behind has passed him,

@@ -207,14 +207,15 @@ func _goes_over(u: Unit, mark: Vector2) -> bool:
 	return dry and u.position.distance_to(mark) < 10.0
 
 
-## Send `south` and a block of 40 foot over the river against each other, by a ford from x = 560 to `to`, with
-## `foes` about.
-func _meet(south: Dictionary, to: float, foes: Array = []) -> void:
+## Send `south` and a block of 40 foot over the river against each other to their `marks`, by a ford from x = 560 to
+## `to`, with `foes` about.
+func _meet(south: Dictionary, to: float, foes: Array = [],
+		marks: Array = [Vector2(400, 820), Vector2(860, 100)]) -> void:
 	var units: Array[Unit] = await _start([{"from": 560, "to": to, "depth_m": 0.7}],
 			[south, _foot(40, Vector2(620, 760)).merged({"facing": [0, -1]}, true)] + foes)
 	units.resize(2)
-	_battle.enqueue_order([units[0].uid], Vector2(400, 820), -1)
-	_battle.enqueue_order([units[1].uid], Vector2(860, 100), -1)
+	for i in range(2):
+		_battle.enqueue_order([units[i].uid], marks[i], -1)
 	var together: bool = false
 	var waited: bool = false
 	var ticks: int = 0
@@ -225,16 +226,20 @@ func _meet(south: Dictionary, to: float, foes: Array = []) -> void:
 		waited = waited or units.any(func(u: Unit) -> bool: return FordTurn.waits_for(u, u.move_target) != null)
 	assert_true(waited and not together, "one waits, and they are never both in it")
 	assert_gt(units[0].position.y, FAR_BANK + 100.0, "one is over")
-	assert_lt(units[1].position.distance_to(Vector2(860, 100)), 10.0, "and so is the other")
+	assert_lt(units[1].position.distance_to(marks[1]), 10.0, "and so is the other")
 
 
 func test_two_blocks_from_either_bank_take_turns() -> void:
 	var horse: Dictionary = _foot(12, Vector2(680, 120)).merged({"type": "Cavalry"}, true)
-	# At a narrow ford, at a wide one, horse with foot, and far from any foe.
+	# At a narrow ford, at a wide one, horse with foot, far from any foe, and where the first out has to wheel round
+	# the other to go on.
 	for meet: Array in [[_foot(40, Vector2(480, 120)), 680.0, []], [_foot(40, Vector2(680, 120)), 800.0, []],
-			[horse, 800.0, []], [_foot(40, Vector2(680, 120)), 800.0, [_foot(10, Vector2(680, 4000), 1)]]]:
+			[horse, 800.0, []], [_foot(40, Vector2(680, 120)), 800.0, [_foot(10, Vector2(680, 4000), 1)]],
+			[_foot(60, Vector2(620, 120)), 1000.0, []]]:
 		await _meet(meet[0], meet[1], meet[2])
 		await after_each()
+	# Straight across, where the first out has to back off to have room to turn round the one who waits.
+	await _meet(_foot(60, Vector2(620, 120)), 720.0, [], [Vector2(620, 820), Vector2(620, 100)])
 
 
 func test_a_block_attacked_as_it_waits_fights_and_then_marches_on() -> void:
@@ -360,6 +365,31 @@ func test_horsemen_are_sent_over_where_they_can_wade_and_have_room() -> void:
 	assert_lt(units[0].clamp_order_destination(Vector2(800, 720)).y, 250.0, "nor over by a ford too narrow for them")
 
 
+func test_a_block_as_wide_as_the_ford_does_not_try_it_on_its_own_front() -> void:
+	# Its men just fit between the deep on either side, with no ground to stray in as they wheel into it.
+	var units: Array[Unit] = await _start([{"from": 560, "to": 720, "depth_m": 0.7}], [_foot(44, Vector2(720, 120))])
+	assert_true(await _goes_over(units[0], Vector2(620, 820)), "it is over")
+	assert_lt(_fewest_files, 9, "its outer files fell back")
+
+
+func test_a_block_with_friends_close_behind_marches_on_before_its_files_fall_back() -> void:
+	# The other comes over first, and halts on the ground just behind it.
+	var units: Array[Unit] = await _start([{"from": 560, "to": 720, "depth_m": 0.7}],
+			[_foot(40, Vector2(720, 120)), _foot(60, Vector2(620, 760)).merged({"facing": [0, -1]}, true)])
+	_battle.enqueue_order([units[0].uid], Vector2(620, 820), -1)
+	_battle.enqueue_order([units[1].uid], Vector2(620, 100), -1)
+	var among: int = 0   # its men with friends all about them as its files fall back
+	var ticks: int = 0
+	while ticks < 9000 and (ticks < 120 or units[1].has_move_target):
+		await get_tree().physics_frame
+		ticks += 1
+		if ticks % 30 == 0 and not units[1]._fronts_before.is_empty():
+			var theirs: float = Array(units[0]._sim_soldier_pos).map(func(p: Vector2) -> float: return p.y).min()
+			among = maxi(among, Array(units[1]._sim_soldier_pos).filter(func(p: Vector2) -> bool: return p.y > theirs + 20.0).size())
+	assert_eq(among, 0, "nobody falls back into their ranks")
+	assert_lt(units[1].position.distance_to(Vector2(620, 100)), 10.0, "and it gets over to its mark")
+
+
 func test_the_way_over_is_the_middle_of_the_ford() -> void:
 	var river: River = _river({"fords": FORD + [{"from": 900, "to": 960, "depth_m": 1.5}]})
 	var ways: Array[Dictionary] = river.crossings(1.22 * WU)
@@ -368,3 +398,4 @@ func test_the_way_over_is_the_middle_of_the_ford() -> void:
 	assert_lt(ways[0]["near"].y, ways[0]["far"].y, "from side to side")
 	assert_eq([ways[0]["ford"].position.x, ways[0]["ford"].end.x], [560.0, 680.0], "between the deep on either side")
 	assert_eq(river.crossings(1.6 * WU).size(), 2, "both are open to a taller limit")
+

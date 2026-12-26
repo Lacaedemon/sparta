@@ -190,6 +190,7 @@ Its guide leads it the shortest way with a ford in it, as he leads it past stand
 Where the ford is narrower than its front, its outer files fall back behind the middle ones,
 as at any narrow gap (Xenophon, *Anabasis* 3.4.19-23),
 and come up again once the last man is out of the ford.
+With friends standing close behind, it first marches on until there is room there for the deeper column (`GapPassage`).
 Only drilled foot can fall back.
 Horsemen and undrilled men go over only by a ford as wide as they are,
 so they must be given a narrower front first.
@@ -202,7 +203,9 @@ A block that keeps on its men's relations rather than on the grid (`relational_k
 Friendly blocks on the march cross one after another, as Xenophon's companies did at a bridge (*Anabasis* 3.4.23).
 One that follows another keeps clear of its rear.
 Of two that come from either bank, the one farther from the ford waits on its own bank until the other is over and past it.
-Where it stands too near the ford for the other to come out, as after a fight, it first steps back.
+It halts far enough from the water for the other to come out and wheel round it.
+The one that comes out keeps to its way round the waiting block, also while it backs off to have room to turn.
+Where it stands nearer than that, as after a fight, it first steps back.
 No source tells how two friendly blocks met at a ford, so that second rule is the sim's own reading.
 A block bound for ground where the other stands waiting halts short of it, as for any standing friend.
 One that meets a foe while it waits fights, and marches on when its turn comes, its ranks dressed first where the fight left them askew.
