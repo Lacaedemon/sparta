@@ -490,7 +490,7 @@ func _keeps_pace_before_a_friend_sent(mode: String, mark: Vector2 = Vector2.INF)
 			continue
 		var to := Vector2(host.position.x, host.position.y - 600.0)
 		var extents: Vector2 = host._formation_local_half_extents()
-		if is_finite(KeepBehind.room_behind(host, units[1], Vector2.UP, extents)):
+		if is_finite(KeepBehind.room_behind(host, units[1], Vector2.UP, extents, units[1]._march_box)):
 			in_the_way = true
 			assert_eq(KeepBehind.pace(host, to, extents, 1e4), 1e4, "it keeps its pace")
 			break
@@ -503,7 +503,7 @@ func test_blocks_whose_ranks_are_mixed_do_not_hold_each_other_up() -> void:
 	var u: Unit = units[0]
 	var f: Unit = units[1]
 	f._march_box = f._ground_box
-	assert_eq(KeepBehind.room_behind(u, f, Vector2.DOWN, u._formation_local_half_extents()), INF, "not ahead of him")
+	assert_eq(KeepBehind.room_behind(u, f, Vector2.DOWN, u._formation_local_half_extents(), f._march_box), INF, "not ahead of him")
 	_battle.enqueue_order([u.uid], Vector2(700, 700), -1)
 	_battle.enqueue_order([f.uid], Vector2(790, 710), -1)
 	for _t in range(500):

@@ -199,6 +199,8 @@ var _cached_combat_profile: Dictionary = {}
 # Whom this unit's routed men rally on (RallyLeaders.On): LEADERS, any leader of their own;
 # COMMANDER or STANDARD, that man alone; or ANYWHERE.
 @export var rally_on: int = RallyLeaders.On.LEADERS
+## What this unit, if horse, does on its way to a foe behind friends already fighting (BehindTheFight.Way).
+@export var behind_the_fight: int = BehindTheFight.Way.WAIT
 # How near him a man must be to rally on him, world units: as far as a man sees by default.
 @export var rally_radius: float = DEFAULT_SIGHT_SCALE
 # How far this unit, if foot, follows a rout it has broken (SoldierFootPursuit.Mode: FOLLOW, the
@@ -4914,6 +4916,9 @@ func _move_to(point: Vector2, delta: float, orderly: bool = false, formed_turn: 
 	# Behind friends marching ahead: the pace that keeps its men out of their rear (KeepBehind).
 	if orderly and extents.x >= 0.0:
 		pace_speed = GapPassage.pace(self, step, KeepBehind.pace(self, step, extents, pace_speed))
+	elif formed_turn and extents.x >= 0.0:
+		var sent_at: Unit = foe if foe != null else BehindTheFight.beside_whom(self)
+		pace_speed = BehindTheFight.pace(self, sent_at, step, extents, pace_speed)
 	# Final approach: brake to a stop on the destination instead of holding pace to the
 	# wire and letting the outer arrival check hard-reset _current_speed to 0 in a single
 	# tick. The pace is capped at the (margin-derated) arrival envelope sqrt(2 * a * d) --
@@ -14538,7 +14543,7 @@ func to_snapshot_dict() -> Dictionary:
 		"rearguard_delay_sec": rearguard_delay_sec,
 		"rout_time": rout_time, "rout_refuge": rout_refuge, "rout_follow": rout_follow,
 		"rout_follow_shares": rout_follow_shares.duplicate(),
-		"rally_on": rally_on, "rally_radius": rally_radius,
+		"behind_the_fight": behind_the_fight, "rally_on": rally_on, "rally_radius": rally_radius,
 		"sim_rally_post": _sim_rally_post.duplicate(),
 		"rout_refuge_shares": rout_refuge_shares.duplicate(),
 		"rout_herding": rout_herding, "rout_refuge_weight": rout_refuge_weight,
@@ -14887,6 +14892,7 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	rout_refuge = int(d.get("rout_refuge", rout_refuge))
 	rout_follow = int(d.get("rout_follow", rout_follow))
 	rally_on = int(d.get("rally_on", rally_on))
+	behind_the_fight = int(d.get("behind_the_fight", behind_the_fight))
 	rally_radius = float(d.get("rally_radius", rally_radius))
 	_sim_rally_post = PackedByteArray(d.get("sim_rally_post", PackedByteArray()))
 	rout_follow_shares = PackedFloat64Array(d.get("rout_follow_shares", rout_follow_shares))
