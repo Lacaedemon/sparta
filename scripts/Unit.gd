@@ -8765,10 +8765,12 @@ var _sim_attack_cd: PackedFloat32Array = PackedFloat32Array()
 # pressed on him over the last soldier tick, summed over every contact (PushBackUnits.resolve).
 # 0 for a man nothing presses on. Rewritten every soldier tick and indexed like _sim_soldier_pos
 # as that pass left it. A reaped casualty closes it up with him (SoldierMelee.reap), and men seeded
-# or joining afresh empty it (SoldierBodies.seed, append_soldier_bodies); men taken off the count
-# (soldiers -=, which may take off several at once) leave it too long by as many men from the tail
-# trim (SoldierBodies.step) to the next push-back, and a merge or tier change is not carried into
-# it, so a reader outside the tick that wrote it checks that its size still matches
+# or joining afresh, or the block going over to the far tier, empty it (SoldierBodies.seed,
+# append_soldier_bodies, TierTransition.demote); men taken off the count (soldiers -=, which may
+# take off several at once) leave it too long by as many men from the tail trim
+# (SoldierBodies.step) to the next push-back, and men a merge adds to the count without their
+# bodies (Unit.absorb) leave it as much too short from the tail's growth in that step to the
+# next push-back, so a reader outside the tick that wrote it checks that its size still matches
 # _sim_soldier_pos.
 # Saved in a snapshot, so a restored battle's readouts match the run it rewinds.
 var _sim_compression: PackedFloat32Array = PackedFloat32Array()
@@ -8779,7 +8781,8 @@ var _sim_compression: PackedFloat32Array = PackedFloat32Array()
 # which side of the other's way he stands on. Rewritten each tick the men step, empty for a
 # routed unit (no man of it has a place to go to, which its reader takes as no place in a file
 # either), closed up over the dead (SoldierMelee.reap), emptied when men are seeded or join afresh
-# (SoldierBodies.seed, append_soldier_bodies), size-checked by its reader, and saved in a snapshot.
+# or the block goes over to the far tier (SoldierBodies.seed, append_soldier_bodies,
+# TierTransition.demote), size-checked by its reader, and saved in a snapshot.
 var _sim_to_place: PackedVector2Array = PackedVector2Array()
 
 # Per-soldier index of the man he dresses on while the block keeps on its men (SoldierKeeping), -1
@@ -8798,7 +8801,8 @@ var _sim_pressed: PackedVector2Array = PackedVector2Array()
 # them, or their bodies touched his (PushBackFelt). Written by the push-back and read by the next
 # tick's change of places (NeighboursTrade) and by the reading of a march held short (MarchHeld), so
 # it is saved in a snapshot. One list to a man or none: a reap closes it up over the dead
-# (PushBackFelt.forget), and men seeded or joining afresh have felt nobody yet. A casualty taken off
+# (PushBackFelt.forget), and men seeded or joining afresh, or a block going over to the far tier
+# (TierTransition.demote), have felt nobody yet. A casualty taken off
 # the count (soldiers -=) leaves it too long, like _sim_compression, until the next push-back.
 var _sim_felt: Array = []
 
