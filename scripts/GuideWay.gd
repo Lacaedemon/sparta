@@ -21,7 +21,7 @@ static func step(unit: Unit, delta: float) -> void:
 			> maxf(unit.accel, SoldierBodies.BODY_ACCEL_FLOOR) * delta
 	var fresh: bool = unit.guide_way.is_empty() or unit.guide_way_to != unit.move_target
 	var turns: bool = not fresh and not on_last_leg(unit) and SoldierKeepingGuide.stands_at_end(unit,
-			guide, delta) and _come_up(unit)
+			guide, delta) and come_up(unit)
 	if turns and KeptWay.is_open(ways(unit), unit.guide_way[0], unit.guide_way.slice(1, 2)):
 		unit.guide_way = unit.guide_way.slice(1)
 	elif fresh or turns or not _open(unit):
@@ -60,7 +60,7 @@ static func _open(unit: Unit) -> bool:
 
 ## Whether `unit`'s men have come up on its guide, who stands: none of them moves faster than at
 ## Unit.guide_goes_on_at of a walk. One held up by others does not keep the block waiting.
-static func _come_up(unit: Unit) -> bool:
+static func come_up(unit: Unit) -> bool:
 	var still: float = unit.walk_speed * unit.guide_goes_on_at
 	return Array(unit._sim_body_vel).all(func(v: Vector2) -> bool: return v.length() <= still)
 

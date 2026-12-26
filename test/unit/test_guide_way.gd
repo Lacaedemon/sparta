@@ -205,8 +205,8 @@ func test_men_who_let_the_guide_come_no_nearer_end_the_march() -> void:
 	assert_lt(_off(units[0]), 1.0, "in good order")
 
 
-## Friends stand close by the flank it would wheel on: it marches off aslant, and wheels once clear.
-func test_a_block_with_no_room_to_wheel_marches_aslant_until_it_has() -> void:
+## Friends stand close by the flank it would wheel on: it marches off by the flank, and wheels once clear.
+func test_a_block_with_no_room_to_wheel_keeps_its_front_until_it_has() -> void:
 	const TICKS := 2400
 	var units: Array[Unit] = await _start([_keeping(Vector2(600, 500), 48, 8), _friend(Vector2(790, 500))])
 	var u: Unit = units[0]
