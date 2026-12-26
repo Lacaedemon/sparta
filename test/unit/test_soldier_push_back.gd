@@ -1247,6 +1247,7 @@ func test_in_the_square_a_mans_file_is_his_file_leaders() -> void:
 	u.formation_slots(24, true, false)
 	assert_true(u.in_square(), "setup: the unit stands in square")
 	assert_eq(u._sim_soldier_file.size(), 24, "setup: the line's files are still dealt")
+	u._sim_to_place.resize(24)   # each man has read his way to his place, as his step does
 	var c := PushBackUnits.gather([u] as Array[Unit])
 	var led: int = 0
 	for m in range(c.pos.size()):

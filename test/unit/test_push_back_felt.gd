@@ -120,3 +120,22 @@ func test_a_reap_closes_whom_the_men_felt_up_over_the_dead() -> void:
 	assert_eq(u._sim_felt, felt, "each survivor's comrades, the dead gone and the rest renumbered")
 	assert_eq(u._sim_compression, PackedFloat32Array([10.0, 12.0, 13.0, 15.0]),
 			"and the force on each survivor is his own")
+
+
+## On the tick after a reap a man coming in to his place reads the comrade standing on it by that
+## comrade's index after the dead man's going (StandsClear.shut_out_of): he felt him, so he finds his
+## place taken though the comrade walks on.
+func test_after_a_reap_a_man_finds_his_place_taken_by_the_comrade_he_felt() -> void:
+	var u := _unit(8, 3)
+	u._sim_soldier_pos = PackedVector2Array([Vector2(-500, 0), Vector2(95, 0), Vector2(100, 0)])
+	u._sim_body_vel = PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2(50, 0)])
+	u._sim_felt = [PackedInt32Array(), PackedInt32Array([2]), PackedInt32Array([1])]
+	u._sim_soldier_hp[0] = 0.0
+	SoldierMelee.reap(u, null)
+	assert_eq(u._sim_soldier_pos.size(), 2, "setup: man 0 fell and was reaped")
+	# The survivors are men 0 and 1. Man 0 stands short of his place, on which man 1, off his own and
+	# walking on, stands.
+	var places := PackedVector2Array([Vector2(100, 0), Vector2(200, 0)])
+	var shut: PackedByteArray = StandsClear.shut_out_of(u._sim_soldier_pos, places, TOUCH, 1.0,
+			u._sim_felt, u._sim_body_vel)
+	assert_eq(shut, PackedByteArray([1, 0]), "he felt the comrade on his place: it is taken")

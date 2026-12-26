@@ -310,9 +310,8 @@ static func step(unit: Unit, delta: float) -> void:
 	if routing:
 		SoldierKeepingGuide.forget(unit)   # a rout keeps nothing
 		unit._sim_dresses_on = PackedInt32Array()
-		# and no man has a place to go to: the push-back reads that as his way to it (PushBackUnits).
-		unit._sim_to_place.resize(n)
-		unit._sim_to_place.fill(Vector2.ZERO)
+		# and no man has a place to go to, nor so a place in a file (PushBackUnits.gather).
+		unit._sim_to_place = PackedVector2Array()
 		var flight_t0: int = Time.get_ticks_usec()
 		var flight_guard: Dictionary = _terrain_entry_guard(unit, n)
 		SoldierFlightStep.step(unit, n, flight_guard, delta)

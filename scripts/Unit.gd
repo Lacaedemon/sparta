@@ -8695,9 +8695,10 @@ var _sim_compression: PackedFloat32Array = PackedFloat32Array()
 # Per-soldier way (wu) from where he stands to his own place, as he read it when he stepped this
 # soldier tick (SoldierBodies.step_all_sim_soldiers): what SoldierPushBack's rule of the road
 # reads to tell which of two men in each other's way is the farther from where he is going, and
-# which side of the other's way he stands on. Rewritten each tick the men step, ZERO for each man
-# of a routed unit (he has no place to go to), closed up over the dead (SoldierMelee.reap),
-# size-checked by its reader, and saved in a snapshot.
+# which side of the other's way he stands on. Rewritten each tick the men step, empty for a
+# routed unit (no man of it has a place to go to, which its reader takes as no place in a file
+# either), closed up over the dead (SoldierMelee.reap), size-checked by its reader, and saved in a
+# snapshot.
 var _sim_to_place: PackedVector2Array = PackedVector2Array()
 
 # Per-soldier index of the man he dresses on while the block keeps on its men (SoldierKeeping), -1

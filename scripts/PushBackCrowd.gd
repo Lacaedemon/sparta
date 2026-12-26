@@ -46,7 +46,7 @@ var place := PackedVector2Array()
 ## man who can always pull up short.
 var brake := PackedFloat32Array()
 ## The file of his own place in his unit's order (PushBackOrder._files): -1 for a man whose
-## unit deals no files.
+## unit deals no files, or who has no place to go to (a routed man, PushBackUnits.gather).
 var file := PackedInt32Array()
 ## Per man: his file leader, the man of his file one rank ahead of him in his unit's order
 ## (PushBackOrder._set_leaders), whom he follows when in doubt (PushBackFollow); -1 for none (the
