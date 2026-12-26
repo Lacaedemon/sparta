@@ -1,10 +1,11 @@
 class_name SteppingUp
 extends RefCounted
-## When a man falls in a fight, the men behind him in his file step up to close it (Polybius 18.30
-## has the man behind take the fallen man's place). They stand off their places until they have, and
-## that says nothing of where the block stands: read with the rest, each man lost would set the whole
-## block back instead. So they are noted as on their way (Unit._couple_transit), and the block goes
-## by the others until each has arrived (GivingGround.read_off_men).
+## When a man falls in a fight, the men behind him in his file step up to close it (Asclepiodotus 3:
+## when a file-leader falls, the man behind him moves forward and holds the line together). They
+## stand off their places until they have, and that says nothing of where the block stands: read
+## with the rest, each man lost would set the whole block back instead. So they are noted as on
+## their way (Unit._couple_transit), and the block goes by the others until each has arrived
+## (GivingGround.read_off_men).
 
 
 ## Whether a man of `unit` has fallen and not yet been taken out of its ranks.
