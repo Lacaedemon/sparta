@@ -163,6 +163,7 @@ static func demote(u: Unit) -> void:
 	u._sim_chase_dir = PackedVector2Array()
 	u._sim_chase_seen = PackedVector2Array()
 	u._sim_riding_back = PackedByteArray()
+	u._sim_rounds = PackedVector2Array()
 	u._sim_pulling_up = PackedByteArray()
 	# And whom each man felt against him on the last tick (PushBackFelt): the men promote() builds
 	# have felt nobody, and the change of places reads it whatever stands where.

@@ -499,6 +499,8 @@ static func reap(unit: Unit, killer: Unit, morale_flank: float = 1.0) -> void:
 				unit._sim_chase_seen.remove_at(i)   # and where he last saw his man
 			if i < unit._sim_riding_back.size():
 				unit._sim_riding_back.remove_at(i)   # and whether he rides back from a chase
+			if i < unit._sim_rounds.size():
+				unit._sim_rounds.remove_at(i)   # and the corner he goes round on his way
 			if i < unit._sim_pulling_up.size():
 				unit._sim_pulling_up.remove_at(i)   # and whether he still pulls up
 			SoldierFightingMen.forget_man(unit, i)   # and who fought last tick, or this frame

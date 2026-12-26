@@ -170,6 +170,7 @@ DEMOS=(
   "ridden_at_while_forming|demos/inputs/ridden-at-while-forming-2147.json|30|700|720|input"
   "each_his_own_blow|demos/inputs/each-his-own-blow-2008.json|30|280|720|input"
   "horse_wait_behind_the_fight|demos/inputs/horse-wait-behind-the-fight-2193.json|30|300|720|input"
+  "riders_round_the_ridge|demos/inputs/riders-round-the-ridge-2074.json|30|800|720|input"
   "rider_carries_the_order|demos/inputs/rider-carries-the-order.json|30|300|720|input"
   "word_along_the_line|demos/inputs/word-along-the-line.json|30|270|720|input"
   "word_comes_back|demos/inputs/word-comes-back.json|30|330|720|input"

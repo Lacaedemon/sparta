@@ -2039,6 +2039,10 @@ var _sim_chase_seen: PackedVector2Array = PackedVector2Array()
 # on, who is marked LEADS (_reform_on), until he stands in his place (come_back); index-aligned
 # with the bodies. Empty while none rides back; SoldierMelee.reap trims a dead man's entry.
 var _sim_riding_back: PackedByteArray = PackedByteArray()
+# The corner of rock or deep water each man on his way back goes round next (WayHome), or
+# WayHome.STRAIGHT for a man with nothing in his way; index-aligned with the bodies. Empty until one
+# of them looks; SoldierMelee.reap trims a dead man's entry.
+var _sim_rounds: PackedVector2Array = PackedVector2Array()
 # Where the men stood when the last bodies step began (BodyStep.begin); read through seen_bodies
 # while the step runs, and by the block itself on the next tick, as where each man stood a tick
 # before (MarchHeld).
@@ -13265,6 +13269,7 @@ func _rout() -> void:
 	_sim_chase_dir = PackedVector2Array()
 	_sim_chase_seen = PackedVector2Array()
 	_sim_riding_back = PackedByteArray()
+	_sim_rounds = PackedVector2Array()
 	state = State.ROUTING
 	selected = false
 	target_enemy = null
@@ -14525,6 +14530,7 @@ func to_snapshot_dict() -> Dictionary:
 		"sim_chase_dir": _sim_chase_dir.duplicate(),
 		"sim_chase_seen": _sim_chase_seen.duplicate(),
 		"sim_riding_back": _sim_riding_back.duplicate(),
+		"sim_rounds": _sim_rounds.duplicate(),
 		"body_march_ff_prev": _body_march_ff_prev, "body_march_orderly": _body_march_orderly,
 		"stepped_off": _stepped_off, "pos_at_step": _pos_at_step.duplicate(),
 		"vel_at_step": _vel_at_step.duplicate(),
@@ -14875,6 +14881,7 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	_sim_chase_dir = PackedVector2Array(d.get("sim_chase_dir", PackedVector2Array()))
 	_sim_chase_seen = PackedVector2Array(d.get("sim_chase_seen", PackedVector2Array()))
 	_sim_riding_back = PackedByteArray(d.get("sim_riding_back", PackedByteArray()))
+	_sim_rounds = PackedVector2Array(d.get("sim_rounds", PackedVector2Array()))
 	_body_march_ff_prev = d.get("body_march_ff_prev", _body_march_ff_prev)
 	_body_march_orderly = bool(d.get("body_march_orderly", _body_march_orderly))
 	_stepped_off = bool(d.get("stepped_off", false))

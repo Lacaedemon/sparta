@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/riders-round-the-ridge-2074.json",
+  "caption": "The leading riders of a troop ride a broken company down, then turn back. A rocky ridge lies between them and their places. Each goes round its nearer end and falls in again, and all are back about 27 seconds into the battle. Before, eight of them pressed against the rock for good.",
+  "fixed_fps": 30,
+  "max_frames": 800,
+  "fps": 12,
+  "width": 720
+}

@@ -85,6 +85,9 @@ two whose ways back would cross change places,
 and the first to arrive ride on to the far places and leave the near ones for the men behind.
 So the 1916 US cavalry drill book has a troop rally,
 "without reference to their previous situation or formation".
+A rider with a hill or deep water between him and his place
+finds his own way round it (@fig-riders-round-the-ridge).
+The shortest way is the sim's own reading, since the sources reached do not describe it.
 At Cannae the Numidian horse cut most of the fleeing Roman cavalry down (Polybius 3.116).
 Whether horse rode a broken enemy down without an order the sources reached do not say,
 so the game builds both readings, the sim's inference either way:
@@ -104,6 +107,22 @@ only under an order (the default), or whenever its riders see routed men, off Ho
 Horsemen sent after the broken spearmen on the left, while broken archers run closer by.
 Every rider goes for the spearmen and leaves the archers alone.
 The archers, with nobody after them, rally.
+:::
+
+::: {#fig-riders-round-the-ridge .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/riders_round_the_ridge.jpg">
+  <source src="media/riders_round_the_ridge.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+The leading riders of a troop, back from running a broken company down,
+find a rocky ridge between them and their places.
+Each goes round its nearer end and falls in again.
 :::
 
 ::: {#fig-router-runs-from-foes .demo}
@@ -231,7 +250,8 @@ It stays close enough behind that the spearmen never get clear of it in this cli
   A man still running when his unit rallies cannot stop dead:
   he pulls up along his run at his own braking rate,
   and once he is down to a jog he walks to his place,
-  each man on his own, without waiting for the rest.
+  each man on his own, without waiting for the rest,
+  and round a hill or deep water that lies in his way.
   The sources describe both ways of re-forming.
   Xenophon says the Spartans, even when thrown into disorder,
   fought on with whoever stood beside each man

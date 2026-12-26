@@ -79,12 +79,13 @@ static func come_back(unit: Unit, n: int, slots: PackedVector2Array) -> bool:
 	var back: int = 0
 	var rallying: bool = unit._sim_riding_back.has(LEADS)
 	for i in range(n):
-		if riding_back(unit, i) and not chasing(unit, i) and on_his_place(unit, i, slots) \
+		if riding_back(unit, i) and not chasing(unit, i) and WayHome.is_home(unit, i, slots[i]) \
 				and not (rallying and _runs_across(unit, i)):
 			unit._sim_riding_back[i] = 0
 		back += int(riding_back(unit, i))
 	if back == 0:
 		unit._sim_riding_back = PackedByteArray()
+		unit._sim_rounds = PackedVector2Array()
 	return any_away(unit)
 
 
