@@ -359,6 +359,7 @@ func test_corridor_to_slot_testudo_to_loose_extreme_ratio_routes_direct() -> voi
 
 func test_lane_follower_caps_overtaking_body_under_file_major() -> void:
 	var u := _make_unit(55, 60)
+	u.relational_keeping = false   # a test of the slot grid
 	u.seed_sim_soldiers()
 	u.state = Unit.State.MOVING
 	u.facing = Vector2.DOWN
@@ -509,6 +510,7 @@ func test_same_unit_standoff_never_exceeds_superphysical_threshold_in_one_tick()
 
 func test_same_unit_standoff_skips_the_pass_outside_an_armed_settle_window() -> void:
 	var u := _make_unit(42, 2)
+	u.relational_keeping = false   # a test of the slot grid
 	u.frontage_override = 1
 	u.position = Vector2(0.0, 50.0)
 	SoldierBodies.seed(u)

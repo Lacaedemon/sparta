@@ -9,6 +9,7 @@ const TICKS := 420   # seven seconds: he is up to the march in under one, and on
 
 func _block() -> Unit:
 	var u: Unit = Unit.new()
+	u.relational_keeping = false   # a test of the slot grid
 	u.max_soldiers = 12
 	add_child_autofree(u)
 	u.facing = Vector2.DOWN

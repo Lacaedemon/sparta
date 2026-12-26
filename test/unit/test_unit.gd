@@ -1271,6 +1271,7 @@ func test_reform_hold_pivot_is_corner_man_paced() -> void:
 	# corner-man cap far below TURN_RATE, so an unpaced pivot would step visibly faster
 	# than the bound this asserts.
 	var u := _make_unit()
+	u.relational_keeping = false   # a test of the slot grid
 	u.position = Vector2.ZERO
 	u.facing = Vector2.RIGHT
 	u.jog_speed = 10.0
@@ -1290,6 +1291,7 @@ func test_reform_hold_pivot_paces_an_anchored_block_from_its_longer_arm() -> voi
 	# anchored block's corner man swings on _pivot_arm(), not _pivot_radius(); paced
 	# from the shorter radius he would outrun the jog budget by the arm ratio.
 	var u := _make_unit()
+	u.relational_keeping = false   # a test of the slot grid
 	u.frontage_override = 20
 	u.frontage_anchor_offset = 100.0
 	u.position = Vector2.ZERO
@@ -2633,6 +2635,7 @@ func test_unit_pivots_in_place_during_the_reform_hold() -> void:
 	# With reform-before-move, the unit spends the hold turning toward its pending
 	# destination, so it sets off already coming onto its heading -- without advancing.
 	var u := _make_unit()
+	u.relational_keeping = false   # a test of the slot grid
 	u.position = Vector2.ZERO
 	u.facing = Vector2.RIGHT
 	_stage_reform_hold(u, Vector2(0, 1000), Unit.REFORM_DURATION)   # destination straight down
@@ -2666,6 +2669,7 @@ func test_in_haste_move_snaps_facing_during_the_reform_hold_even_for_a_disciplin
 	# Mirrors test_in_haste_move_snaps_facing_even_for_a_disciplined_unit, but for the
 	# reform-hold pivot rather than _move_to's -- both must agree on "in haste".
 	var u := _make_unit()
+	u.relational_keeping = false   # a test of the slot grid
 	assert_true(u.disciplined, "sanity: the default unit is disciplined")
 	u.position = Vector2.ZERO
 	u.facing = Vector2.RIGHT

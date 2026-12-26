@@ -27,14 +27,14 @@ func test_quarter_turn_in_live_battle_has_no_surge() -> void:
 	add_child_autofree(battle)
 	for _k in range(40):                      # spawn the armies and let the bodies settle
 		await get_tree().physics_frame
-	# Target the same unit the demo turns: the Infantry block at ~(650, 300). Its pointer
-	# marks read cleanly under rotation, so test and demo exercise the same unit.
+	# The Infantry block: the archers beside it stand so close to the horse on their other side that
+	# these push them about on their own.
 	var target: Unit = null
 	var best := INF
 	for u in get_tree().get_nodes_in_group("units"):
 		var unit: Unit = u as Unit
 		if unit != null and unit.team == 0:
-			var d: float = unit.position.distance_to(Vector2(650, 300))
+			var d: float = unit.position.distance_to(Vector2(291, 237))
 			if d < best:
 				best = d
 				target = unit

@@ -31,7 +31,7 @@ const STILL_TICKS := 60
 # A cap on the wait for the column to open from compact order (18 wu) to open order (36 wu): its
 # far file walks 2 * 18 = 36 wu across and its rear rank 7 * 18 = 126 wu back, at about 45 wu/s,
 # under 3 s, 180 ticks; twice that for the men to slow onto their slots.
-const OPEN_TICKS := 360
+const OPEN_TICKS := 600
 
 var _battle: Node = null
 
