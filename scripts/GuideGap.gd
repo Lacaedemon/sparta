@@ -46,20 +46,7 @@ static func _best(unit: Unit, from: Vector2, fronts: PackedInt32Array, ample: bo
 					return {"points": straight, "close": true}
 			if n != fronts[0]:
 				points = GapTurns.with_room(unit, ways, from, points, n, ample)
-			if ample and n != fronts[0] and not _clear_ahead(ways, from, points, NarrowWay.extents(unit, n).y):
-				points = PackedVector2Array()
 			return {"points": points})
-
-
-## Whether at each turn on the way from `from` through `points` the ground is open as far ahead as the
-## front rank of a block `deep` from its centre to its first rank stands when it comes there.
-static func _clear_ahead(ways: RouteRoundBoxes, from: Vector2, points: PackedVector2Array, deep: float) -> bool:
-	for at in points.slice(0, -1):
-		var to: Vector2 = at + from.direction_to(at) * deep
-		if ways.boxes.any(func(b: KeepOffBox) -> bool: return b.across(at, to, ways.room_on(at, to))):
-			return false
-		from = at
-	return true
 
 
 ## The front in files `unit`'s guide goes on, 0 for the one it is on.

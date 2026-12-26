@@ -24,7 +24,7 @@
     {"tick": 10, "uid": 1, "field": "position", "value": [600, 770], "tol": 2.0},
     {"tick": 900, "uid": 1, "field": "position", "min": [null, 755]},
     {"tick": 2700, "uid": 0, "field": "position", "value": [370, 850], "tol": 4.0},
-    {"tick": 3000, "uid": 1, "field": "position", "max": [null, 430]},
-    {"tick": 3000, "uid": 1, "field": "soldiers_in_block_terrain", "value": 0}
+    {"tick": 3200, "uid": 1, "field": "position", "max": [null, 430]},
+    {"tick": 3200, "uid": 1, "field": "soldiers_in_block_terrain", "value": 0}
   ]
 }

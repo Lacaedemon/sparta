@@ -2183,25 +2183,30 @@ pacing cost during this pivot.
 The ramp is continuous, so an ordinary line keeps near-full jog pace through the
 turn and a stock cavalry block pays the most.
 
-A unit of drilled men sent forward, no further than the ground it already stands on, does not turn at all.
+Drilled foot do not pivot about their centre.
+Their men keep their places by the men beside and before them, and one man, the guide, leads the unit to its place:
+
+- Sent off its front, the unit first wheels round the leader of the file on that side, and then marches straight ahead.
+- Sent no further than it measures from corner to corner, or only a little off its front, it keeps its front and steps across to the new place aslant.
+- Told to run, it does not stop for that: the guide goes on at half his pace while the block comes round.
+- With no room to wheel, the men turn in their places to the flank or about, march that way as they stand, and turn to their front again.
+- Where a hill or standing friends lie in its way, the guide leads it round them by turns.
+- Before a gap or a ford narrower than its front, its outer files fall back behind the middle ones, and come up again once the whole unit is through (@fig-neighbors-pass-a-gap).
+- Of two such units who march at each other, the larger stands while the smaller goes round it.
+- After a rout the men form on the leader they rally on.
+- When a reserve files into it, its front stands fast and opens, and each new file comes up once its interval is open.
+
+A troop of drilled horse sent forward, no further than the ground it already stands on, does not turn at all.
 It keeps its front and steps across to the new place as it faces, slantwise if need be.
 That is settled once, when the order comes, by where you send it.
 Nothing on the way changes it, neither a bend in its route nor a shove from its neighbours.
-A unit sent further turns to its march, and finishes the turn.
+A troop sent further turns to its march, and finishes the turn.
 Some units do not keep their front this way:
 
-- a levy, or any unit ordered to run, turns straight onto its path;
-- a unit sent forward from a fight turns as it goes, for the whole of that order;
-- a unit sent back from a fight backs out facing its enemy, and takes up the rule only once it is clear;
-- a unit you give a front of its own with a right-drag turns to that front;
-- a unit set up to keep its places by its neighbours, as in @fig-neighbors-pass-a-gap, follows the man who guides it.
-  If it is sent off its front, it first wheels round the leader of the file on that side, and then marches straight ahead.
-  Told to run, it does not stop for that: the leader goes on while the block comes round.
-  With no room to wheel, the men turn in their places to the flank or about, march that way as they stand, and turn to their front again.
-  Where a hill or standing friends lie in its way, its guide leads it round them by turns.
-  Before a gap or a ford narrower than its front, its outer files fall back behind the middle ones, and come up again once the whole unit is through.
-  Of two such units who march at each other the larger stands while the smaller goes round it, and after a rout the men form on the leader they rally on.
-  When a reserve files into it, its front stands fast and opens, and each new file comes up once its interval is open.
+- a levy, or any troop ordered to run, turns straight onto its path;
+- a troop sent forward from a fight turns as it goes, for the whole of that order;
+- a troop sent back from a fight backs out facing its enemy, and takes up the rule only once it is clear;
+- a troop you give a front of its own with a right-drag turns to that front.
 
 A place well off to its side or its rear still brings the drilled turn for that way, however near it lies.
 No source we hold describes this, so it is the sim's own reading.
@@ -2213,7 +2218,7 @@ The unit then eases back a little, until the men who were held up stand in their
 A unit halted before any of its men has reached his place keeps its order, and goes on when its way clears.
 No source we hold says when such a march is over, so this too is the sim's own reading.
 
-A levy, or any unit ordered to run, skips the pivot:
+A levy, or a troop of horse ordered to run, skips the pivot:
 its heading turns straight onto its path.
 When you send it to a place (a move order, or a step back out of a fight),
 its men still do not run to new places as it turns:
@@ -3330,7 +3335,7 @@ all of them on the open side of it.
 ```
 
 36 infantry are sent to a spot straight behind a hill.
-They march east along its near side, down past its end, and back west along the far side,
+They march west along its near side, down past its end, and back east along the far side,
 and halt on the spot in their ranks.
 :::
 
@@ -3709,7 +3714,7 @@ Their outer files fall back behind the middle ones, the unit goes through, and t
 </video>
 ```
 
-Sixty spearmen who keep their places by their neighbors come to a gap in the rock narrower than their front.
+Sixty spearmen, keeping their places by their neighbors, come to a gap in the rock narrower than their front.
 Their outer files drop back in their own lanes and step in behind the middle ones, and come up again beyond the gap.
 :::
 

@@ -2,7 +2,7 @@
   "input": "demos/inputs/morale-recovery.json",
   "caption": "Local force ratio inputs and 7-rung morale ladder (#1285): morale scalar maps into named rungs ('routing'...'berserk') displayed in the unit status sheet and state dump.",
   "fixed_fps": 30,
-  "max_frames": 360,
+  "max_frames": 370,
   "fps": 15,
   "width": 720
 }

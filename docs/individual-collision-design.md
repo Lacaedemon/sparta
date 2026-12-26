@@ -290,7 +290,7 @@ verified before the next phase builds on it.
      (`BehindTheFight`; `Unit.behind_the_fight` turns it off).
      When some of a block's men are held up all the same, `couple` keeps its centre back
      while the free men still carry the whole ordered march, so they settle ahead of their places.
-     A block whose men keep on each other (`Unit.relational_keeping`, off by default) follows its guide,
+     A block whose men keep on each other (`Unit.relational_keeping`, which every drilled foot block in files does by default) follows its guide,
      who goes round rock and standing friends by turns and waits at each for his men to come up (`GuideWay`).
      Behind friends on the march he holds back, and of two who march at each other one goes first,
      as any block's guide does (`KeepBehind`, `GivesWay`).

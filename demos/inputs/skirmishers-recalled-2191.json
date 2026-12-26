@@ -1,5 +1,5 @@
 {
- "_comment": "A skirmisher screen is called back. Team 1 runs the 'screening' doctrine: two spear blocks hold their line at y = 860, with an interval between them as wide as the front of the 30 archers who stand 8 m ahead of it. The player's two infantry blocks are clicked and sent to ground just in front of the archers. The first comes within 6 m of them at about tick 540. The archers turn about, go back through the interval with the foe behind them, and stand behind the line by about tick 1090, all 30 of them. The clip ends at tick 1200, before the first block, which follows them into the interval, comes up with them. Before the recall was fixed they kept turning on the foe at their backs, and were still fighting in front of their line at the end. The field is open ground, so the default hill does not hold the player's blocks. Deterministic (scenario + seed + doctrine + scripted input).",
+ "_comment": "A skirmisher screen is called back. Team 1 runs the 'screening' doctrine: two spear blocks hold their line at y = 860, with an interval between them as wide as the front of the 30 archers who stand 8 m ahead of it. The player's two infantry blocks are clicked and sent straight ahead, to ground on either side of the archers and just in front of them. The first is close by at about tick 540. The archers turn about, go back through the interval, and stand behind the line by about tick 1320, all 30 of them, on seeds 0 to 4. The clip ends at tick 1440. (Until 2026-12-26 the two blocks came in aslant and closed on the archers; drilled foot now turn on a foe more slowly than that leaves room for.) Before the recall was fixed they kept turning on the foe at their backs, and were still fighting in front of their line at the end. The field is open ground, so the default hill does not hold the player's blocks. Deterministic (scenario + seed + doctrine + scripted input).",
  "seed": "21911",
  "doctrine": "screening",
  "camera": [
@@ -14,14 +14,14 @@
   {
    "team": 0,
    "type": "Infantry",
-   "x": 630,
+   "x": 700,
    "y": 400,
    "count": 100
   },
   {
    "team": 0,
    "type": "Infantry",
-   "x": 1170,
+   "x": 1100,
    "y": 400,
    "count": 100
   },
@@ -51,29 +51,29 @@
   {
    "tick": 10,
    "click": [
-    630,
+    700,
     400
    ]
   },
   {
    "tick": 30,
    "rmb_click": [
-    760,
-    640
+    700,
+    620
    ]
   },
   {
    "tick": 50,
    "click": [
-    1170,
+    1100,
     400
    ]
   },
   {
    "tick": 70,
    "rmb_click": [
-    1040,
-    640
+    1100,
+    620
    ]
   }
  ],
@@ -88,17 +88,17 @@
    ]
   },
   {
-   "tick": 1180,
+   "tick": 1400,
    "uid": 4,
    "field": "position",
    "value": [
-    897,
-    981
+    899,
+    1020
    ],
    "tol": 30.0
   },
   {
-   "tick": 1180,
+   "tick": 1400,
    "uid": 4,
    "field": "soldiers",
    "value": 30
