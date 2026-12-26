@@ -87,6 +87,8 @@ const EXCLUDED := {
 	"_sim_in_reach": CACHE,   # filled by ManContact.mark before the units act, read that frame only
 	"_contact_routed": CACHE,   # likewise, set by ManContact.mark as the units begin to act
 	"_met": CACHE,   # likewise
+	"_going_in": CACHE,   # refilled by GoesIn.step each tick before the block reads its men
+	"_foes_beside": CACHE,   # refilled by GoesIn.look each tick before the bodies step
 	"_touched": CACHE,   # likewise, the body-to-body subset of _met
 	"_in_reach_frame": CACHE,   # the frame ManContact.mark filled the four above
 	"_pos_before_wheel": CACHE,   # noted by a wheel and used up by BodyStep.begin within the same tick

@@ -432,6 +432,8 @@ static func step(unit: Unit, delta: float) -> void:
 		for i in range(n):
 			if is_engaged[i] == 0:
 				target_slots[i] = keep_places[i]
+	# In a fight, a file with no foe before it goes in on one near at hand (GoesIn).
+	unit._going_in = GoesIn.step(unit, target_slots, unit.formation_files(n))
 	# Men whose places are still being dealt stand fast, each where he is.
 	if DealUnderWay.waited_for(unit):
 		target_slots = unit._sim_soldier_pos.duplicate()
@@ -567,6 +569,7 @@ static func step(unit: Unit, delta: float) -> void:
 		# the guide carries none and walks his path at his own gait.
 		var keeps_i: bool = keeps and is_engaged[i] == 0
 		var keeper: bool = keeps_i and i != keep_guide
+		var goes_in: bool = i < unit._going_in.size() and unit._going_in[i] != 0
 		# Taking a share s blends (1 - s) of carried with s of the step onto his place, his offset over
 		# delta. The share is cut, never the blend scaled: no more than his speed can reach (as above),
 		# and no more than keeps the blend within the faster of carried and his jog, the larger root
@@ -607,7 +610,7 @@ static func step(unit: Unit, delta: float) -> void:
 		# any other man.
 		var follow_right: Vector2 = Vector2.ZERO
 		if not turning:
-			if keeps_i or ((straight_in or riders_back and SoldierRideHome.riding_home(unit, i))
+			if keeps_i or goes_in or ((straight_in or riders_back and SoldierRideHome.riding_home(unit, i))
 					and leader == SoldierFollow.NOT_FOLLOWING):
 				# Straight for his place; so rides a man home from the open field, too.
 				to_slot = heads_for[i] - unit._sim_soldier_pos[i]

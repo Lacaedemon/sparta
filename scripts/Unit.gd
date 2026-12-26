@@ -681,6 +681,19 @@ var _anchor_hold_until_tick: int = -1
 # block standing off its slots. A man who changes places meanwhile is flagged again
 # (NeighboursTrade). Empty when nothing is in transit. See arm_couple_transit.
 var _couple_transit: PackedByteArray = PackedByteArray()
+# Whether this unit's men can fight each for himself: in a fight, files with no foe before them go in
+# on one near at hand (GoesIn). False for men who fight only as one line, such as a phalanx.
+@export var fights_singly: bool = false
+# How near his place a foe must stand for a file leader to go in on him.
+const GO_IN_WITHIN: float = 5.0 * WorldScaleRef.WU_PER_M
+@export var go_in_within: float = GO_IN_WITHIN
+# How near he goes, as a share of his own reach.
+@export var go_in_stand_frac: float = 0.5
+# Which men go in on a foe this tick (GoesIn.step), one byte a man; read again every tick.
+var _going_in: PackedByteArray = PackedByteArray()
+# The foes' men who stand near this unit's as this tick's step begins (GoesIn.look): where each
+# stands, and in z the longer of the two units' weapon reaches.
+var _foes_beside: PackedVector3Array = PackedVector3Array()
 # Tick past which _couple_transit lapses even if some man never arrived (a body jammed
 # against a friend or terrain), so no man stays out of the average for good. -1 means
 # "never armed", on the same convention as the two ticks above.
@@ -14437,6 +14450,9 @@ func to_snapshot_dict() -> Dictionary:
 		"stamina_jog_drain_per_s": stamina_jog_drain_per_s,
 		"stamina_sprint_drain_per_s": stamina_sprint_drain_per_s,
 		"back_speed_fraction": back_speed_fraction,
+		"fights_singly": fights_singly,
+		"go_in_within": go_in_within,
+		"go_in_stand_frac": go_in_stand_frac,
 		"superphysical_speed_frac": superphysical_speed_frac,
 		"accel": accel, "decel": decel, "march_target_walk_frac": march_target_walk_frac,
 		"march_share_from_pitches": march_share_from_pitches,
@@ -14755,6 +14771,9 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	stamina_sprint_drain_per_s = float(
 			d.get("stamina_sprint_drain_per_s", SoldierCombat.KAPPA_SPRINT))
 	back_speed_fraction = float(d["back_speed_fraction"])
+	fights_singly = bool(d["fights_singly"])
+	go_in_within = float(d["go_in_within"])
+	go_in_stand_frac = float(d["go_in_stand_frac"])
 	# Defaulted rather than required: a snapshot written before this field existed still
 	# applies, falling back to the same shared constant the @export default uses.
 	superphysical_speed_frac = float(
