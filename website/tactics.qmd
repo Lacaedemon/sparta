@@ -1451,10 +1451,29 @@ and settles at the ring instead of riding on through it.
 Square is a defensive commitment, not a free upgrade. While it holds, the unit
 **crawls** (it can't charge out) and **hits softer** (reduced offensive output). So:
 
-**The AI squares up on its own.** An AI-controlled spear unit forms Square the
-moment enemy cavalry closes on it, with no player prompting it --- the same
-reaction a disciplined human commander would take. Charging AI spearmen in the
-open only works if the cavalry arrives before the square finishes forming.
+**The AI squares up on its own.** An AI-controlled spear unit forms Square when
+enemy cavalry rides at it, with no player prompting it (@fig-square-in-time).
+Its leader goes by the riders nearest his men, whichever way your squadron is drawn up,
+and reckons with the gallop they could break into:
+he gives the word while his men still have the three seconds or so they need to form.
+A squadron walking up brings the square on from about 14 m, and one already galloping from about 25 m.
+Horse riding past to one side, or away, do not bring it on.
+
+::: {#fig-square-in-time .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/square_in_time.jpg">
+  <source src="media/square_in_time.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Twenty player horse in one wide line ride at AI spearmen.
+Their leader calls for the square while the horse are still walking,
+and it stands before the first rider arrives.
+:::
 
 - **Square up early** --- before the charge lands, not as it connects. The mobility
   penalty means a late square may not finish forming in time.
@@ -1547,7 +1566,7 @@ harder than orbis does, at a deeper offence cost.
 ```
 
 Two AI unit-leader decisions in one clash: the AI spearmen on the left form the
-anti-cavalry square on their own once player cavalry is upon them, with no player key
+anti-cavalry square on their own as player cavalry closes, with no player key
 press arming it. The AI infantry on the right advances and attacks, then
 re-targets and turns to face a second player unit that closes on its flank
 instead of fighting on with its back exposed.

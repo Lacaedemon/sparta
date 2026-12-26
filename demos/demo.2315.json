@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/square-in-time-2315.json",
+  "caption": "Twenty horse in one wide line ride at the enemy's spearmen. Their leader goes by the riders nearest his men and calls for the square while the horse are still walking, about 14 m off, so it stands before the first of them arrives. Before this change he measured to the middle of the squadron and gave the word when the first riders were already within reach.",
+  "fixed_fps": 30,
+  "max_frames": 340,
+  "fps": 15,
+  "width": 720
+}
