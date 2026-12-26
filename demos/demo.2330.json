@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/keepers-pass-a-gap-2330.json",
+  "caption": "Sixty spearmen who keep formation on each other come to a gap narrower than their front. The outer files drop back in their own lanes and step in behind the middle ones, the unit goes through on half its front behind a guide who stayed at its head, and once the last man is out the files come up again. Before, such a unit could not narrow and stood at the gap.",
+  "fixed_fps": 30,
+  "max_frames": 1000,
+  "fps": 10,
+  "width": 720
+}

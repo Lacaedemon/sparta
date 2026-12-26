@@ -1,0 +1,28 @@
+{
+  "_comment": "Sixty spearmen ten files broad, who keep formation on each other (relational_keeping), stand at (520, 790) facing up the field. Two rocky hills leave a gap between them narrower than their front, and the player right-clicks beyond it. The outer files drop back in their own lanes and step in behind the middle ones, the block goes through on five files behind a guide who stayed in front, and once the last man is out the files come up again and it halts on its mark ten files broad. It is sampled every 20 ticks: straight lines between samples 100 ticks apart cut across men who walk round one another as a file steps in, and read as crossings.",
+  "seed": "23301",
+  "drill": true,
+  "map": {"field": [1100, 1100], "terrain": [
+    {"rect": [180, 560, 306, 70], "type": "impassable"},
+    {"rect": [554, 560, 326, 70], "type": "impassable"}
+  ]},
+  "scenario": [
+    {"team": 0, "type": "Spearmen", "count": 60, "x": 520, "y": 790, "frontage": 10, "facing": [0, -1], "relational_keeping": true}
+  ],
+  "camera": [{"tick": 0, "x": 520, "y": 580, "zoom": 1.5}],
+  "steps": [
+    {"tick": 12, "click": [520, 790]},
+    {"tick": 24, "rmb_click": [520, 320]}
+  ],
+  "state": [8, 20, 40, 60, 80, 100, 120, 140, 160, 180, 200, 220, 240, 260, 280, 300, 320, 340, 360, 380, 400, 420, 440, 460, 480, 500, 520, 540, 560, 580, 600, 620, 640, 660, 680, 700, 720, 740, 760, 780, 800, 820, 840, 860, 880, 900, 920, 940, 960, 980, 1000, 1020, 1040, 1060, 1080, 1100, 1120, 1140, 1160, 1180, 1200, 1220, 1240, 1260, 1280, 1300, 1320, 1340, 1360, 1380, 1400, 1420, 1440, 1460, 1480, 1500, 1520, 1540, 1560, 1580, 1600, 1620, 1640, 1660, 1680, 1700, 1720, 1740, 1760, 1780, 1800, 1820, 1840, 1860, 1880, 1900, 1920, 1940, 1960, 1980, 2000],
+  "expect": [
+    {"tick": 8, "uid": 0, "field": "position", "value": [520, 790]},
+    {"tick": 8, "uid": 0, "field": "frontage", "value": 10},
+    {"tick": 800, "uid": 0, "field": "frontage", "value": 5},
+    {"tick": 1000, "uid": 0, "field": "frontage", "value": 5},
+    {"tick": 1000, "uid": 0, "field": "soldiers_in_block_terrain", "value": 0},
+    {"tick": 1300, "uid": 0, "field": "frontage", "value": 10},
+    {"tick": 2000, "uid": 0, "field": "state", "value": "IDLE"},
+    {"tick": 2000, "uid": 0, "field": "position", "value": [520, 320], "tol": 1.0}
+  ]
+}

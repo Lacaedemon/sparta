@@ -233,7 +233,7 @@ static func pass_on(unit: Unit) -> void:
 	if best == NONE:
 		return
 	unit.guide_awaits_right = false   # the fallen man's to give: who takes it from him keeps it
-	_take_over(unit, guide, best, files[best])
+	take_over(unit, guide, best, files[best])
 
 
 ## Where a reserve's file is coming up to the guide's right (Unit.guide_awaits_right), he gives the
@@ -252,9 +252,18 @@ static func give_to_the_right(unit: Unit, delta: float) -> void:
 		return
 	var up: float = (unit._sim_soldier_pos[right] - unit._sim_soldier_pos[guide]).dot(
 			unit._sim_soldier_facing[guide].normalized())
-	if up >= -unit.guide_speed() * delta:
+	if up >= -unit.guide_speed() * delta and _in_his_interval(unit, guide, right):
 		unit.guide_awaits_right = false
-		_take_over(unit, guide, right, -1)
+		take_over(unit, guide, right, -1)
+
+
+## Whether man `right`, who leads `unit`'s right-hand file, stands no farther out from man `guide` than a man's
+## breadth past the interval the files between them take up.
+static func _in_his_interval(unit: Unit, guide: int, right: int) -> bool:
+	var face: Vector2 = unit._sim_soldier_facing[guide].normalized()
+	var out: float = (unit._sim_soldier_pos[right] - unit._sim_soldier_pos[guide]).dot(Vector2(-face.y, face.x))
+	var between: int = absi(unit._sim_soldier_file[right] - unit._sim_soldier_file[guide])
+	return out <= between * unit.file_pitch_wu() + 2.0 * unit.soldier_body_radius()
 
 
 ## The leader of `unit`'s right-hand file, or of its left-hand one if not `right`.
@@ -275,13 +284,13 @@ static func lead_from(unit: Unit, right: bool) -> void:
 	var to: int = leads_from(unit, right)
 	var guide: int = guide_of(unit)
 	if to != guide:
-		_take_over(unit, guide, to, -1 if right else unit._sim_soldier_file[to])
+		take_over(unit, guide, to, -1 if right else unit._sim_soldier_file[to])
 
 
 ## Man `best` takes the role over from man `guide`, and `file` is what Unit.keep_guide_file then
 ## holds. He walks the old guide's line, moved across his own front only: how far behind the front
 ## he stands is his own closing up, which the old guide's line does not carry.
-static func _take_over(unit: Unit, guide: int, best: int, file: int) -> void:
+static func take_over(unit: Unit, guide: int, best: int, file: int) -> void:
 	unit.keep_guide_file = file
 	var face: Vector2 = unit._sim_soldier_facing[best].normalized()
 	var right: Vector2 = Vector2(-face.y, face.x)

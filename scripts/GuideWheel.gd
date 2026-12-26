@@ -22,9 +22,11 @@ const HASTE_PACE := 0.5
 ## Unit.guide_wheel_pace of his jog and of what his body can speed up and brake by. Once round, he hands
 ## the role back to the right (give_to_the_right).
 static func step(unit: Unit, delta: float) -> void:
-	if not unit.guide_wheels or unit._order_response_timer > 0.0:
-		return
+	if not unit.guide_wheels or unit._order_response_timer > 0.0 or unit._coming_up_from > 0:
+		return   # nor while files are coming up beside him
 	if unit.guide_front_mark != GuideWay.mark(unit):
+		if FordTurn.waits_for(unit, unit.move_target) != null:
+			return   # nor before its turn at a ford
 		_take_up_leg(unit)
 	var turn: float = left(unit)
 	if turn == 0.0:

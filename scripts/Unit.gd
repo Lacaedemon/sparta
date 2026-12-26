@@ -4214,6 +4214,7 @@ func _think(delta: float) -> void:
 		if on_guide:
 			GuideWay.step(self, delta)
 			GuideWheel.step(self, delta)
+			GuideGap.tend(self)
 		var arrived: bool = SoldierKeepingGuide.arrived(self, delta) if on_guide \
 				else position.distance_squared_to(mark) <= 25.0
 		# Wait for the stop only when the unit can actually brake: a degenerate loadout
@@ -8227,7 +8228,7 @@ func guide_speed() -> float:
 	var here: Vector2 = GuideWay.middle(self)
 	var ground: float = 1.0 if PathField.active == null \
 			else PathField.active.speed_at(_sim_soldier_pos[SoldierKeepingGuide.guide_of(self)])
-	return _order_pace(here, GuideWay.end(self), true) * ground * share
+	return GuideGap.pace(self, _order_pace(here, GuideWay.end(self), true) * ground * share)
 
 
 ## Advance an explicatio drill under way, before the bodies step. Each man who is still
@@ -13669,6 +13670,7 @@ func _drawn_onto_open_field(now: Vector2, at: Vector2) -> Vector2:
 ## Returns false, and moves nothing, when he will stop where the unit has no room to form on him, by
 ## the field's edge or a rock (_drawn_onto_open_field, from the men's centroid `now`).
 func _reform_on(leader: int, stop: Vector2, now: Vector2) -> bool:
+	KeepersRally.form_on(self, leader)
 	var places: PackedVector2Array = soldier_world_slots(soldiers)
 	if leader >= places.size():
 		return false
