@@ -1092,6 +1092,31 @@ the floor that holds the two regiments apart is still measured centre to centre.
 Cavalry's press still stops where the men meet;
 missile troops do not press into a melee at all.
 
+Horsemen sent at an enemy whom your own men in front of them are already fighting
+do not ride into your men's backs (@fig-horse-wait-behind-the-fight).
+They halt a rank's distance behind them and keep their ranks.
+They go on once the way ahead is clear,
+or once an enemy comes near enough to charge.
+The same goes for an order to attack his flank or rear.
+So send them round a flank with a move order if you want them in the fight sooner.
+None of the sources read so far says whether ancient horse waited there or pressed on,
+so a staged battle can be set up either way.
+
+::: {#fig-horse-wait-behind-the-fight .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/horse_wait_behind_the_fight.jpg">
+  <source src="media/horse_wait_behind_the_fight.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Forty horsemen (top) are sent at the spearmen whom their own swordsmen are fighting.
+They walk up, halt a rank's distance behind the swordsmen, and wait there in their ranks.
+:::
+
 ::: {#fig-rear-attack-edge .demo}
 
 ```{=html}
@@ -3510,6 +3535,12 @@ Backing away with the front held is in Xenophon's *Cyropaedia* (7.5.6), where Cy
 
 A unit marching up behind a friendly unit that is itself on the march slows down, and keeps a rank's distance behind its rear.
 
+Two friendly units that march at each other both halt as they come up on each other (@fig-friends-meet-head-on).
+The one with fewer men goes first, since it has the shorter way round.
+The other stands until it has gone by, and then marches on.
+At a [ford](#rivers-and-fords) the one farther from the water waits instead, whichever is larger.
+No source found so far tells how two friendly units settled this, so which goes first is the game's own reading.
+
 A unit sent from the side into a gap in a line goes to the ground behind the gap, turns there and marches straight in.
 In a gap with only a man's width to spare, a few men can be left out of place.
 Its leader goes by what he sees of the friends' men.
@@ -3530,6 +3561,21 @@ It is given it again when the point changes, when the unit has been moved, or wh
 
 A unit that has gone round friends turns to its mark again, unless the mark lies on ground the unit already covers: then it goes there as it faces.
 The game's authors have found no source that describes a march round a standing friendly unit, so this rule is a guess.
+
+::: {#fig-friends-meet-head-on .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/friends_meet_head_on.jpg">
+  <source src="media/friends_meet_head_on.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Two friendly infantry units march at each other.
+The smaller goes round the larger, which stands until it has gone by.
+:::
 
 ::: {#fig-files-fall-back .demo}
 

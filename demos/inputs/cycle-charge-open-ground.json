@@ -1,0 +1,37 @@
+{
+  "_comment": "Sixty horse are sent over open ground at a body of swordsmen told to hold their place, with the Cycle charge stance: they charge home, wheel out of the fight, draw off, and charge again. all_teams_control keeps the computer commander from ordering anybody. World coordinates; physics ticks (60/s).",
+  "seed": "550813",
+  "all_teams_control": true,
+  "map": {"field": [1500, 1900], "terrain": []},
+  "scenario": [
+    {"team": 0, "type": "Cavalry", "x": 760, "y": 640, "count": 60, "facing": [0, 1]},
+    {"team": 1, "type": "Infantry", "x": 760, "y": 1330, "count": 140, "facing": [0, -1]}
+  ],
+  "camera": [
+    {"tick": 0, "x": 760, "y": 960, "zoom": 0.6}
+  ],
+  "steps": [
+    {"tick": 4, "click": [760, 1330]},
+    {"tick": 8, "key": "H", "ctrl": true},
+    {"tick": 14, "click": [760, 640]},
+    {"tick": 20, "key": "J"},
+    {"tick": 30, "rmb_click": [760, 1330]}
+  ],
+  "state": [8, 60, 120, 240, 360, 480, 600, 720, 840, 960, 1080, 1200, 1300, 1400],
+  "expect": [
+    {"tick": 8, "uid": 0, "field": "position", "value": [760, 640], "tol": 2},
+    {"tick": 60, "uid": 0, "field": "order_mode", "value": "Cycle charge"},
+    {"tick": 60, "uid": 1, "field": "order_mode", "value": "Hold"},
+    {"tick": 320, "uid": 1, "field": "state", "value": "FIGHTING"},
+    {"tick": 800, "uid": 0, "field": "position", "max": [null, 640]},
+    {"tick": 800, "uid": 1, "field": "state", "value": "IDLE"},
+    {"tick": 1300, "uid": 1, "field": "state", "value": "FIGHTING"},
+    {"tick": 1300, "uid": 0, "field": "position", "min": [null, 800]}
+  ],
+  "defect_exemptions": {
+    "follow_error": {
+      "uids": [0],
+      "reason": "While the horse draw off after the strike, riders stand up to 47 wu from their places against 30, and they are back in them when they form up to charge again. On starts 0 to 3 the clip reads 47.0, 39.5, 42.8 and 42.4 (2026-12-25, Linux). The riders' disorder in the turnaround after a charge is tracked in #1804."
+    }
+  }
+}

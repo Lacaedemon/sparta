@@ -25,6 +25,10 @@ so a test that plays a battle takes as long as the battle does.
 To run one file, replace `-gdir=res://test -ginclude_subdirs`
 with `-gdir= -gtest=res://test/unit/<file>.gd`.
 
+A run counts only if it ends with GUT's totals (the `Scripts`, `Tests` and `Passing Tests` lines).
+Without them it was cut short, whatever its exit status;
+`tools/check.sh test` checks this for you.
+
 CI runs the suite in parallel parts:
 [`tools/ci/coverage-shards.sh`](../tools/ci/coverage-shards.sh) assigns each test script to one part,
 and each part runs `tools/check.sh test` with `SPARTA_CHECK_TEST_LIST`.

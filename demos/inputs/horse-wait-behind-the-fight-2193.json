@@ -1,0 +1,31 @@
+{
+  "_comment": "Forty horse, drawn up behind their own swordsmen, are sent at the spearmen those swordsmen go in against. The horse come up at a walk and halt a rank's distance behind the swordsmen, their ranks closed, and wait there while the foot fight, instead of riding on into their backs. all_teams_control keeps the computer commander from ordering anybody. World coordinates; physics ticks (60/s).",
+  "seed": "219341",
+  "all_teams_control": true,
+  "map": {"field": [1400, 1700], "terrain": []},
+  "scenario": [
+    {"team": 0, "type": "Infantry", "x": 690, "y": 950, "count": 110, "facing": [0, 1]},
+    {"team": 1, "type": "Spearmen", "x": 690, "y": 1140, "count": 130, "facing": [0, -1]},
+    {"team": 0, "type": "Cavalry", "x": 690, "y": 340, "count": 40, "facing": [0, 1]}
+  ],
+  "camera": [
+    {"tick": 0, "x": 690, "y": 720, "zoom": 0.6}
+  ],
+  "steps": [
+    {"tick": 10, "click": [690, 950]},
+    {"tick": 16, "rmb_click": [690, 1140]},
+    {"tick": 24, "click": [690, 340]},
+    {"tick": 30, "rmb_click": [690, 1140]}
+  ],
+  "state": [8, 120, 240, 360, 480, 600],
+  "expect": [
+    {"tick": 8, "uid": 0, "field": "position", "value": [690, 950], "tol": 2},
+    {"tick": 8, "uid": 2, "field": "position", "value": [690, 340], "tol": 2},
+    {"tick": 240, "uid": 2, "field": "target_enemy_uid", "value": 1},
+    {"tick": 180, "uid": 2, "field": "current_speed", "min": 30},
+    {"tick": 300, "uid": 0, "field": "state", "value": "FIGHTING"},
+    {"tick": 480, "uid": 2, "field": "current_speed", "max": 15},
+    {"tick": 600, "uid": 2, "field": "position", "max": [null, 560]},
+    {"tick": 600, "uid": 2, "field": "state", "value": "MOVING"}
+  ]
+}

@@ -199,6 +199,8 @@ var _cached_combat_profile: Dictionary = {}
 # Whom this unit's routed men rally on (RallyLeaders.On): LEADERS, any leader of their own;
 # COMMANDER or STANDARD, that man alone; or ANYWHERE.
 @export var rally_on: int = RallyLeaders.On.LEADERS
+## What this unit, if horse, does on its way to a foe behind friends already fighting (BehindTheFight.Way).
+@export var behind_the_fight: int = BehindTheFight.Way.WAIT
 # How near him a man must be to rally on him, world units: as far as a man sees by default.
 @export var rally_radius: float = DEFAULT_SIGHT_SCALE
 # How far this unit, if foot, follows a rout it has broken (SoldierFootPursuit.Mode: FOLLOW, the
@@ -2080,6 +2082,8 @@ var _ground_box: Rect2 = Rect2()
 var _march_box: Rect2 = Rect2()
 # The uid of the friend its guide held back behind the last tick it marched (KeepBehind), or -1.
 var _held_up_by: int = -1
+# The uid of the friend it stands and lets go by first, where each held the other up (GivesWay), or -1.
+var _gives_way_to: int = -1
 # How near its mark the march has come (INF before its first look, _think), and for how many seconds it
 # has come no nearer (_comes_no_nearer).
 var _march_nearest: float = INF
@@ -4915,6 +4919,9 @@ func _move_to(point: Vector2, delta: float, orderly: bool = false, formed_turn: 
 	# Behind friends marching ahead: the pace that keeps its men out of their rear (KeepBehind).
 	if orderly and extents.x >= 0.0:
 		pace_speed = GapPassage.pace(self, step, KeepBehind.pace(self, step, extents, pace_speed))
+	elif formed_turn and extents.x >= 0.0:
+		var sent_at: Unit = foe if foe != null else BehindTheFight.beside_whom(self)
+		pace_speed = BehindTheFight.pace(self, sent_at, step, extents, pace_speed)
 	# Final approach: brake to a stop on the destination instead of holding pace to the
 	# wire and letting the outer arrival check hard-reset _current_speed to 0 in a single
 	# tick. The pace is capped at the (margin-derated) arrival envelope sqrt(2 * a * d) --
@@ -7250,16 +7257,7 @@ func _begin_opening(stand_wanted: int, then: Dictionary) -> bool:
 	_ensure_file_assignment(soldiers, files)
 	if _sim_soldier_file.size() != soldiers or _sim_soldier_pos.size() < soldiers or soldiers <= 0:
 		return false
-	if _sim_soldier_rank.size() != soldiers:
-		# No ranks dealt: each man's rank is his order among the earlier men of his file, as an
-		# empty rank array reads; written out, since the opening follows by rank.
-		var ranks := PackedInt32Array()
-		var seen: Dictionary = {}
-		for f in _sim_soldier_file:
-			ranks.push_back(int(seen.get(f, 0)))
-			seen[f] = ranks[-1] + 1
-		_sim_soldier_rank = ranks
-		note_file_assignment_changed()
+	write_down_ranks()   # the opening follows by rank
 	var led: Dictionary = {}
 	for i in range(soldiers):
 		if _sim_soldier_rank[i] == 0:
@@ -8017,6 +8015,15 @@ func soldier_ranks(count: int) -> PackedInt32Array:
 	if _sim_soldier_rank.size() >= count:
 		return _sim_soldier_rank.slice(0, count)
 	return SoldierKeepingPlan.ranks_in_index_order(_sim_soldier_file.slice(0, count))
+
+
+## Have every man of a block as it was drawn up hold the rank he stands in by name, so that men can
+## change places or follow by rank: his order among the earlier men of his file, as an empty rank
+## array reads. Nobody moves. A block whose ranks are dealt keeps them.
+func write_down_ranks() -> void:
+	if _sim_soldier_rank.size() != soldiers:
+		_sim_soldier_rank = soldier_ranks(soldiers)
+		note_file_assignment_changed()
 
 
 ## Whether the march under way is one a keeping block's guide walks: the step of the order under
@@ -14490,6 +14497,7 @@ func to_snapshot_dict() -> Dictionary:
 		"ground_box": _ground_box,
 		"march_box": _march_box,
 		"held_up_by": _held_up_by,
+		"gives_way_to": _gives_way_to,
 		"march_nearest": _march_nearest, "march_stuck_s": _march_stuck_s,
 		"arrive_wait_s": arrive_wait_s, "wheel_held_lag": wheel_held_lag,
 		"body_follow_vel": _body_follow_vel, "cycle_recharging": _cycle_recharging,
@@ -14541,7 +14549,7 @@ func to_snapshot_dict() -> Dictionary:
 		"rearguard_delay_sec": rearguard_delay_sec,
 		"rout_time": rout_time, "rout_refuge": rout_refuge, "rout_follow": rout_follow,
 		"rout_follow_shares": rout_follow_shares.duplicate(),
-		"rally_on": rally_on, "rally_radius": rally_radius,
+		"behind_the_fight": behind_the_fight, "rally_on": rally_on, "rally_radius": rally_radius,
 		"sim_rally_post": _sim_rally_post.duplicate(),
 		"rout_refuge_shares": rout_refuge_shares.duplicate(),
 		"rout_herding": rout_herding, "rout_refuge_weight": rout_refuge_weight,
@@ -14829,6 +14837,7 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	_ground_box = d.get("ground_box", Rect2())
 	_march_box = d.get("march_box", Rect2())
 	_held_up_by = int(d.get("held_up_by", -1))
+	_gives_way_to = int(d.get("gives_way_to", -1))
 	_march_nearest = float(d.get("march_nearest", INF))
 	_march_stuck_s = float(d.get("march_stuck_s", 0.0))
 	arrive_wait_s = float(d.get("arrive_wait_s", arrive_wait_s))
@@ -14890,6 +14899,7 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	rout_refuge = int(d.get("rout_refuge", rout_refuge))
 	rout_follow = int(d.get("rout_follow", rout_follow))
 	rally_on = int(d.get("rally_on", rally_on))
+	behind_the_fight = int(d.get("behind_the_fight", behind_the_fight))
 	rally_radius = float(d.get("rally_radius", rally_radius))
 	_sim_rally_post = PackedByteArray(d.get("sim_rally_post", PackedByteArray()))
 	rout_follow_shares = PackedFloat64Array(d.get("rout_follow_shares", rout_follow_shares))

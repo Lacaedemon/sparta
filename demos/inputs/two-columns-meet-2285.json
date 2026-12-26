@@ -1,0 +1,30 @@
+{
+  "_comment": "A body of seventy-two swordsmen marches down the field and a smaller one of thirty-six up it, each on the other's line. They come up on each other and halt. The smaller, with the shorter way round, goes first, past the larger, who stand until it has gone by. Then both march on to their marks. World coordinates; physics ticks (60/s).",
+  "seed": "90417",
+  "drill": true,
+  "map": {"field": [1400, 1600], "terrain": []},
+  "scenario": [
+    {"team": 0, "type": "Infantry", "x": 700, "y": 560, "count": 72, "facing": [0, 1]},
+    {"team": 0, "type": "Infantry", "x": 735, "y": 960, "count": 36, "facing": [0, -1]}
+  ],
+  "camera": [
+    {"tick": 0, "x": 700, "y": 760, "zoom": 1.0}
+  ],
+  "steps": [
+    {"tick": 10, "click": [700, 560]},
+    {"tick": 16, "rmb_click": [700, 1060]},
+    {"tick": 24, "click": [735, 960]},
+    {"tick": 30, "rmb_click": [735, 440]}
+  ],
+  "state": [8, 300, 600, 900, 1200, 1500, 1800, 2100],
+  "expect": [
+    {"tick": 8, "uid": 0, "field": "position", "value": [700, 560], "tol": 2},
+    {"tick": 8, "uid": 1, "field": "position", "value": [735, 960], "tol": 2},
+    {"tick": 300, "uid": 0, "field": "current_speed", "min": 15},
+    {"tick": 900, "uid": 0, "field": "current_speed", "max": 1},
+    {"tick": 900, "uid": 1, "field": "position", "min": [790, null]},
+    {"tick": 1200, "uid": 0, "field": "position", "max": [null, 730]},
+    {"tick": 1800, "uid": 0, "field": "position", "min": [null, 780]},
+    {"tick": 2100, "uid": 1, "field": "position", "value": [735, 440], "tol": 5}
+  ]
+}
