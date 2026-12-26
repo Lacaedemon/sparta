@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/widen-between-friends-2118.json",
+  "caption": "63 archers stand between two friendly units and are told to double their files (B). They open only as far as the friends beside them leave room: the middle files double and the outer ones stay as deep as they were. Then the spearmen on their right march off, and the files on that side open and their men step up. Before, the outer files pushed into the friends on both sides.",
+  "fixed_fps": 30,
+  "max_frames": 990,
+  "fps": 12,
+  "width": 720
+}

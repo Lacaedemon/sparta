@@ -1333,6 +1333,26 @@ It opens out away from that ridge, and the rear halves of its files step up betw
 The three files by the far ridge have no room between them, so their men stay behind their leaders.
 :::
 
+A friendly unit standing beside the block counts the same way.
+The block widens away from him, or, with friends on both sides, only as far as they leave room.
+When one of them marches off, the files on that side open up.
+
+::: {#fig-widen-between-friends .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/widen_between_friends.jpg">
+  <source src="media/widen_between_friends.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+63 archers between two friendly units are told to double their files.
+The middle files double, and the outer ones stay as deep as they were.
+Then the spearmen on their right march off, and the men on that side step up.
+:::
+
 Press <kbd>N</kbd> for
 **duplicatio**: alternate files tuck in behind their neighbours, so the frontage halves and
 the depth doubles --- a wide line folds into a deep, narrow column, good for punching through

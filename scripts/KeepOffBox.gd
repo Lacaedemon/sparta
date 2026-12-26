@@ -32,9 +32,13 @@ func holds(point: Vector2) -> bool:
 
 ## Whether any of the field ground inside `outline` is the box's.
 func overlaps(outline: PackedVector2Array) -> bool:
-	var mine := Transform2D(angle, Vector2.ZERO) * PackedVector2Array([rect.position,
+	return not Geometry2D.intersect_polygons(corners(), outline).is_empty()
+
+
+## The box's corners, on the field, in turn.
+func corners() -> PackedVector2Array:
+	return Transform2D(angle, Vector2.ZERO) * PackedVector2Array([rect.position,
 			Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y)])
-	return not Geometry2D.intersect_polygons(mine, outline).is_empty()
 
 
 ## Whether the leg from..to of a block that needs `clearance` either side of its centre lies across

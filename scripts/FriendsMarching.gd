@@ -1,15 +1,16 @@
 class_name FriendsMarching
 extends RefCounted
 ## The friendly blocks on the march that the guide of one coming up behind them sees (KeepBehind): the
-## ground their men hold as they go (FriendsGround), read only where another is near enough to need it.
+## ground their men hold as they go (FriendsGround), read only where another is near enough to need it. A
+## block opening its files beside one sees it too (GroundTaken).
 
 
-## Whether a friend with a march in hand is near enough to `u` to come up on it: within the two blocks'
+## Whether a friend with a march or an explicatio in hand is near enough to `u` to come up on it: within the two blocks'
 ## half-diagonals and the ground the friend needs to pull up in.
 static func followed(u: Unit, units: Array) -> bool:
 	for o in units:
 		var f: Unit = o as Unit
-		if f == null or f == u or f.team != u.team or not f.has_move_target:
+		if f == null or f == u or f.team != u.team or not (f.has_move_target or f.explicatio_drill_active()):
 			continue
 		var reach: float = u._pivot_radius() + f._pivot_radius() + 2.0 * f.rank_pitch_wu() \
 				+ f.move_speed * f.move_speed / maxf(1.0, 2.0 * f.arrival_brake_rate())
