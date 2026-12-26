@@ -2539,6 +2539,8 @@ into different tools:
 - **Support** (<kbd>G</kbd>) --- the unit guards a chosen ally, shadowing it and
   intercepting any enemy that closes on it. Good for gluing spearmen to vulnerable
   horse, or a guard onto your archers.
+  It halts beside the ally rather than among its ranks,
+  and goes round other friends on its way (@fig-support-keeps-clear).
 - **Cycle charge** (<kbd>J</kbd>) --- a caracole for cavalry: the unit charges,
   lands its impact hit, then peels back to a standoff and charges again, instead of
   grinding in a static melee where the charge bonus is already spent. The charge
@@ -3552,7 +3554,43 @@ Where friends stand on only part of the ground it is sent to, as close behind an
 Its order ends once the men whose places are taken can get no nearer, and those men stay out of place.
 If you have queued another leg of its march, it halts a little sooner, with room to turn, and then sets off on that leg.
 To put a fresh unit in a standing unit's place, relieve or reinforce that unit instead.
-A unit sent to relieve, reinforce or support another comes up by that order's own drill, and is not marched round any friend.
+A unit sent to relieve or reinforce another goes round the friends who stand on its way (@fig-reserve-round-bystander),
+and goes up through the line the other stands in by that order's own drill.
+It is not led round anyone when it is sent to take over a fight.
+
+A unit sent to [support](#order-stances) another goes round the friends on its way too, and halts as it comes up on the unit it guards.
+When that unit marches off, its guard waits until it has gone on, and then keeps behind it (@fig-support-keeps-clear).
+
+::: {#fig-support-keeps-clear .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/support_keeps_clear.jpg">
+  <source src="media/support_keeps_clear.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Infantry told to support the spearmen goes round the archers on its way and halts at the spearmen's flank.
+They march off, and it follows behind them.
+
+:::
+
+::: {#fig-reserve-round-bystander .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/reserve_round_bystander.jpg">
+  <source src="media/reserve_round_bystander.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+A reserve sent to reinforce the infantry in front goes round the archers on its way,
+comes up behind its friends and files in among them.
+:::
 
 A computer-led unit told to hold a point that friends keep it short of is given that order once.
 It is given it again when the point changes, when the unit has been moved, or when one of the friends it went round or halted short of marches off.

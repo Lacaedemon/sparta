@@ -221,9 +221,13 @@ verified before the next phase builds on it.
      A block does not hold back for a friend sent to relieve, reinforce or support it: he makes his own way to it.
      The guide's travel reads nothing while a block is pressed in contact, routs, strikes or wheels where it stands,
      so such a block reads as standing.
-     A block sent to relieve, reinforce or support a friend is not led round any friend, as before this rule:
-     its guide reads only his own order (`FriendsGround.sent_to_a_friend`).
-     Leading such a block round no friend is the sim's own reading.
+     The guide of a block sent to relieve or reinforce a friend goes up through the line that friend stands in, by that order's own drill,
+     so he goes round only the friends who stand wholly on his own side of it (`ShortOfHisLine`).
+     He reads only his own order (`FriendsGround.sent_to`).
+     A block told to support a friend goes round those who stand on its way, and halts as it comes up on him (`ByHisWard`).
+     It waits beside him until he has gone on, and keeps behind him on the march.
+     A block sent into a friend's fight goes at the foe and is led round nobody.
+     All this is the sim's own reading.
      Every other guide reads only where the friends' men stood, so a host on the march goes round a reserve that stands in its way,
      halted or told to come up but not yet stepped off, and not one on its way up.
      Once past them the block's front is settled for the mark again (`Unit._settle_front_for`):

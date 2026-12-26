@@ -892,7 +892,8 @@ rank relief off with <kbd>I</kbd> --- both confirmed by a flash toast.
 </video>
 ```
 
-Support stance: a unit guards an ally, shadowing it and engaging any threat.
+Support stance: infantry comes up beside the archers it guards and halts there,
+then goes for the enemy unit that closes on them.
 :::
 
 ::: {#fig-cycle-charge .demo}

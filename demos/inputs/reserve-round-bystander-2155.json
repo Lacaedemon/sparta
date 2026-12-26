@@ -1,0 +1,26 @@
+{
+  "_comment": "A reserve sent to reinforce a friend goes round a third friendly unit that stands in its way. Three player blocks face down: 56 Infantry (uid 0) at (790, 740), 36 Archers (uid 1) at (820, 460) with nothing to do with the order, and 56 Infantry (uid 2) in reserve at (690, 260). The player clicks the reserve, presses Shift+M to arm insertion by files and right-clicks the friend in front. The reserve's guide sees the archers, who stand short of the line the host stands in (ShortOfHisLine), and leads it round them; it comes up behind the host and files in, 56 men becoming 112. Without the rule its men push through the archers' ranks.",
+  "seed": "215507",
+  "drill": true,
+  "scenario": [
+    {"team": 0, "type": "Infantry", "x": 790, "y": 740, "count": 56, "facing": [0, 1]},
+    {"team": 0, "type": "Archers", "x": 820, "y": 460, "count": 36, "facing": [0, 1]},
+    {"team": 0, "type": "Infantry", "x": 690, "y": 260, "count": 56, "facing": [0, 1]}
+  ],
+  "camera": [
+    {"tick": 0, "x": 760, "y": 500, "zoom": 1.1}
+  ],
+  "steps": [
+    {"tick": 20, "click": [690, 260]},
+    {"tick": 35, "key": "M", "shift": true},
+    {"tick": 50, "rmb_click": [790, 740]}
+  ],
+  "state": [8, 60, 150, 300, 450, 600, 750, 900, 1050, 1200, 1350, 1500, 1650, 1800],
+  "expect": [
+    {"tick": 1800, "uid": 0, "field": "soldiers", "value": 112},
+    {"tick": 8, "uid": 0, "field": "position", "value": [790, 740]},
+    {"tick": 8, "uid": 1, "field": "position", "value": [820, 460]},
+    {"tick": 8, "uid": 2, "field": "position", "value": [690, 260]},
+    {"tick": 150, "uid": 2, "field": "maneuver", "value": "REINFORCING"}
+  ]
+}

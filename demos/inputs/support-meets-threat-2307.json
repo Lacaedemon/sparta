@@ -1,0 +1,27 @@
+{
+  "_comment": "The Support stance end to end: a unit that guards a friend keeps by him, and goes for the foe who comes at him. Two player blocks face down: 24 Archers (uid 0) at (760, 420), the friend to guard, and 60 Infantry (uid 1) at (440, 330) on his right. One enemy block, 40 Infantry (uid 2) at (660, 880), faces them. The player clicks the infantry, presses G and right-clicks the archers: it comes up beside them and halts. At tick 515 the enemy is sent at the archers (all_teams_control: no AI orders). Once he is within the guard's reach of them (Unit.SUPPORT_GUARD_RADIUS) the infantry leaves the archers' side and meets him.",
+  "seed": "230788",
+  "all_teams_control": true,
+  "scenario": [
+    {"team": 0, "type": "Archers", "x": 760, "y": 420, "count": 24, "facing": [0, 1]},
+    {"team": 0, "type": "Infantry", "x": 440, "y": 330, "count": 60, "facing": [0, 1]},
+    {"team": 1, "type": "Infantry", "x": 660, "y": 880, "count": 40, "facing": [0, -1]}
+  ],
+  "camera": [
+    {"tick": 0, "x": 650, "y": 540, "zoom": 1.1}
+  ],
+  "steps": [
+    {"tick": 20, "click": [440, 330]},
+    {"tick": 35, "key": "G"},
+    {"tick": 50, "rmb_click": [760, 420]},
+    {"tick": 500, "click": [660, 880]},
+    {"tick": 515, "rmb_click": [760, 420]}
+  ],
+  "state": [8, 60, 150, 300, 450, 600, 750, 900, 1050, 1200],
+  "expect": [
+    {"tick": 8, "uid": 0, "field": "position", "value": [760, 420]},
+    {"tick": 8, "uid": 1, "field": "position", "value": [440, 330]},
+    {"tick": 8, "uid": 2, "field": "position", "value": [660, 880]},
+    {"tick": 150, "uid": 1, "field": "order_mode", "value": "Support"}
+  ]
+}

@@ -57,23 +57,24 @@ static func _around(points: PackedVector2Array) -> Rect2:
 
 ## The friendly blocks standing as `unit` sees them: each stood at the last soldier tick (take). Not
 ## one whose ranks the guide himself stands in: there is no way round that, and his men can only go
-## out through it. Nor one with no bodies out. A far block, which has none out itself, sees none. Nor
-## does a guide whose order names a friend, to relieve, reinforce or support it: he goes by that order
-## alone, led round no friend, as before any block went round friends (UnitRelief, UnitReinforce). He
+## out through it. Nor one with no bodies out. A far block, which has none out itself, sees none. A
+## guide whose order names a friend, to relieve or reinforce it (UnitRelief, UnitReinforce),
+## sees only those who stand short of that friend's line (ShortOfHisLine), and goes up through it. He
 ## reads only his own order, and others only by their ground: a host on the march goes round a reserve
 ## that stands, halted or told to come up but not yet stepped off. Only a unit being relieved does not
 ## go round the one relieving it: it falls back through those men (UnitRelief). No source tells of
 ## this: it is the sim's own reading. `whatever_order` counts them all the same, for the room beside him.
 static func standing(unit: Unit, whatever_order: bool = false) -> Array[Unit]:
 	var out: Array[Unit] = []
-	if not unit.is_inside_tree() or unit.tier == FormationTier.FAR \
-			or not whatever_order and sent_to_a_friend(unit):
+	if not unit.is_inside_tree() or unit.tier == FormationTier.FAR:
 		return out
+	var friend: Unit = null if whatever_order else sent_to(unit)
 	for node in unit.get_tree().get_nodes_in_group("units"):
 		var f: Unit = node as Unit
 		if f != null and f != unit and f.team == unit.team and f._ground_box.has_area() \
 				and not f._ground_box.has_point(unit.position.rotated(-f._grid_angle_at_step)) \
-				and (whatever_order or not UnitRelief.relieves(f, unit)):
+				and (whatever_order or not UnitRelief.relieves(f, unit)) \
+				and (friend == null or ShortOfHisLine.stands(unit, friend, f)):
 			out.append(f)
 	return out
 
@@ -89,13 +90,14 @@ static func still_stand(unit: Unit) -> bool:
 	return left.is_empty()
 
 
-## Whether `unit`'s order names a friend still on the field (Order.target_uid), as a relief, a
-## reinforcement or a support does.
-static func sent_to_a_friend(unit: Unit) -> bool:
-	if unit.current_order == null or unit.current_order.target_uid < 0:
-		return false
+## The friend still on the field in whose ranks or place `unit`'s order ends (Order.target_uid), as a
+## relief or a reinforcement does, or null. One sent to support a friend halts by him (ByHisWard).
+static func sent_to(unit: Unit) -> Unit:
+	if unit.current_order == null or unit.current_order.target_uid < 0 \
+			or unit.current_order.type == Order.Type.SUPPORT:
+		return null
 	for node in unit.get_tree().get_nodes_in_group("units"):
 		var f: Unit = node as Unit
 		if f != null and f != unit and f.uid == unit.current_order.target_uid and f.team == unit.team:
-			return true
-	return false
+			return f
+	return null

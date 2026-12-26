@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/reserve-round-bystander-2155.json",
+  "caption": "56 infantry in reserve are sent to reinforce the infantry in front (Shift+M, right-click), and 36 archers stand in the way. The reserve goes round the archers, comes up behind its friends and files in among them: 112 men, 20 files wide. Before, a unit sent to a friend looked at nobody else and pushed through the archers' ranks.",
+  "fixed_fps": 30,
+  "max_frames": 900,
+  "fps": 12,
+  "width": 720
+}
