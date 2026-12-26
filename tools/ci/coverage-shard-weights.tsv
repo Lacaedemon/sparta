@@ -119,6 +119,7 @@ res://test/unit/test_formation_schiltron.gd	0
 res://test/unit/test_formation_square.gd	0
 res://test/unit/test_formation_tier.gd	0
 res://test/unit/test_frontage_slot_pairing.gd	18
+res://test/unit/test_gap_turns.gd	5
 res://test/unit/test_general.gd	0
 res://test/unit/test_give_ground_order.gd	0
 res://test/unit/test_gives_way.gd	349
@@ -154,6 +155,7 @@ res://test/unit/test_hud_unit_settings.gd	0
 res://test/unit/test_infantry_respreads_after_melee_exit.gd	22
 res://test/unit/test_interior_strike.gd	1
 res://test/unit/test_keepers_among_friends.gd	90
+res://test/unit/test_keepers_on_the_way.gd	520
 res://test/unit/test_knockback_focus_attack.gd	1
 res://test/unit/test_last_unit_rally_demo_scenario.gd	244
 res://test/unit/test_lateral_pivot_maneuver.gd	1
@@ -379,7 +381,7 @@ res://test/unit/test_stamina_flow.gd	1
 res://test/unit/test_stance_taken.gd	42
 res://test/unit/test_stands_clear.gd	52
 res://test/unit/test_state_transcript_routing.gd	7
-res://test/unit/test_step_off.gd	350
+res://test/unit/test_step_off.gd	600
 res://test/unit/test_steps_up.gd	0
 res://test/unit/test_subcommander.gd	1
 res://test/unit/test_subunit_structure.gd	2
