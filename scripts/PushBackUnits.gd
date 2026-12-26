@@ -62,12 +62,14 @@ static func gather(bodies: Array[Unit]) -> Crowd:
 		# A running man presses on into his comrades, and so does a rider riding at a runner he sees
 		# (SoldierPursuitStep.chasing): he gallops at a man, not at a place in the ranks. Every other
 		# man stops short of them, a fighting man included. Each man answers for himself: a man of a
-		# routed regiment who stands stops short too (_runs).
+		# routed regiment who stands stops short too (PushBackRuns).
 		var flight: PackedVector2Array = u._sim_flight_dir
 		var rides: bool = not u._sim_chase_dir.is_empty()   # only then may a rider be chasing
 		var started: int = u._pos_at_step.size()
 		var went: int = u._vel_at_step.size()
 		var files: PackedInt32Array = PushBackOrder._files(u, n)
+		# A man with no way to a place (a routed man, Unit._sim_to_place) has no place in a file either.
+		var placed: bool = u._sim_to_place.size() == n
 		var brace: float = u.soldier_brace()
 		var first: int = c.pos.size()   # this unit's first man in the crowd
 		for i in range(n):
@@ -76,11 +78,11 @@ static func gather(bodies: Array[Unit]) -> Crowd:
 			var v: Vector2 = u._sim_body_vel[i] if i < u._sim_body_vel.size() else Vector2.ZERO
 			var down: bool = i < u._sim_prone.size() and u._sim_prone[i] > 0.0
 			var holds: bool = rock and not PathField.inside_any_rect(p0, drawn)
-			var place: Vector2 = u._sim_to_place[i] if u._sim_to_place.size() == n else Vector2.ZERO
-			var runs: bool = i < flight.size() and _runs(v, flight[i])
+			var place: Vector2 = u._sim_to_place[i] if placed else Vector2.ZERO
+			var runs: bool = i < flight.size() and PushBackRuns.runs(v, flight[i])
 			var stops: bool = not runs and not (rides and SoldierPursuitStep.chasing(u, i))
 			var k: int = c.add(p0, p, v, mass, r, strength, u.team, g, stops, holds, down,
-					u.walk_speed, place, brake, files[i], runs, brace)
+					u.walk_speed, place, brake, files[i] if placed else -1, runs, brace)
 			if not wader.is_empty():
 				c.grip.append(WaterUnderfoot.grip_at(wader, p))
 			if i < went:   # a man added this tick was seen going as his own step left him
@@ -89,15 +91,3 @@ static func gather(bodies: Array[Unit]) -> Crowd:
 		PushBackDress._set_dressing(c, u, n, first)
 	PushBackOrder._free_relief(c, bodies)
 	return c
-
-
-## Whether a man runs from the enemy (Crowd.runs), by what he himself does this tick: he has a way of
-## flight of his own (`way`, Unit._sim_flight_dir: the way he chose from the threat he saw when he
-## last looked round, SoldierLookRound; ZERO for a man who stands to fight, or who is not fleeing),
-## and his own step, as it left him before contact (`vel`), moves him. It need not move him along
-## that way: a runner going round a foe or a comrade on his way still runs. A man barely moving is
-## standing, by the rule ManContact uses to tell a moving body from one at rest
-## (SoldierCombat.STATIC_FRICTION_VELOCITY_GATE, SoldierEnemyContact).
-static func _runs(vel: Vector2, way: Vector2) -> bool:
-	return way != Vector2.ZERO \
-			and vel.length_squared() > pow(SoldierCombat.STATIC_FRICTION_VELOCITY_GATE, 2.0)

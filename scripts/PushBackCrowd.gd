@@ -29,7 +29,7 @@ var stops := PackedByteArray()
 var holds := PackedByteArray()
 ## 1 when he lies felled.
 var down := PackedByteArray()
-## 1 for a man running from the enemy (PushBackUnits._runs): struck by an enemy he is hurt and may be
+## 1 for a man running from the enemy (PushBackRuns.runs): struck by an enemy he is hurt and may be
 ## felled (PushBackStruck).
 var runs := PackedByteArray()
 ## His bracing (Unit.soldier_brace), against being felled.
@@ -48,7 +48,7 @@ var place := PackedVector2Array()
 ## man who can always pull up short.
 var brake := PackedFloat32Array()
 ## The file of his own place in his unit's order (PushBackOrder._files): -1 for a man whose
-## unit deals no files.
+## unit deals no files, or who has no place to go to (a routed man, PushBackUnits.gather).
 var file := PackedInt32Array()
 ## Per man: his file leader, the man of his file one rank ahead of him in his unit's order
 ## (PushBackOrder._set_leaders), whom he follows when in doubt (PushBackFollow); -1 for none (the

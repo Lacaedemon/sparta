@@ -509,6 +509,14 @@ static func reap(unit: Unit, killer: Unit, morale_flank: float = 1.0) -> void:
 				unit._sim_rounds.remove_at(i)   # and the corner he goes round on his way
 			if i < unit._sim_pulling_up.size():
 				unit._sim_pulling_up.remove_at(i)   # and whether he still pulls up
+			# This tick's push-back and step wrote the next three, which the next tick's men and
+			# MarchHeld read.
+			if i < unit._sim_compression.size():
+				unit._sim_compression.remove_at(i)   # and the force on him this tick
+			if i < unit._sim_felt.size():
+				PushBackFelt.forget(unit, i)   # and who he felt, his comrades renumbered
+			if i < unit._sim_to_place.size():
+				unit._sim_to_place.remove_at(i)   # and his way to his place
 			SoldierFightingMen.forget_man(unit, i)   # and who fought last tick, or this frame
 			unit._sim_soldier_hp.remove_at(i)
 			if i < unit._sim_steer.size():

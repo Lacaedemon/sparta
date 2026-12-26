@@ -200,3 +200,93 @@ func test_a_block_re_squared_on_the_march_leaves_no_man_off_his_place() -> void:
 	for i in range(u.soldiers):
 		held[Vector2i(u._sim_soldier_file[i], u._sim_soldier_rank[i])] = i
 	assert_eq(held.size(), u.soldiers, "and no two men on one place")
+
+
+## The 36 Spearmen of test_a_man_changes_only_with_a_comrade_he_is_up_against on the march, every man
+## come in to his place but men a and b of rank 2, whose files 2 and 3 are the wrong way about and who
+## stand up against each other, each having felt the other on the last tick: [unit, a, b].
+func _two_up_against() -> Array:
+	Replay.forced_seed = 1971
+	_battle = load("res://scenes/Battle.tscn").instantiate()
+	_battle.drill_mode = true   # set before add_child so Battle._ready reads it
+	_battle.scenario = [{"team": 0, "type": "Spearmen", "x": 500, "y": 300, "count": 36,
+			"facing": [0, 1], "formation": Unit.FORMATION_NORMAL, "frontage": 6}]
+	add_child(_battle)
+	for _i in range(40):
+		await get_tree().physics_frame
+	var u: Unit = _battle._units.get_child(0)
+	_battle.enqueue_form_up([u.uid], DEST, -PI * 0.5, 8)
+	for _i in range(MARCH_TICKS):
+		await get_tree().physics_frame
+		if u.has_move_target and u.state == Unit.State.MOVING:
+			break
+	assert_true(u.has_move_target, "precondition: re-formed, and on the march")
+	var a: int = -1
+	var b: int = -1
+	for i in range(u.soldiers):
+		if u._sim_soldier_rank[i] == 2 and u._sim_soldier_file[i] == 2:
+			a = i
+		elif u._sim_soldier_rank[i] == 2 and u._sim_soldier_file[i] == 3:
+			b = i
+	u._sim_soldier_file[a] = 3
+	u._sim_soldier_file[b] = 2
+	var away: Vector2 = u._sim_soldier_pos[a] - u._sim_soldier_pos[b]
+	u.send_to_new_places(1.0)
+	u._couple_transit.fill(0)   # everyone has come in to his place
+	u._sim_soldier_pos[a] = u._sim_soldier_pos[b] + away.normalized() * 2.0 * u.soldier_body_radius()
+	u._sim_felt[a] = PackedInt32Array([b])
+	u._sim_felt[b] = PackedInt32Array([a])
+	return [u, a, b]
+
+
+## A comrade below both of them in the unit's order falls on the tick: the reap closes up whom each
+## man felt with the rest of his readings (PushBackFelt.forget), so on the next tick the two, one down
+## in the order, still change places.
+func test_two_up_against_each_other_change_on_the_tick_after_a_comrade_falls() -> void:
+	var got: Array = await _two_up_against()
+	var u: Unit = got[0]
+	var a: int = got[1]
+	var b: int = got[2]
+	var d: int = -1
+	for i in range(mini(a, b)):
+		if u._sim_soldier_file[i] != 2 and u._sim_soldier_file[i] != 3:
+			d = i
+	assert_gt(d, -1, "precondition: a man of another file stands before both in the order")
+	u._sim_soldier_hp[d] = 0.0
+	SoldierMelee.reap(u, null)
+	assert_eq([u._sim_soldier_pos.size(), u.soldiers, u._sim_felt.size()], [35, 35, 35],
+			"setup: he is reaped, and every man's readings close up over him")
+	NeighboursTrade.step(u, TICK)
+	assert_eq([u._sim_soldier_file[a - 1], u._sim_soldier_file[b - 1]], [2, 3],
+			"up against each other: they change")
+
+
+## Two men are taken off the count (soldiers -=), which leaves the felt lists two too long, and two of
+## a reserve join (Unit.append_soldier_bodies), which brings the men back to as many as the lists.
+## Nobody has felt a comrade in the new order yet, so nobody changes places on the next tick off lists
+## that name men by where they stood before.
+func test_a_reserve_joining_leaves_nobody_a_comrade_he_felt() -> void:
+	var got: Array = await _two_up_against()
+	var u: Unit = got[0]
+	var a: int = got[1]
+	var b: int = got[2]
+	var n: int = u.soldiers
+	assert_lt(maxi(a, b), n - 2, "precondition: the two are not among the men taken off")
+	for field in ["_sim_soldier_pos", "_sim_body_vel", "_sim_steer", "_sim_soldier_hp", "_sim_prone",
+			"_sim_soldier_stamina", "_sim_soldier_broken", "_sim_soldier_weapon_id",
+			"_sim_soldier_shield_id", "_sim_soldier_shield_hold_angle", "_sim_soldier_facing"]:
+		var men: Variant = u.get(field)
+		if men.size() == n:   # the tail trim (SoldierBodies.step), on what it holds for each man
+			men.resize(n - 2)
+			u.set(field, men)
+	var reserve := Unit.new()
+	reserve.max_soldiers = 2
+	add_child_autofree(reserve)
+	reserve.position = u.position
+	reserve.seed_sim_soldiers()
+	u.append_soldier_bodies(reserve)
+	assert_eq(u._sim_soldier_pos.size(), n, "setup: the reserve has joined")
+	assert_eq(u._sim_felt, [], "nobody has felt a comrade in the new order")
+	NeighboursTrade.step(u, TICK)
+	assert_eq([u._sim_soldier_file[a], u._sim_soldier_file[b]], [3, 2], "so nobody changes places")
+	assert_eq(u._couple_transit.count(1), 0, "and nobody is sent on his way")

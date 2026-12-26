@@ -48,7 +48,7 @@ static func _part(c: Crowd, pairs: PackedInt32Array, touch_sq: PackedFloat32Arra
 		if d_sq >= reach * reach:
 			continue
 		var d: float = sqrt(d_sq)
-		if reach - d <= SoldierPushBack.ROUNDOFF * maxf(1.0, start[i].length()):
+		if reach - d <= PushBackRoundoff.at(start[i]):
 			continue   # parted already, but for the roundoff of where they stand (PushBackTouch)
 		# From j toward i.
 		var n: Vector2 = gap / d if d > SoldierPushBack.COINCIDENT else PushBackSameSpot._out_of(c, i, j)
