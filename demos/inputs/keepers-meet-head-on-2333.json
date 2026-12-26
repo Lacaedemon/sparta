@@ -1,0 +1,27 @@
+{
+  "_comment": "Two friendly bodies whose men keep formation on each other (relational_keeping) are sent at each other. Seventy spearmen fourteen files broad stand at (420, 520) facing across the field, and twenty-eight infantry seven files broad at (820, 545) facing them. The player right-clicks each one's mark beyond the other. They come up on each other and halt. The smaller goes first, round the larger, who stand until it has gone by, and then both march on to their marks. Before, neither held back, and the two walked through each other.",
+  "seed": "77160",
+  "drill": true,
+  "map": {"field": [1240, 1000], "terrain": []},
+  "scenario": [
+    {"team": 0, "type": "Spearmen", "count": 70, "x": 420, "y": 520, "frontage": 14, "facing": [1, 0], "relational_keeping": true},
+    {"team": 0, "type": "Infantry", "count": 28, "x": 820, "y": 545, "frontage": 7, "facing": [-1, 0], "relational_keeping": true}
+  ],
+  "camera": [{"tick": 0, "x": 620, "y": 500, "zoom": 1.2}],
+  "steps": [
+    {"tick": 10, "click": [420, 520]},
+    {"tick": 18, "rmb_click": [860, 520]},
+    {"tick": 30, "click": [820, 545]},
+    {"tick": 38, "rmb_click": [380, 545]}
+  ],
+  "state": [8, 25, 50, 75, 100, 125, 150, 175, 200, 225, 250, 275, 300, 325, 350, 375, 400, 425, 450, 475, 500, 525, 550, 575, 600, 625, 650, 675, 700, 725, 750, 775, 800, 825, 850, 875, 900, 925, 950, 975, 1000, 1025, 1050, 1075, 1100, 1125, 1150, 1175, 1200, 1225, 1250, 1275, 1300, 1325, 1350, 1375, 1400, 1425, 1450, 1475, 1500, 1525, 1550, 1575, 1600, 1625, 1650, 1675, 1700, 1725, 1750, 1775, 1800, 1825, 1850, 1875, 1900, 1925, 1950, 1975, 2000, 2025, 2050, 2075, 2100, 2125, 2150, 2175, 2200, 2225, 2250, 2275, 2300, 2325, 2350, 2375, 2400, 2425, 2450, 2475, 2500, 2525],
+  "expect": [
+    {"tick": 8, "uid": 0, "field": "position", "value": [420, 520]},
+    {"tick": 8, "uid": 1, "field": "position", "value": [820, 545]},
+    {"tick": 700, "uid": 0, "field": "current_speed", "max": 1.0},
+    {"tick": 1200, "uid": 0, "field": "current_speed", "max": 1.0},
+    {"tick": 1200, "uid": 1, "field": "position", "min": [null, 630]},
+    {"tick": 2050, "uid": 1, "field": "position", "value": [380, 545], "tol": 1.0},
+    {"tick": 2525, "uid": 0, "field": "position", "value": [860, 520], "tol": 1.0}
+  ]
+}
