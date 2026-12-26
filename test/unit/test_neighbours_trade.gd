@@ -13,6 +13,17 @@ const TICK := 1.0 / 60.0
 var _battle: Node = null
 
 
+## One man stands in his place, and the other is ten off his. If they changed, neither would be in a place, but
+## the longer walk would be the shorter, so they do. They do not change back, although the two walks
+## together would then be the shorter.
+func test_two_who_changed_so_that_one_steps_up_do_not_change_back() -> void:
+	var here: Array[Vector2] = [Vector2(-20, 46), Vector2(-24, 51)]
+	var a := Vector2(-20.2, 43.9)
+	var b := Vector2(-13.5, 50.6)
+	assert_true(NeighboursTrade.eases_the_longer_walk(here[0], here[1], a, b), "the change")
+	assert_false(NeighboursTrade.eases_the_longer_walk(here[0], here[1], b, a), "and back")
+
+
 func after_each() -> void:
 	Replay.forced_seed = -1
 	if is_instance_valid(_battle):

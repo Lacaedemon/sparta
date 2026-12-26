@@ -266,6 +266,11 @@ tactical calls that need no permission:
 - **Form anti-cavalry square** -- cavalry closing on a spear unit triggers
   `Order.new_formation(Unit.FORMATION_SQUARE)` while there is still time to
   form it.
+  He goes by the riders nearest his men and the pace they could reach
+  (`SquareInTime`), so a wide line of horse and a deep column bring the word alike;
+  horse that stand, or ride elsewhere, do not.
+  He opens the square again once no horse could reach his men before they had opened out and squared up once more.
+
 - **Call for relief when wavering** -- a unit low on morale or stamina with a
   fresh ally behind it requests relief; the ally's leader (or the
   subcommander) answers with an `Order.Type.RELIEF` order.
@@ -358,6 +363,8 @@ The contract between levels, in both directions:
   A player-commanded unit's report shows in the HUD; an AI-commanded or
   delegated unit's report collects in `Battle.ai_report_inbox`, which no
   commander reads yet.
+  Where orders travel, both go by rider (`WordToGeneral`); a delegated unit still
+  tells its subcommander at once.
   Commanders acting on reports, maneuver refusals, and coalescing a group's
   messages are tracked in #1732.
 
@@ -730,7 +737,9 @@ met, `test_ai_decisions_replay_identically_with_fog_active`.
   *Since built, off by default:* `OrderCarriage` gives four ways an order can travel, and
   the enemy general's directives go out by rider or by word along the line (`HeldDirectives`).
   A player's delegated groups still hear their subcommander at once.
-  Reports back up the chain still arrive at once.
+  Reports go back up by rider too (`WordToGeneral`): a unit's change to an order, and, under fog,
+  the foes the enemy's units see, which their general plans on only once he has been told.
+  What he then knows of a foe is still where the foe is now, not where he was reported (#1626).
 
 - **Group assignment dynamics.** Are unit groups fixed at spawn from the
   doctrine profile, or can the general re-group mid-battle (e.g. fold a

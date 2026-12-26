@@ -1,7 +1,12 @@
 {
-  "_comment": "Bodies pressed against rock never overlap (SoldierPushBack). A deep block of 140 spearmen at the foot of the default hill (drill mode, so no enemy) is selected and ordered to open its files outward (Alt+B arms the explicatio, Alt+Ctrl+Shift+B picks its variant, B issues it). The men whose new files lie across the rock face walk into it and the men behind them press them against it. On main the bodies sink into each other: the closest two men of the block come within 2.7 wu (0.14 m) of each other, under a third of two bodies' width (9 wu). On this branch the closest pair stays at 9 wu: each man stops short of the man ahead, and a man pressed against the rock pushes back on the man pressing him. The expects pin body_overlap_max near 0 and no man in the rock through the press. How hard the men stay pressed there is not pinned yet: #2126.",
+  "_comment": "Bodies pressed against rock never overlap (SoldierPushBack). A deep block of 140 spearmen at the foot of the default hill (drill mode, so no enemy) is selected and ordered to open its files outward (Alt+B arms the explicatio, Alt+Ctrl+Shift+B picks its variant, B issues it). The men whose new files lie across the rock face walk into it and the men behind them press them against it. On main the bodies sink into each other: the closest two men of the block come within 2.7 wu (0.14 m) of each other, under a third of two bodies' width (9 wu). On this branch the closest pair stays at 9 wu: each man stops short of the man ahead, and a man pressed against the rock pushes back on the man pressing him. The expects pin body_overlap_max near 0 and no man in the rock through the press. How hard the men stay pressed there is not pinned yet: #2126. The map has the default field's forest and hill and a second hill (x 640 to 750, off the camera to the west): with rock in the way on both sides the block opens about its middle, into the hill, where with open ground on the west it would open away from it (OpensAway).",
   "seed": "0",
   "drill": true,
+  "map": {"terrain": [
+    {"rect": [200, 380, 250, 200], "type": "forest", "kind": "slow", "speed": 0.6},
+    {"rect": [1150, 380, 250, 200], "type": "hill", "kind": "block"},
+    {"rect": [640, 380, 110, 200], "type": "hill", "kind": "block"}
+  ]},
   "scenario": [
     {"team": 0, "type": "Spearmen", "x": 1108, "y": 460, "count": 140, "facing": [0, 1]}
   ],

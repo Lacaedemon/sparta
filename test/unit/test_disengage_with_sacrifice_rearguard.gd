@@ -362,6 +362,7 @@ func test_a_rearguard_takes_neither_its_parent_s_guide_nor_his_path() -> void:
 		await get_tree().physics_frame
 	var main_body: Unit = _units_by_uid(battle).values()[0]
 	main_body.keep_guide_file = 1
+	main_body.guide_awaits_right = true
 	main_body._guide_held_route = PackedVector2Array([SPAWN])
 	main_body._guide_held_pace = 30.0
 	main_body._forming_on_new_front = true
@@ -370,6 +371,7 @@ func test_a_rearguard_takes_neither_its_parent_s_guide_nor_his_path() -> void:
 	assert_false(rearguard.relational_keeping, "the men left behind stand on their slots")
 	assert_true(rearguard.guide_path.is_empty(), "the guide's path goes on with the main body")
 	assert_eq(rearguard.keep_guide_file, -1, "and so does his role")
+	assert_false(rearguard.guide_awaits_right, "and whom he gives it to")
 	assert_true(rearguard._guide_held_route.is_empty() and rearguard._guide_held_pace == 0.0,
 			"and what he holds")
 	assert_false(rearguard._forming_on_new_front or rearguard._kept_on_men,

@@ -461,6 +461,13 @@ Its subunit is not a different *number* from the phalanx's --- it is a
 different *axis*, a lateral halving rather than a column, and it carries a
 capability the phalanx's does not.
 
+One part of that capability is in the game.
+In a fight, a file of Infantry with no foe before it goes in on one near at hand,
+and a file of Spearmen keeps its place in the line
+(`Unit.fights_singly`, `scripts/GoesIn.gd`).
+How far a man went in this way no source held here says;
+the 5 m (`Unit.go_in_within`) is the sim's own choice.
+
 ## The design calls
 
 The issue deliberately leaves these open.

@@ -450,8 +450,8 @@ func test_a_guide_looks_afresh_when_a_friend_he_went_round_halts_again() -> void
 	assert_lt(kept.distance_to(MarchRoundFriends.way(u, dest)[1]), 1.0, "halted again: the way afresh")
 
 
-## A block sent to relieve one in a line comes up through the line by the relief's own drill, as it did
-## before: it is not led round the blocks beside the one it relieves, nor any other friend.
+## A block sent to relieve one in a line comes up through the line by the relief's own drill: it is led
+## round a friend who stands short of the line, not round the blocks beside the one it relieves.
 func test_a_block_sent_to_relieve_another_is_not_led_round_the_line() -> void:
 	var units: Array[Unit] = await _blocks([Vector2(700, 700), Vector2(503, 700), Vector2(897, 700),
 			Vector2(546, 200), Vector2(620, 420)])
@@ -461,7 +461,39 @@ func test_a_block_sent_to_relieve_another_is_not_led_round_the_line() -> void:
 	assert_eq(units[3].current_order.type, Order.Type.RELIEF, "precondition: it is on its relief")
 	assert_true(FriendsGround.standing(units[4]).has(units[1]) and FriendsGround.standing(units[4]).has(units[2]),
 			"precondition: the line stands")
-	assert_true(FriendsGround.standing(units[3]).is_empty(), "it sees no friends to go round")
+	assert_eq(FriendsGround.standing(units[3]), [units[4]] as Array[Unit], "it goes round the one on the way alone")
+	units[3].has_move_target = false
+	assert_true(FriendsGround.standing(units[3]).is_empty(), "sent into a fight, it goes at the foe")
+
+
+## A relief and a reinforcement past a friend who stands on the way: none of its men walk among his, and it
+## comes up to the friend it was sent to.
+func test_a_block_sent_to_a_friend_goes_round_another_on_the_way() -> void:
+	for reinforce: bool in [false, true]:
+		var units: Array[Unit] = await _blocks([Vector2(700, 800), Vector2(503, 800), Vector2(870, 555),
+				Vector2(1000, 350)])
+		var u: Unit = units[3]
+		var host: Unit = units[0]
+		var cmd: Dictionary = {"units": [u.uid], "x": host.position.x, "y": host.position.y,
+				"target": host.uid, "mode": _battle.OrderMode.NORMAL}
+		if reinforce:
+			cmd["reinforce"] = _battle.ReinforceAxis.FILES
+		_battle._apply_order_cmd(cmd)
+		var among: int = 0
+		var ended: bool = false
+		for _t in range(3000):
+			await get_tree().physics_frame
+			ended = not is_instance_valid(u) or u.current_order == null and not u.has_move_target
+			if ended:
+				break
+			var ground: Rect2 = units[2]._ground_box
+			for p in u._sim_soldier_pos:
+				among += int(ground.has_point(p.rotated(-units[2]._grid_angle_at_step)))
+		assert_true(ended, "it gets there")
+		assert_eq(among, 0, "and walks through nobody on the way")
+		if reinforce:
+			assert_eq(host.soldiers, 120, "and its men file in")
+		await after_each()
 
 
 ## A friend sent to a block makes his own way to it, so its guide does not hold back for him: the men of a
@@ -490,7 +522,7 @@ func _keeps_pace_before_a_friend_sent(mode: String, mark: Vector2 = Vector2.INF)
 			continue
 		var to := Vector2(host.position.x, host.position.y - 600.0)
 		var extents: Vector2 = host._formation_local_half_extents()
-		if is_finite(KeepBehind.room_behind(host, units[1], Vector2.UP, extents)):
+		if is_finite(KeepBehind.room_behind(host, units[1], Vector2.UP, extents, units[1]._march_box)):
 			in_the_way = true
 			assert_eq(KeepBehind.pace(host, to, extents, 1e4), 1e4, "it keeps its pace")
 			break
@@ -503,7 +535,7 @@ func test_blocks_whose_ranks_are_mixed_do_not_hold_each_other_up() -> void:
 	var u: Unit = units[0]
 	var f: Unit = units[1]
 	f._march_box = f._ground_box
-	assert_eq(KeepBehind.room_behind(u, f, Vector2.DOWN, u._formation_local_half_extents()), INF, "not ahead of him")
+	assert_eq(KeepBehind.room_behind(u, f, Vector2.DOWN, u._formation_local_half_extents(), f._march_box), INF, "not ahead of him")
 	_battle.enqueue_order([u.uid], Vector2(700, 700), -1)
 	_battle.enqueue_order([f.uid], Vector2(790, 710), -1)
 	for _t in range(500):
@@ -511,8 +543,8 @@ func test_blocks_whose_ranks_are_mixed_do_not_hold_each_other_up() -> void:
 	assert_gt(u.position.y, 440.0, "the one behind marches with the other")
 
 
-## A reserve sent to reinforce a host goes by its order and joins the host's men: it sees no friends.
-func test_a_reserve_sent_to_reinforce_a_host_sees_no_friends() -> void:
+## A reserve sent to reinforce a host goes by its order and joins the host's men: it does not go round him.
+func test_a_reserve_does_not_go_round_the_host_it_reinforces() -> void:
 	var units: Array[Unit] = await _blocks([Vector2(700, 700), Vector2(700, 450)])
 	_battle._apply_order_cmd({"units": [units[1].uid], "x": units[0].position.x, "y": units[0].position.y,
 			"target": units[0].uid, "mode": _battle.OrderMode.NORMAL, "reinforce": _battle.ReinforceAxis.FILES})

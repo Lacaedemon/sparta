@@ -74,6 +74,9 @@ const SPAWN_LINE_YS: Array = [300.0, 660.0]
 # (Replay.map) so playback reconstructs the battlefield it was recorded on.
 var field: Rect2 = FIELD
 var terrain: Array = TERRAIN
+# Rivers across the field, and which of data/wading.json's limits men wade to ("" for its default).
+var rivers: Array[River] = []
+var wading_limit: String = ""
 var spawn_line_ys: Array = SPAWN_LINE_YS
 # Distance in metres between the two spawn lines, for a caller that wants the battle to
 # open wider (or narrower) than the map's own lines: _ready applies it through
@@ -170,8 +173,9 @@ const REFORM_MODE_TOGGLE_LEAVE := -1
 # same "unchanged" case -- see _apply_order_cmd's read below.
 const LINE_INDEX_UNCHANGED := -1
 # The Unit fields a staged scenario may set to say how a unit's men run once it breaks
-# (SoldierFlight.Follow, SoldierFlight.Refuge) and whom they rally on (RallyLeaders.On).
-const FLIGHT_READINGS: Array[String] = ["rout_follow", "rout_refuge", "rally_on"]
+# (SoldierFlight.Follow, SoldierFlight.Refuge), whom they rally on (RallyLeaders.On) and what its horse
+# do behind friends already fighting (BehindTheFight.Way).
+const FLIGHT_READINGS: Array[String] = ["rout_follow", "rout_refuge", "rally_on", "behind_the_fight"]
 # How far a single arrow-key nudge shifts the unit (world units). 30 wu is ~1.5 m
 # (WORLD_UNITS_PER_METER = 20) — a few soldier-widths, and under the side-step
 # distance ceiling (UnitManeuver.SIDESTEP_MAX_DISTANCE) so a lateral nudge always
@@ -417,6 +421,7 @@ var _general_routed_emitted: Dictionary = {}
 # battle in a test).
 var _ground_texture: ImageTexture = null
 var _terrain_textures: Array = []
+var _river_textures: Array[ImageTexture] = []
 
 # Drill / solo mode: deploy only the player army (team 0) and never auto-end on "no enemies",
 # so a unit can rehearse a maneuver with no combat. Set BEFORE the node enters the tree (the
@@ -455,6 +460,7 @@ var order_carriage: Dictionary = {}
 # orders arrive at once.
 var _dispatch: OrderDispatch = null
 var _held_directives := HeldDirectives.new()
+var _word := WordToGeneral.new()
 var _messengers: Node2D = null
 # Whose view the screen shows under fog: the player's team.
 var fog_team: int = 0
@@ -719,6 +725,13 @@ func _ready() -> void:
 					recording_fog)
 			if orders_travel:
 				Replay.map["orders"] = OrderCarriage.serialize(order_carriage)
+		if not rivers.is_empty():
+			if Replay.map.is_empty():
+				Replay.map = BattleMapRef.serialize(field, terrain, spawn_line_ys,
+						UnitRef.DEFAULT_SIGHT_SCALE, recording_fog)
+			Replay.map["rivers"] = RiverMap.serialize(rivers)
+			if wading_limit != "":
+				Replay.map["wading_limit"] = wading_limit
 		Replay.init_fog(recording_fog)
 	else:
 		# Playback: restore the recorded map (empty = the default map) BEFORE any
@@ -731,6 +744,8 @@ func _ready() -> void:
 			else:
 				field = parsed.get("field", field)
 				terrain = parsed.get("terrain", terrain)
+				rivers = parsed.get("rivers", rivers)
+				wading_limit = parsed.get("wading_limit", wading_limit)
 				spawn_line_ys = parsed.get("spawn_lines", spawn_line_ys)
 				if parsed.has("sight_scale"):
 					sight_scale = float(parsed["sight_scale"])
@@ -791,6 +806,8 @@ func _ready() -> void:
 			_sight_path_field.block_rect(patch["rect"])
 	# The ground each spot carries (GroundField), read per man; cleared in _exit_tree().
 	GroundField.active = GroundField.from_terrain(terrain)
+	GroundField.active.rivers = rivers
+	RiverCrossing.lay(rivers, terrain, field, wading_limit)
 
 	# Build the procedural ground/terrain art (TerrainArt; render-only, fixed art seed --
 	# see the _ground_texture field docs). Built here once; _draw only ever samples them.
@@ -809,6 +826,8 @@ func _ready() -> void:
 			_:
 				img = TerrainArt.field_image(rect.size, TerrainArt.ART_SEED, col)
 		_terrain_textures.append(ImageTexture.create_from_image(img))
+	_river_textures.assign(rivers.map(func(r: River) -> ImageTexture:
+			return ImageTexture.create_from_image(RiverArt.image(r, TerrainArt.ART_SEED))))
 
 	# The main menu's "Parade Ground" button requests drill mode across the scene swap the
 	# same way CampaignBattle ferries a clash's config (Godot's change_scene_to_file can't
@@ -934,6 +953,7 @@ func _exit_tree() -> void:
 	# of whether the disconnect above ran, so a teardown that hits the null-tree case above
 	# still frees these. The next Battle._ready() republishes both.
 	PathField.active = null
+	PathField.active_mounted = null
 	GroundField.active = null
 	_sight_path_field = null
 	ProjectileField.active = null   # drop any in-flight arrows with the battle
@@ -964,6 +984,8 @@ func _draw() -> void:
 	var mid_y: float = field.get_center().y
 	draw_line(Vector2(field.position.x, mid_y), Vector2(field.end.x, mid_y),
 		Color(1, 1, 1, 0.08), 2.0)
+	for i in range(_river_textures.size()):
+		draw_texture_rect(_river_textures[i], rivers[i].rect, false)
 	# Terrain patches — drawn over the field, under units (Battle is the parent). Each
 	# patch keeps its outline so the boundary (the part the sim actually enforces) stays
 	# crisp over the textured fill.
@@ -1212,7 +1234,7 @@ func _line_start_x(half_widths: Array[float], xs: Array[float], field_width: flo
 func _default_loadout() -> Array:
 	return [
 		{"name": "Spearmen", "anti_cav": true, "cav": false, "soldiers": 140, "atk": 11, "def": 8, "walk_mps": 1.1, "jog_mps": 1.8, "sprint_mps": 2.8, "accel_mps2": 1.0, "decel_mps2": 2.5, "back_fraction": 0.35, "weapon": LoadoutRegistry.WEAPON_SPEAR, "sidearm": LoadoutRegistry.WEAPON_SIDEARM, "shield": LoadoutRegistry.SHIELD_SCUTUM, "armor": LoadoutRegistry.ARMOR_LINOTHORAX, "mount": LoadoutRegistry.MOUNT_NONE, "training": 0.75, "formation": Unit.FORMATION_TIGHT, "walk_advance_default": true, "subunit_structure": "file_group", "subunit_size": 16},
-		{"name": "Infantry", "anti_cav": false, "cav": false, "soldiers": 120, "atk": 13, "def": 6, "walk_mps": 1.3, "jog_mps": 2.5, "sprint_mps": 4.0, "accel_mps2": 1.5, "decel_mps2": 3.0, "back_fraction": 0.45, "weapon": LoadoutRegistry.WEAPON_GLADIUS, "sidearm": LoadoutRegistry.WEAPON_PILUM, "shield": LoadoutRegistry.SHIELD_SCUTUM, "armor": LoadoutRegistry.ARMOR_HAMATA, "mount": LoadoutRegistry.MOUNT_NONE, "training": 0.5, "formation": Unit.FORMATION_NORMAL, "subunit_structure": "lateral_halves"},
+		{"name": "Infantry", "anti_cav": false, "cav": false, "soldiers": 120, "atk": 13, "def": 6, "walk_mps": 1.3, "jog_mps": 2.5, "sprint_mps": 4.0, "accel_mps2": 1.5, "decel_mps2": 3.0, "back_fraction": 0.45, "weapon": LoadoutRegistry.WEAPON_GLADIUS, "sidearm": LoadoutRegistry.WEAPON_PILUM, "shield": LoadoutRegistry.SHIELD_SCUTUM, "armor": LoadoutRegistry.ARMOR_HAMATA, "mount": LoadoutRegistry.MOUNT_NONE, "training": 0.5, "formation": Unit.FORMATION_NORMAL, "subunit_structure": "lateral_halves", "fights_singly": true},
 		{"name": "Archers", "anti_cav": false, "cav": false, "ranged": true, "soldiers": 90, "atk": 10, "def": 4, "walk_mps": 1.5, "jog_mps": 3.0, "sprint_mps": 4.5, "accel_mps2": 2.0, "decel_mps2": 3.5, "back_fraction": 0.55, "weapon": LoadoutRegistry.WEAPON_SIDEARM, "shield": LoadoutRegistry.SHIELD_NONE, "armor": LoadoutRegistry.ARMOR_TUNIC, "mount": LoadoutRegistry.MOUNT_NONE, "training": 0.3, "formation": Unit.FORMATION_LOOSE},
 		{"name": "Cavalry", "anti_cav": false, "cav": true, "soldiers": 80, "atk": 16, "def": 5, "walk_mps": 1.7, "jog_mps": 3.5, "canter_mps": 6.0, "sprint_mps": 8.5, "accel_mps2": 2.0, "decel_mps2": 2.0, "back_fraction": 0.3, "weapon": LoadoutRegistry.WEAPON_SPATHA, "sidearm": LoadoutRegistry.WEAPON_LANCE, "shield": LoadoutRegistry.SHIELD_ROUND, "armor": LoadoutRegistry.ARMOR_SQUAMATA, "mount": LoadoutRegistry.MOUNT_WARHORSE, "training": 0.6, "formation": Unit.FORMATION_NORMAL, "file_pitch_m": 1.0, "rank_pitch_m": 3.0, "reform_before_move_default": false, "file_major_reform_default": false},
 		{"name": "Cavalry", "anti_cav": false, "cav": true, "soldiers": 80, "atk": 16, "def": 5, "walk_mps": 1.7, "jog_mps": 3.5, "canter_mps": 6.0, "sprint_mps": 8.5, "accel_mps2": 2.0, "decel_mps2": 2.0, "back_fraction": 0.3, "weapon": LoadoutRegistry.WEAPON_SPATHA, "sidearm": LoadoutRegistry.WEAPON_LANCE, "shield": LoadoutRegistry.SHIELD_ROUND, "armor": LoadoutRegistry.ARMOR_SQUAMATA, "mount": LoadoutRegistry.MOUNT_WARHORSE, "training": 0.6, "formation": Unit.FORMATION_NORMAL, "file_pitch_m": 1.0, "rank_pitch_m": 3.0, "reform_before_move_default": false, "file_major_reform_default": false},
@@ -1296,7 +1318,21 @@ func is_player_commanded(u: Unit) -> bool:
 ## A unit amended or refused a move order. Deterministic routing, a pure function of the
 ## unit's team, delegation and all_teams_control: the player hears it as a HUD toast, an AI
 ## commander in its inbox. Never recorded -- a replay re-derives it from the same sim state.
+## Where orders travel, so does this: the unit sends a rider with it (WordToGeneral), who carries the
+## words themselves to the player, whatever becomes of the unit meanwhile. A delegated unit answers to a
+## subcommander, who is with it.
 func _on_unit_order_outcome(report: OrderOutcomeReport) -> void:
+	if _dispatch == null or report.unit.is_delegated():
+		_tell_order_outcome(report)
+	elif is_player_commanded(report.unit):
+		_word.send(report.unit.team, report.unit, {"say": report.message()})
+	else:
+		_word.send(report.unit.team, report.unit,
+				{"report": [report.requested, report.granted, report.reason]})
+
+
+## Give `report` to whoever commands the unit, as he hears it.
+func _tell_order_outcome(report: OrderOutcomeReport) -> void:
 	if is_player_commanded(report.unit):
 		if _hud != null:
 			_hud.flash_message(report.message())
@@ -1305,14 +1341,22 @@ func _on_unit_order_outcome(report: OrderOutcomeReport) -> void:
 
 
 ## Say on the HUD why `unit`'s drill was refused in close order (`text`, CloseOrderDrill.refusal),
-## when the player commands it. Called where the refusal is decided: Unit.close_order_refused,
-## and enqueue_file_double's own refusal. A B order refused there is never queued, so it is not
+## when the player commands it. Called where the refusal is decided: Unit.close_order_refused
+## (through _on_close_order_refused), and enqueue_file_double's own refusal. A B order refused there is never queued, so it is not
 ## recorded and replay playback does not say it. A countermarch or a combo step is recorded and
 ## refused by the unit as playback applies it (_apply_order_cmd), so playback says that refusal
 ## again. This is meant: playback says what the units did, and a refused B never reached one.
 func _say_close_order_refusal(text: String, unit: Unit) -> void:
 	if _hud != null and is_player_commanded(unit):
 		_hud.flash_message(text)
+
+
+## `unit` itself refused a drill as the order reached it: where orders travel, its rider says so.
+func _on_close_order_refused(text: String, unit: Unit) -> void:
+	if _dispatch != null and is_player_commanded(unit):
+		_word.send(unit.team, unit, {"say": text})
+	else:
+		_say_close_order_refusal(text, unit)
 
 
 func _spawn_unit(d: Dictionary, team: int, facing: Vector2, pos: Vector2, unit_label: String) -> Unit:
@@ -1434,6 +1478,8 @@ func _spawn_unit(d: Dictionary, team: int, facing: Vector2, pos: Vector2, unit_l
 	# malus (higher); a dict without the key keeps the Unit default.
 	if d.has("atomic_response_s"):
 		u.atomic_response_delay = float(d["atomic_response_s"])
+	# Whether its men can fight each for himself, out of the line (GoesIn).
+	u.fights_singly = bool(d.get("fights_singly", false))
 	# Relational formation keeping (SoldierKeeping), and the path its guide walks.
 	u.relational_keeping = bool(d.get("relational_keeping", false))
 	if d.has("guide_path"):
@@ -1443,7 +1489,7 @@ func _spawn_unit(d: Dictionary, team: int, facing: Vector2, pos: Vector2, unit_l
 	u.field_bounds = field   # so a skirmisher kites without backing off the map
 	u.retreat_bounds = field_with_margin   # a router may flee this far before it escapes
 	u.order_outcome_reported.connect(_on_unit_order_outcome)
-	u.close_order_refused.connect(_say_close_order_refusal.bind(u))
+	u.close_order_refused.connect(_on_close_order_refused.bind(u))
 	_units.add_child(u)
 	# Set after add_child() so _ready() has already established the type's base
 	# separation_radius for set_formation() to scale from, and set soldiers from
@@ -1544,6 +1590,8 @@ func _spawn_scenario(specs: Array) -> void:
 		# and a cast here would flatten it before that parse ever saw it.
 		if spec.has("subunit_structure"):
 			d["subunit_structure"] = spec["subunit_structure"]
+		if spec.has("fights_singly"):
+			d["fights_singly"] = bool(spec["fights_singly"])
 		if spec.has("subunit_size"):
 			d["subunit_size"] = int(spec["subunit_size"])
 		if spec.has("frontage_override"):
@@ -1718,6 +1766,7 @@ func capture_snapshot() -> Dictionary:
 	if _dispatch != null:
 		snap["orders_on_the_way"] = _dispatch.to_snapshot_dict()
 		snap["held_directives"] = _held_directives.to_snapshot_dict()
+		snap["word_to_general"] = _word.to_snapshot_dict()
 	return snap
 
 
@@ -1741,6 +1790,9 @@ func restore_snapshot(snap: Dictionary) -> void:
 				# otherwise see both the outgoing and incoming units at once.
 				u.remove_from_group("units")
 				u.remove_from_group("routers")
+				# Nor may an outgoing unit act once more: where the units still have their own
+				# tick to run this frame, its men's blows would draw from the restored RNG stream.
+				u.set_physics_process(false)
 				u.queue_free()
 
 	var by_uid: Dictionary = {}
@@ -1814,6 +1866,7 @@ func restore_snapshot(snap: Dictionary) -> void:
 	if _dispatch != null and snap.has("orders_on_the_way"):
 		_dispatch.apply_snapshot_dict(snap["orders_on_the_way"])
 		_held_directives.apply_snapshot_dict(snap["held_directives"])
+		_word.apply_snapshot_dict(snap["word_to_general"])
 	if _hud != null and _hud.has_method("_sync_fog_label"):
 		_hud._sync_fog_label()
 		_hud._sync_setting_toggles()
@@ -1898,7 +1951,7 @@ func _spawn_from_snapshot(ud: Dictionary) -> Unit:
 	u.facing = ud["facing"]
 	u.position = ud["position"]
 	u.order_outcome_reported.connect(_on_unit_order_outcome)
-	u.close_order_refused.connect(_say_close_order_refusal.bind(u))
+	u.close_order_refused.connect(_on_close_order_refused.bind(u))
 	_units.add_child(u)
 	u.apply_snapshot_dict(ud)
 	if int(ud["state"]) == UnitRef.State.ROUTING:
@@ -1958,6 +2011,7 @@ func _spawn_rearguard_detachment(parent: Unit, soldier_count: int, delay_sec: fl
 	ud["relational_keeping"] = false
 	ud["guide_path"] = PackedVector2Array()
 	ud["keep_guide_file"] = -1
+	ud["guide_awaits_right"] = false
 	ud["guide_held_route"] = PackedVector2Array()
 	ud["guide_held_pace"] = 0.0
 	ud["forming_on_new_front"] = false
@@ -2270,13 +2324,13 @@ func _fog_observers() -> Array:
 ## the same tick.
 ##
 ## Team-wide, not commander-scoped: every level of team `team`'s chain reads this same set
-## this tick (no narrower subcommander-scoped view, no report-latency model). That is the
+## this tick, unless orders travel (see the end of this paragraph). That is the
 ## design doc's own phase-3 sequencing ("team-wide fogged view first; commander-scoped
 ## narrowing plus report propagation second") stopping at its first half -- this phase's own
 ## acceptance test (an AI general reacts on the first decision tick after a unit CAN see a
 ## flanking force) only needs a team ever perceiving the enemy, not which of its own units
-## did. Commander-scoped narrowing and up-the-chain report propagation are deferred as
-## follow-ups.
+## did. Where orders travel, the enemy's general is narrowed further, to the foes he has had word
+## of (_known_to_enemy_general); narrowing a subcommander to his own units' view is a follow-up.
 ##
 ## Does not surface last-known/stale contacts (Perception.record_contacts' table): the AI
 ## reasons only about what `team` currently perceives, matching the acceptance test's own
@@ -2599,6 +2653,9 @@ func _on_soldier_tick() -> void:
 	# pairs, no friendly-contact-tier expansion) than SoldierSteering's own rebuild above, so
 	# it can't share that key without silently reusing the wrong grid.
 	SoldierEnemyContact.accumulate(units, -frame - 1)
+	# Which foes stand near enough a fighting unit for its idle files to go in on.
+	GoesIn.look(units)
+	BorneAlong.mark(units)   # a man a horse shoves along steps out of its way
 	# Ticks run, this one included: set first, so the press below reads the men who fought on
 	# the tick just run, and a seek (which rewinds _tick) rewinds it before anything reads it.
 	SoldierFlight.tick = _tick + 1
@@ -2683,8 +2740,9 @@ func _marks_as_given(cmd: Dictionary) -> Dictionary:
 	for u in marching:
 		u.forget_ordered_front()   # the marks are read off how each will stand on this order
 	var centre: Vector2 = _centroid_of_uids(cmd["units"])
+	# A mark cut short here is cut by whoever gives the order, as he gives it, so no rider brings it back.
 	var marks: Dictionary = GroupMarksApart.marks(marching, centre, GroupMark.given(
-			marching, centre, Vector2(cmd["x"], cmd["y"]), _on_unit_order_outcome))
+			marching, centre, Vector2(cmd["x"], cmd["y"]), _tell_order_outcome))
 	for i in marching.size():
 		marching[i].deploy_facing = fronts[i][0]
 		marching[i].ordered_facing = fronts[i][1]
@@ -2716,7 +2774,31 @@ func _carry_orders(delta: float) -> void:
 			cmd["frontage"] = OrderParcel.find_order(_unit_by_uid(int(cmd["units"][0])), cmd["cancels"],
 					int(cmd.get("frontage", 0)))
 			_apply_order_cmd(cmd, false)
-	_messengers.show_orders(_dispatch.carried, _unit_by_uid, fog_team if is_fog_active() else -1)
+	for news in _word.step(delta, _dispatch.posts, order_carriage):
+		var from: Unit = _unit_by_uid(int(news["from"]))
+		if news.has("say"):
+			if _hud != null:
+				_hud.flash_message(news["say"])
+		elif from != null:   # the inbox holds each unit's latest answer, and a unit that is gone has none
+			ai_report_inbox.receive(OrderOutcomeReport.create(
+					from, news["report"][0], news["report"][1], news["report"][2]))
+	_messengers.show_orders(_dispatch.carried, _unit_by_uid, fog_team if is_fog_active() else -1,
+			_word.riders, _dispatch.posts)
+
+
+## Of `all_units` (what the enemy's units see), those his general knows of: his own, and the foes he has
+## had word of. With no fog, or where orders arrive at once, he knows of them all.
+func _known_to_enemy_general(all_units: Array) -> Array:
+	if _dispatch == null:
+		return all_units
+	if not is_fog_active():
+		_word.opened = false   # should the fog come on, he starts from what is then in view
+		return all_units
+	var own: Array = all_units.filter(func(u: Unit) -> bool: return u.team == 1)
+	var foes: Array = all_units.filter(func(u: Unit) -> bool: return u.team != 1)
+	return own + _word.sight(1, own, foes, _dispatch.posts[1],
+			func(from: Vector2, reach: float, at: Vector2) -> bool:
+				return PerceptionRef.perceives(from, reach, at, terrain, _sight_path_field))
 
 
 ## What the enemy's unit leaders act on: their general's `directives` themselves where orders arrive
@@ -3386,6 +3468,7 @@ func _apply_order_cmd_unmarked(cmd: Dictionary, from_player: bool) -> void:
 			var u: Unit = _unit_by_uid(int(uid))
 			if u != null:
 				u.set_formation(fm)
+				u.squared_up_from = int(cmd.get("squared_up_from", Unit.NOT_HIS_SQUARE))
 				# Instantaneous mode write: only occupy the queue when the unit is idle.
 				# Replacing a live order would interrupt the maneuver/march it drives
 				# (phase 2), and the durable mode change is already transcript-visible
@@ -4199,7 +4282,7 @@ func _tick_tier_transitions() -> Array:
 		var u = all_units[i] as UnitRef
 		if u == null or u.state == UnitRef.State.DEAD:
 			continue
-		var nearest_gap: float = gaps.nearest(i)
+		var nearest_gap: float = 0.0 if FordPassage.needs_its_men(u) else gaps.nearest(i)
 		if nearest_gap == INF:
 			# No enemy in play: hold the current tier (the victory check ends the battle).
 			# Still counted, since it keeps whatever tier it is already on.
@@ -4252,8 +4335,8 @@ func _tick_far_tier_combat(units: Array, delta: float) -> void:
 ## nearest` write left open (see the design doc's "Today's AI is a backdoor" section).
 ##
 ## Phase 3 adds the general: General.decide_army reads team 1's doctrine profile
-## (ai_doctrine, via DoctrineRegistry) and the same perception every other level reads, and
-## returns a plan, a split into one or more Subcommander groups, a reserve pool, and the
+## (ai_doctrine, via DoctrineRegistry) and the foes he knows of (_known_to_enemy_general: all that
+## team 1 perceives, or, where orders travel, those he has had word of), and returns a plan, a split into one or more Subcommander groups, a reserve pool, and the
 ## doctrine's rout-exploitation flag. Subcommander.decide_group runs once PER GROUP (phase 2
 ## ran it once for the whole team); the general's own reserve-hold directives (General.
 ## reserve_directives) are folded in alongside them, so a held-back reserve unit gets a
@@ -4271,6 +4354,7 @@ func _tick_far_tier_combat(units: Array, delta: float) -> void:
 ## fog of war"): `all_units` comes from _ai_perceptible_units(1) instead of an unfiltered
 ## group query, so every level of the chain -- General, Subcommander, and (through it)
 ## UnitLeader's own advance/attack fallback -- sees only what team 1 currently perceives.
+## Where orders travel, General and Subcommander see only the part of it he has had word of.
 ## Deterministic: a pure function of already-serialized unit state (including the fogged
 ## view itself), decided in uid order, so live play and replay reach identical decisions.
 func _run_enemy_ai() -> void:
@@ -4278,13 +4362,14 @@ func _run_enemy_ai() -> void:
 	var team1: Array = _team_units(1)
 	var team1_roster: Array = _team_roster(1)
 	var doctrine: Dictionary = DoctrineRegistry.doctrine(ai_doctrine)
-	var decision: Dictionary = General.decide_army(team1_roster, all_units, doctrine)
+	var known: Array = _known_to_enemy_general(all_units)
+	var decision: Dictionary = General.decide_army(team1_roster, known, doctrine)
 	var plan: String = String(decision.get("plan", General.PLAN_ADVANCE_LINE))
 	var directives: Dictionary = General.reserve_directives(
-		decision["reserve_units"], decision.get("active_units", []), all_units)
+		decision["reserve_units"], decision.get("active_units", []), known)
 	var screen: bool = bool(decision.get("skirmisher_screen", false))
 	for group in decision["groups"]:
-		var group_directives: Dictionary = Subcommander.decide_group(group, all_units, plan, screen)
+		var group_directives: Dictionary = Subcommander.decide_group(group, known, plan, screen)
 		for uid in group_directives:
 			directives[uid] = group_directives[uid]
 	var pursue_routers: bool = bool(decision.get("pursue_routers", true))

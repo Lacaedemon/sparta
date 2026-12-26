@@ -79,12 +79,13 @@ static func come_back(unit: Unit, n: int, slots: PackedVector2Array) -> bool:
 	var back: int = 0
 	var rallying: bool = unit._sim_riding_back.has(LEADS)
 	for i in range(n):
-		if riding_back(unit, i) and not chasing(unit, i) and on_his_place(unit, i, slots) \
+		if riding_back(unit, i) and not chasing(unit, i) and WayHome.is_home(unit, i, slots[i]) \
 				and not (rallying and _runs_across(unit, i)):
 			unit._sim_riding_back[i] = 0
 		back += int(riding_back(unit, i))
 	if back == 0:
 		unit._sim_riding_back = PackedByteArray()
+		unit._sim_rounds = PackedVector2Array()
 	return any_away(unit)
 
 
@@ -100,7 +101,8 @@ static func step(unit: Unit, n: int, guard: Dictionary, delta: float) -> void:
 	var mass: float = unit.combat_profile()["mass"]
 	var top: float = unit.move_speed
 	var cap_floor: float = top * unit.superphysical_speed_frac
-	var field: PathField = PathField.active
+	var field: PathField = PathField.for_unit(unit)
+	var wader: Dictionary = WaterUnderfoot.wader(unit)
 	var contact: PackedVector2Array = SoldierBodies.standoff_free(unit, n, cap_floor)
 	for i in range(n):
 		if not chasing(unit, i):
@@ -108,7 +110,8 @@ static func step(unit: Unit, n: int, guard: Dictionary, delta: float) -> void:
 		var pos: Vector2 = unit._sim_soldier_pos[i]
 		var vel: Vector2 = unit._sim_body_vel[i]
 		var dir: Vector2 = unit._sim_chase_dir[i]
-		var pace: float = top * (field.speed_at(pos) if field != null else 1.0)
+		var pace: float = top * (field.speed_at(pos) if field != null else 1.0) \
+				* WaterUnderfoot.pace_at(wader, pos, dir, top)
 		var desired: Vector2 = (dir * pace + unit._sim_steer[i]).limit_length(pace)
 		if not guard.is_empty() and guard["inside"][i] == 0:
 			desired = SoldierBodies.router_terrain_avoid(pos, vel,

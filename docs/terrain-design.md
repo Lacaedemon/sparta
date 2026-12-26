@@ -142,7 +142,8 @@ and an impassable patch carries no ground, since no man stands on it.
 A patch that only lays ground and slows nobody is a `slow` patch with `speed` 1.0.
 
 This step on its own changes no battle; step 3 below is the first reader.
-Water, obstacles and footing are 0 or 1.0 on every shipped type until their own steps give them sourced values.
+Obstacles and footing are 0 or 1.0 on every shipped type until their own steps give them sourced values.
+Water lies in a map's rivers (step 5 below) rather than in a ground type, whose water depth stays 0.
 Polygon patches are left for a later step;
 patches are rectangles, like every other terrain reader today.
 
@@ -163,6 +164,97 @@ Firm ground is 1.0, which multiplies every product by exactly 1, so an all-firm 
 Every shipped ground type still has a foot friction of 1.0:
 no measured shoe-on-mud or shoe-on-sand friction has been found yet, so this step ships the mechanism and leaves the values open.
 Shoving in the press (`SoldierEnemyContact`'s body contact) does not read friction yet.
+
+## Rivers and fords (step 5)
+
+A map lays a river with a `rivers` entry ([`RiverMap.gd`](../scripts/RiverMap.gd)):
+a rect holding the whole channel, the axis it flows along, its depth, its banks and shelving edges,
+and any number of fords, each a stretch with a shallower bed.
+[`River.gd`](../scripts/River.gd) answers the depth at any spot from that one cross-section.
+
+**How deep a man will go.**
+The sources differ, so the limit is named, and a map chooses one with `wading_limit`
+([`data/wading.json`](../data/wading.json)):
+
+| Name | On foot | Mounted | Source |
+| --- | --- | --- | --- |
+| `breast_deep` (default) | 1.22 m | 1.52 m | Halleck's fords: infantry about four feet, cavalry four to five ([text](https://www.gutenberg.org/files/16170/16170-h/16170-h.htm)). Romans crossed breast-high water at the Trebia (Livy 21.54); water above the breast turned Xenophon's men back at the Centrites (Anab. 4.3.6) |
+| `heads_clear` | 1.40 m | 1.52 m | Caesar's legionaries forded the Thames with only their heads clear ([Gallic War 5.18](https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Caesar/Gallic_War/5A*.html)) |
+
+Deeper water is closed ground, and nobody is pushed into it.
+It stops neither sight nor a blow.
+Horsemen ford some water that stops men on foot.
+
+**How a block goes over** ([`FordPassage.gd`](../scripts/FordPassage.gd)).
+Its guide leads it the shortest way with a ford in it, as he leads it past standing friends.
+Where the ford is narrower than its front, its outer files fall back behind the middle ones,
+as at any narrow gap (Xenophon, *Anabasis* 3.4.19-23),
+and come up again once the last man is out of the ford.
+With friends standing close behind, it first marches on until there is room there for the deeper column (`GapPassage`).
+Only drilled foot can fall back.
+Horsemen and undrilled men go over only by a ford as wide as they are,
+so they must be given a narrower front first.
+With no way across, a block ordered over halts on the near side,
+and one going at a foe beyond it stops when its first man reaches his depth
+([`RiverCrossing.gd`](../scripts/RiverCrossing.gd)).
+A block that keeps on its men's relations rather than on the grid (`relational_keeping`) does not look for fords yet.
+
+**Whose turn it is** ([`FordTurn.gd`](../scripts/FordTurn.gd)).
+Friendly blocks on the march cross one after another, as Xenophon's companies did at a bridge (*Anabasis* 3.4.23).
+One that follows another keeps clear of its rear.
+Of two that come from either bank, the one farther from the ford waits on its own bank until the other is over and past it.
+It halts far enough from the water for the other to come out and wheel round it.
+The one that comes out keeps to its way round the waiting block, also while it backs off to have room to turn.
+Where it stands nearer than that, as after a fight, it first steps back.
+No source tells how two friendly blocks met at a ford, so that second rule is the sim's own reading.
+A block bound for ground where the other stands waiting halts short of it, as for any standing friend.
+One that meets a foe while it waits fights, and marches on when its turn comes, its ranks dressed first where the fight left them askew.
+One that a foe presses against the deep fights there too, and goes on by the ford, if there is one, once he lets go of it.
+Blocks sent at a foe do not wait for each other.
+
+## Wading (step 5)
+
+[`Wading.gd`](../scripts/Wading.gd) says what water and a bank do to one body, a man on foot or a horse with its rider,
+from the depth and the slope at its own feet ([`River.gd`](../scripts/River.gd)).
+Its figures are in [`data/wading.json`](../data/wading.json).
+
+**Pace.**
+A body spends the same effort a second in the water as at its pace on dry level ground.
+With `r` its pace in the water as a share of that dry pace:
+
+`carry * r + drag * r^3 = 1`
+
+- `carry` is the share of its weight still on its feet, times the cost of the slope.
+  The share comes from men weighed standing in water:
+  59% at the hip bone, 35% at the tip of the breastbone, 12% at the collarbone
+  ([Schneider et al. 2007](https://thieme-connect.de/products/ejournals/abstract/10.1055/s-2007-960475), men).
+  A horse carries 10-15% less at elbow depth and 75% less at hip depth
+  ([UC Davis](https://cehhorsereport.vetmed.ucdavis.edu/node/1191)).
+  Water does not bear up the armour, or the rider.
+  The slope's cost is Minetti's, used up to the 45% grade he measured.
+  Going down a bank is no faster than the flat.
+
+- `drag` is the water's resistance on the part of the body under it, over the effort of moving that body's mass.
+  The drag widths are our own estimate.
+  At a walk they give a man 38% off his pace in 0.35 m of still water;
+  [Li et al. 2026](https://ojs.cvut.cz/ojs/index.php/APP/article/view/11596)
+  measured 38.6%, and found, as this does, that each further step of depth costs less.
+  Running and riding paces are carried over from that walking fit, not measured.
+
+**Footing.**
+A man's grip against a blow is his ground's friction times the share of his weight still on his feet,
+so a man deep in a ford is knocked back and felled more easily than the man on the bank.
+Pushing man against man in the press does not read it yet, as it does not read friction.
+
+**Who reads it** ([`WaterUnderfoot.gd`](../scripts/WaterUnderfoot.gd)).
+Routed and pursuing men, and every man who strikes or is struck, read the water at their own feet.
+A formed block goes at the pace of the man among them the water or the bank slows most, since men keeping ranks can go no faster,
+on the march and as it presses on or gives ground in a fight.
+A block so far from any foe that its men are not simulated one by one goes by the water at its middle.
+A rider with an order, or with news for the general, goes over where a horse can, and the water slows him too.
+Step 2 replaces that with each man wading at his own pace, which is when a ford will string a block out.
+
+Not modelled yet: the current, cold, wet missiles, swimming, and stamina spent wading (step 2 moves stamina onto each man).
 
 ## Build order
 

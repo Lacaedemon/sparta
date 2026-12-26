@@ -85,6 +85,9 @@ two whose ways back would cross change places,
 and the first to arrive ride on to the far places and leave the near ones for the men behind.
 So the 1916 US cavalry drill book has a troop rally,
 "without reference to their previous situation or formation".
+A rider with a hill or deep water between him and his place
+finds his own way round it (@fig-riders-round-the-ridge).
+The shortest way is the sim's own reading, since the sources reached do not describe it.
 At Cannae the Numidian horse cut most of the fleeing Roman cavalry down (Polybius 3.116).
 Whether horse rode a broken enemy down without an order the sources reached do not say,
 so the game builds both readings, the sim's inference either way:
@@ -104,6 +107,22 @@ only under an order (the default), or whenever its riders see routed men, off Ho
 Horsemen sent after the broken spearmen on the left, while broken archers run closer by.
 Every rider goes for the spearmen and leaves the archers alone.
 The archers, with nobody after them, rally.
+:::
+
+::: {#fig-riders-round-the-ridge .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/riders_round_the_ridge.jpg">
+  <source src="media/riders_round_the_ridge.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+The leading riders of a troop, back from running a broken company down,
+find a rocky ridge between them and their places.
+Each goes round its nearer end and falls in again.
 :::
 
 ::: {#fig-router-runs-from-foes .demo}
@@ -231,7 +250,8 @@ It stays close enough behind that the spearmen never get clear of it in this cli
   A man still running when his unit rallies cannot stop dead:
   he pulls up along his run at his own braking rate,
   and once he is down to a jog he walks to his place,
-  each man on his own, without waiting for the rest.
+  each man on his own, without waiting for the rest,
+  and round a hill or deep water that lies in his way.
   The sources describe both ways of re-forming.
   Xenophon says the Spartans, even when thrown into disorder,
   fought on with whoever stood beside each man
@@ -900,6 +920,7 @@ In an explicatio, and in a duplicatio that undoes one, each man follows a man he
 In any other duplicatio the men walk to their new slots.
 A block standing closer than loose order opens out to it before an explicatio, and before most duplicatios that undo one,
 so it needs more time and ground than a block already standing loose.
+Beside a rock it takes that ground on the open side, so expect the line to grow away from the rock.
 Either way there's a beat of disorder while the block reshapes --- don't start the maneuver in contact, and give it room before the enemy arrives.
 A natural rhythm is duplicatio to march a column through a chokepoint, then explicatio to deploy back into line on the far side.
 
@@ -1020,6 +1041,9 @@ something else does the killing.
 ### 🐎 Cavalry
 **Fast** --- they charge at ~8.5 m/s, far quicker than any foot
 unit's advance, with a **charge bonus** that grows with closing speed.
+Each rider strikes with the speed he has at that moment,
+so one still coming on hits hard and one who has been stopped does not.
+A man who strikes at a rider coming onto him gains by the same speed.
 Devastating into a flank or rear, but blunted when it charges into braced spears.
 :::
 
@@ -1089,6 +1113,31 @@ the floor that holds the two regiments apart is still measured centre to centre.
 Cavalry's press still stops where the men meet;
 missile troops do not press into a melee at all.
 
+Horsemen sent at an enemy whom your own men in front of them are already fighting
+do not ride into your men's backs (@fig-horse-wait-behind-the-fight).
+They halt a rank's distance behind them and keep their ranks.
+They go on once the way ahead is clear,
+or once an enemy comes near enough to charge.
+The same goes for an order to attack his flank or rear.
+So send them round a flank with a move order if you want them in the fight sooner.
+None of the sources read so far says whether ancient horse waited there or pressed on,
+so a staged battle can be set up either way.
+
+::: {#fig-horse-wait-behind-the-fight .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/horse_wait_behind_the_fight.jpg">
+  <source src="media/horse_wait_behind_the_fight.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Forty horsemen (top) are sent at the spearmen whom their own swordsmen are fighting.
+They walk up, halt a rank's distance behind the swordsmen, and wait there in their ranks.
+:::
+
 ::: {#fig-rear-attack-edge .demo}
 
 ```{=html}
@@ -1151,6 +1200,7 @@ A block marching when the order comes wheels a fold of up to 25 degrees past a q
 rather than reflecting it, also described below.
 A cavalry troop with foot or other horsemen among it
 still wheels its formation to follow its enemy.
+A man on foot whom a horse shoves along before it steps aside and lets it go by.
 
 ::: {#fig-cavalry-inside-foot .demo}
 
@@ -1401,10 +1451,50 @@ and settles at the ring instead of riding on through it.
 Square is a defensive commitment, not a free upgrade. While it holds, the unit
 **crawls** (it can't charge out) and **hits softer** (reduced offensive output). So:
 
-**The AI squares up on its own.** An AI-controlled spear unit forms Square the
-moment enemy cavalry closes on it, with no player prompting it --- the same
-reaction a disciplined human commander would take. Charging AI spearmen in the
-open only works if the cavalry arrives before the square finishes forming.
+**The AI squares up on its own.** An AI-controlled spear unit forms Square when
+enemy cavalry rides at it, with no player prompting it (@fig-square-in-time).
+Its leader goes by the riders nearest his men, whichever way your squadron is drawn up,
+and reckons with the gallop they could break into:
+he gives the word while his men still have the three seconds or so they need to form.
+A squadron walking up brings the square on from about 14 m, and one already galloping from about 25 m.
+Horse riding past to one side, or away, do not bring it on.
+
+::: {#fig-square-in-time .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/square_in_time.jpg">
+  <source src="media/square_in_time.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Twenty player horse in one wide line ride at AI spearmen.
+Their leader calls for the square while the horse are still walking,
+and it stands before the first rider arrives.
+:::
+
+He opens his men out again once the horse are gone (@fig-leave-the-square):
+when none of them could reach his men before they had opened and squared up once more.
+Fresh horse standing within about 33 m therefore pin him in square, though they never charge.
+Horse that are broken, or busy with somebody else, do not.
+A square ordered by hand stays until you order something else.
+
+::: {#fig-leave-the-square .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/leave_the_square.jpg">
+  <source src="media/leave_the_square.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Sixteen player horse break on the AI spearmen's square,
+and its leader opens his men out into the close order they came in.
+:::
 
 - **Square up early** --- before the charge lands, not as it connects. The mobility
   penalty means a late square may not finish forming in time.
@@ -1681,6 +1771,30 @@ the block.
 A 10-horse cavalry troop attacks another 10-horse troop head-on. Opening melee is
 per-soldier: neither roster vanishes in one tick at regiment-circle range, and both
 sides trade wounds once the men are actually in reach.
+:::
+
+**Each man strikes on his own timer.**
+He strikes as soon as a foe comes within his reach,
+then recovers for a moment (0.6 seconds with a spear, 1.2 with a gladius) and strikes again.
+Men who meet the enemy later strike later,
+so the blows fall all along the line at different moments (@fig-each-his-own-blow),
+and nobody waits for the rest of the regiment to be ready.
+Only volleys are loosed by the whole regiment together.
+
+::: {#fig-each-his-own-blow .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/each_his_own_blow.jpg">
+  <source src="media/each_his_own_blow.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+A line of spearmen receives a line of foot.
+Men fall one here and one there all through the fight, not in bursts,
+because each man strikes when his own foe is in reach and his own arm has recovered.
 :::
 
 That opening-strike edge now **holds up once the lines are locked**, not just on the
@@ -2465,6 +2579,8 @@ into different tools:
 - **Support** (<kbd>G</kbd>) --- the unit guards a chosen ally, shadowing it and
   intercepting any enemy that closes on it. Good for gluing spearmen to vulnerable
   horse, or a guard onto your archers.
+  It halts beside the ally rather than among its ranks,
+  and goes round other friends on its way (@fig-support-keeps-clear).
 - **Cycle charge** (<kbd>J</kbd>) --- a caracole for cavalry: the unit charges,
   lands its impact hit, then peels back to a standoff and charges again, instead of
   grinding in a static melee where the charge bonus is already spent. The charge
@@ -3151,6 +3267,7 @@ Fast cavalry must stay in contact, shadowing routers until they shatter or break
 
 The fog reaches beyond the enemy general's own plans, down to every unit that decides anything.
 Every AI side --- the enemy general down through its unit leaders, and a delegated group under your own command --- reads exactly the same fogged view fog gives you: a unit it can't currently perceive is a unit it can't newly engage or newly react to.
+Where [orders travel](#how-orders-travel), the enemy general knows less than his units do: he plans on a unit only once word of it has reached him.
 There is no separate, easier ruleset behind the enemy's decisions;
 the same sight discs, the same terrain occlusion and screening, the same "own units always known" rule apply on both sides.
 This cuts both ways tactically.
@@ -3167,7 +3284,8 @@ Once a unit has already committed to an explicit attack order, it keeps closing 
 
 ## Terrain
 
-Two types of terrain patch appear on the battle field:
+Two types of terrain patch appear on the standard battlefield,
+and a custom map can also lay [rivers](#rivers-and-fords):
 
 ::: {#tbl-terrain}
 
@@ -3388,6 +3506,65 @@ A [routing](#morale-routing) unit has no route of its own: each of its men veers
 along the face of a hill he is running at, toward the shorter way round to the far side,
 and goes round it.
 
+### Rivers and fords
+
+A custom map can run a river across the field, dark where it is deep and pale at the fords, where it is shallow.
+
+- **Deep water stops men** --- men on foot wade to about 1.2 m, breast deep, and horses to about 1.5 m.
+  Cavalry can cross in places infantry cannot.
+- **Wading is slow** --- water to a man's knees takes more than a third off his walking pace, and deeper water takes more.
+  A run or a charge loses more than a walk does.
+- **Banks are slow to climb** --- the way out of a river costs more time than the way in.
+- **A block keeps its ranks in the water** --- it goes at the pace of the man the water or the bank slows most,
+  until the last of its men is out.
+- **Men in the water stand badly** --- the water takes weight off their feet,
+  so a blow knocks them back or down more easily than the men on the bank.
+  Hold the far bank and let the enemy come to you through the ford.
+- **Units find the ford** --- order a unit over and it goes the shortest way with a ford in it.
+  Where the ford is narrower than its front, drilled infantry fall their outer files back behind the middle,
+  go through, and [come up into line again](#a-friendly-unit-standing-in-the-way) on the far side.
+  That takes time, and the block is deep and narrow while it lasts, so guard the far bank.
+- **Cavalry and undrilled infantry need room** --- they cannot fall files back,
+  so give them a front narrower than the ford first.
+- **Marching units take turns, attacking units do not** --- one that follows another over keeps clear of its rear,
+  and of two that come from either bank, the one farther from the ford waits until the other is over and past it.
+  It halts far enough off for the other to come out and wheel round it, and steps back if it is too near.
+  If an enemy falls on it while it waits, it fights, and marches on when its turn comes.
+- **With no way over, the river holds** --- a unit ordered over halts on the near bank,
+  and one going at an enemy on the far side stops at the water's edge.
+- **A river hides nobody** --- men see and shoot across it.
+
+::: {#fig-river-ford .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/river_ford.jpg">
+  <source src="media/river_ford.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+60 infantry are ordered straight over a river too deep to wade.
+The ford, the pale stretch, is narrower than their front,
+so their outer files fall back behind the middle ones, they go over, and the files come up again beyond.
+:::
+
+::: {#fig-wading .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/wading.jpg">
+  <source src="media/wading.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Two blocks of 28 infantry set off side by side.
+The left ford is 0.35 m deep and the right one 1.1 m, so the left block is over first.
+:::
+
 ::: {.callout-tip}
 ## Forests slow cavalry charges
 
@@ -3421,6 +3598,12 @@ Backing away with the front held is in Xenophon's *Cyropaedia* (7.5.6), where Cy
 
 A unit marching up behind a friendly unit that is itself on the march slows down, and keeps a rank's distance behind its rear.
 
+Two friendly units that march at each other both halt as they come up on each other (@fig-friends-meet-head-on).
+The one with fewer men goes first, since it has the shorter way round.
+The other stands until it has gone by, and then marches on.
+At a [ford](#rivers-and-fords) the one farther from the water waits instead, whichever is larger.
+No source found so far tells how two friendly units settled this, so which goes first is the game's own reading.
+
 A unit sent from the side into a gap in a line goes to the ground behind the gap, turns there and marches straight in.
 In a gap with only a man's width to spare, a few men can be left out of place.
 Its leader goes by what he sees of the friends' men.
@@ -3434,13 +3617,64 @@ Where friends stand on only part of the ground it is sent to, as close behind an
 Its order ends once the men whose places are taken can get no nearer, and those men stay out of place.
 If you have queued another leg of its march, it halts a little sooner, with room to turn, and then sets off on that leg.
 To put a fresh unit in a standing unit's place, relieve or reinforce that unit instead.
-A unit sent to relieve, reinforce or support another comes up by that order's own drill, and is not marched round any friend.
+A unit sent to relieve or reinforce another goes round the friends who stand on its way (@fig-reserve-round-bystander),
+and goes up through the line the other stands in by that order's own drill.
+It is not led round anyone when it is sent to take over a fight.
+
+A unit sent to [support](#order-stances) another goes round the friends on its way too, and halts as it comes up on the unit it guards.
+When that unit marches off, its guard waits until it has gone on, and then keeps behind it (@fig-support-keeps-clear).
+
+::: {#fig-support-keeps-clear .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/support_keeps_clear.jpg">
+  <source src="media/support_keeps_clear.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Infantry told to support the spearmen goes round the archers on its way and halts at the spearmen's flank.
+They march off, and it follows behind them.
+
+:::
+
+::: {#fig-reserve-round-bystander .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/reserve_round_bystander.jpg">
+  <source src="media/reserve_round_bystander.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+A reserve sent to reinforce the infantry in front goes round the archers on its way,
+comes up behind its friends and files in among them.
+:::
 
 A computer-led unit told to hold a point that friends keep it short of is given that order once.
 It is given it again when the point changes, when the unit has been moved, or when one of the friends it went round or halted short of marches off.
 
 A unit that has gone round friends turns to its mark again, unless the mark lies on ground the unit already covers: then it goes there as it faces.
 The game's authors have found no source that describes a march round a standing friendly unit, so this rule is a guess.
+
+::: {#fig-friends-meet-head-on .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/friends_meet_head_on.jpg">
+  <source src="media/friends_meet_head_on.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Two friendly infantry units march at each other.
+The smaller goes round the larger, which stands until it has gone by.
+:::
 
 ::: {#fig-files-fall-back .demo}
 
@@ -3533,6 +3767,12 @@ they go by rider, or by word along the line where you chose that. His units act 
 they had from him, though each still answers a threat it sees for itself. Units you hand to a
 subcommander take his orders at once.
 
+News travels as well. When a unit cannot do what you ordered, it sends a man back, and you read
+its message once he has reached your general. A place off the field is cut short as you give the
+order to several units, so you are told of that at once. With fog of war on, the enemy's general makes his
+plans only on the units he has been told of, sees for himself, or had in view as the battle
+opened. His men near you still act at once on what they see.
+
 - **Order the far units first.** The near ones will hear sooner.
 - **Give the order before you need it.** A unit carries on with its old order until the new
   one arrives.
@@ -3565,6 +3805,20 @@ sets off first.
 
 One order to march, passed by word along the line. It starts with the unit in the middle and is
 shouted out to each side, so the wings step off last.
+:::
+
+::: {#fig-word-comes-back .demo}
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/word_comes_back.jpg">
+  <source src="media/word_comes_back.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Archers ordered onto a hill they cannot stand on. A rider takes the order out, and their own man
+brings word back that they will halt short.
 :::
 
 ## Disengaging --- a risky lever
@@ -3601,6 +3855,56 @@ into a front that is already held; go around, or wait for a gap.
 A player Infantry regiment is ordered straight through a held enemy line. The
 front arrests at contact and the rear ranks stay dressed instead of compressing
 into the held men.
+:::
+
+A regiment in a fight stands where its men stand.
+Its flag and the middle of its front go forward only as its men gain ground,
+and back only as they give it,
+so a regiment does not drift off while its men are locked in place.
+When a man in the front falls the man behind him steps up into his place,
+as Asclepiodotus has it of the phalanx (*Tactics* 3),
+and the regiment stays where it was while he does.
+
+::: {#fig-position-with-its-men .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/position_with_its_men.jpg">
+  <source src="media/position_with_its_men.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Infantry (blue) strike a line of archers at one end.
+The dot marks where each regiment stands.
+The archers' dot stays with the men who have not moved,
+and the infantry's goes forward as its men do.
+:::
+
+Where two lines meet at one end only,
+Roman-style infantry do not all wait their turn (@fig-men-go-in).
+A man at the head of a file who has no enemy before him goes in on one within 5 m,
+and his file follows him.
+Polybius says that the Roman soldier fights as well singly as with the whole army,
+and that the phalanx soldier can do neither (*Histories* 18.32),
+so spearmen keep their line and leave the men beside the fight idle.
+Infantry told to hold or to brace, or in a shield wall, keep their line too,
+and nobody runs after a unit that is riding past or has broken.
+
+::: {#fig-men-go-in .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/men_go_in.jpg">
+  <source src="media/men_go_in.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Two lines of infantry meet off-centre.
+The files beside the fight go in, and the two fronts close along their length.
 :::
 
 A move order given while the unit is still fighting takes hold right away --- the unit

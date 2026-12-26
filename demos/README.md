@@ -151,6 +151,13 @@ script under `demos/inputs/`:
   `flag` or `word_along_line`), and any setting in `OrderCarriage.DEFAULTS`
   (`demos/inputs/rider-carries-the-order.json` uses one).
 
+  - `rivers` lays water: `[{"rect": [x, y, w, h], "flow": "x", "depth_m": 1.8,
+    "bank_rise_m": 0.3, "bank_run_m": 1.5, "shelf_m": 4.0,
+    "fords": [{"from": 500, "to": 740, "depth_m": 0.7}]}]`.
+    `rect` (the whole channel, banks included), `from` and `to` are in world units, every `_m` value is in metres, and the river runs along the axis `flow`.
+    Each bank falls `bank_rise_m` from the field to the water's edge over a width of `bank_run_m`, and `shelf_m` is how far the bed takes to reach its full depth.
+    `wading_limit` beside it names how deep men will wade, `"breast_deep"` (the default) or `"heads_clear"` (`data/wading.json`), as in `demos/inputs/river-ford-crossing.json`.
+
 - `deployment_gap_m` (optional) -- **open the battle at a chosen deployment distance**:
   the distance in metres between the two spawn lines, which is where the two armies' front ranks stand (the default map's is 18 m).
   Team 0's line stays put,
@@ -341,6 +348,10 @@ script under `demos/inputs/`:
     (`0` their own camp edge, `1` the nearest friends, `2` every man makes up his own mind).
     See `demos/inputs/each-man-his-own-flight-1997.json`.
 
+  - `behind_the_fight` (optional) -- what the unit, if horse, does on its way to a foe behind friends
+    already fighting, as the int value of `BehindTheFight.Way`
+    (`0` halts a rank's distance behind them, `1` presses on into their rear).
+
   - `missile_range` (optional) -- world-unit missile range override for the unit.
     Also updates `detection_range` and `skirmish_kite_distance` proportionally.
     See `demos/inputs/trajectory-lob-1567.json`.
@@ -524,6 +535,7 @@ by `uid`, so a unit keeps its row across the rout/rally group changes:
 | `tier` | The formation's **simulation tier** -- `CLOSE` (full per-soldier arrays) or `FAR` (aggregate record, no individual bodies). See `docs/large-scale-simulation-design.md`. |
 | `soldier_summary` | Per-soldier `{count, centroid:[x,y], bbox:[w,h], prone_count, broken_count}` -- a compact digest, **not** the full per-soldier arrays. `broken_count` is how many soldiers have individually broken from a SHIELD_WALL/TESTUDO stance under encirclement (`Unit._sim_soldier_broken` / `SoldierEncirclement`) -- always 0 for a formation that can't break (`NORMAL`/`TIGHT`/`LOOSE`/`SQUARE`/`SCHILTRON`). **Close-tier units only.** |
 | `soldier_summary_m` | The summary's `{centroid_m, bbox_m}` mirrored in metres, derived from the same positions so the two can never disagree. Close-tier only, like its wu sibling. |
+| `blow_beats` | How many beats the unit's men strike on: of the men still recovering from a blow, how many different waits they have left (`Unit._sim_attack_cd`). `1` when they all struck on the same tick, `0` when none is recovering. Pin it with `expect` to claim each man strikes on his own timer. Close-tier only. |
 | `soldiers_in_block_terrain` | How many of the unit's soldiers stand inside impassable (`block`) terrain, such as the default hill. Pin it with `expect` to claim no man ends up inside the terrain. Close-tier only. |
 | `soldiers_at_block_terrain_edge` | How many of the unit's soldiers stand pressed against impassable (`block`) terrain: outside it, but within a body radius plus 1 wu of its edge, where the soldier terrain backstop holds a man running into it. `soldiers_in_block_terrain` reads 0 for those men. Close-tier only. |
 | `body_overlap_max` | The deepest, in wu, that any of the unit's soldiers stands inside another body's touching distance: two bodies' radii for a man of another unit, the unit's own touching distance (`PushBackUnits.same_unit_touch`) for one of its own. `0` when no body overlaps another. Pin it near 0 with `expect` to claim bodies never overlap (`SoldierPushBack`). Close-tier only. |
@@ -754,14 +766,15 @@ standing half a turn round in place, each with his leader behind him, and the fr
 The front is the unit's, not any man's own facing, because the men of a block faced about
 (after a rout, or in a wheel-turn) face away from it while every man still stands behind his leader by the grid,
 and it names no place: it tells which of two half-turned readings the men's own relations mean.
-A part of the block standing a quarter turn round in place is not read beyond its edge men (#2012).
-Its men's own turns lie 1.14 to 1.57 rad off the front in the test's quarter of a block.
-Men standing in their places lie up to 1.333 rad off it at the samples the verdict judges,
-on one pressed schiltron's one judged sample,
-and up to 1.107 rad on every other man of the clips scanned on 2026-12-02 (seed 0).
-Neither 1.333 nor 1.107 has been re-measured since then,
-though clips have been added and the simulation and the per-sample read `misslotted` takes its turns from (`DemoRelational.read`) have changed.
-The two ranges overlap, so no single bound on a man's own turn separates them.
+A part of the block standing turned round in place by more than an eighth of a turn
+is read by the turn itself (`DemoTurnedMen`), since in his own turn each of its men finds his leader ahead of him.
+A man pressed in the ranks can have neighbours who fit as large a turn,
+so what is asked is whether they stand on it:
+his own leader, follower and dressing men must all stand within a quarter of the spacing (RMS)
+of where that turn puts them.
+The men beside him are turned with him while they stand where his turn puts them.
+When half or more of the block stands turned, the block as a whole stands across its front
+and nobody in it is read as turned.
 A man whose own turn lies a quarter turn from the front, to within rounding
 (`DemoRelational.QUARTER_TURN_ROUNDING`), is read as he stands, whichever way the front faces.
 A dump with relations but no front is still read, without the half-turn read.
@@ -1045,8 +1058,8 @@ cat /tmp/tx-ci/transcripts/platform.txt   # os=Linux, the Godot version, the tic
     --json --script demos/inputs/<clip-script>.json
 #    A replay row has no input script.
 #    When its sidecar exists -- the catalog SOURCE with .json replaced by
-#    .defects.json, e.g. demos/support_demo.json pairs with
-#    demos/support_demo.defects.json -- pass that:
+#    .defects.json, e.g. demos/charge_demo.json pairs with
+#    demos/charge_demo.defects.json -- pass that:
 "$GODOT_BIN" --headless --path . -s tools/demo/analyze_transcript.gd -- /tmp/tx-ci/transcripts/<clip> \
     --json --script demos/<replay-source>.defects.json
 #    and when it does not, pass no --script at all:
@@ -1238,7 +1251,7 @@ it's captured live and back-compatible -- replays without a keys track show no c
 
 You can also write a replay JSON by hand -- a **scenario** -- to stage a specific
 clash deterministically, rather than recording one by playing. The files under
-`demos/scenarios/` (and `charge_demo.json`, `support_demo.json`, `clash.json`)
+`demos/scenarios/` (and `charge_demo.json`, `clash.json`)
 are built this way. A scenario is an ordinary replay file (see
 [`../REPLAY.md`](../REPLAY.md) for the schema): a `seed` plus a list of `orders`,
 each stamped with the physics `tick` it fires on.

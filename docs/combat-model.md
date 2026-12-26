@@ -127,14 +127,19 @@ Two consequences fall straight out of this table and matter everywhere below:
 
 ## One strike: attacker $A$ on defender $D$
 
-A strike happens when $A$'s soldier has $D$'s within reach $r_A$ on $A$'s attack
-cadence. We resolve it as: a closing term, an **opposed** land contest, a wound to
+A strike happens when $A$'s soldier has $D$'s within reach $r_A$ and has recovered from his own
+last blow (`SoldierBlowReady`).
+Each man waits on his own timer, `Unit._sim_attack_cd`, so men who came within reach at different
+moments go on striking at different moments.
+We resolve it as: a closing term, an **opposed** land contest, a wound to
 health, a stamina cost on both sides, and a knockback impulse.
 
-**Attack cadence** is a per-weapon-type stat, `Weapon.attack_interval_s`: seconds
-between damage ticks, aggregated at the regiment level (one tick stands for the
-whole engaged front rank trading blows over that span, not a literal per-soldier
-swing -- see `Unit.ATTACK_INTERVAL`'s own doc comment). Every type keeps the flat
+**Attack cadence** is a per-weapon-type stat, `Weapon.attack_interval_s`: the seconds a man waits
+between his own damage ticks (a battle-pace rate, not a literal swing --
+see `Unit.ATTACK_INTERVAL`'s own doc comment).
+The regiment keeps a clock of its own (`Unit._attack_cd`) for volleys, for blows resolved by the
+regiment formula, for the pin-down exposure window, and for the turn back of a cycle charge.
+Every type keeps the flat
 0.6 s baseline except gladius+scutum (Infantry), tuned to 1.2 s following a
 2026-07-24/25 discussion that the flat rate felt unrealistically fast even as a
 short burst. The gladius value's qualitative grounding is
@@ -189,6 +194,11 @@ charger impales itself on the presented point (its own momentum turned against i
 And two bodies closing head-on sum their speeds into one large shared $c$, so a
 **mutual charge -- cavalry into cavalry -- is the deadliest exchange in the game**:
 both sides strike, wound, and knock back at maximal force on the same tick.
+
+> **Implemented:** `SoldierMelee._strike` reads $\vec{v}_A$ and $\vec{v}_D$ off the two men
+> (`Unit._sim_body_vel`), so each blow carries the speed those two close at when it is struck.
+> Only the regiment formula (`UnitCombat.charge_multiplier`, for units with no soldier layer)
+> still reads the regiment's own velocity.
 
 ### 1. The land contest (opposed roll, facing-gated)
 
@@ -260,6 +270,8 @@ Because piercing thrusts concentrate force on penetration, the weapon thrust imp
 
 2. **Body collision (horse impact)**: As the horse's mount continues closing and reaches body contact radius ($r_{\mathrm{mount}} + r_{\mathrm{target}} \approx 1.8\text{ m} = 36\text{ wu}$), `SoldierEnemyContact` resolves the physical body-to-body collision.
 This impact transfers momentum from the full 525 kg warhorse mass, delivering blunt collision damage, massive knockback displacement, and rolling prone knockdown ($p_{\mathrm{prone}}$) against unbraced defenders.
+A man the horse then goes on shoving before it, faster than he can walk, steps aside across its path until its body has gone by (`BorneAlong`), so no man is carried far on a horse's chest.
+Men who hold their ground against it stand as they were.
 
 ### 3. Stamina: attacking, defending, and rising all cost
 

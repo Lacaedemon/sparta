@@ -1,0 +1,153 @@
+{
+  "_comment": "Riders back from a chase with a rocky ridge between them and their places. A troop of 30 horse, five abreast, stands behind the ridge with its men out beyond its end, facing left; nine broken swordsmen run off below it, and a company of spearmen stands far off so that the battle goes on. Selected at tick 5, the troop gets Sweep routers (Ctrl+comma) at tick 9, and the click at tick 15 on bare ground only takes the selection off. The leading riders ride the runners down and turn back about tick 700. The straight way home runs into the ridge's lower face, so each goes round its left end, and all 30 are in their places by tick 1600, none pressed against the rock. On the code before the change eight of them stay there for good, about 235 wu from their places. interval_error_max reads how far a man is from where his neighbours want him: it is over 100 wu while the riders are away, and under a body's breadth once all are back.",
+  "seed": "20742",
+  "all_teams_control": true,
+  "map": {
+    "field": [
+      1250,
+      820
+    ],
+    "terrain": [
+      {
+        "rect": [
+          660,
+          385,
+          330,
+          45
+        ],
+        "type": "hill",
+        "kind": "block"
+      }
+    ]
+  },
+  "scenario": [
+    {
+      "team": 0,
+      "type": "Cavalry",
+      "x": 900,
+      "y": 290,
+      "count": 30,
+      "facing": [
+        -1,
+        0
+      ],
+      "frontage": 5
+    },
+    {
+      "team": 1,
+      "type": "Infantry",
+      "x": 560,
+      "y": 450,
+      "count": 9,
+      "morale": 1.0,
+      "starting_state": 3,
+      "facing": [
+        -1,
+        0
+      ],
+      "frontage": 9
+    },
+    {
+      "team": 1,
+      "type": "Spearmen",
+      "x": 220,
+      "y": 130,
+      "count": 24,
+      "facing": [
+        1,
+        0
+      ]
+    }
+  ],
+  "camera": [
+    {
+      "tick": 0,
+      "x": 760,
+      "y": 450,
+      "zoom": 1.0
+    }
+  ],
+  "steps": [
+    {
+      "tick": 5,
+      "click": [
+        900,
+        290
+      ]
+    },
+    {
+      "tick": 9,
+      "key": "Comma",
+      "ctrl": true
+    },
+    {
+      "tick": 15,
+      "click": [
+        1100,
+        700
+      ]
+    }
+  ],
+  "state": [
+    8,
+    100,
+    200,
+    300,
+    400,
+    500,
+    600,
+    700,
+    800,
+    900,
+    1000,
+    1100,
+    1200,
+    1300,
+    1400,
+    1500,
+    1600
+  ],
+  "expect": [
+    {
+      "tick": 8,
+      "uid": 0,
+      "field": "position",
+      "value": [
+        900,
+        290
+      ],
+      "tol": 2
+    },
+    {
+      "tick": 100,
+      "uid": 0,
+      "field": "order_mode",
+      "value": "Sweep routers"
+    },
+    {
+      "tick": 700,
+      "uid": 0,
+      "field": "interval_error_max",
+      "min": 100
+    },
+    {
+      "tick": 1600,
+      "uid": 0,
+      "field": "interval_error_max",
+      "value": 0,
+      "tol": 10
+    },
+    {
+      "tick": 1600,
+      "uid": 0,
+      "field": "soldiers_at_block_terrain_edge",
+      "value": 0
+    },
+    {
+      "tick": 1600,
+      "uid": 0,
+      "field": "soldiers",
+      "value": 30
+    }
+  ]
+}

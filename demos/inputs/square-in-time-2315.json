@@ -1,0 +1,25 @@
+{
+  "_comment": "A leader of spearmen calls for the anti-cavalry square by the riders nearest his men, in time for it to stand before they arrive. The player's 20 horse, drawn up in one wide line, are sent at 100 enemy spearmen, who march to meet them in close order. With the nearest riders about 14 m from his men and still walking, the leader gives the word, at tick 370 on four starts; the square stands when the horse arrive, at tick 560. Judged by the middle of the squadron the word came at tick 550, 30 ticks after the first riders were in reach.",
+  "seed": "23157",
+  "fixed_fps": 30,
+  "max_frames": 340,
+  "map": {"terrain": []},
+  "scenario": [
+    {"team": 0, "type": "Cavalry", "x": 760, "y": 880, "count": 20, "frontage": 20, "facing": [0, -1]},
+    {"team": 1, "type": "Spearmen", "x": 760, "y": 300, "count": 100, "facing": [0, 1]}
+  ],
+  "camera": [{"tick": 0, "x": 760, "y": 580, "zoom": 1.0}],
+  "steps": [
+    {"tick": 20, "click": [760, 880]},
+    {"tick": 30, "rmb_click": [760, 320]}
+  ],
+  "state": [8, 120, 240, 360, 380, 420, 480, 540, 600, 660],
+  "expect": [
+    {"tick": 8, "uid": 0, "field": "position", "value": [760, 880]},
+    {"tick": 360, "uid": 1, "field": "formation", "value": "TIGHT"},
+    {"tick": 380, "uid": 1, "field": "formation", "value": "SQUARE"},
+    {"tick": 540, "uid": 1, "field": "in_enemy_contact", "value": false},
+    {"tick": 600, "uid": 1, "field": "in_enemy_contact", "value": true},
+    {"tick": 600, "uid": 1, "field": "formation", "value": "SQUARE"}
+  ]
+}

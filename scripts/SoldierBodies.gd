@@ -151,6 +151,7 @@ static func seed(unit: Unit) -> void:
 	unit._sim_soldier_hp.fill(unit.combat_profile()["max_health"])   # everyone starts at full health
 	unit._sim_prone = PackedFloat32Array()
 	unit._sim_prone.resize(unit._sim_soldier_pos.size())             # 0 = standing
+	unit._sim_attack_cd = PackedFloat32Array()   # every man's arm is free (SoldierBlowReady)
 	unit._sim_soldier_stamina = PackedFloat32Array()
 	unit._sim_soldier_stamina.resize(unit._sim_soldier_pos.size())
 	unit._sim_soldier_stamina.fill(unit.combat_profile()["max_stamina"])
@@ -413,6 +414,8 @@ static func step(unit: Unit, delta: float) -> void:
 	# target is his place on the men he keeps on, and the guide's is his mark on his path, all read
 	# from where the men stood when the tick began. No slot and no unit.position enters it. A man
 	# in the fight keeps to the fight's own targets.
+	if unit.keeps_relationally(n):
+		SoldierKeepingGuide.give_to_the_right(unit, delta)
 	var keeping: Dictionary = SoldierKeeping.targets(unit, n) if unit.keeps_relationally(n) else {}
 	var keeps: bool = n > 0 and not keeping.is_empty() \
 			and keeping.get("places", PackedVector2Array()).size() == n
@@ -430,6 +433,8 @@ static func step(unit: Unit, delta: float) -> void:
 		for i in range(n):
 			if is_engaged[i] == 0:
 				target_slots[i] = keep_places[i]
+	# In a fight, a file with no foe before it goes in on one near at hand (GoesIn).
+	unit._going_in = GoesIn.step(unit, target_slots, unit.formation_files(n))
 	# Men whose places are still being dealt stand fast, each where he is.
 	if DealUnderWay.waited_for(unit):
 		target_slots = unit._sim_soldier_pos.duplicate()
@@ -565,6 +570,7 @@ static func step(unit: Unit, delta: float) -> void:
 		# the guide carries none and walks his path at his own gait.
 		var keeps_i: bool = keeps and is_engaged[i] == 0
 		var keeper: bool = keeps_i and i != keep_guide
+		var goes_in: bool = i < unit._going_in.size() and unit._going_in[i] != 0
 		# Taking a share s blends (1 - s) of carried with s of the step onto his place, his offset over
 		# delta. The share is cut, never the blend scaled: no more than his speed can reach (as above),
 		# and no more than keeps the blend within the faster of carried and his jog, the larger root
@@ -605,7 +611,7 @@ static func step(unit: Unit, delta: float) -> void:
 		# any other man.
 		var follow_right: Vector2 = Vector2.ZERO
 		if not turning:
-			if keeps_i or ((straight_in or riders_back and SoldierRideHome.riding_home(unit, i))
+			if keeps_i or goes_in or ((straight_in or riders_back and SoldierRideHome.riding_home(unit, i))
 					and leader == SoldierFollow.NOT_FOLLOWING):
 				# Straight for his place; so rides a man home from the open field, too.
 				to_slot = heads_for[i] - unit._sim_soldier_pos[i]
@@ -619,6 +625,8 @@ static func step(unit: Unit, delta: float) -> void:
 					follow_right = SoldierFollow.right_of(man_facing.normalized())
 			else:
 				to_slot = arrival_target(unit, i, own_slot, n, march_frac, straight_march)
+			if riders_back and not keeps_i:
+				to_slot = WayHome.leg(unit, i, heads_for[i], to_slot)
 		# Arrival: approach the slot at a speed that decelerates to 0 by the time the body
 		# reaches it (v = sqrt(2 a d)), capped at the unit's jog pace, then move the body's
 		# velocity toward that desired velocity at the bounded acceleration. No spring, so no
@@ -1006,7 +1014,7 @@ static func brake_biased_step(vel: Vector2, desired: Vector2, accel: float, brak
 ## "inside": one flag per body}. Empty on a map with no block terrain, which turns the
 ## backstop off.
 static func _terrain_entry_guard(unit: Unit, n: int) -> Dictionary:
-	var field: PathField = PathField.active
+	var field: PathField = PathField.for_unit(unit)
 	if field == null or not field.has_block_terrain():
 		return {}
 	var drawn: Array[Rect2] = field.block_rects()
@@ -1545,15 +1553,10 @@ static func _any_body_off_slot(unit: Unit, n: int, target_slots: PackedVector2Ar
 ## below -- so `position` holds still and the bodies alone (correctly) ease onto the anchored
 ## slots; coupling resumes the moment a fresh order clears the offset back to 0.0.
 ##
-## While engaged in melee, the drift average is weighted toward the ENGAGED bodies only, not
-## every soldier in the regiment. SoldierEnemyContact only resists the engaged front rank; the
-## unengaged bulk cheaply snaps onto its own (still-advancing) formation slot every tick
-## regardless of what's happening at the front. Averaging over all n bodies dilutes the
-## resisted front rank's drift by that compliant majority, so the correction below could never
-## grow large enough to counter a sustained kinematic advance (_press_into/_move_to) -- see
-## docs/individual-collision-design.md for the empirical trace that found this. Falls back to
-## the whole-regiment average when there's no engaged soldier (the pre-existing friendly-
-## collision / non-combat path), which this change leaves unaffected.
+## A block in a fight, or in touch with a foe, stands where its men stand (GivingGround.read_off_men),
+## read each tick off the men behind those at blows, so its position cannot run on while they are held
+## up. Its front men lead it only while a reserve's men are still walking in from behind, or while it
+## turns or some of its riders are away on a chase; then it follows them at a bounded speed (_follow).
 ##
 ## couple() is the LAST soldier-layer sub-step this tick -- every unit's step() has already
 ## integrated this tick's body positions by the time it runs, unlike engaged_soldier_indices()'s
@@ -1650,6 +1653,14 @@ static func couple(unit: Unit, delta: float) -> void:
 		if formed.is_empty():
 			_follow_riders(unit, n, slots, delta)
 			return
+	# A block at grips with a foe goes no farther than its men do: it stands where the men behind those at
+	# blows stand, and a step of its own that they could not take is taken back here.
+	if formed.is_empty() and not turning and unit.stands_on_its_men_at_grips():
+		# Marching past him, its men have taken this tick's step and it has not (below).
+		GivingGround.read_off_men(unit, slots, delta,
+				Vector2.ZERO if unit.is_engaged() else unit._body_march_ff_prev * delta,
+				GivingGround.men_at_blows(unit))
+		return
 	# position_anchor_indices narrows the contact-tier selection down to the live
 	# near-front ranks (Unit.ANCHOR_RANKS) once the unit has settled (see
 	# Unit.position_anchor_indices / _position_anchor_unstable) -- Square/Schiltron and any

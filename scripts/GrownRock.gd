@@ -8,7 +8,7 @@ extends RefCounted
 ## The impassable ground grown by `unit`'s body radius, as the bodies' step uses it; none on a map
 ## with no block terrain.
 static func grown_rock(unit: Unit) -> Array[Rect2]:
-	var field: PathField = PathField.active
+	var field: PathField = PathField.for_unit(unit)
 	if field == null or not field.has_block_terrain():
 		return []
 	return field.grown_block_rects(unit.soldier_body_radius())
@@ -16,10 +16,11 @@ static func grown_rock(unit: Unit) -> Array[Rect2]:
 
 ## The impassable ground as it lies, for a blow: a weapon passes where a body cannot, so a man
 ## strikes a foe who stands pressed against the rock, or past its corner, and none with rock in the
-## line between them (SoldierMelee.resolve_men). None on a map with no block terrain.
+## line between them (SoldierMelee.resolve_men). Deep water stops no blow. None on a map with
+## no rock.
 static func bare_rock() -> Array[Rect2]:
 	var field: PathField = PathField.active
-	return field.block_rects() if field != null else ([] as Array[Rect2])
+	return field.solid_rects if field != null else ([] as Array[Rect2])
 
 
 ## How far along `way` from `pos`, as a fraction of `sight`, the first grown rock lies (1: none).

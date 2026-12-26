@@ -1,0 +1,120 @@
+{
+  "_comment": "120 infantry (blue) are sent at 90 archers who stand off to their right, so they strike the archers' line at one end. A dot marks each regiment's position. Pinned from the measured run: at tick 700 the archers' position is still within 30 wu of where they were drawn up, since no man behind the fighting has gone anywhere; before, it slid 130 wu toward the infantry by then. The infantry's own position goes forward only as its men gain ground. The archers lose the files that are struck, so their front keeps its two ends and its middle while their men thin out on one side. Ends at tick 900, before the archers break.",
+  "seed": "20580",
+  "map": {
+    "terrain": []
+  },
+  "all_teams_control": true,
+  "show_position_anchor": true,
+  "show_soldier_ids": false,
+  "scenario": [
+    {
+      "team": 0,
+      "type": "Infantry",
+      "x": 620,
+      "y": 640,
+      "count": 120,
+      "facing": [
+        0,
+        -1
+      ]
+    },
+    {
+      "team": 1,
+      "type": "Archers",
+      "x": 760,
+      "y": 360,
+      "count": 90,
+      "facing": [
+        0,
+        1
+      ]
+    }
+  ],
+  "camera": [
+    {
+      "tick": 0,
+      "x": 720.0,
+      "y": 470.0,
+      "zoom": 0.95
+    }
+  ],
+  "steps": [
+    {
+      "tick": 15,
+      "click": [
+        620,
+        640
+      ]
+    },
+    {
+      "tick": 40,
+      "rmb_click": [
+        760,
+        360
+      ]
+    }
+  ],
+  "state": [
+    8,
+    60,
+    120,
+    180,
+    240,
+    300,
+    360,
+    420,
+    480,
+    540,
+    600,
+    660,
+    700,
+    780,
+    840,
+    900
+  ],
+  "expect": [
+    {
+      "tick": 8,
+      "uid": 0,
+      "field": "position",
+      "value": [
+        620,
+        640
+      ],
+      "tol": 10.0
+    },
+    {
+      "tick": 420,
+      "uid": 1,
+      "field": "engaged",
+      "value": true
+    },
+    {
+      "tick": 700,
+      "uid": 1,
+      "field": "position",
+      "value": [
+        760,
+        360
+      ],
+      "tol": 30.0
+    },
+    {
+      "tick": 900,
+      "uid": 1,
+      "field": "position",
+      "value": [
+        760,
+        360
+      ],
+      "tol": 35.0
+    },
+    {
+      "tick": 900,
+      "uid": 0,
+      "field": "state",
+      "value": "FIGHTING"
+    }
+  ]
+}

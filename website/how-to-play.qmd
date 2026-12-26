@@ -69,7 +69,7 @@ Selecting units and issuing move/attack orders during a battle.
 | Unit speed labels | **☰ Menu → Unit speed labels** shows each unit's current speed in metres/second above it in the hold-<kbd>Space</kbd> survey (off by default) |
 | Soldier IDs (selected unit, zoom in) | **☰ Menu → Soldier IDs (selected unit, zoom in)** draws each soldier's per-body index over a selected unit at figure LOD (zoomed in); a developer debug visual (off by default) |
 | Engaged-soldier highlight | **☰ Menu → Engaged-soldier highlight** tints a unit's currently-engaged soldiers (the ones the sim actually treats as melee/contact candidates this tick) a distinct color, for every unit, at any zoom; a developer debug visual (off by default) |
-| Position-anchor marker | **☰ Menu → Position-anchor marker** draws a small dot at each unit's `position` -- the regiment's own kinematic anchor point, distinct from any individual soldier; a developer debug visual (off by default) |
+| Position-anchor marker | **☰ Menu → Position-anchor marker** draws a small dot at each unit's `position` -- the middle of its front and ranks, which in a fight goes where its men go; a developer debug visual (off by default) |
 | Combat state rings | **☰ Menu → Combat state rings** draws subtle coloured rings around units during combat (red for engaged, orange for routing; on by default) |
 | Frame rate | **☰ Menu → Show frame rate** toggles a counter showing render FPS and the live simulation tick rate (ticks/s, which reads below the 60 Hz target if a large battle can't keep up); **☰ Menu → Frame rate corner…** picks which screen corner it renders in (top-left by default, off by default) |
 | Unit card tray | <kbd>F1</kbd> or the **Tray** button beside **☰ Menu** (or **☰ Menu → Unit card tray**) shows a panel for organizing your units into named battle lines. Each line is a fixed-width grid of cells (**+ Line**/**- Line** and **+ Column**/**- Column** resize it) -- a cell can be empty, so a line can leave gaps for a quincunx/checkerboard-style offset against the line below it. Drag a card onto another cell to swap the two (an empty target cell just moves the card there), or use its arrow buttons for the same moves -- a lone unit always has an empty neighbor cell to shift into. Click a line's name to select every unit in it at once. Check **Tray formation placement** to deploy that grid onto the field with a form-up drag (Line 1 = front rank; see [Deploy from the unit card tray](#deploy-from-the-unit-card-tray)) |
@@ -892,7 +892,8 @@ rank relief off with <kbd>I</kbd> --- both confirmed by a flash toast.
 </video>
 ```
 
-Support stance: a unit guards an ally, shadowing it and engaging any threat.
+Support stance: infantry comes up beside the archers it guards and halts there,
+then goes for the enemy unit that closes on them.
 :::
 
 ::: {#fig-cycle-charge .demo}
@@ -906,8 +907,8 @@ Support stance: a unit guards an ally, shadowing it and engaging any threat.
 </video>
 ```
 
-Cycle charge stance: cavalry charge, land the impact hit,
-peel back to a standoff, then charge again.
+Cycle charge stance: sixty cavalry charge a body of infantry told to hold its place,
+land the impact hit, draw off to a standoff and form up, then charge again.
 :::
 
 ::: {#fig-sweep-routers .demo}
@@ -1267,6 +1268,7 @@ Each rear half then comes up its interval in column behind its half-file leader 
 who comes up into line beside his own file leader as the interval opens.
 Nobody passes the man in front of him,
 and if the leader falls, the man behind him takes the lead.
+With rock in the way of one wing only, the file beside the rock stands instead, and the line grows away from the rock.
 With an even number of files both flanks step out by the same amount.
 With an odd number the middle file and the one on its left stand, the middle file counting with the right wing,
 so the right flank steps out one file further than the left:
@@ -1279,7 +1281,9 @@ Each man is done once he stands on his place behind or beside the man he follows
 A man who cannot get there, held off it by rock or pressed by a friendly block, stands where he is
 and goes on the moment nothing holds him; the men behind him dress on him where he stands.
 The drill ends only once every man has taken his place, and the block's grid is then laid where the men stand.
-A block widened against a hill whose rock holds some of its men short stays in the drill, standing where the rock holds it,
+A block widened between two hills, or toward a hill by a held flank, may not have the ground for every file.
+The files by the rock then keep their distance from each other and stay as deep as they were, and the rest double.
+The block stays in the drill
 until you give it a new order or it comes into contact.
 
 ::: {#fig-explicatio-held-by-terrain .demo}
@@ -1293,9 +1297,9 @@ until you give it a new order or it comes into contact.
 </video>
 ```
 
-A block of 140 spearmen in open order widens beside a hill.
-The men of the wing it opens toward the rock are held off their places,
-and the men behind them dress on them where they stand.
+A block of 140 spearmen in open order widens between two hills, the second off to the left,
+so it has no open side to grow into.
+The two files nearest the rock have no room to open, so their men stay in them.
 :::
 
 ::: {#fig-explicatio-held-against-rock .demo}
@@ -1309,9 +1313,45 @@ and the men behind them dress on them where they stand.
 </video>
 ```
 
-The same block widened right against the hill:
-the rock holds the men of the outer files short of their places, they stand where it holds them,
+The same block widened right against the first hill:
+four files have no room to open and stay as deep as they were,
 and the block stays in the drill rather than walking back.
+:::
+
+::: {#fig-files-leave-room .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/files_leave_room.jpg">
+  <source src="media/files_leave_room.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+A block of 96 infantry in close order, close beside one of two ridges, is told to double its files.
+It opens out away from that ridge, and the rear halves of its files step up between them.
+The three files by the far ridge have no room between them, so their men stay behind their leaders.
+:::
+
+A friendly unit standing beside the block counts the same way.
+The block widens away from him, or, with friends on both sides, only as far as they leave room.
+When one of them marches off, the files on that side open up.
+
+::: {#fig-widen-between-friends .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/widen_between_friends.jpg">
+  <source src="media/widen_between_friends.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+63 archers between two friendly units are told to double their files.
+The middle files double, and the outer ones stay as deep as they were.
+Then the spearmen on their right march off, and the men on that side step up.
 :::
 
 Press <kbd>N</kbd> for
@@ -1330,12 +1370,29 @@ In normal or tight order, a shield wall or a testudo, men have no room to pass b
 So a block standing that close first opens out to loose order at its old width, and then does the drill.
 A block that widened on the same ground and still stands in normal order is the exception:
 undoing that widen takes the inserted men back out of the gaps, which opens the block by itself.
+With rock in the way of one wing only, the file beside the rock stands, and the block opens and widens away from it (@fig-open-away-from-rock).
 Every man keeps his place in his file as it opens, behind the man ahead of him,
 and the info panel reads "Opening order" with the drill's name.
 A march, a fight or another order, a change of formation included, cancels the opening and the drill with it.
 No source says what a commander does with a closer block, so this is the game's own reading.
 Press <kbd>Alt+Shift+N</kbd> to choose the other one, which refuses the drill and says why.
 Each press steps between the two, and a message names the choice.
+
+::: {#fig-open-away-from-rock .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/open_away_from_rock.jpg">
+  <source src="media/open_away_from_rock.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Swordsmen in close order, their left beside a hill, double their front.
+The file beside the rock stands, the rest open out away from it,
+and then the rear men step up between the files.
+:::
 
 A right-drag that gives a block another number of files re-forms it where it stands, in any order, while **Reform before move** is on.
 Each man is given his new place with the order.
@@ -1346,6 +1403,8 @@ That is under a second for 2,000 men, and about thirteen seconds for 8,000.
 Two men who still block each other may change places, if both choose to and each felt the other against him a moment before.
 With **Reform before move** off, they may do the same as the block marches.
 So may the men of a square, or of a block that keeps its ranks rather than its files (cavalry among them), whom an about-face on its ground sends round its flank.
+Drilled foot that stand with nothing to do sort themselves out the same way after a fight, or as they close up into a shield wall:
+a man left among the wrong ranks may change places with any comrade next to him, so within some seconds everyone is in a place.
 No source says how men sorted this out, so it is the game's own reading.
 
 At locked shields the men stand body to body, and nobody can pass between two others.
@@ -1936,8 +1995,8 @@ Here is the cycle in practice, shown with a cavalry charge:
 </video>
 ```
 
-Cavalry charge: two horse units receive an attack order
-and accelerate to full speed on contact.
+Cavalry charge: two horse units, each with open ground before it, receive an attack order.
+They come on at a walk, quicken as they near, and strike at the gallop.
 :::
 
 1. **Select** --- left-click a unit, or drag a box to grab several at once. The info
@@ -1984,6 +2043,8 @@ and accelerate to full speed on contact.
    the way is clear, and the HUD tells you so with a short message naming the unit,
    such as "Infantry 1: halting short of impassable ground" or
    "Infantry 1: no way through -- holding".
+   Where orders are carried by messenger, the message comes when the unit's rider reaches
+   your general.
    Units under AI command, including a group you have delegated, do not show these
    messages.
 5. **Exploit the break** --- when a unit **routs**, it flees (its flag fading) and stops

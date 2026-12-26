@@ -9,12 +9,12 @@ class_name KeptWay
 
 
 ## The way for `unit` to `to`, looked for afresh: "points" to head for in turn, none where no way is
-## open; "round", whether a friend's box (`theirs`) bent it; and "off", where it has to step off first to
+## open; "round", whether a friend's box (`theirs`) or deep water bent it; and "off", where it has to step off first to
 ## turn (StepOff).
 static func look(unit: Unit, to: Vector2, ways: RouteRoundBoxes, theirs: Array[KeepOffBox]) -> Dictionary:
 	var points: PackedVector2Array = ways.find(unit.position, to)
 	return StepOff.first(unit, to, ways, {"points": points,
-			"round": theirs.any(func(b: KeepOffBox) -> bool: return ways.rounded.has(b))})
+			"round": ways.rounded.any(func(b: KeepOffBox) -> bool: return ways.water.has(b) or theirs.has(b))})
 
 
 ## The way `unit` keeps to (Unit._kept_way, replaced whole and never written into), as far as he has come

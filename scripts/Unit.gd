@@ -199,6 +199,8 @@ var _cached_combat_profile: Dictionary = {}
 # Whom this unit's routed men rally on (RallyLeaders.On): LEADERS, any leader of their own;
 # COMMANDER or STANDARD, that man alone; or ANYWHERE.
 @export var rally_on: int = RallyLeaders.On.LEADERS
+## What this unit, if horse, does on its way to a foe behind friends already fighting (BehindTheFight.Way).
+@export var behind_the_fight: int = BehindTheFight.Way.WAIT
 # How near him a man must be to rally on him, world units: as far as a man sees by default.
 @export var rally_radius: float = DEFAULT_SIGHT_SCALE
 # How far this unit, if foot, follows a rout it has broken (SoldierFootPursuit.Mode: FOLLOW, the
@@ -476,6 +478,11 @@ var _owning_battle: Node = null
 # by SoldierMelee.resolve() only when order_mode == ORDER_KNOCKBACK_FOCUS; meaningless otherwise.
 var knockback_push_indefinite: bool = false
 var formation_mode: int = FORMATION_NORMAL
+# The formation the unit's own leader called his men out of when he formed square against horse, so
+# that he can open them out into it again (SquareInTime.may_open). NOT_HIS_SQUARE for a square he was
+# ordered into, and outside a square.
+const NOT_HIS_SQUARE: int = -1
+var squared_up_from: int = NOT_HIS_SQUARE
 # Intra-unit rank-relief: whether rear ranks rotate forward to relieve their own unit's
 # fighting line. A durable mode (the design doc's verbs-vs-modes split), written by a
 # STANCE order, NOT a queue entry -- the rotation is standing behavior inside one unit,
@@ -558,6 +565,9 @@ var guide_gait: float = -1.0
 ## file. When the guide falls the role passes to the leader of the next file to his left
 ## (SoldierKeepingGuide.pass_on), and the files to the guide's right dress on their left.
 var keep_guide_file: int = -1
+## Whether a reserve's file is coming up to the guide's right, to whose head he gives the role once
+## the man stands level with him (SoldierKeepingGuide.give_to_the_right).
+var guide_awaits_right: bool = false
 ## What the guide was walking (his route and gait, guide_route and guide_speed) when a march order
 ## came; he keeps at it until the order has reached the men (SoldierKeepingGuide.hold).
 var _guide_held_route: PackedVector2Array = PackedVector2Array()
@@ -641,6 +651,19 @@ var _anchor_hold_until_tick: int = -1
 # block standing off its slots. A man who changes places meanwhile is flagged again
 # (NeighboursTrade). Empty when nothing is in transit. See arm_couple_transit.
 var _couple_transit: PackedByteArray = PackedByteArray()
+# Whether this unit's men can fight each for himself: in a fight, files with no foe before them go in
+# on one near at hand (GoesIn). False for men who fight only as one line, such as a phalanx.
+@export var fights_singly: bool = false
+# How near his place a foe must stand for a file leader to go in on him.
+const GO_IN_WITHIN: float = 5.0 * WorldScaleRef.WU_PER_M
+@export var go_in_within: float = GO_IN_WITHIN
+# How near he goes, as a share of his own reach.
+@export var go_in_stand_frac: float = 0.5
+# Which men go in on a foe this tick (GoesIn.step), one byte a man; read again every tick.
+var _going_in: PackedByteArray = PackedByteArray()
+# The foes' men who stand near this unit's as this tick's step begins (GoesIn.look): where each
+# stands, and in z the longer of the two units' weapon reaches.
+var _foes_beside: PackedVector3Array = PackedVector3Array()
 # Tick past which _couple_transit lapses even if some man never arrived (a body jammed
 # against a friend or terrain), so no man stays out of the average for good. -1 means
 # "never armed", on the same convention as the two ticks above.
@@ -1870,6 +1893,9 @@ const CHARGE_REFERENCE_SPEED: float = 8.5 * WorldScaleRef.WU_PER_M
 const ANTI_CAV_CHARGE_BACKFIRE: float = 0.5
 const ANTI_CAV_CHARGE_FLOOR: float = 0.6
 
+# The regiment's own cadence, for what it does as one: loosing a volley, a blow by the regiment
+# formula, a cycle charge's turn back and the pin-down exposure window. Its men strike hand to hand
+# each on his own timer (_sim_attack_cd).
 var _attack_cd: float = 0.0
 # Counts down from PIN_DOWN_EXPOSURE_DURATION after a PIN_DOWN strike/shot lands;
 # while positive, pin_down_defense_factor() reports the unit's own lowered defense.
@@ -1903,9 +1929,10 @@ var _is_facing_turning: bool = false
 var _facing_turn_step: float = 0.0
 # This unit's actual travel velocity (direction + magnitude, world units/s) — not a
 # combat-only quantity, just historically under-documented as one: the cavalry charge
-# bonus (UnitCombat.charge_multiplier) reads it at contact, but so does the soldier-body
-# march feed-forward (SoldierBodies.step) and the closing-speed term in SoldierMelee.
-# _strike spends it on the contact-making strike (so only that first strike charges, not
+# bonus of the regiment formula (UnitCombat.charge_multiplier) reads it at contact, but so does
+# the soldier-body march feed-forward (SoldierBodies.step). A man's own blow reads his own
+# velocity instead (SoldierMelee._strike).
+# UnitCombat.strike spends it on the contact-making strike (so only that first strike charges, not
 # the grinding strikes after); otherwise, while idle, it decays in lockstep with
 # _current_speed below rather than snapping to zero — one friction rule, not a separate
 # instant "combat balance" reset (see the decay guard in _physics_process). Kept
@@ -2033,6 +2060,10 @@ var _sim_chase_seen: PackedVector2Array = PackedVector2Array()
 # on, who is marked LEADS (_reform_on), until he stands in his place (come_back); index-aligned
 # with the bodies. Empty while none rides back; SoldierMelee.reap trims a dead man's entry.
 var _sim_riding_back: PackedByteArray = PackedByteArray()
+# The corner of rock or deep water each man on his way back goes round next (WayHome), or
+# WayHome.STRAIGHT for a man with nothing in his way; index-aligned with the bodies. Empty until one
+# of them looks; SoldierMelee.reap trims a dead man's entry.
+var _sim_rounds: PackedVector2Array = PackedVector2Array()
 # Where the men stood when the last bodies step began (BodyStep.begin); read through seen_bodies
 # while the step runs, and by the block itself on the next tick, as where each man stood a tick
 # before (MarchHeld).
@@ -2076,6 +2107,8 @@ var _ground_box: Rect2 = Rect2()
 var _march_box: Rect2 = Rect2()
 # The uid of the friend its guide held back behind the last tick it marched (KeepBehind), or -1.
 var _held_up_by: int = -1
+# The uid of the friend it stands and lets go by first, where each held the other up (GivesWay), or -1.
+var _gives_way_to: int = -1
 # How near its mark the march has come (INF before its first look, _think), and for how many seconds it
 # has come no nearer (_comes_no_nearer).
 var _march_nearest: float = INF
@@ -2286,14 +2319,13 @@ func _physics_process(delta: float) -> void:
 		# was at the break, it would keep the router's bodies colliding as if still pressed
 		# against the enemy it has fled.
 		_refresh_enemy_contact()
-		# A cornered man strikes at his unit's own cadence (SoldierBreakOut.fight).
 		_attack_cd = maxf(0.0, _attack_cd - delta)
+		SoldierBlowReady.tick(self, delta)
 		var fight_t0: int = Time.get_ticks_usec()
 		# Its men who fight this tick, for next tick's press: read before they strike, so a man who
 		# cuts down the foe in his way is saved as fighting on the tick he did it.
 		SoldierFightingMen.remember_routed(self)
-		if _attack_cd <= 0.0 and SoldierBreakOut.fight(self):
-			_start_attack_cd(melee_attack_interval())
+		SoldierBreakOut.fight(self)
 		SoldierFlight.work_usec += Time.get_ticks_usec() - fight_t0
 		# A far-tier router is billed at the pace it carried into this tick, as a close-tier
 		# router's men are (SoldierBodies.step), so a rally on this tick does not drop the bill.
@@ -2308,6 +2340,7 @@ func _physics_process(delta: float) -> void:
 		return
 
 	_attack_cd = max(0.0, _attack_cd - delta)
+	SoldierBlowReady.tick(self, delta)
 	_pin_down_exposure_cd = max(0.0, _pin_down_exposure_cd - delta)
 	if is_rearguard_detachment:
 		_rearguard_lifetime_timer = max(0.0, _rearguard_lifetime_timer - delta)
@@ -2329,17 +2362,13 @@ func _physics_process(delta: float) -> void:
 		_forming_on_new_front = false
 
 	_think(delta)
-	# A unit riding a router down strikes the runners its men reach (SoldierPursuitStrike.strike):
-	# when its cooldown comes round, or on the tick its melee pass struck, with the riders that pass
-	# did not strike with.
+	# The riders riding a router down strike the runners they reach (SoldierPursuitStrike.strike).
 	var strike_t0: int = Time.get_ticks_usec()
-	var melee_struck: bool = _struck_frame == Engine.get_physics_frames()
-	if (_attack_cd <= 0.0 or melee_struck) and SoldierPursuitStrike.strike(self) \
-			and not melee_struck:
+	if SoldierPursuitStrike.strike(self) and _attack_cd <= 0.0:
 		_start_attack_cd(melee_attack_interval())
-	# The men of a unit standing or fighting strike a runner beside them on the same ticks, whoever
-	# their unit's own foe is (SoldierRoutedBeside.strike).
-	if (_attack_cd <= 0.0 or melee_struck) and SoldierRoutedBeside.strike(self) and not melee_struck:
+	# The men of a unit standing or fighting strike a runner beside them, each on his own timer,
+	# whoever their unit's own foe is (SoldierRoutedBeside.strike).
+	if SoldierRoutedBeside.strike(self) and _attack_cd <= 0.0:
 		_start_attack_cd(melee_attack_interval())
 	SoldierFlight.work_usec += Time.get_ticks_usec() - strike_t0
 	SoldierFightingMen.remember(self)   # the men its melee picked this tick, for next tick's press
@@ -2461,6 +2490,7 @@ func _tick_idle_coast(delta: float) -> void:
 		# last touched _approach_velocity.
 		var terrain_speed: float = PathField.active.speed_at(position) \
 				if PathField.active != null else 1.0
+		terrain_speed *= WaterUnderfoot.block_pace(self, travel_dir, _current_speed)
 		_approach_velocity = travel_dir * (_current_speed * terrain_speed)
 		if _current_speed > 0.0 and travel_dir != Vector2.ZERO:
 			position += travel_dir * (_current_speed * terrain_speed * delta)
@@ -3148,8 +3178,8 @@ func _arm_withdrawal_turn() -> void:
 ## This unit's own melee attack cadence: the equipped weapon's attack_interval_s,
 ## falling back to the flat ATTACK_INTERVAL baseline when the weapon id doesn't
 ## resolve (defensive; weapon_type_id is always a valid registry key in practice --
-## mirrors soldier_lethality's own fallback). Regiment-level, not per-soldier: every
-## soldier in a unit shares the same weapon_type_id today.
+## mirrors soldier_lethality's own fallback). The regiment's own clock (_attack_cd) runs on it; a
+## man's own wait is read off the weapon he holds (SoldierBlowReady.interval).
 func melee_attack_interval() -> float:
 	var w: Weapon = LoadoutRegistry.weapon(weapon_type_id)
 	return w.attack_interval_s if w != null else ATTACK_INTERVAL
@@ -3614,7 +3644,7 @@ func _think(delta: float) -> void:
 	_refresh_enemy_contact()
 
 	_update_current_order()
-	if not has_move_target:
+	if not has_move_target and not FordPassage.chasing_over(self):
 		GapPassage.tend_clear(self)
 	# A cycle charge's pull-back is from the men of the foe struck: with him dead or gone it is
 	# over, on every tick, before any hold below can keep it for a foe met later. A pull-back with
@@ -3974,8 +4004,11 @@ func _think(delta: float) -> void:
 		# MARCH_TO_CONTACT never disengages from a foe it's already in contact with
 		# either -- see ORDER_MARCH_TO_CONTACT's own doc comment for the stop-then-
 		# resume mechanism this shares with the "obey a move order" branch below.
+		# Nor does a block that waits its turn at a ford, or is at bay by the water: it fights, then marches on.
+		var waits: bool = in_contact and target_enemy == null and has_move_target \
+				and (FordTurn.waits_for(self, move_target) != null or RiverCrossing.at_bay(self, move_target))
 		if in_contact and (target_enemy != null or not has_move_target or chasing \
-				or order_mode == ORDER_MARCH_TO_CONTACT):
+				or order_mode == ORDER_MARCH_TO_CONTACT or waits):
 			state = State.FIGHTING
 			# Commit the auto-acquired foe: current_target() (UnitTargeting.gd) only keeps
 			# returning an already-live target_enemy -- it never writes back the nearest_enemy()
@@ -4009,20 +4042,22 @@ func _think(delta: float) -> void:
 			# branch below pursue it anyway the instant contact breaks -- exactly the HOLD
 			# failure mode above, just reached via a plain move order instead of a HELD one.
 			if order_mode != ORDER_HOLD and order_mode != ORDER_MARCH_TO_CONTACT \
-					and order_mode != ORDER_BRACE:
+					and order_mode != ORDER_BRACE and not waits:
 				target_enemy = enemy
 			# Re-face for action: a large swing off the current fronting turns the men in
 			# place gradually (they hold their ground) before the line strikes; a small
 			# correction snaps and fights now. _face_for_action reports when the front is
 			# brought to bear — the strike is withheld until then.
 			var faced: bool = _face_for_action(contact_point(enemy), delta, enemy)
-			if faced and _attack_cd <= 0.0:
-				_start_attack_cd(melee_attack_interval())
+			if faced:
+				var due: bool = _attack_cd <= 0.0
+				if due:
+					_start_attack_cd(melee_attack_interval())
 				# resolve_soldier_melee (via UnitCombat.strike's engaged branch) already fights
 				# every adjacent engaged enemy simultaneously, per soldier -- no round-robin
 				# needed to spread damage across a multi-attacker press; see that function's
-				# own doc.
-				UnitCombat.strike(self, enemy)
+				# own doc. Each man strikes on his own timer, so the pass runs every tick.
+				UnitCombat.strike(self, enemy, due)
 			# MULTIPLE_ENGAGE: reflow this regiment's own frontage toward the combined width
 			# of every distinct enemy currently pressing it, once there are genuinely 2+ of
 			# them in contact -- see _multiple_engage_reflow's own doc for the debounce/
@@ -4152,8 +4187,8 @@ func _think(delta: float) -> void:
 		var must_stop: bool = halts and arrival_brake_rate() > 0.0
 		var no_nearer: bool = _comes_no_nearer(move_target, delta)
 		# Or the block has come as far as its men can, some held short of their places at the mark
-		# by what stands there (MarchHeld): the march is over for all of them.
-		var held: bool = not on_guide and MarchHeld.arrived(self, mark)
+		# by what stands there (MarchHeld), or to the edge of water it cannot pass: the march is over.
+		var held: bool = not on_guide and (MarchHeld.arrived(self, mark) or RiverCrossing.ends_march(self, mark))
 		if on_guide and not arrived:
 			state = State.MOVING   # the guide walks the march and the men follow him
 			_moved_last_frame = true
@@ -4575,9 +4610,11 @@ func _support_tick(delta: float) -> void:
 		var in_contact: bool = in_melee_contact(threat, contact_dist, dist_sq)
 		if in_contact:
 			state = State.FIGHTING
-			if _face_for_action(contact_point(threat), delta, threat) and _attack_cd <= 0.0:
-				_attack_cd = melee_attack_interval()
-				UnitCombat.strike(self, threat)
+			if _face_for_action(contact_point(threat), delta, threat):
+				var due: bool = _attack_cd <= 0.0
+				if due:
+					_attack_cd = melee_attack_interval()
+				UnitCombat.strike(self, threat, due)
 			return
 		# Threat not yet in melee contact: fire at standoff (ranged) or chase it (closing to
 		# melee), but only when this unit's own side currently perceives it
@@ -4617,11 +4654,7 @@ func _support_tick(delta: float) -> void:
 	# perception), settle it here so the body arrival isn't left frozen indefinitely.
 	if _engage_turn_target != Vector2.ZERO:
 		_settle_engage_turn()
-	# OPTIMIZATION: Use distance_squared_to instead of distance_to to avoid expensive sqrt
-	if position.distance_squared_to(ward.position) > SUPPORT_FOLLOW_DISTANCE * SUPPORT_FOLLOW_DISTANCE:
-		_move_to(ward.position, delta, false, true)
-	else:
-		state = State.IDLE
+	ByHisWard.keep(self, delta)
 
 
 # --- Movement --------------------------------------------------------------
@@ -4760,7 +4793,7 @@ func step_past_rock(point: Vector2, extents: Vector2) -> Vector2:
 		return point
 	# THIS leg's direction, not the block's facing (a pivot, side-step or file march can point anywhere):
 	# terrain_clearance() needs it to know whether the block's width or its depth sweeps across.
-	return PathField.active.next_step(position, point, terrain_clearance(point - position, extents),
+	return PathField.for_unit(self).next_step(position, point, terrain_clearance(point - position, extents),
 			funnel_lane_offset(point, extents), corner_clearance(extents))
 
 
@@ -4772,8 +4805,12 @@ func _close_on(foe: Unit, delta: float) -> void:
 
 func _move_to(point: Vector2, delta: float, orderly: bool = false, formed_turn: bool = false, brake_arrival: bool = false, round_by: Vector2 = Vector2.INF, halts: bool = false, foe: Unit = null) -> void:
 	_body_march_orderly = orderly and not _is_move_order_in_haste()
+	var over_water: bool = not round_by.is_finite() and FordPassage.bars(self, point)
+	if over_water and not orderly:   # a march has its way already (_think)
+		round_by = FordPassage.way(self, point)
 	# Route around terrain via the pathfinding layer when one is active; with no
 	# obstacles registered the next step is the target itself (straight line).
+	# Where deep water lies across it and no ford leads there, he goes to the water's edge.
 	var step: Vector2 = point
 	var terrain_speed: float = 1.0
 	# The live half-extents, computed once below when routing needs them and reused by
@@ -4791,10 +4828,11 @@ func _move_to(point: Vector2, delta: float, orderly: bool = false, formed_turn: 
 		# during a relief swap (see its own doc comment).
 		extents = _far_tier_half_extents() if tier == FormationTier.FAR \
 				else _formation_local_half_extents()
-		step = step_past_rock(point, extents)
+		if not over_water and not round_by.is_finite():
+			step = step_past_rock(point, extents)
 		terrain_speed = PathField.active.speed_at(position)
 	if round_by.is_finite():
-		step = round_by   # friends stand across the way: his way past them and the rock (MarchRoundFriends)
+		step = round_by   # friends or deep water across the way: his way past them (MarchRoundFriends)
 	var to: Vector2 = step - position
 	if to.length_squared() < 1.0:
 		# Standing on the point already. An orderly (or brake_arrival) march bleeds any
@@ -4902,6 +4940,10 @@ func _move_to(point: Vector2, delta: float, orderly: bool = false, formed_turn: 
 	# Behind friends marching ahead: the pace that keeps its men out of their rear (KeepBehind).
 	if orderly and extents.x >= 0.0:
 		pace_speed = GapPassage.pace(self, step, KeepBehind.pace(self, step, extents, pace_speed))
+	elif formed_turn and extents.x >= 0.0:
+		var sent_at: Unit = foe if foe != null else BehindTheFight.beside_whom(self)
+		pace_speed = BehindTheFight.pace(self, sent_at, step, extents, pace_speed)
+		pace_speed = ByHisWard.pace(self, foe, step, extents, pace_speed)
 	# Final approach: brake to a stop on the destination instead of holding pace to the
 	# wire and letting the outer arrival check hard-reset _current_speed to 0 in a single
 	# tick. The pace is capped at the (margin-derated) arrival envelope sqrt(2 * a * d) --
@@ -5034,7 +5076,8 @@ func _move_to(point: Vector2, delta: float, orderly: bool = false, formed_turn: 
 		_reface(steer_dir)
 	else:
 		_face_dir(steer_dir)
-	var effective_speed: float = _current_speed * terrain_speed
+	var effective_speed: float = _current_speed * terrain_speed \
+			* WaterUnderfoot.block_pace(self, dir, _current_speed)
 	# Turn-before-march: while centre-pivoting a formed march, scale the advance by how
 	# far the unit has come onto its heading. A sharp turn (e.g. a 180° pivot to a rear
 	# destination) nearly halts and pivots, then accelerates as it aligns -- so it
@@ -5056,6 +5099,16 @@ func _move_to(point: Vector2, delta: float, orderly: bool = false, formed_turn: 
 	# would stall a shorter-reach charger short of its own strike range.
 	var travel_dir: Vector2 = dir
 	var travel_frac: float = 1.0
+	var goes_first: Unit = FordTurn.waits_for(self, point) if orderly else null
+	if goes_first != null:
+		_held_up_by = goes_first.uid
+	if goes_first != null or over_water and not round_by.is_finite() and RiverCrossing.at_the_brink(self, dir):
+		_current_speed = 0.0   # the front men stand; each man sheds his own way at his own rate
+		state = State.MOVING
+		_moved_last_frame = true
+		_approach_velocity = FordTurn.standing_back(self, point, goes_first)
+		position += _approach_velocity * delta
+		return
 	if orderly and _in_enemy_contact:
 		var leftover: Vector2 = _yield_step_away_from_contact(dir)
 		var leftover_len: float = leftover.length()
@@ -5113,6 +5166,7 @@ func _press_into(point: Vector2, delta: float, pressing_router: bool = false) ->
 		return
 	var frac: float = routing_melee_press_fraction if pressing_router else melee_press_fraction
 	var dist: float = to.length()
+	frac *= WaterUnderfoot.block_pace(self, to / dist, move_speed * frac)
 	var step: float = minf(move_speed * frac * delta, dist)
 	position += to / dist * step
 	# Same field-edge stop as _move_to: a non-routing unit doesn't follow a routing
@@ -6291,10 +6345,12 @@ func _keeps_front_to(mark: Vector2, out_of_fight: bool = false) -> bool:
 ## disengage_with_sacrifice()) calls start_order_response() before the write, so a quarter
 ## fold it re-squares is already gone when the footprint is laid out; writers that never
 ## respond never re-square either. `step` and `tolerance`
-## default to this unit's order_clear_step and order_clear_tolerance.
+## default to this unit's order_clear_step and order_clear_tolerance. Water with no way across it
+## halts the unit on the near side first (RiverCrossing).
 func clamp_order_destination(dest: Vector2, step: float = -1.0, tolerance: float = -1.0) -> Vector2:
 	var ctx: Dictionary = _order_clamp_context(dest)
-	return OrderFootprint.clamp_destination(ctx["field"], position, dest, ctx["axis"],
+	var halt: Vector2 = RiverCrossing.halt_short(self, dest, ctx["axis"], ctx["half"], order_clear_step)
+	return OrderFootprint.clamp_destination(ctx["field"], position, halt, ctx["axis"],
 			ctx["half"], step if step > 0.0 else order_clear_step,
 			tolerance if tolerance > 0.0 else order_clear_tolerance, ctx["bounds"])
 
@@ -6321,7 +6377,7 @@ func ranks_on_arrival(mark: Vector2, under_way: bool) -> float:
 
 ## The terrain, field bounds and footprint clamp_order_destination() tests `dest` against.
 func _order_clamp_context(dest: Vector2) -> Dictionary:
-	var field: PathField = PathField.active
+	var field: PathField = PathField.for_unit(self)
 	if field != null and not field.has_block_terrain():
 		field = null
 	var extents: Vector2 = _far_tier_half_extents() if tier == FormationTier.FAR \
@@ -6703,7 +6759,7 @@ const FUNNEL_LANE_COUNT := 3   # tuned: see the doc comment above funnel_lane_of
 ## _move_to() passes the extents it already computed this call through.
 func funnel_lane_offset(point: Vector2, extents: Vector2 = UNKNOWN_EXTENTS) -> float:
 	var travel_dir: Vector2 = point - position
-	if PathField.active == null or not PathField.active.is_leg_blocked(position, point, terrain_clearance(travel_dir, extents)):
+	if PathField.active == null or not PathField.for_unit(self).is_leg_blocked(position, point, terrain_clearance(travel_dir, extents)):
 		return 0.0
 	if not _has_congested_same_team_router(extents):
 		return 0.0
@@ -6851,6 +6907,7 @@ static func spacing_scale_for_mode(mode: int) -> float:
 ## before it is under way, and a drill ends before it changes the order, so neither ends itself.
 func set_formation(mode: int) -> void:
 	if mode != formation_mode:
+		squared_up_from = NOT_HIS_SQUARE
 		if _drill_opening:
 			_end_explicatio_drill()
 		# A new stance re-deals every slot, so no man is still walking to the slot a
@@ -6989,7 +7046,8 @@ func _reset_shield_hold_angles() -> void:
 ## undoes it, does when the block stands closer than open order (in_close_order): the block opens
 ## out to open order first (_begin_opening) and then does the drill, or the order is refused, said
 ## out loud, with the width left as it was. A change of width that is not dealt as the drill
-## ignores it.
+## ignores it. A drilled widen about the middle with rock in the way of one wing only holds the flank
+## beside the rock instead (OpensAway), on new ground from open order or as the close block opens out.
 func set_frontage(files: int, anchor_offset: float = 0.0,
 		explicatio_drill: int = UnitFormation.ExplicatioDrill.NONE,
 		held_flank: int = UnitFormation.Anchor.CENTRE,
@@ -7001,8 +7059,18 @@ func set_frontage(files: int, anchor_offset: float = 0.0,
 	var old_files: int = UnitFormation.frontage(self)
 	FilesFallBack.forget(self)   # the front the order gives is the block's now
 	var target_files: int = clampi(files, 1, maxi(1, max_soldiers))
-	if explicatio_drill != UnitFormation.ExplicatioDrill.NONE and in_close_order(formation_mode):
-		var widen: bool = target_files > old_files and _can_deal_explicatio(old_files, target_files)
+	var close: bool = in_close_order(formation_mode)
+	var widen: bool = explicatio_drill != UnitFormation.ExplicatioDrill.NONE and target_files > old_files \
+			and _can_deal_explicatio(old_files, target_files)
+	var opens: bool = close and close_order == CloseOrderDrill.Reading.OPEN_FIRST
+	var lengthens: bool = not close and explicatio_ground == UnitFormation.ExplicatioGround.LENGTHEN
+	if widen and (opens or lengthens):
+		# With rock in the way of one wing, the file beside it stands, as the block opens out and in the drill.
+		var beside: int = OpensAway.held(self, target_files, held_flank)
+		if beside != held_flank:
+			anchor_offset += UnitFormation.anchor_shift(old_files, target_files, file_pitch_wu(), beside)
+			held_flank = beside
+	if explicatio_drill != UnitFormation.ExplicatioDrill.NONE and close:
 		var undo: bool = target_files * 2 == old_files and _undo_opens_first()
 		if widen or undo:
 			if close_order == CloseOrderDrill.Reading.REFUSE:
@@ -7223,16 +7291,7 @@ func _begin_opening(stand_wanted: int, then: Dictionary) -> bool:
 	_ensure_file_assignment(soldiers, files)
 	if _sim_soldier_file.size() != soldiers or _sim_soldier_pos.size() < soldiers or soldiers <= 0:
 		return false
-	if _sim_soldier_rank.size() != soldiers:
-		# No ranks dealt: each man's rank is his order among the earlier men of his file, as an
-		# empty rank array reads; written out, since the opening follows by rank.
-		var ranks := PackedInt32Array()
-		var seen: Dictionary = {}
-		for f in _sim_soldier_file:
-			ranks.push_back(int(seen.get(f, 0)))
-			seen[f] = ranks[-1] + 1
-		_sim_soldier_rank = ranks
-		note_file_assignment_changed()
+	write_down_ranks()   # the opening follows by rank
 	var led: Dictionary = {}
 	for i in range(soldiers):
 		if _sim_soldier_rank[i] == 0:
@@ -7385,10 +7444,10 @@ func explicatio_dealt_places(count: int) -> PackedVector2Array:
 	var read: bool = _explicatio_follow_frame == Engine.get_physics_frames() \
 			and _explicatio_follow_count == count
 	var stand_file: int = _explicatio_guide_file if read else _explicatio_stand_file
-	return _explicatio_places_by(UnitFormation.explicatio_follow_plan(_sim_soldier_file,
+	var stand: Vector2 = _explicatio_guide_point if read else _explicatio_stand_point
+	return _explicatio_places_by(LeavesRoom.lay(UnitFormation.explicatio_follow_plan(_sim_soldier_file,
 			_sim_soldier_rank, _sim_soldier_role, _explicatio_lane_split, stand_file,
-			file_pitch_wu(), rank_pitch_wu(), _explicatio_inward), count,
-			_explicatio_guide_point if read else _explicatio_stand_point)
+			file_pitch_wu(), rank_pitch_wu(), _explicatio_inward), self, stand_file, stand), count, stand)
 
 
 ## Each of the first `count` men's place by the follow plan `plan` (explicatio_follow_plan, or
@@ -7434,7 +7493,7 @@ func _explicatio_seen(count: int, dealt: PackedVector2Array = PackedVector2Array
 	var placed := PackedByteArray()
 	placed.resize(count)
 	var r: float = soldier_body_radius()
-	var field: PathField = PathField.active
+	var field: PathField = PathField.for_unit(self)
 	var touched: PackedVector2Array = _explicatio_touched
 	var seen_at: PackedVector2Array = _explicatio_seen_at
 	var still: float = SoldierBodies.REST_SPEED / float(Engine.physics_ticks_per_second)
@@ -7599,11 +7658,14 @@ func _refresh_explicatio_follow(count: int) -> bool:
 	var leaders: PackedInt32Array = plan["leaders"]
 	if leaders.size() != count:
 		return false
+	plan = LeavesRoom.lay(plan, self, _explicatio_guide_file, _explicatio_guide_point)
+	var shut: Dictionary = plan["shut"]
+	var files_first: bool = _explicatio_opening == ExplicatioOpening.Reading.FILES_FIRST
 	# Where each man is dealt, before anyone is held in his file. Files first, a waiting man is
 	# held on his place in his old file, but the place he crosses to once released is his dealt one,
 	# and the lane rule below reads that: it is the lane he will walk across.
 	var dealt := PackedVector2Array()
-	if _explicatio_opening == ExplicatioOpening.Reading.FILES_FIRST:
+	if files_first or not shut.is_empty():
 		dealt = _explicatio_places_by(plan, count, _explicatio_guide_point)
 		var seen: Dictionary = _explicatio_seen(count, dealt)
 		seen["word"] = _explicatio_word_passed
@@ -7611,7 +7673,7 @@ func _refresh_explicatio_follow(count: int) -> bool:
 				_sim_soldier_pos.slice(0, count), _sim_soldier_facing.slice(0, count),
 				_explicatio_lane_split, _explicatio_inward, _explicatio_following,
 				seen, _explicatio_released, file_pitch_wu(),
-				rank_pitch_wu())
+				rank_pitch_wu(), shut, not files_first)
 		leaders = plan["leaders"]
 		_explicatio_waiting = plan["waiting"]
 		_explicatio_released_now = plan["released"]
@@ -7629,6 +7691,8 @@ func _refresh_explicatio_follow(count: int) -> bool:
 			var past: float = (_explicatio_places[i] - dealt[i]).dot(hf)
 			if past > 0.0:
 				_explicatio_places[i] -= hf * past
+			if shut.has(_sim_soldier_file[i] / 2):
+				dealt[i] = _explicatio_places[i]   # with no ground to go on to, he makes for no other
 	# Each man's dealt place: read above files first, else the follow plan's, which is then the same.
 	_explicatio_dealt = dealt if dealt.size() == count else _explicatio_places
 	_explicatio_rooms = _explicatio_lane_rooms(count, _explicatio_dealt)
@@ -7714,6 +7778,8 @@ func _refresh_duplicatio_follow(count: int) -> bool:
 		_explicatio_guide_point = _sim_soldier_pos[led[f]]
 	var plan: Dictionary = DuplicatioDrill.follow_plan(_sim_soldier_file, _sim_soldier_rank,
 			_explicatio_guide_file, file_pitch_wu(), rank_pitch_wu())
+	if _drill_opening:
+		plan = LeavesRoom.lay(plan, self, _explicatio_guide_file, _explicatio_guide_point, true)
 	var points := PackedVector2Array()
 	points.resize(count)
 	points.fill(_explicatio_guide_point)
@@ -7990,6 +8056,15 @@ func soldier_ranks(count: int) -> PackedInt32Array:
 	if _sim_soldier_rank.size() >= count:
 		return _sim_soldier_rank.slice(0, count)
 	return SoldierKeepingPlan.ranks_in_index_order(_sim_soldier_file.slice(0, count))
+
+
+## Have every man of a block as it was drawn up hold the rank he stands in by name, so that men can
+## change places or follow by rank: his order among the earlier men of his file, as an empty rank
+## array reads. Nobody moves. A block whose ranks are dealt keeps them.
+func write_down_ranks() -> void:
+	if _sim_soldier_rank.size() != soldiers:
+		_sim_soldier_rank = soldier_ranks(soldiers)
+		note_file_assignment_changed()
 
 
 ## Whether the march under way is one a keeping block's guide walks: the step of the order under
@@ -8681,6 +8756,11 @@ var _sim_soldier_shield_hold_angle: PackedFloat32Array = PackedFloat32Array()
 # (SoldierBodies.step decrements it). Seeded to 0 (everyone standing).
 var _sim_prone: PackedFloat32Array = PackedFloat32Array()
 
+# Per-soldier: seconds until each man has recovered from his last blow and may strike again
+# (0 = his arm is free; SoldierBlowReady), index-aligned with _sim_soldier_pos from the unit's first
+# tick on.
+var _sim_attack_cd: PackedFloat32Array = PackedFloat32Array()
+
 # Per-soldier compression: the force (mass * wu/s^2) the bodies and rock touching each man
 # pressed on him over the last soldier tick, summed over every contact (PushBackUnits.resolve).
 # 0 for a man nothing presses on. Rewritten every soldier tick and indexed like _sim_soldier_pos
@@ -9358,6 +9438,7 @@ func _ensure_file_assignment(count: int, files: int) -> bool:
 	var reshaped: bool = _file_assignment_files != files
 	if reshaped:
 		keep_guide_file = -1   # the files are new, so the guide is the new right-hand file's leader
+		guide_awaits_right = false
 	var live := _slot_frame_positions(count) if reshaped else PackedVector2Array()
 	var dealt: bool = false
 	_sim_soldier_role = PackedByteArray()   # the roles belonged to the files an explicatio dealt
@@ -9440,6 +9521,8 @@ func to_slot_frame(points: PackedVector2Array) -> PackedVector2Array:
 ## the interleaved assignment (install_file_assignment) -- and the render-only progress
 ## arrays resize lazily on the next draw, as they do after a reap.
 func append_soldier_bodies(other: Unit) -> void:
+	_sim_attack_cd.resize(_sim_soldier_pos.size())
+	_sim_attack_cd.append_array(other._sim_attack_cd)
 	_sim_soldier_pos.append_array(other._sim_soldier_pos)
 	_sim_body_vel.append_array(other._sim_body_vel)
 	_sim_steer.append_array(other._sim_steer)
@@ -10278,7 +10361,8 @@ func _moving_wheel_rate(hinge: Vector2) -> float:
 ## fronts a full rank, and nobody crosses (reform_ranks). Bodies do not pass through each other,
 ## so from close order (in_close_order) such a block cannot cross, and `close_order`
 ## (CloseOrderDrill.Reading) says what it does: opens out to open order first (_begin_opening,
-## the file in the middle standing) and then countermarches, or refuses, said out loud.
+## the file in the middle standing, or the one beside rock or a friend, OpensAway) and then countermarches, or
+## refuses, said out loud.
 func countermarch(variant: int,
 		close_order: int = CloseOrderDrill.Reading.OPEN_FIRST) -> void:
 	if not _can_drill():
@@ -10288,8 +10372,9 @@ func countermarch(variant: int,
 			# A refusal the player chose: expected, said through the signal, not an error.
 			close_order_refused.emit(CloseOrderDrill.refusal("The countermarch"))
 			return
-		if _begin_opening(UnitFormation.explicatio_stand_old_file(
-				maxi(1, formation_files(soldiers)), UnitFormation.Anchor.CENTRE),
+		var files: int = maxi(1, formation_files(soldiers))
+		if _begin_opening(UnitFormation.explicatio_stand_old_file(files,
+				OpensAway.held(self, files, UnitFormation.Anchor.CENTRE)),
 				{"kind": "countermarch", "variant": variant, "close_order": close_order}):
 			return
 	var order := Order.new_move(_countermarch_target(variant))
@@ -10552,7 +10637,8 @@ func _finish_order_turn() -> void:
 ## stands). arm_couple_transit needs it when an out-of-step assignment had to be re-dealt from
 ## the bodies and no pre-deal slots could be read: it then judges the walkers by where the men
 ## stand, which would flag every man of a block still braking out of a flight. Default false.
-func reform_ranks(hold_ground: bool = false, bodies_on_old_slots: bool = false) -> bool:
+## `full_too` squares a half-turned full grid as well, which has no gap to tuck away: its files can fall back then.
+func reform_ranks(hold_ground: bool = false, bodies_on_old_slots: bool = false, full_too: bool = false) -> bool:
 	_absorbed_fold = 0.0   # the whole fold is squared here (or reads square), absorbed part too
 	var angle: float = wrapf(_formation_angle, -PI, PI)
 	if absf(angle) < 0.01:
@@ -10581,9 +10667,9 @@ func reform_ranks(hold_ground: bool = false, bodies_on_old_slots: bool = false) 
 	# A single rank has no rear to tuck a gap into under a HALF-turn (its one rank IS the
 	# fullest, and a half-turn of it is just a lateral mirror of the same centred row) --
 	# but that's only true for the ±PI fold; any other fold still needs squaring below.
-	if is_half_fold and UnitFormation.ranks_for(soldiers, files) <= 1:
+	if is_half_fold and not full_too and UnitFormation.ranks_for(soldiers, files) <= 1:
 		return false
-	if is_half_fold and soldiers % files == 0:
+	if is_half_fold and not full_too and soldiers % files == 0:
 		return false
 	# A drilled half-turn on a full grid still has its residue to square, but nothing to bring
 	# forward either, so it holds its ground: no countermarch runs, as none runs for the exact
@@ -12203,6 +12289,13 @@ func position_anchor_indices(count: int) -> PackedInt32Array:
 	return near_front_soldier_indices(count)
 
 
+## Whether the block, in a fight or in touch with a foe, stands where its men stand
+## (GivingGround.read_off_men). While a reserve's men are still walking in from behind
+## (position_anchor_held) they would draw it back, so it goes by its front men then.
+func stands_on_its_men_at_grips() -> bool:
+	return (is_engaged() or _in_enemy_contact) and not position_anchor_held()
+
+
 ## The `count` formation SLOTS (not live bodies) that count as "the front" of a line -- the
 ## canonical counterpart to `engaged_soldier_indices`, on the STATIC `slots` array instead of live
 ## `_sim_soldier_pos`. `engaged_soldier_indices`
@@ -13236,6 +13329,7 @@ func _rout() -> void:
 	_sim_chase_dir = PackedVector2Array()
 	_sim_chase_seen = PackedVector2Array()
 	_sim_riding_back = PackedByteArray()
+	_sim_rounds = PackedVector2Array()
 	state = State.ROUTING
 	selected = false
 	target_enemy = null
@@ -13355,8 +13449,8 @@ func _fled_clear() -> bool:
 ## TODO(#2019): the record's facing does not follow its flight, and a far rally keeps its old fold.
 func _far_flight(delta: float) -> bool:
 	_far_flee_pace = move_toward(_far_flee_pace, flee_speed(), accel * delta)
-	var next: Vector2 = position + SoldierFlight.refuge_direction(self, position) \
-			* _far_flee_pace * delta
+	var way: Vector2 = SoldierFlight.refuge_direction(self, position)
+	var next: Vector2 = position + way * _far_flee_pace * delta * WaterUnderfoot.block_pace(self, way, _far_flee_pace)
 	if next.x < retreat_bounds.position.x or next.x > retreat_bounds.end.x \
 			or next.y < retreat_bounds.position.y or next.y > retreat_bounds.end.y:
 		_escape()
@@ -13512,7 +13606,7 @@ func _reform_where_men_will_stop(leader: int = RallyLeaders.NOBODY) -> void:
 ## Where the grid laid at `at` comes to lie once drawn back toward `now`, the men's centroid, as far
 ## as its footprint reaches past the field's edge or lies on rock.
 func _drawn_onto_open_field(now: Vector2, at: Vector2) -> Vector2:
-	var field: PathField = PathField.active
+	var field: PathField = PathField.for_unit(self)
 	if field != null and not field.has_block_terrain():
 		field = null
 	var body: float = soldier_body_radius()
@@ -13551,7 +13645,7 @@ func rally_stops() -> PackedVector2Array:
 	var rate: float = maxf(SoldierBodies.body_brake_accel_for(self), decel)
 	if rate <= 0.0:
 		return out
-	var field: PathField = PathField.active
+	var field: PathField = PathField.for_unit(self)
 	var grown: Array[Rect2] = []
 	if field != null and field.has_block_terrain():
 		grown = field.grown_block_rects(soldier_body_radius())
@@ -14315,6 +14409,9 @@ func to_snapshot_dict() -> Dictionary:
 		"stamina_jog_drain_per_s": stamina_jog_drain_per_s,
 		"stamina_sprint_drain_per_s": stamina_sprint_drain_per_s,
 		"back_speed_fraction": back_speed_fraction,
+		"fights_singly": fights_singly,
+		"go_in_within": go_in_within,
+		"go_in_stand_frac": go_in_stand_frac,
 		"superphysical_speed_frac": superphysical_speed_frac,
 		"accel": accel, "decel": decel, "march_target_walk_frac": march_target_walk_frac,
 		"march_share_from_pitches": march_share_from_pitches,
@@ -14356,6 +14453,7 @@ func to_snapshot_dict() -> Dictionary:
 		"relational_keeping": relational_keeping, "guide_path": guide_path.duplicate(),
 		"guide_gait": guide_gait, "keep_close_rate": keep_close_rate,
 		"keep_guide_file": keep_guide_file,
+		"guide_awaits_right": guide_awaits_right,
 		"guide_held_route": _guide_held_route.duplicate(), "guide_held_pace": _guide_held_pace,
 		"forming_on_new_front": _forming_on_new_front, "kept_on_men": _kept_on_men,
 		"field_bounds": field_bounds, "retreat_bounds": retreat_bounds,
@@ -14373,7 +14471,8 @@ func to_snapshot_dict() -> Dictionary:
 		"march_ended_at": march_ended_at, "march_seen": march_seen,
 		"stands_beside_uid": stands_beside_uid,
 		"order_mode": order_mode, "knockback_push_indefinite": knockback_push_indefinite,
-		"formation_mode": formation_mode, "rank_relief": rank_relief,
+		"formation_mode": formation_mode, "squared_up_from": squared_up_from,
+		"rank_relief": rank_relief,
 		"player_group_id": player_group_id, "subcommander_rank_title": subcommander_rank_title,
 		"engage_reshape_mode": engage_reshape_mode, "tier": tier, "far_stamina": far_stamina,
 		"frontage_override": frontage_override,
@@ -14465,6 +14564,7 @@ func to_snapshot_dict() -> Dictionary:
 		"ground_box": _ground_box,
 		"march_box": _march_box,
 		"held_up_by": _held_up_by,
+		"gives_way_to": _gives_way_to,
 		"march_nearest": _march_nearest, "march_stuck_s": _march_stuck_s,
 		"arrive_wait_s": arrive_wait_s, "wheel_held_lag": wheel_held_lag,
 		"body_follow_vel": _body_follow_vel, "cycle_recharging": _cycle_recharging,
@@ -14495,6 +14595,7 @@ func to_snapshot_dict() -> Dictionary:
 		"sim_chase_dir": _sim_chase_dir.duplicate(),
 		"sim_chase_seen": _sim_chase_seen.duplicate(),
 		"sim_riding_back": _sim_riding_back.duplicate(),
+		"sim_rounds": _sim_rounds.duplicate(),
 		"body_march_ff_prev": _body_march_ff_prev, "body_march_orderly": _body_march_orderly,
 		"stepped_off": _stepped_off, "pos_at_step": _pos_at_step.duplicate(),
 		"vel_at_step": _vel_at_step.duplicate(),
@@ -14516,7 +14617,7 @@ func to_snapshot_dict() -> Dictionary:
 		"rearguard_delay_sec": rearguard_delay_sec,
 		"rout_time": rout_time, "rout_refuge": rout_refuge, "rout_follow": rout_follow,
 		"rout_follow_shares": rout_follow_shares.duplicate(),
-		"rally_on": rally_on, "rally_radius": rally_radius,
+		"behind_the_fight": behind_the_fight, "rally_on": rally_on, "rally_radius": rally_radius,
 		"sim_rally_post": _sim_rally_post.duplicate(),
 		"rout_refuge_shares": rout_refuge_shares.duplicate(),
 		"rout_herding": rout_herding, "rout_refuge_weight": rout_refuge_weight,
@@ -14552,6 +14653,7 @@ func to_snapshot_dict() -> Dictionary:
 		# Orders queue (Order is a plain RefCounted; see Order.to_dict()). current_order is
 		# always orders[0] (or null) -- see set_current_order -- so it isn't captured twice.
 		"orders": orders.map(func(o: Order) -> Dictionary: return o.to_dict()),
+		"last_order_report": OrderOutcomeReport.saved(self),
 
 		# Per-soldier bodies, duplicated so a later live mutation of this unit's own arrays
 		# can never alias (and silently corrupt) a cached snapshot.
@@ -14563,6 +14665,7 @@ func to_snapshot_dict() -> Dictionary:
 		"sim_soldier_shield_id": _sim_soldier_shield_id.duplicate(),
 		"sim_soldier_shield_hold_angle": _sim_soldier_shield_hold_angle.duplicate(),
 		"sim_prone": _sim_prone.duplicate(),
+		"sim_attack_cd": _sim_attack_cd.duplicate(),
 		"sim_compression": _sim_compression.duplicate(),
 		"sim_to_place": _sim_to_place.duplicate(),
 		"sim_dresses_on": _sim_dresses_on.duplicate(),
@@ -14619,6 +14722,9 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	stamina_sprint_drain_per_s = float(
 			d.get("stamina_sprint_drain_per_s", SoldierCombat.KAPPA_SPRINT))
 	back_speed_fraction = float(d["back_speed_fraction"])
+	fights_singly = bool(d["fights_singly"])
+	go_in_within = float(d["go_in_within"])
+	go_in_stand_frac = float(d["go_in_stand_frac"])
 	# Defaulted rather than required: a snapshot written before this field existed still
 	# applies, falling back to the same shared constant the @export default uses.
 	superphysical_speed_frac = float(
@@ -14677,6 +14783,7 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	guide_gait = float(d.get("guide_gait", -1.0))
 	keep_close_rate = float(d.get("keep_close_rate", KEEP_CLOSE_RATE))
 	keep_guide_file = int(d.get("keep_guide_file", -1))
+	guide_awaits_right = bool(d.get("guide_awaits_right", false))
 	_guide_held_route = PackedVector2Array(d.get("guide_held_route", PackedVector2Array()))
 	_guide_held_pace = float(d.get("guide_held_pace", 0.0))
 	_forming_on_new_front = bool(d.get("forming_on_new_front", false))
@@ -14707,6 +14814,7 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	order_mode = int(d["order_mode"])
 	knockback_push_indefinite = bool(d["knockback_push_indefinite"])
 	formation_mode = int(d["formation_mode"])
+	squared_up_from = int(d.get("squared_up_from", squared_up_from))
 	rank_relief = bool(d["rank_relief"])
 	player_group_id = int(d["player_group_id"])
 	subcommander_rank_title = String(d["subcommander_rank_title"])
@@ -14802,6 +14910,7 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	_ground_box = d.get("ground_box", Rect2())
 	_march_box = d.get("march_box", Rect2())
 	_held_up_by = int(d.get("held_up_by", -1))
+	_gives_way_to = int(d.get("gives_way_to", -1))
 	_march_nearest = float(d.get("march_nearest", INF))
 	_march_stuck_s = float(d.get("march_stuck_s", 0.0))
 	arrive_wait_s = float(d.get("arrive_wait_s", arrive_wait_s))
@@ -14842,6 +14951,7 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	_sim_chase_dir = PackedVector2Array(d.get("sim_chase_dir", PackedVector2Array()))
 	_sim_chase_seen = PackedVector2Array(d.get("sim_chase_seen", PackedVector2Array()))
 	_sim_riding_back = PackedByteArray(d.get("sim_riding_back", PackedByteArray()))
+	_sim_rounds = PackedVector2Array(d.get("sim_rounds", PackedVector2Array()))
 	_body_march_ff_prev = d.get("body_march_ff_prev", _body_march_ff_prev)
 	_body_march_orderly = bool(d.get("body_march_orderly", _body_march_orderly))
 	_stepped_off = bool(d.get("stepped_off", false))
@@ -14863,6 +14973,7 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	rout_refuge = int(d.get("rout_refuge", rout_refuge))
 	rout_follow = int(d.get("rout_follow", rout_follow))
 	rally_on = int(d.get("rally_on", rally_on))
+	behind_the_fight = int(d.get("behind_the_fight", behind_the_fight))
 	rally_radius = float(d.get("rally_radius", rally_radius))
 	_sim_rally_post = PackedByteArray(d.get("sim_rally_post", PackedByteArray()))
 	rout_follow_shares = PackedFloat64Array(d.get("rout_follow_shares", rout_follow_shares))
@@ -14902,6 +15013,7 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 		restored.append(Order.from_dict(od))
 	orders = restored
 	current_order = orders[0] if not orders.is_empty() else null
+	OrderOutcomeReport.restore(self, d.get("last_order_report", {}))
 
 	_sim_soldier_pos = (d["sim_soldier_pos"] as PackedVector2Array).duplicate()
 	_sim_body_vel = (d["sim_body_vel"] as PackedVector2Array).duplicate()
@@ -14912,6 +15024,7 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	_sim_soldier_shield_hold_angle = \
 			(d["sim_soldier_shield_hold_angle"] as PackedFloat32Array).duplicate()
 	_sim_prone = (d["sim_prone"] as PackedFloat32Array).duplicate()
+	_sim_attack_cd = PackedFloat32Array(d.get("sim_attack_cd", PackedFloat32Array()))
 	_sim_compression = PackedFloat32Array(d.get("sim_compression", PackedFloat32Array()))
 	_sim_to_place = PackedVector2Array(d.get("sim_to_place", PackedVector2Array()))
 	_sim_dresses_on = PackedInt32Array(d.get("sim_dresses_on", PackedInt32Array()))

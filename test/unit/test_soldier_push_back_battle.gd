@@ -1,6 +1,6 @@
 extends GutTest
 ## Body contact in whole battles (PushBackUnits.resolve run by Battle's soldier tick): a block
-## drilled open against the hill's rock face, and a block pressed back onto the comrades standing
+## driven back against a hill's rock face, and a block pressed back onto the comrades standing
 ## behind it, with no rock. In each, no body overlaps another at any tick and the men pressed
 ## report it in their compression.
 
@@ -19,11 +19,13 @@ func after_each() -> void:
 	await get_tree().physics_frame
 
 
-func _start(scenario: Array, drill: bool, seed_run: int) -> Array[Unit]:
+func _start(scenario: Array, drill: bool, seed_run: int,
+		hills: Array[Dictionary] = []) -> Array[Unit]:
 	Replay.forced_seed = seed_run
 	_battle = load("res://scenes/Battle.tscn").instantiate()
 	_battle.drill_mode = drill
 	_battle.scenario = scenario
+	_battle.terrain = _battle.TERRAIN + hills
 	add_child(_battle)
 	for _i in range(8):
 		await get_tree().physics_frame
@@ -65,24 +67,23 @@ func test_a_block_standing_in_close_order_presses_on_nobody() -> void:
 	assert_lt(seen["pressed"], 1.0, "and nobody was pressed")
 
 
-## The staging that showed the crush: a deep block of spearmen at the foot of the hill opens its
-## files toward the rock face, and the men driven against the face are pressed between the rock
-## and the men behind them.
-func test_a_block_opened_against_the_rock_face_keeps_every_body_apart() -> void:
-	var units: Array[Unit] = await _start([{"team": 0, "type": "Spearmen", "x": 1108, "y": 460,
-			"count": 140, "facing": [0, 1]}], true, 0)
-	var u: Unit = units[0]
+## Rock behind: an enemy block charges a friendly block that stands with its back to the hill, and drives
+## it against the face. The men there are pressed between the rock and the men ahead of them.
+func test_a_block_driven_against_the_rock_face_keeps_every_body_apart() -> void:
+	var units: Array[Unit] = await _start([
+		{"team": 0, "type": "Spearmen", "x": 760, "y": 430, "count": 64, "frontage": 16,
+				"facing": [0, 1]},
+		{"team": 1, "type": "Spearmen", "x": 760, "y": 540, "count": 128, "frontage": 16,
+				"facing": [0, -1]}], false, 20530,
+			[{"rect": Rect2(640, 300, 240, 105), "type": "hill", "kind": "block"}])
 	assert_true(PathField.active != null and PathField.active.has_block_terrain(),
 			"precondition: the hill's rock is on the field")
-	_battle.enqueue_file_double([u.uid], 1, UnitFormation.Anchor.CENTRE,
-			UnitFormation.ExplicatioDrill.HALF_FILE, UnitFormation.ExplicatioSide.OUTWARD,
-			UnitFormation.ExplicatioGround.LENGTHEN, DuplicatioMarch.Reading.WALK,
-			ExplicatioOpening.Reading.TOGETHER)
-	var seen: Dictionary = await _watch(units, 900)
+	_battle.enqueue_stance([units[0].uid], Unit.ORDER_HOLD)
+	var seen: Dictionary = await _watch(units, 600)
 	gut.p("rock face: %s" % seen)
 	assert_lte(seen["overlap"], SLACK, "no body went into another")
-	assert_gt(seen["pressed"], PushBackUnits.strength_of(u, u.combat_profile()["mass"]),
-			"the men against the rock were pressed with more than one man's push")
+	assert_gt(seen["pressed"], 2.0 * PushBackUnits.strength_of(units[0], units[0].combat_profile()["mass"]),
+			"the men against the rock were pressed past one man's push")
 	assert_eq(seen["in_rock"], 0, "and none was pushed into the rock")
 
 

@@ -1,7 +1,7 @@
 class_name SoldierFlightStep
 extends RefCounted
 ## One tick of a routed unit's men. Each runs where SoldierFlight sends him, at his flee pace
-## slowed by the ground under him (PathField.speed_at), and changes his velocity no faster than
+## slowed by the ground and the water under him (PathField.speed_at, WaterUnderfoot), and changes his velocity no faster than
 ## his own acceleration allows: there is no slot, no anchor and no flight of the unit's to keep
 ## pace with. Near impassable terrain he veers along the face he is running at
 ## (SoldierBodies.router_terrain_avoid). He faces the way he runs. He looks round only once a
@@ -23,7 +23,8 @@ static func step(unit: Unit, n: int, guard: Dictionary, delta: float) -> void:
 	var body_accel: float = maxf(unit.accel, SoldierBodies.BODY_ACCEL_FLOOR)
 	var mass: float = unit.combat_profile()["mass"]
 	var pitch: float = unit.rank_pitch_wu()
-	var field: PathField = PathField.active
+	var field: PathField = PathField.for_unit(unit)
+	var wader: Dictionary = WaterUnderfoot.wader(unit)
 	var top: float = unit.flee_speed()
 	var cap_floor: float = top * unit.superphysical_speed_frac
 	var period: int = unit.rout_reaction_ticks()
@@ -50,7 +51,8 @@ static func step(unit: Unit, n: int, guard: Dictionary, delta: float) -> void:
 					if SoldierFlightOwn.follow(unit, i) == SoldierFlight.Follow.ALONE \
 					else SoldierComrades.ahead(unit, i, own, frame, comrade_cells)
 			var dir: Vector2 = SoldierComrades.line(unit, i, own, comrades, pitch)
-			desired += dir * top * (field.speed_at(pos) if field != null else 1.0)
+			desired += dir * top * (field.speed_at(pos) if field != null else 1.0) \
+					* WaterUnderfoot.pace_at(wader, pos, dir, top)
 		if own != Vector2.ZERO and not guard.is_empty() and guard["inside"][i] == 0:
 			desired = SoldierBodies.router_terrain_avoid(pos, vel, pos + own * LOOK_AHEAD,
 					desired, guard["grown"], body_accel, delta)

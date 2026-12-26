@@ -213,13 +213,21 @@ verified before the next phase builds on it.
      one that hears its order still, turns or forms for it, or whose guide has his way open and has yet to gain speed.
      Blocks ordered off together each turn and step off in their own time, and every one hears the signal,
      so the first to look does not end its march for the rest.
-     Two that hold back for each other (`KeepBehind`) do stand, so neither waits for good.
+     Of blocks that hold back for each other (`KeepBehind`), one goes first (`GivesWay`):
+     the one before it halts, stands as ground to go round, and marches on once the other has gone by.
+     The one with the fewest men goes first, and of equals the one drawn up first, by the sim's own reading.
+     At a ford `FordTurn` settles who waits, and `GivesWay` keeps out of it.
+     Were both to stand, each would find a way round the other, set off, and find it on the march again.
      A block does not hold back for a friend sent to relieve, reinforce or support it: he makes his own way to it.
      The guide's travel reads nothing while a block is pressed in contact, routs, strikes or wheels where it stands,
      so such a block reads as standing.
-     A block sent to relieve, reinforce or support a friend is not led round any friend, as before this rule:
-     its guide reads only his own order (`FriendsGround.sent_to_a_friend`).
-     Leading such a block round no friend is the sim's own reading.
+     The guide of a block sent to relieve or reinforce a friend goes up through the line that friend stands in, by that order's own drill,
+     so he goes round only the friends who stand wholly on his own side of it (`ShortOfHisLine`).
+     He reads only his own order (`FriendsGround.sent_to`).
+     A block told to support a friend goes round those who stand on its way, and halts as it comes up on him (`ByHisWard`).
+     It waits beside him until he has gone on, and keeps behind him on the march.
+     A block sent into a friend's fight goes at the foe and is led round nobody.
+     All this is the sim's own reading.
      Every other guide reads only where the friends' men stood, so a host on the march goes round a reserve that stands in its way,
      halted or told to come up but not yet stepped off, and not one on its way up.
      Once past them the block's front is settled for the mark again (`Unit._settle_front_for`):
@@ -254,6 +262,9 @@ verified before the next phase builds on it.
      That price is the sim's own reading.
      As the gap comes near (`GapPassage.tend`) the outer files fall back behind the middle ones (`FilesFallBack`),
      half the files at a time, a quarter from either flank, each whole behind one of the middle files.
+     Where friends stand on the ground just behind, the block marches on until that is clear,
+     or until it can only just halt before the gap: men who fall back in among friends' ranks stay caught there.
+     No source found so far speaks of this, so it is the sim's own reading.
      The middle files keep their ground: `position` is shifted once, as the files are dealt, by the way the grid's centre moves,
      so no man who stays is given a new place.
      Each man who falls back stays in his lane till the last man of the file he goes behind has passed him,
@@ -275,6 +286,8 @@ verified before the next phase builds on it.
      He tells of whole companies: the drill within one block, and how the men walk it, are the sim's own reading.
      A block whose guide comes up behind friends on the march keeps a rank's distance behind them (`KeepBehind`),
      since men who press in among another block's ranks stay there when it halts.
+     Horse sent at a foe do the same behind friends already fighting, until they are near enough to charge
+     (`BehindTheFight`; `Unit.behind_the_fight` turns it off).
      When some of a block's men are held up all the same, `couple` keeps its centre back
      while the free men still carry the whole ordered march, so they settle ahead of their places.
      Not covered: a block whose men keep on each other (`Unit.relational_keeping`, off by default), whose guide walks his own route.
@@ -868,6 +881,16 @@ deterministic property of this code, consistent with the chaos-sensitivity this 
 "Decisions" section already documents for a sibling test. If a live-battle test in this
 family hangs again, that history -- and this note -- are the first things to revisit before
 assuming a fresh regression.
+
+**A block at grips has since stopped going by its front men.**
+Followed at a bounded speed off the men in contact,
+its position still ran on with its own press and turning while the rest stood still,
+up to 226 wu from them.
+`couple()` now lays it on its men instead (`GivingGround.read_off_men`):
+the whole mean offset of the men behind those at blows is taken back each tick,
+so a step they could not take is not kept.
+The front men lead only while a reserve's men still walk in from behind,
+while the block turns, or while some of its riders are away on a chase.
 
 The position-anchor gap is closed; the kinematic drive now yields too.
 Verified empirically against the site's showcase clip

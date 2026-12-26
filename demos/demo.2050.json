@@ -1,0 +1,4 @@
+{
+  "skip": true,
+  "reason": "Which man holds the guide's role is not drawn, and the option that uses it (relational_keeping) is off in every battle a player can start. Two battle tests in test/unit/test_reinforcement_battle.gd cover it."
+}

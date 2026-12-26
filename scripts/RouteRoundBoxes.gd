@@ -14,7 +14,10 @@ var _held: Callable   # and on a leg, by its course, if it holds its front
 var corner_clearance: float   # and the room its turns are laid out at, since it wheels there
 var _field: Rect2   # where its centre can turn
 var boxes: Array[KeepOffBox] = []
+var water: Array[KeepOffBox] = []   # those of them too deep to wade, rather than friends or rock
+var spare: float = 0.0   # and what a way has to leave besides, off those: a block strays a little on its way
 var _next_id: int = GOAL
+var crossings: Array[Dictionary] = []   # the fords (River.crossings)
 var rounded: Array[KeepOffBox] = []   # the boxes looked at for the last way found, in turn
 # How many of `rounded` each leg is known to be clear of, by its two ends; -1 with one across it.
 var _clear_of: Dictionary[Vector2i, int] = {}
@@ -39,10 +42,24 @@ func add(rect: Rect2, angle: float) -> KeepOffBox:
 
 
 ## The points to head for in turn from `from` to `goal`, `goal` the last; empty where there is no way.
+## A block pressed back till its middle is at the water's edge sets out from clear of it.
 func find(from: Vector2, goal: Vector2) -> PackedVector2Array:
+	var deep: Array[Rect2] = []
+	for box in water:
+		box.grow(spare)
+		deep.append(box.rect.grow(PathField.CLEARANCE_SLACK))
+	var points: PackedVector2Array = _find(PathField.push_out_of_rects(from, deep), goal)
+	for box in water:
+		box.grow(-spare)
+	return points
+
+
+func _find(from: Vector2, goal: Vector2) -> PackedVector2Array:
 	add_point(START, from)
 	add_point(GOAL, goal)
 	connect_points(START, GOAL)
+	for ford in crossings:
+		_add_ford(ford)
 	while true:
 		var ids: PackedInt64Array = get_id_path(START, GOAL)
 		var points := PackedVector2Array(Array(ids).map(get_point_position))
@@ -55,6 +72,22 @@ func find(from: Vector2, goal: Vector2) -> PackedVector2Array:
 		for box in more:
 			_look_at(box)
 	return PackedVector2Array()
+
+
+## Bring in the turns before a ford and beyond it, on its middle line, where the block has room to wheel.
+func _add_ford(ford: Dictionary) -> void:
+	var off: Vector2 = ford["near"].direction_to(ford["far"]) * corner_clearance
+	for turn: Vector2 in [ford["near"] - off, ford["far"] + off]:
+		if _field.has_point(turn):
+			_add_turn(turn)
+
+
+func _add_turn(turn: Vector2) -> void:
+	var others: PackedInt64Array = get_point_ids()
+	_next_id += 1
+	add_point(_next_id, turn)
+	for other in others:
+		connect_points(_next_id, other)
 
 
 ## Whether `box` lies across a leg of the way through `points`, or crowds a turn of it.
@@ -75,11 +108,7 @@ func _look_at(box: KeepOffBox) -> void:
 		if not _field.has_point(turn) or rounded.any(
 				func(b: KeepOffBox) -> bool: return b.crowds(turn, clearance)):
 			continue
-		var others: PackedInt64Array = get_point_ids()
-		_next_id += 1
-		add_point(_next_id, turn)
-		for other in others:
-			connect_points(_next_id, other)
+		_add_turn(turn)
 
 
 ## Whether a box looked at lies across the leg between two points.

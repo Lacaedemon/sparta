@@ -1,0 +1,5 @@
+{
+  "input": "demos/inputs/wading-two-fords.json",
+  "caption": "Two blocks of 28 swordsmen set off side by side for the far bank of a river. The left ford is 0.35 m deep and the right one 1.1 m. The left block is over first; the right one wades to the waist and arrives several seconds later. Both are slow where they climb out.",
+  "fixed_fps": 30, "max_frames": 1200, "fps": 15, "width": 720
+}

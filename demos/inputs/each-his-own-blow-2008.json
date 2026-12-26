@@ -1,0 +1,30 @@
+{
+  "_comment": "Two lines of foot meet front to front on open ground. 144 player Spearmen on Hold face up the field; 120 enemy Infantry, ordered onto them under all_teams_control, come straight down at them. The men come within reach of one another a few at a time. Each strikes as his own foe comes in reach, and again when his own arm has recovered, so the blows fall along the line at many different moments. World coordinates; physics ticks (60/s).",
+  "seed": "200824",
+  "all_teams_control": true,
+  "map": {"field": [1400, 1000], "terrain": []},
+  "scenario": [
+    {"team": 0, "type": "Spearmen", "x": 700, "y": 620, "count": 144, "facing": [0, -1]},
+    {"team": 1, "type": "Infantry", "x": 700, "y": 350, "count": 120, "facing": [0, 1]}
+  ],
+  "camera": [
+    {"tick": 0, "x": 700.0, "y": 510.0, "zoom": 1.7}
+  ],
+  "steps": [
+    {"tick": 4, "click": [700, 620]},
+    {"tick": 6, "key": "H", "ctrl": true},
+    {"tick": 10, "click": [700, 350]},
+    {"tick": 14, "rmb_click": [700, 620]},
+    {"tick": 20, "click": [200, 850]}
+  ],
+  "state": [30, 60, 80, 100, 120, 140, 160, 180, 200, 220, 240, 260, 280, 300, 320, 340, 360, 380, 400, 420, 440, 460, 480, 500, 520, 540, 560],
+  "expect": [
+    {"tick": 30, "uid": 0, "field": "position", "value": [700, 620], "tol": 0.5},
+    {"tick": 180, "uid": 0, "field": "blow_beats", "value": 0},
+    {"tick": 400, "uid": 0, "field": "blow_beats", "value": 14, "tol": 10},
+    {"tick": 400, "uid": 1, "field": "blow_beats", "value": 8, "tol": 6},
+    {"tick": 560, "uid": 0, "field": "blow_beats", "value": 14, "tol": 10},
+    {"tick": 560, "uid": 0, "field": "soldiers", "value": 144, "tol": 4},
+    {"tick": 560, "uid": 1, "field": "state", "value": "FIGHTING"}
+  ]
+}

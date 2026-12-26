@@ -1,5 +1,5 @@
 {
-  "_comment": "A foot block that turned in place onto the horse charging it does not carry its ranks any further round when they break off. A 48-man Infantry block (8 files by 6 ranks) stands on Hold facing east, and a brittle 12-horse Cavalry troop (morale 3) charges it from the south. The men turn to the riders each on his own spot, so their ranks stand 73.7 degrees off square to their facing. The riders ride in, lose two of their number and break at about tick 530. The ranks read the same 73.7 degrees from tick 480 to tick 900, long after the troop is gone: the block gives back a turn it made onto riders only while that brings its ranks nearer square (Unit._absorbed_fold), and here there is none to give back. At tick 960 the nearest foe is so far off that the men are no longer simulated one by one, so the ranks are read no later than tick 900. It still holds at tick 1100, so no order squared the ranks. Static camera. Deterministic (scenario + seed + scripted input).",
+  "_comment": "A foot block that turned in place onto the horse charging it does not carry its ranks any further round when they break off. A 48-man Infantry block (8 files by 6 ranks) stands on Hold facing east, and a brittle 12-horse Cavalry troop (morale 3) charges it from the south. The men turn to the riders each on his own spot, so their ranks stand 73.7 degrees off square to their facing. The riders ride in, lose one or two of their number and break at about tick 470. The ranks read the same 73.7 degrees from tick 480 to tick 780, long after the troop is gone: the block gives back a turn it made onto riders only while that brings its ranks nearer square (Unit._absorbed_fold), and here there is none to give back. At about tick 800 the nearest foe is so far off that the men are no longer simulated one by one, so the ranks are read no later than tick 780. It still holds at tick 1100, so no order squared the ranks. Static camera. Deterministic (scenario + seed + scripted input).",
   "seed": "18681",
   "scenario": [
     {"team": 0, "type": "Infantry", "x": 640, "y": 540, "count": 48, "frontage": 8, "facing": [1, 0]},
@@ -12,15 +12,15 @@
     {"tick": 4, "click": [640, 540]},
     {"tick": 10, "key": "H", "ctrl": true}
   ],
-  "state": [8, 360, 500, 620, 700, 760, 900, 960, 1000, 1040, 1080, 1100],
+  "state": [8, 360, 440, 620, 700, 760, 780, 900, 960, 1000, 1040, 1080, 1100],
   "frames": [620, 750, 900, 1000, 1100],
   "expect": [
     {"tick": 8, "uid": 0, "field": "position", "value": [640, 540]},
     {"tick": 360, "uid": 0, "field": "order_mode", "value": "Hold"},
-    {"tick": 500, "uid": 0, "field": "state", "value": "FIGHTING"},
+    {"tick": 440, "uid": 0, "field": "state", "value": "FIGHTING"},
     {"tick": 760, "uid": 1, "field": "state", "value": "ROUTING"},
     {"tick": 620, "uid": 0, "field": "rank_off_facing", "value": 73.7, "tol": 5.0},
-    {"tick": 900, "uid": 0, "field": "rank_off_facing", "value": 73.7, "tol": 5.0},
+    {"tick": 780, "uid": 0, "field": "rank_off_facing", "value": 73.7, "tol": 5.0},
     {"tick": 1100, "uid": 0, "field": "order_mode", "value": "Hold"}
   ]
 }
