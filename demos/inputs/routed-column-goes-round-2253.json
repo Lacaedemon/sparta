@@ -1,0 +1,26 @@
+{
+  "_comment": "A deep column of spearmen, three files of eight (uid 0), stands beside a small company of infantry with almost no heart (uid 1) on an open field, both facing south. Enemy horse (uid 2) ride into the company, which breaks, and its rout takes the heart out of the column, which breaks with it before losing a man and runs north-east. Measured 2026-12-26 on seed run 0: the company routs from tick 84 and the column from tick 85 to tick 445, with all 24 men. A routed man has no place to go to: on each tick of the rout the push-back now reads no way to a place for any man of the column and stands none of them in a file, so none waits on a man of his old file in his way (#2253). Before this change every man of the column read the way to the place he had held in its order, and his old file, on every tick of its flight.",
+  "seed": "40417",
+  "drill": true,
+  "map": {"field": [1400, 1400], "terrain": []},
+  "scenario": [
+    {"team": 0, "type": "Spearmen", "x": 740, "y": 820, "count": 24, "frontage": 3,
+     "facing": [0, 1], "morale": 8.0},
+    {"team": 0, "type": "Infantry", "x": 600, "y": 820, "count": 20, "facing": [0, 1],
+     "morale": 0.5},
+    {"team": 1, "type": "Cavalry", "x": 600, "y": 1000, "count": 30, "facing": [0, -1]}
+  ],
+  "camera": [
+    {"tick": 0, "x": 680, "y": 830, "zoom": 2.0},
+    {"tick": 60, "x": 720, "y": 810, "zoom": 2.0},
+    {"tick": 230, "x": 960, "y": 660, "zoom": 1.8}
+  ],
+  "state": [8, 60, 90, 120, 180, 240, 300, 360, 420, 480],
+  "steps": [],
+  "expect": [
+    {"tick": 8, "uid": 0, "field": "soldiers", "value": 24},
+    {"tick": 8, "uid": 1, "field": "soldiers", "value": 20},
+    {"tick": [120, 180], "uid": 0, "field": "state", "value": "ROUTING"},
+    {"tick": [120, 180], "uid": 0, "field": "soldiers", "value": 24}
+  ]
+}
