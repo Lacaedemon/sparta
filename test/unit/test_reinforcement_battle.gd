@@ -313,6 +313,65 @@ func test_a_guide_still_on_the_right_keeps_his_role() -> void:
 	assert_false(host.guide_awaits_right, "and waits for nobody")
 
 
+## How far the host's file leaders fall back while the reserve's files come up among them, the worst
+## of them, and how far from level the whole front rank stands at the end, and
+## how far past that width it opened on the way. `past` is Unit.dress_past.
+func _front_while_files_come_up(past: float) -> Dictionary:
+	_spawn("Infantry", 40, 40, true)
+	await get_tree().physics_frame
+	var host: Unit = _unit_at(HOST_POS)
+	var reserve: Unit = _unit_at(RESERVE_POS)
+	host.dress_past = past
+	_order_reinforce(reserve, host, BattleScript.ReinforceAxis.FILES)
+	for _tick in range(COMMIT_BUDGET_TICKS):
+		await get_tree().physics_frame
+		if not is_instance_valid(reserve) or reserve.state == Unit.State.DEAD:
+			break
+	assert_eq(host.soldiers, 80, "setup: the reserve commits")
+	var stood: Dictionary = {}
+	var front: PackedInt32Array = host.soldier_ranks(host.soldiers)
+	for i in range(40):   # the host's own men, by their indices in the pooled arrays
+		if front[i] == 0:
+			stood[i] = host._sim_soldier_pos[i].y
+	var back: float = 0.0
+	var widest: float = 0.0
+	for _tick in range(WALK_UP_TICKS):
+		await get_tree().physics_frame
+		widest = maxf(widest, _width(host, front))
+		for i in stood:
+			back = maxf(back, float(stood[i]) - host._sim_soldier_pos[i].y)
+	var least: float = INF
+	var most: float = -INF
+	for i in range(80):
+		if front[i] == 0:
+			least = minf(least, host._sim_soldier_pos[i].y)
+			most = maxf(most, host._sim_soldier_pos[i].y)
+	return {"back": back, "uneven": most - least, "past": widest - _width(host, front)}
+
+
+## From the first to the last man of `host`'s front rank, across the field.
+func _width(host: Unit, ranks: PackedInt32Array) -> float:
+	var least: float = INF
+	var most: float = -INF
+	for i in range(ranks.size()):
+		if ranks[i] == 0:
+			least = minf(least, host._sim_soldier_pos[i].x)
+			most = maxf(most, host._sim_soldier_pos[i].x)
+	return most - least
+
+
+func test_a_keeping_host_front_stands_fast_while_files_come_up() -> void:
+	var run: Dictionary = await _front_while_files_come_up(DressOnTheLine.PAST)
+	assert_lt(float(run["back"]), 4.5, "no leader of the host falls back by half a man's breadth")
+	assert_lt(float(run["uneven"]), 4.5, "and the newcomers come up level with them")
+	assert_lt(float(run["past"]), 18.0, "nor does the line run past its width by a file")
+
+
+func test_a_keeping_host_that_dresses_on_whoever_is_beside_falls_back() -> void:
+	var run: Dictionary = await _front_while_files_come_up(-1.0)
+	assert_gt(float(run["back"]), 20.0, "its leaders go back to the newcomers")
+
+
 func test_guards_refuse_the_pair() -> void:
 	_spawn("Spearmen")   # a different loadout
 	await get_tree().physics_frame

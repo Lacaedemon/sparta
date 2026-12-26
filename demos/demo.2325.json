@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/front-stands-fast-2325.json",
+  "caption": "36 men who keep formation on each other hold the line while 36 more file in between them (Shift+M, right-click the host). The front stands fast and opens to the left, and each new file comes up once its interval is open. Before, the leaders fell back to dress on the newcomers behind them, and the front bowed.",
+  "fixed_fps": 30,
+  "max_frames": 480,
+  "fps": 12,
+  "width": 720
+}

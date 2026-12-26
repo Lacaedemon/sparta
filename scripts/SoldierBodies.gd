@@ -583,6 +583,11 @@ static func step(unit: Unit, delta: float) -> void:
 			keep_part = keep_carried[i]
 			if off_len > MIN_DIST and delta > 0.0:
 				var s: float = minf(keep_take, minf(max_arrive, sqrt(2.0 * body_accel * off_len)) * delta / off_len)
+				# Where the man he keeps on is going the way he has to close, he may halt too, and he can
+				# brake no harder than that man: he goes no faster than lets him stop on his place then.
+				var along: float = keep_carried[i].dot(off) / off_len
+				if along > 0.0 and off_len / delta > along:
+					s = minf(s, (sqrt(along * along + 2.0 * body_accel * off_len) - along) / (off_len / delta - along))
 				var onto: Vector2 = off / delta - keep_carried[i]
 				var a: float = onto.length_squared()
 				var b: float = keep_carried[i].dot(onto)
