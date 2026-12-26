@@ -18,6 +18,8 @@ static func look(unit: Unit, from: Vector2) -> PackedVector2Array:
 		var found: Dictionary = _best(unit, from, fronts, true)
 		if found["points"].is_empty():
 			found = _best(unit, from, fronts, false)   # the only way there is
+		if found.get("close", false) and found["files"] == 0:
+			return found["points"]
 		if found["files"] > 0:
 			unit._kept_way = {"files": found["files"]}
 			return found["points"]
@@ -35,6 +37,13 @@ static func _best(unit: Unit, from: Vector2, fronts: PackedInt32Array, ample: bo
 	return NarrowWay.best(unit, fronts, func(n: int) -> Dictionary:
 			var ways: RouteRoundBoxes = WaysPast.lay(unit, in_way, n)[0]
 			var points: PackedVector2Array = ways.find(from, unit.move_target)
+			if n == fronts[0] and points.size() != 1:
+				# Straight on, he leads them between friends who leave each flank less than a man's breadth too little.
+				ways = WaysPast.lay(unit, in_way, n)[0]
+				ways.clearance -= unit.soldier_body_radius()
+				var straight: PackedVector2Array = ways.find(from, unit.move_target)
+				if straight.size() == 1:
+					return {"points": straight, "close": true}
 			if n != fronts[0]:
 				points = GapTurns.with_room(unit, ways, from, points, n, ample)
 			if ample and n != fronts[0] and not _clear_ahead(ways, from, points, NarrowWay.extents(unit, n).y):

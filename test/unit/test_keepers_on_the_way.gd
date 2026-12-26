@@ -128,3 +128,27 @@ func test_men_who_rally_standing_in_their_ranks_walk_round_nobody() -> void:
 	u._sim_soldier_pos[(leader + 5) % 40] += Vector2(0, -200)
 	KeepersRally.form_on(u, leader)
 	assert_eq(u.keep_guide_file, u._sim_soldier_file[leader], "with a man astray they form on their leader")
+
+
+func test_one_who_waits_his_turn_at_a_ford_does_not_set_off_into_it() -> void:
+	var narrow: Array = RIVER.duplicate(true)
+	narrow[0]["fords"][0]["to"] = 680
+	var units: Array[Unit] = await _start([_keeping(Vector2(720, 120), 40), _keeping(Vector2(620, 760), 24, Vector2.UP)], narrow)
+	var marks: Array[Vector2] = [Vector2(620, 820), Vector2(620, 100)]
+	for i in range(2):
+		_battle.enqueue_order([units[i].uid], marks[i], -1)
+	assert_true(await _until_done(units, 9000), "both marches end")
+	for i in range(2):
+		assert_lt(units[i].position.distance_to(marks[i]), 5.0, "block %d is at its mark" % i)
+
+
+func test_no_files_fall_back_for_a_gap_a_mans_breadth_too_narrow() -> void:
+	var friends: Dictionary = {"relational_keeping": false}
+	var units: Array[Unit] = await _start([_keeping(Vector2(800, 400), 60), _keeping(Vector2(612, 560), 60, Vector2.DOWN, friends),
+			_keeping(Vector2(988, 560), 60, Vector2.DOWN, friends)])
+	var u: Unit = units[0]
+	_battle.enqueue_order([u.uid], Vector2(800, 900), -1)
+	var fell: Array[int] = [0]
+	assert_true(await _until_done([u], 2400, func(_t: int) -> void: fell[0] += u._fronts_before.size()), "its march ends")
+	assert_eq(fell[0], 0, "no file falls back")
+	assert_lt(u.position.distance_to(Vector2(800, 900)), 5.0, "it stands at its mark")
