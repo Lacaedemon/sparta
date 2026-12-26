@@ -89,6 +89,48 @@ func test_a_column_too_close_up_behind_others_goes_straight_back_first() -> void
 	assert_lt(out[0].y, 0.0, "back")
 
 
+func test_with_others_behind_it_too_such_a_column_goes_aside_into_line_with_the_gap_first() -> void:
+	var u: Unit = _block()
+	var half: Vector2 = NarrowWay.extents(u, 3)
+	var from: Vector2 = -DOWN * (half.y - u._formation_local_half_extents().y)
+	var front: float = from.y + half.y
+	var behind := Rect2(-400, from.y - half.y - 80.0, 800, 60)
+	var ways: RouteRoundBoxes = _ways([Rect2(-400, front + 15.0, 800, 60), behind])
+	var mark := Vector2(500, 600)
+	var out: PackedVector2Array = GapTurns.with_room(u, ways, Vector2.ZERO, PackedVector2Array([mark]), 3)
+	assert_eq(out.size(), 2, "one leg more")
+	assert_almost_eq(out[0].x, mark.x, 0.01, "in line with its mark")
+	assert_lt(out[0].y, front, "and short of the others")
+
+
+func test_a_wheel_that_would_leave_its_way_on_shut_is_none() -> void:
+	var u: Unit = _block()
+	var half: Vector2 = NarrowWay.extents(u, 3)
+	var to := Vector2(600, 0)
+	var turn: float = u.facing.angle_to(to)
+	assert_true(GapTurns._goes_off(u, _ways([]), Vector2.ZERO, to, half), "on open ground it wheels off")
+	var at: Vector2 = GapTurns._aside(u.facing, turn, half)
+	var shut: RouteRoundBoxes = _ways([Rect2(at.x + 250, at.y - 20, 60, 40)])
+	assert_true(WheelRoom.swings(shut.boxes, Vector2.ZERO, u.facing, half, GapTurns._hinge(u.facing, turn, half), turn),
+			"the box is out of its swing")
+	assert_false(GapTurns._goes_off(u, shut, Vector2.ZERO, to, half), "but across the way on from there")
+
+
+func test_a_column_shut_in_all_round_finds_no_way() -> void:
+	var u: Unit = _block()
+	var half: Vector2 = NarrowWay.extents(u, 3)
+	var from: Vector2 = -DOWN * (half.y - u._formation_local_half_extents().y)
+	var ways: RouteRoundBoxes = _ways([Rect2(-400, from.y + half.y + 15.0, 800, 60),
+			Rect2(-400, from.y - half.y - 80.0, 800, 60), Rect2(-120, from.y - 200.0, 60, 400), Rect2(60, from.y - 200.0, 60, 400)])
+	var points := PackedVector2Array([Vector2(500, 600)])
+	assert_true(GapTurns.with_room(u, ways, Vector2.ZERO, points, 3, true).is_empty(), "none that has room for it all the way")
+	assert_eq(GapTurns.with_room(u, ways, Vector2.ZERO, points, 3), points, "or else the way as it was")
+
+
+func test_no_man_trails_behind_friends_where_there_are_none() -> void:
+	assert_false(ComingOut._behind_them(_block(), []), "nobody is there to trail behind")
+
+
 func test_the_heading_of_a_way_kept_to_another_point_is_not_used() -> void:
 	var u: Unit = _block()
 	var aim := Vector2(100, 0)
