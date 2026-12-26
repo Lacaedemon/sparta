@@ -1481,6 +1481,7 @@ func _spawn_unit(d: Dictionary, team: int, facing: Vector2, pos: Vector2, unit_l
 	u.relational_keeping = bool(d.get("relational_keeping", false))
 	if d.has("guide_path"):
 		u.guide_path = PackedVector2Array(d["guide_path"])
+	u.guide_wheels = bool(d.get("guide_wheels", true))
 	u.facing = facing
 	u.position = pos
 	u.field_bounds = field   # so a skirmisher kites without backing off the map
@@ -1595,6 +1596,8 @@ func _spawn_scenario(specs: Array) -> void:
 			d["frontage_override"] = int(spec["frontage"])
 		if spec.has("relational_keeping"):
 			d["relational_keeping"] = bool(spec["relational_keeping"])
+		if spec.has("guide_wheels"):
+			d["guide_wheels"] = bool(spec["guide_wheels"])
 		if spec.has("guide_path"):
 			var points := PackedVector2Array()
 			for p in spec["guide_path"]:

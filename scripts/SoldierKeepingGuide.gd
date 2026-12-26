@@ -144,6 +144,8 @@ static func arrived(unit: Unit, delta: float) -> bool:
 	var route: PackedVector2Array = unit.guide_route(guide)
 	if route.is_empty():
 		return true
+	if GuideWheel.left(unit) != 0.0:
+		return false
 	if unit.marches_on_guide() and route.size() > 1:
 		return unit._sim_soldier_pos[guide].distance_to(route[0]) <= unit.guide_reach()
 	var stop: float = maxf(unit.accel, SoldierBodies.BODY_ACCEL_FLOOR) * delta
@@ -221,8 +223,8 @@ static func pass_on(unit: Unit) -> void:
 ## the guide faces, than one tick's step at his gait. Until then the newcomer dresses on his left
 ## like the rest, and the front does not fall back to him.
 static func give_to_the_right(unit: Unit, delta: float) -> void:
-	if not unit.guide_awaits_right:
-		return
+	if not unit.guide_awaits_right or GuideWheel.left(unit) != 0.0:
+		return   # nobody waits, or the block is wheeling round him
 	var n: int = mini(unit.soldiers, unit._sim_soldier_pos.size())
 	var files: PackedInt32Array = unit._sim_soldier_file.slice(0, n)
 	var ranks: PackedInt32Array = unit.soldier_ranks(n)
@@ -235,6 +237,23 @@ static func give_to_the_right(unit: Unit, delta: float) -> void:
 	if up >= -unit.guide_speed() * delta:
 		unit.guide_awaits_right = false
 		_take_over(unit, guide, right, -1)
+
+
+## Hands `unit`'s guide's role to the leader of its right-hand file, or of its left-hand one if not
+## `right`: he stands in the front rank, and the block wheels on him (GuideWheel).
+static func lead_from(unit: Unit, right: bool) -> void:
+	var n: int = mini(unit.soldiers, unit._sim_soldier_pos.size())
+	var files: PackedInt32Array = unit._sim_soldier_file.slice(0, n)
+	var ranks: PackedInt32Array = unit.soldier_ranks(n)
+	var file: int = -1
+	if not right:
+		file = files[0]
+		for f in files:
+			file = mini(file, f)
+	var to: int = SoldierKeepingPlan.plan(files, ranks, file)["guide"]
+	var guide: int = guide_of(unit)
+	if to != guide:
+		_take_over(unit, guide, to, file)
 
 
 ## Man `best` takes the role over from man `guide`, and `file` is what Unit.keep_guide_file then

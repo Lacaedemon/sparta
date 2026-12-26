@@ -81,8 +81,9 @@ static func dressed_on(dressers: PackedInt32Array, n: int) -> Dictionary:
 ## (Unit.guide_route) the guide has passed; and "short" and "carry", how far short of his mark he
 ## turns for the next point and the speed he may have there (SoldierKeepingGuide.step). Nothing
 ## here reads unit.position or where the slot grid stands; on a march the guide's route alone
-## reads the grid's layout, his post in the block laid at the end of each leg he walks.
-static func targets(unit: Unit, n: int) -> Dictionary:
+## reads the grid's layout, his post in the block laid at the end of each leg he walks. `was`, if
+## given, is how the men faced `delta` seconds ago, before a wheel turned them (GuideWheel).
+static func targets(unit: Unit, n: int, was := PackedVector2Array(), delta: float = 0.0) -> Dictionary:
 	var files: PackedInt32Array = unit._sim_soldier_file.slice(0, n)
 	var ranks: PackedInt32Array = unit.soldier_ranks(n)
 	var keeping: Dictionary = SoldierKeepingPlan.plan(files, ranks, unit.keep_guide_file)
@@ -104,6 +105,12 @@ static func targets(unit: Unit, n: int) -> Dictionary:
 		var ref: int = SoldierKeepingPlan.keeps_on(i, leaders, keeping["dressers"])
 		if ref == NONE or facings[ref].is_zero_approx():
 			carried[i] = Vector2.ZERO
+	if delta > 0.0 and was.size() == n and was != facings:
+		# The men they keep on turned this tick from `was`: their places swing round with them.
+		var unturned: PackedVector2Array = places(bodies, was, files, ranks, keeping,
+				unit.file_pitch_wu(), unit.rank_pitch_wu())
+		for i in range(carried.size()):
+			carried[i] += (out[i] - unturned[i]) / delta
 	var guide: int = keeping["guide"]
 	var passed: int = 0
 	var carry: float = 0.0

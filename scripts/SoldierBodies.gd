@@ -267,6 +267,7 @@ static func step(unit: Unit, delta: float) -> void:
 	# facings (_per_soldier_facing) keeps its own values until it releases them. A routed man
 	# faces the way he runs (SoldierFlightStep), so a router's facings are his own.
 	var routing: bool = unit.state == Unit.State.ROUTING
+	var faced: PackedVector2Array = unit._sim_soldier_facing
 	# A rallied man still pulling up (pull_up) and a rider riding a router down
 	# (SoldierPursuitStep) each face the way he moves, set as he is stepped below.
 	SoldierTakeUp.look_round(unit, n)
@@ -278,7 +279,8 @@ static func step(unit: Unit, delta: float) -> void:
 	var riders_back: bool = not unit._sim_riding_back.is_empty()
 	if not unit._per_soldier_facing and not routing:
 		var own: PackedVector2Array = unit._sim_soldier_facing
-		unit._sim_soldier_facing = unit.soldier_world_facings(n)
+		unit._sim_soldier_facing = GuideWheel.facings(unit, n) if unit.guide_wheels \
+				and unit.keeps_relationally(n) else unit.soldier_world_facings(n)
 		# Each keeps his own facing until his step turns it, so a man stopped dead keeps it.
 		if pursuing or pulling or riders_back:
 			for i in range(mini(n, own.size())):
@@ -413,7 +415,7 @@ static func step(unit: Unit, delta: float) -> void:
 	# in the fight keeps to the fight's own targets.
 	if unit.keeps_relationally(n):
 		SoldierKeepingGuide.give_to_the_right(unit, delta)
-	var keeping: Dictionary = SoldierKeeping.targets(unit, n) if unit.keeps_relationally(n) else {}
+	var keeping: Dictionary = SoldierKeeping.targets(unit, n, faced, delta) if unit.keeps_relationally(n) else {}
 	var keeps: bool = n > 0 and not keeping.is_empty() \
 			and keeping.get("places", PackedVector2Array()).size() == n
 	var keep_guide: int = keeping.get("guide", SoldierKeepingPlan.NONE) if keeps \

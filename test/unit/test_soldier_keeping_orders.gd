@@ -25,6 +25,7 @@ func _block(uid: int) -> Unit:
 	u.reform_before_move = false
 	u.seed_sim_soldiers()
 	u.relational_keeping = true
+	u.guide_wheels = false   # these march obliquely; test_guide_wheel.gd has the wheel
 	_tick(u, 1)   # the block stands keeping on its men before any order comes
 	return u
 

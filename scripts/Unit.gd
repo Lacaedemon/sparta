@@ -568,6 +568,21 @@ var keep_guide_file: int = -1
 ## Whether a reserve's file is coming up to the guide's right, to whose head he gives the role once
 ## the man stands level with him (SoldierKeepingGuide.give_to_the_right).
 var guide_awaits_right: bool = false
+## Whether a block marching on its guide first wheels onto the way it is to go (GuideWheel). False
+## marches it obliquely, its front kept.
+var guide_wheels: bool = true
+## The least turn (radians) the guide wheels the block through; under it he keeps the front and lets
+## the march run that little off it.
+var guide_wheel_least: float = GuideWheel.LEAST
+## The share of his jog, and of his body's acceleration, that a wheel asks of its outermost man; the
+## rest is his to close up with.
+var guide_wheel_pace: float = GuideWheel.PACE
+## The front of the leg the guide walks, given once as he takes it up, and the mark it was given for
+## (GuideWheel.step): INF before any is.
+var guide_front: Vector2 = Vector2.ZERO
+var guide_front_mark: Vector2 = Vector2.INF
+## How fast he is turning onto it (rad/s, signed).
+var _guide_turn_rate: float = 0.0
 ## What the guide was walking (his route and gait, guide_route and guide_speed) when a march order
 ## came; he keeps at it until the order has reached the men (SoldierKeepingGuide.hold).
 var _guide_held_route: PackedVector2Array = PackedVector2Array()
@@ -4163,6 +4178,8 @@ func _think(delta: float) -> void:
 		var way: PackedVector2Array = PackedVector2Array([move_target, Vector2.INF]) if on_guide \
 				else MarchRoundFriends.way(self, move_target, true)
 		var mark: Vector2 = way[0]
+		if on_guide:
+			GuideWheel.step(self, delta)
 		var arrived: bool = SoldierKeepingGuide.arrived(self, delta) if on_guide \
 				else position.distance_squared_to(mark) <= 25.0
 		# Wait for the stop only when the unit can actually brake: a degenerate loadout
@@ -4220,6 +4237,7 @@ func _think(delta: float) -> void:
 		else:
 			has_move_target = false
 			march_ended_at = position
+			guide_front_mark = Vector2.INF
 			state = State.IDLE
 			# The side-step maneuver is spent on arrival; the held facing stays (it is
 			# already the unit's facing), so just drop the maneuver flag.
@@ -8089,9 +8107,9 @@ func stands_unordered() -> bool:
 
 
 ## The points the guide (man `guide`) walks: on a march (marches_on_guide), his own post in the
-## block laid at the order's destination with the front unchanged, where the order's geometry puts
+## block laid at the order's destination on the leg's front (GuideWheel; unchanged where it does not wheel), where the order's geometry puts
 ## the right-hand file leader, then his post at the end of each queued leg that will march on him
-## too (_rolls_on), so he walks a route of legs through without halting at each; otherwise
+## too (_rolls_on) with no wheel between, so he walks a route of legs through without halting at each; otherwise
 ## guide_path. That he walks on through a leg's end, slowing only for the turn
 ## (SoldierKeepingGuide.step), is the sim's own modelling. Until the order has reached the men
 ## (order_response_delay) he keeps walking what he was walking when it came (_guide_held_route,
@@ -8107,7 +8125,8 @@ func guide_route(guide: int) -> PackedVector2Array:
 		return guide_path
 	var route := PackedVector2Array([move_target + post])
 	for k in range(1, orders.size()):
-		if not _rolls_on(orders[k]):
+		if not _rolls_on(orders[k]) or GuideWheel.wheels_between(self, orders[k - 1].target_pos \
+				if k > 1 else move_target, orders[k].target_pos):
 			break
 		route.append(orders[k].target_pos + post)
 	return route
@@ -8122,7 +8141,7 @@ func _guide_post(guide: int) -> Vector2:
 			false)
 	if guide >= local.size():
 		return Vector2.INF
-	return local[guide].rotated(soldier_block_world_angle())
+	return local[guide].rotated(soldier_block_world_angle() + GuideWheel.left(self))
 
 
 ## How near the guide comes to a point of his route before he heads on for the next
@@ -8151,6 +8170,8 @@ func guide_speed() -> float:
 		return guide_gait if guide_gait >= 0.0 else walk_speed
 	if _order_response_timer > 0.0:
 		return _guide_held_pace
+	if GuideWheel.left(self) != 0.0:
+		return 0.0   # he marks time while the block wheels round him
 	var pace: float = walk_speed
 	match current_order.gait:
 		GAIT_JOG, GAIT_RUN:
@@ -12987,6 +13008,8 @@ func start_order_response(keeps_places: bool = false) -> void:
 	# from what he holds, until the order reaches the men (SoldierKeepingGuide.hold); any other
 	# order moves the block on the slot grid and the route is simply gone.
 	guide_path = PackedVector2Array()
+	guide_front_mark = Vector2.INF
+	_guide_turn_rate = 0.0
 	# A move/attack order squares a folded unit back to its heading, so it marches as a proper
 	# line rather than crabbing sideways, without swinging the slot grid under the men in one
 	# tick except for a quarter fold, a far-tier block, or a near-quarter fold on a block that is
@@ -14425,6 +14448,10 @@ func to_snapshot_dict() -> Dictionary:
 		"guide_gait": guide_gait, "keep_close_rate": keep_close_rate,
 		"keep_guide_file": keep_guide_file,
 		"guide_awaits_right": guide_awaits_right,
+		"guide_wheels": guide_wheels, "guide_wheel_least": guide_wheel_least,
+		"guide_wheel_pace": guide_wheel_pace,
+		"guide_front": guide_front, "guide_front_mark": guide_front_mark,
+		"guide_turn_rate": _guide_turn_rate,
 		"guide_held_route": _guide_held_route.duplicate(), "guide_held_pace": _guide_held_pace,
 		"forming_on_new_front": _forming_on_new_front, "kept_on_men": _kept_on_men,
 		"field_bounds": field_bounds, "retreat_bounds": retreat_bounds,
@@ -14752,6 +14779,12 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	keep_close_rate = float(d.get("keep_close_rate", KEEP_CLOSE_RATE))
 	keep_guide_file = int(d.get("keep_guide_file", -1))
 	guide_awaits_right = bool(d.get("guide_awaits_right", false))
+	guide_wheels = bool(d.get("guide_wheels", true))
+	guide_wheel_least = float(d.get("guide_wheel_least", GuideWheel.LEAST))
+	guide_wheel_pace = float(d.get("guide_wheel_pace", GuideWheel.PACE))
+	guide_front = d.get("guide_front", Vector2.ZERO)
+	guide_front_mark = d.get("guide_front_mark", Vector2.INF)
+	_guide_turn_rate = float(d.get("guide_turn_rate", 0.0))
 	_guide_held_route = PackedVector2Array(d.get("guide_held_route", PackedVector2Array()))
 	_guide_held_pace = float(d.get("guide_held_pace", 0.0))
 	_forming_on_new_front = bool(d.get("forming_on_new_front", false))
