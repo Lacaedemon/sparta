@@ -307,3 +307,14 @@ func test_a_snapshot_keeps_the_path_it_was_taken_with() -> void:
 	assert_ne(u.guide_path, taken, "the path moves with the guide's role")
 	assert_eq(PackedVector2Array(d["guide_path"]), taken, "but not the snapshot's")
 	assert_eq(held, taken, "nor the array the unit held before")
+
+
+## Every man has fallen while the guide waited for a reserve's file: there is no role left to give.
+func test_a_block_with_no_men_left_gives_no_role_to_the_right() -> void:
+	var u := _unit(8, 4, 31)
+	u.guide_awaits_right = true
+	u.keep_guide_file = 2
+	u.soldiers = 0
+	SoldierKeepingGuide.give_to_the_right(u, DT)
+	assert_true(u.guide_awaits_right, "nobody takes it")
+	assert_eq(u.keep_guide_file, 2, "and the file it is pinned to stands")

@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/men-go-in-2313.json",
+  "caption": "Two lines of swordsmen meet off-centre, so only their near ends fight at first. Men with no foe before them go in on the nearest one within 5 m, their files behind them, and the fight spreads along both fronts. Before this change they stood and waited, and in this battle the two lines lost touch after about 23 seconds and marched past each other.",
+  "fixed_fps": 30,
+  "max_frames": 710,
+  "fps": 15,
+  "width": 720
+}

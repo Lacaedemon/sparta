@@ -23,6 +23,7 @@ func test_unit_geometry_constants_hold_their_exact_world_unit_values() -> void:
 	assert_eq(UnitScript.SEPARATION_RADIUS_SPEARMEN, 20.0)
 	assert_eq(UnitScript.SEPARATION_RADIUS_CAVALRY, 24.0)
 	assert_eq(UnitScript.SEPARATION_RADIUS_MAX, 28.0)
+	assert_eq(UnitScript.GO_IN_WITHIN, 100.0)
 
 
 func test_unit_range_constants_hold_their_exact_world_unit_values() -> void:
