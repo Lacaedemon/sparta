@@ -266,6 +266,9 @@ tactical calls that need no permission:
 - **Form anti-cavalry square** -- cavalry closing on a spear unit triggers
   `Order.new_formation(Unit.FORMATION_SQUARE)` while there is still time to
   form it.
+  He goes by the riders nearest his men and the pace they could reach
+  (`SquareInTime`), so a wide line of horse and a deep column bring the word alike;
+  horse that stand, or ride elsewhere, do not.
 - **Call for relief when wavering** -- a unit low on morale or stamina with a
   fresh ally behind it requests relief; the ally's leader (or the
   subcommander) answers with an `Order.Type.RELIEF` order.

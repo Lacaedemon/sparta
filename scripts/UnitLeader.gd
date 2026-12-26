@@ -28,7 +28,7 @@ const BattleRef = preload("res://scripts/Battle.gd")
 ##      gets retargeted so the unit turns to meet it (Unit._face_for_action re-faces
 ##      toward target_enemy; see UnitCombat.flank_multiplier for the same geometry).
 ##   2. Form anti-cavalry square -- an anti_cavalry unit not already square, with enemy
-##      cavalry closing inside SQUARE_TRIGGER_RANGE, forms FORMATION_SQUARE.
+##      cavalry riding at it, forms FORMATION_SQUARE in time (SquareInTime).
 ##   3. Call for relief when wavering -- a unit below RELIEF_MORALE_THRESHOLD, already in
 ##      contact, with a fresh (non-fighting, high-morale) ally within RELIEF_CALL_RANGE,
 ##      requests that ally relieve it.
@@ -60,8 +60,6 @@ const BattleRef = preload("res://scripts/Battle.gd")
 const RELIEF_MORALE_THRESHOLD := 35.0
 ## How far away a fresh ally can be and still answer a relief call.
 const RELIEF_CALL_RANGE := 220.0
-## How close enemy cavalry must close before an anti_cavalry unit forms square.
-const SQUARE_TRIGGER_RANGE := 160.0
 ## facing.dot(to_attacker) at/below which a live threat counts as flank or rear
 ## (mirrors UnitCombat.flank_multiplier's own 0.35 frontal cutoff -- see there).
 const FLANK_DOT_THRESHOLD := 0.35
@@ -194,22 +192,19 @@ static func _flank_threat(u: Unit, all_units: Array, back := Vector2.ZERO) -> Un
 
 
 ## Whether `u` should form the anti-cavalry square this tick: an anti_cavalry unit,
-## not cavalry itself, not already square, with living enemy cavalry closing inside
-## SQUARE_TRIGGER_RANGE. Mirrors the design doc's phase-1 scope ("cavalry closing on a
+## not cavalry itself, not already square, with living enemy cavalry riding at it
+## (SquareInTime). Mirrors the design doc's phase-1 scope ("cavalry closing on a
 ## spear unit triggers Order.new_formation(FORMATION_SQUARE) while there is still time
 ## to form it") -- triggers before contact, unlike the flank-threat reaction above.
 static func _should_form_square(u: Unit, all_units: Array) -> bool:
 	if not u.anti_cavalry or u.is_cavalry or u.in_square():
 		return false
-	# OPTIMIZATION: Use distance_squared_to instead of distance_to to avoid expensive sqrt;
-	# the threshold is loop-invariant, so square it once outside the loop.
-	var trigger_range_sq: float = SQUARE_TRIGGER_RANGE * SQUARE_TRIGGER_RANGE
 	for node in all_units:
 		var e := node as Unit
 		if e == null or e.team == u.team or not e.is_cavalry \
 				or e.state == Unit.State.DEAD or e.state == Unit.State.ROUTING:
 			continue
-		if u.position.distance_squared_to(e.position) <= trigger_range_sq:
+		if SquareInTime.calls_for_it(u, e):
 			return true
 	return false
 
