@@ -34,6 +34,9 @@ exclude = [
   "https://localhost.*",
   "http://127.0.0.1.*",
   "https://127.0.0.1.*",
+  # thieme-connect.de (cited in docs/terrain-design.md) answers the link checker with HTTP 404 on
+  # some runs and not on others, for the same page, so skip it rather than reddening unrelated PRs.
+  "^https://www\\.thieme-connect\\.de/",
   # moddb.com blocks automated requests with HTTP 403 (the page works in a
   # browser) — a false positive for the link checker, so skip it. Linked as a
   # citation from docs/3d-conversion-design.md (0 A.D. pathfinding article).

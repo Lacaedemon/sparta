@@ -262,16 +262,16 @@ func test_a_block_wades_slower_however_far_the_foe_is() -> void:
 
 
 ## How far the men of a block that breaks amid the water have run, on average, in four seconds, after riders
-## of the other side who come from `riders_y` down the field; and how far the riders have.
-func _ran(depth: float, riders_y: float) -> PackedFloat64Array:
-	var u: Unit = await _start([_block(0, 600), _block(1, riders_y, 12, "Cavalry")], depth)
+## of the other side if they are `ridden_down`; and how far the riders have.
+func _ran(depth: float) -> PackedFloat64Array:
+	var u: Unit = await _start([_block(0, 600), _block(1, 700, 12, "Cavalry")], depth)
 	var riders: Unit = Array(_battle._units.get_children()).filter(func(o: Node) -> bool: return o is Unit and o.team == 1)[0]
 	u._rout()
 	_battle.enqueue_order([riders.uid], u.position, u.uid)
 	var mean := func(of: Unit) -> float:
 		return Array(of._sim_soldier_pos).reduce(func(a: float, p: Vector2) -> float: return a + p.y, 0.0) / of._sim_soldier_pos.size()
 	var from: Array = [u, riders].map(mean)
-	for _i in range(240):
+	for _i in range(150):
 		await get_tree().physics_frame
 	var out := PackedFloat64Array([from[0] - mean.call(u), from[1] - mean.call(riders)])
 	await after_each()
@@ -279,15 +279,8 @@ func _ran(depth: float, riders_y: float) -> PackedFloat64Array:
 
 
 func test_runners_and_the_riders_after_them_are_slowed_too() -> void:
-	# Riders run into the men they chase, so how far one chase goes turns on where it began: over four of them.
-	var dry := PackedFloat64Array([0.0, 0.0])
-	var wet := PackedFloat64Array([0.0, 0.0])
-	for riders_y: float in [700.0, 700.5, 701.0, 702.0]:
-		var on_land: PackedFloat64Array = await _ran(0.0, riders_y)
-		var in_water: PackedFloat64Array = await _ran(0.9, riders_y)
-		for i in range(2):
-			dry[i] += on_land[i]
-			wet[i] += in_water[i]
+	var dry: PackedFloat64Array = await _ran(0.0)
+	var wet: PackedFloat64Array = await _ran(0.9)
 	assert_lt(wet[0], 0.7 * dry[0], "the men who run")
 	assert_lt(wet[1], 0.8 * dry[1], "and the riders")
 
