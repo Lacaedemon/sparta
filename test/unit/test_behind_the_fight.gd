@@ -80,7 +80,7 @@ func test_horse_sent_at_a_foes_flank_or_rear_wait_there_too() -> void:
 
 func test_horse_told_to_press_on_ride_into_their_rear() -> void:
 	var units: Array[Unit] = await _start(BehindTheFight.Way.PRESS_ON)
-	await _run(480)
+	await _run(540)
 	assert_lt(_gap(units[0], units[2]), 0.0, "the leading riders are in among the foot")
 
 

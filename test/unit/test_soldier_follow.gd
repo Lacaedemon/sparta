@@ -67,36 +67,24 @@ func test_couple_is_silent_on_formation() -> void:
 	assert_almost_eq(u.position.y, before.y, 1e-5, "no drift -> no follow (march-silent)")
 
 
-func test_couple_weights_drift_toward_engaged_bodies_while_fighting() -> void:
-	# While engaged, SoldierEnemyContact only resists the engaged front rank -- so coupling
-	# must weight the drift toward those bodies specifically, not dilute it across the whole
-	# regiment (whose unengaged bulk stays glued to its own, still-advancing slot).
+func test_a_fighting_block_stands_where_all_its_men_stand() -> void:
+	# Its front men are driven aside and the rest stand fast: the block goes as far as its men went on the
+	# whole, at once, and no farther. Followed off the front men alone it would leave the rest behind.
 	var u := _make_unit()
 	u.state = Unit.State.FIGHTING
 	u.tick_engaged(DELTA)   # arms the engaged-tier latch is_engaged() reads
 	var idxs: PackedInt32Array = u.engaged_soldier_indices(u.soldiers)
 	assert_gt(idxs.size(), 0, "some soldiers are engaged while fighting")
 	assert_lt(idxs.size(), u.soldiers,
-			"and not the whole regiment -- there's an unengaged bulk to dilute against")
-	# Displace ONLY the engaged bodies off their slots by a uniform amount; the unengaged
-	# bulk stays exactly on slot (zero drift), so a whole-regiment average would dilute this
-	# down toward zero as the unengaged count grows.
+			"and not the whole regiment")
 	for i in idxs:
 		u._sim_soldier_pos[i] += Vector2(8.0, 0.0)
 	SoldierBodies.couple(u, DELTA)
-	# The engaged-only average drift is exactly (8, 0) regardless of idxs.size() (every
-	# displaced body moved the same amount), so the follow step is drift * FOLLOW_RATE * delta.
-	var expected: float = 8.0 * Unit.FOLLOW_RATE * DELTA
-	assert_almost_eq(u.position.x, expected, 0.01,
-			"coupling follows the engaged-only average, undiluted by the unengaged bulk")
+	assert_almost_eq(u.position.x, 8.0 * idxs.size() / u.soldiers, 0.01, "it stands on all its men")
 	assert_almost_eq(u.position.y, 0.0, 1e-5)
 
 
-func test_couple_reads_a_squares_engaged_bodies_against_their_own_places() -> void:
-	# couple()'s engaged drift has two branches: the NORMAL-formation shortcut (sums
-	# straight over the contiguous canonical range) and the Square/Schiltron branch (each man
-	# against his own place). Exercise the Square branch
-	# directly so it isn't only covered incidentally by the non-Square tests above.
+func test_a_fighting_square_goes_as_far_as_its_men() -> void:
 	var u := _make_unit(24)
 	u.set_formation(Unit.FORMATION_SQUARE)
 	u.seed_sim_soldiers()   # each man on his place in the square
@@ -104,18 +92,13 @@ func test_couple_reads_a_squares_engaged_bodies_against_their_own_places() -> vo
 	u.tick_engaged(DELTA)
 	assert_true(u.in_square(), "sanity: the unit is in Square formation")
 	assert_true(u.is_engaged(), "sanity: the unit is engaged")
-	# Uniformly displace the whole regiment -- regardless of exactly which subset the live-
-	# perimeter selection picks, a uniform shove moves every candidate body by the same
-	# amount, so the resulting follow step is unambiguously in that direction and bounded.
 	var before: Vector2 = u.position
 	for i in range(u._sim_soldier_pos.size()):
 		u._sim_soldier_pos[i] += Vector2(8.0, 0.0)
 	SoldierBodies.couple(u, DELTA)
 	var moved: Vector2 = u.position - before
-	assert_gt(moved.x, 0.0, "coupling follows the displaced perimeter bodies -- moves toward +x")
+	assert_almost_eq(moved.x, 8.0, 1e-4, "the square went as far as every one of its men did")
 	assert_almost_eq(moved.y, 0.0, 1e-4, "and no other way: every man moved along x alone")
-	assert_lt(moved.length(), Unit.MAX_FOLLOW_SPEED * DELTA + 1e-4,
-		"still a bounded follow step, never a snap, even through the Square branch")
 
 
 func test_couple_still_averages_whole_regiment_when_not_engaged() -> void:

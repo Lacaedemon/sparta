@@ -1545,15 +1545,10 @@ static func _any_body_off_slot(unit: Unit, n: int, target_slots: PackedVector2Ar
 ## below -- so `position` holds still and the bodies alone (correctly) ease onto the anchored
 ## slots; coupling resumes the moment a fresh order clears the offset back to 0.0.
 ##
-## While engaged in melee, the drift average is weighted toward the ENGAGED bodies only, not
-## every soldier in the regiment. SoldierEnemyContact only resists the engaged front rank; the
-## unengaged bulk cheaply snaps onto its own (still-advancing) formation slot every tick
-## regardless of what's happening at the front. Averaging over all n bodies dilutes the
-## resisted front rank's drift by that compliant majority, so the correction below could never
-## grow large enough to counter a sustained kinematic advance (_press_into/_move_to) -- see
-## docs/individual-collision-design.md for the empirical trace that found this. Falls back to
-## the whole-regiment average when there's no engaged soldier (the pre-existing friendly-
-## collision / non-combat path), which this change leaves unaffected.
+## A block in a fight, or in touch with a foe, stands where its men stand (GivingGround.read_off_men),
+## read each tick off the men behind those at blows, so its position cannot run on while they are held
+## up. Its front men lead it only while a reserve's men are still walking in from behind, or while it
+## turns or some of its riders are away on a chase; then it follows them at a bounded speed (_follow).
 ##
 ## couple() is the LAST soldier-layer sub-step this tick -- every unit's step() has already
 ## integrated this tick's body positions by the time it runs, unlike engaged_soldier_indices()'s
@@ -1650,6 +1645,14 @@ static func couple(unit: Unit, delta: float) -> void:
 		if formed.is_empty():
 			_follow_riders(unit, n, slots, delta)
 			return
+	# A block at grips with a foe goes no farther than its men do: it stands where the men behind those at
+	# blows stand, and a step of its own that they could not take is taken back here.
+	if formed.is_empty() and not turning and unit.stands_on_its_men_at_grips():
+		# Marching past him, its men have taken this tick's step and it has not (below).
+		GivingGround.read_off_men(unit, slots, delta,
+				Vector2.ZERO if unit.is_engaged() else unit._body_march_ff_prev * delta,
+				GivingGround.men_at_blows(unit))
+		return
 	# position_anchor_indices narrows the contact-tier selection down to the live
 	# near-front ranks (Unit.ANCHOR_RANKS) once the unit has settled (see
 	# Unit.position_anchor_indices / _position_anchor_unstable) -- Square/Schiltron and any

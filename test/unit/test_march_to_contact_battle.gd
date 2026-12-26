@@ -74,6 +74,8 @@ func test_march_to_contact_settles_a_stranded_off_axis_engage_turn_in_a_live_bat
 	# The foe breaks contact before the turn completes -- teleported out of range, still
 	# alive. MARCH_TO_CONTACT never commits target_enemy, so the resumed-move branch is the
 	# only remaining path back to marching.
+	for i in range(foe.soldiers):
+		foe._sim_soldier_pos[i] += Vector2(3000, 3000) - foe.position   # it stands where its men do
 	foe.position = Vector2(3000, 3000)
 
 	var settled := false

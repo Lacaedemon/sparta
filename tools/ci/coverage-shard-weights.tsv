@@ -103,6 +103,7 @@ res://test/unit/test_far_tier_combat.gd	5
 res://test/unit/test_far_tier_formation.gd	0
 res://test/unit/test_far_tier_rules.gd	2
 res://test/unit/test_fight_reads_men.gd	0
+res://test/unit/test_fighting_block_stays_on_its_men.gd	0
 res://test/unit/test_fighting_withdrawal.gd	1
 res://test/unit/test_file_doubling_battle.gd	157
 res://test/unit/test_file_major_reform_battle.gd	7

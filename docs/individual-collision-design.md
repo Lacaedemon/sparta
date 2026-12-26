@@ -882,6 +882,16 @@ deterministic property of this code, consistent with the chaos-sensitivity this 
 family hangs again, that history -- and this note -- are the first things to revisit before
 assuming a fresh regression.
 
+**A block at grips has since stopped going by its front men.**
+Followed at a bounded speed off the men in contact,
+its position still ran on with its own press and turning while the rest stood still,
+up to 226 wu from them.
+`couple()` now lays it on its men instead (`GivingGround.read_off_men`):
+the whole mean offset of the men behind those at blows is taken back each tick,
+so a step they could not take is not kept.
+The front men lead only while a reserve's men still walk in from behind,
+while the block turns, or while some of its riders are away on a chase.
+
 The position-anchor gap is closed; the kinematic drive now yields too.
 Verified empirically against the site's showcase clip
 (`demos/showcase.json`, seed 12345): a "disengaging" unit now visibly takes real contact

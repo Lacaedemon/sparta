@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/position-with-its-men-2058.json",
+  "caption": "120 infantry strike 90 archers at one end of their line; the dot marks each regiment's position. The archers' position stands still while the men behind the fighting stand still, and the infantry's goes forward only as its men do. Before, the archers' position slid some 130 world units toward the infantry with nearly every man standing where he was.",
+  "fixed_fps": 30,
+  "max_frames": 450,
+  "fps": 12,
+  "width": 720
+}

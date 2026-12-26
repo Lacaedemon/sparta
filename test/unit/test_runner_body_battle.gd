@@ -1,7 +1,8 @@
 extends GutTest
 ## Runners dashing blind into a standing enemy block, in a whole battle: a runner who only runs
 ## puts the block in no contact (ManContact), and still no man's body goes into another's, because
-## the push-back takes in every man of every unit (PushBackUnits.resolve).
+## the push-back takes in every man of every unit (PushBackUnits.resolve). A man knocked down is not
+## in the press (SoldierPushBack): a horse may go over him, so he is left out while he lies there.
 
 ## What the push-back may leave of an overlap when eight horses ride into the block, wu: 2.5 cm, under
 ## 4% of the distance at which a horse and a man touch.
@@ -45,9 +46,10 @@ func test_runners_who_run_into_a_standing_block_go_through_nobody() -> void:
 	for t in range(240):
 		await get_tree().physics_frame
 		var tick_nearest: float = INF
-		for p in rout._sim_soldier_pos:
-			for q in block._sim_soldier_pos:
-				tick_nearest = minf(tick_nearest, p.distance_to(q))
+		for i in range(rout.soldiers):
+			for j in range(block.soldiers):
+				if rout._sim_prone[i] <= 0.0 and block._sim_prone[j] <= 0.0:
+					tick_nearest = minf(tick_nearest, rout._sim_soldier_pos[i].distance_to(block._sim_soldier_pos[j]))
 		nearest = minf(nearest, tick_nearest)
 		if tick_nearest < touch + SLACK and not block._in_enemy_contact and not block.is_engaged():
 			touched += 1
