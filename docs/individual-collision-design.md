@@ -224,7 +224,9 @@ verified before the next phase builds on it.
      The guide of a block sent to relieve or reinforce a friend goes up through the line that friend stands in, by that order's own drill,
      so he goes round only the friends who stand wholly on his own side of it (`ShortOfHisLine`).
      He reads only his own order (`FriendsGround.sent_to`).
-     A block sent to support a friend, or into a friend's fight, goes at the friend or the foe and is led round nobody.
+     A block told to support a friend goes round those who stand on its way, and halts as it comes up on him (`ByHisWard`).
+     It waits beside him until he has gone on, and keeps behind him on the march.
+     A block sent into a friend's fight goes at the foe and is led round nobody.
      All this is the sim's own reading.
      Every other guide reads only where the friends' men stood, so a host on the march goes round a reserve that stands in its way,
      halted or told to come up but not yet stepped off, and not one on its way up.
