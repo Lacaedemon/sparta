@@ -565,6 +565,9 @@ var guide_gait: float = -1.0
 ## file. When the guide falls the role passes to the leader of the next file to his left
 ## (SoldierKeepingGuide.pass_on), and the files to the guide's right dress on their left.
 var keep_guide_file: int = -1
+## Whether a reserve's file is coming up to the guide's right, to whose head he gives the role once
+## the man stands level with him (SoldierKeepingGuide.give_to_the_right).
+var guide_awaits_right: bool = false
 ## What the guide was walking (his route and gait, guide_route and guide_speed) when a march order
 ## came; he keeps at it until the order has reached the men (SoldierKeepingGuide.hold).
 var _guide_held_route: PackedVector2Array = PackedVector2Array()
@@ -9412,6 +9415,7 @@ func _ensure_file_assignment(count: int, files: int) -> bool:
 	var reshaped: bool = _file_assignment_files != files
 	if reshaped:
 		keep_guide_file = -1   # the files are new, so the guide is the new right-hand file's leader
+		guide_awaits_right = false
 	var live := _slot_frame_positions(count) if reshaped else PackedVector2Array()
 	var dealt: bool = false
 	_sim_soldier_role = PackedByteArray()   # the roles belonged to the files an explicatio dealt
@@ -14420,6 +14424,7 @@ func to_snapshot_dict() -> Dictionary:
 		"relational_keeping": relational_keeping, "guide_path": guide_path.duplicate(),
 		"guide_gait": guide_gait, "keep_close_rate": keep_close_rate,
 		"keep_guide_file": keep_guide_file,
+		"guide_awaits_right": guide_awaits_right,
 		"guide_held_route": _guide_held_route.duplicate(), "guide_held_pace": _guide_held_pace,
 		"forming_on_new_front": _forming_on_new_front, "kept_on_men": _kept_on_men,
 		"field_bounds": field_bounds, "retreat_bounds": retreat_bounds,
@@ -14746,6 +14751,7 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	guide_gait = float(d.get("guide_gait", -1.0))
 	keep_close_rate = float(d.get("keep_close_rate", KEEP_CLOSE_RATE))
 	keep_guide_file = int(d.get("keep_guide_file", -1))
+	guide_awaits_right = bool(d.get("guide_awaits_right", false))
 	_guide_held_route = PackedVector2Array(d.get("guide_held_route", PackedVector2Array()))
 	_guide_held_pace = float(d.get("guide_held_pace", 0.0))
 	_forming_on_new_front = bool(d.get("forming_on_new_front", false))

@@ -5,7 +5,8 @@ extends RefCounted
 ## by his own body, never by a remembered point. When he falls the role passes to the leader of
 ## the next file to his left, who stands in the front rank already, so no man of the front steps
 ## back to dress on a man a rank behind; the old guide's file then dresses on its left and its
-## next man steps up level with the front.
+## next man steps up level with the front. While a reserve's file comes up to his right the guide keeps
+## the role, and gives it to that file's head once he stands level (give_to_the_right).
 
 const NONE := SoldierKeepingPlan.NONE
 
@@ -211,9 +212,35 @@ static func pass_on(unit: Unit) -> void:
 			best = i
 	if best == NONE:
 		return
-	unit.keep_guide_file = files[best]
-	# Across his own front only: how far behind the front he stands is his own closing up, which
-	# the old guide's line does not carry.
+	_take_over(unit, guide, best, files[best])
+
+
+## Where a reserve's file is coming up to the guide's right (Unit.guide_awaits_right), he gives the
+## role to the right-hand file's head once that man stands level with him: no further behind, the way
+## the guide faces, than one tick's step at his gait. Until then the newcomer dresses on his left
+## like the rest, and the front does not fall back to him.
+static func give_to_the_right(unit: Unit, delta: float) -> void:
+	if not unit.guide_awaits_right:
+		return
+	var n: int = mini(unit.soldiers, unit._sim_soldier_pos.size())
+	var files: PackedInt32Array = unit._sim_soldier_file.slice(0, n)
+	var ranks: PackedInt32Array = unit.soldier_ranks(n)
+	var guide: int = SoldierKeepingPlan.plan(files, ranks, unit.keep_guide_file)["guide"]
+	var right: int = SoldierKeepingPlan.plan(files, ranks)["guide"]
+	if guide == NONE:
+		return
+	var up: float = (unit._sim_soldier_pos[right] - unit._sim_soldier_pos[guide]).dot(
+			unit._sim_soldier_facing[guide].normalized())
+	if up >= -unit.guide_speed() * delta:
+		unit.guide_awaits_right = false
+		_take_over(unit, guide, right, -1)
+
+
+## Man `best` takes the role over from man `guide`, and `file` is what Unit.keep_guide_file then
+## holds. He walks the old guide's line, moved across his own front only: how far behind the front
+## he stands is his own closing up, which the old guide's line does not carry.
+static func _take_over(unit: Unit, guide: int, best: int, file: int) -> void:
+	unit.keep_guide_file = file
 	var face: Vector2 = unit._sim_soldier_facing[best].normalized()
 	var right: Vector2 = Vector2(-face.y, face.x)
 	var shift: Vector2 = right * (unit._sim_soldier_pos[best] - unit._sim_soldier_pos[guide]).dot(right)
