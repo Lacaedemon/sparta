@@ -8,6 +8,12 @@ const SIDE := Vector2(100, 0)     # to its flank
 const REAR := Vector2(0, -100)    # behind it
 
 
+## Every test draws its rolls from the same place in the stream. Left to itself the stream
+## starts anywhere, and about one volley in 280 at a full block then fells nobody.
+func before_each() -> void:
+	Replay.rng.seed = 12345
+
+
 func _make_unit(max_soldiers: int = 120) -> Unit:
 	var u: Unit = Unit.new()
 	u.max_soldiers = max_soldiers
