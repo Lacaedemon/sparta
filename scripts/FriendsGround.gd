@@ -58,7 +58,7 @@ static func _around(points: PackedVector2Array) -> Rect2:
 ## The friendly blocks standing as `unit` sees them: each stood at the last soldier tick (take). Not
 ## one whose ranks the guide himself stands in: there is no way round that, and his men can only go
 ## out through it. Nor one with no bodies out. A far block, which has none out itself, sees none. A
-## guide whose order names a friend, to relieve, reinforce or support it (UnitRelief, UnitReinforce),
+## guide whose order names a friend, to relieve or reinforce it (UnitRelief, UnitReinforce),
 ## sees only those who stand short of that friend's line (ShortOfHisLine), and goes up through it. He
 ## reads only his own order, and others only by their ground: a host on the march goes round a reserve
 ## that stands, halted or told to come up but not yet stepped off. Only a unit being relieved does not
@@ -90,10 +90,11 @@ static func still_stand(unit: Unit) -> bool:
 	return left.is_empty()
 
 
-## The friend still on the field that `unit`'s order names (Order.target_uid), as a relief, a
-## reinforcement or a support does, or null.
+## The friend still on the field in whose ranks or place `unit`'s order ends (Order.target_uid), as a
+## relief or a reinforcement does, or null. One sent to support a friend halts by him (ByHisWard).
 static func sent_to(unit: Unit) -> Unit:
-	if unit.current_order == null or unit.current_order.target_uid < 0:
+	if unit.current_order == null or unit.current_order.target_uid < 0 \
+			or unit.current_order.type == Order.Type.SUPPORT:
 		return null
 	for node in unit.get_tree().get_nodes_in_group("units"):
 		var f: Unit = node as Unit

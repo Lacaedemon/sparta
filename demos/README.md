@@ -1058,8 +1058,8 @@ cat /tmp/tx-ci/transcripts/platform.txt   # os=Linux, the Godot version, the tic
     --json --script demos/inputs/<clip-script>.json
 #    A replay row has no input script.
 #    When its sidecar exists -- the catalog SOURCE with .json replaced by
-#    .defects.json, e.g. demos/support_demo.json pairs with
-#    demos/support_demo.defects.json -- pass that:
+#    .defects.json, e.g. demos/charge_demo.json pairs with
+#    demos/charge_demo.defects.json -- pass that:
 "$GODOT_BIN" --headless --path . -s tools/demo/analyze_transcript.gd -- /tmp/tx-ci/transcripts/<clip> \
     --json --script demos/<replay-source>.defects.json
 #    and when it does not, pass no --script at all:
@@ -1251,7 +1251,7 @@ it's captured live and back-compatible -- replays without a keys track show no c
 
 You can also write a replay JSON by hand -- a **scenario** -- to stage a specific
 clash deterministically, rather than recording one by playing. The files under
-`demos/scenarios/` (and `charge_demo.json`, `support_demo.json`, `clash.json`)
+`demos/scenarios/` (and `charge_demo.json`, `clash.json`)
 are built this way. A scenario is an ordinary replay file (see
 [`../REPLAY.md`](../REPLAY.md) for the schema): a `seed` plus a list of `orders`,
 each stamped with the physics `tick` it fires on.
