@@ -19,7 +19,8 @@ const NONE := -1
 ## (-1, or a file with no men, for the right-hand file). Returns {"leaders", "dressers"}
 ## (PackedInt32Array, NONE where there is nobody) and "guide" (NONE for no men). Arrays that do
 ## not line up give empty arrays and NONE.
-static func plan(files: PackedInt32Array, ranks: PackedInt32Array, guide_file: int = -1) -> Dictionary:
+## With the men turned `about`, each file is led from its rear: he keeps on the man of the next rank behind him.
+static func plan(files: PackedInt32Array, ranks: PackedInt32Array, guide_file: int = -1, about: bool = false) -> Dictionary:
 	var n: int = files.size()
 	var leaders := PackedInt32Array()
 	var dressers := PackedInt32Array()
@@ -41,7 +42,7 @@ static func plan(files: PackedInt32Array, ranks: PackedInt32Array, guide_file: i
 	var heads: Dictionary = {}
 	for f in order:
 		var men: Array = by_file[f]
-		men.sort_custom(func(a: int, b: int) -> bool: return ranks[a] < ranks[b])
+		men.sort_custom(func(a: int, b: int) -> bool: return ranks[a] < ranks[b] if not about else ranks[a] > ranks[b])
 		heads[f] = men[0]
 		for k in range(1, men.size()):
 			leaders[men[k]] = men[k - 1]
@@ -63,6 +64,11 @@ static func plan(files: PackedInt32Array, ranks: PackedInt32Array, guide_file: i
 			if dressers[i] == NONE and i == heads[order[fi]]:
 				dressers[i] = heads[order[fi + step]]
 	return {"leaders": leaders, "dressers": dressers, "guide": heads[order[gi]]}
+
+
+## The same for the first `n` men of `unit` as they stand now, on the file its guide leads.
+static func of(unit: Unit, n: int) -> Dictionary:
+	return plan(unit._sim_soldier_file.slice(0, n), unit.soldier_ranks(n), unit.keep_guide_file, GuideFlank.about(unit))
 
 
 ## The man `i` keeps on, whose frame and velocity he takes: his leader, or, for a file leader,

@@ -19,8 +19,9 @@ const SPARE := 2.0
 static func with_room(unit: Unit, ways: RouteRoundBoxes, from: Vector2, points: PackedVector2Array,
 		files: int, all_of_them: bool = false) -> PackedVector2Array:
 	var half: Vector2 = NarrowWay.extents(unit, files)
-	# Its files fall back behind its front rank, so its middle comes to stand farther back.
-	from -= unit.facing * maxf(0.0, half.y - unit._formation_local_half_extents().y)
+	# Its files are to fall back behind its front rank, so its middle comes to stand farther back.
+	if files != unit.formation_files(unit.soldiers):
+		from -= unit.facing * maxf(0.0, half.y - unit._formation_local_half_extents().y)
 	var out: PackedVector2Array = placed(unit, ways, from, points, half, all_of_them)
 	if points.is_empty() or not out.is_empty() and goes_off(unit, ways, from, out[0], half):
 		return InLineWithGap.from_here(unit, from, out)
