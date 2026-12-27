@@ -11,6 +11,7 @@ extends GutTest
 ## (CampaignBattle.MAX_UNITS) can need more room than Battle.FIELD has -- pushing the outer
 ## units off the playable field -- unless the gaps are scaled back down to fit.
 
+const CampaignArmyRef = preload("res://scripts/campaign/CampaignArmy.gd")
 const CampaignBattle = preload("res://scripts/campaign/CampaignBattle.gd")
 
 
@@ -56,8 +57,8 @@ func test_max_campaign_stack_stays_within_field() -> void:
 	CampaignBattle.clear()
 	CampaignBattle.active = true
 	CampaignBattle.pending = {
-		"attacker_strength": CampaignBattle.MAX_UNITS,
-		"defender_strength": 1,
+		"attacker": CampaignArmyRef.raise(CampaignBattle.MAX_UNITS),
+		"defender": CampaignArmyRef.raise(1),
 	}
 
 	var battle: Node = load("res://scenes/Battle.tscn").instantiate()

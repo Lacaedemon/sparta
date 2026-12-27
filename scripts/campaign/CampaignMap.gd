@@ -11,6 +11,7 @@ extends Node2D
 const CampaignStateRef = preload("res://scripts/campaign/CampaignState.gd")
 const CampaignLoader = preload("res://scripts/campaign/CampaignLoader.gd")
 const Campaigns = preload("res://scripts/campaign/Campaigns.gd")
+const CampaignArmyRef = preload("res://scripts/campaign/CampaignArmy.gd")
 const CampaignBattle = preload("res://scripts/campaign/CampaignBattle.gd")
 const CampaignClockRef = preload("res://scripts/campaign/CampaignClock.gd")
 const CampaignCalendarRef = preload("res://scripts/campaign/CampaignCalendar.gd")
@@ -270,8 +271,8 @@ func _capture_clash(from_id: int, to_id: int) -> void:
 	CampaignBattle.pending = {
 		"from": from_id,
 		"to": to_id,
-		"attacker_strength": _state.army_of(from_id),
-		"defender_strength": _state.army_of(to_id),
+		"attacker": _state.regiments_of(from_id).duplicate(true),
+		"defender": _state.regiments_of(to_id).duplicate(true),
 		"attacker_name": _faction_name(attacker),
 		"defender_name": _faction_name(defender),
 		"attacker_color": colors[attacker] if attacker < colors.size() else Color.SKY_BLUE,
@@ -314,8 +315,7 @@ func _finish_battle_resume() -> void:
 	# so a snapshot that doesn't round-trip fails loudly instead of corrupting state.
 	assert(_state.can_move(from_id, to_id),
 			"battle resume: restored state isn't a legal pre-battle move (snapshot drift)")
-	var result: Dictionary = _state.resolve_attack(
-			from_id, to_id, bool(outcome["attacker_won"]), int(outcome["survivors"]))
+	var result: Dictionary = _state.resolve_attack(from_id, to_id, outcome)
 	CampaignBattle.clear()
 	_announce(result)
 	if not _check_winner():
@@ -418,9 +418,8 @@ func _refresh_hud() -> void:
 	_hud.update_standings(_standings())
 	_hud.update_diplomacy(_diplomacy_entries())
 	if _selected != -1:
-		var p: Dictionary = _state.provinces[_selected]
-		_hud.update_selection("Selected: %s (%d) — pick an adjacent province to move or attack." \
-				% [p["name"], int(p["army"])])
+		_hud.update_selection("Selected: %s: %s. Pick an adjacent province to move or attack." \
+				% [_province_name(_selected), CampaignArmyRef.label(_state.regiments_of(_selected))])
 	else:
 		_hud.update_selection("Click one of your armies (blue), then an adjacent province.")
 	_refresh_clock()
@@ -440,7 +439,7 @@ func _standings() -> String:
 func _announce(result: Dictionary) -> void:
 	if _hud == null or not result.get("ok", false):
 		return
-	var to_name: String = _state.provinces[result["to"]]["name"]
+	var to_name: String = _province_name(result["to"])
 	var text := ""
 	if not result["combat"]:
 		# Distinguish merging into a friendly province from taking an undefended one
@@ -448,16 +447,30 @@ func _announce(result: Dictionary) -> void:
 		text = "Reinforced %s." % to_name if result.get("reinforced", false) \
 				else "Occupied %s." % to_name
 	elif result["attacker_won"]:
-		text = "%s taken from %s (%d survive)." \
-				% [to_name, _faction_name(int(result["defender_owner"])), int(result["survivors"])]
+		text = "%s taken from %s with %s left; %s" % [
+				to_name, _faction_name(int(result["defender_owner"])),
+				CampaignArmyRef.count_label(result["attacker_men"]),
+				_fate("the defenders", result["defender_men"], result["fell_back_to"])]
 	else:
-		text = "Assault on %s repulsed; the attacking army is lost." % to_name
+		text = "Assault on %s repulsed; %s" % [
+				to_name, _fate("the attackers", result["attacker_men"], result["fell_back_to"])]
 	# How far the army actually marched, so the map's distances are legible as ground
 	# rather than as pixels -- the substrate's first player-visible consequence.
 	var march := _march_label(int(result.get("from", -1)), int(result["to"]))
 	if march != "":
 		text += " (%s march)" % march
 	_hud.flash(text)
+
+
+## What became of the beaten side: "the defenders fall back to Celtica with 212 men."
+func _fate(who: String, men: int, to_id: int) -> String:
+	if to_id == CampaignStateRef.NOWHERE:
+		return "%s are lost." % who
+	return "%s fall back to %s with %s." % [who, _province_name(to_id), CampaignArmyRef.count_label(men)]
+
+
+func _province_name(id: int) -> String:
+	return str(_state.provinces[id]["name"])
 
 
 ## Diplomacy rows for the HUD: one per *other* faction that still owns a province,

@@ -3,6 +3,7 @@ extends GutTest
 ## with small hand-made maps. Geometry (polygons/labels) is omitted — CampaignState
 ## reads only owner/army/adj/name.
 
+const CampaignArmy = preload("res://scripts/campaign/CampaignArmy.gd")
 const CampaignState = preload("res://scripts/campaign/CampaignState.gd")
 
 const ROME := 0
@@ -375,28 +376,109 @@ func test_winner_undecided_with_several_survivors() -> void:
 
 # --- tactical-battle hand-off --------------------------------------
 
-func test_resolve_attack_win_captures_like_auto_resolve() -> void:
-	# A battle-decided win applies the same transition as a winning auto-resolve:
-	# the attacker takes the province with `survivors`, its origin empties and is
-	# marked acted.
+func test_a_won_battle_takes_the_province_with_the_regiments_that_are_left() -> void:
 	var s := _state()
-	var r: Dictionary = s.resolve_attack(0, 1, true, 4)
+	var left: Array = [CampaignArmy.regiment("Archers", 12, 40.0, 0.5), CampaignArmy.regiment("Cavalry", 70)]
+	var r: Dictionary = s.resolve_attack(0, 1, {"attacker_won": true, "attacker": left, "defender": []})
 	assert_true(r["ok"] and r["combat"], "resolve_attack reports a combat result")
 	assert_true(r["attacker_won"])
 	assert_eq(s.owner_of(1), ROME, "the attacker captures the province")
-	assert_eq(s.army_of(1), 4, "with the survivors the battle reported")
+	assert_eq(s.regiments_of(1), left, "with the regiments the battle reported")
+	assert_eq(r["attacker_men"], 82, "and says how many men that is")
 	assert_eq(s.army_of(0), 0, "the attacking army left its origin")
 	assert_true(s.has_acted(1), "the army that moved has acted this turn")
 
 
-func test_resolve_attack_loss_spends_attacker() -> void:
+func test_beaten_attackers_are_back_where_they_set_out() -> void:
 	var s := _state()
-	var r: Dictionary = s.resolve_attack(0, 1, false, 2)
+	var own: Array = [CampaignArmy.regiment("Infantry", 30, 30.0)]
+	var theirs: Array = CampaignArmy.raise(2)
+	var r: Dictionary = s.resolve_attack(0, 1, {"attacker_won": false, "attacker": own, "defender": theirs})
 	assert_false(r["attacker_won"])
 	assert_eq(s.owner_of(1), GAULS, "a repulsed assault leaves the province with its owner")
-	assert_eq(s.army_of(1), 2, "the defender is left with the reported survivors")
+	assert_eq(s.regiments_of(1), theirs, "the defender has the regiments it has left")
+	assert_eq(s.regiments_of(0), own, "and so has the attacker, at home")
+	assert_eq(r["fell_back_to"], 0)
+	assert_true(s.has_acted(0), "with its move for the turn spent")
+
+
+func test_an_attack_that_nobody_comes_back_from_leaves_the_origin_empty() -> void:
+	var s := _state()
+	var r: Dictionary = s.resolve_attack(0, 1, {"attacker_won": false, "attacker": [], "defender": CampaignArmy.raise(2)})
 	assert_eq(s.army_of(0), 0, "the attacking army is spent")
+	assert_eq(r["fell_back_to"], CampaignState.NOWHERE)
 	assert_false(s.has_acted(0), "a spent origin isn't flagged acted (its army is gone anyway)")
+
+
+## P0 (Rome) beside P1 to P4, of which the Gauls hold all but P4, the largest army of all. P1
+## touches every other. `armies` are those of P0 to P4.
+func _ringed(armies: Array) -> CampaignState:
+	var provinces: Array = []
+	for i in range(5):
+		provinces.append({"id": i, "name": "P%d" % i, "owner": ROME if i in [0, 4] else GAULS, "army": armies[i],
+				"adj": [4, 3, 2, 0] if i == 1 else [1]})
+	return CampaignState.new({"faction_names": ["Rome", "Gauls"], "provinces": provinces}, 7)
+
+
+func test_beaten_defenders_fall_back_to_the_largest_army_of_their_own_beside_them() -> void:
+	var beaten: Array = [CampaignArmy.regiment("Spearmen", 9)]
+	var outcome := {"attacker_won": true, "attacker": CampaignArmy.raise(1), "defender": beaten}
+	for c: Array in [[[5, 4, 1, 2, 9], 3], [[5, 4, 2, 1, 9], 2], [[5, 4, 2, 2, 9], 2]]:
+		var s := _ringed(c[0])
+		var there: Array = s.regiments_of(c[1])
+		var r: Dictionary = s.resolve_attack(0, 1, outcome)
+		assert_eq(r["fell_back_to"], c[1], "armies %s" % [c[0]])
+		assert_eq(s.regiments_of(c[1]), there + beaten, "they join the army there")
+		assert_eq(r["defender_men"], 9)
+
+
+func test_beaten_defenders_with_no_friends_beside_them_are_lost() -> void:
+	var s := _ringed([5, 4, 1, 1, 9])
+	s.provinces[2]["owner"] = ROME
+	s.provinces[3]["owner"] = ROME
+	var r: Dictionary = s.resolve_attack(0, 1,
+			{"attacker_won": true, "attacker": CampaignArmy.raise(1), "defender": CampaignArmy.raise(2)})
+	assert_eq(r["fell_back_to"], CampaignState.NOWHERE)
+	assert_eq(r["defender_men"], 0, "none of them is left")
+	assert_eq(s.army_of(1), 1, "the province has the attackers alone")
+
+
+func test_the_dice_thin_and_harden_each_regiment_of_the_side_that_wins() -> void:
+	var m := _map()
+	m["provinces"][0]["army"] = 20
+	var s := CampaignState.new(m, 7)
+	s.move_or_attack(0, 1)
+	var left: Array = s.regiments_of(1)
+	assert_eq(left.size(), 20, "every regiment is still there")
+	var share: float = left[0]["count"] / 140.0
+	assert_between(share, 0.5, 0.99, "with fewer men")
+	for i in range(20):
+		var full: Dictionary = CampaignArmy.regiment(CampaignArmy.LINE[i % 5])
+		assert_eq(left[i]["type"], full["type"])
+		assert_almost_eq(left[i]["count"] / float(full["count"]), share, 0.02, "each lost the same share")
+		assert_gt(left[i]["training"], full["training"], "and learnt")
+
+
+func test_an_army_that_stays_put_gets_its_morale_back() -> void:
+	var s := _state()
+	s.rest_morale = 15.0
+	for id in [0, 1]:
+		s.provinces[id]["regiments"] = [CampaignArmy.regiment("Infantry", 50, 40.0), CampaignArmy.regiment("Cavalry", 50, 95.0)]
+	s.provinces[0]["owner"] = ROME
+	s.end_turn()
+	assert_eq(s.regiments_of(0)[0]["morale"], 55.0, "the army of the side whose turn it was rests")
+	assert_eq(s.regiments_of(0)[1]["morale"], 100.0, "up to full morale")
+	assert_eq(s.regiments_of(0)[0]["count"], 50, "and gets no men back")
+	assert_eq(s.regiments_of(1)[0]["morale"], 40.0, "the other side's does not")
+
+
+func test_an_army_that_moved_does_not_rest() -> void:
+	var s := _state()
+	s.provinces[0]["regiments"] = [CampaignArmy.regiment("Infantry", 50, 40.0)]
+	s.move_or_attack(0, 2)
+	assert_eq(s.owner_of(2), ROME, "precondition: it moved")
+	s.end_turn()
+	assert_eq(s.regiments_of(2)[0]["morale"], 40.0)
 
 
 # --- rulers ----------------------------------------------------------
@@ -555,7 +637,7 @@ func test_snapshot_restore_round_trips_state() -> void:
 	fresh.restore(snap)
 	for id in [0, 1, 2]:
 		assert_eq(fresh.owner_of(id), s.owner_of(id), "owner of %d restored" % id)
-		assert_eq(fresh.army_of(id), s.army_of(id), "army of %d restored" % id)
+		assert_eq(fresh.regiments_of(id), s.regiments_of(id), "army of %d restored" % id)
 		assert_eq(fresh.has_acted(id), s.has_acted(id), "acted flag of %d restored" % id)
 	assert_eq(fresh.current_faction, s.current_faction, "whose turn restored")
 	assert_eq(fresh.turn, s.turn, "turn counter restored")

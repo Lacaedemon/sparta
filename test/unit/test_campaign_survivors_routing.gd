@@ -1,27 +1,12 @@
 extends GutTest
-## The campaign result must count a still-routing unit as a survivor. _check_victory
-## keeps a team in play while its last unit routs (the unit sits in the "routers"
-## group, off the "units" group), so a battle can end the instant one side is
-## annihilated while the other side's last body is mid-rout. _report_campaign_result
-## used to count survivors from the "units" group only, so that fugitive vanished
-## from the campaign even though the victory check said the team was still in play.
-## Regression guard: survivor counting unions "units" + "routers" (_team_survivors),
-## mirroring _team_in_play, so the two ends of the battle agree about who exists.
-##
-## Stages the minimal campaign clash: one unit per side, far apart (never in contact),
-## seeded like a replay; each test forces the end state directly.
+## A campaign battle deploys the regiments of the two armies as they are and hands back what is
+## left of each: the men still on the field or in flight when it ends, and those who got clear
+## of it, but not a regiment that was destroyed.
 
+const CampaignArmyRef = preload("res://scripts/campaign/CampaignArmy.gd")
 const CampaignBattle = preload("res://scripts/campaign/CampaignBattle.gd")
 
 var _battle: Node = null
-
-
-func before_each() -> void:
-	# A campaign-launched clash of one strength point per side: each spawns one unit
-	# (units_for(1) == 1), so a lone survivor maps straight back to strength 1.
-	CampaignBattle.clear()
-	CampaignBattle.active = true
-	CampaignBattle.pending = {"attacker_strength": 1, "defender_strength": 1}
 
 
 func after_each() -> void:
@@ -32,85 +17,110 @@ func after_each() -> void:
 	get_tree().paused = false
 	CampaignBattle.clear()
 	Replay.forced_seed = -1
+	Replay.mode = Replay.Mode.IDLE
 	if is_instance_valid(_battle):
 		_battle.free()
 	_battle = null
 	await get_tree().physics_frame
 
 
-func _spawn_campaign_duel() -> Node:
-	# Seed like a replay would: Battle._ready() calls Replay.start_recording(), which
-	# consumes forced_seed into the RNG stream, so the staged fight is deterministic.
+## The units of each side, in the order of its army.
+func _clash(attacker: Array, defender: Array) -> Array:
+	CampaignBattle.clear()
+	CampaignBattle.active = true
+	CampaignBattle.pending = {"attacker": attacker, "defender": defender}
 	Replay.forced_seed = 12345
 	_battle = load("res://scenes/Battle.tscn").instantiate()
-	# One unit per side, far apart, so neither engages before the test forces the end.
-	_battle.scenario = [
-		{"team": 0, "type": "Infantry", "x": 500, "y": 200},
-		{"team": 1, "type": "Infantry", "x": 500, "y": 1400},
-	]
 	add_child(_battle)
-	return _battle
+	var out: Array = [[], []]
+	for u: Unit in get_tree().get_nodes_in_group("units"):
+		out[u.team].append(u)
+	return out
 
 
-func _team_unit(team: int) -> Unit:
-	for u in get_tree().get_nodes_in_group("units"):
-		var unit: Unit = u as Unit
-		if unit != null and unit.team == team:
-			return unit
-	return null
+func test_a_clash_deploys_the_regiments_of_both_armies_as_they_are() -> void:
+	var attacker: Array = [CampaignArmyRef.regiment("Archers", 33, 62.0, 0.9), CampaignArmyRef.regiment("Cavalry")]
+	var sides: Array = _clash(attacker, [CampaignArmyRef.regiment("Spearmen", 101)])
+	assert_eq(sides[0].size(), 2)
+	assert_eq(sides[1].size(), 1)
+	var archers: Unit = sides[0][0]
+	assert_true(archers.is_ranged, "the first regiment is archers")
+	assert_eq(archers.soldiers, 33)
+	assert_eq(archers.morale, 62.0)
+	assert_almost_eq(archers.training, 0.9, 0.0001)
+	assert_true(sides[0][1].is_cavalry, "the second is horse")
+	assert_eq(sides[0][1].soldiers, 80)
+	assert_eq(sides[1][0].soldiers, 101)
 
 
-func test_victory_counts_the_still_routing_last_unit_as_a_survivor() -> void:
-	var battle := _spawn_campaign_duel()
-	await get_tree().physics_frame            # _ready spawns the scenario units
-
-	var mine: Unit = _team_unit(0)
-	var enemy: Unit = _team_unit(1)
-	assert_not_null(mine, "the lone team-0 unit deployed")
-	assert_not_null(enemy, "the lone team-1 unit deployed")
-	if mine == null or enemy == null:
-		return
-
-	# The player's last unit breaks: it leaves the "units" group for "routers".
-	mine._rout()
-	assert_true(mine.is_in_group("routers"), "the last player unit is mid-rout")
-
-	# The enemy is annihilated, ending the battle while the player's unit still routs.
-	enemy._remove_from_play()
-	await get_tree().physics_frame            # let queue_free() settle
-	battle._check_victory()
-
-	assert_true(battle._ended, "annihilating the enemy ends the battle")
-	assert_eq(mine.state, Unit.State.ROUTING,
-		"the winner's last unit is still routing when the battle ends")
-	assert_true(bool(CampaignBattle.result.get("attacker_won", false)), "the attacker won")
-	assert_eq(int(CampaignBattle.result.get("survivors", -1)), 1,
-		"the still-routing unit counts as a campaign survivor, not a casualty")
-
-
-func test_defeat_counts_the_defenders_still_routing_unit_as_a_survivor() -> void:
-	var battle := _spawn_campaign_duel()
+func test_a_battle_hands_back_what_is_left_of_each_regiment() -> void:
+	var attacker: Array = CampaignArmyRef.raise(3)
+	var sides: Array = _clash(attacker, CampaignArmyRef.raise(2))
+	sides[0][0].soldiers = 71
+	sides[0][0].morale = 44.0
+	sides[0][1]._rout()
+	sides[0][1].morale = 0.0
+	sides[0][2]._die()
+	sides[1][0].soldiers = 20
+	sides[1][0]._rout()
+	sides[1][0].morale = 0.0
+	sides[1][0]._escape()
+	sides[1][1]._die()
 	await get_tree().physics_frame
+	_battle._check_victory()
 
-	var mine: Unit = _team_unit(0)
-	var enemy: Unit = _team_unit(1)
-	assert_not_null(mine, "the lone team-0 unit deployed")
-	assert_not_null(enemy, "the lone team-1 unit deployed")
-	if mine == null or enemy == null:
-		return
+	assert_true(_battle._ended, "no defender is left on the field")
+	var r: Dictionary = CampaignBattle.result
+	assert_true(r["attacker_won"])
+	assert_eq(r["attacker"].size(), 2, "the regiment that was destroyed is gone")
+	assert_eq(r["attacker"][0]["type"], "Spearmen")
+	assert_eq(r["attacker"][0]["count"], 71)
+	assert_eq(r["attacker"][0]["morale"], 44.0)
+	assert_almost_eq(r["attacker"][0]["training"], 0.775, 0.0001, "a tenth of the way on from 0.75")
+	assert_eq(r["attacker"][1]["type"], "Infantry", "men in flight at the end are left")
+	assert_eq(r["attacker"][1]["count"], 120)
+	assert_eq(r["attacker"][1]["morale"], Unit.RALLY_MORALE, "with the morale of men who rallied")
+	assert_eq(r["defender"].size(), 1, "and so are those who got clear of the field")
+	assert_eq(r["defender"][0]["count"], 20)
 
-	# Mirror case: the defender's last unit is mid-rout when the attacker is wiped out,
-	# so the Defeat branch must count the fugitive for the defending side.
-	enemy._rout()
-	assert_true(enemy.is_in_group("routers"), "the last defender unit is mid-rout")
 
-	mine._remove_from_play()
+func test_regiments_past_the_most_a_side_can_deploy_come_back_untouched() -> void:
+	var attacker: Array = CampaignArmyRef.raise(CampaignBattle.MAX_UNITS)
+	var reserve: Dictionary = CampaignArmyRef.regiment("Archers", 7, 50.0)
+	var sides: Array = _clash(attacker + [reserve], CampaignArmyRef.raise(1))
+	assert_eq(sides[0].size(), CampaignBattle.MAX_UNITS)
+	for u: Unit in sides[0]:
+		u._die()
 	await get_tree().physics_frame
-	battle._check_victory()
+	_battle._check_victory()
+	assert_false(CampaignBattle.result["attacker_won"])
+	assert_eq(CampaignBattle.result["attacker"], [reserve])
+	assert_eq(CampaignBattle.result["defender"].size(), 1)
 
-	assert_true(battle._ended, "annihilating the player ends the battle")
-	assert_eq(enemy.state, Unit.State.ROUTING,
-		"the defender's last unit is still routing when the battle ends")
-	assert_false(bool(CampaignBattle.result.get("attacker_won", true)), "the attacker lost")
-	assert_eq(int(CampaignBattle.result.get("survivors", -1)), 1,
-		"the defender's still-routing unit counts as a campaign survivor")
+
+func test_men_merged_into_another_regiment_come_back_with_it() -> void:
+	var sides: Array = _clash([CampaignArmyRef.regiment("Infantry", 40), CampaignArmyRef.regiment("Infantry", 50)],
+			CampaignArmyRef.raise(1))
+	sides[0][0].absorb(sides[0][1])
+	sides[1][0]._die()
+	await get_tree().physics_frame
+	_battle._check_victory()
+	assert_eq(CampaignBattle.result["attacker"].size(), 1)
+	assert_eq(CampaignBattle.result["attacker"][0]["count"], 90)
+
+
+func test_an_assault_that_nobody_is_left_of_has_failed() -> void:
+	var sides: Array = _clash(CampaignArmyRef.raise(1), CampaignArmyRef.raise(1))
+	sides[0][0]._die()
+	sides[1][0]._die()
+	await get_tree().physics_frame
+	_battle._check_victory()
+	assert_eq(CampaignBattle.result, {"attacker_won": false, "attacker": [], "defender": []})
+
+
+func test_watching_the_replay_leaves_the_result_alone() -> void:
+	var sides: Array = _clash(CampaignArmyRef.raise(1), CampaignArmyRef.raise(1))
+	Replay.mode = Replay.Mode.PLAYBACK
+	sides[1][0]._die()
+	_battle._report_campaign_result("Victory!")
+	assert_true(CampaignBattle.result.is_empty())

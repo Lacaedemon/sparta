@@ -16,6 +16,11 @@ extends RefCounted
 ##                                            #   thresholds for that faction.
 ##     "provinces": [
 ##       {"id","name","owner","army","adj":[ids], "polygon":[[x,y],...], "label":[x,y],
+##        "regiments": [{"type","count","morale","training"}, ...],   # optional; the army
+##                               # regiment by regiment, in place of "army". A type is one of
+##                               # CampaignArmy.TYPES, and what a regiment leaves out is its
+##                               # type's own. "army": N raises N full regiments of the
+##                               # default line.
 ##        "one_way": <bool>,     # optional, default false; declares this province's
 ##                               # one-way exits intentional, suppressing the asymmetry warning
 ##        "deployment_gap_m": <m>}  # optional; metres between the two armies' spawn lines
@@ -39,6 +44,7 @@ extends RefCounted
 ## is recoverable (the caller falls back to the default map), so both push_warning()
 ## with a clear message and return {} (empty = failure) rather than a hard error.
 
+const CampaignArmyRef = preload("res://scripts/campaign/CampaignArmy.gd")
 const CampaignCalendarRef = preload("res://scripts/campaign/CampaignCalendar.gd")
 const CampaignProjectionRef = preload("res://scripts/campaign/CampaignProjection.gd")
 
@@ -96,11 +102,18 @@ static func parse_map(raw: Dictionary) -> Dictionary:
 		if typeof(p) != TYPE_DICTIONARY:
 			push_warning("Campaign map: each province must be an object")
 			return {}
-		for key in ["id", "name", "owner", "army", "adj", "polygon"]:
+		for key in ["id", "name", "owner", "adj", "polygon"]:
 			if not p.has(key):
 				push_warning("Campaign map: province is missing '%s': %s" % [key, p])
 				return {}
 		var id := int(p["id"])
+		if p.has("army") == p.has("regiments"):
+			push_warning("Campaign map: province %d needs either an 'army' or its 'regiments'" % id)
+			return {}
+		var regiments: Variant = CampaignArmyRef.raise(int(p["army"])) if p.has("army") \
+				else CampaignArmyRef.parse(p["regiments"], "Campaign map: province %d" % id)
+		if regiments == null:
+			return {}
 		if ids.has(id):
 			push_warning("Campaign map: duplicate province id %d" % id)
 			return {}
@@ -142,7 +155,7 @@ static func parse_map(raw: Dictionary) -> Dictionary:
 				return {}
 			one_way = p["one_way"]
 		var province: Dictionary = {
-			"id": id, "name": str(p["name"]), "owner": owner, "army": int(p["army"]),
+			"id": id, "name": str(p["name"]), "owner": owner, "regiments": regiments,
 			"adj": adj, "polygon": poly, "label": label,
 			"one_way": one_way,
 		}
