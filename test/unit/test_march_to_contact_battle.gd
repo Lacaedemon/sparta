@@ -33,10 +33,11 @@ func test_march_to_contact_settles_a_stranded_off_axis_engage_turn_in_a_live_bat
 	battle.drill_mode = true          # the sim keeps running once the lone hostile is gone
 	battle.terrain = []               # flat field: no pathfinding detour to confound the geometry
 	battle.scenario = [
-		{"team": 0, "type": "Infantry", "x": 500, "y": 300, "count": 50, "facing": [0, 1]},
+		{"team": 0, "type": "Infantry", "x": 500, "y": 300, "count": 50, "frontage": 3, "facing": [0, 1]},
 		# Due EAST of the mover: a 90-degree bearing off its DOWN facing, well past
 		# ENGAGE_TURN_THRESHOLD (75 degrees) -- and close enough to be in melee contact
-		# from the very first tick.
+		# from the very first tick, yet off the flank of so narrow a block: it strikes one who
+		# stands among its ranks with no turn at all.
 		{"team": 1, "type": "Infantry", "x": 530, "y": 300, "count": 12},
 	]
 	add_child_autofree(battle)

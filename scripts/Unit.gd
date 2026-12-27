@@ -5625,12 +5625,17 @@ func _combat_wheel_applies(enemy_unit: Unit) -> bool:
 
 
 ## Whether `enemy_unit`'s centre stands inside this block's own slot footprint (its half extents
-## in its grid's frame, about the anchor).
+## in its grid's frame, about the anchor). While it turns in place its men stay where they stood as
+## the turn began, and only the settle gives the grid back to them (_settle_engage_turn), so the
+## turn made so far is left out.
 func _enemy_inside_own_footprint(enemy_unit: Unit) -> bool:
 	if enemy_unit == null:
 		return false
 	var half: Vector2 = soldier_block_half_extents()
-	var local: Vector2 = (enemy_unit.position - position).rotated(-soldier_block_world_angle())
+	var angle: float = soldier_block_world_angle()
+	if _engage_turn_target != Vector2.ZERO:
+		angle -= angle_difference(_engage_turn_start_facing.angle(), facing.angle())
+	var local: Vector2 = (enemy_unit.position - position).rotated(-angle)
 	return absf(local.x) <= half.x and absf(local.y) <= half.y
 
 

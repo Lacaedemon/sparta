@@ -14,9 +14,15 @@ const BattleScript = preload("res://scripts/Battle.gd")
 const HUDScript = preload("res://scripts/HUD.gd")
 
 
-func _make_unit(max_soldiers: int = 120) -> Unit:
+## The files of a block with a foe 30 wu off its flank who stands clear of its own ground, so that it has to turn
+## to him. One who stands among its ranks it strikes with no turn at all (_face_for_action).
+const NARROW := 5
+
+
+func _make_unit(max_soldiers: int = 120, files: int = 0) -> Unit:
 	var u: Unit = Unit.new()
 	u.max_soldiers = max_soldiers
+	u.frontage_override = files
 	# _ready() (runs on add_child) sets soldiers = max_soldiers and joins groups.
 	add_child_autofree(u)
 	u.facing = Vector2.DOWN
@@ -71,7 +77,7 @@ func test_march_to_contact_has_a_hud_stance_entry() -> void:
 # --- Stop-and-fight: a plain move order stops the unit instead of marching through -----
 
 func test_march_to_contact_unit_in_melee_contact_stops_and_fights_instead_of_marching_through() -> void:
-	var u := _make_unit()
+	var u := _make_unit(120, NARROW)
 	u.team = 0
 	u.order_mode = Unit.ORDER_MARCH_TO_CONTACT
 	var enemy := _make_unit()
@@ -150,7 +156,7 @@ func test_march_to_contact_resumes_the_queued_move_once_the_enemy_is_defeated() 
 	# PathField an earlier test in the same suite run happened to leave active.
 	var old_pf: PathField = PathField.active
 	PathField.active = null
-	var u := _make_unit()
+	var u := _make_unit(120, NARROW)
 	u.team = 0
 	u.order_mode = Unit.ORDER_MARCH_TO_CONTACT
 	var enemy := _make_unit()
@@ -188,7 +194,7 @@ func test_march_to_contact_lets_a_disengaging_foe_go_rather_than_chasing_it() ->
 	# PathField.active save/restore: see the identical note in the resume-on-defeat test above.
 	var old_pf: PathField = PathField.active
 	PathField.active = null
-	var u := _make_unit()
+	var u := _make_unit(120, NARROW)
 	u.team = 0
 	u.order_mode = Unit.ORDER_MARCH_TO_CONTACT
 	var enemy := _make_unit()
@@ -231,7 +237,7 @@ func test_march_to_contact_settles_a_stranded_engage_turn_when_the_foe_disengage
 	# PathField.active save/restore: see the identical note on the sibling tests above.
 	var old_pf: PathField = PathField.active
 	PathField.active = null
-	var u := _make_unit()
+	var u := _make_unit(120, NARROW)
 	u.team = 0
 	u.order_mode = Unit.ORDER_MARCH_TO_CONTACT
 	var enemy := _make_unit()
