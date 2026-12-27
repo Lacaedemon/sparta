@@ -88,7 +88,8 @@
   1380,
   1440,
   1500,
-  1560
+  1560,
+  1620
  ],
  "camera": [
   {
@@ -120,13 +121,13 @@
    "tol": 4.0
   },
   {
-   "tick": 1560,
+   "tick": 1620,
    "uid": 1,
    "field": "state",
    "value": "IDLE"
   },
   {
-   "tick": 1560,
+   "tick": 1620,
    "uid": 1,
    "field": "position",
    "value": [
@@ -136,7 +137,7 @@
    "tol": 4.0
   },
   {
-   "tick": 1560,
+   "tick": 1620,
    "uid": 0,
    "field": "position",
    "value": [
