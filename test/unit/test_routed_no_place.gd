@@ -28,10 +28,11 @@ func _no_file(n: int) -> PackedInt32Array:
 
 
 ## A formed unit of MEN men that keeps its files on a re-form, man i standing 10 * (i + 1) wu south
-## of his place, stepped once.
+## of his place, stepped once. Its men keep on their slots, so each man's way runs to a place of his own.
 func _formed() -> Unit:
 	var u := Unit.new()
 	u.max_soldiers = MEN
+	u.relational_keeping = false
 	u.file_major_reform_mode = Unit.ReformMode.FILE_MAJOR
 	add_child_autofree(u)
 	u.seed_sim_soldiers()
