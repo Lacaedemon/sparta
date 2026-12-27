@@ -74,7 +74,7 @@ DEMOS=(
   # backstop holds bodies out of the hill, so a spawn overlapping it changes the fight).
   "trapped_routing|demos/inputs/routing-terrain-pathfinding.json|30|360|640|input"
   "terrain_exact_footprint|demos/inputs/terrain-exact-footprint-lane.json|30|350|640|input"
-  "river_ford|demos/inputs/river-ford-crossing.json|30|1730|720|input"
+  "river_ford|demos/inputs/river-ford-crossing.json|30|1820|720|input"
   "wading|demos/inputs/wading-two-fords.json|30|1200|720|input"
   "pin_down|demos/inputs/pin-down-attack.json|30|320|640|input"
   "sweep_routers|demos/inputs/sweep-routers.json|30|130|720|input"

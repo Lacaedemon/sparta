@@ -3109,8 +3109,8 @@ Shield arc under archery: two identical 60-man Infantry blocks, each under fire
 from its own Archers regiment due north.
 The left block faces the arrows and its shields cover them, while the right block
 is turned east and its flank is bare.
-Watch the two soldier counts diverge --- the facing block ends the clip at 51 of
-60 with morale 71, the turned one at 22 of 60 with morale 33.
+Watch the two soldier counts diverge --- the facing block ends the clip at 46 of
+60 with morale 62, the turned one at 25 of 60 with morale 36.
 :::
 
 ## Group attack distribution

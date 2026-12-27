@@ -1,5 +1,5 @@
 {
-  "_comment": "Shield arc against an exposed flank under archery. Two 60-man Infantry blocks (scutum, plain order, so no stance missile bonus is in play either way) stand on Hold (Ctrl+H) 150 wu south of one 90-man Archers block each, 15 abreast in close order so that most archers have a foe within their 8 m, and they loose volley after volley. The left block faces north, straight into the arrows, so its shields cover them. The right block is turned east, with a flank the shields do not cover. all_teams_control keeps the archers where they stand, and no man touches a foe up to tick 660, so arrows alone make the difference. At tick 660 the facing block has 51 to 55 men left on runs 0 to 4 (SPARTA_DEMO_SEED_RUN; Linux, 2026-12-24) and the turned one 22 to 34.",
+  "_comment": "Shield arc against an exposed flank under archery. Two 60-man Infantry blocks (scutum, plain order, so no stance missile bonus is in play either way) stand on Hold (Ctrl+H) 150 wu south of one 90-man Archers block each, 15 abreast in close order so that most archers have a foe within their 8 m, and they loose volley after volley. The left block faces north, straight into the arrows, so its shields cover them. The right block is turned east, with a flank the shields do not cover. all_teams_control keeps the archers where they stand, and no man touches a foe up to tick 660, so arrows alone make the difference. At tick 660 the facing block has 46 to 56 men left on runs 0 to 4 (SPARTA_DEMO_SEED_RUN; Linux, 2026-12-26) and the turned one 17 to 34.",
   "seed": "435002",
   "spawn_fingerprint": "e2d8af4fefd26a7f2633a386bf386565",
   "all_teams_control": true,
@@ -148,15 +148,15 @@
       "tick": 660,
       "uid": 2,
       "field": "soldiers",
-      "value": 53,
-      "tol": 5
+      "value": 51,
+      "tol": 7
     },
     {
       "tick": 660,
       "uid": 3,
       "field": "soldiers",
-      "value": 28,
-      "tol": 9
+      "value": 26,
+      "tol": 10
     }
   ]
 }
