@@ -57,12 +57,17 @@ static func _swing(f: Unit) -> float:
 			if f.can_keep_relationally() else half.length()
 
 
+## Whether `f` is bound farther than where `unit` stands, and so has to go round it.
+static func _goes_past(f: Unit, unit: Unit) -> bool:
+	return unit.position.distance_to(f.move_target) > _reach(f) + _reach(unit)
+
+
 ## How far from the water `unit` waits for `f`, who comes out against it: far enough for him to turn there and go
 ## round it, and a file's width over, since it does not step back for less (standing_back). One bound for where it
 ## stands goes round nobody.
 static func _room(f: Unit, unit: Unit) -> float:
 	var both: float = _reach(f) + _reach(unit)
-	var swing: float = _swing(f) - _reach(f) if unit.position.distance_to(f.move_target) > both else 0.0
+	var swing: float = _swing(f) - _reach(f) if _goes_past(f, unit) else 0.0
 	return both + swing + f.corner_clearance(NarrowWay.extents(f, 0)) + unit.file_pitch_wu()
 
 
@@ -99,7 +104,7 @@ static func waits_for(unit: Unit, to: Vector2, more: float = 0.0) -> Unit:
 		var both: float = _reach(f) + _reach(unit)
 		var near: bool = unit.position.distance_to(f.position) < both
 		var passes: bool = against and near and _off(f, ford) < off and not f.is_engaged() \
-				and unit.position.distance_to(f.move_target) > both
+				and _goes_past(f, unit)
 		var goes: bool = (_room(f, unit) + more > off if against else near) and _goes_over(f, ford, against)
 		var theirs: float = _off(f, ford) if _makes_for(f, ford) and not _is_in(f, ford) else -1.0
 		if (passes or goes) and (theirs < off or theirs == off and f.uid < unit.uid):
@@ -143,11 +148,11 @@ static func on_leg_back(unit: Unit) -> bool:
 			and not PathField.segment_intersects_rect(at, GuideWay.mark(unit), ford)
 
 
-## Which way `unit` steps back from the ford where it waits for `f`, or zero where it has no call to: once he is out
-## he has the room he was left.
+## Which way `unit` steps back from the ford where it waits for `f`, or zero where it has no call to: one who
+## goes past it has, once he is out, the room he was left.
 static func _back(unit: Unit, to: Vector2, f: Unit) -> Vector2:
 	var ford: Dictionary = ahead(unit)
-	if f == null or not _goes_over(f, ford, false) or not _against(f, to, ford) or unit._in_enemy_contact or unit.is_engaged() \
+	if f == null or _goes_past(f, unit) and not _goes_over(f, ford, false) or not _against(f, to, ford) or unit._in_enemy_contact or unit.is_engaged() \
 			or _room(f, unit) - _off(unit, ford) <= unit.file_pitch_wu():
 		return Vector2.ZERO
 	var own_side: String = "near" if unit.position.distance_to(ford["near"]) < unit.position.distance_to(ford["far"]) else "far"

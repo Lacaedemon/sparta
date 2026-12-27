@@ -269,7 +269,7 @@ func test_a_block_attacked_as_it_waits_fights_and_then_marches_on() -> void:
 func test_a_waiting_block_steps_back_no_farther_than_it_has_room() -> void:
 	for behind: Array in [[], [_foot(40, Vector2(620, 670))]]:
 		var units: Array[Unit] = await _start(FORD, [_foot(40, Vector2(620, 120)), _foot(40, Vector2(620, 600))] + behind)
-		units[0].move_target = Vector2(400, 820)
+		units[0].move_target = Vector2(600, 820)
 		units[1].move_target = Vector2(620, 60)
 		var back: Vector2 = FordTurn.standing_back(units[1], Vector2(620, 60), units[0])
 		assert_eq([back.x, back.y > 0.0], [0.0, behind.is_empty()], "not into a friend behind it")
