@@ -39,13 +39,20 @@ jobs:
           # Every check only reads local history; none pushes or fetches.
           persist-credentials: false
 
+      - name: Check the checkout is the PR merge ref
+        # The steps below take HEAD^1 as the PR's base, which holds only on the
+        # two-parent merge ref. On any other checkout HEAD^1 is the PR's own
+        # previous commit, and the checks would scan only the last commit.
+        if: github.event_name == 'pull_request'
+        run: git rev-parse --verify --quiet 'HEAD^2' > /dev/null || { echo "::error::HEAD is not the PR merge ref, so HEAD^1 is not the base tip"; exit 1; }
+
       - name: Check for issue/PR-number citations in GDScript comments
         env:
           # Pass the per-event base explicitly rather than relying on the
           # checkout's local main/origin/main state. A pull_request run checks
           # out the PR's merge ref, whose first parent (HEAD^1) is the base tip
           # it was merged into; the event's pull_request.base.sha is not used,
-          # because it stays at an older main and would count main's own new
+          # because it can stay at an older base tip and would count the base's new
           # lines as the PR's. A push event's `before` is the previous tip of
           # the branch. Falls through to check.sh's own
           # origin/main/main fallback (see resolve_comments_base) when neither
