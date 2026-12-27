@@ -34,6 +34,7 @@ func test_seed_points_every_body_at_the_unit_heading() -> void:
 
 func test_default_sync_tracks_the_unit_heading() -> void:
 	var u := _make_unit()
+	u.relational_keeping = false   # a test of the slot grid
 	u.seed_sim_soldiers()
 	u.facing = Vector2.RIGHT
 	u.step_sim_soldiers(0.1)

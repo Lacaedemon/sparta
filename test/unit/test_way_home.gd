@@ -25,8 +25,8 @@ func _rock(at: Rect2) -> PathField:
 	return field
 
 
-## Twelve men in their places at (500, 500) facing up the field, one of them, MAN, sent back from `at`.
-func _unit(horse: bool, at: Vector2) -> Unit:
+## Twelve men in their places at (500, 500) facing up the field, one of them, `man`, sent back from `at`.
+func _unit(horse: bool, at: Vector2, man: int = MAN) -> Unit:
 	var u := Unit.new()
 	add_child_autofree(u)
 	u.is_cavalry = horse
@@ -37,17 +37,17 @@ func _unit(horse: bool, at: Vector2) -> Unit:
 	SoldierBodies.seed(u)
 	u._sim_riding_back = PackedByteArray()
 	u._sim_riding_back.resize(COUNT)
-	u._sim_riding_back[MAN] = 1
-	u._sim_soldier_pos[MAN] = at
+	u._sim_riding_back[man] = 1
+	u._sim_soldier_pos[man] = at
 	return u
 
 
-func _home_after(u: Unit, ticks: int) -> int:
+func _home_after(u: Unit, ticks: int, man: int = MAN) -> int:
 	for t in range(ticks):
 		SoldierFlight.tick += 1
 		SoldierBodies.step(u, TICK)
 		SoldierPursuitStep.come_back(u, COUNT, u.soldier_world_slots(COUNT))
-		if not SoldierPursuitStep.riding_back(u, MAN):
+		if not SoldierPursuitStep.riding_back(u, man):
 			return t
 	return -1
 
@@ -55,10 +55,13 @@ func _home_after(u: Unit, ticks: int) -> int:
 func test_a_man_goes_round_the_rock_between_him_and_his_place() -> void:
 	for horse in [true, false]:
 		PathField.active = _rock(Rect2(400, 300, 260, 40))
-		var u: Unit = _unit(horse, Vector2(500, 180))
-		var place: Vector2 = u.soldier_world_slots(COUNT)[MAN]
-		assert_gt(_home_after(u, 3000), 0, "he comes home, on a horse: %s" % horse)
-		assert_lt(u._sim_soldier_pos[MAN].distance_to(place), u.soldier_body_radius() + 1.0,
+		# Afoot a man of the second rank: the others keep on the man who leads the right-hand file.
+		var man: int = MAN if horse else 6
+		var u: Unit = _unit(horse, Vector2(500, 180), man)
+		var place: Vector2 = u.soldier_world_slots(COUNT)[man]
+		assert_ne(SoldierKeepingGuide.guide_of(u) if not horse else -1, man, "setup: he is not the guide")
+		assert_gt(_home_after(u, 3000, man), 0, "he comes home, on a horse: %s" % horse)
+		assert_lt(u._sim_soldier_pos[man].distance_to(place), u.soldier_body_radius() + 1.0,
 				"and stands in his place")
 		assert_true(u._sim_rounds.is_empty(), "nobody is on his way, so nothing is kept of it")
 

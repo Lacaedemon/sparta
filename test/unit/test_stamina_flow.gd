@@ -23,6 +23,7 @@ func _make_unit(uid: int = 1, max_soldiers: int = 12) -> Unit:
 ## A seeded close-tier unit cruising at `speed` with its pool at `stamina`.
 func _cruising_unit(uid: int, speed: float, stamina: float = -1.0) -> Unit:
 	var u := _make_unit(uid)
+	u.relational_keeping = false   # a test of the slot grid
 	u.seed_sim_soldiers()
 	u._current_speed = speed
 	if stamina >= 0.0:

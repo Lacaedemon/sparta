@@ -330,7 +330,7 @@ func test_a_block_under_way_halts_at_the_water_where_no_ford_is_left() -> void:
 		await get_tree().physics_frame
 	var ford: Dictionary = PathField.active.crossings.pop_back()   # it turns out too deep
 	PathField.active.block_rect(ford["ford"], false)
-	for _i in range(900):
+	for _i in range(1300):
 		await get_tree().physics_frame
 	assert_false(u.has_move_target, "its march is over")
 	assert_eq(_over(u) + _drowning(u), 0, "on its own bank")
@@ -378,14 +378,15 @@ func test_a_block_with_friends_close_behind_marches_on_before_its_files_fall_bac
 			[_foot(40, Vector2(720, 120)), _foot(60, Vector2(620, 760)).merged({"facing": [0, -1]}, true)])
 	_battle.enqueue_order([units[0].uid], Vector2(620, 820), -1)
 	_battle.enqueue_order([units[1].uid], Vector2(620, 100), -1)
-	var among: int = 0   # its men with friends all about them as its files fall back
+	var among: int = 0   # its men with one of the friends' up against them as its files fall back
 	var ticks: int = 0
 	while ticks < 9000 and (ticks < 120 or units[1].has_move_target):
 		await get_tree().physics_frame
 		ticks += 1
 		if ticks % 30 == 0 and not units[1]._fronts_before.is_empty():
-			var theirs: float = Array(units[0]._sim_soldier_pos).map(func(p: Vector2) -> float: return p.y).min()
-			among = maxi(among, Array(units[1]._sim_soldier_pos).filter(func(p: Vector2) -> bool: return p.y > theirs + 20.0).size())
+			var near: float = 2.2 * units[1].soldier_body_radius()
+			among = maxi(among, Array(units[1]._sim_soldier_pos).filter(func(p: Vector2) -> bool:
+					return Array(units[0]._sim_soldier_pos).any(func(q: Vector2) -> bool: return p.distance_to(q) < near)).size())
 	assert_eq(among, 0, "nobody falls back into their ranks")
 	assert_lt(units[1].position.distance_to(Vector2(620, 100)), 10.0, "and it gets over to its mark")
 

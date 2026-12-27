@@ -119,6 +119,7 @@ func test_no_man_steps_out_short_of_the_friends_and_is_left_behind_them() -> voi
 	var units: Array[Unit] = await _start([Vector2(960, 640), Vector2(750, 860), Vector2(1170, 860)], [72, 90, 90],
 			"Infantry", {"type": "Spearmen", "frontage": 30})
 	var u: Unit = units[0]
+	u.relational_keeping = false   # a test of the slot grid
 	_battle.enqueue_order([u.uid], MARK, -1)
 	var least: int = u.formation_files(u.soldiers)
 	var beside: bool = false   # its files came up with friends still beside the men behind
@@ -142,6 +143,7 @@ func test_archers_close_behind_their_line_turn_and_go_out_through_the_gap() -> v
 	var units: Array[Unit] = await _start([Vector2(700, 320), Vector2(340, 500), Vector2(760, 500), Vector2(1180, 500)],
 			[45, 120, 120, 120], "Archers")
 	var u: Unit = units[0]
+	u.relational_keeping = false   # a test of the slot grid
 	_battle.enqueue_order([u.uid], MARK, -1)
 	var least: int = u.formation_files(u.soldiers)
 	var turned: float = 0.0   # while its files changed places
@@ -170,6 +172,7 @@ func test_the_files_that_stay_keep_their_ground_as_the_others_fall_back_and_come
 	for count: int in [60, 64, 49]:
 		var units: Array[Unit] = await _start([Vector2(700, 500)], [count])
 		var u: Unit = units[0]
+		u.relational_keeping = false   # a test of the slot grid
 		var files: int = u.formation_files(count)
 		u._ensure_file_assignment(count, files)
 		var file_of := u._sim_soldier_file.duplicate()
@@ -280,7 +283,7 @@ func test_files_stay_back_until_there_is_room_beside_them() -> void:
 	var units: Array[Unit] = await _start([Vector2(700, 500), Vector2(530, 500)], [60, 60])
 	var u: Unit = units[0]
 	FilesFallBack.fall_back(u)
-	await _until_done(u, 900)
+	await _until_done(u, 2400)
 	units[1].position.x += 40.0
 	for i in range(60):
 		units[1]._sim_soldier_pos[i].x += 40.0

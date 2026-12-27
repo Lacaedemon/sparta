@@ -32,6 +32,7 @@ func _drift(u: Unit) -> Vector2:
 
 func test_couple_never_teleports() -> void:
 	var u := _make_unit()
+	u.relational_keeping = false   # a test of the slot grid
 	# Shove every body far off formation, so the drift is huge.
 	for i in range(u._sim_soldier_pos.size()):
 		u._sim_soldier_pos[i] += Vector2(1000.0, 0.0)
@@ -105,6 +106,7 @@ func test_couple_still_averages_whole_regiment_when_not_engaged() -> void:
 	# The friendly-collision / non-combat path is unchanged: with no engaged soldiers, the
 	# fallback still averages drift over every body, exactly as before this fix.
 	var u := _make_unit()
+	u.relational_keeping = false   # a test of the slot grid
 	assert_false(u.is_engaged(), "a fresh idle unit is not engaged")
 	for i in range(u._sim_soldier_pos.size()):
 		u._sim_soldier_pos[i] += Vector2(8.0, 0.0)
@@ -483,6 +485,7 @@ func test_moving_soldier_bodies_not_speed_capped() -> void:
 	# state == MOVING, so the combined speed can exceed jog. Ramp over several ticks so
 	# the bounded arrival builds the lateral component up.
 	var u := _make_unit()
+	u.relational_keeping = false   # a test of the slot grid
 	u.state = Unit.State.MOVING
 	var march := Vector2(0.0, u.jog_speed)             # full jog already from march
 	u._approach_velocity = march
@@ -527,11 +530,13 @@ func test_backward_moving_body_capped_slower_than_forward() -> void:
 	# slot lies AHEAD (below, +y) steps forward and keeps the full jog cap. Same offset
 	# magnitude both ways, so the arrival force is identical -- only the cap differs.
 	var back_u := _make_unit()
+	back_u.relational_keeping = false   # a test of the slot grid
 	back_u.state = Unit.State.IDLE
 	# Displace bodies DOWN so their slots sit behind (above) them -> they back up.
 	var back_peak: float = _peak_speed_along_travel(back_u, Vector2(0.0, 200.0))
 
 	var fwd_u := _make_unit()
+	fwd_u.relational_keeping = false   # a test of the slot grid
 	fwd_u.state = Unit.State.IDLE
 	# Displace bodies UP so their slots sit ahead (below) them -> they step forward.
 	var fwd_peak: float = _peak_speed_along_travel(fwd_u, Vector2(0.0, -200.0))
@@ -548,6 +553,7 @@ func test_sideways_body_keeps_full_jog_cap() -> void:
 	# facing = DOWN. A body displaced purely sideways (x) moves perpendicular to its
 	# facing -- neither forward nor backward -- so it keeps the full jog cap, unslowed.
 	var u := _make_unit()
+	u.relational_keeping = false   # a test of the slot grid
 	u.state = Unit.State.IDLE
 	var peak: float = _peak_speed_along_travel(u, Vector2(200.0, 0.0))
 	assert_almost_eq(peak, u.jog_speed, 1e-3,

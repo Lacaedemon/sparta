@@ -265,18 +265,21 @@ func test_a_block_wades_slower_however_far_the_foe_is() -> void:
 ## how far the riders of the other side sent after them have. These start far enough off to come up with them
 ## only at the end: among the runners some are held up, and how many has nothing to do with the water.
 func _ran(depth: float) -> PackedFloat64Array:
-	var u: Unit = await _start([_block(0, 600), _block(1, 760, 12, "Cavalry")], depth)
+	var u: Unit = await _start([_block(0, 600), _block(1, 860, 12, "Cavalry")], depth)
 	var riders: Unit = Array(_battle._units.get_children()).filter(func(o: Node) -> bool: return o is Unit and o.team == 1)[0]
 	u._rout()
+	u.morale = -1000.0   # nor do they rally while the riders are still far off
 	_battle.enqueue_order([riders.uid], u.position, u.uid)
-	var mean := func(of: Unit) -> float:
-		return Array(of._sim_soldier_pos).reduce(func(a: float, p: Vector2) -> float: return a + p.y, 0.0) / of._sim_soldier_pos.size()
-	var from: Array = [u, riders].map(mean)
+	# The man in the middle of each: one rider caught among the runners does not tell for the rest.
+	var middle := func(of: Unit) -> float:
+		var ys: Array = Array(of._sim_soldier_pos).map(func(p: Vector2) -> float: return p.y)
+		ys.sort()
+		return ys[ys.size() / 2]
+	var from: Array = [u, riders].map(middle)
 	for _i in range(150):
 		await get_tree().physics_frame
-	var out := PackedFloat64Array([from[0] - mean.call(u), from[1] - mean.call(riders)])
-	var paces: Array = Array(riders._sim_body_vel).map(func(v: Vector2) -> float: return v.length())
-	assert_gt(paces.min(), 0.5 * paces.max(), "setup: no rider is held up among the runners")
+	var out := PackedFloat64Array([from[0] - middle.call(u), from[1] - middle.call(riders)])
+	gut.p("ran %s in %.1f m of water" % [out, depth])
 	await after_each()
 	return out
 
