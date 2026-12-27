@@ -25,4 +25,7 @@ jobs:
     uses: Morrison-Lab/gha/.github/workflows/lint-markdown.yml@v2
     with:
       fail: false
-      base-ref: ${{ github.event.pull_request.base.sha }}
+      # The PR merge ref's first parent: the base tip the PR was merged into.
+      # The event's pull_request.base.sha can stay at an older main and would
+      # count main's own new lines as the PR's.
+      base-ref: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}
