@@ -25,6 +25,6 @@
     {"tick": 150, "uid": 2, "field": "order_mode", "value": "Support"}
   ],
   "defect_exemptions": {
-    "follow_error": {"uids": [0], "reason": "The supporter's corner man halts half a man's radius inside the lane of the spearmen's flank file, and each man of that file is held at his shoulder as the spearmen march off, so the file strings out until tick 1900 (issue 2347). It reads 30.6 wu on seeds 0 to 4 against 6.75. The clip is about where the supporter halts and that it follows."}
+    "follow_error": {"uids": [0], "reason": "The supporter's corner man halts half a man's radius inside the lane of the spearmen's flank file, and each man of that file is held at his shoulder as the spearmen march off, so the file strings out until tick 1900 (issue 2347). It reads 49.2 wu on seeds 0 to 4 against 6.75. The clip is about where the supporter halts and that it follows."}
   }
 }

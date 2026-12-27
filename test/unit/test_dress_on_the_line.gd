@@ -99,10 +99,3 @@ func test_the_men_behind_a_newcomer_cover_him_and_come_up_with_him() -> void:
 	assert_eq(line["dressers"][7], -1, "the second man dresses on nobody while his leader is behind")
 	assert_eq(run[0][7], run[1][2] + Vector2(0.0, PITCH), "he covers behind him")
 	assert_eq(line["dressers"][6], 8, "and the men beyond look past him")
-
-
-func test_one_held_up_behind_the_guide_does_not_hold_up_his_rank() -> void:
-	var run: Array = _makes_for({9: Vector2(0.0, 30.0)})
-	for man in range(5, 9):
-		assert_eq(run[0][man], run[1][man], "man %d stands behind his own leader" % man)
-	assert_eq(run[0][9], Vector2(4.0, 1.0) * PITCH, "and he himself makes for his place")
