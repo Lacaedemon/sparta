@@ -3614,6 +3614,7 @@ Two friendly units that march at each other both halt as they come up on each ot
 The one with fewer men goes first, since it has the shorter way round.
 The other stands until it has gone by, and then marches on.
 At a [ford](#rivers-and-fords) the one farther from the water waits instead, whichever is larger.
+One that has come over goes on before one that stands in its way and has yet to cross.
 No source found so far tells how two friendly units settled this, so which goes first is the game's own reading.
 
 A unit sent from the side into a gap in a line goes to the ground behind the gap, turns there and marches straight in.
