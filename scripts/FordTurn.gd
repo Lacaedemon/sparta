@@ -117,8 +117,8 @@ static func _on_its_way(f: Unit, unit: Unit, ford: Dictionary) -> bool:
 
 
 ## The friend for whom `unit`, on its way to `to`, waits its turn at a ford: one bound the other way, till he
-## is out and past it, off the ground its front is to sweep (or, bound for where it stands, till it has room to go), or one before it not yet clear of its front.
-## It leaves the first `more` room than it needs to stand where it does.
+## is out and past it, off the ground its front is to sweep (or, bound for where it stands, till it has room to go),
+## or one before it not yet clear of its front. It leaves the first `more` room than it needs to stand where it does.
 static func waits_for(unit: Unit, to: Vector2, more: float = 0.0) -> Unit:
 	var ford: Dictionary = ahead(unit) if not FordPassage.water(unit).is_empty() else {}
 	if ford.is_empty() or _is_in(unit, ford):
