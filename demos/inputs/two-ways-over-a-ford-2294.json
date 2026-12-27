@@ -1,5 +1,5 @@
 {
-  "_comment": "A river 10 m across, 1.9 m deep, with one ford 21 m wide and 0.4 m deep. Eighty swordsmen start on the north bank for a mark to the south-west, thirty on the south bank for one to the north-east. The thirty halt well back from the water; the others come out, wheel round them and go on; then the thirty go into it. Drill mode, all one team.",
+  "_comment": "A river 10 m across, 1.9 m deep, with one ford 21 m wide and 0.4 m deep. Eighty swordsmen start on the north bank for a mark to the south-west, thirty on the south bank for one to the north-east. The thirty halt well back from the water; the others come out, wheel round them and go on; then the thirty make for it. Drill mode, all one team.",
   "seed": "22941",
   "drill": true,
   "map": {
@@ -24,7 +24,7 @@
     {"tick": 10, "uid": 1, "field": "position", "value": [600, 770], "tol": 2.0},
     {"tick": 900, "uid": 1, "field": "position", "min": [null, 755]},
     {"tick": 3300, "uid": 0, "field": "position", "value": [370, 850], "tol": 4.0},
-    {"tick": 3500, "uid": 1, "field": "position", "max": [null, 620]},
+    {"tick": 3500, "uid": 1, "field": "position", "max": [null, 700]},
     {"tick": 3500, "uid": 1, "field": "soldiers_in_block_terrain", "value": 0}
   ]
 }

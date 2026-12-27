@@ -112,7 +112,10 @@ static func _take_up_leg(unit: Unit) -> void:
 		var across: float = unit._guide_post(guide).dot(SoldierFollow.right_of(unit.facing))
 		var to_mark: Vector2 = mark - unit._sim_soldier_pos[guide]
 		if worth_it and absf(across) < to_mark.length():
-			front = to_mark.rotated(asin(across / to_mark.length())).normalized()
+			var ahead: Vector2 = to_mark.rotated(asin(across / to_mark.length())).normalized()
+			# With the mark close by he may come to stand past it: he would turn the long way round, on the wrong man.
+			if unit.facing.angle_to(ahead) * turn > 0.0:
+				front = ahead
 		if not WheelRoom.has(unit, guide, unit.facing.angle_to(front), mark):
 			GuideFlank.take_up(unit, way)
 			return

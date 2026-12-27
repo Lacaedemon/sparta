@@ -404,11 +404,25 @@ func test_a_quarter_folded_block_given_a_fresh_move_is_validated_squared() -> vo
 	# 342 wu depth reaches up into the hill, which ends at y 580.
 	var u := _make_quarter_folded_block(Vector2(1250, 1100))
 	u.reform_before_move = false
+	u.relational_keeping = false   # a block whose men keep on each other goes off as they stand
 	var b := _battle_with(u)
 	b._apply_order_cmd({"units": [1], "x": 1250.0, "y": 740.0, "target": -1})
 	assert_almost_eq(u._formation_angle, 0.0, 0.001, "sanity check: the order re-squared the grid")
 	assert_true(u.has_move_target, "sanity check: a plain march, no turn or reform hold")
 	assert_true(_clear_in_final_grid(u), "the destination is clear in the squared grid it marches in")
+	_assert_responded_and_advanced(u, Vector2(1250, 1100))
+
+
+func test_a_quarter_folded_block_that_goes_as_it_stands_is_validated_folded() -> void:
+	# Its men keep on each other and march off turned as they are, so the 36 wu depth they march
+	# in is what has to clear the hill, and it does: the mark is not pulled back.
+	var u := _make_quarter_folded_block(Vector2(1250, 1100))
+	u.reform_before_move = false
+	var b := _battle_with(u)
+	b._apply_order_cmd({"units": [1], "x": 1250.0, "y": 740.0, "target": -1})
+	assert_almost_eq(u._formation_angle, PI * 0.5, 0.001, "the men stay turned as they stood")
+	assert_true(_clear_in_final_grid(u), "the destination is clear in the grid it marches in")
+	assert_lt(u.move_target.distance_to(Vector2(1250, 740)), 0.01, "and is the one it was given")
 	_assert_responded_and_advanced(u, Vector2(1250, 1100))
 
 

@@ -97,8 +97,18 @@ static func has_come_over(f: Unit, unit: Unit) -> bool:
 	var ford: Dictionary = ahead(unit)
 	if ford.is_empty() or not _against(f, unit.move_target, ford) or _makes_for(f, ford):
 		return false
-	var on_way: Vector2 = Geometry2D.get_closest_point_to_segment(f.position, unit.position, ford[_own_side(unit, ford)])
-	return f.position.distance_to(on_way) < _reach(f)
+	return _off_way(f, unit, ford) < _reach(f)
+
+
+## How far `f` is from the way `unit` goes to `ford`.
+static func _off_way(f: Unit, unit: Unit, ford: Dictionary) -> float:
+	return f.position.distance_to(Geometry2D.get_closest_point_to_segment(f.position, unit.position, ford[_own_side(unit, ford)]))
+
+
+## Whether `f`, come over against `unit`, has still a corner on the ground its front sweeps on its way to `ford`:
+## going up to him, it would stand in his way.
+static func _on_its_way(f: Unit, unit: Unit, ford: Dictionary) -> bool:
+	return _off_way(f, unit, ford) < _reach(f) + NarrowWay.extents(unit, 0).x
 
 
 ## The friend for whom `unit`, on its way to `to`, waits its turn at a ford: one bound the other way, till he
@@ -113,7 +123,7 @@ static func waits_for(unit: Unit, to: Vector2, more: float = 0.0) -> Unit:
 		var against: bool = _against(f, to, ford)
 		var both: float = _reach(f) + _reach(unit)
 		var near: bool = unit.position.distance_to(f.position) < both
-		var passes: bool = against and near and _off(f, ford) < off and not f.is_engaged() \
+		var passes: bool = against and (near or _on_its_way(f, unit, ford)) and _off(f, ford) < off and not f.is_engaged() \
 				and _goes_past(f, unit)
 		var goes: bool = (_room(f, unit) + more > off if against else near) and _goes_over(f, ford, against)
 		var theirs: float = _off(f, ford) if _makes_for(f, ford) and not _is_in(f, ford) else -1.0
