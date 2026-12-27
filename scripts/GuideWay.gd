@@ -42,12 +42,15 @@ static func step(unit: Unit, delta: float) -> void:
 
 ## Whether `unit` goes on by the turn it has come to though the leg after it is shut from there: its wheel onto that
 ## leg brings it to where it is open, which is what the turn was laid out for (GapTurns). Not if its guide, who looks
-## again, finds a way of fewer turns that it can go off on.
+## again, finds a way of fewer turns that it can go off on. For one of as many turns he does not leave it: two such
+## ways could each look the better from the other's turn.
 static func _wheels_on(unit: Unit) -> bool:
 	var at: Vector2 = middle(unit)
 	var half: Vector2 = NarrowWay.extents(unit, 0)
 	if not GapTurns.wheels_off(unit, ways(unit), at, unit.guide_way[1], half):
 		return false
+	if unit.guide_way.size() < 3:
+		return true   # no turn is left to be spared
 	var kept: Dictionary = unit._kept_way
 	var other: PackedVector2Array = GuideGap.look(unit, at)
 	var fewer: bool = not other.is_empty() and other.size() < unit.guide_way.size() - 1 \

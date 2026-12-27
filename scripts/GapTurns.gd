@@ -33,9 +33,22 @@ static func with_room(unit: Unit, ways: RouteRoundBoxes, from: Vector2, points: 
 	return InLineWithGap.from_here(unit, from, out)
 
 
-## The way through `points` with each turn moved to where the block has room for it, as with_room says.
+## The way through `points` with each turn moved to where the block has room for it, as with_room says. A leg that
+## ends at a turn grows as that turn is moved on, so he first asks of it only the room of the front, and holds each leg
+## to all it needs (_open_beyond) once he knows where it ends. If one falls short he lays the turns by that from the start.
 static func placed(unit: Unit, ways: RouteRoundBoxes, from: Vector2, points: PackedVector2Array, half: Vector2,
 		all_of_them: bool) -> PackedVector2Array:
+	var wheels_at: Dictionary = {}   # its front as it wheels, by turn
+	var out: PackedVector2Array = _laid(unit, ways, from, points, half, all_of_them, wheels_at)
+	if not out.is_empty() and wheels_at.keys().all(func(i: int) -> bool:
+			return _open_beyond(unit, ways, out[i], out[i + 1], wheels_at[i], half)):
+		return out
+	return _laid(unit, ways, from, points, half, all_of_them)
+
+
+## placed, which it does at one go, by the front each leg needs if it is to note in `wheels_at` where the block wheels.
+static func _laid(unit: Unit, ways: RouteRoundBoxes, from: Vector2, points: PackedVector2Array, half: Vector2,
+		all_of_them: bool, wheels_at: Variant = null) -> PackedVector2Array:
 	var out: PackedVector2Array = points.duplicate()
 	var front: Vector2 = unit.facing
 	var before: Vector2 = from
@@ -49,7 +62,7 @@ static func placed(unit: Unit, ways: RouteRoundBoxes, from: Vector2, points: Pac
 		var place: Vector2 = Vector2.INF if round_it \
 				else GuideFlank.past(ways.boxes, legs, kept, half, unit.soldier_body_radius())
 		if not place.is_finite():
-			place = _place(unit, ways, legs, on_leg, half)
+			place = _place(unit, ways, legs, on_leg, half, wheels_at != null and i + 2 < out.size())
 			var on_past: Vector2 = GuideFlank.past(ways.boxes, legs, kept, half, unit.soldier_body_radius()) \
 					if round_it and not place.is_finite() else Vector2.INF
 			round_it = place.is_finite() or round_it and not on_past.is_finite()
@@ -59,6 +72,8 @@ static func placed(unit: Unit, ways: RouteRoundBoxes, from: Vector2, points: Pac
 		elif all_of_them:
 			return PackedVector2Array()
 		front = on_leg.call(out[i])
+		if round_it and wheels_at != null:
+			wheels_at[i] = front
 		before = out[i] + (_aside(front, _turn(unit, front, out[i], legs[2], half), half) if round_it else Vector2.ZERO)
 	return out
 
@@ -146,8 +161,9 @@ static func _aside(front: Vector2, turn: float, half: Vector2) -> Vector2:
 
 
 ## Where such a block wheels between the two `legs` (three points), its front on the first that
-## `on_leg` gives for where it ends, or INF.
-static func _place(unit: Unit, ways: RouteRoundBoxes, legs: Array[Vector2], on_leg: Callable, half: Vector2) -> Vector2:
+## `on_leg` gives for where it ends, or INF. If the second is still to `grow` it needs the room of the front only.
+static func _place(unit: Unit, ways: RouteRoundBoxes, legs: Array[Vector2], on_leg: Callable, half: Vector2,
+		grow: bool = false) -> Vector2:
 	var spare: Vector2 = half + Vector2.ONE * SPARE * unit.soldier_body_radius()
 	var onto: Vector2 = legs[1].direction_to(legs[2])
 	var kept: Vector2 = on_leg.call(legs[1])
@@ -161,17 +177,18 @@ static func _place(unit: Unit, ways: RouteRoundBoxes, legs: Array[Vector2], on_l
 				legs[1] + legs[0].direction_to(legs[1]) * k * STEP]:
 			if KeptWay.is_open(ways, legs[0], PackedVector2Array([at])) \
 					and wheels(unit, ways, at, legs[2], on_leg.call(at), half) \
-					and _wheels_at(unit, ways, at, legs[2], on_leg.call(at), spare, half):
+					and _wheels_at(unit, ways, at, legs[2], on_leg.call(at), spare, half, grow):
 				return at
 	return Vector2.INF
 
 
 ## Whether such a block, `body_half` its extents to the edge of its bodies, wheels at `at` onto the way to `to` clear of
-## every box and has that way open from there.
+## every box and has that way open from there, to its front only if that way is still to `grow`.
 static func _wheels_at(unit: Unit, ways: RouteRoundBoxes, at: Vector2, to: Vector2, front: Vector2,
-		body_half: Vector2, half: Vector2) -> bool:
+		body_half: Vector2, half: Vector2, grow: bool = false) -> bool:
 	var turn: float = _turn(unit, front, at, to, half)
-	return _open_beyond(unit, ways, at, to, front, half) \
+	return (KeptWay.is_open(ways, at + _aside(front, turn, half), PackedVector2Array([to])) if grow \
+			else _open_beyond(unit, ways, at, to, front, half)) \
 			and WheelRoom.swings(ways.boxes, at, front, body_half, _hinge(front, turn, half), turn)
 
 

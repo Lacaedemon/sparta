@@ -74,3 +74,17 @@ func test_a_squad_at_a_turn_takes_the_straight_way_that_has_opened() -> void:
 
 func test_a_narrow_block_sent_close_behind_the_rock_gets_there() -> void:
 	await _marches_past(20, 5, Vector2(1060, 440), Vector2(1330, 700), 3600)
+
+
+func test_a_guide_at_a_turn_leaves_it_for_a_way_of_fewer_turns_only() -> void:
+	var u: Unit = (await _start(30, 8, Vector2(500, 300)))[1]
+	var at: Vector2 = GuideWay.middle(u)
+	u.move_target = at + Vector2(600, 40)
+	u.guide_way_to = u.move_target
+	u._kept_way = {"files": 4, "points": PackedVector2Array([at])}
+	var kept: Dictionary = u._kept_way.duplicate()
+	u.guide_way = PackedVector2Array([at, u.move_target])
+	assert_true(GuideWay._wheels_on(u), "with one leg left he wheels onto it")
+	u.guide_way = PackedVector2Array([at, at + Vector2(400, 200), u.move_target])
+	assert_false(GuideWay._wheels_on(u), "with two, and his mark open to him, he goes straight there")
+	assert_eq(u._kept_way, kept, "and his looking changes nothing of the way he is on")
