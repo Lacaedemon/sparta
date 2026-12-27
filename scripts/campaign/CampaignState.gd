@@ -555,6 +555,8 @@ func snapshot() -> Dictionary:
 		"truce": _truce.duplicate(),
 		"current_faction": current_faction,
 		"turn": turn,
+		"rest_morale": rest_morale,
+		"learnt_in_a_fight": learnt_in_a_fight,
 	}
 
 
@@ -580,3 +582,5 @@ func restore(snap: Dictionary) -> void:
 		_truce[key] = int(truce_snap[key])
 	current_faction = int(snap.get("current_faction", current_faction))
 	turn = int(snap.get("turn", turn))
+	rest_morale = snap.get("rest_morale", rest_morale)
+	learnt_in_a_fight = snap.get("learnt_in_a_fight", learnt_in_a_fight)

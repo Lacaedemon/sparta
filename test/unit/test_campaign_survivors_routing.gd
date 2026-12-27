@@ -98,15 +98,22 @@ func test_regiments_past_the_most_a_side_can_deploy_come_back_untouched() -> voi
 	assert_eq(CampaignBattle.result["defender"].size(), 1)
 
 
-func test_men_merged_into_another_regiment_come_back_with_it() -> void:
-	var sides: Array = _clash([CampaignArmyRef.regiment("Infantry", 40), CampaignArmyRef.regiment("Infantry", 50)],
+func test_merged_regiments_are_separate_again_after_the_battle() -> void:
+	var sides: Array = _clash([CampaignArmyRef.regiment("Cavalry", 80), CampaignArmyRef.regiment("Infantry", 120)],
 			CampaignArmyRef.raise(1))
+	sides[0][0].soldiers = 40   # half the horse fall before it takes the foot in
 	sides[0][0].absorb(sides[0][1])
+	assert_eq(sides[0][0].soldiers, 160, "precondition: they are one unit")
+	_battle._spawn_rearguard_detachment(sides[0][0], 10, 100.0)
+	sides[0][0].soldiers = 51
 	sides[1][0]._die()
 	await get_tree().physics_frame
 	_battle._check_victory()
-	assert_eq(CampaignBattle.result["attacker"].size(), 1)
-	assert_eq(CampaignBattle.result["attacker"][0]["count"], 90)
+	var left: Array = CampaignBattle.result["attacker"]
+	assert_eq(left.map(func(r: Dictionary) -> Array: return [r["type"], r["count"]]), [["Cavalry", 16], ["Infantry", 45]],
+			"a quarter of the 51 and of the 10 were horse, and no man is lost to rounding")
+	assert_almost_eq(left[0]["training"], 0.64, 0.0001, "each has learnt from its own training on")
+	assert_almost_eq(left[1]["training"], 0.55, 0.0001)
 
 
 func test_a_rearguard_is_part_of_the_regiment_that_left_it_behind() -> void:

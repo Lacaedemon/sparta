@@ -2216,11 +2216,13 @@ What is left of each regiment after a battle goes back to the campaign:
   Beaten defenders fall back to the largest army of their own in a province next to the one
   they lost.
   With no friendly province next to it, they are lost.
+- Regiments that you merged for the battle are separate again, each with its share of the men
+  that are left.
 - A regiment that comes through a fight has learnt from it, and its training goes up.
 - An army that stays where it is for a turn gets part of its morale back, but no men.
 
-With **Auto-resolve battles** on, or when two AI factions fight, dice decide: every regiment of the
-winner loses the same share of its men, and the loser's army is destroyed.
+With **Auto-resolve battles** on, and whenever an AI faction is the one to attack, dice decide:
+every regiment of the winner loses the same share of its men, and the loser's army is destroyed.
 
 **The campaign clock.** The top-centre readout is the campaign date --- "Day 1, 00:00"
 when a scenario opens. It starts **paused**, and stays paused until you start it, so

@@ -292,6 +292,18 @@ func test_ai_declares_war_on_weak_bordering_neutral() -> void:
 	assert_gt(msgs.size(), 0, "the decision is reported for the UI/log")
 
 
+func test_ai_weighs_a_neighbour_by_its_men() -> void:
+	# F1 has one regiment. F2 has five men, which is an army of 1 on the map too.
+	var s := CampaignState.new(_map4(), 1)
+	s.provinces[1]["regiments"] = CampaignArmy.raise(1)
+	s.provinces[2]["regiments"] = [CampaignArmy.regiment("Infantry", 5)]
+	s.make_peace(1, 0)
+	s.make_peace(1, 2)
+	s.run_ai_diplomacy(1)
+	assert_true(s.at_war(1, 2), "it declares war on five men")
+	assert_false(s.at_war(1, 0), "but not on two regiments")
+
+
 func test_ai_does_not_declare_war_on_a_strong_neighbour() -> void:
 	var s := CampaignState.new(_map4(), 1)
 	# F0 (strength 2) borders only F1 (strength 10); it must not pick that fight.
@@ -447,6 +459,7 @@ func test_the_dice_thin_and_harden_each_regiment_of_the_side_that_wins() -> void
 	var m := _map()
 	m["provinces"][0]["army"] = 20
 	var s := CampaignState.new(m, 7)
+	s.learnt_in_a_fight = 0.25
 	s.move_or_attack(0, 1)
 	var left: Array = s.regiments_of(1)
 	assert_eq(left.size(), 20, "every regiment is still there")
@@ -456,7 +469,7 @@ func test_the_dice_thin_and_harden_each_regiment_of_the_side_that_wins() -> void
 		var full: Dictionary = CampaignArmy.regiment(CampaignArmy.LINE[i % 5])
 		assert_eq(left[i]["type"], full["type"])
 		assert_almost_eq(left[i]["count"] / float(full["count"]), share, 0.02, "each lost the same share")
-		assert_gt(left[i]["training"], full["training"], "and learnt")
+		assert_almost_eq(left[i]["training"], 1.0 - (1.0 - full["training"]) * 0.75, 0.0001, "and learnt")
 
 
 func test_an_army_that_stays_put_gets_its_morale_back() -> void:
@@ -631,10 +644,14 @@ func test_snapshot_restore_round_trips_state() -> void:
 	s.move_or_attack(0, 2)        # occupy P2 -> owner/army/acted change
 	s.make_peace(ROME, GAULS, 3)  # diplomacy + truce change
 	s.end_turn()                  # current_faction / turn change
+	s.rest_morale = 5.0
+	s.learnt_in_a_fight = 0.3
 	var snap: Dictionary = s.snapshot()
 
 	var fresh := _state()
 	fresh.restore(snap)
+	assert_eq(fresh.rest_morale, 5.0, "how fast morale comes back restored")
+	assert_eq(fresh.learnt_in_a_fight, 0.3, "how much a fight teaches restored")
 	for id in [0, 1, 2]:
 		assert_eq(fresh.owner_of(id), s.owner_of(id), "owner of %d restored" % id)
 		assert_eq(fresh.regiments_of(id), s.regiments_of(id), "army of %d restored" % id)

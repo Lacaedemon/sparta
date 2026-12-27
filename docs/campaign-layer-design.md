@@ -111,7 +111,8 @@ What exists today, exactly. Every symbol below is in the code on `main`.
 - `scripts/campaign/CampaignHUD.gd` -- turn banner, standings, diplomacy
   panel, victory overlay.
 - `data/campaigns/*.json` -- data-driven maps: factions (name, color),
-  rulers, provinces (id, name, owner, army, adjacency, polygon, label),
+  rulers, provinces (id, name, owner, `army` or
+  `regiments`, adjacency, polygon, label),
   optional starting `peace` pairs with truce lengths, and the optional
   per-campaign clock and ground-scale keys `ticks_per_day` (positive
   integer, default 24), `metres_per_unit` (positive, default 800.0) and
@@ -134,9 +135,9 @@ faction to completion synchronously, then hands play back.
 a defended enemy province (and "quick resolve" is off), the campaign stores
 into `CampaignBattle`:
 
-- `pending` -- `{from, to, attacker, defender, attacker_name, defender_name,
-  attacker_color, defender_color, to_name}`, `attacker` and `defender` being
-  each side's regiments,
+- `pending` -- `{from, to, attacker, defender, learnt_in_a_fight,
+  attacker_name, defender_name, attacker_color, defender_color, to_name}`,
+  `attacker` and `defender` being each side's regiments,
 - `snapshot` -- `CampaignState.snapshot()` (owners, armies, acted flags,
   diplomacy, turn), because the scene swap destroys the state object,
 - `active = true`,

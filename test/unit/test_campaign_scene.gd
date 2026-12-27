@@ -184,8 +184,10 @@ func test_contested_attack_launches_battle_not_auto_resolve() -> void:
 	assert_true(map._is_contested(0, 6), "precondition: Helvetia is a defended enemy province")
 	# _capture_clash is the testable half of _launch_tactical_battle (which also swaps
 	# scenes); it fills the holder the battle scene reads.
+	map._state.learnt_in_a_fight = 0.4
 	map._capture_clash(0, 6)
 	assert_true(CampaignBattle.active, "a battle is now in flight")
+	assert_eq(CampaignBattle.pending["learnt_in_a_fight"], 0.4, "the campaign sets how much it teaches")
 	assert_eq(int(CampaignBattle.pending["from"]), 0)
 	assert_eq(int(CampaignBattle.pending["to"]), 6)
 	# Read the expected armies from the live state, not hardcoded map values, so a map
