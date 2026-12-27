@@ -109,8 +109,7 @@ static func _worth_it(unit: Unit, from: Vector2, to: Vector2, half: Vector2) -> 
 static func goes_off(unit: Unit, ways: RouteRoundBoxes, from: Vector2, to: Vector2, half: Vector2) -> bool:
 	return GuideFlank.is_open(ways.boxes, from, to, unit.facing, half, unit.soldier_body_radius()) \
 			or wheels(unit, ways, from, to, unit.facing, half) and _swings(unit, ways, from, to, half) \
-			and KeptWay.is_open(ways, from + _aside(unit.facing, _turn(unit, unit.facing, from, to, half), half),
-				PackedVector2Array([to]))
+			and _open_beyond(unit, ways, from, to, unit.facing, half)
 
 
 ## Whether it has room at `from` to wheel as it stands onto the leg to `to`.
@@ -167,5 +166,16 @@ static func _place(unit: Unit, ways: RouteRoundBoxes, legs: Array[Vector2], on_l
 static func _wheels_at(unit: Unit, ways: RouteRoundBoxes, at: Vector2, to: Vector2, front: Vector2,
 		body_half: Vector2, half: Vector2) -> bool:
 	var turn: float = _turn(unit, front, at, to, half)
-	return KeptWay.is_open(ways, at + _aside(front, turn, half), PackedVector2Array([to])) \
+	return _open_beyond(unit, ways, at, to, front, half) \
 			and WheelRoom.swings(ways.boxes, at, front, body_half, _hinge(front, turn, half), turn)
+
+
+## Whether the way to `to` is open to the block from where it stands once it has wheeled onto it at `at`, its front
+## then to `front`. On a leg long enough its way runs straight ahead (_turn) and takes the room of its front. On a
+## shorter one it goes aslant, by as much as the wheel carried its middle aside, and sweeps wider than that.
+static func _open_beyond(unit: Unit, ways: RouteRoundBoxes, at: Vector2, to: Vector2, front: Vector2,
+		half: Vector2) -> bool:
+	var turn: float = _turn(unit, front, at, to, half)
+	var from: Vector2 = at + _aside(front, turn, half)
+	return KeptWay.is_open(ways, from, PackedVector2Array([to])) and (_worth_it(unit, at, to, half) \
+			or GuideFlank.is_open(ways.boxes, from, to, front.rotated(turn), half, unit.soldier_body_radius()))

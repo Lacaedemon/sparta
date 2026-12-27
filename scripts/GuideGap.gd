@@ -48,11 +48,19 @@ static func _best(unit: Unit, from: Vector2, fronts: PackedInt32Array, ample: bo
 				ways = WaysPast.lay(unit, in_way, n)[0]
 				ways.clearance -= unit.soldier_body_radius()
 				var straight: PackedVector2Array = ways.find(from, unit.move_target)
-				if straight.size() == 1:
+				if straight.size() == 1 and _goes_straight_on(unit, ways, from):
 					return {"points": straight, "close": true}
 			if n != fronts[0]:
 				points = GapTurns.with_room(unit, ways, from, points, n, ample)
 			return {"points": points})
+
+
+## Whether `unit` gets from `from` onto the straight way to its mark: its front lies on that way already, or it
+## can wheel onto it there, or go off with its front kept, clear of every box of `ways`. A block with no room to
+## wheel would go aslant, and that takes more room between the friends than its front.
+static func _goes_straight_on(unit: Unit, ways: RouteRoundBoxes, from: Vector2) -> bool:
+	return absf(unit.facing.angle_to(unit.move_target - from)) <= unit.guide_wheel_least \
+			or GapTurns.goes_off(unit, ways, from, unit.move_target, NarrowWay.extents(unit, 0))
 
 
 ## The front in files `unit`'s guide goes on, 0 for the one it is on.

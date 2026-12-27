@@ -61,4 +61,4 @@ func test_a_block_bound_down_the_gap_comes_into_line_with_it_first() -> void:
 
 
 func test_a_block_wider_than_the_gap_narrows_and_turns_clear_of_the_rock() -> void:
-	await _march(11, MARK, 860.0)
+	await _march(11, MARK - Vector2(250, 0), 860.0)   # far enough on that it marches a while with its files up again

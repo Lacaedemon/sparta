@@ -232,6 +232,7 @@ res://test/unit/test_outcome_power.gd	0
 res://test/unit/test_outcome_stats.gd	0
 res://test/unit/test_parade_ground.gd	0
 res://test/unit/test_passage_of_lines.gd	2
+res://test/unit/test_past_standing_friends.gd	200
 res://test/unit/test_pathfield.gd	0
 res://test/unit/test_performance_graph_overlay.gd	0
 res://test/unit/test_pin_down_attack.gd	0

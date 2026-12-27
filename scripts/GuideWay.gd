@@ -25,7 +25,7 @@ static func step(unit: Unit, delta: float) -> void:
 	if turns and _waits_to_turn(unit):
 		turns = false
 		unit.guide_aside = 0.0   # his men, who turned about to give room, look to their front again
-	if turns and KeptWay.is_open(ways(unit), unit.guide_way[0], unit.guide_way.slice(1, 2)):
+	if turns and _goes_on(unit):
 		unit.guide_way = unit.guide_way.slice(1)
 	elif fresh or turns or not _open(unit):
 		var way: PackedVector2Array = GuideGap.look(unit, middle(unit))
@@ -38,6 +38,14 @@ static func step(unit: Unit, delta: float) -> void:
 	var back: Vector2 = FordTurn.leg_back(unit)
 	if back.is_finite() and not FordTurn.on_leg_back(unit):
 		unit.guide_way = PackedVector2Array([back]) + unit.guide_way
+
+
+## Whether the leg of `unit`'s way after the turn it has come to is open still: straight on from there, or from
+## where its wheel onto that leg brings it, which is what the turn was laid out for (GapTurns).
+static func _goes_on(unit: Unit) -> bool:
+	var past: RouteRoundBoxes = ways(unit)
+	return KeptWay.is_open(past, unit.guide_way[0], unit.guide_way.slice(1, 2)) \
+			or GapTurns.goes_off(unit, past, middle(unit), unit.guide_way[1], NarrowWay.extents(unit, 0))
 
 
 ## Whether `unit` waits its turn at a ford too near it to wheel onto its next leg: that would carry it back into the
