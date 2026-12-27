@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/struck-while-it-waits-at-a-ford-2351.json",
+  "caption": "Spearmen in closed ranks, bound over a ford the other way, turn about and go back to leave the swordsmen coming over room to wheel out. A foe strikes them in the flank as they wait: they turn on it and fight, then make for the ford when the swordsmen are past. Before, they stood too near the bank, took the blows without fighting back, and the two blocks locked for good.",
+  "fixed_fps": 30,
+  "max_frames": 1770,
+  "fps": 15,
+  "width": 720
+}
