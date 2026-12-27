@@ -50,7 +50,10 @@ static func placed(unit: Unit, ways: RouteRoundBoxes, from: Vector2, points: Pac
 				else GuideFlank.past(ways.boxes, legs, kept, half, unit.soldier_body_radius())
 		if not place.is_finite():
 			place = _place(unit, ways, legs, on_leg, half)
-			round_it = round_it or place.is_finite()
+			var on_past: Vector2 = GuideFlank.past(ways.boxes, legs, kept, half, unit.soldier_body_radius()) \
+					if round_it and not place.is_finite() else Vector2.INF
+			round_it = place.is_finite() or round_it and not on_past.is_finite()
+			place = place if place.is_finite() else on_past   # farther on it needs no wheel
 		if place.is_finite():
 			out[i] = place
 		elif all_of_them:
