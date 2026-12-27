@@ -261,6 +261,12 @@ func test_a_block_wades_slower_however_far_the_foe_is() -> void:
 	assert_lt(await _marched(0.9, 1700.0), 0.75 * await _marched(0.0, 1700.0), "with no foe near")
 
 
+## Near a foe its men are out and keep on each other behind their guide, who goes no faster than the slowest of
+## them can. (Far from every foe a block's men are not out.)
+func test_a_block_behind_its_guide_wades_slower_too() -> void:
+	assert_lt(await _marched(0.9, 850.0), 0.75 * await _marched(0.0, 850.0), "with a foe near")
+
+
 ## How far the men of a block that breaks amid the water have run, on average, in two and a half seconds, and
 ## how far the riders of the other side sent after them have. These start far enough off to come up with them
 ## only at the end: among the runners some are held up, and how many has nothing to do with the water.
