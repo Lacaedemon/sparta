@@ -4,7 +4,8 @@ extends RefCounted
 ## (KeepBehind), and none has standing ground to go round. So one goes first: the leader before it halts
 ## his men and stands till it has gone by, and it goes round them as round any block that stands
 ## (MarchRoundFriends). The block with the fewest men goes first, having the shortest way round, and of
-## equals the one that was drawn up first (Unit.uid). At a ford it is FordTurn that says who waits. No
+## equals the one that was drawn up first (Unit.uid). At a ford it is FordTurn that says who waits, and one
+## who has come over goes on before one who has yet to: he stands where that one is to go. No
 ## source read so far tells how two friendly blocks settled it: this is the sim's own reading.
 
 
@@ -22,9 +23,16 @@ static func take(units: Array) -> void:
 			if not ring.is_empty() and ring.all(func(m: Unit) -> bool: return m._gives_way_to < 0 and not _waits_at_a_ford(m)):
 				var first: Unit = ring[0]
 				for m in ring:
-					if m.soldiers < first.soldiers or m.soldiers == first.soldiers and m.uid < first.uid:
+					if _goes_before(m, first):
 						first = m
 				_by_uid(first._held_up_by, units)._gives_way_to = first.uid
+
+
+## Whether `m` goes before `u`, both held up by each other.
+static func _goes_before(m: Unit, u: Unit) -> bool:
+	if FordTurn.has_come_over(m, u) != FordTurn.has_come_over(u, m):
+		return FordTurn.has_come_over(m, u)
+	return m.soldiers < u.soldiers or m.soldiers == u.soldiers and m.uid < u.uid
 
 
 ## Whether `f` still has `u`, who gives way to it, before it on its march: short of its mark, that is. One who stands

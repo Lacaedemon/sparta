@@ -26,7 +26,11 @@ static func step(unit: Unit, delta: float) -> void:
 		return   # nor while files are coming up beside him
 	if unit.guide_front_mark != GuideWay.mark(unit):
 		if FordTurn.waits_for(unit, unit.move_target) != null:
-			return   # nor before its turn at a ford
+			if FordTurn.on_leg_back(unit):   # to give room, its men go back with its front kept, turned about if it is far
+				GuideFlank.take_up(unit, GuideWay.mark(unit) - unit.position)
+			return   # nor does it wheel before its turn at a ford
+		if unit.couple_transit_active(unit.soldiers):
+			return   # nor while its files fall back: they are to swing in the places they are on their way to
 		_take_up_leg(unit)
 	var turn: float = left(unit)
 	if turn == 0.0 or GuideFlank.turning(unit):
@@ -43,6 +47,12 @@ static func step(unit: Unit, delta: float) -> void:
 		unit.guide_awaits_right = true
 	else:
 		unit.facing = unit.facing.rotated(unit._guide_turn_rate * delta)
+
+
+## Whether `unit`'s guide has still to give the front of the leg he walks, and it lies off the one it has.
+static func is_due(unit: Unit) -> bool:
+	return unit.guide_wheels and unit.guide_front_mark != GuideWay.mark(unit) \
+			and absf(unit.facing.angle_to(GuideWay.mark(unit) - unit.position)) > unit.guide_wheel_least
 
 
 ## How far `unit`'s guide has still to turn (radians, signed) onto the front of the leg he walks.
@@ -65,8 +75,7 @@ static func facings(unit: Unit, n: int) -> PackedVector2Array:
 	var out: PackedVector2Array = unit.soldier_world_facings(n)
 	if was == out:
 		return out
-	var k: Dictionary = SoldierKeepingPlan.plan(unit._sim_soldier_file.slice(0, n),
-			unit.soldier_ranks(n), unit.keep_guide_file)
+	var k: Dictionary = SoldierKeepingPlan.of(unit, n)
 	for i in range(n):
 		var on: int = SoldierKeepingPlan.keeps_on(i, k["leaders"], k["dressers"])
 		if on != SoldierKeepingPlan.NONE and not was[on].is_zero_approx():
@@ -85,15 +94,18 @@ static func _take_up_leg(unit: Unit) -> void:
 	var way: Vector2 = mark - unit.position
 	var turn: float = unit.facing.angle_to(way)
 	var front: Vector2 = unit.facing
-	if absf(turn) > unit.guide_wheel_least and way.length() > unit.guide_wheel_worth * 2.0 * unit.corner_clearance() \
-			or GuideFlank.must_wheel(GuideWay.ways(unit).boxes, unit.position, mark,
-			unit.facing, unit._formation_local_half_extents(), unit.soldier_body_radius()):
+	var worth_it: bool = way.length() > unit.guide_wheel_worth * 2.0 * unit.corner_clearance()
+	if absf(turn) > unit.guide_wheel_least and worth_it \
+			or GuideFlank.must_wheel(GuideWay.ways(unit).boxes, unit.position, mark, unit.facing,
+			unit._formation_local_half_extents(), unit.soldier_body_radius()):
 		var guide: int = SoldierKeepingGuide.leads_from(unit, turn > 0.0)
-		# On a front f his post lies across the block's centre line by `across`, so his way there runs
-		# straight ahead when the mark lies that far off to his other side.
+		# On so short a leg he squares it to the way: to make up what the wheel carries it aside by, he would turn
+		# far past that. On a longer one, on a front f his post lies across the block's centre line by `across`, so
+		# his way there runs straight ahead when the mark lies that far off to his other side.
+		front = way.normalized()
 		var across: float = unit._guide_post(guide).dot(SoldierFollow.right_of(unit.facing))
 		var to_mark: Vector2 = mark - unit._sim_soldier_pos[guide]
-		if absf(across) < to_mark.length():
+		if worth_it and absf(across) < to_mark.length():
 			front = to_mark.rotated(asin(across / to_mark.length())).normalized()
 		if not WheelRoom.has(unit, guide, unit.facing.angle_to(front), mark):
 			GuideFlank.take_up(unit, way)

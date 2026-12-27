@@ -1,0 +1,270 @@
+{
+ "_comment": "A river 12 m across with one ford 9 m wide. Sixty swordsmen come over it from the north for a mark to the south-east; forty-eight spearmen in closed ranks on the south bank, bound north-west, turn about and go back to give them room, their rear man leading, and wait their turn. The men of both keep formation on each other. Fifty foes come up from the west and strike the spearmen in the flank as they wait: they turn on them, break them, take up their ground again, and make for the ford once the swordsmen have wheeled out past them. Both sides are ordered by the script. A small body of foes stands far off, so that the battle does not end with the rout.",
+ "seed": "60417",
+ "all_teams_control": true,
+ "map": {
+  "field": [
+   1300,
+   1000
+  ],
+  "terrain": [],
+  "rivers": [
+   {
+    "rect": [
+     0,
+     250,
+     1300,
+     240
+    ],
+    "flow": "x",
+    "depth_m": 1.5,
+    "bank_rise_m": 0.2,
+    "bank_run_m": 2.0,
+    "shelf_m": 4.0,
+    "fords": [
+     {
+      "from": 610,
+      "to": 790,
+      "depth_m": 0.45
+     }
+    ]
+   }
+  ]
+ },
+ "scenario": [
+  {
+   "team": 0,
+   "type": "Infantry",
+   "x": 690,
+   "y": 140,
+   "count": 60,
+   "facing": [
+    0,
+    1
+   ],
+   "relational_keeping": true
+  },
+  {
+   "team": 0,
+   "type": "Spearmen",
+   "x": 700,
+   "y": 680,
+   "count": 48,
+   "facing": [
+    0,
+    -1
+   ],
+   "relational_keeping": true
+  },
+  {
+   "team": 1,
+   "type": "Infantry",
+   "x": 330,
+   "y": 700,
+   "count": 50,
+   "facing": [
+    1,
+    0
+   ]
+  },
+  {
+   "team": 1,
+   "type": "Infantry",
+   "x": 1230,
+   "y": 80,
+   "count": 20,
+   "facing": [
+    0,
+    1
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "tick": 10,
+   "click": [
+    690,
+    140
+   ]
+  },
+  {
+   "tick": 14,
+   "rmb_click": [
+    1000,
+    860
+   ]
+  },
+  {
+   "tick": 20,
+   "click": [
+    700,
+    680
+   ]
+  },
+  {
+   "tick": 24,
+   "rmb_click": [
+    470,
+    110
+   ]
+  },
+  {
+   "tick": 30,
+   "click": [
+    330,
+    700
+   ]
+  },
+  {
+   "tick": 34,
+   "rmb_click": [
+    700,
+    680
+   ]
+  }
+ ],
+ "state": [
+  10,
+  60,
+  120,
+  180,
+  240,
+  300,
+  360,
+  420,
+  480,
+  540,
+  600,
+  660,
+  720,
+  780,
+  840,
+  900,
+  960,
+  1020,
+  1080,
+  1140,
+  1200,
+  1260,
+  1320,
+  1380,
+  1440,
+  1500,
+  1560,
+  1620,
+  1680,
+  1740,
+  1800,
+  1860,
+  1920,
+  1980,
+  2040,
+  2100,
+  2160,
+  2220,
+  2280,
+  2340,
+  2400,
+  2460,
+  2520,
+  2580,
+  2640,
+  2700,
+  2760,
+  2820,
+  2880,
+  2940,
+  3000,
+  3060,
+  3120,
+  3180,
+  3240,
+  3300,
+  3360,
+  3420,
+  3480,
+  3540
+ ],
+ "expect": [
+  {
+   "tick": 10,
+   "uid": 0,
+   "field": "position",
+   "value": [
+    690,
+    140
+   ],
+   "tol": 2.0
+  },
+  {
+   "tick": 10,
+   "uid": 1,
+   "field": "position",
+   "value": [
+    700,
+    680
+   ],
+   "tol": 2.0
+  },
+  {
+   "tick": 420,
+   "uid": 1,
+   "field": "position",
+   "value": [
+    700,
+    770
+   ],
+   "tol": 12.0
+  },
+  {
+   "tick": 780,
+   "uid": 1,
+   "field": "state",
+   "value": "FIGHTING"
+  },
+  {
+   "tick": 2100,
+   "uid": 1,
+   "field": "position",
+   "min": [
+    null,
+    740
+   ]
+  },
+  {
+   "tick": 3540,
+   "uid": 0,
+   "field": "position",
+   "min": [
+    800,
+    620
+   ]
+  },
+  {
+   "tick": 3540,
+   "uid": 1,
+   "field": "position",
+   "max": [
+    null,
+    755
+   ]
+  }
+ ],
+ "camera": [
+  {
+   "tick": 0,
+   "x": 690,
+   "y": 480,
+   "zoom": 0.72
+  }
+ ],
+ "defect_exemptions": {
+  "follow_error": {
+   "uids": [
+    0,
+    1
+   ],
+   "reason": "The swordsmen's outer files fall back for the ford and come up again beyond it, so their men are out of their places as they walk there; the spearmen turn in their ranks on a foe at their flank and take up their files again after it."
+  }
+ }
+}

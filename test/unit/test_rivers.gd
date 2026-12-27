@@ -243,10 +243,13 @@ func test_two_blocks_from_either_bank_take_turns() -> void:
 
 
 func test_a_block_attacked_as_it_waits_fights_and_then_marches_on() -> void:
-	for rolls: int in [2, 8]:   # the fight leaves it now nearer the ford, now farther off
+	for go: Array in [[2, false], [8, false], [2, true]]:   # the fight leaves it now nearer the ford, now farther off
+		var rolls: int = go[0]
 		var units: Array[Unit] = await _start(FORD,
 				[_foot(60, Vector2(400, 180)), _foot(60, Vector2(620, 760)).merged({"facing": [0, -1]}, true),
 				_foot(40, Vector2(860, 760), 1)], 1.9, [], rolls)
+		units[0].relational_keeping = go[1]
+		units[1].relational_keeping = go[1]   # on each other its men have stepped back to give room before it is struck
 		_battle.enqueue_order([units[0].uid], Vector2(400, 820), -1)
 		_battle.enqueue_order([units[1].uid], Vector2(700, 60), -1)
 		_battle.enqueue_order([units[1].uid], Vector2(900, 80), _battle.ORDER_APPEND_WAYPOINT)
@@ -266,7 +269,7 @@ func test_a_block_attacked_as_it_waits_fights_and_then_marches_on() -> void:
 func test_a_waiting_block_steps_back_no_farther_than_it_has_room() -> void:
 	for behind: Array in [[], [_foot(40, Vector2(620, 670))]]:
 		var units: Array[Unit] = await _start(FORD, [_foot(40, Vector2(620, 120)), _foot(40, Vector2(620, 600))] + behind)
-		units[0].move_target = Vector2(400, 820)
+		units[0].move_target = Vector2(600, 820)
 		units[1].move_target = Vector2(620, 60)
 		var back: Vector2 = FordTurn.standing_back(units[1], Vector2(620, 60), units[0])
 		assert_eq([back.x, back.y > 0.0], [0.0, behind.is_empty()], "not into a friend behind it")
@@ -274,21 +277,26 @@ func test_a_waiting_block_steps_back_no_farther_than_it_has_room() -> void:
 
 
 func test_a_block_breaks_off_with_the_deep_behind_it_and_goes_by_the_ford() -> void:
-	var units: Array[Unit] = await _start(FORD, [_foot(60, Vector2(420, 490)), _foot(40, Vector2(420, 650), 1)])
-	_battle.enqueue_order([units[1].uid], units[0].position, units[0].uid)
-	while not units[0]._in_enemy_contact:
-		await get_tree().physics_frame
-	_battle.enqueue_order([units[0].uid], Vector2(620, 100), -1)
-	var fought: bool = false
-	for t in range(15000):
-		await get_tree().physics_frame
-		fought = fought or units[0].state == Unit.State.FIGHTING and units[0].has_move_target
-		if fought and units[1].target_enemy != null:
-			_battle.enqueue_order([units[1].uid], Vector2(420, 850), -1)
-		if t > 120 and units[0].orders.is_empty():
-			break
-	assert_true(fought, "it turns to fight at the water's edge")
-	assert_lt(units[0].position.distance_to(Vector2(620, 100)), 10.0, "and then goes over")
+	for go: Array in [[77, false], [1, true]]:   # by the last it comes to its last turn already on its narrower front
+		var rolls: int = go[0]
+		var units: Array[Unit] = await _start(FORD, [_foot(60, Vector2(420, 490)), _foot(40, Vector2(420, 650), 1)],
+				1.9, [], rolls)
+		units[0].relational_keeping = go[1]
+		_battle.enqueue_order([units[1].uid], units[0].position, units[0].uid)
+		while not units[0]._in_enemy_contact:
+			await get_tree().physics_frame
+		_battle.enqueue_order([units[0].uid], Vector2(620, 100), -1)
+		var fought: bool = false
+		for t in range(15000):
+			await get_tree().physics_frame
+			fought = fought or units[0].state == Unit.State.FIGHTING and units[0].has_move_target
+			if fought and units[1].target_enemy != null:
+				_battle.enqueue_order([units[1].uid], Vector2(420, 850), -1)
+			if t > 120 and units[0].orders.is_empty():
+				break
+		assert_true(fought, "it turns to fight at the water's edge")
+		assert_lt(units[0].position.distance_to(Vector2(620, 100)), 10.0, "%d: and then goes over" % rolls)
+		await after_each()
 
 
 func test_a_march_by_the_flank_clear_of_the_water_keeps_its_column() -> void:

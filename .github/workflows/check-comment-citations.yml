@@ -39,15 +39,30 @@ jobs:
           # Every check only reads local history; none pushes or fetches.
           persist-credentials: false
 
+      - name: Check the checkout is the PR merge ref
+        # The steps below take HEAD^1 as the PR's base, which holds only on the
+        # two-parent merge ref. On a PR-head checkout, for one, HEAD^1 is the
+        # PR's own previous commit, and the checks would scan only the newest commit.
+        # GITHUB_SHA is the merge ref's commit on a pull_request run.
+        if: github.event_name == 'pull_request'
+        run: |
+          if [ "$(git rev-parse HEAD)" != "$GITHUB_SHA" ] || ! git rev-parse --verify --quiet 'HEAD^2' > /dev/null; then
+            echo "::error::HEAD is not the PR merge ref ($GITHUB_SHA), so HEAD^1 is not the base tip"
+            exit 1
+          fi
+
       - name: Check for issue/PR-number citations in GDScript comments
         env:
           # Pass the per-event base explicitly rather than relying on the
-          # checkout's local main/origin/main state: a PR's base SHA is the
-          # actual target of the merge, and a push event's `before` is the
-          # previous tip of the branch. Falls through to check.sh's own
+          # checkout's local main/origin/main state. A pull_request run checks
+          # out the PR's merge ref, whose first parent (HEAD^1) is the base tip
+          # it was merged into; the event's pull_request.base.sha is not used,
+          # because it can stay at an older base tip and would count the base's new
+          # lines as the PR's. A push event's `before` is the previous tip of
+          # the branch. Falls through to check.sh's own
           # origin/main/main fallback (see resolve_comments_base) when neither
           # applies (e.g. workflow_dispatch).
-          SPARTA_CHECK_COMMENTS_BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+          SPARTA_CHECK_COMMENTS_BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || github.event.before }}
         run: tools/check.sh comments
 
       - name: Check units convention in GDScript changes
@@ -55,14 +70,14 @@ jobs:
         # check above -- see docs/units-convention.md for the rules this
         # enforces. Kept as its own step so a failure names the right rule.
         env:
-          SPARTA_CHECK_COMMENTS_BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+          SPARTA_CHECK_COMMENTS_BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || github.event.before }}
         run: tools/check.sh units
 
       - name: Check non-standard characters in docs and diff-scoped source files
         # Scans *.qmd, *.R, *.md whole-tree, and diff-scopes added lines in *.gd and *.sh
         # sharing the same base override as the comments check above.
         env:
-          SPARTA_CHECK_COMMENTS_BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+          SPARTA_CHECK_COMMENTS_BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || github.event.before }}
         run: tools/check.sh chars
 
       - name: Check new scripts/*.gd files stay under the file-length cap
@@ -71,7 +86,7 @@ jobs:
         # many pre-existing files already over the cap. See tools/README.md's
         # file_length entry for the rationale.
         env:
-          SPARTA_CHECK_COMMENTS_BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+          SPARTA_CHECK_COMMENTS_BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || github.event.before }}
         run: tools/check.sh file_length
 
       - name: Run tools/lib shell unit tests

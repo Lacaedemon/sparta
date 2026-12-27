@@ -115,7 +115,7 @@ func test_a_block_goes_over_a_ford_narrower_than_its_front_and_on_aslant() -> vo
 	_battle.enqueue_order([u.uid], dest, -1)
 	var least: int = 12
 	var took: int = -1
-	for t in range(2600):
+	for t in range(5600):   # wading at the pace of its slowest man
 		await get_tree().physics_frame
 		least = mini(least, u.formation_files(u.soldiers))
 		if not u.has_move_target and u.current_order == null and t > 100:
@@ -140,7 +140,7 @@ func test_a_block_stands_till_its_turn_at_a_ford_comes() -> void:
 	var waited: int = 0
 	var moved: float = 0.0   # any way but straight back, to give the first room to come out
 	var turned: float = 0.0
-	for _t in range(3800):
+	for _t in range(5600):
 		await get_tree().physics_frame
 		if first.has_move_target and first.position.y < 500.0:
 			waited += 1

@@ -322,11 +322,21 @@ func test_the_guide_turns_before_he_speeds_up() -> void:
 
 # --- the block --------------------------------------------------------------------------------
 
-func test_keeping_is_off_by_default() -> void:
+func test_men_keep_on_each_other_by_default() -> void:
 	var u: Unit = Unit.new()
 	add_child_autofree(u)
-	assert_false(u.relational_keeping, "a unit keeps to its slots unless told otherwise")
-	assert_false(u.keeps_relationally(u.soldiers), "so no man steps on SoldierKeeping")
+	u.seed_sim_soldiers()
+	assert_true(u.relational_keeping, "a block keeps on its men unless told otherwise")
+	assert_true(u.keeps_relationally(u.soldiers), "so its men step on SoldierKeeping")
+
+
+func test_a_block_without_discipline_stands_on_its_slots() -> void:
+	var u: Unit = Unit.new()
+	add_child_autofree(u)
+	u.disciplined = false
+	u.seed_sim_soldiers()
+	assert_false(u.can_keep_relationally(), "its men are not drilled to keep files")
+	assert_false(u.keeps_relationally(u.soldiers))
 
 
 ## A block with no files to keep (a mob reforms row-major, cavalry has none) stands on its slots

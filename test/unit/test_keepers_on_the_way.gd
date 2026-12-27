@@ -118,6 +118,30 @@ func test_two_from_either_bank_take_turns_at_a_ford() -> void:
 		assert_lt(units[i].position.distance_to(marks[i]), 10.0, "block %d is over" % i)
 
 
+## Closed ranks deep wait for a column that has to wheel as it comes out.
+func test_a_deep_block_leaves_a_column_room_to_wheel_out() -> void:
+	var units: Array[Unit] = await _start([_keeping(Vector2(610, 190), 60),
+			_keeping(Vector2(620, 700), 48, Vector2.UP, {"type": "Spearmen"})],
+			[RIVER[0].merged({"depth_m": 1.5, "fords": [{"from": 530, "to": 710, "depth_m": 0.45}]}, true)])
+	_battle.enqueue_order([units[0].uid], Vector2(920, 820), -1)
+	_battle.enqueue_order([units[1].uid], Vector2(390, 120), -1)
+	var led_by: int = -1
+	var off: float = 0.0   # how far any of its men comes off the man he keeps on as it goes back to give room
+	for t in range(9000):
+		await get_tree().physics_frame
+		if t < 700 and GuideFlank.about(units[1]):
+			var k: Dictionary = SoldierKeeping.targets(units[1], 48)
+			led_by = units[1].soldier_ranks(48)[k["guide"]]
+			for i in range(48):
+				off = maxf(off, units[1]._sim_soldier_pos[i].distance_to(k["places"][i]) if i != k["guide"] else 0.0)
+		if t > 120 and units[0].orders.is_empty() and units[1].orders.is_empty():
+			break
+	assert_eq(led_by, 15, "its men turn about to give room, and the rear man of a file leads")
+	assert_lt(off, 0.2 * units[1].file_pitch_wu(), "in line")
+	assert_lt(units[0].position.distance_to(Vector2(920, 820)), 10.0, "he comes out and goes on")
+	assert_lt(units[1].position.distance_to(Vector2(390, 120)), 10.0, "and it goes over after him")
+
+
 func test_men_who_rally_standing_in_their_ranks_walk_round_nobody() -> void:
 	var u: Unit = (await _start([_keeping(Vector2(500, 500), 40)]))[0]
 	var files: PackedInt32Array = u._sim_soldier_file.duplicate()

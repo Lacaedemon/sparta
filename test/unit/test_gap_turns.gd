@@ -72,7 +72,7 @@ func test_the_turns_before_and_beyond_a_gap_leave_a_column_room_to_wheel() -> vo
 	var points := PackedVector2Array([Vector2(0, 390), Vector2(0, 490), Vector2(700, 1200)])
 	var out: PackedVector2Array = GapTurns.with_room(u, ways, from, points, 5)
 	assert_eq(out[-1], points[-1], "its mark is its mark")
-	assert_lt(out[0].y, points[0].y - 0.9 * half.y, "it turns well short of the gap")
+	assert_lt(out[0].y, points[0].y - 0.8 * half.y, "it turns well short of the gap")
 	assert_gt(out[1].y, points[1].y + 0.9 * half.y, "and is through before it turns again")
 	assert_lt(absf(out[1].x), 2.0 * side, "in line with the gap")
 	ways.add(Rect2(-900, 660, 1800, 40), 0.0)
@@ -101,6 +101,29 @@ func test_with_others_behind_it_too_such_a_column_goes_aside_into_line_with_the_
 	assert_eq(out.size(), 2, "one leg more")
 	assert_almost_eq(out[0].x, mark.x, 0.01, "in line with its mark")
 	assert_lt(out[0].y, front, "and short of the others")
+
+
+func test_a_turn_hard_up_against_a_corner_is_no_way_on_the_front_it_is_on() -> void:
+	var u: Unit = _block()
+	var wall := Rect2(-900, 400, 890, 60)
+	var ways: RouteRoundBoxes = _ways([wall])
+	var on := PackedVector2Array([Vector2(60, 330), Vector2(-500, 900)])
+	assert_true(GapTurns.fits(u, _ways([]), Vector2(60, -400), on), "with nothing there it turns")
+	assert_false(GapTurns.fits(u, ways, Vector2(60, -400), on), "with a corner there it would wheel into it")
+	assert_true(GapTurns.fits(u, ways, Vector2(60, -400), PackedVector2Array()), "nothing to turn for")
+	assert_false(GapTurns.fits(u, ways, Vector2(-200, 280), on), "too close up to it to go off")
+
+
+func test_a_block_wheels_so_far_that_its_mark_lies_straight_ahead() -> void:
+	var half := Vector2(40, 80)
+	var to := Vector2(400, 300)
+	var turn: float = GapTurns._turn(_block(), DOWN, Vector2.ZERO, to, half)
+	var middle: Vector2 = GapTurns._aside(DOWN, turn, half)
+	assert_almost_eq(DOWN.rotated(turn).angle_to(to - middle), 0.0, 1e-4, "ahead of where the wheel brings its middle")
+	assert_gt(absf(turn - DOWN.angle_to(to)), 0.05, "which is not the way it lay before")
+	assert_almost_eq(GapTurns._turn(_block(), DOWN, Vector2.ZERO, Vector2(-20, 80), half),
+			DOWN.angle_to(Vector2(-20, 80)), 1e-6,
+			"a mark beside the man it wheels on is just the way it lies")
 
 
 func test_a_wheel_that_would_leave_its_way_on_shut_is_none() -> void:

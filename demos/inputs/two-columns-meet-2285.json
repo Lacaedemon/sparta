@@ -24,7 +24,7 @@
     {"tick": 900, "uid": 0, "field": "current_speed", "max": 1},
     {"tick": 900, "uid": 1, "field": "position", "min": [790, null]},
     {"tick": 1200, "uid": 0, "field": "position", "max": [null, 730]},
-    {"tick": 1800, "uid": 0, "field": "position", "min": [null, 780]},
-    {"tick": 2100, "uid": 1, "field": "position", "value": [735, 440], "tol": 5}
+    {"tick": 2200, "uid": 0, "field": "position", "min": [null, 780]},
+    {"tick": 2450, "uid": 1, "field": "position", "value": [735, 440], "tol": 5}
   ]
 }

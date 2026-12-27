@@ -71,11 +71,11 @@ static func done(unit: Unit) -> void:
 
 ## Where on its way the friends and the rock leave less room than a front of `files` needs, looking from
 ## its centre, at `from`, to as far ahead as it needs to fall back in time; INF where nowhere does. `more`
-## is room it needs besides.
+## is room it needs besides, and `drills` how often its files are to change places before the gap.
 static func tight(unit: Unit, points: PackedVector2Array, boxes: Array[KeepOffBox], files: int,
-		from: Vector2, more: float = 0.0) -> float:
+		from: Vector2, more: float = 0.0, drills: int = 1) -> float:
 	var room: float = NarrowWay.extents(unit, files).x + unit.soldier_body_radius() + more
-	return NarrowWay.tight_at(unit, points, boxes, room, from, _drill_ground(unit, files))
+	return NarrowWay.tight_at(unit, points, boxes, room, from, drills * _drill_ground(unit, files))
 
 
 ## The ground `unit` needs ahead of its centre for a front of `files` to fall back before its first rank

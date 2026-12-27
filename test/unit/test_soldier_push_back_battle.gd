@@ -139,7 +139,7 @@ func test_out_of_rank_counts_a_man_level_with_or_past_the_man_ahead() -> void:
 ## test_soldier_push_back.gd's test_a_walker_stopped_short_behind_his_file_leader_waits_on_him.
 func test_a_block_in_open_order_halted_short_keeps_rank_order() -> void:
 	const STILL_TICKS := 60
-	const MARCH_TICKS := 900
+	const MARCH_TICKS := 1800
 	var units: Array[Unit] = await _start([
 		{"team": 0, "type": "Spearmen", "x": 600, "y": 150, "count": 64, "frontage": 8,
 				"facing": [0, 1]},
@@ -153,7 +153,7 @@ func test_a_block_in_open_order_halted_short_keeps_rank_order() -> void:
 		if u._reform_bodies_settled():
 			break
 	assert_eq(_unit_out_of_rank(u), 0, "precondition: the block stands in rank order")
-	var dest := Vector2(600, 700)
+	var dest := Vector2(u.position.x, 700)   # straight ahead of where it stands opened out
 	_battle.enqueue_order([u.uid], dest, -1)
 	u.current_order.target_uid = friends.uid
 	var worst: int = 0

@@ -3,15 +3,12 @@ extends GutTest
 ## scene, spawn the armies, and drive the maneuver through the recorded order path
 ## (Battle.enqueue_file_double) exactly as the hotkey does. Steps the full simulation tick
 ## by tick and asserts the resulting frontage AND that the soldier bodies ease into the
-## reshaped slots at velocity -- no body teleports. A duplicatio keeps the regiment centre
-## where it was; an explicatio is a drill (Unit._begin_explicatio) whose front rank stays on its
+## reshaped slots at velocity -- no body teleports. In a duplicatio the front rank keeps its line and the
+## men form deeper behind it, drawn in on their guide; an explicatio is a drill (Unit._begin_explicatio) whose front rank stays on its
 ## line, and whose centre is read off the men as the block grows shallower.
 
-# The regiment centre couples toward its soldiers' body centroid (SoldierBodies.couple),
-# so reshaping the block shifts the centre by the small amount the centroid moves as the
-# ranks re-lay-out -- a deepening (duplicatio) settles a touch more than a widening. This
-# bounds that one-time settle well below a real "the unit walked off" regression (tens of px).
-# Peel corridor transit during explicatio (widening) incurs ~12.3px transient shift.
+# How far the front rank may sway while the men behind it change places, or the regiment centre settle:
+# well below a real "the unit walked off" regression (tens of px).
 const CENTRE_SETTLE_TOLERANCE_PX := 15.0
 
 
@@ -102,7 +99,7 @@ func test_duplicatio_deepens_the_line() -> void:
 		return
 
 	var start_frontage: int = UnitFormation.frontage(target)
-	var start_pos: Vector2 = target.position
+	var start_front: float = _front(target._sim_soldier_pos, target.facing)
 	battle.enqueue_file_double([target.uid], -1)   # duplicatio
 	assert_eq(UnitFormation.frontage(target), maxi(1, start_frontage / 2),
 		"duplicatio halves the frontage")
@@ -116,8 +113,8 @@ func test_duplicatio_deepens_the_line() -> void:
 
 	assert_lt(worst_step, 6.0,
 		"bodies ease into the deeper block, no teleport (worst %.3f px)" % worst_step)
-	assert_lt(target.position.distance_to(start_pos), CENTRE_SETTLE_TOLERANCE_PX,
-		"the reshape moves the formation, not the regiment centre")
+	assert_almost_eq(_front(target._sim_soldier_pos, target.facing), start_front, CENTRE_SETTLE_TOLERANCE_PX,
+		"the front rank keeps its ground: the men form deeper behind it")
 
 
 ## The block's extreme slot positions along the file axis (world X here, since these units

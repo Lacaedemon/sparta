@@ -553,8 +553,8 @@ const GAP_DRILL_PRICE := 4.0
 ## Whether the men keep formation on each other (SoldierKeeping) rather than on slots laid out
 ## from `position`: each man covers the man ahead of him in his file and dresses on the man to
 ## his right in his rank, and the right-hand file leader, the guide, walks guide_path (the guide is
-## the sim's own modelling, SoldierKeepingPlan). Off by default; read by keeps_relationally().
-var relational_keeping: bool = false
+## the sim's own modelling, SoldierKeepingPlan). On by default; read by keeps_relationally().
+var relational_keeping: bool = true
 ## How far before or behind the line a man of such a block stands before others dress past him
 ## (DressOnTheLine); below 0 they always dress on the man beside them.
 var dress_past: float = DressOnTheLine.PAST
@@ -4047,7 +4047,7 @@ func _think(delta: float) -> void:
 		# resume mechanism this shares with the "obey a move order" branch below.
 		# Nor does a block that waits its turn at a ford, or is at bay by the water: it fights, then marches on.
 		var waits: bool = in_contact and target_enemy == null and has_move_target \
-				and (FordTurn.waits_for(self, move_target) != null or RiverCrossing.at_bay(self, move_target))
+				and (FordTurn.stands_by(self, move_target) or RiverCrossing.at_bay(self, move_target))
 		if in_contact and (target_enemy != null or not has_move_target or chasing \
 				or order_mode == ORDER_MARCH_TO_CONTACT or waits):
 			state = State.FIGHTING
@@ -8221,7 +8221,8 @@ static func _marching_mode(mode: int) -> bool:
 
 
 ## The guide's gait (wu/s): on a march, the pace the order asks where he stands on his way to its end
-## (_order_pace), as of any other block, slowed by the ground under his feet; otherwise guide_gait, or walk_speed while that is negative.
+## (_order_pace), as of any other block, slowed by the ground under his feet, and in a river to the pace of
+## the man the water slows most; otherwise guide_gait, or walk_speed while that is negative.
 ## Until a march order has reached the men the guide keeps the gait he was walking at when it came
 ## (_guide_held_pace), whatever the new order asks.
 func guide_speed() -> float:
@@ -8239,7 +8240,8 @@ func guide_speed() -> float:
 	var here: Vector2 = GuideWay.middle(self)
 	var ground: float = 1.0 if PathField.active == null \
 			else PathField.active.speed_at(_sim_soldier_pos[SoldierKeepingGuide.guide_of(self)])
-	return GuideGap.pace(self, _order_pace(here, GuideWay.end(self), true) * ground * share)
+	var pace: float = _order_pace(here, GuideWay.end(self), true) * ground * share
+	return GuideGap.pace(self, pace * WaterUnderfoot.block_pace(self, here.direction_to(GuideWay.mark(self)), pace))
 
 
 ## Advance an explicatio drill under way, before the bodies step. Each man who is still

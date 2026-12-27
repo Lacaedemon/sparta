@@ -110,13 +110,13 @@
       "value": "MOVE"
     },
     {
-      "tick": 1700,
+      "tick": 2550,
       "uid": 4,
       "field": "state",
       "value": "IDLE"
     },
     {
-      "tick": 1700,
+      "tick": 2550,
       "uid": 4,
       "field": "position",
       "value": [
@@ -126,7 +126,7 @@
       "tol": 15
     },
     {
-      "tick": 1700,
+      "tick": 2550,
       "uid": 2,
       "field": "position",
       "value": [
