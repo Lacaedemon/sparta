@@ -8800,10 +8800,10 @@ var _sim_pressed: PackedVector2Array = PackedVector2Array()
 # Per-soldier the comrades (by index in the unit) he felt against him last tick: he stopped short of
 # them, or their bodies touched his (PushBackFelt). Written by the push-back and read by the next
 # tick's change of places (NeighboursTrade) and by the reading of a march held short (MarchHeld), so
-# it is saved in a snapshot. One list to a man or none: a reap closes it up over the dead
-# (PushBackFelt.forget), and men seeded or joining afresh, or a block going over to the far tier
-# (TierTransition.demote), have felt nobody yet. A casualty taken off
-# the count (soldiers -=) leaves it too long, like _sim_compression, until the next push-back.
+# it is saved in a snapshot. A reap closes it up over the dead (PushBackFelt.forget), and men
+# seeded or joining afresh, or a block going over to the far tier (TierTransition.demote), have
+# felt nobody yet. A casualty taken off the count (soldiers -=) leaves it too long, and men a merge
+# adds (Unit.absorb) too short, like _sim_compression, until the next push-back.
 var _sim_felt: Array = []
 
 # Per-soldier the seconds he has found a comrade standing on his place since the block's men set off
