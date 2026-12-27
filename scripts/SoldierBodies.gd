@@ -267,7 +267,7 @@ static func step(unit: Unit, delta: float) -> void:
 	# facings (_per_soldier_facing) keeps its own values until it releases them. A routed man
 	# faces the way he runs (SoldierFlightStep), so a router's facings are his own.
 	var routing: bool = unit.state == Unit.State.ROUTING
-	var faced: PackedVector2Array = GuideFlank.fronts(unit)
+	var faced: PackedVector2Array = GuideFlank.fronts(unit, delta)
 	# A rallied man still pulling up (pull_up) and a rider riding a router down
 	# (SoldierPursuitStep) each face the way he moves, set as he is stepped below.
 	SoldierTakeUp.look_round(unit, n)

@@ -9,8 +9,15 @@ const MARCH_TICKS := 1500
 ## How far a man may come off the place he set out in beside the others, wu: less than half the distance between
 ## two men in close order, so nobody comes to stand where another stood.
 const KEPT := 9.0
+## How far apart two men count as neighbours, wu: files and ranks lie closer than this.
+const BESIDE := 30.0
+## How much nearer or farther two neighbours may come in a wheel, wu. A block that never turned stays within 2.6.
+const STRETCH := 3.0
 
 var _battle: Node = null
+## The turns the men make where they stand.
+var _drills: Dictionary = {"left": func(b: Unit) -> void: b.quarter_turn(-1),
+		"right": func(b: Unit) -> void: b.quarter_turn(1), "about": func(b: Unit) -> void: b.conversio()}
 
 
 func after_each() -> void:
@@ -67,17 +74,81 @@ func _march(u: Unit) -> float:
 
 
 func test_men_who_turned_where_they_stood_march_off_as_they_stand() -> void:
-	var turns: Dictionary = {"to the left": func(b: Unit) -> void: b.quarter_turn(-1),
-			"to the right": func(b: Unit) -> void: b.quarter_turn(1),
-			"about": func(b: Unit) -> void: b.conversio()}
-	for turn: String in turns:
-		var u: Unit = await _turned(turns[turn], true, 37)   # three of the files are a man short
+	for turn: String in _drills:
+		var u: Unit = await _turned(_drills[turn], true, 37)   # three of the files are a man short
 		var from: Vector2 = u.position
 		var way: Vector2 = u.facing
 		var worst: float = await _march(u)
 		assert_lt(worst, KEPT, "%s: each marches beside the men he stood by (%.1f wu off)" % [turn, worst])
 		assert_gt((u.position - from).dot(way), 0.95 * MARCH, "%s: and they come to their mark" % turn)
 		await after_each()
+
+
+## Every two neighbours of `u`, and how far apart they stand.
+func _neighbours(u: Unit) -> Array:
+	var out: Array = []
+	for i in range(u.soldiers):
+		for j in range(i + 1, u.soldiers):
+			var apart: float = u._sim_soldier_pos[i].distance_to(u._sim_soldier_pos[j])
+			if apart < BESIDE:
+				out.append([i, j, apart])
+	return out
+
+
+## The most any two of `pairs` came nearer or went farther apart over the next `ticks`.
+func _stretch(u: Unit, pairs: Array, ticks: int) -> float:
+	var worst: float = 0.0
+	for _t in range(ticks):
+		await get_tree().physics_frame
+		for p: Array in pairs:
+			worst = maxf(worst, absf(u._sim_soldier_pos[p[0]].distance_to(u._sim_soldier_pos[p[1]]) - p[2]))
+	return worst
+
+
+## Sent another way on the march, they wheel onto it on the man who goes first on that side, still keeping on
+## each other.
+func test_turned_men_sent_another_way_wheel_as_one() -> void:
+	for turn: String in _drills:
+		for off: float in [-40.0, 40.0]:
+			var u: Unit = await _turned(_drills[turn], true)
+			var pairs: Array = _neighbours(u)
+			var way: Vector2 = u.facing
+			_battle.enqueue_order([u.uid], u.position + way * MARCH, -1)
+			for _t in range(150):
+				await get_tree().physics_frame
+			_battle.enqueue_order([u.uid], u.position + way.rotated(deg_to_rad(off)) * MARCH, -1)
+			var worst: float = await _stretch(u, pairs, 500)
+			assert_gt(absf(way.angle_to(u.facing)), deg_to_rad(30.0), "precondition: turned %s they wheel" % turn)
+			assert_lt(worst, STRETCH, "turned %s and sent %.0f degrees off, each stays by his neighbours" % [turn, off])
+			await after_each()
+
+
+## An order given in haste does not turn the ground under them first: the wheel behind their guide does it.
+func test_turned_men_hurried_off_wheel_as_one() -> void:
+	for turn: String in _drills:
+		var u: Unit = await _turned(_drills[turn], true)
+		var pairs: Array = _neighbours(u)
+		var way: Vector2 = u.facing
+		_battle.enqueue_order([u.uid], u.position + way.rotated(deg_to_rad(-30.0)) * MARCH, -1)
+		u.current_order.haste = true
+		var worst: float = await _stretch(u, pairs, 500)
+		assert_gt(absf(way.angle_to(u.facing)), deg_to_rad(20.0), "precondition: turned %s they wheel" % turn)
+		assert_lt(worst, STRETCH, "turned %s, each stays by his neighbours" % turn)
+		await after_each()
+
+
+## Men who each turned to a foe off their front bring their ranks round square to it once he is gone, no faster
+## than the man farthest from the guide can follow.
+func test_men_square_up_after_a_fight_as_one() -> void:
+	var u: Unit = await _turned(func(_b: Unit) -> void: pass, true)
+	var pairs: Array = _neighbours(u)
+	u._in_enemy_contact = true
+	u._face_dir(u.facing.rotated(PI * 0.25), true)
+	u._in_enemy_contact = false
+	assert_almost_eq(absf(u.grid_fold()), PI * 0.25, 1e-3, "precondition: the men turned and their ground did not")
+	var worst: float = await _stretch(u, pairs, 400)
+	assert_almost_eq(u.grid_fold(), 0.0, 1e-3, "their ranks are square to their front")
+	assert_lt(worst, STRETCH, "and each stayed by his neighbours on the way")
 
 
 ## A march to the side, or to the rear without forming ranks first, turns the men itself: at the word each turns

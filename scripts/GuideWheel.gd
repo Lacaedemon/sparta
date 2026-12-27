@@ -62,6 +62,11 @@ static func left(unit: Unit) -> float:
 	return unit.facing.angle_to(unit.guide_front)
 
 
+## How fast `unit`'s guide is turning it (radians a second, signed): not at all, once it is on the front it wheels to.
+static func rate(unit: Unit) -> float:
+	return unit._guide_turn_rate if unit.marches_on_guide() and left(unit) != 0.0 and not GuideFlank.turning(unit) else 0.0
+
+
 ## Whether the block wheels between a leg of its route ending at `from` and the next, ending at `to`.
 static func wheels_between(unit: Unit, from: Vector2, to: Vector2) -> bool:
 	var front: Vector2 = unit.facing.rotated(left(unit))
@@ -87,7 +92,7 @@ static func facings(unit: Unit, n: int) -> PackedVector2Array:
 ## straight ahead of him. The front stands for a leg too short to be worth a wheel
 ## (Unit.guide_wheel_worth), unless others leave no room to go aslant, or a turn of less than
 ## guide_wheel_least. The guide of a wheel is the leader
-## of the file on the side it turns to. With no room to wheel (WheelRoom) he gives none yet. Where the
+## of the file on the side it turns to (GuideFlank.wheels_on_the_right). With no room to wheel (WheelRoom) he gives none yet. Where the
 ## front stands, the men go aslant, or by the flank (GuideFlank).
 static func _take_up_leg(unit: Unit) -> void:
 	var mark: Vector2 = GuideWay.mark(unit)
@@ -98,7 +103,8 @@ static func _take_up_leg(unit: Unit) -> void:
 	if absf(turn) > unit.guide_wheel_least and worth_it \
 			or GuideFlank.must_wheel(GuideWay.ways(unit).boxes, unit.position, mark, unit.facing,
 			GuideFlank.along(unit, unit._formation_local_half_extents()), unit.soldier_body_radius()):
-		var guide: int = SoldierKeepingGuide.leads_from(unit, turn > 0.0)
+		var on_right: bool = GuideFlank.wheels_on_the_right(unit, turn)
+		var guide: int = SoldierKeepingGuide.leads_from(unit, on_right)
 		# On so short a leg he squares it to the way: to make up what the wheel carries it aside by, he would turn
 		# far past that. On a longer one, on a front f his post lies across the block's centre line by `across`, so
 		# his way there runs straight ahead when the mark lies that far off to his other side.
@@ -111,7 +117,7 @@ static func _take_up_leg(unit: Unit) -> void:
 			GuideFlank.take_up(unit, way)
 			return
 		unit.guide_aside = 0.0
-		SoldierKeepingGuide.lead_from(unit, turn > 0.0)
+		SoldierKeepingGuide.lead_from(unit, on_right)
 	else:
 		GuideFlank.take_up(unit, way)
 	unit.guide_front = front

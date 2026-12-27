@@ -76,7 +76,7 @@ static func turning(unit: Unit) -> bool:
 
 
 ## Which way each of `unit`'s first `n` men looks this tick: the front his place in the block gives him
-## (GuideWheel.facings), and so far off it as he has turned, all at one word. Men on the move halt first,
+## (GuideWheel.facings, or for men who stand turned the unit's own), and so far off it as he has turned, all at one word. Men on the move halt first,
 ## unless the block is sent off some other way than behind its guide. In a fight each looks to his front.
 static func faces(unit: Unit, n: int, delta: float) -> PackedVector2Array:
 	var keeps: bool = unit.keeps_relationally(n)
@@ -121,12 +121,23 @@ static func along(unit: Unit, half: Vector2) -> Vector2:
 
 ## The front each of `unit`'s men has in the block, however he is turned off it. Those who stand turned by a
 ## drill turn still have the front they turned from: who stood before a man and beside him still does.
-static func fronts(unit: Unit) -> PackedVector2Array:
+## With `ago`, the front they had so many seconds before, where the guide wheels them (GuideWheel) or a
+## fight's turn is given back (Unit._bleed_absorbed_fold), so that each knows how his place swings round.
+static func fronts(unit: Unit, ago: float = 0.0) -> PackedVector2Array:
 	if stands_turned(unit):
 		var out := unit._sim_soldier_facing.duplicate()
-		out.fill(unit.facing.rotated(unit.grid_fold()))
+		out.fill(unit.facing.rotated(unit.grid_fold() - (GuideWheel.rate(unit) + unit._grid_lag_rate) * ago))
 		return out
 	return _turned(unit._sim_soldier_facing, -unit._turned_aside)
+
+
+## Whether the file on the right flank, as the block was drawn up, is the one `unit` wheels on by `turn`: the one
+## on the side it turns to, or, where its men stand turned to a flank, the one that goes first.
+static func wheels_on_the_right(unit: Unit, turn: float) -> bool:
+	var fold: float = unit.grid_fold()
+	if absf(cos(fold)) < 1e-3:
+		return sin(fold) < 0.0
+	return (turn > 0.0) == (cos(fold) > 0.0)
 
 
 static func _turned(looks: PackedVector2Array, by: float) -> PackedVector2Array:

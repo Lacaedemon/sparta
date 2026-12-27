@@ -578,7 +578,7 @@ simply face the new way, so the block now presents its **short edge** as its fro
 conversio, it is a standing facing change. Use it to throw a fresh face toward a flank, or
 as the first step of marching off to the side in good order.
 
-A move order sends quarter-turned drilled foot off as they stand:
+A plain move order more or less the way they face sends quarter-turned drilled foot off as they stand:
 each man still marches beside the men he stood by, and the block goes with its short edge first.
 A levy or a squadron squares back to its heading first: the
 block takes its usual frontage across the direction it now faces, and each man steps into
