@@ -138,6 +138,7 @@ into `CampaignBattle`:
 - `pending` -- `{from, to, attacker, defender, learnt_in_a_fight,
   attacker_name, defender_name, attacker_color, defender_color, to_name}`,
   `attacker` and `defender` being each side's regiments,
+
 - `snapshot` -- `CampaignState.snapshot()` (owners, armies, acted flags,
   diplomacy, turn), because the scene swap destroys the state object,
 - `active = true`,
