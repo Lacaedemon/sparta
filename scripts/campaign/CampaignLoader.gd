@@ -111,7 +111,7 @@ static func parse_map(raw: Dictionary) -> Dictionary:
 			push_warning("Campaign map: province %d needs either an 'army' or its 'regiments'" % id)
 			return {}
 		var regiments: Variant = CampaignArmyRef.raise(int(p["army"])) if p.has("army") \
-				else CampaignArmyRef.parse(p["regiments"], "Campaign map: province %d" % id)
+				else _parse_regiments(p["regiments"], "Campaign map: province %d" % id)
 		if regiments == null:
 			return {}
 		if ids.has(id):
@@ -364,3 +364,30 @@ static func polygon_centre(poly: PackedVector2Array) -> Vector2:
 	for v in poly:
 		sum += v
 	return sum / maxi(1, poly.size())
+
+
+## The regiments of a map file's list, or null, with a warning naming `where`, if one is no
+## regiment. Only its type must be given.
+static func _parse_regiments(raw: Variant, where: String) -> Variant:
+	if typeof(raw) != TYPE_ARRAY:
+		push_warning("%s 'regiments' must be an array of {type, count, morale, training}" % where)
+		return null
+	var out: Array = []
+	for r: Variant in raw:
+		if typeof(r) != TYPE_DICTIONARY or not CampaignArmyRef.TYPES.has(str(r.get("type", ""))):
+			push_warning("%s has a regiment that is none of %s: %s" % [where, ", ".join(CampaignArmyRef.TYPES.keys()), r])
+			return null
+		var own: Dictionary = CampaignArmyRef.regiment(str(r["type"]))
+		for key: String in ["count", "morale", "training"]:
+			if r.has(key) and typeof(r[key]) != TYPE_INT and typeof(r[key]) != TYPE_FLOAT:
+				push_warning("%s has a regiment whose '%s' is no number: %s" % [where, key, r])
+				return null
+		own["count"] = int(r.get("count", own["count"]))
+		own["morale"] = float(r.get("morale", own["morale"]))
+		own["training"] = float(r.get("training", own["training"]))
+		if own["count"] < 1 or own["morale"] <= 0.0 or own["morale"] > CampaignArmyRef.FULL_MORALE \
+				or own["training"] < 0.0 or own["training"] > 1.0:
+			push_warning("%s has a regiment with a figure out of range: %s" % [where, r])
+			return null
+		out.append(own)
+	return out
