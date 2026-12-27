@@ -88,7 +88,7 @@ static func _take_up_leg(unit: Unit) -> void:
 	var front: Vector2 = unit.facing
 	if absf(turn) > unit.guide_wheel_least and way.length() > unit.guide_wheel_worth * 2.0 * unit.corner_clearance() \
 			or GuideFlank.must_wheel(GuideWay.ways(unit).boxes, unit.position, mark,
-			unit.facing, unit._formation_local_half_extents(), unit.soldier_body_radius()):
+			unit.facing, GuideFlank.along(unit, unit._formation_local_half_extents()), unit.soldier_body_radius()):
 		var guide: int = SoldierKeepingGuide.leads_from(unit, turn > 0.0)
 		# On a front f his post lies across the block's centre line by `across`, so his way there runs
 		# straight ahead when the mark lies that far off to his other side.

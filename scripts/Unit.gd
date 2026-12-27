@@ -8096,8 +8096,8 @@ func can_keep_relationally() -> bool:
 ## A drill turn or a wheel (is_maneuver_turning) turns the men's facings under them, so the slot
 ## grid still runs it until the men take their facings from each other. Once a turn in place is
 ## made, to a flank or about, and the block stands, each keeps on the same men as before it
-## (GuideFlank.fronts); but the files no longer run left to right across the men's front, so the grid
-## keeps them when it marches off so, after an about-face taken into the files (_formation_mirror_x),
+## (GuideFlank.fronts), and on a plain march they go off so (GuideFlank.goes_as_turned). The grid
+## keeps them on any other march that finds them turned, after an about-face taken into the files (_formation_mirror_x),
 ## and while a resquaring grid unwinds its lag (grid_fold), as it does for the
 ## explicatio (explicatio_undoable). The men keep on each other only on a march their guide walks
 ## (marches_on_guide) or while the block stands unordered (stands_unordered); under any other
@@ -8108,7 +8108,7 @@ func keeps_relationally(count: int) -> bool:
 			and not in_square() \
 			and not explicatio_drill_active() and not is_maneuver_turning() \
 			and not _formation_mirror_x and (not GuideFlank.stands_turned(self) \
-					or stands_unordered() and is_zero_approx(_grid_lag)) \
+					or stands_unordered() and is_zero_approx(_grid_lag) or GuideFlank.goes_as_turned(self)) \
 			and _sim_soldier_file.size() >= count \
 			and (_sim_soldier_rank.size() >= count or _sim_soldier_rank.is_empty()) \
 			and _sim_soldier_pos.size() >= count and _sim_body_vel.size() >= count \
@@ -13095,7 +13095,7 @@ func start_order_response(keeps_places: bool = false) -> void:
 	# was marching when the order came (MOVING, on a move, an attack or a chase). has_move_target
 	# adds the plain move; some order paths clear it before responding, so it cannot stand alone.
 	_order_square_marching = has_move_target or state == State.MOVING
-	if keeps_places:
+	if keeps_places or GuideFlank.goes_as_turned(self):
 		_resquare_pending = false
 		return
 	_square_fold_for_order(current_order == null or current_order.countermarch_variant < 0,

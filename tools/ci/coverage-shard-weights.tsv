@@ -124,6 +124,7 @@ res://test/unit/test_general.gd	0
 res://test/unit/test_give_ground_order.gd	0
 res://test/unit/test_gives_way.gd	349
 res://test/unit/test_giving_ground.gd	3
+res://test/unit/test_goes_as_turned.gd	120
 res://test/unit/test_goes_in.gd	95
 res://test/unit/test_grid_lag_readers.gd	1
 res://test/unit/test_grid_readers_follow_lag.gd	0

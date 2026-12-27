@@ -188,7 +188,9 @@ func test_a_turning_or_turned_block_keeps_to_its_slots() -> void:
 	u.current_order = Order.new_move(u.position + Vector2(200.0, 0.0), 0, Unit.GAIT_WALK)
 	u.move_target = u.position + Vector2(200.0, 0.0)
 	u.has_move_target = true
-	assert_false(u.keeps_relationally(32), "but not marching off so")
+	assert_true(u.keeps_relationally(32), "and marching off so")
+	u.current_order.pivot_return_angle = PI
+	assert_false(u.keeps_relationally(32), "but not on a march whose order turned them itself")
 	u.current_order = null
 	u.has_move_target = false
 	u._formation_angle = 0.0

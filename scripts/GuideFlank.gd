@@ -7,6 +7,7 @@ extends RefCounted
 ## turned about on the man now before him (about).
 ## They turn to their front again where that leg ends, or once there is room to wheel. A slant of less than
 ## half a right angle they march aslant, their front kept, and a couple of steps they sidestep.
+## Men whom a drill turned so before they were sent on go off the same way (goes_as_turned).
 ##
 ## Asclepiodotus (Tactics 10) names these turns, made by each man where he stands. When a leader would call
 ## for one rather than a slant is the sim's own reading.
@@ -49,10 +50,12 @@ static func _too_close_to_back(unit: Unit, way: Vector2) -> bool:
 	return absf(unit.facing.angle_to(way)) > PI * 0.75 and unit.rank_pitch_wu() <= 2.0 * unit.soldier_body_radius()
 
 
-## Whether `unit`'s men have turned about: each then keeps on the man behind him in the ranks, whom he sees before
-## him now, and the rear man of the guide's file leads.
+## Whether `unit`'s men go with their backs to the front the block was drawn up on, having turned about on this march
+## or before it (goes_as_turned): each then keeps on the man behind him in the ranks, whom he sees before him now,
+## and the rear man of the guide's file leads.
 static func about(unit: Unit) -> bool:
-	return is_equal_approx(absf(unit._turned_aside), PI)
+	var before: float = unit.grid_fold() if goes_as_turned(unit) else 0.0
+	return cos(before + unit._turned_aside) < 1e-6 - 1.0
 
 
 ## Whether such a block has to wheel onto a slant leg too short to be worth it otherwise (GuideWheel), as it
@@ -90,6 +93,30 @@ static func faces(unit: Unit, n: int, delta: float) -> PackedVector2Array:
 ## block was drawn up on lies aside of them or behind (Unit.grid_fold).
 static func stands_turned(unit: Unit) -> bool:
 	return cos(unit.grid_fold()) < 1.0 - 1e-6
+
+
+## Whether `unit`, whose men stand turned to a flank or about, goes off so on the plain march it is sent on:
+## they walk off as they stand, each still keeping on the same men. On a march whose order turned them itself
+## (Battle's rear move, FlankMarch) the slot grid keeps them.
+static func goes_as_turned(unit: Unit) -> bool:
+	var order: Order = unit.current_order
+	return stands_turned(unit) and absf(sin(2.0 * unit.grid_fold())) < 1e-3 and is_zero_approx(unit._grid_lag) \
+			and unit.can_keep_relationally() and not unit._formation_mirror_x and unit.state != Unit.State.FIGHTING \
+			and _only_marches(order) and Unit._marching_mode(order.order_mode) \
+			and unit.target_enemy == null and unit.support_target == null \
+			and unit.deploy_facing == Vector2.ZERO and unit.ordered_facing == Vector2.ZERO
+
+
+## Whether `order` is a march, after a halt to form ranks or without, and turns nobody itself.
+static func _only_marches(order: Order) -> bool:
+	return order != null and order.type == Order.Type.MOVE and order.pivot_return_angle == 0.0 \
+			and order.children.all(func(o: Order) -> bool: return o.type == Order.Type.MOVE)
+
+
+## The half-extents `half` of `unit` (across its files, along them) as they lie across the way it looks and along
+## that: the other way round where its men stand turned to a flank.
+static func along(unit: Unit, half: Vector2) -> Vector2:
+	return Vector2(half.y, half.x) if absf(cos(unit.grid_fold())) < 1e-3 else half
 
 
 ## The front each of `unit`'s men has in the block, however he is turned off it. Those who stand turned by a
