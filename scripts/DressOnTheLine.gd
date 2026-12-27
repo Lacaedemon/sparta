@@ -17,7 +17,8 @@ enum {UNREAD, OUT, IN_LINE, IN_PLACE}
 ## How the block's men stand, from its `keeping` (SoldierKeepingPlan.plan): "dressers", whom each
 ## dresses on: his dressing man, or where that man stands more than `past` before or behind his place,
 ## the next one toward the guide, and so on to the guide, who stands in his; and "stands", one of the
-## above for each. A man whose leader is out of the line dresses on nobody: he covers behind him. The
+## above for each. A man whose leader is out of the line dresses on nobody: he covers behind him. Where all
+## toward the guide in his rank are out, a man with a leader keeps his distance behind him alone. The
 ## rest are as for SoldierKeeping.places.
 static func read(bodies: PackedVector2Array, facings: PackedVector2Array,
 		files: PackedInt32Array, ranks: PackedInt32Array, keeping: Dictionary,
@@ -46,7 +47,7 @@ static func read(bodies: PackedVector2Array, facings: PackedVector2Array,
 				out[m] = NONE   # he covers behind his leader, and comes up with him
 				stands[m] = OUT
 				continue
-			while on != NONE and stands[on] == OUT and next[on] != NONE:
+			while on != NONE and stands[on] == OUT and (next[on] != NONE or leaders[on] != NONE and leaders[m] != NONE):
 				on = next[on]
 			out[m] = on
 			var off: Vector2 = bodies[m] - SoldierKeeping.place_of(m, leaders[m], on, bodies, facings,
