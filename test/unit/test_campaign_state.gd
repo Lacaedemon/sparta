@@ -276,7 +276,7 @@ func _map4() -> Dictionary:
 
 func test_faction_strength_and_borders() -> void:
 	var s := CampaignState.new(_map4(), 1)
-	assert_eq(s.faction_strength(1), 10, "strength sums a faction's armies")
+	assert_eq(s.faction_strength(1), 10.0, "strength sums a faction's armies")
 	assert_eq(s.surviving_factions(), [0, 1, 2, 3] as Array[int], "all four own a province")
 	assert_true(s.factions_border(0, 1), "P0 is adjacent to P1")
 	assert_false(s.factions_border(0, 2), "P0 doesn't touch P2")

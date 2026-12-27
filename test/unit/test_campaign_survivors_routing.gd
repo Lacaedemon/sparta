@@ -109,6 +109,36 @@ func test_men_merged_into_another_regiment_come_back_with_it() -> void:
 	assert_eq(CampaignBattle.result["attacker"][0]["count"], 90)
 
 
+func test_a_rearguard_is_part_of_the_regiment_that_left_it_behind() -> void:
+	var sides: Array = _clash([CampaignArmyRef.regiment("Infantry", 100), CampaignArmyRef.regiment("Archers", 50)],
+			[CampaignArmyRef.regiment("Infantry", 60)])
+	# One regiment is destroyed but for the rearguard it left, which still stands. The other's
+	# rearguard ran and got clear.
+	_battle._spawn_rearguard_detachment(sides[0][0], 10, 100.0)
+	var ran: Unit = _battle._spawn_rearguard_detachment(sides[0][1], 6, 100.0)
+	sides[0][0]._die()
+	sides[0][1].soldiers = 44
+	ran.morale = 0.0
+	ran._escape()
+	sides[1][0]._die()
+	await get_tree().physics_frame
+	_battle._check_victory()
+	var left: Array = CampaignBattle.result["attacker"]
+	assert_eq(left.size(), 2)
+	assert_eq(left[0]["type"], "Infantry")
+	assert_eq(left[0]["count"], 10, "the rearguard is what is left of the first")
+	assert_eq(left[1]["type"], "Archers")
+	assert_eq(left[1]["count"], 50, "the second has its rearguard back")
+	assert_almost_eq(left[1]["morale"], (44 * 100.0 + 6 * 30.0) / 50.0, 0.001, "at the morale of the average man")
+
+
+func test_the_campaign_sets_how_much_a_fight_teaches() -> void:
+	_clash([CampaignArmyRef.regiment("Infantry", 9, 100.0, 0.5)], CampaignArmyRef.raise(1))
+	CampaignBattle.pending["learnt_in_a_fight"] = 0.4
+	_battle._spawn_campaign_army("attacker", 0, Vector2.DOWN)
+	assert_almost_eq(_battle._camp_rolls["attacker"].army_now()[0]["training"], 0.7, 0.0001)
+
+
 func test_an_assault_that_nobody_is_left_of_has_failed() -> void:
 	var sides: Array = _clash(CampaignArmyRef.raise(1), CampaignArmyRef.raise(1))
 	sides[0][0]._die()

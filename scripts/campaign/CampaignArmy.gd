@@ -91,9 +91,10 @@ static func thinned(army: Array, share: float) -> Array:
 	return out
 
 
-## The training a regiment has after a fight, from what it had before.
-static func hardened(training: float) -> float:
-	return minf(1.0, training + (1.0 - training) * LEARNT_IN_A_FIGHT)
+## The training a regiment has after a fight, from what it had before and the share `learnt` of
+## what it had still to learn.
+static func hardened(training: float, learnt: float = LEARNT_IN_A_FIGHT) -> float:
+	return minf(1.0, training + (1.0 - training) * learnt)
 
 
 ## The army after a rest that gives each regiment back `morale`.

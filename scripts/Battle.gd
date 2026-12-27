@@ -1003,7 +1003,9 @@ func _spawn_campaign_army(side: String, team: int, facing: Vector2) -> void:
 	var line: Array = army.slice(0, CampaignBattle.MAX_UNITS).map(func(r: Dictionary) -> Dictionary:
 			return _loadout_for_type(loadout, r["type"]).merged(
 					{"soldiers": r["count"], "morale": r["morale"], "training": r["training"]}, true))
-	_camp_rolls[side] = CampaignRollRef.new(army, _spawn_line(team, facing, float(spawn_line_ys[team]), line))
+	var units: Array[Unit] = _spawn_line(team, facing, float(spawn_line_ys[team]), line)
+	_camp_rolls[side] = CampaignRollRef.new(army, units, CampaignBattle.pending.get(
+			"learnt_in_a_fight", CampaignRollRef.CampaignArmyRef.LEARNT_IN_A_FIGHT))
 
 
 ## Deploys a unit of each entry of `loadout`, side by side in that order, and returns them.
@@ -1156,9 +1158,9 @@ func _line_start_x(half_widths: Array[float], xs: Array[float], field_width: flo
 	return (field_width - xs[xs.size() - 1] - last_half + first_half) * 0.5
 
 
-## The default battle loadout: spearmen, infantry, archers, cavalry, cavalry. A line
-## cycles this composition, so a larger army fields more of the same mix. Extracted so
-## both the line spawn and the scenario spawn (custom demo matchups) share one stat table.
+## The default battle loadout: spearmen, infantry, archers, cavalry, cavalry. A
+## standalone battle deploys it as it stands. A scenario, a custom matchup and a campaign army
+## look their types up in it (_loadout_for_type), so all share one stat table.
 ##
 ## `weapon`/`shield` are interned LoadoutRegistry type ids — the concrete Weapon/Shield
 ## type every soldier of the unit carries. The weapon type's reach_m (metres) is converted
@@ -1232,10 +1234,10 @@ func _line_start_x(half_widths: Array[float], xs: Array[float], field_width: flo
 ##                                    point rather than a gap; see the note's "pattern of
 ##                                    silences" section)
 ## Both Cavalry entries below carry the keys. That is load-bearing rather than duplication: this
-## array is an ARMY ROSTER walked `loadout[i % size]`, not a type registry, so a key set on only
-## the first would apply to only one of the two spawned cavalry regiments -- and
-## _loadout_for_type()'s first-match lookup would hide the omission from any test going through
-## it.
+## array is an ARMY ROSTER deployed entry by entry in a standalone battle, so a key set on only
+## the first would apply to only one of its two cavalry regiments -- and _loadout_for_type()'s
+## first-match lookup, which campaign armies go through, would hide the omission from any test
+## going through it.
 func _default_loadout() -> Array:
 	return [
 		{"name": "Spearmen", "anti_cav": true, "cav": false, "soldiers": 140, "atk": 11, "def": 8, "walk_mps": 1.1, "jog_mps": 1.8, "sprint_mps": 2.8, "accel_mps2": 1.0, "decel_mps2": 2.5, "back_fraction": 0.35, "weapon": LoadoutRegistry.WEAPON_SPEAR, "sidearm": LoadoutRegistry.WEAPON_SIDEARM, "shield": LoadoutRegistry.SHIELD_SCUTUM, "armor": LoadoutRegistry.ARMOR_LINOTHORAX, "mount": LoadoutRegistry.MOUNT_NONE, "training": 0.75, "formation": Unit.FORMATION_TIGHT, "walk_advance_default": true, "subunit_structure": "file_group", "subunit_size": 16},
@@ -2059,6 +2061,8 @@ func _spawn_rearguard_detachment(parent: Unit, soldier_count: int, delay_sec: fl
 	_by_uid[u.uid] = u
 	u.is_rearguard_detachment = true
 	u._rearguard_lifetime_timer = delay_sec
+	for roll: CampaignRollRef in _camp_rolls.values():
+		roll.split_off(u, parent)
 	return u
 
 

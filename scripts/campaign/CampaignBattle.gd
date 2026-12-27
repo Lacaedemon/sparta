@@ -25,7 +25,7 @@ const MAX_UNITS := 12
 static var active: bool = false
 
 # Clash context the battle reads: {from, to, attacker, defender (each side's regiments, as
-# CampaignArmy keeps them), attacker_name, defender_name, attacker_color, defender_color, to_name}, plus an
+# CampaignArmy keeps them), learnt_in_a_fight (CampaignState's own), attacker_name, defender_name, attacker_color, defender_color, to_name}, plus an
 # optional deployment_gap_m: the distance in metres between the two armies' spawn
 # lines for THIS clash (the defended province's own value, when its campaign data
 # declares one). Absent means Battle's default line gap, so a campaign whose

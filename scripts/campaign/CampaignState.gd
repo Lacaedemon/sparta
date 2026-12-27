@@ -70,6 +70,8 @@ const CASUALTY_SEVERITY := 0.6
 # The morale a regiment gets back in a turn that its army stays where it is. A guess, tuned so
 # that men who broke (Unit.RALLY_MORALE) are themselves again in about four turns.
 var rest_morale: float = 20.0
+# As CampaignArmy.hardened has it, for fights on the map and those fought out alike.
+var learnt_in_a_fight: float = CampaignArmyRef.LEARNT_IN_A_FIGHT
 
 
 ## Build from a map dict: {faction_names:[...], provinces:[{id,name,owner,army,adj}, ...],
@@ -132,6 +134,12 @@ func owner_of(id: int) -> int:
 ## The strength of the army in `id`, in full regiments (CampaignArmy.strength): 0 is no army.
 func army_of(id: int) -> int:
 	return CampaignArmyRef.strength(regiments_of(id))
+
+
+## What that army weighs in a fight (CampaignArmy.weight), for a decision to go by: army_of rounds
+## it, and so a handful of men would count for as much as a regiment.
+func weight_of(id: int) -> float:
+	return CampaignArmyRef.weight(regiments_of(id))
 
 
 func regiments_of(id: int) -> Array:
@@ -222,7 +230,7 @@ func _tick_truces() -> void:
 
 ## Move/attack the army in `from_id` into `to_id`. Caller must check can_move first.
 ## Returns a result dict describing what happened:
-##   {ok, combat, reinforced, attacker_won, from, to, attacker, defender, defender_owner, survivors}
+##   {ok, combat, reinforced, attacker_won, from, to, attacker, defender, defender_owner}
 ## and, of a fight, the men each side has left and where the beaten side went (resolve_attack).
 ## `defender_owner` is the faction that held `to` before the move (useful for messaging
 ## with 3+ factions, since `to`'s owner may change on capture).
@@ -234,7 +242,7 @@ func move_or_attack(from_id: int, to_id: int) -> Dictionary:
 	var result := {
 		"ok": true, "combat": false, "reinforced": false, "attacker_won": true,
 		"from": from_id, "to": to_id, "attacker": army_of(from_id),
-		"defender": army_of(to_id), "defender_owner": int(to["owner"]), "survivors": army_of(from_id),
+		"defender": army_of(to_id), "defender_owner": int(to["owner"]),
 	}
 
 	if to["owner"] == from["owner"]:
@@ -242,7 +250,6 @@ func move_or_attack(from_id: int, to_id: int) -> Dictionary:
 		to["regiments"] = to["regiments"] + from["regiments"]
 		from["regiments"] = []
 		result["reinforced"] = true
-		result["survivors"] = army_of(to_id)
 		_mark_acted(from_id, to_id)
 		return result
 
@@ -256,14 +263,14 @@ func move_or_attack(from_id: int, to_id: int) -> Dictionary:
 
 	# Contested: auto-resolve with dice, then apply the outcome as a fought battle's is. The dice
 	# thin every regiment of the side that wins alike, and leave nothing of the side that loses.
-	var atk_roll := CampaignArmyRef.weight(from["regiments"]) * _rng.randf_range(ROLL_MIN, ROLL_MAX)
-	var def_roll := CampaignArmyRef.weight(to["regiments"]) * DEFENDER_BONUS * _rng.randf_range(ROLL_MIN, ROLL_MAX)
+	var atk_roll := weight_of(from_id) * _rng.randf_range(ROLL_MIN, ROLL_MAX)
+	var def_roll := weight_of(to_id) * DEFENDER_BONUS * _rng.randf_range(ROLL_MIN, ROLL_MAX)
 	var won: bool = atk_roll > def_roll
 	var closeness := def_roll / atk_roll if won else atk_roll / def_roll   # 0 (rout) .. 1 (near thing)
 	var left: Array = CampaignArmyRef.thinned(from["regiments"] if won else to["regiments"],
 			1.0 - CASUALTY_SEVERITY * closeness)
 	for r: Dictionary in left:
-		r["training"] = CampaignArmyRef.hardened(r["training"])
+		r["training"] = CampaignArmyRef.hardened(r["training"], learnt_in_a_fight)
 	return resolve_attack(from_id, to_id, {
 		"attacker_won": won, "attacker": left if won else [], "defender": [] if won else left})
 
@@ -286,7 +293,6 @@ func resolve_attack(from_id: int, to_id: int, outcome: Dictionary) -> Dictionary
 		"ok": true, "combat": true, "reinforced": false, "attacker_won": won,
 		"from": from_id, "to": to_id, "attacker": army_of(from_id),
 		"defender": army_of(to_id), "defender_owner": int(to["owner"]),
-		"survivors": CampaignArmyRef.strength(attackers if won else defenders),
 		"fell_back_to": NOWHERE,
 	}
 	if won:
@@ -408,12 +414,12 @@ const AI_PEACE_RATIO_DEN_DEFENSIVE := 5
 const AI_OVEREXTENDED_FRONTS := 2
 
 
-## Total army strength a faction fields across every province it owns.
-func faction_strength(faction: int) -> int:
-	var total := 0
+## What the armies of a faction weigh together, across every province it owns.
+func faction_strength(faction: int) -> float:
+	var total := 0.0
 	for id in provinces:
 		if owner_of(id) == faction:
-			total += army_of(id)
+			total += weight_of(id)
 	return total
 
 
@@ -473,7 +479,7 @@ func _ai_peace_target(faction: int) -> int:
 	if enemies.size() < AI_OVEREXTENDED_FRONTS:
 		return -1
 	var strongest := -1
-	var strongest_strength := -1
+	var strongest_strength := -1.0
 	for o in enemies:
 		var s := faction_strength(o)
 		if s > strongest_strength:
@@ -498,7 +504,7 @@ func _ai_peace_target(faction: int) -> int:
 func _ai_war_target(faction: int) -> int:
 	var my_strength := faction_strength(faction)
 	var target := -1
-	var target_strength := 1 << 30
+	var target_strength := INF
 	for o in surviving_factions():
 		if o == faction or at_war(faction, o):
 			continue

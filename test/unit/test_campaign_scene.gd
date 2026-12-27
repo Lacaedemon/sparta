@@ -151,6 +151,30 @@ func test_end_turn_runs_enemy_and_returns_to_player() -> void:
 		assert_eq(map._state.turn, 2, "a full round advances the turn")
 
 
+func test_the_enemy_judges_an_army_by_its_men_not_by_the_number_on_the_map() -> void:
+	var s = await _scene()
+	var map := s.get_node("CampaignMap")
+	var state = map._state
+	state.current_faction = 1
+	assert_true(state.at_war(0, 1), "precondition")
+	for id: int in state.provinces:
+		state.provinces[id]["regiments"] = []
+		state.provinces[id]["owner"] = 1
+	state.provinces[0]["owner"] = 0
+	# Beside each other, worth 1.5 and 1.49 regiments, so 2 and 1 on the map. The defender's
+	# home edge makes them the stronger.
+	state.provinces[6]["regiments"] = [CampaignArmyRef.regiment("Infantry", 180)]
+	state.provinces[0]["regiments"] = [CampaignArmyRef.regiment("Infantry", 179)]
+	map._run_enemy_ai()
+	assert_eq(state.owner_of(0), 0, "it does not attack as the underdog")
+	assert_eq(state.regiments_of(6)[0]["count"], 180, "and stays where it is")
+	# A handful of men is 1 on the map, as a full regiment is.
+	state.provinces[6]["regiments"] = CampaignArmyRef.raise(1)
+	state.provinces[0]["regiments"] = [CampaignArmyRef.regiment("Infantry", 5)]
+	map._run_enemy_ai()
+	assert_eq(state.owner_of(0), 1, "but a full regiment takes a province that five men hold")
+
+
 func test_contested_attack_launches_battle_not_auto_resolve() -> void:
 	# With auto-resolve off (the default), attacking a defended enemy province captures
 	# the clash into CampaignBattle for the tactical battle instead of resolving it.

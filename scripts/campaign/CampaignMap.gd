@@ -273,6 +273,7 @@ func _capture_clash(from_id: int, to_id: int) -> void:
 		"to": to_id,
 		"attacker": _state.regiments_of(from_id).duplicate(true),
 		"defender": _state.regiments_of(to_id).duplicate(true),
+		"learnt_in_a_fight": _state.learnt_in_a_fight,
 		"attacker_name": _faction_name(attacker),
 		"defender_name": _faction_name(defender),
 		"attacker_color": colors[attacker] if attacker < colors.size() else Color.SKY_BLUE,
@@ -372,13 +373,13 @@ func _run_enemy_ai() -> void:
 	var faction: int = _state.current_faction
 	for id in _state.movable_provinces(faction):
 		var target := -1
-		var target_def := 1 << 30
+		var target_def := INF
 		for n in _state.adjacency[id]:
 			if _state.owner_of(n) == faction:
 				continue
 			if not _state.at_war(faction, _state.owner_of(n)):
 				continue
-			var d: int = _state.army_of(n)
+			var d: float = _state.weight_of(n)
 			if d < target_def:
 				target_def = d
 				target = n
@@ -386,7 +387,7 @@ func _run_enemy_ai() -> void:
 			continue
 		# Account for the defender's home edge so the AI doesn't pick even fights it's
 		# actually the underdog in.
-		if target_def == 0 or _state.army_of(id) >= target_def * CampaignStateRef.DEFENDER_BONUS:
+		if target_def == 0.0 or _state.weight_of(id) >= target_def * CampaignStateRef.DEFENDER_BONUS:
 			_state.move_or_attack(id, target)
 
 
