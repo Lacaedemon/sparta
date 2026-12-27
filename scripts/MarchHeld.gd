@@ -76,7 +76,8 @@ static func pressed(u: Unit, i: int, place: Vector2) -> bool:
 	var n: int = u._sim_soldier_pos.size()
 	assert(u._sim_compression.size() == n, "the force on each man, one to a man (arrived)")
 	assert(u._sim_felt.is_empty() or u._sim_felt.size() == n,
-			"whom each man felt, one list to a man or none, as the force on him (Unit._sim_felt)")
+			"whom each man felt, written and closed up with the force on him: one list to a man, "
+			+ "as the force is past _come_up's size guard, or none (Unit._sim_felt)")
 	return u._sim_compression[i] > 0.0 or (not u._sim_felt.is_empty() and in_his_way(u, i, place))
 
 

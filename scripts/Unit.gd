@@ -9544,7 +9544,8 @@ func append_soldier_bodies(other: Unit) -> void:
 	_sim_soldier_role = PackedByteArray()
 	# Nor has any man felt a comrade beside him in the new order, nor a force on him, nor read his way
 	# to a place in it: the next step and push-back fill those in (PushBackFelt), and till then nobody
-	# changes places and nobody is held (MarchHeld). Men taken off the count before the join leave
+	# changes places, and no arrival is read at all, since MarchHeld._come_up finds the force on the
+	# men no longer one to a man and reads nothing. Men taken off the count before the join leave
 	# those readings as long as the men again, so their size cannot tell the old men's from none.
 	_sim_felt = []
 	_sim_compression = PackedFloat32Array()
