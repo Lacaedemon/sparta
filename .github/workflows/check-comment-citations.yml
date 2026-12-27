@@ -42,7 +42,7 @@ jobs:
       - name: Check the checkout is the PR merge ref
         # The steps below take HEAD^1 as the PR's base, which holds only on the
         # two-parent merge ref. On a PR-head checkout, for one, HEAD^1 is the
-        # PR's own previous commit, and the checks would scan only that commit.
+        # PR's own previous commit, and the checks would scan only the newest commit.
         # GITHUB_SHA is the merge ref's commit on a pull_request run.
         if: github.event_name == 'pull_request'
         run: |
