@@ -91,6 +91,16 @@ static func coming_against(units: Array, unit: Unit, to: Vector2) -> Array:
 			return _against(f, to, c) and (f._held_up_by == unit.uid or _goes_over(f, c, true))))
 
 
+## Whether `f` has come over the ford `unit` makes for, against it, and stands before that yet: he goes on first, or
+## `unit` would find no way to the ford but another one. Once he is out to one side the way there is open.
+static func has_come_over(f: Unit, unit: Unit) -> bool:
+	var ford: Dictionary = ahead(unit)
+	if ford.is_empty() or not _against(f, unit.move_target, ford) or _makes_for(f, ford):
+		return false
+	var on_way: Vector2 = Geometry2D.get_closest_point_to_segment(f.position, unit.position, ford[_own_side(unit, ford)])
+	return f.position.distance_to(on_way) < _reach(f)
+
+
 ## The friend for whom `unit`, on its way to `to`, waits its turn at a ford: one bound the other way, till he
 ## is out and past it (or, bound for where it stands, till it has room to go), or one before it not yet clear of its front.
 ## It leaves the first `more` room than it needs to stand where it does.
@@ -155,8 +165,12 @@ static func _back(unit: Unit, to: Vector2, f: Unit) -> Vector2:
 	if f == null or _goes_past(f, unit) and not _goes_over(f, ford, false) or not _against(f, to, ford) or unit._in_enemy_contact or unit.is_engaged() \
 			or _room(f, unit) - _off(unit, ford) <= unit.file_pitch_wu():
 		return Vector2.ZERO
-	var own_side: String = "near" if unit.position.distance_to(ford["near"]) < unit.position.distance_to(ford["far"]) else "far"
-	return ford["ford"].get_center().direction_to(ford[own_side])
+	return ford["ford"].get_center().direction_to(ford[_own_side(unit, ford)])
+
+
+## The end of `ford` that lies on the bank `unit` is on: the key to it.
+static func _own_side(unit: Unit, ford: Dictionary) -> String:
+	return "near" if unit.position.distance_to(ford["near"]) < unit.position.distance_to(ford["far"]) else "far"
 
 
 ## Whether the ground is open for `unit` to step back `far` along `back`.
