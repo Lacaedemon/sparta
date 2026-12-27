@@ -124,11 +124,10 @@ static func _swings(unit: Unit, ways: RouteRoundBoxes, from: Vector2, to: Vector
 ## The wheel carries its middle aside, which it allows for, except on a leg too short to make that up on.
 static func _turn(unit: Unit, front: Vector2, from: Vector2, to: Vector2, half: Vector2) -> float:
 	var hinge: Vector2 = _hinge(unit, front, front.angle_to(to - from), half)
-	var way: Vector2 = to - from - hinge
-	var across: float = hinge.dot(SoldierFollow.right_of(front))
-	if absf(across) >= way.length() or not _worth_it(unit, from, to, half):
+	if not _worth_it(unit, from, to, half):
 		return front.angle_to(to - from)
-	return front.angle_to(way.rotated(asin(across / way.length())))
+	return front.angle_to(GuideWheel.straight_ahead(front, to - from, to - from - hinge,
+			hinge.dot(SoldierFollow.right_of(front))))
 
 
 ## Whom, off its middle, such a block wheels on by `turn`: the leader of the file on that flank, or, where its men

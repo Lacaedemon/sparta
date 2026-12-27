@@ -189,3 +189,15 @@ func test_a_wide_line_wheels_in_shape() -> void:
 	var dest: Vector2 = u.position + Vector2(-400.0, 400.0)
 	_order(u, [dest])
 	_check(u, dest, _march(u, 4000), "24 files")
+
+
+func test_a_man_carried_past_the_mark_by_the_wheel_squares_the_block_to_its_way() -> void:
+	var front := Vector2.RIGHT
+	var ahead: Vector2 = GuideWheel.straight_ahead(front, Vector2(0, 400), Vector2(-60, 340), 40.0)
+	assert_gt(front.angle_to(ahead), PI * 0.5, "far from the mark he turns on till his own way runs straight ahead")
+	assert_almost_eq(absf(Vector2(-60, 340).dot(ahead.orthogonal())), 40.0, 0.01,
+			"with the mark as far aside as his post lies")
+	for near: Vector2 in [Vector2(-60, -10), Vector2(-20, 10)]:   # past the rear for him, and nearer than his post is aside
+		var square: Vector2 = GuideWheel.straight_ahead(front, Vector2(0, 90), near, 40.0)
+		assert_almost_eq(square.x, 0.0, 0.001)
+		assert_almost_eq(square.y, 1.0, 0.001)
