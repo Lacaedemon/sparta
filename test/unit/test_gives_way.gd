@@ -103,6 +103,27 @@ func test_the_smallest_goes_first_and_of_equals_the_first_drawn_up() -> void:
 	assert_eq([units[0]._gives_way_to, units[1]._gives_way_to], [-1, units[0].uid], "the first drawn up")
 
 
+func test_one_who_has_come_over_a_ford_goes_before_a_smaller_block_yet_to_go() -> void:
+	var units: Array[Unit] = await _start([
+			{"team": 0, "type": "Infantry", "x": 620, "y": 680, "count": 48, "facing": [0, 1]},
+			{"team": 0, "type": "Infantry", "x": 620, "y": 800, "count": 32, "facing": [0, -1]}],
+			[{"rect": [0, 300, 1100, 200], "flow": "x", "depth_m": 1.9, "bank_rise_m": 0.2, "bank_run_m": 0.5,
+			"shelf_m": 4.3, "fords": [{"from": 560, "to": 680, "depth_m": 0.7}]}])
+	_held_in_a_ring(units)
+	units[0].move_target = Vector2(620, 880)
+	units[1].move_target = Vector2(620, 100)
+	assert_true(FordTurn.has_come_over(units[0], units[1]), "he comes from the ford the other makes for")
+	assert_false(FordTurn.has_come_over(units[1], units[0]), "who has yet to go over")
+	GivesWay.take(units)
+	assert_eq([units[0]._gives_way_to, units[1]._gives_way_to], [-1, units[0].uid], "so the other stands")
+	units[0]._gives_way_to = -1
+	units[1]._gives_way_to = -1
+	units[1].move_target = Vector2(620, 560)
+	assert_false(FordTurn.has_come_over(units[0], units[1]), "not before one bound for this bank")
+	GivesWay.take(units)
+	assert_eq([units[0]._gives_way_to, units[1]._gives_way_to], [units[1].uid, -1], "there the smaller goes")
+
+
 func test_of_three_in_a_ring_only_the_one_before_the_first_to_go_stands() -> void:
 	var units: Array[Unit] = await _start(TWO + [
 			{"team": 0, "type": "Infantry", "x": 900, "y": 700, "count": 60, "facing": [-1, 0]}])

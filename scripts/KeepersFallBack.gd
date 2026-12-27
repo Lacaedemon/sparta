@@ -33,10 +33,12 @@ static func hand_over(unit: Unit, was: int, up: bool) -> void:
 		SoldierKeepingGuide.take_over(unit, was, to, -1)
 
 
-## The men's `places` (SoldierKeeping.targets, from their `bodies` and `facings`), with each man of `unit`
-## who falls back and is not yet behind the last man of the file he goes behind kept in his own lane.
+## The men's `places` (SoldierKeeping.targets, from their `bodies` and `facings` and whom each `sees`), with
+## each man of `unit` who falls back and is not yet behind the last man of the file he goes behind kept in his
+## own lane. He drops back as far as the man he takes his distance from has still to: were each to wait till
+## that one had moved, the men behind would pen in the men ahead.
 static func in_lanes(unit: Unit, places: PackedVector2Array, bodies: PackedVector2Array,
-		facings: PackedVector2Array) -> PackedVector2Array:
+		facings: PackedVector2Array, sees: Dictionary) -> PackedVector2Array:
 	var n: int = places.size()
 	if unit._fronts_before.is_empty() or unit._coming_up_from > 0 or unit._sim_soldier_fell_back.size() != n:
 		return places
@@ -48,13 +50,20 @@ static func in_lanes(unit: Unit, places: PackedVector2Array, bodies: PackedVecto
 		if not unit._sim_soldier_fell_back[i] & mark and (not last.has(f) or ranks[i] > ranks[last[f]]):
 			last[f] = i
 	var out: PackedVector2Array = places.duplicate()
-	for i in range(n):
+	var guide: int = unit._sim_soldier_file[SoldierKeepingPlan.of(unit, n)["guide"]]
+	var after_whom_he_sees: Array = range(n)   # rank by rank, from the guide's file outward
+	after_whom_he_sees.sort_custom(func(a: int, b: int) -> bool:
+			return ranks[a] < ranks[b] or ranks[a] == ranks[b] \
+					and absi(unit._sim_soldier_file[a] - guide) < absi(unit._sim_soldier_file[b] - guide))
+	for i: int in after_whom_he_sees:
 		var ahead: int = last.get(unit._sim_soldier_file[i], NONE)
 		if ahead == NONE or not unit._sim_soldier_fell_back[i] & mark:
 			continue
 		var front: Vector2 = facings[ahead].normalized()
 		if (bodies[ahead] - bodies[i]).dot(front) < 2.0 * unit.soldier_body_radius():
-			out[i] = bodies[i] + front * (places[i] - bodies[i]).dot(front)
+			var on: int = sees["dressers"][i] if sees["dressers"][i] != NONE else sees["leaders"][i]
+			var still: float = 0.0 if on == NONE else minf(0.0, (out[on] - bodies[on]).dot(front))
+			out[i] = bodies[i] + front * ((places[i] - bodies[i]).dot(front) + still)
 	return out
 
 

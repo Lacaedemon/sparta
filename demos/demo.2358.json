@@ -1,0 +1,4 @@
+{
+  "skip": true,
+  "reason": "Only a CI workflow and its documentation change: the diff-scoped checks now compare a pull request with the main it was merged into. Nothing in the game changes, so there is nothing to film."
+}

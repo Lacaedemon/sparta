@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/back-till-over-the-ford-2356.json",
+  "caption": "Sixty infantry, close before a river over their heads, are ordered over it by a ford narrower than their front. Their outer files fall back once, the block goes over, and the files come up again on the far bank. Before, the files came up again short of the water and fell back anew, over and over, and a minute later the block had still not started across.",
+  "fixed_fps": 30,
+  "max_frames": 1790,
+  "fps": 10,
+  "width": 640
+}

@@ -25,9 +25,15 @@ static func look(unit: Unit, from: Vector2) -> PackedVector2Array:
 			return found["points"]
 	var way: PackedVector2Array = GuideLooks.way(unit, from)
 	var ways: RouteRoundBoxes = GuideWay.ways(unit)
-	if NarrowWay.passing(unit) and KeptWay.is_open(ways, from, way):
+	if KeptWay.is_open(ways, from, way) and (NarrowWay.passing(unit) or not _clears_the_ground(unit, from, way)):
 		return GapTurns.with_room(unit, ways, from, way, unit.formation_files(unit.soldiers))
 	return way
+
+
+## Whether `unit` gets along `way` as it lies clear of rock and deep water. Past friends its men go by the flank.
+static func _clears_the_ground(unit: Unit, from: Vector2, way: PackedVector2Array) -> bool:
+	var no_friends: Array[Unit] = []
+	return GapTurns.fits(unit, WaysPast.lay(unit, no_friends, files(unit))[0], from, way)
 
 
 ## The way worth taking on one of `fronts` (NarrowWay.best); if `ample`, a narrower one only where it runs
@@ -89,11 +95,13 @@ static func tend(unit: Unit) -> void:
 ## The pace of `unit`'s guide, who would walk at `wanted`: he halts before the gap till his files have
 ## fallen back, and walks while they come up (GapPassage.pace). While others go over a ford before him he
 ## stands, once he has given them room to come out (FordTurn). He does not go off by the flank while his
-## files still fall back or come up: they do so along lanes that he would lead away from under them.
+## files still fall back or come up: they do so along lanes that he would lead away from under them. Nor does he
+## go before they have fallen back where he is to wheel first (GuideWheel.step).
 static func pace(unit: Unit, wanted: float) -> float:
 	if FordTurn.waits_for(unit, unit.move_target) != null and not FordTurn.on_leg_back(unit):
 		return 0.0
-	if unit.guide_aside != 0.0 and unit.couple_transit_active(unit.soldiers):
+	if unit.couple_transit_active(unit.soldiers) and (unit.guide_aside != 0.0 \
+			or unit._coming_up_from == 0 and GuideWheel.is_due(unit)):
 		return 0.0
 	var to: Vector2 = GuideWay.mark(unit)
 	return GapPassage.pace(unit, to, KeepBehind.pace(unit, to, unit._formation_local_half_extents(), wanted))

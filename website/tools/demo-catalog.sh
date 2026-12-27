@@ -46,7 +46,7 @@ DEMOS=(
   "router_bends_round_wall|demos/inputs/router-bends-round-wall.json|30|176|640|input"
   "rout_rally|demos/inputs/rout-rally-recover.json|30|450|640|input"
   "last_unit_rally|demos/inputs/last-unit-rally.json|30|740|640|input"
-  "morale_recovery|demos/inputs/morale-recovery.json|30|370|640|input"
+  "morale_recovery|demos/inputs/morale-recovery.json|30|360|640|input"
   "row_major_rally_reform|demos/inputs/row-major-rally-reform.json|30|300|640|input"
   "square_rally_reform|demos/inputs/square-rally-reform.json|30|300|640|input"
   "rally_on_the_leader|demos/inputs/rally-on-the-leader-2120.json|30|550|720|input"

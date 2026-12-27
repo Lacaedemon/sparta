@@ -1,5 +1,5 @@
 {
- "_comment": "Fifty-six Infantry (uid 0, 10 files), whose men keep their places by the men beside and before them (relational_keeping), stand behind ten columns of friends, 4 m to one side of the only interval, which is narrower than their front. They are sent to a mark beyond it. They face it, and their front is kept: the outer files fall back, the block crosses to a spot in line with the interval, goes straight through, and is in its ranks on the mark by tick 2000. Before, it set out as if it could wheel into the interval from where it stood, was refused the wheel, went in aslant, and the men at its rear were up to 188 wu (9.4 m) from their places at tick 1600, against 2 wu now. Open ground, no enemy: drill. World coordinates; physics ticks (60/s).",
+ "_comment": "Fifty-six Infantry (uid 0, 10 files), whose men keep their places by the men beside and before them (relational_keeping), stand behind ten columns of friends, 4 m to one side of the only interval, which is narrower than their front. They are sent to a mark beyond it. Their guide stands till the outer files have fallen back, wheels them onto the way to a spot in line with the interval, wheels them into it there, and leads them through; the block is in its ranks on the mark by tick 2250. An earlier guide set out as if he could wheel into the interval from where he stood, was refused the wheel and went in aslant, and the men at its rear were up to 188 wu (9.4 m) from their places. Open ground, no enemy: drill. World coordinates; physics ticks (60/s).",
  "seed": "23450",
  "drill": true,
  "map": {
@@ -185,42 +185,43 @@
    "value": 10
   },
   {
-   "tick": 1000,
+   "tick": 1500,
    "uid": 0,
    "field": "frontage",
    "value": 5
   },
   {
-   "tick": 1000,
+   "tick": 1500,
    "uid": 0,
    "field": "slot_distance_max",
    "value": 0,
    "tol": 9
   },
   {
-   "tick": 1600,
+   "tick": 1900,
    "uid": 0,
    "field": "facing",
    "value": [
     -1,
     0
-   ]
+   ],
+   "tol": 0.1
   },
   {
-   "tick": 1600,
+   "tick": 1900,
    "uid": 0,
    "field": "slot_distance_max",
    "value": 0,
    "tol": 9
   },
   {
-   "tick": 2100,
+   "tick": 2400,
    "uid": 0,
    "field": "state",
    "value": "IDLE"
   },
   {
-   "tick": 2100,
+   "tick": 2400,
    "uid": 0,
    "field": "position",
    "value": [
@@ -230,7 +231,7 @@
    "tol": 4
   },
   {
-   "tick": 2100,
+   "tick": 2400,
    "uid": 0,
    "field": "frontage",
    "value": 10

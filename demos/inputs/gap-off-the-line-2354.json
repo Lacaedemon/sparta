@@ -1,0 +1,186 @@
+{
+ "_comment": "A wall of rock down the field with one gap 8 m wide, to the south of the line between seventy swordsmen on seven files, facing west, and their mark. Their men keep formation on each other. The guide leads them to a turn short of the gap and in line with it, where they have room to wheel, through it, and round again beyond it once their last rank is clear. No foes.",
+ "seed": "23541",
+ "drill": true,
+ "map": {
+  "field": [
+   1300,
+   1000
+  ],
+  "terrain": [
+   {
+    "rect": [
+     600,
+     60,
+     60,
+     440
+    ],
+    "type": "hill"
+   },
+   {
+    "rect": [
+     600,
+     660,
+     60,
+     280
+    ],
+    "type": "hill"
+   }
+  ]
+ },
+ "scenario": [
+  {
+   "team": 0,
+   "type": "Infantry",
+   "x": 1080,
+   "y": 330,
+   "count": 70,
+   "frontage": 7,
+   "facing": [
+    -1,
+    0
+   ],
+   "relational_keeping": true
+  }
+ ],
+ "steps": [
+  {
+   "tick": 10,
+   "click": [
+    1080,
+    330
+   ]
+  },
+  {
+   "tick": 14,
+   "rmb_click": [
+    240,
+    380
+   ]
+  }
+ ],
+ "state": [
+  60,
+  120,
+  180,
+  240,
+  300,
+  360,
+  420,
+  480,
+  540,
+  600,
+  660,
+  720,
+  780,
+  840,
+  900,
+  960,
+  1020,
+  1080,
+  1140,
+  1200,
+  1260,
+  1320,
+  1380,
+  1440,
+  1500,
+  1560,
+  1620,
+  1680,
+  1740,
+  1800,
+  1860,
+  1920,
+  1980,
+  2040,
+  2100,
+  2160,
+  2220,
+  2280,
+  2340,
+  2400,
+  2460,
+  2520,
+  2580,
+  2640,
+  2700,
+  2760,
+  2820,
+  2880,
+  2940,
+  3000,
+  3060,
+  3120,
+  3180,
+  3240,
+  3300,
+  3360,
+  3420,
+  3480,
+  3540
+ ],
+ "expect": [
+  {
+   "tick": 60,
+   "uid": 0,
+   "field": "position",
+   "value": [
+    1080,
+    330
+   ],
+   "tol": 4.0
+  },
+  {
+   "tick": 1980,
+   "uid": 0,
+   "field": "position",
+   "value": [
+    643,
+    584
+   ],
+   "tol": 20
+  },
+  {
+   "tick": 1980,
+   "uid": 0,
+   "field": "facing",
+   "value": [
+    -0.99,
+    -0.12
+   ],
+   "tol": 0.05
+  },
+  {
+   "tick": 1980,
+   "uid": 0,
+   "field": "slot_distance_max",
+   "value": 0,
+   "tol": 9
+  },
+  {
+   "tick": 3540,
+   "uid": 0,
+   "field": "state",
+   "value": "IDLE"
+  },
+  {
+   "tick": 3540,
+   "uid": 0,
+   "field": "position",
+   "value": [
+    240,
+    380
+   ],
+   "tol": 4.0
+  }
+ ],
+ "camera": [
+  {
+   "tick": 0,
+   "x": 650,
+   "y": 500,
+   "zoom": 0.85
+  }
+ ]
+}
