@@ -26,6 +26,6 @@ jobs:
     with:
       fail: false
       # The PR merge ref's first parent: the base tip the PR was merged into.
-      # The event's pull_request.base.sha can stay at an older main and would
-      # count main's own new lines as the PR's.
+      # The event's pull_request.base.sha can stay at an older base tip and
+      # would count the base's own new lines as the PR's.
       base-ref: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}

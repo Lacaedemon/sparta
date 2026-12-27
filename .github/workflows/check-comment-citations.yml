@@ -43,8 +43,13 @@ jobs:
         # The steps below take HEAD^1 as the PR's base, which holds only on the
         # two-parent merge ref. On any other checkout HEAD^1 is the PR's own
         # previous commit, and the checks would scan only the last commit.
+        # GITHUB_SHA is the merge ref's commit on a pull_request run.
         if: github.event_name == 'pull_request'
-        run: git rev-parse --verify --quiet 'HEAD^2' > /dev/null || { echo "::error::HEAD is not the PR merge ref, so HEAD^1 is not the base tip"; exit 1; }
+        run: |
+          if [ "$(git rev-parse HEAD)" != "$GITHUB_SHA" ] || ! git rev-parse --verify --quiet 'HEAD^2' > /dev/null; then
+            echo "::error::HEAD is not the PR merge ref ($GITHUB_SHA), so HEAD^1 is not the base tip"
+            exit 1
+          fi
 
       - name: Check for issue/PR-number citations in GDScript comments
         env:
