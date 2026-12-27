@@ -59,7 +59,7 @@ static func placed(unit: Unit, ways: RouteRoundBoxes, from: Vector2, points: Pac
 		elif all_of_them:
 			return PackedVector2Array()
 		front = on_leg.call(out[i])
-		before = out[i] + (_aside(front, _turn(unit, front, out[i], legs[2], half), half) if round_it else Vector2.ZERO)
+		before = out[i] + (_aside(unit, front, _turn(unit, front, out[i], legs[2], half), half) if round_it else Vector2.ZERO)
 	return out
 
 
@@ -85,7 +85,7 @@ static func fits(unit: Unit, ways: RouteRoundBoxes, from: Vector2, points: Packe
 			if not GuideFlank.is_open(ways.boxes, before, points[i + 1], front, half, body):
 				return false
 		elif _wheels_at(unit, ways, before, points[i + 1], front, half + Vector2.ONE * body, half):
-			before += _aside(front, _turn(unit, front, before, points[i + 1], half), half)
+			before += _aside(unit, front, _turn(unit, front, before, points[i + 1], half), half)
 		else:
 			return false
 	return true
@@ -109,7 +109,7 @@ static func _worth_it(unit: Unit, from: Vector2, to: Vector2, half: Vector2) -> 
 static func goes_off(unit: Unit, ways: RouteRoundBoxes, from: Vector2, to: Vector2, half: Vector2) -> bool:
 	return GuideFlank.is_open(ways.boxes, from, to, unit.facing, half, unit.soldier_body_radius()) \
 			or wheels(unit, ways, from, to, unit.facing, half) and _swings(unit, ways, from, to, half) \
-			and KeptWay.is_open(ways, from + _aside(unit.facing, _turn(unit, unit.facing, from, to, half), half),
+			and KeptWay.is_open(ways, from + _aside(unit, unit.facing, _turn(unit, unit.facing, from, to, half), half),
 				PackedVector2Array([to]))
 
 
@@ -117,13 +117,13 @@ static func goes_off(unit: Unit, ways: RouteRoundBoxes, from: Vector2, to: Vecto
 static func _swings(unit: Unit, ways: RouteRoundBoxes, from: Vector2, to: Vector2, half: Vector2) -> bool:
 	var turn: float = _turn(unit, unit.facing, from, to, half)
 	return WheelRoom.swings(ways.boxes, from, unit.facing, half + Vector2.ONE * unit.soldier_body_radius(),
-			_hinge(unit.facing, turn, half), turn)
+			_hinge(unit, unit.facing, turn, half), turn)
 
 
 ## How far such a block at `from`, its front to `front`, wheels to have its way to `to` straight ahead (GuideWheel).
 ## The wheel carries its middle aside, which it allows for, except on a leg too short to make that up on.
 static func _turn(unit: Unit, front: Vector2, from: Vector2, to: Vector2, half: Vector2) -> float:
-	var hinge: Vector2 = _hinge(front, front.angle_to(to - from), half)
+	var hinge: Vector2 = _hinge(unit, front, front.angle_to(to - from), half)
 	var way: Vector2 = to - from - hinge
 	var across: float = hinge.dot(SoldierFollow.right_of(front))
 	if absf(across) >= way.length() or not _worth_it(unit, from, to, half):
@@ -131,14 +131,15 @@ static func _turn(unit: Unit, front: Vector2, from: Vector2, to: Vector2, half: 
 	return front.angle_to(way.rotated(asin(across / way.length())))
 
 
-## Whom, off its middle, such a block wheels on by `turn`: the leader of the file on that flank.
-static func _hinge(front: Vector2, turn: float, half: Vector2) -> Vector2:
-	return front * half.y + SoldierFollow.right_of(front) * half.x * signf(turn)
+## Whom, off its middle, such a block wheels on by `turn`: the leader of the file on that flank, or, where its men
+## stand turned to a flank, of the file that goes first (GuideFlank.wheel_side).
+static func _hinge(unit: Unit, front: Vector2, turn: float, half: Vector2) -> Vector2:
+	return front * half.y + SoldierFollow.right_of(front) * half.x * GuideFlank.wheel_side(unit, turn)
 
 
 ## What that wheel carries its middle by.
-static func _aside(front: Vector2, turn: float, half: Vector2) -> Vector2:
-	return _hinge(front, turn, half) - _hinge(front, turn, half).rotated(turn)
+static func _aside(unit: Unit, front: Vector2, turn: float, half: Vector2) -> Vector2:
+	return _hinge(unit, front, turn, half) - _hinge(unit, front, turn, half).rotated(turn)
 
 
 ## Where such a block wheels between the two `legs` (three points), its front on the first that
@@ -152,8 +153,8 @@ static func _place(unit: Unit, ways: RouteRoundBoxes, legs: Array[Vector2], on_l
 		# hangs on where that is, so it is found in a few rounds, starting from the step before.
 		var short: Vector2 = legs[1] - onto * k * STEP
 		for _round in range(8 if k == 0 else 2):
-			kept = on_leg.call(short - _aside(kept, kept.angle_to(onto), half))
-		for at: Vector2 in [short - _aside(kept, kept.angle_to(onto), half),
+			kept = on_leg.call(short - _aside(unit, kept, kept.angle_to(onto), half))
+		for at: Vector2 in [short - _aside(unit, kept, kept.angle_to(onto), half),
 				legs[1] + legs[0].direction_to(legs[1]) * k * STEP]:
 			if KeptWay.is_open(ways, legs[0], PackedVector2Array([at])) \
 					and wheels(unit, ways, at, legs[2], on_leg.call(at), half) \
@@ -167,5 +168,5 @@ static func _place(unit: Unit, ways: RouteRoundBoxes, legs: Array[Vector2], on_l
 static func _wheels_at(unit: Unit, ways: RouteRoundBoxes, at: Vector2, to: Vector2, front: Vector2,
 		body_half: Vector2, half: Vector2) -> bool:
 	var turn: float = _turn(unit, front, at, to, half)
-	return KeptWay.is_open(ways, at + _aside(front, turn, half), PackedVector2Array([to])) \
-			and WheelRoom.swings(ways.boxes, at, front, body_half, _hinge(front, turn, half), turn)
+	return KeptWay.is_open(ways, at + _aside(unit, front, turn, half), PackedVector2Array([to])) \
+			and WheelRoom.swings(ways.boxes, at, front, body_half, _hinge(unit, front, turn, half), turn)

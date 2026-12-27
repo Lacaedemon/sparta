@@ -140,5 +140,16 @@ static func wheels_on_the_right(unit: Unit, turn: float) -> bool:
 	return (turn > 0.0) == (cos(fold) > 0.0)
 
 
+## Which side of the way it looks that man stands on at such a block's head: 1 the right, -1 the left.
+static func wheel_side(unit: Unit, turn: float) -> float:
+	var fold: float = unit.grid_fold()
+	return signf(sin(fold)) if absf(cos(fold)) < 1e-3 else signf(turn)
+
+
+## Whether `unit`'s men stood turned about before they were sent on, and go so: the rear man of a file leads it.
+static func goes_about(unit: Unit) -> bool:
+	return cos(unit.grid_fold()) < 1e-6 - 1.0 and goes_as_turned(unit)
+
+
 static func _turned(looks: PackedVector2Array, by: float) -> PackedVector2Array:
 	return looks if by == 0.0 else Transform2D(by, Vector2.ZERO) * looks
