@@ -8096,8 +8096,8 @@ func can_keep_relationally() -> bool:
 ## A drill turn or a wheel (is_maneuver_turning) turns the men's facings under them, so the slot
 ## grid still runs it until the men take their facings from each other. Once a turn in place is
 ## made, to a flank or about, and the block stands, each keeps on the same men as before it
-## (GuideFlank.fronts), and on a plain march they go off so (GuideFlank.goes_as_turned). The grid
-## keeps them on any other march that finds them turned, after an about-face taken into the files (_formation_mirror_x),
+## (GuideFlank.fronts), and on a march they go off so (GuideFlank.goes_as_turned). The grid
+## keeps them on a march to contact that finds them turned, after an about-face taken into the files (_formation_mirror_x),
 ## and while a resquaring grid unwinds its lag (grid_fold), as it does for the
 ## explicatio (explicatio_undoable). The men keep on each other only on a march their guide walks
 ## (marches_on_guide) or while the block stands unordered (stands_unordered); under any other

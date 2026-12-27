@@ -189,8 +189,11 @@ func test_a_turning_or_turned_block_keeps_to_its_slots() -> void:
 	u.move_target = u.position + Vector2(200.0, 0.0)
 	u.has_move_target = true
 	assert_true(u.keeps_relationally(32), "and marching off so")
-	u.current_order.pivot_return_angle = PI
-	assert_false(u.keeps_relationally(32), "but not on a march whose order turned them itself")
+	u.current_order.children = [Order.new_quarter_turn(1), Order.new_move(u.move_target)]
+	u.current_order._active_child = 1
+	assert_true(u.keeps_relationally(32), "or on a march whose order turned them itself")
+	u.current_order.children = [Order.new_wheel(1), Order.new_move(u.move_target)]
+	assert_false(u.keeps_relationally(32), "but not once its order wheeled them on the slot grid")
 	u.current_order = null
 	u.has_move_target = false
 	u._formation_angle = 0.0

@@ -80,6 +80,38 @@ func test_men_who_turned_where_they_stood_march_off_as_they_stand() -> void:
 		await after_each()
 
 
+## A march to the side, or to the rear without forming ranks first, turns the men itself: at the word each turns
+## where he stands, and they walk off keeping on each other.
+func test_men_whose_march_order_turned_them_keep_on_each_other() -> void:
+	var marks: Dictionary = {"to the left": Vector2(MARCH, 0.0), "to the right": Vector2(-MARCH, 0.0),
+			"to the rear": Vector2(0.0, -MARCH)}
+	for mark: String in marks:
+		var u: Unit = await _turned(func(_b: Unit) -> void: pass, true, 37)
+		u.reform_before_move = false
+		var from: Vector2 = u.position
+		var set_out: PackedVector2Array = _stand(u)
+		_battle.enqueue_order([u.uid], from + marks[mark], -1)
+		var worst: float = 0.0
+		var walked: int = 0
+		var kept: int = 0
+		for _t in range(MARCH_TICKS):
+			await get_tree().physics_frame
+			if u.has_move_target:
+				walked += 1
+				kept += int(u._kept_on_men)
+			var now: PackedVector2Array = _stand(u)
+			for i in range(u.soldiers):
+				worst = maxf(worst, now[i].distance_to(set_out[i]))
+			if u.current_order == null:
+				break
+		assert_null(u.current_order, "%s: the march ends" % mark)
+		assert_gt(walked, 300, "precondition: %s they walk" % mark)
+		assert_gt(kept, walked - 5, "%s: they keep on each other the whole way" % mark)
+		assert_lt(worst, KEPT, "%s: each marches beside the men he stood by (%.1f wu off)" % [mark, worst])
+		assert_lt(u.position.distance_to(from + marks[mark]), 2.0, "%s: and they come to their mark" % mark)
+		await after_each()
+
+
 ## The slot grid squares the same block to its heading: the comparison that shows the bound above can fail.
 func test_on_the_slot_grid_the_men_change_places() -> void:
 	var u: Unit = await _turned(func(b: Unit) -> void: b.quarter_turn(1), false)

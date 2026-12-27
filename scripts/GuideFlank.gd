@@ -96,8 +96,8 @@ static func stands_turned(unit: Unit) -> bool:
 
 
 ## Whether `unit`, whose men stand turned to a flank or about, goes off so on the plain march it is sent on:
-## they walk off as they stand, each still keeping on the same men. On a march whose order turned them itself
-## (Battle's rear move, FlankMarch) the slot grid keeps them.
+## they walk off as they stand, each still keeping on the same men. So they do too on a march whose order
+## turned them where they stood (Battle's rear move, FlankMarch).
 static func goes_as_turned(unit: Unit) -> bool:
 	var order: Order = unit.current_order
 	return stands_turned(unit) and absf(sin(2.0 * unit.grid_fold())) < 1e-3 and is_zero_approx(unit._grid_lag) \
@@ -107,10 +107,10 @@ static func goes_as_turned(unit: Unit) -> bool:
 			and unit.deploy_facing == Vector2.ZERO and unit.ordered_facing == Vector2.ZERO
 
 
-## Whether `order` is a march, after a halt to form ranks or without, and turns nobody itself.
+## Whether `order` is a march, after a halt to form ranks or a turn in place or without: no wheel, and no drill.
 static func _only_marches(order: Order) -> bool:
-	return order != null and order.type == Order.Type.MOVE and order.pivot_return_angle == 0.0 \
-			and order.children.all(func(o: Order) -> bool: return o.type == Order.Type.MOVE)
+	return order != null and order.type == Order.Type.MOVE and order.children.all(func(o: Order) -> bool:
+			return o.type in [Order.Type.MOVE, Order.Type.ABOUT_FACE, Order.Type.QUARTER_TURN])
 
 
 ## The half-extents `half` of `unit` (across its files, along them) as they lie across the way it looks and along
