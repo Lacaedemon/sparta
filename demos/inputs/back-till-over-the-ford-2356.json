@@ -1,0 +1,146 @@
+{
+  "_comment": "The files of a block that fell back for a ford close before it stay back till it is over (ComingOut.has_room). 60 Infantry, 11 files wide, face north at (640, 760), close before a river 12 m across and over their heads, and are ordered over it at tick 20. The ford, 7 m wide, lies off to their left and is narrower than their front, so their outer files fall back, once, and come up again on the far bank. Before, they came up again short of the water and fell back anew. Open field, no enemy (drill). World coordinates; physics ticks (60/s).",
+  "seed": "23561",
+  "drill": true,
+  "map": {
+    "field": [
+      1100,
+      1000
+    ],
+    "terrain": [],
+    "rivers": [
+      {
+        "rect": [
+          0,
+          370,
+          1100,
+          240
+        ],
+        "flow": "x",
+        "depth_m": 1.8,
+        "bank_rise_m": 0.3,
+        "bank_run_m": 1.5,
+        "shelf_m": 4.0,
+        "fords": [
+          {
+            "from": 440,
+            "to": 580,
+            "depth_m": 0.7
+          }
+        ]
+      }
+    ]
+  },
+  "camera": [
+    {
+      "tick": 0,
+      "x": 540,
+      "y": 520,
+      "zoom": 1.05
+    }
+  ],
+  "scenario": [
+    {
+      "team": 0,
+      "type": "Infantry",
+      "x": 640,
+      "y": 760,
+      "count": 60,
+      "frontage": 11,
+      "facing": [
+        0,
+        -1
+      ],
+      "relational_keeping": true
+    }
+  ],
+  "steps": [
+    {
+      "tick": 10,
+      "click": [
+        640,
+        760
+      ]
+    },
+    {
+      "tick": 20,
+      "rmb_click": [
+        580,
+        250
+      ]
+    }
+  ],
+  "state": [
+    8,
+    200,
+    400,
+    600,
+    800,
+    1000,
+    1200,
+    1400,
+    1600,
+    1800,
+    2000,
+    2200,
+    2400,
+    2600,
+    2800,
+    3000,
+    3200,
+    3400,
+    3560
+  ],
+  "expect": [
+    {
+      "tick": 8,
+      "uid": 0,
+      "field": "position",
+      "value": [
+        640,
+        760
+      ],
+      "tol": 1
+    },
+    {
+      "tick": 1000,
+      "uid": 0,
+      "field": "position",
+      "value": [
+        561,
+        712
+      ],
+      "tol": 8
+    },
+    {
+      "tick": 1600,
+      "uid": 0,
+      "field": "position",
+      "value": [
+        514,
+        557
+      ],
+      "tol": 8
+    },
+    {
+      "tick": 2600,
+      "uid": 0,
+      "field": "position",
+      "value": [
+        521,
+        410
+      ],
+      "tol": 8
+    },
+    {
+      "tick": 3560,
+      "uid": 0,
+      "field": "position",
+      "value": [
+        580,
+        250
+      ],
+      "tol": 8
+    }
+  ]
+}

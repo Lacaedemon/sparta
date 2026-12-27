@@ -53,6 +53,7 @@ res://test/unit/test_close_order_drill.gd	354
 res://test/unit/test_close_tier_rout_speed.gd	103
 res://test/unit/test_collision_knockback_battle.gd	241
 res://test/unit/test_combat_reface_wheel.gd	1
+res://test/unit/test_comes_up_beyond_the_ford.gd	120
 res://test/unit/test_compile_all_scripts.gd	0
 res://test/unit/test_contact_readers_read_men.gd	0
 res://test/unit/test_corridor_gating_curved_march.gd	0

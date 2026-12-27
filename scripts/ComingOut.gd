@@ -11,7 +11,7 @@ extends RefCounted
 ## will stand on, nor that of the rank behind it where they step out, is a friend's or rock (`boxes`). Those
 ## who lost their places go straight to new ones from where they are, so they need it all the way back. On
 ## the march (`points`), no gap close ahead of where it stands or will stand leaves it less room than its wider front
-## needs, or it would fall back again at once, but where its way is open on that front all the same, its
+## needs, so that it has the ground to come up and fall back again in good time, but where its way is open on that front all the same, its
 ## mark lying near them. In a ford they wait for the last man to be over.
 static func has_room(unit: Unit, points: PackedVector2Array, boxes: Array[KeepOffBox], on: int) -> bool:
 	if FordPassage.in_ford(unit):
@@ -30,7 +30,7 @@ static func has_room(unit: Unit, points: PackedVector2Array, boxes: Array[KeepOf
 	var from: Vector2 = Transform2D(unit.soldier_block_world_angle(), unit.position) * Vector2(aside, up)
 	return points.is_empty() or WaysPast.open(unit, wide, from, points) \
 			or [unit.position, from].all(func(at: Vector2) -> bool:
-				return GapPassage.tight(unit, points, boxes, wide, at, aside) == INF)
+				return GapPassage.tight(unit, points, boxes, wide, at, aside, 2) == INF)
 
 
 ## Whether none of `boxes` holds ground that the files of `unit`, its centre `at` on a front of `on`, need
