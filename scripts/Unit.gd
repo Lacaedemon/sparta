@@ -4233,8 +4233,8 @@ func _think(delta: float) -> void:
 		var no_nearer: bool = _comes_no_nearer(move_target, delta)
 		# Or the block has come as far as its men can, some held short of their places at the mark
 		# by what stands there (MarchHeld), or to the edge of water it cannot pass: the march is over.
-		var held: bool = not on_guide and (MarchHeld.arrived(self, mark) or RiverCrossing.ends_march(self, mark))
-		if on_guide and not arrived:
+		var held: bool = not on_guide and MarchHeld.arrived(self, mark) or RiverCrossing.ends_march(self, mark)
+		if on_guide and not arrived and not held:
 			state = State.MOVING   # the guide walks the march and the men follow him
 			_moved_last_frame = true
 		elif not on_guide and not held \
@@ -4285,7 +4285,7 @@ func _think(delta: float) -> void:
 			# already the unit's facing), so just drop the maneuver flag.
 			ordered_facing = Vector2.ZERO
 			march_front = Vector2.ZERO
-			march_seen = KeptWay.seen(self)
+			march_seen = GuideGap.seen(self) if on_guide else KeptWay.seen(self)
 			# A drag-to-form-up order parks a deploy facing here; pivot to it on
 			# arrival (the soldier bodies then ease into the rotated formation).
 			if deploy_facing != Vector2.ZERO:
@@ -8082,7 +8082,7 @@ func follow_line_width() -> float:
 ## in (relational_keeping), and it keeps files and ranks, file-major, as a disciplined foot block
 ## does. Cavalry and a row-major block have no files to keep, so they stand on their slots.
 func can_keep_relationally() -> bool:
-	return relational_keeping and _effective_file_major_reform()
+	return relational_keeping and disciplined and _effective_file_major_reform()
 
 
 ## Whether `count` men step on SoldierKeeping this tick: the block can keep (can_keep_relationally),
@@ -8181,6 +8181,8 @@ func guide_route(guide: int) -> PackedVector2Array:
 	var route := PackedVector2Array([GuideWay.mark(self) + post])
 	if not GuideWay.on_last_leg(self):
 		return route
+	if GuideWay.mark(self) == move_target:
+		route[0] = ComingOut.led_to(self, move_target) + post
 	for k in range(1, orders.size()):
 		if not _rolls_on(orders[k]) or GuideWheel.wheels_between(self, orders[k - 1].target_pos \
 				if k > 1 else move_target, orders[k].target_pos):
@@ -13659,6 +13661,7 @@ func _reform_where_men_will_stop(leader: int = RallyLeaders.NOBODY) -> void:
 	_sim_soldier_pos = here
 	if leader == RallyLeaders.NOBODY or not _reform_on(leader, stops[leader], now):
 		position = _drawn_onto_open_field(now, position)
+		KeepersRally.form_up(self)
 
 
 ## Where the grid laid at `at` comes to lie once drawn back toward `now`, the men's centroid, as far

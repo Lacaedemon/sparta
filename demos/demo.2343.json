@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/keepers-turn-into-the-gap-2343.json",
+  "caption": "Archers whose men keep formation on each other stand close behind friends, with a gap between them half as wide as their front. The outer files fall back, the unit goes to where it can turn into the gap, goes through, and its files come up again. Before, it stood in front of the gap for good.",
+  "fixed_fps": 30,
+  "max_frames": 1075,
+  "fps": 10,
+  "width": 720
+}

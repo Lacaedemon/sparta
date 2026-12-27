@@ -57,10 +57,10 @@ static func _on_line(from: Vector2, to: Vector2, unit: Unit, ahead: float = 2.0)
 
 
 ## Which way `unit` faces as its guide leads it through a gap to `aim`: along the leg of the way he
-## keeps to, or straight at a point that is not on one.
+## keeps to, or straight at a point that is not on one, or on one its guide found as its men kept on each other (GuideGap).
 static func heading(unit: Unit, aim: Vector2) -> Vector2:
 	var way: Dictionary = unit._kept_way
-	var leg: Vector2 = way["points"][0] - way["from"] if way.get("aim", Vector2.INF) == aim else Vector2.ZERO
+	var leg: Vector2 = way["points"][0] - way["from"] if way.has("from") and way.get("aim", Vector2.INF) == aim else Vector2.ZERO
 	return leg.normalized() if leg.length_squared() > 1.0 else unit.position.direction_to(aim)   # tuned in wu
 
 

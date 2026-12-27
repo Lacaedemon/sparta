@@ -27,10 +27,12 @@ static func take(units: Array) -> void:
 				_by_uid(first._held_up_by, units)._gives_way_to = first.uid
 
 
-## Whether `f` still has `u`, who gives way to it, before it on its march.
+## Whether `f` still has `u`, who gives way to it, before it on its march: short of its mark, that is. One who stands
+## beyond that, close by it, would keep `f` off it by standing on.
 static func _still_comes(f: Unit, u: Unit) -> bool:
 	return f != null and _marches(f) and _marches(u) and not _waits_at_a_ford(f) \
-			and (u.position - f.position).dot(f.move_target - f.position) > 0.0
+			and (u.position - f.position).dot(f.move_target - f.position) > 0.0 \
+			and (f.move_target - u.position).dot(f.move_target - f.position) > 0.0
 
 
 static func _waits_at_a_ford(u: Unit) -> bool:

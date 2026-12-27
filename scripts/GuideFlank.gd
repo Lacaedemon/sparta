@@ -22,6 +22,33 @@ static func take_up(unit: Unit, way: Vector2) -> void:
 			else roundi(unit.facing.angle_to(way) / (PI * 0.5)) * PI * 0.5
 
 
+## Whether a block of extents `half` and bodies `body` gets from `from` to `to` clear of `boxes` with its front
+## kept to `front`: what its front and its depth sweep on the way touches none.
+static func is_open(boxes: Array[KeepOffBox], from: Vector2, to: Vector2, front: Vector2, half: Vector2, body: float) -> bool:
+	var ahead: Vector2 = front * (half.y + body)
+	var aside: Vector2 = front.orthogonal() * (half.x + body)
+	var block := PackedVector2Array([ahead + aside, ahead - aside, -ahead - aside, aside - ahead])
+	var swept: PackedVector2Array = Geometry2D.convex_hull(Transform2D(0.0, from) * block + Transform2D(0.0, to) * block)
+	return not boxes.any(func(b: KeepOffBox) -> bool: return b.overlaps(swept.slice(0, -1)))
+
+
+## Where on or beyond the end of the first of two `legs` (three points) such a block goes off along the second
+## with its front kept and its last men clear of `boxes`, or INF.
+static func past(boxes: Array[KeepOffBox], legs: Array[Vector2], front: Vector2, half: Vector2, body: float) -> Vector2:
+	var on: Vector2 = legs[0].direction_to(legs[1]) * GapTurns.STEP
+	for k in range(ceili(4.0 * half.length() / GapTurns.STEP) + 1):
+		if is_open(boxes, legs[1] + on * k, legs[2], front, half, body):
+			return legs[1] + on * k if is_open(boxes, legs[1], legs[1] + on * k, front, half, body) else Vector2.INF
+	return Vector2.INF
+
+
+## Whether such a block has to wheel onto a slant leg too short to be worth it otherwise (GuideWheel), as it
+## does not get by with its front kept: one at least as long as its front is wide.
+static func must_wheel(boxes: Array[KeepOffBox], from: Vector2, to: Vector2, front: Vector2, half: Vector2, body: float) -> bool:
+	return absf(front.angle_to(to - from)) < PI * 0.25 and from.distance_to(to) > 2.0 * half.x \
+			and not is_open(boxes, from, to, front, half, body)
+
+
 ## How far `unit`'s men are to be turned off their front now: none, once the march is over.
 static func _wanted(unit: Unit) -> float:
 	return unit.guide_aside if unit.marches_on_guide() else 0.0

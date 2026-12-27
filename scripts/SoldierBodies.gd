@@ -580,6 +580,8 @@ static func step(unit: Unit, delta: float) -> void:
 			feed_forward = unit._sim_steer[i]
 		if keeper:
 			var off: Vector2 = target_slots[i] - unit._sim_soldier_pos[i]
+			if riders_back:
+				off = WayHome.leg(unit, i, target_slots[i], off)
 			var off_len: float = off.length()
 			keep_part = keep_carried[i]
 			if off_len > MIN_DIST and delta > 0.0:
@@ -1593,8 +1595,10 @@ static func couple(unit: Unit, delta: float) -> void:
 	# A block keeping on its men (SoldierKeeping) stands where they stand: `position` is the slot
 	# grid laid on them (Unit.explicatio_grid_position), read each tick and never fed back to them,
 	# so the grid lies on the men if the slots take over (a turn, a fight).
+	if unit.is_engaged() and unit._sim_riding_back.has(SoldierPursuitStep.LEADS):
+		unit._sim_riding_back = PackedByteArray()   # the enemy is on them: each man fights where he is
 	if unit.keeps_relationally(n):
-		_read_keeper_off_men(unit, n)
+		_read_keeper_off_men(unit, n, delta)
 		return
 	# During a wheel the maneuver authoritatively slides `position` along the hinge arc while the
 	# bodies arrive onto the swinging slots a few frames behind. Their centroid therefore lags the
@@ -1647,8 +1651,6 @@ static func couple(unit: Unit, delta: float) -> void:
 	# not carry it off ahead of them. Either way `position` moves by the couple's own follow
 	# (_follow), so a rider leaving or joining the formed riders never jumps the grid.
 	var formed := PackedByteArray()
-	if unit.is_engaged() and unit._sim_riding_back.has(SoldierPursuitStep.LEADS):
-		unit._sim_riding_back = PackedByteArray()   # the enemy is on them: each man fights where he is
 	if SoldierPursuitStep.any_away(unit) and SoldierPursuitStep.come_back(unit, n, slots):
 		formed = formed_riders(unit, n, slots)
 		var leader: int = unit._sim_riding_back.find(SoldierPursuitStep.LEADS)
@@ -1740,7 +1742,7 @@ static func _follow(unit: Unit, drift: Vector2, delta: float) -> void:
 ## velocity (_approach_velocity, _current_speed, _body_follow_vel) the men's own mean velocity, which
 ## is how that grid moves while they stand fast. It is not the step from the last `position`, which
 ## on the first tick after the slot grid ran would count that grid's lag on the men as speed.
-static func _read_keeper_off_men(unit: Unit, n: int) -> void:
+static func _read_keeper_off_men(unit: Unit, n: int, delta: float) -> void:
 	unit._step_slots_for_couple_valid = false
 	var vel := Vector2.ZERO
 	for i in range(n):
@@ -1749,7 +1751,7 @@ static func _read_keeper_off_men(unit: Unit, n: int) -> void:
 	unit._body_follow_vel = vel
 	unit._approach_velocity = vel
 	unit._current_speed = vel.length()
-	unit.position = KeepersFallBack.stand(unit, n)
+	unit.position = unit.position.move_toward(KeepersFallBack.stand(unit, n), Unit.MAX_FOLLOW_SPEED * delta)
 
 
 ## A routed unit's readout of its `n` men: `position` their centroid, `facing` the sum of their

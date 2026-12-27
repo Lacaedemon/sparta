@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/beside-the-gap-2346.json",
+  "caption": "Infantry stand behind a line of friendly columns, a little to one side of the only interval, which is narrower than their front. The outer files fall back, the block steps across to stand in line with the interval, and goes straight through it in good order. Before, it went in aslant and its rear ranks were strung out by up to 9 metres.",
+  "fixed_fps": 30,
+  "max_frames": 1080,
+  "fps": 15,
+  "width": 720
+}

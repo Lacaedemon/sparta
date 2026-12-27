@@ -45,3 +45,17 @@ static func reach(points: PackedVector2Array, on: Vector2) -> float:
 	for p in points:
 		out = maxf(out, p.distance_to(on))
 	return out
+
+
+## Whether a block of extents `half`, its middle `at` and its front to `front`, swings by `turn` round `hinge` (off its
+## middle) clear of `boxes`.
+static func swings(boxes: Array[KeepOffBox], at: Vector2, front: Vector2, half: Vector2, hinge: Vector2, turn: float) -> bool:
+	var ahead: Vector2 = front * half.y
+	var aside: Vector2 = front.orthogonal() * half.x
+	var block := PackedVector2Array([ahead + aside - hinge, ahead - aside - hinge, -ahead - aside - hinge, aside - ahead - hinge])
+	var steps: int = maxi(1, ceili(absf(turn) / APART))
+	for k in range(steps + 1):
+		var swung: PackedVector2Array = Transform2D(turn * k / steps, at + hinge) * block
+		if boxes.any(func(b: KeepOffBox) -> bool: return b.overlaps(swung)):
+			return false
+	return true
