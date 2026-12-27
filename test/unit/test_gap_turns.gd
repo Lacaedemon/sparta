@@ -158,6 +158,22 @@ func test_on_a_short_leg_a_wheel_needs_the_room_of_a_block_going_aslant() -> voi
 	assert_false(GapTurns._open_beyond(u, ways, Vector2.ZERO, to, DOWN, half), "aslant it has not")
 
 
+## The wheel at the second turn is set short of it, which leaves too short a leg before it to line up on.
+func test_a_way_with_a_leg_left_short_and_aslant_against_a_box_has_not_room_at_all_its_turns() -> void:
+	var u: Unit = _block()
+	var half := Vector2(20, 90)
+	var from := Vector2(0, -500)
+	var points := PackedVector2Array([Vector2.ZERO, Vector2(240, 0), Vector2(240, -900)])
+	assert_eq(GapTurns.placed(u, _ways([]), from, points, half, true).size(), 3, "on open ground it has")
+	var ways: RouteRoundBoxes = _ways([Rect2(140, -72, 10, 10)])
+	ways.clearance = half.x
+	var out: PackedVector2Array = GapTurns.placed(u, ways, from, points, half, false)
+	var front: Vector2 = GapTurns._front_on(u, ways, from, out[0], DOWN, half)
+	assert_true(GapTurns._open_beyond(u, ways, out[0], points[1], front, half), "precondition: open to where the turn lay")
+	assert_false(GapTurns._open_beyond(u, ways, out[0], out[1], front, half), "precondition: shut to where it is now")
+	assert_true(GapTurns.placed(u, ways, from, points, half, true).is_empty(), "so it is no way with room all along")
+
+
 func test_a_guide_goes_straight_to_his_mark_only_where_the_block_can_go_off_that_way() -> void:
 	var u: Unit = _block()
 	u.move_target = Vector2(600, 300)

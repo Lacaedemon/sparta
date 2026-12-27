@@ -42,19 +42,26 @@ func _start(men: int, files: int, from: Vector2) -> Array[Unit]:
 	return out
 
 
-## Marches `men` in `files` from `from` to `dest`; it is to be on its mark, whole, within `ticks`.
-func _marches_past(men: int, files: int, from: Vector2, dest: Vector2, ticks: int) -> void:
+## Marches `men` in `files` from `from` to `dest`; it is to be on its mark, whole, within `ticks`, no man of it
+## having come within `clear` of a friend.
+func _marches_past(men: int, files: int, from: Vector2, dest: Vector2, ticks: int, clear: float = 0.0) -> void:
 	var units: Array[Unit] = await _start(men, files, from)
 	var u: Unit = units[1]
 	_battle.enqueue_order([u.uid], dest, -1)
 	var took: int = -1
+	var nearest: float = INF
 	for t in range(ticks):
 		await get_tree().physics_frame
+		if clear > 0.0 and t % 10 == 0:
+			for p in u._sim_soldier_pos:
+				for q in units[0]._sim_soldier_pos:
+					nearest = minf(nearest, p.distance_to(q))
 		if not u.has_move_target and u.current_order == null and t > 100:
 			took = t
 			break
 	gut.p("%d men: took %d, at %s" % [men, took, u.position])
 	assert_gt(took, 0, "its march ends")
+	assert_gt(nearest, clear, "and it keeps clear of its friends")
 	assert_lt(u.position.distance_to(dest), 3.0, "on its mark")   # tuned in wu
 	assert_eq(u.formation_files(u.soldiers), files, "all its files are up")
 	assert_lt(units[0].position.distance_to(FRIENDS), 3.0, "its friends stand where they stood")   # tuned in wu
@@ -66,6 +73,11 @@ func test_a_squad_gets_between_standing_friends_and_rock() -> void:
 
 func test_a_deeper_block_gets_between_them() -> void:
 	await _marches_past(48, 8, Vector2(1100, 610), Vector2(1260, 820), 4200)
+
+
+## The leg after its first turn is too short for it to where the next one lay, and long enough to where that is moved.
+func test_a_squad_keeps_well_clear_of_friends_by_a_leg_that_grows() -> void:
+	await _marches_past(30, 8, Vector2(1077, 480), Vector2(1200, 900), 3600, 30.0)   # tuned in wu
 
 
 func test_a_squad_at_a_turn_takes_the_straight_way_that_has_opened() -> void:
@@ -86,5 +98,7 @@ func test_a_guide_at_a_turn_leaves_it_for_a_way_of_fewer_turns_only() -> void:
 	u.guide_way = PackedVector2Array([at, u.move_target])
 	assert_true(GuideWay._wheels_on(u), "with one leg left he wheels onto it")
 	u.guide_way = PackedVector2Array([at, at + Vector2(400, 200), u.move_target])
+	assert_true(GapTurns.wheels_off(u, GuideWay.ways(u), at, u.guide_way[1], NarrowWay.extents(u, 0)),
+			"precondition: he could wheel on")
 	assert_false(GuideWay._wheels_on(u), "with two, and his mark open to him, he goes straight there")
 	assert_eq(u._kept_way, kept, "and his looking changes nothing of the way he is on")
