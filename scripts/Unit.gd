@@ -5433,7 +5433,7 @@ func _face_for_action(point: Vector2, delta: float, enemy_unit: Unit = null) -> 
 	# A foe who stands among the ranks of a foot block, far off its front: the bearing from the
 	# middle of the block to him names no front, and flips from side to side as he shifts a step, so
 	# the block neither turns about nor waits for a turn to strike. It keeps its heading, and the men
-	# beside him turn on him where they stand.
+	# within reach of him strike at once.
 	if (_engage_turn_target != Vector2.ZERO or offset > ENGAGE_TURN_THRESHOLD) and _in_enemy_contact \
 			and _turns_man_by_man() and _enemy_inside_own_footprint(enemy_unit):
 		if _engage_turn_target != Vector2.ZERO:
