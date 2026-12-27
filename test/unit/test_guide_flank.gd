@@ -115,6 +115,7 @@ func test_which_way_the_men_turn() -> void:
 	assert_eq(absi(_quarters(u, Vector2(0, -300))), 2, "about for one behind")
 	assert_eq(_quarters(u, Vector2(-190, 200)), 0, "not for a slant of less than half a right angle")
 	assert_eq(_quarters(u, Vector2(-39, 0)), 0, "nor for a couple of steps")
+	assert_eq(absi(_quarters(u, Vector2(0, -20))), 2, "but about for them, their ranks closed")
 	u.guide_sidesteps = 30.0
 	assert_eq(_quarters(u, Vector2(-39, 0)), 1, "unless told to turn for less")
 

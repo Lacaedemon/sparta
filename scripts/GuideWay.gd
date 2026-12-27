@@ -21,8 +21,10 @@ static func step(unit: Unit, delta: float) -> void:
 			> maxf(unit.accel, SoldierBodies.BODY_ACCEL_FLOOR) * delta
 	var fresh: bool = unit.guide_way.is_empty() or unit.guide_way_to != unit.move_target
 	var turns: bool = not fresh and not on_last_leg(unit) and SoldierKeepingGuide.stands_at_end(unit,
-			guide, delta) and come_up(unit) \
-			and not _waits_to_turn(unit)
+			guide, delta) and come_up(unit)
+	if turns and _waits_to_turn(unit):
+		turns = false
+		unit.guide_aside = 0.0   # his men, who turned about to give room, look to their front again
 	if turns and KeptWay.is_open(ways(unit), unit.guide_way[0], unit.guide_way.slice(1, 2)):
 		unit.guide_way = unit.guide_way.slice(1)
 	elif fresh or turns or not _open(unit):

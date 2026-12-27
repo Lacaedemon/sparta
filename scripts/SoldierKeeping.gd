@@ -90,7 +90,7 @@ static func dressed_on(dressers: PackedInt32Array, n: int) -> Dictionary:
 static func targets(unit: Unit, n: int, was := PackedVector2Array(), delta: float = 0.0) -> Dictionary:
 	var files: PackedInt32Array = unit._sim_soldier_file.slice(0, n)
 	var ranks: PackedInt32Array = unit.soldier_ranks(n)
-	var keeping: Dictionary = SoldierKeepingPlan.plan(files, ranks, unit.keep_guide_file)
+	var keeping: Dictionary = SoldierKeepingPlan.of(unit, n)
 	var bodies: PackedVector2Array = unit._sim_soldier_pos.slice(0, n)
 	var vels: PackedVector2Array = unit._sim_body_vel.slice(0, n)
 	var facings: PackedVector2Array = GuideFlank.fronts(unit).slice(0, n)

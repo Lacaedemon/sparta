@@ -247,8 +247,9 @@ func _block(team: int, y: float, count: int = 24, type: String = "Infantry") -> 
 
 
 ## How far the block goes in ten seconds on the march, with its foe `foe_y` away on the field.
-func _marched(depth: float, foe_y: float) -> float:
+func _marched(depth: float, foe_y: float, keeps: bool = false) -> float:
 	var u: Unit = await _start([_block(0, 250), _block(1, foe_y)], depth)
+	u.relational_keeping = keeps
 	_battle.enqueue_order([u.uid], Vector2(500, 850), -1)
 	for _i in range(600):
 		await get_tree().physics_frame
@@ -264,7 +265,7 @@ func test_a_block_wades_slower_however_far_the_foe_is() -> void:
 ## Near a foe its men are out and keep on each other behind their guide, who goes no faster than the slowest of
 ## them can. (Far from every foe a block's men are not out.)
 func test_a_block_behind_its_guide_wades_slower_too() -> void:
-	assert_lt(await _marched(0.9, 850.0), 0.75 * await _marched(0.0, 850.0), "with a foe near")
+	assert_lt(await _marched(0.9, 850.0, true), 0.75 * await _marched(0.0, 850.0, true), "with a foe near")
 
 
 ## How far the men of a block that breaks amid the water have run, on average, in two and a half seconds, and

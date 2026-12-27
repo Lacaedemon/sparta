@@ -26,7 +26,9 @@ static func step(unit: Unit, delta: float) -> void:
 		return   # nor while files are coming up beside him
 	if unit.guide_front_mark != GuideWay.mark(unit):
 		if FordTurn.waits_for(unit, unit.move_target) != null:
-			return   # nor before its turn at a ford
+			if FordTurn.on_leg_back(unit):   # to give room, its men go back with its front kept, turned about if it is far
+				GuideFlank.take_up(unit, GuideWay.mark(unit) - unit.position)
+			return   # nor does it wheel before its turn at a ford
 		_take_up_leg(unit)
 	var turn: float = left(unit)
 	if turn == 0.0 or GuideFlank.turning(unit):
@@ -65,8 +67,7 @@ static func facings(unit: Unit, n: int) -> PackedVector2Array:
 	var out: PackedVector2Array = unit.soldier_world_facings(n)
 	if was == out:
 		return out
-	var k: Dictionary = SoldierKeepingPlan.plan(unit._sim_soldier_file.slice(0, n),
-			unit.soldier_ranks(n), unit.keep_guide_file)
+	var k: Dictionary = SoldierKeepingPlan.of(unit, n)
 	for i in range(n):
 		var on: int = SoldierKeepingPlan.keeps_on(i, k["leaders"], k["dressers"])
 		if on != SoldierKeepingPlan.NONE and not was[on].is_zero_approx():

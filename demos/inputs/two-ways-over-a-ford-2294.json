@@ -11,8 +11,8 @@
     ]
   },
   "scenario": [
-    {"team": 0, "type": "Infantry", "x": 590, "y": 265, "count": 80, "facing": [0, 1]},
-    {"team": 0, "type": "Infantry", "x": 600, "y": 770, "count": 30, "facing": [0, -1]}
+    {"team": 0, "type": "Infantry", "x": 590, "y": 265, "count": 80, "facing": [0, 1], "relational_keeping": true},
+    {"team": 0, "type": "Infantry", "x": 600, "y": 770, "count": 30, "facing": [0, -1], "relational_keeping": true}
   ],
   "steps": [
     {"tick": 10, "click": [590, 265]}, {"tick": 20, "rmb_click": [370, 850]},
@@ -24,7 +24,7 @@
     {"tick": 10, "uid": 1, "field": "position", "value": [600, 770], "tol": 2.0},
     {"tick": 900, "uid": 1, "field": "position", "min": [null, 755]},
     {"tick": 3300, "uid": 0, "field": "position", "value": [370, 850], "tol": 4.0},
-    {"tick": 3500, "uid": 1, "field": "position", "max": [null, 535]},
+    {"tick": 3500, "uid": 1, "field": "position", "max": [null, 620]},
     {"tick": 3500, "uid": 1, "field": "soldiers_in_block_terrain", "value": 0}
   ]
 }

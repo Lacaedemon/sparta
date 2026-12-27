@@ -174,8 +174,7 @@ static func stands_at_end(unit: Unit, guide: int, delta: float) -> bool:
 ## Which of `unit`'s men is its guide (SoldierKeepingPlan), NONE when it has none.
 static func guide_of(unit: Unit) -> int:
 	var n: int = mini(unit.soldiers, unit._sim_soldier_pos.size())
-	return SoldierKeepingPlan.plan(unit._sim_soldier_file.slice(0, n), unit.soldier_ranks(n),
-			unit.keep_guide_file)["guide"]
+	return SoldierKeepingPlan.of(unit, n)["guide"]
 
 
 ## After `unit`'s guide (man `guide`, NONE when the block does not keep on its men) has passed
@@ -219,7 +218,7 @@ static func pass_on(unit: Unit) -> void:
 			or unit._sim_soldier_file.size() < n or unit._sim_soldier_facing.size() < n:
 		return
 	var files: PackedInt32Array = unit._sim_soldier_file.slice(0, n)
-	var k: Dictionary = SoldierKeepingPlan.plan(files, unit.soldier_ranks(n), unit.keep_guide_file)
+	var k: Dictionary = SoldierKeepingPlan.of(unit, n)
 	var guide: int = k["guide"]
 	if guide == NONE or unit._sim_soldier_hp[guide] > 0.0:
 		return
@@ -246,8 +245,8 @@ static func give_to_the_right(unit: Unit, delta: float) -> void:
 	var n: int = mini(unit.soldiers, unit._sim_soldier_pos.size())
 	var files: PackedInt32Array = unit._sim_soldier_file.slice(0, n)
 	var ranks: PackedInt32Array = unit.soldier_ranks(n)
-	var guide: int = SoldierKeepingPlan.plan(files, ranks, unit.keep_guide_file)["guide"]
-	var right: int = SoldierKeepingPlan.plan(files, ranks)["guide"]
+	var guide: int = SoldierKeepingPlan.of(unit, n)["guide"]
+	var right: int = SoldierKeepingPlan.plan(files, ranks, -1, GuideFlank.about(unit))["guide"]
 	if guide == NONE:
 		return
 	var up: float = (unit._sim_soldier_pos[right] - unit._sim_soldier_pos[guide]).dot(

@@ -3,7 +3,8 @@ extends RefCounted
 ## A block whose men keep on each other marches by the flank, or to its rear, where it keeps its front
 ## though its way lies off it: it has no room to wheel (WheelRoom), or not far enough to go to be worth a
 ## wheel. At the word each man turns in his place to the spear or the shield side, or about, whichever of the
-## block's faces looks nearest the way, and they walk off as they stand, each still keeping on the same men.
+## block's faces looks nearest the way, and they walk off as they stand, each still keeping on the same men, but
+## turned about on the man now before him (about).
 ## They turn to their front again where that leg ends, or once there is room to wheel. A slant of less than
 ## half a right angle they march aslant, their front kept, and a couple of steps they sidestep.
 ##
@@ -18,7 +19,7 @@ static func take_up(unit: Unit, way: Vector2) -> void:
 	if unit.guide_aside_mark == mark:
 		return
 	unit.guide_aside_mark = mark
-	unit.guide_aside = 0.0 if way.length() <= unit.guide_sidesteps \
+	unit.guide_aside = 0.0 if way.length() <= unit.guide_sidesteps and not _too_close_to_back(unit, way) \
 			else roundi(unit.facing.angle_to(way) / (PI * 0.5)) * PI * 0.5
 
 
@@ -40,6 +41,18 @@ static func past(boxes: Array[KeepOffBox], legs: Array[Vector2], front: Vector2,
 		if is_open(boxes, legs[1] + on * k, legs[2], front, half, body):
 			return legs[1] + on * k if is_open(boxes, legs[1], legs[1] + on * k, front, half, body) else Vector2.INF
 	return Vector2.INF
+
+
+## Whether `unit`'s men, for a way that goes to their rear, stand in ranks too close to step back in: each has the man
+## behind him against his back.
+static func _too_close_to_back(unit: Unit, way: Vector2) -> bool:
+	return absf(unit.facing.angle_to(way)) > PI * 0.75 and unit.rank_pitch_wu() <= 2.0 * unit.soldier_body_radius()
+
+
+## Whether `unit`'s men have turned about: each then keeps on the man behind him in the ranks, whom he sees before
+## him now, and the rear man of the guide's file leads.
+static func about(unit: Unit) -> bool:
+	return is_equal_approx(absf(unit._turned_aside), PI)
 
 
 ## Whether such a block has to wheel onto a slant leg too short to be worth it otherwise (GuideWheel), as it
