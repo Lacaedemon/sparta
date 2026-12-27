@@ -36,14 +36,17 @@ func _march(files: int, mark: Vector2, wall: float) -> void:
 	_battle.enqueue_order([u.uid], mark, -1)
 	var off: float = 0.0
 	var ticks: int = 0
+	var judged: int = 0
 	while ticks < 4500 and (ticks < 60 or u.current_order != null):
 		await get_tree().physics_frame
 		ticks += 1
-		if not NarrowWay.passing(u) and u._coming_up_from == 0 and u.formation_files(60) == files and files == 6:
+		if not NarrowWay.passing(u) and u._coming_up_from == 0 and u.formation_files(60) == files:
+			judged += 1
 			var places: PackedVector2Array = u.soldier_world_slots(60)
 			for i in range(60):
 				off = maxf(off, places[i].distance_to(u._sim_soldier_pos[i]))
 	assert_lt(u.position.distance_to(mark), 10.0, "%d files, wall at %d: it comes to its mark" % [files, wall])
+	assert_gt(judged, 300, "precondition: for some seconds it is neither narrowing nor widening (%d ticks)" % judged)
 	assert_lt(off, 1.5 * u.file_pitch_wu(), "and its men keep their places all the way")
 
 
