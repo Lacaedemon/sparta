@@ -553,8 +553,8 @@ const GAP_DRILL_PRICE := 4.0
 ## Whether the men keep formation on each other (SoldierKeeping) rather than on slots laid out
 ## from `position`: each man covers the man ahead of him in his file and dresses on the man to
 ## his right in his rank, and the right-hand file leader, the guide, walks guide_path (the guide is
-## the sim's own modelling, SoldierKeepingPlan). Off by default; read by keeps_relationally().
-var relational_keeping: bool = false
+## the sim's own modelling, SoldierKeepingPlan). On by default; read by keeps_relationally().
+var relational_keeping: bool = true
 ## How far before or behind the line a man of such a block stands before others dress past him
 ## (DressOnTheLine); below 0 they always dress on the man beside them.
 var dress_past: float = DressOnTheLine.PAST

@@ -284,14 +284,14 @@ func test_files_stay_back_until_there_is_room_beside_them() -> void:
 	var u: Unit = units[0]
 	FilesFallBack.fall_back(u)
 	await _until_done(u, 2400)
-	units[1].position.x += 40.0
+	units[1].position.x += 20.0   # beside the middle files, clear of their men
 	for i in range(60):
-		units[1]._sim_soldier_pos[i].x += 40.0
+		units[1]._sim_soldier_pos[i].x += 20.0
 	await _ticks(120)
 	assert_eq(u._fronts_before.size(), 1, "with no room they stay behind")
-	units[1].position.x -= 200.0
+	units[1].position.x -= 180.0
 	for i in range(60):
-		units[1]._sim_soldier_pos[i].x -= 200.0
+		units[1]._sim_soldier_pos[i].x -= 180.0
 	await _ticks(20)
 	assert_true(u._fronts_before.is_empty(), "with room they come up")
 

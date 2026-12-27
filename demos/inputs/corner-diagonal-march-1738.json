@@ -1,5 +1,5 @@
 {
-  "_comment": "A lone 64-man Spearmen block, 16 files by 4 ranks, stands south-west of the default hill (Rect2(1150, 380, 250, 200)) and is ordered to (1095, 640): diagonal off the hill's south-west corner, 55 wu west of it and 60 wu south. The block's straight-leg clearance is wider than that 60 wu gap, so the march caps its margin round the hill at the room the destination leaves. That room is measured per axis, the way the grown hill's square corner reaches, so the straight leg reads as clear: the block marches straight along the order's line, arrives facing along it (0.97, -0.23), and stands still. On main the room was measured in a straight line (81 wu), which grew the corner over the destination, so the march swung south of its line, overshot, and pivoted on arrival to face (0.97, 0.24), south of the order's heading. The tick-900 and arrival facing pins fail there.",
+  "_comment": "A lone 64-man Spearmen block, 16 files by 4 ranks, stands south-west of the default hill (Rect2(1150, 380, 250, 200)) and is ordered to (1095, 640): diagonal off the hill's south-west corner, 55 wu west of it and 60 wu south. The block's straight-leg clearance is wider than that 60 wu gap, so the march caps its margin round the hill at the room the destination leaves. That room is measured per axis, the way the grown hill's square corner reaches, so the straight leg reads as clear: the block marches straight along the order's line, arrives facing along it (0.97, -0.23), and stands still. On main the room was measured in a straight line (81 wu), which grew the corner over the destination, so the march swung south of its line, overshot, and pivoted on arrival to face (0.97, 0.24), south of the order's heading. The tick-900 and arrival facing pins fail there. Measured again 2026-12-26, since drilled foot keep their places by the men beside and before them: the block wheels onto its line before it goes, facing (0.97, -0.25), and stands at its mark by tick 1200.",
   "seed": "51738",
   "drill": true,
   "scenario": [
@@ -67,7 +67,7 @@
       "field": "facing",
       "value": [
         0.97,
-        -0.23
+        -0.25
       ]
     },
     {
@@ -77,31 +77,31 @@
       "value": "MOVE"
     },
     {
-      "tick": 1100,
+      "tick": 1220,
       "uid": 0,
       "field": "state",
       "value": "IDLE"
     },
     {
-      "tick": 1100,
+      "tick": 1220,
       "uid": 0,
       "field": "facing",
       "value": [
         0.97,
-        -0.23
+        -0.25
       ]
     },
     {
-      "tick": 1200,
+      "tick": 1270,
       "uid": 0,
       "field": "facing",
       "value": [
         0.97,
-        -0.23
+        -0.25
       ]
     },
     {
-      "tick": 1200,
+      "tick": 1270,
       "uid": 0,
       "field": "soldiers_in_block_terrain",
       "value": 0
