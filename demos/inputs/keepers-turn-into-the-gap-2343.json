@@ -1,0 +1,29 @@
+{
+  "_comment": "Forty archers whose men keep formation on each other (relational_keeping) stand at (960, 640) close behind two blocks of friends, with a gap between the blocks half as wide as the archers' front. The player right-clicks a mark beyond the gap. The outer files fall back behind the middle ones, the unit goes off to where it can turn into the gap's line, goes through, and its files come up again once every man is out. Before, it went to a place from which it could not turn into the gap, and stood there for good.",
+  "seed": "52417",
+  "drill": true,
+  "map": {"field": [1500, 1000], "terrain": []},
+  "scenario": [
+    {"team": 0, "type": "Archers", "count": 40, "x": 960, "y": 640, "frontage": 10, "facing": [0, -1], "relational_keeping": true},
+    {"team": 0, "type": "Infantry", "count": 80, "x": 560, "y": 500, "frontage": 20, "facing": [0, -1]},
+    {"team": 0, "type": "Infantry", "count": 80, "x": 1090, "y": 500, "frontage": 20, "facing": [0, -1]}
+  ],
+  "camera": [
+    {"tick": 0, "x": 840, "y": 490, "zoom": 0.9}
+  ],
+  "steps": [
+    {"tick": 10, "click": [960, 640]},
+    {"tick": 18, "rmb_click": [826, 250]}
+  ],
+  "state": [8, 25, 50, 75, 100, 125, 150, 175, 200, 225, 250, 275, 300, 325, 350, 375, 400, 425, 450, 475, 500, 525, 550, 575, 600, 625, 650, 675, 700, 725, 750, 775, 800, 825, 850, 875, 900, 925, 950, 975, 1000, 1025, 1050, 1075, 1100, 1125, 1150, 1175, 1200, 1225, 1250, 1275, 1300, 1325, 1350, 1375, 1400, 1425, 1450, 1475, 1500, 1525, 1550, 1575, 1600, 1625, 1650, 1675, 1700, 1725, 1750, 1775, 1800, 1825, 1850, 1875, 1900, 1925, 1950, 1975, 2000, 2025, 2050, 2075, 2100, 2125],
+  "expect": [
+    {"tick": 8, "uid": 0, "field": "position", "value": [960, 640]},
+    {"tick": 600, "uid": 0, "field": "frontage", "value": 5},
+    {"tick": 1350, "uid": 0, "field": "position", "value": [822.7, 528.9], "tol": 10.0},
+    {"tick": 2125, "uid": 0, "field": "frontage", "value": 10},
+    {"tick": 2125, "uid": 0, "field": "state", "value": "IDLE"},
+    {"tick": 2125, "uid": 0, "field": "position", "value": [826, 250], "tol": 3.0},
+    {"tick": 2125, "uid": 1, "field": "position", "value": [560, 500], "tol": 1.0},
+    {"tick": 2125, "uid": 2, "field": "position", "value": [1090, 500], "tol": 1.0}
+  ]
+}

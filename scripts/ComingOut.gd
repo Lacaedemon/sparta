@@ -20,21 +20,53 @@ static func has_room(unit: Unit, points: PackedVector2Array, boxes: Array[KeepOf
 	var lost: bool = FilesLostPlaces.lost(unit)
 	# Nor do men who keep on each other step out beside those still in the gap.
 	var whole: bool = lost or unit.can_keep_relationally()
-	var half: Vector2 = NarrowWay.extents(unit, wide)
-	var deep: float = NarrowWay.extents(unit, on).y
-	var body: float = unit.soldier_body_radius()
-	var aside: float = 0.0 if lost else FilesFallBack.aside(wide, on) * unit.file_pitch_wu()   # more on one flank
-	var last: float = deep if whole else minf(deep, 2.0 * half.y - deep + unit.rank_pitch_wu())
-	var ground := Rect2(aside - half.x, -deep, 2.0 * half.x, deep + last).grow(body)
-	var on_field := Transform2D(unit.soldier_block_world_angle(), unit.position)
-	if boxes.any(func(b: KeepOffBox) -> bool: return b.overlaps(on_field * PackedVector2Array([ground.position,
-			Vector2(ground.end.x, ground.position.y), ground.end, Vector2(ground.position.x, ground.end.y)]))):
+	if not _open_at(unit, unit.position, boxes, on, lost, whole):
+		return false
+	if whole and not lost and _behind_them(unit, boxes):
 		return false
 	# The centre of the wider front: in line with the front rank, or, formed afresh, where it is.
-	var from: Vector2 = on_field * Vector2(aside, 0.0 if lost else half.y - deep)
+	var aside: float = _aside(unit, on, lost)
+	var up: float = 0.0 if lost else NarrowWay.extents(unit, wide).y - NarrowWay.extents(unit, on).y
+	var from: Vector2 = Transform2D(unit.soldier_block_world_angle(), unit.position) * Vector2(aside, up)
 	return points.is_empty() or WaysPast.open(unit, wide, from, points) \
 			or [unit.position, from].all(func(at: Vector2) -> bool:
 				return GapPassage.tight(unit, points, boxes, wide, at, aside) == INF)
+
+
+## Whether none of `boxes` holds ground that the files of `unit`, its centre `at` on a front of `on`, need
+## to come up on: to where they start from if the `whole` of it is to be clear.
+static func _open_at(unit: Unit, at: Vector2, boxes: Array[KeepOffBox], on: int, lost: bool, whole: bool) -> bool:
+	var half: Vector2 = NarrowWay.extents(unit, unit._fronts_before[-1])
+	var deep: float = NarrowWay.extents(unit, on).y
+	var last: float = deep if whole else minf(deep, 2.0 * half.y - deep + unit.rank_pitch_wu())
+	var ground := Rect2(_aside(unit, on, lost) - half.x, -deep, 2.0 * half.x, deep + last).grow(unit.soldier_body_radius())
+	var on_field := Transform2D(unit.soldier_block_world_angle(), at)
+	return not boxes.any(func(b: KeepOffBox) -> bool: return b.overlaps(on_field * PackedVector2Array([ground.position,
+			Vector2(ground.end.x, ground.position.y), ground.end, Vector2(ground.position.x, ground.end.y)])))
+
+
+## How far aside the centre of `unit` goes as its files come up, more of them on one flank.
+static func _aside(unit: Unit, on: int, lost: bool) -> float:
+	return 0.0 if lost else FilesFallBack.aside(unit._fronts_before[-1], on) * unit.file_pitch_wu()
+
+
+## Where the guide of `unit` leads its centre for it to stand on `to` with its files up: short of it, so that
+## he need not step back once they are beside him, or where friends or rock leave them no room there, onto it.
+static func led_to(unit: Unit, to: Vector2) -> Vector2:
+	var off: Vector2 = off_centre(unit)
+	if off == Vector2.ZERO:
+		return to
+	return to + off if _open_at(unit, to + off, WaysPast.ground_about(unit), unit.formation_files(unit.soldiers),
+			FilesLostPlaces.lost(unit), true) else to
+
+
+## Whether one of `unit`'s men, trailing behind his place, has one of `boxes` between him and it still.
+static func _behind_them(unit: Unit, boxes: Array[KeepOffBox]) -> bool:
+	var places: PackedVector2Array = unit.soldier_world_slots(unit.soldiers, false)
+	if boxes.is_empty() or places.size() != unit._sim_soldier_pos.size():
+		return false
+	return range(places.size()).any(func(i: int) -> bool:
+			return boxes.any(func(b: KeepOffBox) -> bool: return b.across(unit._sim_soldier_pos[i], places[i], 0.0)))
 
 
 ## The friends and the rock beside `unit`, which the men who come up must not step out into; none unless it

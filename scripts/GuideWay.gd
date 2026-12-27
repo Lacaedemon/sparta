@@ -21,7 +21,8 @@ static func step(unit: Unit, delta: float) -> void:
 			> maxf(unit.accel, SoldierBodies.BODY_ACCEL_FLOOR) * delta
 	var fresh: bool = unit.guide_way.is_empty() or unit.guide_way_to != unit.move_target
 	var turns: bool = not fresh and not on_last_leg(unit) and SoldierKeepingGuide.stands_at_end(unit,
-			guide, delta) and come_up(unit)
+			guide, delta) and come_up(unit) \
+			and not _waits_to_turn(unit)
 	if turns and KeptWay.is_open(ways(unit), unit.guide_way[0], unit.guide_way.slice(1, 2)):
 		unit.guide_way = unit.guide_way.slice(1)
 	elif fresh or turns or not _open(unit):
@@ -32,6 +33,15 @@ static func step(unit: Unit, delta: float) -> void:
 			unit.guide_way = way
 			unit.guide_way_to = unit.move_target
 			unit._kept_way["points"] = way   # what he waits his turn at a ford by (FordTurn.ahead)
+	var back: Vector2 = FordTurn.leg_back(unit)
+	if back.is_finite() and not FordTurn.on_leg_back(unit):
+		unit.guide_way = PackedVector2Array([back]) + unit.guide_way
+
+
+## Whether `unit` waits its turn at a ford too near it to wheel onto its next leg: that would carry it back into the
+## room it left a friend to come out by.
+static func _waits_to_turn(unit: Unit) -> bool:
+	return FordTurn.waits_for(unit, unit.move_target, unit.corner_clearance(NarrowWay.extents(unit, 0))) != null
 
 
 ## The point the block's centre goes to on the leg `unit`'s guide walks now.

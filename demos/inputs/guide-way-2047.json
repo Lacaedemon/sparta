@@ -82,7 +82,8 @@
   2200,
   2400,
   2600,
-  2800
+  2800,
+  2850
  ],
  "expect": [
   {
@@ -120,7 +121,7 @@
    "uid": 0,
    "field": "position",
    "value": [
-    897.0,
+    910,
     1003.0
    ],
    "tol": 2.25
@@ -136,7 +137,7 @@
    "tol": 0.03
   },
   {
-   "tick": 2800,
+   "tick": 2850,
    "uid": 0,
    "field": "position",
    "value": [
@@ -146,13 +147,13 @@
    "tol": 2.25
   },
   {
-   "tick": 2800,
+   "tick": 2850,
    "uid": 0,
    "field": "state",
    "value": "IDLE"
   },
   {
-   "tick": 2800,
+   "tick": 2850,
    "uid": 1,
    "field": "position",
    "value": [

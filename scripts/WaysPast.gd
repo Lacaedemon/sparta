@@ -22,13 +22,14 @@ static func lay(unit: Unit, friends: Array[Unit], files: int) -> Array:
 ## undisciplined, turns its heading without its grid, so it needs its half-diagonal on a leg too: its
 ## fold, which each turn of the heading writes (Unit.lag_reading_cannot_feed_back), would make the
 ## room change with the way he takes. One that makes for a gap on a `narrower` front goes in good order
-## whatever its haste (Unit._is_move_order_in_haste).
+## whatever its haste (Unit._is_move_order_in_haste), and so does one whose men keep on each other (GuideWheel).
 static func ways(unit: Unit, extents: Vector2, narrower: bool = false) -> RouteRoundBoxes:
 	var wheel: float = unit.corner_clearance(extents)
 	if unit.ordered_facing != Vector2.ZERO or unit.march_front != Vector2.ZERO:
 		return RouteRoundBoxes.new(wheel, wheel, unit.field_bounds, unit.terrain_clearance.bind(extents))
 	var front: float = Unit._swept_width(extents, PI * 0.5 + FordPassage.fold(unit)) + unit.soldier_body_radius()
-	return RouteRoundBoxes.new(front if narrower or unit.lag_reading_cannot_feed_back() else wheel, wheel, unit.field_bounds)
+	var in_order: bool = narrower or unit.can_keep_relationally() or unit.lag_reading_cannot_feed_back()
+	return RouteRoundBoxes.new(front if in_order else wheel, wheel, unit.field_bounds)
 
 
 ## The ground `unit` has to keep off: the friends' who stand, whatever its order says of them, and the rock.

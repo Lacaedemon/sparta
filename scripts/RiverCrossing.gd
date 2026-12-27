@@ -75,8 +75,10 @@ static func at_the_brink(unit: Unit, dir: Vector2) -> bool:
 ## Whether `unit`, on its march to `mark`, stands at the water's edge with no way on, or gives ground before a foe
 ## (Unit._fighting_withdrawal_step) and has come back to it.
 static func at_bay(unit: Unit, mark: Vector2) -> bool:
-	return (unit._kept_way.get("points", [mark]).is_empty() or unit._withdrawal_peeling or unit._fighting_withdrawal_eligible()) \
-			and FordPassage.bars(unit, mark) and at_the_brink(unit, unit.position.direction_to(mark))
+	if not FordPassage.bars(unit, mark) or not at_the_brink(unit, unit.position.direction_to(mark)):
+		return false
+	return unit._kept_way.get("points", [mark]).is_empty() or unit._withdrawal_peeling or unit._fighting_withdrawal_eligible() \
+			or unit.marches_on_guide() and GuideWay.ways(unit).find(GuideWay.middle(unit), mark).is_empty()
 
 
 ## Whether its march is over there: neither a fight, ranks still turning square, nor its turn to come keeps it from
