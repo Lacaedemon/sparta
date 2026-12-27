@@ -139,9 +139,13 @@ func test_a_block_by_a_ford_waits_till_one_who_came_over_is_off_its_way_and_one_
 	assert_gt(units[1].position.distance_to(units[0].position), FordTurn._reach(units[0]) + FordTurn._reach(units[1]),
 			"sanity check: they are not about to touch")
 	assert_eq(FordTurn.waits_for(units[1], units[1].move_target), units[0], "it stands while he is on its way")
-	units[0].position.x -= 150.0
-	assert_null(FordTurn.waits_for(units[1], units[1].move_target), "and goes once he is off it")
-	units[0].position.x += 150.0
+	var was: float = units[0].position.x
+	var beside: float = GuideFlank.along(units[1], NarrowWay.extents(units[1], 0)).x + 2.0 * units[0].soldier_body_radius() + 1.0
+	units[0].position.x = units[1].position.x - beside - FordTurn._half(units[0]).x
+	assert_lt(FordTurn._half(units[0]).x + 1.0, FordTurn._reach(units[0]),
+			"sanity check: his corners would reach the way if he turned")
+	assert_null(FordTurn.waits_for(units[1], units[1].move_target), "and goes once his men, as they stand, are off it")
+	units[0].position.x = was
 	units[1].position.y += 2.0 * FordTurn._reach(units[1])
 	assert_null(FordTurn.waits_for(units[1], units[1].move_target), "from farther off it comes on meanwhile")
 

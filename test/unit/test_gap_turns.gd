@@ -62,6 +62,21 @@ func test_a_block_goes_off_by_the_flank_only_once_its_last_men_are_past_the_corn
 	assert_eq(GuideFlank.past(shut, legs, DOWN, HALF, BODY), Vector2.INF, "with others across the way on there is none")
 
 
+func test_a_wheel_makes_up_what_it_carries_the_middle_aside_by_but_never_past_the_rear() -> void:
+	var u: Unit = _block()
+	for side: float in [-1.0, 1.0]:
+		var slant := Vector2(side * 400, 700)
+		assert_gt(absf(GapTurns._turn(u, DOWN, Vector2.ZERO, slant, HALF)), absf(DOWN.angle_to(slant)) + 0.01,
+				"onto a slant it turns somewhat farther than the way does")
+		var rear := Vector2(side * 30, -800)
+		var turn: float = DOWN.angle_to(rear)
+		var hinge: Vector2 = GapTurns._hinge(u, DOWN, turn, HALF)
+		var ahead: Vector2 = (rear - hinge).rotated(asin(hinge.dot(SoldierFollow.right_of(DOWN)) / (rear - hinge).length()))
+		assert_lt(DOWN.angle_to(ahead) * turn, 0.0, "sanity check: made up for, that front lies the other way round")
+		assert_almost_eq(GapTurns._turn(u, DOWN, Vector2.ZERO, rear, HALF), turn, 0.0001,
+				"nearly to the rear it squares to its way")
+
+
 func test_the_turns_before_and_beyond_a_gap_leave_a_column_room_to_wheel() -> void:
 	var u: Unit = _block()
 	var half: Vector2 = NarrowWay.extents(u, 5)
