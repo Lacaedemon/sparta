@@ -579,7 +579,8 @@ conversio, it is a standing facing change. Use it to throw a fresh face toward a
 as the first step of marching off to the side in good order.
 
 A plain move order more or less the way they face sends drilled foot who turned in place off as they stand:
-each man still marches beside the men he stood by, and the block goes with its short edge first.
+each man still marches beside the men he stood by.
+A quarter-turned block goes with its short edge first, and one turned about with its rear rank leading.
 A levy or a squadron squares back to its heading first: the
 block takes its usual frontage across the direction it now faces, and each man steps into
 the new place nearest where he stands, so nobody crosses the block to get there.

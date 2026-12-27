@@ -118,11 +118,11 @@ func test_a_block_wheels_so_far_that_its_mark_lies_straight_ahead() -> void:
 	var u: Unit = _block()
 	var half := Vector2(40, 80)
 	var to := Vector2(400, 300)
-	var turn: float = GapTurns._turn(_block(), DOWN, Vector2.ZERO, to, half)
+	var turn: float = GapTurns._turn(u, DOWN, Vector2.ZERO, to, half)
 	var middle: Vector2 = GapTurns._aside(u, DOWN, turn, half)
 	assert_almost_eq(DOWN.rotated(turn).angle_to(to - middle), 0.0, 1e-4, "ahead of where the wheel brings its middle")
 	assert_gt(absf(turn - DOWN.angle_to(to)), 0.05, "which is not the way it lay before")
-	assert_almost_eq(GapTurns._turn(_block(), DOWN, Vector2.ZERO, Vector2(-20, 80), half),
+	assert_almost_eq(GapTurns._turn(u, DOWN, Vector2.ZERO, Vector2(-20, 80), half),
 			DOWN.angle_to(Vector2(-20, 80)), 1e-6,
 			"a mark beside the man it wheels on is just the way it lies")
 

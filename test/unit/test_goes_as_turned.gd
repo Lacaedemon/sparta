@@ -123,6 +123,14 @@ func test_turned_men_sent_another_way_wheel_as_one() -> void:
 			await after_each()
 
 
+## Turned about, they are led by the rear man of a flank file, and so is the wheel.
+func test_a_block_turned_about_wheels_on_a_man_of_its_rear_rank() -> void:
+	var u: Unit = await _turned(_drills["about"], true)
+	_battle.enqueue_order([u.uid], u.position + u.facing * MARCH, -1)
+	for right: bool in [false, true]:
+		assert_eq(u.soldier_ranks(u.soldiers)[SoldierKeepingGuide.leads_from(u, right)], 3, "of four ranks the last")
+
+
 ## An order given in haste does not turn the ground under them first: the wheel behind their guide does it.
 func test_turned_men_hurried_off_wheel_as_one() -> void:
 	for turn: String in _drills:
