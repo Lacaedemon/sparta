@@ -1,7 +1,8 @@
 extends GutTest
 ## A block whose men keep on each other is sent past friends who stand beside rock, where its guide has little room
 ## to wheel (GuideGap, GapTurns, GuideWay). He takes only a way the block gets onto: with no room to wheel it would
-## go aslant, sweep wider than its front, and leave a man caught on the friends. Once at a turn he makes it.
+## go aslant, sweep wider than its front, and leave a man caught on the friends. At a turn laid out for its wheel he
+## goes on by that wheel, unless a way of fewer turns has opened.
 
 const ROCK := Rect2(1150, 380, 250, 200)
 const FRIENDS := Vector2(1000, 760)
@@ -65,6 +66,10 @@ func test_a_squad_gets_between_standing_friends_and_rock() -> void:
 
 func test_a_deeper_block_gets_between_them() -> void:
 	await _marches_past(48, 8, Vector2(1100, 610), Vector2(1260, 820), 4200)
+
+
+func test_a_squad_at_a_turn_takes_the_straight_way_that_has_opened() -> void:
+	await _marches_past(30, 8, Vector2(1060, 440), Vector2(1260, 820), 1900)
 
 
 func test_a_narrow_block_sent_close_behind_the_rock_gets_there() -> void:

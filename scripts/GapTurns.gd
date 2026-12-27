@@ -108,7 +108,12 @@ static func _worth_it(unit: Unit, from: Vector2, to: Vector2, half: Vector2) -> 
 ## there.
 static func goes_off(unit: Unit, ways: RouteRoundBoxes, from: Vector2, to: Vector2, half: Vector2) -> bool:
 	return GuideFlank.is_open(ways.boxes, from, to, unit.facing, half, unit.soldier_body_radius()) \
-			or wheels(unit, ways, from, to, unit.facing, half) and _swings(unit, ways, from, to, half) \
+			or wheels_off(unit, ways, from, to, half)
+
+
+## Whether it can go off so by a wheel at `from`, which it has room for, the way on to `to` open from where that brings it.
+static func wheels_off(unit: Unit, ways: RouteRoundBoxes, from: Vector2, to: Vector2, half: Vector2) -> bool:
+	return wheels(unit, ways, from, to, unit.facing, half) and _swings(unit, ways, from, to, half) \
 			and _open_beyond(unit, ways, from, to, unit.facing, half)
 
 

@@ -139,6 +139,36 @@ func test_a_wheel_that_would_leave_its_way_on_shut_is_none() -> void:
 	assert_false(GapTurns.goes_off(u, shut, Vector2.ZERO, to, half), "but across the way on from there")
 
 
+## On a leg too short to line up on, the wheel leaves the block aslant of its way.
+func test_on_a_short_leg_a_wheel_needs_the_room_of_a_block_going_aslant() -> void:
+	var u: Unit = _block()
+	var half: Vector2 = NarrowWay.extents(u, 3)
+	var to := Vector2(150, 40)
+	var turn: float = GapTurns._turn(u, DOWN, Vector2.ZERO, to, half)
+	var from: Vector2 = GapTurns._aside(DOWN, turn, half)
+	assert_false(GapTurns._worth_it(u, Vector2.ZERO, to, half), "precondition: a short leg")
+	assert_true(GapTurns._open_beyond(u, _ways([]), Vector2.ZERO, to, DOWN, half), "on open ground it goes")
+	# A box beside the way, clear of the front of a block in line with it but not of the corner of one aslant.
+	var way: Vector2 = from.direction_to(to)
+	var side: Vector2 = way.orthogonal() * signf(way.angle_to(DOWN.rotated(turn)))
+	var beside: Vector2 = to + side * (half.x + 14.0)
+	var ways: RouteRoundBoxes = _ways([Rect2(beside - Vector2.ONE * 4.0, Vector2.ONE * 8.0)])
+	ways.clearance = half.x
+	assert_true(KeptWay.is_open(ways, from, PackedVector2Array([to])), "precondition: its front has room")
+	assert_false(GapTurns._open_beyond(u, ways, Vector2.ZERO, to, DOWN, half), "aslant it has not")
+
+
+func test_a_guide_goes_straight_to_his_mark_only_where_the_block_can_go_off_that_way() -> void:
+	var u: Unit = _block()
+	u.move_target = Vector2(600, 300)
+	assert_true(GuideGap._goes_straight_on(u, _ways([]), Vector2.ZERO), "on open ground it wheels onto it")
+	var depth: float = NarrowWay.extents(u, 0).y
+	var ahead: RouteRoundBoxes = _ways([Rect2(-400, depth + 15.0, 600, 60)])
+	assert_false(GuideGap._goes_straight_on(u, ahead, Vector2.ZERO), "close up behind others it has no room to")
+	u.facing = u.move_target.normalized()
+	assert_true(GuideGap._goes_straight_on(u, ahead, Vector2.ZERO), "with its front that way already it needs no wheel")
+
+
 func test_a_column_shut_in_all_round_finds_no_way() -> void:
 	var u: Unit = _block()
 	var half: Vector2 = NarrowWay.extents(u, 3)

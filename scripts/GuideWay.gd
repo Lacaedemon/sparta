@@ -3,8 +3,8 @@ extends RefCounted
 ## The way the guide of a block whose men keep on each other leads it to a mark, past rock, deep water
 ## and friends who stand in between (Unit.guide_way): the shortest that leaves the block the room its
 ## front needs, as the guide of any marching block looks for it (WaysPast, RouteRoundBoxes). He walks
-## it leg by leg, and the men follow him. He looks again wherever he comes to a turn, or finds the leg
-## before him closed.
+## it leg by leg, and the men follow him. He looks again where he comes to a turn and the leg after it is not open
+## straight on from there, and where he finds the leg before him closed.
 
 ## The default for Unit.guide_goes_on_at.
 const GOES_ON_AT := 0.25
@@ -25,7 +25,7 @@ static func step(unit: Unit, delta: float) -> void:
 	if turns and _waits_to_turn(unit):
 		turns = false
 		unit.guide_aside = 0.0   # his men, who turned about to give room, look to their front again
-	if turns and _goes_on(unit):
+	if turns and (KeptWay.is_open(ways(unit), unit.guide_way[0], unit.guide_way.slice(1, 2)) or _wheels_on(unit)):
 		unit.guide_way = unit.guide_way.slice(1)
 	elif fresh or turns or not _open(unit):
 		var way: PackedVector2Array = GuideGap.look(unit, middle(unit))
@@ -40,12 +40,20 @@ static func step(unit: Unit, delta: float) -> void:
 		unit.guide_way = PackedVector2Array([back]) + unit.guide_way
 
 
-## Whether the leg of `unit`'s way after the turn it has come to is open still: straight on from there, or from
-## where its wheel onto that leg brings it, which is what the turn was laid out for (GapTurns).
-static func _goes_on(unit: Unit) -> bool:
-	var past: RouteRoundBoxes = ways(unit)
-	return KeptWay.is_open(past, unit.guide_way[0], unit.guide_way.slice(1, 2)) \
-			or GapTurns.goes_off(unit, past, middle(unit), unit.guide_way[1], NarrowWay.extents(unit, 0))
+## Whether `unit` goes on by the turn it has come to though the leg after it is shut from there: its wheel onto that
+## leg brings it to where it is open, which is what the turn was laid out for (GapTurns). Not if its guide, who looks
+## again, finds a way of fewer turns that it can go off on.
+static func _wheels_on(unit: Unit) -> bool:
+	var at: Vector2 = middle(unit)
+	var half: Vector2 = NarrowWay.extents(unit, 0)
+	if not GapTurns.wheels_off(unit, ways(unit), at, unit.guide_way[1], half):
+		return false
+	var kept: Dictionary = unit._kept_way
+	var other: PackedVector2Array = GuideGap.look(unit, at)
+	var fewer: bool = not other.is_empty() and other.size() < unit.guide_way.size() - 1 \
+			and GapTurns.goes_off(unit, ways(unit), at, other[0], half)
+	unit._kept_way = kept
+	return not fewer
 
 
 ## Whether `unit` waits its turn at a ford too near it to wheel onto its next leg: that would carry it back into the

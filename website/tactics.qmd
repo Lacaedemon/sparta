@@ -3720,8 +3720,9 @@ Their outer files drop back in their own lanes and step in behind the middle one
 :::
 
 A unit whose men keep their places by their neighbors wheels to take a new heading, and a wheel needs room.
-Its guide leads it straight on between friends, or between friends and rock, only where it can wheel onto that way.
-Otherwise he takes it to a turn where it has the room, or narrows its front.
+Where the straight way to its mark runs through a gap barely wider than its front,
+its guide takes it only if the unit faces that way already, has room to wheel onto it, or can march it without turning.
+Otherwise he goes round by a turn where the unit has room to wheel, or narrows its front.
 
 ::: {#fig-past-spearmen-and-rock .demo}
 
