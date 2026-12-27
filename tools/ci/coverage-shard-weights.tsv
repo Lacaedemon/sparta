@@ -349,6 +349,7 @@ res://test/unit/test_soldier_keeping.gd	9
 res://test/unit/test_soldier_keeping_chain.gd	240
 res://test/unit/test_soldier_keeping_contact.gd	2
 res://test/unit/test_soldier_keeping_guards.gd	16
+res://test/unit/test_soldier_keeping_knocks.gd	200
 res://test/unit/test_soldier_keeping_orders.gd	200
 res://test/unit/test_soldier_landing.gd	2
 res://test/unit/test_soldier_loadout_arrays.gd	1
