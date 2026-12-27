@@ -74,6 +74,7 @@ func test_waypoint_legs_retire_their_move_orders_in_lockstep() -> void:
 	# order, promotes the next, and the promotion commits the next march -- the queue
 	# reports the leg actually marching.
 	var u := _make_unit()
+	u.relational_keeping = false   # a test of the slot grid
 	u.seed_sim_soldiers()
 	var first := Order.new_move(Vector2(10, 0))
 	var second := Order.new_move(Vector2(20, 0))

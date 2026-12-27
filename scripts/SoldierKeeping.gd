@@ -30,23 +30,27 @@ static func places(bodies: PackedVector2Array, facings: PackedVector2Array,
 		return out
 	out.resize(n)
 	for i in range(n):
-		var ref: int = SoldierKeepingPlan.keeps_on(i, leaders, dressers)
-		if ref == NONE or facings[ref].is_zero_approx():
-			out[i] = bodies[i]
-			continue
-		var front: Vector2 = facings[ref].normalized()
-		var right: Vector2 = SoldierFollow.right_of(front)
-		var lead: int = leaders[i]
-		var dress: int = dressers[i]
-		# Across the front: cover the man ahead, or stand the intervals from the dressing man.
-		var across: Vector2 = bodies[lead] if lead != NONE \
-				else bodies[dress] - right * float(files[dress] - files[i]) * file_pitch
-		# Along it: level with the dressing man, or a rank pitch a rank behind the man ahead.
-		var depth: Vector2 = bodies[dress] - front * float(ranks[i] - ranks[dress]) * rank_pitch \
-				if dress != NONE \
-				else bodies[lead] - front * float(ranks[i] - ranks[lead]) * rank_pitch
-		out[i] = right * across.dot(right) + front * depth.dot(front)
+		out[i] = place_of(i, leaders[i], dressers[i], bodies, facings, files, ranks, file_pitch, rank_pitch)
 	return out
+
+
+## Man `i`'s place behind `lead` and beside `dress` (NONE for nobody); the rest as for places.
+static func place_of(i: int, lead: int, dress: int, bodies: PackedVector2Array,
+		facings: PackedVector2Array, files: PackedInt32Array, ranks: PackedInt32Array,
+		file_pitch: float, rank_pitch: float) -> Vector2:
+	var ref: int = lead if lead != NONE else dress
+	if ref == NONE or facings[ref].is_zero_approx():
+		return bodies[i]
+	var front: Vector2 = facings[ref].normalized()
+	var right: Vector2 = SoldierFollow.right_of(front)
+	# Across the front: cover the man ahead, or stand the intervals from the dressing man.
+	var across: Vector2 = bodies[lead] if lead != NONE \
+			else bodies[dress] - right * float(files[dress] - files[i]) * file_pitch
+	# Along it: level with the dressing man, or a rank pitch a rank behind the man ahead.
+	var depth: Vector2 = bodies[dress] - front * float(ranks[i] - ranks[dress]) * rank_pitch \
+			if dress != NONE \
+			else bodies[lead] - front * float(ranks[i] - ranks[lead]) * rank_pitch
+	return right * across.dot(right) + front * depth.dot(front)
 
 
 ## The men who dress on each of `n` men, from each man's dressing man (`dressers`, NONE for none):
@@ -81,14 +85,15 @@ static func dressed_on(dressers: PackedInt32Array, n: int) -> Dictionary:
 ## (Unit.guide_route) the guide has passed; and "short" and "carry", how far short of his mark he
 ## turns for the next point and the speed he may have there (SoldierKeepingGuide.step). Nothing
 ## here reads unit.position or where the slot grid stands; on a march the guide's route alone
-## reads the grid's layout, his post in the block laid at the end of each leg he walks.
-static func targets(unit: Unit, n: int) -> Dictionary:
+## reads the grid's layout, his post in the block laid at the end of each leg he walks. `was`, if
+## given, is how the men faced `delta` seconds ago, before a wheel turned them (GuideWheel).
+static func targets(unit: Unit, n: int, was := PackedVector2Array(), delta: float = 0.0) -> Dictionary:
 	var files: PackedInt32Array = unit._sim_soldier_file.slice(0, n)
 	var ranks: PackedInt32Array = unit.soldier_ranks(n)
 	var keeping: Dictionary = SoldierKeepingPlan.plan(files, ranks, unit.keep_guide_file)
 	var bodies: PackedVector2Array = unit._sim_soldier_pos.slice(0, n)
 	var vels: PackedVector2Array = unit._sim_body_vel.slice(0, n)
-	var facings: PackedVector2Array = unit._sim_soldier_facing.slice(0, n)
+	var facings: PackedVector2Array = GuideFlank.fronts(unit).slice(0, n)
 	var leaders: PackedInt32Array = keeping["leaders"]
 	var followers := PackedInt32Array()
 	followers.resize(n)
@@ -97,13 +102,29 @@ static func targets(unit: Unit, n: int) -> Dictionary:
 		if leaders[i] != NONE:
 			followers[leaders[i]] = i
 	var dressed: Dictionary = dressed_on(keeping["dressers"], n)
-	var out: PackedVector2Array = places(bodies, facings, files, ranks, keeping,
+	# Whom each looks to for his dressing: past men out of their places (DressOnTheLine).
+	var sees: Dictionary = {"leaders": leaders, "dressers": keeping["dressers"]}
+	var line: Dictionary = {}
+	if unit.dress_past >= 0.0 and leaders.size() == n:
+		line = DressOnTheLine.read(bodies, facings, files, ranks, keeping,
+				unit.file_pitch_wu(), unit.rank_pitch_wu(), unit.dress_past)
+		sees["dressers"] = line["dressers"]
+	var out: PackedVector2Array = places(bodies, facings, files, ranks, sees,
 			unit.file_pitch_wu(), unit.rank_pitch_wu())
-	var carried: PackedVector2Array = places(vels, facings, files, ranks, keeping, 0.0, 0.0)
+	var carried: PackedVector2Array = places(vels, facings, files, ranks, sees, 0.0, 0.0)
 	for i in range(carried.size()):
-		var ref: int = SoldierKeepingPlan.keeps_on(i, leaders, keeping["dressers"])
+		var ref: int = SoldierKeepingPlan.keeps_on(i, leaders, sees["dressers"])
 		if ref == NONE or facings[ref].is_zero_approx():
 			carried[i] = Vector2.ZERO
+	if delta > 0.0 and was.size() == n and was != facings:
+		# The men they keep on turned this tick from `was`: their places swing round with them.
+		var unturned: PackedVector2Array = places(bodies, was, files, ranks, sees,
+				unit.file_pitch_wu(), unit.rank_pitch_wu())
+		for i in range(carried.size()):
+			carried[i] += (out[i] - unturned[i]) / delta
+	if not line.is_empty():
+		out = DressOnTheLine.up_when_open(out, bodies, facings, files, leaders, line, unit.dress_past)
+	out = KeepersFallBack.in_lanes(unit, out, bodies, facings)
 	var guide: int = keeping["guide"]
 	var passed: int = 0
 	var carry: float = 0.0

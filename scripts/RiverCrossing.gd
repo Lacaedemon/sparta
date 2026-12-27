@@ -57,7 +57,7 @@ static func halt_short(unit: Unit, dest: Vector2, axis: Vector2, half: Vector2, 
 ## Whether some way leads `unit` to `dest`, on its own front or the narrowest it could fall back to.
 static func _passes(unit: Unit, dest: Vector2) -> bool:
 	var files := PackedInt32Array([unit.formation_files(unit.soldiers)])
-	while unit._effective_file_major_reform() and not unit.can_keep_relationally() and files[-1] > 1 \
+	while unit._effective_file_major_reform() and files[-1] > 1 \
 			and FilesFallBack.middle(files[-1]) >= maxi(1, unit.least_gap_files):
 		files.append(FilesFallBack.middle(files[-1]))
 	return Array(files).any(func(n: int) -> bool:
@@ -75,8 +75,10 @@ static func at_the_brink(unit: Unit, dir: Vector2) -> bool:
 ## Whether `unit`, on its march to `mark`, stands at the water's edge with no way on, or gives ground before a foe
 ## (Unit._fighting_withdrawal_step) and has come back to it.
 static func at_bay(unit: Unit, mark: Vector2) -> bool:
-	return (unit._kept_way.get("points", [mark]).is_empty() or unit._withdrawal_peeling or unit._fighting_withdrawal_eligible()) \
-			and FordPassage.bars(unit, mark) and at_the_brink(unit, unit.position.direction_to(mark))
+	if not FordPassage.bars(unit, mark) or not at_the_brink(unit, unit.position.direction_to(mark)):
+		return false
+	return unit._kept_way.get("points", [mark]).is_empty() or unit._withdrawal_peeling or unit._fighting_withdrawal_eligible() \
+			or unit.marches_on_guide() and GuideWay.ways(unit).find(GuideWay.middle(unit), mark).is_empty()
 
 
 ## Whether its march is over there: neither a fight, ranks still turning square, nor its turn to come keeps it from

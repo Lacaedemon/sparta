@@ -176,6 +176,7 @@ DEMOS=(
   "line_off_together|demos/inputs/line-off-together-2137.json|30|600|720|input"
   "friends_meet_head_on|demos/inputs/two-columns-meet-2285.json|30|1050|720|input"
   "files_fall_back|demos/inputs/files-fall-back-2137.json|30|870|720|input"
+  "neighbors_pass_a_gap|demos/inputs/keepers-pass-a-gap-2330.json|30|1000|720|input"
   "skirmishers_recalled|demos/inputs/skirmishers-recalled-2191.json|30|600|720|input"
   "ridden_at_while_forming|demos/inputs/ridden-at-while-forming-2147.json|30|700|720|input"
   "each_his_own_blow|demos/inputs/each-his-own-blow-2008.json|30|280|720|input"

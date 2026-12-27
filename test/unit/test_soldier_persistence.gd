@@ -163,6 +163,7 @@ func test_marching_bulk_tracks_its_moving_slot() -> void:
 	# body's own bounded arrival ramps alongside it. At steady state the body sits on its
 	# moving slot with ~no lag, and it never jumped there.
 	var u := _idle_unit(12, 24)
+	u.relational_keeping = false   # a test of the slot grid
 	u.step_sim_soldiers(DT)            # seed bodies on their slots
 	u.state = Unit.State.MOVING        # a real march is never IDLE -- exempts the jog cap
 	var march: Vector2 = Vector2(0.0, 90.0)   # move_speed downfield
@@ -241,6 +242,7 @@ func test_step_all_skips_dead_regiments() -> void:
 
 func test_arrival_clamp_bounds_displacement_to_jog_speed_and_zeroes_residual_velocity() -> void:
 	var u := _idle_unit(15, 24)
+	u.relational_keeping = false   # a test of the slot grid
 	u.step_sim_soldiers(DT)
 	var slot0: Vector2 = u.soldier_world_slots(u.soldiers)[0]
 	# Place body 1.5 wu away from slot and give it a fast inbound velocity (e.g. 150 wu/s)

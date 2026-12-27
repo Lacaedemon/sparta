@@ -290,7 +290,32 @@ verified before the next phase builds on it.
      (`BehindTheFight`; `Unit.behind_the_fight` turns it off).
      When some of a block's men are held up all the same, `couple` keeps its centre back
      while the free men still carry the whole ordered march, so they settle ahead of their places.
-     Not covered: a block whose men keep on each other (`Unit.relational_keeping`, off by default), whose guide walks his own route.
+     A block whose men keep on each other (`Unit.relational_keeping`, off by default) follows its guide,
+     who goes round rock and standing friends by turns and waits at each for his men to come up (`GuideWay`).
+     Behind friends on the march he holds back, and of two who march at each other one goes first,
+     as any block's guide does (`KeepBehind`, `GivesWay`).
+     After a rout the leader the men rally on is guide, at the head of his file, till the right-hand file is in its place
+     (`KeepersRally`).
+     Before a gap or a ford narrower than its front he has its outer files fall back, as any block's do (`GuideGap`).
+     Each man falling back drops back in his own lane till the last man of the file he goes behind is past him,
+     and a leader who stays in front is guide meanwhile (`KeepersFallBack`).
+     The files come up again once the whole block is out.
+     He takes a narrower front only where the deeper block runs up against nothing at its turns.
+     He waits his turn at a ford, but does not step back to give room to one who comes over.
+     He goes at the pace the order asks of any block (`Unit._order_pace`), slowed by the ground under his own feet.
+     His block wheels onto its way before he steps off (`GuideWheel`);
+     told to run, he goes on meanwhile at half his pace.
+     Where he has no room to wheel it, or too short a way to be worth it, and that way lies nearer a flank or the rear than the front,
+     each man turns in his place at the word and the block marches as it stands, its front kept,
+     till the men turn back (`GuideFlank`).
+     Each man dresses on the nearest man toward the guide who stands in line,
+     and looks past one more than a man's breadth behind or before it (`DressOnTheLine`; `Unit.dress_past`).
+     So the front stands fast while a reserve's files come up into it.
+     A file that comes up waits behind the line till the men on both sides of its interval stand in their places,
+     goes across till the interval lies before it, and then comes up, its rear men covering their leader.
+     Asclepiodotus (10.17) tells only that the files are inserted between the others: the waiting is the sim's own reading.
+     A man closing on his place goes no faster than lets him halt there if the man he keeps on halts,
+     so a line that opens out does not run past its width.
 
    - **Enemy collision -- deferred to #201, still blocked (see #296; #783 is fixed).** The next slice
      (move the not-both-engaged enemy separation + the spear-vs-cavalry hard block to the

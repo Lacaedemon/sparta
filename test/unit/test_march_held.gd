@@ -17,14 +17,17 @@ func after_each() -> void:
 	await get_tree().physics_frame
 
 
-## A drill with two 120-man blocks facing south, 400 wu apart along the line, by uid.
-func _two_blocks() -> Array[Unit]:
+## A drill with two 120-man blocks facing south, 400 wu apart along the line, by uid, whose men keep on
+## each other or, unless they `keep`, on their slots.
+func _two_blocks(keep: bool = true) -> Array[Unit]:
 	Replay.forced_seed = 2103
 	_battle = load("res://scenes/Battle.tscn").instantiate()
 	_battle.drill_mode = true
 	_battle.scenario = [
-		{"team": 0, "type": "Infantry", "x": 400, "y": 600, "count": 120, "facing": [0, 1]},
-		{"team": 0, "type": "Infantry", "x": 800, "y": 600, "count": 120, "facing": [0, 1]}]
+		{"team": 0, "type": "Infantry", "x": 400, "y": 600, "count": 120, "facing": [0, 1],
+			"relational_keeping": keep},
+		{"team": 0, "type": "Infantry", "x": 800, "y": 600, "count": 120, "facing": [0, 1],
+			"relational_keeping": keep}]
 	add_child(_battle)
 	for _i in range(8):
 		await get_tree().physics_frame
@@ -55,9 +58,15 @@ func _furthest_off(u: Unit) -> float:
 
 
 func test_a_block_some_of_whose_places_a_neighbour_holds_ends_its_march_and_leans_on_nobody() -> void:
+	for keep in [false, true]:
+		await _held_by_a_neighbour(keep)
+		await after_each()
+
+
+func _held_by_a_neighbour(keep: bool) -> void:
 	const TICKS := 1200
 	const OVER := 8.0
-	var units: Array[Unit] = await _two_blocks()
+	var units: Array[Unit] = await _two_blocks(keep)
 	var u: Unit = units[0]
 	var neighbour: Unit = units[1]
 	var stood: Vector2 = neighbour.position
@@ -79,7 +88,10 @@ func test_a_block_some_of_whose_places_a_neighbour_holds_ends_its_march_and_lean
 		pressed += 1 if f > 0.0 else 0
 	gut.p("held: took %d, furthest off %.1f, then %.1f and %d pressed, at %s of %s, neighbour moved %.1f"
 			% [took, off, _furthest_off(u), pressed, u.position, dest, neighbour.position.distance_to(stood)])
-	assert_lt(_furthest_off(u), u.soldier_body_radius(), "they then stand on their places again")
+	if keep:   # the rest stand by their guide, on the far side, and only the end file closes in
+		assert_lt(_furthest_off(u), OVER, "no man stands further off than the room is short")
+	else:
+		assert_lt(_furthest_off(u), u.soldier_body_radius(), "they then stand on their places again")
 	assert_eq(pressed, 0, "and press on nobody")
 	assert_lt(neighbour.position.distance_to(stood), neighbour.soldier_body_radius(),
 			"the neighbour kept its ground")

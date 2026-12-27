@@ -1,0 +1,28 @@
+{
+  "_comment": "A lone block of 55 Infantry, 11 files of 5, facing north at (270, 960), whose men keep formation on each other (relational_keeping), is told to run to (700, 700), about 60 degrees off to its right: a triple right-click at ticks 30, 36 and 42. Its guide, the leader of the right-hand file, goes on at half his jog while the block wheels round him, all but done by tick 640, then sprints the last 200 wu, and the block stands on its mark by tick 1000. Every man stays within about 6.5 wu of his place in the block. Before, the guide stood until the wheel was done and then only jogged: at tick 1000 the block was still at (536, 762), 176 wu short. The pace is read as current_speed_mps, 2.5 m/s being this block's jog and 4.0 m/s its sprint. Positions are pinned within 2.25 wu, an eighth of the 18 wu pitch.",
+  "seed": "4620461",
+  "drill": true,
+  "scenario": [
+    {"team": 0, "type": "Infantry", "x": 270, "y": 960, "count": 55, "frontage": 11,
+      "facing": [0, -1], "file_major_reform": true, "reform_before_move": false,
+      "relational_keeping": true}
+  ],
+  "camera": [
+    {"tick": 0, "x": 440.0, "y": 850.0, "zoom": 1.05}
+  ],
+  "steps": [
+    {"tick": 12, "click": [270, 960]},
+    {"tick": 30, "rmb_click": [700, 700]},
+    {"tick": 36, "rmb_click": [700, 700]},
+    {"tick": 42, "rmb_click": [700, 700]}
+  ],
+  "state": [8, 80, 120, 160, 200, 240, 280, 320, 360, 400, 440, 480, 520, 560, 600, 640, 680, 720, 760, 800, 860, 920, 1000],
+  "expect": [
+    {"tick": 8, "uid": 0, "field": "position", "value": [270.0, 960.0], "tol": 2.25},
+    {"tick": 320, "uid": 0, "field": "position", "value": [347.6, 883.1], "tol": 2.25},
+    {"tick": 640, "uid": 0, "field": "facing", "value": [0.94, -0.35], "tol": 0.03},
+    {"tick": 760, "uid": 0, "field": "current_speed_mps", "value": 3.6, "tol": 0.15},
+    {"tick": 1000, "uid": 0, "field": "position", "value": [700.0, 700.0], "tol": 2.25},
+    {"tick": 1000, "uid": 0, "field": "state", "value": "IDLE"}
+  ]
+}

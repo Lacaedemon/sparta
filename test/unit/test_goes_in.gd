@@ -96,9 +96,10 @@ func test_a_file_gone_in_does_not_lead_the_block_off() -> void:
 	assert_almost_eq(foot.position.y, 0.0, 0.001)
 
 
-## In a battle: infantry who strike archers at one end of their line bring more men to blows.
+## In a battle: infantry who strike archers at one end of their line bring more men to blows. Counted by
+## the men within reach of a foe all through the fight, as how many foes fall is partly chance.
 func test_more_of_a_line_that_strikes_a_foe_at_one_end_comes_to_blows() -> void:
-	var lost := PackedInt32Array()
+	var in_reach := PackedInt32Array()
 	for within_m in [0.0, 5.0]:
 		Replay.forced_seed = 23131
 		var battle: Node = load("res://scenes/Battle.tscn").instantiate()
@@ -120,13 +121,18 @@ func test_more_of_a_line_that_strikes_a_foe_at_one_end_comes_to_blows() -> void:
 					archers = u
 		foot.go_in_within = within_m * WorldScale.WU_PER_M
 		battle.enqueue_order([foot.uid], archers.position, archers.uid)
+		var men: int = 0
 		while battle.current_tick() < 900:
 			await get_tree().physics_frame
-		lost.push_back(90 - archers.soldiers)
+			if battle.current_tick() % 20 == 0:
+				for at in foot._sim_soldier_pos:
+					men += int(Array(archers._sim_soldier_pos).any(func(foe: Vector2) -> bool:
+							return at.distance_to(foe) <= foot.soldier_reach()))
+		in_reach.push_back(men)
 		battle.free()
 	Replay.forced_seed = -1
-	gut.p(str(lost))
-	assert_gt(lost[1], lost[0])
+	gut.p(str(in_reach))
+	assert_gt(in_reach[1], in_reach[0])
 
 
 ## Men on foot do not run after horse riding by, or a unit marching past or broken.

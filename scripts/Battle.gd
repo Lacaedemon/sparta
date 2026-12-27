@@ -1484,6 +1484,7 @@ func _spawn_unit(d: Dictionary, team: int, facing: Vector2, pos: Vector2, unit_l
 	u.relational_keeping = bool(d.get("relational_keeping", false))
 	if d.has("guide_path"):
 		u.guide_path = PackedVector2Array(d["guide_path"])
+	u.guide_wheels = bool(d.get("guide_wheels", true))
 	u.facing = facing
 	u.position = pos
 	u.field_bounds = field   # so a skirmisher kites without backing off the map
@@ -1600,6 +1601,8 @@ func _spawn_scenario(specs: Array) -> void:
 			d["frontage_override"] = int(spec["frontage"])
 		if spec.has("relational_keeping"):
 			d["relational_keeping"] = bool(spec["relational_keeping"])
+		if spec.has("guide_wheels"):
+			d["guide_wheels"] = bool(spec["guide_wheels"])
 		if spec.has("guide_path"):
 			var points := PackedVector2Array()
 			for p in spec["guide_path"]:
@@ -4052,6 +4055,10 @@ func _apply_order_cmd_unmarked(cmd: Dictionary, from_player: bool) -> void:
 						_form_up_groups[group_id] = group_order
 					order.parent = group_order
 					group_order.children.append(order)
+				# Men who keep on each other on the march are in their ranks already: they walk on till
+				# the order reaches them, and their guide takes up the new way with no halt to dress.
+				var on_the_march: bool = u.can_keep_relationally() and u.marches_on_guide() and u._kept_on_men \
+						and reshape_timeout <= 0.0
 				# Install the order first: set_current_order interrupts whatever maneuver
 				# the old order had in flight (a standing drill turn folds and settles; a
 				# wheel stops mid-swing), so a fresh move always starts from consistent
@@ -4110,7 +4117,7 @@ func _apply_order_cmd_unmarked(cmd: Dictionary, from_player: bool) -> void:
 				# _think to commit on completion; every other move commits here
 				# (reform-hold or immediate). Fighting units bypass the hold in _think and
 				# commit immediately.
-				if not turn_armed and order.reform:
+				if not turn_armed and order.reform and not on_the_march:
 					# Split `order` into a REFORM leaf (the hold) followed by the march leg,
 					# same shape a rear-move's own interstitial reform installs (see
 					# Unit._finish_order_turn) -- just with no turn child ahead of it here.

@@ -272,6 +272,7 @@ static func step(unit: Unit, delta: float) -> void:
 	# facings (_per_soldier_facing) keeps its own values until it releases them. A routed man
 	# faces the way he runs (SoldierFlightStep), so a router's facings are his own.
 	var routing: bool = unit.state == Unit.State.ROUTING
+	var faced: PackedVector2Array = GuideFlank.fronts(unit)
 	# A rallied man still pulling up (pull_up) and a rider riding a router down
 	# (SoldierPursuitStep) each face the way he moves, set as he is stepped below.
 	SoldierTakeUp.look_round(unit, n)
@@ -283,13 +284,15 @@ static func step(unit: Unit, delta: float) -> void:
 	var riders_back: bool = not unit._sim_riding_back.is_empty()
 	if not unit._per_soldier_facing and not routing:
 		var own: PackedVector2Array = unit._sim_soldier_facing
-		unit._sim_soldier_facing = unit.soldier_world_facings(n)
+		unit._sim_soldier_facing = GuideFlank.faces(unit, n, delta)
 		# Each keeps his own facing until his step turns it, so a man stopped dead keeps it.
 		if pursuing or pulling or riders_back:
 			for i in range(mini(n, own.size())):
 				if SoldierPursuitStep.chasing(unit, i) or unit.pulling_up(i) \
 						or SoldierRideHome.riding_home(unit, i):
 					unit._sim_soldier_facing[i] = own[i]
+	else:
+		unit._turned_aside = 0.0   # each man's facing is his own, off no front
 	# A felled body rises on its own: decay its prone timer toward 0 each tick. Stamina
 	# follows the regiment's pace during the same pass (Unit.stamina_flow_per_s: regen at
 	# rest, neutral at a walk, a drain at a jog or sprint -- one reading per regiment per
@@ -420,7 +423,7 @@ static func step(unit: Unit, delta: float) -> void:
 	# in the fight keeps to the fight's own targets.
 	if unit.keeps_relationally(n):
 		SoldierKeepingGuide.give_to_the_right(unit, delta)
-	var keeping: Dictionary = SoldierKeeping.targets(unit, n) if unit.keeps_relationally(n) else {}
+	var keeping: Dictionary = SoldierKeeping.targets(unit, n, faced, delta) if unit.keeps_relationally(n) else {}
 	var keeps: bool = n > 0 and not keeping.is_empty() \
 			and keeping.get("places", PackedVector2Array()).size() == n
 	var keep_guide: int = keeping.get("guide", SoldierKeepingPlan.NONE) if keeps \
@@ -584,10 +587,17 @@ static func step(unit: Unit, delta: float) -> void:
 			feed_forward = unit._sim_steer[i]
 		if keeper:
 			var off: Vector2 = target_slots[i] - unit._sim_soldier_pos[i]
+			if riders_back:
+				off = WayHome.leg(unit, i, target_slots[i], off)
 			var off_len: float = off.length()
 			keep_part = keep_carried[i]
 			if off_len > MIN_DIST and delta > 0.0:
 				var s: float = minf(keep_take, minf(max_arrive, sqrt(2.0 * body_accel * off_len)) * delta / off_len)
+				# Where the man he keeps on is going the way he has to close, he may halt too, and he can
+				# brake no harder than that man: he goes no faster than lets him stop on his place then.
+				var along: float = keep_carried[i].dot(off) / off_len
+				if along > 0.0 and off_len / delta > along:
+					s = minf(s, (sqrt(along * along + 2.0 * body_accel * off_len) - along) / (off_len / delta - along))
 				var onto: Vector2 = off / delta - keep_carried[i]
 				var a: float = onto.length_squared()
 				var b: float = keep_carried[i].dot(onto)
@@ -1592,8 +1602,10 @@ static func couple(unit: Unit, delta: float) -> void:
 	# A block keeping on its men (SoldierKeeping) stands where they stand: `position` is the slot
 	# grid laid on them (Unit.explicatio_grid_position), read each tick and never fed back to them,
 	# so the grid lies on the men if the slots take over (a turn, a fight).
+	if unit.is_engaged() and unit._sim_riding_back.has(SoldierPursuitStep.LEADS):
+		unit._sim_riding_back = PackedByteArray()   # the enemy is on them: each man fights where he is
 	if unit.keeps_relationally(n):
-		_read_keeper_off_men(unit, n)
+		_read_keeper_off_men(unit, n, delta)
 		return
 	# During a wheel the maneuver authoritatively slides `position` along the hinge arc while the
 	# bodies arrive onto the swinging slots a few frames behind. Their centroid therefore lags the
@@ -1646,8 +1658,6 @@ static func couple(unit: Unit, delta: float) -> void:
 	# not carry it off ahead of them. Either way `position` moves by the couple's own follow
 	# (_follow), so a rider leaving or joining the formed riders never jumps the grid.
 	var formed := PackedByteArray()
-	if unit.is_engaged() and unit._sim_riding_back.has(SoldierPursuitStep.LEADS):
-		unit._sim_riding_back = PackedByteArray()   # the enemy is on them: each man fights where he is
 	if SoldierPursuitStep.any_away(unit) and SoldierPursuitStep.come_back(unit, n, slots):
 		formed = formed_riders(unit, n, slots)
 		var leader: int = unit._sim_riding_back.find(SoldierPursuitStep.LEADS)
@@ -1739,7 +1749,7 @@ static func _follow(unit: Unit, drift: Vector2, delta: float) -> void:
 ## velocity (_approach_velocity, _current_speed, _body_follow_vel) the men's own mean velocity, which
 ## is how that grid moves while they stand fast. It is not the step from the last `position`, which
 ## on the first tick after the slot grid ran would count that grid's lag on the men as speed.
-static func _read_keeper_off_men(unit: Unit, n: int) -> void:
+static func _read_keeper_off_men(unit: Unit, n: int, delta: float) -> void:
 	unit._step_slots_for_couple_valid = false
 	var vel := Vector2.ZERO
 	for i in range(n):
@@ -1748,7 +1758,7 @@ static func _read_keeper_off_men(unit: Unit, n: int) -> void:
 	unit._body_follow_vel = vel
 	unit._approach_velocity = vel
 	unit._current_speed = vel.length()
-	unit.position = unit.explicatio_grid_position()
+	unit.position = unit.position.move_toward(KeepersFallBack.stand(unit, n), Unit.MAX_FOLLOW_SPEED * delta)
 
 
 ## A routed unit's readout of its `n` men: `position` their centroid, `facing` the sum of their

@@ -262,9 +262,12 @@ func test_a_battle_with_news_on_the_road_replays_and_rewinds_the_same() -> void:
 	b = load("res://scenes/Battle.tscn").instantiate()
 	b.scenario = specs
 	b.replay_snapshot_interval_ticks = 20
+	b.replay_snapshot_max = 200   # none dropped before it is sought
 	add_child_autofree(b)
-	assert_eq(await _first_difference(b, states, 900), -1, "played back")
-	for word in out:
+	assert_eq(await _first_difference(b, states, int(out.values().max()) + 100), -1, "played back")
+	var words: Array = out.keys()
+	words.sort_custom(func(x: String, y: String) -> bool: return out[x] > out[y])   # it only seeks back
+	for word in words:
 		b.seek_to_tick(out[word] + 60)   # lands on the last snapshot before that
 		assert_false(b._word.riders.is_empty(), "still on the road: " + word)
 		assert_eq(await _first_difference(b, states, 300), -1, "rewound to " + word)

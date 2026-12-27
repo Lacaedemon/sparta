@@ -197,7 +197,9 @@ so they must be given a narrower front first.
 With no way across, a block ordered over halts on the near side,
 and one going at a foe beyond it stops when its first man reaches his depth
 ([`RiverCrossing.gd`](../scripts/RiverCrossing.gd)).
-A block that keeps on its men's relations rather than on the grid (`relational_keeping`) does not look for fords yet.
+A block that keeps on its men's relations rather than on the grid (`relational_keeping`)
+goes round rock and deep water behind its guide ([`GuideWay.gd`](../scripts/GuideWay.gd)),
+and narrows its front for a ford as any block does ([`GuideGap.gd`](../scripts/GuideGap.gd)).
 
 **Whose turn it is** ([`FordTurn.gd`](../scripts/FordTurn.gd)).
 Friendly blocks on the march cross one after another, as Xenophon's companies did at a bridge (*Anabasis* 3.4.23).
@@ -227,7 +229,7 @@ With `r` its pace in the water as a share of that dry pace:
 - `carry` is the share of its weight still on its feet, times the cost of the slope.
   The share comes from men weighed standing in water:
   59% at the hip bone, 35% at the tip of the breastbone, 12% at the collarbone
-  ([Schneider et al. 2007](https://thieme-connect.de/products/ejournals/abstract/10.1055/s-2007-960475), men).
+  ([Schneider et al. 2007](https://www.thieme-connect.de/products/ejournals/abstract/10.1055/s-2007-960475), men).
   A horse carries 10-15% less at elbow depth and 75% less at hip depth
   ([UC Davis](https://cehhorsereport.vetmed.ucdavis.edu/node/1191)).
   Water does not bear up the armour, or the rider.

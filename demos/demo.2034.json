@@ -1,0 +1,4 @@
+{
+  "skip": true,
+  "reason": "Tests only: nothing in the game changes. They hold a block of 16 by 16 whose men keep formation on each other to healing after its guide is knocked back or sideways at 20, 45 and 150 wu/s."
+}

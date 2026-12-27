@@ -94,6 +94,7 @@ func test_deep_riders_sent_to_their_own_ground_off_their_front_keep_it() -> void
 ## The word on its front is no side-step: the march keeps the pace it was ordered.
 func test_a_block_told_to_keep_its_front_marches_at_the_pace_ordered() -> void:
 	var u := Unit.new()
+	u.relational_keeping = false   # a test of the slot grid
 	add_child_autofree(u)
 	u.position = Vector2.ZERO
 	u.facing = Vector2.DOWN
@@ -118,6 +119,7 @@ func test_a_block_told_to_keep_its_front_marches_at_the_pace_ordered() -> void:
 func test_the_word_on_its_front_goes_with_its_order() -> void:
 	for clear in [false, true]:
 		var u := Unit.new()
+		u.relational_keeping = false   # a test of the slot grid
 		add_child_autofree(u)
 		u.position = Vector2.ZERO
 		u.facing = Vector2.DOWN
@@ -135,6 +137,7 @@ func test_the_word_on_its_front_goes_with_its_order() -> void:
 func test_an_ordered_block_turns_to_a_mark_only_off_its_own_ground() -> void:
 	for off_it in [false, true]:
 		var u := Unit.new()
+		u.relational_keeping = false   # a test of the slot grid
 		add_child_autofree(u)
 		u.position = Vector2.ZERO
 		u.facing = Vector2.DOWN
@@ -155,6 +158,7 @@ func test_a_block_sent_just_off_its_ground_finishes_its_turn() -> void:
 	const TICKS := 1500
 	var units: Array[Unit] = await _parade_line()
 	var u: Unit = units[1]
+	u.relational_keeping = false   # a test of the slot grid
 	u.reform_before_move = false   # it turns on the march, not standing
 	for other in units:
 		if other != u:
