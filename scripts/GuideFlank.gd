@@ -77,7 +77,7 @@ static func turning(unit: Unit) -> bool:
 ## unless the block is sent off some other way than behind its guide. In a fight each looks to his front.
 static func faces(unit: Unit, n: int, delta: float) -> PackedVector2Array:
 	var keeps: bool = unit.keeps_relationally(n)
-	var out: PackedVector2Array = GuideWheel.facings(unit, n) if keeps and unit.guide_wheels \
+	var out: PackedVector2Array = GuideWheel.facings(unit, n) if keeps and unit.guide_wheels and not stands_turned(unit) \
 			else unit.soldier_world_facings(n)
 	if unit.state == Unit.State.FIGHTING:
 		unit._turned_aside = 0.0
@@ -86,8 +86,19 @@ static func faces(unit: Unit, n: int, delta: float) -> PackedVector2Array:
 	return _turned(out, unit._turned_aside)
 
 
-## The front each of `unit`'s men has in the block, however he is turned off it.
+## Whether `unit`'s men stand turned in their places by a drill turn, to a flank or about, so that the front the
+## block was drawn up on lies aside of them or behind (Unit.grid_fold).
+static func stands_turned(unit: Unit) -> bool:
+	return cos(unit.grid_fold()) < 1.0 - 1e-6
+
+
+## The front each of `unit`'s men has in the block, however he is turned off it. Those who stand turned by a
+## drill turn still have the front they turned from: who stood before a man and beside him still does.
 static func fronts(unit: Unit) -> PackedVector2Array:
+	if stands_turned(unit):
+		var out := unit._sim_soldier_facing.duplicate()
+		out.fill(unit.facing.rotated(unit.grid_fold()))
+		return out
 	return _turned(unit._sim_soldier_facing, -unit._turned_aside)
 
 

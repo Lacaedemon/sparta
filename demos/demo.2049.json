@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/foe-on-the-slant-2049.json",
+  "caption": "Infantry attack a standing block from 45 degrees off its front. Each man of the block turns to them where he stands, and its ranks hold together through the fight. Before, the block's whole ground swung round in one instant, and its men went after their new places through each other.",
+  "fixed_fps": 30,
+  "max_frames": 370,
+  "fps": 12,
+  "width": 720
+}

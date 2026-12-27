@@ -2226,7 +2226,9 @@ the block's ranks come round after the new heading
 no faster than the men on its far corners can jog,
 so a deep block setting off a few tens of degrees off its front keeps its men in their places
 instead of sending them across the formation.
-A march on an enemy (an attack, a chase or a caracole) still swings its ranks round at once.
+A march on an enemy (an attack, a chase or a caracole) still swings its ranks round at once,
+except the ranks of drilled foot, whose men keep formation on each other:
+they come round no faster than the men can follow.
 
 **Re-facing to fight** has a cost of its own. When a unit engages an enemy that is
 roughly a quarter-turn or more off its current front --- attacked in the flank, or
@@ -2237,6 +2239,8 @@ has come about.
 A smaller correction is made at once,
 and most units snap round onto the enemy and fight straight away,
 so a unit already roughly fronting its target loses no time.
+Each man of a drilled foot block that meets its enemy so turns to him where he stands,
+and the block's ground stays as it was drawn up.
 A cavalry troop already in contact, whose ranks stand far deeper than a foot block's,
 wheels onto its enemy instead when the correction is more than a few degrees.
 It wheels no faster than the riders on its corners can jog,

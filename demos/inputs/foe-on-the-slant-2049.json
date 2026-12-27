@@ -1,0 +1,30 @@
+{
+  "_comment": "A block whose men keep on each other meets a foe on its slant where it stands (Unit._face_for_action). 72 Infantry, 12 files of 6, face south at (500, 540); 60 more come at them from 45 degrees off their front, from (720, 760), and close at about tick 250. Each man of the standing block turns to the foe in his own place, and its ground stays: its ranks still stand in the box they stood in, about 200 wu by 90 to 135, for the rest of the clip. Before, the block changed over to a grid laid out from its position and front, which swung round by 45 degrees in one tick: places moved up to 83 wu, and the men went after them through each other, until the block stood 200 wu by over 220. all_teams_control keeps the battle AI out of it. Open ground. World coordinates; physics ticks (60/s).",
+  "seed": "20493",
+  "all_teams_control": true,
+  "map": {"field": [1400, 1000], "terrain": []},
+  "scenario": [
+    {"team": 0, "type": "Infantry", "x": 500, "y": 540, "count": 72, "frontage": 12, "facing": [0, 1]},
+    {"team": 1, "type": "Infantry", "x": 720, "y": 760, "count": 60, "frontage": 10, "facing": [-0.7, -0.7]}
+  ],
+  "camera": [
+    {"tick": 0, "x": 570, "y": 610, "zoom": 1.9}
+  ],
+  "show_soldier_ids": false,
+  "steps": [
+    {"tick": 14, "click": [720, 760]},
+    {"tick": 30, "rmb_click": [500, 540]}
+  ],
+  "state": [30, 240, 260, 320, 440, 560, 680, 740],
+  "expect": [
+    {"tick": 30, "uid": 0, "field": "position", "value": [500, 540]},
+    {"tick": 240, "uid": 0, "field": "facing", "value": [0.0, 1.0]},
+    {"tick": 260, "uid": 0, "field": "facing", "value": [0.71, 0.71], "tol": 0.05},
+    {"tick": 260, "uid": 0, "field": "position", "value": [500, 540], "tol": 2},
+    {"tick": 256, "uid": 0, "field": "slot_distance_max", "max": 10},
+    {"tick": 260, "uid": 0, "field": "slot_distance_max", "max": 10},
+    {"tick": 320, "uid": 0, "field": "slot_distance_max", "max": 25},
+    {"tick": 740, "uid": 0, "field": "state", "value": "FIGHTING"},
+    {"tick": 740, "uid": 1, "field": "state", "value": "FIGHTING"}
+  ]
+}

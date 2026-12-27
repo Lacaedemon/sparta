@@ -184,11 +184,50 @@ func test_a_turning_or_turned_block_keeps_to_its_slots() -> void:
 	assert_false(u.keeps_relationally(32), "and after an about-face")
 	u._formation_mirror_x = false
 	u._formation_angle = PI / 2.0   # after a quarter-turn its files run front to back
-	assert_false(u.keeps_relationally(32), "and after a quarter-turn")
+	assert_true(u.keeps_relationally(32), "standing after a quarter-turn it keeps on the same men")
+	u.current_order = Order.new_move(u.position + Vector2(200.0, 0.0), 0, Unit.GAIT_WALK)
+	u.move_target = u.position + Vector2(200.0, 0.0)
+	u.has_move_target = true
+	assert_false(u.keeps_relationally(32), "but not marching off so")
+	u.current_order = null
+	u.has_move_target = false
 	u._formation_angle = 0.0
 	u._grid_lag = PI / 4.0   # a resquaring grid unwinding an eighth-turn fold
 	u._grid_lag_resquare = true
 	assert_false(u.keeps_relationally(32), "and while its grid unwinds a resquaring fold")
+
+
+## Whoever stood before a man and beside him still does once each has turned where he stands: so the
+## guide, who stands `off` from where the grid has him, stays there, and the others come to their
+## distances from him, not back to the grid.
+func test_men_who_turned_in_their_places_keep_on_the_same_men() -> void:
+	var off := Vector2(5.0, 0.0)
+	var turns: Dictionary = {"to the left": func(b: Unit) -> void: b.quarter_turn(-1),
+			"to the right": func(b: Unit) -> void: b.quarter_turn(1),
+			"about": func(b: Unit) -> void: b.conversio()}
+	for turn: String in turns:
+		var u := _unit(32, 4, 40)
+		var guide: int = _guide(u, 32)
+		var stood: PackedVector2Array = u._sim_soldier_pos.duplicate()
+		for i in range(32):
+			u._sim_soldier_pos[i] += off   # they all stand off their places, so none has to go anywhere
+		turns[turn].call(u)
+		var farthest: float = 0.0
+		for _s in range(300):
+			u._physics_process(DT)
+			SoldierBodies.step(u, DT)
+			for i in range(32):
+				farthest = maxf(farthest, u._sim_soldier_pos[i].distance_to(stood[i] + off))
+		assert_false(u.is_maneuver_turning(), "%s: the turn is made" % turn)
+		assert_true(u.keeps_relationally(32), "%s: they keep on each other" % turn)
+		assert_lt(farthest, 0.05, "%s: turning moves no man (%.3f wu)" % [turn, farthest])
+		u._sim_soldier_pos[guide] += off
+		for _s in range(900):
+			SoldierBodies.step(u, DT)
+		var worst: float = 0.0
+		for i in range(32):
+			worst = maxf(worst, u._sim_soldier_pos[i].distance_to(stood[i] + 2.0 * off))
+		assert_lt(worst, 0.5, "%s: they come to their distances from the guide (%.3f wu off)" % [turn, worst])
 
 
 func test_an_about_face_baked_into_the_files_relabels_the_guides_file() -> void:
