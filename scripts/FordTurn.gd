@@ -92,6 +92,12 @@ static func waits_for(unit: Unit, to: Vector2, more: float = 0.0) -> Unit:
 	return null
 
 
+## Whether `unit`, on its way to `to`, waits its turn at a ford or stands no farther off from where it would than it
+## needs to turn round in: it has stepped back to give room (leg_back), or been borne back in a fight.
+static func stands_by(unit: Unit, to: Vector2) -> bool:
+	return waits_for(unit, to, unit.corner_clearance(NarrowWay.extents(unit, 0))) != null
+
+
 ## How `unit`, halted on its way to `to`, goes: it stands, but where it waits for `f` too near the ford for him to come
 ## out, it steps back from the water till there is room, or as far as the field, rock and standing friends let it.
 static func standing_back(unit: Unit, to: Vector2, f: Unit) -> Vector2:

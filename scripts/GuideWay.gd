@@ -41,7 +41,7 @@ static func step(unit: Unit, delta: float) -> void:
 ## Whether `unit` waits its turn at a ford too near it to wheel onto its next leg: that would carry it back into the
 ## room it left a friend to come out by.
 static func _waits_to_turn(unit: Unit) -> bool:
-	return FordTurn.waits_for(unit, unit.move_target, unit.corner_clearance(NarrowWay.extents(unit, 0))) != null
+	return FordTurn.stands_by(unit, unit.move_target)
 
 
 ## The point the block's centre goes to on the leg `unit`'s guide walks now.
