@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/gap-off-the-line-2354.json",
+  "caption": "Seventy swordsmen who keep formation on each other go round a wall of rock by its one gap, 8 m wide. Their guide leads them to a turn short of the gap where they have room to wheel into its line, through it, and round again once the last rank is clear, onto their mark. Before, they went into the gap aslant, stood in it for some 7 s caught on the rock, and halted 1.7 m short of their mark for good.",
+  "fixed_fps": 30,
+  "max_frames": 1780,
+  "fps": 15,
+  "width": 720
+}

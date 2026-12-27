@@ -19,7 +19,7 @@
   "expect": [
     {"tick": 8, "uid": 0, "field": "position", "value": [960, 640]},
     {"tick": 600, "uid": 0, "field": "frontage", "value": 5},
-    {"tick": 1350, "uid": 0, "field": "position", "value": [822.7, 528.9], "tol": 10.0},
+    {"tick": 1350, "uid": 0, "field": "position", "value": [821.5, 511.9], "tol": 10.0},
     {"tick": 2125, "uid": 0, "field": "frontage", "value": 10},
     {"tick": 2125, "uid": 0, "field": "state", "value": "IDLE"},
     {"tick": 2125, "uid": 0, "field": "position", "value": [826, 250], "tol": 3.0},

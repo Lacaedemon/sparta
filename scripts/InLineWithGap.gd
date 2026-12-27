@@ -15,8 +15,7 @@ static func first(unit: Unit, ways: RouteRoundBoxes, from: Vector2, points: Pack
 		var at: Vector2 = to - unit.facing * k * GapTurns.STEP
 		if not GuideFlank.is_open(ways.boxes, at, to, unit.facing, half, unit.soldier_body_radius()):
 			break
-		if from.distance_to(at) + k * GapTurns.STEP < least \
-				and GuideFlank.is_open(ways.boxes, from, at, unit.facing, half, unit.soldier_body_radius()):
+		if from.distance_to(at) + k * GapTurns.STEP < least and _gets_to(unit, ways, from, at, points, half):
 			out = at
 			least = from.distance_to(at) + k * GapTurns.STEP
 	for k in range(1, ceili(2.0 * half.length() / GapTurns.STEP) + 1):
@@ -27,6 +26,16 @@ static func first(unit: Unit, ways: RouteRoundBoxes, from: Vector2, points: Pack
 		if not on.is_empty() and GapTurns.goes_off(unit, ways, at, on[0], half):
 			return at
 	return out
+
+
+## Whether the block gets from `from` to `at` with its front kept, or, where it would wheel onto so long a way, has
+## room to wheel onto `points` once there.
+static func _gets_to(unit: Unit, ways: RouteRoundBoxes, from: Vector2, at: Vector2, points: PackedVector2Array,
+		half: Vector2) -> bool:
+	if GapTurns.wheels(unit, ways, from, at, unit.facing, half):
+		return GapTurns.goes_off(unit, ways, from, at, half) \
+				and not GapTurns.placed(unit, ways, from, PackedVector2Array([at]) + points, half, true).is_empty()
+	return GuideFlank.is_open(ways.boxes, from, at, unit.facing, half, unit.soldier_body_radius())
 
 
 ## The way `points` from `from`, less its first point if he stands there already.
