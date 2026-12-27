@@ -101,8 +101,9 @@ static func has_come_over(f: Unit, unit: Unit) -> bool:
 	return f.position.distance_to(on_way) < _reach(f)
 
 
-## Whether `f` stands on the ground the front of `unit` sweeps on its way up to `ford`, and `unit` no farther from the
-## water than it waits for him: going up to him, it would halt in his way. From farther off he is gone before it comes.
+## Whether `f` stands on the ground the front of `unit` sweeps on its way up to `ford`, and `unit` no more than its own
+## reach beyond where it waits for him: going up to him, it would halt in his way. From farther off he is gone before
+## it comes.
 static func _on_its_way(f: Unit, unit: Unit, ford: Dictionary) -> bool:
 	if _off(unit, ford) > _room(f, unit) + _reach(unit):
 		return false
@@ -110,10 +111,10 @@ static func _on_its_way(f: Unit, unit: Unit, ford: Dictionary) -> bool:
 	var side: Vector2 = unit.position.direction_to(to).orthogonal() \
 			* (NarrowWay.extents(unit, 0).x + unit.soldier_body_radius())
 	var ground := Rect2(-_half(f), 2.0 * _half(f)).grow(f.soldier_body_radius())
-	var stands: PackedVector2Array = Transform2D(f.soldier_block_world_angle(), f.position) * PackedVector2Array([
-			ground.position, Vector2(ground.end.x, ground.position.y), ground.end, Vector2(ground.position.x, ground.end.y)])
-	return not Geometry2D.intersect_polygons(stands,
-			PackedVector2Array([unit.position - side, unit.position + side, to + side, to - side])).is_empty()
+	var here: Vector2 = unit.position - f.position
+	var there: Vector2 = to - f.position
+	return KeepOffBox.new(ground, f.soldier_block_world_angle()).overlaps(
+			PackedVector2Array([here - side, here + side, there + side, there - side]))
 
 
 ## The friend for whom `unit`, on its way to `to`, waits its turn at a ford: one bound the other way, till he
