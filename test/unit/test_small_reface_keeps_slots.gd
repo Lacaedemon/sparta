@@ -294,5 +294,8 @@ func _worst_on_facing_a_foe(keeping: bool, touching: bool) -> float:
 func test_men_who_kept_on_each_other_face_a_foe_where_they_stand() -> void:
 	assert_lt(_worst_on_facing_a_foe(true, true), SLOT_EPS, "at grips their ground stays")
 	assert_lt(_worst_on_facing_a_foe(true, false), SLOT_EPS, "before that it does not swing round on that tick")
-	for touching: bool in [false, true]:
-		assert_gt(_worst_on_facing_a_foe(false, touching), 10.0, "a block on its grid swings round (in reach: %s)" % touching)
+
+
+func test_men_on_a_grid_turn_where_they_stand_once_at_grips() -> void:
+	assert_lt(_worst_on_facing_a_foe(false, true), SLOT_EPS, "at grips each man turns to the foe on his own ground")
+	assert_gt(_worst_on_facing_a_foe(false, false), 10.0, "before that a block on its grid swings round")

@@ -486,7 +486,7 @@ func test_spawn_role_tunables_and_late_state_round_trip() -> void:
 		"rout_herd_radius": 60.0,
 		"melee_front_line_scale": 0.25, "melee_front_line_min_cos": 0.8,
 		"melee_side_contact_max_cos": 0.6, "interior_strike_margin": 7.5,
-		"melee_reface_fold_footprint_scale": 0.5, "combat_reface_snap_turn": 0.125,
+		"combat_reface_snap_turn": 0.125,
 		"_combat_wheel_rate": -0.375, "_combat_wheel_offset": 0.625,
 		"_combat_wheel_last_offset": 0.875, "_combat_wheel_behind": true, "_combat_wheel_enemy_uid": 7,
 		"_combat_wheel_bearing": -1.25,
@@ -539,7 +539,7 @@ func test_newly_captured_fields_default_for_older_snapshots() -> void:
 			"horse_pursuit", "cornered", "melee_front_line_scale",
 			"melee_front_line_min_cos",
 			"melee_side_contact_max_cos", "interior_strike_margin",
-			"melee_reface_fold_footprint_scale", "combat_reface_snap_turn", "flanking_maneuver_wrap_files",
+			"combat_reface_snap_turn", "flanking_maneuver_wrap_files",
 			"flanking_maneuver_cooldown_ticks", "flanking_maneuver_hysteresis"]:
 		fields[tunable] = tunable
 	for key in fields:

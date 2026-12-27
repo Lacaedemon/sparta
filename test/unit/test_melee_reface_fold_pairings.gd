@@ -1,11 +1,8 @@
 extends GutTest
-## Which pairings the in-footprint re-face fold covers (Unit._cavalry_inside_foot_footprint):
-## only a foot block, archers included, hosting enemy cavalry. Two archer blocks in melee, foot
-## hosting foot, and foot with a troop on the cycle-charge stance (a caracole) inside it all
-## re-face as before, turning the slot grid with the heading, while riders still moving in a
-## plain charge are folded. Cavalry hosting foot or cavalry folds nothing either: it wheels its
-## heading and grid together (test_combat_reface_wheel.gd). The fold itself is covered in
-## test_melee_reface_inside_block.gd.
+## Who folds a small re-face in a fight, so that no man's place moves (Unit._turns_man_by_man): every
+## foot block, archers included, whoever the foe among its ranks is. Cavalry hosting foot or cavalry
+## folds nothing: it wheels its heading and grid together (test_combat_reface_wheel.gd). The fold
+## itself is covered in test_melee_reface_inside_block.gd.
 
 const DT := 1.0 / 60.0
 # 39.8 degrees off the block's DOWN heading; each test checks it lies inside the footprint.
@@ -67,9 +64,8 @@ func test_archers_hosting_cavalry_hold_the_grid() -> void:
 	assert_lt(_slot_shift(false, true, true, false), SLOT_KEEP_TOL, "archers are a foot block too")
 
 
-func test_archers_against_archers_turn_the_grid() -> void:
-	assert_gt(_slot_shift(false, true, false, true), 100.0 * SLOT_KEEP_TOL,
-		"two archer blocks in melee re-face as before")
+func test_archers_against_archers_hold_the_grid() -> void:
+	assert_lt(_slot_shift(false, true, false, true), SLOT_KEEP_TOL, "each archer turns where he stands")
 
 
 func test_cavalry_hosting_infantry_turns_the_grid() -> void:
@@ -90,14 +86,13 @@ func _assert_not_folded(u: Unit, msg: String) -> void:
 	assert_eq(u._absorbed_fold, 0.0, msg + ": and nothing is counted as absorbed")
 
 
-func test_infantry_hosting_infantry_turns_the_grid() -> void:
-	assert_gt(_slot_shift(false, false, false, false), 100.0 * SLOT_KEEP_TOL,
-		"foot against foot re-faces as before")
+func test_infantry_hosting_infantry_holds_the_grid() -> void:
+	assert_lt(_slot_shift(false, false, false, false), SLOT_KEEP_TOL, "a foot squad among the ranks is no different")
 
 
-func test_infantry_hosting_a_caracole_turns_the_grid() -> void:
-	assert_gt(_slot_shift(false, false, true, false, Unit.State.MOVING, Unit.ORDER_CYCLE_CHARGE),
-		100.0 * SLOT_KEEP_TOL, "a troop on the cycle-charge stance rides out again by design")
+func test_infantry_hosting_a_caracole_holds_the_grid() -> void:
+	assert_lt(_slot_shift(false, false, true, false, Unit.State.MOVING, Unit.ORDER_CYCLE_CHARGE),
+		SLOT_KEEP_TOL, "nor are riders who will ride out again")
 
 
 func test_infantry_hosting_charging_cavalry_holds_the_grid() -> void:

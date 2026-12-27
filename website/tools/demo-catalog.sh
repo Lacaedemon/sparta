@@ -150,6 +150,7 @@ DEMOS=(
   "ai_honors_fog|demos/inputs/ai-honors-fog-of-war.json|30|280|640|input"
   "side_step_hill_footprint|demos/inputs/side-step-hill-footprint-1667.json|30|300|720|input"
   "rear_attack_edge|demos/inputs/rear-attack-edge-1845.json|30|300|640|input"
+  "each_man_turns|demos/inputs/corner-attack-each-man-turns-1806.json|30|450|720|input"
   "cavalry_inside_foot|demos/inputs/melee-reface-keeps-grid-1792.json|30|300|720|input"
   "absorb_toward_square|demos/inputs/absorb-against-engage-fold-1868.json|30|550|720|input"
   "near_quarter_redeal|demos/inputs/near-quarter-redeal-1865.json|30|500|720|input"

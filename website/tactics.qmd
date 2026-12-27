@@ -1156,31 +1156,30 @@ it fights the defender's rear rank from outside the block,
 and neither block's men end up inside the other.
 :::
 
-When a cavalry troop rides so far into a foot block
-that the troop's centre is inside the block's ranks,
-the block keeps its ranks where its men stand while it fights the troop.
-Its men still turn to face the riders,
-but the formation does not wheel round its centre after them,
-so no man is sent across the block to a new place in the middle of the fight.
-This does not apply to a troop on the cycle-charge stance,
-which rides in and out again by design,
-or to riders whose centre is still outside the block.
+A foot block in a fight keeps its ranks where its men stand (@fig-each-man-turns).
+When its foe works round it, or comes at a corner,
+each man turns to face him on the spot,
+but the formation does not wheel round its centre after him,
+so no man leaves the ground he is fighting on to walk to a new place in the middle of the fight.
+The same goes for riders who push in among its ranks (@fig-cavalry-inside-foot).
+Nor does it turn about for a foe who has got in among its ranks far off its front:
+it keeps its heading, and the men beside him turn on him at once.
 Once the block is out of contact,
-it turns its ranks back onto its heading by the amount it turned toward the riders,
+it turns its ranks back onto its heading by the amount it turned toward the foe,
 no faster than the men can follow, without waiting for an order.
 Only that part is undone:
 ranks it had already turned in place on another enemy stay as they are,
 so a block whose ranks stand near a quarter-turn off is not swung round by a half-turn
 to straighten a few degrees.
 The ranks only ever turn toward square with the heading, never away from it:
-if turning toward the riders had partly undone a turn made earlier on another enemy,
+if turning toward the foe had partly undone a turn made earlier on another enemy,
 undoing it would turn the ranks further off, so they stay where they stand,
 and ranks that come square before the whole turn is undone stop there.
 Ranks you had drilled a quarter-turn round count as square at that quarter-turn,
-whether you drilled them before or after the riders came in,
+whether you drilled them before or after the foe came in,
 so they turn back onto it,
 and once back on it they count as drilled again,
-so riders inside the ranks in a later fight are undone onto the same quarter-turn.
+so the turns of a later fight are undone onto the same quarter-turn.
 Ranks that cannot be brought nearer that quarter-turn stay where they stand,
 and no longer count as drilled:
 the next order squares them as it would any other turn.
@@ -1201,6 +1200,21 @@ rather than reflecting it, also described below.
 A cavalry troop with foot or other horsemen among it
 still wheels its formation to follow its enemy.
 A man on foot whom a horse shoves along before it steps aside and lets it go by.
+
+::: {#fig-each-man-turns .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/each_man_turns.jpg">
+  <source src="media/each_man_turns.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+A standing block of 72 undrilled spearmen is attacked at its right-hand corner by 48 swordsmen.
+Every man turns to the foe where he stands, and the block keeps its lines.
+:::
 
 ::: {#fig-cavalry-inside-foot .demo}
 
@@ -2236,10 +2250,10 @@ sent to hit a foe off to one side --- it does **not** snap its facing round.
 Instead the whole line **turns in place** to bring its front to bear, the men
 holding their ground as the block pivots, and it withholds its blows until it
 has come about.
+A foe already in among a foot block's ranks is the exception: the men beside him strike at once.
 A smaller correction is made at once,
-and most units snap round onto the enemy and fight straight away,
 so a unit already roughly fronting its target loses no time.
-Each man of a drilled foot block that meets its enemy so turns to him where he stands,
+Each man of a foot block turns to the enemy where he stands,
 and the block's ground stays as it was drawn up while they fight.
 Once the foe is gone the ranks come round square to the new front,
 no faster than the men can follow.
@@ -2583,7 +2597,7 @@ into different tools:
   fought and that then pulls back, where an un-stanced unit pursues. This also holds
   when you give the order in the middle of the fight, with <kbd>Ctrl+H</kbd>. Only a foe
   you ordered it to attack is still followed.
-  A foot unit on Hold also turns to a foe man by man, each on the spot where he stands,
+  Its men turn to a foe each on the spot where he stands, as any foot unit's do in a fight,
   so its line does not swing off the ground it was told to keep (@fig-hold-turns-on-its-ground).
   Anchor a line, or
   keep a screen in place while your cavalry swings wide.

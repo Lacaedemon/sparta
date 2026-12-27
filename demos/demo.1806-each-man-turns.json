@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/corner-attack-each-man-turns-1806.json",
+  "caption": "A foot block in a fight turns to a foe at its corner man by man, each where he stands. 72 undrilled spearmen (blue) with no order are attacked at their right-hand corner by 48 swordsmen. Every man turns to the foe and the block keeps its lines. Before, all the places swung round with the heading at once, and the men left the ground they were fighting on to walk after them.",
+  "fixed_fps": 30,
+  "max_frames": 450,
+  "fps": 15,
+  "width": 720
+}
