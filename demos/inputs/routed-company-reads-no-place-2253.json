@@ -1,5 +1,5 @@
 {
-  "_comment": "Staging: a column of spearmen, three files of eight (uid 0, morale 8), and a company of 20 infantry (uid 1, morale 0.5) stand side by side facing south, their centres 78.2 wu apart; 45 enemy horse (uid 2) face north, centred 180 wu south of the company, in seven ranks 120 wu apart from y 640 to 1360, so their first two ranks stand north of the two units (y 788.5 to 851.5) and their third 28.5 wu south of the column. The column fights from tick 1, and on seed runs 0 and 4 a rider it strikes on tick 1 falls (rider 19, at 680, 880), so the dumps read 44 horse from tick 1 there at both commits. A routed man has no place to go to (#2253). The column routs from the company's rout: Unit._rout takes 12 morale from every friend whose centre stands within ROUT_SHOCK_RADIUS (7 m, 140 wu) of the router's. Measured 2026-12-26 with this script (seed 52253) on a tree of c7cb1c08 and at main deccf4b4, on seed runs 0 to 4, with the push-back instrumented to print, each pass, each routed unit's men, how many read a way to a place and how many stand in a file, and a line each time a man holds behind a man of his file. Seed run 0, dumped every tick: the column's morale reads 7.5 at tick 75 and -4.5 at tick 76, the tick the company reads ROUTING, with the centres 78.45 wu apart; the column reads ROUTING from tick 77. Seed run 1: 7.3 at tick 106 and -4.7 at 107, the company ROUTING at 107 with the centres 78.84 wu apart, the column ROUTING from 108. Seed runs 2 and 3, dumped every 2 ticks: the column's morale reads 7.3 at tick 106, and both units read ROUTING at 108. Seed run 4, dumped every 2 ticks: the company reads ROUTING at tick 76, the column's morale -4.5 there, and the column ROUTING at 78. These readings are the same at both commits. The commits first differ at tick 77 on seed runs 0 and 4 and at tick 108 on 1 to 3. At deccf4b4 the column prints 24 men, 24 with a way and 24 in a file on its first 141, 112, 130, 194 and 298 routed passes (seed runs 0 to 4), then a file but no way for every man; the company prints 20 men, 19 (seed runs 0 and 4) or 20 with a way and 20 in a file on its first 98, 102, 45, 99 and 115, then a file but no way. Here both print no way and no file on every routed pass. Hold lines from the column's first routed pass on, all in the column: 1, 4, 9, 4 and 4 at deccf4b4, 0 here on every seed run. Seed run 0, men of the column and the company here against deccf4b4: 23 and 17 against 23 and 15 at tick 240, 23 and 7 against 23 and 9 at 300, 23 and 3 against 20 and 5 at 480. Judged on its own ticks, it passes every metric on every seed run at both commits.",
+  "_comment": "Staging: a column of spearmen, three files of eight (uid 0, morale 8), and a company of 20 infantry (uid 1, morale 0.5) stand side by side facing south, their centres 80.00 wu apart; 45 enemy horse (uid 2) face north, nine abreast in five ranks 120 wu apart from y 900 to 1380, all south of the two units, the front rank 48.5 wu from the nearest man of the two units. A routed man has no place to go to (#2253). The column routs from the company's rout: Unit._rout takes 12 morale from every friend whose centre stands within ROUT_SHOCK_RADIUS (7 m, 140 wu) of the router's. Measured 2026-12-26 with this script (seed 52253) on a tree of fd0b2d75 and at main deccf4b4, on seed runs 0 to 4, dumped every tick from 140 to 280, with the push-back instrumented to print, each pass, each routed unit's men, how many read a way to a place and how many stand in a file, and a line each time a man holds behind a man of his file. All 45 horse stand at tick 8 on every seed run. The company reads ROUTING from tick 199 on seed run 0 and from 195 on seed runs 1 to 4; on that tick the column's morale drops from 11.8, 11.7, 11.7, 11.6 and 11.4 on the tick before to -0.1, -0.3, -0.3, -0.4 and -0.6, with the centres 81.30, 80.87, 82.08, 78.67 and 79.48 wu apart, and the column reads ROUTING from the next tick (200 on seed run 0, 196 on 1 to 4) and on every later dump to tick 600. These readings are the same at both commits. The commits first differ at tick 210, 261, 195, 196 and 283 on seed runs 0 to 4. At deccf4b4 the column prints 24 men, 24 with a way and 24 in a file, on its first 62, 234, 70, 132 and 142 routed passes, then a file but no way for every man; the company prints 20 men, 19, 18, 19, 16 and 15 with a way and 20 in a file, on its first 103, 108, 106, 117 and 90, then a file but no way. Here both print no way and no file on every routed pass. Hold lines in the column on its routed passes: 1, 0, 4, 8 and 0 at deccf4b4, 0 here on every seed run. Seed run 0, men of the column and the company here against deccf4b4: 24 and 20 at both at tick 240, 22 and 17 against 22 and 18 at 360, 22 and 16 against 21 and 16 at 420, 16 and 16 against 14 and 15 at 600. Judged on its own ticks, it passes every metric on every seed run at both commits.",
   "seed": "52253",
   "drill": true,
   "map": {"field": [1400, 1400], "terrain": []},
@@ -8,21 +8,23 @@
      "facing": [0, 1], "morale": 8.0},
     {"team": 0, "type": "Infantry", "x": 600, "y": 820, "count": 20, "facing": [0, 1],
      "morale": 0.5},
-    {"team": 1, "type": "Cavalry", "x": 600, "y": 1000, "count": 45, "facing": [0, -1]}
+    {"team": 1, "type": "Cavalry", "x": 600, "y": 1140, "count": 45, "frontage": 9,
+     "facing": [0, -1]}
   ],
   "camera": [
-    {"tick": 0, "x": 640, "y": 830, "zoom": 2.0},
-    {"tick": 50, "x": 645, "y": 828, "zoom": 2.0},
-    {"tick": 150, "x": 750, "y": 780, "zoom": 1.8},
-    {"tick": 240, "x": 960, "y": 620, "zoom": 1.6},
-    {"tick": 300, "x": 1000, "y": 520, "zoom": 1.5}
+    {"tick": 0, "x": 640, "y": 900, "zoom": 1.6},
+    {"tick": 100, "x": 640, "y": 870, "zoom": 1.6},
+    {"tick": 150, "x": 660, "y": 800, "zoom": 1.6},
+    {"tick": 210, "x": 720, "y": 680, "zoom": 1.4},
+    {"tick": 270, "x": 780, "y": 560, "zoom": 1.2},
+    {"tick": 300, "x": 800, "y": 520, "zoom": 1.2}
   ],
   "state": [8, 60, 90, 120, 180, 240, 300, 360, 420, 480],
   "steps": [],
   "expect": [
     {"tick": 8, "uid": 0, "field": "soldiers", "value": 24},
     {"tick": 8, "uid": 1, "field": "soldiers", "value": 20},
-    {"tick": [120, 180], "uid": 0, "field": "state", "value": "ROUTING"},
-    {"tick": [120, 180], "uid": 0, "field": "soldiers", "value": 24}
+    {"tick": [210, 240], "uid": 0, "field": "state", "value": "ROUTING"},
+    {"tick": [210, 240], "uid": 0, "field": "soldiers", "value": 24}
   ]
 }
