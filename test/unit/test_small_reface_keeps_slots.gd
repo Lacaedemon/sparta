@@ -113,6 +113,27 @@ func test_a_march_that_closes_on_a_foe_turns_its_heading_but_not_its_grid() -> v
 				_slot_turn_bound(u), "drilled %s: the slots only carry along with the anchor" % drilled)
 
 
+func test_ranks_caught_half_way_round_by_the_fight_come_square_once_it_is_over() -> void:
+	# An undrilled block sent at a foe near by meets him before its ranks have come round.
+	var u := _unit(Vector2.UP)
+	u.disciplined = false
+	u._move_to(START + _bearing(WIDE_TURN_DEG) * MARCH_RANGE, _tick(), false, true)
+	u._in_enemy_contact = true
+	for t in range(10):
+		u._advance_grid_lag(_tick())
+	assert_almost_eq(absf(u.grid_fold()), deg_to_rad(WIDE_TURN_DEG), ANGLE_EPS,
+			"the ranks stand where the fight caught them")
+	# The chase after it turns further than the snap-absorb threshold.
+	u._in_enemy_contact = false
+	u._face_dir(_bearing(WIDE_TURN_DEG - 80.0))
+	for t in range(1200):
+		var before: PackedVector2Array = u.soldier_world_slots(u.soldiers)
+		u._advance_grid_lag(_tick())
+		assert_lte(_worst_slot_turn(before, u.soldier_world_slots(u.soldiers), Vector2.ZERO),
+				_slot_turn_bound(u), "tick %d: no faster than the men can follow" % t)
+	assert_almost_eq(u.grid_fold(), 0.0, ANGLE_EPS, "and come square to the heading after it")
+
+
 func test_a_march_away_from_a_foe_still_snaps_its_grid_with_the_heading() -> void:
 	# A kite or a caracole's peel; a grid trailing it changed where the body coupling drew the
 	# anchor, so it keeps the snap, which moves the farthest slot by the chord 2 R sin(theta / 2).

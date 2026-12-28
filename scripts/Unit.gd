@@ -762,13 +762,14 @@ var _grid_lag: float = 0.0
 # a march's correction, or carried into enemy contact, it is folded as any lag is and the
 # re-square waits to run again (_resquare_pending). Cleared when the lag closes or is folded.
 var _grid_lag_resquare: bool = false
-# True while a fresh order's re-square of the fold waits for the block to leave enemy contact
-# (_square_fold_for_order): it runs, holding ground, once the block has been out of contact for
-# RESQUARE_CONTACT_CLEAR_TIME (_contact_clear_time) and is not turning in place
-# (_advance_grid_lag). Also set when a combo's file double folds a lag where the grid stands
-# over a quarter fold (_apply_file_double_step), so the grid it leaves between square and a
-# quarter is squared from there. A later order decides afresh; a rout drops it, since the rally
-# squares the fold.
+# True while a re-square of the fold waits for the block to leave enemy contact: a fresh order's
+# (_square_fold_for_order), or the rest of a march's turn that the grid still trailed when the
+# block met the enemy (_advance_grid_lag) or that grew past the threshold (_reface). It runs,
+# holding ground, once the block has been out of contact for RESQUARE_CONTACT_CLEAR_TIME
+# (_contact_clear_time) and is not turning in place (_advance_grid_lag). Also set when a combo's
+# file double folds a lag where the grid stands over a quarter fold (_apply_file_double_step), so
+# the grid it leaves between square and a quarter is squared from there. A later order decides
+# afresh; a rout drops it, since the rally squares the fold.
 var _resquare_pending: bool = false
 # The part of _formation_angle (rad, signed like it) that combat re-faces at grips in a
 # foot block folded in (_face_dir's absorb), counted apart from the rest of the fold (an engage
@@ -5798,6 +5799,7 @@ func _reface(dir: Vector2) -> void:
 		return
 	if not _grid_lag_resquare:
 		_fold_grid_lag()
+		_resquare_pending = true
 		return
 	# An order's re-square stays a lag while the re-square this re-runs (_run_waiting_resquare)
 	# would still take the line the lag stands on. That re-run never re-deals a near-quarter fold
@@ -5850,8 +5852,10 @@ func _fold_grid_lag() -> void:
 ## already moves the grid, so the lag waits and its turn starts again from rest. A lag the
 ## block carries into enemy contact (a march that turned just before it met the enemy) is
 ## folded into _formation_angle where the grid stands, as a rout folds it: a grid still turning
-## under men whose front is held against the enemy's is what _reface keeps out of contact. An
-## order's re-square folded that way waits again (_resquare_pending). A waiting re-square runs
+## under men whose front is held against the enemy's is what _reface keeps out of contact. The
+## grid is squared once the block is clear (_resquare_pending), an order's re-square and a
+## march's lag alike: a block sent at a foe near by, off its front, meets him with its ranks half
+## come round, and would otherwise stay askew until its next order. A waiting re-square runs
 ## here, before this tick's lag turn, once the block has been out of contact for
 ## RESQUARE_CONTACT_CLEAR_TIME (_contact_clear_time, counted here) on a tick it does not turn in
 ## place (is_maneuver_turning). A heading pivot does not hold it back: a chase re-aims nearly
@@ -5863,8 +5867,8 @@ func _advance_grid_lag(delta: float) -> void:
 	_contact_clear_time = 0.0 if _in_enemy_contact \
 			else minf(_contact_clear_time + maxf(delta, 0.0), RESQUARE_CONTACT_CLEAR_TIME)
 	if _grid_lag != 0.0 and _in_enemy_contact:
-		# An order's re-square carried into contact waits it out like one ordered there.
-		_resquare_pending = _resquare_pending or _grid_lag_resquare
+		# The rest of the turn waits the contact out, like a re-square ordered there.
+		_resquare_pending = true
 		_fold_grid_lag()
 		return
 	if _resquare_pending and _contact_cleared() and not is_maneuver_turning():
