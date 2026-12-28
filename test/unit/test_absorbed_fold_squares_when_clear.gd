@@ -157,15 +157,21 @@ func test_no_squaring_while_turning_in_place() -> void:
 	assert_eq(u._formation_angle, fold, "and the fold stays")
 
 
-func test_a_march_lag_turns_out_first() -> void:
+func test_a_march_lag_turns_out_with_the_absorbed_part() -> void:
+	# A chase leaves a little lag nearly every tick, so an absorbed part that waited for the lag to
+	# close would never be squared.
 	var u := _make_block()
 	var absorbed: float = _absorb_reface(u)
 	u._in_enemy_contact = false
-	u._grid_lag = 0.05
-	u._advance_grid_lag(DT)
-	assert_eq(u._absorbed_fold, absorbed, "the absorbed part waits while a lag turns")
-	_run_clear(u, 600)
-	assert_almost_eq(u.grid_fold(), 0.0, ANGLE_TOL, "then both are squared")
+	var lag: float = 0.05 * signf(absorbed)
+	u._grid_lag = lag
+	var worst: float = _run_clear(u, 1)
+	assert_between(absf(u.grid_fold()), absf(absorbed), absf(absorbed + lag) - ANGLE_TOL,
+		"the grid has begun to turn, by a bounded step")
+	assert_eq(u._grid_lag, 0.0, "the lag has joined the absorbed part")
+	worst = maxf(worst, _run_clear(u, 600))
+	assert_almost_eq(u.grid_fold(), 0.0, ANGLE_TOL, "both are squared")
+	assert_lt(worst, _per_tick_bound(u), "as one bounded turn")
 
 
 func test_a_pivot_at_the_full_rate_the_same_way_leaves_no_room() -> void:
