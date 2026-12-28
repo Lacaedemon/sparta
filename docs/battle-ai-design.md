@@ -329,9 +329,12 @@ Each instruction names an event and a way of setting it off.
 The events are:
 
 - `friends_surrounded`: a friend is pressed from two sides at once, one of them his flank or rear.
+
 - `friends_taken_in_flank`: a looser reading of the same words.
   A foe has attacked a friend from beside or behind, though no other presses him.
-- `horse_round_the_wing`: enemy horse are out past the last unit of the line, and level with it or behind it.
+
+- `horse_round_the_wing`: enemy horse are level with the foot of the line nearest them, or behind it.
+  Horse who broke in through a gap count from there on too.
 
 The sources describe two ways, so both are built:
 
@@ -343,7 +346,9 @@ The sources describe two ways, so both are built:
   At Pharsalus Caesar showed the six cohorts of his fourth line beforehand what he wanted (*Civil War* 3.89),
   and gave them the signal when the enemy's horse came round his wing (3.93).
   Where orders travel by trumpet or flag, this one can go that way, because the men know already what it means.
-  It says only "go": the officer finds the foe with his own eyes, and stays where he is if he sees none.
+  It says only "go", once: from then on the officer finds the foe with his own eyes,
+  and keeps to his general's other orders while he sees none.
+  A unit of foot sees about 15 m, so a reserve posted far from the wing may hear the signal and see nobody.
   Any other new task still needs a rider.
 
 Either way he goes to meet the foe who brought it about, and sees that foe off before he turns to another.

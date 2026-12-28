@@ -10,7 +10,7 @@ class_name FoeComeRound
 
 const FRIENDS_SURROUNDED := "friends_surrounded"
 const FRIENDS_TAKEN_IN_FLANK := "friends_taken_in_flank"
-const HORSE_ROUND_THE_WING := "horse_round_the_wing"   # enemy horse are past the end of the line
+const HORSE_ROUND_THE_WING := "horse_round_the_wing"   # enemy horse are at the line's side or in its rear
 const EVENTS := [FRIENDS_SURROUNDED, FRIENDS_TAKEN_IN_FLANK, HORSE_ROUND_THE_WING]
 
 # A foe this far off a man's front (as a cosine), or farther, is beside or behind him.
@@ -23,21 +23,25 @@ const BESIDE := UnitLeader.FLANK_DOT_THRESHOLD
 static func nearest(u: Unit, event: String, in_view: Array, reserve: Dictionary, front: Vector2,
 		sees: Callable) -> Unit:
 	var standing: Array = in_view.filter(is_up)
-	var line: Array = standing.filter(func(o: Unit) -> bool:
-		return o.team == u.team and not reserve.has(o.uid))
+	var foot: Array = standing.filter(func(o: Unit) -> bool:
+		return o.team == u.team and not o.is_cavalry and not reserve.has(o.uid))
 	var foes: Array = []
 	if event == HORSE_ROUND_THE_WING:
 		foes = standing.filter(func(o: Unit) -> bool:
-			return o.team != u.team and o.is_cavalry and _is_round(o, line, front, sees))
+			return o.team != u.team and o.is_cavalry and _is_round(o, foot, front, sees))
 	else:
 		for friend: Unit in standing:
 			if friend != u and friend.team == u.team:
 				foes += _come_round(friend, standing, front, event == FRIENDS_SURROUNDED)
+	return _nearest_to(u, foes)
+
+
+static func _nearest_to(u: Unit, others: Array) -> Unit:
 	var best: Unit = null
-	for foe: Unit in foes:
-		if best == null or u.position.distance_squared_to(foe.position) \
+	for o: Unit in others:
+		if best == null or u.position.distance_squared_to(o.position) \
 				< u.position.distance_squared_to(best.position):
-			best = foe
+			best = o
 	return best
 
 
@@ -63,13 +67,9 @@ static func _come_round(friend: Unit, standing: Array, front: Vector2, on_two_si
 			return MeleeFrontLine.toward(friend, other).normalized().dot(bearing) < BESIDE))
 
 
-## Whether `foe` has got round the end of `line`, drawn up facing `front`: he is out past the last unit
-## at that end, is level with it or behind it, and it has him in sight.
-static func _is_round(foe: Unit, line: Array, front: Vector2, sees: Callable) -> bool:
-	return [front.orthogonal(), -front.orthogonal()].any(func(out: Vector2) -> bool:
-		var end: Unit = null
-		for u: Unit in line:
-			if end == null or out.dot(u.position) > out.dot(end.position):
-				end = u
-		return end != null and out.dot(foe.position - end.position) > 0.0 \
-				and front.dot(foe.position - end.position) <= 0.0 and sees.call(end, foe))
+## Whether `foe` has got round the line, whose `foot` drew up facing `front`: he is level with the one of
+## them nearest him or behind it, and it has him in sight. Measured from the foot, since a general's own
+## horse may stand well forward on the wing. Horse who broke in through a gap count from there on too.
+static func _is_round(foe: Unit, foot: Array, front: Vector2, sees: Callable) -> bool:
+	var by_him: Unit = _nearest_to(foe, foot)
+	return by_him != null and front.dot(foe.position - by_him.position) <= 0.0 and sees.call(by_him, foe)

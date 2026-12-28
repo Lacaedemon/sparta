@@ -1,9 +1,8 @@
 class_name StandingInstructions
 extends RefCounted
 ## What a general tells the officers of his reserve before the battle: what to watch for (FoeComeRound),
-## and to go and meet the foe who brings it about. The officers told are those in reserve as the battle
-## opens, and they keep to it for the whole of it. Off unless the doctrine gives any (DoctrineRegistry's
-## "reserve_instructions").
+## and to go and meet the foe who brings it about. Those in reserve as the battle opens are told, for the
+## whole of it. Off unless the doctrine gives any (DoctrineRegistry's "reserve_instructions").
 ##
 ## The sources give two ways of setting such an order off, and both are here:
 ##   GO_ON_OWN_SIGHT  the officer goes when he sees it himself, with no further word. At Gaugamela
@@ -14,7 +13,7 @@ extends RefCounted
 ##                    Caesar showed the six cohorts of his fourth line what he wanted beforehand
 ##                    (Civil War 3.89), and gave them the signal when the enemy's horse came round
 ##                    his wing (3.93). A signal can be a trumpet call or a flag: it says only "go",
-##                    and the officer finds the foe with his own eyes.
+##                    once, and from then on the officer finds the foe with his own eyes.
 ## Arrian's second line receives the attack; here it goes to meet it, there being no order to turn and
 ## stand facing a foe.
 
@@ -27,6 +26,8 @@ const DIRECTIVE_STRIKE := "strike"   # what the officer then sets himself: attac
 
 var told: Dictionary = {}   # uid -> the instructions its officer was given
 var fronts: Dictionary = {}   # uid -> the way it faced as he was told
+var sounded: Dictionary = {}   # uid -> true once the general has given it the signal
+var heard: Dictionary = {}   # uid -> true once its officer has that signal
 var sent: Dictionary = {}   # uid -> the foe he has gone to meet, whom he sees off before another
 var lost: Dictionary = {}   # uid -> the last foe he went to meet who then fled, fell or left his sight
 var opened: bool = false
@@ -41,19 +42,18 @@ func give(reserve: Array, instructions: Array) -> void:
 	opened = true
 
 
-## Whom the general signals this tick: {uid: directive} for those of `units` waiting on his signal, for
-## what he knows of (`known`). `sees` tells whether a unit has another in its own sight.
-func signals(units: Array, known: Array, sees: Callable) -> Dictionary:
-	var out: Dictionary = {}
-	for u: Unit in units:
-		if _foe_for(u, GO_ON_SIGNAL, known, sees) != null:
-			out[u.uid] = {"type": DIRECTIVE_GO}
-	return out
+## The uids of those of `units` to whom the general now gives the signal they wait for, on what he knows
+## of (`known`). `sees` tells whether a unit has another in its own sight.
+func sound(units: Array, known: Array, sees: Callable) -> Array:
+	var to: Array = units.filter(func(u: Unit) -> bool:
+		return not sounded.has(u.uid) and _foe_for(u, GO_ON_SIGNAL, known, sees) != null)
+	return to.map(func(u: Unit) -> int:
+		sounded[u.uid] = true
+		return u.uid)
 
 
 ## What `u`'s officer sets himself to do this tick, from what he himself sees of `all_units` and `word`,
-## his general's last directive to him; else `word`, to go by that. An officer whose foe has gone breaks
-## off to do what he was last ordered.
+## his general's last directive to him; else `word`. One whose foe has gone breaks off to go by that.
 func acts_on(u: Unit, word: Dictionary, all_units: Array, sees: Callable) -> Dictionary:
 	if not told.has(u.uid):
 		return word
@@ -67,7 +67,7 @@ func acts_on(u: Unit, word: Dictionary, all_units: Array, sees: Callable) -> Dic
 		sent.erase(u.uid)
 	if foe == null:
 		foe = _foe_for(u, GO_ON_OWN_SIGHT, in_view, sees)
-	if foe == null and word.get("type", "") == DIRECTIVE_GO:
+	if foe == null and heard.has(u.uid):
 		foe = _foe_for(u, GO_ON_SIGNAL, in_view, sees)
 	if foe != null:
 		sent[u.uid] = foe.uid
@@ -90,10 +90,11 @@ func _foe_for(u: Unit, way: String, in_view: Array, sees: Callable) -> Unit:
 
 func to_snapshot_dict() -> Dictionary:
 	return {"told": told.duplicate(true), "fronts": fronts.duplicate(), "sent": sent.duplicate(),
-			"lost": lost.duplicate(), "opened": opened}
+			"lost": lost.duplicate(), "sounded": sounded.duplicate(), "heard": heard.duplicate(),
+			"opened": opened}
 
 
 func apply_snapshot_dict(d: Dictionary) -> void:
-	for key in ["told", "fronts", "sent", "lost"]:
+	for key in ["told", "fronts", "sent", "lost", "sounded", "heard"]:
 		set(key, (d[key] as Dictionary).duplicate(true))
 	opened = bool(d["opened"])

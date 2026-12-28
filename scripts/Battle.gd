@@ -463,6 +463,7 @@ var _held_directives := HeldDirectives.new()
 var _word := WordToGeneral.new()
 # What the enemy's general told the officers of his reserve before the battle.
 var _standing_instructions := StandingInstructions.new()
+const SIGNAL_TO_GO := {"type": StandingInstructions.DIRECTIVE_GO}
 var _messengers: Node2D = null
 # Whose view the screen shows under fog: the player's team.
 var fog_team: int = 0
@@ -2767,7 +2768,10 @@ func _carry_orders(delta: float) -> void:
 	for order in _dispatch.step(delta, _unit_by_uid, _team_units):
 		var cmd: Dictionary = order["cmd"]
 		if cmd.has("directive"):
-			_held_directives.held[int(cmd["units"][0])] = cmd["directive"]
+			if cmd["directive"] == SIGNAL_TO_GO:
+				_standing_instructions.heard[int(cmd["units"][0])] = true
+			else:
+				_held_directives.held[int(cmd["units"][0])] = cmd["directive"]
 		elif not cmd.has("cancels"):
 			var stances: Dictionary = {}
 			for uid in order["keep_stance"]:
@@ -2811,7 +2815,6 @@ func _known_to_enemy_general(all_units: Array) -> Array:
 
 ## What the enemy's unit leaders act on: their general's `directives` themselves where orders arrive
 ## at once, else what each last had from him, with a messenger sent to every one whose task changed.
-## The word to go and do what an officer was told beforehand (StandingInstructions) can be a signal.
 func _directives_heard(units: Array, directives: Dictionary) -> Dictionary:
 	if _dispatch == null:
 		return directives
@@ -2819,8 +2822,20 @@ func _directives_heard(units: Array, directives: Dictionary) -> Dictionary:
 	var news: Dictionary = _held_directives.changed(units, directives, moved)
 	for uid in news:
 		_dispatch.send({"cmd": {"units": [uid], "target": -1, "directive": news[uid]}, "to": [uid]},
-				1, news[uid].get("type", "") == StandingInstructions.DIRECTIVE_GO, units)
+				1, false, units)
 	return _held_directives.held
+
+
+## Give the officers `uids` of the enemy's `units` the signal to go as they were told beforehand
+## (StandingInstructions). They know what it means, so a trumpet or a flag can say it, and it waits for
+## no rider already on his way to them.
+func _sound_signal(uids: Array, units: Array) -> void:
+	for uid in uids:
+		if _dispatch == null:
+			_standing_instructions.heard[uid] = true
+		else:
+			_dispatch.send({"cmd": {"units": [uid], "target": -1, "directive": SIGNAL_TO_GO},
+					"to": [uid]}, 1, true, units)
 
 
 ## Whether `u` has `other` in its own sight.
@@ -4394,7 +4409,7 @@ func _run_enemy_ai() -> void:
 			directives[uid] = group_directives[uid]
 	var pursue_routers: bool = bool(decision.get("pursue_routers", true))
 	_standing_instructions.give(decision["reserve_units"], doctrine.get("reserve_instructions", []))
-	directives.merge(_standing_instructions.signals(team1, known, _in_own_sight), true)
+	_sound_signal(_standing_instructions.sound(team1, known, _in_own_sight), team1)
 	directives = _directives_heard(team1, directives)
 	for u in team1:
 		var directive: Dictionary = _standing_instructions.acts_on(
