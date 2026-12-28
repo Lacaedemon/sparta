@@ -109,9 +109,11 @@ What exists today, exactly. Every symbol below is in the code on `main`.
 - `scripts/campaign/CampaignMap.gd` -- `Node2D` view/controller: renders the
   province polygons, turns clicks into `move_or_attack` calls, runs the
   enemy AI (`_run_enemy_ai`), owns the tactical-battle hand-off.
+
 - `scripts/campaign/CampaignCommand.gd` -- where an AI faction's armies go on its turn.
   Those that expect to beat a foe beside them attack the weakest such foe,
   and the rest march to join their faction's strongest army that faces a foe.
+
 - `scripts/campaign/CampaignLoader.gd` -- validates and loads campaign maps
   from JSON (`load_map`/`parse_map`).
 - `scripts/campaign/Campaigns.gd` -- the campaign registry (`LIST`:
