@@ -71,6 +71,7 @@ func test_lateral_pivot_dir_turns_toward_the_destinations_side() -> void:
 func _make_seeded_unit() -> Unit:
 	var u: Unit = UnitScript.new()
 	u.max_soldiers = 60
+	u.relational_keeping = false   # these tests step the order alone, and no man walks
 	add_child_autofree(u)
 	u.position = Vector2.ZERO
 	u.facing = FACING_DOWN
@@ -232,6 +233,7 @@ func test_single_rank_unit_still_completes_a_lateral_pivot() -> void:
 	# is_order_turning() or the turn machinery singles out a one-rank grid.
 	var u := UnitScript.new()
 	u.max_soldiers = 8
+	u.relational_keeping = false   # these tests step the order alone, and no man walks
 	add_child_autofree(u)
 	u.position = Vector2.ZERO
 	u.facing = FACING_DOWN

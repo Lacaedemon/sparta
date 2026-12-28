@@ -1,14 +1,12 @@
 extends GutTest
-## A fighting foot block in enemy contact whose cavalry target's centre lies inside its own
-## slot footprint folds a small re-face into _formation_angle in _face_for_action: the heading
-## turns onto the riders, but the slot grid stays where the men stand. Before, a correction up
+## A foot block in enemy contact folds a small re-face into _formation_angle in _face_for_action: the
+## heading turns onto the foe, but the slot grid stays where the men stand. Before, a correction up
 ## to ENGAGE_TURN_THRESHOLD (75 degrees) turned the whole grid about the anchor unabsorbed, so
 ## riders among the ranks wound the grid round after their bearing tick by tick. The heading is
-## not held back, so there is no stored turn to give back when the fold stops applying; the fold
+## not held back, so there is no stored turn to give back; the fold
 ## left behind is squared a bounded turn at a time once the block is clear, unless a later turn
 ## folded on top of it leaves it for an order (test_absorbed_fold_squares_when_clear.gd).
-## The footprint's own tunables are covered in test_melee_reface_footprint_config.gd, and the
-## pairings the fold leaves out in test_melee_reface_fold_pairings.gd.
+## Who folds is covered in test_melee_reface_fold_pairings.gd.
 
 const DT := 1.0 / 60.0
 # Inside a 60-man block's footprint (sanity-checked in each test that uses it): 39.8 degrees
@@ -46,7 +44,7 @@ func _make_enemy(pos: Vector2) -> Unit:
 	e.team = 1
 	e.position = pos
 	e.state = Unit.State.FIGHTING
-	e.is_cavalry = true   # the fold covers riders inside a foot block
+	e.is_cavalry = true
 	return e
 
 
@@ -70,6 +68,11 @@ func _inside_footprint(u: Unit, p: Vector2) -> bool:
 ## a block whose farthest slot is anywhere past half that radius.
 func _unabsorbed_shift_floor(u: Unit, theta: float) -> float:
 	return 0.5 * 2.0 * u.soldier_block_extent() * sin(absf(theta) * 0.5)
+
+
+## How far (rad) the heading of `u` is off the bearing to `e`.
+func _off_bearing(u: Unit, e: Unit) -> float:
+	return absf(angle_difference(u.facing.angle(), (e.position - u.position).angle()))
 
 
 func _assert_facing(u: Unit, want: Vector2, msg: String) -> void:
@@ -110,29 +113,22 @@ func test_the_grid_stays_while_an_enemy_works_round_inside_the_block() -> void:
 		"after 120 one-degree steps every slot is where it started")
 
 
-func test_leaving_the_footprint_gives_back_no_stored_turn() -> void:
-	# The heading was never held off the bearing, so the first re-face the fold no longer
-	# covers (the rider rides out on the same bearing) has no built-up offset to snap: the grid
-	# stays put, and a further small bearing change turns it only by that change.
+func test_a_foe_riding_out_of_the_block_does_not_swing_it() -> void:
 	var u := _make_block()
 	var lag := deg_to_rad(40.0)
 	var e := _make_enemy(u.position + Vector2(0.0, 30.0).rotated(lag))
 	assert_true(_inside_footprint(u, e.position), "sanity: the rider starts inside the footprint")
 	var before: PackedVector2Array = u.soldier_world_slots(u.soldiers)
 	u._face_for_action(e.position, DT, e)
-	e.position = u.position + Vector2(0.0, 3.0 * u.soldier_block_extent()).rotated(lag)
-	assert_false(_inside_footprint(u, e.position), "sanity: the rider has left the footprint")
-	u._face_for_action(e.position, DT, e)
+	for off: float in [0.0, 5.0]:
+		var bearing: float = lag + deg_to_rad(off)
+		e.position = u.position + Vector2(0.0, 3.0 * u.soldier_block_extent()).rotated(bearing)
+		assert_false(_inside_footprint(u, e.position), "sanity: the rider has left the footprint")
+		u._face_for_action(e.position, DT, e)
+		_assert_facing(u, Vector2.DOWN.rotated(bearing), "the men turn after him")
 	assert_eq(u._engage_turn_target, Vector2.ZERO, "nothing is left to turn in place")
 	assert_lt(_max_slot_shift(before, u.soldier_world_slots(u.soldiers)), SLOT_KEEP_TOL,
-		"the first tick outside the footprint does not swing the grid")
-	var step := deg_to_rad(5.0)
-	e.position = u.position + Vector2(0.0, 3.0 * u.soldier_block_extent()).rotated(lag + step)
-	var mid: PackedVector2Array = u.soldier_world_slots(u.soldiers)
-	u._face_for_action(e.position, DT, e)
-	var shift: float = _max_slot_shift(mid, u.soldier_world_slots(u.soldiers))
-	assert_gt(shift, _unabsorbed_shift_floor(u, step), "outside the footprint the grid turns as before")
-	assert_lt(shift, _unabsorbed_shift_floor(u, lag), "but only by the new bearing change")
+		"and every man stands where he stood")
 
 
 func test_a_reissued_order_squares_the_fold_a_bounded_turn_at_a_time() -> void:
@@ -163,37 +159,63 @@ func test_a_reissued_order_squares_the_fold_a_bounded_turn_at_a_time() -> void:
 	assert_lt(worst, 1.01 * per_tick, "no tick moves a slot further than the bounded turn allows")
 
 
-func test_a_bearing_past_the_threshold_still_turns_the_men_in_place() -> void:
-	# The fold covers the small snap only: a bearing 120 degrees off the facing arms the
-	# turn-in-place, as before.
+func test_a_foe_near_the_middle_far_off_the_front_is_fought_without_a_turn() -> void:
+	# The bearing to a foe near the middle of the block flips from side to side as he shifts a step.
+	# A turn-in-place onto it, blows held back, never comes to its end.
 	var u := _make_block()
-	var e := _make_enemy(u.position + Vector2(0.0, 30.0).rotated(deg_to_rad(120.0)))
-	assert_true(_inside_footprint(u, e.position), "sanity: the enemy's centre is inside the footprint")
-	u._face_for_action(e.position, DT, e)
-	assert_ne(u._engage_turn_target, Vector2.ZERO, "a turn-in-place is armed")
-
-
-func test_an_enemy_just_outside_the_footprint_turns_the_grid_as_before() -> void:
-	var u := _make_block()
-	var half: Vector2 = u.soldier_block_half_extents()
-	# 30 degrees off the heading, at a local depth 5% past the footprint's half-depth; its
-	# lateral offset (depth * tan 30) stays inside the half-width, so depth alone puts it out.
-	var dist: float = half.y * 1.05 / cos(deg_to_rad(30.0))
-	var e := _make_enemy(u.position + Vector2.DOWN.rotated(deg_to_rad(30.0)) * dist)
-	assert_false(_inside_footprint(u, e.position), "sanity: the enemy's centre is outside the footprint")
-	assert_lt(dist * sin(deg_to_rad(30.0)), half.x, "sanity: only its depth puts it outside")
-	assert_lt(dist, u.soldier_block_extent(), "sanity: it is inside the block's circumradius")
+	var e := _make_enemy(u.position + Vector2(0.0, 3.0).rotated(deg_to_rad(170.0)))
 	var before: PackedVector2Array = u.soldier_world_slots(u.soldiers)
-	u._face_for_action(e.position, DT, e)
-	assert_eq(u._formation_angle, 0.0, "nothing is folded into the grid")
-	assert_gt(_max_slot_shift(before, u.soldier_world_slots(u.soldiers)),
-		_unabsorbed_shift_floor(u, deg_to_rad(30.0)), "the grid turns with the heading")
+	for t in range(20):
+		e.position = u.position + Vector2(0.0, 3.0).rotated(deg_to_rad(170.0 if t % 2 == 0 else -100.0))
+		assert_true(u._face_for_action(e.position, DT, e), "the men beside him strike on tick %d" % t)
+	assert_eq(u._engage_turn_target, Vector2.ZERO, "no turn-in-place is armed")
+	assert_almost_eq(u.facing.angle_to(Vector2.DOWN), 0.0, FACING_TOL, "the block keeps its heading")
+	assert_lt(_max_slot_shift(before, u.soldier_world_slots(u.soldiers)), SLOT_KEEP_TOL, "and its ground")
+
+
+func test_a_turn_under_way_ends_when_the_foe_gets_near_the_middle() -> void:
+	var u := _make_block()
+	var e := _make_enemy(u.position + Vector2(0.0, 300.0).rotated(deg_to_rad(120.0)))
+	assert_false(_inside_footprint(u, e.position), "sanity: the enemy stands outside the block")
+	assert_false(u._face_for_action(e.position, DT, e), "the block holds its blows as it turns")
+	assert_ne(u._engage_turn_target, Vector2.ZERO, "a turn-in-place onto a foe outside is armed")
+	# Most of the way round: so near his bearing that no turn would be begun, too far off to strike.
+	for _t in range(60):
+		if _off_bearing(u, e) < Unit.ENGAGE_TURN_THRESHOLD:
+			break
+		u._face_for_action(e.position, DT, e)
+	assert_lt(_off_bearing(u, e), Unit.ENGAGE_TURN_THRESHOLD, "sanity: no turn would be begun from here")
+	assert_gt(_off_bearing(u, e), Unit.ENGAGE_TURN_FIGHT_TOLERANCE + 0.2, "sanity: nor a blow struck")
+	e.position = u.position + Vector2(0.0, 30.0).rotated(deg_to_rad(120.0))
+	assert_true(_inside_footprint(u, e.position), "sanity: the enemy has got inside")
+	assert_true(u._face_for_action(e.position, DT, e), "the men beside him strike")
+	assert_eq(u._engage_turn_target, Vector2.ZERO, "and the turn is over")
+
+
+func test_a_wide_line_turns_to_a_foe_among_its_ranks_who_stands_well_off_its_middle() -> void:
+	# He stands on one side of the block, so the bearing to him names a front. A block that kept
+	# its heading would have its back or its flank to him, and could not give ground before him.
+	var u := _make_block()
+	u.frontage_override = 20
+	var half: Vector2 = u.soldier_block_half_extents()
+	var shorter: float = minf(half.x, half.y)
+	for out: float in [0.9, 1.1]:
+		var e := _make_enemy(u.position + Vector2.RIGHT * shorter * out)
+		assert_true(_inside_footprint(u, e.position), "sanity: he stands among the ranks")
+		var strikes: bool = u._face_for_action(e.position, DT, e)
+		if out < 1.0:
+			assert_true(strikes, "near the middle the men beside him strike")
+			assert_eq(u._engage_turn_target, Vector2.ZERO, "and no turn is armed")
+		else:
+			assert_false(strikes, "further out the block holds its blows")
+			assert_ne(u._engage_turn_target, Vector2.ZERO, "and turns to him")
 
 
 func test_out_of_contact_the_grid_turns_as_before() -> void:
 	# A large block closing on a target its own footprint already takes in still has a front
 	# to bring round: out of enemy contact the snap turns the grid with the heading.
 	var u := _make_block()
+	u.relational_keeping = false   # a test of the slot grid
 	u._in_enemy_contact = false
 	var e := _make_enemy(u.position + INSIDE_OFFSET)
 	assert_true(_inside_footprint(u, e.position), "sanity: the enemy's centre is inside the footprint")

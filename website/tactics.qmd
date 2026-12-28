@@ -1156,31 +1156,31 @@ it fights the defender's rear rank from outside the block,
 and neither block's men end up inside the other.
 :::
 
-When a cavalry troop rides so far into a foot block
-that the troop's centre is inside the block's ranks,
-the block keeps its ranks where its men stand while it fights the troop.
-Its men still turn to face the riders,
-but the formation does not wheel round its centre after them,
-so no man is sent across the block to a new place in the middle of the fight.
-This does not apply to a troop on the cycle-charge stance,
-which rides in and out again by design,
-or to riders whose centre is still outside the block.
+A foot block in a fight keeps its ranks where its men stand (@fig-each-man-turns).
+When its foe works round it, or comes at a corner,
+each man turns to face him on the spot,
+but the formation does not wheel round its centre after him,
+so no man leaves the ground he is fighting on to walk to a new place in the middle of the fight.
+The same goes for riders who push in among its ranks (@fig-cavalry-inside-foot).
+Nor does it turn about for a foe who has got in near its middle, far off its front:
+it keeps its heading, and the men within reach of him strike at once.
+To one among its ranks further out, at the back of a wide line, it does turn.
 Once the block is out of contact,
-it turns its ranks back onto its heading by the amount it turned toward the riders,
+it turns its ranks back onto its heading by the amount it turned toward the foe,
 no faster than the men can follow, without waiting for an order.
 Only that part is undone:
 ranks it had already turned in place on another enemy stay as they are,
 so a block whose ranks stand near a quarter-turn off is not swung round by a half-turn
 to straighten a few degrees.
 The ranks only ever turn toward square with the heading, never away from it:
-if turning toward the riders had partly undone a turn made earlier on another enemy,
+if turning toward the foe had partly undone a turn made earlier on another enemy,
 undoing it would turn the ranks further off, so they stay where they stand,
 and ranks that come square before the whole turn is undone stop there.
 Ranks you had drilled a quarter-turn round count as square at that quarter-turn,
-whether you drilled them before or after the riders came in,
+whether you drilled them before or after the foe came in,
 so they turn back onto it,
 and once back on it they count as drilled again,
-so riders inside the ranks in a later fight are undone onto the same quarter-turn.
+so the turns of a later fight are undone onto the same quarter-turn.
 Ranks that cannot be brought nearer that quarter-turn stay where they stand,
 and no longer count as drilled:
 the next order squares them as it would any other turn.
@@ -1201,6 +1201,21 @@ rather than reflecting it, also described below.
 A cavalry troop with foot or other horsemen among it
 still wheels its formation to follow its enemy.
 A man on foot whom a horse shoves along before it steps aside and lets it go by.
+
+::: {#fig-each-man-turns .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/each_man_turns.jpg">
+  <source src="media/each_man_turns.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+A standing block of 72 undrilled spearmen is attacked at its right-hand corner by 48 swordsmen.
+Every man turns to the foe where he stands, and the block keeps its lines.
+:::
 
 ::: {#fig-cavalry-inside-foot .demo}
 
@@ -1687,6 +1702,62 @@ weaker units alone meet the enemy. As the front line takes losses its
 morale crosses the doctrine's threshold, and the general folds the
 reserves into the fight --- they advance from their trailing reserve
 positions, march up, and join the melee.
+:::
+
+A doctrine can also tell the officers of the reserve, before the battle, what to watch for.
+No doctrine in play does so yet: every battle runs the aggressive one, which gives no such order.
+There are two ways to give it, each taken from an ancient battle:
+
+- **On his own sight** --- the officer goes as soon as he sees it happen, without waiting for word.
+  Alexander's second line at Gaugamela had directions of this kind,
+  to turn on the enemy if they saw their comrades surrounded (Arrian, *Anabasis* 3.12).
+- **On the general's signal** --- he knows what he is to do, and waits to be told when.
+  Caesar's fourth line at Pharsalus was told its task beforehand
+  and went in on his signal (*Civil War* 3.89 and 3.93).
+
+An officer who goes on his own sight needs no rider, so he is quicker where orders take time to arrive.
+But he can act only on what he can see from where he stands.
+A signal rests on what the general knows, and has to reach the reserve;
+it says only "go", so the officer must still see the foe himself.
+
+::: {#fig-second-line-own-sight .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/second_line_own_sight.jpg">
+  <source src="media/second_line_own_sight.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+A reserve acting on an order given before the battle.
+Two blue blocks hold the red line in front while two more come in on its flanks.
+The officer of the red reserve, behind the line on the left, sees the blue block on his friends' flank
+and marches against it, with no new order from his general.
+:::
+
+You can also have Claude make the enemy general's plan.
+Turn on "Claude plans his battle" in the menu, and it holds from the next battle on.
+It needs Claude Code on your computer, signed in with a Claude subscription, and each plan counts towards your usage.
+The battle waits while he plans, and "Begin without it" starts it at once.
+He is told only what a general would know: his own army, what it can see of yours, and the ground, which his scouts have been over.
+He settles how to fight and what to hold back, and gives no orders once the battle has begun.
+If no plan comes, the game's own general takes over.
+
+::: {#fig-stands-by-plan .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/stands_by_plan.jpg">
+  <source src="media/stands_by_plan.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+An enemy general whose plan was to stand and let the player come.
+His three blocks wait until blue reaches them, and then fight.
 :::
 
 ## Player delegation
@@ -2226,7 +2297,9 @@ the block's ranks come round after the new heading
 no faster than the men on its far corners can jog,
 so a deep block setting off a few tens of degrees off its front keeps its men in their places
 instead of sending them across the formation.
-A march on an enemy (an attack, a chase or a caracole) still swings its ranks round at once.
+A march on an enemy (an attack, a chase or a caracole) still swings its ranks round at once,
+except the ranks of drilled foot, whose men keep formation on each other:
+they come round no faster than the men can follow.
 
 **Re-facing to fight** has a cost of its own. When a unit engages an enemy that is
 roughly a quarter-turn or more off its current front --- attacked in the flank, or
@@ -2234,9 +2307,13 @@ sent to hit a foe off to one side --- it does **not** snap its facing round.
 Instead the whole line **turns in place** to bring its front to bear, the men
 holding their ground as the block pivots, and it withholds its blows until it
 has come about.
+A foe who has got in near the middle of a foot block is the exception: the men beside him strike at once.
 A smaller correction is made at once,
-and most units snap round onto the enemy and fight straight away,
 so a unit already roughly fronting its target loses no time.
+Each man of a foot block turns to the enemy where he stands,
+and the block's ground stays as it was drawn up while they fight.
+Once the foe is gone the ranks come round square to the new front,
+no faster than the men can follow.
 A cavalry troop already in contact, whose ranks stand far deeper than a foot block's,
 wheels onto its enemy instead when the correction is more than a few degrees.
 It wheels no faster than the riders on its corners can jog,
@@ -2577,7 +2654,7 @@ into different tools:
   fought and that then pulls back, where an un-stanced unit pursues. This also holds
   when you give the order in the middle of the fight, with <kbd>Ctrl+H</kbd>. Only a foe
   you ordered it to attack is still followed.
-  A foot unit on Hold also turns to a foe man by man, each on the spot where he stands,
+  Its men turn to a foe each on the spot where he stands, as any foot unit's do in a fight,
   so its line does not swing off the ground it was told to keep (@fig-hold-turns-on-its-ground).
   Anchor a line, or
   keep a screen in place while your cavalry swings wide.
@@ -3342,7 +3419,7 @@ and halt on the spot in their ranks.
 A move order (a click, an arrow-key side-step, or an AI order) whose formation
 footprint at the destination would overlap impassable terrain is pulled back along
 the move to the nearest spot where the whole formation fits, laid out in the facing
-it will hold there (a quarter-turned block is first squared to that facing, as the
+it will hold there (a quarter-turned levy or squadron is first squared to that facing, as the
 order itself squares it, each man taking the new place nearest where he stands rather
 than marching across the block to reach it).
 A deep column side-stepping toward a hill stops with its rear ranks
@@ -3717,6 +3794,26 @@ Their outer files fall back behind the middle ones, the unit goes through, and t
 
 Sixty spearmen, keeping their places by their neighbors, come to a gap in the rock narrower than their front.
 Their outer files drop back in their own lanes and step in behind the middle ones, and come up again beyond the gap.
+:::
+
+A unit whose men keep their places by their neighbors wheels to take a new heading, and a wheel needs room.
+Where the straight way to its mark runs through a gap barely wider than its front,
+its guide takes it only if the unit faces that way already, has room to wheel onto it, or can march it without turning.
+Otherwise he goes round by a turn where the unit has room to wheel, or narrows its front.
+
+::: {#fig-past-spearmen-and-rock .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/past_spearmen_and_rock.jpg">
+  <source src="media/past_spearmen_and_rock.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Twenty infantry are sent past the corner of a block of standing spearmen to a spot behind a rock.
+They step back to where they have room to wheel, wheel, and march on to their spot.
 :::
 
 ::: {#fig-march-round-friends .demo}

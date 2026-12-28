@@ -274,3 +274,28 @@ func test_the_bodies_turn_with_the_grid() -> void:
 	assert_gt(chased, 0.0, "setup: the grid turned")
 	assert_lt(fed, chased * FED_GAP_SHARE,
 			"fed forward, the men stay well inside the gap the arrival term alone leaves")
+
+
+## How far a block's farthest place moves on the tick it turns to a foe TURN_DEG off its front, who is near
+## enough to strike it (`touching`) or not yet.
+func _worst_on_facing_a_foe(keeping: bool, touching: bool) -> float:
+	var u: Unit = _unit(Vector2.UP)
+	u.disciplined = true
+	u.relational_keeping = keeping
+	u._kept_on_men = keeping
+	u._in_enemy_contact = touching
+	assert_eq(u.can_keep_relationally(), keeping, "the block keeps on its men where it is asked to")
+	var slots: PackedVector2Array = u.soldier_world_slots(u.soldiers)
+	assert_true(u._face_for_action(u.position + _bearing(TURN_DEG) * 200.0, _tick()), "it faces him")
+	assert_almost_eq(u.facing.angle_to(_bearing(TURN_DEG)), 0.0, ANGLE_EPS, "at once")
+	return _worst_slot_turn(slots, u.soldier_world_slots(u.soldiers), Vector2.ZERO)
+
+
+func test_men_who_kept_on_each_other_face_a_foe_where_they_stand() -> void:
+	assert_lt(_worst_on_facing_a_foe(true, true), SLOT_EPS, "at grips their ground stays")
+	assert_lt(_worst_on_facing_a_foe(true, false), SLOT_EPS, "before that it does not swing round on that tick")
+
+
+func test_men_on_a_grid_turn_where_they_stand_once_at_grips() -> void:
+	assert_lt(_worst_on_facing_a_foe(false, true), SLOT_EPS, "at grips each man turns to the foe on his own ground")
+	assert_gt(_worst_on_facing_a_foe(false, false), 10.0, "before that a block on its grid swings round")

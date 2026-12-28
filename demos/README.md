@@ -210,6 +210,11 @@ script under `demos/inputs/`:
   and `docs/battle-ai-design.md`'s phase-3 section). Set before the battle spawns, like
   `drill`/`scenario` above. Omit to use `Battle.ai_doctrine`'s own default.
 
+- `general_plan` (optional object) -- the plan team 1's general made before the battle, as a model would answer it
+  (every key of `ModelPlan.KEYS`; see `docs/battle-ai-design.md`, "A plan made before the battle").
+  He then fights by it instead of a `doctrine`.
+  A recording never asks a model.
+
 - `tier_ranges` (optional) -- **override the simulation-tier trigger distances** for this
   demo: `{"promote": <wu>, "demote": <wu>}`, in world units, replacing
   `FormationTier.PROMOTE_RANGE` / `DEMOTE_RANGE` on the spawned battle
@@ -691,7 +696,7 @@ Sampled the tick after a reshape, they show where the reshape sends the men befo
   which alone moves the reading by up to about 0.4 degrees,
   so a square grid can read a few tenths of a degree.
   A turn the men made in place without turning the grid (an engage re-face, a drill,
-  a re-face onto riders inside the block) reads its size.
+  a foot block's re-face at grips) reads its size.
   Pin a squared grid with `"value": 0` and a `tol` of at least half a degree, with a stated basis.
 
 - `slot_distance_max` -- the farthest any man's slot lies from where he stands,

@@ -126,6 +126,7 @@ res://test/unit/test_general.gd	0
 res://test/unit/test_give_ground_order.gd	0
 res://test/unit/test_gives_way.gd	349
 res://test/unit/test_giving_ground.gd	3
+res://test/unit/test_goes_as_turned.gd	120
 res://test/unit/test_goes_in.gd	95
 res://test/unit/test_grid_lag_readers.gd	1
 res://test/unit/test_grid_readers_follow_lag.gd	0
@@ -191,7 +192,6 @@ res://test/unit/test_melee_front_line_side.gd	1
 res://test/unit/test_melee_front_line_weight.gd	0
 res://test/unit/test_melee_outcome_delta.gd	1
 res://test/unit/test_melee_reface_fold_pairings.gd	0
-res://test/unit/test_melee_reface_footprint_config.gd	0
 res://test/unit/test_melee_reface_inside_block.gd	0
 res://test/unit/test_melee_run_store.gd	0
 res://test/unit/test_melee_side_contact_battle.gd	48
@@ -232,6 +232,7 @@ res://test/unit/test_outcome_power.gd	0
 res://test/unit/test_outcome_stats.gd	0
 res://test/unit/test_parade_ground.gd	0
 res://test/unit/test_passage_of_lines.gd	2
+res://test/unit/test_past_standing_friends.gd	300
 res://test/unit/test_pathfield.gd	0
 res://test/unit/test_performance_graph_overlay.gd	0
 res://test/unit/test_pin_down_attack.gd	0

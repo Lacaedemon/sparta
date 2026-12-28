@@ -534,7 +534,9 @@ move order (which rotates the whole block around its centre as it marches), the 
 is a standing drill command: no one takes a step. Use it to face a threat behind the line
 without marching first, or to quickly reorient a reserve before it moves up.
 
-When the about-faced unit next moves off, it squares its ranks to the new heading in place,
+When about-faced drilled foot next move off, they march as they stand:
+each man keeps the men he had before and beside him, and the old rear rank leads.
+A levy or a squadron squares its ranks to the new heading in place first,
 unless it has turned to face an enemy since:
 each man keeps his own flank.
 If the old rear rank was short, it now leads, and a full rank is brought to the front.
@@ -576,11 +578,31 @@ simply face the new way, so the block now presents its **short edge** as its fro
 conversio, it is a standing facing change. Use it to throw a fresh face toward a flank, or
 as the first step of marching off to the side in good order.
 
-A move order given to a quarter-turned unit squares it back to its heading first: the
+A plain move order more or less the way they face sends drilled foot who turned in place off as they stand:
+each man still marches beside the men he stood by.
+A quarter-turned block goes with its short edge first, and one turned about with its rear rank leading.
+A levy or a squadron squares back to its heading first: the
 block takes its usual frontage across the direction it now faces, and each man steps into
 the new place nearest where he stands, so nobody crosses the block to get there.
 That holds even when the block was not square to its heading before the turn,
 such as a levy still skewed from snapping round onto an earlier order.
+
+::: {#fig-goes-as-turned .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/goes_as_turned.jpg">
+  <source src="media/goes_as_turned.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Drilled foot march off as they turned:
+the infantry turn to their right and march,
+then turn about and march back,
+and no man changes his neighbours.
+:::
 
 ::: {#fig-quarter-turn-resquare .demo}
 
@@ -593,7 +615,7 @@ such as a levy still skewed from snapping round onto an earlier order.
 </video>
 ```
 
-A quarter-turned block takes a move order:
+A quarter-turned levy takes a move order:
 the spearmen quarter-turn to face east,
 then are ordered east,
 and the block squares to its new heading with each man stepping into the nearest new place
@@ -2197,6 +2219,63 @@ Select a scenario from the **Main Menu** to open the campaign map.
 1. Click one of your provinces (highlighted when you have an army there).
 2. Click an adjacent province to move, or attack an enemy one if you are at war.
 3. Press **End Turn** when you are done. Each AI faction takes its turn automatically.
+
+**Armies are made of regiments.** Click one of your armies and the line at the bottom of
+the map reads it out by type and men, such as "1 Spearmen (140 men), 1 Infantry (120 men)",
+with its morale if that is not full.
+The number on the map is the army's strength in full regiments, so a regiment at half its
+men counts for half.
+A tactical battle deploys those very regiments, understrength and shaken ones as they are,
+twelve a side at most, and the rest of a larger army stands in reserve.
+
+What is left of each regiment after a battle goes back to the campaign:
+
+- Men who fell are gone, and a regiment that was destroyed is gone with them.
+- Men who broke and ran clear of the field are *not* lost.
+  They come back to their army with low morale, so run down a beaten enemy if you want him
+  destroyed.
+- Beaten attackers go back to the province they set out from.
+  Beaten defenders fall back to the largest army of their own in a province next to the one
+  they lost.
+  With no friendly province next to it, they are lost.
+- Regiments that you merged for the battle are separate again, each with its share of the men
+  that are left.
+- A regiment that comes through a fight has learnt from it, and its training goes up.
+- An army that stays where it is for a turn gets part of its morale back.
+
+**Your provinces raise new men.** At the end of your turn each province raises a fifth of the army it began the war with,
+or half of that if you conquered it.
+The line at the bottom of the map tells you how many joined your armies.
+
+- New men fill up the worn regiments of the army that stands in their province,
+  so bring a battered army home, or keep it where it can be made good.
+- If no regiment there has room, they wait until there are enough for a new one,
+  which takes the types of the province's first army in turn.
+  Men who still wait when a province falls join the conqueror's army.
+- They come in good heart but with only their type's basic training,
+  so a veteran regiment that takes in many of them gets rawer.
+
+With **Auto-resolve battles** on, and whenever an AI faction is the one to attack, the battle is
+settled on the map.
+It goes by what the regiments on each side are, by figures measured from battles that were played out:
+
+- The regiments stand in line in the order they joined the army, and each fights the foe across
+  from it.
+  All of them take part, not just twelve a side.
+  Spearmen beat every other type, infantry beat archers and cavalry, and cavalry ride down archers.
+- Numbers, training and morale all tell.
+  So does a little luck, and men who defend their own ground strike harder.
+- A regiment that breaks its foe turns on the next one, and a regiment with several foes upon it soon loses heart.
+  So an army that is beaten at one place often gives way as a whole, with many of its men still alive.
+- Those who break and get away come back shaken, just as after a battle you fought yourself.
+
+The message on the map says how long the battle took, which is about a minute.
+A battle you play yourself lasts two to five.
+It also comes out bloodier for some: archers in a mixed line mostly fall when the battle is played,
+and so do more of the men in small armies of foot, or in a regiment that fights two.
+An AI faction reckons the same way before it attacks, and attacks only where it expects to win.
+Its armies that cannot win where they stand march through their own country to join its strongest army at the front,
+so watch for a growing army on your border, and for the thinly held provinces it leaves behind.
 
 **The campaign clock.** The top-centre readout is the campaign date --- "Day 1, 00:00"
 when a scenario opens. It starts **paused**, and stays paused until you start it, so

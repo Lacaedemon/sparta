@@ -4,7 +4,7 @@ extends RefCounted
 ##
 ## A campaign is a single war: two or more factions contest a set of provinces,
 ## with per-pair war/peace stances. Each province has an owner and a stationed
-## army (an integer strength). On a faction's turn each of its armies may move once
+## army, a list of regiments (CampaignArmy). On a faction's turn each of its armies may move once
 ## into an adjacent province — reinforcing a friendly one or attacking an enemy one it
 ## is at war with. A contested fight is auto-resolved here (move_or_attack) or decided
 ## by the tactical battle and applied via resolve_attack (M3). A faction wins by
@@ -14,7 +14,13 @@ extends RefCounted
 ## the dynamic fields (owner, army) and the adjacency/names are kept here — geometry
 ## (polygons, label positions, colours) lives with the map data for the renderer.
 
+const CampaignArmyRef = preload("res://scripts/campaign/CampaignArmy.gd")
+const CampaignLevyRef = preload("res://scripts/campaign/CampaignLevy.gd")
+const CampaignQuickBattleRef = preload("res://scripts/campaign/CampaignQuickBattle.gd")
+
 const NO_WINNER := -1
+## fell_back_to of an army that had nowhere to go.
+const NOWHERE := -1
 
 # Default truce length (in turns) applied when a faction sues for peace in normal play.
 # Suing for peace is meant to carry a commitment, so the gameplay callers
@@ -22,7 +28,7 @@ const NO_WINNER := -1
 # no truce so map-seeded stances and tests can opt out.
 const DEFAULT_TRUCE_TURNS := 3
 
-# province id -> {id, name, owner, army}, plus an optional deployment_gap_m (metres
+# province id -> {id, name, owner, regiments}, plus an optional deployment_gap_m (metres
 # between the two spawn lines when a clash over the province is fought out) carried
 # verbatim from the map data when it declares one
 var provinces: Dictionary = {}
@@ -56,16 +62,30 @@ var _truce: Dictionary = {}
 
 var _rng := RandomNumberGenerator.new()
 
-# Home-ground edge for the defender, and the casualty severity of a fight. Pulled
-# out as constants so the auto-resolve is easy to tune (and to read in tests).
+# The defender's edge on its home ground, and the range of each side's luck. In a fight settled
+# here both multiply the foes a side fells (CampaignQuickBattle.fight).
 const DEFENDER_BONUS := 1.2
 const ROLL_MIN := 0.75
 const ROLL_MAX := 1.25
-const CASUALTY_SEVERITY := 0.6
+
+# The morale a regiment gets back in a turn that its army stays where it is. A guess, tuned so
+# that men who broke (Unit.RALLY_MORALE) are themselves again in about four turns.
+var rest_morale: float = 20.0
+# As CampaignArmy.hardened has it, for fights on the map and those fought out alike.
+var learnt_in_a_fight: float = CampaignArmyRef.LEARNT_IN_A_FIGHT
+# As CampaignLevy.raised has them: what a province raises in a turn, and its share if conquered.
+var levy_rate: float = CampaignLevyRef.RATE
+var levy_conquered: float = CampaignLevyRef.CONQUERED
+# province id -> new men, in full regiments, who wait there for enough to form a regiment.
+var _waiting: Dictionary = {}
+# province id -> how many new regiments it has formed.
+var _formed: Dictionary = {}
+# What a battle settled on the map is reckoned by.
+var quick_battle_figures := CampaignQuickBattleRef.Figures.new()
 
 
 ## Build from a map dict: {faction_names:[...], provinces:[{id,name,owner,army,adj}, ...],
-## where a province may also carry an optional deployment_gap_m (metres) that rides
+## where a province may list its `regiments` in place of the number `army`, and may also carry an optional deployment_gap_m (metres) that rides
 ## along onto its live record;
 ## peace:[[a,b], ...]}. `peace` is optional — listed pairs start at peace, everything
 ## else at war. A fixed `rng_seed` (>= 0) makes auto-resolve deterministic for
@@ -90,8 +110,12 @@ func _init(map: Dictionary, rng_seed: int = -1) -> void:
 			"id": id,
 			"name": str(p.get("name", "Province %d" % id)),
 			"owner": int(p.get("owner", 0)),
-			"army": int(p.get("army", 0)),
+			"regiments": p["regiments"].duplicate(true) if p.has("regiments") \
+					else CampaignArmyRef.raise(int(p.get("army", 0))),
 		}
+		# Who held it when the war began, and with what, is static too: it sets the men it raises.
+		provinces[id]["first_owner"] = provinces[id]["owner"]
+		provinces[id]["first_army"] = provinces[id]["regiments"].duplicate(true)
 		# A province's deployment gap is static campaign data (its ground, not the war's
 		# state), so it rides along for the clash capture and needs no snapshot/restore.
 		if p.has("deployment_gap_m"):
@@ -120,8 +144,19 @@ func owner_of(id: int) -> int:
 	return int(provinces[id]["owner"])
 
 
+## The strength of the army in `id`, in full regiments (CampaignArmy.strength): 0 is no army.
 func army_of(id: int) -> int:
-	return int(provinces[id]["army"])
+	return CampaignArmyRef.strength(regiments_of(id))
+
+
+## What that army weighs in a fight (CampaignArmy.weight), for a decision to go by: army_of rounds
+## it, and so a handful of men would count for as much as a regiment.
+func weight_of(id: int) -> float:
+	return CampaignArmyRef.weight(regiments_of(id))
+
+
+func regiments_of(id: int) -> Array:
+	return provinces[id]["regiments"]
 
 
 func are_adjacent(a: int, b: int) -> bool:
@@ -208,7 +243,8 @@ func _tick_truces() -> void:
 
 ## Move/attack the army in `from_id` into `to_id`. Caller must check can_move first.
 ## Returns a result dict describing what happened:
-##   {ok, combat, attacker_won, from, to, attacker, defender, defender_owner, survivors}
+##   {ok, combat, reinforced, attacker_won, from, to, attacker, defender, defender_owner}
+## and, of a fight, the men each side has left and where the beaten side went (resolve_attack).
 ## `defender_owner` is the faction that held `to` before the move (useful for messaging
 ## with 3+ factions, since `to`'s owner may change on capture).
 func move_or_attack(from_id: int, to_id: int) -> Dictionary:
@@ -216,82 +252,95 @@ func move_or_attack(from_id: int, to_id: int) -> Dictionary:
 		return {"ok": false}
 	var from: Dictionary = provinces[from_id]
 	var to: Dictionary = provinces[to_id]
-	var moving: int = int(from["army"])
 	var result := {
 		"ok": true, "combat": false, "reinforced": false, "attacker_won": true,
-		"from": from_id, "to": to_id, "attacker": moving,
-		"defender": int(to["army"]), "defender_owner": int(to["owner"]), "survivors": moving,
+		"from": from_id, "to": to_id, "attacker": army_of(from_id),
+		"defender": army_of(to_id), "defender_owner": int(to["owner"]),
 	}
 
 	if to["owner"] == from["owner"]:
 		# Reinforce a friendly province: stacks merge.
-		to["army"] = int(to["army"]) + moving
-		from["army"] = 0
+		to["regiments"] = to["regiments"] + from["regiments"]
+		from["regiments"] = []
 		result["reinforced"] = true
-		result["survivors"] = int(to["army"])
 		_mark_acted(from_id, to_id)
 		return result
 
-	if int(to["army"]) <= 0:
+	if to["regiments"].is_empty():
 		# Undefended enemy/neutral province: occupy it outright.
 		to["owner"] = from["owner"]
-		to["army"] = moving
-		from["army"] = 0
+		to["regiments"] = from["regiments"]
+		from["regiments"] = []
 		_mark_acted(from_id, to_id)
 		return result
 
-	# Contested: auto-resolve with dice, then apply the outcome through the shared
-	# settle path. The tactical-battle hookup decides the same outcome a
-	# different way (resolve_attack) and reuses _settle, so both converge.
-	result["combat"] = true
-	var atk_roll := moving * _rng.randf_range(ROLL_MIN, ROLL_MAX)
-	var def_roll := int(to["army"]) * DEFENDER_BONUS * _rng.randf_range(ROLL_MIN, ROLL_MAX)
-	if atk_roll > def_roll:
-		var closeness := def_roll / atk_roll   # 0 (rout) .. 1 (near thing)
-		var survivors: int = maxi(1, int(round(moving * (1.0 - CASUALTY_SEVERITY * closeness))))
-		_settle(result, from_id, to_id, true, survivors)
-	else:
-		var closeness := atk_roll / def_roll
-		var survivors: int = maxi(1, int(round(int(to["army"]) * (1.0 - CASUALTY_SEVERITY * closeness))))
-		_settle(result, from_id, to_id, false, survivors)
-	return result
+	# Contested: settle it here, by what each army is made of and a little luck, then apply the
+	# outcome as a fought battle's is.
+	var attacker_luck: float = _rng.randf_range(ROLL_MIN, ROLL_MAX)
+	var defender_luck: float = _rng.randf_range(ROLL_MIN, ROLL_MAX)
+	return resolve_attack(from_id, to_id, CampaignQuickBattleRef.fight(from["regiments"], to["regiments"],
+			attacker_luck, defender_luck * DEFENDER_BONUS, learnt_in_a_fight, quick_battle_figures))
 
 
-## Apply a *decided* contested outcome to a from->to clash (the M3 tactical battle
-## replaces the dice). `survivors` is the winning side's remaining strength.
-## Mirrors move_or_attack's contested branch so a fought-out battle and an
-## auto-resolve converge on the same state transition. The caller is responsible for
-## having validated the clash (e.g. via the can_move that launched the battle).
-func resolve_attack(from_id: int, to_id: int, attacker_won: bool, survivors: int) -> Dictionary:
+## Whether the army of `from_id` would take `to_id` if luck favoured neither side.
+func expects_to_take(from_id: int, to_id: int) -> bool:
+	return CampaignQuickBattleRef.fight(regiments_of(from_id), regiments_of(to_id), 1.0, DEFENDER_BONUS,
+			learnt_in_a_fight, quick_battle_figures)["attacker_won"]
+
+
+## Apply a decided clash, `outcome` being {attacker_won, attacker, defender, seconds}: the
+## regiments each side has left, and how long the battle took if that is known. A tactical battle
+## and one settled on the map both hand in that much, so they end in the same state. On a win the
+## attackers hold `to`, and defenders who are left fall back (_way_back). On a loss the defenders
+## hold it, and attackers who are left are back where they set out, with their move for the turn
+## spent. The caller must have validated the clash (e.g. via the can_move that launched the battle).
+## On top of move_or_attack's, the result has {attacker_men, defender_men, fell_back_to, seconds}:
+## the men each side has left, and the province the beaten side is in, or NOWHERE if it is gone.
+func resolve_attack(from_id: int, to_id: int, outcome: Dictionary) -> Dictionary:
 	var from: Dictionary = provinces[from_id]
 	var to: Dictionary = provinces[to_id]
+	var won: bool = outcome["attacker_won"]
+	var attackers: Array = outcome["attacker"]
+	var defenders: Array = outcome["defender"]
 	var result := {
-		"ok": true, "combat": true, "reinforced": false, "attacker_won": attacker_won,
-		"from": from_id, "to": to_id, "attacker": int(from["army"]),
-		"defender": int(to["army"]), "defender_owner": int(to["owner"]), "survivors": survivors,
+		"ok": true, "combat": true, "reinforced": false, "attacker_won": won,
+		"from": from_id, "to": to_id, "attacker": army_of(from_id),
+		"defender": army_of(to_id), "defender_owner": int(to["owner"]),
+		"fell_back_to": NOWHERE, "seconds": float(outcome.get("seconds", 0.0)),
 	}
-	_settle(result, from_id, to_id, attacker_won, survivors)
+	if won:
+		var back: int = _way_back(to_id) if not defenders.is_empty() else NOWHERE
+		if back == NOWHERE:
+			defenders = []   # shut in on every side, they are taken
+		else:
+			provinces[back]["regiments"] = provinces[back]["regiments"] + defenders
+		to["owner"] = from["owner"]
+		to["regiments"] = attackers
+		from["regiments"] = []
+		_mark_acted(from_id, to_id)
+		result["fell_back_to"] = back
+	else:
+		to["regiments"] = defenders
+		from["regiments"] = attackers
+		if not attackers.is_empty():
+			_acted[from_id] = true
+			result["fell_back_to"] = from_id
+	result["attacker_men"] = CampaignArmyRef.men(attackers)
+	result["defender_men"] = CampaignArmyRef.men(defenders)
 	return result
 
 
-## Shared state transition for a resolved contested fight. On a win the attacker
-## takes `to` with `survivors` and its origin empties (and is marked acted); on a
-## loss the attacking army is spent and `to`'s defender is left with `survivors`.
-func _settle(result: Dictionary, from_id: int, to_id: int, attacker_won: bool, survivors: int) -> void:
-	var from: Dictionary = provinces[from_id]
-	var to: Dictionary = provinces[to_id]
-	if attacker_won:
-		to["owner"] = from["owner"]
-		to["army"] = survivors
-		from["army"] = 0
-		_mark_acted(from_id, to_id)
-	else:
-		to["army"] = survivors
-		from["army"] = 0   # the attacking army is spent
-		# from_id was never in _acted (can_move guards against that); nothing to erase,
-		# and its army is gone, so it can't act again this turn regardless.
-	result["attacker_won"] = attacker_won
-	result["survivors"] = survivors
+## Where an army beaten in `id` falls back to: the neighboring province of its own side with the
+## most men to stand with, of equals the lowest id, or NOWHERE.
+func _way_back(id: int) -> int:
+	var best: int = NOWHERE
+	var ids: Array = adjacency[id].duplicate()
+	ids.sort()
+	for n: int in ids:
+		if owner_of(n) == owner_of(id) and (best == NOWHERE \
+				or CampaignArmyRef.men(regiments_of(n)) > CampaignArmyRef.men(regiments_of(best))):
+			best = n
+	return best
 
 
 func _mark_acted(from_id: int, to_id: int) -> void:
@@ -300,15 +349,40 @@ func _mark_acted(from_id: int, to_id: int) -> void:
 	_acted[to_id] = true
 
 
-## End the current faction's turn: hand play to the next faction and clear the
-## acted flags so its armies can move. `turn` increments when play wraps to faction 0.
-func end_turn() -> void:
+## End the current faction's turn: rest its armies that did not move, raise new men in its
+## provinces, hand play to the next
+## faction and clear the acted flags so its armies can move. `turn` increments when play wraps
+## to faction 0. Returns how many men joined its armies.
+func end_turn() -> int:
+	for id: int in movable_provinces(current_faction):
+		provinces[id]["regiments"] = CampaignArmyRef.rested(regiments_of(id), rest_morale)
+	var joined: int = _raise_men(current_faction)
 	var n := maxi(1, faction_names.size())
 	current_faction = (current_faction + 1) % n
 	_acted.clear()
 	if current_faction == 0:
 		turn += 1
 		_tick_truces()
+	return joined
+
+
+## Raise a turn's new men in every province of `faction` (CampaignLevy), and return how many
+## joined its armies. The rest wait where they are, for whoever holds the province.
+func _raise_men(faction: int) -> int:
+	var joined := 0
+	for id: int in provinces:
+		if owner_of(id) != faction:
+			continue
+		var p: Dictionary = provinces[id]
+		var before: int = CampaignArmyRef.men(p["regiments"])
+		var after: Dictionary = CampaignLevyRef.join(p["regiments"], _waiting.get(id, 0.0) \
+				+ CampaignLevyRef.raised(p["first_army"], p["first_owner"] == faction, levy_rate, levy_conquered),
+				p["first_army"], _formed.get(id, 0))
+		p["regiments"] = after["regiments"]
+		_waiting[id] = after["waiting"]
+		_formed[id] = after["formed"]
+		joined += CampaignArmyRef.men(p["regiments"]) - before
+	return joined
 
 
 ## The faction owning every province, or NO_WINNER while the war is undecided.
@@ -375,12 +449,12 @@ const AI_PEACE_RATIO_DEN_DEFENSIVE := 5
 const AI_OVEREXTENDED_FRONTS := 2
 
 
-## Total army strength a faction fields across every province it owns.
-func faction_strength(faction: int) -> int:
-	var total := 0
+## What the armies of a faction weigh together, across every province it owns.
+func faction_strength(faction: int) -> float:
+	var total := 0.0
 	for id in provinces:
 		if owner_of(id) == faction:
-			total += army_of(id)
+			total += weight_of(id)
 	return total
 
 
@@ -440,7 +514,7 @@ func _ai_peace_target(faction: int) -> int:
 	if enemies.size() < AI_OVEREXTENDED_FRONTS:
 		return -1
 	var strongest := -1
-	var strongest_strength := -1
+	var strongest_strength := -1.0
 	for o in enemies:
 		var s := faction_strength(o)
 		if s > strongest_strength:
@@ -465,7 +539,7 @@ func _ai_peace_target(faction: int) -> int:
 func _ai_war_target(faction: int) -> int:
 	var my_strength := faction_strength(faction)
 	var target := -1
-	var target_strength := 1 << 30
+	var target_strength := INF
 	for o in surviving_factions():
 		if o == faction or at_war(faction, o):
 			continue
@@ -507,7 +581,7 @@ func snapshot() -> Dictionary:
 	var armies := {}
 	for id in provinces:
 		owners[id] = owner_of(id)
-		armies[id] = army_of(id)
+		armies[id] = regiments_of(id).duplicate(true)
 	return {
 		"owners": owners,
 		"armies": armies,
@@ -516,6 +590,13 @@ func snapshot() -> Dictionary:
 		"truce": _truce.duplicate(),
 		"current_faction": current_faction,
 		"turn": turn,
+		"waiting": _waiting.duplicate(),
+		"formed": _formed.duplicate(),
+		"levy_rate": levy_rate,
+		"levy_conquered": levy_conquered,
+		"rest_morale": rest_morale,
+		"learnt_in_a_fight": learnt_in_a_fight,
+		"quick_battle_figures": quick_battle_figures,
 	}
 
 
@@ -528,7 +609,7 @@ func restore(snap: Dictionary) -> void:
 		if owners.has(id):
 			provinces[id]["owner"] = int(owners[id])
 		if armies.has(id):
-			provinces[id]["army"] = int(armies[id])
+			provinces[id]["regiments"] = armies[id].duplicate(true)
 	_acted.clear()
 	for id in snap.get("acted", []):
 		_acted[int(id)] = true
@@ -541,3 +622,10 @@ func restore(snap: Dictionary) -> void:
 		_truce[key] = int(truce_snap[key])
 	current_faction = int(snap.get("current_faction", current_faction))
 	turn = int(snap.get("turn", turn))
+	_waiting = snap.get("waiting", {}).duplicate()
+	_formed = snap.get("formed", {}).duplicate()
+	levy_rate = snap.get("levy_rate", levy_rate)
+	levy_conquered = snap.get("levy_conquered", levy_conquered)
+	rest_morale = snap.get("rest_morale", rest_morale)
+	learnt_in_a_fight = snap.get("learnt_in_a_fight", learnt_in_a_fight)
+	quick_battle_figures = snap.get("quick_battle_figures", quick_battle_figures)

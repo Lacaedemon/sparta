@@ -22,6 +22,7 @@ func test_chase_unit_in_contact_ignores_a_plain_move_order() -> void:
 	# a plain move order (target_enemy cleared) normally lets a FIGHTING unit break
 	# contact and march off. A CHASE unit must not take that exit.
 	var u := _make_unit()
+	u.frontage_override = 3   # so narrow that the foe on its flank stands well off its middle
 	u.team = 0
 	u.order_mode = Unit.ORDER_CHASE
 	var enemy := _make_unit()

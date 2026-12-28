@@ -14,7 +14,7 @@ The strategy is a **vertical slice**: build the hardest, most-differentiating pi
 | --- | --- | --- |
 | **M1** | One playable, self-contained tactical battle. | ✅ Scaffolded & playable |
 | **M2** | A dynastic **campaign map** --- clickable provinces, characters/realms, turn-based diplomacy & war. Battles **auto-resolved** at first. | 🚧 In progress --- the Gallic War map, data-driven campaigns, and diplomacy (with AI agency) have landed; characters/dynasty and the saga layer remain |
-| **M3** | **Integration** --- an army battle on the campaign map launches into the M1 battle scene and returns a result (winner, casualties). Where the two genres meet. | 🚧 In progress --- the battle hand-off and result-applied-to-map round trip have landed; AI-vs-AI/AI-vs-player battle launches and richer army composition remain |
+| **M3** | **Integration** --- an army battle on the campaign map launches into the M1 battle scene and returns a result (winner, casualties). Where the two genres meet. | 🚧 In progress --- the battle hand-off and result-applied-to-map round trip have landed; AI-vs-AI/AI-vs-player battle launches and armies raised from province data remain |
 
 The three milestones and their status.
 :::
@@ -45,6 +45,8 @@ and the battle presentation:
   real-geography ingestion will author against ships alongside it. Continuous army
   movement on that substrate, and retiring turn order in favour of the clock, are
   the rest of the phase.
+  Phase 2 has begun too: an army is now a list of regiments, which a battle deploys as they
+  are and hands back with the men, morale and training each has left.
 - **Battle AI** --- subcommanders, the general's doctrine/reserves layer,
   player delegation to AI subcommanders, and fog-of-war-aware perception
   (phases 2--5) have all shipped; see

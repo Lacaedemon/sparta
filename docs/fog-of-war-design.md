@@ -417,7 +417,7 @@ See that "Implementation status" update for the detail.)*
 
 ### Campaign and saga
 
-- `scripts/campaign/CampaignState.gd` is the M2 campaign: provinces with an owner and an integer army strength, per-pair war and peace stances, one move per army per turn, auto-resolved or battle-resolved attacks.
+- `scripts/campaign/CampaignState.gd` is the M2 campaign: provinces with an owner and an army made of regiments, per-pair war and peace stances, one move per army per turn, auto-resolved or battle-resolved attacks.
   Every province's owner and army are readable by everyone.
   There is no visibility concept.
 

@@ -55,8 +55,8 @@ The project's stated vision (`PLAN.md`, `website/index.qmd`) is a game fusing
 **dynastic grand strategy** with **real-time tactical battles**. The battle
 half has had sustained design attention -- collision, per-soldier
 simulation, orders, loadouts, LOD. The campaign half is still the thin
-M2/M3 vertical slice: a turn-based, polygon-province map with integer
-armies, built to prove the campaign→battle→campaign round trip and then left
+M2/M3 vertical slice: a turn-based, polygon-province map with armies,
+built to prove the campaign→battle→campaign round trip and then left
 alone.
 
 The open campaign issues each pull on a different part of that slice:
@@ -90,16 +90,35 @@ What exists today, exactly. Every symbol below is in the code on `main`.
   `scenes/Battle.tscn` (standalone tactical battle).
 - `scripts/campaign/CampaignState.gd` -- the campaign rules, a pure
   `RefCounted` with no scene dependencies, unit-tested headlessly in
-  `test/unit/test_campaign_state.gd`. Holds provinces (owner + integer
-  `army` strength), a directed adjacency graph, per-pair war/peace stances
+  `test/unit/test_campaign_state.gd`.
+  Holds provinces (owner +
+  `regiments`, the army as `CampaignArmy` keeps it: type, count, morale and
+  training of each), a directed adjacency graph, per-pair war/peace stances
   with truces (`DEFAULT_TRUCE_TURNS := 3`), per-faction rulers
   (`{name, trait}`, traits `aggressive`/`defensive`/`normal`), deterministic
-  AI diplomacy (`run_ai_diplomacy`), and dice auto-resolve for contested
-  attacks (`DEFENDER_BONUS := 1.2`, rolls in `ROLL_MIN 0.75`-`ROLL_MAX 1.25`,
-  `CASUALTY_SEVERITY := 0.6`).
+  AI diplomacy (`run_ai_diplomacy`), and auto-resolve for contested attacks.
+  `CampaignQuickBattle` settles them, and the state gives it the luck of each
+  side (`ROLL_MIN 0.75`-`ROLL_MAX 1.25`) and the edge of men who defend their
+  own ground (`DEFENDER_BONUS := 1.2`).
+
+- `scripts/campaign/CampaignQuickBattle.gd` -- settles a battle on the map,
+  regiment against regiment.
+  Its figures were measured from battles that were played out.
+  All regiments of both sides take part, where a played battle deploys only the first twelve.
+
 - `scripts/campaign/CampaignMap.gd` -- `Node2D` view/controller: renders the
   province polygons, turns clicks into `move_or_attack` calls, runs the
-  greedy enemy AI (`_run_enemy_ai`), owns the tactical-battle hand-off.
+  enemy AI (`_run_enemy_ai`), owns the tactical-battle hand-off.
+
+- `scripts/campaign/CampaignCommand.gd` -- where an AI faction's armies go on its turn.
+  Those that expect to beat a foe beside them attack the weakest such foe,
+  and the rest march to join their faction's strongest army that faces a foe.
+
+- `scripts/campaign/CampaignLevy.gd` -- the new men each province raises at the end of its holder's turn.
+  They fill worn regiments first, and then wait until they can form a new one.
+  The rate is tuned, since no source gives one that fits a turn.
+  Once armies draw supply from home (phase 5), new men should travel the same roads.
+
 - `scripts/campaign/CampaignLoader.gd` -- validates and loads campaign maps
   from JSON (`load_map`/`parse_map`).
 - `scripts/campaign/Campaigns.gd` -- the campaign registry (`LIST`:
@@ -109,7 +128,8 @@ What exists today, exactly. Every symbol below is in the code on `main`.
 - `scripts/campaign/CampaignHUD.gd` -- turn banner, standings, diplomacy
   panel, victory overlay.
 - `data/campaigns/*.json` -- data-driven maps: factions (name, color),
-  rulers, provinces (id, name, owner, army, adjacency, polygon, label),
+  rulers, provinces (id, name, owner, `army` or
+  `regiments`, adjacency, polygon, label),
   optional starting `peace` pairs with truce lengths, and the optional
   per-campaign clock and ground-scale keys `ticks_per_day` (positive
   integer, default 24), `metres_per_unit` (positive, default 800.0) and
@@ -132,43 +152,43 @@ faction to completion synchronously, then hands play back.
 a defended enemy province (and "quick resolve" is off), the campaign stores
 into `CampaignBattle`:
 
-- `pending` -- `{from, to, attacker_strength, defender_strength,
+- `pending` -- `{from, to, attacker, defender, learnt_in_a_fight,
   attacker_name, defender_name, attacker_color, defender_color, to_name}`,
+  `attacker` and `defender` being each side's regiments,
+
 - `snapshot` -- `CampaignState.snapshot()` (owners, armies, acted flags,
   diplomacy, turn), because the scene swap destroys the state object,
 - `active = true`,
 
 then swaps to `scenes/Battle.tscn`. `Battle._ready()` reads `pending` and
-deploys `CampaignBattle.units_for(strength)` units per side --
-`clampi(strength, 1, MAX_UNITS)` with `MAX_UNITS := 12` -- cycling the
-default five-type composition (spearmen / infantry / archers / cavalry /
-cavalry) in `_spawn_line`.
+deploys each side's first `CampaignBattle.MAX_UNITS` (12) regiments with their
+own men, morale and training.
+The rest stand in reserve and do not fight.
 
-**Battle → campaign** (`Battle._report_campaign_result`): on battle end the
-winner's surviving unit count is scaled back to campaign strength
-(`CampaignBattle.survivors_strength`, proportional to what was spawned) and
-stored as `result = {attacker_won, survivors}`. Back in the campaign,
-`CampaignMap._resume_from_battle` restores the snapshot and
-`CampaignState.resolve_attack` applies the outcome through the same
-`_settle` transition the dice path uses, so a fought battle and an
-auto-resolve converge on the same state shape.
+**Battle → campaign** (`Battle._report_campaign_result`): each side's
+`CampaignRoll` followed its regiments through the battle, and
+`result = {attacker_won, attacker, defender, seconds}` is what it has left of them:
+still on the field, still routing at the end, or escaped from the field (at
+`Unit.RALLY_MORALE`).
+A regiment that was destroyed is gone.
+Back in the
+campaign, `CampaignMap._resume_from_battle` restores the snapshot and
+`CampaignState.resolve_attack` applies the outcome.
+`CampaignQuickBattle.fight` hands it a
+result of the same shape, so a fought battle and an auto-resolve converge on
+the same state shape.
+Beaten attackers are back in the province they set out
+from, and beaten defenders fall back to the largest army of their own beside
+the province, or are lost if there is no such province.
 
-**What the loop does *not* pass.** Nothing else. Going in: no unit
-composition (strength is one integer; the battle invents the army from the
-default loadout), no terrain (the battlefield is `Battle.FIELD` with the
-hardcoded `Battle.TERRAIN` patches regardless of where on the map the fight
-happens), no weather or season, no commander. Coming out: no per-unit
-casualties, no morale or experience carryover (`Unit.morale` and
-`Unit.training` die with the scene), no distinction between troops killed,
-routed, or captured -- one integer, `survivors`.
-
-**The #504 gap.** `_report_campaign_result` counts survivors with
-`_team_units(...)`, which reads only the `"units"` group -- a unit still
-**routing** at battle end (moved to the `"routers"` group) is not counted,
-even though `_check_victory` deliberately keeps that team *in play* via
-`_team_in_play` (which unions `"units"` and `"routers"`). The two ends of
-the same battle disagree about whether a fugitive exists. This is the
-concrete example of why the interface needs a spec, not just plumbing.
+**What the loop does *not* pass.**
+Going in: no terrain (the battlefield is
+`Battle.FIELD` with the hardcoded `Battle.TERRAIN` patches regardless of where
+on the map the fight happens), no weather or season, no commander.
+Coming out:
+no distinction between troops killed and captured.
+The map says how long the battle took, but the campaign clock is not charged
+for it yet.
 
 ### Determinism today
 
@@ -177,7 +197,7 @@ Battles are deterministic and replayable: a seeded RNG (`Replay.rng`,
 (`Replay.PHYSICS_TPS := 60`), a seed-plus-orders log (`REPLAY.md`), and a
 machine-readable state transcript for verification. The campaign has none
 of this: `CampaignMap._build_state` constructs `CampaignState.new(_map)`
-without a seed, so the auto-resolve dice call `_rng.randomize()` -- two runs
+without a seed, so auto-resolve draws its luck after `_rng.randomize()` -- two runs
 of the same campaign session cannot be reproduced. (The seeded path exists --
 `CampaignState._init(map, rng_seed)` -- but only tests use it.)
 
@@ -366,8 +386,9 @@ armies from the default loadout and starts deploying the real one.
 
 Auto-resolve re-expresses over composition as **insta-resolve**: instead of
 one dice roll over two integers, a fast deterministic formula over the two
-regiment lists (computes in under five seconds). The exact rule is phase-2
-implementation detail; the design constraint is it consumes and produces
+regiment lists (computes in under five seconds).
+`CampaignQuickBattle` is that rule.
+The design constraint is it consumes and produces
 the same regiment records the tactical battle does, so every resolution
 path stays interchangeable -- insta-resolve is one of the player-selectable
 resolution modes specified in the battle-resolution section below.
@@ -440,8 +461,9 @@ versioned.
 **Campaign → battle:**
 
 - **Army composition, both sides** -- the regiment lists (type, count,
-  morale, training), replacing `units_for`'s integer-to-default-loadout
-  invention. The battle spawns what the campaign actually has, including
+  morale, training).
+  *Implemented.*
+  The battle spawns what the campaign actually has, including
   understrength and shaken regiments.
 - **Terrain** -- sampled from the geographic layers around the clash
   position: the land cover and relief at the battle site seed the battle's
@@ -493,7 +515,7 @@ same regiment records, so the choice is about attention, not outcome shape:
 1. **Insta-resolve.** The fast deterministic formula over the two regiment
    lists from the composition section -- computes in under five seconds of
    playthrough time, charges a modelled duration of game time. The
-   successor of today's dice auto-resolve, and the only mode AI-vs-AI
+   successor of the old dice auto-resolve, and the only mode AI-vs-AI
    clashes ever use.
 2. **Birds-eye resolve.** The battle runs under the **far-tier statistical
    combat rules the battle layer already ships** -- `FarTierRules` evolving
@@ -635,9 +657,10 @@ state**, and the state is **transcript-legible**. Concretely:
   expected to extend upward to campaign commanders -- the campaign half of
   [#387](https://github.com/Lacaedemon/sparta/issues/387) -- precisely
   because a hierarchy whose actuators are *orders* doesn't care whether the
-  order is "wheel left" or "march on Belgica." The existing greedy
-  province AI (`_run_enemy_ai`) and deterministic diplomacy heuristics stay
-  as placeholders until that work reaches this layer. This doc only
+  order is "wheel left" or "march on Belgica."
+  The existing province AI (`CampaignCommand.gd`) and deterministic diplomacy heuristics stay
+  as placeholders until that work reaches this layer.
+  This doc only
   commits to keeping every AI touchpoint order-shaped so the extension has
   a clean seam.
 - **Multiplayer.** Single-player assumptions are load-bearing (the
@@ -686,6 +709,11 @@ trigger with data; `tools/check.sh` fully green.
 *Tracking issue: [#603](https://github.com/Lacaedemon/sparta/issues/603).*
 
 ### Phase 2 -- armies as composition + battle interface hardening
+
+**Landed so far.**
+Armies as regiment lists, in the state and in the map
+files; real composition into a battle and per-regiment outcomes out of it;
+escaped routers returning; morale and training carried over.
 
 **Scope.** The army record (regiment lists with type/count/morale/training,
 commander slot stub, supply-state stub); loader schema v2; insta-resolve

@@ -58,7 +58,7 @@ const PLAN_DO_NOTHING := "do_nothing"
 
 ## Decide this AI tick's army-level decision for one team. `team_units` is the team's whole
 ## ROSTER still on the field -- fightable AND currently-routing units (Battle._team_roster(team),
-## the "units" + "routers" union, mirroring _team_in_play/_team_survivors' own convention) --
+## the "units" + "routers" union, mirroring _team_in_play's own convention) --
 ## deliberately not the narrower "units"-only set: see _reserve_uids' doc comment for why a
 ## routing unit must still count toward the reserve-fraction denominator even though it can't
 ## itself be assigned to a group. `all_units` is the caller's perception source (Battle.

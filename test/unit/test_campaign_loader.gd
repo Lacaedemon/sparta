@@ -55,6 +55,31 @@ func test_rejects_missing_province_key() -> void:
 	assert_true(CampaignLoader.parse_map(raw).is_empty(), "missing required key -> rejected")
 
 
+func test_an_army_can_be_given_regiment_by_regiment() -> void:
+	var raw := _valid_raw()
+	raw["provinces"][0].erase("army")
+	raw["provinces"][0]["regiments"] = [{"type": "Archers"}, {"type": "Cavalry", "count": 12, "morale": 80, "training": 1}]
+	assert_eq(CampaignLoader.parse_map(raw)["provinces"][0]["regiments"], [
+		{"type": "Archers", "count": 90, "morale": 100.0, "training": 0.3},
+		{"type": "Cavalry", "count": 12, "morale": 80.0, "training": 1.0}])
+	assert_eq(CampaignLoader.parse_map(_valid_raw())["provinces"][1]["regiments"], [
+		{"type": "Spearmen", "count": 140, "morale": 100.0, "training": 0.75},
+		{"type": "Infantry", "count": 120, "morale": 100.0, "training": 0.5}], "\"army\": 2 raises two of the line")
+
+
+func test_rejects_regiments_that_are_none() -> void:
+	for bad: Variant in [3, [4], [{}], [{"type": "Elephants"}], [{"type": "Archers", "count": 0}],
+			[{"type": "Archers", "count": "many"}], [{"type": "Archers", "morale": 0}], [{"type": "Archers", "morale": 101}],
+			[{"type": "Archers", "training": -0.1}], [{"type": "Archers", "training": 1.1}]]:
+		var raw := _valid_raw()
+		raw["provinces"][0].erase("army")
+		raw["provinces"][0]["regiments"] = bad
+		assert_true(CampaignLoader.parse_map(raw).is_empty(), "%s" % [bad])
+	var both := _valid_raw()
+	both["provinces"][0]["regiments"] = [{"type": "Archers"}]
+	assert_true(CampaignLoader.parse_map(both).is_empty(), "a number and a list at once")
+
+
 func test_rejects_duplicate_ids() -> void:
 	var raw := _valid_raw()
 	raw["provinces"][1]["id"] = 0

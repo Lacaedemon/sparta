@@ -62,6 +62,21 @@ func test_a_block_goes_off_by_the_flank_only_once_its_last_men_are_past_the_corn
 	assert_eq(GuideFlank.past(shut, legs, DOWN, HALF, BODY), Vector2.INF, "with others across the way on there is none")
 
 
+func test_a_wheel_makes_up_what_it_carries_the_middle_aside_by_but_never_past_the_rear() -> void:
+	var u: Unit = _block()
+	for side: float in [-1.0, 1.0]:
+		var slant := Vector2(side * 400, 700)
+		assert_gt(absf(GapTurns._turn(u, DOWN, Vector2.ZERO, slant, HALF)), absf(DOWN.angle_to(slant)) + 0.01,
+				"onto a slant it turns somewhat farther than the way does")
+		var rear := Vector2(side * 30, -800)
+		var turn: float = DOWN.angle_to(rear)
+		var hinge: Vector2 = GapTurns._hinge(u, DOWN, turn, HALF)
+		var ahead: Vector2 = (rear - hinge).rotated(asin(hinge.dot(SoldierFollow.right_of(DOWN)) / (rear - hinge).length()))
+		assert_lt(DOWN.angle_to(ahead) * turn, 0.0, "sanity check: made up for, that front lies the other way round")
+		assert_almost_eq(GapTurns._turn(u, DOWN, Vector2.ZERO, rear, HALF), turn, 0.0001,
+				"nearly to the rear it squares to its way")
+
+
 func test_the_turns_before_and_beyond_a_gap_leave_a_column_room_to_wheel() -> void:
 	var u: Unit = _block()
 	var half: Vector2 = NarrowWay.extents(u, 5)
@@ -115,15 +130,30 @@ func test_a_turn_hard_up_against_a_corner_is_no_way_on_the_front_it_is_on() -> v
 
 
 func test_a_block_wheels_so_far_that_its_mark_lies_straight_ahead() -> void:
+	var u: Unit = _block()
 	var half := Vector2(40, 80)
 	var to := Vector2(400, 300)
-	var turn: float = GapTurns._turn(_block(), DOWN, Vector2.ZERO, to, half)
-	var middle: Vector2 = GapTurns._aside(DOWN, turn, half)
+	var turn: float = GapTurns._turn(u, DOWN, Vector2.ZERO, to, half)
+	var middle: Vector2 = GapTurns._aside(u, DOWN, turn, half)
 	assert_almost_eq(DOWN.rotated(turn).angle_to(to - middle), 0.0, 1e-4, "ahead of where the wheel brings its middle")
 	assert_gt(absf(turn - DOWN.angle_to(to)), 0.05, "which is not the way it lay before")
-	assert_almost_eq(GapTurns._turn(_block(), DOWN, Vector2.ZERO, Vector2(-20, 80), half),
+	assert_almost_eq(GapTurns._turn(u, DOWN, Vector2.ZERO, Vector2(-20, 80), half),
 			DOWN.angle_to(Vector2(-20, 80)), 1e-6,
 			"a mark beside the man it wheels on is just the way it lies")
+
+
+## A block whose men stand turned to a flank goes with one of its files first, and wheels on the man who led that
+## file as it was drawn up, whichever way it turns. He is the one its guide then is (GuideWheel).
+func test_a_turned_block_wheels_on_the_man_at_its_head() -> void:
+	for fold: float in [-PI * 0.5, PI * 0.5]:
+		var u: Unit = _block()
+		u._formation_angle = fold
+		var half: Vector2 = GuideFlank.along(u, NarrowWay.extents(u, 0))
+		for turn: float in [-0.5, 0.5]:
+			var on: Vector2 = GapTurns._hinge(u, u.facing, turn, half)
+			assert_almost_eq(on.dot(u.facing), half.y, 1e-3, "he goes at the head")
+			assert_gt(on.dot(u.facing.rotated(fold)), 0.0, "in the rank that was the front one")
+			assert_eq(GuideFlank.wheels_on_the_right(u, turn), fold < 0.0, "of the file that goes first")
 
 
 func test_a_wheel_that_would_leave_its_way_on_shut_is_none() -> void:
@@ -132,11 +162,57 @@ func test_a_wheel_that_would_leave_its_way_on_shut_is_none() -> void:
 	var to := Vector2(600, 0)
 	var turn: float = u.facing.angle_to(to)
 	assert_true(GapTurns.goes_off(u, _ways([]), Vector2.ZERO, to, half), "on open ground it wheels off")
-	var at: Vector2 = GapTurns._aside(u.facing, turn, half)
+	var at: Vector2 = GapTurns._aside(u, u.facing, turn, half)
 	var shut: RouteRoundBoxes = _ways([Rect2(at.x + 250, at.y - 20, 60, 40)])
-	assert_true(WheelRoom.swings(shut.boxes, Vector2.ZERO, u.facing, half, GapTurns._hinge(u.facing, turn, half), turn),
+	assert_true(WheelRoom.swings(shut.boxes, Vector2.ZERO, u.facing, half, GapTurns._hinge(u, u.facing, turn, half), turn),
 			"the box is out of its swing")
 	assert_false(GapTurns.goes_off(u, shut, Vector2.ZERO, to, half), "but across the way on from there")
+
+
+## On a leg too short to line up on, the wheel leaves the block aslant of its way.
+func test_on_a_short_leg_a_wheel_needs_the_room_of_a_block_going_aslant() -> void:
+	var u: Unit = _block()
+	var half: Vector2 = NarrowWay.extents(u, 3)
+	var to := Vector2(150, 40)
+	var turn: float = GapTurns._turn(u, DOWN, Vector2.ZERO, to, half)
+	var from: Vector2 = GapTurns._aside(u, DOWN, turn, half)
+	assert_false(GapTurns._worth_it(u, Vector2.ZERO, to, half), "precondition: a short leg")
+	assert_true(GapTurns._open_beyond(u, _ways([]), Vector2.ZERO, to, DOWN, half), "on open ground it goes")
+	# A box beside the way, clear of the front of a block in line with it but not of the corner of one aslant.
+	var way: Vector2 = from.direction_to(to)
+	var side: Vector2 = way.orthogonal() * signf(way.angle_to(DOWN.rotated(turn)))
+	var beside: Vector2 = to + side * (half.x + 14.0)
+	var ways: RouteRoundBoxes = _ways([Rect2(beside - Vector2.ONE * 4.0, Vector2.ONE * 8.0)])
+	ways.clearance = half.x
+	assert_true(KeptWay.is_open(ways, from, PackedVector2Array([to])), "precondition: its front has room")
+	assert_false(GapTurns._open_beyond(u, ways, Vector2.ZERO, to, DOWN, half), "aslant it has not")
+
+
+## The wheel at the second turn is set short of it, which leaves too short a leg before it to line up on.
+func test_a_way_with_a_leg_left_short_and_aslant_against_a_box_has_not_room_at_all_its_turns() -> void:
+	var u: Unit = _block()
+	var half := Vector2(20, 90)
+	var from := Vector2(0, -500)
+	var points := PackedVector2Array([Vector2.ZERO, Vector2(240, 0), Vector2(240, -900)])
+	assert_eq(GapTurns.placed(u, _ways([]), from, points, half, true).size(), 3, "on open ground it has")
+	var ways: RouteRoundBoxes = _ways([Rect2(140, -72, 10, 10)])
+	ways.clearance = half.x
+	var out: PackedVector2Array = GapTurns.placed(u, ways, from, points, half, false)
+	var front: Vector2 = GapTurns._front_on(u, ways, from, out[0], DOWN, half)
+	assert_true(GapTurns._open_beyond(u, ways, out[0], points[1], front, half), "precondition: open to where the turn lay")
+	assert_false(GapTurns._open_beyond(u, ways, out[0], out[1], front, half), "precondition: shut to where it is now")
+	assert_true(GapTurns.placed(u, ways, from, points, half, true).is_empty(), "so it is no way with room all along")
+
+
+func test_a_guide_goes_straight_to_his_mark_only_where_the_block_can_go_off_that_way() -> void:
+	var u: Unit = _block()
+	u.move_target = Vector2(600, 300)
+	assert_true(GuideGap._goes_straight_on(u, _ways([]), Vector2.ZERO), "on open ground it wheels onto it")
+	var depth: float = NarrowWay.extents(u, 0).y
+	var ahead: RouteRoundBoxes = _ways([Rect2(-400, depth + 15.0, 600, 60)])
+	assert_false(GuideGap._goes_straight_on(u, ahead, Vector2.ZERO), "close up behind others it has no room to")
+	u.facing = u.move_target.normalized()
+	assert_true(GuideGap._goes_straight_on(u, ahead, Vector2.ZERO), "with its front that way already it needs no wheel")
 
 
 func test_a_column_shut_in_all_round_finds_no_way() -> void:

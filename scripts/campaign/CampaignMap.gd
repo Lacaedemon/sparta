@@ -8,9 +8,11 @@ extends Node2D
 ## out in the tactical battle (M3) unless "auto-resolve" is on; AI attacks and
 ## undefended moves always resolve in CampaignState.
 
+const CampaignCommandRef = preload("res://scripts/campaign/CampaignCommand.gd")
 const CampaignStateRef = preload("res://scripts/campaign/CampaignState.gd")
 const CampaignLoader = preload("res://scripts/campaign/CampaignLoader.gd")
 const Campaigns = preload("res://scripts/campaign/Campaigns.gd")
+const CampaignArmyRef = preload("res://scripts/campaign/CampaignArmy.gd")
 const CampaignBattle = preload("res://scripts/campaign/CampaignBattle.gd")
 const CampaignClockRef = preload("res://scripts/campaign/CampaignClock.gd")
 const CampaignCalendarRef = preload("res://scripts/campaign/CampaignCalendar.gd")
@@ -26,6 +28,7 @@ const BATTLE_SCENE := "res://scenes/Battle.tscn"
 var _map: Dictionary
 var _state
 var _selected: int = -1   # province id the player has selected, or -1
+var _raised: int = 0      # men who joined the player's armies at the end of their last turn
 # Campaign time: a pausable fixed-tick clock (see CampaignClock). It starts paused so
 # a freshly opened campaign waits for the player, and freezes for the duration of a
 # tactical battle -- the scene swap carries its tick through CampaignBattle.
@@ -87,6 +90,7 @@ func _build_state() -> void:
 		# nothing crashes; the draw/input/HUD paths guard against an empty map.
 		push_error("Campaign: default map '%s' is also unreadable." % Campaigns.DEFAULT_PATH)
 	_state = CampaignStateRef.new(_map)
+	_raised = 0
 	_selected = -1
 	_build_substrate()
 
@@ -270,8 +274,9 @@ func _capture_clash(from_id: int, to_id: int) -> void:
 	CampaignBattle.pending = {
 		"from": from_id,
 		"to": to_id,
-		"attacker_strength": _state.army_of(from_id),
-		"defender_strength": _state.army_of(to_id),
+		"attacker": _state.regiments_of(from_id).duplicate(true),
+		"defender": _state.regiments_of(to_id).duplicate(true),
+		"learnt_in_a_fight": _state.learnt_in_a_fight,
 		"attacker_name": _faction_name(attacker),
 		"defender_name": _faction_name(defender),
 		"attacker_color": colors[attacker] if attacker < colors.size() else Color.SKY_BLUE,
@@ -314,8 +319,7 @@ func _finish_battle_resume() -> void:
 	# so a snapshot that doesn't round-trip fails loudly instead of corrupting state.
 	assert(_state.can_move(from_id, to_id),
 			"battle resume: restored state isn't a legal pre-battle move (snapshot drift)")
-	var result: Dictionary = _state.resolve_attack(
-			from_id, to_id, bool(outcome["attacker_won"]), int(outcome["survivors"]))
+	var result: Dictionary = _state.resolve_attack(from_id, to_id, outcome)
 	CampaignBattle.clear()
 	_announce(result)
 	if not _check_winner():
@@ -335,7 +339,7 @@ func _on_end_turn() -> void:
 	if _state.current_faction != PLAYER_FACTION:
 		return
 	_selected = -1
-	_state.end_turn()        # -> first non-player faction
+	_raised = _state.end_turn()   # -> first non-player faction
 	# Run every AI faction in turn until control returns to the player. With three+
 	# factions this may be several factions (e.g. Gauls then the Germanic tribes).
 	# end_turn() advances current_faction with `% n`, and PLAYER_FACTION is part of
@@ -364,30 +368,14 @@ func _run_ai_diplomacy() -> void:
 	_hud.flash("\n".join(messages))
 
 
-## Greedy AI: each ready army takes the weakest adjacent province belonging to a
-## faction it is at war with that it can occupy (undefended) or expects to beat (army
-## >= defender); otherwise it holds. Provinces of factions it's at peace with are left
-## alone, so a neutral faction is only ever attacked once war is declared.
+## The current AI faction's moves: first each ready army that can win attacks, then the rest
+## gather (CampaignCommand).
 func _run_enemy_ai() -> void:
-	var faction: int = _state.current_faction
-	for id in _state.movable_provinces(faction):
-		var target := -1
-		var target_def := 1 << 30
-		for n in _state.adjacency[id]:
-			if _state.owner_of(n) == faction:
-				continue
-			if not _state.at_war(faction, _state.owner_of(n)):
-				continue
-			var d: int = _state.army_of(n)
-			if d < target_def:
-				target_def = d
-				target = n
-		if target == -1:
-			continue
-		# Account for the defender's home edge so the AI doesn't pick even fights it's
-		# actually the underdog in.
-		if target_def == 0 or _state.army_of(id) >= target_def * CampaignStateRef.DEFENDER_BONUS:
-			_state.move_or_attack(id, target)
+	for orders: Callable in [CampaignCommandRef.attack, CampaignCommandRef.gather]:
+		for id: int in _state.movable_provinces(_state.current_faction):
+			var to: int = orders.call(_state, id)
+			if to != CampaignCommandRef.STAY and _state.can_move(id, to):
+				_state.move_or_attack(id, to)
 
 
 func _check_winner() -> bool:
@@ -418,11 +406,11 @@ func _refresh_hud() -> void:
 	_hud.update_standings(_standings())
 	_hud.update_diplomacy(_diplomacy_entries())
 	if _selected != -1:
-		var p: Dictionary = _state.provinces[_selected]
-		_hud.update_selection("Selected: %s (%d) — pick an adjacent province to move or attack." \
-				% [p["name"], int(p["army"])])
+		_hud.update_selection("Selected: %s: %s. Pick an adjacent province to move or attack." \
+				% [_province_name(_selected), CampaignArmyRef.label(_state.regiments_of(_selected))])
 	else:
-		_hud.update_selection("Click one of your armies (blue), then an adjacent province.")
+		_hud.update_selection("%sClick one of your armies (blue), then an adjacent province." \
+				% ("" if _raised == 0 else "%s joined your armies. " % CampaignArmyRef.count_label(_raised)))
 	_refresh_clock()
 
 
@@ -440,7 +428,7 @@ func _standings() -> String:
 func _announce(result: Dictionary) -> void:
 	if _hud == null or not result.get("ok", false):
 		return
-	var to_name: String = _state.provinces[result["to"]]["name"]
+	var to_name: String = _province_name(result["to"])
 	var text := ""
 	if not result["combat"]:
 		# Distinguish merging into a friendly province from taking an undefended one
@@ -448,16 +436,35 @@ func _announce(result: Dictionary) -> void:
 		text = "Reinforced %s." % to_name if result.get("reinforced", false) \
 				else "Occupied %s." % to_name
 	elif result["attacker_won"]:
-		text = "%s taken from %s (%d survive)." \
-				% [to_name, _faction_name(int(result["defender_owner"])), int(result["survivors"])]
+		text = "%s taken from %s with %s left; %s" % [
+				to_name, _faction_name(int(result["defender_owner"])),
+				CampaignArmyRef.count_label(result["attacker_men"]),
+				_fate("the defenders", result["defender_men"], result["fell_back_to"])]
 	else:
-		text = "Assault on %s repulsed; the attacking army is lost." % to_name
+		text = "Assault on %s repulsed; %s" % [
+				to_name, _fate("the attackers", result["attacker_men"], result["fell_back_to"])]
 	# How far the army actually marched, so the map's distances are legible as ground
 	# rather than as pixels -- the substrate's first player-visible consequence.
+	var notes: PackedStringArray = []
 	var march := _march_label(int(result.get("from", -1)), int(result["to"]))
 	if march != "":
-		text += " (%s march)" % march
+		notes.append("%s march" % march)
+	if result.get("seconds", 0.0) > 0.0:
+		notes.append("%d min battle" % maxi(1, roundi(result["seconds"] / 60.0)))
+	if not notes.is_empty():
+		text += " (%s)" % ", ".join(notes)
 	_hud.flash(text)
+
+
+## What became of the beaten side: "the defenders fall back to Celtica with 212 men."
+func _fate(who: String, men: int, to_id: int) -> String:
+	if to_id == CampaignStateRef.NOWHERE:
+		return "%s are lost." % who
+	return "%s fall back to %s with %s." % [who, _province_name(to_id), CampaignArmyRef.count_label(men)]
+
+
+func _province_name(id: int) -> String:
+	return str(_state.provinces[id]["name"])
 
 
 ## Diplomacy rows for the HUD: one per *other* faction that still owns a province,

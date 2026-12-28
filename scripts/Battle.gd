@@ -6,6 +6,7 @@ extends Node2D
 # without the editor-built global-class cache (works headless / first run / CI).
 const UnitRef = preload("res://scripts/Unit.gd")
 const CampaignBattle = preload("res://scripts/campaign/CampaignBattle.gd")
+const CampaignRollRef = preload("res://scripts/campaign/CampaignRoll.gd")
 const ParadeGround = preload("res://scripts/ParadeGround.gd")
 const AllTeamsControl = preload("res://scripts/AllTeamsControl.gd")
 const CustomMatchup = preload("res://scripts/CustomMatchup.gd")
@@ -461,6 +462,9 @@ var order_carriage: Dictionary = {}
 var _dispatch: OrderDispatch = null
 var _held_directives := HeldDirectives.new()
 var _word := WordToGeneral.new()
+# What the enemy's general told the officers of his reserve before the battle.
+var _standing_instructions := StandingInstructions.new()
+const SIGNAL_TO_GO := {"type": StandingInstructions.DIRECTIVE_GO}
 var _messengers: Node2D = null
 # Whose view the screen shows under fog: the player's team.
 var fog_team: int = 0
@@ -583,6 +587,22 @@ var _snapshot_cache: ReplaySnapshotCache = null
 # single-group/no-reserves/pursue-routers behaviour for an empty doctrine.
 var ai_doctrine: String = "aggressive"
 
+# Whether team 1's general has a model make his plan before the battle (ModelGeneral), which then stands
+# in place of ai_doctrine. Settable before the node enters the tree, as ai_doctrine is. The player's
+# choice counts only where there is a player to see it: not in a headless run, a test's or a tool's.
+var model_general: bool = model_is_wanted(Settings.model_general, DisplayServer.get_name())
+# A plan already made (ModelPlan.checked's shape), settable the same way: he fights by it and no model is
+# asked. Empty for none.
+var general_plan: Dictionary = {}
+# Who is asked for it; a test puts its own here.
+var planner: ModelGeneral = null
+var _planned_doctrine: Dictionary = {}
+
+
+static func model_is_wanted(chosen: bool, display: String) -> bool:
+	return chosen and display != "headless"
+
+
 # Battle AI phase 4 (docs/battle-ai-design.md): which doctrine profile (DoctrineRegistry id)
 # flavors a PLAYER-delegated group's subcommander rank title (Unit.subcommander_rank_title,
 # written by _apply_order_cmd's ORDER_DELEGATION_ONLY branch -- see PlayerDelegation.
@@ -595,10 +615,9 @@ var ai_doctrine: String = "aggressive"
 # choice like ai_doctrine's own default.
 var player_doctrine: String = "aggressive"
 
-# Units deployed per side when this is a campaign-launched battle; used to
-# scale survivors back to campaign army strength when the battle ends.
-var _camp_atk_spawned: int = 0
-var _camp_dfn_spawned: int = 0
+# Each side's regiments in a campaign-launched battle, by "attacker" and "defender", to tell
+# the campaign what became of them (CampaignRoll). Empty in any other battle.
+var _camp_rolls: Dictionary = {}
 
 # uid -> Unit, so recorded orders can resolve their units after a scene reload.
 var _by_uid: Dictionary = {}
@@ -850,15 +869,6 @@ func _ready() -> void:
 	# report campaign survivors against defenders that were never spawned.
 	assert(not (drill_mode and CampaignBattle.active),
 			"drill mode is incompatible with a campaign battle")
-	# Army sizes: a campaign-launched clash deploys units scaled to the two
-	# clashing armies' strengths; a standalone battle uses the default 5-unit line.
-	var atk_count := 5
-	var dfn_count := 5
-	if CampaignBattle.active and not CampaignBattle.pending.is_empty():
-		atk_count = CampaignBattle.units_for(int(CampaignBattle.pending["attacker_strength"]))
-		dfn_count = CampaignBattle.units_for(int(CampaignBattle.pending["defender_strength"]))
-		_camp_atk_spawned = atk_count
-		_camp_dfn_spawned = dfn_count
 	# A demo scenario stages a custom matchup instead of the default two lines (tooling only;
 	# a normal battle leaves `scenario` empty). It owns both teams' placement, so it replaces
 	# the line spawn entirely rather than layering on top.
@@ -874,9 +884,13 @@ func _ready() -> void:
 		if _team_factions_are_default():
 			team_factions = [CustomMatchup.pending_faction_0, CustomMatchup.pending_faction_1]
 		_spawn_scenario(_custom_matchup_scenario(CustomMatchup.pending_team_0, CustomMatchup.pending_team_1))
+	elif CampaignBattle.active and not CampaignBattle.pending.is_empty():
+		# A campaign clash deploys the very regiments of the two armies, the attacker on top.
+		_spawn_campaign_army("attacker", 0, Vector2.DOWN)
+		_spawn_campaign_army("defender", 1, Vector2.UP)
 	else:
 		# Player army (team 0) deploys along the top, facing down.
-		_spawn_line(0, Vector2.DOWN, float(spawn_line_ys[0]), atk_count)
+		_spawn_line(0, Vector2.DOWN, float(spawn_line_ys[0]), _default_loadout())
 		# Enemy army (team 1) deploys along the bottom, facing up — skipped in drill mode,
 		# where the player army rehearses alone. Each line is where that army's front rank
 		# stands, 360 wu (18 m) apart front to front: deep enough to hold the terrain band
@@ -884,7 +898,7 @@ func _ready() -> void:
 		# FormationTier.PROMOTE_RANGE, so both armies keep individual-soldier fidelity
 		# from the first tick (see FIELD).
 		if not drill_mode:
-			_spawn_line(1, Vector2.UP, float(spawn_line_ys[1]), dfn_count)
+			_spawn_line(1, Vector2.UP, float(spawn_line_ys[1]), _default_loadout())
 
 	if not order_carriage.is_empty() and order_carriage["reading"] != OrderCarriage.Reading.AT_ONCE:
 		_dispatch = OrderDispatch.new(order_carriage, terrain)
@@ -929,6 +943,48 @@ func _ready() -> void:
 		get_tree().physics_frame.connect(_on_soldier_tick)
 	Settings.changed.connect(_on_settings_changed)
 	_give_orders_between_steps.call_deferred(_tick)
+	if Replay.mode == Replay.Mode.PLAYBACK:
+		general_plan = Replay.general_plan
+	if not general_plan.is_empty():
+		_take_up(general_plan)
+	elif Replay.mode != Replay.Mode.PLAYBACK and model_general and not (drill_mode or all_teams_control):
+		_ask_for_a_plan()
+
+
+## Hold the battle before its first tick while a model plans for the enemy's general. He is told what
+## his army sees as it forms up. Anything that sets the battle going goes on without the plan.
+func _ask_for_a_plan() -> void:
+	if planner == null:
+		planner = ModelGeneral.new()
+	_tick_fog()   # or the wait would show the player every foe the fog of war hides
+	var screen := PlanningScreen.new()
+	screen.skipped.connect(planner.give_up.bind(""))
+	var men := MenInWaiting.new()
+	planner.planned.connect(_on_planned.bind([screen, men, planner]))
+	add_child(screen)
+	add_child(men)
+	move_child(men, 0)   # over the ground, under the flags
+	add_child(planner)
+	get_tree().paused = true
+	planner.holds_the_battle = true
+	planner.ask(ModelPlan.question(GeneralsBrief.written(
+			1, _ai_perceptible_units(1), terrain, rivers)))
+
+
+func _take_up(plan: Dictionary) -> void:
+	Replay.general_plan = plan
+	_planned_doctrine = ModelPlan.doctrine(plan)
+
+
+## Take the plan up and begin. One that comes after the battle has begun is too late.
+func _on_planned(plan: Dictionary, why_not: String, done_with: Array) -> void:
+	for node: Node in done_with:
+		node.queue_free()
+	if _tick == 0 and not plan.is_empty():
+		_take_up(plan)
+	elif why_not != "" and _hud != null:
+		_hud.flash_message("The enemy's general makes his own plan: %s." % why_not)
+	get_tree().paused = false
 
 
 func _exit_tree() -> void:
@@ -1000,11 +1056,23 @@ func _draw() -> void:
 		draw_rect(patch["rect"], col.darkened(0.35), false, 2.0)
 
 
-func _spawn_line(team: int, facing: Vector2, y: float, count: int = 5) -> void:
-	# Loadout: spearmen, infantry, archers, cavalry, cavalry. The archers
+## Deploys the campaign army of `side` as its regiments are, up to CampaignBattle.MAX_UNITS of
+## them, and keeps its roll.
+func _spawn_campaign_army(side: String, team: int, facing: Vector2) -> void:
+	var army: Array = CampaignBattle.pending[side]
+	var loadout := _default_loadout()
+	var line: Array = army.slice(0, CampaignBattle.MAX_UNITS).map(func(r: Dictionary) -> Dictionary:
+			return _loadout_for_type(loadout, r["type"]).merged(
+					{"soldiers": r["count"], "morale": r["morale"], "training": r["training"]}, true))
+	var units: Array[Unit] = _spawn_line(team, facing, float(spawn_line_ys[team]), line)
+	_camp_rolls[side] = CampaignRollRef.new(army, units, CampaignBattle.pending.get(
+			"learnt_in_a_fight", CampaignRollRef.CampaignArmyRef.LEARNT_IN_A_FIGHT))
+
+
+## Deploys a unit of each entry of `loadout`, side by side in that order, and returns them.
+func _spawn_line(team: int, facing: Vector2, y: float, loadout: Array) -> Array[Unit]:
+	# The default loadout: spearmen, infantry, archers, cavalry, cavalry. The archers
 	# skirmish from range — softer in melee, but they soften the line before contact.
-	# `count` units deploy, cycling this composition so a larger army (a bigger
-	# campaign stack) fields more of the same mix.
 	#
 	# `weapon`/`shield` are interned LoadoutRegistry type ids. The weapon type's
 	# reach_m (metres) becomes the unit's attack_range below. Longer-reach weapons
@@ -1049,18 +1117,18 @@ func _spawn_line(team: int, facing: Vector2, y: float, count: int = 5) -> void:
 	# skirmisher archer is closer to half. Cavalry back a horse up carefully rather
 	# than trotting it backward, so it sits lowest of all. Optional per entry --
 	# _spawn_unit falls back to the Unit.gd default (0.5) when a loadout omits it.
-	var loadout := _default_loadout()
 	var half_widths: Array[float] = []
-	for i in range(count):
-		var d: Dictionary = loadout[i % loadout.size()]
+	for d: Dictionary in loadout:
 		half_widths.append(_line_half_width(d))
 	var xs: Array[float] = _line_x_offsets(half_widths, field.size.x)
 	var start_x: float = field.position.x + _line_start_x(half_widths, xs, field.size.x)
 
-	for i in range(count):
-		var d: Dictionary = loadout[i % loadout.size()]
-		var pos := Vector2(start_x + xs[i], y)
-		_dress_front_on_line(_spawn_unit(d, team, facing, pos, "%s %d" % [d["name"], i + 1]))
+	var out: Array[Unit] = []
+	for i in range(loadout.size()):
+		var d: Dictionary = loadout[i]
+		out.append(_spawn_unit(d, team, facing, Vector2(start_x + xs[i], y), "%s %d" % [d["name"], i + 1]))
+		_dress_front_on_line(out[i])
+	return out
 
 
 ## Steps a unit just spawned centred on a point of its spawn line back, against its facing,
@@ -1151,9 +1219,9 @@ func _line_start_x(half_widths: Array[float], xs: Array[float], field_width: flo
 	return (field_width - xs[xs.size() - 1] - last_half + first_half) * 0.5
 
 
-## The default battle loadout: spearmen, infantry, archers, cavalry, cavalry. A line
-## cycles this composition, so a larger army fields more of the same mix. Extracted so
-## both the line spawn and the scenario spawn (custom demo matchups) share one stat table.
+## The default battle loadout: spearmen, infantry, archers, cavalry, cavalry. A
+## standalone battle deploys it as it stands. A scenario, a custom matchup and a campaign army
+## look their types up in it (_loadout_for_type), so all share one stat table.
 ##
 ## `weapon`/`shield` are interned LoadoutRegistry type ids — the concrete Weapon/Shield
 ## type every soldier of the unit carries. The weapon type's reach_m (metres) is converted
@@ -1227,10 +1295,10 @@ func _line_start_x(half_widths: Array[float], xs: Array[float], field_width: flo
 ##                                    point rather than a gap; see the note's "pattern of
 ##                                    silences" section)
 ## Both Cavalry entries below carry the keys. That is load-bearing rather than duplication: this
-## array is an ARMY ROSTER walked `loadout[i % size]`, not a type registry, so a key set on only
-## the first would apply to only one of the two spawned cavalry regiments -- and
-## _loadout_for_type()'s first-match lookup would hide the omission from any test going through
-## it.
+## array is an ARMY ROSTER deployed entry by entry in a standalone battle, so a key set on only
+## the first would apply to only one of its two cavalry regiments -- and _loadout_for_type()'s
+## first-match lookup, which campaign armies go through, would hide the omission from any test
+## going through it.
 func _default_loadout() -> Array:
 	return [
 		{"name": "Spearmen", "anti_cav": true, "cav": false, "soldiers": 140, "atk": 11, "def": 8, "walk_mps": 1.1, "jog_mps": 1.8, "sprint_mps": 2.8, "accel_mps2": 1.0, "decel_mps2": 2.5, "back_fraction": 0.35, "weapon": LoadoutRegistry.WEAPON_SPEAR, "sidearm": LoadoutRegistry.WEAPON_SIDEARM, "shield": LoadoutRegistry.SHIELD_SCUTUM, "armor": LoadoutRegistry.ARMOR_LINOTHORAX, "mount": LoadoutRegistry.MOUNT_NONE, "training": 0.75, "formation": Unit.FORMATION_TIGHT, "walk_advance_default": true, "subunit_structure": "file_group", "subunit_size": 16},
@@ -1763,6 +1831,7 @@ func capture_snapshot() -> Dictionary:
 		"recorded_fog_of_war": _recorded_fog_of_war,
 		"fog_explored": _fog_explored.duplicate(),
 		"fog_explored_remaining": _fog_explored_remaining,
+		"standing_instructions": _standing_instructions.to_snapshot_dict(),
 	}
 	if ProjectileField.active != null:
 		snap["projectile_field"] = ProjectileField.active.to_snapshot_dict()
@@ -1866,6 +1935,8 @@ func restore_snapshot(snap: Dictionary) -> void:
 		_fog_explored.resize(_fog_grid_w * _fog_grid_h)
 		_fog_explored_remaining = _fog_grid_w * _fog_grid_h
 	_reapply_fog_after_restore()
+	if snap.has("standing_instructions"):
+		_standing_instructions.apply_snapshot_dict(snap["standing_instructions"])
 	if _dispatch != null and snap.has("orders_on_the_way"):
 		_dispatch.apply_snapshot_dict(snap["orders_on_the_way"])
 		_held_directives.apply_snapshot_dict(snap["held_directives"])
@@ -2054,6 +2125,8 @@ func _spawn_rearguard_detachment(parent: Unit, soldier_count: int, delay_sec: fl
 	_by_uid[u.uid] = u
 	u.is_rearguard_detachment = true
 	u._rearguard_lifetime_timer = delay_sec
+	for roll: CampaignRollRef in _camp_rolls.values():
+		roll.split_off(u, parent)
 	return u
 
 
@@ -2762,7 +2835,10 @@ func _carry_orders(delta: float) -> void:
 	for order in _dispatch.step(delta, _unit_by_uid, _team_units):
 		var cmd: Dictionary = order["cmd"]
 		if cmd.has("directive"):
-			_held_directives.held[int(cmd["units"][0])] = cmd["directive"]
+			if cmd["directive"] == SIGNAL_TO_GO:
+				_standing_instructions.heard[int(cmd["units"][0])] = true
+			else:
+				_held_directives.held[int(cmd["units"][0])] = cmd["directive"]
 		elif not cmd.has("cancels"):
 			var stances: Dictionary = {}
 			for uid in order["keep_stance"]:
@@ -2815,6 +2891,24 @@ func _directives_heard(units: Array, directives: Dictionary) -> Dictionary:
 		_dispatch.send({"cmd": {"units": [uid], "target": -1, "directive": news[uid]}, "to": [uid]},
 				1, false, units)
 	return _held_directives.held
+
+
+## Give the officers `uids` of the enemy's `units` the signal to go as they were told beforehand
+## (StandingInstructions). They know what it means, so a trumpet or a flag can say it, and it waits for
+## no rider already on his way to them.
+func _sound_signal(uids: Array, units: Array) -> void:
+	for uid in uids:
+		if _dispatch == null:
+			_standing_instructions.heard[uid] = true
+		else:
+			_dispatch.send({"cmd": {"units": [uid], "target": -1, "directive": SIGNAL_TO_GO},
+					"to": [uid]}, 1, true, units)
+
+
+## Whether `u` has `other` in its own sight.
+func _in_own_sight(u: Unit, other: Unit) -> bool:
+	return PerceptionRef.perceives(u.position, PerceptionRef.observer_range(u), other.position,
+			terrain, _sight_path_field)
 
 
 ## The formation `u` stands in, or the one it was last ordered into when that word is still on its way.
@@ -4341,7 +4435,8 @@ func _tick_far_tier_combat(units: Array, delta: float) -> void:
 ## Subcommander, or in General -- closing the backdoor the old direct `u.target_enemy =
 ## nearest` write left open (see the design doc's "Today's AI is a backdoor" section).
 ##
-## Phase 3 adds the general: General.decide_army reads team 1's doctrine profile
+## Phase 3 adds the general: General.decide_army reads team 1's doctrine profile, or, where a model
+## planned for him before the battle, what that plan settles in its place (ModelPlan.doctrine)
 ## (ai_doctrine, via DoctrineRegistry) and the foes he knows of (_known_to_enemy_general: all that
 ## team 1 perceives, or, where orders travel, those he has had word of), and returns a plan, a split into one or more Subcommander groups, a reserve pool, and the
 ## doctrine's rout-exploitation flag. Subcommander.decide_group runs once PER GROUP (phase 2
@@ -4362,13 +4457,16 @@ func _tick_far_tier_combat(units: Array, delta: float) -> void:
 ## group query, so every level of the chain -- General, Subcommander, and (through it)
 ## UnitLeader's own advance/attack fallback -- sees only what team 1 currently perceives.
 ## Where orders travel, General and Subcommander see only the part of it he has had word of.
+## An officer told before the battle what to act on (StandingInstructions) puts that over his directive.
 ## Deterministic: a pure function of already-serialized unit state (including the fogged
 ## view itself), decided in uid order, so live play and replay reach identical decisions.
 func _run_enemy_ai() -> void:
 	var all_units: Array = _ai_perceptible_units(1)
 	var team1: Array = _team_units(1)
 	var team1_roster: Array = _team_roster(1)
-	var doctrine: Dictionary = DoctrineRegistry.doctrine(ai_doctrine)
+	var doctrine: Dictionary = _planned_doctrine
+	if doctrine.is_empty():
+		doctrine = DoctrineRegistry.doctrine(ai_doctrine)
 	var known: Array = _known_to_enemy_general(all_units)
 	var decision: Dictionary = General.decide_army(team1_roster, known, doctrine)
 	var plan: String = String(decision.get("plan", General.PLAN_ADVANCE_LINE))
@@ -4380,9 +4478,12 @@ func _run_enemy_ai() -> void:
 		for uid in group_directives:
 			directives[uid] = group_directives[uid]
 	var pursue_routers: bool = bool(decision.get("pursue_routers", true))
+	_standing_instructions.give(decision["reserve_units"], doctrine.get("reserve_instructions", []))
+	_sound_signal(_standing_instructions.sound(team1, known, _in_own_sight), team1)
 	directives = _directives_heard(team1, directives)
 	for u in team1:
-		var directive: Dictionary = directives.get(u.uid, {})
+		var directive: Dictionary = _standing_instructions.acts_on(
+				u, directives.get(u.uid, {}), all_units, _in_own_sight)
 		var cmd: Dictionary = UnitLeader.decide(u, all_units, directive, pursue_routers)
 		if not cmd.is_empty():
 			_apply_order_cmd(cmd, false)   # AI-issued: never recorded, never revokes delegation
@@ -4436,7 +4537,7 @@ func _team_units(team: int) -> Array:
 
 
 ## `team`'s whole roster still on the field -- fightable ("units") AND currently-routing
-## ("routers") -- the node-returning twin of _team_in_play/_team_survivors' own "units" +
+## ("routers") -- the node-returning twin of _team_in_play's own "units" +
 ## "routers" union. General.decide_army reads this (not the narrower _team_units) so a unit
 ## that temporarily routs doesn't shrink the reserve-fraction denominator and silently pull a
 ## genuine reserve into the active line by pure headcount arithmetic, independent of the
@@ -4467,22 +4568,6 @@ func _team_in_play(team: int) -> bool:
 			if u != null and u.team == team:
 				return true
 	return false
-
-
-## How many bodies a team still has on the field: fightable units AND still-routing
-## ones, the counting twin of _team_in_play. A router at battle end is a fugitive,
-## not a casualty — most of a broken army escapes the field unless pursued — so the
-## campaign result counts it as a survivor instead of letting it vanish from the
-## army record. Keeps the survivor report agreeing with the victory check about
-## which units exist.
-func _team_survivors(team: int) -> int:
-	var count := 0
-	for group in ["units", "routers"]:
-		for node in get_tree().get_nodes_in_group(group):
-			var u = node as UnitRef
-			if u != null and u.team == team:
-				count += 1
-	return count
 
 
 func _check_victory() -> void:
@@ -4520,31 +4605,18 @@ func _end(text: String) -> void:
 	_hud.show_end(text)
 
 
-## Translate the battle's end state into a campaign result: the winning side's
-## surviving units scale back to campaign army strength. Survivors count
-## still-routing units (see _team_survivors) so a battle ending mid-rout doesn't
-## drop the fugitive from the campaign. Replay playback doesn't overwrite a
-## result the live battle already reported.
+## Tell the campaign what each side has left, regiment by regiment. Men still running, and men
+## who ran clear of the field, are left (CampaignRoll). If neither side holds the field the
+## assault has failed. Replay playback doesn't overwrite a result the live battle already reported.
 func _report_campaign_result(text: String) -> void:
-	if Replay.mode == Replay.Mode.PLAYBACK:
+	if Replay.mode == Replay.Mode.PLAYBACK or _camp_rolls.is_empty():
 		return
-	var pending: Dictionary = CampaignBattle.pending
-	if text == "Victory!":
-		CampaignBattle.result = {
-			"attacker_won": true,
-			"survivors": CampaignBattle.survivors_strength(
-					int(pending.get("attacker_strength", 1)), _camp_atk_spawned, _team_survivors(0)),
-		}
-	elif text == "Defeat":
-		CampaignBattle.result = {
-			"attacker_won": false,
-			"survivors": CampaignBattle.survivors_strength(
-					int(pending.get("defender_strength", 1)), _camp_dfn_spawned, _team_survivors(1)),
-		}
-	else:
-		# Mutual destruction: the assault fails and the province holds with a token
-		# garrison (mirrors auto-resolve's guaranteed >= 1 survivor).
-		CampaignBattle.result = {"attacker_won": false, "survivors": 1}
+	CampaignBattle.result = {
+		"attacker_won": text == "Victory!",
+		"attacker": _camp_rolls["attacker"].army_now(),
+		"defender": _camp_rolls["defender"].army_now(),
+		"seconds": float(_tick) / Replay.PHYSICS_TPS,
+	}
 
 
 ## Evaluate and emit battle-significant event signals

@@ -1,0 +1,4 @@
+{
+  "skip": true,
+  "reason": "The change is in how a battle is settled on the campaign map without being played. The demo recorder films a battle on its own, so it cannot show it; the still in the PR description does."
+}

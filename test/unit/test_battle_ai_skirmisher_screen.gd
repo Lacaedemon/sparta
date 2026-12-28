@@ -42,8 +42,11 @@ const RECALL_ENEMY_Y: float = 480.0
 const RECALL_TICK_CAP: int = 600
 
 ## Ticks to keep stepping after the recall is issued, so the fall-back shows up as ground
-## actually given up rather than as a fresh order sitting in the response delay.
-const FALLBACK_TICKS: int = 90
+## actually given up rather than as a fresh order sitting in the response delay. The recall finds
+## the archers in contact and looking about 45 degrees off the foe, so on one seed they back
+## straight out and on the next they first march round through him, 5 to 20 wu toward him: six
+## seconds is past that, and by then they have given 24 wu or more on 23 runs in 24.
+const FALLBACK_TICKS: int = 360
 
 
 func after_each() -> void:
@@ -159,7 +162,7 @@ func test_the_screen_is_recalled_behind_the_line_once_the_enemy_closes() -> void
 	# behind the block while the men back onto it, and `position` comes back onto the men the
 	# tick the last man gets clear of the foe -- so it says when contact broke, not how far the
 	# men gave ground.
-	assert_gt(_men_mean(archers).y, recall_y + 5.0,
+	assert_gt(_men_mean(archers).y, recall_y + 20.0,
 		"falling back toward its own line rather than standing to be caught")
 
 

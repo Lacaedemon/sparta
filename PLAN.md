@@ -278,6 +278,10 @@ The main menu launches a battle, a custom battle, or a campaign.
     faction and surfaces current stances; the AI only attacks factions it's at war with.
     Total-conquest victory is unchanged, so finishing the war means eventually dealing
     with the neutral too.
+
+  - **Auto-resolve by composition (#604):** a battle settled on the map is fought regiment
+    against regiment (`CampaignQuickBattle`), by figures measured from battles that were played out.
+
   - **Diplomacy follow-ups landed (#138, #139, #140):** suing for peace can carry a
     **truce** (a set number of turns during which war can't be re-declared; the HUD
     greys the toggle out and counts the turns down, and a map's `peace` entries take an
@@ -291,16 +295,18 @@ The main menu launches a battle, a custom battle, or a campaign.
   and returns a result (winner, casualties) to the campaign. This is where the two genres meet;
   the battle scene was kept self-contained specifically to make this hand-off clean.
   - **Hand-off landed (#122):** a player attack on a **defended** enemy province now
-    launches `scenes/Battle.tscn` instead of auto-resolving. Each side deploys units
-    scaled to its campaign army strength (`CampaignBattle.units_for`), and on the battle's
-    end the winner's surviving units scale back to campaign strength and are applied to the
-    province via `CampaignState.resolve_attack` -- the same state transition auto-resolve
-    uses, so the two converge. The campaign state is snapshotted across the one-way scene
+    launches `scenes/Battle.tscn` instead of auto-resolving.
+    Each side deploys the
+    regiments of its campaign army as they are (`CampaignArmy`), and on the battle's end
+    what is left of each regiment (`CampaignRoll`) goes back to the campaign via
+    `CampaignState.resolve_attack` -- the same state transition auto-resolve uses, so the
+    two converge.
+    The campaign state is snapshotted across the one-way scene
     swap (`CampaignState.snapshot`/`restore`, held in the `CampaignBattle` static) and the
     battle's end screen gains a **Return to Campaign** button. Auto-resolve stays available
     as a HUD **"quick resolve"** toggle, and **AI attacks always auto-resolve** (no nested
     scene changes during the enemy turn). Remaining: launching battles for AI-vs-AI or
-    AI-vs-player clashes, and richer army composition from province/unit data.
+    AI-vs-player clashes, and armies raised from province/unit data.
 
 ## Feature backlog (original design notes -- all three have shipped)
 Unit merging (#3), line relief with fatigue (#4), and friendly pass-through (#5) below have all landed.

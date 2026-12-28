@@ -1,0 +1,12 @@
+{
+  "name": "Second Line (Gaugamela)",
+  "plans": ["advance_line"],
+  "envelop_ratio_threshold": 3.0,
+  "reserve_fraction": 0.4,
+  "reserve_commit_morale_threshold": 30.0,
+  "pursue_routers": false,
+  "subcommander_rank": "Strategos",
+  "reserve_instructions": [
+    {"when": "friends_surrounded", "go": "own_sight"}
+  ]
+}

@@ -26,8 +26,21 @@ static func look(unit: Unit, from: Vector2) -> PackedVector2Array:
 	var way: PackedVector2Array = GuideLooks.way(unit, from)
 	var ways: RouteRoundBoxes = GuideWay.ways(unit)
 	if KeptWay.is_open(ways, from, way) and (NarrowWay.passing(unit) or not _clears_the_ground(unit, from, way)):
-		return GapTurns.with_room(unit, ways, from, way, unit.formation_files(unit.soldiers))
+		return _shorter(unit, ways, from, way)
 	return way
+
+
+## `way` with its turns where the block has room for them (GapTurns.with_room), or straight on to its end, where it
+## can go so and the turns would take it much farther round (Unit.guide_ample_way).
+static func _shorter(unit: Unit, ways: RouteRoundBoxes, from: Vector2, way: PackedVector2Array) -> PackedVector2Array:
+	var files_now: int = unit.formation_files(unit.soldiers)
+	var out: PackedVector2Array = GapTurns.with_room(unit, ways, from, way, files_now)
+	if way.size() > 1 and KeptWay.is_open(ways, from, way.slice(-1)):
+		var straight: PackedVector2Array = GapTurns.with_room(unit, ways, from, way.slice(-1), files_now, true)
+		if not straight.is_empty() \
+				and GuideLooks.length(from, out) > unit.guide_ample_way * GuideLooks.length(from, straight):
+			return straight
+	return out
 
 
 ## Whether `unit` gets along `way` as it lies clear of rock and deep water. Past friends its men go by the flank.
@@ -48,11 +61,19 @@ static func _best(unit: Unit, from: Vector2, fronts: PackedInt32Array, ample: bo
 				ways = WaysPast.lay(unit, in_way, n)[0]
 				ways.clearance -= unit.soldier_body_radius()
 				var straight: PackedVector2Array = ways.find(from, unit.move_target)
-				if straight.size() == 1:
+				if straight.size() == 1 and _goes_straight_on(unit, ways, from):
 					return {"points": straight, "close": true}
 			if n != fronts[0]:
 				points = GapTurns.with_room(unit, ways, from, points, n, ample)
 			return {"points": points})
+
+
+## Whether `unit` gets from `from` onto the straight way to its mark: its front lies on that way already, or it
+## can wheel onto it there, or go off with its front kept, clear of every box of `ways`. A block with no room to
+## wheel would go aslant, and that takes more room between the friends than its front.
+static func _goes_straight_on(unit: Unit, ways: RouteRoundBoxes, from: Vector2) -> bool:
+	return absf(unit.facing.angle_to(unit.move_target - from)) <= unit.guide_wheel_least \
+			or GapTurns.goes_off(unit, ways, from, unit.move_target, NarrowWay.extents(unit, 0))
 
 
 ## The front in files `unit`'s guide goes on, 0 for the one it is on.

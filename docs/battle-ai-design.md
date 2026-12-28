@@ -319,6 +319,107 @@ Owns the army-scale decisions, driven by a **doctrine profile** (data, below):
   follow-through into the gap, per doctrine (a cautious doctrine holds the
   line instead).
 
+### Orders given before the battle
+
+A doctrine can also have the general tell the officers of his reserve, before the battle, what to watch for
+(`reserve_instructions`, `scripts/StandingInstructions.gd`).
+Without the key they are told nothing, so every doctrine that lacks it behaves as before.
+
+Each instruction names an event and a way of setting it off.
+The events are:
+
+- `friends_surrounded`: a friend is pressed from two sides at once, one of them his flank or rear.
+
+- `friends_taken_in_flank`: a looser reading of the same words.
+  A foe has attacked a friend from beside or behind, though no other presses him.
+
+- `horse_round_the_wing`: enemy horse are well behind the foot of the line nearest them, or abreast of it and in its sight.
+  Horse who broke in through a gap count from there on too.
+  Where there is none of the line's foot to judge by, any horse the reserve itself has in sight count.
+
+The sources describe two ways, so both are built:
+
+- `own_sight`: the officer goes when he sees it himself, and waits for no word.
+  At Gaugamela the commanders of Alexander's second line had directions to wheel round and receive the enemy
+  "if they should see their own comrades surrounded" (Arrian, *Anabasis* 3.12, Chinnock's translation).
+
+- `signal`: he knows what to do, and waits for the general's signal.
+  At Pharsalus Caesar showed the six cohorts of his fourth line beforehand what he wanted (*Civil War* 3.89),
+  and gave them the signal when the enemy's horse came round his wing (3.93).
+  Where orders travel by trumpet or flag, this one can go that way, because the men know already what it means.
+  It says only "go", once: from then on the officer finds the foe with his own eyes
+  (judging by what foot of the line he can see),
+  and keeps to his general's other orders while he sees none.
+  A unit of foot sees about 15 m, so a reserve posted far from the wing may hear the signal and see nobody.
+  Any other new task still needs a rider.
+
+Either way he goes to meet the foe who brought it about, and sees that foe off before he turns to another.
+He gives him up once the foe flees, falls or leaves his sight, and goes back to what the general last ordered.
+Where the general has left him to himself, he looks for the nearest foe as any other unit does.
+No point on the field is named: he goes by which friend is in trouble and which foe he sees.
+Beside and behind are judged from the way the officer himself faced behind the line as he was told,
+whichever way a friend has since turned to meet a foe.
+A line that has wheeled far from that front can therefore be misjudged.
+Arrian's officers were to receive the attack; here they go to meet it,
+since there is no order yet to turn and stand facing a foe.
+
+`second_line.json` and `fourth_line.json` are the shipped examples.
+Like every profile but `aggressive`, nothing in the game selects them yet.
+
+### A plan made before the battle
+
+The enemy's general can fight by a plan made for him before the first tick (`Battle.general_plan`)
+instead of by a doctrine profile.
+It is there for a model to plan by, as the next section describes.
+
+- **What it settles** (`scripts/ModelPlan.gd`): what a doctrine settles, and no more.
+  That is one of three plans, the part held back, when it goes in, whether to pursue and to screen,
+  and what the officers of the reserve are told beforehand.
+  A plan with anything out of range or unknown in it is refused whole.
+
+- **How it is carried out**: the plan becomes a doctrine,
+  and the same general, subcommanders and unit leaders fight by it as by any other.
+  They are not told where to stand.
+
+- **The replay** holds the plan (`general_plan`), and playing it back fights by it and asks no model.
+
+One limit is known: the reserve is always the last units in the order of battle,
+so a plan says how many to hold back but not which.
+
+### A model that plans before the battle
+
+With the menu's "Claude plans his battle" on (`Settings.model_general`, off by default),
+the enemy's general has a model make his plan.
+The battle stands still before its first tick while he does, and the player can begin without waiting.
+
+- **What he is told** (`scripts/GeneralsBrief.gd`): his own units, the foes his army can see as it forms up,
+  and how the ground lies, in words such as "ahead and to your left".
+  He gets no points on a map, and no foe that the fog of war hides from his army.
+  He knows the whole ground beforehand, as a general who has had it scouted does,
+  even where the player's own map is still dark.
+  Claude Code's own opening words, which name the player's folder and system, are replaced by one line.
+  Where orders travel by messenger, the built-in general knows only the foes he has had word of;
+  this one is told of every foe his army sees at the start.
+
+- **What he may answer**: a plan as above, and no more.
+
+- **Who is asked** (`scripts/ModelGeneral.gd`): the player's own Claude Code, by its `claude` command.
+  The game asks first how it is signed in, and goes on only when that is with a Claude subscription.
+  A subscription used through a token (`CLAUDE_CODE_OAUTH_TOKEN`) is refused as well,
+  since Claude Code does not tell it apart from a token that is paid by use.
+  It also starts it without the environment variables that would make it use a pay-per-use key.
+  The model gets no tools and none of the player's own plugins, hooks or notes.
+
+- **When no plan comes**: the built-in general fights as always, and the player is told why.
+  That covers a machine without Claude Code, a usage limit, a bad answer and a wait of over two minutes.
+
+Three limits are known.
+The game looks for `claude` in its own `PATH` and in `~/.local/bin`, `/opt/homebrew/bin` and `/usr/local/bin`,
+so one installed anywhere else may not be found when the game is opened from the desktop.
+It has not been tried on Windows, where it needs the installed `claude.exe` rather than npm's `claude.cmd`.
+`envelop` parts the line into two wings, each with its own subcommander, and no more:
+in the small battles tried so far it moved the men just as `advance_line` did.
+
 ### Orders flow down; suggestions flow up
 
 The contract between levels, in both directions:
@@ -528,6 +629,11 @@ plain data files the deterministic runtime reads like any other data. At
 runtime there are no model calls, no network, no nondeterminism, no latency --
 a battle behaves identically with the network cable pulled.
 
+**There is one exception (maintainer decision, 2026-12-27, issue #2368).**
+An optional general, off by default, asks a model for his plan once, before the battle starts:
+see [A model that plans before the battle](#a-model-that-plans-before-the-battle).
+No model is called while the battle runs.
+
 ## Phase plan
 
 *(As designed.
@@ -712,8 +818,11 @@ met, `test_ai_decisions_replay_identically_with_fog_active`.
 
 - **Campaign AI.** #387's campaign half is a separate epic with its own
   future design; nothing here addresses strategic-map decisions.
-- **Runtime LLM calls.** Ruled out above; LLMs are offline authoring tools
-  only.
+
+- **LLM calls while a battle runs.**
+  Ruled out above.
+  The one exception agreed there is made before the battle starts.
+
 - **Fog of war itself.** #414 owns visibility rules, rendering, and player
   UX; this design only consumes the resulting view through the perception
   interface.

@@ -18,6 +18,10 @@ const GaitLimitsRef = preload("res://scripts/GaitLimits.gd")
 ## inferring the cause from where the unit last stood.
 signal escaped
 
+## Emitted as this unit takes in the men of `other` for good (pool_strength), just before it
+## does: each still has its own men.
+signal pooling(other: Unit)
+
 ## Emitted once when a move order is amended or refused: clamp_order_destination() pulled
 ## its destination back short of block terrain or the field edge, or turned it into a hold.
 ## Carries an OrderOutcomeReport. Fires at most once per (order, requested point), however
@@ -743,7 +747,7 @@ var _ranks_closed: bool = false
 # that is not marching deals a grid within QUARTER_REDEAL_BAND of a quarter again at the quarter
 # in one tick, with only the rest turned out at the bounded rate, when the block's shape suits it
 # (_quarter_redeal_suits_shape). A rout
-# keeps it, and the rally squares it to the heading. The part a combat re-face on riders inside a
+# keeps it, and the rally squares it to the heading. The part a combat re-face at grips in a
 # foot block folded in (_absorbed_fold) is also squared on its own, with no order, once the
 # block is out of contact (_bleed_absorbed_fold).
 var _formation_angle: float = 0.0
@@ -770,7 +774,7 @@ var _grid_lag_resquare: bool = false
 # quarter is squared from there. A later order decides afresh; a rout drops it, since the rally
 # squares the fold.
 var _resquare_pending: bool = false
-# The part of _formation_angle (rad, signed like it) that combat re-faces on riders inside a
+# The part of _formation_angle (rad, signed like it) that combat re-faces at grips in a
 # foot block folded in (_face_dir's absorb), counted apart from the rest of the fold (an engage
 # re-face, a drill, a snap-absorb) so it can be squared on its own and without an order. On a
 # tick the block is out of enemy contact and not turning in place, _advance_grid_lag takes a
@@ -874,7 +878,7 @@ var _grid_lag_rate: float = 0.0
 # legs) and ABOUT_FACE (a V drill, or a rear move's turn) -- that have settled into
 # _formation_angle since anything else last moved it: _settle_order_turn adds each such leaf's
 # turn (every turn that settles there is one of these two leaf types), and every other write to
-# the fold -- a snap-absorb, a combat re-face absorbed on riders inside a foot block
+# the fold -- a snap-absorb, a combat re-face absorbed at grips in a foot block
 # (_face_dir's absorb), an engage re-face, a reform, a quarter-fold file double, the rally's
 # squaring of the fold -- clears it, and so does a rout, which keeps the fold itself (a
 # snapshot restore restores it with the fold). A new write to _formation_angle must do one or
@@ -1631,14 +1635,6 @@ enum RallyDeal { STAND, OWN }
 # exactly a quarter-turn, whose front ranks are a flank, does not count. near_front_reversed
 # ranks toward the grid's rear past it.
 const QUARTER_TURN_PAST: float = PI * 0.5 + 0.01
-# How much of a foot block's own slot footprint (soldier_block_half_extents, per axis) its
-# cavalry target's centre must lie inside, with the block in enemy contact, for a small combat
-# re-face to be folded into _formation_angle rather than turn the slot grid
-# (_cavalry_inside_foot_footprint): 1.0, the footprint itself. 0 or less turns the fold off, so
-# every small re-face turns the grid with the heading. A caller-configurable parameter
-# defaulting to MELEE_REFACE_FOLD_FOOTPRINT_SCALE, with rout_time's set-before-_ready contract.
-const MELEE_REFACE_FOLD_FOOTPRINT_SCALE: float = 1.0
-var melee_reface_fold_footprint_scale: float = MELEE_REFACE_FOLD_FOOTPRINT_SCALE
 # How far outside the block's footprint, on its flanks and rear, an enemy soldier, and the
 # centre of his unit, may stand and still count as inside it for the interior strike
 # (SoldierInteriorStrike): only the near-front ranks strike, so an enemy that has got in
@@ -5438,6 +5434,17 @@ func _face_for_action(point: Vector2, delta: float, enemy_unit: Unit = null) -> 
 	if dir.length_squared() < 0.0001:
 		return true
 	var offset: float = absf(angle_difference(facing.angle(), dir.angle()))
+	# A foe who stands near the middle of a foot block, far off its front: the bearing from the
+	# middle of the block to him names no front, and flips from side to side as he shifts a step, so
+	# the block neither turns about nor waits for a turn to strike. It keeps its heading, and the men
+	# within reach of him strike at once. A foe among the ranks further out, at the back of a wide
+	# line, still has a side he stands on, and the block turns to him: one that gives ground before
+	# him would otherwise do it with its back to him, and not get away.
+	if (_engage_turn_target != Vector2.ZERO or offset > ENGAGE_TURN_THRESHOLD) and _in_enemy_contact \
+			and _turns_man_by_man() and _enemy_at_own_middle(enemy_unit):
+		if _engage_turn_target != Vector2.ZERO:
+			_settle_engage_turn()
+		return true
 	# Already turning: keep rotating toward the (possibly moved) target and settle on arrival.
 	if _engage_turn_target != Vector2.ZERO:
 		_engage_turn_target = dir.normalized()
@@ -5445,30 +5452,31 @@ func _face_for_action(point: Vector2, delta: float, enemy_unit: Unit = null) -> 
 		if _advance_turn(_engage_turn_target, delta):
 			_settle_engage_turn()
 		return absf(angle_difference(facing.angle(), dir.angle())) <= ENGAGE_TURN_FIGHT_TOLERANCE
-	# Small offset: snap and fight now. A foot block in enemy contact whose cavalry target's
-	# centre has ridden inside its own footprint folds the snap into _formation_angle instead
-	# (_face_dir's absorb), so the heading follows the riders while the slot grid stays where
-	# the men stand. The bearing from the anchor to a point inside the block names no front:
-	# turning the grid with it would swing every slot about the anchor, the men chasing their
-	# slots would drag the anchor, and the bearing would move on, so the grid would wind round
-	# under the men. The heading is not held back, so nothing is stored to give back later: the
-	# fold left behind (counted in _absorbed_fold) is squared on its own, a bounded turn at a
-	# time, on every tick the block is out of contact (_bleed_absorbed_fold), or with the rest of
-	# the fold by an order (_square_fold_for_order) or the rally. A later engage settle, snap or
+	# Small offset: snap and fight now. In a foot block at grips each man turns to the foe where he
+	# stands: the snap is folded into _formation_angle (_face_dir's absorb), so the heading comes
+	# round while the slot grid stays under the men. Turned with the heading, the grid would swing
+	# every place about the middle of the block at once, and the men at its corners would leave the
+	# ground they fight on to walk after their places; a foe working round among the ranks would
+	# wind it round under them. The heading is not held back, so nothing is stored to give back
+	# later: the fold left behind (counted in _absorbed_fold) is squared on its own, a bounded turn
+	# at a time, on every tick the block is out of contact (_bleed_absorbed_fold), or with the rest
+	# of the fold by an order (_square_fold_for_order) or the rally. A later engage settle, snap or
 	# folded lag drops the count, and then only an order or the rally squares the fold.
 	# Archers who loose at a foe moving across them do the same: each man turns where he stands,
 	# and the block does not wheel after its mark.
-	# Every other small re-face turns the grid with the heading: holding the grid back as a
-	# march does (_reface) let foot blocks in a melee grind into each other and held a block
-	# that broke in the press, and a troop of horse keeps its own front to follow. A troop of
+	# A block whose men keep on each other and which is still closing on a foe turns its grid after
+	# its heading only as fast as its men can follow (_reface).
+	# Every other small re-face turns the grid with the heading. A troop of horse keeps its own front
+	# to follow, since no man can turn his mount in its place in the press. A troop of
 	# horse in contact turns the two together as a bounded wheel (_wheel_combat_reface), so its
 	# deep grid never turns faster than the riders on its corners can follow.
 	if offset <= ENGAGE_TURN_THRESHOLD:
-		if _loosing or (_in_enemy_contact and (_holds_its_ground() \
-				or _cavalry_inside_foot_footprint(enemy_unit))):
+		if _loosing or (_in_enemy_contact and _turns_man_by_man()):
 			_face_dir(dir, true)
 		elif _in_enemy_contact:
 			return _wheel_combat_reface(dir, offset, delta, enemy_unit)
+		elif can_keep_relationally():
+			_reface(dir)
 		else:
 			_face_dir(dir)
 		return true
@@ -5536,16 +5544,12 @@ func _face_for_action(point: Vector2, delta: float, enemy_unit: Unit = null) -> 
 ## enemy among its ranks. Any other re-face past the threshold turns in place, as before: onto
 ## a new enemy, onto one outside the footprint, or onto one the troop no longer wheels onto.
 ## An enemy inside the footprint is still wheeled toward, rather than folded into the grid as a
-## foot block folds riders inside it (_face_dir's absorb): a troop of horse with enemies among it
+## foot block folds its re-faces (_face_dir's absorb): a troop of horse with enemies among it
 ## keeps its own front to follow them, and folding would hold its grid where its riders stand
 ## while its heading went round, leaving the troop to fight with its ranks turned off its front.
 ## Some re-faces still snap, each for its own reason:
 ## - one within combat_reface_snap_turn, the margin for the jostling of a press: wheeling such
 ##   small corrections held the heading back off its enemy for the whole melee;
-## - one by a foot block: a foot block is compact, so a snap moves its corner far less, and
-##   wheeling it changed how a fight with horse runs (test_infantry_respreads_after_melee_exit:
-##   the infantry, wheeling onto riders sweeping round it, kept meeting them and did not open
-##   back out to its file pitch in time);
 ## - one onto a routing enemy: a pursuer in contact has to keep its front on a quarry that turns
 ##   away from it as fast as it flees, or it lands few blows and the router gets away;
 ## - one onto an enemy in a square or schiltron: the contact point on an omnidirectional block
@@ -5636,42 +5640,22 @@ func _enemy_inside_own_footprint(enemy_unit: Unit) -> bool:
 	return absf(local.x) <= half.x and absf(local.y) <= half.y
 
 
-## Whether this is a foot block and `enemy_unit` a cavalry unit whose centre lies inside the
-## block's own slot footprint, scaled by melee_reface_fold_footprint_scale:
-## soldier_block_half_extents (the slot grid's half-width and half-depth, padded by a mark
-## radius) in the grid's own frame (soldier_block_world_angle). The box is centred on the
-## anchor and spans the largest |x| and |y| of any slot about it, so for a block laid out with
-## a frontage_anchor_offset, whose slots reach less far on one side of the anchor, the box
-## reaches slightly past the block on that side, plus the mark padding. Only riders inside
-## a foot block count. Foot blocks fighting each other mostly stop at each other's front and
-## outer ranks (MeleeFrontLine), but a small foot squad can still stand at a block's centre
-## and wind its grid round the same way; that case is left out here.
-## TODO(#1858): fold a small re-face on a foot squad inside a foot block too.
-## Two archer blocks in melee flick their re-face tens of degrees a tick, a fault of its own.
-## A troop of horse riding through foot, or into other horse, keeps its own front to follow.
-## A troop on the cycle-charge stance does not count: it rides in, strikes and peels back out
-## by design, so its bearing does name the front it will come from again. A ROUTING enemy does
-## not count either: its men run each his own way, and one ridden down from behind lies ahead
-## on a steady bearing.
-## A far-tier block has no bodies on its slots, so nothing to keep, and a scale of 0 or less
-## turns the test off.
-func _cavalry_inside_foot_footprint(enemy_unit: Unit) -> bool:
-	if enemy_unit == null or is_cavalry or not enemy_unit.is_cavalry \
-			or enemy_unit.order_mode == ORDER_CYCLE_CHARGE \
-			or enemy_unit.state == State.ROUTING or tier == FormationTier.FAR \
-			or melee_reface_fold_footprint_scale <= 0.0:
+## Whether `enemy_unit`'s centre stands so near the middle of this block that the bearing to him
+## names no front: nearer than the block is deep or wide to either side of its middle, whichever is
+## less. Measured by distance alone, so it reads the same however far a turn has come.
+func _enemy_at_own_middle(enemy_unit: Unit) -> bool:
+	if enemy_unit == null:
 		return false
-	var half: Vector2 = soldier_block_half_extents() * melee_reface_fold_footprint_scale
-	var local: Vector2 = (enemy_unit.position - position).rotated(-soldier_block_world_angle())
-	return absf(local.x) <= half.x and absf(local.y) <= half.y
+	var half: Vector2 = soldier_block_half_extents()
+	return position.distance_to(enemy_unit.position) <= minf(half.x, half.y)
 
 
-## Whether the men of this unit, fighting, turn to a foe each on his own ground: a foot block ordered
-## to hold. A turn of the whole grid about its middle would march the men at its corners off the
-## ground they were told to keep, and the block after them. Horse can't turn a mount in its place in
-## the press, and the far tier has no men to turn, so both go on turning as one body.
-func _holds_its_ground() -> bool:
-	return order_mode == ORDER_HOLD and not is_cavalry and tier != FormationTier.FAR
+## Whether the men of this unit, fighting, turn to a foe each on his own ground: any foot block. A
+## turn of the whole grid about its middle would march the men at its corners off the ground they
+## fight on, and the block after them. Horse can't turn a mount in its place in the press, and the
+## far tier has no men to turn, so both go on turning as one body.
+func _turns_man_by_man() -> bool:
+	return not is_cavalry and tier != FormationTier.FAR
 
 
 ## Finish an engage turn-in-place: fold the rotation into _formation_angle (so the men keep
@@ -5728,7 +5712,7 @@ func _settle_engage_turn() -> void:
 ## heading tick by tick without a formed pivot goes through _reface instead, which keeps the
 ## grid where the men stand and lets it follow at a bounded rate. A combat re-face
 ## (_face_for_action) and a form-up hold still snap here (a form-up reshapes its frontage in
-## the same tick), except a combat re-face on riders inside a foot block, which sets `absorb`,
+## the same tick), except a foot block's combat re-face at grips, which sets `absorb`,
 ## and a cavalry block's in enemy contact larger than combat_reface_snap_turn, which wheels the
 ## heading and grid together at a bounded rate instead (_wheel_combat_reface).
 ## A LARGE snap (e.g. an idle unit's
@@ -5751,7 +5735,7 @@ func _settle_engage_turn() -> void:
 ## countermarched reform) instead of a reform.
 ##
 ## `absorb` folds the change into _formation_angle whatever its size, so no slot moves: a combat
-## re-face against riders inside a foot block (_face_for_action). The change is also counted in
+## re-face at grips in a foot block (_face_for_action). The change is also counted in
 ## _absorbed_fold, and _advance_grid_lag squares that part of the fold on its own, a bounded turn
 ## at a time, on every tick the block is out of contact and not turning in place
 ## (_bleed_absorbed_fold); an order (_square_fold_for_order) or the rally squares it sooner with
@@ -5798,7 +5782,8 @@ func _face_dir(dir: Vector2, absorb: bool = false) -> void:
 ## front men held against the enemy's lets the blocks grind into each other, and a block that
 ## then breaks is held in the press. The callers are the ordered marches that do not pivot as
 ## a formation (an undisciplined or hasty move order, a held maneuver facing) and a hasty
-## reform hold. A combat re-face (_face_for_action) and a combat march (_move_to's chases and
+## reform hold, and a block whose men keep on each other (can_keep_relationally) as it closes on a
+## foe. Any other combat re-face (_face_for_action) and a combat march (_move_to's chases and
 ## caracole) do not come here.
 func _reface(dir: Vector2) -> void:
 	if dir.length_squared() <= 0.0001:   # _face_dir's own zero-direction guard
@@ -5876,7 +5861,7 @@ func _fold_grid_lag() -> void:
 ## RESQUARE_CONTACT_CLEAR_TIME (_contact_clear_time, counted here) on a tick it does not turn in
 ## place (is_maneuver_turning). A heading pivot does not hold it back: a chase re-aims nearly
 ## every tick, and _close_resquare_lag_in_pivot turns the residue out through the pivots. With
-## no lag and no order's re-square waiting, a fold absorbed onto riders inside the block
+## no lag and no order's re-square waiting, a fold absorbed at grips
 ## (_absorbed_fold) is squared here a bounded step a tick on every tick out of contact
 ## (_bleed_absorbed_fold).
 func _advance_grid_lag(delta: float) -> void:
@@ -5947,7 +5932,7 @@ func _close_resquare_lag_in_pivot(delta: float) -> void:
 	_render_dirty = true
 
 
-## One tick of squaring a fold absorbed onto riders inside the block (_absorbed_fold), and only
+## One tick of squaring a fold absorbed at grips (_absorbed_fold), and only
 ## that part of the fold: the slot grid turns onto the heading by a bounded turn, its rate
 ## building and shedding at bounded_turn_accel and easing to a stop (bounded_turn_step), recorded
 ## in _grid_lag_rate for SoldierBodies.step to feed forward as a lag's turn is. A heading pivot
@@ -5986,7 +5971,9 @@ func _bleed_absorbed_fold(delta: float) -> void:
 		_absorbed_drill_turn = 0.0   # and the fold stands off the drilled line
 		_grid_lag_rate = 0.0
 		return
-	var radius: float = _formation_local_half_extents().length()
+	# Men who keep on each other come round about their guide, not about the middle of the block.
+	var radius: float = WheelRoom.reach(_sim_soldier_pos, _sim_soldier_pos[SoldierKeepingGuide.guide_of(self)]) \
+			if _kept_on_men else _formation_local_half_extents().length()
 	var max_rate: float = bounded_turn_rate(radius)
 	var pivot_rate: float = _facing_turn_step / delta
 	var rate: float = bounded_turn_step(_grid_lag_rate, target, max_rate,
@@ -8088,10 +8075,11 @@ func can_keep_relationally() -> bool:
 ## Whether `count` men step on SoldierKeeping this tick: the block can keep (can_keep_relationally),
 ## it is not squared, and no explicatio has its own plan.
 ## A drill turn or a wheel (is_maneuver_turning) turns the men's facings under them, so the slot
-## grid still runs it until the men take their facings from each other; and after an about-face
-## (_formation_mirror_x) or while the grid is folded off the men's front (grid_fold: a quarter-turn
-## in place, or the lag a resquaring grid unwinds, which can hold up to a quarter-turn) the files
-## no longer run left to right across the men's front, so the grid keeps them, as it does for the
+## grid still runs it until the men take their facings from each other. Once a turn in place is
+## made, to a flank or about, and the block stands, each keeps on the same men as before it
+## (GuideFlank.fronts), and on a march they go off so (GuideFlank.goes_as_turned). The grid
+## keeps them on a march to contact that finds them turned, after an about-face taken into the files (_formation_mirror_x),
+## and while a resquaring grid unwinds its lag (grid_fold), as it does for the
 ## explicatio (explicatio_undoable). The men keep on each other only on a march their guide walks
 ## (marches_on_guide) or while the block stands unordered (stands_unordered); under any other
 ## order, in a fight, or on any move of the unit's own (a support, a chase, a skirmisher's kiting,
@@ -8100,7 +8088,8 @@ func keeps_relationally(count: int) -> bool:
 	return can_keep_relationally() and count > 0 and (marches_on_guide() or stands_unordered()) \
 			and not in_square() \
 			and not explicatio_drill_active() and not is_maneuver_turning() \
-			and not _formation_mirror_x and cos(grid_fold()) >= 1.0 - 1e-6 \
+			and not _formation_mirror_x and (not GuideFlank.stands_turned(self) \
+					or stands_unordered() and is_zero_approx(_grid_lag) or GuideFlank.goes_as_turned(self)) \
 			and _sim_soldier_file.size() >= count \
 			and (_sim_soldier_rank.size() >= count or _sim_soldier_rank.is_empty()) \
 			and _sim_soldier_pos.size() >= count and _sim_body_vel.size() >= count \
@@ -13110,7 +13099,7 @@ func start_order_response(keeps_places: bool = false) -> void:
 	# was marching when the order came (MOVING, on a move, an attack or a chase). has_move_target
 	# adds the plain move; some order paths clear it before responding, so it cannot stand alone.
 	_order_square_marching = has_move_target or state == State.MOVING
-	if keeps_places:
+	if keeps_places or GuideFlank.goes_as_turned(self):
 		_resquare_pending = false
 		return
 	_square_fold_for_order(current_order == null or current_order.countermarch_variant < 0,
@@ -13341,6 +13330,7 @@ func pool_strength(other: Unit, cohesion_floor: float) -> bool:
 	var total: float = a + b
 	if total <= 0.0:
 		return false
+	pooling.emit(other)
 	max_soldiers += other.max_soldiers
 	# Strength-weighted blend so the bigger regiment dominates the result.
 	attack = int(round((attack * a + other.attack * b) / total))
@@ -14721,7 +14711,6 @@ func to_snapshot_dict() -> Dictionary:
 		"rally_deal": rally_deal, "rout_reaction_time": rout_reaction_time,
 		"foot_pursuit": foot_pursuit, "horse_pursuit": horse_pursuit,
 		"cornered": cornered,
-		"melee_reface_fold_footprint_scale": melee_reface_fold_footprint_scale,
 		"combat_reface_snap_turn": combat_reface_snap_turn,
 		"combat_wheel_rate": _combat_wheel_rate, "combat_wheel_offset": _combat_wheel_offset,
 		"combat_wheel_last_offset": _combat_wheel_last_offset,
@@ -15100,8 +15089,6 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	horse_pursuit = int(d.get("horse_pursuit", horse_pursuit))
 	cornered = int(d.get("cornered", cornered))
 	rout_reaction_time = float(d.get("rout_reaction_time", rout_reaction_time))
-	melee_reface_fold_footprint_scale = float(d.get("melee_reface_fold_footprint_scale",
-			melee_reface_fold_footprint_scale))
 	combat_reface_snap_turn = float(d.get("combat_reface_snap_turn", combat_reface_snap_turn))
 	_combat_wheel_rate = float(d.get("combat_wheel_rate", _combat_wheel_rate))
 	_combat_wheel_offset = float(d.get("combat_wheel_offset", _combat_wheel_offset))

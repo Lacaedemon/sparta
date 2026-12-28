@@ -365,6 +365,17 @@ func test_a_malformed_script_in_a_hosted_recorder_fails_without_quitting() -> vo
 	assert_string_contains(recorder.failure_message, "tier_ranges")
 
 
+func test_a_general_plan_that_is_no_plan_stops_the_recording() -> void:
+	var path := _use_temp_script({"seed": "1", "general_plan": {"plan": "ambush"}})
+	var recorder: Node = load("res://tools/demo/DemoInputRecorder.tscn").instantiate()
+	add_child_autofree(recorder)
+	await get_tree().physics_frame   # a battle would begin deferred
+	_drop_temp_script(path)
+	assert_push_error("general_plan is not a plan")
+	assert_eq(recorder.failure_code, 2)
+	assert_null(recorder._battle, "no clip of a general who fights some other way")
+
+
 ## A 40-man Infantry block facing south, named so the warning can be told apart.
 func _block_at(pos: Vector2, label: String) -> Unit:
 	var u: Unit = Unit.new()

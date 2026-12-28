@@ -5,8 +5,8 @@ extends GutTest
 ## the whole grid about the anchor at once: a deep block's corner slot moved its radius times the
 ## turn in a single tick while the riders, held in the press, stayed where they stood. A
 ## correction within combat_reface_snap_turn (a few degrees) still snaps, and so does every
-## correction out of contact, on a far-tier block, and on a foot block (riders inside a foot
-## block fold the turn into the grid instead: test_melee_reface_inside_block.gd).
+## correction out of contact and on a far-tier block. A foot block's heading snaps too, but its
+## grid stays under the men (test_melee_reface_inside_block.gd).
 
 const DT := 1.0 / 60.0
 const FACING_TOL := 1e-5
@@ -191,7 +191,7 @@ func test_a_foot_block_in_contact_still_snaps() -> void:
 	var e := _make_enemy(_bearing_point(30.0))
 	u._face_for_action(e.position, DT, e)
 	assert_almost_eq(u.facing.angle(), (e.position - u.position).angle(), FACING_TOL,
-		"a compact foot block snaps onto its enemy as before")
+		"a foot block faces its enemy at once")
 
 
 func test_a_reface_onto_a_routing_enemy_still_snaps() -> void:

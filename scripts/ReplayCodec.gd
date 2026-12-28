@@ -23,6 +23,9 @@ static func encode(state: Dictionary) -> Dictionary:
 	var map_data: Dictionary = state.get("map", {})
 	if not map_data.is_empty():
 		payload["map"] = map_data
+	var general_plan: Dictionary = state.get("general_plan", {})
+	if not general_plan.is_empty():
+		payload["general_plan"] = general_plan
 	# Stamp the spawn-layout fingerprint so playback can fail loudly if a later
 	# build's spawn table no longer matches the layout these orders were
 	# recorded against (the silent spawn-drift failure mode). Absent when Battle

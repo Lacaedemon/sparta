@@ -16,6 +16,11 @@ extends RefCounted
 ##                                            #   thresholds for that faction.
 ##     "provinces": [
 ##       {"id","name","owner","army","adj":[ids], "polygon":[[x,y],...], "label":[x,y],
+##        "regiments": [{"type","count","morale","training"}, ...],   # optional; the army
+##                               # regiment by regiment, in place of "army". A type is one of
+##                               # CampaignArmy.TYPES, and what a regiment leaves out is its
+##                               # type's own. "army": N raises N full regiments of the
+##                               # default line.
 ##        "one_way": <bool>,     # optional, default false; declares this province's
 ##                               # one-way exits intentional, suppressing the asymmetry warning
 ##        "deployment_gap_m": <m>}  # optional; metres between the two armies' spawn lines
@@ -39,6 +44,7 @@ extends RefCounted
 ## is recoverable (the caller falls back to the default map), so both push_warning()
 ## with a clear message and return {} (empty = failure) rather than a hard error.
 
+const CampaignArmyRef = preload("res://scripts/campaign/CampaignArmy.gd")
 const CampaignCalendarRef = preload("res://scripts/campaign/CampaignCalendar.gd")
 const CampaignProjectionRef = preload("res://scripts/campaign/CampaignProjection.gd")
 
@@ -96,11 +102,18 @@ static func parse_map(raw: Dictionary) -> Dictionary:
 		if typeof(p) != TYPE_DICTIONARY:
 			push_warning("Campaign map: each province must be an object")
 			return {}
-		for key in ["id", "name", "owner", "army", "adj", "polygon"]:
+		for key in ["id", "name", "owner", "adj", "polygon"]:
 			if not p.has(key):
 				push_warning("Campaign map: province is missing '%s': %s" % [key, p])
 				return {}
 		var id := int(p["id"])
+		if p.has("army") == p.has("regiments"):
+			push_warning("Campaign map: province %d needs either an 'army' or its 'regiments'" % id)
+			return {}
+		var regiments: Variant = CampaignArmyRef.raise(int(p["army"])) if p.has("army") \
+				else _parse_regiments(p["regiments"], "Campaign map: province %d" % id)
+		if regiments == null:
+			return {}
 		if ids.has(id):
 			push_warning("Campaign map: duplicate province id %d" % id)
 			return {}
@@ -142,7 +155,7 @@ static func parse_map(raw: Dictionary) -> Dictionary:
 				return {}
 			one_way = p["one_way"]
 		var province: Dictionary = {
-			"id": id, "name": str(p["name"]), "owner": owner, "army": int(p["army"]),
+			"id": id, "name": str(p["name"]), "owner": owner, "regiments": regiments,
 			"adj": adj, "polygon": poly, "label": label,
 			"one_way": one_way,
 		}
@@ -351,3 +364,30 @@ static func polygon_centre(poly: PackedVector2Array) -> Vector2:
 	for v in poly:
 		sum += v
 	return sum / maxi(1, poly.size())
+
+
+## The regiments of a map file's list, or null, with a warning naming `where`, if one is no
+## regiment. Only its type must be given.
+static func _parse_regiments(raw: Variant, where: String) -> Variant:
+	if typeof(raw) != TYPE_ARRAY:
+		push_warning("%s 'regiments' must be an array of {type, count, morale, training}" % where)
+		return null
+	var out: Array = []
+	for r: Variant in raw:
+		if typeof(r) != TYPE_DICTIONARY or not CampaignArmyRef.TYPES.has(str(r.get("type", ""))):
+			push_warning("%s has a regiment that is none of %s: %s" % [where, ", ".join(CampaignArmyRef.TYPES.keys()), r])
+			return null
+		var own: Dictionary = CampaignArmyRef.regiment(str(r["type"]))
+		for key: String in ["count", "morale", "training"]:
+			if r.has(key) and typeof(r[key]) != TYPE_INT and typeof(r[key]) != TYPE_FLOAT:
+				push_warning("%s has a regiment whose '%s' is no number: %s" % [where, key, r])
+				return null
+		own["count"] = int(r.get("count", own["count"]))
+		own["morale"] = float(r.get("morale", own["morale"]))
+		own["training"] = float(r.get("training", own["training"]))
+		if own["count"] < 1 or own["morale"] <= 0.0 or own["morale"] > CampaignArmyRef.FULL_MORALE \
+				or own["training"] < 0.0 or own["training"] > 1.0:
+			push_warning("%s has a regiment with a figure out of range: %s" % [where, r])
+			return null
+		out.append(own)
+	return out

@@ -20,7 +20,7 @@ static func way(unit: Unit, from: Vector2) -> PackedVector2Array:
 	var close: PackedVector2Array = GuideWay.ways(unit).find(from, to)
 	var ample: PackedVector2Array = _ample(unit).find(from, to)
 	if not ample.is_empty() and (close.is_empty()
-			or _length(from, ample) <= _length(from, close) * unit.guide_ample_way):
+			or length(from, ample) <= length(from, close) * unit.guide_ample_way):
 		return ample
 	if not close.is_empty():
 		return close
@@ -35,7 +35,8 @@ static func _ample(unit: Unit) -> RouteRoundBoxes:
 	return out
 
 
-static func _length(from: Vector2, points: PackedVector2Array) -> float:
+## How long the way from `from` through `points` is.
+static func length(from: Vector2, points: PackedVector2Array) -> float:
 	var out: float = 0.0
 	for to in points:
 		out += from.distance_to(to)

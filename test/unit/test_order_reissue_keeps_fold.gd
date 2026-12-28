@@ -203,8 +203,10 @@ func test_a_quarter_fold_in_contact_waits_too() -> void:
 
 func test_a_quarter_fold_out_of_contact_is_still_dealt_square_at_once() -> void:
 	# The deliberate re-square: the men take the nearest cells of the squared grid where they
-	# stand, as a frontage reshape does, rather than wheeling the block about its centre.
+	# stand, as a frontage reshape does, rather than wheeling the block about its centre. Men who keep
+	# on each other are dealt nothing: they march off as they stand (test_goes_as_turned.gd).
 	var u := _unit()
+	u.relational_keeping = false
 	_fold(u, 90.0)
 	var before: PackedVector2Array = u.soldier_world_slots(u.soldiers)
 	_reissue(u)

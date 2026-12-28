@@ -19,8 +19,8 @@ func after_each() -> void:
 
 ## Marches sixty foot on `files`, facing west from (1200, 700), to `mark` through a gap 7.5 m wide in a wall of rock
 ## whose near side stands at `wall`, and gives how far any of them came from his place while the block was neither
-## narrowing nor widening.
-func _march(files: int, mark: Vector2, wall: float) -> void:
+## narrowing nor widening, which is to be for more than `least_judged` ticks.
+func _march(files: int, mark: Vector2, wall: float, least_judged: int = 300) -> void:
 	Replay.forced_seed = 2354
 	_battle = load("res://scenes/Battle.tscn").instantiate()
 	_battle.drill_mode = true
@@ -46,7 +46,7 @@ func _march(files: int, mark: Vector2, wall: float) -> void:
 			for i in range(60):
 				off = maxf(off, places[i].distance_to(u._sim_soldier_pos[i]))
 	assert_lt(u.position.distance_to(mark), 10.0, "%d files, wall at %d: it comes to its mark" % [files, wall])
-	assert_gt(judged, 300, "precondition: for some seconds it is neither narrowing nor widening (%d ticks)" % judged)
+	assert_gt(judged, least_judged, "precondition: for a while it is neither narrowing nor widening (%d ticks)" % judged)
 	assert_lt(off, 1.5 * u.file_pitch_wu(), "and its men keep their places all the way")
 
 
@@ -61,4 +61,6 @@ func test_a_block_bound_down_the_gap_comes_into_line_with_it_first() -> void:
 
 
 func test_a_block_wider_than_the_gap_narrows_and_turns_clear_of_the_rock() -> void:
-	await _march(11, MARK, 860.0)
+	await _march(11, MARK, 860.0, 30)   # its files are up again only just before its mark
+	await after_each()
+	await _march(11, MARK - Vector2(250, 0), 860.0)

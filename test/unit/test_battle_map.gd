@@ -3,6 +3,7 @@ extends GutTest
 ## Battle rebuilding its battlefield from instance map data instead of the consts.
 ## The consts remain the DEFAULT map; these tests pin both halves of that split.
 
+const CampaignArmyRef = preload("res://scripts/campaign/CampaignArmy.gd")
 const CampaignBattle = preload("res://scripts/campaign/CampaignBattle.gd")
 
 
@@ -371,7 +372,7 @@ func test_campaign_clash_deployment_gap_widens_the_battle() -> void:
 	# Battle.deployment_gap_m, so the campaign path and the direct-parameter path
 	# above produce the same geometry.
 	CampaignBattle.active = true
-	CampaignBattle.pending = {"attacker_strength": 3, "defender_strength": 3, "deployment_gap_m": 45.0}
+	CampaignBattle.pending = {"attacker": CampaignArmyRef.raise(3), "defender": CampaignArmyRef.raise(3), "deployment_gap_m": 45.0}
 	var scene := load("res://scenes/Battle.tscn") as PackedScene
 	var battle: Node = scene.instantiate()
 	add_child_autofree(battle)
@@ -382,7 +383,7 @@ func test_campaign_clash_deployment_gap_widens_the_battle() -> void:
 
 func test_campaign_clash_without_a_gap_keeps_the_default_lines() -> void:
 	CampaignBattle.active = true
-	CampaignBattle.pending = {"attacker_strength": 3, "defender_strength": 3}
+	CampaignBattle.pending = {"attacker": CampaignArmyRef.raise(3), "defender": CampaignArmyRef.raise(3)}
 	var scene := load("res://scenes/Battle.tscn") as PackedScene
 	var battle: Node = scene.instantiate()
 	add_child_autofree(battle)
