@@ -853,12 +853,12 @@ func _held_east(by: String, west_step: float) -> SoldierPushBack.Crowd:
 	return c
 
 
-## A man held fast one way stops a comrade only that way (SoldierPressStop._against): by the rock,
-## the edge of his ground, or a foe on his east, a comrade coming on at him from the west keeps no
-## speed east and is held fast in turn, and one going north past him along the rock face or the
-## edge, his body bearing on him only across the way he is held, goes on as he was, not held.
+## A man held fast one way stops a comrade only that way (SoldierPressStop._against): by the rock
+## or the edge of his ground on his east, a comrade coming on at him from the west keeps no speed
+## east and is held fast in turn, and one going north past him along the rock face or the edge, his
+## body bearing on him only across the way he is held, goes on as he was, not held.
 func test_a_man_held_one_way_stops_a_comrade_only_that_way() -> void:
-	for by: String in ["rock", "edge", "foe"]:
+	for by: String in ["rock", "edge"]:
 		var c := _held_east(by, 0.5)
 		assert_true(PushBackTouch.touching(c, 0, 1) and PushBackTouch.touching(c, 0, 2),
 				"%s: setup: both comrades touch him" % by)
@@ -866,6 +866,17 @@ func test_a_man_held_one_way_stops_a_comrade_only_that_way() -> void:
 		assert_eq(c.vel[2], Vector2(0, -30), "%s: the one going north past him goes on" % by)
 		assert_eq(c.held_fast.slice(0, 3), PackedByteArray([1, 1, 0]),
 				"%s: he and the comrade from the west are held fast, the other not" % by)
+
+
+## A foe touching a man holds him fast every way (SoldierPressStop.ANY_WAY): the comrade from the
+## west and the one going north past him both keep no speed into him, and both are held in turn.
+func test_a_foe_holds_a_man_fast_every_way() -> void:
+	var c := _held_east("foe", 0.5)
+	assert_true(PushBackTouch.touching(c, 0, 1) and PushBackTouch.touching(c, 0, 2),
+			"setup: both comrades touch him")
+	assert_eq(c.vel[1], Vector2.ZERO, "the comrade from the west keeps no speed east")
+	assert_eq(c.vel[2], Vector2.ZERO, "nor the one going north, into him")
+	assert_eq(c.held_fast, PackedByteArray([1, 1, 1, 1]), "all are held fast")
 
 
 ## A comrade whose body bears on a man held fast is held in turn only when his own step goes the

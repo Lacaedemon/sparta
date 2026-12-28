@@ -2,14 +2,15 @@ class_name SoldierPressStop
 extends RefCounted
 ## Men stopping down a press (PushBackSettle.settle). A man is held fast one way by what stops him
 ## going it: the rock that held him off it (PushBackHold.rock_holds), the edge of his ground where
-## it held him off it (PushBackHold.fence_holds, each edge alone), or a foe touching him (the line to
-## the foe). A man touching a man held fast keeps no speed the way that man cannot go beyond what
-## that man goes that way, and only when his own body bears on him that way: a man passing along a
-## rock face or an edge, or pressing a man along it, goes on as he was. A man whose own step bears
-## on a man held fast is held fast that same way in turn, so a file in a press carries only what
-## its legs push this tick all the way back. A man touching only free comrades meets them once
-## (PushBackComrades._go_together) and brakes on his legs, so a file stepping out of a press keeps
-## its file. Being held fast is no man's choice: it is the contact constraint that a body cannot
+## it held him off it (PushBackHold.fence_holds, each edge alone); a foe touching him holds him fast
+## every way (ANY_WAY). A man touching a man held fast keeps no speed the way that man cannot go
+## beyond what that man goes that way, and only when his own body bears on him that way: a man
+## passing along a rock face or an edge, or pressing a man along it, goes on as he was. A man held
+## every way stops each man whose body bears on him along the line between them. A man whose own
+## step bears on a man held fast is held fast that same way in turn, so a file in a press carries
+## only what its legs push this tick all the way back. A man touching only free comrades meets them
+## once (PushBackComrades._go_together) and brakes on his legs, so a file stepping out of a press
+## keeps its file. Being held fast is no man's choice: it is the contact constraint that a body cannot
 ## move into one that cannot move, carried pair by touching pair over the passes as _part carries
 ## an overlap, each pair reading only its two men. No man's legs read it this tick: each feels his
 ## own next tick (Crowd.held_fast, in_press).
@@ -19,6 +20,8 @@ extends RefCounted
 ## 2 * 16 cover a press 32 deep, more than the Thebans' 25 shields at Delium (Thucydides 4.93).
 ## They end at a pass that stops and holds nobody new (every trim counts, float32 leftovers too).
 const STOP_PASSES: int = 16
+## The hold of a man held fast every way (by a foe touching him, _held), not one way only.
+const ANY_WAY := Vector2.ZERO
 
 
 ## The ways the men of a crowd are held fast: each hold is one man and a unit way he cannot go,
@@ -96,8 +99,9 @@ static func _spread(c: SoldierPushBack.Crowd, pairs: PackedInt32Array, touching:
 ## Man `i` of `c` against man `j`, touching him, for each way `w` that j is held (`holds`) and that
 ## i's body bears on him (the line from i to j leans along w): i keeps no speed along w beyond what
 ## j goes along it (PushBackStopInto.stop_into) when `stop`, and is held that way himself when his
-## own step goes along w (a man passing alongside does not). Returns whether this trimmed or newly
-## held i.
+## own step goes along w (a man passing alongside does not). Held every way (ANY_WAY), j is held
+## along the line from i to j, and i in turn every way. Returns whether this trimmed or newly held
+## i.
 static func _against(c: SoldierPushBack.Crowd, holds: Holds, i: int, j: int, stop: bool) -> bool:
 	var e: int = holds.first[j]
 	if e < 0 or c.down[i] == 1 or c.down[j] == 1:
@@ -107,18 +111,23 @@ static func _against(c: SoldierPushBack.Crowd, holds: Holds, i: int, j: int, sto
 	while e >= 0:
 		var w: Vector2 = holds.way[e]
 		e = holds.next[e]
+		var held: Vector2 = w
+		if w == ANY_WAY:
+			w = toward.normalized()   # held every way: the way i's body bears on him
 		if toward.dot(w) <= 0.0:
 			continue   # his body does not bear on j the way j is held
 		changed = (stop and PushBackStopInto.stop_into(c, i, j, w)) or changed
 		if c.step[i].dot(w) > PushBackRoundoff.at(c.pos[i]):
-			changed = holds.add(i, w) or changed
+			changed = holds.add(i, held) or changed
 	return changed
 
 
 ## Each man of `c` held fast this tick, and each way: by the rock that held him off it, by each edge
 ## of his ground that held him off it (PushBackHold; merely standing on either, or off his ground,
-## holds nobody up), and by each foe touching him (among the pairs `touching` of `pairs`), along
-## the line to that foe.
+## holds nobody up), and every way (ANY_WAY) by each foe touching him (among the pairs `touching`
+## of `pairs`): held only along the line to the foe, two equal files pressing on a man between
+## them did not stand.
+## TODO(#2385): a foe can give way, so he should not hold a man fast against pushes from every side.
 static func _held(c: SoldierPushBack.Crowd, pairs: PackedInt32Array,
 		touching: PackedInt32Array) -> Holds:
 	var holds := Holds.new(c.pos.size())
@@ -135,7 +144,6 @@ static func _held(c: SoldierPushBack.Crowd, pairs: PackedInt32Array,
 		var i: int = pairs[2 * q]
 		var j: int = pairs[2 * q + 1]
 		if c.team[i] != c.team[j]:
-			var line: Vector2 = (c.pos[j] - c.pos[i]).normalized()
-			holds.add(i, line)
-			holds.add(j, -line)
+			holds.add(i, ANY_WAY)
+			holds.add(j, ANY_WAY)
 	return holds

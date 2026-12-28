@@ -1,5 +1,5 @@
 {
-  "_comment": "Men held fast stop the men behind them (SoldierPressStop, #2108). A small block of 30 infantry holds with a rock wall at its back; a block of 120 infantry, ten abreast and twelve deep, drives it against the rock, and the small block routs along the rock with the deep block after it. Measured 2026-12-28 on the press-stop branch against its base, claude/1672-crush-precursor at d66e2882, with dump-state (full state, every 30 ticks to 1800) on both, seed runs 0 to 4. While the blocks fight at arm's length no man touches a man held fast, and the two runs are the same tick for tick: on seed run 0 their per-tick state hashes first part at tick 917 (on runs 1 to 4 at ticks 725, 1141, 1137 and 1130). On seed run 0 the small block (uid 0) first reads ROUTING at tick 1110 (1080 on the base). From its rout to tick 1800 the most compressed man of either block bears at most 2684 units of compression (tick 1140), against 5586 on the base (tick 1680); on seed runs 1 to 4 the peaks are 1292, 2918, 5498 and 1186 against the base's 3334, 9143, 2101 and 2790, so the press is lighter on four runs of five and heavier on run 3. Ticks 600, 900 and 1800 are pinned below: 600 and 900 match the base, 1800 is after the two runs part.",
+  "_comment": "Men held fast stop the men behind them (SoldierPressStop, #2108): the rock and the edge of a man's ground hold him only the way he cannot go, a foe touching him every way. A small block of 30 infantry holds with a rock wall at its back; a block of 120 infantry, ten abreast and twelve deep, drives it against the rock, and the small block routs along the rock with the deep block after it. Measured 2026-12-28 on the press-stop branch (rock and edge holds kept by their way, foe holds every way) against its base, claude/1672-crush-precursor at d66e2882, with dump-state (full state every 30 ticks to 1800 on the branch, the per-tick hash stream on both), seed runs 0 to 4. While the blocks fight at arm's length no man touches a man held fast, and the two runs are the same tick for tick: on seed run 0 their per-tick state hashes first part at tick 1023 (on runs 1 to 4 at ticks 827, 1142, 1001 and 1051). On seed run 0 the small block (uid 0) first reads ROUTING at tick 1110 (1080 on the base). From its rout to tick 1800 the most compressed man of either block bears at most 2873 units of compression (tick 1530), against 5586 on the base (tick 1680); on seed runs 1 to 4 the peaks are 2370, 4304, 3942 and 1698 against the base's 3334, 9143, 2101 and 2790, so the press is lighter on runs 0, 1 and 2 and heavier on runs 3 and 4. Ticks 600, 900 and 1800 are pinned below: 600 and 900 match the base, 1800 is after the two runs part.",
   "seed": "21082108",
   "all_teams_control": true,
   "map": {
@@ -24,8 +24,8 @@
     {"tick": 600, "uid": 1, "field": "soldiers", "value": 118},
     {"tick": 900, "uid": 0, "field": "soldiers", "value": 21},
     {"tick": 900, "uid": 1, "field": "soldiers", "value": 114},
-    {"tick": 1800, "uid": 0, "field": "soldiers", "value": 14},
-    {"tick": 1800, "uid": 1, "field": "soldiers", "value": 107},
+    {"tick": 1800, "uid": 0, "field": "soldiers", "value": 8},
+    {"tick": 1800, "uid": 1, "field": "soldiers", "value": 109},
     {"tick": 1800, "uid": 0, "field": "state", "value": "ROUTING"}
   ]
 }
