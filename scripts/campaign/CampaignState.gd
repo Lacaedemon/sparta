@@ -15,6 +15,7 @@ extends RefCounted
 ## (polygons, label positions, colours) lives with the map data for the renderer.
 
 const CampaignArmyRef = preload("res://scripts/campaign/CampaignArmy.gd")
+const CampaignQuickBattleRef = preload("res://scripts/campaign/CampaignQuickBattle.gd")
 
 const NO_WINNER := -1
 ## fell_back_to of an army that had nowhere to go.
@@ -60,12 +61,11 @@ var _truce: Dictionary = {}
 
 var _rng := RandomNumberGenerator.new()
 
-# Home-ground edge for the defender, and the casualty severity of a fight. Pulled
-# out as constants so the auto-resolve is easy to tune (and to read in tests).
+# The defender's edge on its home ground, and the range of each side's luck. In a fight settled
+# here both multiply the foes a side fells (CampaignQuickBattle.fight).
 const DEFENDER_BONUS := 1.2
 const ROLL_MIN := 0.75
 const ROLL_MAX := 1.25
-const CASUALTY_SEVERITY := 0.6
 
 # The morale a regiment gets back in a turn that its army stays where it is. A guess, tuned so
 # that men who broke (Unit.RALLY_MORALE) are themselves again in about four turns.
@@ -261,28 +261,22 @@ func move_or_attack(from_id: int, to_id: int) -> Dictionary:
 		_mark_acted(from_id, to_id)
 		return result
 
-	# Contested: auto-resolve with dice, then apply the outcome as a fought battle's is. The dice
-	# thin every regiment of the side that wins alike, and leave nothing of the side that loses.
-	var atk_roll := weight_of(from_id) * _rng.randf_range(ROLL_MIN, ROLL_MAX)
-	var def_roll := weight_of(to_id) * DEFENDER_BONUS * _rng.randf_range(ROLL_MIN, ROLL_MAX)
-	var won: bool = atk_roll > def_roll
-	var closeness := def_roll / atk_roll if won else atk_roll / def_roll   # 0 (rout) .. 1 (near thing)
-	var left: Array = CampaignArmyRef.thinned(from["regiments"] if won else to["regiments"],
-			1.0 - CASUALTY_SEVERITY * closeness)
-	for r: Dictionary in left:
-		r["training"] = CampaignArmyRef.hardened(r["training"], learnt_in_a_fight)
-	return resolve_attack(from_id, to_id, {
-		"attacker_won": won, "attacker": left if won else [], "defender": [] if won else left})
+	# Contested: settle it here, by what each army is made of and a little luck, then apply the
+	# outcome as a fought battle's is.
+	var attacker_luck: float = _rng.randf_range(ROLL_MIN, ROLL_MAX)
+	var defender_luck: float = _rng.randf_range(ROLL_MIN, ROLL_MAX)
+	return resolve_attack(from_id, to_id, CampaignQuickBattleRef.fight(from["regiments"], to["regiments"],
+			attacker_luck, defender_luck * DEFENDER_BONUS, learnt_in_a_fight))
 
 
-## Apply a decided clash, `outcome` being {attacker_won, attacker, defender}: the regiments each
-## side has left. A tactical battle and the dice above both hand in that much, so they end in the
-## same state. On a win the attackers hold `to`, and defenders who are left fall back
-## (_way_back). On a loss the defenders hold it, and attackers who are left are back where they
-## set out, with their move for the turn spent. The caller must have validated the clash (e.g.
-## via the can_move that launched the battle).
-## On top of move_or_attack's, the result has {attacker_men, defender_men, fell_back_to}: the men
-## each side has left, and the province the beaten side is in, or NOWHERE if it is gone.
+## Apply a decided clash, `outcome` being {attacker_won, attacker, defender, seconds}: the
+## regiments each side has left, and how long the battle took if that is known. A tactical battle
+## and one settled on the map both hand in that much, so they end in the same state. On a win the
+## attackers hold `to`, and defenders who are left fall back (_way_back). On a loss the defenders
+## hold it, and attackers who are left are back where they set out, with their move for the turn
+## spent. The caller must have validated the clash (e.g. via the can_move that launched the battle).
+## On top of move_or_attack's, the result has {attacker_men, defender_men, fell_back_to, seconds}:
+## the men each side has left, and the province the beaten side is in, or NOWHERE if it is gone.
 func resolve_attack(from_id: int, to_id: int, outcome: Dictionary) -> Dictionary:
 	var from: Dictionary = provinces[from_id]
 	var to: Dictionary = provinces[to_id]
@@ -293,7 +287,7 @@ func resolve_attack(from_id: int, to_id: int, outcome: Dictionary) -> Dictionary
 		"ok": true, "combat": true, "reinforced": false, "attacker_won": won,
 		"from": from_id, "to": to_id, "attacker": army_of(from_id),
 		"defender": army_of(to_id), "defender_owner": int(to["owner"]),
-		"fell_back_to": NOWHERE,
+		"fell_back_to": NOWHERE, "seconds": float(outcome.get("seconds", 0.0)),
 	}
 	if won:
 		var back: int = _way_back(to_id) if not defenders.is_empty() else NOWHERE

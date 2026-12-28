@@ -78,9 +78,9 @@ func test_click_selects_then_orders() -> void:
 	var before_owner: int = map._state.owner_of(6)
 	map._on_click(c[6])
 	assert_eq(map._selected, -1, "issuing an order clears the selection")
-	assert_eq(map._state.army_of(0), 0, "the ordered army left its origin")
-	# Either it was taken (owner flips) or the assault failed (still Gallic) — both fine,
-	# we only assert the order resolved without error and consumed the army.
+	assert_eq(map._state.movable_provinces(0).has(0), false, "the ordered army has spent its move")
+	# Either it was taken (owner flips) or the assault failed (still Gallic) -- both fine,
+	# we only assert the order resolved without error.
 	assert_true(map._state.owner_of(6) == 0 or map._state.owner_of(6) == before_owner,
 			"the order resolved to a valid outcome")
 

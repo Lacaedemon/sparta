@@ -278,6 +278,8 @@ The main menu launches a battle, a custom battle, or a campaign.
     faction and surfaces current stances; the AI only attacks factions it's at war with.
     Total-conquest victory is unchanged, so finishing the war means eventually dealing
     with the neutral too.
+  - **Auto-resolve by composition (#604):** a battle settled on the map is fought regiment
+    against regiment (`CampaignQuickBattle`), by figures measured from battles that were played out.
   - **Diplomacy follow-ups landed (#138, #139, #140):** suing for peace can carry a
     **truce** (a set number of turns during which war can't be re-declared; the HUD
     greys the toggle out and counts the turns down, and a map's `peace` entries take an

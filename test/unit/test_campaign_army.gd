@@ -32,14 +32,6 @@ func test_strength_counts_full_regiments() -> void:
 	assert_eq(CampaignArmyRef.strength([]), 0)
 
 
-func test_thinning_loses_no_regiment_while_any_share_is_left() -> void:
-	var army: Array = [CampaignArmyRef.regiment("Infantry", 100), CampaignArmyRef.regiment("Cavalry", 1)]
-	var counts: Array = CampaignArmyRef.thinned(army, 0.41).map(func(r: Dictionary) -> int: return r["count"])
-	assert_eq(counts, [41, 1])
-	assert_eq(CampaignArmyRef.thinned(army, 0.0), [])
-	assert_eq(army[0]["count"], 100, "the army it is given stays as it was")
-
-
 func test_hardening_nears_full_training_and_never_passes_it() -> void:
 	assert_almost_eq(CampaignArmyRef.hardened(0.5), 0.55, 0.0001)
 	assert_eq(CampaignArmyRef.hardened(1.0), 1.0)

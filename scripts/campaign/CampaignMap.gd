@@ -457,9 +457,14 @@ func _announce(result: Dictionary) -> void:
 				to_name, _fate("the attackers", result["attacker_men"], result["fell_back_to"])]
 	# How far the army actually marched, so the map's distances are legible as ground
 	# rather than as pixels -- the substrate's first player-visible consequence.
+	var notes: PackedStringArray = []
 	var march := _march_label(int(result.get("from", -1)), int(result["to"]))
 	if march != "":
-		text += " (%s march)" % march
+		notes.append("%s march" % march)
+	if result.get("seconds", 0.0) > 0.0:
+		notes.append("%d min battle" % maxi(1, roundi(result["seconds"] / 60.0)))
+	if not notes.is_empty():
+		text += " (%s)" % ", ".join(notes)
 	_hud.flash(text)
 
 

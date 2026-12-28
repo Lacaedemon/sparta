@@ -152,7 +152,7 @@ func test_an_assault_that_nobody_is_left_of_has_failed() -> void:
 	sides[1][0]._die()
 	await get_tree().physics_frame
 	_battle._check_victory()
-	assert_eq(CampaignBattle.result, {"attacker_won": false, "attacker": [], "defender": []})
+	assert_eq(CampaignBattle.result, {"attacker_won": false, "attacker": [], "defender": [], "seconds": CampaignBattle.result["seconds"]})
 
 
 func test_watching_the_replay_leaves_the_result_alone() -> void:
