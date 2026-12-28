@@ -778,7 +778,7 @@ var _grid_lag_resquare: bool = false
 var _resquare_pending: bool = false
 # The part of _formation_angle (rad, signed like it) that combat re-faces at grips in a
 # foot block folded in (_face_dir's absorb), the march lags a fight or a fast-swinging
-# heading left folded (_give_back_grid_lag), and the way left to square after a march on a foe
+# heading left folded (_give_back_grid_lag), and the way left to square after a march of foot on a foe
 # turned the men too far at once for a lag (_count_fold_to_square), counted apart from the rest
 # of the fold (an engage
 # re-face, a drill, a snap-absorb) so it can be squared on its own and without an order. On a
@@ -5149,7 +5149,7 @@ func _move_to(point: Vector2, delta: float, orderly: bool = false, formed_turn: 
 			_combat_wheel_bearing = steer_dir.angle()
 			_combat_wheel_rate = (_facing_turn_step - turned_before) / delta if delta > 0.0 else 0.0
 	elif orderly or formed_turn:
-		_reface(steer_dir, not orderly)
+		_reface(steer_dir, not orderly and not is_cavalry)
 	else:
 		_face_dir(steer_dir)
 	var effective_speed: float = _current_speed * terrain_speed \
@@ -5807,7 +5807,8 @@ func _absorb_into_fold(turn: float) -> void:
 ## folded into _formation_angle, as a single snap that large is, so the men turn where they
 ## stand, and counted there to be squared at the same bounded rate (_give_back_grid_lag).
 ## A change past the threshold goes to _face_dir, and so does any change on a far-tier
-## block, which has no bodies on its slots. With `squares_after` (a march on a foe) the ranks a
+## block, which has no bodies on its slots. With `squares_after` (foot marching on a foe: horse in
+## a chase swing round again and again, and their ranks would never catch up) the ranks a
 ## change past the threshold leaves askew are counted to be turned out to their nearest square
 ## line at that same bounded rate (_count_fold_to_square): on a foe behind them the rear rank
 ## comes to lead. So does any change while the block is in enemy
