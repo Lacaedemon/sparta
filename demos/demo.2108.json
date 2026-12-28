@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/press-stop-column-2108.json",
+  "caption": "Press stop (#2108): a deep block drives a small one against a rock wall, and the small block routs along the rock with the deep block after it. A man touching a man held fast (by the rock or a foe against him) keeps no speed into him, so a file driven into men held fast stops down its length. While the blocks fight at arm's length nothing changes: on this seed run the game is the same as without the press stop to tick 916. From the rout at tick 1110 to tick 1800 the most compressed man bears at most 2684 units of compression, against 5586 without it; on four of five seed runs the press is lighter.",
+  "fixed_fps": 30,
+  "max_frames": 900,
+  "fps": 15,
+  "width": 720
+}

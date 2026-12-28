@@ -5,10 +5,11 @@ extends RefCounted
 const Crowd = preload("res://scripts/PushBackCrowd.gd")
 
 
-## Hold every body of `c` the rock holds on the rock's margin; the rock's reaction is added to
-## the man's compression and the speed carrying him into it is dropped. Marks each man it moves in
-## `heat`. Looks only at the men `heat` marks as moved this pass: the others stand where the step's
-## own backstop (SoldierBodies._keep_out_of_terrain) or an earlier pass last held them off.
+## Hold every body of `c` the rock holds on the rock's margin, noting the way it held him (rock_n,
+## read by rock_way); the rock's reaction is added to the man's compression and the speed carrying
+## him into it is dropped. Marks each man it moves in `heat`. Looks only at the men `heat` marks as
+## moved this pass: the others stand where the step's own backstop
+## (SoldierBodies._keep_out_of_terrain) or an earlier pass last held them off.
 static func _rock(c: Crowd, delta: float, heat: PackedByteArray) -> void:
 	if c.holds.find(1) < 0:
 		return   # no rock on the field, or nobody it holds
@@ -33,7 +34,7 @@ static func _rock(c: Crowd, delta: float, heat: PackedByteArray) -> void:
 		var q: Vector2 = PathField.push_out_of_rects(p, grown, SoldierPushBack.ROCK_PASSES, c.bounds)
 		if q == p:
 			continue
-		_hold(c, i, q, Vector2.ZERO, delta, heat)
+		c.rock_n[i] = _hold(c, i, q, Vector2.ZERO, delta, heat)
 
 
 ## Lay each man's `fence` once his own moves are done (his step, and any stop, step-back or
@@ -47,9 +48,10 @@ static func _lay_fence(c: Crowd) -> void:
 		c.fence[i] = ground.expand(c.start[i]).expand(c.pos[i]) if ground.has_area() else Rect2()
 
 
-## Hold every body of `c` inside his `fence`, as _rock holds him off the rock: the edge's reaction
-## is added to the man's compression and the speed carrying him past it beyond his own speed that
-## way (Crowd.own, as his step left him) is dropped. The fence holds off what contact carries him,
+## Hold every body of `c` inside his `fence`, as _rock holds him off the rock, noting the way it
+## held him (fence_n, read by holds_now): the edge's reaction is added to the man's compression and
+## the speed carrying him past it beyond his own speed that way (Crowd.own, as his step left him) is
+## dropped. The fence holds off what contact carries him,
 ## never his own running: a runner off his ground, caught from behind, runs on at his own pace.
 ## Marks each man it moves in `heat`, and looks only at the men `heat` marks as moved this pass.
 static func _fence(c: Crowd, delta: float, heat: PackedByteArray) -> void:
@@ -65,14 +67,53 @@ static func _fence(c: Crowd, delta: float, heat: PackedByteArray) -> void:
 		var q := Vector2(clampf(p.x, f.position.x, f.end.x), clampf(p.y, f.position.y, f.end.y))
 		if q == p:
 			continue
-		_hold(c, i, q, c.own[i], delta, heat)
+		var outward: Vector2 = _hold(c, i, q, c.own[i], delta, heat)
+		var held: Vector2 = c.fence_n[i]   # a clamp on one axis keeps the other's side
+		if q.x != p.x:
+			held.x = signf(outward.x)
+		if q.y != p.y:
+			held.y = signf(outward.y)
+		c.fence_n[i] = held
+
+
+## Whether the fence holds man `i` of `c` as he stands now: it held him off an edge this tick
+## (Crowd.fence_n), and he still stands on that edge but for the roundoff in where he stands
+## (PushBackRoundoff.at). A later move that carried him back inside, or the rock's off it, lets him
+## go; one only along the edge leaves him held. Each axis is read alone, either holding him.
+static func holds_now(c: Crowd, i: int) -> bool:
+	var n: Vector2 = c.fence_n[i]   # points back inside, off each edge it held him on
+	if n == Vector2.ZERO:
+		return false
+	var f: Rect2 = c.fence[i]
+	var p: Vector2 = c.pos[i]
+	var roundoff: float = PushBackRoundoff.at(p)
+	var x_off: float = f.end.x - p.x if n.x < 0.0 else p.x - f.position.x
+	var y_off: float = f.end.y - p.y if n.y < 0.0 else p.y - f.position.y
+	return (n.x != 0.0 and absf(x_off) <= roundoff) or (n.y != 0.0 and absf(y_off) <= roundoff)
+
+
+## The way out of the rock for man `i` of `c`: the way it held him this tick, or the side nearest
+## him of its margin where he stands on it, but for the roundoff in where he stands (the rock's hold
+## sets him on its margin itself, _rock); zero off it or not held by it.
+static func rock_way(c: Crowd, i: int) -> Vector2:
+	if c.rock_n[i] != Vector2.ZERO or c.holds[i] == 0:
+		return c.rock_n[i]
+	var p: Vector2 = c.pos[i]
+	var roundoff: float = PushBackRoundoff.at(p)
+	for r: Rect2 in c.group_grown[c.group[i]]:
+		if r.grow(roundoff).has_point(p):
+			var sides: Array = [[p.x - r.position.x, Vector2.LEFT], [r.end.x - p.x, Vector2.RIGHT],
+					[p.y - r.position.y, Vector2.UP], [r.end.y - p.y, Vector2.DOWN]]
+			sides.sort_custom(func(x: Array, y: Array) -> bool: return absf(x[0]) < absf(y[0]))
+			return sides[0][1]
+	return Vector2.ZERO
 
 
 ## Move man `i` of `c` out to `q`, where something holds him off: its reaction is added to his
 ## compression, he is marked in `heat`, and the speed carrying him into it beyond that of `own` is
-## dropped (`own` ZERO: all of it).
+## dropped (`own` ZERO: all of it). Returns the way the hold moved him, back off what held him.
 static func _hold(c: Crowd, i: int, q: Vector2, own: Vector2, delta: float,
-		heat: PackedByteArray) -> void:
+		heat: PackedByteArray) -> Vector2:
 	var p: Vector2 = c.pos[i]
 	var push: float = p.distance_to(q)
 	var outward: Vector2 = (q - p) / push
@@ -83,3 +124,4 @@ static func _hold(c: Crowd, i: int, q: Vector2, own: Vector2, delta: float,
 	if into < his:
 		c.vel[i] -= outward * (into - his)
 	c.compression[i] += c.mass[i] * push / (delta * delta)
+	return outward

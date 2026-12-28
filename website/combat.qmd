@@ -228,6 +228,9 @@ The ranks behind the fifth of a phalanx pressed the men ahead of them forward wi
 Only a man running from the enemy, or a rider riding one down, runs on into the men in his way.
 A man who has fallen lies under the feet of the press rather than standing in it, so the men around him neither stop short of him nor are held off him.
 When he gets up under a comrade, the two step apart at walking pace rather than being thrown clear.
+A man with rock at his back, an enemy body against his, or the edge of the ground he may be pushed about on holding him is held fast, and so is a man whose own step bears on a man held fast.
+A man touching a man held fast keeps no speed into him, so a file driven into men held fast stops down its whole length rather than closing up on its front.
+A man held fast the tick before who is stepping away from a man pressing him goes with the push rather than bracing his legs against it, so a file's weight comes onto the men at its head; any other man holds to his own step, so a file stepping back out of a press keeps its order.
 Every soldier carries how hard he is being pressed, summed over every body and rock face against him, so a crush can be read man by man.
 
 ::: {#fig-combat-push-back-press .demo}

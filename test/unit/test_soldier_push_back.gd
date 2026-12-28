@@ -46,6 +46,7 @@ class Man:
 	## With no goals, the place he waits to walk to while he stands at `drive` (Vector2.INF: none),
 	## as a man of a file waiting his turn in a drill knows his place before he steps off.
 	var waits_for: Vector2 = Vector2.INF
+	var pressed: bool = false   # whether he was held fast last tick (Crowd.in_press)
 
 	func _init(p: Vector2, d: Vector2 = Vector2.ZERO, s: bool = true) -> void:
 		pos = p
@@ -77,11 +78,12 @@ func _tick(men: Array, rocks: Array[Rect2] = [], ground: Rect2 = Rect2()) -> Sol
 		var v: Vector2 = m.vel.move_toward(m.drive, ACCEL * DELTA)
 		var held: bool = not rocks.is_empty() and not PathField.inside_any_rect(m.pos, rocks)
 		c.add(m.pos, m.pos + v * DELTA, v, m.mass, R, m.strength, m.team, m.group, m.stops, held,
-				m.down, PACE, place, ACCEL, m.file)
+				m.down, PACE, place, ACCEL, m.file, false, 0.0, m.pressed)
 	PushBackSettle.settle(c, DELTA)
 	for k in range(men.size()):
 		men[k].pos = c.pos[k]
 		men[k].vel = c.vel[k]
+		men[k].pressed = not c.held_fast.is_empty() and c.held_fast[k] == 1
 	return c
 
 
@@ -655,9 +657,9 @@ func test_a_comrade_rides_a_man_off_his_ground_no_faster_than_he_can_stop() -> v
 
 
 ## The work census counts each look at a pair. Two foes standing just touching (one pair): parting
-## looks at it once and stops, as nothing overlaps; the velocity stage looks at it to find it
-## touching, and once for the enemy collisions (no change, so no second pass); the comrades' pass
-## has no pair to look at: 1 + 2 = 3.
+## looks once (nothing overlaps); the velocity stage twice (finding it touching, and the enemy
+## collisions, unchanged); the comrades' pass not at all; the press stop once (nothing to trim):
+## 1 + 2 + 1 = 4.
 func test_the_census_counts_each_look_at_a_pair() -> void:
 	var a := Man.new(Vector2.ZERO)
 	var b := Man.new(Vector2(TOUCH, 0))
@@ -669,7 +671,154 @@ func test_the_census_counts_each_look_at_a_pair() -> void:
 	var counted: int = SimOps.peek(SimOps.CONTACT_PAIR)
 	SimOps.enabled = false
 	SimOps.reset()
-	assert_eq(counted, 3)
+	assert_eq(counted, 4)
+
+
+## A man stopped against a man held fast (PushBackStopInto.stop_into) loses whatever speed he would
+## carry into him, and the stop counts as a change however little it takes off; a man going no
+## faster than the other draws away counts nothing. From 1e-7 wu/s to 30, at 0 and 1000 wu out.
+func test_every_stop_counts_as_a_change_however_small() -> void:
+	for at: Vector2 in [Vector2.ZERO, Vector2(1000, 0)]:
+		for into: float in [1e-7, 1e-3, 30.0, -1.0]:
+			var c := SoldierPushBack.Crowd.new()
+			c.add_group(TOUCH, [])
+			c.add(at, at, Vector2(into, 0), MASS, R, STRENGTH, 0, 0, true, false)
+			var ahead: Vector2 = at + Vector2(TOUCH, 0)
+			c.add(ahead, ahead, Vector2.ZERO, MASS, R, STRENGTH, 0, 0, true, false)
+			var counted: bool = PushBackStopInto.stop_into(c, 0, 1)
+			assert_almost_eq(c.vel[0].x, minf(into, 0.0), 1e-9,
+					"at %s, %s wu/s: his speed into him is taken off, and only that" % [at, into])
+			assert_eq(counted, into > 0.0, "at %s, %s wu/s: counted when it stopped him" % [at, into])
+
+
+## Two comrades running at 30 wu/s along `way` into one standing at `at`, a tick on `ground`.
+func _file_into_stander(at: Vector2, way: Vector2, ground: Rect2) -> SoldierPushBack.Crowd:
+	var men := [Man.new(at)]
+	for k in [1, 2]:
+		var runner := Man.new(at - way * TOUCH * k, way * 30.0, false)
+		runner.vel = way * 30.0
+		men.append(runner)
+	return _tick(men, [], ground)
+
+
+## The edge of a man's ground holds him fast only where it held him off it (PushBackHold._fence),
+## never against his own running: a man off his ground pressed back toward it, and one on its edge
+## pressed along it, hold nobody up, the two running into him going on as with no ground at all.
+func test_the_edge_holds_no_man_fast_where_it_did_not_hold_him() -> void:
+	var ground := Rect2(-200, -100, 200, 200)   # its east edge on x = 0
+	for case: Array in [[Vector2(20, 0), Vector2.LEFT, "off his ground"],
+			[Vector2.ZERO, Vector2.DOWN, "on its edge"]]:
+		var c := _file_into_stander(case[0], case[1], ground)
+		var free := _file_into_stander(case[0], case[1], Rect2())
+		for k in range(3):
+			assert_eq(c.fence_n[k], Vector2.ZERO,
+					"%s: setup: the fence holds man %d off nothing" % [case[2], k])
+		for k in range(3):
+			assert_eq(c.vel[k], free.vel[k], "%s: man %d goes as with no ground" % [case[2], k])
+			assert_eq(c.pos[k], free.pos[k], "%s: and stands as with no ground" % case[2])
+
+
+## Where the fence holds a man off the edge, he is held fast once the passes are done
+## (SoldierPressStop._held reads Crowd.fence_n): two comrades run into a man on it from behind; the
+## near runner, whose step bears on him, is held fast in turn, and the rear keeps no speed into him
+## beyond what he goes away at. With no ground the rear runner comes on at 30 wu/s.
+func test_the_edge_holds_a_man_fast_where_it_held_him() -> void:
+	var c := _file_into_stander(Vector2.ZERO, Vector2.RIGHT, Rect2(-200, -100, 200, 200))
+	var free := _file_into_stander(Vector2.ZERO, Vector2.RIGHT, Rect2())
+	assert_eq(c.fence_n[0], Vector2.LEFT, "setup: the fence holds him off its edge")
+	assert_gt(free.vel[2].x, free.vel[1].x, "setup: with no ground the rear runner comes on")
+	for k in [1, 2]:
+		assert_lte(c.vel[k].x, c.vel[k - 1].x,
+				"runner %d keeps no speed into the man before him, held fast" % k)
+
+
+## Three men 20 wu apart on an edge of FIELD at `at`, carried a unit off it along `out`, fenced back.
+func _held_on_edge(at: Vector2, out: Vector2) -> SoldierPushBack.Crowd:
+	var c := SoldierPushBack.Crowd.new()
+	c.add_group(TOUCH, [], FIELD)
+	for k in range(3):
+		var p: Vector2 = at + out.orthogonal() * 20.0 * k
+		c.add(p, p, Vector2.ZERO, MASS, R, STRENGTH, 0, 0, true, false)
+	PushBackHold._lay_fence(c)
+	for k in range(3):
+		c.pos[k] += out
+	PushBackHold._fence(c, DELTA, PackedByteArray([1, 1, 1]))
+	return c
+
+
+## The fence holds a man (PushBackHold.holds_now) only while he stands on the edge it held him off,
+## on each of FIELD's edges: of three held there, one carried back inside is let go, one moved along
+## it and one not moved stay held.
+func test_the_fence_holds_a_man_only_while_he_stands_on_its_edge() -> void:
+	for edge: Array in [[Vector2(0, 0), Vector2.RIGHT, "east"], [Vector2(-200, 0), Vector2.LEFT,
+			"west"], [Vector2(-100, -100), Vector2.UP, "north"], [Vector2(-100, 100), Vector2.DOWN,
+			"south"]]:
+		var out: Vector2 = edge[1]
+		var c := _held_on_edge(edge[0], out)
+		for k in range(3):
+			assert_eq(c.fence_n[k], -out, "%s: setup: the fence holds man %d off it" % [edge[2], k])
+			assert_true(PushBackHold.holds_now(c, k), "%s: and holds man %d there" % [edge[2], k])
+		c.pos[0] -= out   # back inside
+		c.pos[1] += out.orthogonal()   # along the edge
+		assert_false(PushBackHold.holds_now(c, 0), "%s: carried back inside, let go" % edge[2])
+		assert_true(PushBackHold.holds_now(c, 1), "%s: moved along the edge, still held" % edge[2])
+		assert_true(PushBackHold.holds_now(c, 2), "%s: not moved since, still held" % edge[2])
+
+
+## A man the fence held off the east edge of FIELD, then in a later pass off the south edge at the
+## corner, is still held by the east edge: a clamp on one axis keeps the other's (Crowd.fence_n).
+## Moved back up along the east edge he stays held; moved inside off both, he is let go.
+func test_a_hold_on_one_edge_survives_a_hold_on_the_other() -> void:
+	var c := _held_on_edge(Vector2(0, 90), Vector2.RIGHT)
+	c.pos[0] = Vector2(0, 101)   # carried past the south edge, along the east
+	PushBackHold._fence(c, DELTA, PackedByteArray([1, 0, 0]))
+	assert_eq(c.fence_n[0], Vector2(-1, -1), "setup: the fence holds him off both edges")
+	c.pos[0] = Vector2(0, 95)   # back up along the east edge, off the south
+	assert_true(PushBackHold.holds_now(c, 0), "the east edge still holds him")
+	c.pos[0] = Vector2(-1, 95)
+	assert_false(PushBackHold.holds_now(c, 0), "inside off both edges, he is let go")
+
+
+## A man's legs brace against the man behind him or not by what he felt last tick: the first tick
+## the rock holds a file fast, no man's legs answer it; the next, each answers his own hold.
+func test_a_mans_bracing_reads_only_whether_he_was_held_fast_last_tick() -> void:
+	var rock: Array[Rect2] = [Rect2(R, -50, 40, 100)]   # its margin on x = 0
+	var men := []
+	for k in [3, 2, 1]:
+		men.append(Man.new(Vector2(-TOUCH * k, 0), Vector2(30, 0), false))
+	men.append(Man.new(Vector2.ZERO))
+	var c := _tick(men, rock)
+	assert_eq(c.held_fast.count(1), 4, "setup: the rock holds the file fast this tick")
+	assert_eq(c.in_press.count(1), 0, "and no man's legs answered that this tick")
+	var held: PackedByteArray = c.held_fast
+	assert_eq(_tick(men, rock).in_press, held, "the next tick each answers his own last tick")
+
+
+## Far from the origin, where the roundoff of a position is wider than the contact passes' margin
+## (PushBackSpeeds), who is held fast is read by PushBackTouch.touching alone. Two pairs of foes
+## 10000 wu out, all marching south: one touching but outside the margin, held fast with the
+## comrade stepping into its man; one just apart, holding nobody, its comrade going on.
+func test_far_out_only_men_touching_are_held_fast() -> void:
+	var c := SoldierPushBack.Crowd.new()
+	c.add_group(TOUCH, [])
+	c.add_group(TOUCH, [])
+	var o := Vector2(10000, 0)
+	var south := Vector2(0, 18)
+	for row: Vector2 in [o, o + Vector2(0, 60)]:
+		var gap: float = 0.01 if row == o else 0.03   # roundoff each: 0.01 wu
+		for man: Array in [[row, south, 0], [row + Vector2(TOUCH + gap, 0), south, 1],
+				[row - Vector2(TOUCH + 0.03, 0), south + Vector2(0.9, 0), 0]]:
+			var v: Vector2 = man[1]
+			c.add(man[0], man[0] + v * DELTA, v, MASS, R, STRENGTH, man[2], man[2], true, false)
+	PushBackSettle.settle(c, DELTA)
+	assert_true(PushBackTouch.touching(c, 0, 1), "setup: the first foes touch")
+	assert_gt(c.pos[0].distance_to(c.pos[1]), TOUCH * (1.0 + 1e-4), "setup: outside the margin")
+	assert_true(PushBackTouch.touching(c, 0, 2), "setup: the comrade behind steps into touch")
+	assert_false(PushBackTouch.touching(c, 3, 4), "setup: the second foes are apart")
+	assert_eq(c.held_fast, PackedByteArray([1, 1, 1, 0, 0, 0]),
+			"only the touching foes, and the comrade stepping into one, are held fast")
+	assert_eq(c.vel[2].x, 0.0, "and he keeps no speed into him")
+	assert_almost_eq(c.vel[5].x, 0.9, 1e-6, "the comrade behind the foes apart goes on")
 
 
 ## A man running for the edge of his ground himself, touched from behind by a foe running a
@@ -767,6 +916,8 @@ func test_a_file_pressing_a_man_piles_up_and_he_gives_ground() -> void:
 	for _t in range(TICKS):
 		c = _tick(men)
 		closest = minf(closest, _closest(men))
+	# TODO(#2107): he is shoved by position only, so he gives ground at the file's creep (about 1 wu
+	# in these 4 s) rather than under its net push; raise this once the shove carries his speed.
 	assert_gt(stander.pos.x, 1.0, "he is pushed back by a file stronger than he is")
 	assert_gt(c.compression[3], 1.5 * STRENGTH, "the file's push piles up on him")
 	assert_gte(closest, TOUCH - SLACK, "and no body of the file goes into another")

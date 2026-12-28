@@ -1,7 +1,7 @@
 class_name PushBackCrowd
-extends PushBackOut
+extends PushBackPressed
 ## The men of every close-tier unit, as flat arrays: what resolve() works on, and what a test
-## builds by hand. Their units' shared rules are PushBackGroups; what it hands back, PushBackOut.
+## builds by hand. Shared rules: PushBackGroups; output: PushBackOut; who is held: PushBackPressed.
 ## Where each man stood when the tick began.
 var start := PackedVector2Array()
 ## Where his own step took him: resolved in place.
@@ -68,7 +68,9 @@ var max_radius: float = 0.0
 func add(p_start: Vector2, p_pos: Vector2, p_vel: Vector2, p_mass: float, p_radius: float,
 		p_strength: float, p_team: int, p_group: int, p_stops: bool, p_holds: bool,
 		p_down: bool = false, p_pace: float = INF, p_place: Vector2 = Vector2.ZERO,
-		p_brake: float = INF, p_file: int = -1, p_runs: bool = false, p_brace: float = 0.0) -> int:
+		p_brake: float = INF, p_file: int = -1, p_runs: bool = false, p_brace: float = 0.0,
+		p_in_press: bool = false) -> int:
+	in_press.append(1 if p_in_press else 0)
 	file.append(p_file)
 	leader.append(-1)
 	dresses.append(-1)
@@ -98,4 +100,6 @@ func add(p_start: Vector2, p_pos: Vector2, p_vel: Vector2, p_mass: float, p_radi
 	struck_by.append(-1)
 	down.append(1 if p_down else 0)
 	compression.append(0.0)
+	rock_n.append(Vector2.ZERO)
+	fence_n.append(Vector2.ZERO)
 	return pos.size() - 1

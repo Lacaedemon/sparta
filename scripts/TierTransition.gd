@@ -177,6 +177,7 @@ static func demote(u: Unit) -> void:
 	u._vel_at_step = PackedVector2Array()
 	u._sim_pressed = PackedVector2Array()
 	u._sim_compression = PackedFloat32Array()
+	u._sim_held_fast = PackedByteArray()
 	u._sim_dresses_on = PackedInt32Array()
 	u._sim_to_place = PackedVector2Array()
 	# And what the men kept on each other: promote() builds new men, who start on their slots.
