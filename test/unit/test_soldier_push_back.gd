@@ -719,7 +719,7 @@ func test_the_edge_holds_no_man_fast_where_it_did_not_hold_him() -> void:
 
 
 ## Where the fence holds a man off the edge, he is held fast once the passes are done
-## (SoldierPressStop._held reads Crowd.fence_n): two comrades run into a man on it from behind; the
+## (PressHolds.of reads Crowd.fence_n): two comrades run into a man on it from behind; the
 ## near runner, whose step bears on him, is held fast in turn, and the rear keeps no speed into him
 ## beyond what he goes away at. With no ground the rear runner comes on at 30 wu/s.
 func test_the_edge_holds_a_man_fast_where_it_held_him() -> void:
@@ -868,7 +868,7 @@ func test_a_man_held_one_way_stops_a_comrade_only_that_way() -> void:
 				"%s: he and the comrade from the west are held fast, the other not" % by)
 
 
-## A foe touching a man holds him fast every way (SoldierPressStop.ANY_WAY): the comrade from the
+## A foe touching a man holds him fast every way (PressHolds.ANY_WAY): the comrade from the
 ## west and the one going north past him both keep no speed into him, and both are held in turn.
 func test_a_foe_holds_a_man_fast_every_way() -> void:
 	var c := _held_east("foe", 0.5)
@@ -897,7 +897,7 @@ func test_a_comrade_is_held_only_when_his_own_step_bears_on_the_man_held() -> vo
 func test_a_man_whose_body_does_not_bear_on_a_man_held_goes_on() -> void:
 	for at: Vector2 in [Vector2(TOUCH, 0), Vector2(0, TOUCH)]:
 		var c := _beside_held(Vector2.ZERO, at, 0.5)
-		var holds := SoldierPressStop.Holds.new(2)
+		var holds := PressHolds.new(2)
 		holds.add(0, Vector2.RIGHT)
 		assert_true(PushBackTouch.touching(c, 0, 1), "setup: he touches the man held (%s)" % at)
 		assert_false(SoldierPressStop._against(c, holds, 1, 0, true), "nothing changed (%s)" % at)
@@ -912,7 +912,7 @@ func test_far_out_a_step_shorter_than_roundoff_holds_nobody() -> void:
 	var o := Vector2(1000, 0)
 	for case: Array in [[0.0005, false, "half the roundoff"], [0.002, true, "twice the roundoff"]]:
 		var c := _beside_held(o, o - Vector2(TOUCH, 0), case[0])
-		var holds := SoldierPressStop.Holds.new(2)
+		var holds := PressHolds.new(2)
 		holds.add(0, Vector2.RIGHT)
 		assert_true(PushBackTouch.touching(c, 0, 1), "setup: he touches the man held (%s)" % case[2])
 		SoldierPressStop._against(c, holds, 1, 0, true)
