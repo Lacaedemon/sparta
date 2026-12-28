@@ -314,6 +314,30 @@ Owns the army-scale decisions, driven by a **doctrine profile** (data, below):
 - **Army plan selection** -- advance in line, refuse a flank, envelop, hold
   and skirmish; picked from the doctrine's plan set against what the
   general's perception shows.
+
+- **Going round the flank** -- what "envelop" sends men to do.
+  One wing, or both, goes round the end of the enemy's line while the rest hold it in front.
+  The general picks the units once (`scripts/WingsSent.gd`): horse before foot, the outermost first, no archers.
+  The way is the business of the officers he sends (`scripts/RoundTheFlank.gd`):
+  the first bears away until his block will clear the last of the foes he sees, goes on past them and turns in,
+  and each unit behind follows in his track and turns in where it comes level.
+  The general does not call a unit on its way back into the line or the reserve.
+  With no room between the enemy's end and the field's edge, nobody is sent and the army advances in line.
+  A doctrine may name the form:
+
+  - `envelop_wings`: `one` (the default), as the Spartan right went round the Athenians at the Nemea
+    (Xenophon, *Hellenica* 4.2.19-21),
+    or `both`, as Hannibal's Africans closed on both flanks at Cannae (Polybius 3.115).
+    Told to send both, he sends one alone where only one way is open as he starts.
+
+  - `envelop_onto`: `flank` (the Nemea) or `rear`, as Hasdrubal's horse fell on the legions from behind at Cannae
+    (Polybius 3.116, Livy 22.48).
+    Left out, horse take the rear and foot the flank.
+    With the enemy's back near the field's edge, they turn in from as far round as there is ground.
+
+  - `wing_share`: the part of the line sent in each wing, a third if left out.
+    This, and the 5 m berth the wing gives the men it passes, are the sim's own: no source read so far gives them.
+
 - **Reserve commitment** -- when and where the uncommitted units go.
 - **Rout exploitation** -- a breaking enemy unit draws pursuit or a
   follow-through into the gap, per doctrine (a cautious doctrine holds the
@@ -417,8 +441,7 @@ Three limits are known.
 The game looks for `claude` in its own `PATH` and in `~/.local/bin`, `/opt/homebrew/bin` and `/usr/local/bin`,
 so one installed anywhere else may not be found when the game is opened from the desktop.
 It has not been tried on Windows, where it needs the installed `claude.exe` rather than npm's `claude.cmd`.
-`envelop` parts the line into two wings, each with its own subcommander, and no more:
-in the small battles tried so far it moved the men just as `advance_line` did.
+He says only that he means to go round the flank: which flank, with whom and onto what are the game's own choice.
 
 ### Orders flow down; suggestions flow up
 

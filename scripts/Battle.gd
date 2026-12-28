@@ -460,6 +460,8 @@ var order_carriage: Dictionary = {}
 # orders arrive at once.
 var _dispatch: OrderDispatch = null
 var _held_directives := HeldDirectives.new()
+# The units the enemy general has sent round the end of the player's line.
+var _wings_sent := WingsSent.new()
 var _word := WordToGeneral.new()
 # What the enemy's general told the officers of his reserve before the battle.
 var _standing_instructions := StandingInstructions.new()
@@ -1825,6 +1827,7 @@ func capture_snapshot() -> Dictionary:
 		"fog_explored": _fog_explored.duplicate(),
 		"fog_explored_remaining": _fog_explored_remaining,
 		"standing_instructions": _standing_instructions.to_snapshot_dict(),
+		"wings_sent": _wings_sent.wings.duplicate(true),
 	}
 	if ProjectileField.active != null:
 		snap["projectile_field"] = ProjectileField.active.to_snapshot_dict()
@@ -1930,6 +1933,7 @@ func restore_snapshot(snap: Dictionary) -> void:
 	_reapply_fog_after_restore()
 	if snap.has("standing_instructions"):
 		_standing_instructions.apply_snapshot_dict(snap["standing_instructions"])
+	_wings_sent.wings = snap.get("wings_sent", []).duplicate(true)
 	if _dispatch != null and snap.has("orders_on_the_way"):
 		_dispatch.apply_snapshot_dict(snap["orders_on_the_way"])
 		_held_directives.apply_snapshot_dict(snap["held_directives"])
@@ -4429,8 +4433,9 @@ func _tick_far_tier_combat(units: Array, delta: float) -> void:
 ## Phase 3 adds the general: General.decide_army reads team 1's doctrine profile, or, where a model
 ## planned for him before the battle, what that plan settles in its place (ModelPlan.doctrine)
 ## (ai_doctrine, via DoctrineRegistry) and the foes he knows of (_known_to_enemy_general: all that
-## team 1 perceives, or, where orders travel, those he has had word of), and returns a plan, a split into one or more Subcommander groups, a reserve pool, and the
-## doctrine's rout-exploitation flag. Subcommander.decide_group runs once PER GROUP (phase 2
+## team 1 perceives, or, where orders travel, those he has had word of), and returns a plan, the group in line, a reserve pool, and the
+## doctrine's rout-exploitation flag; under "envelop", WingsSent takes from the line those he sends round
+## the flank, and makes a group of those of them at blows. Subcommander.decide_group runs once PER GROUP (phase 2
 ## ran it once for the whole team); the general's own reserve-hold directives (General.
 ## reserve_directives) are folded in alongside them, so a held-back reserve unit gets a
 ## directive too, just not a subcommander's. pursue_routers threads down to every
@@ -4461,8 +4466,10 @@ func _run_enemy_ai() -> void:
 	var known: Array = _known_to_enemy_general(all_units)
 	var decision: Dictionary = General.decide_army(team1_roster, known, doctrine)
 	var plan: String = String(decision.get("plan", General.PLAN_ADVANCE_LINE))
+	var round_flank: Dictionary = _wings_sent.directives(decision, known, doctrine, field)
 	var directives: Dictionary = General.reserve_directives(
-		decision["reserve_units"], decision.get("active_units", []), known)
+			decision["reserve_units"], General.followed_by_reserves(decision), known)
+	directives.merge(round_flank)
 	var screen: bool = bool(decision.get("skirmisher_screen", false))
 	for group in decision["groups"]:
 		var group_directives: Dictionary = Subcommander.decide_group(group, known, plan, screen)

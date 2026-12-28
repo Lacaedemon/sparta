@@ -137,6 +137,11 @@ static func decide(u: Unit, all_units: Array, directive: Dictionary = {},
 	# its friendly_target link. Mirrors the same exclusion in _relief_candidate,
 	# which stops OTHER units from calling this one away.
 	if u.state != Unit.State.FIGHTING and not already_relieving:
+		# Sent round the flank, he leaves off a chase begun before the word came.
+		if directive.get("type", "") == RoundTheFlank.DIRECTIVE:
+			if not LineOfFoes.standing(all_units).all(func(e: Unit) -> bool: return e.team == u.team):
+				return RoundTheFlank.order_for(u, all_units, directive)
+			directive = {}   # no line left to go round: only men who run
 		# A directive is strictly lower-priority than a unit's own live pursuit of a real
 		# threat, same as flank-threat/square/relief above: a unit already chasing a
 		# target that's still alive and able to fight back must be left to close and
