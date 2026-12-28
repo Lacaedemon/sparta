@@ -100,10 +100,12 @@ What exists today, exactly. Every symbol below is in the code on `main`.
   `CampaignQuickBattle` settles them, and the state gives it the luck of each
   side (`ROLL_MIN 0.75`-`ROLL_MAX 1.25`) and the edge of men who defend their
   own ground (`DEFENDER_BONUS := 1.2`).
+
 - `scripts/campaign/CampaignQuickBattle.gd` -- settles a battle on the map,
   regiment against regiment.
   Its figures were measured from battles that were played out.
   All regiments of both sides take part, where a played battle deploys only the first twelve.
+
 - `scripts/campaign/CampaignMap.gd` -- `Node2D` view/controller: renders the
   province polygons, turns clicks into `move_or_attack` calls, runs the
   greedy enemy AI (`_run_enemy_ai`), owns the tactical-battle hand-off.
