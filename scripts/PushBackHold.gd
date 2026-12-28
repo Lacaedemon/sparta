@@ -6,7 +6,7 @@ const Crowd = preload("res://scripts/PushBackCrowd.gd")
 
 
 ## Hold every body of `c` the rock holds on the rock's margin, noting the way it held him (rock_n,
-## read by rock_way); the rock's reaction is added to the man's compression and the speed carrying
+## read by rock_holds); the rock's reaction is added to the man's compression and the speed carrying
 ## him into it is dropped. Marks each man it moves in `heat`. Looks only at the men `heat` marks as
 ## moved this pass: the others stand where the step's own backstop
 ## (SoldierBodies._keep_out_of_terrain) or an earlier pass last held them off.
@@ -49,7 +49,7 @@ static func _lay_fence(c: Crowd) -> void:
 
 
 ## Hold every body of `c` inside his `fence`, as _rock holds him off the rock, noting the way it
-## held him (fence_n, read by holds_now): the edge's reaction is added to the man's compression and
+## held him (fence_n, read by fence_holds): the edge's reaction is added to the man's compression and
 ## the speed carrying him past it beyond his own speed that way (Crowd.own, as his step left him) is
 ## dropped. The fence holds off what contact carries him,
 ## never his own running: a runner off his ground, caught from behind, runs on at his own pace.
@@ -76,36 +76,42 @@ static func _fence(c: Crowd, delta: float, heat: PackedByteArray) -> void:
 		c.fence_n[i] = held
 
 
-## Whether the fence holds man `i` of `c` as he stands now: it held him off an edge this tick
-## (Crowd.fence_n), and he still stands on that edge but for the roundoff in where he stands
-## (PushBackRoundoff.at). A later move that carried him back inside, or the rock's off it, lets him
-## go; one only along the edge leaves him held. Each axis is read alone, either holding him.
-static func holds_now(c: Crowd, i: int) -> bool:
+## The ways the fence holds man `i` of `c` as he stands now, each axis alone (-1, 1 or 0 for none),
+## pointing out past the edge: it held him off that edge this tick (Crowd.fence_n), and he still
+## stands on it but for the roundoff in where he stands (PushBackRoundoff.at). A later move that
+## carried him back inside, or the rock's off it, lets him go; one only along the edge leaves him
+## held. The rock holds by the same rule (rock_holds): only while what stopped him still does.
+static func fence_holds(c: Crowd, i: int) -> Vector2:
 	var n: Vector2 = c.fence_n[i]   # points back inside, off each edge it held him on
 	if n == Vector2.ZERO:
-		return false
+		return Vector2.ZERO
 	var f: Rect2 = c.fence[i]
 	var p: Vector2 = c.pos[i]
 	var roundoff: float = PushBackRoundoff.at(p)
 	var x_off: float = f.end.x - p.x if n.x < 0.0 else p.x - f.position.x
 	var y_off: float = f.end.y - p.y if n.y < 0.0 else p.y - f.position.y
-	return (n.x != 0.0 and absf(x_off) <= roundoff) or (n.y != 0.0 and absf(y_off) <= roundoff)
+	var out := Vector2.ZERO
+	if n.x != 0.0 and absf(x_off) <= roundoff:
+		out.x = -n.x
+	if n.y != 0.0 and absf(y_off) <= roundoff:
+		out.y = -n.y
+	return out
 
 
-## The way out of the rock for man `i` of `c`: the way it held him this tick, or the side nearest
-## him of its margin where he stands on it, but for the roundoff in where he stands (the rock's hold
-## sets him on its margin itself, _rock); zero off it or not held by it.
-static func rock_way(c: Crowd, i: int) -> Vector2:
-	if c.rock_n[i] != Vector2.ZERO or c.holds[i] == 0:
-		return c.rock_n[i]
+## The way the rock holds man `i` of `c` as he stands now, into it (a unit vector; zero for none):
+## it held him off it this tick (Crowd.rock_n), and he still stands on the margin it set him on but
+## for the roundoff in where he stands, as the fence holds (fence_holds). A later move that carried
+## him off the margin lets him go; a man merely standing on it, his own step stopped there
+## (SoldierBodies._keep_out_of_terrain), is not held, as the fence never holds a man's own running.
+static func rock_holds(c: Crowd, i: int) -> Vector2:
+	var n: Vector2 = c.rock_n[i]
+	if n == Vector2.ZERO:
+		return Vector2.ZERO
 	var p: Vector2 = c.pos[i]
 	var roundoff: float = PushBackRoundoff.at(p)
 	for r: Rect2 in c.group_grown[c.group[i]]:
-		if r.grow(roundoff).has_point(p):
-			var sides: Array = [[p.x - r.position.x, Vector2.LEFT], [r.end.x - p.x, Vector2.RIGHT],
-					[p.y - r.position.y, Vector2.UP], [r.end.y - p.y, Vector2.DOWN]]
-			sides.sort_custom(func(x: Array, y: Array) -> bool: return absf(x[0]) < absf(y[0]))
-			return sides[0][1]
+		if r.grow(roundoff).has_point(p) and not r.grow(-roundoff).has_point(p):
+			return -n
 	return Vector2.ZERO
 
 
