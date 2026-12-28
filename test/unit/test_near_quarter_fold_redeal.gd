@@ -124,6 +124,7 @@ func test_the_redeal_is_stamped_and_a_wheel_or_exact_quarter_is_not() -> void:
 	_reissue(outside)
 	assert_eq(outside._last_redeal_tick, -1, "a wheel is not")
 	var exact := _unit()
+	exact.relational_keeping = false   # men who keep on each other go off as they stand
 	_fold(exact, 90.0)
 	_reissue(exact)
 	assert_eq(exact._formation_angle, 0.0, "setup: the exact quarter is squared")

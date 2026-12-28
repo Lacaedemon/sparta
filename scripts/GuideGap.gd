@@ -26,8 +26,21 @@ static func look(unit: Unit, from: Vector2) -> PackedVector2Array:
 	var way: PackedVector2Array = GuideLooks.way(unit, from)
 	var ways: RouteRoundBoxes = GuideWay.ways(unit)
 	if KeptWay.is_open(ways, from, way) and (NarrowWay.passing(unit) or not _clears_the_ground(unit, from, way)):
-		return GapTurns.with_room(unit, ways, from, way, unit.formation_files(unit.soldiers))
+		return _shorter(unit, ways, from, way)
 	return way
+
+
+## `way` with its turns where the block has room for them (GapTurns.with_room), or straight on to its end, where it
+## can go so and the turns would take it much farther round (Unit.guide_ample_way).
+static func _shorter(unit: Unit, ways: RouteRoundBoxes, from: Vector2, way: PackedVector2Array) -> PackedVector2Array:
+	var files_now: int = unit.formation_files(unit.soldiers)
+	var out: PackedVector2Array = GapTurns.with_room(unit, ways, from, way, files_now)
+	if way.size() > 1 and KeptWay.is_open(ways, from, way.slice(-1)):
+		var straight: PackedVector2Array = GapTurns.with_room(unit, ways, from, way.slice(-1), files_now, true)
+		if not straight.is_empty() \
+				and GuideLooks.length(from, out) > unit.guide_ample_way * GuideLooks.length(from, straight):
+			return straight
+	return out
 
 
 ## Whether `unit` gets along `way` as it lies clear of rock and deep water. Past friends its men go by the flank.

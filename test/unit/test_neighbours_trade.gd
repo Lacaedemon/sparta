@@ -185,6 +185,7 @@ func test_a_block_re_squared_on_the_march_leaves_no_man_off_his_place() -> void:
 	for _i in range(20):
 		await get_tree().physics_frame
 	var u: Unit = _battle._units.get_child(0)
+	u.relational_keeping = false   # men who keep on each other go off as they stand, squaring nothing
 	u.quarter_turn(1)
 	for _i in range(140):
 		await get_tree().physics_frame

@@ -31,6 +31,7 @@ DEMOS=(
   "frontage_slot_pairing|demos/inputs/frontage-change-slot-pairing.json|30|170|640|input"
   "file_doubling_asymmetric|demos/inputs/file-doubling-asymmetric.json|30|550|640|input"
   "turn_explicatio_combo|demos/inputs/turn-explicatio-combo.json|30|370|640|input"
+  "goes_as_turned|demos/inputs/goes-as-turned-2049.json|30|950|640|input"
   "quarter_turn_resquare|demos/inputs/quarter-turn-resquare-1702.json|30|200|640|input"
   "quarter_turn_residue|demos/inputs/quarter-turn-onto-residue-1731.json|30|360|640|input"
   "about_face_residue|demos/inputs/about-face-onto-residue-1741.json|30|630|640|input"

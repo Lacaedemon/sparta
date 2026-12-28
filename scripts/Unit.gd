@@ -5458,6 +5458,9 @@ func _face_for_action(point: Vector2, delta: float, enemy_unit: Unit = null) -> 
 	# folded lag drops the count, and then only an order or the rally squares the fold.
 	# Archers who loose at a foe moving across them do the same: each man turns where he stands,
 	# and the block does not wheel after its mark.
+	# So does a foot block whose men keep on each other, or did until this tick, when it meets a
+	# foe who stands off its front: each man turns to him where he stands. One still closing on a foe turns
+	# its grid after its heading only as fast as its men can follow (_reface).
 	# Every other small re-face turns the grid with the heading: holding the grid back as a
 	# march does (_reface) let foot blocks in a melee grind into each other and held a block
 	# that broke in the press, and a troop of horse keeps its own front to follow. A troop of
@@ -5465,10 +5468,12 @@ func _face_for_action(point: Vector2, delta: float, enemy_unit: Unit = null) -> 
 	# deep grid never turns faster than the riders on its corners can follow.
 	if offset <= ENGAGE_TURN_THRESHOLD:
 		if _loosing or (_in_enemy_contact and (_holds_its_ground() \
-				or _cavalry_inside_foot_footprint(enemy_unit))):
+				or _cavalry_inside_foot_footprint(enemy_unit) or _kept_on_men)):
 			_face_dir(dir, true)
 		elif _in_enemy_contact:
 			return _wheel_combat_reface(dir, offset, delta, enemy_unit)
+		elif can_keep_relationally():
+			_reface(dir)
 		else:
 			_face_dir(dir)
 		return true
@@ -5798,7 +5803,8 @@ func _face_dir(dir: Vector2, absorb: bool = false) -> void:
 ## front men held against the enemy's lets the blocks grind into each other, and a block that
 ## then breaks is held in the press. The callers are the ordered marches that do not pivot as
 ## a formation (an undisciplined or hasty move order, a held maneuver facing) and a hasty
-## reform hold. A combat re-face (_face_for_action) and a combat march (_move_to's chases and
+## reform hold, and a block whose men keep on each other (can_keep_relationally) as it closes on a
+## foe. Any other combat re-face (_face_for_action) and a combat march (_move_to's chases and
 ## caracole) do not come here.
 func _reface(dir: Vector2) -> void:
 	if dir.length_squared() <= 0.0001:   # _face_dir's own zero-direction guard
@@ -5986,7 +5992,9 @@ func _bleed_absorbed_fold(delta: float) -> void:
 		_absorbed_drill_turn = 0.0   # and the fold stands off the drilled line
 		_grid_lag_rate = 0.0
 		return
-	var radius: float = _formation_local_half_extents().length()
+	# Men who keep on each other come round about their guide, not about the middle of the block.
+	var radius: float = WheelRoom.reach(_sim_soldier_pos, _sim_soldier_pos[SoldierKeepingGuide.guide_of(self)]) \
+			if _kept_on_men else _formation_local_half_extents().length()
 	var max_rate: float = bounded_turn_rate(radius)
 	var pivot_rate: float = _facing_turn_step / delta
 	var rate: float = bounded_turn_step(_grid_lag_rate, target, max_rate,
@@ -8088,10 +8096,11 @@ func can_keep_relationally() -> bool:
 ## Whether `count` men step on SoldierKeeping this tick: the block can keep (can_keep_relationally),
 ## it is not squared, and no explicatio has its own plan.
 ## A drill turn or a wheel (is_maneuver_turning) turns the men's facings under them, so the slot
-## grid still runs it until the men take their facings from each other; and after an about-face
-## (_formation_mirror_x) or while the grid is folded off the men's front (grid_fold: a quarter-turn
-## in place, or the lag a resquaring grid unwinds, which can hold up to a quarter-turn) the files
-## no longer run left to right across the men's front, so the grid keeps them, as it does for the
+## grid still runs it until the men take their facings from each other. Once a turn in place is
+## made, to a flank or about, and the block stands, each keeps on the same men as before it
+## (GuideFlank.fronts), and on a march they go off so (GuideFlank.goes_as_turned). The grid
+## keeps them on a march to contact that finds them turned, after an about-face taken into the files (_formation_mirror_x),
+## and while a resquaring grid unwinds its lag (grid_fold), as it does for the
 ## explicatio (explicatio_undoable). The men keep on each other only on a march their guide walks
 ## (marches_on_guide) or while the block stands unordered (stands_unordered); under any other
 ## order, in a fight, or on any move of the unit's own (a support, a chase, a skirmisher's kiting,
@@ -8100,7 +8109,8 @@ func keeps_relationally(count: int) -> bool:
 	return can_keep_relationally() and count > 0 and (marches_on_guide() or stands_unordered()) \
 			and not in_square() \
 			and not explicatio_drill_active() and not is_maneuver_turning() \
-			and not _formation_mirror_x and cos(grid_fold()) >= 1.0 - 1e-6 \
+			and not _formation_mirror_x and (not GuideFlank.stands_turned(self) \
+					or stands_unordered() and is_zero_approx(_grid_lag) or GuideFlank.goes_as_turned(self)) \
 			and _sim_soldier_file.size() >= count \
 			and (_sim_soldier_rank.size() >= count or _sim_soldier_rank.is_empty()) \
 			and _sim_soldier_pos.size() >= count and _sim_body_vel.size() >= count \
@@ -13087,7 +13097,7 @@ func start_order_response(keeps_places: bool = false) -> void:
 	# was marching when the order came (MOVING, on a move, an attack or a chase). has_move_target
 	# adds the plain move; some order paths clear it before responding, so it cannot stand alone.
 	_order_square_marching = has_move_target or state == State.MOVING
-	if keeps_places:
+	if keeps_places or GuideFlank.goes_as_turned(self):
 		_resquare_pending = false
 		return
 	_square_fold_for_order(current_order == null or current_order.countermarch_variant < 0,

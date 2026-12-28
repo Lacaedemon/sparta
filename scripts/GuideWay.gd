@@ -111,4 +111,4 @@ static func ways(unit: Unit) -> RouteRoundBoxes:
 ## once he steps off: it does not turn on its places before that.
 static func wheel_to_come(unit: Unit) -> bool:
 	return unit.guide_wheels and unit.can_keep_relationally() and Unit._marching_mode(unit.order_mode) \
-			and not unit._formation_mirror_x and cos(unit.grid_fold()) >= 1.0 - 1e-6
+			and not unit._formation_mirror_x and (not GuideFlank.stands_turned(unit) or GuideFlank.goes_as_turned(unit))

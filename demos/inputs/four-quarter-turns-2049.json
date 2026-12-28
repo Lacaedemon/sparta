@@ -1,0 +1,34 @@
+{
+  "_comment": "Men who turn where they stand keep on the men they kept on before (GuideFlank.fronts, Unit.keeps_relationally). 54 Infantry, 9 files of 6, face south at (840, 610) and are turned to the right a quarter at a time, four times, at ticks 60, 240, 420 and 600, until they face south again. Between the turns each man stands turned from the front the block was drawn up on, and keeps on the men who stood before and beside him then. So nobody takes a step: the block's position, its men's middle and the box they stand in read the same after every turn. Asclepiodotus (Tactics 10) has each man make such a turn in his own place. Open ground and no enemy: drill. World coordinates; physics ticks (60/s).",
+  "seed": "20491",
+  "drill": true,
+  "scenario": [
+    {"team": 0, "type": "Infantry", "x": 840, "y": 610, "count": 54, "frontage": 9, "facing": [0, 1]}
+  ],
+  "camera": [
+    {"tick": 0, "x": 840.0, "y": 610.0, "zoom": 2.2}
+  ],
+  "steps": [
+    {"tick": 14, "click": [840, 610]},
+    {"tick": 60, "key": "E"},
+    {"tick": 240, "key": "E"},
+    {"tick": 420, "key": "E"},
+    {"tick": 600, "key": "E"}
+  ],
+  "state": [30, 150, 230, 330, 410, 510, 590, 700, 760],
+  "expect": [
+    {"tick": 30, "uid": 0, "field": "facing", "value": [0.0, 1.0]},
+    {"tick": 230, "uid": 0, "field": "facing", "value": [-1.0, 0.0]},
+    {"tick": 410, "uid": 0, "field": "facing", "value": [0.0, -1.0]},
+    {"tick": 590, "uid": 0, "field": "facing", "value": [1.0, 0.0]},
+    {"tick": 760, "uid": 0, "field": "facing", "value": [0.0, 1.0]},
+    {"tick": 230, "uid": 0, "field": "position", "value": [840, 610], "tol": 0.1},
+    {"tick": 410, "uid": 0, "field": "position", "value": [840, 610], "tol": 0.1},
+    {"tick": 590, "uid": 0, "field": "position", "value": [840, 610], "tol": 0.1},
+    {"tick": 760, "uid": 0, "field": "position", "value": [840, 610], "tol": 0.1},
+    {"tick": 230, "uid": 0, "field": "slot_distance_max", "value": 0, "tol": 0.1},
+    {"tick": 410, "uid": 0, "field": "slot_distance_max", "value": 0, "tol": 0.1},
+    {"tick": 590, "uid": 0, "field": "slot_distance_max", "value": 0, "tol": 0.1},
+    {"tick": 760, "uid": 0, "field": "slot_distance_max", "value": 0, "tol": 0.1}
+  ]
+}
