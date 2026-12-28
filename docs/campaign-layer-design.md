@@ -112,6 +112,10 @@ What exists today, exactly. Every symbol below is in the code on `main`.
 - `scripts/campaign/CampaignCommand.gd` -- where an AI faction's armies go on its turn.
   Those that expect to beat a foe beside them attack the weakest such foe,
   and the rest march to join their faction's strongest army that faces a foe.
+- `scripts/campaign/CampaignLevy.gd` -- the new men each province raises at the end of its holder's turn.
+  They fill worn regiments first, and then wait until they can form a new one.
+  The rate is tuned, since no source gives one that fits a turn.
+  Once armies draw supply from home (phase 5), new men should travel the same roads.
 - `scripts/campaign/CampaignLoader.gd` -- validates and loads campaign maps
   from JSON (`load_map`/`parse_map`).
 - `scripts/campaign/Campaigns.gd` -- the campaign registry (`LIST`:
