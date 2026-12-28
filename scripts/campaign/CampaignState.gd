@@ -72,6 +72,8 @@ const ROLL_MAX := 1.25
 var rest_morale: float = 20.0
 # As CampaignArmy.hardened has it, for fights on the map and those fought out alike.
 var learnt_in_a_fight: float = CampaignArmyRef.LEARNT_IN_A_FIGHT
+# What a battle settled on the map is reckoned by.
+var quick_battle_figures := CampaignQuickBattleRef.Figures.new()
 
 
 ## Build from a map dict: {faction_names:[...], provinces:[{id,name,owner,army,adj}, ...],
@@ -266,12 +268,13 @@ func move_or_attack(from_id: int, to_id: int) -> Dictionary:
 	var attacker_luck: float = _rng.randf_range(ROLL_MIN, ROLL_MAX)
 	var defender_luck: float = _rng.randf_range(ROLL_MIN, ROLL_MAX)
 	return resolve_attack(from_id, to_id, CampaignQuickBattleRef.fight(from["regiments"], to["regiments"],
-			attacker_luck, defender_luck * DEFENDER_BONUS, learnt_in_a_fight))
+			attacker_luck, defender_luck * DEFENDER_BONUS, learnt_in_a_fight, quick_battle_figures))
 
 
 ## Whether the army of `from_id` would take `to_id` if luck favoured neither side.
 func expects_to_take(from_id: int, to_id: int) -> bool:
-	return CampaignQuickBattleRef.fight(regiments_of(from_id), regiments_of(to_id), 1.0, DEFENDER_BONUS)["attacker_won"]
+	return CampaignQuickBattleRef.fight(regiments_of(from_id), regiments_of(to_id), 1.0, DEFENDER_BONUS,
+			learnt_in_a_fight, quick_battle_figures)["attacker_won"]
 
 
 ## Apply a decided clash, `outcome` being {attacker_won, attacker, defender, seconds}: the
@@ -556,6 +559,7 @@ func snapshot() -> Dictionary:
 		"turn": turn,
 		"rest_morale": rest_morale,
 		"learnt_in_a_fight": learnt_in_a_fight,
+		"quick_battle_figures": quick_battle_figures,
 	}
 
 
@@ -583,3 +587,4 @@ func restore(snap: Dictionary) -> void:
 	turn = int(snap.get("turn", turn))
 	rest_morale = snap.get("rest_morale", rest_morale)
 	learnt_in_a_fight = snap.get("learnt_in_a_fight", learnt_in_a_fight)
+	quick_battle_figures = snap.get("quick_battle_figures", quick_battle_figures)

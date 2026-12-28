@@ -2235,8 +2235,10 @@ It goes by what the regiments on each side are, by figures measured from battles
   So an army that is beaten at one place often gives way as a whole, with many of its men still alive.
 - Those who break and get away come back shaken, just as after a battle you fought yourself.
 
-The message on the map says how long the battle took.
-Armies of foot alone, two or three regiments a side, lose fewer men this way than when you play the battle.
+The message on the map says how long the battle took, which is about a minute.
+A battle you play yourself lasts two to five.
+It also comes out bloodier for some: archers in a mixed line mostly fall when the battle is played,
+and so do more of the men in small armies of foot, or in a regiment that fights two.
 An AI faction reckons the same way before it attacks, and attacks only where it expects to win.
 
 **The campaign clock.** The top-centre readout is the campaign date --- "Day 1, 00:00"

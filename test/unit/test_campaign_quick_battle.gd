@@ -5,7 +5,7 @@ const Quick = preload("res://scripts/campaign/CampaignQuickBattle.gd")
 const Figures = preload("res://scripts/campaign/CampaignQuickBattleFigures.gd")
 const Army = preload("res://scripts/campaign/CampaignArmy.gd")
 
-## The share of its men the first regiment and the second have left at the end, over two to five
+## The share of its men the first regiment and the second have left at the end, over four to six
 ## battles of each pair that were played out, as [least, most].
 const PLAYED := [
 	["Spearmen", "Infantry", [0.93, 0.96], [0.10, 0.15]],
@@ -69,7 +69,7 @@ func test_a_regiment_that_has_beaten_its_foe_turns_on_the_next() -> void:
 
 
 ## Regiments a side, and the least and most of its men that each side, the victor first, had left
-## over three to five battles that were played out.
+## over three to six battles that were played out.
 func test_an_army_gives_way_long_before_its_men_are_spent() -> void:
 	for p: Array in [[5, 5, [0.58, 0.68], [0.46, 0.67]], [4, 4, [0.56, 0.74], [0.33, 0.53]], [5, 4, [0.61, 0.79], [0.28, 0.41]]]:
 		var sides: Array = [Army.raise(p[0]), Army.raise(p[1])]
@@ -81,10 +81,18 @@ func test_an_army_gives_way_long_before_its_men_are_spent() -> void:
 
 func test_a_side_that_wins_has_someone_left() -> void:
 	for a in range(1, 6):
-		for edge: float in [0.9, 1.1, 1.2]:
+		for edge: float in [0.9, 1.0, 1.1, 1.2]:
 			var r: Dictionary = Quick.fight(_of("Spearmen", a), _of("Spearmen", a), edge)
 			assert_gt(Army.men(r["attacker"] if r["attacker_won"] else r["defender"]), 0, "%d men, edge %s" % [a, edge])
 	assert_eq(Quick.fight([], _of("Cavalry"))["attacker_won"], false, "no men, no victory")
+
+
+func test_a_battle_leaves_nothing_behind_in_memory() -> void:
+	Quick.fight(Army.raise(5), Army.raise(5))
+	var before: int = OS.get_static_memory_usage()
+	for i in 100:
+		Quick.fight(Army.raise(5), Army.raise(5))
+	assert_lt(OS.get_static_memory_usage() - before, 20000, "a fight used to leave 2 KB behind")
 
 
 func test_the_regiments_fight_the_foe_across_from_them() -> void:

@@ -3,8 +3,7 @@ extends RefCounted
 ## each fights the foe standing nearest across from it until it breaks and leaves the field. The
 ## side with none standing has lost. A regiment with more than one foe upon it loses heart as in a
 ## battle that is played out (UnitMorale), so a line that is beaten at one place soon gives way
-## at the next. Pure functions: the chance in a battle comes in as each side's `edge`.
-
+## at the next. The chance in a battle comes in as each side's `edge`.
 const CampaignArmyRef = preload("res://scripts/campaign/CampaignArmy.gd")
 const Figures = preload("res://scripts/campaign/CampaignQuickBattleFigures.gd")
 
@@ -21,20 +20,19 @@ static func fight(attacker: Array, defender: Array, attacker_edge: float = 1.0, 
 		for i in [0, 1]:
 			for r: Dictionary in lines[i]:
 				r["foe"] = _across(r, lines[1 - i]) if _stands(r) else {}
-		for i in [0, 1]:
-			for r: Dictionary in lines[i]:
-				r["upon"] = _men_upon(r, lines[1 - i], figures)
 		for r: Dictionary in lines[0] + lines[1]:
 			if not r["foe"].is_empty():
 				r["foe"]["lost"] += r["men"] * r["edge"] * STEP_S * figures.fells[r["type"]][r["foe"]["type"]] \
 						* exp(figures.training_tells * (r["skill"] - r["foe"]["skill"]))
-		for r: Dictionary in lines[0] + lines[1]:
-			_lose_heart(r, figures)
+		for i in [0, 1]:
+			for r: Dictionary in lines[i]:
+				_lose_heart(r, lines[1 - i], figures)
 		for r: Dictionary in lines[0] + lines[1]:
 			_take_losses(r, figures)
 		seconds += STEP_S
-	return {"attacker_won": lines[0].any(_stands), "attacker": _left(attacker, lines[0], learnt),
-			"defender": _left(defender, lines[1], learnt), "seconds": seconds}
+	var won: bool = lines[0].any(_stands)
+	return {"attacker_won": won, "attacker": _left(attacker, lines[0], learnt, false),
+			"defender": _left(defender, lines[1], learnt, not won), "seconds": seconds}
 
 
 static func _line(army: Array, edge: float, figures: Figures) -> Array:
@@ -44,7 +42,7 @@ static func _line(army: Array, edge: float, figures: Figures) -> Array:
 				"skill": r["training"] - CampaignArmyRef.TYPES[r["type"]]["training"],
 				"place": out.size() - (army.size() - 1) / 2.0,
 				"shaken": figures.morale_tells * (1.0 - r["morale"] / CampaignArmyRef.FULL_MORALE), "lost": 0.0,
-				"foe": {}, "upon": 0.0, "broke": false})
+				"foe": {}, "broke": false})
 	return out
 
 
@@ -63,16 +61,16 @@ static func _men_upon(r: Dictionary, foes: Array, figures: Figures) -> float:
 	for f: Dictionary in foes.filter(_stands):
 		if is_same(f["foe"], r) or is_same(r["foe"], f):
 			men += f["men"]
-		elif absf(f["place"] - r["place"]) <= 1.0:
+		elif absf(f["place"] - r["place"]) <= figures.beside_places:
 			men += f["men"] * figures.reaches_beside
 	return men
 
 
 ## A step's worth of what the foes upon `r` cost it in heart, beyond what the one across from it
 ## does: that much is in its measured breaking point already.
-static func _lose_heart(r: Dictionary, figures: Figures) -> void:
+static func _lose_heart(r: Dictionary, foes: Array, figures: Figures) -> void:
 	if not r["foe"].is_empty():
-		r["shaken"] += STEP_S * maxf(0.0, figures.heart_lost(r["men"], r["upon"]) \
+		r["shaken"] += STEP_S * maxf(0.0, figures.heart_lost(r["men"], _men_upon(r, foes, figures)) \
 				- figures.heart_lost(r["men"], r["foe"]["men"]))
 
 
@@ -88,11 +86,13 @@ static func _take_losses(r: Dictionary, figures: Figures) -> void:
 
 
 ## The regiments of `army` with men left, those that broke with a rallied regiment's morale. One
-## that still stands has a man left at the least.
-static func _left(army: Array, line: Array, learnt: float) -> Array:
+## that still stands has a man left at the least, and so has a side that `holds` the ground.
+static func _left(army: Array, line: Array, learnt: float, holds: bool) -> Array:
 	var out: Array = []
 	for i in range(army.size()):
-		var men: int = maxi(roundi(line[i]["men"]), 0 if line[i]["broke"] else 1)
+		line[i]["foe"] = {}   # two that fought hold each other, and would never be freed
+		var last: bool = holds and out.is_empty() and i == army.size() - 1
+		var men: int = maxi(roundi(line[i]["men"]), 1 if last or not line[i]["broke"] else 0)
 		if men > 0:
 			out.append(CampaignArmyRef.regiment(army[i]["type"], men,
 					Unit.RALLY_MORALE if line[i]["broke"] else army[i]["morale"],

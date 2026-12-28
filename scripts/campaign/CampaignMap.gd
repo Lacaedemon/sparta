@@ -365,9 +365,9 @@ func _run_ai_diplomacy() -> void:
 	_hud.flash("\n".join(messages))
 
 
-## Greedy AI: each ready army takes the weakest adjacent province belonging to a
-## faction it is at war with that it can occupy (undefended) or expects to take
-## (CampaignState.expects_to_take); otherwise it holds. Provinces of factions it's at peace with are left
+## Greedy AI: of the adjacent provinces belonging to a faction it is at war with, each
+## ready army takes the weakest that it can occupy (undefended) or expects to take
+## (CampaignState.expects_to_take); if there is none it holds. Provinces of factions it's at peace with are left
 ## alone, so a neutral faction is only ever attacked once war is declared.
 func _run_enemy_ai() -> void:
 	var faction: int = _state.current_faction
@@ -380,12 +380,10 @@ func _run_enemy_ai() -> void:
 			if not _state.at_war(faction, _state.owner_of(n)):
 				continue
 			var d: float = _state.weight_of(n)
-			if d < target_def:
+			if d < target_def and _state.expects_to_take(id, n):
 				target_def = d
 				target = n
-		if target == -1:
-			continue
-		if _state.expects_to_take(id, target):
+		if target != -1:
 			_state.move_or_attack(id, target)
 
 

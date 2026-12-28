@@ -178,6 +178,24 @@ func test_the_enemy_judges_an_army_by_its_men_not_by_the_number_on_the_map() -> 
 	assert_eq(state.owner_of(0), 1, "but a full regiment takes a province that five men hold")
 
 
+func test_the_enemy_looks_past_a_weak_neighbour_it_cannot_beat() -> void:
+	var s = await _scene()
+	var map := s.get_node("CampaignMap")
+	var state = map._state
+	state.current_faction = 1
+	for id: int in state.provinces:
+		state.provinces[id]["regiments"] = []
+		state.provinces[id]["owner"] = 1
+	var near: Array = state.adjacency[6]
+	state.provinces[6]["regiments"] = [CampaignArmyRef.regiment("Cavalry")]
+	state.provinces[near[0]].merge({"owner": 0, "regiments": [CampaignArmyRef.regiment("Cavalry")]}, true)
+	state.provinces[near[1]].merge({"owner": 0, "regiments": [
+			CampaignArmyRef.regiment("Archers"), CampaignArmyRef.regiment("Archers")]}, true)
+	assert_lt(state.weight_of(near[0]), state.weight_of(near[1]), "precondition: the horse weigh less")
+	map._run_enemy_ai()
+	assert_eq([state.owner_of(near[0]), state.owner_of(near[1])], [0, 1], "it rides down the archers")
+
+
 func test_contested_attack_launches_battle_not_auto_resolve() -> void:
 	# With auto-resolve off (the default), attacking a defended enemy province captures
 	# the clash into CampaignBattle for the tactical battle instead of resolving it.

@@ -665,6 +665,7 @@ func test_snapshot_restore_round_trips_state() -> void:
 	fresh.restore(snap)
 	assert_eq(fresh.rest_morale, 5.0, "how fast morale comes back restored")
 	assert_eq(fresh.learnt_in_a_fight, 0.3, "how much a fight teaches restored")
+	assert_same(fresh.quick_battle_figures, s.quick_battle_figures, "and what a battle is reckoned by")
 	for id in [0, 1, 2]:
 		assert_eq(fresh.owner_of(id), s.owner_of(id), "owner of %d restored" % id)
 		assert_eq(fresh.regiments_of(id), s.regiments_of(id), "army of %d restored" % id)
