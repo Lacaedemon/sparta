@@ -45,7 +45,7 @@ static func written(team: int, in_view: Array, terrain: Array, rivers: Array) ->
 
 
 static func _unit(u: Unit, at: Vector2, front: Vector2) -> String:
-	var kind: String = "horse" if u.is_cavalry else ("foot who shoot" if u.is_ranged else "foot")
+	var kind: String = ("horse" if u.is_cavalry else "foot") + (" who shoot" if u.is_ranged else "")
 	return "%s: %d %s, morale %d, %s" % [
 			u.unit_name, u.soldiers, kind, roundi(u.morale), _where(u.position, at, front)]
 
