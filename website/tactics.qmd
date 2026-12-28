@@ -1162,8 +1162,9 @@ each man turns to face him on the spot,
 but the formation does not wheel round its centre after him,
 so no man leaves the ground he is fighting on to walk to a new place in the middle of the fight.
 The same goes for riders who push in among its ranks (@fig-cavalry-inside-foot).
-Nor does it turn about for a foe who has got in among its ranks far off its front:
+Nor does it turn about for a foe who has got in near its middle, far off its front:
 it keeps its heading, and the men within reach of him strike at once.
+To one among its ranks further out, at the back of a wide line, it does turn.
 Once the block is out of contact,
 it turns its ranks back onto its heading by the amount it turned toward the foe,
 no faster than the men can follow, without waiting for an order.
@@ -2250,7 +2251,7 @@ sent to hit a foe off to one side --- it does **not** snap its facing round.
 Instead the whole line **turns in place** to bring its front to bear, the men
 holding their ground as the block pivots, and it withholds its blows until it
 has come about.
-A foe already in among a foot block's ranks is the exception: the men beside him strike at once.
+A foe who has got in near the middle of a foot block is the exception: the men beside him strike at once.
 A smaller correction is made at once,
 so a unit already roughly fronting its target loses no time.
 Each man of a foot block turns to the enemy where he stands,

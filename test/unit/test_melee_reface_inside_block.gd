@@ -44,7 +44,7 @@ func _make_enemy(pos: Vector2) -> Unit:
 	e.team = 1
 	e.position = pos
 	e.state = Unit.State.FIGHTING
-	e.is_cavalry = true   # the fold covers riders inside a foot block
+	e.is_cavalry = true
 	return e
 
 
@@ -68,6 +68,11 @@ func _inside_footprint(u: Unit, p: Vector2) -> bool:
 ## a block whose farthest slot is anywhere past half that radius.
 func _unabsorbed_shift_floor(u: Unit, theta: float) -> float:
 	return 0.5 * 2.0 * u.soldier_block_extent() * sin(absf(theta) * 0.5)
+
+
+## How far (rad) the heading of `u` is off the bearing to `e`.
+func _off_bearing(u: Unit, e: Unit) -> float:
+	return absf(angle_difference(u.facing.angle(), (e.position - u.position).angle()))
 
 
 func _assert_facing(u: Unit, want: Vector2, msg: String) -> void:
@@ -174,6 +179,13 @@ func test_a_turn_under_way_ends_when_the_foe_gets_near_the_middle() -> void:
 	assert_false(_inside_footprint(u, e.position), "sanity: the enemy stands outside the block")
 	assert_false(u._face_for_action(e.position, DT, e), "the block holds its blows as it turns")
 	assert_ne(u._engage_turn_target, Vector2.ZERO, "a turn-in-place onto a foe outside is armed")
+	# Most of the way round: so near his bearing that no turn would be begun, too far off to strike.
+	for _t in range(60):
+		if _off_bearing(u, e) < Unit.ENGAGE_TURN_THRESHOLD:
+			break
+		u._face_for_action(e.position, DT, e)
+	assert_lt(_off_bearing(u, e), Unit.ENGAGE_TURN_THRESHOLD, "sanity: no turn would be begun from here")
+	assert_gt(_off_bearing(u, e), Unit.ENGAGE_TURN_FIGHT_TOLERANCE + 0.2, "sanity: nor a blow struck")
 	e.position = u.position + Vector2(0.0, 30.0).rotated(deg_to_rad(120.0))
 	assert_true(_inside_footprint(u, e.position), "sanity: the enemy has got inside")
 	assert_true(u._face_for_action(e.position, DT, e), "the men beside him strike")
