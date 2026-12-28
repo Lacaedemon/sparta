@@ -28,7 +28,7 @@ static func nearest(u: Unit, event: String, in_view: Array, reserve: Dictionary,
 	var foes: Array = []
 	if event == HORSE_ROUND_THE_WING:
 		foes = standing.filter(func(o: Unit) -> bool:
-			return o.team != u.team and o.is_cavalry and _is_round(o, foot, front, sees))
+			return o.team != u.team and o.is_cavalry and _is_round(o, u, foot, front, sees))
 	else:
 		for friend: Unit in standing:
 			if friend != u and friend.team == u.team:
@@ -67,13 +67,13 @@ static func _come_round(friend: Unit, standing: Array, front: Vector2, on_two_si
 			return MeleeFrontLine.toward(friend, other).normalized().dot(bearing) < BESIDE))
 
 
-## Whether `foe` has got round the line, whose `foot` drew up facing `front`: he is behind the one of them
-## nearest him, or abreast of it and in its sight. Measured from the foot, since a general's own horse may
+## Whether `foe` has got round the line, whose `foot` drew up facing `front`: he is well behind the one of
+## them nearest him, or abreast of it and in its sight. Measured from the foot, since a general's own horse may
 ## stand well forward on the wing. Horse who broke in through a gap count from there on too, and so do any
-## when none of the foot is in view.
-static func _is_round(foe: Unit, foot: Array, front: Vector2, sees: Callable) -> bool:
+## that `u` in reserve has in his own sight when there is none of the foot in view to judge by.
+static func _is_round(foe: Unit, u: Unit, foot: Array, front: Vector2, sees: Callable) -> bool:
 	var by_him: Unit = _nearest_to(foe, foot)
 	if by_him == null:
-		return true
+		return sees.call(u, foe)
 	var ahead: float = front.dot(by_him.position.direction_to(foe.position))
 	return ahead <= -BESIDE or (ahead <= 0.0 and sees.call(by_him, foe))

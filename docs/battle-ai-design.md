@@ -333,8 +333,9 @@ The events are:
 - `friends_taken_in_flank`: a looser reading of the same words.
   A foe has attacked a friend from beside or behind, though no other presses him.
 
-- `horse_round_the_wing`: enemy horse are behind the foot of the line nearest them, or abreast of it and in its sight.
+- `horse_round_the_wing`: enemy horse are well behind the foot of the line nearest them, or abreast of it and in its sight.
   Horse who broke in through a gap count from there on too.
+  Where there is none of the line's foot to judge by, any horse the reserve itself has in sight count.
 
 The sources describe two ways, so both are built:
 
@@ -347,7 +348,7 @@ The sources describe two ways, so both are built:
   and gave them the signal when the enemy's horse came round his wing (3.93).
   Where orders travel by trumpet or flag, this one can go that way, because the men know already what it means.
   It says only "go", once: from then on the officer finds the foe with his own eyes
-  (any enemy horse, where he sees none of the line's foot to judge them by),
+  (judging by what foot of the line he can see),
   and keeps to his general's other orders while he sees none.
   A unit of foot sees about 15 m, so a reserve posted far from the wing may hear the signal and see nobody.
   Any other new task still needs a rider.

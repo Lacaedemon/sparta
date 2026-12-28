@@ -149,6 +149,7 @@ func test_the_general_signals_when_horse_come_round_the_wing() -> void:
 	for spot: Array in [[Vector2(700, 520), true, "past the right end"], [Vector2(100, 520), true, "or the left"],
 			[Vector2(480, 560), true, "or turned in behind the line"],
 			[Vector2(560, 950), true, "however far behind"],
+			[Vector2(820, 820), true, "or far out and back"],
 			[Vector2(700, 440), false, "still level with their own foot before the line"],
 			[Vector2(700, 260), false, "level only with the horse forward on the wing"]]:
 		var units: Array = _line_and_horse(spot[0])
@@ -161,6 +162,14 @@ func test_horse_are_judged_by_the_foot_nearest_them() -> void:
 	var units: Array = _line_and_horse(Vector2(250, 550))
 	units[3].position = Vector2(300, 600)   # this end of the line hangs back
 	assert_eq(_told([units[1]], HORSE_ON_SIGNAL).sound(units, units, _sight(400)), [])
+
+
+func test_with_no_foot_left_in_line_only_horse_the_reserve_sees_bring_the_signal() -> void:
+	for spot: Array in [[Vector2(500, 200), []], [Vector2(500, 400), [2]]]:
+		var units: Array = _line_and_horse(spot[0])
+		units[0].state = Unit.State.ROUTING
+		units[3].state = Unit.State.ROUTING
+		assert_eq(_told([units[1]], HORSE_ON_SIGNAL).sound(units, units, _sight(400)), spot[1])
 
 
 func test_a_reserve_out_past_the_wing_is_no_part_of_the_line() -> void:
