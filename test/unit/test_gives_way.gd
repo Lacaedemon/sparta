@@ -124,7 +124,9 @@ func test_one_who_has_come_over_a_ford_goes_before_a_smaller_block_yet_to_go() -
 	assert_eq([units[0]._gives_way_to, units[1]._gives_way_to], [units[1].uid, -1], "there the smaller goes")
 
 
-func test_a_block_by_a_ford_waits_till_one_who_came_over_is_off_its_way_and_one_farther_off_does_not() -> void:
+## Two blocks of 40: the first has come over the ford and makes off to one side, the second is about to go over, its men
+## at `turned` to the front of its block, and has just come to where it waits for the first.
+func _one_over_and_one_to_go(turned: float) -> Array[Unit]:
 	var units: Array[Unit] = await _start([
 			{"team": 0, "type": "Infantry", "x": 540, "y": 640, "count": 40, "facing": [0, 1]},
 			{"team": 0, "type": "Infantry", "x": 620, "y": 900, "count": 40, "facing": [0, -1]}],
@@ -134,13 +136,18 @@ func test_a_block_by_a_ford_waits_till_one_who_came_over_is_off_its_way_and_one_
 		u.has_move_target = true
 	units[0].move_target = Vector2(100, 1100)
 	units[1].move_target = Vector2(620, 100)
-	var ford: Dictionary = FordTurn.ahead(units[1])
-	units[1].position.y += FordTurn._room(units[0], units[1]) + 1.0 - FordTurn._off(units[1], ford)
+	units[1]._formation_angle = turned
+	units[1].position.y += FordTurn._room(units[0], units[1]) + 1.0 - FordTurn._off(units[1], FordTurn.ahead(units[1]))
+	return units
+
+
+func test_a_block_by_a_ford_waits_till_one_who_came_over_is_off_its_way_and_one_farther_off_does_not() -> void:
+	var units: Array[Unit] = await _one_over_and_one_to_go(0.0)
 	assert_gt(units[1].position.distance_to(units[0].position), FordTurn._reach(units[0]) + FordTurn._reach(units[1]),
 			"sanity check: they are not about to touch")
 	assert_eq(FordTurn.waits_for(units[1], units[1].move_target), units[0], "it stands while he is on its way")
 	var was: float = units[0].position.x
-	var beside: float = GuideFlank.along(units[1], NarrowWay.extents(units[1], 0)).x + 2.0 * units[0].soldier_body_radius() + 1.0
+	var beside: float = NarrowWay.extents(units[1], 0).x + 2.0 * units[0].soldier_body_radius() + 1.0
 	units[0].position.x = units[1].position.x - beside - FordTurn._half(units[0]).x
 	assert_lt(FordTurn._half(units[0]).x + 1.0, FordTurn._reach(units[0]),
 			"sanity check: his corners would reach the way if he turned")
@@ -148,6 +155,16 @@ func test_a_block_by_a_ford_waits_till_one_who_came_over_is_off_its_way_and_one_
 	units[0].position.x = was
 	units[1].position.y += 2.0 * FordTurn._reach(units[1])
 	assert_null(FordTurn.waits_for(units[1], units[1].move_target), "from farther off it comes on meanwhile")
+
+
+func test_a_block_that_stands_turned_waits_at_a_ford_by_the_width_it_goes_at() -> void:
+	var units: Array[Unit] = await _one_over_and_one_to_go(PI * 0.5)
+	var half: Vector2 = NarrowWay.extents(units[1], 0)
+	var gap: float = 2.0 * units[0].soldier_body_radius() + 1.0
+	assert_gt(half.x, half.y + 2.0 * gap, "sanity check: it goes narrower than it stood")
+	assert_eq(FordTurn.waits_for(units[1], units[1].move_target), units[0], "it stands while he is on its way")
+	units[0].position.x = units[1].position.x - half.y - gap - FordTurn._half(units[0]).x
+	assert_null(FordTurn.waits_for(units[1], units[1].move_target), "and goes once he is off the ground it turned to")
 
 
 func test_of_three_in_a_ring_only_the_one_before_the_first_to_go_stands() -> void:
