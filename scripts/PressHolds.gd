@@ -44,9 +44,10 @@ func flags() -> PackedByteArray:
 ## Each man of `c` held fast this tick, and each way: by the rock that held him off it, by each edge
 ## of his ground that held him off it (PushBackHold; merely standing on either, or off his ground,
 ## holds nobody up), and every way (ANY_WAY) by each foe touching him (among the pairs `touching`
-## of `pairs`). Held only along the line to his foe, a man pinned between his own file and ten foes
-## died in 357 s instead of the cited 263 +/- 13 s under crush damage (a later branch), because
-## his file matched his standing speed and so never pressed him.
+## of `pairs`). A foe holds him every way, not only along the line to the foe, because a man's own
+## file matches his standing speed rather than pressing him: held one way only, a man standing
+## between his file and the foes would stop nobody behind him and so bear no press.
+## TODO(#2384): a file walking into its standing front man should press him, not match his speed.
 ## TODO(#2385): a foe can give way, so he should not hold a man fast against pushes from every
 ## side, nor should that hold carry down the file behind him (SoldierPressStop._against) as it does.
 static func of(c: SoldierPushBack.Crowd, pairs: PackedInt32Array,
