@@ -497,6 +497,41 @@ func test_a_wheel_that_lost_contact_turns_in_place_past_the_threshold() -> void:
 	assert_ne(u._engage_turn_target, Vector2.ZERO, "out of contact a large re-face turns in place")
 
 
+## How far, in degrees, the heading turns in the one tick in which a block that wheeled onto foe
+## `wheel_uid` on the tick before, and has lost contact, marches on `e`.
+func _turn_in_a_tick_after_contact(e: Unit, wheel_uid: int) -> float:
+	var u := _make_block()
+	u.disciplined = true
+	u._in_enemy_contact = false
+	u._quarry = e
+	u._is_facing_turning = false
+	u._facing_turn_step = 0.0
+	u._combat_wheel_tick = Engine.get_physics_frames() - 1
+	u._combat_wheel_enemy_uid = wheel_uid
+	u._combat_wheel_bearing = Vector2.DOWN.angle()
+	u._close_on(e, DT)
+	return absf(rad_to_deg(Vector2.DOWN.angle_to(u.facing)))
+
+
+func test_a_wheel_that_loses_contact_carries_on_as_the_block_marches_on_the_same_enemy() -> void:
+	var e := _make_enemy(_bearing_point(110.0))
+	assert_between(_turn_in_a_tick_after_contact(e, e.uid), 0.001, 4.0,
+		"it goes on turning, a few degrees at most in a tick")
+
+
+func test_a_block_whose_enemy_breaks_mid_wheel_goes_straight_after_him() -> void:
+	var e := _make_enemy(_bearing_point(110.0))
+	e.state = Unit.State.ROUTING
+	assert_almost_eq(_turn_in_a_tick_after_contact(e, e.uid), 110.0, 0.1,
+		"the riders turn after a broken enemy at once: no wheel holds them back")
+
+
+func test_a_wheel_onto_one_enemy_is_not_carried_on_onto_another_far_from_him() -> void:
+	var e := _make_enemy(_bearing_point(110.0))
+	assert_almost_eq(_turn_in_a_tick_after_contact(e, e.uid + 7), 110.0, 0.1,
+		"that wheel is over: the march on the new enemy sets off as from a stand")
+
+
 func test_a_fresh_reface_past_the_threshold_turns_in_place_after_a_snap() -> void:
 	# A snap ends the wheel, so the next large re-face is a fresh one, not a wheel carrying on.
 	var u := _make_block()
