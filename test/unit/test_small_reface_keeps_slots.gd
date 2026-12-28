@@ -21,6 +21,8 @@ const TURN_TICKS := 240
 const MARCH_RANGE := 1000.0
 # A foe behind the block: past the threshold, so the men turn where they stand.
 const BEHIND_DEG := 130.0
+# Foes well to the side of the block and behind it, all past the threshold.
+const FAR_OFF_DEGS: Array[float] = [80.0, 100.0, BEHIND_DEG, 155.0]
 # How far (deg) a chased foe's bearing drifts each tick, and how far off its heading the grid may
 # trail that drift.
 const CHASE_DRIFT_DEG := 0.01
@@ -154,6 +156,28 @@ func test_a_lag_grown_past_the_threshold_is_still_turned_out() -> void:
 		u._move_to(START + _bearing(bearing) * MARCH_RANGE, _tick(), false, true)
 	assert_gt(absf(u.grid_fold()), Unit.FACING_SNAP_ABSORB_THRESHOLD, "past the threshold")
 	_chase_until_square(u, WIDE_TURN_DEG * 2.0)
+
+
+func test_ranks_come_square_on_the_way_to_a_foe_far_off_the_front() -> void:
+	# The men turn where they stand at once; their ranks must not lie askew for the whole march.
+	for deg: float in FAR_OFF_DEGS:
+		var u := _unit(Vector2.UP)
+		u.disciplined = false
+		_chase_until_square(u, deg)
+
+
+func test_ranks_a_foe_behind_caught_askew_wait_for_the_fight_to_end() -> void:
+	var u := _unit(Vector2.UP)
+	u.disciplined = false
+	u._move_to(START + _bearing(BEHIND_DEG) * MARCH_RANGE, _tick(), false, true)
+	u._in_enemy_contact = true
+	var before: PackedVector2Array = u.soldier_world_slots(u.soldiers)
+	for t in range(TURN_TICKS):
+		u._advance_grid_lag(_tick())
+	assert_almost_eq(_worst_slot_turn(before, u.soldier_world_slots(u.soldiers), Vector2.ZERO), 0.0,
+			SLOT_EPS, "the ranks stand still under men who fight")
+	u._in_enemy_contact = false
+	_chase_until_square(u, BEHIND_DEG)
 
 
 func test_a_turn_to_a_new_foe_over_an_older_fold_is_turned_out() -> void:
