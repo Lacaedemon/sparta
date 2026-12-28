@@ -370,8 +370,7 @@ Like every profile but `aggressive`, nothing in the game selects them yet.
 
 The enemy's general can fight by a plan made for him before the first tick (`Battle.general_plan`)
 instead of by a doctrine profile.
-It is there for a model to plan by, which is not built yet.
-Nothing in the game gives him a plan so far.
+It is there for a model to plan by, as the next section describes.
 
 - **What it settles** (`scripts/ModelPlan.gd`): what a doctrine settles, and no more.
   That is one of three plans, the part held back, when it goes in, whether to pursue and to screen,
@@ -382,10 +381,44 @@ Nothing in the game gives him a plan so far.
   and the same general, subcommanders and unit leaders fight by it as by any other.
   They are not told where to stand.
 
-- **The replay** holds the plan (`general_plan`), and playing it back fights by it.
+- **The replay** holds the plan (`general_plan`), and playing it back fights by it and asks no model.
 
 One limit is known: the reserve is always the last units in the order of battle,
 so a plan says how many to hold back but not which.
+
+### A model that plans before the battle
+
+With the menu's "Claude plans his battle" on (`Settings.model_general`, off by default),
+the enemy's general has a model make his plan.
+The battle stands still before its first tick while he does, and the player can begin without waiting.
+
+- **What he is told** (`scripts/GeneralsBrief.gd`): his own units, the foes his army can see as it forms up,
+  and how the ground lies, in words such as "ahead and to your left".
+  He gets no points on a map, and no foe that the fog of war hides from his army.
+  He knows the whole ground beforehand, as a general who has had it scouted does,
+  even where the player's own map is still dark.
+  Claude Code's own opening words, which name the player's folder and system, are replaced by one line.
+  Where orders travel by messenger, the built-in general knows only the foes he has had word of;
+  this one is told of every foe his army sees at the start.
+
+- **What he may answer**: a plan as above, and no more.
+
+- **Who is asked** (`scripts/ModelGeneral.gd`): the player's own Claude Code, by its `claude` command.
+  The game asks first how it is signed in, and goes on only when that is with a Claude subscription.
+  A subscription used through a token (`CLAUDE_CODE_OAUTH_TOKEN`) is refused as well,
+  since Claude Code does not tell it apart from a token that is paid by use.
+  It also starts it without the environment variables that would make it use a pay-per-use key.
+  The model gets no tools and none of the player's own plugins, hooks or notes.
+
+- **When no plan comes**: the built-in general fights as always, and the player is told why.
+  That covers a machine without Claude Code, a usage limit, a bad answer and a wait of over two minutes.
+
+Three limits are known.
+The game looks for `claude` in its own `PATH` and in `~/.local/bin`, `/opt/homebrew/bin` and `/usr/local/bin`,
+so one installed anywhere else may not be found when the game is opened from the desktop.
+It has not been tried on Windows, where it needs the installed `claude.exe` rather than npm's `claude.cmd`.
+`envelop` parts the line into two wings, each with its own subcommander, and no more:
+in the small battles tried so far it moved the men just as `advance_line` did.
 
 ### Orders flow down; suggestions flow up
 
@@ -596,10 +629,9 @@ plain data files the deterministic runtime reads like any other data. At
 runtime there are no model calls, no network, no nondeterminism, no latency --
 a battle behaves identically with the network cable pulled.
 
-**One exception is agreed, and not built (maintainer decision, 2026-12-27, issue #2368).**
-An optional general, off by default, may ask a model for its plan once, before the battle starts.
-The plan is to be recorded in the replay, since it cannot be worked out again,
-and the built-in general takes over when no plan comes.
+**There is one exception (maintainer decision, 2026-12-27, issue #2368).**
+An optional general, off by default, asks a model for his plan once, before the battle starts:
+see [A model that plans before the battle](#a-model-that-plans-before-the-battle).
 No model is called while the battle runs.
 
 ## Phase plan

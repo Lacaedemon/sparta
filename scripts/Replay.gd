@@ -208,7 +208,7 @@ var show_demo_orders: bool = false
 # back-compatibility pattern as the camera/pointer/key tracks above.
 var map: Dictionary = {}
 # The plan made for the enemy's general before this battle (ModelPlan.checked's shape). Playback
-# fights by it. Empty when he planned as the built-in general does; a replay
+# fights by it and asks no model again. Empty when he planned as the built-in general does; a replay
 # then says nothing about it, which is also what one from before this field says.
 var general_plan: Dictionary = {}
 # Bumped per save so two battles finishing in the same wall-clock second don't

@@ -1737,6 +1737,29 @@ The officer of the red reserve, behind the line on the left, sees the blue block
 and marches against it, with no new order from his general.
 :::
 
+You can also have Claude make the enemy general's plan.
+Turn on "Claude plans his battle" in the menu, and it holds from the next battle on.
+It needs Claude Code on your computer, signed in with a Claude subscription, and each plan counts towards your usage.
+The battle waits while he plans, and "Begin without it" starts it at once.
+He is told only what a general would know: his own army, what it can see of yours, and the ground, which his scouts have been over.
+He settles how to fight and what to hold back, and gives no orders once the battle has begun.
+If no plan comes, the game's own general takes over.
+
+::: {#fig-stands-by-plan .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/stands_by_plan.jpg">
+  <source src="media/stands_by_plan.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+An enemy general whose plan was to stand and let the player come.
+His three blocks wait until blue reaches them, and then fight.
+:::
+
 ## Player delegation
 
 You can hand a group of your own units over to the same subcommander

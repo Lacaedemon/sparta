@@ -213,6 +213,7 @@ script under `demos/inputs/`:
 - `general_plan` (optional object) -- the plan team 1's general made before the battle, as a model would answer it
   (every key of `ModelPlan.KEYS`; see `docs/battle-ai-design.md`, "A plan made before the battle").
   He then fights by it instead of a `doctrine`.
+  A recording never asks a model.
 
 - `tier_ranges` (optional) -- **override the simulation-tier trigger distances** for this
   demo: `{"promote": <wu>, "demote": <wu>}`, in world units, replacing

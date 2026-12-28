@@ -1,5 +1,5 @@
 class_name ModelPlan
-## A plan made for the enemy's general before the battle, as a model may make one. It settles what a doctrine
+## The plan a model makes for the enemy's general, once, before the battle. It settles what a doctrine
 ## settles (DoctrineRegistry) and nothing else: how the army means to fight, how much of it he holds
 ## back and when he sends that in, and what its officers are told beforehand. It names no point on the
 ## field and no unit's path, so General, Subcommander and UnitLeader carry it out as they do any doctrine.
@@ -11,6 +11,42 @@ const LONGEST_REASON := 400
 const DECIMALS := 3   # few enough to come back the same from a replay file
 const KEYS := ["plan", "reserve_fraction", "reserve_commit_morale", "pursue_routers",
 		"skirmisher_screen", "reserve_instructions", "reason"]
+
+const QUESTION := """You are the general of an ancient army, making your plan before a battle.
+Your officers carry it out without you: you give no orders once the fighting starts.
+
+%s
+Decide:
+- plan: "advance_line" (the whole line goes forward together), "envelop" (two wings go for the
+  flanks of the enemy) or "defend" (hold the ground and receive him).
+- reserve_fraction: the part of your units held back behind the line, 0 to %s. It is rounded down to
+  whole units, taken from the end of the list above.
+- reserve_commit_morale: the reserve joins the line once the line's morale falls below this, 0 to 100.
+- pursue_routers: whether your men chase foes who run.
+- skirmisher_screen: whether light troops go out ahead of the line.
+- reserve_instructions: up to %d things the officers of the reserve are told beforehand. "when" is
+  "friends_surrounded" (a friend is pressed from two sides), "friends_taken_in_flank" (a foe attacks a
+  friend from beside or behind) or "horse_round_the_wing" (enemy horse come round the side of the line).
+  "go" is "own_sight" (the officer goes when he sees it himself) or "signal" (he waits for yours).
+- reason: one or two sentences on why.
+
+Answer with one JSON object with exactly those keys, and nothing else."""
+
+
+static func question(brief: String) -> String:
+	return QUESTION % [brief, MOST_HELD_BACK, MOST_INSTRUCTIONS]
+
+
+## What `text` holds as JSON, or null: anything may come back, and none of it is an error of the game.
+static func as_json(text: String) -> Variant:
+	var json := JSON.new()
+	return json.data if json.parse(text) == OK else null
+
+
+## The plan in a model's `answer`, whose JSON may stand in a fenced block or have a line around it.
+static func read_from(answer: String) -> Dictionary:
+	var from: int = maxi(answer.find("{"), 0)
+	return checked(as_json(answer.substr(from, answer.rfind("}") - from + 1)))
 
 
 ## `raw` as a plan with every key present and in range, or {} when it is not one. A number out of range

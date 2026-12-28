@@ -587,10 +587,21 @@ var _snapshot_cache: ReplaySnapshotCache = null
 # single-group/no-reserves/pursue-routers behaviour for an empty doctrine.
 var ai_doctrine: String = "aggressive"
 
-# A plan team 1's general made before the battle (ModelPlan.checked's shape), settable before the node
-# enters the tree, as ai_doctrine is, in whose place it stands. Empty for none.
+# Whether team 1's general has a model make his plan before the battle (ModelGeneral), which then stands
+# in place of ai_doctrine. Settable before the node enters the tree, as ai_doctrine is. The player's
+# choice counts only where there is a player to see it: not in a headless run, a test's or a tool's.
+var model_general: bool = model_is_wanted(Settings.model_general, DisplayServer.get_name())
+# A plan already made (ModelPlan.checked's shape), settable the same way: he fights by it and no model is
+# asked. Empty for none.
 var general_plan: Dictionary = {}
+# Who is asked for it; a test puts its own here.
+var planner: ModelGeneral = null
 var _planned_doctrine: Dictionary = {}
+
+
+static func model_is_wanted(chosen: bool, display: String) -> bool:
+	return chosen and display != "headless"
+
 
 # Battle AI phase 4 (docs/battle-ai-design.md): which doctrine profile (DoctrineRegistry id)
 # flavors a PLAYER-delegated group's subcommander rank title (Unit.subcommander_rank_title,
@@ -936,11 +947,44 @@ func _ready() -> void:
 		general_plan = Replay.general_plan
 	if not general_plan.is_empty():
 		_take_up(general_plan)
+	elif Replay.mode != Replay.Mode.PLAYBACK and model_general and not (drill_mode or all_teams_control):
+		_ask_for_a_plan()
+
+
+## Hold the battle before its first tick while a model plans for the enemy's general. He is told what
+## his army sees as it forms up. Anything that sets the battle going goes on without the plan.
+func _ask_for_a_plan() -> void:
+	if planner == null:
+		planner = ModelGeneral.new()
+	_tick_fog()   # or the wait would show the player every foe the fog of war hides
+	var screen := PlanningScreen.new()
+	screen.skipped.connect(planner.give_up.bind(""))
+	var men := MenInWaiting.new()
+	planner.planned.connect(_on_planned.bind([screen, men, planner]))
+	add_child(screen)
+	add_child(men)
+	move_child(men, 0)   # over the ground, under the flags
+	add_child(planner)
+	get_tree().paused = true
+	planner.holds_the_battle = true
+	planner.ask(ModelPlan.question(GeneralsBrief.written(
+			1, _ai_perceptible_units(1), terrain, rivers)))
 
 
 func _take_up(plan: Dictionary) -> void:
 	Replay.general_plan = plan
 	_planned_doctrine = ModelPlan.doctrine(plan)
+
+
+## Take the plan up and begin. One that comes after the battle has begun is too late.
+func _on_planned(plan: Dictionary, why_not: String, done_with: Array) -> void:
+	for node: Node in done_with:
+		node.queue_free()
+	if _tick == 0 and not plan.is_empty():
+		_take_up(plan)
+	elif why_not != "" and _hud != null:
+		_hud.flash_message("The enemy's general makes his own plan: %s." % why_not)
+	get_tree().paused = false
 
 
 func _exit_tree() -> void:
@@ -4391,8 +4435,8 @@ func _tick_far_tier_combat(units: Array, delta: float) -> void:
 ## Subcommander, or in General -- closing the backdoor the old direct `u.target_enemy =
 ## nearest` write left open (see the design doc's "Today's AI is a backdoor" section).
 ##
-## Phase 3 adds the general: General.decide_army reads team 1's doctrine profile, or, where he made a
-## plan before the battle, what that plan settles in its place (ModelPlan.doctrine)
+## Phase 3 adds the general: General.decide_army reads team 1's doctrine profile, or, where a model
+## planned for him before the battle, what that plan settles in its place (ModelPlan.doctrine)
 ## (ai_doctrine, via DoctrineRegistry) and the foes he knows of (_known_to_enemy_general: all that
 ## team 1 perceives, or, where orders travel, those he has had word of), and returns a plan, a split into one or more Subcommander groups, a reserve pool, and the
 ## doctrine's rout-exploitation flag. Subcommander.decide_group runs once PER GROUP (phase 2

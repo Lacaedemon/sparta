@@ -1,0 +1,4 @@
+{
+  "skip": true,
+  "reason": "What is new happens before the first tick, on a waiting screen over a battle that stands still: a picture of it is in the description. How a general fights by such a plan is filmed in demos/demo.2368-plan.json, which came with the plan itself."
+}
