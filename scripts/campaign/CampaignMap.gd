@@ -8,6 +8,7 @@ extends Node2D
 ## out in the tactical battle (M3) unless "auto-resolve" is on; AI attacks and
 ## undefended moves always resolve in CampaignState.
 
+const CampaignCommandRef = preload("res://scripts/campaign/CampaignCommand.gd")
 const CampaignStateRef = preload("res://scripts/campaign/CampaignState.gd")
 const CampaignLoader = preload("res://scripts/campaign/CampaignLoader.gd")
 const Campaigns = preload("res://scripts/campaign/Campaigns.gd")
@@ -365,26 +366,14 @@ func _run_ai_diplomacy() -> void:
 	_hud.flash("\n".join(messages))
 
 
-## Greedy AI: of the adjacent provinces belonging to a faction it is at war with, each
-## ready army takes the weakest that it can occupy (undefended) or expects to take
-## (CampaignState.expects_to_take); if there is none it holds. Provinces of factions it's at peace with are left
-## alone, so a neutral faction is only ever attacked once war is declared.
+## The current AI faction's moves: first each ready army that can win attacks, then the rest
+## gather (CampaignCommand).
 func _run_enemy_ai() -> void:
-	var faction: int = _state.current_faction
-	for id in _state.movable_provinces(faction):
-		var target := -1
-		var target_def := INF
-		for n in _state.adjacency[id]:
-			if _state.owner_of(n) == faction:
-				continue
-			if not _state.at_war(faction, _state.owner_of(n)):
-				continue
-			var d: float = _state.weight_of(n)
-			if d < target_def and _state.expects_to_take(id, n):
-				target_def = d
-				target = n
-		if target != -1:
-			_state.move_or_attack(id, target)
+	for orders: Callable in [CampaignCommandRef.attack, CampaignCommandRef.gather]:
+		for id: int in _state.movable_provinces(_state.current_faction):
+			var to: int = orders.call(_state, id)
+			if to != CampaignCommandRef.STAY and _state.can_move(id, to):
+				_state.move_or_attack(id, to)
 
 
 func _check_winner() -> bool:

@@ -2262,6 +2262,8 @@ A battle you play yourself lasts two to five.
 It also comes out bloodier for some: archers in a mixed line mostly fall when the battle is played,
 and so do more of the men in small armies of foot, or in a regiment that fights two.
 An AI faction reckons the same way before it attacks, and attacks only where it expects to win.
+Its armies that cannot win where they stand march through their own country to join its strongest army at the front,
+so watch for a growing army on your border, and for the thinly held provinces it leaves behind.
 
 **The campaign clock.** The top-centre readout is the campaign date --- "Day 1, 00:00"
 when a scenario opens. It starts **paused**, and stays paused until you start it, so

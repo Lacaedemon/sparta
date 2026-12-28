@@ -108,7 +108,10 @@ What exists today, exactly. Every symbol below is in the code on `main`.
 
 - `scripts/campaign/CampaignMap.gd` -- `Node2D` view/controller: renders the
   province polygons, turns clicks into `move_or_attack` calls, runs the
-  greedy enemy AI (`_run_enemy_ai`), owns the tactical-battle hand-off.
+  enemy AI (`_run_enemy_ai`), owns the tactical-battle hand-off.
+- `scripts/campaign/CampaignCommand.gd` -- where an AI faction's armies go on its turn.
+  Those that expect to beat a foe beside them attack the weakest such foe,
+  and the rest march to join their faction's strongest army that faces a foe.
 - `scripts/campaign/CampaignLoader.gd` -- validates and loads campaign maps
   from JSON (`load_map`/`parse_map`).
 - `scripts/campaign/Campaigns.gd` -- the campaign registry (`LIST`:
@@ -647,8 +650,8 @@ state**, and the state is **transcript-legible**. Concretely:
   expected to extend upward to campaign commanders -- the campaign half of
   [#387](https://github.com/Lacaedemon/sparta/issues/387) -- precisely
   because a hierarchy whose actuators are *orders* doesn't care whether the
-  order is "wheel left" or "march on Belgica." The existing greedy
-  province AI (`_run_enemy_ai`) and deterministic diplomacy heuristics stay
+  order is "wheel left" or "march on Belgica." The existing
+  province AI (`CampaignCommand.gd`) and deterministic diplomacy heuristics stay
   as placeholders until that work reaches this layer. This doc only
   commits to keeping every AI touchpoint order-shaped so the extension has
   a clean seam.
