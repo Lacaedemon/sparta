@@ -97,23 +97,29 @@ static func has_come_over(f: Unit, unit: Unit) -> bool:
 	var ford: Dictionary = ahead(unit)
 	if ford.is_empty() or not _against(f, unit.move_target, ford) or _makes_for(f, ford):
 		return false
-	return _off_way(f, unit, ford) < _reach(f)
+	var on_way: Vector2 = Geometry2D.get_closest_point_to_segment(f.position, unit.position, ford[_own_side(unit, ford)])
+	return f.position.distance_to(on_way) < _reach(f)
 
 
-## How far `f` is from the way `unit` goes to `ford`.
-static func _off_way(f: Unit, unit: Unit, ford: Dictionary) -> float:
-	return f.position.distance_to(Geometry2D.get_closest_point_to_segment(f.position, unit.position, ford[_own_side(unit, ford)]))
-
-
-## Whether `f`, come over against `unit`, has still a corner on the ground its front sweeps on its way to `ford`:
-## going up to him, it would stand in his way.
+## Whether `f` stands on the ground the front of `unit` sweeps on its way up to `ford`, and `unit` no more than its own
+## reach beyond where it waits for him: going up to him, it would halt in his way. From farther off he is gone before
+## it comes.
 static func _on_its_way(f: Unit, unit: Unit, ford: Dictionary) -> bool:
-	return _off_way(f, unit, ford) < _reach(f) + NarrowWay.extents(unit, 0).x
+	if _off(unit, ford) > _room(f, unit) + _reach(unit):
+		return false
+	var to: Vector2 = ford[_own_side(unit, ford)]
+	var side: Vector2 = unit.position.direction_to(to).orthogonal() \
+			* (GuideFlank.along(unit, NarrowWay.extents(unit, 0)).x + unit.soldier_body_radius())
+	var ground := Rect2(-_half(f), 2.0 * _half(f)).grow(f.soldier_body_radius())
+	var here: Vector2 = unit.position - f.position
+	var there: Vector2 = to - f.position
+	return KeepOffBox.new(ground, f.soldier_block_world_angle()).overlaps(
+			PackedVector2Array([here - side, here + side, there + side, there - side]))
 
 
 ## The friend for whom `unit`, on its way to `to`, waits its turn at a ford: one bound the other way, till he
-## is out and past it (or, bound for where it stands, till it has room to go), or one before it not yet clear of its front.
-## It leaves the first `more` room than it needs to stand where it does.
+## is out and past it, off the ground its front is to sweep (or, bound for where it stands, till it has room to go),
+## or one before it not yet clear of its front. It leaves the first `more` room than it needs to stand where it does.
 static func waits_for(unit: Unit, to: Vector2, more: float = 0.0) -> Unit:
 	var ford: Dictionary = ahead(unit) if not FordPassage.water(unit).is_empty() else {}
 	if ford.is_empty() or _is_in(unit, ford):

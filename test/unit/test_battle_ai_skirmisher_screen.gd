@@ -162,7 +162,7 @@ func test_the_screen_is_recalled_behind_the_line_once_the_enemy_closes() -> void
 	# behind the block while the men back onto it, and `position` comes back onto the men the
 	# tick the last man gets clear of the foe -- so it says when contact broke, not how far the
 	# men gave ground.
-	assert_gt(_men_mean(archers).y, recall_y + 5.0,
+	assert_gt(_men_mean(archers).y, recall_y + 20.0,
 		"falling back toward its own line rather than standing to be caught")
 
 
