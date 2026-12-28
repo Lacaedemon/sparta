@@ -650,9 +650,10 @@ state**, and the state is **transcript-legible**. Concretely:
   expected to extend upward to campaign commanders -- the campaign half of
   [#387](https://github.com/Lacaedemon/sparta/issues/387) -- precisely
   because a hierarchy whose actuators are *orders* doesn't care whether the
-  order is "wheel left" or "march on Belgica." The existing
-  province AI (`CampaignCommand.gd`) and deterministic diplomacy heuristics stay
-  as placeholders until that work reaches this layer. This doc only
+  order is "wheel left" or "march on Belgica."
+  The existing province AI (`CampaignCommand.gd`) and deterministic diplomacy heuristics stay
+  as placeholders until that work reaches this layer.
+  This doc only
   commits to keeping every AI touchpoint order-shaped so the extension has
   a clean seam.
 - **Multiplayer.** Single-player assumptions are load-bearing (the
