@@ -607,8 +607,8 @@
         {
           "anchor_held": false,
           "blow_beats": 0,
-          "body_overlap_max": 0.042,
-          "compression_max": 816.1,
+          "body_overlap_max": 0.152,
+          "compression_max": 3814.0,
           "countermarch_variant": null,
           "current_order": null,
           "current_speed": 0.0,
@@ -618,8 +618,8 @@
           "explicatio_following": null,
           "explicatio_waiting": null,
           "facing": [
-            0.07,
-            -1.0
+            0.15,
+            -0.99
           ],
           "file_pitch": 9.0,
           "formation": "TIGHT",
@@ -637,12 +637,12 @@
           "order_mode": "Normal",
           "order_phase": null,
           "position": [
-            701.75,
-            1466.34
+            702.51,
+            1457.12
           ],
           "position_m": [
-            35.087,
-            73.317
+            35.126,
+            72.856
           ],
           "queue_tail": [],
           "rally_halting": false,
@@ -651,31 +651,31 @@
           "requested_move_target": null,
           "soldier_summary": {
             "bbox": [
-              30.03,
-              74.76
+              37.41,
+              62.24
             ],
             "broken_count": 0,
             "centroid": [
-              701.75,
-              1466.34
+              702.51,
+              1457.12
             ],
             "count": 24,
             "prone_count": 0
           },
           "soldier_summary_m": {
             "bbox_m": [
-              1.502,
-              3.738
+              1.871,
+              3.112
             ],
             "centroid_m": [
-              35.087,
-              73.317
+              35.126,
+              72.856
             ]
           },
           "soldiers": 24,
           "soldiers_at_block_terrain_edge": 0,
           "soldiers_in_block_terrain": 0,
-          "stamina_mean": 99.7,
+          "stamina_mean": 99.4,
           "state": "ROUTING",
           "subcommander_rank": null,
           "subunit_size": 16,
@@ -692,12 +692,12 @@
         {
           "anchor_held": false,
           "blow_beats": 0,
-          "body_overlap_max": 0.014,
-          "compression_max": 189.1,
+          "body_overlap_max": 0.019,
+          "compression_max": 669.6,
           "countermarch_variant": null,
           "current_order": null,
-          "current_speed": 0.0,
-          "current_speed_mps": 0.0,
+          "current_speed": 3.5,
+          "current_speed_mps": 0.176,
           "delegated_group_id": null,
           "engaged": false,
           "explicatio_following": null,
@@ -722,12 +722,12 @@
           "order_mode": "Normal",
           "order_phase": null,
           "position": [
-            715.97,
-            1316.43
+            716.46,
+            1313.92
           ],
           "position_m": [
-            35.798,
-            65.822
+            35.823,
+            65.696
           ],
           "queue_tail": [],
           "rally_halting": false,
@@ -736,25 +736,25 @@
           "requested_move_target": null,
           "soldier_summary": {
             "bbox": [
-              55.02,
-              252.0
+              57.89,
+              250.55
             ],
             "broken_count": 0,
             "centroid": [
-              715.96,
-              1316.26
+              716.46,
+              1313.92
             ],
             "count": 60,
             "prone_count": 0
           },
           "soldier_summary_m": {
             "bbox_m": [
-              2.751,
-              12.6
+              2.894,
+              12.527
             ],
             "centroid_m": [
-              35.798,
-              65.813
+              35.823,
+              65.696
             ]
           },
           "soldiers": 60,
@@ -801,8 +801,8 @@
         {
           "anchor_held": false,
           "blow_beats": 0,
-          "body_overlap_max": 0.042,
-          "compression_max": 1434.4,
+          "body_overlap_max": 0.105,
+          "compression_max": 3812.3,
           "countermarch_variant": null,
           "current_order": null,
           "current_speed": 0.0,
@@ -812,8 +812,8 @@
           "explicatio_following": null,
           "explicatio_waiting": null,
           "facing": [
-            -0.18,
-            -0.98
+            -0.02,
+            -1.0
           ],
           "file_pitch": 9.0,
           "formation": "TIGHT",
@@ -831,12 +831,12 @@
           "order_mode": "Normal",
           "order_phase": null,
           "position": [
-            699.77,
-            1448.08
+            704.68,
+            1421.4
           ],
           "position_m": [
-            34.989,
-            72.404
+            35.234,
+            71.07
           ],
           "queue_tail": [],
           "rally_halting": false,
@@ -845,31 +845,31 @@
           "requested_move_target": null,
           "soldier_summary": {
             "bbox": [
-              44.45,
-              89.31
+              54.72,
+              78.02
             ],
             "broken_count": 0,
             "centroid": [
-              699.77,
-              1448.08
+              704.68,
+              1421.4
             ],
             "count": 24,
             "prone_count": 0
           },
           "soldier_summary_m": {
             "bbox_m": [
-              2.222,
-              4.465
+              2.736,
+              3.901
             ],
             "centroid_m": [
-              34.989,
-              72.404
+              35.234,
+              71.07
             ]
           },
           "soldiers": 24,
           "soldiers_at_block_terrain_edge": 0,
           "soldiers_in_block_terrain": 0,
-          "stamina_mean": 99.6,
+          "stamina_mean": 97.5,
           "state": "ROUTING",
           "subcommander_rank": null,
           "subunit_size": 16,
@@ -886,12 +886,12 @@
         {
           "anchor_held": false,
           "blow_beats": 0,
-          "body_overlap_max": 0.024,
-          "compression_max": 709.8,
+          "body_overlap_max": 0.006,
+          "compression_max": 255.5,
           "countermarch_variant": null,
           "current_order": null,
-          "current_speed": 0.0,
-          "current_speed_mps": 0.0,
+          "current_speed": 7.9,
+          "current_speed_mps": 0.394,
           "delegated_group_id": null,
           "engaged": false,
           "explicatio_following": null,
@@ -916,12 +916,12 @@
           "order_mode": "Normal",
           "order_phase": null,
           "position": [
-            715.58,
-            1314.93
+            718.29,
+            1307.51
           ],
           "position_m": [
-            35.779,
-            65.747
+            35.915,
+            65.376
           ],
           "queue_tail": [],
           "rally_halting": false,
@@ -930,25 +930,25 @@
           "requested_move_target": null,
           "soldier_summary": {
             "bbox": [
-              63.68,
-              252.0
+              65.81,
+              261.22
             ],
             "broken_count": 0,
             "centroid": [
-              715.49,
-              1314.67
+              718.29,
+              1307.51
             ],
             "count": 60,
             "prone_count": 0
           },
           "soldier_summary_m": {
             "bbox_m": [
-              3.184,
-              12.6
+              3.291,
+              13.061
             ],
             "centroid_m": [
-              35.775,
-              65.733
+              35.915,
+              65.376
             ]
           },
           "soldiers": 60,
@@ -995,8 +995,8 @@
         {
           "anchor_held": false,
           "blow_beats": 0,
-          "body_overlap_max": 0.075,
-          "compression_max": 2120.6,
+          "body_overlap_max": 0.001,
+          "compression_max": 118.3,
           "countermarch_variant": null,
           "current_order": null,
           "current_speed": 0.0,
@@ -1006,8 +1006,8 @@
           "explicatio_following": null,
           "explicatio_waiting": null,
           "facing": [
-            -0.17,
-            -0.98
+            0.03,
+            -1.0
           ],
           "file_pitch": 9.0,
           "formation": "TIGHT",
@@ -1025,12 +1025,12 @@
           "order_mode": "Normal",
           "order_phase": null,
           "position": [
-            696.72,
-            1424.92
+            707.88,
+            1378.34
           ],
           "position_m": [
-            34.836,
-            71.246
+            35.394,
+            68.917
           ],
           "queue_tail": [],
           "rally_halting": false,
@@ -1039,31 +1039,31 @@
           "requested_move_target": null,
           "soldier_summary": {
             "bbox": [
-              65.64,
-              114.14
+              64.9,
+              126.58
             ],
             "broken_count": 0,
             "centroid": [
-              696.72,
-              1424.92
+              707.88,
+              1378.34
             ],
             "count": 24,
             "prone_count": 0
           },
           "soldier_summary_m": {
             "bbox_m": [
-              3.282,
-              5.707
+              3.245,
+              6.329
             ],
             "centroid_m": [
-              34.836,
-              71.246
+              35.394,
+              68.917
             ]
           },
           "soldiers": 24,
           "soldiers_at_block_terrain_edge": 0,
           "soldiers_in_block_terrain": 0,
-          "stamina_mean": 99.1,
+          "stamina_mean": 94.9,
           "state": "ROUTING",
           "subcommander_rank": null,
           "subunit_size": 16,
@@ -1080,12 +1080,12 @@
         {
           "anchor_held": false,
           "blow_beats": 0,
-          "body_overlap_max": 0.028,
-          "compression_max": 779.5,
+          "body_overlap_max": 0.001,
+          "compression_max": 57.5,
           "countermarch_variant": null,
           "current_order": null,
-          "current_speed": 0.0,
-          "current_speed_mps": 0.0,
+          "current_speed": 15.4,
+          "current_speed_mps": 0.772,
           "delegated_group_id": null,
           "engaged": false,
           "explicatio_following": null,
@@ -1110,12 +1110,12 @@
           "order_mode": "Normal",
           "order_phase": null,
           "position": [
-            715.31,
-            1311.66
+            715.76,
+            1296.62
           ],
           "position_m": [
-            35.766,
-            65.583
+            35.788,
+            64.831
           ],
           "queue_tail": [],
           "rally_halting": false,
@@ -1124,25 +1124,25 @@
           "requested_move_target": null,
           "soldier_summary": {
             "bbox": [
-              67.23,
-              252.0
+              63.74,
+              283.52
             ],
             "broken_count": 0,
             "centroid": [
-              715.3,
-              1311.01
+              715.76,
+              1296.62
             ],
             "count": 60,
             "prone_count": 0
           },
           "soldier_summary_m": {
             "bbox_m": [
-              3.362,
-              12.6
+              3.187,
+              14.176
             ],
             "centroid_m": [
-              35.765,
-              65.55
+              35.788,
+              64.831
             ]
           },
           "soldiers": 60,
@@ -1189,8 +1189,8 @@
         {
           "anchor_held": false,
           "blow_beats": 0,
-          "body_overlap_max": 0.014,
-          "compression_max": 1494.2,
+          "body_overlap_max": 0.001,
+          "compression_max": 111.7,
           "countermarch_variant": null,
           "current_order": null,
           "current_speed": 0.0,
@@ -1200,7 +1200,7 @@
           "explicatio_following": null,
           "explicatio_waiting": null,
           "facing": [
-            -0.07,
+            -0.02,
             -1.0
           ],
           "file_pitch": 9.0,
@@ -1219,12 +1219,12 @@
           "order_mode": "Normal",
           "order_phase": null,
           "position": [
-            694.98,
-            1412.5
+            708.49,
+            1352.71
           ],
           "position_m": [
-            34.749,
-            70.625
+            35.424,
+            67.635
           ],
           "queue_tail": [],
           "rally_halting": false,
@@ -1233,31 +1233,31 @@
           "requested_move_target": null,
           "soldier_summary": {
             "bbox": [
-              74.34,
-              140.78
+              66.82,
+              154.4
             ],
             "broken_count": 0,
             "centroid": [
-              694.98,
-              1412.5
+              708.49,
+              1352.71
             ],
             "count": 24,
             "prone_count": 0
           },
           "soldier_summary_m": {
             "bbox_m": [
-              3.717,
-              7.039
+              3.341,
+              7.72
             ],
             "centroid_m": [
-              34.749,
-              70.625
+              35.424,
+              67.635
             ]
           },
           "soldiers": 24,
           "soldiers_at_block_terrain_edge": 0,
           "soldiers_in_block_terrain": 0,
-          "stamina_mean": 98.7,
+          "stamina_mean": 93.2,
           "state": "ROUTING",
           "subcommander_rank": null,
           "subunit_size": 16,
@@ -1274,12 +1274,12 @@
         {
           "anchor_held": false,
           "blow_beats": 0,
-          "body_overlap_max": 0.014,
-          "compression_max": 980.6,
+          "body_overlap_max": 0.001,
+          "compression_max": 54.0,
           "countermarch_variant": null,
           "current_order": null,
-          "current_speed": 0.0,
-          "current_speed_mps": 0.0,
+          "current_speed": 19.8,
+          "current_speed_mps": 0.99,
           "delegated_group_id": null,
           "engaged": false,
           "explicatio_following": null,
@@ -1304,12 +1304,12 @@
           "order_mode": "Normal",
           "order_phase": null,
           "position": [
-            715.32,
-            1309.45
+            714.04,
+            1288.11
           ],
           "position_m": [
-            35.766,
-            65.472
+            35.702,
+            64.405
           ],
           "queue_tail": [],
           "rally_halting": false,
@@ -1318,25 +1318,25 @@
           "requested_move_target": null,
           "soldier_summary": {
             "bbox": [
-              69.43,
-              252.0
+              61.15,
+              284.57
             ],
             "broken_count": 0,
             "centroid": [
-              715.33,
-              1308.74
+              714.04,
+              1288.11
             ],
             "count": 60,
             "prone_count": 0
           },
           "soldier_summary_m": {
             "bbox_m": [
-              3.472,
-              12.6
+              3.057,
+              14.229
             ],
             "centroid_m": [
-              35.766,
-              65.437
+              35.702,
+              64.405
             ]
           },
           "soldiers": 60,
@@ -1383,8 +1383,8 @@
         {
           "anchor_held": false,
           "blow_beats": 0,
-          "body_overlap_max": 0.002,
-          "compression_max": 101.2,
+          "body_overlap_max": 0.001,
+          "compression_max": 12.9,
           "countermarch_variant": null,
           "current_order": null,
           "current_speed": 0.0,
@@ -1394,8 +1394,8 @@
           "explicatio_following": null,
           "explicatio_waiting": null,
           "facing": [
-            0.14,
-            -0.99
+            0.02,
+            -1.0
           ],
           "file_pitch": 9.0,
           "formation": "TIGHT",
@@ -1413,12 +1413,12 @@
           "order_mode": "Normal",
           "order_phase": null,
           "position": [
-            694.03,
-            1398.56
+            709.15,
+            1324.36
           ],
           "position_m": [
-            34.702,
-            69.928
+            35.457,
+            66.218
           ],
           "queue_tail": [],
           "rally_halting": false,
@@ -1427,31 +1427,31 @@
           "requested_move_target": null,
           "soldier_summary": {
             "bbox": [
-              79.97,
-              170.68
+              65.88,
+              186.56
             ],
             "broken_count": 0,
             "centroid": [
-              694.03,
-              1398.56
+              709.15,
+              1324.36
             ],
             "count": 24,
             "prone_count": 0
           },
           "soldier_summary_m": {
             "bbox_m": [
-              3.999,
-              8.534
+              3.294,
+              9.328
             ],
             "centroid_m": [
-              34.702,
-              69.928
+              35.457,
+              66.218
             ]
           },
           "soldiers": 24,
           "soldiers_at_block_terrain_edge": 0,
           "soldiers_in_block_terrain": 0,
-          "stamina_mean": 98.0,
+          "stamina_mean": 91.2,
           "state": "ROUTING",
           "subcommander_rank": null,
           "subunit_size": 16,
@@ -1468,12 +1468,12 @@
         {
           "anchor_held": false,
           "blow_beats": 0,
-          "body_overlap_max": 0.002,
-          "compression_max": 51.5,
+          "body_overlap_max": 0.0,
+          "compression_max": 12.9,
           "countermarch_variant": null,
           "current_order": null,
-          "current_speed": 0.0,
-          "current_speed_mps": 0.0,
+          "current_speed": 20.5,
+          "current_speed_mps": 1.024,
           "delegated_group_id": null,
           "engaged": false,
           "explicatio_following": null,
@@ -1498,12 +1498,12 @@
           "order_mode": "Normal",
           "order_phase": null,
           "position": [
-            715.3,
-            1306.92
+            712.69,
+            1277.54
           ],
           "position_m": [
-            35.765,
-            65.346
+            35.635,
+            63.877
           ],
           "queue_tail": [],
           "rally_halting": false,
@@ -1512,25 +1512,25 @@
           "requested_move_target": null,
           "soldier_summary": {
             "bbox": [
-              69.29,
-              252.0
+              61.95,
+              288.53
             ],
             "broken_count": 0,
             "centroid": [
-              715.3,
-              1306.13
+              712.69,
+              1277.54
             ],
             "count": 60,
             "prone_count": 0
           },
           "soldier_summary_m": {
             "bbox_m": [
-              3.464,
-              12.6
+              3.097,
+              14.426
             ],
             "centroid_m": [
-              35.765,
-              65.306
+              35.635,
+              63.877
             ]
           },
           "soldiers": 60,
@@ -1578,7 +1578,7 @@
           "anchor_held": false,
           "blow_beats": 0,
           "body_overlap_max": 0.001,
-          "compression_max": 55.5,
+          "compression_max": 0.0,
           "countermarch_variant": null,
           "current_order": null,
           "current_speed": 0.0,
@@ -1588,7 +1588,7 @@
           "explicatio_following": null,
           "explicatio_waiting": null,
           "facing": [
-            0.08,
+            -0.01,
             -1.0
           ],
           "file_pitch": 9.0,
@@ -1607,12 +1607,12 @@
           "order_mode": "Normal",
           "order_phase": null,
           "position": [
-            693.5,
-            1384.63
+            709.59,
+            1293.27
           ],
           "position_m": [
-            34.675,
-            69.232
+            35.48,
+            64.664
           ],
           "queue_tail": [],
           "rally_halting": false,
@@ -1621,31 +1621,31 @@
           "requested_move_target": null,
           "soldier_summary": {
             "bbox": [
-              83.9,
-              198.5
+              65.04,
+              211.7
             ],
             "broken_count": 0,
             "centroid": [
-              693.5,
-              1384.63
+              709.59,
+              1293.27
             ],
             "count": 24,
             "prone_count": 0
           },
           "soldier_summary_m": {
             "bbox_m": [
-              4.195,
-              9.925
+              3.252,
+              10.585
             ],
             "centroid_m": [
-              34.675,
-              69.232
+              35.48,
+              64.664
             ]
           },
           "soldiers": 24,
           "soldiers_at_block_terrain_edge": 0,
           "soldiers_in_block_terrain": 0,
-          "stamina_mean": 97.2,
+          "stamina_mean": 89.1,
           "state": "ROUTING",
           "subcommander_rank": null,
           "subunit_size": 16,
@@ -1662,12 +1662,12 @@
         {
           "anchor_held": false,
           "blow_beats": 0,
-          "body_overlap_max": 0.001,
-          "compression_max": 53.1,
+          "body_overlap_max": 0.0,
+          "compression_max": 0.0,
           "countermarch_variant": null,
           "current_order": null,
-          "current_speed": 0.0,
-          "current_speed_mps": 0.0,
+          "current_speed": 11.7,
+          "current_speed_mps": 0.583,
           "delegated_group_id": null,
           "engaged": false,
           "explicatio_following": null,
@@ -1692,12 +1692,12 @@
           "order_mode": "Normal",
           "order_phase": null,
           "position": [
-            715.4,
-            1304.18
+            711.93,
+            1269.55
           ],
           "position_m": [
-            35.77,
-            65.209
+            35.596,
+            63.478
           ],
           "queue_tail": [],
           "rally_halting": false,
@@ -1706,25 +1706,25 @@
           "requested_move_target": null,
           "soldier_summary": {
             "bbox": [
-              68.09,
-              252.56
+              61.07,
+              295.76
             ],
             "broken_count": 0,
             "centroid": [
-              715.41,
-              1303.34
+              711.93,
+              1269.55
             ],
             "count": 60,
             "prone_count": 0
           },
           "soldier_summary_m": {
             "bbox_m": [
-              3.404,
-              12.628
+              3.053,
+              14.788
             ],
             "centroid_m": [
-              35.77,
-              65.167
+              35.596,
+              63.478
             ]
           },
           "soldiers": 60,
@@ -1771,8 +1771,8 @@
         {
           "anchor_held": false,
           "blow_beats": 0,
-          "body_overlap_max": 0.003,
-          "compression_max": 72.9,
+          "body_overlap_max": 0.001,
+          "compression_max": 170.7,
           "countermarch_variant": null,
           "current_order": null,
           "current_speed": 0.0,
@@ -1782,7 +1782,7 @@
           "explicatio_following": null,
           "explicatio_waiting": null,
           "facing": [
-            0.05,
+            -0.05,
             -1.0
           ],
           "file_pitch": 9.0,
@@ -1801,12 +1801,12 @@
           "order_mode": "Normal",
           "order_phase": null,
           "position": [
-            693.57,
-            1379.61
+            709.38,
+            1282.58
           ],
           "position_m": [
-            34.678,
-            68.981
+            35.469,
+            64.129
           ],
           "queue_tail": [],
           "rally_halting": false,
@@ -1815,31 +1815,31 @@
           "requested_move_target": null,
           "soldier_summary": {
             "bbox": [
-              84.49,
-              206.61
+              64.24,
+              218.71
             ],
             "broken_count": 0,
             "centroid": [
-              693.57,
-              1379.61
+              709.38,
+              1282.58
             ],
             "count": 24,
             "prone_count": 0
           },
           "soldier_summary_m": {
             "bbox_m": [
-              4.225,
-              10.331
+              3.212,
+              10.936
             ],
             "centroid_m": [
-              34.678,
-              68.981
+              35.469,
+              64.129
             ]
           },
           "soldiers": 24,
           "soldiers_at_block_terrain_edge": 0,
           "soldiers_in_block_terrain": 0,
-          "stamina_mean": 97.0,
+          "stamina_mean": 88.3,
           "state": "ROUTING",
           "subcommander_rank": null,
           "subunit_size": 16,
@@ -1856,12 +1856,12 @@
         {
           "anchor_held": false,
           "blow_beats": 0,
-          "body_overlap_max": 0.003,
-          "compression_max": 42.4,
+          "body_overlap_max": 0.001,
+          "compression_max": 94.6,
           "countermarch_variant": null,
           "current_order": null,
-          "current_speed": 0.0,
-          "current_speed_mps": 0.0,
+          "current_speed": 8.3,
+          "current_speed_mps": 0.416,
           "delegated_group_id": null,
           "engaged": false,
           "explicatio_following": null,
@@ -1886,12 +1886,12 @@
           "order_mode": "Normal",
           "order_phase": null,
           "position": [
-            715.4,
-            1303.26
+            712.05,
+            1267.92
           ],
           "position_m": [
-            35.77,
-            65.163
+            35.603,
+            63.396
           ],
           "queue_tail": [],
           "rally_halting": false,
@@ -1900,25 +1900,25 @@
           "requested_move_target": null,
           "soldier_summary": {
             "bbox": [
-              67.71,
-              252.63
+              60.75,
+              297.27
             ],
             "broken_count": 0,
             "centroid": [
-              715.39,
-              1302.45
+              712.05,
+              1267.92
             ],
             "count": 60,
             "prone_count": 0
           },
           "soldier_summary_m": {
             "bbox_m": [
-              3.385,
-              12.631
+              3.037,
+              14.864
             ],
             "centroid_m": [
-              35.77,
-              65.123
+              35.603,
+              63.396
             ]
           },
           "soldiers": 60,
@@ -1966,17 +1966,17 @@
           "anchor_held": false,
           "blow_beats": 0,
           "body_overlap_max": 0.0,
-          "compression_max": 101.7,
+          "compression_max": 698.7,
           "countermarch_variant": null,
           "current_order": null,
-          "current_speed": 0.0,
-          "current_speed_mps": 0.0,
+          "current_speed": 46.5,
+          "current_speed_mps": 2.325,
           "delegated_group_id": null,
           "engaged": false,
           "explicatio_following": null,
           "explicatio_waiting": null,
           "facing": [
-            0.0,
+            -0.05,
             -1.0
           ],
           "file_pitch": 9.0,
@@ -1995,12 +1995,12 @@
           "order_mode": "Normal",
           "order_phase": null,
           "position": [
-            708.44,
-            1386.5
+            713.31,
+            1292.0
           ],
           "position_m": [
-            35.422,
-            69.325
+            35.665,
+            64.6
           ],
           "queue_tail": [],
           "rally_halting": true,
@@ -2009,31 +2009,31 @@
           "requested_move_target": null,
           "soldier_summary": {
             "bbox": [
-              85.74,
-              218.55
+              64.49,
+              232.11
             ],
             "broken_count": 0,
             "centroid": [
-              692.96,
-              1369.02
+              708.74,
+              1262.2
             ],
             "count": 24,
             "prone_count": 0
           },
           "soldier_summary_m": {
             "bbox_m": [
-              4.287,
-              10.928
+              3.224,
+              11.605
             ],
             "centroid_m": [
-              34.648,
-              68.451
+              35.437,
+              63.11
             ]
           },
           "soldiers": 24,
           "soldiers_at_block_terrain_edge": 0,
           "soldiers_in_block_terrain": 0,
-          "stamina_mean": 96.6,
+          "stamina_mean": 86.9,
           "state": "IDLE",
           "subcommander_rank": null,
           "subunit_size": 16,
@@ -2051,11 +2051,11 @@
           "anchor_held": false,
           "blow_beats": 0,
           "body_overlap_max": 0.0,
-          "compression_max": 101.7,
+          "compression_max": 0.0,
           "countermarch_variant": null,
           "current_order": null,
-          "current_speed": 0.0,
-          "current_speed_mps": 0.0,
+          "current_speed": 1.9,
+          "current_speed_mps": 0.096,
           "delegated_group_id": null,
           "engaged": false,
           "explicatio_following": null,
@@ -2080,12 +2080,12 @@
           "order_mode": "Normal",
           "order_phase": null,
           "position": [
-            715.46,
-            1301.52
+            712.57,
+            1266.41
           ],
           "position_m": [
-            35.773,
-            65.076
+            35.628,
+            63.321
           ],
           "queue_tail": [],
           "rally_halting": false,
@@ -2094,25 +2094,25 @@
           "requested_move_target": null,
           "soldier_summary": {
             "bbox": [
-              66.27,
-              252.08
+              58.69,
+              298.18
             ],
             "broken_count": 0,
             "centroid": [
-              715.5,
-              1300.82
+              712.57,
+              1266.41
             ],
             "count": 60,
             "prone_count": 0
           },
           "soldier_summary_m": {
             "bbox_m": [
-              3.314,
-              12.604
+              2.935,
+              14.909
             ],
             "centroid_m": [
-              35.775,
-              65.041
+              35.628,
+              63.321
             ]
           },
           "soldiers": 60,
@@ -2160,17 +2160,17 @@
           "anchor_held": false,
           "blow_beats": 0,
           "body_overlap_max": 0.001,
-          "compression_max": 35.8,
+          "compression_max": 504.2,
           "countermarch_variant": null,
           "current_order": null,
-          "current_speed": 0.0,
-          "current_speed_mps": 0.0,
+          "current_speed": 21.2,
+          "current_speed_mps": 1.062,
           "delegated_group_id": null,
           "engaged": false,
           "explicatio_following": null,
           "explicatio_waiting": null,
           "facing": [
-            0.0,
+            -0.05,
             -1.0
           ],
           "file_pitch": 9.0,
@@ -2189,12 +2189,12 @@
           "order_mode": "Normal",
           "order_phase": null,
           "position": [
-            707.9,
-            1387.66
+            708.46,
+            1305.64
           ],
           "position_m": [
-            35.395,
-            69.383
+            35.423,
+            65.282
           ],
           "queue_tail": [],
           "rally_halting": false,
@@ -2203,31 +2203,31 @@
           "requested_move_target": null,
           "soldier_summary": {
             "bbox": [
-              83.75,
-              212.15
+              66.78,
+              247.0
             ],
             "broken_count": 0,
             "centroid": [
-              692.62,
-              1358.52
+              707.59,
+              1238.71
             ],
             "count": 24,
             "prone_count": 0
           },
           "soldier_summary_m": {
             "bbox_m": [
-              4.188,
-              10.607
+              3.339,
+              12.35
             ],
             "centroid_m": [
-              34.631,
-              67.926
+              35.379,
+              61.935
             ]
           },
           "soldiers": 24,
           "soldiers_at_block_terrain_edge": 0,
           "soldiers_in_block_terrain": 0,
-          "stamina_mean": 97.1,
+          "stamina_mean": 85.3,
           "state": "IDLE",
           "subcommander_rank": null,
           "subunit_size": 16,
@@ -2245,11 +2245,11 @@
           "anchor_held": false,
           "blow_beats": 0,
           "body_overlap_max": 0.001,
-          "compression_max": 32.6,
+          "compression_max": 504.2,
           "countermarch_variant": null,
           "current_order": null,
-          "current_speed": 0.0,
-          "current_speed_mps": 0.0,
+          "current_speed": 4.9,
+          "current_speed_mps": 0.247,
           "delegated_group_id": null,
           "engaged": false,
           "explicatio_following": null,
@@ -2274,12 +2274,12 @@
           "order_mode": "Normal",
           "order_phase": null,
           "position": [
-            715.62,
-            1299.22
+            713.1,
+            1268.11
           ],
           "position_m": [
-            35.781,
-            64.961
+            35.655,
+            63.405
           ],
           "queue_tail": [],
           "rally_halting": false,
@@ -2288,25 +2288,25 @@
           "requested_move_target": null,
           "soldier_summary": {
             "bbox": [
-              63.79,
-              252.0
+              57.86,
+              292.55
             ],
             "broken_count": 0,
             "centroid": [
-              715.64,
-              1298.89
+              713.1,
+              1268.11
             ],
             "count": 60,
             "prone_count": 0
           },
           "soldier_summary_m": {
             "bbox_m": [
-              3.189,
-              12.6
+              2.893,
+              14.627
             ],
             "centroid_m": [
-              35.782,
-              64.945
+              35.655,
+              63.405
             ]
           },
           "soldiers": 60,
