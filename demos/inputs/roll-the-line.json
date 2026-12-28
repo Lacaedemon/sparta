@@ -1,6 +1,7 @@
 {
-  "_comment": "Scenario-staged ROLL_THE_LINE demo: a full-strength (120) player Infantry unit is ordered under the roll-the-line stance to attack a lone weak (15-man, low-morale) enemy at the front of a line of three. As each enemy in turn breaks and routs, the attacker automatically rolls onto the next-closest enemy still fighting -- no fresh order issued for the second or third target. Camera holds on the line so the sequential engagement reads clearly.",
+  "_comment": "Scenario-staged ROLL_THE_LINE demo: a full-strength (120) player Infantry unit is ordered under the roll-the-line stance to attack a lone weak (15-man, low-morale) enemy at the front of a line of three. As each enemy in turn breaks and routs, the attacker automatically rolls onto the next-closest enemy still fighting -- no fresh order issued for the second or third target. Camera holds on the line so the sequential engagement reads clearly. The general_plan is the default (aggressive) doctrine but for 'envelop': three units against one would have him send the last of the three round the flank, and the clip needs all three met in turn.",
   "seed": "12345",
+  "general_plan": {"plan": "advance_line", "reserve_fraction": 0.1, "reserve_commit_morale": 70.0, "pursue_routers": true, "skirmisher_screen": false, "reserve_instructions": [], "reason": "They come on one behind the other."},
   "scenario": [
     {"team": 0, "type": "Infantry", "x": 800, "y": 480, "count": 120, "morale": 100.0},
     {"team": 1, "type": "Infantry", "x": 800, "y": 560, "count": 15, "morale": 20.0},
