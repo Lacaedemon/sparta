@@ -2,7 +2,7 @@ extends RefCounted
 ## Hand-off between the campaign map and a tactical battle (M3).
 ##
 ## A contested province clash on the campaign map can be fought out in the real
-## tactical battle (scenes/Battle.tscn) instead of being auto-resolved by dice in
+## tactical battle (scenes/Battle.tscn) instead of being settled on the map by
 ## CampaignState. Because Godot's change_scene_to_file is one-way, this static
 ## holder ferries data across the round-trip (same persist-across-scenes pattern as
 ## Campaigns.selected_path):
@@ -33,7 +33,8 @@ static var active: bool = false
 static var pending: Dictionary = {}
 
 # Outcome the campaign applies (CampaignState.resolve_attack): {attacker_won, attacker,
-# defender}, the regiments each side has left. Empty until the battle ends.
+# defender, seconds}: the regiments each side has left, and how long it took. Empty until the
+# battle ends.
 static var result: Dictionary = {}
 
 # CampaignState.snapshot() taken before the fight, restored when control returns so

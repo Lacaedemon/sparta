@@ -365,9 +365,9 @@ func _run_ai_diplomacy() -> void:
 	_hud.flash("\n".join(messages))
 
 
-## Greedy AI: each ready army takes the weakest adjacent province belonging to a
-## faction it is at war with that it can occupy (undefended) or expects to beat (army
-## >= defender); otherwise it holds. Provinces of factions it's at peace with are left
+## Greedy AI: of the adjacent provinces belonging to a faction it is at war with, each
+## ready army takes the weakest that it can occupy (undefended) or expects to take
+## (CampaignState.expects_to_take); if there is none it holds. Provinces of factions it's at peace with are left
 ## alone, so a neutral faction is only ever attacked once war is declared.
 func _run_enemy_ai() -> void:
 	var faction: int = _state.current_faction
@@ -380,14 +380,10 @@ func _run_enemy_ai() -> void:
 			if not _state.at_war(faction, _state.owner_of(n)):
 				continue
 			var d: float = _state.weight_of(n)
-			if d < target_def:
+			if d < target_def and _state.expects_to_take(id, n):
 				target_def = d
 				target = n
-		if target == -1:
-			continue
-		# Account for the defender's home edge so the AI doesn't pick even fights it's
-		# actually the underdog in.
-		if target_def == 0.0 or _state.weight_of(id) >= target_def * CampaignStateRef.DEFENDER_BONUS:
+		if target != -1:
 			_state.move_or_attack(id, target)
 
 
@@ -457,9 +453,14 @@ func _announce(result: Dictionary) -> void:
 				to_name, _fate("the attackers", result["attacker_men"], result["fell_back_to"])]
 	# How far the army actually marched, so the map's distances are legible as ground
 	# rather than as pixels -- the substrate's first player-visible consequence.
+	var notes: PackedStringArray = []
 	var march := _march_label(int(result.get("from", -1)), int(result["to"]))
 	if march != "":
-		text += " (%s march)" % march
+		notes.append("%s march" % march)
+	if result.get("seconds", 0.0) > 0.0:
+		notes.append("%d min battle" % maxi(1, roundi(result["seconds"] / 60.0)))
+	if not notes.is_empty():
+		text += " (%s)" % ", ".join(notes)
 	_hud.flash(text)
 
 

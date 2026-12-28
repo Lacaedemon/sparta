@@ -78,9 +78,9 @@ func test_click_selects_then_orders() -> void:
 	var before_owner: int = map._state.owner_of(6)
 	map._on_click(c[6])
 	assert_eq(map._selected, -1, "issuing an order clears the selection")
-	assert_eq(map._state.army_of(0), 0, "the ordered army left its origin")
-	# Either it was taken (owner flips) or the assault failed (still Gallic) — both fine,
-	# we only assert the order resolved without error and consumed the army.
+	assert_eq(map._state.movable_provinces(0).has(0), false, "the ordered army has spent its move")
+	# Either it was taken (owner flips) or the assault failed (still Gallic) -- both fine,
+	# we only assert the order resolved without error.
 	assert_true(map._state.owner_of(6) == 0 or map._state.owner_of(6) == before_owner,
 			"the order resolved to a valid outcome")
 
@@ -168,11 +168,32 @@ func test_the_enemy_judges_an_army_by_its_men_not_by_the_number_on_the_map() -> 
 	map._run_enemy_ai()
 	assert_eq(state.owner_of(0), 0, "it does not attack as the underdog")
 	assert_eq(state.regiments_of(6)[0]["count"], 180, "and stays where it is")
+	state.provinces[0]["regiments"] = CampaignArmyRef.raise(1)
+	map._run_enemy_ai()
+	assert_eq(state.owner_of(0), 0, "nor when it has more men, but of a kind that the defenders beat")
 	# A handful of men is 1 on the map, as a full regiment is.
 	state.provinces[6]["regiments"] = CampaignArmyRef.raise(1)
 	state.provinces[0]["regiments"] = [CampaignArmyRef.regiment("Infantry", 5)]
 	map._run_enemy_ai()
 	assert_eq(state.owner_of(0), 1, "but a full regiment takes a province that five men hold")
+
+
+func test_the_enemy_looks_past_a_weak_neighbour_it_cannot_beat() -> void:
+	var s = await _scene()
+	var map := s.get_node("CampaignMap")
+	var state = map._state
+	state.current_faction = 1
+	for id: int in state.provinces:
+		state.provinces[id]["regiments"] = []
+		state.provinces[id]["owner"] = 1
+	var near: Array = state.adjacency[6]
+	state.provinces[6]["regiments"] = [CampaignArmyRef.regiment("Cavalry")]
+	state.provinces[near[0]].merge({"owner": 0, "regiments": [CampaignArmyRef.regiment("Cavalry")]}, true)
+	state.provinces[near[1]].merge({"owner": 0, "regiments": [
+			CampaignArmyRef.regiment("Archers"), CampaignArmyRef.regiment("Archers")]}, true)
+	assert_lt(state.weight_of(near[0]), state.weight_of(near[1]), "precondition: the horse weigh less")
+	map._run_enemy_ai()
+	assert_eq([state.owner_of(near[0]), state.owner_of(near[1])], [0, 1], "it rides down the archers")
 
 
 func test_contested_attack_launches_battle_not_auto_resolve() -> void:
@@ -248,8 +269,9 @@ func test_the_hud_reads_out_an_army_and_the_end_of_a_fight() -> void:
 	# The Gauls hold Helvetia (6) and, next to it, Celtica (2), which has their larger army.
 	var home: String = map._province_name(map._state._way_back(6))
 	map._announce(map._state.resolve_attack(0, 6, {"attacker_won": true,
-			"attacker": [CampaignArmyRef.regiment("Cavalry", 77)], "defender": [CampaignArmyRef.regiment("Infantry", 1)]}))
+			"attacker": [CampaignArmyRef.regiment("Cavalry", 77)], "defender": [CampaignArmyRef.regiment("Infantry", 1)], "seconds": 170.0}))
 	assert_string_contains(hud._flash_label.text, "with 77 men left; the defenders fall back to %s with 1 man." % home)
+	assert_string_contains(hud._flash_label.text, "3 min battle")
 	map._announce(map._state.resolve_attack(6, 2, {"attacker_won": false,
 			"attacker": [], "defender": [CampaignArmyRef.regiment("Infantry", 30)]}))
 	assert_string_contains(hud._flash_label.text, "repulsed; the attackers are lost.")

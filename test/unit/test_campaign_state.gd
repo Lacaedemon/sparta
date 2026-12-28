@@ -112,7 +112,9 @@ func test_strong_defender_repels() -> void:
 	assert_true(r["ok"] and r["combat"])
 	assert_false(r["attacker_won"], "5 vs 50 should fail")
 	assert_eq(s.owner_of(1), GAULS, "defender keeps the province")
-	assert_eq(s.army_of(0), 0, "the attacking army is spent")
+	assert_eq(r["fell_back_to"], 0, "the men who got away are back where they set out")
+	assert_between(r["attacker_men"], 1, CampaignArmy.men(CampaignArmy.raise(5)) / 2, "with fewer than half the army")
+	assert_gt(r["seconds"], 0.0, "and the battle took time")
 
 
 func test_end_turn_cycles_factions_and_clears_acted() -> void:
@@ -455,21 +457,32 @@ func test_beaten_defenders_with_no_friends_beside_them_are_lost() -> void:
 	assert_eq(s.army_of(1), 1, "the province has the attackers alone")
 
 
-func test_the_dice_thin_and_harden_each_regiment_of_the_side_that_wins() -> void:
-	var m := _map()
-	m["provinces"][0]["army"] = 20
-	var s := CampaignState.new(m, 7)
+## An attack settled on the map by `attacker` on `defender`, with each side's luck off `rng_seed`.
+func _settled(attacker: Array, defender: Array, rng_seed: int = 7) -> CampaignState:
+	var s := CampaignState.new(_map(), rng_seed)
 	s.learnt_in_a_fight = 0.25
+	s.provinces[0]["regiments"] = attacker
+	s.provinces[1]["regiments"] = defender
 	s.move_or_attack(0, 1)
-	var left: Array = s.regiments_of(1)
-	assert_eq(left.size(), 20, "every regiment is still there")
-	var share: float = left[0]["count"] / 140.0
-	assert_between(share, 0.5, 0.99, "with fewer men")
-	for i in range(20):
-		var full: Dictionary = CampaignArmy.regiment(CampaignArmy.LINE[i % 5])
-		assert_eq(left[i]["type"], full["type"])
-		assert_almost_eq(left[i]["count"] / float(full["count"]), share, 0.02, "each lost the same share")
-		assert_almost_eq(left[i]["training"], 1.0 - (1.0 - full["training"]) * 0.75, 0.0001, "and learnt")
+	return s
+
+
+func test_a_battle_settled_on_the_map_goes_by_what_each_army_is_made_of() -> void:
+	for rng_seed in range(20):
+		var infantry: Array = [CampaignArmy.regiment("Infantry")]
+		var s := _settled(infantry, [CampaignArmy.regiment("Archers")], rng_seed)
+		assert_eq(s.owner_of(1), ROME, "infantry take archers' ground, seed %d" % rng_seed)
+		assert_almost_eq(s.regiments_of(1)[0]["training"], 0.625, 0.0001, "and learn")
+		s = _settled(infantry, [CampaignArmy.regiment("Spearmen")], rng_seed)
+		assert_eq(s.owner_of(1), GAULS, "spearmen hold it against them, seed %d" % rng_seed)
+
+
+func test_luck_decides_between_equals_though_the_defender_has_the_edge() -> void:
+	var held: int = 0
+	for rng_seed in range(200):
+		var s := _settled(CampaignArmy.raise(5), CampaignArmy.raise(5), rng_seed)
+		held += 1 if s.owner_of(1) == GAULS else 0
+	assert_between(held, 110, 190, "of 200")
 
 
 func test_an_army_that_stays_put_gets_its_morale_back() -> void:
@@ -652,6 +665,7 @@ func test_snapshot_restore_round_trips_state() -> void:
 	fresh.restore(snap)
 	assert_eq(fresh.rest_morale, 5.0, "how fast morale comes back restored")
 	assert_eq(fresh.learnt_in_a_fight, 0.3, "how much a fight teaches restored")
+	assert_same(fresh.quick_battle_figures, s.quick_battle_figures, "and what a battle is reckoned by")
 	for id in [0, 1, 2]:
 		assert_eq(fresh.owner_of(id), s.owner_of(id), "owner of %d restored" % id)
 		assert_eq(fresh.regiments_of(id), s.regiments_of(id), "army of %d restored" % id)

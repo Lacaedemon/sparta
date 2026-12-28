@@ -53,17 +53,6 @@ static func strength(army: Array) -> int:
 	return 0 if army.is_empty() else maxi(1, roundi(weight(army)))
 
 
-## The army with `share` of each regiment's men left. No regiment is lost while any share is.
-static func thinned(army: Array, share: float) -> Array:
-	var out: Array = []
-	for r: Dictionary in army:
-		var left: Dictionary = r.duplicate()
-		left["count"] = ceili(float(r["count"]) * share)
-		if left["count"] > 0:
-			out.append(left)
-	return out
-
-
 ## The training a regiment has after a fight, from what it had before and the share `learnt` of
 ## what it had still to learn.
 static func hardened(training: float, learnt: float = LEARNT_IN_A_FIGHT) -> float:

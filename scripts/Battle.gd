@@ -4554,6 +4554,7 @@ func _report_campaign_result(text: String) -> void:
 		"attacker_won": text == "Victory!",
 		"attacker": _camp_rolls["attacker"].army_now(),
 		"defender": _camp_rolls["defender"].army_now(),
+		"seconds": float(_tick) / Replay.PHYSICS_TPS,
 	}
 
 

@@ -96,9 +96,16 @@ What exists today, exactly. Every symbol below is in the code on `main`.
   training of each), a directed adjacency graph, per-pair war/peace stances
   with truces (`DEFAULT_TRUCE_TURNS := 3`), per-faction rulers
   (`{name, trait}`, traits `aggressive`/`defensive`/`normal`), deterministic
-  AI diplomacy (`run_ai_diplomacy`), and dice auto-resolve for contested
-  attacks (`DEFENDER_BONUS := 1.2`, rolls in `ROLL_MIN 0.75`-`ROLL_MAX 1.25`,
-  `CASUALTY_SEVERITY := 0.6`).
+  AI diplomacy (`run_ai_diplomacy`), and auto-resolve for contested attacks.
+  `CampaignQuickBattle` settles them, and the state gives it the luck of each
+  side (`ROLL_MIN 0.75`-`ROLL_MAX 1.25`) and the edge of men who defend their
+  own ground (`DEFENDER_BONUS := 1.2`).
+
+- `scripts/campaign/CampaignQuickBattle.gd` -- settles a battle on the map,
+  regiment against regiment.
+  Its figures were measured from battles that were played out.
+  All regiments of both sides take part, where a played battle deploys only the first twelve.
+
 - `scripts/campaign/CampaignMap.gd` -- `Node2D` view/controller: renders the
   province polygons, turns clicks into `move_or_attack` calls, runs the
   greedy enemy AI (`_run_enemy_ai`), owns the tactical-battle hand-off.
@@ -150,14 +157,14 @@ The rest stand in reserve and do not fight.
 
 **Battle → campaign** (`Battle._report_campaign_result`): each side's
 `CampaignRoll` followed its regiments through the battle, and
-`result = {attacker_won, attacker, defender}` is what it has left of them:
+`result = {attacker_won, attacker, defender, seconds}` is what it has left of them:
 still on the field, still routing at the end, or escaped from the field (at
 `Unit.RALLY_MORALE`).
 A regiment that was destroyed is gone.
 Back in the
 campaign, `CampaignMap._resume_from_battle` restores the snapshot and
 `CampaignState.resolve_attack` applies the outcome.
-The dice path hands it a
+`CampaignQuickBattle.fight` hands it a
 result of the same shape, so a fought battle and an auto-resolve converge on
 the same state shape.
 Beaten attackers are back in the province they set out
@@ -169,8 +176,9 @@ Going in: no terrain (the battlefield is
 `Battle.FIELD` with the hardcoded `Battle.TERRAIN` patches regardless of where
 on the map the fight happens), no weather or season, no commander.
 Coming out:
-no distinction between troops killed and captured, and no battle time for the
-campaign clock.
+no distinction between troops killed and captured.
+The map says how long the battle took, but the campaign clock is not charged
+for it yet.
 
 ### Determinism today
 
@@ -179,7 +187,7 @@ Battles are deterministic and replayable: a seeded RNG (`Replay.rng`,
 (`Replay.PHYSICS_TPS := 60`), a seed-plus-orders log (`REPLAY.md`), and a
 machine-readable state transcript for verification. The campaign has none
 of this: `CampaignMap._build_state` constructs `CampaignState.new(_map)`
-without a seed, so the auto-resolve dice call `_rng.randomize()` -- two runs
+without a seed, so auto-resolve draws its luck after `_rng.randomize()` -- two runs
 of the same campaign session cannot be reproduced. (The seeded path exists --
 `CampaignState._init(map, rng_seed)` -- but only tests use it.)
 
@@ -368,8 +376,9 @@ armies from the default loadout and starts deploying the real one.
 
 Auto-resolve re-expresses over composition as **insta-resolve**: instead of
 one dice roll over two integers, a fast deterministic formula over the two
-regiment lists (computes in under five seconds). The exact rule is phase-2
-implementation detail; the design constraint is it consumes and produces
+regiment lists (computes in under five seconds).
+`CampaignQuickBattle` is that rule.
+The design constraint is it consumes and produces
 the same regiment records the tactical battle does, so every resolution
 path stays interchangeable -- insta-resolve is one of the player-selectable
 resolution modes specified in the battle-resolution section below.
@@ -496,7 +505,7 @@ same regiment records, so the choice is about attention, not outcome shape:
 1. **Insta-resolve.** The fast deterministic formula over the two regiment
    lists from the composition section -- computes in under five seconds of
    playthrough time, charges a modelled duration of game time. The
-   successor of today's dice auto-resolve, and the only mode AI-vs-AI
+   successor of the old dice auto-resolve, and the only mode AI-vs-AI
    clashes ever use.
 2. **Birds-eye resolve.** The battle runs under the **far-tier statistical
    combat rules the battle layer already ships** -- `FarTierRules` evolving

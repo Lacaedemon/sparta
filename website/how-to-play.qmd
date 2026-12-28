@@ -2243,8 +2243,25 @@ What is left of each regiment after a battle goes back to the campaign:
 - A regiment that comes through a fight has learnt from it, and its training goes up.
 - An army that stays where it is for a turn gets part of its morale back, but no men.
 
-With **Auto-resolve battles** on, and whenever an AI faction is the one to attack, dice decide:
-every regiment of the winner loses the same share of its men, and the loser's army is destroyed.
+With **Auto-resolve battles** on, and whenever an AI faction is the one to attack, the battle is
+settled on the map.
+It goes by what the regiments on each side are, by figures measured from battles that were played out:
+
+- The regiments stand in line in the order they joined the army, and each fights the foe across
+  from it.
+  All of them take part, not just twelve a side.
+  Spearmen beat every other type, infantry beat archers and cavalry, and cavalry ride down archers.
+- Numbers, training and morale all tell.
+  So does a little luck, and men who defend their own ground strike harder.
+- A regiment that breaks its foe turns on the next one, and a regiment with several foes upon it soon loses heart.
+  So an army that is beaten at one place often gives way as a whole, with many of its men still alive.
+- Those who break and get away come back shaken, just as after a battle you fought yourself.
+
+The message on the map says how long the battle took, which is about a minute.
+A battle you play yourself lasts two to five.
+It also comes out bloodier for some: archers in a mixed line mostly fall when the battle is played,
+and so do more of the men in small armies of foot, or in a regiment that fights two.
+An AI faction reckons the same way before it attacks, and attacks only where it expects to win.
 
 **The campaign clock.** The top-centre readout is the campaign date --- "Day 1, 00:00"
 when a scenario opens. It starts **paused**, and stays paused until you start it, so
