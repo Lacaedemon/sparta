@@ -44,8 +44,9 @@ func give_up(why: String) -> void:
 
 
 func _start(args: Array) -> void:
-	if not _run.start(CommandRun.where(command), args, PAID_KEYS):
-		give_up("Claude Code could not be started")
+	var program: String = CommandRun.where(command)
+	if program == "" or not _run.start(program, args, PAID_KEYS):   # nor will Windows start one that is not there
+		give_up("Claude Code was not found on this computer, or could not be started")
 
 
 func _process(_delta: float) -> void:
@@ -65,8 +66,7 @@ func _process(_delta: float) -> void:
 func _read_sign_in(text: String) -> void:
 	_asked_sign_in = true
 	if text.strip_edges() == "":
-		give_up("Claude Code was not found on this computer" if _run.exit_code == CommandRun.NOT_FOUND
-				else "Claude Code did not say how it is signed in")
+		give_up("Claude Code did not say how it is signed in")
 		return
 	var said: Variant = ModelPlan.as_json(text)
 	if not said is Dictionary or said.get("authMethod") != SUBSCRIBER or not said.get("subscriptionType"):

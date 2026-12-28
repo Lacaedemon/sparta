@@ -1,7 +1,6 @@
 class_name CommandRun
 ## One command line program run beside the game, read a little at a time so that no frame waits for it.
 
-const NOT_FOUND := 9   # the exit code Godot leaves, but on Windows, for a program that is not there
 # Where a program the player installed may stand though the game's own PATH does not name it: one opened from
 # the desktop, on a Mac above all, is often given a short PATH.
 const USUAL_PLACES := ["~/.local/bin", "/opt/homebrew/bin", "/usr/local/bin"]
@@ -10,24 +9,24 @@ const CHUNKS_A_LOOK := 16   # the most taken in at one look, so that no frame wa
 
 var most_said: int = 4 * 1024 * 1024   # a program that says more than this many bytes is stopped
 
-var exit_code: int = -1   # once it has ended
-
 var _pid: int = -1
 var _out: FileAccess = null
 var _err: FileAccess = null
 var _said := PackedByteArray()
 
 
-## The full path of the program called `name`: the first in PATH, else in `places`; `name` itself when it is
-## in none of them, and on Windows, which looks for it by its own rules.
+## The full path of the program called `name`: the first in PATH, else in `places`; "" when it is in none of
+## them. A bare name comes back as it is on Windows, which looks for it by its own rules as it starts it.
 static func where(name: String, places: Array = USUAL_PLACES) -> String:
-	if name.is_absolute_path() or OS.get_name() == "Windows":
+	if name.is_absolute_path():
+		return name if FileAccess.file_exists(name) else ""
+	if OS.get_name() == "Windows":
 		return name
 	for place: String in Array(OS.get_environment("PATH").split(":", false)) + places:
 		var path: String = place.replace("~", OS.get_environment("HOME")).path_join(name)
 		if FileAccess.file_exists(path):
 			return path
-	return name
+	return ""
 
 
 ## Start `command` with `args`, without the environment variables named in `without`. False when the
@@ -35,7 +34,6 @@ static func where(name: String, places: Array = USUAL_PLACES) -> String:
 func start(command: String, args: Array, without: Array = []) -> bool:
 	stop()
 	_said.clear()
-	exit_code = -1
 	var kept: Dictionary = {}
 	for key: String in without:
 		if OS.has_environment(key):
@@ -65,8 +63,6 @@ func finished() -> bool:
 			read_all = true
 			break
 		_said.append_array(some)
-	if not running:
-		exit_code = OS.get_process_exit_code(_pid)
 	_err.get_buffer(CHUNK)   # unread, it would fill up and hold the program
 	if _said.size() > most_said:
 		stop()

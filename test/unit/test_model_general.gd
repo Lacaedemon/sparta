@@ -115,7 +115,11 @@ func test_what_lies_behind_him_and_a_river_are_told_too() -> void:
 	river.fords = [{"from": 1.0, "to": 2.0, "depth": 0.5}]
 	var shooters: Array = PlannedBattles.line(self, 1, 1, 800.0)
 	shooters[0].is_ranged = true
-	var brief: String = GeneralsBrief.written(1, shooters, [], [river])
+	var riders: Array = PlannedBattles.line(self, 1, 1, 800.0)
+	riders[0].is_ranged = true
+	riders[0].is_cavalry = true
+	var brief: String = GeneralsBrief.written(1, shooters + riders, [], [river])
+	assert_string_contains(brief, "60 horse who shoot")
 	assert_string_contains(brief, "60 foot who shoot")
 	assert_string_contains(brief, "- a river behind you and to your right, with 1 ford(s).")
 
@@ -195,10 +199,7 @@ func test_an_answer_that_is_no_plan_leaves_him_without_one() -> void:
 
 func test_a_machine_without_claude_code_goes_without() -> void:
 	await _asked("/nowhere/claude")
-	assert_eq(_got.size(), 1)
-	assert_eq(_got[0][0], {})
-	assert_true(_got[0][1] in ["Claude Code was not found on this computer",
-			"Claude Code could not be started"], "what is wrong: " + _got[0][1])
+	assert_eq(_got, [[{}, "Claude Code was not found on this computer, or could not be started"]])
 
 
 func test_a_claude_code_that_fails_without_a_word_is_not_called_missing() -> void:
@@ -311,7 +312,7 @@ func test_a_program_is_found_where_it_is_usually_put() -> void:
 	var other: String = path.get_base_dir().path_join("general_of_no_other_name")
 	OS.execute("cp", [path, other])
 	assert_eq(CommandRun.where("general_of_no_other_name", ["/nowhere", path.get_base_dir()]), other)
-	assert_eq(CommandRun.where("general_of_no_other_name", []), "general_of_no_other_name")
+	assert_eq(CommandRun.where("general_of_no_other_name", []), "", "it is nowhere")
 	assert_true(CommandRun.where("sh", []).ends_with("/sh"), "in the PATH first")
 	assert_eq(CommandRun.where(path, []), path)
 	DirAccess.remove_absolute(other)
