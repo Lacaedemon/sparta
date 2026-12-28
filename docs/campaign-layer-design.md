@@ -102,7 +102,8 @@ What exists today, exactly. Every symbol below is in the code on `main`.
   own ground (`DEFENDER_BONUS := 1.2`).
 - `scripts/campaign/CampaignQuickBattle.gd` -- settles a battle on the map,
   regiment against regiment.
-  Its tables were measured from battles that were played out.
+  Its figures were measured from battles that were played out.
+  All regiments of both sides take part, where a played battle deploys only the first twelve.
 - `scripts/campaign/CampaignMap.gd` -- `Node2D` view/controller: renders the
   province polygons, turns clicks into `move_or_attack` calls, runs the
   greedy enemy AI (`_run_enemy_ai`), owns the tactical-battle hand-off.

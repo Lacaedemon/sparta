@@ -269,6 +269,11 @@ func move_or_attack(from_id: int, to_id: int) -> Dictionary:
 			attacker_luck, defender_luck * DEFENDER_BONUS, learnt_in_a_fight))
 
 
+## Whether the army of `from_id` would take `to_id` if luck favoured neither side.
+func expects_to_take(from_id: int, to_id: int) -> bool:
+	return CampaignQuickBattleRef.fight(regiments_of(from_id), regiments_of(to_id), 1.0, DEFENDER_BONUS)["attacker_won"]
+
+
 ## Apply a decided clash, `outcome` being {attacker_won, attacker, defender, seconds}: the
 ## regiments each side has left, and how long the battle took if that is known. A tactical battle
 ## and one settled on the map both hand in that much, so they end in the same state. On a win the

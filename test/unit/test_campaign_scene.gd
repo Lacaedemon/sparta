@@ -168,6 +168,9 @@ func test_the_enemy_judges_an_army_by_its_men_not_by_the_number_on_the_map() -> 
 	map._run_enemy_ai()
 	assert_eq(state.owner_of(0), 0, "it does not attack as the underdog")
 	assert_eq(state.regiments_of(6)[0]["count"], 180, "and stays where it is")
+	state.provinces[0]["regiments"] = CampaignArmyRef.raise(1)
+	map._run_enemy_ai()
+	assert_eq(state.owner_of(0), 0, "nor when it has more men, but of a kind that the defenders beat")
 	# A handful of men is 1 on the map, as a full regiment is.
 	state.provinces[6]["regiments"] = CampaignArmyRef.raise(1)
 	state.provinces[0]["regiments"] = [CampaignArmyRef.regiment("Infantry", 5)]
@@ -248,8 +251,9 @@ func test_the_hud_reads_out_an_army_and_the_end_of_a_fight() -> void:
 	# The Gauls hold Helvetia (6) and, next to it, Celtica (2), which has their larger army.
 	var home: String = map._province_name(map._state._way_back(6))
 	map._announce(map._state.resolve_attack(0, 6, {"attacker_won": true,
-			"attacker": [CampaignArmyRef.regiment("Cavalry", 77)], "defender": [CampaignArmyRef.regiment("Infantry", 1)]}))
+			"attacker": [CampaignArmyRef.regiment("Cavalry", 77)], "defender": [CampaignArmyRef.regiment("Infantry", 1)], "seconds": 170.0}))
 	assert_string_contains(hud._flash_label.text, "with 77 men left; the defenders fall back to %s with 1 man." % home)
+	assert_string_contains(hud._flash_label.text, "3 min battle")
 	map._announce(map._state.resolve_attack(6, 2, {"attacker_won": false,
 			"attacker": [], "defender": [CampaignArmyRef.regiment("Infantry", 30)]}))
 	assert_string_contains(hud._flash_label.text, "repulsed; the attackers are lost.")

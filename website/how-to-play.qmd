@@ -2225,8 +2225,9 @@ With **Auto-resolve battles** on, and whenever an AI faction is the one to attac
 settled on the map.
 It goes by what the regiments on each side are, by figures measured from battles that were played out:
 
-- The regiments stand in line, in the order the army lists them, and each fights the foe across
+- The regiments stand in line in the order they joined the army, and each fights the foe across
   from it.
+  All of them take part, not just twelve a side.
   Spearmen beat every other type, infantry beat archers and cavalry, and cavalry ride down archers.
 - Numbers, training and morale all tell.
   So does a little luck, and men who defend their own ground strike harder.
@@ -2235,6 +2236,8 @@ It goes by what the regiments on each side are, by figures measured from battles
 - Those who break and get away come back shaken, just as after a battle you fought yourself.
 
 The message on the map says how long the battle took.
+Armies of foot alone, two or three regiments a side, lose fewer men this way than when you play the battle.
+An AI faction reckons the same way before it attacks, and attacks only where it expects to win.
 
 **The campaign clock.** The top-centre readout is the campaign date --- "Day 1, 00:00"
 when a scenario opens. It starts **paused**, and stays paused until you start it, so

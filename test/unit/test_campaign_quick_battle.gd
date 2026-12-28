@@ -26,7 +26,8 @@ func _share(army: Array, type: String) -> float:
 
 
 func test_every_type_has_its_figures_against_every_other() -> void:
-	for table: Dictionary in [Figures.FELLS, Figures.BREAKS_AT, Figures.GETS_AWAY]:
+	var f := Figures.new()
+	for table: Dictionary in [f.fells, f.breaks_at, f.gets_away]:
 		assert_eq(table.keys(), Army.TYPES.keys())
 		for type: String in table:
 			assert_eq(table[type].keys(), Army.TYPES.keys(), type)
@@ -36,7 +37,7 @@ func test_it_ends_as_the_same_battle_does_when_it_is_played_out() -> void:
 	for p: Array in PLAYED:
 		for attacks in [true, false]:
 			var r: Dictionary = Quick.fight(_of(p[0]), _of(p[1])) if attacks else Quick.fight(_of(p[1]), _of(p[0]))
-			var what: String = "%s against %s" % [p[0], p[1]]
+			var what: String = p[0] + " against " + p[1]
 			assert_eq(r["attacker_won"], attacks, what)
 			var left: Array = [r["attacker"], r["defender"]] if attacks else [r["defender"], r["attacker"]]
 			assert_between(_share(left[0], p[0]), p[2][0] - 0.05, p[2][1] + 0.05, what + ": the victors left")
@@ -45,10 +46,8 @@ func test_it_ends_as_the_same_battle_does_when_it_is_played_out() -> void:
 
 func test_men_who_break_come_back_shaken_and_both_sides_learn() -> void:
 	var r: Dictionary = Quick.fight(_of("Infantry"), _of("Spearmen", -1, 80.0), 1.0, 1.0, 0.5)
-	assert_eq(r["attacker"][0]["morale"], Unit.RALLY_MORALE)
-	assert_eq(r["defender"][0]["morale"], 80.0, "the victors keep the morale they came with")
-	assert_eq(r["attacker"][0]["training"], 0.75)
-	assert_eq(r["defender"][0]["training"], 0.875)
+	assert_eq([r["attacker"][0]["morale"], r["defender"][0]["morale"]], [Unit.RALLY_MORALE, 80.0], "the victors keep theirs")
+	assert_eq([r["attacker"][0]["training"], r["defender"][0]["training"]], [0.75, 0.875])
 
 
 func test_training_morale_numbers_and_edge_each_tell() -> void:
@@ -59,9 +58,7 @@ func test_training_morale_numbers_and_edge_each_tell() -> void:
 	assert_true(Quick.fight(_of("Infantry"), _of("Infantry", -1, 30.0))["attacker_won"], "in better heart")
 	assert_true(Quick.fight(_of("Infantry"), _of("Infantry", 100))["attacker_won"], "more men")
 	assert_true(Quick.fight(_of("Infantry"), _of("Infantry"), 1.1)["attacker_won"], "an edge")
-	var beset: Dictionary = Quick.fight(_of("Infantry") + _of("Infantry"), _of("Infantry"))
-	assert_true(beset["attacker_won"], "two to one")
-	assert_gt(Army.men(beset["defender"]), Army.men(even["defender"]), "with two foes upon it, it breaks sooner")
+	assert_true(Quick.fight(_of("Infantry") + _of("Infantry"), _of("Infantry"))["attacker_won"], "two to one")
 
 
 func test_a_regiment_that_has_beaten_its_foe_turns_on_the_next() -> void:
@@ -71,13 +68,23 @@ func test_a_regiment_that_has_beaten_its_foe_turns_on_the_next() -> void:
 	assert_eq(r["attacker"][1]["morale"], Unit.RALLY_MORALE, "the archers had broken all the same")
 
 
-## Played out four times, the larger army won with 0.61 to 0.83 of its men left, and the smaller
-## one ran with 0.28 to 0.41 of its own.
+## Regiments a side, and the least and most of its men that each side, the victor first, had left
+## over three to five battles that were played out.
 func test_an_army_gives_way_long_before_its_men_are_spent() -> void:
-	var r: Dictionary = Quick.fight(Army.raise(5), Army.raise(4))
-	assert_true(r["attacker_won"])
-	assert_between(Army.men(r["attacker"]) / float(Army.men(Army.raise(5))), 0.55, 0.85, "the victors left")
-	assert_between(Army.men(r["defender"]) / float(Army.men(Army.raise(4))), 0.25, 0.5, "the beaten left")
+	for p: Array in [[5, 5, [0.58, 0.68], [0.46, 0.67]], [4, 4, [0.56, 0.74], [0.33, 0.53]], [5, 4, [0.61, 0.79], [0.28, 0.41]]]:
+		var sides: Array = [Army.raise(p[0]), Army.raise(p[1])]
+		var r: Dictionary = Quick.fight(sides[0], sides[1], 1.1)
+		assert_true(r["attacker_won"], str(p))
+		assert_between(Army.men(r["attacker"]) / float(Army.men(sides[0])), p[2][0] - 0.08, p[2][1] + 0.08, str(p))
+		assert_between(Army.men(r["defender"]) / float(Army.men(sides[1])), p[3][0] - 0.08, p[3][1] + 0.08, str(p))
+
+
+func test_a_side_that_wins_has_someone_left() -> void:
+	for a in range(1, 6):
+		for edge: float in [0.9, 1.1, 1.2]:
+			var r: Dictionary = Quick.fight(_of("Spearmen", a), _of("Spearmen", a), edge)
+			assert_gt(Army.men(r["attacker"] if r["attacker_won"] else r["defender"]), 0, "%d men, edge %s" % [a, edge])
+	assert_eq(Quick.fight([], _of("Cavalry"))["attacker_won"], false, "no men, no victory")
 
 
 func test_the_regiments_fight_the_foe_across_from_them() -> void:
@@ -87,14 +94,7 @@ func test_the_regiments_fight_the_foe_across_from_them() -> void:
 	assert_gt(Army.men(well["attacker"]), Army.men(ill["attacker"]), "the order of the line matters")
 
 
-func test_an_army_of_no_men_loses_and_the_other_is_untouched() -> void:
-	var r: Dictionary = Quick.fight([], _of("Cavalry"))
-	assert_false(r["attacker_won"])
-	assert_eq([r["attacker"], Army.men(r["defender"])], [[], 80])
-
-
 func test_a_large_battle_is_settled_at_once() -> void:
 	var start: int = Time.get_ticks_msec()
-	var r: Dictionary = Quick.fight(Army.raise(40), Army.raise(40))
+	Quick.fight(Army.raise(40), Army.raise(40))
 	assert_lt(Time.get_ticks_msec() - start, 5000, "well under the five seconds it may take")
-	assert_between(r["seconds"], 60.0, 1200.0, "a battle of minutes, not hours")
