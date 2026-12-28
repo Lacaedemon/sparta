@@ -3,6 +3,7 @@ extends GutTest
 ## where deep water stops men (RiverCrossing), and how a block goes over (FordPassage).
 
 const ManSightRef = preload("res://scripts/ManSight.gd")
+const CoverageLength = preload("res://test/helpers/coverage_length.gd")
 const WU: float = preload("res://scripts/WorldScale.gd").WU_PER_M
 
 # 12 m across, flowing along x: 1.5 m of bank, 4 m of shelf and 1 m of flat bed.
@@ -233,9 +234,10 @@ func test_two_blocks_from_either_bank_take_turns() -> void:
 	var horse: Dictionary = _foot(12, Vector2(680, 120)).merged({"type": "Cavalry"}, true)
 	# At a narrow ford, at a wide one, horse with foot, far from any foe, and where the first out has to wheel round
 	# the other to go on.
-	for meet: Array in [[_foot(40, Vector2(480, 120)), 680.0, []], [_foot(40, Vector2(680, 120)), 800.0, []],
-			[horse, 800.0, []], [_foot(40, Vector2(680, 120)), 800.0, [_foot(10, Vector2(680, 4000), 1)]],
-			[_foot(60, Vector2(620, 120)), 1000.0, []]]:
+	for meet: Array in CoverageLength.cases([[_foot(40, Vector2(480, 120)), 680.0, []],
+			[_foot(40, Vector2(680, 120)), 800.0, []], [horse, 800.0, []],
+			[_foot(40, Vector2(680, 120)), 800.0, [_foot(10, Vector2(680, 4000), 1)]],
+			[_foot(60, Vector2(620, 120)), 1000.0, []]], [0, 2, 4]):
 		await _meet(meet[0], meet[1], meet[2])
 		await after_each()
 	# Straight across, where the first out has to back off to have room to turn round the one who waits.
@@ -243,7 +245,7 @@ func test_two_blocks_from_either_bank_take_turns() -> void:
 
 
 func test_a_block_attacked_as_it_waits_fights_and_then_marches_on() -> void:
-	for go: Array in [[2, false], [8, false], [2, true]]:   # the fight leaves it now nearer the ford, now farther off
+	for go: Array in CoverageLength.cases([[2, false], [8, false], [2, true]], [0, 2]):   # the fight leaves it now nearer the ford, now farther off
 		var rolls: int = go[0]
 		var units: Array[Unit] = await _start(FORD,
 				[_foot(60, Vector2(400, 180)), _foot(60, Vector2(620, 760)).merged({"facing": [0, -1]}, true),
