@@ -34,6 +34,9 @@ var _all_teams_control: bool = false
 # from the input script's optional "doctrine" field (a DoctrineRegistry id). Empty string ==
 # "don't override" -- Battle keeps its own default (see Battle.ai_doctrine's own doc comment).
 var _doctrine: String = ""
+# The plan team 1's general made before the battle, from the input script's optional "general_plan" field
+# (ModelPlan.checked's shape). Empty == none.
+var _general_plan: Dictionary = {}
 # Which Faction.Type each team fights under, from the input script's optional "factions"
 # field (per-team names, e.g. ["Sparta", "Rome"]) -- display identity only, so the historical
 # formation/form-up/doctrine names reach the HUD in a recording the same way a prebattle
@@ -207,6 +210,10 @@ func _ready() -> void:
 	_drill = bool(script.get("drill", false))
 	_scenario = script.get("scenario", [])
 	_doctrine = str(script.get("doctrine", ""))
+	if script.has("general_plan"):
+		_general_plan = ModelPlan.checked(script["general_plan"])
+		if _general_plan.is_empty():
+			push_error("[demo-input] general_plan is not a plan: %s" % str(script["general_plan"]))
 	_all_teams_control = bool(script.get("all_teams_control", false))
 	var factions_result: Dictionary = parse_factions(script.get("factions", []), _drill)
 	if factions_result.has("error"):
@@ -325,6 +332,7 @@ func _start_battle() -> void:
 	if _deployment_gap_m > 0.0:
 		# Likewise before add_child: Battle._ready widens the map from it before spawning.
 		_battle.deployment_gap_m = _deployment_gap_m
+	_battle.general_plan = _general_plan
 	if _doctrine != "":
 		_battle.ai_doctrine = _doctrine   # likewise: overrides Battle's own default doctrine
 	if not _team_factions.is_empty():

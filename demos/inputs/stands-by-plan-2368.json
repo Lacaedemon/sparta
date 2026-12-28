@@ -1,0 +1,177 @@
+{
+  "_comment": "The enemy's general fights by a plan made before the battle (general_plan). He planned to stand and let the player come. The player's three blocks (uids 0 to 2) are sent against his three (uids 3 to 5), who stand still until they are attacked and then fight. Under the game's own doctrine the same three set off to attack on the first tick. The last click, on bare ground, only clears the unit panel.",
+  "seed": "60231",
+  "general_plan": {
+    "plan": "defend",
+    "reserve_fraction": 0,
+    "reserve_commit_morale": 40,
+    "pursue_routers": false,
+    "skirmisher_screen": false,
+    "reserve_instructions": [],
+    "reason": "We are equal in number and kind. Let him tire himself coming to us."
+  },
+  "scenario": [
+    {
+      "team": 0,
+      "type": "Spearmen",
+      "x": 610,
+      "y": 420,
+      "count": 60
+    },
+    {
+      "team": 0,
+      "type": "Spearmen",
+      "x": 800,
+      "y": 420,
+      "count": 60
+    },
+    {
+      "team": 0,
+      "type": "Spearmen",
+      "x": 990,
+      "y": 420,
+      "count": 60
+    },
+    {
+      "team": 1,
+      "type": "Spearmen",
+      "x": 610,
+      "y": 660,
+      "count": 60
+    },
+    {
+      "team": 1,
+      "type": "Spearmen",
+      "x": 800,
+      "y": 660,
+      "count": 60
+    },
+    {
+      "team": 1,
+      "type": "Spearmen",
+      "x": 990,
+      "y": 660,
+      "count": 60
+    }
+  ],
+  "camera": [
+    {
+      "tick": 0,
+      "x": 800,
+      "y": 560,
+      "zoom": 1.1
+    }
+  ],
+  "steps": [
+    {
+      "tick": 20,
+      "click": [
+        610,
+        420
+      ]
+    },
+    {
+      "tick": 26,
+      "rmb_click": [
+        610,
+        660
+      ]
+    },
+    {
+      "tick": 34,
+      "click": [
+        800,
+        420
+      ]
+    },
+    {
+      "tick": 40,
+      "rmb_click": [
+        800,
+        660
+      ]
+    },
+    {
+      "tick": 48,
+      "click": [
+        990,
+        420
+      ]
+    },
+    {
+      "tick": 54,
+      "rmb_click": [
+        990,
+        660
+      ]
+    },
+    {
+      "tick": 62,
+      "click": [
+        800,
+        960
+      ]
+    }
+  ],
+  "state": [
+    8,
+    120,
+    240,
+    300,
+    400,
+    480
+  ],
+  "expect": [
+    {
+      "tick": 8,
+      "uid": 0,
+      "field": "position",
+      "value": [
+        610,
+        420
+      ]
+    },
+    {
+      "tick": 8,
+      "uid": 3,
+      "field": "position",
+      "value": [
+        610,
+        660
+      ]
+    },
+    {
+      "tick": [
+        8,
+        120
+      ],
+      "uid": 3,
+      "field": "state",
+      "value": "IDLE"
+    },
+    {
+      "tick": [
+        8,
+        120
+      ],
+      "uid": 4,
+      "field": "state",
+      "value": "IDLE"
+    },
+    {
+      "tick": [
+        8,
+        120
+      ],
+      "uid": 5,
+      "field": "state",
+      "value": "IDLE"
+    },
+    {
+      "tick": 480,
+      "uid": 4,
+      "field": "state",
+      "value": "FIGHTING"
+    }
+  ]
+}

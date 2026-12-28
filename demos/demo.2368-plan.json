@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/stands-by-plan-2368.json",
+  "caption": "The red general's plan was made before the battle: stand, and let blue come. His three blocks wait where they are until blue reaches them, and then fight. Under the game's own plan they would set off to attack at once.",
+  "fixed_fps": 30,
+  "max_frames": 240,
+  "fps": 15,
+  "width": 720
+}

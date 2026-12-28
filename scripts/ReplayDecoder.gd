@@ -124,6 +124,7 @@ static func decode(data: Dictionary) -> Dictionary:
 		"seed": int(str(data.get("seed", "0"))),
 		"commit_sha": str(data.get("commit_sha", "")),
 		"map": data.get("map", {}),
+		"general_plan": ModelPlan.checked(data.get("general_plan")),
 		"spawn_fingerprint": str(data.get("spawn_fingerprint", "")),
 		"orders": orders,
 		"camera": camera,
