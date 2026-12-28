@@ -157,6 +157,10 @@ DEMOS=(
   "near_quarter_redeal|demos/inputs/near-quarter-redeal-1865.json|30|500|720|input"
   "march_start_catch_up|demos/inputs/march-start-catch-up-1880.json|30|160|640|input"
   "cavalry_wheel_past_threshold|demos/inputs/cavalry-wheel-past-threshold-1915.json|30|260|720|input"
+  # Horse fighting one square and sent on to the next beside it come round toward it steadily.
+  "horse_to_the_next_square|demos/inputs/horse-sent-to-the-next-square-1806.json|30|335|720|input"
+  # An undrilled block sent at an enemy off its front keeps its ranks as it sets off.
+  "undrilled_attack_keeps_ranks|demos/inputs/undrilled-foot-attack-keeps-ranks-1806.json|30|180|720|input"
   "explicatio_half_file|demos/inputs/explicatio-half-file-1929.json|30|600|720|input"
   "explicatio_inward|demos/inputs/explicatio-inward-1971.json|30|510|720|input"
   "explicatio_same_ground|demos/inputs/explicatio-same-ground-1971.json|30|330|720|input"

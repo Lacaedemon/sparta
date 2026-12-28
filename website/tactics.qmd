@@ -2277,6 +2277,22 @@ instead of sending them across the formation.
 A levy sent at an enemy close by, off its front, reaches him before its ranks have come round,
 fights as it stands, and finishes the turn once it is clear of the fight.
 
+::: {#fig-undrilled-attack-keeps-ranks .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/undrilled_attack_keeps_ranks.jpg">
+  <source src="media/undrilled_attack_keeps_ranks.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+112 undrilled spearmen are sent at swordsmen about 60 degrees off their front.
+They turn onto their way at once,
+and the line comes round after them no faster than the men on its ends can follow.
+:::
+
 **Re-facing to fight** has a cost of its own. When a unit engages an enemy that is
 roughly a quarter-turn or more off its current front --- attacked in the flank, or
 sent to hit a foe off to one side --- it does **not** snap its facing round.
@@ -2351,6 +2367,23 @@ so the bearing the squadron wheels onto runs away from it faster than it can tur
 It falls more than 75 degrees behind and keeps wheeling, its ranks turning with its heading.
 Before, it stopped to turn in place with its blows held back,
 which left its ranks lying 48 degrees off the way it faced.
+:::
+
+::: {#fig-horse-to-the-next-square .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/horse_to_the_next_square.jpg">
+  <source src="media/horse_to_the_next_square.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+64 horse (red) fight the left-hand of two squares of spearmen,
+and are then ordered on to the right-hand one.
+The troop's front turns no faster than its outer riders can follow,
+and is still coming round as the clip ends.
 :::
 
 The upshot: catching a unit on
