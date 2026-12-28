@@ -2274,7 +2274,8 @@ the block's ranks come round after the new heading
 no faster than the men on its far corners can jog,
 so a deep block setting off a few tens of degrees off its front keeps its men in their places
 instead of sending them across the formation.
-A levy sent at an enemy close by, off its front, reaches him before its ranks have come round,
+A levy sent at an enemy close by, up to about 75 degrees off its front,
+reaches him before its ranks have come round,
 fights as it stands, and finishes the turn once it is clear of the fight.
 
 ::: {#fig-undrilled-attack-keeps-ranks .demo}

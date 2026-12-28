@@ -19,6 +19,8 @@ const WIDE_TURN_DEG := 70.0
 const TURN_TICKS := 240
 # How far off the march destination lies (wu): far enough that the first tick only turns.
 const MARCH_RANGE := 1000.0
+# A foe behind the block: past the threshold, so the men turn where they stand.
+const BEHIND_DEG := 130.0
 # How far (deg) a chased foe's bearing drifts each tick, and how far off its heading the grid may
 # trail that drift.
 const CHASE_DRIFT_DEG := 0.01
@@ -152,6 +154,26 @@ func test_a_lag_grown_past_the_threshold_is_still_turned_out() -> void:
 		u._move_to(START + _bearing(bearing) * MARCH_RANGE, _tick(), false, true)
 	assert_gt(absf(u.grid_fold()), Unit.FACING_SNAP_ABSORB_THRESHOLD, "past the threshold")
 	_chase_until_square(u, WIDE_TURN_DEG * 2.0)
+
+
+func test_a_turn_to_a_new_foe_over_an_older_fold_is_turned_out() -> void:
+	# A foe behind them made the men turn where they stood, and they turned a little more in the
+	# fight. A new foe then draws them a good part of the way back.
+	for reface_deg: float in [-8.0, 8.0]:
+		var u := _unit(Vector2.UP)
+		u.disciplined = false
+		u._face_dir(_bearing(BEHIND_DEG))
+		u._in_enemy_contact = true
+		u._face_dir(_bearing(BEHIND_DEG + reface_deg), true)
+		u._in_enemy_contact = false
+		u._contact_clear_time = Unit.RESQUARE_CONTACT_CLEAR_TIME
+		var new_foe_deg: float = BEHIND_DEG + reface_deg - WIDE_TURN_DEG
+		for t in range(1200):
+			u._move_to(u.position + _bearing(new_foe_deg) * MARCH_RANGE, _tick(), false, true)
+			u._advance_grid_lag(_tick())
+		var fold: float = absf(wrapf(u.grid_fold(), -PI, PI))
+		assert_almost_eq(minf(fold, PI - fold), 0.0, ANGLE_EPS,
+				"square to the new foe after a turn of %.0f degrees in the fight" % reface_deg)
 
 
 func test_a_drill_under_a_march_lag_outlasts_a_brush_with_the_enemy() -> void:
