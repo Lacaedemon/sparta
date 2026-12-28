@@ -35,7 +35,7 @@ var _all_teams_control: bool = false
 # "don't override" -- Battle keeps its own default (see Battle.ai_doctrine's own doc comment).
 var _doctrine: String = ""
 # The plan team 1's general made before the battle, from the input script's optional "general_plan" field
-# (ModelPlan.checked's shape). Empty == none.
+# (ModelPlan.checked's shape). Empty == none. No recording ever asks a model for one.
 var _general_plan: Dictionary = {}
 # Which Faction.Type each team fights under, from the input script's optional "factions"
 # field (per-team names, e.g. ["Sparta", "Rome"]) -- display identity only, so the historical
@@ -332,6 +332,7 @@ func _start_battle() -> void:
 	if _deployment_gap_m > 0.0:
 		# Likewise before add_child: Battle._ready widens the map from it before spawning.
 		_battle.deployment_gap_m = _deployment_gap_m
+	_battle.model_general = false
 	_battle.general_plan = _general_plan
 	if _doctrine != "":
 		_battle.ai_doctrine = _doctrine   # likewise: overrides Battle's own default doctrine
