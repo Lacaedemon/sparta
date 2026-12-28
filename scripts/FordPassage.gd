@@ -90,9 +90,15 @@ static func fold(unit: Unit) -> float:
 
 
 ## Out of the fight `unit` squares its ranks (fold), tells off its files anew and drops the front it was to keep.
+## Its men may stand turned by any angle after a fight, where each turned to his foe. The ranks and files are told
+## off for the whole turns to a flank or about nearest to that, so that each man steps into the place by him:
+## told off for none, one who stood turned to a flank would run along the block to his old file, all of them at once.
 static func make_ready(unit: Unit) -> void:
 	if absf(wrapf(unit._formation_angle - fold(unit), -PI, PI)) > 0.01 \
 			and not unit._in_enemy_contact and not unit.is_engaged():
+		var turned: float = snappedf(wrapf(unit._formation_angle, -PI, PI), PI * 0.5)
+		if turned != 0.0:
+			unit._formation_angle = turned
 		unit.reform_ranks(true, false, true)
 		if unit.current_order != null:
 			unit.current_order.pivot_return_angle = 0.0

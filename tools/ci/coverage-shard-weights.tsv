@@ -192,7 +192,6 @@ res://test/unit/test_melee_front_line_side.gd	1
 res://test/unit/test_melee_front_line_weight.gd	0
 res://test/unit/test_melee_outcome_delta.gd	1
 res://test/unit/test_melee_reface_fold_pairings.gd	0
-res://test/unit/test_melee_reface_footprint_config.gd	0
 res://test/unit/test_melee_reface_inside_block.gd	0
 res://test/unit/test_melee_run_store.gd	0
 res://test/unit/test_melee_side_contact_battle.gd	48

@@ -14,9 +14,16 @@ func before_each() -> void:
 	Replay.rng.seed = SEED
 
 
-func _unit(uid: int, team: int, pos: Vector2, face: Vector2) -> Unit:
+## The files of an attacker who has to turn: a line so narrow that a foe 40 wu off its flank stands
+## well off its middle. One who stands near its middle is struck with no turn at all
+## (_face_for_action).
+const NARROW := 4
+
+
+func _unit(uid: int, team: int, pos: Vector2, face: Vector2, files: int = 0) -> Unit:
 	var u: Unit = Unit.new()
 	u.max_soldiers = 40
+	u.frontage_override = files
 	add_child_autofree(u)            # _ready() sets soldiers = max_soldiers, joins groups
 	u.uid = uid
 	u.team = team
@@ -48,7 +55,7 @@ func _max_step(a: PackedVector2Array, b: PackedVector2Array) -> float:
 func test_large_reface_rotates_gradually() -> void:
 	# Attacker faces RIGHT; the enemy sits directly BELOW it in melee contact — a ~90°
 	# offset, well over the turn-in-place threshold.
-	var a := _unit(1, 0, Vector2(0, 0), Vector2.RIGHT)
+	var a := _unit(1, 0, Vector2(0, 0), Vector2.RIGHT, NARROW)
 	var enemy := _unit(2, 1, Vector2(0, 40), Vector2.UP)
 	assert_true(a.position.distance_to(enemy.position) <= a.attack_range + Unit.RADIUS + enemy.RADIUS,
 		"the two are in melee contact")
@@ -81,7 +88,7 @@ func test_large_reface_rotates_gradually() -> void:
 # --- the men hold their positions during the turn ----------------------------
 
 func test_men_hold_positions_during_reface() -> void:
-	var a := _unit(1, 0, Vector2(0, 0), Vector2.RIGHT)
+	var a := _unit(1, 0, Vector2(0, 0), Vector2.RIGHT, NARROW)
 	var _enemy := _unit(2, 1, Vector2(0, 40), Vector2.UP)
 	# The enemy's front ranks stand inside this block's flank files, so the interior strike
 	# would also strike them, and its knockback recoil moves the striking men (the footprint
@@ -127,7 +134,7 @@ func test_men_hold_positions_during_reface() -> void:
 # --- the strike is withheld until the front comes to bear --------------------
 
 func test_strike_withheld_until_faced() -> void:
-	var a := _unit(1, 0, Vector2(0, 0), Vector2.RIGHT)
+	var a := _unit(1, 0, Vector2(0, 0), Vector2.RIGHT, NARROW)
 	var enemy := _unit(2, 1, Vector2(0, 40), Vector2.UP)
 	var start_soldiers: int = enemy.soldiers
 	var start_hp: float = enemy._sim_soldier_hp[0]
@@ -187,7 +194,7 @@ func test_enemy_killed_mid_turn_clears_the_turn() -> void:
 	# A large-offset engage starts a turn-in-place; the target is then removed while the
 	# turn is still running. The unit must settle and clear the turn, or the soldier-body
 	# arrival stays frozen forever and the men are stuck in place.
-	var a := _unit(1, 0, Vector2(0, 0), Vector2.RIGHT)
+	var a := _unit(1, 0, Vector2(0, 0), Vector2.RIGHT, NARROW)
 	var enemy := _unit(2, 1, Vector2(0, 40), Vector2.UP)
 
 	a._think(0.05)   # begins the engage turn
@@ -225,7 +232,7 @@ func test_enemy_leaves_range_mid_turn_settles_the_turn() -> void:
 	# The enemy breaks contact (still alive and targeted) while the unit is mid-turn: the
 	# unit chases via _move_to, so the frozen arrival must release or the marching bodies
 	# can't keep up. The turn is settled and resumes on the next contact.
-	var a := _unit(1, 0, Vector2(0, 0), Vector2.RIGHT)
+	var a := _unit(1, 0, Vector2(0, 0), Vector2.RIGHT, NARROW)
 	var enemy := _unit(2, 1, Vector2(0, 40), Vector2.UP)
 
 	a._think(0.05)   # begins the engage turn (in contact, large offset)
@@ -261,11 +268,11 @@ func test_recreate_width_restores_pre_turn_frontage() -> void:
 
 
 func test_match_target_adopts_enemy_frontage() -> void:
-	var a := _unit(1, 0, Vector2(0, 0), Vector2.RIGHT)
-	# A much smaller enemy presents a narrower frontage than attacker `a`'s own (9-file)
-	# default at 40 soldiers, so adopting it is a real, observable change. Zero the
-	# attacker's damage so the tiny enemy survives the whole turn-in-place instead of being
-	# wiped out mid-test (this test is about the reshape, not the combat outcome).
+	var a := _unit(1, 0, Vector2(0, 0), Vector2.RIGHT, NARROW)
+	# A much smaller enemy presents a narrower frontage than attacker `a`'s own, so adopting it is
+	# a real, observable change. Zero the attacker's damage so the tiny enemy survives the whole
+	# turn-in-place instead of being wiped out mid-test (this test is about the reshape, not the
+	# combat outcome).
 	var enemy := _unit(2, 1, Vector2(0, 40), Vector2.UP)
 	enemy.max_soldiers = 4
 	enemy.soldiers = 4
@@ -274,7 +281,7 @@ func test_match_target_adopts_enemy_frontage() -> void:
 	a.engage_reshape_mode = Unit.EngageReshapeMode.MATCH_TARGET
 	var enemy_files: int = enemy.formation_files(enemy.soldiers)
 	assert_lt(enemy_files, a.formation_files(a.soldiers),
-		"the enemy's frontage is narrower than the attacker's default, so matching it is observable")
+		"the enemy's frontage is narrower than the attacker's, so matching it is observable")
 
 	for _i in range(60):
 		a._think(0.05)
@@ -290,7 +297,7 @@ func test_match_target_uses_the_squared_enemys_actual_file_count() -> void:
 	# shape than its wide-line frontage (UnitFormation.frontage) would report -- MATCH_TARGET
 	# must adopt the square's actual file count (formation_files), not the wide-line one the
 	# enemy isn't even standing on.
-	var a := _unit(1, 0, Vector2(0, 0), Vector2.RIGHT)
+	var a := _unit(1, 0, Vector2(0, 0), Vector2.RIGHT, NARROW)
 	var enemy := _unit(2, 1, Vector2(0, 40), Vector2.UP)
 	enemy.set_formation(Unit.FORMATION_SQUARE)
 	var square_files: int = enemy.formation_files(enemy.soldiers)
@@ -311,7 +318,7 @@ func test_match_target_uses_the_squared_enemys_actual_file_count() -> void:
 
 func test_keep_new_fronting_leaves_frontage_untouched() -> void:
 	# The default mode: no reshape at all, matching the shipped turn-in-place MVP behavior.
-	var a := _unit(1, 0, Vector2(0, 0), Vector2.RIGHT)
+	var a := _unit(1, 0, Vector2(0, 0), Vector2.RIGHT, NARROW)
 	var _enemy := _unit(2, 1, Vector2(0, 40), Vector2.UP)
 	assert_eq(a.engage_reshape_mode, Unit.EngageReshapeMode.KEEP_NEW_FRONTING,
 		"KEEP_NEW_FRONTING is the default")
@@ -321,7 +328,7 @@ func test_keep_new_fronting_leaves_frontage_untouched() -> void:
 		if a._engage_turn_target == Vector2.ZERO:
 			break
 	assert_eq(a._engage_turn_target, Vector2.ZERO, "the turn has completed")
-	assert_eq(a.frontage_override, 0, "no reshape is applied -- frontage_override stays untouched")
+	assert_eq(a.frontage_override, NARROW, "no reshape is applied -- frontage_override stays untouched")
 
 
 func test_reshape_eases_in_without_a_body_surge() -> void:
@@ -362,7 +369,7 @@ func test_support_threat_killed_mid_turn_clears_the_turn() -> void:
 	# A supporting unit engages a threat near its ward with a large-offset re-face, then the
 	# threat vanishes mid-turn. The support tick has its own combat exits (chase / shadow /
 	# idle) that must settle the dangling turn too, or the body arrival stays frozen forever.
-	var a := _unit(1, 0, Vector2(0, 0), Vector2.RIGHT)
+	var a := _unit(1, 0, Vector2(0, 0), Vector2.RIGHT, NARROW)
 	var ward := _unit(3, 0, Vector2(60, 0), Vector2.RIGHT)   # friendly ward this unit guards
 	var threat := _unit(2, 1, Vector2(0, 40), Vector2.UP)    # in contact, a quarter-turn off
 	a.order_mode = Unit.ORDER_SUPPORT

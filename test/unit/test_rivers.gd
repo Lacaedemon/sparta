@@ -310,6 +310,24 @@ func test_a_march_by_the_flank_clear_of_the_water_keeps_its_column() -> void:
 	assert_almost_eq(absf(cos(u._formation_angle)), 0.0, 0.01, "though a friend stands over the river")
 
 
+func test_a_block_whose_men_turned_to_a_foe_forms_for_the_ford_where_it_stands() -> void:
+	var units: Array[Unit] = await _start(FORD, [_foot(48, Vector2(620, 180)).merged({"frontage": 3}, true)])
+	var u: Unit = units[0]
+	u.move_target = Vector2(620, 800)
+	u.has_move_target = true
+	for turn: float in [105.0, -75.0, 150.0]:
+		u._formation_angle = deg_to_rad(turn)
+		u._sim_soldier_pos = u.soldier_world_slots(u.soldiers)
+		FordPassage.make_ready(u)
+		assert_eq(u._formation_angle, 0.0, "it is square to its front")
+		var places: PackedVector2Array = u.soldier_world_slots(u.soldiers)
+		var farthest: float = 0.0
+		for i in range(u.soldiers):
+			farthest = maxf(farthest, places[i].distance_to(u._sim_soldier_pos[i]))
+		assert_lt(farthest, 1.1 * u._formation_local_half_extents().y,
+				"turned by %d degrees, no man has much farther to go than half the length of the block" % turn)
+
+
 func test_a_block_waits_for_nobody_at_another_ford() -> void:
 	var units: Array[Unit] = await _start([{"from": 150, "to": 270, "depth_m": 0.7}, {"from": 700, "to": 820, "depth_m": 0.7}],
 			[_foot(40, Vector2(210, 180)), _foot(40, Vector2(760, 700)).merged({"facing": [0, -1]}, true)])
