@@ -125,8 +125,8 @@ func test_he_gives_up_a_foe_gone_from_his_sight() -> void:
 	units[1].target_enemy = units[2]
 	units[2].position = Vector2(500, -900)
 	assert_eq(s.acts_on(units[1], HOLD, units, _sight(400)), HOLD.merged({"break_off": true}))
-	units[1].target_enemy = null
-	assert_eq(s.acts_on(units[1], HOLD, units, _sight(400)), HOLD)
+	units[1].target_enemy = units[3]
+	assert_eq(s.acts_on(units[1], HOLD, units, _sight(400)), HOLD, "but not a fight with another")
 
 
 func test_he_goes_for_the_nearest_of_several() -> void:
@@ -148,12 +148,19 @@ func _line_and_horse(horse: Vector2) -> Array:
 func test_the_general_signals_when_horse_come_round_the_wing() -> void:
 	for spot: Array in [[Vector2(700, 520), true, "past the right end"], [Vector2(100, 520), true, "or the left"],
 			[Vector2(480, 560), true, "or turned in behind the line"],
+			[Vector2(560, 950), true, "however far behind"],
 			[Vector2(700, 440), false, "still level with their own foot before the line"],
 			[Vector2(700, 260), false, "level only with the horse forward on the wing"]]:
 		var units: Array = _line_and_horse(spot[0])
 		var s := _told([units[1]], HORSE_ON_SIGNAL)
 		assert_eq(s.sound(units, units, _sight(400)), [2] if spot[1] else [], spot[2])
 		assert_eq(s.sound(units, units, _sight(400)), [], "and only once")
+
+
+func test_horse_are_judged_by_the_foot_nearest_them() -> void:
+	var units: Array = _line_and_horse(Vector2(250, 550))
+	units[3].position = Vector2(300, 600)   # this end of the line hangs back
+	assert_eq(_told([units[1]], HORSE_ON_SIGNAL).sound(units, units, _sight(400)), [])
 
 
 func test_a_reserve_out_past_the_wing_is_no_part_of_the_line() -> void:
@@ -178,6 +185,10 @@ func test_an_officer_who_waits_for_the_signal_then_finds_the_foe_himself() -> vo
 	assert_eq(_goes_for(s, units), -1, "he waits for it")
 	s.heard[2] = true
 	assert_eq(_goes_for(s, units, 100), -1, "and keeps his place if he sees no foe")
+	assert_eq(_goes_for(s, units, 275), 3)
+	s.sent.clear()
+	for foot: int in [0, 3]:
+		units[foot].position.y = 100.0
 	assert_eq(_goes_for(s, units), 3)
 
 
@@ -384,8 +395,13 @@ func _calls_in_fog(post: Vector2) -> Array:
 ## Still round the wing, but gone from his sight or in flight.
 func test_after_the_signal_too_he_gives_up_a_foe_who_is_gone() -> void:
 	for flees: bool in [false, true]:
-		var b: Node = await _reserve_behind("fourth_line", "Cavalry")
+		var b: Node = await _reserve_behind("fourth_line", "Cavalry", "trumpet")
+		b._dispatch.posts[1] = Vector2(900, 2060)
+		b._run_enemy_ai()
 		_horse_round(b)
+		b._run_enemy_ai()
+		for _i in range(60):
+			b._carry_orders(TICK_S)
 		b._run_enemy_ai()
 		assert_eq(_target_of(b, 2), 3)
 		if flees:
@@ -394,7 +410,7 @@ func test_after_the_signal_too_he_gives_up_a_foe_who_is_gone() -> void:
 			_put(b, 3, b.unit_by_uid(1).position + Vector2(280, 60))
 			b.unit_by_uid(2).sight_range = 200.0
 		b._run_enemy_ai()
-		assert_eq(_target_of(b, 2), -1)
+		assert_eq(b.unit_by_uid(2).current_order.type, Order.Type.MOVE)
 		b.free()
 
 

@@ -67,9 +67,13 @@ static func _come_round(friend: Unit, standing: Array, front: Vector2, on_two_si
 			return MeleeFrontLine.toward(friend, other).normalized().dot(bearing) < BESIDE))
 
 
-## Whether `foe` has got round the line, whose `foot` drew up facing `front`: he is level with the one of
-## them nearest him or behind it, and it has him in sight. Measured from the foot, since a general's own
-## horse may stand well forward on the wing. Horse who broke in through a gap count from there on too.
+## Whether `foe` has got round the line, whose `foot` drew up facing `front`: he is behind the one of them
+## nearest him, or abreast of it and in its sight. Measured from the foot, since a general's own horse may
+## stand well forward on the wing. Horse who broke in through a gap count from there on too, and so do any
+## when none of the foot is in view.
 static func _is_round(foe: Unit, foot: Array, front: Vector2, sees: Callable) -> bool:
 	var by_him: Unit = _nearest_to(foe, foot)
-	return by_him != null and front.dot(foe.position - by_him.position) <= 0.0 and sees.call(by_him, foe)
+	if by_him == null:
+		return true
+	var ahead: float = front.dot(by_him.position.direction_to(foe.position))
+	return ahead <= -BESIDE or (ahead <= 0.0 and sees.call(by_him, foe))

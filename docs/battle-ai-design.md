@@ -333,7 +333,7 @@ The events are:
 - `friends_taken_in_flank`: a looser reading of the same words.
   A foe has attacked a friend from beside or behind, though no other presses him.
 
-- `horse_round_the_wing`: enemy horse are level with the foot of the line nearest them, or behind it.
+- `horse_round_the_wing`: enemy horse are behind the foot of the line nearest them, or abreast of it and in its sight.
   Horse who broke in through a gap count from there on too.
 
 The sources describe two ways, so both are built:
@@ -346,13 +346,15 @@ The sources describe two ways, so both are built:
   At Pharsalus Caesar showed the six cohorts of his fourth line beforehand what he wanted (*Civil War* 3.89),
   and gave them the signal when the enemy's horse came round his wing (3.93).
   Where orders travel by trumpet or flag, this one can go that way, because the men know already what it means.
-  It says only "go", once: from then on the officer finds the foe with his own eyes,
+  It says only "go", once: from then on the officer finds the foe with his own eyes
+  (any enemy horse, where he sees none of the line's foot to judge them by),
   and keeps to his general's other orders while he sees none.
   A unit of foot sees about 15 m, so a reserve posted far from the wing may hear the signal and see nobody.
   Any other new task still needs a rider.
 
 Either way he goes to meet the foe who brought it about, and sees that foe off before he turns to another.
 He gives him up once the foe flees, falls or leaves his sight, and goes back to what the general last ordered.
+Where the general has left him to himself, he looks for the nearest foe as any other unit does.
 No point on the field is named: he goes by which friend is in trouble and which foe he sees.
 Beside and behind are judged from the way the officer himself faced behind the line as he was told,
 whichever way a friend has since turned to meet a foe.
