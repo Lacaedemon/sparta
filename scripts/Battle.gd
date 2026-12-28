@@ -2819,7 +2819,7 @@ func _directives_heard(units: Array, directives: Dictionary) -> Dictionary:
 	var news: Dictionary = _held_directives.changed(units, directives, moved)
 	for uid in news:
 		_dispatch.send({"cmd": {"units": [uid], "target": -1, "directive": news[uid]}, "to": [uid]},
-				1, news[uid].get("type", "") == StandingInstructions.DIRECTIVE_STRIKE, units)
+				1, news[uid].get("type", "") == StandingInstructions.DIRECTIVE_GO, units)
 	return _held_directives.held
 
 
@@ -4374,8 +4374,7 @@ func _tick_far_tier_combat(units: Array, delta: float) -> void:
 ## group query, so every level of the chain -- General, Subcommander, and (through it)
 ## UnitLeader's own advance/attack fallback -- sees only what team 1 currently perceives.
 ## Where orders travel, General and Subcommander see only the part of it he has had word of.
-## What the general told his reserve before the battle (StandingInstructions) comes over his directive
-## to an officer who sees it come about.
+## An officer told before the battle what to act on (StandingInstructions) puts that over his directive.
 ## Deterministic: a pure function of already-serialized unit state (including the fogged
 ## view itself), decided in uid order, so live play and replay reach identical decisions.
 func _run_enemy_ai() -> void:
@@ -4398,9 +4397,8 @@ func _run_enemy_ai() -> void:
 	directives.merge(_standing_instructions.signals(team1, known, _in_own_sight), true)
 	directives = _directives_heard(team1, directives)
 	for u in team1:
-		var directive: Dictionary = _standing_instructions.on_own_sight(u, all_units, _in_own_sight)
-		if directive.is_empty():
-			directive = directives.get(u.uid, {})
+		var directive: Dictionary = _standing_instructions.acts_on(
+				u, directives.get(u.uid, {}), all_units, _in_own_sight)
 		var cmd: Dictionary = UnitLeader.decide(u, all_units, directive, pursue_routers)
 		if not cmd.is_empty():
 			_apply_order_cmd(cmd, false)   # AI-issued: never recorded, never revokes delegation

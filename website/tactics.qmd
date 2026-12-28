@@ -1702,7 +1702,8 @@ There are two ways to give it, each taken from an ancient battle:
 
 An officer who goes on his own sight needs no rider, so he is quicker where orders take time to arrive.
 But he can act only on what he can see from where he stands.
-A signal rests on what the general knows, and has to reach the reserve.
+A signal rests on what the general knows, and has to reach the reserve;
+it says only "go", so the officer must still see the foe himself.
 
 ::: {#fig-second-line-own-sight .demo}
 

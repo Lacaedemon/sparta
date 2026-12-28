@@ -37,8 +37,9 @@ class_name DoctrineRegistry
 ##                              keeps the behaviour it had before the directive existed.
 ##   reserve_instructions       optional: what the officers of the reserve are told before the battle
 ##                              (StandingInstructions), an array of {"when", "go"}. "when" is
-##                              "friends_surrounded" or "horse_round_the_wing"; "go" is "own_sight"
-##                              or "signal". second_line.json and fourth_line.json are the shipped
+##                              "friends_surrounded", "friends_taken_in_flank" or
+##                              "horse_round_the_wing" (FoeComeRound); "go" is "own_sight" or
+##                              "signal". second_line.json and fourth_line.json are the shipped
 ##                              examples. Absent means they are told nothing.
 ##   pursue_routers             whether UnitLeader's fallback targeting chases down a routing
 ##                              enemy (true) or leaves it be, holding the line instead (false).

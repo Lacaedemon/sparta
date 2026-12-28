@@ -328,8 +328,10 @@ Without the key they are told nothing, so every doctrine that lacks it behaves a
 Each instruction names an event and a way of setting it off.
 The events are:
 
-- `friends_surrounded`: a foe is fighting a friend from beside or behind him.
-- `horse_round_the_wing`: enemy horse have come round the end of the line.
+- `friends_surrounded`: a friend is pressed from two sides at once, one of them his flank or rear.
+- `friends_taken_in_flank`: a looser reading of the same words.
+  A foe has attacked a friend from beside or behind, though no other presses him.
+- `horse_round_the_wing`: enemy horse are out past the last unit of the line, and level with it or behind it.
 
 The sources describe two ways, so both are built:
 
@@ -340,12 +342,16 @@ The sources describe two ways, so both are built:
 - `signal`: he knows what to do, and waits for the general's signal.
   At Pharsalus Caesar showed the six cohorts of his fourth line beforehand what he wanted (*Civil War* 3.89),
   and gave them the signal when the enemy's horse came round his wing (3.93).
-  Where orders travel by trumpet or flag, this one can go that way, because the men know already what it means;
-  any other new task still needs a rider.
+  Where orders travel by trumpet or flag, this one can go that way, because the men know already what it means.
+  It says only "go": the officer finds the foe with his own eyes, and stays where he is if he sees none.
+  Any other new task still needs a rider.
 
 Either way he goes to meet the foe who brought it about, and sees that foe off before he turns to another.
+He gives him up once the foe flees, falls or leaves his sight, and goes back to what the general last ordered.
 No point on the field is named: he goes by which friend is in trouble and which foe he sees.
-Beside and behind are judged from the way the army fronted as it was told, whichever way a friend has since turned.
+Beside and behind are judged from the way the officer himself faced behind the line as he was told,
+whichever way a friend has since turned to meet a foe.
+A line that has wheeled far from that front can therefore be misjudged.
 Arrian's officers were to receive the attack; here they go to meet it,
 since there is no order yet to turn and stand facing a foe.
 

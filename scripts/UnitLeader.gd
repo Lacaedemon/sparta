@@ -146,7 +146,8 @@ static func decide(u: Unit, all_units: Array, directive: Dictionary = {},
 		# Sent to strike a foe, it goes for that one and no other.
 		if String(directive.get("type", "")) == StandingInstructions.DIRECTIVE_STRIKE:
 			return _strike_directive_cmd(u, directive, all_units)
-		if not directive.is_empty() and not is_chasing_live_target(u):
+		# An officer whose foe has left his sight (StandingInstructions) breaks the chase off.
+		if not directive.is_empty() and (directive.has("break_off") or not is_chasing_live_target(u)):
 			return _directive_cmd(u, directive)
 		# include_routing=pursue_routers: press the advantage and chase down a fleeing
 		# enemy too, unless the doctrine says to hold the line instead (phase 3).
@@ -176,11 +177,8 @@ static func is_chasing_live_target(u: Unit) -> bool:
 ## closes the distance first, and by the time the lines meet the frontal approach usually
 ## already has the unit facing the right way; this reacts to the case where it doesn't
 ## (a flanking maneuver, or an enemy that closed on an unengaged side). For a unit falling back over
-## `back`, only an enemy on that side of it counts. `front` is the way its front is taken to lie: the
-## way it faces, unless given.
-static func _flank_threat(u: Unit, all_units: Array, back := Vector2.ZERO, front := Vector2.ZERO) -> Unit:
-	if front == Vector2.ZERO:
-		front = u.facing
+## `back`, only an enemy on that side of it counts.
+static func _flank_threat(u: Unit, all_units: Array, back := Vector2.ZERO) -> Unit:
 	var best: Unit = null
 	var best_dot := FLANK_DOT_THRESHOLD
 	for node in all_units:
@@ -195,7 +193,7 @@ static func _flank_threat(u: Unit, all_units: Array, back := Vector2.ZERO, front
 			continue
 		# The bearing of the gap the contact test measured (MeleeFrontLine.toward).
 		var to_e: Vector2 = MeleeFrontLine.toward(u, e).normalized()
-		var d: float = front.dot(to_e)
+		var d: float = u.facing.dot(to_e)
 		if d < best_dot and (back == Vector2.ZERO or to_e.dot(back) > 0.0):
 			best_dot = d
 			best = e
