@@ -19,7 +19,7 @@
   ],
   "defect_exemptions": {
     "follow_error": {"uids": [1],
-      "reason": "Measured 2026-12-27 on Windows on the clip's own ticks on seed runs 0 to 4, at d3fded83 and at main cd3b3340 with this script. The infantry (uid 1) read a worst sample of 16.02 at d3fded83 and 16.81 at cd3b3340 on every seed run, against a threshold of 13.5, so every seed run needs this exemption at both commits. At main deccf4b4 the clip passed every metric (measured 2026-12-26). Since #2349 a block keeps formation on its men by default (relational_keeping); with the infantry set to keep their slots (relational_keeping false) and nothing else changed, uid 1 reads 7.23 at d3fded83 and 4.10 at cd3b3340 on seed run 0 and passes. Which of its men stand off the men they follow, and why, was not traced."}
+      "reason": "Measured 2026-12-27 on Windows on the clip's own ticks on seed runs 0 to 4, at d3fded83 and at main cd3b3340 with this script. The infantry (uid 1) read a worst sample of 16.02 at d3fded83 and 16.81 at cd3b3340 on every seed run, against a threshold of 13.5, so every seed run needs this exemption at both commits. At main deccf4b4 the clip passed every metric (measured 2026-12-26). Since #2349 a block keeps formation on its men by default (relational_keeping); with the infantry set to keep their slots (relational_keeping false) and nothing else changed, uid 1 reads 7.23 at d3fded83 and 4.10 at cd3b3340 on seed run 0 and passes. Which of its men stand off the men they follow, and why, is tracked in #2372."}
   },
   "drill": true
 }
