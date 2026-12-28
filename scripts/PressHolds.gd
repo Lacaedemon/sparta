@@ -44,7 +44,8 @@ func flags() -> PackedByteArray:
 ## Each man of `c` held fast this tick, and each way: by the rock that held him off it, by each edge
 ## of his ground that held him off it (PushBackHold; merely standing on either, or off his ground,
 ## holds nobody up), and every way (ANY_WAY) by each foe touching him (among the pairs `touching`
-## of `pairs`). A foe holds him every way, not only along the line to the foe, because a man's own
+## of `pairs`). A fallen man lies under the feet of the press (SoldierPushBack): he is held by
+## nothing and holds no foe. A foe holds him every way, not only along the line to the foe, because a man's own
 ## file matches his standing speed rather than pressing him: held one way only, a man standing
 ## between his file and the foes leaves the file behind him unheld, so the press on him drifts
 ## and he bears less load than the files put on it.
@@ -55,6 +56,8 @@ static func of(c: SoldierPushBack.Crowd, pairs: PackedInt32Array,
 		touching: PackedInt32Array) -> PressHolds:
 	var holds := PressHolds.new(c.pos.size())
 	for i in range(c.pos.size()):
+		if c.down[i] == 1:
+			continue
 		var rock: Vector2 = PushBackHold.rock_holds(c, i)
 		if rock != Vector2.ZERO:
 			holds.add(i, rock)
@@ -66,7 +69,7 @@ static func of(c: SoldierPushBack.Crowd, pairs: PackedInt32Array,
 	for q in touching:
 		var i: int = pairs[2 * q]
 		var j: int = pairs[2 * q + 1]
-		if c.team[i] != c.team[j]:
+		if c.team[i] != c.team[j] and c.down[i] == 0 and c.down[j] == 0:
 			holds.add(i, ANY_WAY)
 			holds.add(j, ANY_WAY)
 	return holds

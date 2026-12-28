@@ -99,10 +99,12 @@ static func fence_holds(c: Crowd, i: int) -> Vector2:
 
 
 ## The way the rock holds man `i` of `c` as he stands now, into it (a unit vector; zero for none):
-## it held him off it this tick (Crowd.rock_n), and he still stands on the margin it set him on but
-## for the roundoff in where he stands, as the fence holds (fence_holds). A later move that carried
-## him off the margin lets him go; a man merely standing on it, his own step stopped there
-## (SoldierBodies._keep_out_of_terrain), is not held, as the fence never holds a man's own running.
+## it held him off it this tick (Crowd.rock_n), and he still stands, but for the roundoff in where
+## he stands, on a face of its margin that stops him going back that way, as the fence holds each
+## edge alone (fence_holds). A later move that carried him off that face lets him go, round a
+## corner onto another face or onto another rock's margin too; a man merely standing on it, his own
+## step stopped there (SoldierBodies._keep_out_of_terrain), is not held, as the fence never holds a
+## man's own running.
 static func rock_holds(c: Crowd, i: int) -> Vector2:
 	var n: Vector2 = c.rock_n[i]
 	if n == Vector2.ZERO:
@@ -110,7 +112,13 @@ static func rock_holds(c: Crowd, i: int) -> Vector2:
 	var p: Vector2 = c.pos[i]
 	var roundoff: float = PushBackRoundoff.at(p)
 	for r: Rect2 in c.group_grown[c.group[i]]:
-		if r.grow(roundoff).has_point(p) and not r.grow(-roundoff).has_point(p):
+		var r_out: Rect2 = r.grow(roundoff)
+		var along_x: bool = p.x >= r_out.position.x and p.x <= r_out.end.x
+		var along_y: bool = p.y >= r_out.position.y and p.y <= r_out.end.y
+		var off_x: float = p.x - r.end.x if n.x > 0.0 else r.position.x - p.x
+		var off_y: float = p.y - r.end.y if n.y > 0.0 else r.position.y - p.y
+		if (n.x != 0.0 and along_y and absf(off_x) <= roundoff) \
+				or (n.y != 0.0 and along_x and absf(off_y) <= roundoff):
 			return -n
 	return Vector2.ZERO
 
