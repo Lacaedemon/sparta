@@ -4,6 +4,7 @@ extends GutTest
 const Quick = preload("res://scripts/campaign/CampaignQuickBattle.gd")
 const Figures = preload("res://scripts/campaign/CampaignQuickBattleFigures.gd")
 const Army = preload("res://scripts/campaign/CampaignArmy.gd")
+const CoverageLength = preload("res://test/helpers/coverage_length.gd")
 
 ## The share of its men the first regiment and the second have left at the end, over four to six
 ## battles of each pair that were played out, as [least, most].
@@ -87,8 +88,13 @@ func test_a_side_that_wins_has_someone_left() -> void:
 	assert_eq(Quick.fight([], _of("Cavalry"))["attacker_won"], false, "no men, no victory")
 
 
+## Only the plain run judges this. Under coverage the counts of lines run are kept in the same
+## memory, and grow and shrink by far more than a fight could leave.
 func test_a_battle_leaves_nothing_behind_in_memory() -> void:
 	Quick.fight(Army.raise(5), Army.raise(5))
+	if CoverageLength.under_coverage():
+		pass_test("judged in the plain run")
+		return
 	var before: int = OS.get_static_memory_usage()
 	for i in 100:
 		Quick.fight(Army.raise(5), Army.raise(5))
