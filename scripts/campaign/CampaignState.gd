@@ -15,6 +15,7 @@ extends RefCounted
 ## (polygons, label positions, colours) lives with the map data for the renderer.
 
 const CampaignArmyRef = preload("res://scripts/campaign/CampaignArmy.gd")
+const CampaignLevyRef = preload("res://scripts/campaign/CampaignLevy.gd")
 const CampaignQuickBattleRef = preload("res://scripts/campaign/CampaignQuickBattle.gd")
 
 const NO_WINNER := -1
@@ -72,6 +73,13 @@ const ROLL_MAX := 1.25
 var rest_morale: float = 20.0
 # As CampaignArmy.hardened has it, for fights on the map and those fought out alike.
 var learnt_in_a_fight: float = CampaignArmyRef.LEARNT_IN_A_FIGHT
+# As CampaignLevy.raised has them: what a province raises in a turn, and its share if conquered.
+var levy_rate: float = CampaignLevyRef.RATE
+var levy_conquered: float = CampaignLevyRef.CONQUERED
+# province id -> new men, in full regiments, who wait there for enough to form a regiment.
+var _waiting: Dictionary = {}
+# province id -> how many new regiments it has formed.
+var _formed: Dictionary = {}
 # What a battle settled on the map is reckoned by.
 var quick_battle_figures := CampaignQuickBattleRef.Figures.new()
 
@@ -105,6 +113,9 @@ func _init(map: Dictionary, rng_seed: int = -1) -> void:
 			"regiments": p["regiments"].duplicate(true) if p.has("regiments") \
 					else CampaignArmyRef.raise(int(p.get("army", 0))),
 		}
+		# Who held it when the war began, and with what, is static too: it sets the men it raises.
+		provinces[id]["first_owner"] = provinces[id]["owner"]
+		provinces[id]["first_army"] = provinces[id]["regiments"].duplicate(true)
 		# A province's deployment gap is static campaign data (its ground, not the war's
 		# state), so it rides along for the clash capture and needs no snapshot/restore.
 		if p.has("deployment_gap_m"):
@@ -338,18 +349,40 @@ func _mark_acted(from_id: int, to_id: int) -> void:
 	_acted[to_id] = true
 
 
-## End the current faction's turn: rest its armies that did not move, hand play to the next
+## End the current faction's turn: rest its armies that did not move, raise new men in its
+## provinces, hand play to the next
 ## faction and clear the acted flags so its armies can move. `turn` increments when play wraps
-## to faction 0.
-func end_turn() -> void:
+## to faction 0. Returns how many men joined its armies.
+func end_turn() -> int:
 	for id: int in movable_provinces(current_faction):
 		provinces[id]["regiments"] = CampaignArmyRef.rested(regiments_of(id), rest_morale)
+	var joined: int = _raise_men(current_faction)
 	var n := maxi(1, faction_names.size())
 	current_faction = (current_faction + 1) % n
 	_acted.clear()
 	if current_faction == 0:
 		turn += 1
 		_tick_truces()
+	return joined
+
+
+## Raise a turn's new men in every province of `faction` (CampaignLevy), and return how many
+## joined its armies. The rest wait where they are, for whoever holds the province.
+func _raise_men(faction: int) -> int:
+	var joined := 0
+	for id: int in provinces:
+		if owner_of(id) != faction:
+			continue
+		var p: Dictionary = provinces[id]
+		var before: int = CampaignArmyRef.men(p["regiments"])
+		var after: Dictionary = CampaignLevyRef.join(p["regiments"], _waiting.get(id, 0.0) \
+				+ CampaignLevyRef.raised(p["first_army"], p["first_owner"] == faction, levy_rate, levy_conquered),
+				p["first_army"], _formed.get(id, 0))
+		p["regiments"] = after["regiments"]
+		_waiting[id] = after["waiting"]
+		_formed[id] = after["formed"]
+		joined += CampaignArmyRef.men(p["regiments"]) - before
+	return joined
 
 
 ## The faction owning every province, or NO_WINNER while the war is undecided.
@@ -557,6 +590,10 @@ func snapshot() -> Dictionary:
 		"truce": _truce.duplicate(),
 		"current_faction": current_faction,
 		"turn": turn,
+		"waiting": _waiting.duplicate(),
+		"formed": _formed.duplicate(),
+		"levy_rate": levy_rate,
+		"levy_conquered": levy_conquered,
 		"rest_morale": rest_morale,
 		"learnt_in_a_fight": learnt_in_a_fight,
 		"quick_battle_figures": quick_battle_figures,
@@ -585,6 +622,10 @@ func restore(snap: Dictionary) -> void:
 		_truce[key] = int(truce_snap[key])
 	current_faction = int(snap.get("current_faction", current_faction))
 	turn = int(snap.get("turn", turn))
+	_waiting = snap.get("waiting", {}).duplicate()
+	_formed = snap.get("formed", {}).duplicate()
+	levy_rate = snap.get("levy_rate", levy_rate)
+	levy_conquered = snap.get("levy_conquered", levy_conquered)
 	rest_morale = snap.get("rest_morale", rest_morale)
 	learnt_in_a_fight = snap.get("learnt_in_a_fight", learnt_in_a_fight)
 	quick_battle_figures = snap.get("quick_battle_figures", quick_battle_figures)

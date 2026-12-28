@@ -2,7 +2,6 @@ extends GutTest
 ## How an AI faction's armies move on the campaign map: attack what they expect to beat, or march
 ## to join their strongest army.
 
-const Army = preload("res://scripts/campaign/CampaignArmy.gd")
 const Command = preload("res://scripts/campaign/CampaignCommand.gd")
 const State = preload("res://scripts/campaign/CampaignState.gd")
 

@@ -28,6 +28,7 @@ const BATTLE_SCENE := "res://scenes/Battle.tscn"
 var _map: Dictionary
 var _state
 var _selected: int = -1   # province id the player has selected, or -1
+var _raised: int = 0      # men who joined the player's armies at the end of their last turn
 # Campaign time: a pausable fixed-tick clock (see CampaignClock). It starts paused so
 # a freshly opened campaign waits for the player, and freezes for the duration of a
 # tactical battle -- the scene swap carries its tick through CampaignBattle.
@@ -89,6 +90,7 @@ func _build_state() -> void:
 		# nothing crashes; the draw/input/HUD paths guard against an empty map.
 		push_error("Campaign: default map '%s' is also unreadable." % Campaigns.DEFAULT_PATH)
 	_state = CampaignStateRef.new(_map)
+	_raised = 0
 	_selected = -1
 	_build_substrate()
 
@@ -337,7 +339,7 @@ func _on_end_turn() -> void:
 	if _state.current_faction != PLAYER_FACTION:
 		return
 	_selected = -1
-	_state.end_turn()        # -> first non-player faction
+	_raised = _state.end_turn()   # -> first non-player faction
 	# Run every AI faction in turn until control returns to the player. With three+
 	# factions this may be several factions (e.g. Gauls then the Germanic tribes).
 	# end_turn() advances current_faction with `% n`, and PLAYER_FACTION is part of
@@ -407,7 +409,8 @@ func _refresh_hud() -> void:
 		_hud.update_selection("Selected: %s: %s. Pick an adjacent province to move or attack." \
 				% [_province_name(_selected), CampaignArmyRef.label(_state.regiments_of(_selected))])
 	else:
-		_hud.update_selection("Click one of your armies (blue), then an adjacent province.")
+		_hud.update_selection("%sClick one of your armies (blue), then an adjacent province." \
+				% ("" if _raised == 0 else "%s joined your armies. " % CampaignArmyRef.count_label(_raised)))
 	_refresh_clock()
 
 

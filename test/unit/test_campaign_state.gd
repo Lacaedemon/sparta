@@ -488,13 +488,14 @@ func test_luck_decides_between_equals_though_the_defender_has_the_edge() -> void
 func test_an_army_that_stays_put_gets_its_morale_back() -> void:
 	var s := _state()
 	s.rest_morale = 15.0
+	s.levy_rate = 0.0   # no new men to lift the average
 	for id in [0, 1]:
 		s.provinces[id]["regiments"] = [CampaignArmy.regiment("Infantry", 50, 40.0), CampaignArmy.regiment("Cavalry", 50, 95.0)]
 	s.provinces[0]["owner"] = ROME
 	s.end_turn()
 	assert_eq(s.regiments_of(0)[0]["morale"], 55.0, "the army of the side whose turn it was rests")
 	assert_eq(s.regiments_of(0)[1]["morale"], 100.0, "up to full morale")
-	assert_eq(s.regiments_of(0)[0]["count"], 50, "and gets no men back")
+	assert_eq(s.regiments_of(0)[0]["count"], 50, "and rest alone brings no men back")
 	assert_eq(s.regiments_of(1)[0]["morale"], 40.0, "the other side's does not")
 
 
