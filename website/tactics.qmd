@@ -3773,6 +3773,26 @@ Sixty spearmen, keeping their places by their neighbors, come to a gap in the ro
 Their outer files drop back in their own lanes and step in behind the middle ones, and come up again beyond the gap.
 :::
 
+A unit whose men keep their places by their neighbors wheels to take a new heading, and a wheel needs room.
+Where the straight way to its mark runs through a gap barely wider than its front,
+its guide takes it only if the unit faces that way already, has room to wheel onto it, or can march it without turning.
+Otherwise he goes round by a turn where the unit has room to wheel, or narrows its front.
+
+::: {#fig-past-spearmen-and-rock .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/past_spearmen_and_rock.jpg">
+  <source src="media/past_spearmen_and_rock.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Twenty infantry are sent past the corner of a block of standing spearmen to a spot behind a rock.
+They step back to where they have room to wheel, wheel, and march on to their spot.
+:::
+
 ::: {#fig-march-round-friends .demo}
 
 ```{=html}

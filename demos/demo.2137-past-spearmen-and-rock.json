@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/past-spearmen-and-rock-2137.json",
+  "caption": "Twenty infantry are sent past the corner of a block of standing spearmen to a mark behind a rock. They come to the turn, step back 1.7 m to where they have room to wheel, wheel, and march on to their mark. The spearmen do not move. Before, they went to and fro at the turn without end, some 1.7 m each way, and never got by.",
+  "fixed_fps": 30,
+  "max_frames": 840,
+  "fps": 12,
+  "width": 720
+}

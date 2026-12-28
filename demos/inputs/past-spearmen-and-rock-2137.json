@@ -1,0 +1,150 @@
+{
+ "_comment": "Twenty infantry on five files, whose men keep formation on each other, are sent to a mark behind a rock, past the corner of a block of standing spearmen. Their guide comes to a turn below the corner of the rock, leads them back 1.7 m to where they have room to wheel, wheels them onto the way to their mark and takes them there. The way on is shut from where he stands before the wheel and open from where the wheel brings them. No foes.",
+ "seed": "21378",
+ "drill": true,
+ "map": {
+  "field": [
+   1200,
+   1000
+  ],
+  "terrain": [
+   {
+    "rect": [
+     630,
+     320,
+     220,
+     190
+    ],
+    "type": "hill"
+   }
+  ]
+ },
+ "scenario": [
+  {
+   "team": 0,
+   "type": "Spearmen",
+   "x": 520,
+   "y": 677,
+   "count": 240,
+   "frontage": 20,
+   "facing": [
+    0,
+    1
+   ]
+  },
+  {
+   "team": 0,
+   "type": "Infantry",
+   "x": 560,
+   "y": 400,
+   "count": 20,
+   "frontage": 5,
+   "facing": [
+    0,
+    1
+   ],
+   "relational_keeping": true
+  }
+ ],
+ "steps": [
+  {
+   "tick": 10,
+   "click": [
+    560,
+    400
+   ]
+  },
+  {
+   "tick": 14,
+   "rmb_click": [
+    820,
+    640
+   ]
+  }
+ ],
+ "state": [
+  60,
+  120,
+  180,
+  240,
+  300,
+  360,
+  420,
+  480,
+  540,
+  600,
+  660,
+  720,
+  780,
+  840,
+  900,
+  960,
+  1020,
+  1080,
+  1140,
+  1200,
+  1260,
+  1320,
+  1380,
+  1440,
+  1500,
+  1560,
+  1620
+ ],
+ "camera": [
+  {
+   "tick": 0,
+   "x": 640,
+   "y": 560,
+   "zoom": 1.2
+  }
+ ],
+ "expect": [
+  {
+   "tick": 60,
+   "uid": 1,
+   "field": "position",
+   "value": [
+    560,
+    400
+   ],
+   "tol": 4.0
+  },
+  {
+   "tick": 60,
+   "uid": 0,
+   "field": "position",
+   "value": [
+    520,
+    677
+   ],
+   "tol": 4.0
+  },
+  {
+   "tick": 1620,
+   "uid": 1,
+   "field": "state",
+   "value": "IDLE"
+  },
+  {
+   "tick": 1620,
+   "uid": 1,
+   "field": "position",
+   "value": [
+    820,
+    640
+   ],
+   "tol": 4.0
+  },
+  {
+   "tick": 1620,
+   "uid": 0,
+   "field": "position",
+   "value": [
+    520,
+    677
+   ],
+   "tol": 4.0
+  }
+ ]
+}
