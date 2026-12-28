@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/clear-of-the-way-to-the-ford-2364.json",
+  "caption": "Forty swordsmen come over a ford and forty more wait on the near bank to go the other way. The forty who wait now step back and stand till the others are off the ground they go up on, and only then set off for the ford. Before, they went up too soon, and the two blocks stood caught on each other.",
+  "fixed_fps": 30,
+  "max_frames": 1760,
+  "fps": 12,
+  "width": 720
+}
