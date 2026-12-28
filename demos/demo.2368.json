@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/second-line-own-sight-2368.json",
+  "caption": "The red general told the officer of his reserve before the battle: if you see your friends surrounded, go and meet the enemy. Two blue blocks hold the red line in front while two more come in on its flanks. The red reserve, behind the line on the left, sees the blue block on its friends' flank and marches out against it, with no new order from its general.",
+  "fixed_fps": 30,
+  "max_frames": 390,
+  "fps": 15,
+  "width": 720
+}

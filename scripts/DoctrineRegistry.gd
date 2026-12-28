@@ -35,6 +35,12 @@ class_name DoctrineRegistry
 ##                              through its intervals as the enemy closes (SkirmisherScreen).
 ##                              Absent means no screen, so every doctrine without the key
 ##                              keeps the behaviour it had before the directive existed.
+##   reserve_instructions       optional: what the officers of the reserve are told before the battle
+##                              (StandingInstructions), an array of {"when", "go"}. "when" is
+##                              "friends_surrounded", "friends_taken_in_flank" or
+##                              "horse_round_the_wing" (FoeComeRound); "go" is "own_sight" or
+##                              "signal". second_line.json and fourth_line.json are the shipped
+##                              examples. Absent means they are told nothing.
 ##   pursue_routers             whether UnitLeader's fallback targeting chases down a routing
 ##                              enemy (true) or leaves it be, holding the line instead (false).
 ##   subcommander_rank          phase 4 (docs/battle-ai-design.md): the period/faction rank
@@ -122,6 +128,23 @@ static func parse_doctrine(raw: Dictionary) -> Dictionary:
 		out["defend_ratio_threshold"] = float(raw["defend_ratio_threshold"])
 	if raw.has("skirmisher_screen"):
 		out["skirmisher_screen"] = bool(raw["skirmisher_screen"])
+	if raw.has("reserve_instructions"):
+		out["reserve_instructions"] = parse_reserve_instructions(raw["reserve_instructions"])
+	return out
+
+
+## A doctrine's "reserve_instructions", less any that name an event or a way of going not known here.
+static func parse_reserve_instructions(raw: Variant) -> Array:
+	var out: Array = []
+	if typeof(raw) != TYPE_ARRAY:
+		push_warning("Doctrine profile: 'reserve_instructions' must be an array")
+		return out
+	for item in raw:
+		if typeof(item) == TYPE_DICTIONARY and item.get("when") in FoeComeRound.EVENTS \
+				and item.get("go") in StandingInstructions.WAYS:
+			out.append({"when": item["when"], "go": item["go"]})
+		else:
+			push_warning("Doctrine profile: reserve instruction not understood: %s" % str(item))
 	return out
 
 

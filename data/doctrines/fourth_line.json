@@ -1,0 +1,12 @@
+{
+  "name": "Fourth Line (Pharsalus)",
+  "plans": ["advance_line"],
+  "envelop_ratio_threshold": 3.0,
+  "reserve_fraction": 0.4,
+  "reserve_commit_morale_threshold": 30.0,
+  "pursue_routers": false,
+  "subcommander_rank": "Legate",
+  "reserve_instructions": [
+    {"when": "horse_round_the_wing", "go": "signal"}
+  ]
+}

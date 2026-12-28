@@ -143,7 +143,11 @@ static func decide(u: Unit, all_units: Array, directive: Dictionary = {},
 		# fight, not pulled off mid-chase into a group-level directive. This is the one
 		# case priorities 1-3 above don't already cover -- a unit not yet in contact, so
 		# _flank_threat's contact-only check doesn't see the closing enemy either.
-		if not directive.is_empty() and not is_chasing_live_target(u):
+		# Sent to strike a foe, it goes for that one and no other.
+		if String(directive.get("type", "")) == StandingInstructions.DIRECTIVE_STRIKE:
+			return _strike_directive_cmd(u, directive, all_units)
+		# An officer whose foe has left his sight (StandingInstructions) breaks the chase off.
+		if not directive.is_empty() and (directive.has("break_off") or not is_chasing_live_target(u)):
 			return _directive_cmd(u, directive)
 		# include_routing=pursue_routers: press the advantage and chase down a fleeing
 		# enemy too, unless the doctrine says to hold the line instead (phase 3).
@@ -303,12 +307,21 @@ static func _directive_cmd(u: Unit, directive: Dictionary) -> Dictionary:
 			return _support_directive_cmd(u, directive)
 		Subcommander.DIRECTIVE_HOLD_LINE, Subcommander.DIRECTIVE_COVER_FLANK:
 			return _move_directive_cmd(u, directive)
-		# DIRECTIVE_WITHDRAW has no arm here on purpose: decide()'s own screen-recall
-		# branch above catches it before the fallback can ever reach this dispatch.
+		# DIRECTIVE_WITHDRAW and DIRECTIVE_STRIKE have no arm here on purpose: decide()'s own
+		# branches catch them before the fallback can ever reach this dispatch.
 		SkirmisherScreen.DIRECTIVE_SCREEN:
 			return _screen_directive_cmd(u, directive)
 		_:
 			return {}
+
+
+## A STRIKE directive: attack the foe it names, where he is still in view and on his feet.
+static func _strike_directive_cmd(u: Unit, directive: Dictionary, all_units: Array) -> Dictionary:
+	for e: Unit in all_units:
+		if e.uid == int(directive["foe_uid"]) and e != u.target_enemy \
+				and e.state != Unit.State.DEAD and e.state != Unit.State.ROUTING:
+			return _attack_cmd(u, e)
+	return {}
 
 
 ## A SCREEN directive: march out to the contest line in the SKIRMISH stance, so the light

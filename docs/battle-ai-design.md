@@ -319,6 +319,53 @@ Owns the army-scale decisions, driven by a **doctrine profile** (data, below):
   follow-through into the gap, per doctrine (a cautious doctrine holds the
   line instead).
 
+### Orders given before the battle
+
+A doctrine can also have the general tell the officers of his reserve, before the battle, what to watch for
+(`reserve_instructions`, `scripts/StandingInstructions.gd`).
+Without the key they are told nothing, so every doctrine that lacks it behaves as before.
+
+Each instruction names an event and a way of setting it off.
+The events are:
+
+- `friends_surrounded`: a friend is pressed from two sides at once, one of them his flank or rear.
+
+- `friends_taken_in_flank`: a looser reading of the same words.
+  A foe has attacked a friend from beside or behind, though no other presses him.
+
+- `horse_round_the_wing`: enemy horse are well behind the foot of the line nearest them, or abreast of it and in its sight.
+  Horse who broke in through a gap count from there on too.
+  Where there is none of the line's foot to judge by, any horse the reserve itself has in sight count.
+
+The sources describe two ways, so both are built:
+
+- `own_sight`: the officer goes when he sees it himself, and waits for no word.
+  At Gaugamela the commanders of Alexander's second line had directions to wheel round and receive the enemy
+  "if they should see their own comrades surrounded" (Arrian, *Anabasis* 3.12, Chinnock's translation).
+
+- `signal`: he knows what to do, and waits for the general's signal.
+  At Pharsalus Caesar showed the six cohorts of his fourth line beforehand what he wanted (*Civil War* 3.89),
+  and gave them the signal when the enemy's horse came round his wing (3.93).
+  Where orders travel by trumpet or flag, this one can go that way, because the men know already what it means.
+  It says only "go", once: from then on the officer finds the foe with his own eyes
+  (judging by what foot of the line he can see),
+  and keeps to his general's other orders while he sees none.
+  A unit of foot sees about 15 m, so a reserve posted far from the wing may hear the signal and see nobody.
+  Any other new task still needs a rider.
+
+Either way he goes to meet the foe who brought it about, and sees that foe off before he turns to another.
+He gives him up once the foe flees, falls or leaves his sight, and goes back to what the general last ordered.
+Where the general has left him to himself, he looks for the nearest foe as any other unit does.
+No point on the field is named: he goes by which friend is in trouble and which foe he sees.
+Beside and behind are judged from the way the officer himself faced behind the line as he was told,
+whichever way a friend has since turned to meet a foe.
+A line that has wheeled far from that front can therefore be misjudged.
+Arrian's officers were to receive the attack; here they go to meet it,
+since there is no order yet to turn and stand facing a foe.
+
+`second_line.json` and `fourth_line.json` are the shipped examples.
+Like every profile but `aggressive`, nothing in the game selects them yet.
+
 ### Orders flow down; suggestions flow up
 
 The contract between levels, in both directions:
@@ -528,6 +575,12 @@ plain data files the deterministic runtime reads like any other data. At
 runtime there are no model calls, no network, no nondeterminism, no latency --
 a battle behaves identically with the network cable pulled.
 
+**One exception is agreed, and not built (maintainer decision, 2026-12-27, issue #2368).**
+An optional general, off by default, may ask a model for its plan once, before the battle starts.
+The plan is to be recorded in the replay, since it cannot be worked out again,
+and the built-in general takes over when no plan comes.
+No model is called while the battle runs.
+
 ## Phase plan
 
 *(As designed.
@@ -712,8 +765,11 @@ met, `test_ai_decisions_replay_identically_with_fog_active`.
 
 - **Campaign AI.** #387's campaign half is a separate epic with its own
   future design; nothing here addresses strategic-map decisions.
-- **Runtime LLM calls.** Ruled out above; LLMs are offline authoring tools
-  only.
+
+- **LLM calls while a battle runs.**
+  Ruled out above.
+  The one exception agreed there is made before the battle starts.
+
 - **Fog of war itself.** #414 owns visibility rules, rendering, and player
   UX; this design only consumes the resulting view through the perception
   interface.

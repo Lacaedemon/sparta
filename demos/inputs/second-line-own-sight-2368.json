@@ -1,0 +1,38 @@
+{
+  "_comment": "An order given to the reserve before the battle (#2368). Team 1 fights under the second_line doctrine: the officer of its one reserve block (uid 6) was told as the battle opened to go and meet the enemy if he sees his friends surrounded, and nobody orders him afterwards. The two blocks in front (uids 4 and 5) lock with uids 0 and 1. The script then sends uids 2 and 3 against their outer flanks. The reserve stands or marches behind the line with no target until uid 2 is on uid 4's flank; at tick 421 its officer sees it and attacks uid 2. The general's own way of letting the reserve go, the line's average morale falling below 30, is not met: at tick 421 uid 4 and uid 5 still stand near 90. A block attacked on two sides turns from one foe to the other each second (uids 4 and 5): that is how unit leaders already behave, not part of this change. The last click, on bare ground, only clears the unit panel.",
+  "seed": "31",
+  "doctrine": "second_line",
+  "scenario": [
+    {"team": 0, "type": "Infantry", "x": 700, "y": 560, "count": 60},
+    {"team": 0, "type": "Infantry", "x": 900, "y": 560, "count": 60},
+    {"team": 0, "type": "Infantry", "x": 420, "y": 640, "count": 60},
+    {"team": 0, "type": "Infantry", "x": 1180, "y": 640, "count": 60},
+    {"team": 1, "type": "Infantry", "x": 700, "y": 760, "count": 60},
+    {"team": 1, "type": "Infantry", "x": 900, "y": 760, "count": 60},
+    {"team": 1, "type": "Infantry", "x": 700, "y": 900, "count": 60}
+  ],
+  "camera": [
+    {"tick": 0, "x": 760.0, "y": 720.0, "zoom": 1.05}
+  ],
+  "steps": [
+    {"tick": 200, "click": [420, 640]},
+    {"tick": 210, "rmb_click": [700, 670]},
+    {"tick": 220, "click": [1180, 640]},
+    {"tick": 230, "rmb_click": [900, 670]},
+    {"tick": 260, "click": [760, 1040]}
+  ],
+  "state": [8, 180, 300, 400, 440, 520, 525, 530, 535, 540, 545, 550, 555, 560, 565, 570, 575, 580, 585, 590, 595, 600, 605, 610, 615, 620, 700, 780],
+  "expect": [
+    {"tick": 8, "uid": 2, "field": "position", "value": [420, 640]},
+    {"tick": 8, "uid": 6, "field": "position", "value": [700, 900]},
+    {"tick": 300, "uid": 2, "field": "target_enemy_uid", "value": 4},
+    {"tick": 400, "uid": 6, "field": "current_order", "value": "MOVE"},
+    {"tick": 440, "uid": 6, "field": "current_order", "value": "ATTACK"},
+    {"tick": 440, "uid": 6, "field": "target_enemy_uid", "value": 2},
+    {"tick": [620, 700], "uid": 6, "field": "state", "value": "FIGHTING"},
+    {"tick": 700, "uid": 6, "field": "target_enemy_uid", "value": 2}
+  ],
+  "defect_exemptions": {
+    "follow_error": {"uids": [6], "reason": "The reserve's men trail their places as the block wheels toward the foe it has seen, and close up as they meet him. Sampled every 5 ticks from 420 to 620 they read 15.2, 14.8 and 16.5 wu (0.8 m) on seeds 31 to 33 against 13.5. The order given before the battle only names the foe to attack; how a reserve lags as it moves is tracked in #2369."}
+  }
+}

@@ -92,6 +92,7 @@ DEMOS=(
   "subcommander_mutual_support|demos/inputs/subcommander-mutual-support.json|60|480|640|input"
   "lateral_pivot_flank_march|demos/inputs/lateral-pivot-flank-march.json|30|400|720|input"
   "general_doctrine_reserves|demos/inputs/general-doctrine-reserves.json|60|900|640|input"
+  "second_line_own_sight|demos/inputs/second-line-own-sight-2368.json|30|390|720|input"
   "echelon_form_up|demos/inputs/echelon-oblique-form-up.json|30|650|720|input"
   "tray_formation_deploy|demos/inputs/tray-formation-deploy.json|30|460|720|input"
   "countermarch|demos/inputs/countermarch-exelismos.json|30|560|640|input"

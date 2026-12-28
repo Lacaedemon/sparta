@@ -461,6 +461,9 @@ var order_carriage: Dictionary = {}
 var _dispatch: OrderDispatch = null
 var _held_directives := HeldDirectives.new()
 var _word := WordToGeneral.new()
+# What the enemy's general told the officers of his reserve before the battle.
+var _standing_instructions := StandingInstructions.new()
+const SIGNAL_TO_GO := {"type": StandingInstructions.DIRECTIVE_GO}
 var _messengers: Node2D = null
 # Whose view the screen shows under fog: the player's team.
 var fog_team: int = 0
@@ -1763,6 +1766,7 @@ func capture_snapshot() -> Dictionary:
 		"recorded_fog_of_war": _recorded_fog_of_war,
 		"fog_explored": _fog_explored.duplicate(),
 		"fog_explored_remaining": _fog_explored_remaining,
+		"standing_instructions": _standing_instructions.to_snapshot_dict(),
 	}
 	if ProjectileField.active != null:
 		snap["projectile_field"] = ProjectileField.active.to_snapshot_dict()
@@ -1866,6 +1870,8 @@ func restore_snapshot(snap: Dictionary) -> void:
 		_fog_explored.resize(_fog_grid_w * _fog_grid_h)
 		_fog_explored_remaining = _fog_grid_w * _fog_grid_h
 	_reapply_fog_after_restore()
+	if snap.has("standing_instructions"):
+		_standing_instructions.apply_snapshot_dict(snap["standing_instructions"])
 	if _dispatch != null and snap.has("orders_on_the_way"):
 		_dispatch.apply_snapshot_dict(snap["orders_on_the_way"])
 		_held_directives.apply_snapshot_dict(snap["held_directives"])
@@ -2762,7 +2768,10 @@ func _carry_orders(delta: float) -> void:
 	for order in _dispatch.step(delta, _unit_by_uid, _team_units):
 		var cmd: Dictionary = order["cmd"]
 		if cmd.has("directive"):
-			_held_directives.held[int(cmd["units"][0])] = cmd["directive"]
+			if cmd["directive"] == SIGNAL_TO_GO:
+				_standing_instructions.heard[int(cmd["units"][0])] = true
+			else:
+				_held_directives.held[int(cmd["units"][0])] = cmd["directive"]
 		elif not cmd.has("cancels"):
 			var stances: Dictionary = {}
 			for uid in order["keep_stance"]:
@@ -2815,6 +2824,24 @@ func _directives_heard(units: Array, directives: Dictionary) -> Dictionary:
 		_dispatch.send({"cmd": {"units": [uid], "target": -1, "directive": news[uid]}, "to": [uid]},
 				1, false, units)
 	return _held_directives.held
+
+
+## Give the officers `uids` of the enemy's `units` the signal to go as they were told beforehand
+## (StandingInstructions). They know what it means, so a trumpet or a flag can say it, and it waits for
+## no rider already on his way to them.
+func _sound_signal(uids: Array, units: Array) -> void:
+	for uid in uids:
+		if _dispatch == null:
+			_standing_instructions.heard[uid] = true
+		else:
+			_dispatch.send({"cmd": {"units": [uid], "target": -1, "directive": SIGNAL_TO_GO},
+					"to": [uid]}, 1, true, units)
+
+
+## Whether `u` has `other` in its own sight.
+func _in_own_sight(u: Unit, other: Unit) -> bool:
+	return PerceptionRef.perceives(u.position, PerceptionRef.observer_range(u), other.position,
+			terrain, _sight_path_field)
 
 
 ## The formation `u` stands in, or the one it was last ordered into when that word is still on its way.
@@ -4362,6 +4389,7 @@ func _tick_far_tier_combat(units: Array, delta: float) -> void:
 ## group query, so every level of the chain -- General, Subcommander, and (through it)
 ## UnitLeader's own advance/attack fallback -- sees only what team 1 currently perceives.
 ## Where orders travel, General and Subcommander see only the part of it he has had word of.
+## An officer told before the battle what to act on (StandingInstructions) puts that over his directive.
 ## Deterministic: a pure function of already-serialized unit state (including the fogged
 ## view itself), decided in uid order, so live play and replay reach identical decisions.
 func _run_enemy_ai() -> void:
@@ -4380,9 +4408,12 @@ func _run_enemy_ai() -> void:
 		for uid in group_directives:
 			directives[uid] = group_directives[uid]
 	var pursue_routers: bool = bool(decision.get("pursue_routers", true))
+	_standing_instructions.give(decision["reserve_units"], doctrine.get("reserve_instructions", []))
+	_sound_signal(_standing_instructions.sound(team1, known, _in_own_sight), team1)
 	directives = _directives_heard(team1, directives)
 	for u in team1:
-		var directive: Dictionary = directives.get(u.uid, {})
+		var directive: Dictionary = _standing_instructions.acts_on(
+				u, directives.get(u.uid, {}), all_units, _in_own_sight)
 		var cmd: Dictionary = UnitLeader.decide(u, all_units, directive, pursue_routers)
 		if not cmd.is_empty():
 			_apply_order_cmd(cmd, false)   # AI-issued: never recorded, never revokes delegation
