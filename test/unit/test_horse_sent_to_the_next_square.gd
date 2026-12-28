@@ -6,6 +6,8 @@ extends GutTest
 ## The furthest the heading may turn in one tick of the fight, in degrees: the few degrees
 ## combat_reface_snap_turn lets through at once, and one more.
 const MOST_TURN: float = 4.0
+## The least the heading must have come round toward the second square by the end, in degrees.
+const LEAST_ROUND: float = 10.0
 ## Ticks from the first contact to the second order, and from that order to the end.
 const FIRST_FIGHT: int = 270
 const SECOND_FIGHT: int = 320
@@ -15,9 +17,9 @@ func after_each() -> void:
 	Replay.forced_seed = -1
 
 
-## The most the troop's heading turns in one tick with the enemy in reach, in degrees, from the order
-## onto the second square on.
-func _most_turn(at_seed: int) -> float:
+## From the order onto the second square on, in degrees: `x` is the most the troop's heading turns in
+## one tick of contact, `y` how far the heading has come round toward it by the end.
+func _turns(at_seed: int) -> Vector2:
 	Replay.forced_seed = at_seed
 	var battle: Node = load("res://scenes/Battle.tscn").instantiate()
 	battle.terrain = []
@@ -44,21 +46,26 @@ func _most_turn(at_seed: int) -> float:
 	for i in FIRST_FIGHT:
 		await get_tree().physics_frame
 	battle.enqueue_order([horse.uid], units[1].position, units[1].uid)
+	var at_order: float = horse.facing.angle()
+	var side: float = signf(angle_difference(at_order, (units[1].position - horse.position).angle()))
 	var most: float = 0.0
 	var fought: int = 0
 	for i in SECOND_FIGHT:
 		var heading: float = horse.facing.angle()
 		await get_tree().physics_frame
-		if horse._in_enemy_contact and horse.target_enemy == units[1]:
+		if horse.state == Unit.State.FIGHTING and horse.target_enemy == units[1]:
 			fought += 1
+		if horse._in_enemy_contact:
 			most = maxf(most, absf(rad_to_deg(angle_difference(heading, horse.facing.angle()))))
-	gut.p("seed %d: %.1f degrees at most, %d ticks" % [at_seed, most, fought])
+	var round_to_it: float = side * rad_to_deg(angle_difference(at_order, horse.facing.angle()))
+	gut.p("seed %d: %.1f degrees at most, %d ticks, %.1f round" % [at_seed, most, fought, round_to_it])
 	assert_gt(fought, 30, "sanity: seed %d: it fights the second square" % at_seed)
 	battle.free()
-	return most
+	return Vector2(most, round_to_it)
 
 
 func test_horse_sent_to_the_next_square_wheel_onto_it() -> void:
 	for at_seed: int in [0, 1, 2]:
-		var most: float = await _most_turn(at_seed)
-		assert_lt(most, MOST_TURN, "seed %d: the most the heading turns in a tick" % at_seed)
+		var turns: Vector2 = await _turns(at_seed)
+		assert_lt(turns.x, MOST_TURN, "seed %d: the most the heading turns in a tick" % at_seed)
+		assert_between(turns.y, LEAST_ROUND, 90.0, "seed %d: it has come round toward the square" % at_seed)

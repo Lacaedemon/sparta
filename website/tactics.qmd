@@ -2333,7 +2333,7 @@ So do the men of any unit that stands or fights:
 a rider shut in among a foot block's ranks when his troop breaks
 is struck by the men beside him, however far off the rest of his troop has fled.
 A troop wheels onto an enemy formed in a square or schiltron as it does onto any other,
-so horse sent from one square to the next beside it come round with their ranks still behind them.
+so horse fighting one square and sent on to the next beside it come round toward it steadily while they fight.
 
 ::: {#fig-cavalry-wheel-past-threshold .demo}
 

@@ -5525,9 +5525,8 @@ func _face_for_action(point: Vector2, delta: float, enemy_unit: Unit = null) -> 
 ## closing on it, so jitter alone struck about every other tick. The offset to an enemy whose
 ## centre stands among the ranks usually grows less than the band in a tick, but now and then
 ## more, and each such tick restarts the judging; that costs nothing, since the block strikes
-## such an enemy anyway. (Every consecutive wheel tick of every demos/inputs clip on seeds 0
-## to 4 had its enemy among the ranks: the offset moved a median 0.41 degrees a tick and 1.79
-## at the 90th percentile, and it grew more than the band on 872 of 18215 ticks.)
+## such an enemy anyway. Onto an enemy outside the footprint, as a square beside the one just
+## fought is, a restart holds the blows until the wheel falls behind again or comes round.
 ## A wheel still running (_combat_wheel_running) keeps running once its offset passes
 ## ENGAGE_TURN_THRESHOLD, rather than stopping to turn in place, while the enemy's centre stands
 ## inside the troop's own footprint (_face_for_action). That is where a wheel falls so far
