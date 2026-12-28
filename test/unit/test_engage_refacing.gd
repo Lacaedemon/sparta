@@ -14,8 +14,9 @@ func before_each() -> void:
 	Replay.rng.seed = SEED
 
 
-## The files of an attacker who has to turn: a line so narrow that a foe 40 wu off its flank stands clear of
-## its own ground. One who stands among its ranks is struck with no turn at all (_face_for_action).
+## The files of an attacker who has to turn: a line so narrow that a foe 40 wu off its flank stands
+## well off its middle. One who stands near its middle is struck with no turn at all
+## (_face_for_action).
 const NARROW := 4
 
 
@@ -268,9 +269,10 @@ func test_recreate_width_restores_pre_turn_frontage() -> void:
 
 func test_match_target_adopts_enemy_frontage() -> void:
 	var a := _unit(1, 0, Vector2(0, 0), Vector2.RIGHT, NARROW)
-	# A much smaller enemy presents a narrower frontage than attacker `a`'s own, so adopting it is a real, observable change. Zero the
-	# attacker's damage so the tiny enemy survives the whole turn-in-place instead of being
-	# wiped out mid-test (this test is about the reshape, not the combat outcome).
+	# A much smaller enemy presents a narrower frontage than attacker `a`'s own, so adopting it is
+	# a real, observable change. Zero the attacker's damage so the tiny enemy survives the whole
+	# turn-in-place instead of being wiped out mid-test (this test is about the reshape, not the
+	# combat outcome).
 	var enemy := _unit(2, 1, Vector2(0, 40), Vector2.UP)
 	enemy.max_soldiers = 4
 	enemy.soldiers = 4

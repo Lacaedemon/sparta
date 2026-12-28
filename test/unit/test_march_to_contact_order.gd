@@ -14,8 +14,9 @@ const BattleScript = preload("res://scripts/Battle.gd")
 const HUDScript = preload("res://scripts/HUD.gd")
 
 
-## The files of a block with a foe 30 wu off its flank who stands clear of its own ground, so that it has to turn
-## to him. One who stands among its ranks it strikes with no turn at all (_face_for_action).
+## The files of a block with a foe 30 wu off its flank who stands well off its middle, so that it
+## has to turn to him. One who stands near its middle it strikes with no turn at all
+## (_face_for_action).
 const NARROW := 5
 
 

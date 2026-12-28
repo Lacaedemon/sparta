@@ -5430,12 +5430,14 @@ func _face_for_action(point: Vector2, delta: float, enemy_unit: Unit = null) -> 
 	if dir.length_squared() < 0.0001:
 		return true
 	var offset: float = absf(angle_difference(facing.angle(), dir.angle()))
-	# A foe who stands among the ranks of a foot block, far off its front: the bearing from the
+	# A foe who stands near the middle of a foot block, far off its front: the bearing from the
 	# middle of the block to him names no front, and flips from side to side as he shifts a step, so
 	# the block neither turns about nor waits for a turn to strike. It keeps its heading, and the men
-	# within reach of him strike at once.
+	# within reach of him strike at once. A foe among the ranks further out, at the back of a wide
+	# line, still has a side he stands on, and the block turns to him: one that gives ground before
+	# him would otherwise do it with its back to him, and not get away.
 	if (_engage_turn_target != Vector2.ZERO or offset > ENGAGE_TURN_THRESHOLD) and _in_enemy_contact \
-			and _turns_man_by_man() and _enemy_inside_own_footprint(enemy_unit):
+			and _turns_man_by_man() and _enemy_at_own_middle(enemy_unit):
 		if _engage_turn_target != Vector2.ZERO:
 			_settle_engage_turn()
 		return true
@@ -5625,18 +5627,23 @@ func _combat_wheel_applies(enemy_unit: Unit) -> bool:
 
 
 ## Whether `enemy_unit`'s centre stands inside this block's own slot footprint (its half extents
-## in its grid's frame, about the anchor). While it turns in place its men stay where they stood as
-## the turn began, and only the settle gives the grid back to them (_settle_engage_turn), so the
-## turn made so far is left out.
+## in its grid's frame, about the anchor).
 func _enemy_inside_own_footprint(enemy_unit: Unit) -> bool:
 	if enemy_unit == null:
 		return false
 	var half: Vector2 = soldier_block_half_extents()
-	var angle: float = soldier_block_world_angle()
-	if _engage_turn_target != Vector2.ZERO:
-		angle -= angle_difference(_engage_turn_start_facing.angle(), facing.angle())
-	var local: Vector2 = (enemy_unit.position - position).rotated(-angle)
+	var local: Vector2 = (enemy_unit.position - position).rotated(-soldier_block_world_angle())
 	return absf(local.x) <= half.x and absf(local.y) <= half.y
+
+
+## Whether `enemy_unit`'s centre stands so near the middle of this block that the bearing to him
+## names no front: nearer than the block is deep or wide to either side of its middle, whichever is
+## less. Measured by distance alone, so it reads the same however far a turn has come.
+func _enemy_at_own_middle(enemy_unit: Unit) -> bool:
+	if enemy_unit == null:
+		return false
+	var half: Vector2 = soldier_block_half_extents()
+	return position.distance_to(enemy_unit.position) <= minf(half.x, half.y)
 
 
 ## Whether the men of this unit, fighting, turn to a foe each on his own ground: any foot block. A

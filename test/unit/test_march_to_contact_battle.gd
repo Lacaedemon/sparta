@@ -36,9 +36,9 @@ func test_march_to_contact_settles_a_stranded_off_axis_engage_turn_in_a_live_bat
 		{"team": 0, "type": "Infantry", "x": 500, "y": 300, "count": 50, "frontage": 3, "facing": [0, 1]},
 		# Due EAST of the mover: a 90-degree bearing off its DOWN facing, well past
 		# ENGAGE_TURN_THRESHOLD (75 degrees) -- and close enough to be in melee contact
-		# from the very first tick, yet off the flank of so narrow a block: it strikes one who
-		# stands among its ranks with no turn at all.
-		{"team": 1, "type": "Infantry", "x": 530, "y": 300, "count": 12},
+		# from the very first tick, yet well off the middle of so narrow a block: it strikes one
+		# who stands near its middle with no turn at all.
+		{"team": 1, "type": "Infantry", "x": 538, "y": 300, "count": 12},
 	]
 	add_child_autofree(battle)
 	for _k in range(3):

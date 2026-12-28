@@ -154,7 +154,7 @@ func test_a_reissued_order_squares_the_fold_a_bounded_turn_at_a_time() -> void:
 	assert_lt(worst, 1.01 * per_tick, "no tick moves a slot further than the bounded turn allows")
 
 
-func test_a_foe_among_the_ranks_far_off_the_front_is_fought_without_a_turn() -> void:
+func test_a_foe_near_the_middle_far_off_the_front_is_fought_without_a_turn() -> void:
 	# The bearing to a foe near the middle of the block flips from side to side as he shifts a step.
 	# A turn-in-place onto it, blows held back, never comes to its end.
 	var u := _make_block()
@@ -168,7 +168,7 @@ func test_a_foe_among_the_ranks_far_off_the_front_is_fought_without_a_turn() -> 
 	assert_lt(_max_slot_shift(before, u.soldier_world_slots(u.soldiers)), SLOT_KEEP_TOL, "and its ground")
 
 
-func test_a_turn_under_way_ends_when_the_foe_gets_among_the_ranks() -> void:
+func test_a_turn_under_way_ends_when_the_foe_gets_near_the_middle() -> void:
 	var u := _make_block()
 	var e := _make_enemy(u.position + Vector2(0.0, 300.0).rotated(deg_to_rad(120.0)))
 	assert_false(_inside_footprint(u, e.position), "sanity: the enemy stands outside the block")
@@ -178,6 +178,25 @@ func test_a_turn_under_way_ends_when_the_foe_gets_among_the_ranks() -> void:
 	assert_true(_inside_footprint(u, e.position), "sanity: the enemy has got inside")
 	assert_true(u._face_for_action(e.position, DT, e), "the men beside him strike")
 	assert_eq(u._engage_turn_target, Vector2.ZERO, "and the turn is over")
+
+
+func test_a_wide_line_turns_to_a_foe_among_its_ranks_who_stands_well_off_its_middle() -> void:
+	# He stands on one side of the block, so the bearing to him names a front. A block that kept
+	# its heading would have its back or its flank to him, and could not give ground before him.
+	var u := _make_block()
+	u.frontage_override = 20
+	var half: Vector2 = u.soldier_block_half_extents()
+	var shorter: float = minf(half.x, half.y)
+	for out: float in [0.9, 1.1]:
+		var e := _make_enemy(u.position + Vector2.RIGHT * shorter * out)
+		assert_true(_inside_footprint(u, e.position), "sanity: he stands among the ranks")
+		var strikes: bool = u._face_for_action(e.position, DT, e)
+		if out < 1.0:
+			assert_true(strikes, "near the middle the men beside him strike")
+			assert_eq(u._engage_turn_target, Vector2.ZERO, "and no turn is armed")
+		else:
+			assert_false(strikes, "further out the block holds its blows")
+			assert_ne(u._engage_turn_target, Vector2.ZERO, "and turns to him")
 
 
 func test_out_of_contact_the_grid_turns_as_before() -> void:
