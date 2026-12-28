@@ -207,6 +207,10 @@ var show_demo_orders: bool = false
 # pre-map replay) keep the exact old shape — an additive field, no version bump, the same
 # back-compatibility pattern as the camera/pointer/key tracks above.
 var map: Dictionary = {}
+# The plan made for the enemy's general before this battle (ModelPlan.checked's shape). Playback
+# fights by it. Empty when he planned as the built-in general does; a replay
+# then says nothing about it, which is also what one from before this field says.
+var general_plan: Dictionary = {}
 # Bumped per save so two battles finishing in the same wall-clock second don't
 # overwrite each other (the timestamp only has second precision).
 var _save_counter: int = 0
@@ -259,6 +263,7 @@ func start_recording() -> void:
 	drive_camera = false
 	show_demo_orders = false
 	map = {}
+	general_plan = {}
 	# Cleared for the fresh recording; Battle republishes it after spawning (like `map`).
 	spawn_fingerprint = ""
 	last_load_spawn_mismatch = ""
@@ -301,6 +306,7 @@ func start_playback(path: String) -> bool:
 	# The optional map block; absent in pre-map and default-map replays, which
 	# then rebuild the default battlefield. Applied by Battle._ready().
 	map = decoded.get("map", {})
+	general_plan = decoded.get("general_plan", {})
 	# The optional spawn-layout stamp (absent in pre-stamp replays, which skip the check).
 	# Battle._ready compares it against the freshly-spawned layout and sets
 	# last_load_spawn_mismatch on a divergence -- cleared here so a re-load re-checks cleanly.
@@ -561,6 +567,7 @@ func save(result: String, duration_ticks: int) -> String:
 		"commit_sha": BuildInfoRef.COMMIT_SHA,
 		"orders": _orders,
 		"map": map,
+		"general_plan": general_plan,
 		"spawn_fingerprint": spawn_fingerprint,
 		"git_dirty_status": BuildInfoRef.git_dirty_status(),
 		"camera": _camera_track,

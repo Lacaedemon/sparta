@@ -366,6 +366,27 @@ since there is no order yet to turn and stand facing a foe.
 `second_line.json` and `fourth_line.json` are the shipped examples.
 Like every profile but `aggressive`, nothing in the game selects them yet.
 
+### A plan made before the battle
+
+The enemy's general can fight by a plan made for him before the first tick (`Battle.general_plan`)
+instead of by a doctrine profile.
+It is there for a model to plan by, which is not built yet.
+Nothing in the game gives him a plan so far.
+
+- **What it settles** (`scripts/ModelPlan.gd`): what a doctrine settles, and no more.
+  That is one of three plans, the part held back, when it goes in, whether to pursue and to screen,
+  and what the officers of the reserve are told beforehand.
+  A plan with anything out of range or unknown in it is refused whole.
+
+- **How it is carried out**: the plan becomes a doctrine,
+  and the same general, subcommanders and unit leaders fight by it as by any other.
+  They are not told where to stand.
+
+- **The replay** holds the plan (`general_plan`), and playing it back fights by it.
+
+One limit is known: the reserve is always the last units in the order of battle,
+so a plan says how many to hold back but not which.
+
 ### Orders flow down; suggestions flow up
 
 The contract between levels, in both directions:

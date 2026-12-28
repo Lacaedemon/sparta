@@ -587,6 +587,11 @@ var _snapshot_cache: ReplaySnapshotCache = null
 # single-group/no-reserves/pursue-routers behaviour for an empty doctrine.
 var ai_doctrine: String = "aggressive"
 
+# A plan team 1's general made before the battle (ModelPlan.checked's shape), settable before the node
+# enters the tree, as ai_doctrine is, in whose place it stands. Empty for none.
+var general_plan: Dictionary = {}
+var _planned_doctrine: Dictionary = {}
+
 # Battle AI phase 4 (docs/battle-ai-design.md): which doctrine profile (DoctrineRegistry id)
 # flavors a PLAYER-delegated group's subcommander rank title (Unit.subcommander_rank_title,
 # written by _apply_order_cmd's ORDER_DELEGATION_ONLY branch -- see PlayerDelegation.
@@ -927,6 +932,15 @@ func _ready() -> void:
 		get_tree().physics_frame.connect(_on_soldier_tick)
 	Settings.changed.connect(_on_settings_changed)
 	_give_orders_between_steps.call_deferred(_tick)
+	if Replay.mode == Replay.Mode.PLAYBACK:
+		general_plan = Replay.general_plan
+	if not general_plan.is_empty():
+		_take_up(general_plan)
+
+
+func _take_up(plan: Dictionary) -> void:
+	Replay.general_plan = plan
+	_planned_doctrine = ModelPlan.doctrine(plan)
 
 
 func _exit_tree() -> void:
@@ -4377,7 +4391,8 @@ func _tick_far_tier_combat(units: Array, delta: float) -> void:
 ## Subcommander, or in General -- closing the backdoor the old direct `u.target_enemy =
 ## nearest` write left open (see the design doc's "Today's AI is a backdoor" section).
 ##
-## Phase 3 adds the general: General.decide_army reads team 1's doctrine profile
+## Phase 3 adds the general: General.decide_army reads team 1's doctrine profile, or, where he made a
+## plan before the battle, what that plan settles in its place (ModelPlan.doctrine)
 ## (ai_doctrine, via DoctrineRegistry) and the foes he knows of (_known_to_enemy_general: all that
 ## team 1 perceives, or, where orders travel, those he has had word of), and returns a plan, a split into one or more Subcommander groups, a reserve pool, and the
 ## doctrine's rout-exploitation flag. Subcommander.decide_group runs once PER GROUP (phase 2
@@ -4405,7 +4420,9 @@ func _run_enemy_ai() -> void:
 	var all_units: Array = _ai_perceptible_units(1)
 	var team1: Array = _team_units(1)
 	var team1_roster: Array = _team_roster(1)
-	var doctrine: Dictionary = DoctrineRegistry.doctrine(ai_doctrine)
+	var doctrine: Dictionary = _planned_doctrine
+	if doctrine.is_empty():
+		doctrine = DoctrineRegistry.doctrine(ai_doctrine)
 	var known: Array = _known_to_enemy_general(all_units)
 	var decision: Dictionary = General.decide_army(team1_roster, known, doctrine)
 	var plan: String = String(decision.get("plan", General.PLAN_ADVANCE_LINE))
