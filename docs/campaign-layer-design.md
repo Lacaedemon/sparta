@@ -55,8 +55,8 @@ The project's stated vision (`PLAN.md`, `website/index.qmd`) is a game fusing
 **dynastic grand strategy** with **real-time tactical battles**. The battle
 half has had sustained design attention -- collision, per-soldier
 simulation, orders, loadouts, LOD. The campaign half is still the thin
-M2/M3 vertical slice: a turn-based, polygon-province map with integer
-armies, built to prove the campaign→battle→campaign round trip and then left
+M2/M3 vertical slice: a turn-based, polygon-province map with armies,
+built to prove the campaign→battle→campaign round trip and then left
 alone.
 
 The open campaign issues each pull on a different part of that slice:
@@ -90,8 +90,10 @@ What exists today, exactly. Every symbol below is in the code on `main`.
   `scenes/Battle.tscn` (standalone tactical battle).
 - `scripts/campaign/CampaignState.gd` -- the campaign rules, a pure
   `RefCounted` with no scene dependencies, unit-tested headlessly in
-  `test/unit/test_campaign_state.gd`. Holds provinces (owner + integer
-  `army` strength), a directed adjacency graph, per-pair war/peace stances
+  `test/unit/test_campaign_state.gd`.
+  Holds provinces (owner +
+  `regiments`, the army as `CampaignArmy` keeps it: type, count, morale and
+  training of each), a directed adjacency graph, per-pair war/peace stances
   with truces (`DEFAULT_TRUCE_TURNS := 3`), per-faction rulers
   (`{name, trait}`, traits `aggressive`/`defensive`/`normal`), deterministic
   AI diplomacy (`run_ai_diplomacy`), and dice auto-resolve for contested
@@ -109,7 +111,8 @@ What exists today, exactly. Every symbol below is in the code on `main`.
 - `scripts/campaign/CampaignHUD.gd` -- turn banner, standings, diplomacy
   panel, victory overlay.
 - `data/campaigns/*.json` -- data-driven maps: factions (name, color),
-  rulers, provinces (id, name, owner, army, adjacency, polygon, label),
+  rulers, provinces (id, name, owner, `army` or
+  `regiments`, adjacency, polygon, label),
   optional starting `peace` pairs with truce lengths, and the optional
   per-campaign clock and ground-scale keys `ticks_per_day` (positive
   integer, default 24), `metres_per_unit` (positive, default 800.0) and
@@ -132,43 +135,42 @@ faction to completion synchronously, then hands play back.
 a defended enemy province (and "quick resolve" is off), the campaign stores
 into `CampaignBattle`:
 
-- `pending` -- `{from, to, attacker_strength, defender_strength,
+- `pending` -- `{from, to, attacker, defender, learnt_in_a_fight,
   attacker_name, defender_name, attacker_color, defender_color, to_name}`,
+  `attacker` and `defender` being each side's regiments,
+
 - `snapshot` -- `CampaignState.snapshot()` (owners, armies, acted flags,
   diplomacy, turn), because the scene swap destroys the state object,
 - `active = true`,
 
 then swaps to `scenes/Battle.tscn`. `Battle._ready()` reads `pending` and
-deploys `CampaignBattle.units_for(strength)` units per side --
-`clampi(strength, 1, MAX_UNITS)` with `MAX_UNITS := 12` -- cycling the
-default five-type composition (spearmen / infantry / archers / cavalry /
-cavalry) in `_spawn_line`.
+deploys each side's first `CampaignBattle.MAX_UNITS` (12) regiments with their
+own men, morale and training.
+The rest stand in reserve and do not fight.
 
-**Battle → campaign** (`Battle._report_campaign_result`): on battle end the
-winner's surviving unit count is scaled back to campaign strength
-(`CampaignBattle.survivors_strength`, proportional to what was spawned) and
-stored as `result = {attacker_won, survivors}`. Back in the campaign,
-`CampaignMap._resume_from_battle` restores the snapshot and
-`CampaignState.resolve_attack` applies the outcome through the same
-`_settle` transition the dice path uses, so a fought battle and an
-auto-resolve converge on the same state shape.
+**Battle → campaign** (`Battle._report_campaign_result`): each side's
+`CampaignRoll` followed its regiments through the battle, and
+`result = {attacker_won, attacker, defender}` is what it has left of them:
+still on the field, still routing at the end, or escaped from the field (at
+`Unit.RALLY_MORALE`).
+A regiment that was destroyed is gone.
+Back in the
+campaign, `CampaignMap._resume_from_battle` restores the snapshot and
+`CampaignState.resolve_attack` applies the outcome.
+The dice path hands it a
+result of the same shape, so a fought battle and an auto-resolve converge on
+the same state shape.
+Beaten attackers are back in the province they set out
+from, and beaten defenders fall back to the largest army of their own beside
+the province, or are lost if there is no such province.
 
-**What the loop does *not* pass.** Nothing else. Going in: no unit
-composition (strength is one integer; the battle invents the army from the
-default loadout), no terrain (the battlefield is `Battle.FIELD` with the
-hardcoded `Battle.TERRAIN` patches regardless of where on the map the fight
-happens), no weather or season, no commander. Coming out: no per-unit
-casualties, no morale or experience carryover (`Unit.morale` and
-`Unit.training` die with the scene), no distinction between troops killed,
-routed, or captured -- one integer, `survivors`.
-
-**The #504 gap.** `_report_campaign_result` counts survivors with
-`_team_units(...)`, which reads only the `"units"` group -- a unit still
-**routing** at battle end (moved to the `"routers"` group) is not counted,
-even though `_check_victory` deliberately keeps that team *in play* via
-`_team_in_play` (which unions `"units"` and `"routers"`). The two ends of
-the same battle disagree about whether a fugitive exists. This is the
-concrete example of why the interface needs a spec, not just plumbing.
+**What the loop does *not* pass.**
+Going in: no terrain (the battlefield is
+`Battle.FIELD` with the hardcoded `Battle.TERRAIN` patches regardless of where
+on the map the fight happens), no weather or season, no commander.
+Coming out:
+no distinction between troops killed and captured, and no battle time for the
+campaign clock.
 
 ### Determinism today
 
@@ -440,8 +442,9 @@ versioned.
 **Campaign → battle:**
 
 - **Army composition, both sides** -- the regiment lists (type, count,
-  morale, training), replacing `units_for`'s integer-to-default-loadout
-  invention. The battle spawns what the campaign actually has, including
+  morale, training).
+  *Implemented.*
+  The battle spawns what the campaign actually has, including
   understrength and shaken regiments.
 - **Terrain** -- sampled from the geographic layers around the clash
   position: the land cover and relief at the battle site seed the battle's
@@ -686,6 +689,11 @@ trigger with data; `tools/check.sh` fully green.
 *Tracking issue: [#603](https://github.com/Lacaedemon/sparta/issues/603).*
 
 ### Phase 2 -- armies as composition + battle interface hardening
+
+**Landed so far.**
+Armies as regiment lists, in the state and in the map
+files; real composition into a battle and per-regiment outcomes out of it;
+escaped routers returning; morale and training carried over.
 
 **Scope.** The army record (regiment lists with type/count/morale/training,
 commander slot stub, supply-state stub); loader schema v2; insta-resolve

@@ -7,34 +7,33 @@ extends RefCounted
 ## holder ferries data across the round-trip (same persist-across-scenes pattern as
 ## Campaigns.selected_path):
 ##
-##   Campaign -> Battle : `pending` (who's fighting, army sizes) + `snapshot`
+##   Campaign -> Battle : `pending` (who's fighting, with which regiments) + `snapshot`
 ##                        (the campaign state to restore on return).
-##   Battle -> Campaign : `result` (attacker_won + the winner's surviving strength).
+##   Battle -> Campaign : `result` (attacker_won + the regiments each side has left).
 ##
 ## `active` marks a battle as campaign-launched so Battle.tscn seeds its armies from
 ## the clash and offers "Return to Campaign", and CampaignMap knows to resume from
 ## the snapshot and apply the result. Cleared once the campaign consumes the result
 ## (and defensively whenever the main menu loads).
 
-# Each campaign army-strength point spawns one battle unit, capped so a huge stack
-# still fits the deployment line; the survivor mapping scales by the spawned count
-# so the round-trip stays faithful even when capped.
+# The most regiments a side can deploy and still fit its line on the field. The rest of a
+# larger army stands in reserve, and shares the army's fate without fighting.
 const MAX_UNITS := 12
 
 # A campaign-launched battle is in progress / awaiting pickup. False for the
 # standalone "Tactical Battle" menu option (which spawns the default loadout).
 static var active: bool = false
 
-# Clash context the battle reads: {from, to, attacker_strength, defender_strength,
-# attacker_name, defender_name, attacker_color, defender_color, to_name}, plus an
+# Clash context the battle reads: {from, to, attacker, defender (each side's regiments, as
+# CampaignArmy keeps them), learnt_in_a_fight (CampaignState's own), attacker_name, defender_name, attacker_color, defender_color, to_name}, plus an
 # optional deployment_gap_m: the distance in metres between the two armies' spawn
 # lines for THIS clash (the defended province's own value, when its campaign data
 # declares one). Absent means Battle's default line gap, so a campaign whose
 # provinces declare nothing fights on exactly the battlefield a standalone battle uses.
 static var pending: Dictionary = {}
 
-# Outcome the campaign applies: {attacker_won: bool, survivors: int}. Empty until
-# the battle ends.
+# Outcome the campaign applies (CampaignState.resolve_attack): {attacker_won, attacker,
+# defender}, the regiments each side has left. Empty until the battle ends.
 static var result: Dictionary = {}
 
 # CampaignState.snapshot() taken before the fight, restored when control returns so
@@ -45,20 +44,6 @@ static var snapshot: Dictionary = {}
 # the whole world while a battle is fought, so the tick rides across the scene swap
 # with the snapshot and the campaign picks up exactly where it stopped.
 static var campaign_tick: int = 0
-
-
-## Number of battle units to deploy for a campaign army of `strength` (>= 1, capped).
-static func units_for(strength: int) -> int:
-	return clampi(strength, 1, MAX_UNITS)
-
-
-## Map a side's surviving battle units back to campaign army strength, scaled by how
-## many it deployed (so a capped spawn still returns a proportional strength). The
-## winner keeps at least 1; an annihilated side returns 0.
-static func survivors_strength(start_strength: int, spawned: int, surviving: int) -> int:
-	if spawned <= 0 or surviving <= 0:
-		return 0
-	return maxi(1, int(round(float(start_strength) * float(surviving) / float(spawned))))
 
 
 ## Forget any in-flight battle (after the campaign applies the result, or when the

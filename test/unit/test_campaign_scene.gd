@@ -7,6 +7,7 @@ extends GutTest
 const CampaignScene = preload("res://scenes/Campaign.tscn")
 const CampaignLoader = preload("res://scripts/campaign/CampaignLoader.gd")
 const Campaigns = preload("res://scripts/campaign/Campaigns.gd")
+const CampaignArmyRef = preload("res://scripts/campaign/CampaignArmy.gd")
 const CampaignBattle = preload("res://scripts/campaign/CampaignBattle.gd")
 
 
@@ -150,6 +151,30 @@ func test_end_turn_runs_enemy_and_returns_to_player() -> void:
 		assert_eq(map._state.turn, 2, "a full round advances the turn")
 
 
+func test_the_enemy_judges_an_army_by_its_men_not_by_the_number_on_the_map() -> void:
+	var s = await _scene()
+	var map := s.get_node("CampaignMap")
+	var state = map._state
+	state.current_faction = 1
+	assert_true(state.at_war(0, 1), "precondition")
+	for id: int in state.provinces:
+		state.provinces[id]["regiments"] = []
+		state.provinces[id]["owner"] = 1
+	state.provinces[0]["owner"] = 0
+	# Beside each other, worth 1.5 and 1.49 regiments, so 2 and 1 on the map. The defender's
+	# home edge makes them the stronger.
+	state.provinces[6]["regiments"] = [CampaignArmyRef.regiment("Infantry", 180)]
+	state.provinces[0]["regiments"] = [CampaignArmyRef.regiment("Infantry", 179)]
+	map._run_enemy_ai()
+	assert_eq(state.owner_of(0), 0, "it does not attack as the underdog")
+	assert_eq(state.regiments_of(6)[0]["count"], 180, "and stays where it is")
+	# A handful of men is 1 on the map, as a full regiment is.
+	state.provinces[6]["regiments"] = CampaignArmyRef.raise(1)
+	state.provinces[0]["regiments"] = [CampaignArmyRef.regiment("Infantry", 5)]
+	map._run_enemy_ai()
+	assert_eq(state.owner_of(0), 1, "but a full regiment takes a province that five men hold")
+
+
 func test_contested_attack_launches_battle_not_auto_resolve() -> void:
 	# With auto-resolve off (the default), attacking a defended enemy province captures
 	# the clash into CampaignBattle for the tactical battle instead of resolving it.
@@ -159,16 +184,17 @@ func test_contested_attack_launches_battle_not_auto_resolve() -> void:
 	assert_true(map._is_contested(0, 6), "precondition: Helvetia is a defended enemy province")
 	# _capture_clash is the testable half of _launch_tactical_battle (which also swaps
 	# scenes); it fills the holder the battle scene reads.
+	map._state.learnt_in_a_fight = 0.4
 	map._capture_clash(0, 6)
 	assert_true(CampaignBattle.active, "a battle is now in flight")
+	assert_eq(CampaignBattle.pending["learnt_in_a_fight"], 0.4, "the campaign sets how much it teaches")
 	assert_eq(int(CampaignBattle.pending["from"]), 0)
 	assert_eq(int(CampaignBattle.pending["to"]), 6)
-	# Read expected strengths from the live state, not hardcoded map values, so a map
+	# Read the expected armies from the live state, not hardcoded map values, so a map
 	# rebalance doesn't fail this with a misleading "capture is wrong" message.
-	assert_eq(int(CampaignBattle.pending["attacker_strength"]), map._state.army_of(0),
-			"attacker strength captured")
-	assert_eq(int(CampaignBattle.pending["defender_strength"]), map._state.army_of(6),
-			"defender strength captured")
+	assert_eq(CampaignBattle.pending["attacker"], map._state.regiments_of(0), "the attacking army goes in")
+	assert_eq(CampaignBattle.pending["defender"], map._state.regiments_of(6), "and the defending one")
+	assert_eq(CampaignBattle.pending["attacker"].size(), 5, "regiment by regiment")
 	assert_false(CampaignBattle.snapshot.is_empty(), "the pre-battle state is snapshotted")
 	assert_false(CampaignBattle.pending.has("deployment_gap_m"),
 			"Helvetia declares no deployment gap, so the clash leaves the battle at its default")
@@ -198,15 +224,35 @@ func test_resume_applies_won_battle_result() -> void:
 	CampaignBattle.snapshot = map._state.snapshot()
 	CampaignBattle.pending = {
 		"from": 0, "to": 6,
-		"attacker_strength": map._state.army_of(0),
-		"defender_strength": map._state.army_of(6),
+		"attacker": map._state.regiments_of(0),
+		"defender": map._state.regiments_of(6),
 	}
-	CampaignBattle.result = {"attacker_won": true, "survivors": 2}
+	var left: Array = [CampaignArmyRef.regiment("Archers", 41, 55.0, 0.4), CampaignArmyRef.regiment("Cavalry", 1)]
+	CampaignBattle.result = {"attacker_won": true, "attacker": left, "defender": []}
 	map._finish_battle_resume()
 	assert_eq(map._state.owner_of(6), 0, "a won battle captures the province")
-	assert_eq(map._state.army_of(6), 2, "with the battle's surviving strength")
+	assert_eq(map._state.regiments_of(6), left, "with the regiments that came through the battle")
 	assert_eq(map._state.army_of(0), 0, "the attacking army left its origin")
 	assert_true(CampaignBattle.result.is_empty(), "the holder is cleared after applying")
+
+
+func test_the_hud_reads_out_an_army_and_the_end_of_a_fight() -> void:
+	var s = await _scene()
+	var map := s.get_node("CampaignMap")
+	var hud := s.get_node("CampaignHUD")
+	map._state.provinces[0]["regiments"] = [
+		CampaignArmyRef.regiment("Cavalry"), CampaignArmyRef.regiment("Archers", 45), CampaignArmyRef.regiment("Cavalry", 60)]
+	map._selected = 0
+	map._refresh_hud()
+	assert_string_contains(hud._selection_label.text, "2 Cavalry (140 men), 1 Archers (45 men)")
+	# The Gauls hold Helvetia (6) and, next to it, Celtica (2), which has their larger army.
+	var home: String = map._province_name(map._state._way_back(6))
+	map._announce(map._state.resolve_attack(0, 6, {"attacker_won": true,
+			"attacker": [CampaignArmyRef.regiment("Cavalry", 77)], "defender": [CampaignArmyRef.regiment("Infantry", 1)]}))
+	assert_string_contains(hud._flash_label.text, "with 77 men left; the defenders fall back to %s with 1 man." % home)
+	map._announce(map._state.resolve_attack(6, 2, {"attacker_won": false,
+			"attacker": [], "defender": [CampaignArmyRef.regiment("Infantry", 30)]}))
+	assert_string_contains(hud._flash_label.text, "repulsed; the attackers are lost.")
 
 
 # --- campaign clock wiring -------------------------------------------------
@@ -307,7 +353,7 @@ func test_clock_freezes_across_a_tactical_battle() -> void:
 	assert_eq(CampaignBattle.campaign_tick, launched_at, "the tick rides the scene swap")
 
 	# A second scene stands in for the post-battle reload, which rebuilds from scratch.
-	CampaignBattle.result = {"attacker_won": true, "survivors": 2}
+	CampaignBattle.result = {"attacker_won": true, "attacker": CampaignArmyRef.raise(2), "defender": []}
 	var returned = await _scene()
 	var resumed := returned.get_node("CampaignMap")
 	assert_eq(resumed._clock.tick(), launched_at, "the campaign resumes where it stopped")

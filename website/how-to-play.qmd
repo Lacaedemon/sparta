@@ -2220,6 +2220,32 @@ Select a scenario from the **Main Menu** to open the campaign map.
 2. Click an adjacent province to move, or attack an enemy one if you are at war.
 3. Press **End Turn** when you are done. Each AI faction takes its turn automatically.
 
+**Armies are made of regiments.** Click one of your armies and the line at the bottom of
+the map reads it out by type and men, such as "1 Spearmen (140 men), 1 Infantry (120 men)",
+with its morale if that is not full.
+The number on the map is the army's strength in full regiments, so a regiment at half its
+men counts for half.
+A tactical battle deploys those very regiments, understrength and shaken ones as they are,
+twelve a side at most, and the rest of a larger army stands in reserve.
+
+What is left of each regiment after a battle goes back to the campaign:
+
+- Men who fell are gone, and a regiment that was destroyed is gone with them.
+- Men who broke and ran clear of the field are *not* lost.
+  They come back to their army with low morale, so run down a beaten enemy if you want him
+  destroyed.
+- Beaten attackers go back to the province they set out from.
+  Beaten defenders fall back to the largest army of their own in a province next to the one
+  they lost.
+  With no friendly province next to it, they are lost.
+- Regiments that you merged for the battle are separate again, each with its share of the men
+  that are left.
+- A regiment that comes through a fight has learnt from it, and its training goes up.
+- An army that stays where it is for a turn gets part of its morale back, but no men.
+
+With **Auto-resolve battles** on, and whenever an AI faction is the one to attack, dice decide:
+every regiment of the winner loses the same share of its men, and the loser's army is destroyed.
+
 **The campaign clock.** The top-centre readout is the campaign date --- "Day 1, 00:00"
 when a scenario opens. It starts **paused**, and stays paused until you start it, so
 nothing moves while you read the map.

@@ -18,6 +18,10 @@ const GaitLimitsRef = preload("res://scripts/GaitLimits.gd")
 ## inferring the cause from where the unit last stood.
 signal escaped
 
+## Emitted as this unit takes in the men of `other` for good (pool_strength), just before it
+## does: each still has its own men.
+signal pooling(other: Unit)
+
 ## Emitted once when a move order is amended or refused: clamp_order_destination() pulled
 ## its destination back short of block terrain or the field edge, or turned it into a hold.
 ## Carries an OrderOutcomeReport. Fires at most once per (order, requested point), however
@@ -13303,6 +13307,7 @@ func pool_strength(other: Unit, cohesion_floor: float) -> bool:
 	var total: float = a + b
 	if total <= 0.0:
 		return false
+	pooling.emit(other)
 	max_soldiers += other.max_soldiers
 	# Strength-weighted blend so the bigger regiment dominates the result.
 	attack = int(round((attack * a + other.attack * b) / total))
