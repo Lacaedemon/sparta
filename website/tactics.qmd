@@ -2268,15 +2268,14 @@ No source we hold says when such a march is over, so this too is the sim's own r
 
 A levy, or a troop of horse ordered to run, skips the pivot:
 its heading turns straight onto its path.
-When you send it to a place (a move order, or a step back out of a fight),
+When you send it to a place (a move order, or a step back out of a fight) or against an enemy,
 its men still do not run to new places as it turns:
 the block's ranks come round after the new heading
 no faster than the men on its far corners can jog,
 so a deep block setting off a few tens of degrees off its front keeps its men in their places
 instead of sending them across the formation.
-A march on an enemy (an attack, a chase or a caracole) still swings its ranks round at once,
-except the ranks of drilled foot, whose men keep formation on each other:
-they come round no faster than the men can follow.
+Archers who draw back from an enemy, and horse who pull back from a charge to come on again,
+still swing their ranks round at once.
 
 **Re-facing to fight** has a cost of its own. When a unit engages an enemy that is
 roughly a quarter-turn or more off its current front --- attacked in the flank, or

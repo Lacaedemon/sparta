@@ -5037,12 +5037,12 @@ func _move_to(point: Vector2, delta: float, orderly: bool = false, formed_turn: 
 	# still re-forms them onto the block as they arrive, so no separate "form up" step is
 	# needed. A disciplined unit given an in-haste order (a triple/quadruple-click
 	# RUN/SPRINT gait) temporarily marches the same undisciplined way -- there's no time
-	# to execute a formed turn. On an orderly march that heading goes through _reface, not a
-	# plain snap: a snap under _face_dir's absorb threshold rotates the whole slot grid in one
-	# tick (up to ~75 deg), sweeping flank slots far faster than any body can run, so the grid
-	# instead follows the heading at a bounded rate. A combat march (a chase, a kite, a
-	# caracole's peel and re-charge) still snaps: its heading follows a moving target, and a
-	# trailing grid changed where its men stood and so where the body coupling drew its
+	# to execute a formed turn. On an orderly march, and on one that closes on a foe
+	# (formed_turn), that heading goes through _reface, not a plain snap: a snap under
+	# _face_dir's absorb threshold rotates the whole slot grid in one tick (up to ~75 deg),
+	# sweeping flank slots far faster than any body can run, so the grid instead follows the
+	# heading at a bounded rate. A march away from a foe (a kite, a caracole's peel) still
+	# snaps: a trailing grid changed where its men stood and so where the body coupling drew its
 	# anchor (in the catalog cycle_charge clip the caracole stopped landing its re-charge).
 	var pivot_as_formation: bool = (orderly or formed_turn) and disciplined and not _is_move_order_in_haste()
 	# A formed_turn approach only pivots for bearings under the fold-absorb threshold. At or
@@ -5121,7 +5121,7 @@ func _move_to(point: Vector2, delta: float, orderly: bool = false, formed_turn: 
 		# block that turned would swing about its front, and its rear into those beside it.
 		if not FallBackLanes.under_way(self):
 			_rotate_facing_toward(steer_dir, delta, pivot_rate)
-	elif orderly:
+	elif orderly or formed_turn:
 		_reface(steer_dir)
 	else:
 		_face_dir(steer_dir)
@@ -5776,10 +5776,10 @@ func _face_dir(dir: Vector2, absorb: bool = false) -> void:
 ## contact (an orderly march yielding to a press): a grid left trailing the heading with the
 ## front men held against the enemy's lets the blocks grind into each other, and a block that
 ## then breaks is held in the press. The callers are the ordered marches that do not pivot as
-## a formation (an undisciplined or hasty move order, a held maneuver facing) and a hasty
-## reform hold, and a block whose men keep on each other (can_keep_relationally) as it closes on a
-## foe. Any other combat re-face (_face_for_action) and a combat march (_move_to's chases and
-## caracole) do not come here.
+## a formation (an undisciplined or hasty move order, attack or chase, a held maneuver facing)
+## and a hasty reform hold, and a block whose men keep on each other (can_keep_relationally) as it
+## closes on a foe. Any other combat re-face (_face_for_action) and a march away from a foe
+## (_move_to's kite and caracole) do not come here.
 func _reface(dir: Vector2) -> void:
 	if dir.length_squared() <= 0.0001:   # _face_dir's own zero-direction guard
 		return

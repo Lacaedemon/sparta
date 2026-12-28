@@ -95,17 +95,34 @@ func test_a_hasty_march_turns_its_heading_but_not_its_grid() -> void:
 			_slot_turn_bound(u), "the slots only carry along with the anchor")
 
 
-func test_a_combat_march_still_snaps_its_grid_with_the_heading() -> void:
-	# A chase or a caracole's peel follows a moving target; a grid trailing it changed where the
-	# body coupling drew the anchor, so a combat (not orderly) march keeps main's snap, which
-	# moves the farthest slot by the chord 2 R sin(theta / 2).
+func test_a_march_that_closes_on_a_foe_turns_its_heading_but_not_its_grid() -> void:
+	# An attack or a chase (_move_to's formed_turn) by a block that does not pivot as a formation,
+	# undrilled or in haste.
+	for drilled: bool in [false, true]:
+		var u := _unit(Vector2.UP)
+		u.disciplined = drilled
+		u.set_current_order(Order.new_move(START + _bearing(TURN_DEG) * MARCH_RANGE))
+		u.current_order.haste = drilled
+		assert_eq(u._is_move_order_in_haste(), drilled, "setup: the drilled block is in haste")
+		var before: PackedVector2Array = u.soldier_world_slots(u.soldiers)
+		var anchor_before: Vector2 = u.position
+		u._move_to(START + _bearing(TURN_DEG) * MARCH_RANGE, _tick(), false, true)
+		assert_almost_eq(angle_difference(u.facing.angle(), _bearing(TURN_DEG).angle()), 0.0, ANGLE_EPS,
+				"drilled %s: the heading takes the way to the foe at once" % drilled)
+		assert_lte(_worst_slot_turn(before, u.soldier_world_slots(u.soldiers), u.position - anchor_before),
+				_slot_turn_bound(u), "drilled %s: the slots only carry along with the anchor" % drilled)
+
+
+func test_a_march_away_from_a_foe_still_snaps_its_grid_with_the_heading() -> void:
+	# A kite or a caracole's peel; a grid trailing it changed where the body coupling drew the
+	# anchor, so it keeps the snap, which moves the farthest slot by the chord 2 R sin(theta / 2).
 	var u := _unit(Vector2.UP)
 	u.disciplined = false
 	var radius: float = u._formation_local_half_extents().length()
 	var before: PackedVector2Array = u.soldier_world_slots(u.soldiers)
 	var anchor_before: Vector2 = u.position
 	u._move_to(START + _bearing(TURN_DEG) * MARCH_RANGE, _tick())
-	assert_eq(u._grid_lag, 0.0, "a combat march leaves no lag")
+	assert_eq(u._grid_lag, 0.0, "a march away from a foe leaves no lag")
 	assert_almost_eq(_worst_slot_turn(before, u.soldier_world_slots(u.soldiers), u.position - anchor_before),
 			2.0 * radius * sin(deg_to_rad(TURN_DEG) * 0.5), 0.5,
 			"the grid turned with the heading, as on main")
