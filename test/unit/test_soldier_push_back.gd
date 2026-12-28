@@ -891,6 +891,45 @@ func test_a_comrade_is_held_only_when_his_own_step_bears_on_the_man_held() -> vo
 	assert_eq(_held_east("rock", -0.5).vel[1], Vector2(-30, 0), "stepping back he keeps his speed")
 
 
+## A man touching a man held fast from going east (SoldierPressStop._against) whose body does not
+## bear on him that way goes on as he was, not held: one on his east going away east, and one
+## beside him on his south going east along him.
+func test_a_man_whose_body_does_not_bear_on_a_man_held_goes_on() -> void:
+	for at: Vector2 in [Vector2(TOUCH, 0), Vector2(0, TOUCH)]:
+		var c := _beside_held(Vector2.ZERO, at, 0.5)
+		var holds := SoldierPressStop.Holds.new(2)
+		holds.add(0, Vector2.RIGHT)
+		assert_true(PushBackTouch.touching(c, 0, 1), "setup: he touches the man held (%s)" % at)
+		assert_false(SoldierPressStop._against(c, holds, 1, 0, true), "nothing changed (%s)" % at)
+		assert_eq(c.vel[1], Vector2(0.5 / DELTA, 0), "he keeps his speed (%s)" % at)
+		assert_eq(holds.first[1], -1, "and is not held (%s)" % at)
+
+
+## Far out (1000 wu), a man stepping into a man held fast by less than the roundoff of where he
+## stands (PushBackRoundoff.at, 0.001 wu there) is not stepping at all and is not held; one
+## stepping twice the roundoff is.
+func test_far_out_a_step_shorter_than_roundoff_holds_nobody() -> void:
+	var o := Vector2(1000, 0)
+	for case: Array in [[0.0005, false, "half the roundoff"], [0.002, true, "twice the roundoff"]]:
+		var c := _beside_held(o, o - Vector2(TOUCH, 0), case[0])
+		var holds := SoldierPressStop.Holds.new(2)
+		holds.add(0, Vector2.RIGHT)
+		assert_true(PushBackTouch.touching(c, 0, 1), "setup: he touches the man held (%s)" % case[2])
+		SoldierPressStop._against(c, holds, 1, 0, true)
+		assert_eq(holds.first[1] >= 0, case[1], "held or not, stepping %s" % case[2])
+
+
+## A man standing at `held_at` and one ending at `at` after stepping `step` wu east this tick, one
+## group.
+func _beside_held(held_at: Vector2, at: Vector2, step: float) -> SoldierPushBack.Crowd:
+	var c := SoldierPushBack.Crowd.new()
+	c.add_group(TOUCH, [])
+	c.add(held_at, held_at, Vector2.ZERO, MASS, R, STRENGTH, 0, 0, false, false)
+	var v := Vector2(step / DELTA, 0)
+	c.add(at - Vector2(step, 0), at, v, MASS, R, STRENGTH, 0, 0, false, false)
+	return c
+
+
 ## The rock holds a man (PushBackHold.rock_holds) as the fence does: only where it held him off it
 ## this tick (Crowd.rock_n), from going back into it, and only while he still stands on the margin
 ## it set him on. One carried off the margin is let go; one merely standing on it is not held.
@@ -922,25 +961,27 @@ func test_two_men_on_one_point_do_not_touch() -> void:
 ## A man pressed from behind while stepping away from the man pressing him braces against him on
 ## his legs unless he was held fast last tick (Crowd.in_press, PushBackPart._part): braced, he
 ## gives less ground and the man behind is pushed back more; stepping out of a press he goes with
-## the push. One parting pass, the man behind come on 1 wu into him.
+## the push. One parting pass, the man behind come on 1 wu into him, the pair listed either way
+## round, so the pressed man is its first man in one listing and its second in the other.
 func test_a_man_stepping_out_of_a_press_does_not_brace() -> void:
-	var at: Array = []
-	for pressed: bool in [false, true]:
-		var c := SoldierPushBack.Crowd.new()
-		c.add_group(TOUCH, [])
-		c.add(Vector2(-0.2, 0), Vector2.ZERO, Vector2(12, 0), MASS, R, STRENGTH, 0, 0, false, false,
-				false, PACE, Vector2.ZERO, ACCEL, -1, false, 0.0, pressed)
-		c.add(Vector2(-TOUCH - 0.5, 0), Vector2(-TOUCH + 0.5, 0), Vector2(60, 0), MASS, R, STRENGTH,
-				0, 0, false, false)
-		var pairs := PackedInt32Array([0, 1])
-		var touch_sq := PackedFloat32Array()
-		PushBackTouch._touch_sq(c, pairs, touch_sq)
-		var left := PackedFloat32Array([STRENGTH * DELTA, STRENGTH * DELTA])
-		var heat := PackedByteArray([0, 0])
-		PushBackPart._part(c, pairs, touch_sq, PackedByteArray([1, 1]), false, DELTA, left, heat)
-		at.append([c.pos[0].x, c.pos[1].x])
-	assert_gt(at[1][0], at[0][0], "stepping out of a press he gives more ground")
-	assert_gt(at[1][1], at[0][1], "and the man behind is pushed back less")
+	for pairs: PackedInt32Array in [PackedInt32Array([0, 1]), PackedInt32Array([1, 0])]:
+		var at: Array = []
+		for pressed: bool in [false, true]:
+			var c := SoldierPushBack.Crowd.new()
+			c.add_group(TOUCH, [])
+			c.add(Vector2(-0.2, 0), Vector2.ZERO, Vector2(12, 0), MASS, R, STRENGTH, 0, 0, false,
+					false, false, PACE, Vector2.ZERO, ACCEL, -1, false, 0.0, pressed)
+			c.add(Vector2(-TOUCH - 0.5, 0), Vector2(-TOUCH + 0.5, 0), Vector2(60, 0), MASS, R,
+					STRENGTH, 0, 0, false, false)
+			var touch_sq := PackedFloat32Array()
+			PushBackTouch._touch_sq(c, pairs, touch_sq)
+			var left := PackedFloat32Array([STRENGTH * DELTA, STRENGTH * DELTA])
+			var heat := PackedByteArray([0, 0])
+			PushBackPart._part(c, pairs, touch_sq, PackedByteArray([1, 1]), false, DELTA, left, heat)
+			at.append([c.pos[0].x, c.pos[1].x])
+		var way: String = " (pairs %s)" % [pairs]
+		assert_gt(at[1][0], at[0][0], "stepping out of a press he gives more ground" + way)
+		assert_gt(at[1][1], at[0][1], "and the man behind is pushed back less" + way)
 
 
 ## A man running for the edge of his ground himself, touched from behind by a foe running a

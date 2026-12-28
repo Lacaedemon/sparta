@@ -125,9 +125,11 @@ static func _against(c: SoldierPushBack.Crowd, holds: Holds, i: int, j: int, sto
 ## Each man of `c` held fast this tick, and each way: by the rock that held him off it, by each edge
 ## of his ground that held him off it (PushBackHold; merely standing on either, or off his ground,
 ## holds nobody up), and every way (ANY_WAY) by each foe touching him (among the pairs `touching`
-## of `pairs`): held only along the line to the foe, two equal files pressing on a man between
-## them did not stand.
-## TODO(#2385): a foe can give way, so he should not hold a man fast against pushes from every side.
+## of `pairs`). Held only along the line to his foe, a man pinned between his own file and ten foes
+## died in 357 s instead of the cited 263 +/- 13 s under crush damage (a later branch), because
+## his file matched his standing speed and so never pressed him.
+## TODO(#2385): a foe can give way, so he should not hold a man fast against pushes from every
+## side, nor should that hold carry down the file behind him (_against) as it does.
 static func _held(c: SoldierPushBack.Crowd, pairs: PackedInt32Array,
 		touching: PackedInt32Array) -> Holds:
 	var holds := Holds.new(c.pos.size())
