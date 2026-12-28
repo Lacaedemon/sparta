@@ -1669,10 +1669,12 @@ to join the melee directly.
 Above the subcommander sits a general, driven by a **doctrine profile** ---
 data, not code, so a non-programmer can author a new one. Each profile sets:
 
-- **Which army plans it knows** --- an advance-in-line or an envelop split
-  into two wings, picked each AI tick against how the battle actually looks
-  (an envelop needs a real numeric edge over the enemy, not just an
-  even fight).
+- **Which army plans it knows** --- such as an advance in line, or an envelop
+  that sends units round your flank, picked each AI tick against how the
+  battle actually looks (an envelop needs a real numeric edge over the enemy,
+  not just an even fight).
+- **How it goes round your flank** --- round one end of your line or both,
+  and onto your flank or your rear.
 - **A reserve fraction** --- how many units start held back instead of
   joining the active line.
 - **A reserve-commit threshold** --- once the active line's own
@@ -1758,6 +1760,35 @@ If no plan comes, the game's own general takes over.
 
 An enemy general whose plan was to stand and let the player come.
 His three blocks wait until blue reaches them, and then fight.
+:::
+
+### When it goes round your flank
+
+A general with the numbers to envelop you keeps most of his men in front of
+your line and sends a wing round the end of it.
+He prefers horse, and the side where they stand.
+The wing bears away as it comes on, passes wide of your last unit, and turns in:
+foot onto your flank, horse onto your rear.
+The units behind the first follow in its track.
+
+You can see it coming, because the wing has further to go than the rest.
+Keep a unit back to meet it, stretch your line toward that side,
+or stand with that end of it near the edge of the field, where there is no room to pass.
+He may still go round the other end.
+
+::: {#fig-round-the-flank .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/round_the_flank.jpg">
+  <source src="media/round_the_flank.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Three of the enemy's regiments meet two of spearmen head on.
+The fourth, on their right, bears away, passes the end of the spearmen's line and turns in on their flank.
 :::
 
 ## Player delegation

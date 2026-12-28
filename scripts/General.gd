@@ -4,7 +4,8 @@ class_name General
 ## uses (Battle._ai_perceptible_units -- omniscient with fog of war off, fogged when it is
 ## on, per phase 5), and produces:
 ##   - an army PLAN (which of the doctrine's known plans applies this tick);
-##   - a GROUP split of the team's own (non-reserve) units, one array per Subcommander group;
+##   - the team's own (non-reserve) units as one GROUP for a Subcommander, from which WingsSent then
+##     takes those the general sends round the enemy's flank;
 ##   - a RESERVE pool, held back until a legible serialized-state condition releases it;
 ##   - the doctrine's ROUT-EXPLOITATION flag, threaded down to UnitLeader.decide.
 ##
@@ -22,14 +23,9 @@ class_name General
 ## the general's own reserve-hold directives, see reserve_directives()) into real Orders through
 ## Battle._apply_order_cmd -- the same single apply site every other command level goes through.
 ##
-## Group assignment (phase 3 scope, per the design doc's own "start static" open-question
-## answer): recomputed identically every AI tick from the team's CURRENT living units and the
-## chosen plan -- not cached. A pure function recomputed every tick is just as deterministic as
-## a persisted cache for this phase's purposes, and it sidesteps the extra state-serialization
-## surface a cache would add (docs/battle-ai-design.md, "Group assignment dynamics ... start
-## static"). Re-grouping mid-battle as the plan or losses change is explicitly out of scope --
-## the plan itself only changes when select_plan's own inputs (unit counts) change enough to
-## cross its threshold, which already happens for free since decide_army recomputes it fresh.
+## The plan is worked out afresh every AI tick, and changes only when select_plan's own inputs
+## (unit counts) cross its threshold. The one thing that is remembered is whom he has sent round
+## the flank (WingsSent, saved in the battle's snapshots): those go on whatever he plans next.
 ##
 ## Reserve commitment is likewise recomputed every tick rather than driven by a one-way,
 ## persisted flag: once the active groups' morale recovers back above the doctrine's threshold,
@@ -74,7 +70,8 @@ const PLAN_DO_NOTHING := "do_nothing"
 ## reserves, routers pursued.
 static func decide_army(team_units: Array, all_units: Array, doctrine: Dictionary) -> Dictionary:
 	if doctrine.is_empty():
-		return {"plan": PLAN_ADVANCE_LINE, "groups": [team_units], "reserve_units": [],
+		return {"plan": PLAN_ADVANCE_LINE, "groups": [team_units.duplicate()],
+				"active_units": team_units, "reserve_units": [],
 				"pursue_routers": true, "skirmisher_screen": false}
 
 	var roster: Array = _roster(team_units)
@@ -98,11 +95,10 @@ static func decide_army(team_units: Array, all_units: Array, doctrine: Dictionar
 		reserve_units = []
 
 	var plan: String = select_plan(active, all_units, doctrine)
-	var groups: Array = assign_groups(active, all_units, plan)
 
 	return {
 		"plan": plan,
-		"groups": groups,
+		"groups": [active.duplicate()],
 		"active_units": active,
 		"reserve_units": reserve_units,
 		"pursue_routers": bool(doctrine.get("pursue_routers", true)),
@@ -179,8 +175,8 @@ static func should_commit_reserves(active: Array, threshold: float) -> bool:
 ##   - "defend" (if known) once the active unit ratio falls at or below defend_ratio_threshold,
 ##     or as base plan if defend is primary/sole plan;
 ##   - otherwise "advance_line" (or the doctrine's primary plan).
-## Purely a function of unit COUNTS -- no positional reasoning here, that's assign_groups' (and, at
-## the per-unit level, Subcommander's own) job once the groups exist.
+## Purely a function of unit COUNTS -- no positional reasoning here, that's WingsSent's (and, at
+## the per-unit level, Subcommander's own) job once the plan is made.
 static func select_plan(active: Array, all_units: Array, doctrine: Dictionary) -> String:
 	var plans: Array = doctrine.get("plans", [])
 	if active.is_empty():
@@ -214,44 +210,6 @@ static func select_plan(active: Array, all_units: Array, doctrine: Dictionary) -
 	if plans.has(PLAN_ADVANCE_LINE):
 		return PLAN_ADVANCE_LINE
 	return str(plans[0]) if not plans.is_empty() else PLAN_ADVANCE_LINE
-
-
-## The fewest units a wing may have and still be worth splitting off as its own Subcommander
-## group. Below this, Subcommander.decide_group's own "living.size() < 2 -> {}" degenerate
-## case means a lone unit in its own "group" gets no subcommander coordination at all (not
-## even the mutual-support/line-integrity/flank-coverage behaviours phase 2 already provides)
-## -- worse than just leaving it in the main line. A general wouldn't split a two-man command
-## into two one-man wings either; this mirrors that same real-world floor.
-const MIN_WING_SIZE := 2
-
-## Split `active` into Subcommander groups per `plan`. ADVANCE_LINE keeps phase 2's own
-## behaviour: one group holding every active unit. ENVELOP splits the team laterally
-## (perpendicular to the team's own advance axis toward the living enemy centroid) into a left
-## and a right wing -- mirroring the same axis/perpendicular geometry
-## Subcommander._advance_axis / _flank_coverage_directives already use at the group scale, so
-## "left/right of the line" means the same thing at both command levels. Degenerates to a
-## single group when there is no axis to split across (no living enemy), a split would leave
-## one side empty (too few units, or a degenerate lateral spread), or either resulting wing
-## would fall below MIN_WING_SIZE (see its own doc comment).
-static func assign_groups(active: Array, all_units: Array, plan: String) -> Array:
-	if plan != PLAN_ENVELOP or active.size() < MIN_WING_SIZE * 2:
-		return [active]
-	var axis: Vector2 = _team_advance_axis(active, all_units)
-	if axis == Vector2.ZERO:
-		return [active]
-	var perp := Vector2(-axis.y, axis.x)
-	var centroid: Vector2 = _centroid(active)
-	var left: Array = []
-	var right: Array = []
-	for node in active:
-		var u := node as Unit
-		if (u.position - centroid).dot(perp) < 0.0:
-			left.append(u)
-		else:
-			right.append(u)
-	if left.size() < MIN_WING_SIZE or right.size() < MIN_WING_SIZE:
-		return [active]
-	return [left, right]
 
 
 static func _centroid(units: Array) -> Vector2:
@@ -293,6 +251,13 @@ static func _team_advance_axis(team_units: Array, all_units: Array) -> Vector2:
 ## army's advance axis. Set to 140.0 wu -- well within UnitLeader.RELIEF_CALL_RANGE (220.0 wu),
 ## so a reserve remains in position to answer relief calls and arrive promptly when committed.
 const RESERVE_TRAIL_DISTANCE := 140.0  # tuned in wu
+
+
+## Whom the reserves go behind: the units left to hold the line (`decision`'s first group), or, once none of
+## them stands, whoever of the active units does, such as a wing still on its way.
+static func followed_by_reserves(decision: Dictionary) -> Array:
+	var holding: Array = LineOfFoes.standing(decision["groups"][0])
+	return decision["active_units"] if holding.is_empty() else holding
 
 
 ## HOLD_LINE-shaped directives (Subcommander's own directive vocabulary -- see its class doc)

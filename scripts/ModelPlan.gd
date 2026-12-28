@@ -17,8 +17,8 @@ Your officers carry it out without you: you give no orders once the fighting sta
 
 %s
 Decide:
-- plan: "advance_line" (the whole line goes forward together), "envelop" (two wings go for the
-  flanks of the enemy) or "defend" (hold the ground and receive him).
+- plan: "advance_line" (the whole line goes forward together), "envelop" (a wing, horse if it can, goes round
+  the flank of the enemy while the rest hold him in front) or "defend" (hold the ground and receive him).
 - reserve_fraction: the part of your units held back behind the line, 0 to %s. It is rounded down to
   whole units, taken from the end of the list above.
 - reserve_commit_morale: the reserve joins the line once the line's morale falls below this, 0 to 100.

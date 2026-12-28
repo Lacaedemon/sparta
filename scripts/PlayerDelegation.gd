@@ -3,7 +3,7 @@ class_name PlayerDelegation
 ## The player taps into the same machinery phases 1-3 already built: "assign player unit
 ## groups to AI subcommanders" (below), "give group-level directives as the general" (the
 ## player IS the general here -- they choose group membership by delegating a selection, the
-## same act General.assign_groups performs automatically for team 1), "take manual control
+## same act WingsSent performs automatically for team 1), "take manual control
 ## back at any time" (any explicit player order clears delegation -- see Battle.
 ## _apply_order_cmd's own revocation logic, not this file's concern).
 ##

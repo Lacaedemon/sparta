@@ -1,0 +1,104 @@
+{
+  "_comment": "The enemy general means to envelop. Three of his regiments of foot go at two of spearmen in front; the fourth goes round the end of the spearmen's line and turns in on their flank.",
+  "seed": "2375",
+  "doctrine": "aggressive",
+  "scenario": [
+    {
+      "team": 0,
+      "type": "Spearmen",
+      "x": 560,
+      "y": 640,
+      "count": 100
+    },
+    {
+      "team": 0,
+      "type": "Spearmen",
+      "x": 800,
+      "y": 640,
+      "count": 100
+    },
+    {
+      "team": 1,
+      "type": "Infantry",
+      "x": 480,
+      "y": 1080,
+      "count": 90
+    },
+    {
+      "team": 1,
+      "type": "Infantry",
+      "x": 690,
+      "y": 1080,
+      "count": 90
+    },
+    {
+      "team": 1,
+      "type": "Infantry",
+      "x": 900,
+      "y": 1080,
+      "count": 90
+    },
+    {
+      "team": 1,
+      "type": "Infantry",
+      "x": 1110,
+      "y": 1080,
+      "count": 90
+    }
+  ],
+  "camera": [
+    {
+      "tick": 0,
+      "x": 830.0,
+      "y": 840.0,
+      "zoom": 0.75
+    }
+  ],
+  "steps": [],
+  "state": [
+    0,
+    60,
+    120,
+    180,
+    240,
+    300,
+    360,
+    420,
+    480,
+    540,
+    600,
+    660,
+    720,
+    780,
+    840,
+    900,
+    960,
+    1020,
+    1080,
+    1140,
+    1200,
+    1260,
+    1320,
+    1380
+  ],
+  "expect": [
+    {
+      "tick": 840,
+      "uid": 5,
+      "field": "state",
+      "value": "MOVING"
+    },
+    {
+      "tick": 1380,
+      "uid": 5,
+      "field": "state",
+      "value": "FIGHTING"
+    },
+    {
+      "tick": 1380,
+      "uid": 5,
+      "field": "target_enemy_uid",
+      "value": 1
+    }
+  ]
+}
