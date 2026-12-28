@@ -127,6 +127,7 @@ scripts/
     CampaignState.gd     Province/turn/combat rules -- pure logic, unit-tested
     CampaignLoader.gd    Loads + validates a campaign map from a JSON data file (#125)
     Campaigns.gd         Registry of available campaigns (what the menu lists)
+    CampaignCommand.gd   Where an AI faction's armies attack or gather
     CampaignMap.gd       Renders provinces, handles clicks, runs the enemy turn
     CampaignHUD.gd       Turn banner, End Turn, standings, victory overlay
 data/campaigns/        Campaign map data files (one JSON per campaign) -- add a JSON + a
