@@ -6048,8 +6048,13 @@ func _bleed_absorbed_fold(delta: float) -> void:
 		_grid_lag_rate = 0.0
 		return
 	# Men who keep on each other come round about their guide, not about the middle of the block.
-	var radius: float = WheelRoom.reach(_sim_soldier_pos, _sim_soldier_pos[SoldierKeepingGuide.guide_of(self)]) \
-			if _kept_on_men else _formation_local_half_extents().length()
+	var radius: float
+	if _kept_on_men:
+		radius = WheelRoom.reach(_sim_soldier_pos, _sim_soldier_pos[SoldierKeepingGuide.guide_of(self)])
+	elif tier == FormationTier.FAR:
+		radius = _far_tier_half_extents().length()   # the same size, without laying out every slot
+	else:
+		radius = _formation_local_half_extents().length()
 	var max_rate: float = bounded_turn_rate(radius)
 	var pivot_rate: float = _facing_turn_step / delta
 	var rate: float = bounded_turn_step(_grid_lag_rate, target, max_rate,

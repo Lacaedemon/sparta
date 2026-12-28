@@ -176,9 +176,13 @@ func test_ranks_come_square_on_the_way_to_a_foe_a_long_way_off() -> void:
 	for deg: float in FAR_OFF_DEGS:
 		var u := _unit(Vector2.UP)
 		u.disciplined = false
-		u.tier = FormationTier.FAR
-		u._move_to(START + _bearing(deg) * MARCH_RANGE, _tick(), false, true)
-		u.tier = FormationTier.CLOSE
+		TierTransition.demote(u)
+		for t in range(TURN_TICKS / 6):
+			u._move_to(START + _bearing(deg) * MARCH_RANGE, _tick(), false, true)
+			u._advance_grid_lag(_tick())
+		var askew: float = absf(wrapf(u.grid_fold(), -PI, PI))
+		assert_gt(minf(askew, PI - askew), 0.01, "%.0f degrees: still turning when it nears him" % deg)
+		TierTransition.promote(u, 1, 1)
 		_chase_until_square(u, deg)
 
 
