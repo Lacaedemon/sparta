@@ -1,0 +1,120 @@
+{
+  "_comment": "Horse that lose contact part-way through a wheel carry the wheel on (#2382). 60 horse ride up at a ring of 48 spearmen and fight it; at tick 520 they are ordered on to a second ring, to their left. They wheel toward it as they fight, and contact comes and goes. Their heading never turns more than 0.8 degrees in 2 ticks, on seeds 0 to 3. Before the change, on seeds 0 and 1, it jumped 75 degrees in one go (by ticks 840 and 794), as the troop lost contact with the ring far off its front, and the troop ended facing down the field and past the ring; the facing pin at tick 878 fails there. Measured 2026-12-28.",
+  "seed": "23820016",
+  "all_teams_control": true,
+  "map": {
+    "field": [
+      1800,
+      1800
+    ],
+    "terrain": []
+  },
+  "scenario": [
+    {
+      "team": 0,
+      "type": "Cavalry",
+      "x": 1050,
+      "y": 1250,
+      "count": 60,
+      "facing": [
+        0,
+        -1
+      ]
+    },
+    {
+      "team": 1,
+      "type": "Spearmen",
+      "x": 1050,
+      "y": 700,
+      "count": 48,
+      "formation": 6,
+      "facing": [
+        0,
+        1
+      ]
+    },
+    {
+      "team": 1,
+      "type": "Spearmen",
+      "x": 700,
+      "y": 720,
+      "count": 48,
+      "formation": 6,
+      "facing": [
+        0,
+        1
+      ]
+    }
+  ],
+  "camera": [
+    {
+      "tick": 0,
+      "x": 930,
+      "y": 900,
+      "zoom": 0.9
+    }
+  ],
+  "steps": [
+    {
+      "tick": 6,
+      "click": [
+        1050,
+        1250
+      ]
+    },
+    {
+      "tick": 12,
+      "rmb_click": [
+        1050,
+        700
+      ]
+    },
+    {
+      "tick": 520,
+      "rmb_click": [
+        700,
+        720
+      ]
+    }
+  ],
+  "state": [
+    8,
+    300,
+    520,
+    600,
+    700,
+    760,
+    800,
+    840,
+    860,
+    878
+  ],
+  "fixed_fps": 30,
+  "max_frames": 445,
+  "fps": 15,
+  "width": 720,
+  "expect": [
+    {
+      "tick": 300,
+      "uid": 0,
+      "field": "target_enemy_uid",
+      "value": 1
+    },
+    {
+      "tick": 878,
+      "uid": 0,
+      "field": "target_enemy_uid",
+      "value": 2
+    },
+    {
+      "tick": 878,
+      "uid": 0,
+      "field": "facing",
+      "value": [
+        -0.78,
+        -0.6
+      ],
+      "tol": 0.25
+    }
+  ]
+}
