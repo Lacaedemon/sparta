@@ -245,9 +245,19 @@
    "uid": 1,
    "field": "position",
    "max": [
-    null,
-    755
+    718,
+    777
    ]
+  },
+  {
+   "tick": 3540,
+   "uid": 1,
+   "field": "facing",
+   "value": [
+    0.0,
+    -1.0
+   ],
+   "tol": 0.1
   }
  ],
  "camera": [

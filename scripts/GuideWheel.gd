@@ -83,6 +83,16 @@ static func facings(unit: Unit, n: int) -> PackedVector2Array:
 	return out
 
 
+## The front, now `front`, on which the way `to_mark` of a man whose post lies `across` the block's centre line runs
+## straight ahead of him, his block going by `way`. That is square to the way where he stands nearer the mark than that,
+## or would have to turn past the rear for it: he would wheel the long way round, on the wrong man.
+static func straight_ahead(front: Vector2, way: Vector2, to_mark: Vector2, across: float) -> Vector2:
+	if absf(across) >= to_mark.length():
+		return way.normalized()
+	var ahead: Vector2 = to_mark.rotated(asin(across / to_mark.length())).normalized()
+	return ahead if front.angle_to(ahead) * front.angle_to(way) > 0.0 else way.normalized()
+
+
 ## Gives the front of the leg to `unit`'s mark: the one on which the guide's own way there runs
 ## straight ahead of him. The front stands for a leg too short to be worth a wheel
 ## (Unit.guide_wheel_worth), unless others leave no room to go aslant, or a turn of less than
@@ -105,8 +115,8 @@ static func _take_up_leg(unit: Unit) -> void:
 		front = way.normalized()
 		var across: float = unit._guide_post(guide).dot(SoldierFollow.right_of(unit.facing))
 		var to_mark: Vector2 = mark - unit._sim_soldier_pos[guide]
-		if worth_it and absf(across) < to_mark.length():
-			front = to_mark.rotated(asin(across / to_mark.length())).normalized()
+		if worth_it:
+			front = straight_ahead(unit.facing, way, to_mark, across)
 		if not WheelRoom.has(unit, guide, unit.facing.angle_to(front), mark):
 			GuideFlank.take_up(unit, way)
 			return
