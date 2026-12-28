@@ -5548,14 +5548,14 @@ func _face_for_action(point: Vector2, delta: float, enemy_unit: Unit = null) -> 
 ##   small corrections held the heading back off its enemy for the whole melee;
 ## - one onto a routing enemy: a pursuer in contact has to keep its front on a quarry that turns
 ##   away from it as fast as it flees, or it lands few blows and the router gets away;
-## - one onto an enemy in a square or schiltron: the contact point on an omnidirectional block
-##   jumps round its faces as the riders slide along it, so a wheel falls behind it until the
-##   offset passes ENGAGE_TURN_THRESHOLD and the troop turns in place, again and again;
 ## - one by a far-tier block, which has no bodies on its slots.
+## A re-face onto a square or schiltron wheels like any other. Snapped, it fed on itself: the turn
+## threw the places of a deep troop sideways, the riders went after them, the troop's middle went
+## with the riders, and the bearing to the square swung further than the turn had closed.
 ## A gate on the bearing's own rate (snap whenever the contact bearing moves faster than the
-## wheel can follow) was measured instead of the last two and kept neither need: a router or a
-## square's contact point does not always move that fast, and a deep troop's bearing to an enemy
-## pressed against it does, so the gate snapped most of the re-faces the wheel exists for.
+## wheel can follow) was measured instead of the rule for routers and did not serve it: a router's
+## contact point does not always move that fast, and a deep troop's bearing to an enemy pressed
+## against it does, so the gate snapped most of the re-faces the wheel exists for.
 func _wheel_combat_reface(dir: Vector2, offset: float, delta: float, enemy_unit: Unit = null) -> bool:
 	var tick: int = Engine.get_physics_frames()
 	var followed: bool = _combat_wheel_running(enemy_unit, dir)
@@ -5620,10 +5620,10 @@ func _combat_wheel_running(enemy_unit: Unit, dir: Vector2) -> bool:
 
 ## Whether a re-face in enemy contact onto `enemy_unit` is one this block wheels rather than
 ## snaps, whatever its size (_wheel_combat_reface lists why each other case snaps): a close-tier
-## troop of horse facing an enemy that is neither routing nor in a square or schiltron.
+## troop of horse facing an enemy that is not routing.
 func _combat_wheel_applies(enemy_unit: Unit) -> bool:
 	return tier != FormationTier.FAR and is_cavalry and not (enemy_unit != null
-			and (enemy_unit.state == State.ROUTING or enemy_unit.in_square()))
+			and enemy_unit.state == State.ROUTING)
 
 
 ## Whether `enemy_unit`'s centre stands inside this block's own slot footprint (its half extents

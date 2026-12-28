@@ -2332,7 +2332,8 @@ it keeps its heading, and its men strike the runners in their reach.
 So do the men of any unit that stands or fights:
 a rider shut in among a foot block's ranks when his troop breaks
 is struck by the men beside him, however far off the rest of his troop has fled.
-A troop also snaps round onto an enemy formed in a square or schiltron, whose faces it slides along.
+A troop wheels onto an enemy formed in a square or schiltron as it does onto any other,
+so horse sent from one square to the next beside it come round with their ranks still behind them.
 
 ::: {#fig-cavalry-wheel-past-threshold .demo}
 

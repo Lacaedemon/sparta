@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/horse-sent-to-the-next-square-1806.json",
+  "caption": "Horse sent from one square on to the next wheel onto it, with their ranks still behind them. 64 horse (red) ride at the left-hand of two squares of spearmen, and are then ordered on to the right-hand one. The troop comes round no faster than its outer riders can follow. Before, it snapped round to face the square: the places of the deep troop were thrown aside, the riders went after them, and the troop spun on past the square it had been sent against.",
+  "fixed_fps": 30,
+  "max_frames": 335,
+  "fps": 15,
+  "width": 720
+}
