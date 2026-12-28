@@ -8821,17 +8821,25 @@ var _sim_attack_cd: PackedFloat32Array = PackedFloat32Array()
 # Per-soldier compression: the force (mass * wu/s^2) the bodies and rock touching each man
 # pressed on him over the last soldier tick, summed over every contact (PushBackUnits.resolve).
 # 0 for a man nothing presses on. Rewritten every soldier tick and indexed like _sim_soldier_pos
-# as that pass left it; a casualty, merge or tier change after it is not carried into it, so a
-# reader outside the tick that wrote it checks that its size still matches _sim_soldier_pos.
+# as that pass left it. A reaped casualty closes it up with him (SoldierMelee.reap), and men seeded
+# or joining afresh, or the block going over to the far tier, empty it (SoldierBodies.seed,
+# append_soldier_bodies, TierTransition.demote); men taken off the count (soldiers -=, which may
+# take off several at once) leave it too long by as many men from the tail trim
+# (SoldierBodies.step) to the next push-back, and men a merge adds to the count without their
+# bodies (Unit.absorb) leave it as much too short from the tail's growth in that step to the
+# next push-back, so a reader outside the tick that wrote it checks that its size still matches
+# _sim_soldier_pos.
 # Saved in a snapshot, so a restored battle's readouts match the run it rewinds.
 var _sim_compression: PackedFloat32Array = PackedFloat32Array()
 
 # Per-soldier way (wu) from where he stands to his own place, as he read it when he stepped this
 # soldier tick (SoldierBodies.step_all_sim_soldiers): what SoldierPushBack's rule of the road
 # reads to tell which of two men in each other's way is the farther from where he is going, and
-# which side of the other's way he stands on. Rewritten each tick the men step to their places,
-# size-checked by its reader, and saved in a snapshot: a routed unit's men step to no place, so
-# the push-back reads what they last wrote, ticks after it was written.
+# which side of the other's way he stands on. Rewritten each tick the men step, empty for a
+# routed unit (no man of it has a place to go to, which its reader takes as no place in a file
+# either), closed up over the dead (SoldierMelee.reap), emptied when men are seeded or join afresh
+# or the block goes over to the far tier (SoldierBodies.seed, append_soldier_bodies,
+# TierTransition.demote), size-checked by its reader, and saved in a snapshot.
 var _sim_to_place: PackedVector2Array = PackedVector2Array()
 
 # Per-soldier index of the man he dresses on while the block keeps on its men (SoldierKeeping), -1
@@ -8848,7 +8856,11 @@ var _sim_pressed: PackedVector2Array = PackedVector2Array()
 
 # Per-soldier the comrades (by index in the unit) he felt against him last tick: he stopped short of
 # them, or their bodies touched his (PushBackFelt). Written by the push-back and read by the next
-# tick's change of places (NeighboursTrade), so it is saved in a snapshot; the reader checks its size.
+# tick's change of places (NeighboursTrade) and by the reading of a march held short (MarchHeld), so
+# it is saved in a snapshot. A reap closes it up over the dead (PushBackFelt.forget), and men
+# seeded or joining afresh, or a block going over to the far tier (TierTransition.demote), have
+# felt nobody yet. A casualty taken off the count (soldiers -=) leaves it too long, and men a merge
+# adds (Unit.absorb) too short, like _sim_compression, until the next push-back.
 var _sim_felt: Array = []
 
 # Per-soldier the seconds he has found a comrade standing on his place since the block's men set off
@@ -9587,6 +9599,14 @@ func append_soldier_bodies(other: Unit) -> void:
 	# The insertion re-deals the files, so no man leads a column an explicatio dealt; an
 	# explicatio under way then ends (_advance_explicatio_drill).
 	_sim_soldier_role = PackedByteArray()
+	# Nor has any man felt a comrade beside him in the new order, nor a force on him, nor read his way
+	# to a place in it: the next step and push-back fill those in (PushBackFelt), and till then nobody
+	# changes places, and no arrival is read at all, since MarchHeld._come_up finds the force on the
+	# men no longer one to a man and reads nothing. Men taken off the count before the join leave
+	# those readings as long as the men again, so their size cannot tell the old men's from none.
+	_sim_felt = []
+	_sim_compression = PackedFloat32Array()
+	_sim_to_place = PackedVector2Array()
 
 
 ## Install an explicit file-major assignment -- `file_ids` and `ranks` index-aligned with the

@@ -1,0 +1,25 @@
+{
+  "_comment": "Staging: a column of spearmen, three files of eight (uid 0), is staged already routing: starting_state 3 makes Battle._apply_starting_state call Unit._rout on spawn, at morale 1 on Unit.morale's scale of 0 to 100. No enemy is on the field (drill), so nothing in the clip breaks it. Its men run for their camp to the north (SoldierFlight.refuge_direction). A column of 60 friendly infantry (uid 1), four files of fifteen facing south, stands in their way 25.5 wu north of them, its files at x 689 to 743 across the column's three at 691 to 709, with open ground beyond it. With the infantry taken away, no routed man holds behind a man of his file at either commit, and the two commits run the same to tick 400 on seed runs 0 to 4; the infantry in the way is what makes them crowd. While it routs, the column's morale climbs toward 45 by a quarter of the gap a second (Unit._process_rout, ROUT_RALLY_BASELINE, ROUT_MORALE_RECOVER_RATE), and it rallies once that reaches 35 with contact broken and men enough (RALLY_MORALE_THRESHOLD, _can_rally): it reads 13.5 at tick 80, 30.7 at 270 and 33.9 at 330, and IDLE at 35.3 by tick 360. Measured 2026-12-27 with this script (seed 52253) on this branch's code (d3fded83, and f051cb03, whose code is the same) and at main cd3b3340, on seed runs 0 to 4, dumped every 10 ticks to 480, with the push-back instrumented to print, each pass, each routed unit's men, how many read a way to a place and how many stand in a file, and a line each time a man holds behind a man of his file. Every reading below is the same on all five seed runs. At cd3b3340 all 24 men stand in a file on each of the column's 355 routed passes and none reads a way; a man holds behind a man of his file 4 times on those passes, first at physics frame 81. Here no man stands in a file and none holds while it routs. The hash streams first differ at tick 79. At tick 270, 18 of the column's men stand north of y 1400 at both commits, its lead man at y 1271.1 here and 1270.5 at cd3b3340; at tick 330, 23 here and 21 there; at tick 360, 24 and 23. The infantry read IDLE at morale 100 with all 60 men on every dump. The script expects 24 and 60 men at tick 8, the column ROUTING at ticks 10 and 340 and the infantry IDLE at 340, which every seed run reads at both commits. Judged on its own ticks, it passes every metric on every seed run at both commits but the infantry's follow_error, exempted below.",
+  "seed": "52253",
+  "map": {"field": [1400, 2000], "terrain": []},
+  "scenario": [
+    {"team": 0, "type": "Spearmen", "x": 700, "y": 1500, "count": 24, "frontage": 3,
+     "facing": [0, 1], "morale": 1.0, "starting_state": 3},
+    {"team": 0, "type": "Infantry", "x": 716, "y": 1317, "count": 60, "frontage": 4,
+     "facing": [0, 1]}
+  ],
+  "camera": [{"tick": 0, "x": 700, "y": 1340, "zoom": 1.7}],
+  "state": [8, 60, 120, 180, 240, 270, 300, 330, 360, 400],
+  "steps": [],
+  "expect": [
+    {"tick": 8, "uid": 0, "field": "soldiers", "value": 24},
+    {"tick": 8, "uid": 1, "field": "soldiers", "value": 60},
+    {"tick": [10, 340], "uid": 0, "field": "state", "value": "ROUTING"},
+    {"tick": 340, "uid": 1, "field": "state", "value": "IDLE"}
+  ],
+  "defect_exemptions": {
+    "follow_error": {"uids": [1],
+      "reason": "Measured 2026-12-27 on Windows on the clip's own ticks on seed runs 0 to 4, at d3fded83 and at main cd3b3340 with this script. The infantry (uid 1) read a worst sample of 16.02 at d3fded83 and 16.81 at cd3b3340 on every seed run, against a threshold of 13.5, so every seed run needs this exemption at both commits. At main deccf4b4 the clip passed every metric (measured 2026-12-26). Since #2349 a block keeps formation on its men by default (relational_keeping); with the infantry set to keep their slots (relational_keeping false) and nothing else changed, uid 1 reads 7.23 at d3fded83 and 4.10 at cd3b3340 on seed run 0 and passes. Which of its men stand off the men they follow, and why, is tracked in #2372."}
+  },
+  "drill": true
+}

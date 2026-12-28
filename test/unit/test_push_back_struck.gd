@@ -442,10 +442,10 @@ func test_a_standing_man_of_a_routed_unit_is_not_struck_as_a_runner() -> void:
 ## a foe, say); barely moving, or with no way of flight, he does not.
 func test_runs_is_his_own_step_with_his_own_way() -> void:
 	var gate: float = SoldierCombat.STATIC_FRICTION_VELOCITY_GATE
-	assert_true(PushBackUnits._runs(Vector2(-2.0 * gate, 0), Vector2.LEFT), "running his way")
-	assert_true(PushBackUnits._runs(Vector2(0, 2.0 * gate), Vector2.LEFT), "going round")
-	assert_false(PushBackUnits._runs(Vector2(-0.5 * gate, 0), Vector2.LEFT), "barely moving")
-	assert_false(PushBackUnits._runs(Vector2(-2.0 * gate, 0), Vector2.ZERO), "with no way of flight")
+	assert_true(PushBackRuns.runs(Vector2(-2.0 * gate, 0), Vector2.LEFT), "running his way")
+	assert_true(PushBackRuns.runs(Vector2(0, 2.0 * gate), Vector2.LEFT), "going round")
+	assert_false(PushBackRuns.runs(Vector2(-0.5 * gate, 0), Vector2.LEFT), "barely moving")
+	assert_false(PushBackRuns.runs(Vector2(-2.0 * gate, 0), Vector2.ZERO), "with no way of flight")
 
 
 ## A braced runner (man 0) running west at FLEE, a foe (man 1) touching his back and coming on at

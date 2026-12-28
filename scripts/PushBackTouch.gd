@@ -30,9 +30,9 @@ static func _widest(c: Crowd, i: int) -> float:
 	return maxf(c.group_touch[c.group[i]], c.radius[i] + c.max_radius)
 
 
-## The roundoff in man `i` of `c`'s position (ROUNDOFF).
+## The roundoff in man `i` of `c`'s position as the tick began (PushBackRoundoff.at).
 static func _roundoff(c: Crowd, i: int) -> float:
-	return SoldierPushBack.ROUNDOFF * maxf(1.0, c.start[i].length())
+	return PushBackRoundoff.at(c.start[i])
 
 
 ## Where man `i` of `c` holds off comrade `j`: where `j` stood when the tick began, or where j's own

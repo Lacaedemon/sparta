@@ -61,3 +61,16 @@ static func _scatter(bodies: Array[Unit], c: Crowd) -> void:
 			felt[g][c.felt_by[q] - first[g]] = mine
 	for g in range(bodies.size()):
 		bodies[g]._sim_felt = felt[g]
+
+
+## Close `unit`'s felt lists (Unit._sim_felt) up over man `dead`, who falls (SoldierMelee.reap): his
+## own list goes, every other man forgets him, and each comrade above him is renumbered one down, as
+## every per-man array closes up over him.
+static func forget(unit: Unit, dead: int) -> void:
+	unit._sim_felt.remove_at(dead)
+	for m in range(unit._sim_felt.size()):
+		var out := PackedInt32Array()
+		for j in (unit._sim_felt[m] as PackedInt32Array):
+			if j != dead:
+				out.append(j - 1 if j > dead else j)
+		unit._sim_felt[m] = out
