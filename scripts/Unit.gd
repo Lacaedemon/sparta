@@ -5807,11 +5807,7 @@ func _absorb_into_fold(turn: float) -> void:
 ## folded into _formation_angle, as a single snap that large is, so the men turn where they
 ## stand, and counted there to be squared at the same bounded rate (_give_back_grid_lag).
 ## A change past the threshold goes to _face_dir, and so does any change on a far-tier
-## block, which has no bodies on its slots. With `squares_after` (foot marching on a foe: horse in
-## a chase swing round again and again, and their ranks would never catch up) the ranks a
-## change past the threshold leaves askew are counted to be turned out to their nearest square
-## line at that same bounded rate (_count_fold_to_square): on a foe behind them the rear rank
-## comes to lead. So does any change while the block is in enemy
+## block, which has no bodies on its slots. So does any change while the block is in enemy
 ## contact (an orderly march yielding to a press): a grid left trailing the heading with the
 ## front men held against the enemy's lets the blocks grind into each other, and a block that
 ## then breaks is held in the press. The callers are the ordered marches that do not pivot as
@@ -5819,6 +5815,12 @@ func _absorb_into_fold(turn: float) -> void:
 ## maneuver facing) and a hasty reform hold, and a block whose men keep on each other
 ## (can_keep_relationally) as it closes on a foe. Any other combat re-face (_face_for_action) and a march away from a foe
 ## (_move_to's kite and caracole) do not come here.
+## A change past the threshold leaves the ranks askew. With `squares_after` they are then turned
+## out to their nearest square line at that same bounded rate (_count_fold_to_square), so on a
+## foe behind them the rear rank comes to lead. Foot marching on a foe ask for it, at any
+## distance: a block too far from its foe to have bodies on its slots has them back by the time
+## it meets him. Horse do not: in a chase they swing round again and again, and their ranks would
+## never catch up.
 func _reface(dir: Vector2, squares_after: bool = false) -> void:
 	if dir.length_squared() <= 0.0001:   # _face_dir's own zero-direction guard
 		return
@@ -5826,7 +5828,7 @@ func _reface(dir: Vector2, squares_after: bool = false) -> void:
 	var turn: float = angle_difference(facing.angle(), new_facing.angle())
 	if absf(turn) > FACING_SNAP_ABSORB_THRESHOLD or tier == FormationTier.FAR or _in_enemy_contact:
 		_face_dir(dir)
-		if squares_after and absf(turn) > FACING_SNAP_ABSORB_THRESHOLD and tier != FormationTier.FAR:
+		if squares_after and absf(turn) > FACING_SNAP_ABSORB_THRESHOLD:
 			if not _grid_lag_resquare:   # an order's re-square closes first, then this
 				_formation_angle = wrapf(_formation_angle + _grid_lag, -PI, PI)
 				_grid_lag = 0.0

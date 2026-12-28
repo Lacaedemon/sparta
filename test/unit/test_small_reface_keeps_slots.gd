@@ -170,6 +170,18 @@ func test_ranks_come_square_on_the_way_to_a_foe_far_off_the_front() -> void:
 			_chase_until_square(u, deg)
 
 
+func test_ranks_come_square_on_the_way_to_a_foe_a_long_way_off() -> void:
+	# A block far from every foe has no bodies on its slots when it sets off, and has them back as
+	# it comes near him.
+	for deg: float in FAR_OFF_DEGS:
+		var u := _unit(Vector2.UP)
+		u.disciplined = false
+		u.tier = FormationTier.FAR
+		u._move_to(START + _bearing(deg) * MARCH_RANGE, _tick(), false, true)
+		u.tier = FormationTier.CLOSE
+		_chase_until_square(u, deg)
+
+
 func test_ranks_come_square_on_a_foe_who_keeps_doubling_back() -> void:
 	var u := _unit(Vector2.UP)
 	u.disciplined = false

@@ -2331,7 +2331,8 @@ instead of sending them across the formation.
 A levy sent at an enemy close by, up to about 75 degrees off its front,
 reaches him before its ranks have come round,
 fights as it stands, and finishes the turn once it is clear of the fight.
-Sent at an enemy further round than that, its men first turn where they stand.
+Sent at an enemy further round than that, its men first turn where they stand,
+as a drilled block's do.
 Their ranks then come square to the new way by the shorter road,
 so against an enemy behind them the rear rank leads.
 
