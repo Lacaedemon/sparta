@@ -12,6 +12,8 @@ static func lay(unit: Unit, friends: Array[Unit], files: int) -> Array:
 	var theirs: Array[KeepOffBox] = []
 	for f in friends:
 		theirs.append(out.add(f._ground_box, f._grid_angle_at_step))
+		if f.has_move_target:
+			out.leaving.append(theirs[-1])
 	FordPassage.add_ground(unit, out)
 	return [out, theirs]
 

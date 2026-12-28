@@ -182,6 +182,7 @@ DEMOS=(
   "friends_meet_head_on|demos/inputs/two-columns-meet-2285.json|30|1370|720|input"
   "files_fall_back|demos/inputs/files-fall-back-2137.json|30|870|720|input"
   "past_spearmen_and_rock|demos/inputs/past-spearmen-and-rock-2137.json|30|840|720|input"
+  "close_behind_line|demos/inputs/close-behind-line-2137.json|30|1050|720|input"
   "neighbors_pass_a_gap|demos/inputs/keepers-pass-a-gap-2330.json|30|1000|720|input"
   "skirmishers_recalled|demos/inputs/skirmishers-recalled-2191.json|30|720|720|input"
   "ridden_at_while_forming|demos/inputs/ridden-at-while-forming-2147.json|30|700|720|input"
