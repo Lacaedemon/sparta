@@ -40,10 +40,11 @@ static func _busy(u: Unit, told: Dictionary) -> bool:
 			or (u.support_target != null and u.support_target.state == Unit.State.FIGHTING)
 
 
-## Whether `b` asks for something else than `a`: another task, another man to support, or a mark more
+## Whether `b` asks for something else than `a`: another task, another man to support or strike, or a mark more
 ## than `moved` world units away.
 static func differs(a: Dictionary, b: Dictionary, moved: float) -> bool:
-	if a.get("type", "") != b.get("type", "") or a.get("ward_uid", -1) != b.get("ward_uid", -1):
+	if a.get("type", "") != b.get("type", "") or a.get("ward_uid", -1) != b.get("ward_uid", -1) \
+			or a.get("foe_uid", -1) != b.get("foe_uid", -1):
 		return true
 	return Vector2(a.get("x", 0.0), a.get("y", 0.0)).distance_to(
 			Vector2(b.get("x", 0.0), b.get("y", 0.0))) > moved

@@ -1689,6 +1689,38 @@ reserves into the fight --- they advance from their trailing reserve
 positions, march up, and join the melee.
 :::
 
+A doctrine can also tell the officers of the reserve, before the battle, what to watch for.
+No doctrine in play does so yet: every battle runs the aggressive one, which gives no such order.
+There are two ways to give it, each taken from an ancient battle:
+
+- **On his own sight** --- the officer goes as soon as he sees it happen, without waiting for word.
+  Alexander's second line at Gaugamela had directions of this kind,
+  to turn on the enemy if they saw their comrades surrounded (Arrian, *Anabasis* 3.12).
+- **On the general's signal** --- he knows what he is to do, and waits to be told when.
+  Caesar's fourth line at Pharsalus was told its task beforehand
+  and went in on his signal (*Civil War* 3.89 and 3.93).
+
+An officer who goes on his own sight needs no rider, so he is quicker where orders take time to arrive.
+But he can act only on what he can see from where he stands.
+A signal rests on what the general knows, and has to reach the reserve.
+
+::: {#fig-second-line-own-sight .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/second_line_own_sight.jpg">
+  <source src="media/second_line_own_sight.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+A reserve acting on an order given before the battle.
+Two blue blocks hold the red line in front while two more come in on its flanks.
+The officer of the red reserve, behind the line on the left, sees the blue block on his friends' flank
+and marches against it, with no new order from his general.
+:::
+
 ## Player delegation
 
 You can hand a group of your own units over to the same subcommander

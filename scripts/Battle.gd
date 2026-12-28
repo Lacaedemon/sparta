@@ -461,6 +461,8 @@ var order_carriage: Dictionary = {}
 var _dispatch: OrderDispatch = null
 var _held_directives := HeldDirectives.new()
 var _word := WordToGeneral.new()
+# What the enemy's general told the officers of his reserve before the battle.
+var _standing_instructions := StandingInstructions.new()
 var _messengers: Node2D = null
 # Whose view the screen shows under fog: the player's team.
 var fog_team: int = 0
@@ -1763,6 +1765,7 @@ func capture_snapshot() -> Dictionary:
 		"recorded_fog_of_war": _recorded_fog_of_war,
 		"fog_explored": _fog_explored.duplicate(),
 		"fog_explored_remaining": _fog_explored_remaining,
+		"standing_instructions": _standing_instructions.to_snapshot_dict(),
 	}
 	if ProjectileField.active != null:
 		snap["projectile_field"] = ProjectileField.active.to_snapshot_dict()
@@ -1866,6 +1869,8 @@ func restore_snapshot(snap: Dictionary) -> void:
 		_fog_explored.resize(_fog_grid_w * _fog_grid_h)
 		_fog_explored_remaining = _fog_grid_w * _fog_grid_h
 	_reapply_fog_after_restore()
+	if snap.has("standing_instructions"):
+		_standing_instructions.apply_snapshot_dict(snap["standing_instructions"])
 	if _dispatch != null and snap.has("orders_on_the_way"):
 		_dispatch.apply_snapshot_dict(snap["orders_on_the_way"])
 		_held_directives.apply_snapshot_dict(snap["held_directives"])
@@ -2806,6 +2811,7 @@ func _known_to_enemy_general(all_units: Array) -> Array:
 
 ## What the enemy's unit leaders act on: their general's `directives` themselves where orders arrive
 ## at once, else what each last had from him, with a messenger sent to every one whose task changed.
+## The word to go and do what an officer was told beforehand (StandingInstructions) can be a signal.
 func _directives_heard(units: Array, directives: Dictionary) -> Dictionary:
 	if _dispatch == null:
 		return directives
@@ -2813,8 +2819,14 @@ func _directives_heard(units: Array, directives: Dictionary) -> Dictionary:
 	var news: Dictionary = _held_directives.changed(units, directives, moved)
 	for uid in news:
 		_dispatch.send({"cmd": {"units": [uid], "target": -1, "directive": news[uid]}, "to": [uid]},
-				1, false, units)
+				1, news[uid].get("type", "") == StandingInstructions.DIRECTIVE_STRIKE, units)
 	return _held_directives.held
+
+
+## Whether `u` has `other` in its own sight.
+func _in_own_sight(u: Unit, other: Unit) -> bool:
+	return PerceptionRef.perceives(u.position, PerceptionRef.observer_range(u), other.position,
+			terrain, _sight_path_field)
 
 
 ## The formation `u` stands in, or the one it was last ordered into when that word is still on its way.
@@ -4362,6 +4374,8 @@ func _tick_far_tier_combat(units: Array, delta: float) -> void:
 ## group query, so every level of the chain -- General, Subcommander, and (through it)
 ## UnitLeader's own advance/attack fallback -- sees only what team 1 currently perceives.
 ## Where orders travel, General and Subcommander see only the part of it he has had word of.
+## What the general told his reserve before the battle (StandingInstructions) comes over his directive
+## to an officer who sees it come about.
 ## Deterministic: a pure function of already-serialized unit state (including the fogged
 ## view itself), decided in uid order, so live play and replay reach identical decisions.
 func _run_enemy_ai() -> void:
@@ -4380,9 +4394,13 @@ func _run_enemy_ai() -> void:
 		for uid in group_directives:
 			directives[uid] = group_directives[uid]
 	var pursue_routers: bool = bool(decision.get("pursue_routers", true))
+	_standing_instructions.give(decision["reserve_units"], doctrine.get("reserve_instructions", []))
+	directives.merge(_standing_instructions.signals(team1, known, _in_own_sight), true)
 	directives = _directives_heard(team1, directives)
 	for u in team1:
-		var directive: Dictionary = directives.get(u.uid, {})
+		var directive: Dictionary = _standing_instructions.on_own_sight(u, all_units, _in_own_sight)
+		if directive.is_empty():
+			directive = directives.get(u.uid, {})
 		var cmd: Dictionary = UnitLeader.decide(u, all_units, directive, pursue_routers)
 		if not cmd.is_empty():
 			_apply_order_cmd(cmd, false)   # AI-issued: never recorded, never revokes delegation

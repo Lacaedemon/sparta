@@ -143,6 +143,9 @@ static func decide(u: Unit, all_units: Array, directive: Dictionary = {},
 		# fight, not pulled off mid-chase into a group-level directive. This is the one
 		# case priorities 1-3 above don't already cover -- a unit not yet in contact, so
 		# _flank_threat's contact-only check doesn't see the closing enemy either.
+		# Sent to strike a foe, it goes for that one and no other.
+		if String(directive.get("type", "")) == StandingInstructions.DIRECTIVE_STRIKE:
+			return _strike_directive_cmd(u, directive, all_units)
 		if not directive.is_empty() and not is_chasing_live_target(u):
 			return _directive_cmd(u, directive)
 		# include_routing=pursue_routers: press the advantage and chase down a fleeing
@@ -173,8 +176,11 @@ static func is_chasing_live_target(u: Unit) -> bool:
 ## closes the distance first, and by the time the lines meet the frontal approach usually
 ## already has the unit facing the right way; this reacts to the case where it doesn't
 ## (a flanking maneuver, or an enemy that closed on an unengaged side). For a unit falling back over
-## `back`, only an enemy on that side of it counts.
-static func _flank_threat(u: Unit, all_units: Array, back := Vector2.ZERO) -> Unit:
+## `back`, only an enemy on that side of it counts. `front` is the way its front is taken to lie: the
+## way it faces, unless given.
+static func _flank_threat(u: Unit, all_units: Array, back := Vector2.ZERO, front := Vector2.ZERO) -> Unit:
+	if front == Vector2.ZERO:
+		front = u.facing
 	var best: Unit = null
 	var best_dot := FLANK_DOT_THRESHOLD
 	for node in all_units:
@@ -189,7 +195,7 @@ static func _flank_threat(u: Unit, all_units: Array, back := Vector2.ZERO) -> Un
 			continue
 		# The bearing of the gap the contact test measured (MeleeFrontLine.toward).
 		var to_e: Vector2 = MeleeFrontLine.toward(u, e).normalized()
-		var d: float = u.facing.dot(to_e)
+		var d: float = front.dot(to_e)
 		if d < best_dot and (back == Vector2.ZERO or to_e.dot(back) > 0.0):
 			best_dot = d
 			best = e
@@ -303,12 +309,21 @@ static func _directive_cmd(u: Unit, directive: Dictionary) -> Dictionary:
 			return _support_directive_cmd(u, directive)
 		Subcommander.DIRECTIVE_HOLD_LINE, Subcommander.DIRECTIVE_COVER_FLANK:
 			return _move_directive_cmd(u, directive)
-		# DIRECTIVE_WITHDRAW has no arm here on purpose: decide()'s own screen-recall
-		# branch above catches it before the fallback can ever reach this dispatch.
+		# DIRECTIVE_WITHDRAW and DIRECTIVE_STRIKE have no arm here on purpose: decide()'s own
+		# branches catch them before the fallback can ever reach this dispatch.
 		SkirmisherScreen.DIRECTIVE_SCREEN:
 			return _screen_directive_cmd(u, directive)
 		_:
 			return {}
+
+
+## A STRIKE directive: attack the foe it names, where he is still in view and on his feet.
+static func _strike_directive_cmd(u: Unit, directive: Dictionary, all_units: Array) -> Dictionary:
+	for e: Unit in all_units:
+		if e.uid == int(directive["foe_uid"]) and e != u.target_enemy \
+				and e.state != Unit.State.DEAD and e.state != Unit.State.ROUTING:
+			return _attack_cmd(u, e)
+	return {}
 
 
 ## A SCREEN directive: march out to the contest line in the SKIRMISH stance, so the light
