@@ -46,7 +46,8 @@ func flags() -> PackedByteArray:
 ## holds nobody up), and every way (ANY_WAY) by each foe touching him (among the pairs `touching`
 ## of `pairs`). A foe holds him every way, not only along the line to the foe, because a man's own
 ## file matches his standing speed rather than pressing him: held one way only, a man standing
-## between his file and the foes would stop nobody behind him and so bear no press.
+## between his file and the foes leaves the file behind him unheld, so the press on him drifts
+## and he bears less load than the files put on it.
 ## TODO(#2384): a file walking into its standing front man should press him, not match his speed.
 ## TODO(#2385): a foe can give way, so he should not hold a man fast against pushes from every
 ## side, nor should that hold carry down the file behind him (SoldierPressStop._against) as it does.
