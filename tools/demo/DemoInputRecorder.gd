@@ -210,10 +210,12 @@ func _ready() -> void:
 	_drill = bool(script.get("drill", false))
 	_scenario = script.get("scenario", [])
 	_doctrine = str(script.get("doctrine", ""))
+	# Strict like scenario: the plan decides how the enemy fights in the clip.
 	if script.has("general_plan"):
 		_general_plan = ModelPlan.checked(script["general_plan"])
 		if _general_plan.is_empty():
-			push_error("[demo-input] general_plan is not a plan: %s" % str(script["general_plan"]))
+			_fail(2, "[demo-input] general_plan is not a plan: %s" % str(script["general_plan"]))
+			return
 	_all_teams_control = bool(script.get("all_teams_control", false))
 	var factions_result: Dictionary = parse_factions(script.get("factions", []), _drill)
 	if factions_result.has("error"):
