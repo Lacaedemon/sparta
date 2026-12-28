@@ -1,0 +1,99 @@
+{
+  "_comment": "A levy sent at a foe behind it brings its ranks square on the way (#2387). 96 undrilled spearmen in a line 24 wide face up the field; at tick 24 they are sent at 60 swordsmen behind their right, about 126 degrees off their front. The men turn where they stand, and the line comes square to its way, rear rank leading, by tick 360, no faster than the men on its ends can follow; they meet the foe square. Before the change the line stayed as it stood, 54 degrees askew, all the way and into the fight; the rank_off_facing pin fails there (126.1). The same on seeds 0 to 3 now, and 0 and 1 before. Measured 2026-12-28.",
+  "seed": "87311",
+  "all_teams_control": true,
+  "map": {
+    "field": [
+      1900,
+      1700
+    ],
+    "terrain": []
+  },
+  "scenario": [
+    {
+      "team": 0,
+      "type": "Spearmen",
+      "x": 740,
+      "y": 610,
+      "count": 96,
+      "frontage": 24,
+      "facing": [
+        0,
+        -1
+      ],
+      "disciplined": false
+    },
+    {
+      "team": 1,
+      "type": "Infantry",
+      "x": 1020,
+      "y": 815,
+      "count": 60,
+      "frontage": 15,
+      "facing": [
+        -0.81,
+        -0.59
+      ]
+    }
+  ],
+  "camera": [
+    {
+      "tick": 0,
+      "x": 870,
+      "y": 710,
+      "zoom": 1.4
+    }
+  ],
+  "steps": [
+    {
+      "tick": 10,
+      "click": [
+        740,
+        610
+      ]
+    },
+    {
+      "tick": 24,
+      "rmb_click": [
+        1020,
+        815
+      ]
+    }
+  ],
+  "state": [
+    8,
+    40,
+    60,
+    120,
+    180,
+    240,
+    300,
+    360,
+    480,
+    600,
+    720,
+    840
+  ],
+  "expect": [
+    {
+      "tick": [
+        360,
+        600
+      ],
+      "uid": 0,
+      "field": "rank_off_facing",
+      "value": 180,
+      "tol": 3.0
+    },
+    {
+      "tick": 60,
+      "uid": 0,
+      "field": "state",
+      "value": "MOVING"
+    }
+  ],
+  "fixed_fps": 30,
+  "max_frames": 425,
+  "fps": 15,
+  "width": 720
+}
