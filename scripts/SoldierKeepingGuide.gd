@@ -265,7 +265,7 @@ static func _in_his_interval(unit: Unit, guide: int, right: int) -> bool:
 	return out <= between * unit.file_pitch_wu() + 2.0 * unit.soldier_body_radius()
 
 
-## The leader of `unit`'s right-hand file, or of its left-hand one if not `right`.
+## The leader of `unit`'s right-hand file, or of its left-hand one if not `right`: the man who goes first in it.
 static func leads_from(unit: Unit, right: bool) -> int:
 	var n: int = mini(unit.soldiers, unit._sim_soldier_pos.size())
 	var files: PackedInt32Array = unit._sim_soldier_file.slice(0, n)
@@ -274,7 +274,7 @@ static func leads_from(unit: Unit, right: bool) -> int:
 		file = files[0]
 		for f in files:
 			file = mini(file, f)
-	return SoldierKeepingPlan.plan(files, unit.soldier_ranks(n), file)["guide"]
+	return SoldierKeepingPlan.plan(files, unit.soldier_ranks(n), file, GuideFlank.goes_about(unit))["guide"]
 
 
 ## Hands `unit`'s guide's role to that man (leads_from): he stands in the front rank, and the block

@@ -61,6 +61,7 @@ func test_degenerate_inputs_are_not_a_rear_move() -> void:
 func _make_seeded_unit() -> Unit:
 	var u: Unit = Unit.new()
 	u.max_soldiers = 60
+	u.relational_keeping = false   # these tests step the order alone, and no man walks
 	add_child_autofree(u)
 	u.position = Vector2.ZERO
 	u.facing = Vector2.DOWN

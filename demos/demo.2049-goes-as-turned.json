@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/goes-as-turned-2049.json",
+  "caption": "Drilled foot who turned where they stand march off as they stand. 45 Infantry turn to their right and march 14 m, then turn about and march back. Every man goes beside the men he stood by, and after the about turn the old tail leads. Before, the men were dealt places on a grid squared to the way they now looked, and changed neighbours at the word to march.",
+  "fixed_fps": 30,
+  "max_frames": 950,
+  "fps": 15,
+  "width": 640
+}

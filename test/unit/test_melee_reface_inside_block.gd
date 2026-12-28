@@ -194,6 +194,7 @@ func test_out_of_contact_the_grid_turns_as_before() -> void:
 	# A large block closing on a target its own footprint already takes in still has a front
 	# to bring round: out of enemy contact the snap turns the grid with the heading.
 	var u := _make_block()
+	u.relational_keeping = false   # a test of the slot grid
 	u._in_enemy_contact = false
 	var e := _make_enemy(u.position + INSIDE_OFFSET)
 	assert_true(_inside_footprint(u, e.position), "sanity: the enemy's centre is inside the footprint")

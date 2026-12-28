@@ -1,0 +1,160 @@
+{
+  "_comment": "Drilled foot who turned where they stand and are sent on march off as they stand (GuideFlank.goes_as_turned). 45 Infantry in nine files of five face north at (520, 640). At tick 40 each man turns to his right (E), so the block stands five men wide and nine deep to the east, and at tick 160 it is ordered 280 wu east. It goes with every man beside the men he stood by. At tick 1000 the men turn about (V), and at tick 1080 they are ordered back west the same way: whoever was at the tail leads. Open ground, no enemy (drill). World coordinates; physics ticks (60/s).",
+  "seed": "20497",
+  "drill": true,
+  "map": {
+    "field": [
+      1400,
+      1100
+    ],
+    "terrain": []
+  },
+  "camera": [
+    {
+      "tick": 0,
+      "x": 600,
+      "y": 640,
+      "zoom": 1.7
+    }
+  ],
+  "scenario": [
+    {
+      "team": 0,
+      "type": "Infantry",
+      "x": 520,
+      "y": 640,
+      "count": 45,
+      "frontage": 9,
+      "facing": [
+        0,
+        -1
+      ],
+      "file_major_reform": true
+    }
+  ],
+  "steps": [
+    {
+      "tick": 10,
+      "click": [
+        520,
+        640
+      ]
+    },
+    {
+      "tick": 40,
+      "key": "E"
+    },
+    {
+      "tick": 160,
+      "rmb_click": [
+        800,
+        640
+      ]
+    },
+    {
+      "tick": 1000,
+      "key": "V"
+    },
+    {
+      "tick": 1080,
+      "rmb_click": [
+        520,
+        640
+      ]
+    }
+  ],
+  "state": [
+    8,
+    150,
+    300,
+    500,
+    700,
+    990,
+    1070,
+    1200,
+    1400,
+    1600,
+    1890
+  ],
+  "expect": [
+    {
+      "tick": 8,
+      "uid": 0,
+      "field": "position",
+      "value": [
+        520,
+        640
+      ],
+      "tol": 1
+    },
+    {
+      "tick": 150,
+      "uid": 0,
+      "field": "position",
+      "value": [
+        520,
+        640
+      ],
+      "tol": 1
+    },
+    {
+      "tick": 150,
+      "uid": 0,
+      "field": "facing",
+      "value": [
+        1,
+        0
+      ]
+    },
+    {
+      "tick": 990,
+      "uid": 0,
+      "field": "position",
+      "value": [
+        800,
+        640
+      ],
+      "tol": 6
+    },
+    {
+      "tick": 990,
+      "uid": 0,
+      "field": "state",
+      "value": "IDLE"
+    },
+    {
+      "tick": 1070,
+      "uid": 0,
+      "field": "facing",
+      "value": [
+        -1,
+        0
+      ]
+    },
+    {
+      "tick": 1890,
+      "uid": 0,
+      "field": "position",
+      "value": [
+        520,
+        640
+      ],
+      "tol": 6
+    },
+    {
+      "tick": 1890,
+      "uid": 0,
+      "field": "state",
+      "value": "IDLE"
+    },
+    {
+      "tick": 1890,
+      "uid": 0,
+      "field": "facing",
+      "value": [
+        -1,
+        0
+      ]
+    }
+  ]
+}

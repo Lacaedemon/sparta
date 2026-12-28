@@ -109,7 +109,7 @@ static func _on_its_way(f: Unit, unit: Unit, ford: Dictionary) -> bool:
 		return false
 	var to: Vector2 = ford[_own_side(unit, ford)]
 	var side: Vector2 = unit.position.direction_to(to).orthogonal() \
-			* (NarrowWay.extents(unit, 0).x + unit.soldier_body_radius())
+			* (GuideFlank.along(unit, NarrowWay.extents(unit, 0)).x + unit.soldier_body_radius())
 	var ground := Rect2(-_half(f), 2.0 * _half(f)).grow(f.soldier_body_radius())
 	var here: Vector2 = unit.position - f.position
 	var there: Vector2 = to - f.position
