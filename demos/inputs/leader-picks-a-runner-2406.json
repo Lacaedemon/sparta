@@ -40,12 +40,12 @@
   ],
   "state": [10, 60, 120, 180, 240, 300, 360, 420, 480, 540, 600, 660, 720, 780, 840],
   "expect": [
-    {"tick": 10, "uid": 0, "field": "position", "value": [730, 400], "tolerance": 3},
+    {"tick": 10, "uid": 0, "field": "position", "value": [730, 400], "tol": 3},
     {"tick": 10, "uid": 1, "field": "state", "value": "IDLE"},
     {"tick": 240, "uid": 1, "field": "state", "value": "ROUTING"},
     {"tick": 360, "uid": 1, "field": "state", "value": "ROUTING"},
-    {"tick": 360, "uid": 0, "field": "position", "value": [647, 521], "tolerance": 25},
-    {"tick": 600, "uid": 0, "field": "position", "value": [545, 534], "tolerance": 25},
+    {"tick": 360, "uid": 0, "field": "position", "value": [647, 521], "tol": 25},
+    {"tick": 600, "uid": 0, "field": "position", "value": [545, 534], "tol": 25},
     {"tick": 600, "uid": 0, "field": "soldiers", "value": 60},
     {"tick": 780, "uid": 0, "field": "soldiers_in_block_terrain", "value": 0},
     {"tick": 840, "uid": 0, "field": "soldiers_in_block_terrain", "value": 0}
