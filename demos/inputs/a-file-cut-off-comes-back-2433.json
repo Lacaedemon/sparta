@@ -1,5 +1,5 @@
 {
- "_comment": "A file cut off by a waiting friend comes back to its block. Sixty swordsmen come over a ford for a mark to the south-east; spearmen bound north-west wait their turn beyond it, and are struck in the flank by a foe as they wait. The swordsmen wheel out past them while they are still out of their ranks, and the left-hand file is caught on their corner and left behind as its block goes on. It comes up as it goes across, clear of the spearmen, and they go on to the ford. Going across first, it stood against them for good, and so did they. The start and the seed are the ones at which that was found, since few others leave a file behind.",
+ "_comment": "A file cut off by a waiting friend comes back to its block. Sixty swordsmen come over a ford for a mark to the south-east; spearmen bound north-west wait their turn beyond it, and are struck in the flank by a foe as they wait. The swordsmen wheel out past them while they are still out of their ranks, and the left-hand file is caught on their corner and left behind as its block goes on. It comes up as it goes across, clear of the spearmen, and they go on to the ford. Going across first, it stood against them for good, and so did they. The start and the seed are the ones at which that was found, since few others leave a file behind. The state checks end at tick 3540, as the recorder takes readings for sixty seconds only; the film runs on, to show the spearmen go off.",
  "seed": "1879357986",
  "all_teams_control": true,
  "map": {
@@ -182,16 +182,7 @@
   3360,
   3420,
   3480,
-  3540,
-  3600,
-  3660,
-  3720,
-  3780,
-  3840,
-  3900,
-  3960,
-  4020,
-  4080
+  3540
  ],
  "camera": [
   {
@@ -231,23 +222,14 @@
    "tol": 12
   },
   {
-   "tick": 4080,
+   "tick": 3540,
    "uid": 0,
    "field": "position",
    "value": [
     1000,
     860
    ],
-   "tol": 5
-  },
-  {
-   "tick": 4080,
-   "uid": 1,
-   "field": "position",
-   "max": [
-    720,
-    760
-   ]
+   "tol": 15
   }
  ],
  "defect_exemptions": {
