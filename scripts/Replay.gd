@@ -157,9 +157,9 @@ var _key_track: Array:
 	set(v): _keys.track = v
 
 # Time-scale track: feeds the simulation directly, unlike every cosmetic track above.
-# Every Engine.time_scale change made during a live recording (the slow-motion hotkey),
-# tick-stamped. Engine.time_scale scales the `delta` each _physics_process(delta) call
-# receives -- physics still ticks once per physics frame regardless of time_scale, but a
+# Every change of Engine.time_scale during a live recording (the slow-motion hotkey), stamped
+# with the first tick that ran at the new pace. Engine.time_scale scales the `delta` each
+# _physics_process(delta) call receives -- physics still ticks once per physics frame regardless of time_scale, but a
 # scaled delta changes how far every velocity*delta integration moves that tick. An
 # un-recorded time_scale change would silently desync a "deterministic" replay: the same
 # seed and orders would integrate against a different delta sequence and diverge from what
@@ -344,6 +344,7 @@ func reset() -> void:
 	mode = Mode.IDLE
 	drive_camera = false
 	show_demo_orders = false
+	_time_scale.reset()
 	_fog.reset()
 
 
@@ -513,11 +514,16 @@ func record_time_scale_change(tick: int, value: float) -> void:
 ## PLAYBACK: the new Engine.time_scale to apply at `tick`, or -1.0 if the track has no entry
 ## due this exact tick (every legitimate time_scale value is positive, so -1.0 is an unused
 ## sentinel). Advances the read cursor like orders_for_tick -- call once per tick, in tick
-## order, from the same place orders_for_tick is called. Returns -1.0 outside playback.
+## order, before that tick opens. Returns -1.0 outside playback.
 func time_scale_for_tick(tick: int) -> float:
 	if mode != Mode.PLAYBACK:
 		return -1.0
 	return _time_scale.for_tick(tick)
+
+
+## PLAYBACK: whether the pace changes on a tick after `tick` and before `until`.
+func time_scale_changes_between(tick: int, until: int) -> bool:
+	return mode == Mode.PLAYBACK and _time_scale.changes_between(tick, until)
 
 
 ## RECORD: initialize starting fog state for dedup against the battle's initial map fog.

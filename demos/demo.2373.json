@@ -1,0 +1,4 @@
+{
+  "skip": true,
+  "reason": "This makes a saved replay match the battle it was saved from. A clip shows one battle, not a comparison of two, and the men were under a metre apart, so there is nothing to see in one. The tests compare every man's place on every tick instead."
+}

@@ -945,6 +945,7 @@ func _ready() -> void:
 		get_tree().physics_frame.connect(_on_soldier_tick)
 	Settings.changed.connect(_on_settings_changed)
 	_give_orders_between_steps.call_deferred(_tick)
+	_keep_recorded_pace()
 	if Replay.mode == Replay.Mode.PLAYBACK:
 		general_plan = Replay.general_plan
 	if not general_plan.is_empty():
@@ -989,7 +990,36 @@ func _on_planned(plan: Dictionary, why_not: String, done_with: Array) -> void:
 	get_tree().paused = false
 
 
+## The most ticks a frame may run, as the engine had it before this battle cut it to one; 0 while it is not cut.
+var _uncut_steps: int = 0
+
+
+## In a replay, set the pace that the coming tick was fought at. It has to be set before that tick
+## opens, since a tick is given its length then. The engine reads the pace once a frame, for every
+## tick it runs in that frame, so a frame runs one tick at most while a change is near.
+func _keep_recorded_pace() -> void:
+	if Replay.mode != Replay.Mode.PLAYBACK:
+		return
+	var recorded_scale: float = Replay.time_scale_for_tick(_tick)
+	if recorded_scale > 0.0:
+		Engine.time_scale = recorded_scale
+	var most: int = _uncut_steps if _uncut_steps > 0 else Engine.max_physics_steps_per_frame
+	if not Replay.time_scale_changes_between(_tick, _tick + most):
+		_give_back_steps()
+	elif _uncut_steps == 0:
+		_uncut_steps = most
+		Engine.max_physics_steps_per_frame = 1
+
+
+## Let a frame run as many ticks again as it could before this battle cut it to one.
+func _give_back_steps() -> void:
+	if _uncut_steps > 0:
+		Engine.max_physics_steps_per_frame = _uncut_steps
+	_uncut_steps = 0
+
+
 func _exit_tree() -> void:
+	_give_back_steps()
 	if Settings.changed.is_connected(_on_settings_changed):
 		Settings.changed.disconnect(_on_settings_changed)
 
@@ -1900,6 +1930,7 @@ func restore_snapshot(snap: Dictionary) -> void:
 	# `_tick`; a slow-motion change made before the snapshot was captured has no per-unit
 	# trace to fall back on, so the value has to come from the snapshot itself.
 	Engine.time_scale = float(snap.get("time_scale", 1.0))
+	_keep_recorded_pace()
 	_recorded_fog_of_war = bool(snap.get("recorded_fog_of_war", snap.get("fog_active", false)))
 	_fog_contacts = (snap.get("fog_contacts", {}) as Dictionary).duplicate(true)
 	_fog_seen = (snap.get("fog_seen", {}) as Dictionary).duplicate(true)
@@ -2187,13 +2218,6 @@ func _physics_process(delta: float) -> void:
 		for cmd in Replay.orders_for_tick(_tick):
 			if _given_tick != _tick or not cmd.get("between_steps", false):
 				_give_order(cmd)
-		# Re-apply a recorded slow-motion change at the tick it was made, so this tick's
-		# own delta (and every later one, until the next recorded change) matches what the
-		# original recording actually integrated against -- see Replay._time_scale_track's
-		# own doc for why an un-recorded change would desync a "deterministic" replay.
-		var recorded_scale: float = Replay.time_scale_for_tick(_tick)
-		if recorded_scale > 0.0:
-			Engine.time_scale = recorded_scale
 		# Re-apply recorded fog of war transitions so the replay's unit visibility matches
 		# what was actually seen during recording.
 		var recorded_fog: int = Replay.fog_for_tick(_tick)
@@ -2218,6 +2242,10 @@ func _physics_process(delta: float) -> void:
 				_camera.position = _camera.position.lerp(target_pos, camera_smoothing)
 				_camera.zoom = _camera.zoom.lerp(target_zoom, camera_smoothing)
 	else:
+		# The pace this tick is run at, which the engine set before the tick opened. A change of
+		# slow motion made since then is for the next one.
+		Replay.record_time_scale_change(_tick, roundf(get_physics_process_delta_time()
+				* Engine.physics_ticks_per_second * 1e6) / 1e6)
 		for o in _pending_orders:
 			Replay.record_order(_tick, o["units"], Vector2(o["x"], o["y"]), o["target"],
 					int(o.get("mode", OrderMode.NORMAL)),
@@ -2307,6 +2335,7 @@ func _physics_process(delta: float) -> void:
 	_check_victory()
 	_evaluate_battle_event_signals()
 	_tick += 1
+	_keep_recorded_pace()
 	_give_orders_between_steps.call_deferred(_tick)
 
 
@@ -2654,8 +2683,9 @@ func is_fog_active() -> bool:
 func _on_settings_changed() -> void:
 	if is_fog_active() != _fog_active:
 		_tick_fog()
-		if Replay.mode == Replay.Mode.RECORD:
-			Replay.record_fog_change(_tick, is_fog_active())
+	# Whether or not the screen shows the fog yet: before the first tick it does not.
+	if Replay.mode == Replay.Mode.RECORD:
+		Replay.record_fog_change(_tick, is_fog_active())
 
 
 ## Recompute rout_margin and field_with_margin from the live field,

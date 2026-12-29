@@ -942,14 +942,8 @@ func _cycle_slowmo(reverse: bool = false) -> void:
 		else (_slowmo_index + 1) % size
 	var new_scale: float = SLOWMO_PRESETS[_slowmo_index]
 	Engine.time_scale = new_scale
-	# Record the change so a saved replay reproduces the same per-tick delta trajectory on
-	# playback -- see Replay._time_scale_track's own doc for why an un-recorded time_scale
-	# change would silently desync a "deterministic" replay. record_time_scale_change()
-	# itself no-ops outside RECORD, so pressing F5 while watching a replay still cycles the
-	# viewing speed live without writing anything to the recording being watched.
-	var battle := get_parent() as BattleRef
-	if battle != null:
-		Replay.record_time_scale_change(battle.current_tick(), new_scale)
+	# The battle records the pace of each tick it runs, so a replay keeps to it
+	# (Battle._physics_process).
 	_update_slowmo_label()
 	flash_message("Speed: %d%%" % roundi(new_scale * 100.0))
 
