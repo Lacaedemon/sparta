@@ -950,27 +950,64 @@ func test_the_rock_holds_a_man_only_while_he_stands_where_it_held_him() -> void:
 
 ## The rock holds a man only on a face that stops him going back the way it held him off: held off
 ## the west face of one rect, he stays held moved down that face onto the west face of the rect
-## below it, but is let go carried round the corner onto its north face, or onto the east face of
-## another rock to his west.
+## below it, but is let go carried round the corner onto its north face, onto the east face of
+## another rock to his west, or down the line of those west faces past the end of every rect. Held
+## off the north or south face, the same: held on it, let go past its end.
 func test_the_rock_lets_a_man_go_round_a_corner_onto_another_face() -> void:
 	var c := SoldierPushBack.Crowd.new()
 	var rocks: Array[Rect2] = [Rect2(0, -50, 40, 100), Rect2(0, 50, 40, 100), Rect2(-60, -50, 40, 40)]
 	c.add_group(TOUCH, rocks)   # the first two rects' west faces on x = 0, the third's east on x = -20
-	for at: Vector2 in [Vector2(0, 0), Vector2(0, 80), Vector2(20, -50), Vector2(-20, -30)]:
-		c.add(at, at, Vector2.ZERO, MASS, R, STRENGTH, 0, 0, true, true)
-		c.rock_n[c.pos.size() - 1] = Vector2.LEFT
-	assert_eq(PushBackHold.rock_holds(c, 0), Vector2.RIGHT, "on the west face, held from going in")
-	assert_eq(PushBackHold.rock_holds(c, 1), Vector2.RIGHT, "down onto the next rect's west face, held")
-	assert_eq(PushBackHold.rock_holds(c, 2), Vector2.ZERO, "round the corner on the north face, let go")
-	assert_eq(PushBackHold.rock_holds(c, 3), Vector2.ZERO, "on another rock's east face, let go")
+	var cases: Array = [   # where he stands, the way it held him off, the way it holds him now, why
+		[Vector2(0, 0), Vector2.LEFT, Vector2.RIGHT, "on the west face, held from going in"],
+		[Vector2(0, 80), Vector2.LEFT, Vector2.RIGHT, "down onto the next rect's west face, held"],
+		[Vector2(20, -50), Vector2.LEFT, Vector2.ZERO, "round the corner on the north face, let go"],
+		[Vector2(-20, -30), Vector2.LEFT, Vector2.ZERO, "on another rock's east face, let go"],
+		[Vector2(0, 200), Vector2.LEFT, Vector2.ZERO, "on x = 0 past every rect's end, let go"],
+		[Vector2(20, -50), Vector2.UP, Vector2.DOWN, "on the north face, held from going in"],
+		[Vector2(60, -50), Vector2.UP, Vector2.ZERO, "on y = -50 past the north face's end, let go"],
+		[Vector2(20, 150), Vector2.DOWN, Vector2.UP, "on the south face, held from going in"],
+	]
+	for case: Array in cases:
+		c.add(case[0], case[0], Vector2.ZERO, MASS, R, STRENGTH, 0, 0, true, true)
+		c.rock_n[c.pos.size() - 1] = case[1]
+		assert_eq(PushBackHold.rock_holds(c, c.pos.size() - 1), case[2], case[3])
+
+
+## Pushed out of the corner where rects of the rock meet, a man is moved on both axes
+## (PathField.push_out_of_rects) and held off both faces, each alone, as the fence holds each edge:
+## held from going back into either face, not along the line he was moved on. Moved on along one
+## face, off the other, he is still held from going into the face he stands on, and only that way.
+func test_the_rock_holds_a_man_off_each_face_of_a_corner_alone() -> void:
+	var c := SoldierPushBack.Crowd.new()
+	var rocks: Array[Rect2] = [Rect2(0, 0, 10, 10), Rect2(4, -20, 2, 40), Rect2(-20, 5, 40, 2)]
+	c.add_group(TOUCH, rocks)   # the first rect's south face on y = 10, the second's west on x = 4
+	c.add(Vector2(4.5, 6), Vector2(4.5, 6), Vector2.ZERO, MASS, R, STRENGTH, 0, 0, true, true)
+	var heat := PackedByteArray([1])
+	PushBackHold._rock(c, DELTA, heat)
+	assert_eq(c.pos[0], Vector2(4, 10), "pushed out south, then west")
+	assert_true(c.rock_n[0].x < 0.0 and c.rock_n[0].y > 0.0, "moved on both axes")
+	assert_eq(PushBackHold.rock_holds(c, 0), Vector2(1, -1), "held from going into either face")
+	var holds := PressHolds.of(c, PackedInt32Array(), PackedInt32Array())
+	var ways: Array = []
+	var e: int = holds.first[0]
+	while e >= 0:
+		ways.append(holds.way[e])
+		e = holds.next[e]
+	ways.sort()
+	assert_eq(ways, [Vector2(0, -1), Vector2(1, 0)], "two holds, one per face")
+	c.pos[0] = Vector2(8, 10)
+	assert_eq(PushBackHold.rock_holds(c, 0), Vector2(0, -1), "on along the south face, held from it")
 
 
 ## A fallen man lies under the feet of the press (SoldierPushBack): a fallen foe touching a standing
 ## man holds him fast no way, so the comrade stepping into him from behind keeps his speed and
-## nobody is held; a standing foe there holds all three. A fallen man the rock and his ground's
-## edge held off them is held by neither.
+## nobody is held; a standing foe there holds all three. The pair with the foe is listed either way
+## round. A fallen man the rock and his ground's edge held off them is held by neither.
 func test_a_fallen_man_holds_nobody_and_is_held_by_nothing() -> void:
-	for fallen: bool in [false, true]:
+	for case: Array in [[false, [0, 1, 0, 2]], [true, [0, 1, 0, 2]], [false, [0, 1, 2, 0]],
+			[true, [0, 1, 2, 0]]]:   # whether the foe is fallen; the pairs, the foe second or first
+		var fallen: bool = case[0]
+		var pairs := PackedInt32Array(case[1])
 		var c := SoldierPushBack.Crowd.new()
 		c.add_group(TOUCH, [])
 		c.add_group(TOUCH, [])
@@ -981,12 +1018,11 @@ func test_a_fallen_man_holds_nobody_and_is_held_by_nothing() -> void:
 		c.add(Vector2(TOUCH, 0), Vector2(TOUCH, 0), Vector2.ZERO, MASS, R, STRENGTH, 1, 1, false,
 				false, fallen)
 		var none := PackedByteArray([0, 0])
-		SoldierPressStop.settle(c, PackedInt32Array([0, 1, 0, 2]), PackedInt32Array([0, 1]), none,
-				none)
+		SoldierPressStop.settle(c, pairs, PackedInt32Array([0, 1]), none, none)
 		var held := PackedByteArray([0, 0, 0]) if fallen else PackedByteArray([1, 1, 1])
-		assert_eq(c.held_fast, held, "foe fallen %s: who is held fast" % fallen)
+		assert_eq(c.held_fast, held, "foe fallen %s, pairs %s: who is held fast" % [fallen, pairs])
 		assert_eq(c.vel[1], step if fallen else Vector2.ZERO,
-				"foe fallen %s: the comrade's speed into the man before him" % fallen)
+				"foe fallen %s, pairs %s: the comrade's speed into the man before him" % [fallen, pairs])
 	var d := SoldierPushBack.Crowd.new()
 	var rock: Array[Rect2] = [Rect2(0, -50, 40, 100)]   # its west face on x = 0
 	d.add_group(TOUCH, rock, Rect2(-200, -100, 200, 200))   # the ground's east edge on x = 0

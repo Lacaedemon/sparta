@@ -98,29 +98,31 @@ static func fence_holds(c: Crowd, i: int) -> Vector2:
 	return out
 
 
-## The way the rock holds man `i` of `c` as he stands now, into it (a unit vector; zero for none):
-## it held him off it this tick (Crowd.rock_n), and he still stands, but for the roundoff in where
-## he stands, on a face of its margin that stops him going back that way, as the fence holds each
-## edge alone (fence_holds). A later move that carried him off that face lets him go, round a
-## corner onto another face or onto another rock's margin too; a man merely standing on it, his own
-## step stopped there (SoldierBodies._keep_out_of_terrain), is not held, as the fence never holds a
-## man's own running.
+## The ways the rock holds man `i` of `c` as he stands now, each axis alone as the fence holds each
+## edge (fence_holds): -1, 1 or 0 for none, pointing into it. On each axis it held him off it this
+## tick (Crowd.rock_n; out of a corner, on both), it holds him while he still stands, but for the
+## roundoff in where he stands, on a face of a rect of its margin turned the way it held him off
+## on that axis. He is let go on that axis once he is off every such face; a man merely standing on
+## it, his own step stopped there (SoldierBodies._keep_out_of_terrain), is not held, as the fence
+## never holds a man's own running.
 static func rock_holds(c: Crowd, i: int) -> Vector2:
-	var n: Vector2 = c.rock_n[i]
+	var n: Vector2 = c.rock_n[i]   # points out of it, off each face it held him on
 	if n == Vector2.ZERO:
 		return Vector2.ZERO
 	var p: Vector2 = c.pos[i]
 	var roundoff: float = PushBackRoundoff.at(p)
+	var out := Vector2.ZERO
 	for r: Rect2 in c.group_grown[c.group[i]]:
 		var r_out: Rect2 = r.grow(roundoff)
 		var along_x: bool = p.x >= r_out.position.x and p.x <= r_out.end.x
 		var along_y: bool = p.y >= r_out.position.y and p.y <= r_out.end.y
 		var off_x: float = p.x - r.end.x if n.x > 0.0 else r.position.x - p.x
 		var off_y: float = p.y - r.end.y if n.y > 0.0 else r.position.y - p.y
-		if (n.x != 0.0 and along_y and absf(off_x) <= roundoff) \
-				or (n.y != 0.0 and along_x and absf(off_y) <= roundoff):
-			return -n
-	return Vector2.ZERO
+		if n.x != 0.0 and along_y and absf(off_x) <= roundoff:
+			out.x = -signf(n.x)
+		if n.y != 0.0 and along_x and absf(off_y) <= roundoff:
+			out.y = -signf(n.y)
+	return out
 
 
 ## Move man `i` of `c` out to `q`, where something holds him off: its reaction is added to his

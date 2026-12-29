@@ -59,8 +59,10 @@ static func of(c: SoldierPushBack.Crowd, pairs: PackedInt32Array,
 		if c.down[i] == 1:
 			continue
 		var rock: Vector2 = PushBackHold.rock_holds(c, i)
-		if rock != Vector2.ZERO:
-			holds.add(i, rock)
+		if rock.x != 0.0:
+			holds.add(i, Vector2(rock.x, 0.0))
+		if rock.y != 0.0:
+			holds.add(i, Vector2(0.0, rock.y))
 		var fence: Vector2 = PushBackHold.fence_holds(c, i)
 		if fence.x != 0.0:
 			holds.add(i, Vector2(fence.x, 0.0))
