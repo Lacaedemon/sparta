@@ -4010,6 +4010,26 @@ Archers, infantry and spearmen stand side by side and are sent a short way north
 All three step off together, each in its ranks, and halt one after the other as each comes to its place.
 :::
 
+Sent farther at a slant, a unit wheels onto its way before it marches off.
+Units who stand close beside each other have no room for that, as each would wheel in among the men of the next.
+So the whole line keeps its front and goes across as it stands, however far it is sent (@fig-line-keeps-front).
+Leave a wider gap between them if you want each unit to turn and face the way it is going.
+
+::: {#fig-line-keeps-front .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/line_keeps_front.jpg">
+  <source src="media/line_keeps_front.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Infantry, spearmen and infantry stand half a metre apart and are sent 15 m north-east as one group.
+None of them turns: they march across with their fronts to the north and halt in line.
+:::
+
 ## Order-response delay
 
 Units don't react instantly to orders. There is a brief **reaction delay** before they

@@ -2828,6 +2828,7 @@ func _give_order(cmd: Dictionary) -> void:
 	# on its way when he delegates the unit does not take it back again.
 	if not cmd.get("taken_back", false):
 		_revoke_delegation(cmd["units"])
+	cmd = cmd.duplicate()   # what the general adds to it goes out with the word, and into no record of the order
 	var marks: Dictionary = _marks_as_given(cmd) if int(cmd["target"]) == -1 else {}
 	for parcel in OrderParcel.split(cmd, _unit_by_uid, marks):
 		var team: int = _unit_by_uid(int(parcel["to"][0])).team
@@ -2838,6 +2839,16 @@ func _give_order(cmd: Dictionary) -> void:
 			signalled = signalled and _team_units(team).all(
 					func(u: Unit) -> bool: return _uids_contain(cmd["units"], u.uid))
 		_dispatch.send(parcel, team, signalled, _team_units(team))
+
+
+## Whether the line `marching` is to keep its front to `dest` (LineFront). Its marks are then read off it.
+func _word_on_front(marching: Array[Unit], centre: Vector2, dest: Vector2) -> bool:
+	if not LineFront.is_kept(marching, centre, dest):
+		return false
+	for u in marching:
+		if LineFront.goes_aslant(u, dest - centre):
+			u.march_front = u.facing
+	return true
 
 
 ## Where each unit of a line ordered to march is to stand, by uid. The general settles it for the whole
@@ -2851,8 +2862,9 @@ func _marks_as_given(cmd: Dictionary) -> Dictionary:
 		u.forget_ordered_front()   # the marks are read off how each will stand on this order
 	var centre: Vector2 = _centroid_of_uids(cmd["units"])
 	# A mark cut short here is cut by whoever gives the order, as he gives it, so no rider brings it back.
-	var marks: Dictionary = GroupMarksApart.marks(marching, centre, GroupMark.given(
-			marching, centre, Vector2(cmd["x"], cmd["y"]), _tell_order_outcome))
+	var dest: Vector2 = GroupMark.given(marching, centre, Vector2(cmd["x"], cmd["y"]), _tell_order_outcome)
+	cmd["keeps_front"] = _word_on_front(marching, centre, dest)
+	var marks: Dictionary = GroupMarksApart.marks(marching, centre, dest)
 	for i in marching.size():
 		marching[i].deploy_facing = fronts[i][0]
 		marching[i].ordered_facing = fronts[i][1]
@@ -3846,6 +3858,7 @@ func _apply_order_cmd_unmarked(cmd: Dictionary, from_player: bool) -> void:
 	# (which reach the same positions at this tick) stay in lockstep.
 	var centroid := Vector2.ZERO
 	var marks := {}   # by uid, the mark of each unit that marches now
+	var keeps_front: bool = cmd.get("keeps_front", false)   # as the general said, whose word this brings
 	if is_move:
 		centroid = _centroid_of_uids(cmd["units"])
 	if is_move and not append:
@@ -3853,6 +3866,7 @@ func _apply_order_cmd_unmarked(cmd: Dictionary, from_player: bool) -> void:
 		for u in marching:
 			u.forget_ordered_front()   # the marks are read off how each will stand on this order
 		dest = GroupMark.given(marching, centroid, dest, _on_unit_order_outcome)
+		keeps_front = keeps_front or _word_on_front(marching, centroid, dest)
 		marks = GroupMarksApart.marks(marching, centroid, dest)
 	# In distributed attack mode, pre-sort all live enemies by proximity to the clicked
 	# target so each ordered unit gets its own assignment. Ties broken by uid for replay
@@ -4157,6 +4171,8 @@ func _apply_order_cmd_unmarked(cmd: Dictionary, from_player: bool) -> void:
 				# would defeat the whole point of a continuous, no-halt maneuver.
 				var order := Order.new_move(point, mode, gait, gait >= UnitRef.GAIT_RUN)
 				order.cover_uid = int(cmd.get("cover", -1))
+				if keeps_front and LineFront.goes_aslant(u, move_vec):
+					order.line_front = u.facing
 				# Only a NORMAL-stance plain move gets the disengage-time policy -- see
 				# ENGAGED_FRACTION_CANCELS_MOVE's own doc comment. Set on the top-level `order`
 				# (current_order), not a REFORM/march child leaf split off it below --

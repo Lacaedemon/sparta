@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/line-sent-on-a-slant-2140.json",
+  "caption": "Three foot units stand in line, half a metre apart, and are sent 15 m off on a slant as one group. They have no room to wheel, so they keep the line's front, march across together and halt in line. Before, each wheeled onto its way: the spearmen in the middle were crowded by the units beside them, and all three ended turned to the side.",
+  "fixed_fps": 30,
+  "max_frames": 510,
+  "fps": 15,
+  "width": 720
+}
