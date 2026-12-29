@@ -15,7 +15,8 @@ const SPARE := 2.0
 ## The way of `unit` from `from` through `points` on a front of `files`: each turn moved back along the leg
 ## after it, or on along the leg before it, by the least that leaves the block room to wheel there clear of
 ## every box of `ways`, or to go off with its front kept. A turn with no such place near stays, or the way is
-## none, if it is to have room at `all_of_them`. Where it cannot go off as it stands, it goes elsewhere first.
+## none, if it is to have room at `all_of_them`. Where it cannot go off as it stands, it goes elsewhere first, and so it
+## does where it finds no room at a later turn but would have it from there.
 static func with_room(unit: Unit, ways: RouteRoundBoxes, from: Vector2, points: PackedVector2Array,
 		files: int, all_of_them: bool = false) -> PackedVector2Array:
 	ways.ends_at = Vector2.INF if points.is_empty() else points[-1]
@@ -24,11 +25,13 @@ static func with_room(unit: Unit, ways: RouteRoundBoxes, from: Vector2, points: 
 	if files != unit.formation_files(unit.soldiers):
 		from -= unit.facing * maxf(0.0, half.y - unit._formation_local_half_extents().y)
 	var out: PackedVector2Array = placed(unit, ways, from, points, half, all_of_them)
-	if points.is_empty() or not out.is_empty() and goes_off(unit, ways, from, out[0], half):
+	var off: bool = not out.is_empty() and goes_off(unit, ways, from, out[0], half)
+	if points.is_empty() or off and (all_of_them or not placed(unit, ways, from, points, half, true).is_empty()):
 		return InLineWithGap.from_here(unit, from, out)
 	var first: Vector2 = InLineWithGap.first(unit, ways, from, points, half)
 	if first.is_finite():
-		out = placed(unit, ways, from, PackedVector2Array([first]) + points, half, all_of_them)
+		var in_line: PackedVector2Array = placed(unit, ways, from, PackedVector2Array([first]) + points, half, off or all_of_them)
+		out = out if off and in_line.is_empty() else in_line
 	elif all_of_them:
 		return PackedVector2Array()
 	return InLineWithGap.from_here(unit, from, out)
@@ -172,7 +175,7 @@ static func _aside(unit: Unit, front: Vector2, turn: float, half: Vector2) -> Ve
 
 
 ## Where such a block wheels between the two `legs` (three points), its front on the first that
-## `on_leg` gives for where it ends, or INF. If `by_front`, the second needs the room of the front only.
+## `on_leg` gives for where it ends, on the field, or INF. If `by_front`, the second needs the room of the front only.
 static func _place(unit: Unit, ways: RouteRoundBoxes, legs: Array[Vector2], on_leg: Callable, half: Vector2,
 		by_front: bool) -> Vector2:
 	var spare: Vector2 = half + Vector2.ONE * SPARE * unit.soldier_body_radius()
@@ -186,7 +189,7 @@ static func _place(unit: Unit, ways: RouteRoundBoxes, legs: Array[Vector2], on_l
 			kept = on_leg.call(short - _aside(unit, kept, kept.angle_to(onto), half))
 		for at: Vector2 in [short - _aside(unit, kept, kept.angle_to(onto), half),
 				legs[1] + legs[0].direction_to(legs[1]) * k * STEP]:
-			if KeptWay.is_open(ways, legs[0], PackedVector2Array([at])) \
+			if unit.field_bounds.has_point(at) and KeptWay.is_open(ways, legs[0], PackedVector2Array([at])) \
 					and wheels(unit, ways, at, legs[2], on_leg.call(at), half) \
 					and _wheels_at(unit, ways, at, legs[2], on_leg.call(at), spare, half, by_front):
 				return at

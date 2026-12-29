@@ -1,0 +1,16 @@
+{
+  "_comment": "A river 9.5 m across with one ford 6 m wide and 0.6 m deep. Forty swordsmen stand on the north bank, to the west of the ford, and are sent over to the south-west. Their outer files fall back, for the ford is narrower than their front, and the deep column goes to a place before the ford and in line with it, its front kept, and straight over from there with all its men. Drill mode, one team, the men keep formation on each other.",
+  "seed": "23645",
+  "drill": true,
+  "map": {"field": [1200, 900], "terrain": [], "rivers": [{"rect": [0, 330, 1200, 190], "flow": "x", "depth_m": 1.8, "bank_rise_m": 0.25, "bank_run_m": 0.6, "shelf_m": 4.0, "fords": [{"from": 640, "to": 762, "depth_m": 0.6}]}]},
+  "camera": [{"tick": 0, "x": 620, "y": 430, "zoom": 0.85}],
+  "scenario": [{"team": 0, "type": "Infantry", "x": 596, "y": 140, "count": 40, "facing": [0, 1]}],
+  "steps": [{"tick": 10, "click": [596, 140]}, {"tick": 16, "rmb_click": [440, 846]}],
+  "state": [10, 100, 200, 300, 400, 500, 600, 700, 800, 900, 1000, 1100, 1200, 1300, 1400, 1500, 1600, 1700, 1800, 1900, 2000, 2100, 2200, 2300, 2400, 2500, 2600, 2700, 2800, 2900, 3000, 3100, 3200, 3300, 3400, 3500, 3600, 3700, 3800],
+  "expect": [
+    {"tick": 10, "uid": 0, "field": "position", "value": [596, 140], "tol": 2.0},
+    {"tick": 1200, "uid": 0, "field": "position", "value": [701, 303], "tol": 12.0},
+    {"tick": 3500, "uid": 0, "field": "position", "min": [null, 560]},
+    {"tick": 3500, "uid": 0, "field": "soldiers_in_block_terrain", "value": 0}
+  ]
+}

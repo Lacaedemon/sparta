@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/column-in-line-with-the-ford-2364.json",
+  "caption": "Forty infantry are sent over a river by a ford narrower than their front. Their outer files fall back, and the deep column gets in line with the ford while it is still on the bank, its front kept, and goes straight over with all its men. Before, it wheeled toward the ford, had no room to wheel back, went in sideways with its long side across the ford, and its last men stuck at the edge of the deep.",
+  "fixed_fps": 30,
+  "max_frames": 1900,
+  "fps": 12,
+  "width": 720
+}
