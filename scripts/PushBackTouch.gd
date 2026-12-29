@@ -25,12 +25,13 @@ static func touch(c: Crowd, i: int, j: int) -> float:
 
 
 ## Whether men `i` and `j` of `c` touch, apart: within the touching distance, give or take the
-## roundoff in where each of the two stands (_roundoff). PushBackFelt._touching reads the same
-## distance but also counts two men standing on one point, who have no line between them here.
+## roundoff in where each of the two stands (_roundoff). Two men no farther apart than that roundoff
+## stand on one point, with no line between them here. PushBackFelt._touching reads the same
+## distance but also counts two men standing on one point.
 static func touching(c: Crowd, i: int, j: int) -> bool:
 	var d: float = c.pos[i].distance_to(c.pos[j])
 	var roundoff: float = _roundoff(c, i) + _roundoff(c, j)
-	return d > SoldierPushBack.COINCIDENT and d <= touch(c, i, j) + roundoff
+	return d > roundoff and d <= touch(c, i, j) + roundoff
 
 
 ## The widest distance at which man `i` of `c` touches any other: no less than touch(c, i, j) for

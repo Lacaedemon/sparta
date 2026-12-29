@@ -824,6 +824,23 @@ func test_far_out_only_men_touching_are_held_fast() -> void:
 	assert_almost_eq(c.vel[5].x, 0.9, 1e-6, "the comrade behind the foes apart goes on")
 
 
+## 1000 wu out, two men a few float steps apart stand on one point: within the roundoff of where
+## each stands (0.001 wu each), so PushBackTouch.touching finds no line between them. Two men
+## farther apart than that roundoff, but within touching, touch.
+func test_far_out_two_men_a_few_float_steps_apart_stand_on_one_point() -> void:
+	var c := SoldierPushBack.Crowd.new()
+	c.add_group(TOUCH, [])
+	var o := Vector2(1000, 0)
+	var ulp: float = pow(2.0, -14)   # one float32 step between 512 and 1024
+	for p: Vector2 in [o, o + Vector2(2.0 * ulp, 0), o + Vector2(0, 60), o + Vector2(0.003, 60)]:
+		c.add(p, p, Vector2.ZERO, MASS, R, STRENGTH, 0, 0, true, false)
+	assert_gt(c.pos[0].distance_to(c.pos[1]), 0.0, "setup: the first two do not stand on one float")
+	assert_lt(c.pos[0].distance_to(c.pos[1]), 0.001, "setup: a few float steps apart")
+	assert_false(PushBackTouch.touching(c, 0, 1), "a few float steps apart: one point, no touch")
+	assert_false(PushBackTouch.touching(c, 1, 0), "either way round")
+	assert_true(PushBackTouch.touching(c, 2, 3), "past the roundoff, within touching: they touch")
+
+
 ## A man at the origin held fast from going east `by` the rock he was held off, the edge of his
 ## ground he was held off, or a foe touching him; a comrade from the west stepping `west_step` (wu
 ## per tick) to end touching him, and one from the south going north at 30 wu/s, settled by the press
