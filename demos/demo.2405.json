@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/rout-parts-round-a-hill-2405.json",
+  "caption": "Forty swordsmen break with a hill behind them. They part and run round it on both sides, and the men following cut at the runners they catch. Before, a runner caught this way was left alone: two to five men stood unharmed among the foe against the rock until the clip ended.",
+  "fixed_fps": 30,
+  "max_frames": 350,
+  "fps": 15,
+  "width": 720
+}

@@ -88,6 +88,41 @@ func test_men_on_the_march_go_by() -> void:
 	assert_false(_strikes(staged[0]))
 
 
+## Block and rout of _penned, the block on the move with the rout as the foe it goes at.
+func _following() -> Array:
+	var staged: Array = _penned()
+	staged[0].state = Unit.State.MOVING
+	staged[0]._quarry = staged[1]
+	return staged
+
+
+func test_men_following_a_rout_strike_the_runners_they_catch() -> void:
+	var staged: Array = _following()
+	staged[0].target_enemy = staged[1]
+	var before: float = _hp(staged[1])
+	assert_true(_strikes(staged[0]), "ordered at the rout, they strike the man they catch")
+	assert_lt(_hp(staged[1]), before, "and their blows land")
+
+
+func test_men_going_at_a_rout_with_no_order_strike_too() -> void:
+	assert_true(_strikes(_following()[0]))
+
+
+func test_men_on_a_march_past_a_rout_go_by() -> void:
+	var staged: Array = _following()
+	var block: Unit = staged[0]
+	block.has_move_target = true
+	assert_false(_strikes(block), "a plain march order takes them past the runner")
+	block.order_mode = Unit.ORDER_CHASE
+	assert_true(_strikes(block), "but a block told to chase does not let him go")
+
+
+func test_men_going_at_a_formed_foe_go_by_a_runner() -> void:
+	var staged: Array = _following()
+	staged[0]._quarry = _unit(1, 10)
+	assert_false(_strikes(staged[0]))
+
+
 func test_a_block_the_far_tier_resolves_throws_no_blow() -> void:
 	var staged: Array = _penned()
 	staged[0].tier = FormationTier.FAR
