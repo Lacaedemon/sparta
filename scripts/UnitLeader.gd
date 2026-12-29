@@ -88,6 +88,8 @@ static func decide(u: Unit, all_units: Array, directive: Dictionary = {},
 	if u.current_order != null and u.current_order.type == Order.Type.REINFORCE:
 		return {}
 
+	directive = FollowsInReserve.as_seen(u, directive, all_units)
+
 	# A recalled screen turns its back on the foes it breaks off from, so those are no threat to turn
 	# on: only one on the ground it falls back over is.
 	var back := Vector2.ZERO
@@ -403,6 +405,8 @@ static func _move_directive_cmd(u: Unit, directive: Dictionary,
 		"y": point.y,
 		"target": -1,
 	}
+	if directive.has("from_x"):
+		cmd["goes_on"] = true   # after the unit he follows (FollowsInReserve)
 	if mode >= 0:
 		cmd["mode"] = mode
 	if directive.has("flank_uid"):
