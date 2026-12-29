@@ -1,5 +1,5 @@
 {
-  "_comment": "Formation-preview demo: hold Space so the orders overlay is live, select the Spearmen (seed 12345, ~120,232.5), then right-click to march them south. While the regiment marches, the ghost dots show exactly where each soldier will stand on arrival. hold_space fires at tick 2 so the overlay is up before the move order lands.",
+  "_comment": "Formation-preview demo: hold Space so the orders overlay is live, select the Spearmen (seed 12345, ~91,232.5), then right-click to march them south. While the regiment marches, the ghost dots show exactly where each soldier will stand on arrival. hold_space fires at tick 2 so the overlay is up before the move order lands.",
   "seed": "12345",
   "camera": [
     {
@@ -17,17 +17,17 @@
     {
       "tick": 8,
       "click": [
-        120,
+        91,
         232.5
       ]
     },
     {
       "tick": 24,
       "rmb_click": [
-        120,
+        91,
         512.5
       ]
     }
   ],
-  "spawn_fingerprint": "162bed3a3bdaf3f7ac00045254efa6d9"
+  "spawn_fingerprint": "b7fb0070f15ca6a7eb076708f1656004"
 }

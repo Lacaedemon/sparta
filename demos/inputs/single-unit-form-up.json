@@ -1,5 +1,5 @@
 {
-  "_comment": "Scripted-input demo: click-select the Spearmen (uid 0, spawned at ~120,232.5 on seed 12345), then right-drag a flank line to deploy them. Driven through the real SelectionManager by tools/demo/DemoInputRecorder.gd. Coordinates are world-space; ticks are physics ticks (60/s).",
+  "_comment": "Scripted-input demo: click-select the Spearmen (uid 0, spawned at ~91,232.5 on seed 12345), then right-drag a flank line to deploy them. Driven through the real SelectionManager by tools/demo/DemoInputRecorder.gd. Coordinates are world-space; ticks are physics ticks (60/s).",
   "seed": "12345",
   "camera": [
     {
@@ -13,7 +13,7 @@
     {
       "tick": 8,
       "click": [
-        120,
+        91,
         232.5
       ]
     },
@@ -21,17 +21,17 @@
       "tick": 24,
       "rmb_drag": {
         "from": [
-          275,
+          254.2,
           392.5
         ],
         "to": [
-          40,
+          11,
           392.5
         ]
       }
     }
   ],
-  "spawn_fingerprint": "162bed3a3bdaf3f7ac00045254efa6d9",
+  "spawn_fingerprint": "b7fb0070f15ca6a7eb076708f1656004",
   "defect_exemptions": {
     "path_crossing": {
       "uids": [

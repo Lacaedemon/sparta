@@ -1178,7 +1178,7 @@ func _dress_front_on_line(u: Unit) -> void:
 		u.position -= u.facing * front
 
 
-## A loadout entry's own half-width in a spawn line: its per-type FILE pitch (metres to wu;
+## A loadout entry's own half-width in a spawn line, its outer men's bodies counted: its per-type FILE pitch (metres to wu;
 ## cavalry files sit ~1 m apart vs the 0.45 m foot floor) scaled by the formation-mode density,
 ## so a wide cavalry block's spawn gap accounts for the ground its horses actually cover.
 ## Shared by _spawn_line and a custom matchup's own line-up (_custom_matchup_scenario).
@@ -1188,7 +1188,10 @@ func _line_half_width(d: Dictionary) -> float:
 	var sub_struct: int = _parse_subunit_structure(d.get("subunit_structure", "none"))
 	var sub_size: int = int(d.get("subunit_size", 0))
 	var is_cav: bool = bool(d.get("cav", false))
-	return UnitFormation.half_width_for_soldiers(d["soldiers"], d_spacing, sub_struct, sub_size, is_cav)
+	# The grid ends at the middle of the outer men; half of each man's body stands outside it.
+	var outer_man: float = Unit.CAV_MARK_RADIUS if is_cav else Unit.MARK_RADIUS
+	return UnitFormation.half_width_for_soldiers(d["soldiers"], d_spacing, sub_struct, sub_size, is_cav) \
+			+ outer_man
 
 
 ## Given each unit's own half-width (already formation-density-scaled, see _line_half_width)

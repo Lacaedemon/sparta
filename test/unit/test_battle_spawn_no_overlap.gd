@@ -43,6 +43,24 @@ func test_default_line_units_do_not_overlap() -> void:
 				[a.unit_name, half_a, b.unit_name, half_b, gap])
 
 
+func test_no_two_men_of_neighbouring_blocks_start_in_each_other() -> void:
+	# The outer men of two blocks have bodies too: the grids alone being apart left
+	# the outer horses of two neighbouring squadrons standing in each other.
+	var battle: Node = load("res://scenes/Battle.tscn").instantiate()
+	add_child_autofree(battle)
+	var units: Array[Node] = get_tree().get_nodes_in_group("units")
+	assert_eq(units.size(), 10, "precondition: the standard five a side")
+	for i in range(units.size()):
+		for j in range(i + 1, units.size()):
+			var a: Unit = units[i]
+			var b: Unit = units[j]
+			var nearest: float = INF
+			for man in a.soldier_world_slots(a.soldiers):
+				for other in b.soldier_world_slots(b.soldiers):
+					nearest = minf(nearest, man.distance_to(other))
+			assert_gt(nearest, a.soldier_body_radius() + b.soldier_body_radius(),
+					"%s and %s start %.1f wu apart, man to man" % [a.unit_name, b.unit_name, nearest])
+
 
 func test_max_campaign_stack_stays_within_field() -> void:
 	# At CampaignBattle.MAX_UNITS (12), cycling the standard 5-archetype loadout

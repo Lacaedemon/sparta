@@ -1,5 +1,5 @@
 {
-  "_comment": "Group attack distributed mode demo: box-select three player regiments (Spearmen/Infantry/Archers, seed 12345, front ranks on the y=300 line), press X to switch from focused to distributed attack, then right-click the enemy Spearmen at (120,727.5). Each selected unit automatically targets a different nearby enemy instead of all piling onto one. The HUD flashes 'Attack: distributed' when X is pressed.",
+  "_comment": "Group attack distributed mode demo: box-select three player regiments (Spearmen/Infantry/Archers, seed 12345, front ranks on the y=300 line), press X to switch from focused to distributed attack, then right-click the enemy Spearmen at (91,727.5). Each selected unit automatically targets a different nearby enemy instead of all piling onto one. The HUD flashes 'Attack: distributed' when X is pressed.",
   "seed": "12345",
   "camera": [
     {
@@ -14,11 +14,11 @@
       "tick": 6,
       "box": {
         "from": [
-          80,
+          51,
           160
         ],
         "to": [
-          700,
+          691.2,
           300
         ]
       }
@@ -30,7 +30,7 @@
     {
       "tick": 48,
       "rmb_click": [
-        120.0,
+        91.0,
         727.5
       ]
     }
@@ -41,7 +41,7 @@
       "uid": 0,
       "field": "position",
       "value": [
-        120.0,
+        91.0,
         232.5
       ]
     },
@@ -55,5 +55,5 @@
       "value": "MOVING"
     }
   ],
-  "spawn_fingerprint": "162bed3a3bdaf3f7ac00045254efa6d9"
+  "spawn_fingerprint": "b7fb0070f15ca6a7eb076708f1656004"
 }

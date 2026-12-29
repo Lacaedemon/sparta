@@ -1,5 +1,5 @@
 {
-  "_comment": "Cycle-charge stance demo (seed 12345): box-select the player's two cavalry regiments (right of the line, ~x 1027 and 1356, front ranks on the y=300 line, cavalry centres at y -180), press J to arm the Cycle charge stance, then right-click the enemy Infantry regiment at (291,723). The horse charges in, lands its momentum hit, then peels back to a standoff and charges AGAIN -- the caracole loop -- instead of grinding in melee once the charge bonus is spent. The HUD flashes 'Cycle charge' when J is pressed and the order cursor turns violet. Uids 8 and 9's overlap exemptions and uid 3's facing_flutter exemption are gone: since #1880 each passes the gating scan, and on dense 2-tick FULL dumps (every exemption removed, Windows) each passes on every one of seeds 0 to 4 on e57be4c6, where 9f9bddee reads, on seeds 0 to 4, pass, 0.56, pass, pass, pass for uid 8 and 3.24, pass, pass, pass, pass for uid 9 against 5.0, and pass, pass, pass, pass, 4.00 for uid 3 against 3. Measured 2026-10-31 on the tree later committed as e57be4c6; seed 0 re-checked on e57be4c6 2026-11-01. The square casualty close-up moves this clip from tick 988 on every one of seeds 0 to 4 (6d2c54a8 against the merge-base b055ef7f; unchanged by the merge of d0272c6d). Three exemptions went stale and are gone: overlap uid 6, path_crossing uid 3 and facing_flutter uid 4 each pass on all five seeds on dense 2-tick FULL dumps with every exemption removed, on c078f6cd and on b055ef7f alike (uid 6 overlap 17.07 wu against 2.25; uid 3 path_crossing 0.0 against 0.15; uid 4 facing_flutter 0, 0, 0, 1, 0 here and 1, 0, 0, 1, 0 on b055ef7f, against 3). Uid 3 is exempted for facing_flutter instead (see that reason). Measured 2026-11-03, Windows.",
+  "_comment": "Cycle-charge stance demo (seed 12345): box-select the player's two cavalry regiments (right of the line, ~x 1030 and 1380, front ranks on the y=300 line, cavalry centres at y -180), press J to arm the Cycle charge stance, then right-click the enemy Infantry regiment at (271,723). The horse charges in, lands its momentum hit, then peels back to a standoff and charges AGAIN -- the caracole loop -- instead of grinding in melee once the charge bonus is spent. The HUD flashes 'Cycle charge' when J is pressed and the order cursor turns violet. Uids 8 and 9's overlap exemptions and uid 3's facing_flutter exemption are gone: since #1880 each passes the gating scan, and on dense 2-tick FULL dumps (every exemption removed, Windows) each passes on every one of seeds 0 to 4 on e57be4c6, where 9f9bddee reads, on seeds 0 to 4, pass, 0.56, pass, pass, pass for uid 8 and 3.24, pass, pass, pass, pass for uid 9 against 5.0, and pass, pass, pass, pass, 4.00 for uid 3 against 3. Measured 2026-10-31 on the tree later committed as e57be4c6; seed 0 re-checked on e57be4c6 2026-11-01. The square casualty close-up moves this clip from tick 988 on every one of seeds 0 to 4 (6d2c54a8 against the merge-base b055ef7f; unchanged by the merge of d0272c6d). Three exemptions went stale and are gone: overlap uid 6, path_crossing uid 3 and facing_flutter uid 4 each pass on all five seeds on dense 2-tick FULL dumps with every exemption removed, on c078f6cd and on b055ef7f alike (uid 6 overlap 17.07 wu against 2.25; uid 3 path_crossing 0.0 against 0.15; uid 4 facing_flutter 0, 0, 0, 1, 0 here and 1, 0, 0, 1, 0 on b055ef7f, against 3). Uid 3 is exempted for facing_flutter instead (see that reason). Measured 2026-11-03, Windows.",
   "seed": "12345",
   "state": [
     8,
@@ -83,11 +83,11 @@
       "tick": 6,
       "box": {
         "from": [
-          950,
+          950.7,
           -260
         ],
         "to": [
-          1450,
+          1473.4,
           -100
         ]
       }
@@ -99,7 +99,7 @@
     {
       "tick": 48,
       "rmb_click": [
-        291.0,
+        271.0,
         723
       ]
     }
@@ -110,7 +110,7 @@
       "uid": 3,
       "field": "position",
       "value": [
-        1026.88,
+        1030.5,
         -180.0
       ]
     },
@@ -119,7 +119,7 @@
       "uid": 4,
       "field": "position",
       "value": [
-        1356.12,
+        1379.5,
         -180.0
       ]
     },
@@ -133,7 +133,7 @@
       "value": "Cycle charge"
     }
   ],
-  "spawn_fingerprint": "162bed3a3bdaf3f7ac00045254efa6d9",
+  "spawn_fingerprint": "b7fb0070f15ca6a7eb076708f1656004",
   "defect_exemptions": {
     "follow_error": {
       "uids": [3, 4],

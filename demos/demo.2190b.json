@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/room-between-squadrons-2190.json",
+  "caption": "The two squadrons of horse of the default battle, where their flanks meet. They now start with room for the horses on their flanks; before, the outer horses stood in each other. The left one rides forward to the foot of the hill, then the right one.",
+  "fixed_fps": 30,
+  "max_frames": 210,
+  "fps": 15,
+  "width": 720
+}

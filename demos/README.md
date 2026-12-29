@@ -1288,22 +1288,24 @@ Every block opens inside the close-tier band
 The horizontal spacing is no longer a flat 150 px per unit (issue
 #677: a flat spacing let a wide LOOSE-order Archers regiment overlap its
 Infantry neighbour) -- each adjacent pair's gap widens to fit their actual
-formation widths, so the standard 5v5's `x` positions are:
+formation widths, the bodies of their outer men counted, so the standard 5v5's `x` positions are:
 
 | uid | Type | `x` |
 | --- | --- | --- |
-| 0 / 5 | Spearmen | 120.0 |
-| 1 / 6 | Infantry | 291.0 |
-| 2 / 7 | Archers | 641.99 |
-| 3 / 8 | Cavalry | 1026.92 |
-| 4 / 9 | Cavalry | 1356.09 |
+| 0 / 5 | Spearmen | 91.0 |
+| 1 / 6 | Infantry | 271.0 |
+| 2 / 7 | Archers | 631.0 |
+| 3 / 8 | Cavalry | 1030.5 |
+| 4 / 9 | Cavalry | 1379.5 |
 
 Cavalry rows sit on their own wider grid pitch (2.0 m between files, 6.0 m
 between ranks at the Normal default; 1 m x 3 m when packed Tight), and the
 foot regiments now stand at the 2x pyknosis default rather than the old
 synaspismos floor -- the line re-spaced around those wider blocks, which is
-why every unit's `x` shifted from the previous table (452.0 / 602.0 / 781.99 /
+why every unit's `x` shifted from an earlier table (452.0 / 602.0 / 781.99 /
 978.93 / 1148.09).
+They shifted again (from 120.0 / 291.0 / 641.99 / 1026.92 / 1356.09)
+once the gaps counted the outer men's bodies.
 A scripted click aimed at a unit must use the coordinates above; a click at a
 unit's old position can land in dead ground and silently select nothing (see
 the input-script contract's warning about silent no-op gestures).
