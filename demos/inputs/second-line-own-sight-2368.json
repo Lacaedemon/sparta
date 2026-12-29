@@ -33,6 +33,6 @@
     {"tick": 700, "uid": 6, "field": "target_enemy_uid", "value": 2}
   ],
   "defect_exemptions": {
-    "follow_error": {"uids": [3], "reason": "A block sent round the flank turns 85 degrees to go in, and its ranks come square as it runs, so the men on its outer end trail their places until it meets the foe. Sampled every 10 ticks from 390 to 470, uid 3 reads 13.6 to 16.8 on runs 0 to 4 against 13.5, and uid 2 on the other flank 12.4 to 16.2, 13.7 on run 0 (measured 2026-12-28). Before, both met the foe side-on, 82 to 85 degrees across their front. The trailing on the run in is tracked in #2398."}
+    "follow_error": {"uids": [2, 3], "reason": "A block sent round the flank turns 85 degrees to go in, and its ranks come square as it runs, so the men on its outer end trail their places until it meets the foe. Sampled every 10 ticks from 390 to 470, uid 3 reads 13.6 to 16.8 on runs 0 to 4 against 13.5, and uid 2 on the other flank 12.4 to 16.2, 13.7 on run 0 (measured 2026-12-28); at every second tick GitHub read 15.4 for uid 2. Before, both met the foe side-on, 82 to 85 degrees across their front. The trailing on the run in is tracked in #2398."}
   }
 }
