@@ -1,0 +1,30 @@
+{
+  "_comment": "A line of foot goes a short way aslant together. Sixty archers (uid 0), a hundred infantry (uid 1) and a hundred and forty spearmen (uid 2) stand abreast, facing north, a few paces between them. They are taken in one box and sent some 7 m north-west as one group. Each block keeps its front and steps across as it faces. The way is a slant, so the block on the leading side is beside the next one, not ahead of it: all three step off together and arrive in their ranks. Before, each block took the one beside it for one ahead of it and stood until that one had drawn off, while the block on its other side walked into its flank and came apart. An empty map of its own keeps the default hill out of the way. Drill mode, one order, one still camera.",
+  "seed": "214077",
+  "drill": true,
+  "map": {"field": [1500, 1100], "terrain": []},
+  "scenario": [
+    {"team": 0, "type": "Archers", "x": 480, "y": 700, "count": 60, "facing": [0, -1]},
+    {"team": 0, "type": "Infantry", "x": 800, "y": 700, "count": 100, "facing": [0, -1]},
+    {"team": 0, "type": "Spearmen", "x": 964, "y": 700, "count": 140, "facing": [0, -1]}
+  ],
+  "camera": [{"tick": 0, "x": 575.0, "y": 640.0, "zoom": 0.95}],
+  "steps": [
+    {"tick": 10, "box": {"from": [150, 480], "to": [1200, 980]}},
+    {"tick": 40, "rmb_click": [700, 560]}
+  ],
+  "state": [8, 90, 120, 180, 240, 300, 360, 420, 480, 540, 600, 700],
+  "expect": [
+    {"tick": 8, "uid": 0, "field": "position", "value": [480, 700]},
+    {"tick": 8, "uid": 1, "field": "position", "value": [800, 700]},
+    {"tick": 8, "uid": 2, "field": "position", "value": [964, 700]},
+    {"tick": 240, "uid": 1, "field": "position", "value": [784, 652], "tol": 6.0},
+    {"tick": 240, "uid": 2, "field": "position", "value": [951, 661], "tol": 6.0},
+    {"tick": 700, "uid": 0, "field": "position", "value": [432, 560], "tol": 5.0},
+    {"tick": 700, "uid": 1, "field": "position", "value": [752, 560], "tol": 5.0},
+    {"tick": 700, "uid": 2, "field": "position", "value": [916, 560], "tol": 5.0},
+    {"tick": 700, "uid": 0, "field": "state", "value": "IDLE"},
+    {"tick": 700, "uid": 1, "field": "state", "value": "IDLE"},
+    {"tick": 700, "uid": 2, "field": "state", "value": "IDLE"}
+  ]
+}

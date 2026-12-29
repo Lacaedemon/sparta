@@ -33,28 +33,44 @@ static func pace(unit: Unit, to: Vector2, extents: Vector2, pace_wanted: float) 
 	return out
 
 
-## How far `unit`'s front rank, marching along the unit vector `dir`, can go before it stands a rank's
-## distance behind the men of `f`, who are ahead of it on the ground `box`: negative where it is nearer already, INF where
-## none of them is on the ground its front will cover, or where they are level with it or behind, the last
-## of them no further on than its own middle.
+## How far `unit`, marching along the unit vector `dir`, can go before the first of its men stands a rank's
+## distance behind a man of `f`, whose men hold the ground `box`: negative where it is nearer already, INF
+## where it would pass them all by, however far it went, or where their ranks reach back past its middle.
+## Each man looks to the ground ahead of himself, so the block's ground is moved along as it lies: on a slant
+## a block beside it is nobody's ground ahead, though a square drawn about its way would take it in.
 static func room_behind(unit: Unit, f: Unit, dir: Vector2, extents: Vector2, box: Rect2) -> float:
-	var files: Vector2 = Vector2.from_angle(unit.soldier_block_world_angle())
-	var side: float = extents.x * absf(files.cross(dir)) + extents.y * absf(files.dot(dir))
-	var front: float = extents.x * absf(files.dot(dir)) + extents.y * absf(files.cross(dir))
-	var square := Transform2D(dir.angle(), unit.position).affine_inverse() \
-			* Transform2D(f._grid_angle_at_step, Vector2.ZERO)
-	if (square * box.get_center()).x <= 0.0:
+	var ours := Transform2D(unit.soldier_block_world_angle(), unit.position) * _corners(Rect2(-extents, 2.0 * extents))
+	var theirs := Transform2D(f._grid_angle_at_step, Vector2.ZERO) * _corners(box)
+	if (box.get_center().rotated(f._grid_angle_at_step) - unit.position).dot(dir) <= 0.0:
 		return INF
-	var theirs := square * PackedVector2Array([box.position, Vector2(box.end.x, box.position.y), box.end,
-			Vector2(box.position.x, box.end.y)])
-	var reach: float = front + unit.position.distance_to(box.get_center().rotated(f._grid_angle_at_step)) \
-			+ box.size.length()
-	var lane := PackedVector2Array([Vector2(-front, -side), Vector2(reach, -side), Vector2(reach, side),
-			Vector2(-front, side)])
-	var nearest: float = INF
-	for part in Geometry2D.intersect_polygons(theirs, lane):
-		for p in part:
-			nearest = minf(nearest, p.x)
-	if nearest <= 0.0:
+	var steps := PackedVector2Array()   # every step that would carry a man of ours onto a man of theirs
+	for q in theirs:
+		for p in ours:
+			steps.append(q - p)
+	var meets: Vector2 = _along(Geometry2D.convex_hull(steps), dir)
+	if meets.x > meets.y or meets.y < 0.0:
+		return INF   # the way passes them by
+	var files: Vector2 = Vector2.from_angle(unit.soldier_block_world_angle())
+	var front: float = extents.x * absf(files.dot(dir)) + extents.y * absf(files.cross(dir))
+	if meets.x <= -front:
 		return INF   # their ranks are among his already: he cannot stay out of them, only march on
-	return nearest - front - unit.rank_pitch_wu() + f.soldier_body_radius()   # the box is their bodies'
+	return meets.x - unit.rank_pitch_wu() + f.soldier_body_radius()   # the box is their bodies'
+
+
+## The four corners of `r`, in turn.
+static func _corners(r: Rect2) -> PackedVector2Array:
+	return PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)])
+
+
+## Where the line through nought along the unit vector `dir` enters the convex `hull` and where it leaves it,
+## as lengths along it; the first the greater where it misses it.
+static func _along(hull: PackedVector2Array, dir: Vector2) -> Vector2:
+	var way := Vector2(INF, -INF)
+	for i in range(hull.size() - 1):   # convex_hull closes the ring on its first point
+		var a: float = dir.cross(hull[i])
+		var b: float = dir.cross(hull[i + 1])
+		if a * b > 0.0 or a == b:
+			continue   # both on one side of the line, or along it: its neighbours cross at its ends
+		var at: float = lerpf(hull[i].dot(dir), hull[i + 1].dot(dir), a / (a - b))
+		way = Vector2(minf(way.x, at), maxf(way.y, at))
+	return way

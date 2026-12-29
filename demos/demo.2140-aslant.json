@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/a-line-goes-aslant-2140.json",
+  "caption": "Archers, infantry and spearmen, abreast, are sent a short way aslant as one group. All three set off together and arrive in their ranks. Before, the infantry took the archers beside them for a block ahead of them and stood for some three seconds, while the spearmen walked into their flank and were stretched.",
+  "fixed_fps": 30,
+  "max_frames": 320,
+  "fps": 12,
+  "width": 720
+}

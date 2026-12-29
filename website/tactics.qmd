@@ -3992,6 +3992,24 @@ Spearmen, infantry and archers stand in line and are ordered off together, east 
 They step off at different times, and each follows a rank's distance behind the one ahead of it, so all three reach their marks.
 :::
 
+Sent a short way at a slant, units who stand side by side keep their fronts and step across together.
+Each holds back only for friends on the ground its own men are about to cover, and the unit beside it is not on that ground (@fig-line-goes-aslant).
+
+::: {#fig-line-goes-aslant .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/line_goes_aslant.jpg">
+  <source src="media/line_goes_aslant.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Archers, infantry and spearmen stand side by side and are sent a short way north-west as one group.
+All three step off together, each in its ranks, and halt one after the other as each comes to its place.
+:::
+
 ## Order-response delay
 
 Units don't react instantly to orders. There is a brief **reaction delay** before they
