@@ -801,7 +801,7 @@ var _absorbed_fold: float = 0.0
 # The net drill turn (rad) that absorbs counted in _absorbed_fold cleared from the drill record
 # (_drill_turn_fold): an absorb clears the record, as reform_ranks needs, but a quarter drilled
 # before the absorbs is still a line the squaring should bring the grid back to. Read by
-# _bleed_absorbed_fold only, and only while the count is set. Handed back to the record
+# _bleed_absorbed_fold and _give_back_grid_lag, and only while the count is set. Handed back to the record
 # (_restore_absorbed_drill_turn) when the count ends with the fold back where the drills left
 # it: the squaring gives the whole count back, or stops on the drilled line, or later absorbs
 # cancel the count exactly; the fold then comes from drills alone again, so a later bout of
@@ -899,7 +899,9 @@ var _grid_lag_rate: float = 0.0
 # for what the angle alone cannot tell: a fold whose drills net a quarter is re-paired, and one whose
 # drills net a half-turn is reflected like an about-face, even when a leftover snap-absorb fold
 # underneath puts the angle off a quarter or a half-turn. A snap-absorb or engage fold made after
-# the drill drops the record first.
+# the drill drops the record first. Foot marching on a foe drop it with the fold as it stands
+# (_reface), and so does a march lag folded over ranks that lie nearer their heading's own square
+# line than the drilled one (_give_back_grid_lag): both square to the heading.
 var _drill_turn_fold: float = 0.0
 # True for exactly one thing: a re-square performed by reform_ranks() of an about-face fold --
 # _formation_angle at +-PI, or a fold whose drills net a half-turn (_drill_turn_fold) while it is
@@ -5845,9 +5847,14 @@ func _reface(dir: Vector2, squares_after: bool = false) -> void:
 			_absorbed_drill_turn = 0.0   # the snap dropped the drill record
 			_count_fold_to_square()
 		return
-	if squares_after and _absorbed_fold == 0.0:
-		_absorbed_drill_turn = 0.0   # left from a count that is over
-		_count_fold_to_square()   # what an earlier march left askew, as one to a friend does
+	# Ranks an earlier march left askew, as one to a friend does, are counted too. Like an order, a
+	# march on a foe squares to the heading and forgets any drill turns; an order's re-square that
+	# still waits reads them, and squares the ranks itself.
+	if squares_after and not _resquare_pending \
+			and (_absorbed_fold == 0.0 or _drill_turn_fold != 0.0 or _absorbed_drill_turn != 0.0):
+		_drill_turn_fold = 0.0
+		_absorbed_drill_turn = 0.0
+		_count_fold_to_square()
 	var lag_before: float = _grid_lag
 	_grid_lag = wrapf(_grid_lag - turn, -PI, PI)
 	facing = new_facing
@@ -5894,9 +5901,15 @@ func _reface(dir: Vector2, squares_after: bool = false) -> void:
 ## past a quarter-turn, or one that lies across an engage re-face or a snap folded before it), the
 ## count would be dropped (square_reach) and the block march on askew: what is left to that line is
 ## counted instead (_count_fold_to_square).
+## A drilled quarter is a line to square to only while the ranks lay nearer it than their heading's own
+## line before this lag. A block that turned to a foe on its flank and was drilled back to its old front
+## stands square already, and measured against its drill it would turn side-on: the drill is forgotten.
 func _give_back_grid_lag() -> void:
 	if _grid_lag == 0.0:
 		return
+	if _off_square(_formation_angle) < _off_square(_formation_angle - _drill_turn_fold - _absorbed_drill_turn):
+		_drill_turn_fold = 0.0
+		_absorbed_drill_turn = 0.0
 	_absorb_into_fold(_grid_lag)
 	_grid_lag = 0.0
 	var fold: float = wrapf(_formation_angle - _drill_turn_fold - _absorbed_drill_turn, -PI, PI)
@@ -5907,13 +5920,7 @@ func _give_back_grid_lag() -> void:
 ## Count what turns the fold, less any drills in it, out to its nearest square line (0 or +-PI),
 ## for _bleed_absorbed_fold. A half-turned grid is left so: no man is dealt another place on the
 ## march, and a short rear rank leads until the next order squares it.
-## A drilled quarter is a line to square to only while the ranks lie nearer it than their own heading's
-## line. A block that turned to a foe on its flank and was drilled back to its old front stands square
-## already, and measured against its drill it would turn side-on: that drill is off the record.
 func _count_fold_to_square() -> void:
-	if _off_square(_formation_angle) < _off_square(_formation_angle - _drill_turn_fold - _absorbed_drill_turn):
-		_drill_turn_fold = 0.0
-		_absorbed_drill_turn = 0.0
 	var fold: float = wrapf(_formation_angle - _drill_turn_fold - _absorbed_drill_turn, -PI, PI)
 	_absorbed_fold = fold if absf(fold) <= PI * 0.5 else wrapf(fold - PI, -PI, PI)
 
