@@ -1,8 +1,8 @@
 {
   "input": "demos/inputs/contact-rout-keeps-ranks-1785.json",
-  "caption": "A deep cavalry squadron, caught among an enemy charge's open files, breaks while still in the melee and flees north, 45 degrees off the way it faced. It now swings round onto its flight no faster than its outermost riders can follow, so it runs north as one block with its riders staying close to their places, while the enemy rides along beside it for a few seconds before giving chase. Before this fix the squadron's formation swung 45 degrees round under the riders in one tick, leaving them on average about 9 m from their places; 15 had to cross the block to reach theirs, and the squadron fled as a block trailing a ragged line of riders.",
+  "caption": "A squadron that breaks while still locked with the enemy's horse flees without its men riding through each other. The brittle blue squadron is charged from the north-west, holds for some six seconds and breaks. Each of its riders then runs on his own, and the enemy ride after them man by man. This clip had gone stale: its two squadrons started inside each other, so the blue one broke at once. It is staged anew, with the enemy farther off.",
   "fixed_fps": 30,
-  "max_frames": 330,
+  "max_frames": 450,
   "fps": 15,
   "width": 720
 }
