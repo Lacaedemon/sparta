@@ -5,13 +5,13 @@ class_name NeighboursTrade
 ## the comrades about him and their places stood last tick, the one he would change with, and nobody
 ## decides for another: only two men who picked each other change. A man no such change helps may take
 ## the place of a comrade who steps up into an empty one (StepsUp).
-## A block that keeps its files and stands with nothing to do (OnHisWay.stands_about) does the same for
-## men the last fight left out of their ranks, and there a man who makes no headway may ask any
-## comrade next to him (NextToHim).
+## A block that keeps its files and stands with nothing to do or waits its turn at a ford
+## (OnHisWay.stands_about) does the same for men the last fight left out of their ranks, and there a
+## man who makes no headway may ask any comrade next to him (NextToHim).
 ## It is the one change of place after the deal. A block at a drill or fighting makes none: there a man
 ## may have to pass a comrade on purpose (the countermarch, the duplicatio). The one exception is a
 ## countermarch ordered while men are still walking to places they waited for (DealUnderWay): they go on
-## changing places. A block never re-formed makes none on the march: its ranks are not dealt, so its men
+## changing places. A block never re-formed makes none as it marches: its ranks are not dealt, so its men
 ## follow the men they began behind. No source we hold says what men do here: it is the sim's reading.
 
 

@@ -350,7 +350,8 @@ With the hold off, a block re-squares its files as it marches, and its men may c
 So may the men of a square, or of a block that keeps its ranks, whom an about-face on its ground sends round its flank:
 the first to come in along his rank goes on to the place further in when the next man comes up behind him.
 
-A block that keeps its files does the same while it stands with nothing to do, for the men its last fight left out of their ranks.
+A block that keeps its files does the same while it stands with nothing to do,
+or waits its turn at a ford with its men on their slots (levies, for one), for the men its last fight left out of their ranks.
 There a man who makes no headway may ask any comrade next to him, not only one he is up against (`NextToHim`).
 A man thrown among the ranks behind stops a hand's breadth short of every comrade, so he is up against nobody.
 The same clears the jam as a block closes up into compact order or a shield wall, where all come in at once.

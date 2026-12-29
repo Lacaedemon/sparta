@@ -3763,6 +3763,7 @@ A custom map can run a river across the field, dark where it is deep and pale at
   and of two that come from either bank, the one farther from the ford waits until the other is over and past it.
   It halts far enough off for the other to come out and wheel round it, and steps back if it is too near.
   If an enemy falls on it while it waits, it fights, and marches on when its turn comes.
+  A man left outside it after such a fight walks back to his place, and the unit stands where it is meanwhile.
   Two that meet between two rivers, each bound over the river behind the other, do not both wait:
   [as on open ground](#a-friendly-unit-standing-in-the-way), one stands and the other goes round it (@fig-between-two-rivers).
 - **With no way over, the river holds** --- a unit ordered over halts on the near bank,
