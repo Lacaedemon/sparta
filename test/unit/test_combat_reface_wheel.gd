@@ -498,32 +498,36 @@ func test_a_wheel_that_lost_contact_turns_in_place_past_the_threshold() -> void:
 
 
 ## How far, in degrees, the heading turns in the one tick in which a block that wheeled onto foe
-## `wheel_uid` on the tick before, and has lost contact, marches on `e`.
-func _turn_in_a_tick_after_contact(e: Unit, wheel_uid: int) -> float:
+## `wheel_uid` on the tick before, and has lost contact, marches on `e`: its own quarry, or with
+## `supports` the attacker of a friend it supports, when it has no quarry.
+func _turn_in_a_tick_after_contact(e: Unit, wheel_uid: int, supports: bool = false) -> float:
 	var u := _make_block()
 	u.disciplined = true
 	u._in_enemy_contact = false
-	u._quarry = e
+	u._quarry = null if supports else e
 	u._is_facing_turning = false
 	u._facing_turn_step = 0.0
 	u._combat_wheel_tick = Engine.get_physics_frames() - 1
 	u._combat_wheel_enemy_uid = wheel_uid
-	u._combat_wheel_bearing = Vector2.DOWN.angle()
+	# A supporter's wheel ran toward the very bearing he stands on, so only who he is can end it.
+	u._combat_wheel_bearing = (e.position - u.position).angle() if supports else Vector2.DOWN.angle()
 	u._close_on(e, DT)
 	return absf(rad_to_deg(Vector2.DOWN.angle_to(u.facing)))
 
 
 func test_a_wheel_that_loses_contact_carries_on_as_the_block_marches_on_the_same_enemy() -> void:
 	var e := _make_enemy(_bearing_point(110.0))
-	assert_between(_turn_in_a_tick_after_contact(e, e.uid), 0.001, 4.0,
-		"it goes on turning, a few degrees at most in a tick")
+	for supports: bool in [false, true]:
+		assert_between(_turn_in_a_tick_after_contact(e, e.uid, supports), 0.001, 4.0,
+			"supports %s: it goes on turning, a few degrees at most in a tick" % supports)
 
 
 func test_a_block_whose_enemy_breaks_mid_wheel_goes_straight_after_him() -> void:
 	var e := _make_enemy(_bearing_point(110.0))
 	e.state = Unit.State.ROUTING
-	assert_almost_eq(_turn_in_a_tick_after_contact(e, e.uid), 110.0, 0.1,
-		"the riders turn after a broken enemy at once: no wheel holds them back")
+	for supports: bool in [false, true]:
+		assert_almost_eq(_turn_in_a_tick_after_contact(e, e.uid, supports), 110.0, 0.1,
+			"supports %s: the riders turn after a broken enemy at once: no wheel holds them" % supports)
 
 
 func test_a_wheel_onto_one_enemy_is_not_carried_on_onto_another_far_from_him() -> void:

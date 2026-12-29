@@ -65,7 +65,8 @@ func _turns(at_seed: int) -> Vector2:
 
 
 func test_horse_sent_to_the_next_square_wheel_onto_it() -> void:
-	# On seeds 6 and 9 the troop loses contact while the square stands far off its front.
+	# On seeds 6 and 9 the troop loses contact while the square stands far off its front. The
+	# others up to 12 go like 0 and 1, so two of them stand for the rest.
 	for at_seed: int in [0, 1, 6, 9]:
 		var turns: Vector2 = await _turns(at_seed)
 		assert_lt(turns.x, MOST_TURN, "seed %d: the most the heading turns in a tick" % at_seed)
