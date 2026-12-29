@@ -166,6 +166,8 @@ func test_one_who_waits_his_turn_at_a_ford_does_not_set_off_into_it() -> void:
 	for i in range(2):
 		_battle.enqueue_order([units[i].uid], marks[i], -1)
 	assert_true(await _until_done(units, 9000), "both marches end")
+	for _t in range(300):   # its leader is there first: his men, who waded on after him, come up
+		await get_tree().physics_frame
 	for i in range(2):
 		assert_lt(units[i].position.distance_to(marks[i]), 5.0, "block %d is at its mark" % i)
 
