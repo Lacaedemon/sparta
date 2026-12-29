@@ -415,6 +415,10 @@ last unit broke, for as long as it's still on the field.
 
 Foot follow a rout in their ranks,
 and each man strikes any runner who comes within reach of his weapon as he goes (@fig-trapped-routing).
+Men who run flat out cannot keep their ranks, so the block follows at a jog.
+The man who leads it, in the middle of the front rank, picks one runner he can see,
+and the block goes where that man goes (@fig-leader-picks-a-runner).
+If he loses him behind a hill he goes on to where he saw him last, and there looks for another.
 
 ::: {#fig-trapped-routing .demo}
 
@@ -431,6 +435,25 @@ Forty swordsmen break with a hill behind them.
 They part and run round it on both sides,
 and the men who follow cut at the runners they catch, some of them against the rock.
 Behind the hill the rest are clear of their pursuers and rally.
+The block that follows goes round the west end after one of them.
+:::
+
+::: {#fig-leader-picks-a-runner .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/leader_picks_a_runner.jpg">
+  <source src="media/leader_picks_a_runner.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Whom a block follows.
+Sixty swordsmen break thirty-two archers, who run and part round a hill.
+The leader of the swordsmen has his eye on a man who goes round the west end,
+and his men follow that way in their ranks.
+Behind the hill the archers rally, and the swordsmen meet them there.
 :::
 
 ## Rank cycling (trained units)
