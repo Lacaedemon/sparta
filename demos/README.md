@@ -566,6 +566,8 @@ as laid out before any traverse arc or corridor bends it):
 for each man the index of the man ahead of him in his file (`leaders`) and of the man to his right
 in his rank (`dress`), `-1` for none, with the matching `offsets` and `dress_offsets` as
 (to his right, behind him) pairs in the grid's own frame.
+While the block opens its files to let a relief through, the offsets are those of the opened files,
+and `opened_aside` is how far aside the farthest man's place then lies (world units, absent with the files closed).
 `following` is 1 for each man of an explicatio or duplicatio drill under way who has not yet taken his place,
 and empty when no drill is under way.
 It is also empty while the drill's flags no longer line up with the men,
@@ -748,9 +750,12 @@ and the verdict data carries the largest number of pieces read as `pieces`)
 (so a block compressed, spread, sheared or bent as a whole reads, where each edge stays near its pitch).
 Both are taken after fitting the one rotation the men's relations share from the men themselves,
 so a turn, a fold or a shift of the slot grid cannot read as a defect.
-The identity places are the unit's own grid as laid out without traverse arcs or corridor, so the whole-block reading
-is the rigid residual against that grid.
+The identity places are the unit's own grid as laid out without traverse arcs, its files opened while a relief passes,
+so the whole-block reading is the rigid residual against that grid.
 A re-deal, a reflow or a reshape changes the grid under men who have not yet walked, and is forgiven only by the transit window.
+That window ends early once the men stand in their places and no longer draw away from them.
+Files close behind a relief faster than men can walk, so men walking back in are forgiven too,
+for as long as the walk takes and no farther off than the opened files had put them (`DemoDefects.closing_files`).
 `misslotted` is the fraction of men standing behind another man than their own leader
 (the nearest man ahead in their column),
 or in the place of their dressing man as he stands in theirs,

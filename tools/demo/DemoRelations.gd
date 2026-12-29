@@ -55,6 +55,29 @@ static func plan(local: PackedVector2Array, mirror: float, file_pitch: float,
 	return {"leaders": leaders, "offsets": offsets, "dress": dress, "dress_offsets": dress_offsets}
 
 
+## The offsets of `plan` for a block that opens its files to let a relief through
+## (Unit._apply_relief_corridor_to_slots): each man still follows and dresses on the same men,
+## at the distance the opened grid `opened` puts between them. `mirror` as in plan().
+## `closed` is the grid `plan_of` was read off: the result's `aside` is the farthest any man's
+## place in the opened grid lies from his place in that one.
+static func opened_offsets(plan_of: Dictionary, closed: PackedVector2Array,
+		opened: PackedVector2Array, mirror: float) -> Dictionary:
+	var offsets: PackedVector2Array = plan_of["offsets"].duplicate()
+	var dress_offsets: PackedVector2Array = plan_of["dress_offsets"].duplicate()
+	var aside: float = 0.0
+	for i in range(opened.size()):
+		aside = maxf(aside, opened[i].distance_to(closed[i]))
+		var leader: int = plan_of["leaders"][i]
+		if leader != NONE:
+			var behind: Vector2 = opened[i] - opened[leader]
+			offsets[i] = Vector2(behind.x * mirror, behind.y)
+		var dressed_on: int = plan_of["dress"][i]
+		if dressed_on != NONE:
+			var beside: Vector2 = opened[dressed_on] - opened[i]
+			dress_offsets[i] = Vector2(beside.x * mirror, beside.y)
+	return {"offsets": offsets, "dress_offsets": dress_offsets, "aside": aside}
+
+
 ## Each man's file: the root of his chain of leaders, so men sharing a root stand in one file.
 ## `leaders` is a plan's (or a dump's) index array.
 static func files(leaders: Array) -> Array:

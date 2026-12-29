@@ -1,0 +1,4 @@
+{
+  "skip": true,
+  "reason": "This changes only the check that reads the website clips, not the game: every battle plays out as before. The clips it judges anew, fighting_withdrawal and formation_shift_reverse, are on the website already."
+}
