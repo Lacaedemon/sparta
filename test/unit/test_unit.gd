@@ -6328,7 +6328,7 @@ func test_foot_kind_matches_unit_type() -> void:
 
 func test_selecting_a_unit_edges_its_men_and_deselecting_restores_them() -> void:
 	var u := _make_unit(4)
-	add_child_autofree(u)
+	u._apply_lod_meshes()   # a first draw, so the men have their team's colours
 	var dark: Color = u._mmi_outline.modulate
 	for detailed in [false, true]:
 		u._detailed_lod = detailed
