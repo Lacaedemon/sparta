@@ -2772,7 +2772,7 @@ func _set_replay_highlight(uid: int, on: bool) -> void:
 		u.selected_in_replay = on
 
 
-## Replay-only: draw the recorded pointer for the current tick — the multi-select
+## Replay-only: draw the recorded pointer for the current tick -- the multi-select
 ## drag-box, an expanding pulse at each recently-issued order, and the cursor reticle tinted
 ## by the armed stance (with a stance label). Reads the pointer track via Replay; touches no simulation state.
 func _draw_demo_pointer() -> void:
