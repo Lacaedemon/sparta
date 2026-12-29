@@ -1,0 +1,30 @@
+{
+  "_comment": "An enemy officer hears of a foe he cannot see (#1625). Fog is on and orders go by rider. Two red blocks of foot (uids 2 and 3) stand far apart, and neither sees a foe. The player's horsemen (uid 1) stand off on the left, near enough to watch uid 2 and, as horse see farther than foot, too far off for it to see them. The player's spears (uid 0) are ordered forward until uid 3 sees them. uid 3 goes at them at once. uid 2 stands until a man has ridden to the red general with the news and another has ridden back with his word: before, it set off in the same moment as uid 3. The last click, on bare ground, only clears the unit panel.",
+  "seed": "162501",
+  "fog_of_war": true,
+  "map": {"field": [2400, 2200], "terrain": [], "orders": {"carried_by": "rider", "pass_down_s": 1.5}},
+  "scenario": [
+    {"team": 0, "type": "Spearmen", "x": 1650, "y": 985, "count": 72},
+    {"team": 0, "type": "Cavalry", "x": 900, "y": 880, "count": 12},
+    {"team": 1, "type": "Infantry", "x": 1000, "y": 1300, "count": 60},
+    {"team": 1, "type": "Infantry", "x": 1650, "y": 1300, "count": 60}
+  ],
+  "camera": [
+    {"tick": 0, "x": 1300.0, "y": 1150.0, "zoom": 0.7}
+  ],
+  "steps": [
+    {"tick": 20, "click": [1650, 985]},
+    {"tick": 60, "rmb_click": [1650, 1065]},
+    {"tick": 90, "click": [1300, 700]}
+  ],
+  "state": [8, 120, 240, 360, 420, 480, 540, 600, 720, 780, 900, 960, 1080],
+  "expect": [
+    {"tick": 8, "uid": 0, "field": "position", "value": [1650, 985]},
+    {"tick": 480, "uid": 3, "field": "current_order", "value": "ATTACK"},
+    {"tick": 480, "uid": 2, "field": "current_order", "value": null},
+    {"tick": 780, "uid": 2, "field": "current_order", "value": null},
+    {"tick": 780, "uid": 2, "field": "position", "value": [1000, 1300]},
+    {"tick": 900, "uid": 2, "field": "current_order", "value": "ATTACK"},
+    {"tick": 900, "uid": 2, "field": "target_enemy_uid", "value": 0}
+  ]
+}

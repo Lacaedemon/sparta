@@ -319,10 +319,10 @@ func test_the_enemy_general_opens_with_a_plan_and_then_sends_riders() -> void:
 	var units: Array = b._team_units(1)
 	var before: Dictionary = b._held_directives.held.duplicate(true)
 	var hold := {"type": Subcommander.DIRECTIVE_HOLD_LINE, "x": 10.0, "y": 10.0}
-	var heard: Dictionary = b._directives_heard(units, {1: hold, 2: before.get(2, {})})
+	var heard: Dictionary = b._directives_heard(units, {1: hold, 2: before.get(2, {})}, [])
 	assert_eq(heard.get(1, {}), before.get(1, {}), "his leader still acts on the old word")
 	assert_eq(b._dispatch.carried.size(), 1, "one rider, to the one whose task changed")
-	b._directives_heard(units, {1: {}, 2: before.get(2, {})})
+	b._directives_heard(units, {1: {}, 2: before.get(2, {})}, [])
 	assert_eq(b._dispatch.carried.size(), 1, "and no second while the first is on his way")
 	assert_eq(b._dispatch.carried[0]["bearers"][0]["by"], RIDER)
 	b._dispatch.rules["pass_down_s"] = 0.0
@@ -332,11 +332,11 @@ func test_the_enemy_general_opens_with_a_plan_and_then_sends_riders() -> void:
 			break
 	assert_eq(b._held_directives.held[1], hold, "then he has the new one")
 	b.unit_by_uid(1).state = Unit.State.FIGHTING
-	assert_eq(b._directives_heard(units, {2: before.get(2, {})})[1], hold)
+	assert_eq(b._directives_heard(units, {2: before.get(2, {})}, [])[1], hold)
 	assert_eq(b._dispatch.carried.size(), 0, "nothing to say to a unit busy fighting")
 	b.unit_by_uid(1).cancel_order_at(0)
 	b.unit_by_uid(1).state = Unit.State.IDLE
-	b._directives_heard(units, {2: before.get(2, {})})
+	b._directives_heard(units, {2: before.get(2, {})}, [])
 	assert_eq(b._dispatch.carried.size(), 1, "one that stands free is told to go on as it sees fit")
 
 
