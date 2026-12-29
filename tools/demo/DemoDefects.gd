@@ -87,7 +87,9 @@ const WHIPSAW_MIN_SWING_DEG := 10.0
 ## than FLUTTER_MAX_RUN reversals in a row, each step at least FLUTTER_MIN_SWING_DEG, is a
 ## flutter verdict. A turn, or an S-curve's few direction changes, rarely reverses on
 ## consecutive samples; calibrated on the dense (per-tick) march transcripts the demo
-## inputs carry. A sub-floor step pauses a run rather than ending it. Sparse transcripts
+## inputs carry. A sub-floor step pauses a run rather than ending it, for as long as the gap
+## allows: a dump rounds the facing to 0.01 (about 0.57 degrees), so a block on a slow curve
+## shows single steps of that size far apart, now one way and now the other. Sparse transcripts
 ## (60-tick samples) never qualify, and a period-2 flip only shows on per-tick samples.
 const FLUTTER_MIN_SWING_DEG := 0.1
 const FLUTTER_MAX_GAP_TICKS := 4
@@ -277,13 +279,15 @@ static func facing_reversals(angles: Array, min_swing: float) -> int:
 
 ## Longest run of back-to-back facing reversals (each rotation step at least `min_swing`,
 ## alternating sign with the last step that cleared the floor) across consecutive samples
-## no more than `max_gap` ticks apart. A gap wider than `max_gap` ends a run; a sub-floor
-## step is skipped without ending it.
+## no more than `max_gap` ticks apart. A gap wider than `max_gap` ends a run, whether between
+## two samples or between two steps: a sub-floor step is skipped without ending the run, but a
+## block that holds its facing for longer than that, and then turns the other way, does not flip.
 ## `ticks` and `angles` are index-aligned.
 static func longest_flutter_run(ticks: Array, angles: Array, min_swing: float, max_gap: int) -> int:
 	var best := 0
 	var run := 0
 	var prev_step := 0.0
+	var prev_tick := 0
 	for i in range(1, angles.size()):
 		if int(ticks[i]) - int(ticks[i - 1]) > max_gap:
 			run = 0
@@ -292,12 +296,14 @@ static func longest_flutter_run(ticks: Array, angles: Array, min_swing: float, m
 		var step: float = angle_difference(float(angles[i - 1]), float(angles[i]))
 		if absf(step) < min_swing:
 			continue   # a held or sub-floor step pauses the run; it does not end it
-		if prev_step != 0.0 and signf(step) != signf(prev_step):
+		if prev_step != 0.0 and signf(step) != signf(prev_step) \
+				and int(ticks[i]) - prev_tick <= max_gap:
 			run += 1
 			best = maxi(best, run)
 		else:
 			run = 0
 		prev_step = step
+		prev_tick = int(ticks[i])
 	return best
 
 
