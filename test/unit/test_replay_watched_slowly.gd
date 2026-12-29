@@ -67,6 +67,18 @@ func test_a_battle_fought_in_slow_motion_and_watched_slowly_is_the_same_battle()
 	assert_eq(await _first_difference([40, 60], [30, 50, 80]), -1)
 
 
+## Whether any pace of the engine makes a tick exactly this long at so many ticks a second: tries the
+## floats next to the pace that should.
+func _can_hit(length: float, rate: int) -> bool:
+	var bits: PackedByteArray = PackedFloat64Array([length * rate]).to_byte_array()
+	var middle: int = bits.decode_s64(0)
+	for step: int in range(-8, 9):
+		bits.encode_s64(0, middle + step)
+		if (1.0 / rate) * bits.decode_double(0) == length:
+			return true
+	return false
+
+
 func test_every_speed_leaves_a_tick_as_long_as_it_was_fought() -> void:
 	for fought: float in HUDScript.SLOWMO_PRESETS:
 		for watched: float in HUDScript.SLOWMO_PRESETS:
@@ -76,7 +88,9 @@ func test_every_speed_leaves_a_tick_as_long_as_it_was_fought() -> void:
 			var at: String = "fought at %s, watched at %s" % [fought, watched]
 			assert_eq((1.0 / Engine.physics_ticks_per_second) * Engine.time_scale,
 					(1.0 / SimClock.ticks_per_s) * fought, at)
-			assert_almost_eq(Engine.physics_ticks_per_second, roundi(SimClock.ticks_per_s * watched), 1, at)
+			var rate: int = roundi(SimClock.ticks_per_s * watched)
+			var off: int = 1 if not _can_hit((1.0 / SimClock.ticks_per_s) * fought, rate) else 0
+			assert_eq(absi(Engine.physics_ticks_per_second - rate), off, at)
 			assert_eq(SimClock.pace(), fought, at)
 
 

@@ -1831,8 +1831,8 @@ func _apply_starting_state(u: Unit, starting_state: int) -> void:
 ## Every live unit ("units" + "routers" -- a unit that has died and left play is in
 ## neither, so it's correctly excluded, matching how a rewind to before its death
 ## should look) plus the whole-battle bookkeeping (tick, RNG stream position, the next
-## fresh uid, in-flight projectiles in ProjectileField, and the active Engine.time_scale -- a
-## global engine property with no per-unit trace, so it has to ride in the snapshot itself rather
+## fresh uid, in-flight projectiles in ProjectileField, and the pace the battle is fought at (SimClock) -- a
+## global of the engine with no per-unit trace, so it has to ride in the snapshot itself rather
 ## than being derivable from anything captured above) needed to resume simulating from this
 ## exact moment. Opaque to callers other than restore_snapshot; never written to the canonical
 ## .replay file.
@@ -1883,7 +1883,8 @@ func capture_snapshot() -> Dictionary:
 ## does -- see .claude/memories/sparta.md's frame-keyed-cache hazards this sidesteps.
 ## Restores the tick counter, the RNG stream position (so subsequent combat rolls draw
 ## exactly where the original run would have), Replay's own order-read cursor, the
-## active Engine.time_scale, and any active projectiles in ProjectileField.
+## pace the battle was fought at (SimClock; the speed it is watched at stays as it is), and any
+## active projectiles in ProjectileField.
 func restore_snapshot(snap: Dictionary) -> void:
 	for group in ["units", "routers"]:
 		for node in get_tree().get_nodes_in_group(group):

@@ -24,7 +24,9 @@ static func fight_at(new_pace: float) -> void:
 	_run(new_pace, Engine.physics_ticks_per_second)
 
 
-## Watch at this share of full speed, and leave the length of a tick alone.
+## Watch at this share of full speed, and leave the length of a tick alone. The speed can be one tick
+## a second off: a battle fought at a tenth and watched at a tenth runs at 5 a second, not 6, since no
+## pace of the engine makes a tick of the recorded length at 6.
 static func watch_at(share: float) -> void:
 	_run(pace(), maxi(1, roundi(ticks_per_s * share)))
 
