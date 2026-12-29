@@ -1542,6 +1542,7 @@ func _stage_pressed_by_a_friend() -> Unit:
 		# 110 wu at the 9 wu close pitch, times 4 for the 36 wu open pitch.
 		{"team": 0, "type": "Spearmen", "x": SPAWN.x - 4.0 * 110.0, "y": SPAWN.y,
 				"count": SPEARMEN, "facing": [0, 1], "formation": Unit.FORMATION_LOOSE}]
+	_battle.terrain = []   # open ground, so only the friend is in his way: the default map's wood would slow some men
 	add_child(_battle)
 	for _i in range(40):
 		await get_tree().physics_frame
