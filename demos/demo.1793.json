@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/a-runner-to-each-rider-1793.json",
+  "caption": "A troop of horse rides down a rout, and each rider takes a runner of his own. A rider whose nearest runner has a comrade on him already makes for the next one, so the column opens out over the breadth of the rout. Before, the twelve crowded after four or five men between them, and the rest of the rout got away: 28 of the 36 were still running at tick 600, against 19 now.",
+  "fixed_fps": 30,
+  "max_frames": 330,
+  "fps": 15,
+  "width": 720
+}
