@@ -342,6 +342,7 @@ Owns the army-scale decisions, driven by a **doctrine profile** (data, below):
   Until then each unit held back follows one unit of the line (`scripts/FollowsInReserve.gd`).
   Its officer is told once whom to follow, and keeps his place behind that unit by his own eyes.
   He is told another only when the one he follows has fallen, run, or left the line.
+
 - **Rout exploitation** -- a breaking enemy unit draws pursuit or a
   follow-through into the gap, per doctrine (a cautious doctrine holds the
   line instead).
