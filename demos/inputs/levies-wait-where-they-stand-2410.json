@@ -1,5 +1,5 @@
 {
- "_comment": "A river 10 m across with one ford 7.5 m wide. Forty swordsmen come over it from the north for a mark to the south-west. Fifty-four levy spearmen (undisciplined, so on the slot grid) wait their turn on the south bank for a mark to the north-east. Thirty foes strike them from the east as they wait; they break them, close their ranks again, and stand where they are until the ford is clear, then go over. Both sides are ordered by the script. A small body of foes stands far off, so that the battle does not end with the rout. The clip shows the wait after a fight. It does not show the fault it goes with: a waiting block crept up to 5 m after one man left outside it, and none of 69 staged battles at a ford left a man outside. test_rivers.gd sets one down there.",
+ "_comment": "A river 10 m across with one ford 7.5 m wide. Forty swordsmen come over it from the north for a mark to the south-west. Fifty-four levy spearmen (undisciplined, so on the slot grid) wait their turn on the south bank for a mark to the north-east. Thirty foes strike them from the east as they wait; they break them, close their ranks again, and stand where they are until the ford is clear, then go over. Both sides are ordered by the script. A small body of foes stands far off, so that the battle does not end with the rout. The clip shows the wait after a fight. It does not show the fault it goes with: a waiting block crept up to 5 m after one man left outside it, and none of 69 staged battles at a ford left a man outside. test_rivers.gd sets one down there. The two position pins are wide because where the fight leaves the block varies: x = 609 to 628 on runs 0 to 11 and 602 on GitHub's runner (measured 2026-12-29). It moves 3 units at most from tick 900 to 2100.",
  "seed": "60606",
  "all_teams_control": true,
  "map": {
@@ -211,20 +211,20 @@
    "uid": 1,
    "field": "position",
    "value": [
-    618,
+    610,
     728
    ],
-   "tol": 15.0
+   "tol": 25.0
   },
   {
    "tick": 2100,
    "uid": 1,
    "field": "position",
    "value": [
-    618,
+    610,
     728
    ],
-   "tol": 15.0
+   "tol": 25.0
   },
   {
    "tick": 2100,
