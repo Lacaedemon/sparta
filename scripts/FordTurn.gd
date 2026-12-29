@@ -82,13 +82,15 @@ static func _friends_on_the_march(units: Array, unit: Unit) -> Array:
 
 
 ## Those of `units` who come over against `unit`, or wait for it: no ground to go round till it is out with room to turn.
-## Once it is on its way round one, he stays in the way it keeps: forgetting him as it backs off to turn would send it back over.
+## One who gives way to it stands. Once it is on its way round one, he stays in the way it keeps: forgetting him as it
+## backs off to turn would send it back over.
 static func coming_against(units: Array, unit: Unit, to: Vector2) -> Array:
 	var next: Dictionary = ahead(unit)
 	var fords: Array = PathField.for_unit(unit).crossings.filter(func(c: Dictionary) -> bool: return c == next or _off(unit, c) <= _reach(unit))
 	var round_whom: Array = unit._kept_way.get("friends", []) if unit._kept_way.get("round", false) else []
-	return _friends_on_the_march(units, unit).filter(func(f: Unit) -> bool: return not round_whom.has(f.uid) and fords.any(func(c: Dictionary) -> bool:
-			return _against(f, to, c) and (f._held_up_by == unit.uid or _goes_over(f, c, true))))
+	return _friends_on_the_march(units, unit).filter(func(f: Unit) -> bool:
+			return not round_whom.has(f.uid) and f._gives_way_to != unit.uid and fords.any(func(c: Dictionary) -> bool:
+					return _against(f, to, c) and (f._held_up_by == unit.uid or _goes_over(f, c, true))))
 
 
 ## Whether `f` has come over the ford `unit` makes for, against it, and stands before that yet: he goes on first, or
@@ -117,6 +119,19 @@ static func _on_its_way(f: Unit, unit: Unit, ford: Dictionary) -> bool:
 			PackedVector2Array([here - side, here + side, there + side, there - side]))
 
 
+## Whether `f`, nearer `ford` than `unit`, is to come by `unit` from there, and stands in its way to it yet.
+static func _comes_past(f: Unit, unit: Unit, to: Vector2, ford: Dictionary) -> bool:
+	return _against(f, to, ford) and _off(f, ford) < _off(unit, ford) and _goes_past(f, unit) \
+			and (unit.position.distance_to(f.position) < _reach(f) + _reach(unit) or _on_its_way(f, unit, ford))
+
+
+## Whether `f` gives way to `unit`, or is to go over a ford behind it as `unit` over one behind `f`, each in the other's
+## way: were each to wait for the other, neither would go. They settle it as any two who meet (GivesWay).
+static func _settled_between(f: Unit, unit: Unit) -> bool:
+	var ford: Dictionary = ahead(f) if not FordPassage.water(f).is_empty() else {}
+	return f._gives_way_to == unit.uid or not ford.is_empty() and _comes_past(unit, f, f.move_target, ford)
+
+
 ## The friend for whom `unit`, on its way to `to`, waits its turn at a ford: one bound the other way, till he
 ## is out and past it, off the ground its front is to sweep (or, bound for where it stands, till it has room to go),
 ## or one before it not yet clear of its front. It leaves the first `more` room than it needs to stand where it does.
@@ -127,10 +142,8 @@ static func waits_for(unit: Unit, to: Vector2, more: float = 0.0) -> Unit:
 	var off: float = _off(unit, ford)
 	for f: Unit in _friends_on_the_march(unit.get_tree().get_nodes_in_group("units"), unit):
 		var against: bool = _against(f, to, ford)
-		var both: float = _reach(f) + _reach(unit)
-		var near: bool = unit.position.distance_to(f.position) < both
-		var passes: bool = against and (near or _on_its_way(f, unit, ford)) and _off(f, ford) < off and not f.is_engaged() \
-				and _goes_past(f, unit)
+		var near: bool = unit.position.distance_to(f.position) < _reach(f) + _reach(unit)
+		var passes: bool = _comes_past(f, unit, to, ford) and not f.is_engaged() and not _settled_between(f, unit)
 		var goes: bool = (_room(f, unit) + more > off if against else near) and _goes_over(f, ford, against)
 		var theirs: float = _off(f, ford) if _makes_for(f, ford) and not _is_in(f, ford) else -1.0
 		if (passes or goes) and (theirs < off or theirs == off and f.uid < unit.uid):

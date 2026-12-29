@@ -112,10 +112,10 @@ static func _take_up_leg(unit: Unit) -> void:
 	var way: Vector2 = mark - unit.position
 	var turn: float = unit.facing.angle_to(way)
 	var front: Vector2 = unit.facing
-	var worth_it: bool = way.length() > unit.guide_wheel_worth * 2.0 * unit.corner_clearance()
+	var half: Vector2 = GuideFlank.along(unit, NarrowWay.extents(unit, 0))   # as he laid the way by (GapTurns)
+	var worth_it: bool = way.length() > unit.guide_wheel_worth * 2.0 * unit.corner_clearance(half)
 	var ways: RouteRoundBoxes = GuideWay.ways(unit)
 	ways.ends_at = GuideWay.end(unit)
-	var half: Vector2 = GuideFlank.along(unit, unit._formation_local_half_extents())
 	var fit: Vector2 = FrontThatFits.on_leg(unit, ways, unit.position, mark, unit.facing, half)
 	var by_flank: bool = worth_it and fit != unit.position.direction_to(mark)
 	if not (by_flank and fit == unit.facing) and (absf(turn) > unit.guide_wheel_least and worth_it \

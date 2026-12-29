@@ -13,14 +13,19 @@ static func first(unit: Unit, ways: RouteRoundBoxes, from: Vector2, points: Pack
 	var least: float = INF
 	for k in range(1, ceili(4.0 * half.length() / GapTurns.STEP) + 1):
 		var at: Vector2 = to - unit.facing * k * GapTurns.STEP
-		if not GuideFlank.is_open(ways.boxes, at, to, unit.facing, half, unit.soldier_body_radius()):
+		if not unit.field_bounds.has_point(at) \
+				or not GuideFlank.is_open(ways.boxes, at, to, unit.facing, half, unit.soldier_body_radius()):
 			break
-		if from.distance_to(at) + k * GapTurns.STEP < least and _gets_to(unit, ways, from, at, points, half):
+		var far: float = INF
+		if from.distance_to(at) + k * GapTurns.STEP < least:
+			far = _far_by(unit, ways, from, at, points, half)
+		if far < least:
 			out = at
-			least = from.distance_to(at) + k * GapTurns.STEP
+			least = far
 	for k in range(1, ceili(2.0 * half.length() / GapTurns.STEP) + 1):
 		var at: Vector2 = from - unit.facing * k * GapTurns.STEP
-		if k * GapTurns.STEP + at.distance_to(to) >= least or not KeptWay.is_open(ways, from, PackedVector2Array([at])):
+		if k * GapTurns.STEP + at.distance_to(to) >= least or not unit.field_bounds.has_point(at) \
+				or not KeptWay.is_open(ways, from, PackedVector2Array([at])):
 			break
 		var on: PackedVector2Array = GapTurns.placed(unit, ways, at, points, half, true)
 		if not on.is_empty() and GapTurns.goes_off(unit, ways, at, on[0], half):
@@ -28,14 +33,24 @@ static func first(unit: Unit, ways: RouteRoundBoxes, from: Vector2, points: Pack
 	return out
 
 
-## Whether the block gets from `from` to `at` with its front kept, or, where it would wheel onto so long a way, has
-## room to wheel onto `points` once there.
-static func _gets_to(unit: Unit, ways: RouteRoundBoxes, from: Vector2, at: Vector2, points: PackedVector2Array,
-		half: Vector2) -> bool:
+## How far it is by `at` to the first of `points`: with its front kept, or, where it would wheel onto so long a way and
+## has room to wheel onto `points` once there, by the turns it needs for that, so much the farther. INF where it has none.
+static func _far_by(unit: Unit, ways: RouteRoundBoxes, from: Vector2, at: Vector2, points: PackedVector2Array,
+		half: Vector2) -> float:
 	if GapTurns.wheels(unit, ways, from, at, unit.facing, half):
-		return GapTurns.goes_off(unit, ways, from, at, half) \
-				and not GapTurns.placed(unit, ways, from, PackedVector2Array([at]) + points, half, true).is_empty()
-	return GuideFlank.is_open(ways.boxes, from, at, unit.facing, half, unit.soldier_body_radius())
+		var laid: PackedVector2Array = PackedVector2Array() if not GapTurns.goes_off(unit, ways, from, at, half) \
+				else GapTurns.placed(unit, ways, from, PackedVector2Array([at]) + points, half, true)
+		return INF if laid.is_empty() else _length(from, laid) - _length(points[0], points)
+	return from.distance_to(at) + at.distance_to(points[0]) \
+			if GuideFlank.is_open(ways.boxes, from, at, unit.facing, half, unit.soldier_body_radius()) else INF
+
+
+static func _length(from: Vector2, way: PackedVector2Array) -> float:
+	var out: float = 0.0
+	for p in way:
+		out += from.distance_to(p)
+		from = p
+	return out
 
 
 ## The way `points` from `from`, less its first point if he stands there already.

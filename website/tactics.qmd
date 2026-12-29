@@ -3695,12 +3695,16 @@ A custom map can run a river across the field, dark where it is deep and pale at
   Where the ford is narrower than its front, drilled infantry fall their outer files back behind the middle,
   go through, and [come up into line again](#a-friendly-unit-standing-in-the-way) on the far side.
   That takes time, and the block is deep and narrow while it lasts, so guard the far bank.
+  A block with no room to turn at the water's edge gets in line with the ford first, a little way back on the bank,
+  and goes straight over from there with all its men (@fig-in-line-with-the-ford).
 - **Cavalry and undrilled infantry need room** --- they cannot fall files back,
   so give them a front narrower than the ford first.
 - **Marching units take turns, attacking units do not** --- one that follows another over keeps clear of its rear,
   and of two that come from either bank, the one farther from the ford waits until the other is over and past it.
   It halts far enough off for the other to come out and wheel round it, and steps back if it is too near.
   If an enemy falls on it while it waits, it fights, and marches on when its turn comes.
+  Two that meet between two rivers, each bound over the river behind the other, do not both wait:
+  [as on open ground](#a-friendly-unit-standing-in-the-way), one stands and the other goes round it (@fig-between-two-rivers).
 - **With no way over, the river holds** --- a unit ordered over halts on the near bank,
   and one going at an enemy on the far side stops at the water's edge.
 - **A river hides nobody** --- men see and shoot across it.
@@ -3719,6 +3723,37 @@ A custom map can run a river across the field, dark where it is deep and pale at
 60 infantry are ordered straight over a river too deep to wade.
 The ford, the pale stretch, is narrower than their front,
 so their outer files fall back behind the middle ones, they go over, and the files come up again beyond.
+:::
+
+::: {#fig-in-line-with-the-ford .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/in_line_with_ford.jpg">
+  <source src="media/in_line_with_ford.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+40 infantry to the left of a narrow ford are sent over it.
+Their outer files fall back, the deep column marches aslant to a place in line with the ford,
+and goes straight over, so nobody is left against the deep water.
+:::
+
+::: {#fig-between-two-rivers .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/between_two_rivers.jpg">
+  <source src="media/between_two_rivers.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Two blocks of 44 infantry march at each other between two rivers, each bound over the ford behind the other.
+The one from below stands while the other goes round it, and then both go on to their fords.
 :::
 
 ::: {#fig-wading .demo}
