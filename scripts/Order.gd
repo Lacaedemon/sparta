@@ -334,6 +334,8 @@ var gait: int = -1
 ## that is NOT an urgency signal, so `new_move` clears `haste` for append legs regardless
 ## of `gait`. Only a genuine triple/quadruple-click order (not an append) sets it.
 var haste: bool = false
+## The front the block keeps on this march, as the line it was ordered off with does (LineFront), or ZERO.
+var line_front: Vector2 = Vector2.ZERO
 ## STANCE target order_mode (Battle.OrderMode) to write on the unit; -1 = leave unchanged.
 var stance: int = -1
 ## STANCE rank-relief mode toggle (Battle.RankRelief): LEAVE keeps the unit's current
@@ -516,6 +518,7 @@ func to_dict() -> Dictionary:
 		"order_mode": order_mode,
 		"gait": gait,
 		"haste": haste,
+		"line_front": line_front,
 		"stance": stance,
 		"rank_relief": rank_relief,
 		"weapon": weapon,
@@ -576,6 +579,7 @@ static func from_dict(d: Dictionary) -> Order:
 	o.order_mode = int(d.get("order_mode", 0))
 	o.gait = int(d.get("gait", -1))
 	o.haste = bool(d.get("haste", false))
+	o.line_front = d.get("line_front", Vector2.ZERO)
 	o.stance = int(d.get("stance", -1))
 	o.rank_relief = int(d.get("rank_relief", 0))
 	o.weapon = int(d.get("weapon", 0))

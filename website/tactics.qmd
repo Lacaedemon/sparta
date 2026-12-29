@@ -2345,6 +2345,12 @@ instead of sending them across the formation.
 A levy sent at an enemy close by, up to about 75 degrees off its front,
 reaches him before its ranks have come round,
 fights as it stands, and finishes the turn once it is clear of the fight.
+Sent at an enemy further round than that, its men first turn where they stand,
+as a drilled block's do.
+Their ranks then come square to the new way by the shorter road,
+so against an enemy behind them the rear rank leads.
+Give them room for it: sent at an enemy close by, any block of foot must run and turn at once,
+and the men on its outer end come in some metres behind the rest.
 
 ::: {#fig-undrilled-attack-keeps-ranks .demo}
 
@@ -2360,6 +2366,22 @@ fights as it stands, and finishes the turn once it is clear of the fight.
 112 undrilled spearmen are sent at swordsmen about 60 degrees off their front.
 They turn onto their way at once,
 and the line comes round after them no faster than the men on its ends can follow.
+:::
+
+::: {#fig-levy-ranks-come-round .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/levy_ranks_come_round.jpg">
+  <source src="media/levy_ranks_come_round.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+96 undrilled spearmen are sent at swordsmen behind their right.
+The men turn about where they stand,
+and the line comes square to its way with the rear rank leading before they meet the enemy.
 :::
 
 **Re-facing to fight** has a cost of its own. When a unit engages an enemy that is
@@ -4026,6 +4048,26 @@ Each holds back only for friends on the ground its own men are about to cover, a
 
 Archers, infantry and spearmen stand side by side and are sent a short way north-west as one group.
 All three step off together, each in its ranks, and halt one after the other as each comes to its place.
+:::
+
+Sent farther at a slant, a unit wheels onto its way before it marches off.
+Units who stand close beside each other have no room for that, as each would wheel in among the men of the next.
+So the whole line keeps its front and goes across as it stands, however far it is sent (@fig-line-keeps-front).
+Leave a wider gap between them if you want each unit to turn and face the way it is going.
+
+::: {#fig-line-keeps-front .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/line_keeps_front.jpg">
+  <source src="media/line_keeps_front.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Infantry, spearmen and infantry stand half a metre apart and are sent 15 m north-east as one group.
+None of them turns: they march across with their fronts to the north and halt in line.
 :::
 
 ## Order-response delay

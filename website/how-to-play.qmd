@@ -2105,8 +2105,8 @@ no victory condition to trigger it for you.
 </video>
 ```
 
-Parade Ground: the standard player line, no enemy on the field, given a group
-move order and settling into formation.
+Parade Ground: the standard player line, with no enemy on the field.
+The three foot units are sent forward as one group and keep their line, and the horse follow with an order of their own.
 :::
 
 ## All-Teams Control

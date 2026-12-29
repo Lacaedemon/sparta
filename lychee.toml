@@ -131,6 +131,9 @@ exclude = [
   # discovery.ucl.ac.uk (a paper cited in docs/related-games.md) answers
   # lychee with Cloudflare HTTP 520.
   "^https://discovery\\.ucl\\.ac\\.uk",
+  # iris.unibs.it (Minetti et al. 2002, cited in docs/related-games.md and
+  # docs/terrain-design.md) refuses lychee with HTTP 403.
+  "^https://iris[.]unibs[.]it",
   # godotengine.org download pages intermittently fail with Cloudflare HTTP 522
   # or time out under lychee's budget during upstream outages/rate-limiting.
   # Skip it rather than reddening PRs on an upstream infrastructure issue.

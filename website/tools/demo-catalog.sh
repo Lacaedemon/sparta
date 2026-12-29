@@ -163,6 +163,8 @@ DEMOS=(
   "horse_to_the_next_square|demos/inputs/horse-sent-to-the-next-square-1806.json|30|335|720|input"
   # Horse that lose contact part-way through a wheel carry it on.
   "horse_carry_the_wheel_on|demos/inputs/horse-carry-the-wheel-on-2382.json|30|445|720|input"
+  # A levy sent at an enemy behind it brings its ranks square on the way.
+  "levy_ranks_come_round|demos/inputs/levy-ranks-come-round-2387.json|30|425|720|input"
   # An undrilled block sent at an enemy off its front keeps its ranks as it sets off.
   "undrilled_attack_keeps_ranks|demos/inputs/undrilled-foot-attack-keeps-ranks-1806.json|30|180|720|input"
   "explicatio_half_file|demos/inputs/explicatio-half-file-1929.json|30|600|720|input"
@@ -186,6 +188,7 @@ DEMOS=(
   "support_keeps_clear|demos/inputs/support-keeps-clear-2307.json|30|900|720|input"
   "line_off_together|demos/inputs/line-off-together-2137.json|30|600|720|input"
   "line_goes_aslant|demos/inputs/a-line-goes-aslant-2140.json|30|320|720|input"
+  "line_keeps_front|demos/inputs/line-sent-on-a-slant-2140.json|30|510|720|input"
   "friends_meet_head_on|demos/inputs/two-columns-meet-2285.json|30|1370|720|input"
   "round_by_the_flank|demos/inputs/thirty-round-sixty-by-the-flank-2396.json|30|1200|720|input"
   "files_fall_back|demos/inputs/files-fall-back-2137.json|30|870|720|input"
