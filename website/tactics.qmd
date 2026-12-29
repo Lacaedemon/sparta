@@ -2404,6 +2404,7 @@ a rider shut in among a foot block's ranks when his troop breaks
 is struck by the men beside him, however far off the rest of his troop has fled.
 A troop wheels onto an enemy formed in a square or schiltron as it does onto any other,
 so horse fighting one square and sent on to the next beside it come round toward it steadily while they fight.
+Contact comes and goes in a press, and the troop carries its wheel on through the moments without it.
 
 ::: {#fig-cavalry-wheel-past-threshold .demo}
 
@@ -2439,6 +2440,22 @@ which left its ranks lying 48 degrees off the way it faced.
 and are then ordered on to the right-hand one.
 The troop's front turns no faster than its outer riders can follow,
 and is still coming round as the clip ends.
+:::
+
+::: {#fig-horse-carry-the-wheel-on .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/horse_carry_the_wheel_on.jpg">
+  <source src="media/horse_carry_the_wheel_on.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+60 horse (blue) fight one ring of spearmen and are ordered on to a second, to their left.
+They lose contact now and then as they come round,
+and their front goes on turning no faster than the outer riders can follow.
 :::
 
 The upshot: catching a unit on

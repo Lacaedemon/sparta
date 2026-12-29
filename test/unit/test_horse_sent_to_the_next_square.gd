@@ -2,6 +2,7 @@ extends GutTest
 ## A deep troop of horse that fights one square and is ordered on to the square beside it wheels onto
 ## it. Snapped round, its places were thrown aside, the riders went after them, the troop's middle went
 ## with the riders, and the bearing to the square swung on: the heading ran round past the square.
+## Contact comes and goes in the press, and the wheel carries on through the ticks without it.
 
 ## The furthest the heading may turn in one tick of the fight, in degrees: the few degrees
 ## combat_reface_snap_turn lets through at once, and one more.
@@ -18,7 +19,7 @@ func after_each() -> void:
 
 
 ## From the order onto the second square on, in degrees: `x` is the most the troop's heading turns in
-## one tick of contact, `y` how far the heading has come round toward it by the end.
+## one tick, `y` how far the heading has come round toward it by the end.
 func _turns(at_seed: int) -> Vector2:
 	Replay.forced_seed = at_seed
 	var battle: Node = load("res://scenes/Battle.tscn").instantiate()
@@ -55,8 +56,7 @@ func _turns(at_seed: int) -> Vector2:
 		await get_tree().physics_frame
 		if horse.state == Unit.State.FIGHTING and horse.target_enemy == units[1]:
 			fought += 1
-		if horse._in_enemy_contact:
-			most = maxf(most, absf(rad_to_deg(angle_difference(heading, horse.facing.angle()))))
+		most = maxf(most, absf(rad_to_deg(angle_difference(heading, horse.facing.angle()))))
 	var round_to_it: float = side * rad_to_deg(angle_difference(at_order, horse.facing.angle()))
 	gut.p("seed %d: %.1f degrees at most, %d ticks, %.1f round" % [at_seed, most, fought, round_to_it])
 	assert_gt(fought, 30, "sanity: seed %d: it fights the second square" % at_seed)
@@ -65,7 +65,9 @@ func _turns(at_seed: int) -> Vector2:
 
 
 func test_horse_sent_to_the_next_square_wheel_onto_it() -> void:
-	for at_seed: int in [0, 1, 2]:
+	# On seeds 6 and 9 the troop loses contact while the square stands far off its front. The
+	# others up to 12 go like 0 and 1, so two of them stand for the rest.
+	for at_seed: int in [0, 1, 6, 9]:
 		var turns: Vector2 = await _turns(at_seed)
 		assert_lt(turns.x, MOST_TURN, "seed %d: the most the heading turns in a tick" % at_seed)
 		assert_between(turns.y, LEAST_ROUND, 90.0, "seed %d: it has come round toward the square" % at_seed)
