@@ -1107,6 +1107,35 @@ func test_a_man_stepping_out_of_a_press_does_not_brace() -> void:
 		assert_gt(at[1][1], at[0][1], "and the man behind is pushed back less" + way)
 
 
+## Far out (1000 wu), a man held fast last tick stepping away from the man pressing him by less
+## than the roundoff of where he stands (PushBackRoundoff.at, 0.001 wu there) is not stepping at
+## all, so he braces as a man not held fast does; one stepping away twice the roundoff goes with
+## the push and gives more ground. The pair listed either way round, as above.
+func test_far_out_a_step_away_shorter_than_roundoff_still_braces() -> void:
+	var o := Vector2(1000, 0)
+	for pairs: PackedInt32Array in [PackedInt32Array([0, 1]), PackedInt32Array([1, 0])]:
+		for case: Array in [[0.0005, false, "half the roundoff"], [0.002, true, "twice the roundoff"]]:
+			var at: Array = []
+			for pressed: bool in [false, true]:
+				var c := SoldierPushBack.Crowd.new()
+				c.add_group(TOUCH, [])
+				c.add(o - Vector2(case[0], 0), o, Vector2(case[0] / DELTA, 0), MASS, R, STRENGTH, 0, 0,
+						false, false, false, PACE, Vector2.ZERO, ACCEL, -1, false, 0.0, pressed)
+				c.add(o - Vector2(TOUCH + 0.5, 0), o - Vector2(TOUCH - 0.5, 0), Vector2(60, 0), MASS, R,
+						STRENGTH, 0, 0, false, false)
+				var touch_sq := PackedFloat32Array()
+				PushBackTouch._touch_sq(c, pairs, touch_sq)
+				var left := PackedFloat32Array([STRENGTH * DELTA, STRENGTH * DELTA])
+				var heat := PackedByteArray([0, 0])
+				PushBackPart._part(c, pairs, touch_sq, PackedByteArray([1, 1]), false, DELTA, left, heat)
+				at.append(c.pos[0].x)
+			var way: String = "stepping away %s (pairs %s)" % [case[2], pairs]
+			if case[1]:
+				assert_gt(at[1], at[0], "out of a press he gives more ground, " + way)
+			else:
+				assert_eq(at[1], at[0], "he braces as a man not held fast does, " + way)
+
+
 ## A man running for the edge of his ground himself, touched from behind by a foe running a
 ## hair faster, runs on: the edge caps only what he is carried at beyond his own speed, and his
 ## legs take back only the hair (0.01 / 2 of the pair's speed, within his strength). He is not

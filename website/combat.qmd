@@ -233,7 +233,8 @@ An enemy body against him holds him fast every way.
 A man who has fallen is held fast by nothing, and a fallen enemy holds nobody fast.
 A man whose own step bears on a man held fast is held fast the same way.
 A man touching a man held fast keeps no speed the way that man cannot go, so a file driven into men held fast stops down its whole length rather than closing up on its front, while a man passing along a rock face, or pressing a man along it, goes on.
-A man held fast the tick before who is stepping away from a man pressing him goes with the push rather than bracing his legs against it, so a file's weight comes onto the men at its head; any other man holds to his own step, so a file stepping back out of a press keeps its order.
+A man held fast the tick before who is stepping away from a man pressing him goes with the push rather than bracing his legs against it, so when bodies are shoved into a file by contact, as the deep enemy block drives into the small one in the press-stop demo, the file's weight comes onto the men at its head; any other man holds to his own step, so a file stepping back out of a press keeps its order.
+A file walking into its own front man as he stands does not yet press him: it slows to his pace ([#2384](https://github.com/Lacaedemon/sparta/issues/2384)).
 Every soldier carries how hard he is being pressed, summed over every body and rock face against him, so a crush can be read man by man.
 
 ::: {#fig-combat-push-back-press .demo}
