@@ -163,6 +163,8 @@ DEMOS=(
   "horse_to_the_next_square|demos/inputs/horse-sent-to-the-next-square-1806.json|30|335|720|input"
   # Horse that lose contact part-way through a wheel carry it on.
   "horse_carry_the_wheel_on|demos/inputs/horse-carry-the-wheel-on-2382.json|30|445|720|input"
+  # A levy sent at an enemy behind it brings its ranks square on the way.
+  "levy_ranks_come_round|demos/inputs/levy-ranks-come-round-2387.json|30|425|720|input"
   # An undrilled block sent at an enemy off its front keeps its ranks as it sets off.
   "undrilled_attack_keeps_ranks|demos/inputs/undrilled-foot-attack-keeps-ranks-1806.json|30|180|720|input"
   "explicatio_half_file|demos/inputs/explicatio-half-file-1929.json|30|600|720|input"
@@ -197,6 +199,7 @@ DEMOS=(
   "ridden_at_while_forming|demos/inputs/ridden-at-while-forming-2147.json|30|700|720|input"
   "each_his_own_blow|demos/inputs/each-his-own-blow-2008.json|30|280|720|input"
   "horse_wait_behind_the_fight|demos/inputs/horse-wait-behind-the-fight-2193.json|30|300|720|input"
+  "horse_behind_a_thin_line|demos/inputs/horse-behind-a-thin-line-2140.json|30|360|720|input"
   "riders_round_the_ridge|demos/inputs/riders-round-the-ridge-2074.json|30|800|720|input"
   "rider_carries_the_order|demos/inputs/rider-carries-the-order.json|30|300|720|input"
   "word_along_the_line|demos/inputs/word-along-the-line.json|30|270|720|input"

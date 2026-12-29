@@ -109,7 +109,12 @@ func test_only_horse_closing_on_a_foe_wait_and_only_behind_friends_who_fight() -
 	assert_eq(BehindTheFight.pace(horse, units[1], horse.position, half, 100.0), 100.0, "nor once there")
 	var near: float = horse.charge_distance
 	horse.charge_distance = horse.position.distance_to(to) + 1.0
-	assert_eq(BehindTheFight.pace(horse, units[1], to, half, 100.0), 100.0, "nor near enough to charge")
+	assert_lt(BehindTheFight.pace(horse, units[1], to, half, 100.0), 100.0,
+			"near enough to charge, they still wait while friends stand between them and the foe")
+	var before: Rect2 = units[0]._ground_box
+	units[0]._ground_box.position.y = to.y + 200.0
+	assert_eq(BehindTheFight.pace(horse, units[1], to, half, 100.0), 100.0, "but charge a foe who stands before the friends")
+	units[0]._ground_box = before
 	horse.charge_distance = near
 	horse.is_cavalry = false
 	assert_eq(BehindTheFight.pace(horse, units[1], to, half, 100.0), 100.0, "nor foot")

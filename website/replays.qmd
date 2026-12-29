@@ -42,6 +42,8 @@ The simulation is deterministic by construction:
 - **Settings that change the fight.** The fog of war and slow motion both change what happens next,
   so each change of them is recorded too, with the first tick it holds for.
   A replay sets the pace before that tick opens, since a tick is given its length then.
+  Slow motion used while *watching* a replay runs fewer ticks a second instead,
+  so it changes nothing in the battle shown.
 - **Next-tick application.** Orders are queued and applied on the *next* physics
   tick, so live play and playback take the exact same code path.
 

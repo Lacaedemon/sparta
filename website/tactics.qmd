@@ -1112,8 +1112,10 @@ missile troops do not press into a melee at all.
 Horsemen sent at an enemy whom your own men in front of them are already fighting
 do not ride into your men's backs (@fig-horse-wait-behind-the-fight).
 They halt a rank's distance behind them and keep their ranks.
+They wait even where your line is so thin that the enemy beyond it is near enough to charge
+(@fig-horse-behind-a-thin-line).
 They go on once the way ahead is clear,
-or once an enemy comes near enough to charge.
+or once an enemy near enough to charge stands before your men on their way.
 The same goes for an order to attack his flank or rear.
 So send them round a flank with a move order if you want them in the fight sooner.
 None of the sources read so far says whether ancient horse waited there or pressed on,
@@ -1132,6 +1134,22 @@ so a staged battle can be set up either way.
 
 Forty horsemen (top) are sent at the spearmen whom their own swordsmen are fighting.
 They walk up, halt a rank's distance behind the swordsmen, and wait there in their ranks.
+:::
+
+::: {#fig-horse-behind-a-thin-line .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/horse_behind_a_thin_line.jpg">
+  <source src="media/horse_behind_a_thin_line.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Thirty-six horsemen (top) are sent at spearmen whom their own swordsmen, three ranks deep, are fighting.
+The spearmen are near enough to charge,
+but the horse halt behind the swordsmen and lose nobody.
 :::
 
 ::: {#fig-rear-attack-edge .demo}
@@ -2327,6 +2345,12 @@ instead of sending them across the formation.
 A levy sent at an enemy close by, up to about 75 degrees off its front,
 reaches him before its ranks have come round,
 fights as it stands, and finishes the turn once it is clear of the fight.
+Sent at an enemy further round than that, its men first turn where they stand,
+as a drilled block's do.
+Their ranks then come square to the new way by the shorter road,
+so against an enemy behind them the rear rank leads.
+Give them room for it: sent at an enemy close by, any block of foot must run and turn at once,
+and the men on its outer end come in some metres behind the rest.
 
 ::: {#fig-undrilled-attack-keeps-ranks .demo}
 
@@ -2342,6 +2366,22 @@ fights as it stands, and finishes the turn once it is clear of the fight.
 112 undrilled spearmen are sent at swordsmen about 60 degrees off their front.
 They turn onto their way at once,
 and the line comes round after them no faster than the men on its ends can follow.
+:::
+
+::: {#fig-levy-ranks-come-round .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/levy_ranks_come_round.jpg">
+  <source src="media/levy_ranks_come_round.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+96 undrilled spearmen are sent at swordsmen behind their right.
+The men turn about where they stand,
+and the line comes square to its way with the rear rank leading before they meet the enemy.
 :::
 
 **Re-facing to fight** has a cost of its own. When a unit engages an enemy that is

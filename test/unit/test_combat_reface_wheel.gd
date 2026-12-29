@@ -498,8 +498,9 @@ func test_a_wheel_that_lost_contact_turns_in_place_past_the_threshold() -> void:
 
 
 ## How far, in degrees, the heading turns in the one tick in which a block that wheeled onto foe
-## `wheel_uid` on the tick before, and has lost contact, marches on `e`.
-func _turn_in_a_tick_after_contact(e: Unit, wheel_uid: int) -> float:
+## `wheel_uid` on the tick before, and has lost contact, marches on `e`, or with `on_his_flank`
+## on the ground beside him, as an order to attack his flank has it do.
+func _turn_in_a_tick_after_contact(e: Unit, wheel_uid: int, on_his_flank: bool = false) -> float:
 	var u := _make_block()
 	u.disciplined = true
 	u._in_enemy_contact = false
@@ -509,14 +510,19 @@ func _turn_in_a_tick_after_contact(e: Unit, wheel_uid: int) -> float:
 	u._combat_wheel_tick = Engine.get_physics_frames() - 1
 	u._combat_wheel_enemy_uid = wheel_uid
 	u._combat_wheel_bearing = Vector2.DOWN.angle()
-	u._close_on(e, DT)
+	if on_his_flank:
+		u.order_mode = Unit.ORDER_ATTACK_FLANK
+		u._move_to(UnitTargeting.attack_approach_point(u, e), DT, false, true)
+	else:
+		u._close_on(e, DT)
 	return absf(rad_to_deg(Vector2.DOWN.angle_to(u.facing)))
 
 
 func test_a_wheel_that_loses_contact_carries_on_as_the_block_marches_on_the_same_enemy() -> void:
 	var e := _make_enemy(_bearing_point(110.0))
-	assert_between(_turn_in_a_tick_after_contact(e, e.uid), 0.001, 4.0,
-		"it goes on turning, a few degrees at most in a tick")
+	for on_his_flank: bool in [false, true]:
+		assert_between(_turn_in_a_tick_after_contact(e, e.uid, on_his_flank), 0.001, 4.0,
+			"on his flank %s: it goes on turning, a few degrees at most in a tick" % on_his_flank)
 
 
 func test_a_block_whose_enemy_breaks_mid_wheel_goes_straight_after_him() -> void:
