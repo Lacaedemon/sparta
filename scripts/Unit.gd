@@ -5151,8 +5151,9 @@ func _move_to(point: Vector2, delta: float, orderly: bool = false, formed_turn: 
 			_combat_wheel_bearing = steer_dir.angle()
 			_combat_wheel_rate = (_facing_turn_step - turned_before) / delta if delta > 0.0 else 0.0
 	elif orderly or formed_turn:
-		# Ranks come square to meet a foe. A block keeping by a friend re-aims at him all the way, and
-		# squaring to each new aim would turn its ranks to and fro.
+		# Ranks left askew by a wide turn come square to meet a foe. A block keeping by a friend can turn
+		# wide again and again on the way, and squaring after each turn would swing its ranks to and
+		# fro, so they wait until it has a foe to close on.
 		_reface(steer_dir, closes_on != null and not orderly and not is_cavalry)
 	else:
 		_face_dir(steer_dir)
@@ -5821,9 +5822,9 @@ func _absorb_into_fold(turn: float) -> void:
 ## maneuver facing) and a hasty reform hold, and a block whose men keep on each other
 ## (can_keep_relationally) as it closes on a foe. Any other combat re-face (_face_for_action) and a march away from a foe
 ## (_move_to's kite and caracole) do not come here.
-## A change past the threshold leaves the ranks askew. With `squares_after` they are then turned
-## out to their nearest square line at that same bounded rate (_count_fold_to_square), so on a
-## foe behind them the rear rank comes to lead. The rate allows for a jog and not for the block's
+## A change past the threshold leaves the ranks askew. With `squares_after`, those ranks and any an
+## earlier march left askew are turned out to their nearest square line at that same bounded rate
+## (_count_fold_to_square), so on a foe behind them the rear rank comes to lead. The rate allows for a jog and not for the block's
 ## own pace: in the last run in, the men on the outer end have none to spare and fall some metres
 ## behind their places, which beats meeting the foe side-on. Foot marching on a foe ask for it, at any
 ## distance: a block too far from its foe to have bodies on its slots has them back by the time
@@ -5843,6 +5844,8 @@ func _reface(dir: Vector2, squares_after: bool = false) -> void:
 			_absorbed_drill_turn = 0.0   # the snap dropped the drill record
 			_count_fold_to_square()
 		return
+	if squares_after and _absorbed_fold == 0.0 and not _grid_lag_resquare and not _resquare_pending:
+		_count_fold_to_square()   # what an earlier march left askew, as one to a friend does
 	var lag_before: float = _grid_lag
 	_grid_lag = wrapf(_grid_lag - turn, -PI, PI)
 	facing = new_facing

@@ -21,6 +21,8 @@ const TURN_TICKS := 240
 const MARCH_RANGE := 1000.0
 # A foe behind the block: past the threshold, so the men turn where they stand.
 const BEHIND_DEG := 130.0
+## How far a foe beside a friend stands off the way to him, a turn that needs no snap (degrees).
+const FOE_BESIDE_FRIEND_DEG := 10.0
 # Foes well to the side of the block and behind it, all past the threshold.
 const FAR_OFF_DEGS: Array[float] = [80.0, 90.0, 90.4, 100.0, BEHIND_DEG, 155.0]
 # How far (deg) a chased foe's bearing drifts each tick, and how far off its heading the grid may
@@ -275,7 +277,7 @@ func _chase_until_square(u: Unit, from_deg: float) -> void:
 
 
 func test_a_block_going_to_a_friend_it_supports_does_not_turn_its_ranks() -> void:
-	# It re-aims at him all the way: ranks squared to each new aim would turn to and fro.
+	# He can lead it round wide turns again and again: ranks squared after each would swing to and fro.
 	for deg: float in FAR_OFF_DEGS:
 		var u := _unit(Vector2.UP)
 		u.disciplined = false
@@ -295,6 +297,17 @@ func test_a_block_going_to_a_friend_it_supports_does_not_turn_its_ranks() -> voi
 				"%s degrees off: the slots only carry along with the anchor" % deg)
 		ward.free()
 		u.free()
+
+
+func test_ranks_left_askew_on_the_way_to_a_friend_come_square_on_a_foe_beside_him() -> void:
+	# The foe stands nearly where the block is already heading, so no wide turn comes to square them.
+	for deg: float in FAR_OFF_DEGS:
+		var u := _unit(Vector2.UP)
+		u.disciplined = false
+		u._reface(_bearing(deg))   # the wide turn to the friend
+		assert_almost_eq(absf(wrapf(u.grid_fold(), -PI, PI)), deg_to_rad(deg), ANGLE_EPS,
+				"setup: the ranks are left askew")
+		_chase_until_square(u, deg + FOE_BESIDE_FRIEND_DEG)
 
 
 func test_a_march_away_from_a_foe_still_snaps_its_grid_with_the_heading() -> void:
