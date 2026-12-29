@@ -1713,11 +1713,11 @@ call for relief, exactly like any other unit.
 </video>
 ```
 
-A cautious general holds two full-strength units in reserve while three
-weaker units alone meet the enemy. As the front line takes losses its
-morale crosses the doctrine's threshold, and the general folds the
-reserves into the fight --- they advance from their trailing reserve
-positions, march up, and join the melee.
+A cautious general holds two fresh units in reserve, one behind each end of his line,
+while three weaker units alone meet the enemy.
+As the front line takes losses its morale crosses the doctrine's threshold,
+and the general folds the reserves into the fight ---
+they turn at the enemy from where they followed, march up, and join the melee.
 :::
 
 A doctrine can also tell the officers of the reserve, before the battle, what to watch for.
