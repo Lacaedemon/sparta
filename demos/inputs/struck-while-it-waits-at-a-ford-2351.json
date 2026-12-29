@@ -1,5 +1,5 @@
 {
- "_comment": "A river 12 m across with one ford 9 m wide. Sixty swordsmen come over it from the north for a mark to the south-east; forty-eight spearmen in closed ranks on the south bank, bound north-west, turn about and go back to give them room, their rear man leading, and wait their turn. The men of both keep formation on each other. Fifty foes come up from the west and strike the spearmen in the flank as they wait: they turn on them, break them, take up their ground again, and make for the ford once the swordsmen have wheeled out past them. Both sides are ordered by the script. A small body of foes stands far off, so that the battle does not end with the rout. The last pin wants the spearmen on their way to the ford by the end: in the recorded run they step back to y = 829 first and stand at 625 then. On other seeds they can set off later: 765 and 817 on runs 1 and 2 (measured 2026-12-29).",
+ "_comment": "A river 12 m across with one ford 9 m wide. Sixty swordsmen come over it from the north for a mark to the south-east; forty-eight spearmen in closed ranks on the south bank, bound north-west, turn about and go back to give them room, their rear man leading, and wait their turn. The men of both keep formation on each other. Fifty foes come up from the west and strike the spearmen in the flank as they wait: they turn on them, break them, take up their ground again, and make for the ford once the swordsmen have wheeled out past them. Both sides are ordered by the script. A small body of foes stands far off, so that the battle does not end with the rout. The clip ends as the spearmen set off: in the recorded run they stand back at y = 822 until about tick 3300 and are at y = 797 at tick 3540, gaining speed. Over runs 0 to 6 they are at y = 752 to 797 by then, some of them still slow (measured 2026-12-29).",
  "seed": "60417",
  "all_teams_control": true,
  "map": {
@@ -36,7 +36,7 @@
    "team": 0,
    "type": "Infantry",
    "x": 690,
-   "y": 170,
+   "y": 140,
    "count": 60,
    "facing": [
     0,
@@ -84,7 +84,7 @@
    "tick": 10,
    "click": [
     690,
-    170
+    140
    ]
   },
   {
@@ -192,7 +192,7 @@
    "field": "position",
    "value": [
     690,
-    170
+    140
    ],
    "tol": 2.0
   },
@@ -246,7 +246,7 @@
    "field": "position",
    "max": [
     718,
-    740
+    800
    ]
   },
   {
