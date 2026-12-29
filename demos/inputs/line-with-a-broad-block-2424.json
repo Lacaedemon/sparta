@@ -1,0 +1,231 @@
+{
+  "_comment": "A whole line keeps its front where one of its blocks goes as it stands (LineFront). 140 swordsmen stand between two blocks of 20 spearmen, 4 m clear on either side, facing down. The player box-selects the three and right-clicks 5 m ahead of them and 2.5 m to the right of the screen. The way is shorter than the swordsmen's block measures from corner to corner, so they go as they stand; for the small blocks it is long, and before this rule each of them wheeled onto it by some 40 degrees, fell behind and stood turned from the swordsmen. The checks pin every block's facing on the way and at the end, and that each arrives as far from the others as it set off. No terrain and no enemy.",
+  "seed": "24240",
+  "drill": true,
+  "map": {
+    "field": [
+      1400,
+      1100
+    ],
+    "terrain": []
+  },
+  "scenario": [
+    {
+      "team": 0,
+      "type": "Spearmen",
+      "x": 430,
+      "y": 400,
+      "count": 20,
+      "facing": [
+        0,
+        1
+      ]
+    },
+    {
+      "team": 0,
+      "type": "Infantry",
+      "x": 700,
+      "y": 400,
+      "count": 140,
+      "facing": [
+        0,
+        1
+      ]
+    },
+    {
+      "team": 0,
+      "type": "Spearmen",
+      "x": 970,
+      "y": 400,
+      "count": 20,
+      "facing": [
+        0,
+        1
+      ]
+    }
+  ],
+  "camera": [
+    {
+      "tick": 0,
+      "x": 710,
+      "y": 440,
+      "zoom": 1.15
+    }
+  ],
+  "steps": [
+    {
+      "tick": 12,
+      "box": {
+        "from": [
+          330,
+          270
+        ],
+        "to": [
+          1090,
+          520
+        ]
+      }
+    },
+    {
+      "tick": 50,
+      "rmb_click": [
+        750,
+        500
+      ]
+    }
+  ],
+  "state": [
+    8,
+    80,
+    110,
+    140,
+    170,
+    200,
+    240,
+    280,
+    320,
+    380,
+    440,
+    560
+  ],
+  "expect": [
+    {
+      "tick": 8,
+      "uid": 0,
+      "field": "position",
+      "value": [
+        430,
+        400
+      ]
+    },
+    {
+      "tick": 8,
+      "uid": 1,
+      "field": "position",
+      "value": [
+        700,
+        400
+      ]
+    },
+    {
+      "tick": 8,
+      "uid": 2,
+      "field": "position",
+      "value": [
+        970,
+        400
+      ]
+    },
+    {
+      "tick": 170,
+      "uid": 0,
+      "field": "facing",
+      "value": [
+        0,
+        1
+      ]
+    },
+    {
+      "tick": 170,
+      "uid": 1,
+      "field": "facing",
+      "value": [
+        0,
+        1
+      ]
+    },
+    {
+      "tick": 170,
+      "uid": 2,
+      "field": "facing",
+      "value": [
+        0,
+        1
+      ]
+    },
+    {
+      "tick": 320,
+      "uid": 0,
+      "field": "facing",
+      "value": [
+        0,
+        1
+      ]
+    },
+    {
+      "tick": 320,
+      "uid": 1,
+      "field": "facing",
+      "value": [
+        0,
+        1
+      ]
+    },
+    {
+      "tick": 320,
+      "uid": 2,
+      "field": "facing",
+      "value": [
+        0,
+        1
+      ]
+    },
+    {
+      "tick": 560,
+      "uid": 0,
+      "field": "facing",
+      "value": [
+        0,
+        1
+      ]
+    },
+    {
+      "tick": 560,
+      "uid": 1,
+      "field": "facing",
+      "value": [
+        0,
+        1
+      ]
+    },
+    {
+      "tick": 560,
+      "uid": 2,
+      "field": "facing",
+      "value": [
+        0,
+        1
+      ]
+    },
+    {
+      "tick": 560,
+      "uid": 0,
+      "field": "position",
+      "value": [
+        480,
+        500
+      ],
+      "tol": 4
+    },
+    {
+      "tick": 560,
+      "uid": 1,
+      "field": "position",
+      "value": [
+        750,
+        500
+      ],
+      "tol": 4
+    },
+    {
+      "tick": 560,
+      "uid": 2,
+      "field": "position",
+      "value": [
+        1020,
+        500
+      ],
+      "tol": 4
+    }
+  ]
+}

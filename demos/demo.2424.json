@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/line-with-a-broad-block-2424.json",
+  "caption": "Three foot units in line are sent 5.6 m off on a slant as one group. The broad unit in the middle goes so short a way as it stands. The two small ones used to wheel onto it, so they fell behind and stood turned from the rest. Now the whole line keeps its front and arrives as it set off.",
+  "fixed_fps": 30,
+  "max_frames": 280,
+  "fps": 15,
+  "width": 720
+}
