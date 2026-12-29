@@ -104,7 +104,7 @@ armed order stance (`mode`, a `Battle.OrderMode`). Like the camera track it's
 tick-stamped and dedup'd (a still pointer costs one keyframe), holds the latest
 keyframe at or before the current tick, and is additive -- replays without it show no
 cursor overlay. The **demo recorder** draws it over the battle (cursor reticle,
-selection halos, drag-box, a click pulse at each order, and a stance label), so a clip
+yellow edges on the men of the selected units, drag-box, a click pulse at each order, and a stance label), so a clip
 shows what the player *did with the mouse*, not just the orders that resulted.
 
 Each order's `target` overloads one int to encode the order kind, so the JSON

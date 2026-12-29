@@ -17,7 +17,7 @@ static func lod_should_detail(currently_detailed: bool, zoom: float) -> bool:
 
 
 ## Block half-size: the farthest slot plus a mark radius, floored at the collision RADIUS.
-## Sizes the state ring, selection halo, stat bars (in _draw) and the ground shadow.
+## Sizes the state ring, stat bars (in _draw) and the ground shadow.
 ## `centre` is the local-frame point the radius is measured about. The ZERO default
 ## measures reach from the regiment point (`Unit.position`) -- the containment
 ## semantics steering/separation consumers want, where a standing anchor offset

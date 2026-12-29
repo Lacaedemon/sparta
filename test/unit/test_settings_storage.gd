@@ -72,6 +72,17 @@ func test_save_and_load_round_trip() -> void:
 	assert_eq(loaded, values, "all saved settings match after reload")
 
 
+func test_state_rings_saved_under_the_old_name_are_passed_over() -> void:
+	var cfg := ConfigFile.new()
+	cfg.set_value("camera", "show_combat_state_rings", true)
+	cfg.save(TEST_PATH)
+	var defaults: Dictionary = _sample_defaults()
+	defaults["show_combat_state_rings"] = false
+
+	var loaded: Dictionary = SettingsStorage.load_from_path(TEST_PATH, defaults, SettingsScript.FORM_UP_DIST_MAX)
+	assert_false(loaded["show_combat_state_rings"], "an old file's on does not override the new default of off")
+
+
 func test_push_key_migrates_from_key_p_to_slash() -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("keybindings", "push", KEY_P)
