@@ -25,7 +25,7 @@ static func lay(rivers: Array[River], terrain: Array, field: Rect2, limit: Strin
 		PathField.active_mounted = PathField.new(field)
 		for patch in terrain:
 			if patch.get("kind", "block") == "slow":
-				PathField.active_mounted.set_speed_rect(patch["rect"], float(patch["speed"]))
+				PathField.active_mounted.set_speed_rect(patch["rect"], GroundTypes.pace_on(patch))
 			else:
 				PathField.active_mounted.block_rect(patch["rect"])
 		for rect in mounted:

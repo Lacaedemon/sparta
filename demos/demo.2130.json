@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/each-man-on-his-ground-2130.json",
+  "caption": "Each man is slowed by the ground under his own feet. Seventy-two swordsmen jog straight on, with a wood in the way of the three files on their left. Those files drop back in the wood while the rest jog on beside it, and once the block halts they run up into the line again. Before, the wood slowed either the whole block or none of it, by where the man leading it stood.",
+  "fixed_fps": 30,
+  "max_frames": 690,
+  "fps": 15,
+  "width": 720
+}

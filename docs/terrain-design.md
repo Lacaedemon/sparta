@@ -22,12 +22,12 @@ never from a per-unit-type table or a formation-level modifier.
 - `PathField.speed_at()` returns the last-registered slow rect's scale;
   A* never routes around slow zones ([`PathField.gd`](../scripts/PathField.gd)).
 
-- A formed regiment reads that scale once at `Unit.position`, so all its men slow together.
-  Fleeing and pursuing men already read it at their own feet
-  (`SoldierFlightStep`, `SoldierPursuitStep`).
+- Every man reads that scale at his own feet: men fleeing and pursuing
+  (`SoldierFlightStep`, `SoldierPursuitStep`), and men in their ranks
+  ([`OwnGround.gd`](../scripts/OwnGround.gd), step 2 below).
 
-- Stamina is per regiment, by gait band ([`StaminaFlow.gd`](../scripts/StaminaFlow.gd));
-  ground does not touch it.
+- Each man has his own stamina, spent by gait band ([`StaminaFlow.gd`](../scripts/StaminaFlow.gd)):
+  the band of the block's pace, or of his own effort where his ground slows him.
 
 - Footing already exists in combat: each man is friction-anchored,
   with a static-friction threshold scaled by his mass
@@ -139,13 +139,44 @@ A patch without one keeps loading:
 a legacy `type` such as `forest` maps to a ground type through the table's `legacy_patch_types`,
 any other passable patch gets the default open ground,
 and an impassable patch carries no ground, since no man stands on it.
-A patch that only lays ground and slows nobody is a `slow` patch with `speed` 1.0.
+A patch that only lays ground is a `slow` patch with `speed` 1.0:
+its ground alone then says how much it slows a man (step 2 below).
 
-This step on its own changes no battle; step 3 below is the first reader.
 Obstacles and footing are 0 or 1.0 on every shipped type until their own steps give them sourced values.
 Water lies in a map's rivers (step 5 below) rather than in a ground type, whose water depth stays 0.
 Polygon patches are left for a later step;
 patches are rectangles, like every other terrain reader today.
+
+## Each man on his own ground (step 2)
+
+**Pace.**
+Pandolf's equation puts the power a man spends walking on the level at a part for standing under his load,
+the same on any ground,
+and a part that grows with the terrain factor times the square of his speed.
+At a given power his speed therefore goes as `1 / sqrt(terrain factor)`, whatever he weighs or carries:
+91% in light brush, 82% in heavy brush, 75% in a bog, 69% in loose sand
+(`GroundTypes.pace_share`).
+A map patch's own `speed` counts where it slows a man more than that,
+as the default map's forest does at 60%, against 82% from its ground alone.
+
+**Who goes at it.**
+The man who leads a block sets its pace by the ground under his own feet,
+or by the ground under the block's middle for levies, horse and any block in a fight or a chase.
+Every other man out of the fight makes what his own ground lets him
+([`OwnGround.gd`](../scripts/OwnGround.gd)).
+To keep his place he works as hard as at a jog, or at the block's own pace where that is quicker, and no harder.
+So a block that walks keeps its line through a wood on one flank, and the men in the wood tire.
+A block that jogs leaves them behind, and those who dress on them stay back with them,
+until it halts and they run up into their places.
+
+**Stamina.**
+A man on slow ground pays for his effort, not for the ground he covers:
+he is billed at the pace the same effort would give him on firm ground.
+In a unit in contact with a foe every man is billed alike, on any ground: a fight charges effort by the blow.
+Men on firm ground pay for the block's pace, as before.
+
+Not modelled yet: a leader who slows or halts for the men behind (step 7),
+each man wading at his own pace, and stamina spent wading (see step 5).
 
 ## Footing in the shove (step 3)
 
@@ -254,9 +285,10 @@ A formed block goes at the pace of the man among them the water or the bank slow
 on the march and as it presses on or gives ground in a fight.
 A block so far from any foe that its men are not simulated one by one goes by the water at its middle.
 A rider with an order, or with news for the general, goes over where a horse can, and the water slows him too.
-Step 2 replaces that with each man wading at his own pace, which is when a ford will string a block out.
+Each man wading at his own pace, which is when a ford will string a block out, is still to come:
+step 2 has every man read dry ground at his own feet, not yet water.
 
-Not modelled yet: the current, cold, wet missiles, swimming, and stamina spent wading (step 2 moves stamina onto each man).
+Not modelled yet: the current, cold, wet missiles, swimming, and stamina spent wading.
 
 ## Build order
 

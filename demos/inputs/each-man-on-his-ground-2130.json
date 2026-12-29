@@ -1,0 +1,117 @@
+{
+  "_comment": "Each man of a formed block is slowed and tired by the ground under his own feet (scripts/OwnGround.gd). Seventy-two swordsmen in twelve files, on an otherwise empty field, are sent straight on at a jog (two right-clicks on one mark). The three files on their left run into a wood that leaves a man 60% of his pace; the rest pass beside it. The men in the wood drop back, those on the open ground jog on with the guide on their right, and each file keeps together. Past the wood nobody can make up ground on men who jog too, so the line closes only when the block halts and the men behind run up to dress on it. By then the men who went through the wood are the more tired. Drill, seed 21307. Driven live through the real SelectionManager by tools/demo/DemoInputRecorder.gd; world coordinates; physics ticks (60/s).",
+  "seed": "21307",
+  "drill": true,
+  "map": {
+    "field": [
+      1100,
+      1300
+    ],
+    "terrain": [
+      {
+        "rect": [
+          590,
+          430,
+          230,
+          190
+        ],
+        "type": "forest",
+        "kind": "slow",
+        "speed": 0.6
+      }
+    ]
+  },
+  "camera": [
+    {
+      "tick": 0,
+      "x": 540,
+      "y": 420,
+      "zoom": 1.5
+    },
+    {
+      "tick": 200,
+      "x": 540,
+      "y": 470,
+      "zoom": 1.5
+    },
+    {
+      "tick": 760,
+      "x": 540,
+      "y": 830,
+      "zoom": 1.5
+    }
+  ],
+  "scenario": [
+    {
+      "team": 0,
+      "type": "Infantry",
+      "x": 540,
+      "y": 300,
+      "facing": [
+        0,
+        1
+      ],
+      "count": 72
+    }
+  ],
+  "steps": [
+    {
+      "tick": 10,
+      "click": [
+        540,
+        300
+      ]
+    },
+    {
+      "tick": 30,
+      "rmb_click": [
+        540,
+        920
+      ]
+    },
+    {
+      "tick": 40,
+      "rmb_click": [
+        540,
+        920
+      ]
+    }
+  ],
+  "state": [
+    8,
+    240,
+    420,
+    560,
+    700,
+    820,
+    960,
+    1060,
+    1200,
+    1360
+  ],
+  "expect": [
+    {
+      "tick": 8,
+      "uid": 0,
+      "field": "position",
+      "value": [
+        540.0,
+        300.0
+      ]
+    },
+    {
+      "tick": 1360,
+      "uid": 0,
+      "field": "state",
+      "value": "IDLE"
+    }
+  ],
+  "defect_exemptions": {
+    "follow_error": {
+      "uids": [
+        0
+      ],
+      "reason": "The clip is about men who fall behind: the three files the wood slows stand up to 54 wu off the places the rest have for them until the block halts and they run up. Measured 2026-12-29 at the clip's own ticks and at every 60 ticks."
+    }
+  }
+}
