@@ -495,7 +495,7 @@ static func analyze(snapshots: Array) -> Dictionary:
 					"nnd_min": [], "nnd_med": [], "facing_angle": [], "pos": [],
 					"edges": [], "follow_rms": [], "follow_far": [], "misslotted": [], "files": [], "deal": [], "pieces": [],
 					"misslot_judged": [], "walking": [], "following_men": [], "drill": [],
-					"front_missing": [],
+					"front_missing": [], "opened_aside": [],
 					"chasing_men": [], "riding_back_men": [],
 					"motion_ref": u["motion_ref"],
 				}
@@ -547,6 +547,8 @@ static func analyze(snapshots: Array) -> Dictionary:
 				following_men += 1 if int(flag) != 0 else 0
 			s["following_men"].append(following_men)
 			s["drill"].append(rel.get("drill", {}))
+			# Absent with the files closed, and from transcripts dumped before the field existed.
+			s["opened_aside"].append(float(rel.get("opened_aside", 0.0)))
 			s["edges"].append(rd["edges"])
 			s["follow_rms"].append(rd["rms"])
 			s["follow_far"].append(rd["far"])
@@ -682,6 +684,9 @@ static func redeal_timeout(farthest: float, jog_speed: float) -> float:
 ## With `casualties`, a drop in the headcount or a change of the deal (who follows whom) opens a
 ## window too: the men close up into the places they are dealt, and until they have, who stands
 ## behind whom is the reflow's, not a swap.
+## While its files are opened for a relief to pass through, a block's men are judged against the
+## opened places. Each rank closes as soon as the relief has gone by it, faster than its men can
+## walk: see closing_files.
 static func follow_error_mask(s: Dictionary, base_mask: Array = [], casualties: bool = false) -> Array:
 	var n: int = s["ticks"].size()
 	var mask: Array = base_mask.duplicate() if not base_mask.is_empty() else judged_mask(s)
@@ -753,14 +758,37 @@ static func follow_error_mask(s: Dictionary, base_mask: Array = [], casualties: 
 		if transit_active:
 			if tick <= transit_until_tick or anchor:
 				var res_val: float = float(s["follow_rms"][i]) if (s.has("follow_rms") and s["follow_rms"].size() > i) else 0.0
-				if res_val <= threshold and not anchor:
+				# At the change itself the men have not moved yet, and men who are called back
+				# halfway walk on a little before they turn: in their places means standing near
+				# them and no longer drawing away.
+				var before: float = float(s["follow_rms"][i - 1]) if (i > 0 and s.has("follow_rms") and s["follow_rms"].size() > i) else INF
+				if res_val <= threshold and not anchor and (i == 0 or not reshape_event and res_val <= before):
 					transit_active = false
 				else:
 					mask[i] = false
 			else:
 				transit_active = false
+		if mask[i] and s.has("follow_rms") and float(s["follow_rms"][i]) > threshold \
+				and closing_files(s, i, threshold, jog):
+			mask[i] = false
 
 	return mask
+
+
+## Whether the men at sample `i` may still be walking back in after stepping aside for a relief: the
+## files stood open no longer ago than the walk takes (redeal_timeout), and no man is farther from
+## his place than they had put him, give or take `slack` (wu). A block that strays farther than that,
+## or for longer, is judged.
+static func closing_files(s: Dictionary, i: int, slack: float, jog_speed: float) -> bool:
+	if not s.has("opened_aside") or s["opened_aside"].size() <= i or s["follow_far"].size() <= i:
+		return false
+	for k in range(i, -1, -1):
+		var aside: float = float(s["opened_aside"][k])
+		var since: float = float(int(s["ticks"][i]) - int(s["ticks"][k])) / 60.0
+		if aside > 0.0 and since <= redeal_timeout(aside, jog_speed) \
+				and float(s["follow_far"][i]) <= aside + slack:
+			return true
+	return false
 
 
 static func _unit_verdicts(uid: int, s: Dictionary) -> Array:
