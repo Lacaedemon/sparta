@@ -101,3 +101,15 @@ func test_leaving_a_replay_watched_slowly_gives_the_engine_its_speed_back() -> v
 	assert_eq([Engine.physics_ticks_per_second, SimClock.pace()], [SimClock.ticks_per_s / 2, 1.0])
 	battle.free()
 	assert_eq([Engine.physics_ticks_per_second, Engine.time_scale], [SimClock.ticks_per_s, 1.0])
+
+
+## A tick 0.43 as long can be made neither at 21 ticks a second nor at one more or less.
+func test_a_pace_no_speed_can_hit_still_runs_at_the_speed_asked_for() -> void:
+	SimClock.fight_at(0.43)
+	SimClock.watch_at(0.35)
+	var wanted: float = (1.0 / SimClock.ticks_per_s) * 0.43
+	for rate: int in [20, 21, 22]:
+		assert_false(_can_hit(wanted, rate), "no pace hits it at %d" % rate)
+	assert_eq(Engine.physics_ticks_per_second, 21)
+	assert_almost_eq((1.0 / Engine.physics_ticks_per_second) * Engine.time_scale, wanted, 1e-12)
+	assert_eq(SimClock.pace(), 0.43)
