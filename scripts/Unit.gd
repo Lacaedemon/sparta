@@ -561,7 +561,8 @@ const GAP_DRILL_PRICE := 4.0
 var relational_keeping: bool = true
 ## How far off his place a man of a block halted on its march (OnHisWay.halted) has to be before he no
 ## longer draws it after him (SoldierBodies.couple).
-var stray_distance: float = 2.0 * WorldScaleRef.WU_PER_M
+var stray_distance: float = STRAY_DISTANCE
+const STRAY_DISTANCE := 2.0 * WorldScaleRef.WU_PER_M
 ## How far before or behind the line a man of such a block stands before others dress past him
 ## (DressOnTheLine); below 0 they always dress on the man beside them.
 var dress_past: float = DressOnTheLine.PAST
@@ -14983,7 +14984,7 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	guide_gait = float(d.get("guide_gait", -1.0))
 	keep_close_rate = float(d.get("keep_close_rate", KEEP_CLOSE_RATE))
 	dress_past = float(d.get("dress_past", DressOnTheLine.PAST))
-	stray_distance = float(d.get("stray_distance", stray_distance))
+	stray_distance = float(d.get("stray_distance", STRAY_DISTANCE))
 	keep_guide_file = int(d.get("keep_guide_file", -1))
 	guide_awaits_right = bool(d.get("guide_awaits_right", false))
 	guide_wheels = bool(d.get("guide_wheels", true))

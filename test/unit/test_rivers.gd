@@ -309,10 +309,10 @@ func test_a_waiting_block_goes_with_its_men_when_they_are_all_borne_away() -> vo
 	var waits: Unit = await _one_waits(true)
 	var stood: Vector2 = waits.position
 	for i in range(waits.soldiers):
-		waits._sim_soldier_pos[i] += Vector2(-3.0 * WU, 0.0)
+		waits._sim_soldier_pos[i] += Vector2(-6.0 * WU, 0.0)
 	for t in range(300):
 		await get_tree().physics_frame
-	assert_lt(waits.position.x - stood.x, -1.0 * WU, "it stands where they are")
+	assert_lt(waits.position.x - stood.x, -4.0 * WU, "it goes to them, not they back to it")
 
 
 func test_a_waiting_block_steps_back_no_farther_than_it_has_room() -> void:

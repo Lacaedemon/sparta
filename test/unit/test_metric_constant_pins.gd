@@ -68,8 +68,7 @@ func test_spatial_hash_cell_covers_the_widest_separation_floor() -> void:
 
 
 func test_stray_distance_holds_its_exact_world_unit_value() -> void:
-	var u: Unit = autofree(Unit.new())
-	assert_eq(u.stray_distance, 40.0)
+	assert_eq(UnitScript.STRAY_DISTANCE, 40.0)
 
 
 func test_dress_past_holds_a_mans_breadth() -> void:
