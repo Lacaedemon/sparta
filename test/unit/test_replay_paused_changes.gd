@@ -98,3 +98,16 @@ func test_a_frame_runs_one_tick_while_a_change_of_pace_is_near() -> void:
 	assert_eq([steps[20 - most], steps[21 - most], steps[19], steps[20]], [most, 1, 1, most])
 	battle.free()
 	assert_eq(Engine.max_physics_steps_per_frame, most, "a battle leaves the engine as it found it")
+
+
+func test_a_replay_with_no_change_of_pace_leaves_the_engine_alone() -> void:
+	var was: int = Engine.max_physics_steps_per_frame
+	Engine.max_physics_steps_per_frame = 3
+	Replay.mode = Replay.Mode.PLAYBACK
+	var battle: Node = _battle()
+	await wait_physics_frames(5)
+	battle.restore_snapshot(battle.capture_snapshot())
+	assert_eq(Engine.max_physics_steps_per_frame, 3, "as whoever runs the battle set it")
+	battle.free()
+	assert_eq(Engine.max_physics_steps_per_frame, 3)
+	Engine.max_physics_steps_per_frame = was

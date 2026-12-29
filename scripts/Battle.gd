@@ -990,6 +990,10 @@ func _on_planned(plan: Dictionary, why_not: String, done_with: Array) -> void:
 	get_tree().paused = false
 
 
+## The most ticks a frame may run, as the engine had it before this battle cut it to one; 0 while it is not cut.
+var _uncut_steps: int = 0
+
+
 ## In a replay, set the pace that the coming tick was fought at. It has to be set before that tick
 ## opens, since a tick is given its length then. The engine reads the pace once a frame, for every
 ## tick it runs in that frame, so a frame runs one tick at most while a change is near.
@@ -999,14 +1003,23 @@ func _keep_recorded_pace() -> void:
 	var recorded_scale: float = Replay.time_scale_for_tick(_tick)
 	if recorded_scale > 0.0:
 		Engine.time_scale = recorded_scale
-	var most: int = ProjectSettings.get_setting("physics/common/max_physics_steps_per_frame")
-	Engine.max_physics_steps_per_frame = (
-			1 if Replay.time_scale_changes_between(_tick, _tick + most) else most)
+	var most: int = _uncut_steps if _uncut_steps > 0 else Engine.max_physics_steps_per_frame
+	if not Replay.time_scale_changes_between(_tick, _tick + most):
+		_give_back_steps()
+	elif _uncut_steps == 0:
+		_uncut_steps = most
+		Engine.max_physics_steps_per_frame = 1
+
+
+## Let a frame run as many ticks again as it could before this battle cut it to one.
+func _give_back_steps() -> void:
+	if _uncut_steps > 0:
+		Engine.max_physics_steps_per_frame = _uncut_steps
+	_uncut_steps = 0
 
 
 func _exit_tree() -> void:
-	Engine.max_physics_steps_per_frame = ProjectSettings.get_setting(
-			"physics/common/max_physics_steps_per_frame")
+	_give_back_steps()
 	if Settings.changed.is_connected(_on_settings_changed):
 		Settings.changed.disconnect(_on_settings_changed)
 
