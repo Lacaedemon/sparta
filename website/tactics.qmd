@@ -2335,6 +2335,8 @@ Sent at an enemy further round than that, its men first turn where they stand,
 as a drilled block's do.
 Their ranks then come square to the new way by the shorter road,
 so against an enemy behind them the rear rank leads.
+Give them room for it: sent at an enemy close by, any block of foot must run and turn at once,
+and the men on its outer end come in some metres behind the rest.
 
 ::: {#fig-undrilled-attack-keeps-ranks .demo}
 

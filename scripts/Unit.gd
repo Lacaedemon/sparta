@@ -794,9 +794,9 @@ var _resquare_pending: bool = false
 # quarter-fold file double, the rally's heading turn, and a rout (the rally squares the fold).
 # Every other write to the fold but a drill settling (an engage re-face, a snap-absorb, a lag
 # folded by _fold_grid_lag) drops it too, so it never takes back more than the turns it counted
-# and never carries the grid past a turn made on top of them. Foot that turn past the threshold as they march on a foe
-# count again from there: all that is left of the fold to its nearest square line, whatever left
-# it (_count_fold_to_square).
+# and never carries the grid past a turn made on top of them. Foot that turn past the threshold
+# as they march on a foe count again from there: all that is left of the fold to its nearest
+# square line, whatever left it (_count_fold_to_square).
 var _absorbed_fold: float = 0.0
 # The net drill turn (rad) that absorbs counted in _absorbed_fold cleared from the drill record
 # (_drill_turn_fold): an absorb clears the record, as reform_ranks needs, but a quarter drilled
@@ -5821,7 +5821,9 @@ func _absorb_into_fold(turn: float) -> void:
 ## (_move_to's kite and caracole) do not come here.
 ## A change past the threshold leaves the ranks askew. With `squares_after` they are then turned
 ## out to their nearest square line at that same bounded rate (_count_fold_to_square), so on a
-## foe behind them the rear rank comes to lead. Foot marching on a foe ask for it, at any
+## foe behind them the rear rank comes to lead. The rate allows for a jog and not for the block's
+## own pace: in the last run in, the men on the outer end have none to spare and fall some metres
+## behind their places, which beats meeting the foe side-on. Foot marching on a foe ask for it, at any
 ## distance: a block too far from its foe to have bodies on its slots has them back by the time
 ## it meets him. Horse do not: in a chase they swing round again and again, and their ranks would
 ## never catch up.

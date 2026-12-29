@@ -21,7 +21,7 @@
     {"tick": 230, "rmb_click": [900, 670]},
     {"tick": 260, "click": [760, 1040]}
   ],
-  "state": [8, 180, 300, 390, 500, 520, 525, 530, 535, 540, 545, 550, 555, 560, 565, 570, 575, 580, 585, 590, 595, 600, 605, 610, 615, 620, 700, 780],
+  "state": [8, 180, 300, 390, 400, 410, 420, 430, 440, 450, 460, 470, 500, 520, 525, 530, 535, 540, 545, 550, 555, 560, 565, 570, 575, 580, 585, 590, 595, 600, 605, 610, 615, 620, 700, 780],
   "expect": [
     {"tick": 8, "uid": 2, "field": "position", "value": [420, 640]},
     {"tick": 8, "uid": 6, "field": "position", "value": [700, 900]},
@@ -33,6 +33,6 @@
     {"tick": 700, "uid": 6, "field": "target_enemy_uid", "value": 2}
   ],
   "defect_exemptions": {
-    "follow_error": {"uids": [6], "reason": "The reserve's men trail their places as the block wheels toward the foe it has seen, and close up as they meet him. Sampled every 5 ticks from 420 to 620 they read 15.2, 14.8 and 16.5 wu (0.8 m) on seeds 31 to 33 against 13.5. The order given before the battle only names the foe to attack; how a reserve lags as it moves is tracked in #2369."}
+    "follow_error": {"uids": [3], "reason": "A block sent round the flank turns 85 degrees to go in, and its ranks come square as it runs, so the men on its outer end trail their places until it meets the foe. Sampled every 10 ticks from 390 to 470, uid 3 reads 13.6 to 16.8 on runs 0 to 4 against 13.5, and uid 2 on the other flank 12.4 to 16.2, 13.7 on run 0 (measured 2026-12-28). Before, both ran in and fought side-on, 82 to 85 degrees across their front. The trailing on the run in is tracked in #2398."}
   }
 }
