@@ -214,6 +214,7 @@ res://test/unit/test_near_quarter_fold_redeal.gd	15
 res://test/unit/test_neighbours_trade.gd	58
 res://test/unit/test_next_to_him.gd	60
 res://test/unit/test_no_blow_through_rock.gd	0
+res://test/unit/test_no_wheel_into_a_friend.gd	120
 res://test/unit/test_nudge_maneuver.gd	85
 res://test/unit/test_officer_rank.gd	0
 res://test/unit/test_open_order_round_friends_battle.gd	201

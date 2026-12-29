@@ -8,11 +8,13 @@ extends RefCounted
 ## How far apart the fronts are at which he looks at the ground his men would stand on: the farthest
 ## man of a block 15 m across strays from the line between two of them by some 3 cm.
 const APART := deg_to_rad(7.5)
+## How much more of a box (square wu) counts as no more, for rounding.
+const SAME_GROUND := 0.5   # tuned in wu
 
 
 ## Whether `unit`'s men, standing as they do, can all swing by `turn` (radians) round man `hinge` clear
-## of friends, rock and water, and the way to `mark` is open from where that brings the block. A box
-## his men stand on already does not count: the turn does not bring them onto it.
+## of friends, rock and water, and the way to `mark` is open from where that brings the block. Of a box
+## his men stand on already they may not take more: swung round, those at its edge would go in among the men there.
 static func has(unit: Unit, hinge: int, turn: float, mark: Vector2) -> bool:
 	var ways: RouteRoundBoxes = GuideWay.ways(unit)
 	var block: PackedVector2Array = _outline(unit)
@@ -20,14 +22,14 @@ static func has(unit: Unit, hinge: int, turn: float, mark: Vector2) -> bool:
 	if not KeptWay.is_open(ways, on + (unit.position - on).rotated(turn), PackedVector2Array([mark])):
 		return false
 	var out: float = reach(block, on)
-	var near: Array[KeepOffBox] = ways.boxes.filter(func(b: KeepOffBox) -> bool:
-			return b.crowds(on, out) and not b.overlaps(block))
+	var near: Array[KeepOffBox] = ways.boxes.filter(func(b: KeepOffBox) -> bool: return b.crowds(on, out))
 	if near.is_empty():
 		return true
+	var taken: Array = near.map(func(b: KeepOffBox) -> float: return b.shared_with(block) + SAME_GROUND)
 	var steps: int = ceili(absf(turn) / APART)
 	for k in range(1, steps + 1):
 		var swung: PackedVector2Array = Transform2D(turn * k / steps, on) * (Transform2D(0.0, -on) * block)
-		if near.any(func(b: KeepOffBox) -> bool: return b.overlaps(swung)):
+		if range(near.size()).any(func(i: int) -> bool: return near[i].shared_with(swung) > taken[i]):
 			return false
 	return true
 

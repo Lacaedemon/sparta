@@ -3806,7 +3806,8 @@ A unit marching up behind a friendly unit that is itself on the march slows down
 
 Two friendly units that march at each other both halt as they come up on each other (@fig-friends-meet-head-on).
 The one with fewer men goes first, since it has the shorter way round.
-The other stands until it has gone by, and then marches on.
+Where the two stand too close for it to wheel, it keeps its front and goes off by the flank, past the end of the other (@fig-round-by-the-flank).
+The other stands until it has gone by, and then marches straight on.
 At a [ford](#rivers-and-fords) the one farther from the water waits instead, whichever is larger.
 One that has come over goes on before one that stands in its way and has yet to cross.
 No source found so far tells how two friendly units settled this, so which goes first is the game's own reading.
@@ -3887,6 +3888,21 @@ It is given it again when the point changes, when the unit has been moved, or wh
 
 A unit that has gone round friends turns to its mark again, unless the mark lies on ground the unit already covers: then it goes there as it faces.
 The game's authors have found no source that describes a march round a standing friendly unit, so this rule is a guess.
+
+::: {#fig-round-by-the-flank .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/round_by_the_flank.jpg">
+  <source src="media/round_by_the_flank.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+30 infantry march at 60, dead ahead of each other, and the two halt almost touching.
+The 30 have no room to wheel there, so they go off by the flank, past the end of the larger unit and up its side.
+:::
 
 ::: {#fig-friends-meet-head-on .demo}
 

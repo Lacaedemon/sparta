@@ -188,6 +188,7 @@ DEMOS=(
   "support_keeps_clear|demos/inputs/support-keeps-clear-2307.json|30|900|720|input"
   "line_off_together|demos/inputs/line-off-together-2137.json|30|600|720|input"
   "friends_meet_head_on|demos/inputs/two-columns-meet-2285.json|30|1370|720|input"
+  "round_by_the_flank|demos/inputs/thirty-round-sixty-by-the-flank-2396.json|30|1200|720|input"
   "files_fall_back|demos/inputs/files-fall-back-2137.json|30|870|720|input"
   "past_spearmen_and_rock|demos/inputs/past-spearmen-and-rock-2137.json|30|840|720|input"
   "close_behind_line|demos/inputs/close-behind-line-2137.json|30|1050|720|input"
