@@ -2259,7 +2259,7 @@ var rank_pitch: float = FORMATION_SPACING
 var _combat_intermixing: float = 0.0
 
 var _flock_color: Color = Color(0, 0, 0, 0)     # last body modulate applied to the marks
-var _block_extent: float = RADIUS       # block half-size; sizes the ring/halo/bars/shadow
+var _block_extent: float = RADIUS       # block half-size; sizes the ring/bars/shadow
 # Test-only instrumentation: counts formation_slots() calls, so a test can measure how
 # many O(soldiers) slot-layout builds one _move_to() call performs (it should be exactly
 # one -- see _move_to()'s own doc comment). Never read by production code; incrementing
@@ -2285,11 +2285,15 @@ var _render_last_facing: Vector2 = Vector2.DOWN
 # never jumps straight to 0.45 (or back to 1.0) in a single frame.
 const ROUTING_ALPHA: float = 0.45
 # Each man of a selected unit is edged in this colour, in place of his dark outline.
+# These are the defaults; the fields below are what the unit draws with.
 const SELECTED_EDGE_COLOR := Color(1.0, 0.95, 0.3)
 # How far that edge stands out from him: as a multiple of the outline's size for the flat
 # marks, and as a width for the detailed figures.
 const SELECTED_MARK_EDGE_SCALE := 1.25
 const SELECTED_FIGURE_EDGE := 1.1   # tuned in wu
+var selected_edge_color: Color = SELECTED_EDGE_COLOR
+var selected_mark_edge_scale: float = SELECTED_MARK_EDGE_SCALE
+var selected_figure_edge: float = SELECTED_FIGURE_EDGE
 var _flock_highlighted: bool = false
 var _mark_edge_mesh: ArrayMesh = null
 var _figure_edge_mesh: ArrayMesh = null
@@ -14112,15 +14116,15 @@ func _build_mark_meshes(mark_r: float) -> void:
 		UnitMeshes.FOOT_SPEAR:
 			_mark_body_mesh    = UnitMeshes.dart_mesh(mark_r * 1.15)
 			_mark_outline_mesh = UnitMeshes.dart_mesh(mark_r * 1.15 + 0.6)
-			_mark_edge_mesh    = UnitMeshes.dart_mesh((mark_r * 1.15 + 0.6) * SELECTED_MARK_EDGE_SCALE)
+			_mark_edge_mesh    = UnitMeshes.dart_mesh((mark_r * 1.15 + 0.6) * selected_mark_edge_scale)
 		UnitMeshes.FOOT_ARCHER:
 			_mark_body_mesh    = UnitMeshes.kite_mesh(mark_r * 1.15)
 			_mark_outline_mesh = UnitMeshes.kite_mesh(mark_r * 1.15 + 0.6)
-			_mark_edge_mesh    = UnitMeshes.kite_mesh((mark_r * 1.15 + 0.6) * SELECTED_MARK_EDGE_SCALE)
+			_mark_edge_mesh    = UnitMeshes.kite_mesh((mark_r * 1.15 + 0.6) * selected_mark_edge_scale)
 		_:
 			_mark_body_mesh    = UnitMeshes.pointer_mesh(mark_r)
 			_mark_outline_mesh = UnitMeshes.pointer_mesh(mark_r + 0.6)
-			_mark_edge_mesh    = UnitMeshes.pointer_mesh((mark_r + 0.6) * SELECTED_MARK_EDGE_SCALE)
+			_mark_edge_mesh    = UnitMeshes.pointer_mesh((mark_r + 0.6) * selected_mark_edge_scale)
 
 
 ## Detailed figure-silhouette meshes (zoomed-in LOD): a standing soldier for foot,
@@ -14149,9 +14153,9 @@ func _build_figure_meshes(mark_r: float) -> void:
 	_figure_outline_mesh_flip = UnitMeshes.figure_mesh(is_cavalry, foot_kind, mark_r, true, true,
 			weapon_hold, shield_hold)
 	_figure_edge_mesh = UnitMeshes.figure_mesh(is_cavalry, foot_kind, mark_r, true, false,
-			weapon_hold, shield_hold, SELECTED_FIGURE_EDGE)
+			weapon_hold, shield_hold, selected_figure_edge)
 	_figure_edge_mesh_flip = UnitMeshes.figure_mesh(is_cavalry, foot_kind, mark_r, true, true,
-			weapon_hold, shield_hold, SELECTED_FIGURE_EDGE)
+			weapon_hold, shield_hold, selected_figure_edge)
 
 
 ## Which foot-figure variant this unit uses, mirroring the per-type mark shapes
@@ -14510,7 +14514,7 @@ func _apply_flock_color() -> void:
 	_flock_color = body_c
 	_flock_highlighted = is_highlighted()
 	_mmi_body.modulate = body_c
-	_mmi_outline.modulate = SELECTED_EDGE_COLOR if _flock_highlighted \
+	_mmi_outline.modulate = selected_edge_color if _flock_highlighted \
 			else Color(body_c.r * 0.35, body_c.g * 0.35, body_c.b * 0.35, alpha)
 	_mmi_facing_pip.modulate = Color(1.0, 1.0, 1.0, alpha * 0.9)
 

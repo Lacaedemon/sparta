@@ -220,7 +220,8 @@ func test_pointer_state_reports_live_selection_drag_and_stance() -> void:
 	var dead := _unit()
 	dead.uid = 9
 	dead.state = UnitScript.State.DEAD
-	sm._selected = [u, dead]
+	sm._select(u)
+	sm._select(dead)
 	sm._dragging = true
 	sm._drag_start = Vector2(12, 34)
 	sm._armed_mode = BattleScript.OrderMode.SKIRMISH
@@ -3146,6 +3147,20 @@ func test_flag_pick_tracks_the_shifted_standard() -> void:
 			"the old, unshifted spot no longer answers for the flag")
 
 
+func test_a_unit_that_broke_is_not_recorded_as_selected() -> void:
+	# Breaking takes the mark off a unit in the battle, and rallying does not put it back, so
+	# a replay must not show it either.
+	var sm := _sm()
+	var u := _unit()
+	sm.select_units([u])
+	assert_eq(sm.pointer_state()["selection"], [u.uid], "selected units are recorded")
+	u._rout()
+	assert_eq(sm.pointer_state()["selection"], [], "a broken one is not")
+	u._rally()
+	assert_false(u.is_highlighted(), "it stays unmarked once it rallies")
+	assert_eq(sm.pointer_state()["selection"], [], "and stays unrecorded")
+
+
 func test_replay_edges_the_men_of_the_units_the_player_had_selected() -> void:
 	# Drives the real _draw(), since that is what reads the recorded selection.
 	var battle := _StubBattleWithUnitLookup.new()
@@ -3172,11 +3187,6 @@ func test_replay_edges_the_men_of_the_units_the_player_had_selected() -> void:
 	await _redraw(sm)
 	assert_true(battle.lookup[9].is_highlighted(), "its replacement after a rewind is edged too")
 
-	battle.lookup[9].state = Unit.State.ROUTING
-	await _redraw(sm)
-	assert_false(battle.lookup[9].is_highlighted(), "a routing unit is not, as in the battle itself")
-	battle.lookup[9].state = Unit.State.IDLE
-
 	Replay._pointer_track[-1]["sel"] = [8]
 	await _redraw(sm)
 	assert_false(battle.lookup[9].is_highlighted(), "a unit that left the selection loses its edge")
@@ -3194,7 +3204,6 @@ func test_replay_edges_the_men_of_the_units_the_player_had_selected() -> void:
 func _replay_unit(battle: Node, uid: int) -> Unit:
 	var u := UnitScript.new()
 	battle.add_child(u)
-	u.set_physics_process(false)   # else fresh morale rallies a routed one on its next tick
 	u.uid = uid
 	return u
 

@@ -2689,7 +2689,8 @@ func set_cursor_override(world_pos: Variant) -> void:
 func pointer_state() -> Dictionary:
 	var sel: Array = []
 	for u in _selected:
-		if is_instance_valid(u) and u.state != UnitRef.State.DEAD:
+		# `selected`, not only the list: a unit that broke is still in the list, unmarked.
+		if is_instance_valid(u) and u.selected and u.state != UnitRef.State.DEAD:
 			sel.append(u.uid)
 	return {
 		"cursor": _cursor_world(),
@@ -2755,8 +2756,7 @@ func _key_label(event: InputEventKey) -> String:
 
 
 ## Replay-only: edge the men of the units in `uids`, the ones the player had selected, as a
-## live selection is, and take the edge off any that have left it or are routing (a unit
-## that breaks is deselected).
+## live selection is, and take the edge off any that have left it.
 func _highlight_replay_selection(uids: Array) -> void:
 	for uid in _replay_highlighted:
 		if not uids.has(uid):
@@ -2770,7 +2770,7 @@ func _highlight_replay_selection(uids: Array) -> void:
 func _set_replay_highlight(uid: int, on: bool) -> void:
 	var u: UnitRef = _battle.unit_by_uid(uid)
 	if u != null:
-		u.selected_in_replay = on and u.state != UnitRef.State.ROUTING
+		u.selected_in_replay = on
 
 
 ## Replay-only: draw the recorded pointer for the current tick -- the multi-select

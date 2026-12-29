@@ -1,6 +1,6 @@
 {
   "input": "demos/inputs/selected-men-edged.json",
-  "caption": "Every man of a selected unit is now edged in yellow, in place of one wide yellow circle round the unit. The spearmen on the left and the horse are selected as the clip opens. The foot on the right are not selected: they fight, then rout, with no red or orange circle round them.",
+  "caption": "Every man of a selected unit is now edged in yellow, in place of one wide yellow circle round the unit. The player first orders the foot on the right to attack, then the spearmen, then drags a box over the spearmen and the horse, who stay selected. The foot on the right fight and then rout with no red or orange circle round them.",
   "fixed_fps": 30,
   "max_frames": 210,
   "fps": 15,

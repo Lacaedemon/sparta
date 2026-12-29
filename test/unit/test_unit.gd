@@ -6347,8 +6347,14 @@ func test_selecting_a_unit_edges_its_men_and_deselecting_restores_them() -> void
 			u.set(flag, false)
 			assert_eq(u._mm_outline.mesh, view[3], "clearing %s restores the outline" % flag)
 			assert_eq(u._mmi_outline.modulate, dark, "clearing %s restores its colour" % flag)
-	assert_eq(u._figure_edge_mesh_flip, UnitMeshes.figure_mesh(false, u._foot_kind(), Unit.MARK_RADIUS, true, true,
-			u.weapon_rest_angle(), u.shield_rest_angle(), Unit.SELECTED_FIGURE_EDGE), "the left-facing edge is mirrored")
+	for flip in [false, true]:
+		assert_eq(u._figure_edge_mesh_flip if flip else u._figure_edge_mesh,
+				UnitMeshes.figure_mesh(false, u._foot_kind(), Unit.MARK_RADIUS, true, flip,
+						u.weapon_rest_angle(), u.shield_rest_angle(), Unit.SELECTED_FIGURE_EDGE),
+				"the figure's edge is built for its side (flip=%s)" % flip)
+	assert_eq(u._mark_edge_mesh,
+			UnitMeshes.pointer_mesh((Unit.MARK_RADIUS + 0.6) * Unit.SELECTED_MARK_EDGE_SCALE),
+			"the flat mark's edge is the larger mark")
 
 
 func test_state_ring_constants_and_visual_properties() -> void:
