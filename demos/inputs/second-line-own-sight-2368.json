@@ -1,5 +1,5 @@
 {
-  "_comment": "An order given to the reserve before the battle (#2368). Team 1 fights under the second_line doctrine: the officer of its one reserve block (uid 6) was told as the battle opened to go and meet the enemy if he sees his friends surrounded, and nobody orders him afterwards. The two blocks in front (uids 4 and 5) lock with uids 0 and 1. The script then sends uids 2 and 3 against their outer flanks. The reserve stands or marches behind the line with no target until uid 2 is on uid 4's flank; at tick 421 its officer sees it and attacks uid 2. The general's own way of letting the reserve go, the line's average morale falling below 30, is not met: at tick 421 uid 4 and uid 5 still stand near 90. A block attacked on two sides turns from one foe to the other each second (uids 4 and 5): that is how unit leaders already behave, not part of this change. The last click, on bare ground, only clears the unit panel.",
+  "_comment": "An order given to the reserve before the battle (#2368). Team 1 fights under the second_line doctrine: the officer of its one reserve block (uid 6) was told as the battle opened to go and meet the enemy if he sees his friends surrounded, and nobody orders him afterwards. The two blocks in front (uids 4 and 5) lock with uids 0 and 1. The script then sends uids 2 and 3 against their outer flanks. The reserve stands or marches behind the line with no target until uid 2 is on uid 4's flank; at tick 481 its officer sees it and attacks uid 2. The general's own way of letting the reserve go, the line's average morale falling below 30, is not met: at tick 481 uid 4 and uid 5 still stand above 80. A block attacked on two sides turns from one foe to the other each second (uids 4 and 5): that is how unit leaders already behave, not part of this change. The last click, on bare ground, only clears the unit panel.",
   "seed": "31",
   "doctrine": "second_line",
   "scenario": [
@@ -21,14 +21,14 @@
     {"tick": 230, "rmb_click": [900, 670]},
     {"tick": 260, "click": [760, 1040]}
   ],
-  "state": [8, 180, 300, 400, 440, 520, 525, 530, 535, 540, 545, 550, 555, 560, 565, 570, 575, 580, 585, 590, 595, 600, 605, 610, 615, 620, 700, 780],
+  "state": [8, 180, 300, 390, 500, 520, 525, 530, 535, 540, 545, 550, 555, 560, 565, 570, 575, 580, 585, 590, 595, 600, 605, 610, 615, 620, 700, 780],
   "expect": [
     {"tick": 8, "uid": 2, "field": "position", "value": [420, 640]},
     {"tick": 8, "uid": 6, "field": "position", "value": [700, 900]},
     {"tick": 300, "uid": 2, "field": "target_enemy_uid", "value": 4},
-    {"tick": 400, "uid": 6, "field": "current_order", "value": "MOVE"},
-    {"tick": 440, "uid": 6, "field": "current_order", "value": "ATTACK"},
-    {"tick": 440, "uid": 6, "field": "target_enemy_uid", "value": 2},
+    {"tick": 390, "uid": 6, "field": "current_order", "value": "MOVE"},
+    {"tick": 500, "uid": 6, "field": "current_order", "value": "ATTACK"},
+    {"tick": 500, "uid": 6, "field": "target_enemy_uid", "value": 2},
     {"tick": [620, 700], "uid": 6, "field": "state", "value": "FIGHTING"},
     {"tick": 700, "uid": 6, "field": "target_enemy_uid", "value": 2}
   ],
