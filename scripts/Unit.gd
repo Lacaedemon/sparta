@@ -793,8 +793,8 @@ var _resquare_pending: bool = false
 # Zeroed by whatever squares the whole fold: an order's re-square (reform_ranks), a
 # quarter-fold file double, the rally's heading turn, and a rout (the rally squares the fold).
 # Every other write to the fold but a drill settling (an engage re-face, a snap-absorb, a lag
-# folded by _fold_grid_lag) drops it too, so it never takes back more than the turns it counted and never carries the
-# grid past a turn made on top of them. Foot that turn past the threshold as they march on a foe
+# folded by _fold_grid_lag) drops it too, so it never takes back more than the turns it counted
+# and never carries the grid past a turn made on top of them. Foot that turn past the threshold as they march on a foe
 # count again from there: all that is left of the fold to its nearest square line, whatever left
 # it (_count_fold_to_square).
 var _absorbed_fold: float = 0.0
@@ -5486,8 +5486,9 @@ func _face_for_action(point: Vector2, delta: float, enemy_unit: Unit = null) -> 
 	# later: the fold left behind (counted in _absorbed_fold) is squared on its own, a bounded turn
 	# at a time, on every tick the block is out of contact (_bleed_absorbed_fold), or with the rest
 	# of the fold by an order (_square_fold_for_order) or the rally. A later engage settle or
-	# snap, or an order's re-square cut short, drops the count, and then only an order, the rally
-	# or a large turn by foot marching on a foe (_count_fold_to_square) squares the fold.
+	# snap, or an order's re-square cut short, drops the count, and then only an order, the rally,
+	# a large turn by foot marching on a foe or a later march's lag folded against it
+	# (_count_fold_to_square) squares the fold.
 	# Archers who loose at a foe moving across them do the same: each man turns where he stands,
 	# and the block does not wheel after its mark.
 	# A block whose men keep on each other and which is still closing on a foe turns its grid after
@@ -6011,7 +6012,8 @@ func _close_resquare_lag_in_pivot(delta: float) -> void:
 
 
 ## One tick of squaring the counted part of the fold (_absorbed_fold: turns absorbed at grips, or
-## all that a large turn on the march left to the nearest square line), and only that part: the slot grid turns onto the heading by a bounded turn, its rate
+## all that a large turn on the march left to the nearest square line), and only that part: the
+## slot grid turns onto the heading by a bounded turn, its rate
 ## building and shedding at bounded_turn_accel and easing to a stop (bounded_turn_step), recorded
 ## in _grid_lag_rate for SoldierBodies.step to feed forward as a lag's turn is. A heading pivot
 ## this tick turns the grid too, so the step is held to what keeps the grid's own turn within
@@ -6029,8 +6031,8 @@ func _close_resquare_lag_in_pivot(delta: float) -> void:
 ## it. The grid never turns away from square, so it never crosses a quarter-turn, and the gate
 ## cannot flip back and forth across one.
 ## Every other write to the fold since the absorb but a drill settling (an engage re-face, a
-## snap-absorb, a lag folded by _fold_grid_lag, a re-square) drops the count, so the step only ever takes back what
-## was counted and cannot carry the grid past a turn made on top of it. It keeps
+## snap-absorb, a lag folded by _fold_grid_lag, a re-square) drops the count, so the step only
+## ever takes back what was counted and cannot carry the grid past a turn made on top of it. It keeps
 ## the drill record: it takes back only a turn made under any drills since, which leaves those
 ## drills' net turn standing, so the square line is measured on the fold net of those drills,
 ## and of any drills made before the absorbs that an absorb cleared from the record
