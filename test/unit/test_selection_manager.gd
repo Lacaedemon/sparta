@@ -3194,6 +3194,7 @@ func test_replay_edges_the_men_of_the_units_the_player_had_selected() -> void:
 func _replay_unit(battle: Node, uid: int) -> Unit:
 	var u := UnitScript.new()
 	battle.add_child(u)
+	u.set_physics_process(false)   # else fresh morale rallies a routed one on its next tick
 	u.uid = uid
 	return u
 
