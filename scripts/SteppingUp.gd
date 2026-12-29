@@ -56,4 +56,4 @@ static func note(unit: Unit, before: PackedVector2Array, dead: PackedInt32Array,
 	if flags.has(1):
 		unit._couple_transit = flags
 		unit._couple_transit_until_tick = Engine.get_physics_frames() \
-				+ ceili(timeout_sec * Engine.physics_ticks_per_second)
+				+ ceili(timeout_sec * SimClock.TICKS_PER_S)

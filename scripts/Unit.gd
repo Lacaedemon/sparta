@@ -7597,7 +7597,7 @@ func _explicatio_seen(count: int, dealt: PackedVector2Array = PackedVector2Array
 	var field: PathField = PathField.for_unit(self)
 	var touched: PackedVector2Array = _explicatio_touched
 	var seen_at: PackedVector2Array = _explicatio_seen_at
-	var still: float = SoldierBodies.REST_SPEED / float(Engine.physics_ticks_per_second)
+	var still: float = SoldierBodies.REST_SPEED / float(SimClock.TICKS_PER_S)
 	var pinned := PackedByteArray()
 	pinned.resize(count)
 	var moved := PackedByteArray()
@@ -7632,7 +7632,7 @@ func _explicatio_seen(count: int, dealt: PackedVector2Array = PackedVector2Array
 	for j in range(ok):
 		var to_place: Vector2 = own[j] - bodies[j]
 		placed[j] = 1 if to_place.length() <= REFORM_SETTLE_EPS else 0
-		if to_place.length() <= walk_speed / float(Engine.physics_ticks_per_second):
+		if to_place.length() <= walk_speed / float(SimClock.TICKS_PER_S):
 			stopped[j] = 1
 		if placed[j] == 1:
 			continue
@@ -7701,7 +7701,7 @@ func _explicatio_rest(count: int) -> PackedByteArray:
 	var seen_at: PackedVector2Array = _explicatio_seen_at
 	if seen_at.size() != count or _sim_soldier_pos.size() < count:
 		return rest
-	var still: float = SoldierBodies.REST_SPEED / float(Engine.physics_ticks_per_second)
+	var still: float = SoldierBodies.REST_SPEED / float(SimClock.TICKS_PER_S)
 	for j in range(count):
 		rest[j] = 1 if _sim_soldier_pos[j].distance_to(seen_at[j]) <= still else 0
 	return rest
@@ -11209,14 +11209,14 @@ func _arm_standoff_on_leaving_fight_or_rout() -> void:
 ## shortening it. Ceil'd up to whole ticks so a fractional-second timeout never rounds down
 ## to zero and skips the very tick it was armed for.
 func _arm_standoff_settle_window(timeout_sec: float) -> void:
-	var ticks: int = int(ceil(timeout_sec * float(Engine.physics_ticks_per_second)))
+	var ticks: int = int(ceil(timeout_sec * float(SimClock.TICKS_PER_S)))
 	_standoff_settle_until_tick = maxi(_standoff_settle_until_tick, Engine.get_physics_frames() + ticks)
 
 
 ## Hold `position` against the body-centroid coupling for `timeout_sec` more seconds (see
 ## _anchor_hold_until_tick). Only ever moves the deadline forward, like the standoff window.
 func hold_position_anchor(timeout_sec: float) -> void:
-	var ticks: int = int(ceil(timeout_sec * float(Engine.physics_ticks_per_second)))
+	var ticks: int = int(ceil(timeout_sec * float(SimClock.TICKS_PER_S)))
 	_anchor_hold_until_tick = maxi(_anchor_hold_until_tick, Engine.get_physics_frames() + ticks)
 
 
@@ -11278,7 +11278,7 @@ func arm_couple_transit(slots_before: PackedVector2Array, timeout_sec: float,
 	if not any:
 		return
 	_couple_transit = flags
-	var ticks: int = int(ceil(timeout_sec * float(Engine.physics_ticks_per_second)))
+	var ticks: int = int(ceil(timeout_sec * float(SimClock.TICKS_PER_S)))
 	_couple_transit_until_tick = Engine.get_physics_frames() + ticks
 
 
@@ -11295,7 +11295,7 @@ func send_to_new_places(timeout_sec: float) -> void:
 	_couple_transit.resize(soldiers)
 	_couple_transit.fill(1)
 	_couple_transit_until_tick = Engine.get_physics_frames() \
-			+ int(ceil(timeout_sec * float(Engine.physics_ticks_per_second)))
+			+ int(ceil(timeout_sec * float(SimClock.TICKS_PER_S)))
 
 
 ## True while _couple_transit flags `count` bodies and its deadline has not passed. A count
@@ -12625,7 +12625,7 @@ func stamina_band() -> int:
 ## How many ticks a routed man takes to look round again: rout_reaction_time at the physics rate,
 ## never under one tick.
 func rout_reaction_ticks() -> int:
-	return maxi(1, roundi(rout_reaction_time * Engine.physics_ticks_per_second))
+	return maxi(1, roundi(rout_reaction_time * SimClock.TICKS_PER_S))
 
 
 ## Signed stamina change per second for man `i` from his own pace, the speed his body carries

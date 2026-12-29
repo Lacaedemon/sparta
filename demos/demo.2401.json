@@ -1,0 +1,4 @@
+{
+  "skip": true,
+  "reason": "Slow motion used while watching a replay no longer changes the battle it shows. A clip shows one run, not a comparison of two, so there is nothing to see in one. The tests compare every man's place on every tick of the battle and of its replay instead."
+}

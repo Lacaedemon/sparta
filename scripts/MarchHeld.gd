@@ -39,7 +39,7 @@ static func _come_up(u: Unit, mark: Vector2, one_short: bool) -> bool:
 	if n <= 0 or u._sim_soldier_pos.size() != n or seen_at.size() != n \
 			or u._sim_compression.size() != n:
 		return false
-	var still: float = SoldierBodies.REST_SPEED / float(Engine.physics_ticks_per_second)
+	var still: float = SoldierBodies.REST_SPEED / float(SimClock.TICKS_PER_S)
 	var at_rest := PackedByteArray()
 	at_rest.resize(n)
 	var moving: bool = false

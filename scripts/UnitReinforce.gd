@@ -119,7 +119,7 @@ static func _moved_last_tick(u: Unit) -> bool:
 	var shift := Vector2.ZERO
 	for i in range(n):
 		shift += u._sim_soldier_pos[i] - u._pos_at_step[i]
-	return shift.length() / n * Engine.physics_ticks_per_second > SoldierBodies.REST_SPEED
+	return shift.length() / n * SimClock.TICKS_PER_S > SoldierBodies.REST_SPEED
 
 ## Drop the pass-through link and stop the reserve where it stands -- no march, no enemy
 ## left over from a previous order for targeting to resume on -- so that with no link and

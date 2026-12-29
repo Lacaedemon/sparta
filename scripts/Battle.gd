@@ -1002,7 +1002,7 @@ func _keep_recorded_pace() -> void:
 		return
 	var recorded_scale: float = Replay.time_scale_for_tick(_tick)
 	if recorded_scale > 0.0:
-		Engine.time_scale = recorded_scale
+		SimClock.fight_at(recorded_scale)
 	var most: int = _uncut_steps if _uncut_steps > 0 else Engine.max_physics_steps_per_frame
 	if not Replay.time_scale_changes_between(_tick, _tick + most):
 		_give_back_steps()
@@ -1856,7 +1856,7 @@ func capture_snapshot() -> Dictionary:
 		"rng_state": Replay.rng.state,
 		"next_uid": _next_uid,
 		"units": units,
-		"time_scale": Engine.time_scale,
+		"time_scale": SimClock.pace(),
 		"fog_contacts": _fog_contacts.duplicate(true),
 		"fog_seen": _fog_seen.duplicate(true),
 		"fog_active": _fog_active,
@@ -1929,7 +1929,7 @@ func restore_snapshot(snap: Dictionary) -> void:
 	# rewind_cursor_to_tick only repositions the read cursor for changes still ahead of
 	# `_tick`; a slow-motion change made before the snapshot was captured has no per-unit
 	# trace to fall back on, so the value has to come from the snapshot itself.
-	Engine.time_scale = float(snap.get("time_scale", 1.0))
+	SimClock.fight_at(float(snap.get("time_scale", 1.0)))
 	_keep_recorded_pace()
 	_recorded_fog_of_war = bool(snap.get("recorded_fog_of_war", snap.get("fog_active", false)))
 	_fog_contacts = (snap.get("fog_contacts", {}) as Dictionary).duplicate(true)
@@ -2245,7 +2245,7 @@ func _physics_process(delta: float) -> void:
 		# The pace this tick is run at, which the engine set before the tick opened. A change of
 		# slow motion made since then is for the next one.
 		Replay.record_time_scale_change(_tick, roundf(get_physics_process_delta_time()
-				* Engine.physics_ticks_per_second * 1e6) / 1e6)
+				* SimClock.TICKS_PER_S * 1e6) / 1e6)
 		for o in _pending_orders:
 			Replay.record_order(_tick, o["units"], Vector2(o["x"], o["y"]), o["target"],
 					int(o.get("mode", OrderMode.NORMAL)),
