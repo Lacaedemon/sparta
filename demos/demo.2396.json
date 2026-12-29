@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/thirty-round-sixty-by-the-flank-2396.json",
+  "caption": "Thirty infantry march at sixty, dead ahead of each other. The thirty have no room to wheel so close, so they keep their front, go off by the flank past the end of the larger block and up its side. Before, they wheeled on the spot into the men who stood for them, and both blocks stuck.",
+  "fixed_fps": 30,
+  "max_frames": 1200,
+  "fps": 12,
+  "width": 720
+}

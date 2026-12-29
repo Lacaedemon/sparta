@@ -10,12 +10,14 @@ extends RefCounted
 
 
 ## Settle who gives way among `units` once the bodies have come to rest (FriendsGround.take): one who
-## gave way goes on again once the other has gone by.
+## gave way goes on again once the other has gone by. His leader looks at his way afresh then: one he found
+## while the other stood before him goes round ground that is free now.
 static func take(units: Array) -> void:
 	for o in units:
 		var u: Unit = o as Unit
 		if u != null and u._gives_way_to >= 0 and not _still_comes(_by_uid(u._gives_way_to, units), u):
 			u._gives_way_to = -1
+			u.guide_way = PackedVector2Array()
 	for o in units:
 		var u: Unit = o as Unit
 		if u != null:

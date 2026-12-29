@@ -35,6 +35,15 @@ func overlaps(outline: PackedVector2Array) -> bool:
 	return not Geometry2D.intersect_polygons(corners(), outline).is_empty()
 
 
+## How much of the field ground inside `outline` is the box's (square wu).
+func shared_with(outline: PackedVector2Array) -> float:
+	var out: float = 0.0
+	for part: PackedVector2Array in Geometry2D.intersect_polygons(corners(), outline):
+		for i in range(part.size()):
+			out += part[i].cross(part[(i + 1) % part.size()]) * 0.5
+	return absf(out)
+
+
 ## The box's corners, on the field, in turn.
 func corners() -> PackedVector2Array:
 	return Transform2D(angle, Vector2.ZERO) * PackedVector2Array([rect.position,

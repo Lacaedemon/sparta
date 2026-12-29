@@ -1,0 +1,17 @@
+{
+  "_comment": "Sixty swordsmen march south and thirty north, dead ahead of each other. The thirty go first, as the fewer. The two halt almost touching, so the thirty have no room to wheel: they keep their front, go off by the flank past the end of the larger block, and up its side. Nobody comes among the others' ranks. Drill mode, one team, the men keep formation on each other.",
+  "seed": "23961",
+  "drill": true,
+  "map": {"field": [1300, 1300], "terrain": []},
+  "camera": [{"tick": 0, "x": 660, "y": 640, "zoom": 0.75}],
+  "scenario": [{"team": 0, "type": "Infantry", "x": 660, "y": 540, "count": 60, "facing": [0, 1]}, {"team": 0, "type": "Infantry", "x": 660, "y": 780, "count": 30, "facing": [0, -1]}],
+  "steps": [{"tick": 10, "click": [660, 540]}, {"tick": 16, "rmb_click": [660, 1050]}, {"tick": 24, "click": [660, 780]}, {"tick": 30, "rmb_click": [660, 250]}],
+  "state": [10, 100, 200, 300, 400, 500, 600, 700, 800, 900, 1000, 1100, 1200, 1300, 1400, 1500, 1600, 1700, 1800, 1900, 2000, 2100, 2200, 2300, 2400, 2500, 2600],
+  "expect": [
+    {"tick": 10, "uid": 0, "field": "position", "value": [660, 540], "tol": 2.0},
+    {"tick": 10, "uid": 1, "field": "position", "value": [660, 780], "tol": 2.0},
+    {"tick": 800, "uid": 1, "field": "position", "value": [784, 747], "tol": 15.0},
+    {"tick": 2000, "uid": 1, "field": "position", "max": [null, 560]},
+    {"tick": 2400, "uid": 0, "field": "position", "min": [645, 850], "max": [675, null]}
+  ]
+}
