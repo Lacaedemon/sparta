@@ -32,7 +32,7 @@ static func stands_about(unit: Unit) -> bool:
 
 
 ## Whether `unit` stands on its march till a friend has come over a ford (FordTurn). Not one whose men
-## keep on each other as they wait: it goes with its guide, not after its men. Nor one halted for its own
+## keep on each other as they wait: it goes with its guide, not after its men. Nor one halted only for its own
 ## men, as before a gap it goes through by files: that one goes back toward a man it left behind its friends.
 static func waits_its_turn(unit: Unit) -> bool:
 	return unit.state == Unit.State.MOVING and unit.has_move_target and not unit.keeps_relationally(unit.soldiers) \

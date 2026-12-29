@@ -1710,7 +1710,7 @@ static func couple(unit: Unit, delta: float) -> void:
 		var transit: bool = unit.couple_transit_active(n)
 		var eps_sq: float = Unit.REFORM_SETTLE_EPS * Unit.REFORM_SETTLE_EPS
 		var walking: int = 0
-		var waits: bool = formed.is_empty() and OnHisWay.waits_its_turn(unit) and OnHisWay.stands_about(unit)
+		var waits: bool = formed.is_empty() and unit.has_move_target and OnHisWay.stands_about(unit)
 		var stray_sq: float = unit.stray_distance * unit.stray_distance
 		var strays: int = 0
 		var stray_offset := Vector2.ZERO
