@@ -1,0 +1,8 @@
+{
+ "input": "demos/inputs/fallen-runner-lies-2440.json",
+ "caption": "Horse ride after ten broken foot and knock some of them down. A man who falls slides a couple of metres and lies there until he is up, while the men on their feet run on. Before, a fallen man went on north at almost the pace of the others.",
+ "fixed_fps": 30,
+ "max_frames": 180,
+ "fps": 15,
+ "width": 720
+}
