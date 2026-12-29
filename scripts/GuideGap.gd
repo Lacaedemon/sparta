@@ -9,7 +9,8 @@ extends RefCounted
 
 ## The way of `unit` from `from` to its mark on the front worth taking, which it notes (Unit._kept_way):
 ## its own, as GuideLooks finds it, or a narrower one. He narrows for no mark that friends stand on: he
-## halts by them, with no ground to come up on again.
+## halts by them, with no ground to come up on again. Where no front fits at its end he halts short of that
+## (FrontThatFits).
 static func look(unit: Unit, from: Vector2) -> PackedVector2Array:
 	unit._kept_way = {"points": unit.guide_way}
 	var fronts: PackedInt32Array = NarrowWay.fronts(unit)
@@ -23,8 +24,8 @@ static func look(unit: Unit, from: Vector2) -> PackedVector2Array:
 		if found["files"] > 0:
 			unit._kept_way = {"files": found["files"]}
 			return found["points"]
-	var way: PackedVector2Array = GuideLooks.way(unit, from)
 	var ways: RouteRoundBoxes = GuideWay.ways(unit)
+	var way: PackedVector2Array = FrontThatFits.up_to_there(unit, from, GuideLooks.way(unit, from), ways, 0)
 	if KeptWay.is_open(ways, from, way) and (NarrowWay.passing(unit) or not _clears_the_ground(unit, from, way)):
 		return _shorter(unit, ways, from, way)
 	return way
@@ -64,6 +65,8 @@ static func _best(unit: Unit, from: Vector2, fronts: PackedInt32Array, ample: bo
 				if straight.size() == 1 and _goes_straight_on(unit, ways, from):
 					return {"points": straight, "close": true}
 			if n != fronts[0]:
+				if ample and FrontThatFits.up_to_there(unit, from, points, ways, n) != points:
+					return {"points": PackedVector2Array()}   # the deeper block could not stand at the end of it
 				points = GapTurns.with_room(unit, ways, from, points, n, ample)
 			return {"points": points})
 
@@ -72,6 +75,7 @@ static func _best(unit: Unit, from: Vector2, fronts: PackedInt32Array, ample: bo
 ## can wheel onto it there, or go off with its front kept, clear of every box of `ways`. A block with no room to
 ## wheel would go aslant, and that takes more room between the friends than its front.
 static func _goes_straight_on(unit: Unit, ways: RouteRoundBoxes, from: Vector2) -> bool:
+	ways.ends_at = unit.move_target
 	return absf(unit.facing.angle_to(unit.move_target - from)) <= unit.guide_wheel_least \
 			or GapTurns.goes_off(unit, ways, from, unit.move_target, NarrowWay.extents(unit, 0))
 

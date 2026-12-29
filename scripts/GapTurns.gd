@@ -18,6 +18,7 @@ const SPARE := 2.0
 ## none, if it is to have room at `all_of_them`. Where it cannot go off as it stands, it goes elsewhere first.
 static func with_room(unit: Unit, ways: RouteRoundBoxes, from: Vector2, points: PackedVector2Array,
 		files: int, all_of_them: bool = false) -> PackedVector2Array:
+	ways.ends_at = Vector2.INF if points.is_empty() else points[-1]
 	var half: Vector2 = GuideFlank.along(unit, NarrowWay.extents(unit, files))
 	# Its files are to fall back behind its front rank, so its middle comes to stand farther back.
 	if files != unit.formation_files(unit.soldiers):
@@ -79,19 +80,20 @@ static func _laid(unit: Unit, ways: RouteRoundBoxes, from: Vector2, points: Pack
 		front = on_leg.call(out[i])
 		if round_it:
 			wheels_at[i] = front
-		before = out[i] + (_aside(unit, front, _turn(unit, front, out[i], legs[2], half), half) if round_it else Vector2.ZERO)
+		before = out[i] + (_aside(unit, front, _turn(unit, ways, front, out[i], legs[2], half), half) if round_it else Vector2.ZERO)
 	return out
 
 
 ## The front of such a block, now to `front`, on the leg from `from` to `to`.
 static func _front_on(unit: Unit, ways: RouteRoundBoxes, from: Vector2, to: Vector2, front: Vector2,
 		half: Vector2) -> Vector2:
-	return front.rotated(_turn(unit, front, from, to, half)) if wheels(unit, ways, from, to, front, half) else front
+	return front.rotated(_turn(unit, ways, front, from, to, half)) if wheels(unit, ways, from, to, front, half) else front
 
 
 ## Whether the block, on the front it is on, gets from `from` through `points` with its turns where they lie: it can
 ## go off as it stands, and at each turn wheel, or go on with its front kept, clear of every box of `ways`.
 static func fits(unit: Unit, ways: RouteRoundBoxes, from: Vector2, points: PackedVector2Array) -> bool:
+	ways.ends_at = Vector2.INF if points.is_empty() else points[-1]
 	var half: Vector2 = GuideFlank.along(unit, NarrowWay.extents(unit, 0))
 	if points.is_empty() or not goes_off(unit, ways, from, points[0], half):
 		return points.is_empty()
@@ -105,7 +107,7 @@ static func fits(unit: Unit, ways: RouteRoundBoxes, from: Vector2, points: Packe
 			if not GuideFlank.is_open(ways.boxes, before, points[i + 1], front, half, body):
 				return false
 		elif _wheels_at(unit, ways, before, points[i + 1], front, half + Vector2.ONE * body, half):
-			before += _aside(unit, front, _turn(unit, front, before, points[i + 1], half), half)
+			before += _aside(unit, front, _turn(unit, ways, front, before, points[i + 1], half), half)
 		else:
 			return false
 	return true
@@ -116,6 +118,7 @@ static func wheels(unit: Unit, ways: RouteRoundBoxes, from: Vector2, to: Vector2
 		half: Vector2) -> bool:
 	return absf(front.angle_to(to - from)) > unit.guide_wheel_least \
 			and _worth_it(unit, from, to, half) \
+			and FrontThatFits.on_leg(unit, ways, from, to, front, half) != front \
 			or GuideFlank.must_wheel(ways.boxes, from, to, front, half, unit.soldier_body_radius())
 
 
@@ -139,17 +142,20 @@ static func wheels_off(unit: Unit, ways: RouteRoundBoxes, from: Vector2, to: Vec
 
 ## Whether it has room at `from` to wheel as it stands onto the leg to `to`.
 static func _swings(unit: Unit, ways: RouteRoundBoxes, from: Vector2, to: Vector2, half: Vector2) -> bool:
-	var turn: float = _turn(unit, unit.facing, from, to, half)
+	var turn: float = _turn(unit, ways, unit.facing, from, to, half)
 	return WheelRoom.swings(ways.boxes, from, unit.facing, half + Vector2.ONE * unit.soldier_body_radius(),
 			_hinge(unit, unit.facing, turn, half), turn)
 
 
 ## How far such a block at `from`, its front to `front`, wheels to have its way to `to` straight ahead (GuideWheel).
-## The wheel carries its middle aside, which it allows for, except on a leg too short to make that up on.
-static func _turn(unit: Unit, front: Vector2, from: Vector2, to: Vector2, half: Vector2) -> float:
+## The wheel carries its middle aside, which it allows for, except on a leg too short to make that up on. Where it is to
+## go by the flank to fit beside its mark, it wheels square to its way (FrontThatFits).
+static func _turn(unit: Unit, ways: RouteRoundBoxes, front: Vector2, from: Vector2, to: Vector2, half: Vector2) -> float:
 	var hinge: Vector2 = _hinge(unit, front, front.angle_to(to - from), half)
 	if not _worth_it(unit, from, to, half):
 		return front.angle_to(to - from)
+	if FrontThatFits.by_flank(unit, ways, from, to, front, half):
+		return front.angle_to(FrontThatFits.on_leg(unit, ways, from, to, front, half))
 	return front.angle_to(GuideWheel.straight_ahead(front, to - from, to - from - hinge,
 			hinge.dot(SoldierFollow.right_of(front))))
 
@@ -191,7 +197,7 @@ static func _place(unit: Unit, ways: RouteRoundBoxes, legs: Array[Vector2], on_l
 ## every box and has that way open from there, to its front only if `by_front`.
 static func _wheels_at(unit: Unit, ways: RouteRoundBoxes, at: Vector2, to: Vector2, front: Vector2,
 		body_half: Vector2, half: Vector2, by_front: bool = false) -> bool:
-	var turn: float = _turn(unit, front, at, to, half)
+	var turn: float = _turn(unit, ways, front, at, to, half)
 	return (KeptWay.is_open(ways, at + _aside(unit, front, turn, half), PackedVector2Array([to])) if by_front \
 			else _open_beyond(unit, ways, at, to, front, half)) \
 			and WheelRoom.swings(ways.boxes, at, front, body_half, _hinge(unit, front, turn, half), turn)
@@ -202,7 +208,8 @@ static func _wheels_at(unit: Unit, ways: RouteRoundBoxes, at: Vector2, to: Vecto
 ## shorter one it goes aslant, by as much as the wheel carried its middle aside, and sweeps wider than that.
 static func _open_beyond(unit: Unit, ways: RouteRoundBoxes, at: Vector2, to: Vector2, front: Vector2,
 		half: Vector2) -> bool:
-	var turn: float = _turn(unit, front, at, to, half)
+	var turn: float = _turn(unit, ways, front, at, to, half)
 	var from: Vector2 = at + _aside(unit, front, turn, half)
 	return KeptWay.is_open(ways, from, PackedVector2Array([to])) and (_worth_it(unit, at, to, half) \
+			and not FrontThatFits.by_flank(unit, ways, at, to, front, half) \
 			or GuideFlank.is_open(ways.boxes, from, to, front.rotated(turn), half, unit.soldier_body_radius()))

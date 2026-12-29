@@ -3768,6 +3768,10 @@ Nor is one whose ranks the marching unit is already in the midst of, as skirmish
 
 Where no way past is open, a unit halts where it comes up on the friends in its way, and its order ends there.
 So does a unit sent into the midst of a friendly unit.
+A drilled block of foot sent close behind or before a line from that line's side goes in by the flank (@fig-close-behind-line).
+With its front turned the way it goes, it would have no room there beside the line.
+Between friends and a hill there can be too little room on any front: then it halts as near its mark as it fits, and its order ends there.
+That it goes in so is the game's own reading.
 Where friends stand on only part of the ground it is sent to, as close behind another unit, it goes there all the same.
 Its order ends once the men whose places are taken can get no nearer, and those men stay out of place.
 If you have queued another leg of its march, it halts a little sooner, with room to turn, and then sets off on that leg.
@@ -3778,6 +3782,22 @@ It is not led round anyone when it is sent to take over a fight.
 
 A unit sent to [support](#order-stances) another goes round the friends on its way too, and halts as it comes up on the unit it guards.
 When that unit marches off, its guard waits until it has gone on, and then keeps behind it (@fig-support-keeps-clear).
+
+::: {#fig-close-behind-line .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/close_behind_line.jpg">
+  <source src="media/close_behind_line.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Infantry are sent to a place close behind a line of spearmen, which they come to from the line's flank.
+They go up past the line, turn square to their way, and go in behind it by the right flank.
+
+:::
 
 ::: {#fig-support-keeps-clear .demo}
 

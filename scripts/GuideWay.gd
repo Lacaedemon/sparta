@@ -47,14 +47,17 @@ static func step(unit: Unit, delta: float) -> void:
 static func _wheels_on(unit: Unit) -> bool:
 	var at: Vector2 = middle(unit)
 	var half: Vector2 = NarrowWay.extents(unit, 0)
-	if not GapTurns.wheels_off(unit, ways(unit), at, unit.guide_way[1], half):
+	var past: RouteRoundBoxes = ways(unit)
+	past.ends_at = unit.guide_way[-1]
+	if not GapTurns.wheels_off(unit, past, at, unit.guide_way[1], half):
 		return false
 	if unit.guide_way.size() < 3:
 		return true   # no turn is left to be spared
 	var kept: Dictionary = unit._kept_way
 	var other: PackedVector2Array = GuideGap.look(unit, at)
+	past.ends_at = Vector2.INF if other.is_empty() else other[-1]
 	var fewer: bool = not other.is_empty() and other.size() < unit.guide_way.size() - 1 \
-			and GapTurns.goes_off(unit, ways(unit), at, other[0], half)
+			and GapTurns.goes_off(unit, past, at, other[0], half)
 	unit._kept_way = kept
 	return not fewer
 
