@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/funnel-hug-lanes.json",
+  "caption": "A line of 120 men and a squad of 30 round the same hill, each by its own way: the line swings wide, the squad keeps close to the slope. Both keep their shape and halt on their marks. Before, the line was sent onto part of the squad's ground, so the squad stopped 7.5 m short.",
+  "fixed_fps": 30,
+  "max_frames": 930,
+  "fps": 12,
+  "width": 640
+}
