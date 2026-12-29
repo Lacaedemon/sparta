@@ -1,0 +1,4138 @@
+{
+  "ticks": [
+    {
+      "fog_terrain": {
+        "active": false,
+        "cell_size": 40.0,
+        "explored_count": 0,
+        "grid_h": 23,
+        "grid_w": 30,
+        "total_cells": 690,
+        "visible_now_count": 0
+      },
+      "ghosts": [],
+      "hud": {
+        "ctrl_bar_visible": true,
+        "formation_text": "0.9 m",
+        "info_text": "Infantry 1\nType: Infantry\nCommander: Centurion\nSoldiers: 40 / 40\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 50%\nFormation: 0.9 m\nWidth: 9 files\nOrder: Holding position\nHP per man: 110 ±0 of 110\nStamina per man: 100 ±0 of 100\nGait: Auto\nSpeed: 0.0 m/s\nAccel: +0.0 m/s²",
+        "order_mode_text": "",
+        "paused": false,
+        "shown_unit_uid": 0,
+        "stance_text": "Normal"
+      },
+      "tick": 10,
+      "units": [
+        {
+          "anchor_held": false,
+          "blow_beats": 0,
+          "body_overlap_max": 0.0,
+          "compression_max": 0.0,
+          "countermarch_variant": null,
+          "current_order": null,
+          "current_speed": 0.0,
+          "current_speed_mps": 0.0,
+          "delegated_group_id": null,
+          "engaged": false,
+          "explicatio_following": null,
+          "explicatio_waiting": null,
+          "facing": [
+            0.0,
+            1.0
+          ],
+          "file_pitch": 18.0,
+          "formation": "NORMAL",
+          "formation_label": "0.9 m",
+          "frontage": 9,
+          "in_enemy_contact": false,
+          "last_redeal_tick": -1,
+          "last_reshape_tick": -1,
+          "maneuver": "IDLE",
+          "missile_ammo": null,
+          "morale": 100.0,
+          "move_target": null,
+          "name": "Infantry 1",
+          "order_guard": null,
+          "order_mode": "Normal",
+          "order_phase": null,
+          "position": [
+            596.0,
+            140.0
+          ],
+          "position_m": [
+            29.8,
+            7.0
+          ],
+          "queue_tail": [],
+          "rally_halting": false,
+          "rank_pitch": 18.0,
+          "rank_relief": true,
+          "requested_move_target": null,
+          "soldier_summary": {
+            "bbox": [
+              144.0,
+              72.0
+            ],
+            "broken_count": 0,
+            "centroid": [
+              596.9,
+              144.5
+            ],
+            "count": 40,
+            "prone_count": 0
+          },
+          "soldier_summary_m": {
+            "bbox_m": [
+              7.2,
+              3.6
+            ],
+            "centroid_m": [
+              29.845,
+              7.225
+            ]
+          },
+          "soldiers": 40,
+          "soldiers_at_block_terrain_edge": 0,
+          "soldiers_in_block_terrain": 0,
+          "stamina_mean": 100.0,
+          "state": "IDLE",
+          "subcommander_rank": null,
+          "subunit_size": 0,
+          "subunit_structure": "LATERAL_HALVES",
+          "target_enemy_uid": null,
+          "team": 0,
+          "tier": "CLOSE",
+          "uid": 0,
+          "under_fire": false,
+          "under_fire_can_reply": false,
+          "visible": true,
+          "weapon": "Gladius"
+        }
+      ]
+    },
+    {
+      "fog_terrain": {
+        "active": false,
+        "cell_size": 40.0,
+        "explored_count": 0,
+        "grid_h": 23,
+        "grid_w": 30,
+        "total_cells": 690,
+        "visible_now_count": 0
+      },
+      "ghosts": [],
+      "hud": {
+        "ctrl_bar_visible": true,
+        "formation_text": "0.9 m",
+        "info_text": "Infantry 1\nType: Infantry\nCommander: Centurion\nSoldiers: 40 / 40\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 50%\nFormation: 0.9 m\nWidth: 9 files\nOrder: Moving 36 m south\nHP per man: 110 ±0 of 110\nStamina per man: 100 ±0 of 100\nGait: Walk (1.3 m/s)\nSpeed: 0.7 m/s\nAccel: +1.4 m/s²",
+        "order_mode_text": "",
+        "paused": false,
+        "shown_unit_uid": 0,
+        "stance_text": "Normal"
+      },
+      "tick": 100,
+      "units": [
+        {
+          "anchor_held": false,
+          "blow_beats": 0,
+          "body_overlap_max": 0.0,
+          "compression_max": 0.0,
+          "countermarch_variant": null,
+          "current_order": "MOVE",
+          "current_speed": 15.2,
+          "current_speed_mps": 0.76,
+          "delegated_group_id": null,
+          "engaged": false,
+          "explicatio_following": null,
+          "explicatio_waiting": null,
+          "facing": [
+            0.0,
+            1.0
+          ],
+          "file_pitch": 18.0,
+          "formation": "NORMAL",
+          "formation_label": "0.9 m",
+          "frontage": 9,
+          "in_enemy_contact": false,
+          "last_redeal_tick": -1,
+          "last_reshape_tick": -1,
+          "maneuver": "MARCHING",
+          "missile_ammo": null,
+          "morale": 100.0,
+          "move_target": [
+            440.65,
+            843.07
+          ],
+          "name": "Infantry 1",
+          "order_guard": "ENGAGED_FRACTION_ABOVE",
+          "order_mode": "Normal",
+          "order_phase": "MARCH",
+          "position": [
+            597.44,
+            143.89
+          ],
+          "position_m": [
+            29.872,
+            7.194
+          ],
+          "queue_tail": [],
+          "rally_halting": false,
+          "rank_pitch": 18.0,
+          "rank_relief": true,
+          "requested_move_target": [
+            440.0,
+            846.0
+          ],
+          "soldier_summary": {
+            "bbox": [
+              143.55,
+              74.47
+            ],
+            "broken_count": 0,
+            "centroid": [
+              598.34,
+              148.39
+            ],
+            "count": 40,
+            "prone_count": 0
+          },
+          "soldier_summary_m": {
+            "bbox_m": [
+              7.177,
+              3.724
+            ],
+            "centroid_m": [
+              29.917,
+              7.419
+            ]
+          },
+          "soldiers": 40,
+          "soldiers_at_block_terrain_edge": 0,
+          "soldiers_in_block_terrain": 0,
+          "stamina_mean": 100.0,
+          "state": "MOVING",
+          "subcommander_rank": null,
+          "subunit_size": 0,
+          "subunit_structure": "LATERAL_HALVES",
+          "target_enemy_uid": null,
+          "team": 0,
+          "tier": "CLOSE",
+          "uid": 0,
+          "under_fire": false,
+          "under_fire_can_reply": false,
+          "visible": true,
+          "weapon": "Gladius"
+        }
+      ]
+    },
+    {
+      "fog_terrain": {
+        "active": false,
+        "cell_size": 40.0,
+        "explored_count": 0,
+        "grid_h": 23,
+        "grid_w": 30,
+        "total_cells": 690,
+        "visible_now_count": 0
+      },
+      "ghosts": [],
+      "hud": {
+        "ctrl_bar_visible": true,
+        "formation_text": "0.9 m",
+        "info_text": "Infantry 1\nType: Infantry\nCommander: Centurion\nSoldiers: 40 / 40\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 50%\nFormation: 0.9 m\nWidth: 5 files\nOrder: Moving 36 m south\nHP per man: 110 ±0 of 110\nStamina per man: 100 ±0 of 100\nGait: Walk (1.3 m/s)\nSpeed: 0.5 m/s\nAccel: -1.7 m/s²",
+        "order_mode_text": "",
+        "paused": false,
+        "shown_unit_uid": 0,
+        "stance_text": "Normal"
+      },
+      "tick": 200,
+      "units": [
+        {
+          "anchor_held": false,
+          "blow_beats": 0,
+          "body_overlap_max": 0.0,
+          "compression_max": 0.0,
+          "countermarch_variant": null,
+          "current_order": "MOVE",
+          "current_speed": 9.1,
+          "current_speed_mps": 0.453,
+          "delegated_group_id": null,
+          "engaged": false,
+          "explicatio_following": null,
+          "explicatio_waiting": null,
+          "facing": [
+            0.0,
+            1.0
+          ],
+          "file_pitch": 18.0,
+          "formation": "NORMAL",
+          "formation_label": "0.9 m",
+          "frontage": 5,
+          "in_enemy_contact": false,
+          "last_redeal_tick": -1,
+          "last_reshape_tick": -1,
+          "maneuver": "MARCHING",
+          "missile_ammo": null,
+          "morale": 100.0,
+          "move_target": [
+            440.65,
+            843.07
+          ],
+          "name": "Infantry 1",
+          "order_guard": "ENGAGED_FRACTION_ABOVE",
+          "order_mode": "Normal",
+          "order_phase": "MARCH",
+          "position": [
+            610.01,
+            142.95
+          ],
+          "position_m": [
+            30.501,
+            7.147
+          ],
+          "queue_tail": [],
+          "rally_halting": false,
+          "rank_pitch": 18.0,
+          "rank_relief": true,
+          "requested_move_target": [
+            440.0,
+            846.0
+          ],
+          "soldier_summary": {
+            "bbox": [
+              143.2,
+              65.43
+            ],
+            "broken_count": 0,
+            "centroid": [
+              611.55,
+              182.36
+            ],
+            "count": 40,
+            "prone_count": 0
+          },
+          "soldier_summary_m": {
+            "bbox_m": [
+              7.16,
+              3.271
+            ],
+            "centroid_m": [
+              30.577,
+              9.118
+            ]
+          },
+          "soldiers": 40,
+          "soldiers_at_block_terrain_edge": 0,
+          "soldiers_in_block_terrain": 0,
+          "stamina_mean": 100.0,
+          "state": "MOVING",
+          "subcommander_rank": null,
+          "subunit_size": 0,
+          "subunit_structure": "LATERAL_HALVES",
+          "target_enemy_uid": null,
+          "team": 0,
+          "tier": "CLOSE",
+          "uid": 0,
+          "under_fire": false,
+          "under_fire_can_reply": false,
+          "visible": true,
+          "weapon": "Gladius"
+        }
+      ]
+    },
+    {
+      "fog_terrain": {
+        "active": false,
+        "cell_size": 40.0,
+        "explored_count": 0,
+        "grid_h": 23,
+        "grid_w": 30,
+        "total_cells": 690,
+        "visible_now_count": 0
+      },
+      "ghosts": [],
+      "hud": {
+        "ctrl_bar_visible": true,
+        "formation_text": "0.9 m",
+        "info_text": "Infantry 1\nType: Infantry\nCommander: Centurion\nSoldiers: 40 / 40\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 50%\nFormation: 0.9 m\nWidth: 5 files\nOrder: Moving 36 m south\nHP per man: 110 ±0 of 110\nStamina per man: 100 ±0 of 100\nGait: Walk (1.3 m/s)\nSpeed: 0.7 m/s\nAccel: +2.0 m/s²",
+        "order_mode_text": "",
+        "paused": false,
+        "shown_unit_uid": 0,
+        "stance_text": "Normal"
+      },
+      "tick": 300,
+      "units": [
+        {
+          "anchor_held": false,
+          "blow_beats": 0,
+          "body_overlap_max": 0.0,
+          "compression_max": 0.0,
+          "countermarch_variant": null,
+          "current_order": "MOVE",
+          "current_speed": 13.2,
+          "current_speed_mps": 0.658,
+          "delegated_group_id": null,
+          "engaged": false,
+          "explicatio_following": null,
+          "explicatio_waiting": null,
+          "facing": [
+            0.0,
+            1.0
+          ],
+          "file_pitch": 18.0,
+          "formation": "NORMAL",
+          "formation_label": "0.9 m",
+          "frontage": 5,
+          "in_enemy_contact": false,
+          "last_redeal_tick": -1,
+          "last_reshape_tick": -1,
+          "maneuver": "MARCHING",
+          "missile_ammo": null,
+          "morale": 100.0,
+          "move_target": [
+            440.65,
+            843.07
+          ],
+          "name": "Infantry 1",
+          "order_guard": "ENGAGED_FRACTION_ABOVE",
+          "order_mode": "Normal",
+          "order_phase": "MARCH",
+          "position": [
+            610.1,
+            144.99
+          ],
+          "position_m": [
+            30.505,
+            7.25
+          ],
+          "queue_tail": [],
+          "rally_halting": false,
+          "rank_pitch": 18.0,
+          "rank_relief": true,
+          "requested_move_target": [
+            440.0,
+            846.0
+          ],
+          "soldier_summary": {
+            "bbox": [
+              147.84,
+              90.41
+            ],
+            "broken_count": 0,
+            "centroid": [
+              615.85,
+              171.59
+            ],
+            "count": 40,
+            "prone_count": 0
+          },
+          "soldier_summary_m": {
+            "bbox_m": [
+              7.392,
+              4.521
+            ],
+            "centroid_m": [
+              30.793,
+              8.579
+            ]
+          },
+          "soldiers": 40,
+          "soldiers_at_block_terrain_edge": 0,
+          "soldiers_in_block_terrain": 0,
+          "stamina_mean": 100.0,
+          "state": "MOVING",
+          "subcommander_rank": null,
+          "subunit_size": 0,
+          "subunit_structure": "LATERAL_HALVES",
+          "target_enemy_uid": null,
+          "team": 0,
+          "tier": "CLOSE",
+          "uid": 0,
+          "under_fire": false,
+          "under_fire_can_reply": false,
+          "visible": true,
+          "weapon": "Gladius"
+        }
+      ]
+    },
+    {
+      "fog_terrain": {
+        "active": false,
+        "cell_size": 40.0,
+        "explored_count": 0,
+        "grid_h": 23,
+        "grid_w": 30,
+        "total_cells": 690,
+        "visible_now_count": 0
+      },
+      "ghosts": [],
+      "hud": {
+        "ctrl_bar_visible": true,
+        "formation_text": "0.9 m",
+        "info_text": "Infantry 1\nType: Infantry\nCommander: Centurion\nSoldiers: 40 / 40\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 50%\nFormation: 0.9 m\nWidth: 5 files\nOrder: Moving 36 m south\nHP per man: 110 ±0 of 110\nStamina per man: 100 ±0 of 100\nGait: Walk (1.3 m/s)\nSpeed: 0.6 m/s\nAccel: -0.2 m/s²",
+        "order_mode_text": "",
+        "paused": false,
+        "shown_unit_uid": 0,
+        "stance_text": "Normal"
+      },
+      "tick": 400,
+      "units": [
+        {
+          "anchor_held": false,
+          "blow_beats": 0,
+          "body_overlap_max": 0.0,
+          "compression_max": 0.0,
+          "countermarch_variant": null,
+          "current_order": "MOVE",
+          "current_speed": 9.8,
+          "current_speed_mps": 0.489,
+          "delegated_group_id": null,
+          "engaged": false,
+          "explicatio_following": null,
+          "explicatio_waiting": null,
+          "facing": [
+            0.0,
+            1.0
+          ],
+          "file_pitch": 18.0,
+          "formation": "NORMAL",
+          "formation_label": "0.9 m",
+          "frontage": 5,
+          "in_enemy_contact": false,
+          "last_redeal_tick": -1,
+          "last_reshape_tick": -1,
+          "maneuver": "MARCHING",
+          "missile_ammo": null,
+          "morale": 100.0,
+          "move_target": [
+            440.65,
+            843.07
+          ],
+          "name": "Infantry 1",
+          "order_guard": "ENGAGED_FRACTION_ABOVE",
+          "order_mode": "Normal",
+          "order_phase": "MARCH",
+          "position": [
+            610.23,
+            143.67
+          ],
+          "position_m": [
+            30.511,
+            7.184
+          ],
+          "queue_tail": [],
+          "rally_halting": false,
+          "rank_pitch": 18.0,
+          "rank_relief": true,
+          "requested_move_target": [
+            440.0,
+            846.0
+          ],
+          "soldier_summary": {
+            "bbox": [
+              131.0,
+              151.89
+            ],
+            "broken_count": 0,
+            "centroid": [
+              615.35,
+              150.7
+            ],
+            "count": 40,
+            "prone_count": 0
+          },
+          "soldier_summary_m": {
+            "bbox_m": [
+              6.55,
+              7.594
+            ],
+            "centroid_m": [
+              30.768,
+              7.535
+            ]
+          },
+          "soldiers": 40,
+          "soldiers_at_block_terrain_edge": 0,
+          "soldiers_in_block_terrain": 0,
+          "stamina_mean": 100.0,
+          "state": "MOVING",
+          "subcommander_rank": null,
+          "subunit_size": 0,
+          "subunit_structure": "LATERAL_HALVES",
+          "target_enemy_uid": null,
+          "team": 0,
+          "tier": "CLOSE",
+          "uid": 0,
+          "under_fire": false,
+          "under_fire_can_reply": false,
+          "visible": true,
+          "weapon": "Gladius"
+        }
+      ]
+    },
+    {
+      "fog_terrain": {
+        "active": false,
+        "cell_size": 40.0,
+        "explored_count": 0,
+        "grid_h": 23,
+        "grid_w": 30,
+        "total_cells": 690,
+        "visible_now_count": 0
+      },
+      "ghosts": [],
+      "hud": {
+        "ctrl_bar_visible": true,
+        "formation_text": "0.9 m",
+        "info_text": "Infantry 1\nType: Infantry\nCommander: Centurion\nSoldiers: 40 / 40\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 50%\nFormation: 0.9 m\nWidth: 5 files\nOrder: Moving 36 m south\nHP per man: 110 ±0 of 110\nStamina per man: 100 ±0 of 100\nGait: Walk (1.3 m/s)\nSpeed: 0.4 m/s\nAccel: -0.2 m/s²",
+        "order_mode_text": "",
+        "paused": false,
+        "shown_unit_uid": 0,
+        "stance_text": "Normal"
+      },
+      "tick": 500,
+      "units": [
+        {
+          "anchor_held": false,
+          "blow_beats": 0,
+          "body_overlap_max": 0.0,
+          "compression_max": 0.0,
+          "countermarch_variant": null,
+          "current_order": "MOVE",
+          "current_speed": 4.0,
+          "current_speed_mps": 0.199,
+          "delegated_group_id": null,
+          "engaged": false,
+          "explicatio_following": null,
+          "explicatio_waiting": null,
+          "facing": [
+            0.0,
+            1.0
+          ],
+          "file_pitch": 18.0,
+          "formation": "NORMAL",
+          "formation_label": "0.9 m",
+          "frontage": 5,
+          "in_enemy_contact": false,
+          "last_redeal_tick": -1,
+          "last_reshape_tick": -1,
+          "maneuver": "MARCHING",
+          "missile_ammo": null,
+          "morale": 100.0,
+          "move_target": [
+            440.65,
+            843.07
+          ],
+          "name": "Infantry 1",
+          "order_guard": "ENGAGED_FRACTION_ABOVE",
+          "order_mode": "Normal",
+          "order_phase": "MARCH",
+          "position": [
+            609.03,
+            142.4
+          ],
+          "position_m": [
+            30.451,
+            7.12
+          ],
+          "queue_tail": [],
+          "rally_halting": false,
+          "rank_pitch": 18.0,
+          "rank_relief": true,
+          "requested_move_target": [
+            440.0,
+            846.0
+          ],
+          "soldier_summary": {
+            "bbox": [
+              81.51,
+              171.53
+            ],
+            "broken_count": 0,
+            "centroid": [
+              608.3,
+              144.19
+            ],
+            "count": 40,
+            "prone_count": 0
+          },
+          "soldier_summary_m": {
+            "bbox_m": [
+              4.076,
+              8.577
+            ],
+            "centroid_m": [
+              30.415,
+              7.209
+            ]
+          },
+          "soldiers": 40,
+          "soldiers_at_block_terrain_edge": 0,
+          "soldiers_in_block_terrain": 0,
+          "stamina_mean": 100.0,
+          "state": "MOVING",
+          "subcommander_rank": null,
+          "subunit_size": 0,
+          "subunit_structure": "LATERAL_HALVES",
+          "target_enemy_uid": null,
+          "team": 0,
+          "tier": "CLOSE",
+          "uid": 0,
+          "under_fire": false,
+          "under_fire_can_reply": false,
+          "visible": true,
+          "weapon": "Gladius"
+        }
+      ]
+    },
+    {
+      "fog_terrain": {
+        "active": false,
+        "cell_size": 40.0,
+        "explored_count": 0,
+        "grid_h": 23,
+        "grid_w": 30,
+        "total_cells": 690,
+        "visible_now_count": 0
+      },
+      "ghosts": [],
+      "hud": {
+        "ctrl_bar_visible": true,
+        "formation_text": "0.9 m",
+        "info_text": "Infantry 1\nType: Infantry\nCommander: Centurion\nSoldiers: 40 / 40\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 50%\nFormation: 0.9 m\nWidth: 5 files\nOrder: Moving 36 m south\nHP per man: 110 ±0 of 110\nStamina per man: 100 ±0 of 100\nGait: Walk (1.3 m/s)\nSpeed: 0.2 m/s\nAccel: -0.2 m/s²",
+        "order_mode_text": "",
+        "paused": false,
+        "shown_unit_uid": 0,
+        "stance_text": "Normal"
+      },
+      "tick": 600,
+      "units": [
+        {
+          "anchor_held": false,
+          "blow_beats": 0,
+          "body_overlap_max": 0.0,
+          "compression_max": 0.0,
+          "countermarch_variant": null,
+          "current_order": "MOVE",
+          "current_speed": 3.5,
+          "current_speed_mps": 0.176,
+          "delegated_group_id": null,
+          "engaged": false,
+          "explicatio_following": null,
+          "explicatio_waiting": null,
+          "facing": [
+            0.0,
+            1.0
+          ],
+          "file_pitch": 18.0,
+          "formation": "NORMAL",
+          "formation_label": "0.9 m",
+          "frontage": 5,
+          "in_enemy_contact": false,
+          "last_redeal_tick": -1,
+          "last_reshape_tick": -1,
+          "maneuver": "MARCHING",
+          "missile_ammo": null,
+          "morale": 100.0,
+          "move_target": [
+            440.65,
+            843.07
+          ],
+          "name": "Infantry 1",
+          "order_guard": "ENGAGED_FRACTION_ABOVE",
+          "order_mode": "Normal",
+          "order_phase": "MARCH",
+          "position": [
+            609.68,
+            142.37
+          ],
+          "position_m": [
+            30.484,
+            7.119
+          ],
+          "queue_tail": [],
+          "rally_halting": false,
+          "rank_pitch": 18.0,
+          "rank_relief": true,
+          "requested_move_target": [
+            440.0,
+            846.0
+          ],
+          "soldier_summary": {
+            "bbox": [
+              73.62,
+              155.72
+            ],
+            "broken_count": 0,
+            "centroid": [
+              609.08,
+              148.28
+            ],
+            "count": 40,
+            "prone_count": 0
+          },
+          "soldier_summary_m": {
+            "bbox_m": [
+              3.681,
+              7.786
+            ],
+            "centroid_m": [
+              30.454,
+              7.414
+            ]
+          },
+          "soldiers": 40,
+          "soldiers_at_block_terrain_edge": 0,
+          "soldiers_in_block_terrain": 0,
+          "stamina_mean": 100.0,
+          "state": "MOVING",
+          "subcommander_rank": null,
+          "subunit_size": 0,
+          "subunit_structure": "LATERAL_HALVES",
+          "target_enemy_uid": null,
+          "team": 0,
+          "tier": "CLOSE",
+          "uid": 0,
+          "under_fire": false,
+          "under_fire_can_reply": false,
+          "visible": true,
+          "weapon": "Gladius"
+        }
+      ]
+    },
+    {
+      "fog_terrain": {
+        "active": false,
+        "cell_size": 40.0,
+        "explored_count": 0,
+        "grid_h": 23,
+        "grid_w": 30,
+        "total_cells": 690,
+        "visible_now_count": 0
+      },
+      "ghosts": [],
+      "hud": {
+        "ctrl_bar_visible": true,
+        "formation_text": "0.9 m",
+        "info_text": "Infantry 1\nType: Infantry\nCommander: Centurion\nSoldiers: 40 / 40\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 50%\nFormation: 0.9 m\nWidth: 5 files\nOrder: Moving 36 m south\nHP per man: 110 ±0 of 110\nStamina per man: 100 ±0 of 100\nGait: Walk (1.3 m/s)\nSpeed: 1.0 m/s\nAccel: +1.3 m/s²",
+        "order_mode_text": "",
+        "paused": false,
+        "shown_unit_uid": 0,
+        "stance_text": "Normal"
+      },
+      "tick": 700,
+      "units": [
+        {
+          "anchor_held": false,
+          "blow_beats": 0,
+          "body_overlap_max": 0.0,
+          "compression_max": 0.0,
+          "countermarch_variant": null,
+          "current_order": "MOVE",
+          "current_speed": 20.6,
+          "current_speed_mps": 1.03,
+          "delegated_group_id": null,
+          "engaged": false,
+          "explicatio_following": null,
+          "explicatio_waiting": null,
+          "facing": [
+            0.0,
+            1.0
+          ],
+          "file_pitch": 18.0,
+          "formation": "NORMAL",
+          "formation_label": "0.9 m",
+          "frontage": 5,
+          "in_enemy_contact": false,
+          "last_redeal_tick": -1,
+          "last_reshape_tick": -1,
+          "maneuver": "MARCHING",
+          "missile_ammo": null,
+          "morale": 100.0,
+          "move_target": [
+            440.65,
+            843.07
+          ],
+          "name": "Infantry 1",
+          "order_guard": "ENGAGED_FRACTION_ABOVE",
+          "order_mode": "Normal",
+          "order_phase": "MARCH",
+          "position": [
+            614.73,
+            149.69
+          ],
+          "position_m": [
+            30.737,
+            7.485
+          ],
+          "queue_tail": [],
+          "rally_halting": false,
+          "rank_pitch": 18.0,
+          "rank_relief": true,
+          "requested_move_target": [
+            440.0,
+            846.0
+          ],
+          "soldier_summary": {
+            "bbox": [
+              77.43,
+              149.0
+            ],
+            "broken_count": 0,
+            "centroid": [
+              615.63,
+              155.99
+            ],
+            "count": 40,
+            "prone_count": 0
+          },
+          "soldier_summary_m": {
+            "bbox_m": [
+              3.872,
+              7.45
+            ],
+            "centroid_m": [
+              30.782,
+              7.8
+            ]
+          },
+          "soldiers": 40,
+          "soldiers_at_block_terrain_edge": 0,
+          "soldiers_in_block_terrain": 0,
+          "stamina_mean": 100.0,
+          "state": "MOVING",
+          "subcommander_rank": null,
+          "subunit_size": 0,
+          "subunit_structure": "LATERAL_HALVES",
+          "target_enemy_uid": null,
+          "team": 0,
+          "tier": "CLOSE",
+          "uid": 0,
+          "under_fire": false,
+          "under_fire_can_reply": false,
+          "visible": true,
+          "weapon": "Gladius"
+        }
+      ]
+    },
+    {
+      "fog_terrain": {
+        "active": false,
+        "cell_size": 40.0,
+        "explored_count": 0,
+        "grid_h": 23,
+        "grid_w": 30,
+        "total_cells": 690,
+        "visible_now_count": 0
+      },
+      "ghosts": [],
+      "hud": {
+        "ctrl_bar_visible": true,
+        "formation_text": "0.9 m",
+        "info_text": "Infantry 1\nType: Infantry\nCommander: Centurion\nSoldiers: 40 / 40\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 50%\nFormation: 0.9 m\nWidth: 5 files\nOrder: Moving 34 m south\nHP per man: 110 ±0 of 110\nStamina per man: 100 ±0 of 100\nGait: Walk (1.3 m/s)\nSpeed: 1.3 m/s\nAccel: +0.0 m/s²",
+        "order_mode_text": "",
+        "paused": false,
+        "shown_unit_uid": 0,
+        "stance_text": "Normal"
+      },
+      "tick": 800,
+      "units": [
+        {
+          "anchor_held": false,
+          "blow_beats": 0,
+          "body_overlap_max": 0.0,
+          "compression_max": 0.0,
+          "countermarch_variant": null,
+          "current_order": "MOVE",
+          "current_speed": 26.4,
+          "current_speed_mps": 1.321,
+          "delegated_group_id": null,
+          "engaged": false,
+          "explicatio_following": null,
+          "explicatio_waiting": null,
+          "facing": [
+            0.0,
+            1.0
+          ],
+          "file_pitch": 18.0,
+          "formation": "NORMAL",
+          "formation_label": "0.9 m",
+          "frontage": 5,
+          "in_enemy_contact": false,
+          "last_redeal_tick": -1,
+          "last_reshape_tick": -1,
+          "maneuver": "MARCHING",
+          "missile_ammo": null,
+          "morale": 100.0,
+          "move_target": [
+            440.65,
+            843.07
+          ],
+          "name": "Infantry 1",
+          "order_guard": "ENGAGED_FRACTION_ABOVE",
+          "order_mode": "Normal",
+          "order_phase": "MARCH",
+          "position": [
+            636.74,
+            186.5
+          ],
+          "position_m": [
+            31.837,
+            9.325
+          ],
+          "queue_tail": [],
+          "rally_halting": false,
+          "rank_pitch": 18.0,
+          "rank_relief": true,
+          "requested_move_target": [
+            440.0,
+            846.0
+          ],
+          "soldier_summary": {
+            "bbox": [
+              72.67,
+              152.84
+            ],
+            "broken_count": 0,
+            "centroid": [
+              637.64,
+              192.8
+            ],
+            "count": 40,
+            "prone_count": 0
+          },
+          "soldier_summary_m": {
+            "bbox_m": [
+              3.634,
+              7.642
+            ],
+            "centroid_m": [
+              31.882,
+              9.64
+            ]
+          },
+          "soldiers": 40,
+          "soldiers_at_block_terrain_edge": 0,
+          "soldiers_in_block_terrain": 0,
+          "stamina_mean": 100.0,
+          "state": "MOVING",
+          "subcommander_rank": null,
+          "subunit_size": 0,
+          "subunit_structure": "LATERAL_HALVES",
+          "target_enemy_uid": null,
+          "team": 0,
+          "tier": "CLOSE",
+          "uid": 0,
+          "under_fire": false,
+          "under_fire_can_reply": false,
+          "visible": true,
+          "weapon": "Gladius"
+        }
+      ]
+    },
+    {
+      "fog_terrain": {
+        "active": false,
+        "cell_size": 40.0,
+        "explored_count": 0,
+        "grid_h": 23,
+        "grid_w": 30,
+        "total_cells": 690,
+        "visible_now_count": 0
+      },
+      "ghosts": [],
+      "hud": {
+        "ctrl_bar_visible": true,
+        "formation_text": "0.9 m",
+        "info_text": "Infantry 1\nType: Infantry\nCommander: Centurion\nSoldiers: 40 / 40\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 50%\nFormation: 0.9 m\nWidth: 5 files\nOrder: Moving 33 m south\nHP per man: 110 ±0 of 110\nStamina per man: 100 ±0 of 100\nGait: Walk (1.3 m/s)\nSpeed: 1.3 m/s\nAccel: +0.0 m/s²",
+        "order_mode_text": "",
+        "paused": false,
+        "shown_unit_uid": 0,
+        "stance_text": "Normal"
+      },
+      "tick": 900,
+      "units": [
+        {
+          "anchor_held": false,
+          "blow_beats": 0,
+          "body_overlap_max": 0.0,
+          "compression_max": 0.0,
+          "countermarch_variant": null,
+          "current_order": "MOVE",
+          "current_speed": 26.0,
+          "current_speed_mps": 1.302,
+          "delegated_group_id": null,
+          "engaged": false,
+          "explicatio_following": null,
+          "explicatio_waiting": null,
+          "facing": [
+            0.0,
+            1.0
+          ],
+          "file_pitch": 18.0,
+          "formation": "NORMAL",
+          "formation_label": "0.9 m",
+          "frontage": 5,
+          "in_enemy_contact": false,
+          "last_redeal_tick": -1,
+          "last_reshape_tick": -1,
+          "maneuver": "MARCHING",
+          "missile_ammo": null,
+          "morale": 100.0,
+          "move_target": [
+            440.65,
+            843.07
+          ],
+          "name": "Infantry 1",
+          "order_guard": "ENGAGED_FRACTION_ABOVE",
+          "order_mode": "Normal",
+          "order_phase": "MARCH",
+          "position": [
+            659.24,
+            223.88
+          ],
+          "position_m": [
+            32.962,
+            11.194
+          ],
+          "queue_tail": [],
+          "rally_halting": false,
+          "rank_pitch": 18.0,
+          "rank_relief": true,
+          "requested_move_target": [
+            440.0,
+            846.0
+          ],
+          "soldier_summary": {
+            "bbox": [
+              72.67,
+              148.42
+            ],
+            "broken_count": 0,
+            "centroid": [
+              660.14,
+              230.18
+            ],
+            "count": 40,
+            "prone_count": 0
+          },
+          "soldier_summary_m": {
+            "bbox_m": [
+              3.634,
+              7.421
+            ],
+            "centroid_m": [
+              33.007,
+              11.509
+            ]
+          },
+          "soldiers": 40,
+          "soldiers_at_block_terrain_edge": 0,
+          "soldiers_in_block_terrain": 0,
+          "stamina_mean": 100.0,
+          "state": "MOVING",
+          "subcommander_rank": null,
+          "subunit_size": 0,
+          "subunit_structure": "LATERAL_HALVES",
+          "target_enemy_uid": null,
+          "team": 0,
+          "tier": "CLOSE",
+          "uid": 0,
+          "under_fire": false,
+          "under_fire_can_reply": false,
+          "visible": true,
+          "weapon": "Gladius"
+        }
+      ]
+    },
+    {
+      "fog_terrain": {
+        "active": false,
+        "cell_size": 40.0,
+        "explored_count": 0,
+        "grid_h": 23,
+        "grid_w": 30,
+        "total_cells": 690,
+        "visible_now_count": 0
+      },
+      "ghosts": [],
+      "hud": {
+        "ctrl_bar_visible": true,
+        "formation_text": "0.9 m",
+        "info_text": "Infantry 1\nType: Infantry\nCommander: Centurion\nSoldiers: 40 / 40\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 50%\nFormation: 0.9 m\nWidth: 5 files\nOrder: Moving 32 m south\nHP per man: 110 ±0 of 110\nStamina per man: 100 ±0 of 100\nGait: Walk (1.3 m/s)\nSpeed: 1.3 m/s\nAccel: +0.0 m/s²",
+        "order_mode_text": "",
+        "paused": false,
+        "shown_unit_uid": 0,
+        "stance_text": "Normal"
+      },
+      "tick": 1000,
+      "units": [
+        {
+          "anchor_held": false,
+          "blow_beats": 0,
+          "body_overlap_max": 0.0,
+          "compression_max": 0.0,
+          "countermarch_variant": null,
+          "current_order": "MOVE",
+          "current_speed": 26.0,
+          "current_speed_mps": 1.3,
+          "delegated_group_id": null,
+          "engaged": false,
+          "explicatio_following": null,
+          "explicatio_waiting": null,
+          "facing": [
+            0.0,
+            1.0
+          ],
+          "file_pitch": 18.0,
+          "formation": "NORMAL",
+          "formation_label": "0.9 m",
+          "frontage": 5,
+          "in_enemy_contact": false,
+          "last_redeal_tick": -1,
+          "last_reshape_tick": -1,
+          "maneuver": "MARCHING",
+          "missile_ammo": null,
+          "morale": 100.0,
+          "move_target": [
+            440.65,
+            843.07
+          ],
+          "name": "Infantry 1",
+          "order_guard": "ENGAGED_FRACTION_ABOVE",
+          "order_mode": "Normal",
+          "order_phase": "MARCH",
+          "position": [
+            681.62,
+            261.0
+          ],
+          "position_m": [
+            34.081,
+            13.05
+          ],
+          "queue_tail": [],
+          "rally_halting": false,
+          "rank_pitch": 18.0,
+          "rank_relief": true,
+          "requested_move_target": [
+            440.0,
+            846.0
+          ],
+          "soldier_summary": {
+            "bbox": [
+              72.67,
+              148.09
+            ],
+            "broken_count": 0,
+            "centroid": [
+              682.52,
+              267.3
+            ],
+            "count": 40,
+            "prone_count": 0
+          },
+          "soldier_summary_m": {
+            "bbox_m": [
+              3.634,
+              7.405
+            ],
+            "centroid_m": [
+              34.126,
+              13.365
+            ]
+          },
+          "soldiers": 40,
+          "soldiers_at_block_terrain_edge": 0,
+          "soldiers_in_block_terrain": 0,
+          "stamina_mean": 100.0,
+          "state": "MOVING",
+          "subcommander_rank": null,
+          "subunit_size": 0,
+          "subunit_structure": "LATERAL_HALVES",
+          "target_enemy_uid": null,
+          "team": 0,
+          "tier": "CLOSE",
+          "uid": 0,
+          "under_fire": false,
+          "under_fire_can_reply": false,
+          "visible": true,
+          "weapon": "Gladius"
+        }
+      ]
+    },
+    {
+      "fog_terrain": {
+        "active": false,
+        "cell_size": 40.0,
+        "explored_count": 0,
+        "grid_h": 23,
+        "grid_w": 30,
+        "total_cells": 690,
+        "visible_now_count": 0
+      },
+      "ghosts": [],
+      "hud": {
+        "ctrl_bar_visible": true,
+        "formation_text": "0.9 m",
+        "info_text": "Infantry 1\nType: Infantry\nCommander: Centurion\nSoldiers: 40 / 40\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 50%\nFormation: 0.9 m\nWidth: 5 files\nOrder: Moving 30 m south-west\nHP per man: 110 ±0 of 110\nStamina per man: 100 ±0 of 100\nGait: Walk (1.3 m/s)\nSpeed: 0.5 m/s\nAccel: -1.5 m/s²",
+        "order_mode_text": "",
+        "paused": false,
+        "shown_unit_uid": 0,
+        "stance_text": "Normal"
+      },
+      "tick": 1100,
+      "units": [
+        {
+          "anchor_held": false,
+          "blow_beats": 0,
+          "body_overlap_max": 0.0,
+          "compression_max": 0.0,
+          "countermarch_variant": null,
+          "current_order": "MOVE",
+          "current_speed": 9.6,
+          "current_speed_mps": 0.481,
+          "delegated_group_id": null,
+          "engaged": false,
+          "explicatio_following": null,
+          "explicatio_waiting": null,
+          "facing": [
+            0.0,
+            1.0
+          ],
+          "file_pitch": 18.0,
+          "formation": "NORMAL",
+          "formation_label": "0.9 m",
+          "frontage": 5,
+          "in_enemy_contact": false,
+          "last_redeal_tick": -1,
+          "last_reshape_tick": -1,
+          "maneuver": "MARCHING",
+          "missile_ammo": null,
+          "morale": 100.0,
+          "move_target": [
+            440.65,
+            843.07
+          ],
+          "name": "Infantry 1",
+          "order_guard": "ENGAGED_FRACTION_ABOVE",
+          "order_mode": "Normal",
+          "order_phase": "MARCH",
+          "position": [
+            700.25,
+            291.88
+          ],
+          "position_m": [
+            35.013,
+            14.594
+          ],
+          "queue_tail": [],
+          "rally_halting": false,
+          "rank_pitch": 18.0,
+          "rank_relief": true,
+          "requested_move_target": [
+            440.0,
+            846.0
+          ],
+          "soldier_summary": {
+            "bbox": [
+              72.24,
+              145.47
+            ],
+            "broken_count": 0,
+            "centroid": [
+              701.15,
+              298.18
+            ],
+            "count": 40,
+            "prone_count": 0
+          },
+          "soldier_summary_m": {
+            "bbox_m": [
+              3.612,
+              7.273
+            ],
+            "centroid_m": [
+              35.058,
+              14.909
+            ]
+          },
+          "soldiers": 40,
+          "soldiers_at_block_terrain_edge": 0,
+          "soldiers_in_block_terrain": 0,
+          "stamina_mean": 100.0,
+          "state": "MOVING",
+          "subcommander_rank": null,
+          "subunit_size": 0,
+          "subunit_structure": "LATERAL_HALVES",
+          "target_enemy_uid": null,
+          "team": 0,
+          "tier": "CLOSE",
+          "uid": 0,
+          "under_fire": false,
+          "under_fire_can_reply": false,
+          "visible": true,
+          "weapon": "Gladius"
+        }
+      ]
+    },
+    {
+      "fog_terrain": {
+        "active": false,
+        "cell_size": 40.0,
+        "explored_count": 0,
+        "grid_h": 23,
+        "grid_w": 30,
+        "total_cells": 690,
+        "visible_now_count": 0
+      },
+      "ghosts": [],
+      "hud": {
+        "ctrl_bar_visible": true,
+        "formation_text": "0.9 m",
+        "info_text": "Infantry 1\nType: Infantry\nCommander: Centurion\nSoldiers: 40 / 40\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 50%\nFormation: 0.9 m\nWidth: 5 files\nOrder: Moving 30 m south-west\nHP per man: 110 ±0 of 110\nStamina per man: 100 ±0 of 100\nGait: Walk (1.3 m/s)\nSpeed: 0.1 m/s\nAccel: +0.4 m/s²",
+        "order_mode_text": "",
+        "paused": false,
+        "shown_unit_uid": 0,
+        "stance_text": "Normal"
+      },
+      "tick": 1200,
+      "units": [
+        {
+          "anchor_held": false,
+          "blow_beats": 0,
+          "body_overlap_max": 0.0,
+          "compression_max": 0.0,
+          "countermarch_variant": null,
+          "current_order": "MOVE",
+          "current_speed": 1.9,
+          "current_speed_mps": 0.095,
+          "delegated_group_id": null,
+          "engaged": false,
+          "explicatio_following": null,
+          "explicatio_waiting": null,
+          "facing": [
+            -0.01,
+            1.0
+          ],
+          "file_pitch": 18.0,
+          "formation": "NORMAL",
+          "formation_label": "0.9 m",
+          "frontage": 5,
+          "in_enemy_contact": false,
+          "last_redeal_tick": -1,
+          "last_reshape_tick": -1,
+          "maneuver": "MARCHING",
+          "missile_ammo": null,
+          "morale": 100.0,
+          "move_target": [
+            440.65,
+            843.07
+          ],
+          "name": "Infantry 1",
+          "order_guard": "ENGAGED_FRACTION_ABOVE",
+          "order_mode": "Normal",
+          "order_phase": "MARCH",
+          "position": [
+            701.25,
+            303.23
+          ],
+          "position_m": [
+            35.062,
+            15.162
+          ],
+          "queue_tail": [],
+          "rally_halting": false,
+          "rank_pitch": 18.0,
+          "rank_relief": true,
+          "requested_move_target": [
+            440.0,
+            846.0
+          ],
+          "soldier_summary": {
+            "bbox": [
+              72.22,
+              144.29
+            ],
+            "broken_count": 0,
+            "centroid": [
+              702.11,
+              309.54
+            ],
+            "count": 40,
+            "prone_count": 0
+          },
+          "soldier_summary_m": {
+            "bbox_m": [
+              3.611,
+              7.214
+            ],
+            "centroid_m": [
+              35.105,
+              15.477
+            ]
+          },
+          "soldiers": 40,
+          "soldiers_at_block_terrain_edge": 0,
+          "soldiers_in_block_terrain": 0,
+          "stamina_mean": 100.0,
+          "state": "MOVING",
+          "subcommander_rank": null,
+          "subunit_size": 0,
+          "subunit_structure": "LATERAL_HALVES",
+          "target_enemy_uid": null,
+          "team": 0,
+          "tier": "CLOSE",
+          "uid": 0,
+          "under_fire": false,
+          "under_fire_can_reply": false,
+          "visible": true,
+          "weapon": "Gladius"
+        }
+      ]
+    },
+    {
+      "fog_terrain": {
+        "active": false,
+        "cell_size": 40.0,
+        "explored_count": 0,
+        "grid_h": 23,
+        "grid_w": 30,
+        "total_cells": 690,
+        "visible_now_count": 0
+      },
+      "ghosts": [],
+      "hud": {
+        "ctrl_bar_visible": true,
+        "formation_text": "0.9 m",
+        "info_text": "Infantry 1\nType: Infantry\nCommander: Centurion\nSoldiers: 40 / 40\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 50%\nFormation: 0.9 m\nWidth: 5 files\nOrder: Moving 30 m south-west\nHP per man: 110 ±0 of 110\nStamina per man: 100 ±0 of 100\nGait: Walk (1.3 m/s)\nSpeed: 0.5 m/s\nAccel: +1.4 m/s²",
+        "order_mode_text": "",
+        "paused": false,
+        "shown_unit_uid": 0,
+        "stance_text": "Normal"
+      },
+      "tick": 1300,
+      "units": [
+        {
+          "anchor_held": false,
+          "blow_beats": 0,
+          "body_overlap_max": 0.0,
+          "compression_max": 0.0,
+          "countermarch_variant": null,
+          "current_order": "MOVE",
+          "current_speed": 11.2,
+          "current_speed_mps": 0.56,
+          "delegated_group_id": null,
+          "engaged": false,
+          "explicatio_following": null,
+          "explicatio_waiting": null,
+          "facing": [
+            -0.07,
+            1.0
+          ],
+          "file_pitch": 18.0,
+          "formation": "NORMAL",
+          "formation_label": "0.9 m",
+          "frontage": 5,
+          "in_enemy_contact": false,
+          "last_redeal_tick": -1,
+          "last_reshape_tick": -1,
+          "maneuver": "MARCHING",
+          "missile_ammo": null,
+          "morale": 100.0,
+          "move_target": [
+            440.65,
+            843.07
+          ],
+          "name": "Infantry 1",
+          "order_guard": "ENGAGED_FRACTION_ABOVE",
+          "order_mode": "Normal",
+          "order_phase": "MARCH",
+          "position": [
+            706.11,
+            308.26
+          ],
+          "position_m": [
+            35.305,
+            15.413
+          ],
+          "queue_tail": [],
+          "rally_halting": false,
+          "rank_pitch": 18.0,
+          "rank_relief": true,
+          "requested_move_target": [
+            440.0,
+            846.0
+          ],
+          "soldier_summary": {
+            "bbox": [
+              82.76,
+              148.85
+            ],
+            "broken_count": 0,
+            "centroid": [
+              706.53,
+              314.61
+            ],
+            "count": 40,
+            "prone_count": 0
+          },
+          "soldier_summary_m": {
+            "bbox_m": [
+              4.138,
+              7.443
+            ],
+            "centroid_m": [
+              35.327,
+              15.73
+            ]
+          },
+          "soldiers": 40,
+          "soldiers_at_block_terrain_edge": 0,
+          "soldiers_in_block_terrain": 0,
+          "stamina_mean": 100.0,
+          "state": "MOVING",
+          "subcommander_rank": null,
+          "subunit_size": 0,
+          "subunit_structure": "LATERAL_HALVES",
+          "target_enemy_uid": null,
+          "team": 0,
+          "tier": "CLOSE",
+          "uid": 0,
+          "under_fire": false,
+          "under_fire_can_reply": false,
+          "visible": true,
+          "weapon": "Gladius"
+        }
+      ]
+    },
+    {
+      "fog_terrain": {
+        "active": false,
+        "cell_size": 40.0,
+        "explored_count": 0,
+        "grid_h": 23,
+        "grid_w": 30,
+        "total_cells": 690,
+        "visible_now_count": 0
+      },
+      "ghosts": [],
+      "hud": {
+        "ctrl_bar_visible": true,
+        "formation_text": "0.9 m",
+        "info_text": "Infantry 1\nType: Infantry\nCommander: Centurion\nSoldiers: 40 / 40\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 50%\nFormation: 0.9 m\nWidth: 5 files\nOrder: Moving 29 m south-west\nHP per man: 110 ±0 of 110\nStamina per man: 100 ±0 of 100\nGait: Walk (1.3 m/s)\nSpeed: 0.8 m/s\nAccel: +0.0 m/s²",
+        "order_mode_text": "",
+        "paused": false,
+        "shown_unit_uid": 0,
+        "stance_text": "Normal"
+      },
+      "tick": 1400,
+      "units": [
+        {
+          "anchor_held": false,
+          "blow_beats": 0,
+          "body_overlap_max": 0.0,
+          "compression_max": 0.0,
+          "countermarch_variant": null,
+          "current_order": "MOVE",
+          "current_speed": 16.1,
+          "current_speed_mps": 0.806,
+          "delegated_group_id": null,
+          "engaged": false,
+          "explicatio_following": null,
+          "explicatio_waiting": null,
+          "facing": [
+            -0.07,
+            1.0
+          ],
+          "file_pitch": 18.0,
+          "formation": "NORMAL",
+          "formation_label": "0.9 m",
+          "frontage": 5,
+          "in_enemy_contact": false,
+          "last_redeal_tick": -1,
+          "last_reshape_tick": -1,
+          "maneuver": "MARCHING",
+          "missile_ammo": null,
+          "morale": 100.0,
+          "move_target": [
+            440.65,
+            843.07
+          ],
+          "name": "Infantry 1",
+          "order_guard": "ENGAGED_FRACTION_ABOVE",
+          "order_mode": "Normal",
+          "order_phase": "MARCH",
+          "position": [
+            704.04,
+            335.72
+          ],
+          "position_m": [
+            35.202,
+            16.786
+          ],
+          "queue_tail": [],
+          "rally_halting": false,
+          "rank_pitch": 18.0,
+          "rank_relief": true,
+          "requested_move_target": [
+            440.0,
+            846.0
+          ],
+          "soldier_summary": {
+            "bbox": [
+              82.76,
+              149.0
+            ],
+            "broken_count": 0,
+            "centroid": [
+              704.47,
+              342.07
+            ],
+            "count": 40,
+            "prone_count": 0
+          },
+          "soldier_summary_m": {
+            "bbox_m": [
+              4.138,
+              7.45
+            ],
+            "centroid_m": [
+              35.224,
+              17.103
+            ]
+          },
+          "soldiers": 40,
+          "soldiers_at_block_terrain_edge": 0,
+          "soldiers_in_block_terrain": 0,
+          "stamina_mean": 100.0,
+          "state": "MOVING",
+          "subcommander_rank": null,
+          "subunit_size": 0,
+          "subunit_structure": "LATERAL_HALVES",
+          "target_enemy_uid": null,
+          "team": 0,
+          "tier": "CLOSE",
+          "uid": 0,
+          "under_fire": false,
+          "under_fire_can_reply": false,
+          "visible": true,
+          "weapon": "Gladius"
+        }
+      ]
+    },
+    {
+      "fog_terrain": {
+        "active": false,
+        "cell_size": 40.0,
+        "explored_count": 0,
+        "grid_h": 23,
+        "grid_w": 30,
+        "total_cells": 690,
+        "visible_now_count": 0
+      },
+      "ghosts": [],
+      "hud": {
+        "ctrl_bar_visible": true,
+        "formation_text": "0.9 m",
+        "info_text": "Infantry 1\nType: Infantry\nCommander: Centurion\nSoldiers: 40 / 40\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 50%\nFormation: 0.9 m\nWidth: 5 files\nOrder: Moving 27 m south-west\nHP per man: 110 ±0 of 110\nStamina per man: 100 ±0 of 100\nGait: Walk (1.3 m/s)\nSpeed: 0.5 m/s\nAccel: +0.0 m/s²",
+        "order_mode_text": "",
+        "paused": false,
+        "shown_unit_uid": 0,
+        "stance_text": "Normal"
+      },
+      "tick": 1500,
+      "units": [
+        {
+          "anchor_held": false,
+          "blow_beats": 0,
+          "body_overlap_max": 0.0,
+          "compression_max": 0.0,
+          "countermarch_variant": null,
+          "current_order": "MOVE",
+          "current_speed": 10.9,
+          "current_speed_mps": 0.543,
+          "delegated_group_id": null,
+          "engaged": false,
+          "explicatio_following": null,
+          "explicatio_waiting": null,
+          "facing": [
+            -0.07,
+            1.0
+          ],
+          "file_pitch": 18.0,
+          "formation": "NORMAL",
+          "formation_label": "0.9 m",
+          "frontage": 5,
+          "in_enemy_contact": false,
+          "last_redeal_tick": -1,
+          "last_reshape_tick": -1,
+          "maneuver": "MARCHING",
+          "missile_ammo": null,
+          "morale": 100.0,
+          "move_target": [
+            440.65,
+            843.07
+          ],
+          "name": "Infantry 1",
+          "order_guard": "ENGAGED_FRACTION_ABOVE",
+          "order_mode": "Normal",
+          "order_phase": "MARCH",
+          "position": [
+            702.24,
+            359.9
+          ],
+          "position_m": [
+            35.112,
+            17.995
+          ],
+          "queue_tail": [],
+          "rally_halting": false,
+          "rank_pitch": 18.0,
+          "rank_relief": true,
+          "requested_move_target": [
+            440.0,
+            846.0
+          ],
+          "soldier_summary": {
+            "bbox": [
+              82.69,
+              148.53
+            ],
+            "broken_count": 0,
+            "centroid": [
+              702.66,
+              366.25
+            ],
+            "count": 40,
+            "prone_count": 0
+          },
+          "soldier_summary_m": {
+            "bbox_m": [
+              4.134,
+              7.426
+            ],
+            "centroid_m": [
+              35.133,
+              18.312
+            ]
+          },
+          "soldiers": 40,
+          "soldiers_at_block_terrain_edge": 0,
+          "soldiers_in_block_terrain": 0,
+          "stamina_mean": 100.0,
+          "state": "MOVING",
+          "subcommander_rank": null,
+          "subunit_size": 0,
+          "subunit_structure": "LATERAL_HALVES",
+          "target_enemy_uid": null,
+          "team": 0,
+          "tier": "CLOSE",
+          "uid": 0,
+          "under_fire": false,
+          "under_fire_can_reply": false,
+          "visible": true,
+          "weapon": "Gladius"
+        }
+      ]
+    },
+    {
+      "fog_terrain": {
+        "active": false,
+        "cell_size": 40.0,
+        "explored_count": 0,
+        "grid_h": 23,
+        "grid_w": 30,
+        "total_cells": 690,
+        "visible_now_count": 0
+      },
+      "ghosts": [],
+      "hud": {
+        "ctrl_bar_visible": true,
+        "formation_text": "0.9 m",
+        "info_text": "Infantry 1\nType: Infantry\nCommander: Centurion\nSoldiers: 40 / 40\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 50%\nFormation: 0.9 m\nWidth: 5 files\nOrder: Moving 27 m south-west\nHP per man: 110 ±0 of 110\nStamina per man: 100 ±0 of 100\nGait: Walk (1.3 m/s)\nSpeed: 0.5 m/s\nAccel: +0.0 m/s²",
+        "order_mode_text": "",
+        "paused": false,
+        "shown_unit_uid": 0,
+        "stance_text": "Normal"
+      },
+      "tick": 1600,
+      "units": [
+        {
+          "anchor_held": false,
+          "blow_beats": 0,
+          "body_overlap_max": 0.0,
+          "compression_max": 0.0,
+          "countermarch_variant": null,
+          "current_order": "MOVE",
+          "current_speed": 10.7,
+          "current_speed_mps": 0.537,
+          "delegated_group_id": null,
+          "engaged": false,
+          "explicatio_following": null,
+          "explicatio_waiting": null,
+          "facing": [
+            -0.07,
+            1.0
+          ],
+          "file_pitch": 18.0,
+          "formation": "NORMAL",
+          "formation_label": "0.9 m",
+          "frontage": 5,
+          "in_enemy_contact": false,
+          "last_redeal_tick": -1,
+          "last_reshape_tick": -1,
+          "maneuver": "MARCHING",
+          "missile_ammo": null,
+          "morale": 100.0,
+          "move_target": [
+            440.65,
+            843.07
+          ],
+          "name": "Infantry 1",
+          "order_guard": "ENGAGED_FRACTION_ABOVE",
+          "order_mode": "Normal",
+          "order_phase": "MARCH",
+          "position": [
+            700.89,
+            377.86
+          ],
+          "position_m": [
+            35.045,
+            18.893
+          ],
+          "queue_tail": [],
+          "rally_halting": false,
+          "rank_pitch": 18.0,
+          "rank_relief": true,
+          "requested_move_target": [
+            440.0,
+            846.0
+          ],
+          "soldier_summary": {
+            "bbox": [
+              82.68,
+              148.52
+            ],
+            "broken_count": 0,
+            "centroid": [
+              701.32,
+              384.21
+            ],
+            "count": 40,
+            "prone_count": 0
+          },
+          "soldier_summary_m": {
+            "bbox_m": [
+              4.134,
+              7.426
+            ],
+            "centroid_m": [
+              35.066,
+              19.21
+            ]
+          },
+          "soldiers": 40,
+          "soldiers_at_block_terrain_edge": 0,
+          "soldiers_in_block_terrain": 0,
+          "stamina_mean": 100.0,
+          "state": "MOVING",
+          "subcommander_rank": null,
+          "subunit_size": 0,
+          "subunit_structure": "LATERAL_HALVES",
+          "target_enemy_uid": null,
+          "team": 0,
+          "tier": "CLOSE",
+          "uid": 0,
+          "under_fire": false,
+          "under_fire_can_reply": false,
+          "visible": true,
+          "weapon": "Gladius"
+        }
+      ]
+    },
+    {
+      "fog_terrain": {
+        "active": false,
+        "cell_size": 40.0,
+        "explored_count": 0,
+        "grid_h": 23,
+        "grid_w": 30,
+        "total_cells": 690,
+        "visible_now_count": 0
+      },
+      "ghosts": [],
+      "hud": {
+        "ctrl_bar_visible": true,
+        "formation_text": "0.9 m",
+        "info_text": "Infantry 1\nType: Infantry\nCommander: Centurion\nSoldiers: 40 / 40\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 50%\nFormation: 0.9 m\nWidth: 5 files\nOrder: Moving 26 m south-west\nHP per man: 110 ±0 of 110\nStamina per man: 100 ±0 of 100\nGait: Walk (1.3 m/s)\nSpeed: 0.5 m/s\nAccel: +0.0 m/s²",
+        "order_mode_text": "",
+        "paused": false,
+        "shown_unit_uid": 0,
+        "stance_text": "Normal"
+      },
+      "tick": 1700,
+      "units": [
+        {
+          "anchor_held": false,
+          "blow_beats": 0,
+          "body_overlap_max": 0.0,
+          "compression_max": 0.0,
+          "countermarch_variant": null,
+          "current_order": "MOVE",
+          "current_speed": 10.6,
+          "current_speed_mps": 0.531,
+          "delegated_group_id": null,
+          "engaged": false,
+          "explicatio_following": null,
+          "explicatio_waiting": null,
+          "facing": [
+            -0.07,
+            1.0
+          ],
+          "file_pitch": 18.0,
+          "formation": "NORMAL",
+          "formation_label": "0.9 m",
+          "frontage": 5,
+          "in_enemy_contact": false,
+          "last_redeal_tick": -1,
+          "last_reshape_tick": -1,
+          "maneuver": "MARCHING",
+          "missile_ammo": null,
+          "morale": 100.0,
+          "move_target": [
+            440.65,
+            843.07
+          ],
+          "name": "Infantry 1",
+          "order_guard": "ENGAGED_FRACTION_ABOVE",
+          "order_mode": "Normal",
+          "order_phase": "MARCH",
+          "position": [
+            699.57,
+            395.61
+          ],
+          "position_m": [
+            34.978,
+            19.78
+          ],
+          "queue_tail": [],
+          "rally_halting": false,
+          "rank_pitch": 18.0,
+          "rank_relief": true,
+          "requested_move_target": [
+            440.0,
+            846.0
+          ],
+          "soldier_summary": {
+            "bbox": [
+              82.68,
+              148.51
+            ],
+            "broken_count": 0,
+            "centroid": [
+              699.99,
+              401.96
+            ],
+            "count": 40,
+            "prone_count": 0
+          },
+          "soldier_summary_m": {
+            "bbox_m": [
+              4.134,
+              7.425
+            ],
+            "centroid_m": [
+              35.0,
+              20.098
+            ]
+          },
+          "soldiers": 40,
+          "soldiers_at_block_terrain_edge": 0,
+          "soldiers_in_block_terrain": 0,
+          "stamina_mean": 100.0,
+          "state": "MOVING",
+          "subcommander_rank": null,
+          "subunit_size": 0,
+          "subunit_structure": "LATERAL_HALVES",
+          "target_enemy_uid": null,
+          "team": 0,
+          "tier": "CLOSE",
+          "uid": 0,
+          "under_fire": false,
+          "under_fire_can_reply": false,
+          "visible": true,
+          "weapon": "Gladius"
+        }
+      ]
+    },
+    {
+      "fog_terrain": {
+        "active": false,
+        "cell_size": 40.0,
+        "explored_count": 0,
+        "grid_h": 23,
+        "grid_w": 30,
+        "total_cells": 690,
+        "visible_now_count": 0
+      },
+      "ghosts": [],
+      "hud": {
+        "ctrl_bar_visible": true,
+        "formation_text": "0.9 m",
+        "info_text": "Infantry 1\nType: Infantry\nCommander: Centurion\nSoldiers: 40 / 40\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 50%\nFormation: 0.9 m\nWidth: 5 files\nOrder: Moving 25 m south-west\nHP per man: 110 ±0 of 110\nStamina per man: 100 ±0 of 100\nGait: Walk (1.3 m/s)\nSpeed: 0.5 m/s\nAccel: +0.0 m/s²",
+        "order_mode_text": "",
+        "paused": false,
+        "shown_unit_uid": 0,
+        "stance_text": "Normal"
+      },
+      "tick": 1800,
+      "units": [
+        {
+          "anchor_held": false,
+          "blow_beats": 0,
+          "body_overlap_max": 0.0,
+          "compression_max": 0.0,
+          "countermarch_variant": null,
+          "current_order": "MOVE",
+          "current_speed": 10.5,
+          "current_speed_mps": 0.523,
+          "delegated_group_id": null,
+          "engaged": false,
+          "explicatio_following": null,
+          "explicatio_waiting": null,
+          "facing": [
+            -0.07,
+            1.0
+          ],
+          "file_pitch": 18.0,
+          "formation": "NORMAL",
+          "formation_label": "0.9 m",
+          "frontage": 5,
+          "in_enemy_contact": false,
+          "last_redeal_tick": -1,
+          "last_reshape_tick": -1,
+          "maneuver": "MARCHING",
+          "missile_ammo": null,
+          "morale": 100.0,
+          "move_target": [
+            440.65,
+            843.07
+          ],
+          "name": "Infantry 1",
+          "order_guard": "ENGAGED_FRACTION_ABOVE",
+          "order_mode": "Normal",
+          "order_phase": "MARCH",
+          "position": [
+            698.26,
+            413.13
+          ],
+          "position_m": [
+            34.913,
+            20.656
+          ],
+          "queue_tail": [],
+          "rally_halting": false,
+          "rank_pitch": 18.0,
+          "rank_relief": true,
+          "requested_move_target": [
+            440.0,
+            846.0
+          ],
+          "soldier_summary": {
+            "bbox": [
+              82.68,
+              148.5
+            ],
+            "broken_count": 0,
+            "centroid": [
+              698.68,
+              419.48
+            ],
+            "count": 40,
+            "prone_count": 0
+          },
+          "soldier_summary_m": {
+            "bbox_m": [
+              4.134,
+              7.425
+            ],
+            "centroid_m": [
+              34.934,
+              20.974
+            ]
+          },
+          "soldiers": 40,
+          "soldiers_at_block_terrain_edge": 0,
+          "soldiers_in_block_terrain": 0,
+          "stamina_mean": 100.0,
+          "state": "MOVING",
+          "subcommander_rank": null,
+          "subunit_size": 0,
+          "subunit_structure": "LATERAL_HALVES",
+          "target_enemy_uid": null,
+          "team": 0,
+          "tier": "CLOSE",
+          "uid": 0,
+          "under_fire": false,
+          "under_fire_can_reply": false,
+          "visible": true,
+          "weapon": "Gladius"
+        }
+      ]
+    },
+    {
+      "fog_terrain": {
+        "active": false,
+        "cell_size": 40.0,
+        "explored_count": 0,
+        "grid_h": 23,
+        "grid_w": 30,
+        "total_cells": 690,
+        "visible_now_count": 0
+      },
+      "ghosts": [],
+      "hud": {
+        "ctrl_bar_visible": true,
+        "formation_text": "0.9 m",
+        "info_text": "Infantry 1\nType: Infantry\nCommander: Centurion\nSoldiers: 40 / 40\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 50%\nFormation: 0.9 m\nWidth: 5 files\nOrder: Moving 24 m south-west\nHP per man: 110 ±0 of 110\nStamina per man: 100 ±0 of 100\nGait: Walk (1.3 m/s)\nSpeed: 0.5 m/s\nAccel: +0.0 m/s²",
+        "order_mode_text": "",
+        "paused": false,
+        "shown_unit_uid": 0,
+        "stance_text": "Normal"
+      },
+      "tick": 1900,
+      "units": [
+        {
+          "anchor_held": false,
+          "blow_beats": 0,
+          "body_overlap_max": 0.0,
+          "compression_max": 0.0,
+          "countermarch_variant": null,
+          "current_order": "MOVE",
+          "current_speed": 10.3,
+          "current_speed_mps": 0.515,
+          "delegated_group_id": null,
+          "engaged": false,
+          "explicatio_following": null,
+          "explicatio_waiting": null,
+          "facing": [
+            -0.07,
+            1.0
+          ],
+          "file_pitch": 18.0,
+          "formation": "NORMAL",
+          "formation_label": "0.9 m",
+          "frontage": 5,
+          "in_enemy_contact": false,
+          "last_redeal_tick": -1,
+          "last_reshape_tick": -1,
+          "maneuver": "MARCHING",
+          "missile_ammo": null,
+          "morale": 100.0,
+          "move_target": [
+            440.65,
+            843.07
+          ],
+          "name": "Infantry 1",
+          "order_guard": "ENGAGED_FRACTION_ABOVE",
+          "order_mode": "Normal",
+          "order_phase": "MARCH",
+          "position": [
+            696.97,
+            430.4
+          ],
+          "position_m": [
+            34.848,
+            21.52
+          ],
+          "queue_tail": [],
+          "rally_halting": false,
+          "rank_pitch": 18.0,
+          "rank_relief": true,
+          "requested_move_target": [
+            440.0,
+            846.0
+          ],
+          "soldier_summary": {
+            "bbox": [
+              82.68,
+              148.48
+            ],
+            "broken_count": 0,
+            "centroid": [
+              697.39,
+              436.75
+            ],
+            "count": 40,
+            "prone_count": 0
+          },
+          "soldier_summary_m": {
+            "bbox_m": [
+              4.134,
+              7.424
+            ],
+            "centroid_m": [
+              34.87,
+              21.837
+            ]
+          },
+          "soldiers": 40,
+          "soldiers_at_block_terrain_edge": 0,
+          "soldiers_in_block_terrain": 0,
+          "stamina_mean": 100.0,
+          "state": "MOVING",
+          "subcommander_rank": null,
+          "subunit_size": 0,
+          "subunit_structure": "LATERAL_HALVES",
+          "target_enemy_uid": null,
+          "team": 0,
+          "tier": "CLOSE",
+          "uid": 0,
+          "under_fire": false,
+          "under_fire_can_reply": false,
+          "visible": true,
+          "weapon": "Gladius"
+        }
+      ]
+    },
+    {
+      "fog_terrain": {
+        "active": false,
+        "cell_size": 40.0,
+        "explored_count": 0,
+        "grid_h": 23,
+        "grid_w": 30,
+        "total_cells": 690,
+        "visible_now_count": 0
+      },
+      "ghosts": [],
+      "hud": {
+        "ctrl_bar_visible": true,
+        "formation_text": "0.9 m",
+        "info_text": "Infantry 1\nType: Infantry\nCommander: Centurion\nSoldiers: 40 / 40\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 50%\nFormation: 0.9 m\nWidth: 5 files\nOrder: Moving 24 m south-west\nHP per man: 110 ±0 of 110\nStamina per man: 100 ±0 of 100\nGait: Walk (1.3 m/s)\nSpeed: 0.2 m/s\nAccel: +0.0 m/s²",
+        "order_mode_text": "",
+        "paused": false,
+        "shown_unit_uid": 0,
+        "stance_text": "Normal"
+      },
+      "tick": 2000,
+      "units": [
+        {
+          "anchor_held": false,
+          "blow_beats": 0,
+          "body_overlap_max": 0.0,
+          "compression_max": 0.0,
+          "countermarch_variant": null,
+          "current_order": "MOVE",
+          "current_speed": 4.1,
+          "current_speed_mps": 0.205,
+          "delegated_group_id": null,
+          "engaged": false,
+          "explicatio_following": null,
+          "explicatio_waiting": null,
+          "facing": [
+            -0.07,
+            1.0
+          ],
+          "file_pitch": 18.0,
+          "formation": "NORMAL",
+          "formation_label": "0.9 m",
+          "frontage": 5,
+          "in_enemy_contact": false,
+          "last_redeal_tick": -1,
+          "last_reshape_tick": -1,
+          "maneuver": "MARCHING",
+          "missile_ammo": null,
+          "morale": 100.0,
+          "move_target": [
+            440.65,
+            843.07
+          ],
+          "name": "Infantry 1",
+          "order_guard": "ENGAGED_FRACTION_ABOVE",
+          "order_mode": "Normal",
+          "order_phase": "MARCH",
+          "position": [
+            696.25,
+            440.0
+          ],
+          "position_m": [
+            34.812,
+            22.0
+          ],
+          "queue_tail": [],
+          "rally_halting": false,
+          "rank_pitch": 18.0,
+          "rank_relief": true,
+          "requested_move_target": [
+            440.0,
+            846.0
+          ],
+          "soldier_summary": {
+            "bbox": [
+              82.59,
+              147.97
+            ],
+            "broken_count": 0,
+            "centroid": [
+              696.67,
+              446.35
+            ],
+            "count": 40,
+            "prone_count": 0
+          },
+          "soldier_summary_m": {
+            "bbox_m": [
+              4.13,
+              7.398
+            ],
+            "centroid_m": [
+              34.834,
+              22.317
+            ]
+          },
+          "soldiers": 40,
+          "soldiers_at_block_terrain_edge": 0,
+          "soldiers_in_block_terrain": 0,
+          "stamina_mean": 100.0,
+          "state": "MOVING",
+          "subcommander_rank": null,
+          "subunit_size": 0,
+          "subunit_structure": "LATERAL_HALVES",
+          "target_enemy_uid": null,
+          "team": 0,
+          "tier": "CLOSE",
+          "uid": 0,
+          "under_fire": false,
+          "under_fire_can_reply": false,
+          "visible": true,
+          "weapon": "Gladius"
+        }
+      ]
+    },
+    {
+      "fog_terrain": {
+        "active": false,
+        "cell_size": 40.0,
+        "explored_count": 0,
+        "grid_h": 23,
+        "grid_w": 30,
+        "total_cells": 690,
+        "visible_now_count": 0
+      },
+      "ghosts": [],
+      "hud": {
+        "ctrl_bar_visible": true,
+        "formation_text": "0.9 m",
+        "info_text": "Infantry 1\nType: Infantry\nCommander: Centurion\nSoldiers: 40 / 40\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 50%\nFormation: 0.9 m\nWidth: 5 files\nOrder: Moving 24 m south-west\nHP per man: 110 ±0 of 110\nStamina per man: 100 ±0 of 100\nGait: Walk (1.3 m/s)\nSpeed: 0.2 m/s\nAccel: +0.0 m/s²",
+        "order_mode_text": "",
+        "paused": false,
+        "shown_unit_uid": 0,
+        "stance_text": "Normal"
+      },
+      "tick": 2100,
+      "units": [
+        {
+          "anchor_held": false,
+          "blow_beats": 0,
+          "body_overlap_max": 0.0,
+          "compression_max": 0.0,
+          "countermarch_variant": null,
+          "current_order": "MOVE",
+          "current_speed": 4.1,
+          "current_speed_mps": 0.205,
+          "delegated_group_id": null,
+          "engaged": false,
+          "explicatio_following": null,
+          "explicatio_waiting": null,
+          "facing": [
+            -0.07,
+            1.0
+          ],
+          "file_pitch": 18.0,
+          "formation": "NORMAL",
+          "formation_label": "0.9 m",
+          "frontage": 5,
+          "in_enemy_contact": false,
+          "last_redeal_tick": -1,
+          "last_reshape_tick": -1,
+          "maneuver": "MARCHING",
+          "missile_ammo": null,
+          "morale": 100.0,
+          "move_target": [
+            440.65,
+            843.07
+          ],
+          "name": "Infantry 1",
+          "order_guard": "ENGAGED_FRACTION_ABOVE",
+          "order_mode": "Normal",
+          "order_phase": "MARCH",
+          "position": [
+            695.73,
+            446.83
+          ],
+          "position_m": [
+            34.787,
+            22.341
+          ],
+          "queue_tail": [],
+          "rally_halting": false,
+          "rank_pitch": 18.0,
+          "rank_relief": true,
+          "requested_move_target": [
+            440.0,
+            846.0
+          ],
+          "soldier_summary": {
+            "bbox": [
+              82.59,
+              147.97
+            ],
+            "broken_count": 0,
+            "centroid": [
+              696.16,
+              453.18
+            ],
+            "count": 40,
+            "prone_count": 0
+          },
+          "soldier_summary_m": {
+            "bbox_m": [
+              4.13,
+              7.398
+            ],
+            "centroid_m": [
+              34.808,
+              22.659
+            ]
+          },
+          "soldiers": 40,
+          "soldiers_at_block_terrain_edge": 0,
+          "soldiers_in_block_terrain": 0,
+          "stamina_mean": 100.0,
+          "state": "MOVING",
+          "subcommander_rank": null,
+          "subunit_size": 0,
+          "subunit_structure": "LATERAL_HALVES",
+          "target_enemy_uid": null,
+          "team": 0,
+          "tier": "CLOSE",
+          "uid": 0,
+          "under_fire": false,
+          "under_fire_can_reply": false,
+          "visible": true,
+          "weapon": "Gladius"
+        }
+      ]
+    },
+    {
+      "fog_terrain": {
+        "active": false,
+        "cell_size": 40.0,
+        "explored_count": 0,
+        "grid_h": 23,
+        "grid_w": 30,
+        "total_cells": 690,
+        "visible_now_count": 0
+      },
+      "ghosts": [],
+      "hud": {
+        "ctrl_bar_visible": true,
+        "formation_text": "0.9 m",
+        "info_text": "Infantry 1\nType: Infantry\nCommander: Centurion\nSoldiers: 40 / 40\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 50%\nFormation: 0.9 m\nWidth: 5 files\nOrder: Moving 23 m south-west\nHP per man: 110 ±0 of 110\nStamina per man: 100 ±0 of 100\nGait: Walk (1.3 m/s)\nSpeed: 0.2 m/s\nAccel: +0.0 m/s²",
+        "order_mode_text": "",
+        "paused": false,
+        "shown_unit_uid": 0,
+        "stance_text": "Normal"
+      },
+      "tick": 2200,
+      "units": [
+        {
+          "anchor_held": false,
+          "blow_beats": 0,
+          "body_overlap_max": 0.0,
+          "compression_max": 0.0,
+          "countermarch_variant": null,
+          "current_order": "MOVE",
+          "current_speed": 4.1,
+          "current_speed_mps": 0.205,
+          "delegated_group_id": null,
+          "engaged": false,
+          "explicatio_following": null,
+          "explicatio_waiting": null,
+          "facing": [
+            -0.07,
+            1.0
+          ],
+          "file_pitch": 18.0,
+          "formation": "NORMAL",
+          "formation_label": "0.9 m",
+          "frontage": 5,
+          "in_enemy_contact": false,
+          "last_redeal_tick": -1,
+          "last_reshape_tick": -1,
+          "maneuver": "MARCHING",
+          "missile_ammo": null,
+          "morale": 100.0,
+          "move_target": [
+            440.65,
+            843.07
+          ],
+          "name": "Infantry 1",
+          "order_guard": "ENGAGED_FRACTION_ABOVE",
+          "order_mode": "Normal",
+          "order_phase": "MARCH",
+          "position": [
+            695.15,
+            454.62
+          ],
+          "position_m": [
+            34.757,
+            22.731
+          ],
+          "queue_tail": [],
+          "rally_halting": false,
+          "rank_pitch": 18.0,
+          "rank_relief": true,
+          "requested_move_target": [
+            440.0,
+            846.0
+          ],
+          "soldier_summary": {
+            "bbox": [
+              82.59,
+              147.97
+            ],
+            "broken_count": 0,
+            "centroid": [
+              695.58,
+              460.97
+            ],
+            "count": 40,
+            "prone_count": 0
+          },
+          "soldier_summary_m": {
+            "bbox_m": [
+              4.13,
+              7.398
+            ],
+            "centroid_m": [
+              34.779,
+              23.048
+            ]
+          },
+          "soldiers": 40,
+          "soldiers_at_block_terrain_edge": 0,
+          "soldiers_in_block_terrain": 0,
+          "stamina_mean": 100.0,
+          "state": "MOVING",
+          "subcommander_rank": null,
+          "subunit_size": 0,
+          "subunit_structure": "LATERAL_HALVES",
+          "target_enemy_uid": null,
+          "team": 0,
+          "tier": "CLOSE",
+          "uid": 0,
+          "under_fire": false,
+          "under_fire_can_reply": false,
+          "visible": true,
+          "weapon": "Gladius"
+        }
+      ]
+    },
+    {
+      "fog_terrain": {
+        "active": false,
+        "cell_size": 40.0,
+        "explored_count": 0,
+        "grid_h": 23,
+        "grid_w": 30,
+        "total_cells": 690,
+        "visible_now_count": 0
+      },
+      "ghosts": [],
+      "hud": {
+        "ctrl_bar_visible": true,
+        "formation_text": "0.9 m",
+        "info_text": "Infantry 1\nType: Infantry\nCommander: Centurion\nSoldiers: 40 / 40\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 50%\nFormation: 0.9 m\nWidth: 5 files\nOrder: Moving 23 m south-west\nHP per man: 110 ±0 of 110\nStamina per man: 100 ±0 of 100\nGait: Walk (1.3 m/s)\nSpeed: 0.2 m/s\nAccel: +0.0 m/s²",
+        "order_mode_text": "",
+        "paused": false,
+        "shown_unit_uid": 0,
+        "stance_text": "Normal"
+      },
+      "tick": 2300,
+      "units": [
+        {
+          "anchor_held": false,
+          "blow_beats": 0,
+          "body_overlap_max": 0.0,
+          "compression_max": 0.0,
+          "countermarch_variant": null,
+          "current_order": "MOVE",
+          "current_speed": 4.1,
+          "current_speed_mps": 0.205,
+          "delegated_group_id": null,
+          "engaged": false,
+          "explicatio_following": null,
+          "explicatio_waiting": null,
+          "facing": [
+            -0.07,
+            1.0
+          ],
+          "file_pitch": 18.0,
+          "formation": "NORMAL",
+          "formation_label": "0.9 m",
+          "frontage": 5,
+          "in_enemy_contact": false,
+          "last_redeal_tick": -1,
+          "last_reshape_tick": -1,
+          "maneuver": "MARCHING",
+          "missile_ammo": null,
+          "morale": 100.0,
+          "move_target": [
+            440.65,
+            843.07
+          ],
+          "name": "Infantry 1",
+          "order_guard": "ENGAGED_FRACTION_ABOVE",
+          "order_mode": "Normal",
+          "order_phase": "MARCH",
+          "position": [
+            694.64,
+            461.45
+          ],
+          "position_m": [
+            34.732,
+            23.072
+          ],
+          "queue_tail": [],
+          "rally_halting": false,
+          "rank_pitch": 18.0,
+          "rank_relief": true,
+          "requested_move_target": [
+            440.0,
+            846.0
+          ],
+          "soldier_summary": {
+            "bbox": [
+              82.59,
+              147.97
+            ],
+            "broken_count": 0,
+            "centroid": [
+              695.06,
+              467.8
+            ],
+            "count": 40,
+            "prone_count": 0
+          },
+          "soldier_summary_m": {
+            "bbox_m": [
+              4.13,
+              7.398
+            ],
+            "centroid_m": [
+              34.753,
+              23.39
+            ]
+          },
+          "soldiers": 40,
+          "soldiers_at_block_terrain_edge": 0,
+          "soldiers_in_block_terrain": 0,
+          "stamina_mean": 100.0,
+          "state": "MOVING",
+          "subcommander_rank": null,
+          "subunit_size": 0,
+          "subunit_structure": "LATERAL_HALVES",
+          "target_enemy_uid": null,
+          "team": 0,
+          "tier": "CLOSE",
+          "uid": 0,
+          "under_fire": false,
+          "under_fire_can_reply": false,
+          "visible": true,
+          "weapon": "Gladius"
+        }
+      ]
+    },
+    {
+      "fog_terrain": {
+        "active": false,
+        "cell_size": 40.0,
+        "explored_count": 0,
+        "grid_h": 23,
+        "grid_w": 30,
+        "total_cells": 690,
+        "visible_now_count": 0
+      },
+      "ghosts": [],
+      "hud": {
+        "ctrl_bar_visible": true,
+        "formation_text": "0.9 m",
+        "info_text": "Infantry 1\nType: Infantry\nCommander: Centurion\nSoldiers: 40 / 40\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 50%\nFormation: 0.9 m\nWidth: 5 files\nOrder: Moving 23 m south-west\nHP per man: 110 ±0 of 110\nStamina per man: 100 ±0 of 100\nGait: Walk (1.3 m/s)\nSpeed: 0.2 m/s\nAccel: +0.0 m/s²",
+        "order_mode_text": "",
+        "paused": false,
+        "shown_unit_uid": 0,
+        "stance_text": "Normal"
+      },
+      "tick": 2400,
+      "units": [
+        {
+          "anchor_held": false,
+          "blow_beats": 0,
+          "body_overlap_max": 0.0,
+          "compression_max": 0.0,
+          "countermarch_variant": null,
+          "current_order": "MOVE",
+          "current_speed": 4.1,
+          "current_speed_mps": 0.205,
+          "delegated_group_id": null,
+          "engaged": false,
+          "explicatio_following": null,
+          "explicatio_waiting": null,
+          "facing": [
+            -0.07,
+            1.0
+          ],
+          "file_pitch": 18.0,
+          "formation": "NORMAL",
+          "formation_label": "0.9 m",
+          "frontage": 5,
+          "in_enemy_contact": false,
+          "last_redeal_tick": -1,
+          "last_reshape_tick": -1,
+          "maneuver": "MARCHING",
+          "missile_ammo": null,
+          "morale": 100.0,
+          "move_target": [
+            440.65,
+            843.07
+          ],
+          "name": "Infantry 1",
+          "order_guard": "ENGAGED_FRACTION_ABOVE",
+          "order_mode": "Normal",
+          "order_phase": "MARCH",
+          "position": [
+            694.12,
+            468.28
+          ],
+          "position_m": [
+            34.706,
+            23.414
+          ],
+          "queue_tail": [],
+          "rally_halting": false,
+          "rank_pitch": 18.0,
+          "rank_relief": true,
+          "requested_move_target": [
+            440.0,
+            846.0
+          ],
+          "soldier_summary": {
+            "bbox": [
+              82.59,
+              147.97
+            ],
+            "broken_count": 0,
+            "centroid": [
+              694.55,
+              474.63
+            ],
+            "count": 40,
+            "prone_count": 0
+          },
+          "soldier_summary_m": {
+            "bbox_m": [
+              4.13,
+              7.398
+            ],
+            "centroid_m": [
+              34.728,
+              23.731
+            ]
+          },
+          "soldiers": 40,
+          "soldiers_at_block_terrain_edge": 0,
+          "soldiers_in_block_terrain": 0,
+          "stamina_mean": 100.0,
+          "state": "MOVING",
+          "subcommander_rank": null,
+          "subunit_size": 0,
+          "subunit_structure": "LATERAL_HALVES",
+          "target_enemy_uid": null,
+          "team": 0,
+          "tier": "CLOSE",
+          "uid": 0,
+          "under_fire": false,
+          "under_fire_can_reply": false,
+          "visible": true,
+          "weapon": "Gladius"
+        }
+      ]
+    },
+    {
+      "fog_terrain": {
+        "active": false,
+        "cell_size": 40.0,
+        "explored_count": 0,
+        "grid_h": 23,
+        "grid_w": 30,
+        "total_cells": 690,
+        "visible_now_count": 0
+      },
+      "ghosts": [],
+      "hud": {
+        "ctrl_bar_visible": true,
+        "formation_text": "0.9 m",
+        "info_text": "Infantry 1\nType: Infantry\nCommander: Centurion\nSoldiers: 40 / 40\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 50%\nFormation: 0.9 m\nWidth: 5 files\nOrder: Moving 22 m south-west\nHP per man: 110 ±0 of 110\nStamina per man: 100 ±0 of 100\nGait: Walk (1.3 m/s)\nSpeed: 0.2 m/s\nAccel: +0.0 m/s²",
+        "order_mode_text": "",
+        "paused": false,
+        "shown_unit_uid": 0,
+        "stance_text": "Normal"
+      },
+      "tick": 2500,
+      "units": [
+        {
+          "anchor_held": false,
+          "blow_beats": 0,
+          "body_overlap_max": 0.0,
+          "compression_max": 0.0,
+          "countermarch_variant": null,
+          "current_order": "MOVE",
+          "current_speed": 4.1,
+          "current_speed_mps": 0.205,
+          "delegated_group_id": null,
+          "engaged": false,
+          "explicatio_following": null,
+          "explicatio_waiting": null,
+          "facing": [
+            -0.07,
+            1.0
+          ],
+          "file_pitch": 18.0,
+          "formation": "NORMAL",
+          "formation_label": "0.9 m",
+          "frontage": 5,
+          "in_enemy_contact": false,
+          "last_redeal_tick": -1,
+          "last_reshape_tick": -1,
+          "maneuver": "MARCHING",
+          "missile_ammo": null,
+          "morale": 100.0,
+          "move_target": [
+            440.65,
+            843.07
+          ],
+          "name": "Infantry 1",
+          "order_guard": "ENGAGED_FRACTION_ABOVE",
+          "order_mode": "Normal",
+          "order_phase": "MARCH",
+          "position": [
+            693.53,
+            476.25
+          ],
+          "position_m": [
+            34.676,
+            23.812
+          ],
+          "queue_tail": [],
+          "rally_halting": false,
+          "rank_pitch": 18.0,
+          "rank_relief": true,
+          "requested_move_target": [
+            440.0,
+            846.0
+          ],
+          "soldier_summary": {
+            "bbox": [
+              82.59,
+              147.97
+            ],
+            "broken_count": 0,
+            "centroid": [
+              693.95,
+              482.6
+            ],
+            "count": 40,
+            "prone_count": 0
+          },
+          "soldier_summary_m": {
+            "bbox_m": [
+              4.13,
+              7.398
+            ],
+            "centroid_m": [
+              34.698,
+              24.13
+            ]
+          },
+          "soldiers": 40,
+          "soldiers_at_block_terrain_edge": 0,
+          "soldiers_in_block_terrain": 0,
+          "stamina_mean": 100.0,
+          "state": "MOVING",
+          "subcommander_rank": null,
+          "subunit_size": 0,
+          "subunit_structure": "LATERAL_HALVES",
+          "target_enemy_uid": null,
+          "team": 0,
+          "tier": "CLOSE",
+          "uid": 0,
+          "under_fire": false,
+          "under_fire_can_reply": false,
+          "visible": true,
+          "weapon": "Gladius"
+        }
+      ]
+    },
+    {
+      "fog_terrain": {
+        "active": false,
+        "cell_size": 40.0,
+        "explored_count": 0,
+        "grid_h": 23,
+        "grid_w": 30,
+        "total_cells": 690,
+        "visible_now_count": 0
+      },
+      "ghosts": [],
+      "hud": {
+        "ctrl_bar_visible": true,
+        "formation_text": "0.9 m",
+        "info_text": "Infantry 1\nType: Infantry\nCommander: Centurion\nSoldiers: 40 / 40\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 50%\nFormation: 0.9 m\nWidth: 5 files\nOrder: Moving 22 m south-west\nHP per man: 110 ±0 of 110\nStamina per man: 100 ±0 of 100\nGait: Walk (1.3 m/s)\nSpeed: 0.2 m/s\nAccel: +0.0 m/s²",
+        "order_mode_text": "",
+        "paused": false,
+        "shown_unit_uid": 0,
+        "stance_text": "Normal"
+      },
+      "tick": 2600,
+      "units": [
+        {
+          "anchor_held": false,
+          "blow_beats": 0,
+          "body_overlap_max": 0.0,
+          "compression_max": 0.0,
+          "countermarch_variant": null,
+          "current_order": "MOVE",
+          "current_speed": 4.1,
+          "current_speed_mps": 0.205,
+          "delegated_group_id": null,
+          "engaged": false,
+          "explicatio_following": null,
+          "explicatio_waiting": null,
+          "facing": [
+            -0.07,
+            1.0
+          ],
+          "file_pitch": 18.0,
+          "formation": "NORMAL",
+          "formation_label": "0.9 m",
+          "frontage": 5,
+          "in_enemy_contact": false,
+          "last_redeal_tick": -1,
+          "last_reshape_tick": -1,
+          "maneuver": "MARCHING",
+          "missile_ammo": null,
+          "morale": 100.0,
+          "move_target": [
+            440.65,
+            843.07
+          ],
+          "name": "Infantry 1",
+          "order_guard": "ENGAGED_FRACTION_ABOVE",
+          "order_mode": "Normal",
+          "order_phase": "MARCH",
+          "position": [
+            693.02,
+            483.08
+          ],
+          "position_m": [
+            34.651,
+            24.154
+          ],
+          "queue_tail": [],
+          "rally_halting": false,
+          "rank_pitch": 18.0,
+          "rank_relief": true,
+          "requested_move_target": [
+            440.0,
+            846.0
+          ],
+          "soldier_summary": {
+            "bbox": [
+              82.59,
+              147.97
+            ],
+            "broken_count": 0,
+            "centroid": [
+              693.44,
+              489.43
+            ],
+            "count": 40,
+            "prone_count": 0
+          },
+          "soldier_summary_m": {
+            "bbox_m": [
+              4.13,
+              7.398
+            ],
+            "centroid_m": [
+              34.672,
+              24.471
+            ]
+          },
+          "soldiers": 40,
+          "soldiers_at_block_terrain_edge": 0,
+          "soldiers_in_block_terrain": 0,
+          "stamina_mean": 100.0,
+          "state": "MOVING",
+          "subcommander_rank": null,
+          "subunit_size": 0,
+          "subunit_structure": "LATERAL_HALVES",
+          "target_enemy_uid": null,
+          "team": 0,
+          "tier": "CLOSE",
+          "uid": 0,
+          "under_fire": false,
+          "under_fire_can_reply": false,
+          "visible": true,
+          "weapon": "Gladius"
+        }
+      ]
+    },
+    {
+      "fog_terrain": {
+        "active": false,
+        "cell_size": 40.0,
+        "explored_count": 0,
+        "grid_h": 23,
+        "grid_w": 30,
+        "total_cells": 690,
+        "visible_now_count": 0
+      },
+      "ghosts": [],
+      "hud": {
+        "ctrl_bar_visible": true,
+        "formation_text": "0.9 m",
+        "info_text": "Infantry 1\nType: Infantry\nCommander: Centurion\nSoldiers: 40 / 40\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 50%\nFormation: 0.9 m\nWidth: 5 files\nOrder: Moving 22 m south-west\nHP per man: 110 ±0 of 110\nStamina per man: 100 ±0 of 100\nGait: Walk (1.3 m/s)\nSpeed: 0.2 m/s\nAccel: +0.0 m/s²",
+        "order_mode_text": "",
+        "paused": false,
+        "shown_unit_uid": 0,
+        "stance_text": "Normal"
+      },
+      "tick": 2700,
+      "units": [
+        {
+          "anchor_held": false,
+          "blow_beats": 0,
+          "body_overlap_max": 0.0,
+          "compression_max": 0.0,
+          "countermarch_variant": null,
+          "current_order": "MOVE",
+          "current_speed": 4.1,
+          "current_speed_mps": 0.205,
+          "delegated_group_id": null,
+          "engaged": false,
+          "explicatio_following": null,
+          "explicatio_waiting": null,
+          "facing": [
+            -0.07,
+            1.0
+          ],
+          "file_pitch": 18.0,
+          "formation": "NORMAL",
+          "formation_label": "0.9 m",
+          "frontage": 5,
+          "in_enemy_contact": false,
+          "last_redeal_tick": -1,
+          "last_reshape_tick": -1,
+          "maneuver": "MARCHING",
+          "missile_ammo": null,
+          "morale": 100.0,
+          "move_target": [
+            440.65,
+            843.07
+          ],
+          "name": "Infantry 1",
+          "order_guard": "ENGAGED_FRACTION_ABOVE",
+          "order_mode": "Normal",
+          "order_phase": "MARCH",
+          "position": [
+            692.42,
+            491.05
+          ],
+          "position_m": [
+            34.621,
+            24.552
+          ],
+          "queue_tail": [],
+          "rally_halting": false,
+          "rank_pitch": 18.0,
+          "rank_relief": true,
+          "requested_move_target": [
+            440.0,
+            846.0
+          ],
+          "soldier_summary": {
+            "bbox": [
+              82.59,
+              147.97
+            ],
+            "broken_count": 0,
+            "centroid": [
+              692.85,
+              497.4
+            ],
+            "count": 40,
+            "prone_count": 0
+          },
+          "soldier_summary_m": {
+            "bbox_m": [
+              4.13,
+              7.398
+            ],
+            "centroid_m": [
+              34.642,
+              24.87
+            ]
+          },
+          "soldiers": 40,
+          "soldiers_at_block_terrain_edge": 0,
+          "soldiers_in_block_terrain": 0,
+          "stamina_mean": 100.0,
+          "state": "MOVING",
+          "subcommander_rank": null,
+          "subunit_size": 0,
+          "subunit_structure": "LATERAL_HALVES",
+          "target_enemy_uid": null,
+          "team": 0,
+          "tier": "CLOSE",
+          "uid": 0,
+          "under_fire": false,
+          "under_fire_can_reply": false,
+          "visible": true,
+          "weapon": "Gladius"
+        }
+      ]
+    },
+    {
+      "fog_terrain": {
+        "active": false,
+        "cell_size": 40.0,
+        "explored_count": 0,
+        "grid_h": 23,
+        "grid_w": 30,
+        "total_cells": 690,
+        "visible_now_count": 0
+      },
+      "ghosts": [],
+      "hud": {
+        "ctrl_bar_visible": true,
+        "formation_text": "0.9 m",
+        "info_text": "Infantry 1\nType: Infantry\nCommander: Centurion\nSoldiers: 40 / 40\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 50%\nFormation: 0.9 m\nWidth: 5 files\nOrder: Moving 21 m south-west\nHP per man: 110 ±0 of 110\nStamina per man: 100 ±0 of 100\nGait: Walk (1.3 m/s)\nSpeed: 0.2 m/s\nAccel: +0.0 m/s²",
+        "order_mode_text": "",
+        "paused": false,
+        "shown_unit_uid": 0,
+        "stance_text": "Normal"
+      },
+      "tick": 2800,
+      "units": [
+        {
+          "anchor_held": false,
+          "blow_beats": 0,
+          "body_overlap_max": 0.0,
+          "compression_max": 0.0,
+          "countermarch_variant": null,
+          "current_order": "MOVE",
+          "current_speed": 4.1,
+          "current_speed_mps": 0.205,
+          "delegated_group_id": null,
+          "engaged": false,
+          "explicatio_following": null,
+          "explicatio_waiting": null,
+          "facing": [
+            -0.07,
+            1.0
+          ],
+          "file_pitch": 18.0,
+          "formation": "NORMAL",
+          "formation_label": "0.9 m",
+          "frontage": 5,
+          "in_enemy_contact": false,
+          "last_redeal_tick": -1,
+          "last_reshape_tick": -1,
+          "maneuver": "MARCHING",
+          "missile_ammo": null,
+          "morale": 100.0,
+          "move_target": [
+            440.65,
+            843.07
+          ],
+          "name": "Infantry 1",
+          "order_guard": "ENGAGED_FRACTION_ABOVE",
+          "order_mode": "Normal",
+          "order_phase": "MARCH",
+          "position": [
+            691.91,
+            497.88
+          ],
+          "position_m": [
+            34.596,
+            24.894
+          ],
+          "queue_tail": [],
+          "rally_halting": false,
+          "rank_pitch": 18.0,
+          "rank_relief": true,
+          "requested_move_target": [
+            440.0,
+            846.0
+          ],
+          "soldier_summary": {
+            "bbox": [
+              82.59,
+              147.97
+            ],
+            "broken_count": 0,
+            "centroid": [
+              692.34,
+              504.23
+            ],
+            "count": 40,
+            "prone_count": 0
+          },
+          "soldier_summary_m": {
+            "bbox_m": [
+              4.13,
+              7.398
+            ],
+            "centroid_m": [
+              34.617,
+              25.211
+            ]
+          },
+          "soldiers": 40,
+          "soldiers_at_block_terrain_edge": 0,
+          "soldiers_in_block_terrain": 0,
+          "stamina_mean": 100.0,
+          "state": "MOVING",
+          "subcommander_rank": null,
+          "subunit_size": 0,
+          "subunit_structure": "LATERAL_HALVES",
+          "target_enemy_uid": null,
+          "team": 0,
+          "tier": "CLOSE",
+          "uid": 0,
+          "under_fire": false,
+          "under_fire_can_reply": false,
+          "visible": true,
+          "weapon": "Gladius"
+        }
+      ]
+    },
+    {
+      "fog_terrain": {
+        "active": false,
+        "cell_size": 40.0,
+        "explored_count": 0,
+        "grid_h": 23,
+        "grid_w": 30,
+        "total_cells": 690,
+        "visible_now_count": 0
+      },
+      "ghosts": [],
+      "hud": {
+        "ctrl_bar_visible": true,
+        "formation_text": "0.9 m",
+        "info_text": "Infantry 1\nType: Infantry\nCommander: Centurion\nSoldiers: 40 / 40\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 50%\nFormation: 0.9 m\nWidth: 5 files\nOrder: Moving 21 m south-west\nHP per man: 110 ±0 of 110\nStamina per man: 100 ±0 of 100\nGait: Walk (1.3 m/s)\nSpeed: 0.2 m/s\nAccel: +0.0 m/s²",
+        "order_mode_text": "",
+        "paused": false,
+        "shown_unit_uid": 0,
+        "stance_text": "Normal"
+      },
+      "tick": 2900,
+      "units": [
+        {
+          "anchor_held": false,
+          "blow_beats": 0,
+          "body_overlap_max": 0.0,
+          "compression_max": 0.0,
+          "countermarch_variant": null,
+          "current_order": "MOVE",
+          "current_speed": 4.2,
+          "current_speed_mps": 0.208,
+          "delegated_group_id": null,
+          "engaged": false,
+          "explicatio_following": null,
+          "explicatio_waiting": null,
+          "facing": [
+            -0.07,
+            1.0
+          ],
+          "file_pitch": 18.0,
+          "formation": "NORMAL",
+          "formation_label": "0.9 m",
+          "frontage": 5,
+          "in_enemy_contact": false,
+          "last_redeal_tick": -1,
+          "last_reshape_tick": -1,
+          "maneuver": "MARCHING",
+          "missile_ammo": null,
+          "morale": 100.0,
+          "move_target": [
+            440.65,
+            843.07
+          ],
+          "name": "Infantry 1",
+          "order_guard": "ENGAGED_FRACTION_ABOVE",
+          "order_mode": "Normal",
+          "order_phase": "MARCH",
+          "position": [
+            691.4,
+            504.71
+          ],
+          "position_m": [
+            34.57,
+            25.235
+          ],
+          "queue_tail": [],
+          "rally_halting": false,
+          "rank_pitch": 18.0,
+          "rank_relief": true,
+          "requested_move_target": [
+            440.0,
+            846.0
+          ],
+          "soldier_summary": {
+            "bbox": [
+              82.59,
+              147.97
+            ],
+            "broken_count": 0,
+            "centroid": [
+              691.83,
+              511.06
+            ],
+            "count": 40,
+            "prone_count": 0
+          },
+          "soldier_summary_m": {
+            "bbox_m": [
+              4.13,
+              7.398
+            ],
+            "centroid_m": [
+              34.591,
+              25.553
+            ]
+          },
+          "soldiers": 40,
+          "soldiers_at_block_terrain_edge": 0,
+          "soldiers_in_block_terrain": 0,
+          "stamina_mean": 100.0,
+          "state": "MOVING",
+          "subcommander_rank": null,
+          "subunit_size": 0,
+          "subunit_structure": "LATERAL_HALVES",
+          "target_enemy_uid": null,
+          "team": 0,
+          "tier": "CLOSE",
+          "uid": 0,
+          "under_fire": false,
+          "under_fire_can_reply": false,
+          "visible": true,
+          "weapon": "Gladius"
+        }
+      ]
+    },
+    {
+      "fog_terrain": {
+        "active": false,
+        "cell_size": 40.0,
+        "explored_count": 0,
+        "grid_h": 23,
+        "grid_w": 30,
+        "total_cells": 690,
+        "visible_now_count": 0
+      },
+      "ghosts": [],
+      "hud": {
+        "ctrl_bar_visible": true,
+        "formation_text": "0.9 m",
+        "info_text": "Infantry 1\nType: Infantry\nCommander: Centurion\nSoldiers: 40 / 40\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 50%\nFormation: 0.9 m\nWidth: 5 files\nOrder: Moving 21 m south-west\nHP per man: 110 ±0 of 110\nStamina per man: 100 ±0 of 100\nGait: Walk (1.3 m/s)\nSpeed: 0.2 m/s\nAccel: +0.0 m/s²",
+        "order_mode_text": "",
+        "paused": false,
+        "shown_unit_uid": 0,
+        "stance_text": "Normal"
+      },
+      "tick": 3000,
+      "units": [
+        {
+          "anchor_held": false,
+          "blow_beats": 0,
+          "body_overlap_max": 0.0,
+          "compression_max": 0.0,
+          "countermarch_variant": null,
+          "current_order": "MOVE",
+          "current_speed": 4.1,
+          "current_speed_mps": 0.205,
+          "delegated_group_id": null,
+          "engaged": false,
+          "explicatio_following": null,
+          "explicatio_waiting": null,
+          "facing": [
+            -0.07,
+            1.0
+          ],
+          "file_pitch": 18.0,
+          "formation": "NORMAL",
+          "formation_label": "0.9 m",
+          "frontage": 5,
+          "in_enemy_contact": false,
+          "last_redeal_tick": -1,
+          "last_reshape_tick": -1,
+          "maneuver": "MARCHING",
+          "missile_ammo": null,
+          "morale": 100.0,
+          "move_target": [
+            440.65,
+            843.07
+          ],
+          "name": "Infantry 1",
+          "order_guard": "ENGAGED_FRACTION_ABOVE",
+          "order_mode": "Normal",
+          "order_phase": "MARCH",
+          "position": [
+            690.79,
+            512.84
+          ],
+          "position_m": [
+            34.54,
+            25.642
+          ],
+          "queue_tail": [],
+          "rally_halting": false,
+          "rank_pitch": 18.0,
+          "rank_relief": true,
+          "requested_move_target": [
+            440.0,
+            846.0
+          ],
+          "soldier_summary": {
+            "bbox": [
+              82.59,
+              147.97
+            ],
+            "broken_count": 0,
+            "centroid": [
+              691.22,
+              519.19
+            ],
+            "count": 40,
+            "prone_count": 0
+          },
+          "soldier_summary_m": {
+            "bbox_m": [
+              4.13,
+              7.398
+            ],
+            "centroid_m": [
+              34.561,
+              25.959
+            ]
+          },
+          "soldiers": 40,
+          "soldiers_at_block_terrain_edge": 0,
+          "soldiers_in_block_terrain": 0,
+          "stamina_mean": 100.0,
+          "state": "MOVING",
+          "subcommander_rank": null,
+          "subunit_size": 0,
+          "subunit_structure": "LATERAL_HALVES",
+          "target_enemy_uid": null,
+          "team": 0,
+          "tier": "CLOSE",
+          "uid": 0,
+          "under_fire": false,
+          "under_fire_can_reply": false,
+          "visible": true,
+          "weapon": "Gladius"
+        }
+      ]
+    },
+    {
+      "fog_terrain": {
+        "active": false,
+        "cell_size": 40.0,
+        "explored_count": 0,
+        "grid_h": 23,
+        "grid_w": 30,
+        "total_cells": 690,
+        "visible_now_count": 0
+      },
+      "ghosts": [],
+      "hud": {
+        "ctrl_bar_visible": true,
+        "formation_text": "0.9 m",
+        "info_text": "Infantry 1\nType: Infantry\nCommander: Centurion\nSoldiers: 40 / 40\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 50%\nFormation: 0.9 m\nWidth: 5 files\nOrder: Moving 20 m south-west\nHP per man: 110 ±0 of 110\nStamina per man: 100 ±0 of 100\nGait: Walk (1.3 m/s)\nSpeed: 0.2 m/s\nAccel: +0.0 m/s²",
+        "order_mode_text": "",
+        "paused": false,
+        "shown_unit_uid": 0,
+        "stance_text": "Normal"
+      },
+      "tick": 3100,
+      "units": [
+        {
+          "anchor_held": false,
+          "blow_beats": 0,
+          "body_overlap_max": 0.0,
+          "compression_max": 0.0,
+          "countermarch_variant": null,
+          "current_order": "MOVE",
+          "current_speed": 4.1,
+          "current_speed_mps": 0.205,
+          "delegated_group_id": null,
+          "engaged": false,
+          "explicatio_following": null,
+          "explicatio_waiting": null,
+          "facing": [
+            -0.07,
+            1.0
+          ],
+          "file_pitch": 18.0,
+          "formation": "NORMAL",
+          "formation_label": "0.9 m",
+          "frontage": 5,
+          "in_enemy_contact": false,
+          "last_redeal_tick": -1,
+          "last_reshape_tick": -1,
+          "maneuver": "MARCHING",
+          "missile_ammo": null,
+          "morale": 100.0,
+          "move_target": [
+            440.65,
+            843.07
+          ],
+          "name": "Infantry 1",
+          "order_guard": "ENGAGED_FRACTION_ABOVE",
+          "order_mode": "Normal",
+          "order_phase": "MARCH",
+          "position": [
+            690.29,
+            519.67
+          ],
+          "position_m": [
+            34.514,
+            25.983
+          ],
+          "queue_tail": [],
+          "rally_halting": false,
+          "rank_pitch": 18.0,
+          "rank_relief": true,
+          "requested_move_target": [
+            440.0,
+            846.0
+          ],
+          "soldier_summary": {
+            "bbox": [
+              82.59,
+              147.97
+            ],
+            "broken_count": 0,
+            "centroid": [
+              690.71,
+              526.02
+            ],
+            "count": 40,
+            "prone_count": 0
+          },
+          "soldier_summary_m": {
+            "bbox_m": [
+              4.13,
+              7.398
+            ],
+            "centroid_m": [
+              34.536,
+              26.301
+            ]
+          },
+          "soldiers": 40,
+          "soldiers_at_block_terrain_edge": 0,
+          "soldiers_in_block_terrain": 0,
+          "stamina_mean": 100.0,
+          "state": "MOVING",
+          "subcommander_rank": null,
+          "subunit_size": 0,
+          "subunit_structure": "LATERAL_HALVES",
+          "target_enemy_uid": null,
+          "team": 0,
+          "tier": "CLOSE",
+          "uid": 0,
+          "under_fire": false,
+          "under_fire_can_reply": false,
+          "visible": true,
+          "weapon": "Gladius"
+        }
+      ]
+    },
+    {
+      "fog_terrain": {
+        "active": false,
+        "cell_size": 40.0,
+        "explored_count": 0,
+        "grid_h": 23,
+        "grid_w": 30,
+        "total_cells": 690,
+        "visible_now_count": 0
+      },
+      "ghosts": [],
+      "hud": {
+        "ctrl_bar_visible": true,
+        "formation_text": "0.9 m",
+        "info_text": "Infantry 1\nType: Infantry\nCommander: Centurion\nSoldiers: 40 / 40\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 50%\nFormation: 0.9 m\nWidth: 5 files\nOrder: Moving 20 m south-west\nHP per man: 110 ±0 of 110\nStamina per man: 100 ±0 of 100\nGait: Walk (1.3 m/s)\nSpeed: 0.2 m/s\nAccel: +0.0 m/s²",
+        "order_mode_text": "",
+        "paused": false,
+        "shown_unit_uid": 0,
+        "stance_text": "Normal"
+      },
+      "tick": 3200,
+      "units": [
+        {
+          "anchor_held": false,
+          "blow_beats": 0,
+          "body_overlap_max": 0.0,
+          "compression_max": 0.0,
+          "countermarch_variant": null,
+          "current_order": "MOVE",
+          "current_speed": 4.1,
+          "current_speed_mps": 0.205,
+          "delegated_group_id": null,
+          "engaged": false,
+          "explicatio_following": null,
+          "explicatio_waiting": null,
+          "facing": [
+            -0.07,
+            1.0
+          ],
+          "file_pitch": 18.0,
+          "formation": "NORMAL",
+          "formation_label": "0.9 m",
+          "frontage": 5,
+          "in_enemy_contact": false,
+          "last_redeal_tick": -1,
+          "last_reshape_tick": -1,
+          "maneuver": "MARCHING",
+          "missile_ammo": null,
+          "morale": 100.0,
+          "move_target": [
+            440.65,
+            843.07
+          ],
+          "name": "Infantry 1",
+          "order_guard": "ENGAGED_FRACTION_ABOVE",
+          "order_mode": "Normal",
+          "order_phase": "MARCH",
+          "position": [
+            689.7,
+            527.46
+          ],
+          "position_m": [
+            34.485,
+            26.373
+          ],
+          "queue_tail": [],
+          "rally_halting": false,
+          "rank_pitch": 18.0,
+          "rank_relief": true,
+          "requested_move_target": [
+            440.0,
+            846.0
+          ],
+          "soldier_summary": {
+            "bbox": [
+              82.59,
+              147.97
+            ],
+            "broken_count": 0,
+            "centroid": [
+              690.13,
+              533.81
+            ],
+            "count": 40,
+            "prone_count": 0
+          },
+          "soldier_summary_m": {
+            "bbox_m": [
+              4.13,
+              7.398
+            ],
+            "centroid_m": [
+              34.507,
+              26.69
+            ]
+          },
+          "soldiers": 40,
+          "soldiers_at_block_terrain_edge": 0,
+          "soldiers_in_block_terrain": 0,
+          "stamina_mean": 100.0,
+          "state": "MOVING",
+          "subcommander_rank": null,
+          "subunit_size": 0,
+          "subunit_structure": "LATERAL_HALVES",
+          "target_enemy_uid": null,
+          "team": 0,
+          "tier": "CLOSE",
+          "uid": 0,
+          "under_fire": false,
+          "under_fire_can_reply": false,
+          "visible": true,
+          "weapon": "Gladius"
+        }
+      ]
+    },
+    {
+      "fog_terrain": {
+        "active": false,
+        "cell_size": 40.0,
+        "explored_count": 0,
+        "grid_h": 23,
+        "grid_w": 30,
+        "total_cells": 690,
+        "visible_now_count": 0
+      },
+      "ghosts": [],
+      "hud": {
+        "ctrl_bar_visible": true,
+        "formation_text": "0.9 m",
+        "info_text": "Infantry 1\nType: Infantry\nCommander: Centurion\nSoldiers: 40 / 40\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 50%\nFormation: 0.9 m\nWidth: 5 files\nOrder: Moving 20 m south-west\nHP per man: 110 ±0 of 110\nStamina per man: 100 ±0 of 100\nGait: Walk (1.3 m/s)\nSpeed: 0.2 m/s\nAccel: +0.0 m/s²",
+        "order_mode_text": "",
+        "paused": false,
+        "shown_unit_uid": 0,
+        "stance_text": "Normal"
+      },
+      "tick": 3300,
+      "units": [
+        {
+          "anchor_held": false,
+          "blow_beats": 0,
+          "body_overlap_max": 0.0,
+          "compression_max": 0.0,
+          "countermarch_variant": null,
+          "current_order": "MOVE",
+          "current_speed": 4.1,
+          "current_speed_mps": 0.205,
+          "delegated_group_id": null,
+          "engaged": false,
+          "explicatio_following": null,
+          "explicatio_waiting": null,
+          "facing": [
+            -0.07,
+            1.0
+          ],
+          "file_pitch": 18.0,
+          "formation": "NORMAL",
+          "formation_label": "0.9 m",
+          "frontage": 5,
+          "in_enemy_contact": false,
+          "last_redeal_tick": -1,
+          "last_reshape_tick": -1,
+          "maneuver": "MARCHING",
+          "missile_ammo": null,
+          "morale": 100.0,
+          "move_target": [
+            440.65,
+            843.07
+          ],
+          "name": "Infantry 1",
+          "order_guard": "ENGAGED_FRACTION_ABOVE",
+          "order_mode": "Normal",
+          "order_phase": "MARCH",
+          "position": [
+            689.19,
+            534.29
+          ],
+          "position_m": [
+            34.46,
+            26.714
+          ],
+          "queue_tail": [],
+          "rally_halting": false,
+          "rank_pitch": 18.0,
+          "rank_relief": true,
+          "requested_move_target": [
+            440.0,
+            846.0
+          ],
+          "soldier_summary": {
+            "bbox": [
+              82.59,
+              147.97
+            ],
+            "broken_count": 0,
+            "centroid": [
+              689.62,
+              540.64
+            ],
+            "count": 40,
+            "prone_count": 0
+          },
+          "soldier_summary_m": {
+            "bbox_m": [
+              4.13,
+              7.398
+            ],
+            "centroid_m": [
+              34.481,
+              27.032
+            ]
+          },
+          "soldiers": 40,
+          "soldiers_at_block_terrain_edge": 0,
+          "soldiers_in_block_terrain": 0,
+          "stamina_mean": 100.0,
+          "state": "MOVING",
+          "subcommander_rank": null,
+          "subunit_size": 0,
+          "subunit_structure": "LATERAL_HALVES",
+          "target_enemy_uid": null,
+          "team": 0,
+          "tier": "CLOSE",
+          "uid": 0,
+          "under_fire": false,
+          "under_fire_can_reply": false,
+          "visible": true,
+          "weapon": "Gladius"
+        }
+      ]
+    },
+    {
+      "fog_terrain": {
+        "active": false,
+        "cell_size": 40.0,
+        "explored_count": 0,
+        "grid_h": 23,
+        "grid_w": 30,
+        "total_cells": 690,
+        "visible_now_count": 0
+      },
+      "ghosts": [],
+      "hud": {
+        "ctrl_bar_visible": true,
+        "formation_text": "0.9 m",
+        "info_text": "Infantry 1\nType: Infantry\nCommander: Centurion\nSoldiers: 40 / 40\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 50%\nFormation: 0.9 m\nWidth: 5 files\nOrder: Moving 20 m south-west\nHP per man: 110 ±0 of 110\nStamina per man: 100 ±0 of 100\nGait: Walk (1.3 m/s)\nSpeed: 0.2 m/s\nAccel: +0.7 m/s²",
+        "order_mode_text": "",
+        "paused": false,
+        "shown_unit_uid": 0,
+        "stance_text": "Normal"
+      },
+      "tick": 3400,
+      "units": [
+        {
+          "anchor_held": false,
+          "blow_beats": 0,
+          "body_overlap_max": 0.0,
+          "compression_max": 0.0,
+          "countermarch_variant": null,
+          "current_order": "MOVE",
+          "current_speed": 5.1,
+          "current_speed_mps": 0.255,
+          "delegated_group_id": null,
+          "engaged": false,
+          "explicatio_following": null,
+          "explicatio_waiting": null,
+          "facing": [
+            -0.07,
+            1.0
+          ],
+          "file_pitch": 18.0,
+          "formation": "NORMAL",
+          "formation_label": "0.9 m",
+          "frontage": 5,
+          "in_enemy_contact": false,
+          "last_redeal_tick": -1,
+          "last_reshape_tick": -1,
+          "maneuver": "MARCHING",
+          "missile_ammo": null,
+          "morale": 100.0,
+          "move_target": [
+            440.65,
+            843.07
+          ],
+          "name": "Infantry 1",
+          "order_guard": "ENGAGED_FRACTION_ABOVE",
+          "order_mode": "Normal",
+          "order_phase": "MARCH",
+          "position": [
+            688.68,
+            541.16
+          ],
+          "position_m": [
+            34.434,
+            27.058
+          ],
+          "queue_tail": [],
+          "rally_halting": false,
+          "rank_pitch": 18.0,
+          "rank_relief": true,
+          "requested_move_target": [
+            440.0,
+            846.0
+          ],
+          "soldier_summary": {
+            "bbox": [
+              82.61,
+              148.02
+            ],
+            "broken_count": 0,
+            "centroid": [
+              689.11,
+              547.51
+            ],
+            "count": 40,
+            "prone_count": 0
+          },
+          "soldier_summary_m": {
+            "bbox_m": [
+              4.13,
+              7.401
+            ],
+            "centroid_m": [
+              34.455,
+              27.375
+            ]
+          },
+          "soldiers": 40,
+          "soldiers_at_block_terrain_edge": 0,
+          "soldiers_in_block_terrain": 0,
+          "stamina_mean": 100.0,
+          "state": "MOVING",
+          "subcommander_rank": null,
+          "subunit_size": 0,
+          "subunit_structure": "LATERAL_HALVES",
+          "target_enemy_uid": null,
+          "team": 0,
+          "tier": "CLOSE",
+          "uid": 0,
+          "under_fire": false,
+          "under_fire_can_reply": false,
+          "visible": true,
+          "weapon": "Gladius"
+        }
+      ]
+    },
+    {
+      "fog_terrain": {
+        "active": false,
+        "cell_size": 40.0,
+        "explored_count": 0,
+        "grid_h": 23,
+        "grid_w": 30,
+        "total_cells": 690,
+        "visible_now_count": 0
+      },
+      "ghosts": [],
+      "hud": {
+        "ctrl_bar_visible": true,
+        "formation_text": "0.9 m",
+        "info_text": "Infantry 1\nType: Infantry\nCommander: Centurion\nSoldiers: 40 / 40\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 50%\nFormation: 0.9 m\nWidth: 9 files\nOrder: Moving 18 m south-west\nHP per man: 110 ±0 of 110\nStamina per man: 100 ±0 of 100\nGait: Walk (1.3 m/s)\nSpeed: 0.6 m/s\nAccel: +0.5 m/s²",
+        "order_mode_text": "",
+        "paused": false,
+        "shown_unit_uid": 0,
+        "stance_text": "Normal"
+      },
+      "tick": 3500,
+      "units": [
+        {
+          "anchor_held": false,
+          "blow_beats": 0,
+          "body_overlap_max": 0.0,
+          "compression_max": 0.0,
+          "countermarch_variant": null,
+          "current_order": "MOVE",
+          "current_speed": 0.4,
+          "current_speed_mps": 0.02,
+          "delegated_group_id": null,
+          "engaged": false,
+          "explicatio_following": null,
+          "explicatio_waiting": null,
+          "facing": [
+            -0.07,
+            1.0
+          ],
+          "file_pitch": 18.0,
+          "formation": "NORMAL",
+          "formation_label": "0.9 m",
+          "frontage": 9,
+          "in_enemy_contact": false,
+          "last_redeal_tick": -1,
+          "last_reshape_tick": -1,
+          "maneuver": "MARCHING",
+          "missile_ammo": null,
+          "morale": 100.0,
+          "move_target": [
+            440.65,
+            843.07
+          ],
+          "name": "Infantry 1",
+          "order_guard": "ENGAGED_FRACTION_ABOVE",
+          "order_mode": "Normal",
+          "order_phase": "MARCH",
+          "position": [
+            685.68,
+            581.3
+          ],
+          "position_m": [
+            34.284,
+            29.065
+          ],
+          "queue_tail": [],
+          "rally_halting": false,
+          "rank_pitch": 18.0,
+          "rank_relief": true,
+          "requested_move_target": [
+            440.0,
+            846.0
+          ],
+          "soldier_summary": {
+            "bbox": [
+              107.97,
+              146.68
+            ],
+            "broken_count": 0,
+            "centroid": [
+              688.73,
+              552.6
+            ],
+            "count": 40,
+            "prone_count": 0
+          },
+          "soldier_summary_m": {
+            "bbox_m": [
+              5.399,
+              7.334
+            ],
+            "centroid_m": [
+              34.436,
+              27.63
+            ]
+          },
+          "soldiers": 40,
+          "soldiers_at_block_terrain_edge": 0,
+          "soldiers_in_block_terrain": 0,
+          "stamina_mean": 100.0,
+          "state": "MOVING",
+          "subcommander_rank": null,
+          "subunit_size": 0,
+          "subunit_structure": "LATERAL_HALVES",
+          "target_enemy_uid": null,
+          "team": 0,
+          "tier": "CLOSE",
+          "uid": 0,
+          "under_fire": false,
+          "under_fire_can_reply": false,
+          "visible": true,
+          "weapon": "Gladius"
+        }
+      ]
+    }
+  ]
+}
