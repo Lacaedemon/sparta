@@ -24,9 +24,8 @@ const UnitRef = preload("res://scripts/Unit.gd")
 ## game-time each tick represents, so movement and any accumulated-delta timer (an attack
 ## cooldown, a reform hold) genuinely take more ticks to cover the same simulated
 ## duration -- that's the actual mechanism behind the visible slowdown, not a side effect
-## to guard against. Covers live gameplay and demo/recorder playback with one mechanism
-## (both drive Battle._physics_process the same way), with no separate recorder-scoped
-## implementation needed.
+## to guard against. That is for a battle as it is fought; a replay is watched at these
+## speeds by running fewer ticks a second (SimClock), so that it stays the same battle.
 const SLOWMO_PRESETS: Array[float] = [1.0, 0.5, 0.25, 0.1]
 
 # Stable ids for the Menu popup's items (independent of index / separators). The seven
@@ -106,7 +105,7 @@ var _unit_card_tray: UnitCardTray
 # reads below target if the sim can't keep up with a large battle. See _on_physics_tick.
 var _tick_count: int = 0
 var _tick_rate_window: float = 0.0
-var _live_tick_rate: float = Engine.physics_ticks_per_second   # sane value before the first sample
+var _live_tick_rate: float = SimClock.ticks_per_s   # sane value before the first sample
 # Perf graph samples on a fixed real-time cadence (below), independent of render frame rate --
 # see _PERF_GRAPH_SAMPLE_SECONDS.
 var _perf_graph_sample_window: float = 0.0
@@ -655,11 +654,11 @@ func _warn_spawn_layout_mismatch() -> void:
 
 
 func _exit_tree() -> void:
-	# Engine.time_scale is a global engine singleton, not scoped to this battle -- reset it
+	# The engine's pace and tick rate are global, not scoped to this battle -- reset them
 	# unconditionally so a battle freed mid-slow-mo (Quit to Main Menu, reload_current_scene(),
 	# or a GUT test tearing down a live Battle) can't leak a slowed-down tick rate into the
 	# next battle, the main menu, or a later test in the same headless process.
-	Engine.time_scale = 1.0
+	SimClock.reset()
 
 	# Settings is a persistent autoload; drop our connection so it doesn't
 	# outlive this HUD (e.g. across reload_current_scene()).
@@ -941,9 +940,12 @@ func _cycle_slowmo(reverse: bool = false) -> void:
 	_slowmo_index = (_slowmo_index - 1 + size) % size if reverse \
 		else (_slowmo_index + 1) % size
 	var new_scale: float = SLOWMO_PRESETS[_slowmo_index]
-	Engine.time_scale = new_scale
 	# The battle records the pace of each tick it runs, so a replay keeps to it
-	# (Battle._physics_process).
+	# (Battle._physics_process), and is watched slowly by running fewer ticks a second.
+	if Replay.mode == Replay.Mode.PLAYBACK:
+		SimClock.watch_at(new_scale)
+	else:
+		SimClock.fight_at(new_scale)
 	_update_slowmo_label()
 	flash_message("Speed: %d%%" % roundi(new_scale * 100.0))
 

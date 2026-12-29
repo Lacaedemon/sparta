@@ -1879,10 +1879,12 @@ counting down as the regiment closes on its target.
 **Slow motion.** <kbd>F5</kbd> cycles a slow-motion tick-speed mode --- 100% (normal) ->
 50% -> 25% -> 10%, wrapping back to normal; <kbd>Shift</kbd> + <kbd>F5</kbd> cycles the
 other way. A persistent "N% SPEED" indicator shows below the order-mode banner whenever
-it's active. This slows the same simulation down rather than switching to a separate
-playback mode, so it works during a live battle exactly as it does for a replay ---
-useful for watching a knockback exchange, a formation reflow, or a multi-target melee
-resolution play out tick by tick instead of compressed into a blink.
+it's active. It is useful for watching a knockback exchange, a formation reflow, or a
+multi-target melee resolution play out tick by tick instead of compressed into a blink.
+In a live battle each tick gets shorter, so the men move less in each.
+In a replay fewer ticks go by each second, each as long as it was in the battle,
+so the replay shows the same battle, only slower.
+At 10% that is about 6 ticks a second, so the men move in visible steps.
 
 ::: {#fig-slow-motion .demo}
 
