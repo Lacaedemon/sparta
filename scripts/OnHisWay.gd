@@ -31,10 +31,11 @@ static func stands_about(unit: Unit) -> bool:
 			and not unit.is_maneuver_turning() and not unit._reform_holding()
 
 
-## Whether `unit` stands on its march, as one that waits its turn at a ford does.
+## Whether `unit` stands on its march, as one that waits its turn at a ford does. Not one whose men keep
+## on each other when they march: it goes with its guide, not after its men.
 static func halted(unit: Unit) -> bool:
-	return unit.state == Unit.State.MOVING and unit.has_move_target and unit._current_speed == 0.0 \
-			and unit._approach_velocity == Vector2.ZERO
+	return unit.state == Unit.State.MOVING and unit.has_move_target and not unit.can_keep_relationally() \
+			and unit._current_speed == 0.0 and unit._approach_velocity == Vector2.ZERO
 
 
 ## Who is on his way to his place (1): every man of a block that keeps its files (`by_file`) and
