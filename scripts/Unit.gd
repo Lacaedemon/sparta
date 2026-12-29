@@ -5069,10 +5069,11 @@ func _move_to(point: Vector2, delta: float, orderly: bool = false, formed_turn: 
 	# Only that wheel: one onto a foe who has broken is over, since the riders go straight after
 	# him, and an order onto a foe elsewhere is answered as it would be from a stand.
 	# A troop supporting a friend closes on the friend's attacker (`foe`) and has no quarry of its own.
+	# With neither, it is on its way back to the friend and wheels onto nobody.
 	var closes_on: Unit = foe if foe != null else _quarry
 	var off_line: float = absf(angle_difference(facing.angle(), steer_dir.angle()))
 	var wheels_on: bool = formed_turn and not orderly and pivot_as_formation and not maneuvering \
-			and off_line > combat_reface_snap_turn \
+			and off_line > combat_reface_snap_turn and closes_on != null \
 			and _combat_wheel_running(closes_on, steer_dir) and _combat_wheel_applies(closes_on)
 	if formed_turn and not orderly and pivot_as_formation and not wheels_on \
 			and off_line > FACING_SNAP_ABSORB_THRESHOLD:
@@ -5143,7 +5144,7 @@ func _move_to(point: Vector2, delta: float, orderly: bool = false, formed_turn: 
 			_rotate_facing_toward(steer_dir, delta, pivot_rate)
 		if wheels_on:   # still the same wheel, if contact comes back or this march's next tick asks
 			_combat_wheel_tick = Engine.get_physics_frames()
-			_combat_wheel_enemy_uid = closes_on.uid if closes_on != null else -1
+			_combat_wheel_enemy_uid = closes_on.uid
 			_combat_wheel_bearing = steer_dir.angle()
 			_combat_wheel_rate = (_facing_turn_step - turned_before) / delta if delta > 0.0 else 0.0
 	elif orderly or formed_turn:

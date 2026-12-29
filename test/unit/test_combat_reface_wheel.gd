@@ -498,42 +498,76 @@ func test_a_wheel_that_lost_contact_turns_in_place_past_the_threshold() -> void:
 
 
 ## How far, in degrees, the heading turns in the one tick in which a block that wheeled onto foe
-## `wheel_uid` on the tick before, and has lost contact, marches on `e`: its own quarry, or with
-## `supports` the attacker of a friend it supports, when it has no quarry.
-func _turn_in_a_tick_after_contact(e: Unit, wheel_uid: int, supports: bool = false) -> float:
+## `wheel_uid` on the tick before, and has lost contact, marches on `e`.
+func _turn_in_a_tick_after_contact(e: Unit, wheel_uid: int) -> float:
 	var u := _make_block()
 	u.disciplined = true
 	u._in_enemy_contact = false
-	u._quarry = null if supports else e
+	u._quarry = e
 	u._is_facing_turning = false
 	u._facing_turn_step = 0.0
 	u._combat_wheel_tick = Engine.get_physics_frames() - 1
 	u._combat_wheel_enemy_uid = wheel_uid
-	# A supporter's wheel ran toward the very bearing he stands on, so only who he is can end it.
-	u._combat_wheel_bearing = (e.position - u.position).angle() if supports else Vector2.DOWN.angle()
+	u._combat_wheel_bearing = Vector2.DOWN.angle()
 	u._close_on(e, DT)
 	return absf(rad_to_deg(Vector2.DOWN.angle_to(u.facing)))
 
 
 func test_a_wheel_that_loses_contact_carries_on_as_the_block_marches_on_the_same_enemy() -> void:
 	var e := _make_enemy(_bearing_point(110.0))
-	for supports: bool in [false, true]:
-		assert_between(_turn_in_a_tick_after_contact(e, e.uid, supports), 0.001, 4.0,
-			"supports %s: it goes on turning, a few degrees at most in a tick" % supports)
+	assert_between(_turn_in_a_tick_after_contact(e, e.uid), 0.001, 4.0,
+		"it goes on turning, a few degrees at most in a tick")
 
 
 func test_a_block_whose_enemy_breaks_mid_wheel_goes_straight_after_him() -> void:
 	var e := _make_enemy(_bearing_point(110.0))
 	e.state = Unit.State.ROUTING
-	for supports: bool in [false, true]:
-		assert_almost_eq(_turn_in_a_tick_after_contact(e, e.uid, supports), 110.0, 0.1,
-			"supports %s: the riders turn after a broken enemy at once: no wheel holds them" % supports)
+	assert_almost_eq(_turn_in_a_tick_after_contact(e, e.uid), 110.0, 0.1,
+		"the riders turn after a broken enemy at once: no wheel holds them back")
 
 
 func test_a_wheel_onto_one_enemy_is_not_carried_on_onto_another_far_from_him() -> void:
 	var e := _make_enemy(_bearing_point(110.0))
 	assert_almost_eq(_turn_in_a_tick_after_contact(e, e.uid + 7), 110.0, 0.1,
 		"that wheel is over: the march on the new enemy sets off as from a stand")
+
+
+## A troop told to support a friend who stands by `e`, the friend's attacker: it wheeled onto `e` on
+## the tick before, toward `wheel_bearing`, has lost contact, and gives this tick to its order.
+func _supporter_after_contact(e: Unit, wheel_bearing: float) -> Unit:
+	var u := _make_block()
+	u.disciplined = true
+	u._in_enemy_contact = false
+	var ward := _make_unit(20)
+	ward.uid = 3
+	ward.position = e.position * 0.98   # on the way to him, within the guard radius
+	u.order_mode = Unit.ORDER_SUPPORT
+	u.support_target = ward
+	u._facing_turn_step = 0.0
+	u._combat_wheel_tick = Engine.get_physics_frames() - 1
+	u._combat_wheel_enemy_uid = e.uid
+	u._combat_wheel_bearing = wheel_bearing
+	u._support_tick(DT)
+	return u
+
+
+func test_a_supporting_troop_carries_its_wheel_on_onto_its_friends_attacker() -> void:
+	# He has moved far from the bearing the wheel ran toward: it is the same wheel for who he is.
+	var e := _make_enemy(_bearing_point(110.0))
+	var u := _supporter_after_contact(e, Vector2.DOWN.angle())
+	assert_between(absf(rad_to_deg(Vector2.DOWN.angle_to(u.facing))), 0.001, 4.0,
+		"it goes on turning, a few degrees at most in a tick")
+	assert_eq(u._combat_wheel_enemy_uid, e.uid, "and the wheel is still onto him")
+
+
+func test_a_supporting_troop_whose_foe_breaks_does_not_wheel_back_to_its_friend() -> void:
+	# The friend stands in line with the enemy who broke, so only having no foe ends the wheel.
+	var e := _make_enemy(_bearing_point(110.0))
+	e.state = Unit.State.ROUTING
+	e.remove_from_group("units")   # as a rout does
+	var u := _supporter_after_contact(e, e.position.angle())
+	assert_almost_eq(absf(rad_to_deg(Vector2.DOWN.angle_to(u.facing))), 110.0, 0.1,
+		"it turns to its friend at once")
 
 
 func test_a_fresh_reface_past_the_threshold_turns_in_place_after_a_snap() -> void:
