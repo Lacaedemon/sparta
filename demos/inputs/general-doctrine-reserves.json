@@ -1,5 +1,5 @@
 {
-  "_comment": "The general's reserve and the moment he commits it. The enemy (team 1) has five blocks of foot on open ground: three weak ones of 30 men (uid 1 to 3, morale 32, just over the 30 at which the general sends his reserve in), and behind them two fresh ones of 64 (uid 4 and 5). The input script's general_plan holds back two units in five, and the general keeps the last ones by uid, so uid 4 and 5 follow behind while the three weak blocks alone go at the player's 120 men. As those three lose heart he orders the reserve in, between ticks 360 and 420, and it is in the fight by tick 720. The plan is advance_line, since the cautious doctrine itself would send units round the flank. Each reserve block follows behind one end of the line, clear of the weak blocks and of the other, so each has a free way to the fight. Before, one of the two was a squadron of 80 horse, which is 960 wu deep: it stood across the whole field with the other reserve block inside it, and that block lost its order wading through the horse.",
+  "_comment": "The general's reserve and the moment he commits it. The enemy (team 1) has five blocks of foot on open ground: three weak ones of 30 men (uid 1 to 3, morale 32, just over the 30 at which the general sends his reserve in), and behind them two fresh ones of 64 (uid 4 and 5). The input script's general_plan holds back two units in five, and the general keeps the last ones by uid, so uid 4 and 5 follow behind while the three weak blocks alone go at the player's 120 men. As those three lose heart he orders the reserve in, between ticks 360 and 420, and it is in the fight by tick 700. The plan is advance_line, since the cautious doctrine itself would send units round the flank. Each reserve block follows behind one end of the line, clear of the weak blocks and of the other, so each has a free way to the fight. Before, one of the two was a squadron of 80 horse, which is 960 wu deep: it stood across the whole field with the other reserve block inside it, and that block lost its order wading through the horse.",
   "seed": "7",
   "map": {"field": [1600, 1720], "terrain": []},
   "general_plan": {"plan": "advance_line", "reserve_fraction": 0.4, "reserve_commit_morale": 30.0, "pursue_routers": false, "skirmisher_screen": false, "reserve_instructions": [], "reason": "Hold two units back until the line wavers."},
@@ -24,7 +24,7 @@
     {"tick": 300, "uid": 5, "field": "current_order", "value": "MOVE"},
     {"tick": 420, "uid": 4, "field": "target_enemy_uid", "value": 0},
     {"tick": 420, "uid": 5, "field": "target_enemy_uid", "value": 0},
-    {"tick": 720, "uid": 4, "field": "state", "value": "FIGHTING"},
-    {"tick": 720, "uid": 5, "field": "state", "value": "FIGHTING"}
+    {"tick": 700, "uid": 4, "field": "state", "value": "FIGHTING"},
+    {"tick": 700, "uid": 5, "field": "state", "value": "FIGHTING"}
   ]
 }
