@@ -49,6 +49,15 @@ func _unit(face: Vector2) -> Unit:
 	return u
 
 
+## March `u` for one tick at a foe who stands toward `point`, as an attack or a chase does.
+func _march_on_foe(u: Unit, point: Vector2) -> void:
+	if u._quarry == null:
+		u._quarry = autofree(Unit.new())   # who _think took for its quarry
+		u._quarry.team = 1
+	u._quarry.position = point
+	u._move_to(point, _tick(), false, true)
+
+
 func _tick() -> float:
 	return 1.0 / float(Engine.physics_ticks_per_second)
 
@@ -114,7 +123,7 @@ func test_a_march_that_closes_on_a_foe_turns_its_heading_but_not_its_grid() -> v
 		assert_eq(u._is_move_order_in_haste(), drilled, "setup: the drilled block is in haste")
 		var before: PackedVector2Array = u.soldier_world_slots(u.soldiers)
 		var anchor_before: Vector2 = u.position
-		u._move_to(START + _bearing(TURN_DEG) * MARCH_RANGE, _tick(), false, true)
+		_march_on_foe(u, START + _bearing(TURN_DEG) * MARCH_RANGE)
 		assert_almost_eq(angle_difference(u.facing.angle(), _bearing(TURN_DEG).angle()), 0.0, ANGLE_EPS,
 				"drilled %s: the heading takes the way to the foe at once" % drilled)
 		assert_lte(_worst_slot_turn(before, u.soldier_world_slots(u.soldiers), u.position - anchor_before),
@@ -125,7 +134,7 @@ func test_ranks_caught_half_way_round_by_the_fight_come_square_once_it_is_over()
 	# An undrilled block sent at a foe near by meets him before its ranks have come round.
 	var u := _unit(Vector2.UP)
 	u.disciplined = false
-	u._move_to(START + _bearing(WIDE_TURN_DEG) * MARCH_RANGE, _tick(), false, true)
+	_march_on_foe(u, START + _bearing(WIDE_TURN_DEG) * MARCH_RANGE)
 	u._in_enemy_contact = true
 	for t in range(10):
 		u._advance_grid_lag(_tick())
@@ -153,7 +162,7 @@ func test_a_lag_grown_past_the_threshold_is_still_turned_out() -> void:
 	var u := _unit(Vector2.UP)
 	u.disciplined = false
 	for bearing: float in [WIDE_TURN_DEG, WIDE_TURN_DEG * 2.0]:
-		u._move_to(START + _bearing(bearing) * MARCH_RANGE, _tick(), false, true)
+		_march_on_foe(u, START + _bearing(bearing) * MARCH_RANGE)
 	assert_gt(absf(u.grid_fold()), Unit.FACING_SNAP_ABSORB_THRESHOLD, "past the threshold")
 	_chase_until_square(u, WIDE_TURN_DEG * 2.0)
 
@@ -178,7 +187,7 @@ func test_ranks_come_square_on_the_way_to_a_foe_a_long_way_off() -> void:
 		u.disciplined = false
 		TierTransition.demote(u)
 		for t in range(TURN_TICKS / 6):
-			u._move_to(START + _bearing(deg) * MARCH_RANGE, _tick(), false, true)
+			_march_on_foe(u, START + _bearing(deg) * MARCH_RANGE)
 			u._advance_grid_lag(_tick())
 		var askew: float = absf(wrapf(u.grid_fold(), -PI, PI))
 		assert_gt(minf(askew, PI - askew), 0.01, "%.0f degrees: still turning when it nears him" % deg)
@@ -193,7 +202,7 @@ func test_ranks_come_square_on_a_foe_who_keeps_doubling_back() -> void:
 		for t in range(TURN_TICKS / 3):
 			var before: PackedVector2Array = u.soldier_world_slots(u.soldiers)
 			var at: Vector2 = u.position
-			u._move_to(at + _bearing(BEHIND_DEG * (leg + 1)) * MARCH_RANGE, _tick(), false, true)
+			_march_on_foe(u, at + _bearing(BEHIND_DEG * (leg + 1)) * MARCH_RANGE)
 			u._advance_grid_lag(_tick())
 			assert_lte(_worst_slot_turn(before, u.soldier_world_slots(u.soldiers), u.position - at),
 					_slot_turn_bound(u), "leg %d, tick %d: no faster than the men can follow" % [leg, t])
@@ -203,7 +212,7 @@ func test_ranks_come_square_on_a_foe_who_keeps_doubling_back() -> void:
 func test_ranks_a_foe_behind_caught_askew_wait_for_the_fight_to_end() -> void:
 	var u := _unit(Vector2.UP)
 	u.disciplined = false
-	u._move_to(START + _bearing(BEHIND_DEG) * MARCH_RANGE, _tick(), false, true)
+	_march_on_foe(u, START + _bearing(BEHIND_DEG) * MARCH_RANGE)
 	u._in_enemy_contact = true
 	var before: PackedVector2Array = u.soldier_world_slots(u.soldiers)
 	for t in range(TURN_TICKS):
@@ -227,7 +236,7 @@ func test_a_turn_to_a_new_foe_over_an_older_fold_is_turned_out() -> void:
 		u._contact_clear_time = Unit.RESQUARE_CONTACT_CLEAR_TIME
 		var new_foe_deg: float = BEHIND_DEG + reface_deg - WIDE_TURN_DEG
 		for t in range(1200):
-			u._move_to(u.position + _bearing(new_foe_deg) * MARCH_RANGE, _tick(), false, true)
+			_march_on_foe(u, u.position + _bearing(new_foe_deg) * MARCH_RANGE)
 			u._advance_grid_lag(_tick())
 		var fold: float = absf(wrapf(u.grid_fold(), -PI, PI))
 		assert_almost_eq(minf(fold, PI - fold), 0.0, ANGLE_EPS,
@@ -255,7 +264,7 @@ func _chase_until_square(u: Unit, from_deg: float) -> void:
 	for t in range(1200):
 		var before: PackedVector2Array = u.soldier_world_slots(u.soldiers)
 		var at: Vector2 = u.position
-		u._move_to(at + _bearing(from_deg + t * CHASE_DRIFT_DEG) * MARCH_RANGE, _tick(), false, true)
+		_march_on_foe(u, at + _bearing(from_deg + t * CHASE_DRIFT_DEG) * MARCH_RANGE)
 		u._advance_grid_lag(_tick())
 		assert_lte(_worst_slot_turn(before, u.soldier_world_slots(u.soldiers), u.position - at),
 				_slot_turn_bound(u), "tick %d: no faster than the men can follow" % t)
@@ -263,6 +272,29 @@ func _chase_until_square(u: Unit, from_deg: float) -> void:
 	var fold: float = absf(wrapf(u.grid_fold(), -PI, PI))
 	var off: float = minf(fold, PI - fold)
 	assert_almost_eq(off, 0.0, deg_to_rad(CHASE_TRAIL_DEG), "square to the heading")
+
+
+func test_a_block_going_to_a_friend_it_supports_does_not_turn_its_ranks() -> void:
+	# It re-aims at him all the way: ranks squared to each new aim would turn to and fro.
+	for deg: float in FAR_OFF_DEGS:
+		var u := _unit(Vector2.UP)
+		u.disciplined = false
+		var ward := _unit(Vector2.UP)
+		ward.uid = 2
+		ward.position = START + _bearing(deg) * MARCH_RANGE
+		u.order_mode = Unit.ORDER_SUPPORT
+		u.support_target = ward
+		var before: PackedVector2Array = u.soldier_world_slots(u.soldiers)
+		for t in range(TURN_TICKS):
+			u._think(_tick())
+			u._advance_grid_lag(_tick())
+		assert_gt(u.position.distance_to(START), 1.0, "setup: it marches to him")
+		assert_almost_eq(angle_difference(u.facing.angle(), _bearing(deg).angle()), 0.0, ANGLE_EPS,
+				"%s degrees off: it heads for him" % deg)
+		assert_lt(_worst_slot_turn(before, u.soldier_world_slots(u.soldiers), u.position - START), SLOT_EPS,
+				"%s degrees off: the slots only carry along with the anchor" % deg)
+		ward.free()
+		u.free()
 
 
 func test_a_march_away_from_a_foe_still_snaps_its_grid_with_the_heading() -> void:

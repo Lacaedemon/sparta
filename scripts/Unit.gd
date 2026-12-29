@@ -5151,7 +5151,9 @@ func _move_to(point: Vector2, delta: float, orderly: bool = false, formed_turn: 
 			_combat_wheel_bearing = steer_dir.angle()
 			_combat_wheel_rate = (_facing_turn_step - turned_before) / delta if delta > 0.0 else 0.0
 	elif orderly or formed_turn:
-		_reface(steer_dir, not orderly and not is_cavalry)
+		# Ranks come square to meet a foe. A block keeping by a friend re-aims at him all the way, and
+		# squaring to each new aim would turn its ranks to and fro.
+		_reface(steer_dir, closes_on != null and not orderly and not is_cavalry)
 	else:
 		_face_dir(steer_dir)
 	var effective_speed: float = _current_speed * terrain_speed \
