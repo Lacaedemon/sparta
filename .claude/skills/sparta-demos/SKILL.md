@@ -186,7 +186,7 @@ etc.) -- don't reflexively `skip` them.
 
 **Standard 5v5 (`seed "12345"`):** player uids 0-4 =
 Spearmen(140)/Infantry(120)/Archers(90)/Cavalry(80)/Cavalry(80) at
-x=91/271/631/1030.5/1379.5, with each block's FRONT rank on y=300, so the
+x=120/291/641.99/1026.94/1356.07, with each block's FRONT rank on y=300, so the
 centres sit at y=232.5/237/192/-180/-180; enemies 5-9 have their front rank on
 y=660, centres y=727.5/723/768/1140/1140 (front-on-line deployment moved every
 centre off the line, and the enemy line from y=880 to y=660 -- another silent
