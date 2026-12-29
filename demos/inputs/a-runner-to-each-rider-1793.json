@@ -1,5 +1,5 @@
 {
- "_comment": "Each rider of a troop takes a runner of his own. Twelve horse, two abreast and six deep, stand behind thirty-six broken spearmen and get Sweep routers (Ctrl+comma) at tick 14; the click at tick 20 on bare ground only takes the selection off. A rider passes over a runner whom a comrade before him rides at already and makes for the nearest one free, so the column opens out over the breadth of the rout and every rider has a man to strike. From tick 300 to 600 the twelve are nearest to seven to ten different runners, where before they were nearest to four or five and most rode behind a comrade: 28 of the 36 were still running at tick 600, against 19 now. A company of spearmen stands off to the left so that the battle goes on; all_teams_control keeps it without orders.",
+ "_comment": "Each rider of a troop takes a runner of his own. Twelve horse, two abreast and six deep, stand behind thirty-six broken spearmen and get Sweep routers (Ctrl+comma) at tick 14; the click at tick 20 on bare ground only takes the selection off. A rider passes over a runner whom a comrade before him rides at already and makes for the nearest one free, so the column opens out over the breadth of the rout and every rider has a man to strike. From tick 300 to 600 the twelve are nearest to seven to ten different runners, where before they were nearest to four or five and most rode behind a comrade: 28 of the 36 were still running at tick 600, against 19 now. A company of spearmen stands off to the left so that the battle goes on; all_teams_control keeps it without orders. The broken men here all run with the crowd for their camp (rout_follow 0, rout_refuge 0), so that none of them runs into the company at the side, which only keeps the battle going.",
  "seed": "17931",
  "all_teams_control": true,
  "map": {
@@ -56,7 +56,9 @@
    "count": 36,
    "morale": 1.0,
    "starting_state": 3,
-   "frontage": 18
+   "frontage": 18,
+   "rout_follow": 0,
+   "rout_refuge": 0
   },
   {
    "team": 1,

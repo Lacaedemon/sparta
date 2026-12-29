@@ -347,10 +347,10 @@ script under `demos/inputs/`:
 
   - `rout_follow` (optional) -- how the unit's men take a line from each other once it breaks,
     as the int value of `SoldierFlight.Follow`
-    (`0` with the crowd, `1` in files, `2` each alone, `3` every man makes up his own mind).
+    (`0` with the crowd, `1` in files, `2` each alone, `3`, the default, every man makes up his own mind).
 
   - `rout_refuge` (optional) -- where they run to, as the int value of `SoldierFlight.Refuge`
-    (`0` their own camp edge, `1` the nearest friends, `2` every man makes up his own mind).
+    (`0` their own camp edge, `1` the nearest friends, `2`, the default, every man makes up his own mind).
     See `demos/inputs/each-man-his-own-flight-1997.json`.
 
   - `behind_the_fight` (optional) -- what the unit, if horse, does on its way to a foe behind friends

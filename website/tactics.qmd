@@ -43,8 +43,10 @@ plausibly still in view.
 
 A broken unit is no longer a formation: each of its men flees on his own.
 He runs away from the enemy soldiers he can see around him
-and toward his refuge, his own side's back edge of the field, where its camp lies,
-so where the enemy he sees stands between him and that edge,
+and toward his refuge:
+his own side's back edge of the field, where its camp lies,
+or the nearest friendly unit between him and that edge.
+Where the enemy he sees stands between him and his refuge,
 he runs away from them and round them on one side toward it,
 never into them and never standing still in front of them
 (@fig-router-runs-from-foes).
@@ -58,17 +60,19 @@ A man who finds his way ahead and to either side shut within his weapon's reach,
 by rock or by enemy soldiers,
 turns to the enemy soldier nearest him and fights,
 and runs again once a way opens.
-He also takes part of his line from the comrades he can see running ahead of him,
-whichever file they stood in, since the files have broken up,
-so the rout streams away as a crowd rather than scattering at random.
+Some men go with the crowd:
+such a man takes part of his line from the comrades he can see running ahead of him,
+whichever file they stood in, since the files have broken up.
+Others fall in behind the nearest comrade ahead, and others run on their own.
 Comrades streaming round both sides of a block pull him toward neither.
 The unit's flag and marker stand at the centre of its fleeing men,
 and its facing is the way they run.
 Fleeing men made for a place of safety, and not all for the same one:
 after Delium, Thucydides says, some made for Delium and the sea,
 some for Oropus, and others for Mount Parnes (4.96.7).
-The game builds the back edge of the field as one refuge,
-and the nearest friendly unit as another, as a variant.
+So each man makes up his own mind as he breaks, both how he runs and which refuge he makes for,
+and keeps to it until his unit rallies.
+No source says how many men did which, so the game gives each choice an equal share.
 
 Horse ride a rout down rider by rider.
 A rider under an order to pursue

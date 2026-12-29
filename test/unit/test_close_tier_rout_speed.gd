@@ -347,10 +347,13 @@ func test_a_router_caught_by_a_pursuer_comes_into_enemy_contact() -> void:
 ## Run the open-ground router RALLY_AFTER_TICKS, scramble its men the way a crowd running
 ## from a fight scrambles them (each man stands where the man at the other end of the array
 ## stood), then let it rally under `deal`. Returns the total distance from its men to their
-## places on the tick its grid is laid out, the tick it rallies.
+## places on the tick its grid is laid out, the tick it rallies. The men all run with the crowd for
+## their camp, so that only the scrambling puts them out of their places.
 func _rally_walk(deal: int) -> float:
 	var router: Unit = await _spawn()
 	router.rally_deal = deal
+	router.rout_follow = SoldierFlight.Follow.HERD
+	router.rout_refuge = SoldierFlight.Refuge.EDGE
 	_rout_and_hold(router)
 	await _advance_ticks(RALLY_AFTER_TICKS)
 	router._sim_soldier_pos.reverse()
