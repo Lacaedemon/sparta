@@ -108,10 +108,13 @@ jobs:
         # for exactly this case, would be unreachable for the failure it was written to
         # describe. Let the sweep judge whatever did complete; the undumped clips report
         # themselves, and the issue body says the run was partial.
+        #
+        # One clip per core: dumped one after another, 173 clips ran into the time limit and
+        # the newest one, last in the catalog, went unjudged.
         continue-on-error: true
         timeout-minutes: 25
         run: |
-          GODOT_BIN=godot website/tools/dump-demo-states.sh /tmp/sweep/transcripts "$GITHUB_WORKSPACE"
+          SPARTA_DUMP_JOBS="$(nproc)" GODOT_BIN=godot website/tools/dump-demo-states.sh /tmp/sweep/transcripts "$GITHUB_WORKSPACE"
 
       - name: Run the absolute defect sweep
         id: sweep
