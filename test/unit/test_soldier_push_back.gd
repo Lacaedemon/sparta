@@ -1017,6 +1017,24 @@ func test_a_later_push_off_the_rock_keeps_the_earlier_one_on_the_other_axis() ->
 	assert_eq(PushBackHold.rock_holds(c, 0), Vector2(1, -1), "held from going into either face")
 
 
+## Held off the east face of one rock and then, carried across the gap into the rock beside it,
+## off that rock's west face in a later pass of the same tick, a man is held the way the later push
+## held him: from going back into the rock he stands against, not the one he left.
+func test_a_later_push_off_the_rock_the_other_way_turns_his_hold() -> void:
+	var c := SoldierPushBack.Crowd.new()
+	var rocks: Array[Rect2] = [Rect2(0, 0, 10, 40), Rect2(12, 0, 10, 40)]
+	c.add_group(TOUCH, rocks)   # the first rect's east face on x = 10, the second's west on x = 12
+	c.add(Vector2(9.5, 20), Vector2(9.5, 20), Vector2.ZERO, MASS, R, STRENGTH, 0, 0, true, true)
+	PushBackHold._rock(c, DELTA, PackedByteArray([1]))
+	assert_eq(c.pos[0], Vector2(10, 20), "first pass: pushed out east")
+	assert_eq(c.rock_n[0], Vector2(1, 0), "first pass: held off the first rock's east face")
+	c.pos[0] = Vector2(12.5, 20)   # contact carries him across the gap into the second rock
+	PushBackHold._rock(c, DELTA, PackedByteArray([1]))
+	assert_eq(c.pos[0], Vector2(12, 20), "later pass: pushed out west")
+	assert_eq(c.rock_n[0], Vector2(-1, 0), "held off the second rock's west face")
+	assert_eq(PushBackHold.rock_holds(c, 0), Vector2(1, 0), "held from going back into it")
+
+
 ## A fallen man lies under the feet of the press (SoldierPushBack): a fallen foe touching a standing
 ## man holds him fast no way, so the comrade stepping into him from behind keeps his speed and
 ## nobody is held; a standing foe there holds all three. The pair with the foe is listed either way
