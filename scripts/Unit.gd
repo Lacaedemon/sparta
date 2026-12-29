@@ -779,24 +779,24 @@ var _resquare_pending: bool = false
 # The part of _formation_angle (rad, signed like it) that combat re-faces at grips in a
 # foot block folded in (_face_dir's absorb), the march lags a fight or a fast-swinging
 # heading left folded (_give_back_grid_lag), and the way left to square when foot march on a foe
-# with their ranks askew from a turn too wide for a lag (_count_fold_to_square), counted apart from the rest
-# of the fold (an engage
-# re-face, a drill, a snap-absorb) so it can be squared on its own and without an order. On a
-# tick the block is out of enemy contact and not turning in place, _advance_grid_lag takes a
-# bounded step of it out of the fold (_bleed_absorbed_fold), turning the slot grid onto the
-# heading no faster than the man on the farthest slot can jog; back in contact the steps stop
-# and the rest waits. A step is taken only while it brings the grid nearer its nearest square
-# line (0 or a half-turn), and the rest is dropped once it cannot: an absorb that ran against an
-# earlier engage fold undid part of it, and giving that back would turn the grid off square.
-# Squaring the whole fold instead, as an order does, reflects a fold near a
-# quarter-turn by a half-turn and leaves a residue near a quarter for the grid to turn out.
-# Zeroed by whatever squares the whole fold: an order's re-square (reform_ranks), a
-# quarter-fold file double, the rally's heading turn, and a rout (the rally squares the fold).
-# Every other write to the fold but a drill settling (an engage re-face, a snap-absorb, a lag
-# folded by _fold_grid_lag) drops it too, so it never takes back more than the turns it counted
-# and never carries the grid past a turn made on top of them. Foot that march on a foe with no count
-# standing, or turn past the threshold there, count again from there: all that is left of the fold
-# to its nearest square line, whatever left it (_count_fold_to_square).
+# with their ranks askew from a turn too wide for a lag (_count_fold_to_square), counted apart from
+# the rest of the fold (an engage re-face, a drill, a snap-absorb) so it can be squared on its
+# own and without an order. On a tick the block is out of enemy contact and not turning in
+# place, _advance_grid_lag takes a bounded step of it out of the fold (_bleed_absorbed_fold),
+# turning the slot grid onto the heading no faster than the man on the farthest slot can jog;
+# back in contact the steps stop and the rest waits. A step is taken only while it brings the
+# grid nearer its nearest square line (0 or a half-turn), and the rest is dropped once it
+# cannot: an absorb that ran against an earlier engage fold undid part of it, and giving that
+# back would turn the grid off square. Squaring the whole fold instead, as an order does,
+# reflects a fold near a quarter-turn by a half-turn and leaves a residue near a quarter for the
+# grid to turn out. Zeroed by whatever squares the whole fold: an order's re-square
+# (reform_ranks), a quarter-fold file double, the rally's heading turn, and a rout (the rally
+# squares the fold). Every other write to the fold but a drill settling (an engage re-face, a
+# snap-absorb, a lag folded by _fold_grid_lag) drops it too, so it never takes back more than
+# the turns it counted and never carries the grid past a turn made on top of them. Foot that
+# march on a foe with no count standing, or turn past the threshold there, count again from
+# there: all that is left of the fold to its nearest square line, whatever left it
+# (_count_fold_to_square).
 var _absorbed_fold: float = 0.0
 # The net drill turn (rad) that absorbs counted in _absorbed_fold cleared from the drill record
 # (_drill_turn_fold): an absorb clears the record, as reform_ranks needs, but a quarter drilled
@@ -5907,6 +5907,8 @@ func _reface(dir: Vector2, squares_after: bool = false) -> void:
 func _give_back_grid_lag() -> void:
 	if _grid_lag == 0.0:
 		return
+	if _absorbed_fold == 0.0:
+		_absorbed_drill_turn = 0.0   # left from a count that is over
 	if _off_square(_formation_angle) < _off_square(_formation_angle - _drill_turn_fold - _absorbed_drill_turn):
 		_drill_turn_fold = 0.0
 		_absorbed_drill_turn = 0.0

@@ -377,18 +377,22 @@ func test_a_block_drilled_back_to_square_stays_square_on_the_way_to_a_foe() -> v
 
 func test_a_drilled_back_block_caught_on_the_way_to_a_friend_squares_to_its_heading() -> void:
 	# The march to a friend leaves the drill on record; the foe who stops it must not turn the ranks.
-	for deg: float in [FOE_BESIDE_FRIEND_DEG, TURN_DEG, WIDE_TURN_DEG]:
-		var u := _unit(Vector2.UP)
-		u.disciplined = false
-		u._formation_angle = 0.0
-		u._drill_turn_fold = PI * 0.5
-		u._reface(_bearing(-deg))   # the turn to the friend, toward the drilled line
-		u._in_enemy_contact = true
-		u._advance_grid_lag(_tick())
-		u._in_enemy_contact = false
-		for t in range(TURN_TICKS * 3):
+	# Nor must an older drill, long squared, whose turn is still noted from the count it ended.
+	for older_drill: float in [0.0, -PI * 0.5, PI * 0.5]:
+		for deg: float in [FOE_BESIDE_FRIEND_DEG, TURN_DEG, WIDE_TURN_DEG]:
+			var u := _unit(Vector2.UP)
+			u.disciplined = false
+			u._formation_angle = 0.0
+			u._drill_turn_fold = PI * 0.5
+			u._absorbed_drill_turn = older_drill
+			u._reface(_bearing(-deg))   # the turn to the friend, toward the drilled line
+			u._in_enemy_contact = true
 			u._advance_grid_lag(_tick())
-		assert_almost_eq(Unit._off_square(u.grid_fold()), 0.0, ANGLE_EPS, "%.0f degrees: square to it" % deg)
+			u._in_enemy_contact = false
+			for t in range(TURN_TICKS * 3):
+				u._advance_grid_lag(_tick())
+			assert_almost_eq(Unit._off_square(u.grid_fold()), 0.0, ANGLE_EPS,
+					"%.0f degrees, older drill %.2f: square to it" % [deg, older_drill])
 
 
 func test_a_march_away_from_a_foe_still_snaps_its_grid_with_the_heading() -> void:
