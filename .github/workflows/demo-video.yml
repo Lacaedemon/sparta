@@ -232,9 +232,9 @@ jobs:
         # Movie Maker renders frames (software GL via Xvfb is fine — no GPU needed);
         # ffmpeg turns the AVI into a compact GIF.
         if: steps.demo.outputs.record == 'true'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y xvfb ffmpeg
+        # The script's own limits on the downloads (6 minutes in all), and 2 for the install.
+        timeout-minutes: 8
+        run: tools/ci/install-packages.sh xvfb ffmpeg
 
       - name: Record demo
         if: steps.demo.outputs.record == 'true'
