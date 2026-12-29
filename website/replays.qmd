@@ -39,6 +39,9 @@ The simulation is deterministic by construction:
   the player saw and did with the mouse --- but those tracks are cosmetic and a replay
   without them just plays the bare sim. Each order references units by a stable
   per-battle `uid` so it survives a scene reload.
+- **Settings that change the fight.** The fog of war and slow motion both change what happens next,
+  so each change of them is recorded too, with the first tick it holds for.
+  A replay sets the pace before that tick opens, since a tick is given its length then.
 - **Next-tick application.** Orders are queued and applied on the *next* physics
   tick, so live play and playback take the exact same code path.
 
