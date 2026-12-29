@@ -123,7 +123,8 @@ static func targets(unit: Unit, n: int, was := PackedVector2Array(), delta: floa
 		for i in range(carried.size()):
 			carried[i] += (out[i] - unturned[i]) / delta
 	if not line.is_empty():
-		out = DressOnTheLine.up_when_open(out, bodies, facings, files, leaders, line, unit.dress_past)
+		out = DressOnTheLine.up_when_open(out, bodies, facings, files, leaders, line, unit.dress_past,
+				float(Array(ranks).max() + 1) * unit.rank_pitch_wu())
 	out = KeepersFallBack.in_lanes(unit, out, bodies, facings, sees)
 	var guide: int = keeping["guide"]
 	var passed: int = 0

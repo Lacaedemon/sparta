@@ -89,3 +89,25 @@ func test_men_who_rally_form_on_the_leader_where_he_stands() -> void:
 	for p in u._sim_soldier_pos:
 		mean += p / u.soldiers
 	assert_lt(mean.distance_to(u.position), u.file_pitch_wu(), "and all his men are up")
+
+
+func test_a_file_cut_off_behind_a_friend_comes_back_to_its_block() -> void:
+	var units: Array[Unit] = await _start([_keeping(Vector2(700, 600), 40, Vector2.UP),
+			_keeping(Vector2(690, 780), 45, Vector2.UP)], 2433)
+	var u: Unit = units[0]
+	var left: int = Array(u._sim_soldier_file).min()
+	var cut_off: Array = range(u.soldiers).filter(func(i: int) -> bool: return u._sim_soldier_file[i] == left)
+	var places: PackedVector2Array = u._sim_soldier_pos.duplicate()
+	for i: int in cut_off:
+		u._sim_soldier_pos[i] += Vector2(175.0, 200.0)
+	assert_gt(u._sim_soldier_pos[cut_off[0]].x, units[1].position.x + 60.0, "setup: the friend stands beside them")
+	# Men may change places on the way in: what counts is that every place has its man.
+	var open: Array = cut_off
+	for t in range(2700):
+		await get_tree().physics_frame
+		if t % 60 == 0:
+			open = cut_off.filter(func(i: int) -> bool: return not Array(u._sim_soldier_pos).any(
+					func(p: Vector2) -> bool: return p.distance_to(places[i]) < 2.0))
+		if open.is_empty():
+			break
+	assert_eq(open, [], "every place in the file is filled again")
