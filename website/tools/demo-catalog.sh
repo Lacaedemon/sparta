@@ -163,6 +163,8 @@ DEMOS=(
   "horse_to_the_next_square|demos/inputs/horse-sent-to-the-next-square-1806.json|30|335|720|input"
   # Horse that lose contact part-way through a wheel carry it on.
   "horse_carry_the_wheel_on|demos/inputs/horse-carry-the-wheel-on-2382.json|30|445|720|input"
+  # A levy sent at an enemy behind it brings its ranks square on the way.
+  "levy_ranks_come_round|demos/inputs/levy-ranks-come-round-2387.json|30|425|720|input"
   # An undrilled block sent at an enemy off its front keeps its ranks as it sets off.
   "undrilled_attack_keeps_ranks|demos/inputs/undrilled-foot-attack-keeps-ranks-1806.json|30|180|720|input"
   "explicatio_half_file|demos/inputs/explicatio-half-file-1929.json|30|600|720|input"
