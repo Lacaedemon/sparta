@@ -1,3 +1,4 @@
+res://test/unit/test_abreast_on_a_slant.gd	9
 res://test/unit/test_absorbed_fold_gives_back_toward_square.gd	5
 res://test/unit/test_absorbed_fold_squares_when_clear.gd	3
 res://test/unit/test_acies_triplex_line_membership.gd	0
