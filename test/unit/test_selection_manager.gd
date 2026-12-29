@@ -3000,34 +3000,6 @@ func test_formation_preview_matches_schiltron_shape_too() -> void:
 			"preview slot %d matches the schiltron's square grid" % i)
 
 
-class _StubBattleWithUnits:
-	extends Node
-	var by_uid: Dictionary = {}
-	func unit_by_uid(uid: int) -> Unit:
-		return by_uid.get(uid)
-
-
-func test_replay_selection_edges_the_recorded_units_and_no_others() -> void:
-	var battle := _StubBattleWithUnits.new()
-	add_child_autofree(battle)
-	var sm = SelectionManagerScript.new()
-	battle.add_child(sm)
-	for uid in [1, 2]:
-		var u := UnitScript.new()
-		battle.add_child(u)
-		battle.by_uid[uid] = u
-
-	sm._highlight_replay_selection([1, 99])
-	assert_true(battle.by_uid[1].is_highlighted(), "a recorded unit is edged")
-	assert_false(battle.by_uid[2].is_highlighted(), "another is not")
-	assert_false(battle.by_uid[1].selected, "playback selects nothing")
-	sm._highlight_replay_selection([2])
-	assert_false(battle.by_uid[1].is_highlighted(), "one that left the selection loses its edge")
-	assert_true(battle.by_uid[2].is_highlighted(), "one that joined it gains one")
-	sm._highlight_replay_selection([])
-	assert_false(battle.by_uid[2].is_highlighted(), "none is edged once the overlay is off")
-
-
 class _StubBattleWithRoute:
 	extends Node
 	var pending_points: Array[Vector2] = []
@@ -3174,24 +3146,14 @@ func test_flag_pick_tracks_the_shifted_standard() -> void:
 			"the old, unshifted spot no longer answers for the flag")
 
 
-func test_demo_overlay_halo_rings_the_shifted_block_footprint() -> void:
-	# The replay-overlay selection halo mirrors the live selection ring, so it too
-	# centres on the block's footprint rather than the raw regiment point. Render
-	# smoke through the real _draw() path with a staged pointer keyframe whose
-	# selection names a unit carrying a standing anchor offset.
+func test_replay_edges_the_men_of_the_units_the_player_had_selected() -> void:
+	# Drives the real _draw(), since that is what reads the recorded selection.
 	var battle := _StubBattleWithUnitLookup.new()
 	add_child_autofree(battle)
 	var sm = SelectionManagerScript.new()
 	battle.add_child(sm)
-
-	var u := UnitScript.new()
-	battle.add_child(u)
-	u.add_to_group("units")
-	u.team = 0
-	u.uid = 9
-	u.facing = Vector2.DOWN
-	u.frontage_anchor_offset = -36.0
-	battle.lookup[9] = u
+	for uid in [8, 9]:
+		battle.lookup[uid] = _replay_unit(battle, uid)
 
 	var prev_mode = Replay.mode
 	var prev_flag := Replay.show_demo_orders
@@ -3199,15 +3161,47 @@ func test_demo_overlay_halo_rings_the_shifted_block_footprint() -> void:
 	Replay.show_demo_orders = true
 	Replay._pointer_track.append({"tick": 0, "x": 0.0, "y": 0.0, "drag": false,
 			"sel": [9], "mode": 0})
+	await _redraw(sm)
+	assert_true(battle.lookup[9].is_highlighted(), "the recorded unit is edged")
+	assert_false(battle.lookup[9].selected, "playback selects nothing")
+	assert_false(battle.lookup[8].is_highlighted(), "a unit outside the selection is not")
 
-	sm.queue_redraw()
-	await get_tree().process_frame
-	await get_tree().process_frame
+	# A rewind replaces the unit nodes while the recorded selection stays the same.
+	battle.lookup[9].queue_free()
+	battle.lookup[9] = _replay_unit(battle, 9)
+	await _redraw(sm)
+	assert_true(battle.lookup[9].is_highlighted(), "its replacement after a rewind is edged too")
+
+	battle.lookup[9].state = Unit.State.ROUTING
+	await _redraw(sm)
+	assert_false(battle.lookup[9].is_highlighted(), "a routing unit is not, as in the battle itself")
+	battle.lookup[9].state = Unit.State.IDLE
+
+	Replay._pointer_track[-1]["sel"] = [8]
+	await _redraw(sm)
+	assert_false(battle.lookup[9].is_highlighted(), "a unit that left the selection loses its edge")
+	assert_true(battle.lookup[8].is_highlighted(), "one that joined it gains one")
+
+	Replay.show_demo_orders = false
+	await _redraw(sm)
+	assert_false(battle.lookup[8].is_highlighted(), "none is edged once the overlay is off")
 
 	Replay._pointer_track.pop_back()
 	Replay.mode = prev_mode
 	Replay.show_demo_orders = prev_flag
-	pass_test("the overlay halo drew about the shifted block without error")
+
+
+func _replay_unit(battle: Node, uid: int) -> Unit:
+	var u := UnitScript.new()
+	battle.add_child(u)
+	u.uid = uid
+	return u
+
+
+func _redraw(sm: Node2D) -> void:
+	sm.queue_redraw()
+	await get_tree().process_frame
+	await get_tree().process_frame
 
 
 # --- attack orders on a routing enemy -----------------------------------------
