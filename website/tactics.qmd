@@ -93,6 +93,9 @@ Whether horse rode a broken enemy down without an order the sources reached do n
 so the game builds both readings, the sim's inference either way:
 only under an order (the default), or whenever its riders see routed men, off Hold.
 
+Foot follow a rout in their ranks,
+and each man strikes any runner who comes within reach of his weapon as he goes (@fig-trapped-routing).
+
 ::: {#fig-keep-to-the-quarry .demo}
 
 ```{=html}
@@ -424,17 +427,10 @@ last unit broke, for as long as it's still on the field.
 </video>
 ```
 
-Routing beside terrain: a brittle cavalry troop starts just west of the
-impassable hill, every man clear of it, and meets a charge driven straight
-in from its western flank. Opening melee is per-soldier, so the troop fights for a
-while before it breaks;
-it then routs
-and flees north, drifting slightly east, past the hill's west face, every man clear of it,
-with the charge's files still among its own and riding north with it,
-its ranks slanting across its flight as it swings slowly round onto it,
-while its nerve steadies,
-rallying near the end of the clip well past the hill's northern end.
-The clip does not show a detour around the hill.
+Forty swordsmen break with a hill behind them.
+They part and run round it on both sides,
+and the men who follow cut at the runners they catch, some of them against the rock.
+Behind the hill the rest are clear of their pursuers and rally.
 :::
 
 ## Rank cycling (trained units)
