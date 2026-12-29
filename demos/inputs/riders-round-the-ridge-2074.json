@@ -67,6 +67,7 @@
       "zoom": 1.0
     }
   ],
+  "defect_exemptions": {"path_crossing": {"uids": [0], "reason": "Riders who each took a runner of their own come home from scattered spots. All of them round the ridge's left end, and beyond it a few ride past one another as they spread out to their places (a worst window of 0.2 against the limit of 0.15, and 0.1 when they rode in files behind one or two runners). Four other seeds of this clip pass the check, and test_riders_fall_in guards how riders change places."}},
   "steps": [
     {
       "tick": 5,

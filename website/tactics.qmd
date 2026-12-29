@@ -73,7 +73,8 @@ and the nearest friendly unit as another, as a variant.
 Horse ride a rout down rider by rider.
 A rider under an order to pursue
 (an attack on the broken unit, or the Chase or Sweep routers stance)
-rides at the nearest routed man he can see and strikes the runners he reaches,
+rides at the nearest routed man he can see whom no comrade closer to that man is on already,
+and strikes the runners he reaches,
 while he sees one;
 a rider who sees none keeps his place in the ranks and the unit's own order.
 Sent after one broken unit, he goes for its men alone,

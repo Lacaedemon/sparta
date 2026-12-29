@@ -222,6 +222,9 @@ var _runner_at: Vector2 = RunnerAhead.NOBODY
 # ORDERED, the default) or whenever its riders see routed men off HOLD (ON_SIGHT); both the
 # sim's inference, the sources reached being silent.
 @export var horse_pursuit: int = SoldierTakeUp.Mode.ORDERED
+## How many of this unit's riders ride at one running man before the next looks for another
+## (RunnerOfHisOwn). Zero or less: each rides at the nearest, however many comrades are on him.
+@export var riders_a_runner: int = 1
 # What a routed man cornered by enemy bodies does: stand and fight (STAND, the default) or force
 # his way out where the foes stand thinnest (CUT), both the sim's inference; see SoldierBreakOut.
 @export var cornered: int = SoldierBreakOut.Mode.STAND
@@ -14888,6 +14891,7 @@ func to_snapshot_dict() -> Dictionary:
 		"rout_herd_radius": rout_herd_radius,
 		"rally_deal": rally_deal, "rout_reaction_time": rout_reaction_time,
 		"foot_pursuit": foot_pursuit, "foot_chase_pace": foot_chase_pace, "horse_pursuit": horse_pursuit,
+		"riders_a_runner": riders_a_runner,
 		"cornered": cornered,
 		"combat_reface_snap_turn": combat_reface_snap_turn,
 		"combat_wheel_rate": _combat_wheel_rate, "combat_wheel_offset": _combat_wheel_offset,
@@ -15268,6 +15272,7 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	foot_pursuit = int(d.get("foot_pursuit", foot_pursuit))
 	foot_chase_pace = float(d.get("foot_chase_pace", foot_chase_pace))
 	horse_pursuit = int(d.get("horse_pursuit", horse_pursuit))
+	riders_a_runner = int(d.get("riders_a_runner", riders_a_runner))
 	cornered = int(d.get("cornered", cornered))
 	rout_reaction_time = float(d.get("rout_reaction_time", rout_reaction_time))
 	combat_reface_snap_turn = float(d.get("combat_reface_snap_turn", combat_reface_snap_turn))
