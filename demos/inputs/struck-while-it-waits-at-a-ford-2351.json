@@ -271,10 +271,9 @@
  "defect_exemptions": {
   "follow_error": {
    "uids": [
-    0,
     1
    ],
-   "reason": "The swordsmen's outer files fall back for the ford and come up again beyond it, so their men are out of their places as they walk there; the spearmen turn in their ranks on a foe at their flank and take up their files again after it."
+   "reason": "The spearmen turn in their ranks on a foe at their flank and take up their files again after it."
   }
  }
 }

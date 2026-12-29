@@ -1,0 +1,26 @@
+{
+  "_comment": "A stream 11 m across and 0.85 m deep, shallow enough to wade anywhere, runs down the field. Forty-eight spearmen, four files wide and twelve deep, march over it from west to east. Each man wades at his own pace: the front ranks climb out and stride on while the men behind them are still in the water, so the column draws out, and once the last are over they come up to the rest. Drill mode, one team, the men keep formation on each other.",
+  "seed": "71306",
+  "drill": true,
+  "map": {
+    "field": [1240, 560],
+    "terrain": [],
+    "rivers": [
+      {"rect": [430, 0, 220, 560], "flow": "y", "depth_m": 0.85, "bank_rise_m": 0.25, "bank_run_m": 1.0, "shelf_m": 2.0, "fords": []}
+    ]
+  },
+  "camera": [{"tick": 0, "x": 620, "y": 280, "zoom": 1.05}],
+  "scenario": [
+    {"team": 0, "type": "Spearmen", "x": 290, "y": 280, "count": 48, "frontage": 4, "facing": [1, 0], "relational_keeping": true}
+  ],
+  "steps": [{"tick": 12, "click": [290, 280]}, {"tick": 26, "rmb_click": [930, 280]}],
+  "state": [8, 400, 800, 1300, 1800, 2300, 2600, 2900, 3300],
+  "expect": [
+    {"tick": 8, "uid": 0, "field": "position", "value": [290, 280], "tol": 1},
+    {"tick": 1300, "uid": 0, "field": "soldiers_wading", "value": 48},
+    {"tick": 2600, "uid": 0, "field": "soldiers_wading", "min": 4, "max": 12},
+    {"tick": 2600, "uid": 0, "field": "position", "value": [813, 280], "tol": 15},
+    {"tick": 3300, "uid": 0, "field": "soldiers_wading", "value": 0},
+    {"tick": 3300, "uid": 0, "field": "position", "value": [930, 280], "tol": 3}
+  ]
+}

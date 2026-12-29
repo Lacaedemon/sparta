@@ -501,7 +501,7 @@ static func analyze(snapshots: Array) -> Dictionary:
 					"nnd_min": [], "nnd_med": [], "facing_angle": [], "pos": [],
 					"edges": [], "follow_rms": [], "follow_far": [], "misslotted": [], "files": [], "deal": [], "pieces": [],
 					"misslot_judged": [], "walking": [], "following_men": [], "drill": [],
-					"front_missing": [], "opened_aside": [],
+					"front_missing": [], "opened_aside": [], "wading": [],
 					"chasing_men": [], "riding_back_men": [],
 					"motion_ref": u["motion_ref"],
 				}
@@ -555,6 +555,8 @@ static func analyze(snapshots: Array) -> Dictionary:
 			s["drill"].append(rel.get("drill", {}))
 			# Absent with the files closed, and from transcripts dumped before the field existed.
 			s["opened_aside"].append(float(rel.get("opened_aside", 0.0)))
+			# Absent from transcripts dumped before the field existed.
+			s["wading"].append(int(u.get("soldiers_wading", 0)))
 			s["edges"].append(rd["edges"])
 			s["follow_rms"].append(rd["rms"])
 			s["follow_far"].append(rd["far"])
@@ -775,7 +777,7 @@ static func follow_error_mask(s: Dictionary, base_mask: Array = [], casualties: 
 			else:
 				transit_active = false
 		if mask[i] and s.has("follow_rms") and float(s["follow_rms"][i]) > threshold \
-				and closing_files(s, i, threshold, jog):
+				and (closing_files(s, i, threshold, jog) or closing_up_from_water(s, i, jog)):
 			mask[i] = false
 
 	return mask
@@ -794,6 +796,18 @@ static func closing_files(s: Dictionary, i: int, slack: float, jog_speed: float)
 		if aside > 0.0 and since <= redeal_timeout(aside, jog_speed) \
 				and float(s["follow_far"][i]) <= aside + slack:
 			return true
+	return false
+
+
+## Whether the men at sample `i` are strung out by a river: some of them are still wading, each at his own
+## pace, or the last of them came out no longer ago than the farthest man's walk up to his place takes
+## (redeal_timeout). A block still astray after that is judged.
+static func closing_up_from_water(s: Dictionary, i: int, jog_speed: float) -> bool:
+	if not s.has("wading") or s["wading"].size() <= i or s["follow_far"].size() <= i:
+		return false
+	for k in range(i, -1, -1):
+		if int(s["wading"][k]) > 0:
+			return float(int(s["ticks"][i]) - int(s["ticks"][k])) / 60.0 <= redeal_timeout(float(s["follow_far"][i]), jog_speed)
 	return false
 
 

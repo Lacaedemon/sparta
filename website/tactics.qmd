@@ -3769,8 +3769,10 @@ A custom map can run a river across the field, dark where it is deep and pale at
 - **Wading is slow** --- water to a man's knees takes more than a third off his walking pace, and deeper water takes more.
   A run or a charge loses more than a walk does.
 - **Banks are slow to climb** --- the way out of a river costs more time than the way in.
-- **A block keeps its ranks in the water** --- it goes at the pace of the man the water or the bank slows most,
-  until the last of its men is out.
+- **A river draws a block out** --- each man wades at his own pace, so the first out stride on while the last are still in the water,
+  and they close up again once all are over (@fig-strung-out).
+  Wading hard to keep up tires them.
+  Give your men time to close up on the far bank before they fight, and strike an enemy before he has done so.
 - **Men in the water stand badly** --- the water takes weight off their feet,
   so a blow knocks them back or down more easily than the men on the bank.
   Hold the far bank and let the enemy come to you through the ford.
@@ -3853,6 +3855,21 @@ The one from below stands while the other goes round it, and then both go on to 
 
 Two blocks of 28 infantry set off side by side.
 The left ford is 0.35 m deep and the right one 1.1 m, so the left block is over first.
+:::
+
+::: {#fig-strung-out .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/strung_out.jpg">
+  <source src="media/strung_out.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+48 spearmen in column wade a stream 0.85 m deep.
+The ranks that are out stride on, so the column draws out to three times its length, and closes up when the last man is over.
 :::
 
 ::: {.callout-tip}

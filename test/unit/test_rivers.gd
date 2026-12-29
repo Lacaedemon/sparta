@@ -171,6 +171,15 @@ func test_a_block_wider_than_the_ford_goes_over_by_it() -> void:
 		await after_each()
 
 
+## How far `u` stands from its `mark` once its last men, whom the water held back, have come up to those who are there.
+func _off(u: Unit, mark: Vector2) -> float:
+	for _t in range(1500):
+		if u.position.distance_to(mark) < 10.0:
+			break
+		await get_tree().physics_frame
+	return u.position.distance_to(mark)
+
+
 ## Send a block over the river at a foe, by order or, `on_the_march`, once it is on its way elsewhere.
 func _go_at_a_foe(on_the_march: bool) -> void:
 	var units: Array[Unit] = await _start(FORD, [_foot(40, Vector2(480, 200)), _foot(40, Vector2(480, 640), 1)])
@@ -227,7 +236,7 @@ func _meet(south: Dictionary, to: float, foes: Array = [],
 		waited = waited or units.any(func(u: Unit) -> bool: return FordTurn.waits_for(u, u.move_target) != null)
 	assert_true(waited and not together, "one waits, and they are never both in it")
 	assert_gt(units[0].position.y, FAR_BANK + 100.0, "one is over")
-	assert_lt(units[1].position.distance_to(marks[1]), 10.0, "and so is the other")
+	assert_lt(await _off(units[1], marks[1]), 10.0, "and so is the other")
 
 
 func test_two_blocks_from_either_bank_take_turns() -> void:
@@ -344,7 +353,7 @@ func test_a_block_breaks_off_with_the_deep_behind_it_and_goes_by_the_ford() -> v
 			if t > 120 and units[0].orders.is_empty():
 				break
 		assert_true(fought, "it turns to fight at the water's edge")
-		assert_lt(units[0].position.distance_to(Vector2(620, 100)), 10.0, "%d: and then goes over" % rolls)
+		assert_lt(await _off(units[0], Vector2(620, 100)), 10.0, "%d: and then goes over" % rolls)
 		await after_each()
 
 
@@ -463,7 +472,7 @@ func test_a_block_with_friends_close_behind_marches_on_before_its_files_fall_bac
 			among = maxi(among, Array(units[1]._sim_soldier_pos).filter(func(p: Vector2) -> bool:
 					return Array(units[0]._sim_soldier_pos).any(func(q: Vector2) -> bool: return p.distance_to(q) < near)).size())
 	assert_eq(among, 0, "nobody falls back into their ranks")
-	assert_lt(units[1].position.distance_to(Vector2(620, 100)), 10.0, "and it gets over to its mark")
+	assert_lt(await _off(units[1], Vector2(620, 100)), 10.0, "and it gets over to its mark")
 
 
 func test_the_way_over_is_the_middle_of_the_ford() -> void:

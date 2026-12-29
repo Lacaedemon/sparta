@@ -304,6 +304,8 @@ static func step(unit: Unit, delta: float) -> void:
 	# firm ground. In a fight the whole unit is billed alike on any ground: its effort is charged
 	# by the blow, and no man behind the front is billed for shifting about there on firm ground.
 	var ground: PackedFloat32Array = OwnGround.shares(unit, n)
+	# A river's men wade each at his own pace, and pay for the water as for slow ground (WaterUnderfoot).
+	var wader: Dictionary = WaterUnderfoot.wader(unit)
 	var stamina_flow: float = unit.stamina_flow_per_s() * delta
 	for p in range(n):
 		var was_prone: bool = unit._sim_prone[p] > 0.0
@@ -313,6 +315,8 @@ static func step(unit: Unit, delta: float) -> void:
 				or (pursuing and SoldierPursuitStep.chasing(unit, p)) \
 				or (riders_back and SoldierRideHome.riding_home(unit, p))
 		var share: float = 1.0 if ground.is_empty() else ground[p]
+		if not wader.is_empty():
+			share *= WaterUnderfoot.effort_share(wader, unit._sim_soldier_pos[p], unit._sim_body_vel[p])
 		own_pace = own_pace or (share < 1.0 and not unit._in_enemy_contact)
 		var flow: float = unit.man_stamina_flow_per_s(p, share) * delta if own_pace else stamina_flow
 		unit._sim_soldier_stamina[p] = clampf(
@@ -686,9 +690,13 @@ static func step(unit: Unit, delta: float) -> void:
 			# sub-pixel oscillation around the exact point.
 			desired_vel += (to_slot / dist) * (dist / delta)
 		# On slow ground he makes no more of it than that ground lets him (OwnGround).
-		if not ground.is_empty() and ground[i] < 1.0 and is_engaged[i] == 0:
-			desired_vel = desired_vel.limit_length(OwnGround.pace(unit, ground[i],
-					SoldierRideHome.pace(unit, i) if riders_back else 0.0))
+		if is_engaged[i] == 0 and (not wader.is_empty() or (not ground.is_empty() and ground[i] < 1.0)):
+			var hard: float = OwnGround.pace(unit, 1.0, SoldierRideHome.pace(unit, i) if riders_back else 0.0)
+			var makes: float = WaterUnderfoot.pace_at(wader, unit._sim_soldier_pos[i], desired_vel.normalized(), hard)
+			if not ground.is_empty():
+				makes *= ground[i]
+			if makes < 1.0:
+				desired_vel = desired_vel.limit_length(hard * makes)
 		# The speed this body carried INTO this tick, before anything below touches it --
 		# the floor the superphysical clamp uses further down, so a body already coasting
 		# faster than that clamp (a knockback -- see the clamp's own comment) never gets

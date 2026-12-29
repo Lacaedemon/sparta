@@ -2571,7 +2571,7 @@ func _tick_idle_coast(delta: float) -> void:
 		# last touched _approach_velocity.
 		var terrain_speed: float = PathField.active.speed_at(position) \
 				if PathField.active != null else 1.0
-		terrain_speed *= WaterUnderfoot.block_pace(self, travel_dir, _current_speed)
+		terrain_speed *= WaterUnderfoot.lead_pace(self, position, travel_dir, _current_speed)
 		_approach_velocity = travel_dir * (_current_speed * terrain_speed)
 		if _current_speed > 0.0 and travel_dir != Vector2.ZERO:
 			position += travel_dir * (_current_speed * terrain_speed * delta)
@@ -5198,7 +5198,7 @@ func _move_to(point: Vector2, delta: float, orderly: bool = false, formed_turn: 
 	else:
 		_face_dir(steer_dir)
 	var effective_speed: float = _current_speed * terrain_speed \
-			* WaterUnderfoot.block_pace(self, dir, _current_speed)
+			* WaterUnderfoot.lead_pace(self, position, dir, _current_speed)
 	# Turn-before-march: while centre-pivoting a formed march, scale the advance by how
 	# far the unit has come onto its heading. A sharp turn (e.g. a 180° pivot to a rear
 	# destination) nearly halts and pivots, then accelerates as it aligns -- so it
@@ -8361,8 +8361,7 @@ static func _marching_mode(mode: int) -> bool:
 
 
 ## The guide's gait (wu/s): on a march, the pace the order asks where he stands on his way to its end
-## (_order_pace), as of any other block, slowed by the ground under his feet, and in a river to the pace of
-## the man the water slows most; otherwise guide_gait, or walk_speed while that is negative.
+## (_order_pace), as of any other block, slowed by the ground and the water at his feet; otherwise guide_gait, or walk_speed while that is negative.
 ## Until a march order has reached the men the guide keeps the gait he was walking at when it came
 ## (_guide_held_pace), whatever the new order asks.
 func guide_speed() -> float:
@@ -8381,7 +8380,8 @@ func guide_speed() -> float:
 	var ground: float = 1.0 if PathField.active == null \
 			else PathField.active.speed_at(_sim_soldier_pos[SoldierKeepingGuide.guide_of(self)])
 	var pace: float = _order_pace(here, GuideWay.end(self), true) * ground * share
-	return GuideGap.pace(self, pace * WaterUnderfoot.block_pace(self, here.direction_to(GuideWay.mark(self)), pace))
+	return GuideGap.pace(self, pace * WaterUnderfoot.lead_pace(self, _sim_soldier_pos[SoldierKeepingGuide.guide_of(self)],
+			here.direction_to(GuideWay.mark(self)), pace))
 
 
 ## Advance an explicatio drill under way, before the bodies step. Each man who is still

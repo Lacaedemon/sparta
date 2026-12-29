@@ -531,6 +531,7 @@ static func unit_record(u: Node, order_mode_names: Dictionary, speed_scale: floa
 		rec["soldier_summary"] = soldier_summary(u._sim_soldier_pos, u._sim_prone, u._sim_soldier_broken)
 		rec["soldier_summary_m"] = soldier_summary_m(u._sim_soldier_pos, WorldScaleRef.WU_PER_M)
 		rec["soldiers_in_block_terrain"] = soldiers_in_block_terrain(u._sim_soldier_pos, PathField.for_unit(u))
+		rec["soldiers_wading"] = WaterUnderfoot.wading(u._sim_soldier_pos)
 		rec["blow_beats"] = blow_beats(u._sim_attack_cd)
 		rec["soldiers_at_block_terrain_edge"] = soldiers_at_block_terrain_edge(
 				u._sim_soldier_pos, PathField.for_unit(u), u.soldier_body_radius())
