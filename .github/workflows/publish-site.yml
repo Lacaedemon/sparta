@@ -24,6 +24,7 @@ on:
       - 'project.godot'
       - 'demos/**'
       - 'tools/demo/**'
+      - 'tools/ci/install-packages.sh'
       - 'tools/ci/website-demo-gather.sh'
       - 'tools/ci/website-demo-shards.sh'
   workflow_dispatch:
@@ -77,10 +78,9 @@ jobs:
           run-import: false
 
       - name: Install Xvfb + ffmpeg
-        timeout-minutes: 5
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y xvfb ffmpeg
+        # The script's own limits on the downloads (6 minutes in all), and 2 for the install.
+        timeout-minutes: 8
+        run: tools/ci/install-packages.sh xvfb ffmpeg
 
       - name: Pick this job's clips
         id: clips
