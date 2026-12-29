@@ -77,6 +77,7 @@ DEMOS=(
   "in_line_with_ford|demos/inputs/column-in-line-with-the-ford-2364.json|30|1900|720|input"
   "between_two_rivers|demos/inputs/round-each-other-between-rivers-2364.json|30|1300|720|input"
   "wading|demos/inputs/wading-two-fords.json|30|1200|720|input"
+  "strung_out|demos/inputs/column-strung-out-in-the-water-2130.json|30|1660|720|input"
   "pin_down|demos/inputs/pin-down-attack.json|30|320|640|input"
   "sweep_routers|demos/inputs/sweep-routers.json|30|130|720|input"
   "keep_to_the_quarry|demos/inputs/keep-to-the-quarry-2020.json|30|280|720|input"

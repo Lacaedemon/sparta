@@ -175,8 +175,7 @@ he is billed at the pace the same effort would give him on firm ground.
 In a unit in contact with a foe every man is billed alike, on any ground: a fight charges effort by the blow.
 Men on firm ground pay for the block's pace, as before.
 
-Not modelled yet: a leader who slows or halts for the men behind (step 7),
-each man wading at his own pace, and stamina spent wading (see step 5).
+Not modelled yet: a leader who slows or halts for the men behind (step 7).
 
 ## Footing in the shove (step 3)
 
@@ -281,14 +280,17 @@ Pushing man against man in the press does not read it yet, as it does not read f
 
 **Who reads it** ([`WaterUnderfoot.gd`](../scripts/WaterUnderfoot.gd)).
 Routed and pursuing men, and every man who strikes or is struck, read the water at their own feet.
-A formed block goes at the pace of the man among them the water or the bank slows most, since men keeping ranks can go no faster,
-on the march and as it presses on or gives ground in a fight.
+On the march the man who leads a block goes by the water at his own feet, and each man behind him wades at his own pace,
+as on slow ground (step 2): he works as hard as at a jog to keep his place, and is billed for it in stamina.
+So a block draws out as its first men climb the far bank and stride on, and closes up once the last are over.
+A column of 48 spearmen, 5 m deep, is 17 m deep as the last of them leave a stream 11 m across and 0.85 m deep.
+Levies and horse, which have no such leader, go by the water at their middle.
+As it presses on or gives ground in a fight, a block goes at the pace of the man the water or the bank slows most,
+since men packed in their ranks can go no faster.
 A block so far from any foe that its men are not simulated one by one goes by the water at its middle.
 A rider with an order, or with news for the general, goes over where a horse can, and the water slows him too.
-Each man wading at his own pace, which is when a ford will string a block out, is still to come:
-step 2 has every man read dry ground at his own feet, not yet water.
 
-Not modelled yet: the current, cold, wet missiles, swimming, and stamina spent wading.
+Not modelled yet: the current, cold, wet missiles, swimming, and an officer who halts beyond the water till his men are up (step 7).
 
 ## Build order
 

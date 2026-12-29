@@ -12,9 +12,10 @@ extends RefCounted
 ## who lost their places go straight to new ones from where they are, so they need it all the way back. On
 ## the march (`points`), no gap close ahead of where it stands or will stand leaves it less room than its wider front
 ## needs, so that it has the ground to come up and fall back again in good time, but where its way is open on that front all the same, its
-## mark lying near them. In a ford they wait for the last man to be over.
+## mark lying near them. In a ford they wait for the last man to be over, and a column it has strung
+## out closes up first where its march ends (closed_up).
 static func has_room(unit: Unit, points: PackedVector2Array, boxes: Array[KeepOffBox], on: int) -> bool:
-	if FordPassage.in_ford(unit):
+	if FordPassage.in_ford(unit) or points.is_empty() and not closed_up(unit):
 		return false
 	var wide: int = unit._fronts_before[-1]
 	var lost: bool = FilesLostPlaces.lost(unit)
@@ -31,6 +32,15 @@ static func has_room(unit: Unit, points: PackedVector2Array, boxes: Array[KeepOf
 	return points.is_empty() or WaysPast.open(unit, wide, from, points) \
 			or [unit.position, from].all(func(at: Vector2) -> bool:
 				return GapPassage.tight(unit, points, boxes, wide, at, aside, 2) == INF)
+
+
+## Whether the men of `unit` stand no farther before and behind its centre than its ranks are deep, give or take
+## half a man's breadth: while a column is strung out its centre lags far behind its first men, and files that came
+## up about it would leave the block that much short of its mark.
+static func closed_up(unit: Unit) -> bool:
+	var to_block := Transform2D(unit.soldier_block_world_angle(), unit.position).affine_inverse()
+	var deep: float = NarrowWay.extents(unit, 0).y + unit.soldier_body_radius()
+	return Array(unit._sim_soldier_pos).all(func(at: Vector2) -> bool: return absf((to_block * at).y) <= deep)
 
 
 ## Whether none of `boxes` holds ground that the files of `unit`, its centre `at` on a front of `on`, need

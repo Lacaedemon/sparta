@@ -40,7 +40,8 @@ func _foot(at: Vector2, faces: int) -> Dictionary:
 	return {"team": 0, "type": "Infantry", "x": at.x, "y": at.y, "count": 40, "facing": [0, faces]}
 
 
-## March `units` to `marks` till the first `of` them have come there, for `most` ticks at most: how many of the first
+## March `units` to `marks` till the first `of` them stand there, their last men out of the water and up with their
+## leaders, for `most` ticks at most: how many of the first
 ## unit's men were ever among the second's.
 func _march(units: Array[Unit], marks: Array, of: int, most: int) -> int:
 	for i in range(units.size()):
@@ -52,7 +53,8 @@ func _march(units: Array[Unit], marks: Array, of: int, most: int) -> int:
 			var ground: PackedVector2Array = Geometry2D.convex_hull(units[1]._sim_soldier_pos)
 			mixed = maxi(mixed, Array(units[0]._sim_soldier_pos).filter(func(p: Vector2) -> bool:
 					return Geometry2D.is_point_in_polygon(p, ground)).size())
-		if t > 120 and units.slice(0, of).all(func(u: Unit) -> bool: return not u.has_move_target):
+		if t > 120 and range(of).all(func(i: int) -> bool:
+				return not units[i].has_move_target and units[i].position.distance_to(marks[i]) < 10.0):
 			break
 	return mixed
 
