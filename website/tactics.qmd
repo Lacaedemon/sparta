@@ -736,6 +736,8 @@ a halted regiment regenerates,
 a walk is neutral,
 a jog drains slowly,
 and a sprint drains fast.
+A man on ground that slows him pays for his effort, not for the distance:
+keeping up through a wood with men who walk beside it costs him as much as a jog.
 So a regiment that jogs its whole approach arrives sooner than one that walks,
 but arrives with less in the tank,
 and one that sprints the whole way arrives spent ---
@@ -3508,6 +3510,31 @@ holds rank-and-file around the turn instead of smearing into a crowd. The forest
 is a different trade-off: going *around* it costs distance; going *through* it costs
 time. Generally it is faster to push cavalry or fast-moving infantry through rather
 than around a narrow forest.
+
+Each man is slowed by the ground under his own feet, not by where the block's middle stands.
+Where only one wing of a regiment goes through a wood:
+
+- **At a walk** the line holds, but the men in the wood work harder to keep up, and tire.
+- **At a jog** they cannot keep up: they drop back and leave a gap in the line,
+  which closes only once the regiment halts and they run up into their places.
+
+So walk a line that brushes a wood, or give it clear ground, and look for the gap when an enemy line jogs past one.
+
+::: {#fig-own-ground .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/own_ground.jpg">
+  <source src="media/own_ground.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Seventy-two swordsmen jog straight on, with a wood in the way of the three files on their left.
+Those files drop back in the wood while the rest jog on beside it,
+and they run up into the line again when the regiment halts.
+:::
 
 A unit rounds a hill corner by corner, far enough out for the whole block to swing clear of the rock.
 At each corner it makes for the next one along, never back to the one it has passed,

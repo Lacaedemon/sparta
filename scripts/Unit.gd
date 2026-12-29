@@ -12687,9 +12687,10 @@ func rout_reaction_ticks() -> int:
 
 ## Signed stamina change per second for man `i` from his own pace, the speed his body carries
 ## (StaminaFlow.band_for_speed against this unit's walk, jog and sprint paces): a routed man
-## runs at his own pace, not the regiment's. A man with no body reads as resting.
-func man_stamina_flow_per_s(i: int) -> float:
-	var speed: float = _sim_body_vel[i].length() if i >= 0 and i < _sim_body_vel.size() else 0.0
+## runs at his own pace, not the regiment's. On ground that leaves him `share` of his pace he is
+## billed at the pace the same effort gives on firm ground. A man with no body reads as resting.
+func man_stamina_flow_per_s(i: int, share: float = 1.0) -> float:
+	var speed: float = _sim_body_vel[i].length() / maxf(share, 0.001) if i >= 0 and i < _sim_body_vel.size() else 0.0
 	return StaminaFlow.flow_per_s(StaminaFlow.band_for_speed(speed, walk_speed, jog_speed,
 			move_speed, ARRIVE_SPEED_EPSILON), stamina_rest_regen_per_s, stamina_walk_regen_per_s,
 			stamina_jog_drain_per_s, stamina_sprint_drain_per_s)

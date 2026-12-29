@@ -819,7 +819,7 @@ func _ready() -> void:
 	for patch in terrain:
 		if patch.get("kind", "block") == "slow":
 			assert(patch.has("speed"), "slow terrain patch missing required 'speed' key")
-			PathField.active.set_speed_rect(patch["rect"], float(patch["speed"]))
+			PathField.active.set_speed_rect(patch["rect"], GroundTypes.pace_on(patch))
 		else:
 			PathField.active.block_rect(patch["rect"])
 		var sight_val: String = patch.get("sight", "block" if patch.get("kind", "block") == "block" else "screen")

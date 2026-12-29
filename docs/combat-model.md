@@ -292,6 +292,8 @@ Men who hold their ground against it stand as they were.
 > a sprint at `KAPPA_SPRINT`.
 > The four rates are per-unit fields
 > (`Unit.stamina_rest_regen_per_s` and siblings, loadout-overridable).
+> A man out of the fight on ground that slows him is billed by his own effort instead:
+> the pace that effort would give him on firm ground ([`terrain-design.md`](terrain-design.md), step 2).
 > The far tier
 > carries one aggregate pool with the same flow (`FarTierFormation.stamina`,
 > `FarTierRules.tick_stamina`) and a walk-or-jog gait, and its `g(σ)` scales the

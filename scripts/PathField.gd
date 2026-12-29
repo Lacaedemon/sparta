@@ -313,6 +313,20 @@ func speed_at(world: Vector2) -> float:
 	return out
 
 
+## speed_at for each of the first `n` of `points`; empty when all of them read 1.0, as on open ground.
+func speeds_at(points: PackedVector2Array, n: int) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	for k in _speed_rects.size():
+		var rect: Rect2 = _speed_rects[k]
+		for i in range(mini(n, points.size())):
+			if rect.has_point(points[i]):
+				if out.is_empty():
+					out.resize(n)
+					out.fill(1.0)
+				out[i] = _speed_scales[k]
+	return out
+
+
 ## The next world-space waypoint a unit at `from` should steer toward to reach
 ## `to`. Straight to the target when the line is clear; otherwise the funnel
 ## corner of the clearance-grown blocking rect on the A* corridor's side -- or,

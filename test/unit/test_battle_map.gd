@@ -216,8 +216,8 @@ func test_battle_publishes_and_releases_its_ground_field() -> void:
 			"a man in the patch stands on its ground")
 	assert_eq(str(GroundField.active.ground_at(Vector2(50, 50))["id"]), "open",
 			"a man on the open field stands on open ground")
-	assert_eq(PathField.active.speed_at(Vector2(350, 250)), 1.0,
-			"a ground-only patch slows nobody yet: movement does not read ground in this step")
+	assert_almost_eq(PathField.active.speed_at(Vector2(350, 250)), 1.0 / sqrt(1.8), 0.0001,
+			"and makes what that ground leaves him of his pace, though the patch names no speed of its own")
 	remove_child(battle)  # leaves the tree (_exit_tree); autofree still frees it
 	assert_null(GroundField.active, "a battle leaving the tree releases its ground")
 

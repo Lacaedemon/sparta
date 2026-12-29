@@ -300,6 +300,8 @@ static func step(unit: Unit, delta: float) -> void:
 	# the tick it happens. The body still arrives at its slot below (it's down, not removed).
 	# A man off the unit's pace -- a routed man, a rider riding a runner down or home from it, a
 	# rallied man still pulling up -- is billed at the pace he moved last tick (Unit.man_stamina_flow_per_s).
+	# So is a man on slow ground out of the fight, at the pace the same effort gives on firm ground.
+	var ground: PackedFloat32Array = OwnGround.shares(unit, n)
 	var stamina_flow: float = unit.stamina_flow_per_s() * delta
 	for p in range(n):
 		var was_prone: bool = unit._sim_prone[p] > 0.0
@@ -308,7 +310,9 @@ static func step(unit: Unit, delta: float) -> void:
 		var own_pace: bool = routing or (pulling and unit.pulling_up(p)) \
 				or (pursuing and SoldierPursuitStep.chasing(unit, p)) \
 				or (riders_back and SoldierRideHome.riding_home(unit, p))
-		var flow: float = unit.man_stamina_flow_per_s(p) * delta if own_pace else stamina_flow
+		var share: float = 1.0 if ground.is_empty() else ground[p]
+		own_pace = own_pace or (share < 1.0 and not unit._in_enemy_contact)
+		var flow: float = unit.man_stamina_flow_per_s(p, share) * delta if own_pace else stamina_flow
 		unit._sim_soldier_stamina[p] = clampf(
 			unit._sim_soldier_stamina[p] + flow
 				- (SoldierCombat.KAPPA_P if just_rose else 0.0),
@@ -679,6 +683,10 @@ static func step(unit: Unit, delta: float) -> void:
 			# drifting through it and having to turn around -- the last guard against a
 			# sub-pixel oscillation around the exact point.
 			desired_vel += (to_slot / dist) * (dist / delta)
+		# On slow ground he makes no more of it than that ground lets him (OwnGround).
+		if not ground.is_empty() and ground[i] < 1.0 and is_engaged[i] == 0:
+			desired_vel = desired_vel.limit_length(OwnGround.pace(unit, ground[i],
+					SoldierRideHome.pace(unit, i) if riders_back else 0.0))
 		# The speed this body carried INTO this tick, before anything below touches it --
 		# the floor the superphysical clamp uses further down, so a body already coasting
 		# faster than that clamp (a knockback -- see the clamp's own comment) never gets
