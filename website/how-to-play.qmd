@@ -1121,6 +1121,9 @@ A mounted regiment therefore occupies several times the ground
 of a foot block with the same headcount,
 and its deep column takes visibly longer to wheel or pivot.
 
+At the start of a battle the regiments of a line stand side by side with a gap of at least 0.45 m
+between the men, or the horses, on their flanks (less only where a line is too long for the field).
+
 ::: {#fig-cavalry-grid .demo}
 
 ```{=html}

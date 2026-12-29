@@ -14,11 +14,11 @@
       "tick": 8,
       "box": {
         "from": [
-          80,
+          51,
           170
         ],
         "to": [
-          700,
+          691.2,
           280
         ]
       }
@@ -27,15 +27,15 @@
       "tick": 32,
       "rmb_drag": {
         "from": [
-          1400,
+          1423.4,
           405.0
         ],
         "to": [
-          160,
+          133.1,
           405.0
         ]
       }
     }
   ],
-  "spawn_fingerprint": "162bed3a3bdaf3f7ac00045254efa6d9"
+  "spawn_fingerprint": "b7fb0070f15ca6a7eb076708f1656004"
 }

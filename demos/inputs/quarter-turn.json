@@ -1,5 +1,5 @@
 {
-  "_comment": "Quarter-turn demo (drill mode — player army only, no enemy, no auto-win): zoom on the Infantry block (seed 12345, uid 1 at ~291,237, facing south), select it, press E to pivot every soldier 90° right in place, hold, then Q to pivot back. Nobody marches and the grid does not reorganize — the men just face the new way, so the block presents its short edge as its frontage. Infantry carry directional pointer marks that rotate to show the facing at this zoom (mark LOD). Driven live through the real SelectionManager by tools/demo/DemoInputRecorder.gd; world coordinates; physics ticks (60/s).",
+  "_comment": "Quarter-turn demo (drill mode — player army only, no enemy, no auto-win): zoom on the Infantry block (seed 12345, uid 1 at ~271,237, facing south), select it, press E to pivot every soldier 90° right in place, hold, then Q to pivot back. Nobody marches and the grid does not reorganize — the men just face the new way, so the block presents its short edge as its frontage. Infantry carry directional pointer marks that rotate to show the facing at this zoom (mark LOD). Driven live through the real SelectionManager by tools/demo/DemoInputRecorder.gd; world coordinates; physics ticks (60/s).",
   "seed": "12345",
   "drill": true,
   "camera": [
@@ -14,7 +14,7 @@
     {
       "tick": 10,
       "click": [
-        291,
+        271,
         237.0
       ]
     },
@@ -27,5 +27,5 @@
       "key": "Q"
     }
   ],
-  "spawn_fingerprint": "392ad332293ee14efe684f3f5b524116"
+  "spawn_fingerprint": "656c190ac8708dc803b84b776e4e00c6"
 }

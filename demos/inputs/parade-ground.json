@@ -1,5 +1,5 @@
 {
-  "_comment": "Parade Ground: the main menu's no-enemy battle option, on the real default spawn (drill:true, no scenario override), so the clip matches what pressing the button produces: the standard 5-unit player line (Spearmen, Infantry, Archers, Cavalry, Cavalry, uid 0-4, front ranks on the y=300 line) and no enemy. The three foot blocks are box-selected and sent 10 m forward on a slant to the left. They stand too close beside each other to wheel, so they keep the line's front. The horse are box-selected next and sent up 3 m, short of the hill that stands before them. Driven through the real SelectionManager by tools/demo/DemoInputRecorder.gd; world coordinates; physics ticks (60/s).",
+  "_comment": "Parade Ground: the main menu's no-enemy battle option, on the real default spawn (drill:true, no scenario override), so the clip matches what pressing the button produces: the standard 5-unit player line (Spearmen, Infantry, Archers, Cavalry, Cavalry, uid 0-4, front ranks on the y=300 line) and no enemy. The three foot blocks are box-selected and sent 3 m forward on a slant to the right. So short a way they go as they stand, every block with its front kept. The horse are box-selected next and sent up 3 m, short of the hill that stands before them. Driven through the real SelectionManager by tools/demo/DemoInputRecorder.gd; world coordinates; physics ticks (60/s).",
   "seed": "12345",
   "drill": true,
   "camera": [
@@ -15,11 +15,11 @@
       "tick": 10,
       "box": {
         "from": [
-          60,
+          31,
           40
         ],
         "to": [
-          880,
+          869,
           330
         ]
       }
@@ -27,8 +27,8 @@
     {
       "tick": 34,
       "rmb_click": [
-        301,
-        420
+        371,
+        280
       ]
     },
     {
@@ -39,7 +39,7 @@
           -260
         ],
         "to": [
-          1500,
+          1520,
           -60
         ]
       }
@@ -47,7 +47,7 @@
     {
       "tick": 114,
       "rmb_click": [
-        1176,
+        1205,
         -120
       ]
     }
@@ -77,7 +77,7 @@
       "uid": 0,
       "field": "position",
       "value": [
-        120.0,
+        91.0,
         232.5
       ]
     },
@@ -86,7 +86,7 @@
       "uid": 4,
       "field": "position",
       "value": [
-        1356.12,
+        1379.5,
         -180.0
       ]
     },
@@ -131,8 +131,8 @@
       "uid": 0,
       "field": "position",
       "value": [
-        70.0,
-        432.5
+        131.0,
+        292.0
       ],
       "tol": 5.0
     },
@@ -141,8 +141,8 @@
       "uid": 1,
       "field": "position",
       "value": [
-        241.0,
-        437.0
+        311.0,
+        296.5
       ],
       "tol": 5.0
     },
@@ -151,11 +151,11 @@
       "uid": 2,
       "field": "position",
       "value": [
-        591.9,
-        392.0
+        671.0,
+        251.5
       ],
       "tol": 5.0
     }
   ],
-  "spawn_fingerprint": "392ad332293ee14efe684f3f5b524116"
+  "spawn_fingerprint": "656c190ac8708dc803b84b776e4e00c6"
 }
