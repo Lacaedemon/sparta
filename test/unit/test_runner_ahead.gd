@@ -92,6 +92,23 @@ func test_only_foot_after_a_rout_pick_a_runner() -> void:
 	assert_eq(RunnerAhead.pace(block, pair[1], block.move_speed), block.move_speed, "and charged at a run")
 
 
+func test_he_lets_his_man_go_when_the_rout_rallies_or_is_gone() -> void:
+	for gone: bool in [false, true]:
+		var pair: Array = _after([LEFT, RIGHT])
+		assert_eq(pair[0]._runner_at, LEFT, "setup: he is after a man")
+		pair[1].state = Unit.State.IDLE
+		RunnerAhead.look([pair[0]] if gone else pair)
+		assert_eq(pair[0]._runner_uid, -1, "gone: %s" % gone)
+		assert_eq(pair[0]._runner_at, RunnerAhead.NOBODY)
+
+
+func test_a_block_with_no_leader_left_makes_for_the_rout_itself() -> void:
+	var pair: Array = _after([LEFT, RIGHT])
+	pair[0].soldiers = 0   # its last man has fallen, and it is not yet off the field
+	_look(pair[0], pair[1])
+	assert_eq(RunnerAhead.mark(pair[0], pair[1]), pair[1].position)
+
+
 func test_whom_he_goes_after_is_saved_with_the_battle() -> void:
 	var pair: Array = _after([LEFT, RIGHT])
 	var other := _unit(0, 12, AT)
