@@ -65,8 +65,10 @@ static func _up_to(c: Crowd, i: int, j: int, walked: PackedVector2Array) -> Vect
 ## duplicatio), has to pass him to reach his place, and does, as any two comrades do. Nor does he
 ## wait on a man of his file whom his own way along the file leaves behind him: that man stands at
 ## his shoulder as the two come into the file from beside it, and there is nobody before him to wait
-## on. A man with no place to go to (a routed man) stands in no file (Crowd.file), so he waits on
-## nobody.
+## on. A man who stands on his place when a blow or a push sets him moving has nowhere to go: he
+## would have to leave his place to go round a man of his file, so he waits on each of them, before
+## him or behind him, who does not have to pass him. A man with no place to go to (a routed man)
+## stands in no file (Crowd.file), so he waits on nobody.
 static func _keeps_behind(c: Crowd, y: int, o: int) -> bool:
 	if c.group[y] != c.group[o] or c.file[y] < 0 or c.file[y] != c.file[o]:
 		return false
