@@ -1,7 +1,8 @@
 {
-  "_comment": "Box-select three regiments of different size (Spearmen spawn TIGHT, Infantry NORMAL, Archers LOOSE by default) and drag a flank line to split them under the new default mode -- equal depth, space basis: every regiment forms up to the same PHYSICAL depth. Tight is synaspismos (spacing_scale 1.0), Normal pyknosis (2.0), Loose open order (4.0), so the split is density-driven. A custom no-enemy scenario isolates the split mechanic from any combat.",
+  "_comment": "Box-select three regiments of different size (Spearmen spawn TIGHT, Infantry NORMAL, Archers LOOSE by default) and drag a flank line to split them under the new default mode -- equal depth, space basis: every regiment forms up to the same PHYSICAL depth. Tight is synaspismos (spacing_scale 1.0), Normal pyknosis (2.0), Loose open order (4.0), so the split is density-driven. A custom no-enemy scenario isolates the split mechanic from any combat. On open ground: the spearmen would otherwise form up in the default map's wood (OwnGround).",
   "seed": "77213",
   "drill": true,
+  "map": {"field": [1600, 1720], "terrain": []},
   "scenario": [
     {"team": 0, "type": "Spearmen", "x": 450, "y": 300},
     {"team": 0, "type": "Infantry", "x": 620, "y": 300},
