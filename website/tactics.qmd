@@ -205,7 +205,7 @@ breaks while still in contact and flees north and east.
 Each man runs on his own from the infantry he sees,
 the leading men first and the men still pressed against the infantry as they get free,
 and the infantry follows in its ranks.
-It stays close enough behind that the spearmen never get clear of it in this clip.
+The spearmen get clear of it as they run, and rally.
 :::
 
 - **Routs are contagious.** A nearby ally watching a unit break is more likely to
@@ -408,8 +408,8 @@ isolated recovery above (@fig-morale-recovery), where nothing interferes.
 ```
 
 A team's last unit routs. A lone player infantry is broken and flees, its flag fading;
-the enemy keeps after it, since a routing unit is still fair game, and stays on its
-heels as it goes. The point: the battle stays live instead of ending the instant the
+the enemy keeps after it at a jog, since a routing unit is still fair game,
+but falls behind the men who run for their lives. The point: the battle stays live instead of ending the instant the
 last unit broke, for as long as it's still on the field.
 :::
 
