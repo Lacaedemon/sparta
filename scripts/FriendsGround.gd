@@ -20,8 +20,8 @@ static func take(units: Array) -> void:
 			continue
 		u._grid_angle_at_step = u.soldier_block_world_angle()
 		var stands: bool = not goes_on(u) and not MarchingOff.about_to(u, units)
-		u._ground_box = _box(u) if stands else Rect2()
-		u._march_box = _box(u) if not stands and FriendsMarching.followed(u, units) else Rect2()
+		u._ground_box = box(u) if stands else Rect2()
+		u._march_box = box(u) if not stands and FriendsMarching.followed(u, units) else Rect2()
 
 
 static func goes_on(u: Unit) -> bool:
@@ -31,7 +31,7 @@ static func goes_on(u: Unit) -> bool:
 ## The box the men of `u` stand in, bodies and all, in the frame turned by its grid's angle: a field
 ## point p lies in it at p.rotated(-Unit._grid_angle_at_step). A man whose body does not touch the
 ## ground its places cover (as the bodies stepped for them this tick) is none of it. No man, no area.
-static func _box(u: Unit) -> Rect2:
+static func box(u: Unit) -> Rect2:
 	var n: int = u._sim_soldier_pos.size()
 	if n == 0:
 		return Rect2()
