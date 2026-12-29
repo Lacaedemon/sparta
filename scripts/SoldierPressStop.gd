@@ -4,16 +4,17 @@ extends RefCounted
 ## going it: the rock that held him off it (PushBackHold.rock_holds), the edge of his ground where
 ## it held him off it (PushBackHold.fence_holds, each edge alone); a foe touching him holds him fast
 ## every way (PressHolds.ANY_WAY). A man touching a man held fast keeps no speed the way that man
-## cannot go beyond what that man goes that way, and only when his own body bears on him that way: a
-## man passing along a rock face or an edge, or pressing a man along it, goes on as he was. A man
-## held every way stops each man whose body bears on him along the line between them. A man whose
-## own step bears on a man held fast is held fast that same way in turn, so a file in a press carries
-## only what its legs push this tick all the way back. A man touching only free comrades meets them
-## once (PushBackComrades._go_together) and brakes on his legs, so a file stepping out of a press
-## keeps its file. Being held fast is no man's choice: it is the contact constraint that a body cannot
-## move into one that cannot move, carried pair by touching pair over the passes as _part carries
-## an overlap, each pair reading only its two men. No man's legs read it this tick: each feels his
-## own next tick (Crowd.held_fast, in_press).
+## cannot go beyond what that man goes that way, and none that way when that man comes back against
+## it; and only when his own body bears on him that way: a man passing along a rock face or an edge,
+## or pressing a man along it, goes on as he was. A man held every way stops each man whose body
+## bears on him along the line between them. A man whose own step bears on a man held fast is held
+## fast that same way in turn, so a file in a press carries only what its legs push this tick all
+## the way back. A man touching only free comrades meets them once (PushBackComrades._go_together)
+## and brakes on his legs, so a file stepping out of a press keeps its file. Being held fast is no
+## man's choice: it is the contact constraint that a body cannot move into one that cannot move,
+## carried pair by touching pair over the passes as _part carries an overlap, each pair reading
+## only its two men. No man's legs read it this tick: each feels his own next tick
+## (Crowd.held_fast, in_press).
 
 ## Passes of men stopping down a press per tick, each way (alternating, _spread): a solver
 ## convergence count. A pass carries a stop at least one man, a whole straight file in order, so
@@ -61,10 +62,10 @@ static func _spread(c: SoldierPushBack.Crowd, pairs: PackedInt32Array, touching:
 
 ## Man `i` of `c` against man `j`, touching him, for each way `w` that j is held (`holds`) and that
 ## i's body bears on him (the line from i to j leans along w): i keeps no speed along w beyond what
-## j goes along it (PushBackStopInto.stop_into) when `stop`, and is held that way himself when his
-## own step goes along w (a man passing alongside does not). Held every way (PressHolds.ANY_WAY), j
-## is held along the line from i to j, and i in turn every way. Returns whether this trimmed or
-## newly held i.
+## j goes along it, and none when j comes back against it (PushBackStopInto.stop_into), when
+## `stop`, and is held that way himself when his own step goes along w (a man passing alongside
+## does not). Held every way (PressHolds.ANY_WAY), j is held along the line from i to j, and i in
+## turn every way. Returns whether this trimmed or newly held i.
 static func _against(c: SoldierPushBack.Crowd, holds: PressHolds, i: int, j: int,
 		stop: bool) -> bool:
 	var e: int = holds.first[j]

@@ -841,6 +841,21 @@ func test_far_out_two_men_a_few_float_steps_apart_stand_on_one_point() -> void:
 	assert_true(PushBackTouch.touching(c, 2, 3), "past the roundoff, within touching: they touch")
 
 
+## A man running east into a man held fast from going east (PushBackStopInto.stop_into) keeps no
+## more speed east than that man goes east; when that man comes back west against him, none: he
+## stops on him and is not carried back by him. Across the hold he goes on.
+func test_a_man_stopped_on_a_man_held_fast_keeps_his_pace_or_none() -> void:
+	for case: Array in [[Vector2(5, 0), 5.0, "going east at 5 wu/s, he keeps 5"],
+			[Vector2(-10, 0), 0.0, "coming back west, he keeps none, not his way back"]]:
+		var c := SoldierPushBack.Crowd.new()
+		c.add_group(TOUCH, [])
+		c.add(Vector2.ZERO, Vector2.ZERO, Vector2(30, 7), MASS, R, STRENGTH, 0, 0, true, false)
+		var held: Vector2 = case[0]
+		c.add(Vector2(TOUCH, 0), Vector2(TOUCH, 0), held, MASS, R, STRENGTH, 0, 0, true, false)
+		assert_true(PushBackStopInto.stop_into(c, 0, 1, Vector2.RIGHT), "%s: trimmed" % case[2])
+		assert_eq(c.vel[0], Vector2(case[1], 7), case[2] + ", and across the hold goes on")
+
+
 ## A man at the origin held fast from going east `by` the rock he was held off, the edge of his
 ## ground he was held off, or a foe touching him; a comrade from the west stepping `west_step` (wu
 ## per tick) to end touching him, and one from the south going north at 30 wu/s, settled by the press
