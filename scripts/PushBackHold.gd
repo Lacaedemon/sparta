@@ -6,10 +6,10 @@ const Crowd = preload("res://scripts/PushBackCrowd.gd")
 
 
 ## Hold every body of `c` the rock holds on the rock's margin, noting the way it held him on each
-## axis it moved him (rock_n, read by rock_holds); the rock's reaction is added to the man's compression and the speed carrying
-## him into it is dropped. Marks each man it moves in `heat`. Looks only at the men `heat` marks as
-## moved this pass: the others stand where the step's own backstop
-## (SoldierBodies._keep_out_of_terrain) or an earlier pass last held them off.
+## axis it moved him (rock_n, read by rock_holds); the rock's reaction is added to the man's
+## compression and the speed carrying him into it is dropped. Marks each man it moves in `heat`.
+## Looks only at the men `heat` marks as moved this pass: the others stand where the step's own
+## backstop (SoldierBodies._keep_out_of_terrain) or an earlier pass last held them off.
 static func _rock(c: Crowd, delta: float, heat: PackedByteArray) -> void:
 	if c.holds.find(1) < 0:
 		return   # no rock on the field, or nobody it holds
