@@ -19,6 +19,9 @@ const Crowd = preload("res://scripts/PushBackCrowd.gd")
 ## little back or across for a tick and so steps against the other; nor is a man who stands on a
 ## comrade's place and steps on along his own way, away from him, as the men of a file closing up do;
 ## nor is a man standing on his own place (`standing`, PushBackDoubt._standing) passing anybody.
+##
+## A man running from the enemy (Crowd.stops, 0) presses on into his comrades and gives way to none of
+## them (PushBackGiveWay), so he keeps no lane beside one either. The comrade he runs past keeps his.
 static func _keep_beside(c: Crowd, pairs: PackedInt32Array, want: PackedVector2Array,
 		standing: PackedByteArray) -> void:
 	for k in range(0, pairs.size(), 2):
@@ -38,6 +41,8 @@ static func _keep_beside(c: Crowd, pairs: PackedInt32Array, want: PackedVector2A
 		for side in range(2):
 			var m: int = i if side == 0 else j
 			var o: int = j if side == 0 else i
+			if c.stops[m] == 0:
+				continue
 			# The other's lane runs along his own step; m keeps from closing across it toward him.
 			var lane: Vector2 = want[o].normalized()
 			var off: Vector2 = c.start[o] - c.start[m]

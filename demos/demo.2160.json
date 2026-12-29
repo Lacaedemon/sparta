@@ -1,0 +1,8 @@
+{
+ "input": "demos/inputs/broken-men-run-through-2160.json",
+ "caption": "A broken company of foot runs back through the archers who come up to relieve it. The runners press on and give way to nobody; each archer keeps out of the way of the man who runs past him. Before, a runner also held back from the lane of every comrade who came toward him.",
+ "fixed_fps": 30,
+ "max_frames": 172,
+ "fps": 15,
+ "width": 720
+}
