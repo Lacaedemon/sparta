@@ -310,6 +310,25 @@ func test_ranks_left_askew_on_the_way_to_a_friend_come_square_on_a_foe_beside_hi
 		_chase_until_square(u, deg + FOE_BESIDE_FRIEND_DEG)
 
 
+func test_a_drill_an_order_squared_does_not_turn_the_ranks_on_the_way_to_a_foe() -> void:
+	# A quarter-turn drill, a few degrees more in a fight, and an order that squares it all.
+	var u := _unit(Vector2.UP)
+	u.disciplined = false
+	u._formation_angle = -PI * 0.5
+	u._drill_turn_fold = -PI * 0.5
+	u._in_enemy_contact = true
+	u._face_dir(_bearing(TURN_DEG), true)
+	u._in_enemy_contact = false
+	u._contact_clear_time = Unit.RESQUARE_CONTACT_CLEAR_TIME
+	u.start_order_response()
+	for t in range(TURN_TICKS * 2):
+		u._advance_grid_lag(_tick())
+	var fold: float = absf(wrapf(u.grid_fold(), -PI, PI))
+	assert_almost_eq(minf(fold, PI - fold), 0.0, ANGLE_EPS, "setup: the order squared the ranks")
+	assert_ne(u._absorbed_drill_turn, 0.0, "setup: the drill's old record is still there")
+	_chase_until_square(u, TURN_DEG + FOE_BESIDE_FRIEND_DEG)
+
+
 func test_a_march_away_from_a_foe_still_snaps_its_grid_with_the_heading() -> void:
 	# A kite or a caracole's peel; a grid trailing it changed where the body coupling drew the
 	# anchor, so it keeps the snap, which moves the farthest slot by the chord 2 R sin(theta / 2).
