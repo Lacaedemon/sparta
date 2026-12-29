@@ -559,8 +559,8 @@ const GAP_DRILL_PRICE := 4.0
 ## his right in his rank, and the right-hand file leader, the guide, walks guide_path (the guide is
 ## the sim's own modelling, SoldierKeepingPlan). On by default; read by keeps_relationally().
 var relational_keeping: bool = true
-## How far off his place a man of a block halted on its march (OnHisWay.halted) has to be before he no
-## longer draws it after him (SoldierBodies.couple).
+## How far off his place a man of a block that waits its turn at a ford (OnHisWay.waits_its_turn) has to be
+## before he no longer draws it after him (SoldierBodies.couple).
 var stray_distance: float = STRAY_DISTANCE
 const STRAY_DISTANCE := 2.0 * WorldScaleRef.WU_PER_M
 ## How far before or behind the line a man of such a block stands before others dress past him
