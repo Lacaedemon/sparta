@@ -210,9 +210,14 @@ var _cached_combat_profile: Dictionary = {}
 # How far this unit, if foot, follows a rout it has broken (SoldierFootPursuit.Mode: FOLLOW, the
 # sim's choice, or SHORT, breaking off once the runners are out of reach, Thucydides 5.73.4).
 @export var foot_pursuit: int = SoldierFootPursuit.Mode.FOLLOW
+# The fastest (wu/s) this unit, if foot, follows a rout in its ranks; negative: its jog (RunnerAhead.pace).
+@export var foot_chase_pace: float = -1.0
 # The uids of the enemy units this unit has stood in contact with while they were its target
 # (SoldierFootPursuit.note_contact): under SHORT a foot unit breaks off only a rout it has fought.
 var _fought_uids: PackedInt32Array = PackedInt32Array()
+# The routed unit this foot block follows, and where its leader last saw the runner he goes after (RunnerAhead).
+var _runner_uid: int = -1
+var _runner_at: Vector2 = RunnerAhead.NOBODY
 # Whether this unit, if horse, rides a rout down only under an order to (SoldierTakeUp.Mode:
 # ORDERED, the default) or whenever its riders see routed men off HOLD (ON_SIGHT); both the
 # sim's inference, the sources reached being silent.
@@ -4879,10 +4884,10 @@ func step_past_rock(point: Vector2, extents: Vector2) -> Vector2:
 			funnel_lane_offset(point, extents), corner_clearance(extents))
 
 
-## Close on `foe` where he stands now, running in once this unit's men are near enough to his
+## Close on `foe` where he stands now (a rout: on the runner its leader goes after, RunnerAhead), running in once this unit's men are near enough to his
 ## (ChargeGround).
 func _close_on(foe: Unit, delta: float) -> void:
-	_move_to(foe.position, delta, false, true, false, Vector2.INF, false, foe)
+	_move_to(RunnerAhead.mark(self, foe), delta, false, true, false, Vector2.INF, false, foe)
 
 
 ## The pace (wu/s) this unit's order asks of it at `from` on its way to `point`, whoever sets it: the
@@ -5037,6 +5042,7 @@ func _move_to(point: Vector2, delta: float, orderly: bool = false, formed_turn: 
 		var sent_at: Unit = foe if foe != null else BehindTheFight.beside_whom(self)
 		pace_speed = BehindTheFight.pace(self, sent_at, step, extents, pace_speed)
 		pace_speed = ByHisWard.pace(self, foe, step, extents, pace_speed)
+		pace_speed = RunnerAhead.pace(self, foe, pace_speed)
 	# Final approach: brake to a stop on the destination instead of holding pace to the
 	# wire and letting the outer arrival check hard-reset _current_speed to 0 in a single
 	# tick. The pace is capped at the (margin-derated) arrival envelope sqrt(2 * a * d) --
@@ -14842,6 +14848,7 @@ func to_snapshot_dict() -> Dictionary:
 		"withdrawal_peeling": _withdrawal_peeling,
 		"separation_velocity": _separation_velocity,
 		"far_flee_pace": _far_flee_pace, "sim_pulling_up": _sim_pulling_up.duplicate(),
+		"runner_uid": _runner_uid, "runner_at": _runner_at,
 		"fought_uids": _fought_uids.duplicate(), "fighting_men": _fighting_men.duplicate(),
 		"fighting_men_prev": _fighting_men_prev.duplicate(), "fighting_tick": _fighting_tick,
 		"front_at_act": _front_at_act.duplicate(), "front_count": _front_count,
@@ -14880,7 +14887,7 @@ func to_snapshot_dict() -> Dictionary:
 		"rout_herding": rout_herding, "rout_refuge_weight": rout_refuge_weight,
 		"rout_herd_radius": rout_herd_radius,
 		"rally_deal": rally_deal, "rout_reaction_time": rout_reaction_time,
-		"foot_pursuit": foot_pursuit, "horse_pursuit": horse_pursuit,
+		"foot_pursuit": foot_pursuit, "foot_chase_pace": foot_chase_pace, "horse_pursuit": horse_pursuit,
 		"cornered": cornered,
 		"combat_reface_snap_turn": combat_reface_snap_turn,
 		"combat_wheel_rate": _combat_wheel_rate, "combat_wheel_offset": _combat_wheel_offset,
@@ -15213,6 +15220,8 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	_far_flee_pace = float(d.get("far_flee_pace", _far_flee_pace))
 	_sim_pulling_up = PackedByteArray(d.get("sim_pulling_up", PackedByteArray()))
 	_fought_uids = PackedInt32Array(d.get("fought_uids", PackedInt32Array()))
+	_runner_uid = int(d.get("runner_uid", -1))
+	_runner_at = d.get("runner_at", RunnerAhead.NOBODY)
 	_fighting_men = PackedInt32Array(d.get("fighting_men", PackedInt32Array()))
 	_fighting_men_prev = PackedInt32Array(d.get("fighting_men_prev", PackedInt32Array()))
 	_fighting_tick = int(d.get("fighting_tick", -1))
@@ -15257,6 +15266,7 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	rout_refuge_weight = float(d.get("rout_refuge_weight", rout_refuge_weight))
 	rally_deal = int(d.get("rally_deal", rally_deal))
 	foot_pursuit = int(d.get("foot_pursuit", foot_pursuit))
+	foot_chase_pace = float(d.get("foot_chase_pace", foot_chase_pace))
 	horse_pursuit = int(d.get("horse_pursuit", horse_pursuit))
 	cornered = int(d.get("cornered", cornered))
 	rout_reaction_time = float(d.get("rout_reaction_time", rout_reaction_time))

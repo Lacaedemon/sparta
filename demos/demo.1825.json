@@ -1,6 +1,6 @@
 {
   "input": "demos/inputs/router-anchor-flight-side-1825.json",
-  "caption": "A brittle spear block (blue) facing west is ordered to attack a larger infantry block, breaks while still in contact and flees north and east. Each man runs on his own from the infantry he sees, and the infantry follows in its ranks, close enough behind that the two stay in contact to the end of the clip.",
+  "caption": "A brittle spear block (blue) facing west is ordered to attack a larger infantry block, breaks while still in contact and flees north and east. Each man runs on his own from the infantry he sees, and the infantry follows in its ranks at a jog. The spearmen get clear of it and rally.",
   "fixed_fps": 30,
   "max_frames": 440,
   "fps": 15,

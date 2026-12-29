@@ -2782,6 +2782,7 @@ func _on_soldier_tick() -> void:
 	# this frame before the bodies step, and only while some unit routs: nobody else asks.
 	if not get_tree().get_nodes_in_group("routers").is_empty():
 		SoldierFlight.prepare(frame, units, terrain, _sight_path_field)
+		RunnerAhead.look(units)   # the leaders of blocks that follow a rout pick their runners
 	# While the bodies step, a man reads another unit's men where they stood when the step began
 	# (Unit.seen_bodies), so no answer hangs on which unit steps first.
 	BodyStep.begin(units)

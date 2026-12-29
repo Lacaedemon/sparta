@@ -1,0 +1,53 @@
+{
+  "_comment": "Sixty of the player's swordsmen are sent at thirty-two archers (morale 6), who break and run for their own camp to the south, with a hill 12 m by 4.5 m in their way. The archers part round it. The man who leads the swordsmen picks one runner he sees, who goes round the west end, and the block goes that way after him at a jog, with its men in their ranks (worst 7.3 wu off, limit 13.5). By tick 600 it stands west of the rock, and it meets the archers again once they have rallied. Before, it ran flat out at the middle of all the runners, to the face of the rock (tick 360, x 744), with its men up to 13.6 wu off their places.",
+  "seed": "2406",
+  "map": {
+    "field": [1500, 1500],
+    "terrain": [
+      {
+        "rect": [620, 640, 240, 90],
+        "type": "hill",
+        "kind": "block"
+      }
+    ],
+    "spawn_line_ys": [400, 900]
+  },
+  "camera": [
+    {"tick": 0, "x": 740.0, "y": 640, "zoom": 0.9}
+  ],
+  "scenario": [
+    {
+      "team": 0,
+      "type": "Infantry",
+      "x": 730,
+      "y": 400,
+      "count": 60,
+      "facing": [0, 1]
+    },
+    {
+      "team": 1,
+      "type": "Archers",
+      "x": 745,
+      "y": 510,
+      "count": 32,
+      "facing": [0, -1],
+      "morale": 6
+    }
+  ],
+  "steps": [
+    {"tick": 8, "click": [730, 400]},
+    {"tick": 14, "rmb_click": [745, 510]}
+  ],
+  "state": [10, 60, 120, 180, 240, 300, 360, 420, 480, 540, 600, 660, 720, 780, 840],
+  "expect": [
+    {"tick": 10, "uid": 0, "field": "position", "value": [730, 400], "tol": 3},
+    {"tick": 10, "uid": 1, "field": "state", "value": "IDLE"},
+    {"tick": 240, "uid": 1, "field": "state", "value": "ROUTING"},
+    {"tick": 360, "uid": 1, "field": "state", "value": "ROUTING"},
+    {"tick": 360, "uid": 0, "field": "position", "value": [647, 521], "tol": 25},
+    {"tick": 600, "uid": 0, "field": "position", "value": [545, 534], "tol": 25},
+    {"tick": 600, "uid": 0, "field": "soldiers", "value": 60},
+    {"tick": 780, "uid": 0, "field": "soldiers_in_block_terrain", "value": 0},
+    {"tick": 840, "uid": 0, "field": "soldiers_in_block_terrain", "value": 0}
+  ]
+}
