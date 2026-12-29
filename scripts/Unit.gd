@@ -173,11 +173,13 @@ var _cached_combat_profile: Dictionary = {}
 # tick cannot hand its men an unbounded kick.
 @export var march_share_max_accel_mult: float = SoldierBodies.MARCH_SHARE_MAX_ACCEL_MULT
 # Which refuge this unit's routed men run for (SoldierFlight.Refuge: EDGE, their own rear edge,
-# or LINES, the nearest formed friendly unit; EACH leaves it to every man, SoldierFlightOwn).
-@export var rout_refuge: int = SoldierFlight.Refuge.EDGE
+# or LINES, the nearest formed friendly unit; EACH, the default, leaves it to every man,
+# SoldierFlightOwn).
+@export var rout_refuge: int = SoldierFlight.Refuge.EACH
 # How a routed man takes his line from the comrades he sees running ahead of him
-# (SoldierFlight.Follow: HERD, COLUMN or ALONE; EACH leaves it to every man, SoldierFlightOwn).
-@export var rout_follow: int = SoldierFlight.Follow.HERD
+# (SoldierFlight.Follow: HERD, COLUMN or ALONE; EACH, the default, leaves it to every man,
+# SoldierFlightOwn).
+@export var rout_follow: int = SoldierFlight.Follow.EACH
 # Under EACH, how many men in proportion draw each reading, in the order of
 # SoldierFlightOwn.FOLLOWS (herd, column, alone) and SoldierFlightOwn.REFUGES (edge, lines).
 @export var rout_follow_shares: PackedFloat64Array = PackedFloat64Array([1.0, 1.0, 1.0])
