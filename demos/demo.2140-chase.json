@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/stern-chase-canter.json",
+  "caption": "Two troops of horse go after the same foot, who are walking away. The left one is told to chase: it trots, runs in, and catches them. The right one has a plain attack order: it walks, and is still far off when the clip ends. Both now start clear of the foot and of each other; before, they started among them.",
+  "fixed_fps": 30,
+  "max_frames": 320,
+  "fps": 12,
+  "width": 640
+}
