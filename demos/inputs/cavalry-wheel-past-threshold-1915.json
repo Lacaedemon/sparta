@@ -1,18 +1,20 @@
 {
-  "_comment": "A troop of horse whose combat wheel falls more than 75 degrees behind an enemy among its ranks keeps wheeling (#1915). A player squadron (24 Cavalry) stands facing south; an enemy squadron (20 Cavalry) 15 m to its south-east, facing it, charges it with no player input. The squadron meets it from tick 331 and wheels its heading onto the enemy, whose centre is soon only about 1.6 m (32 wu) from its anchor, well inside its own footprint, so the bearing runs away faster than the wheel can follow. On main a37af5c0 the offset passed 75 degrees at tick 368 and the squadron turned in place, swinging its heading from 88 to 40 degrees by tick 378 with its blows withheld, and the turn left its ranks lying where the riders stood: grid_off_heading read 48.2 degrees at tick 380 and 48.1 at tick 450 on seed 0 (47.7 to 48.3 on seeds 0 to 4). Now the wheel keeps running: its offset passes 75 degrees at tick 368 and stays past it to the clip's end (80.5 degrees at tick 380, 92.7 at 450 and 98.8 at 520), and the ranks turn with the heading, so grid_off_heading reads 0.1 at both ticks on seeds 0 to 4. The tol of 1 degree is more than twice the up to 0.4 degrees that the 2-decimal facing alone can move the reading. Measured 2026-11-06 on 7e3e49cd against main a37af5c0. Both claims stay on grid_off_heading. The reading of the men themselves, rank_off_facing (how far the riders' ranks run off square to their own facings), reads 2.6 degrees at tick 380 and 7.4 at tick 450: the riders lag their places by up to 57 wu in the running wheel, which the 1-degree tol (set for the dump's rounding) does not allow. main's in-place turn read 48 on the grid. Measured 2026-12-01 on seed 0 with a FULL dump of this tree.",
+  "_comment": "A troop of horse wheels onto an enemy that charges it at an angle, and fights as it wheels. A player squadron (24 Cavalry) stands facing south; an enemy squadron (20 Cavalry), its nearest rider 6 m off to the south-east and its centre 56 degrees off the squadron's front, charges it with no player input. They meet by tick 210, and the squadron wheels its heading onto the enemy, 90 to 36 degrees by tick 490, its ranks turning with it: grid_off_heading stays within 1 degree. The clip was first staged with the squadrons 15 m apart from centre to centre, when the enemy's centre pressed in to 1.6 m from the squadron's own and its bearing ran more than 75 degrees ahead of the wheel. Now the ranks lock into each other rider against rider and the centres stay about 200 wu (10 m) apart, and at that first distance the blocks touch at the start. That a wheel under way goes on past 75 degrees is kept by test_combat_reface_wheel.gd. Measured 2026-12-28 on main 8d31bc7.",
   "seed": "19150",
   "scenario": [
     {"team": 0, "type": "Cavalry", "x": 800, "y": 500, "count": 24, "facing": [0, 1]},
-    {"team": 1, "type": "Cavalry", "x": 1020, "y": 700, "count": 20, "facing": [-1, -1]}
+    {"team": 1, "type": "Cavalry", "x": 1180, "y": 760, "count": 20, "facing": [-1, -1]}
   ],
-  "camera": [{"tick": 0, "x": 840.0, "y": 545.0, "zoom": 0.9}],
+  "camera": [{"tick": 0, "x": 930.0, "y": 590.0, "zoom": 0.9}],
   "steps": [],
-  "state": [10, 300, 340, 360, 370, 380, 400, 450, 520],
+  "state": [10, 120, 180, 230, 280, 330, 380, 430, 480, 520],
   "expect": [
     {"tick": 10, "uid": 0, "field": "state", "value": "IDLE"},
-    {"tick": 360, "uid": 0, "field": "in_enemy_contact", "value": true},
-    {"tick": 380, "uid": 0, "field": "grid_off_heading", "value": 0, "tol": 1.0},
-    {"tick": 450, "uid": 0, "field": "grid_off_heading", "value": 0, "tol": 1.0},
+    {"tick": 230, "uid": 0, "field": "in_enemy_contact", "value": true},
+    {"tick": 230, "uid": 0, "field": "facing", "value": [0.02, 1.0], "tol": 0.05},
+    {"tick": 330, "uid": 0, "field": "grid_off_heading", "value": 0, "tol": 1.0},
+    {"tick": 430, "uid": 0, "field": "grid_off_heading", "value": 0, "tol": 1.0},
+    {"tick": 520, "uid": 0, "field": "facing", "value": [0.81, 0.59], "tol": 0.08},
     {"tick": 520, "uid": 0, "field": "state", "value": "FIGHTING"}
   ]
 }
