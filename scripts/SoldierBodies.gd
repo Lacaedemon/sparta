@@ -297,7 +297,7 @@ static func step(unit: Unit, delta: float) -> void:
 	# follows the regiment's pace during the same pass (Unit.stamina_flow_per_s: regen at
 	# rest, neutral at a walk, a drain at a jog or sprint -- one reading per regiment per
 	# tick, since every body shares its unit's pace); rising from prone costs KAPPA_P on
-	# the tick it happens. The body still arrives at its slot below (it's down, not removed).
+	# the tick it happens. Until then he lies where he slid to (FallenMan).
 	# A man off the unit's pace -- a routed man, a rider riding a runner down or home from it, a
 	# rallied man still pulling up -- is billed at the pace he moved last tick (Unit.man_stamina_flow_per_s).
 	# So is a man on slow ground in a unit out of the fight, at the pace the same effort gives on
@@ -552,7 +552,10 @@ static func step(unit: Unit, delta: float) -> void:
 	var sep_vels: PackedVector2Array = _separate_same_unit(unit, n, target_slots, is_engaged, delta)
 	var terrain_guard: Dictionary = _terrain_entry_guard(unit, n)
 	var standing: StandingBodies = GroundField.active.standing if GroundField.active != null else null
-	var stood: PackedVector2Array = unit._sim_soldier_pos.duplicate() if standing != null else PackedVector2Array()
+	var down: PackedInt32Array = FallenMan.lying(unit, n)
+	var stood: PackedVector2Array = unit._sim_soldier_pos.duplicate() \
+			if standing != null or not down.is_empty() else PackedVector2Array()
+	var went: PackedVector2Array = unit._sim_body_vel.duplicate() if not down.is_empty() else PackedVector2Array()
 	# A man in the follow mode (Unit.follow_leader, SoldierFollow) steers on another man: his
 	# slot this tick is his place beside or behind that man, and he heads for it the way a man in
 	# a file does (SoldierFollowSteer.steer_point), not along the slot grid's corridors.
@@ -907,6 +910,7 @@ static func step(unit: Unit, delta: float) -> void:
 			if (pursuing and SoldierPursuitStep.chasing(unit, i)) or (pulling and unit.pulling_up(i)):
 				unit._sim_soldier_pos[i] = free[0][i]
 				unit._sim_body_vel[i] = free[1][i]
+	FallenMan.lie(unit, down, stood, went, delta)   # a man who is down goes to no place
 	if standing != null:
 		StepRound.hold(standing, unit, stood)
 	_keep_out_of_terrain(unit, n, terrain_guard, delta)

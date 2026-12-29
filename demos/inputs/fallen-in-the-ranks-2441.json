@@ -1,0 +1,129 @@
+{
+ "_comment": "A foot soldier knocked down in the front rank lies where he fell until he is up. Forty-eight foot stand in four ranks and sixteen enemy horse charge them from the south. On the clip's own seed the man at the west end of the front rank falls at tick 212 and is up at tick 284; he goes back to his place only then. Before, his body was drawn back to its place while he lay there (up to 15 wu/s on this seed). A blow on the man as he lies can still shove him. On seeds 0 to 4 the first man falls at tick 212.",
+ "seed": "24417",
+ "all_teams_control": true,
+ "map": {
+  "field": [
+   900,
+   1500
+  ],
+  "terrain": [],
+  "spawn_lines": [
+   300.0,
+   1200.0
+  ]
+ },
+ "camera": [
+  {
+   "tick": 0,
+   "x": 450,
+   "y": 560,
+   "zoom": 1.29
+  }
+ ],
+ "scenario": [
+  {
+   "team": 0,
+   "type": "Infantry",
+   "x": 450,
+   "y": 500,
+   "facing": [
+    0,
+    1
+   ],
+   "count": 48,
+   "frontage": 12
+  },
+  {
+   "team": 1,
+   "type": "Cavalry",
+   "x": 450,
+   "y": 800,
+   "facing": [
+    0,
+    -1
+   ],
+   "count": 16,
+   "frontage": 8
+  }
+ ],
+ "steps": [
+  {
+   "tick": 4,
+   "click": [
+    450,
+    800
+   ]
+  },
+  {
+   "tick": 8,
+   "rmb_click": [
+    450,
+    500
+   ]
+  },
+  {
+   "tick": 12,
+   "click": [
+    800,
+    300
+   ]
+  }
+ ],
+ "state": [
+  8,
+  30,
+  45,
+  60,
+  75,
+  90,
+  105,
+  120,
+  135,
+  150,
+  165,
+  180,
+  195,
+  210,
+  225,
+  240,
+  255,
+  270,
+  285,
+  300,
+  315,
+  330,
+  345,
+  360
+ ],
+ "expect": [
+  {
+   "tick": 8,
+   "uid": 0,
+   "field": "position",
+   "value": [
+    450.0,
+    500.0
+   ],
+   "tol": 1.0
+  },
+  {
+   "tick": 180,
+   "uid": 0,
+   "field": "soldiers",
+   "value": 48
+  },
+  {
+   "tick": 240,
+   "uid": 0,
+   "field": "soldiers",
+   "value": 48
+  },
+  {
+   "tick": 240,
+   "uid": 0,
+   "field": "in_enemy_contact",
+   "value": true
+  }
+ ]
+}

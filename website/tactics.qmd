@@ -826,6 +826,7 @@ A stationary, settled rank resists being bowled over far more reliably than troo
 **A runner who falls does not run on.**
 A routed man who is knocked down slides a couple of metres and lies there until he is up.
 Then he has to start running again from a stand, so his pursuers close on him.
+A man knocked down in the ranks lies there too, and goes back to his place only once he is up.
 
 A cluster of prone soldiers in the front rank is a warning sign: your line is tired or
 outmatched there, and each fallen body briefly opens a gap in your defence before they
