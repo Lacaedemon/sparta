@@ -1,0 +1,4 @@
+{
+  "skip": true,
+  "reason": "Only the check that reads recordings of clips changes; nothing in the game does."
+}

@@ -842,7 +842,7 @@ An exemption can only name a metric the analyzer emits, so one keyed on a retire
 A dump taken before `relations` existed is not judged by the relational checks.
 Facing flutter is the small-amplitude counterpart of whipsaw: a facing that flips back and
 forth sample after sample, however small each swing, while marching out of contact.
-It fails on more than three reversals in a row over samples at most four ticks apart.
+It fails on more than three reversals in a row, with the samples, and the turns themselves, at most four ticks apart.
 A period-2 flip only shows on per-tick samples, so it needs a per-tick dump to see that.
 Run it headless over a dump directory:
 

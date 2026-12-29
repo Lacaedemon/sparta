@@ -166,6 +166,7 @@ res://test/unit/test_last_unit_rally_demo_scenario.gd	244
 res://test/unit/test_lateral_pivot_maneuver.gd	1
 res://test/unit/test_leaves_room.gd	0
 res://test/unit/test_leaves_the_square.gd	50
+res://test/unit/test_line_front.gd	6
 res://test/unit/test_loadout_combat_equivalence.gd	2
 res://test/unit/test_loadout_registry.gd	0
 res://test/unit/test_local_combat_status.gd	0

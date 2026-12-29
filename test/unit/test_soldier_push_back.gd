@@ -148,6 +148,17 @@ func test_a_man_keeps_behind_the_man_of_his_file_between_him_and_his_place() -> 
 			"a unit that deals no files: he goes round him")
 
 
+## A man who stands on his place when a blow sets him moving has nowhere to go, so he does not leave
+## it to go round a man of his file, on whichever side of him that man stands. He does make way for
+## one whose own place lies past him.
+func test_a_man_knocked_on_his_own_place_does_not_leave_it_to_go_round_his_file_mate() -> void:
+	assert_true(_keeps_behind([0.0, 10.0], [0.0, 10.0], [3, 3]), "the man before him in the file")
+	assert_true(_keeps_behind([0.0, -10.0], [0.0, -10.0], [3, 3]), "the man behind him in the file")
+	assert_true(_keeps_behind([0.0, 10.0], [0.0, 12.0], [3, 3]), "a man still on his way to his place")
+	assert_false(_keeps_behind([0.0, 10.0], [0.0, -10.0], [3, 3]),
+			"a man who has to pass him to reach his place: he steps aside for him")
+
+
 ## A man coming into his file from beside it, level with the man he is to stand next to and a little
 ## ahead of him on the way to his place, has nobody before him to wait on: he goes round that man's
 ## shoulder. The man a pace behind him in the file still waits.

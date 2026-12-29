@@ -24,10 +24,12 @@ static func on(boxes: Array[KeepOffBox], from: Vector2, to: Vector2, front: Vect
 
 ## The front for a leg of the way of `unit`, of extents `half`, past the boxes of `ways`: as `on` says of the last, which
 ## ends where it is to stand (RouteRoundBoxes.ends_at), and the way it goes on any other. Friends who are to march off
-## leave it their ground, so that it need not fit beside them.
+## leave it their ground, so that it need not fit beside them. A block told to keep the front of its line does (LineFront).
 static func on_leg(unit: Unit, ways: RouteRoundBoxes, from: Vector2, to: Vector2, front: Vector2, half: Vector2) -> Vector2:
 	if to != ways.ends_at:
 		return from.direction_to(to)
+	if LineFront.holds(unit, to - from):
+		return unit.current_order.line_front
 	return on(ways.boxes.filter(func(b: KeepOffBox) -> bool: return not ways.leaving.has(b)), from, to, front, half,
 			unit.soldier_body_radius())
 

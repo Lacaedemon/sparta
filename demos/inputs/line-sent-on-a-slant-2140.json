@@ -1,0 +1,33 @@
+{
+  "_comment": "Three small blocks of foot, 48 swordsmen, 40 spearmen and 48 swordsmen, stand in line facing north half a metre from each other. One box takes all three, and at tick 40 one right-click sends their middle 15 m away, ahead and to the right (north-east). None has room to wheel on to that way without going in among the men beside it, so all three go aslant with their fronts kept and halt in line, still facing north. No enemy, no terrain.",
+  "seed": "60317",
+  "drill": true,
+  "map": {
+    "field": [0, 0, 1500, 1000],
+    "terrain": []
+  },
+  "scenario": [
+    {"team": 0, "type": "Infantry", "x": 532, "y": 700, "count": 48, "facing": [0, -1]},
+    {"team": 0, "type": "Spearmen", "x": 630, "y": 700, "count": 40, "facing": [0, -1]},
+    {"team": 0, "type": "Infantry", "x": 728, "y": 700, "count": 48, "facing": [0, -1]}
+  ],
+  "camera": [
+    {"tick": 0, "x": 690, "y": 570, "zoom": 1.3}
+  ],
+  "steps": [
+    {"tick": 12, "box": {"from": [400, 840], "to": [900, 560]}},
+    {"tick": 40, "rmb_click": [750, 425]}
+  ],
+  "state": [8, 60, 120, 240, 360, 480, 600, 720, 840, 960, 1080],
+  "expect": [
+    {"tick": 8, "uid": 1, "field": "position", "value": [630, 700]},
+    {"tick": [120, 600], "uid": 0, "field": "state", "value": "MOVING"},
+    {"tick": 360, "uid": 0, "field": "facing", "value": [0, -1]},
+    {"tick": 360, "uid": 1, "field": "facing", "value": [0, -1]},
+    {"tick": 360, "uid": 2, "field": "facing", "value": [0, -1]},
+    {"tick": 960, "uid": 0, "field": "position", "value": [652, 425], "tol": 5},
+    {"tick": 960, "uid": 1, "field": "position", "value": [750, 425], "tol": 5},
+    {"tick": 960, "uid": 2, "field": "position", "value": [848, 425], "tol": 5},
+    {"tick": 960, "uid": 1, "field": "facing", "value": [0, -1]}
+  ]
+}
