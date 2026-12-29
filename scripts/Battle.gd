@@ -2245,7 +2245,7 @@ func _physics_process(delta: float) -> void:
 		# The pace this tick is run at, which the engine set before the tick opened. A change of
 		# slow motion made since then is for the next one.
 		Replay.record_time_scale_change(_tick, roundf(get_physics_process_delta_time()
-				* SimClock.TICKS_PER_S * 1e6) / 1e6)
+				* SimClock.ticks_per_s * 1e6) / 1e6)
 		for o in _pending_orders:
 			Replay.record_order(_tick, o["units"], Vector2(o["x"], o["y"]), o["target"],
 					int(o.get("mode", OrderMode.NORMAL)),

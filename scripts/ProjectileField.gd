@@ -259,7 +259,7 @@ func _remove_at(index: int) -> void:
 
 ## The fixed physics step (deterministic); 1/60 fallback when no SceneTree is available.
 func get_physics_delta() -> float:
-	return 1.0 / float(maxi(1, SimClock.TICKS_PER_S))
+	return 1.0 / float(maxi(1, SimClock.ticks_per_s))
 
 
 ## Drop all in-flight projectiles and lodged shield records.

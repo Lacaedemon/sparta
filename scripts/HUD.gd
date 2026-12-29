@@ -105,7 +105,7 @@ var _unit_card_tray: UnitCardTray
 # reads below target if the sim can't keep up with a large battle. See _on_physics_tick.
 var _tick_count: int = 0
 var _tick_rate_window: float = 0.0
-var _live_tick_rate: float = SimClock.TICKS_PER_S   # sane value before the first sample
+var _live_tick_rate: float = SimClock.ticks_per_s   # sane value before the first sample
 # Perf graph samples on a fixed real-time cadence (below), independent of render frame rate --
 # see _PERF_GRAPH_SAMPLE_SECONDS.
 var _perf_graph_sample_window: float = 0.0

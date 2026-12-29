@@ -75,8 +75,8 @@ func test_every_speed_leaves_a_tick_as_long_as_it_was_fought() -> void:
 			SimClock.watch_at(watched)
 			var at: String = "fought at %s, watched at %s" % [fought, watched]
 			assert_eq((1.0 / Engine.physics_ticks_per_second) * Engine.time_scale,
-					(1.0 / SimClock.TICKS_PER_S) * fought, at)
-			assert_almost_eq(Engine.physics_ticks_per_second, roundi(SimClock.TICKS_PER_S * watched), 1, at)
+					(1.0 / SimClock.ticks_per_s) * fought, at)
+			assert_almost_eq(Engine.physics_ticks_per_second, roundi(SimClock.ticks_per_s * watched), 1, at)
 			assert_eq(SimClock.pace(), fought, at)
 
 
@@ -84,6 +84,6 @@ func test_leaving_a_replay_watched_slowly_gives_the_engine_its_speed_back() -> v
 	Replay.mode = Replay.Mode.PLAYBACK
 	var battle: Node = _battle()
 	battle.get_node("HUD")._cycle_slowmo()
-	assert_eq([Engine.physics_ticks_per_second, SimClock.pace()], [SimClock.TICKS_PER_S / 2, 1.0])
+	assert_eq([Engine.physics_ticks_per_second, SimClock.pace()], [SimClock.ticks_per_s / 2, 1.0])
 	battle.free()
-	assert_eq([Engine.physics_ticks_per_second, Engine.time_scale], [SimClock.TICKS_PER_S, 1.0])
+	assert_eq([Engine.physics_ticks_per_second, Engine.time_scale], [SimClock.ticks_per_s, 1.0])
