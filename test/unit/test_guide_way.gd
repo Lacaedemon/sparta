@@ -29,6 +29,8 @@ func _start(scenario: Array, rock: Array = [], draw: int = 2047) -> Array[Unit]:
 	_battle = load("res://scenes/Battle.tscn").instantiate()
 	_battle.drill_mode = true
 	_battle.scenario = scenario
+	_battle.terrain = _battle.TERRAIN.filter(   # its hill, and no wood for a man to go round
+			func(patch: Dictionary) -> bool: return patch["kind"] == "block")
 	add_child(_battle)
 	for _i in range(8):
 		await get_tree().physics_frame

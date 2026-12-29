@@ -72,6 +72,7 @@ func _re_form(count: int, from: int, files: int, order: int = Unit.FORMATION_NOR
 	_battle.drill_mode = true   # set before add_child so Battle._ready reads it
 	_battle.scenario = [{"team": 0, "type": "Spearmen", "x": 500, "y": 300, "count": count,
 			"facing": [0, 1], "formation": order, "frontage": from}] + others
+	_battle.terrain = []   # open ground: no wood for a man to go round
 	add_child(_battle)
 	for _i in range(40):
 		await get_tree().physics_frame
