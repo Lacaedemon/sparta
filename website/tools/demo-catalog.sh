@@ -178,6 +178,7 @@ DEMOS=(
   "turn_explicatio_deep|demos/inputs/turn-explicatio-deep-1967.json|30|720|720|input"
   "explicatio_files_first|demos/inputs/explicatio-files-first-1967.json|30|950|720|input"
   "own_ground|demos/inputs/each-man-on-his-ground-2130.json|30|690|720|input"
+  "through_the_trees|demos/inputs/through-the-trees-2132.json|30|1250|720|input"
   "explicatio_held_by_terrain|demos/inputs/explicatio-held-by-terrain-1967.json|30|600|720|input"
   "explicatio_held_against_rock|demos/inputs/explicatio-held-against-rock-1967.json|30|750|720|input"
   "files_leave_room|demos/inputs/files-leave-room-2123.json|30|900|720|input"

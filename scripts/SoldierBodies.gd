@@ -332,7 +332,11 @@ static func step(unit: Unit, delta: float) -> void:
 		unit._sim_to_place = PackedVector2Array()
 		var flight_t0: int = Time.get_ticks_usec()
 		var flight_guard: Dictionary = _terrain_entry_guard(unit, n)
+		var trees: StandingBodies = GroundField.active.standing if GroundField.active != null else null
+		var began: PackedVector2Array = unit._sim_soldier_pos.duplicate() if trees != null else PackedVector2Array()
 		SoldierFlightStep.step(unit, n, flight_guard, delta)
+		if trees != null:
+			StepRound.hold(trees, unit, began)
 		_keep_out_of_terrain(unit, n, flight_guard, delta)
 		SoldierFlight.work_usec += Time.get_ticks_usec() - flight_t0
 		return
@@ -547,6 +551,8 @@ static func step(unit: Unit, delta: float) -> void:
 	# In-transit same-unit standoff velocities for crowding same-unit bodies:
 	var sep_vels: PackedVector2Array = _separate_same_unit(unit, n, target_slots, is_engaged, delta)
 	var terrain_guard: Dictionary = _terrain_entry_guard(unit, n)
+	var standing: StandingBodies = GroundField.active.standing if GroundField.active != null else null
+	var stood: PackedVector2Array = unit._sim_soldier_pos.duplicate() if standing != null else PackedVector2Array()
 	# A man in the follow mode (Unit.follow_leader, SoldierFollow) steers on another man: his
 	# slot this tick is his place beside or behind that man, and he heads for it the way a man in
 	# a file does (SoldierFollowSteer.steer_point), not along the slot grid's corridors.
@@ -702,6 +708,11 @@ static func step(unit: Unit, delta: float) -> void:
 		# faster than that clamp (a knockback -- see the clamp's own comment) never gets
 		# slammed back down to it; only NEW speed this tick's own steering adds gets bounded.
 		var pre_tick_speed: float = unit._sim_body_vel[i].length()
+		# He bears round the trunk or boulder in his way (StepRound).
+		if standing != null and is_engaged[i] == 0:
+			var carried: Vector2 = keep_carried[i] if keeper else feed_forward
+			desired_vel = StepRound.way(standing, unit._sim_soldier_pos[i], desired_vel, body_radius,
+					unit.obstacle_look, unit._sim_to_place[i], carried.length() <= REST_SPEED, unit.walk_speed)
 		# Apply kinetic friction damping (Newton's laws collision phase 1) to the velocity
 		# CARRIED OVER from last tick, before this tick's arrival/steering command: velocity
 		# held from a knockback or collision decays over time on its own (stationary/slow bodies
@@ -896,6 +907,8 @@ static func step(unit: Unit, delta: float) -> void:
 			if (pursuing and SoldierPursuitStep.chasing(unit, i)) or (pulling and unit.pulling_up(i)):
 				unit._sim_soldier_pos[i] = free[0][i]
 				unit._sim_body_vel[i] = free[1][i]
+	if standing != null:
+		StepRound.hold(standing, unit, stood)
 	_keep_out_of_terrain(unit, n, terrain_guard, delta)
 
 

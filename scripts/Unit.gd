@@ -196,6 +196,9 @@ var _cached_combat_profile: Dictionary = {}
 # How long a routed man takes to look round and choose his way again, in seconds
 # (SoldierFlightStep; rout_reaction_ticks).
 @export var rout_reaction_time: float = ROUT_REACTION_TIME
+# How far off a man bears round a trunk or boulder in his way, wu (StepRound): two or three paces,
+# the sim's own choice.
+@export var obstacle_look: float = StepRound.LOOK
 # Whether a rallied unit's men are dealt places from where they stand (RallyDeal.STAND) or
 # walk back to their own places in their files (RallyDeal.OWN); see _rally. Riders back from a chase
 # read it too (RidersFallIn).
@@ -14714,7 +14717,7 @@ func to_snapshot_dict() -> Dictionary:
 		"guide_wheel_pace": guide_wheel_pace,
 		"guide_front": guide_front, "guide_front_mark": guide_front_mark,
 		"guide_way": guide_way.duplicate(), "guide_way_to": guide_way_to,
-		"guide_ample_way": guide_ample_way, "guide_goes_on_at": guide_goes_on_at,
+		"guide_ample_way": guide_ample_way, "guide_goes_on_at": guide_goes_on_at, "obstacle_look": obstacle_look,
 		"guide_turn_rate": _guide_turn_rate, "guide_sidesteps": guide_sidesteps,
 		"guide_aside": guide_aside, "guide_aside_mark": guide_aside_mark, "turned_aside": _turned_aside,
 		"guide_held_route": _guide_held_route.duplicate(), "guide_held_pace": _guide_held_pace,
@@ -15046,6 +15049,7 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	guide_gait = float(d.get("guide_gait", -1.0))
 	keep_close_rate = float(d.get("keep_close_rate", KEEP_CLOSE_RATE))
 	dress_past = float(d.get("dress_past", DressOnTheLine.PAST))
+	obstacle_look = float(d.get("obstacle_look", StepRound.LOOK))
 	stray_distance = float(d.get("stray_distance", STRAY_DISTANCE))
 	keep_guide_file = int(d.get("keep_guide_file", -1))
 	guide_awaits_right = bool(d.get("guide_awaits_right", false))

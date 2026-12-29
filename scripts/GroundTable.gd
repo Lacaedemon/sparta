@@ -8,7 +8,8 @@ extends RefCounted
 
 const WorldScaleRef = preload("res://scripts/WorldScale.gd")
 
-const NUMBER_KEYS := ["terrain_factor", "water_depth_m", "obstacle_spacing_m", "foot_friction"]
+const NUMBER_KEYS := ["terrain_factor", "water_depth_m", "obstacle_spacing_m",
+		"obstacle_diameter_m", "foot_friction"]
 
 
 ## Read and parse the table at `path`. Returns {error: String} on any problem.
@@ -41,12 +42,16 @@ static func parse_table(raw: Dictionary) -> Dictionary:
 				return {"error": "ground type '%s' needs a finite, non-negative '%s'" % [id, key]}
 		if float(t["terrain_factor"]) <= 0.0:
 			return {"error": "ground type '%s' needs a positive terrain_factor" % id}
+		if float(t["obstacle_spacing_m"]) > 0.0 and (float(t["obstacle_diameter_m"]) <= 0.0
+				or float(t["obstacle_diameter_m"]) >= float(t["obstacle_spacing_m"])):
+			return {"error": "ground type '%s' needs obstacles of some breadth, less than their spacing" % id}
 		types[str(id)] = {
 			"id": str(id),
 			"name": str(t.get("name", id)),
 			"terrain_factor": float(t["terrain_factor"]),
 			"water_depth": WorldScaleRef.m_to_wu(float(t["water_depth_m"])),
 			"obstacle_spacing": WorldScaleRef.m_to_wu(float(t["obstacle_spacing_m"])),
+			"obstacle_diameter": WorldScaleRef.m_to_wu(float(t["obstacle_diameter_m"])),
 			"foot_friction": float(t["foot_friction"]),
 		}
 	var default_id: String = str(raw.get("default", ""))

@@ -3559,6 +3559,32 @@ Those files drop back in the wood while the rest jog on beside it,
 and they run up into the line again when the regiment halts.
 :::
 
+A custom map can also lay **old woods** and **boulder fields**, where every trunk and every stone stands in the way.
+Each man goes round the one in front of him by himself:
+
+- **In woods** the trunks stand about 5 m apart, so a block gets through with its files parting and closing,
+  and it is whole again on the far side.
+- **Among boulders** there is less room beside each stone.
+  Men wait behind it for their turn, and the block strings out until it is clear.
+
+So give a boulder field a wide berth when a foe is near, and expect gaps in any line that fights among trees.
+
+::: {#fig-through-the-trees .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/through_the_trees.jpg">
+  <source src="media/through_the_trees.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Sixty foot march through a belt of old woods.
+Each man bears round the trunk in his own way, the files part and close again,
+and the block comes out whole.
+:::
+
 A unit rounds a hill corner by corner, far enough out for the whole block to swing clear of the rock.
 At each corner it makes for the next one along, never back to the one it has passed,
 so a spot or a foe straight behind a wide hill can be reached.

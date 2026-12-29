@@ -829,6 +829,7 @@ func _ready() -> void:
 	GroundField.active = GroundField.from_terrain(terrain)
 	GroundField.active.rivers = rivers
 	RiverCrossing.lay(rivers, terrain, field, wading_limit)
+	GroundField.active.standing = StandingBodies.from_terrain(terrain, GroundField.active)
 
 	# Build the procedural ground/terrain art (TerrainArt; render-only, fixed art seed --
 	# see the _ground_texture field docs). Built here once; _draw only ever samples them.
@@ -1086,6 +1087,8 @@ func _draw() -> void:
 		else:
 			draw_rect(patch["rect"], col)
 		draw_rect(patch["rect"], col.darkened(0.35), false, 2.0)
+	if GroundField.active != null and GroundField.active.standing != null:
+		StandingArt.draw(self, GroundField.active.standing)
 
 
 ## Deploys the campaign army of `side` as its regiments are, up to CampaignBattle.MAX_UNITS of

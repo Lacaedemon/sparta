@@ -125,7 +125,8 @@ avoid the per-unit-type terrain tables of OpenRA, Wesnoth and Total War mods.
 ## Ground data model (step 1)
 
 Ground types live in [`data/ground_types.json`](../data/ground_types.json),
-each with a Pandolf terrain factor, water depth and obstacle spacing in metres,
+each with a Pandolf terrain factor, water depth in metres,
+the spacing and breadth of whatever stands on it in metres,
 and foot friction relative to firm ground.
 [`GroundTable.gd`](../scripts/GroundTable.gd) parses the file strictly
 and converts its lengths to world units once, at load.
@@ -142,7 +143,8 @@ and an impassable patch carries no ground, since no man stands on it.
 A patch that only lays ground is a `slow` patch with `speed` 1.0:
 its ground alone then says how much it slows a man (step 2 below).
 
-Obstacles and footing are 0 or 1.0 on every shipped type until their own steps give them sourced values.
+Footing is 1.0 on every shipped type until its own step gives it sourced values,
+and only `woods` and `boulders` have anything standing on them (step 4 below).
 Water lies in a map's rivers (step 5 below) rather than in a ground type, whose water depth stays 0.
 Polygon patches are left for a later step;
 patches are rectangles, like every other terrain reader today.
@@ -176,6 +178,33 @@ In a unit in contact with a foe every man is billed alike, on any ground: a figh
 Men on firm ground pay for the block's pace, as before.
 
 Not modelled yet: a leader who slows or halts for the men behind (step 7).
+
+## Trees and boulders (step 4)
+
+A map patch whose `ground` is `woods` or `boulders` has round bodies standing on it
+([`StandingBodies.gd`](../scripts/StandingBodies.gd)):
+one to each square of the ground's spacing, each somewhere within its own square.
+Where in it is dealt from the patch's place on the map, so a map has the same trees in every battle and every replay.
+None stands in a river, in rock, or where a later patch lies over the wood.
+
+`woods` takes its numbers from the primeval beech forest of Uholka in Ukraine:
+435 living trees and 36.6 m2 of trunk to the hectare (Stillhard et al. 2019, Ecology 100(11), e02845),
+which makes one tree to each square 4.8 m a side, with a mean trunk 0.33 m across.
+Those figures were read in a search excerpt, not in the paper itself.
+`boulders` (6 m apart, 1.5 m across) is the sim's own choice, as we have found no measured boulder field.
+
+Each man goes round by himself ([`StepRound.gd`](../scripts/StepRound.gd)).
+He sees the trunk a few paces off and bears off just enough to clear it,
+on the side his own way already passes it, and he is back on his way beyond it.
+So files part and close again with nobody ordering it.
+Between men at 0.9 m a file a trunk takes about the room there is, so a block passes with its men brushing past each other.
+A boulder takes more: the men behind it wait until there is room beside it, and the block strings out.
+Routed men and riders in a chase go round in the same way,
+and neither a man's own step nor a press of bodies carries him into a trunk.
+A man in a fight keeps his feet and is only held off it.
+
+The forest of the standard battlefield names no ground, so it has no trunks yet, and older maps play as they did.
+Not modelled yet: a trunk as cover from missiles, and a block marching with no man simulated one by one.
 
 ## Footing in the shove (step 3)
 

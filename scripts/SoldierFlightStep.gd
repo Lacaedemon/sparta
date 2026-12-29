@@ -39,6 +39,7 @@ static func step(unit: Unit, n: int, guard: Dictionary, delta: float) -> void:
 	new_vels.resize(n)
 	var comrade_cells: Dictionary = SoldierComradeCells.grid(unit) \
 			if unit.rout_follow != SoldierFlight.Follow.ALONE else {}
+	var trees: StandingBodies = GroundField.active.standing if GroundField.active != null else null
 	for i in range(n):
 		var pos: Vector2 = unit._sim_soldier_pos[i]
 		var vel: Vector2 = unit._sim_body_vel[i]
@@ -56,6 +57,8 @@ static func step(unit: Unit, n: int, guard: Dictionary, delta: float) -> void:
 		if own != Vector2.ZERO and not guard.is_empty() and guard["inside"][i] == 0:
 			desired = SoldierBodies.router_terrain_avoid(pos, vel, pos + own * LOOK_AHEAD,
 					desired, guard["grown"], body_accel, delta)
+		if trees != null:
+			desired = StepRound.way(trees, pos, desired, unit.soldier_body_radius(), unit.obstacle_look)
 		var pre: float = vel.length()
 		var damped: Vector2 = SoldierCollision.apply_kinetic_friction(vel, mass, 0.0, delta)
 		var cap: float = maxf(cap_floor, pre)

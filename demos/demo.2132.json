@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/through-the-trees-2132.json",
+  "caption": "Trees are bodies men step round. Sixty foot march through a belt of old woods with a trunk every 4.8 m: each man bears round the trunk in his own way, so the files part and close again on their own, and the block comes out whole. Before, a wood had no trees standing in it and only slowed the men.",
+  "fixed_fps": 30,
+  "max_frames": 1250,
+  "fps": 15,
+  "width": 720
+}

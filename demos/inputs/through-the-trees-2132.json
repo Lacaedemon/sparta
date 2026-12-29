@@ -1,0 +1,20 @@
+{
+  "_comment": "Sixty foot, ten files wide and six deep, march from west to east through a belt of old woods whose trunks stand 4.8 m apart. Each man bears round the trunk in his own way, on the side he already passes it, so files part and close again on their own; beyond the trees the block is whole. Drill mode, one team, the men keep formation on each other.",
+  "seed": "52917",
+  "drill": true,
+  "map": {
+    "field": [1360, 640],
+    "terrain": [{"rect": [420, 40, 480, 560], "type": "forest", "kind": "slow", "speed": 0.9, "ground": "woods"}]
+  },
+  "camera": [{"tick": 0, "x": 400, "y": 320, "zoom": 1.7}, {"tick": 200, "x": 400, "y": 320, "zoom": 1.7}, {"tick": 2100, "x": 1000, "y": 320, "zoom": 1.7}],
+  "scenario": [
+    {"team": 0, "type": "Infantry", "x": 270, "y": 320, "count": 60, "frontage": 10, "facing": [1, 0], "relational_keeping": true}
+  ],
+  "steps": [{"tick": 12, "click": [270, 320]}, {"tick": 26, "rmb_click": [1120, 320]}],
+  "state": [8, 400, 800, 1200, 1600, 2000, 2400, 2800],
+  "expect": [
+    {"tick": 8, "uid": 0, "field": "position", "value": [270, 320], "tol": 1},
+    {"tick": 1200, "uid": 0, "field": "position", "value": [676, 318], "tol": 12},
+    {"tick": 2800, "uid": 0, "field": "position", "value": [1120, 320], "tol": 2}
+  ]
+}
