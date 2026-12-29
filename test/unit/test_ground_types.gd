@@ -12,9 +12,9 @@ func _valid_raw() -> Dictionary:
 		"default": "open",
 		"types": {
 			"open": {"terrain_factor": 1.0, "water_depth_m": 0.0,
-					"obstacle_spacing_m": 0.0, "foot_friction": 1.0},
+					"obstacle_spacing_m": 0.0, "obstacle_diameter_m": 0.0, "foot_friction": 1.0},
 			"ford": {"terrain_factor": 1.1, "water_depth_m": 0.5,
-					"obstacle_spacing_m": 2.0, "foot_friction": 0.8},
+					"obstacle_spacing_m": 2.0, "obstacle_diameter_m": 0.5, "foot_friction": 0.8},
 		},
 		"legacy_patch_types": {"forest": "ford"},
 	}
@@ -41,13 +41,14 @@ func test_shipped_terrain_factors_are_the_pandolf_measured_values() -> void:
 				0.0001, "%s carries Soule and Goldman's measured factor" % id)
 
 
-func test_every_shipped_type_is_dry_clear_firm_ground_for_now() -> void:
-	# Water, obstacles and footing arrive with their own terrain steps; until then
-	# every shipped type must carry the values that change nothing.
+func test_every_shipped_type_is_dry_firm_ground_for_now() -> void:
+	# Water and footing arrive with their own terrain steps; until then every shipped
+	# type must carry the values that change nothing. Only woods and boulder fields
+	# have anything standing on them.
 	for id in GroundTypes.table()["types"]:
 		var g: Dictionary = GroundTypes.ground(id)
 		assert_eq(float(g["water_depth"]), 0.0, "%s has no standing water" % id)
-		assert_eq(float(g["obstacle_spacing"]), 0.0, "%s has no obstacles" % id)
+		assert_eq(float(g["obstacle_spacing"]) > 0.0, id in ["woods", "boulders"], "%s: what stands on it" % id)
 		assert_eq(float(g["foot_friction"]), 1.0, "%s keeps today's footing" % id)
 
 
@@ -59,6 +60,7 @@ func test_parse_converts_metres_to_world_units_once() -> void:
 	assert_eq(float(ford["water_depth"]), 0.5 * WorldScaleRef.WU_PER_M, "depth in world units")
 	assert_eq(float(ford["obstacle_spacing"]), 2.0 * WorldScaleRef.WU_PER_M,
 			"obstacle spacing in world units")
+	assert_eq(float(ford["obstacle_diameter"]), 0.5 * WorldScaleRef.WU_PER_M, "and their breadth")
 	assert_almost_eq(float(ford["foot_friction"]), 0.8, 0.0001, "friction is dimensionless")
 	assert_eq(str(ford["id"]), "ford", "the record knows its own id")
 	assert_eq(str(ford["name"]), "ford", "a missing display name falls back to the id")

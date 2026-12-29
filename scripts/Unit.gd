@@ -196,6 +196,9 @@ var _cached_combat_profile: Dictionary = {}
 # How long a routed man takes to look round and choose his way again, in seconds
 # (SoldierFlightStep; rout_reaction_ticks).
 @export var rout_reaction_time: float = ROUT_REACTION_TIME
+# How far off a man bears round a trunk or boulder in his way, wu (StepRound): two or three paces,
+# the sim's own choice.
+@export var obstacle_look: float = StepRound.LOOK
 # Whether a rallied unit's men are dealt places from where they stand (RallyDeal.STAND) or
 # walk back to their own places in their files (RallyDeal.OWN); see _rally. Riders back from a chase
 # read it too (RidersFallIn).

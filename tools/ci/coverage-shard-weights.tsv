@@ -391,6 +391,7 @@ res://test/unit/test_stance_taken.gd	42
 res://test/unit/test_stands_clear.gd	52
 res://test/unit/test_state_transcript_routing.gd	7
 res://test/unit/test_step_off.gd	600
+res://test/unit/test_steps_round_trees.gd	120
 res://test/unit/test_steps_up.gd	0
 res://test/unit/test_subcommander.gd	1
 res://test/unit/test_subunit_structure.gd	2

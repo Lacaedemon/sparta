@@ -4,8 +4,9 @@ extends RefCounted
 ## ground carries, read by the man standing on it (docs/terrain-design.md). A ground
 ## type knows nothing about unit types. Each type is a Dictionary: id, name,
 ## terrain_factor (Pandolf walking-cost multiplier, 1.0 = firm ground), water_depth
-## and obstacle_spacing (world units; 0 = none), foot_friction (1.0 = today's
-## footing). GroundTable parses and validates the file; this class caches it and
+## (world units; 0 = none), obstacle_spacing and obstacle_diameter (world units: how far
+## apart and how broad the trunks or boulders are that stand on it, StandingBodies; 0 = none),
+## foot_friction (1.0 = today's footing). GroundTable parses and validates the file; this class caches it and
 ## answers lookups.
 
 const TABLE_PATH := "res://data/ground_types.json"
