@@ -16,15 +16,15 @@ func after_each() -> void:
 	await get_tree().physics_frame
 
 
-## Two blocks of 60 swordsmen side by side, their middles `apart` wu from each other.
-func _pair(apart: float) -> Array[Unit]:
+## Two blocks of swordsmen side by side, their middles `apart` wu from each other: 60 men, and `second`.
+func _pair(apart: float, second: int = 60) -> Array[Unit]:
 	Replay.forced_seed = 4021
 	_battle = load("res://scenes/Battle.tscn").instantiate()
 	_battle.drill_mode = true
 	_battle.field = Rect2(0, 0, 1800, 1400)
 	_battle.terrain = []
-	_battle.scenario = [400.0, 400.0 + apart].map(func(x: float) -> Dictionary:
-		return {"team": 0, "type": "Infantry", "x": x, "y": 300, "count": 60, "facing": [0, 1]})
+	_battle.scenario = [[400.0, 60], [400.0 + apart, second]].map(func(b: Array) -> Dictionary:
+		return {"team": 0, "type": "Infantry", "x": b[0], "y": 300, "count": b[1], "facing": [0, 1]})
 	add_child(_battle)
 	for _i in range(4):
 		await get_tree().physics_frame
@@ -39,7 +39,6 @@ func _kept(units: Array[Unit], shift: Vector2) -> bool:
 
 func test_a_line_keeps_its_front_only_where_its_blocks_would_wheel_into_each_other() -> void:
 	var units: Array[Unit] = await _pair(186.0)
-	gut.p("half a block: %s" % units[0]._formation_local_half_extents())
 	assert_true(_kept(units, SLANT), "side by side, on a slant")
 	assert_true(_kept(units, Vector2(-SLANT.x, SLANT.y)), "and on the other slant")
 	assert_false(_kept(units, Vector2(0, 330)), "straight ahead none of them wheels")
@@ -55,11 +54,24 @@ func test_blocks_with_room_to_wheel_go_each_by_its_own_front() -> void:
 		assert_eq(u.current_order.line_front, Vector2.ZERO, "unit %d is told nothing of a front" % u.uid)
 
 
+func test_a_small_block_keeps_the_front_of_a_large_one_that_goes_as_it_stands() -> void:
+	var units: Array[Unit] = await _pair(400.0, 16)
+	var short := Vector2(50, 100)
+	assert_true(LineFront.goes_as_it_stands(units[0], short) and not LineFront.goes_as_it_stands(units[1], short), "only the large one's is short")
+	assert_true(_kept(units, short), "so the word is for both")
+	assert_false(_kept(units, short * 0.2), "short for both: each goes as it stands, with no word given")
+	await _march(units, short)
+
+
 func test_the_line_arrives_on_the_front_it_set_off_on() -> void:
+	await _march(await _pair(186.0), SLANT)
+
+
+## Has `units` sent off together by `shift`, and checks that they arrive as they stood.
+func _march(units: Array[Unit], shift: Vector2) -> void:
 	const TICKS := 1500
-	var units: Array[Unit] = await _pair(186.0)
 	var stood: Array = units.map(func(u: Unit) -> Vector2: return u.position)
-	_battle.enqueue_order([0, 1], _battle._centroid_of_uids([0, 1]) + SLANT, -1)
+	_battle.enqueue_order([0, 1], _battle._centroid_of_uids([0, 1]) + shift, -1)
 	for u in units:
 		assert_eq(u.current_order.line_front, u.facing, "unit %d is told to keep its front" % u.uid)
 	var worst := 0.0
@@ -75,7 +87,7 @@ func test_the_line_arrives_on_the_front_it_set_off_on() -> void:
 	assert_lt(took, TICKS, "both arrive")
 	assert_lt(rad_to_deg(worst), 1.0, "neither turns on the way")
 	for i in units.size():
-		assert_lt(units[i].position.distance_to(stood[i] + SLANT), 2.0 * units[i].soldier_body_radius(),
+		assert_lt(units[i].position.distance_to(stood[i] + shift), 2.0 * units[i].soldier_body_radius(),
 				"unit %d stands at its mark" % i)
 
 

@@ -101,6 +101,11 @@ static func straight_ahead(front: Vector2, way: Vector2, to_mark: Vector2, acros
 	return ahead if front.angle_to(ahead) * front.angle_to(way) > 0.0 else way.normalized()
 
 
+## Whether `way` is long enough for the block, of extents `half`, to be worth a wheel (Unit.guide_wheel_worth).
+static func is_worth_it(unit: Unit, way: Vector2, half: Vector2) -> bool:
+	return way.length() > unit.guide_wheel_worth * 2.0 * unit.corner_clearance(half)
+
+
 ## Gives the front of the leg to `unit`'s mark: the one on which the guide's own way there runs
 ## straight ahead of him. The front stands for a leg too short to be worth a wheel
 ## (Unit.guide_wheel_worth), unless others leave no room to go aslant, or a turn of less than
@@ -113,7 +118,7 @@ static func _take_up_leg(unit: Unit) -> void:
 	var turn: float = unit.facing.angle_to(way)
 	var front: Vector2 = unit.facing
 	var half: Vector2 = GuideFlank.along(unit, NarrowWay.extents(unit, 0))   # as he laid the way by (GapTurns)
-	var worth_it: bool = way.length() > unit.guide_wheel_worth * 2.0 * unit.corner_clearance(half)
+	var worth_it: bool = is_worth_it(unit, way, half)
 	var ways: RouteRoundBoxes = GuideWay.ways(unit)
 	ways.ends_at = GuideWay.end(unit)
 	var fit: Vector2 = FrontThatFits.on_leg(unit, ways, unit.position, mark, unit.facing, half)
