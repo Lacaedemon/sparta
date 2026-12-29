@@ -1710,6 +1710,9 @@ static func couple(unit: Unit, delta: float) -> void:
 		var transit: bool = unit.couple_transit_active(n)
 		var eps_sq: float = Unit.REFORM_SETTLE_EPS * Unit.REFORM_SETTLE_EPS
 		var walking: int = 0
+		var stray_sq: float = unit.stray_distance * unit.stray_distance if OnHisWay.stands_about(unit) else INF
+		var strays: int = 0
+		var stray_offset := Vector2.ZERO
 		for i in range(n):
 			if not formed.is_empty() and formed[i] == 0:
 				continue
@@ -1721,8 +1724,17 @@ static func couple(unit: Unit, delta: float) -> void:
 			body_centroid += unit._sim_soldier_pos[i]
 			slot_centroid += slots[i]
 			count += 1
+			var off: Vector2 = unit._sim_soldier_pos[i] - slots[i]
+			if off.length_squared() > stray_sq:
+				strays += 1
+				stray_offset += off
 		if transit and walking == 0:
 			unit.clear_couple_transit()
+		# A man left outside a block that stands walks back to his place in it; it does not go to him.
+		# Unless most are as far off: then it was the block that was borne away.
+		if 2 * strays < count:
+			body_centroid -= stray_offset
+			count -= strays
 		if count == 0:
 			unit._body_follow_vel = Vector2.ZERO
 			return
