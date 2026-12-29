@@ -1,8 +1,4 @@
 {
-  "input": "demos/inputs/slow-motion.json",
-  "caption": "A trial of the recording step only: this clip is here so that the new install step runs on GitHub's machine. The game is unchanged.",
-  "fixed_fps": 30,
-  "max_frames": 90,
-  "fps": 12,
-  "width": 480
+  "skip": true,
+  "reason": "This changes only how GitHub's machines install the tools that record clips. The game is the same, so there is nothing in a battle to show."
 }
