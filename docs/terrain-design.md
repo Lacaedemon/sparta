@@ -203,7 +203,8 @@ Routed men and riders in a chase go round in the same way,
 and neither a man's own step nor a press of bodies carries him into a trunk.
 A man in a fight keeps his feet and is only held off it.
 
-The forest of the standard battlefield names no ground, so it has no trunks yet, and older maps play as they did.
+The forest of the standard battlefield is `woods`, so its trunks stand in the way there too.
+A map written before names no ground for its forest, and plays as it did.
 Not modelled yet: a trunk as cover from missiles, and a block marching with no man simulated one by one.
 
 ## Footing in the shove (step 3)

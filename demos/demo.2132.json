@@ -1,8 +1,8 @@
 {
-  "input": "demos/inputs/through-the-trees-2132.json",
-  "caption": "Trees are bodies men step round. Sixty foot march through a belt of old woods with a trunk every 4.8 m: each man bears round the trunk in his own way, so the files part and close again on their own, and the block comes out whole. Before, a wood had no trees standing in it and only slowed the men.",
-  "fixed_fps": 30,
-  "max_frames": 1250,
-  "fps": 15,
-  "width": 720
+ "input": "demos/inputs/through-the-standard-wood-2132.json",
+ "caption": "The standard battlefield's forest now has trunks in it. Forty spearmen march through: the files that meet a trunk go round it and drop behind, the rest walk on, and the block is whole again when it halts on the far side. Before, the forest slowed men but nothing stood in it.",
+ "fixed_fps": 30,
+ "max_frames": 824,
+ "fps": 15,
+ "width": 720
 }
