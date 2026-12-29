@@ -1,0 +1,31 @@
+{
+  "_comment": "A hundred swordsmen in a line three ranks deep go in against a like line of spearmen, and thirty-six horse drawn up behind them are sent at the same spearmen. The swordsmen's line is so shallow that the horse come near enough to charge the spearmen while the swordsmen still fight in between. They halt a rank's distance behind the swordsmen's backs and keep their ranks, and lose nobody. all_teams_control keeps the computer commander from ordering anybody. World coordinates; physics ticks (60/s).",
+  "seed": "214087",
+  "all_teams_control": true,
+  "map": {"field": [1500, 1500], "terrain": []},
+  "scenario": [
+    {"team": 0, "type": "Infantry", "x": 760, "y": 860, "count": 105, "facing": [0, 1], "frontage": 35},
+    {"team": 0, "type": "Cavalry", "x": 760, "y": 420, "count": 36, "facing": [0, 1]},
+    {"team": 1, "type": "Spearmen", "x": 760, "y": 1080, "count": 105, "facing": [0, -1], "frontage": 35}
+  ],
+  "camera": [
+    {"tick": 0, "x": 760, "y": 760, "zoom": 0.75}
+  ],
+  "steps": [
+    {"tick": 12, "click": [760, 860]},
+    {"tick": 20, "rmb_click": [760, 1080]},
+    {"tick": 28, "click": [760, 420]},
+    {"tick": 36, "rmb_click": [760, 1080]}
+  ],
+  "state": [8, 120, 240, 360, 480, 600, 720],
+  "expect": [
+    {"tick": 8, "uid": 0, "field": "position", "value": [760, 860], "tol": 2},
+    {"tick": 8, "uid": 1, "field": "position", "value": [760, 420], "tol": 2},
+    {"tick": 240, "uid": 1, "field": "target_enemy_uid", "value": 2},
+    {"tick": 240, "uid": 1, "field": "current_speed", "min": 30},
+    {"tick": [360, 720], "uid": 0, "field": "state", "value": "FIGHTING"},
+    {"tick": 600, "uid": 1, "field": "current_speed", "max": 15},
+    {"tick": 720, "uid": 1, "field": "position", "max": [null, 640]},
+    {"tick": 720, "uid": 1, "field": "soldiers", "value": 36}
+  ]
+}
