@@ -410,7 +410,20 @@ var _move_order_peak_engaged_fraction: float = 0.0
 # peel marches under funnels through.
 var _withdrawal_peeling := false
 var target_enemy: Unit = null
-var selected: bool = false
+var selected: bool = false:
+	set(value):
+		if value == selected:
+			return
+		selected = value
+		_show_highlight()
+# Set while a replay shows this unit as one its player had selected. Presentation only:
+# playback selects nothing, so `selected` stays false there.
+var selected_in_replay: bool = false:
+	set(value):
+		if value == selected_in_replay:
+			return
+		selected_in_replay = value
+		_show_highlight()
 # The unified orders queue (docs/orders-queue-design.md). `current_order` (orders[0],
 # or null when idle) is the single, transcript-visible source of truth for "what is this
 # unit doing right now" -- including its active phase, for a phased order like the
@@ -2271,6 +2284,16 @@ var _render_last_facing: Vector2 = Vector2.DOWN
 # (below) is what actually eases toward this target each tick, so a routing transition
 # never jumps straight to 0.45 (or back to 1.0) in a single frame.
 const ROUTING_ALPHA: float = 0.45
+# Each man of a selected unit is edged in this colour, in place of his dark outline.
+const SELECTED_EDGE_COLOR := Color(1.0, 0.95, 0.3)
+# How far that edge stands out from him: as a multiple of the outline's size for the flat
+# marks, and as a width for the detailed figures.
+const SELECTED_MARK_EDGE_SCALE := 1.25
+const SELECTED_FIGURE_EDGE := 1.1   # tuned in wu
+var _flock_highlighted: bool = false
+var _mark_edge_mesh: ArrayMesh = null
+var _figure_edge_mesh: ArrayMesh = null
+var _figure_edge_mesh_flip: ArrayMesh = null
 # State ring visual constants: subtle translucent arcs around the block during combat.
 const STATE_RING_FIGHTING_COLOR := Color(0.90, 0.15, 0.15)
 const STATE_RING_ROUTING_COLOR := Color(0.95, 0.50, 0.05)
@@ -11764,9 +11787,9 @@ func soldier_block_world_angle() -> float:
 
 
 ## The render block's current half-size: the cached extent _process maintains as
-## the block forms and takes casualties (what _draw sizes the state ring / selection halo /
+## the block forms and takes casualties (what _draw sizes the state ring and
 ## bars to). Unlike soldier_block_extent(), this returns the maintained field rather than a
-## fresh recompute, so the demo-pointer overlay's selection halo matches the drawn block.
+## fresh recompute, so what is placed by it matches the drawn block.
 func render_block_extent() -> float:
 	return _block_extent
 
@@ -11805,7 +11828,7 @@ func contact_point(enemy: Unit) -> Vector2:
 ## flank-anchored grip resize), expressed through the same local-to-world mapping
 ## soldier_world_slots applies to the slots themselves (mirror fold, then the block's
 ## world rotation). ZERO for a centred block. Chrome that frames the block -- the
-## state ring, selection halo, stat bars, flag, shadow, and resize grips -- centres
+## state ring, stat bars, flag, shadow, and resize grips -- centres
 ## here rather than on `position`, which a standing offset leaves sitting off-centre
 ## inside the block's true footprint.
 func block_centre_offset() -> Vector2:
@@ -14089,12 +14112,15 @@ func _build_mark_meshes(mark_r: float) -> void:
 		UnitMeshes.FOOT_SPEAR:
 			_mark_body_mesh    = UnitMeshes.dart_mesh(mark_r * 1.15)
 			_mark_outline_mesh = UnitMeshes.dart_mesh(mark_r * 1.15 + 0.6)
+			_mark_edge_mesh    = UnitMeshes.dart_mesh((mark_r * 1.15 + 0.6) * SELECTED_MARK_EDGE_SCALE)
 		UnitMeshes.FOOT_ARCHER:
 			_mark_body_mesh    = UnitMeshes.kite_mesh(mark_r * 1.15)
 			_mark_outline_mesh = UnitMeshes.kite_mesh(mark_r * 1.15 + 0.6)
+			_mark_edge_mesh    = UnitMeshes.kite_mesh((mark_r * 1.15 + 0.6) * SELECTED_MARK_EDGE_SCALE)
 		_:
 			_mark_body_mesh    = UnitMeshes.pointer_mesh(mark_r)
 			_mark_outline_mesh = UnitMeshes.pointer_mesh(mark_r + 0.6)
+			_mark_edge_mesh    = UnitMeshes.pointer_mesh((mark_r + 0.6) * SELECTED_MARK_EDGE_SCALE)
 
 
 ## Detailed figure-silhouette meshes (zoomed-in LOD): a standing soldier for foot,
@@ -14122,6 +14148,10 @@ func _build_figure_meshes(mark_r: float) -> void:
 			weapon_hold, shield_hold)
 	_figure_outline_mesh_flip = UnitMeshes.figure_mesh(is_cavalry, foot_kind, mark_r, true, true,
 			weapon_hold, shield_hold)
+	_figure_edge_mesh = UnitMeshes.figure_mesh(is_cavalry, foot_kind, mark_r, true, false,
+			weapon_hold, shield_hold, SELECTED_FIGURE_EDGE)
+	_figure_edge_mesh_flip = UnitMeshes.figure_mesh(is_cavalry, foot_kind, mark_r, true, true,
+			weapon_hold, shield_hold, SELECTED_FIGURE_EDGE)
 
 
 ## Which foot-figure variant this unit uses, mirroring the per-type mark shapes
@@ -14262,20 +14292,41 @@ func _update_lod() -> void:
 ## right after so the pip's transforms are populated the same frame it appears, not a
 ## frame late (delta=0.0 here -- see that call's own comment).
 func _apply_lod_meshes() -> void:
-	if not _detailed_lod:
-		_mm_body.mesh = _mark_body_mesh
-		_mm_outline.mesh = _mark_outline_mesh
-	elif _figure_faces_left:
-		_mm_body.mesh = _figure_body_mesh_flip
-		_mm_outline.mesh = _figure_outline_mesh_flip
-	else:
-		_mm_body.mesh = _figure_body_mesh
-		_mm_outline.mesh = _figure_outline_mesh
+	_pick_lod_meshes()
 	_mm_facing_pip.instance_count = _render_body_count() if _detailed_lod else 0
 	# delta=0: this is a one-off re-application triggered by an LOD swap, not a per-frame
 	# animation step -- it just re-renders at whatever prone progress each soldier already
 	# has; the next regular _process tick continues easing it with a real delta.
 	_refresh_flock_render(0.0)
+
+
+## Hand the MultiMeshes the body and outline meshes for the current LOD, facing side and
+## highlight.
+func _pick_lod_meshes() -> void:
+	var lit: bool = is_highlighted()
+	if not _detailed_lod:
+		_mm_body.mesh = _mark_body_mesh
+		_mm_outline.mesh = _mark_edge_mesh if lit else _mark_outline_mesh
+	elif _figure_faces_left:
+		_mm_body.mesh = _figure_body_mesh_flip
+		_mm_outline.mesh = _figure_edge_mesh_flip if lit else _figure_outline_mesh_flip
+	else:
+		_mm_body.mesh = _figure_body_mesh
+		_mm_outline.mesh = _figure_edge_mesh if lit else _figure_outline_mesh
+
+
+## Whether this unit's men are drawn with the selected edge.
+func is_highlighted() -> bool:
+	return selected or selected_in_replay
+
+
+## Put the selected edge on the men, or take it off. Touches only meshes and colour, so it
+## shows at once while the battle is paused and reads nothing from the simulation.
+func _show_highlight() -> void:
+	if _mm_body == null:
+		return
+	_pick_lod_meshes()
+	_apply_flock_color()
 
 
 ## Number of marks the flock render draws: the simulated bodies at close tier, or the
@@ -14454,11 +14505,13 @@ func _apply_flock_color() -> void:
 	# them becoming see-through, which isn't what a routing state means.
 	var alpha: float = 1.0
 	var body_c := Color(team_color.r, team_color.g, team_color.b, alpha)
-	if body_c == _flock_color:
+	if body_c == _flock_color and is_highlighted() == _flock_highlighted:
 		return
 	_flock_color = body_c
+	_flock_highlighted = is_highlighted()
 	_mmi_body.modulate = body_c
-	_mmi_outline.modulate = Color(body_c.r * 0.35, body_c.g * 0.35, body_c.b * 0.35, alpha)
+	_mmi_outline.modulate = SELECTED_EDGE_COLOR if _flock_highlighted \
+			else Color(body_c.r * 0.35, body_c.g * 0.35, body_c.b * 0.35, alpha)
 	_mmi_facing_pip.modulate = Color(1.0, 1.0, 1.0, alpha * 0.9)
 
 
@@ -14480,8 +14533,8 @@ func _draw() -> void:
 
 	# The soldier marks (Stage B) are rendered by the flocking MultiMeshes and the
 	# ground shadow by a Polygon2D — both child nodes layered under this chrome via
-	# z_index. _draw() handles only the screen-relative chrome: state ring, selection
-	# halo and stat bars. `_block_extent` (maintained by _process) sizes
+	# z_index. _draw() handles only the screen-relative chrome: state ring and
+	# stat bars. `_block_extent` (maintained by _process) sizes
 	# them to the live block rather than the bare collision radius, and `centre`
 	# places them on the block's footprint, which a standing anchor offset shifts
 	# off this node's origin (`position`).
@@ -14506,9 +14559,6 @@ func _draw() -> void:
 				draw_arc(centre, extent + 2.0, 0, TAU, 36,
 						Color(STATE_RING_ROUTING_COLOR.r, STATE_RING_ROUTING_COLOR.g,
 								STATE_RING_ROUTING_COLOR.b, ring_alpha), ring_width)
-
-	if selected:
-		draw_arc(centre, extent + 4.0, 0, TAU, 36, Color(0.95, 0.95, 0.3), 2.5)
 
 	# Strength bar + morale bar stacked above the block.
 	var bw: float = 38.0

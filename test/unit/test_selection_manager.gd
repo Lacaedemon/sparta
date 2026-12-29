@@ -3000,6 +3000,34 @@ func test_formation_preview_matches_schiltron_shape_too() -> void:
 			"preview slot %d matches the schiltron's square grid" % i)
 
 
+class _StubBattleWithUnits:
+	extends Node
+	var by_uid: Dictionary = {}
+	func unit_by_uid(uid: int) -> Unit:
+		return by_uid.get(uid)
+
+
+func test_replay_selection_edges_the_recorded_units_and_no_others() -> void:
+	var battle := _StubBattleWithUnits.new()
+	add_child_autofree(battle)
+	var sm = SelectionManagerScript.new()
+	battle.add_child(sm)
+	for uid in [1, 2]:
+		var u := UnitScript.new()
+		battle.add_child(u)
+		battle.by_uid[uid] = u
+
+	sm._highlight_replay_selection([1, 99])
+	assert_true(battle.by_uid[1].is_highlighted(), "a recorded unit is edged")
+	assert_false(battle.by_uid[2].is_highlighted(), "another is not")
+	assert_false(battle.by_uid[1].selected, "playback selects nothing")
+	sm._highlight_replay_selection([2])
+	assert_false(battle.by_uid[1].is_highlighted(), "one that left the selection loses its edge")
+	assert_true(battle.by_uid[2].is_highlighted(), "one that joined it gains one")
+	sm._highlight_replay_selection([])
+	assert_false(battle.by_uid[2].is_highlighted(), "none is edged once the overlay is off")
+
+
 class _StubBattleWithRoute:
 	extends Node
 	var pending_points: Array[Vector2] = []

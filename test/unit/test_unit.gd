@@ -6326,6 +6326,23 @@ func test_foot_kind_matches_unit_type() -> void:
 	assert_eq(_archer_unit()._foot_kind(), UnitMeshes.FOOT_ARCHER, "ranged unit -> archer (bow)")
 
 
+func test_selecting_a_unit_edges_its_men_and_deselecting_restores_them() -> void:
+	var u := _make_unit(4)
+	add_child_autofree(u)
+	var dark: Color = u._mmi_outline.modulate
+	for detailed in [false, true]:
+		u._detailed_lod = detailed
+		u._apply_lod_meshes()
+		var plain: Mesh = u._mm_outline.mesh
+		for flag in ["selected", "selected_in_replay"]:
+			u.set(flag, true)
+			assert_ne(u._mm_outline.mesh, plain, "%s swaps in the edge (detailed=%s)" % [flag, detailed])
+			assert_eq(u._mmi_outline.modulate, Unit.SELECTED_EDGE_COLOR, "%s colours the edge" % flag)
+			u.set(flag, false)
+			assert_eq(u._mm_outline.mesh, plain, "clearing %s restores the outline" % flag)
+			assert_eq(u._mmi_outline.modulate, dark, "clearing %s restores its colour" % flag)
+
+
 func test_state_ring_constants_and_visual_properties() -> void:
 	assert_almost_eq(Unit.STATE_RING_ALPHA, 0.40, 0.001, "combat state ring alpha is 0.40")
 	assert_almost_eq(Unit.STATE_RING_LOD_ALPHA_SCALE, 0.50, 0.001, "figure LOD ring alpha scale is 0.50")

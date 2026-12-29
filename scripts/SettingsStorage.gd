@@ -25,6 +25,13 @@ const SECTIONS := {
 	"fps_corner": "camera",
 }
 
+# Settings saved under a name other than their own. A save writes every setting, chosen or
+# not, so an old file holds the state rings' former default of on for everyone who changed
+# anything; under a new name that value is passed over and the new default applies.
+const FILE_KEYS := {
+	"show_combat_state_rings": "combat_state_rings",
+}
+
 
 static func load_from_path(path: String, defaults: Dictionary, form_up_dist_max: int) -> Dictionary:
 	var cfg := ConfigFile.new()
@@ -34,7 +41,7 @@ static func load_from_path(path: String, defaults: Dictionary, form_up_dist_max:
 	for key in SECTIONS:
 		var section: String = SECTIONS[key]
 		var default_val: Variant = defaults.get(key)
-		var val: Variant = cfg.get_value(section, key, default_val)
+		var val: Variant = cfg.get_value(section, FILE_KEYS.get(key, key), default_val)
 		match typeof(default_val):
 			TYPE_BOOL:
 				out[key] = bool(val)
@@ -69,7 +76,7 @@ static func save_to_path(path: String, values: Dictionary) -> Error:
 	var cfg := ConfigFile.new()
 	cfg.load(path)
 	for key in SECTIONS:
-		cfg.set_value(SECTIONS[key], key, values[key])
+		cfg.set_value(SECTIONS[key], FILE_KEYS.get(key, key), values[key])
 	var bindings: Dictionary = values.get("order_bindings", {})
 	for slug in bindings:
 		cfg.set_value("keybindings", slug, int(bindings[slug]))
