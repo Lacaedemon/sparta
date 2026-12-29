@@ -101,3 +101,18 @@ func test_a_man_working_harder_to_keep_up_tires_alone() -> void:
 	var sides: Array = [_of_men(0.0, 600.0)["stamina"], _of_men(600.0, 1200.0)["stamina"]]
 	assert_almost_eq(float(sides.max()), _u.max_stamina, 0.001, "a walk on open ground costs nothing")
 	assert_lt(float(sides.min()), _u.max_stamina - 1.0, "on slow ground the same way does")
+
+
+func test_in_a_fight_the_ground_makes_no_man_tire_faster_than_another() -> void:
+	_block(false)
+	PathField.active.set_speed_rect(Rect2(0.0, 0.0, 600.0, 2400.0), SLOW)
+	for contact in [false, true]:
+		_u._in_enemy_contact = contact
+		_u._sim_soldier_stamina.fill(50.0)
+		_u._sim_body_vel.fill(Vector2(0.0, _u.jog_speed))
+		SoldierBodies.step(_u, DT)
+		var apart: float = absf(_of_men(0.0, 600.0)["stamina"] - _of_men(600.0, 1200.0)["stamina"])
+		if contact:
+			assert_almost_eq(apart, 0.0, 0.0001, "in contact all are billed alike")
+		else:
+			assert_gt(apart, 0.0001, "out of it those on slow ground pay for their own effort")

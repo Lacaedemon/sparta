@@ -300,7 +300,9 @@ static func step(unit: Unit, delta: float) -> void:
 	# the tick it happens. The body still arrives at its slot below (it's down, not removed).
 	# A man off the unit's pace -- a routed man, a rider riding a runner down or home from it, a
 	# rallied man still pulling up -- is billed at the pace he moved last tick (Unit.man_stamina_flow_per_s).
-	# So is a man on slow ground out of the fight, at the pace the same effort gives on firm ground.
+	# So is a man on slow ground in a unit out of the fight, at the pace the same effort gives on
+	# firm ground. In a fight the whole unit is billed alike on any ground: its effort is charged
+	# by the blow, and no man behind the front is billed for shifting about there on firm ground.
 	var ground: PackedFloat32Array = OwnGround.shares(unit, n)
 	var stamina_flow: float = unit.stamina_flow_per_s() * delta
 	for p in range(n):

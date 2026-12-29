@@ -172,6 +172,7 @@ until it halts and they run up into their places.
 **Stamina.**
 A man on slow ground pays for his effort, not for the ground he covers:
 he is billed at the pace the same effort would give him on firm ground.
+In a unit in contact with a foe every man is billed alike, on any ground: a fight charges effort by the blow.
 Men on firm ground pay for the block's pace, as before.
 
 Not modelled yet: a leader who slows or halts for the men behind (step 7),
