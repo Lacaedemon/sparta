@@ -205,7 +205,7 @@ breaks while still in contact and flees north and east.
 Each man runs on his own from the infantry he sees,
 the leading men first and the men still pressed against the infantry as they get free,
 and the infantry follows in its ranks.
-It stays close enough behind that the spearmen never get clear of it in this clip.
+The spearmen get clear of it as they run, and rally.
 :::
 
 - **Routs are contagious.** A nearby ally watching a unit break is more likely to
@@ -408,13 +408,17 @@ isolated recovery above (@fig-morale-recovery), where nothing interferes.
 ```
 
 A team's last unit routs. A lone player infantry is broken and flees, its flag fading;
-the enemy keeps after it, since a routing unit is still fair game, and stays on its
-heels as it goes. The point: the battle stays live instead of ending the instant the
+the enemy keeps after it at a jog, since a routing unit is still fair game,
+but falls behind the men who run for their lives. The point: the battle stays live instead of ending the instant the
 last unit broke, for as long as it's still on the field.
 :::
 
 Foot follow a rout in their ranks,
 and each man strikes any runner who comes within reach of his weapon as he goes (@fig-trapped-routing).
+Men who run flat out cannot keep their ranks, so the block follows at a jog.
+The man who leads it, in the middle of the front rank, picks one runner he can see,
+and the block goes where that man goes (@fig-leader-picks-a-runner).
+If he loses him behind a hill he goes on to where he saw him last, and there looks for another.
 
 ::: {#fig-trapped-routing .demo}
 
@@ -431,6 +435,25 @@ Forty swordsmen break with a hill behind them.
 They part and run round it on both sides,
 and the men who follow cut at the runners they catch, some of them against the rock.
 Behind the hill the rest are clear of their pursuers and rally.
+The block that follows goes round the west end after one of them.
+:::
+
+::: {#fig-leader-picks-a-runner .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/leader_picks_a_runner.jpg">
+  <source src="media/leader_picks_a_runner.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Whom a block follows.
+Sixty swordsmen break thirty-two archers, who run and part round a hill.
+The leader of the swordsmen has his eye on a man who goes round the west end,
+and his men follow that way in their ranks.
+Behind the hill the archers rally, and the swordsmen meet them there.
 :::
 
 ## Rank cycling (trained units)
@@ -3789,6 +3812,7 @@ A custom map can run a river across the field, dark where it is deep and pale at
   and of two that come from either bank, the one farther from the ford waits until the other is over and past it.
   It halts far enough off for the other to come out and wheel round it, and steps back if it is too near.
   If an enemy falls on it while it waits, it fights, and marches on when its turn comes.
+  A man left outside it after such a fight walks back to his place, and the unit stands where it is meanwhile.
   Two that meet between two rivers, each bound over the river behind the other, do not both wait:
   [as on open ground](#a-friendly-unit-standing-in-the-way), one stands and the other goes round it (@fig-between-two-rivers).
 - **With no way over, the river holds** --- a unit ordered over halts on the near bank,

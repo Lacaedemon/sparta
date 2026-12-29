@@ -139,7 +139,7 @@ assets/                CC0 art goes here (see ASSETS.md) -- not required to run
 ## Swapping placeholder art for real sprites
 Units currently draw themselves in `Unit.gd`'s `_draw()`. To use real CC0 art, add a
 `Sprite2D` child in `Unit.gd._ready()` pointing at a texture in `assets/sprites/`, and
-remove the token-drawing lines from `_draw()` (keep the strength bar / selection ring).
+remove the token-drawing lines from `_draw()` (keep the strength bar).
 See [ASSETS.md](ASSETS.md) for where to get CC0 medieval sprites.
 
 ## Cloud development (Claude Code on the web)

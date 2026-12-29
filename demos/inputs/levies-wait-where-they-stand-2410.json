@@ -1,0 +1,245 @@
+{
+ "_comment": "A river 10 m across with one ford 7.5 m wide. Forty swordsmen come over it from the north for a mark to the south-west. Fifty-four levy spearmen (undisciplined, so on the slot grid) wait their turn on the south bank for a mark to the north-east. Thirty foes strike them from the east as they wait; they break them, close their ranks again, and stand where they are until the ford is clear, then go over. Both sides are ordered by the script. A small body of foes stands far off, so that the battle does not end with the rout. The clip shows the wait after a fight. It does not show the fault it goes with: a waiting block crept up to 5 m after one man left outside it, and none of 69 staged battles at a ford left a man outside. test_rivers.gd sets one down there. The two position pins are wide because where the fight leaves the block varies: x = 609 to 628 on runs 0 to 11 and 602 on GitHub's runner (measured 2026-12-29). It moves 3 units at most from tick 900 to 2100.",
+ "seed": "60606",
+ "all_teams_control": true,
+ "map": {
+  "field": [
+   1300,
+   1000
+  ],
+  "terrain": [],
+  "rivers": [
+   {
+    "rect": [
+     0,
+     300,
+     1300,
+     200
+    ],
+    "flow": "x",
+    "depth_m": 1.7,
+    "bank_rise_m": 0.3,
+    "bank_run_m": 1.0,
+    "shelf_m": 3.8,
+    "fords": [
+     {
+      "from": 540,
+      "to": 690,
+      "depth_m": 0.5
+     }
+    ]
+   }
+  ]
+ },
+ "scenario": [
+  {
+   "team": 0,
+   "type": "Infantry",
+   "x": 610,
+   "y": 190,
+   "count": 40,
+   "facing": [
+    0,
+    1
+   ]
+  },
+  {
+   "team": 0,
+   "type": "Spearmen",
+   "x": 600,
+   "y": 740,
+   "count": 54,
+   "facing": [
+    0,
+    -1
+   ],
+   "disciplined": false
+  },
+  {
+   "team": 1,
+   "type": "Infantry",
+   "x": 860,
+   "y": 750,
+   "count": 30,
+   "facing": [
+    -1,
+    0
+   ]
+  },
+  {
+   "team": 1,
+   "type": "Infantry",
+   "x": 1240,
+   "y": 70,
+   "count": 20,
+   "facing": [
+    0,
+    1
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "tick": 10,
+   "click": [
+    610,
+    190
+   ]
+  },
+  {
+   "tick": 14,
+   "rmb_click": [
+    330,
+    820
+   ]
+  },
+  {
+   "tick": 20,
+   "click": [
+    600,
+    740
+   ]
+  },
+  {
+   "tick": 24,
+   "rmb_click": [
+    820,
+    100
+   ]
+  },
+  {
+   "tick": 30,
+   "click": [
+    860,
+    750
+   ]
+  },
+  {
+   "tick": 34,
+   "rmb_click": [
+    600,
+    740
+   ]
+  },
+  {
+   "tick": 38,
+   "click": [
+    1100,
+    900
+   ]
+  }
+ ],
+ "state": [
+  10,
+  60,
+  120,
+  180,
+  240,
+  300,
+  360,
+  420,
+  480,
+  540,
+  600,
+  660,
+  720,
+  780,
+  840,
+  900,
+  960,
+  1020,
+  1080,
+  1140,
+  1200,
+  1260,
+  1320,
+  1380,
+  1440,
+  1500,
+  1560,
+  1620,
+  1680,
+  1740,
+  1800,
+  1860,
+  1920,
+  1980,
+  2040,
+  2100,
+  2160,
+  2220,
+  2280,
+  2340,
+  2400,
+  2460,
+  2520,
+  2580,
+  2640,
+  2700,
+  2760,
+  2820,
+  2880,
+  2940
+ ],
+ "camera": [
+  {
+   "tick": 0,
+   "x": 640,
+   "y": 520,
+   "zoom": 0.72
+  }
+ ],
+ "expect": [
+  {
+   "tick": 10,
+   "uid": 1,
+   "field": "position",
+   "value": [
+    600,
+    740
+   ],
+   "tol": 2.0
+  },
+  {
+   "tick": 480,
+   "uid": 1,
+   "field": "state",
+   "value": "FIGHTING"
+  },
+  {
+   "tick": 900,
+   "uid": 1,
+   "field": "position",
+   "value": [
+    610,
+    728
+   ],
+   "tol": 25.0
+  },
+  {
+   "tick": 2100,
+   "uid": 1,
+   "field": "position",
+   "value": [
+    610,
+    728
+   ],
+   "tol": 25.0
+  },
+  {
+   "tick": 2100,
+   "uid": 1,
+   "field": "state",
+   "value": "MOVING"
+  },
+  {
+   "tick": 2940,
+   "uid": 1,
+   "field": "position",
+   "max": [
+    null,
+    600
+   ]
+  }
+ ]
+}

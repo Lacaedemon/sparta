@@ -6326,6 +6326,37 @@ func test_foot_kind_matches_unit_type() -> void:
 	assert_eq(_archer_unit()._foot_kind(), UnitMeshes.FOOT_ARCHER, "ranged unit -> archer (bow)")
 
 
+func test_selecting_a_unit_edges_its_men_and_deselecting_restores_them() -> void:
+	var u := _make_unit(4)
+	u._apply_lod_meshes()   # a first draw, so the men have their team's colours
+	var dark: Color = u._mmi_outline.modulate
+	# [zoomed in, facing left, the edge drawn, the plain outline drawn]
+	for view in [
+		[false, false, u._mark_edge_mesh, u._mark_outline_mesh],
+		[true, false, u._figure_edge_mesh, u._figure_outline_mesh],
+		[true, true, u._figure_edge_mesh_flip, u._figure_outline_mesh_flip],
+	]:
+		u._detailed_lod = view[0]
+		u._figure_faces_left = view[1]
+		u._apply_lod_meshes()
+		assert_not_null(view[2], "the edge mesh is built")
+		for flag in ["selected", "selected_in_replay"]:
+			u.set(flag, true)
+			assert_eq(u._mm_outline.mesh, view[2], "%s swaps in the edge" % flag)
+			assert_eq(u._mmi_outline.modulate, Unit.SELECTED_EDGE_COLOR, "%s colours the edge" % flag)
+			u.set(flag, false)
+			assert_eq(u._mm_outline.mesh, view[3], "clearing %s restores the outline" % flag)
+			assert_eq(u._mmi_outline.modulate, dark, "clearing %s restores its colour" % flag)
+	for flip in [false, true]:
+		assert_eq(u._figure_edge_mesh_flip if flip else u._figure_edge_mesh,
+				UnitMeshes.figure_mesh(false, u._foot_kind(), Unit.MARK_RADIUS, true, flip,
+						u.weapon_rest_angle(), u.shield_rest_angle(), Unit.SELECTED_FIGURE_EDGE),
+				"the figure's edge is built for its side (flip=%s)" % flip)
+	assert_eq(u._mark_edge_mesh,
+			UnitMeshes.pointer_mesh((Unit.MARK_RADIUS + 0.6) * Unit.SELECTED_MARK_EDGE_SCALE),
+			"the flat mark's edge is the larger mark")
+
+
 func test_state_ring_constants_and_visual_properties() -> void:
 	assert_almost_eq(Unit.STATE_RING_ALPHA, 0.40, 0.001, "combat state ring alpha is 0.40")
 	assert_almost_eq(Unit.STATE_RING_LOD_ALPHA_SCALE, 0.50, 0.001, "figure LOD ring alpha scale is 0.50")

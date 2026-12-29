@@ -151,11 +151,16 @@ static func kite_mesh(radius: float) -> ArrayMesh:
 ## call site, and the bow/cavalry figures below, which have no matching registry type to
 ## read a hold angle from) is unaffected. Included in the cache key like every other
 ## shape parameter, so distinct hold angles bake distinct meshes rather than colliding.
+##
+## `edge` above zero makes the `outline` an even band that wide round every part of the
+## figure, in place of the scaled-up copy, which stands off further the further a part is
+## from the figure's centre.
 static func figure_mesh(is_cav: bool, foot_kind: int, mark_r: float, outline: bool, flip: bool,
-		weapon_hold_angle: float = 0.0, shield_hold_angle: float = 0.0) -> ArrayMesh:
+		weapon_hold_angle: float = 0.0, shield_hold_angle: float = 0.0,
+		edge: float = 0.0) -> ArrayMesh:
 	var who: String = "cav" if is_cav else "foot%d" % foot_kind
-	var key: String = "fig_%s_%s%s_%.2f_%.4f_%.4f" % [who, "o" if outline else "b", "f" if flip else "",
-			mark_r, weapon_hold_angle, shield_hold_angle]
+	var key: String = "fig_%s_%s%s_%.2f_%.4f_%.4f_%.2f" % [who, "o" if outline else "b", "f" if flip else "",
+			mark_r, weapon_hold_angle, shield_hold_angle, edge]
 	if _mesh_cache.has(key):
 		return _mesh_cache[key]
 	var polys: Array = _horse_figure_polys(mark_r) if is_cav \
@@ -181,7 +186,7 @@ static func figure_mesh(is_cav: bool, foot_kind: int, mark_r: float, outline: bo
 		polys.insert(0, _ellipse_poly(shadow_centre, shadow_radii))
 		shades.insert(0, Color(0, 0, 0, shadow_alpha))
 	if outline:
-		polys = _scale_polys(polys, FIGURE_OUTLINE_SCALE)
+		polys = _grow_polys(polys, edge) if edge > 0.0 else _scale_polys(polys, FIGURE_OUTLINE_SCALE)
 	if flip:
 		polys = _mirror_polys_x(polys)
 	var mesh := _mesh_from_polys(polys, shades)
@@ -270,6 +275,14 @@ static func _scale_polys(polys: Array, s: float) -> Array:
 		for v in poly:
 			scaled.push_back(v * s)
 		out.push_back(scaled)
+	return out
+
+
+## Push every side of every convex polygon outward by `width`.
+static func _grow_polys(polys: Array, width: float) -> Array:
+	var out: Array = []
+	for poly in polys:
+		out.append_array(Geometry2D.offset_polygon(poly, width, Geometry2D.JOIN_MITER))
 	return out
 
 

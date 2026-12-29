@@ -213,9 +213,14 @@ var _cached_combat_profile: Dictionary = {}
 # How far this unit, if foot, follows a rout it has broken (SoldierFootPursuit.Mode: FOLLOW, the
 # sim's choice, or SHORT, breaking off once the runners are out of reach, Thucydides 5.73.4).
 @export var foot_pursuit: int = SoldierFootPursuit.Mode.FOLLOW
+# The fastest (wu/s) this unit, if foot, follows a rout in its ranks; negative: its jog (RunnerAhead.pace).
+@export var foot_chase_pace: float = -1.0
 # The uids of the enemy units this unit has stood in contact with while they were its target
 # (SoldierFootPursuit.note_contact): under SHORT a foot unit breaks off only a rout it has fought.
 var _fought_uids: PackedInt32Array = PackedInt32Array()
+# The routed unit this foot block follows, and where its leader last saw the runner he goes after (RunnerAhead).
+var _runner_uid: int = -1
+var _runner_at: Vector2 = RunnerAhead.NOBODY
 # Whether this unit, if horse, rides a rout down only under an order to (SoldierTakeUp.Mode:
 # ORDERED, the default) or whenever its riders see routed men off HOLD (ON_SIGHT); both the
 # sim's inference, the sources reached being silent.
@@ -413,7 +418,20 @@ var _move_order_peak_engaged_fraction: float = 0.0
 # peel marches under funnels through.
 var _withdrawal_peeling := false
 var target_enemy: Unit = null
-var selected: bool = false
+var selected: bool = false:
+	set(value):
+		if value == selected:
+			return
+		selected = value
+		_show_highlight()
+# Set while a replay shows this unit as one its player had selected. Presentation only:
+# playback selects nothing, so `selected` stays false there.
+var selected_in_replay: bool = false:
+	set(value):
+		if value == selected_in_replay:
+			return
+		selected_in_replay = value
+		_show_highlight()
 # The unified orders queue (docs/orders-queue-design.md). `current_order` (orders[0],
 # or null when idle) is the single, transcript-visible source of truth for "what is this
 # unit doing right now" -- including its active phase, for a phased order like the
@@ -562,6 +580,10 @@ const GAP_DRILL_PRICE := 4.0
 ## his right in his rank, and the right-hand file leader, the guide, walks guide_path (the guide is
 ## the sim's own modelling, SoldierKeepingPlan). On by default; read by keeps_relationally().
 var relational_keeping: bool = true
+## How far off his place a man of a block that waits its turn at a ford (OnHisWay.waits_its_turn) has to be
+## before he no longer draws it after him (SoldierBodies.couple).
+var stray_distance: float = STRAY_DISTANCE
+const STRAY_DISTANCE := 2.0 * WorldScaleRef.WU_PER_M
 ## How far before or behind the line a man of such a block stands before others dress past him
 ## (DressOnTheLine); below 0 they always dress on the man beside them.
 var dress_past: float = DressOnTheLine.PAST
@@ -2249,7 +2271,7 @@ var rank_pitch: float = FORMATION_SPACING
 var _combat_intermixing: float = 0.0
 
 var _flock_color: Color = Color(0, 0, 0, 0)     # last body modulate applied to the marks
-var _block_extent: float = RADIUS       # block half-size; sizes the ring/halo/bars/shadow
+var _block_extent: float = RADIUS       # block half-size; sizes the ring/bars/shadow
 # Test-only instrumentation: counts formation_slots() calls, so a test can measure how
 # many O(soldiers) slot-layout builds one _move_to() call performs (it should be exactly
 # one -- see _move_to()'s own doc comment). Never read by production code; incrementing
@@ -2274,6 +2296,20 @@ var _render_last_facing: Vector2 = Vector2.DOWN
 # (below) is what actually eases toward this target each tick, so a routing transition
 # never jumps straight to 0.45 (or back to 1.0) in a single frame.
 const ROUTING_ALPHA: float = 0.45
+# Each man of a selected unit is edged in this colour, in place of his dark outline.
+# These are the defaults; the fields below are what the unit draws with.
+const SELECTED_EDGE_COLOR := Color(1.0, 0.95, 0.3)
+# How far that edge stands out from him: as a multiple of the outline's size for the flat
+# marks, and as a width for the detailed figures.
+const SELECTED_MARK_EDGE_SCALE := 1.25
+const SELECTED_FIGURE_EDGE := 1.1   # tuned in wu
+var selected_edge_color: Color = SELECTED_EDGE_COLOR
+var selected_mark_edge_scale: float = SELECTED_MARK_EDGE_SCALE
+var selected_figure_edge: float = SELECTED_FIGURE_EDGE
+var _flock_highlighted: bool = false
+var _mark_edge_mesh: ArrayMesh = null
+var _figure_edge_mesh: ArrayMesh = null
+var _figure_edge_mesh_flip: ArrayMesh = null
 # State ring visual constants: subtle translucent arcs around the block during combat.
 const STATE_RING_FIGHTING_COLOR := Color(0.90, 0.15, 0.15)
 const STATE_RING_ROUTING_COLOR := Color(0.95, 0.50, 0.05)
@@ -4851,10 +4887,10 @@ func step_past_rock(point: Vector2, extents: Vector2) -> Vector2:
 			funnel_lane_offset(point, extents), corner_clearance(extents))
 
 
-## Close on `foe` where he stands now, running in once this unit's men are near enough to his
+## Close on `foe` where he stands now (a rout: on the runner its leader goes after, RunnerAhead), running in once this unit's men are near enough to his
 ## (ChargeGround).
 func _close_on(foe: Unit, delta: float) -> void:
-	_move_to(foe.position, delta, false, true, false, Vector2.INF, false, foe)
+	_move_to(RunnerAhead.mark(self, foe), delta, false, true, false, Vector2.INF, false, foe)
 
 
 ## The pace (wu/s) this unit's order asks of it at `from` on its way to `point`, whoever sets it: the
@@ -5009,6 +5045,7 @@ func _move_to(point: Vector2, delta: float, orderly: bool = false, formed_turn: 
 		var sent_at: Unit = foe if foe != null else BehindTheFight.beside_whom(self)
 		pace_speed = BehindTheFight.pace(self, sent_at, step, extents, pace_speed)
 		pace_speed = ByHisWard.pace(self, foe, step, extents, pace_speed)
+		pace_speed = RunnerAhead.pace(self, foe, pace_speed)
 	# Final approach: brake to a stop on the destination instead of holding pace to the
 	# wire and letting the outer arrival check hard-reset _current_speed to 0 in a single
 	# tick. The pace is capped at the (margin-derated) arrival envelope sqrt(2 * a * d) --
@@ -11767,9 +11804,9 @@ func soldier_block_world_angle() -> float:
 
 
 ## The render block's current half-size: the cached extent _process maintains as
-## the block forms and takes casualties (what _draw sizes the state ring / selection halo /
+## the block forms and takes casualties (what _draw sizes the state ring and
 ## bars to). Unlike soldier_block_extent(), this returns the maintained field rather than a
-## fresh recompute, so the demo-pointer overlay's selection halo matches the drawn block.
+## fresh recompute, so what is placed by it matches the drawn block.
 func render_block_extent() -> float:
 	return _block_extent
 
@@ -11808,7 +11845,7 @@ func contact_point(enemy: Unit) -> Vector2:
 ## flank-anchored grip resize), expressed through the same local-to-world mapping
 ## soldier_world_slots applies to the slots themselves (mirror fold, then the block's
 ## world rotation). ZERO for a centred block. Chrome that frames the block -- the
-## state ring, selection halo, stat bars, flag, shadow, and resize grips -- centres
+## state ring, stat bars, flag, shadow, and resize grips -- centres
 ## here rather than on `position`, which a standing offset leaves sitting off-centre
 ## inside the block's true footprint.
 func block_centre_offset() -> Vector2:
@@ -14093,12 +14130,15 @@ func _build_mark_meshes(mark_r: float) -> void:
 		UnitMeshes.FOOT_SPEAR:
 			_mark_body_mesh    = UnitMeshes.dart_mesh(mark_r * 1.15)
 			_mark_outline_mesh = UnitMeshes.dart_mesh(mark_r * 1.15 + 0.6)
+			_mark_edge_mesh    = UnitMeshes.dart_mesh((mark_r * 1.15 + 0.6) * selected_mark_edge_scale)
 		UnitMeshes.FOOT_ARCHER:
 			_mark_body_mesh    = UnitMeshes.kite_mesh(mark_r * 1.15)
 			_mark_outline_mesh = UnitMeshes.kite_mesh(mark_r * 1.15 + 0.6)
+			_mark_edge_mesh    = UnitMeshes.kite_mesh((mark_r * 1.15 + 0.6) * selected_mark_edge_scale)
 		_:
 			_mark_body_mesh    = UnitMeshes.pointer_mesh(mark_r)
 			_mark_outline_mesh = UnitMeshes.pointer_mesh(mark_r + 0.6)
+			_mark_edge_mesh    = UnitMeshes.pointer_mesh((mark_r + 0.6) * selected_mark_edge_scale)
 
 
 ## Detailed figure-silhouette meshes (zoomed-in LOD): a standing soldier for foot,
@@ -14126,6 +14166,10 @@ func _build_figure_meshes(mark_r: float) -> void:
 			weapon_hold, shield_hold)
 	_figure_outline_mesh_flip = UnitMeshes.figure_mesh(is_cavalry, foot_kind, mark_r, true, true,
 			weapon_hold, shield_hold)
+	_figure_edge_mesh = UnitMeshes.figure_mesh(is_cavalry, foot_kind, mark_r, true, false,
+			weapon_hold, shield_hold, selected_figure_edge)
+	_figure_edge_mesh_flip = UnitMeshes.figure_mesh(is_cavalry, foot_kind, mark_r, true, true,
+			weapon_hold, shield_hold, selected_figure_edge)
 
 
 ## Which foot-figure variant this unit uses, mirroring the per-type mark shapes
@@ -14266,20 +14310,41 @@ func _update_lod() -> void:
 ## right after so the pip's transforms are populated the same frame it appears, not a
 ## frame late (delta=0.0 here -- see that call's own comment).
 func _apply_lod_meshes() -> void:
-	if not _detailed_lod:
-		_mm_body.mesh = _mark_body_mesh
-		_mm_outline.mesh = _mark_outline_mesh
-	elif _figure_faces_left:
-		_mm_body.mesh = _figure_body_mesh_flip
-		_mm_outline.mesh = _figure_outline_mesh_flip
-	else:
-		_mm_body.mesh = _figure_body_mesh
-		_mm_outline.mesh = _figure_outline_mesh
+	_pick_lod_meshes()
 	_mm_facing_pip.instance_count = _render_body_count() if _detailed_lod else 0
 	# delta=0: this is a one-off re-application triggered by an LOD swap, not a per-frame
 	# animation step -- it just re-renders at whatever prone progress each soldier already
 	# has; the next regular _process tick continues easing it with a real delta.
 	_refresh_flock_render(0.0)
+
+
+## Hand the MultiMeshes the body and outline meshes for the current LOD, facing side and
+## highlight.
+func _pick_lod_meshes() -> void:
+	var lit: bool = is_highlighted()
+	if not _detailed_lod:
+		_mm_body.mesh = _mark_body_mesh
+		_mm_outline.mesh = _mark_edge_mesh if lit else _mark_outline_mesh
+	elif _figure_faces_left:
+		_mm_body.mesh = _figure_body_mesh_flip
+		_mm_outline.mesh = _figure_edge_mesh_flip if lit else _figure_outline_mesh_flip
+	else:
+		_mm_body.mesh = _figure_body_mesh
+		_mm_outline.mesh = _figure_edge_mesh if lit else _figure_outline_mesh
+
+
+## Whether this unit's men are drawn with the selected edge.
+func is_highlighted() -> bool:
+	return selected or selected_in_replay
+
+
+## Put the selected edge on the men, or take it off. Touches only meshes and colour, so it
+## shows at once while the battle is paused and reads nothing from the simulation.
+func _show_highlight() -> void:
+	if _mm_body == null:
+		return
+	_pick_lod_meshes()
+	_apply_flock_color()
 
 
 ## Number of marks the flock render draws: the simulated bodies at close tier, or the
@@ -14458,11 +14523,13 @@ func _apply_flock_color() -> void:
 	# them becoming see-through, which isn't what a routing state means.
 	var alpha: float = 1.0
 	var body_c := Color(team_color.r, team_color.g, team_color.b, alpha)
-	if body_c == _flock_color:
+	if body_c == _flock_color and is_highlighted() == _flock_highlighted:
 		return
 	_flock_color = body_c
+	_flock_highlighted = is_highlighted()
 	_mmi_body.modulate = body_c
-	_mmi_outline.modulate = Color(body_c.r * 0.35, body_c.g * 0.35, body_c.b * 0.35, alpha)
+	_mmi_outline.modulate = selected_edge_color if _flock_highlighted \
+			else Color(body_c.r * 0.35, body_c.g * 0.35, body_c.b * 0.35, alpha)
 	_mmi_facing_pip.modulate = Color(1.0, 1.0, 1.0, alpha * 0.9)
 
 
@@ -14484,8 +14551,8 @@ func _draw() -> void:
 
 	# The soldier marks (Stage B) are rendered by the flocking MultiMeshes and the
 	# ground shadow by a Polygon2D — both child nodes layered under this chrome via
-	# z_index. _draw() handles only the screen-relative chrome: state ring, selection
-	# halo and stat bars. `_block_extent` (maintained by _process) sizes
+	# z_index. _draw() handles only the screen-relative chrome: state ring and
+	# stat bars. `_block_extent` (maintained by _process) sizes
 	# them to the live block rather than the bare collision radius, and `centre`
 	# places them on the block's footprint, which a standing anchor offset shifts
 	# off this node's origin (`position`).
@@ -14510,9 +14577,6 @@ func _draw() -> void:
 				draw_arc(centre, extent + 2.0, 0, TAU, 36,
 						Color(STATE_RING_ROUTING_COLOR.r, STATE_RING_ROUTING_COLOR.g,
 								STATE_RING_ROUTING_COLOR.b, ring_alpha), ring_width)
-
-	if selected:
-		draw_arc(centre, extent + 4.0, 0, TAU, 36, Color(0.95, 0.95, 0.3), 2.5)
 
 	# Strength bar + morale bar stacked above the block.
 	var bw: float = 38.0
@@ -14644,6 +14708,7 @@ func to_snapshot_dict() -> Dictionary:
 		"training": training, "disciplined": disciplined,
 		"relational_keeping": relational_keeping, "guide_path": guide_path.duplicate(),
 		"guide_gait": guide_gait, "keep_close_rate": keep_close_rate, "dress_past": dress_past,
+		"stray_distance": stray_distance,
 		"keep_guide_file": keep_guide_file,
 		"guide_awaits_right": guide_awaits_right,
 		"guide_wheels": guide_wheels, "guide_wheel_least": guide_wheel_least,
@@ -14786,6 +14851,7 @@ func to_snapshot_dict() -> Dictionary:
 		"withdrawal_peeling": _withdrawal_peeling,
 		"separation_velocity": _separation_velocity,
 		"far_flee_pace": _far_flee_pace, "sim_pulling_up": _sim_pulling_up.duplicate(),
+		"runner_uid": _runner_uid, "runner_at": _runner_at,
 		"fought_uids": _fought_uids.duplicate(), "fighting_men": _fighting_men.duplicate(),
 		"fighting_men_prev": _fighting_men_prev.duplicate(), "fighting_tick": _fighting_tick,
 		"front_at_act": _front_at_act.duplicate(), "front_count": _front_count,
@@ -14824,7 +14890,7 @@ func to_snapshot_dict() -> Dictionary:
 		"rout_herding": rout_herding, "rout_refuge_weight": rout_refuge_weight,
 		"rout_herd_radius": rout_herd_radius,
 		"rally_deal": rally_deal, "rout_reaction_time": rout_reaction_time,
-		"foot_pursuit": foot_pursuit, "horse_pursuit": horse_pursuit,
+		"foot_pursuit": foot_pursuit, "foot_chase_pace": foot_chase_pace, "horse_pursuit": horse_pursuit,
 		"cornered": cornered,
 		"combat_reface_snap_turn": combat_reface_snap_turn,
 		"combat_wheel_rate": _combat_wheel_rate, "combat_wheel_offset": _combat_wheel_offset,
@@ -14984,6 +15050,7 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	keep_close_rate = float(d.get("keep_close_rate", KEEP_CLOSE_RATE))
 	dress_past = float(d.get("dress_past", DressOnTheLine.PAST))
 	obstacle_look = float(d.get("obstacle_look", StepRound.LOOK))
+	stray_distance = float(d.get("stray_distance", STRAY_DISTANCE))
 	keep_guide_file = int(d.get("keep_guide_file", -1))
 	guide_awaits_right = bool(d.get("guide_awaits_right", false))
 	guide_wheels = bool(d.get("guide_wheels", true))
@@ -15157,6 +15224,8 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	_far_flee_pace = float(d.get("far_flee_pace", _far_flee_pace))
 	_sim_pulling_up = PackedByteArray(d.get("sim_pulling_up", PackedByteArray()))
 	_fought_uids = PackedInt32Array(d.get("fought_uids", PackedInt32Array()))
+	_runner_uid = int(d.get("runner_uid", -1))
+	_runner_at = d.get("runner_at", RunnerAhead.NOBODY)
 	_fighting_men = PackedInt32Array(d.get("fighting_men", PackedInt32Array()))
 	_fighting_men_prev = PackedInt32Array(d.get("fighting_men_prev", PackedInt32Array()))
 	_fighting_tick = int(d.get("fighting_tick", -1))
@@ -15201,6 +15270,7 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	rout_refuge_weight = float(d.get("rout_refuge_weight", rout_refuge_weight))
 	rally_deal = int(d.get("rally_deal", rally_deal))
 	foot_pursuit = int(d.get("foot_pursuit", foot_pursuit))
+	foot_chase_pace = float(d.get("foot_chase_pace", foot_chase_pace))
 	horse_pursuit = int(d.get("horse_pursuit", horse_pursuit))
 	cornered = int(d.get("cornered", cornered))
 	rout_reaction_time = float(d.get("rout_reaction_time", rout_reaction_time))

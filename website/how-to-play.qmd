@@ -31,7 +31,7 @@ Selecting units and issuing move/attack orders during a battle.
 
 | Action | Control |
 | --- | --- |
-| Select a unit | **Left-click** its block or its raised flag |
+| Select a unit | **Left-click** its block or its raised flag; every soldier in it is then edged in yellow |
 | Select multiple | **Left-click and drag** a box |
 | Move | **Right-click** the ground |
 | Form up | **Right-click and drag** open ground (left flank → right flank); with several units selected, the line is split among them. With **Tray formation placement** on, a multi-row or gapped tray layout deploys as that 2D grid instead |
@@ -70,7 +70,7 @@ Selecting units and issuing move/attack orders during a battle.
 | Soldier IDs (selected unit, zoom in) | **☰ Menu → Soldier IDs (selected unit, zoom in)** draws each soldier's per-body index over a selected unit at figure LOD (zoomed in); a developer debug visual (off by default) |
 | Engaged-soldier highlight | **☰ Menu → Engaged-soldier highlight** tints a unit's currently-engaged soldiers (the ones the sim actually treats as melee/contact candidates this tick) a distinct color, for every unit, at any zoom; a developer debug visual (off by default) |
 | Position-anchor marker | **☰ Menu → Position-anchor marker** draws a small dot at each unit's `position` -- the middle of its front and ranks, which in a fight goes where its men go; a developer debug visual (off by default) |
-| Combat state rings | **☰ Menu → Combat state rings** draws subtle coloured rings around units during combat (red for engaged, orange for routing; on by default) |
+| Combat state rings | **☰ Menu → Combat state rings** draws subtle coloured rings around units during combat (red for engaged, orange for routing; off by default) |
 | Frame rate | **☰ Menu → Show frame rate** toggles a counter showing render FPS and the live simulation tick rate (ticks/s, which reads below the 60 Hz target if a large battle can't keep up); **☰ Menu → Frame rate corner…** picks which screen corner it renders in (top-left by default, off by default) |
 | Unit card tray | <kbd>F1</kbd> or the **Tray** button beside **☰ Menu** (or **☰ Menu → Unit card tray**) shows a panel for organizing your units into named battle lines. Each line is a fixed-width grid of cells (**+ Line**/**- Line** and **+ Column**/**- Column** resize it) -- a cell can be empty, so a line can leave gaps for a quincunx/checkerboard-style offset against the line below it. Drag a card onto another cell to swap the two (an empty target cell just moves the card there), or use its arrow buttons for the same moves -- a lone unit always has an empty neighbor cell to shift into. Click a line's name to select every unit in it at once. Check **Tray formation placement** to deploy that grid onto the field with a form-up drag (Line 1 = front rank; see [Deploy from the unit card tray](#deploy-from-the-unit-card-tray)) |
 | Pan camera | <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / arrow keys / screen edges (all four arrows nudge instead while a unit is selected; <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> always pans) |
@@ -1430,6 +1430,7 @@ With **Reform before move** off, they may do the same as the block marches.
 So may the men of a square, or of a block that keeps its ranks rather than its files (cavalry among them), whom an about-face on its ground sends round its flank.
 Drilled foot that stand with nothing to do sort themselves out the same way after a fight, or as they close up into a shield wall:
 a man left among the wrong ranks may change places with any comrade next to him, so within some seconds everyone is in a place.
+So do levies that wait their turn at a ford.
 No source says how men sorted this out, so it is the game's own reading.
 
 At locked shields the men stand body to body, and nobody can pass between two others.

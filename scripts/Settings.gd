@@ -165,8 +165,8 @@ var show_position_anchor: bool = false:
 			changed.emit()
 
 # Combat state rings: draw coloured rings around fighting (red) or routing (orange)
-# units. Cosmetic only. Default on.
-var show_combat_state_rings: bool = true:
+# units. Cosmetic only. Default off.
+var show_combat_state_rings: bool = false:
 	set(value):
 		if value == show_combat_state_rings:
 			return

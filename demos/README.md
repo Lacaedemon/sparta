@@ -1243,7 +1243,7 @@ automatically -- no manifest field to set. The overlay is recording-only: in-app
 **Watch Replay** keeps orders on the hold-Space survey, unchanged.
 
 The clip also replays the player's **mouse**, captured into the replay's `pointer`
-track (see `REPLAY.md`): the cursor reticle, yellow selection halos on the selected
+track (see `REPLAY.md`): the cursor reticle, yellow edges on the men of the selected
 regiments, the multi-select drag-box, a pulse ringing out where each order is issued,
 and a label + tint on the cursor when a stance is armed. It's captured live while a
 battle is recorded -- same as the orders and camera -- so playing and saving a replay
