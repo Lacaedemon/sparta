@@ -191,8 +191,10 @@ func test_ranks_come_square_on_the_way_to_a_foe_a_long_way_off() -> void:
 		for t in range(TURN_TICKS / 6):
 			_march_on_foe(u, START + _bearing(deg) * MARCH_RANGE)
 			u._advance_grid_lag(_tick())
-		var askew: float = absf(wrapf(u.grid_fold(), -PI, PI))
-		assert_gt(minf(askew, PI - askew), 0.01, "%.0f degrees: still turning when it nears him" % deg)
+		var askew: float = Unit._off_square(u.grid_fold())
+		assert_lt(askew, Unit._off_square(deg_to_rad(deg)) - 0.01,
+				"%.0f degrees: coming square before it nears him" % deg)
+		assert_gt(askew, 0.01, "%.0f degrees: still turning when it nears him" % deg)
 		TierTransition.promote(u, 1, 1)
 		_chase_until_square(u, deg)
 
@@ -327,6 +329,26 @@ func test_a_drill_an_order_squared_does_not_turn_the_ranks_on_the_way_to_a_foe()
 	assert_almost_eq(minf(fold, PI - fold), 0.0, ANGLE_EPS, "setup: the order squared the ranks")
 	assert_ne(u._absorbed_drill_turn, 0.0, "setup: the drill's old record is still there")
 	_chase_until_square(u, TURN_DEG + FOE_BESIDE_FRIEND_DEG)
+
+
+func test_a_block_drilled_back_to_square_stays_square_on_the_way_to_a_foe() -> void:
+	# Struck in the flank, the men turned to the foe where they stood; a quarter-turn drill then
+	# brought them back to their old front, so the ranks lie square with the drill on record.
+	for touches: bool in [false, true]:
+		var u := _unit(Vector2.UP)
+		u.disciplined = false
+		u._formation_angle = 0.0
+		u._drill_turn_fold = PI * 0.5
+		var worst: float = 0.0
+		for t in range(TURN_TICKS * 3):
+			u._in_enemy_contact = touches and t > 2 and t < TURN_TICKS / 2
+			_march_on_foe(u, u.position + _bearing(FOE_BESIDE_FRIEND_DEG) * MARCH_RANGE)
+			u._advance_grid_lag(_tick())
+			worst = maxf(worst, Unit._off_square(u.grid_fold()))
+		assert_lte(worst, deg_to_rad(FOE_BESIDE_FRIEND_DEG) + ANGLE_EPS,
+				"brush with him %s: never further round than the turn to him" % touches)
+		assert_almost_eq(Unit._off_square(u.grid_fold()), 0.0, ANGLE_EPS,
+				"brush with him %s: square at the end" % touches)
 
 
 func test_a_march_away_from_a_foe_still_snaps_its_grid_with_the_heading() -> void:

@@ -5907,9 +5907,20 @@ func _give_back_grid_lag() -> void:
 ## Count what turns the fold, less any drills in it, out to its nearest square line (0 or +-PI),
 ## for _bleed_absorbed_fold. A half-turned grid is left so: no man is dealt another place on the
 ## march, and a short rear rank leads until the next order squares it.
+## A drilled quarter is a line to square to only while the ranks lie nearer it than their own heading's
+## line. A block that turned to a foe on its flank and was drilled back to its old front stands square
+## already, and measured against its drill it would turn side-on: that drill is off the record.
 func _count_fold_to_square() -> void:
+	if _off_square(_formation_angle) < _off_square(_formation_angle - _drill_turn_fold - _absorbed_drill_turn):
+		_drill_turn_fold = 0.0
+		_absorbed_drill_turn = 0.0
 	var fold: float = wrapf(_formation_angle - _drill_turn_fold - _absorbed_drill_turn, -PI, PI)
 	_absorbed_fold = fold if absf(fold) <= PI * 0.5 else wrapf(fold - PI, -PI, PI)
+
+
+## How far (rad) a fold of `angle` lies from its nearest square line, 0 or a half-turn.
+static func _off_square(angle: float) -> float:
+	return absf(wrapf(angle, -PI * 0.5, PI * 0.5))
 
 
 ## Fold whatever the slot grid still trails its heading by into _formation_angle, so the grid
