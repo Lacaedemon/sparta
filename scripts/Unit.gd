@@ -6484,7 +6484,7 @@ func _comes_no_nearer(mark: Vector2, delta: float) -> bool:
 func _keeps_front_to(mark: Vector2, out_of_fight: bool = false) -> bool:
 	return ordered_facing == Vector2.ZERO and deploy_facing == Vector2.ZERO \
 			and disciplined and not _is_move_order_in_haste() and (out_of_fight or not is_engaged()) \
-			and not can_keep_relationally() and _on_own_ground(mark - position)
+			and not can_keep_relationally() and (_on_own_ground(mark - position) or LineFront.holds(self, mark - position))
 
 
 ## The destination a move order toward `dest` should actually be given: `dest` itself
