@@ -4,8 +4,8 @@ class_name NeighboursCells
 
 
 ## [files, ranks] of the `n` men of `unit`, a PackedInt32Array each: the dealt ones for a block that
-## keeps its files (`by_file`, Unit._sim_soldier_file and _sim_soldier_rank; in one that stands with
-## nothing to do the ranks its men stand in, dealt or not), or else the file and
+## keeps its files (`by_file`, Unit._sim_soldier_file and _sim_soldier_rank; in one that stands
+## with nothing to do or halts on its march the ranks its men stand in, dealt or not), or else the file and
 ## rank of each man's cell of the grid his place lies on (Unit._sim_soldier_square_slot in a square,
 ## Unit._sim_soldier_row_slot otherwise).
 static func of(unit: Unit, n: int, by_file: bool) -> Array:

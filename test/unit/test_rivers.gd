@@ -268,34 +268,51 @@ func test_a_block_attacked_as_it_waits_fights_and_then_marches_on() -> void:
 		await after_each()
 
 
+## A block of 55 that waits at the ford for one coming over: levies, or drilled foot sent to form up beyond it,
+## who march on their places in the block and not on each other.
+func _one_waits(levies: bool) -> Unit:
+	var units: Array[Unit] = await _start(FORD, [_foot(60, Vector2(627, 200)),
+			_foot(55, Vector2(704, 767)).merged({"facing": [0, -1], "disciplined": not levies}, true)], 1.9, [], 2)
+	_battle.enqueue_order([units[0].uid], Vector2(400, 820), -1)
+	for t in range(400):
+		await get_tree().physics_frame
+	if levies:
+		_battle.enqueue_order([units[1].uid], Vector2(700, 60), -1)
+	else:
+		_battle.enqueue_form_up([units[1].uid], Vector2(620, 60), -PI / 2.0, 11)
+	for t in range(600):
+		await get_tree().physics_frame
+	assert_true(units[1].has_move_target and units[1]._current_speed == 0.0, "precondition: it waits")
+	return units[1]
+
+
 func test_a_waiting_block_stands_while_a_man_left_outside_comes_back_to_it() -> void:
-	for man: int in CoverageLength.cases([4, 14, 38], [0, 1]):   # two of its front rank, one of its rear
-		var units: Array[Unit] = await _start(FORD, [_foot(60, Vector2(627, 200)),
-				_foot(55, Vector2(704, 767)).merged({"facing": [0, -1], "disciplined": false}, true)], 1.9, [], 2)
-		_battle.enqueue_order([units[0].uid], Vector2(400, 820), -1)
-		for t in range(400):
-			await get_tree().physics_frame
-		var waits: Unit = units[1]
-		_battle.enqueue_order([waits.uid], Vector2(700, 60), -1)
-		for t in range(600):
-			await get_tree().physics_frame
+	for go: Array in CoverageLength.cases([[4, true], [14, true], [38, true], [4, false]], [0, 3]):   # of its front rank, and of its rear
+		var waits: Unit = await _one_waits(go[1])
 		var stood: Vector2 = waits.position
-		waits._sim_soldier_pos[man] += Vector2(-8.0 * WU, 0.8 * WU)   # where a fight could have left him
+		waits._sim_soldier_pos[go[0]] += Vector2(-8.0 * WU, 0.8 * WU)   # where a fight could have left him
 		var most: float = 0.0
-		var goes: bool = false
 		for t in range(900):
 			await get_tree().physics_frame
-			goes = goes or waits.position.y < 500.0
-			if not goes:
-				most = maxf(most, waits.position.distance_to(stood))
+			most = maxf(most, waits.position.distance_to(stood))
 		var off: float = 0.0
 		var places: PackedVector2Array = waits.soldier_world_slots(waits.soldiers)
 		for i in range(waits.soldiers):
 			off = maxf(off, places[i].distance_to(waits._sim_soldier_pos[i]))
-		assert_true(waits.has_move_target, "man %d: it still waits" % man)
-		assert_lt(most, 0.5 * WU, "man %d: it does not go after him" % man)
-		assert_lt(off, 0.5 * WU, "man %d: and every man is in a place" % man)
+		assert_true(waits.has_move_target, "%s: it still waits" % [go])
+		assert_lt(most, 0.5 * WU, "%s: it does not go after him" % [go])
+		assert_lt(off, 0.5 * WU, "%s: and every man is in a place" % [go])
 		await after_each()
+
+
+func test_a_waiting_block_goes_with_its_men_when_they_are_all_borne_away() -> void:
+	var waits: Unit = await _one_waits(true)
+	var stood: Vector2 = waits.position
+	for i in range(waits.soldiers):
+		waits._sim_soldier_pos[i] += Vector2(-3.0 * WU, 0.0)
+	for t in range(300):
+		await get_tree().physics_frame
+	assert_lt(waits.position.x - stood.x, -1.0 * WU, "it stands where they are")
 
 
 func test_a_waiting_block_steps_back_no_farther_than_it_has_room() -> void:
