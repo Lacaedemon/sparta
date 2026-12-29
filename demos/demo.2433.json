@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/a-file-cut-off-comes-back-2433.json",
+  "caption": "A file cut off by a waiting friend comes back to its block. The swordsmen come over the ford and wheel out past the spearmen, who wait their turn and have just beaten off a foe. The swordsmen's left-hand file is caught on the spearmen's corner and left behind. It now comes up to its block as it goes across to its place, and the spearmen go on to the ford. Before, it went sideways first, straight into the spearmen, and the file and the spearmen both stood there for good.",
+  "fixed_fps": 30,
+  "max_frames": 2040,
+  "fps": 15,
+  "width": 720
+}

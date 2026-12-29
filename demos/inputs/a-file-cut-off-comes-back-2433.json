@@ -1,0 +1,274 @@
+{
+ "_comment": "A file cut off by a waiting friend comes back to its block. Sixty swordsmen come over a ford for a mark to the south-east; spearmen bound north-west wait their turn beyond it, and are struck in the flank by a foe as they wait. The swordsmen wheel out past them while they are still out of their ranks, and the left-hand file is caught on their corner and left behind as its block goes on. It comes up as it goes across, clear of the spearmen, and they go on to the ford. Going across first, it stood against them for good, and so did they. The start and the seed are the ones at which that was found, since few others leave a file behind.",
+ "seed": "1879357986",
+ "all_teams_control": true,
+ "map": {
+  "field": [
+   1300,
+   1000
+  ],
+  "terrain": [],
+  "rivers": [
+   {
+    "rect": [
+     0,
+     250,
+     1300,
+     240
+    ],
+    "flow": "x",
+    "depth_m": 1.5,
+    "bank_rise_m": 0.2,
+    "bank_run_m": 2.0,
+    "shelf_m": 4.0,
+    "fords": [
+     {
+      "from": 610,
+      "to": 790,
+      "depth_m": 0.45
+     }
+    ]
+   }
+  ]
+ },
+ "scenario": [
+  {
+   "team": 0,
+   "type": "Infantry",
+   "x": 690,
+   "y": 170,
+   "count": 60,
+   "facing": [
+    0,
+    1
+   ],
+   "relational_keeping": true
+  },
+  {
+   "team": 0,
+   "type": "Spearmen",
+   "x": 700,
+   "y": 680,
+   "count": 48,
+   "facing": [
+    0,
+    -1
+   ],
+   "relational_keeping": true
+  },
+  {
+   "team": 1,
+   "type": "Infantry",
+   "x": 330,
+   "y": 700,
+   "count": 50,
+   "facing": [
+    1,
+    0
+   ]
+  },
+  {
+   "team": 1,
+   "type": "Infantry",
+   "x": 1230,
+   "y": 80,
+   "count": 20,
+   "facing": [
+    0,
+    1
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "tick": 10,
+   "click": [
+    690,
+    170
+   ]
+  },
+  {
+   "tick": 14,
+   "rmb_click": [
+    1000,
+    860
+   ]
+  },
+  {
+   "tick": 20,
+   "click": [
+    700,
+    680
+   ]
+  },
+  {
+   "tick": 24,
+   "rmb_click": [
+    470,
+    110
+   ]
+  },
+  {
+   "tick": 30,
+   "click": [
+    330,
+    700
+   ]
+  },
+  {
+   "tick": 34,
+   "rmb_click": [
+    700,
+    680
+   ]
+  }
+ ],
+ "state": [
+  60,
+  120,
+  180,
+  240,
+  300,
+  360,
+  420,
+  480,
+  540,
+  600,
+  660,
+  720,
+  780,
+  840,
+  900,
+  960,
+  1020,
+  1080,
+  1140,
+  1200,
+  1260,
+  1320,
+  1380,
+  1440,
+  1500,
+  1560,
+  1620,
+  1680,
+  1740,
+  1800,
+  1860,
+  1920,
+  1980,
+  2040,
+  2100,
+  2160,
+  2220,
+  2280,
+  2340,
+  2400,
+  2460,
+  2520,
+  2580,
+  2640,
+  2700,
+  2760,
+  2820,
+  2880,
+  2940,
+  3000,
+  3060,
+  3120,
+  3180,
+  3240,
+  3300,
+  3360,
+  3420,
+  3480,
+  3540,
+  3600,
+  3660,
+  3720,
+  3780,
+  3840,
+  3900,
+  3960,
+  4020,
+  4080
+ ],
+ "camera": [
+  {
+   "tick": 0,
+   "x": 690,
+   "y": 480,
+   "zoom": 0.72
+  },
+  {
+   "tick": 2100,
+   "x": 690,
+   "y": 480,
+   "zoom": 0.72
+  },
+  {
+   "tick": 2400,
+   "x": 800,
+   "y": 720,
+   "zoom": 1.15
+  },
+  {
+   "tick": 4080,
+   "x": 800,
+   "y": 720,
+   "zoom": 1.15
+  }
+ ],
+ "expect": [
+  {
+   "tick": 60,
+   "uid": 0,
+   "field": "position",
+   "value": [
+    690,
+    170
+   ],
+   "tol": 12
+  },
+  {
+   "tick": 4080,
+   "uid": 0,
+   "field": "position",
+   "value": [
+    1000,
+    860
+   ],
+   "tol": 5
+  },
+  {
+   "tick": 4080,
+   "uid": 1,
+   "field": "position",
+   "max": [
+    720,
+    760
+   ]
+  }
+ ],
+ "defect_exemptions": {
+  "follow_error": {
+   "uids": [
+    0,
+    1
+   ],
+   "reason": "Both blocks have men out of their places, which is what the clip is about: the swordsmen's outer files fall back for the ford and one is then cut off, and the spearmen turn in their ranks on a foe at their flank and take up their files again after it."
+  },
+  "path_crossing": {
+   "uids": [
+    2
+   ],
+   "reason": "The beaten foe, of whom about ten in fifty are left, closes up into new files where it stands."
+  },
+  "file_crossing": {
+   "uids": [
+    2
+   ],
+   "reason": "The beaten foe, of whom about ten in fifty are left, closes up into new files where it stands."
+  }
+ }
+}

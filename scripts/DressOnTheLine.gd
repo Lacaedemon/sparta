@@ -62,12 +62,13 @@ static func read(bodies: PackedVector2Array, facings: PackedVector2Array,
 
 ## The block's men's `places`, but for a file leader behind the line: he comes up into his interval
 ## only once it is open, with the men on both sides of it in their places and he himself behind it.
-## Till then he goes across behind the others until it lies before him, and keeps his distance behind
-## the line. Going up sooner he would walk among files that are still opening, and stand shut in
-## there. `line` is what read() gave.
+## Till then he goes across behind the others until it lies before him, and no nearer the line than
+## `clear`, behind the last of them. Going up sooner he would walk among files that are still opening,
+## and stand shut in there. One farther behind, cut off from them, comes up that far as he goes across:
+## going across first, he would walk into whoever kept him back. `line` is what read() gave.
 static func up_when_open(places: PackedVector2Array, bodies: PackedVector2Array,
 		facings: PackedVector2Array, files: PackedInt32Array, leaders: PackedInt32Array,
-		line: Dictionary, past: float) -> PackedVector2Array:
+		line: Dictionary, past: float, clear: float) -> PackedVector2Array:
 	var on_whom: PackedInt32Array = line["dressers"]
 	var stands: PackedByteArray = line["stands"]
 	# The man in line next beyond each man, on the left of him and on the right, away from the guide.
@@ -88,5 +89,5 @@ static func up_when_open(places: PackedVector2Array, bodies: PackedVector2Array,
 		var far: int = beyond.get(Vector2i(on, signi(files[i] - files[on])), NONE)
 		var open: bool = stands[on] == IN_PLACE and (far == NONE or stands[far] == IN_PLACE)
 		if not open or across.length() > past:
-			out[i] = bodies[i] + across
+			out[i] = bodies[i] + across + front * maxf(0.0, way.dot(front) - clear)
 	return out

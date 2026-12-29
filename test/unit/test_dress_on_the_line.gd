@@ -51,8 +51,9 @@ func test_the_tolerance_is_the_callers() -> void:
 
 
 ## Two ranks of five files, the guide on the right, facing up the field, with the men in `moved`
-## shifted (0 to 4 are the leaders, 5 to 9 the men behind them). Returns where each makes for.
-func _makes_for(moved: Dictionary) -> Array:
+## shifted (0 to 4 are the leaders, 5 to 9 the men behind them). The last of them stand `clear` behind the
+## line. Returns where each makes for.
+func _makes_for(moved: Dictionary, clear: float = 60.0) -> Array:
 	var bodies := PackedVector2Array()
 	var facings := PackedVector2Array()
 	var files := PackedInt32Array()
@@ -67,7 +68,7 @@ func _makes_for(moved: Dictionary) -> Array:
 	keeping["dressers"] = line["dressers"]
 	var places: PackedVector2Array = SoldierKeeping.places(bodies, facings, files, ranks, keeping,
 			PITCH, PITCH)
-	return [DressOnTheLine.up_when_open(places, bodies, facings, files, keeping["leaders"], line, PAST),
+	return [DressOnTheLine.up_when_open(places, bodies, facings, files, keeping["leaders"], line, PAST, clear),
 			bodies, line]
 
 
@@ -79,6 +80,14 @@ func test_a_newcomer_behind_his_open_interval_comes_up_into_it() -> void:
 func test_a_newcomer_goes_across_behind_the_line_first() -> void:
 	var run: Array = _makes_for({2: Vector2(15.0, 60.0), 7: Vector2(15.0, 60.0)})
 	assert_eq(run[0][2], Vector2(2.0 * PITCH, 60.0), "over to his interval, no nearer the line")
+
+
+func test_one_left_far_behind_comes_up_behind_the_others_as_he_goes_across() -> void:
+	var far := Vector2(15.0, 200.0)
+	var run: Array = _makes_for({2: far, 7: far})
+	assert_eq(run[0][2], Vector2(2.0 * PITCH, 60.0), "over to his interval, and up behind the last of them")
+	assert_eq(run[0][7], run[1][2] + Vector2(0.0, PITCH), "his men cover him on the way")
+	assert_eq(_makes_for({2: far, 7: far}, 40.0)[0][2].y, 40.0, "as near as the last of them stands")
 
 
 func test_a_newcomer_waits_till_the_men_on_both_sides_stand_in_their_places() -> void:
