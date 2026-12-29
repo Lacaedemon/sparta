@@ -757,8 +757,10 @@ var _formation_angle: float = 0.0
 # and _advance_grid_lag then turns the grid after the heading at a bounded rate. Kept apart from
 # _formation_angle, which records the turns the men made in place (drills, snap-absorbs, engage
 # re-faces) and is read as such by reform_ranks and the rally; a lag is only a grid on its way
-# to square. _reface folds a lag that grows past the threshold into _formation_angle, and a
-# rout folds whatever is left, so the grid stays where it stands in both cases.
+# to square. _reface folds a lag that grows past the threshold into _formation_angle, contact
+# with the enemy folds one the block carries into it (_advance_grid_lag), and a rout folds
+# whatever is left, so the grid stays where it stands in each case. The first two are turned out
+# later (_give_back_grid_lag); the rally squares the last.
 var _grid_lag: float = 0.0
 # True while _grid_lag holds a fresh order's re-square of the fold (_square_fold_for_order)
 # rather than a march's heading correction. Such a lag may stand at up to a quarter-turn and is
@@ -769,13 +771,15 @@ var _grid_lag_resquare: bool = false
 # True while a fresh order's re-square of the fold waits for the block to leave enemy contact
 # (_square_fold_for_order): it runs, holding ground, once the block has been out of contact for
 # RESQUARE_CONTACT_CLEAR_TIME (_contact_clear_time) and is not turning in place
-# (_advance_grid_lag). Also set when a combo's file double folds a lag where the grid stands
+# (_advance_grid_lag). Also set when a march's lag joins a fold that _absorbed_fold cannot square
+# (_give_back_grid_lag), and when a combo's file double folds a lag where the grid stands
 # over a quarter fold (_apply_file_double_step), so the grid it leaves between square and a
 # quarter is squared from there. A later order decides afresh; a rout drops it, since the rally
 # squares the fold.
 var _resquare_pending: bool = false
 # The part of _formation_angle (rad, signed like it) that combat re-faces at grips in a
-# foot block folded in (_face_dir's absorb), counted apart from the rest of the fold (an engage
+# foot block folded in (_face_dir's absorb), and the march lags a fight or a fast-swinging
+# heading left folded (_give_back_grid_lag), counted apart from the rest of the fold (an engage
 # re-face, a drill, a snap-absorb) so it can be squared on its own and without an order. On a
 # tick the block is out of enemy contact and not turning in place, _advance_grid_lag takes a
 # bounded step of it out of the fold (_bleed_absorbed_fold), turning the slot grid onto the
@@ -787,8 +791,8 @@ var _resquare_pending: bool = false
 # quarter-turn by a half-turn and leaves a residue near a quarter for the grid to turn out.
 # Zeroed by whatever squares the whole fold: an order's re-square (reform_ranks), a
 # quarter-fold file double, the rally's heading turn, and a rout (the rally squares the fold).
-# Every other write to the fold but a drill settling (an engage re-face, a snap-absorb, a folded
-# lag) drops it too, so it never takes back more than the absorbed turns and never carries the
+# Every other write to the fold but a drill settling (an engage re-face, a snap-absorb, a lag
+# folded by _fold_grid_lag) drops it too, so it never takes back more than the absorbed turns and never carries the
 # grid past a turn made on top of them.
 var _absorbed_fold: float = 0.0
 # The net drill turn (rad) that absorbs counted in _absorbed_fold cleared from the drill record
@@ -887,7 +891,7 @@ var _grid_lag_rate: float = 0.0
 # absorb after the drill clears the record), so it leaves the record standing. And the drill
 # turns an absorb cleared are held in _absorbed_drill_turn and put back into this record by
 # _restore_absorbed_drill_turn when the fold returns onto them: when the squaring reaches its
-# target, or when absorbs cancel to a count of zero in _face_dir. So it only ever
+# target, or when absorbs cancel to a count of zero in _absorb_into_fold. So it only ever
 # describes drill turns made on top of whatever fold was already there. reform_ranks reads it
 # for what the angle alone cannot tell: a fold whose drills net a quarter is re-paired, and one whose
 # drills net a half-turn is reflected like an about-face, even when a leftover snap-absorb fold
@@ -5041,12 +5045,12 @@ func _move_to(point: Vector2, delta: float, orderly: bool = false, formed_turn: 
 	# still re-forms them onto the block as they arrive, so no separate "form up" step is
 	# needed. A disciplined unit given an in-haste order (a triple/quadruple-click
 	# RUN/SPRINT gait) temporarily marches the same undisciplined way -- there's no time
-	# to execute a formed turn. On an orderly march that heading goes through _reface, not a
-	# plain snap: a snap under _face_dir's absorb threshold rotates the whole slot grid in one
-	# tick (up to ~75 deg), sweeping flank slots far faster than any body can run, so the grid
-	# instead follows the heading at a bounded rate. A combat march (a chase, a kite, a
-	# caracole's peel and re-charge) still snaps: its heading follows a moving target, and a
-	# trailing grid changed where its men stood and so where the body coupling drew its
+	# to execute a formed turn. On an orderly march, and on one that closes on a foe
+	# (formed_turn), that heading goes through _reface, not a plain snap: a snap under
+	# _face_dir's absorb threshold rotates the whole slot grid in one tick (up to ~75 deg),
+	# sweeping flank slots far faster than any body can run, so the grid instead follows the
+	# heading at a bounded rate. A march away from a foe (a kite, a caracole's peel) still
+	# snaps: a trailing grid changed where its men stood and so where the body coupling drew its
 	# anchor (in the catalog cycle_charge clip the caracole stopped landing its re-charge).
 	var pivot_as_formation: bool = (orderly or formed_turn) and disciplined and not _is_move_order_in_haste()
 	# A formed_turn approach only pivots for bearings under the fold-absorb threshold. At or
@@ -5125,7 +5129,7 @@ func _move_to(point: Vector2, delta: float, orderly: bool = false, formed_turn: 
 		# block that turned would swing about its front, and its rear into those beside it.
 		if not FallBackLanes.under_way(self):
 			_rotate_facing_toward(steer_dir, delta, pivot_rate)
-	elif orderly:
+	elif orderly or formed_turn:
 		_reface(steer_dir)
 	else:
 		_face_dir(steer_dir)
@@ -5460,8 +5464,8 @@ func _face_for_action(point: Vector2, delta: float, enemy_unit: Unit = null) -> 
 	# wind it round under them. The heading is not held back, so nothing is stored to give back
 	# later: the fold left behind (counted in _absorbed_fold) is squared on its own, a bounded turn
 	# at a time, on every tick the block is out of contact (_bleed_absorbed_fold), or with the rest
-	# of the fold by an order (_square_fold_for_order) or the rally. A later engage settle, snap or
-	# folded lag drops the count, and then only an order or the rally squares the fold.
+	# of the fold by an order (_square_fold_for_order) or the rally. A later engage settle or
+	# snap, or an order's re-square cut short, drops the count, and then only an order or the rally squares the fold.
 	# Archers who loose at a foe moving across them do the same: each man turns where he stands,
 	# and the block does not wheel after its mark.
 	# A block whose men keep on each other and which is still closing on a foe turns its grid after
@@ -5529,9 +5533,8 @@ func _face_for_action(point: Vector2, delta: float, enemy_unit: Unit = null) -> 
 ## closing on it, so jitter alone struck about every other tick. The offset to an enemy whose
 ## centre stands among the ranks usually grows less than the band in a tick, but now and then
 ## more, and each such tick restarts the judging; that costs nothing, since the block strikes
-## such an enemy anyway. (Every consecutive wheel tick of every demos/inputs clip on seeds 0
-## to 4 had its enemy among the ranks: the offset moved a median 0.41 degrees a tick and 1.79
-## at the 90th percentile, and it grew more than the band on 872 of 18215 ticks.)
+## such an enemy anyway. Onto an enemy outside the footprint, as a square beside the one just
+## fought is, a restart holds the blows until the wheel falls behind again or comes round.
 ## A wheel still running (_combat_wheel_running) keeps running once its offset passes
 ## ENGAGE_TURN_THRESHOLD, rather than stopping to turn in place, while the enemy's centre stands
 ## inside the troop's own footprint (_face_for_action). That is where a wheel falls so far
@@ -5552,14 +5555,14 @@ func _face_for_action(point: Vector2, delta: float, enemy_unit: Unit = null) -> 
 ##   small corrections held the heading back off its enemy for the whole melee;
 ## - one onto a routing enemy: a pursuer in contact has to keep its front on a quarry that turns
 ##   away from it as fast as it flees, or it lands few blows and the router gets away;
-## - one onto an enemy in a square or schiltron: the contact point on an omnidirectional block
-##   jumps round its faces as the riders slide along it, so a wheel falls behind it until the
-##   offset passes ENGAGE_TURN_THRESHOLD and the troop turns in place, again and again;
 ## - one by a far-tier block, which has no bodies on its slots.
+## A re-face onto a square or schiltron wheels like any other. Snapped, it fed on itself: the turn
+## threw the places of a deep troop sideways, the riders went after them, the troop's middle went
+## with the riders, and the bearing to the square swung further than the turn had closed.
 ## A gate on the bearing's own rate (snap whenever the contact bearing moves faster than the
-## wheel can follow) was measured instead of the last two and kept neither need: a router or a
-## square's contact point does not always move that fast, and a deep troop's bearing to an enemy
-## pressed against it does, so the gate snapped most of the re-faces the wheel exists for.
+## wheel can follow) was measured instead of the rule for routers and did not serve it: a router's
+## contact point does not always move that fast, and a deep troop's bearing to an enemy pressed
+## against it does, so the gate snapped most of the re-faces the wheel exists for.
 func _wheel_combat_reface(dir: Vector2, offset: float, delta: float, enemy_unit: Unit = null) -> bool:
 	var tick: int = Engine.get_physics_frames()
 	var followed: bool = _combat_wheel_running(enemy_unit, dir)
@@ -5624,10 +5627,10 @@ func _combat_wheel_running(enemy_unit: Unit, dir: Vector2) -> bool:
 
 ## Whether a re-face in enemy contact onto `enemy_unit` is one this block wheels rather than
 ## snaps, whatever its size (_wheel_combat_reface lists why each other case snaps): a close-tier
-## troop of horse facing an enemy that is neither routing nor in a square or schiltron.
+## troop of horse facing an enemy that is not routing.
 func _combat_wheel_applies(enemy_unit: Unit) -> bool:
 	return tier != FormationTier.FAR and is_cavalry and not (enemy_unit != null
-			and (enemy_unit.state == State.ROUTING or enemy_unit.in_square()))
+			and enemy_unit.state == State.ROUTING)
 
 
 ## Whether `enemy_unit`'s centre stands inside this block's own slot footprint (its half extents
@@ -5747,23 +5750,30 @@ func _face_dir(dir: Vector2, absorb: bool = false) -> void:
 	var new_facing: Vector2 = dir.normalized()
 	var turn: float = angle_difference(facing.angle(), new_facing.angle())
 	if absorb:
-		if turn != 0.0:
-			if _absorbed_fold == 0.0:
-				_absorbed_drill_turn = 0.0   # a fresh count: no drill under it yet
-			# The drill record this clears is kept for the squaring to measure against.
-			_absorbed_drill_turn = wrapf(_absorbed_drill_turn + _drill_turn_fold, -PI, PI)
-			_formation_angle = wrapf(_formation_angle - turn, -PI, PI)
-			_absorbed_fold = wrapf(_absorbed_fold - turn, -PI, PI)
-			_drill_turn_fold = 0.0   # the fold no longer comes from drills alone
-			if _absorbed_fold == 0.0:
-				_restore_absorbed_drill_turn()   # the absorbs cancelled: back where the drills left it
-			_render_dirty = true
+		_absorb_into_fold(-turn)
 	elif absf(turn) > FACING_SNAP_ABSORB_THRESHOLD:
 		_formation_angle = wrapf(_formation_angle - turn, -PI, PI)
 		_drill_turn_fold = 0.0   # the fold no longer comes from drills alone
 		_absorbed_fold = 0.0   # nor from absorbs alone (_bleed_absorbed_fold)
 		_render_dirty = true
 	facing = new_facing
+
+
+## Turn the fold by `turn` and count it in _absorbed_fold, for _bleed_absorbed_fold to square
+## once the block is out of contact.
+func _absorb_into_fold(turn: float) -> void:
+	if turn == 0.0:
+		return
+	if _absorbed_fold == 0.0:
+		_absorbed_drill_turn = 0.0   # a fresh count: no drill under it yet
+	# The drill record this clears is kept for the squaring to measure against.
+	_absorbed_drill_turn = wrapf(_absorbed_drill_turn + _drill_turn_fold, -PI, PI)
+	_formation_angle = wrapf(_formation_angle + turn, -PI, PI)
+	_absorbed_fold = wrapf(_absorbed_fold + turn, -PI, PI)
+	_drill_turn_fold = 0.0   # the fold no longer comes from drills alone
+	if _absorbed_fold == 0.0:
+		_restore_absorbed_drill_turn()   # the absorbs cancelled: back where the drills left it
+	_render_dirty = true
 
 
 ## Turn `facing` onto `dir` at once, as _face_dir does, but keep the slot grid where the men
@@ -5776,15 +5786,16 @@ func _face_dir(dir: Vector2, absorb: bool = false) -> void:
 ## direction answers exactly as before; only where the slots stand changes.
 ## A lag that grows past the threshold (a heading swinging faster than the grid follows) is
 ## folded into _formation_angle, as a single snap that large is, so the men turn where they
-## stand. A change past the threshold goes to _face_dir, and so does any change on a far-tier
+## stand, and counted there to be squared at the same bounded rate (_give_back_grid_lag).
+## A change past the threshold goes to _face_dir, and so does any change on a far-tier
 ## block, which has no bodies on its slots. So does any change while the block is in enemy
 ## contact (an orderly march yielding to a press): a grid left trailing the heading with the
 ## front men held against the enemy's lets the blocks grind into each other, and a block that
 ## then breaks is held in the press. The callers are the ordered marches that do not pivot as
-## a formation (an undisciplined or hasty move order, a held maneuver facing) and a hasty
-## reform hold, and a block whose men keep on each other (can_keep_relationally) as it closes on a
-## foe. Any other combat re-face (_face_for_action) and a combat march (_move_to's chases and
-## caracole) do not come here.
+## a formation (an undisciplined or hasty move order, an undisciplined attack or chase, a held
+## maneuver facing) and a hasty reform hold, and a block whose men keep on each other
+## (can_keep_relationally) as it closes on a foe. Any other combat re-face (_face_for_action) and a march away from a foe
+## (_move_to's kite and caracole) do not come here.
 func _reface(dir: Vector2) -> void:
 	if dir.length_squared() <= 0.0001:   # _face_dir's own zero-direction guard
 		return
@@ -5802,7 +5813,7 @@ func _reface(dir: Vector2) -> void:
 	if absf(_grid_lag) <= FACING_SNAP_ABSORB_THRESHOLD or absf(_grid_lag) <= absf(lag_before):
 		return
 	if not _grid_lag_resquare:
-		_fold_grid_lag()
+		_give_back_grid_lag()
 		return
 	# An order's re-square stays a lag while the re-square this re-runs (_run_waiting_resquare)
 	# would still take the line the lag stands on. That re-run never re-deals a near-quarter fold
@@ -5832,10 +5843,29 @@ func _reface(dir: Vector2) -> void:
 		_resquare_pending = true
 
 
+## Fold a march's lag into _formation_angle where the grid stands, and count it with the turns
+## absorbed at grips, so that _bleed_absorbed_fold squares it when it squares those. The lag's
+## rate is kept: a grid already turning the way it must go on turning does so without a jerk.
+## Where giving the count back would only turn the grid away from its nearest square line (a count
+## past a quarter-turn, or one that lies across an engage re-face or a snap folded before it), the
+## count would be dropped (square_reach) and the block march on askew: the fold is left to a
+## waiting re-square (_resquare_pending) instead, which starts from the nearer half-turn as an
+## order's does.
+func _give_back_grid_lag() -> void:
+	if _grid_lag == 0.0:
+		return
+	_absorb_into_fold(_grid_lag)
+	_grid_lag = 0.0
+	var fold: float = wrapf(_formation_angle - _drill_turn_fold - _absorbed_drill_turn, -PI, PI)
+	var off_square: float = minf(absf(fold), PI - absf(fold))
+	if off_square >= 0.01 and square_reach(fold, -_absorbed_fold) == 0.0:
+		_resquare_pending = true
+
+
 ## Fold whatever the slot grid still trails its heading by into _formation_angle, so the grid
-## stays where it stands and the men keep their slots: a lag past the snap-absorb threshold, or
-## a block that routs (the rout keeps the fold and the rally squares it). Like every other write
-## to the fold that is not a drill turn, it drops the drill record.
+## stays where it stands and the men keep their slots: an order's re-square that must start
+## again, or a block that routs (the rout keeps the fold and the rally squares it). Like every
+## other write to the fold that is not a drill turn, it drops the drill record.
 func _fold_grid_lag() -> void:
 	_grid_lag_rate = 0.0
 	_grid_lag_resquare = false
@@ -5856,27 +5886,36 @@ func _fold_grid_lag() -> void:
 ## block carries into enemy contact (a march that turned just before it met the enemy) is
 ## folded into _formation_angle where the grid stands, as a rout folds it: a grid still turning
 ## under men whose front is held against the enemy's is what _reface keeps out of contact. An
-## order's re-square folded that way waits again (_resquare_pending). A waiting re-square runs
+## order's re-square folded that way waits again (_resquare_pending); a march's lag is counted
+## with the turns absorbed at grips (_give_back_grid_lag). A waiting re-square runs
 ## here, before this tick's lag turn, once the block has been out of contact for
 ## RESQUARE_CONTACT_CLEAR_TIME (_contact_clear_time, counted here) on a tick it does not turn in
 ## place (is_maneuver_turning). A heading pivot does not hold it back: a chase re-aims nearly
 ## every tick, and _close_resquare_lag_in_pivot turns the residue out through the pivots. With
-## no lag and no order's re-square waiting, a fold absorbed at grips
+## no order's re-square waiting or turning out, a fold absorbed at grips
 ## (_absorbed_fold) is squared here a bounded step a tick on every tick out of contact
-## (_bleed_absorbed_fold).
+## (_bleed_absorbed_fold). A march lag standing on top of it joins the count, so the grid turns
+## out the two as one turn: a chase re-aims and leaves a little lag nearly every tick, and an
+## absorbed fold that waited for the lag to close would stand askew for the whole chase.
 func _advance_grid_lag(delta: float) -> void:
 	_contact_clear_time = 0.0 if _in_enemy_contact \
 			else minf(_contact_clear_time + maxf(delta, 0.0), RESQUARE_CONTACT_CLEAR_TIME)
 	if _grid_lag != 0.0 and _in_enemy_contact:
-		# An order's re-square carried into contact waits it out like one ordered there.
-		_resquare_pending = _resquare_pending or _grid_lag_resquare
-		_fold_grid_lag()
+		if _grid_lag_resquare:
+			# It waits the contact out, like a re-square ordered there.
+			_resquare_pending = true
+			_fold_grid_lag()
+		else:
+			_give_back_grid_lag()
+			_grid_lag_rate = 0.0
 		return
 	if _resquare_pending and _contact_cleared() and not is_maneuver_turning():
 		_run_waiting_resquare()
-	if _grid_lag == 0.0 and _absorbed_fold != 0.0 and delta > 0.0 and not _in_enemy_contact \
+	if not _grid_lag_resquare and _absorbed_fold != 0.0 and delta > 0.0 and not _in_enemy_contact \
 			and not _resquare_pending and not is_maneuver_turning() and not _loosing:
-		_bleed_absorbed_fold(delta)
+		_give_back_grid_lag()
+		if not _resquare_pending:
+			_bleed_absorbed_fold(delta)
 		return
 	if _grid_lag != 0.0 and delta > 0.0 and _grid_lag_resquare and _is_facing_turning \
 			and not is_maneuver_turning():
@@ -5951,7 +5990,7 @@ func _close_resquare_lag_in_pivot(delta: float) -> void:
 ## it. The grid never turns away from square, so it never crosses a quarter-turn, and the gate
 ## cannot flip back and forth across one.
 ## Every other write to the fold since the absorb but a drill settling (an engage re-face, a
-## snap-absorb, a folded lag, a re-square) drops the count, so the step only ever takes back the
+## snap-absorb, a lag folded by _fold_grid_lag, a re-square) drops the count, so the step only ever takes back the
 ## absorbed turns themselves and cannot carry the grid past a turn made on top of them. It keeps
 ## the drill record: it takes back only a turn made under any drills since, which leaves those
 ## drills' net turn standing, so the square line is measured on the fold net of those drills,

@@ -2322,15 +2322,31 @@ No source we hold says when such a march is over, so this too is the sim's own r
 
 A levy, or a troop of horse ordered to run, skips the pivot:
 its heading turns straight onto its path.
-When you send it to a place (a move order, or a step back out of a fight),
+When you send it to a place (a move order, or a step back out of a fight), or a levy against an enemy,
 its men still do not run to new places as it turns:
 the block's ranks come round after the new heading
 no faster than the men on its far corners can jog,
 so a deep block setting off a few tens of degrees off its front keeps its men in their places
 instead of sending them across the formation.
-A march on an enemy (an attack, a chase or a caracole) still swings its ranks round at once,
-except the ranks of drilled foot, whose men keep formation on each other:
-they come round no faster than the men can follow.
+A levy sent at an enemy close by, up to about 75 degrees off its front,
+reaches him before its ranks have come round,
+fights as it stands, and finishes the turn once it is clear of the fight.
+
+::: {#fig-undrilled-attack-keeps-ranks .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/undrilled_attack_keeps_ranks.jpg">
+  <source src="media/undrilled_attack_keeps_ranks.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+112 undrilled spearmen are sent at swordsmen about 60 degrees off their front.
+They turn onto their way at once,
+and the line comes round after them no faster than the men on its ends can follow.
+:::
 
 **Re-facing to fight** has a cost of its own. When a unit engages an enemy that is
 roughly a quarter-turn or more off its current front --- attacked in the flank, or
@@ -2386,7 +2402,8 @@ it keeps its heading, and its men strike the runners in their reach.
 So do the men of any unit that stands or fights:
 a rider shut in among a foot block's ranks when his troop breaks
 is struck by the men beside him, however far off the rest of his troop has fled.
-A troop also snaps round onto an enemy formed in a square or schiltron, whose faces it slides along.
+A troop wheels onto an enemy formed in a square or schiltron as it does onto any other,
+so horse fighting one square and sent on to the next beside it come round toward it steadily while they fight.
 
 ::: {#fig-cavalry-wheel-past-threshold .demo}
 
@@ -2405,6 +2422,23 @@ so the bearing the squadron wheels onto runs away from it faster than it can tur
 It falls more than 75 degrees behind and keeps wheeling, its ranks turning with its heading.
 Before, it stopped to turn in place with its blows held back,
 which left its ranks lying 48 degrees off the way it faced.
+:::
+
+::: {#fig-horse-to-the-next-square .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/horse_to_the_next_square.jpg">
+  <source src="media/horse_to_the_next_square.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+64 horse (red) fight the left-hand of two squares of spearmen,
+and are then ordered on to the right-hand one.
+The troop's front turns no faster than its outer riders can follow,
+and is still coming round as the clip ends.
 :::
 
 The upshot: catching a unit on

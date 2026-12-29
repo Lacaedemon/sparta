@@ -204,14 +204,22 @@ func test_a_reface_onto_a_routing_enemy_still_snaps() -> void:
 		"a pursuer in contact keeps its front on a fleeing enemy")
 
 
-func test_a_reface_onto_a_square_still_snaps() -> void:
-	var u := _make_block()
-	var e := _make_enemy(_bearing_point(30.0))
-	e.formation_mode = Unit.FORMATION_SQUARE
-	assert_true(e.in_square(), "sanity: the enemy stands in a square")
-	u._face_for_action(e.position, DT, e)
-	assert_almost_eq(u.facing.angle(), (e.position - u.position).angle(), FACING_TOL,
-		"a troop keeps snapping onto an omnidirectional block")
+func test_a_reface_onto_a_square_wheels_like_any_other() -> void:
+	for mode: int in [Unit.FORMATION_SQUARE, Unit.FORMATION_SCHILTRON]:
+		var u := _make_block()
+		var e := _make_enemy(_bearing_point(30.0))
+		e.formation_mode = mode
+		assert_true(e.in_square(), "sanity: the enemy stands in a square")
+		var bearing: float = (e.position - u.position).angle()
+		for i in range(600):
+			var before: PackedVector2Array = u.soldier_world_slots(u.soldiers)
+			var off: float = absf(angle_difference(u.facing.angle(), bearing))
+			_wheel_tick(u, e, i > 0)
+			if off <= u.combat_reface_snap_turn:
+				break   # the last few degrees snap
+			assert_lt(_max_slot_shift(before, u.soldier_world_slots(u.soldiers)),
+				u.jog_speed * DT + SWEEP_TOL, "no place sweeps faster than the men can jog")
+		assert_almost_eq(u.facing.angle(), bearing, FACING_TOL, "and the heading comes onto the square")
 
 
 func test_an_enemy_inside_the_block_is_struck_while_the_wheel_turns() -> void:
@@ -468,15 +476,15 @@ func test_a_block_that_drops_to_the_far_tier_mid_wheel_turns_in_place_past_the_t
 	assert_ne(u._engage_turn_target, Vector2.ZERO, "past the threshold a far-tier block turns in place")
 
 
-func test_a_wheel_that_ran_does_not_carry_on_onto_a_square() -> void:
+func test_a_wheel_that_ran_carries_on_onto_an_enemy_that_forms_square() -> void:
 	var pair: Array = _running_wheel(60.0)
 	var u: Unit = pair[0]
 	var e: Unit = pair[1]
 	e.position = _off_heading(u, 80.0, 10.0)
 	e.formation_mode = Unit.FORMATION_SQUARE
 	assert_true(e.in_square(), "sanity: the enemy stands in a square")
-	_wheel_tick(u, e, true)
-	assert_ne(u._engage_turn_target, Vector2.ZERO, "past the threshold a square is turned onto in place")
+	assert_true(_wheel_tick(u, e, true), "the block strikes a square standing among its ranks")
+	assert_eq(u._engage_turn_target, Vector2.ZERO, "and wheels on rather than turning in place")
 
 
 func test_a_wheel_that_lost_contact_turns_in_place_past_the_threshold() -> void:

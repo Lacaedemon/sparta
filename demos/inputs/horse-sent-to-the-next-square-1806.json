@@ -1,0 +1,141 @@
+{
+  "_comment": "A deep troop of horse sent from one square on to the square beside it comes round toward it as it fights, no faster than its outer riders can follow (#1806). 64 horse ride at the left of two squares of 54 spearmen and fight it from about tick 130. At tick 400 they are ordered on to the right-hand square, and they are fighting it by tick 580. Their heading comes round steadily: 16 to 19 degrees off straight down the field at tick 600 and 21 to 24 at tick 660, on seeds 0 to 4. Before the change the heading snapped onto the square, which threw the places of the deep troop aside; the riders went after them, the troop's middle went with the riders, and the bearing swung on. At tick 600 it then read 108, 5, 34, 92 and 116 degrees on seeds 0 to 4, and on seeds 0, 3 and 4 the troop had spun round past the square by tick 660. Both facing pins fail there on every seed. Measured 2026-12-28.",
+  "seed": "180633",
+  "all_teams_control": true,
+  "map": {
+    "field": [
+      2000,
+      1900
+    ],
+    "terrain": []
+  },
+  "scenario": [
+    {
+      "team": 0,
+      "type": "Spearmen",
+      "x": 880,
+      "y": 1200,
+      "count": 54,
+      "formation": 3,
+      "facing": [
+        0,
+        -1
+      ]
+    },
+    {
+      "team": 0,
+      "type": "Spearmen",
+      "x": 1170,
+      "y": 1200,
+      "count": 54,
+      "formation": 3,
+      "facing": [
+        0,
+        -1
+      ]
+    },
+    {
+      "team": 1,
+      "type": "Cavalry",
+      "x": 880,
+      "y": 640,
+      "count": 64,
+      "facing": [
+        0,
+        1
+      ]
+    }
+  ],
+  "camera": [
+    {
+      "tick": 0,
+      "x": 1000,
+      "y": 980,
+      "zoom": 0.8
+    }
+  ],
+  "steps": [
+    {
+      "tick": 6,
+      "click": [
+        880,
+        640
+      ]
+    },
+    {
+      "tick": 12,
+      "rmb_click": [
+        880,
+        1200
+      ]
+    },
+    {
+      "tick": 400,
+      "rmb_click": [
+        1170,
+        1200
+      ]
+    }
+  ],
+  "state": [
+    8,
+    120,
+    360,
+    400,
+    480,
+    560,
+    580,
+    600,
+    620,
+    640,
+    660
+  ],
+  "fixed_fps": 30,
+  "max_frames": 335,
+  "fps": 15,
+  "width": 720,
+  "expect": [
+    {
+      "tick": 8,
+      "uid": 2,
+      "field": "position",
+      "value": [
+        880,
+        640
+      ],
+      "tol": 3
+    },
+    {
+      "tick": 360,
+      "uid": 2,
+      "field": "target_enemy_uid",
+      "value": 0
+    },
+    {
+      "tick": 600,
+      "uid": 2,
+      "field": "target_enemy_uid",
+      "value": 1
+    },
+    {
+      "tick": 600,
+      "uid": 2,
+      "field": "facing",
+      "value": [
+        0.3,
+        0.95
+      ],
+      "tol": 0.1
+    },
+    {
+      "tick": 660,
+      "uid": 2,
+      "field": "facing",
+      "value": [
+        0.38,
+        0.92
+      ],
+      "tol": 0.1
+    }
+  ]
+}
