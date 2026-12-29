@@ -1,0 +1,29 @@
+{
+  "_comment": "Two reserves stand far behind a fight. Seventy-two infantry (uid 0) and forty-eight enemy spearmen (uid 3) are at blows from the first ticks. A troop of twenty horse (uid 1) and seventy-two archers (uid 2) stand behind, too far from any enemy to be worked out man by man (tier FAR). The archers never come near. At tick 30 the horse are sent at thirty enemy archers (uid 4) on the right; on the way they come near enough to be worked out man by man (tier CLOSE), and they ride in. The size of a far-tier block is worked out once and held until its shape changes, so the clip crosses that both ways: a block that never comes near, and one that goes from far to near with its men.",
+  "seed": "199413",
+  "all_teams_control": true,
+  "map": {"field": [1500, 1900], "terrain": [], "spawn_lines": [1100.0, 1700.0]},
+  "scenario": [
+    {"team": 0, "type": "Infantry", "x": 480, "y": 1190, "count": 72},
+    {"team": 0, "type": "Cavalry", "x": 860, "y": 440, "count": 20, "frontage": 5},
+    {"team": 0, "type": "Archers", "x": 480, "y": 480, "count": 72, "frontage": 18},
+    {"team": 1, "type": "Spearmen", "x": 480, "y": 1290, "count": 48},
+    {"team": 1, "type": "Archers", "x": 860, "y": 1360, "count": 30}
+  ],
+  "camera": [
+    {"tick": 0, "x": 670, "y": 900, "zoom": 0.62}
+  ],
+  "steps": [
+    {"tick": 12, "click": [860, 440]},
+    {"tick": 30, "rmb_click": [860, 1360]}
+  ],
+  "state": [8, 60, 180, 300, 420, 540, 660, 780, 900, 1020, 1140],
+  "expect": [
+    {"tick": 8, "uid": 1, "field": "position", "value": [860, 440], "tol": 2},
+    {"tick": 8, "uid": 2, "field": "position", "value": [480, 480], "tol": 2},
+    {"tick": 300, "uid": 1, "field": "tier", "value": "FAR"},
+    {"tick": 780, "uid": 1, "field": "tier", "value": "CLOSE"},
+    {"tick": 1140, "uid": 1, "field": "state", "value": "FIGHTING"},
+    {"tick": 1140, "uid": 2, "field": "tier", "value": "FAR"}
+  ]
+}

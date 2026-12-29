@@ -40,6 +40,7 @@ const EXCLUDED := {
 	"_quarry": "this tick's enemy _think picked: cleared at the top of every _think and set where _think chooses its enemy, and read only by the pace ladder (_target_routing, reached through _move_to from inside _think), so no read ever sees a value from an earlier tick and a snapshot taken between ticks needs none",
 	"_relief_reverse_scan_count": COUNTER,
 	"_adjacent_engaged_cache": CACHE,
+	"_block_size": CACHE,
 	"_adjacent_engaged_cache_frame": CACHE,
 	"_file_assignment_gen": CACHE,
 	"_explicatio_leaders": "this tick's follow plan of an explicatio under way, read afresh each tick from the men and the restored drill state (_refresh_explicatio_follow)",
