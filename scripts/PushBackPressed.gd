@@ -3,7 +3,8 @@ extends PushBackOut
 ## What contact leaves of who is held where in the push-back's crowd (PushBackCrowd) as the tick
 ## goes on: what SoldierPressStop reads.
 
-## The way the rock last held each man off it this tick (a unit vector); zero for none.
+## Per axis, the way the rock last held each man off it this tick (-1, 1, or 0 for none;
+## PushBackHold._rock). Whether it still holds him is PushBackHold.rock_holds.
 var rock_n := PackedVector2Array()
 ## Per axis, the way the fence last held each man back in off an edge this tick (-1, 1, or 0 for
 ## none; PushBackHold._fence). Whether it still holds him is PushBackHold.fence_holds.

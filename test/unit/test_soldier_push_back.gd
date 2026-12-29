@@ -985,7 +985,7 @@ func test_the_rock_holds_a_man_off_each_face_of_a_corner_alone() -> void:
 	var heat := PackedByteArray([1])
 	PushBackHold._rock(c, DELTA, heat)
 	assert_eq(c.pos[0], Vector2(4, 10), "pushed out south, then west")
-	assert_true(c.rock_n[0].x < 0.0 and c.rock_n[0].y > 0.0, "moved on both axes")
+	assert_eq(c.rock_n[0], Vector2(-1, 1), "moved on both axes, held off west and south")
 	assert_eq(PushBackHold.rock_holds(c, 0), Vector2(1, -1), "held from going into either face")
 	var holds := PressHolds.of(c, PackedInt32Array(), PackedInt32Array())
 	var ways: Array = []
@@ -997,6 +997,24 @@ func test_the_rock_holds_a_man_off_each_face_of_a_corner_alone() -> void:
 	assert_eq(ways, [Vector2(0, -1), Vector2(1, 0)], "two holds, one per face")
 	c.pos[0] = Vector2(8, 10)
 	assert_eq(PushBackHold.rock_holds(c, 0), Vector2(0, -1), "on along the south face, held from it")
+
+
+## Held off one face of the rock in one pass and off the other face of a corner in a later pass of
+## the same tick, a man is held off both: the later push, on one axis, keeps the way the earlier
+## one held him on the other, as the fence's holds do (PushBackHold._fence).
+func test_a_later_push_off_the_rock_keeps_the_earlier_one_on_the_other_axis() -> void:
+	var c := SoldierPushBack.Crowd.new()
+	var rocks: Array[Rect2] = [Rect2(0, 0, 40, 40), Rect2(-40, -40, 80, 40)]
+	c.add_group(TOUCH, rocks)   # the first rect's west face on x = 0, the second's south on y = 0
+	c.add(Vector2(0.5, 10), Vector2(0.5, 10), Vector2.ZERO, MASS, R, STRENGTH, 0, 0, true, true)
+	PushBackHold._rock(c, DELTA, PackedByteArray([1]))
+	assert_eq(c.pos[0], Vector2(0, 10), "first pass: pushed out west")
+	assert_eq(c.rock_n[0], Vector2(-1, 0), "first pass: held off the west face")
+	c.pos[0] = Vector2(0, -0.5)   # contact carries him up into the second rect
+	PushBackHold._rock(c, DELTA, PackedByteArray([1]))
+	assert_eq(c.pos[0], Vector2(0, 0), "later pass: pushed out south, onto the corner")
+	assert_eq(c.rock_n[0], Vector2(-1, 1), "held off the west face and the south face")
+	assert_eq(PushBackHold.rock_holds(c, 0), Vector2(1, -1), "held from going into either face")
 
 
 ## A fallen man lies under the feet of the press (SoldierPushBack): a fallen foe touching a standing

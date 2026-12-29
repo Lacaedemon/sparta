@@ -5,8 +5,8 @@ extends RefCounted
 const Crowd = preload("res://scripts/PushBackCrowd.gd")
 
 
-## Hold every body of `c` the rock holds on the rock's margin, noting the way it held him (rock_n,
-## read by rock_holds); the rock's reaction is added to the man's compression and the speed carrying
+## Hold every body of `c` the rock holds on the rock's margin, noting the way it held him on each
+## axis it moved him (rock_n, read by rock_holds); the rock's reaction is added to the man's compression and the speed carrying
 ## him into it is dropped. Marks each man it moves in `heat`. Looks only at the men `heat` marks as
 ## moved this pass: the others stand where the step's own backstop
 ## (SoldierBodies._keep_out_of_terrain) or an earlier pass last held them off.
@@ -34,7 +34,13 @@ static func _rock(c: Crowd, delta: float, heat: PackedByteArray) -> void:
 		var q: Vector2 = PathField.push_out_of_rects(p, grown, SoldierPushBack.ROCK_PASSES, c.bounds)
 		if q == p:
 			continue
-		c.rock_n[i] = _hold(c, i, q, Vector2.ZERO, delta, heat)
+		var outward: Vector2 = _hold(c, i, q, Vector2.ZERO, delta, heat)
+		var held: Vector2 = c.rock_n[i]   # a push on one axis keeps the other's side, as _fence does
+		if q.x != p.x:
+			held.x = signf(outward.x)
+		if q.y != p.y:
+			held.y = signf(outward.y)
+		c.rock_n[i] = held
 
 
 ## Lay each man's `fence` once his own moves are done (his step, and any stop, step-back or
