@@ -93,9 +93,6 @@ Whether horse rode a broken enemy down without an order the sources reached do n
 so the game builds both readings, the sim's inference either way:
 only under an order (the default), or whenever its riders see routed men, off Hold.
 
-Foot follow a rout in their ranks,
-and each man strikes any runner who comes within reach of his weapon as he goes (@fig-trapped-routing).
-
 ::: {#fig-keep-to-the-quarry .demo}
 
 ```{=html}
@@ -415,6 +412,9 @@ the enemy keeps after it, since a routing unit is still fair game, and stays on 
 heels as it goes. The point: the battle stays live instead of ending the instant the
 last unit broke, for as long as it's still on the field.
 :::
+
+Foot follow a rout in their ranks,
+and each man strikes any runner who comes within reach of his weapon as he goes (@fig-trapped-routing).
 
 ::: {#fig-trapped-routing .demo}
 
