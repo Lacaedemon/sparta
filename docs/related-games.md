@@ -426,28 +426,35 @@ Nobody here has played it.
   (In Sparta, an attack by the AI is always auto-resolved.)
   The settings differ: The Lords' Game is high fantasy, with mages, dragons and heroes who cast abilities,
   and Sparta models historical men and drill.
+
 - **Design to learn from, by way of one critical review:**
   a "Not Recommended" review of 2026-12-29, after 4.1 hours of play, praises the battles
   and faults the hand-off around them.
   It is in the [review list](https://steamcommunity.com/app/2853880/reviews/).
+
   - *Only part of the army fights.*
     The reviewer had 25 units, could field 12, and could neither choose which nor bring up reinforcements.
     Sparta has the same limit today: `CampaignBattle.MAX_UNITS` is 12, the first 12 regiments deploy,
     and the rest [stand in reserve and do not fight](campaign-layer-design.md)
     ([#2483](https://github.com/Lacaedemon/sparta/issues/2483)).
+
   - *One death ends everything.*
     The reviewer won a battle, lost the general, and lost the whole army with him;
     losing the king ended the campaign.
     When Sparta gives armies commanders and dynasties
     ([#609](https://github.com/Lacaedemon/sparta/issues/609)), a second-in-command or an heir should take over.
+
   - *Battles stop without a stated reason.*
     The reviewer saw battles end halfway through while winning.
     An end screen should say what ended the battle.
+
 - **Presentation worth a look:** its battle screen names each commander, counts his men,
   and says in two words that they are fighting and steady.
   Cards below show each unit's health and morale.
+
 - **What not to take:** commander powers on buttons, such as "Dread" and "Ward" on that battle screen.
   In Sparta, fear and steadiness come from the men and their leaders.
+
 - **Licence:** proprietary commercial release: 🚫 **design inspiration only**, no code or art to take.
 
 ### awesome-paradox
