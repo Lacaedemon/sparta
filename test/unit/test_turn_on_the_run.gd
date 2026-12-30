@@ -34,6 +34,10 @@ func test_the_outer_man_has_the_rest_of_his_best_pace_to_keep_up_with() -> void:
 		u._grid_lag_rate = way * (u.move_speed - spare) / arm
 		assert_almost_eq(TurnOnTheRun.pace(u, u.move_speed), spare, 0.001)
 		assert_eq(TurnOnTheRun.pace(u, u.walk_speed), u.walk_speed, "a walk leaves him enough already")
+	var wide := Vector2(arm * 0.25, 0.0)   # a caller that has the block's extents hands them over
+	u._grid_lag_rate = (u.move_speed - spare) / arm
+	assert_almost_eq(TurnOnTheRun.pace(u, u.move_speed, wide),
+			u.move_speed - (u.move_speed - spare) * 0.25, 0.001)
 
 
 func test_a_block_never_goes_below_a_walk_for_it() -> void:
@@ -45,8 +49,17 @@ func test_a_block_never_goes_below_a_walk_for_it() -> void:
 func test_a_march_to_a_place_is_not_held() -> void:
 	var u: Unit = _turning(100.0)
 	var near: Vector2 = u.position + Vector2(0, 50)
-	assert_eq(u._order_pace(u.position, near, false), u.move_speed)
-	assert_eq(u._order_pace(u.position, near, false, _turning(0.0)), u.walk_speed)
+	var foe: Unit = _turning(0.0)
+	foe.position = near
+	u.facing = Vector2(0, 1)
+	u._current_speed = u.move_speed
+	u._move_to(near, 1.0 / 60.0, false, true)
+	var to_a_place: float = u.current_speed
+	u.position = near - Vector2(0, 50)
+	u._current_speed = u.move_speed
+	u._move_to(near, 1.0 / 60.0, false, true, false, Vector2.INF, false, foe)
+	assert_lt(u.current_speed, to_a_place, "closing on a foe, it slows for its outer man")
+	assert_almost_eq(to_a_place, u.move_speed, 0.001)
 
 
 func test_foot_sent_at_a_foe_on_their_flank_square_up_and_then_run_in() -> void:

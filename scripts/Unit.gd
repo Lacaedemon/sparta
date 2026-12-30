@@ -4970,8 +4970,6 @@ func _order_pace(from: Vector2, point: Vector2, orderly: bool, foe: Unit = null)
 	# full sprint.
 	if order_mode == ORDER_WEDGE_CHARGE:
 		pace_speed *= WEDGE_CHARGE_SPEED_BONUS
-	if foe != null:
-		pace_speed = TurnOnTheRun.pace(self, pace_speed)
 	return pace_speed
 
 
@@ -5043,6 +5041,9 @@ func _move_to(point: Vector2, delta: float, orderly: bool = false, formed_turn: 
 		steer_dir = march_front   # the commander's word (_settle_front_for)
 	var maneuvering: bool = ordered_facing != Vector2.ZERO
 	var pace_speed: float = _order_pace(position, point, orderly, foe)
+	# Closing on a foe with its ranks still coming round: the pace the man on the outer end can hold.
+	if foe != null:
+		pace_speed = TurnOnTheRun.pace(self, pace_speed, extents)
 	if stepping_off:
 		pace_speed = minf(pace_speed, walk_speed)
 	# Behind friends marching ahead: the pace that keeps its men out of their rear (KeepBehind).
