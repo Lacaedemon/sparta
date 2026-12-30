@@ -14,12 +14,6 @@
   ],
   "state": [8, 360, 380, 460, 480, 600, 680, 720, 760, 800, 840, 880, 900, 1000, 1140],
   "frames": [380, 480, 720, 800, 900],
-  "defect_exemptions": {
-    "follow_error": {
-      "uids": [1],
-      "reason": "Uid 1: once the troop rallies (about tick 780 on seeds 0 to 4) and moves off, its riders stand far off their places, and follow_error reads 665.89, 627.97, 628.22, 706.98 and 689.64 on those seeds against 30.0 (the clip's own ticks, measured 2026-12-19 at 1a7a7012). A unit that falls in on its own men rather than on a laid grid is #1954."
-    }
-  },
   "expect": [
     {"tick": 8, "uid": 0, "field": "position", "value": [620, 520]},
     {"tick": 360, "uid": 0, "field": "order_mode", "value": "Hold"},
