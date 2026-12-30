@@ -1249,3 +1249,22 @@ func test_funnel_corner_anchors_on_the_rects_own_approach_not_the_whole_corridor
 		"the rescued north-east corner matches the live base-code repro")
 	assert_almost_eq(corner.y, expected_corner.y, 0.5,
 		"the rescued north-east corner matches the live base-code repro")
+
+
+## Two rects that meet edge to edge are one rock: a point in it, or on the line where they meet, goes
+## to a face of the whole, as it does when they overlap a little.
+func test_a_point_is_pushed_out_of_two_rects_that_meet_exactly() -> void:
+	var ell: Array[Rect2] = [Rect2(0, 0, 40, 40), Rect2(-40, -40, 80, 40)]
+	assert_eq(PathField.push_out_of_rects(Vector2(20, 3), ell), Vector2(0, 3), "not onto the seam")
+	assert_eq(PathField.push_out_of_rects(Vector2(10, 0), ell), Vector2(0, 0), "off the seam, to its end")
+	assert_eq(PathField.push_out_of_rects(Vector2(38, 0), ell), Vector2(40, 0))
+	var overlapping: Array[Rect2] = [Rect2(0, -1, 40, 41), ell[1]]
+	assert_eq(PathField.push_out_of_rects(Vector2(20, 3), overlapping), Vector2(0, 3))
+
+
+func test_a_point_on_a_real_face_stays_where_it_is() -> void:
+	var ell: Array[Rect2] = [Rect2(0, 0, 40, 40), Rect2(-40, -40, 80, 40)]
+	for at in [Vector2(0, 20), Vector2(-20, 0), Vector2(40, 0), Vector2(0, 0), Vector2(20, 40)]:
+		assert_eq(PathField.push_out_of_rects(at, ell), at, str(at))
+	var apart: Array[Rect2] = [Rect2(0, 0, 40, 40), Rect2(0, -41, 40, 40)]
+	assert_eq(PathField.push_out_of_rects(Vector2(20, 0), apart), Vector2(20, 0), "a gap he can stand in")

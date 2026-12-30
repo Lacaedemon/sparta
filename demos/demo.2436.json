@@ -1,0 +1,4 @@
+{
+  "skip": true,
+  "reason": "No battle changes. The rule only acts where two rocks stand exactly two body widths apart, to the last digit, and no map in the game has that. Tests cover it."
+}
