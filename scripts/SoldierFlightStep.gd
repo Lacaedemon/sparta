@@ -7,7 +7,8 @@ extends RefCounted
 ## (SoldierBodies.router_terrain_avoid). He faces the way he runs. He looks round only once a
 ## reaction time (Unit.rout_reaction_ticks), on a battle tick of his own (SoldierFlight.tick), and
 ## runs the way he then chose until he looks again (Unit._sim_flight_dir, SoldierLookRound); a man
-## who finds no way to run stands and fights (SoldierCornered). Called by SoldierBodies.step in
+## who finds no way to run stands and fights (SoldierCornered), and one who has fallen lies where he slid
+## to until he is up (FallenMan). Called by SoldierBodies.step in
 ## place of the slot arrival, after the bodies are resized and before the terrain backstop.
 
 
@@ -62,7 +63,8 @@ static func step(unit: Unit, n: int, guard: Dictionary, delta: float) -> void:
 		var pre: float = vel.length()
 		var damped: Vector2 = SoldierCollision.apply_kinetic_friction(vel, mass, 0.0, delta)
 		var cap: float = maxf(cap_floor, pre)
-		var new_vel: Vector2 = damped.move_toward(desired, body_accel * delta).limit_length(cap)
+		var new_vel: Vector2 = FallenMan.slid(unit, pos, vel, delta) if FallenMan.is_down(unit, i) \
+				else damped.move_toward(desired, body_accel * delta).limit_length(cap)
 		new_vels[i] = new_vel
 		new_pos[i] = pos + new_vel * delta
 		if new_vel.length_squared() > SoldierBodies.REST_SPEED * SoldierBodies.REST_SPEED:

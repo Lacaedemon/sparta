@@ -265,3 +265,41 @@ func test_a_routed_man_looks_round_once_a_reaction_time_on_a_tick_of_his_own() -
 			assert_eq(u._sim_flight_dir[i], Vector2.RIGHT, "man %d keeps his last choice" % i)
 	assert_eq(looked, ceili(12.0 / period) if 12 % period != 0 else 12 / period,
 			"the men look round on ticks of their own, spread across the period")
+
+
+## A broken man running for his camp who falls at full speed, stepped for `ticks`: how far he went.
+func _fallen_goes(u: Unit, ticks: int) -> float:
+	SoldierFlight.perceive_threats = false
+	for i in range(u._sim_soldier_pos.size()):
+		u._sim_body_vel[i] = Vector2.UP * u.flee_speed()
+	u._sim_prone[0] = SoldierCombat.PRONE_RISE_TIME
+	var from: Vector2 = u._sim_soldier_pos[0]
+	for _t in range(ticks):
+		SoldierFlightStep.step(u, u._sim_soldier_pos.size(), {}, TICK)
+	return from.distance_to(u._sim_soldier_pos[0])
+
+
+func test_a_man_who_falls_as_he_runs_slides_to_a_stop_and_lies_there() -> void:
+	var a := _unit(0, Vector2(500, 500))
+	a._rout()
+	var beside: Vector2 = a._sim_soldier_pos[1]
+	var went: float = _fallen_goes(a, 60)
+	assert_eq(a._sim_body_vel[0], Vector2.ZERO, "he lies still")
+	var top: float = a.flee_speed()
+	assert_almost_eq(went, top * top / (2.0 * FallenMan.SLIDE_FRICTION * FallenMan.GRAVITY), 1.0,
+			"having slid as far as the ground let him")
+	assert_gt(beside.distance_to(a._sim_soldier_pos[1]), went * 1.5, "a man on his feet runs on")
+	a._sim_prone[0] = 0.0
+	SoldierFlightStep.step(a, a._sim_soldier_pos.size(), {}, TICK)
+	assert_gt(a._sim_body_vel[0].length(), 0.0, "once up he sets off again")
+	assert_lt(a._sim_body_vel[0].length(), top * 0.5, "from a stand")
+
+
+func test_a_man_slides_farther_on_smoother_ground() -> void:
+	var a := _unit(0, Vector2(500, 500))
+	a._rout()
+	a.slide_friction = FallenMan.SLIDE_FRICTION * 0.5
+	var b := _unit(0, Vector2(1500, 500))
+	b._rout()
+	assert_almost_eq(_fallen_goes(a, 200), 2.0 * _fallen_goes(b, 200), 3.0,
+			"half the friction, twice as far")

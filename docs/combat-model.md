@@ -401,6 +401,19 @@ its feet.
 > (figure LOD) via per-instance MultiMesh transforms and tinting. The stamina cost of rising
 > (`κ_p`) is in slice D. (Bracing `br_D` wired in slice C.)
 
+**Why a felled man takes 1.2 s to rise.**
+Two studies timed fit young people who lay face down and stood up as fast as they could, with no load.
+[The first](https://www.police1.com/officer-safety/articles/study-analyzing-the-stand-up-speed-of-proned-out-suspects-3FCyg2rwsL34s72z/)
+found one second or less from each of four positions.
+[The second](https://research.bond.edu.au/en/publications/resisting-arrest-analysis-of-different-prone-body-positions-on-ti-3/)
+found about two seconds from the slowest of its four, ankles crossed and feet raised toward the back, and less from the others.
+A [third study](https://scholars.uky.edu/en/publications/the-effects-of-military-body-armour-on-the-lower-back-and-knee-me/)
+found that body armour makes the same movement a little slower.
+So `PRONE_RISE_TIME` lies within what was measured, toward its fast end.
+The studies were read as abstracts and summaries only.
+None of them timed a man who was hurt, winded, holding a large shield or trodden on, and he surely takes longer:
+that would need a source of its own.
+
 ### Coupling the slide and the fall: a friction-anchored pivot
 
 The two outcomes above are drawn **independently** off the same scalar $J$: the

@@ -1,0 +1,172 @@
+{
+ "_comment": "A runner who is knocked down lies where he slid to. Ten broken foot run north for their camp from ten enemy horse who start 130 wu behind them. The horse come up with them at about tick 260 and knock some down. A man who falls slides a couple of metres along the ground and lies there until he is up (FallenMan), while his comrades run on and leave him behind. Before, a fallen man went on north at the pace of the men on their feet. On seeds 0 to 4 the first man falls between ticks 260 and 308 and nobody is killed before tick 316. No enemy but the horse is on the field; the spearmen at the camp only stand for the friends the rout runs to.",
+ "seed": "24401",
+ "all_teams_control": true,
+ "map": {
+  "field": [
+   900,
+   1900
+  ],
+  "terrain": [],
+  "spawn_lines": [
+   300.0,
+   1600.0
+  ]
+ },
+ "camera": [
+  {
+   "tick": 0,
+   "x": 450,
+   "y": 1390,
+   "zoom": 1.4
+  },
+  {
+   "tick": 120,
+   "x": 450,
+   "y": 1340,
+   "zoom": 1.4
+  },
+  {
+   "tick": 240,
+   "x": 450,
+   "y": 1190,
+   "zoom": 1.4
+  },
+  {
+   "tick": 300,
+   "x": 450,
+   "y": 1110,
+   "zoom": 1.4
+  },
+  {
+   "tick": 360,
+   "x": 450,
+   "y": 1080,
+   "zoom": 1.4
+  }
+ ],
+ "scenario": [
+  {
+   "team": 0,
+   "type": "Infantry",
+   "x": 450,
+   "y": 1400,
+   "facing": [
+    0,
+    1
+   ],
+   "count": 10,
+   "frontage": 10,
+   "morale": 1.0,
+   "starting_state": 3
+  },
+  {
+   "team": 0,
+   "type": "Spearmen",
+   "x": 450,
+   "y": 250,
+   "facing": [
+    0,
+    1
+   ],
+   "count": 20
+  },
+  {
+   "team": 1,
+   "type": "Cavalry",
+   "x": 450,
+   "y": 1530,
+   "facing": [
+    0,
+    -1
+   ],
+   "count": 10,
+   "frontage": 10
+  }
+ ],
+ "steps": [
+  {
+   "tick": 4,
+   "click": [
+    450,
+    1530
+   ]
+  },
+  {
+   "tick": 8,
+   "rmb_click": [
+    450,
+    1400
+   ]
+  },
+  {
+   "tick": 14,
+   "click": [
+    800,
+    1000
+   ]
+  }
+ ],
+ "state": [
+  8,
+  30,
+  45,
+  60,
+  75,
+  90,
+  105,
+  120,
+  135,
+  150,
+  165,
+  180,
+  195,
+  210,
+  225,
+  240,
+  255,
+  270,
+  285,
+  300,
+  315,
+  330,
+  345,
+  360
+ ],
+ "expect": [
+  {
+   "tick": 8,
+   "uid": 0,
+   "field": "position",
+   "value": [
+    450.0,
+    1400.0
+   ],
+   "tol": 2.0
+  },
+  {
+   "tick": 8,
+   "uid": 0,
+   "field": "state",
+   "value": "ROUTING"
+  },
+  {
+   "tick": 300,
+   "uid": 0,
+   "field": "soldiers",
+   "value": 10
+  },
+  {
+   "tick": 300,
+   "uid": 0,
+   "field": "state",
+   "value": "ROUTING"
+  },
+  {
+   "tick": 360,
+   "uid": 2,
+   "field": "target_enemy_uid",
+   "value": 0
+  }
+ ]
+}
