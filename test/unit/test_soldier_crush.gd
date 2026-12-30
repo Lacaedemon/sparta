@@ -192,6 +192,40 @@ func test_the_body_contact_pass_harms_the_men_it_presses() -> void:
 	assert_lt(b._sim_soldier_hp.size(), 6, "and so do the men they drove into")
 
 
+## A wheeling block of six stepping into a foe's block, as in the body contact pass above, and the
+## wheel's order. The blows' rolls are seeded, so two calls settle the same.
+func _wheel_into_foe() -> Array:
+	var a := _unit(6, 0, Vector2(500, 500))
+	var b := _unit(6, 1, Vector2(500, 500))
+	var o := Order.new_move(Vector2(800, 500))
+	a.set_current_order(o)
+	a.has_move_target = false
+	a.begin_moving_wheel(o, 1, deg_to_rad(90.0))
+	_stepped(a, Vector2(2, 0))
+	_stepped(b, Vector2.ZERO)
+	Replay.rng.seed = 2472
+	return [[a, b] as Array[Unit], a.active_leaf()]
+
+
+## The way a wheel's men lose to the bodies that stop them is read man by man before crush lays
+## any of them out (ClearToWheel.lost in PushBackUnits.resolve): a crush that kills men of the wheel
+## that tick leaves the wheel's loss as it is with no crush at all.
+func test_a_wheel_loses_what_bodies_took_of_its_way_before_crush_lays_out_its_men() -> void:
+	var off: Array = _wheel_into_foe()
+	assert_true(off[0][0].is_wheeling(), "setup: the block wheels")
+	SoldierCrush.light_time_s = 1e15   # crush all but harmless
+	SoldierCrush.heavy_time_s = 1e14
+	PushBackUnits.resolve(off[0], DELTA)
+	assert_eq(off[0][0]._sim_soldier_hp.size(), 6, "setup: with no crush nobody dies")
+	assert_ne(off[1].wheel_lost, Vector2.ZERO, "setup: the foe's men take some of the wheel's way")
+	SoldierCrush.light_time_s = 1e-4   # harsh: the men pressed die of it this tick
+	SoldierCrush.heavy_time_s = 1e-5
+	var on: Array = _wheel_into_foe()
+	PushBackUnits.resolve(on[0], DELTA)
+	assert_lt(on[0][0]._sim_soldier_hp.size(), 6, "setup: crush lays out men of the wheel")
+	assert_eq(on[1].wheel_lost, off[1].wheel_lost, "the wheel loses what it does with no crush")
+
+
 ## A blow and a crush on one tick: a runner of `a` is struck dead by a charging foe while his comrade,
 ## standing, is pressed by a foe stepping into him. The blow's dead are reaped first
 ## (PushBackStruck._land), and the comrade is harmed by his own load, closed up with the dead man's.
