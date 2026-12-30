@@ -1022,6 +1022,9 @@ See `tools/README.md`, "Perturbed melee-outcome delta", for the settings and the
 The weekly absolute sweep (`.github/workflows/website-demo-defect-sweep.yml`,
 reporting to the `demo-defect-sweep` tracking issue) judges every catalog clip on the
 Linux runner.
+A second job of the same run judges the scripted inputs in `demos/inputs` that no catalog row plays,
+and reports to an issue of its own.
+Both scripts take that set with `SPARTA_DEMO_SET=others`.
 A verdict is a pure function of its transcript
 plus the analyzer and the clip's `expect`/`defect_exemptions` declarations at the commit
 (`DemoDefects` is deterministic),
@@ -1091,7 +1094,7 @@ from any branch without touching the tracking issue:
 
 ```sh
 gh workflow run website-demo-defect-sweep.yml -R Lacaedemon/sparta --ref <branch> \
-    -f report=false -f clips=<clip>[,<clip>...]
+    -f report=false -f clip_set=catalog -f clips=<clip>[,<clip>...]
 ```
 
 Its artifact lands on that run under the same name.

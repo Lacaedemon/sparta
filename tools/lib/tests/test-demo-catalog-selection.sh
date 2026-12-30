@@ -15,6 +15,10 @@
 #       selection passes -- so a misspelt or blank SPARTA_DUMP_CLIPS cannot dump or judge
 #       nothing and exit 0
 #
+# demo_catalog_use_set():
+#   3c. "others" lists the scripted inputs no catalog row plays, each with its length from the
+#       script, else its manifest, else its last tick; an unknown set fails
+#
 # website-demo-defect-sweep.sh under SPARTA_DUMP_CLIPS:
 #   4. the sweep judges only the selected rows -- its SWEEP-SUMMARY total is the
 #      selection's size and the unselected rows never appear as "no transcript"
@@ -120,6 +124,31 @@ cat > "$TREE/godot-stub" <<'EOF'
 printf 'Godot Engine (stub)\n{"verdicts":[{"metric":"overlap","uid":0,"pass":true}]}\n'
 EOF
 chmod +x "$TREE/godot-stub"
+
+# --- the scripted inputs outside the catalog ------------------------------------
+
+SET_TREE="$TREE/set"
+mkdir -p "$SET_TREE/demos/inputs"
+echo '{"steps":[]}' > "$SET_TREE/demos/inputs/alpha.json"
+echo '{"steps":[],"fixed_fps":60,"max_frames":240}' > "$SET_TREE/demos/inputs/own-length.json"
+echo '{"steps":[{"tick":10}]}' > "$SET_TREE/demos/inputs/by-manifest.json"
+echo '{"steps":[{"tick":10}],"expect":[{"tick":[300,401]}]}' > "$SET_TREE/demos/inputs/by-ticks.json"
+echo '{"input":"demos/inputs/by-manifest.json","max_frames":300}' > "$SET_TREE/demos/demo.7.json"
+echo '{"skip":true,"reason":"nothing to see"}' > "$SET_TREE/demos/demo.8.json"
+
+# rows_of <set>: the rows a walk of that set covers, space-separated, or "bad".
+rows_of() (
+  # shellcheck source=/dev/null
+  . "$TREE/website/tools/demo-catalog.sh"
+  demo_catalog_use_set "$SET_TREE" "$1" 2>/dev/null || { echo bad; exit 0; }
+  echo "${DEMOS[*]}"
+)
+ALPHA="alpha|demos/inputs/alpha.json|30|100|640|input"
+assert_eq "no set named keeps the catalog" "$ALPHA" "$(rows_of "" | cut -d' ' -f1)"
+assert_eq "the others are the inputs outside the catalog, each with its length" \
+  "by-manifest|demos/inputs/by-manifest.json|30|300|640|input by-ticks|demos/inputs/by-ticks.json|30|261|640|input own-length|demos/inputs/own-length.json|60|240|640|input" \
+  "$(rows_of others)"
+assert_eq "an unknown set fails" bad "$(rows_of othres)"
 
 # Only beta has a transcript: with no narrowing, alpha and gamma read as missing.
 TX="$TREE/transcripts"

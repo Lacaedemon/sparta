@@ -43,6 +43,8 @@ command -v jq >/dev/null 2>&1 || { echo "error: jq not found on PATH" >&2; exit 
 # The narrowing helpers come from THIS script's tree, not the judged tree's catalog.
 # shellcheck source=../lib/demo-catalog-selection.sh
 . "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../lib/demo-catalog-selection.sh"
+# The same set of clips the dump walked: the catalog, or the scripted inputs outside it.
+demo_catalog_use_set "$TREE" "${SPARTA_DEMO_SET:-}"
 # A misspelt narrowing must not judge an empty catalog and call it clean.
 demo_catalog_check_selection "$ONLY_CLIPS"
 
@@ -133,7 +135,7 @@ fi
     printf 'Clips needing attention:\n\n'
     printf '| clip | source | verdict |\n|---|---|---|\n%s\n' "$PROBLEM_ROWS"
   else
-    printf 'Every catalog clip came back clean.\n\n'
+    printf 'Every clip came back clean.\n\n'
   fi
 
   printf '<details>\n<summary>Full per-clip verdict table (%d clips)</summary>\n\n' "$TOTAL"

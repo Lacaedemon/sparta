@@ -37,9 +37,17 @@ on:
           logging a non-main commit's verdicts as the catalog's weekly health.
         type: boolean
         default: true
+      clip_set:
+        description: >-
+          Which clips to judge: the website catalog, the scripted inputs in demos/inputs
+          that no catalog row plays (others), or both. `clips` then names clips of that set,
+          so give one set with it.
+        type: choice
+        options: [both, catalog, others]
+        default: both
       clips:
         description: >-
-          Comma-separated catalog clip names to dump and judge (empty = the whole
+          Comma-separated clip names to dump and judge (empty = the whole
           catalog). A one-clip dispatch is the cheap way to get this runner's transcript
           of a clip whose verdict differs from a local run.
         type: string
@@ -69,8 +77,14 @@ permissions:
 
 jobs:
   sweep:
-    name: Sweep the demo catalog for defects
+    name: Sweep the demo clips for defects (${{ matrix.clip_set }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # catalog: the clips on the website. others: every other scripted input, which nothing
+        # else judges on main, so a clip that stopped showing its point went unnoticed.
+        clip_set: ${{ fromJSON((!inputs.clip_set || inputs.clip_set == 'both') && '["catalog", "others"]' || format('["{0}"]', inputs.clip_set)) }}
     # One full headless catalog sweep. --fixed-fps detaches the sim from the wall clock, so
     # this is CPU-bound rather than clip-duration-bound; website-demo-diff.yml budgets 18
     # minutes for each of its TWO sweeps, so one sweep plus the analyzer fits comfortably.
@@ -80,6 +94,8 @@ jobs:
       # Job-wide because BOTH the dump and the sweep read it: a sweep that saw the whole
       # catalog while the dump saw one clip would report every other row as missing.
       SPARTA_DUMP_CLIPS: ${{ inputs.clips }}
+      # Job-wide for the same reason: the dump and the sweep walk the same set.
+      SPARTA_DEMO_SET: ${{ matrix.clip_set }}
       # Empty on a scheduled run, and empty reads as OFF (DemoBitDump.ticks_from_env, pinned
       # by test_demo_bit_dump.gd) -- so this costs a scheduled sweep nothing. dump-demo-states.sh
       # invokes Godot through `env KEY=VALUE godot`, which adds to the ambient environment
@@ -157,7 +173,7 @@ jobs:
         # immutable, so without it the retry's upload fails on the name.
         uses: actions/upload-artifact@v4
         with:
-          name: website-demo-defect-sweep-${{ github.run_id }}
+          name: website-demo-defect-sweep-${{ github.run_id }}${{ matrix.clip_set == 'others' && '-others' || '' }}
           path: /tmp/sweep
           retention-days: 90
           if-no-files-found: warn
@@ -191,7 +207,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-          ARTIFACT: website-demo-defect-sweep-${{ github.run_id }}
+          ARTIFACT: website-demo-defect-sweep-${{ github.run_id }}${{ matrix.clip_set == 'others' && '-others' || '' }}
           RUNNER_OS: ${{ runner.os }}
           GODOT_VERSION: ${{ steps.godot.outputs.godot-version }}
           SHA: ${{ github.sha }}
@@ -206,14 +222,22 @@ jobs:
           # Markdown, not command substitutions (each is marked SC2016).
           set -euo pipefail
           MARKER="<!-- sparta-demo-defect-sweep -->"
+          TITLE="Website demo catalog: absolute defect sweep"
+          HEADING="Absolute DemoDefects sweep of the website demo catalog"
+          # shellcheck disable=SC2016
+          SCOPE='Every row of `website/tools/demo-catalog.sh`, judged on its own rather than against a diff (#1147).'
+          if [ "$SPARTA_DEMO_SET" = "others" ]; then
+            MARKER="<!-- sparta-demo-defect-sweep-others -->"
+            TITLE="Demo clips outside the website: absolute defect sweep"
+            HEADING="Absolute DemoDefects sweep of the demo clips outside the website"
+            # shellcheck disable=SC2016
+            SCOPE='Every scripted input in `demos/inputs` that no row of `website/tools/demo-catalog.sh` plays, judged on its own.'
+          fi
           # A narrowed dispatch that still reports must say so: its table covers the named
           # clips only, and reads as diagnostic rather than as the catalog's weekly health.
           if [ -n "$CLIPS" ]; then
             # shellcheck disable=SC2016
             SCOPE=$(printf '> [!NOTE]\n> Narrowed dispatch: only `clips=%s` were dumped and judged, on their own rather than against a diff (#1147). A diagnostic entry, not the catalog'"'"'s weekly health -- the row counts below are for this selection.' "$CLIPS")
-          else
-            # shellcheck disable=SC2016
-            SCOPE='Every row of `website/tools/demo-catalog.sh`, judged on its own rather than against a diff (#1147).'
           fi
           # A partial dump would otherwise render as a wall of "no transcript" rows that
           # read like mass defects rather than missing data.
@@ -222,14 +246,13 @@ jobs:
             # shellcheck disable=SC2016
             NOTE=$(printf '\n> [!WARNING]\n> The catalog dump did not complete (`%s`), so this sweep judged only the clips dumped before it stopped. Rows reading `no transcript` below are undumped, not necessarily defective.\n' "$DUMP_OUTCOME")
           fi
-          TITLE="Website demo catalog: absolute defect sweep"
           # The platform line and the artifact pointer are what make a row reproducible:
           # the sim is bit-exact only within one build and platform, so a verdict is
           # reproduced by re-running the analyzer over THIS run's transcripts, never by
           # re-dumping the clip on another machine.
           # shellcheck disable=SC2016
-          BODY=$(printf '%s\n## Absolute DemoDefects sweep of the website demo catalog\n\n%s\nCommit: %s\nRun: %s\nJudged on %s with Godot %s. The transcripts behind every row are the run'"'"'s `%s` artifact (kept 90 days) -- see "Reproducing a sweep verdict" in `demos/README.md`.\n%s\n%s\n\n<sub>Informational only -- never a merge gate. Re-run on demand via this workflow'"'"'s `workflow_dispatch`, or wait for the Monday sweep; each run threads onto this issue as a comment so the catalog'"'"'s health is diffable week to week. A `defect` row is a real DemoDefects verdict on a published clip; a `malformed` row means that clip'"'"'s own `expect`/`defect_exemptions` block is broken and NOTHING was judged for it.</sub>' \
-            "$MARKER" "$SCOPE" "$SHA" "$RUN_URL" "$RUNNER_OS" "$GODOT_VERSION" "$ARTIFACT" "$NOTE" "$(cat /tmp/sweep/sweep.md)")
+          BODY=$(printf '%s\n## %s\n\n%s\nCommit: %s\nRun: %s\nJudged on %s with Godot %s. The transcripts behind every row are the run'"'"'s `%s` artifact (kept 90 days) -- see "Reproducing a sweep verdict" in `demos/README.md`.\n%s\n%s\n\n<sub>Informational only -- never a merge gate. Re-run on demand via this workflow'"'"'s `workflow_dispatch`, or wait for the Monday sweep; each run threads onto this issue as a comment so the clips'"'"' health is diffable week to week. A `defect` row is a real DemoDefects verdict on a clip; a `malformed` row means that clip'"'"'s own `expect`/`defect_exemptions` block is broken and NOTHING was judged for it.</sub>' \
+            "$MARKER" "$HEADING" "$SCOPE" "$SHA" "$RUN_URL" "$RUNNER_OS" "$GODOT_VERSION" "$ARTIFACT" "$NOTE" "$(cat /tmp/sweep/sweep.md)")
           tools/ci/upsert-issue.sh \
             "${{ github.repository }}" \
             "$MARKER" \

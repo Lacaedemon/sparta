@@ -50,6 +50,10 @@
 #                            the whole catalog). A one-clip dump is the cheap way to
 #                            reproduce a single sweep row, or to get one platform's
 #                            transcript of a clip for a cross-platform hash compare.
+#   SPARTA_DEMO_SET          Which clips "every clip" means (default: catalog). "others" dumps
+#                            the scripted inputs in demos/inputs that no catalog row plays
+#                            (demo_catalog_use_set in tools/lib/demo-catalog-selection.sh).
+#                            The defect sweep reads the same setting.
 #   SPARTA_DEMO_BITDUMP      Comma-separated ticks to ALSO dump raw soldier-position bits
 #                            at, as bit_dump.jsonl beside each clip's snapshots (default:
 #                            empty, off). Where the hash stream names the tick that first
@@ -133,6 +137,7 @@ else
   # shellcheck source=demo-catalog.sh
   . "$SCRIPT_DIR/demo-catalog.sh"
 fi
+demo_catalog_use_set "$PROJECT_DIR" "${SPARTA_DEMO_SET:-}"
 # A misspelt narrowing must fail here, not dump nothing and exit 0.
 demo_catalog_check_selection "$ONLY_CLIPS"
 
@@ -164,6 +169,7 @@ godot_import_once "$DUMP_TIMEOUT" "$GODOT_BIN" "$PROJECT_DIR" "$IMPORT_STAMP"
   if [ -n "$DENSE_FROM" ]; then
     printf 'dense_from=%s\ndense_step=%s\n' "$DENSE_FROM" "$DENSE_STEP"
   fi
+  printf 'set=%s\n' "${SPARTA_DEMO_SET:-catalog}"
   printf 'clips=%s\n' "${ONLY_CLIPS:-all}"
 } > "$OUT_DIR/platform.txt"
 
