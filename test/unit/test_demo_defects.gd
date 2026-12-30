@@ -1516,8 +1516,10 @@ func test_a_casualty_or_a_new_deal_opens_a_window_for_misslot_until_the_men_sett
 	var series: Dictionary = _mask_series([24, 24, 22, 22, 22], [0.0, 0.0, 20.0, 20.0, 1.0],
 			[[1], [1], [2], [2], [2]])
 	var all_judged: Array = [true, true, true, true, true]
-	assert_eq(DemoDefects.follow_error_mask(series, all_judged), all_judged,
-			"without the flag a headcount drop opens no window")
+	var strayed: Dictionary = series.duplicate()
+	strayed["follow_far"] = [0.0, 0.0, 60.0, 60.0, 1.0]
+	assert_eq(DemoDefects.follow_error_mask(strayed, all_judged), all_judged,
+			"without the flag a headcount drop opens no window for men farther off than the fallen put them")
 	assert_eq(DemoDefects.follow_error_mask(series, all_judged, true), [true, true, false, false, true],
 			"with it, the men closing up are not judged until they have settled")
 	var redealt: Dictionary = _mask_series([24, 24, 24, 24, 24], [0.0, 0.0, 20.0, 20.0, 1.0],

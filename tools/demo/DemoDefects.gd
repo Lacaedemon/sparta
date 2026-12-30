@@ -777,7 +777,8 @@ static func follow_error_mask(s: Dictionary, base_mask: Array = [], casualties: 
 			else:
 				transit_active = false
 		if mask[i] and s.has("follow_rms") and float(s["follow_rms"][i]) > threshold \
-				and (closing_files(s, i, threshold, jog) or closing_up_from_water(s, i, jog)):
+				and (closing_files(s, i, threshold, jog) or closing_up_from_water(s, i, jog) \
+					or stepping_up(s, i, rp, threshold, jog)):
 			mask[i] = false
 
 	return mask
@@ -797,6 +798,29 @@ static func closing_files(s: Dictionary, i: int, slack: float, jog_speed: float)
 				and float(s["follow_far"][i]) <= aside + slack:
 			return true
 	return false
+
+
+## Seconds a man has to see the man before him fall and set off after him (tuned).
+const STEP_UP_NOTICE: float = 1.0
+
+
+## Whether the men at sample `i` may still be stepping up into the places of the fallen: no man is farther
+## from his place than one rank's depth (`rank_pitch`, wu) for each man lost of late, give or take `slack`
+## (wu), and the last loss is no longer ago than the farthest man's walk takes at `jog_speed` (wu/s) and
+## `notice` seconds. Horse stand 6 m deep by rank, so a rider whose front man falls is that far from his new
+## place at once, and rides it in about 2 s. A block astray for longer, or farther, is judged.
+static func stepping_up(s: Dictionary, i: int, rank_pitch: float, slack: float, jog_speed: float,
+		notice: float = STEP_UP_NOTICE) -> bool:
+	if not s.has("counts") or s["counts"].size() <= i or s["follow_far"].size() <= i:
+		return false
+	var far: float = float(s["follow_far"][i])
+	var walk: float = far / maxf(1.0, jog_speed) + notice
+	var lost: int = 0
+	for k in range(i, 0, -1):
+		if float(int(s["ticks"][i]) - int(s["ticks"][k])) / 60.0 > walk:
+			break
+		lost += maxi(0, int(s["counts"][k - 1]) - int(s["counts"][k]))
+	return lost > 0 and far <= rank_pitch * float(lost) + slack
 
 
 ## Whether the men at sample `i` are strung out by a river: some of them are still wading, each at his own

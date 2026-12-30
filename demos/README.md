@@ -757,6 +757,8 @@ A re-deal, a reflow or a reshape changes the grid under men who have not yet wal
 That window ends early once the men stand in their places and no longer draw away from them.
 Files close behind a relief faster than men can walk, so men walking back in are forgiven too,
 for as long as the walk takes and no farther off than the opened files had put them (`DemoDefects.closing_files`).
+So are men who step up into the places of the fallen, for as long as that walk takes
+and no farther off than a rank's depth for each man lost (`DemoDefects.stepping_up`).
 `misslotted` is the fraction of men standing behind another man than their own leader
 (the nearest man ahead in their column),
 or in the place of their dressing man as he stands in theirs,

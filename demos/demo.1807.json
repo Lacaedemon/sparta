@@ -1,0 +1,4 @@
+{
+  "skip": true,
+  "reason": "This change is to the check that judges clips (tools/demo/DemoDefects.gd), not to the game, so no battle plays differently. It allows men the time to step up into the places of the fallen. The clips it concerns are horse-hold-under-arrows-1805, which the tactics page shows, and row-major-casualty-close-up-1781: both now pass with no exemption."
+}
