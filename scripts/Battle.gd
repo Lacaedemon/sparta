@@ -811,7 +811,7 @@ func _ready() -> void:
 	_camera.bounds = field
 	# A field larger than the default can be seen from as much farther off.
 	_camera.zoom_min *= minf(1.0, minf(FIELD.size.x / field.size.x, FIELD.size.y / field.size.y))
-	_camera.position = field.position + field.size * 0.5
+	_camera.position = _middle()
 	# When the demo recorder replays a presentation track, start already framed on the
 	# first keyframe so the smoothing below has nothing to glide in from.
 	if Replay.mode == Replay.Mode.PLAYBACK and Replay.drive_camera and Replay.has_camera_track():
@@ -1080,7 +1080,7 @@ func _draw() -> void:
 	else:
 		draw_rect(field, FIELD_COLOR)
 	draw_rect(field, Color(0.2, 0.25, 0.16), false, 4.0)
-	var mid_y: float = field.get_center().y
+	var mid_y: float = _middle().y
 	draw_line(Vector2(field.position.x, mid_y), Vector2(field.end.x, mid_y),
 		Color(1, 1, 1, 0.08), 2.0)
 	for i in range(_river_textures.size()):
@@ -1116,6 +1116,14 @@ func _find_places() -> void:
 			blocks[team] = _army_of(team).map(_block_of)
 			_places[team] = BattleLines.places(blocks[team])
 	field = RoomForLines.on(field, spawn_line_ys, _places, blocks)
+
+
+## The middle of the ground the armies meet on. A field that grew behind one army has its centre
+## elsewhere, so an army in several lines goes by the spawn lines.
+func _middle() -> Vector2:
+	if _places == [[], []]:
+		return field.get_center()
+	return Vector2(field.get_center().x, (float(spawn_line_ys[0]) + float(spawn_line_ys[1])) * 0.5)
 
 
 ## The loadout entry of each unit that `team` deploys, in the army's order.
@@ -1280,11 +1288,11 @@ func _line_half_width(d: Dictionary) -> float:
 ## footprint on the field rather than the centres alone. Pure -- no Unit/scene
 ## access -- so both the default line spawn and a custom matchup (a variable,
 ## non-cycling roster) share it and it's directly unit-testable.
-func _line_x_offsets(half_widths: Array[float], field_width: float) -> Array[float]:
+func _line_x_offsets(half_widths: Array[float], field_width: float, apart: float = 150.0) -> Array[float]:
 	var count: int = half_widths.size()
 	if count == 0:
 		return []
-	var base_spacing: float = minf(150.0, (field_width - 200.0) / maxf(1.0, count - 1))
+	var base_spacing: float = minf(apart, (field_width - 200.0) / maxf(1.0, count - 1))
 	var gaps: Array[float] = []
 	var raw_center_span: float = 0.0
 	for i in range(count - 1):
@@ -1299,6 +1307,8 @@ func _line_x_offsets(half_widths: Array[float], field_width: float) -> Array[flo
 	# once Normal/Loose made those blocks wider; keeping both would shrink the
 	# standard 5v5 line and overlap neighbours the no-overlap test forbids.
 	if raw_footprint > field_width and raw_center_span > 0.0:
+		if apart > 0.0:
+			return _line_x_offsets(half_widths, field_width, 0.0)   # side by side, before any overlap
 		var target_span: float = maxf(0.0, field_width - outer)
 		var shrink: float = target_span / raw_center_span
 		for i in range(gaps.size()):

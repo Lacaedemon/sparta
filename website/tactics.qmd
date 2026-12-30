@@ -681,9 +681,8 @@ A unit dragged into a checkerboard arrangement **remembers which line it
 landed on**, the way it remembers its stance or formation mode: the front row
 is Line 1 and the offset row behind it is Line 2. The deploy order carries
 that assignment, so a saved replay reproduces it on playback. Moving the
-unit's card to another tray row afterwards re-tags it with the new row --
-live only, since a card move isn't an order and so isn't recorded in the
-replay. An army too large for one line starts the battle with its lines already
+unit's card to another tray row afterwards re-tags it with the new row, and
+the replay records that too. An army too large for one line starts the battle with its lines already
 tagged, and the enemy general goes by them: he [sends his lines in one at a
 time](#the-general). For your own men the tag
 only sorts the tray, so the layout still behaves as a one-shot arrangement in

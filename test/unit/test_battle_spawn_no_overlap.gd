@@ -60,17 +60,44 @@ func test_no_two_men_of_neighbouring_blocks_start_in_each_other() -> void:
 					"%s and %s start %.1f wu apart, man to man" % [a.unit_name, b.unit_name, nearest])
 
 
-func test_forty_regiments_a_side_stand_clear_of_each_other_on_the_field() -> void:
+## A battle of two campaign armies of that many regiments, deployed by Battle._ready.
+func _campaign_battle(attackers: int, defenders: int) -> Node:
 	CampaignBattle.clear()
 	CampaignBattle.active = true
 	CampaignBattle.pending = {
-		"attacker": CampaignArmyRef.raise(CampaignBattle.MAX_UNITS),
-		"defender": CampaignArmyRef.raise(CampaignBattle.MAX_UNITS),
-	}
+		"attacker": CampaignArmyRef.raise(attackers), "defender": CampaignArmyRef.raise(defenders)}
 	var battle: Node = load("res://scenes/Battle.tscn").instantiate()
-	add_child_autofree(battle)   # Battle._ready deploys both armies
+	add_child(battle)
+	autoqfree(battle)
 	CampaignBattle.clear()   # drop the static hand-off before it leaks into a later test
+	return battle
 
+
+func _deployed() -> Array:
+	return get_tree().get_nodes_in_group("units").map(func(u: Unit) -> Array:
+			return [u.team, u.position, u.line_index])
+
+
+func test_an_uneven_battle_opens_on_the_fight_and_replays_as_it_stood() -> void:
+	var old_mode: int = Replay.mode
+	var old_map: Dictionary = Replay.map
+	var live: Node = _campaign_battle(5, CampaignBattle.MAX_UNITS)
+	var armies: Array = _deployed()
+	assert_eq(armies.map(func(u: Array) -> int: return u[2]).max(), 2, "the large army has three lines")
+	assert_eq(live._camera.position.y, 480.0, "the view opens between the fronts, at 300 and 660")
+	assert_lt(live._camera.zoom_min, live.FIELD.size.y / live.field.size.y * 0.5, "and can take in the field")
+	var field: Rect2 = live.field
+	live.free()
+	Replay.mode = Replay.Mode.PLAYBACK
+	var replayed: Node = _campaign_battle(5, CampaignBattle.MAX_UNITS)
+	Replay.mode = old_mode
+	Replay.map = old_map
+	assert_eq(replayed.field, field, "the replay has the grown field")
+	assert_eq(_deployed(), armies, "and every regiment in its place and line")
+
+
+func test_forty_regiments_a_side_stand_clear_of_each_other_on_the_field() -> void:
+	var battle: Node = _campaign_battle(CampaignBattle.MAX_UNITS, CampaignBattle.MAX_UNITS)
 	assert_gte(CampaignBattle.MAX_UNITS, 40)
 	var men: Array[Rect2] = []
 	var sides: Array = [0, 0]

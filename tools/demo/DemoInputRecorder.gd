@@ -238,6 +238,8 @@ func _ready() -> void:
 	# Strict like map: the armies decide WHAT battle the clip shows.
 	if script.has("rosters"):
 		var parsed: Dictionary = parse_rosters(script["rosters"])
+		if not _scenario.is_empty():
+			parsed = {"error": "a script has either a scenario or rosters."}
 		if parsed.has("error"):
 			_fail(2, "[demo-input] %s" % parsed["error"])
 			return

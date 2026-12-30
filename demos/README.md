@@ -247,7 +247,7 @@ script under `demos/inputs/`:
   how many regiments of each unit a side fields, by roster name, such as
   `"rosters": [{"Hastati": 10, "Velites": 3}, {"Hypaspists": 6}]`.
   The battle deploys them itself, in several lines when an army is too large for one.
-  A name that no faction has, or a count that is not a whole number of 1 or more, fails the recording.
+  A name that no faction has, a count that is not a whole number of 1 or more, or a `scenario` beside it fails the recording.
 
 - `factions` (optional) -- the faction each team fights under, one name per team in team order:
   `"factions": ["Sparta", "Rome"]`.

@@ -2177,6 +2177,13 @@ with its light foot shared among them and its horse on both wings, and the field
 grows to hold it. The [unit card tray](#controls) then shows a
 row for each line, and a click on **Line 1** selects the whole front line.
 
+::: {#fig-forty-a-side .demo}
+
+![](media/forty-a-side-field.png){width="700px"}
+
+Forty regiments a side at the start of a battle, each army in three lines of foot with its horse on both wings.
+:::
+
 A battle of forty regiments a side has close to nine thousand men in it, each
 simulated on his own. That is more than today's build can work out in real time, so
 such a battle plays in slow motion, and the picture moves in jerks.

@@ -104,7 +104,7 @@ What exists today, exactly. Every symbol below is in the code on `main`.
 - `scripts/campaign/CampaignQuickBattle.gd` -- settles a battle on the map,
   regiment against regiment.
   Its figures were measured from battles that were played out.
-  All regiments of both sides take part, where a played battle deploys only the first twelve.
+  All regiments of both sides take part, where a played battle deploys only the first forty.
 
 - `scripts/campaign/CampaignMap.gd` -- `Node2D` view/controller: renders the
   province polygons, turns clicks into `move_or_attack` calls, runs the

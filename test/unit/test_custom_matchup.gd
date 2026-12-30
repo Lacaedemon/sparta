@@ -123,6 +123,16 @@ func test_line_x_offsets_counts_outer_half_widths_in_the_fit_budget() -> void:
 	assert_lte(right, field_width, "rightmost block stays on the field (right edge %.1f)" % right)
 
 
+func test_line_x_offsets_closes_up_before_blocks_overlap() -> void:
+	# Two wide blocks and eight worn ones fit side by side, but not 150 wu apart.
+	var b := BattleScript.new()
+	autofree(b)
+	var halves: Array[float] = [300.0, 10.0, 10.0, 10.0, 10.0, 10.0, 10.0, 10.0, 10.0, 300.0]
+	var xs: Array[float] = b._line_x_offsets(halves, 1600.0)
+	for i in range(1, halves.size()):
+		assert_gte(xs[i] - xs[i - 1], halves[i] + halves[i - 1], "blocks %d and %d" % [i - 1, i])
+
+
 # --- _custom_matchup_scenario -------------------------------------------------
 
 func test_custom_matchup_scenario_resolves_roster_names_to_real_spawnable_types() -> void:
