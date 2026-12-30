@@ -133,8 +133,8 @@ func _walk(u: Unit, ticks: int) -> Dictionary:
 
 ## The checks every variant meets, live: the drill ends with the files doubled, the front stays
 ## on its line within a quarter of a rank pitch, nobody gets a quarter of a rank pitch ahead of
-## the man ahead of him, and the nearest two men stay `floor_wu` apart.
-func _assert_drill(u: Unit, walk: Dictionary, files: int, floor_wu: float, what: String) -> void:
+## the man ahead of him, and no two men come within a body radius of each other.
+func _assert_drill(u: Unit, walk: Dictionary, files: int, what: String) -> void:
 	var quarter: float = 0.25 * u.rank_pitch_wu()
 	assert_gte(walk["ended"], 0, "%s: the drill ended" % what)
 	assert_eq(UnitFormation.frontage(u), files, "%s: the files doubled" % what)
@@ -144,26 +144,8 @@ func _assert_drill(u: Unit, walk: Dictionary, files: int, floor_wu: float, what:
 		"%s: a man of the front rank ended %.2f wu off its line" % [what, walk["end_line"]])
 	assert_lt(walk["overtake"], quarter,
 		"%s: a man got %.2f wu ahead of the man ahead of him" % [what, walk["overtake"]])
-	assert_gte(walk["closest"], floor_wu,
+	assert_gte(walk["closest"], u.soldier_body_radius(),
 		"%s: the nearest two men came within %.2f wu" % [what, walk["closest"]])
-
-
-## How near the nearest two men may come. The default half-file drill does not yet keep a body
-## radius everywhere, so its variants are held to the bound it is; the default alternate-rank
-## drill keeps a body radius, and so do its variants, but two.
-# TODO(#1974): a body radius for these two too, once a man does not step sideways into a body
-# beside him. Inward, an epistates of each wing steps across into the line of the file beside his
-# before that file has opened away from him: 3.95 wu at 140 Spearmen in close order and 4.08 wu
-# in normal order. On the same ground from open order a man coming up his interval passes 4.35 wu
-# beside a man still stepping into it. Neither pair crosses (the demo analyzer's path_crossing
-# and file_crossing read 0 on dense dumps of both).
-func _floor(u: Unit, drill: int, side: int = OUTWARD, ground: int = LENGTHEN,
-		start_mode: int = Unit.FORMATION_TIGHT) -> float:
-	var short: bool = UnitFormation.explicatio_ground_side(side, ground) == INWARD \
-			or (ground == SAME_GROUND and start_mode == Unit.FORMATION_LOOSE)
-	if drill == ALTERNATE_RANK and not short:
-		return u.soldier_body_radius()
-	return 2.0 * u.soldier_body_radius() * DemoDefects.OVERLAP_BODY_FRAC
 
 
 # --- The pure primitives ---------------------------------------------------------
@@ -337,7 +319,7 @@ func test_each_side_opens_where_it_says_and_keeps_the_drill() -> void:
 			assert_true(u.explicatio_drill_active(), "%s: the widen is the drill" % what)
 			assert_eq(u._explicatio_inward, side == INWARD, "%s: inward only when named" % what)
 			var walk: Dictionary = await _walk(u, DRILL_TICKS)
-			_assert_drill(u, walk, 18, _floor(u, drill, side), what)
+			_assert_drill(u, walk, 18, what)
 			var after: Vector2 = _extent(u, right)
 			var pitch: float = u.file_pitch_wu()
 			var want: Vector2 = steps[side]
@@ -515,7 +497,7 @@ func test_a_same_ground_widen_held_on_a_flank_holds_it() -> void:
 		assert_eq(u._explicatio_stand_file, 17 if held > 0 else 0,
 			"%s: the held corner file stands" % what)
 		var walk: Dictionary = await _walk(u, DRILL_TICKS)
-		_assert_drill(u, walk, 18, _floor(u, HALF_FILE), what)
+		_assert_drill(u, walk, 18, what)
 		var after: Vector2 = _extent(u, right)
 		var quarter: float = 0.25 * u.file_pitch_wu()
 		if held > 0:
@@ -579,7 +561,7 @@ func test_the_same_ground_keeps_the_length_and_closes_the_order() -> void:
 		assert_almost_eq(u.file_pitch_wu(), 0.5 * old_pitch, 0.001,
 			"%s: at half the file pitch" % what)
 		var walk: Dictionary = await _walk(u, DRILL_TICKS)
-		_assert_drill(u, walk, 18, _floor(u, drill, side, SAME_GROUND, start), what)
+		_assert_drill(u, walk, 18, what)
 		var after: Vector2 = _extent(u, right)
 		var quarter: float = 0.25 * u.file_pitch_wu()
 		var grown: float = 0.5 * old_pitch

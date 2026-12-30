@@ -77,10 +77,10 @@ const DRILL_TICKS := 3200
 ## The terrain drill (BY_THE_ROCK) stays in the drill, the files by the rock having no ground to open
 ## on: over the walk its front may fall back no more than 2.25 wu, a quarter of a body's
 ## width, as it was bounded in close order (the fall is a push on the front, not a walk, so it does
-## not scale with the pitch), and no two men may come nearer, as they step past each other, than the
-## 2.25 wu under which the defect scan reads two men as overlapping (DemoDefects "overlap").
+## not scale with the pitch), and no two men may come nearer, as they step past each other, than one
+## body radius.
 const TERRAIN_FELL := 0.25 * 9.0
-const TERRAIN_CLOSEST := 2.25
+const TERRAIN_CLOSEST := 0.5 * 9.0
 const HALF_FILE := UnitFormation.ExplicatioDrill.HALF_FILE
 const ALTERNATE_RANK := UnitFormation.ExplicatioDrill.ALTERNATE_RANK
 
@@ -406,22 +406,16 @@ func test_the_rear_men_step_out_of_the_file_before_coming_up() -> void:
 		"the most ground a rear man gained off his line is %.2f wu" % worst)
 
 
-## Nobody passes through anybody: no two men of the block come closer than the overlap floor the
-## demo defect scan judges a reshape by, a quarter of two touching bodies
-## (DemoDefects.OVERLAP_BODY_FRAC of twice the body radius, 2.25 wu), centred or held on either
-## flank, since a man in an interval comes up only while nobody of another file stands in his
-## lane. Held on the right flank, main's deal brought two men to 1.68 wu. The bound is not yet a
-## body radius (4.5 wu): this build measured 4.44 wu centred and 4.33 wu held, a man stepping
-## sideways toward his lane while the rear man of a file beside it slides across to open out,
-## and gating that sideways step on the space beside him left held drills that never ended.
+## Nobody passes through anybody: no two men of the block come within a body radius (4.5 wu) of each
+## other, centred or held on either flank. A man in an interval comes up only while nobody of
+## another file stands in his lane, and a man who steps sideways into a body beside him is stopped
+## by it: the nearest two men come 9.00 wu apart centred, bodies just touching, and over 15 wu held.
 func test_no_two_men_come_onto_each_other() -> void:
 	for anchor in [UnitFormation.Anchor.CENTRE, UnitFormation.Anchor.RIGHT,
 			UnitFormation.Anchor.LEFT]:
 		var units: Array = await _stage([_spearmen()])
 		var u: Unit = units[0]
-		# TODO(#1974): one body radius once men avoid each other body to body; the centred and both
-		# held cases measure 4.44, 4.33 and 4.33 wu.
-		var floor_wu: float = 2.0 * u.soldier_body_radius() * DemoDefects.OVERLAP_BODY_FRAC
+		var floor_wu: float = u.soldier_body_radius()
 		_battle.enqueue_file_double([u.uid], 1, anchor)
 		var walk: Dictionary = await _walk(u, DRILL_TICKS)
 		assert_gte(walk["ended"], 0, "anchor %d: the drill ended" % anchor)
@@ -2095,10 +2089,9 @@ func test_a_drill_about_to_end_has_no_plan_read_before_it_ends() -> void:
 ## pitch: the lane is the lesser of a body's width and the pitch less REFORM_SETTLE_EPS. Standing,
 ## that is 8 wu at the 9 wu pitch, 9 wu in compact order's 18 wu pitch and 5.75 wu in a shield
 ## wall's 6.75 wu; once the B order opens the block to open order's 36 wu pitch it is a body's
-## width, 9 wu, from every one of them, and the drill runs there. From compact order no two men
-## come within a body radius of each other; from close order and the shield wall, where they start
-## closer than two bodies' radii, the bound is the demo scan's overlap floor (2.25 wu), for the
-## reason test_no_two_men_come_onto_each_other gives.
+## width, 9 wu, from every one of them, and the drill runs there. From none of the three do two men
+## come within a body radius of each other. The nearest two are 9.00 wu apart from compact and close
+## order, and 6.43 wu from the shield wall, whose men start 6.75 wu apart.
 func test_a_drill_from_close_compact_order_or_a_shield_wall_opens_out_first() -> void:
 	var lanes := {Unit.FORMATION_TIGHT: 8.0, Unit.FORMATION_NORMAL: 9.0,
 			Unit.FORMATION_SHIELD_WALL: 5.75}
@@ -2125,10 +2118,7 @@ func test_a_drill_from_close_compact_order_or_a_shield_wall_opens_out_first() ->
 		var walk: Dictionary = await _walk(u, 2 * DRILL_TICKS)
 		assert_gte(walk["ended"], 0, "mode %d: the drill ended" % mode)
 		assert_eq(UnitFormation.frontage(u), 2 * files, "mode %d: the files doubled" % mode)
-		# TODO(#1974): one body radius in close order and the shield wall too, which measure
-		# 4.44 and 3.75 wu, once men avoid each other body to body.
-		var floor_wu: float = u.soldier_body_radius() if mode == Unit.FORMATION_NORMAL \
-				else 2.0 * u.soldier_body_radius() * DemoDefects.OVERLAP_BODY_FRAC
+		var floor_wu: float = u.soldier_body_radius()
 		assert_gte(walk["closest"], floor_wu,
 			"mode %d: the nearest two men came within %.2f wu" % [mode, walk["closest"]])
 		await _free_battle()
