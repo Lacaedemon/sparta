@@ -36,9 +36,15 @@ func _all(of: StandingBodies) -> PackedVector3Array:
 
 ## One trunk at `at`, as broad as an old beech.
 func _one(at: Vector2) -> StandingBodies:
+	return _trunks_at([at])
+
+
+## A trunk as broad as an old beech at each of `centres`, each in a square of its own.
+func _trunks_at(centres: Array) -> StandingBodies:
 	var out := StandingBodies.new()
-	out._patches.append({"rect": Rect2(at - Vector2(50, 50), Vector2(100, 100)), "spacing": 100.0,
-			"radius": 3.3, "columns": 1, "rows": 1, "spots": PackedVector2Array([at]), "trunks": true})
+	for at: Vector2 in centres:
+		out._patches.append({"rect": Rect2(at - Vector2(50, 50), Vector2(100, 100)), "spacing": 100.0,
+				"radius": 3.3, "columns": 1, "rows": 1, "spots": PackedVector2Array([at]), "trunks": true})
 	return out
 
 
@@ -237,12 +243,8 @@ func test_the_trunk_holds_a_man_only_while_he_stands_on_it() -> void:
 ## and carried into another in a later pass, he has both, and the one he no longer stands on lets
 ## him go.
 func test_every_trunk_that_held_a_man_this_tick_is_kept() -> void:
-	var two := StandingBodies.new()
-	for at: Vector2 in [Vector2(100, 0), Vector2(200, 0)]:
-		two._patches.append({"rect": Rect2(at - Vector2(50, 50), Vector2(100, 100)), "spacing": 100.0,
-				"radius": 3.3, "columns": 1, "rows": 1, "spots": PackedVector2Array([at]), "trunks": true})
 	GroundField.active = GroundField.from_terrain([])
-	GroundField.active.standing = two
+	GroundField.active.standing = _trunks_at([Vector2(100, 0), Vector2(200, 0)])
 	var c := SoldierPushBack.Crowd.new()
 	c.add_group(9.0, [] as Array[Rect2])
 	c.add(Vector2(80, 0), Vector2(99, 0), Vector2(120, 0), 80.0, MAN, 0.0, 0, 0, false, false)
