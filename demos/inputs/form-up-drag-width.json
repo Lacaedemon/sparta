@@ -54,15 +54,7 @@
       }
     }
   ],
-  "state": [
-    8,
-    50,
-    70,
-    140,
-    300,
-    520,
-    600
-  ],
+  "state": [8, 50, 70, 140, 300, 520, 600, 760],
   "frames": [
     50,
     250,
@@ -105,12 +97,7 @@
       "field": "state",
       "value": "MOVING"
     },
-    {
-      "tick": 600,
-      "uid": 0,
-      "field": "state",
-      "value": "IDLE"
-    },
+    {"tick": 760, "uid": 0, "field": "state", "value": "IDLE"},
     {
       "tick": [
         520,

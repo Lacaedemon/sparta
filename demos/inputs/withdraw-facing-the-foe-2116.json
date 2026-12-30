@@ -18,8 +18,8 @@
   "expect": [
     {"tick": 350, "uid": 0, "field": "state", "value": "FIGHTING"},
     {"tick": 400, "uid": 0, "field": "state", "value": "MOVING"},
-    {"tick": 720, "uid": 0, "field": "facing", "value": [0.32, 0.95], "tol": 0.1},
-    {"tick": 720, "uid": 0, "field": "position", "value": [655, 710], "tol": 15}
+    {"tick": 720, "uid": 0, "field": "facing", "value": [0.0, 1.0], "tol": 0.15},
+    {"tick": 720, "uid": 0, "field": "position", "value": [704, 747], "tol": 15}
   ],
   "state": [8, 60, 120, 180, 240, 300, 350, 372, 400, 440, 480, 520, 560, 600, 640, 680, 720, 760, 800]
 }

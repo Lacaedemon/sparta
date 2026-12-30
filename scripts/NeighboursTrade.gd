@@ -59,10 +59,13 @@ static func step(unit: Unit, _delta: float) -> void:
 	if unit._sim_soldier_fell_back.size() == n:
 		unit._sim_soldier_fell_back = agreed(unit._sim_soldier_fell_back, pick)
 	unit.note_file_assignment_changed()
-	if unit.couple_transit_active(n):
-		for i in range(n):
-			if _is_agreed(pick, i):
+	var transit: bool = unit.couple_transit_active(n)
+	for i in range(n):
+		if _is_agreed(pick, i):
+			if transit:
 				unit._couple_transit[i] = 1
+			if unit._off_his_place.size() == n:
+				unit._off_his_place[i] = 1   # and on his way back to his file after a fight (FormsAgain)
 
 
 ## Whether man `i` and the man he picked picked each other.

@@ -5,6 +5,7 @@
   "camera": [
     {"tick": 0, "x": 860.0, "y": 420.0, "zoom": 0.8}
   ],
+  "map": {"terrain": []},
   "scenario": [
     {"team": 0, "type": "Spearmen", "x": 260, "y": 420, "count": 100},
     {"team": 0, "type": "Infantry", "x": 520, "y": 420, "count": 80},

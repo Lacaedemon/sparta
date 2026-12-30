@@ -78,30 +78,14 @@
         -1.0
       ]
     },
-    {
-      "tick": 300,
-      "uid": 0,
-      "field": "position",
-      "value": [
-        1465.0,
-        228.82
-      ]
-    },
+    {"tick": 300, "uid": 0, "field": "position", "value": [1465.0, 237.81]},
     {
       "tick": 900,
       "uid": 0,
       "field": "state",
       "value": "IDLE"
     },
-    {
-      "tick": 900,
-      "uid": 0,
-      "field": "position",
-      "value": [
-        1465.0,
-        0.15
-      ]
-    },
+    {"tick": 900, "uid": 0, "field": "position", "value": [1465.0, -0.02]},
     {
       "tick": 900,
       "uid": 0,

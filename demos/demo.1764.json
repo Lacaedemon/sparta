@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/line-goes-in-as-one-1764.json",
+  "caption": "Swordsmen meet three small bands, one after another. Every file of the line goes in on them, and the line stands with its men as they fight. Before, its flag and its front hopped to and fro under them.",
+  "fixed_fps": 30,
+  "max_frames": 235,
+  "fps": 15,
+  "width": 720
+}

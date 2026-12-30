@@ -2,7 +2,7 @@
   "input": "demos/inputs/horse-carry-the-wheel-on-2382.json",
   "caption": "Horse carry a wheel on when contact comes and goes. 60 horse (blue) fight one ring of spearmen and are ordered on to a second, to their left. Their front comes round to it no faster than the outer riders can follow, whether or not they are touching an enemy at that moment. Before, a troop that lost contact while the ring stood far off its front had its heading thrown the whole way round at once, and its ranks were left lying across it.",
   "fixed_fps": 30,
-  "max_frames": 445,
+  "max_frames": 425,
   "fps": 15,
   "width": 720
 }

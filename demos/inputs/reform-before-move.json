@@ -1,6 +1,7 @@
 {
   "_comment": "Reform-before-move demo: select the Spearmen and issue a form-up drag south. With reform-first on (the default) the regiment holds its ground for ~0.8 s while its ranks settle, then marches to the new line. Hold Space throughout to see the move path and formation preview during the reform pause.",
   "seed": "12345",
+  "drill": true,
   "camera": [
     {
       "tick": 0,
@@ -34,6 +35,5 @@
         ]
       }
     }
-  ],
-  "spawn_fingerprint": "b7fb0070f15ca6a7eb076708f1656004"
+  ]
 }

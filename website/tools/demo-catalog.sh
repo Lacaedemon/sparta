@@ -110,6 +110,7 @@ DEMOS=(
   "reversal_march|demos/inputs/reversal-march.json|30|380|640|input"
   "flank_march_turned_back|demos/inputs/horse-turned-back-on-the-flank-2144.json|30|570|640|input"
   "chase_canter|demos/inputs/stern-chase-canter.json|30|320|640|input"
+  "troop_rides_on|demos/inputs/troop-rides-on-2055.json|30|350|640|input"
   "funnel_lanes|demos/inputs/funnel-hug-lanes.json|60|1080|640|input"
   "wide_rank_pivot_settle|demos/inputs/wide-single-rank-chase-whipsaw-1616.json|30|60|720|input"
   "spear_standoff|demos/inputs/spear-standoff.json|30|720|720|input"
@@ -134,6 +135,7 @@ DEMOS=(
   "disengaged_march_through_contact|demos/inputs/disengaged-march-through-contact.json|30|210|720|input"
   "position_with_its_men|demos/inputs/position-with-its-men-2058.json|30|450|720|input"
   "men_go_in|demos/inputs/men-go-in-2313.json|30|710|720|input"
+  "forms_again|demos/inputs/forms-again-after-fight-2461.json|30|290|720|input"
   "push_stance|demos/inputs/push-stance.json|30|500|640|input"
   "weapon_switch|demos/inputs/weapon-switch.json|30|240|640|input"
   "spearmen_declared_frontage|demos/inputs/spearmen-declared-frontage.json|30|240|640|input"
@@ -152,6 +154,7 @@ DEMOS=(
   "missile_profile_reach|demos/inputs/missile-profile-reach.json|30|240|720|input"
   "trajectory_lob|demos/inputs/trajectory-lob-1567.json|30|60|640|input"
   "far_tier_missile|demos/inputs/far-tier-missile-1567.json|30|60|640|input"
+  "men_come_up_on_the_move|demos/inputs/men-come-up-on-the-move-2475.json|30|275|720|input"
   "fog_terrain_occlusion|demos/inputs/fog-terrain-occlusion-1565.json|30|180|640|input"
   "fog_terrain_explored|demos/inputs/fog-terrain-explored-1621.json|30|500|720|input"
   "deep_column_swept_width|demos/inputs/deep-column-straight-march-1628.json|30|420|720|input"
@@ -167,7 +170,7 @@ DEMOS=(
   # Horse fighting one square and sent on to the next beside it come round toward it steadily.
   "horse_to_the_next_square|demos/inputs/horse-sent-to-the-next-square-1806.json|30|335|720|input"
   # Horse that lose contact part-way through a wheel carry it on.
-  "horse_carry_the_wheel_on|demos/inputs/horse-carry-the-wheel-on-2382.json|30|445|720|input"
+  "horse_carry_the_wheel_on|demos/inputs/horse-carry-the-wheel-on-2382.json|30|425|720|input"
   # A levy sent at an enemy behind it brings its ranks square on the way.
   "levy_ranks_come_round|demos/inputs/levy-ranks-come-round-2387.json|30|425|720|input"
   # An undrilled block sent at an enemy off its front keeps its ranks as it sets off.

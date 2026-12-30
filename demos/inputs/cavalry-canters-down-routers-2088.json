@@ -31,5 +31,8 @@
     {"tick": [160, 440], "uid": 3, "field": "state", "value": "ROUTING"},
     {"tick": [500, 520], "uid": 3, "field": "soldiers", "max": 33},
     {"tick": [500, 520], "uid": 3, "field": "state", "value": "ROUTING"}
-  ]
+  ],
+ "defect_exemptions": {
+  "superphysical_speed": {"uids": [2], "reason": "Measured 2026-12-30 on the clip's own seed: a runner of the company beside the target moves at 138.5 wu/s against a limit of 119.7. A press of horses carries a man on faster than he runs, which is tracked in #2145."}
+ }
 }
