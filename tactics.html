@@ -52,9 +52,9 @@ ul.task-list li input[type="checkbox"] {
 <link href="site_libs/quarto-html/quarto-syntax-highlighting-c93025ad43199b37c97217bfed81a3d5.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
 <script src="site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="site_libs/bootstrap/bootstrap-6dd9052e0f1047143ea2d78c730258fd.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
-<link href="site_libs/bootstrap/bootstrap-dark-8ec148bd8e38fde13cd2a17110e8e31b.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
-<link href="site_libs/bootstrap/bootstrap-6dd9052e0f1047143ea2d78c730258fd.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-54e7ad5df77050bfad13d726df3acebb.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-dark-90844dec286a5b0640a11a8868529adb.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="site_libs/bootstrap/bootstrap-54e7ad5df77050bfad13d726df3acebb.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -1717,6 +1717,7 @@ Table&nbsp;3: Movement paces by unit type, in metres per second.
 <section id="pace-modes" class="level2">
 <h2 class="anchored" data-anchor-id="pace-modes">Pace modes</h2>
 <p>By default, foot units advance on <strong>AUTO</strong> pace: they walk on the approach, jog when a ranged enemy is firing at them (to spend less time under missiles), and sprint at full speed once within about 10 m of the target — so a charge arrives at full momentum while the walk-and-jog approach keeps the <a href="#stamina">stamina</a> bill to that final stretch rather than the whole march.</p>
+<p>A unit sent at an enemy on its flank turns its ranks as it goes, and the man on the outer end has the farthest to walk. Its officer holds it to a pace that man can keep, and lets it run in as the ranks come square. So face a unit toward the enemy before you send it in, or its charge starts late.</p>
 <p><strong>Check Walk advance in the unit settings panel</strong> to lock the selection to walk pace throughout. This is required for formed stances like shield wall or pike phalanx: those formations hold their shape only at a walk, and an auto-sprint will break them. Keep Walk advance on whenever you are using a tight formation that would crumble if the unit broke into a run — spearmen start with it on by default; every other type starts with it off.</p>
 <p>The AUTO sprint-override also matters for charge timing: a unit that enters sprint range will accelerate through any missile fire it still faces — gaining maximum speed at contact rather than jogging through the kill zone. Use that to your advantage when committing cavalry or an assault infantry charge.</p>
 <div id="fig-pace-modes" class="demo quarto-float quarto-figure quarto-figure-center anchored">
@@ -2926,7 +2927,21 @@ Table&nbsp;6: The four ways an order can travel.
 </figure>
 </div>
 <p>An order the trumpet or the flag cannot carry goes by rider instead. Your general stands behind the middle of your line as it deploys. The enemy’s general has to send word too. His orders name a place or a man to support, which no trumpet or flag can say, so they go by rider, or by word along the line where you chose that. His units act on the last word they had from him, though each still answers a threat it sees for itself. Units you hand to a subcommander take his orders at once.</p>
-<p>News travels as well. When a unit cannot do what you ordered, it sends a man back, and you read its message once he has reached your general. A place off the field is cut short as you give the order to several units, so you are told of that at once. With fog of war on, the enemy’s general makes his plans only on the units he has been told of, sees for himself, or had in view as the battle opened. His men near you still act at once on what they see.</p>
+<p>News travels as well. When a unit cannot do what you ordered, it sends a man back, and you read its message once he has reached your general. A place off the field is cut short as you give the order to several units, so you are told of that at once. With fog of war on, the enemy’s general makes his plans only on the units he has been told of, sees for himself, or had in view as the battle opened. Each of his officers in turn acts on the units he sees for himself or was told of with his general’s last word. So a unit that only his friends can see is nothing to him until word comes.</p>
+<div id="fig-word-of-a-foe" class="demo quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-word-of-a-foe-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<video class="demo-video" controls="" muted="" loop="" playsinline="" preload="metadata" poster="media/word_of_a_foe.jpg">
+  <source src="media/word_of_a_foe.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-word-of-a-foe-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;112: Word of a foe. With fog on, the right-hand red block goes at the spears it sees. The left-hand one is out of sight of them, and stands until its general has had the news and sent word.
+</figcaption>
+</figure>
+</div>
 <ul>
 <li><strong>Order the far units first.</strong> The near ones will hear sooner.</li>
 <li><strong>Give the order before you need it.</strong> A unit carries on with its old order until the new one arrives.</li>
@@ -2942,7 +2957,7 @@ Table&nbsp;6: The four ways an order can travel.
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-rider-carries-the-order-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;112: One order to march, given to three units at once. A rider goes to each, and the nearest sets off first.
+Figure&nbsp;113: One order to march, given to three units at once. A rider goes to each, and the nearest sets off first.
 </figcaption>
 </figure>
 </div>
@@ -2956,7 +2971,7 @@ Figure&nbsp;112: One order to march, given to three units at once. A rider goes 
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-word-along-the-line-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;113: One order to march, passed by word along the line. It starts with the unit in the middle and is shouted out to each side, so the wings step off last.
+Figure&nbsp;114: One order to march, passed by word along the line. It starts with the unit in the middle and is shouted out to each side, so the wings step off last.
 </figcaption>
 </figure>
 </div>
@@ -2970,7 +2985,7 @@ Figure&nbsp;113: One order to march, passed by word along the line. It starts wi
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-word-comes-back-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;114: Archers ordered onto a hill they cannot stand on. A rider takes the order out, and their own man brings word back that they will halt short.
+Figure&nbsp;115: Archers ordered onto a hill they cannot stand on. A rider takes the order out, and their own man brings word back that they will halt short.
 </figcaption>
 </figure>
 </div>
@@ -3004,7 +3019,7 @@ Figure&nbsp;114: Archers ordered onto a hill they cannot stand on. A rider takes
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-disengaged-march-through-contact-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;115: A player Infantry regiment is ordered straight through a held enemy line. The front arrests at contact and the rear ranks stay dressed instead of compressing into the held men.
+Figure&nbsp;116: A player Infantry regiment is ordered straight through a held enemy line. The front arrests at contact and the rear ranks stay dressed instead of compressing into the held men.
 </figcaption>
 </figure>
 </div>
@@ -3019,11 +3034,11 @@ Figure&nbsp;115: A player Infantry regiment is ordered straight through a held e
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-position-with-its-men-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;116: Infantry (blue) strike a line of archers at one end. The dot marks where each regiment stands. The archers’ dot stays with the men who have not moved, and the infantry’s goes forward as its men do.
+Figure&nbsp;117: Infantry (blue) strike a line of archers at one end. The dot marks where each regiment stands. The archers’ dot stays with the men who have not moved, and the infantry’s goes forward as its men do.
 </figcaption>
 </figure>
 </div>
-<p>Where two lines meet at one end only, Roman-style infantry do not all wait their turn (<a href="#fig-men-go-in" class="quarto-xref">Figure&nbsp;117</a>). A man at the head of a file who has no enemy before him goes in on one within 5 m, and his file follows him. Polybius says that the Roman soldier fights as well singly as with the whole army, and that the phalanx soldier can do neither (<em>Histories</em> 18.32), so spearmen keep their line and leave the men beside the fight idle. Infantry told to hold or to brace, or in a shield wall, keep their line too, and nobody runs after a unit that is riding past or has broken.</p>
+<p>Where two lines meet at one end only, Roman-style infantry do not all wait their turn (<a href="#fig-men-go-in" class="quarto-xref">Figure&nbsp;118</a>). A man at the head of a file who has no enemy before him goes in on one within 5 m, and his file follows him. Polybius says that the Roman soldier fights as well singly as with the whole army, and that the phalanx soldier can do neither (<em>Histories</em> 18.32), so spearmen keep their line and leave the men beside the fight idle. Infantry told to hold or to brace, or in a shield wall, keep their line too, and nobody runs after a unit that is riding past or has broken.</p>
 <div id="fig-men-go-in" class="demo quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-men-go-in-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
@@ -3034,7 +3049,7 @@ Figure&nbsp;116: Infantry (blue) strike a line of archers at one end. The dot ma
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-men-go-in-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;117: Two lines of infantry meet off-centre. The files beside the fight go in, and the two fronts close along their length.
+Figure&nbsp;118: Two lines of infantry meet off-centre. The files beside the fight go in, and the two fronts close along their length.
 </figcaption>
 </figure>
 </div>
@@ -3049,11 +3064,11 @@ Figure&nbsp;117: Two lines of infantry meet off-centre. The files beside the fig
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-move-cancel-on-engagement-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;118: Redirecting an engaged unit: a mid-fight move order marches the unit off right away, but once its engagement with the enemy dies down the destination is checked one last time — if the enemy still holds that ground, the order cancels outright and the unit falls back into the fight instead of marching into occupied territory.
+Figure&nbsp;119: Redirecting an engaged unit: a mid-fight move order marches the unit off right away, but once its engagement with the enemy dies down the destination is checked one last time — if the enemy still holds that ground, the order cancels outright and the unit falls back into the fight instead of marching into occupied territory.
 </figcaption>
 </figure>
 </div>
-<p>When that mid-fight destination lies <strong>behind</strong> the regiment — a genuine pull-back out of the fight — a well-drilled unit doesn’t pivot in place under pressure. It backs straight out instead, shields still toward the line it just left, ranks square the whole way, and only once it is clear of the grapple does it drill its about-face and march the rest of the way (<a href="#fig-plain-move-withdrawal" class="quarto-xref">Figure&nbsp;119</a>). Every man steps back at his own pace, the men in reach of the foe along with the rest, and a unit pressed all the way to its mark stops there and fights on. The same drill the relieved regiment uses during a line relief, available on demand: order any disciplined, non-hasting unit rearward while it is engaged and it withdraws as a fighting body rather than turning tail. Undisciplined units, and any move ordered at the run, still break off the old way — pace over poise.</p>
+<p>When that mid-fight destination lies <strong>behind</strong> the regiment — a genuine pull-back out of the fight — a well-drilled unit doesn’t pivot in place under pressure. It backs straight out instead, shields still toward the line it just left, ranks square the whole way, and only once it is clear of the grapple does it drill its about-face and march the rest of the way (<a href="#fig-plain-move-withdrawal" class="quarto-xref">Figure&nbsp;120</a>). Every man steps back at his own pace, the men in reach of the foe along with the rest, and a unit pressed all the way to its mark stops there and fights on. The same drill the relieved regiment uses during a line relief, available on demand: order any disciplined, non-hasting unit rearward while it is engaged and it withdraws as a fighting body rather than turning tail. Undisciplined units, and any move ordered at the run, still break off the old way — pace over poise.</p>
 <div id="fig-plain-move-withdrawal" class="demo quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-plain-move-withdrawal-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
@@ -3064,7 +3079,7 @@ Figure&nbsp;118: Redirecting an engaged unit: a mid-fight move order marches the
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-plain-move-withdrawal-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;119: A fighting regiment ordered to a destination behind it backs out facing-held first — no mid-press pivot — then turns about and marches on once clear of the fight. With the enemy close behind, it sets off without stopping to dress its ranks.
+Figure&nbsp;120: A fighting regiment ordered to a destination behind it backs out facing-held first — no mid-press pivot — then turns about and marches on once clear of the fight. With the enemy close behind, it sets off without stopping to dress its ranks.
 </figcaption>
 </figure>
 </div>
@@ -3072,8 +3087,8 @@ Figure&nbsp;119: A fighting regiment ordered to a destination behind it backs ou
 <section id="facing-a-skirmisher-screen" class="level2">
 <h2 class="anchored" data-anchor-id="facing-a-skirmisher-screen">Facing a skirmisher screen</h2>
 <p><strong>Not in play yet.</strong> Screening is a property of a general’s doctrine profile, and nothing in the game selects a profile yet — every battle runs the aggressive doctrine, which does not screen. The behaviour below is built, tested, and shown in the clip; what it is waiting on is a scenario or campaign that can hand a general a different profile. It is described here so the tactics are on the page when that lands.</p>
-<p>A screening general opens the battle by pushing its light troops out in front of the heavy line rather than keeping them in it. The archers move out to a contest line about eight metres ahead of that line — one ranged reach, so their fire covers the ground immediately in front of it — hold there in the skirmish stance, and shoot at whatever comes into range. Their own heavy blocks do not break formation to rescue them. Once the opposing line closes to within about six metres of the screen, or any of its archers already stands within an enemy’s weapon reach, the same subcommander pulls it back — the archers break off the exchange, turn about, and fall back on a diagonal aimed at a gap <strong>between</strong> two of their own blocks rather than straight back through one (<a href="#fig-skirmisher-screen" class="quarto-xref">Figure&nbsp;120</a>).</p>
-<p>The word to fall back stands until they are behind the line (<a href="#fig-skirmishers-recalled" class="quarto-xref">Figure&nbsp;121</a>). They do not turn round to fight the men at their backs, and they are not sent out again while your line stands on the ground they left.</p>
+<p>A screening general opens the battle by pushing its light troops out in front of the heavy line rather than keeping them in it. The archers move out to a contest line about eight metres ahead of that line — one ranged reach, so their fire covers the ground immediately in front of it — hold there in the skirmish stance, and shoot at whatever comes into range. Their own heavy blocks do not break formation to rescue them. Once the opposing line closes to within about six metres of the screen, or any of its archers already stands within an enemy’s weapon reach, the same subcommander pulls it back — the archers break off the exchange, turn about, and fall back on a diagonal aimed at a gap <strong>between</strong> two of their own blocks rather than straight back through one (<a href="#fig-skirmisher-screen" class="quarto-xref">Figure&nbsp;121</a>).</p>
+<p>The word to fall back stands until they are behind the line (<a href="#fig-skirmishers-recalled" class="quarto-xref">Figure&nbsp;122</a>). They do not turn round to fight the men at their backs, and they are not sent out again while your line stands on the ground they left.</p>
 <p>Two things will follow for you. Chasing the screen with your own heavy line pulls that line forward out of dressing and hands the enemy blocks a ragged target, so it is usually better to walk up steadily and let the screen retire. And the moment the screen turns is the moment it is most exposed: cavalry sent wide, or a unit already on that flank, can catch it in the open before it reaches the interval, because its own line will not come out to save it.</p>
 <div id="fig-skirmisher-screen" class="demo quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-fig figure">
@@ -3085,7 +3100,7 @@ Figure&nbsp;119: A fighting regiment ordered to a destination behind it backs ou
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-skirmisher-screen-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;120: An enemy archer unit marches out through the interval between two blocks of its own heavy line, its outer files falling back behind the middle ones to pass and coming up again as they leave the gap. It stands ahead of the line while the player line advances. The clip ends as the two meet.
+Figure&nbsp;121: An enemy archer unit marches out through the interval between two blocks of its own heavy line, its outer files falling back behind the middle ones to pass and coming up again as they leave the gap. It stands ahead of the line while the player line advances. The clip ends as the two meet.
 </figcaption>
 </figure>
 </div>
@@ -3099,7 +3114,7 @@ Figure&nbsp;120: An enemy archer unit marches out through the interval between t
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-skirmishers-recalled-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;121: Enemy archers stand in front of their own line until two player infantry blocks come close. They turn about, go back through the interval between their two spear blocks, and stand behind the line.
+Figure&nbsp;122: Enemy archers stand in front of their own line until two player infantry blocks come close. They turn about, go back through the interval between their two spear blocks, and stand behind the line.
 </figcaption>
 </figure>
 </div>
