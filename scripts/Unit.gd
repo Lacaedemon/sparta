@@ -2255,8 +2255,8 @@ var _front_count: int = -1
 var _front_tick: int = -1
 # Per man, 1 while he still pulls up from his flight after a rally, index-aligned with the bodies
 # (SoldierBodies.pull_up): he slows along his own run at his braking rate until his own speed is
-# under a jog, and from then walks to his place. Filled by _rally for a close-tier unit, emptied by
-# _rout; SoldierMelee.reap trims a dead man's entry.
+# under a jog and he can stop at his place, and from then walks to it. Filled by _rally for a close-tier
+# unit, emptied by _rout; SoldierMelee.reap trims a dead man's entry.
 var _sim_pulling_up: PackedByteArray = PackedByteArray()
 var team_color: Color = Color.WHITE
 # Collision footprint for _separate(); assigned per type in _ready().
@@ -13816,8 +13816,8 @@ func _clear_to_rally() -> bool:
 ## fragile morale and rejoins the fightable units -- the inverse of the state/group
 ## changes _rout() made. It can be re-ordered, and can break again, from here.
 ## The unit's grid is laid at once where its men will stop (_reform_where_men_will_stop), and each
-## man pulls up from his run on his own, at his braking rate, until his own speed is under a jog,
-## then walks to his place (SoldierBodies.pull_up).
+## man pulls up from his run on his own, at his braking rate, until his own speed is under a jog
+## and he can stop at his place, then walks to it (SoldierBodies.pull_up).
 func _rally() -> void:
 	state = State.IDLE
 	# Keep whatever nerve the unit steadied to while fleeing, but never below the fragile

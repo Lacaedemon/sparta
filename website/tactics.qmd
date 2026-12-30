@@ -256,7 +256,7 @@ The spearmen get clear of it as they run, and rally.
   rather than each man hunting through it for his old place.
   A man still running when his unit rallies cannot stop dead:
   he pulls up along his run at his own braking rate,
-  and once he is down to a jog he walks to his place,
+  and once he is slow enough to stop at his place he walks to it,
   each man on his own, without waiting for the rest,
   and round a hill or deep water that lies in his way.
   The sources describe both ways of re-forming.
