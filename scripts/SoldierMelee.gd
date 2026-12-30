@@ -485,7 +485,7 @@ static func reap(unit: Unit, killer: Unit, morale_flank: float = 1.0) -> void:
 			places = SteppingUp.places(unit, count_before)
 		elif SteppingUp.goes_by_its_block(unit):
 			places = SteppingUp.places(unit, count_before)
-			front = SteppingUp.front_middle(unit, count_before)
+			front = SteppingUp.front_line(unit, count_before)
 	# An array shorter than the men holds nothing yet for those a reinforcement has just added at the
 	# end, so each is closed up over a dead man wherever it does hold something for him.
 	for i in range(unit._sim_soldier_hp.size() - 1, -1, -1):
@@ -621,7 +621,7 @@ static func reap(unit: Unit, killer: Unit, morale_flank: float = 1.0) -> void:
 	unit.soldiers = maxi(0, unit.soldiers - dead)
 	if not places.is_empty() and unit.soldiers > 0:
 		if front != Vector2.INF:
-			unit.position += front - SteppingUp.front_middle(unit, unit.soldiers)
+			unit.position += front - SteppingUp.front_line(unit, unit.soldiers)
 		SteppingUp.note(unit, places, dead_indices, unit._reform_timeout())
 	UnitCombat.register_casualties(unit, dead, killer, morale_flank, dead_positions)
 

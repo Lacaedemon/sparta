@@ -28,32 +28,28 @@ static func goes_by_its_block(unit: Unit) -> bool:
 			and 0.5 * unit.file_pitch_wu() >= SoldierBodies.standoff_min_sep(unit)
 
 
-## The middle of the front rank of `unit`, from where the block stands, with `count` men in it.
-static func front_middle(unit: Unit, count: int) -> Vector2:
-	return _middle_of_front(unit, unit.soldier_world_slots(count)) - unit.position
+## How far the front rank of `unit` stands before the block's own middle, with `count` men in it.
+static func front_line(unit: Unit, count: int) -> Vector2:
+	return _to_the_front(unit, unit.soldier_world_slots(count))
 
 
-## Where each of `unit`'s `count` men has his place, from the middle of its front rank.
+## Where each of `unit`'s `count` men has his place, from the line of its front rank. Along that line it is
+## read from the block's own middle: the front goes on standing where it stood as the file at one end of it
+## is lost, and with that file gone the men left in it have no new places to go to.
 static func places(unit: Unit, count: int) -> PackedVector2Array:
 	var out: PackedVector2Array = unit.soldier_world_slots(count)
-	var middle: Vector2 = _middle_of_front(unit, out)
+	var origin: Vector2 = unit.position + _to_the_front(unit, out)
 	for i in range(count):
-		out[i] -= middle
+		out[i] -= origin
 	return out
 
 
-static func _middle_of_front(unit: Unit, out: PackedVector2Array) -> Vector2:
+static func _to_the_front(unit: Unit, out: PackedVector2Array) -> Vector2:
 	var ahead: Vector2 = Vector2.UP.rotated(unit.soldier_block_world_angle())   # the way its files run
 	var front: float = -INF
 	for p in out:
-		front = maxf(front, p.dot(ahead))
-	var middle := Vector2.ZERO
-	var abreast: int = 0
-	for p in out:
-		if front - p.dot(ahead) <= Unit.REFORM_SETTLE_EPS:
-			middle += p
-			abreast += 1
-	return middle / float(maxi(1, abreast))
+		front = maxf(front, (p - unit.position).dot(ahead))
+	return ahead * front
 
 
 ## Note the men of `unit` whose places have changed since `before` (places), when the men at the
