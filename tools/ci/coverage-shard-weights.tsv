@@ -95,8 +95,9 @@ res://test/unit/test_engage_refacing.gd	0
 res://test/unit/test_engaged_fraction_cancels_move.gd	0
 res://test/unit/test_engaged_highlight_overlay.gd	0
 res://test/unit/test_explicatio_choice.gd	0
-res://test/unit/test_explicatio_drill.gd	2962
+res://test/unit/test_explicatio_drill.gd	1620
 res://test/unit/test_explicatio_drill_fields_complete.gd	99
+res://test/unit/test_explicatio_drill_pressed.gd	1350
 res://test/unit/test_explicatio_file_head_line.gd	363
 res://test/unit/test_explicatio_held.gd	870
 res://test/unit/test_explicatio_opening.gd	1152
