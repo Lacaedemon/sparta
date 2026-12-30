@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/a-broken-unit-is-let-go-2426.json",
+  "caption": "The spearmen are selected when the swordsmen beside them break under arrows, and they lose heart and run too. Once they have rallied, a right click to their left moves nobody: they lost their yellow edging when they broke, and now they are out of the selection as well. Before, they set off for the click though no man of theirs was edged as selected.",
+  "fixed_fps": 30,
+  "max_frames": 510,
+  "fps": 15,
+  "width": 720
+}

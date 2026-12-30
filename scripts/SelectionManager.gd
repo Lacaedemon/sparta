@@ -2126,10 +2126,11 @@ func _clear_selection() -> void:
 func _refresh_hud() -> void:
 	if _hud == null:
 		return
-	# Drop any units that died/routed out of the selection.
+	# Drop any unit that died or broke: a routed unit obeys nobody (Unit._rout takes its mark away), and
+	# one that rallies has to be selected again, so what is marked and what takes orders are the same.
 	var live: Array = []
 	for u in _selected:
-		if is_instance_valid(u):
+		if is_instance_valid(u) and u.state != UnitRef.State.DEAD and u.state != UnitRef.State.ROUTING:
 			live.append(u)
 	_selected = live
 	if _selected.is_empty():
