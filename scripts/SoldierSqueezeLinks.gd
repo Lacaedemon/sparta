@@ -84,14 +84,16 @@ static func rock_into(c: SoldierPushBack.Crowd, i: int, d: Vector2) -> float:
 	return part.length()
 
 
-## How much of man `a`'s own step contact took away toward man `b` of `c`, at most his step. What
-## the solver's passes leave of his step as a deeper overlap with b was not let through either.
+## How much of man `a`'s own step contact took away toward man `b` of `c`, at most the part of his
+## step that goes toward b: a man stepping away from b, however far another shoves him on, took
+## none of his step toward b. What the solver's passes leave of his step as a deeper overlap with
+## b was not let through either.
 static func _into(c: SoldierPushBack.Crowd, a: int, b: int) -> float:
 	var toward: Vector2 = (c.start[b] - c.start[a]).normalized()
 	var t: float = PushBackTouch.touch(c, a, b)
 	var deeper: float = (t - c.pos[a].distance_to(c.pos[b])) \
 			- maxf(0.0, t - c.start[a].distance_to(c.start[b]))
-	return minf(c.step[a].length(),
+	return minf(maxf(0.0, c.step[a].dot(toward)),
 			(c.step[a] - (c.pos[a] - c.start[a])).dot(toward) + maxf(0.0, deeper))
 
 

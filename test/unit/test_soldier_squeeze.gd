@@ -209,6 +209,22 @@ func test_the_rock_bears_a_step_on_the_faces_of_its_union_whatever_rects_make_it
 				"%s: the load the rock bears back" % case[4])
 
 
+## A man drives into a body only with what contact took of his own step toward it: a man stepping
+## away from the man behind him, and shoved on further away by another, took none of his step
+## toward that man, so he drives into him with nothing and takes no link to him.
+func test_a_man_shoved_on_away_from_a_man_does_not_drive_into_him() -> void:
+	var c := SoldierPushBack.Crowd.new()
+	c.add_group(TOUCH, [])
+	var s := 0.006   # wu: a step under ACCEL * DELTA^2
+	c.add(Vector2.ZERO, Vector2(-s, 0), Vector2.ZERO, 1.0, R, ACCEL, 0, 0, false, false)
+	c.add(Vector2(TOUCH, 0), Vector2(TOUCH, 0), Vector2.ZERO, 1.0, R, ACCEL, 0, 0, false, false)
+	c.pos[0] = Vector2(-2.0 * s, 0)   # shoved on west as far again as he stepped
+	var links: Array = SoldierSqueezeLinks.build(c, PackedInt32Array([0, 1]), PackedInt32Array([0]),
+			DELTA)
+	assert_eq(links[0][0], 0.0, "he drives with nothing")
+	assert_eq(Array(links[1]), [], "and takes no link to the man he steps away from")
+
+
 ## A man whose legs have no strength (push_back_accel_mult 0: Crowd.strength 0) drives with
 ## nothing, but contact took his step toward the man before him, so he is in a body link, shared
 ## by his step in wu. He takes no link to a man he pressed (Crowd.presses), which would be shared
