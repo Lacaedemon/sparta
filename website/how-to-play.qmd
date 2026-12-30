@@ -2184,7 +2184,7 @@ row for each line, and a click on **Line 1** selects the whole front line.
 Forty regiments a side at the start of a battle, each army in three lines of foot with its horse on both wings.
 :::
 
-A battle of forty regiments a side has close to nine thousand men in it, each
+A battle of forty regiments a side has about nine thousand men in it, each
 simulated on his own. That is more than today's build can work out in real time, so
 such a battle plays in slow motion, and the picture moves in jerks.
 
