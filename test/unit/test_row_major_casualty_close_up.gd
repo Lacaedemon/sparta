@@ -222,9 +222,14 @@ func test_a_flank_file_lost_at_once_shifts_ranks_over() -> void:
 	var u := _make_cavalry(7, 40)
 	var before: PackedVector2Array = u.soldier_world_slots(u.soldiers)
 	var dead: Array = [0, 7, 14, 21, 28]
+	var stood: Vector2 = u.position
 	_reap(u, dead)
+	_assert_closed_up(u, _walk(u, before, _survivors(40, dead)), dead.size(), "a flank file lost at once")
+	# The deal below is laid from the middle of the block. The front rank holds its ground, so with a
+	# rank fewer that middle lies nearer the front: measured from it, the men walk as the deal has them.
+	for i in range(before.size()):
+		before[i] += u.position - stood
 	var t: Dictionary = _walk(u, before, _survivors(40, dead))
-	_assert_closed_up(u, t, dead.size(), "a flank file lost at once")
 	var p: float = u.file_pitch_wu()
 	var d: float = u.rank_pitch_wu()
 	var files: int = 7

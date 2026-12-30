@@ -16,10 +16,31 @@ static func has_fallen(unit: Unit) -> bool:
 	return false
 
 
+## Whether the men of `unit` go to places in its block, which then goes by them (SoldierBodies.couple):
+## not where they go by each other (SoldierKeeping), run, or stand in a square, nor while it turns.
+static func goes_by_its_block(unit: Unit) -> bool:
+	return unit.state != Unit.State.ROUTING and not unit.in_square() \
+			and not unit.keeps_relationally(unit.soldiers) and not unit.explicatio_drill_active() \
+			and not unit.is_order_turning() and not unit.is_wheeling() \
+			and not unit.is_maneuver_turning() and unit.frontage_anchor_offset == 0.0
+
+
+## The middle of the front rank of `unit`, from where the block stands, with `count` men in it.
+static func front_middle(unit: Unit, count: int) -> Vector2:
+	return _middle_of_front(unit, unit.soldier_world_slots(count)) - unit.position
+
+
 ## Where each of `unit`'s `count` men has his place, from the middle of its front rank.
 static func places(unit: Unit, count: int) -> PackedVector2Array:
 	var out: PackedVector2Array = unit.soldier_world_slots(count)
-	var ahead: Vector2 = unit.facing.normalized()
+	var middle: Vector2 = _middle_of_front(unit, out)
+	for i in range(count):
+		out[i] -= middle
+	return out
+
+
+static func _middle_of_front(unit: Unit, out: PackedVector2Array) -> Vector2:
+	var ahead: Vector2 = Vector2.UP.rotated(unit.soldier_block_world_angle())   # the way its files run
 	var front: float = -INF
 	for p in out:
 		front = maxf(front, p.dot(ahead))
@@ -29,9 +50,7 @@ static func places(unit: Unit, count: int) -> PackedVector2Array:
 		if front - p.dot(ahead) <= Unit.REFORM_SETTLE_EPS:
 			middle += p
 			abreast += 1
-	for i in range(count):
-		out[i] -= middle / float(abreast)
-	return out
+	return middle / float(maxi(1, abreast))
 
 
 ## Note the men of `unit` whose places have changed since `before` (places), when the men at the
