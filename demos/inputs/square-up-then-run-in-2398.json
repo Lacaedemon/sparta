@@ -1,0 +1,26 @@
+{
+  "_comment": "A block of foot is sent at a foe close by on its flank. Sixty infantry (uid 0) stand facing north; forty enemy archers (uid 1) stand 14 m off to their right, a little ahead. At tick 24 the infantry are ordered to attack; the click at tick 34 on bare ground takes the selection off. The block turns its ranks nearly a quarter-turn as it goes. It goes no faster than the man on the outer end can while he swings round (TurnOnTheRun), and runs in as its ranks come square. Before, it ran in at once and the men on the outer end were left behind.",
+  "seed": "23986",
+  "all_teams_control": true,
+  "map": {"field": [1500, 1200], "terrain": [], "spawn_lines": [200.0, 1000.0]},
+  "scenario": [
+    {"team": 0, "type": "Infantry", "x": 520, "y": 640, "count": 60, "facing": [0, -1]},
+    {"team": 1, "type": "Archers", "x": 798, "y": 606, "count": 40, "facing": [-1, 0]}
+  ],
+  "camera": [
+    {"tick": 0, "x": 690, "y": 620, "zoom": 1.5}
+  ],
+  "steps": [
+    {"tick": 10, "click": [520, 640]},
+    {"tick": 24, "rmb_click": [798, 606]},
+    {"tick": 34, "click": [600, 1000]}
+  ],
+  "state": [8, 30, 60, 80, 100, 120, 140, 160, 180, 200, 206, 220, 240, 270, 300, 320, 330, 360, 390, 420],
+  "expect": [
+    {"tick": 8, "uid": 0, "field": "position", "value": [520, 640], "tol": 2},
+    {"tick": 206, "uid": 0, "field": "current_speed", "max": 45},
+    {"tick": 206, "uid": 0, "field": "state", "value": "MOVING"},
+    {"tick": 320, "uid": 0, "field": "current_speed", "min": 60},
+    {"tick": 420, "uid": 0, "field": "target_enemy_uid", "value": 1}
+  ]
+}

@@ -2131,6 +2131,13 @@ sprint at full speed once within about 10 m of the target --- so a charge
 arrives at full momentum while the walk-and-jog approach keeps the
 [stamina](#stamina) bill to that final stretch rather than the whole march.
 
+A unit sent at an enemy on its flank turns its ranks as it goes,
+and the man on the outer end has the farthest to walk.
+Its officer holds it to a pace that man can keep,
+and lets it run in as the ranks come square.
+So face a unit toward the enemy before you send it in,
+or its charge starts late.
+
 **Check Walk advance in the unit settings panel** to lock the selection to walk
 pace throughout. This is required for formed stances like shield wall or pike
 phalanx: those formations hold their shape only at a walk, and an auto-sprint will

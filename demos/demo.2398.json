@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/square-up-then-run-in-2398.json",
+  "caption": "Foot sent at archers close by on their flank turn their ranks as they go. The block now goes no faster than the man on the outer end can while he swings round, and runs in as its ranks come square. Before, it ran at once, and the men on the outer end were left behind.",
+  "fixed_fps": 30,
+  "max_frames": 225,
+  "fps": 15,
+  "width": 720
+}

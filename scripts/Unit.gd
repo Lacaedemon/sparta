@@ -4970,6 +4970,8 @@ func _order_pace(from: Vector2, point: Vector2, orderly: bool, foe: Unit = null)
 	# full sprint.
 	if order_mode == ORDER_WEDGE_CHARGE:
 		pace_speed *= WEDGE_CHARGE_SPEED_BONUS
+	if foe != null:
+		pace_speed = TurnOnTheRun.pace(self, pace_speed)
 	return pace_speed
 
 
