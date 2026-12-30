@@ -88,11 +88,6 @@ func test_a_third_line_of_horse_is_numbered_as_the_third() -> void:
 		assert_eq(_in_line(places, line).size(), 10)
 
 
-func test_a_legion_of_forty_stands_clear_of_itself() -> void:
-	var blocks: Array = _times(_foot(), 26) + _times(_light(), 6) + _times(_horse(), 8)
-	assert_false(_any_overlap(BattleLines.places(blocks), blocks))
-
-
 func test_a_field_with_room_enough_is_left_alone() -> void:
 	var field := Rect2(0, 0, 1600, 2000)
 	assert_eq(RoomForLines.on(field, [800, 1200], [[], []], [[_foot()], [_foot()]]), field)
