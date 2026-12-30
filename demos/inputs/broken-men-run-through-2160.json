@@ -1,0 +1,146 @@
+{
+ "_comment": "A broken company runs back through the friends who come up to relieve it. Forty-eight foot break in front of enemy spearmen to the south and run north for their camp; forty-eight archers in open order march south to meet them. The runners press on between the archers and give way to none of them, and each archer keeps out of the lane of the man who runs past him. all_teams_control keeps the enemy standing. The clip ends as the company rallies behind the archers.",
+ "seed": "21607",
+ "all_teams_control": true,
+ "map": {
+  "field": [
+   1000,
+   1700
+  ],
+  "terrain": [],
+  "spawn_lines": [
+   300.0,
+   1400.0
+  ]
+ },
+ "camera": [
+  {
+   "tick": 0,
+   "x": 500,
+   "y": 700,
+   "zoom": 1.0
+  }
+ ],
+ "scenario": [
+  {
+   "team": 0,
+   "type": "Infantry",
+   "x": 500,
+   "y": 930,
+   "count": 48,
+   "frontage": 12,
+   "facing": [
+    0,
+    1
+   ],
+   "morale": 1.0,
+   "starting_state": 3
+  },
+  {
+   "team": 0,
+   "type": "Archers",
+   "x": 500,
+   "y": 560,
+   "count": 48,
+   "frontage": 12,
+   "facing": [
+    0,
+    1
+   ]
+  },
+  {
+   "team": 1,
+   "type": "Spearmen",
+   "x": 500,
+   "y": 1160,
+   "count": 60,
+   "facing": [
+    0,
+    -1
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "tick": 6,
+   "click": [
+    500,
+    560
+   ]
+  },
+  {
+   "tick": 10,
+   "rmb_click": [
+    500,
+    840
+   ]
+  }
+ ],
+ "state": [
+  8,
+  120,
+  180,
+  240,
+  300,
+  340
+ ],
+ "expect": [
+  {
+   "tick": 8,
+   "uid": 0,
+   "field": "position",
+   "value": [
+    500,
+    930
+   ],
+   "tol": 3
+  },
+  {
+   "tick": 8,
+   "uid": 1,
+   "field": "position",
+   "value": [
+    500,
+    560
+   ],
+   "tol": 3
+  },
+  {
+   "tick": [
+    60,
+    340
+   ],
+   "uid": 0,
+   "field": "state",
+   "value": "ROUTING"
+  },
+  {
+   "tick": [
+    60,
+    340
+   ],
+   "uid": 1,
+   "field": "state",
+   "value": "MOVING"
+  },
+  {
+   "tick": 340,
+   "uid": 0,
+   "field": "soldiers",
+   "value": 48
+  },
+  {
+   "tick": 340,
+   "uid": 0,
+   "field": "position",
+   "min": [
+    470,
+    null
+   ],
+   "max": [
+    530,
+    620
+   ]
+  }
+ ]
+}
