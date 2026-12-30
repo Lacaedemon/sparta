@@ -274,6 +274,8 @@ tactical calls that need no permission:
 - **Call for relief when wavering** -- a unit low on morale or stamina with a
   fresh ally behind it requests relief; the ally's leader (or the
   subcommander) answers with an `Order.Type.RELIEF` order.
+  With no such ally near, he asks the general (see "Orders flow down; suggestions flow up").
+  A unit being relieved is left to fall back until its friend has taken over.
 
 This is where the core of #385 lands: *disciplined units use the implemented
 professional battlefield maneuvers to execute orders*. The unit leader is the
@@ -493,6 +495,11 @@ The contract between levels, in both directions:
   commander reads yet.
   Where orders travel, both go by rider (`WordToGeneral`); a delegated unit still
   tells its subcommander at once.
+  Requests are answered as of 2026-12-30 (`scripts/CallsForHelp.gd`).
+  An enemy officer whose men waver in a fight, with no fresh friend near enough to relieve him, asks his general,
+  who sends a unit of the reserve or refuses, and he learns which.
+  He asks again only after a refusal, once his men's morale has fallen by half.
+  A player's officer asks the player in the HUD, and an order that sends him a friend is the grant.
   Commanders acting on reports, maneuver refusals, and coalescing a group's
   messages are tracked in #1732.
 

@@ -1,0 +1,137 @@
+{
+ "_comment": "An officer in trouble asks his general for help, and gets it. The enemy (team 1) has two blocks in line on open ground, one of foot on the left (uid 2, 80 men, morale 38) and one of spearmen 380 wu to its right (uid 3), and one block of foot held back behind the second (uid 4). Unit 2 loses heart against the player's infantry (uid 0). Nobody fresh stands within UnitLeader.RELIEF_CALL_RANGE (220 wu) of it, so its officer asks the general. The general_plan's reserve_commit_morale of 36 is above the 35 at which an officer asks, so the general says yes and sends unit 4. It marches across, comes up behind unit 2 and takes over its fight (RELIEF) between ticks 1380 and 1560 on seeds 0 to 4. Unit 2 falls back through it and is left to do so. The player's spearmen (uid 1) lose heart too, and their officer asks the player for help on the screen. Orders arrive at once.",
+ "seed": "31",
+ "map": {
+  "field": [
+   1700,
+   1700
+  ],
+  "terrain": []
+ },
+ "general_plan": {
+  "plan": "advance_line",
+  "reserve_fraction": 0.34,
+  "reserve_commit_morale": 36.0,
+  "pursue_routers": false,
+  "skirmisher_screen": false,
+  "reserve_instructions": [],
+  "reason": "Keep one unit back for whoever needs it."
+ },
+ "scenario": [
+  {
+   "team": 0,
+   "type": "Infantry",
+   "x": 560,
+   "y": 560,
+   "count": 72
+  },
+  {
+   "team": 0,
+   "type": "Spearmen",
+   "x": 940,
+   "y": 540,
+   "count": 72
+  },
+  {
+   "team": 1,
+   "type": "Infantry",
+   "x": 560,
+   "y": 690,
+   "count": 80,
+   "morale": 38
+  },
+  {
+   "team": 1,
+   "type": "Spearmen",
+   "x": 940,
+   "y": 720,
+   "count": 80
+  },
+  {
+   "team": 1,
+   "type": "Infantry",
+   "x": 940,
+   "y": 870,
+   "count": 64
+  }
+ ],
+ "camera": [
+  {
+   "tick": 0,
+   "x": 750.0,
+   "y": 730.0,
+   "zoom": 1.0
+  }
+ ],
+ "steps": [],
+ "state": [
+  0,
+  60,
+  120,
+  180,
+  240,
+  300,
+  360,
+  420,
+  480,
+  540,
+  600,
+  660,
+  720,
+  780,
+  840,
+  900,
+  960,
+  1020,
+  1080,
+  1140,
+  1200,
+  1260,
+  1320,
+  1380,
+  1440,
+  1500,
+  1560,
+  1620,
+  1680,
+  1740
+ ],
+ "expect": [
+  {
+   "tick": 420,
+   "uid": 2,
+   "field": "state",
+   "value": "FIGHTING"
+  },
+  {
+   "tick": 840,
+   "uid": 4,
+   "field": "current_order",
+   "value": "MOVE"
+  },
+  {
+   "tick": 1200,
+   "uid": 4,
+   "field": "current_order",
+   "value": "MOVE"
+  },
+  {
+   "tick": 1620,
+   "uid": 4,
+   "field": "current_order",
+   "value": "RELIEF"
+  },
+  {
+   "tick": 1680,
+   "uid": 2,
+   "field": "current_order",
+   "value": "MOVE"
+  },
+  {
+   "tick": 1740,
+   "uid": 4,
+   "field": "state",
+   "value": "FIGHTING"
+  }
+ ]
+}

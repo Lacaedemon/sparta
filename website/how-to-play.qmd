@@ -2076,6 +2076,10 @@ They come on at a walk, quicken as they near, and strike at the gallop.
    your general.
    Units under AI command, including a group you have delegated, do not show these
    messages.
+   A unit that loses heart in a fight also asks you for help, as in
+   "Infantry 1: our men are giving way -- send us help".
+   Send a fresh unit to relieve it, or let it hold on alone
+   (see [The general](tactics.qmd#the-general)).
 5. **Exploit the break** --- when a unit **routs**, it flees (its flag fading) and stops
    fighting for now. Routs spread to nearby allies, so a single break can cascade. A
    fugitive that breaks contact can **rally** and reform back under your control at low
