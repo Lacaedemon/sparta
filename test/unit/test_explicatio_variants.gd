@@ -45,6 +45,7 @@ func _stage(count: int = SPEARMEN) -> Unit:
 	_battle.drill_mode = true   # set before add_child so Battle._ready reads it
 	_battle.scenario = [{"team": 0, "type": "Spearmen", "x": SPAWN.x, "y": SPAWN.y,
 			"count": count, "facing": [0, 1], "formation": Unit.FORMATION_LOOSE}]
+	_battle.terrain = []   # open ground: no wood for a man to go round
 	add_child(_battle)
 	for _i in range(40):
 		await get_tree().physics_frame

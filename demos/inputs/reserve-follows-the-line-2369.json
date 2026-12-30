@@ -1,0 +1,32 @@
+{
+  "_comment": "The enemy general's reserve follows a unit of its own line (#2369). Team 1's two blocks of foot in line (uids 3 and 4) go up the field at the player's two blocks who stand there (uids 0 and 1). The block held back (uid 5) stands behind the right-hand one, uid 4, and its officer keeps his place behind it. The player's third block (uid 2) is sent down the field, wide of the red line's right-hand end. Orders travel by trumpet: before, the reserve's place was worked out from the average of its own line and the average of the enemy's, so it was sent off to the left as uid 2 came round on the right, and each new place took a rider and a fresh start. The last click, on bare ground, only clears the unit panel.",
+  "seed": "236901",
+  "map": {"field": [2000, 2200], "terrain": [], "orders": {"carried_by": "trumpet"}},
+  "general_plan": {"plan": "advance_line", "reserve_fraction": 0.34, "reserve_commit_morale": 10.0, "pursue_routers": false, "skirmisher_screen": false, "reserve_instructions": [], "reason": "Keep one block back behind the right of the line."},
+  "scenario": [
+    {"team": 0, "type": "Spearmen", "x": 840, "y": 420, "count": 72},
+    {"team": 0, "type": "Spearmen", "x": 1080, "y": 420, "count": 72},
+    {"team": 0, "type": "Infantry", "x": 1560, "y": 620, "count": 60},
+    {"team": 1, "type": "Infantry", "x": 840, "y": 1300, "count": 72},
+    {"team": 1, "type": "Infantry", "x": 1080, "y": 1300, "count": 72},
+    {"team": 1, "type": "Infantry", "x": 1080, "y": 1470, "count": 60}
+  ],
+  "camera": [
+    {"tick": 0, "x": 1160.0, "y": 1000.0, "zoom": 0.7}
+  ],
+  "steps": [
+    {"tick": 20, "click": [1560, 620]},
+    {"tick": 30, "rmb_click": [1560, 1500]},
+    {"tick": 60, "click": [600, 1650]}
+  ],
+  "state": [8, 120, 240, 360, 480, 600, 720, 840, 960, 1080, 1200],
+  "expect": [
+    {"tick": 8, "uid": 5, "field": "position", "value": [1080, 1470]},
+    {"tick": 600, "uid": 4, "field": "position", "value": [1216, 1107], "tol": 20.0},
+    {"tick": 600, "uid": 5, "field": "position", "value": [1196, 1274], "tol": 20.0},
+    {"tick": 840, "uid": 4, "field": "position", "value": [1271, 1034], "tol": 20.0},
+    {"tick": 840, "uid": 5, "field": "position", "value": [1252, 1198], "tol": 20.0},
+    {"tick": 1200, "uid": 4, "field": "state", "value": "FIGHTING"},
+    {"tick": 1200, "uid": 5, "field": "position", "value": [1391, 1074], "tol": 30.0}
+  ]
+}

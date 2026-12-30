@@ -1,0 +1,90 @@
+{
+ "_comment": "The standard battlefield's own forest (Battle.TERRAIN, x 200 to 450, y 380 to 580), whose trunks stand in a man's way as those of any old wood do. Forty spearmen, eight files wide, march through it from north to south. The files that meet a trunk bend round it on the side they already pass it and run up into their places again beyond; the rest walk straight on. Drill mode, one team, no map of its own.",
+ "seed": "21329",
+ "drill": true,
+ "camera": [
+  {
+   "tick": 0,
+   "x": 325,
+   "y": 480,
+   "zoom": 2.1
+  }
+ ],
+ "scenario": [
+  {
+   "team": 0,
+   "type": "Spearmen",
+   "x": 325,
+   "y": 290,
+   "count": 40,
+   "frontage": 8,
+   "facing": [
+    0,
+    1
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "tick": 10,
+   "click": [
+    325,
+    290
+   ]
+  },
+  {
+   "tick": 24,
+   "rmb_click": [
+    325,
+    690
+   ]
+  }
+ ],
+ "state": [
+  8,
+  400,
+  600,
+  800,
+  1000,
+  1200,
+  1400,
+  1640
+ ],
+ "expect": [
+  {
+   "tick": 8,
+   "uid": 0,
+   "field": "position",
+   "value": [
+    325,
+    290
+   ],
+   "tol": 3
+  },
+  {
+   "tick": [
+    400,
+    1400
+   ],
+   "uid": 0,
+   "field": "state",
+   "value": "MOVING"
+  },
+  {
+   "tick": 1640,
+   "uid": 0,
+   "field": "state",
+   "value": "IDLE"
+  },
+  {
+   "tick": 1640,
+   "uid": 0,
+   "field": "position",
+   "value": [
+    325,
+    690
+   ],
+   "tol": 3
+  }
+ ]
+}

@@ -178,8 +178,8 @@ func test_from_terrain_reads_the_default_battle_map() -> void:
 	var field := GroundField.from_terrain(terrain)
 	assert_eq(field.patch_count(), 1, "the forest lays ground; the impassable hill does not")
 	var forest_centre: Vector2 = (terrain[0]["rect"] as Rect2).get_center()
-	assert_eq(str(field.ground_at(forest_centre)["id"]), "heavy_brush",
-			"the default map's forest reads as heavy brush")
+	assert_eq(str(field.ground_at(forest_centre)["id"]), "woods",
+			"the default map's forest is old woods, trunks and all")
 
 
 func test_ground_leaves_a_man_the_pace_the_same_effort_gives() -> void:

@@ -20,7 +20,7 @@ class_name General
 ## list) -- never an order-command Dictionary and never a unit-state write. The general never
 ## touches a Unit field directly; Subcommander.decide_group turns the returned groups into
 ## per-unit directives exactly as phase 2 already does, and UnitLeader.decide turns those (plus
-## the general's own reserve-hold directives, see reserve_directives()) into real Orders through
+## what he tells the units held back, see FollowsInReserve) into real Orders through
 ## Battle._apply_order_cmd -- the same single apply site every other command level goes through.
 ##
 ## The plan is worked out afresh every AI tick, and changes only when select_plan's own inputs
@@ -33,8 +33,8 @@ class_name General
 ## never fires in the "wrong" direction: a reserve unit that has already made contact is
 ## FIGHTING, and UnitLeader.decide only reads a directive for a non-FIGHTING unit (see its own
 ## priority-order doc comment), so an engaged reserve can't be "recalled" mid-fight -- only a
-## reserve still marching up can revert, and reverting holds it at the trailing reserve offset
-## behind the active line (or at its current position if no active line remains) rather than
+## reserve still marching up can revert, and reverting holds it behind the
+## unit of the line it follows (or at its current position if no active line remains) rather than
 ## snapping it back to its original spawn position. A genuine hysteresis (stays committed even
 ## after morale recovers, absent contact) would need a persisted per-battle flag -- deliberately
 ## deferred per the design doc's "start static" scope; the phase-3 acceptance criteria ask only
@@ -247,8 +247,8 @@ static func _team_advance_axis(team_units: Array, all_units: Array) -> Vector2:
 	return delta.normalized()
 
 
-## How far behind the active committed line's centroid a reserve unit is held along the
-## army's advance axis. Set to 140.0 wu -- well within UnitLeader.RELIEF_CALL_RANGE (220.0 wu),
+## How far behind the unit of the line it follows a reserve unit is held (FollowsInReserve). Set to
+## 140.0 wu -- well within UnitLeader.RELIEF_CALL_RANGE (220.0 wu),
 ## so a reserve remains in position to answer relief calls and arrive promptly when committed.
 const RESERVE_TRAIL_DISTANCE := 140.0  # tuned in wu
 
@@ -258,44 +258,3 @@ const RESERVE_TRAIL_DISTANCE := 140.0  # tuned in wu
 static func followed_by_reserves(decision: Dictionary) -> Array:
 	var holding: Array = LineOfFoes.standing(decision["groups"][0])
 	return decision["active_units"] if holding.is_empty() else holding
-
-
-## HOLD_LINE-shaped directives (Subcommander's own directive vocabulary -- see its class doc)
-## positioning each reserve unit at an offset trailing behind the active committed line's
-## centroid along the team's advance axis (recomputed as the line moves), so the reserve
-## advances with the army in reserve rather than staying pinned at its original spawn point.
-## When there are no active units or no advance axis, falls back to holding each reserve unit
-## at its own current position.
-## Idempotent via UnitLeader._move_directive_cmd's own POINT_EPSILON check, exactly like an
-## ordinary Subcommander HOLD_LINE directive. A unit's own flank-threat / anti-cavalry-square /
-## relief-call reactions (UnitLeader.decide's priorities 1-3) still run first, so a reserve can
-## still defend itself or relieve a fighting ally -- only the uncoordinated advance/attack
-## fallback is suppressed. Committed reserves (folded into `active` by decide_army) never reach
-## this function, since it's only ever called with the tick's actual reserve_units.
-static func reserve_directives(reserve_units: Array, active_units: Array = [], all_units: Array = [],
-		trail_distance: float = RESERVE_TRAIL_DISTANCE) -> Dictionary:
-	var out: Dictionary = {}
-	if reserve_units.is_empty():
-		return out
-	var living_active: Array = []
-	for node in active_units:
-		var u := node as Unit
-		if u != null and u.state != Unit.State.DEAD and u.state != Unit.State.ROUTING:
-			living_active.append(u)
-	var axis: Vector2 = _team_advance_axis(living_active, all_units)
-	var active_centroid: Vector2 = _centroid(living_active)
-	var perp := Vector2(-axis.y, axis.x)
-	for node in reserve_units:
-		var u := node as Unit
-		if u == null:
-			continue
-		var target_pos: Vector2 = u.position
-		if not living_active.is_empty() and axis != Vector2.ZERO:
-			var lat_offset: float = (u.position - active_centroid).dot(perp)
-			target_pos = (active_centroid - axis * trail_distance) + perp * lat_offset
-		out[u.uid] = {
-			"type": Subcommander.DIRECTIVE_HOLD_LINE,
-			"x": target_pos.x,
-			"y": target_pos.y,
-		}
-	return out
