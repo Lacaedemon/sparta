@@ -21,14 +21,14 @@ const TIER_NAMES := {
 # Promotion/demotion thresholds, in world units, applied to the distance Battle's tier
 # pass measures: the EDGE GAP between two blocks (edge_gap: centre distance less each
 # block's reach toward the other) when the block whose tier is decided has at most
-# EDGE_GAP_MAX_SOLDIERS men, the centre-to-centre distance otherwise. Originally TUNED,
-# on centre distance, against the tools/benchmark/
-# measurements (the recorded numbers live in docs/large-scale-simulation-design.md,
+# EDGE_GAP_MAX_SOLDIERS men, the centre-to-centre distance otherwise. TUNED on centre
+# distance and checked again on the edge gap, against the tools/benchmark/ measurements (the recorded numbers live in docs/large-scale-simulation-design.md,
 # "Validating tier thresholds"). Two constraints pin PROMOTE_RANGE from both sides:
 # - Floor (correctness): it must exceed auto-acquisition (Unit.DETECTION_RANGE, 190 --
 #   the default a unit's own caller-configurable detection_range field starts at) plus
 #   the charge runway (Unit.SPRINT_START_DISTANCE, 200), so a formation is back at
-#   individual fidelity before it can detect, shoot at, or charge anything.
+#   individual fidelity before it can detect, shoot at, or charge anything. The edge gap is
+#   never more than the centre distance, so the floor holds under either measure.
 # - Ceiling (budget): the benchmark puts the reference engaged front (~1,700 soldiers,
 #   all close-tier) right at the 16.67ms/tick budget on the dev PC, and doubling it
 #   2.2x over — so the promoted bubble has no headroom for a second echelon, and the

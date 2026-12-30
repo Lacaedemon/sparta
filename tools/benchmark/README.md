@@ -140,11 +140,12 @@ the recorded results):
 
 - `benchmarks/scenarios/echelon-battle.json` -- two engaged front lines plus a second echelon
   deployed **beyond DEMOTE_RANGE** of any enemy. The reserves demote on the first tier pass, the
-  promoted bubble stays at the two fronts, and the run must hold the 60fps budget even though
-  the total spawned exceeds the measured ceiling.
+  promoted bubble stays at the two fronts: at most their 1,380 men of the 1,990 spawned.
 - `benchmarks/scenarios/echelon-battle-shallow.json` -- the same army with the reserves parked
   **inside the hysteresis band**, so they never demote and everything runs per-soldier: the
   measured cost of a demote threshold looser than the echelon depth.
+
+`test/unit/test_benchmark_echelon_scenes.gd` holds both scenes to that.
 
 Re-run the pair (plus the scale sweep) whenever the thresholds, the per-soldier realism, or the
 reference hardware change, and update the design doc's recorded numbers.
@@ -158,8 +159,8 @@ and a few `SPARTA_BENCHMARK_TICKS` make it a quick one-tick dump) and the runner
 overlapping body pairs at that tick, split into foe pairs and friend pairs, and prints each
 close-tier block's footprint (`BodyOverlap.gd`; far-tier blocks hold no bodies and are listed
 without extents).
-The line also gives the number of bodies examined, which must equal the scenario's close-tier soldiers (1720 for both scenarios), or a zero reads as a check that saw nothing.
-Both counts must be 0 for `large-battle.json` and `cannae-scale.json` at scale 1 and `SPARTA_BENCHMARK_OVERLAP_MIN_DEPTH=0.5` (a larger scale widens and deepens the blocks into the gaps between them).
+The line also gives the number of bodies examined, which must equal the scenario's close-tier soldiers (1720 for `large-battle` and `cannae-scale`, 1380 for `echelon-battle`, 1990 for `echelon-battle-shallow`), or a zero reads as a check that saw nothing.
+Both counts must be 0 for all four at scale 1 and `SPARTA_BENCHMARK_OVERLAP_MIN_DEPTH=0.5` (a larger scale widens and deepens the blocks into the gaps between them).
 `SPARTA_BENCHMARK_OVERLAP_MIN_DEPTH` (default 0, in wu) counts only pairs deeper than that.
 The scenarios start in contact, and the push of the first tick squeezes the spearmen's front rank about 0.09 wu into the second, whose files already touch at the body diameter.
 Check them with a depth of 0.5, about a tenth of a body radius, which reads that squeeze as touching.
@@ -177,7 +178,7 @@ The report also carries `first_contact_tick`, the first battle tick any unit is 
 The contact the benchmark exists to measure must come before the warmup ends (120 ticks by default), so the whole measured window is a battle.
 The contact scan that finds it walks the units each tick until contact, a small, unmeasured cost inside the timed interval, identical for the base and the branch of a comparison.
 
-The two scenarios stand each army's front ranks on a line (`front_on_line`), cavalry on the
+The scenarios stand each army's front ranks on a line (`front_on_line`), cavalry on the
 wings, infantry and spearmen between them, and the archers in a second line behind.
 The front gap is 45 world units: inside the reach at which lines engage, so contact is at tick 1.
 At 49 wu or more nothing fights until about tick 295 (idle until then, measured 2026-12-12), and the game's own 360 wu deployment gap would not reach contact until about tick 956.
