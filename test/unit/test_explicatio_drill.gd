@@ -429,24 +429,6 @@ func test_a_deal_with_no_file_leader_to_stand_says_so() -> void:
 	assert_false(u.explicatio_drill_active(), "no drill starts")
 
 
-## A block whose grid stands a half-turn from its facing, as an about-face leaves it, has its
-## file leaders behind its men and its file ids growing to their left: dealt the drill, each file
-## leader would dress on the far side of the file he dresses on and the files would cross. It
-## widens with the lateral deal.
-func test_a_block_about_faced_on_its_grid_is_not_dealt_the_drill() -> void:
-	var units: Array = await _stage([_spearmen()])
-	var u: Unit = units[0]
-	u.facing = u.facing.rotated(PI)
-	u._formation_angle = wrapf(u._formation_angle - PI, -PI, PI)
-	var slots: PackedVector2Array = u.soldier_world_slots(u.soldiers)
-	for i in range(slots.size()):
-		u._sim_soldier_pos[i] = slots[i]
-	assert_almost_eq(absf(u.grid_fold()), PI, 1e-4, "precondition: a half-turn fold")
-	_battle.enqueue_file_double([u.uid], 1)
-	assert_eq(UnitFormation.frontage(u), 18, "the files still double")
-	assert_false(u.explicatio_drill_active(), "no drill on a grid turned from the men")
-
-
 ## The turn-and-unfold combo's widen doubles the files the turned block stands on across its new
 ## facing, 16 for 140 Spearmen 9 files by 16 ranks, dealt from where the men stand, and does it as
 ## the drill: the front the turn brought round holds its line while the block opens to 32 files.

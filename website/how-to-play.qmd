@@ -1298,10 +1298,10 @@ With an even number of files both flanks step out by the same amount.
 With an odd number the middle file and the one on its left stand, the middle file counting with the right wing,
 so the right flank steps out one file further than the left:
 a block of 9 files widening to 18 moves its left flank out 4 files and its right flank 5.
-The drill is for a block standing still, whether or not its men have settled into place,
-and facing the way its formation does.
-A block on the march widens as it always has ([#1967](https://github.com/Lacaedemon/sparta/issues/1967)), and so does a block that has about-faced
-([#1968](https://github.com/Lacaedemon/sparta/issues/1968)).
+The drill is for a block standing still, whether or not its men have settled into place.
+A block that has turned about does it from its new front: the men who are now in front lead the files.
+A block whose ranks are still coming round after a halt dresses first, and does the drill once they are square.
+A block on the march widens as it always has ([#1967](https://github.com/Lacaedemon/sparta/issues/1967)).
 Each man is done once he stands on his place behind or beside the man he follows, and sees that man standing at rest.
 A man who cannot get there, held off it by rock or pressed by a friendly block, stands where he is
 and goes on the moment nothing holds him; the men behind him dress on him where he stands.
@@ -1341,6 +1341,22 @@ The two files nearest the rock have no room to open, so their men stay in them.
 The same block widened right against the first hill:
 four files have no room to open and stay as deep as they were,
 and the block stays in the drill rather than walking back.
+:::
+
+::: {#fig-turned-block-widens .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/turned_block_widens.jpg">
+  <source src="media/turned_block_widens.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Spearmen turn about where they stand and then widen their line:
+the men who are now in front hold their ground,
+and the rear half of each file comes up between the files.
 :::
 
 ::: {#fig-files-leave-room .demo}

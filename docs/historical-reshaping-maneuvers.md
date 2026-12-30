@@ -450,10 +450,14 @@ It stays in the drill until a new order or contact ends it.
 
 The drill is for a block standing still, from wherever its men stand, settled on their slots or not.
 A block on the march widens with the lateral deal ([#1967](https://github.com/Lacaedemon/sparta/issues/1967)),
-and so does any other change of width that happens to double the files (a drag or [ ] resize, a form-up),
-and so does a block whose grid stands turned from its men's facing, as an about-face leaves it,
-since its file leaders stand behind its men and its files would cross
-([#1968](https://github.com/Lacaedemon/sparta/issues/1968)).
+and so does any other change of width that happens to double the files (a drag or [ ] resize, a form-up).
+A block that has turned about does the drill in the frame its men stand in now (`SquaresFirst`).
+Its files keep their men, and each man counts his rank, and his file in the line, from the new front,
+so the men now in front lead the files and the old front half goes up the intervals.
+The passages quoted in this section name no countermarch before the doubling,
+so whether a real block brought its file leaders to the front first is not known here.
+A block whose ranks stand askew, or are still coming round after a halt, dresses first
+and does the drill once its ranks are square.
 The turn-and-unfold combo's widen doubles the files the turned block stands on across its new facing,
 its old ranks, dealt afresh from where its men stand, so it is the drill for a block of any depth.
 

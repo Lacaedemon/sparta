@@ -3174,6 +3174,9 @@ func test_replay_edges_the_men_of_the_units_the_player_had_selected() -> void:
 	var prev_flag := Replay.show_demo_orders
 	Replay.mode = Replay.Mode.PLAYBACK
 	Replay.show_demo_orders = true
+	# A battle an earlier test recorded can have left its own track here: this one stands alone.
+	var prev_track: Array = Replay._pointer_track.duplicate()
+	Replay._pointer.reset()
 	Replay._pointer_track.append({"tick": 0, "x": 0.0, "y": 0.0, "drag": false,
 			"sel": [9], "mode": 0})
 	await _redraw(sm)
@@ -3196,7 +3199,8 @@ func test_replay_edges_the_men_of_the_units_the_player_had_selected() -> void:
 	await _redraw(sm)
 	assert_false(battle.lookup[8].is_highlighted(), "none is edged once the overlay is off")
 
-	Replay._pointer_track.pop_back()
+	Replay._pointer.reset()
+	Replay._pointer_track.append_array(prev_track)
 	Replay.mode = prev_mode
 	Replay.show_demo_orders = prev_flag
 
