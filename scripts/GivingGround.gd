@@ -27,32 +27,64 @@ static func under_way(unit: Unit) -> bool:
 ## Lay `unit`'s slot grid on its men as they stand after this tick's step: `position` moves by the
 ## men's mean offset from their places in `slots`, all of it at once, so it neither leads them nor
 ## holds them back. `ahead` is a step they have taken that the block has yet to take itself. The men
-## `at_blows`, those on their way to new places (Unit._couple_transit) and those who have gone in on a
-## foe (Unit._going_in) are left out while others are left to go by.
+## away from their places (_away) are left out while others are left to go by. With every man away, or
+## while it turns in place, the block keeps where it stood from the middle of its men, and nothing else
+## moves it: read off their places instead, it would jump by as much as they had strayed, and jump back
+## as soon as one file had its place again.
 static func read_off_men(unit: Unit, slots: PackedVector2Array, delta: float, ahead := Vector2.ZERO,
 		at_blows := PackedInt32Array()) -> void:
 	var n: int = slots.size()
+	# While the block turns in place its men stand and their places swing round under them, so no man's
+	# place says where the block is either.
+	var turns: bool = unit.is_maneuver_turning() and unit._pos_at_step.size() == n
 	var left_out := PackedByteArray()
-	left_out.resize(n)
-	if unit.couple_transit_active(n):
-		for i in range(n):
-			if unit._sim_soldier_pos[i].distance_to(slots[i]) <= Unit.REFORM_SETTLE_EPS:
-				unit._couple_transit[i] = 0
-		left_out = unit._couple_transit.duplicate()
-	for i in range(mini(n, unit._going_in.size())):
-		if unit._going_in[i] != 0:
-			left_out[i] = 1   # he has left his place to go in on a foe, or behind one who has
-	for i in at_blows:
-		left_out[i] = 1
-	if left_out.count(0) == 0:
-		left_out.fill(0)
+	if not turns:
+		left_out = _away(unit, slots, at_blows)
 	var off := Vector2.ZERO
-	for i in range(n):
-		if left_out[i] == 0:
-			off += unit._sim_soldier_pos[i] - slots[i]
-	off = off / float(left_out.count(0)) - ahead
+	var middle := Vector2.ZERO
+	for p in unit._sim_soldier_pos:
+		middle += p
+	middle /= float(n)
+	if turns or (left_out.count(0) == 0 and unit._pos_at_step.size() == n):
+		if unit._stood_tick == Engine.get_physics_frames() - 1:
+			off = middle + unit._stood_off - unit.position
+		else:   # the first tick of a fight: as far as they went in it
+			for i in range(n):
+				off += (unit._sim_soldier_pos[i] - unit._pos_at_step[i]) / float(n)
+	else:
+		if left_out.count(0) == 0:
+			left_out.fill(0)
+		for i in range(n):
+			if left_out[i] == 0:
+				off += unit._sim_soldier_pos[i] - slots[i]
+		off = off / float(left_out.count(0)) - ahead
 	unit._body_follow_vel = off / delta if delta > 0.0 else Vector2.ZERO
 	unit.position += off
+	unit._stood_off = unit.position - middle
+	unit._stood_tick = Engine.get_physics_frames()
+
+
+## Which men of `unit` say nothing of where it stands, one byte a man: those `at_blows`, those gone in
+## on a foe and those on their way to new places, and each of them after that until he has come to his
+## place in `slots` (Unit._off_his_place).
+static func _away(unit: Unit, slots: PackedVector2Array, at_blows: PackedInt32Array) -> PackedByteArray:
+	var n: int = slots.size()
+	var away: PackedByteArray = unit._off_his_place
+	if away.size() != n or unit._stood_tick != Engine.get_physics_frames() - 1:   # a fight begun afresh
+		away = PackedByteArray()
+		away.resize(n)
+	var walks: bool = unit.couple_transit_active(n)
+	for i in range(n):
+		if unit._sim_soldier_pos[i].distance_to(slots[i]) <= Unit.REFORM_SETTLE_EPS:
+			away[i] = 0
+			if walks:
+				unit._couple_transit[i] = 0
+		if (walks and unit._couple_transit[i] != 0) or (i < unit._going_in.size() and unit._going_in[i] != 0):
+			away[i] = 1
+	for i in at_blows:
+		away[i] = 1
+	unit._off_his_place = away
+	return away.duplicate()
 
 
 ## The men of `unit` its fight has sent to other places than their own, along its front

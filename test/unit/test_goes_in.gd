@@ -96,6 +96,104 @@ func test_a_file_gone_in_does_not_lead_the_block_off() -> void:
 	assert_almost_eq(foot.position.y, 0.0, 0.001)
 
 
+## With every file gone in, nobody has his place to go by: the block goes as far as its men go,
+## however far off their places they are, and a step of its own that they did not take is taken back.
+func test_a_block_whose_files_all_go_in_goes_as_far_as_its_men_go() -> void:
+	var foot := _foot()
+	var slots: PackedVector2Array = foot.soldier_world_slots(48)
+	foot._going_in.resize(48)
+	foot._going_in.fill(1)
+	for i in range(48):
+		foot._sim_soldier_pos[i] += Vector2(3.0, -20.0)
+	foot._pos_at_step = foot._sim_soldier_pos.duplicate()
+	foot._stood_tick = Engine.get_physics_frames() - 1
+	foot._stood_off = foot.position - _middle(foot)
+	for i in range(48):
+		foot._sim_soldier_pos[i] += Vector2(0.0, -0.5)
+	foot.position += Vector2(0.0, 7.0)
+	GivingGround.read_off_men(foot, slots, 1.0 / 60.0)
+	assert_almost_eq(foot.position, Vector2(0.0, -0.5), Vector2(0.001, 0.001))
+
+
+## A file that gives up going in is still off its place, and says nothing of where the block stands till
+## it is back in it.
+func test_a_file_on_its_way_back_does_not_lead_the_block_off() -> void:
+	var foot := _foot()
+	var slots: PackedVector2Array = foot.soldier_world_slots(48)
+	foot._going_in.resize(48)
+	for i in range(0, 48, foot.formation_files(48)):
+		foot._going_in[i] = 1
+		foot._sim_soldier_pos[i] += Vector2(0, -48.0)
+	foot._stood_tick = Engine.get_physics_frames() - 1
+	foot._off_his_place.resize(48)
+	GivingGround.read_off_men(foot, slots, 1.0 / 60.0)
+	foot._going_in.fill(0)
+	foot._stood_tick = Engine.get_physics_frames() - 1
+	GivingGround.read_off_men(foot, slots, 1.0 / 60.0)
+	assert_almost_eq(foot.position.y, 0.0, 0.001, "they are still on their way")
+	for i in range(48):
+		foot._sim_soldier_pos[i] = slots[i]
+	foot._stood_tick = Engine.get_physics_frames() - 1
+	GivingGround.read_off_men(foot, slots, 1.0 / 60.0)
+	assert_eq(foot._off_his_place.count(1), 0, "and now each has his place again")
+
+
+## While a block turns to face a foe its men stand and their places swing round under them: the block
+## stands with its men, and does not swing with the places.
+func test_a_block_that_turns_in_a_fight_stands_with_its_men() -> void:
+	var foot := _foot()
+	foot._pos_at_step = foot._sim_soldier_pos.duplicate()
+	foot._engage_turn_target = Vector2.UP
+	foot.facing = foot.facing.rotated(1.0)
+	GivingGround.read_off_men(foot, foot.soldier_world_slots(48), 1.0 / 60.0)
+	assert_almost_eq(foot.position, Vector2.ZERO, Vector2(0.001, 0.001))
+
+
+## In a battle: a line that meets one small band after another, all its files going in on each, moves
+## only as its men do, and so do the bands. It hopped to and fro under them, and its front turned from
+## side to side with each hop.
+func test_a_line_going_in_on_small_bands_does_not_hop() -> void:
+	Replay.forced_seed = 17641
+	var battle: Node = load("res://scenes/Battle.tscn").instantiate()
+	battle.terrain = []
+	battle.scenario = [{"team": 0, "type": "Infantry", "x": 1000, "y": 500, "count": 120, "facing": [0, 1]}]
+	for k in range(3):
+		battle.scenario.append({"team": 1, "type": "Infantry", "x": 1000 + 24 * (k % 2), "y": 600 + 100 * k,
+				"count": 20, "facing": [0, -1], "morale": 22.0})
+	add_child(battle)
+	await get_tree().physics_frame
+	var men: Array[Unit] = []
+	for u: Unit in get_tree().get_nodes_in_group("units"):
+		if battle.is_ancestor_of(u):
+			men.append(u)
+	var hops: int = 0
+	var fought: int = 0
+	var was: Dictionary = {}
+	for _i in range(480):
+		await get_tree().physics_frame
+		for u in men:
+			if not is_instance_valid(u) or u.state != Unit.State.FIGHTING or u._sim_soldier_pos.is_empty():
+				was.erase(u)
+				continue
+			var off: Vector2 = u.position - _middle(u)
+			if was.has(u) and was[u][0] == u.soldiers:
+				fought += 1
+				if off.distance_to(was[u][1]) > 1.5:
+					hops += 1
+			was[u] = [u.soldiers, off]
+	Replay.forced_seed = -1
+	battle.free()
+	assert_gt(fought, 300, "they fight for a good while")
+	assert_lt(hops, 8, "and stand with their men all through")
+
+
+func _middle(unit: Unit) -> Vector2:
+	var sum := Vector2.ZERO
+	for p in unit._sim_soldier_pos:
+		sum += p
+	return sum / float(unit._sim_soldier_pos.size())
+
+
 ## In a battle: infantry who strike archers at one end of their line bring more men to blows. Counted by
 ## the men within reach of a foe all through the fight, as how many foes fall is partly chance.
 func test_more_of_a_line_that_strikes_a_foe_at_one_end_comes_to_blows() -> void:

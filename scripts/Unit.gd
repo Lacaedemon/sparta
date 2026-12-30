@@ -737,6 +737,13 @@ const GO_IN_WITHIN: float = 5.0 * WorldScaleRef.WU_PER_M
 @export var go_in_stand_frac: float = 0.5
 # Which men go in on a foe this tick (GoesIn.step), one byte a man; read again every tick.
 var _going_in: PackedByteArray = PackedByteArray()
+# Which men the fight has sent off their places and who have yet to come back to them
+# (GivingGround.read_off_men), one byte a man.
+var _off_his_place: PackedByteArray = PackedByteArray()
+# Where the block stood from the middle of its men when last read off them (GivingGround.read_off_men),
+# and on which tick.
+var _stood_off: Vector2 = Vector2.ZERO
+var _stood_tick: int = -1
 # The foes' men who stand near this unit's as this tick's step begins (GoesIn.look): where each
 # stands, and in z the longer of the two units' weapon reaches.
 var _foes_beside: PackedVector3Array = PackedVector3Array()
@@ -14772,6 +14779,9 @@ func to_snapshot_dict() -> Dictionary:
 		"turn_start_position": _turn_start_position,
 		"turn_start_target": _turn_start_target,
 		"couple_transit": _couple_transit.duplicate(),
+		"off_his_place": _off_his_place.duplicate(),
+		"stood_off": _stood_off,
+		"stood_ticks_ago": Engine.get_physics_frames() - _stood_tick if _stood_tick >= 0 else -1,
 		"couple_transit_remaining_ticks": (
 				_couple_transit_until_tick - Engine.get_physics_frames()
 				if _couple_transit_until_tick > Engine.get_physics_frames() else -1
@@ -15149,6 +15159,10 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	# An older snapshot carries no transit flags: it restores none, and couple() averages
 	# every body as it did before they existed.
 	_couple_transit = (d.get("couple_transit", PackedByteArray()) as PackedByteArray).duplicate()
+	_off_his_place = (d.get("off_his_place", PackedByteArray()) as PackedByteArray).duplicate()
+	_stood_off = d.get("stood_off", Vector2.ZERO)
+	var stood_ago: int = d.get("stood_ticks_ago", -1)
+	_stood_tick = Engine.get_physics_frames() - stood_ago if stood_ago >= 0 else -1
 	var rem_transit: int = int(d.get("couple_transit_remaining_ticks", -1))
 	_couple_transit_until_tick = Engine.get_physics_frames() + rem_transit if rem_transit > 0 else -1
 	if _couple_transit_until_tick < 0:

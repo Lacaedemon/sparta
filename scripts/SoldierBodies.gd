@@ -1704,7 +1704,8 @@ static func couple(unit: Unit, delta: float) -> void:
 			return
 	# A block at grips with a foe goes no farther than its men do: it stands where the men behind those at
 	# blows stand, and a step of its own that they could not take is taken back here.
-	if formed.is_empty() and not turning and unit.stands_on_its_men_at_grips():
+	if formed.is_empty() and unit.stands_on_its_men_at_grips() \
+			and (not turning or unit._pos_at_step.size() == n):
 		# Marching past him, its men have taken this tick's step and it has not (below).
 		GivingGround.read_off_men(unit, slots, delta,
 				Vector2.ZERO if unit.is_engaged() else unit._body_march_ff_prev * delta,
