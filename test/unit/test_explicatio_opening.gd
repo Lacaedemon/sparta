@@ -24,7 +24,7 @@ const DRILL_TICKS := 9600
 const FRONT_ON_THE_HILL_Y := 470.0 + 7.5 * 9.0 - 7.5 * 36.0
 const ROCK_FILES := 9
 ## A second hill off the west flank, so that the block has no ground to widen away from the field's hill
-## (test_explicatio_drill.gd's FAR_HILL).
+## (explicatio_drill_case.gd's FAR_HILL).
 const FAR_HILL := {"rect": Rect2(500, 380, 80, 200), "type": "hill", "kind": "block"}
 ## Enough men gone from their files, of 131 who go, to have seen every file open out.
 const MANY_GONE := 60
@@ -1068,7 +1068,7 @@ func _stage_alternate_rank() -> Unit:
 
 ## A centred files-first half-file drill under way 24 wu short of the field's hill, so the rock
 ## holds file leaders short of their places and the men behind them see them held there
-## (test_explicatio_drill.gd's terrain drill, staged at its BY_THE_ROCK): what the men remember of
+## (test_explicatio_drill_pressed.gd's terrain drill, staged at its BY_THE_ROCK): what the men remember of
 ## where each man stood decides who goes.
 func _stage_against_rock() -> Unit:
 	var u: Unit = await _stage(Vector2(1150.0 - 24.0 - 4.0 * 36.0, FRONT_ON_THE_HILL_Y), 1948,
@@ -1531,7 +1531,7 @@ func test_rock_pins_a_man_only_while_he_gets_no_nearer_his_place() -> void:
 
 
 ## A centred files-first half-file drill under way with a friendly block standing where its west
-## wing opens, pressing its men (test_explicatio_drill.gd's crowded drill). Its leaders do not see his ground.
+## wing opens, pressing its men (test_explicatio_drill_pressed.gd's crowded drill). Its leaders do not see his ground.
 func _stage_pressed_by_a_friend() -> Unit:
 	Replay.forced_seed = 1948
 	_battle = load("res://scenes/Battle.tscn").instantiate()
