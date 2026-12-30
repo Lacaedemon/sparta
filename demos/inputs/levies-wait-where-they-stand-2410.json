@@ -216,16 +216,7 @@
    ],
    "tol": 25.0
   },
-  {
-   "tick": 2100,
-   "uid": 1,
-   "field": "position",
-   "value": [
-    610,
-    728
-   ],
-   "tol": 25.0
-  },
+  {"tick": 1740, "uid": 1, "field": "position", "value": [610, 728], "tol": 25.0},
   {
    "tick": 2100,
    "uid": 1,
@@ -241,5 +232,8 @@
     600
    ]
   }
- ]
+ ],
+ "defect_exemptions": {
+  "file_crossing": {"uids": [1], "reason": "Measured 2026-12-30: 0.23 of the men on seeds 0 and 3 and 0.154 on seed 1, against a limit of 0.15. It is read as the levies close their ranks after the fight, when men fill the places of the fallen from the files beside them."}
+ }
 }

@@ -219,10 +219,14 @@ var _cached_combat_profile: Dictionary = {}
 @export var foot_pursuit: int = SoldierFootPursuit.Mode.FOLLOW
 # The fastest (wu/s) this unit, if foot, follows a rout in its ranks; negative: its jog (RunnerAhead.pace).
 @export var foot_chase_pace: float = -1.0
+# Whether a troop of horse sent at a unit that then breaks rides on after it at the canter, behind its
+# leader and to where he saw his man last (RunnerAhead.rides_on); off, only the pursuit stances canter.
+# In those the troop makes for the rout itself.
+@export var leader_rides_on: bool = true
 # The uids of the enemy units this unit has stood in contact with while they were its target
 # (SoldierFootPursuit.note_contact): under SHORT a foot unit breaks off only a rout it has fought.
 var _fought_uids: PackedInt32Array = PackedInt32Array()
-# The routed unit this foot block follows, and where its leader last saw the runner he goes after (RunnerAhead).
+# The routed unit this unit follows, and where its leader last saw the runner he goes after (RunnerAhead).
 var _runner_uid: int = -1
 var _runner_at: Vector2 = RunnerAhead.NOBODY
 # Whether this unit, if horse, rides a rout down only under an order to (SoldierTakeUp.Mode:
@@ -737,6 +741,17 @@ const GO_IN_WITHIN: float = 5.0 * WorldScaleRef.WU_PER_M
 @export var go_in_stand_frac: float = 0.5
 # Which men go in on a foe this tick (GoesIn.step), one byte a man; read again every tick.
 var _going_in: PackedByteArray = PackedByteArray()
+# For how many ticks yet each man whom the fight has sent off his place is not heard in full on where the
+# block stands (GivingGround.read_off_men), one byte a man, 1 at the least till he is back in it. Once the
+# fight is over FormsAgain counts in it.
+var _off_his_place: PackedByteArray = PackedByteArray()
+# Whether the men form again on the leader of their middle file after a fight (FormsAgain). False:
+# on whoever is guide, as a rule the right-hand man.
+@export var forms_on_standard: bool = true
+# Where the block stood from the middle of its men when last read off them (GivingGround.read_off_men),
+# and on which tick.
+var _stood_off: Vector2 = Vector2.ZERO
+var _stood_tick: int = -1
 # The foes' men who stand near this unit's as this tick's step begins (GoesIn.look): where each
 # stands, and in z the longer of the two units' weapon reaches.
 var _foes_beside: PackedVector3Array = PackedVector3Array()
@@ -3480,6 +3495,8 @@ func _start_attack_cd(baseline_interval: float) -> void:
 ##   COMMITTED target_enemy too, so the chase branch's committed-target exemption below does
 ##   not reach it: the horse still closes on the committed target, but its pace does not shift
 ##   from the trot to the canter on the tick an unseen quarry breaks. Runs for BOTH teams.
+## - RunnerAhead.mark, for the same reason: the leader of a troop rides on after a runner
+##   (leader_rides_on) only once his side has seen the quarry break. Runs for BOTH teams.
 ## - _think()'s under-fire scan, called on each enemy SHOOTER as u._enemy_is_perceived(self)
 ##   rather than on this unit: a shooter whose own side does not perceive this unit is not
 ##   counted as firing on it, mirroring the ranged-fire branches above, so a volley fog
@@ -4822,7 +4839,8 @@ func _is_move_order_in_haste() -> bool:
 ## for the next momentum charge. _move_to's AUTO pace ladder jogs these toward the target
 ## beyond the sprint window instead of the default stamina-conserving walk, since a
 ## walk-pace stern chase never closes on a target fleeing at nearly walk pace, and a horse
-## after a routed quarry canters (canter_speed, _target_routing).
+## after a routed quarry canters (canter_speed, _target_routing). Under a plain attack order horse
+## canters after a rout too, behind its leader (leader_rides_on).
 func _pursuit_stance() -> bool:
 	return order_mode == ORDER_CYCLE_CHARGE \
 			or order_mode == ORDER_CHASE \
@@ -4949,8 +4967,9 @@ func _order_pace(from: Vector2, point: Vector2, orderly: bool, foe: Unit = null)
 	elif from.distance_squared_to(point) <= charge_distance * charge_distance \
 			or foe != null and ChargeGround.reached(self, point, foe):
 		pace_speed = move_speed  # sprint distance beats under-fire: charge through the kill zone at full speed
-	elif _pursuit_stance() and not orderly and canter_speed > 0.0 and _target_routing():
-		# Horse in a pursuit stance going after a routed quarry canters (canter_speed):
+	elif not orderly and canter_speed > 0.0 \
+			and (_pursuit_stance() and _target_routing() or RunnerAhead.rides_on(self, foe)):
+		# Horse going after a routed quarry, in a pursuit stance or behind its leader, canters (canter_speed):
 		# men in flight run at their flee pace, faster than their own sprint, and riding
 		# broken foot down was the horse's work. Above the under-fire branch, whose jog
 		# would slow the pursuer, the reverse of what that branch is for.
@@ -4961,8 +4980,8 @@ func _order_pace(from: Vector2, point: Vector2, orderly: bool, foe: Unit = null)
 		# Pursuit approach beyond the sprint window: close at the jog (see
 		# _pursuit_stance for which stances and why). An orderly march (a plain
 		# disengage move order) keeps the ordinary walk, and so does a plain no-stance
-		# attack on a fleeing target -- conserving stamina is the default; running a
-		# quarry down is what these stances opt into.
+		# attack on foot after a fleeing target -- conserving stamina is the default; running
+		# a quarry down is what these stances opt into.
 		pace_speed = jog_speed
 	else:
 		pace_speed = walk_speed
@@ -14710,6 +14729,7 @@ func to_snapshot_dict() -> Dictionary:
 		"fights_singly": fights_singly,
 		"go_in_within": go_in_within,
 		"go_in_stand_frac": go_in_stand_frac,
+		"forms_on_standard": forms_on_standard,
 		"superphysical_speed_frac": superphysical_speed_frac,
 		"accel": accel, "decel": decel, "march_target_walk_frac": march_target_walk_frac,
 		"march_share_from_pitches": march_share_from_pitches,
@@ -14803,6 +14823,9 @@ func to_snapshot_dict() -> Dictionary:
 		"turn_start_position": _turn_start_position,
 		"turn_start_target": _turn_start_target,
 		"couple_transit": _couple_transit.duplicate(),
+		"off_his_place": _off_his_place.duplicate(),
+		"stood_off": _stood_off,
+		"stood_ticks_ago": Engine.get_physics_frames() - _stood_tick if _stood_tick >= 0 else -1,
 		"couple_transit_remaining_ticks": (
 				_couple_transit_until_tick - Engine.get_physics_frames()
 				if _couple_transit_until_tick > Engine.get_physics_frames() else -1
@@ -14934,6 +14957,7 @@ func to_snapshot_dict() -> Dictionary:
 		"rout_herd_radius": rout_herd_radius,
 		"rally_deal": rally_deal, "rout_reaction_time": rout_reaction_time,
 		"foot_pursuit": foot_pursuit, "foot_chase_pace": foot_chase_pace, "horse_pursuit": horse_pursuit,
+		"leader_rides_on": leader_rides_on,
 		"riders_a_runner": riders_a_runner,
 		"cornered": cornered,
 		"combat_reface_snap_turn": combat_reface_snap_turn,
@@ -15036,6 +15060,7 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	fights_singly = bool(d["fights_singly"])
 	go_in_within = float(d["go_in_within"])
 	go_in_stand_frac = float(d["go_in_stand_frac"])
+	forms_on_standard = bool(d.get("forms_on_standard", true))
 	# Defaulted rather than required: a snapshot written before this field existed still
 	# applies, falling back to the same shared constant the @export default uses.
 	superphysical_speed_frac = float(
@@ -15182,6 +15207,10 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	# An older snapshot carries no transit flags: it restores none, and couple() averages
 	# every body as it did before they existed.
 	_couple_transit = (d.get("couple_transit", PackedByteArray()) as PackedByteArray).duplicate()
+	_off_his_place = (d.get("off_his_place", PackedByteArray()) as PackedByteArray).duplicate()
+	_stood_off = d.get("stood_off", Vector2.ZERO)
+	var stood_ago: int = d.get("stood_ticks_ago", -1)
+	_stood_tick = Engine.get_physics_frames() - stood_ago if stood_ago >= 0 else -1
 	var rem_transit: int = int(d.get("couple_transit_remaining_ticks", -1))
 	_couple_transit_until_tick = Engine.get_physics_frames() + rem_transit if rem_transit > 0 else -1
 	if _couple_transit_until_tick < 0:
@@ -15317,6 +15346,7 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	rally_deal = int(d.get("rally_deal", rally_deal))
 	foot_pursuit = int(d.get("foot_pursuit", foot_pursuit))
 	foot_chase_pace = float(d.get("foot_chase_pace", foot_chase_pace))
+	leader_rides_on = bool(d.get("leader_rides_on", leader_rides_on))
 	horse_pursuit = int(d.get("horse_pursuit", horse_pursuit))
 	riders_a_runner = int(d.get("riders_a_runner", riders_a_runner))
 	cornered = int(d.get("cornered", cornered))

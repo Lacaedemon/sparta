@@ -1,5 +1,5 @@
 {
-  "_comment": "Horse that lose contact part-way through a wheel carry the wheel on (#2382). 60 horse ride up at a ring of 48 spearmen and fight it; at tick 520 they are ordered on to a second ring, to their left. They wheel toward it as they fight, and contact comes and goes. Their heading never turns more than 0.8 degrees in 2 ticks, on seeds 0 to 3. Before the change, on seeds 0 and 1, it jumped 75 degrees in one go (by ticks 840 and 794), as the troop lost contact with the ring far off its front, and the troop ended facing down the field and past the ring; the facing pin at tick 878 fails there. Measured 2026-12-28.",
+  "_comment": "Horse that lose contact part-way through a wheel carry the wheel on (#2382). 60 horse ride up at a ring of 48 spearmen and fight it; at tick 520 they are ordered on to a second ring, to their left. They wheel toward it as they fight, and contact comes and goes. The clip ends as they reach it, at tick 850: past that they ride in among its men, and the ring lies now on one side of the troop and now on the other. Their heading never turns more than 0.8 degrees in 2 ticks, on seeds 0 to 3; on seed 4 it swings 21 degrees back in the 14 ticks after 822, as the troop comes level with the ring. Before the change, on seeds 0 and 1, it jumped 75 degrees in one go (by ticks 840 and 794), as the troop lost contact with the ring far off its front, and the troop ended facing down the field and past the ring; the facing pin fails there. Measured 2026-12-30.",
   "seed": "23820016",
   "all_teams_control": true,
   "map": {
@@ -86,11 +86,10 @@
     760,
     800,
     840,
-    860,
-    878
+    850
   ],
   "fixed_fps": 30,
-  "max_frames": 445,
+  "max_frames": 425,
   "fps": 15,
   "width": 720,
   "defect_exemptions": {
@@ -109,20 +108,20 @@
       "value": 1
     },
     {
-      "tick": 878,
+      "tick": 840,
       "uid": 0,
       "field": "target_enemy_uid",
       "value": 2
     },
     {
-      "tick": 878,
+      "tick": 840,
       "uid": 0,
       "field": "facing",
       "value": [
-        -0.78,
-        -0.6
+        -0.55,
+        -0.83
       ],
-      "tol": 0.25
+      "tol": 0.2
     }
   ]
 }

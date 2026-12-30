@@ -271,6 +271,16 @@ func test_promotion_seed_is_stable_and_input_sensitive() -> void:
 # --- promote ---------------------------------------------------------------
 
 
+func test_the_men_of_a_marching_unit_come_up_on_the_move() -> void:
+	var u := _make_unit()
+	u.tier = FormationTier.FAR
+	u._approach_velocity = Vector2(-30, 40)
+	TierTransition.promote(u, 100, 12345)
+	assert_gt(u._sim_body_vel.size(), 0, "setup: it has men")
+	for vel in u._sim_body_vel:
+		assert_eq(vel, Vector2(-30, 40), "each goes as the unit was going")
+
+
 func test_promote_reconstructs_one_body_per_living_soldier_on_the_grid() -> void:
 	var u := _make_unit()
 	u.soldiers = 7

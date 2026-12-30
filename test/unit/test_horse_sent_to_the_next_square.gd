@@ -19,8 +19,8 @@ func after_each() -> void:
 
 
 ## From the order onto the second square on, in degrees: `x` is the most the troop's heading turns in
-## one tick, `y` how far the heading has come round toward it by the end.
-func _turns(at_seed: int) -> Vector2:
+## one tick, `y` how far the heading has come round toward it by the end. The troop starts at `from_x`.
+func _turns(at_seed: int, from_x: float) -> Vector2:
 	Replay.forced_seed = at_seed
 	var battle: Node = load("res://scenes/Battle.tscn").instantiate()
 	battle.terrain = []
@@ -31,7 +31,7 @@ func _turns(at_seed: int) -> Vector2:
 				"facing": [0, -1]},
 		{"team": 0, "type": "Spearmen", "x": 1170, "y": 1200, "count": 54, "formation": 3,
 				"facing": [0, -1]},
-		{"team": 1, "type": "Cavalry", "x": 880, "y": 640, "count": 64, "facing": [0, 1]},
+		{"team": 1, "type": "Cavalry", "x": from_x, "y": 640, "count": 64, "facing": [0, 1]},
 	]
 	add_child(battle)
 	await get_tree().physics_frame
@@ -67,7 +67,10 @@ func _turns(at_seed: int) -> Vector2:
 func test_horse_sent_to_the_next_square_wheel_onto_it() -> void:
 	# On seeds 6 and 9 the troop loses contact while the square stands far off its front. The
 	# others up to 12 go like 0 and 1, so two of them stand for the rest.
-	for at_seed: int in [0, 1, 6, 9]:
-		var turns: Vector2 = await _turns(at_seed)
+	# From 881 on seed 6 most of the riders come on well behind the first ranks: a troop that stood on the
+	# few in front ran past the square without them, and its front swung round after it.
+	for start: Array in [[0, 880.0], [1, 880.0], [6, 880.0], [6, 881.0], [9, 880.0]]:
+		var at_seed: int = start[0]
+		var turns: Vector2 = await _turns(at_seed, start[1])
 		assert_lt(turns.x, MOST_TURN, "seed %d: the most the heading turns in a tick" % at_seed)
 		assert_between(turns.y, LEAST_ROUND, 90.0, "seed %d: it has come round toward the square" % at_seed)

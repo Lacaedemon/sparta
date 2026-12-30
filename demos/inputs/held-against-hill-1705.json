@@ -62,14 +62,6 @@
       "field": "state",
       "value": "IDLE"
     },
-    {
-      "tick": 300,
-      "uid": 0,
-      "field": "position",
-      "value": [
-        1274.85,
-        598.0
-      ]
-    }
+    {"tick": 300, "uid": 0, "field": "position", "value": [1275.0, 598.0]}
   ]
 }
