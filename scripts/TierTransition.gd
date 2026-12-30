@@ -198,7 +198,7 @@ static func promotion_seed(uid: int, tick: int, battle_seed: int) -> int:
 ## shared Replay.rng stream, so promotion neither draws live randomness nor perturbs any
 ## later combat roll. The layout fills the formation grid front-to-back up to the living
 ## count (rear ranks absorb the recorded casualties), each body landing within
-## SCATTER_FRACTION of its slot at rest; survivors of a formation that took losses carry
+## SCATTER_FRACTION of its slot and moving as the unit marches; survivors of a formation that took losses carry
 ## a seeded wound distribution (see WOUND_SPREAD), everyone stands (no prone carry-over),
 ## and every body carries the aggregate stamina the far tier kept ticking (Unit.far_stamina;
 ## full for a unit that was never demoted) -- the per-body spread is below the far tier's
@@ -230,7 +230,10 @@ static func promote(u: Unit, tick: int, battle_seed: int) -> void:
 	u._sim_soldier_pos = pos
 	u._sim_soldier_hp = hp
 	u._sim_body_vel = PackedVector2Array()
-	u._sim_body_vel.resize(n)   # at rest; the arrival dynamics ease each body onto its slot
+	u._sim_body_vel.resize(n)
+	# Each man goes the way the unit was going, and stands if it stood; the arrival dynamics ease him
+	# onto his slot.
+	u._sim_body_vel.fill(u._approach_velocity)
 	u._sim_steer = PackedVector2Array()
 	u._sim_steer.resize(n)
 	u._sim_prone = PackedFloat32Array()
