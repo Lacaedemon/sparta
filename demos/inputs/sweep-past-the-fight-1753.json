@@ -1,0 +1,39 @@
+{
+  "_comment": "Sweep routers: a troop of horse (uid 0) gets the stance with two enemy companies near. The nearer (uid 3) is fighting the player's spearmen (uid 1), and the horse make for it. Then the farther one (uid 4), a dozen shaken men under attack from the player's swordsmen (uid 2), breaks. The horse leave the nearer foe, who still fights, and ride down the runners, each rider a man of his own. The swordsmen are drawn off to the east at tick 48, which leaves the chase to the horse; the last click shows the horse as the selected unit again.",
+  "seed": "17531",
+  "all_teams_control": true,
+  "map": {"field": [1600, 1400], "terrain": []},
+  "camera": [{"tick": 0, "x": 620.0, "y": 690.0, "zoom": 1.2}, {"tick": 180, "x": 620.0, "y": 690.0, "zoom": 1.2}, {"tick": 300, "x": 560.0, "y": 680.0, "zoom": 1.1}],
+  "scenario": [
+    {"team": 0, "type": "Cavalry", "x": 500, "y": 680, "count": 8, "frontage": 4, "facing": [1, 0]},
+    {"team": 0, "type": "Spearmen", "x": 600, "y": 876, "count": 36, "frontage": 9, "facing": [0, -1]},
+    {"team": 0, "type": "Infantry", "x": 750, "y": 540, "count": 16, "frontage": 8, "facing": [-1, 0]},
+    {"team": 1, "type": "Infantry", "x": 600, "y": 806, "count": 36, "frontage": 9, "facing": [0, 1]},
+    {"team": 1, "type": "Infantry", "x": 710, "y": 540, "count": 12, "frontage": 6, "facing": [1, 0], "morale": 1}
+  ],
+  "steps": [
+    {"tick": 3, "click": [500, 680]},
+    {"tick": 6, "key": "Comma", "ctrl": true},
+    {"tick": 44, "click": [745, 540]},
+    {"tick": 48, "rmb_click": [900, 540]},
+    {"tick": 52, "click": [504, 684]}
+  ],
+  "expect": [
+    {"tick": 100, "uid": 2, "field": "state", "value": "MOVING"},
+    {"tick": 8, "uid": 0, "field": "order_mode", "value": "Sweep routers"},
+    {"tick": 40, "uid": 0, "field": "target_enemy_uid", "value": 3},
+    {"tick": 40, "uid": 4, "field": "state", "value": "ROUTING"},
+    {"tick": 140, "uid": 0, "field": "target_enemy_uid", "value": 4},
+    {"tick": 160, "uid": 0, "field": "target_enemy_uid", "value": 4},
+    {"tick": 200, "uid": 0, "field": "target_enemy_uid", "value": 4},
+    {"tick": 260, "uid": 0, "field": "target_enemy_uid", "value": 4},
+    {"tick": 140, "uid": 3, "field": "state", "value": "FIGHTING"},
+    {"tick": 140, "uid": 4, "field": "state", "value": "ROUTING"},
+    {"tick": 160, "uid": 3, "field": "state", "value": "FIGHTING"},
+    {"tick": 160, "uid": 4, "field": "state", "value": "ROUTING"},
+    {"tick": 200, "uid": 3, "field": "state", "value": "FIGHTING"},
+    {"tick": 200, "uid": 4, "field": "state", "value": "ROUTING"}
+  ],
+  "state": [8, 20, 40, 60, 80, 100, 120, 140, 160, 200, 240, 280, 300],
+  "frames": [40, 160, 260]
+}

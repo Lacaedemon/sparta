@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/sweep-past-the-fight-1753.json",
+  "caption": "Eight horse are told to sweep up routers. They make for the nearer enemy company, which is fighting the spearmen below. Then the farther company breaks: the horse turn away from the nearer foe, who still fights, and ride down the men who run.",
+  "fixed_fps": 30,
+  "max_frames": 145,
+  "fps": 15,
+  "width": 720
+}

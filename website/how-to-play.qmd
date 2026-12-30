@@ -944,8 +944,8 @@ land the impact hit, draw off to a standoff and form up, then charge again.
 </video>
 ```
 
-Sweep routers stance: the unit bypasses a closer, still-fighting enemy
-to chase down a more distant one that has broken and is fleeing.
+Sweep routers stance: eight horse make for the nearer enemy company.
+The farther one breaks, and the horse turn away from the nearer foe, who still fights, to ride down the men who run.
 :::
 
 ::: {#fig-roll-the-line .demo}
