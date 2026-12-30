@@ -1,5 +1,5 @@
 {
-  "_comment": "Men held fast stop the men behind them (SoldierPressStop, part of #2108): the rock, the edge of a man's ground and a tree trunk or boulder hold him only the way he cannot go, a foe touching him every way. A small block of 30 infantry holds with a rock wall at its back; a block of 120 infantry, ten abreast and twelve deep, drives it against the rock, and the small block routs along the rock with the deep block after it. The field has no trees or boulders. Measured 2026-12-29 on the press-stop branch at 830eef73 (after main merged at eb27e51a, with the trunk hold) against main at eb27e51a, with dump-state (state every 30 ticks to 1800, the per-tick hash stream on both), seed runs 0 to 4. While the blocks fight at arm's length no man touches a man held fast, and the two runs are the same tick for tick: on seed run 0 their per-tick state hashes first part at tick 1090 (on runs 1 to 4 at ticks 929, 940, 894 and 893). On seed run 0 the small block (uid 0) first reads ROUTING at tick 1170, as on main. From its rout to tick 1800 the most compressed man of either block bears at most 1561 units of compression (tick 1680), against 2417 on main (tick 1560); on seed runs 1 to 4 the peaks are 1856, 4890, 4210 and 1416 against main's 3558, 1281, 4056 and 2592, so the press is lighter on runs 0, 1 and 4 and heavier on runs 2 and 3. Rout ticks and peaks are read from the state sampled every 30 ticks. Ticks 60, 600, 900 and 1800 are pinned below: 60, 600 and 900 match main, 1800 is after the two runs part. At 1800 the small block has 8 men and is ROUTING and the deep block has 112, on Windows (dump-state at 830eef73) and Linux CI read the same at b3192c56, before the trunk hold (run 52690714414).",
+  "_comment": "Men held fast stop the men behind them (SoldierPressStop, part of #2108): the rock, the edge of a man's ground and a tree trunk or boulder hold him only the way he cannot go, a foe touching him every way. A small block of 30 infantry holds with a rock wall at its back; a block of 120 infantry, ten abreast and twelve deep, drives it against the rock, and the small block routs along the rock with the deep block after it. The field has no trees or boulders. Measured 2026-12-30 on Windows on the press-stop branch at 1c25ca7e (its merge with main at 4fef39e7) against main at 4fef39e7, with dump-state (state every 30 ticks to 1800, the per-tick hash stream on both), seed runs 0 to 4. While the blocks fight at arm's length no man touches a man held fast, and the two runs are the same tick for tick: on seed run 0 their per-tick state hashes first part at tick 948 (on runs 1 to 4 at ticks 641, 1052, 877 and 831). On seed run 0 the small block (uid 0) first reads ROUTING at tick 1050, as on main, and is cut down before tick 1710 (on main it still has 6 men, ROUTING, at 1800). From its rout the most compressed man of either block bears at most 863 units of compression (tick 1170), against 928 on main (tick 1260); on seed runs 1 to 4 the peaks are 3030, 1749, 926 and 844 against main's 1720, 1312, 2281 and 2110, so the press is lighter on runs 0, 3 and 4 and heavier on runs 1 and 2. Rout ticks and peaks are read from the state sampled every 30 ticks. The counts move with each change to main (CI read 25 and 120 at tick 600, 20 and 115 at 900, and 4 and 113 at 1800 on Linux at the merge of 0c6c0875 with this main, run 52717533656, where Windows reads 25 and 120, 21 and 116, and no small block), so each pin below is seed run 0's Windows count within its spread over seed runs 0 to 4 at this head: at 600 the small block reads 23 to 26 and the deep block 116 to 120, at 900 19 to 22 and 112 to 116, at 1500 4 to 7 and 110 to 113, and the small block reads ROUTING at 1500 on all five. Main reads the same as this head at 600 and 900 on every seed run. Tick 1800 is not pinned: on seed runs 0 and 4 the small block is cut down before it.",
   "seed": "21082108",
   "all_teams_control": true,
   "map": {
@@ -17,15 +17,15 @@
     {"tick": 20, "click": [600, 440]},
     {"tick": 26, "rmb_click": [600, 285]}
   ],
-  "state": [60, 600, 900, 1800],
+  "state": [60, 600, 900, 1500],
   "expect": [
     {"tick": 60, "uid": 0, "field": "soldiers", "value": 30},
-    {"tick": 600, "uid": 0, "field": "soldiers", "value": 26},
-    {"tick": 600, "uid": 1, "field": "soldiers", "value": 118},
-    {"tick": 900, "uid": 0, "field": "soldiers", "value": 22},
-    {"tick": 900, "uid": 1, "field": "soldiers", "value": 115},
-    {"tick": 1800, "uid": 0, "field": "soldiers", "value": 8},
-    {"tick": 1800, "uid": 1, "field": "soldiers", "value": 112},
-    {"tick": 1800, "uid": 0, "field": "state", "value": "ROUTING"}
+    {"tick": 600, "uid": 0, "field": "soldiers", "value": 25, "tol": 2},
+    {"tick": 600, "uid": 1, "field": "soldiers", "value": 120, "tol": 4},
+    {"tick": 900, "uid": 0, "field": "soldiers", "value": 21, "tol": 2},
+    {"tick": 900, "uid": 1, "field": "soldiers", "value": 116, "tol": 4},
+    {"tick": 1500, "uid": 0, "field": "soldiers", "value": 4, "tol": 3},
+    {"tick": 1500, "uid": 1, "field": "soldiers", "value": 113, "tol": 3},
+    {"tick": 1500, "uid": 0, "field": "state", "value": "ROUTING"}
   ]
 }
