@@ -6,10 +6,8 @@ extends GutTest
 ## actual formation geometry (UnitFormation.half_width_for_soldiers), not by eyeballing
 ## a render -- see the "Verify maneuvers/soldier bodies tick by tick" memory.
 ##
-## Also guards the no-overlap fix's own follow-up finding: the no-overlap gap alone makes
-## no promise about the TOTAL line width, so a max-size campaign stack
-## (CampaignBattle.MAX_UNITS) can need more room than Battle.FIELD has -- pushing the outer
-## units off the playable field -- unless the gaps are scaled back down to fit.
+## An army too large for one line has to stand clear of itself too, in its several lines
+## (BattleLines), and on the field that was grown to hold it (RoomForLines).
 
 const CampaignArmyRef = preload("res://scripts/campaign/CampaignArmy.gd")
 const CampaignBattle = preload("res://scripts/campaign/CampaignBattle.gd")
@@ -62,78 +60,32 @@ func test_no_two_men_of_neighbouring_blocks_start_in_each_other() -> void:
 					"%s and %s start %.1f wu apart, man to man" % [a.unit_name, b.unit_name, nearest])
 
 
-func test_max_campaign_stack_stays_within_field() -> void:
-	# At CampaignBattle.MAX_UNITS (12), cycling the standard 5-archetype loadout
-	# twice-plus needs a no-overlap-gap sum wider than Battle.FIELD once outer
-	# half-widths are counted -- so simply taking every pair's no-overlap
-	# minimum (as test_default_line_units_do_not_overlap alone would allow)
-	# pushes the outer units off the field entirely. Confirms the line is
-	# instead scaled back down to fit within FIELD (gaps shrink AND the
-	# footprint, not just the centres, is centred), at the cost of the
-	# no-overlap guarantee ONLY in this rare high-count extreme (unlike the
-	# standard 5v5 case above, which the fallback must leave untouched).
+func test_forty_regiments_a_side_stand_clear_of_each_other_on_the_field() -> void:
 	CampaignBattle.clear()
 	CampaignBattle.active = true
 	CampaignBattle.pending = {
 		"attacker": CampaignArmyRef.raise(CampaignBattle.MAX_UNITS),
-		"defender": CampaignArmyRef.raise(1),
+		"defender": CampaignArmyRef.raise(CampaignBattle.MAX_UNITS),
 	}
-
 	var battle: Node = load("res://scenes/Battle.tscn").instantiate()
-	add_child_autofree(battle)   # Battle._ready runs _spawn_line
-
+	add_child_autofree(battle)   # Battle._ready deploys both armies
 	CampaignBattle.clear()   # drop the static hand-off before it leaks into a later test
 
-	var team0: Array[Unit] = []
+	assert_gte(CampaignBattle.MAX_UNITS, 40)
+	var men: Array[Rect2] = []
+	var sides: Array = [0, 0]
 	for node in get_tree().get_nodes_in_group("units"):
 		var unit: Unit = node as Unit
-		if unit != null and unit.team == 0:
-			team0.append(unit)
-	team0.sort_custom(func(a: Unit, b: Unit) -> bool: return a.position.x < b.position.x)
-
-	assert_eq(team0.size(), CampaignBattle.MAX_UNITS,
-			"expected the max-size campaign stack to spawn all %d units" %
-			CampaignBattle.MAX_UNITS)
-	if team0.size() != CampaignBattle.MAX_UNITS:
-		return
-
-	var leftmost: Unit = team0[0]
-	var rightmost: Unit = team0[team0.size() - 1]
-	var half_left: float = UnitFormation.half_width_for_soldiers(
-			leftmost.max_soldiers, leftmost.file_pitch_wu(), leftmost.subunit_structure, leftmost.subunit_size, leftmost.is_cavalry)
-	var half_right: float = UnitFormation.half_width_for_soldiers(
-			rightmost.max_soldiers, rightmost.file_pitch_wu(), rightmost.subunit_structure, rightmost.subunit_size, rightmost.is_cavalry)
-
-
-	var left_edge: float = leftmost.position.x - half_left
-	var right_edge: float = rightmost.position.x + half_right
-	var field_min: float = battle.FIELD.position.x
-	var field_max: float = battle.FIELD.position.x + battle.FIELD.size.x
-
-	assert_true(left_edge >= field_min and left_edge <= field_max,
-			"leftmost unit's formation block spills outside FIELD's left edge at x=%.1f (FIELD [%.1f, %.1f])" %
-			[left_edge, field_min, field_max])
-	assert_true(right_edge >= field_min and right_edge <= field_max,
-			"rightmost unit's formation block spills outside FIELD's right edge at x=%.1f (FIELD [%.1f, %.1f])" %
-			[right_edge, field_min, field_max])
-
-	# The layout above is read as spawned, before any body moves. Once the men stand on the
-	# field, the scaled-down line's blocks stand in each other and body contact parts them
-	# (SoldierPushBack), so a block deforms and its centre plus its nominal half-width no longer bounds
-	# its men. The men themselves are what must stay on the field: contact never carries a man
-	# further off it than the layout put him.
-	var lowest: float = field_min
-	var highest: float = field_max
-	for unit in team0:
-		for slot in unit.soldier_world_slots(unit.soldiers):
-			lowest = minf(lowest, slot.x)
-			highest = maxf(highest, slot.x)
-	await get_tree().physics_frame
-	for unit in team0:
-		for man in unit._sim_soldier_pos:
-			assert_true(man.x >= lowest and man.x <= highest,
-					"a man of %s was pushed off the field to x=%.4f (field and layout [%.4f, %.4f])" %
-					[unit.unit_name, man.x, lowest, highest])
+		sides[unit.team] += 1
+		var ground := Rect2(unit.soldier_world_slots(unit.soldiers)[0], Vector2.ZERO)
+		for man in unit.soldier_world_slots(unit.soldiers):
+			ground = ground.expand(man)
+		men.append(ground.grow(unit.soldier_body_radius()))
+	assert_eq(sides, [CampaignBattle.MAX_UNITS, CampaignBattle.MAX_UNITS])
+	for i in range(men.size()):
+		assert_true(battle.field.encloses(men[i]), "block %d stands on the field" % i)
+		for j in range(i + 1, men.size()):
+			assert_false(men[i].intersects(men[j]), "blocks %d and %d stand clear" % [i, j])
 
 
 func test_half_width_helper_matches_density_scaled_widths() -> void:

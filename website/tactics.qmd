@@ -683,8 +683,11 @@ is Line 1 and the offset row behind it is Line 2. The deploy order carries
 that assignment, so a saved replay reproduces it on playback. Moving the
 unit's card to another tray row afterwards re-tags it with the new row --
 live only, since a card move isn't an order and so isn't recorded in the
-replay. Nothing reads the tag yet, though, so the layout still behaves as a
-one-shot arrangement in play --- and nothing yet models the historical
+replay. An army too large for one line starts the battle with its lines already
+tagged, and the enemy general goes by them: he [sends his lines in one at a
+time](#the-general). For your own men the tag
+only sorts the tray, so the layout still behaves as a one-shot arrangement in
+play --- and nothing yet models the historical
 system's chief weakness either: a gapped, multi-line formation trades
 frontage flexibility for flank exposure, so a checkerboard-formed army isn't
 currently more vulnerable to flanking than a solid line. See
@@ -1753,6 +1756,13 @@ data, not code, so a non-programmer can author a new one. Each profile sets:
   enemy down; a cautious one holds the line instead.
 
 Two doctrines reading the identical battle can commit to different plans.
+An army too large for one line forms up in several, and then the general holds back
+its rear lines instead of a fraction.
+The front line fights, and the lines behind it follow at the distance they started from.
+Once the line in the fight drops below the threshold, or none of it stands, he sends in the next line,
+and the one behind that only when both have lost heart.
+That is how Livy (8.8) has the hastati, principes and triarii fight.
+
 A held-back reserve doesn't just sit inert, either.
 The general tells its officer which unit of the line to follow.
 From then on the officer keeps his place behind that unit by his own eyes, with no new order each time the line goes on.

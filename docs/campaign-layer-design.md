@@ -161,8 +161,10 @@ into `CampaignBattle`:
 - `active = true`,
 
 then swaps to `scenes/Battle.tscn`. `Battle._ready()` reads `pending` and
-deploys each side's first `CampaignBattle.MAX_UNITS` (12) regiments with their
+deploys each side's first `CampaignBattle.MAX_UNITS` (40) regiments with their
 own men, morale and training.
+An army too wide for one line on the field stands in several (`BattleLines`),
+and the field grows to hold it (`RoomForLines`).
 The rest stand in reserve and do not fight.
 
 **Battle → campaign** (`Battle._report_campaign_result`): each side's

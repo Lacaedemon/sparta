@@ -74,17 +74,17 @@ func test_the_screens_start_signal_carries_the_chosen_factions() -> void:
 	# rather than through the menu's own handler, which would change_scene_to_file for real.
 	var screen := PrebattleScreen.new()
 	add_child_autofree(screen)
-	screen.team_0_faction = FactionScript.Type.CARTHAGE
-	screen.team_1_faction = FactionScript.Type.MACEDON
-	screen.team_0_roster = ["Sacred Band"]
-	screen.team_1_roster = ["Hypaspists"]
+	screen.armies[0].pick_faction(FactionScript.Type.CARTHAGE)
+	screen.armies[1].pick_faction(FactionScript.Type.MACEDON)
 	# Appended into, not reassigned: a GDScript lambda captures a local by value, so an
 	# assignment inside it would never reach this scope.
 	var seen: Array = []
 	screen.start_battle_requested.connect(
-			func(_t0: Array, _t1: Array, f0: int, f1: int) -> void: seen.append_array([f0, f1]))
+			func(t0: Array, t1: Array, f0: int, f1: int) -> void: seen.append_array([t0, t1, f0, f1]))
 	screen._on_start_pressed()
-	assert_eq(seen, [FactionScript.Type.CARTHAGE, FactionScript.Type.MACEDON])
+	assert_eq(seen, [FactionScript.get_roster(FactionScript.Type.CARTHAGE),
+			FactionScript.get_roster(FactionScript.Type.MACEDON),
+			FactionScript.Type.CARTHAGE, FactionScript.Type.MACEDON])
 
 
 func test_back_button_is_present() -> void:
