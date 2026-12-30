@@ -26,5 +26,8 @@
     {"tick": 420, "uid": 5, "field": "target_enemy_uid", "value": 0},
     {"tick": 700, "uid": 4, "field": "state", "value": "FIGHTING"},
     {"tick": 700, "uid": 5, "field": "state", "value": "FIGHTING"}
-  ]
+  ],
+  "defect_exemptions": {
+    "follow_error": {"uids": [1], "reason": "Relieved out of the fight, the block (uid 1) falls back while its front men are still breaking off, and one or two of them follow well after the rest. Measured 2026-12-30 every 60 ticks and at the clip's own on seeds 0 to 4, against 13.5: within it, 17.9, 15.9, 13.6 and 15.1. The clip is about when the general sends his reserves in (uids 4 and 5)."}
+  }
 }

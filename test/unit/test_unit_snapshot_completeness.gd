@@ -147,6 +147,7 @@ const EXCLUDED := {
 const RENAMED := {
 	"_engaged_target_reassign_frame": "engaged_target_pairing_age_ticks",
 	"_couple_transit_until_tick": "couple_transit_remaining_ticks",
+	"_stood_tick": "stood_ticks_ago",
 }
 
 

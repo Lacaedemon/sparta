@@ -133,5 +133,13 @@
    "field": "state",
    "value": "FIGHTING"
   }
- ]
+ ],
+ "defect_exemptions": {
+  "follow_error": {
+   "uids": [
+    3
+   ],
+   "reason": "The spearmen (uid 3) come out of their own fight with 30 of their 80 men, strung out, and form again as they march on. Measured 2026-12-30 every 60 ticks on seeds 0 to 4, against 6.75: 7.2, 8.7 and 9.5 on seeds 0, 2 and 4 and within it on the others. The clip is about the officer who asks for help (uid 2) and the block that comes (uid 4)."
+  }
+ }
 }

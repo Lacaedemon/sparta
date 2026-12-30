@@ -2652,10 +2652,10 @@ A wider line and a marching unit are both still dealt out at exactly a quarter-t
 ```
 
 An infantry block on Hold turns in place to face an attack from the east,
-which leaves its ranks 85 degrees off the way it faces.
+which leaves its ranks more than 80 degrees off the way it faces.
 Ordered on along its new heading once the attackers have routed,
 its men each step to the nearest place in the squared block,
-rather than wheeling the ranks the whole 85 degrees round its centre.
+rather than wheeling the ranks that whole turn round its centre.
 :::
 
 While a unit that has come more than a quarter of the way round stays unsquared,

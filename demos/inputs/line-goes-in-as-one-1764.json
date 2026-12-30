@@ -1,0 +1,198 @@
+{
+ "_comment": "A line of 120 swordsmen meets three bands of 20 that come on one after another, on open ground. The bands are so narrow that every file of the line goes in on them, so no man is left standing in his place. The line has to stand with its men all the same: before, its position hopped 10 to 20 wu to and fro under them and its front turned from side to side with each hop. The bands' low morale (22) makes the first break within the clip.",
+ "seed": "17647",
+ "map": {
+  "terrain": []
+ },
+ "general_plan": {
+  "plan": "advance_line",
+  "reserve_fraction": 0.0,
+  "reserve_commit_morale": 70.0,
+  "pursue_routers": true,
+  "skirmisher_screen": false,
+  "reserve_instructions": [],
+  "reason": "They come on one after another."
+ },
+ "scenario": [
+  {
+   "team": 0,
+   "type": "Infantry",
+   "x": 1000,
+   "y": 500,
+   "count": 120,
+   "facing": [
+    0,
+    1
+   ]
+  },
+  {
+   "team": 1,
+   "type": "Infantry",
+   "x": 1000,
+   "y": 600,
+   "count": 20,
+   "facing": [
+    0,
+    -1
+   ],
+   "morale": 22.0
+  },
+  {
+   "team": 1,
+   "type": "Infantry",
+   "x": 1024,
+   "y": 750,
+   "count": 20,
+   "facing": [
+    0,
+    -1
+   ],
+   "morale": 22.0
+  },
+  {
+   "team": 1,
+   "type": "Infantry",
+   "x": 976,
+   "y": 980,
+   "count": 20,
+   "facing": [
+    0,
+    -1
+   ],
+   "morale": 22.0
+  }
+ ],
+ "camera": [
+  {
+   "tick": 0,
+   "x": 1000.0,
+   "y": 580.0,
+   "zoom": 2.0
+  }
+ ],
+ "steps": [
+  {
+   "tick": 10,
+   "click": [
+    1000,
+    500
+   ]
+  },
+  {
+   "tick": 24,
+   "rmb_click": [
+    1000,
+    600
+   ]
+  }
+ ],
+ "state": [
+  8,
+  60,
+  120,
+  180,
+  200,
+  210,
+  220,
+  230,
+  240,
+  250,
+  260,
+  270,
+  280,
+  290,
+  300,
+  310,
+  320,
+  330,
+  340,
+  350,
+  360,
+  370,
+  380,
+  390,
+  400,
+  440,
+  470
+ ],
+ "expect": [
+  {
+   "tick": 8,
+   "uid": 0,
+   "field": "position",
+   "value": [
+    1000,
+    500
+   ],
+   "tol": 2
+  },
+  {
+   "tick": 240,
+   "uid": 0,
+   "field": "facing",
+   "value": [
+    0.0,
+    1.0
+   ],
+   "tol": 0.12
+  },
+  {
+   "tick": 270,
+   "uid": 0,
+   "field": "facing",
+   "value": [
+    0.0,
+    1.0
+   ],
+   "tol": 0.12
+  },
+  {
+   "tick": 300,
+   "uid": 0,
+   "field": "facing",
+   "value": [
+    0.0,
+    1.0
+   ],
+   "tol": 0.12
+  },
+  {
+   "tick": 330,
+   "uid": 0,
+   "field": "facing",
+   "value": [
+    0.0,
+    1.0
+   ],
+   "tol": 0.12
+  },
+  {
+   "tick": 360,
+   "uid": 0,
+   "field": "facing",
+   "value": [
+    0.0,
+    1.0
+   ],
+   "tol": 0.12
+  },
+  {
+   "tick": 300,
+   "uid": 0,
+   "field": "state",
+   "value": "FIGHTING"
+  },
+  {
+   "tick": 330,
+   "uid": 1,
+   "field": "state",
+   "value": "ROUTING"
+  },
+  {
+   "tick": 330,
+   "uid": 2,
+   "field": "state",
+   "value": "FIGHTING"
+  }
+ ]
+}
