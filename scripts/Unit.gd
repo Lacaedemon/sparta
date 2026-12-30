@@ -13910,8 +13910,7 @@ func _reform_on(leader: int, stop: Vector2, now: Vector2) -> bool:
 
 
 ## Where each man will come to rest running on along his velocity at his braking rate
-## (SoldierBodies.body_brake_accel_for or decel, the faster): v^2 / (2 a) ahead of him, or where
-## he stands when he is already under a jog, whom the pull-up leaves at once. A man whose run meets
+## (SoldierBodies.body_brake_accel_for or decel, the faster): v^2 / (2 a) ahead of him. A man whose run meets
 ## rock slides on along its face, braking, as the body guard leaves him only the part of his
 ## velocity along it (GrownRock.run_stop).
 func rally_stops() -> PackedVector2Array:
@@ -13923,16 +13922,11 @@ func rally_stops() -> PackedVector2Array:
 	var grown: Array[Rect2] = []
 	if field != null and field.has_block_terrain():
 		grown = field.grown_block_rects(soldier_body_radius())
-	var jog_sq: float = jog_speed * jog_speed
 	out.resize(_sim_soldier_pos.size())
 	for i in range(out.size()):
 		var at: Vector2 = _sim_soldier_pos[i]
 		var v: Vector2 = _sim_body_vel[i] if i < _sim_body_vel.size() else Vector2.ZERO
-		var speed_sq: float = v.length_squared()
-		if speed_sq <= jog_sq:
-			out[i] = at
-			continue
-		out[i] = GrownRock.run_stop(at, v * (sqrt(speed_sq) / (2.0 * rate)), grown)
+		out[i] = GrownRock.run_stop(at, v * (v.length() / (2.0 * rate)), grown)
 	return out
 
 

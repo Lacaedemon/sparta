@@ -346,7 +346,7 @@ It re-forms on the leader its men rally on:
 its grid is laid out where he stops, square to the way they were running,
 and each man is dealt the place nearest where he stands,
 row by row with the short rear rank dealt on its own.
-Each man pulls up from his run on his own and then walks to his place.
+Each man brakes from his own run until he can stop at his place, and then walks to it.
 :::
 
 ::: {#fig-square-rally-reform .demo}

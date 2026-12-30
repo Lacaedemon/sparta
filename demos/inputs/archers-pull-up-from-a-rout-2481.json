@@ -1,0 +1,17 @@
+{
+  "_comment": "Forty archers, broken and running north over open ground with nobody after them, steady and rally. Each man brakes from his own run at the unit's rate. Before the fix each let go of that braking at a jog, came on to his place faster than he could stop, and stopped dead on it in one tick, 40 of 40 from 46 wu/s (2.3 m/s) at tick 310. Now the last of them comes to rest at about tick 346, 12 wu farther on.",
+  "seed": "24811",
+  "drill": true,
+  "map": {"field": [1500, 2200], "terrain": [], "spawn_lines": [500.0, 1700.0]},
+  "scenario": [
+    {"team": 0, "type": "Archers", "x": 730, "y": 1480, "count": 40, "morale": 17.0, "starting_state": 3, "facing": [0, -1], "file_major_reform": false, "rout_follow": 0, "rout_refuge": 0}
+  ],
+  "camera": [{"tick": 0, "x": 730, "y": 1180, "zoom": 1.5}],
+  "steps": [],
+  "state": [8, 120, 240, 300, 330, 360, 390, 420, 480, 560],
+  "expect": [
+    {"tick": 8, "uid": 0, "field": "state", "value": "ROUTING"},
+    {"tick": 300, "uid": 0, "field": "state", "value": "IDLE"},
+    {"tick": 420, "uid": 0, "field": "position", "value": [730.0, 1090.4], "tol": 5.0}
+  ]
+}
