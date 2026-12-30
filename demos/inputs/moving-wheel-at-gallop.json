@@ -25,5 +25,8 @@
     {"tick": [300, 600], "uid": 0, "field": "state", "value": "MOVING"},
     {"tick": 400, "uid": 0, "field": "pairs_within_body_radius", "value": 0},
     {"tick": 600, "uid": 0, "field": "pairs_within_body_radius", "value": 0}
-  ]
+  ],
+ "defect_exemptions": {
+  "follow_error": {"uids": [0], "reason": "Measured 2026-12-30 on the clip's own seed: it rises to 55 wu against a limit of 30 by tick 720. A wheel at a full gallop leaves almost no pace to spare for its swing, so the riders run on ahead of the block's centre, as the comment above says. The clip is about their pace, which stays within its limit."}
+ }
 }

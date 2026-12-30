@@ -1,5 +1,5 @@
 {
-  "_comment": "Forty horse, drawn up behind their own swordsmen, are sent at the spearmen those swordsmen go in against. The horse come up at a walk and halt a rank's distance behind the swordsmen, their ranks closed, and wait there while the foot fight, instead of riding on into their backs. all_teams_control keeps the computer commander from ordering anybody. World coordinates; physics ticks (60/s).",
+  "_comment": "Forty horse, drawn up behind their own swordsmen, are sent at the spearmen those swordsmen go in against. The horse come up at a walk and halt a rank's distance behind the swordsmen, their ranks closed, and wait there while the foot fight, instead of riding on into their backs. As the swordsmen lose men and step up, the horse step up behind them: their front man stands 109 to 122 wu behind the rearmost swordsman at ticks 480 and 600, on seeds 0 to 4 (measured 2026-12-30, on this build and the one before a fighting block stood on its men). The squadron then stands at y 540 to 560, give or take a few wu from build to build; with its front man at their backs it would stand past 660, so the check allows 580. all_teams_control keeps the computer commander from ordering anybody. World coordinates; physics ticks (60/s).",
   "seed": "219341",
   "all_teams_control": true,
   "map": {"field": [1400, 1700], "terrain": []},
@@ -25,7 +25,7 @@
     {"tick": 180, "uid": 2, "field": "current_speed", "min": 30},
     {"tick": 300, "uid": 0, "field": "state", "value": "FIGHTING"},
     {"tick": 480, "uid": 2, "field": "current_speed", "max": 15},
-    {"tick": 600, "uid": 2, "field": "position", "max": [null, 560]},
+    {"tick": 600, "uid": 2, "field": "position", "max": [null, 580]},
     {"tick": 600, "uid": 2, "field": "state", "value": "MOVING"}
   ]
 }

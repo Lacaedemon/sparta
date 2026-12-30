@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/men-come-up-on-the-move-2475.json",
+  "caption": "Thirty horse trot at a company of spearmen. Far from any foe the troop is moved as one, and about 35 m off its riders are moved man by man from then on. They keep the trot. Before, every rider stopped dead at that moment and had to gather way again.",
+  "fixed_fps": 30,
+  "max_frames": 275,
+  "fps": 15,
+  "width": 720
+}

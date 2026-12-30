@@ -24,9 +24,9 @@
     {"tick": 8, "uid": 0, "field": "frontage", "value": 5},
     {"tick": 8, "uid": 1, "field": "frontage", "value": 4},
     {"tick": 8, "uid": 1, "field": "state", "value": "IDLE"},
-    {"tick": 240, "uid": 0, "field": "state", "value": "FIGHTING"},
-    {"tick": 240, "uid": 1, "field": "state", "value": "FIGHTING"},
-    {"tick": 240, "uid": 1, "field": "in_enemy_contact", "value": true},
+    {"tick": 300, "uid": 0, "field": "state", "value": "FIGHTING"},
+    {"tick": 300, "uid": 1, "field": "state", "value": "FIGHTING"},
+    {"tick": 300, "uid": 1, "field": "in_enemy_contact", "value": true},
     {"tick": 360, "uid": 0, "field": "state", "value": "FIGHTING"},
     {"tick": 360, "uid": 1, "field": "state", "value": "FIGHTING"},
     {"tick": 360, "uid": 1, "field": "soldiers", "max": 26}

@@ -437,8 +437,10 @@ static func step(unit: Unit, delta: float) -> void:
 	# from where the men stood when the tick began. No slot and no unit.position enters it. A man
 	# in the fight keeps to the fight's own targets.
 	if unit.keeps_relationally(n):
+		FormsAgain.on_the_standard(unit)
 		SoldierKeepingGuide.give_to_the_right(unit, delta)
 	var keeping: Dictionary = SoldierKeeping.targets(unit, n, faced, delta) if unit.keeps_relationally(n) else {}
+	FormsAgain.back_to_their_files(unit, keeping)
 	var keeps: bool = n > 0 and not keeping.is_empty() \
 			and keeping.get("places", PackedVector2Array()).size() == n
 	var keep_guide: int = keeping.get("guide", SoldierKeepingPlan.NONE) if keeps \
@@ -1705,7 +1707,8 @@ static func couple(unit: Unit, delta: float) -> void:
 			return
 	# A block at grips with a foe goes no farther than its men do: it stands where the men behind those at
 	# blows stand, and a step of its own that they could not take is taken back here.
-	if formed.is_empty() and not turning and unit.stands_on_its_men_at_grips():
+	if formed.is_empty() and unit.stands_on_its_men_at_grips() \
+			and (not turning or unit._pos_at_step.size() == n):
 		# Marching past him, its men have taken this tick's step and it has not (below).
 		GivingGround.read_off_men(unit, slots, delta,
 				Vector2.ZERO if unit.is_engaged() else unit._body_march_ff_prev * delta,

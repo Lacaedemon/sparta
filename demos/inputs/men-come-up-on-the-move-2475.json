@@ -1,0 +1,136 @@
+{
+ "_comment": "Men who come up as their unit nears a foe come up on the move (#2475). Thirty horse trot at a company of spearmen who stand 47 m off, on open ground. At first they are too far from it to be moved man by man, so the troop is one record; some 35 m off, at about tick 300, its men are built. They go on at the trot, 3.5 m/s, so the troop covers over 2 m from tick 300 to tick 340. Built at rest, they used to stop dead there and gather way again, and covered about half a metre in the same time.",
+ "seed": "2475",
+ "all_teams_control": true,
+ "map": {
+  "terrain": [],
+  "field": [
+   1400,
+   2000
+  ]
+ },
+ "scenario": [
+  {
+   "team": 0,
+   "type": "Cavalry",
+   "count": 30,
+   "x": 700,
+   "y": 420,
+   "facing": [
+    0,
+    1
+   ]
+  },
+  {
+   "team": 1,
+   "type": "Spearmen",
+   "count": 80,
+   "x": 740,
+   "y": 1360,
+   "facing": [
+    0,
+    -1
+   ]
+  }
+ ],
+ "camera": [
+  {
+   "tick": 0,
+   "x": 700,
+   "y": 620,
+   "zoom": 0.95
+  },
+  {
+   "tick": 300,
+   "x": 700,
+   "y": 700,
+   "zoom": 0.95
+  },
+  {
+   "tick": 560,
+   "x": 710,
+   "y": 960,
+   "zoom": 0.95
+  }
+ ],
+ "steps": [
+  {
+   "tick": 12,
+   "click": [
+    700,
+    420
+   ]
+  },
+  {
+   "tick": 16,
+   "key": "Backslash"
+  },
+  {
+   "tick": 22,
+   "rmb_click": [
+    740,
+    1360
+   ]
+  }
+ ],
+ "state": [
+  8,
+  60,
+  180,
+  300,
+  340,
+  370,
+  400,
+  430,
+  460,
+  520,
+  540
+ ],
+ "expect": [
+  {
+   "tick": 8,
+   "uid": 0,
+   "field": "tier",
+   "value": "FAR"
+  },
+  {
+   "tick": 340,
+   "uid": 0,
+   "field": "position",
+   "value": [
+    711,
+    707
+   ],
+   "tol": 6
+  },
+  {
+   "tick": 460,
+   "uid": 0,
+   "field": "tier",
+   "value": "CLOSE"
+  },
+  {
+   "tick": 460,
+   "uid": 0,
+   "field": "position",
+   "value": [
+    716,
+    847
+   ],
+   "tol": 6
+  },
+  {
+   "tick": 460,
+   "uid": 0,
+   "field": "current_speed",
+   "value": 70,
+   "tol": 1
+  },
+  {
+   "tick": 540,
+   "uid": 0,
+   "field": "state",
+   "value": "MOVING"
+  }
+ ]
+}
