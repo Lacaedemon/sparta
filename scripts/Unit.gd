@@ -2277,6 +2277,7 @@ var _combat_intermixing: float = 0.0
 
 var _flock_color: Color = Color(0, 0, 0, 0)     # last body modulate applied to the marks
 var _block_extent: float = RADIUS       # block half-size; sizes the ring/bars/shadow
+var _block_size: BlockSize = null       # its reach as last worked out (BlockSize.of)
 # Test-only instrumentation: counts formation_slots() calls, so a test can measure how
 # many O(soldiers) slot-layout builds one _move_to() call performs (it should be exactly
 # one -- see _move_to()'s own doc comment). Never read by production code; incrementing
