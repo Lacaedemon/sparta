@@ -50,13 +50,5 @@
       "value": "MOVING"
     }
   ],
-  "spawn_fingerprint": "656c190ac8708dc803b84b776e4e00c6",
-  "defect_exemptions": {
-    "overlap": {
-      "uids": [
-        0
-      ],
-      "reason": "Single judged sample grazes 0.7% under the floor (min neighbour 2.2348 wu vs the 2.25 wu threshold) during the ordered march. A marginal threshold contact, not body stacking; measured on the 2x-pyknosis default spawn re-pin."
-    }
-  }
+  "spawn_fingerprint": "656c190ac8708dc803b84b776e4e00c6"
 }
