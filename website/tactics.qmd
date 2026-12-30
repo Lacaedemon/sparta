@@ -275,7 +275,7 @@ The spearmen get clear of it as they run, and rally.
   rather than each man hunting through it for his old place.
   A man still running when his unit rallies cannot stop dead:
   he pulls up along his run at his own braking rate,
-  and once he is down to a jog he walks to his place,
+  and once he is slow enough to stop at his place he walks to it,
   each man on his own, without waiting for the rest,
   and round a hill or deep water that lies in his way.
   The sources describe both ways of re-forming.
@@ -365,7 +365,7 @@ It re-forms on the leader its men rally on:
 its grid is laid out where he stops, square to the way they were running,
 and each man is dealt the place nearest where he stands,
 row by row with the short rear rank dealt on its own.
-Each man pulls up from his run on his own and then walks to his place.
+Each man brakes from his own run until he can stop at his place, and then walks to it.
 :::
 
 ::: {#fig-square-rally-reform .demo}
