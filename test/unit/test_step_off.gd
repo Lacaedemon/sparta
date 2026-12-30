@@ -25,6 +25,7 @@ func _start(at: Vector2, keep: bool = false) -> Array[Unit]:
 			[Vector2(760, 500), "Infantry", 120], [Vector2(1180, 500), "Infantry", 120]].map(
 			func(s: Array) -> Dictionary: return {"team": 0, "x": s[0].x, "y": s[0].y, "type": s[1],
 					"count": s[2], "facing": [0, 1]})
+	_battle.terrain = []   # open ground: no wood for a man to go round
 	add_child(_battle)
 	for _i in range(8):
 		await get_tree().physics_frame

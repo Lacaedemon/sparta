@@ -3525,7 +3525,7 @@ and a custom map can also lay [rivers](#rivers-and-fords):
 
 | Patch | Colour | Effect |
 | --- | --- | --- |
-| **Forest** | Dark green | Passable - units can enter, but movement is slowed to **60%** of normal speed |
+| **Forest** | Dark green | Passable - units can enter, but movement is slowed to **60%** of normal speed, and each man goes round the trunks in his way |
 | **Hill** | Tan | **Impassable** - units route around it via A\* pathfinding |
 
 Terrain patches and their movement effects.
@@ -3564,7 +3564,7 @@ Those files drop back in the wood while the rest jog on beside it,
 and they run up into the line again when the regiment halts.
 :::
 
-A custom map can also lay **old woods** and **boulder fields**, where every trunk and every stone stands in the way.
+In the forest every trunk stands in the way, and a custom map can also lay **boulder fields**, where every stone does.
 Each man goes round the one in front of him by himself:
 
 - **In woods** the trunks stand about 5 m apart, so a block gets through with its files parting and closing,

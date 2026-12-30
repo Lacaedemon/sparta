@@ -56,7 +56,8 @@ var field_with_margin: Rect2 = FIELD.grow(ROUT_MARGIN)
 
 # Terrain patches; type keys into TERRAIN_COLOR. kind="block" is impassable; kind="slow" is a speed zone.
 const TERRAIN: Array = [
-	{"rect": Rect2(200,  380, 250, 200), "type": "forest", "kind": "slow", "speed": 0.6},
+	{"rect": Rect2(200,  380, 250, 200), "type": "forest", "kind": "slow", "speed": 0.6,
+			"ground": "woods"},
 	{"rect": Rect2(1150, 380, 250, 200), "type": "hill",   "kind": "block"},
 ]
 # Default spawn-line anchors for the standard two-army battle: team 0's line and team 1's.

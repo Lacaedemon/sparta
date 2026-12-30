@@ -100,7 +100,8 @@ func _stage(units: Array, hills: Array[Dictionary] = []) -> Array:
 	_battle = load("res://scenes/Battle.tscn").instantiate()
 	_battle.drill_mode = true   # set before add_child so Battle._ready reads it
 	_battle.scenario = units
-	_battle.terrain = _battle.TERRAIN + hills
+	_battle.terrain = hills + _battle.TERRAIN.filter(   # its hill, and no wood for a man to go round
+			func(patch: Dictionary) -> bool: return patch["kind"] == "block")
 	add_child(_battle)
 	for _i in range(40):
 		await get_tree().physics_frame
