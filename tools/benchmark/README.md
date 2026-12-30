@@ -141,6 +141,7 @@ the recorded results):
 - `benchmarks/scenarios/echelon-battle.json` -- two engaged front lines plus a second echelon
   deployed **beyond DEMOTE_RANGE** of any enemy. The reserves demote on the first tier pass, the
   promoted bubble stays at the two fronts: at most their 1,380 men of the 1,990 spawned.
+
 - `benchmarks/scenarios/echelon-battle-shallow.json` -- the same army with the reserves parked
   **inside the hysteresis band**, so they never demote and everything runs per-soldier: the
   measured cost of a demote threshold looser than the echelon depth.

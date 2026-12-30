@@ -378,6 +378,7 @@ then joins the fight.
   detect, shoot at, or charge anything.
   A block of more than 500 men is still judged by its centre, so the floor holds for it as it stands.
   For a smaller block the edge gap is never more than the centre distance, so the same number promotes it at least as early.
+
 - The measured ceiling pins it from above: the promoted bubble already spends
   the whole budget on the engaged fronts, so the largest threshold that keeps
   the promoted count under the ceiling is the smallest one the combat floor
