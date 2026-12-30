@@ -1,0 +1,95 @@
+{
+ "_comment": "A block that has turned about where it stood does the explicatio from its new front. 44 spearmen in open order stand 8 abreast facing down the field, their last rank half full. At tick 20 every man turns about where he stands (V), and at tick 150 the block is told to widen (B). The men who are now in front, the short rank and those beside it, hold their line, and the rear half of each file steps aside and comes up between the files. Before, the block's files still ran the old way, so it shuffled its men sideways to new places instead, and its rear walked up through its front. At tick 900 the block's middle stands at y 366 with its front at 330, where it stood; the old way it ended at y 402, a rank and more behind.",
+ "seed": "19681",
+ "drill": true,
+ "map": {
+  "terrain": []
+ },
+ "scenario": [
+  {
+   "team": 0,
+   "type": "Spearmen",
+   "formation": 2,
+   "x": 760,
+   "y": 420,
+   "count": 44,
+   "frontage": 8,
+   "facing": [
+    0,
+    1
+   ]
+  }
+ ],
+ "camera": [
+  {
+   "tick": 0,
+   "x": 760.0,
+   "y": 420.0,
+   "zoom": 1.0
+  }
+ ],
+ "steps": [
+  {
+   "tick": 10,
+   "click": [
+    760,
+    420
+   ]
+  },
+  {
+   "tick": 20,
+   "key": "V"
+  },
+  {
+   "tick": 150,
+   "key": "B"
+  }
+ ],
+ "state": [
+  8,
+  100,
+  150,
+  200,
+  250,
+  300,
+  350,
+  400,
+  450,
+  500,
+  550,
+  600,
+  650,
+  700,
+  750,
+  800,
+  850,
+  900
+ ],
+ "expect": [
+  {
+   "tick": 8,
+   "uid": 0,
+   "field": "position",
+   "value": [
+    760,
+    420
+   ]
+  },
+  {
+   "tick": 200,
+   "uid": 0,
+   "field": "frontage",
+   "value": 16
+  },
+  {
+   "tick": 900,
+   "uid": 0,
+   "field": "position",
+   "value": [
+    760,
+    366
+   ],
+   "tol": 10.0
+  }
+ ]
+}

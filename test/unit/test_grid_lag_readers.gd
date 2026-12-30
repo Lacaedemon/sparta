@@ -117,6 +117,12 @@ func test_terrain_clearance_still_leaves_a_march_lag_out() -> void:
 			"the swept width of the grid square to the heading")
 
 
+## The order to double the files with no drill: they are re-dealt where the block stands. With the drill
+## a block that stands idle would dress first and do it from square ranks (SquaresFirst).
+func _plain_double() -> Order:
+	return Order.new_file_double(1, UnitFormation.ExplicatioDrill.NONE)
+
+
 func test_a_file_double_on_a_grid_standing_a_quarter_off_a_square_fold() -> void:
 	# The grid stands a quarter-turn off its heading with the fold square: its files run along
 	# the depth now. It widens across the way the men face, as the same grid folded a quarter
@@ -152,7 +158,7 @@ func test_a_file_double_on_a_square_grid_over_a_quarter_fold() -> void:
 	u.set_formation(Unit.FORMATION_LOOSE)
 	_stand_resquare(u, PI * 0.5, -PI * 0.5)
 	assert_false(u._holds_quarter_fold(), "setup: the grid as it stands is square")
-	u._apply_file_double_step(Order.new_file_double(1))
+	u._apply_file_double_step(_plain_double())
 	_close_lag(u)
 	assert_false(_quarter_off(u.grid_fold()),
 			"once the lag has closed the grid is still square, its files across the facing")
@@ -165,7 +171,7 @@ func test_a_file_double_keeps_a_lag_that_closes_onto_a_square_fold() -> void:
 	# closes, so the step widens them as they stand and the lag goes on closing.
 	var u := _unit()
 	_stand_resquare(u, 0.0, deg_to_rad(20.0))
-	u._apply_file_double_step(Order.new_file_double(1))
+	u._apply_file_double_step(_plain_double())
 	assert_eq(UnitFormation.frontage(u), UnitFormation.widened_files(MEN, FILES),
 			"the files widen as they stand")
 	assert_almost_eq(u._grid_lag, deg_to_rad(20.0), 0.0001, "the lag still stands")
@@ -179,7 +185,7 @@ func test_a_file_double_over_a_folded_re_square_arms_it_to_run_again() -> void:
 	# once it has run and turned out, the grid stands square with its files still across.
 	var u := _unit()
 	_stand_resquare(u, -PI * 0.5, PI / 3.0)
-	u._apply_file_double_step(Order.new_file_double(1))
+	u._apply_file_double_step(_plain_double())
 	var files: int = UnitFormation.frontage(u)
 	assert_eq(files, UnitFormation.widened_files(MEN, FILES), "the files widen as they stand")
 	assert_almost_eq(u.grid_fold(), -PI / 6.0, 0.0001, "the grid stays where it stood")
@@ -260,7 +266,7 @@ func test_a_file_double_over_a_folded_march_lag_squares_it_too() -> void:
 	assert_false(u._grid_lag_resquare, "setup: a march's lag, not an order's re-square")
 	u._formation_angle = PI * 0.5
 	assert_false(u._holds_quarter_fold(), "setup: the grid as it stands is not a quarter off")
-	u._apply_file_double_step(Order.new_file_double(1))
+	u._apply_file_double_step(_plain_double())
 	var files: int = UnitFormation.frontage(u)
 	assert_eq(files, UnitFormation.widened_files(MEN, FILES), "the files widen as they stand")
 	assert_almost_eq(u.grid_fold(), PI / 6.0, 0.0001, "the grid stays where it stood")
@@ -284,7 +290,7 @@ func test_a_file_double_over_a_march_lag_toward_a_half_turn_squares_on_the_half_
 	assert_false(u._grid_lag_resquare, "setup: a march's lag, not an order's re-square")
 	u._formation_angle = PI * 0.5
 	assert_false(u._holds_quarter_fold(), "setup: the grid as it stands is nearer a half-turn")
-	u._apply_file_double_step(Order.new_file_double(1))
+	u._apply_file_double_step(_plain_double())
 	var files: int = UnitFormation.frontage(u)
 	assert_eq(files, UnitFormation.widened_files(MEN, FILES), "the files widen as they stand")
 	assert_almost_eq(u.grid_fold(), PI * 5.0 / 6.0, 0.0001, "the grid stays where it stood")
