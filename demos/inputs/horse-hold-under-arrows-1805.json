@@ -1,0 +1,142 @@
+{
+ "_comment": "Horse stand under arrows and hold the ground they stand on (#1805). Thirty-six riders in six files face fifty archers on open ground, their front rank level with the near edge of the hill on the right. From about tick 230 the front riders fall, and the rider behind each moves up into his place, so the front rank stays level with the hill while the troop grows shorter from the rear. The front rank stands 300 wu (15 m) ahead of the middle of six ranks and 240 wu ahead of the middle of five, so as ranks are lost the troop's middle comes nearer the front, and never goes back. Before, each loss set the whole troop back by its share of the riders moving up: by tick 700 the front rank had gone back some 220 wu (11 m) under the arrows.",
+ "seed": "18050",
+ "drill": true,
+ "all_teams_control": true,
+ "map": {
+  "terrain": [
+   {
+    "rect": [
+     880,
+     660,
+     420,
+     220
+    ],
+    "type": "hill"
+   }
+  ],
+  "field": [
+   1800,
+   1400
+  ]
+ },
+ "scenario": [
+  {
+   "team": 0,
+   "type": "Cavalry",
+   "x": 560,
+   "y": 520,
+   "count": 36,
+   "facing": [
+    1,
+    0
+   ],
+   "frontage_override": 6,
+   "under_fire_morale_floor": 50.0
+  },
+  {
+   "team": 1,
+   "type": "Archers",
+   "x": 1210,
+   "y": 520,
+   "count": 50,
+   "facing": [
+    -1,
+    0
+   ],
+   "frontage_override": 25,
+   "missile_range": 520
+  }
+ ],
+ "camera": [
+  {
+   "tick": 0,
+   "x": 760,
+   "y": 600,
+   "zoom": 0.8
+  }
+ ],
+ "steps": [],
+ "state": [
+  8,
+  120,
+  220,
+  260,
+  300,
+  340,
+  380,
+  420,
+  460,
+  500,
+  540,
+  580,
+  620,
+  660,
+  700
+ ],
+ "expect": [
+  {
+   "tick": 8,
+   "uid": 0,
+   "field": "position",
+   "value": [
+    560,
+    520
+   ],
+   "tol": 1
+  },
+  {
+   "tick": 220,
+   "uid": 0,
+   "field": "soldiers",
+   "value": 36
+  },
+  {
+   "tick": 380,
+   "uid": 0,
+   "field": "position",
+   "min": [
+    559,
+    null
+   ]
+  },
+  {
+   "tick": 540,
+   "uid": 0,
+   "field": "position",
+   "min": [
+    559,
+    null
+   ]
+  },
+  {
+   "tick": 700,
+   "uid": 0,
+   "field": "position",
+   "min": [
+    559,
+    null
+   ]
+  },
+  {
+   "tick": 700,
+   "uid": 0,
+   "field": "soldiers",
+   "max": 31
+  },
+  {
+   "tick": 700,
+   "uid": 0,
+   "field": "state",
+   "value": "IDLE"
+  }
+ ],
+ "defect_exemptions": {
+  "follow_error": {
+   "uids": [
+    0
+   ],
+   "reason": "Two volleys can fell a whole front rank within a second. Each rider behind then has a rank's depth (6 m) to go to the place before him, about 2 s at the trot, and till he is there he stands that much farther from the men who kept theirs. Without losses the riders stand in their places. Tracking issue: #1807."
+  }
+ }
+}
