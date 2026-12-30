@@ -9,6 +9,7 @@ extends RefCounted
 
 var told: Dictionary = {}   # uid of the officer's unit -> {uid of a foe he was told of: true}
 var on_the_way: Dictionary = {}   # uid -> true, while news of the foe alone rides to him
+var opened: bool = false   # whether they have what was in view as the fog came on (or the battle opened)
 
 
 ## Word comes to the officer of unit `uid`, and with it the `foes` (uids) his general knew of as he sent it.
@@ -45,9 +46,10 @@ static func foes_in(known: Array, team: int) -> Array:
 
 
 func to_snapshot_dict() -> Dictionary:
-	return {"told": told.duplicate(true), "on_the_way": on_the_way.duplicate()}
+	return {"told": told.duplicate(true), "on_the_way": on_the_way.duplicate(), "opened": opened}
 
 
 func apply_snapshot_dict(d: Dictionary) -> void:
 	told = (d["told"] as Dictionary).duplicate(true)
 	on_the_way = (d["on_the_way"] as Dictionary).duplicate()
+	opened = bool(d["opened"])

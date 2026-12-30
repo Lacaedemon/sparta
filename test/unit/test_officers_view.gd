@@ -79,14 +79,31 @@ func test_with_orders_at_once_or_no_fog_he_knows_all_his_side_sees() -> void:
 		b.free()
 
 
+func test_when_the_fog_comes_back_on_he_starts_from_what_is_then_in_view() -> void:
+	var b: Node = await _battle()
+	b._run_enemy_ai()
+	assert_false(b._officers_view.told[LEFT].has(HIDDEN), "setup: nobody has told him")
+	Settings.set_fog_of_war_session(false)
+	b._run_enemy_ai()
+	Settings.set_fog_of_war_session(true)
+	b._run_enemy_ai()
+	assert_true(b._word.told.has(HIDDEN), "setup: the general starts from what is in view")
+	assert_true(b._officers_view.told[LEFT].has(HIDDEN), "and so does his officer")
+	b._officers_view.hear(LEFT, [])
+	b._run_enemy_ai()
+	assert_false(b._officers_view.told[LEFT].has(HIDDEN), "but only as it comes on")
+
+
 func test_what_he_was_told_is_in_the_snapshot() -> void:
 	var view := OfficersView.new()
+	view.opened = true
 	view.hear(LEFT, [HIDDEN])
 	view.on_the_way[RIGHT] = true
 	var again := OfficersView.new()
 	again.apply_snapshot_dict(view.to_snapshot_dict())
 	assert_eq(again.told, view.told)
 	assert_eq(again.on_the_way, view.on_the_way)
+	assert_true(again.opened)
 
 
 func test_a_battle_put_back_keeps_what_each_officer_knows() -> void:

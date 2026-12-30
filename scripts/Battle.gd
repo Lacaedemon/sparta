@@ -2950,7 +2950,10 @@ func _directives_heard(units: Array, directives: Dictionary, known: Array) -> Di
 		return directives
 	var moved: float = float(order_carriage["changed_mind"])
 	var foes: Array = OfficersView.foes_in(known, 1)
-	if not _held_directives.opened:
+	if not is_fog_active():
+		_officers_view.opened = false   # should the fog come on, each starts from what is then in view
+	elif not _officers_view.opened:
+		_officers_view.opened = true
 		for u: Unit in units:
 			_officers_view.hear(u.uid, foes)
 	var news: Dictionary = _held_directives.changed(units, directives, moved)
