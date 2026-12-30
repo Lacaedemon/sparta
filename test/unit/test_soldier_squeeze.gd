@@ -225,6 +225,34 @@ func test_a_man_shoved_on_away_from_a_man_does_not_drive_into_him() -> void:
 	assert_eq(Array(links[1]), [], "and takes no link to the man he steps away from")
 
 
+## A man felled this tick (PushBackStruck._struck sets Crowd.down, not his strength) has no legs in
+## the push from then on: his step into the rock drives with nothing, and he takes and gives no
+## link to a man he pressed. A press passes only between two men who still touch once contact is
+## done: a man who pressed another and parted from him passes him nothing.
+func test_a_felled_man_drives_with_nothing_and_a_press_passes_only_across_a_touch() -> void:
+	var s := 0.006   # wu: a step under ACCEL * DELTA^2
+	var none := PackedInt32Array()
+	var c := SoldierPushBack.Crowd.new()
+	var rock: Array[Rect2] = [Rect2(0, -50, 40, 100)]   # its west face on x = 0
+	c.add_group(TOUCH, rock)
+	c.add(Vector2(-s, 0), Vector2.ZERO, Vector2.ZERO, 1.0, R, ACCEL, 0, 0, false, true)
+	assert_almost_eq(SoldierSqueezeLinks.build(c, none, none, DELTA)[0][0], s / (DELTA * DELTA), 1e-3,
+			"setup: standing, he drives his step into the rock")
+	c.down[0] = 1   # felled in a pass
+	assert_eq(SoldierSqueezeLinks.build(c, none, none, DELTA)[0][0], 0.0, "felled, he drives with nothing")
+	for case: Array in [[0, 0, none, "parted from him"], [1, 0, PackedInt32Array([0]), "felled, touching him"],
+			[0, 1, PackedInt32Array([0]), "touching a felled man"]]:
+		var p := SoldierPushBack.Crowd.new()
+		p.add_group(TOUCH, [])
+		p.add(Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, 1.0, R, ACCEL, 0, 0, false, false)
+		p.add(Vector2(TOUCH, 0), Vector2(TOUCH, 0), Vector2.ZERO, 1.0, R, ACCEL, 0, 0, false, false)
+		p.down[0] = case[0]
+		p.down[1] = case[1]
+		p.presses.note(0, 1, 5.0, 2)
+		var links: Array = SoldierSqueezeLinks.build(p, PackedInt32Array([0, 1]), case[2], DELTA)
+		assert_eq(Array(links[1]), [], "%s: he passes him no press" % case[3])
+
+
 ## A man whose legs have no strength (push_back_accel_mult 0: Crowd.strength 0) drives with
 ## nothing, but contact took his step toward the man before him, so he is in a body link, shared
 ## by his step in wu. He takes no link to a man he pressed (Crowd.presses), which would be shared
