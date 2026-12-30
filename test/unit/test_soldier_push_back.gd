@@ -415,7 +415,7 @@ func test_a_horseman_riding_into_a_foe_carries_him_back_by_their_masses() -> voi
 	assert_between(rider.vel.x, together - legs - 1e-4, together + 1e-4,
 			"the rider goes on at the pair's shared speed, slowed only by the foe's mass and legs")
 	assert_almost_eq(foe.vel.x, rider.vel.x, 1e-4, "the foe is carried back at that speed")
-	assert_gt(c.compression[0], 0.0, "the blow presses on the rider (_part parts their bodies)")
+	assert_gt(c.compression[0], 0.0, "the blow presses on the rider (SoldierSqueeze)")
 	assert_gt(c.compression[1], 0.0, "and on the foe")
 	assert_gte(_closest(men), TOUCH - SLACK, "and no body goes into the other")
 
@@ -669,8 +669,8 @@ func test_a_comrade_rides_a_man_off_his_ground_no_faster_than_he_can_stop() -> v
 
 ## The work census counts each look at a pair. Two foes standing just touching (one pair): parting
 ## looks once (nothing overlaps); the velocity stage twice (finding it touching, and the enemy
-## collisions, unchanged); the comrades' pass not at all; the press stop once (nothing to trim):
-## 1 + 2 + 1 = 4.
+## collisions, unchanged); the comrades' pass not at all; the press stop once (nothing to trim);
+## the squeeze (SoldierSqueeze) once: 1 + 2 + 1 + 1 = 5.
 func test_the_census_counts_each_look_at_a_pair() -> void:
 	var a := Man.new(Vector2.ZERO)
 	var b := Man.new(Vector2(TOUCH, 0))
@@ -682,7 +682,7 @@ func test_the_census_counts_each_look_at_a_pair() -> void:
 	var counted: int = SimOps.peek(SimOps.CONTACT_PAIR)
 	SimOps.enabled = false
 	SimOps.reset()
-	assert_eq(counted, 4)
+	assert_eq(counted, 5)
 
 
 ## A man stopped against a man held fast (PushBackStopInto.stop_into) loses whatever speed he would
@@ -754,7 +754,7 @@ func _held_on_edge(at: Vector2, out: Vector2) -> SoldierPushBack.Crowd:
 	PushBackHold._lay_fence(c)
 	for k in range(3):
 		c.pos[k] += out
-	PushBackHold._fence(c, DELTA, PackedByteArray([1, 1, 1]))
+	PushBackHold._fence(c, PackedByteArray([1, 1, 1]))
 	return c
 
 
@@ -783,7 +783,7 @@ func test_the_fence_holds_a_man_only_while_he_stands_on_its_edge() -> void:
 func test_a_hold_on_one_edge_survives_a_hold_on_the_other() -> void:
 	var c := _held_on_edge(Vector2(0, 90), Vector2.RIGHT)
 	c.pos[0] = Vector2(0, 101)   # carried past the south edge, along the east
-	PushBackHold._fence(c, DELTA, PackedByteArray([1, 0, 0]))
+	PushBackHold._fence(c, PackedByteArray([1, 0, 0]))
 	assert_eq(c.fence_n[0], Vector2(-1, -1), "setup: the fence holds him off both edges")
 	c.pos[0] = Vector2(0, 95)   # back up along the east edge, off the south
 	assert_eq(PushBackHold.fence_holds(c, 0), Vector2.RIGHT, "the east edge alone still holds him")
@@ -1026,7 +1026,7 @@ func test_the_rock_holds_a_man_off_each_face_of_a_corner_alone() -> void:
 	c.add_group(TOUCH, rocks)   # the first rect's south face on y = 10, the second's west on x = 4
 	c.add(Vector2(4.5, 6), Vector2(4.5, 6), Vector2.ZERO, MASS, R, STRENGTH, 0, 0, true, true)
 	var heat := PackedByteArray([1])
-	PushBackHold._rock(c, DELTA, heat)
+	PushBackHold._rock(c, heat)
 	assert_eq(c.pos[0], Vector2(4, 10), "pushed out south, then west")
 	assert_eq(c.rock_n[0], Vector2(-1, 1), "moved on both axes, held off west and south")
 	assert_eq(PushBackHold.rock_holds(c, 0), Vector2(1, -1), "held from going into either face")
@@ -1050,11 +1050,11 @@ func test_a_later_push_off_the_rock_keeps_the_earlier_one_on_the_other_axis() ->
 	var rocks: Array[Rect2] = [Rect2(0, 0, 40, 40), Rect2(-40, -40, 80, 40)]
 	c.add_group(TOUCH, rocks)   # the first rect's west face on x = 0, the second's south on y = 0
 	c.add(Vector2(0.5, 10), Vector2(0.5, 10), Vector2.ZERO, MASS, R, STRENGTH, 0, 0, true, true)
-	PushBackHold._rock(c, DELTA, PackedByteArray([1]))
+	PushBackHold._rock(c, PackedByteArray([1]))
 	assert_eq(c.pos[0], Vector2(0, 10), "first pass: pushed out west")
 	assert_eq(c.rock_n[0], Vector2(-1, 0), "first pass: held off the west face")
 	c.pos[0] = Vector2(0, -0.5)   # contact carries him up into the second rect
-	PushBackHold._rock(c, DELTA, PackedByteArray([1]))
+	PushBackHold._rock(c, PackedByteArray([1]))
 	assert_eq(c.pos[0], Vector2(0, 0), "later pass: pushed out south, onto the corner")
 	assert_eq(c.rock_n[0], Vector2(-1, 1), "held off the west face and the south face")
 	assert_eq(PushBackHold.rock_holds(c, 0), Vector2(1, -1), "held from going into either face")
@@ -1068,11 +1068,11 @@ func test_a_later_push_off_the_rock_the_other_way_turns_his_hold() -> void:
 	var rocks: Array[Rect2] = [Rect2(0, 0, 10, 40), Rect2(12, 0, 10, 40)]
 	c.add_group(TOUCH, rocks)   # the first rect's east face on x = 10, the second's west on x = 12
 	c.add(Vector2(9.5, 20), Vector2(9.5, 20), Vector2.ZERO, MASS, R, STRENGTH, 0, 0, true, true)
-	PushBackHold._rock(c, DELTA, PackedByteArray([1]))
+	PushBackHold._rock(c, PackedByteArray([1]))
 	assert_eq(c.pos[0], Vector2(10, 20), "first pass: pushed out east")
 	assert_eq(c.rock_n[0], Vector2(1, 0), "first pass: held off the first rock's east face")
 	c.pos[0] = Vector2(12.5, 20)   # contact carries him across the gap into the second rock
-	PushBackHold._rock(c, DELTA, PackedByteArray([1]))
+	PushBackHold._rock(c, PackedByteArray([1]))
 	assert_eq(c.pos[0], Vector2(12, 20), "later pass: pushed out west")
 	assert_eq(c.rock_n[0], Vector2(-1, 0), "held off the second rock's west face")
 	assert_eq(PushBackHold.rock_holds(c, 0), Vector2(1, 0), "held from going back into it")
@@ -1378,7 +1378,7 @@ func test_a_man_pressed_against_the_field_edge_is_not_pushed_off_it() -> void:
 		c = _tick(men, [], FIELD)
 	assert_lte(pinned.pos.x, 0.0, "contact never moves him off the field")
 	assert_gte(_closest(men), TOUCH - SLACK, "and the man behind does not go into him")
-	assert_gt(c.compression[1], 0.0, "the edge and the man behind press him between them")
+	assert_gt(c.compression[1], 0.0, "the man behind presses him; the edge, no body, bears nothing")
 
 
 func test_a_man_whose_own_step_takes_him_off_the_field_is_not_pulled_back() -> void:

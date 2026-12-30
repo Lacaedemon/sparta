@@ -224,7 +224,8 @@ The rule is read afresh each tick from each man's own step and his way to his pl
 When he is shoved from behind, pinned against rock, or caught between a charging enemy and his own rear ranks, the bodies are held apart instead:
 each man gives way only to a push stronger than the one his own legs push back with, so a single man shoving a standing comrade moves nothing, while a whole file driven into him does.
 A man in the fight stops short of his comrades like any other.
-The ranks behind the fifth of a phalanx pressed the men ahead of them forward with their bodies ([Asclepiodotus, *Tactics* 5.2](https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Asclepiodotus/5*.html)), and the game does not model that press yet.
+The ranks behind the fifth of a phalanx pressed the men ahead of them forward with their bodies ([Asclepiodotus, *Tactics* 5.2](https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Asclepiodotus/5*.html)).
+The game carries a file's push down to the men at its head as a load on them; but an enemy body against a man holds him fast every way, so a press loads the men at the front rather than driving the enemy line back.
 Only a man running from the enemy, or a rider riding one down, runs on into the men in his way.
 A man who has fallen lies under the feet of the press rather than standing in it, so the men around him neither stop short of him nor are held off him.
 When he gets up under a comrade, the two step apart at walking pace rather than being thrown clear.

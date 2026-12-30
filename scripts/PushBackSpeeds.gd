@@ -25,7 +25,7 @@ static func _contact_speeds(c: Crowd, pairs: PackedInt32Array, touch_sq: PackedF
 	var foes := PackedInt32Array()   # the touching pairs of enemies, and those of comrades
 	var comrades := PackedInt32Array()
 	# Every pair touching (PushBackTouch.touching), in the grid walk's order: what the press stop
-	# reads, so no margin decides who is held fast.
+	# and the squeeze read, so no margin decides who is held fast or who bears a press.
 	var touching := PackedInt32Array()
 	for q in range(pairs.size() / 2):
 		var i: int = pairs[2 * q]
@@ -69,4 +69,6 @@ static func _contact_speeds(c: Crowd, pairs: PackedInt32Array, touch_sq: PackedF
 	looks += SoldierPressStop.settle(c, pairs, touching, blow, met)
 	# The edge of his ground holds off what foes' and comrades' blows alike left him.
 	PushBackGround._keep_on_ground(c, before, delta)
+	# Then the force on each man, read from what contact took of each man's own step.
+	SoldierSqueeze.solve(c, pairs, touching, delta)
 	return looks

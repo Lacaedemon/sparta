@@ -169,7 +169,7 @@ func test_a_man_on_the_edge_of_his_ground_with_his_place_out_past_it_is_not_held
 
 
 ## Whom each man of `u` touches where he stands, as the body contact pass notes it once the bodies
-## settle (PushBackFelt._touching): Unit._sim_felt.
+## settle (PushBackTouch.touching, PushBackFelt._touching): Unit._sim_felt.
 func _felt_as_touching(u: Unit) -> Array:
 	var touch: float = PushBackUnits.same_unit_touch(u)
 	var at: PackedVector2Array = u._sim_soldier_pos

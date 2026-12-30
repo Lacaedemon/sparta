@@ -1,6 +1,7 @@
 class_name PushBackSettle
 extends RefCounted
-## SoldierPushBack's tick over a crowd: stop short, part, hold off rock and ground.
+## SoldierPushBack's tick over a crowd: stop short, part, hold off rock and ground, and read the
+## force on each man (SoldierSqueeze).
 
 const Crowd = preload("res://scripts/PushBackCrowd.gd")
 const Grid = preload("res://scripts/PushBackGrid.gd")
@@ -74,9 +75,9 @@ static func settle(c: Crowd, delta: float) -> void:
 				if c.pos[i] != grid.points[i]:
 					heat[i] = 1
 		# The fence before the rock, so the rock's hold is the last word in a pass.
-		PushBackHold._fence(c, delta, heat)
-		PushBackHold._trunks(c, delta, heat)
-		PushBackHold._rock(c, delta, heat)
+		PushBackHold._fence(c, heat)
+		PushBackHold._trunks(c, heat)
+		PushBackHold._rock(c, heat)
 		if heat.find(1) < 0:
 			break   # nothing moved: no pair overlaps any more
 		if PushBackShoved._meet_shoved(c, grid, pairs, known, heat, reach, moved) \

@@ -42,7 +42,7 @@ extends RefCounted
 ## on the ground; then, as when both are on the move, the two go on together as their weights say
 ## (PushBackComrades._go_together). Two enemies collide
 ## (PushBackCollide._collide): their momentum carries them on together, as their masses say, and
-## the man driven back pushes back with his legs; the blow presses on both (PushBackPart._part).
+## the man driven back pushes back with his legs; the blow presses on both (SoldierSqueeze).
 ## The cap on how fast a blow drives a man (SoldierCombat.capped_knockback_velocity) holds his whole
 ## speed, so where it binds he loses some across that line as well.
 ## The edge of his ground holds off speed blows would carry him off it with
@@ -55,8 +55,9 @@ extends RefCounted
 ## Two bodies already overlapping when the tick began (a man getting up under a comrade) step
 ## apart at no more than walking pace (Unit.walk_speed, the slower man's), not thrown clear at once.
 ##
-## A man's compression is the force pressed on him over the tick: the impulses of every body
-## touching him and of the rock, over delta, written to Unit._sim_compression. A press piles up
+## A man's compression is the force pressed on him over the tick by every body touching him and
+## by the rock (not by the edge of his ground), read by SoldierSqueeze from how much of each man's
+## own step contact took away, and written to Unit._sim_compression. A press piles up
 ## from behind: each man passes on what presses him and adds what he drives with, so a file
 ## driven into a standing man presses on him with more than any one man of it could.
 ## Deterministic: units are taken in uid order, their men in index order, and the pairs in the

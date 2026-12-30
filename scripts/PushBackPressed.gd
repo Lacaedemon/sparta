@@ -1,7 +1,8 @@
 class_name PushBackPressed
 extends PushBackOut
-## What contact leaves of who is held where in the push-back's crowd (PushBackCrowd) as the tick
-## goes on: what SoldierPressStop reads.
+## What contact leaves in the push-back's crowd (PushBackCrowd) as the tick goes on: who is held
+## where (rock_n, fence_n, in_press, held_fast) and who pressed whom (presses): what
+## SoldierPressStop and SoldierSqueeze read.
 
 ## Per axis, the way the rock last held each man off it this tick (-1, 1, or 0 for none;
 ## PushBackHold._rock). Whether it still holds him is PushBackHold.rock_holds.
@@ -9,6 +10,8 @@ var rock_n := PackedVector2Array()
 ## Per axis, the way the fence last held each man back in off an edge this tick (-1, 1, or 0 for
 ## none; PushBackHold._fence). Whether it still holds him is PushBackHold.fence_holds.
 var fence_n := PackedVector2Array()
+## Who pressed whom this tick (PushBackPart._part).
+var presses := SoldierPresses.new()
 ## Per man, each trunk or boulder that held him off it this tick, as (x, y of its centre, how far
 ## from the centre it held him out; PushBackHold._trunks). Whether each still holds him is
 ## PushBackHold.trunk_holds.

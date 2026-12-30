@@ -11,8 +11,9 @@ const Crowd = preload("res://scripts/PushBackCrowd.gd")
 ## overlap this tick. A man the other presses (see the class doc) pushes back on him with the
 ## impulse that would undo the overlap left (the other's mass times the parting speed asked), up to
 ## what his strength has left this tick (`left`); the ground under him takes it, so he is moved by
-## J less his push and the other by the rest. J is added, as a force, to both men's compression.
-## Marks each man it moves in `heat`.
+## J less his push and the other by the rest. Who pressed whom, with J, goes to Crowd.presses
+## (SoldierSqueeze reads the force on each man from it once contact is done). Marks each man it
+## moves in `heat`.
 static func _part(c: Crowd, pairs: PackedInt32Array, touch_sq: PackedFloat32Array,
 		hot: PackedByteArray, back: bool, delta: float, left: PackedFloat32Array,
 		heat: PackedByteArray) -> int:
@@ -26,7 +27,6 @@ static func _part(c: Crowd, pairs: PackedInt32Array, touch_sq: PackedFloat32Arra
 	var pace: PackedFloat32Array = c.pace
 	var down: PackedByteArray = c.down
 	var dresses: PackedInt32Array = c.dresses
-	var compression: PackedFloat32Array = c.compression
 	var in_press: PackedByteArray = c.in_press
 	var count: int = pairs.size() / 2
 	var looked: int = 0
@@ -86,12 +86,14 @@ static func _part(c: Crowd, pairs: PackedInt32Array, touch_sq: PackedFloat32Arra
 			rj = big_j
 		left[i] -= ri
 		left[j] -= rj
+		if i_pressed:
+			c.presses.note(j, i, big_j, pos.size())
+		if j_pressed:
+			c.presses.note(i, j, big_j, pos.size())
 		if big_j > ri:
 			pos[i] += n * ((big_j - ri) / mi * delta)
 			heat[i] = 1
 		if big_j > rj:
 			pos[j] -= n * ((big_j - rj) / mj * delta)
 			heat[j] = 1
-		compression[i] += big_j / delta
-		compression[j] += big_j / delta
 	return looked

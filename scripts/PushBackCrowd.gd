@@ -1,7 +1,7 @@
 class_name PushBackCrowd
 extends PushBackPressed
 ## The men of every close-tier unit, as flat arrays: what resolve() works on, and what a test
-## builds by hand. Shared rules: PushBackGroups; output: PushBackOut; who is held: PushBackPressed.
+## builds by hand. Shared rules: PushBackGroups; output: PushBackOut; who is held where and who pressed whom: PushBackPressed.
 ## Where each man stood when the tick began.
 var start := PackedVector2Array()
 ## Where his own step took him: resolved in place.
