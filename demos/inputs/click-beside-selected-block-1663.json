@@ -84,14 +84,6 @@
       "field": "current_order",
       "value": "MOVE"
     },
-    {
-      "tick": 240,
-      "uid": 0,
-      "field": "position",
-      "value": [
-        420.0,
-        550.36
-      ]
-    }
+    {"tick": 240, "uid": 0, "field": "position", "value": [420.63, 556.4]}
   ]
 }

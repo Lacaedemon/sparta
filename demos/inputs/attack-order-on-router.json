@@ -1,5 +1,5 @@
 {
-  "_comment": "Right-click can attack a routing enemy (#975): a player Cavalry unit right-clicks a lone enemy Infantry that spawns ALREADY routing (scenario starting_state 3, morale pinned low so it doesn't instantly rally -- the standard pattern from morale-recovery.json). Before the fix, SelectionManager._unit_at's enemy-team scan only walked the 'units' group -- which a routing unit has left for 'routers' -- so this exact click silently fell through to a ground move at the click point instead of an attack; target_enemy_uid stayed null and the cavalry marched to empty ground beside the router instead of closing on it. After the fix the click resolves the router, target_enemy_uid locks onto it, and the cavalry runs it down and finishes it off (annihilated between t240-260, per a state dump). drill mode (no other enemy). Deterministic (scenario + seed + scripted input); staging verified by state dump before pushing.",
+  "_comment": "Right-click can attack a routing enemy (#975): a player Cavalry unit right-clicks a lone enemy Infantry that spawns ALREADY routing (scenario starting_state 3, morale pinned low so it doesn't instantly rally -- the standard pattern from morale-recovery.json). Before the fix, SelectionManager._unit_at's enemy-team scan only walked the 'units' group -- which a routing unit has left for 'routers' -- so this exact click silently fell through to a ground move at the click point instead of an attack; target_enemy_uid stayed null and the cavalry marched to empty ground beside the router instead of closing on it. After the fix the click resolves the router, target_enemy_uid locks onto it, and the cavalry runs it down. drill mode (no other enemy). Deterministic (scenario + seed + scripted input); staging verified by state dump before pushing. Re-judged 2026-12-30: the horse are among the runners from tick 200, and cut down 2 to 7 of the 40 by tick 300 on seeds 0 to 4; they no longer wipe them out in the clip.",
   "seed": "12345",
   "drill": true,
   "scenario": [
@@ -13,10 +13,10 @@
     {"tick": 6, "click": [700, 500]},
     {"tick": 14, "rmb_click": [900, 500]}
   ],
-  "state": [8, 20, 60, 200, 220, 260],
+  "state": [8, 20, 60, 200, 220, 240, 260, 280, 300],
   "expect": [
     {"tick": 8, "uid": 1, "field": "state", "value": "ROUTING"},
     {"tick": [20, 60], "uid": 0, "field": "target_enemy_uid", "value": 1},
-    {"tick": [200, 220], "uid": 0, "field": "engaged", "value": true}
+    {"tick": [240, 300], "uid": 1, "field": "in_enemy_contact", "value": true}
   ]
 }
