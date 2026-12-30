@@ -95,3 +95,34 @@ func _askew(lag: float) -> Unit:
 	for i in range(slots.size()):
 		u._sim_soldier_pos[i] = slots[i]
 	return u
+
+
+## A block left standing askew, with nothing to bring its ranks round, is told to dress by the order, and
+## the panel says what it is doing.
+func test_a_block_left_askew_dresses_and_then_does_the_drill() -> void:
+	var u: Unit = await _askew(0.0)
+	u._formation_angle = 0.4
+	_battle.enqueue_file_double([u.uid], 1)
+	assert_false(u._widens_when_square.is_empty(), "it waits")
+	assert_eq(u.order_summary(), "Dressing ranks (explicatio)")
+	var waited: int = 0
+	while not u.explicatio_drill_active() and waited < 600:
+		await get_tree().physics_frame
+		waited += 1
+	assert_true(u.explicatio_drill_active(), "it does the drill (after %d ticks)" % waited)
+
+
+## A block that has turned about in close order opens out first, as the drill does from close order, and
+## a player who has such drills refused is refused here too.
+func test_a_turned_block_in_close_order_opens_out_first() -> void:
+	var spec: Dictionary = _spearmen([0, 1], SPAWN, 32)
+	spec["frontage"] = 8
+	spec["formation"] = Unit.FORMATION_NORMAL
+	var units: Array = await _stage([spec])
+	var u: Unit = units[0]
+	await _turn_about(u)
+	assert_true(u.drill_in_close_order(1), "the drill, from close order")
+	_battle.enqueue_file_double([u.uid], 1)
+	assert_true(u._drill_opening, "it opens out")
+	assert_eq(u.order_summary(), "Opening order (explicatio)")
+	assert_true(SquaresFirst.is_square(u))
