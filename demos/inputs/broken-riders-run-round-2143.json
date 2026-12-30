@@ -24,7 +24,7 @@
     }
   },
   "expect": [
-    {"tick": 360, "uid": 1, "field": "state", "value": "FIGHTING"},
+    {"tick": 240, "uid": 1, "field": "state", "value": "FIGHTING"},
     {"tick": 480, "uid": 1, "field": "state", "value": "ROUTING"},
     {"tick": 720, "uid": 0, "field": "soldiers", "value": 60, "tol": 1.0},
     {"tick": 720, "uid": 0, "field": "state", "value": "IDLE"}

@@ -236,5 +236,8 @@
    "field": "frontage",
    "value": 10
   }
- ]
+ ],
+ "defect_exemptions": {
+  "follow_error": {"uids": [0], "reason": "Measured 2026-12-30 on the clip's own seed: up to 21.6 wu against a limit of 13.5, at ticks 1080 to 1260. The outer files have fallen back behind the middle ones there and come round the corner of the friends beside the interval. Each man still follows the man before him, and the block is in its ranks again by tick 1500, where a check in this script pins it."}
+ }
 }

@@ -3,7 +3,7 @@
   "seed": "12345",
   "drill": true,
   "scenario": [
-    {"team": 0, "type": "Cavalry", "x": 750, "y": 480, "facing": [1, 0]}
+    {"team": 0, "type": "Cavalry", "x": 750, "y": 480, "facing": [1, 0], "count": 24}
   ],
   "camera": [
     {"tick": 0, "x": 800.0, "y": 490.0, "zoom": 0.7}

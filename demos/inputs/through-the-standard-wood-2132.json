@@ -86,5 +86,8 @@
    ],
    "tol": 3
   }
- ]
+ ],
+ "defect_exemptions": {
+  "follow_error": {"uids": [0], "reason": "Measured 2026-12-30 on the clip's own seed: 16.1 wu against a limit of 6.75. It is what the clip shows: the files that meet a trunk bend round it and run up into their places again beyond."}
+ }
 }
