@@ -1761,7 +1761,6 @@ An officer who asks for help and gets it.
 The red block on the left loses heart, and its officer asks the general.
 The block held back on the right marches across and takes over the fight,
 and the tired men fall back through it.
-The blue spearmen on the right lose heart too, and their officer asks the player.
 :::
 
 Your own officers ask you.
