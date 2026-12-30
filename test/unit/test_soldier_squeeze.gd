@@ -28,6 +28,52 @@ func test_the_press_on_a_man_pinned_against_rock_is_what_the_file_pushes() -> vo
 				"%d men pinning him press him with their push, not more" % k)
 
 
+## A man's legs hold what presses him with the strength he does not spend driving
+## (SoldierSqueeze.solve): an enemy pinned against rock by a file loads it about as much stepping a
+## little toward the file, his step stopped there, as standing still, with no jump as his drive
+## comes up from nothing.
+func test_a_pinned_man_stepping_a_little_toward_the_file_loads_the_rock_as_one_standing() -> void:
+	var rock: Array[Rect2] = [Rect2(R, -50, 40, 100)]
+	var k := 6
+	var press: Array[float] = []
+	for back: Vector2 in [Vector2.ZERO, Vector2(-0.05, 0)]:   # wu/s: a step far under his strength
+		var men := PressCrowd.file(k, Vector2(0, 0), Vector2(30, 0))
+		var foe := PressCrowd.Man.new(Vector2(0, 0), back, false)   # an enemy: he stops short of nobody
+		foe.team = 1
+		men.append(foe)
+		var sum: float = 0.0   # over the last second, as for the file above
+		for t in range(900):
+			var c: SoldierPushBack.Crowd = PressCrowd.tick(men, rock)
+			sum += c.compression[k] / 60.0 if t >= 840 else 0.0
+		press.append(sum)
+	assert_almost_eq(press[0], PressCrowd.pinned_compression(k), 0.01 * press[0], "setup: standing")
+	assert_almost_eq(press[1], press[0], 0.01 * press[0], "stepping a little toward the file")
+
+
+## Two men driving into each other pass only to each other, a ring (SoldierSqueeze.solve): an
+## enemy pinned against rock steps into the front man of a file driving him there. The press on
+## each man, the rock's load on the enemy among it, is the same whichever of the two comes first
+## in the crowd.
+func test_a_head_on_clash_presses_each_man_the_same_whatever_the_crowd_order() -> void:
+	var rock: Array[Rect2] = [Rect2(R, -50, 40, 100)]
+	var k := 6
+	var loads: Array[PackedFloat32Array] = []
+	for foe_first: bool in [false, true]:
+		var men := PressCrowd.file(k, Vector2(0, 0), Vector2(30, 0))
+		var foe := PressCrowd.Man.new(Vector2(0, 0), Vector2(-0.05, 0), false)
+		foe.team = 1
+		men.insert(0 if foe_first else k, foe)
+		var c: SoldierPushBack.Crowd
+		for _t in range(600):
+			c = PressCrowd.tick(men, rock)
+		var press := PackedFloat32Array()   # the file from its back, then the enemy
+		for m in range(k + 1):
+			press.append(c.compression[m + 1 if foe_first else m] if m < k else c.compression[0 if foe_first else k])
+		loads.append(press)
+	for m in range(k + 1):
+		assert_almost_eq(loads[1][m], loads[0][m], 1e-3 * loads[0][m] + 1e-3, "man %d of the file, %d the enemy" % [m, k])
+
+
 ## A trunk at `at` as broad as an old beech, and a broad boulder far off.
 func _stand(at: Vector2) -> void:
 	GroundField.active = GroundField.from_terrain([])
@@ -192,6 +238,12 @@ func test_the_rock_bears_a_step_on_the_faces_of_its_union_whatever_rects_make_it
 		[l_meet, Vector2(30, 0), Vector2(s, 0), 0.0, "on the seam: toward the nearest face"],
 		[l_meet, Vector2(30, 0), Vector2(0, s), 0.0, "on the seam: along it, south"],
 		[l_meet, Vector2(30, 0), Vector2(0, -s), 0.0, "on the seam: along it, north"],
+		[block, Vector2(0, 0), Vector2(s, 0), 0.0, "on a corner of the rock: along one face past the other"],
+		[block, Vector2(0, 0), Vector2(0, s), 0.0, "on a corner of the rock: along the other face"],
+		[block, Vector2(0, 0), Vector2(-s, s) / rot, 0.0, "on a corner of the rock: off it past one face"],
+		[block, Vector2(0, 0), Vector2(s, s) / rot, full, "on a corner of the rock: into it"],
+		[block, Vector2(0, s / 4.0), Vector2(s, 0), full / 4.0,
+				"by a corner of the rock: into one face as deep as the other lies"],
 		[block, off_corner, Vector2(-s, -s) / rot, 0.0, "just off a corner: into it"],
 		[block, off_corner + Vector2(-1e-4, 0), Vector2(-s, -s) / rot, slant,
 				"just off the south face by a corner: into the corner"],

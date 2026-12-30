@@ -49,8 +49,10 @@ static func build(c: SoldierPushBack.Crowd, pairs: PackedInt32Array, touching: P
 		if c.down[i] == 1:
 			continue   # felled this tick: his legs push nothing
 		# The whole of his step into the rock, or the trunk or boulder it goes most into (PushBackHold),
-		# however far short of it the tick began, as far as his legs push it.
-		var into: float = maxf(rock_into(c, i, c.step[i]), PushBackHold.trunk_into(c, i, c.step[i]))
+		# however far short of it the tick began, as far as his legs push it: his own step, with what
+		# the body step held him back off it.
+		var own: Vector2 = own_step(c, i)
+		var into: float = maxf(rock_into(c, i, own), PushBackHold.trunk_into(c, i, own))
 		if into > _roundoff(c, i):
 			drive[i] = maxf(drive[i], minf(c.strength[i], c.mass[i] * into / (delta * delta)))
 	var p: SoldierPresses = c.presses
@@ -67,9 +69,14 @@ static func build(c: SoldierPushBack.Crowd, pairs: PackedInt32Array, touching: P
 ## How far `d` goes into the rock for man `i` of `c`, each axis alone: each axis bears the most of
 ## `d` going into a face of its margin's union (Crowd.group_faces) he stands on, but for the
 ## roundoff in where he stands, or, inside the rock off every face (on a seam in it too), nearest
-## him; the faces together the length of those, zero off the rock. It reads neither rock_holds nor
-## rock_n: a man whose own step the rock stopped is not held fast, but his legs still load the rock.
-static func rock_into(c: SoldierPushBack.Crowd, i: int, d: Vector2) -> float:
+## him; the faces together the length of those, zero off the rock. On or by a corner of the rock a
+## face bears no more of `d` than goes on toward its span (_turns), so a step along one face past
+## the corner of another bears nothing on it. With `scale`, `d` is a share of a step `scale` wu
+## long, and the answer is in shares of it too: with `scale` 0 a push with no step, read where he
+## stands, which a face bears whole short of its corner, none of it past the corner, and on the
+## corner what goes on toward its span. It reads neither rock_holds nor rock_n: a man whose own
+## step the rock stopped is not held fast, but his legs still load the rock.
+static func rock_into(c: SoldierPushBack.Crowd, i: int, d: Vector2, scale: float = 1.0) -> float:
 	if c.holds[i] == 0:
 		return 0.0
 	var p: Vector2 = c.pos[i]
@@ -88,8 +95,44 @@ static func rock_into(c: SoldierPushBack.Crowd, i: int, d: Vector2) -> float:
 	for e in range(far.size()):
 		if far[e] <= reach:
 			var a: int = int(f[5 * e])
-			part[a] = maxf(part[a], -f[5 * e + 4] * d[a])
+			var b: int = 1 - a
+			var into: float = -f[5 * e + 4] * d[a]
+			# Where the rock turns away at an end of the face (a corner of it, not a seam or a hollow),
+			# the face bears no more of `d` than goes on along it from where he stands toward its span:
+			# the rock lies only on that side of the corner.
+			var low: float = _per(p[b] - f[5 * e + 2], scale) + d[b]
+			if low < into and _turns(c.group_grown[c.group[i]], f, 5 * e, f[5 * e + 2], true):
+				into = low
+			var high: float = _per(f[5 * e + 3] - p[b], scale) - d[b]
+			if high < into and _turns(c.group_grown[c.group[i]], f, 5 * e, f[5 * e + 3], false):
+				into = high
+			part[a] = maxf(part[a], into)
 	return part.length()
+
+
+## A distance `x` wu in shares of a step `scale` wu long: for no step, as the step shrinks to
+## nothing, without end but for no distance at all.
+static func _per(x: float, scale: float) -> float:
+	if scale > 0.0:
+		return x / scale
+	return INF if x > 0.0 else (-INF if x < 0.0 else 0.0)
+
+
+## Whether the rock of `rects` turns away at the end `end` (its low end if `low`) of the face at
+## `faces[e]` (RockFaces.of): no rect holds the ground just past that end on the rock's side of the
+## face, so the end is a corner of the rock, not a seam with a face going on nor a hollow.
+static func _turns(rects: Array[Rect2], faces: PackedFloat32Array, e: int, end: float, low: bool) -> bool:
+	var a: int = int(faces[e])
+	var b: int = 1 - a
+	var at: float = faces[e + 1]
+	for r: Rect2 in rects:
+		var past: bool = r.position[b] < end and end <= r.end[b] if low \
+				else r.position[b] <= end and end < r.end[b]
+		var inside: bool = r.position[a] <= at and at < r.end[a] if faces[e + 4] < 0.0 \
+				else r.position[a] < at and at <= r.end[a]
+		if past and inside:
+			return false
+	return true
 
 
 ## How much of man `a`'s own step contact took away toward man `b` of `c`, at most the part of his
@@ -103,6 +146,13 @@ static func _into(c: SoldierPushBack.Crowd, a: int, b: int) -> float:
 			- maxf(0.0, t - c.start[a].distance_to(c.start[b]))
 	return minf(maxf(0.0, c.step[a].dot(toward)),
 			(c.step[a] - (c.pos[a] - c.start[a])).dot(toward) + maxf(0.0, deeper))
+
+
+## Man `i` of `c`'s own step as he took it: his step (Crowd.step) with what the rock and the trunks
+## held him back off it in the body step before he was gathered (Crowd.held_off), so the part that
+## went into them is read though the body step took it away.
+static func own_step(c: SoldierPushBack.Crowd, i: int) -> Vector2:
+	return c.step[i] - c.held_off[i]
 
 
 ## The roundoff in man `i` of `c`'s position as he stands now (PushBackRoundoff.at).

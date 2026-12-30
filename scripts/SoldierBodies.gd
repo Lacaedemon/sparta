@@ -1112,6 +1112,7 @@ static func _keep_out_of_terrain(unit: Unit, n: int, guard: Dictionary, delta: f
 		if q == p:
 			continue
 		unit._sim_soldier_pos[i] = q
+		BodyStep.held_off(unit, i, q - p)
 		var push: float = p.distance_to(q)
 		var outward: Vector2 = (q - p) / push
 		if push > visible_push:
