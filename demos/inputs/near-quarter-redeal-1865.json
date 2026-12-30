@@ -28,6 +28,7 @@
     {"tick": 1000, "uid": 0, "field": "state", "value": "MOVING"}
   ],
   "defect_exemptions": {
-    "file_crossing": {"uids": [1], "reason": "Measured 2026-12-26: the four men left of the brittle attacker (uid 1), scattered by their rout, rally at about tick 884 and fall in on the man they rally on, wherever each has run to, so some cross to their files. It reads 0.5, 0.67, 0, and 0.75 of them on seeds 0 to 3 against 0.15. The clip is about the block that stood (uid 0)."}
+    "file_crossing": {"uids": [1], "reason": "The four men left of the brittle attacker (uid 1), scattered by their rout, rally and fall in on the man they rally on, wherever each has run to, so some cross to their files. Measured 2026-12-30 at the clip's own ticks on seeds 0 to 4, against 0.15: 1.0 on seed 2, 0.5 on seed 3 and within it on the others. Read every second tick, all five are within it. The clip is about the block that stood (uid 0)."},
+    "path_crossing": {"uids": [1], "reason": "The four men left of the brittle attacker (uid 1), scattered by their rout, rally and fall in on the man they rally on, wherever each has run to, so some cross to their files. Measured 2026-12-30 at the clip's own ticks on seeds 0 to 4, against 0.15: 0.21 on seed 0, 0.9 on seed 2 and within it on the others. Read every second tick, all five are within it."}
   }
 }

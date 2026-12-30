@@ -69,7 +69,10 @@
       "zoom": 1.0
     }
   ],
-  "defect_exemptions": {"path_crossing": {"uids": [0], "reason": "Riders who each took a runner of their own come home from scattered spots. All of them round the ridge's left end, and beyond it a few ride past one another as they spread out to their places (a worst window of 0.2 against the limit of 0.15, and 0.1 when they rode in files behind one or two runners). Four other seeds of this clip pass the check, and test_riders_fall_in guards how riders change places."}},
+  "defect_exemptions": {
+    "file_crossing": {"uids": [0], "reason": "Riders who each took a runner of their own come home from scattered spots. All of them round the ridge's left end, and beyond it a few ride past one another as they spread out to their places. Measured 2026-12-30 on seeds 0 to 4, against 0.15: 0.33 on seed 0, read every second tick, and 0.33 on seed 2 at the clip's own ticks. test_riders_fall_in guards how riders change places."},
+    "path_crossing": {"uids": [0], "reason": "Riders who each took a runner of their own come home from scattered spots. All of them round the ridge's left end, and beyond it a few ride past one another as they spread out to their places. Measured 2026-12-30 on seeds 0 to 4, against 0.15: at the clip's own ticks 0.2 on seed 0 and 0.23 on seed 1, and 0.17 on seed 4 with the website sweep's ticks. Read every second tick, all five are within it."}
+  },
   "steps": [
     {
       "tick": 5,

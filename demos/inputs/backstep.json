@@ -51,13 +51,5 @@
       "value": "MOVING"
     }
   ],
-  "spawn_fingerprint": "b7fb0070f15ca6a7eb076708f1656004",
-  "defect_exemptions": {
-    "overlap": {
-      "uids": [
-        5
-      ],
-      "reason": "Opposing line unit across the field engages and compresses slightly during line advance. Measured on the density re-pin."
-    }
-  }
+  "spawn_fingerprint": "b7fb0070f15ca6a7eb076708f1656004"
 }
