@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/column-strung-out-in-the-water-2130.json",
+  "caption": "Each man wades at his own pace. A column of 48 spearmen crosses a stream 0.85 m deep: the ranks that have climbed out stride on while those behind are still in the water, so the column draws out to three times its length, and it closes up when the last man is over. Before, the whole block went at the pace of its slowest man.",
+  "fixed_fps": 30,
+  "max_frames": 1660,
+  "fps": 15,
+  "width": 720
+}

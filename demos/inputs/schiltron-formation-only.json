@@ -13,7 +13,7 @@
     {
       "tick": 8,
       "click": [
-        291,
+        271,
         237.0
       ]
     },
@@ -30,5 +30,5 @@
     60,
     90
   ],
-  "spawn_fingerprint": "162bed3a3bdaf3f7ac00045254efa6d9"
+  "spawn_fingerprint": "b7fb0070f15ca6a7eb076708f1656004"
 }

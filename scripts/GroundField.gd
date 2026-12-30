@@ -22,6 +22,8 @@ var _rects: Array[Rect2] = []
 var _grounds: Array[Dictionary] = []
 ## The rivers cut through this ground, in the map's order.
 var rivers: Array[River] = []
+## The trunks and boulders that stand on this ground; null where there are none.
+var standing: StandingBodies = null
 
 
 func _init(default_ground: Dictionary) -> void:

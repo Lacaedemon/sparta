@@ -1,0 +1,111 @@
+{
+ "_comment": "The men of a broken unit part ways. Forty-five archers break in front of a block of enemy spearmen to the south, with a company of friends standing to the north-east. Nothing in this script says how they run: every man makes up his own mind as he breaks, as in any battle. Some make north for their camp, some for the friends; some go with the crowd, some behind a comrade, some alone. So by tick 330 they are spread over some 500 wu from west to east, where 45 men who all ran with the crowd for the camp would hold the breadth of about 290 wu they broke with. all_teams_control keeps the enemy standing. Before tick 340 no man has reached the friends.",
+ "seed": "19973",
+ "all_teams_control": true,
+ "map": {
+  "field": [
+   1600,
+   1500
+  ],
+  "terrain": [],
+  "spawn_lines": [
+   300.0,
+   1200.0
+  ]
+ },
+ "camera": [
+  {
+   "tick": 0,
+   "x": 860,
+   "y": 640,
+   "zoom": 0.75
+  }
+ ],
+ "scenario": [
+  {
+   "team": 0,
+   "type": "Archers",
+   "x": 700,
+   "y": 900,
+   "count": 45,
+   "facing": [
+    0,
+    1
+   ],
+   "morale": 1.0,
+   "starting_state": 3
+  },
+  {
+   "team": 0,
+   "type": "Infantry",
+   "x": 1150,
+   "y": 420,
+   "count": 40,
+   "facing": [
+    0,
+    1
+   ]
+  },
+  {
+   "team": 1,
+   "type": "Spearmen",
+   "x": 700,
+   "y": 1130,
+   "count": 60,
+   "facing": [
+    0,
+    -1
+   ]
+  }
+ ],
+ "steps": [],
+ "state": [
+  8,
+  60,
+  120,
+  180,
+  240,
+  300,
+  340
+ ],
+ "expect": [
+  {
+   "tick": 8,
+   "uid": 0,
+   "field": "position",
+   "value": [
+    700,
+    900
+   ],
+   "tol": 3
+  },
+  {
+   "tick": [
+    8,
+    340
+   ],
+   "uid": 0,
+   "field": "state",
+   "value": "ROUTING"
+  },
+  {
+   "tick": 340,
+   "uid": 0,
+   "field": "soldiers",
+   "value": 45
+  },
+  {
+   "tick": 340,
+   "uid": 0,
+   "field": "position",
+   "min": [
+    760,
+    null
+   ],
+   "max": [
+    900,
+    null
+   ]
+  }
+ ]
+}

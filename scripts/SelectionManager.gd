@@ -139,7 +139,6 @@ const ORDER_SUPPORT_COLOR: Color = Color(0.4, 0.95, 0.7, 0.9)
 
 # Demo-pointer overlay (#247): a replay reproduces what the player did with the mouse.
 const DEMO_CURSOR_COLOR: Color = Color(1.0, 1.0, 1.0, 0.95)
-const DEMO_SELECT_COLOR: Color = Color(0.95, 0.95, 0.3, 0.9)   # match the live selection ring
 const DEMO_PULSE_WINDOW: int = 30        # ticks an order's click-pulse lingers (~0.5 s at 60 Hz)
 const DEMO_PULSE_BASE_R: float = 6.0     # pulse ring's starting radius (px)
 const DEMO_PULSE_GROWTH: float = 0.9     # px the pulse ring expands per tick of age
@@ -176,6 +175,7 @@ var _grip_state: Array = []
 var _rmb_down: bool = false
 var _rmb_dragging: bool = false
 var _rmb_start: Vector2 = Vector2.ZERO
+var _replay_highlighted: Array = []   # uids edged by _highlight_replay_selection
 var _rmb_shift: bool = false   # Shift state captured at right-button press
 # Live multi-unit form-up distribution mode (a FormUpDist value). Starts at the persisted
 # default and is cycled on the fly by FORM_UP_DIST_CYCLE_KEY; _form_up_dist_default tracks
@@ -2126,10 +2126,11 @@ func _clear_selection() -> void:
 func _refresh_hud() -> void:
 	if _hud == null:
 		return
-	# Drop any units that died/routed out of the selection.
+	# Drop any unit that died or broke: a routed unit obeys nobody (Unit._rout takes its mark away), and
+	# one that rallies has to be selected again, so what is marked and what takes orders are the same.
 	var live: Array = []
 	for u in _selected:
-		if is_instance_valid(u):
+		if is_instance_valid(u) and u.state != UnitRef.State.DEAD and u.state != UnitRef.State.ROUTING:
 			live.append(u)
 	_selected = live
 	if _selected.is_empty():
@@ -2577,8 +2578,11 @@ func _order_cursor_texture(color: Color) -> ImageTexture:
 func _draw() -> void:
 	_draw_orders()
 	# During a demo replay with a recorded pointer track, redraw the player's mouse:
-	# selection halos, the drag-box, click pulses and the cursor with its armed stance.
-	if _demo_orders_active() and Replay.has_pointer_track():
+	# the units they had selected, the drag-box, click pulses and the cursor with its stance.
+	var showing_pointer: bool = _demo_orders_active() and Replay.has_pointer_track()
+	_highlight_replay_selection(Replay.pointer_for_tick(_battle.current_tick()).get("sel", [])
+			if showing_pointer else [])
+	if showing_pointer:
 		_draw_demo_pointer()
 	_draw_resize_handles()
 	_draw_form_up_preview()
@@ -2686,7 +2690,8 @@ func set_cursor_override(world_pos: Variant) -> void:
 func pointer_state() -> Dictionary:
 	var sel: Array = []
 	for u in _selected:
-		if is_instance_valid(u) and u.state != UnitRef.State.DEAD:
+		# `selected`, not only the list: a unit that broke is still in the list, unmarked.
+		if is_instance_valid(u) and u.selected and u.state != UnitRef.State.DEAD:
 			sel.append(u.uid)
 	return {
 		"cursor": _cursor_world(),
@@ -2751,10 +2756,27 @@ func _key_label(event: InputEventKey) -> String:
 	return prefix + s
 
 
-## Replay-only: draw the recorded pointer for the current tick — selection halos on the
-## still-living selected units, the multi-select drag-box, an expanding pulse at each
-## recently-issued order, and the cursor reticle tinted by the armed stance (with a stance
-## label). Reads the pointer track via Replay; touches no simulation state.
+## Replay-only: edge the men of the units in `uids`, the ones the player had selected, as a
+## live selection is, and take the edge off any that have left it.
+func _highlight_replay_selection(uids: Array) -> void:
+	for uid in _replay_highlighted:
+		if not uids.has(uid):
+			_set_replay_highlight(int(uid), false)
+	# Set on every call, not only on a change: a rewind replaces the unit nodes.
+	for uid in uids:
+		_set_replay_highlight(int(uid), true)
+	_replay_highlighted = uids.duplicate()
+
+
+func _set_replay_highlight(uid: int, on: bool) -> void:
+	var u: UnitRef = _battle.unit_by_uid(uid)
+	if u != null:
+		u.selected_in_replay = on
+
+
+## Replay-only: draw the recorded pointer for the current tick -- the multi-select
+## drag-box, an expanding pulse at each recently-issued order, and the cursor reticle tinted
+## by the armed stance (with a stance label). Reads the pointer track via Replay; touches no simulation state.
 func _draw_demo_pointer() -> void:
 	var tick: int = _battle.current_tick()
 	var p: Dictionary = Replay.pointer_for_tick(tick)
@@ -2763,14 +2785,6 @@ func _draw_demo_pointer() -> void:
 	# Discrete state (selection, drag, stance) snaps at keyframes via `p`; the cursor itself
 	# interpolates between keyframes so it visibly glides rather than teleporting.
 	var cursor: Vector2 = Replay.pointer_cursor_for_tick(tick)
-
-	# Selection halos: a yellow ring around each still-living selected unit, matching the
-	# live selection ring (units aren't flagged `selected` during playback, so draw it here).
-	for uid in p["sel"]:
-		var u: UnitRef = _battle.unit_by_uid(int(uid))
-		if u != null and u.state != UnitRef.State.DEAD:
-			draw_arc(u.global_position + u.block_centre_offset(),
-					u.render_block_extent() + 4.0, 0.0, TAU, 36, DEMO_SELECT_COLOR, 2.0)
 
 	# Drag-box: the marquee from its recorded start corner to the (gliding) cursor.
 	if bool(p["drag"]):

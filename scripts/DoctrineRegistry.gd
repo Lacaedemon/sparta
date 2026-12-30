@@ -20,6 +20,12 @@ class_name DoctrineRegistry
 ##                              than a claim that the doctrine envelops (screening.json is the
 ##                              shipped example). Omitting it fails the whole profile to {},
 ##                              which silently reverts that army to the built-in defaults.
+##   envelop_wings              optional: "one" (the default) sends units round one end of the
+##                              enemy's line, "both" round both (WingsSent).
+##   envelop_onto               optional: "flank" or "rear", where they fall on him
+##                              (RoundTheFlank). Left out, horse take the rear and foot the flank.
+##   wing_share                 optional, 0.0-1.0: the part of the line sent in each wing; a
+##                              third if left out.
 ##   defend_ratio_threshold     optional: General.select_plan picks "defend" (if known) when
 ##                              the team's active unit ratio drops at or below this threshold
 ##                              (e.g. falling back to defense when outnumbered).
@@ -61,6 +67,12 @@ const REQUIRED_KEYS := [
 	"name", "plans", "envelop_ratio_threshold", "reserve_fraction",
 	"reserve_commit_morale_threshold", "pursue_routers", "subcommander_rank",
 ]
+
+## The named forms of going round the enemy's flank, by the key that picks each.
+const ENVELOP_FORMS := {
+	"envelop_wings": [WingsSent.ONE_WING, WingsSent.BOTH_WINGS],
+	"envelop_onto": [RoundTheFlank.ONTO_FLANK, RoundTheFlank.ONTO_REAR],
+}
 
 ## Cache: doctrine id (filename stem, e.g. "aggressive") -> parsed Dictionary. Built lazily on
 ## first lookup (not at class load like LoadoutRegistry's literal tables, since these are files
@@ -126,6 +138,14 @@ static func parse_doctrine(raw: Dictionary) -> Dictionary:
 	}
 	if raw.has("defend_ratio_threshold"):
 		out["defend_ratio_threshold"] = float(raw["defend_ratio_threshold"])
+	for key in ENVELOP_FORMS:
+		if raw.has(key):
+			if raw[key] not in ENVELOP_FORMS[key]:
+				push_warning("Doctrine profile: '%s' must be one of %s" % [key, ENVELOP_FORMS[key]])
+				return {}
+			out[key] = raw[key]
+	if raw.has("wing_share"):
+		out["wing_share"] = clampf(float(raw["wing_share"]), 0.0, 1.0)
 	if raw.has("skirmisher_screen"):
 		out["skirmisher_screen"] = bool(raw["skirmisher_screen"])
 	if raw.has("reserve_instructions"):

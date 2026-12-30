@@ -113,6 +113,10 @@ func test_two_from_either_bank_take_turns_at_a_ford() -> void:
 				for u: Unit in units:
 					deep[0] += Array(u._sim_soldier_pos).filter(PathField.for_unit(u).is_blocked).size())
 	assert_true(done, "both marches end")
+	for _t in range(1500):   # the last men still wade as their leader comes to his mark
+		if range(2).all(func(i: int) -> bool: return units[i].position.distance_to(marks[i]) < 10.0):
+			break
+		await get_tree().physics_frame
 	assert_eq(deep[0], 0, "nobody is pushed into the deep")
 	for i in range(2):
 		assert_lt(units[i].position.distance_to(marks[i]), 10.0, "block %d is over" % i)
@@ -162,6 +166,8 @@ func test_one_who_waits_his_turn_at_a_ford_does_not_set_off_into_it() -> void:
 	for i in range(2):
 		_battle.enqueue_order([units[i].uid], marks[i], -1)
 	assert_true(await _until_done(units, 9000), "both marches end")
+	for _t in range(300):   # its leader is there first: his men, who waded on after him, come up
+		await get_tree().physics_frame
 	for i in range(2):
 		assert_lt(units[i].position.distance_to(marks[i]), 5.0, "block %d is at its mark" % i)
 

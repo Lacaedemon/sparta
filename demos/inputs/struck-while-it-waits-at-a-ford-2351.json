@@ -1,5 +1,5 @@
 {
- "_comment": "A river 12 m across with one ford 9 m wide. Sixty swordsmen come over it from the north for a mark to the south-east; forty-eight spearmen in closed ranks on the south bank, bound north-west, turn about and go back to give them room, their rear man leading, and wait their turn. The men of both keep formation on each other. Fifty foes come up from the west and strike the spearmen in the flank as they wait: they turn on them, break them, take up their ground again, and make for the ford once the swordsmen have wheeled out past them. Both sides are ordered by the script. A small body of foes stands far off, so that the battle does not end with the rout.",
+ "_comment": "A river 12 m across with one ford 9 m wide. Sixty swordsmen come over it from the north for a mark to the south-east; forty-eight spearmen in closed ranks on the south bank, bound north-west, turn about and go back to give them room, their rear man leading, and wait their turn. The men of both keep formation on each other. Fifty foes come up from the west and strike the spearmen in the flank as they wait: they turn on them, break them, take up their ground again, and make for the ford once the swordsmen have wheeled out past them. Both sides are ordered by the script. A small body of foes stands far off, so that the battle does not end with the rout. The clip ends as the spearmen set off: in the recorded run they stand back at y = 822 until about tick 3300 and are at y = 797 at tick 3540, gaining speed. Over runs 0 to 6 they are at y = 752 to 797 by then, some of them still slow (measured 2026-12-29). The broken men here all run with the crowd for their camp (rout_follow 0, rout_refuge 0), so that they do not run across the fight to the company far off, which only keeps the battle going.",
  "seed": "60417",
  "all_teams_control": true,
  "map": {
@@ -65,7 +65,9 @@
    "facing": [
     1,
     0
-   ]
+   ],
+   "rout_follow": 0,
+   "rout_refuge": 0
   },
   {
    "team": 1,
@@ -246,7 +248,7 @@
    "field": "position",
    "max": [
     718,
-    777
+    800
    ]
   },
   {
@@ -271,10 +273,9 @@
  "defect_exemptions": {
   "follow_error": {
    "uids": [
-    0,
     1
    ],
-   "reason": "The swordsmen's outer files fall back for the ford and come up again beyond it, so their men are out of their places as they walk there; the spearmen turn in their ranks on a foe at their flank and take up their files again after it."
+   "reason": "The spearmen turn in their ranks on a foe at their flank and take up their files again after it."
   }
  }
 }

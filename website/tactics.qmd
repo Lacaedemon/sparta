@@ -43,8 +43,10 @@ plausibly still in view.
 
 A broken unit is no longer a formation: each of its men flees on his own.
 He runs away from the enemy soldiers he can see around him
-and toward his refuge, his own side's back edge of the field, where its camp lies,
-so where the enemy he sees stands between him and that edge,
+and toward his refuge:
+his own side's back edge of the field, where its camp lies,
+or the nearest friendly unit between him and that edge.
+Where the enemy he sees stands between him and his refuge,
 he runs away from them and round them on one side toward it,
 never into them and never standing still in front of them
 (@fig-router-runs-from-foes).
@@ -58,22 +60,27 @@ A man who finds his way ahead and to either side shut within his weapon's reach,
 by rock or by enemy soldiers,
 turns to the enemy soldier nearest him and fights,
 and runs again once a way opens.
-He also takes part of his line from the comrades he can see running ahead of him,
-whichever file they stood in, since the files have broken up,
-so the rout streams away as a crowd rather than scattering at random.
+Some men go with the crowd:
+such a man takes part of his line from the comrades he can see running ahead of him,
+whichever file they stood in, since the files have broken up.
+Others fall in behind the nearest comrade ahead, and others run on their own.
 Comrades streaming round both sides of a block pull him toward neither.
+He presses on past the comrades who come the other way and gives way to none of them:
+it is they who keep clear of him.
 The unit's flag and marker stand at the centre of its fleeing men,
 and its facing is the way they run.
 Fleeing men made for a place of safety, and not all for the same one:
 after Delium, Thucydides says, some made for Delium and the sea,
 some for Oropus, and others for Mount Parnes (4.96.7).
-The game builds the back edge of the field as one refuge,
-and the nearest friendly unit as another, as a variant.
+So each man makes up his own mind as he breaks, both how he runs and which refuge he makes for,
+and keeps to it until his unit rallies.
+No source says how many men did which, so the game gives each choice an equal share.
 
 Horse ride a rout down rider by rider.
 A rider under an order to pursue
 (an attack on the broken unit, or the Chase or Sweep routers stance)
-rides at the nearest routed man he can see and strikes the runners he reaches,
+rides at the nearest routed man he can see whom no comrade closer to that man is on already,
+and strikes the runners he reaches,
 while he sees one;
 a rider who sees none keeps his place in the ranks and the unit's own order.
 Sent after one broken unit, he goes for its men alone,
@@ -205,7 +212,7 @@ breaks while still in contact and flees north and east.
 Each man runs on his own from the infantry he sees,
 the leading men first and the men still pressed against the infantry as they get free,
 and the infantry follows in its ranks.
-It stays close enough behind that the spearmen never get clear of it in this clip.
+The spearmen get clear of it as they run, and rally.
 :::
 
 - **Routs are contagious.** A nearby ally watching a unit break is more likely to
@@ -408,10 +415,17 @@ isolated recovery above (@fig-morale-recovery), where nothing interferes.
 ```
 
 A team's last unit routs. A lone player infantry is broken and flees, its flag fading;
-the enemy keeps after it, since a routing unit is still fair game, and stays on its
-heels as it goes. The point: the battle stays live instead of ending the instant the
+the enemy keeps after it at a jog, since a routing unit is still fair game,
+but falls behind the men who run for their lives. The point: the battle stays live instead of ending the instant the
 last unit broke, for as long as it's still on the field.
 :::
+
+Foot follow a rout in their ranks,
+and each man strikes any runner who comes within reach of his weapon as he goes (@fig-trapped-routing).
+Men who run flat out cannot keep their ranks, so the block follows at a jog.
+The man who leads it, in the middle of the front rank, picks one runner he can see,
+and the block goes where that man goes (@fig-leader-picks-a-runner).
+If he loses him behind a hill he goes on to where he saw him last, and there looks for another.
 
 ::: {#fig-trapped-routing .demo}
 
@@ -424,17 +438,29 @@ last unit broke, for as long as it's still on the field.
 </video>
 ```
 
-Routing beside terrain: a brittle cavalry troop starts just west of the
-impassable hill, every man clear of it, and meets a charge driven straight
-in from its western flank. Opening melee is per-soldier, so the troop fights for a
-while before it breaks;
-it then routs
-and flees north, drifting slightly east, past the hill's west face, every man clear of it,
-with the charge's files still among its own and riding north with it,
-its ranks slanting across its flight as it swings slowly round onto it,
-while its nerve steadies,
-rallying near the end of the clip well past the hill's northern end.
-The clip does not show a detour around the hill.
+Forty swordsmen break with a hill behind them.
+They part and run round it on both sides,
+and the men who follow cut at the runners they catch, some of them against the rock.
+Behind the hill the rest are clear of their pursuers and rally.
+The block that follows goes round the west end after one of them.
+:::
+
+::: {#fig-leader-picks-a-runner .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/leader_picks_a_runner.jpg">
+  <source src="media/leader_picks_a_runner.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Whom a block follows.
+Sixty swordsmen break thirty-two archers, who run and part round a hill.
+The leader of the swordsmen has his eye on a man who goes round the west end,
+and his men follow that way in their ranks.
+Behind the hill the archers rally, and the swordsmen meet them there.
 :::
 
 ## Rank cycling (trained units)
@@ -740,6 +766,8 @@ a halted regiment regenerates,
 a walk is neutral,
 a jog drains slowly,
 and a sprint drains fast.
+A man on ground that slows him pays for his effort, not for the distance:
+keeping up through a wood with men who walk beside it costs him as much as a jog.
 So a regiment that jogs its whole approach arrives sooner than one that walks,
 but arrives with less in the tank,
 and one that sprints the whole way arrives spent ---
@@ -1116,8 +1144,10 @@ missile troops do not press into a melee at all.
 Horsemen sent at an enemy whom your own men in front of them are already fighting
 do not ride into your men's backs (@fig-horse-wait-behind-the-fight).
 They halt a rank's distance behind them and keep their ranks.
+They wait even where your line is so thin that the enemy beyond it is near enough to charge
+(@fig-horse-behind-a-thin-line).
 They go on once the way ahead is clear,
-or once an enemy comes near enough to charge.
+or once an enemy near enough to charge stands before your men on their way.
 The same goes for an order to attack his flank or rear.
 So send them round a flank with a move order if you want them in the fight sooner.
 None of the sources read so far says whether ancient horse waited there or pressed on,
@@ -1136,6 +1166,22 @@ so a staged battle can be set up either way.
 
 Forty horsemen (top) are sent at the spearmen whom their own swordsmen are fighting.
 They walk up, halt a rank's distance behind the swordsmen, and wait there in their ranks.
+:::
+
+::: {#fig-horse-behind-a-thin-line .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/horse_behind_a_thin_line.jpg">
+  <source src="media/horse_behind_a_thin_line.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Thirty-six horsemen (top) are sent at spearmen whom their own swordsmen, three ranks deep, are fighting.
+The spearmen are near enough to charge,
+but the horse halt behind the swordsmen and lose nobody.
 :::
 
 ::: {#fig-rear-attack-edge .demo}
@@ -1669,10 +1715,12 @@ to join the melee directly.
 Above the subcommander sits a general, driven by a **doctrine profile** ---
 data, not code, so a non-programmer can author a new one. Each profile sets:
 
-- **Which army plans it knows** --- an advance-in-line or an envelop split
-  into two wings, picked each AI tick against how the battle actually looks
-  (an envelop needs a real numeric edge over the enemy, not just an
-  even fight).
+- **Which army plans it knows** --- such as an advance in line, or an envelop
+  that sends units round your flank, picked each AI tick against how the
+  battle actually looks (an envelop needs a real numeric edge over the enemy,
+  not just an even fight).
+- **How it goes round your flank** --- round one end of your line or both,
+  and onto your flank or your rear.
 - **A reserve fraction** --- how many units start held back instead of
   joining the active line.
 - **A reserve-commit threshold** --- once the active line's own
@@ -1681,10 +1729,29 @@ data, not code, so a non-programmer can author a new one. Each profile sets:
   enemy down; a cautious one holds the line instead.
 
 Two doctrines reading the identical battle can commit to different plans.
-A held-back reserve doesn't just sit inert, either --- it follows behind
-the advancing active line at a trailing reserve distance, and still turns to
-face a flank threat, forms anti-cavalry square, or answers a nearby ally's
+A held-back reserve doesn't just sit inert, either.
+The general tells its officer which unit of the line to follow.
+From then on the officer keeps his place behind that unit by his own eyes, with no new order each time the line goes on.
+He is told to follow another only when that one has fallen, run, or left the line.
+A reserve on foot follows foot, since it could not keep up with horse.
+It still turns to face a flank threat, forms anti-cavalry square, or answers a nearby ally's
 call for relief, exactly like any other unit.
+
+::: {#fig-reserve-follows-the-line .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/reserve_follows_the_line.jpg">
+  <source src="media/reserve_follows_the_line.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+A reserve that follows its own line.
+The red block on the right swings out to meet a blue block coming down the field, and the block held back goes after it,
+8 to 10 metres behind.
+:::
 
 ::: {#fig-general-doctrine-reserves .demo}
 
@@ -1697,11 +1764,11 @@ call for relief, exactly like any other unit.
 </video>
 ```
 
-A cautious general holds two full-strength units in reserve while three
-weaker units alone meet the enemy. As the front line takes losses its
-morale crosses the doctrine's threshold, and the general folds the
-reserves into the fight --- they advance from their trailing reserve
-positions, march up, and join the melee.
+A cautious general holds two fresh units in reserve, one behind each end of his line,
+while three weaker units alone meet the enemy.
+As the front line takes losses its morale crosses the doctrine's threshold,
+and the general folds the reserves into the fight ---
+they turn at the enemy from where they followed, march up, and join the melee.
 :::
 
 A doctrine can also tell the officers of the reserve, before the battle, what to watch for.
@@ -1758,6 +1825,35 @@ If no plan comes, the game's own general takes over.
 
 An enemy general whose plan was to stand and let the player come.
 His three blocks wait until blue reaches them, and then fight.
+:::
+
+### When it goes round your flank
+
+A general with the numbers to envelop you keeps most of his men in front of
+your line and sends a wing round the end of it.
+He prefers horse, and the side where they stand.
+The wing bears away as it comes on, passes wide of your last unit, and turns in:
+foot onto your flank, horse onto your rear.
+The units behind the first follow in its track.
+
+You can see it coming, because the wing has further to go than the rest.
+Keep a unit back to meet it, stretch your line toward that side,
+or stand with that end of it near the edge of the field, where there is no room to pass.
+He may still go round the other end.
+
+::: {#fig-round-the-flank .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/round_the_flank.jpg">
+  <source src="media/round_the_flank.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Three of the enemy's regiments meet two of spearmen head on.
+The fourth, on their right, bears away, passes the end of the spearmen's line and turns in on their flank.
 :::
 
 ## Player delegation
@@ -2037,6 +2133,13 @@ sprint at full speed once within about 10 m of the target --- so a charge
 arrives at full momentum while the walk-and-jog approach keeps the
 [stamina](#stamina) bill to that final stretch rather than the whole march.
 
+A unit sent at an enemy on its flank turns its ranks as it goes,
+and the man on the outer end has the farthest to walk.
+Its officer holds it to a pace that man can keep,
+and lets it run in as the ranks come square.
+So face a unit toward the enemy before you send it in,
+or its charge starts late.
+
 **Check Walk advance in the unit settings panel** to lock the selection to walk
 pace throughout. This is required for formed stances like shield wall or pike
 phalanx: those formations hold their shape only at a walk, and an auto-sprint will
@@ -2291,15 +2394,53 @@ No source we hold says when such a march is over, so this too is the sim's own r
 
 A levy, or a troop of horse ordered to run, skips the pivot:
 its heading turns straight onto its path.
-When you send it to a place (a move order, or a step back out of a fight),
+When you send it to a place (a move order, or a step back out of a fight), or a levy against an enemy,
 its men still do not run to new places as it turns:
 the block's ranks come round after the new heading
 no faster than the men on its far corners can jog,
 so a deep block setting off a few tens of degrees off its front keeps its men in their places
 instead of sending them across the formation.
-A march on an enemy (an attack, a chase or a caracole) still swings its ranks round at once,
-except the ranks of drilled foot, whose men keep formation on each other:
-they come round no faster than the men can follow.
+A levy sent at an enemy close by, up to about 75 degrees off its front,
+reaches him before its ranks have come round,
+fights as it stands, and finishes the turn once it is clear of the fight.
+Sent at an enemy further round than that, its men first turn where they stand,
+as a drilled block's do.
+Their ranks then come square to the new way by the shorter road,
+so against an enemy behind them the rear rank leads.
+Give them room for it: sent at an enemy close by, any block of foot must run and turn at once,
+and the men on its outer end come in some metres behind the rest.
+
+::: {#fig-undrilled-attack-keeps-ranks .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/undrilled_attack_keeps_ranks.jpg">
+  <source src="media/undrilled_attack_keeps_ranks.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+112 undrilled spearmen are sent at swordsmen about 60 degrees off their front.
+They turn onto their way at once,
+and the line comes round after them no faster than the men on its ends can follow.
+:::
+
+::: {#fig-levy-ranks-come-round .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/levy_ranks_come_round.jpg">
+  <source src="media/levy_ranks_come_round.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+96 undrilled spearmen are sent at swordsmen behind their right.
+The men turn about where they stand,
+and the line comes square to its way with the rear rank leading before they meet the enemy.
+:::
 
 **Re-facing to fight** has a cost of its own. When a unit engages an enemy that is
 roughly a quarter-turn or more off its current front --- attacked in the flank, or
@@ -2355,7 +2496,9 @@ it keeps its heading, and its men strike the runners in their reach.
 So do the men of any unit that stands or fights:
 a rider shut in among a foot block's ranks when his troop breaks
 is struck by the men beside him, however far off the rest of his troop has fled.
-A troop also snaps round onto an enemy formed in a square or schiltron, whose faces it slides along.
+A troop wheels onto an enemy formed in a square or schiltron as it does onto any other,
+so horse fighting one square and sent on to the next beside it come round toward it steadily while they fight.
+Contact comes and goes in a press, and the troop carries its wheel on through the moments without it.
 
 ::: {#fig-cavalry-wheel-past-threshold .demo}
 
@@ -2368,12 +2511,42 @@ A troop also snaps round onto an enemy formed in a square or schiltron, whose fa
 </video>
 ```
 
-A squadron of 24 horse is charged at an angle by 20 enemy horse,
-whose centre presses in to about 1.6 m from the squadron's own,
-so the bearing the squadron wheels onto runs away from it faster than it can turn.
-It falls more than 75 degrees behind and keeps wheeling, its ranks turning with its heading.
-Before, it stopped to turn in place with its blows held back,
-which left its ranks lying 48 degrees off the way it faced.
+A squadron of 24 horse, facing south, is charged by 20 enemy horse from its left front,
+56 degrees off the way it faces.
+It meets them where it stands and wheels onto them as it fights, its ranks turning with its heading.
+:::
+
+::: {#fig-horse-to-the-next-square .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/horse_to_the_next_square.jpg">
+  <source src="media/horse_to_the_next_square.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+64 horse (red) fight the left-hand of two squares of spearmen,
+and are then ordered on to the right-hand one.
+The troop's front turns no faster than its outer riders can follow,
+and is still coming round as the clip ends.
+:::
+
+::: {#fig-horse-carry-the-wheel-on .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/horse_carry_the_wheel_on.jpg">
+  <source src="media/horse_carry_the_wheel_on.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+60 horse (blue) fight one ring of spearmen and are ordered on to a second, to their left.
+They lose contact now and then as they come round,
+and their front goes on turning no faster than the outer riders can follow.
 :::
 
 The upshot: catching a unit on
@@ -3380,7 +3553,7 @@ and a custom map can also lay [rivers](#rivers-and-fords):
 
 | Patch | Colour | Effect |
 | --- | --- | --- |
-| **Forest** | Dark green | Passable - units can enter, but movement is slowed to **60%** of normal speed |
+| **Forest** | Dark green | Passable - units can enter, but movement is slowed to **60%** of normal speed, and each man goes round the trunks in his way |
 | **Hill** | Tan | **Impassable** - units route around it via A\* pathfinding |
 
 Terrain patches and their movement effects.
@@ -3393,6 +3566,57 @@ holds rank-and-file around the turn instead of smearing into a crowd. The forest
 is a different trade-off: going *around* it costs distance; going *through* it costs
 time. Generally it is faster to push cavalry or fast-moving infantry through rather
 than around a narrow forest.
+
+Each man is slowed by the ground under his own feet, not by where the block's middle stands.
+Where only one wing of a regiment goes through a wood:
+
+- **At a walk** the line holds, but the men in the wood work harder to keep up, and tire.
+- **At a jog** they cannot keep up: they drop back and leave a gap in the line,
+  which closes only once the regiment halts and they run up into their places.
+
+So walk a line that brushes a wood, or give it clear ground, and look for the gap when an enemy line jogs past one.
+
+::: {#fig-own-ground .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/own_ground.jpg">
+  <source src="media/own_ground.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Seventy-two swordsmen jog straight on, with a wood in the way of the three files on their left.
+Those files drop back in the wood while the rest jog on beside it,
+and they run up into the line again when the regiment halts.
+:::
+
+In the forest every trunk stands in the way, and a custom map can also lay **boulder fields**, where every stone does.
+Each man goes round the one in front of him by himself:
+
+- **In woods** the trunks stand about 5 m apart, so a block gets through with its files parting and closing,
+  and it is whole again on the far side.
+- **Among boulders** there is less room beside each stone.
+  Men wait behind it for their turn, and the block strings out until it is clear.
+
+So give a boulder field a wide berth when a foe is near, and expect gaps in any line that fights among trees.
+
+::: {#fig-through-the-trees .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/through_the_trees.jpg">
+  <source src="media/through_the_trees.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Sixty foot march through a belt of old woods.
+Each man bears round the trunk in his own way, the files part and close again,
+and the block comes out whole.
+:::
 
 A unit rounds a hill corner by corner, far enough out for the whole block to swing clear of the rock.
 At each corner it makes for the next one along, never back to the one it has passed,
@@ -3604,8 +3828,10 @@ A custom map can run a river across the field, dark where it is deep and pale at
 - **Wading is slow** --- water to a man's knees takes more than a third off his walking pace, and deeper water takes more.
   A run or a charge loses more than a walk does.
 - **Banks are slow to climb** --- the way out of a river costs more time than the way in.
-- **A block keeps its ranks in the water** --- it goes at the pace of the man the water or the bank slows most,
-  until the last of its men is out.
+- **A river draws a block out** --- each man wades at his own pace, so the first out stride on while the last are still in the water,
+  and they close up again once all are over (@fig-strung-out).
+  Wading hard to keep up tires them.
+  Give your men time to close up on the far bank before they fight, and strike an enemy before he has done so.
 - **Men in the water stand badly** --- the water takes weight off their feet,
   so a blow knocks them back or down more easily than the men on the bank.
   Hold the far bank and let the enemy come to you through the ford.
@@ -3613,12 +3839,17 @@ A custom map can run a river across the field, dark where it is deep and pale at
   Where the ford is narrower than its front, drilled infantry fall their outer files back behind the middle,
   go through, and [come up into line again](#a-friendly-unit-standing-in-the-way) on the far side.
   That takes time, and the block is deep and narrow while it lasts, so guard the far bank.
+  A block with no room to turn at the water's edge gets in line with the ford first, a little way back on the bank,
+  and goes straight over from there with all its men (@fig-in-line-with-the-ford).
 - **Cavalry and undrilled infantry need room** --- they cannot fall files back,
   so give them a front narrower than the ford first.
 - **Marching units take turns, attacking units do not** --- one that follows another over keeps clear of its rear,
   and of two that come from either bank, the one farther from the ford waits until the other is over and past it.
   It halts far enough off for the other to come out and wheel round it, and steps back if it is too near.
   If an enemy falls on it while it waits, it fights, and marches on when its turn comes.
+  A man left outside it after such a fight walks back to his place, and the unit stands where it is meanwhile.
+  Two that meet between two rivers, each bound over the river behind the other, do not both wait:
+  [as on open ground](#a-friendly-unit-standing-in-the-way), one stands and the other goes round it (@fig-between-two-rivers).
 - **With no way over, the river holds** --- a unit ordered over halts on the near bank,
   and one going at an enemy on the far side stops at the water's edge.
 - **A river hides nobody** --- men see and shoot across it.
@@ -3639,6 +3870,37 @@ The ford, the pale stretch, is narrower than their front,
 so their outer files fall back behind the middle ones, they go over, and the files come up again beyond.
 :::
 
+::: {#fig-in-line-with-the-ford .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/in_line_with_ford.jpg">
+  <source src="media/in_line_with_ford.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+40 infantry to the left of a narrow ford are sent over it.
+Their outer files fall back, the deep column marches aslant to a place in line with the ford,
+and goes straight over, so nobody is left against the deep water.
+:::
+
+::: {#fig-between-two-rivers .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/between_two_rivers.jpg">
+  <source src="media/between_two_rivers.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Two blocks of 44 infantry march at each other between two rivers, each bound over the ford behind the other.
+The one from below stands while the other goes round it, and then both go on to their fords.
+:::
+
 ::: {#fig-wading .demo}
 
 ```{=html}
@@ -3652,6 +3914,21 @@ so their outer files fall back behind the middle ones, they go over, and the fil
 
 Two blocks of 28 infantry set off side by side.
 The left ford is 0.35 m deep and the right one 1.1 m, so the left block is over first.
+:::
+
+::: {#fig-strung-out .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/strung_out.jpg">
+  <source src="media/strung_out.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+48 spearmen in column wade a stream 0.85 m deep.
+The ranks that are out stride on, so the column draws out to three times its length, and closes up when the last man is over.
 :::
 
 ::: {.callout-tip}
@@ -3689,7 +3966,8 @@ A unit marching up behind a friendly unit that is itself on the march slows down
 
 Two friendly units that march at each other both halt as they come up on each other (@fig-friends-meet-head-on).
 The one with fewer men goes first, since it has the shorter way round.
-The other stands until it has gone by, and then marches on.
+Where the two stand too close for it to wheel, it keeps its front and goes off by the flank, past the end of the other (@fig-round-by-the-flank).
+The other stands until it has gone by, and then marches straight on.
 At a [ford](#rivers-and-fords) the one farther from the water waits instead, whichever is larger.
 One that has come over goes on before one that stands in its way and has yet to cross.
 No source found so far tells how two friendly units settled this, so which goes first is the game's own reading.
@@ -3703,6 +3981,10 @@ Nor is one whose ranks the marching unit is already in the midst of, as skirmish
 
 Where no way past is open, a unit halts where it comes up on the friends in its way, and its order ends there.
 So does a unit sent into the midst of a friendly unit.
+A drilled block of foot sent close behind or before a line from that line's side goes in by the flank (@fig-close-behind-line).
+With its front turned the way it goes, it would have no room there beside the line.
+Between friends and a hill there can be too little room on any front: then it halts as near its mark as it fits, and its order ends there.
+That it goes in so is the game's own reading.
 Where friends stand on only part of the ground it is sent to, as close behind another unit, it goes there all the same.
 Its order ends once the men whose places are taken can get no nearer, and those men stay out of place.
 If you have queued another leg of its march, it halts a little sooner, with room to turn, and then sets off on that leg.
@@ -3713,6 +3995,22 @@ It is not led round anyone when it is sent to take over a fight.
 
 A unit sent to [support](#order-stances) another goes round the friends on its way too, and halts as it comes up on the unit it guards.
 When that unit marches off, its guard waits until it has gone on, and then keeps behind it (@fig-support-keeps-clear).
+
+::: {#fig-close-behind-line .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/close_behind_line.jpg">
+  <source src="media/close_behind_line.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Infantry are sent to a place close behind a line of spearmen, which they come to from the line's flank.
+They go up past the line, turn square to their way, and go in behind it by the right flank.
+
+:::
 
 ::: {#fig-support-keeps-clear .demo}
 
@@ -3750,6 +4048,21 @@ It is given it again when the point changes, when the unit has been moved, or wh
 
 A unit that has gone round friends turns to its mark again, unless the mark lies on ground the unit already covers: then it goes there as it faces.
 The game's authors have found no source that describes a march round a standing friendly unit, so this rule is a guess.
+
+::: {#fig-round-by-the-flank .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/round_by_the_flank.jpg">
+  <source src="media/round_by_the_flank.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+30 infantry march at 60, dead ahead of each other, and the two halt almost touching.
+The 30 have no room to wheel there, so they go off by the flank, past the end of the larger unit and up its side.
+:::
 
 ::: {#fig-friends-meet-head-on .demo}
 
@@ -3846,6 +4159,45 @@ Spearmen, infantry and archers stand in line and are ordered off together, east 
 They step off at different times, and each follows a rank's distance behind the one ahead of it, so all three reach their marks.
 :::
 
+Sent a short way at a slant, units who stand side by side keep their fronts and step across together.
+Each holds back only for friends on the ground its own men are about to cover, and the unit beside it is not on that ground (@fig-line-goes-aslant).
+
+::: {#fig-line-goes-aslant .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/line_goes_aslant.jpg">
+  <source src="media/line_goes_aslant.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Archers, infantry and spearmen stand side by side and are sent a short way north-west as one group.
+All three step off together, each in its ranks, and halt one after the other as each comes to its place.
+:::
+
+Sent farther at a slant, a unit wheels onto its way before it marches off.
+Units who stand close beside each other have no room for that, as each would wheel in among the men of the next.
+So the whole line keeps its front and goes across as it stands, however far it is sent (@fig-line-keeps-front).
+It does so too where the way is short for a broad unit in the line and long for a small one beside it, so that no unit arrives turned from the rest.
+Leave a wider gap between them if you want each unit to turn and face the way it is going.
+
+::: {#fig-line-keeps-front .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/line_keeps_front.jpg">
+  <source src="media/line_keeps_front.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Infantry, spearmen and infantry stand half a metre apart and are sent 15 m north-east as one group.
+None of them turns: they march across with their fronts to the north and halt in line.
+:::
+
 ## Order-response delay
 
 Units don't react instantly to orders. There is a brief **reaction delay** before they
@@ -3896,7 +4248,24 @@ News travels as well. When a unit cannot do what you ordered, it sends a man bac
 its message once he has reached your general. A place off the field is cut short as you give the
 order to several units, so you are told of that at once. With fog of war on, the enemy's general makes his
 plans only on the units he has been told of, sees for himself, or had in view as the battle
-opened. His men near you still act at once on what they see.
+opened. Each of his officers in turn acts on the units he sees for himself or was told of with
+his general's last word. So a unit that only his friends can see is nothing to him until word comes.
+
+::: {#fig-word-of-a-foe .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/word_of_a_foe.jpg">
+  <source src="media/word_of_a_foe.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Word of a foe.
+With fog on, the right-hand red block goes at the spears it sees.
+The left-hand one is out of sight of them, and stands until its general has had the news and sent word.
+:::
 
 - **Order the far units first.** The near ones will hear sooner.
 - **Give the order before you need it.** A unit carries on with its old order until the new

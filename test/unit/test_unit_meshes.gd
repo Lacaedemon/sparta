@@ -200,6 +200,34 @@ func test_figure_outline_meshes_stay_flat_and_shadowless() -> void:
 	assert_eq(_surface_colors(outline).size(), 0, "outline carries no vertex colours")
 
 
+func test_selected_edge_is_an_even_band_round_every_part() -> void:
+	# A part far from the figure's centre, such as a rider's head, gets the same width of
+	# edge as one near it: the edge passes each extreme of the figure by exactly `edge`.
+	var edge := 1.5
+	for is_cav in [false, true]:
+		var polys: Array = UnitMeshes._horse_figure_polys(R) if is_cav \
+				else UnitMeshes._foot_figure_polys(UnitMeshes.FOOT_INFANTRY, R)
+		var men := Rect2(polys[0][0], Vector2.ZERO)
+		for poly in polys:
+			for v in poly:
+				men = men.expand(v)
+		var mesh: ArrayMesh = UnitMeshes.figure_mesh(is_cav, UnitMeshes.FOOT_INFANTRY, R, true, false,
+				0.0, 0.0, edge)
+		var verts: PackedVector2Array = _surface_points(mesh)
+		var band := Rect2(verts[0], Vector2.ZERO)
+		for v in verts:
+			band = band.expand(v)
+		assert_almost_eq(men.position.y - band.position.y, edge, 0.2, "above the head (cav=%s)" % is_cav)
+		assert_almost_eq(band.end.y - men.end.y, edge, 0.2, "below the feet (cav=%s)" % is_cav)
+
+
+func _surface_points(mesh: ArrayMesh) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for v in mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+		out.append(Vector2(v.x, v.y))
+	return out
+
+
 func test_mark_meshes_stay_flat() -> void:
 	# The zoomed-out marks are unchanged by the figure shading work.
 	assert_eq(_surface_colors(UnitMeshes.pointer_mesh(R)).size(), 0, "pointer stays flat")

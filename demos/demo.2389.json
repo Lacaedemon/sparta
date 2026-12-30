@@ -1,0 +1,4 @@
+{
+  "skip": true,
+  "reason": "This changes only how GitHub's machines install the tools that record clips. The game is the same, so there is nothing in a battle to show."
+}

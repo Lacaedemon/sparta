@@ -301,6 +301,12 @@ static func step(unit: Unit, delta: float) -> void:
 	# the tick it happens. The body still arrives at its slot below (it's down, not removed).
 	# A man off the unit's pace -- a routed man, a rider riding a runner down or home from it, a
 	# rallied man still pulling up -- is billed at the pace he moved last tick (Unit.man_stamina_flow_per_s).
+	# So is a man on slow ground in a unit out of the fight, at the pace the same effort gives on
+	# firm ground. In a fight the whole unit is billed alike on any ground: its effort is charged
+	# by the blow, and no man behind the front is billed for shifting about there on firm ground.
+	var ground: PackedFloat32Array = OwnGround.shares(unit, n)
+	# A river's men wade each at his own pace, and pay for the water as for slow ground (WaterUnderfoot).
+	var wader: Dictionary = WaterUnderfoot.wader(unit)
 	var stamina_flow: float = unit.stamina_flow_per_s() * delta
 	for p in range(n):
 		var was_prone: bool = unit._sim_prone[p] > 0.0
@@ -309,7 +315,11 @@ static func step(unit: Unit, delta: float) -> void:
 		var own_pace: bool = routing or (pulling and unit.pulling_up(p)) \
 				or (pursuing and SoldierPursuitStep.chasing(unit, p)) \
 				or (riders_back and SoldierRideHome.riding_home(unit, p))
-		var flow: float = unit.man_stamina_flow_per_s(p) * delta if own_pace else stamina_flow
+		var share: float = 1.0 if ground.is_empty() else ground[p]
+		if not wader.is_empty():
+			share *= WaterUnderfoot.effort_share(wader, unit._sim_soldier_pos[p], unit._sim_body_vel[p])
+		own_pace = own_pace or (share < 1.0 and not unit._in_enemy_contact)
+		var flow: float = unit.man_stamina_flow_per_s(p, share) * delta if own_pace else stamina_flow
 		unit._sim_soldier_stamina[p] = clampf(
 			unit._sim_soldier_stamina[p] + flow
 				- (SoldierCombat.KAPPA_P if just_rose else 0.0),
@@ -323,7 +333,11 @@ static func step(unit: Unit, delta: float) -> void:
 		unit._sim_to_place = PackedVector2Array()
 		var flight_t0: int = Time.get_ticks_usec()
 		var flight_guard: Dictionary = _terrain_entry_guard(unit, n)
+		var trees: StandingBodies = GroundField.active.standing if GroundField.active != null else null
+		var began: PackedVector2Array = unit._sim_soldier_pos.duplicate() if trees != null else PackedVector2Array()
 		SoldierFlightStep.step(unit, n, flight_guard, delta)
+		if trees != null:
+			StepRound.hold(trees, unit, began)
 		_keep_out_of_terrain(unit, n, flight_guard, delta)
 		SoldierFlight.work_usec += Time.get_ticks_usec() - flight_t0
 		return
@@ -538,6 +552,8 @@ static func step(unit: Unit, delta: float) -> void:
 	# In-transit same-unit standoff velocities for crowding same-unit bodies:
 	var sep_vels: PackedVector2Array = _separate_same_unit(unit, n, target_slots, is_engaged, delta)
 	var terrain_guard: Dictionary = _terrain_entry_guard(unit, n)
+	var standing: StandingBodies = GroundField.active.standing if GroundField.active != null else null
+	var stood: PackedVector2Array = unit._sim_soldier_pos.duplicate() if standing != null else PackedVector2Array()
 	# A man in the follow mode (Unit.follow_leader, SoldierFollow) steers on another man: his
 	# slot this tick is his place beside or behind that man, and he heads for it the way a man in
 	# a file does (SoldierFollowSteer.steer_point), not along the slot grid's corridors.
@@ -680,11 +696,24 @@ static func step(unit: Unit, delta: float) -> void:
 			# drifting through it and having to turn around -- the last guard against a
 			# sub-pixel oscillation around the exact point.
 			desired_vel += (to_slot / dist) * (dist / delta)
+		# On slow ground he makes no more of it than that ground lets him (OwnGround).
+		if is_engaged[i] == 0 and (not wader.is_empty() or (not ground.is_empty() and ground[i] < 1.0)):
+			var hard: float = OwnGround.pace(unit, 1.0, SoldierRideHome.pace(unit, i) if riders_back else 0.0)
+			var makes: float = WaterUnderfoot.pace_at(wader, unit._sim_soldier_pos[i], desired_vel.normalized(), hard)
+			if not ground.is_empty():
+				makes *= ground[i]
+			if makes < 1.0:
+				desired_vel = desired_vel.limit_length(hard * makes)
 		# The speed this body carried INTO this tick, before anything below touches it --
 		# the floor the superphysical clamp uses further down, so a body already coasting
 		# faster than that clamp (a knockback -- see the clamp's own comment) never gets
 		# slammed back down to it; only NEW speed this tick's own steering adds gets bounded.
 		var pre_tick_speed: float = unit._sim_body_vel[i].length()
+		# He bears round the trunk or boulder in his way (StepRound).
+		if standing != null and is_engaged[i] == 0:
+			var carried: Vector2 = keep_carried[i] if keeper else feed_forward
+			desired_vel = StepRound.way(standing, unit._sim_soldier_pos[i], desired_vel, body_radius,
+					unit.obstacle_look, unit._sim_to_place[i], carried.length() <= REST_SPEED, unit.walk_speed)
 		# Apply kinetic friction damping (Newton's laws collision phase 1) to the velocity
 		# CARRIED OVER from last tick, before this tick's arrival/steering command: velocity
 		# held from a knockback or collision decays over time on its own (stationary/slow bodies
@@ -879,6 +908,8 @@ static func step(unit: Unit, delta: float) -> void:
 			if (pursuing and SoldierPursuitStep.chasing(unit, i)) or (pulling and unit.pulling_up(i)):
 				unit._sim_soldier_pos[i] = free[0][i]
 				unit._sim_body_vel[i] = free[1][i]
+	if standing != null:
+		StepRound.hold(standing, unit, stood)
 	_keep_out_of_terrain(unit, n, terrain_guard, delta)
 
 
@@ -1711,6 +1742,10 @@ static func couple(unit: Unit, delta: float) -> void:
 		var transit: bool = unit.couple_transit_active(n)
 		var eps_sq: float = Unit.REFORM_SETTLE_EPS * Unit.REFORM_SETTLE_EPS
 		var walking: int = 0
+		var waits: bool = formed.is_empty() and unit.has_move_target and OnHisWay.stands_about(unit)
+		var stray_sq: float = unit.stray_distance * unit.stray_distance
+		var strays: int = 0
+		var stray_offset := Vector2.ZERO
 		for i in range(n):
 			if not formed.is_empty() and formed[i] == 0:
 				continue
@@ -1722,8 +1757,16 @@ static func couple(unit: Unit, delta: float) -> void:
 			body_centroid += unit._sim_soldier_pos[i]
 			slot_centroid += slots[i]
 			count += 1
+			if waits and unit._sim_soldier_pos[i].distance_squared_to(slots[i]) > stray_sq:
+				strays += 1
+				stray_offset += unit._sim_soldier_pos[i] - slots[i]
 		if transit and walking == 0:
 			unit.clear_couple_transit()
+		# A man left outside a block that waits its turn at a ford walks back to his place in it; it does not go
+		# to him. Unless half of them or more are as far off: then it was the block that was borne away.
+		if strays > 0 and 2 * strays < count:
+			body_centroid -= stray_offset
+			count -= strays
 		if count == 0:
 			unit._body_follow_vel = Vector2.ZERO
 			return

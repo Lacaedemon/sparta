@@ -1,0 +1,24 @@
+{
+  "_comment": "A block sent to a place close behind a line of friends that it comes to from the line's flank. Ninety spearmen (uid 0) stand fifteen files wide, facing south. Forty infantry (uid 1) start south-west of them, facing north, and are sent to a place behind the spearmen, where some 2 m are left between the two. They go up past the line's west flank, turn square to their way, and go in behind the line by the right flank, so that their depth and not their whole front lies beside it. Before, they wheeled their front onto the way, came in broadside, jammed on the line's rear rank about 2 m short, and their order never ended. The mark is close enough behind the line that a front turned east cannot stand on it. An empty map of its own keeps the default hill out of the way. Drill mode, one order, one still camera.",
+  "seed": "21377",
+  "drill": true,
+  "map": {"field": [1500, 1000], "terrain": []},
+  "scenario": [
+    {"team": 0, "type": "Spearmen", "x": 900, "y": 480, "count": 90, "frontage": 15, "facing": [0, 1]},
+    {"team": 0, "type": "Infantry", "x": 560, "y": 690, "count": 40, "frontage": 10, "facing": [0, -1]}
+  ],
+  "camera": [{"tick": 0, "x": 760.0, "y": 540.0, "zoom": 0.95}],
+  "steps": [
+    {"tick": 10, "click": [560, 690]},
+    {"tick": 30, "rmb_click": [940, 388]}
+  ],
+  "state": [8, 300, 600, 900, 1200, 1500, 1800, 2050],
+  "expect": [
+    {"tick": 8, "uid": 0, "field": "position", "value": [900, 480]},
+    {"tick": 8, "uid": 1, "field": "position", "value": [560, 690]},
+    {"tick": [300, 1800], "uid": 1, "field": "current_order", "value": "MOVE"},
+    {"tick": 2050, "uid": 1, "field": "position", "value": [940, 388], "tol": 2.0},
+    {"tick": 2050, "uid": 1, "field": "state", "value": "IDLE"},
+    {"tick": 2050, "uid": 0, "field": "position", "value": [900, 480]}
+  ]
+}

@@ -531,6 +531,7 @@ static func unit_record(u: Node, order_mode_names: Dictionary, speed_scale: floa
 		rec["soldier_summary"] = soldier_summary(u._sim_soldier_pos, u._sim_prone, u._sim_soldier_broken)
 		rec["soldier_summary_m"] = soldier_summary_m(u._sim_soldier_pos, WorldScaleRef.WU_PER_M)
 		rec["soldiers_in_block_terrain"] = soldiers_in_block_terrain(u._sim_soldier_pos, PathField.for_unit(u))
+		rec["soldiers_wading"] = WaterUnderfoot.wading(u._sim_soldier_pos)
 		rec["blow_beats"] = blow_beats(u._sim_attack_cd)
 		rec["soldiers_at_block_terrain_edge"] = soldiers_at_block_terrain_edge(
 				u._sim_soldier_pos, PathField.for_unit(u), u.soldier_body_radius())
@@ -614,19 +615,22 @@ static func soldier_arrays(u: Node) -> Dictionary:
 
 
 ## Who each man follows and dresses on (DemoRelations.plan), read off the unit's grid as laid
-## out before a drill or a corridor bends it, so it holds for every layout. A square's
+## out before a drill or a corridor bends it, so it holds for every layout. How far apart they are
+## to stand is read off the grid with its files opened, while a relief partner passes through. A square's
 ## grid is isotropic at the file pitch. The offsets and the dress offsets dump as (right, behind)
 ## pairs; the leaders and the dressing men as indices into the same arrays, -1 for none.
 static func relations(u: Node) -> Dictionary:
 	var local: PackedVector2Array = u.formation_slots(u.soldiers, false, false)
 	var rank_pitch: float = u.file_pitch_wu() if u.in_square() else u.rank_pitch_wu()
-	var plan: Dictionary = DemoRelations.plan(local, -1.0 if u._formation_mirror_x else 1.0,
-			u.file_pitch_wu(), rank_pitch)
+	var mirror: float = -1.0 if u._formation_mirror_x else 1.0
+	var plan: Dictionary = DemoRelations.plan(local, mirror, u.file_pitch_wu(), rank_pitch)
+	var apart: Dictionary = DemoRelations.opened_offsets(plan, local,
+			u.formation_slots(u.soldiers, true, false), mirror)
 	var offsets: Array = []
-	for o in plan["offsets"]:
+	for o in apart["offsets"]:
 		offsets.append(vec2_pair(o))
 	var dress_offsets: Array = []
-	for o in plan["dress_offsets"]:
+	for o in apart["dress_offsets"]:
 		dress_offsets.append(vec2_pair(o))
 	# 1 for each man of an explicatio or duplicatio drill under way who has not yet taken his place
 	# (Unit._explicatio_following), empty when no drill is under way: the relations above are
@@ -641,6 +645,10 @@ static func relations(u: Node) -> Dictionary:
 		"dress_offsets": dress_offsets,
 		"following": following,
 	}
+	# How far aside the farthest man's place lies while the files are opened for a relief
+	# partner to pass through (wu), absent with the files closed.
+	if float(apart["aside"]) > 0.0:
+		out["opened_aside"] = round_to(apart["aside"], 2)
 	# What the drill itself gives each man while it is under way, absent when none is.
 	var drill: Dictionary = drill_dealt(u)
 	if not drill.is_empty():

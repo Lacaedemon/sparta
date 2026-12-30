@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/word-of-a-foe-1625.json",
+  "caption": "Fog of war is on, and orders travel by rider. The right-hand red block sees the blue spears and goes at them at once. The left-hand one cannot see them, so it stands until news has ridden to the red general and his word has ridden back, about six seconds later. Before, it set off in the same moment, for a foe nobody had told it of.",
+  "fixed_fps": 30,
+  "max_frames": 540,
+  "fps": 15,
+  "width": 720
+}

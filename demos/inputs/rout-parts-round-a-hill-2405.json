@@ -1,0 +1,57 @@
+{
+  "_comment": "Forty swordsmen of low morale (6) stand facing south with a hill 7.5 m (150 wu) behind them, and eighty enemy swordsmen come at them from the front. Swords on both sides, so the men break in contact and the pursuers are no faster than they are on the attack. The hill is 12 m by 6 m, as wide as two of the broken block's fronts, so the men in the middle have to go round it. They part to either side of it, and the men following strike the runners they catch. Measured on seeds 1725 and 0 to 4 (sampled every 20 ticks, on main 8d31bc7 and with this change): the block breaks between ticks 220 and 280; by tick 600 at most two of its men are still on the near side of the hill; and by tick 700 the rout has rallied behind the hill, out of reach of every foe, with 38 to 40 men, on every seed but 1725. There the men have run so far apart round the two ends of the hill that no leader has enough of them near him, and they run on. (Before the followers picked a runner it rallied on all six, with 35 to 39 men.) Before the change a man caught by the followers was struck only while the two regiments' centres stood close: on seeds 1725, 1, 2 and 4, two to five men stood among the foe against the rock, unharmed, from tick 600 to the end, and their regiment did not rally. The followers go round the hill after a runner their leader has picked (RunnerAhead).",
+  "seed": "0",
+  "map": {
+    "field": [1200, 1400],
+    "terrain": [
+      {
+        "rect": [480, 390, 240, 120],
+        "type": "hill",
+        "kind": "block"
+      }
+    ],
+    "spawn_line_ys": [700, 1000]
+  },
+  "camera": [
+    {
+      "tick": 0,
+      "x": 600.0,
+      "y": 520.0,
+      "zoom": 1.0
+    }
+  ],
+  "scenario": [
+    {
+      "team": 0,
+      "type": "Infantry",
+      "x": 600,
+      "y": 660,
+      "count": 40,
+      "facing": [0, 1],
+      "morale": 6
+    },
+    {
+      "team": 1,
+      "type": "Infantry",
+      "x": 600,
+      "y": 800,
+      "count": 80,
+      "facing": [0, -1]
+    }
+  ],
+  "steps": [],
+  "state": [10, 120, 240, 360, 420, 480, 540, 600, 660, 700],
+  "expect": [
+    {"tick": 10, "uid": 0, "field": "state", "value": "IDLE"},
+    {"tick": 360, "uid": 0, "field": "state", "value": "ROUTING"},
+    {"tick": 540, "uid": 0, "field": "state", "value": "ROUTING"},
+    {"tick": 540, "uid": 0, "field": "soldiers_in_block_terrain", "value": 0},
+    {"tick": 540, "uid": 1, "field": "soldiers_in_block_terrain", "value": 0},
+    {"tick": 600, "uid": 0, "field": "soldiers_in_block_terrain", "value": 0},
+    {"tick": 600, "uid": 1, "field": "soldiers_in_block_terrain", "value": 0},
+    {"tick": 700, "uid": 0, "field": "soldiers_in_block_terrain", "value": 0},
+    {"tick": 700, "uid": 1, "field": "soldiers_in_block_terrain", "value": 0},
+    {"tick": 700, "uid": 0, "field": "state", "value": "IDLE"},
+    {"tick": 700, "uid": 0, "field": "in_enemy_contact", "value": false}
+  ]
+}

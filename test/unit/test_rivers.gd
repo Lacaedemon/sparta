@@ -171,6 +171,15 @@ func test_a_block_wider_than_the_ford_goes_over_by_it() -> void:
 		await after_each()
 
 
+## How far `u` stands from its `mark` once its last men, whom the water held back, have come up to those who are there.
+func _off(u: Unit, mark: Vector2) -> float:
+	for _t in range(1500):
+		if u.position.distance_to(mark) < 10.0:
+			break
+		await get_tree().physics_frame
+	return u.position.distance_to(mark)
+
+
 ## Send a block over the river at a foe, by order or, `on_the_march`, once it is on its way elsewhere.
 func _go_at_a_foe(on_the_march: bool) -> void:
 	var units: Array[Unit] = await _start(FORD, [_foot(40, Vector2(480, 200)), _foot(40, Vector2(480, 640), 1)])
@@ -227,7 +236,7 @@ func _meet(south: Dictionary, to: float, foes: Array = [],
 		waited = waited or units.any(func(u: Unit) -> bool: return FordTurn.waits_for(u, u.move_target) != null)
 	assert_true(waited and not together, "one waits, and they are never both in it")
 	assert_gt(units[0].position.y, FAR_BANK + 100.0, "one is over")
-	assert_lt(units[1].position.distance_to(marks[1]), 10.0, "and so is the other")
+	assert_lt(await _off(units[1], marks[1]), 10.0, "and so is the other")
 
 
 func test_two_blocks_from_either_bank_take_turns() -> void:
@@ -268,6 +277,53 @@ func test_a_block_attacked_as_it_waits_fights_and_then_marches_on() -> void:
 		await after_each()
 
 
+## A block of 55 that waits at the ford for one coming over: levies, or drilled foot sent to form up beyond it,
+## who march on their places in the block and not on each other.
+func _one_waits(levies: bool) -> Unit:
+	var units: Array[Unit] = await _start(FORD, [_foot(60, Vector2(627, 200)),
+			_foot(55, Vector2(704, 767)).merged({"facing": [0, -1], "disciplined": not levies}, true)], 1.9, [], 2)
+	_battle.enqueue_order([units[0].uid], Vector2(400, 820), -1)
+	for t in range(400):
+		await get_tree().physics_frame
+	if levies:
+		_battle.enqueue_order([units[1].uid], Vector2(700, 60), -1)
+	else:
+		_battle.enqueue_form_up([units[1].uid], Vector2(620, 60), -PI / 2.0, 11)
+	for t in range(600):
+		await get_tree().physics_frame
+	assert_true(units[1].has_move_target and units[1]._current_speed == 0.0, "precondition: it waits")
+	return units[1]
+
+
+func test_a_waiting_block_stands_while_a_man_left_outside_comes_back_to_it() -> void:
+	for go: Array in CoverageLength.cases([[4, true], [14, true], [38, true], [4, false]], [0, 3]):   # of its front rank, and of its rear
+		var waits: Unit = await _one_waits(go[1])
+		var stood: Vector2 = waits.position
+		waits._sim_soldier_pos[go[0]] += Vector2(-8.0 * WU, 0.8 * WU)   # where a fight could have left him
+		var most: float = 0.0
+		for t in range(900):
+			await get_tree().physics_frame
+			most = maxf(most, waits.position.distance_to(stood))
+		var off: float = 0.0
+		var places: PackedVector2Array = waits.soldier_world_slots(waits.soldiers)
+		for i in range(waits.soldiers):
+			off = maxf(off, places[i].distance_to(waits._sim_soldier_pos[i]))
+		assert_true(waits.has_move_target, "%s: it still waits" % [go])
+		assert_lt(most, 0.5 * WU, "%s: it does not go after him" % [go])
+		assert_lt(off, 0.5 * WU, "%s: and every man is in a place" % [go])
+		await after_each()
+
+
+func test_a_waiting_block_goes_with_its_men_when_they_are_all_borne_away() -> void:
+	var waits: Unit = await _one_waits(true)
+	var stood: Vector2 = waits.position
+	for i in range(waits.soldiers):
+		waits._sim_soldier_pos[i] += Vector2(-6.0 * WU, 0.0)
+	for t in range(300):
+		await get_tree().physics_frame
+	assert_lt(waits.position.x - stood.x, -4.0 * WU, "it goes to them, not they back to it")
+
+
 func test_a_waiting_block_steps_back_no_farther_than_it_has_room() -> void:
 	for behind: Array in [[], [_foot(40, Vector2(620, 670))]]:
 		var units: Array[Unit] = await _start(FORD, [_foot(40, Vector2(620, 120)), _foot(40, Vector2(620, 600))] + behind)
@@ -297,7 +353,7 @@ func test_a_block_breaks_off_with_the_deep_behind_it_and_goes_by_the_ford() -> v
 			if t > 120 and units[0].orders.is_empty():
 				break
 		assert_true(fought, "it turns to fight at the water's edge")
-		assert_lt(units[0].position.distance_to(Vector2(620, 100)), 10.0, "%d: and then goes over" % rolls)
+		assert_lt(await _off(units[0], Vector2(620, 100)), 10.0, "%d: and then goes over" % rolls)
 		await after_each()
 
 
@@ -416,7 +472,7 @@ func test_a_block_with_friends_close_behind_marches_on_before_its_files_fall_bac
 			among = maxi(among, Array(units[1]._sim_soldier_pos).filter(func(p: Vector2) -> bool:
 					return Array(units[0]._sim_soldier_pos).any(func(q: Vector2) -> bool: return p.distance_to(q) < near)).size())
 	assert_eq(among, 0, "nobody falls back into their ranks")
-	assert_lt(units[1].position.distance_to(Vector2(620, 100)), 10.0, "and it gets over to its mark")
+	assert_lt(await _off(units[1], Vector2(620, 100)), 10.0, "and it gets over to its mark")
 
 
 func test_the_way_over_is_the_middle_of_the_ford() -> void:

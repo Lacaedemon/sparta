@@ -150,6 +150,17 @@ func test_a_man_keeps_behind_the_man_of_his_file_between_him_and_his_place() -> 
 			"a unit that deals no files: he goes round him")
 
 
+## A man who stands on his place when a blow sets him moving has nowhere to go, so he does not leave
+## it to go round a man of his file, on whichever side of him that man stands. He does make way for
+## one whose own place lies past him.
+func test_a_man_knocked_on_his_own_place_does_not_leave_it_to_go_round_his_file_mate() -> void:
+	assert_true(_keeps_behind([0.0, 10.0], [0.0, 10.0], [3, 3]), "the man before him in the file")
+	assert_true(_keeps_behind([0.0, -10.0], [0.0, -10.0], [3, 3]), "the man behind him in the file")
+	assert_true(_keeps_behind([0.0, 10.0], [0.0, 12.0], [3, 3]), "a man still on his way to his place")
+	assert_false(_keeps_behind([0.0, 10.0], [0.0, -10.0], [3, 3]),
+			"a man who has to pass him to reach his place: he steps aside for him")
+
+
 ## A man coming into his file from beside it, level with the man he is to stand next to and a little
 ## ahead of him on the way to his place, has nobody before him to wait on: he goes round that man's
 ## shoulder. The man a pace behind him in the file still waits.
@@ -2041,3 +2052,35 @@ func test_a_man_with_two_nearest_comrades_at_one_distance_picks_neither() -> voi
 	assert_eq(PushBackSameSpot._to_own(c, 0), Vector2.ZERO, "two comrades at one distance: neither")
 	c.add(Vector2(0, 15), Vector2(0, 15), Vector2.ZERO, MASS, R, STRENGTH, 0, 0, true, false)
 	assert_eq(PushBackSameSpot._to_own(c, 0), Vector2(0, 1), "a nearer comrade: toward him")
+
+
+## A man running from the enemy presses on into his comrades and steps aside for none
+## (PushBackGiveWay), so he holds no lane beside a comrade he passes either
+## (PushBackBeside._keep_beside): his step across the lane of a comrade walking the other way stands.
+func test_a_runner_passing_a_comrade_keeps_his_own_step() -> void:
+	var c := SoldierPushBack.Crowd.new()
+	c.add_group(TOUCH, [])
+	# The runner steps east and a little north; his comrade, 30 east and 12 north, walks west.
+	c.add(Vector2.ZERO, Vector2(10, 2), Vector2(600, 120), MASS, R, 1.0, 0, 0, false, false, false,
+			PACE, Vector2.ZERO, ACCEL, -1, true)
+	c.add(Vector2(30, 12), Vector2(20, 12), Vector2(-600, 0), MASS, R, 1.0, 0, 0, true, false)
+	var standing := PackedByteArray([0, 0])
+	assert_true(PushBackWedge._passing(c, 0, 1, c.step), "precondition: the two pass each other")
+	PushBackBeside._keep_beside(c, PackedInt32Array([0, 1]), c.step.duplicate(), standing)
+	assert_eq(c.pos[0], Vector2(10, 2), "the runner keeps his step across his comrade's lane")
+	assert_eq(c.vel[0], Vector2(600, 120), "and his speed")
+
+
+## The rule is the runner's alone: a comrade who walks the other way still keeps his own lane beside him.
+func test_a_comrade_keeps_his_lane_beside_a_runner_who_passes_him() -> void:
+	var c := SoldierPushBack.Crowd.new()
+	c.add_group(TOUCH, [])
+	# The runner goes due east; his comrade, 30 east and 12 north, walks west and a little south.
+	c.add(Vector2.ZERO, Vector2(10, 0), Vector2(600, 0), MASS, R, 1.0, 0, 0, false, false, false,
+			PACE, Vector2.ZERO, ACCEL, -1, true)
+	c.add(Vector2(30, 12), Vector2(20, 10), Vector2(-600, -120), MASS, R, 1.0, 0, 0, true, false)
+	var standing := PackedByteArray([0, 0])
+	assert_true(PushBackWedge._passing(c, 0, 1, c.step), "precondition: the two pass each other")
+	PushBackBeside._keep_beside(c, PackedInt32Array([0, 1]), c.step.duplicate(), standing)
+	assert_eq(c.pos[1], Vector2(20, 12), "he does not close on the runner's lane")
+	assert_eq(c.pos[0], Vector2(10, 0), "and the runner runs on")

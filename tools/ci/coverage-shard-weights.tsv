@@ -1,3 +1,4 @@
+res://test/unit/test_abreast_on_a_slant.gd	9
 res://test/unit/test_absorbed_fold_gives_back_toward_square.gd	5
 res://test/unit/test_absorbed_fold_squares_when_clear.gd	3
 res://test/unit/test_acies_triplex_line_membership.gd	0
@@ -165,6 +166,7 @@ res://test/unit/test_last_unit_rally_demo_scenario.gd	244
 res://test/unit/test_lateral_pivot_maneuver.gd	1
 res://test/unit/test_leaves_room.gd	0
 res://test/unit/test_leaves_the_square.gd	50
+res://test/unit/test_line_front.gd	6
 res://test/unit/test_loadout_combat_equivalence.gd	2
 res://test/unit/test_loadout_registry.gd	0
 res://test/unit/test_local_combat_status.gd	0
@@ -214,6 +216,7 @@ res://test/unit/test_near_quarter_fold_redeal.gd	15
 res://test/unit/test_neighbours_trade.gd	58
 res://test/unit/test_next_to_him.gd	60
 res://test/unit/test_no_blow_through_rock.gd	0
+res://test/unit/test_no_wheel_into_a_friend.gd	120
 res://test/unit/test_nudge_maneuver.gd	85
 res://test/unit/test_officer_rank.gd	0
 res://test/unit/test_open_order_round_friends_battle.gd	201
@@ -230,6 +233,7 @@ res://test/unit/test_orders_queue.gd	0
 res://test/unit/test_orders_transcript.gd	4
 res://test/unit/test_outcome_power.gd	0
 res://test/unit/test_outcome_stats.gd	0
+res://test/unit/test_over_the_ford_in_line.gd	300
 res://test/unit/test_parade_ground.gd	0
 res://test/unit/test_passage_of_lines.gd	2
 res://test/unit/test_past_standing_friends.gd	300
@@ -387,6 +391,7 @@ res://test/unit/test_stance_taken.gd	42
 res://test/unit/test_stands_clear.gd	52
 res://test/unit/test_state_transcript_routing.gd	7
 res://test/unit/test_step_off.gd	600
+res://test/unit/test_steps_round_trees.gd	120
 res://test/unit/test_steps_up.gd	0
 res://test/unit/test_subcommander.gd	1
 res://test/unit/test_subunit_structure.gd	2

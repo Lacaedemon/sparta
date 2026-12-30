@@ -16,11 +16,12 @@ func after_each() -> void:
 	await get_tree().physics_frame
 
 
-## The units of the default parade line, by uid.
+## The units of the default parade line, by uid, on open ground: the default map's wood would slow some men.
 func _parade_line() -> Array[Unit]:
 	Replay.forced_seed = 12345
 	_battle = load("res://scenes/Battle.tscn").instantiate()
 	_battle.drill_mode = true
+	_battle.terrain = []
 	add_child(_battle)
 	for _i in range(8):
 		await get_tree().physics_frame

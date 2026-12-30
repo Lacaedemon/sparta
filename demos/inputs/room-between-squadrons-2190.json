@@ -1,0 +1,21 @@
+{
+  "_comment": "The default battle's two squadrons of horse, seen where their flanks meet (seed 2190, drill, no enemy). Their outer files stand 29 wu (1.45 m) apart, man to man, and a horse is 20 wu wide, so there is room between them. Before, the files stood 9 wu apart, the horses stood in each other, and they pushed one another aside in the first ticks. The left squadron rides forward to the foot of the hill, and the right one after it; each keeps its files.",
+  "seed": "2190",
+  "drill": true,
+  "camera": [
+    {"tick": 0, "x": 1205.0, "y": 270.0, "zoom": 2.6},
+    {"tick": 150, "x": 1205.0, "y": 270.0, "zoom": 2.6},
+    {"tick": 330, "x": 1205.0, "y": 330.0, "zoom": 1.7}
+  ],
+  "steps": [
+    {"tick": 70, "click": [1030.5, 120.0]},
+    {"tick": 78, "rmb_click": [1030.5, 0.0]},
+    {"tick": 150, "click": [1379.5, 120.0]},
+    {"tick": 158, "rmb_click": [1379.5, 0.0]}
+  ],
+  "state": [1, 8, 30, 60, 120, 180, 240, 300, 360, 420],
+  "expect": [
+    {"tick": 8, "uid": 3, "field": "position", "value": [1030.5, -180.0], "tol": 0.5},
+    {"tick": 8, "uid": 4, "field": "position", "value": [1379.5, -180.0], "tol": 0.5}
+  ]
+}

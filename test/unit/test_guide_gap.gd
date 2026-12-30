@@ -124,6 +124,10 @@ func test_a_block_goes_over_a_ford_narrower_than_its_front_and_on_aslant() -> vo
 	gut.p("took %d, least %d, at %s" % [took, least, u.position])
 	assert_gt(took, 0, "its march ends")
 	assert_eq(least, 6, "it goes over on half its files")
+	for _t in range(1500):   # the last of its men still wade as its leader comes to his mark
+		if u.formation_files(u.soldiers) == 12 and u.position.distance_to(dest) < 3.0:
+			break
+		await get_tree().physics_frame
 	assert_eq(u.formation_files(u.soldiers), 12, "all its files are up again")
 	assert_lt(u.position.distance_to(dest), 3.0, "on its mark")   # tuned in wu
 

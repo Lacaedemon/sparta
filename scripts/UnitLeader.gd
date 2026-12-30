@@ -88,6 +88,8 @@ static func decide(u: Unit, all_units: Array, directive: Dictionary = {},
 	if u.current_order != null and u.current_order.type == Order.Type.REINFORCE:
 		return {}
 
+	directive = FollowsInReserve.as_seen(u, directive, all_units)
+
 	# A recalled screen turns its back on the foes it breaks off from, so those are no threat to turn
 	# on: only one on the ground it falls back over is.
 	var back := Vector2.ZERO
@@ -137,6 +139,11 @@ static func decide(u: Unit, all_units: Array, directive: Dictionary = {},
 	# its friendly_target link. Mirrors the same exclusion in _relief_candidate,
 	# which stops OTHER units from calling this one away.
 	if u.state != Unit.State.FIGHTING and not already_relieving:
+		# Sent round the flank, he leaves off a chase begun before the word came.
+		if directive.get("type", "") == RoundTheFlank.DIRECTIVE:
+			if not LineOfFoes.standing(all_units).all(func(e: Unit) -> bool: return e.team == u.team):
+				return RoundTheFlank.order_for(u, all_units, directive)
+			directive = {}   # no line left to go round: only men who run
 		# A directive is strictly lower-priority than a unit's own live pursuit of a real
 		# threat, same as flank-threat/square/relief above: a unit already chasing a
 		# target that's still alive and able to fight back must be left to close and
@@ -398,6 +405,8 @@ static func _move_directive_cmd(u: Unit, directive: Dictionary,
 		"y": point.y,
 		"target": -1,
 	}
+	if directive.has("from_x"):
+		cmd["goes_on"] = true   # after the unit he follows (FollowsInReserve)
 	if mode >= 0:
 		cmd["mode"] = mode
 	if directive.has("flank_uid"):

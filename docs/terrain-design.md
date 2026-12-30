@@ -22,12 +22,12 @@ never from a per-unit-type table or a formation-level modifier.
 - `PathField.speed_at()` returns the last-registered slow rect's scale;
   A* never routes around slow zones ([`PathField.gd`](../scripts/PathField.gd)).
 
-- A formed regiment reads that scale once at `Unit.position`, so all its men slow together.
-  Fleeing and pursuing men already read it at their own feet
-  (`SoldierFlightStep`, `SoldierPursuitStep`).
+- Every man reads that scale at his own feet: men fleeing and pursuing
+  (`SoldierFlightStep`, `SoldierPursuitStep`), and men in their ranks
+  ([`OwnGround.gd`](../scripts/OwnGround.gd), step 2 below).
 
-- Stamina is per regiment, by gait band ([`StaminaFlow.gd`](../scripts/StaminaFlow.gd));
-  ground does not touch it.
+- Each man has his own stamina, spent by gait band ([`StaminaFlow.gd`](../scripts/StaminaFlow.gd)):
+  the band of the block's pace, or of his own effort where his ground slows him.
 
 - Footing already exists in combat: each man is friction-anchored,
   with a static-friction threshold scaled by his mass
@@ -125,7 +125,8 @@ avoid the per-unit-type terrain tables of OpenRA, Wesnoth and Total War mods.
 ## Ground data model (step 1)
 
 Ground types live in [`data/ground_types.json`](../data/ground_types.json),
-each with a Pandolf terrain factor, water depth and obstacle spacing in metres,
+each with a Pandolf terrain factor, water depth in metres,
+the spacing and breadth of whatever stands on it in metres,
 and foot friction relative to firm ground.
 [`GroundTable.gd`](../scripts/GroundTable.gd) parses the file strictly
 and converts its lengths to world units once, at load.
@@ -139,13 +140,72 @@ A patch without one keeps loading:
 a legacy `type` such as `forest` maps to a ground type through the table's `legacy_patch_types`,
 any other passable patch gets the default open ground,
 and an impassable patch carries no ground, since no man stands on it.
-A patch that only lays ground and slows nobody is a `slow` patch with `speed` 1.0.
+A patch that only lays ground is a `slow` patch with `speed` 1.0:
+its ground alone then says how much it slows a man (step 2 below).
 
-This step on its own changes no battle; step 3 below is the first reader.
-Obstacles and footing are 0 or 1.0 on every shipped type until their own steps give them sourced values.
+Footing is 1.0 on every shipped type until its own step gives it sourced values,
+and only `woods` and `boulders` have anything standing on them (step 4 below).
 Water lies in a map's rivers (step 5 below) rather than in a ground type, whose water depth stays 0.
 Polygon patches are left for a later step;
 patches are rectangles, like every other terrain reader today.
+
+## Each man on his own ground (step 2)
+
+**Pace.**
+Pandolf's equation puts the power a man spends walking on the level at a part for standing under his load,
+the same on any ground,
+and a part that grows with the terrain factor times the square of his speed.
+At a given power his speed therefore goes as `1 / sqrt(terrain factor)`, whatever he weighs or carries:
+91% in light brush, 82% in heavy brush, 75% in a bog, 69% in loose sand
+(`GroundTypes.pace_share`).
+A map patch's own `speed` counts where it slows a man more than that,
+as the default map's forest does at 60%, against 82% from its ground alone.
+
+**Who goes at it.**
+The man who leads a block sets its pace by the ground under his own feet,
+or by the ground under the block's middle for levies, horse and any block in a fight or a chase.
+Every other man out of the fight makes what his own ground lets him
+([`OwnGround.gd`](../scripts/OwnGround.gd)).
+To keep his place he works as hard as at a jog, or at the block's own pace where that is quicker, and no harder.
+So a block that walks keeps its line through a wood on one flank, and the men in the wood tire.
+A block that jogs leaves them behind, and those who dress on them stay back with them,
+until it halts and they run up into their places.
+
+**Stamina.**
+A man on slow ground pays for his effort, not for the ground he covers:
+he is billed at the pace the same effort would give him on firm ground.
+In a unit in contact with a foe every man is billed alike, on any ground: a fight charges effort by the blow.
+Men on firm ground pay for the block's pace, as before.
+
+Not modelled yet: a leader who slows or halts for the men behind (step 7).
+
+## Trees and boulders (step 4)
+
+A map patch whose `ground` is `woods` or `boulders` has round bodies standing on it
+([`StandingBodies.gd`](../scripts/StandingBodies.gd)):
+one to each square of the ground's spacing, each somewhere within its own square.
+Where in it is dealt from the patch's place on the map, so a map has the same trees in every battle and every replay.
+None stands in a river, in rock, or where a later patch lies over the wood.
+
+`woods` takes its numbers from the primeval beech forest of Uholka in Ukraine:
+435 living trees and 36.6 m2 of trunk to the hectare (Stillhard et al. 2019, Ecology 100(11), e02845),
+which makes one tree to each square 4.8 m a side, with a mean trunk 0.33 m across.
+Those figures were read in a search excerpt, not in the paper itself.
+`boulders` (6 m apart, 1.5 m across) is the sim's own choice, as we have found no measured boulder field.
+
+Each man goes round by himself ([`StepRound.gd`](../scripts/StepRound.gd)).
+He sees the trunk a few paces off and bears off just enough to clear it,
+on the side his own way already passes it, and he is back on his way beyond it.
+So files part and close again with nobody ordering it.
+Between men at 0.9 m a file a trunk takes about the room there is, so a block passes with its men brushing past each other.
+A boulder takes more: the men behind it wait until there is room beside it, and the block strings out.
+Routed men and riders in a chase go round in the same way,
+and neither a man's own step nor a press of bodies carries him into a trunk.
+A man in a fight keeps his feet and is only held off it.
+
+The forest of the standard battlefield is `woods`, so its trunks stand in the way there too.
+A map written before names no ground for its forest, and plays as it did.
+Not modelled yet: a trunk as cover from missiles, and a block marching with no man simulated one by one.
 
 ## Footing in the shove (step 3)
 
@@ -250,13 +310,17 @@ Pushing man against man in the press does not read it yet, as it does not read f
 
 **Who reads it** ([`WaterUnderfoot.gd`](../scripts/WaterUnderfoot.gd)).
 Routed and pursuing men, and every man who strikes or is struck, read the water at their own feet.
-A formed block goes at the pace of the man among them the water or the bank slows most, since men keeping ranks can go no faster,
-on the march and as it presses on or gives ground in a fight.
+On the march the man who leads a block goes by the water at his own feet, and each man behind him wades at his own pace,
+as on slow ground (step 2): he works as hard as at a jog to keep his place, and is billed for it in stamina.
+So a block draws out as its first men climb the far bank and stride on, and closes up once the last are over.
+A column of 48 spearmen, 5 m deep, is 17 m deep as the last of them leave a stream 11 m across and 0.85 m deep.
+Levies and horse, which have no such leader, go by the water at their middle.
+As it presses on or gives ground in a fight, a block goes at the pace of the man the water or the bank slows most,
+since men packed in their ranks can go no faster.
 A block so far from any foe that its men are not simulated one by one goes by the water at its middle.
 A rider with an order, or with news for the general, goes over where a horse can, and the water slows him too.
-Step 2 replaces that with each man wading at his own pace, which is when a ford will string a block out.
 
-Not modelled yet: the current, cold, wet missiles, swimming, and stamina spent wading (step 2 moves stamina onto each man).
+Not modelled yet: the current, cold, wet missiles, swimming, and an officer who halts beyond the water till his men are up (step 7).
 
 ## Build order
 

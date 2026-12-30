@@ -195,8 +195,11 @@ and the commander-scoped narrowing second" sequencing
 (see "Friendly visibility" above).
 Where orders travel by messenger, the enemy's general is narrowed further,
 to the foes riders have told him of (`WordToGeneral`).
-The rest of commander-scoped narrowing and report propagation is tracked
-as [#1625](https://github.com/Lacaedemon/sparta/issues/1625);
+There each of his officers acts on the foes in his own sight,
+and on those his general's last word told him of (`OfficersView`).
+Subcommanders decide where the general stands, on what he knows.
+Units the player hands to a subcommander still act on the team-wide view
+([#1625](https://github.com/Lacaedemon/sparta/issues/1625));
 AI reasoning over a stale `last_known` contact
 (this document's own "Last-known contact" section above)
 rather than only current perception
@@ -785,6 +788,7 @@ access is a cheap regression test, and one belongs in the suite.
   A subordinate's sighting reaches its superior through `reports()`, which is how a general learns of a flanking force it cannot itself see.
   Report latency is a natural knob and is deliberately left at zero in the first pass, matching `docs/battle-ai-design.md`'s own "chain latency" open question, which defaults to no extra latency beyond the existing per-unit `order_response_delay`.
   Since then, where orders travel by messenger, the enemy general's reports take as long as the ride (`WordToGeneral`).
+  An officer hears of a foe he cannot see only with his general's word (`OfficersView`).
 
 ### Difficulty never comes from perception
 
@@ -994,8 +998,7 @@ second.
 formal `CommanderView` type -- the caller's own array remains the interface,
 same as the omniscient implementation it replaced.
 Where orders travel by messenger, riders bring the enemy's general his sightings;
-the rest of commander-scoped narrowing and report propagation is
-[#1625](https://github.com/Lacaedemon/sparta/issues/1625).
+and an officer acts on what he sees or was told of (`OfficersView`).
 
 **Dependencies.**
 Phase 1; phase 2 only for the demo.

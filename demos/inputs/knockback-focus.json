@@ -13,35 +13,35 @@
     {
       "tick": 5,
       "click": [
-        291.0,
+        271.0,
         237.0
       ]
     },
     {
       "tick": 10,
       "rmb_click": [
-        291.0,
+        271.0,
         723
       ]
     },
     {
       "tick": 12,
       "rmb_click": [
-        291.0,
+        271.0,
         723
       ]
     },
     {
       "tick": 14,
       "rmb_click": [
-        291.0,
+        271.0,
         723
       ]
     },
     {
       "tick": 16,
       "rmb_click": [
-        291.0,
+        271.0,
         723
       ]
     },
@@ -71,7 +71,7 @@
       "uid": 1,
       "field": "position",
       "value": [
-        291.0,
+        271.0,
         237.0
       ]
     },
@@ -85,14 +85,11 @@
       "value": "Knockback focus"
     }
   ],
-  "spawn_fingerprint": "162bed3a3bdaf3f7ac00045254efa6d9",
+  "spawn_fingerprint": "b7fb0070f15ca6a7eb076708f1656004",
   "defect_exemptions": {
-    "follow_error": {"uids": [5, 8], "reason": "Two units of the standard line that wait behind friends already fighting, not the ones the clip is about. Uid 5, spearmen held up beside the infantry fight, read 8.1 to 8.7 against 6.75; uid 8, horse standing off and turning behind its own line, read 41 to 45 against 30 (seeds 0 to 3, measured 2026-12-27). Judged every 30 ticks, the build before men at grips turned where they stand fails the same two at 8.4 and 47.3."},
-    "overlap": {
-      "uids": [
-        5
-      ],
-      "reason": "Focused knockback drives uid5 into a compressed knot around the strike target; measured min neighbour 0.63 wu on the re-pinned 2x-default layout (was cited lower pre-repin). Transient press compression at the focal point, not standing interpenetration."
+    "follow_error": {
+      "uids": [5],
+      "reason": "Uid 5: spearmen of the standard line, held up beside the infantry fight and not what the clip is about, read 7.8 to 8.0 against 6.75 on seeds 0 to 4 (read every 2 ticks to tick 800, measured 2026-12-30)."
     }
   }
 }

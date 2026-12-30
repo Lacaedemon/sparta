@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/a-reserve-far-behind-1994.json",
+  "caption": "Two reserves stand far behind a fight: archers who never come near, and a troop of horse who are sent in on the right. The game now works out the size of a far-off block once and keeps it until its shape changes, where it used to lay out all its places on every tick. The battle itself comes out exactly the same.",
+  "fixed_fps": 30,
+  "max_frames": 585,
+  "fps": 12,
+  "width": 720
+}

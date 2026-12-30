@@ -57,13 +57,27 @@ static func climb_cost(grade: float) -> float:
 static func pace_share(who: Dictionary, depth: float, grade: float, pace: float) -> float:
 	if depth <= 0.0 and grade <= 0.0:
 		return 1.0
-	var shape: Dictionary = who["shape"]
-	var legs: float = minf(depth, shape["trunk_height"])
-	var facing: float = legs * float(shape["leg_width"]) + (depth - legs) * float(shape["trunk_width"])
 	# carry * r + drag * r^3 = 1, for the share r.
 	var carry: float = grip(who, depth) * climb_cost(grade)
-	var drag: float = float(WadingTable.shipped()["drag"]) * facing * pace * pace / float(who["effort"])
+	var drag: float = drag_at(who, depth) * pace * pace
 	var r: float = 1.0 / carry
 	for _step in range(SOLVER_STEPS):
 		r -= (carry * r + drag * r * r * r - 1.0) / (carry + 3.0 * drag * r * r)
 	return minf(1.0, r)
+
+
+## The pace on dry level ground that costs the body the effort of going at `speed` in water `depth` deep while
+## climbing at `grade`: pace_share the other way round. Never below `speed`.
+static func dry_pace(who: Dictionary, depth: float, grade: float, speed: float) -> float:
+	if depth <= 0.0 and grade <= 0.0:
+		return speed
+	return maxf(speed, speed * (grip(who, depth) * climb_cost(grade) + drag_at(who, depth) * speed * speed))
+
+
+## The water's resistance `depth` deep on the part of the body under it, over the body's effort, for each unit of
+## its speed squared.
+static func drag_at(who: Dictionary, depth: float) -> float:
+	var shape: Dictionary = who["shape"]
+	var legs: float = minf(depth, shape["trunk_height"])
+	var facing: float = legs * float(shape["leg_width"]) + (depth - legs) * float(shape["trunk_width"])
+	return float(WadingTable.shipped()["drag"]) * facing / float(who["effort"])

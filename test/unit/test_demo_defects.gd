@@ -1279,6 +1279,21 @@ func test_flutter_run_handles_the_wrap_gap_boundary_and_held_ticks() -> void:
 			"a held tick pauses the alternation without ending it")
 
 
+func test_flutter_run_ends_when_the_facing_is_held_longer_than_the_gap() -> void:
+	# What a dump shows of a block on a slow curve: its rounded facing takes one step now and then.
+	var step: float = 0.01
+	var ticks: Array = []
+	var curve: Array = []
+	for i in range(41):
+		ticks.append(i * 2)
+		curve.append(step if (i / 10) % 2 == 1 else 0.0)
+	assert_eq(DemoDefects.longest_flutter_run(ticks, curve, deg_to_rad(0.1), 4), 0,
+			"turns 20 ticks apart are corrections of the way, not a flutter")
+	var brief: Array = [0.0, step, step, 0.0, 0.0, step, step, 0.0]
+	assert_eq(DemoDefects.longest_flutter_run([0, 2, 4, 6, 8, 10, 12, 14], brief, deg_to_rad(0.1), 4),
+			3, "turns no more than the gap apart still chain over a held sample")
+
+
 func test_flutter_verdict_skips_contact_and_non_moving_samples() -> void:
 	var slots: Array = _grid(6, 4, SPACING)
 	var half_degree: float = deg_to_rad(0.5)

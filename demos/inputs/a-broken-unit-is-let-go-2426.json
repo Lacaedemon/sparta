@@ -1,0 +1,28 @@
+{
+  "_comment": "A unit that breaks leaves the player's selection for good. Archers shoot down a handful of swordsmen, and the spearmen beside them, who are selected, lose heart and run too. Once they have rallied, a right click on open ground moves nobody: they are not marked as selected, so they take no order. Before, they marched off to the click though no man of theirs was edged as selected.",
+  "seed": "24261",
+  "all_teams_control": true,
+  "camera": [{"tick": 0, "x": 640.0, "y": 380.0, "zoom": 1.0}, {"tick": 260, "x": 640.0, "y": 380.0, "zoom": 1.0}, {"tick": 700, "x": 500.0, "y": 200.0, "zoom": 1.0}],
+  "scenario": [
+    {"team": 0, "type": "Spearmen", "x": 600, "y": 340, "count": 40, "facing": [1, 0], "morale": 4},
+    {"team": 0, "type": "Infantry", "x": 690, "y": 430, "count": 8, "facing": [1, 0], "morale": 1},
+    {"team": 1, "type": "Archers", "x": 900, "y": 470, "count": 120, "facing": [-1, 0]}
+  ],
+  "steps": [
+    {"tick": 10, "click": [900, 470]},
+    {"tick": 20, "rmb_click": [690, 430]},
+    {"tick": 40, "click": [600, 340]},
+    {"tick": 910, "rmb_click": [300, 60]}
+  ],
+  "defect_exemptions": {
+    "file_crossing": {"uids": [0], "reason": "Broken men run each on his own, and as they rally each walks back past others to his place: on seed run 0 four men of a file of thirteen cross between two samples."}
+  },
+  "expect": [
+    {"tick": 8, "uid": 0, "field": "position", "value": [600, 340]},
+    {"tick": 500, "uid": 0, "field": "state", "value": "ROUTING"},
+    {"tick": 900, "uid": 0, "field": "state", "value": "IDLE"},
+    {"tick": 960, "uid": 0, "field": "state", "value": "IDLE"},
+    {"tick": 1020, "uid": 0, "field": "state", "value": "IDLE"}
+  ],
+  "state": [8, 60, 180, 300, 420, 500, 600, 700, 800, 900, 960, 1020]
+}

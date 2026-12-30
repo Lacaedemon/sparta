@@ -181,14 +181,16 @@ static func _rides_back(unit: Unit, i: int, n: int) -> void:
 
 
 ## Where the man rider `i` rides at stands: the nearest running man he sees (ManPerception's
-## routed-only look), of any unit when `any`, else of the unit his order attacks (uid `quarry`),
-## past any nearer runner of another unit; NO_RUNNER when he sees none.
+## routed-only look) at whom no comrade before him rides already (RunnerOfHisOwn), of any unit
+## when `any`, else of the unit his order attacks (uid `quarry`), past any nearer runner of another
+## unit; NO_RUNNER when he sees none.
 static func _look(unit: Unit, i: int, frame: int, quarry: int, any: bool) -> Vector2:
 	var seen: Dictionary = SoldierFlight.perceived(unit, i, frame, true, -1 if any else quarry)
 	var foe: Unit = seen["nearest_unit"]
 	if foe == null:
 		return NO_RUNNER
-	return foe.seen_bodies()[seen["nearest_index"]]
+	return RunnerOfHisOwn.pick(unit, i, foe.seen_bodies()[seen["nearest_index"]],
+			unit.soldier_body_radius() + foe.soldier_body_radius(), -1 if any else quarry)
 
 
 ## The way rider `i` of `unit` rides at the man he sees at `spot`. Level with him he rides on

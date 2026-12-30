@@ -1,0 +1,4 @@
+{
+  "skip": true,
+  "reason": "Nothing in the game changes. This restages the two benchmark scenes that judge when a unit switches between single men and one block, adds a test for them, and records the new counts. The ranges keep their values, so every battle plays out as before."
+}

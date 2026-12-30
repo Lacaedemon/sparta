@@ -1,0 +1,4 @@
+{
+  "skip": true,
+  "reason": "Only the link checker's list of sites to skip changes; nothing in the game does."
+}

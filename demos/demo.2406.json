@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/leader-picks-a-runner-2406.json",
+  "caption": "Sixty swordsmen break thirty-two archers, who run and part round a hill. The man who leads the swordsmen picks one runner, and the block goes round the west end after him at a jog, in its ranks. Before, it made for the middle of all the runners and ran up against the face of the rock.",
+  "fixed_fps": 30,
+  "max_frames": 420,
+  "fps": 15,
+  "width": 720
+}

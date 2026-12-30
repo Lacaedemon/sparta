@@ -21,6 +21,7 @@ func _start(rock: Rect2 = ROCK) -> Unit:
 	Replay.forced_seed = 2336
 	_battle = load("res://scenes/Battle.tscn").instantiate()
 	_battle.drill_mode = true
+	_battle.terrain = []   # open ground: a trunk in a man's way is not what these are about
 	_battle.scenario = [{"team": 0, "type": "Spearmen", "x": 640, "y": 300, "count": 40, "frontage": 10,
 			"facing": [0, 1], "file_major_reform": true, "relational_keeping": true}]
 	add_child(_battle)

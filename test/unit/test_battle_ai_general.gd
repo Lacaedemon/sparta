@@ -50,8 +50,7 @@ func _spawn_battle(doctrine_id: String) -> Node:
 ## still >= 1.6? No -- 1.5 < 1.6, so cautious stays on advance_line even here, which is itself
 ## part of the point: the same numeric edge reads as "envelop" under one doctrine and
 ## "advance_line, reserve one unit" under the other. Symmetric team-1 spread (x centred on 600)
-## so the axis to the enemy centroid (also centred on x=600) is a clean vertical line and the
-## envelop split bisects left/right without a degenerate empty wing.
+## about the enemy's own middle, so either end is as near as the other.
 func _outnumbering_scenario() -> Array:
 	return [
 		{"team": 0, "type": "Infantry", "x": 500, "y": 300},
@@ -82,8 +81,16 @@ func test_aggressive_doctrine_picks_envelop_when_outnumbering_at_the_first_ai_ti
 		team1, get_tree().get_nodes_in_group("units"), doctrine)
 	assert_eq(decision["plan"], General.PLAN_ENVELOP,
 		"4 active vs 2 enemy (ratio 2.0) clears aggressive's 1.2 envelop threshold")
-	assert_eq(decision["groups"].size(), 2, "the aggressive general splits into two wings")
 	assert_eq(decision["reserve_units"], [], "aggressive holds nothing back (0.1 * 4 rounds to 0)")
+	await get_tree().physics_frame
+	assert_eq(battle._wings_sent.wings.size(), 1, "and one wing is on its way round")
+	var sent: Unit = battle._unit_by_uid(battle._wings_sent.wings[0]["uids"][0])
+	assert_eq(sent.current_order.type, Order.Type.MOVE, "its officer has his men marching, not at the foe in front")
+	var sent_wings: Array = battle._wings_sent.wings.duplicate(true)
+	var snap: Dictionary = battle.capture_snapshot()
+	battle._wings_sent.wings.clear()
+	battle.restore_snapshot(snap)
+	assert_eq(battle._wings_sent.wings, sent_wings, "a snapshot keeps whom he sent, and to what")
 
 
 func test_cautious_doctrine_stays_on_advance_line_at_the_same_numeric_edge() -> void:

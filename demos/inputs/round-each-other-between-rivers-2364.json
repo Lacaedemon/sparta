@@ -1,0 +1,17 @@
+{
+  "_comment": "Two rivers with a ford 9 m wide in each, and forty-four swordsmen sent south between them while forty-four more are sent north. Each is bound over the river behind the other. One halts and stands, the other goes round it, and both go over. Drill mode, one team, the men keep formation on each other.",
+  "seed": "23646",
+  "drill": true,
+  "map": {"field": [1200, 1300], "terrain": [], "rivers": [{"rect": [0, 100, 1200, 190], "flow": "x", "depth_m": 1.8, "bank_rise_m": 0.25, "bank_run_m": 0.6, "shelf_m": 4.0, "fords": [{"from": 520, "to": 700, "depth_m": 0.6}]}, {"rect": [0, 950, 1200, 190], "flow": "x", "depth_m": 1.8, "bank_rise_m": 0.25, "bank_run_m": 0.6, "shelf_m": 4.0, "fords": [{"from": 520, "to": 700, "depth_m": 0.6}]}]},
+  "camera": [{"tick": 0, "x": 610, "y": 640, "zoom": 0.6}],
+  "scenario": [{"team": 0, "type": "Infantry", "x": 604, "y": 460, "count": 44, "facing": [0, 1]}, {"team": 0, "type": "Infantry", "x": 622, "y": 790, "count": 44, "facing": [0, -1]}],
+  "steps": [{"tick": 10, "click": [604, 460]}, {"tick": 16, "rmb_click": [600, 1240]}, {"tick": 24, "click": [622, 790]}, {"tick": 30, "rmb_click": [614, 52]}],
+  "state": [10, 100, 200, 300, 400, 500, 600, 700, 800, 900, 1000, 1100, 1200, 1300, 1400, 1500, 1600, 1700, 1800, 1900, 2000, 2100, 2200, 2300, 2400, 2500, 2600],
+  "expect": [
+    {"tick": 10, "uid": 0, "field": "position", "value": [604, 460], "tol": 2.0},
+    {"tick": 10, "uid": 1, "field": "position", "value": [622, 790], "tol": 2.0},
+    {"tick": 1200, "uid": 1, "field": "position", "value": [621, 667], "tol": 12.0},
+    {"tick": 2400, "uid": 0, "field": "position", "min": [null, 900]},
+    {"tick": 2400, "uid": 1, "field": "position", "max": [null, 580]}
+  ]
+}

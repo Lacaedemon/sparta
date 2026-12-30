@@ -127,7 +127,9 @@ func test_slow_ground_slows_him_by_what_is_under_his_own_feet() -> void:
 			beyond = maxf(beyond, _guide_pace(u))
 	assert_almost_eq(on, u.walk_speed * 0.5, 0.5, "on it he goes at half his walk")
 	assert_almost_eq(beyond, u.walk_speed, 0.5, "and off it at his walk")
-	assert_lt(_off(u), u.rank_pitch_wu() * 0.5, "his men keep on him")
+	for _s in range(240):
+		_tick(u)
+	assert_lt(_off(u), u.rank_pitch_wu() * 0.5, "his men are up with him once they are off it too")
 
 
 func test_told_to_run_he_goes_on_while_his_block_wheels() -> void:

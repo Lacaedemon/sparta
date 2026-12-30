@@ -87,7 +87,9 @@ const WHIPSAW_MIN_SWING_DEG := 10.0
 ## than FLUTTER_MAX_RUN reversals in a row, each step at least FLUTTER_MIN_SWING_DEG, is a
 ## flutter verdict. A turn, or an S-curve's few direction changes, rarely reverses on
 ## consecutive samples; calibrated on the dense (per-tick) march transcripts the demo
-## inputs carry. A sub-floor step pauses a run rather than ending it. Sparse transcripts
+## inputs carry. A sub-floor step pauses a run rather than ending it, for as long as the gap
+## allows: a dump rounds the facing to 0.01 (about 0.57 degrees), so a block on a slow curve
+## shows single steps of that size far apart, now one way and now the other. Sparse transcripts
 ## (60-tick samples) never qualify, and a period-2 flip only shows on per-tick samples.
 const FLUTTER_MIN_SWING_DEG := 0.1
 const FLUTTER_MAX_GAP_TICKS := 4
@@ -277,13 +279,15 @@ static func facing_reversals(angles: Array, min_swing: float) -> int:
 
 ## Longest run of back-to-back facing reversals (each rotation step at least `min_swing`,
 ## alternating sign with the last step that cleared the floor) across consecutive samples
-## no more than `max_gap` ticks apart. A gap wider than `max_gap` ends a run; a sub-floor
-## step is skipped without ending it.
+## no more than `max_gap` ticks apart. A gap wider than `max_gap` ends a run, whether between
+## two samples or between two steps: a sub-floor step is skipped without ending the run, but a
+## block that holds its facing for longer than that, and then turns the other way, does not flip.
 ## `ticks` and `angles` are index-aligned.
 static func longest_flutter_run(ticks: Array, angles: Array, min_swing: float, max_gap: int) -> int:
 	var best := 0
 	var run := 0
 	var prev_step := 0.0
+	var prev_tick := 0
 	for i in range(1, angles.size()):
 		if int(ticks[i]) - int(ticks[i - 1]) > max_gap:
 			run = 0
@@ -292,12 +296,14 @@ static func longest_flutter_run(ticks: Array, angles: Array, min_swing: float, m
 		var step: float = angle_difference(float(angles[i - 1]), float(angles[i]))
 		if absf(step) < min_swing:
 			continue   # a held or sub-floor step pauses the run; it does not end it
-		if prev_step != 0.0 and signf(step) != signf(prev_step):
+		if prev_step != 0.0 and signf(step) != signf(prev_step) \
+				and int(ticks[i]) - prev_tick <= max_gap:
 			run += 1
 			best = maxi(best, run)
 		else:
 			run = 0
 		prev_step = step
+		prev_tick = int(ticks[i])
 	return best
 
 
@@ -495,7 +501,7 @@ static func analyze(snapshots: Array) -> Dictionary:
 					"nnd_min": [], "nnd_med": [], "facing_angle": [], "pos": [],
 					"edges": [], "follow_rms": [], "follow_far": [], "misslotted": [], "files": [], "deal": [], "pieces": [],
 					"misslot_judged": [], "walking": [], "following_men": [], "drill": [],
-					"front_missing": [],
+					"front_missing": [], "opened_aside": [], "wading": [],
 					"chasing_men": [], "riding_back_men": [],
 					"motion_ref": u["motion_ref"],
 				}
@@ -547,6 +553,10 @@ static func analyze(snapshots: Array) -> Dictionary:
 				following_men += 1 if int(flag) != 0 else 0
 			s["following_men"].append(following_men)
 			s["drill"].append(rel.get("drill", {}))
+			# Absent with the files closed, and from transcripts dumped before the field existed.
+			s["opened_aside"].append(float(rel.get("opened_aside", 0.0)))
+			# Absent from transcripts dumped before the field existed.
+			s["wading"].append(int(u.get("soldiers_wading", 0)))
 			s["edges"].append(rd["edges"])
 			s["follow_rms"].append(rd["rms"])
 			s["follow_far"].append(rd["far"])
@@ -682,6 +692,9 @@ static func redeal_timeout(farthest: float, jog_speed: float) -> float:
 ## With `casualties`, a drop in the headcount or a change of the deal (who follows whom) opens a
 ## window too: the men close up into the places they are dealt, and until they have, who stands
 ## behind whom is the reflow's, not a swap.
+## While its files are opened for a relief to pass through, a block's men are judged against the
+## opened places. Each rank closes as soon as the relief has gone by it, faster than its men can
+## walk: see closing_files.
 static func follow_error_mask(s: Dictionary, base_mask: Array = [], casualties: bool = false) -> Array:
 	var n: int = s["ticks"].size()
 	var mask: Array = base_mask.duplicate() if not base_mask.is_empty() else judged_mask(s)
@@ -753,14 +766,49 @@ static func follow_error_mask(s: Dictionary, base_mask: Array = [], casualties: 
 		if transit_active:
 			if tick <= transit_until_tick or anchor:
 				var res_val: float = float(s["follow_rms"][i]) if (s.has("follow_rms") and s["follow_rms"].size() > i) else 0.0
-				if res_val <= threshold and not anchor:
+				# At the change itself the men have not moved yet, and men who are called back
+				# halfway walk on a little before they turn: in their places means standing near
+				# them and no longer drawing away.
+				var before: float = float(s["follow_rms"][i - 1]) if (i > 0 and s.has("follow_rms") and s["follow_rms"].size() > i) else INF
+				if res_val <= threshold and not anchor and (i == 0 or not reshape_event and res_val <= before):
 					transit_active = false
 				else:
 					mask[i] = false
 			else:
 				transit_active = false
+		if mask[i] and s.has("follow_rms") and float(s["follow_rms"][i]) > threshold \
+				and (closing_files(s, i, threshold, jog) or closing_up_from_water(s, i, jog)):
+			mask[i] = false
 
 	return mask
+
+
+## Whether the men at sample `i` may still be walking back in after stepping aside for a relief: the
+## files stood open no longer ago than the walk takes (redeal_timeout), and no man is farther from
+## his place than they had put him, give or take `slack` (wu). A block that strays farther than that,
+## or for longer, is judged.
+static func closing_files(s: Dictionary, i: int, slack: float, jog_speed: float) -> bool:
+	if not s.has("opened_aside") or s["opened_aside"].size() <= i or s["follow_far"].size() <= i:
+		return false
+	for k in range(i, -1, -1):
+		var aside: float = float(s["opened_aside"][k])
+		var since: float = float(int(s["ticks"][i]) - int(s["ticks"][k])) / 60.0
+		if aside > 0.0 and since <= redeal_timeout(aside, jog_speed) \
+				and float(s["follow_far"][i]) <= aside + slack:
+			return true
+	return false
+
+
+## Whether the men at sample `i` are strung out by a river: some of them are still wading, each at his own
+## pace, or the last of them came out no longer ago than the farthest man's walk up to his place takes
+## (redeal_timeout). A block still astray after that is judged.
+static func closing_up_from_water(s: Dictionary, i: int, jog_speed: float) -> bool:
+	if not s.has("wading") or s["wading"].size() <= i or s["follow_far"].size() <= i:
+		return false
+	for k in range(i, -1, -1):
+		if int(s["wading"][k]) > 0:
+			return float(int(s["ticks"][i]) - int(s["ticks"][k])) / 60.0 <= redeal_timeout(float(s["follow_far"][i]), jog_speed)
+	return false
 
 
 static func _unit_verdicts(uid: int, s: Dictionary) -> Array:

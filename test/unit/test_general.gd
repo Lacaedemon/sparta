@@ -145,75 +145,14 @@ func test_plan_vocabulary_constants_are_defined_and_distinct() -> void:
 
 # --- group assignment -----------------------------------------------------------------------
 
-func test_advance_line_keeps_one_group() -> void:
-	var a := _unit(1, Vector2(500, 700))
-	var b := _unit(2, Vector2(700, 700))
-	var enemy := _unit(3, Vector2(600, 300), 0)
-	var groups: Array = GeneralScript.assign_groups(
-		[a, b], [a, b, enemy], GeneralScript.PLAN_ADVANCE_LINE)
-	assert_eq(groups, [[a, b]])
-
-
-func test_defend_keeps_one_group() -> void:
-	var a := _unit(1, Vector2(500, 700))
-	var b := _unit(2, Vector2(700, 700))
-	var enemy := _unit(3, Vector2(600, 300), 0)
-	var groups: Array = GeneralScript.assign_groups(
-		[a, b], [a, b, enemy], GeneralScript.PLAN_DEFEND)
-	assert_eq(groups, [[a, b]])
-
-
-
-func test_envelop_splits_the_team_into_a_left_and_right_wing() -> void:
-	# 4 units so each wing clears General.MIN_WING_SIZE (2) -- see the next test for what
-	# happens when a team is too small to split into two VIABLE wings.
-	var left_a := _unit(1, Vector2(400, 700))
-	var left_b := _unit(2, Vector2(450, 700))
-	var right_a := _unit(3, Vector2(750, 700))
-	var right_b := _unit(4, Vector2(800, 700))
-	var enemy := _unit(5, Vector2(600, 300), 0)   # due north: axis is vertical, perp is horizontal
-	var group: Array = [left_a, left_b, right_a, right_b]
-	var groups: Array = GeneralScript.assign_groups(group, group + [enemy], GeneralScript.PLAN_ENVELOP)
-	assert_eq(groups.size(), 2)
-	# Which physical side ends up first in the array isn't the contract -- only that the
-	# left-hand pair and right-hand pair land in different groups.
-	var same_group: bool = groups[0].has(left_a) and groups[0].has(right_a)
-	assert_false(same_group, "left-side and right-side units split into different wings")
-	for g in groups:
-		assert_true(g.size() >= GeneralScript.MIN_WING_SIZE, "every wing clears the minimum size")
-
-
-func test_envelop_keeps_one_group_when_a_wing_would_be_under_strength() -> void:
-	# Only 2 units total -- splitting would leave two one-unit "wings", each below
-	# Subcommander.decide_group's own living.size() < 2 floor (no coordination at all for a
-	# lone unit). A general wouldn't split a two-man command that way, so this stays one group
-	# even though PLAN_ENVELOP was chosen. Regression coverage: a live 2-unit battle scenario
-	# picked envelop mid-fight once the enemy took a casualty and the ratio crossed the
-	# doctrine's threshold, silently losing all subcommander coordination for both units.
-	var left := _unit(1, Vector2(400, 700))
-	var right := _unit(2, Vector2(800, 700))
-	var enemy := _unit(3, Vector2(600, 300), 0)
-	var groups: Array = GeneralScript.assign_groups(
-		[left, right], [left, right, enemy], GeneralScript.PLAN_ENVELOP)
-	assert_eq(groups, [[left, right]], "too few units per wing -- stays one group")
-
-
-func test_envelop_degenerates_to_one_group_with_no_living_enemy() -> void:
-	var left_a := _unit(1, Vector2(400, 700))
-	var left_b := _unit(2, Vector2(450, 700))
-	var right_a := _unit(3, Vector2(750, 700))
-	var right_b := _unit(4, Vector2(800, 700))
-	var group: Array = [left_a, left_b, right_a, right_b]
-	var groups: Array = GeneralScript.assign_groups(group, group, GeneralScript.PLAN_ENVELOP)
-	assert_eq(groups, [group], "no axis to split across -- one group")
-
-
-func test_envelop_degenerates_to_one_group_with_fewer_than_two_units() -> void:
-	var solo := _unit(1, Vector2(600, 700))
-	var enemy := _unit(2, Vector2(600, 300), 0)
-	var groups: Array = GeneralScript.assign_groups(
-		[solo], [solo, enemy], GeneralScript.PLAN_ENVELOP)
-	assert_eq(groups, [[solo]])
+func test_the_line_is_one_group_under_either_plan() -> void:
+	# Whom he sends round the flank is WingsSent's to pick (test_round_the_flank.gd).
+	var line: Array = [_unit(1, Vector2(400, 700)), _unit(2, Vector2(600, 700)), _unit(3, Vector2(800, 700))]
+	var enemy := _unit(4, Vector2(600, 300), 0)
+	for ratio in [1.0, 9.0]:
+		var decision: Dictionary = GeneralScript.decide_army(
+				line, line + [enemy], _doctrine({"envelop_ratio_threshold": ratio}))
+		assert_eq(decision["groups"], [line])
 
 
 # --- reserve pool ---------------------------------------------------------------------------
@@ -356,57 +295,3 @@ func test_decide_army_folds_reserves_into_the_active_line_once_morale_drops() ->
 			group_uids.append(u.uid)
 	group_uids.sort()
 	assert_eq(group_uids, [1, 2, 3], "the formerly-reserve unit now rides in an active group")
-
-
-# --- reserve hold directives -----------------------------------------------------------------
-
-func test_reserve_directives_pin_each_reserve_unit_at_its_own_position_when_no_active() -> void:
-	var a := _unit(1, Vector2(500, 700))
-	var b := _unit(2, Vector2(650, 720))
-	var directives: Dictionary = GeneralScript.reserve_directives([a, b])
-	assert_eq(directives[a.uid], {
-		"type": SubcommanderScript.DIRECTIVE_HOLD_LINE, "x": 500.0, "y": 700.0,
-	})
-	assert_eq(directives[b.uid], {
-		"type": SubcommanderScript.DIRECTIVE_HOLD_LINE, "x": 650.0, "y": 720.0,
-	})
-
-
-func test_reserve_directives_trails_behind_advancing_line() -> void:
-	# Team 1 active line at y=500 advancing UP toward enemy at y=200.
-	# Advance axis is (0, -1).
-	var enemy := _unit(10, Vector2(600, 200), 0)
-	var active1 := _unit(1, Vector2(500, 500), 1)
-	var active2 := _unit(2, Vector2(700, 500), 1)
-	var reserve := _unit(3, Vector2(600, 700), 1)
-
-	var all_units := [enemy, active1, active2, reserve]
-	var directives: Dictionary = GeneralScript.reserve_directives(
-		[reserve], [active1, active2], all_units)
-
-	# Active line centroid is at (600, 500), advance axis is (0, -1).
-	# Trailing offset is centroid - axis * 140 = (600, 500) - (0, -140) = (600, 640).
-	assert_eq(directives[reserve.uid]["type"], SubcommanderScript.DIRECTIVE_HOLD_LINE)
-	assert_almost_eq(directives[reserve.uid]["x"], 600.0, 0.01)
-	assert_almost_eq(directives[reserve.uid]["y"], 640.0, 0.01)
-
-
-func test_reserve_directives_preserves_lateral_offset_along_line() -> void:
-	var enemy := _unit(10, Vector2(600, 200), 0)
-	var active := _unit(1, Vector2(600, 500), 1)
-	var reserve_left := _unit(2, Vector2(520, 700), 1)
-	var reserve_right := _unit(3, Vector2(680, 700), 1)
-
-	var all_units := [enemy, active, reserve_left, reserve_right]
-	var directives: Dictionary = GeneralScript.reserve_directives(
-		[reserve_left, reserve_right], [active], all_units)
-
-	assert_almost_eq(directives[reserve_left.uid]["x"], 520.0, 0.01)
-	assert_almost_eq(directives[reserve_left.uid]["y"], 640.0, 0.01)
-	assert_almost_eq(directives[reserve_right.uid]["x"], 680.0, 0.01)
-	assert_almost_eq(directives[reserve_right.uid]["y"], 640.0, 0.01)
-
-
-func test_reserve_directives_is_empty_for_no_reserves() -> void:
-	assert_eq(GeneralScript.reserve_directives([]), {})
-

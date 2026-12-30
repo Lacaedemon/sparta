@@ -1,0 +1,4 @@
+{
+  "skip": true,
+  "reason": "Only the weekly check of the website's clips changes: it now runs several clips at once, so it gets to the end of the list. The game is untouched."
+}

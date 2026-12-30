@@ -204,14 +204,22 @@ func test_a_reface_onto_a_routing_enemy_still_snaps() -> void:
 		"a pursuer in contact keeps its front on a fleeing enemy")
 
 
-func test_a_reface_onto_a_square_still_snaps() -> void:
-	var u := _make_block()
-	var e := _make_enemy(_bearing_point(30.0))
-	e.formation_mode = Unit.FORMATION_SQUARE
-	assert_true(e.in_square(), "sanity: the enemy stands in a square")
-	u._face_for_action(e.position, DT, e)
-	assert_almost_eq(u.facing.angle(), (e.position - u.position).angle(), FACING_TOL,
-		"a troop keeps snapping onto an omnidirectional block")
+func test_a_reface_onto_a_square_wheels_like_any_other() -> void:
+	for mode: int in [Unit.FORMATION_SQUARE, Unit.FORMATION_SCHILTRON]:
+		var u := _make_block()
+		var e := _make_enemy(_bearing_point(30.0))
+		e.formation_mode = mode
+		assert_true(e.in_square(), "sanity: the enemy stands in a square")
+		var bearing: float = (e.position - u.position).angle()
+		for i in range(600):
+			var before: PackedVector2Array = u.soldier_world_slots(u.soldiers)
+			var off: float = absf(angle_difference(u.facing.angle(), bearing))
+			_wheel_tick(u, e, i > 0)
+			if off <= u.combat_reface_snap_turn:
+				break   # the last few degrees snap
+			assert_lt(_max_slot_shift(before, u.soldier_world_slots(u.soldiers)),
+				u.jog_speed * DT + SWEEP_TOL, "no place sweeps faster than the men can jog")
+		assert_almost_eq(u.facing.angle(), bearing, FACING_TOL, "and the heading comes onto the square")
 
 
 func test_an_enemy_inside_the_block_is_struck_while_the_wheel_turns() -> void:
@@ -468,15 +476,15 @@ func test_a_block_that_drops_to_the_far_tier_mid_wheel_turns_in_place_past_the_t
 	assert_ne(u._engage_turn_target, Vector2.ZERO, "past the threshold a far-tier block turns in place")
 
 
-func test_a_wheel_that_ran_does_not_carry_on_onto_a_square() -> void:
+func test_a_wheel_that_ran_carries_on_onto_an_enemy_that_forms_square() -> void:
 	var pair: Array = _running_wheel(60.0)
 	var u: Unit = pair[0]
 	var e: Unit = pair[1]
 	e.position = _off_heading(u, 80.0, 10.0)
 	e.formation_mode = Unit.FORMATION_SQUARE
 	assert_true(e.in_square(), "sanity: the enemy stands in a square")
-	_wheel_tick(u, e, true)
-	assert_ne(u._engage_turn_target, Vector2.ZERO, "past the threshold a square is turned onto in place")
+	assert_true(_wheel_tick(u, e, true), "the block strikes a square standing among its ranks")
+	assert_eq(u._engage_turn_target, Vector2.ZERO, "and wheels on rather than turning in place")
 
 
 func test_a_wheel_that_lost_contact_turns_in_place_past_the_threshold() -> void:
@@ -487,6 +495,85 @@ func test_a_wheel_that_lost_contact_turns_in_place_past_the_threshold() -> void:
 	e.position = _off_heading(u, 80.0, 10.0)
 	_wheel_tick(u, e, true)
 	assert_ne(u._engage_turn_target, Vector2.ZERO, "out of contact a large re-face turns in place")
+
+
+## How far, in degrees, the heading turns in the one tick in which a block that wheeled onto foe
+## `wheel_uid` on the tick before, and has lost contact, marches on `e`, or with `on_his_flank`
+## on the ground beside him, as an order to attack his flank has it do.
+func _turn_in_a_tick_after_contact(e: Unit, wheel_uid: int, on_his_flank: bool = false) -> float:
+	var u := _make_block()
+	u.disciplined = true
+	u._in_enemy_contact = false
+	u._quarry = e
+	u._is_facing_turning = false
+	u._facing_turn_step = 0.0
+	u._combat_wheel_tick = Engine.get_physics_frames() - 1
+	u._combat_wheel_enemy_uid = wheel_uid
+	u._combat_wheel_bearing = Vector2.DOWN.angle()
+	if on_his_flank:
+		u.order_mode = Unit.ORDER_ATTACK_FLANK
+		u._move_to(UnitTargeting.attack_approach_point(u, e), DT, false, true)
+	else:
+		u._close_on(e, DT)
+	return absf(rad_to_deg(Vector2.DOWN.angle_to(u.facing)))
+
+
+func test_a_wheel_that_loses_contact_carries_on_as_the_block_marches_on_the_same_enemy() -> void:
+	var e := _make_enemy(_bearing_point(110.0))
+	for on_his_flank: bool in [false, true]:
+		assert_between(_turn_in_a_tick_after_contact(e, e.uid, on_his_flank), 0.001, 4.0,
+			"on his flank %s: it goes on turning, a few degrees at most in a tick" % on_his_flank)
+
+
+func test_a_block_whose_enemy_breaks_mid_wheel_goes_straight_after_him() -> void:
+	var e := _make_enemy(_bearing_point(110.0))
+	e.state = Unit.State.ROUTING
+	assert_almost_eq(_turn_in_a_tick_after_contact(e, e.uid), 110.0, 0.1,
+		"the riders turn after a broken enemy at once: no wheel holds them back")
+
+
+func test_a_wheel_onto_one_enemy_is_not_carried_on_onto_another_far_from_him() -> void:
+	var e := _make_enemy(_bearing_point(110.0))
+	assert_almost_eq(_turn_in_a_tick_after_contact(e, e.uid + 7), 110.0, 0.1,
+		"that wheel is over: the march on the new enemy sets off as from a stand")
+
+
+## A troop told to support a friend who stands by `e`, the friend's attacker: it wheeled onto `e` on
+## the tick before, toward `wheel_bearing`, has lost contact, and gives this tick to its order.
+func _supporter_after_contact(e: Unit, wheel_bearing: float) -> Unit:
+	var u := _make_block()
+	u.disciplined = true
+	u._in_enemy_contact = false
+	var ward := _make_unit(20)
+	ward.uid = 3
+	ward.position = e.position * 0.98   # on the way to him, within the guard radius
+	u.order_mode = Unit.ORDER_SUPPORT
+	u.support_target = ward
+	u._facing_turn_step = 0.0
+	u._combat_wheel_tick = Engine.get_physics_frames() - 1
+	u._combat_wheel_enemy_uid = e.uid
+	u._combat_wheel_bearing = wheel_bearing
+	u._support_tick(DT)
+	return u
+
+
+func test_a_supporting_troop_carries_its_wheel_on_onto_its_friends_attacker() -> void:
+	# He has moved far from the bearing the wheel ran toward: it is the same wheel for who he is.
+	var e := _make_enemy(_bearing_point(110.0))
+	var u := _supporter_after_contact(e, Vector2.DOWN.angle())
+	assert_between(absf(rad_to_deg(Vector2.DOWN.angle_to(u.facing))), 0.001, 4.0,
+		"it goes on turning, a few degrees at most in a tick")
+	assert_eq(u._combat_wheel_enemy_uid, e.uid, "and the wheel is still onto him")
+
+
+func test_a_supporting_troop_whose_foe_breaks_does_not_wheel_back_to_its_friend() -> void:
+	# The friend stands in line with the enemy who broke, so only having no foe ends the wheel.
+	var e := _make_enemy(_bearing_point(110.0))
+	e.state = Unit.State.ROUTING
+	e.remove_from_group("units")   # as a rout does
+	var u := _supporter_after_contact(e, e.position.angle())
+	assert_almost_eq(absf(rad_to_deg(Vector2.DOWN.angle_to(u.facing))), 110.0, 0.1,
+		"it turns to its friend at once")
 
 
 func test_a_fresh_reface_past_the_threshold_turns_in_place_after_a_snap() -> void:

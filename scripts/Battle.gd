@@ -56,7 +56,8 @@ var field_with_margin: Rect2 = FIELD.grow(ROUT_MARGIN)
 
 # Terrain patches; type keys into TERRAIN_COLOR. kind="block" is impassable; kind="slow" is a speed zone.
 const TERRAIN: Array = [
-	{"rect": Rect2(200,  380, 250, 200), "type": "forest", "kind": "slow", "speed": 0.6},
+	{"rect": Rect2(200,  380, 250, 200), "type": "forest", "kind": "slow", "speed": 0.6,
+			"ground": "woods"},
 	{"rect": Rect2(1150, 380, 250, 200), "type": "hill",   "kind": "block"},
 ]
 # Default spawn-line anchors for the standard two-army battle: team 0's line and team 1's.
@@ -461,6 +462,10 @@ var order_carriage: Dictionary = {}
 # orders arrive at once.
 var _dispatch: OrderDispatch = null
 var _held_directives := HeldDirectives.new()
+var _officers_view := OfficersView.new()   # what each enemy officer knows of the foe
+# The units the enemy general has sent round the end of the player's line.
+var _wings_sent := WingsSent.new()
+var _in_reserve := FollowsInReserve.new()   # whom each unit held back follows
 var _word := WordToGeneral.new()
 # What the enemy's general told the officers of his reserve before the battle.
 var _standing_instructions := StandingInstructions.new()
@@ -817,7 +822,7 @@ func _ready() -> void:
 	for patch in terrain:
 		if patch.get("kind", "block") == "slow":
 			assert(patch.has("speed"), "slow terrain patch missing required 'speed' key")
-			PathField.active.set_speed_rect(patch["rect"], float(patch["speed"]))
+			PathField.active.set_speed_rect(patch["rect"], GroundTypes.pace_on(patch))
 		else:
 			PathField.active.block_rect(patch["rect"])
 		var sight_val: String = patch.get("sight", "block" if patch.get("kind", "block") == "block" else "screen")
@@ -827,6 +832,7 @@ func _ready() -> void:
 	GroundField.active = GroundField.from_terrain(terrain)
 	GroundField.active.rivers = rivers
 	RiverCrossing.lay(rivers, terrain, field, wading_limit)
+	GroundField.active.standing = StandingBodies.from_terrain(terrain, GroundField.active)
 
 	# Build the procedural ground/terrain art (TerrainArt; render-only, fixed art seed --
 	# see the _ground_texture field docs). Built here once; _draw only ever samples them.
@@ -943,6 +949,7 @@ func _ready() -> void:
 		get_tree().physics_frame.connect(_on_soldier_tick)
 	Settings.changed.connect(_on_settings_changed)
 	_give_orders_between_steps.call_deferred(_tick)
+	_keep_recorded_pace()
 	if Replay.mode == Replay.Mode.PLAYBACK:
 		general_plan = Replay.general_plan
 	if not general_plan.is_empty():
@@ -987,7 +994,36 @@ func _on_planned(plan: Dictionary, why_not: String, done_with: Array) -> void:
 	get_tree().paused = false
 
 
+## The most ticks a frame may run, as the engine had it before this battle cut it to one; 0 while it is not cut.
+var _uncut_steps: int = 0
+
+
+## In a replay, set the pace that the coming tick was fought at. It has to be set before that tick
+## opens, since a tick is given its length then. The engine reads the pace once a frame, for every
+## tick it runs in that frame, so a frame runs one tick at most while a change is near.
+func _keep_recorded_pace() -> void:
+	if Replay.mode != Replay.Mode.PLAYBACK:
+		return
+	var recorded_scale: float = Replay.time_scale_for_tick(_tick)
+	if recorded_scale > 0.0:
+		SimClock.fight_at(recorded_scale)
+	var most: int = _uncut_steps if _uncut_steps > 0 else Engine.max_physics_steps_per_frame
+	if not Replay.time_scale_changes_between(_tick, _tick + most):
+		_give_back_steps()
+	elif _uncut_steps == 0:
+		_uncut_steps = most
+		Engine.max_physics_steps_per_frame = 1
+
+
+## Let a frame run as many ticks again as it could before this battle cut it to one.
+func _give_back_steps() -> void:
+	if _uncut_steps > 0:
+		Engine.max_physics_steps_per_frame = _uncut_steps
+	_uncut_steps = 0
+
+
 func _exit_tree() -> void:
+	_give_back_steps()
 	if Settings.changed.is_connected(_on_settings_changed):
 		Settings.changed.disconnect(_on_settings_changed)
 
@@ -1054,6 +1090,8 @@ func _draw() -> void:
 		else:
 			draw_rect(patch["rect"], col)
 		draw_rect(patch["rect"], col.darkened(0.35), false, 2.0)
+	if GroundField.active != null and GroundField.active.standing != null:
+		StandingArt.draw(self, GroundField.active.standing)
 
 
 ## Deploys the campaign army of `side` as its regiments are, up to CampaignBattle.MAX_UNITS of
@@ -1146,7 +1184,7 @@ func _dress_front_on_line(u: Unit) -> void:
 		u.position -= u.facing * front
 
 
-## A loadout entry's own half-width in a spawn line: its per-type FILE pitch (metres to wu;
+## A loadout entry's own half-width in a spawn line, its outer men's bodies counted: its per-type FILE pitch (metres to wu;
 ## cavalry files sit ~1 m apart vs the 0.45 m foot floor) scaled by the formation-mode density,
 ## so a wide cavalry block's spawn gap accounts for the ground its horses actually cover.
 ## Shared by _spawn_line and a custom matchup's own line-up (_custom_matchup_scenario).
@@ -1156,7 +1194,10 @@ func _line_half_width(d: Dictionary) -> float:
 	var sub_struct: int = _parse_subunit_structure(d.get("subunit_structure", "none"))
 	var sub_size: int = int(d.get("subunit_size", 0))
 	var is_cav: bool = bool(d.get("cav", false))
-	return UnitFormation.half_width_for_soldiers(d["soldiers"], d_spacing, sub_struct, sub_size, is_cav)
+	# The grid ends at the middle of the outer men; half of each man's body stands outside it.
+	var outer_man: float = Unit.CAV_MARK_RADIUS if is_cav else Unit.MARK_RADIUS
+	return UnitFormation.half_width_for_soldiers(d["soldiers"], d_spacing, sub_struct, sub_size, is_cav) \
+			+ outer_man
 
 
 ## Given each unit's own half-width (already formation-density-scaled, see _line_half_width)
@@ -1799,8 +1840,8 @@ func _apply_starting_state(u: Unit, starting_state: int) -> void:
 ## Every live unit ("units" + "routers" -- a unit that has died and left play is in
 ## neither, so it's correctly excluded, matching how a rewind to before its death
 ## should look) plus the whole-battle bookkeeping (tick, RNG stream position, the next
-## fresh uid, in-flight projectiles in ProjectileField, and the active Engine.time_scale -- a
-## global engine property with no per-unit trace, so it has to ride in the snapshot itself rather
+## fresh uid, in-flight projectiles in ProjectileField, and the pace the battle is fought at (SimClock) -- a
+## global of the engine with no per-unit trace, so it has to ride in the snapshot itself rather
 ## than being derivable from anything captured above) needed to resume simulating from this
 ## exact moment. Opaque to callers other than restore_snapshot; never written to the canonical
 ## .replay file.
@@ -1824,7 +1865,7 @@ func capture_snapshot() -> Dictionary:
 		"rng_state": Replay.rng.state,
 		"next_uid": _next_uid,
 		"units": units,
-		"time_scale": Engine.time_scale,
+		"time_scale": SimClock.pace(),
 		"fog_contacts": _fog_contacts.duplicate(true),
 		"fog_seen": _fog_seen.duplicate(true),
 		"fog_active": _fog_active,
@@ -1832,12 +1873,15 @@ func capture_snapshot() -> Dictionary:
 		"fog_explored": _fog_explored.duplicate(),
 		"fog_explored_remaining": _fog_explored_remaining,
 		"standing_instructions": _standing_instructions.to_snapshot_dict(),
+		"wings_sent": _wings_sent.wings.duplicate(true),
+		"in_reserve": _in_reserve.told.duplicate(true),
 	}
 	if ProjectileField.active != null:
 		snap["projectile_field"] = ProjectileField.active.to_snapshot_dict()
 	if _dispatch != null:
 		snap["orders_on_the_way"] = _dispatch.to_snapshot_dict()
 		snap["held_directives"] = _held_directives.to_snapshot_dict()
+		snap["officers_view"] = _officers_view.to_snapshot_dict()
 		snap["word_to_general"] = _word.to_snapshot_dict()
 	return snap
 
@@ -1850,7 +1894,8 @@ func capture_snapshot() -> Dictionary:
 ## does -- see .claude/memories/sparta.md's frame-keyed-cache hazards this sidesteps.
 ## Restores the tick counter, the RNG stream position (so subsequent combat rolls draw
 ## exactly where the original run would have), Replay's own order-read cursor, the
-## active Engine.time_scale, and any active projectiles in ProjectileField.
+## pace the battle was fought at (SimClock; the speed it is watched at stays as it is), and any
+## active projectiles in ProjectileField.
 func restore_snapshot(snap: Dictionary) -> void:
 	for group in ["units", "routers"]:
 		for node in get_tree().get_nodes_in_group(group):
@@ -1896,7 +1941,8 @@ func restore_snapshot(snap: Dictionary) -> void:
 	# rewind_cursor_to_tick only repositions the read cursor for changes still ahead of
 	# `_tick`; a slow-motion change made before the snapshot was captured has no per-unit
 	# trace to fall back on, so the value has to come from the snapshot itself.
-	Engine.time_scale = float(snap.get("time_scale", 1.0))
+	SimClock.fight_at(float(snap.get("time_scale", 1.0)))
+	_keep_recorded_pace()
 	_recorded_fog_of_war = bool(snap.get("recorded_fog_of_war", snap.get("fog_active", false)))
 	_fog_contacts = (snap.get("fog_contacts", {}) as Dictionary).duplicate(true)
 	_fog_seen = (snap.get("fog_seen", {}) as Dictionary).duplicate(true)
@@ -1937,9 +1983,12 @@ func restore_snapshot(snap: Dictionary) -> void:
 	_reapply_fog_after_restore()
 	if snap.has("standing_instructions"):
 		_standing_instructions.apply_snapshot_dict(snap["standing_instructions"])
+	_wings_sent.wings = snap.get("wings_sent", []).duplicate(true)
+	_in_reserve.told = snap.get("in_reserve", {}).duplicate(true)
 	if _dispatch != null and snap.has("orders_on_the_way"):
 		_dispatch.apply_snapshot_dict(snap["orders_on_the_way"])
 		_held_directives.apply_snapshot_dict(snap["held_directives"])
+		_officers_view.apply_snapshot_dict(snap["officers_view"])
 		_word.apply_snapshot_dict(snap["word_to_general"])
 	if _hud != null and _hud.has_method("_sync_fog_label"):
 		_hud._sync_fog_label()
@@ -2183,13 +2232,6 @@ func _physics_process(delta: float) -> void:
 		for cmd in Replay.orders_for_tick(_tick):
 			if _given_tick != _tick or not cmd.get("between_steps", false):
 				_give_order(cmd)
-		# Re-apply a recorded slow-motion change at the tick it was made, so this tick's
-		# own delta (and every later one, until the next recorded change) matches what the
-		# original recording actually integrated against -- see Replay._time_scale_track's
-		# own doc for why an un-recorded change would desync a "deterministic" replay.
-		var recorded_scale: float = Replay.time_scale_for_tick(_tick)
-		if recorded_scale > 0.0:
-			Engine.time_scale = recorded_scale
 		# Re-apply recorded fog of war transitions so the replay's unit visibility matches
 		# what was actually seen during recording.
 		var recorded_fog: int = Replay.fog_for_tick(_tick)
@@ -2214,6 +2256,10 @@ func _physics_process(delta: float) -> void:
 				_camera.position = _camera.position.lerp(target_pos, camera_smoothing)
 				_camera.zoom = _camera.zoom.lerp(target_zoom, camera_smoothing)
 	else:
+		# The pace this tick is run at, which the engine set before the tick opened. A change of
+		# slow motion made since then is for the next one.
+		Replay.record_time_scale_change(_tick, roundf(get_physics_process_delta_time()
+				* SimClock.ticks_per_s * 1e6) / 1e6)
 		for o in _pending_orders:
 			Replay.record_order(_tick, o["units"], Vector2(o["x"], o["y"]), o["target"],
 					int(o.get("mode", OrderMode.NORMAL)),
@@ -2303,6 +2349,7 @@ func _physics_process(delta: float) -> void:
 	_check_victory()
 	_evaluate_battle_event_signals()
 	_tick += 1
+	_keep_recorded_pace()
 	_give_orders_between_steps.call_deferred(_tick)
 
 
@@ -2650,8 +2697,9 @@ func is_fog_active() -> bool:
 func _on_settings_changed() -> void:
 	if is_fog_active() != _fog_active:
 		_tick_fog()
-		if Replay.mode == Replay.Mode.RECORD:
-			Replay.record_fog_change(_tick, is_fog_active())
+	# Whether or not the screen shows the fog yet: before the first tick it does not.
+	if Replay.mode == Replay.Mode.RECORD:
+		Replay.record_fog_change(_tick, is_fog_active())
 
 
 ## Recompute rout_margin and field_with_margin from the live field,
@@ -2744,6 +2792,7 @@ func _on_soldier_tick() -> void:
 	# this frame before the bodies step, and only while some unit routs: nobody else asks.
 	if not get_tree().get_nodes_in_group("routers").is_empty():
 		SoldierFlight.prepare(frame, units, terrain, _sight_path_field)
+		RunnerAhead.look(units)   # the leaders of blocks that follow a rout pick their runners
 	# While the bodies step, a man reads another unit's men where they stood when the step began
 	# (Unit.seen_bodies), so no answer hangs on which unit steps first.
 	BodyStep.begin(units)
@@ -2794,6 +2843,7 @@ func _give_order(cmd: Dictionary) -> void:
 	# on its way when he delegates the unit does not take it back again.
 	if not cmd.get("taken_back", false):
 		_revoke_delegation(cmd["units"])
+	cmd = cmd.duplicate()   # what the general adds to it goes out with the word, and into no record of the order
 	var marks: Dictionary = _marks_as_given(cmd) if int(cmd["target"]) == -1 else {}
 	for parcel in OrderParcel.split(cmd, _unit_by_uid, marks):
 		var team: int = _unit_by_uid(int(parcel["to"][0])).team
@@ -2804,6 +2854,16 @@ func _give_order(cmd: Dictionary) -> void:
 			signalled = signalled and _team_units(team).all(
 					func(u: Unit) -> bool: return _uids_contain(cmd["units"], u.uid))
 		_dispatch.send(parcel, team, signalled, _team_units(team))
+
+
+## Whether the line `marching` is to keep its front to `dest` (LineFront). Its marks are then read off it.
+func _word_on_front(marching: Array[Unit], centre: Vector2, dest: Vector2) -> bool:
+	if not LineFront.is_kept(marching, centre, dest):
+		return false
+	for u in marching:
+		if LineFront.goes_aslant(u, dest - centre):
+			u.march_front = u.facing
+	return true
 
 
 ## Where each unit of a line ordered to march is to stand, by uid. The general settles it for the whole
@@ -2817,8 +2877,9 @@ func _marks_as_given(cmd: Dictionary) -> Dictionary:
 		u.forget_ordered_front()   # the marks are read off how each will stand on this order
 	var centre: Vector2 = _centroid_of_uids(cmd["units"])
 	# A mark cut short here is cut by whoever gives the order, as he gives it, so no rider brings it back.
-	var marks: Dictionary = GroupMarksApart.marks(marching, centre, GroupMark.given(
-			marching, centre, Vector2(cmd["x"], cmd["y"]), _tell_order_outcome))
+	var dest: Vector2 = GroupMark.given(marching, centre, Vector2(cmd["x"], cmd["y"]), _tell_order_outcome)
+	cmd["keeps_front"] = _word_on_front(marching, centre, dest)
+	var marks: Dictionary = GroupMarksApart.marks(marching, centre, dest)
 	for i in marching.size():
 		marching[i].deploy_facing = fronts[i][0]
 		marching[i].ordered_facing = fronts[i][1]
@@ -2839,6 +2900,7 @@ func _carry_orders(delta: float) -> void:
 				_standing_instructions.heard[int(cmd["units"][0])] = true
 			else:
 				_held_directives.held[int(cmd["units"][0])] = cmd["directive"]
+				_officers_view.hear(int(cmd["units"][0]), cmd["foes"])
 		elif not cmd.has("cancels"):
 			var stances: Dictionary = {}
 			for uid in order["keep_stance"]:
@@ -2881,15 +2943,27 @@ func _known_to_enemy_general(all_units: Array) -> Array:
 
 
 ## What the enemy's unit leaders act on: their general's `directives` themselves where orders arrive
-## at once, else what each last had from him, with a messenger sent to every one whose task changed.
-func _directives_heard(units: Array, directives: Dictionary) -> Dictionary:
+## at once, else what each last had from him, with a messenger sent to every one whose task changed. The
+## messenger tells him too of the foes the general knows of (`known`).
+func _directives_heard(units: Array, directives: Dictionary, known: Array) -> Dictionary:
 	if _dispatch == null:
 		return directives
 	var moved: float = float(order_carriage["changed_mind"])
+	var foes: Array = OfficersView.foes_in(known, 1)
+	if not is_fog_active():
+		_officers_view.opened = false   # should the fog come on, each starts from what is then in view
+	elif not _officers_view.opened:
+		_officers_view.opened = true
+		for u: Unit in units:
+			_officers_view.hear(u.uid, foes)
 	var news: Dictionary = _held_directives.changed(units, directives, moved)
+	if is_fog_active() and not foes.is_empty():
+		for u: Unit in _officers_view.to_be_told(units, _held_directives.held, _held_directives.sent,
+				known, _in_own_sight):
+			news[u.uid] = {}
 	for uid in news:
-		_dispatch.send({"cmd": {"units": [uid], "target": -1, "directive": news[uid]}, "to": [uid]},
-				1, false, units)
+		_dispatch.send({"cmd": {"units": [uid], "target": -1, "directive": news[uid], "foes": foes},
+				"to": [uid]}, 1, false, units)
 	return _held_directives.held
 
 
@@ -3812,6 +3886,7 @@ func _apply_order_cmd_unmarked(cmd: Dictionary, from_player: bool) -> void:
 	# (which reach the same positions at this tick) stay in lockstep.
 	var centroid := Vector2.ZERO
 	var marks := {}   # by uid, the mark of each unit that marches now
+	var keeps_front: bool = cmd.get("keeps_front", false)   # as the general said, whose word this brings
 	if is_move:
 		centroid = _centroid_of_uids(cmd["units"])
 	if is_move and not append:
@@ -3819,6 +3894,7 @@ func _apply_order_cmd_unmarked(cmd: Dictionary, from_player: bool) -> void:
 		for u in marching:
 			u.forget_ordered_front()   # the marks are read off how each will stand on this order
 		dest = GroupMark.given(marching, centroid, dest, _on_unit_order_outcome)
+		keeps_front = keeps_front or _word_on_front(marching, centroid, dest)
 		marks = GroupMarksApart.marks(marching, centroid, dest)
 	# In distributed attack mode, pre-sort all live enemies by proximity to the clicked
 	# target so each ordered unit gets its own assignment. Ties broken by uid for replay
@@ -3929,6 +4005,8 @@ func _apply_order_cmd_unmarked(cmd: Dictionary, from_player: bool) -> void:
 	for uid in cmd["units"]:
 		var u: Unit = _unit_by_uid(int(uid))
 		if u == null:
+			continue
+		if cmd.get("goes_on", false) and FollowsInReserve.goes_on(u, dest):
 			continue
 		var responded: bool = false   # start_order_response() already ran for this unit
 		# Every order replaces the guide's old route, the ones that skip start_order_response
@@ -4123,6 +4201,8 @@ func _apply_order_cmd_unmarked(cmd: Dictionary, from_player: bool) -> void:
 				# would defeat the whole point of a continuous, no-halt maneuver.
 				var order := Order.new_move(point, mode, gait, gait >= UnitRef.GAIT_RUN)
 				order.cover_uid = int(cmd.get("cover", -1))
+				if keeps_front and LineFront.goes_aslant(u, move_vec):
+					order.line_front = u.facing
 				# Only a NORMAL-stance plain move gets the disengage-time policy -- see
 				# ENGAGED_FRACTION_CANCELS_MOVE's own doc comment. Set on the top-level `order`
 				# (current_order), not a REFORM/march child leaf split off it below --
@@ -4438,11 +4518,11 @@ func _tick_far_tier_combat(units: Array, delta: float) -> void:
 ## Phase 3 adds the general: General.decide_army reads team 1's doctrine profile, or, where a model
 ## planned for him before the battle, what that plan settles in its place (ModelPlan.doctrine)
 ## (ai_doctrine, via DoctrineRegistry) and the foes he knows of (_known_to_enemy_general: all that
-## team 1 perceives, or, where orders travel, those he has had word of), and returns a plan, a split into one or more Subcommander groups, a reserve pool, and the
-## doctrine's rout-exploitation flag. Subcommander.decide_group runs once PER GROUP (phase 2
-## ran it once for the whole team); the general's own reserve-hold directives (General.
-## reserve_directives) are folded in alongside them, so a held-back reserve unit gets a
-## directive too, just not a subcommander's. pursue_routers threads down to every
+## team 1 perceives, or, where orders travel, those he has had word of), and returns a plan, the group in line, a reserve pool, and the
+## doctrine's rout-exploitation flag; under "envelop", WingsSent takes from the line those he sends round
+## the flank, and makes a group of those of them at blows. Subcommander.decide_group runs once PER GROUP (phase 2
+## ran it once for the whole team); what he tells the units held back (FollowsInReserve) is folded in
+## alongside them, so a held-back reserve unit gets a directive too, just not a subcommander's. pursue_routers threads down to every
 ## UnitLeader.decide call, and the doctrine's skirmisher-screen flag threads down to every
 ## Subcommander.decide_group call (SkirmisherScreen; off for a doctrine that does not ask for
 ## one). The general reads team 1's whole ROSTER (_team_roster, fightable + routing), not the
@@ -4457,6 +4537,7 @@ func _tick_far_tier_combat(units: Array, delta: float) -> void:
 ## group query, so every level of the chain -- General, Subcommander, and (through it)
 ## UnitLeader's own advance/attack fallback -- sees only what team 1 currently perceives.
 ## Where orders travel, General and Subcommander see only the part of it he has had word of.
+## There each officer sees only what he sees himself or his last word told him of (OfficersView).
 ## An officer told before the battle what to act on (StandingInstructions) puts that over his directive.
 ## Deterministic: a pure function of already-serialized unit state (including the fogged
 ## view itself), decided in uid order, so live play and replay reach identical decisions.
@@ -4470,8 +4551,10 @@ func _run_enemy_ai() -> void:
 	var known: Array = _known_to_enemy_general(all_units)
 	var decision: Dictionary = General.decide_army(team1_roster, known, doctrine)
 	var plan: String = String(decision.get("plan", General.PLAN_ADVANCE_LINE))
-	var directives: Dictionary = General.reserve_directives(
-		decision["reserve_units"], decision.get("active_units", []), known)
+	var round_flank: Dictionary = _wings_sent.directives(decision, known, doctrine, field)
+	var directives: Dictionary = _in_reserve.directives(decision["reserve_units"],
+			General.followed_by_reserves(decision), General.RESERVE_TRAIL_DISTANCE)
+	directives.merge(round_flank)
 	var screen: bool = bool(decision.get("skirmisher_screen", false))
 	for group in decision["groups"]:
 		var group_directives: Dictionary = Subcommander.decide_group(group, known, plan, screen)
@@ -4480,11 +4563,14 @@ func _run_enemy_ai() -> void:
 	var pursue_routers: bool = bool(decision.get("pursue_routers", true))
 	_standing_instructions.give(decision["reserve_units"], doctrine.get("reserve_instructions", []))
 	_sound_signal(_standing_instructions.sound(team1, known, _in_own_sight), team1)
-	directives = _directives_heard(team1, directives)
+	directives = _directives_heard(team1, directives, known)
 	for u in team1:
 		var directive: Dictionary = _standing_instructions.acts_on(
 				u, directives.get(u.uid, {}), all_units, _in_own_sight)
-		var cmd: Dictionary = UnitLeader.decide(u, all_units, directive, pursue_routers)
+		var view: Array = all_units
+		if _dispatch != null and is_fog_active():
+			view = _officers_view.of(u, all_units, _in_own_sight)
+		var cmd: Dictionary = UnitLeader.decide(u, view, directive, pursue_routers)
 		if not cmd.is_empty():
 			_apply_order_cmd(cmd, false)   # AI-issued: never recorded, never revokes delegation
 

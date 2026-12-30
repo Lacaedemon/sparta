@@ -15,6 +15,8 @@ var corner_clearance: float   # and the room its turns are laid out at, since it
 var _field: Rect2   # where its centre can turn
 var boxes: Array[KeepOffBox] = []
 var water: Array[KeepOffBox] = []   # those of them too deep to wade, rather than friends or rock
+var leaving: Array[KeepOffBox] = []   # and those of friends who are to march off, and so leave their ground free
+var ends_at: Vector2 = Vector2.INF   # the mark of a way laid past them, where the block is to stand (FrontThatFits)
 var spare: float = 0.0   # and what a way has to leave besides, off those: a block strays a little on its way
 var _next_id: int = GOAL
 var crossings: Array[Dictionary] = []   # the fords (River.crossings)

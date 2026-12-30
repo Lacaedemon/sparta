@@ -31,8 +31,8 @@ Selecting units and issuing move/attack orders during a battle.
 
 | Action | Control |
 | --- | --- |
-| Select a unit | **Left-click** its block or its raised flag |
-| Select multiple | **Left-click and drag** a box |
+| Select a unit | **Left-click** its block or its raised flag; every soldier in it is then edged in yellow |
+| Select multiple | **Left-click and drag** a box. A unit that breaks drops out of the selection: select it again once it rallies |
 | Move | **Right-click** the ground |
 | Form up | **Right-click and drag** open ground (left flank → right flank); with several units selected, the line is split among them. With **Tray formation placement** on, a multi-row or gapped tray layout deploys as that 2D grid instead |
 | Form up in selection order | **Shift + right-click and drag** (instead of the default left-to-right field order) |
@@ -70,7 +70,7 @@ Selecting units and issuing move/attack orders during a battle.
 | Soldier IDs (selected unit, zoom in) | **☰ Menu → Soldier IDs (selected unit, zoom in)** draws each soldier's per-body index over a selected unit at figure LOD (zoomed in); a developer debug visual (off by default) |
 | Engaged-soldier highlight | **☰ Menu → Engaged-soldier highlight** tints a unit's currently-engaged soldiers (the ones the sim actually treats as melee/contact candidates this tick) a distinct color, for every unit, at any zoom; a developer debug visual (off by default) |
 | Position-anchor marker | **☰ Menu → Position-anchor marker** draws a small dot at each unit's `position` -- the middle of its front and ranks, which in a fight goes where its men go; a developer debug visual (off by default) |
-| Combat state rings | **☰ Menu → Combat state rings** draws subtle coloured rings around units during combat (red for engaged, orange for routing; on by default) |
+| Combat state rings | **☰ Menu → Combat state rings** draws subtle coloured rings around units during combat (red for engaged, orange for routing; off by default) |
 | Frame rate | **☰ Menu → Show frame rate** toggles a counter showing render FPS and the live simulation tick rate (ticks/s, which reads below the 60 Hz target if a large battle can't keep up); **☰ Menu → Frame rate corner…** picks which screen corner it renders in (top-left by default, off by default) |
 | Unit card tray | <kbd>F1</kbd> or the **Tray** button beside **☰ Menu** (or **☰ Menu → Unit card tray**) shows a panel for organizing your units into named battle lines. Each line is a fixed-width grid of cells (**+ Line**/**- Line** and **+ Column**/**- Column** resize it) -- a cell can be empty, so a line can leave gaps for a quincunx/checkerboard-style offset against the line below it. Drag a card onto another cell to swap the two (an empty target cell just moves the card there), or use its arrow buttons for the same moves -- a lone unit always has an empty neighbor cell to shift into. Click a line's name to select every unit in it at once. Check **Tray formation placement** to deploy that grid onto the field with a form-up drag (Line 1 = front rank; see [Deploy from the unit card tray](#deploy-from-the-unit-card-tray)) |
 | Pan camera | <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / arrow keys / screen edges (all four arrows nudge instead while a unit is selected; <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> always pans) |
@@ -944,8 +944,8 @@ land the impact hit, draw off to a standoff and form up, then charge again.
 </video>
 ```
 
-Sweep routers stance: the unit bypasses a closer, still-fighting enemy
-to chase down a more distant one that has broken and is fleeing.
+Sweep routers stance: eight horse ride at the nearer enemy company, and meanwhile the farther one breaks.
+When its runners come within their sight, the horse turn away from the nearer foe, who still fights, and ride them down.
 :::
 
 ::: {#fig-roll-the-line .demo}
@@ -1120,6 +1120,9 @@ Asclepiodotus 7.4: Greeks doubled the interval between riders so an 8-deep &time
 A mounted regiment therefore occupies several times the ground
 of a foot block with the same headcount,
 and its deep column takes visibly longer to wheel or pivot.
+
+At the start of a battle the regiments of a line stand side by side with a gap of at least 0.45 m
+between the men, or the horses, on their flanks (less only where a line is too long for the field).
 
 ::: {#fig-cavalry-grid .demo}
 
@@ -1427,6 +1430,7 @@ With **Reform before move** off, they may do the same as the block marches.
 So may the men of a square, or of a block that keeps its ranks rather than its files (cavalry among them), whom an about-face on its ground sends round its flank.
 Drilled foot that stand with nothing to do sort themselves out the same way after a fight, or as they close up into a shield wall:
 a man left among the wrong ranks may change places with any comrade next to him, so within some seconds everyone is in a place.
+So do levies that wait their turn at a ford.
 No source says how men sorted this out, so it is the game's own reading.
 
 At locked shields the men stand body to body, and nobody can pass between two others.
@@ -1879,10 +1883,12 @@ counting down as the regiment closes on its target.
 **Slow motion.** <kbd>F5</kbd> cycles a slow-motion tick-speed mode --- 100% (normal) ->
 50% -> 25% -> 10%, wrapping back to normal; <kbd>Shift</kbd> + <kbd>F5</kbd> cycles the
 other way. A persistent "N% SPEED" indicator shows below the order-mode banner whenever
-it's active. This slows the same simulation down rather than switching to a separate
-playback mode, so it works during a live battle exactly as it does for a replay ---
-useful for watching a knockback exchange, a formation reflow, or a multi-target melee
-resolution play out tick by tick instead of compressed into a blink.
+it's active. It is useful for watching a knockback exchange, a formation reflow, or a
+multi-target melee resolution play out tick by tick instead of compressed into a blink.
+In a live battle each tick gets shorter, so the men move less in each.
+In a replay fewer ticks go by each second, each as long as it was in the battle,
+so the replay shows the same battle, only slower.
+At 10% that is about 6 ticks a second, so the men move in visible steps.
 
 ::: {#fig-slow-motion .demo}
 
@@ -1948,7 +1954,8 @@ so it doesn't jog to get clear of that fire,
 or suffer the morale drain of missile fire it can't answer.
 One disclosed exception: an attack already under way is not re-checked
 --- a unit that has already committed to an explicit attack order keeps closing on and fighting that same target's current live position even if your side's perception of it later lapses.
-A replay reproduces the initial fog state and any mid-battle toggles on playback, exactly as recorded.
+A replay reproduces the initial fog state and every later toggle on playback, exactly as recorded,
+one made while the battle is paused before its first tick included.
 Hills block line of sight completely (terrain occlusion), while forests screen vision and attenuate effective sight range.
 The ground itself carries its own explored/unexplored state, normally driven by your own units' sight discs and independent of where enemies stand.
 Unexplored ground (never covered by a friendly sight disc) renders as an opaque dark fill.
@@ -2099,8 +2106,8 @@ no victory condition to trigger it for you.
 </video>
 ```
 
-Parade Ground: the standard player line, no enemy on the field, given a group
-move order and settling into formation.
+Parade Ground: the standard player line, with no enemy on the field.
+The three foot units are sent forward as one group and keep their line, and the horse follow with an order of their own.
 :::
 
 ## All-Teams Control

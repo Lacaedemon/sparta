@@ -45,9 +45,8 @@ static func accumulate(units: Array, frame: int) -> void:
 			u0._sim_steer.resize(u0._sim_soldier_pos.size())
 		u0._sim_steer.fill(Vector2.ZERO)
 
-	# Precompute each living regiment's block extent once per tick. soldier_block_extent()
-	# allocates a fresh PackedVector2Array (via UnitFormation.slots) and runs
-	# SoldierFlock.compute_extent, so computing it here -- rather than per pair inside the
+	# Precompute each living regiment's block extent once per tick (BlockSize.of, which keeps a
+	# far-tier unit's from tick to tick). Measuring a block lays out all its places, so doing it here -- rather than per pair inside the
 	# O(regiments^2) friendly broadphase below -- keeps large stacks (past ~30 friendly
 	# regiments/side) off a recompute-and-allocate-per-pair cliff. Keyed by Unit so the
 	# broadphase looks both endpoints up in O(1). half_extents/angles are the per-axis
@@ -59,8 +58,9 @@ static func accumulate(units: Array, frame: int) -> void:
 		var ue: Unit = o as Unit
 		if ue == null or ue.state == Unit.State.DEAD:
 			continue
-		extents[ue] = ue.soldier_block_extent()
-		half_extents[ue] = ue.soldier_block_half_extents()
+		var size: BlockSize = BlockSize.of(ue)
+		extents[ue] = size.extent
+		half_extents[ue] = size.half
 		angles[ue] = ue.soldier_block_world_angle()
 
 	# Gather steering bodies into parallel arrays, already in global-id order.

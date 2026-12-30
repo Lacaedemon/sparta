@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/levy-ranks-come-round-2387.json",
+  "caption": "A levy brings its ranks square on its way to an enemy behind it. 96 undrilled spearmen (blue) are sent at swordsmen behind their right. The men turn about where they stand, and the line then comes square to its way with the rear rank leading, no faster than the men on its ends can follow. Before, nothing turned the line out: it marched and fought lying 54 degrees across its front.",
+  "fixed_fps": 30,
+  "max_frames": 425,
+  "fps": 15,
+  "width": 720
+}

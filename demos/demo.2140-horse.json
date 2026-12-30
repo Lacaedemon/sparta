@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/horse-behind-a-thin-line-2140.json",
+  "caption": "Thirty-six horsemen are sent at spearmen whom their own swordsmen, three ranks deep, are fighting. The horse come near enough to charge the spearmen, but their friends stand in between, so they halt a rank's distance behind them and keep their ranks. Before, they galloped into their friends' backs, broke up there and lost thirteen men by the end of the clip.",
+  "fixed_fps": 30,
+  "max_frames": 360,
+  "fps": 15,
+  "width": 720
+}

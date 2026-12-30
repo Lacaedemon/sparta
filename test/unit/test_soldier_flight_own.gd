@@ -54,8 +54,14 @@ func test_a_reading_with_no_share_is_never_drawn() -> void:
 			"no shares at all leave the first")
 
 
+func test_a_unit_leaves_its_flight_to_its_men_unless_told_otherwise() -> void:
+	assert_true(SoldierFlightOwn.each_draws(_unit(Vector2(500, 500), 3)), "as it comes")
+
+
 func test_a_unit_with_fixed_readings_draws_nothing() -> void:
 	var u := _unit(Vector2(500, 500), 12)
+	u.rout_follow = HERD
+	u.rout_refuge = EDGE
 	var before: int = Replay.rng.state
 	SoldierFlightOwn.make_up_minds(u, 12)
 	assert_eq(Replay.rng.state, before, "the battle's stream is untouched")

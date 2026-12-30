@@ -881,6 +881,7 @@ func test_replay_recorded_with_fog_on_reproduces_identically_when_live_fog_is_of
 	assert_not_null(live_u_rec, "router is still in play at tick 250")
 	var rec_pos: Vector2 = (live_u_rec as Unit).position
 	var recorded_map: Dictionary = Replay.map.duplicate(true)
+	var recorded_seed: int = Replay.seed_value   # each man's own choice of flight is drawn from it
 	assert_true(bool(recorded_map.get("fog_of_war", false)), "recording map saved fog_of_war: true")
 
 	battle_rec.free()
@@ -889,7 +890,7 @@ func test_replay_recorded_with_fog_on_reproduces_identically_when_live_fog_is_of
 	# 2. Playback with live fog setting OFF.
 	Settings.set_fog_of_war_session(false)
 	Replay.mode = Replay.Mode.PLAYBACK
-	Replay.seed_value = 42
+	Replay.seed_value = recorded_seed
 	Replay.rng.seed = Replay.seed_value
 	Replay.map = recorded_map
 
@@ -931,8 +932,7 @@ func test_replay_recorded_with_fog_on_reproduces_identically_when_live_fog_is_of
 func _measure_rout_escape(fog_on: bool) -> Dictionary:
 	Settings.set_fog_of_war_session(fog_on)
 	Replay.mode = Replay.Mode.IDLE
-	Replay.seed_value = 42
-	Replay.rng.seed = Replay.seed_value
+	Replay.forced_seed = 42   # a new battle draws its own seed otherwise, and each man's flight with it
 	var battle: Node = load("res://scenes/Battle.tscn").instantiate()
 	battle.drill_mode = true
 	battle.terrain = []

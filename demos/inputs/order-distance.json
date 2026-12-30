@@ -1,5 +1,5 @@
 {
-  "_comment": "Order-distance-label demo (#413): hold Space so the orders overlay is live, select the Spearmen (seed 12345, ~120,232.5), then right-click a long march south. The green move line now carries a metric distance label at its midpoint (e.g. '13 m'), in the same units as the map-scale legend, and the number counts down as the regiment closes on its target. hold_space fires at tick 2 so the overlay is up before the move order lands.",
+  "_comment": "Order-distance-label demo (#413): hold Space so the orders overlay is live, select the Spearmen (seed 12345, ~91,232.5), then right-click a long march south. The green move line now carries a metric distance label at its midpoint (e.g. '13 m'), in the same units as the map-scale legend, and the number counts down as the regiment closes on its target. hold_space fires at tick 2 so the overlay is up before the move order lands.",
   "seed": "12345",
   "drill": true,
   "camera": [
@@ -18,14 +18,14 @@
     {
       "tick": 8,
       "click": [
-        120.0,
+        91.0,
         232.5
       ]
     },
     {
       "tick": 24,
       "rmb_click": [
-        120.0,
+        91.0,
         492.5
       ]
     }
@@ -36,7 +36,7 @@
       "uid": 0,
       "field": "position",
       "value": [
-        120.0,
+        91.0,
         232.5
       ]
     },
@@ -50,13 +50,5 @@
       "value": "MOVING"
     }
   ],
-  "spawn_fingerprint": "392ad332293ee14efe684f3f5b524116",
-  "defect_exemptions": {
-    "overlap": {
-      "uids": [
-        0
-      ],
-      "reason": "Single judged sample grazes 0.7% under the floor (min neighbour 2.2348 wu vs the 2.25 wu threshold) during the ordered march. A marginal threshold contact, not body stacking; measured on the 2x-pyknosis default spawn re-pin."
-    }
-  }
+  "spawn_fingerprint": "656c190ac8708dc803b84b776e4e00c6"
 }

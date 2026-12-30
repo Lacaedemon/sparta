@@ -82,6 +82,8 @@ func test_at_a_ford_he_who_waits_his_turn_there_is_not_let_go_first() -> void:
 			if units[0].current_order == null and units[1].current_order == null:
 				break
 		assert_gt(waited, 60, "the smaller waits at the ford")
+		for _t in range(300):   # its leader is there first: his men, who waded on after him, come up
+			await get_tree().physics_frame
 		for i in range(2):
 			assert_lt(units[i].position.distance_to(meet[2 + i]), 5.0, "block %d is at its mark" % i)
 		await after_each()

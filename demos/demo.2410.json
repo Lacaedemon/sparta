@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/levies-wait-where-they-stand-2410.json",
+  "caption": "Levy spearmen wait at a ford for the swordsmen coming over. A foe strikes them; they break it, close their ranks, stand where they are until the ford is clear, and then go over. (A waiting block could creep up to 5 m after a man left outside it. That is rare: a test sets it up, this clip does not show it.)",
+  "fixed_fps": 30,
+  "max_frames": 1470,
+  "fps": 15,
+  "width": 720
+}

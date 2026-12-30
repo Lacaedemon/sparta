@@ -33,6 +33,9 @@ extends RefCounted
 # corridor topology around walls/terrain, not unit-vs-unit spacing (that stays
 # in _separate()).
 const CELL := 64.0
+# How far to each side of a point on_a_seam looks for rock, and the four ways it looks.
+const SEAM_REACH := 0.01   # tuned in wu, solver epsilon
+const SEAM_WAYS: Array[Vector2] = [Vector2(1, 1), Vector2(1, -1), Vector2(-1, 1), Vector2(-1, -1)]
 
 # Published instance the units consult. null => everyone moves in straight lines.
 static var active: PathField = null
@@ -103,7 +106,8 @@ func has_block_terrain() -> bool:
 ## `point` moved out of impassable terrain grown by `clearance`: a point strictly inside a
 ## grown rect is placed on that rect's nearest edge (a point on an edge counts as outside),
 ## the least displacement that clears it -- unless that exit lands inside another grown
-## rect, in which case the next-nearest edge that lands clear of every rect is taken. A
+## rect or on a seam where two of them meet (on_a_seam), in which case the next-nearest edge
+## that lands clear of every rect is taken. A point standing on such a seam is moved too. A
 ## pocket no exit clears (rects packed tighter than the clearance) gets the nearest edge
 ## and another sweep, up to `max_passes`; a point still inside after that is returned where
 ## the last pass left it. `point` itself when it is already clear. An exit off the field's
@@ -141,8 +145,11 @@ static func push_out_of_rects(point: Vector2, grown: Array[Rect2], max_passes: i
 	for _pass in range(max_passes):
 		var moved := false
 		for g in grown:
-			# Strictly inside `g` (on an edge counts as outside), else it does not move him.
-			if q.x <= g.position.x or q.x >= g.end.x or q.y <= g.position.y or q.y >= g.end.y:
+			# Strictly inside `g`, or on an edge of it that another rect meets: else it does not move him.
+			if not _on_or_inside(q, g):
+				continue
+			if (q.x == g.position.x or q.x == g.end.x or q.y == g.position.y or q.y == g.end.y) \
+					and not on_a_seam(q, grown):
 				continue
 			var exits: Array = [
 				[q.x - g.position.x, Vector2(g.position.x, q.y)],
@@ -161,7 +168,7 @@ static func push_out_of_rects(point: Vector2, grown: Array[Rect2], max_passes: i
 				if not found_on_field:
 					chosen = e[1]
 					found_on_field = true
-				if not inside_any_rect(e[1], grown):
+				if not inside_any_rect(e[1], grown) and not on_a_seam(e[1], grown):
 					chosen = e[1]
 					break
 			q = chosen
@@ -182,6 +189,15 @@ static func inside_any_rect(p: Vector2, rects: Array[Rect2]) -> bool:
 		if p.x > r.position.x and p.x < r.end.x and p.y > r.position.y and p.y < r.end.y:
 			return true
 	return false
+
+
+## Whether `p` lies where rects of `rects` meet edge to edge, with rock on every side of it: on an edge
+## of each, and yet inside what they cover together. A gap narrower than twice SEAM_REACH counts as closed.
+static func on_a_seam(p: Vector2, rects: Array[Rect2]) -> bool:
+	for way in SEAM_WAYS:
+		if not inside_any_rect(p + way * SEAM_REACH, rects):
+			return false
+	return true
 
 
 ## Whether a rectangular footprint overlaps impassable terrain: centred on `centre`, its
@@ -310,6 +326,20 @@ func speed_at(world: Vector2) -> float:
 	for i in _speed_rects.size():
 		if _speed_rects[i].has_point(world):
 			out = _speed_scales[i]
+	return out
+
+
+## speed_at for each of the first `n` of `points`; empty when all of them read 1.0, as on open ground.
+func speeds_at(points: PackedVector2Array, n: int) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	for k in _speed_rects.size():
+		var rect: Rect2 = _speed_rects[k]
+		for i in range(mini(n, points.size())):
+			if rect.has_point(points[i]):
+				if out.is_empty():
+					out.resize(n)
+					out.fill(1.0)
+				out[i] = _speed_scales[k]
 	return out
 
 

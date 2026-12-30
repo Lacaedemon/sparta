@@ -34,13 +34,16 @@ func after_each() -> void:
 
 ## A battle of one block of spearmen at `at`, 40 physics frames old. It stands in open order, where
 ## the drill is done (CloseOrderDrill), so an order to drill starts the drill itself, not the
-## opening out to open order that comes first from a closer order.
-func _stage(seed_value: int, at: Vector2) -> Unit:
+## opening out to open order that comes first from a closer order. Off the hill it wants open ground
+## (`open`): the wood of the default map would slow the men of one wing.
+func _stage(seed_value: int, at: Vector2, open: bool = false) -> Unit:
 	Replay.forced_seed = seed_value
 	_battle = load("res://scenes/Battle.tscn").instantiate()
 	_battle.drill_mode = true
 	_battle.scenario = [{"team": 0, "type": "Spearmen", "x": at.x, "y": at.y, "count": 140,
 			"facing": [0, 1], "formation": Unit.FORMATION_LOOSE}]
+	if open:
+		_battle.terrain = []
 	add_child(_battle)
 	for _i in range(40):
 		await get_tree().physics_frame
@@ -70,7 +73,7 @@ func _stage_forward() -> Unit:
 ## explicatio it undoes is held about the centre, as the duplicatio is, so its files open both
 ## ways and it ends within the frames below in open order.
 func _stage_reverse(march: int) -> Unit:
-	var u: Unit = await _stage(1966, SPAWN)
+	var u: Unit = await _stage(1966, SPAWN, true)
 	_battle.enqueue_file_double([u.uid], 1, UnitFormation.Anchor.CENTRE,
 			UnitFormation.ExplicatioDrill.HALF_FILE)
 	var ended: bool = false

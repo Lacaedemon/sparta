@@ -45,7 +45,7 @@ func _most_among(u: Unit, f: Unit, ticks: int) -> int:
 		if t % 20 == 0:
 			var turned: float = f.soldier_block_world_angle()
 			f._grid_angle_at_step = turned
-			var box: Rect2 = FriendsGround._box(f)
+			var box: Rect2 = FriendsGround.box(f)
 			most = maxi(most, Array(u._sim_soldier_pos).filter(
 					func(p: Vector2) -> bool: return box.has_point(p.rotated(-turned))).size())
 	return most

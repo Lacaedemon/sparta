@@ -267,19 +267,19 @@ func test_default_bindings_cover_exactly_battles_hotkey_slugs() -> void:
 		"every rebindable mode has a default binding and vice-versa")
 
 
-func test_show_combat_state_rings_defaults_on_and_round_trips() -> void:
-	assert_true(_settings().show_combat_state_rings, "combat state rings default on")
+func test_show_combat_state_rings_defaults_off_and_round_trips() -> void:
+	assert_false(_settings().show_combat_state_rings, "combat state rings default off")
 
 	var a = SettingsScript.new()
 	autofree(a)
 	a._loading = true
-	a.show_combat_state_rings = false
+	a.show_combat_state_rings = true
 	a._save(TEST_PATH)
 
 	var b = SettingsScript.new()
 	autofree(b)
 	b._load(TEST_PATH)
-	assert_false(b.show_combat_state_rings, "the toggle survives save + load")
+	assert_true(b.show_combat_state_rings, "the toggle survives save + load")
 
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_PATH))
 

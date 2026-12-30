@@ -15,11 +15,11 @@
       "tick": 10,
       "box": {
         "from": [
-          80,
+          51,
           -250
         ],
         "to": [
-          1450,
+          1473.4,
           300
         ]
       }
@@ -27,7 +27,7 @@
     {
       "tick": 30,
       "rmb_click": [
-        800,
+        795,
         180
       ]
     },
@@ -35,11 +35,11 @@
       "tick": 90,
       "box": {
         "from": [
-          80,
+          51,
           680
         ],
         "to": [
-          1450,
+          1473.4,
           1200
         ]
       }
@@ -47,7 +47,7 @@
     {
       "tick": 110,
       "rmb_click": [
-        800,
+        795,
         780
       ]
     }
@@ -73,7 +73,7 @@
       "uid": 0,
       "field": "position",
       "value": [
-        120.0,
+        91.0,
         232.5
       ]
     },
@@ -82,20 +82,10 @@
       "uid": 5,
       "field": "position",
       "value": [
-        120.0,
+        91.0,
         727.5
       ]
     }
   ],
-  "spawn_fingerprint": "162bed3a3bdaf3f7ac00045254efa6d9",
-  "defect_exemptions": {
-    "overlap": {
-      "uids": [
-        0,
-        1,
-        5
-      ],
-      "reason": "Both boxed armies are marched to meeting points and grind through the ensuing press; judged samples adjacent to the contact window catch nearest-neighbour dips (worst 0.74-1.26 wu) while the blocks compress into the fight under the 2x default pitch. Press-adjacent compression, not standing interpenetration; measured on the density re-pin."
-    }
-  }
+  "spawn_fingerprint": "b7fb0070f15ca6a7eb076708f1656004"
 }

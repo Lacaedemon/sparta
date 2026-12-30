@@ -35,8 +35,23 @@ static func pace_at(who: Dictionary, pos: Vector2, dir: Vector2, pace: float) ->
 	return Wading.pace_share(who, field.river_depth_at(pos), field.slope_at(pos).dot(dir), pace)
 
 
-## The share of `pace` a formed block makes going along `dir`: men keeping their ranks go no
-## faster than the one among them the water or the bank slows most. With no men out, its middle answers.
+## The share a man at `pos` going at `vel` makes of the pace the same effort would give him on dry level ground.
+static func effort_share(who: Dictionary, pos: Vector2, vel: Vector2) -> float:
+	var speed: float = vel.length()
+	if who.is_empty() or speed <= 0.0:
+		return 1.0
+	var field: GroundField = GroundField.active
+	return speed / Wading.dry_pace(who, field.river_depth_at(pos), field.slope_at(pos).dot(vel / speed), speed)
+
+
+## The share of `pace` a block on the march makes along `dir`: the water and the bank where the man who leads it
+## stands, or at the block's middle, slow it (`at`). The others wade each at his own pace behind him (SoldierBodies).
+static func lead_pace(unit: Unit, at: Vector2, dir: Vector2, pace: float) -> float:
+	return pace_at(wader(unit), at, dir, pace) if pace > 0.0 else 1.0
+
+
+## The share of `pace` a block in a fight makes along `dir`, pressing on or giving ground: men packed in their ranks
+## go no faster than the one among them the water or the bank slows most. With no men out, its middle answers.
 static func block_pace(unit: Unit, dir: Vector2, pace: float) -> float:
 	var who: Dictionary = wader(unit)
 	if who.is_empty() or pace <= 0.0:
@@ -45,6 +60,15 @@ static func block_pace(unit: Unit, dir: Vector2, pace: float) -> float:
 	for pos in unit._sim_soldier_pos:
 		slowest = minf(slowest, pace_at(who, pos, dir, pace))
 	return slowest
+
+
+## How many of `positions` lie in a river, or on its banks.
+static func wading(positions: PackedVector2Array) -> int:
+	var field: GroundField = GroundField.active
+	if field == null or field.rivers.is_empty():
+		return 0
+	return Array(positions).filter(func(p: Vector2) -> bool:
+			return field.river_depth_at(p) > 0.0 or field.slope_at(p) != Vector2.ZERO).size()
 
 
 ## The share of his weight the water leaves on the feet of a man at `pos`, and so his grip.

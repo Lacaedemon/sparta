@@ -45,6 +45,9 @@ static func step(unit: Unit, delta: float) -> void:
 		unit.facing = unit.guide_front
 		unit._guide_turn_rate = 0.0
 		unit.guide_awaits_right = true
+		var way: Vector2 = unit.guide_front_mark - unit.position
+		if absf(unit.facing.angle_to(way)) > PI * 0.25:   # it goes on from here by the flank (FrontThatFits)
+			GuideFlank.take_up(unit, way)
 	else:
 		unit.facing = unit.facing.rotated(unit._guide_turn_rate * delta)
 
@@ -98,6 +101,11 @@ static func straight_ahead(front: Vector2, way: Vector2, to_mark: Vector2, acros
 	return ahead if front.angle_to(ahead) * front.angle_to(way) > 0.0 else way.normalized()
 
 
+## Whether `way` is long enough for the block, of extents `half`, to be worth a wheel (Unit.guide_wheel_worth).
+static func is_worth_it(unit: Unit, way: Vector2, half: Vector2) -> bool:
+	return way.length() > unit.guide_wheel_worth * 2.0 * unit.corner_clearance(half)
+
+
 ## Gives the front of the leg to `unit`'s mark: the one on which the guide's own way there runs
 ## straight ahead of him. The front stands for a leg too short to be worth a wheel
 ## (Unit.guide_wheel_worth), unless others leave no room to go aslant, or a turn of less than
@@ -109,11 +117,15 @@ static func _take_up_leg(unit: Unit) -> void:
 	var way: Vector2 = mark - unit.position
 	var turn: float = unit.facing.angle_to(way)
 	var front: Vector2 = unit.facing
-	var worth_it: bool = way.length() > unit.guide_wheel_worth * 2.0 * unit.corner_clearance()
-	if absf(turn) > unit.guide_wheel_least and worth_it \
-			or GuideFlank.must_wheel(GuideWay.ways(unit).boxes, unit.position, mark, unit.facing,
-			GuideFlank.along(unit, unit._formation_local_half_extents()), unit.soldier_body_radius()):
-		var on_right: bool = GuideFlank.wheels_on_the_right(unit, turn)
+	var half: Vector2 = GuideFlank.along(unit, NarrowWay.extents(unit, 0))   # as he laid the way by (GapTurns)
+	var worth_it: bool = is_worth_it(unit, way, half)
+	var ways: RouteRoundBoxes = GuideWay.ways(unit)
+	ways.ends_at = GuideWay.end(unit)
+	var fit: Vector2 = FrontThatFits.on_leg(unit, ways, unit.position, mark, unit.facing, half)
+	var by_flank: bool = worth_it and fit != unit.position.direction_to(mark)
+	if not (by_flank and fit == unit.facing) and (absf(turn) > unit.guide_wheel_least and worth_it \
+			or GuideFlank.must_wheel(ways.boxes, unit.position, mark, unit.facing, half, unit.soldier_body_radius())):
+		var on_right: bool = GuideFlank.wheels_on_the_right(unit, unit.facing.angle_to(fit) if by_flank else turn)
 		var guide: int = SoldierKeepingGuide.leads_from(unit, on_right)
 		# On so short a leg he squares it to the way: to make up what the wheel carries it aside by, he would turn
 		# far past that. On a longer one, on a front f his post lies across the block's centre line by `across`, so
@@ -121,12 +133,16 @@ static func _take_up_leg(unit: Unit) -> void:
 		front = way.normalized()
 		var across: float = unit._guide_post(guide).dot(SoldierFollow.right_of(unit.facing))
 		var to_mark: Vector2 = mark - unit._sim_soldier_pos[guide]
-		if worth_it:
+		if by_flank:
+			front = fit
+		elif worth_it:
 			front = straight_ahead(unit.facing, way, to_mark, across)
 		if not WheelRoom.has(unit, guide, unit.facing.angle_to(front), mark):
 			GuideFlank.take_up(unit, way)
 			return
 		unit.guide_aside = 0.0
+		if by_flank:
+			unit.guide_aside_mark = Vector2.INF   # they turn to it once the block has wheeled (step)
 		SoldierKeepingGuide.lead_from(unit, on_right)
 	else:
 		GuideFlank.take_up(unit, way)

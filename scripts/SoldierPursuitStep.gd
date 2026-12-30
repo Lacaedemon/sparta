@@ -104,6 +104,7 @@ static func step(unit: Unit, n: int, guard: Dictionary, delta: float) -> void:
 	var field: PathField = PathField.for_unit(unit)
 	var wader: Dictionary = WaterUnderfoot.wader(unit)
 	var contact: PackedVector2Array = SoldierBodies.standoff_free(unit, n, cap_floor)
+	var trees: StandingBodies = GroundField.active.standing if GroundField.active != null else null
 	for i in range(n):
 		if not chasing(unit, i):
 			continue
@@ -116,6 +117,8 @@ static func step(unit: Unit, n: int, guard: Dictionary, delta: float) -> void:
 		if not guard.is_empty() and guard["inside"][i] == 0:
 			desired = SoldierBodies.router_terrain_avoid(pos, vel,
 					pos + dir * SoldierFlightStep.LOOK_AHEAD, desired, guard["grown"], accel, delta)
+		if trees != null:
+			desired = StepRound.way(trees, pos, desired, unit.soldier_body_radius(), unit.obstacle_look)
 		var damped: Vector2 = SoldierCollision.apply_kinetic_friction(vel, mass, 0.0, delta)
 		var cap: float = maxf(cap_floor, vel.length())
 		var new_vel: Vector2 = ride(damped, desired, accel, Unit.TURN_RATE, delta).limit_length(cap)

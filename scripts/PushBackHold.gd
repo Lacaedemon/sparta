@@ -1,6 +1,6 @@
 class_name PushBackHold
 extends RefCounted
-## SoldierPushBack's holds: the rock and the edge of a man's ground.
+## SoldierPushBack's holds: the rock, the trunks and boulders, and the edge of a man's ground.
 
 const Crowd = preload("res://scripts/PushBackCrowd.gd")
 
@@ -26,8 +26,8 @@ static func _rock(c: Crowd, delta: float, heat: PackedByteArray) -> void:
 			continue
 		var p: Vector2 = pos[i]
 		var g: int = group[i]
-		# Only a man strictly inside one of the grown rects is moved (PathField.push_out_of_rects), and
-		# each of them lies in the box round them all: a man out of the box, or on its edge, is in none.
+		# Only a man inside what the grown rects cover together is moved (PathField.push_out_of_rects), and
+		# that lies in the box round them all: a man out of the box, or on its edge, is clear.
 		if p.x <= low[g].x or p.x >= high[g].x or p.y <= low[g].y or p.y >= high[g].y:
 			continue
 		var grown: Array[Rect2] = c.group_grown[g]
@@ -41,6 +41,20 @@ static func _rock(c: Crowd, delta: float, heat: PackedByteArray) -> void:
 		if q.y != p.y:
 			held.y = signf(outward.y)
 		c.rock_n[i] = held
+
+
+## Hold every body of `c` that `heat` marks as moved off the trunks and boulders of the field, as
+## _rock holds him off the rock (StandingBodies.held_off).
+static func _trunks(c: Crowd, delta: float, heat: PackedByteArray) -> void:
+	var standing: StandingBodies = GroundField.active.standing if GroundField.active != null else null
+	if standing == null:
+		return
+	for i in range(c.pos.size()):
+		if heat[i] == 0:
+			continue
+		var q: Vector2 = standing.held_off(c.start[i], c.pos[i], c.radius[i])
+		if q != c.pos[i]:
+			_hold(c, i, q, Vector2.ZERO, delta, heat)
 
 
 ## Lay each man's `fence` once his own moves are done (his step, and any stop, step-back or

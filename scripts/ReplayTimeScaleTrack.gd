@@ -28,6 +28,12 @@ func for_tick(tick: int) -> float:
 	return out
 
 
+## Whether a change still to come falls after `tick` and before `until`.
+func changes_between(tick: int, until: int) -> bool:
+	return index < track.size() and int(track[index]["tick"]) > tick \
+			and int(track[index]["tick"]) < until
+
+
 func rewind_cursor_to_tick(tick: int) -> void:
 	index = 0
 	while index < track.size() \

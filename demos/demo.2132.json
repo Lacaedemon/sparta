@@ -1,0 +1,8 @@
+{
+ "input": "demos/inputs/through-the-standard-wood-2132.json",
+ "caption": "The standard battlefield's forest now has trunks in it. Forty spearmen march through: the files that meet a trunk go round it and drop behind, the rest walk on, and the block is whole again when it halts on the far side. Before, the forest slowed men but nothing stood in it.",
+ "fixed_fps": 30,
+ "max_frames": 824,
+ "fps": 15,
+ "width": 720
+}

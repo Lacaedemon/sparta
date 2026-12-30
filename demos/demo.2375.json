@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/round-the-flank-2375.json",
+  "caption": "The enemy general (below) means to envelop. Three of his regiments of foot go at the two of spearmen in front. The fourth, on the right, bears away, goes past the end of the spearmen's line and turns in on their flank. Before, all four went straight at the front.",
+  "fixed_fps": 60,
+  "max_frames": 1440,
+  "fps": 15,
+  "width": 720
+}

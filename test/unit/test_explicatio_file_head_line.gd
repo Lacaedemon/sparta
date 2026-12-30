@@ -191,14 +191,8 @@ func test_no_line_is_the_plain_step() -> void:
 ## where the next file's lane begins, centred or held on either flank. His body reaches half a
 ## pitch to either side of his centre, so it reaches into that lane at any overrun at all. On main
 ## the head of file 15 ran 5.23 wu past his line centred (tick 218), and heads ran 6.79 and 6.80 wu
-## past held on the right and the left, across into the next file's lane. This build measures
-## 1.78, 3.54 and 3.55 wu. Held on a flank he stands on his line until the rear men of the next
-## file, crossing its lane at his depth on their way to their own, pass through him (2026-12-12:
-## head 73, held on the right, stood on his line from tick 236 and was pressed off it from tick
-## 295 by men 45, 54 and 63, file 1 ranks 5 to 7, crossing at about 20 wu/s). Spending the
-## acceleration across first while a man gathers speed across as well, so that crossing men
-## step out faster, left the heads' 1.78, 3.54 and 3.55 wu unchanged (measured 2026-12-12).
-# TODO(#1974): rear men crossing another file's lane press its head off his line.
+## past held on the right and the left, across into the next file's lane. In open order, 36 wu a
+## file, a head now runs at most 5.40 wu past, held on the left.
 func test_no_file_heads_centre_runs_into_the_next_lane() -> void:
 	for anchor in ANCHORS:
 		var u: Unit = await _stage()
@@ -213,12 +207,9 @@ func test_no_file_heads_centre_runs_into_the_next_lane() -> void:
 
 
 ## The half-file drill, every man of an interval file: no man's centre reaches the next file's
-## line, a file pitch past his own, and centred none stands more than half a pitch past it. The men
-## behind a head follow him, and the same crossing men press them: this build measures 2.97 wu
-## centred and 6.32 and 6.30 wu held, where main measures 5.86, 12.58 and 12.57 wu (2026-12-12).
-## Putting the step across first while a man gathers speed across as well measured 2.81, 6.59
-## and 6.61 wu. Held on a flank the half-pitch bound waits on men not passing through each other.
-# TODO(#1974): rear men crossing another file's lane press its men off their line.
+## line, a file pitch past his own, nor stands more than half a pitch (18 wu) past his own, centred
+## or held. The most any man runs is 0.35 wu centred, 0.31 wu held on the right and 10.23 wu held on
+## the left.
 func test_no_man_of_a_new_file_reaches_the_next_files_line() -> void:
 	for anchor in ANCHORS:
 		var u: Unit = await _stage()
@@ -228,14 +219,8 @@ func test_no_man_of_a_new_file_reaches_the_next_files_line() -> void:
 		assert_gt(walk["men"], walk["heads"], "anchor %d: precondition: men behind the heads read"
 				% anchor)
 		assert_gte(walk["ended"], 0, "anchor %d: the drill ended" % anchor)
-		assert_lt(walk["past"], u.file_pitch_wu(),
+		assert_lt(walk["past"], 0.5 * u.file_pitch_wu(),
 				"anchor %d: man %d ran %.2f wu past his line" % [anchor, walk["who"], walk["past"]])
-		if anchor == UnitFormation.Anchor.CENTRE:
-			assert_lt(walk["past"], 0.5 * u.file_pitch_wu(),
-					"centred: man %d ran %.2f wu past his line" % [walk["who"], walk["past"]])
-		elif walk["past"] >= 0.5 * u.file_pitch_wu():
-			pending("anchor %d: man %d ran %.2f wu past his line, into the next lane"
-					% [anchor, walk["who"], walk["past"]])
 		await _free_battle()
 
 

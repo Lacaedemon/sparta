@@ -220,7 +220,8 @@ func test_pointer_state_reports_live_selection_drag_and_stance() -> void:
 	var dead := _unit()
 	dead.uid = 9
 	dead.state = UnitScript.State.DEAD
-	sm._selected = [u, dead]
+	sm._select(u)
+	sm._select(dead)
 	sm._dragging = true
 	sm._drag_start = Vector2(12, 34)
 	sm._armed_mode = BattleScript.OrderMode.SKIRMISH
@@ -3146,24 +3147,28 @@ func test_flag_pick_tracks_the_shifted_standard() -> void:
 			"the old, unshifted spot no longer answers for the flag")
 
 
-func test_demo_overlay_halo_rings_the_shifted_block_footprint() -> void:
-	# The replay-overlay selection halo mirrors the live selection ring, so it too
-	# centres on the block's footprint rather than the raw regiment point. Render
-	# smoke through the real _draw() path with a staged pointer keyframe whose
-	# selection names a unit carrying a standing anchor offset.
+func test_a_unit_that_broke_is_not_recorded_as_selected() -> void:
+	# Breaking takes the mark off a unit in the battle, and rallying does not put it back, so
+	# a replay must not show it either.
+	var sm := _sm()
+	var u := _unit()
+	sm.select_units([u])
+	assert_eq(sm.pointer_state()["selection"], [u.uid], "selected units are recorded")
+	u._rout()
+	assert_eq(sm.pointer_state()["selection"], [], "a broken one is not")
+	u._rally()
+	assert_false(u.is_highlighted(), "it stays unmarked once it rallies")
+	assert_eq(sm.pointer_state()["selection"], [], "and stays unrecorded")
+
+
+func test_replay_edges_the_men_of_the_units_the_player_had_selected() -> void:
+	# Drives the real _draw(), since that is what reads the recorded selection.
 	var battle := _StubBattleWithUnitLookup.new()
 	add_child_autofree(battle)
 	var sm = SelectionManagerScript.new()
 	battle.add_child(sm)
-
-	var u := UnitScript.new()
-	battle.add_child(u)
-	u.add_to_group("units")
-	u.team = 0
-	u.uid = 9
-	u.facing = Vector2.DOWN
-	u.frontage_anchor_offset = -36.0
-	battle.lookup[9] = u
+	for uid in [8, 9]:
+		battle.lookup[uid] = _replay_unit(battle, uid)
 
 	var prev_mode = Replay.mode
 	var prev_flag := Replay.show_demo_orders
@@ -3171,15 +3176,42 @@ func test_demo_overlay_halo_rings_the_shifted_block_footprint() -> void:
 	Replay.show_demo_orders = true
 	Replay._pointer_track.append({"tick": 0, "x": 0.0, "y": 0.0, "drag": false,
 			"sel": [9], "mode": 0})
+	await _redraw(sm)
+	assert_true(battle.lookup[9].is_highlighted(), "the recorded unit is edged")
+	assert_false(battle.lookup[9].selected, "playback selects nothing")
+	assert_false(battle.lookup[8].is_highlighted(), "a unit outside the selection is not")
 
-	sm.queue_redraw()
-	await get_tree().process_frame
-	await get_tree().process_frame
+	# A rewind replaces the unit nodes while the recorded selection stays the same.
+	battle.lookup[9].queue_free()
+	battle.lookup[9] = _replay_unit(battle, 9)
+	await _redraw(sm)
+	assert_true(battle.lookup[9].is_highlighted(), "its replacement after a rewind is edged too")
+
+	Replay._pointer_track[-1]["sel"] = [8]
+	await _redraw(sm)
+	assert_false(battle.lookup[9].is_highlighted(), "a unit that left the selection loses its edge")
+	assert_true(battle.lookup[8].is_highlighted(), "one that joined it gains one")
+
+	Replay.show_demo_orders = false
+	await _redraw(sm)
+	assert_false(battle.lookup[8].is_highlighted(), "none is edged once the overlay is off")
 
 	Replay._pointer_track.pop_back()
 	Replay.mode = prev_mode
 	Replay.show_demo_orders = prev_flag
-	pass_test("the overlay halo drew about the shifted block without error")
+
+
+func _replay_unit(battle: Node, uid: int) -> Unit:
+	var u := UnitScript.new()
+	battle.add_child(u)
+	u.uid = uid
+	return u
+
+
+func _redraw(sm: Node2D) -> void:
+	sm.queue_redraw()
+	await get_tree().process_frame
+	await get_tree().process_frame
 
 
 # --- attack orders on a routing enemy -----------------------------------------
@@ -3823,3 +3855,23 @@ func test_a_mixed_selection_is_refused_as_a_whole() -> void:
 	sm._arm_reinforce(BattleScript.ReinforceAxis.FILES)
 	sm._issue_order(s["host"].position)
 	assert_true(b._pending_orders.is_empty(), "so nothing is queued for either regiment")
+
+
+func test_a_unit_that_breaks_leaves_the_selection_and_stays_out_when_it_rallies() -> void:
+	var sm := _sm()
+	var hud := _StubPanelHud.new()
+	sm._hud = hud
+	var steady := _unit()
+	var broken := _unit()
+	sm._select(steady)
+	sm._select(broken)
+	sm._refresh_hud()
+	assert_eq(sm._live_selected_units(), [steady, broken], "precondition: both are selected")
+	broken._rout()
+	sm._refresh_hud()
+	assert_eq(sm._live_selected_units(), [steady], "the broken unit is out, the steady one stays")
+	broken._rally()
+	sm._refresh_hud()
+	assert_eq(broken.state, Unit.State.IDLE, "precondition: it rallied")
+	assert_false(broken.selected, "it is not marked")
+	assert_eq(sm._live_selected_units(), [steady], "and it takes no order until it is selected again")

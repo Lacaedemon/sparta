@@ -347,10 +347,10 @@ script under `demos/inputs/`:
 
   - `rout_follow` (optional) -- how the unit's men take a line from each other once it breaks,
     as the int value of `SoldierFlight.Follow`
-    (`0` with the crowd, `1` in files, `2` each alone, `3` every man makes up his own mind).
+    (`0` with the crowd, `1` in files, `2` each alone, `3`, the default, every man makes up his own mind).
 
   - `rout_refuge` (optional) -- where they run to, as the int value of `SoldierFlight.Refuge`
-    (`0` their own camp edge, `1` the nearest friends, `2` every man makes up his own mind).
+    (`0` their own camp edge, `1` the nearest friends, `2`, the default, every man makes up his own mind).
     See `demos/inputs/each-man-his-own-flight-1997.json`.
 
   - `behind_the_fight` (optional) -- what the unit, if horse, does on its way to a foe behind friends
@@ -542,6 +542,7 @@ by `uid`, so a unit keeps its row across the rout/rally group changes:
 | `soldier_summary_m` | The summary's `{centroid_m, bbox_m}` mirrored in metres, derived from the same positions so the two can never disagree. Close-tier only, like its wu sibling. |
 | `blow_beats` | How many beats the unit's men strike on: of the men still recovering from a blow, how many different waits they have left (`Unit._sim_attack_cd`). `1` when they all struck on the same tick, `0` when none is recovering. Pin it with `expect` to claim each man strikes on his own timer. Close-tier only. |
 | `soldiers_in_block_terrain` | How many of the unit's soldiers stand inside impassable (`block`) terrain, such as the default hill. Pin it with `expect` to claim no man ends up inside the terrain. Close-tier only. |
+| `soldiers_wading` | How many of the unit's soldiers stand in a river or on its banks, where each goes at his own pace. A block strung out by a ford is not judged for straying (`follow_error`) while any man wades, nor until its last men have had time to close up. Close-tier only. |
 | `soldiers_at_block_terrain_edge` | How many of the unit's soldiers stand pressed against impassable (`block`) terrain: outside it, but within a body radius plus 1 wu of its edge, where the soldier terrain backstop holds a man running into it. `soldiers_in_block_terrain` reads 0 for those men. Close-tier only. |
 | `body_overlap_max` | The deepest, in wu, that any of the unit's soldiers stands inside another body's touching distance: two bodies' radii for a man of another unit, the unit's own touching distance (`PushBackUnits.same_unit_touch`) for one of its own. `0` when no body overlaps another. Pin it near 0 with `expect` to claim bodies never overlap (`SoldierPushBack`). Close-tier only. |
 | `compression_max` | The most force any of the unit's soldiers was pressed with on the last soldier tick: the sum of every body and rock face pressing on him (`Unit._sim_compression`, in sim mass x wu/s^2). `0` when nobody is pressed: men merely standing touching press on nobody. A man holding his ground against one comrade driving into him with his walking strength reads that strength (a foot soldier's is 30); a man pinned by a file or against rock reads more. `-1` when the array no longer matches the unit's men (it was not rewritten since men were added or lost), so nothing was read. Close-tier only. |
@@ -566,6 +567,8 @@ as laid out before any traverse arc or corridor bends it):
 for each man the index of the man ahead of him in his file (`leaders`) and of the man to his right
 in his rank (`dress`), `-1` for none, with the matching `offsets` and `dress_offsets` as
 (to his right, behind him) pairs in the grid's own frame.
+While the block opens its files to let a relief through, the offsets are those of the opened files,
+and `opened_aside` is how far aside the farthest man's place then lies (world units, absent with the files closed).
 `following` is 1 for each man of an explicatio or duplicatio drill under way who has not yet taken his place,
 and empty when no drill is under way.
 It is also empty while the drill's flags no longer line up with the men,
@@ -748,9 +751,12 @@ and the verdict data carries the largest number of pieces read as `pieces`)
 (so a block compressed, spread, sheared or bent as a whole reads, where each edge stays near its pitch).
 Both are taken after fitting the one rotation the men's relations share from the men themselves,
 so a turn, a fold or a shift of the slot grid cannot read as a defect.
-The identity places are the unit's own grid as laid out without traverse arcs or corridor, so the whole-block reading
-is the rigid residual against that grid.
+The identity places are the unit's own grid as laid out without traverse arcs, its files opened while a relief passes,
+so the whole-block reading is the rigid residual against that grid.
 A re-deal, a reflow or a reshape changes the grid under men who have not yet walked, and is forgiven only by the transit window.
+That window ends early once the men stand in their places and no longer draw away from them.
+Files close behind a relief faster than men can walk, so men walking back in are forgiven too,
+for as long as the walk takes and no farther off than the opened files had put them (`DemoDefects.closing_files`).
 `misslotted` is the fraction of men standing behind another man than their own leader
 (the nearest man ahead in their column),
 or in the place of their dressing man as he stands in theirs,
@@ -837,7 +843,7 @@ An exemption can only name a metric the analyzer emits, so one keyed on a retire
 A dump taken before `relations` existed is not judged by the relational checks.
 Facing flutter is the small-amplitude counterpart of whipsaw: a facing that flips back and
 forth sample after sample, however small each swing, while marching out of contact.
-It fails on more than three reversals in a row over samples at most four ticks apart.
+It fails on more than three reversals in a row, with the samples, and the turns themselves, at most four ticks apart.
 A period-2 flip only shows on per-tick samples, so it needs a per-tick dump to see that.
 Run it headless over a dump directory:
 
@@ -1238,7 +1244,7 @@ automatically -- no manifest field to set. The overlay is recording-only: in-app
 **Watch Replay** keeps orders on the hold-Space survey, unchanged.
 
 The clip also replays the player's **mouse**, captured into the replay's `pointer`
-track (see `REPLAY.md`): the cursor reticle, yellow selection halos on the selected
+track (see `REPLAY.md`): the cursor reticle, yellow edges on the men of the selected
 regiments, the multi-select drag-box, a pulse ringing out where each order is issued,
 and a label + tint on the cursor when a stance is armed. It's captured live while a
 battle is recorded -- same as the orders and camera -- so playing and saving a replay
@@ -1283,22 +1289,24 @@ Every block opens inside the close-tier band
 The horizontal spacing is no longer a flat 150 px per unit (issue
 #677: a flat spacing let a wide LOOSE-order Archers regiment overlap its
 Infantry neighbour) -- each adjacent pair's gap widens to fit their actual
-formation widths, so the standard 5v5's `x` positions are:
+formation widths, the bodies of their outer men counted, so the standard 5v5's `x` positions are:
 
 | uid | Type | `x` |
 | --- | --- | --- |
-| 0 / 5 | Spearmen | 120.0 |
-| 1 / 6 | Infantry | 291.0 |
-| 2 / 7 | Archers | 641.99 |
-| 3 / 8 | Cavalry | 1026.92 |
-| 4 / 9 | Cavalry | 1356.09 |
+| 0 / 5 | Spearmen | 91.0 |
+| 1 / 6 | Infantry | 271.0 |
+| 2 / 7 | Archers | 631.0 |
+| 3 / 8 | Cavalry | 1030.5 |
+| 4 / 9 | Cavalry | 1379.5 |
 
 Cavalry rows sit on their own wider grid pitch (2.0 m between files, 6.0 m
 between ranks at the Normal default; 1 m x 3 m when packed Tight), and the
 foot regiments now stand at the 2x pyknosis default rather than the old
 synaspismos floor -- the line re-spaced around those wider blocks, which is
-why every unit's `x` shifted from the previous table (452.0 / 602.0 / 781.99 /
+why every unit's `x` shifted from an earlier table (452.0 / 602.0 / 781.99 /
 978.93 / 1148.09).
+They shifted again (from 120.0 / 291.0 / 641.99 / 1026.92 / 1356.09)
+once the gaps counted the outer men's bodies.
 A scripted click aimed at a unit must use the coordinates above; a click at a
 unit's old position can land in dead ground and silently select nothing (see
 the input-script contract's warning about silent no-op gestures).

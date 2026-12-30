@@ -12,9 +12,9 @@ func _valid_raw() -> Dictionary:
 		"default": "open",
 		"types": {
 			"open": {"terrain_factor": 1.0, "water_depth_m": 0.0,
-					"obstacle_spacing_m": 0.0, "foot_friction": 1.0},
+					"obstacle_spacing_m": 0.0, "obstacle_diameter_m": 0.0, "foot_friction": 1.0},
 			"ford": {"terrain_factor": 1.1, "water_depth_m": 0.5,
-					"obstacle_spacing_m": 2.0, "foot_friction": 0.8},
+					"obstacle_spacing_m": 2.0, "obstacle_diameter_m": 0.5, "foot_friction": 0.8},
 		},
 		"legacy_patch_types": {"forest": "ford"},
 	}
@@ -41,13 +41,14 @@ func test_shipped_terrain_factors_are_the_pandolf_measured_values() -> void:
 				0.0001, "%s carries Soule and Goldman's measured factor" % id)
 
 
-func test_every_shipped_type_is_dry_clear_firm_ground_for_now() -> void:
-	# Water, obstacles and footing arrive with their own terrain steps; until then
-	# every shipped type must carry the values that change nothing.
+func test_every_shipped_type_is_dry_firm_ground_for_now() -> void:
+	# Water and footing arrive with their own terrain steps; until then every shipped
+	# type must carry the values that change nothing. Only woods and boulder fields
+	# have anything standing on them.
 	for id in GroundTypes.table()["types"]:
 		var g: Dictionary = GroundTypes.ground(id)
 		assert_eq(float(g["water_depth"]), 0.0, "%s has no standing water" % id)
-		assert_eq(float(g["obstacle_spacing"]), 0.0, "%s has no obstacles" % id)
+		assert_eq(float(g["obstacle_spacing"]) > 0.0, id in ["woods", "boulders"], "%s: what stands on it" % id)
 		assert_eq(float(g["foot_friction"]), 1.0, "%s keeps today's footing" % id)
 
 
@@ -59,6 +60,7 @@ func test_parse_converts_metres_to_world_units_once() -> void:
 	assert_eq(float(ford["water_depth"]), 0.5 * WorldScaleRef.WU_PER_M, "depth in world units")
 	assert_eq(float(ford["obstacle_spacing"]), 2.0 * WorldScaleRef.WU_PER_M,
 			"obstacle spacing in world units")
+	assert_eq(float(ford["obstacle_diameter"]), 0.5 * WorldScaleRef.WU_PER_M, "and their breadth")
 	assert_almost_eq(float(ford["foot_friction"]), 0.8, 0.0001, "friction is dimensionless")
 	assert_eq(str(ford["id"]), "ford", "the record knows its own id")
 	assert_eq(str(ford["name"]), "ford", "a missing display name falls back to the id")
@@ -176,5 +178,42 @@ func test_from_terrain_reads_the_default_battle_map() -> void:
 	var field := GroundField.from_terrain(terrain)
 	assert_eq(field.patch_count(), 1, "the forest lays ground; the impassable hill does not")
 	var forest_centre: Vector2 = (terrain[0]["rect"] as Rect2).get_center()
-	assert_eq(str(field.ground_at(forest_centre)["id"]), "heavy_brush",
-			"the default map's forest reads as heavy brush")
+	assert_eq(str(field.ground_at(forest_centre)["id"]), "woods",
+			"the default map's forest is old woods, trunks and all")
+
+
+func test_ground_leaves_a_man_the_pace_the_same_effort_gives() -> void:
+	assert_eq(GroundTypes.pace_share(GroundTypes.ground("open")), 1.0, "all of it on open ground")
+	assert_almost_eq(GroundTypes.pace_share(GroundTypes.ground("swampy_bog")), 1.0 / sqrt(1.8), 0.0001,
+			"less in a bog, by the root of what it costs")
+	assert_almost_eq(GroundTypes.pace_on({"kind": "slow", "speed": 1.0, "ground": "loose_sand"}),
+			1.0 / sqrt(2.1), 0.0001, "a patch that only names its ground slows by it")
+	assert_eq(GroundTypes.pace_on({"kind": "slow", "speed": 0.6, "type": "forest"}), 0.6,
+			"a map that slows a man more has its way")
+
+
+func _three_men() -> Unit:
+	var u: Unit = autofree(Unit.new())
+	u._sim_soldier_pos = PackedVector2Array([Vector2(50, 50), Vector2(150, 50), Vector2(250, 50)])
+	return u
+
+
+func test_he_works_as_hard_as_at_a_jog_or_as_his_block_where_that_is_quicker() -> void:
+	var u: Unit = _three_men()
+	assert_eq(OwnGround.pace(u, 0.5), u.jog_speed * 0.5, "at a jog's effort while the block stands")
+	u._current_speed = u.move_speed
+	assert_eq(OwnGround.pace(u, 0.5), u.move_speed * 0.5, "at a sprint's while it sprints")
+	assert_eq(OwnGround.pace(u, 0.5, u.move_speed * 2.0), u.move_speed, "at his own where he has one")
+
+
+func test_each_man_reads_the_ground_under_his_own_feet() -> void:
+	var u: Unit = _three_men()
+	var was: PathField = PathField.active
+	PathField.active = PathField.new(Rect2(0, 0, 640, 640))
+	PathField.active.set_speed_rect(Rect2(0, 300, 640, 100), 0.5)
+	assert_true(OwnGround.shares(u, 3).is_empty(), "nobody stands on it yet")
+	PathField.active.set_speed_rect(Rect2(100, 0, 100, 100), 0.5)
+	assert_eq(OwnGround.shares(u, 3), PackedFloat32Array([1.0, 0.5, 1.0]), "one man of the three does")
+	PathField.active = null
+	assert_true(OwnGround.shares(u, 3).is_empty(), "with no field all ground is firm")
+	PathField.active = was
