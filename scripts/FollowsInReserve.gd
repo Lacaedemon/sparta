@@ -84,11 +84,16 @@ static func _place_behind(u: Unit, leader: Unit, before: Dictionary, behind: flo
 		room: float) -> Dictionary:
 	var ahead := Vector2(before.get("ahead_x", leader.facing.x), before.get("ahead_y", leader.facing.y))
 	var right := Vector2(-ahead.y, ahead.x)
-	var aside: float = (u.position - leader.position).dot(right)
+	return place(u, leader, ahead, (u.position - leader.position).dot(right), behind, room)
+
+
+## The directive that keeps `u` `behind` `leader`, which goes `ahead`, and `aside` to its right.
+static func place(u: Unit, leader: Unit, ahead: Vector2, aside: float, behind: float,
+		room: float = ROOM) -> Dictionary:
 	var own: Vector2 = u.tier_half_extents()
 	var his: Vector2 = leader.tier_half_extents()
 	if absf(aside) < own.x + his.x:
 		behind = maxf(behind, own.y + his.y + room)
-	var from: Vector2 = right * aside - ahead * behind
+	var from: Vector2 = Vector2(-ahead.y, ahead.x) * aside - ahead * behind
 	return {"type": DIRECTIVE, "ward_uid": leader.uid, "from_x": from.x, "from_y": from.y,
 			"ahead_x": ahead.x, "ahead_y": ahead.y}

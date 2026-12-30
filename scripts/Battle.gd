@@ -462,6 +462,8 @@ var order_carriage: Dictionary = {}
 # orders arrive at once.
 var _dispatch: OrderDispatch = null
 var _held_directives := HeldDirectives.new()
+## The pleas for help of each side's officers, by team.
+var _calls: Array = [CallsForHelp.new(), CallsForHelp.new()]
 var _officers_view := OfficersView.new()   # what each enemy officer knows of the foe
 # The units the enemy general has sent round the end of the player's line.
 var _wings_sent := WingsSent.new()
@@ -1875,6 +1877,7 @@ func capture_snapshot() -> Dictionary:
 		"standing_instructions": _standing_instructions.to_snapshot_dict(),
 		"wings_sent": _wings_sent.wings.duplicate(true),
 		"in_reserve": _in_reserve.told.duplicate(true),
+		"calls_for_help": _calls.map(func(c: CallsForHelp) -> Dictionary: return c.to_snapshot_dict()),
 	}
 	if ProjectileField.active != null:
 		snap["projectile_field"] = ProjectileField.active.to_snapshot_dict()
@@ -1985,6 +1988,8 @@ func restore_snapshot(snap: Dictionary) -> void:
 		_standing_instructions.apply_snapshot_dict(snap["standing_instructions"])
 	_wings_sent.wings = snap.get("wings_sent", []).duplicate(true)
 	_in_reserve.told = snap.get("in_reserve", {}).duplicate(true)
+	for team in snap.get("calls_for_help", []).size():
+		_calls[team].apply_snapshot_dict(snap["calls_for_help"][team])
 	if _dispatch != null and snap.has("orders_on_the_way"):
 		_dispatch.apply_snapshot_dict(snap["orders_on_the_way"])
 		_held_directives.apply_snapshot_dict(snap["held_directives"])
@@ -2898,6 +2903,8 @@ func _carry_orders(delta: float) -> void:
 		if cmd.has("directive"):
 			if cmd["directive"] == SIGNAL_TO_GO:
 				_standing_instructions.heard[int(cmd["units"][0])] = true
+			elif cmd["directive"].get("type", "") in CallsForHelp.ANSWERS:
+				_calls[1].hear(int(cmd["units"][0]), cmd["directive"]["type"])
 			else:
 				_held_directives.held[int(cmd["units"][0])] = cmd["directive"]
 				_officers_view.hear(int(cmd["units"][0]), cmd["foes"])
@@ -2920,6 +2927,8 @@ func _carry_orders(delta: float) -> void:
 		if news.has("say"):
 			if _hud != null:
 				_hud.flash_message(news["say"])
+		elif news.has("ask"):
+			_calls[1].pleas.append(int(news["from"]))
 		elif from != null:   # the inbox holds each unit's latest answer, and a unit that is gone has none
 			ai_report_inbox.receive(OrderOutcomeReport.create(
 					from, news["report"][0], news["report"][1], news["report"][2]))
@@ -4560,6 +4569,8 @@ func _run_enemy_ai() -> void:
 		var group_directives: Dictionary = Subcommander.decide_group(group, known, plan, screen)
 		for uid in group_directives:
 			directives[uid] = group_directives[uid]
+	_hear_pleas(team1, decision["reserve_units"], float(doctrine.get("reserve_commit_morale_threshold", 0.0)))
+	_calls[1].over(directives)
 	var pursue_routers: bool = bool(decision.get("pursue_routers", true))
 	_standing_instructions.give(decision["reserve_units"], doctrine.get("reserve_instructions", []))
 	_sound_signal(_standing_instructions.sound(team1, known, _in_own_sight), team1)
@@ -4573,6 +4584,46 @@ func _run_enemy_ai() -> void:
 		var cmd: Dictionary = UnitLeader.decide(u, view, directive, pursue_routers)
 		if not cmd.is_empty():
 			_apply_order_cmd(cmd, false)   # AI-issued: never recorded, never revokes delegation
+
+
+## The enemy's officers in trouble ask their general for help (CallsForHelp), and he answers the pleas that
+## have come to him: he sends one of his `reserve` to an officer whose men's morale is below `threshold`.
+func _hear_pleas(units: Array, reserve: Array, threshold: float) -> void:
+	var calls: CallsForHelp = _calls[1]
+	for u: Unit in calls.callers(units, UnitLeader.has_relief_at_hand.bind(units)):
+		if _dispatch == null:
+			calls.pleas.append(u.uid)
+		else:
+			_word.send(1, u, {"ask": true})
+	for uid in calls.pleas:
+		var asker: Unit = _unit_by_uid(uid)
+		if asker == null or not units.has(asker):
+			continue
+		var helper: Unit = calls.helper_for(asker, reserve, threshold)
+		if helper != null:
+			calls.send(helper, asker, General.RESERVE_TRAIL_DISTANCE)
+		var answer: String = CallsForHelp.DIRECTIVE_NO if helper == null else CallsForHelp.DIRECTIVE_COMING
+		if _dispatch == null:
+			calls.hear(uid, answer)
+		else:
+			_dispatch.send({"cmd": {"units": [uid], "target": -1, "directive": {"type": answer}},
+					"to": [uid]}, 1, false, units)
+	calls.pleas.clear()
+
+
+## The player's own officers in trouble ask him for help. One of a group he has handed over
+## calls on the friends at hand first, as the enemy's do.
+func _players_officers_ask(units: Array) -> void:
+	var helped := func(u: Unit) -> bool:
+		return UnitLeader.has_help_on_the_way(u, units) \
+				or (u.is_delegated() and UnitLeader.has_relief_at_hand(u, units))
+	for u: Unit in _calls[0].callers(units, helped):
+		_calls[0].hear(u.uid, CallsForHelp.DIRECTIVE_NO)   # nobody comes until he sends somebody
+		var words: String = "%s: our men are giving way -- send us help" % u.unit_name
+		if _dispatch != null:
+			_word.send(u.team, u, {"say": words})
+		elif _hud != null:
+			_hud.flash_message(words)
 
 
 ## Battle AI phase 4 (docs/battle-ai-design.md): player delegation. Mirrors _run_enemy_ai's own
@@ -4602,6 +4653,7 @@ func _run_enemy_ai() -> void:
 func _run_player_delegated_ai() -> void:
 	var all_units: Array = _ai_perceptible_units(0)
 	var team0: Array = _team_units(0)
+	_players_officers_ask(team0)
 	var groups: Dictionary = PlayerDelegation.delegated_groups(team0)
 	for group_id in groups:
 		var group: Array = groups[group_id]

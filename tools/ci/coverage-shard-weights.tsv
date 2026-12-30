@@ -37,6 +37,7 @@ res://test/unit/test_body_catches_up_on_march_start.gd	1
 res://test/unit/test_body_overlap.gd	0
 res://test/unit/test_borne_along.gd	47
 res://test/unit/test_by_his_ward.gd	139
+res://test/unit/test_calls_for_help.gd	75
 res://test/unit/test_camera_controller.gd	0
 res://test/unit/test_camera_keyframes.gd	0
 res://test/unit/test_campaign_battle.gd	0
@@ -95,8 +96,9 @@ res://test/unit/test_engage_refacing.gd	0
 res://test/unit/test_engaged_fraction_cancels_move.gd	0
 res://test/unit/test_engaged_highlight_overlay.gd	0
 res://test/unit/test_explicatio_choice.gd	0
-res://test/unit/test_explicatio_drill.gd	2962
+res://test/unit/test_explicatio_drill.gd	1620
 res://test/unit/test_explicatio_drill_fields_complete.gd	99
+res://test/unit/test_explicatio_drill_pressed.gd	1350
 res://test/unit/test_explicatio_file_head_line.gd	363
 res://test/unit/test_explicatio_held.gd	870
 res://test/unit/test_explicatio_opening.gd	1152
@@ -116,6 +118,7 @@ res://test/unit/test_flank_march.gd	96
 res://test/unit/test_flanking_maneuver_order.gd	0
 res://test/unit/test_foe_in_reach_first.gd	0
 res://test/unit/test_fog_of_war.gd	120
+res://test/unit/test_ford_turns.gd	2200
 res://test/unit/test_formation.gd	0
 res://test/unit/test_formation_schiltron.gd	0
 res://test/unit/test_formation_square.gd	0
@@ -302,7 +305,7 @@ res://test/unit/test_resquare_holds_ground.gd	19
 res://test/unit/test_resquare_pending_deal.gd	2
 res://test/unit/test_ride_back_pace.gd	4
 res://test/unit/test_riders_fall_in.gd	0
-res://test/unit/test_rivers.gd	3600
+res://test/unit/test_rivers.gd	1500
 res://test/unit/test_roll_the_line_order.gd	0
 res://test/unit/test_round_rock.gd	5
 res://test/unit/test_rout_annihilation_demo_scenario.gd	21

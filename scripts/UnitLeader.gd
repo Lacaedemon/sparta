@@ -88,6 +88,11 @@ static func decide(u: Unit, all_units: Array, directive: Dictionary = {},
 	if u.current_order != null and u.current_order.type == Order.Type.REINFORCE:
 		return {}
 
+	# Nor does he turn back to a fight a friend is taking over from him, while his men fall back
+	# through the friend's.
+	if all_units.any(func(o: Unit) -> bool: return UnitRelief.relieves(o, u)):
+		return {}
+
 	directive = FollowsInReserve.as_seen(u, directive, all_units)
 
 	# A recalled screen turns its back on the foes it breaks off from, so those are no threat to turn
@@ -238,9 +243,7 @@ static func _relief_candidate(tired: Unit, all_units: Array) -> Unit:
 		if a == null or a == tired or a.team != tired.team \
 				or a.state == Unit.State.DEAD or a.state == Unit.State.ROUTING \
 				or a.state == Unit.State.FIGHTING or a.morale < RELIEF_MORALE_THRESHOLD \
-				or a.support_target != null \
-				or (a.current_order != null and (a.current_order.type == Order.Type.RELIEF \
-						or a.current_order.type == Order.Type.REINFORCE)):
+				or a.support_target != null or is_sent_to_a_friend(a):
 			continue
 		# OPTIMIZATION: Use distance_squared_to instead of distance_to to avoid expensive sqrt
 		var d_sq: float = tired.position.distance_squared_to(a.position)
@@ -248,6 +251,23 @@ static func _relief_candidate(tired: Unit, all_units: Array) -> Unit:
 			best_d_sq = d_sq
 			best = a
 	return best
+
+
+## Whether a fresh friend among `all_units` stands near enough to relieve `u` of his own accord.
+static func has_relief_at_hand(u: Unit, all_units: Array) -> bool:
+	return _relief_candidate(u, all_units) != null
+
+
+## Whether one of `friends` is under orders to relieve, reinforce or support `u`.
+static func has_help_on_the_way(u: Unit, friends: Array) -> bool:
+	return friends.any(func(o: Unit) -> bool:
+		return o.support_target == u or (is_sent_to_a_friend(o) and o.current_order.friendly_target == u))
+
+
+## Whether `u` is on its way to relieve or reinforce a friend.
+static func is_sent_to_a_friend(u: Unit) -> bool:
+	return u.current_order != null \
+			and u.current_order.type in [Order.Type.RELIEF, Order.Type.REINFORCE]
 
 
 ## Nearest living enemy to `u` among `candidates` -- the advance/attack fallback's own

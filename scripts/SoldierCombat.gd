@@ -93,7 +93,7 @@ const KNOCKBACK_FOCUS_INDEFINITE_SPEED_CAP: float = 10.0 * WorldScaleRef.WU_PER_
 const PRONE_FALL_THRESHOLD: float = 55.0   # J_fall base scale
 const PRONE_SCALE: float = 180.0           # J_scale: how fast the fall chance climbs with surplus impulse
 const PRONE_CHANCE_MAX: float = 0.6        # p_prone_max: no single blow is a sure knockdown
-const PRONE_RISE_TIME: float = 1.2         # T_up (seconds) a felled soldier needs to stand
+const PRONE_RISE_TIME: float = 1.2         # T_up (seconds) a felled soldier needs to stand; measured, see the doc
 
 # Pivot advantage (docs/combat-model.md "Coupling the slide and the fall"): ratio of tipping
 # force to sliding force (Lambda = d_b / (mu_s * z_b)). For an upright fighting stance,

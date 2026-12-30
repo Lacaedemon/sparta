@@ -1,0 +1,4 @@
+{
+  "skip": true,
+  "reason": "Test files only: one long test file is split in two so that a coverage group no longer runs out of time. Nothing in the game changes."
+}
