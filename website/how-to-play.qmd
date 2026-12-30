@@ -32,7 +32,7 @@ Selecting units and issuing move/attack orders during a battle.
 | Action | Control |
 | --- | --- |
 | Select a unit | **Left-click** its block or its raised flag; every soldier in it is then edged in yellow |
-| Select multiple | **Left-click and drag** a box |
+| Select multiple | **Left-click and drag** a box. A unit that breaks drops out of the selection: select it again once it rallies |
 | Move | **Right-click** the ground |
 | Form up | **Right-click and drag** open ground (left flank → right flank); with several units selected, the line is split among them. With **Tray formation placement** on, a multi-row or gapped tray layout deploys as that 2D grid instead |
 | Form up in selection order | **Shift + right-click and drag** (instead of the default left-to-right field order) |

@@ -3855,3 +3855,23 @@ func test_a_mixed_selection_is_refused_as_a_whole() -> void:
 	sm._arm_reinforce(BattleScript.ReinforceAxis.FILES)
 	sm._issue_order(s["host"].position)
 	assert_true(b._pending_orders.is_empty(), "so nothing is queued for either regiment")
+
+
+func test_a_unit_that_breaks_leaves_the_selection_and_stays_out_when_it_rallies() -> void:
+	var sm := _sm()
+	var hud := _StubPanelHud.new()
+	sm._hud = hud
+	var steady := _unit()
+	var broken := _unit()
+	sm._select(steady)
+	sm._select(broken)
+	sm._refresh_hud()
+	assert_eq(sm._live_selected_units(), [steady, broken], "precondition: both are selected")
+	broken._rout()
+	sm._refresh_hud()
+	assert_eq(sm._live_selected_units(), [steady], "the broken unit is out, the steady one stays")
+	broken._rally()
+	sm._refresh_hud()
+	assert_eq(broken.state, Unit.State.IDLE, "precondition: it rallied")
+	assert_false(broken.selected, "it is not marked")
+	assert_eq(sm._live_selected_units(), [steady], "and it takes no order until it is selected again")
