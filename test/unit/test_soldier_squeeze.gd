@@ -86,7 +86,7 @@ func test_a_man_fleeing_as_fast_as_he_is_followed_is_not_pressed() -> void:
 	var most: float = 0.0
 	for _t in range(30):
 		most = maxf(most, PressCrowd.tick(men).compression[1])
-	assert_lt(most, 0.05 * PACE / DELTA, "the man fled from is not pressed")
+	assert_eq(most, 0.0, "the man fled from is not pressed")
 
 
 ## Rock is real, but a felled man carried into it this tick is stopped by it, not pressed: he has
