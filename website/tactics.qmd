@@ -83,6 +83,9 @@ rides at the nearest routed man he can see whom no comrade closer to that man is
 and strikes the runners he reaches,
 while he sees one;
 a rider who sees none keeps his place in the ranks and the unit's own order.
+Under an attack order he follows the troop's leader,
+who rides after one runner he picked or, once he has lost him, to where he saw him last,
+and the troop canters behind him (@fig-troop-rides-on).
 Sent after one broken unit, he goes for its men alone,
 past any runner of another unit who is nearer (@fig-keep-to-the-quarry).
 When the last runner is out of his sight a rider turns his horse and canters back to the troop
@@ -114,6 +117,22 @@ only under an order (the default), or whenever its riders see routed men, off Ho
 Horsemen sent after the broken spearmen on the left, while broken archers run closer by.
 Every rider goes for the spearmen and leaves the archers alone.
 The archers, with nobody after them, rally.
+:::
+
+::: {#fig-troop-rides-on .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/troop_rides_on.jpg">
+  <source src="media/troop_rides_on.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+A troop sent after three broken swordsmen with a plain attack order.
+The riders who see the runners ride at them,
+and the rest canter after them behind their leader.
 :::
 
 ::: {#fig-riders-round-the-ridge .demo}
@@ -2142,8 +2161,8 @@ fast canter ---
 see `docs/SPEED_VERIFICATION.md` for the historical comparison.
 Cavalry's canter, between the trot and the charge, is 6.0 m/s, the
 middle of a horse's 4.4--7.5 m/s canter range.
-Horse in a pursuit stance (chase, sweep routers, cycle charge) canters after a routed
-enemy beyond the sprint range
+Horse sent after a routed enemy canters behind its leader beyond the sprint range.
+Horse in a pursuit stance (chase, sweep routers, cycle charge) does so too
 (an enemy the unit holds as its target, ordered onto or committed on sight by a router sweep,
 keeps the canter as it runs on past that range;
 an enemy a chasing or AI-driven cycle-charging regiment picks out for itself is first seen
@@ -2219,8 +2238,7 @@ or one that arrives after the window has passed) restarts the count at Walk.
 There are only three real paces a move order can choose per unit type (walk, jog
 and sprint; for cavalry, walk, trot and charge --- see the speed table above).
 Cavalry's canter is not on this ladder: a horse takes it by itself only when
-pursuing a routed enemy in a pursuit stance (Chase, Sweep routers or Cycle charge),
-or when pulling back between two cycle charges. Run has no pace of its own: it holds jog
+going after a routed enemy, or when pulling back between two cycle charges. Run has no pace of its own: it holds jog
 speed while still far from the destination and switches to sprint speed
 once inside the same close-range threshold AUTO uses, so it's a distance-gated
 mix of the two rather than a fourth gait.
@@ -2926,7 +2944,7 @@ into different tools:
   it, so it keeps closing on and re-engaging the same fleeing or repositioning
   enemy instead of breaking off. It also presses the approach at a jog (a trot for
   horse) beyond the sprint window (a plain attack conserves stamina at a walk out
-  there), and horse canters once the quarry is routing, so
+  there), and horse canters once the quarry is routing, as it does under any attack order, so
   "relentless" means it actually closes, not just that it never gives up. Use it
   to run down a routing foe rather than let it escape to rally and rejoin the
   fight later (@fig-chase-canter).

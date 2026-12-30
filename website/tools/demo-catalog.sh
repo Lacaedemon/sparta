@@ -110,6 +110,7 @@ DEMOS=(
   "reversal_march|demos/inputs/reversal-march.json|30|380|640|input"
   "flank_march_turned_back|demos/inputs/horse-turned-back-on-the-flank-2144.json|30|570|640|input"
   "chase_canter|demos/inputs/stern-chase-canter.json|30|320|640|input"
+  "troop_rides_on|demos/inputs/troop-rides-on-2055.json|30|350|640|input"
   "funnel_lanes|demos/inputs/funnel-hug-lanes.json|60|1080|640|input"
   "wide_rank_pivot_settle|demos/inputs/wide-single-rank-chase-whipsaw-1616.json|30|60|720|input"
   "spear_standoff|demos/inputs/spear-standoff.json|30|720|720|input"
