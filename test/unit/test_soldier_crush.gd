@@ -4,7 +4,6 @@ extends GutTest
 ## record gives (Hopkins et al. 1993: about 15 s under 6227 N, 4 to 6 minutes under 1112 N).
 
 const PressCrowd = preload("res://test/helpers/press_crowd.gd")
-const Man = PressCrowd.Man
 const DELTA := PressCrowd.DELTA
 const R := PressCrowd.R
 const TOUCH := PressCrowd.TOUCH
@@ -65,8 +64,8 @@ func test_every_figure_is_configurable() -> void:
 func test_ordinary_contact_harms_by_slivers() -> void:
 	var block := []
 	for k in range(9):
-		block.append(Man.new(Vector2(float(k % 3), float(k / 3)) * (TOUCH - 1e-5)))
-	var pair := [Man.new(Vector2(-TOUCH, 0), Vector2(30, 0), false), Man.new(Vector2(0, 0))]
+		block.append(PressCrowd.Man.new(Vector2(float(k % 3), float(k / 3)) * (TOUCH - 1e-5)))
+	var pair := [PressCrowd.Man.new(Vector2(-TOUCH, 0), Vector2(30, 0), false), PressCrowd.Man.new(Vector2(0, 0))]
 	var c: Array = []
 	for _t in range(600):
 		c = [PressCrowd.tick(block), PressCrowd.tick(pair)]
@@ -89,9 +88,9 @@ func test_harm_grows_with_force_and_time() -> void:
 	# A deeper file pinning a man to the rock kills him sooner.
 	var rock: Array[Rect2] = [Rect2(TOUCH, -50, 40, 100)]
 	var shallow := PressCrowd.file(10, Vector2(0, 0), Vector2(30, 0))
-	shallow.append(Man.new(Vector2(0, 0)))
+	shallow.append(PressCrowd.Man.new(Vector2(0, 0)))
 	var deep := PressCrowd.file(15, Vector2(0, 0), Vector2(30, 0))
-	deep.append(Man.new(Vector2(0, 0)))
+	deep.append(PressCrowd.Man.new(Vector2(0, 0)))
 	var t_shallow: float = _time_to_die(shallow, 10, SLOWEST_S, rock)
 	var t_deep: float = _time_to_die(deep, 15, SLOWEST_S, rock)
 	assert_lt(t_deep, t_shallow, "fifteen men pinning him kill him sooner than ten")
@@ -153,7 +152,7 @@ func test_harm_all_counts_one_crush_check_per_man() -> void:
 # should form, is a question of motion, not of crush.
 func test_the_same_file_with_no_rock_behind_him_kills_nobody() -> void:
 	var men := PressCrowd.file(10, Vector2(0, 0), Vector2(30, 0))
-	men.append(Man.new(Vector2(0, 0)))
+	men.append(PressCrowd.Man.new(Vector2(0, 0)))
 	var hp: Array[float] = []
 	hp.resize(men.size())
 	hp.fill(HEALTH)
@@ -243,7 +242,7 @@ func _blow_and_press() -> Array[Unit]:
 func test_a_man_pinned_against_rock_by_a_file_dies_in_the_cited_time() -> void:
 	var rock: Array[Rect2] = [Rect2(R, -50, 40, 100)]
 	var men := PressCrowd.file(10, Vector2(0, 0), Vector2(30, 0))
-	men.append(Man.new(Vector2(0, 0)))
+	men.append(PressCrowd.Man.new(Vector2(0, 0)))
 	var t: float = _time_to_die(men, 10, SLOWEST_S + 1.0, rock)
 	var cited: float = SoldierCrush.time_to_kill(SoldierCrush.load_n(PressCrowd.pinned_compression(10)))
 	assert_between(cited, QUICKEST_S, SLOWEST_S, "setup: ten men's push kills within the cited span")
@@ -253,7 +252,7 @@ func test_a_man_pinned_against_rock_by_a_file_dies_in_the_cited_time() -> void:
 
 func test_a_man_pressed_between_two_files_dies_in_the_cited_time() -> void:
 	var men := PressCrowd.file(10, Vector2(0, 0), Vector2(30, 0))
-	men.append(Man.new(Vector2(0, 0)))
+	men.append(PressCrowd.Man.new(Vector2(0, 0)))
 	men.append_array(PressCrowd.file(10, Vector2(0, 0), Vector2(-30, 0), 1))
 	var t: float = _time_to_die(men, 10, SLOWEST_S + 1.0)
 	var cited: float = SoldierCrush.time_to_kill(SoldierCrush.load_n(2.0 * 10.0 * ACCEL))
@@ -266,10 +265,10 @@ func test_a_man_pressed_between_two_files_dies_in_the_cited_time() -> void:
 ## stopping a run within a tick (thousands of newtons, a blow over in the tick), and in ten seconds
 ## cost no man a thousandth of his health. A man only brushing a comrade's shoulder presses little.
 func test_a_pursuit_and_a_run_in_deal_next_to_no_crush_harm() -> void:
-	var graze := [Man.new(Vector2(-TOUCH, TOUCH - 0.01), Vector2(PACE, 0), false), Man.new(Vector2.ZERO)]
-	var chase := [Man.new(Vector2(-TOUCH, 0), Vector2(PACE, 0), false),
-			Man.new(Vector2.ZERO, Vector2(0.9 * PACE, 0), false)]
-	var run_in := [Man.new(Vector2(-TOUCH, 0), Vector2(PACE, 0), false), Man.new(Vector2.ZERO)]
+	var graze := [PressCrowd.Man.new(Vector2(-TOUCH, TOUCH - 0.01), Vector2(PACE, 0), false), PressCrowd.Man.new(Vector2.ZERO)]
+	var chase := [PressCrowd.Man.new(Vector2(-TOUCH, 0), Vector2(PACE, 0), false),
+			PressCrowd.Man.new(Vector2.ZERO, Vector2(0.9 * PACE, 0), false)]
+	var run_in := [PressCrowd.Man.new(Vector2(-TOUCH, 0), Vector2(PACE, 0), false), PressCrowd.Man.new(Vector2.ZERO)]
 	for m in [graze[0], chase[0], chase[1], run_in[0]]:
 		m.vel = m.drive
 	assert_lt(PressCrowd.tick(graze).compression[1], 0.05 * ACCEL, "the graze presses him with little")
