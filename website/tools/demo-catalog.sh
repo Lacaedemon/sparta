@@ -94,6 +94,7 @@ DEMOS=(
   "subcommander_mutual_support|demos/inputs/subcommander-mutual-support.json|60|480|640|input"
   "lateral_pivot_flank_march|demos/inputs/lateral-pivot-flank-march.json|30|400|720|input"
   "general_doctrine_reserves|demos/inputs/general-doctrine-reserves.json|60|900|640|input"
+  "call_for_help|demos/inputs/call-for-help-1712.json|30|900|720|input"
   "second_line_own_sight|demos/inputs/second-line-own-sight-2368.json|30|390|720|input"
   "reserve_follows_the_line|demos/inputs/reserve-follows-the-line-2369.json|30|600|720|input"
   "word_of_a_foe|demos/inputs/word-of-a-foe-1625.json|30|540|720|input"

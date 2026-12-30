@@ -1,4 +1,8 @@
 {
-  "skip": true,
-  "reason": "Design-document change only (docs/battle-ai-design.md): no code, so no battle plays differently."
+  "input": "demos/inputs/call-for-help-1712.json",
+  "caption": "An officer in trouble asks his general for help. The red block on the left loses heart in its fight, with no fresh friend near. Its officer asks, and the general sends the block he holds back on the right. It marches across and takes over the fight as the tired men fall back through it.",
+  "fixed_fps": 30,
+  "max_frames": 900,
+  "fps": 15,
+  "width": 720
 }

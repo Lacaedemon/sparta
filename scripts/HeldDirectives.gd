@@ -45,8 +45,13 @@ static func _busy(u: Unit, told: Dictionary) -> bool:
 static func differs(a: Dictionary, b: Dictionary, moved: float) -> bool:
 	if a.get("type", "") != b.get("type", "") or a.get("ward_uid", -1) != b.get("ward_uid", -1):
 		return true
-	return Vector2(a.get("x", 0.0), a.get("y", 0.0)).distance_to(
-			Vector2(b.get("x", 0.0), b.get("y", 0.0))) > moved
+	return _mark(a).distance_to(_mark(b)) > moved
+
+
+## The point `directive` names, on the field or, for one who follows a friend, off that friend.
+static func _mark(directive: Dictionary) -> Vector2:
+	return Vector2(directive.get("x", directive.get("from_x", 0.0)),
+			directive.get("y", directive.get("from_y", 0.0)))
 
 
 func to_snapshot_dict() -> Dictionary:

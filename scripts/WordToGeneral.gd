@@ -11,7 +11,7 @@ extends RefCounted
 const PerceptionRef = preload("res://scripts/Perception.gd")
 
 var told: Dictionary = {}    # uid -> true: the foes the enemy's general knows of
-var riders: Array = []       # plain data: "team", "from" (uid), "at", "wait", and "foes", "say" or "report"
+var riders: Array = []       # plain data: "team", "from" (uid), "at", "wait", and "foes", "say", "ask" or "report"
 var opened: bool = false
 
 
@@ -36,14 +36,15 @@ func sight(team: int, own: Array, seen: Array, post: Vector2, sees: Callable) ->
 	return seen.filter(func(foe: Unit) -> bool: return told.has(foe.uid))
 
 
-## `unit` sends a man to `team`'s general with `word`: {"foes": uids}, {"say": text} for the player, or
+## `unit` sends a man to `team`'s general with `word`: {"foes": uids}, {"say": text} for the player,
+## {"ask": true} where its officer asks for help (CallsForHelp), or
 ## {"report": [requested, granted, reason]}, an OrderOutcomeReport's.
 func send(team: int, unit: Unit, word: Dictionary) -> void:
 	riders.append({"team": team, "from": unit.uid, "at": unit.position, "wait": -1.0}.merged(word))
 
 
 ## Take every rider on by `delta` seconds towards his general (`posts`, by team). Returns the
-## riders whose "say" or "report" has been told; foes told of are kept in `told`.
+## riders whose "say", "ask" or "report" has been told; foes told of are kept in `told`.
 func step(delta: float, posts: Dictionary, rules: Dictionary) -> Array:
 	var heard: Array = []
 	var still: Array = []

@@ -1741,6 +1741,38 @@ A reserve on foot follows foot, since it could not keep up with horse.
 It still turns to face a flank threat, forms anti-cavalry square, or answers a nearby ally's
 call for relief, exactly like any other unit.
 
+An officer whose men lose heart in a fight, with no fresh friend within about 11 metres, asks the general for help.
+The general says yes when he still holds a unit back and the officer's men are below the doctrine's reserve-commit threshold.
+Then he sends the nearest unit he holds back, which marches up behind the tired one and takes over its fight,
+while the tired men fall back through it.
+Otherwise he says no, and the officer asks again only once his men's morale has fallen by half.
+At Gaugamela Alexander's general Parmenio sent riders to ask him for help:
+in Plutarch's account Alexander refuses, and in Arrian's he turns back.
+Where orders are carried by messenger, the request, the order and the answer each take a rider.
+
+::: {#fig-call-for-help .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/call_for_help.jpg">
+  <source src="media/call_for_help.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+An officer who asks for help and gets it.
+The red block on the left loses heart, and its officer asks the general.
+The block held back on the right marches across and takes over the fight,
+and the tired men fall back through it.
+:::
+
+Your own officers ask you.
+When a unit of yours loses heart in a fight and you have sent it nobody,
+a message names it and asks for help.
+To grant it, order another unit to [relieve](#line-relief), reinforce or support it.
+If you send nobody, the officer asks once more when his men's morale has fallen by half.
+
 ::: {#fig-reserve-follows-the-line .demo}
 
 ```{=html}
