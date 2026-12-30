@@ -737,8 +737,8 @@ const GO_IN_WITHIN: float = 5.0 * WorldScaleRef.WU_PER_M
 @export var go_in_stand_frac: float = 0.5
 # Which men go in on a foe this tick (GoesIn.step), one byte a man; read again every tick.
 var _going_in: PackedByteArray = PackedByteArray()
-# Which men the fight has sent off their places and who have yet to come back to them
-# (GivingGround.read_off_men), one byte a man.
+# For how many ticks yet each man whom the fight has sent off his place is not heard in full on where the
+# block stands (GivingGround.read_off_men), one byte a man.
 var _off_his_place: PackedByteArray = PackedByteArray()
 # Where the block stood from the middle of its men when last read off them (GivingGround.read_off_men),
 # and on which tick.

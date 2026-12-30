@@ -115,8 +115,8 @@ func test_a_block_whose_files_all_go_in_goes_as_far_as_its_men_go() -> void:
 	assert_almost_eq(foot.position, Vector2(0.0, -0.5), Vector2(0.001, 0.001))
 
 
-## A file that gives up going in is still off its place, and says nothing of where the block stands till
-## it is back in it.
+## A file that gives up going in is still off its place, and says next to nothing at first of where the
+## block stands.
 func test_a_file_on_its_way_back_does_not_lead_the_block_off() -> void:
 	var foot := _foot()
 	var slots: PackedVector2Array = foot.soldier_world_slots(48)
@@ -130,7 +130,7 @@ func test_a_file_on_its_way_back_does_not_lead_the_block_off() -> void:
 	foot._going_in.fill(0)
 	foot._stood_tick = Engine.get_physics_frames() - 1
 	GivingGround.read_off_men(foot, slots, 1.0 / 60.0)
-	assert_almost_eq(foot.position.y, 0.0, 0.001, "they are still on their way")
+	assert_almost_eq(foot.position.y, 0.0, 0.05, "they are still on their way")
 	for i in range(48):
 		foot._sim_soldier_pos[i] = slots[i]
 	foot._stood_tick = Engine.get_physics_frames() - 1
