@@ -152,7 +152,7 @@ func test_harm_all_counts_one_crush_check_per_man() -> void:
 ## (test_a_man_pinned_against_rock_by_a_file_dies_in_the_cited_time) drives him over open ground
 ## instead. He gives way, and in the span of the cited deaths crush kills nobody, him or any man
 ## of the file. The file comes to rest behind him, and its middle men bear a real standing press
-## (about 660 N), so crush harms them, as a crowd pressed on flat ground is harmed.
+## (about 720 N), so crush harms them, as a crowd pressed on flat ground is harmed.
 # TODO(#2465): whether one standing man should stop the file at all, and so whether that press
 # should form, is a question of motion, not of crush.
 func test_the_same_file_with_no_rock_behind_him_kills_nobody() -> void:
