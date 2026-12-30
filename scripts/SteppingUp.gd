@@ -1,11 +1,11 @@
 class_name SteppingUp
 extends RefCounted
-## When a man falls in a fight, the men behind him in his file step up to close it (Asclepiodotus 3:
+## When a man falls in a fight or under fire, the men behind him in his file step up to close it (Asclepiodotus 3:
 ## when a file-leader falls, the man behind him moves forward and holds the line together). They
 ## stand off their places until they have, and that says nothing of where the block stands: read
 ## with the rest, each man lost would set the whole block back instead. So they are noted as on
 ## their way (Unit._couple_transit), and the block goes by the others until each has arrived
-## (GivingGround.read_off_men).
+## (GivingGround.read_off_men, SoldierBodies.couple).
 
 
 ## Whether a man of `unit` has fallen and not yet been taken out of its ranks.
@@ -17,12 +17,15 @@ static func has_fallen(unit: Unit) -> bool:
 
 
 ## Whether the men of `unit` go to places in its block, which then goes by them (SoldierBodies.couple):
-## not where they go by each other (SoldierKeeping), run, or stand in a square, nor while it turns.
+## not where they go by each other (SoldierKeeping), run, or stand in a square, nor while it turns. Nor
+## where the files stand too close for a man of a short rear rank to pass between two others: he may be
+## held up for good, and the block goes back to him.
 static func goes_by_its_block(unit: Unit) -> bool:
 	return unit.state != Unit.State.ROUTING and not unit.in_square() \
 			and not unit.keeps_relationally(unit.soldiers) and not unit.explicatio_drill_active() \
 			and not unit.is_order_turning() and not unit.is_wheeling() \
-			and not unit.is_maneuver_turning() and unit.frontage_anchor_offset == 0.0
+			and not unit.is_maneuver_turning() and unit.frontage_anchor_offset == 0.0 \
+			and 0.5 * unit.file_pitch_wu() >= SoldierBodies.standoff_min_sep(unit)
 
 
 ## The middle of the front rank of `unit`, from where the block stands, with `count` men in it.

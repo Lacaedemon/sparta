@@ -893,6 +893,23 @@ and the rear rank fills the back of that file,
 so the squadron's slots keep their shape at once,
 though the riders can take a while to walk up to them.
 The same goes for any foot regiment set to reform row-major.
+A squadron shot at from out of its reach holds its ground as it does so:
+its front rank stays where it was, and it grows shorter from the rear (@fig-horse-hold-under-arrows).
+
+::: {#fig-horse-hold-under-arrows .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/horse_hold_under_arrows.jpg">
+  <source src="media/horse_hold_under_arrows.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Horse stand under arrows, their front rank level with the edge of the hill.
+As front riders fall, the riders behind them move up, and the front rank stays level with the hill.
+:::
 
 ::: {#fig-cavalry-squadron-structureless .demo}
 
