@@ -803,7 +803,7 @@ second), with no rest in between to mask the difference.
 
 A blow that delivers enough force can **knock a soldier off their feet**. A prone
 soldier has no active defence --- only their armour absorbs incoming hits --- and must spend
-both time (about two seconds) and stamina to get back up.
+both time (a little over a second) and stamina to get back up.
 
 Visually, prone soldiers stand out:
 
