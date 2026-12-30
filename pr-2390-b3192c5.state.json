@@ -602,7 +602,7 @@
       "hud": {
         "ctrl_bar_visible": true,
         "formation_text": "0.9 m",
-        "info_text": "Infantry 2\nType: Infantry\nCommander: Centurion\nSoldiers: 113 / 120\nMorale: 100 (berserk)\nFatigue: 4%\nTraining: 50%\nFormation: 0.9 m\nWidth: 10 files\nOrder: Attacking Infantry 1\nHP per man: 0 ±0 of 110\nStamina per man: 92 ±0 of 100\nGait: Auto\nSpeed: 0.0 m/s\nAccel: +0.0 m/s²",
+        "info_text": "Infantry 2\nType: Infantry\nCommander: Centurion\nSoldiers: 112 / 120\nMorale: 100 (berserk)\nFatigue: 4%\nTraining: 50%\nFormation: 0.9 m\nWidth: 10 files\nOrder: Attacking Infantry 1\nHP per man: 105 ±16 of 110\nStamina per man: 90 ±5 of 100\nGait: Auto\nSpeed: 1.2 m/s\nAccel: -0.6 m/s²",
         "order_mode_text": "",
         "paused": false,
         "shown_unit_uid": 1,
@@ -624,7 +624,7 @@
           "explicatio_following": null,
           "explicatio_waiting": null,
           "facing": [
-            0.13,
+            0.12,
             -0.99
           ],
           "file_pitch": 18.0,
@@ -636,19 +636,19 @@
           "last_reshape_tick": -1,
           "maneuver": "IDLE",
           "missile_ammo": null,
-          "morale": 22.5,
+          "morale": 7.1,
           "move_target": null,
           "name": "Infantry 1",
           "order_guard": null,
           "order_mode": "Hold",
           "order_phase": null,
           "position": [
-            1107.6,
-            -87.76
+            1121.16,
+            -51.74
           ],
           "position_m": [
-            55.38,
-            -4.388
+            56.058,
+            -2.587
           ],
           "queue_tail": [],
           "rally_halting": false,
@@ -657,32 +657,32 @@
           "requested_move_target": null,
           "soldier_summary": {
             "bbox": [
-              54.8,
-              344.9
+              130.34,
+              333.5
             ],
             "broken_count": 0,
             "centroid": [
-              1107.6,
-              -87.76
+              1121.16,
+              -51.74
             ],
-            "count": 11,
+            "count": 8,
             "prone_count": 0
           },
           "soldier_summary_m": {
             "bbox_m": [
-              2.74,
-              17.245
+              6.517,
+              16.675
             ],
             "centroid_m": [
-              55.38,
-              -4.388
+              56.058,
+              -2.587
             ]
           },
-          "soldiers": 11,
+          "soldiers": 8,
           "soldiers_at_block_terrain_edge": 0,
           "soldiers_in_block_terrain": 0,
           "soldiers_wading": 0,
-          "stamina_mean": 59.4,
+          "stamina_mean": 57.8,
           "state": "ROUTING",
           "subcommander_rank": null,
           "subunit_size": 0,
@@ -698,6 +698,9 @@
         },
         {
           "anchor_held": false,
+          "blow_beats": 0,
+          "body_overlap_max": 0.016,
+          "compression_max": 390.6,
           "countermarch_variant": null,
           "current_order": "ATTACK",
           "current_speed": 26.0,
@@ -707,8 +710,8 @@
           "explicatio_following": null,
           "explicatio_waiting": null,
           "facing": [
-            0.99,
-            0.17
+            0.95,
+            0.3
           ],
           "file_pitch": 18.0,
           "formation": "NORMAL",
@@ -726,27 +729,53 @@
           "order_mode": "Normal",
           "order_phase": "NONE",
           "position": [
-            653.94,
-            314.41
+            709.66,
+            310.44
           ],
           "position_m": [
-            32.697,
-            15.721
+            35.483,
+            15.522
           ],
           "queue_tail": [],
           "rally_halting": false,
           "rank_pitch": 18.0,
           "rank_relief": true,
           "requested_move_target": null,
-          "soldiers": 113,
-          "stamina_mean": 91.7,
+          "soldier_summary": {
+            "bbox": [
+              214.6,
+              169.22
+            ],
+            "broken_count": 0,
+            "centroid": [
+              711.21,
+              310.86
+            ],
+            "count": 112,
+            "prone_count": 0
+          },
+          "soldier_summary_m": {
+            "bbox_m": [
+              10.73,
+              8.461
+            ],
+            "centroid_m": [
+              35.56,
+              15.543
+            ]
+          },
+          "soldiers": 112,
+          "soldiers_at_block_terrain_edge": 5,
+          "soldiers_in_block_terrain": 0,
+          "soldiers_wading": 0,
+          "stamina_mean": 90.1,
           "state": "MOVING",
           "subcommander_rank": null,
           "subunit_size": 0,
           "subunit_structure": "LATERAL_HALVES",
           "target_enemy_uid": 0,
           "team": 1,
-          "tier": "FAR",
+          "tier": "CLOSE",
           "uid": 1,
           "under_fire": false,
           "under_fire_can_reply": false,
