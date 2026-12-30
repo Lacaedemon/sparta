@@ -1,0 +1,4 @@
+{
+  "skip": true,
+  "reason": "Test files only: the longest test file, on rivers, is split in two so that a coverage group finishes well inside its time. Nothing in the game changes."
+}

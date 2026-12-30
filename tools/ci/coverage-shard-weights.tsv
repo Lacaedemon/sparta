@@ -118,6 +118,7 @@ res://test/unit/test_flank_march.gd	96
 res://test/unit/test_flanking_maneuver_order.gd	0
 res://test/unit/test_foe_in_reach_first.gd	0
 res://test/unit/test_fog_of_war.gd	120
+res://test/unit/test_ford_turns.gd	2200
 res://test/unit/test_formation.gd	0
 res://test/unit/test_formation_schiltron.gd	0
 res://test/unit/test_formation_square.gd	0
@@ -304,7 +305,7 @@ res://test/unit/test_resquare_holds_ground.gd	19
 res://test/unit/test_resquare_pending_deal.gd	2
 res://test/unit/test_ride_back_pace.gd	4
 res://test/unit/test_riders_fall_in.gd	0
-res://test/unit/test_rivers.gd	3600
+res://test/unit/test_rivers.gd	1500
 res://test/unit/test_roll_the_line_order.gd	0
 res://test/unit/test_round_rock.gd	5
 res://test/unit/test_rout_annihilation_demo_scenario.gd	21
