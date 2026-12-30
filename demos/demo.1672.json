@@ -1,6 +1,6 @@
 {
   "input": "demos/inputs/crush-against-rock-1672.json",
-  "caption": "Crush damage (#1672), live-battle control: a deep block drives a small one against a rock wall. A man is harmed by any sustained push the press passes down to his chest, the faster the harder it is (Hopkins et al. 1993). Through this 15 s clip, until the small block routs at its end, the most pressed man bears at most 398 N and crush costs the small block 0.021 health in all (a man has 110), so blows still do the killing and the casualties match the same script run without crush damage. Pinned men dying at the cited times are covered by the unit tests.",
+  "caption": "Crush damage (#1672), live-battle control: a deep block drives a small one against a rock wall. A man is harmed by any sustained push the press passes down to his chest, the faster the harder it is (Hopkins et al. 1993). Through this 15 s clip, until the small block routs just after its end, the most pressed man bears at most 300 N and crush costs the small block 0.070 health in all (a man has 110), so blows still do the killing and the casualties match the same script run without crush damage. Pinned men dying at the cited times are covered by the unit tests.",
   "fixed_fps": 30,
   "max_frames": 450,
   "fps": 15,
