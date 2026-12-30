@@ -1,0 +1,4 @@
+{
+  "skip": true,
+  "reason": "Only a unit test changes: it now starts from an empty pointer track instead of the one earlier test scripts left behind. Nothing in the game changes, so there is nothing to film."
+}

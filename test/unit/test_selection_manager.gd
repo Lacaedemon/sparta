@@ -3172,10 +3172,14 @@ func test_replay_edges_the_men_of_the_units_the_player_had_selected() -> void:
 
 	var prev_mode = Replay.mode
 	var prev_flag := Replay.show_demo_orders
+	var prev_track: Array = Replay._pointer_track
+	var prev_index: int = Replay._pointer_index
 	Replay.mode = Replay.Mode.PLAYBACK
 	Replay.show_demo_orders = true
-	Replay._pointer_track.append({"tick": 0, "x": 0.0, "y": 0.0, "drag": false,
-			"sel": [9], "mode": 0})
+	# Battles run by earlier scripts leave their keyframes on the autoload.
+	Replay._pointer_track = [{"tick": 0, "x": 0.0, "y": 0.0, "drag": false,
+			"sel": [9], "mode": 0}]
+	Replay._pointer_index = 0
 	await _redraw(sm)
 	assert_true(battle.lookup[9].is_highlighted(), "the recorded unit is edged")
 	assert_false(battle.lookup[9].selected, "playback selects nothing")
@@ -3196,7 +3200,8 @@ func test_replay_edges_the_men_of_the_units_the_player_had_selected() -> void:
 	await _redraw(sm)
 	assert_false(battle.lookup[8].is_highlighted(), "none is edged once the overlay is off")
 
-	Replay._pointer_track.pop_back()
+	Replay._pointer_track = prev_track
+	Replay._pointer_index = prev_index
 	Replay.mode = prev_mode
 	Replay.show_demo_orders = prev_flag
 
