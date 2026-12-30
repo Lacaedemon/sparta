@@ -79,7 +79,9 @@ static func _as_it_stood(unit: Unit, slots: PackedVector2Array, middle: Vector2)
 ## How much each man of `unit` says of where it stands, 0 to 1: nothing while he is one of those
 ## `at_blows`, has gone in on a foe or is on his way to a new place, and all of it once he stands in his
 ## place in `slots`. A man on his way back from the fight is heard more with every tick (LOST_FOR): he
-## belongs to the block again, and one the press keeps from his place for good must hold it back.
+## belongs to the block again, and one the press keeps from his place for good must hold it back. So is
+## a man stepping up while the block is on the move, or it would leave him behind. While it stands and
+## fights he says nothing: he comes up to the men in front of him, and they do not go back to him.
 static func _word_of_each(unit: Unit, slots: PackedVector2Array, at_blows: PackedInt32Array) -> PackedFloat32Array:
 	var n: int = slots.size()
 	var away: PackedByteArray = unit._off_his_place
@@ -87,6 +89,7 @@ static func _word_of_each(unit: Unit, slots: PackedVector2Array, at_blows: Packe
 		away = PackedByteArray()
 		away.resize(n)
 	var walks: bool = unit.couple_transit_active(n)
+	var moves: bool = unit.state == Unit.State.MOVING
 	var word := PackedFloat32Array()
 	word.resize(n)
 	for i in range(n):
@@ -97,7 +100,10 @@ static func _word_of_each(unit: Unit, slots: PackedVector2Array, at_blows: Packe
 		if i < unit._going_in.size() and unit._going_in[i] != 0:
 			away[i] = LOST_FOR
 		elif walks and unit._couple_transit[i] != 0:
-			away[i] = LOST_FOR if away[i] == 0 else maxi(1, away[i] - 1)
+			if away[i] == 0:
+				away[i] = LOST_FOR
+			elif moves:
+				away[i] = maxi(1, away[i] - 1)
 		else:
 			away[i] = maxi(0, away[i] - 1)
 		word[i] = 1.0 - float(away[i]) / LOST_FOR

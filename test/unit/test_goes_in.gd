@@ -138,6 +138,32 @@ func test_a_file_on_its_way_back_does_not_lead_the_block_off() -> void:
 	assert_eq(foot._off_his_place.count(1), 0, "and now each has his place again")
 
 
+## Men stepping up behind the fallen come up to the block while it stands and fights, and hold it back
+## while it is on the move, more with every tick, so that it does not leave them behind.
+func test_men_stepping_up_hold_back_only_a_block_on_the_move() -> void:
+	for state: int in [Unit.State.FIGHTING, Unit.State.MOVING]:
+		var foot := _foot()
+		var slots: PackedVector2Array = foot.soldier_world_slots(48)
+		foot.state = state
+		foot._couple_transit.resize(48)
+		foot._couple_transit_until_tick = Engine.get_physics_frames() + 600
+		for i in range(24, 48):
+			foot._couple_transit[i] = 1
+			foot._sim_soldier_pos[i] += Vector2(0, 40.0)
+		var back := PackedFloat32Array()
+		for _tick in range(3):
+			foot._stood_tick = Engine.get_physics_frames() - 1
+			var was: float = foot.position.y
+			GivingGround.read_off_men(foot, slots, 1.0 / 60.0)
+			back.append(foot.position.y - was)
+		assert_almost_eq(back[0], 0.0, 0.001, "nobody listens to them at first")
+		if state == Unit.State.FIGHTING:
+			assert_almost_eq(back[2], 0.0, 0.001, "nor later, in the fight")
+		else:
+			assert_gt(back[1], 0.0, "on the move they hold it back")
+			assert_gt(back[2], back[1], "and more with every tick")
+
+
 ## While a block turns to face a foe its men stand and their places swing round under them: the block
 ## stands with its men, and does not swing with the places.
 func test_a_block_that_turns_in_a_fight_stands_with_its_men() -> void:
