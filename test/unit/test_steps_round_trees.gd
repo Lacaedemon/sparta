@@ -256,6 +256,39 @@ func test_every_trunk_that_held_a_man_this_tick_is_kept() -> void:
 			"held into the one he stands on, not the one he left")
 
 
+## A man whose step ends on a trunk's surface from outside it, where the float32 roundoff puts him a
+## hair inside it (a trunk at x = 1000), is held off it to where he already stands: the trunk moves
+## him nowhere, so it neither holds him nor is kept as a trunk that held him (StandingBodies.held_off).
+func test_a_trunk_that_moves_a_man_nowhere_does_not_hold_him() -> void:
+	GroundField.active = GroundField.from_terrain([])
+	GroundField.active.standing = _one(Vector2(1000, 0))
+	var c := SoldierPushBack.Crowd.new()
+	c.add_group(9.0, [] as Array[Rect2])
+	var at := Vector2(1000.0 - 3.3 - MAN, 0)
+	c.add(Vector2(980, 0), at, Vector2(60, 0), 80.0, MAN, 0.0, 0, 0, false, false)
+	var body: Vector3 = GroundField.active.standing.near(at, 20.0)[0]
+	assert_lt(c.pos[0].distance_to(Vector2(1000, 0)), c.radius[0] + body.z,
+			"setup: the roundoff leaves him a hair inside it")
+	PushBackHold._trunks(c, DT, PackedByteArray([1]))
+	assert_eq(c.pos[0], at, "he stands where his step left him")
+	assert_eq(c.trunk_by[0].size(), 0, "no trunk is kept as having held him")
+	assert_eq(PressHolds.of(c, PackedInt32Array(), PackedInt32Array()).first[0], -1, "nor holds him")
+
+
+## A man on a trunk's centre, but for the roundoff, is held into it no way: no line runs from him
+## to its centre, as none runs between two men on one point (PushBackTouch.touching), and a way of
+## zero would read as held every way (PressHolds.ANY_WAY).
+func test_a_man_on_a_trunks_centre_is_held_into_it_no_way() -> void:
+	var c := SoldierPushBack.Crowd.new()
+	c.add_group(9.0, [] as Array[Rect2])
+	var roundoff: float = PushBackRoundoff.at(Vector2(100, 0))
+	for at: Vector2 in [Vector2(100, 0), Vector2(100.0 + 0.5 * roundoff, 0)]:
+		var k: int = c.add(at, at, Vector2.ZERO, 80.0, MAN, 0.0, 0, 0, false, false)
+		c.trunk_by[k] = PackedVector3Array([Vector3(100, 0, 0.5 * roundoff)])
+		assert_eq(PushBackHold.trunk_holds(c, k), PackedVector2Array(), "at %s: held into it no way" % at)
+	assert_eq(PressHolds.of(c, PackedInt32Array(), PackedInt32Array()).way.size(), 0, "nobody is held")
+
+
 ## A man wedged between two trunks that both held him off them is held fast into each, one hold
 ## per trunk (PressHolds.of), as the rock holds him off each face of a corner.
 func test_a_man_wedged_between_two_trunks_is_held_into_each() -> void:

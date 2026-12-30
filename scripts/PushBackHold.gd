@@ -157,9 +157,12 @@ static func rock_holds(c: Crowd, i: int) -> Vector2:
 static func trunk_holds(c: Crowd, i: int) -> PackedVector2Array:
 	var out := PackedVector2Array()
 	var p: Vector2 = c.pos[i]
+	var roundoff: float = PushBackRoundoff.at(p)
 	for by: Vector3 in c.trunk_by[i]:
 		var centre := Vector2(by.x, by.y)
-		if absf(p.distance_to(centre) - by.z) <= PushBackRoundoff.at(p):
+		var d: float = p.distance_to(centre)
+		# on its centre, but for the roundoff, no way runs from him into it (PushBackTouch.touching)
+		if d > roundoff and absf(d - by.z) <= roundoff:
 			out.append((centre - p).normalized())
 	return out
 

@@ -79,8 +79,10 @@ func held_off(from: Vector2, pos: Vector2, r: float, by := PackedVector3Array())
 		var clear: float = minf(r + body.z, from.distance_to(centre))
 		if pos.distance_to(centre) < clear:
 			var out: Vector2 = pos - centre if pos != centre else from - centre
-			pos = centre + out.normalized() * clear
-			by.append(Vector3(centre.x, centre.y, clear))
+			var next: Vector2 = centre + out.normalized() * clear
+			if next != pos:   # the roundoff can leave him where he stood: then it moved him nowhere
+				pos = next
+				by.append(Vector3(centre.x, centre.y, clear))
 	return pos
 
 
