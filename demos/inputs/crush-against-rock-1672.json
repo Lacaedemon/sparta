@@ -1,0 +1,30 @@
+{
+  "_comment": "Crush damage (#1672), the live-battle control: a small infantry block holding with a rock wall at its back is driven against the rock by a deep enemy block. SoldierCrush harms a man by any load on his own chest, at the rate the cited times give (one man's push of about 120 N takes hours), and the load is the sustained push the press passes down to him (SoldierSqueeze), not the jolt of a man stopping his run. Measured 2026-12-30 on Windows on this commit's tree, with dump-state (state every 30 ticks to 1800) and a logging copy of SoldierCrush (not committed; it only prints, each tick, each unit's most loaded chest and the health crush took), seed runs 0 to 4, and against the squeeze branch at c11780fa, which has no crush harm. The small block (uid 0) first reads ROUTING in the state at tick 900, at the end of this clip (on seed runs 1 to 4 at ticks 840, 900, 900 and 900). Crush first takes health at tick 145 (137, 141, 145 and 163). Until the rout, the most pressed man of either block bears a chest load of at most 390 N (in the deep block at tick 329; the small block's peak is 171 N at tick 846), and crush costs the whole small block 0.005 health in all (a man has 110; the deep block 0.099), so the press harms men by slivers and kills nobody: blows and the rout decide this fight. On seed runs 1 to 4 the peaks before the rout are 420, 420, 300 and 300 N. In the pursuit the peak chest load is 420 N (in the pursuing block, tick 1777), and crush costs the pursuing block 0.26 health in all (the routed block 0.034). On seed runs 1 to 4 the pursuit peaks are 656, 420, 366 and 1571 N; only run 4 goes above the 1112 N of the slower cited death, on 15 block-ticks (at most 3 in a row, at a cost of 0.53 health), and the 1112 N case kills in about 5 minutes. Nobody dies of crush on any run. The squeeze branch reads the same unit positions and counts as this tree at every sampled tick on all five runs, so crush harm moves no man here that the state shows. Ticks 60, 600 and 900 are pinned below, each count bounded by its spread over seed runs 0 to 4 (30; 20 to 22 and 148 to 149; 12 to 15 and 142 to 147); the squeeze branch reads the same counts, so the pins show the clip's course, not crush. Sustained crush deaths at the cited times (rock, or two files) are proved by test_soldier_crush; the melee press here stays far under the 6227 N of the quickest cited death, which takes about 50 men pushing in one file.",
+  "seed": "16721672",
+  "all_teams_control": true,
+  "map": {
+    "field": [1200, 900],
+    "terrain": [{"rect": [420, 180, 360, 60], "type": "hill", "kind": "block"}]
+  },
+  "scenario": [
+    {"team": 0, "type": "Infantry", "x": 600, "y": 285, "count": 30, "facing": [0, 1]},
+    {"team": 1, "type": "Infantry", "x": 600, "y": 420, "count": 150, "facing": [0, -1]}
+  ],
+  "camera": [{"tick": 0, "x": 600, "y": 320, "zoom": 2.0}],
+  "steps": [
+    {"tick": 4, "click": [600, 285]},
+    {"tick": 8, "key": "H", "ctrl": true},
+    {"tick": 20, "click": [600, 420]},
+    {"tick": 26, "rmb_click": [600, 285]}
+  ],
+  "state": [60, 360, 600, 900],
+  "expect": [
+    {"tick": 60, "uid": 0, "field": "soldiers", "value": 30},
+    {"tick": 600, "uid": 0, "field": "soldiers_in_block_terrain", "value": 0},
+    {"tick": 600, "uid": 0, "field": "soldiers", "min": 20, "max": 22},
+    {"tick": 600, "uid": 1, "field": "soldiers", "min": 148, "max": 149},
+    {"tick": 900, "uid": 0, "field": "soldiers", "min": 12, "max": 15},
+    {"tick": 900, "uid": 1, "field": "soldiers", "min": 142, "max": 147},
+    {"tick": 900, "uid": 0, "field": "soldiers_in_block_terrain", "value": 0}
+  ]
+}

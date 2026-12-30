@@ -22,6 +22,8 @@ static func resolve(units: Array, delta: float) -> void:
 	PushBackScatter.scatter(bodies, crowd, delta)
 	PushBackFelt._scatter(bodies, crowd)
 	PushBackStruck._land(bodies, crowd)
+	# Last, as it lays out the men it kills and so closes up every unit's arrays.
+	SoldierCrush.harm_all(bodies, delta)
 
 
 ## The distance under which two men of `unit` touch: two bodies' width, or the tightest pitch the

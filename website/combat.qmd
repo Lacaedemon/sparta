@@ -225,7 +225,7 @@ When he is shoved from behind, pinned against rock, or caught between a charging
 each man gives way only to a push stronger than the one his own legs push back with, so a single man shoving a standing comrade moves nothing, while a whole file driven into him does.
 A man in the fight stops short of his comrades like any other.
 The ranks behind the fifth of a phalanx pressed the men ahead of them forward with their bodies ([Asclepiodotus, *Tactics* 5.2](https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Asclepiodotus/5*.html)).
-The game carries a file's push down to the men at its head as a load on them; but an enemy body against a man holds him fast every way, so a press loads the men at the front rather than driving the enemy line back.
+The game carries a file's push down to the men at its head as a load on them, and a sustained load harms them (below); but an enemy body against a man holds him fast every way, so a press loads the men at the front rather than driving the enemy line back.
 Only a man running from the enemy, or a rider riding one down, runs on into the men in his way.
 A man who has fallen lies under the feet of the press rather than standing in it, so the men around him neither stop short of him nor are held off him.
 When he gets up under a comrade, the two step apart at walking pace rather than being thrown clear.
@@ -239,6 +239,10 @@ Because of that cap, a file driven into men held fast stops down its whole lengt
 A man held fast the tick before who is stepping away from a man pressing him goes with the push rather than bracing his legs against it, so when bodies are shoved into a file by contact, as when a deep block drives a small one against a rock, the file's weight comes onto the men at its head; any other man holds to his own step, so a file stepping back out of a press keeps its order.
 A file walking into its own front man as he stands does not yet press him: it slows to his pace ([#2384](https://github.com/Lacaedemon/sparta/issues/2384)).
 Every soldier carries how hard he is being pressed, summed over every body and rock face against him, so a crush can be read man by man.
+A sustained press harms him, faster the heavier the load on his chest: after the two fatal cases of Hopkins et al. (1993), [as quoted in G. K. Still's notes](https://gkstill.com/CV/Modelling/Pressure.html), a load of 6227 N kills in about 15 s and one of 1112 N in about 5 minutes.
+The game assumes that half the press bears on the chest and that one man pushes with about 120 N (80 kg driven at 1.5 m/s²), less than the pushes Still's notes quote as measured (three people pushing with about 609 N, and with 1370 N leaning and pushing, where the game's three push with 360 N), so its ten men driving a man into rock kill him in about 5 minutes, two such files from both sides a little sooner, and real files would kill faster.
+Harm from a press does not heal in the game: a man keeps what a load took from him after it breaks, so loads he bears one after another add up as one unbroken load would, while the cited times are for one unbroken load ([#2423](https://github.com/Lacaedemon/sparta/issues/2423)).
+The jolt of running into a man is not a press, so ordinary contact, a run-in and a pursuit harm men only by slivers.
 
 ::: {#fig-combat-push-back-press .demo}
 
