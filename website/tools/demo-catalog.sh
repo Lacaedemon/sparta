@@ -71,7 +71,7 @@ DEMOS=(
   "chase|demos/inputs/chase-attack.json|30|300|720|input"
   "wedge_charge|demos/inputs/wedge-charge.json|30|270|720|input"
   "all_out_attack|demos/inputs/all-out-attack.json|30|200|640|input"
-  "trapped_routing|demos/inputs/rout-parts-round-a-hill-2405.json|30|350|720|input"
+  "trapped_routing|demos/inputs/rout-parts-round-a-hill-2405.json|30|330|720|input"
   "leader_picks_a_runner|demos/inputs/leader-picks-a-runner-2406.json|30|420|720|input"
   "terrain_exact_footprint|demos/inputs/terrain-exact-footprint-lane.json|30|350|640|input"
   "river_ford|demos/inputs/river-ford-crossing.json|30|1820|720|input"

@@ -1,0 +1,8 @@
+{
+ "input": "demos/inputs/fallen-in-the-ranks-2441.json",
+ "caption": "Horse charge a block of foot and knock the man at the west end of its front rank off his feet. He lies where he fell until he is up, and only then goes back to his place. Before, a fallen man was drawn back to his place as he lay on the ground.",
+ "fixed_fps": 30,
+ "max_frames": 180,
+ "fps": 15,
+ "width": 720
+}
