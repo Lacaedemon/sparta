@@ -6,6 +6,7 @@ extends RefCounted
 ## to: it stands where its men stand (read_off_men).
 
 ## Ticks a man on his way back from a fight needs to be heard in full again (_word_of_each), at most 255.
+## Unit._off_his_place counts them down to 1, and holds that till he is back in his place.
 const LOST_FOR := 240
 
 
@@ -104,9 +105,9 @@ static func _word_of_each(unit: Unit, slots: PackedVector2Array, at_blows: Packe
 				away[i] = LOST_FOR
 			elif moves:
 				away[i] = maxi(1, away[i] - 1)
-		else:
-			away[i] = maxi(0, away[i] - 1)
-		word[i] = 1.0 - float(away[i]) / LOST_FOR
+		elif away[i] > 1:
+			away[i] -= 1
+		word[i] = 1.0 - maxf(0.0, away[i] - 1.0) / (LOST_FOR - 1.0)
 	unit._off_his_place = away
 	for i in at_blows:
 		word[i] = 0.0

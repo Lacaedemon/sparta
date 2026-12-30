@@ -4438,6 +4438,27 @@ Two lines of infantry meet off-centre.
 The files beside the fight go in, and the two fronts close along their length.
 :::
 
+When the fight is over, a line that stays where it is forms again (@fig-forms-again).
+The men who kept their places stand fast,
+and those who went in, or whom a charge threw aside, go back to their own files.
+Then the men dress their ranks from the middle file, where the standard is,
+or from the nearest file whose leader stood.
+
+::: {#fig-forms-again .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/forms_again.jpg">
+  <source src="media/forms_again.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Infantry break a small band before the middle of their line.
+The files that crowded in on it go back, and the line has its full width again where it stood.
+:::
+
 A move order given while the unit is still fighting takes hold right away --- the unit
 starts marching off toward the new destination immediately, it doesn't hold the line and
 keep trading blows first. If no real fight happened under this order, the march just

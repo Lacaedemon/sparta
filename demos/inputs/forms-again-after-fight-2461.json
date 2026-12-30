@@ -1,0 +1,124 @@
+{
+  "_comment": "A line of 104 swordsmen breaks a band of 24 in front of its middle, on open ground, and then stands with nobody near. In the fight its files crowd in toward the band. Afterwards the men who kept their places stand, and the others go back to their own files, so the line has its full width again where it stood. Before, the rear closed up behind the crowded front, and the line slid 20 to 30 wu to one side as it opened again (five seeds; now 1 to 15). Both sides are the player's here, and the order (roll the line) ends when the band breaks, so that nobody runs after it.",
+  "seed": "24610",
+  "map": {
+    "terrain": []
+  },
+  "all_teams_control": true,
+  "scenario": [
+    {
+      "team": 0,
+      "type": "Infantry",
+      "x": 740,
+      "y": 360,
+      "count": 104,
+      "facing": [
+        0,
+        1
+      ]
+    },
+    {
+      "team": 1,
+      "type": "Infantry",
+      "x": 740,
+      "y": 470,
+      "count": 24,
+      "facing": [
+        0,
+        -1
+      ],
+      "morale": 16.0
+    }
+  ],
+  "camera": [
+    {
+      "tick": 0,
+      "x": 740.0,
+      "y": 390.0,
+      "zoom": 2.4
+    }
+  ],
+  "steps": [
+    {
+      "tick": 12,
+      "click": [
+        740,
+        360
+      ]
+    },
+    {
+      "tick": 18,
+      "key": "Semicolon"
+    },
+    {
+      "tick": 26,
+      "rmb_click": [
+        740,
+        470
+      ]
+    }
+  ],
+  "state": [
+    8,
+    60,
+    120,
+    160,
+    200,
+    220,
+    240,
+    260,
+    280,
+    300,
+    320,
+    340,
+    360,
+    380,
+    400,
+    420,
+    440,
+    480,
+    520,
+    560,
+    600
+  ],
+  "expect": [
+    {
+      "tick": 8,
+      "uid": 0,
+      "field": "position",
+      "value": [
+        740,
+        360
+      ],
+      "tol": 2
+    },
+    {
+      "tick": 300,
+      "uid": 1,
+      "field": "state",
+      "value": "ROUTING"
+    },
+    {
+      "tick": 300,
+      "uid": 0,
+      "field": "state",
+      "value": "IDLE"
+    },
+    {
+      "tick": 560,
+      "uid": 0,
+      "field": "position",
+      "value": [
+        740,
+        372
+      ],
+      "tol": 18
+    },
+    {
+      "tick": 560,
+      "uid": 0,
+      "field": "state",
+      "value": "IDLE"
+    }
+  ]
+}

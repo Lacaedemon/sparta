@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/forms-again-after-fight-2461.json",
+  "caption": "Swordsmen break a small band, and then form again. The men who kept their places stand, and those who crowded in on the band go back to their own files. Before, the rear closed up behind the crowded front, and the whole line slid off to one side as it opened again.",
+  "fixed_fps": 30,
+  "max_frames": 290,
+  "fps": 15,
+  "width": 720
+}
