@@ -274,7 +274,7 @@ tactical calls that need no permission:
 - **Call for relief when wavering** -- a unit low on morale or stamina with a
   fresh ally behind it requests relief; the ally's leader (or the
   subcommander) answers with an `Order.Type.RELIEF` order.
-  With no such ally near, he asks the general (see "Orders flow down; suggestions flow up").
+  With no such ally near, he asks the general (see "Requests are answered" below).
   A unit being relieved is left to fall back until its friend has taken over.
 
 This is where the core of #385 lands: *disciplined units use the implemented
