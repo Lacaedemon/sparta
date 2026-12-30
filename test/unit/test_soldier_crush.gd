@@ -52,6 +52,11 @@ func test_every_figure_is_configurable() -> void:
 	assert_almost_eq(SoldierCrush.time_to_kill(1112.0), 60.0, 1e-3, "the lighter case moves")
 	SoldierCrush.heavy_time_s = 5.0
 	assert_almost_eq(SoldierCrush.time_to_kill(6227.0), 5.0, 1e-3, "the heavier case moves")
+	SoldierCrush.reset()
+	SoldierCrush.light_load_n = 2000.0
+	assert_almost_eq(SoldierCrush.time_to_kill(2000.0), 300.0, 1e-3, "the lighter load moves")
+	SoldierCrush.heavy_load_n = 8000.0
+	assert_almost_eq(SoldierCrush.time_to_kill(8000.0), 15.0, 1e-3, "the heavier load moves")
 	SoldierCrush.chest_share = 1.0
 	assert_almost_eq(SoldierCrush.load_n(10.0), 10.0 * SoldierCrush.NEWTONS_PER_UNIT, 1e-3,
 			"and so does the share of compression on the chest")

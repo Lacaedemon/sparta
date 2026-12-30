@@ -55,8 +55,8 @@ static func load_n(compression: float) -> float:
 
 ## How long (s) a load of `force` N held unbroken takes to kill: INF for no load.
 static func time_to_kill(force: float) -> float:
-	assert(heavy_load_n > light_load_n and light_time_s > heavy_time_s and heavy_time_s > 0.0,
-			"the heavier fatal case kills sooner than the lighter one")
+	assert(heavy_load_n > light_load_n and light_load_n > 0.0 and light_time_s > heavy_time_s
+			and heavy_time_s > 0.0, "the heavier fatal case kills sooner than the lighter one, under a load")
 	if force <= 0.0:
 		return INF
 	var k: float = log(light_time_s / heavy_time_s) / log(heavy_load_n / light_load_n)
