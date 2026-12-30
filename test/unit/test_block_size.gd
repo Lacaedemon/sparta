@@ -51,12 +51,14 @@ func test_a_far_unit_is_measured_once_until_its_shape_changes() -> void:
 	assert_not_same(BlockSize.of(u), first, "a man lost does")
 
 
-func test_a_far_unit_is_measured_again_when_its_men_change_ranks() -> void:
+func test_a_far_unit_is_measured_again_when_its_men_change_file() -> void:
 	var u: Unit = _unit(true)
 	_assert_right(u, "as dealt")
-	assert_gt(u._sim_soldier_rank.size(), 0, "this block goes by its men's files and ranks")
-	u._sim_soldier_rank[0] += 4   # in place, so the array is the same one
-	_assert_right(u, "one man four ranks deeper")
+	var before: Vector2 = BlockSize.of(u).half
+	for i in 5:
+		u._sim_soldier_file[i] = 1   # in place, so the array is the same one
+	_assert_right(u, "one file five men deeper")
+	assert_gt(BlockSize.of(u).half.y, before.y, "the block reaches deeper")
 
 
 func test_a_near_unit_is_measured_each_time() -> void:
