@@ -68,8 +68,7 @@ static func of(c: SoldierPushBack.Crowd, pairs: PackedInt32Array,
 			holds.add(i, Vector2(fence.x, 0.0))
 		if fence.y != 0.0:
 			holds.add(i, Vector2(0.0, fence.y))
-		var trunk: Vector2 = PushBackHold.trunk_holds(c, i)
-		if trunk != Vector2.ZERO:
+		for trunk: Vector2 in PushBackHold.trunk_holds(c, i):
 			holds.add(i, trunk)
 	for q in touching:
 		var i: int = pairs[2 * q]

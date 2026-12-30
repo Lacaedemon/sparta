@@ -44,8 +44,8 @@ static func _rock(c: Crowd, delta: float, heat: PackedByteArray) -> void:
 
 
 ## Hold every body of `c` that `heat` marks as moved off the trunks and boulders of the field, as
-## _rock holds him off the rock (StandingBodies.held_off), noting the body that held him off last
-## and how far from its centre (trunk_by, read by trunk_holds).
+## _rock holds him off the rock (StandingBodies.held_off), noting each body that held him off this
+## tick and how far from its centre (trunk_by, read by trunk_holds).
 static func _trunks(c: Crowd, delta: float, heat: PackedByteArray) -> void:
 	var standing: StandingBodies = GroundField.active.standing if GroundField.active != null else null
 	if standing == null:
@@ -53,11 +53,10 @@ static func _trunks(c: Crowd, delta: float, heat: PackedByteArray) -> void:
 	for i in range(c.pos.size()):
 		if heat[i] == 0:
 			continue
-		var by := PackedVector3Array()
-		var q: Vector2 = standing.held_off(c.start[i], c.pos[i], c.radius[i], by)
+		# held_off appends each body that holds him off to his own list (a packed array is shared)
+		var q: Vector2 = standing.held_off(c.start[i], c.pos[i], c.radius[i], c.trunk_by[i])
 		if q != c.pos[i]:
 			_hold(c, i, q, Vector2.ZERO, delta, heat)
-			c.trunk_by[i] = by[by.size() - 1]
 
 
 ## Lay each man's `fence` once his own moves are done (his step, and any stop, step-back or
@@ -148,19 +147,21 @@ static func rock_holds(c: Crowd, i: int) -> Vector2:
 	return out
 
 
-## The way a trunk or boulder holds man `i` of `c` as he stands now, a unit vector pointing into its
-## centre, or ZERO for none: the body that held him off it last this tick (Crowd.trunk_by) holds
-## him while he still stands on its surface, as far from its centre as it held him out, but for
-## the roundoff in where he stands (PushBackRoundoff.at). A round body holds him only that one way,
-## as the rock holds a face; carried off its surface he is let go, and a man merely standing by it,
-## his own step stopped there (StepRound), is not held.
-static func trunk_holds(c: Crowd, i: int) -> Vector2:
-	var by: Vector3 = c.trunk_by[i]   # held by none: z -1, as far out as nobody stands
+## The ways the trunks and boulders hold man `i` of `c` as he stands now, each a unit vector pointing
+## into a body's centre: each body that held him off it this tick (Crowd.trunk_by) holds him while
+## his distance from its centre is still the distance it held him out to, but for the roundoff in
+## where he stands (PushBackRoundoff.at). A round body holds him only that one way, as the rock
+## holds a face, and two he is wedged between hold him each its own way; carried off a body's
+## surface he is let go by it, and a man merely standing by one, his own step stopped there
+## (StepRound), is not held.
+static func trunk_holds(c: Crowd, i: int) -> PackedVector2Array:
+	var out := PackedVector2Array()
 	var p: Vector2 = c.pos[i]
-	var centre := Vector2(by.x, by.y)
-	if absf(p.distance_to(centre) - by.z) > PushBackRoundoff.at(p):
-		return Vector2.ZERO
-	return (centre - p).normalized()
+	for by: Vector3 in c.trunk_by[i]:
+		var centre := Vector2(by.x, by.y)
+		if absf(p.distance_to(centre) - by.z) <= PushBackRoundoff.at(p):
+			out.append((centre - p).normalized())
+	return out
 
 
 ## Move man `i` of `c` out to `q`, where something holds him off: its reaction is added to his

@@ -173,10 +173,11 @@ func test_a_man_the_trunk_held_off_is_held_fast_into_it() -> void:
 	PushBackHold._trunks(c, DT, PackedByteArray([1, 1]))
 	var into: Vector2 = (Vector2(100, 0) - c.pos[0]).normalized()
 	assert_almost_eq(c.pos[0].distance_to(Vector2(100, 0)), 3.3 + MAN, 0.001, "setup: held off it")
-	assert_eq(Vector2(c.trunk_by[0].x, c.trunk_by[0].y), Vector2(100, 0), "the trunk that held him")
-	assert_almost_eq(c.trunk_by[0].z, 3.3 + MAN, 0.001, "and how far from its centre")
-	assert_eq(PushBackHold.trunk_holds(c, 0), into, "held from going into it")
-	assert_eq(PushBackHold.trunk_holds(c, 1), Vector2.ZERO, "merely standing by it, not held")
+	assert_eq(c.trunk_by[0].size(), 1, "one trunk held him")
+	assert_eq(Vector2(c.trunk_by[0][0].x, c.trunk_by[0][0].y), Vector2(100, 0), "the trunk that held him")
+	assert_almost_eq(c.trunk_by[0][0].z, 3.3 + MAN, 0.001, "and how far from its centre")
+	assert_eq(PushBackHold.trunk_holds(c, 0), PackedVector2Array([into]), "held from going into it")
+	assert_eq(PushBackHold.trunk_holds(c, 1), PackedVector2Array(), "merely standing by it, not held")
 	var holds := PressHolds.of(c, PackedInt32Array(), PackedInt32Array())
 	assert_eq(holds.way, PackedVector2Array([into]), "one hold, into the trunk, for him alone")
 	assert_eq(holds.first, PackedInt32Array([0, -1]), "and none for the man standing by it")
@@ -195,7 +196,7 @@ func test_a_man_held_into_a_trunk_stops_a_comrade_only_that_way() -> void:
 		c.add_group(9.0, [] as Array[Rect2])
 		var at := Vector2(100.0 - 3.3 - MAN, 0)
 		c.add(at, at, Vector2.ZERO, 80.0, MAN, 0.0, 0, 0, false, false)
-		c.trunk_by[0] = Vector3(100, 0, 3.3 + MAN)
+		c.trunk_by[0] = PackedVector3Array([Vector3(100, 0, 3.3 + MAN)])
 		var v: Vector2 = case[1]
 		var to: Vector2 = at + case[0]
 		c.add(to - v * DT, to, v, 80.0, MAN, 0.0, 0, 0, false, false)
@@ -222,14 +223,51 @@ func test_the_trunk_holds_a_man_only_while_he_stands_on_it() -> void:
 		var side: Vector2 = case[0]
 		var at: Vector2 = Vector2(100, 0) + side * (clear + case[1])
 		var k: int = c.add(at, at, Vector2.ZERO, 80.0, MAN, 0.0, 0, 0, false, false)
-		c.trunk_by[k] = Vector3(100, 0, clear)
-		var held: Vector2 = -side if case[2] else Vector2.ZERO
+		c.trunk_by[k] = PackedVector3Array([Vector3(100, 0, clear)])
+		var held := PackedVector2Array([-side]) if case[2] else PackedVector2Array()
 		assert_eq(PushBackHold.trunk_holds(c, k), held, case[3])
 	var fallen: int = c.add(Vector2(100 - clear, 0), Vector2(100 - clear, 0), Vector2.ZERO, 80.0, MAN,
 			0.0, 0, 0, false, false, true)
-	c.trunk_by[fallen] = Vector3(100, 0, clear)
+	c.trunk_by[fallen] = PackedVector3Array([Vector3(100, 0, clear)])
 	assert_eq(PressHolds.of(c, PackedInt32Array(), PackedInt32Array()).first[fallen], -1,
 			"fallen, the trunk does not hold him")
+
+
+## Each trunk that holds a man off it in a tick is kept (Crowd.trunk_by): held off one in one pass
+## and carried into another in a later pass, he has both, and the one he no longer stands on lets
+## him go.
+func test_every_trunk_that_held_a_man_this_tick_is_kept() -> void:
+	var two := StandingBodies.new()
+	for at: Vector2 in [Vector2(100, 0), Vector2(200, 0)]:
+		two._patches.append({"rect": Rect2(at - Vector2(50, 50), Vector2(100, 100)), "spacing": 100.0,
+				"radius": 3.3, "columns": 1, "rows": 1, "spots": PackedVector2Array([at]), "trunks": true})
+	GroundField.active = GroundField.from_terrain([])
+	GroundField.active.standing = two
+	var c := SoldierPushBack.Crowd.new()
+	c.add_group(9.0, [] as Array[Rect2])
+	c.add(Vector2(80, 0), Vector2(99, 0), Vector2(120, 0), 80.0, MAN, 0.0, 0, 0, false, false)
+	PushBackHold._trunks(c, DT, PackedByteArray([1]))
+	c.pos[0] = Vector2(199, 0)   # contact carries him on into the second
+	PushBackHold._trunks(c, DT, PackedByteArray([1]))
+	assert_eq(c.trunk_by[0].size(), 2, "both trunks that held him are kept")
+	assert_eq(PushBackHold.trunk_holds(c, 0), PackedVector2Array([Vector2.RIGHT]),
+			"held into the one he stands on, not the one he left")
+
+
+## A man wedged between two trunks that both held him off them is held fast into each, one hold
+## per trunk (PressHolds.of), as the rock holds him off each face of a corner.
+func test_a_man_wedged_between_two_trunks_is_held_into_each() -> void:
+	var c := SoldierPushBack.Crowd.new()
+	c.add_group(9.0, [] as Array[Rect2])
+	var clear: float = 3.3 + MAN
+	var at := Vector2(100.0 - sqrt(clear * clear - 25.0), 0)   # on both surfaces
+	c.add(at, at, Vector2.ZERO, 80.0, MAN, 0.0, 0, 0, false, false)
+	c.trunk_by[0] = PackedVector3Array([Vector3(100, -5, clear), Vector3(100, 5, clear)])
+	var ways := PackedVector2Array([(Vector2(100, -5) - at).normalized(),
+			(Vector2(100, 5) - at).normalized()])
+	assert_eq(PushBackHold.trunk_holds(c, 0), ways, "held into each")
+	var holds := PressHolds.of(c, PackedInt32Array(), PackedInt32Array())
+	assert_eq(holds.way.size(), 2, "two holds, one per trunk")
 
 
 func test_a_block_parts_round_the_trees_and_is_whole_again_beyond_them() -> void:

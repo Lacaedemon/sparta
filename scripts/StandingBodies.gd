@@ -72,7 +72,7 @@ func near(pos: Vector2, reach: float) -> PackedVector3Array:
 ## Where a body of radius `r` that began the tick at `from` stands once the trunks and boulders have
 ## held it out of `pos`. One that began the tick overlapping them is taken no deeper than it was,
 ## and walks out on its own legs (StepRound). Each body that holds it off is appended to `by`, as
-## (x, y of its centre, how far from the centre it held it out), the last the one it stands on.
+## (x, y of its centre, how far from the centre it held it out).
 func held_off(from: Vector2, pos: Vector2, r: float, by := PackedVector3Array()) -> Vector2:
 	for body in near(pos, r + widest()):
 		var centre := Vector2(body.x, body.y)
