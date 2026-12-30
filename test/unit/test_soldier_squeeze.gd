@@ -50,6 +50,30 @@ func test_a_pinned_man_stepping_a_little_toward_the_file_loads_the_rock_as_one_s
 	assert_almost_eq(press[1], press[0], 0.01 * press[0], "stepping a little toward the file")
 
 
+## Two men driving into each other pass only to each other, a ring (SoldierSqueeze.solve): an
+## enemy pinned against rock steps into the front man of a file driving him there. The press on
+## each man, the rock's load on the enemy among it, is the same whichever of the two comes first
+## in the crowd.
+func test_a_head_on_clash_presses_each_man_the_same_whatever_the_crowd_order() -> void:
+	var rock: Array[Rect2] = [Rect2(R, -50, 40, 100)]
+	var k := 6
+	var loads: Array[PackedFloat32Array] = []
+	for foe_first: bool in [false, true]:
+		var men := PressCrowd.file(k, Vector2(0, 0), Vector2(30, 0))
+		var foe := PressCrowd.Man.new(Vector2(0, 0), Vector2(-0.05, 0), false)
+		foe.team = 1
+		men.insert(0 if foe_first else k, foe)
+		var c: SoldierPushBack.Crowd
+		for _t in range(600):
+			c = PressCrowd.tick(men, rock)
+		var press := PackedFloat32Array()   # the file from its back, then the enemy
+		for m in range(k + 1):
+			press.append(c.compression[m + 1 if foe_first else m] if m < k else c.compression[0 if foe_first else k])
+		loads.append(press)
+	for m in range(k + 1):
+		assert_almost_eq(loads[1][m], loads[0][m], 1e-3 * loads[0][m] + 1e-3, "man %d of the file, %d the enemy" % [m, k])
+
+
 ## A trunk at `at` as broad as an old beech, and a broad boulder far off.
 func _stand(at: Vector2) -> void:
 	GroundField.active = GroundField.from_terrain([])
