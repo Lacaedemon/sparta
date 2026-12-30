@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/turned-block-widens-1968.json",
+  "caption": "Spearmen turn about where they stand, then widen their line. The men who are now in front hold their ground, and the rear half of each file steps aside and comes up between the files. Before, a block that had turned about shuffled its men sideways to new places and lost ground.",
+  "fixed_fps": 30,
+  "max_frames": 450,
+  "fps": 15,
+  "width": 720
+}

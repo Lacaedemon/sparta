@@ -7268,6 +7268,19 @@ func set_frontage(files: int, anchor_offset: float = 0.0,
 	var old_files: int = UnitFormation.frontage(self)
 	FilesFallBack.forget(self)   # the front the order gives is the block's now
 	var target_files: int = clampi(files, 1, maxi(1, max_soldiers))
+	_widens_when_square = {}
+	if explicatio_drill != UnitFormation.ExplicatioDrill.NONE and target_files > old_files \
+			and _stands_to_deal_explicatio(old_files, target_files):
+		if SquaresFirst.dresses(self):
+			# It dresses first, and does the drill once its ranks are square (SquaresFirst.step).
+			_widens_when_square = {"kind": "frontage", "from": old_files, "files": files,
+					"anchor_offset": anchor_offset, "pitch": file_pitch_wu(),
+					"drill": explicatio_drill, "held": held_flank, "side": explicatio_side,
+					"ground": explicatio_ground, "march": duplicatio_march,
+					"opening": explicatio_opening, "close_order": close_order}
+			return
+		if SquaresFirst.turned_about(self):
+			anchor_offset = SquaresFirst.count_from_new_front(self, old_files, anchor_offset)
 	var close: bool = in_close_order(formation_mode)
 	var widen: bool = explicatio_drill != UnitFormation.ExplicatioDrill.NONE and target_files > old_files \
 			and _can_deal_explicatio(old_files, target_files)
@@ -7534,7 +7547,9 @@ func drill_in_close_order(direction: int) -> bool:
 		return false
 	var files: int = UnitFormation.frontage(self)
 	if direction > 0:
-		return _can_deal_explicatio(files, UnitFormation.widened_files(soldiers, files))
+		var wide: int = UnitFormation.widened_files(soldiers, files)
+		return _can_deal_explicatio(files, wide) or (_stands_to_deal_explicatio(files, wide)
+				and (SquaresFirst.under_way(self) or SquaresFirst.turned_about(self)))
 	return _undo_opens_first()
 
 
@@ -7578,16 +7593,18 @@ func _after_opening(then: Dictionary) -> void:
 ## and a drill dealt on it would send each file through the file beside it. Brings the assignment
 ## up to date first, as a slot query would, which deals the files from where the men stand when
 ## the width has changed under them.
-# TODO(#1968): deal the drill on a grid turned from its men, reading files and ranks the way
-# the men face.
 func _can_deal_explicatio(old_files: int, new_files: int) -> bool:
-	if new_files != old_files * 2 or soldiers <= 0 or in_square() \
-			or not _effective_file_major_reform() or _sim_soldier_pos.size() < soldiers \
-			or state != State.IDLE or has_move_target or is_engaged() \
-			or cos(grid_fold()) < 1.0 - 1e-6:   # square to the facing, to float rounding
+	if not _stands_to_deal_explicatio(old_files, new_files) or not SquaresFirst.is_square(self):
 		return false
 	_ensure_file_assignment(soldiers, old_files)
 	return _sim_soldier_file.size() == soldiers and _file_assignment_files == old_files
+
+
+## _can_deal_explicatio less its last condition, that the block's files run the way its men face.
+func _stands_to_deal_explicatio(old_files: int, new_files: int) -> bool:
+	return new_files == old_files * 2 and soldiers > 0 and not in_square() \
+			and _effective_file_major_reform() and _sim_soldier_pos.size() >= soldiers \
+			and state == State.IDLE and not has_move_target and not is_engaged()
 
 
 ## Begin the explicatio `drill` the deal `dealt` (UnitFormation.explicatio_assignment) sets out,
@@ -9160,6 +9177,9 @@ var _explicatio_reverse: bool = false
 # none waits.
 var _drill_opening: bool = false
 var _opening_then: Dictionary = {}
+# The drilled widen that waits for the block's ranks to come square (SquaresFirst), as _opening_then
+# holds one, with the files the block stood on when it was given ("from"); {} when none waits.
+var _widens_when_square: Dictionary = {}
 var _duplicatio_returning: PackedByteArray = PackedByteArray()
 var _duplicatio_steer: PackedVector2Array = PackedVector2Array()
 # This tick's front each man steers by under FACE_ABOUT (follow_front); empty otherwise.
@@ -11961,6 +11981,7 @@ func seed_sim_soldiers() -> void:
 ## live in SoldierBodies.step (the engaged front ranks arrive at their slots under
 ## bounded force and hold displacement; the unengaged bulk tracks its moving slots).
 func step_sim_soldiers(delta: float) -> void:
+	SquaresFirst.step(self)
 	_advance_explicatio_drill()
 	_turn_men_to_their_fronts(delta)
 	SoldierBodies.step(self, delta)
@@ -12867,6 +12888,8 @@ func order_summary() -> String:
 		# names the drill it opens for rather than "Holding position".
 		if _drill_opening:
 			return "Opening order (%s)" % opening_for()
+		if not _widens_when_square.is_empty():
+			return "Dressing ranks (explicatio)"
 		# A maneuver in flight reads straight off the queue (phase 2): the drills and the
 		# wheel used to fall through to "Holding position" here.
 		# A countermarch composite reads first -- its opening phase IS an about-face turn
@@ -14808,6 +14831,7 @@ func to_snapshot_dict() -> Dictionary:
 		"explicatio_reverse": _explicatio_reverse,
 		"drill_opening": _drill_opening,
 		"opening_then": _opening_then.duplicate(),
+		"widens_when_square": _widens_when_square.duplicate(),
 		"duplicatio_returning": _duplicatio_returning.duplicate(),
 		"duplicatio_march": _duplicatio_march,
 		"duplicatio_facing_owned": _duplicatio_facing_owned,
@@ -15352,6 +15376,7 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	_explicatio_reverse = bool(d.get("explicatio_reverse", false))
 	_drill_opening = bool(d.get("drill_opening", false))
 	_opening_then = (d.get("opening_then", {}) as Dictionary).duplicate()
+	_widens_when_square = (d.get("widens_when_square", {}) as Dictionary).duplicate()
 	_duplicatio_returning = (d.get("duplicatio_returning", PackedByteArray()) as PackedByteArray) \
 			.duplicate()
 	_duplicatio_march = int(d.get("duplicatio_march", DuplicatioMarch.Reading.WALK))
