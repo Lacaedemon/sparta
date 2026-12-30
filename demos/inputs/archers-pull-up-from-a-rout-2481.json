@@ -6,7 +6,7 @@
   "scenario": [
     {"team": 0, "type": "Archers", "x": 730, "y": 1480, "count": 40, "morale": 17.0, "starting_state": 3, "facing": [0, -1], "file_major_reform": false, "rout_follow": 0, "rout_refuge": 0}
   ],
-  "camera": [{"tick": 0, "x": 730, "y": 1180, "zoom": 1.5}],
+  "camera": [{"tick": 0, "x": 730, "y": 1270, "zoom": 1.1}],
   "steps": [],
   "state": [8, 120, 240, 300, 330, 360, 390, 420, 480, 560],
   "expect": [
