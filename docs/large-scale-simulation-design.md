@@ -339,6 +339,26 @@ Same machine, same windows, new staging:
 These are not comparable with the rows above: the code has changed since 2026-07-02 as well as the staging, and the 2x and 4x rows scale the soldier counts without widening the blocks' gaps, so those two start with overlapping friendly bodies (460 pairs at 2x, up to 13.5 wu deep).
 On the same code, the old staging measured 56.6 ms mean / 88.4 ms p95 (`large-battle` 1x) and 77.0 / 116.9 ms (`cannae-scale` 1x).
 
+**Echelon pair re-staged for the edge gap (2026-12-30, shared cloud container).**
+Since the record above, the tier pass judges blocks of up to 500 men by the gap between their edges instead of between their centres.
+On the old staging, that kept about 350 more men in the close tier in `echelon-battle`, and the ranges looked too wide.
+The staging was at fault, not the ranges.
+The old scenes put the two armies' centres 20 wu apart, so 863 pairs of foes and 314 pairs of friends stood inside each other at tick 1.
+The enemy cavalry, 960 wu deep, also reached well within 600 wu of the reserves that were meant to stand beyond it.
+The new scenes stand each front on a line, 45 wu apart, with no body inside another, and measure the reserves from front to front:
+
+| Run | Reserves' nearest enemy, edge to edge | `DEMOTE_RANGE` | Close-tier (mean / peak) of 1,990 |
+|---|---|---|---|
+| `echelon-battle`, old staging | inside the range | 600 | 1,345 / 1,809 |
+| `echelon-battle` | 895 wu | 600 | 1,285 / 1,379 |
+| `echelon-battle` | 895 wu | 900 | 1,892 / 1,989 |
+| `echelon-battle-shallow` | 545 wu | 600 | 1,892 / 1,989 |
+| `echelon-battle-shallow` | 545 wu | 500 | 1,373 / 1,469 |
+
+The counts are the same on any machine.
+The tick times are left out, as other work shared the processor.
+Every run was far over 16.67 ms per tick there (106 ms on average for `echelon-battle`), as the re-staged `large-battle` runs above are on the dev PC.
+
 **The measured ceiling.**
 This paragraph and the thresholds below rest on the July 2026 phase-4 record, not the re-staged runs above.
 The re-staged 1x run costs more per tick than that record, and the two are not reconciled here.
@@ -350,12 +370,15 @@ sustained melee window. There is no headroom to promote a second echelon that
 then joins the fight.
 
 **The tuned thresholds.** `PROMOTE_RANGE = 400` / `DEMOTE_RANGE = 600`
-(unchanged from the provisional values, now evidence-backed):
+(unchanged from the provisional values, evidence-backed, and unchanged by the edge gap):
 
 - The correctness floor pins the promote threshold from below:
   `PROMOTE_RANGE` must exceed `DETECTION_RANGE + SPRINT_START_DISTANCE`
   (190 + 200 = 390), so a formation regains individual fidelity before it can
   detect, shoot at, or charge anything.
+  A block of more than 500 men is still judged by its centre, so the floor holds for it as it stands.
+  For a smaller block the edge gap is never more than the centre distance, so the same number promotes it at least as early.
+
 - The measured ceiling pins it from above: the promoted bubble already spends
   the whole budget on the engaged fronts, so the largest threshold that keeps
   the promoted count under the ceiling is the smallest one the combat floor
@@ -363,10 +386,12 @@ then joins the fight.
   small margin.
 - The `echelon-battle` pair validates `DEMOTE_RANGE` as the deployment-depth
   discriminator: reserves deployed beyond it (850 behind the front) demote on
-  spawn and the promoted bubble stays at the two fronts (peak 1,270 of 1,990;
-  60fps holds), while the same reserves parked inside the hysteresis band
-  (500 behind) keep their close spawn tier for good (peak 1,880 of 1,990).
-  The shallow run's *tick cost* barely moves at this army size -- idle
+  spawn and the promoted bubble stays at the two fronts (peak 1,379 of 1,990),
+  while the same reserves parked inside the hysteresis band
+  (500 behind) keep their close spawn tier for good (peak 1,989 of 1,990).
+  Each scene gives the other result when the range is set to the far side of its reserves (900 and 500 in the table above),
+  so 600 marks the same depth, edge to edge, that it was tuned to mark.
+  In the July 2026 record, the shallow run's *tick cost* barely moves at this army size -- idle
   close-tier soldiers are far cheaper than engaged ones -- but its bubble now
   exceeds the ceiling, and the scale sweep shows what that costs the moment
   those extra soldiers fight (2x: 2.2x over budget). At Cannae-scale reserve
