@@ -64,6 +64,7 @@ an automatic yes.
 | [M2TWEOP](https://github.com/EOP-Labs/M2TWEOP-library) | Engine-overhaul **mod framework** for Medieval II: Total War | GPL-3.0 | game data proprietary (CA/Sega) | ⛔ | 🚫 | **High for design only** -- a published schema of a shipped Total War title's runtime state: morale and combat-status ladders, a battle-event taxonomy, an army-plan vocabulary |
 | [REX / M2EX](https://github.com/Pannoniae/rex) | Unofficial x64 / DX11 **replacement executable** for Rome: Total War and Medieval II: Total War | none published (patched CA/Sega binaries) | game data proprietary (CA/Sega) | 🚫 | 🚫 | **High for design only -- do not reconstruct.** Public GitHub is docs and changelogs, not engine source; rebuilding it is a multi-year commercial-engine problem that conflicts with Sparta's Godot / bottom-up pillars |
 | [Renaissance Kingdom Wars](https://store.steampowered.com/app/2533020/Renaissance_Kingdom_Wars/) | Real-time strategy + grand-strategy hybrid | proprietary | proprietary | 🚫 | 🚫 | **High for design only** -- RTS tactical battles fused with a province-conquest grand-strategy layer; mercenary-to-empire progression |
+| [The Lords' Game](https://store.steampowered.com/app/2853880/The_Lords_Game/) | Fantasy grand strategy with real-time battles, plus a card game | proprietary | proprietary | 🚫 | 🚫 | **Medium, design only** -- the same campaign-to-battle pairing as Sparta; its player reviews show where that hand-off frustrates people |
 | [awesome-paradox](https://github.com/js00070/awesome-paradox) | Curated list of Paradox-related projects | n/a (link list) | n/a | -- | -- | Pointers to grand-strategy / **dynasty** design and OSS reimplementations |
 
 ---
@@ -407,6 +408,45 @@ November 2024.
 - **Licence:** proprietary, commercial Steam release (c) 2023-2024 Reverie
   World Studios, Inc. → 🚫 **design inspiration only** -- same category as
   Divide et Impera above; no code or art to take.
+
+### The Lords' Game (Abraham Zachariah / Legends of Tolria)
+
+A commercial fantasy game, [released on Steam on 2026-11-30](https://store.steampowered.com/app/2853880/The_Lords_Game/).
+It pairs a grand-strategy campaign with battles, and it bundles a separate card game, *Lords' Gambit*.
+Real-time battles are new: they arrived with
+[version 1.5.0](https://store.steampowered.com/news/app/2853880/view/767464395378788463) in December 2026,
+along with sieges, sea battles and online campaigns.
+Reviews written before that update mostly describe the card game.
+These notes come from the store page, its screenshots, the update notes and the
+[player reviews](https://steamcommunity.com/app/2853880/reviews/) as read on 2026-12-30.
+Nobody here has played it.
+
+- **Overlap with Sparta:** a campaign army meets another on the map, and the player fights the battle in real
+  time or auto-resolves it.
+  The settings differ: The Lords' Game is high fantasy, with mages, dragons and heroes who cast abilities,
+  and Sparta models historical men and drill.
+- **Design to learn from, by way of one critical review:**
+  [the review Steam listed first on 2026-12-30](https://steamcommunity.com/app/2853880/reviews/) praises the battles
+  and faults the hand-off around them.
+  - *Only part of the army fights.*
+    The reviewer had 25 units, could field 12, and could neither choose which nor bring up reinforcements.
+    Sparta has the same limit today: `CampaignBattle.MAX_UNITS` is 12, the first 12 regiments deploy,
+    and the rest [share the army's fate without fighting](campaign-layer-design.md)
+    ([#2483](https://github.com/Lacaedemon/sparta/issues/2483)).
+  - *One death ends everything.*
+    The reviewer won a battle, lost the general, and lost the whole army with him;
+    losing the king ended the campaign.
+    When Sparta gives armies commanders and dynasties
+    ([#609](https://github.com/Lacaedemon/sparta/issues/609)), a second-in-command or an heir should take over.
+  - *Battles stop without a stated reason.*
+    The reviewer saw battles end halfway through while winning.
+    An end screen should say what ended the battle.
+- **Presentation worth a look:** its battle screen names each commander, counts his men,
+  and says in two words that they are fighting and steady.
+  Cards below show each unit's health and morale.
+- **What not to take:** commander powers on buttons, such as "Dread" and "Ward" on that battle screen.
+  In Sparta, fear and steadiness come from the men and their leaders.
+- **Licence:** proprietary commercial release: 🚫 **design inspiration only**, no code or art to take.
 
 ### awesome-paradox
 
