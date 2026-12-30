@@ -102,4 +102,5 @@ func add(p_start: Vector2, p_pos: Vector2, p_vel: Vector2, p_mass: float, p_radi
 	compression.append(0.0)
 	rock_n.append(Vector2.ZERO)
 	fence_n.append(Vector2.ZERO)
+	trunk_by.append(Vector3(0, 0, -1))
 	return pos.size() - 1

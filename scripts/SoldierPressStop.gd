@@ -2,7 +2,8 @@ class_name SoldierPressStop
 extends RefCounted
 ## Men stopping down a press (PushBackSettle.settle). A man is held fast one way by what stops him
 ## going it: the rock that held him off it (PushBackHold.rock_holds), the edge of his ground where
-## it held him off it (PushBackHold.fence_holds, each edge alone); a foe touching him holds him fast
+## it held him off it (PushBackHold.fence_holds, each edge alone), the trunk or boulder that held
+## him off it, into it (PushBackHold.trunk_holds); a foe touching him holds him fast
 ## every way (PressHolds.ANY_WAY). A man touching a man held fast keeps no speed the way that man
 ## cannot go beyond what that man goes that way, and none that way when that man comes back against
 ## it; and only when his own body bears on him that way: a man passing along a rock face or an edge,
