@@ -6906,7 +6906,7 @@ func corner_clearance(extents: Vector2 = UNKNOWN_EXTENTS) -> float:
 # geometry that its own soldier bodies negotiate less smoothly -- a transient
 # self-compression (this unit's own bodies packing tightly against each
 # other while it threads the sharper turn), verified via the demo-defect
-# scan's `overlap` check on demos/inputs/hill-cavalry-crowding.json. That
+# scan's `overlap` check on two squadrons sent north past a hill side by side. That
 # relationship is NOT monotonic in the fraction -- 0.5 and 0.85 both produced
 # a worse compression than 0.15 does, with a narrow, fraction-sensitive band
 # around 0.75-0.8 that only barely cleared the check's floor (a margin under
