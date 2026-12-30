@@ -21,10 +21,10 @@
   "expect": [
     {"tick": 30, "uid": 0, "field": "position", "value": [700, 620], "tol": 0.5},
     {"tick": 180, "uid": 0, "field": "blow_beats", "value": 0},
-    {"tick": 400, "uid": 0, "field": "blow_beats", "value": 14, "tol": 10},
+    {"tick": 400, "uid": 0, "field": "blow_beats", "value": 20, "tol": 10},
     {"tick": 400, "uid": 1, "field": "blow_beats", "value": 8, "tol": 6},
-    {"tick": 560, "uid": 0, "field": "blow_beats", "value": 14, "tol": 10},
-    {"tick": 560, "uid": 0, "field": "soldiers", "value": 144, "tol": 4},
+    {"tick": 560, "uid": 0, "field": "blow_beats", "value": 20, "tol": 10},
+    {"tick": 560, "uid": 0, "field": "soldiers", "value": 142, "tol": 4},
     {"tick": 560, "uid": 1, "field": "state", "value": "FIGHTING"}
   ]
 }

@@ -738,8 +738,12 @@ const GO_IN_WITHIN: float = 5.0 * WorldScaleRef.WU_PER_M
 # Which men go in on a foe this tick (GoesIn.step), one byte a man; read again every tick.
 var _going_in: PackedByteArray = PackedByteArray()
 # For how many ticks yet each man whom the fight has sent off his place is not heard in full on where the
-# block stands (GivingGround.read_off_men), one byte a man.
+# block stands (GivingGround.read_off_men), one byte a man, 1 at the least till he is back in it. Once the
+# fight is over FormsAgain counts in it.
 var _off_his_place: PackedByteArray = PackedByteArray()
+# Whether the men form again on the leader of their middle file after a fight (FormsAgain). False:
+# on whoever is guide, as a rule the right-hand man.
+@export var forms_on_standard: bool = true
 # Where the block stood from the middle of its men when last read off them (GivingGround.read_off_men),
 # and on which tick.
 var _stood_off: Vector2 = Vector2.ZERO
@@ -14709,6 +14713,7 @@ func to_snapshot_dict() -> Dictionary:
 		"fights_singly": fights_singly,
 		"go_in_within": go_in_within,
 		"go_in_stand_frac": go_in_stand_frac,
+		"forms_on_standard": forms_on_standard,
 		"superphysical_speed_frac": superphysical_speed_frac,
 		"accel": accel, "decel": decel, "march_target_walk_frac": march_target_walk_frac,
 		"march_share_from_pitches": march_share_from_pitches,
@@ -15037,6 +15042,7 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	fights_singly = bool(d["fights_singly"])
 	go_in_within = float(d["go_in_within"])
 	go_in_stand_frac = float(d["go_in_stand_frac"])
+	forms_on_standard = bool(d.get("forms_on_standard", true))
 	# Defaulted rather than required: a snapshot written before this field existed still
 	# applies, falling back to the same shared constant the @export default uses.
 	superphysical_speed_frac = float(
