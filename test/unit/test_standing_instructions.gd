@@ -368,8 +368,9 @@ func test_the_signal_goes_by_trumpet_where_a_new_order_needs_a_rider() -> void:
 	var b: Node = await _reserve_behind("fourth_line", "Cavalry", "trumpet")
 	b._dispatch.posts[1] = Vector2(900, 2060)
 	b._run_enemy_ai()
-	_put(b, 2, Vector2(1020, 1960))   # its place behind the line is now another
+	b.unit_by_uid(1).state = Unit.State.ROUTING   # the one it follows runs, so it is to follow another
 	b._run_enemy_ai()
+	b.unit_by_uid(1).state = Unit.State.IDLE
 	assert_eq(b._dispatch.carried.map(func(o: Dictionary) -> int: return o["cmd"]["units"][0]).count(2), 1)
 	_horse_round(b)
 	b._run_enemy_ai()

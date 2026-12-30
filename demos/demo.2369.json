@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/reserve-follows-the-line-2369.json",
+  "caption": "The red general keeps one block back. Its officer was told once which unit of the line to follow, and he keeps his place behind it as it swings out to meet the blue block coming down the field on the right. Before, the reserve was sent to a place worked out from the middle of both armies: it stood still for twelve seconds here, then went a long way behind.",
+  "fixed_fps": 30,
+  "max_frames": 600,
+  "fps": 15,
+  "width": 720
+}

@@ -95,6 +95,7 @@ DEMOS=(
   "lateral_pivot_flank_march|demos/inputs/lateral-pivot-flank-march.json|30|400|720|input"
   "general_doctrine_reserves|demos/inputs/general-doctrine-reserves.json|60|900|640|input"
   "second_line_own_sight|demos/inputs/second-line-own-sight-2368.json|30|390|720|input"
+  "reserve_follows_the_line|demos/inputs/reserve-follows-the-line-2369.json|30|600|720|input"
   "stands_by_plan|demos/inputs/stands-by-plan-2368.json|30|240|720|input"
   "round_the_flank|demos/inputs/round-the-flank-2375.json|60|1440|640|input"
   "echelon_form_up|demos/inputs/echelon-oblique-form-up.json|30|650|720|input"

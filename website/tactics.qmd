@@ -1727,10 +1727,29 @@ data, not code, so a non-programmer can author a new one. Each profile sets:
   enemy down; a cautious one holds the line instead.
 
 Two doctrines reading the identical battle can commit to different plans.
-A held-back reserve doesn't just sit inert, either --- it follows behind
-the advancing active line at a trailing reserve distance, and still turns to
-face a flank threat, forms anti-cavalry square, or answers a nearby ally's
+A held-back reserve doesn't just sit inert, either.
+The general tells its officer which unit of the line to follow.
+From then on the officer keeps his place behind that unit by his own eyes, with no new order each time the line goes on.
+He is told to follow another only when that one has fallen, run, or left the line.
+A reserve on foot follows foot, since it could not keep up with horse.
+It still turns to face a flank threat, forms anti-cavalry square, or answers a nearby ally's
 call for relief, exactly like any other unit.
+
+::: {#fig-reserve-follows-the-line .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/reserve_follows_the_line.jpg">
+  <source src="media/reserve_follows_the_line.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+A reserve that follows its own line.
+The red block on the right swings out to meet a blue block coming down the field, and the block held back goes after it,
+8 to 10 metres behind.
+:::
 
 ::: {#fig-general-doctrine-reserves .demo}
 
