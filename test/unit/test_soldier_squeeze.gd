@@ -4,7 +4,6 @@ extends GutTest
 ## step on the faces of its union.
 
 const PressCrowd = preload("res://test/helpers/press_crowd.gd")
-const Man = PressCrowd.Man
 const DELTA := PressCrowd.DELTA
 const R := PressCrowd.R
 const TOUCH := PressCrowd.TOUCH
@@ -20,7 +19,7 @@ func test_the_press_on_a_man_pinned_against_rock_is_what_the_file_pushes() -> vo
 	var rock: Array[Rect2] = [Rect2(R, -50, 40, 100)]   # he stands at its margin from the start
 	for k in [1, 3, 6, 10, 15]:
 		var men := PressCrowd.file(k, Vector2(0, 0), Vector2(30, 0))
-		men.append(Man.new(Vector2(0, 0)))
+		men.append(PressCrowd.Man.new(Vector2(0, 0)))
 		var press: float = 0.0   # over the last second: float32 roundoff wobbles it tick to tick
 		for t in range(900):
 			var f: float = PressCrowd.tick(men, rock).compression[k]
@@ -48,7 +47,7 @@ func test_a_trunk_bears_a_press_as_the_rock_does() -> void:
 	for k in [1, 3, 6]:
 		_stand(ahead)
 		var men := PressCrowd.file(k, Vector2(0, 0), Vector2(30, 0))
-		men.append(Man.new(Vector2(0, 0)))
+		men.append(PressCrowd.Man.new(Vector2(0, 0)))
 		var press: float = 0.0   # over the last second, as for the rock
 		for t in range(900):
 			var f: float = PressCrowd.tick(men).compression[k]
@@ -59,7 +58,7 @@ func test_a_trunk_bears_a_press_as_the_rock_does() -> void:
 			0.25 * s / (DELTA * DELTA)], [Vector2(0, R + 3.3), Vector2(PACE, 0), 0.0], [-ahead, Vector2(PACE, 0), 0.0],
 			[ahead + Vector2(2.0 * PACE * DELTA, 0), Vector2(PACE, 0), 0.0]]:
 		_stand(case[0])
-		var man := Man.new(Vector2.ZERO, case[1], false)
+		var man := PressCrowd.Man.new(Vector2.ZERO, case[1], false)
 		man.vel = case[1]
 		assert_almost_eq(PressCrowd.tick([man]).compression[0], case[2], 0.01 * case[2] + 1e-3, "a step %s, a trunk at %s" % [case[1], case[0]])
 
@@ -68,7 +67,7 @@ func test_a_trunk_bears_a_press_as_the_rock_does() -> void:
 ## against it presses him with its own push only, and the edge adds nothing.
 func test_the_edge_of_his_ground_does_not_press_him() -> void:
 	var men := PressCrowd.file(10, Vector2(0, 0), Vector2(30, 0))
-	men.append(Man.new(Vector2(0, 0)))
+	men.append(PressCrowd.Man.new(Vector2(0, 0)))
 	var c: SoldierPushBack.Crowd
 	for _t in range(900):
 		c = PressCrowd.tick(men, [], Rect2(-500, -50, 500, 100))   # he starts at the edge, as for the rock
@@ -80,8 +79,8 @@ func test_the_edge_of_his_ground_does_not_press_him() -> void:
 ## A man running at the back of a man fleeing as fast as he follows is not stopped by him, and
 ## presses him with nothing: a pursuit is no blow.
 func test_a_man_fleeing_as_fast_as_he_is_followed_is_not_pressed() -> void:
-	var men := [Man.new(Vector2(-TOUCH, 0), Vector2(PACE, 0), false),
-			Man.new(Vector2.ZERO, Vector2(PACE, 0), false)]
+	var men := [PressCrowd.Man.new(Vector2(-TOUCH, 0), Vector2(PACE, 0), false),
+			PressCrowd.Man.new(Vector2.ZERO, Vector2(PACE, 0), false)]
 	for m in men:
 		m.vel = Vector2(PACE, 0)
 	var most: float = 0.0
