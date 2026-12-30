@@ -75,7 +75,7 @@ sprint: 80 world-units/s (4.0 m/s).
   **Canter (#2088).**
   Cavalry also carries a `canter_mps` of 6.0 m/s (21.6 km/h),
   the middle of the 16-27 km/h canter range above.
-  A pursuit-stance regiment rides a routing target down at it beyond the sprint window:
+  A regiment sent at a routing target, or in a pursuit stance, rides it down at the canter beyond the sprint window:
   routed men run at their sprint times `GaitLimits.FLEE_SPEED_MULTIPLIER`
   (Infantry: 4.0 x 1.3 = 5.2 m/s),
   faster than the 3.5 m/s trot, so a trot never closed on them.

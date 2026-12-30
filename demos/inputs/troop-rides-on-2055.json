@@ -1,0 +1,158 @@
+{
+ "_comment": "A troop of horse under a plain attack order rides on after a rout behind its leader (#2055). Thirty-two horse stand on open ground, and three swordsmen who have broken run from them, 19 m ahead of the troop's middle. The troop is sent after them with one right-click and no stance. The riders who see a runner ride at him; the rest canter behind the leader, who goes after the runner he picked or, once he has lost him, to where he saw him last. So the troop comes up behind its foremost riders: its middle has gone more than 19 m by tick 540 on seeds 0 to 4, where at a walk it stopped after 7 to 11 m. Sixty spearmen stand far off so that the battle goes on.",
+ "seed": "2055",
+ "all_teams_control": true,
+ "map": {
+  "terrain": [],
+  "field": [
+   1300,
+   3000
+  ]
+ },
+ "scenario": [
+  {
+   "team": 0,
+   "type": "Cavalry",
+   "count": 32,
+   "x": 560,
+   "y": 360,
+   "facing": [
+    0,
+    1
+   ]
+  },
+  {
+   "team": 1,
+   "type": "Infantry",
+   "count": 3,
+   "x": 600,
+   "y": 740,
+   "facing": [
+    0,
+    1
+   ],
+   "starting_state": 3,
+   "morale": 1.0
+  },
+  {
+   "team": 1,
+   "type": "Spearmen",
+   "count": 60,
+   "x": 200,
+   "y": 2700,
+   "facing": [
+    0,
+    -1
+   ]
+  }
+ ],
+ "camera": [
+  {
+   "tick": 0,
+   "x": 600,
+   "y": 600,
+   "zoom": 0.9
+  },
+  {
+   "tick": 200,
+   "x": 610,
+   "y": 720,
+   "zoom": 0.85
+  },
+  {
+   "tick": 600,
+   "x": 600,
+   "y": 900,
+   "zoom": 0.85
+  }
+ ],
+ "steps": [
+  {
+   "tick": 12,
+   "click": [
+    560,
+    360
+   ]
+  },
+  {
+   "tick": 20,
+   "rmb_click": [
+    600,
+    752
+   ]
+  }
+ ],
+ "state": [
+  8,
+  60,
+  120,
+  180,
+  260,
+  300,
+  340,
+  400,
+  470,
+  540,
+  600,
+  640,
+  700
+ ],
+ "expect": [
+  {
+   "tick": 8,
+   "uid": 0,
+   "field": "position",
+   "value": [
+    560,
+    360
+   ],
+   "tol": 2
+  },
+  {
+   "tick": 60,
+   "uid": 0,
+   "field": "target_enemy_uid",
+   "value": 1
+  },
+  {
+   "tick": 60,
+   "uid": 0,
+   "field": "order_mode",
+   "value": "Normal"
+  },
+  {
+   "tick": 260,
+   "uid": 1,
+   "field": "state",
+   "value": "ROUTING"
+  },
+  {
+   "tick": 260,
+   "uid": 0,
+   "field": "current_speed",
+   "value": 120,
+   "tol": 2
+  },
+  {
+   "tick": 540,
+   "uid": 0,
+   "field": "position",
+   "min": [
+    null,
+    740
+   ]
+  },
+  {
+   "tick": 700,
+   "uid": 0,
+   "field": "state",
+   "value": "IDLE"
+  },
+  {
+   "tick": 700,
+   "uid": 0,
+   "field": "soldiers",
+   "value": 32
+  }
+ ]
+}

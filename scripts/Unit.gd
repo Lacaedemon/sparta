@@ -219,10 +219,14 @@ var _cached_combat_profile: Dictionary = {}
 @export var foot_pursuit: int = SoldierFootPursuit.Mode.FOLLOW
 # The fastest (wu/s) this unit, if foot, follows a rout in its ranks; negative: its jog (RunnerAhead.pace).
 @export var foot_chase_pace: float = -1.0
+# Whether a troop of horse sent at a unit that then breaks rides on after it at the canter, behind its
+# leader and to where he saw his man last (RunnerAhead.rides_on); off, only the pursuit stances canter.
+# In those the troop makes for the rout itself.
+@export var leader_rides_on: bool = true
 # The uids of the enemy units this unit has stood in contact with while they were its target
 # (SoldierFootPursuit.note_contact): under SHORT a foot unit breaks off only a rout it has fought.
 var _fought_uids: PackedInt32Array = PackedInt32Array()
-# The routed unit this foot block follows, and where its leader last saw the runner he goes after (RunnerAhead).
+# The routed unit this unit follows, and where its leader last saw the runner he goes after (RunnerAhead).
 var _runner_uid: int = -1
 var _runner_at: Vector2 = RunnerAhead.NOBODY
 # Whether this unit, if horse, rides a rout down only under an order to (SoldierTakeUp.Mode:
@@ -3486,6 +3490,8 @@ func _start_attack_cd(baseline_interval: float) -> void:
 ##   COMMITTED target_enemy too, so the chase branch's committed-target exemption below does
 ##   not reach it: the horse still closes on the committed target, but its pace does not shift
 ##   from the trot to the canter on the tick an unseen quarry breaks. Runs for BOTH teams.
+## - RunnerAhead.mark, for the same reason: the leader of a troop rides on after a runner
+##   (leader_rides_on) only once his side has seen the quarry break. Runs for BOTH teams.
 ## - _think()'s under-fire scan, called on each enemy SHOOTER as u._enemy_is_perceived(self)
 ##   rather than on this unit: a shooter whose own side does not perceive this unit is not
 ##   counted as firing on it, mirroring the ranged-fire branches above, so a volley fog
@@ -4828,7 +4834,8 @@ func _is_move_order_in_haste() -> bool:
 ## for the next momentum charge. _move_to's AUTO pace ladder jogs these toward the target
 ## beyond the sprint window instead of the default stamina-conserving walk, since a
 ## walk-pace stern chase never closes on a target fleeing at nearly walk pace, and a horse
-## after a routed quarry canters (canter_speed, _target_routing).
+## after a routed quarry canters (canter_speed, _target_routing). Under a plain attack order horse
+## canters after a rout too, behind its leader (leader_rides_on).
 func _pursuit_stance() -> bool:
 	return order_mode == ORDER_CYCLE_CHARGE \
 			or order_mode == ORDER_CHASE \
@@ -4955,8 +4962,9 @@ func _order_pace(from: Vector2, point: Vector2, orderly: bool, foe: Unit = null)
 	elif from.distance_squared_to(point) <= charge_distance * charge_distance \
 			or foe != null and ChargeGround.reached(self, point, foe):
 		pace_speed = move_speed  # sprint distance beats under-fire: charge through the kill zone at full speed
-	elif _pursuit_stance() and not orderly and canter_speed > 0.0 and _target_routing():
-		# Horse in a pursuit stance going after a routed quarry canters (canter_speed):
+	elif not orderly and canter_speed > 0.0 \
+			and (_pursuit_stance() and _target_routing() or RunnerAhead.rides_on(self, foe)):
+		# Horse going after a routed quarry, in a pursuit stance or behind its leader, canters (canter_speed):
 		# men in flight run at their flee pace, faster than their own sprint, and riding
 		# broken foot down was the horse's work. Above the under-fire branch, whose jog
 		# would slow the pursuer, the reverse of what that branch is for.
@@ -4967,8 +4975,8 @@ func _order_pace(from: Vector2, point: Vector2, orderly: bool, foe: Unit = null)
 		# Pursuit approach beyond the sprint window: close at the jog (see
 		# _pursuit_stance for which stances and why). An orderly march (a plain
 		# disengage move order) keeps the ordinary walk, and so does a plain no-stance
-		# attack on a fleeing target -- conserving stamina is the default; running a
-		# quarry down is what these stances opt into.
+		# attack on foot after a fleeing target -- conserving stamina is the default; running
+		# a quarry down is what these stances opt into.
 		pace_speed = jog_speed
 	else:
 		pace_speed = walk_speed
@@ -14941,6 +14949,7 @@ func to_snapshot_dict() -> Dictionary:
 		"rout_herd_radius": rout_herd_radius,
 		"rally_deal": rally_deal, "rout_reaction_time": rout_reaction_time,
 		"foot_pursuit": foot_pursuit, "foot_chase_pace": foot_chase_pace, "horse_pursuit": horse_pursuit,
+		"leader_rides_on": leader_rides_on,
 		"riders_a_runner": riders_a_runner,
 		"cornered": cornered,
 		"combat_reface_snap_turn": combat_reface_snap_turn,
@@ -15328,6 +15337,7 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	rally_deal = int(d.get("rally_deal", rally_deal))
 	foot_pursuit = int(d.get("foot_pursuit", foot_pursuit))
 	foot_chase_pace = float(d.get("foot_chase_pace", foot_chase_pace))
+	leader_rides_on = bool(d.get("leader_rides_on", leader_rides_on))
 	horse_pursuit = int(d.get("horse_pursuit", horse_pursuit))
 	riders_a_runner = int(d.get("riders_a_runner", riders_a_runner))
 	cornered = int(d.get("cornered", cornered))
