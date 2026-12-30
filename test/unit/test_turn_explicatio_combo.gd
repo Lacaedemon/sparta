@@ -262,9 +262,11 @@ func test_file_double_step_keeps_a_half_turn_fold_and_widens_the_grids_own_files
 	# An about-face leaves the file axis lateral, so no transposition applies -- and the fold
 	# must be kept: dropping a +-PI fold outright would swap every man to the opposite flank
 	# (see Unit.reform_ranks' own doc on the point-reflection hazard).
+	# With no drill the files are re-dealt as they lie. The drill counts them from the new front
+	# (SquaresFirst.count_from_new_front, in test_squares_first.gd).
 	var u := _make_unit()
 	u._formation_angle = PI
-	u._apply_file_double_step(Order.new_file_double(1))
+	u._apply_file_double_step(Order.new_file_double(1, UnitFormation.ExplicatioDrill.NONE))
 	assert_eq(UnitFormation.frontage(u), 16, "8 lateral files doubled -> 16")
 	assert_true(is_equal_approx(absf(u._formation_angle), PI), "the half-turn fold survives")
 
@@ -350,7 +352,7 @@ func _combo_travel(u: Unit, residue: float) -> Dictionary:
 func test_file_double_step_reads_a_fold_nearer_a_half_turn_as_lateral_files() -> void:
 	var u := _make_unit()
 	u._formation_angle = deg_to_rad(146.0)
-	u._apply_file_double_step(Order.new_file_double(1))
+	u._apply_file_double_step(Order.new_file_double(1, UnitFormation.ExplicatioDrill.NONE))
 	assert_eq(UnitFormation.frontage(u), 16, "8 lateral files doubled -> 16")
 	assert_almost_eq(rad_to_deg(u._formation_angle), 146.0, 0.01, "the fold is kept")
 
