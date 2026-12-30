@@ -1,10 +1,13 @@
 class_name SoldierSqueeze
 extends RefCounted
 ## The force pressed on each man this soldier tick (SoldierPushBack.Crowd.compression), read once
-## contact is done. A man passes what he drives with and what presses him, less his strength if he
-## is not driving (his legs hold against it), across his links (SoldierSqueezeLinks) in their
-## shares, never back along the force a man passed him. What he passes to nobody he bears: on his
-## legs, or on rock or a trunk as far as it drives him in. A contact presses on both its men with the
+## contact is done. A man passes what he drives with and what presses him, less what his legs hold
+## of the press (as much as the strength his own step does not take), across his links
+## (SoldierSqueezeLinks) in their shares, never back along the force a man passed him. What he
+## passes to nobody he bears: on rock or a trunk as far as all he pushes with goes into it (his
+## drive along his step, and the press his legs do not hold the way it presses him), or on his
+## legs. So a man driving a little toward the men pressing him on rock loads it as much as one
+## standing still: what he holds and what he drives with change together. A contact presses on both its men with the
 ## larger force passed across it. So a file of k men driven into a man against rock presses him with
 ## k men's push and the rock pushes back with that less his own; two such files from both sides
 ## press him with both. The edge of his ground is no body and bears nothing; a felled man is in no
@@ -64,7 +67,10 @@ static func solve(c: SoldierPushBack.Crowd, pairs: PackedInt32Array, touching: P
 			ready.append(ring)
 		var i: int = ready[head]
 		done[i] = 1
-		var out: float = maxf(0.0, drive[i] + pressed[i] - (c.strength[i] if drive[i] == 0.0 else 0.0))
+		# What his legs hold of the press: as much as the strength his own step does not take.
+		var spent: float = minf(c.strength[i], c.mass[i] * c.step[i].length() / (delta * delta))
+		var held: float = minf(pressed[i], c.strength[i] - spent)
+		var out: float = drive[i] + pressed[i] - held
 		var whole: float = 0.0
 		for e in outs[i]:
 			whole += wgt[e]
@@ -78,8 +84,11 @@ static func solve(c: SoldierPushBack.Crowd, pairs: PackedInt32Array, touching: P
 			waiting[b] -= 1
 			if waiting[b] == 0:
 				ready.append(b)
-		if kept > 0.0:   # on the rock, or the trunk he goes most into, as far as it drives him into it
-			var into: Vector2 = way[i].normalized() if drive[i] == 0.0 else c.step[i].normalized()
+		if kept > 0.0:   # on the rock, or the trunk he goes most into, as far as all he pushes with goes
+			# His drive along his step and the press his legs do not hold the way it presses him, as a
+			# share of all of it: no more than one, and nothing where the two cancel.
+			var into: Vector2 = (c.step[i].normalized() * drive[i]
+					+ way[i].normalized() * (pressed[i] - held)) / out
 			c.compression[i] += kept * maxf(SoldierSqueezeLinks.rock_into(c, i, into),
 					PushBackHold.trunk_into(c, i, into))
 	for e in range(m):   # each contact once, with the larger force passed across it

@@ -28,6 +28,28 @@ func test_the_press_on_a_man_pinned_against_rock_is_what_the_file_pushes() -> vo
 				"%d men pinning him press him with their push, not more" % k)
 
 
+## A man's legs hold what presses him with the strength he does not spend driving
+## (SoldierSqueeze.solve): an enemy pinned against rock by a file loads it about as much stepping a
+## little toward the file, his step stopped there, as standing still, with no jump as his drive
+## comes up from nothing.
+func test_a_pinned_man_stepping_a_little_toward_the_file_loads_the_rock_as_one_standing() -> void:
+	var rock: Array[Rect2] = [Rect2(R, -50, 40, 100)]
+	var k := 6
+	var press: Array[float] = []
+	for back: Vector2 in [Vector2.ZERO, Vector2(-0.05, 0)]:   # wu/s: a step far under his strength
+		var men := PressCrowd.file(k, Vector2(0, 0), Vector2(30, 0))
+		var foe := PressCrowd.Man.new(Vector2(0, 0), back, false)   # an enemy: he stops short of nobody
+		foe.team = 1
+		men.append(foe)
+		var sum: float = 0.0   # over the last second, as for the file above
+		for t in range(900):
+			var c: SoldierPushBack.Crowd = PressCrowd.tick(men, rock)
+			sum += c.compression[k] / 60.0 if t >= 840 else 0.0
+		press.append(sum)
+	assert_almost_eq(press[0], PressCrowd.pinned_compression(k), 0.01 * press[0], "setup: standing")
+	assert_almost_eq(press[1], press[0], 0.01 * press[0], "stepping a little toward the file")
+
+
 ## A trunk at `at` as broad as an old beech, and a broad boulder far off.
 func _stand(at: Vector2) -> void:
 	GroundField.active = GroundField.from_terrain([])
