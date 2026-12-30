@@ -31,7 +31,8 @@ static func hold() -> void:
 
 ## Note where every man of `units`, and each unit, stands before the bodies step (a man in a wheel,
 ## before it carried him this tick), and how fast each man is going (Unit._pos_at_step,
-## Unit._position_at_step, Unit._vel_at_step), and mark the step begun.
+## Unit._position_at_step, Unit._vel_at_step), hold none of them off anything yet
+## (Unit._held_off), and mark the step begun.
 static func begin(units: Array) -> void:
 	for o in units:
 		var u: Unit = o as Unit
@@ -41,9 +42,18 @@ static func begin(units: Array) -> void:
 					else u._sim_soldier_pos.duplicate()   # packed arrays are shared by reference
 			u._pos_before_wheel = PackedVector2Array()
 			u._vel_at_step = u._sim_body_vel.duplicate()
+			u._held_off = PackedVector2Array()
 			u._position_at_step = u.position
 	stepping = true
 	epoch += 1
+
+
+## Note that the rock or a trunk held man `i` of `u` back by `by` off his own step this tick
+## (Unit._held_off).
+static func held_off(u: Unit, i: int, by: Vector2) -> void:
+	if u._held_off.size() < u._sim_soldier_pos.size():
+		u._held_off.resize(u._sim_soldier_pos.size())   # the men held off nothing yet stand at zero
+	u._held_off[i] += by
 
 
 ## Mark the bodies' step ended: men read each other where they stand again, and the still stretch

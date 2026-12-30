@@ -88,6 +88,8 @@ static func gather(bodies: Array[Unit]) -> Crowd:
 				c.grip.append(WaterUnderfoot.grip_at(wader, p))
 			if i < went:   # a man added this tick was seen going as his own step left him
 				c.seen[k] = u._vel_at_step[i]
+			if i < u._held_off.size():
+				c.held_off[k] = u._held_off[i]
 		PushBackOrder._set_leaders(c, u, n, first)
 		PushBackDress._set_dressing(c, u, n, first)
 	PushBackOrder._free_relief(c, bodies)

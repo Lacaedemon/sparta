@@ -9,6 +9,10 @@ var pos := PackedVector2Array()
 ## His own step this tick, before contact (pos - start as gathered; after stopping short, the
 ## step he took).
 var step := PackedVector2Array()
+## How far the rock and the trunks held him back off his own step before he was gathered
+## (Unit._held_off): what of his step went into them, which `step` no longer holds. Zero for a man
+## built by hand, whose step the push-back holds off itself.
+var held_off := PackedVector2Array()
 ## His velocity as his own step left it: contact changes it (resolved in place).
 var vel := PackedVector2Array()
 ## His velocity as his own step left it, kept as gathered: the speed no hold takes off him
@@ -81,6 +85,7 @@ func add(p_start: Vector2, p_pos: Vector2, p_vel: Vector2, p_mass: float, p_radi
 	start.append(p_start)
 	pos.append(p_pos)
 	step.append(p_pos - p_start)
+	held_off.append(Vector2.ZERO)
 	vel.append(p_vel)
 	own.append(p_vel)
 	seen.append(p_vel)

@@ -95,6 +95,7 @@ const EXCLUDED := {
 	"_in_reach_frame": CACHE,   # the frame ManContact.mark filled the four above
 	"_pos_before_wheel": CACHE,   # noted by a wheel and used up by BodyStep.begin within the same tick
 	"_position_at_step": CACHE,   # refilled by BodyStep.begin each tick, read only while the bodies step
+	"_held_off": CACHE,   # emptied by BodyStep.begin, read by the same tick's push-back
 	"_struck_men": CACHE,   # the men the melee pass struck with this tick (_struck_frame)
 	"_struck_frame": CACHE,
 	"_engaged_indices_cache_frame": CACHE,

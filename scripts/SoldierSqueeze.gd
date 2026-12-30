@@ -105,9 +105,11 @@ static func solve(c: SoldierPushBack.Crowd, pairs: PackedInt32Array, touching: P
 		if kept > 0.0:
 			# His drive along his step and the press his legs do not hold the way it presses him, as a
 			# share of all he pushes with: no more than one, and nothing where the two cancel.
-			var into: Vector2 = (c.step[i].normalized() * drive[i]
+			# Read on the rock as a share of his own step, as his drive into it was.
+			var own: Vector2 = SoldierSqueezeLinks.own_step(c, i)
+			var into: Vector2 = (own.normalized() * drive[i]
 					+ way[i].normalized() * (pressed[i] - hold[0])) / hold[1]
-			c.compression[i] += kept * maxf(SoldierSqueezeLinks.rock_into(c, i, into),
+			c.compression[i] += kept * maxf(SoldierSqueezeLinks.rock_into(c, i, into, own.length()),
 					PushBackHold.trunk_into(c, i, into))
 	for e in range(m):   # each contact once, with the larger force passed across it
 		if back[e] < 0 or e < back[e]:
@@ -119,7 +121,8 @@ static func solve(c: SoldierPushBack.Crowd, pairs: PackedInt32Array, touching: P
 ## (what his legs hold of `pressed`, all man `i` of `c` pushes with) when he drives with `drive`:
 ## his legs hold as much of the press as the strength his own step does not take.
 static func _out(c: SoldierPushBack.Crowd, i: int, drive: float, pressed: float, delta: float) -> Vector2:
-	var spent: float = minf(c.strength[i], c.mass[i] * c.step[i].length() / (delta * delta))
+	var spent: float = minf(c.strength[i],
+			c.mass[i] * SoldierSqueezeLinks.own_step(c, i).length() / (delta * delta))
 	var held: float = minf(pressed, c.strength[i] - spent)
 	return Vector2(held, drive + pressed - held)
 
