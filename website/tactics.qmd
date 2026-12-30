@@ -4241,7 +4241,24 @@ News travels as well. When a unit cannot do what you ordered, it sends a man bac
 its message once he has reached your general. A place off the field is cut short as you give the
 order to several units, so you are told of that at once. With fog of war on, the enemy's general makes his
 plans only on the units he has been told of, sees for himself, or had in view as the battle
-opened. His men near you still act at once on what they see.
+opened. Each of his officers in turn acts on the units he sees for himself or was told of with
+his general's last word. So a unit that only his friends can see is nothing to him until word comes.
+
+::: {#fig-word-of-a-foe .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/word_of_a_foe.jpg">
+  <source src="media/word_of_a_foe.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Word of a foe.
+With fog on, the right-hand red block goes at the spears it sees.
+The left-hand one is out of sight of them, and stands until its general has had the news and sent word.
+:::
 
 - **Order the far units first.** The near ones will hear sooner.
 - **Give the order before you need it.** A unit carries on with its old order until the new
