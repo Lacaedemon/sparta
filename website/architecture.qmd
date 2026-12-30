@@ -99,6 +99,22 @@ A single battle scene can mix two simulation fidelities at once, one per formati
 A formation crosses tiers automatically as it nears or leaves combat --- promoting to
 close tier as an enemy closes to strike range, demoting back to far tier once it
 disengages and falls back.
+A formation that is on the march when it is promoted keeps its way: each soldier comes up moving as the formation moved, and none stops to start again.
+
+::: {#fig-men-come-up-on-the-move .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/men_come_up_on_the_move.jpg">
+  <source src="media/men_come_up_on_the_move.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Thirty horse trot at a company of spearmen.
+About 35 m off, the troop is promoted from the far tier to the close tier, and its riders keep the trot.
+:::
 
 Where a far tier formation *is* within reach of an enemy --- running down a broken one,
 which the tier triggers deliberately ignore, or in a scenario that deliberately tightens

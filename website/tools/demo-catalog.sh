@@ -153,6 +153,7 @@ DEMOS=(
   "missile_profile_reach|demos/inputs/missile-profile-reach.json|30|240|720|input"
   "trajectory_lob|demos/inputs/trajectory-lob-1567.json|30|60|640|input"
   "far_tier_missile|demos/inputs/far-tier-missile-1567.json|30|60|640|input"
+  "men_come_up_on_the_move|demos/inputs/men-come-up-on-the-move-2475.json|30|275|720|input"
   "fog_terrain_occlusion|demos/inputs/fog-terrain-occlusion-1565.json|30|180|640|input"
   "fog_terrain_explored|demos/inputs/fog-terrain-explored-1621.json|30|500|720|input"
   "deep_column_swept_width|demos/inputs/deep-column-straight-march-1628.json|30|420|720|input"
