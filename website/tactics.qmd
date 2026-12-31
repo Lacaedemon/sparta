@@ -1780,6 +1780,21 @@ Once the line in the fight drops below the threshold, or none of it stands, he s
 and the one behind that only when both have lost heart.
 That is how Livy (8.8) has the hastati, principes and triarii fight.
 
+::: {#fig-second-line-goes-in .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/second_line_goes_in.jpg">
+  <source src="media/second_line_goes_in.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+A Roman army in two lines, in red, against a line of phalanx.
+The front line breaks and falls back on the second, which goes in.
+:::
+
 A held-back reserve doesn't just sit inert, either.
 The general tells its officer which unit of the line to follow.
 From then on the officer keeps his place behind that unit by his own eyes, with no new order each time the line goes on.

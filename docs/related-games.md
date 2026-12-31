@@ -434,8 +434,8 @@ Nobody here has played it.
 
   - *Only part of the army fights.*
     The reviewer had 25 units, could field 12, and could neither choose which nor bring up reinforcements.
-    Sparta has the same limit today: `CampaignBattle.MAX_UNITS` is 12, the first 12 regiments deploy,
-    and the rest [stand in reserve and do not fight](campaign-layer-design.md)
+    In Sparta an army of up to 40 regiments fights as a whole (`CampaignBattle.MAX_UNITS`).
+    Of a larger one the first 40 deploy, and the rest [stand in reserve and do not fight](campaign-layer-design.md)
     ([#2483](https://github.com/Lacaedemon/sparta/issues/2483)).
 
   - *One death ends everything.*

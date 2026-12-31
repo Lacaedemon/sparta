@@ -528,3 +528,25 @@ func test_an_army_in_several_lines_fills_a_row_for_each_line_from_left_to_right(
 		units.append(u)
 	tray.sync_units(units)
 	assert_eq(tray._grid, [[units[4], units[2], units[0]], [units[3], units[1], null]])
+
+
+func test_a_long_line_stays_scrolled_when_the_tray_is_rebuilt() -> void:
+	var tray := _tray()
+	tray.size = Vector2(500, 200)
+	var units: Array = []
+	for i in range(30):
+		units.append(_named_unit("Triarii %d" % i))
+		units[i].line_index = i % 2
+	tray.sync_units(units)
+	await wait_process_frames(3)
+	var bar: HScrollBar = (tray._rows_container.get_child(0).get_child(1) as ScrollContainer).get_h_scroll_bar()
+	bar.value = 200.0
+	assert_eq(bar.value, 200.0, "precondition: the line is longer than the tray is wide")
+	tray.sync_units(units)
+	await wait_process_frames(3)
+	bar = (tray._rows_container.get_child(0).get_child(1) as ScrollContainer).get_h_scroll_bar()
+	assert_eq(bar.value, 200.0)
+	tray.reset_and_sync(units)
+	await wait_process_frames(3)
+	bar = (tray._rows_container.get_child(0).get_child(1) as ScrollContainer).get_h_scroll_bar()
+	assert_eq(bar.value, 0.0, "another group is seen from its first card")
