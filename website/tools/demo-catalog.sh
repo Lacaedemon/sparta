@@ -100,6 +100,7 @@ DEMOS=(
   "reserve_follows_the_line|demos/inputs/reserve-follows-the-line-2369.json|30|600|720|input"
   "word_of_a_foe|demos/inputs/word-of-a-foe-1625.json|30|540|720|input"
   "stands_by_plan|demos/inputs/stands-by-plan-2368.json|30|240|720|input"
+  "both_lines_go_in|demos/inputs/both-lines-go-in-2488.json|30|600|720|input"
   "round_the_flank|demos/inputs/round-the-flank-2375.json|60|1440|640|input"
   "echelon_form_up|demos/inputs/echelon-oblique-form-up.json|30|650|720|input"
   "tray_formation_deploy|demos/inputs/tray-formation-deploy.json|30|460|720|input"
