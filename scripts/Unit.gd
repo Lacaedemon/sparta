@@ -5536,14 +5536,15 @@ func _face_for_action(point: Vector2, delta: float, enemy_unit: Unit = null) -> 
 	if dir.length_squared() < 0.0001:
 		return true
 	var offset: float = absf(angle_difference(facing.angle(), dir.angle()))
-	# A foe who stands near the middle of a foot block, far off its front: the bearing from the
-	# middle of the block to him names no front, and flips from side to side as he shifts a step, so
-	# the block neither turns about nor waits for a turn to strike. It keeps its heading, and the men
-	# within reach of him strike at once. A foe among the ranks further out, at the back of a wide
-	# line, still has a side he stands on, and the block turns to him: one that gives ground before
-	# him would otherwise do it with its back to him, and not get away.
-	if (_engage_turn_target != Vector2.ZERO or offset > ENGAGE_TURN_THRESHOLD) and _in_enemy_contact \
-			and _turns_man_by_man() and _enemy_at_own_middle(enemy_unit):
+	# A foe who stands near the middle of a foot block: the bearing from the middle of the block to
+	# him names no front, and flips from side to side as he shifts a step, so the block turns to him
+	# by neither a wide turn nor a small one, and does not wait to strike. It keeps its heading, and
+	# the men within reach of him strike at once. Turned to him by small steps, its heading would
+	# stand far off its ranks when he is dead, and the whole block would wheel to square with it. A
+	# foe among the ranks further out, at the back of a wide line, still has a side he stands on, and
+	# the block turns to him: one that gives ground before him would otherwise do it with its back to
+	# him, and not get away.
+	if _in_enemy_contact and _turns_man_by_man() and _enemy_at_own_middle(enemy_unit):
 		if _engage_turn_target != Vector2.ZERO:
 			_settle_engage_turn()
 		return true

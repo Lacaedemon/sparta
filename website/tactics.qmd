@@ -1249,8 +1249,10 @@ each man turns to face him on the spot,
 but the formation does not wheel round its centre after him,
 so no man leaves the ground he is fighting on to walk to a new place in the middle of the fight.
 The same goes for riders who push in among its ranks (@fig-cavalry-inside-foot).
-Nor does it turn about for a foe who has got in near its middle, far off its front:
+For a foe who has got in near its middle it does not turn at all, neither about nor by small steps:
 it keeps its heading, and the men within reach of him strike at once.
+When he is dead it still faces the way its ranks face,
+and it stands where the fight left it (@fig-foes-inside-a-block).
 To one among its ranks further out, at the back of a wide line, it does turn.
 Once the block is out of contact,
 it turns its ranks back onto its heading by the amount it turned toward the foe,
@@ -1318,6 +1320,22 @@ Every man turns to the foe where he stands, and the block keeps its lines.
 A brittle cavalry troop charges an infantry block standing on Hold and pushes into its ranks.
 The infantry turns to face the riders,
 but its ranks stay where its men stand rather than wheeling round after them.
+:::
+
+::: {#fig-foes-inside-a-block .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/foes_inside_a_block.jpg">
+  <source src="media/foes_inside_a_block.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Four enemy foot stand at the middle of a block of 120.
+The men beside them cut them down,
+and the block goes on facing the way its ranks face and stands where the fight left it.
 :::
 
 ::: {#fig-absorb-toward-square .demo}

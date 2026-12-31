@@ -164,6 +164,7 @@ DEMOS=(
   "rear_attack_edge|demos/inputs/rear-attack-edge-1845.json|30|300|640|input"
   "each_man_turns|demos/inputs/corner-attack-each-man-turns-1806.json|30|450|720|input"
   "cavalry_inside_foot|demos/inputs/melee-reface-keeps-grid-1792.json|30|300|720|input"
+  "foes_inside_a_block|demos/inputs/party-inside-a-block-1858.json|30|450|720|input"
   "absorb_toward_square|demos/inputs/absorb-against-engage-fold-1868.json|30|550|720|input"
   "near_quarter_redeal|demos/inputs/near-quarter-redeal-1865.json|30|500|720|input"
   "march_start_catch_up|demos/inputs/march-start-catch-up-1880.json|30|160|640|input"

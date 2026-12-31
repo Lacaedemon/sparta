@@ -9,9 +9,9 @@ extends GutTest
 ## Who folds is covered in test_melee_reface_fold_pairings.gd.
 
 const DT := 1.0 / 60.0
-# Inside a 60-man block's footprint (sanity-checked in each test that uses it): 39.8 degrees
-# off the block's DOWN heading.
-const INSIDE_OFFSET := Vector2(-20.0, 24.0)
+# Inside a 60-man block's footprint (sanity-checked in each test that uses it) but well off its
+# middle, where the block turns to nobody: 39.8 degrees off the block's DOWN heading.
+const INSIDE_OFFSET := Vector2(-40.0, 48.0)
 # Two slot sets computed from the same unit state agree to float rounding, so any slot moving
 # more than this has been moved by an unabsorbed facing change. An unabsorbed turn of theta
 # moves the farthest slot by 2 * R * sin(theta / 2); _unabsorbed_shift_floor takes half of
@@ -99,18 +99,18 @@ func test_an_enemy_inside_the_footprint_turns_the_heading_but_not_the_grid() -> 
 
 func test_the_grid_stays_while_an_enemy_works_round_inside_the_block() -> void:
 	# The feedback loop the issue measured: the bearing to an enemy among the ranks walks
-	# round the anchor in steps far under the snap threshold. The heading follows all 120
-	# one-degree steps; the grid follows none.
+	# round the anchor in steps far under the snap threshold, well off the middle of the block. The
+	# heading follows all 100 one-degree steps; the grid follows none.
 	var u := _make_block()
-	var e := _make_enemy(u.position + Vector2(0.0, 30.0))
+	var e := _make_enemy(u.position + INSIDE_OFFSET)
 	var before: PackedVector2Array = u.soldier_world_slots(u.soldiers)
-	for step in range(1, 121):
-		e.position = u.position + Vector2(0.0, 30.0).rotated(deg_to_rad(float(step)))
+	for step in range(40, 141):
+		e.position = u.position + Vector2(0.0, 55.0).rotated(deg_to_rad(float(step)))
 		assert_true(_inside_footprint(u, e.position), "sanity: the walk stays inside the footprint")
 		u._face_for_action(e.position, DT, e)
-	_assert_facing(u, Vector2.DOWN.rotated(deg_to_rad(120.0)), "the heading has followed the walk")
+	_assert_facing(u, Vector2.DOWN.rotated(deg_to_rad(140.0)), "the heading has followed the walk")
 	assert_lt(_max_slot_shift(before, u.soldier_world_slots(u.soldiers)), SLOT_KEEP_TOL,
-		"after 120 one-degree steps every slot is where it started")
+		"after 100 one-degree steps every slot is where it started")
 
 
 func test_a_foe_riding_out_of_the_block_does_not_swing_it() -> void:
@@ -171,6 +171,20 @@ func test_a_foe_near_the_middle_far_off_the_front_is_fought_without_a_turn() -> 
 	assert_eq(u._engage_turn_target, Vector2.ZERO, "no turn-in-place is armed")
 	assert_almost_eq(u.facing.angle_to(Vector2.DOWN), 0.0, FACING_TOL, "the block keeps its heading")
 	assert_lt(_max_slot_shift(before, u.soldier_world_slots(u.soldiers)), SLOT_KEEP_TOL, "and its ground")
+
+
+func test_a_foe_near_the_middle_does_not_turn_the_block_by_small_steps_either() -> void:
+	# He shifts about ahead of the middle, never far enough off the front to begin a turn in place. A
+	# heading that followed him would be left far off the ranks when he is dead, and the block would
+	# wheel to square with it, though nobody had ordered it.
+	var u := _make_block()
+	var e := _make_enemy(u.position)
+	for step in range(0, 121):
+		e.position = u.position + Vector2(0.0, 30.0).rotated(deg_to_rad(float(step)))
+		assert_true(u._face_for_action(e.position, DT, e), "the men beside him strike, step %d" % step)
+	_assert_facing(u, Vector2.DOWN, "the block keeps its heading")
+	assert_eq(u._formation_angle, 0.0, "and its ranks stand square to it")
+	assert_eq(u._absorbed_fold, 0.0, "so nothing is left to square when he is dead")
 
 
 func test_a_turn_under_way_ends_when_the_foe_gets_near_the_middle() -> void:
