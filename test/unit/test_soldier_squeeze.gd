@@ -86,7 +86,7 @@ func _stand(at: Vector2) -> void:
 ## A trunk bears a press as the rock does (PushBackHold.trunk_into): a file of k men driven into a
 ## man against it presses him with 2 k - 1 men's push, and a man stepping into it loads it with his
 ## legs' push. A step too short for his strength to cap, slanting 60 degrees off the line to its
-## centre, drives with half of it and the trunk bears half of that; one along it, away from it or
+## centre, drives with half of it and the trunk bears that half back; one along it, away from it or
 ## toward it a step short of touching (though within the broad boulder's reach) bears none.
 func test_a_trunk_bears_a_press_as_the_rock_does() -> void:
 	var ahead := Vector2(R + 3.3, 0)
@@ -101,7 +101,7 @@ func test_a_trunk_bears_a_press_as_the_rock_does() -> void:
 		assert_almost_eq(press, PressCrowd.pinned_compression(k), 0.01 * PressCrowd.pinned_compression(k), "%d men pin him" % k)
 	var s := 0.006   # wu: a step under ACCEL * DELTA^2
 	for case: Array in [[ahead, Vector2(PACE, 0), ACCEL], [ahead, Vector2.from_angle(PI / 3.0) * s / DELTA,
-			0.25 * s / (DELTA * DELTA)], [Vector2(0, R + 3.3), Vector2(PACE, 0), 0.0], [-ahead, Vector2(PACE, 0), 0.0],
+			0.5 * s / (DELTA * DELTA)], [Vector2(0, R + 3.3), Vector2(PACE, 0), 0.0], [-ahead, Vector2(PACE, 0), 0.0],
 			[ahead + Vector2(2.0 * PACE * DELTA, 0), Vector2(PACE, 0), 0.0]]:
 		_stand(case[0])
 		var man := PressCrowd.Man.new(Vector2.ZERO, case[1], false)
@@ -170,10 +170,10 @@ func test_the_rock_bears_a_step_into_a_corner_on_both_faces_and_into_one_face_on
 		[Vector2(0, 0), Vector2(-1, 0), slant, full, full, "in the corner, held off one face alone"],
 		[Vector2(0, 0), Vector2(0, 1), slant, full, full, "in the corner, held off the other face alone"],
 		[Vector2(0, 0), Vector2.ZERO, Vector2(0, s), 0.0, 0.0, "in the corner, stepping out along a face"],
-		[Vector2(0, 0), Vector2.ZERO, Vector2(s, s) / sqrt(2.0), full / sqrt(2.0), full / 2.0,
+		[Vector2(0, 0), Vector2.ZERO, Vector2(s, s) / sqrt(2.0), full / sqrt(2.0), full / sqrt(2.0),
 				"in the corner, slanting along a face"],
-		[Vector2(0, 20), Vector2(-1, 0), slant, full / sqrt(2.0), full / 2.0, "on one face, slanting"],
-		[Vector2(0, 20), Vector2.ZERO, slant, full / sqrt(2.0), full / 2.0, "on one face, not held"],
+		[Vector2(0, 20), Vector2(-1, 0), slant, full / sqrt(2.0), full / sqrt(2.0), "on one face, slanting"],
+		[Vector2(0, 20), Vector2.ZERO, slant, full / sqrt(2.0), full / sqrt(2.0), "on one face, not held"],
 		[Vector2(-5, 20), Vector2(-1, 0), Vector2(s, 0), 0.0, 0.0, "carried off the face it held him off"],
 	]
 	for case: Array in cases:
@@ -195,8 +195,8 @@ func test_the_rock_bears_a_step_into_a_corner_on_both_faces_and_into_one_face_on
 ## and bears nothing. A man inside the rock off every face, or on a seam inside it, has his step
 ## read on the face of the rock nearest him; a man just off a corner, outside the rock, is off
 ## the corner by more than his roundoff and bears nothing. Each step goes into a face, out of it,
-## along it, or slants; his drive is full for the whole step into a face, and the load the rock
-## bears back on him is his drive times the share of his step that went into it.
+## along it, or slants; his drive is full for the whole step into a face, and the rock bears back
+## on him his drive into it.
 func test_the_rock_bears_a_step_on_the_faces_of_its_union_whatever_rects_make_it() -> void:
 	var s := 0.006   # wu: his step's length, under ACCEL * DELTA^2
 	var full: float = s / (DELTA * DELTA)
@@ -257,8 +257,33 @@ func test_the_rock_bears_a_step_on_the_faces_of_its_union_whatever_rects_make_it
 		# A float32 position tens of wu out rounds his step by about 1e-4 of itself.
 		assert_almost_eq(drive, case[3], full * 1e-3, "%s: his drive into the rock" % case[4])
 		SoldierSqueeze.solve(c, none, none, DELTA)
-		assert_almost_eq(c.compression[0], case[3] * case[3] / full, full * 1e-3,
+		assert_almost_eq(c.compression[0], case[3], full * 1e-3,
 				"%s: the load the rock bears back" % case[4])
+
+
+## A press on a man against a face is read where he stands, not along his step
+## (SoldierSqueeze.solve): a man pinned against the west face a quarter step from its corner, by a
+## man driving into him with his whole strength, steps a little along the face away from the
+## corner or toward it, his step holding less of the press. The rock bears the rest of the press
+## straight into the face whichever way he steps, as it does on the same face far from the corner.
+func test_a_press_into_a_face_by_its_corner_is_borne_whichever_way_he_steps_along_it() -> void:
+	var s := 0.006   # wu: his step along the face, under ACCEL * DELTA^2
+	var shove := 0.05   # wu: the presser's step, long enough that his strength caps his drive
+	var block: Array[Rect2] = [Rect2(0, 0, 40, 40)]   # its west face on x = 0, a corner at y = 0
+	var loads: Array[float] = []
+	for case: Array in [[s / 4.0, Vector2(0, s)], [s / 4.0, Vector2(0, -s)], [20.0, Vector2(0, s)]]:
+		var at := Vector2(0, case[0])
+		var c := SoldierPushBack.Crowd.new()
+		c.add_group(TOUCH, block)
+		c.add(at - Vector2(TOUCH + shove, 0), at - Vector2(TOUCH, 0), Vector2.ZERO, 1.0, R, ACCEL, 0, 0, false, false)
+		c.pos[0] = c.start[0]   # contact took his whole step toward the pinned man
+		c.add(at - case[1], at, Vector2.ZERO, 1.0, R, ACCEL, 0, 0, false, true)
+		SoldierSqueeze.solve(c, PackedInt32Array([0, 1]), PackedInt32Array([0]), DELTA)
+		loads.append(c.compression[1])
+	var full: float = s / (DELTA * DELTA)   # the strength his step spends
+	assert_almost_eq(loads[2], ACCEL + full, 1e-3 * ACCEL, "setup: far from the corner, the press and what his legs do not hold")
+	assert_almost_eq(loads[0], loads[2], 1e-3 * ACCEL, "by the corner, stepping away from it")
+	assert_almost_eq(loads[1], loads[2], 1e-3 * ACCEL, "by the corner, stepping toward it")
 
 
 ## A man drives into a body only with what contact took of his own step toward it: a man stepping
