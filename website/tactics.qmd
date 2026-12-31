@@ -4377,7 +4377,8 @@ This models the time for orders to travel down the chain of command. In practice
 ### Choosing how orders travel {#how-orders-travel}
 
 By default an order is with the unit the moment you give it, and only the delay above
-follows. **☰ Menu → Orders, from the next battle on…** offers five other ways.
+follows.
+**☰ Menu → Orders, from the next battle on…** offers five other ways.
 Ancient armies used several of them together, as the last one here does.
 The other four let you try each on its own:
 
