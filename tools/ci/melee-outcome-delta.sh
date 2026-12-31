@@ -85,6 +85,8 @@ TOOL_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 GODOT_BIN="${GODOT_BIN:-godot}"
 # shellcheck source=../lib/run-bounded.sh
 . "$TOOL_ROOT/tools/lib/run-bounded.sh"
+# shellcheck source=../lib/godot-import-lock.sh
+. "$TOOL_ROOT/tools/lib/godot-import-lock.sh"
 # shellcheck source=../lib/isolated-user-dir.sh
 . "$TOOL_ROOT/tools/lib/isolated-user-dir.sh"
 isolate_godot_user_dir
@@ -93,12 +95,10 @@ isolate_godot_user_dir
 # failed import fails the delta with its log, rather than leaving every run to fail later
 # with a less direct error.
 import_tree() {
-  local rc=0
-  run_bounded "${MELEE_DELTA_TIMEOUT:-300}" "$GODOT_BIN" --headless --import --path "$1" \
-      > "$2" 2>&1 || rc=$?
-  if [ "$rc" -ne 0 ]; then
-    echo "error: importing $1 failed (rc $rc); log $2:" >&2
-    tail -n 40 "$2" >&2
+  if ! GODOT_IMPORT_LOG="$2" godot_import_project "${MELEE_DELTA_TIMEOUT:-300}" "$GODOT_BIN" "$1" ||
+      ! godot_import_stamped "$1"; then
+    echo "error: importing $1 failed; log $2:" >&2
+    if [ -f "$2" ]; then tail -n 40 "$2" >&2; fi
     exit 2
   fi
 }
