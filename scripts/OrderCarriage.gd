@@ -18,10 +18,16 @@ extends RefCounted
 ## WORD_ALONG_LINE: an officer shouts it to the next along the line, as the watchword went along the
 ##   ranks at Cunaxa (Xenophon, Anabasis 1.8.16), but from officer to officer, since the men need only
 ##   their own officer's word. Past a gap wider than a shout a man runs it over.
+## ALL_MEANS: the general uses all of these together, each for what it can say and whom it reaches. The
+##   trumpet calls the whole army on or away, the flag speaks to some of it or tells men to begin what
+##   was settled beforehand, he tells an officer within a shout himself, and a rider takes the rest.
+##   Caesar put out the flag, had the trumpet sounded and sent men to call others back, all in one
+##   breath (Gallic War 2.20); Asclepiodotus lists a herald, a signalman and a trumpeter side by side
+##   (Tactics 6.3). Which of them a general reaches for first is our choice.
 ## AT_ONCE: the order is with the unit as it is given, and only the unit's own reaction delay
 ##   (Unit.order_response_delay) stands between it and the men.
 
-enum Reading { AT_ONCE = 0, RIDER = 1, TRUMPET = 2, FLAG = 3, WORD_ALONG_LINE = 4 }
+enum Reading { AT_ONCE = 0, RIDER = 1, TRUMPET = 2, FLAG = 3, WORD_ALONG_LINE = 4, ALL_MEANS = 5 }
 
 ## The names a map's `orders` block gives the readings.
 const KEYS := {
@@ -30,6 +36,7 @@ const KEYS := {
 	"trumpet": Reading.TRUMPET,
 	"flag": Reading.FLAG,
 	"word_along_line": Reading.WORD_ALONG_LINE,
+	"all_means": Reading.ALL_MEANS,
 }
 ## The names a player sees.
 const LABELS := {
@@ -38,6 +45,7 @@ const LABELS := {
 	Reading.TRUMPET: "Orders by trumpet",
 	Reading.FLAG: "Orders by raised flag",
 	Reading.WORD_ALONG_LINE: "Orders by word along the line",
+	Reading.ALL_MEANS: "Orders by whichever of these suits",
 }
 
 ## What a battle may set beside the reading, each with its default. Metres and seconds.

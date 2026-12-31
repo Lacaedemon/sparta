@@ -1,0 +1,4 @@
+{
+  "skip": true,
+  "reason": "This change is about how a release is built. It has the exported game carry the optional C++ library, in which battles are the same bit for bit as on the scripts, so a recorded battle would show nothing new. The exported Linux game is started and checked in CI instead."
+}

@@ -243,6 +243,7 @@ launcher_problems() {
 # isolates; a script missing from what the scan found means that the pattern has gone stale.
 EXPECTED_LAUNCHERS="tools/benchmark/run-benchmark.sh
 tools/check.sh
+tools/ci/install-export-templates.sh
 tools/ci/melee-outcome-delta.sh
 tools/demo/capture-frames.sh
 tools/demo/compare-demos.sh
@@ -250,6 +251,7 @@ tools/demo/dump-state.sh
 tools/demo/melee-penetration.sh
 tools/lib/demo-defect-metrics.sh
 tools/native/build.sh
+tools/native/ship.sh
 website/tools/dump-demo-states.sh
 website/tools/record-demos.sh"
 found_launchers=""

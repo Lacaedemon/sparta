@@ -36,7 +36,7 @@ func sight(team: int, own: Array, seen: Array, post: Vector2, sees: Callable) ->
 	return seen.filter(func(foe: Unit) -> bool: return told.has(foe.uid))
 
 
-## `unit` sends a man to `team`'s general with `word`: {"foes": uids}, {"say": text} for the player,
+## `unit` sends a man to `team`'s general with `word`: {"foes": uids}, {"say": text, "who": its name} for the player,
 ## {"ask": true} where its officer asks for help (CallsForHelp), or
 ## {"report": [requested, granted, reason]}, an OrderOutcomeReport's.
 func send(team: int, unit: Unit, word: Dictionary) -> void:
