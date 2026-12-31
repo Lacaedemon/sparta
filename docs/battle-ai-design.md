@@ -877,7 +877,8 @@ met, `test_ai_decisions_replay_identically_with_fog_active`.
   lag (messenger time) would add historical texture and make deep hierarchies
   meaningfully slower than flat ones -- but also complicates tuning. Defer to
   phase 2, default to no extra latency beyond the existing per-unit delay.
-  *Since built, off by default:* `OrderCarriage` gives four ways an order can travel, and a fifth that uses each for what it suits.
+  *Since built, off by default:* `OrderCarriage` gives four ways an order can travel,
+  and a fifth that uses each for what it suits.
   The enemy general's directives go out by rider or by word along the line (`HeldDirectives`).
   A player's delegated groups still hear their subcommander at once.
   Reports go back up by rider too (`WordToGeneral`): a unit's change to an order, and, under fog,

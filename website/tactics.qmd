@@ -4412,14 +4412,16 @@ He tells an officer within a shout himself, and sends a rider to the rest
 
 One order to attack, given to three units.
 The two on open ground hear the trumpet and go at once.
-The third stands behind a hill that stops the call and hides the flag, so a rider takes it the order.
+The third stands behind a hill that stops the call and hides the flag,
+so a rider takes it the order.
 :::
 
 An order the trumpet or the flag cannot carry goes by rider instead. Your
 general stands behind the middle of your line as it deploys. The enemy's general has to send
 word too. His orders name a place or a man to support, which no trumpet or flag can say, so
 they go by rider, or by word along the line where you chose that.
-Where you chose whichever suits, he uses both. His units act on the last word
+Where you chose whichever suits, he uses both.
+His units act on the last word
 they had from him, though each still answers a threat it sees for itself. Units you hand to a
 subcommander take his orders at once.
 
