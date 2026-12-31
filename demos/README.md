@@ -156,6 +156,7 @@ script under `demos/inputs/`:
     "fords": [{"from": 500, "to": 740, "depth_m": 0.7}]}]`.
     `rect` (the whole channel, banks included), `from` and `to` are in world units, every `_m` value is in metres, and the river runs along the axis `flow`.
     Each bank falls `bank_rise_m` from the field to the water's edge over a width of `bank_run_m`, and `shelf_m` is how far the bed takes to reach its full depth.
+    `"current_mps": 1.3` makes the water run at that speed, up the axis `flow`, or down it when negative; without it the water stands still, and a ford may give its own (`demos/inputs/foot-go-round-a-swift-ford-2341.json`).
     `wading_limit` beside it names how deep men will wade, `"breast_deep"` (the default) or `"heads_clear"` (`data/wading.json`), as in `demos/inputs/river-ford-crossing.json`.
 
 - `deployment_gap_m` (optional) -- **open the battle at a chosen deployment distance**:

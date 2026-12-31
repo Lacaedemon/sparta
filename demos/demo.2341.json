@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/foot-go-round-a-swift-ford-2341.json",
+  "caption": "The water of this river runs at 1.3 m/s, to the right. Spearmen and horse are both ordered straight over. The near ford is 1 m deep: the horse take it, but the stream would carry a man on foot off his feet, so the spearmen go round by the far ford, half a metre deep. In still water they go straight over.",
+  "fixed_fps": 30,
+  "max_frames": 1760,
+  "fps": 15,
+  "width": 720
+}

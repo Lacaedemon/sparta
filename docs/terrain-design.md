@@ -320,7 +320,47 @@ since men packed in their ranks can go no faster.
 A block so far from any foe that its men are not simulated one by one goes by the water at its middle.
 A rider with an order, or with news for the general, goes over where a horse can, and the water slows him too.
 
-Not modelled yet: the current, cold, wet missiles, swimming, and an officer who halts beyond the water till his men are up (step 7).
+**The current.**
+A river may name how fast its water runs (`current_mps`, 0 when left out), and a ford may name its own.
+The current pushes on the same surface as the drag above, and does three things.
+
+- **Pace.**
+  With `s` the current along his way and `c` across it, both as shares of his dry pace, the drag term becomes
+  `drag * r * |(r - s, c)| * (r - s)`.
+  Water across his way or against it slows him, and water behind him helps him up to his dry pace.
+
+- **Footing.**
+  He leans into the stream on the grip his feet have, so only what is left of it holds him against a blow.
+  His feet hold 0.4 of the weight still on them.
+  Flood studies use 0.3 to 0.65; [Arrighi et al. 2017](https://hess.copernicus.org/articles/21/515/2017/) take 0.3.
+
+- **Where he can stand.**
+  Where the stream takes more than his whole grip it carries him off, so that water is closed to him as deep water is.
+  No officer leads men into it, and they go round by a ford they can stand in.
+  It is reckoned for a man of 75 kg without armour, and for a horse with him on it.
+
+| Depth | Fastest water a man on foot stands in | Depth times speed |
+| --- | --- | --- |
+| 0.3 m | 2.4 m/s | 0.73 m²/s |
+| 0.5 m | 1.8 m/s | 0.89 m²/s |
+| 0.8 m | 1.3 m/s | 1.03 m²/s |
+| 1.0 m | 1.0 m/s | 1.01 m²/s |
+| 1.2 m | 0.7 m/s | 0.88 m²/s |
+
+Adults in tanks lost their feet at 0.6 to 2.1 m²/s in three series of tests
+([Australian Rainfall and Runoff](https://arr.ga.gov.au/__data/assets/pdf_file/0006/40488/ARR_People_and_Vehicles_stability.pdf)).
+We read that report and Arrighi's paper in search excerpts, not in full.
+Being toppled is not reckoned apart from sliding, though it decides in deep slow water; the table stays inside the tests all the same.
+No test on horses was found: a horse stands in about 2.4 times the current in 1 m of water, from its weight and our estimate of its drag.
+
+At the Segre Caesar set pack-horses in the river above and below the ford;
+a few men were carried off by the stream, the horsemen took them up, and none was lost
+([Civil War 1.64](https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Caesar/Civil_Wars/1C*.html)).
+At the Loire his riders were spread out to weaken the stream
+([Gallic War 7.56](https://fgh.perseids.org/read/latinLit/phi0448/phi001/perseus-eng2/7.55-7.58)).
+Both are drills to add, and with them men who are carried off.
+
+Not modelled yet: men carried downstream, cold, wet missiles, swimming, and an officer who halts beyond the water till his men are up (step 7).
 
 ## Build order
 
