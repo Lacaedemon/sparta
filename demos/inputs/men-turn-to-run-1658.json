@@ -1,5 +1,5 @@
 {
-  "_comment": "Men who break turn their bodies round at a man's own pace. 36 brittle Infantry (morale 3, on the left) and 16 brittle horse (on the right) face the enemy, and 60 Spearmen march against each. The foot break by tick 180 and the horse by tick 220. Each man turns to the way he runs, at most 6 degrees a tick on foot (a turn about in half a second) and 3 on horseback (BodyTurn), so a man starts off before he has come all the way round. Before, men turned up to 180 degrees between two ticks 5 apart. The analyzer's snapped_round holds every man to a foot soldier's pace. Judged on seeds 0 to 4 as well. Static camera. Deterministic (scenario + seed + scripted input).",
+  "_comment": "Men who break turn their bodies round at a man's own pace. 36 brittle Infantry (morale 3, on the left) and 16 brittle horse (on the right) face the enemy, and 60 Spearmen march against each. The foot break by tick 180 and the horse by tick 220. Each man turns to the way he runs, at most 6 degrees a tick on foot (a turn about in half a second) and 3 on horseback (BodyTurn), so a man starts off before he has come all the way round. Before, men turned up to 180 degrees between two ticks 5 apart. The analyzer's snapped_round holds every man to a foot soldier's pace. Judged on seeds 0 to 4 as well. Drawn as marks, which point the way each man is turned. The spearmen are let go of at tick 30, so that no panel hides the foot. Static camera. Deterministic (scenario + seed + scripted input).",
   "seed": "16581",
   "map": {"terrain": []},
   "all_teams_control": true,
@@ -10,13 +10,14 @@
     {"team": 1, "type": "Spearmen", "x": 860, "y": 572, "count": 60, "frontage": 15, "facing": [0, -1]}
   ],
   "camera": [
-    {"tick": 0, "x": 620.0, "y": 420.0, "zoom": 1.9}
+    {"tick": 0, "x": 620.0, "y": 400.0, "zoom": 1.25}
   ],
   "steps": [
     {"tick": 5, "click": [380, 530]},
     {"tick": 10, "rmb_click": [380, 420]},
     {"tick": 15, "click": [860, 572]},
-    {"tick": 20, "rmb_click": [860, 420]}
+    {"tick": 20, "rmb_click": [860, 420]},
+    {"tick": 30, "click": [620, 260]}
   ],
   "state": [8, 160, 170, 175, 180, 185, 190, 195, 200, 205, 210, 215, 220, 225, 230, 235, 240, 245, 250, 255, 260, 265, 270, 275, 280, 285, 290, 295, 330, 360, 420],
   "frames": [170, 190, 240, 360],
