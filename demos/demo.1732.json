@@ -1,0 +1,8 @@
+{
+ "input": "demos/inputs/units-answer-together-1732.json",
+ "caption": "Three blocks are sent together onto rock. They answer on one line that they halt short of it, where before only the last one's message could be read. On the march they are ordered to wheel, and say that they cannot. That order used to go unanswered.",
+ "fixed_fps": 30,
+ "max_frames": 450,
+ "fps": 15,
+ "width": 720
+}

@@ -32,6 +32,8 @@ RECORD_TIMEOUT="${SPARTA_RECORD_DEMO_TIMEOUT:-900}"
 
 # shellcheck source=../../tools/lib/run-bounded.sh
 . "$PROJECT_ROOT/tools/lib/run-bounded.sh"
+# shellcheck source=../../tools/lib/godot-import-lock.sh
+. "$PROJECT_ROOT/tools/lib/godot-import-lock.sh"
 
 # The demo list lives in demo-catalog.sh (one home, shared with dump-demo-states.sh --
 # the per-PR state-transcript diff must cover exactly the clips this script records).
@@ -67,7 +69,7 @@ isolate_godot_user_dir
 
 # Import once so scripts/scenes resolve. Movie Maker would import on first run
 # anyway, but a clean import surfaces script errors up front.
-run_bounded "$RECORD_TIMEOUT" "$GODOT_BIN" --headless --import || true
+godot_import_project "$RECORD_TIMEOUT" "$GODOT_BIN" "$PROJECT_ROOT" || true
 
 # Record one catalog row. Every failure returns explicitly: errexit is off inside a
 # function called as `record_clip ... || ...`.

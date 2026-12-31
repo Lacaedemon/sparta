@@ -19,8 +19,9 @@ static func written(team: int, in_view: Array, terrain: Array, rivers: Array) ->
 	var at: Vector2 = _middle(own)
 	var front: Vector2 = _front(own)
 	var lines: PackedStringArray = ["Your army, in order:"]
+	var in_lines: bool = ArmyInLines.count(own) > 1
 	for u: Unit in own:
-		lines.append("- " + _unit(u, at, front))
+		lines.append("- " + _unit(u, at, front) + (", in line %d from the front" % (u.line_index + 1) if in_lines else ""))
 	lines.append("")
 	if foes.is_empty():
 		lines.append("You cannot see the enemy yet.")

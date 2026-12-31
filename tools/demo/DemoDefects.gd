@@ -1240,6 +1240,8 @@ static func expect_entry_error(e) -> String:
 				and (t[0] is float or t[0] is int) and (t[1] is float or t[1] is int))
 	if not tick_ok:
 		return "tick must be a number or a [lo, hi] pair"
+	if e.has("selected"):
+		return DemoSelection.entry_error(e)
 	if not (e.get("uid") is float or e.get("uid") is int):
 		return "missing numeric uid"
 	if e.has("absent"):
@@ -1554,6 +1556,9 @@ static func check_expectations(expects: Array, snapshots: Array) -> Array:
 		var when: String = str(lo) if lo == hi else "%d-%d" % [lo, hi]
 		if e.has("absent"):
 			out.append(_check_absent(uid, lo, hi, when, snapshots))
+			continue
+		if e.has("selected"):
+			out.append(DemoSelection.verdict(e, lo, hi, when, snapshots))
 			continue
 		var field: String = str(e.get("field", ""))
 		var bounded: bool = e.has("min") or e.has("max")

@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/whichever-suits-2261.json",
+  "caption": "The new \"Orders by whichever of these suits\" setting. One order to attack goes to three units. The two on open ground hear the trumpet and march off at once. The third stands behind a hill that stops the call and hides the flag, so a rider takes it the order and it sets out later.",
+  "fixed_fps": 30,
+  "max_frames": 360,
+  "fps": 15,
+  "width": 720
+}

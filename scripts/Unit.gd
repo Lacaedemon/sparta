@@ -28,13 +28,13 @@ signal pooling(other: Unit)
 ## many times a leg's write is repeated, and never for an order carried out as given.
 signal order_outcome_reported(report)
 
-## Emitted when a drill is refused because the block stands in close order and the order's
-## close-order reading refuses it (CloseOrderDrill.Reading.REFUSE). Carries the sentence that
-## says why (CloseOrderDrill.refusal). Fires where the unit itself decides the refusal:
-## set_frontage, for any explicatio or duplicatio that reaches it (the combo step after a turn
-## does), and countermarch. A B (file-doubling) order is refused before it reaches the unit, in
-## Battle.enqueue_file_double, which says the refusal there. So what is said is what the block did.
-signal close_order_refused(text: String)
+## Emitted when the unit does not start a drill it is ordered. Carries the words that say why, to
+## follow its name: it is busy with something else (DrillRefusal), or it stands in close order and the
+## order's close-order reading refuses that (CloseOrderDrill.Reading.REFUSE, CloseOrderDrill.refusal).
+## Fires where the unit itself decides: at each drill's own start, and in set_frontage for any
+## explicatio or duplicatio that reaches it (the combo step after a turn does). A B (file-doubling)
+## order is refused before it reaches the unit, in Battle.enqueue_file_double, which says so there.
+signal drill_refused(text: String)
 
 enum State { IDLE, MOVING, FIGHTING, ROUTING, DEAD }
 
@@ -7333,8 +7333,8 @@ func set_frontage(files: int, anchor_offset: float = 0.0,
 			if close_order == CloseOrderDrill.Reading.REFUSE:
 				# A refusal the player chose (CloseOrderDrill.Reading.REFUSE): an expected outcome,
 				# said through the signal, not an error.
-				close_order_refused.emit(CloseOrderDrill.refusal(
-						"The explicatio" if widen else "The duplicatio"))
+				drill_refused.emit(CloseOrderDrill.refusal(
+						"explicatio" if widen else "duplicatio"))
 				return
 			# The file that stands in the drill stands while the block opens: the explicatio's on
 			# the flank this order holds, the duplicatio's on the flank its explicatio held.
@@ -10240,10 +10240,15 @@ func release_soldier_facing() -> void:
 ## clobbering the order that behaviour runs off (and keeps the live queue no further from
 ## its replay than the old drill flags did).
 func _can_drill() -> bool:
-	return state != State.FIGHTING and not _sim_soldier_facing.is_empty() \
-			and not has_move_target and target_enemy == null and support_target == null \
-			and not _reform_holding() \
-			and not is_order_turning() and not is_wheeling()
+	return DrillRefusal.why(self) == ""
+
+
+## _can_drill() for a drill the unit was ordered (`what`, "wheel"): when it cannot, it says why.
+func _can_start(what: String) -> bool:
+	if _can_drill():
+		return true
+	drill_refused.emit(DrillRefusal.words(self, what))
+	return false
 
 
 ## Conversio (about-face, Vegetius III): every soldier turns in place to reverse 180° at
@@ -10260,7 +10265,7 @@ func _can_drill() -> bool:
 ## instead of the front/rear ranks trading slots. The standalone drill is a queue entry
 ## (an ABOUT_FACE order created here, unrecorded); it no-ops unless the unit stands idle.
 func conversio() -> void:
-	if not _can_drill():
+	if not _can_start("face about"):
 		return
 	var order := Order.new_about_face()
 	_arm_in_place_turn(order)
@@ -10278,7 +10283,7 @@ func conversio() -> void:
 ## unit stands idle -- re-arming mid-turn would reset the start heading and corrupt the
 ## settled offset.
 func quarter_turn(dir: int) -> void:
-	if dir == 0 or not _can_drill():
+	if dir == 0 or not _can_start("turn to a flank"):
 		return
 	var order := Order.new_quarter_turn(dir)
 	_arm_in_place_turn(order)
@@ -10323,7 +10328,7 @@ const COMBO_STEP_TYPES: Array[int] = [
 ## when any step is not a supported kind (a push_error names it, since a caller building an
 ## unsupported chain is a programming error, not a battlefield refusal).
 func begin_combo(steps: Array[Order]) -> bool:
-	if steps.is_empty() or not _can_drill():
+	if steps.is_empty() or not _can_start("turn and widen"):
 		return false
 	for step in steps:
 		if not COMBO_STEP_TYPES.has(step.type):
@@ -10644,12 +10649,12 @@ func _moving_wheel_rate(hinge: Vector2) -> float:
 ## refuses, said out loud.
 func countermarch(variant: int,
 		close_order: int = CloseOrderDrill.Reading.OPEN_FIRST) -> void:
-	if not _can_drill():
+	if not _can_start("countermarch"):
 		return
 	if in_close_order(formation_mode) and countermarch_crosses():
 		if close_order == CloseOrderDrill.Reading.REFUSE:
 			# A refusal the player chose: expected, said through the signal, not an error.
-			close_order_refused.emit(CloseOrderDrill.refusal("The countermarch"))
+			drill_refused.emit(CloseOrderDrill.refusal("countermarch"))
 			return
 		var files: int = maxi(1, formation_files(soldiers))
 		if _begin_opening(UnitFormation.explicatio_stand_old_file(files,
@@ -11661,7 +11666,7 @@ func disengage_with_sacrifice(step_distance: float = disengage_step_distance,
 ## entry like the other drills (a WHEEL order created here, carrying the swing goal and the
 ## captured hinge); it no-ops unless the unit stands idle.
 func wheel(dir: int) -> void:
-	if dir == 0 or not _can_drill():
+	if dir == 0 or not _can_start("wheel"):
 		return
 	var order := Order.new_wheel(dir)
 	order.pivot = _wheel_pivot_point(dir)

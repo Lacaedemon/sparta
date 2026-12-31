@@ -6,10 +6,18 @@ extends RefCounted
 ## principes take over when they cannot win, and the triarii last of all. Pure functions.
 
 
+## How many lines `units` are drawn up in.
+static func count(units: Array) -> int:
+	var lines: Dictionary = {}
+	for u: Unit in units:
+		lines[u.line_index] = true
+	return lines.size()
+
+
 ## The `roster` of one side as {"in": the units of the lines sent in, "back": those of the lines that
 ## wait}, or {} for an army in one line. `waver` takes the units sent in so far and tells whether they
-## have lost heart, so that the next line goes in.
-static func sent_in(roster: Array, waver: Callable) -> Dictionary:
+## have lost heart, so that the next line goes in. The `first` lines from the front go in from the start.
+static func sent_in(roster: Array, waver: Callable, first: int = 1) -> Dictionary:
 	var by_line: Dictionary = {}
 	for u: Unit in roster:
 		by_line.get_or_add(u.line_index, []).append(u)
@@ -19,8 +27,9 @@ static func sent_in(roster: Array, waver: Callable) -> Dictionary:
 	order.sort()
 	var fighting: Array = []
 	var back: Array = []
-	for line: int in order:
-		if back.is_empty() and (LineOfFoes.standing(fighting).is_empty() or waver.call(fighting)):
+	for i in order.size():
+		var line: int = order[i]
+		if i < first or back.is_empty() and (LineOfFoes.standing(fighting).is_empty() or waver.call(fighting)):
 			fighting.append_array(by_line[line])
 		else:
 			back.append_array(by_line[line])

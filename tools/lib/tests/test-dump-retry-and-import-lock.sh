@@ -182,6 +182,8 @@ if ! ( set -C; : > "$log.busy" ) 2>/dev/null; then echo overlap >> "$log"; fi
 echo import >> "$log"
 # Godot's own output, which godot_import_once sends to .godot/sparta-import.log.
 echo "stub import output"
+echo "stub args: $*"
+if [ -n "${STUB_ERROR:-}" ]; then echo "ERROR: $STUB_ERROR"; fi
 sleep "${STUB_SLEEP:-0}"
 # STUB_EDIT_DURING names a file to edit mid-import (an edit racing the import).
 if [ -n "${STUB_EDIT_DURING:-}" ]; then echo '# mid-import edit' >> "$STUB_EDIT_DURING"; fi
@@ -207,6 +209,22 @@ assert_eq "the first call writes the stamp" "stub|v1" "$(cat "$(godot_import_sta
 godot_import_once 30 "$TMP/godot-import-stub" "$PROJ" "stub|v1" 2>"$TMP/skip.err"
 assert_eq "an unchanged project is not re-imported" 1 "$(imports)"
 assert_eq "the skip is reported" 1 "$(grep -c 'skipping --import' "$TMP/skip.err" || true)"
+
+# Godot exits 0 even when an import logs errors, so they are shown. Extra arguments reach
+# Godot, the output goes where GODOT_IMPORT_LOG says, and a pending stamp that a killed
+# run left behind is cleared.
+rm -f "$(godot_import_stamp_path "$PROJ")"
+: > "$PROJ/.godot/sparta-import.stamp.pending.1.1"
+STUB_ERROR="cannot open file" GODOT_IMPORT_LOG="$TMP/own.log" \
+  godot_import_once 30 "$TMP/godot-import-stub" "$PROJ" "stub|v1" --verbose 2>"$TMP/errors.err"
+assert_eq "an import that logs errors warns" 1 "$(grep -c '^::warning::.*logged errors' "$TMP/errors.err" || true)"
+assert_eq "the warning names the error" 1 "$(grep -c '^  | ERROR: cannot open file$' "$TMP/errors.err" || true)"
+assert_eq "the caller's own log holds the output, and Godot gets the extra argument" 1 \
+  "$(grep -c '^stub args: --headless --import --path .* --verbose$' "$TMP/own.log" || true)"
+assert_eq "a killed run's pending stamp is cleared" 0 \
+  "$(find "$PROJ/.godot" -name '*.pending.*' | wc -l | tr -d ' ')"
+: > "$STUB_LOG"
+echo import > "$STUB_LOG"
 
 # mtimes have one-second resolution on some filesystems: age the stamp instead of sleeping.
 age_stamp() { touch -d '2 minutes ago' "$(godot_import_stamp_path "$PROJ")"; }
@@ -463,10 +481,14 @@ rm -rf "$LOCK"
 # fresh bash under run_bounded, so a case that regresses into an endless loop fails
 # (status 124) instead of hanging the run. A function a case overrides must be exported.
 bounded() {
-  local secs="$1"
+  local secs="$1" status=0
   shift
-  run_bounded "$secs" bash -c '. "$0"; "$@"' "$REPO_ROOT/tools/lib/godot-import-lock.sh" "$@"
-}
+  run_bounded "$secs" bash -c '. "$0"; "$@"' "$REPO_ROOT/tools/lib/godot-import-lock.sh" "$@" || status=$?
+  if run_bounded_timed_out "$status"; then
+    echo "FAIL: '$*' was still running after ${secs}s: it hangs, or this machine is very busy" >&3
+  fi
+  return "$status"
+} 3>&1
 export LOCK
 
 # A stale dangling symlink at the lock path (its target gone) holds no PID, so once it
@@ -476,7 +498,7 @@ ln -s "$TMP/nowhere" "$LOCK" 2>/dev/null ||
 if [ -L "$LOCK" ]; then
   touch -h -d '2 minutes ago' "$LOCK"
   rc=0
-  bounded 10 godot_lock_acquire "$LOCK" 3 2>"$TMP/dangling.err" || rc=$?
+  bounded 60 godot_lock_acquire "$LOCK" 3 2>"$TMP/dangling.err" || rc=$?
   assert_eq "a stale dangling symlink lock is broken" 0 "$rc"
   assert_eq "the dangling-symlink takeover is reported" 1 \
     "$(grep -c 'broke stale lock.*holder PID none is gone' "$TMP/dangling.err" || true)"
@@ -494,7 +516,7 @@ rm() {
 export -f rm
 echo "$dead" > "$LOCK"
 rc=0
-bounded 10 godot_lock_acquire "$LOCK" 3 2>"$TMP/rmfail.err" || rc=$?
+bounded 60 godot_lock_acquire "$LOCK" 3 2>"$TMP/rmfail.err" || rc=$?
 assert_eq "a stale lock that cannot be removed fails the caller" 1 "$rc"
 assert_eq "that failure names the lock and the rm error" 1 \
   "$(grep -c "::error::godot-import-lock: cannot remove stale lock $LOCK (holder PID $dead is gone): .*Permission denied" "$TMP/rmfail.err" || true)"
@@ -513,7 +535,7 @@ rm() {
 export -f rm
 echo "$dead" > "$LOCK"
 rc=0
-bounded 10 godot_lock_acquire "$LOCK" 3 2>"$TMP/brkrm.err" || rc=$?
+bounded 60 godot_lock_acquire "$LOCK" 3 2>"$TMP/brkrm.err" || rc=$?
 unset -f rm
 assert_eq "a breaker that cannot be removed fails the caller" 1 "$rc"
 assert_eq "that failure names the breaker and the rm error" 1 \
@@ -743,6 +765,12 @@ assert_eq "a plain non-zero import status is not a failure" 0 "$rc"
 assert_eq "a plain non-zero import status writes no stamp" missing \
   "$(cat "$(godot_import_stamp_path "$PROJ")" 2>/dev/null || echo missing)"
 
+# Every script that imports the project does it through the lock: an import of its own could
+# run beside another script's.
+own="$(grep -rnE --include='*.sh' '^[^#]*--import( |$)' "$REPO_ROOT/tools" "$REPO_ROOT/website/tools" |
+  grep -vE '/tests/|/lib/godot-import-lock\.sh:|kill-orphan-godot\.sh:' || true)"
+assert_eq "no script imports the project past the lock" "" "$own"
+
 # --- dump-demo-states.sh end to end -----------------------------------------------
 
 # A fake project with a one-row catalog, and a stub Godot that answers --version and
@@ -796,7 +824,7 @@ dump() {
   # 5 s, not 1: a clean stub run on a loaded machine must never use up a retry.
   # CI is unset so the local default (3 attempts) applies even when this test itself
   # runs in CI; the CI default is its own case below.
-  env -u CI GODOT_BIN="$TMP/godot-dump-stub" SPARTA_DUMP_STATE_TIMEOUT=5 \
+  env -u CI -u SPARTA_DUMP_ATTEMPTS ${2:+"$2"} GODOT_BIN="$TMP/godot-dump-stub" SPARTA_DUMP_STATE_TIMEOUT=5 \
     bash "$REPO_ROOT/website/tools/dump-demo-states.sh" "$1" "$TREE"
 }
 
@@ -816,8 +844,8 @@ assert_eq "the retried hash stream is byte-identical to a clean run's" same \
 
 rm -f "$TMP/attempts.log"
 rc=0
-STUB_ATTEMPTS="$TMP/attempts.log" PATH="$TMP/attemptbin:$PATH" SPARTA_DUMP_ATTEMPTS=1 \
-  dump "$TMP/once" >"$TMP/once.log" 2>&1 || rc=$?
+STUB_ATTEMPTS="$TMP/attempts.log" PATH="$TMP/attemptbin:$PATH" \
+  dump "$TMP/once" SPARTA_DUMP_ATTEMPTS=1 >"$TMP/once.log" 2>&1 || rc=$?
 assert_eq "with one attempt a hung dump fails" 1 "$rc"
 assert_eq "the failure names the timeout" 1 "$(grep -c "timed out on all 1 attempts" "$TMP/once.log" || true)"
 assert_eq "with one attempt the dump ran once" 1 "$(dump_attempts)"

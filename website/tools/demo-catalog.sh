@@ -101,6 +101,7 @@ DEMOS=(
   "reserve_follows_the_line|demos/inputs/reserve-follows-the-line-2369.json|30|600|720|input"
   "word_of_a_foe|demos/inputs/word-of-a-foe-1625.json|30|540|720|input"
   "stands_by_plan|demos/inputs/stands-by-plan-2368.json|30|240|720|input"
+  "both_lines_go_in|demos/inputs/both-lines-go-in-2488.json|30|600|720|input"
   "round_the_flank|demos/inputs/round-the-flank-2375.json|60|1440|640|input"
   "echelon_form_up|demos/inputs/echelon-oblique-form-up.json|30|650|720|input"
   "tray_formation_deploy|demos/inputs/tray-formation-deploy.json|30|460|720|input"
@@ -218,7 +219,9 @@ DEMOS=(
   "horse_behind_a_thin_line|demos/inputs/horse-behind-a-thin-line-2140.json|30|360|720|input"
   "riders_round_the_ridge|demos/inputs/riders-round-the-ridge-2074.json|30|800|720|input"
   "rider_carries_the_order|demos/inputs/rider-carries-the-order.json|30|300|720|input"
+  "whichever_suits|demos/inputs/whichever-suits-2261.json|30|360|720|input"
   "word_along_the_line|demos/inputs/word-along-the-line.json|30|270|720|input"
+  "units_answer_together|demos/inputs/units-answer-together-1732.json|30|450|720|input"
   "word_comes_back|demos/inputs/word-comes-back.json|30|330|720|input"
   "second_line_goes_in|demos/inputs/two-lines-go-in-2489.json|30|950|720|input"
 )

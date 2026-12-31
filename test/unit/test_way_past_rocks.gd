@@ -32,20 +32,44 @@ func _wall() -> Array[Rect2]:
 
 func test_he_gets_past_two_rocks_without_turning_back() -> void:
 	for march: Array in MARCHES:
+		_goes_straight_through(march, _field(march[5]))
+
+
+# Deep water that lies off his way takes nothing from him: he weighs the whole way past the rocks as he
+# does on dry ground.
+func test_water_elsewhere_does_not_send_him_to_and_fro() -> void:
+	for march: Array in MARCHES:
 		var ground := _field(march[5])
-		var at: Vector2 = march[0]
-		var walked: float = 0.0
-		var turned_back: int = 0
-		var way := Vector2.ZERO
-		while at.distance_to(march[1]) > PACE and walked < 6000.0:
-			var step: Vector2 = ground.next_step(at, march[1], march[2], march[4], march[3])
-			var now: Vector2 = at.direction_to(step)
-			turned_back += int(now.dot(way) < 0.0)
-			way = now
-			at = at.move_toward(step, PACE)
-			walked += PACE
-		assert_lt(at.distance_to(march[1]), PACE + 0.1, "sent to %s he comes there" % march[1])
-		assert_eq(turned_back, 0, "sent to %s he never turns back on his way" % march[1])
+		ground.block_rect(Rect2(2340, 0, 60, 1600), false)
+		_goes_straight_through(march, ground)
+
+
+# Water across his way has its own crossings (FordPassage), so the ways past the rocks are left out of it.
+func test_water_across_his_way_is_left_to_the_fords() -> void:
+	var rocks: Array[Rect2] = [Rect2(500, 700, 200, 100), Rect2(900, 700, 200, 100)]
+	var ground := _field(rocks)
+	ground.block_rect(Rect2(0, 1000, 2400, 100), false)
+	ground.next_step(Vector2(600, 400), Vector2(600, 1400), 40.0, 0.0, 60.0)
+	assert_true(ground._ways.is_empty(), "no way past the rocks is weighed over the water")
+	ground.next_step(Vector2(600, 400), Vector2(600, 930), 40.0, 0.0, 60.0)
+	assert_eq(ground._ways.size(), 1, "one is on this side of it")
+
+
+# He walks `march` over `ground` and comes to its end without once turning back.
+func _goes_straight_through(march: Array, ground: PathField) -> void:
+	var at: Vector2 = march[0]
+	var walked: float = 0.0
+	var turned_back: int = 0
+	var way := Vector2.ZERO
+	while at.distance_to(march[1]) > PACE and walked < 6000.0:
+		var step: Vector2 = ground.next_step(at, march[1], march[2], march[4], march[3])
+		var now: Vector2 = at.direction_to(step)
+		turned_back += int(now.dot(way) < 0.0)
+		way = now
+		at = at.move_toward(step, PACE)
+		walked += PACE
+	assert_lt(at.distance_to(march[1]), PACE + 0.1, "sent to %s he comes there" % march[1])
+	assert_eq(turned_back, 0, "sent to %s he never turns back on his way" % march[1])
 
 
 func test_he_goes_round_when_the_gap_has_room_for_his_front_alone() -> void:

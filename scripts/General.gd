@@ -77,7 +77,8 @@ static func decide_army(team_units: Array, all_units: Array, doctrine: Dictionar
 
 	var roster: Array = _roster(team_units)
 	var threshold: float = float(doctrine.get("reserve_commit_morale_threshold", 0.0))
-	var lines: Dictionary = ArmyInLines.sent_in(roster, should_commit_reserves.bind(threshold))
+	var lines: Dictionary = ArmyInLines.sent_in(roster, should_commit_reserves.bind(threshold),
+			int(doctrine.get("lines_first", 1)))
 	if not lines.is_empty():
 		return _decision(select_plan(roster, all_units, doctrine), lines["in"], lines["back"], doctrine)
 

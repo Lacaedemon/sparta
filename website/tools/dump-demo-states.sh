@@ -98,7 +98,7 @@ for i in "${!DENSE_GAPS[@]}"; do
   [ "${DENSE_GAPS[i]}" -gt 0 ] || bad_dense_step
 done
 ONLY_CLIPS="${SPARTA_DUMP_CLIPS:-}"
-if [ -n "${CI:-}" ]; then
+if [ "${CI:-false}" != false ]; then
   DUMP_ATTEMPTS="${SPARTA_DUMP_ATTEMPTS:-1}"
 else
   DUMP_ATTEMPTS="${SPARTA_DUMP_ATTEMPTS:-3}"
@@ -154,7 +154,7 @@ GODOT_VERSION="$("$GODOT_BIN" --version 2>/dev/null | tail -n1 || true)"
 
 # Import so autoloads / class_name globals resolve in the target project -- under the
 # project's import lock, and only when the cache is stale for this tree and this Godot,
-# so parallel dumps of one project never import at the same time: at most two imports,
+# so parallel dumps of one project never import at the same time: two imports were seen,
 # one after the other, on a cold project and none on a warm one. The lock serialises
 # imports only, not an import against another run's dump
 # (tools/lib/godot-import-lock.sh has the measurements). An import that times out fails
@@ -162,11 +162,7 @@ GODOT_VERSION="$("$GODOT_BIN" --version 2>/dev/null | tail -n1 || true)"
 # ::warning:: with the tail of .godot/sparta-import.log and the dumps go on, as before.
 # With the version unknown the
 # stamp content is empty, which always imports rather than trust a cache it cannot match.
-IMPORT_STAMP=""
-if [ -n "$GODOT_VERSION" ]; then
-  IMPORT_STAMP="godot=$GODOT_BIN version=$GODOT_VERSION"
-fi
-godot_import_once "$DUMP_TIMEOUT" "$GODOT_BIN" "$PROJECT_DIR" "$IMPORT_STAMP"
+godot_import_project "$DUMP_TIMEOUT" "$GODOT_BIN" "$PROJECT_DIR"
 {
   printf 'os=%s\n' "$(uname -s)"
   printf 'godot=%s\n' "${GODOT_VERSION:-unknown}"
@@ -219,13 +215,13 @@ fresh_clip_out() {
   # tried 3 times, 1 s apart. If it still fails, that fails the whole run
   # (run_bounded_retry stops on a failed prepare step) rather than letting the next
   # attempt append to the last one's hash_stream.jsonl.
-  local try
+  local try why
   for try in 1 2 3; do
-    if rm -rf "$CLIP_OUT" 2>/dev/null && [ ! -e "$CLIP_OUT" ]; then
+    if why="$(rm -rf "$CLIP_OUT" 2>&1)" && [ ! -e "$CLIP_OUT" ]; then
       break
     fi
     if [ "$try" -eq 3 ]; then
-      echo "::error::could not clear $CLIP_OUT before dumping '$NAME' (3 tries); failing the run" >&2
+      echo "::error::could not clear $CLIP_OUT before dumping '$NAME' (3 tries); failing the run: ${why:-it is still there}" >&2
       return 1
     fi
     sleep 1
