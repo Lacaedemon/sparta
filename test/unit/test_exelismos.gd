@@ -118,6 +118,7 @@ func test_a_fight_breaks_it_off_and_nobody_drills_twice() -> void:
 	u.countermarch(CHO)
 	_tick(u, 30)
 	assert_false(u._can_drill(), "no other drill while it runs")
+	assert_eq(DrillRefusal.words(u, "wheel"), "cannot wheel while still countermarching")
 	u.state = Unit.State.FIGHTING
 	_tick(u)
 	assert_true(u._exelismos.is_empty(), "the men fight as they stand")

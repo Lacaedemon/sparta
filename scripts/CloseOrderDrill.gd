@@ -21,6 +21,6 @@ const READINGS := [Reading.OPEN_FIRST, Reading.REFUSE]
 const NAMES := {Reading.OPEN_FIRST: "open then drill", Reading.REFUSE: "refuse in close order"}
 
 
-## The words a refused drill (REFUSE) is reported with, naming the drill (`what`).
+## The words a unit refuses a drill (REFUSE) with, to follow its name. `what` names the drill.
 static func refusal(what: String) -> String:
-	return "%s refused: the drill is done in open order, and the block stands closer" % what
+	return "no %s -- it is done in open order, and the block stands closer" % what

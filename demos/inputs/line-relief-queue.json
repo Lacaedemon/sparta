@@ -62,6 +62,7 @@
     460
   ],
   "expect": [
+    {"tick": 190, "selected": [1]},
     {
       "tick": 8,
       "uid": 0,

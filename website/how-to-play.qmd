@@ -163,6 +163,28 @@ It reads "Arriving" in the last half metre of the final leg.
 The next two sections cover the special cases:
 a small sideways shift (**side-step**) and a larger turn (**centre pivot**).
 
+**When a unit cannot do what you order.**
+A regiment sent onto rock, or off the field, halts short of it and says so near the top of the screen.
+When you order several at once, those with the same answer share a line, such as
+"Infantry 1, Spearmen 1 and Archers 1: halting short of impassable ground".
+A line names up to three regiments and counts the rest.
+A regiment ordered to drill while it is busy says what keeps it from drilling, such as "cannot wheel on the march".
+
+::: {#fig-units-answer-together .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/units_answer_together.jpg">
+  <source src="media/units_answer_together.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Three regiments sent together onto rock answer that they halt short of it.
+On the march they are ordered to wheel, and answer that they cannot.
+:::
+
 **Disciplined vs. undisciplined units.** The centre-pivot march above is what a
 **disciplined** (trained, professional) unit executes. An **undisciplined** unit ---
 a levy or mob --- skips it: it turns to face its destination immediately and walks
@@ -780,7 +802,9 @@ Horsemen, squares and foot whose men keep no files still countermarch as one bod
 "Drills ordered in close order", under file-doubling, describes the opening and how to turn it off.
 
 All four drills fire from a standstill only: a unit that is marching, fighting, or
-already mid-maneuver ignores the key press. While one runs, the info panel reports it
+already mid-maneuver carries on, and tells you why it does not drill.
+A unit with no foe within about 30 m does not drill either.
+While one runs, the info panel reports it
 ("About-facing", "Quarter-turning", "Wheeling", "Countermarching (Macedonian)"), and any
 fresh order cancels the drill where it stands.
 

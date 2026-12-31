@@ -1,0 +1,4 @@
+{
+  "skip": true,
+  "reason": "A check for demo clips: a clip can now say which units its selection box must catch. Nothing in the game changes."
+}
