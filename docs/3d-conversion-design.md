@@ -260,6 +260,7 @@ scope** (they are gameplay changes; file separately if wanted):
   per-frame O(n³)). Relevant to the slot-ownership work (#547 lineage).
   **Since ruled out:** in Sparta a man's place is his file, rank and leader, not a point he is matched to
   (see [`related-games.md`](related-games.md)).
+
 - Arrival-time-normalized wheeling: per-soldier speed = `dist_i / t` with a
   shared `t`, so files stay dressed through a wheel with no explicit wheel
   math.

@@ -93,6 +93,7 @@ the first non-alpha build.
   `TakeClosestOffset` then gives each man the nearest point still free, and overwrites the row and column he had.
   This happens again whenever the grid is laid out afresh, as after a turn too large to wheel.
   So a man there has no lasting file, rank or leader.
+
 - **Design to learn from:** large-scale pathfinding and unit movement
   (directly relevant to our [collision design pillar](../PLAN.md) and issues
   [#164](https://github.com/Lacaedemon/sparta/issues/164) /
@@ -166,6 +167,7 @@ findings and the ideas adopted are in
 - **Conflicts with our rule on places:** on a move or a change of shape it matches men to points by the least total distance
   (Hungarian/Jonker-Volgenant).
   That is a better solver for the same design as 0 A.D.'s, and the men still keep no file or rank of their own.
+
 - **Design to learn from:** arrival-time-normalized
   wheeling (outside files speed up, inside files slow, everyone stays
   dressed); unit-carrier-on-a-spline movement with a lag throttle; the
@@ -516,6 +518,7 @@ Massive Armies states CC0 or CC-BY for its sounds.
 
 - *Orders travel with a man* (warstrategy, Field of Strategy III).
   Sparta has since done this in its own way ([`OrderCarriage.gd`](../scripts/OrderCarriage.gd)).
+
 - *Routed men rally only beside a leader* (Massive Armies), which Sparta now does too.
 - *A native crowd module tested against a script version*, with the same result on one thread or many (warstrategy).
 - *Every figure in the rules names its source or is marked an estimate* (warstrategy).
@@ -528,6 +531,7 @@ Massive Armies states CC0 or CC-BY for its sounds.
 - *Fylking's places.*
   Each man "has a slot in the ranks and steers to it" round an anchor, and is given a new one on a turn.
   That is the design ruled out at the top of this page.
+
 - *Thresholds for a whole group.*
   In warstrategy a group breaks by a "danger bar", and in Massive Armies an army breaks at a tenth of its strength.
   Sparta has the same weakness today, since `Unit.morale` is one number for a whole regiment.
@@ -602,6 +606,7 @@ predict a walker's stair speed from his own weight, leg power and the gradient.
   C-evo (public-domain source)**, which are different engines/languages and
   turn-based, so their design value beats their code value.
   The small battle projects with a permissive licence are in other languages too.
+
 - **Art:** the best opportunity is **0 A.D.'s CC-BY-SA 3.0 ancient-warfare
   library** -- bundle-safe with attribution under the [`asset-sources.md`](asset-sources.md)
   rules, but blocked for now by PLAN.md's CC0-only locked decision. If we ever
