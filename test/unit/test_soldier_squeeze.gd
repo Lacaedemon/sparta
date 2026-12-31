@@ -72,22 +72,23 @@ func test_a_head_on_clash_presses_each_man_the_same_whatever_the_crowd_order() -
 		assert_almost_eq(loads[1][m], loads[0][m], 1e-3 * loads[0][m] + 1e-3, "man %d of the file, %d the enemy" % [m, k])
 
 
-## A trunk at `at` as broad as an old beech, and a broad boulder far off.
-func _stand(at: Vector2) -> void:
+## Trunks as broad as an old beech at `ats`, and a broad boulder far off.
+func _stand(ats: Array) -> void:
 	GroundField.active = GroundField.from_terrain([])
 	GroundField.active.standing = StandingBodies.new()
-	for b: Vector3 in [Vector3(at.x, at.y, 3.3), Vector3(0, 300, 20)]:
-		GroundField.active.standing._patches.append({"rect": Rect2(b.x - 50, b.y - 50, 100, 100),
-				"spacing": 100.0, "radius": b.z, "columns": 1, "rows": 1, "spots": PackedVector2Array([Vector2(b.x, b.y)])})
+	for at: Vector2 in ats + [Vector2(0, 300)]:
+		var r: float = 20.0 if at == Vector2(0, 300) else 3.3
+		GroundField.active.standing._patches.append({"rect": Rect2(at.x - 50, at.y - 50, 100, 100),
+				"spacing": 100.0, "radius": r, "columns": 1, "rows": 1, "spots": PackedVector2Array([at])})
 
 
-## A trunk bears a press as the rock does (PushBackHold.trunk_into): a file of k men driven into a
+## A trunk bears a press as the rock does (PushBackHold.trunk_ways): a file of k men driven into a
 ## man against it presses him with their push; a step into it, 60 degrees off its centre, half;
 ## one along it, away from it or a step short of it (though within the boulder's reach), none.
 func test_a_trunk_bears_a_press_as_the_rock_does() -> void:
 	var ahead := Vector2(R + 3.3, 0)
 	for k in [1, 3, 6]:
-		_stand(ahead)
+		_stand([ahead])
 		var men := PressCrowd.file(k, Vector2(0, 0), Vector2(30, 0))
 		men.append(PressCrowd.Man.new(Vector2(0, 0)))
 		var press: float = 0.0   # over the last second, as for the rock
@@ -99,10 +100,34 @@ func test_a_trunk_bears_a_press_as_the_rock_does() -> void:
 	for case: Array in [[ahead, Vector2(PACE, 0), ACCEL], [ahead, Vector2.from_angle(PI / 3.0) * s / DELTA,
 			0.5 * s / (DELTA * DELTA)], [Vector2(0, R + 3.3), Vector2(PACE, 0), 0.0], [-ahead, Vector2(PACE, 0), 0.0],
 			[ahead + Vector2(2.0 * PACE * DELTA, 0), Vector2(PACE, 0), 0.0]]:
-		_stand(case[0])
+		_stand([case[0]])
 		var man := PressCrowd.Man.new(Vector2.ZERO, case[1], false)
 		man.vel = case[1]
 		assert_almost_eq(PressCrowd.tick([man]).compression[0], case[2], 0.01 * case[2] + 1e-3, "a step %s, a trunk at %s" % [case[1], case[0]])
+
+
+## A wedge of two trunks, or of a trunk and the rock, bears all of a press going between them, as a
+## corner of the rock does (RockFaces.borne); a press outside it, the share going most into one. A
+## man pressed by twice his strength the way `w` passes on the press his legs do not hold, ACCEL.
+func test_a_wedge_of_trunks_or_of_a_trunk_and_the_rock_bears_all_of_a_press_between_them() -> void:
+	var at := Vector2(40, 40)
+	var face: Array[Rect2] = [Rect2(40, -60, 40, 200)]   # its west face on x = 40, he stands on it
+	for wedge: Array in [[[] as Array[Rect2], -PI / 4.0, PI / 4.0], [face, 0.0, PI / 2.0]]:
+		var trunks: Array = []   # where each trunk stands, its radius and his from him
+		for a: float in ([wedge[1], wedge[2]] if wedge[0].is_empty() else [wedge[2]]):
+			trunks.append(at + Vector2.from_angle(a) * (R + 3.3))
+		_stand(trunks)
+		var c := SoldierPushBack.Crowd.new()
+		c.add_group(TOUCH, wedge[0])
+		c.add(at, at, Vector2.ZERO, 1.0, R, ACCEL, 0, 0, false, true)
+		for k in range(16):
+			var w := Vector2.from_angle(TAU * float(k) / 16.0)
+			var share: float = maxf(0.0, maxf(w.dot(Vector2.from_angle(wedge[1])), w.dot(Vector2.from_angle(wedge[2]))))
+			if w.angle() >= wedge[1] and w.angle() <= wedge[2]:
+				share = 1.0   # between them; on either edge, the dot is 1 too
+			var got: Vector3 = SoldierSqueeze.out(c, 0, 0.0, 2.0 * ACCEL, w, 0.0, DELTA)
+			assert_almost_eq(got.z, ACCEL * share, 1e-3 * ACCEL, "%s pressed the way %s" % ["two trunks" if wedge[0].is_empty() else "a trunk and the rock", w])
+			assert_almost_eq(got.y, ACCEL - got.z, 1e-3 * ACCEL, "and he passes on the rest")
 
 
 ## The edge of a man's ground holds him as rock does, but it is not a body: a file driving him
@@ -356,9 +381,9 @@ func test_a_felled_man_drives_with_nothing_and_a_press_passes_only_across_a_touc
 		assert_eq(Array(links[1]), [], "%s: he passes him no press" % case[3])
 
 
-## A man with no strength drives with nothing, but is in the body link his step made, shared in wu;
-## he takes no press link (shared by impulse), so his links share one unit.
-func test_a_man_with_no_strength_in_a_body_link_takes_no_press_link() -> void:
+## A man with no strength drives with nothing, but is in the body link his step made and the press
+## link to the man he pressed, both shared in impulse.
+func test_a_man_with_no_strength_is_in_his_body_link_and_his_press_link() -> void:
 	var c := SoldierPushBack.Crowd.new()
 	c.add_group(TOUCH, [])
 	var s := 0.006
@@ -367,11 +392,12 @@ func test_a_man_with_no_strength_in_a_body_link_takes_no_press_link() -> void:
 	c.add(Vector2(0, TOUCH), Vector2(0, TOUCH), Vector2.ZERO, 1.0, R, ACCEL, 0, 0, false, false)
 	c.pos[0] = c.start[0]   # contact took his whole step toward man 1
 	c.presses.note(0, 2, 5.0, 3)
-	var links: Array = SoldierSqueezeLinks.build(c, PackedInt32Array([0, 1]), PackedInt32Array([0]), DELTA)
+	var links: Array = SoldierSqueezeLinks.build(c, PackedInt32Array([0, 1, 0, 2]), PackedInt32Array([0, 1]), DELTA)
 	assert_eq(links[0][0], 0.0, "setup: with no strength he drives with nothing")
-	assert_eq(Array(links[1]), [0], "only his one link")
-	assert_eq(Array(links[2]), [1], "the body link to the man his step went toward")
-	assert_almost_eq(links[3][0], s, 1e-6, "shared by his step, in wu")
+	assert_eq(Array(links[1]), [0, 0], "his two links")
+	assert_eq(Array(links[2]), [1, 2], "to the man his step went toward, and the man he pressed")
+	assert_almost_eq(links[3][0], s / DELTA, 1e-4, "the first in the impulse taking his step took")
+	assert_eq(links[3][1], 5.0, "the second in the impulse parting them")
 
 
 ## A man's drive into the rock is borne by the rock (SoldierSqueezePass): a man beside him that
@@ -442,4 +468,70 @@ func test_a_man_pressed_by_the_rock_passes_on_all_of_it_and_no_load_jumps() -> v
 							+ 2.0 * (depths[j] - depths[o.y]) + PushBackRoundoff.at(Vector2(40, 40 + R + R))) / (DELTA * DELTA)
 					if absf(got.x - loads[o].x) > most or absf(got.y - loads[o].y) > most:
 						bad.append("%s: jumps from %s to %s, more than %s" % [at, loads[o], got, most])
+	assert_eq(bad.size(), 0, "\n".join(bad))
+
+
+## ([the load on each man beyond man 1], all that presses and drives man 1): man 1 at (40, 40)
+## steps `st` toward the men touching him the ways `ways`, as contact took it, and pressed man 2,
+## east of him, by impulse `j`; man 0 drives into him from the west with twice his strength.
+func _fan(st: Vector2, ways: Array[Vector2], j: float) -> Array:
+	var at := Vector2(40, 40)
+	var c := SoldierPushBack.Crowd.new()
+	c.add_group(TOUCH, [])
+	c.add(at - Vector2(TOUCH + 0.05, 0), at - Vector2(TOUCH, 0), Vector2.ZERO, 1.0, R, 2.0 * ACCEL, 0, 0, false, false)
+	c.pos[0] = c.start[0]   # contact took his whole step toward man 1
+	c.add(at - st, at, Vector2.ZERO, 1.0, R, ACCEL, 0, 0, false, false)
+	c.start[1] = at
+	var pairs := PackedInt32Array([0, 1])
+	for w: Vector2 in [Vector2.RIGHT] + ways:
+		c.add(at + w * TOUCH, at + w * TOUCH, Vector2.ZERO, 1.0, R, ACCEL, 0, 0, false, false)
+		pairs.append_array([1, c.pos.size() - 1])
+	c.presses.note(1, 2, j, c.pos.size())
+	var touching := PackedInt32Array(range(pairs.size() / 2))
+	var drive: float = SoldierSqueezeLinks.build(c, pairs, touching, DELTA)[0][1]
+	SoldierSqueeze.solve(c, pairs, touching, DELTA)
+	var own: Vector2 = c.step[1]   # as float32 positions round it
+	own -= Vector2.RIGHT * minf(0.0, own.x)   # a step back against the press spends no strength
+	var held: float = minf(c.compression[0], ACCEL - minf(ACCEL, own.length() / (DELTA * DELTA)))
+	return [c.compression.slice(2), drive + c.compression[0] - held]
+
+
+## A man pressed into men beyond him passes on all he does not hold to all of them, and to the man
+## he pressed (Crowd.presses) as well as to those his step goes into, however many and wherever they
+## stand, one he only grazes among them. As his step grows, each link's share moves by no more than
+## the step's change in impulse (or his roundoff, where a link starts) over the impulse of the link
+## to the man he pressed, and what he passes by no more than twice the step's change (his drive and
+## his legs' hold) and his roundoff, where his drive starts.
+func test_a_man_pressed_into_men_beyond_him_passes_it_to_them_all_and_no_load_jumps() -> void:
+	var s := 0.006   # wu: a step under ACCEL * DELTA^2
+	var r: float = PushBackRoundoff.at(Vector2(40, 40))
+	var gs: Array[float] = [0.0, r / 2.0, r, 1.5 * r, 2.0 * r, 4.0 * r, s / 4.0, s]
+	var j := 0.5   # the impulse he pressed man 2 with: about what a step of 0.008 wu takes
+	var bad: Array[String] = []
+	for k in range(9):   # his step's way, from north round east to south
+		var way := Vector2.from_angle(PI / 8.0 * float(k) - PI / 2.0)
+		for fan: Array in [[0.0], [-PI / 4.0, 0.0, PI / 4.0], [0.0, PI * 85.0 / 180.0], [-PI / 4.0, PI / 4.0, PI * 88.0 / 180.0]]:
+			var ways: Array[Vector2] = []   # none behind him, by man 0, nor on man 2
+			for a: float in fan:
+				var w: Vector2 = way.rotated(a)
+				if w.x > -0.5 and absf(w.angle()) > PI / 6.0:
+					ways.append(w)
+			var last: Array = []
+			for i in range(gs.size()):
+				var got: Array = _fan(way * gs[i], ways, j)
+				var loads: PackedFloat32Array = got[0]
+				var ulp: float = 8.0 * (got[1] + 2.0 * ACCEL) / 8388608.0   # float32 rounding in a sum of a few loads
+				var at := "way %s, men %s, step %s" % [way, ways, gs[i]]
+				var sum: float = 0.0
+				for f in loads:
+					sum += f
+				if absf(sum - got[1]) > ulp or Array(loads).min() < -ulp:
+					bad.append("%s: they bear %s, of %s" % [at, loads, got[1]])
+				if i > 0:
+					var dg: float = gs[i] - gs[i - 1] + r
+					var most: float = (dg + gs[i] - gs[i - 1]) / (DELTA * DELTA) + got[1] * (loads.size() + 1) * dg / (DELTA * j) + ulp
+					for m in range(loads.size()):
+						if absf(loads[m] - last[0][m]) > most:
+							bad.append("%s: man %d's load jumps from %s to %s, more than %s" % [at, m + 2, last[0][m], loads[m], most])
+				last = got
 	assert_eq(bad.size(), 0, "\n".join(bad))
