@@ -85,11 +85,11 @@
 #             list-item merge splices on lines added since the base (diff-scoped, committed
 #             changes only, like CI) and blank lines splitting a table (whole tracked tree),
 #             plus check-new-line-breaks.yml's missing semantic line breaks on the same
-#             added lines. Runs gha's own Node and Python scripts, fetched on first use
+#             added lines and on those of the website's *.qmd pages. Runs gha's own Node and Python scripts, fetched on first use
 #             into .check-cache/ at the commit SPARTA_CHECK_GHA_REF (default v2) resolves
-#             to. In the default set, but skips unless this diff touches *.md; name it to
-#             run it regardless. The Node checks skip when node is missing, the line-break
-#             check when python3 is.
+#             to. In the default set, but skips unless this diff touches *.md or *.qmd (only
+#             the line-break check reads *.qmd); name it to run it regardless. The Node checks
+#             skip when node is missing, the line-break check when python3 is.
 #
 # Usage:
 #   tools/check.sh                 # default set: validate, test, chars, comments, units, file_length, shell_tests, markdown, own_links
@@ -1607,10 +1607,11 @@ check_markdown() {
   #   - list-item merge splices, on lines ADDED since the base (diff-scoped, as in CI);
   #   - blank lines splitting a GFM table, over the whole tracked tree (as in CI);
   #     both from lint-markdown.yml, which keeps markdownlint itself advisory;
-  #   - missing semantic line breaks on the same added lines (check-new-line-breaks.yml).
+  #   - missing semantic line breaks on the same added lines (check-new-line-breaks.yml),
+  #     and on those of the website's *.qmd pages.
   # The first two are Node scripts and the third a Python one, all fetched from gha
   # rather than vendored so they stay identical to what CI runs. In the default set
-  # this skips unless the diff touches *.md; name it explicitly to run it regardless.
+  # this skips unless the diff touches *.md or *.qmd; name it explicitly to run it regardless.
   # Only the table check needs no base, so without one an explicit run checks just
   # that. Each runtime is optional on its own: a missing one skips only its checks.
   local have_node=1 have_python=1
@@ -1651,7 +1652,7 @@ check_markdown() {
   fi
   if [ -z "$MARKDOWN_REQUESTED" ]; then
     local changed
-    changed="$(cd "$PROJECT_ROOT" && git diff --name-only "$merge_base" HEAD -- '*.md')"
+    changed="$(cd "$PROJECT_ROOT" && git diff --name-only "$merge_base" HEAD -- '*.md' '*.qmd')"
     if [ -z "$changed" ]; then
       info "No committed Markdown changes since $base -- skipping (run 'tools/check.sh markdown' to force)."
       set_result markdown skip
@@ -1720,8 +1721,9 @@ check_markdown_node() {
 }
 
 # check_markdown_line_breaks <merge-base> -- check-new-line-breaks.yml's check on the
-# Markdown lines added since <merge-base>. The NLB_* inputs mirror the reusable
-# workflow's defaults, since this repo's caller overrides none of them. NLB_SCOPE is
+# lines added since <merge-base> to Markdown files and the website's *.qmd pages. The
+# NLB_* inputs mirror CI's: NLB_GLOBS is the caller's `globs`, and the rest are the
+# reusable workflow's defaults, which the caller leaves alone. NLB_SCOPE is
 # left at the checker's own default, as in CI: on a clean tree it reads the
 # committed lines, and on a dirty one the working tree, which keeps line numbers and
 # line text in step (pinning committed scope on a dirty tree reads one from HEAD and
@@ -1749,7 +1751,7 @@ check_markdown_line_breaks() {
   if have cygpath && [ "$max_path" -gt 0 ]; then
     local names f win
     names="$(mktemp)"
-    if ! ( cd "$PROJECT_ROOT" && git diff -z --name-only --diff-filter=d "$merge_base" -- '*.md' ) > "$names"; then
+    if ! ( cd "$PROJECT_ROOT" && git diff -z --name-only --diff-filter=d "$merge_base" -- '*.md' '*.qmd' ) > "$names"; then
       err "Could not list the Markdown files changed since $merge_base."
       rm -f "$names"
       return 1
@@ -1768,7 +1770,7 @@ check_markdown_line_breaks() {
   fi
   info "Missing semantic line breaks on lines added since $merge_base:"
   # PYTHONUTF8 keeps a Windows Python from decoding the Markdown as cp1252.
-  ( cd "$PROJECT_ROOT" && PYTHONUTF8=1 NLB_BASE_REF="$merge_base" NLB_GLOBS='*.md' \
+  ( cd "$PROJECT_ROOT" && PYTHONUTF8=1 NLB_BASE_REF="$merge_base" NLB_GLOBS='*.md *.qmd' \
       NLB_PATHS_IGNORE='' NLB_FAIL=true NLB_CLAUSE_BREAKS=true NLB_CLAUSE_MIN_LENGTH=80 \
       python3 "$dir/check-new-line-breaks.py" )
 }

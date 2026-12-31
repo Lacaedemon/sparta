@@ -510,6 +510,14 @@ catalog's `type=replay` rows, not just the scripted-input ones.
 Unlike frame capture, the dump reads **sim state, not the drawn frame**, so it runs under
 `--headless` (no real renderer needed) -- faster, and no window opens.
 
+**When a battle ends before the last tick asked for**, both paths write one closing snapshot with `"battle_over": true` and quit.
+A run without that mark and without its last tick was cut off.
+
+**Units that ran off the map** are listed under `"escaped"` in every snapshot after they went,
+each with its `uid`, `team`, the `men` it had left and the `tick` it was gone.
+A unit that is in neither list was cut down.
+A snapshot with nobody gone has no such list.
+
 Each `state_<tick>.json` holds the battle tick and a record per unit -- **including routing
 units**. The dumper walks the `"units"` and `"routers"` groups together (a ROUTING unit has
 left `"units"` but is still on the field and may rally -- the same union the victory check

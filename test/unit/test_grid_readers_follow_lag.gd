@@ -47,21 +47,23 @@ func _readings(u: Unit) -> Dictionary:
 	return r
 
 
-func _assert_unmoved(before: Dictionary, after: Dictionary, what: String) -> void:
+## `men_too` is whether the men kept their facing, so that the men they have in front hold as well.
+func _assert_unmoved(before: Dictionary, after: Dictionary, what: String, men_too: bool = true) -> void:
 	var a: PackedVector2Array = before["slots"]
 	var b: PackedVector2Array = after["slots"]
 	var worst := 0.0
 	for i in range(a.size()):
 		worst = maxf(worst, a[i].distance_to(b[i]))
 	assert_lt(worst, SLOT_EPS, "%s: sanity, the slot grid stands still" % what)
-	for key in ["grid_front", "near_front"]:
+	for key in (["grid_front", "near_front"] if men_too else ["grid_front"]):
 		var v0: Vector2 = before[key]
 		var v1: Vector2 = after[key]
 		assert_almost_eq(v1.x, v0.x, ANGLE_EPS, "%s: %s x holds" % [what, key])
 		assert_almost_eq(v1.y, v0.y, ANGLE_EPS, "%s: %s y holds" % [what, key])
 	assert_eq(after["reversed"], before["reversed"], "%s: the reversal holds" % what)
 	assert_eq(after["anchor"], before["anchor"], "%s: the anchor's near-front ranks hold" % what)
-	assert_eq(after["contact"], before["contact"], "%s: the contact set holds" % what)
+	if men_too:
+		assert_eq(after["contact"], before["contact"], "%s: the contact set holds" % what)
 
 
 ## An order's re-square of a fold far from a quarter hands it all to the lag in one tick.
@@ -76,13 +78,17 @@ func test_an_order_resquare_moves_no_grid_reader() -> void:
 	_assert_unmoved(before, _readings(u), "order re-square")
 
 
-## A small heading correction turns the heading at once and leaves the grid as a lag.
+## A heading correction turns the heading at once and leaves the grid as a lag. The men face the new
+## heading, so past half a quarter-turn it is their flank file that has a foe there before it.
 func test_a_heading_correction_moves_no_grid_reader() -> void:
 	var u := _unit()
 	var before := _readings(u)
 	u._reface(u.facing.rotated(deg_to_rad(60.0)))
 	assert_almost_eq(absf(u._grid_lag), deg_to_rad(60.0), ANGLE_EPS, "sanity: a 60 degree lag")
-	_assert_unmoved(before, _readings(u), "heading correction")
+	var after := _readings(u)
+	_assert_unmoved(before, after, "heading correction", false)
+	assert_almost_eq(after["near_front"].angle_to(before["near_front"].rotated(PI * 0.5)), 0.0, ANGLE_EPS,
+			"the men who meet a foe are the file on that flank")
 
 
 ## A fold past a quarter-turn handed partly to the lag across the quarter keeps its reversal:

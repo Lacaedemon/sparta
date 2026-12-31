@@ -78,9 +78,8 @@ if [ "${1:-}" = "--run-one" ]; then
     exit 2
   fi
   # A run that stopped short of its last requested tick without a battle_over snapshot was
-  # cut off. A replay clip's stream carries no battle_over marker, so a replay whose battle
-  # ends early lands here too: say so, and list it in truncated.txt beside the report,
-  # rather than measuring a partial run silently.
+  # cut off: say so, and list it in truncated.txt beside the report, rather than measuring a
+  # partial run silently.
   last="${ticks##*,}"
   if [ ! -f "$dir/$(printf 'state_%05d.json' "$last")" ] \
       && ! grep -q '"battle_over"' "$(ls "$dir"/state_*.json | tail -n 1)"; then

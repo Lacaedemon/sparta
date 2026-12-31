@@ -1360,15 +1360,29 @@ The men beside them cut them down,
 and the block goes on facing the way its ranks face and stands where the fight left it.
 :::
 
-Stopping at the edge makes a flank or rear attack cheaper for the attacker,
-since the defender's men facing away from it cannot strike back.
-In a test of 120 men against 120 in tight order, over the first 19 seconds,
-an attack on the rear cost the attacker no men
-and an attack on a flank about 3,
-where pushing in among the defender's ranks had cost it about 11 and 18.
-The defender lost a little fewer than before (about 39 instead of 46 in the rear,
-18 instead of 20 on a flank),
-because only the attacker's front rank now reaches it.
+The defender's men turn where they stand to face an attack on their flank or rear,
+and every man of theirs with an enemy before him strikes back (@fig-taken-in-the-flank).
+The file on that flank, or the rear rank, is then their front line.
+A man behind it fights too where an enemy comes in between the files.
+The attack still pays, since the defender is hit first and meets it on a side not drawn up for a fight.
+In a test of 120 foot against 120 in normal order, over 20 seconds of fighting,
+an attack on a flank cost the defender about 22 men and the attacker about 13,
+and an attack on the rear about 31 and 19.
+
+::: {#fig-taken-in-the-flank .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/taken_in_the_flank.jpg">
+  <source src="media/taken_in_the_flank.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Foot taken in the flank. 96 foot face up the field and as many enemy foot march into their right flank.
+The men turn where they stand, and the file on that flank fights as their front rank.
+:::
 
 A block that has broken and is fleeing is the exception:
 troops that catch it from behind or on a flank still push in among its ranks,
@@ -1399,7 +1413,7 @@ a lone man or a small party cut off in the press,
 two blocks that start a battle on top of each other,
 or a block overrun by a cavalry charge or a pursuit.
 He is not safe there.
-Only a block's front few ranks normally strike,
+Front to front, only a block's front few ranks normally strike,
 but once the centre of an enemy unit's men has got inside a block, past its fighting ranks,
 any man of the block with one of its men within reach strikes him too,
 whatever rank he stands in,
@@ -1410,12 +1424,8 @@ Front to front, the ranks in contact are never quite level,
 and in Loose order the two lines mix,
 but the fighting ranks deal with the men pushed in among them,
 and the ranks behind do not join in.
-An attack on a flank or the rear stops at the block's edge,
-so there too the men it presses on fight it as before.
-So none of this makes a straight frontal fight,
-or an attack on a flank or the rear, any deadlier:
+So none of this makes a straight frontal fight any deadlier:
 two blocks of 120 meeting front to front, in Tight, Normal or Loose order,
-or one attacking the other's flank or rear in Tight or Normal order,
 fight exactly as they did without it.
 Routing troops are left out of this.
 A routing enemy caught inside a block is struck only by its fighting ranks,
@@ -4491,6 +4501,9 @@ While a unit marches away it shows its **rear** to whatever it left --- so that 
 gets free **rear hits (&times;2)** until your unit is clear. Pull out at the right moment,
 or pull out into a disaster.
 :::
+
+A unit in a heavy fight drops the move where the enemy stands on its mark.
+It keeps one that leads away from him, however near the mark lies.
 
 Stop the unit and it re-engages anything nearby. Timing the disengage --- late enough
 that the enemy is committed, early enough that you survive the exit --- is one of the

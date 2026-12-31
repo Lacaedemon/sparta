@@ -267,6 +267,8 @@ enum Gait { WALK, JOG, RUN, SPRINT }
 ## - It crossed the threshold AND the destination now sits inside a living enemy's own footprint:
 ##   the order cancels outright, rather than blindly marching into ground the enemy now holds --
 ##   the actual motivating case for gating a plain move on engagement at all.
+##   A destination farther from him than the unit stands is no such ground: the unit is drawing off
+##   (OrderGuards.move_target_occupied_by_enemy).
 ##
 ## Only a NORMAL-stance plain move gets this guard (see _apply_order_cmd's two
 ## Order.new_move call sites): HOLD, CHASE, MARCH_TO_CONTACT, and every other non-NORMAL

@@ -768,7 +768,7 @@ when the pursuer meets the rallied block's rear.
 ### An enemy inside a block is struck by the men around him
 
 Only a block's near-front ranks strike (`Unit.engaged_soldier_indices`),
-and the front follows the slot grid,
+and the front is the side of the slot grid the men face,
 so an enemy that has got in behind those ranks would never be struck.
 `SoldierInteriorStrike` finds such enemies, and `SoldierMelee`'s interior pass,
 after the striking ranks have struck, has every other man of the block strike the nearest one within his reach.
@@ -777,6 +777,7 @@ It draws nothing when nobody is inside, so a fight without one is bit-identical 
 A point is inside a block when it lies behind the rearmost man of the striking set along `Unit.near_front_forward`
 and within the block's footprint:
 the grid's own rectangle (`MeleeFrontGeometry.grid_front`, `MeleeFrontProfile`) about the live men's mean,
+read from the side the men face (`MenAhead`),
 padded on the flanks and rear by `Unit.interior_strike_margin` (0 by default).
 An enemy soldier counts when both he and his unit's centre are inside,
 the unit's centre being its live men's mean, taken as the block's own footprint centre is
