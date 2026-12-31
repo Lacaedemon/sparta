@@ -7,8 +7,9 @@ extends RefCounted
 ## bears with the push men hold, not the jolt of stopping a run, which is a blow (PushBackStruck).
 ## He drives into the rock and the trunks as far as his step goes into them. He links to each body he drives into,
 ## in the impulse taking his step away took (mass times it, over delta), and to each man he pressed
-## (Crowd.presses) and still touches, in the impulse parting them: one unit, and the larger of the
-## two where a man is both. A felled man drives with nothing and is in no link.
+## (Crowd.presses) and still touches, in the impulse parting them, unless that man drives into him:
+## one unit, and the larger of the two where a man is both. A felled man drives with nothing and is
+## in no link.
 
 
 ## [drive, src, dst, wgt, frac] for crowd `c`: what each man drives with, each link's man, the man
@@ -56,24 +57,17 @@ static func build(c: SoldierPushBack.Crowd, pairs: PackedInt32Array, touching: P
 			drive[i] = maxf(drive[i], minf(c.strength[i], c.mass[i] * into / (delta * delta)))
 			frac[i] = into / (into + wide[i])
 	var p: PushBackPressed.Presses = c.presses
-	var body: PackedFloat32Array = wgt.duplicate()
-	var pressed := {}   # each press, as from * n + to: its impulse
-	for e in range(p.from.size()):
-		pressed[p.from[e] * n + p.to[e]] = p.j[e]
 	for e in range(p.from.size()):
 		var a: int = p.from[e]
 		var b: int = p.to[e]
-		if c.down[a] == 1 or c.down[b] == 1 or not link.has(a * n + b):
-			continue   # felled, or no longer touching
-		# Less the larger of b's drive back into him and b's press on him: never back up the press.
-		var back: float = maxf(body[link[b * n + a]] if link[b * n + a] >= 0 else 0.0, pressed.get(b * n + a, 0.0))
-		var j: float = maxf(0.0, p.j[e] - back)
+		if c.down[a] == 1 or c.down[b] == 1 or not link.has(a * n + b) or link[b * n + a] >= 0:
+			continue   # felled, no longer touching, or b drives into him: never back up the press
 		if link[a * n + b] >= 0:
-			wgt[link[a * n + b]] = maxf(wgt[link[a * n + b]], j)
-		elif j > 0.0:
+			wgt[link[a * n + b]] = maxf(wgt[link[a * n + b]], p.j[e])
+		else:
 			src.append(a)
 			dst.append(b)
-			wgt.append(j)
+			wgt.append(p.j[e])
 	return [drive, src, dst, wgt, frac]
 
 
