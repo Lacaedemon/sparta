@@ -1,4 +1,4 @@
-# Builds the optional C++ library (native/README.md) on Linux and on Windows, and checks that the
+# Builds the optional C++ library (native/README.md) on Linux, Windows and macOS, and checks that the
 # battle is the same bit for bit with it and without it. Every other workflow runs on the scripts
 # alone, as the game does for anyone who has not built the library.
 name: C++ library
@@ -25,7 +25,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: [ubuntu-latest, windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     defaults:
@@ -41,6 +41,15 @@ jobs:
 
       - name: Build the library
         run: tools/native/build.sh
+
+      - name: See that Macs as old as the game supports can load it
+        if: runner.os == 'macOS'
+        run: |
+          otool -arch all -l addons/sparta_native/sparta_native.macos.universal.dylib > load-commands.txt
+          oldest="$(awk '/LC_VERSION_MIN_MACOSX/ { want = "version" } /LC_BUILD_VERSION/ { want = "minos" }
+            want != "" && $1 == want { print $2; want = "" }' load-commands.txt | sort | xargs)"
+          echo "built for macOS: $oldest"
+          [ "$oldest" = "10.13 11.0" ]
 
       # The tests of the push-back and of the men's step pass on the scripts alone in "Godot CI".
       # Here they run in C++.
@@ -62,3 +71,36 @@ jobs:
           name: sparta-native-${{ matrix.os }}
           path: addons/sparta_native/
           if-no-files-found: error
+
+  # What the release workflow does with the library, so that a release is not the first to try it.
+  export:
+    name: Export the game with the library
+    needs: same-battle
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Godot project
+        uses: ./.github/actions/setup-godot-project
+        with:
+          install-gut: false
+
+      - name: Install export templates
+        run: tools/ci/install-export-templates.sh
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: sparta-native-*
+          path: ${{ runner.temp }}/library
+
+      - name: Have the exports carry the C++ library
+        run: tools/native/ship.sh "$RUNNER_TEMP"/library/*
+
+      - name: Fight in an exported Linux game
+        run: |
+          mkdir -p build/linux
+          godot --headless --export-release "Linux" build/linux/sparta.x86_64
+          tools/native/check-export.sh build/linux/sparta.x86_64

@@ -70,7 +70,7 @@ if [ -n "$OUT_DIR" ]; then
   export SPARTA_DEMO_STATE_DIR="$OUT_DIR"
 fi
 
-echo "Dumping $INPUT_RES state at ticks $TICKS…"
+echo "Dumping $INPUT_RES state at ticks ${TICKS}..."
 # --headless is fine: the dump reads sim state, not the drawn frame. The recorder quits itself
 # once the last armed snapshot is written, so no --quit-after tick count is needed. The outer
 # timeout is a backstop over the recorder's own in-engine safety nets, so a hung run is killed
