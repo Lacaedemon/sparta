@@ -2618,6 +2618,7 @@ func set_current_order(order: Order) -> void:
 		q.append(order)
 	orders = q
 	current_order = order
+	FacesFront.forget(self)
 	stands_beside_uid = order.cover_uid if order != null else -1
 	_stepped_off = false   # nobody has moved off on this one yet (MarchHeld)
 	march_front = Vector2.ZERO   # and nothing is said yet of its front (_settle_front_for)
@@ -2667,9 +2668,9 @@ func _apply_promoted_stance() -> void:
 
 
 ## Commit the march of a MOVE order just promoted to current, when no march is already in
-## flight. Phase stays NONE -- a queued leg is a plain march, exactly like a Battle-committed
-## plain move; the phased (rear-move) composite is only ever built on a fresh order at the
-## apply site. No-op for every other order kind, an already-marching unit, or a phased order.
+## flight. A leg to the rear opens with the turn a fresh order there would (NextLeg); any other
+## keeps phase NONE and is a plain march, exactly like a Battle-committed plain move.
+## No-op for every other order kind, an already-marching unit, or a phased order.
 ##
 ## Deliberately does NOT reset _move_order_peak_engaged_fraction here: a guarded leg promoted
 ## from behind a busy ATTACK/HOLD order is meant to inherit whatever peak accumulated while it
@@ -2685,6 +2686,9 @@ func _start_promoted_move() -> void:
 	if has_move_target or current_order.phase != Order.Phase.NONE:
 		return
 	_stepped_off = false   # nor on this leg, promoted the tick the last one ended
+	if NextLeg.turns_about(self, current_order):
+		_forget_cycle_charge()   # riders who were pulling back turn for this leg, as for a fresh order
+		return   # the march is committed once the men have turned
 	_settle_front_for(current_order.target_pos)
 	move_target = current_order.target_pos
 	has_move_target = true
@@ -4246,6 +4250,7 @@ func _think(delta: float) -> void:
 	# without the orderly path's arrival braking -- a charge must carry its speed through
 	# contact.
 	if has_move_target:
+		FacesFront.forget(self)
 		# A resumed march must settle any in-progress engage turn first, the same way the
 		# sibling chase/auto-advance/idle branches already do (see their own comments). This
 		# branch didn't need the guard before MARCH_TO_CONTACT existed -- no other stance
@@ -4280,7 +4285,8 @@ func _think(delta: float) -> void:
 		# 5px it should nearly be stopped; the speed guard keeps a moving unit decelerating instead
 		# of finalizing early and hard-snapping via the "no momentum while stationary" reset
 		# elsewhere in this tick. Intermediate waypoints pop on position alone, so a queued
-		# route rolls through each corner at pace instead of halting leg by leg.
+		# route rolls through each corner at pace instead of halting leg by leg, unless the
+		# next leg goes back the way it came (NextLeg.goes_back).
 		var on_last_leg: bool = not _has_queued_move_leg()
 		# A block keeping on its men marches by its guide (guide_route): the march is done when he
 		# has walked it (SoldierKeepingGuide.arrived), and `position` only reads where the men are.
@@ -4299,7 +4305,8 @@ func _think(delta: float) -> void:
 		# with no positive brake rate (decel <= 0) can never bleed speed, so it finalizes
 		# on position alone -- the pre-braking contract -- instead of hanging on the
 		# speed guard forever.
-		var halts: bool = on_last_leg or mark != move_target   # or short of friends, whatever leg follows
+		# Or short of friends, whatever leg follows, or at a mark it turns about on for the next leg.
+		var halts: bool = on_last_leg or mark != move_target or NextLeg.goes_back(self)
 		var must_stop: bool = halts and arrival_brake_rate() > 0.0
 		var no_nearer: bool = _comes_no_nearer(move_target, delta)
 		# Or the block has come as far as its men can, some held short of their places at the mark
@@ -4345,6 +4352,7 @@ func _think(delta: float) -> void:
 								or _sim_soldier_pos[guide].distance_to(current_order.target_pos + post) > guide_reach():
 							break
 						walked_to = current_order.target_pos
+					ordered_facing = Vector2.ZERO
 					has_move_target = false
 					retire_current_order()
 		else:
@@ -4417,7 +4425,8 @@ func _think(delta: float) -> void:
 		# (died/routed/left range) while a re-face turn was still running, settle it here so
 		# the soldier-body arrival doesn't stay frozen indefinitely (folding the partial
 		# rotation into _formation_angle so the bodies don't surge when the arrival re-enables).
-		if _engage_turn_target != Vector2.ZERO:
+		# A block that keeps its ground turns to its own front again instead (FacesFront).
+		if not FacesFront.turns_back(self, delta) and _engage_turn_target != Vector2.ZERO:
 			_settle_engage_turn()
 		state = State.IDLE
 
@@ -5085,7 +5094,7 @@ func _move_to(point: Vector2, delta: float, orderly: bool = false, formed_turn: 
 	# the speed from which the unit can still stop exactly at the point -- with a d/delta
 	# ceiling so the target never asks to cross the point in one tick (the same arrive
 	# profile the soldier bodies use for their slots). An orderly march brakes on its
-	# route's LAST leg, or on one that halts short of friends (`halts`), and a brake_arrival
+	# route's LAST leg, or on one that halts short of friends or before the way back (`halts`), and a brake_arrival
 	# combat mover (the caracole pull-back, whose goal is a turn-around point, not a target
 	# to hit) brakes too. Other combat
 	# chases and kiting must charge through at full pace (the strike spends
@@ -5478,6 +5487,7 @@ func _flanking_maneuver_reflow(enemy: Unit = null, wrap_files: int = flanking_ma
 ## ENGAGE_TURN_FIGHT_TOLERANCE); the caller withholds the strike while still turning. Reuses
 ## the drill turns' arrival-freeze + _formation_angle-absorb, so the bodies hold their ground.
 func _face_for_action(point: Vector2, delta: float, enemy_unit: Unit = null) -> bool:
+	FacesFront.note(self)
 	# An omnidirectional formation (Square/Schiltron) presents no weak facing, so it never
 	# needs to turn the whole grid to bring a "front" to bear on one specific attacker --
 	# every side already stands ready. Skipping the engage-turn here isn't just an
@@ -5846,7 +5856,8 @@ func _settle_engage_turn() -> void:
 ## at a time, on every tick the block is out of contact and not turning in place
 ## (_bleed_absorbed_fold); an order (_square_fold_for_order) or the rally squares it sooner with
 ## the rest of the fold. Like a snap-absorb, it clears the drill record (_drill_turn_fold).
-## TODO(#1860): a drilled quarter under an absorbed fold loses its one-step re-deal.
+## A drilled quarter under such a turn is thus not dealt again in one step: the block comes round as
+## it marches off, where a re-deal sends its men back to form first and costs it ten seconds.
 func _face_dir(dir: Vector2, absorb: bool = false) -> void:
 	if dir.length_squared() <= 0.0001:
 		return
@@ -6056,7 +6067,8 @@ func _advance_grid_lag(delta: float) -> void:
 	if _resquare_pending and _contact_cleared() and not is_maneuver_turning():
 		_run_waiting_resquare()
 	if not _grid_lag_resquare and _absorbed_fold != 0.0 and delta > 0.0 and not _in_enemy_contact \
-			and not _resquare_pending and not is_maneuver_turning() and not _loosing:
+			and not _resquare_pending and not is_maneuver_turning() and not _loosing \
+			and _front_wait == 0.0:   # men about to face front again do not wheel off it first
 		_give_back_grid_lag()
 		_bleed_absorbed_fold(delta)
 		return
@@ -8358,7 +8370,8 @@ func stands_unordered() -> bool:
 ## The points the guide (man `guide`) walks: on a march (marches_on_guide), his own post in the
 ## block laid at the order's destination on the leg's front (GuideWheel; unchanged where it does not wheel), where the order's geometry puts
 ## the right-hand file leader, then his post at the end of each queued leg that will march on him
-## too (_rolls_on) with no wheel between, so he walks a route of legs through without halting at each; otherwise
+## too (_rolls_on) with no wheel between, so he walks a route of legs through without halting at each,
+## short of one the men turn about for (NextLeg.needs_a_turn_about), where he halts first; otherwise
 ## guide_path. That he walks on through a leg's end, slowing only for the turn
 ## (SoldierKeepingGuide.step), is the sim's own modelling. Until the order has reached the men
 ## (order_response_delay) he keeps walking what he was walking when it came (_guide_held_route,
@@ -8378,7 +8391,8 @@ func guide_route(guide: int) -> PackedVector2Array:
 	if GuideWay.mark(self) == move_target:
 		route[0] = ComingOut.led_to(self, move_target) + post
 	for k in range(1, orders.size()):
-		if not _rolls_on(orders[k]) or GuideWheel.wheels_between(self, orders[k - 1].target_pos \
+		if not _rolls_on(orders[k]) or (k == 1 and NextLeg.needs_a_turn_about(self)) \
+				or GuideWheel.wheels_between(self, orders[k - 1].target_pos \
 				if k > 1 else move_target, orders[k].target_pos):
 			break
 		route.append(orders[k].target_pos + post)
@@ -9377,6 +9391,12 @@ var _per_soldier_facing: bool = false
 # FIGHTING (a re-face for action, not an idle maneuver); a fresh combat re-face is throttled so
 # it does not re-arm every tick.
 var _engage_turn_target: Vector2 = Vector2.ZERO
+# The front a block that keeps its ground stood on when its men turned to a foe, ZERO for none, and for
+# how many seconds since it has stood with no foe to keep it turned (FacesFront).
+var _own_front: Vector2 = Vector2.ZERO
+var _front_wait: float = 0.0
+# How long its officer waits before he has it face front again. The sim's own figure.
+@export var front_again_after: float = 3.0
 var _engage_turn_start_facing: Vector2 = Vector2.ZERO
 # The file count the unit presented just BEFORE the turn was armed, and the enemy it is
 # turning to face -- captured once at arm time so the settle step can reshape the frontage
@@ -10369,6 +10389,9 @@ func quarter_turn_explicatio(dir: int,
 func _arm_combo_step(step: Order) -> bool:
 	match step.type:
 		Order.Type.ABOUT_FACE, Order.Type.QUARTER_TURN:
+			# The turn is the later step, so a re-square the last one left waiting is dropped, as a
+			# drill on its own drops one (_start_atomic_response): it would square this turn away.
+			_resquare_pending = false
 			_arm_in_place_turn(step)
 			return true
 		Order.Type.FRONTAGE:
@@ -13623,6 +13646,7 @@ func _rout() -> void:
 	clear_orders()
 	_reform_on_arrival = false
 	_engage_turn_target = Vector2.ZERO # cancel any engage re-face turn
+	FacesFront.forget(self)
 	_engage_turn_enemy = null
 	# A cycle charge's pull-back and the way back it rides on die with the rout: a rallied unit
 	# drives in afresh, noting its way back off its own next run. Forgotten here, since a router
@@ -14896,6 +14920,7 @@ func to_snapshot_dict() -> Dictionary:
 		"combat_intermixing": _combat_intermixing,
 		"per_soldier_facing": _per_soldier_facing,
 		"engage_turn_target": _engage_turn_target,
+		"own_front": _own_front, "front_wait": _front_wait, "front_again_after": front_again_after,
 		"engage_turn_start_facing": _engage_turn_start_facing,
 		"engage_turn_old_files": _engage_turn_old_files,
 		"reform_on_arrival": _reform_on_arrival,
@@ -15272,6 +15297,9 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	_combat_intermixing = float(d["combat_intermixing"])
 	_per_soldier_facing = bool(d["per_soldier_facing"])
 	_engage_turn_target = d["engage_turn_target"]
+	_own_front = d.get("own_front", Vector2.ZERO)
+	_front_wait = float(d.get("front_wait", 0.0))
+	front_again_after = float(d.get("front_again_after", front_again_after))
 	_engage_turn_start_facing = d["engage_turn_start_facing"]
 	_engage_turn_old_files = int(d["engage_turn_old_files"])
 	_reform_on_arrival = bool(d["reform_on_arrival"])

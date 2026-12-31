@@ -197,6 +197,8 @@ DUMP_TIMEOUT="${SPARTA_DUMP_STATE_TIMEOUT:-300}"
 . "$SCRIPT_DIR/lib/isolated-user-dir.sh"
 # shellcheck source=lib/gut-run-log.sh
 . "$SCRIPT_DIR/lib/gut-run-log.sh"
+# shellcheck source=lib/check-scope-notes.sh
+. "$SCRIPT_DIR/lib/check-scope-notes.sh"
 
 DEFAULT_CHECKS=(validate test chars comments units file_length shell_tests markdown own_links)
 ALL_CHECKS=(validate test chars comments units file_length shell_tests markdown own_links coverage patch_coverage lint links demo_defects)
@@ -2022,8 +2024,20 @@ run_check() {
   fi
 }
 
+# Say under the summary what this run did not look at: uncommitted edits, and, for a list of
+# checks given by hand ($1 non-empty), any default check or lint that the diff calls for.
+scope_notes() {
+  local by_hand="$1" base merge_base
+  shift
+  note_uncommitted_edits "$PROJECT_ROOT" "$@"
+  [ -n "$by_hand" ] || return 0
+  base="$(resolve_comments_base)" || return 0
+  merge_base="$(git -C "$PROJECT_ROOT" merge-base HEAD "$base" 2>/dev/null)" || return 0
+  note_omitted_checks "$PROJECT_ROOT" "$merge_base" "${DEFAULT_CHECKS[*]} lint" "$@"
+}
+
 main() {
-  local checks=()
+  local checks=() by_hand=1
   for arg in "$@"; do
     case "$arg" in
       -h|--help) usage; exit 0 ;;
@@ -2036,6 +2050,7 @@ main() {
   done
   if [ ${#checks[@]} -eq 0 ]; then
     checks=("${DEFAULT_CHECKS[@]}")
+    by_hand=""
   fi
 
   # De-duplicate (order-preserving) so e.g. `all validate` or repeated names run
@@ -2095,6 +2110,7 @@ main() {
       *)    printf '  %sFAIL%s  %s\n' "$C_RED" "$C_RESET" "$name"; failed=1 ;;
     esac
   done
+  scope_notes "$by_hand" "${checks[@]}"
   if [ "$failed" -ne 0 ]; then
     printf '\n%sSome checks failed.%s\n' "$C_RED$C_BOLD" "$C_RESET"
     exit 1

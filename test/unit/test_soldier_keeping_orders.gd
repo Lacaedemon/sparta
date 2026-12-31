@@ -64,7 +64,7 @@ func _march(u: Unit) -> Dictionary:
 
 
 ## The block stands on the order's destination in shape, every man at rest on his place.
-func _check_halted(u: Unit, dest: Vector2, what: String) -> void:
+func _check_halted(u: Unit, dest: Vector2, what: String, front: Vector2 = Vector2.DOWN) -> void:
 	var places: PackedVector2Array = SoldierKeeping.targets(u, u.soldiers)["places"]
 	var off: float = 0.0
 	var fastest: float = 0.0
@@ -77,7 +77,7 @@ func _check_halted(u: Unit, dest: Vector2, what: String) -> void:
 			"%s: the block stands on the destination (%.3f wu off)" % [what, u.position.distance_to(dest)])
 	assert_eq(u.state, Unit.State.IDLE, "%s: the march is done" % what)
 	assert_null(u.current_order, "%s: and its order retired" % what)
-	assert_true(u.facing.is_equal_approx(Vector2.DOWN), "%s: the front never turned (%s)" % [what, u.facing])
+	assert_true(u.facing.is_equal_approx(front), "%s: the front is %s, not %s" % [what, u.facing, front])
 
 
 func test_a_keeping_block_marches_on_its_guide_to_the_order_and_halts() -> void:
@@ -883,9 +883,9 @@ func test_a_quarter_turn_in_the_route_is_taken_at_the_speed_the_guide_can_turn()
 	_quarter_turn(_block(51), Unit.GAIT_SPRINT, "sprint")
 
 
-func test_a_route_doubling_back_is_taken_at_the_speed_the_guide_can_turn() -> void:
+func test_a_route_doubling_back_is_halted_for_and_turned_about() -> void:
 	# The second leg runs back the way the first came (a shift right-click behind the block): the
-	# guide slows for the about turn as for any other, and goes no further than the leg's end.
+	# guide halts at the first leg's end, and the men turn about there and go back facing their way.
 	var u := _block(45)
 	var end: Vector2 = u.position + Vector2(0.0, 120.0)
 	var dest: Vector2 = u.position + Vector2(0.0, 40.0)
@@ -893,7 +893,7 @@ func test_a_route_doubling_back_is_taken_at_the_speed_the_guide_can_turn() -> vo
 	var o: Dictionary = _overrun(u)
 	assert_true(o["speed"] >= 0.0, "the first leg ends")
 	assert_true(o["past"] <= _turn_bound(u), "he goes %.2f wu past the first leg's end" % o["past"])
-	_check_halted(u, dest, "doubling back")
+	_check_halted(u, dest, "doubling back", Vector2.UP)
 
 
 func test_a_sprint_doubling_back_slows_for_the_turn_as_a_walk_does() -> void:
@@ -916,7 +916,7 @@ func test_a_waypoint_given_twice_then_a_leg_back_is_braked_for() -> void:
 	var o: Dictionary = _overrun(u)
 	assert_true(o["past"] <= _turn_bound(u), "he goes %.2f wu past the spot" % o["past"])
 	_tick(u, MARCH_STEPS)
-	_check_halted(u, dest, "a spot given twice")
+	_check_halted(u, dest, "a spot given twice", Vector2.UP)
 
 
 func test_a_quarter_turn_split_by_a_point_a_tenth_off_the_corner_is_one_quarter_turn() -> void:

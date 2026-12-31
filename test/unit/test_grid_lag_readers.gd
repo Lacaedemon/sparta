@@ -197,6 +197,22 @@ func test_a_file_double_over_a_folded_re_square_arms_it_to_run_again() -> void:
 	assert_eq(UnitFormation.frontage(u), files, "with its files still across the facing")
 
 
+func test_a_turn_after_a_file_double_in_one_drill_is_not_squared_away() -> void:
+	# The same folded re-square, with a quarter-turn chained after the files widen. The widening
+	# leaves the re-square waiting; run after the turn, it would square the turn away with the rest.
+	var u := _unit()
+	_stand_resquare(u, -PI * 0.5, PI / 3.0)
+	var steps: Array[Order] = [_plain_double(), Order.new_quarter_turn(1)]
+	assert_true(u.begin_combo(steps), "setup: the drill is taken up")
+	assert_true(u.is_order_turning(), "setup: the files have widened and the turn is on")
+	for _t in range(240):
+		u._physics_process(1.0 / 60.0)
+		u.step_sim_soldiers(1.0 / 60.0)
+	assert_false(u.is_order_turning(), "setup: the turn is done")
+	assert_almost_eq(wrapf(u.grid_fold(), -PI, PI), -PI * 2.0 / 3.0, 0.001,
+			"the men have turned a quarter where they stood, and the block has not turned after them")
+
+
 func test_a_transposition_off_a_half_turn_fold_turns_the_grid_as_the_whole_fold_would() -> void:
 	# A half-turn fold with a re-square lag of minus 60 degrees stands the grid 120 degrees
 	# off. The file double turns it onto the heading exactly as it would a 120 degree fold:

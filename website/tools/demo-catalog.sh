@@ -23,6 +23,7 @@ DEMOS=(
   "back_step|demos/inputs/backstep.json|30|300|640|input"
   "arrow_nudge|demos/inputs/arrow-nudge.json|30|330|640|input"
   "about_face|demos/inputs/about-face.json|30|300|640|input"
+  "there_and_back|demos/inputs/there-and-back-1810.json|30|630|720|input"
   "wheel|demos/inputs/wheel.json|30|340|640|input"
   "square|demos/inputs/anti-cav-square.json|30|300|640|input"
   "schiltron|demos/inputs/schiltron.json|30|300|640|input"
@@ -166,7 +167,7 @@ DEMOS=(
   "cavalry_inside_foot|demos/inputs/melee-reface-keeps-grid-1792.json|30|300|720|input"
   "foes_inside_a_block|demos/inputs/party-inside-a-block-1858.json|30|450|720|input"
   "taken_in_the_flank|demos/inputs/taken-in-the-flank-1855.json|30|760|720|input"
-  "absorb_toward_square|demos/inputs/absorb-against-engage-fold-1868.json|30|550|720|input"
+  "face_front_again|demos/inputs/face-front-again-2506.json|30|350|720|input"
   "near_quarter_redeal|demos/inputs/near-quarter-redeal-1865.json|30|500|720|input"
   "march_start_catch_up|demos/inputs/march-start-catch-up-1880.json|30|160|640|input"
   "cavalry_wheel_past_threshold|demos/inputs/cavalry-wheel-past-threshold-1915.json|30|260|720|input"
@@ -218,6 +219,7 @@ DEMOS=(
   "rider_carries_the_order|demos/inputs/rider-carries-the-order.json|30|300|720|input"
   "word_along_the_line|demos/inputs/word-along-the-line.json|30|270|720|input"
   "word_comes_back|demos/inputs/word-comes-back.json|30|330|720|input"
+  "second_line_goes_in|demos/inputs/two-lines-go-in-2489.json|30|950|720|input"
 )
 
 # The SPARTA_DUMP_CLIPS narrowing helpers (demo_catalog_selected,
