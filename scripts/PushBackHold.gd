@@ -5,11 +5,11 @@ extends RefCounted
 const Crowd = preload("res://scripts/PushBackCrowd.gd")
 
 
-## Hold every body of `c` the rock holds on the rock's margin, note the way it held him on each
-## axis it moved him (rock_n, read by rock_holds) and drop the speed carrying him into it. Marks
-## each man it moves in `heat`. Looks only at the men `heat` marks as moved this pass: the others
-## stand where the step's own backstop (SoldierBodies._keep_out_of_terrain) or an earlier pass last
-## held them off.
+## Hold every body of `c` the rock holds on the rock's margin, noting the way it held him on each
+## axis it moved him (rock_n, read by rock_holds); the speed carrying him into it is dropped (what
+## presses him SoldierSqueeze reads once contact is done). Marks each man it moves in `heat`.
+## Looks only at the men `heat` marks as moved this pass: the others stand where the step's own
+## backstop (SoldierBodies._keep_out_of_terrain) or an earlier pass last held them off.
 static func _rock(c: Crowd, heat: PackedByteArray) -> void:
 	if c.holds.find(1) < 0:
 		return   # no rock on the field, or nobody it holds
@@ -71,12 +71,11 @@ static func _lay_fence(c: Crowd) -> void:
 
 
 ## Hold every body of `c` inside his `fence`, as _rock holds him off the rock, noting the way it
-## held him (fence_n, read by fence_holds); the speed carrying him past it beyond his own speed that
-## way (Crowd.own, as his step left him) is dropped. The fence holds off what contact carries him,
-## never his own running: a runner off his ground, caught from behind, runs on at his own pace.
-## Marks each man it moves in `heat`, and looks only at the men `heat` marks as moved this pass.
-## The edge of his ground is a bound on where contact may carry him, not a body pressing on him,
-## so its hold adds nothing to his compression.
+## held him (fence_n, read by fence_holds), adding nothing to his compression (the edge is no body),
+## and the speed carrying him past it beyond his own speed that way (Crowd.own, as his step left
+## him) is dropped. The fence holds off what contact carries him, never his own running: a runner
+## off his ground, caught from behind, runs on at his own pace. Marks each man it moves in `heat`,
+## and looks only at the men `heat` marks as moved this pass.
 static func _fence(c: Crowd, heat: PackedByteArray) -> void:
 	if heat.find(1) < 0:
 		return   # nobody moved
@@ -249,9 +248,9 @@ static func trunk_into(c: Crowd, i: int, d: Vector2) -> float:
 	return most
 
 
-## Move man `i` of `c` out to `q`, where something holds him off: he is marked in `heat`, and the
-## speed carrying him into it beyond that of `own` is dropped (`own` ZERO: all of it). Returns the
-## way the hold moved him, back off what held him.
+## Move man `i` of `c` out to `q`, where something holds him off: nothing is added to his
+## compression, he is marked in `heat`, and the speed carrying him into it beyond that of `own` is
+## dropped (`own` ZERO: all of it). Returns the way the hold moved him, back off what held him.
 static func _hold(c: Crowd, i: int, q: Vector2, own: Vector2, heat: PackedByteArray) -> Vector2:
 	var p: Vector2 = c.pos[i]
 	var push: float = p.distance_to(q)

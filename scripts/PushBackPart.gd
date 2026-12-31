@@ -11,9 +11,8 @@ const Crowd = preload("res://scripts/PushBackCrowd.gd")
 ## overlap this tick. A man the other presses (see the class doc) pushes back on him with the
 ## impulse that would undo the overlap left (the other's mass times the parting speed asked), up to
 ## what his strength has left this tick (`left`); the ground under him takes it, so he is moved by
-## J less his push and the other by the rest. Who pressed whom, with J, goes to Crowd.presses
-## (SoldierSqueeze reads the force on each man from it once contact is done). Marks each man it
-## moves in `heat`.
+## J less his push and the other by the rest. Who pressed whom, with J, goes to Crowd.presses.
+## Marks each man it moves in `heat`.
 static func _part(c: Crowd, pairs: PackedInt32Array, touch_sq: PackedFloat32Array,
 		hot: PackedByteArray, back: bool, delta: float, left: PackedFloat32Array,
 		heat: PackedByteArray) -> int:

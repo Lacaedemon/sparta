@@ -31,8 +31,7 @@ static func hold() -> void:
 
 ## Note where every man of `units`, and each unit, stands before the bodies step (a man in a wheel,
 ## before it carried him this tick), and how fast each man is going (Unit._pos_at_step,
-## Unit._position_at_step, Unit._vel_at_step), hold none of them off anything yet
-## (Unit._held_off), and mark the step begun.
+## Unit._position_at_step, Unit._vel_at_step), clear Unit._held_off, and mark the step begun.
 static func begin(units: Array) -> void:
 	for o in units:
 		var u: Unit = o as Unit

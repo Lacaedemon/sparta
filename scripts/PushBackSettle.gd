@@ -1,7 +1,6 @@
 class_name PushBackSettle
 extends RefCounted
-## SoldierPushBack's tick over a crowd: stop short, part, hold off rock and ground, and read the
-## force on each man (SoldierSqueeze).
+## SoldierPushBack's tick over a crowd: stop short, part, hold off rock and ground, read the press.
 
 const Crowd = preload("res://scripts/PushBackCrowd.gd")
 const Grid = preload("res://scripts/PushBackGrid.gd")
