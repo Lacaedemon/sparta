@@ -91,7 +91,7 @@ func test_a_block_driven_against_the_rock_face_keeps_every_body_apart() -> void:
 ## into (StepRound.hold), the push-back reads the step he took before that hold (Unit._held_off),
 ## so his legs load the trunk though no man of the block goes into it. Every man so held who still
 ## stands on the trunk once contact is done, his step going on into its centre from there by more
-## than the roundoff in where he stands (PushBackHold.trunk_into), is pressed. A man carried off
+## than the roundoff in where he stands (PushBackHold.trunk_ways), is pressed. A man carried off
 ## its surface, or sliding past it so his step no longer goes into it, is not.
 func test_a_man_held_off_a_trunk_in_his_own_step_loads_it() -> void:
 	var units: Array[Unit] = await _start([{"team": 0, "type": "Spearmen", "x": 200, "y": 400,
