@@ -67,7 +67,7 @@ if [ -n "$OUT_DIR" ]; then
   export SPARTA_DEMO_FRAME_DIR="$OUT_DIR"
 fi
 
-echo "Rendering $INPUT_RES frames at ticks $TICKS…"
+echo "Rendering $INPUT_RES frames at ticks ${TICKS}..."
 # Real renderer (opengl3), NOT --headless — capture needs a drawn frame. The recorder quits
 # itself once the last armed frame is saved, so no --quit-after frame count is needed (and a
 # frame count is unreliable: an unfocused window throttles rendering, quitting before the run
