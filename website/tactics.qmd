@@ -4414,19 +4414,20 @@ This models the time for orders to travel down the chain of command. In practice
 
 By default an order is with the unit the moment you give it, and only the delay above
 follows.
-**☰ Menu → Orders, from the next battle on…** offers five other ways.
+**☰ Menu → Orders, from the next battle on…** offers six other ways.
 Ancient armies used several of them together, as the last one here does.
-The other four let you try each on its own:
+The others let you try each on its own:
 
 ::: {#tbl-order-carriage}
 
 | Way | What carries the order | What it cannot do |
 | --- | --- | --- |
 | Rider | A mounted man gallops from the general to the unit, and its officers pass the order down to the men. | Arrive at once: distance and slow ground cost time. |
-| Trumpet | A call the whole army hears together. | Say more than "attack" or "break off", speak to only part of the army, or (we assume) carry over a hill. |
+| Trumpet | A call the whole army hears together. | Say more than "attack", "break off" or "halt", speak to only part of the army, or (we assume) carry over a hill. |
+| Trumpet, to all in earshot | A call that every unit obeys if it hears it, whether or not you picked it out. Each unit's own trumpeter sounds it on. | Say more than the trumpet, or be meant for one unit alone. |
 | Raised flag | A flag shown to the units you order. | Say more than the trumpet, or be seen through trees or over a hill. |
 | Word along the line | Each officer shouts it to the next, and over to the next unit. | Cross a gap wider than a shout: a man has to run it over. |
-| Whichever suits | Your general uses all four, each for what it can say and whom it reaches. | Do without riders: an order to march to a place still has to be carried. |
+| Whichever suits | Your general uses the rider, the trumpet, the flag and the word along the line, each for what it can say and whom it reaches. | Do without riders: an order to march to a place still has to be carried. |
 
 The ways an order can travel.
 :::
@@ -4452,6 +4453,47 @@ The two on open ground hear the trumpet and go at once.
 The third stands behind a hill that stops the call and hides the flag,
 so a rider takes it the order.
 :::
+
+A trumpet call says "halt" when you cancel the only order a unit has.
+Before any fighting starts, we let a call carry twice as far as it does over the noise of a battle.
+
+#### A call to all in earshot {#call-to-all}
+
+A trumpet cannot tell whom it is meant for.
+At Gergovia Caesar had the recall sounded, and only the legion with him obeyed it:
+a wide valley lay before the others, and they did not hear it (*Gallic War* 7.47).
+Choose **Orders by trumpet, to all in earshot** to fight that way (@fig-call-to-all).
+
+- When you send one unit to attack, every other unit that hears the call goes in too, at the foe nearest it.
+  A unit that is already fighting, or that sees no foe, stays as it is.
+- "Break off" and "halt" speak to every unit that hears them as well.
+  A unit told to halt drops all the orders it still had.
+- Each company had its own trumpeter (Asclepiodotus, *Tactics* 2.9), so here each unit sounds the call on.
+  It goes round a hill from one unit to the next, about two seconds at a time.
+  That they repeated the general's call is our inference.
+- A unit you picked out that hears no trumpet is sent a rider.
+  So is any order a call cannot say, such as a march to a place.
+
+So a reserve in earshot goes in with the rest.
+If you want to commit your army a part at a time, choose another way.
+
+::: {#fig-call-to-all .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/call_to_all.jpg">
+  <source src="media/call_to_all.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Only the second block is sent to attack, and all four go in, each at the foe nearest it.
+The fourth stands behind a hill from the general.
+It hears the call two seconds later, from the trumpeter of the block beside it.
+:::
+
+#### What a call cannot say
 
 An order the trumpet or the flag cannot carry goes by rider instead. Your
 general stands behind the middle of your line as it deploys. The enemy's general has to send
