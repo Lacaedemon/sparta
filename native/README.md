@@ -92,7 +92,7 @@ It fails if the library did not run.
 `test/unit/test_native_steering.gd` crowds a few units together sixty times and steers their men both ways.
 `test/unit/test_native_battles.gd` fights two small battles on orders both ways.
 The "C++ library" workflow builds the library on Linux, Windows and macOS, and runs those tests,
-the rest of the push-back's and the men's step's tests, and three battles fought both ways.
+the rest of the push-back's, the men's step's and the steering's tests, and four battles fought both ways.
 
 ## Move another pass
 
