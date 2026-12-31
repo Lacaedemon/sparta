@@ -18,6 +18,8 @@ const Grid = preload("res://scripts/PushBackGrid.gd")
 ## _look_ahead.
 ## Notes in `ahead` and `beside` (as long as the crowd) the comrade each man found in his way and
 ## beside it (_look_ahead), or -1. Returns for each man the comrade he runs into, or -1.
+## The part of his speed that goes the way he leans on that comrade (PushBackLean) he keeps: he
+## brakes as the rest of it alone would carry him.
 static func _brake_for(c: Crowd, delta: float, grid: Grid, longest: float,
 		ahead: PackedInt32Array, beside: PackedInt32Array) -> PackedInt32Array:
 	var rush := PackedInt32Array()
@@ -28,41 +30,51 @@ static func _brake_for(c: Crowd, delta: float, grid: Grid, longest: float,
 		var o: int = ahead[m]
 		if o < 0:
 			continue
-		var apart: Vector2 = c.start[m] - c.start[o]
-		var d: float = apart.length()
-		if d <= SoldierPushBack.COINCIDENT:
-			continue
-		var t: float = PushBackTouch.touch(c, m, o)
-		var n: Vector2 = apart / d   # from o toward m
-		var room: float = maxf(0.0, d - t)
-		var meet: float = _brake_meet(c, m, o)
-		if meet >= 0.0:
-			room = meet
-			n = (apart + c.vel[m].normalized() * room) / t
-		var speed: float = -c.vel[m].dot(n) - maxf(0.0, -c.seen[o].dot(n))   # his speed at o
-		if speed <= 0.0:
-			continue
-		# The most speed he sheds this tick: what his own drive put on this tick, which he takes
-		# back (it is no more than his brake), and his brake.
-		var shed: float = 2.0 * c.brake[m] * delta
-		if speed - shed > _pull_up(c.brake[m], delta, room):
+		var lean: Vector2 = PushBackLean.part(c.vel[m], PushBackLean.way(c, m, o))
+		c.vel[m] -= lean
+		if c.vel[m] != Vector2.ZERO and _brake(c, delta, m, o):
 			rush[m] = o
-			continue
-		# He brakes now for the room he will have left after this tick's step.
-		var after: float = maxf(0.0, room - speed * delta)
-		var slow: float = clampf(speed - _pull_up(c.brake[m], delta, after), 0.0, shed)
-		# Braking sheds his speed along his own line of travel, never turns him aside. It never
-		# slows him below the pace the comrade himself goes at along that line: at that pace he no
-		# longer gains on him, and what is left across it he gives up at the man's body (_stop). So
-		# a man drifting onto the shoulder of one marching abreast of him marches on.
-		var v_len: float = c.vel[m].length()
-		var into: float = -c.vel[m].dot(n) / v_len
-		var gains: float = v_len - maxf(0.0, c.seen[o].dot(c.vel[m] / v_len))
-		if slow > 0.0 and into > 0.0 and gains > 0.0:
-			var off: Vector2 = c.vel[m] / v_len * minf(slow / into, gains)
-			c.vel[m] -= off
-			c.pos[m] -= off * delta
+		c.vel[m] += lean
 	return rush
+
+
+## _brake_for's braking of man `m` of `c` for comrade `o` in his way, at his speed as it stands.
+## Returns whether he runs into him.
+static func _brake(c: Crowd, delta: float, m: int, o: int) -> bool:
+	var apart: Vector2 = c.start[m] - c.start[o]
+	var d: float = apart.length()
+	if d <= SoldierPushBack.COINCIDENT:
+		return false
+	var t: float = PushBackTouch.touch(c, m, o)
+	var n: Vector2 = apart / d   # from o toward m
+	var room: float = maxf(0.0, d - t)
+	var meet: float = _brake_meet(c, m, o)
+	if meet >= 0.0:
+		room = meet
+		n = (apart + c.vel[m].normalized() * room) / t
+	var speed: float = -c.vel[m].dot(n) - maxf(0.0, -c.seen[o].dot(n))   # his speed at o
+	if speed <= 0.0:
+		return false
+	# The most speed he sheds this tick: what his own drive put on this tick, which he takes
+	# back (it is no more than his brake), and his brake.
+	var shed: float = 2.0 * c.brake[m] * delta
+	if speed - shed > _pull_up(c.brake[m], delta, room):
+		return true
+	# He brakes now for the room he will have left after this tick's step.
+	var after: float = maxf(0.0, room - speed * delta)
+	var slow: float = clampf(speed - _pull_up(c.brake[m], delta, after), 0.0, shed)
+	# Braking sheds his speed along his own line of travel, never turns him aside. It never
+	# slows him below the pace the comrade himself goes at along that line: at that pace he no
+	# longer gains on him, and what is left across it he gives up at the man's body (_stop). So
+	# a man drifting onto the shoulder of one marching abreast of him marches on.
+	var v_len: float = c.vel[m].length()
+	var into: float = -c.vel[m].dot(n) / v_len
+	var gains: float = v_len - maxf(0.0, c.seen[o].dot(c.vel[m] / v_len))
+	if slow > 0.0 and into > 0.0 and gains > 0.0:
+		var off: Vector2 = c.vel[m] / v_len * minf(slow / into, gains)
+		c.vel[m] -= off
+		c.pos[m] -= off * delta
+	return false
 
 
 ## The most speed a man braking at `brake` can pull up from within `room`, braking a tick (`delta`)

@@ -19,6 +19,7 @@ class Man:
 	var team: int = 0
 	var pressed: bool = false   # whether he was held fast last tick (Crowd.in_press)
 	var held := PackedInt32Array()   # the men he felt held fast against him last tick (Crowd.held_last)
+	var ways := PackedVector2Array()   # the way he felt each held (Crowd.held_last_way)
 	var file: int = -1   # the file of his place (Crowd.file): -1, none dealt
 	var place: Vector2 = Vector2.INF   # where his place is (Crowd.place reads his way to it): INF, none
 
@@ -50,20 +51,23 @@ static func tick(men: Array, rocks: Array[Rect2] = [], ground: Rect2 = Rect2()) 
 				way, ACCEL, m.file, false, 0.0, m.pressed)
 		c.held_off[k] = to - off
 		c.held_last[k] = m.held
+		c.held_last_way[k] = m.ways
 	PushBackSettle.settle(c, DELTA)
 	for k in range(men.size()):
 		men[k].pos = c.pos[k]
 		men[k].vel = c.vel[k]
 		men[k].pressed = not c.held_fast.is_empty() and c.held_fast[k] == 1
-	var held: Array[PackedInt32Array] = []
-	held.resize(men.size())
+		men[k].held = PackedInt32Array()
+		men[k].ways = PackedVector2Array()
 	for q in range(0, c.held_by.size(), 2):
-		var mine: PackedInt32Array = held[c.held_by[q]]
-		if not mine.has(c.held_by[q + 1]):
-			mine.append(c.held_by[q + 1])
-			held[c.held_by[q]] = mine
-	for k in range(men.size()):
-		men[k].held = held[k]
+		var m: Man = men[c.held_by[q]]
+		if not m.held.has(c.held_by[q + 1]):
+			var held: PackedInt32Array = m.held
+			var ways: PackedVector2Array = m.ways
+			held.append(c.held_by[q + 1])
+			ways.append(c.held_way[q >> 1])
+			m.held = held
+			m.ways = ways
 	return c
 
 

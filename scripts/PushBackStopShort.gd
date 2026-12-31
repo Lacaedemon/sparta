@@ -8,7 +8,8 @@ const Grid = preload("res://scripts/PushBackGrid.gd")
 
 ## Each man of `c` who stops short gives up the part of his step that would carry him into a
 ## comrade's body, for every comrade pair in `pairs`, but not into the man who dresses on him
-## (PushBackDress) nor one he leans on (PushBackLean); then two men who block each other give way
+## (PushBackDress), nor the part of it he leans on one with (PushBackLean); then two men who block
+## each other give way
 ## (_give_way), and a man held up with no way round follows his file leader (PushBackFollow).
 ## His step is then the step he took: a man who stopped short of another is no
 ## longer coming on at him, so he pushes back on him (_part).
@@ -76,11 +77,25 @@ static func _stop_short(c: Crowd, pairs: PackedInt32Array, delta: float, grid: G
 ## began than touching (or than he stood, if nearer), plus what `j` steps away from him, and he
 ## sheds the speed that would carry him on into `j` beyond the speed `j` draws away at, read at the
 ## velocity `j` had as the tick began (Crowd.seen), as `i` saw him going on the last tick, not at
-## the step `j` takes this tick or what `j`'s own stop took off him. Returns whether he stopped
-## short.
+## the step `j` takes this tick or what `j`'s own stop took off him. The part of his step and speed
+## that goes the way he leans on `j` (PushBackLean) he keeps: he stops short as the rest of it
+## alone would carry him. Returns whether he stopped short.
 static func _stop(c: Crowd, i: int, j: int) -> bool:
 	if c.stops[i] == 0 or c.dresses[j] == i:
 		return false
+	var w: Vector2 = PushBackLean.way(c, i, j)
+	var lean_step: Vector2 = PushBackLean.part(c.pos[i] - c.start[i], w)
+	var lean_vel: Vector2 = PushBackLean.part(c.vel[i], w)
+	c.pos[i] -= lean_step
+	c.vel[i] -= lean_vel
+	var stopped: bool = _stop_short_of(c, i, j)
+	c.pos[i] += lean_step
+	c.vel[i] += lean_vel
+	return stopped
+
+
+## _stop's stopping short of man `i` of `c` from comrade `j`, at his step and speed as they stand.
+static func _stop_short_of(c: Crowd, i: int, j: int) -> bool:
 	var excess: float = PushBackTouch._excess(c, i, j)
 	if excess <= PushBackTouch._roundoff(c, i):
 		return false

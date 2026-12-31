@@ -169,6 +169,7 @@ static func demote(u: Unit) -> void:
 	# have felt nobody, and the change of places reads it whatever stands where.
 	u._sim_felt = []
 	u._sim_held_against = []
+	u._sim_held_ways = []
 	u._sim_shut_out = PackedFloat32Array()
 	# And the rest of each man's last tick: where he stood as his step began (read by the block on
 	# the next tick, MarchHeld, UnitReinforce) and how he was going then (read by the push-back),

@@ -91,6 +91,30 @@ func test_a_file_walking_into_a_man_held_in_front_presses_him_and_one_who_is_fre
 	assert_lt(gaps[1], TOUCH + 0.01, "and every man keeps touching the next")
 
 
+## Only the part of a man's step into the way a comrade is held leans on him (PushBackLean): a man
+## walking along a rock face into the comrade ahead of him in his file, who steps into the rock
+## and stands there held, half a wu further off the face than him, stops short of him and does not
+## shove him along the face, though the line between them leans a little into the rock.
+func test_a_man_walking_along_the_face_into_a_comrade_held_by_the_rock_stops_short_of_him() -> void:
+	var rock: Array[Rect2] = [Rect2(-50, -40, 100, 40)]   # its face along y = 0, the men below it
+	var held := PressCrowd.Man.new(Vector2(0, R), Vector2(0, -30))
+	var walker := PressCrowd.Man.new(Vector2(-sqrt(TOUCH * TOUCH - 0.25), R + 0.5), Vector2(30, 0))
+	var men := [walker, held]
+	for m in men:
+		m.file = 0
+		m.place = m.pos + Vector2(TOUCH, 0)
+	held.place = held.pos
+	var nearest: float = INF   # the nearest the two came
+	var leaned: bool = false   # whether the walker ever felt him held fast against him
+	for _t in range(120):
+		PressCrowd.tick(men, rock)
+		nearest = minf(nearest, walker.pos.distance_to(held.pos))
+		leaned = leaned or not walker.held.is_empty()
+	assert_true(leaned, "setup: the walker feels him held fast against him")
+	assert_almost_eq(held.pos.x, 0.0, 0.01, "he is not shoved along the face")
+	assert_gt(nearest, TOUCH - 0.01, "the walker stops short of him")
+
+
 ## A man's legs hold what presses him with the strength he does not spend driving
 ## (SoldierSqueeze.solve): an enemy pinned against rock by a file loads it about as much stepping a
 ## little toward the file, his step stopped there, as standing still, with no jump as his drive
