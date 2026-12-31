@@ -1,5 +1,5 @@
 {
- "_comment": "An enemy officer goes to look for a foe his side has lost sight of. Fog is on, on open ground 120 m by 80 m. 120 red archers shoot at two blue foot who stand about 170 wu off, with their morale set high (400) so that they do not run. Fifteen blue horse beyond them walk off at tick 30 and are soon out of the archers' sight (360 wu). When the last of the foot has fallen, between ticks 360 and 720 on seeds 0 to 4, nobody is in view of the archers and their general has no order for them. They march to where the horse were last seen, near (1476, 856) on all five seeds, and halt there by tick 1440. The horse stand 440 wu from that place, still out of their sight. Before, on such a staging, the archers stood where they had been shooting. Two men and 120 archers, so that the shooting is soon over; an archer's fight, so that no man is out of his place when the march begins.",
+ "_comment": "An enemy officer goes to look for a foe his side has lost sight of. Fog is on, on open ground 120 m by 80 m. 120 red archers shoot at two blue foot who stand about 170 wu off, with their morale set high (400) so that they do not run. Fifteen blue horse beyond them walk off at tick 30 and are soon out of the archers' sight (360 wu). When the last of the foot has fallen, between ticks 360 and 720 on seeds 0 to 4, nobody is in view of the archers and their general has no order for them. They march to where the horse were last seen, near (1476, 856) on all five seeds, and halt there by tick 1440. The horse stand 440 wu from that place, still out of their sight. Six more blue horse stand by, about 370 to 415 wu from the archers all the way: they see them (horse see 420 wu) and are not seen (archers see 360), so the player and the film can watch the archers go. Before, on such a staging, the archers stood where they had been shooting. Two men and 120 archers, so that the shooting is soon over; an archer's fight, so that no man is out of his place when the march begins.",
  "seed": "162602",
  "fog_of_war": true,
  "map": {
@@ -43,14 +43,25 @@
     0.75,
     -0.66
    ]
+  },
+  {
+   "team": 0,
+   "type": "Cavalry",
+   "x": 1496,
+   "y": 1269,
+   "count": 6,
+   "facing": [
+    -0.478,
+    -0.878
+   ]
   }
  ],
  "camera": [
   {
    "tick": 0,
-   "x": 1450.0,
-   "y": 800.0,
-   "zoom": 1.0
+   "x": 1400.0,
+   "y": 960.0,
+   "zoom": 0.85
   }
  ],
  "steps": [
@@ -151,6 +162,26 @@
     856
    ],
    "tol": 20
+  },
+  {
+   "tick": 8,
+   "uid": 3,
+   "field": "position",
+   "value": [
+    1496,
+    1269
+   ],
+   "tol": 3
+  },
+  {
+   "tick": 1680,
+   "uid": 3,
+   "field": "position",
+   "value": [
+    1496,
+    1269
+   ],
+   "tol": 3
   }
  ]
 }

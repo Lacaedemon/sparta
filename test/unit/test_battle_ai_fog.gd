@@ -811,7 +811,7 @@ func test_ai_decisions_replay_identically_with_fog_active() -> void:
 # tier exactly: Unit._think's melee-in-contact branch has no perception check at all
 # (committed or fresh), while its ranged-fire-at-standoff branch re-checks
 # _enemy_is_perceived every tick with no "already committed" carve-out -- only the
-# melee/chase branch's `target_enemy != null` half is the disclosed exception. So a ranged
+# melee/chase branch's `target_enemy != null` half has none (SoughtFoe.tend runs first). So a ranged
 # far-tier exchange must keep re-checking too, even for a target it was already fighting.
 # FarTierCombat.engaged_target is called DIRECTLY here (no physics ticks): the fields under
 # test (tier, state, target_enemy) are set immediately after the battle spawns, so nothing
@@ -917,7 +917,7 @@ func test_far_tier_engaged_target_drops_an_already_committed_ranged_target_once_
 	# re-checks perception every tick regardless of commitment, matching the near tier's own
 	# ranged-fire-at-standoff branch (Unit._think, ~line 2832), whose _enemy_is_perceived
 	# check carries no "already committed" carve-out at all -- only the melee/chase branch's
-	# `target_enemy != null` half is the disclosed exception.
+	# `target_enemy != null` half has none (SoughtFoe.tend runs first).
 	Settings.set_fog_of_war_session(true)
 	Replay.forced_seed = 588
 	var battle: Node = load("res://scenes/Battle.tscn").instantiate()

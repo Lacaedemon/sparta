@@ -3484,8 +3484,8 @@ func _start_attack_cd(baseline_interval: float) -> void:
 ##   MELEE CONTACT (the intended "advance until contact" case this promotion exists for);
 ##   gated otherwise.
 ## - _think()'s chase-an-explicit-attack-order branch's OWN `chasing` half (see below --
-##   this one call expression covers only the auto-acquired-quarry case, not the
-##   already-committed-target_enemy case, which stays the disclosed exception it always was).
+##   this one call expression covers only the auto-acquired-quarry case; SoughtFoe.tend has
+##   settled what becomes of an already committed target_enemy before the branch is reached).
 ## - _support_tick's ranged-fire branch (a SUPPORT-stance unit firing on its ward's threat).
 ##   Runs for BOTH teams -- SUPPORT is a player-selectable order stance (HUD), not AI-only.
 ## - _support_tick's chase branch (closing on that threat to melee). Runs for BOTH teams, same
@@ -3493,9 +3493,8 @@ func _start_attack_cd(baseline_interval: float) -> void:
 ## - _target_routing(), the pace ladder's test for a routed quarry (_move_to, reached from
 ##   _think()): a horse canters after a routing quarry only once its own side perceives it.
 ##   Like the ranged-fire branches, and unlike the acquisition commits above, this gates a
-##   COMMITTED target_enemy too, so the chase branch's committed-target exemption below does
-##   not reach it: the horse still closes on the committed target, but its pace does not shift
-##   from the trot to the canter on the tick an unseen quarry breaks. Runs for BOTH teams.
+##   COMMITTED target_enemy too: the pace of the horse does not shift from the trot to the canter
+##   on the tick an unseen quarry breaks. Runs for BOTH teams.
 ## - RunnerAhead.mark, for the same reason: the leader of a troop rides on after a runner
 ##   (leader_rides_on) only once his side has seen the quarry break. Runs for BOTH teams.
 ## - _think()'s under-fire scan, called on each enemy SHOOTER as u._enemy_is_perceived(self)

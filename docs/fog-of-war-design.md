@@ -184,7 +184,7 @@ a known gap the test's own header records
 **Update, 2026-09-23: three more fresh-acquisition gaps found and closed during a later
 review round -- the ORDER_SKIRMISH kite branch, the ORDER_SWEEP_ROUTERS and
 ORDER_ROLL_THE_LINE target acquisitions, and the `chasing`-with-no-committed-`target_enemy`
-half of the chase branch (its `target_enemy != null` half stays the disclosed exception) --
+half of the chase branch (its `target_enemy != null` half needs no gate since `SoughtFoe`) --
 plus the same FRESH-reacquisition gap in far-tier attrition (`FarTierCombat.
 engaged_target`). See `Unit._enemy_is_perceived`'s own doc comment for the complete,
 current list.**
@@ -1011,7 +1011,7 @@ until it enters some friendly unit's perception,
 and reacts on the first decision tick after it does;
 no AI code path reads unfogged state;
 determinism on replay is preserved with fog active.
-**Met, with one disclosed exception** --
+**Met** --
 `test/unit/test_battle_ai_fog.gd`,
 including a fixed-seed replay-determinism check under fog
 and fog-on/fog-off coverage for each independent per-unit path found during review
