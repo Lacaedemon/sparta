@@ -64,7 +64,8 @@ Otherwise the footprint is validated in the folded grid, and the block marches s
 ## Dense defect scans use CI's own spacing
 
 `tools/ci/website-demo-defect-delta.sh` re-dumps each changed clip at gaps of `DEMO_DEFECT_DENSE_STEP` ticks from the tick where it diverges.
-The default is 1, 2, 1 and 3 ticks, over and over; it was 2 until 2026-12-31, which cannot see a heading that changes each tick.
+The default is 1, 2, 1 and 3 ticks, over and over.
+It was 2 until 2026-12-31, which cannot see a heading that changes each tick.
 On the re-staged `trapped_routing` clip a 4-tick local scan read `facing_whipsaw` 0.
 CI's 2-tick re-dump read 11 against a threshold of 4, and a local 2-tick re-dump read 10.
 The pursuer's facing snapped between about 12 and 112 degrees, some snaps only 2 ticks apart (t178-282), so 4-tick sampling stepped over every one.
