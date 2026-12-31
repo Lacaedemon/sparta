@@ -2919,7 +2919,9 @@ into different tools:
   lands its impact hit, then peels back to a standoff and charges again, instead of
   grinding in a static melee where the charge bonus is already spent. The charge
   bonus scales with closing speed, so each fresh run lands hard --- but don't cycle
-  into braced spears, where a fast charge backfires. The retire leg rides at a canter,
+  into braced spears, where a fast charge backfires.
+  The blow spends the pace of the charge, so the riders turn about and gather speed again as they ride back.
+  The retire leg rides at a canter,
   so men on foot cannot keep up with it,
   and brakes onto the standoff before wheeling about, and the run back in trots
   until the final sprint (@fig-cycle-charge-flee). Where the riders met the foe's

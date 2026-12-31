@@ -4523,6 +4523,7 @@ func _cycle_charge_tick(enemy: Unit, in_contact: bool, delta: float) -> bool:
 			_attack_cd = melee_attack_interval()
 			UnitCombat.strike(self, enemy)
 			_cycle_recharging = true
+			_current_speed = DrawsOff.pace(self, _cycle_back)   # they turn about: the pace of the charge is spent
 		return true
 	# Closing on the foe, out of contact: note the line of the riders' own run (their mean body
 	# velocity), the way they will ride back after the strike. Only here: in contact their bodies

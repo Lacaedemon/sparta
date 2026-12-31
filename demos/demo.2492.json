@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/horse-turn-back-from-a-stand-2492.json",
+  "caption": "Horse on cycle charge strike a body of infantry, turn about, and gather speed as they ride back, then turn to charge again. Before, the troop's mark rode off at full charging pace the moment the blow landed, and left its riders strung out behind it.",
+  "fixed_fps": 30,
+  "max_frames": 600,
+  "fps": 15,
+  "width": 720
+}
