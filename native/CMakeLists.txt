@@ -34,6 +34,7 @@ add_library(sparta_native SHARED
 	src/push_back.cpp
 	src/register_types.cpp
 	src/standoff.cpp
+	src/steering.cpp
 	src/stop_short.cpp
 )
 target_compile_features(sparta_native PRIVATE cxx_std_17)

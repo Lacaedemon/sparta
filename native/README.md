@@ -36,6 +36,7 @@ Set `SPARTA_NATIVE=0` to run on the scripts alone with the library built.
 | `PushBackStopShort._stop_short`, by which men stop short of men in their way | `src/stop_short.cpp` and the files it calls |
 | `SoldierBodies.step`'s loop over the men, by which each walks to his place | `src/men_step.cpp` |
 | `SoldierBodies._separate_same_unit` and `_standoff_pairs`, by which men of one unit keep apart | `src/standoff.cpp` |
+| `SoldierSteering._steer_pairs`, by which men of friendly units that crowd each other steer apart, and the grid it reads (`SoldierSpatialHash`) | `src/steering.cpp` |
 | Which men stand near rock, trees or boulders (`SoldierBodies`, `StepRound.hold`) | `src/standoff.cpp` |
 
 `scripts/NativeBodies.gd` hands the men's step over.
@@ -43,7 +44,7 @@ It leaves a unit's rare cases to the script:
 men who chase, pull up, ride home or follow another man, units on a map with a river,
 and a unit that brakes harder than it speeds up.
 
-The rest of the push-back and of the men's step, and the steering, still run in the scripts.
+The rest of the push-back and of the men's step still run in the scripts.
 The clips on the website are recorded on the scripts.
 
 ## Ship it
@@ -88,6 +89,7 @@ It fails if the library did not run.
 
 `test/unit/test_native_push_back.gd` settles sixty made-up crowds both ways and compares them byte for byte.
 `test/unit/test_native_bodies.gd` steps 160 made-up blocks both ways and does the same.
+`test/unit/test_native_steering.gd` crowds a few units together sixty times and steers their men both ways.
 `test/unit/test_native_battles.gd` fights two small battles on orders both ways.
 The "C++ library" workflow builds the library on Linux, Windows and macOS, and runs those tests,
 the rest of the push-back's and the men's step's tests, and three battles fought both ways.

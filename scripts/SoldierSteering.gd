@@ -66,7 +66,8 @@ static func accumulate(units: Array, frame: int) -> void:
 	# Gather steering bodies into parallel arrays, already in global-id order.
 	var spos := PackedVector2Array()
 	var sgids := PackedInt32Array()
-	var sowners: Array = []          # owning Unit per entry
+	var sunits: Array[Unit] = []         # the units with a man here, and per entry the index of his
+	var sowners := PackedInt32Array()
 	var sslots := PackedInt32Array() # local index into the owner's _sim_steer
 	var sradii := PackedFloat32Array()
 	var steams := PackedInt32Array()
@@ -86,10 +87,11 @@ static func accumulate(units: Array, frame: int) -> void:
 				idxs[i] = i   # friendly-contact tier: all bodies
 		else:
 			idxs = u.engaged_soldier_indices(nb)   # original engaged tier
+		sunits.append(u)
 		for i in idxs:
 			spos.push_back(u._sim_soldier_pos[i])
 			sgids.push_back(u.soldier_id(i))
-			sowners.push_back(u)
+			sowners.push_back(sunits.size() - 1)
 			sslots.push_back(i)
 			sradii.push_back(r)
 			steams.push_back(u.team)
@@ -97,9 +99,33 @@ static func accumulate(units: Array, frame: int) -> void:
 	if n < 2:
 		return
 
-	# Accumulate each body's steering against the frozen input (Jacobi), each unordered
-	# FRIENDLY pair once, in canonical (lower-id-first) order.
+	# The library sorts the men anew, so a grid kept from an earlier pass of this frame is the script's.
+	var kept: bool = SoldierSpatialHash.is_current(frame)
 	SoldierSpatialHash.rebuild(spos, frame)
+	var steer := PackedVector2Array()
+	if not kept:
+		steer = NativeSteering.steer_pairs(spos, sgids, sunits, sowners, sradii, steams)
+	if steer.is_empty():
+		steer = _steer_pairs(spos, sgids, sunits, sowners, sradii, steams)
+	for k in range(n):
+		# Bounded acceleration (SoldierBodies.step's move_toward) already stops any SINGLE
+		# tick's push from snapping a body's velocity, but the summed push itself has no
+		# ceiling -- under sustained extreme crowding (many neighbors converging on one
+		# soldier, tick after tick) the accumulated steer vector, and so the target
+		# velocity it feeds forward, could climb toward an unrealistic asymptote. Cap the
+		# FINAL accumulated magnitude at one pair's own full-overlap push -- a maximally
+		# compressed body doesn't escape any faster just because more neighbors are
+		# pressing on it; friction/rigidity bound its yield rate regardless of headcount.
+		sunits[sowners[k]]._sim_steer[sslots[k]] = steer[k].limit_length(STEER_STRENGTH)
+
+
+## What the men at `spos` steer by, each unordered FRIENDLY pair once, in canonical (lower-id-first)
+## order, against the frozen input (Jacobi). By man: his id, the index of his unit in `sunits`, his
+## body's radius and his team. Reads SoldierSpatialHash, built over them.
+## native/src/ copies this in C++ (native/README.md): change both together.
+static func _steer_pairs(spos: PackedVector2Array, sgids: PackedInt32Array, sunits: Array[Unit],
+		sowners: PackedInt32Array, sradii: PackedFloat32Array, steams: PackedInt32Array) -> PackedVector2Array:
+	var n: int = spos.size()
 	var steer := PackedVector2Array()
 	steer.resize(n)
 	# Work tallies for this pass, kept in locals and reported once at the end: a SimOps call
@@ -118,8 +144,8 @@ static func accumulate(units: Array, frame: int) -> void:
 				continue   # each pair once
 			if steams[a] != steams[b]:
 				continue   # enemies don't steer — knockback handles them
-			var owner_a: Unit = sowners[a]
-			var owner_b: Unit = sowners[b]
+			var owner_a: Unit = sunits[sowners[a]]
+			var owner_b: Unit = sunits[sowners[b]]
 			if owner_a == owner_b:
 				continue   # intra-regiment spacing is the formation arrival's job, not steering's
 			# Friendlies that pass cleanly through each other (a mover and an idle, or a
@@ -146,16 +172,7 @@ static func accumulate(units: Array, frame: int) -> void:
 	SimOps.add(SimOps.GRID_CANDIDATE, candidates_seen)
 	SimOps.add(SimOps.STEER_PAIR, pairs_pushed)
 	SimOps.add(SimOps.SQRT_EVAL, sqrt_evals)
-	for k in range(n):
-		# Bounded acceleration (SoldierBodies.step's move_toward) already stops any SINGLE
-		# tick's push from snapping a body's velocity, but the summed push itself has no
-		# ceiling -- under sustained extreme crowding (many neighbors converging on one
-		# soldier, tick after tick) the accumulated steer vector, and so the target
-		# velocity it feeds forward, could climb toward an unrealistic asymptote. Cap the
-		# FINAL accumulated magnitude at one pair's own full-overlap push -- a maximally
-		# compressed body doesn't escape any faster just because more neighbors are
-		# pressing on it; friction/rigidity bound its yield rate regardless of headcount.
-		sowners[k]._sim_steer[sslots[k]] = steer[k].limit_length(STEER_STRENGTH)
+	return steer
 
 
 ## Whether `u`'s block overlaps any living FRIENDLY regiment's block (a cheap deterministic
@@ -230,6 +247,7 @@ static func _support(he: Vector2, ang: float, dir: Vector2) -> float:
 ## normally; when exactly one owner is engaged (fighting) it holds (share 0) and the other
 ## yields fully (share 1), so a newcomer flows around a fighting friendly. Mirrors
 ## `_push_share`'s friendly branch.
+## native/src/ copies this in C++ (native/README.md): change both together.
 static func _friendly_shares(owner_a: Unit, owner_b: Unit) -> Vector2:
 	# (The caller has already skipped same-regiment pairs, so owner_a != owner_b here.)
 	if owner_a.is_engaged() == owner_b.is_engaged():
@@ -241,6 +259,7 @@ static func _friendly_shares(owner_a: Unit, owner_b: Unit) -> Vector2:
 ## shares), scaled by how deeply the pair overlaps, zero when clear. A co-located pair
 ## (d ~ 0) fans apart along a stable angle keyed off the lower id with a sign from the id
 ## order, so the tie-break carries no RNG / instance-id ordering.
+## native/src/ copies this in C++ (native/README.md): change both together.
 static func _pair_push(pos_a: Vector2, pos_b: Vector2, gid_a: int, gid_b: int, min_dist: float) -> Vector2:
 	var offset: Vector2 = pos_a - pos_b
 	var d: float = offset.length()
