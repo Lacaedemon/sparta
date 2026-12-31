@@ -73,8 +73,8 @@ func test_a_head_on_clash_presses_each_man_the_same_whatever_the_crowd_order() -
 
 
 ## A man standing between two files driving at him is pressed by both: by each file's push, and each
-## man of one file as his fellow of the other. Their two presses on him in parting are one contact,
-## so what is left of one less the other within the roundoff of where they stand passes nothing.
+## man of one file as his fellow of the other. A man passes no press back into a man who drives
+## into him (SoldierSqueezeLinks), so neither file passes back up itself, nor he into either.
 func test_a_man_between_two_files_is_pressed_by_both_and_they_alike() -> void:
 	var k := 10
 	var men := PressCrowd.file(k, Vector2(0, 0), Vector2(30, 0))
