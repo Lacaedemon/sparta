@@ -45,11 +45,7 @@ func flags() -> PackedByteArray:
 ## of his ground that held him off it, into the trunk or boulder that held him off it
 ## (PushBackHold; merely standing on any of them, or off his ground, holds nobody up), and every way (ANY_WAY) by each foe touching him (among the pairs `touching`
 ## of `pairs`). A fallen man lies under the feet of the press (SoldierPushBack): he is held by
-## nothing and holds no foe. A foe holds him every way, not only along the line to the foe, because
-## a man's own file matches his standing speed rather than pressing him: held one way only, a man
-## standing between his file and the foes leaves the file behind him unheld, so the press on him
-## drifts and he bears less load than the files put on it.
-## TODO(#2384): a file walking into its standing front man should press him, not match his speed.
+## nothing and holds no foe. A foe holds him every way, not only along the line to the foe.
 ## TODO(#2385): a foe can give way, so he should not hold a man fast against pushes from every
 ## side, nor should that hold carry down the file behind him (SoldierPressStop._against) as it does.
 static func of(c: SoldierPushBack.Crowd, pairs: PackedInt32Array,

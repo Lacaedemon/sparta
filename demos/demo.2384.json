@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/file-presses-held-front-2384.json",
+  "caption": "A file leans on a comrade held fast (#2384). Right: a small block in close order holds with its back to a rock wall, and a deep block in close order attacks it. From tick 360 to 480 the most compressed man of the small block bears at most 210 units of compression on this seed run, against 90 on the base branch, and on the five seed runs at most 182 to 229, against 77 to 156; on this seed run at tick 420 the men bearing the most stand in its rear rank, against the rock, where on the base they stand in the second rank. Left: a block marching up the open field halts (it reads halted at tick 660), and from tick 690 every man stands his planned interval from the man ahead of him and beside him (interval error 0), with no man pressed, the same as on the base.",
+  "fixed_fps": 30,
+  "max_frames": 450,
+  "fps": 15,
+  "width": 720
+}

@@ -28,6 +28,93 @@ func test_the_press_on_a_man_pinned_against_rock_is_what_the_file_pushes() -> vo
 				"%d men pinning him press him with their push, not more" % k)
 
 
+## A file of `k` men of one file (Crowd.file), who stop short if `stops`, each making for a place a
+## body ahead of where he stands, behind a front man at the origin driving at `drive` to a place a
+## body ahead of him: a file walking up into its front man.
+func _walking_file(k: int, stops: bool, drive: Vector2) -> Array:
+	var men := PressCrowd.file(k, Vector2(0, 0), Vector2(30, 0))
+	men.append(PressCrowd.Man.new(Vector2(0, 0), drive))
+	for m in men:
+		m.stops = stops or m == men[k]
+		m.file = 0
+		m.place = m.pos + Vector2(TOUCH, 0)
+	return men
+
+
+## A man walking into a comrade who did not give way to his touch last tick leans on him
+## (PushBackLean): a file of three men who stop short, walking into their front man where the rock
+## holds him (he steps into it, and stands), press him with their push in every tick, as a file of
+## runners does, and no body goes into another. A file walking into a front man nothing holds does
+## not lean on him, as before men leaned: behind one who stands it never feels him held, and behind
+## one who walks on, slower, it keeps its interval, every man touching the next.
+func test_a_file_walking_into_a_man_held_in_front_presses_him_and_one_who_is_free_it_does_not() -> void:
+	var k := 3
+	var rock: Array[Rect2] = [Rect2(R, -50, 40, 100)]   # he stands at its margin from the start
+	var press: Array[float] = []   # on him over the last second, from runners and from walkers
+	var least: float = INF   # the least press the walkers put on him in any tick of it
+	var nearest: float = INF   # the nearest two walkers came, over it
+	for stops: bool in [false, true]:
+		var men := _walking_file(k, stops, Vector2(30, 0))
+		var sum: float = 0.0
+		for t in range(900):
+			var f: float = PressCrowd.tick(men, rock).compression[k]
+			if t >= 840:
+				sum += f / 60.0
+				if stops:
+					least = minf(least, f)
+					for m in range(k):
+						nearest = minf(nearest, men[m].pos.distance_to(men[m + 1].pos))
+		press.append(sum)
+	assert_gt(press[0], PressCrowd.pinned_compression(k), "setup: the runners press him")
+	assert_almost_eq(press[1], press[0], 0.01 * press[0], "three men walking into him press him as runners do")
+	assert_gt(least, 0.0, "in every tick")
+	assert_gt(nearest, TOUCH - 0.01, "no body goes into another")
+	var standing := _walking_file(k, true, Vector2.ZERO)
+	var leaned: bool = false   # whether any man of the file ever felt him held fast
+	for _t in range(900):
+		PressCrowd.tick(standing)
+		for m in range(k):
+			leaned = leaned or not standing[m].held.is_empty()
+	assert_false(leaned, "a file walking into a man standing free does not lean on him")
+	var free := _walking_file(k, true, Vector2(10, 0))
+	free[k].vel = Vector2(10, 0)
+	for m in free:
+		m.place = m.pos + Vector2(1000, 0)   # far ahead: the leader walks on, and his file after him
+	var gaps: Array[float] = [INF, 0.0]   # the nearest and farthest two men came, over the last second
+	for t in range(900):
+		PressCrowd.tick(free)
+		if t >= 840:
+			for m in range(k):
+				var d: float = free[m].pos.distance_to(free[m + 1].pos)
+				gaps = [minf(gaps[0], d), maxf(gaps[1], d)]
+	assert_gt(gaps[0], TOUCH - 0.01, "behind a man who walks on, no body goes into another")
+	assert_lt(gaps[1], TOUCH + 0.01, "and every man keeps touching the next")
+
+
+## Only the part of a man's step into the way a comrade is held leans on him (PushBackLean): a man
+## walking along a rock face into the comrade ahead of him in his file, who steps into the rock
+## and stands there held, half a wu further off the face than him, stops short of him and does not
+## shove him along the face, though the line between them leans a little into the rock.
+func test_a_man_walking_along_the_face_into_a_comrade_held_by_the_rock_stops_short_of_him() -> void:
+	var rock: Array[Rect2] = [Rect2(-50, -40, 100, 40)]   # its face along y = 0, the men below it
+	var held := PressCrowd.Man.new(Vector2(0, R), Vector2(0, -30))
+	var walker := PressCrowd.Man.new(Vector2(-sqrt(TOUCH * TOUCH - 0.25), R + 0.5), Vector2(30, 0))
+	var men := [walker, held]
+	for m in men:
+		m.file = 0
+		m.place = m.pos + Vector2(TOUCH, 0)
+	held.place = held.pos
+	var nearest: float = INF   # the nearest the two came
+	var leaned: bool = false   # whether the walker ever felt him held fast against him
+	for _t in range(120):
+		PressCrowd.tick(men, rock)
+		nearest = minf(nearest, walker.pos.distance_to(held.pos))
+		leaned = leaned or not walker.held.is_empty()
+	assert_true(leaned, "setup: the walker feels him held fast against him")
+	assert_almost_eq(held.pos.x, 0.0, 0.01, "he is not shoved along the face")
+	assert_gt(nearest, TOUCH - 0.01, "the walker stops short of him")
+
+
 ## A man's legs hold what presses him with the strength he does not spend driving
 ## (SoldierSqueeze.solve): an enemy pinned against rock by a file loads it about as much stepping a
 ## little toward the file, his step stopped there, as standing still, with no jump as his drive

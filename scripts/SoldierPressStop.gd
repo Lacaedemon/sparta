@@ -28,13 +28,63 @@ const STOP_PASSES: int = 16
 ## men touch, PushBackTouch.touching, and no other), but not two men a runner's blow fell on
 ## (`blow[q]`) nor two foes who met (`met[q]`) against each other while each goes as the passes
 ## left him; once the stop changes one, the other stops on him. Who ends held (PressHolds.of) goes
-## to c.held_fast, for each man to feel next tick. Returns looks.
+## to c.held_fast, for each man to feel next tick, and who bore on a comrade held fast to
+## c.held_by (_note_held). Returns looks.
 static func settle(c: SoldierPushBack.Crowd, pairs: PackedInt32Array, touching: PackedInt32Array,
 		blow: PackedByteArray, met: PackedByteArray) -> int:
 	var holds := PressHolds.of(c, pairs, touching)
 	var looks: int = _spread(c, pairs, touching, holds, blow, met, c.vel.duplicate())
 	c.held_fast = holds.flags()
+	_note_held(c, pairs, touching, holds)
 	return looks
+
+
+## Note in `c` (Crowd.held_by, held_way) each man of the pairs `touching` of `pairs` whose body
+## bears on a comrade held from in front, and the way that comrade is held: the way `holds` has
+## him held, or the way the rock or a trunk held his own step back off it before he was gathered
+## (Crowd.held_off), each by more than the roundoff of where he stands. He felt a comrade who did
+## not give way to him that way, and leans on him that way next tick (PushBackLean). Read off each
+## touching pair alone, as _against reads it.
+static func _note_held(c: SoldierPushBack.Crowd, pairs: PackedInt32Array,
+		touching: PackedInt32Array, holds: PressHolds) -> void:
+	for q in touching:
+		for side in range(2):
+			var i: int = pairs[2 * q + side]
+			var j: int = pairs[2 * q + 1 - side]
+			if c.group[i] != c.group[j] or c.down[i] == 1 or c.down[j] == 1:
+				continue
+			var way: Vector2 = _held_toward(c, holds, j, c.pos[j] - c.pos[i])
+			if way != Vector2.ZERO:
+				c.held_by.append(i)
+				c.held_by.append(j)
+				c.held_way.append(way)
+
+
+## The unit way man `j` of `c` is held that the line `toward` him (any length) bears on most: a way
+## `holds` has him held (every way: along `toward`), or the way his own step was held back off the
+## rock or a trunk (_note_held), where `toward` bears on it by more than the roundoff of where he
+## stands. Vector2.ZERO when none.
+static func _held_toward(c: SoldierPushBack.Crowd, holds: PressHolds, j: int,
+		toward: Vector2) -> Vector2:
+	var d: float = toward.length()
+	if d <= SoldierPushBack.COINCIDENT:
+		return Vector2.ZERO
+	var roundoff: float = PushBackRoundoff.at(c.pos[j])
+	var best := Vector2.ZERO
+	var most: float = 0.0
+	var ways: Array[Vector2] = [c.held_off[j].normalized()]
+	if c.held_off[j].dot(toward / d) <= roundoff:
+		ways.clear()
+	var e: int = holds.first[j]
+	while e >= 0:
+		ways.append(toward / d if holds.way[e] == PressHolds.ANY_WAY else holds.way[e])
+		e = holds.next[e]
+	for w in ways:
+		var bears: float = toward.dot(w)
+		if bears > roundoff and bears > most:
+			best = w
+			most = bears
+	return best
 
 
 ## Spread `holds` down the presses of `c` over `touching` (passes alternate direction,

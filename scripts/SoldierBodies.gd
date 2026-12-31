@@ -144,6 +144,8 @@ static func seed(unit: Unit) -> void:
 	# Fresh bodies have felt nobody yet (PushBackFelt), had no force on them, and read no way to a
 	# place: the last bodies' readings go with them, though as many men stand in their stead.
 	unit._sim_felt = []
+	unit._sim_held_against = []
+	unit._sim_held_ways = []
 	unit._sim_compression = PackedFloat32Array()
 	unit._sim_held_fast = PackedByteArray()
 	unit._sim_to_place = PackedVector2Array()
