@@ -367,6 +367,19 @@ func test_move_target_occupied_by_enemy_true_within_the_combined_footprint_but_o
 	assert_true(OrderGuards.move_target_occupied_by_enemy(u, dest))
 
 
+func test_a_mark_farther_from_the_foe_than_the_unit_stands_is_not_his_ground() -> void:
+	# At grips with him and told to draw off: the mark lies within the two blocks' reach still, but
+	# away from him.
+	var u := _make_unit(1, 0)
+	var enemy := _make_unit(2, 1)
+	enemy.position = Vector2(500, 500)
+	u.position = enemy.position + Vector2(20.0, 0)
+	assert_false(OrderGuards.move_target_occupied_by_enemy(u, u.position + Vector2(10.0, 0)),
+		"it goes away from him")
+	assert_true(OrderGuards.move_target_occupied_by_enemy(u, enemy.position + Vector2(-10.0, 0)),
+		"and through him it would still walk into his ground")
+
+
 func test_move_target_occupied_by_enemy_false_well_clear_of_any_enemy() -> void:
 	var u := _make_unit(1, 0)
 	var enemy := _make_unit(2, 1)

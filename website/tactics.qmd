@@ -4438,6 +4438,9 @@ gets free **rear hits (&times;2)** until your unit is clear. Pull out at the rig
 or pull out into a disaster.
 :::
 
+A unit in a heavy fight drops the move where the enemy stands on its mark.
+It keeps one that leads away from him, however near the mark lies.
+
 Stop the unit and it re-engages anything nearby. Timing the disengage --- late enough
 that the enemy is committed, early enough that you survive the exit --- is one of the
 game's sharper decisions.
