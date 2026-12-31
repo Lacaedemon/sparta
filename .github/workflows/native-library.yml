@@ -42,17 +42,19 @@ jobs:
       - name: Build the library
         run: tools/native/build.sh
 
-      # The tests of the push-back pass on the scripts alone in "Godot CI". Here they run in C++.
-      - name: Run the push-back tests with the library
+      # The tests of the push-back and of the men's step pass on the scripts alone in "Godot CI".
+      # Here they run in C++.
+      - name: Run the tests of the ported passes with the library
         run: |
           list="$(mktemp)"
-          find test/unit -name 'test_*push_back*.gd' | sort | sed 's|^|res://|' > "$list"
+          find test/unit -name 'test_*push_back*.gd' -o -name 'test_native_*.gd' -o -name 'test_soldier_bod*.gd' \
+            -o -name 'test_soldier_keeping*.gd' -o -name 'test_steps_round_trees.gd' | sort | sed 's|^|res://|' > "$list"
           SPARTA_CHECK_TEST_LIST="$list" tools/check.sh test
 
-      - name: Fight one battle both ways
-        run: >-
-          tools/native/same-battle.sh
-          demos/inputs/ranks-close-up-behind-the-fight-2491.json 480
+      - name: Fight two battles both ways
+        run: |
+          tools/native/same-battle.sh demos/inputs/ranks-close-up-behind-the-fight-2491.json 480
+          tools/native/same-battle.sh demos/inputs/infantry-into-the-wood-2491.json 1080
 
       - name: Keep the library
         uses: actions/upload-artifact@v4

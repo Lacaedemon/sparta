@@ -69,6 +69,14 @@ func near(pos: Vector2, reach: float) -> PackedVector3Array:
 	return out
 
 
+## The ground from which `near` can find a body within `reach`: elsewhere there is none.
+func ground_within(reach: float) -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	for patch in _patches:
+		out.append((patch["rect"] as Rect2).grow(reach))
+	return out
+
+
 ## Where a body of radius `r` that began the tick at `from` stands once the trunks and boulders have
 ## held it out of `pos`. One that began the tick overlapping them is taken no deeper than it was,
 ## and walks out on its own legs (StepRound).

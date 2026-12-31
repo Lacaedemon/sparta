@@ -9342,6 +9342,9 @@ var _row_layout_files: int = -1
 # (which raise the _per_soldier_facing flag); the bodies then keep their own
 # facings until release_soldier_facing() hands control back to the unit heading.
 var _sim_soldier_facing: PackedVector2Array = PackedVector2Array()
+# How each man's body is turned, index-aligned with _sim_soldier_facing: it comes round to the way he is to
+# face at his own pace (BodyTurn).
+var _sim_body_facing: PackedVector2Array = PackedVector2Array()
 # While true, _sim_soldier_facing is owned by a maneuver and NOT re-synced to the
 # unit heading each tick. False = bodies track unit.facing (the default).
 var _per_soldier_facing: bool = false
@@ -9798,7 +9801,10 @@ func append_soldier_bodies(other: Unit) -> void:
 	_sim_soldier_weapon_id.append_array(other._sim_soldier_weapon_id)
 	_sim_soldier_shield_id.append_array(other._sim_soldier_shield_id)
 	_sim_soldier_shield_hold_angle.append_array(other._sim_soldier_shield_hold_angle)
+	BodyTurn.join(self)
+	BodyTurn.join(other)
 	_sim_soldier_facing.append_array(other._sim_soldier_facing)
+	_sim_body_facing.append_array(other._sim_body_facing)
 	# The insertion re-deals the files, so no man leads a column an explicatio dealt; an
 	# explicatio under way then ends (_advance_explicatio_drill).
 	_sim_soldier_role = PackedByteArray()
@@ -11822,12 +11828,10 @@ func _finish_wheel() -> void:
 	has_move_target = true
 
 
-## The facing of body `index`; the unit heading for an out-of-range index (so
+## The way body `index` is turned; the unit heading for an out-of-range index (so
 ## callers never index past a mid-resize array).
 func soldier_facing(index: int) -> Vector2:
-	if index < 0 or index >= _sim_soldier_facing.size():
-		return facing
-	return _sim_soldier_facing[index]
+	return BodyTurn.of(self, index)
 
 
 ## Half-extent of the seeded soldier block around the regiment center: the
@@ -12006,6 +12010,7 @@ func step_sim_soldiers(delta: float) -> void:
 	_advance_explicatio_drill()
 	_turn_men_to_their_fronts(delta)
 	SoldierBodies.step(self, delta)
+	BodyTurn.step(self, delta)
 
 
 ## While a duplicatio whose men face about holds their facings (_duplicatio_facing_owned), each
@@ -14495,8 +14500,8 @@ func _refresh_flock_render(delta: float) -> void:
 		var sf: Vector2 = facing
 		if far_tier:
 			sf = far_facings[i]
-		elif i < _sim_soldier_facing.size():
-			sf = _sim_soldier_facing[i]
+		else:
+			sf = BodyTurn.of(self, i)
 		if not far_tier:
 			pos += _soldier_strike_offset(_render_strike_progress[i], sf, lunge_dist)
 		var t: Transform2D
@@ -14997,6 +15002,7 @@ func to_snapshot_dict() -> Dictionary:
 		"sim_shut_out": _sim_shut_out.duplicate(),
 		"sim_soldier_stamina": _sim_soldier_stamina.duplicate(),
 		"sim_soldier_facing": _sim_soldier_facing.duplicate(),
+		"sim_body_facing": _sim_body_facing.duplicate(),
 		"sim_soldier_file": _sim_soldier_file.duplicate(),
 		"sim_soldier_rank": _sim_soldier_rank.duplicate(),
 		"sim_soldier_square_slot": _sim_soldier_square_slot.duplicate(),
@@ -15389,6 +15395,7 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	_sim_shut_out = PackedFloat32Array(d.get("sim_shut_out", PackedFloat32Array()))
 	_sim_soldier_stamina = (d["sim_soldier_stamina"] as PackedFloat32Array).duplicate()
 	_sim_soldier_facing = (d["sim_soldier_facing"] as PackedVector2Array).duplicate()
+	_sim_body_facing = PackedVector2Array(d.get("sim_body_facing", _sim_soldier_facing))
 	_sim_soldier_file = (d["sim_soldier_file"] as PackedInt32Array).duplicate()
 	_sim_soldier_rank = (d["sim_soldier_rank"] as PackedInt32Array).duplicate()
 	note_file_assignment_changed(DealUnderWay.Then.OVER)

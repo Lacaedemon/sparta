@@ -863,6 +863,9 @@ It fails on more than three reversals in a row, with the samples, and the turns 
 A heading that changes each tick reads as steady when every second tick is sampled.
 So the close samples of `website/tools/dump-demo-states.sh` stand 1, 2, 1 and 3 ticks apart, over and over (`SPARTA_STATE_DENSE_STEP`).
 A search over every such list of up to five gaps found that this one sees nine kinds of flicker of 2 to 6 ticks, whichever tick it starts on.
+`snapped_round` reads how far each man's own body turns between two samples less than 30 ticks apart.
+It fails when any man turns faster than a man on foot can, 360 degrees a second, in a fight or a rout too.
+A clip whose samples lie farther apart is not judged by it, since a man can turn right about between them.
 Run it headless over a dump directory:
 
 ```sh

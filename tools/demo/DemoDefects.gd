@@ -31,8 +31,8 @@ extends RefCounted
 ## plus per-series checks that need no reference geometry: facing whipsaw (direction
 ## reversals while marching), facing flutter (back-to-back small reversals on dense
 ## samples while marching out of contact), sustained super-physical per-soldier speed vs the
-## unit's own gait caps, and route crossings (men swapping sides, and men of one file walking
-## through each other).
+## unit's own gait caps, men who turn their bodies faster than a man can (DemoTurns), and route
+## crossings (men swapping sides, and men of one file walking through each other).
 ##
 ## Thresholds are expressed as fractions of the unit's OWN dumped constants (body
 ## radius for the physical-contact floors, grid pitch for the grid-deviation ones,
@@ -530,6 +530,7 @@ static func analyze(snapshots: Array) -> Dictionary:
 					"formation": [], "frontage": [],
 					"last_reshape_tick": [], "last_redeal_tick": [], "anchor_held": [],
 					"nnd_min": [], "nnd_med": [], "facing_angle": [], "front_angle": [], "pos": [],
+					"men_facing": [],
 					"edges": [], "follow_rms": [], "follow_far": [], "misslotted": [], "files": [], "deal": [], "pieces": [],
 					"misslot_judged": [], "walking": [], "following_men": [], "drill": [],
 					"front_missing": [], "opened_aside": [], "wading": [],
@@ -618,6 +619,7 @@ static func analyze(snapshots: Array) -> Dictionary:
 			var fa: Array = u.get("facing", [0.0, 1.0])
 			s["facing_angle"].append(atan2(float(fa[1]), float(fa[0])))
 			s["pos"].append(u["soldiers_full"]["pos"])
+			s["men_facing"].append(u["soldiers_full"].get("facing", []))
 	var verdicts: Array = []
 	for uid in series:
 		verdicts.append_array(_unit_verdicts(int(uid), series[uid]))
@@ -1007,6 +1009,10 @@ static func _unit_verdicts(uid: int, s: Dictionary) -> Array:
 	out.append(DemoWhen.stamp({"uid": uid, "metric": "superphysical_speed",
 			"pass": worst_run < MIN_SUSTAIN, "worst": worst_speed,
 			"threshold": worst_run_threshold if worst_run > 0 else fastest_threshold}, speeds))
+
+	# Men who turn faster than a man can. No sample is let off: a fight, a rout or a drill changes where a man
+	# is to face, never how fast he can turn.
+	out.append(DemoTurns.verdict(uid, s["ticks"], s.get("men_facing", []), FACING_ROUNDING_DEG))
 
 	# Crossing routes: soldiers swapping sides on the way to wherever they are going.
 	# Deliberately NOT routed through _sustained_verdict. That helper forgives a series
@@ -1589,6 +1595,7 @@ static func check_expectations(expects: Array, snapshots: Array) -> Array:
 const EXEMPTABLE_METRICS: Array[String] = [
 	"blob", "overlap", "follow_error", "misslotted", "facing_whipsaw", "facing_flutter",
 	"superphysical_speed", "path_crossing", "file_crossing", "drill_out_of_place",
+	"snapped_round",
 ]
 
 
