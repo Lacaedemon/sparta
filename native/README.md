@@ -36,17 +36,22 @@ Exported builds and the website do not carry the library yet.
 
 ## Rules for the code here
 
+
 - **The script is the rule, and the C++ is a copy of it.**
   Change both in the same pull request.
   Each script function with a copy here says so in its comment.
+
 - **Same sums, in the same order.**
   A GDScript `float` has 64 bits, and a `Vector2` holds two of 32.
   So work out a `float` in `double`, use godot-cpp's `Vector2` as the script does,
   and widen what `length()`, `dot()` and the like return before you reckon with it.
+
 - **No fast maths.**
   `CMakeLists.txt` forbids the compiler to fuse or reorder sums, which would change the last bits.
+
 - **Count the same work.**
   Where the script adds to `SimOps`, the C++ hands back the same count.
+
 - **Take constants from the script** that owns them, through `configure`, rather than write them twice.
 
 ## Check it
