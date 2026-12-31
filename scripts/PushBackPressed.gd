@@ -11,7 +11,7 @@ var rock_n := PackedVector2Array()
 ## none; PushBackHold._fence). Whether it still holds him is PushBackHold.fence_holds.
 var fence_n := PackedVector2Array()
 ## Who pressed whom this tick (PushBackPart._part).
-var presses := SoldierPresses.new()
+var presses := Presses.new()
 ## Per man, each trunk or boulder that held him off it this tick, as (x, y of its centre, how far
 ## from the centre it held him out; PushBackHold._trunks). Whether each still holds him is
 ## PushBackHold.trunk_holds.
@@ -20,3 +20,24 @@ var trunk_by: Array[PackedVector3Array] = []
 var in_press := PackedByteArray()
 ## 1 for each man held fast as this tick's contact ends (SoldierPressStop.settle): next in_press.
 var held_fast := PackedByteArray()
+
+
+## Who pressed whom this soldier tick, one entry per ordered pair, the impulse parting them summed
+## over the passes: what SoldierSqueezeLinks passes on through a man not driving.
+class Presses:
+	var from := PackedInt32Array()
+	var to := PackedInt32Array()
+	var j := PackedFloat32Array()
+	var _at := {}
+
+	## Note that man `p_from` pressed man `p_to` (of a crowd of `men`), parted by impulse `p_j`.
+	func note(p_from: int, p_to: int, p_j: float, men: int) -> void:
+		var key: int = p_from * men + p_to
+		var at: int = _at.get(key, -1)
+		if at < 0:
+			_at[key] = from.size()
+			from.append(p_from)
+			to.append(p_to)
+			j.append(p_j)
+		else:
+			j[at] += p_j

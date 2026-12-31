@@ -168,6 +168,70 @@ static func trunk_holds(c: Crowd, i: int) -> PackedVector2Array:
 	return out
 
 
+## How far `d` goes into the rock for man `i` of `c`, on the faces of its margin's union
+## (Crowd.group_faces) he stands on, but for his roundoff, or inside the rock the nearest. Not
+## `press`: `d` is his step, in wu as the answer; each face bears what goes into it, each axis alone,
+## no more than goes toward its span by a corner (RockFaces.turns), and a corner's two faces, which
+## push-out ends across one, bear the more of the two. `press`: `d` is a press's way, the answer the
+## share the rock bears as a round body would (RockFaces.toward, borne). It reads no rock_holds.
+static func rock_into(c: Crowd, i: int, d: Vector2, press: bool = false) -> float:
+	if c.holds[i] == 0:
+		return 0.0
+	var p: Vector2 = c.pos[i]
+	var rects: Array[Rect2] = c.group_grown[c.group[i]]
+	var f: PackedFloat32Array = c.group_faces[c.group[i]]   # axis, at, low, high, way out
+	var far := PackedFloat32Array()   # how far he stands from each face
+	for e in range(0, f.size(), 5):
+		var b: int = 1 - int(f[e])
+		far.append(Vector2(p[1 - b] - f[e + 1], maxf(0.0, maxf(f[e + 2] - p[b], p[b] - f[e + 3]))).length())
+	var reach: float = PushBackRoundoff.at(p)
+	for r: Rect2 in rects:
+		if r.encloses(Rect2(p, Vector2.ZERO)) and far.size() > 0:
+			reach = maxf(reach, Array(far).min())   # inside the rock: the nearest faces
+	var on := PackedInt32Array()   # each face he reaches
+	var ins := PackedVector2Array()   # press: the way from him into the rock at each
+	var bears := PackedFloat32Array()   # not: how much of `d` goes into each
+	for e in range(0, f.size(), 5):
+		if far[e / 5] > reach:
+			continue
+		if press:
+			ins.append(RockFaces.toward(rects, f, e, p, c.radius[i]))
+			continue
+		on.append(e)
+		var a: int = int(f[e])
+		var b: int = 1 - a
+		var into: float = -f[e + 4] * d[a]
+		if p[b] - f[e + 2] + d[b] < into and RockFaces.turns(rects, f, e, f[e + 2], true):
+			into = p[b] - f[e + 2] + d[b]   # the rock lies only on that side of its corner
+		if f[e + 3] - p[b] - d[b] < into and RockFaces.turns(rects, f, e, f[e + 3], false):
+			into = f[e + 3] - p[b] - d[b]
+		bears.append(into)
+	if press:
+		return RockFaces.borne(ins, d)
+	var part := Vector2.ZERO   # on each axis, the most of `d` going into a face or corner he reaches
+	for k in range(on.size()):
+		var top: int = k   # alone, or of a corner it makes with face l, the face bearing more
+		for l in range(on.size()):
+			if _corner(rects, f, on[k], on[l]):
+				top = k if bears[k] > bears[l] or (bears[k] == bears[l] and k < l) else l
+				part[int(f[on[top]])] = maxf(part[int(f[on[top]])], bears[top])
+		if top == k:
+			part[int(f[on[k]])] = maxf(part[int(f[on[k]])], bears[k])
+	return part.length()
+
+
+## Whether the faces at `faces[e]` and `faces[g]` of the rock `rects` meet at a corner of it, each
+## ending on the other's line where the rock turns away (RockFaces.turns): one contact, not two.
+static func _corner(rects: Array[Rect2], faces: PackedFloat32Array, e: int, g: int) -> bool:
+	return faces[e] != faces[g] and _ends(rects, faces, e, faces[g + 1]) and _ends(rects, faces, g, faces[e + 1])
+
+
+## Whether the face at `faces[e]` ends at `end` where the rock turns away there (RockFaces.turns).
+static func _ends(rects: Array[Rect2], faces: PackedFloat32Array, e: int, end: float) -> bool:
+	return (end == faces[e + 2] and RockFaces.turns(rects, faces, e, end, true)) \
+			or (end == faces[e + 3] and RockFaces.turns(rects, faces, e, end, false))
+
+
 ## How far `d` goes into the trunks and boulders for man `i` of `c`: the most of it going toward the
 ## centre of one no further from him than his radius and its own, but for the roundoff in where he
 ## stands (PushBackRoundoff.at); a man overlapping one stands against it. As rock_into reads no rock
