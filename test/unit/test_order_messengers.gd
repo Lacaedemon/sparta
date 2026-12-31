@@ -181,6 +181,11 @@ func test_a_general_who_uses_every_means_tells_the_officer_beside_him_himself() 
 	assert_null(b.unit_by_uid(1).current_order, "before the rider is with the others")
 
 
+func test_a_unit_he_cannot_find_gets_a_rider() -> void:
+	var dispatch := OrderDispatch.new(OrderCarriage.parse({"carried_by": "all_means"}))
+	assert_eq(dispatch._means(null, Vector2.ZERO, [OrderCarriage.Reading.TRUMPET]), RIDER)
+
+
 func test_a_flag_goes_where_the_trumpet_is_out_of_earshot() -> void:
 	var b: Node = _battle([_spec(0, 700, 700), _spec(0, 900, 700), _spec(1, 800, 1600)],
 			{"carried_by": "all_means", "earshot_m": 5.0})
