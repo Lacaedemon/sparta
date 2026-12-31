@@ -90,8 +90,8 @@ func test_a_man_between_two_files_is_pressed_by_both_and_they_alike() -> void:
 
 ## The residue of dropping a press link back into a man who drives into him (SoldierSqueezeLinks):
 ## man 0 drives passive man 2 into man 1, pinned on the rock, and man 1 steps back into man 2 by
-## twice the roundoff. Man 1's load falls from 150 to 0.412. TODO(#2477): the ring solve, on branch
-## claude/press-squeeze-rings, keeps the press link and ends this jump.
+## twice the roundoff. Man 1's load falls from 150 to 0.412. TODO(#2477): a law for the contact
+## forces inside a body pressed as one would keep the press link and end this jump; none is here.
 func test_a_pinned_man_stepping_back_into_the_man_pressing_him_drops_the_press() -> void:
 	for g: float in [0.0, 2.0 * PushBackRoundoff.at(Vector2(40, 40))]:
 		var c := SoldierPushBack.Crowd.new()
