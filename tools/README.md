@@ -431,8 +431,9 @@ Unobserved values are dropped, not ranked, and every row reports how many it dro
 Each run directory records its last scheduled tick and cadence in `run.json`,
 and a `metrics.json` is reused only when it was made with the same travel offsets, cadence and end,
 so a re-extraction from kept snapshots still tells a cut-off run from a complete one.
-Leaving play does not yet say whether the unit escaped or died (TODO(#1832)),
-and a replay clip's stream has no `battle_over` marker (#1831), so a replay battle that ends early reads as cut off.
+A unit that broke also gets the tick it escaped off the map, or "never" when it was cut down, rallied or was still running at the end,
+and each team gets the number of its men who got away.
+Both come from the `escaped` list in the snapshots, so a change that helps routers get away does not read as one that gets them killed.
 
 ### Comparison
 
