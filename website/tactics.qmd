@@ -4377,8 +4377,9 @@ This models the time for orders to travel down the chain of command. In practice
 ### Choosing how orders travel {#how-orders-travel}
 
 By default an order is with the unit the moment you give it, and only the delay above
-follows. **☰ Menu → Orders, from the next battle on…** offers four other ways.
-Ancient armies used several of them together. Here you try each on its own:
+follows. **☰ Menu → Orders, from the next battle on…** offers five other ways.
+Ancient armies used several of them together, as the last one here does.
+The other four let you try each on its own:
 
 ::: {#tbl-order-carriage}
 
@@ -4388,14 +4389,37 @@ Ancient armies used several of them together. Here you try each on its own:
 | Trumpet | A call the whole army hears together. | Say more than "attack" or "break off", speak to only part of the army, or (we assume) carry over a hill. |
 | Raised flag | A flag shown to the units you order. | Say more than the trumpet, or be seen through trees or over a hill. |
 | Word along the line | Each officer shouts it to the next, and over to the next unit. | Cross a gap wider than a shout: a man has to run it over. |
+| Whichever suits | Your general uses all four, each for what it can say and whom it reaches. | Do without riders: an order to march to a place still has to be carried. |
 
-The four ways an order can travel.
+The ways an order can travel.
+:::
+
+A general who uses whichever suits calls the whole army on, or away, by trumpet.
+For part of it, or for men the trumpet does not reach, he raises the flag.
+He tells an officer within a shout himself, and sends a rider to the rest
+(@fig-whichever-suits).
+
+::: {#fig-whichever-suits .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/whichever_suits.jpg">
+  <source src="media/whichever_suits.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+One order to attack, given to three units.
+The two on open ground hear the trumpet and go at once.
+The third stands behind a hill that stops the call and hides the flag, so a rider takes it the order.
 :::
 
 An order the trumpet or the flag cannot carry goes by rider instead. Your
 general stands behind the middle of your line as it deploys. The enemy's general has to send
 word too. His orders name a place or a man to support, which no trumpet or flag can say, so
-they go by rider, or by word along the line where you chose that. His units act on the last word
+they go by rider, or by word along the line where you chose that.
+Where you chose whichever suits, he uses both. His units act on the last word
 they had from him, though each still answers a threat it sees for itself. Units you hand to a
 subcommander take his orders at once.
 
