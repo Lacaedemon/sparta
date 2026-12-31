@@ -48,6 +48,7 @@ fight() {
   local loaded=0
   if grep -qF '[native] the C++ library is loaded' "$OUT/$1.log"; then loaded=1; fi
   if [ "$loaded" != "$1" ]; then
+    cat "$OUT/$1.log" >&2
     echo "ERROR: with SPARTA_NATIVE=$1, the library was$([ "$loaded" = 1 ] || echo " not") in use." >&2
     echo "       Run tools/native/build.sh to build it, or to build it again." >&2
     exit 1
