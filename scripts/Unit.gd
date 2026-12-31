@@ -2399,6 +2399,8 @@ func _ready() -> void:
 	separation_radius = _type_separation_radius()
 	_base_separation_radius = separation_radius
 	add_to_group("units")
+	# Whoever looked round for foes this frame did so before this unit's men were on the field.
+	SoldierEnemyProximity.reset()
 	var units_container := get_parent()
 	_owning_battle = units_container.get_parent() if units_container != null else null
 	# Layer budget: field=0, then this unit's cosmetic stack sits 1..3 — shadow (eff 1),
@@ -12309,7 +12311,16 @@ func engaged_soldier_indices(count: int, use_cache: bool = true) -> PackedInt32A
 func _compute_engaged_soldier_indices(count: int) -> PackedInt32Array:
 	if not is_engaged() or count <= 0:
 		return PackedInt32Array()
-	return _select_near_front_indices(count, near_front_forward())
+	return _men_before_the_foe(count, facing)
+
+
+## The men a foe meets: the ranks the men have in front of them and, in a block whose men have turned
+## off its front, whoever behind those has a foe before him too: before him facing `toward`, or on any
+## side of him when it is zero (MenAhead). A square: its threatened men.
+func _men_before_the_foe(count: int, toward: Vector2) -> PackedInt32Array:
+	var line: PackedInt32Array = _select_near_front_indices(count, near_front_forward(), -1,
+			MenAhead.in_reach(self, count))
+	return line if in_square() or not MenAhead.off_their_front(self) else MenAhead.with_foes_before(self, count, line, toward)
 
 
 ## Which of this regiment's own soldiers get soldier-level contact/melee resolution, for
@@ -12318,8 +12329,9 @@ func _compute_engaged_soldier_indices(count: int) -> PackedInt32Array:
 ## _in_enemy_contact's own doc comment: a unit "disengaging" under a plain move order still
 ## has soldiers whose BODIES must not walk through an enemy's, even though it isn't
 ## fighting (no melee/steering changes -- those stay on the state-gated function above, so
-## disengaging still means no strikes exchanged and no combat morale loss). Deliberately
-## NOT cached like engaged_soldier_indices(): its callers (SoldierEnemyContact.accumulate,
+## disengaging still means no strikes exchanged and no combat morale loss). A body meets a foe on any
+## side of it, so riders who turn to draw off as they strike home still meet the men they ride into.
+## Deliberately NOT cached like engaged_soldier_indices(): its callers (SoldierEnemyContact.accumulate,
 ## OrderGuards.current_engaged_fraction, position_anchor_indices) are few per tick.
 ##
 ## A runner who only runs puts a formed unit in no contact (ManContact), so its men are not in this
@@ -12328,7 +12340,7 @@ func _compute_engaged_soldier_indices(count: int) -> PackedInt32Array:
 func contact_soldier_indices(count: int) -> PackedInt32Array:
 	if not (is_engaged() or _in_enemy_contact) or count <= 0:
 		return PackedInt32Array()
-	return _select_near_front_indices(count, grid_front_forward())
+	return _men_before_the_foe(count, Vector2.ZERO)
 
 
 ## Which of this regiment's own soldiers get ENGAGED BODY DYNAMICS in SoldierBodies.step()
@@ -12401,14 +12413,12 @@ func body_tier_cap(count: int) -> int:
 ## (proximity-gated) and body_tier_soldier_indices() (combat-state-gated, capped) so all
 ## three use identical selection logic -- only the GATE, the cap and the axis differ.
 ##
-## `forward` is the axis a line ranks its men along (a square ignores it). The striking set
-## (engaged_soldier_indices) takes near_front_forward, the ranks facing the enemy once the grid's
-## turn off the heading (grid_fold) is past a quarter-turn. The contact and body-tier sets keep
-## the grid's own front (grid_front_forward), as the position anchor does: ranking them toward
-## the grid's rear rank too
-## stopped every blow of a rear attack once the defender had turned about
-## (test_melee_side_contact_battle's rear case lost 0 men against 7 with the strikers alone
-## reversed).
+## `forward` is the axis a line ranks its men along (a square ignores it), and `in_line` how many
+## men along it count, when that is not the engaged ranks of the grid's own front. The striking and
+## contact sets take near_front_forward, the side the men face. The body-tier set keeps the grid's own
+## front (grid_front_forward), as the position anchor does: both are read against the front places of
+## the grid (canonical_target_slot_indices), and men of another side dealt those places would walk
+## through their own block to them.
 ##
 ## `max_selected` bounds how many indices come back; -1 (the default) means "no bound", the
 ## historical behaviour every caller but body_tier_soldier_indices() still wants. A bound is
@@ -12416,11 +12426,9 @@ func body_tier_cap(count: int) -> int:
 ## is still the most-forward (or, in square, most-exposed) soldiers rather than an arbitrary
 ## subset -- both underlying selections take the target count as an input.
 func _select_near_front_indices(count: int, forward: Vector2,
-		max_selected: int = -1) -> PackedInt32Array:
+		max_selected: int = -1, in_line: int = -1) -> PackedInt32Array:
 	if in_square():
-		var all_units: Array = get_tree().get_nodes_in_group("units")
-		all_units.append_array(get_tree().get_nodes_in_group("routers"))
-		SoldierEnemyProximity.rebuild(all_units, Engine.get_physics_frames())
+		MenAhead.look_round(self)
 		var r: float = soldier_body_radius()
 		var reach: float = soldier_reach()
 		var threatened := PackedInt32Array()
@@ -12447,39 +12455,32 @@ func _select_near_front_indices(count: int, forward: Vector2,
 		if max_selected >= 0:
 			ring_size = mini(ring_size, max_selected)
 		return UnitFormation.live_perimeter_indices(_sim_soldier_pos, ring_size)
-	var cutoff: int = mini(count, formation_files(count) * engaged_ranks())
+	var cutoff: int = in_line if in_line >= 0 else mini(count, formation_files(count) * engaged_ranks())
 	if max_selected >= 0:
 		cutoff = mini(cutoff, max_selected)
 	return UnitFormation.live_front_indices(_sim_soldier_pos, cutoff, position, forward)
 
 
-## The direction the striking set (engaged_soldier_indices) and the interior-strike footprint
-## rank soldiers along: the slot grid's depth axis
-## (the heading turned by grid_fold), so the selection takes whole ranks of the grid the
-## men stand on, toward whichever of its front and rear ranks the men face. Every man faces
-## the heading (soldier_world_facings), so once the grid's turn off the heading (grid_fold, the
-## fold plus any lag) is past a quarter-turn -- an engage re-face or an about-face that turned
-## the men in place more than a quarter of the way round, say -- the grid's own front rank is
-## behind them and its rear rank is the one facing the enemy, and the axis is taken toward that
-## rear rank instead (as _wheel_pivot_point keeps "front" facing-relative for an about-faced
-## block). A grid turned within a quarter-turn, a quarter itself included (the same 0.01 rad
-## tolerance reform_ranks reads a quarter fold with), keeps the grid's own front. The fold and
-## the lag count only together: a 100 degree fold with 20 degrees of it handed to the lag still
-## reads as reversed, as the grid stands.
+## The direction the men who meet a foe (_men_before_the_foe) and the interior-strike footprint are
+## ranked along: out of the side of the slot grid nearest the way the men face. Every man faces the
+## heading (soldier_world_facings), so once they have turned in place against a foe on their flank or
+## rear (an engage re-face, an about-face), that flank's files or the grid's rear rank are the line in
+## front of them (MenAhead.quarters). The fold and the lag count only together, as the grid stands.
 func near_front_forward() -> Vector2:
-	return -grid_front_forward() if near_front_reversed() else grid_front_forward()
+	return grid_front_forward().rotated(MenAhead.quarters(self) * PI * 0.5)
 
 
 ## The slot grid's own front along its depth axis, whichever way the men face: the heading
 ## turned by grid_fold (the fold plus any lag), the same rotation soldier_world_slots lays the
 ## grid out at, so it moves only when the grid does. An order's re-square that hands most of
-## the fold to the lag in one tick leaves it where it was. What near_front_forward reads within
-## a quarter-turn, and what the position anchor (near_front_soldier_indices) reads at any turn.
+## the fold to the lag in one tick leaves it where it was. What near_front_forward reads while the
+## men face within half a quarter-turn of it, and what the position anchor
+## (near_front_soldier_indices) and the body tier read at any turn.
 func grid_front_forward() -> Vector2:
 	return Vector2(0.0, -1.0).rotated(soldier_block_world_angle())
 
 
-## True while near_front_forward ranks toward the slot grid's rear rank rather than its front:
+## True while the men have the slot grid's rear rank rather than its front before them, of the two:
 ## the grid's turn off the heading (grid_fold, the fold plus any lag) is past a quarter-turn, so
 ## the men, who face the heading, have the grid's rear rank in front of them. Read from the grid
 ## rather than the fold alone, so it agrees with grid_front_forward and does not flip when an
@@ -12555,8 +12556,8 @@ func near_front_soldier_indices(count: int) -> PackedInt32Array:
 	if not (is_engaged() or _in_enemy_contact) or count <= 0 or in_square():
 		return PackedInt32Array()
 	var cutoff: int = mini(count, formation_files(count) * ANCHOR_RANKS)
-	# The anchor reads the grid's own front ranks even once the fold is past a quarter-turn,
-	# where the striking selections rank toward its rear (near_front_forward). Anchoring on the
+	# The anchor reads the grid's own front ranks even once the men have turned to another side,
+	# where the striking selections rank toward that side (near_front_forward). Anchoring on the
 	# rear ranks there changed the testudo_under_fire clip (seed 0) from no contact between the
 	# archers and the testudo to the archers' block running into it, centre to centre within
 	# about 10 wu, with the testudo's heading flicking about 23 degrees each way every tick from
@@ -12567,7 +12568,7 @@ func near_front_soldier_indices(count: int) -> PackedInt32Array:
 
 ## The soldier-index selection `SoldierBodies.couple()` anchors `position` on: the live
 ## near-front ranks (`near_front_soldier_indices`) for a settled, non-Square regiment, or the
-## wider `contact_soldier_indices` selection otherwise (Square/Schiltron, or any of the three
+## wider engaged-depth selection of the grid's own front otherwise (Square/Schiltron, or any of the three
 ## unstable-transition cases `_position_anchor_unstable` names). Empty when neither fighting
 ## nor in physical contact -- `couple()` falls back to the whole-block centroid in that case.
 ##
@@ -12582,7 +12583,7 @@ func position_anchor_indices(count: int) -> PackedInt32Array:
 	if not (is_engaged() or _in_enemy_contact):
 		return PackedInt32Array()
 	if in_square() or _position_anchor_unstable():
-		return contact_soldier_indices(count)
+		return _select_near_front_indices(count, grid_front_forward())
 	return near_front_soldier_indices(count)
 
 
