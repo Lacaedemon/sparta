@@ -12,7 +12,8 @@ class_name NeighboursTrade
 ## may have to pass a comrade on purpose (the countermarch, the duplicatio). The one exception is a
 ## countermarch ordered while men are still walking to places they waited for (DealUnderWay): they go on
 ## changing places. A block never re-formed makes none as it marches: its ranks are not dealt, so its men
-## follow the men they began behind. No source we hold says what men do here: it is the sim's reading.
+## follow the men they began behind. A troop drawing off to charge again does: its riders come out of the
+## fight mixed (OnHisWay.draws_off). No source we hold says what men do here: it is the sim's reading.
 
 
 ## Let the men of `unit` who are on their way change places. A man of a block on the move changes only
@@ -41,6 +42,8 @@ static func step(unit: Unit, _delta: float) -> void:
 				NextToHim.reach_in(unit), NextToHim.NO_HEADWAY * unit.walk_speed)
 		if felt.is_empty():
 			return   # everyone is in his place, or on a clear way to it
+	if not by_file:
+		unit.hold_row_places()   # a troop that draws off, kept by its rows
 	var cells: Array = NeighboursCells.of(unit, n, by_file)
 	var files: PackedInt32Array = cells[0]
 	var ranks: PackedInt32Array = cells[1]
@@ -51,9 +54,12 @@ static func step(unit: Unit, _delta: float) -> void:
 			felt, may, on_place, standing)
 	if agreed(files, pick) == files and agreed(ranks, pick) == ranks:
 		return
-	unit.write_down_ranks()
-	unit._sim_soldier_file = agreed(unit._sim_soldier_file, pick)
-	unit._sim_soldier_rank = agreed(unit._sim_soldier_rank, pick)
+	if by_file:
+		unit.write_down_ranks()
+		unit._sim_soldier_file = agreed(unit._sim_soldier_file, pick)
+		unit._sim_soldier_rank = agreed(unit._sim_soldier_rank, pick)
+	else:
+		unit._sim_soldier_row_slot = agreed(unit._sim_soldier_row_slot, pick)
 	if unit._sim_soldier_role.size() == n:
 		unit._sim_soldier_role = agreed(unit._sim_soldier_role, pick)
 	if unit._sim_soldier_fell_back.size() == n:

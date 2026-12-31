@@ -154,3 +154,30 @@ func test_he_goes_on_after_his_man_with_no_new_order() -> void:
 	assert_false(FollowsInReserve.goes_on(u, u.position - u.facing * 200.0), "to turn about he needs an order")
 	u.has_move_target = false
 	assert_false(FollowsInReserve.goes_on(u, on), "and to set off")
+
+
+func test_a_rear_line_keeps_the_distance_it_stood_at() -> void:
+	var line: Array = [_unit(1, Vector2(500, 500))]
+	var u := _unit(3, Vector2(500, 1100))
+	u.line_index = 1
+	var f := FollowsInReserve.new()
+	assert_lt(_place(f, u, line).distance_to(Vector2(500, 1100)), 0.01)
+	line[0].position = Vector2(500, 300)
+	assert_lt(_place(f, u, line).distance_to(Vector2(500, 900)), 0.01, "it goes on as the line in front does")
+	line[0].line_index = 1
+	assert_lt(_place(FollowsInReserve.new(), u, line).distance_to(Vector2(500, 440)), 0.01,
+			"one of the same line closes up as any reserve does")
+
+
+func test_a_rear_line_does_not_follow_the_archers_while_there_are_others() -> void:
+	var archers := _unit(1, Vector2(500, 500))
+	archers.is_ranged = true
+	var foot := _unit(2, Vector2(900, 500))
+	var u := _unit(3, Vector2(500, 1100))
+	u.line_index = 1
+	var f := FollowsInReserve.new()
+	_place(f, u, [archers, foot])
+	assert_eq(f.told[3]["ward_uid"], 2)
+	f = FollowsInReserve.new()
+	_place(f, u, [archers])
+	assert_eq(f.told[3]["ward_uid"], 1, "the archers, when there is nobody else")

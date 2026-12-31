@@ -1,7 +1,6 @@
 extends GutTest
-## The press on each man (SoldierSqueeze): a file driven into a man against rock or a trunk
-## presses him with its legs' push, the edge of his ground bears nothing, and the rock bears a
-## step on the faces of its union.
+## The press on each man (SoldierSqueeze): a file driven into a man against rock or a trunk presses
+## him with its legs' push, the edge of his ground bears nothing, and the rock's faces bear a step.
 
 const PressCrowd = preload("res://test/helpers/press_crowd.gd")
 const DELTA := PressCrowd.DELTA
@@ -29,14 +28,14 @@ func test_the_press_on_a_man_pinned_against_rock_is_what_the_file_pushes() -> vo
 
 
 ## A man's legs hold what presses him with the strength he does not spend driving
-## (SoldierSqueeze.solve): an enemy pinned against rock by a file loads it about as much stepping a
-## little toward the file, his step stopped there, as standing still, with no jump as his drive
-## comes up from nothing.
+## (SoldierSqueeze.out), and driving back against the press is holding it: pinned against rock by a
+## file, he loads it as much stepping toward the file, or driving at it with all his strength.
 func test_a_pinned_man_stepping_a_little_toward_the_file_loads_the_rock_as_one_standing() -> void:
 	var rock: Array[Rect2] = [Rect2(R, -50, 40, 100)]
 	var k := 6
 	var press: Array[float] = []
-	for back: Vector2 in [Vector2.ZERO, Vector2(-0.05, 0)]:   # wu/s: a step far under his strength
+	# wu/s: a step far under his strength, and a drive his strength caps
+	for back: Vector2 in [Vector2.ZERO, Vector2(-0.05, 0), Vector2(-PACE, 0)]:
 		var men := PressCrowd.file(k, Vector2(0, 0), Vector2(30, 0))
 		var foe := PressCrowd.Man.new(Vector2(0, 0), back, false)   # an enemy: he stops short of nobody
 		foe.team = 1
@@ -48,12 +47,11 @@ func test_a_pinned_man_stepping_a_little_toward_the_file_loads_the_rock_as_one_s
 		press.append(sum)
 	assert_almost_eq(press[0], PressCrowd.pinned_compression(k), 0.01 * press[0], "setup: standing")
 	assert_almost_eq(press[1], press[0], 0.01 * press[0], "stepping a little toward the file")
+	assert_almost_eq(press[2], press[0], 0.01 * press[0], "driving back at the file with his whole strength")
 
 
-## Two men driving into each other pass only to each other, a ring (SoldierSqueeze.solve): an
-## enemy pinned against rock steps into the front man of a file driving him there. The press on
-## each man, the rock's load on the enemy among it, is the same whichever of the two comes first
-## in the crowd.
+## Two men driving into each other pass only to each other (SoldierSqueezePass): the press on each
+## man of a file and the enemy it pins on rock is the same whichever comes first in the crowd.
 func test_a_head_on_clash_presses_each_man_the_same_whatever_the_crowd_order() -> void:
 	var rock: Array[Rect2] = [Rect2(R, -50, 40, 100)]
 	var k := 6
@@ -84,10 +82,8 @@ func _stand(at: Vector2) -> void:
 
 
 ## A trunk bears a press as the rock does (PushBackHold.trunk_into): a file of k men driven into a
-## man against it presses him with 2 k - 1 men's push, and a man stepping into it loads it with his
-## legs' push. A step too short for his strength to cap, slanting 60 degrees off the line to its
-## centre, drives with half of it and the trunk bears that half back; one along it, away from it or
-## toward it a step short of touching (though within the broad boulder's reach) bears none.
+## man against it presses him with their push; a step into it, 60 degrees off its centre, half;
+## one along it, away from it or a step short of it (though within the boulder's reach), none.
 func test_a_trunk_bears_a_press_as_the_rock_does() -> void:
 	var ahead := Vector2(R + 3.3, 0)
 	for k in [1, 3, 6]:
@@ -135,9 +131,8 @@ func test_a_man_fleeing_as_fast_as_he_is_followed_is_not_pressed() -> void:
 	assert_eq(most, 0.0, "the man fled from is not pressed")
 
 
-## Rock is real, but a felled man carried into it this tick is stopped by it, not pressed: he has
-## no legs in the push, and stopping his fall is a jolt, not a load on his chest. A man standing
-## stepping into it presses on it with his legs' push.
+## A felled man carried into the rock is stopped by it, not pressed, for stopping his fall is a
+## jolt; a standing man stepping into it presses on it with his legs' push.
 func test_rock_stops_a_felled_man_carried_into_it_and_is_pressed_by_a_standing_one() -> void:
 	for down in [true, false]:
 		var c := SoldierPushBack.Crowd.new()
@@ -151,14 +146,9 @@ func test_rock_stops_a_felled_man_carried_into_it_and_is_pressed_by_a_standing_o
 
 
 ## A man's step into the rock is read on every face he stands against, each axis alone
-## (SoldierSqueezeLinks.rock_into), whatever way the rock held him off this tick: in the corner
-## where two rects of the rock meet, the two faces bear the whole of his step into it, whether it
-## goes straight at one face or into the corner, held off both faces, off one alone or, his own step
-## stopped there, off neither; against one face, that face bears what of his step goes into it;
-## where the two rects meet is a seam, no face, so stepping out of the corner along a face, or
-## slanting along it, bears only what goes into that face; carried off the face it held him off,
-## the rock bears none of it. His drive and the load the rock bears back on him
-## (SoldierSqueeze.solve) follow, a step short enough that his legs' strength does not cap it.
+## (PushBackHold.rock_into), whatever way the rock held him off this tick: in the hollow corner
+## where two rects meet, the two faces bear his whole step into it; one face bears what goes into
+## it; carried off the face it held him off, the rock bears none. The rock bears his drive back.
 func test_the_rock_bears_a_step_into_a_corner_on_both_faces_and_into_one_face_on_that_face() -> void:
 	var s := 0.006   # wu: his step's length, under ACCEL * DELTA^2
 	var full: float = s / (DELTA * DELTA)
@@ -190,13 +180,9 @@ func test_the_rock_bears_a_step_into_a_corner_on_both_faces_and_into_one_face_on
 
 
 ## The rock's faces are the outer boundary of the union of its rects (RockFaces.of), so a step is
-## read the same whatever rects make up the rock: where rects meet exactly, overlap, stack in a
-## column or butt against a straight face (a T), the edge of one lying against another is a seam
-## and bears nothing. A man inside the rock off every face, or on a seam inside it, has his step
-## read on the face of the rock nearest him; a man just off a corner, outside the rock, is off
-## the corner by more than his roundoff and bears nothing. Each step goes into a face, out of it,
-## along it, or slants; his drive is full for the whole step into a face, and the rock bears back
-## on him his drive into it.
+## read the same whatever rects make up the rock: an edge lying against another rect is a seam and
+## bears nothing; inside the rock, the nearest face bears his step; just off a corner, by more than
+## his roundoff, nothing does; the two faces of a corner bear as one.
 func test_the_rock_bears_a_step_on_the_faces_of_its_union_whatever_rects_make_it() -> void:
 	var s := 0.006   # wu: his step's length, under ACCEL * DELTA^2
 	var full: float = s / (DELTA * DELTA)
@@ -241,7 +227,8 @@ func test_the_rock_bears_a_step_on_the_faces_of_its_union_whatever_rects_make_it
 		[block, Vector2(0, 0), Vector2(s, 0), 0.0, "on a corner of the rock: along one face past the other"],
 		[block, Vector2(0, 0), Vector2(0, s), 0.0, "on a corner of the rock: along the other face"],
 		[block, Vector2(0, 0), Vector2(-s, s) / rot, 0.0, "on a corner of the rock: off it past one face"],
-		[block, Vector2(0, 0), Vector2(s, s) / rot, full, "on a corner of the rock: into it"],
+		# Push-out puts him out of a corner of the rock across one face, so its two faces bear as one.
+		[block, Vector2(0, 0), Vector2(s, s) / rot, slant, "on a corner of the rock: into it"],
 		[block, Vector2(0, s / 4.0), Vector2(s, 0), full / 4.0,
 				"by a corner of the rock: into one face as deep as the other lies"],
 		[block, off_corner, Vector2(-s, -s) / rot, 0.0, "just off a corner: into it"],
@@ -274,13 +261,8 @@ func _pinned_load(block: Array[Rect2], at: Vector2, step: Vector2) -> float:
 	return c.compression[1]
 
 
-## A press on a man against a face is read where he stands, not along his step
-## (SoldierSqueeze.solve): a man pinned against the west face a quarter step from its corner, by a
-## man driving into him with his whole strength, steps a little along the face away from the
-## corner or toward it, his step holding less of the press. The rock bears the same share of the
-## rest whichever way he steps: what goes into it along the line from the rock's own corner
-## (R in from the margin's corner on each face) to his centre, as a body round the corner
-## bears it. Far from the corner that is all of it.
+## A press on a man by a corner is read where he stands, not along his step: stepping along the face
+## either way, the rock bears the same share, along the line from its own corner to his centre.
 func test_a_press_into_a_face_by_its_corner_is_borne_whichever_way_he_steps_along_it() -> void:
 	var s := 0.006   # wu: his step along the face, under ACCEL * DELTA^2
 	var block: Array[Rect2] = [Rect2(0, 0, 40, 40)]   # its west face on x = 0, a corner at y = 0
@@ -295,13 +277,9 @@ func test_a_press_into_a_face_by_its_corner_is_borne_whichever_way_he_steps_alon
 	assert_almost_eq(toward, away, 1e-3 * ACCEL, "by the corner, stepping toward it")
 
 
-## The rock bears a press on a man by a corner of it the way it would bear it on a round body
-## (SoldierSqueezeLinks.rock_into): into the rock along the line from its corner to his centre,
-## so the load changes smoothly as he stands nearer the corner or past it, with no jump at the end
-## of the face. Where he stands moves the line from the corner to his centre by no more than its
-## own turn, at least R from the rock, so the share of the press the rock bears changes by at most
-## dy / R over a move dy, and the load by at most that times what his legs do not hold. Off the
-## margin by more than his roundoff he touches no rock, as off any face.
+## The rock bears a press by a corner as on a round body (RockFaces.toward), so the load changes
+## smoothly with where he stands: the line from the corner to his centre, at least R long, turns by
+## at most dy / R over a move dy. Off the margin by more than his roundoff he touches no rock.
 func test_a_press_on_a_man_by_a_corner_of_the_rock_changes_smoothly_with_where_he_stands() -> void:
 	var s := 0.006   # wu: his step along the face, under ACCEL * DELTA^2
 	var block: Array[Rect2] = [Rect2(40, 40, 40, 40)]   # its west face on x = 40, a corner at y = 40
@@ -320,11 +298,20 @@ func test_a_press_on_a_man_by_a_corner_of_the_rock_changes_smoothly_with_where_h
 	assert_almost_eq(loads[ys.size() - 1], ACCEL + full, 1e-3 * ACCEL, "a body's width from the corner, all of it")
 	assert_almost_eq(_pinned_load(block, Vector2(40, 40 - 2.0 * r), Vector2(0, s)), ACCEL, 1e-3 * ACCEL,
 			"off the rock by more than his roundoff, the press alone")
+	# A step into the corner is borne on one face, as push-out ends it (PushBackHold.rock_into), with
+	# no jump as he leaves the other face's reach, along either face.
+	var d := Vector2(s, s) / sqrt(2.0)
+	for y: float in ys:
+		for at: Vector2 in [Vector2(40, 40 + y), Vector2(40 + y, 40)]:
+			var c := SoldierPushBack.Crowd.new()
+			c.add_group(TOUCH, block)
+			c.add(at - d, at, Vector2.ZERO, 1.0, R, ACCEL, 0, 0, false, true)
+			var drive: float = SoldierSqueezeLinks.build(c, PackedInt32Array(), PackedInt32Array(), DELTA)[0][0]
+			assert_almost_eq(drive, full / sqrt(2.0), 1e-3 * full, "a step into the corner at %s" % (at - Vector2(40, 40)))
 
 
-## A man drives into a body only with what contact took of his own step toward it: a man stepping
-## away from the man behind him, and shoved on further away by another, took none of his step
-## toward that man, so he drives into him with nothing and takes no link to him.
+## A man drives into a body only with what contact took of his own step toward it: one stepping
+## away from a man, and shoved on further away, drives into him with nothing and takes no link.
 func test_a_man_shoved_on_away_from_a_man_does_not_drive_into_him() -> void:
 	var c := SoldierPushBack.Crowd.new()
 	c.add_group(TOUCH, [])
@@ -338,10 +325,8 @@ func test_a_man_shoved_on_away_from_a_man_does_not_drive_into_him() -> void:
 	assert_eq(Array(links[1]), [], "and takes no link to the man he steps away from")
 
 
-## A man felled this tick (PushBackStruck._struck sets Crowd.down, not his strength) has no legs in
-## the push from then on: his step into the rock drives with nothing, and he takes and gives no
-## link to a man he pressed. A press passes only between two men who still touch once contact is
-## done: a man who pressed another and parted from him passes him nothing.
+## A man felled this tick (Crowd.down) has no legs in the push: his step into the rock drives with
+## nothing, and he takes and gives no press link. A press passes only across a touch.
 func test_a_felled_man_drives_with_nothing_and_a_press_passes_only_across_a_touch() -> void:
 	var s := 0.006   # wu: a step under ACCEL * DELTA^2
 	var none := PackedInt32Array()
@@ -366,10 +351,8 @@ func test_a_felled_man_drives_with_nothing_and_a_press_passes_only_across_a_touc
 		assert_eq(Array(links[1]), [], "%s: he passes him no press" % case[3])
 
 
-## A man whose legs have no strength (push_back_accel_mult 0: Crowd.strength 0) drives with
-## nothing, but contact took his step toward the man before him, so he is in a body link, shared
-## by his step in wu. He takes no link to a man he pressed (Crowd.presses), which would be shared
-## by impulse, so his links are shared in one unit only (SoldierSqueezeLinks.build).
+## A man with no strength drives with nothing, but is in the body link his step made, shared in wu;
+## he takes no press link (shared by impulse), so his links share one unit.
 func test_a_man_with_no_strength_in_a_body_link_takes_no_press_link() -> void:
 	var c := SoldierPushBack.Crowd.new()
 	c.add_group(TOUCH, [])
@@ -385,3 +368,38 @@ func test_a_man_with_no_strength_in_a_body_link_takes_no_press_link() -> void:
 	assert_eq(Array(links[1]), [0], "only his one link")
 	assert_eq(Array(links[2]), [1], "the body link to the man his step went toward")
 	assert_almost_eq(links[3][0], s, 1e-6, "shared by his step, in wu")
+
+
+## A man's drive into the rock is borne by the rock (SoldierSqueezePass): a man beside him that
+## his step only grazes bears no more than that step drives with.
+func test_a_step_into_the_rock_grazing_a_man_beside_him_is_borne_by_the_rock() -> void:
+	var s := 0.006   # wu: his step into the face, under ACCEL * DELTA^2
+	var full: float = s / (DELTA * DELTA)
+	var graze := 1e-4   # wu: how far his step goes toward the man beside him
+	var loads: Array[Vector2] = []
+	for slant: float in [0.0, graze]:
+		var c := SoldierPushBack.Crowd.new()
+		var rock: Array[Rect2] = [Rect2(0, -50, 40, 100)]   # its west face on x = 0
+		c.add_group(TOUCH, rock)
+		c.add(Vector2(-s, 0), Vector2(0, slant), Vector2.ZERO, 1.0, R, ACCEL, 0, 0, false, true)
+		c.pos[0] = Vector2.ZERO   # the man beside him took his step toward him
+		c.add(Vector2(0, TOUCH), Vector2(0, TOUCH), Vector2.ZERO, 1.0, R, ACCEL, 0, 0, false, false)
+		SoldierSqueeze.solve(c, PackedInt32Array([0, 1]), PackedInt32Array([0]), DELTA)
+		loads.append(Vector2(c.compression[0], c.compression[1]))
+	assert_almost_eq(loads[0].x, full, 1e-3 * full, "setup: straight into the face, the rock bears his drive")
+	assert_eq(loads[0].y, 0.0, "setup: and the man beside him bears nothing")
+	assert_almost_eq(loads[1].x, full, 1e-3 * full, "slanting, the rock and the man beside him bear his drive")
+	assert_lte(loads[1].y, graze / (DELTA * DELTA), "the man beside him, no more than his step into him drives with")
+
+
+## The rock bears no more of a press than the whole of it (RockFaces.borne), inside a corner or
+## where a short end of one rect meets another.
+func test_the_rock_bears_no_more_of_a_press_than_the_whole_of_it() -> void:
+	var inside: Array[Rect2] = [Rect2(0, 0, 40, 40)]
+	var stub: Array[Rect2] = [Rect2(10, 10, 40, 40).grow(R), Rect2(12, 50, 40, 40).grow(R)]
+	for case: Array in [[inside, Vector2(1, 1), Vector2(1, 1)], [stub, Vector2(7.5, 54.5), Vector2(1, -1)]]:
+		var c := SoldierPushBack.Crowd.new()
+		c.add_group(TOUCH, case[0])
+		c.add(case[1], case[1], Vector2.ZERO, 1.0, R, ACCEL, 0, 0, false, true)
+		assert_almost_eq(PushBackHold.rock_into(c, 0, case[2].normalized(), true), 1.0, 1e-6,
+				"standing at %s, pressed the way %s" % [case[1], case[2]])

@@ -295,3 +295,52 @@ func test_decide_army_folds_reserves_into_the_active_line_once_morale_drops() ->
 			group_uids.append(u.uid)
 	group_uids.sort()
 	assert_eq(group_uids, [1, 2, 3], "the formerly-reserve unit now rides in an active group")
+
+
+# --- an army in several lines -----------------------------------------------------------
+
+## Nine units in three lines of three, at `morales` by line, and an even foe of nine.
+func _three_lines(morales: Array) -> Array:
+	var out: Array = []
+	for i in range(9):
+		var u := _unit(9 - i, Vector2(300 + 100 * (i % 3), 700 + 200 * (i / 3)))
+		u.line_index = i / 3
+		u.morale = morales[i / 3]
+		out.append(u)
+	return out
+
+
+func _foes(count: int) -> Array:
+	return range(count).map(func(i: int) -> Unit: return _unit(20 + i, Vector2(300 + 100 * i, 300), 0))
+
+
+func test_the_front_line_goes_in_and_the_rear_lines_wait() -> void:
+	var army: Array = _three_lines([100.0, 100.0, 100.0])
+	var decision: Dictionary = GeneralScript.decide_army(army, army + _foes(9),
+			_doctrine({"reserve_commit_morale_threshold": 50.0, "envelop_ratio_threshold": 9.0}))
+	assert_eq(decision["groups"], [army.slice(0, 3)], "by line, whatever the uids")
+	assert_eq(decision["reserve_units"], army.slice(3))
+
+
+func test_the_lines_go_in_one_at_a_time_as_the_men_before_them_lose_heart() -> void:
+	var doctrine: Dictionary = _doctrine({"reserve_commit_morale_threshold": 50.0})
+	var army: Array = _three_lines([10.0, 100.0, 100.0])
+	assert_eq(GeneralScript.decide_army(army, army, doctrine)["reserve_units"], army.slice(6),
+			"the second line puts heart into the fight, so the third waits")
+	for u: Unit in army.slice(3, 6):
+		u.morale = 10.0
+	assert_eq(GeneralScript.decide_army(army, army, doctrine)["reserve_units"], [])
+
+
+func test_the_next_line_goes_in_when_nobody_of_the_front_line_stands() -> void:
+	var army: Array = _three_lines([0.0, 100.0, 100.0])
+	for u: Unit in army.slice(0, 3):
+		u.state = UnitScript.State.ROUTING
+	var decision: Dictionary = GeneralScript.decide_army(army, army, _doctrine())
+	assert_eq(decision["reserve_units"], army.slice(6), "even for a doctrine that never commits on morale")
+
+
+func test_a_general_measures_his_whole_army_against_the_foe_and_not_its_front_line() -> void:
+	var army: Array = _three_lines([100.0, 100.0, 100.0])
+	var doctrine: Dictionary = _doctrine({"plans": ["advance_line", "defend"], "defend_ratio_threshold": 0.5})
+	assert_eq(GeneralScript.decide_army(army, army + _foes(9), doctrine)["plan"], GeneralScript.PLAN_ADVANCE_LINE)

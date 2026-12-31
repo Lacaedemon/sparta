@@ -1327,6 +1327,26 @@ func test_flutter_verdict_fails_a_small_amplitude_flip_the_whipsaw_misses() -> v
 			"a half-degree flip every other tick, sustained, is a flutter")
 
 
+func test_a_heading_that_only_rounds_to_and_fro_is_no_flutter() -> void:
+	var facings: Array = []
+	var fronts: Array = []
+	for i in range(8):
+		facings.append(deg_to_rad(-61.89 if i % 2 == 0 else -62.67))
+		fronts.append(deg_to_rad(-62.28 - 0.02 * i))
+	assert_eq(DemoDefects.longest_flutter_run(range(8), facings, deg_to_rad(0.1), 4), 6, "setup: the rounded facing")
+	assert_eq(DemoDefects.longest_flutter_run(range(8), DemoDefects.finer_headings(facings, fronts),
+			deg_to_rad(0.1), 4), 0, "the block turned slowly one way")
+	fronts = facings.duplicate()
+	assert_eq(DemoDefects.longest_flutter_run(range(8), DemoDefects.finer_headings(facings, fronts),
+			deg_to_rad(0.1), 4), 6, "a block whose grid swings with it does flutter")
+	fronts.fill(NAN)
+	assert_eq(DemoDefects.finer_headings(facings, fronts).size(), 8, "a dump without the front")
+	assert_almost_eq(float(DemoDefects.finer_headings(facings, fronts)[1]), float(facings[1]), 1e-6)
+	fronts = [0.0, PI / 2.0]
+	assert_almost_eq(float(DemoDefects.finer_headings([0.0, 0.005], fronts)[1]), 0.005, 1e-6,
+			"places dealt afresh on another side are no turn")
+
+
 func test_misslot_is_suppressed_while_the_block_is_in_transit() -> void:
 	# Bodies caught halfway along their walks to reassigned positions (a reshape in
 	# flight): nobody stands ON any slot, identity is noise, and the settled gate must
@@ -1516,8 +1536,10 @@ func test_a_casualty_or_a_new_deal_opens_a_window_for_misslot_until_the_men_sett
 	var series: Dictionary = _mask_series([24, 24, 22, 22, 22], [0.0, 0.0, 20.0, 20.0, 1.0],
 			[[1], [1], [2], [2], [2]])
 	var all_judged: Array = [true, true, true, true, true]
-	assert_eq(DemoDefects.follow_error_mask(series, all_judged), all_judged,
-			"without the flag a headcount drop opens no window")
+	var strayed: Dictionary = series.duplicate()
+	strayed["follow_far"] = [0.0, 0.0, 60.0, 60.0, 1.0]
+	assert_eq(DemoDefects.follow_error_mask(strayed, all_judged), all_judged,
+			"without the flag a headcount drop opens no window for men farther off than the fallen put them")
 	assert_eq(DemoDefects.follow_error_mask(series, all_judged, true), [true, true, false, false, true],
 			"with it, the men closing up are not judged until they have settled")
 	var redealt: Dictionary = _mask_series([24, 24, 24, 24, 24], [0.0, 0.0, 20.0, 20.0, 1.0],

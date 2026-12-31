@@ -130,13 +130,5 @@
    "field": "state",
    "value": "IDLE"
   }
- ],
- "defect_exemptions": {
-  "follow_error": {
-   "uids": [
-    0
-   ],
-   "reason": "Two volleys can fell a whole front rank within a second. Each rider behind then has a rank's depth (6 m) to go to the place before him, about 2 s at the trot, and till he is there he stands that much farther from the men who kept theirs. Without losses the riders stand in their places. Tracking issue: #1807."
-  }
- }
+ ]
 }

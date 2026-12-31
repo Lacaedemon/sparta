@@ -1,6 +1,7 @@
 class_name PushBackAhead
 extends RefCounted
 ## SoldierPushBack's read-ahead: the first comrade in a man's way.
+## native/src/ copies this in C++ (native/README.md): change both together.
 
 const Crowd = preload("res://scripts/PushBackCrowd.gd")
 const Grid = preload("res://scripts/PushBackGrid.gd")

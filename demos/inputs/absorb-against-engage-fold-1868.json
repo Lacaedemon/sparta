@@ -22,6 +22,5 @@
     {"tick": 620, "uid": 0, "field": "rank_off_facing", "value": 73.7, "tol": 5.0},
     {"tick": 780, "uid": 0, "field": "rank_off_facing", "value": 73.7, "tol": 5.0},
     {"tick": 1100, "uid": 0, "field": "order_mode", "value": "Hold"}
-  ],
-  "defect_exemptions": {"follow_error": {"uids": [1], "reason": "Once the broken horse get clear and rally, they come back to the man they rally on from wherever each has run to, up to 700 wu off, so the troop reads as strayed. The clip is about the foot, long after the horse have gone. Measured 2026-12-30 with FULL dumps every 4 ticks on seeds 0 to 4 against 30: 517 on seed 0 and 601 on seed 3, where they rally, and 0 on the others. The build before a fighting block stood on its men reads 596 on seed 3 and 0 on the others."}}
+  ]
 }

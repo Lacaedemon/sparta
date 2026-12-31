@@ -1,6 +1,7 @@
 class_name PushBackLanes
 extends RefCounted
 ## SoldierPushBack's lanes: comrades meeting, passing, or keeping a file's order.
+## native/src/ copies this in C++ (native/README.md): change both together.
 
 const Crowd = preload("res://scripts/PushBackCrowd.gd")
 
