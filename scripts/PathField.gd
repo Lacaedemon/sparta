@@ -33,6 +33,8 @@ extends RefCounted
 # corridor topology around walls/terrain, not unit-vs-unit spacing (that stays
 # in _separate()).
 const CELL := 64.0
+# How many reckonings of the ways past several rocks are kept.
+const WAYS_KEPT := 64
 # How far to each side of a point on_a_seam looks for rock, and the four ways it looks.
 const SEAM_REACH := 0.01   # tuned in wu, solver epsilon
 const SEAM_WAYS: Array[Vector2] = [Vector2(1, 1), Vector2(1, -1), Vector2(-1, 1), Vector2(-1, -1)]
@@ -53,6 +55,7 @@ var _block_rects: Array[Rect2] = []      # exact terrain rects; all sightline te
 var solid_rects: Array[Rect2] = []
 var closed_water: Array[Rect2] = []
 var crossings: Array[Dictionary] = []   # the ways over that water (River.crossings)
+var _ways: Dictionary = {}               # [goal, wide, least room] -> WayPastRocks
 var _speed_rects: Array[Rect2] = []      # exact speed-zone rects, registration order
 var _speed_scales: PackedFloat32Array = PackedFloat32Array()
 
@@ -75,6 +78,7 @@ static func for_unit(unit: Unit) -> PathField:
 ## for water too deep to wade, which stops a man but neither his sight nor a blow.
 func block_rect(rect: Rect2, solid: bool = true) -> void:
 	_block_rects.append(rect)
+	_ways.clear()
 	(solid_rects if solid else closed_water).append(rect)
 	var lo := _cell_coord(rect.position)
 	# rect.end is exclusive: nudge inward so a cell-aligned edge maps to the last
@@ -390,9 +394,16 @@ func speeds_at(points: PackedVector2Array, n: int) -> PackedFloat32Array:
 ## distinct from Unit.terrain_clearance()'s direction-aware straight-leg margin --
 ## see terrain_clearance()'s own doc comment).
 func next_step(from: Vector2, to: Vector2, clearance: float = 0.0, lane_offset: float = 0.0,
-		corner_clearance: float = -1.0) -> Vector2:
+		corner_clearance: float = -1.0, least_room: float = -1.0) -> Vector2:
 	if not _segment_blocked(from, to, clearance):
 		return to
+	var detour_margin: float = corner_clearance if corner_clearance >= 0.0 else clearance
+	# Past several rocks the whole way is weighed (WayPastRocks). Water has its own crossings.
+	if _block_rects.size() > 1 and closed_water.is_empty():
+		var mark: Vector2 = _ways_to(to, detour_margin, least_room if least_room >= 0.0 else clearance) \
+				.next_mark(from, lane_offset)
+		if mark.is_finite():
+			return mark
 	var path := find_path(from, to)
 	if path.size() < 2:
 		return to
@@ -405,7 +416,6 @@ func next_step(from: Vector2, to: Vector2, clearance: float = 0.0, lane_offset: 
 	# rounding this field's obstacles) — fall back to the farthest candidate
 	# at the room actually available, which degrades the margin smoothly
 	# rather than collapsing steering to the adjacent cell's coarse bearing.
-	var detour_margin: float = corner_clearance if corner_clearance >= 0.0 else clearance
 	var corridor: Vector2 = path[1]
 	var full_margin_candidate: bool = false
 	for i in range(path.size() - 1, 1, -1):
@@ -434,6 +444,17 @@ func next_step(from: Vector2, to: Vector2, clearance: float = 0.0, lane_offset: 
 	if corner.is_finite():
 		return corner
 	return corridor
+
+
+## The ways to `to` for a block that needs `wide` room, or `least` for its front alone, kept while
+## blocks march there: they hang on the rocks alone.
+func _ways_to(to: Vector2, wide: float, least: float) -> WayPastRocks:
+	var key: Array = [to, wide, least]
+	if not _ways.has(key):
+		if _ways.size() >= WAYS_KEPT:
+			_ways.clear()
+		_ways[key] = WayPastRocks.new(to, _block_rects, _bounds, wide, least, CORNER_STANDOFF)
+	return _ways[key]
 
 
 ## Whether a from..to leg actually needs a detour -- i.e. the straight line

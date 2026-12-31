@@ -4910,7 +4910,7 @@ func step_past_rock(point: Vector2, extents: Vector2) -> Vector2:
 	# THIS leg's direction, not the block's facing (a pivot, side-step or file march can point anywhere):
 	# terrain_clearance() needs it to know whether the block's width or its depth sweeps across.
 	return PathField.for_unit(self).next_step(position, point, terrain_clearance(point - position, extents),
-			funnel_lane_offset(point, extents), corner_clearance(extents))
+			funnel_lane_offset(point, extents), corner_clearance(extents), extents.x + soldier_body_radius())
 
 
 ## Close on `foe` where he stands now (a rout: on the runner its leader goes after, RunnerAhead), running in once this unit's men are near enough to his
