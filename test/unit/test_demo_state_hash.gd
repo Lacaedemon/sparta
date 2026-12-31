@@ -14,7 +14,7 @@ func _make_hash_unit(uid: int, pos: Vector2) -> Unit:
 	u.uid = uid
 	u.position = pos
 	u._sim_soldier_pos = PackedVector2Array([pos + Vector2(1, 1), pos + Vector2(2, 2)])
-	u._sim_soldier_facing = PackedVector2Array([Vector2.DOWN, Vector2.DOWN])
+	u._sim_body_facing = PackedVector2Array([Vector2.DOWN, Vector2.DOWN])
 	u._sim_soldier_hp = PackedFloat32Array([1.0, 1.0])
 	u._sim_prone = PackedFloat32Array([0.0, 0.0])
 	u._sim_soldier_stamina = PackedFloat32Array([1.0, 1.0])

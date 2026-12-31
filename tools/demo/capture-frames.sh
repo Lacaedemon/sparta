@@ -35,6 +35,8 @@ CAPTURE_TIMEOUT="${SPARTA_CAPTURE_FRAMES_TIMEOUT:-300}"
 
 # shellcheck source=../lib/run-bounded.sh
 . "$SCRIPT_DIR/../lib/run-bounded.sh"
+# shellcheck source=../lib/godot-import-lock.sh
+. "$SCRIPT_DIR/../lib/godot-import-lock.sh"
 
 if [ "$#" -lt 2 ]; then
   # Print the usage header: every comment line from line 2 down to `set -euo`.
@@ -58,8 +60,9 @@ case "$INPUT" in
   *)       INPUT_RES="res://$INPUT" ;;                      # repo-relative
 esac
 
-# Import once so autoloads / class_name globals (DemoFrames) are registered.
-run_bounded "$CAPTURE_TIMEOUT" "$GODOT_BIN" --headless --import --path "$PROJECT_ROOT" >/dev/null 2>&1 || true
+# Import so autoloads / class_name globals (DemoFrames) are registered, unless the last import
+# still holds, and never beside another script's import.
+godot_import_project "$CAPTURE_TIMEOUT" "$GODOT_BIN" "$PROJECT_ROOT"
 
 export SPARTA_DEMO_INPUT="$INPUT_RES"
 export SPARTA_DEMO_FRAMES="$TICKS"

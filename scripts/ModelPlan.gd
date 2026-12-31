@@ -11,6 +11,8 @@ const LONGEST_REASON := 400
 const DECIMALS := 3   # few enough to come back the same from a replay file
 const KEYS := ["plan", "reserve_fraction", "reserve_commit_morale", "pursue_routers",
 		"skirmisher_screen", "reserve_instructions", "reason"]
+# What an army in several lines is asked in place of "reserve_fraction": its rear lines are its reserve.
+const LINES_FIRST := "lines_first"
 
 const QUESTION := """You are the general of an ancient army, making your plan before a battle.
 Your officers carry it out without you: you give no orders once the fighting starts.
@@ -19,9 +21,9 @@ Your officers carry it out without you: you give no orders once the fighting sta
 Decide:
 - plan: "advance_line" (the whole line goes forward together), "envelop" (a wing, horse if it can, goes round
   the flank of the enemy while the rest hold him in front) or "defend" (hold the ground and receive him).
-- reserve_fraction: the part of your units held back behind the line, 0 to %s. It is rounded down to
-  whole units, taken from the end of the list above.
-- reserve_commit_morale: the reserve joins the line once the line's morale falls below this, 0 to 100.
+%s
+- reserve_commit_morale: the reserve, or its next line, joins the fight once the morale of the men in it falls
+  below this, 0 to 100.
 - pursue_routers: whether your men chase foes who run.
 - skirmisher_screen: whether light troops go out ahead of the line.
 - reserve_instructions: up to %d things the officers of the reserve are told beforehand. "when" is
@@ -33,8 +35,16 @@ Decide:
 Answer with one JSON object with exactly those keys, and nothing else."""
 
 
-static func question(brief: String) -> String:
-	return QUESTION % [brief, MOST_HELD_BACK, MOST_INSTRUCTIONS]
+const HELD_BACK := """- reserve_fraction: the part of your units held back behind the line, 0 to %s. It is rounded down to
+  whole units, taken from the end of the list above."""
+const LINES_IN := """- lines_first: how many of your %d lines go in from the start, 1 to %d. The others wait behind as the
+  reserve, and go in one after another."""
+
+
+## `lines` is how many lines his army is drawn up in.
+static func question(brief: String, lines: int = 1) -> String:
+	var back: String = HELD_BACK % MOST_HELD_BACK if lines < 2 else LINES_IN % [lines, lines]
+	return QUESTION % [brief, back, MOST_INSTRUCTIONS]
 
 
 ## What `text` holds as JSON, or null: anything may come back, and none of it is an error of the game.
@@ -52,6 +62,10 @@ static func read_from(answer: String) -> Dictionary:
 ## `raw` as a plan with every key present and in range, or {} when it is not one. A number out of range
 ## or an instruction not known here refuses the whole of it: a plan half understood is not his plan.
 static func checked(raw: Variant) -> Dictionary:
+	if typeof(raw) == TYPE_DICTIONARY and raw.has(LINES_FIRST):
+		if not (raw[LINES_FIRST] is float or raw[LINES_FIRST] is int) or raw[LINES_FIRST] < 1:
+			return {}
+		raw = raw.merged({"reserve_fraction": 0.0})
 	if typeof(raw) != TYPE_DICTIONARY or not raw.has_all(KEYS) or not raw["plan"] in PLANS:
 		return {}
 	if not (_within(raw["reserve_fraction"], MOST_HELD_BACK) and _within(raw["reserve_commit_morale"], 100.0)
@@ -61,13 +75,16 @@ static func checked(raw: Variant) -> Dictionary:
 	var told: Array = raw["reserve_instructions"]
 	if told.size() > MOST_INSTRUCTIONS or not told.all(_is_instruction):
 		return {}
-	return {
+	var plan: Dictionary = {
 		"plan": raw["plan"], "reserve_fraction": _kept(raw["reserve_fraction"]),
 		"reserve_commit_morale": _kept(raw["reserve_commit_morale"]),
 		"pursue_routers": raw["pursue_routers"], "skirmisher_screen": raw["skirmisher_screen"],
 		"reserve_instructions": told.map(func(i: Dictionary) -> Dictionary: return {"when": i["when"], "go": i["go"]}),
 		"reason": raw["reason"].left(LONGEST_REASON),
 	}
+	if raw.has(LINES_FIRST):
+		plan[LINES_FIRST] = int(raw[LINES_FIRST])
+	return plan
 
 
 ## `plan` (as `checked` returns it) as the doctrine the general fights by. A general who has settled on
@@ -83,6 +100,7 @@ static func doctrine(plan: Dictionary) -> Dictionary:
 		"reserve_commit_morale_threshold": plan["reserve_commit_morale"],
 		"pursue_routers": plan["pursue_routers"], "skirmisher_screen": plan["skirmisher_screen"],
 		"reserve_instructions": plan["reserve_instructions"], "subcommander_rank": "Legate",
+		LINES_FIRST: plan.get(LINES_FIRST, 1),
 	})
 
 
