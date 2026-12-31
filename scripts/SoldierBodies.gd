@@ -151,6 +151,13 @@ static func seed(unit: Unit) -> void:
 	unit._sim_felt = []
 	unit._sim_compression = PackedFloat32Array()
 	unit._sim_to_place = PackedVector2Array()
+	# Nor have they a step behind them, or a rout or a chase to come back from.
+	unit._pos_at_step = PackedVector2Array()
+	unit._vel_at_step = PackedVector2Array()
+	unit._pos_before_wheel = PackedVector2Array()
+	unit._sim_pulling_up = PackedByteArray()
+	unit._sim_riding_back = PackedByteArray()
+	unit._sim_rounds = PackedVector2Array()
 	unit._sim_body_vel = PackedVector2Array()
 	unit._sim_body_vel.resize(unit._sim_soldier_pos.size())
 	unit._sim_steer = PackedVector2Array()
