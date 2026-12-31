@@ -99,6 +99,7 @@ var _bit_ticks: Array = []             # ticks to dump raw bits at (SPARTA_DEMO_
 var _bit_dump: FileAccess = null       # raw-bit position dump, opened only when armed
 var _bit_dumped: Dictionary = {}       # tick -> true, mirroring _state_dumped for the bit dump
 var _leavers := DemoLeavers.new()      # units that ran off the map, told in every snapshot after
+var _tells_selected: bool = false      # a check of the clip names what is selected: snapshots say it
 # Why the recording stopped, when a malformed script or a stale spawn stamp stopped it: the
 # exit code a standalone tool run quits with (2 or 4) and the error message. 0 and "" while
 # the recording runs normally. A host that instantiates the recorder (a GUT test) reads these
@@ -330,6 +331,7 @@ func _ready() -> void:
 	# recorder; the analyzer's own --script validation is where authoring errors
 	# get their loud failure.
 	var raw_expect = script.get("expect", [])
+	_tells_selected = DemoSelection.is_named_in(raw_expect)
 	var state_defaults: Array = DemoFrames.script_array(script, "state")
 	for t in DemoDefects.expect_ticks(raw_expect if raw_expect is Array else []):
 		if not state_defaults.has(t):
@@ -747,6 +749,8 @@ func _build_snapshot(tick: int) -> Dictionary:
 	var snapshot: Dictionary = DemoState.build_snapshot(get_tree(), tick, _battle.ORDER_MODE_NAMES,
 			_battle.SPEED_SCALE, _state_full)
 	_leavers.add_to(snapshot)
+	if _tells_selected:
+		snapshot["selected"] = DemoSelection.uids(_sel._selected)
 	return snapshot
 
 
