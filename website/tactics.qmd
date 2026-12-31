@@ -2854,6 +2854,7 @@ the troop rides past the infantry to its mark without touching them.
 **There and back in one order.** Chain a second mark behind the first with **Shift + right-click**, and the unit goes to the first, stops, turns about and marches back.
 Its front is then to the way it goes, so it comes home with its back to whatever it left.
 A next mark ahead or to the side needs no halt: the unit swings onto it as it marches.
+For a mark only a few paces back the men do not turn: they step back facing the old way.
 
 ::: {#fig-there-and-back .demo}
 
