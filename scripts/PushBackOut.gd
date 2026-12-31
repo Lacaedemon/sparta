@@ -13,3 +13,6 @@ var felt := PackedVector2Array()
 var compression := PackedFloat32Array()
 ## By twos: man [2k] felt comrade [2k + 1] against him this tick (PushBackFelt).
 var felt_by := PackedInt32Array()
+## By twos: man [2k] felt comrade [2k + 1] held fast against him this tick, his body bearing on him
+## the way that comrade was held (SoldierPressStop._note_held): one who did not give way to him.
+var held_by := PackedInt32Array()

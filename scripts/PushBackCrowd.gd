@@ -60,6 +60,10 @@ var file := PackedInt32Array()
 var leader := PackedInt32Array()
 ## Per man: the comrade he dresses on (Unit._sim_dresses_on, PushBackDress); -1 for nobody.
 var dresses := PackedInt32Array()
+## Per man: the comrades he felt held fast against him on the last tick (Unit._sim_held_against,
+## SoldierPressStop._note_held), by their index in the crowd: his own memory of who did not give
+## way to his touch, from before this tick's step (PushBackLean).
+var held_last: Array[PackedInt32Array] = []
 ## Per man: where contact may move him (_lay_fence), his ground grown to take in where he began
 ## the tick and where his own moves left him, so contact never carries him further off it than
 ## he went himself. No area for no bound.
@@ -78,6 +82,7 @@ func add(p_start: Vector2, p_pos: Vector2, p_vel: Vector2, p_mass: float, p_radi
 	file.append(p_file)
 	leader.append(-1)
 	dresses.append(-1)
+	held_last.append(PackedInt32Array())
 	felt.append(Vector2.ZERO)
 	pace.append(p_pace)
 	brake.append(p_brake)
