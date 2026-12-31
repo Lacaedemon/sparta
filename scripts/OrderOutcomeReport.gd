@@ -42,14 +42,18 @@ func is_hold() -> bool:
 
 ## The one-line, plain text a player is shown, naming the unit.
 func message() -> String:
-	var label: String = unit.unit_name if unit != null else "Unit"
+	return "%s: %s" % [unit.unit_name if unit != null else "Unit", words()]
+
+
+## What the unit says, without its name.
+func words() -> String:
 	match reason:
 		Reason.CLAMPED_TERRAIN:
-			return "%s: halting short of impassable ground" % label
+			return "halting short of impassable ground"
 		Reason.CLAMPED_FIELD_EDGE:
-			return "%s: halting at the edge of the field" % label
+			return "halting at the edge of the field"
 		_:
-			return "%s: no way through -- holding" % label
+			return "no way through -- holding"
 
 
 ## `of`'s latest report for a snapshot, while it still answers an order `of` has (or none): it is what
