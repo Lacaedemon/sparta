@@ -860,7 +860,7 @@ Run it headless over a dump directory:
 ```
 
 Exit `0` = clean, `1` = at least one defect (the verdict lines name the unit, metric, worst
-value, and threshold), `2` = unusable input (e.g. the dump wasn't taken with
+value, threshold, and where to look: `worst_tick` and `first_tick`, below), `2` = unusable input (e.g. the dump wasn't taken with
 `SPARTA_DEMO_STATE_FULL=1`), `3` = the script's own `expect`/`defect_exemptions` block is
 malformed. `2` and `3` differ in whether anything could have been judged: `2` means the data
 is absent, so callers warn and move on, while `3` means an authoring typo stopped the scan
@@ -870,6 +870,14 @@ melee press legitimately compresses a block -- and the sustained checks are
 convergence-aware: a long transition (a reshape, a big commanded turn) that steadily
 improves toward tolerance is read as healthy, while the same magnitude holding flat or
 worsening is a defect.
+
+`worst_tick` is the tick at which a metric's reading was worst, and `first_tick` is the first tick
+at which it was past its threshold.
+Dump the clip around either to see what the men were doing.
+A metric that wants several bad samples in a row can pass and still show a `first_tick`.
+A count, such as reversals, is worst when it last rose.
+For crossing routes and for speed the tick is the end of the interval they were read over.
+
 Misslot only counts once the men are actually standing in their
 places (who a man stands behind is noise mid-transit).
 
@@ -940,7 +948,8 @@ A replay clip that legitimately needs one
 (a maneuver that trips a metric on purpose, a platform-dependent reading that needs pinning)
 carries a **sidecar file** instead:
 same directory as the replay, same basename, `.defects.json` in place of `.json`.
-`demos/charge_demo.json` pairs with `demos/charge_demo.defects.json`.
+`demos/charge_demo.json` would pair with `demos/charge_demo.defects.json`.
+No clip has one at present.
 
 The sidecar holds the two keys documented above, with the identical schema;
 the analyzer reads only those two, so a `_comment` key is tolerated and ignored.
@@ -1077,7 +1086,7 @@ cat /tmp/tx-ci/transcripts/platform.txt   # os=Linux, the Godot version, the tic
     --json --script demos/inputs/<clip-script>.json
 #    A replay row has no input script.
 #    When its sidecar exists -- the catalog SOURCE with .json replaced by
-#    .defects.json, e.g. demos/charge_demo.json pairs with
+#    .defects.json, e.g. demos/charge_demo.json would pair with
 #    demos/charge_demo.defects.json -- pass that:
 "$GODOT_BIN" --headless --path . -s tools/demo/analyze_transcript.gd -- /tmp/tx-ci/transcripts/<clip> \
     --json --script demos/<replay-source>.defects.json

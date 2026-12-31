@@ -28,6 +28,9 @@
 #   warning"; one the base side has too reads "warning (also on base)"; failures the base side
 #   has too, with no new warning, read "pre-existing defects only".
 #
+# The same script's note on a new failure: the worst value, its threshold, the ticks at which it was
+# worst and first past the threshold where the analyzer gives them, and the merge-base's value.
+#
 # tools/ci/website-demo-defect-sweep.sh's report, over a three-clip stub catalog: a warn-only
 # clip counts clean in SWEEP-SUMMARY and is listed as a warning; a clip with a failure and a
 # warning, and one with a failure only, count as defects.
@@ -158,6 +161,22 @@ else
     "$(quiet_verdict "drill_stalled (uid0) [warn]" "drill_stalled (uid0) [warn]")"
   assert_eq "failures the base side has too, no new warning" "pre-existing defects only" \
     "$(quiet_verdict "misslotted (uid1), drill_stalled (uid0) [warn]" "misslotted (uid1), drill_stalled (uid0) [warn]")"
+
+  for fn in verdict_field short_num is_number annotate_metric; do
+    eval "$(sed -n "/^$fn() {/,/^}/p" "$DELTA")"
+  done
+  DEMO_DEFECT_JSON_DIR="$TREE/notes"
+  mkdir -p "$DEMO_DEFECT_JSON_DIR"
+  printf '%s\n' '{"verdicts":[{"metric":"overlap","uid":5,"worst":7.9,"threshold":5}]}' \
+    > "$DEMO_DEFECT_JSON_DIR/base--clip.json"
+  printf '%s\n' '{"verdicts":[{"metric":"overlap","uid":5,"worst":4.494,"threshold":5,"worst_tick":812,"first_tick":806}]}' \
+    > "$DEMO_DEFECT_JSON_DIR/pr--clip.json"
+  assert_eq "a new failure says where in the clip to look" \
+    "overlap (uid5: 4.494 vs 5 threshold, worst at tick 812, first past it at tick 806; merge-base 7.9)" \
+    "$(annotate_metric "overlap (uid5)" base/clip pr/clip)"
+  assert_eq "a verdict without ticks is quoted without them" "overlap (uid5: 7.9 vs 5 threshold; merge-base 7.9)" \
+    "$(annotate_metric "overlap (uid5)" base/clip base/clip)"
+  unset DEMO_DEFECT_JSON_DIR
 
   # The website sweep's report over a three-clip stub catalog: the stub analyzer answers by the
   # clip directory it is handed.

@@ -34,9 +34,10 @@ static func off_place(pos: Array, drill: Dictionary) -> PackedFloat32Array:
 ## stalled while no man moves more than `still` (wu) from where he stood when the stall began, for
 ## `seconds` at `tps` ticks a second. Then nobody is walking and no man's leader is about to make
 ## room for him, so a man more than `tolerance` (wu) from the place his leader gives him is not on
-## his way there. A sample with no drill, or a man fewer, ends the stall.
+## his way there. A sample with no drill, or a man fewer, ends the stall. `readings` gets [tick, men out
+## of place, whether any is] for each sample judged.
 static func stalled_out_of_place(ticks: Array, pos: Array, drills: Array, tolerance: float,
-		still: float, seconds: float, tps: float = 60.0) -> int:
+		still: float, seconds: float, tps: float = 60.0, readings: Array = []) -> int:
 	var worst: int = 0
 	var began: int = -1
 	for k in range(ticks.size()):
@@ -52,6 +53,7 @@ static func stalled_out_of_place(ticks: Array, pos: Array, drills: Array, tolera
 		for far in off_place(pos[k], drills[k]):
 			out += 1 if far > tolerance else 0
 		worst = maxi(worst, out)
+		readings.append([ticks[k], out, out > 0])
 	return worst
 
 

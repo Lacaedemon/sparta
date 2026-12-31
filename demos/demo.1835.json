@@ -1,0 +1,4 @@
+{
+  "skip": true,
+  "reason": "This changes what the clip checker prints about a clip, and drops excuses the charge clip no longer needs. No battle plays differently."
+}
