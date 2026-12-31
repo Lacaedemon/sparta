@@ -10,8 +10,7 @@ extends RefCounted
 ## bears nothing; a felled man is in no body contact.
 
 
-## Write the force pressed on each man of `c` into c.compression, over the pairs `touching` of
-## settle's `pairs` (each pair whose two men touch, PushBackTouch.touching).
+## Write the force pressed on each man of `c` into c.compression, over the `touching` `pairs`.
 static func solve(c: SoldierPushBack.Crowd, pairs: PackedInt32Array, touching: PackedInt32Array,
 		delta: float) -> void:
 	var n: int = c.pos.size()
@@ -29,12 +28,11 @@ static func solve(c: SoldierPushBack.Crowd, pairs: PackedInt32Array, touching: P
 	var flow: PackedFloat32Array = passed[0]
 	var pressed: PackedFloat32Array = passed[1]
 	var way: PackedVector2Array = passed[2]
-	var outs: Array[PackedInt32Array] = passed[3]
 	var back: PackedInt32Array = passed[4]
 	for i in range(n):   # what he passes to nobody, on the rock or the trunk he goes most into
 		var hold: Vector2 = out(c, i, drive[i], pressed[i], way[i], delta)
 		var kept: float = hold[1]
-		for e in outs[i]:
+		for e: int in passed[3][i]:   # his links out
 			kept -= flow[e]
 		if kept > 0.0:   # no more than he passes to nobody
 			var w: Vector2 = way[i].normalized()
