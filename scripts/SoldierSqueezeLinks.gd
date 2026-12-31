@@ -5,7 +5,7 @@ extends RefCounted
 ## toward it (beyond the roundoff of a position), with the force taking that much away took (mass
 ## times it, over delta squared), but never more than his legs push with (Crowd.strength): a press
 ## bears with the push men hold, not the jolt of stopping a run, which is a blow (PushBackStruck).
-## He drives into the rock as far as his step goes into it. He links to each body he drives into,
+## He drives into the rock and the trunks as far as his step goes into them. He links to each body he drives into,
 ## in the impulse taking his step away took (mass times it, over delta), and to each man he pressed
 ## (Crowd.presses) and still touches, in the impulse parting them, unless that man drives into him:
 ## one unit, and the larger of the two where a man is both. A felled man drives with nothing and is
@@ -13,8 +13,8 @@ extends RefCounted
 
 
 ## [drive, src, dst, wgt, frac] for crowd `c`: what each man drives with, each link's man, the man
-## he passes to, and its share, and the share of each man's drive going into the rock, as his step
-## went into it and into bodies, over the pairs `touching` of settle's `pairs` (each pair whose two
+## he passes to, and its share, and the share of each man's drive going into the rock and trunks,
+## as his step went into them and into bodies, over the pairs `touching` of settle's `pairs` (each pair whose two
 ## men touch, PushBackTouch.touching).
 static func build(c: SoldierPushBack.Crowd, pairs: PackedInt32Array, touching: PackedInt32Array,
 		delta: float) -> Array:
@@ -48,8 +48,11 @@ static func build(c: SoldierPushBack.Crowd, pairs: PackedInt32Array, touching: P
 	for i in range(n):
 		if c.down[i] == 1:
 			continue   # felled this tick: his legs push nothing
-		# His whole own step into the rock, however far short it began.
-		var into: float = PushBackHold.rock_into(c, i, own_step(c, i))
+		# His whole own step into the rock and the trunks, however far short it began: the rock's faces
+		# read as for the rock alone, the trunks as round bodies, and the more of the two, as a corner's
+		# two faces bear.
+		var own: Vector2 = own_step(c, i)
+		var into: float = maxf(PushBackHold.rock_into(c, i, own), RockFaces.borne(PushBackHold.trunk_ways(c, i), own))
 		if into > PushBackRoundoff.at(c.pos[i]):
 			drive[i] = maxf(drive[i], minf(c.strength[i], c.mass[i] * into / (delta * delta)))
 			frac[i] = into / (into + wide[i])
@@ -81,8 +84,8 @@ static func _into(c: SoldierPushBack.Crowd, a: int, b: int) -> float:
 			(c.step[a] - (c.pos[a] - c.start[a])).dot(toward) + maxf(0.0, deeper))
 
 
-## Man `i` of `c`'s own step as he took it: his step (Crowd.step) with what the rock held him back
-## off it in the body step before he was gathered (Crowd.held_off), so the part that went into it
-## is read though the body step took it away.
+## Man `i` of `c`'s own step as he took it: his step (Crowd.step) with what the rock and the trunks
+## held him back off it in the body step before he was gathered (Crowd.held_off), so the part that
+## went into them is read though the body step took it away.
 static func own_step(c: SoldierPushBack.Crowd, i: int) -> Vector2:
 	return c.step[i] - c.held_off[i]

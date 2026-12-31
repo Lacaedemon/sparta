@@ -238,7 +238,7 @@ A man pressing on a man held fast, the way that man cannot go, goes no faster th
 Because of that cap, a file driven into men held fast stops down its whole length rather than closing up on its front, while a man passing along a rock face, or pressing a man along it, goes on.
 A man held fast the tick before who is stepping away from a man pressing him goes with the push rather than bracing his legs against it, so when bodies are shoved into a file by contact, as when a deep block drives a small one against a rock, the file's weight comes onto the men at its head; any other man holds to his own step, so a file stepping back out of a press keeps its order.
 A file walking into its own front man as he stands does not yet press him: it slows to his pace ([#2384](https://github.com/Lacaedemon/sparta/issues/2384)).
-Every soldier carries how hard he is being pressed, summed over every body and rock face against him, so a crush can be read man by man.
+Every soldier carries how hard he is being pressed, summed over every body, rock face, tree trunk and boulder against him, so a crush can be read man by man.
 
 ::: {#fig-combat-push-back-press .demo}
 

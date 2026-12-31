@@ -1,5 +1,5 @@
 extends GutTest
-## The press on each man (SoldierSqueeze): a file driven into a man against rock presses
+## The press on each man (SoldierSqueeze): a file driven into a man against rock or a trunk presses
 ## him with its legs' push, the edge of his ground bears nothing, and the rock's faces bear a step.
 
 const PressCrowd = preload("res://test/helpers/press_crowd.gd")
@@ -65,6 +65,64 @@ func test_a_head_on_clash_presses_each_man_the_same_whatever_the_crowd_order() -
 		loads.append(press)
 	for m in range(k + 1):
 		assert_almost_eq(loads[1][m], loads[0][m], 1e-3 * loads[0][m] + 1e-3, "man %d of the file, %d the enemy" % [m, k])
+
+
+## Trunks as broad as an old beech at `ats`, and a broad boulder far off.
+func _stand(ats: Array) -> void:
+	GroundField.active = GroundField.from_terrain([])
+	GroundField.active.standing = StandingBodies.new()
+	for at: Vector2 in ats + [Vector2(0, 300)]:
+		var r: float = 20.0 if at == Vector2(0, 300) else 3.3
+		GroundField.active.standing._patches.append({"rect": Rect2(at.x - 50, at.y - 50, 100, 100),
+				"spacing": 100.0, "radius": r, "columns": 1, "rows": 1, "spots": PackedVector2Array([at])})
+
+
+## A trunk bears a press as the rock does (PushBackHold.trunk_ways): a file of k men driven into a
+## man against it presses him with their push; a step into it, 60 degrees off its centre, half;
+## one along it, away from it or a step short of it (though within the boulder's reach), none.
+func test_a_trunk_bears_a_press_as_the_rock_does() -> void:
+	var ahead := Vector2(R + 3.3, 0)
+	for k in [1, 3, 6]:
+		_stand([ahead])
+		var men := PressCrowd.file(k, Vector2(0, 0), Vector2(30, 0))
+		men.append(PressCrowd.Man.new(Vector2(0, 0)))
+		var press: float = 0.0   # over the last second, as for the rock
+		for t in range(900):
+			var f: float = PressCrowd.tick(men).compression[k]
+			press += f / 60.0 if t >= 840 else 0.0
+		assert_almost_eq(press, PressCrowd.pinned_compression(k), 0.01 * PressCrowd.pinned_compression(k), "%d men pin him" % k)
+	var s := 0.006   # wu: a step under ACCEL * DELTA^2
+	for case: Array in [[ahead, Vector2(PACE, 0), ACCEL], [ahead, Vector2.from_angle(PI / 3.0) * s / DELTA,
+			0.5 * s / (DELTA * DELTA)], [Vector2(0, R + 3.3), Vector2(PACE, 0), 0.0], [-ahead, Vector2(PACE, 0), 0.0],
+			[ahead + Vector2(2.0 * PACE * DELTA, 0), Vector2(PACE, 0), 0.0]]:
+		_stand([case[0]])
+		var man := PressCrowd.Man.new(Vector2.ZERO, case[1], false)
+		man.vel = case[1]
+		assert_almost_eq(PressCrowd.tick([man]).compression[0], case[2], 0.01 * case[2] + 1e-3, "a step %s, a trunk at %s" % [case[1], case[0]])
+
+
+## A wedge of two trunks, or of a trunk and the rock, bears all of a press going between them, as a
+## corner of the rock does (RockFaces.borne); a press outside it, the share going most into one. A
+## man pressed by twice his strength the way `w` passes on the press his legs do not hold, ACCEL.
+func test_a_wedge_of_trunks_or_of_a_trunk_and_the_rock_bears_all_of_a_press_between_them() -> void:
+	var at := Vector2(40, 40)
+	var face: Array[Rect2] = [Rect2(40, -60, 40, 200)]   # its west face on x = 40, he stands on it
+	for wedge: Array in [[[] as Array[Rect2], -PI / 4.0, PI / 4.0], [face, 0.0, PI / 2.0]]:
+		var trunks: Array = []   # where each trunk stands, its radius and his from him
+		for a: float in ([wedge[1], wedge[2]] if wedge[0].is_empty() else [wedge[2]]):
+			trunks.append(at + Vector2.from_angle(a) * (R + 3.3))
+		_stand(trunks)
+		var c := SoldierPushBack.Crowd.new()
+		c.add_group(TOUCH, wedge[0])
+		c.add(at, at, Vector2.ZERO, 1.0, R, ACCEL, 0, 0, false, true)
+		for k in range(16):
+			var w := Vector2.from_angle(TAU * float(k) / 16.0)
+			var share: float = maxf(0.0, maxf(w.dot(Vector2.from_angle(wedge[1])), w.dot(Vector2.from_angle(wedge[2]))))
+			if w.angle() >= wedge[1] and w.angle() <= wedge[2]:
+				share = 1.0   # between them; on either edge, the dot is 1 too
+			var got: Vector3 = SoldierSqueeze.out(c, 0, 0.0, 2.0 * ACCEL, w * 2.0 * ACCEL, 0.0, DELTA)
+			assert_almost_eq(got.z, ACCEL * share, 1e-3 * ACCEL, "%s pressed the way %s" % ["two trunks" if wedge[0].is_empty() else "a trunk and the rock", w])
+			assert_almost_eq(got.y, ACCEL - got.z, 1e-3 * ACCEL, "and he passes on the rest")
 
 
 ## A man standing between two files driving at him is pressed by both: by each file's push, and each
@@ -233,6 +291,34 @@ func test_the_rock_bears_a_step_on_the_faces_of_its_union_whatever_rects_make_it
 		assert_almost_eq(drive, case[3], full * 1e-3, "%s: his drive into the rock" % case[4])
 		SoldierSqueeze.solve(c, none, none, DELTA)
 		assert_almost_eq(c.compression[0], case[3], full * 1e-3, "%s: the load the rock bears back" % case[4])
+
+
+## A trunk he touches does not change how the rock reads his step (SoldierSqueezeLinks.build): the
+## faces read it as for the rock alone, the trunk as a round body, and the more of the two counts.
+## On a corner of the rock, a slant into it still puts 1/sqrt(2) of his step into the rock with a
+## trunk beside him; a step into the trunk, the trunk bears it all. A slant into the wedge of a face
+## and a trunk drives with the larger single reading, 1/sqrt(2) of his step for a square wedge,
+## where a hollow of the rock reads all of it.
+## TODO(#2511): read the drive into the wedge as the press reads it.
+func test_a_trunk_beside_him_does_not_change_how_the_rock_reads_his_step() -> void:
+	var s := 0.006   # wu: his step's length, under ACCEL * DELTA^2
+	var full: float = s / (DELTA * DELTA)
+	var rot := sqrt(2.0)
+	var block: Array[Rect2] = [Rect2(0, 0, 40, 40)]
+	var west := Vector2(-(R + 3.3), 0)   # a trunk touching him, west of the corner he stands on
+	var on_face := Vector2(0, 20)   # on the west face, with a trunk touching him from the north
+	for case: Array in [[Vector2(s, s) / rot, full / rot, "a slant into the corner", Vector2.ZERO, west],
+			[Vector2(s, 0), 0.0, "along one face past the other", Vector2.ZERO, west],
+			[Vector2(-s, 0), full, "straight into the trunk", Vector2.ZERO, west],
+			[Vector2(s, -s) / rot, full / rot, "a slant into the wedge of a face and a trunk", on_face,
+					on_face - Vector2(0, R + 3.3)]]:
+		_stand([case[4]])
+		var c := SoldierPushBack.Crowd.new()
+		c.add_group(TOUCH, block)
+		c.add(case[3] - case[0], case[3], Vector2.ZERO, 1.0, R, ACCEL, 0, 0, false, true)
+		var none := PackedInt32Array()
+		var drive: float = SoldierSqueezeLinks.build(c, none, none, DELTA)[0][0]
+		assert_almost_eq(drive, case[1], full * 1e-3, "%s, a trunk beside him: his drive" % case[2])
 
 
 ## (the load on man 2, the rock's on man 1, and all that presses and drives man 1): man 1 at `at`

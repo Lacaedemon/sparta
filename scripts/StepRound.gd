@@ -44,8 +44,8 @@ static func way(bodies: StandingBodies, pos: Vector2, want: Vector2, r: float, l
 	return turned
 
 
-## Hold every man of `unit`, who began the tick at `from`, off the trunks and boulders, and drop the
-## speed that carries him into one.
+## Hold every man of `unit`, who began the tick at `from`, off the trunks and boulders, noting how
+## far (BodyStep.held_off), and drop the speed that carries him into one.
 static func hold(bodies: StandingBodies, unit: Unit, from: PackedVector2Array) -> void:
 	var r: float = unit.soldier_body_radius()
 	for i in range(from.size()):
@@ -54,5 +54,6 @@ static func hold(bodies: StandingBodies, unit: Unit, from: PackedVector2Array) -
 		if q == p:
 			continue
 		unit._sim_soldier_pos[i] = q
+		BodyStep.held_off(unit, i, q - p)
 		var out: Vector2 = (q - p).normalized()
 		unit._sim_body_vel[i] -= out * minf(0.0, unit._sim_body_vel[i].dot(out))

@@ -1,9 +1,12 @@
 class_name SoldierSqueeze
 extends RefCounted
 ## The force pressed on each man this soldier tick (SoldierPushBack.Crowd.compression), read once
-## contact is done (SoldierSqueezePass). The rock bears the share of his drive his step put into
-## it, and its share, where he stands, of the presses' vector sum past his legs' hold; he passes the rest on,
-## and his legs bear what he has nobody to pass to. A contact presses on both its men with the
+## contact is done (SoldierSqueezePass). The rock and the trunks bear the share of his drive his
+## step put into them, and their share, where he stands, of the presses' vector sum past his legs'
+## hold (PushBackHold.rock_into). The press is cast onto the faces and trunks together, so a wedge of
+## them bears all of a press going between them; the drive takes the larger of the rock's reading of
+## his step and the trunks' (SoldierSqueezeLinks.build). He passes the rest on, and his legs bear
+## what he has nobody to pass to. A contact presses on both its men with the
 ## larger force passed across it. The edge of his ground is no body and bears nothing; a felled
 ## man is in no body contact.
 
@@ -19,7 +22,7 @@ static func solve(c: SoldierPushBack.Crowd, pairs: PackedInt32Array, touching: P
 	var m: int = src.size()
 	SimOps.add(SimOps.CONTACT_PAIR, pairs.size() / 2 + m)
 	if m == 0 and drive.count(0.0) == n:
-		return   # no man drives into a body or the rock, or passes a press on
+		return   # no man drives into a body, the rock or a trunk, or passes a press on
 	var passed: Array = SoldierSqueezePass.run(c, links, delta)
 	var flow: PackedFloat32Array = passed[0]
 	var back: PackedInt32Array = passed[3]
@@ -32,8 +35,8 @@ static func solve(c: SoldierPushBack.Crowd, pairs: PackedInt32Array, touching: P
 			c.compression[dst[e]] += f
 
 
-## (what his legs hold of `pressed`, what man `i` of `c` passes on, what the rock bears) when he
-## drives with `drive`, `frac` of it into the rock, pressed the way `way`: his legs hold as much of
+## (what his legs hold of `pressed`, what man `i` of `c` passes on, what the rock and the trunks
+## bear) when he drives with `drive`, `frac` of it into them, pressed the way `way`: his legs hold as much of
 ## the press as the strength his own step does not take, and a step back against the press takes
 ## none of it, for that drive is the holding.
 static func out(c: SoldierPushBack.Crowd, i: int, drive: float, pressed: float, way: Vector2,

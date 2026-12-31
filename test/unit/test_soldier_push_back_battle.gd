@@ -87,6 +87,39 @@ func test_a_block_driven_against_the_rock_face_keeps_every_body_apart() -> void:
 	assert_eq(seen["in_rock"], 0, "and none was pushed into the rock")
 
 
+## A block marching through a wood: where the body step holds a man off a trunk his step still went
+## into (StepRound.hold), the push-back reads the step he took before that hold (Unit._held_off),
+## so his legs load the trunk though no man of the block goes into it. Every man so held who still
+## stands on the trunk once contact is done, his step going on into its centre from there by more
+## than the roundoff in where he stands (PushBackHold.trunk_ways), is pressed. A man carried off
+## its surface, or sliding past it so his step no longer goes into it, is not.
+func test_a_man_held_off_a_trunk_in_his_own_step_loads_it() -> void:
+	var units: Array[Unit] = await _start([{"team": 0, "type": "Spearmen", "x": 200, "y": 400,
+			"count": 48, "frontage": 8, "facing": [1, 0]}], true, 0,
+			[{"rect": Rect2(300, 100, 600, 600), "type": "forest", "kind": "slow", "speed": 1.0,
+					"ground": "woods"}])
+	var u: Unit = units[0]
+	var r: float = u.soldier_body_radius()
+	_battle.enqueue_order([u.uid], Vector2(1100, 400), -1)
+	var held: int = 0   # men-ticks a man was held off a trunk his step goes on into
+	var unpressed: int = 0   # and of those, the ones nothing pressed
+	for _t in range(1800):
+		await get_tree().physics_frame
+		for i in range(mini(u._held_off.size(), u._sim_compression.size())):
+			var p: Vector2 = u._sim_soldier_pos[i]
+			var own: Vector2 = p - u._pos_at_step[i] - u._held_off[i]   # his step before the hold
+			var roundoff: float = PushBackRoundoff.at(p)
+			for b in GroundField.active.standing.near(p, r + roundoff + GroundField.active.standing.widest()):
+				var centre := Vector2(b.x, b.y)
+				if p.distance_to(centre) <= r + roundoff + b.z and own.dot((centre - p).normalized()) > roundoff:
+					held += 1
+					unpressed += 1 if u._sim_compression[i] == 0.0 else 0
+					break
+	gut.p("held off a trunk: %d men-ticks, %d of them unpressed" % [held, unpressed])
+	assert_gt(held, 0, "precondition: the trunks held men off steps going into them")
+	assert_eq(unpressed, 0, "every man held off a trunk loads it")
+
+
 ## Rank order within each file, read off where the men stand (`positions`, with each man's file
 ## `files` and rank `ranks`, index-aligned) along the block's front `front`: how many men are not
 ## behind the man one rank before them in their own file. A man is behind him while his centre is

@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/press-into-trunk-by-rock-2509.json",
+  "caption": "A trunk bears the press as the rock does (#2509): a deep enemy block drives a spear block through an old wood against a rock wall, with a trunk beside the wall. The trunks bear the press on the men driven into them, and stopping a man on a trunk no longer adds its jolt to his compression. On this seed run the deep block's most compressed man bears at most 819 from tick 460 to 584, against 1675 before.",
+  "fixed_fps": 30,
+  "max_frames": 600,
+  "fps": 15,
+  "width": 720
+}
