@@ -261,29 +261,65 @@ func test_the_rock_bears_a_step_on_the_faces_of_its_union_whatever_rects_make_it
 				"%s: the load the rock bears back" % case[4])
 
 
+## The load on man 1 of a crowd of two: a man pinned at `at` against the rock `block`, stepping
+## `step` along it, and a man before him to the west, driving into him with his whole strength.
+func _pinned_load(block: Array[Rect2], at: Vector2, step: Vector2) -> float:
+	var shove := 0.05   # wu: the presser's step, long enough that his strength caps his drive
+	var c := SoldierPushBack.Crowd.new()
+	c.add_group(TOUCH, block)
+	c.add(at - Vector2(TOUCH + shove, 0), at - Vector2(TOUCH, 0), Vector2.ZERO, 1.0, R, ACCEL, 0, 0, false, false)
+	c.pos[0] = c.start[0]   # contact took his whole step toward the pinned man
+	c.add(at - step, at, Vector2.ZERO, 1.0, R, ACCEL, 0, 0, false, true)
+	SoldierSqueeze.solve(c, PackedInt32Array([0, 1]), PackedInt32Array([0]), DELTA)
+	return c.compression[1]
+
+
 ## A press on a man against a face is read where he stands, not along his step
 ## (SoldierSqueeze.solve): a man pinned against the west face a quarter step from its corner, by a
 ## man driving into him with his whole strength, steps a little along the face away from the
-## corner or toward it, his step holding less of the press. The rock bears the rest of the press
-## straight into the face whichever way he steps, as it does on the same face far from the corner.
+## corner or toward it, his step holding less of the press. The rock bears the same share of the
+## rest whichever way he steps: what goes into it along the line from the corner of the rock
+## itself (the margin's corner, R in from each face) to his centre, as a body round the corner
+## bears it. Far from the corner that is all of it.
 func test_a_press_into_a_face_by_its_corner_is_borne_whichever_way_he_steps_along_it() -> void:
 	var s := 0.006   # wu: his step along the face, under ACCEL * DELTA^2
-	var shove := 0.05   # wu: the presser's step, long enough that his strength caps his drive
 	var block: Array[Rect2] = [Rect2(0, 0, 40, 40)]   # its west face on x = 0, a corner at y = 0
+	var away: float = _pinned_load(block, Vector2(0, s / 4.0), Vector2(0, s))
+	var toward: float = _pinned_load(block, Vector2(0, s / 4.0), Vector2(0, -s))
+	var far: float = _pinned_load(block, Vector2(0, 20), Vector2(0, s))
+	var full: float = s / (DELTA * DELTA)   # the strength his step spends: what his legs do not hold
+	assert_almost_eq(far, ACCEL + full, 1e-3 * ACCEL, "setup: far from the corner, the press and what his legs do not hold")
+	var n := Vector2(-R, s / 4.0 - R)   # from the rock's corner (R, R) to his centre
+	var share: float = -n.normalized().x   # the press goes east, into the face
+	assert_almost_eq(away, ACCEL + full * share, 1e-3 * ACCEL, "by the corner, stepping away from it")
+	assert_almost_eq(toward, away, 1e-3 * ACCEL, "by the corner, stepping toward it")
+
+
+## The rock bears a press on a man by a corner of it the way it would bear it on a round body
+## (SoldierSqueezeLinks.rock_into): into the rock along the line from its corner to his centre,
+## so the load changes smoothly as he stands nearer the corner or past it, with no jump at the end
+## of the face. Where he stands moves the line from the corner to his centre by no more than its
+## own turn, at least R from the rock, so the share of the press the rock bears changes by at most
+## dy / R over a move dy, and the load by at most that times what his legs do not hold. Off the
+## margin by more than his roundoff he touches no rock, as off any face.
+func test_a_press_on_a_man_by_a_corner_of_the_rock_changes_smoothly_with_where_he_stands() -> void:
+	var s := 0.006   # wu: his step along the face, under ACCEL * DELTA^2
+	var block: Array[Rect2] = [Rect2(40, 40, 40, 40)]   # its west face on x = 40, a corner at y = 40
+	var r: float = PushBackRoundoff.at(Vector2(40, 40))   # his roundoff where he stands
+	var full: float = s / (DELTA * DELTA)   # what his legs do not hold of the press
+	var ys: Array[float] = [-r / 2.0, 0.0, r / 2.0, 2.0 * r, R / 2.0, R, 2.0 * R]
 	var loads: Array[float] = []
-	for case: Array in [[s / 4.0, Vector2(0, s)], [s / 4.0, Vector2(0, -s)], [20.0, Vector2(0, s)]]:
-		var at := Vector2(0, case[0])
-		var c := SoldierPushBack.Crowd.new()
-		c.add_group(TOUCH, block)
-		c.add(at - Vector2(TOUCH + shove, 0), at - Vector2(TOUCH, 0), Vector2.ZERO, 1.0, R, ACCEL, 0, 0, false, false)
-		c.pos[0] = c.start[0]   # contact took his whole step toward the pinned man
-		c.add(at - case[1], at, Vector2.ZERO, 1.0, R, ACCEL, 0, 0, false, true)
-		SoldierSqueeze.solve(c, PackedInt32Array([0, 1]), PackedInt32Array([0]), DELTA)
-		loads.append(c.compression[1])
-	var full: float = s / (DELTA * DELTA)   # the strength his step spends
-	assert_almost_eq(loads[2], ACCEL + full, 1e-3 * ACCEL, "setup: far from the corner, the press and what his legs do not hold")
-	assert_almost_eq(loads[0], loads[2], 1e-3 * ACCEL, "by the corner, stepping away from it")
-	assert_almost_eq(loads[1], loads[2], 1e-3 * ACCEL, "by the corner, stepping toward it")
+	for y: float in ys:
+		loads.append(_pinned_load(block, Vector2(40, 40 + y), Vector2(0, s)))
+	for k in range(1, ys.size()):
+		# Each float32 position near 40 wu rounds by up to one step of 40 / 2^23 wu, and the load sums
+		# a few float32 terms, each rounding by a step of the load / 2^23.
+		var ulp: float = 40.0 / 8388608.0
+		var most: float = full * (ys[k] - ys[k - 1] + 2.0 * ulp) / R + 4.0 * loads[k] / 8388608.0
+		assert_lte(absf(loads[k] - loads[k - 1]), most, "from %s to %s past the corner" % [ys[k - 1], ys[k]])
+	assert_almost_eq(loads[ys.size() - 1], ACCEL + full, 1e-3 * ACCEL, "a body's width from the corner, all of it")
+	assert_almost_eq(_pinned_load(block, Vector2(40, 40 - 2.0 * r), Vector2(0, s)), ACCEL, 1e-3 * ACCEL,
+			"off the rock by more than his roundoff, the press alone")
 
 
 ## A man drives into a body only with what contact took of his own step toward it: a man stepping

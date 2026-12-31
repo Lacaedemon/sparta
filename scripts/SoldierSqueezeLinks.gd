@@ -76,8 +76,8 @@ static func build(c: SoldierPushBack.Crowd, pairs: PackedInt32Array, touching: P
 ## face bears no more of `d` than goes on toward its span (_turns), so a step along one face past
 ## the corner of another bears nothing on it. With `scale` 1, `d` is his step in wu and the answer
 ## is in wu; with `scale` 0, `d` is the way a press on him goes, which moves him nowhere, read where
-## he stands: a face bears it whole short of its corner, none of it past the corner, and on the
-## corner what goes on toward its span. It reads neither rock_holds nor rock_n: a man whose own
+## he stands as on a round body (_pressed_into), and the answer is the share of it the rock bears,
+## which turns smoothly round a corner of the rock. It reads neither rock_holds nor rock_n: a man whose own
 ## step the rock stopped is not held fast, but his legs still load the rock.
 static func rock_into(c: SoldierPushBack.Crowd, i: int, d: Vector2, scale: float = 1.0) -> float:
 	if c.holds[i] == 0:
@@ -99,6 +99,10 @@ static func rock_into(c: SoldierPushBack.Crowd, i: int, d: Vector2, scale: float
 		if far[e] <= reach:
 			var a: int = int(f[5 * e])
 			var b: int = 1 - a
+			if scale == 0.0:
+				var bears: Vector2 = _pressed_into(c, i, f, 5 * e, d)
+				part = Vector2(maxf(part.x, bears.x), maxf(part.y, bears.y))
+				continue
 			var into: float = -f[5 * e + 4] * d[a]
 			# Where the rock turns away at an end of the face (a corner of it, not a seam or a hollow),
 			# the face bears no more of `d` than goes on along it from where he stands toward its span:
@@ -113,12 +117,34 @@ static func rock_into(c: SoldierPushBack.Crowd, i: int, d: Vector2, scale: float
 	return part.length()
 
 
-## A distance `x` wu in shares of a step `scale` wu long: for no step, as the step shrinks to
-## nothing, without end but for no distance at all.
+## A distance `x` wu in shares of a step `scale` wu long (scale above 0).
 static func _per(x: float, scale: float) -> float:
-	if scale > 0.0:
-		return x / scale
-	return INF if x > 0.0 else (-INF if x < 0.0 else 0.0)
+	return x / scale
+
+
+## How much of a press the way `w` on man `i` of `c` the face at `faces[e]` bears, on each axis: what
+## goes into the rock along the line from the rock itself to his centre, as on a round body. The
+## margin is the rock grown by his radius, so the rock's own face lies his radius in from it, and
+## where the rock turns away at an end of the face (_turns) its corner lies his radius in from the
+## margin's corner both ways. Along the face short of that the line is the face's normal; nearer
+## the end, or past it, it turns smoothly round the corner with where he stands. On the face, or
+## inside the rock off it (the nearest face, as push-out takes him to), the line is read from the
+## face's own line, not from how far in he stands.
+static func _pressed_into(c: SoldierPushBack.Crowd, i: int, faces: PackedFloat32Array, e: int, w: Vector2) -> Vector2:
+	var a: int = int(faces[e])
+	var b: int = 1 - a
+	var r: float = c.radius[i]
+	var rects: Array[Rect2] = c.group_grown[c.group[i]]
+	var low: float = faces[e + 2] + r if _turns(rects, faces, e, faces[e + 2], true) else -INF
+	var high: float = faces[e + 3] - r if _turns(rects, faces, e, faces[e + 3], false) else INF
+	var p: float = c.pos[i][b]
+	var on: float = clampf(p, low, high) if low <= high else (low + high) / 2.0
+	var n := Vector2.ZERO   # from the rock to his centre
+	n[a] = faces[e + 4] * r
+	n[b] = p - on
+	n = n.normalized()
+	var into: float = maxf(0.0, -w.dot(n))
+	return Vector2(absf(n.x), absf(n.y)) * into
 
 
 ## Whether the rock of `rects` turns away at the end `end` (its low end if `low`) of the face at
