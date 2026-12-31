@@ -7,11 +7,11 @@ extends GutTest
 ## squaring is covered in test_absorbed_fold_squares_when_clear.gd.
 
 const DT := 1.0 / 60.0
-# 39.8 degrees either side of a DOWN heading, turned with the block's heading, and near enough
-# the anchor to lie inside a 60-man block's footprint however its grid is folded: a re-face onto
-# the first folds -39.8 degrees in, onto the second +39.8.
-const INSIDE_LEFT := Vector2(-10.0, 12.0)
-const INSIDE_RIGHT := Vector2(10.0, 12.0)
+# 39.8 degrees either side of a DOWN heading, turned with the block's heading: inside the footprint
+# of a 60-man block that stands square, but well off its middle, where the block turns to nobody. A
+# re-face onto the first folds -39.8 degrees in, onto the second +39.8.
+const INSIDE_LEFT := Vector2(-40.0, 48.0)
+const INSIDE_RIGHT := Vector2(40.0, 48.0)
 const ABSORB_DEG := 39.8
 const SLOT_KEEP_TOL := 0.01
 const ANGLE_TOL := 1e-5

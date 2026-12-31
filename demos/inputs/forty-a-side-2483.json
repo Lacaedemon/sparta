@@ -1,0 +1,15 @@
+{
+	"_comment": "Forty regiments a side, a Roman army against a Macedonian one. The game draws each up in three lines of foot, with the light foot shared among the lines and the horse on both wings.",
+	"seed": "2483",
+	"factions": ["Rome", "Macedon"],
+	"rosters": [
+		{"Hastati": 10, "Principes": 10, "Triarii": 10, "Equites Cavalry": 6, "Velites": 4},
+		{"Pezhetairoi Phalanx": 12, "Hypaspists": 14, "Companion Cavalry": 8, "Agrianian Peltasts": 6}
+	],
+	"camera": [
+		{"tick": 0, "x": 800, "y": 480, "zoom": 0.6},
+		{"tick": 120, "x": 800, "y": 480, "zoom": 0.14}
+	],
+	"steps": [],
+	"state": [8, 120, 240, 360, 480]
+}

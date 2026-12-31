@@ -152,10 +152,8 @@ standard-bearer soldier the unit forms up relative to) is tracked in
   a checkerboard or tray-grid form-up tags each slice, the deploy order carries
   the tag, and the recorded order carries it into the replay stream so a saved
   deployment replays with the same line assignments.
-  Nothing reads the tag yet -- the flank-vulnerability and withdrawal items
-  under "Deferred" below are what will.
-  A unit-card-tray row move writes `line_index` directly rather than through
-  an order, so it is still outside the replay stream.
+  The enemy general sends in one line at a time by it, and the unit card tray sorts by it.
+  A unit-card-tray row move goes through a recorded unit setting.
 
 ## Deferred (tracked in [#819](https://github.com/Lacaedemon/sparta/issues/819))
 

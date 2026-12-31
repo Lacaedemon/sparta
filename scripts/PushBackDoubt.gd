@@ -2,6 +2,7 @@ class_name PushBackDoubt
 extends RefCounted
 ## SoldierPushBack's men in doubt (PushBackFollow): who they are, and which of their steps after
 ## their leaders they give up.
+## native/src/ copies this in C++ (native/README.md): change both together.
 
 const Crowd = preload("res://scripts/PushBackCrowd.gd")
 

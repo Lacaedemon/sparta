@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/ranks-close-up-behind-the-fight-2491.json",
+  "caption": "Eighty-four infantry charge seventy-two others who stand their ground. The front ranks fight, and the men behind close up and stop short of the men before them. That stopping short is what this change can now also do in C++. This clip runs on the scripts alone, and the battle is the same bit for bit with the C++ library.",
+  "fixed_fps": 30,
+  "max_frames": 240,
+  "fps": 15,
+  "width": 720
+}

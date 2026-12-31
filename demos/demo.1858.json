@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/party-inside-a-block-1858.json",
+  "caption": "Four enemies get in among a block of 120 foot. The men beside them cut them down, and the block goes on facing the way its ranks face and stands where the fight left it. Before, it turned its heading to the four while its ranks stood still, and when they were dead the whole block wheeled off to square itself with that heading, 8 m up the field, though nobody had ordered it.",
+  "fixed_fps": 30,
+  "max_frames": 450,
+  "fps": 15,
+  "width": 720
+}

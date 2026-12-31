@@ -516,3 +516,15 @@ func test_placement_checkbox_labels_the_2d_deploy() -> void:
 	assert_eq(tray._row_placement_check.text, "Tray formation placement")
 	assert_true(tray._row_placement_check.tooltip_text.contains("front rank"),
 			"the tooltip names Line 1 as the front rank")
+
+
+func test_an_army_in_several_lines_fills_a_row_for_each_line_from_left_to_right() -> void:
+	var tray := _tray()
+	var units: Array = []
+	for i in range(5):
+		var u := _named_unit("Hastati %d" % i)
+		u.line_index = i % 2
+		u.position.x = -100.0 * i
+		units.append(u)
+	tray.sync_units(units)
+	assert_eq(tray._grid, [[units[4], units[2], units[0]], [units[3], units[1], null]])

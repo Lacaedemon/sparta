@@ -63,12 +63,13 @@ static func compiles(path: String) -> bool:
 
 
 ## Every .gd file under `root`, recursively, sorted for a stable report. Skips hidden
-## directories (.git, .godot -- the editor cache holds no source) but deliberately
-## includes addons/: broken vendored code breaks runs just the same.
+## directories (.git, .godot -- the editor cache holds no source) and, as Godot does, any
+## directory with a .gdignore in it (native/, whose build tree holds godot-cpp's own test
+## project), but deliberately includes addons/: broken vendored code breaks runs just the same.
 static func gd_paths(root: String) -> Array:
 	var out: Array = []
 	var dir: DirAccess = DirAccess.open(root)
-	if dir == null:
+	if dir == null or dir.file_exists(".gdignore"):
 		return out
 	dir.list_dir_begin()
 	var entry: String = dir.get_next()
