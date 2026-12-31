@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/archers-pull-up-from-a-rout-2481.json",
+  "caption": "Forty broken archers run north with nobody after them, steady, and rally. Each brakes from his own run until he stands. Before this change every one of them stopped dead on his place from about 2.3 m/s.",
+  "fixed_fps": 30,
+  "max_frames": 215,
+  "fps": 15,
+  "width": 720
+}

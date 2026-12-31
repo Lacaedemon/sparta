@@ -1002,8 +1002,8 @@ static func march_share_frac(dist: float, pitch: float, from_pitches: float,
 
 
 ## One tick of a rallied unit's men pulling up from their flight (Unit._sim_pulling_up), each on
-## his own: a man whose own speed is no more than a jog stops pulling up and walks to his place
-## on the slotted step; any other slows along his own run at `rate` (world units/s^2, his braking
+## his own: a man at no more than a jog who can stop at his place by the slotted step's own braking
+## (stops_short) stops pulling up and walks there on that step; any other slows along his own run at `rate` (world units/s^2, his braking
 ## rate), faces it, and runs on at what he kept, and the same body contact as a pursuing rider's
 ## (standoff_free) keeps two men who meet from running through each other. A rider riding a runner
 ## down (SoldierPursuitStep.chasing) is passed over: the chase steps him, and once its ride holds
@@ -1013,13 +1013,15 @@ static func pull_up(unit: Unit, n: int, rate: float, delta: float) -> void:
 	if unit._sim_pulling_up.size() != n:
 		unit._sim_pulling_up.resize(n)   # a man added since the rally walks to his place
 	var jog_sq: float = unit.jog_speed * unit.jog_speed
+	var last_step: float = rate * delta
 	var cap: float = unit.move_speed * unit.superphysical_speed_frac
 	var contact := PackedVector2Array()
 	var left: int = 0
 	for i in range(n):
 		if unit._sim_pulling_up[i] == 0:
 			continue
-		if unit._sim_body_vel[i].length_squared() <= jog_sq:
+		var speed_sq: float = unit._sim_body_vel[i].length_squared()
+		if speed_sq <= jog_sq and (speed_sq <= last_step * last_step or stops_short(unit, i)):
 			unit._sim_pulling_up[i] = 0
 			continue
 		left += 1
@@ -1036,6 +1038,19 @@ static func pull_up(unit: Unit, n: int, rate: float, delta: float) -> void:
 	if left == 0:
 		unit._sim_pulling_up = PackedByteArray()
 	unit._render_dirty = true
+
+
+## Whether man `i` of a rallied unit, slowing at the slotted step's braking rate, comes to rest no
+## farther along his run than his place (Unit._sim_to_place, as his last step left it). That step
+## halts a man on his place at whatever speed he still has, so one who comes on too fast for it
+## brakes from his run first, past his place if need be, and walks back. A marching block's
+## place moves on ahead of him, and before his first step he has none: either counts as room.
+static func stops_short(unit: Unit, i: int) -> bool:
+	if i >= unit._sim_to_place.size() or unit._approach_velocity != Vector2.ZERO:
+		return true
+	var v: Vector2 = unit._sim_body_vel[i]
+	var room: float = maxf(0.0, unit._sim_to_place[i].dot(v.normalized()))
+	return v.length_squared() <= 2.0 * body_brake_accel_for(unit) * room
 
 
 ## The rate this unit's bodies may shed speed at: their ordinary max(unit.accel,
