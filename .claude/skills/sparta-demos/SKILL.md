@@ -725,6 +725,7 @@ The next order then goes to every unit selected, and a relief became a plain mov
 
 - **Do:** add `{"tick": <box tick + 17 or later>, "selected": [uids]}` to the clip's `expect`
   when the box stands close to a unit that it must not catch.
+
 - **Don't:** count on the HUD's "(+1 more)", which nothing checks.
 
 ## A tightly-drawn `box` can silently exclude a unit sitting right at its edge
