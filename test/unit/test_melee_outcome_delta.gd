@@ -236,15 +236,15 @@ func test_single_row_level_bh_and_by() -> void:
 			0.005 / OutcomeStats.harmonic(10), 1e-12)
 
 
-## One clip whose first row runs higher on head, beside `rare` rows seen in one run of 16 on one side,
-## which no change could flag among so many.
-func _with_rare_rows(rare: int, config: Dictionary) -> Dictionary:
+## One clip whose first row runs higher on head, beside `rare` rows seen in `events` runs of the 32,
+## shared out between the sides: too few for any change to flag them among so many.
+func _with_rare_rows(rare: int, config: Dictionary, events: int = 1) -> Dictionary:
 	var sides: Array = [[], []]
 	for side in range(2):
 		for i in range(16):
 			var run: Dictionary = {"uid0_break": 10 * i + 45 * side}
 			for k in range(rare):
-				run["uid%d_removed_by_60" % (k + 1)] = 1 if side == 0 and i == k % 16 else 0
+				run["uid%d_removed_by_60" % (k + 1)] = 1 if (i + k) % 16 < (events + 1 - side) / 2 else 0
 			sides[side].append(run)
 	return MeleeOutcomeDelta.compare({"c": sides[0]}, {"c": sides[1]}, config)
 
@@ -266,6 +266,18 @@ func test_rows_that_no_change_could_flag_do_not_count_against_the_others() -> vo
 	assert_true(left_out.all(func(r: Dictionary) -> bool: return r["mds"] == INF))
 	assert_string_contains(MeleeOutcomeReport.markdown(kept, {}, {"c": []}),
 			"40 of 41 tested rows cannot be flagged alone by any change, so the correction counts the other 1")
+
+
+func test_a_row_left_out_could_not_have_reached_the_level_reported() -> void:
+	# Six events: all on one side gives p = 0.0177, under 0.05 / 2 and over 0.05 / 3. With one row that
+	# can go lower, six rows reach the level among two and one the level among three.
+	var kept: Dictionary = _with_rare_rows(5, {}, 6)
+	assert_eq([kept["tested"], kept["family"], kept["among"]], [6, 1, 3])
+	assert_almost_eq(float(kept["level"]), 0.05 / 3.0, 1e-12)
+	for row in kept["rows"]:
+		assert_eq(row["counted"], row["min_p"] <= kept["level"], str(row["metric"]))
+	assert_string_contains(MeleeOutcomeReport.markdown(kept, {}, {"c": []}),
+			"5 of 6 tested rows cannot be flagged alone by any change, so the correction counts the other 1 as 3")
 
 
 func test_metric_units_and_thresholds() -> void:

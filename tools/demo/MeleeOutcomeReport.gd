@@ -46,7 +46,8 @@ static func markdown(result: Dictionary, config: Dictionary, base: Dictionary,
 			+ "are usually missed. %d row(s) are not comparable, because their two sides left "
 			+ "significantly different shares of runs unobserved.") % [
 			str(snappedf(result["level"], 0.000001)), blind.size(), tested.size(),
-			", so the correction counts the other %d" % result["family"] \
+			", so the correction counts the other %d%s" % [result["family"],
+					" as %d" % result["among"] if result["among"] > result["family"] else ""] \
 					if result["family"] < result["tested"] else "",
 			str(int(100.0 * float(cfg["power"]))), unlike.size()])
 	lines.append("")

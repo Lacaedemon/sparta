@@ -45,7 +45,7 @@ const UNOBSERVED := ":unobserved"
 ##   alpha        false discovery rate
 ##   correction   "bh" (Benjamini-Hochberg) or "by" (Benjamini-Yekutieli)
 ##   family       which rows the correction counts: "testable" (Gilbert's 2005 step after Tarone:
-##                only the rows that could be flagged, OutcomeStats.testable) or "all"
+##                only the rows that could be flagged, OutcomeStats.testable_among) or "all"
 ##   min_effect   rank-row threshold as a multiple of the row's run-to-run spread
 ##   floor_*      smallest rank-row threshold per unit: the snapshot cadence for ticks, and
 ##                the measurement resolution for metres and men
@@ -143,8 +143,9 @@ static func single_row_level(m: int, config: Dictionary) -> float:
 
 
 ## Compare every clip. `base` and `head` map clip name -> Array of per-run metric
-## dictionaries. Returns {"rows": [...], "tested": int, "family": int, "level": float}: how many rows
-## were tested, how many of them the correction counts, and the level one row must reach. Each row is
+## dictionaries. Returns {"rows": [...], "tested": int, "family": int, "among": int, "level": float}: how
+## many rows were tested, how many of them the correction counts, how many it corrects for (a few more,
+## at times, OutcomeStats.testable_among), and the level one row must reach. Each row is
 ## {clip, metric, kind, unit, n_base, n_head, dropped_base, dropped_head, base, head,
 ## never_base, never_head, shift, threshold, p, min_p, mds, mds_unit, status, counted, significant,
 ## flag}. status is "tested", "identical", "too few runs" or "not comparable"; base and head
@@ -190,12 +191,16 @@ static func compare(base: Dictionary, head: Dictionary, config: Dictionary = {})
 	var tested: Array = rows.filter(func(r: Dictionary) -> bool: return r["status"] == "tested")
 	for r in tested:
 		r["min_p"] = _min_p(r)
-	var counted: Array = _family(tested, cfg)
+	var among: int = tested.size() if str(cfg["family"]) == "all" else OutcomeStats.testable_among(
+			tested.map(func(r: Dictionary) -> float: return r["min_p"]),
+			func(k: int) -> float: return single_row_level(k, cfg))
+	var level: float = single_row_level(among, cfg)
+	var counted: Array = tested if str(cfg["family"]) == "all" \
+			else tested.filter(func(r: Dictionary) -> bool: return r["min_p"] <= level)
 	var p_values: Array = counted.map(func(r: Dictionary) -> float: return r["p"])
-	var rejected: Array = OutcomeStats.benjamini_yekutieli(p_values, float(cfg["alpha"])) \
+	var rejected: Array = OutcomeStats.benjamini_yekutieli(p_values, float(cfg["alpha"]), among) \
 			if str(cfg["correction"]) == "by" \
-			else OutcomeStats.benjamini_hochberg(p_values, float(cfg["alpha"]))
-	var level: float = single_row_level(counted.size(), cfg)
+			else OutcomeStats.benjamini_hochberg(p_values, float(cfg["alpha"]), among)
 	for i in range(counted.size()):
 		var r: Dictionary = counted[i]
 		r["significant"] = rejected[i]
@@ -210,18 +215,7 @@ static func compare(base: Dictionary, head: Dictionary, config: Dictionary = {})
 	for r in rows:
 		for k in ["_b", "_h", "_parent"]:
 			r.erase(k)
-	return {"rows": rows, "tested": tested.size(), "family": counted.size(), "level": level}
-
-
-## The tested rows the correction counts (config's `family`).
-static func _family(tested: Array, cfg: Dictionary) -> Array:
-	if str(cfg["family"]) == "all":
-		return tested
-	var kept: Array = OutcomeStats.testable(
-			tested.map(func(r: Dictionary) -> float: return r["min_p"]),
-			func(k: int) -> float: return single_row_level(k, cfg))
-	return range(tested.size()).filter(func(i: int) -> bool: return kept[i]).map(
-			func(i: int) -> Dictionary: return tested[i])
+	return {"rows": rows, "tested": tested.size(), "family": counted.size(), "among": among, "level": level}
 
 
 ## Mark a travel_<n> row "not comparable" when its clip's removed_by_<n> row, or that row's

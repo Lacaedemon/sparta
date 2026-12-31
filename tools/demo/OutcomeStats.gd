@@ -198,14 +198,15 @@ static func _log_choose(n: int, k: int) -> float:
 
 
 ## Benjamini-Hochberg at false discovery rate `q`: true at index i when p_values[i] is
-## rejected. Valid for independent or positively dependent p-values.
-static func benjamini_hochberg(p_values: Array, q: float) -> Array:
+## rejected. Valid for independent or positively dependent p-values. The rows are corrected for as
+## `among` rows where that is more than there are (testable_among).
+static func benjamini_hochberg(p_values: Array, q: float, among: int = 0) -> Array:
 	var m: int = p_values.size()
 	var order: Array = range(m)
 	order.sort_custom(func(x: int, y: int) -> bool: return float(p_values[x]) < float(p_values[y]))
 	var cutoff: int = -1
 	for k in range(m):
-		if float(p_values[order[k]]) <= q * float(k + 1) / float(m):
+		if float(p_values[order[k]]) <= q * float(k + 1) / float(maxi(m, among)):
 			cutoff = k
 	var rejected: Array = []
 	rejected.resize(m)
@@ -217,23 +218,22 @@ static func benjamini_hochberg(p_values: Array, q: float) -> Array:
 
 ## Benjamini-Yekutieli: Benjamini-Hochberg at q / (1 + 1/2 + ... + 1/m), which bounds the
 ## false discovery rate at q under any dependence between the rows.
-static func benjamini_yekutieli(p_values: Array, q: float) -> Array:
-	return benjamini_hochberg(p_values, q / harmonic(p_values.size()))
+static func benjamini_yekutieli(p_values: Array, q: float, among: int = 0) -> Array:
+	return benjamini_hochberg(p_values, q / harmonic(maxi(p_values.size(), among)), among)
 
 
-## Which rows can be flagged at all, given the smallest p-value each could reach
-## (`min_p_values`): Tarone's step, which Gilbert (2005) puts before Benjamini-Hochberg. With K
-## the smallest number for which no more than K rows can reach `level_for`(K), the level one row must
-## reach on its own among K, those rows are kept. A row's smallest p-value depends only on its pooled
-## values, never on which side they fell, so leaving out the rest does not favour either side.
-static func testable(min_p_values: Array, level_for: Callable) -> Array:
-	var reach: Callable = func(level: float) -> Array:
-		return min_p_values.map(func(p) -> bool: return float(p) <= level)
+## How many rows to correct for, given the smallest p-value each row could reach (`min_p_values`):
+## Tarone's step, which Gilbert (2005) puts before Benjamini-Hochberg. It is the smallest K for which no
+## more than K rows can reach `level_for`(K), the level one row must reach on its own among K. Those
+## rows are kept, and corrected for as K rows: for fewer, the level would be one that a row left out
+## could have reached. A row's smallest p-value depends only on its pooled values, never on which side
+## they fell, so leaving out the rest does not favour either side.
+static func testable_among(min_p_values: Array, level_for: Callable) -> int:
 	for k in range(1, min_p_values.size() + 1):
-		var kept: Array = reach.call(level_for.call(k))
-		if kept.count(true) <= k:
-			return kept
-	return []
+		var level: float = level_for.call(k)
+		if min_p_values.filter(func(p) -> bool: return float(p) <= level).size() <= k:
+			return k
+	return 0
 
 
 ## 1 + 1/2 + ... + 1/m; 1.0 for m <= 1.

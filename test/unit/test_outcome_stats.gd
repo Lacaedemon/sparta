@@ -176,9 +176,18 @@ func _level(k: int) -> float:
 	return 0.05 / k
 
 
-func test_testable_keeps_the_rows_that_can_reach_the_level_among_their_own_number() -> void:
+func test_the_rows_are_corrected_for_as_many_as_can_reach_the_level_among_them() -> void:
 	# Three rows reach 0.05, more than one, and two reach 0.05 / 2: K is 2.
-	assert_eq(OutcomeStats.testable([0.001, 0.02, 0.03, 0.2], _level), [true, true, false, false])
-	assert_eq(OutcomeStats.testable([0.001, 0.001, 0.001], _level), [true, true, true], "all reach it")
-	assert_eq(OutcomeStats.testable([0.5, 0.9], _level), [false, false], "none can be flagged")
-	assert_eq(OutcomeStats.testable([], _level), [])
+	assert_eq(OutcomeStats.testable_among([0.001, 0.02, 0.03, 0.2], _level), 2)
+	assert_eq(OutcomeStats.testable_among([0.001, 0.001, 0.001], _level), 3, "all reach it")
+	assert_eq(OutcomeStats.testable_among([0.5, 0.9], _level), 1, "none can be flagged")
+	assert_eq(OutcomeStats.testable_among([], _level), 0)
+	# Three reach 0.05 / 2 and two 0.05 / 3: K is 3, though only two rows are kept.
+	assert_eq(OutcomeStats.testable_among([0.001, 0.001, 0.02, 0.3, 0.3], _level), 3)
+
+
+func test_a_correction_for_more_rows_than_there_are() -> void:
+	assert_eq(OutcomeStats.benjamini_hochberg([0.02, 0.9], 0.05), [true, false], "0.02 <= 0.05 / 2")
+	assert_eq(OutcomeStats.benjamini_hochberg([0.02, 0.9], 0.05, 3), [false, false], "but not 0.05 / 3")
+	assert_eq(OutcomeStats.benjamini_yekutieli([0.012, 0.9], 0.05), [true, false], "0.05 / 2 / 1.5")
+	assert_eq(OutcomeStats.benjamini_yekutieli([0.012, 0.9], 0.05, 3), [false, false])

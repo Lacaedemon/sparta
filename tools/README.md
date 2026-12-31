@@ -462,6 +462,7 @@ A row with few events, or many equal values, may have no p-value small enough to
 Counted all the same, it would only raise the bar for every other row.
 So such rows are left out first, by Gilbert's (2005) step after Tarone:
 with K the smallest number for which no more than K rows can reach the level one row needs alone among K, only those rows are counted.
+They are corrected for as K rows, so no row left out could have reached the level the report names.
 The smallest p-value a row can reach depends on its pooled values, not on which side they came from, so leaving it out favours neither side.
 A row left out is never flagged, though a report with many flags might have flagged it.
 `MELEE_DELTA_FAMILY=all` counts every tested row.
