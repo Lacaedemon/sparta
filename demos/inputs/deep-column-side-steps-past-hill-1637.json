@@ -1,0 +1,30 @@
+{
+  "_comment": "A deep column (60 Infantry, 3 files x 20 ranks, about 36 x 342 wu) is sent 300 wu to its right. The way is short for a block of its depth, so its men turn to their right where they stand and it goes sideways, with its long side in front. A small hill stands 120 wu to the side of the straight way: clear of the column's narrow front, but in the way of its rear ranks. The guide gives the hill the room the column needs as it goes, half its depth, so it goes slantwise forward until its rear is past the hill's edge, along it, and back to the place it was sent to. With only the room of its narrow front it goes straight on, its rear ranks catch on the hill, and by tick 780 its men are strung out over 214 wu instead of 42. drill mode: no enemy is needed.",
+  "seed": "16371",
+  "drill": true,
+  "map": {"terrain": [{"rect": [620, 470, 60, 60], "type": "hill", "kind": "block"}]},
+  "scenario": [
+    {"team": 0, "type": "Infantry", "x": 500, "y": 350, "count": 60, "frontage_override": 3, "facing": [0, -1]}
+  ],
+  "camera": [{"tick": 0, "x": 650, "y": 340, "zoom": 1.15}],
+  "steps": [
+    {"tick": 10, "click": [500, 350]},
+    {"tick": 30, "rmb_click": [800, 350]}
+  ],
+  "state": [30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330, 360, 390, 420, 450, 480, 510, 540, 570, 600, 630, 660, 690, 720, 750, 780, 810, 840, 870, 900, 930, 960, 990, 1020, 1050, 1080, 1110, 1140, 1170, 1200, 1230, 1260],
+  "expect": [
+    {"tick": 30, "uid": 0, "field": "position", "value": [500, 350], "tol": 2},
+    {"tick": 360, "uid": 0, "field": "position", "min": [null, 285], "max": [null, 300]},
+    {"tick": 540, "uid": 0, "field": "position", "min": [590, 285], "max": [630, 300]},
+    {"tick": 660, "uid": 0, "field": "position", "min": [640, 285], "max": [680, 300]},
+    {"tick": 540, "uid": 0, "field": "soldiers_in_block_terrain", "value": 0},
+    {"tick": 660, "uid": 0, "field": "soldiers_in_block_terrain", "value": 0},
+    {"tick": 780, "uid": 0, "field": "soldiers_in_block_terrain", "value": 0},
+    {"tick": 540, "uid": 0, "field": "men_x_extent", "min": [570, null], "max": [null, 645]},
+    {"tick": 660, "uid": 0, "field": "men_x_extent", "min": [620, null], "max": [null, 695]},
+    {"tick": 780, "uid": 0, "field": "men_x_extent", "min": [675, null], "max": [null, 750]},
+    {"tick": 1230, "uid": 0, "field": "position", "value": [800, 350], "tol": 4},
+    {"tick": 1230, "uid": 0, "field": "facing", "value": [0, -1], "tol": 0.02},
+    {"tick": 1230, "uid": 0, "field": "men_x_extent", "min": [775, null], "max": [null, 825]}
+  ]
+}

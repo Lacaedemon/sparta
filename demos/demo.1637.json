@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/deep-column-side-steps-past-hill-1637.json",
+  "caption": "A deep column goes sideways past a small hill. The hill is clear of its narrow front but not of its rear ranks, so the column first goes forward until its whole depth is past the hill's edge, and then back to the place it was sent to. No man is caught on the hill.",
+  "fixed_fps": 30,
+  "max_frames": 625,
+  "fps": 15,
+  "width": 720
+}
