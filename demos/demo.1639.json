@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/attack-past-two-hills-by-a-river-1639.json",
+  "caption": "A block is sent at a foe who stands beyond two hills, on a map with a river. The gap between the hills is too narrow for it, so it goes round the left hill and on to the foe. Before this change it turned to and fro below the hills for good, because a river anywhere on the map kept its leader from weighing the whole way.",
+  "fixed_fps": 30,
+  "max_frames": 800,
+  "fps": 15,
+  "width": 720
+}
