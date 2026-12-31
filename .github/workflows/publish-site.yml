@@ -40,7 +40,7 @@ concurrency:
 
 jobs:
   # Record the demo clips, split across parallel jobs: the whole catalog in one job
-  # takes 27-38 minutes on a typical runner and about 58 on a slow one.
+  # would take about 75 minutes on a typical runner and 100 on a slow one.
   # website-demo-shards.sh gives each job its share, balanced by covered ticks. To
   # change the number of jobs, edit the matrix list; nothing else counts them.
   # continue-on-error, because a failed job anywhere upstream makes the reusable
@@ -59,7 +59,7 @@ jobs:
       # Every share is wanted; one failing must not cancel the rest.
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -95,8 +95,8 @@ jobs:
 
       - name: Record demo clips
         # An empty list would mean the WHOLE catalog to the recorder, so a job with no
-        # clips (more jobs than clips) skips the step instead. With 4 jobs a share is
-        # about 10 minutes, or 15 on a slow runner; raise the job count, not this limit,
+        # clips (more jobs than clips) skips the step instead. With 6 jobs a share is
+        # about 13 minutes, or 17 on a slow runner; raise the job count, not this limit,
         # when the catalog outgrows it.
         if: steps.clips.outputs.clips != ''
         timeout-minutes: 30
