@@ -10374,8 +10374,8 @@ func begin_combo(steps: Array[Order]) -> bool:
 ## depth (the old frontage) halves. A column marching by files quarter-turns to bring its
 ## long side to the front and then unfolds into line; the one gesture historically combines
 ## the two evolutions. Recorded (Battle.enqueue_turn_explicatio / ORDER_TURN_EXPLICATIO):
-## unlike the visual-only quarter-turn drill, the explicatio reshapes the block, which the
-## sim reads, so it must replay -- the same reasoning as a countermarch or a file-double.
+## it turns the men and reshapes the block, which the sim reads, so it must replay, like the
+## quarter-turn alone, a countermarch or a file-double.
 ## `close_order` (CloseOrderDrill.Reading) is what the widen does if the turned block stands in
 ## close order: opens out first, or is refused (_apply_file_double_step).
 func quarter_turn_explicatio(dir: int,

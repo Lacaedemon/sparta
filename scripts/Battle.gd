@@ -2937,12 +2937,13 @@ func _give_order(cmd: Dictionary) -> void:
 	for parcel in OrderParcel.split(cmd, _unit_by_uid, marks):
 		var team: int = _unit_by_uid(int(parcel["to"][0])).team
 		var target: Unit = _unit_by_uid(int(cmd["target"])) if int(cmd["target"]) >= 0 else null
-		var signalled: bool = OrderParcel.can_signal(cmd, target, team)
-		if _dispatch.reading() == OrderCarriage.Reading.TRUMPET:
+		var signals: Array = []
+		if OrderParcel.can_signal(cmd, target, team):
+			signals = [OrderCarriage.Reading.FLAG]
 			# A call speaks to the whole army: it cannot single a unit out.
-			signalled = signalled and _team_units(team).all(
-					func(u: Unit) -> bool: return _uids_contain(cmd["units"], u.uid))
-		_dispatch.send(parcel, team, signalled, _team_units(team))
+			if _team_units(team).all(func(u: Unit) -> bool: return _uids_contain(cmd["units"], u.uid)):
+				signals.push_front(OrderCarriage.Reading.TRUMPET)
+		_dispatch.send(parcel, team, signals, _team_units(team))
 
 
 ## Whether the line `marching` is to keep its front to `dest` (LineFront). Its marks are then read off it.
@@ -3055,7 +3056,7 @@ func _directives_heard(units: Array, directives: Dictionary, known: Array) -> Di
 			news[u.uid] = {}
 	for uid in news:
 		_dispatch.send({"cmd": {"units": [uid], "target": -1, "directive": news[uid], "foes": foes},
-				"to": [uid]}, 1, false, units)
+				"to": [uid]}, 1, [], units)
 	return _held_directives.held
 
 
@@ -3068,7 +3069,7 @@ func _sound_signal(uids: Array, units: Array) -> void:
 			_standing_instructions.heard[uid] = true
 		else:
 			_dispatch.send({"cmd": {"units": [uid], "target": -1, "directive": SIGNAL_TO_GO},
-					"to": [uid]}, 1, true, units)
+					"to": [uid]}, 1, [OrderCarriage.Reading.FLAG, OrderCarriage.Reading.TRUMPET], units)
 
 
 ## Whether `u` has `other` in its own sight.
@@ -4722,7 +4723,7 @@ func _hear_pleas(units: Array, reserve: Array, threshold: float) -> void:
 			calls.hear(uid, answer)
 		else:
 			_dispatch.send({"cmd": {"units": [uid], "target": -1, "directive": {"type": answer}},
-					"to": [uid]}, 1, false, units)
+					"to": [uid]}, 1, [], units)
 	calls.pleas.clear()
 
 

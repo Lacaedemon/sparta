@@ -1,0 +1,185 @@
+{
+ "_comment": "Orders by every means the general has (carried_by all_means): three 60-man Infantry blocks, one of them behind a hill from the general, are box-selected and ordered to attack a block of spears that holds its ground. The trumpet calls the whole army on. The two blocks on open ground hear it at once. The hill stops the call and hides the flag from the third, so a rider goes to it, round the hill.",
+ "seed": "226101",
+ "all_teams_control": true,
+ "map": {
+  "field": [
+   2400,
+   1800
+  ],
+  "terrain": [
+   {
+    "rect": [
+     1500,
+     380,
+     120,
+     420
+    ],
+    "type": "hill",
+    "kind": "block"
+   }
+  ],
+  "orders": {
+   "carried_by": "all_means",
+   "pass_down_s": 1.5
+  }
+ },
+ "scenario": [
+  {
+   "team": 0,
+   "type": "Infantry",
+   "x": 800,
+   "y": 600,
+   "count": 60,
+   "facing": [
+    0,
+    1
+   ]
+  },
+  {
+   "team": 0,
+   "type": "Infantry",
+   "x": 1200,
+   "y": 600,
+   "count": 60,
+   "facing": [
+    0,
+    1
+   ]
+  },
+  {
+   "team": 0,
+   "type": "Infantry",
+   "x": 1900,
+   "y": 600,
+   "count": 60,
+   "facing": [
+    0,
+    1
+   ]
+  },
+  {
+   "team": 1,
+   "type": "Spearmen",
+   "x": 1150,
+   "y": 1500,
+   "count": 100,
+   "facing": [
+    0,
+    -1
+   ]
+  }
+ ],
+ "camera": [
+  {
+   "tick": 0,
+   "x": 1300.0,
+   "y": 950.0,
+   "zoom": 0.52
+  }
+ ],
+ "steps": [
+  {
+   "tick": 10,
+   "box": {
+    "from": [
+     600,
+     400
+    ],
+    "to": [
+     2150,
+     820
+    ]
+   }
+  },
+  {
+   "tick": 60,
+   "rmb_click": [
+    1150,
+    1500
+   ]
+  }
+ ],
+ "state": [
+  8,
+  60,
+  90,
+  120,
+  150,
+  180,
+  210,
+  240,
+  270,
+  300,
+  330,
+  360,
+  390,
+  420,
+  450,
+  480,
+  510,
+  540,
+  570,
+  600,
+  630,
+  660,
+  690,
+  720
+ ],
+ "expect": [
+  {
+   "tick": 8,
+   "uid": 0,
+   "field": "position",
+   "value": [
+    800,
+    600
+   ],
+   "tol": 1
+  },
+  {
+   "tick": 8,
+   "uid": 1,
+   "field": "position",
+   "value": [
+    1200,
+    600
+   ],
+   "tol": 1
+  },
+  {
+   "tick": 8,
+   "uid": 2,
+   "field": "position",
+   "value": [
+    1900,
+    600
+   ],
+   "tol": 1
+  },
+  {
+   "tick": 180,
+   "uid": 0,
+   "field": "state",
+   "value": "MOVING"
+  },
+  {
+   "tick": 180,
+   "uid": 1,
+   "field": "state",
+   "value": "MOVING"
+  },
+  {
+   "tick": 240,
+   "uid": 2,
+   "field": "state",
+   "value": "IDLE"
+  },
+  {
+   "tick": 450,
+   "uid": 2,
+   "field": "state",
+   "value": "MOVING"
+  }
+ ]
+}
