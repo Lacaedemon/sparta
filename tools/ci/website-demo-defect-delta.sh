@@ -223,13 +223,14 @@ is_number() {
   printf '%s' "$1" | grep -Eq '^[+-]?([0-9]+([.][0-9]*)?|[.][0-9]+)([eE][+-]?[0-9]+)?$'
 }
 
-# "overlap (uid8: 4.494 vs 5 threshold; merge-base 7.928)" for one new PR-side metric, so the row
-# carries the numbers an exemption reason has to quote. Falls back to the bare
+# "overlap (uid8: 4.494 vs 5 threshold, worst at tick 812, first past it at tick 806; merge-base
+# 7.928)" for one new PR-side metric, so the row carries the numbers an exemption reason has to
+# quote and says where in the clip to look. Falls back to the bare
 # "metric (uidN)" when the JSON is unavailable, for an `expect:` assertion (whose values
 # are the scripted field's own, not a physics measurement), or when either value is not
 # a number.
 annotate_metric() {
-  local entry="$1" base_dir="$2" pr_dir="$3" metric uid worst thr base_worst out
+  local entry="$1" base_dir="$2" pr_dir="$3" metric uid worst thr base_worst out at
   # The entry is the helper's own "metric (uidN)" shape; anything else is left as is.
   if [[ ! "$entry" =~ ^([^[:space:]]+)\ \(uid([0-9]+)\)$ ]]; then
     printf '%s' "$entry"
@@ -245,6 +246,14 @@ annotate_metric() {
     return 0
   fi
   out="$metric (uid$uid: $(short_num "$worst") vs $(short_num "$thr") threshold"
+  at="$(verdict_field "$pr_dir" "$metric" "$uid" worst_tick)"
+  if is_number "$at"; then
+    out="$out, worst at tick $(short_num "$at")"
+  fi
+  at="$(verdict_field "$pr_dir" "$metric" "$uid" first_tick)"
+  if is_number "$at"; then
+    out="$out, first past it at tick $(short_num "$at")"
+  fi
   base_worst="$(verdict_field "$base_dir" "$metric" "$uid" worst)"
   if is_number "$base_worst"; then
     out="$out; merge-base $(short_num "$base_worst")"
@@ -370,7 +379,7 @@ fi
     printf '\n'
   fi
   if [ -n "${GITHUB_RUN_ID:-}" ]; then
-    printf '\n<sub>A candidate row quotes the PR side'\''s worst value against the metric'\''s threshold (a floor for overlap and blob, a ceiling for follow error, misslotted and the rest, in the analyzer'\''s own direction per metric), then the merge-base'\''s value, so an exemption reason can cite CI'\''s own numbers. The changed clips'\'' transcripts on both sides and every analyzer JSON are attached to this run as the artifact `website-demo-diff-%s`.</sub>\n' "$GITHUB_RUN_ID"
+    printf '\n<sub>A candidate row quotes the PR side'\''s worst value against the metric'\''s threshold (a floor for overlap and blob, a ceiling for follow error, misslotted and the rest, in the analyzer'\''s own direction per metric), then the ticks at which it was worst and first went past the threshold, then the merge-base'\''s value, so an exemption reason can cite CI'\''s own numbers. The changed clips'\'' transcripts on both sides and every analyzer JSON are attached to this run as the artifact `website-demo-diff-%s`.</sub>\n' "$GITHUB_RUN_ID"
   fi
 } >> "$OUT_MD"
 

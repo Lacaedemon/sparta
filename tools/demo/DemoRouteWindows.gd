@@ -52,9 +52,9 @@ static func ends(stretch: Array, ticks: Array, seconds: float = WINDOW_SECONDS,
 ## each window between two of `at` (sample indices), the men who crossed as man -> group; `sizes`
 ## the men in each group. A window twice WINDOW_SECONDS long or more, between samples far apart, adds
 ## nothing: there a man walks well onto the ground of the man ahead, and their routes cross though
-## neither has passed the other.
+## neither has passed the other. `raised` gets [tick, share] each time a later window raises the share.
 static func spread(met: Array, at: Array, ticks: Array, sizes: Dictionary,
-		seconds: float = SPREAD_SECONDS, tps: float = 60.0) -> float:
+		seconds: float = SPREAD_SECONDS, tps: float = 60.0, raised: Array = []) -> float:
 	var out := 0.0
 	for first in range(met.size()):
 		var men: Dictionary = {}   # group -> the men of it who crossed so far, each once
@@ -69,5 +69,8 @@ static func spread(met: Array, at: Array, ticks: Array, sizes: Dictionary,
 				men.get_or_add(group, {})[man] = true
 				worst[group] = maxi(int(worst.get(group, 0)), met[w].values().count(group))
 			for group in men:
-				out = maxf(out, float(men[group].size() - int(worst[group])) / float(sizes[group]))
+				var share: float = float(men[group].size() - int(worst[group])) / float(sizes[group])
+				if share > out:
+					raised.append([ticks[at[w + 1]], share])
+					out = share
 	return out
