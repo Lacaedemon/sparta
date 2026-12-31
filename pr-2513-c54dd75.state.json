@@ -406,7 +406,7 @@
       "hud": {
         "ctrl_bar_visible": true,
         "formation_text": "0.45 m locked",
-        "info_text": "Spearmen 1\nType: Spearmen\nCommander: Centurion\nSoldiers: 64 / 64\nMorale: 97 (impetuous)\nCombat: Losing\nFatigue: 0%\nTraining: 75%\nFormation: 0.45 m locked\nWidth: 16 files\nOrder: Engaged\nHP per man: 98 ±7 of 100\nStamina per man: 99 ±2 of 100\nGait: Auto\nSpeed: 0.0 m/s\nAccel: +0.0 m/s²",
+        "info_text": "Spearmen 1\nType: Spearmen\nCommander: Centurion\nSoldiers: 64 / 64\nMorale: 97 (impetuous)\nCombat: Losing\nFatigue: 0%\nTraining: 75%\nFormation: 0.45 m locked\nWidth: 16 files\nOrder: Engaged\nHP per man: 98 ±7 of 100\nStamina per man: 99 ±1 of 100\nGait: Auto\nSpeed: 0.0 m/s\nAccel: +0.5 m/s²",
         "order_mode_text": "",
         "paused": false,
         "shown_unit_uid": 0,
@@ -602,7 +602,7 @@
       "hud": {
         "ctrl_bar_visible": true,
         "formation_text": "0.45 m locked",
-        "info_text": "Spearmen 1\nType: Spearmen\nCommander: Centurion\nSoldiers: 64 / 64\nMorale: 95 (impetuous)\nCombat: Losing\nFatigue: 0%\nTraining: 75%\nFormation: 0.45 m locked\nWidth: 16 files\nOrder: Engaged\nHP per man: 97 ±10 of 100\nStamina per man: 100 ±1 of 100\nGait: Auto\nSpeed: 0.0 m/s\nAccel: +0.0 m/s²",
+        "info_text": "Spearmen 1\nType: Spearmen\nCommander: Centurion\nSoldiers: 64 / 64\nMorale: 95 (impetuous)\nCombat: Losing\nFatigue: 0%\nTraining: 75%\nFormation: 0.45 m locked\nWidth: 16 files\nOrder: Engaged\nHP per man: 97 ±10 of 100\nStamina per man: 100 ±0 of 100\nGait: Auto\nSpeed: 0.0 m/s\nAccel: +0.0 m/s²",
         "order_mode_text": "",
         "paused": false,
         "shown_unit_uid": 0,
@@ -798,7 +798,7 @@
       "hud": {
         "ctrl_bar_visible": true,
         "formation_text": "0.45 m locked",
-        "info_text": "Spearmen 1\nType: Spearmen\nCommander: Centurion\nSoldiers: 64 / 64\nMorale: 92 (impetuous)\nCombat: Losing\nFatigue: 0%\nTraining: 75%\nFormation: 0.45 m locked\nWidth: 16 files\nOrder: Engaged\nHP per man: 92 ±21 of 100\nStamina per man: 99 ±2 of 100\nGait: Auto\nSpeed: 0.0 m/s\nAccel: +0.0 m/s²",
+        "info_text": "Spearmen 1\nType: Spearmen\nCommander: Centurion\nSoldiers: 64 / 64\nMorale: 92 (impetuous)\nCombat: Losing\nFatigue: 0%\nTraining: 75%\nFormation: 0.45 m locked\nWidth: 16 files\nOrder: Engaged\nHP per man: 92 ±21 of 100\nStamina per man: 99 ±2 of 100\nGait: Auto\nSpeed: 0.0 m/s\nAccel: -0.1 m/s²",
         "order_mode_text": "",
         "paused": false,
         "shown_unit_uid": 0,
@@ -994,7 +994,7 @@
       "hud": {
         "ctrl_bar_visible": true,
         "formation_text": "0.45 m locked",
-        "info_text": "Spearmen 1\nType: Spearmen\nCommander: Centurion\nSoldiers: 60 / 64\nMorale: 83 (high)\nCombat: Losing Decisively\nFatigue: 1%\nTraining: 75%\nFormation: 0.45 m locked\nWidth: 16 files\nOrder: Engaged\nHP per man: 93 ±17 of 100\nStamina per man: 99 ±2 of 100\nGait: Auto\nSpeed: 0.1 m/s\nAccel: +0.0 m/s²",
+        "info_text": "Spearmen 1\nType: Spearmen\nCommander: Centurion\nSoldiers: 60 / 64\nMorale: 83 (high)\nCombat: Losing Decisively\nFatigue: 1%\nTraining: 75%\nFormation: 0.45 m locked\nWidth: 16 files\nOrder: Engaged\nHP per man: 93 ±18 of 100\nStamina per man: 98 ±3 of 100\nGait: Auto\nSpeed: 0.1 m/s\nAccel: -0.2 m/s²",
         "order_mode_text": "",
         "paused": false,
         "shown_unit_uid": 0,
@@ -1190,7 +1190,7 @@
       "hud": {
         "ctrl_bar_visible": true,
         "formation_text": "0.45 m locked",
-        "info_text": "Spearmen 1\nType: Spearmen\nCommander: Centurion\nSoldiers: 59 / 64\nMorale: 79 (high)\nCombat: Losing\nFatigue: 1%\nTraining: 75%\nFormation: 0.45 m locked\nWidth: 16 files\nOrder: Engaged\nHP per man: 91 ±23 of 100\nStamina per man: 99 ±3 of 100\nGait: Auto\nSpeed: 0.1 m/s\nAccel: +0.3 m/s²",
+        "info_text": "Spearmen 1\nType: Spearmen\nCommander: Centurion\nSoldiers: 59 / 64\nMorale: 79 (high)\nCombat: Losing\nFatigue: 1%\nTraining: 75%\nFormation: 0.45 m locked\nWidth: 16 files\nOrder: Engaged\nHP per man: 91 ±23 of 100\nStamina per man: 99 ±3 of 100\nGait: Auto\nSpeed: 0.1 m/s\nAccel: +0.0 m/s²",
         "order_mode_text": "",
         "paused": false,
         "shown_unit_uid": 0,
@@ -1386,7 +1386,7 @@
       "hud": {
         "ctrl_bar_visible": true,
         "formation_text": "0.45 m locked",
-        "info_text": "Spearmen 1\nType: Spearmen\nCommander: Centurion\nSoldiers: 57 / 64\nMorale: 75 (high)\nCombat: Losing\nFatigue: 1%\nTraining: 75%\nFormation: 0.45 m locked\nWidth: 16 files\nOrder: Engaged\nHP per man: 92 ±19 of 100\nStamina per man: 98 ±4 of 100\nGait: Auto\nSpeed: 0.0 m/s\nAccel: -0.2 m/s²",
+        "info_text": "Spearmen 1\nType: Spearmen\nCommander: Centurion\nSoldiers: 57 / 64\nMorale: 75 (high)\nCombat: Losing\nFatigue: 1%\nTraining: 75%\nFormation: 0.45 m locked\nWidth: 16 files\nOrder: Engaged\nHP per man: 92 ±19 of 100\nStamina per man: 98 ±4 of 100\nGait: Auto\nSpeed: 0.0 m/s\nAccel: -0.3 m/s²",
         "order_mode_text": "",
         "paused": false,
         "shown_unit_uid": 0,
@@ -1582,7 +1582,7 @@
       "hud": {
         "ctrl_bar_visible": true,
         "formation_text": "0.45 m locked",
-        "info_text": "Spearmen 1\nType: Spearmen\nCommander: Centurion\nSoldiers: 57 / 64\nMorale: 75 (high)\nCombat: Losing\nFatigue: 1%\nTraining: 75%\nFormation: 0.45 m locked\nWidth: 16 files\nOrder: Engaged\nHP per man: 92 ±19 of 100\nStamina per man: 99 ±3 of 100\nGait: Auto\nSpeed: 0.0 m/s\nAccel: +0.1 m/s²",
+        "info_text": "Spearmen 1\nType: Spearmen\nCommander: Centurion\nSoldiers: 56 / 64\nMorale: 73 (firm)\nCombat: Losing\nFatigue: 1%\nTraining: 75%\nFormation: 0.45 m locked\nWidth: 16 files\nOrder: Engaged\nHP per man: 93 ±18 of 100\nStamina per man: 99 ±3 of 100\nGait: Auto\nSpeed: 0.0 m/s\nAccel: +0.1 m/s²",
         "order_mode_text": "",
         "paused": false,
         "shown_unit_uid": 0,
@@ -1778,7 +1778,7 @@
       "hud": {
         "ctrl_bar_visible": true,
         "formation_text": "0.45 m locked",
-        "info_text": "Spearmen 1\nType: Spearmen\nCommander: Centurion\nSoldiers: 56 / 64\nMorale: 73 (firm)\nCombat: Losing\nFatigue: 2%\nTraining: 75%\nFormation: 0.45 m locked\nWidth: 16 files\nOrder: Engaged\nHP per man: 93 ±18 of 100\nStamina per man: 99 ±2 of 100\nGait: Auto\nSpeed: 0.0 m/s\nAccel: +0.0 m/s²",
+        "info_text": "Spearmen 1\nType: Spearmen\nCommander: Centurion\nSoldiers: 56 / 64\nMorale: 73 (firm)\nCombat: Losing\nFatigue: 2%\nTraining: 75%\nFormation: 0.45 m locked\nWidth: 16 files\nOrder: Engaged\nHP per man: 93 ±18 of 100\nStamina per man: 99 ±2 of 100\nGait: Auto\nSpeed: 0.0 m/s\nAccel: +0.1 m/s²",
         "order_mode_text": "",
         "paused": false,
         "shown_unit_uid": 0,
@@ -1974,7 +1974,7 @@
       "hud": {
         "ctrl_bar_visible": true,
         "formation_text": "0.45 m locked",
-        "info_text": "Spearmen 1\nType: Spearmen\nCommander: Centurion\nSoldiers: 54 / 64\nMorale: 69 (firm)\nCombat: Losing Decisively\nFatigue: 2%\nTraining: 75%\nFormation: 0.45 m locked\nWidth: 16 files\nOrder: Engaged\nHP per man: 92 ±22 of 100\nStamina per man: 98 ±3 of 100\nGait: Auto\nSpeed: 0.0 m/s\nAccel: +0.1 m/s²",
+        "info_text": "Spearmen 1\nType: Spearmen\nCommander: Centurion\nSoldiers: 54 / 64\nMorale: 69 (firm)\nCombat: Losing Decisively\nFatigue: 2%\nTraining: 75%\nFormation: 0.45 m locked\nWidth: 16 files\nOrder: Engaged\nHP per man: 91 ±25 of 100\nStamina per man: 99 ±4 of 100\nGait: Auto\nSpeed: 0.0 m/s\nAccel: +0.0 m/s²",
         "order_mode_text": "",
         "paused": false,
         "shown_unit_uid": 0,
@@ -2170,7 +2170,7 @@
       "hud": {
         "ctrl_bar_visible": true,
         "formation_text": "0.45 m locked",
-        "info_text": "Spearmen 1\nType: Spearmen\nCommander: Centurion\nSoldiers: 52 / 64\nMorale: 66 (firm)\nCombat: Losing Decisively\nFatigue: 2%\nTraining: 75%\nFormation: 0.45 m locked\nWidth: 16 files\nOrder: Engaged\nHP per man: 93 ±22 of 100\nStamina per man: 99 ±3 of 100\nGait: Auto\nSpeed: 0.0 m/s\nAccel: +0.1 m/s²",
+        "info_text": "Spearmen 1\nType: Spearmen\nCommander: Centurion\nSoldiers: 54 / 64\nMorale: 69 (firm)\nCombat: Losing Decisively\nFatigue: 2%\nTraining: 75%\nFormation: 0.45 m locked\nWidth: 16 files\nOrder: Engaged\nHP per man: 90 ±27 of 100\nStamina per man: 99 ±3 of 100\nGait: Auto\nSpeed: 0.0 m/s\nAccel: +0.0 m/s²",
         "order_mode_text": "",
         "paused": false,
         "shown_unit_uid": 0,
@@ -2366,7 +2366,7 @@
       "hud": {
         "ctrl_bar_visible": true,
         "formation_text": "0.45 m locked",
-        "info_text": "Spearmen 1\nType: Spearmen\nCommander: Centurion\nSoldiers: 51 / 64\nMorale: 64 (firm)\nCombat: Losing Decisively\nFatigue: 2%\nTraining: 75%\nFormation: 0.45 m locked\nWidth: 16 files\nOrder: Engaged\nHP per man: 95 ±18 of 100\nStamina per man: 99 ±2 of 100\nGait: Auto\nSpeed: 0.1 m/s\nAccel: +0.2 m/s²",
+        "info_text": "Spearmen 1\nType: Spearmen\nCommander: Centurion\nSoldiers: 50 / 64\nMorale: 62 (firm)\nCombat: Losing Decisively\nFatigue: 2%\nTraining: 75%\nFormation: 0.45 m locked\nWidth: 16 files\nOrder: Engaged\nHP per man: 96 ±15 of 100\nStamina per man: 99 ±2 of 100\nGait: Auto\nSpeed: 0.1 m/s\nAccel: +0.3 m/s²",
         "order_mode_text": "",
         "paused": false,
         "shown_unit_uid": 0,
@@ -2562,7 +2562,7 @@
       "hud": {
         "ctrl_bar_visible": true,
         "formation_text": "0.45 m locked",
-        "info_text": "Spearmen 1\nType: Spearmen\nCommander: Centurion\nSoldiers: 48 / 64\nMorale: 59 (firm)\nCombat: Losing Decisively\nFatigue: 2%\nTraining: 75%\nFormation: 0.45 m locked\nWidth: 16 files\nOrder: Engaged\nHP per man: 98 ±13 of 100\nStamina per man: 99 ±2 of 100\nGait: Auto\nSpeed: 0.2 m/s\nAccel: +0.8 m/s²",
+        "info_text": "Spearmen 1\nType: Spearmen\nCommander: Centurion\nSoldiers: 48 / 64\nMorale: 59 (firm)\nCombat: Losing Decisively\nFatigue: 2%\nTraining: 75%\nFormation: 0.45 m locked\nWidth: 16 files\nOrder: Engaged\nHP per man: 98 ±10 of 100\nStamina per man: 99 ±2 of 100\nGait: Auto\nSpeed: 0.1 m/s\nAccel: +0.3 m/s²",
         "order_mode_text": "",
         "paused": false,
         "shown_unit_uid": 0,
@@ -2758,7 +2758,7 @@
       "hud": {
         "ctrl_bar_visible": true,
         "formation_text": "0.45 m locked",
-        "info_text": "Spearmen 1\nType: Spearmen\nCommander: Centurion\nSoldiers: 47 / 64\nMorale: 57 (firm)\nCombat: Losing Decisively\nFatigue: 2%\nTraining: 75%\nFormation: 0.45 m locked\nWidth: 16 files\nOrder: Engaged\nHP per man: 100 ±3 of 100\nStamina per man: 99 ±1 of 100\nGait: Auto\nSpeed: 0.2 m/s\nAccel: +0.4 m/s²",
+        "info_text": "Spearmen 1\nType: Spearmen\nCommander: Centurion\nSoldiers: 47 / 64\nMorale: 57 (firm)\nCombat: Losing Decisively\nFatigue: 2%\nTraining: 75%\nFormation: 0.45 m locked\nWidth: 16 files\nOrder: Engaged\nHP per man: 99 ±4 of 100\nStamina per man: 99 ±1 of 100\nGait: Auto\nSpeed: 0.2 m/s\nAccel: -0.1 m/s²",
         "order_mode_text": "",
         "paused": false,
         "shown_unit_uid": 0,
@@ -2954,7 +2954,7 @@
       "hud": {
         "ctrl_bar_visible": true,
         "formation_text": "0.45 m locked",
-        "info_text": "Spearmen 1\nType: Spearmen\nCommander: Centurion\nSoldiers: 47 / 64\nMorale: 56 (firm)\nCombat: Losing Decisively\nFatigue: 2%\nTraining: 75%\nFormation: 0.45 m locked\nWidth: 16 files\nOrder: Engaged\nHP per man: 99 ±4 of 100\nStamina per man: 99 ±1 of 100\nGait: Auto\nSpeed: 0.1 m/s\nAccel: -1.0 m/s²",
+        "info_text": "Spearmen 1\nType: Spearmen\nCommander: Centurion\nSoldiers: 47 / 64\nMorale: 56 (firm)\nCombat: Losing Decisively\nFatigue: 2%\nTraining: 75%\nFormation: 0.45 m locked\nWidth: 16 files\nOrder: Engaged\nHP per man: 99 ±4 of 100\nStamina per man: 99 ±1 of 100\nGait: Auto\nSpeed: 0.2 m/s\nAccel: -0.4 m/s²",
         "order_mode_text": "",
         "paused": false,
         "shown_unit_uid": 0,
@@ -3150,7 +3150,7 @@
       "hud": {
         "ctrl_bar_visible": true,
         "formation_text": "0.45 m locked",
-        "info_text": "Spearmen 1\nType: Spearmen\nCommander: Centurion\nSoldiers: 47 / 64\nMorale: 56 (firm)\nCombat: Losing Decisively\nFatigue: 2%\nTraining: 75%\nFormation: 0.45 m locked\nWidth: 16 files\nOrder: Engaged\nHP per man: 97 ±11 of 100\nStamina per man: 99 ±3 of 100\nGait: Auto\nSpeed: 0.1 m/s\nAccel: -0.2 m/s²",
+        "info_text": "Spearmen 1\nType: Spearmen\nCommander: Centurion\nSoldiers: 46 / 64\nMorale: 54 (firm)\nCombat: Losing Decisively\nFatigue: 2%\nTraining: 75%\nFormation: 0.45 m locked\nWidth: 16 files\nOrder: Engaged\nHP per man: 98 ±8 of 100\nStamina per man: 99 ±2 of 100\nGait: Auto\nSpeed: 0.1 m/s\nAccel: +0.1 m/s²",
         "order_mode_text": "",
         "paused": false,
         "shown_unit_uid": 0,
@@ -3346,7 +3346,7 @@
       "hud": {
         "ctrl_bar_visible": true,
         "formation_text": "0.45 m locked",
-        "info_text": "Spearmen 1\nType: Spearmen\nCommander: Centurion\nSoldiers: 46 / 64\nMorale: 53 (firm)\nCombat: Losing Decisively\nFatigue: 2%\nTraining: 75%\nFormation: 0.45 m locked\nWidth: 16 files\nOrder: Engaged\nHP per man: 98 ±8 of 100\nStamina per man: 99 ±1 of 100\nGait: Auto\nSpeed: 0.1 m/s\nAccel: +0.1 m/s²",
+        "info_text": "Spearmen 1\nType: Spearmen\nCommander: Centurion\nSoldiers: 46 / 64\nMorale: 54 (firm)\nCombat: Losing Decisively\nFatigue: 2%\nTraining: 75%\nFormation: 0.45 m locked\nWidth: 16 files\nOrder: Engaged\nHP per man: 98 ±8 of 100\nStamina per man: 99 ±1 of 100\nGait: Auto\nSpeed: 0.1 m/s\nAccel: +0.0 m/s²",
         "order_mode_text": "",
         "paused": false,
         "shown_unit_uid": 0,
@@ -3542,7 +3542,7 @@
       "hud": {
         "ctrl_bar_visible": true,
         "formation_text": "0.45 m locked",
-        "info_text": "Spearmen 1\nType: Spearmen\nCommander: Centurion\nSoldiers: 46 / 64\nMorale: 53 (firm)\nCombat: Losing Decisively\nFatigue: 2%\nTraining: 75%\nFormation: 0.45 m locked\nWidth: 16 files\nOrder: Engaged\nHP per man: 98 ±8 of 100\nStamina per man: 99 ±1 of 100\nGait: Auto\nSpeed: 0.1 m/s\nAccel: -0.1 m/s²",
+        "info_text": "Spearmen 1\nType: Spearmen\nCommander: Centurion\nSoldiers: 46 / 64\nMorale: 53 (firm)\nCombat: Losing Decisively\nFatigue: 2%\nTraining: 75%\nFormation: 0.45 m locked\nWidth: 16 files\nOrder: Engaged\nHP per man: 97 ±11 of 100\nStamina per man: 99 ±2 of 100\nGait: Auto\nSpeed: 0.1 m/s\nAccel: -0.4 m/s²",
         "order_mode_text": "",
         "paused": false,
         "shown_unit_uid": 0,
@@ -3738,7 +3738,7 @@
       "hud": {
         "ctrl_bar_visible": true,
         "formation_text": "0.45 m locked",
-        "info_text": "Spearmen 1\nType: Spearmen\nCommander: Centurion\nSoldiers: 46 / 64\nMorale: 52 (firm)\nCombat: Losing Decisively\nFatigue: 2%\nTraining: 75%\nFormation: 0.45 m locked\nWidth: 16 files\nOrder: Engaged\nHP per man: 95 ±16 of 100\nStamina per man: 98 ±3 of 100\nGait: Auto\nSpeed: 0.1 m/s\nAccel: -0.1 m/s²",
+        "info_text": "Spearmen 1\nType: Spearmen\nCommander: Centurion\nSoldiers: 46 / 64\nMorale: 52 (firm)\nCombat: Losing Decisively\nFatigue: 2%\nTraining: 75%\nFormation: 0.45 m locked\nWidth: 16 files\nOrder: Engaged\nHP per man: 96 ±13 of 100\nStamina per man: 99 ±3 of 100\nGait: Auto\nSpeed: 0.1 m/s\nAccel: +0.1 m/s²",
         "order_mode_text": "",
         "paused": false,
         "shown_unit_uid": 0,
@@ -3934,7 +3934,7 @@
       "hud": {
         "ctrl_bar_visible": true,
         "formation_text": "0.45 m locked",
-        "info_text": "Spearmen 1\nType: Spearmen\nCommander: Centurion\nSoldiers: 46 / 64\nMorale: 52 (firm)\nCombat: Losing Decisively\nFatigue: 2%\nTraining: 75%\nFormation: 0.45 m locked\nWidth: 16 files\nOrder: Engaged\nHP per man: 94 ±19 of 100\nStamina per man: 98 ±3 of 100\nGait: Auto\nSpeed: 0.1 m/s\nAccel: +0.1 m/s²",
+        "info_text": "Spearmen 1\nType: Spearmen\nCommander: Centurion\nSoldiers: 46 / 64\nMorale: 52 (firm)\nCombat: Losing Decisively\nFatigue: 2%\nTraining: 75%\nFormation: 0.45 m locked\nWidth: 16 files\nOrder: Engaged\nHP per man: 94 ±19 of 100\nStamina per man: 98 ±3 of 100\nGait: Auto\nSpeed: 0.1 m/s\nAccel: -0.1 m/s²",
         "order_mode_text": "",
         "paused": false,
         "shown_unit_uid": 0,
@@ -4130,7 +4130,7 @@
       "hud": {
         "ctrl_bar_visible": true,
         "formation_text": "0.45 m locked",
-        "info_text": "Spearmen 1\nType: Spearmen\nCommander: Centurion\nSoldiers: 46 / 64\nMorale: 52 (firm)\nCombat: Losing Decisively\nFatigue: 2%\nTraining: 75%\nFormation: 0.45 m locked\nWidth: 16 files\nOrder: Engaged\nHP per man: 94 ±19 of 100\nStamina per man: 98 ±3 of 100\nGait: Auto\nSpeed: 0.1 m/s\nAccel: +0.1 m/s²",
+        "info_text": "Spearmen 1\nType: Spearmen\nCommander: Centurion\nSoldiers: 45 / 64\nMorale: 50 (firm)\nCombat: Losing Decisively\nFatigue: 3%\nTraining: 75%\nFormation: 0.45 m locked\nWidth: 16 files\nOrder: Engaged\nHP per man: 95 ±13 of 100\nStamina per man: 99 ±2 of 100\nGait: Auto\nSpeed: 0.1 m/s\nAccel: +0.1 m/s²",
         "order_mode_text": "",
         "paused": false,
         "shown_unit_uid": 0,
@@ -4326,7 +4326,7 @@
       "hud": {
         "ctrl_bar_visible": true,
         "formation_text": "0.45 m locked",
-        "info_text": "Spearmen 1\nType: Spearmen\nCommander: Centurion\nSoldiers: 45 / 64\nMorale: 50 (firm)\nCombat: Losing Decisively\nFatigue: 3%\nTraining: 75%\nFormation: 0.45 m locked\nWidth: 16 files\nOrder: Engaged\nHP per man: 94 ±16 of 100\nStamina per man: 99 ±2 of 100\nGait: Auto\nSpeed: 0.0 m/s\nAccel: -0.1 m/s²",
+        "info_text": "Spearmen 1\nType: Spearmen\nCommander: Centurion\nSoldiers: 45 / 64\nMorale: 50 (firm)\nCombat: Losing Decisively\nFatigue: 3%\nTraining: 75%\nFormation: 0.45 m locked\nWidth: 16 files\nOrder: Engaged\nHP per man: 95 ±13 of 100\nStamina per man: 99 ±2 of 100\nGait: Auto\nSpeed: 0.0 m/s\nAccel: -0.3 m/s²",
         "order_mode_text": "",
         "paused": false,
         "shown_unit_uid": 0,
@@ -4522,7 +4522,7 @@
       "hud": {
         "ctrl_bar_visible": true,
         "formation_text": "0.45 m locked",
-        "info_text": "Spearmen 1\nType: Spearmen\nCommander: Centurion\nSoldiers: 44 / 64\nMorale: 48 (shaken)\nCombat: Losing Decisively\nFatigue: 3%\nTraining: 75%\nFormation: 0.45 m locked\nWidth: 16 files\nOrder: Engaged\nHP per man: 94 ±14 of 100\nStamina per man: 99 ±3 of 100\nGait: Auto\nSpeed: 0.1 m/s\nAccel: +0.4 m/s²",
+        "info_text": "Spearmen 1\nType: Spearmen\nCommander: Centurion\nSoldiers: 44 / 64\nMorale: 47 (shaken)\nCombat: Losing Decisively\nFatigue: 3%\nTraining: 75%\nFormation: 0.45 m locked\nWidth: 16 files\nOrder: Engaged\nHP per man: 93 ±15 of 100\nStamina per man: 99 ±3 of 100\nGait: Auto\nSpeed: 0.1 m/s\nAccel: +0.1 m/s²",
         "order_mode_text": "",
         "paused": false,
         "shown_unit_uid": 0,
@@ -4718,7 +4718,7 @@
       "hud": {
         "ctrl_bar_visible": true,
         "formation_text": "0.45 m locked",
-        "info_text": "Spearmen 1\nType: Spearmen\nCommander: Centurion\nSoldiers: 44 / 64\nMorale: 47 (shaken)\nCombat: Losing Decisively\nFatigue: 3%\nTraining: 75%\nFormation: 0.45 m locked\nWidth: 16 files\nOrder: Engaged\nHP per man: 93 ±16 of 100\nStamina per man: 98 ±2 of 100\nGait: Auto\nSpeed: 0.1 m/s\nAccel: -0.1 m/s²",
+        "info_text": "Spearmen 1\nType: Spearmen\nCommander: Centurion\nSoldiers: 44 / 64\nMorale: 47 (shaken)\nCombat: Losing Decisively\nFatigue: 3%\nTraining: 75%\nFormation: 0.45 m locked\nWidth: 16 files\nOrder: Engaged\nHP per man: 93 ±16 of 100\nStamina per man: 99 ±2 of 100\nGait: Auto\nSpeed: 0.1 m/s\nAccel: +0.1 m/s²",
         "order_mode_text": "",
         "paused": false,
         "shown_unit_uid": 0,
@@ -4914,7 +4914,7 @@
       "hud": {
         "ctrl_bar_visible": true,
         "formation_text": "0.45 m locked",
-        "info_text": "Spearmen 1\nType: Spearmen\nCommander: Centurion\nSoldiers: 44 / 64\nMorale: 46 (shaken)\nCombat: Losing Decisively\nFatigue: 3%\nTraining: 75%\nFormation: 0.45 m locked\nWidth: 16 files\nOrder: Engaged\nHP per man: 93 ±16 of 100\nStamina per man: 98 ±2 of 100\nGait: Auto\nSpeed: 0.1 m/s\nAccel: -0.1 m/s²",
+        "info_text": "Spearmen 1\nType: Spearmen\nCommander: Centurion\nSoldiers: 44 / 64\nMorale: 46 (shaken)\nCombat: Losing Decisively\nFatigue: 3%\nTraining: 75%\nFormation: 0.45 m locked\nWidth: 16 files\nOrder: Engaged\nHP per man: 92 ±17 of 100\nStamina per man: 99 ±2 of 100\nGait: Auto\nSpeed: 0.1 m/s\nAccel: +0.0 m/s²",
         "order_mode_text": "",
         "paused": false,
         "shown_unit_uid": 0,
