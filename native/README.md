@@ -1,0 +1,70 @@
+# The C++ library
+
+Some of the per-man simulation can run in C++, through Godot's GDExtension.
+It is there for speed alone.
+The battle is the same bit for bit with the library and without it.
+
+The library is optional.
+The game opens and plays without it, on the scripts, and needs no compiler.
+
+## Build it
+
+You need CMake 3.17 or later, a C++17 compiler, Python 3, git and Godot 4.7.
+On Windows, install the "Desktop development with C++" part of Visual Studio, and use Git Bash.
+
+```sh
+tools/native/build.sh            # build it into addons/sparta_native/
+tools/native/build.sh --remove   # take it out again
+```
+
+The first build fetches [godot-cpp](https://github.com/godotengine/godot-cpp), the engine's C++ bindings,
+at the version pinned in `CMakeLists.txt`.
+Git ignores both the library and its build tree.
+Restart the editor after a build.
+
+Set `SPARTA_NATIVE=0` to run on the scripts alone with the library built.
+
+## What runs in it
+
+| Script | C++ |
+| --- | --- |
+| `PushBackPairs._pairs`, which finds each man's neighbours | `src/pairs.cpp` |
+| `PushBackStopShort._stop_short`, by which men stop short of men in their way | `src/stop_short.cpp` and the files it calls |
+
+The rest of the push-back, the men's step and the steering still run in the scripts.
+Exported builds and the website do not carry the library yet.
+
+## Rules for the code here
+
+- **The script is the rule, and the C++ is a copy of it.**
+  Change both in the same pull request.
+  Each script function with a copy here says so in its comment.
+- **Same sums, in the same order.**
+  A GDScript `float` has 64 bits, and a `Vector2` holds two of 32.
+  So work out a `float` in `double`, use godot-cpp's `Vector2` as the script does,
+  and widen what `length()`, `dot()` and the like return before you reckon with it.
+- **No fast maths.**
+  `CMakeLists.txt` forbids the compiler to fuse or reorder sums, which would change the last bits.
+- **Count the same work.**
+  Where the script adds to `SimOps`, the C++ hands back the same count.
+- **Take constants from the script** that owns them, through `configure`, rather than write them twice.
+
+## Check it
+
+```sh
+tools/native/same-battle.sh demos/inputs/ranks-close-up-behind-the-fight-2491.json 480
+```
+
+This fights one scripted battle twice, with the library and without it,
+and compares a hash of the whole battle on every tick.
+
+`test/unit/test_native_push_back.gd` settles sixty made-up crowds both ways and compares them byte for byte.
+The "C++ library" workflow builds the library on Linux and Windows, and runs that test,
+the rest of the push-back tests, and one battle fought both ways.
+
+## Move another pass
+
+1. Profile a big battle, and pick the pass that takes the longest.
+2. Port it here, and call it from the script through `scripts/NativeSim.gd`, with the script's own code left as it is.
+3. Add a test that runs both on the same made-up input.
+4. Fight several battles both ways with `same-battle.sh`.

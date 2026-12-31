@@ -1,0 +1,22 @@
+{
+	"_comment": "Eighty-four infantry charge seventy-two others who stand their ground. The front ranks fight, and the men behind close up and stop short of the men before them. Stopping short, and finding each man's neighbours, are the two push-back passes that the optional C++ library (native/README.md) also carries out.",
+	"seed": "2491",
+	"all_teams_control": true,
+	"scenario": [
+		{"team": 0, "type": "Infantry", "x": 820, "y": 410, "count": 84},
+		{"team": 1, "type": "Infantry", "x": 820, "y": 660, "count": 72}
+	],
+	"camera": [
+		{"tick": 0, "x": 790, "y": 570, "zoom": 1.5}
+	],
+	"steps": [
+		{"tick": 15, "click": [820, 410]},
+		{"tick": 24, "rmb_click": [820, 660]},
+		{"tick": 30, "key": "Escape"}
+	],
+	"expect": [
+		{"tick": 8, "uid": 0, "field": "position", "value": [820, 410]},
+		{"tick": 8, "uid": 1, "field": "position", "value": [820, 660]}
+	],
+	"state": [8, 120, 240, 360, 480]
+}

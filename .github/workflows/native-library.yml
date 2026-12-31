@@ -1,0 +1,60 @@
+# Builds the optional C++ library (native/README.md) on Linux and on Windows, and checks that the
+# battle is the same bit for bit with it and without it. Every other workflow runs on the scripts
+# alone, as the game does for anyone who has not built the library.
+name: C++ library
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# A newer commit on the same branch cancels the runs of the older one, which it replaces.
+concurrency:
+  group: outdated-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  same-battle:
+    name: Same battle in C++ (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Godot project
+        uses: ./.github/actions/setup-godot-project
+
+      - name: Build the library
+        run: tools/native/build.sh
+
+      # The tests of the push-back pass on the scripts alone in "Godot CI". Here they run in C++.
+      - name: Run the push-back tests with the library
+        run: |
+          list="$(mktemp)"
+          find test/unit -name 'test_*push_back*.gd' | sort | sed 's|^|res://|' > "$list"
+          SPARTA_CHECK_TEST_LIST="$list" tools/check.sh test
+
+      - name: Fight one battle both ways
+        run: >-
+          tools/native/same-battle.sh
+          demos/inputs/ranks-close-up-behind-the-fight-2491.json 480
+
+      - name: Keep the library
+        uses: actions/upload-artifact@v4
+        with:
+          name: sparta-native-${{ matrix.os }}
+          path: addons/sparta_native/
+          if-no-files-found: error

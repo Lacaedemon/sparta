@@ -55,3 +55,7 @@ tools/study/relief-balance/_generated/
 
 # tools/check.sh caches fetched third-party checkers here (see its `markdown` check)
 /.check-cache/
+
+# The optional C++ library and its build tree (native/README.md)
+/native/build/
+/addons/sparta_native/
