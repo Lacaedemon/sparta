@@ -1,0 +1,28 @@
+{
+  "_comment": "A block that keeps its ground faces its own front again once a foe on its flank is gone. 72 Spearmen (12 files by 6 ranks) stand on Hold facing south, and 14 brittle horse (morale 3) charge them from the west. Each man turns to the riders where he stands, by about tick 360. The riders break by tick 400, and about three seconds later each man turns back to the south, again where he stands (FacesFront). Before, the block went on facing west for the rest of the battle. On seeds 0 to 4 the men are back on their front by tick 580, no man moves more than 0.1 wu between ticks 460 and 700, and none ends more than 1.7 wu from where he first stood. Static camera. Deterministic (scenario + seed + scripted input).",
+  "seed": "25061",
+  "map": {"terrain": []},
+  "scenario": [
+    {"team": 0, "type": "Spearmen", "x": 700, "y": 480, "count": 72, "frontage": 12, "facing": [0, 1]},
+    {"team": 1, "type": "Cavalry", "x": 180, "y": 500, "count": 14, "facing": [1, 0], "morale": 3.0}
+  ],
+  "camera": [
+    {"tick": 0, "x": 640.0, "y": 490.0, "zoom": 1.5}
+  ],
+  "steps": [
+    {"tick": 5, "click": [700, 480]},
+    {"tick": 12, "key": "H", "ctrl": true}
+  ],
+  "state": [8, 300, 360, 400, 460, 500, 540, 600, 650, 700],
+  "frames": [300, 380, 500, 600],
+  "expect": [
+    {"tick": 8, "uid": 0, "field": "position", "value": [700, 480]},
+    {"tick": 300, "uid": 0, "field": "facing", "value": [0, 1], "tol": 0.05},
+    {"tick": 460, "uid": 0, "field": "facing", "value": [-1, 0.04], "tol": 0.1},
+    {"tick": 460, "uid": 1, "field": "state", "value": "ROUTING"},
+    {"tick": 600, "uid": 0, "field": "facing", "value": [0, 1], "tol": 0.02},
+    {"tick": 700, "uid": 0, "field": "rank_off_facing", "value": 0, "tol": 3.0},
+    {"tick": 700, "uid": 0, "field": "position", "value": [700, 480], "tol": 5.0},
+    {"tick": 700, "uid": 0, "field": "order_mode", "value": "Hold"}
+  ]
+}
