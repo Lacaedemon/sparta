@@ -120,7 +120,7 @@ func test_a_wedge_of_trunks_or_of_a_trunk_and_the_rock_bears_all_of_a_press_betw
 			var share: float = maxf(0.0, maxf(w.dot(Vector2.from_angle(wedge[1])), w.dot(Vector2.from_angle(wedge[2]))))
 			if w.angle() >= wedge[1] and w.angle() <= wedge[2]:
 				share = 1.0   # between them; on either edge, the dot is 1 too
-			var got: Vector3 = SoldierSqueeze.out(c, 0, 0.0, 2.0 * ACCEL, w, 0.0, DELTA)
+			var got: Vector3 = SoldierSqueeze.out(c, 0, 0.0, 2.0 * ACCEL, w * 2.0 * ACCEL, 0.0, DELTA)
 			assert_almost_eq(got.z, ACCEL * share, 1e-3 * ACCEL, "%s pressed the way %s" % ["two trunks" if wedge[0].is_empty() else "a trunk and the rock", w])
 			assert_almost_eq(got.y, ACCEL - got.z, 1e-3 * ACCEL, "and he passes on the rest")
 
