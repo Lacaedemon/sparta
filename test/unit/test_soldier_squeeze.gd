@@ -146,6 +146,23 @@ func test_a_man_between_two_files_is_pressed_by_both_and_they_alike() -> void:
 		assert_almost_eq(c.compression[k + 1 + m], c.compression[m], 0.01 * c.compression[m] + 1e-3, "man %d from the back of each file" % m)
 
 
+## The residue of dropping a press link back into a man who drives into him (SoldierSqueezeLinks):
+## man 0 drives passive man 2 into man 1, pinned on the rock, and man 1 steps back into man 2 by
+## twice the roundoff. Man 1's load falls from 150 to 0.412. TODO(#2477): the ring solve, on branch
+## claude/press-squeeze-rings, keeps the press link and ends this jump.
+func test_a_pinned_man_stepping_back_into_the_man_pressing_him_drops_the_press() -> void:
+	for g: float in [0.0, 2.0 * PushBackRoundoff.at(Vector2(40, 40))]:
+		var c := SoldierPushBack.Crowd.new()
+		c.add_group(TOUCH, [Rect2(40, 0, 40, 80)] as Array[Rect2])   # its west face on x = 40
+		for m: Array in [[Vector2(40 - 2.0 * TOUCH, 40), Vector2(0.05, 0), 4.0 * ACCEL], [Vector2(40, 40), Vector2(-g, 0), ACCEL],
+				[Vector2(40 - TOUCH, 40), Vector2.ZERO, ACCEL]]:
+			c.add(m[0] - m[1], m[0], Vector2.ZERO, 1.0, R, m[2], 0, 0, false, c.pos.size() == 1)
+			c.start[c.pos.size() - 1] = m[0]   # contact took his whole step
+		c.presses.note(2, 1, 0.5, 3)
+		SoldierSqueeze.solve(c, PackedInt32Array([0, 2, 2, 1]), PackedInt32Array([0, 1]), DELTA)
+		assert_almost_eq(c.compression[1], 150.0 if g == 0.0 else 0.412, 1e-3, "man 1 stepping back %s" % g)
+
+
 ## The edge of a man's ground holds him as rock does, but it is not a body: a file driving him
 ## against it presses him with its own push only, and the edge adds nothing.
 func test_the_edge_of_his_ground_does_not_press_him() -> void:
@@ -287,6 +304,28 @@ func test_the_rock_bears_a_step_on_the_faces_of_its_union_whatever_rects_make_it
 		SoldierSqueeze.solve(c, none, none, DELTA)
 		assert_almost_eq(c.compression[0], case[3], full * 1e-3,
 				"%s: the load the rock bears back" % case[4])
+
+
+## A trunk he touches does not change how the rock reads his step (SoldierSqueezeLinks.build): the
+## faces read it as for the rock alone, the trunk as a round body, and the more of the two counts.
+## On a corner of the rock, a slant into it still puts 1/sqrt(2) of his step into the rock with a
+## trunk beside him; a step into the trunk, the trunk bears it all.
+func test_a_trunk_beside_him_does_not_change_how_the_rock_reads_his_step() -> void:
+	var s := 0.006   # wu: his step's length, under ACCEL * DELTA^2
+	var full: float = s / (DELTA * DELTA)
+	var rot := sqrt(2.0)
+	var block: Array[Rect2] = [Rect2(0, 0, 40, 40)]
+	var west := Vector2(-(R + 3.3), 0)   # a trunk touching him, west of the corner he stands on
+	for case: Array in [[Vector2(s, s) / rot, full / rot, "a slant into the corner"],
+			[Vector2(s, 0), 0.0, "along one face past the other"],
+			[Vector2(-s, 0), full, "straight into the trunk"]]:
+		_stand([west])
+		var c := SoldierPushBack.Crowd.new()
+		c.add_group(TOUCH, block)
+		c.add(-case[0], Vector2.ZERO, Vector2.ZERO, 1.0, R, ACCEL, 0, 0, false, true)
+		var none := PackedInt32Array()
+		var drive: float = SoldierSqueezeLinks.build(c, none, none, DELTA)[0][0]
+		assert_almost_eq(drive, case[1], full * 1e-3, "%s, a trunk beside him: his drive" % case[2])
 
 
 ## (the load on man 2, the rock's on man 1, and all that presses and drives man 1): man 1 at `at`
