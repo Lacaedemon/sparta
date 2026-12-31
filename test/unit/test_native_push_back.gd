@@ -109,6 +109,17 @@ func test_a_library_built_from_other_sources_is_not_used() -> void:
 	assert_null(NativeSim.push_back(), "the scripts' own passes run")
 
 
+func test_an_out_of_date_library_is_warned_of_and_not_used() -> void:
+	assert_true(NativeSim._use(true))
+	assert_false(NativeSim._use(false))
+	assert_push_warning("out of date")
+
+
+func test_an_exported_game_takes_its_library_as_it_is() -> void:
+	assert_true(NativeSources.match_the_build("user://no_note.txt", "res://no_sources_here"))
+	assert_false(NativeSources.match_the_build("user://no_note.txt"), "a checkout has its sources")
+
+
 func test_the_note_of_what_was_built_matches_these_sources_and_no_others() -> void:
 	var paths: PackedStringArray = NativeSources.paths()
 	for path: String in ["res://native/src/stop_short.cpp", "res://native/CMakeLists.txt",

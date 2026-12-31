@@ -12,8 +12,8 @@ const NOTE := "res://addons/sparta_native/built_from.txt"
 
 ## Whether the library was built from the sources as they are now. An exported game carries no C++
 ## sources: what it was shipped with is taken as it is.
-static func match_the_build(note: String = NOTE) -> bool:
-	if not DirAccess.dir_exists_absolute(CPP):
+static func match_the_build(note: String = NOTE, sources: String = CPP) -> bool:
+	if not DirAccess.dir_exists_absolute(sources):
 		return true
 	return FileAccess.get_file_as_string(note) == fingerprint()
 

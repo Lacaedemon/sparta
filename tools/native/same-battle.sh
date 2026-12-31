@@ -22,6 +22,13 @@ if [ "$#" -ne 2 ]; then
   sed -n '2,/^set /{/^set /d;s/^# \{0,1\}//;p}' "$0"
   exit 2
 fi
+# The recorder fights its own default battle when it finds no script, which would pass for this one.
+INPUT="${1#res://}"
+INPUT="$PROJECT_ROOT/${INPUT#"$PROJECT_ROOT"/}"
+if [ ! -f "$INPUT" ]; then
+  echo "ERROR: no input script at $INPUT" >&2
+  exit 2
+fi
 OUT="$(mktemp -d "${TMPDIR:-/tmp}/sparta-same-battle.XXXXXX")"
 trap 'rm -rf "$OUT"' EXIT
 

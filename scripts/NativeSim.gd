@@ -22,13 +22,18 @@ static func is_built() -> bool:
 ## rules, so it is not used. Read once: neither can change while the game runs.
 static func is_current() -> bool:
 	if _current == null:
-		_current = is_built() and NativeSources.match_the_build()
-		if _current:
-			print("[native] the C++ library is loaded")
-		elif is_built():
-			push_warning("[native] the C++ library is out of date, so the game runs on the scripts. "
-					+ "Run tools/native/build.sh to build it again.")
+		_current = is_built() and _use(NativeSources.match_the_build())
 	return _current
+
+
+## Say whether the library that is built is used: it is where it `matches` its sources.
+static func _use(matches: bool) -> bool:
+	if matches:
+		print("[native] the C++ library is loaded")
+	else:
+		push_warning("[native] the C++ library is out of date, so the game runs on the scripts. "
+				+ "Run tools/native/build.sh to build it again.")
+	return matches
 
 
 ## The push-back's C++ passes (native/src/push_back.hpp), or null to run the scripts' own. Made anew
