@@ -2684,6 +2684,7 @@ func _start_promoted_move() -> void:
 		return
 	_stepped_off = false   # nor on this leg, promoted the tick the last one ended
 	if NextLeg.turns_about(self, current_order):
+		_forget_cycle_charge()   # riders who were pulling back turn for this leg, as for a fresh order
 		return   # the march is committed once the men have turned
 	_settle_front_for(current_order.target_pos)
 	move_target = current_order.target_pos

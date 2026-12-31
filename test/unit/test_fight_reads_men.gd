@@ -981,7 +981,7 @@ func test_a_leg_promoted_as_the_foe_dies_marches_without_the_pull_backs_trot() -
 	# cycle-charge gate finds no foe and forgets the loop before the march, so the march takes its
 	# own pace, not the pull-back's trot.
 	var ours := _pulling_back()
-	ours.append_order(Order.new_move(AT + Vector2(0, -400), Unit.ORDER_CYCLE_CHARGE))
+	ours.append_order(Order.new_move(AT + Vector2(0, 400), Unit.ORDER_CYCLE_CHARGE))
 	var foe: Unit = ours.target_enemy
 	assert_true(ours._cycle_recharging, "precondition: the pull-back is under way")
 	foe.free()   # as the death's queue_free lands between ticks
@@ -992,6 +992,16 @@ func test_a_leg_promoted_as_the_foe_dies_marches_without_the_pull_backs_trot() -
 	assert_true(ours.has_move_target, "precondition: which marches this tick")
 	assert_lt(ours._current_speed, ours.jog_speed, "the march does not hold the pull-back's trot")
 	_assert_forgotten(ours, "a tick the loop did not run")
+
+
+func test_a_leg_to_the_rear_promoted_as_the_foe_dies_forgets_the_pull_back() -> void:
+	# The same, with the queued leg behind them: they turn about for it, and the turn ends the loop.
+	var ours := _pulling_back()
+	ours.append_order(Order.new_move(AT + Vector2(0, -400), Unit.ORDER_CYCLE_CHARGE))
+	ours.target_enemy.free()
+	ours._physics_process(1.0 / 60.0)
+	assert_true(ours.is_order_turning(), "precondition: the riders turn about for the leg")
+	_assert_forgotten(ours, "a turn about for the next leg")
 
 
 func test_a_relieved_cycle_charger_leaves_its_pull_back_behind() -> void:
