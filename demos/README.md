@@ -125,6 +125,8 @@ script under `demos/inputs/`:
     `shift` toggles the form-up ordering variant). Drags animate over a few ticks so the
     live preview renders.
 
+  - `cancel_order <index>` -- cancel an order of the first selected unit, as the cross beside it in
+    the unit panel does: 0 is the one under way, 1 the next queued (`{"tick": 400, "cancel_order": 0}`).
   - `time_scale <val>` / `slow_motion <val>` -- change the engine playback speed / slow motion
     at that tick (e.g. `{"tick": 60, "time_scale": 0.25}` or `{"tick": 60, "slow_motion": true}`).
 

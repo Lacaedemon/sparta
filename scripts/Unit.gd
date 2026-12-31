@@ -2109,14 +2109,14 @@ var _cycle_recharging: bool = false
 # whose contact is read off the men. With no run noted, set as the men first meet (_met_back).
 # Cleared (_forget_cycle_charge) when the pull-back ends, and with the rest of the loop's state
 # wherever that is forgotten; and on a tick out of contact whose run is not toward the foe's men, so
-# each run notes its own. Against another foe it is turned clear of both foes' men when it leads
-# toward that foe's (_cycle_back_clear_of).
+# each run notes its own. Against another foe it is turned clear of the men of every foe about
+# the riders when it leads toward one's (_cycle_back_clear_of).
 var _cycle_back: Vector2 = Vector2.ZERO
 # The uid of the foe last fought under the cycle charge, -1 for none held: none taken yet, or the
 # loop forgotten (_forget_cycle_charge), and the next foe fought is then adopted as he stands. When
-# _cycle_charge_tick runs against any other foe it turns the way back (_cycle_back) clear of both
-# foes' men if it leads toward that foe's (_cycle_back_clear_of), so a way back off one foe never
-# leads the riders into the next. A pull-back goes on against the other foe while the last one
+# _cycle_charge_tick runs against any other foe it turns the way back (_cycle_back) clear of
+# every foe about them (_cycle_back_clear_of), so a way back off one foe never leads the riders into
+# the next. A pull-back goes on against the other foe while the last one
 # lives; with him dead or gone, the top of _think has ended it. The uid, not the node, so a
 # snapshot carries it.
 var _cycle_foe_uid: int = -1
@@ -2771,7 +2771,7 @@ func cancel_order_at(index: int) -> void:
 	if index < 0 or index >= orders.size():
 		return
 	if index == 0:
-		_interrupt_current_order()
+		_interrupt_current_order(orders.size() > 1)
 		# Drop the in-flight execution state. This lives here rather than in
 		# _interrupt_current_order() because that function is also reached from
 		# set_current_order(), where a replacing order has just had its own target_enemy /
@@ -2809,7 +2809,9 @@ func cancel_order_at(index: int) -> void:
 ## and facing are consistent, so no settle step is needed). A parked rear-move march and its
 ## reform choice live on the dropped order, so they die with it -- an interrupting attack
 ## can no longer leave a stale rear destination behind to resurrect after the fight.
-func _interrupt_current_order() -> void:
+##
+## `followed` is whether another order takes its place.
+func _interrupt_current_order(followed: bool = true) -> void:
 	# A fighting-withdrawal peel is execution state of the outgoing order, like the
 	# turn/wheel state settled below: whatever replaces or cancels the order the peel
 	# marches under must not inherit a peel phase armed for a march that no longer
@@ -2820,10 +2822,13 @@ func _interrupt_current_order() -> void:
 	clear_turn_start_slots()
 	if current_order == null:
 		return
-	# A cycle charge's pull-back is the outgoing order's work: what replaces or cancels it drives
-	# in afresh. An idle unit's instantaneous writes (a weapon, formation or frontage) pass through
-	# here with no order in flight and leave the loop running.
-	_forget_cycle_charge()
+	# What takes the order's place drives in afresh, with no pull-back under way. With nothing to
+	# follow, the riders are still on cycle charge and amid the foe: they draw off to their runway
+	# before they charge again, or they would strike with no run behind them. An idle unit's
+	# instantaneous writes (a weapon, formation or frontage) pass through here with no order in
+	# flight and leave the loop running.
+	if followed:
+		_forget_cycle_charge()
 	if is_order_turning():
 		_settle_order_turn()
 	elif is_wheeling():
@@ -3025,7 +3030,7 @@ func _update_current_order() -> void:
 			# order): settle any in-place turn the outgoing order had running, and drop the
 			# march state, so nothing resurrects a stale move_target once the promoted order
 			# takes over -- the same cleanup a fresh player order performs at the apply site.
-			_interrupt_current_order()
+			_interrupt_current_order(orders.size() > 1)
 			has_move_target = false
 			retire_current_order()
 			return
@@ -4004,6 +4009,8 @@ func _think(delta: float) -> void:
 	# order's response beat or reform hold, an order's turn or wheel, a support tick) holds the loop
 	# as it stands, as it holds the rest of the unit, save a pull-back from a foe now dead or gone,
 	# which the top of _think ends first.
+	if enemy == null and _draws_off_from_the_last_foe(delta):
+		return
 	var cycle_charging: bool = enemy != null and not is_ranged \
 			and order_mode == ORDER_CYCLE_CHARGE and (target_enemy != null or not has_move_target)
 	if not cycle_charging:
@@ -4441,10 +4448,9 @@ func _think(delta: float) -> void:
 ## geometry plus the shared strike cadence, so live play and replay stay in lockstep.
 func _cycle_charge_tick(enemy: Unit, in_contact: bool, delta: float) -> bool:
 	# The way back was taken against one foe: against another (the last one fell out of sight or
-	# out of play, or another now stands nearest) it is kept unless it leads toward this foe's men,
-	# and then turned clear of the men of this foe and of the last one fought while he is still in
-	# play (_cycle_back_clear_of), so the riders ride back into neither of those two. Only the last
-	# foe is kept (_cycle_foe_uid), so a foe fought before him is not checked.
+	# out of play, or another now stands nearest) it is kept unless it leads toward a foe's men, and
+	# then turned clear of the men of this foe, of the last one fought while he is still in play, and
+	# of any other in reach (_cycle_back_clear_of), so the riders ride back into none of them.
 	# A pull-back under way goes on against another foe only while the last one lives: the riders
 	# still need their runway. A last foe dead or gone has ended it at the top of _think, so a way
 	# back still held against him here is one noted before any strike, which the next strike keeps.
@@ -4559,6 +4565,16 @@ func _cycle_charge_tick(enemy: Unit, in_contact: bool, delta: float) -> bool:
 	return false
 
 
+## Whether riders on cycle charge with no foe picked this tick ride on to their runway from the one they
+## struck last. Their attack ended behind them (_interrupt_current_order) and he is now too far off to
+## be picked afresh, but a horse that stops short has no run for the next charge.
+func _draws_off_from_the_last_foe(delta: float) -> bool:
+	if not _cycle_recharging or order_mode != ORDER_CYCLE_CHARGE or has_move_target:
+		return false
+	var struck: Unit = _live_foe_by_uid(_cycle_foe_uid)
+	return struck != null and _cycle_charge_tick(struck, false, delta)
+
+
 ## Restart the cycle charge in its charging phase: no pull-back under way, no way back noted and
 ## no foe held, so the riders drive in and note their way back off their own next run. The loop's
 ## life has one owner, the cycle-charge gate in _think: a tick that reaches it with the loop not
@@ -4567,7 +4583,8 @@ func _cycle_charge_tick(enemy: Unit, in_contact: bool, delta: float) -> bool:
 ## before the gate keeps it. A pull-back is from one foe's men, so any tick, held or not, that
 ## finds that foe dead or gone forgets it first (the top of _think). Forgotten at once besides
 ## wherever the next tick could still run the loop against a foe: the pull-back opening out; an
-## order in flight replaced, cancelled, cleared or retired by its guard (_interrupt_current_order);
+## order in flight replaced or cleared, or cancelled or retired by its guard with another queued
+## behind it (_interrupt_current_order);
 ## one of the five standalone drills, a turn, quarter-turn, wheel, countermarch or combo,
 ## installed (_start_atomic_response); a fresh order or a cycle-charge stance issued
 ## (Battle._apply_order_cmd); and a rout, which a router's ticks never reach. Every formation and
@@ -4595,63 +4612,19 @@ func cycle_charge_runway_wu() -> float:
 
 
 ## The way back (_cycle_back) for riders now fighting `enemy`, who last fought the foe of uid
-## `last_uid`. Kept as it stands unless it leads toward this foe's nearest man, the test the run
-## noted while closing passes (_cycle_charge_tick). Leading toward him, it makes the smallest turn
-## that leads toward neither his nearest man nor the last foe's, while that foe still lives and has
-## men read this tick (clear_of_both): square to this foe's man where that already leads away from
-## the last foe's (where the two men stand opposite, the way square to this foe's man is square to
-## both); else square to one man and away from the other, whichever of those two lies nearer the
-## old way. The bearings are the nearest men's, read to decide the turn and how far it goes; the
-## old way is turned no further than clearing them needs, not replaced by the way straight back
-## off this foe's man (_met_back), which riders held among a foe's ranks can have pointing into
-## this foe or the last. Clear of both men, the way back passes the same test when the nearest foe
-## flips back, so an A, B, A flip settles in one turn and does not whipsaw. With no way back
-## noted, or this pair not read off this tick's men (_reads_pair_off_men), there is nothing to
-## test it against and it is forgotten, as a strike then notes it afresh.
+## `last_uid`. Kept as it stands where it leads toward none of the foes about them: this one, the last
+## while he lives, and any other whose men stand in reach of theirs (WayOffFoes.bearings, off the
+## nearest man of each). Else it makes the smallest turn that leads toward none (WayOffFoes.clear_of).
+## The old way is turned no further than clearing them needs, not replaced by the way straight back
+## off this foe's man (_met_back), which riders held among a foe's ranks can have pointing into one of
+## the others. Clear of every man, the way back passes the same test when the nearest foe flips back,
+## so an A, B, C, A flip settles and does not whipsaw. With no way back noted, or this pair not read
+## off this tick's men (_reads_pair_off_men), there is nothing to test it against and it is forgotten,
+## as a strike then notes it afresh.
 func _cycle_back_clear_of(enemy: Unit, last_uid: int) -> Vector2:
 	if _cycle_back == Vector2.ZERO or not _reads_pair_off_men(enemy):
 		return Vector2.ZERO
-	var to_new: Vector2 = _toward_nearest_man(enemy)
-	if _cycle_back.dot(to_new) <= 0.0:
-		return _cycle_back
-	return clear_of_both(_cycle_back, to_new, _toward_nearest_man(_live_foe_by_uid(last_uid)))
-
-
-## The way nearest `way` that leads toward neither of two bearings (unit vectors, or ZERO for
-## none), for a `way` that leads along `to_b`, as the caller has found it does: `way` with its part
-## along `to_b` taken out, so square to `to_b`; and when that still leads along `to_a`, the nearer
-## to `way` of the two ways square to one bearing and leading away from the other (`off_b` or
-## `off_a`). Where a side's lead on the other bearing computes to exactly 0 (as it does for the
-## same vector or exact opposites), neither side leads away from it, and the one taken is on the
-## side `way` leans to; any other lead, however small, picks the side by its sign. A `way` pointing
-## straight along `to_b` turns square to it, away from `to_a`, else to `to_b`'s left
-## (Vector2.orthogonal). With no `to_b`, `to_a` takes its place: `way` is kept, normalized, unless
-## it leads along `to_a`, and is then turned square to it. Returns a unit vector, except ZERO for a
-## ZERO `way` with no `to_b`. _cycle_back_clear_of never passes a ZERO `to_b` (it keeps the way
-## back before calling); the branch keeps the helper whole for any other caller.
-static func clear_of_both(way: Vector2, to_b: Vector2, to_a: Vector2) -> Vector2:
-	if to_b == Vector2.ZERO:
-		if way.dot(to_a) <= 0.0:
-			return way.normalized()
-		return clear_of_both(way, to_a, Vector2.ZERO)
-	var square: Vector2 = way - to_b * way.dot(to_b)
-	if square.length_squared() < 0.000001:
-		square = to_b.orthogonal()
-		if square.dot(to_a) > 0.0:
-			square = -square
-	if square.dot(to_a) <= 0.0:
-		return square.normalized()
-	# Each side square to one bearing is the one leading away from the other bearing; where that
-	# lead computes to exactly 0, neither side leads away, and the side is the one `way` leans to.
-	var off_b: Vector2 = to_b.orthogonal()
-	var off_b_lead: float = off_b.dot(to_a)
-	if off_b_lead > 0.0 or (off_b_lead == 0.0 and off_b.dot(way) < 0.0):
-		off_b = -off_b
-	var off_a: Vector2 = to_a.orthogonal()
-	var off_a_lead: float = off_a.dot(to_b)
-	if off_a_lead > 0.0 or (off_a_lead == 0.0 and off_a.dot(way) < 0.0):
-		off_a = -off_a
-	return off_b if off_b.dot(way) >= off_a.dot(way) else off_a
+	return WayOffFoes.clear_of(_cycle_back, WayOffFoes.bearings(self, enemy, last_uid))
 
 
 ## The foe of uid `foe_uid` while he lives, standing or routing, else null.
