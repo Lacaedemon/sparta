@@ -2665,9 +2665,9 @@ func _apply_promoted_stance() -> void:
 
 
 ## Commit the march of a MOVE order just promoted to current, when no march is already in
-## flight. Phase stays NONE -- a queued leg is a plain march, exactly like a Battle-committed
-## plain move; the phased (rear-move) composite is only ever built on a fresh order at the
-## apply site. No-op for every other order kind, an already-marching unit, or a phased order.
+## flight. A leg to the rear opens with the turn a fresh order there would (NextLeg); any other
+## keeps phase NONE and is a plain march, exactly like a Battle-committed plain move.
+## No-op for every other order kind, an already-marching unit, or a phased order.
 ##
 ## Deliberately does NOT reset _move_order_peak_engaged_fraction here: a guarded leg promoted
 ## from behind a busy ATTACK/HOLD order is meant to inherit whatever peak accumulated while it
@@ -2683,6 +2683,9 @@ func _start_promoted_move() -> void:
 	if has_move_target or current_order.phase != Order.Phase.NONE:
 		return
 	_stepped_off = false   # nor on this leg, promoted the tick the last one ended
+	if NextLeg.turns_about(self, current_order):
+		_forget_cycle_charge()   # riders who were pulling back turn for this leg, as for a fresh order
+		return   # the march is committed once the men have turned
 	_settle_front_for(current_order.target_pos)
 	move_target = current_order.target_pos
 	has_move_target = true
@@ -4278,7 +4281,8 @@ func _think(delta: float) -> void:
 		# 5px it should nearly be stopped; the speed guard keeps a moving unit decelerating instead
 		# of finalizing early and hard-snapping via the "no momentum while stationary" reset
 		# elsewhere in this tick. Intermediate waypoints pop on position alone, so a queued
-		# route rolls through each corner at pace instead of halting leg by leg.
+		# route rolls through each corner at pace instead of halting leg by leg, unless the
+		# next leg goes back the way it came (NextLeg.goes_back).
 		var on_last_leg: bool = not _has_queued_move_leg()
 		# A block keeping on its men marches by its guide (guide_route): the march is done when he
 		# has walked it (SoldierKeepingGuide.arrived), and `position` only reads where the men are.
@@ -4297,7 +4301,8 @@ func _think(delta: float) -> void:
 		# with no positive brake rate (decel <= 0) can never bleed speed, so it finalizes
 		# on position alone -- the pre-braking contract -- instead of hanging on the
 		# speed guard forever.
-		var halts: bool = on_last_leg or mark != move_target   # or short of friends, whatever leg follows
+		# Or short of friends, whatever leg follows, or at a mark it turns about on for the next leg.
+		var halts: bool = on_last_leg or mark != move_target or NextLeg.goes_back(self)
 		var must_stop: bool = halts and arrival_brake_rate() > 0.0
 		var no_nearer: bool = _comes_no_nearer(move_target, delta)
 		# Or the block has come as far as its men can, some held short of their places at the mark
@@ -4343,6 +4348,7 @@ func _think(delta: float) -> void:
 								or _sim_soldier_pos[guide].distance_to(current_order.target_pos + post) > guide_reach():
 							break
 						walked_to = current_order.target_pos
+					ordered_facing = Vector2.ZERO
 					has_move_target = false
 					retire_current_order()
 		else:
@@ -5083,7 +5089,7 @@ func _move_to(point: Vector2, delta: float, orderly: bool = false, formed_turn: 
 	# the speed from which the unit can still stop exactly at the point -- with a d/delta
 	# ceiling so the target never asks to cross the point in one tick (the same arrive
 	# profile the soldier bodies use for their slots). An orderly march brakes on its
-	# route's LAST leg, or on one that halts short of friends (`halts`), and a brake_arrival
+	# route's LAST leg, or on one that halts short of friends or before the way back (`halts`), and a brake_arrival
 	# combat mover (the caracole pull-back, whose goal is a turn-around point, not a target
 	# to hit) brakes too. Other combat
 	# chases and kiting must charge through at full pace (the strike spends
@@ -5844,7 +5850,8 @@ func _settle_engage_turn() -> void:
 ## at a time, on every tick the block is out of contact and not turning in place
 ## (_bleed_absorbed_fold); an order (_square_fold_for_order) or the rally squares it sooner with
 ## the rest of the fold. Like a snap-absorb, it clears the drill record (_drill_turn_fold).
-## TODO(#1860): a drilled quarter under an absorbed fold loses its one-step re-deal.
+## A drilled quarter under such a turn is thus not dealt again in one step: the block comes round as
+## it marches off, where a re-deal sends its men back to form first and costs it ten seconds.
 func _face_dir(dir: Vector2, absorb: bool = false) -> void:
 	if dir.length_squared() <= 0.0001:
 		return
@@ -8356,7 +8363,8 @@ func stands_unordered() -> bool:
 ## The points the guide (man `guide`) walks: on a march (marches_on_guide), his own post in the
 ## block laid at the order's destination on the leg's front (GuideWheel; unchanged where it does not wheel), where the order's geometry puts
 ## the right-hand file leader, then his post at the end of each queued leg that will march on him
-## too (_rolls_on) with no wheel between, so he walks a route of legs through without halting at each; otherwise
+## too (_rolls_on) with no wheel between, so he walks a route of legs through without halting at each,
+## short of one the men turn about for (NextLeg.needs_a_turn_about), where he halts first; otherwise
 ## guide_path. That he walks on through a leg's end, slowing only for the turn
 ## (SoldierKeepingGuide.step), is the sim's own modelling. Until the order has reached the men
 ## (order_response_delay) he keeps walking what he was walking when it came (_guide_held_route,
@@ -8376,7 +8384,8 @@ func guide_route(guide: int) -> PackedVector2Array:
 	if GuideWay.mark(self) == move_target:
 		route[0] = ComingOut.led_to(self, move_target) + post
 	for k in range(1, orders.size()):
-		if not _rolls_on(orders[k]) or GuideWheel.wheels_between(self, orders[k - 1].target_pos \
+		if not _rolls_on(orders[k]) or (k == 1 and NextLeg.needs_a_turn_about(self)) \
+				or GuideWheel.wheels_between(self, orders[k - 1].target_pos \
 				if k > 1 else move_target, orders[k].target_pos):
 			break
 		route.append(orders[k].target_pos + post)
