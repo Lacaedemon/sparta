@@ -43,7 +43,7 @@ static func out(c: SoldierPushBack.Crowd, i: int, drive: float, pressed: float, 
 	own -= w * minf(0.0, own.dot(w))
 	var spent: float = minf(c.strength[i], c.mass[i] * own.length() / (delta * delta))
 	var held: float = minf(pressed, c.strength[i] - spent)
-	var rock: float = drive * frac
-	if pressed > held:
-		rock += (pressed - held) * PushBackHold.rock_into(c, i, w, true)
+	var rock: float = drive * frac   # the presses push him into it as their vector sum, past his legs' hold
+	if way.length() > held:
+		rock += (way.length() - held) * PushBackHold.rock_into(c, i, w, true)
 	return Vector3(held, drive + pressed - held - rock, rock)

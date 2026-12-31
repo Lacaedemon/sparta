@@ -392,6 +392,20 @@ func test_the_rock_bears_no_more_of_a_press_than_the_whole_of_it() -> void:
 		assert_almost_eq(PushBackHold.rock_into(c, 0, case[2].normalized(), true), 1.0, 1e-6, "standing at %s, pressed the way %s" % [case[1], case[2]])
 
 
+## Two presses on a man on the rock from either side along its face push him into it with only what
+## is left of them together (SoldierSqueeze.out): past his legs' hold, none, whichever side man 0 is.
+func test_two_presses_from_either_side_along_the_face_put_nothing_into_the_rock() -> void:
+	for eps: float in [-1e-4, 0.0, 1e-4]:   # wu: how far south of the face's line man 0 stands
+		var c := SoldierPushBack.Crowd.new()
+		c.add_group(TOUCH, [Rect2(-50, -40, 100, 40)] as Array[Rect2])   # its south face on y = 0
+		for at: Vector2 in [Vector2(-TOUCH, eps), Vector2(TOUCH, 0)]:   # contact took each one's step
+			c.add(at * 1.1, at, Vector2.ZERO, 1.0, R, 10.0 * ACCEL, 0, 0, false, false)
+			c.pos[c.pos.size() - 1] = at * 1.1
+		c.add(Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, 1.0, R, ACCEL, 0, 0, false, true)
+		SoldierSqueeze.solve(c, PackedInt32Array([0, 2, 1, 2]), PackedInt32Array([0, 1]), DELTA)
+		assert_almost_eq(c.compression[2], 20.0 * ACCEL, 1e-2, "man 0 %s wu off the face's line" % eps)
+
+
 ## A man pressed against the rock passes on all the press his legs do not hold, and his drive, to
 ## the man beyond him and the rock, and the rock alone bears no more (SoldierSqueeze), whatever his
 ## step into the rock, the way he is pressed, where he stands by a corner, and his step into the man
