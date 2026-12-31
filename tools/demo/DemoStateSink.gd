@@ -11,13 +11,14 @@ extends Node
 ##
 ## Lives directly under the tree root (it must survive the bootstrap scene being replaced by
 ## the battle), reads the current scene each physics frame, and dumps once per armed tick.
-## In a state-only run it quits the tree once every armed snapshot is written; the timeout
-## below bounds a run whose armed ticks lie past the battle's end. Like the recorder's dump,
+## In a state-only run it quits the tree once every armed snapshot is written. A battle that ends
+## before the last armed tick gets one closing snapshot, marked `battle_over`, and the run quits there;
+## the timeout below bounds a run that never gets that far. Like the recorder's dump,
 ## arming is env-gated — a normal movie recording leaves SPARTA_DEMO_STATE unset, so this
 ## node is never even created there.
 
 ## Wall-clock budget for the run (mirrors DemoInputRecorder.CAPTURE_TIMEOUT_SEC): generous
-## enough for any catalog clip, tight enough that a tick past the battle's end can't hang a
+## enough for any catalog clip, tight enough that a battle that never starts can't hang a
 ## headless run.
 const TIMEOUT_SEC := 240.0
 
@@ -30,6 +31,7 @@ var _hash_last_tick: int = -1         # last tick hashed, so a frozen tick write
 var _bit_ticks: Array = []            # ticks to dump raw bits for (SPARTA_DEMO_BITDUMP)
 var _bit_dump: FileAccess = null      # raw-bit position dump, opened only when armed
 var _bit_dumped: Dictionary = {}      # tick -> true, mirroring _dumped for the bit dump
+var _leavers := DemoLeavers.new()     # units that ran off the map, told in every snapshot after
 
 
 ## Build an armed sink from the environment, or null when SPARTA_DEMO_STATE is unset/empty —
@@ -58,6 +60,8 @@ static func arm_from_env(tag: String) -> DemoStateSink:
 	if sink._dir == "":
 		sink._dir = OS.get_temp_dir().path_join("sparta_demo_state")
 	sink.name = "DemoStateSink_%s" % tag
+	# The end of a battle pauses the tree, and that is when the closing snapshot is due (_close).
+	sink.process_mode = Node.PROCESS_MODE_ALWAYS
 	return sink
 
 
@@ -89,7 +93,7 @@ func _ready() -> void:
 	print("[demo-state] state dump armed at ticks %s -> %s%s" % [
 		str(_ticks), _dir, " (full per-soldier arrays)" if _full else ""])
 	# Safety net: quit unconditionally when the budget expires, warning only when snapshots
-	# are still missing (an armed tick past the battle's end). Unconditional on purpose — a
+	# are still missing. Unconditional on purpose: a
 	# "quit only if not done" guard can strand a run that finished its work but has nothing
 	# else driving a quit.
 	get_tree().create_timer(TIMEOUT_SEC).timeout.connect(_on_timeout)
@@ -102,6 +106,7 @@ func _physics_process(_delta: float) -> void:
 	if battle == null or not battle.has_method("current_tick"):
 		return
 	var tick: int = battle.current_tick()
+	_leavers.watch(battle)
 	# Stream the per-tick state hash. The tick guard makes a frozen tick -- the sim stops
 	# advancing once the battle ends -- write one line, not one per remaining physics frame.
 	var first_frame_of_tick: bool = tick != _hash_last_tick
@@ -121,6 +126,8 @@ func _physics_process(_delta: float) -> void:
 	if _ticks.has(tick) and not _dumped.has(tick):
 		_dumped[tick] = true
 		_dump(battle, tick)
+	if battle._ended:
+		_close(battle, tick)
 	# Both sets gate the quit. Keying it on the state snapshots alone let a run that
 	# finished those quit before reaching a LATER bit-dump tick, leaving an empty
 	# bit_dump.jsonl behind a "all snapshots written" line -- a clean-looking success
@@ -132,12 +139,27 @@ func _physics_process(_delta: float) -> void:
 		get_tree().quit()
 
 
-func _dump(battle: Node, tick: int) -> void:
+## The battle is decided and its tick stands still, so no later armed tick will ever come. Write one
+## snapshot of the end, marked `battle_over` (over the plain one, when the battle ended on an armed
+## tick), and count the ticks that will not come as done.
+func _close(battle: Node, tick: int) -> void:
+	if _dumped.size() < _ticks.size():
+		_dump(battle, tick, true)
+		for t in _ticks:
+			_dumped[t] = true
+	for t in _bit_ticks:
+		_bit_dumped[t] = true
+
+
+func _dump(battle: Node, tick: int, battle_over: bool = false) -> void:
 	# The battle's own tree, not this node's: identical in a real run (both live in the
 	# one tree), but it keeps _dump drivable from a test without adding the sink -- and
 	# its quit-on-done contract -- to the test run's tree.
 	var snapshot: Dictionary = DemoState.build_snapshot(
 			battle.get_tree(), tick, battle.ORDER_MODE_NAMES, battle.SPEED_SCALE, _full)
+	_leavers.add_to(snapshot)
+	if battle_over:
+		snapshot["battle_over"] = true
 	var path: String = "%s/state_%05d.json" % [_dir.trim_suffix("/"), tick]
 	var f: FileAccess = FileAccess.open(path, FileAccess.WRITE)
 	if f == null:
@@ -152,12 +174,12 @@ func _dump(battle: Node, tick: int) -> void:
 
 func _on_timeout() -> void:
 	if _dumped.size() < _ticks.size():
-		push_warning("[demo-state] run timed out: %d/%d state snapshots (a tick may be past the battle's end)."
+		push_warning("[demo-state] run timed out: %d/%d state snapshots (the battle may not have got that far in time)."
 				% [_dumped.size(), _ticks.size()])
 	# Reported separately rather than folded in: a bit dump that never reached its
 	# tick is silent otherwise, and an empty dump file is the one outcome an
 	# investigation must not mistake for "the two platforms agreed".
 	if _bit_dumped.size() < _bit_ticks.size():
-		push_warning("[demo-state] run timed out: %d/%d raw-bit dumps (a tick may be past the battle's end)."
+		push_warning("[demo-state] run timed out: %d/%d raw-bit dumps (the battle may not have got that far in time)."
 				% [_bit_dumped.size(), _bit_ticks.size()])
 	get_tree().quit()

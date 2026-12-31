@@ -9,8 +9,7 @@ class_name MeleeOutcomeDelta
 ##     shift as the effect, and a threshold of `min_effect` times the row's own run-to-run
 ##     spread (OutcomeStats.robust_sd of the base runs), never below the floor for its unit.
 ##     An event that never happened in a complete run ranks above every tick.
-##     TODO(#1832): once escapes are told from deaths, test censored rows with a
-##     censoring-aware rank test (Gehan) instead of dropping the censored runs.
+##     A run whose value is unobserved is dropped from the test, not ranked.
 ##   - proportion rows: Fisher's exact test, the change in percentage points as the effect.
 ##     A removed-by indicator's threshold is `min_pp`. Every rank or indicator row with an
 ##     unobserved (null) value on either side also gets a "<metric>:unobserved" row testing how

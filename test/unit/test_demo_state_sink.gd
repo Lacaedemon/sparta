@@ -51,6 +51,76 @@ func test_arm_from_env_reads_ticks_dir_and_full() -> void:
 	assert_true(sink._full, "FULL=1 requests the raw per-soldier arrays")
 
 
+## A drill of one unit, and a sink armed for `ticks` that writes to `dir` but is not in the tree.
+func _sink_on_a_drill(ticks: String, dir: String) -> Node:
+	Replay.forced_seed = 1831
+	_battle = load("res://scenes/Battle.tscn").instantiate()
+	_battle.drill_mode = true
+	_battle.scenario = [{"team": 0, "type": "Archers", "x": 700.0, "y": 420.0, "count": 12},
+			{"team": 0, "type": "Infantry", "x": 1000.0, "y": 420.0, "count": 12}]
+	add_child(_battle)
+	OS.set_environment("SPARTA_DEMO_STATE", ticks)
+	OS.set_environment("SPARTA_DEMO_STATE_DIR", dir)
+	var sink = SinkScript.arm_from_env("test")
+	autofree(sink)
+	DirAccess.make_dir_recursive_absolute(dir)
+	return sink
+
+
+func _snapshot(dir: String, tick: int) -> Dictionary:
+	var path: String = "%s/state_%05d.json" % [dir, tick]
+	var parsed = JSON.parse_string(FileAccess.get_file_as_string(path))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	return parsed
+
+
+func test_a_battle_that_ends_early_is_marked_and_leaves_no_tick_to_wait_for() -> void:
+	var sink: Node = _sink_on_a_drill("0,500,900", "user://sink_test_end")
+	sink._bit_ticks = [700]
+	var tick: int = _battle.current_tick()
+	sink._dumped[0] = true
+	sink._close(_battle, tick)
+	assert_true(_snapshot("user://sink_test_end", tick).get("battle_over", false), "the end is marked")
+	assert_eq(sink._dumped.size(), 3, "no armed tick is left to wait for")
+	assert_eq(sink._bit_dumped.size(), 1, "nor a raw-bit one")
+
+
+func test_the_sink_runs_on_when_the_end_of_the_battle_pauses_the_tree() -> void:
+	var sink: Node = _sink_on_a_drill("0,500", "user://sink_test_paused")
+	add_child(sink)
+	get_tree().paused = true
+	assert_true(sink.can_process(), "or it would never see that the battle is over")
+	remove_child(sink)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://sink_test_paused/hash_stream.jsonl"))
+
+
+func test_a_battle_that_ends_after_the_last_tick_writes_nothing_more() -> void:
+	var sink: Node = _sink_on_a_drill("0", "user://sink_test_late")
+	sink._dumped[0] = true
+	sink._close(_battle, 77)
+	assert_false(FileAccess.file_exists("user://sink_test_late/state_00077.json"))
+
+
+func test_a_unit_that_runs_off_the_map_is_listed_and_one_cut_down_is_not() -> void:
+	var sink: Node = _sink_on_a_drill("0", "user://sink_test_away")
+	var runs: Unit = _battle._units.get_child(0)
+	var falls: Unit = _battle._units.get_child(1)
+	sink._leavers.watch(_battle)
+	sink._leavers.watch(_battle)   # each tick, and each unit is heard once
+	var none: Dictionary = {}
+	sink._leavers.add_to(none)
+	assert_true(none.is_empty(), "nobody has gone yet")
+	runs.soldiers = 7
+	runs._escape()
+	falls._remove_from_play()
+	var tick: int = _battle.current_tick()
+	sink._dump(_battle, tick)
+	var away: Array = _snapshot("user://sink_test_away", tick).get("escaped", [])
+	assert_eq(away.size(), 1, "one got away")
+	assert_eq([int(away[0]["uid"]), int(away[0]["team"]), int(away[0]["men"]), int(away[0]["tick"])],
+			[runs.uid, 0, 7, tick])
+
+
 func test_dump_writes_a_parseable_snapshot_of_a_live_battle() -> void:
 	Replay.forced_seed = 12345
 	_battle = load("res://scenes/Battle.tscn").instantiate()

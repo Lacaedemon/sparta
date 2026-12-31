@@ -1,0 +1,4 @@
+{
+  "skip": true,
+  "reason": "This changes what the demo tools write down about a battle, not how a battle plays or looks."
+}
