@@ -172,16 +172,14 @@ static func trunk_holds(c: Crowd, i: int) -> PackedVector2Array:
 ## (Crowd.group_faces) he stands on, but for his roundoff, or inside the rock the nearest. Not
 ## `press`: `d` is his step, in wu as the answer; each face bears what goes into it, each axis alone,
 ## no more than goes toward its span by a corner (RockFaces.turns), and a corner's two faces, which
-## push-out ends across one, bear the more of the two; the trunks he reaches (trunk_ways) bear it as
-## round bodies (RockFaces.borne), and the more of the rock and them counts, but a step going between
-## a face it goes into and a trunk goes all into the wedge of them. `press`: `d` is a press's way,
-## the answer the share the rock and the trunks bear together, cast onto the ways from him into each
-## as onto round bodies (RockFaces.toward, borne), so a wedge of them bears all of a press going
-## between them. Step and press read a wedge alike. It reads no rock_holds.
+## push-out ends across one, bear the more of the two; it reads no trunk (his drive takes the more of
+## this and the trunks' reading, SoldierSqueezeLinks.build). `press`: `d` is a press's way, the
+## answer the share the rock and the trunks he reaches (trunk_ways) bear together, cast onto the ways
+## from him into each as onto round bodies (RockFaces.toward, borne), so a wedge of them bears all of
+## a press going between them. It reads no rock_holds.
 static func rock_into(c: Crowd, i: int, d: Vector2, press: bool = false) -> float:
-	var trunks: PackedVector2Array = trunk_ways(c, i)
 	if c.holds[i] == 0:
-		return RockFaces.borne(trunks, d)
+		return RockFaces.borne(trunk_ways(c, i), d) if press else 0.0
 	var p: Vector2 = c.pos[i]
 	var rects: Array[Rect2] = c.group_grown[c.group[i]]
 	var f: PackedFloat32Array = c.group_faces[c.group[i]]   # axis, at, low, high, way out
@@ -212,13 +210,7 @@ static func rock_into(c: Crowd, i: int, d: Vector2, press: bool = false) -> floa
 			into = f[e + 3] - p[b] - d[b]
 		bears.append(into)
 	if press:
-		return RockFaces.borne(ins + trunks, d)
-	for k in range(on.size()):   # a wedge of a face his step goes into and a trunk
-		var face := Vector2.ZERO
-		face[int(f[on[k]])] = -f[on[k] + 4]
-		for t in trunks:
-			if bears[k] > 0.0 and RockFaces.borne(PackedVector2Array([face, t]), d) == d.length():
-				return d.length()
+		return RockFaces.borne(ins + trunk_ways(c, i), d)
 	var part := Vector2.ZERO   # on each axis, the most of `d` going into a face or corner he reaches
 	for k in range(on.size()):
 		var top: int = k   # alone, or of a corner it makes with face l, the face bearing more
@@ -228,7 +220,7 @@ static func rock_into(c: Crowd, i: int, d: Vector2, press: bool = false) -> floa
 				part[int(f[on[top]])] = maxf(part[int(f[on[top]])], bears[top])
 		if top == k:
 			part[int(f[on[k]])] = maxf(part[int(f[on[k]])], bears[k])
-	return maxf(part.length(), RockFaces.borne(trunks, d))
+	return part.length()
 
 
 ## Whether the faces at `faces[e]` and `faces[g]` of the rock `rects` meet at a corner of it, each

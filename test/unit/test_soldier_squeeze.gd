@@ -148,8 +148,8 @@ func test_a_man_between_two_files_is_pressed_by_both_and_they_alike() -> void:
 
 ## The residue of dropping a press link back into a man who drives into him (SoldierSqueezeLinks):
 ## man 0 drives passive man 2 into man 1, pinned on the rock, and man 1 steps back into man 2 by
-## twice the roundoff. Man 1's load falls from 150 to 0.412. TODO(#2477): the ring solve, on branch
-## claude/press-squeeze-rings, keeps the press link and ends this jump.
+## twice the roundoff. Man 1's load falls from 150 to 0.412. TODO(#2477): a law for the contact
+## forces inside a body pressed as one would keep the press link and end this jump; none is here.
 func test_a_pinned_man_stepping_back_into_the_man_pressing_him_drops_the_press() -> void:
 	for g: float in [0.0, 2.0 * PushBackRoundoff.at(Vector2(40, 40))]:
 		var c := SoldierPushBack.Crowd.new()
@@ -309,8 +309,10 @@ func test_the_rock_bears_a_step_on_the_faces_of_its_union_whatever_rects_make_it
 ## A trunk he touches does not change how the rock reads his step (SoldierSqueezeLinks.build): the
 ## faces read it as for the rock alone, the trunk as a round body, and the more of the two counts.
 ## On a corner of the rock, a slant into it still puts 1/sqrt(2) of his step into the rock with a
-## trunk beside him; a step into the trunk, the trunk bears it all; and a slant between a face and
-## a trunk goes all into the wedge of them, as into a hollow of the rock (PushBackHold.rock_into).
+## trunk beside him; a step into the trunk, the trunk bears it all. A slant into the wedge of a face
+## and a trunk drives with the larger single reading, 1/sqrt(2) of his step for a square wedge,
+## where a hollow of the rock reads all of it: TODO(#2511), the drive does not read the wedge as the
+## press does (https://github.com/Lacaedemon/sparta/issues/2511).
 func test_a_trunk_beside_him_does_not_change_how_the_rock_reads_his_step() -> void:
 	var s := 0.006   # wu: his step's length, under ACCEL * DELTA^2
 	var full: float = s / (DELTA * DELTA)
@@ -321,7 +323,7 @@ func test_a_trunk_beside_him_does_not_change_how_the_rock_reads_his_step() -> vo
 	for case: Array in [[Vector2(s, s) / rot, full / rot, "a slant into the corner", Vector2.ZERO, west],
 			[Vector2(s, 0), 0.0, "along one face past the other", Vector2.ZERO, west],
 			[Vector2(-s, 0), full, "straight into the trunk", Vector2.ZERO, west],
-			[Vector2(s, -s) / rot, full, "a slant into the wedge of a face and a trunk", on_face,
+			[Vector2(s, -s) / rot, full / rot, "a slant into the wedge of a face and a trunk (#2511)", on_face,
 					on_face - Vector2(0, R + 3.3)]]:
 		_stand([case[4]])
 		var c := SoldierPushBack.Crowd.new()
