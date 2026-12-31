@@ -28,13 +28,13 @@ signal pooling(other: Unit)
 ## many times a leg's write is repeated, and never for an order carried out as given.
 signal order_outcome_reported(report)
 
-## Emitted when a drill is refused because the block stands in close order and the order's
-## close-order reading refuses it (CloseOrderDrill.Reading.REFUSE). Carries the sentence that
-## says why (CloseOrderDrill.refusal). Fires where the unit itself decides the refusal:
-## set_frontage, for any explicatio or duplicatio that reaches it (the combo step after a turn
-## does), and countermarch. A B (file-doubling) order is refused before it reaches the unit, in
-## Battle.enqueue_file_double, which says the refusal there. So what is said is what the block did.
-signal close_order_refused(text: String)
+## Emitted when the unit does not start a drill it is ordered. Carries the words that say why, to
+## follow its name: it is busy with something else (DrillRefusal), or it stands in close order and the
+## order's close-order reading refuses that (CloseOrderDrill.Reading.REFUSE, CloseOrderDrill.refusal).
+## Fires where the unit itself decides: at each drill's own start, and in set_frontage for any
+## explicatio or duplicatio that reaches it (the combo step after a turn does). A B (file-doubling)
+## order is refused before it reaches the unit, in Battle.enqueue_file_double, which says so there.
+signal drill_refused(text: String)
 
 enum State { IDLE, MOVING, FIGHTING, ROUTING, DEAD }
 
@@ -7333,8 +7333,8 @@ func set_frontage(files: int, anchor_offset: float = 0.0,
 			if close_order == CloseOrderDrill.Reading.REFUSE:
 				# A refusal the player chose (CloseOrderDrill.Reading.REFUSE): an expected outcome,
 				# said through the signal, not an error.
-				close_order_refused.emit(CloseOrderDrill.refusal(
-						"The explicatio" if widen else "The duplicatio"))
+				drill_refused.emit(CloseOrderDrill.refusal(
+						"explicatio" if widen else "duplicatio"))
 				return
 			# The file that stands in the drill stands while the block opens: the explicatio's on
 			# the flank this order holds, the duplicatio's on the flank its explicatio held.
@@ -9367,6 +9367,9 @@ var _row_layout_files: int = -1
 # (which raise the _per_soldier_facing flag); the bodies then keep their own
 # facings until release_soldier_facing() hands control back to the unit heading.
 var _sim_soldier_facing: PackedVector2Array = PackedVector2Array()
+# How each man's body is turned, index-aligned with _sim_soldier_facing: it comes round to the way he is to
+# face at his own pace (BodyTurn).
+var _sim_body_facing: PackedVector2Array = PackedVector2Array()
 # While true, _sim_soldier_facing is owned by a maneuver and NOT re-synced to the
 # unit heading each tick. False = bodies track unit.facing (the default).
 var _per_soldier_facing: bool = false
@@ -9823,7 +9826,10 @@ func append_soldier_bodies(other: Unit) -> void:
 	_sim_soldier_weapon_id.append_array(other._sim_soldier_weapon_id)
 	_sim_soldier_shield_id.append_array(other._sim_soldier_shield_id)
 	_sim_soldier_shield_hold_angle.append_array(other._sim_soldier_shield_hold_angle)
+	BodyTurn.join(self)
+	BodyTurn.join(other)
 	_sim_soldier_facing.append_array(other._sim_soldier_facing)
+	_sim_body_facing.append_array(other._sim_body_facing)
 	# The insertion re-deals the files, so no man leads a column an explicatio dealt; an
 	# explicatio under way then ends (_advance_explicatio_drill).
 	_sim_soldier_role = PackedByteArray()
@@ -10259,10 +10265,15 @@ func release_soldier_facing() -> void:
 ## clobbering the order that behaviour runs off (and keeps the live queue no further from
 ## its replay than the old drill flags did).
 func _can_drill() -> bool:
-	return state != State.FIGHTING and not _sim_soldier_facing.is_empty() \
-			and not has_move_target and target_enemy == null and support_target == null \
-			and not _reform_holding() \
-			and not is_order_turning() and not is_wheeling()
+	return DrillRefusal.why(self) == ""
+
+
+## _can_drill() for a drill the unit was ordered (`what`, "wheel"): when it cannot, it says why.
+func _can_start(what: String) -> bool:
+	if _can_drill():
+		return true
+	drill_refused.emit(DrillRefusal.words(self, what))
+	return false
 
 
 ## Conversio (about-face, Vegetius III): every soldier turns in place to reverse 180° at
@@ -10279,7 +10290,7 @@ func _can_drill() -> bool:
 ## instead of the front/rear ranks trading slots. The standalone drill is a queue entry
 ## (an ABOUT_FACE order created here, unrecorded); it no-ops unless the unit stands idle.
 func conversio() -> void:
-	if not _can_drill():
+	if not _can_start("face about"):
 		return
 	var order := Order.new_about_face()
 	_arm_in_place_turn(order)
@@ -10297,7 +10308,7 @@ func conversio() -> void:
 ## unit stands idle -- re-arming mid-turn would reset the start heading and corrupt the
 ## settled offset.
 func quarter_turn(dir: int) -> void:
-	if dir == 0 or not _can_drill():
+	if dir == 0 or not _can_start("turn to a flank"):
 		return
 	var order := Order.new_quarter_turn(dir)
 	_arm_in_place_turn(order)
@@ -10342,7 +10353,7 @@ const COMBO_STEP_TYPES: Array[int] = [
 ## when any step is not a supported kind (a push_error names it, since a caller building an
 ## unsupported chain is a programming error, not a battlefield refusal).
 func begin_combo(steps: Array[Order]) -> bool:
-	if steps.is_empty() or not _can_drill():
+	if steps.is_empty() or not _can_start("turn and widen"):
 		return false
 	for step in steps:
 		if not COMBO_STEP_TYPES.has(step.type):
@@ -10663,12 +10674,12 @@ func _moving_wheel_rate(hinge: Vector2) -> float:
 ## refuses, said out loud.
 func countermarch(variant: int,
 		close_order: int = CloseOrderDrill.Reading.OPEN_FIRST) -> void:
-	if not _can_drill():
+	if not _can_start("countermarch"):
 		return
 	if in_close_order(formation_mode) and countermarch_crosses():
 		if close_order == CloseOrderDrill.Reading.REFUSE:
 			# A refusal the player chose: expected, said through the signal, not an error.
-			close_order_refused.emit(CloseOrderDrill.refusal("The countermarch"))
+			drill_refused.emit(CloseOrderDrill.refusal("countermarch"))
 			return
 		var files: int = maxi(1, formation_files(soldiers))
 		if _begin_opening(UnitFormation.explicatio_stand_old_file(files,
@@ -11680,7 +11691,7 @@ func disengage_with_sacrifice(step_distance: float = disengage_step_distance,
 ## entry like the other drills (a WHEEL order created here, carrying the swing goal and the
 ## captured hinge); it no-ops unless the unit stands idle.
 func wheel(dir: int) -> void:
-	if dir == 0 or not _can_drill():
+	if dir == 0 or not _can_start("wheel"):
 		return
 	var order := Order.new_wheel(dir)
 	order.pivot = _wheel_pivot_point(dir)
@@ -11847,12 +11858,10 @@ func _finish_wheel() -> void:
 	has_move_target = true
 
 
-## The facing of body `index`; the unit heading for an out-of-range index (so
+## The way body `index` is turned; the unit heading for an out-of-range index (so
 ## callers never index past a mid-resize array).
 func soldier_facing(index: int) -> Vector2:
-	if index < 0 or index >= _sim_soldier_facing.size():
-		return facing
-	return _sim_soldier_facing[index]
+	return BodyTurn.of(self, index)
 
 
 ## Half-extent of the seeded soldier block around the regiment center: the
@@ -12031,6 +12040,7 @@ func step_sim_soldiers(delta: float) -> void:
 	_advance_explicatio_drill()
 	_turn_men_to_their_fronts(delta)
 	SoldierBodies.step(self, delta)
+	BodyTurn.step(self, delta)
 
 
 ## While a duplicatio whose men face about holds their facings (_duplicatio_facing_owned), each
@@ -14520,8 +14530,8 @@ func _refresh_flock_render(delta: float) -> void:
 		var sf: Vector2 = facing
 		if far_tier:
 			sf = far_facings[i]
-		elif i < _sim_soldier_facing.size():
-			sf = _sim_soldier_facing[i]
+		else:
+			sf = BodyTurn.of(self, i)
 		if not far_tier:
 			pos += _soldier_strike_offset(_render_strike_progress[i], sf, lunge_dist)
 		var t: Transform2D
@@ -15022,6 +15032,7 @@ func to_snapshot_dict() -> Dictionary:
 		"sim_shut_out": _sim_shut_out.duplicate(),
 		"sim_soldier_stamina": _sim_soldier_stamina.duplicate(),
 		"sim_soldier_facing": _sim_soldier_facing.duplicate(),
+		"sim_body_facing": _sim_body_facing.duplicate(),
 		"sim_soldier_file": _sim_soldier_file.duplicate(),
 		"sim_soldier_rank": _sim_soldier_rank.duplicate(),
 		"sim_soldier_square_slot": _sim_soldier_square_slot.duplicate(),
@@ -15414,6 +15425,7 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	_sim_shut_out = PackedFloat32Array(d.get("sim_shut_out", PackedFloat32Array()))
 	_sim_soldier_stamina = (d["sim_soldier_stamina"] as PackedFloat32Array).duplicate()
 	_sim_soldier_facing = (d["sim_soldier_facing"] as PackedVector2Array).duplicate()
+	_sim_body_facing = PackedVector2Array(d.get("sim_body_facing", _sim_soldier_facing))
 	_sim_soldier_file = (d["sim_soldier_file"] as PackedInt32Array).duplicate()
 	_sim_soldier_rank = (d["sim_soldier_rank"] as PackedInt32Array).duplicate()
 	note_file_assignment_changed(DealUnderWay.Then.OVER)

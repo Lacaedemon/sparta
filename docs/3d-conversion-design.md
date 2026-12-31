@@ -258,6 +258,9 @@ scope** (they are gameplay changes; file separately if wanted):
   change, **gated by turn angle** (their Python version re-assigns only when
   the path bends past ~50°; their Unity port dropped the gate and paid with
   per-frame O(n³)). Relevant to the slot-ownership work (#547 lineage).
+  **Since ruled out:** in Sparta a man's place is his file, rank and leader, not a point he is matched to
+  (see [`related-games.md`](related-games.md)).
+
 - Arrival-time-normalized wheeling: per-soldier speed = `dist_i / t` with a
   shared `t`, so files stay dressed through a wheel with no explicit wheel
   math.

@@ -1,0 +1,20 @@
+{
+	"_comment": "Fifty-four infantry, nine files wide, march east into the standard battlefield's forest (Battle.TERRAIN, x 200 to 450, y 380 to 580) and halt among its trees. The men keep their distance from each other, go round a trunk in the way without walking through it, and come to a stand in their places. How they keep apart, and which of them stand near a trunk, is what the optional C++ library (native/README.md) also works out.",
+	"seed": "24912",
+	"drill": true,
+	"scenario": [
+		{"team": 0, "type": "Infantry", "x": 150, "y": 470, "count": 54, "frontage": 9, "facing": [1, 0]}
+	],
+	"camera": [
+		{"tick": 0, "x": 290, "y": 475, "zoom": 2.0}
+	],
+	"steps": [
+		{"tick": 12, "click": [150, 470]},
+		{"tick": 26, "rmb_click": [400, 470]},
+		{"tick": 40, "click": [560, 330]}
+	],
+	"expect": [
+		{"tick": 8, "uid": 0, "field": "position", "value": [150, 470]}
+	],
+	"state": [8, 240, 480, 720, 960, 1080]
+}

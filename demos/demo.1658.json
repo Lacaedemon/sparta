@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/men-turn-to-run-1658.json",
+  "caption": "Men who break turn round to run at a man's own pace. 36 foot (blue, left) and 16 horse (blue, right) lose heart as 60 spearmen come against each. Each man turns his body to the way he runs, a man on foot in about half a second and a rider in about one, and he starts off before he has come all the way round. Before, men snapped round by up to 180 degrees at once.",
+  "fixed_fps": 30,
+  "max_frames": 210,
+  "fps": 15,
+  "width": 720
+}

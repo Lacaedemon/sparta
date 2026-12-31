@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/infantry-into-the-wood-2491.json",
+  "caption": "Fifty-four infantry march into a wood. The men keep their distance from each other, go round the trunk without walking through it, and halt in shape. How they keep apart, and which of them stand near the trunk, is what this change can now also work out in C++. This clip runs on the scripts alone, and the battle is the same bit for bit with the C++ library.",
+  "fixed_fps": 30,
+  "max_frames": 550,
+  "fps": 15,
+  "width": 720
+}

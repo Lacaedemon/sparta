@@ -1,4 +1,5 @@
 // The library's entry point: registers its classes with the engine.
+#include "bodies.hpp"
 #include "push_back.hpp"
 
 #include <gdextension_interface.h>
@@ -12,6 +13,7 @@ namespace {
 
 void initialize(ModuleInitializationLevel level) {
 	if (level == MODULE_INITIALIZATION_LEVEL_SCENE) {
+		GDREGISTER_CLASS(sparta::SpartaBodies);
 		GDREGISTER_CLASS(sparta::SpartaPushBack);
 	}
 }

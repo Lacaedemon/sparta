@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/both-lines-go-in-2488.json",
+  "caption": "The red general's army stands in two lines, and his plan sends both in from the start. The swordsmen behind march with the spearmen in front, and all four blocks are in the fight. An army in lines used to send its front line alone, whatever share of it the plan held back.",
+  "fixed_fps": 30,
+  "max_frames": 600,
+  "fps": 15,
+  "width": 720
+}

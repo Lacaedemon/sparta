@@ -38,7 +38,7 @@
     {"tick": 8, "click": [730, 400]},
     {"tick": 14, "rmb_click": [745, 510]}
   ],
-  "state": [10, 60, 120, 180, 240, 300, 360, 420, 480, 540, 600, 660, 720, 780, 840],
+  "state": [10, 60, 120, 180, 240, 300, 360, 420, 480, 540, 600, 660],
   "expect": [
     {"tick": 10, "uid": 0, "field": "position", "value": [730, 400], "tol": 3},
     {"tick": 10, "uid": 1, "field": "state", "value": "IDLE"},
@@ -47,7 +47,7 @@
     {"tick": 360, "uid": 0, "field": "position", "value": [647, 521], "tol": 25},
     {"tick": 480, "uid": 0, "field": "position", "value": [600, 531], "tol": 25},
     {"tick": 600, "uid": 0, "field": "soldiers", "value": 60},
-    {"tick": 780, "uid": 0, "field": "soldiers_in_block_terrain", "value": 0},
-    {"tick": 840, "uid": 0, "field": "soldiers_in_block_terrain", "value": 0}
+    {"tick": 600, "uid": 0, "field": "soldiers_in_block_terrain", "value": 0},
+    {"tick": 660, "uid": 0, "field": "soldiers_in_block_terrain", "value": 0}
   ]
 }

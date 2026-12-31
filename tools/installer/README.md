@@ -15,9 +15,13 @@ installer lands in `build/` instead (see the comment at the top of the `.nsi`
 file -- a relative `OutFile` resolves against the script's directory, not the
 caller's working directory).
 
+The release workflow also passes `-DLIBRARY_PATH=...`,
+the optional C++ library (`native/README.md`), which the installer puts beside the game.
+An installer built without it leaves the library out, and the game runs on its scripts.
+
 ## Code-signing & notarization
 
-Release builds (macOS `.zip`/`.app`, the Windows `.exe`, and the Windows
+Release builds (macOS `.zip`/`.app`, the Windows `.exe` and C++ library, and the Windows
 installer built from this directory) are **unsigned by default**. The
 `release.yml` workflow has the plumbing wired up to sign and notarize them
 automatically -- it just needs the certificates below added as **repository
@@ -71,8 +75,9 @@ closely and adjust flags if `rcodesign`'s CLI has moved since
 Signing also runs on the Linux runner, via
 [`osslsigncode`](https://github.com/mtrojnar/osslsigncode) (a Linux-native
 Authenticode signer -- installed by `apt-get` in the workflow), so no Windows
-runner or `signtool` is needed. Both the raw `sparta.exe` and the NSIS
-installer built from this directory get signed.
+runner or `signtool` is needed.
+The raw `sparta.exe`, the C++ library
+beside it and the NSIS installer built from this directory all get signed.
 
 Required secrets, both together:
 

@@ -32,7 +32,41 @@ env:
   RCODESIGN_VERSION: 0.29.0
 
 jobs:
+  # The C++ library (native/README.md) has to be compiled on each system it is for.
+  library:
+    name: C++ library (${{ matrix.os }})
+    strategy:
+      matrix:
+        # An older Ubuntu, so that the library loads on older Linux systems too.
+        os: [ubuntu-22.04, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Godot project
+        uses: ./.github/actions/setup-godot-project
+        with:
+          install-gut: false
+
+      - name: Build the library
+        run: tools/native/build.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: library-${{ matrix.os }}
+          path: addons/sparta_native/
+          if-no-files-found: error
+
   export:
+    needs: library
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -79,27 +113,18 @@ jobs:
           install-gut: false
 
       - name: Install export templates
-        # setup-godot installs the editor but not the export templates; fetch the
-        # matching .tpz and drop the platform templates where Godot looks for them.
-        # Derive the version from the editor itself rather than a hard-coded value:
-        # Godot's first stable of a minor reports "4.7.stable" (no ".0") and is
-        # tagged "4.7-stable", while a patch is "4.7.1.stable" / "4.7.1-stable".
-        # Parsing `godot --version` keeps the template tag and install dir matched
-        # to whatever the composite action's setup-godot step resolved, instead of
-        # a hard-coded (and 404-prone) "4.7.0-stable".
-        run: |
-          set -euo pipefail
-          VER="$(godot --version | sed 's/\.official.*//')"   # e.g. 4.7.stable or 4.7.1.stable
-          TAG="${VER%.stable}-stable"                          # e.g. 4.7-stable or 4.7.1-stable
-          TPZ="Godot_v${TAG}_export_templates.tpz"
-          echo "Installing export templates for $VER (tag $TAG)"
-          curl -fsSL -o "$TPZ" \
-            "https://github.com/godotengine/godot-builds/releases/download/${TAG}/${TPZ}"
-          DEST="$HOME/.local/share/godot/export_templates/${VER}"
-          mkdir -p "$DEST"
-          unzip -q "$TPZ" -d tpl
-          mv tpl/templates/* "$DEST/"
-          rm -rf tpl "$TPZ"
+        # setup-godot installs the editor but not the export templates.
+        run: tools/ci/install-export-templates.sh
+
+      - name: Fetch the C++ library for each platform
+        uses: actions/download-artifact@v4
+        with:
+          pattern: library-*
+          # Outside the project: Godot would take note of every .gdextension file inside it.
+          path: ${{ runner.temp }}/library
+
+      - name: Have the exports carry the C++ library
+        run: tools/native/ship.sh "$RUNNER_TEMP"/library/*
 
       - name: Export per platform
         run: |
@@ -112,10 +137,20 @@ jobs:
           for f in build/windows/sparta.exe build/linux/sparta.x86_64 build/macos/sparta.zip; do
             [ -s "$f" ] || { echo "::error::export produced no output: $f"; exit 1; }
           done
+          # Each carries the C++ library: beside the game, or inside the macOS app.
+          unzip -o -q build/macos/sparta.zip '*.dylib' -d build/macos/check
+          for f in build/windows/sparta_native.windows.x86_64.dll build/linux/sparta_native.linux.x86_64.so \
+              build/macos/check/*.app/Contents/Frameworks/sparta_native.macos.universal.dylib; do
+            [ -s "$f" ] || { echo "::error::the export left out the C++ library: $f"; exit 1; }
+          done
+          rm -r build/macos/check
           ls -la build/windows build/linux build/macos
 
+      - name: Fight in the exported Linux game
+        run: tools/native/check-export.sh build/linux/sparta.x86_64
+
       - name: Code-sign Windows executable
-        # Signs build/windows/sparta.exe in place with an Authenticode
+        # Signs build/windows/sparta.exe and the C++ library in place with an Authenticode
         # certificate via osslsigncode (a Linux-native Authenticode signer, so
         # no Windows runner is needed). No-ops (see the skip step below) until
         # both secrets are configured. See tools/installer/README.md for what
@@ -128,12 +163,14 @@ jobs:
           set -euo pipefail
           sudo apt-get update && sudo apt-get install -y osslsigncode
           echo "$PFX_BASE64" | base64 -d > /tmp/windows-codesign.pfx
-          osslsigncode sign \
-            -pkcs12 /tmp/windows-codesign.pfx -pass "$PFX_PASSWORD" \
-            -n "Sparta" -i "https://github.com/${{ github.repository }}" \
-            -t http://timestamp.digicert.com \
-            -in build/windows/sparta.exe -out build/windows/sparta.signed.exe
-          mv build/windows/sparta.signed.exe build/windows/sparta.exe
+          for f in build/windows/sparta.exe build/windows/sparta_native.windows.x86_64.dll; do
+            osslsigncode sign \
+              -pkcs12 /tmp/windows-codesign.pfx -pass "$PFX_PASSWORD" \
+              -n "Sparta" -i "https://github.com/${{ github.repository }}" \
+              -t http://timestamp.digicert.com \
+              -in "$f" -out "$f.signed"
+            mv "$f.signed" "$f"
+          done
           rm -f /tmp/windows-codesign.pfx
 
       - name: Skip Windows code-signing (secrets not configured)
@@ -235,6 +272,7 @@ jobs:
             -DVERSION="${V}" \
             -DOUTFILE="$(pwd)/build/sparta-${V}-windows-setup.exe" \
             -DEXE_PATH="$(pwd)/build/windows/sparta.exe" \
+            -DLIBRARY_PATH="$(pwd)/build/windows/sparta_native.windows.x86_64.dll" \
             tools/installer/sparta.nsi
 
       - name: Code-sign Windows installer
@@ -263,8 +301,8 @@ jobs:
           V="${GITHUB_REF_NAME//\//-}"
           cd build
           chmod +x linux/sparta.x86_64
-          zip -j "sparta-${V}-windows-x86_64.zip" windows/sparta.exe
-          zip -j "sparta-${V}-linux-x86_64.zip"   linux/sparta.x86_64
+          zip -j "sparta-${V}-windows-x86_64.zip" windows/sparta.exe windows/sparta_native.windows.x86_64.dll
+          zip -j "sparta-${V}-linux-x86_64.zip"   linux/sparta.x86_64 linux/sparta_native.linux.x86_64.so
           # macOS export is already a zipped .app bundle — just give it the release name.
           cp macos/sparta.zip "sparta-${V}-macos-universal.zip"
           ls -la sparta-*.zip sparta-*-windows-setup.exe

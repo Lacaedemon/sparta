@@ -130,6 +130,18 @@ func test_the_question_holds_the_brief_and_every_word_he_may_use() -> void:
 			+ StandingInstructions.WAYS:
 		assert_string_contains(question, word)
 	assert_false(question.contains("%"), "every blank is filled in")
+	assert_false(question.contains(ModelPlan.LINES_FIRST), "his army is in one line")
+
+
+func test_a_general_with_his_army_in_lines_is_told_so_and_asked_how_many_go_in() -> void:
+	var question: String = ModelPlan.question("THE BRIEF", 3)
+	assert_string_contains(question, "how many of your 3 lines go in from the start, 1 to 3")
+	assert_false(question.contains("reserve_fraction"))
+	assert_false(question.contains("%"))
+	var army: Array = PlannedBattles.line(self, 1, 2, 800.0)
+	assert_false(GeneralsBrief.written(1, army, [], []).contains("in line"), "one line needs no telling")
+	army[1].line_index = 1
+	assert_string_contains(GeneralsBrief.written(1, army, [], []), "to your right, in line 2 from the front")
 
 
 # --- How he is asked ---
