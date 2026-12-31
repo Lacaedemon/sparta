@@ -77,6 +77,32 @@ func test_each_plan_he_can_name_is_the_one_the_general_follows() -> void:
 		assert_eq(General.decide_army(units.slice(0, 2), units, doctrine)["plan"], named)
 
 
+## What a planner of an army in several lines answers: how many go in, and no share held back.
+func _in_lines(first: Variant) -> Dictionary:
+	var said: Dictionary = PLAN.merged({"lines_first": first, "plan": "advance_line"}, true)
+	said.erase("reserve_fraction")
+	return ModelPlan.checked(said)
+
+
+func test_the_plan_of_an_army_in_lines_says_how_many_go_in_from_the_start() -> void:
+	var army: Array = PlannedBattles.line(self, 1, 3, 700.0)
+	for i in 3:
+		army[i].line_index = i
+	for first: int in [1, 2, 3, 7]:
+		var plan: Dictionary = _in_lines(first)
+		assert_eq(ModelPlan.checked(JSON.parse_string(JSON.stringify(plan))), plan, "and back from a replay")
+		var decision: Dictionary = General.decide_army(army, army, ModelPlan.doctrine(plan))
+		assert_eq(decision["active_units"], army.slice(0, first))
+		assert_eq(decision["reserve_units"], army.slice(first))
+	var one_by_one: Dictionary = General.decide_army(army, army, ModelPlan.doctrine(ModelPlan.checked(PLAN)))
+	assert_eq(one_by_one["active_units"], army.slice(0, 1), "a plan that says nothing of lines")
+
+
+func test_a_number_of_lines_that_is_none_is_refused() -> void:
+	for wrong: Variant in [0, -1, "two", null, true]:
+		assert_eq(_in_lines(wrong), {}, str(wrong))
+
+
 func test_a_replay_fights_by_the_recorded_plan() -> void:
 	Replay.general_plan = PLAN.duplicate(true)
 	var state: Dictionary = {"seed": 4711, "general_plan": Replay.general_plan}

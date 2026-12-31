@@ -191,6 +191,8 @@ DUMP_TIMEOUT="${SPARTA_DUMP_STATE_TIMEOUT:-300}"
 
 # shellcheck source=lib/run-bounded.sh
 . "$SCRIPT_DIR/lib/run-bounded.sh"
+# shellcheck source=lib/godot-import-lock.sh
+. "$SCRIPT_DIR/lib/godot-import-lock.sh"
 # shellcheck source=lib/demo-defect-metrics.sh
 . "$SCRIPT_DIR/lib/demo-defect-metrics.sh"
 # shellcheck source=lib/isolated-user-dir.sh
@@ -465,11 +467,11 @@ ensure_project_imported() {
   # A timeout is the one exit status that IS meaningful here: a killed run
   # leaves a truncated log with no error markers, which has_script_errors below
   # would wrongly read as a pass.
-  local rc=0
-  ( cd "$PROJECT_ROOT" && run_bounded "$VALIDATE_TIMEOUT" \
-      "$GODOT_BIN" --headless --import --verbose ) >"$log" 2>&1 || rc=$?
-  if run_bounded_timed_out "$rc"; then
-    err "Godot import timed out after ${VALIDATE_TIMEOUT}s and was killed (no orphan left behind)."
+  # The log is read here, so this always imports: a skipped import has no log to read.
+  rm -f "$(godot_import_stamp_path "$PROJECT_ROOT")"
+  if ! GODOT_IMPORT_LOG="$log" \
+      godot_import_project "$VALIDATE_TIMEOUT" "$GODOT_BIN" "$PROJECT_ROOT" --verbose; then
+    err "Godot's import of the project did not run to its end (see above)."
     rm -f "$log"
     set_result _project_imported fail
     return 1

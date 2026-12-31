@@ -38,7 +38,17 @@ Set `SPARTA_NATIVE=0` to run on the scripts alone with the library built.
 | Which men stand near rock, trees or boulders (`SoldierBodies`, `StepRound.hold`) | `src/standoff.cpp` |
 
 The rest of the push-back and of the men's step, and the steering, still run in the scripts.
-The export presets leave the library out, and the website does not carry it yet.
+The clips on the website are recorded on the scripts.
+
+## Ship it
+
+The release workflow builds the library on Windows, Linux and macOS.
+`tools/native/ship.sh` then has the exports carry it,
+and `tools/native/check-export.sh` starts a battle in the exported Linux game and checks that the library runs.
+The "C++ library" workflow tries both on every pull request.
+
+The committed export presets leave the library out, so an export you make yourself runs on the scripts.
+An exported game cannot tell an old library from a new one.
 
 ## Rules for the code here
 
@@ -72,7 +82,7 @@ It fails if the library did not run.
 
 `test/unit/test_native_push_back.gd` settles sixty made-up crowds both ways and compares them byte for byte.
 `test/unit/test_native_bodies.gd` steps 160 made-up blocks both ways and does the same.
-The "C++ library" workflow builds the library on Linux and Windows, and runs those tests,
+The "C++ library" workflow builds the library on Linux, Windows and macOS, and runs those tests,
 the rest of the push-back's and the men's step's tests, and two battles fought both ways.
 
 ## Move another pass

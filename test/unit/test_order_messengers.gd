@@ -125,11 +125,12 @@ func test_the_rider_finds_a_unit_that_has_marched_on() -> void:
 	assert_eq(b._dispatch.carried.size(), 0)
 
 
-func _bearers_for(by: String, patches: Array, target: int, units: Array = [0, 1]) -> Array:
+func _bearers_for(by: String, patches: Array, target: int, units: Array = [0, 1],
+		post := Vector2(800, 300)) -> Array:
 	var b: Node = _battle([_spec(0, 700, 700), _spec(0, 900, 700), _spec(1, 800, 1600)],
 			{"carried_by": by}, patches, true)
 	await _ticks(1)
-	b._dispatch.posts[0] = Vector2(800, 300)
+	b._dispatch.posts[0] = post
 	var enemy: Dictionary = {"units": units, "x": 800.0, "y": 1600.0, "target": target}
 	b._give_order(enemy)
 	var out: Array = []
@@ -153,6 +154,46 @@ func test_a_flag_speaks_to_one_unit_and_has_to_be_seen() -> void:
 	assert_eq(await _bearers_for("flag", [], 2, [0]), [by])
 	assert_eq(await _bearers_for("flag", [WOOD], 2, [0]), [RIDER], "trees hide it")
 	assert_eq(await _bearers_for("flag", [HILL], 2, [0]), [RIDER])
+
+
+func test_a_general_who_uses_every_means_takes_the_first_that_serves() -> void:
+	var far := Vector2(800, 150)   # out of a shout of them
+	var call: int = OrderCarriage.Reading.TRUMPET
+	var flag: int = OrderCarriage.Reading.FLAG
+	assert_eq(await _bearers_for("all_means", [], 2, [0, 1], far), [call, call], "the whole army hears the charge")
+	assert_eq(await _bearers_for("all_means", [], 2, [0], far), [flag], "a flag speaks to one unit")
+	assert_eq(await _bearers_for("all_means", [WOOD], 2, [0], far), [RIDER], "trees hide the flag")
+	assert_eq(await _bearers_for("all_means", [HILL], 2, [0, 1], far), [RIDER, RIDER], "a hill stops both")
+	assert_eq(await _bearers_for("all_means", [], -1, [0, 1], far), [RIDER, RIDER], "neither names a place")
+
+
+func test_a_general_who_uses_every_means_tells_the_officer_beside_him_himself() -> void:
+	var b: Node = _battle([_spec(0, 700, 700), _spec(0, 700, 1300)], {"carried_by": "all_means"})
+	await _ticks(1)
+	b._dispatch.posts[0] = Vector2(700, 500)
+	b._give_order({"units": [0, 1], "x": 700.0, "y": 1600.0, "target": -1})
+	var by: Array = b._dispatch.carried.map(
+			func(order: Dictionary) -> int: return order["bearers"][0]["by"])
+	assert_eq(by, [OrderCarriage.Reading.WORD_ALONG_LINE, RIDER],
+			"a shout to the near one, a rider to the far")
+	var near: int = await _ticks_to_order(b.unit_by_uid(0), 900)
+	assert_between(near, 1, 899, "the word reaches the men")
+	assert_null(b.unit_by_uid(1).current_order, "before the rider is with the others")
+
+
+func test_a_unit_he_cannot_find_gets_a_rider() -> void:
+	var dispatch := OrderDispatch.new(OrderCarriage.parse({"carried_by": "all_means"}))
+	assert_eq(dispatch._means(null, Vector2.ZERO, [OrderCarriage.Reading.TRUMPET]), RIDER)
+
+
+func test_a_flag_goes_where_the_trumpet_is_out_of_earshot() -> void:
+	var b: Node = _battle([_spec(0, 700, 700), _spec(0, 900, 700), _spec(1, 800, 1600)],
+			{"carried_by": "all_means", "earshot_m": 5.0})
+	await _ticks(1)
+	b._dispatch.posts[0] = Vector2(800, 300)
+	b._give_order({"units": [0, 1], "x": 800.0, "y": 1600.0, "target": 2})
+	for order in b._dispatch.carried:
+		assert_eq(order["bearers"][0]["by"], OrderCarriage.Reading.FLAG)
 
 
 func test_the_word_goes_along_the_line_and_a_rider_takes_it_over_a_wide_gap() -> void:
@@ -539,7 +580,7 @@ func _state(b: Node) -> String:
 
 
 func test_a_battle_whose_orders_travel_replays_tick_for_tick_and_rewinds() -> void:
-	for by in ["rider", "word_along_line", "trumpet"]:
+	for by in ["rider", "word_along_line", "trumpet", "all_means"]:
 		await _replays_and_rewinds(by)
 
 
