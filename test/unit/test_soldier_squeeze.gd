@@ -72,6 +72,22 @@ func test_a_head_on_clash_presses_each_man_the_same_whatever_the_crowd_order() -
 		assert_almost_eq(loads[1][m], loads[0][m], 1e-3 * loads[0][m] + 1e-3, "man %d of the file, %d the enemy" % [m, k])
 
 
+## A man standing between two files driving at him is pressed by both: by each file's push, and each
+## man of one file as his fellow of the other. Their two presses on him in parting are one contact,
+## so what is left of one less the other within the roundoff of where they stand passes nothing.
+func test_a_man_between_two_files_is_pressed_by_both_and_they_alike() -> void:
+	var k := 10
+	var men := PressCrowd.file(k, Vector2(0, 0), Vector2(30, 0))
+	men.append(PressCrowd.Man.new(Vector2(0, 0)))
+	men.append_array(PressCrowd.file(k, Vector2(0, 0), Vector2(-30, 0), 1))
+	var c: SoldierPushBack.Crowd
+	for _t in range(300):
+		c = PressCrowd.tick(men)
+	assert_almost_eq(c.compression[k], 2.0 * k * ACCEL, 0.01 * 2.0 * k * ACCEL, "the man between them")
+	for m in range(k):
+		assert_almost_eq(c.compression[k + 1 + m], c.compression[m], 0.01 * c.compression[m] + 1e-3, "man %d from the back of each file" % m)
+
+
 ## The edge of a man's ground holds him as rock does, but it is not a body: a file driving him
 ## against it presses him with its own push only, and the edge adds nothing.
 func test_the_edge_of_his_ground_does_not_press_him() -> void:
