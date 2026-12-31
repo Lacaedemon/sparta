@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/horse-hold-under-arrows-1805.json",
+  "caption": "Horse stand under arrows. As the front riders fall, the riders behind them move up, and the front rank stays level with the edge of the hill beside it. Before, every loss set the whole troop back, and it drifted away from the archers with no order to go.",
+  "fixed_fps": 30,
+  "max_frames": 350,
+  "fps": 15,
+  "width": 720
+}

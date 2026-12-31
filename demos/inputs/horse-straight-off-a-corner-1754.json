@@ -1,0 +1,23 @@
+{
+  "_comment": "Twenty horse, ten abreast in two ranks, stand facing west just off the north-west corner of a hill (drill: no foes). They are sent some 440 wu (22 m) west and 70 wu (3.5 m) south, a way that leads off from the hill from its first step, though it comes back a little toward it on one axis. They ride straight for the mark. Before, the leg read as shut by the hill they stood beside, since its corner grown by their half-width covered the ground they stood on: they turned 17 degrees north first, rode some 27 wu (1.4 m) north of where they had stood, and came back. Pinned: they never go north of where they stood, and head for the mark by tick 70.",
+  "seed": "1754",
+  "drill": true,
+  "map": {"field": [1700, 1100], "terrain": [{"rect": [836, 536, 320, 280], "type": "hill", "kind": "block"}]},
+  "scenario": [
+    {"team": 0, "type": "Cavalry", "x": 771, "y": 446, "count": 20, "frontage": 10, "facing": [-1, 0]}
+  ],
+  "camera": [{"tick": 0, "x": 690, "y": 520, "zoom": 1.05}],
+  "steps": [
+    {"tick": 20, "click": [771, 446]},
+    {"tick": 40, "rmb_click": [336, 516]}
+  ],
+  "state": [8, 80, 120, 160, 200, 240, 280, 340, 400, 460, 520],
+  "expect": [
+    {"tick": 8, "uid": 0, "field": "position", "value": [769, 446], "tol": 4},
+    {"tick": 120, "uid": 0, "field": "facing", "value": [-0.988, 0.157], "tol": 0.05},
+    {"tick": 200, "uid": 0, "field": "position", "min": [null, 446]},
+    {"tick": 280, "uid": 0, "field": "position", "min": [null, 456]},
+    {"tick": 280, "uid": 0, "field": "facing", "value": [-0.988, 0.157], "tol": 0.05},
+    {"tick": 520, "uid": 0, "field": "position", "min": [null, 482], "max": [540, null]}
+  ]
+}
