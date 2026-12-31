@@ -209,7 +209,7 @@ DEMOS=(
   "past_spearmen_and_rock|demos/inputs/past-spearmen-and-rock-2137.json|30|840|720|input"
   "close_behind_line|demos/inputs/close-behind-line-2137.json|30|1050|720|input"
   "neighbors_pass_a_gap|demos/inputs/keepers-pass-a-gap-2330.json|30|1000|720|input"
-  "skirmishers_recalled|demos/inputs/skirmishers-recalled-2191.json|30|720|720|input"
+  "skirmishers_recalled|demos/inputs/skirmishers-recalled-2191.json|30|810|720|input"
   "ridden_at_while_forming|demos/inputs/ridden-at-while-forming-2147.json|30|700|720|input"
   "each_his_own_blow|demos/inputs/each-his-own-blow-2008.json|30|280|720|input"
   "horse_wait_behind_the_fight|demos/inputs/horse-wait-behind-the-fight-2193.json|30|300|720|input"

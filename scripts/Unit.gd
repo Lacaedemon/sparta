@@ -2399,6 +2399,8 @@ func _ready() -> void:
 	separation_radius = _type_separation_radius()
 	_base_separation_radius = separation_radius
 	add_to_group("units")
+	# Whoever looked round for foes this frame did so before this unit's men were on the field.
+	SoldierEnemyProximity.reset()
 	var units_container := get_parent()
 	_owning_battle = units_container.get_parent() if units_container != null else null
 	# Layer budget: field=0, then this unit's cosmetic stack sits 1..3 — shadow (eff 1),

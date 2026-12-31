@@ -5,10 +5,6 @@ extends GutTest
 const AT := Vector2(1000.0, 1000.0)
 
 
-func before_each() -> void:
-	SoldierEnemyProximity.reset()
-
-
 ## A block of 24 in 6 files of 4, facing up the field, its men turned `deg` degrees where they stand.
 func _block(deg: float, horse: bool = false) -> Unit:
 	var u := Unit.new()
@@ -76,8 +72,8 @@ func test_a_man_behind_with_a_foe_before_him_fights_too() -> void:
 	var i: int = 0
 	while line.has(i):
 		i += 1
+	# He comes on to the field after they have looked round this frame, and they see him all the same.
 	var _f: Unit = _foe(u._sim_soldier_pos[i] + u.facing * 15.0)
-	SoldierEnemyProximity.reset()
 	var men: PackedInt32Array = u.engaged_soldier_indices(24, false)
 	assert_true(men.has(i), "he has a foe within reach before him")
 	for k in line:
@@ -89,7 +85,6 @@ func test_a_foe_at_his_back_is_not_before_him() -> void:
 	u.attack_range = 10.0
 	var line: PackedInt32Array = u.engaged_soldier_indices(24, false)
 	var _f: Unit = _foe(AT - u.facing * 400.0)
-	SoldierEnemyProximity.reset()
 	assert_eq(u.engaged_soldier_indices(24, false), line, "nobody else joins in")
 	assert_false(SoldierEnemyProximity.has_enemy_within(AT - u.facing * 385.0, 0, 5.0, 10.0, u.facing), "behind")
 	assert_true(SoldierEnemyProximity.has_enemy_within(AT - u.facing * 385.0, 0, 5.0, 10.0), "but near")
