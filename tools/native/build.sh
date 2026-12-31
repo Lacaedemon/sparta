@@ -46,4 +46,7 @@ esac
 cmake -S "$PROJECT_ROOT/native" -B "$BUILD" -DCMAKE_BUILD_TYPE=Release
 cmake --build "$BUILD" --config Release --parallel
 note_in_godot
+rm -f "$ADDON/built_from.txt"
+"$GODOT_BIN" --headless --path "$PROJECT_ROOT" -s tools/native/note_sources.gd
+[ -s "$ADDON/built_from.txt" ] || { echo "ERROR: could not note what the library was built from." >&2; exit 1; }
 ls -l "$ADDON"

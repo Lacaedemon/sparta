@@ -2,6 +2,7 @@ class_name PushBackYield
 extends RefCounted
 ## SoldierPushBack's reading of two comrades in each other's way, as one of them reads it: who
 ## heads for whom, and which of them should step aside.
+## native/src/ copies this in C++ (native/README.md): change both together.
 
 const Crowd = preload("res://scripts/PushBackCrowd.gd")
 

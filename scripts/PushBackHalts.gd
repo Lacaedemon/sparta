@@ -2,6 +2,7 @@ class_name PushBackHalts
 extends RefCounted
 ## SoldierPushBack's men who may stop short of a comrade this tick, read once before the rounds of
 ## stopping short (PushBackStopShort._stop_short) walk them.
+## native/src/ copies this in C++ (native/README.md): change both together.
 
 const Crowd = preload("res://scripts/PushBackCrowd.gd")
 

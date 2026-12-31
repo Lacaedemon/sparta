@@ -45,6 +45,7 @@ func add_group(touch: float, grown: Array[Rect2], ground: Rect2 = Rect2(),
 	return group_touch.size() - 1
 
 ## Whether men `i` and `j` pass through each other: their groups are a pair in group_free.
+## native/src/ copies this in C++ (native/README.md): change both together.
 func passes(i: int, j: int) -> bool:
 	return not group_free.is_empty() and group[i] != group[j] \
 			and group_free.has(Vector2i(mini(group[i], group[j]), maxi(group[i], group[j])))

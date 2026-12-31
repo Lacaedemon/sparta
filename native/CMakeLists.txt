@@ -50,6 +50,10 @@ else()
 	target_compile_options(sparta_native PRIVATE -Wall -Wextra -Wno-unused-parameter)
 endif()
 
+if(NOT APPLE AND NOT CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64|amd64)$")
+	message(FATAL_ERROR "On Linux and Windows the library builds for x86-64 alone, not "
+		"${CMAKE_SYSTEM_PROCESSOR}. The game runs on the scripts here.")
+endif()
 if(WIN32)
 	set(platform "windows.x86_64")
 elseif(APPLE)

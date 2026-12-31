@@ -17,6 +17,7 @@ var _was_iterations: int = SoldierPushBack.iterations
 
 func after_each() -> void:
 	NativeSim.enabled = _was_enabled
+	NativeSim._current = null
 	SoldierPushBack.iterations = _was_iterations
 	SimOps.enabled = false
 	SimOps.reset()
@@ -99,6 +100,18 @@ func test_a_library_that_was_built_is_loaded() -> void:
 		pending("the C++ library is not built here")
 		return
 	assert_true(NativeSim.is_built(), "the library is in addons/ but Godot did not load it")
+	assert_true(NativeSim.is_current(), "it is out of date: run tools/native/build.sh")
+
+
+func test_a_library_built_from_other_sources_is_not_used() -> void:
+	var paths: PackedStringArray = NativeSources.paths()
+	assert_has(paths, "res://native/src/stop_short.cpp")
+	assert_has(paths, "res://scripts/PushBackSidestep.gd")
+	assert_string_contains(NativeSources.fingerprint(),
+			"PushBackSidestep.gd " + FileAccess.get_sha256("res://scripts/PushBackSidestep.gd"))
+	NativeSim._current = false   # as is_current finds it where the note and the sources differ
+	NativeSim.enabled = true
+	assert_null(NativeSim.push_back(), "the scripts' own passes run")
 
 
 func test_the_library_settles_every_crowd_as_the_scripts_do() -> void:

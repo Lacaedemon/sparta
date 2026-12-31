@@ -22,6 +22,10 @@ at the version pinned in `CMakeLists.txt`.
 Git ignores both the library and its build tree.
 Restart the editor after a build.
 
+**Build it again after you pull.**
+The build notes which scripts and which C++ it was made from.
+Where they have changed since, the game says so once, and runs on the scripts until you build again.
+
 Set `SPARTA_NATIVE=0` to run on the scripts alone with the library built.
 
 ## What runs in it
@@ -32,14 +36,14 @@ Set `SPARTA_NATIVE=0` to run on the scripts alone with the library built.
 | `PushBackStopShort._stop_short`, by which men stop short of men in their way | `src/stop_short.cpp` and the files it calls |
 
 The rest of the push-back, the men's step and the steering still run in the scripts.
-Exported builds and the website do not carry the library yet.
+The export presets leave the library out, and the website does not carry it yet.
 
 ## Rules for the code here
 
 
 - **The script is the rule, and the C++ is a copy of it.**
   Change both in the same pull request.
-  Each script function with a copy here says so in its comment.
+  Each script file or function with a copy here says so in its comment.
 
 - **Same sums, in the same order.**
   A GDScript `float` has 64 bits, and a `Vector2` holds two of 32.
@@ -61,7 +65,9 @@ tools/native/same-battle.sh demos/inputs/ranks-close-up-behind-the-fight-2491.js
 ```
 
 This fights one scripted battle twice, with the library and without it,
-and compares a hash of the whole battle on every tick.
+and compares hashes of the two:
+every man's position on every tick, and his facing, health and the like on every twentieth.
+It fails if the library did not run.
 
 `test/unit/test_native_push_back.gd` settles sixty made-up crowds both ways and compares them byte for byte.
 The "C++ library" workflow builds the library on Linux and Windows, and runs that test,

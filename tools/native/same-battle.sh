@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # tools/native/same-battle.sh -- fight one scripted battle twice, on the scripts alone and with the
-# C++ library (native/README.md), and check that both are the same battle bit for bit on every tick.
+# C++ library (native/README.md), and check that both are the same battle bit for bit: every man's
+# position on every tick, and his facing, health and the like on every twentieth.
 #
 # Build the library first (tools/native/build.sh). Exits 1 if the battles differ, naming the first
 # tick where they do.
@@ -21,11 +22,6 @@ if [ "$#" -ne 2 ]; then
   sed -n '2,/^set /{/^set /d;s/^# \{0,1\}//;p}' "$0"
   exit 2
 fi
-if ! ls "$PROJECT_ROOT"/addons/sparta_native/sparta_native.*.* >/dev/null 2>&1; then
-  echo "ERROR: the library is not built: run tools/native/build.sh first." >&2
-  exit 1
-fi
-
 OUT="$(mktemp -d "${TMPDIR:-/tmp}/sparta-same-battle.XXXXXX")"
 trap 'rm -rf "$OUT"' EXIT
 
@@ -40,6 +36,13 @@ fight() {
   if ! SPARTA_NATIVE="$1" "$PROJECT_ROOT/tools/demo/dump-state.sh" "$2" "$3" "$dir" \
       >"$OUT/$1.log" 2>&1; then
     cat "$OUT/$1.log" >&2
+    exit 1
+  fi
+  local loaded=0
+  if grep -qF '[native] the C++ library is loaded' "$OUT/$1.log"; then loaded=1; fi
+  if [ "$loaded" != "$1" ]; then
+    echo "ERROR: with SPARTA_NATIVE=$1, the library was$([ "$loaded" = 1 ] || echo " not") in use." >&2
+    echo "       Run tools/native/build.sh to build it, or to build it again." >&2
     exit 1
   fi
   echo "SPARTA_NATIVE=$1: $((SECONDS - began)) s"

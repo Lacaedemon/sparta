@@ -184,6 +184,7 @@ static func _on_or_inside(p: Vector2, r: Rect2) -> bool:
 
 
 ## Whether `p` lies strictly inside any of `rects` (on an edge counts as outside).
+## native/src/ copies this in C++ (native/README.md): change both together.
 static func inside_any_rect(p: Vector2, rects: Array[Rect2]) -> bool:
 	for r in rects:
 		if p.x > r.position.x and p.x < r.end.x and p.y > r.position.y and p.y < r.end.y:

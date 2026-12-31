@@ -19,10 +19,6 @@ inline double touch(const Crowd &c, int i, int j) {
 	return static_cast<double>(c.radius[i]) + c.radius[j];
 }
 
-inline double widest(const Crowd &c, int i) {
-	return maxf(c.group_touch[c.group[i]], c.radius[i] + c.max_radius);
-}
-
 inline Vector2 stood(const Crowd &c, int i, int j) {
 	const Vector2 stepped = c.start[j] + c.step[j];
 	return dist_sq(c.pos[i], stepped) > dist_sq(c.pos[i], c.start[j]) ? stepped : c.start[j];

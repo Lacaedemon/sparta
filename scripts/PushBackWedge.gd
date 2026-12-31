@@ -1,6 +1,7 @@
 class_name PushBackWedge
 extends RefCounted
 ## SoldierPushBack's wedged men, and whether two comrades are passing each other.
+## native/src/ copies this in C++ (native/README.md): change both together.
 
 const Crowd = preload("res://scripts/PushBackCrowd.gd")
 
