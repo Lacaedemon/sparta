@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/horse-round-two-hills-1756.json",
+  "caption": "Thirty horse are sent past two hills with a gap between them too narrow for the block to turn in. Their leader weighs the whole of each way, takes them round the end of the near hill, and rides on to his mark. Before, he made for the gap, turned back to go round, made for the gap again, and was still riding to and fro on the near side of the hills after a minute.",
+  "fixed_fps": 30,
+  "max_frames": 1050,
+  "fps": 15,
+  "width": 720
+}

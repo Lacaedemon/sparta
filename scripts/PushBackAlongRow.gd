@@ -2,6 +2,7 @@ class_name PushBackAlongRow
 extends RefCounted
 ## SoldierPushBack's way along a row of standing friends: a man who walks into the hollow between two
 ## men of another unit, who stand too close for him to pass, goes along their row to its end.
+## native/src/ copies this in C++ (native/README.md): change both together.
 
 const Crowd = preload("res://scripts/PushBackCrowd.gd")
 const Grid = preload("res://scripts/PushBackGrid.gd")

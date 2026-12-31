@@ -405,3 +405,17 @@ func test_no_block_terrain_names_nobody() -> void:
 	var slow_only := PathField.new(Rect2(0, 0, 2000, 2000))
 	assert_eq(RecorderScript.units_on_block_terrain([on_hill], slow_only).size(), 0,
 			"a field with no block terrain")
+
+
+# --- rosters parsing -------------------------------------------------------------------
+
+func test_rosters_become_the_names_the_custom_battle_screen_would_hand_on() -> void:
+	var result: Dictionary = RecorderScript.parse_rosters([{"Hastati": 2.0, "Velites": 1.0}, {"Hypaspists": 1.0}])
+	assert_eq(result, {"rosters": [["Hastati", "Hastati", "Velites"], ["Hypaspists"]]})
+
+
+func test_malformed_rosters_are_rejected() -> void:
+	for bad in ["Hastati", [], [{"Hastati": 1.0}], [{"Hastati": 1.0}, {}], [{"Hastati": 1.0}, ["Hastati"]],
+			[{"Hastati": 1.0}, {"Orcs": 1.0}], [{"Hastati": 1.0}, {"Hastati": 0.0}],
+			[{"Hastati": 1.0}, {"Hastati": 1.5}], [{"Hastati": 1.0}, {"Hastati": "2"}]]:
+		assert_true(RecorderScript.parse_rosters(bad).has("error"), "rejected: %s" % [bad])

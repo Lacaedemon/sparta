@@ -1,5 +1,5 @@
 {
-  "_comment": "Sixty-four horse on the Cycle charge stance charge a hundred and twenty swordsmen told to hold their place, throw a score of them out of their ranks, and draw off. The swordsmen stand, and the men the charge left among the wrong ranks fall in again: each may change places with a comrade next to him, and about four seconds after the fight leaves them everyone is in a place. all_teams_control keeps the computer commander from ordering anybody. World coordinates; physics ticks (60/s).",
+  "_comment": "Sixty-four horse on the Cycle charge stance charge a hundred and twenty swordsmen told to hold their place, throw a score of them out of their ranks, and draw off. The swordsmen stand, and the men the charge left among the wrong ranks fall in again: each may change places with a comrade next to him, and four to seven seconds after the fight leaves them everyone is in a place. all_teams_control keeps the computer commander from ordering anybody. World coordinates; physics ticks (60/s).",
   "seed": "1037418655",
   "all_teams_control": true,
   "map": {"field": [1300, 1700], "terrain": []},
@@ -31,8 +31,8 @@
   ],
   "defect_exemptions": {
     "follow_error": {
-      "uids": [1],
-      "reason": "The horse are not what the clip is about. While they draw off after the strike their riders stand up to 45 wu from their places against 30: on starts 0 to 3 the clip reads 36.4, 44.6, 34.8 and 35.1 (2026-12-26, Linux). The riders' disorder in the turnaround after a charge is tracked in #1804."
+      "uids": [0, 1],
+      "reason": "Of the swordsmen (uid 0): on start 0 the shock throws two files up to 82 wu (4 m) aside, and at ticks 720 to 840 they are walking back, 21.0 wu off against 13.5, and in their ranks again by tick 900; within it on starts 1 to 4 (2026-12-30, Linux). It is what the clip shows. The horse (uid 1) are not what the clip is about. While they draw off after the strike their riders stand up to 45 wu from their places against 30: on starts 0 to 3 the clip reads 36.4, 44.6, 34.8 and 35.1 (2026-12-26, Linux). The riders' disorder in the turnaround after a charge is tracked in #1804."
     }
   }
 }

@@ -1,6 +1,7 @@
 class_name PushBackTouch
 extends RefCounted
 ## SoldierPushBack's touching distances, and how far a step takes a man too near.
+## native/src/ copies this in C++ (native/README.md): change both together.
 
 const Crowd = preload("res://scripts/PushBackCrowd.gd")
 

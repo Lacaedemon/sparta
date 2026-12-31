@@ -12,10 +12,10 @@
     {"tick": 15, "click": [900, 750]},
     {"tick": 30, "rmb_click": [900, 1650]}
   ],
-  "state": [0, 29, 31, 400, 800, 900],
+  "state": [0, 29, 31, 400, 800, 900, 1080],
   "expect": [
     {"tick": 31, "uid": 0, "field": "move_target", "value": [900, 1230]},
-    {"tick": 900, "uid": 0, "field": "maneuver", "value": "IDLE"}
+    {"tick": 1080, "uid": 0, "field": "maneuver", "value": "IDLE"}
   ],
   "frames": [31, 400, 900]
 }

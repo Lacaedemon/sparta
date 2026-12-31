@@ -83,6 +83,9 @@ rides at the nearest routed man he can see whom no comrade closer to that man is
 and strikes the runners he reaches,
 while he sees one;
 a rider who sees none keeps his place in the ranks and the unit's own order.
+Under an attack order he follows the troop's leader,
+who rides after one runner he picked or, once he has lost him, to where he saw him last,
+and the troop canters behind him (@fig-troop-rides-on).
 Sent after one broken unit, he goes for its men alone,
 past any runner of another unit who is nearer (@fig-keep-to-the-quarry).
 When the last runner is out of his sight a rider turns his horse and canters back to the troop
@@ -114,6 +117,22 @@ only under an order (the default), or whenever its riders see routed men, off Ho
 Horsemen sent after the broken spearmen on the left, while broken archers run closer by.
 Every rider goes for the spearmen and leaves the archers alone.
 The archers, with nobody after them, rally.
+:::
+
+::: {#fig-troop-rides-on .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/troop_rides_on.jpg">
+  <source src="media/troop_rides_on.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+A troop sent after three broken swordsmen with a plain attack order.
+The riders who see the runners ride at them,
+and the rest canter after them behind their leader.
 :::
 
 ::: {#fig-riders-round-the-ridge .demo}
@@ -256,7 +275,7 @@ The spearmen get clear of it as they run, and rally.
   rather than each man hunting through it for his old place.
   A man still running when his unit rallies cannot stop dead:
   he pulls up along his run at his own braking rate,
-  and once he is down to a jog he walks to his place,
+  and once he is slow enough to stop at his place he walks to it,
   each man on his own, without waiting for the rest,
   and round a hill or deep water that lies in his way.
   The sources describe both ways of re-forming.
@@ -346,7 +365,7 @@ It re-forms on the leader its men rally on:
 its grid is laid out where he stops, square to the way they were running,
 and each man is dealt the place nearest where he stands,
 row by row with the short rear rank dealt on its own.
-Each man pulls up from his run on his own and then walks to his place.
+Each man brakes from his own run until he can stop at his place, and then walks to it.
 :::
 
 ::: {#fig-square-rally-reform .demo}
@@ -662,10 +681,12 @@ A unit dragged into a checkerboard arrangement **remembers which line it
 landed on**, the way it remembers its stance or formation mode: the front row
 is Line 1 and the offset row behind it is Line 2. The deploy order carries
 that assignment, so a saved replay reproduces it on playback. Moving the
-unit's card to another tray row afterwards re-tags it with the new row --
-live only, since a card move isn't an order and so isn't recorded in the
-replay. Nothing reads the tag yet, though, so the layout still behaves as a
-one-shot arrangement in play --- and nothing yet models the historical
+unit's card to another tray row afterwards re-tags it with the new row, and
+the replay records that too. An army too large for one line starts the battle with its lines already
+tagged, and the enemy general goes by them: he [sends his lines in one at a
+time](#the-general). For your own men the tag
+only sorts the tray, so the layout still behaves as a one-shot arrangement in
+play --- and nothing yet models the historical
 system's chief weakness either: a gapped, multi-line formation trades
 frontage flexibility for flank exposure, so a checkerboard-formed army isn't
 currently more vulnerable to flanking than a solid line. See
@@ -694,7 +715,7 @@ A tray deploy carries the same line tag a checkerboard one does: each unit
 remembers the **row** it was placed from (the top row is Line 1), recorded on
 the deploy order so a replay reproduces it. The **column** is not carried, so
 a unit doesn't remember its exact cell -- and, as with checkerboard, nothing
-reads the tag yet, so the arrangement itself is still one-shot in play.
+but the tray reads your men's tag, so the arrangement itself is still one-shot in play.
 
 ::: {#fig-tray-formation-tactics .demo}
 
@@ -893,6 +914,23 @@ and the rear rank fills the back of that file,
 so the squadron's slots keep their shape at once,
 though the riders can take a while to walk up to them.
 The same goes for any foot regiment set to reform row-major.
+A squadron shot at from out of its reach holds its ground as it does so:
+its front rank stays where it was, and it grows shorter from the rear (@fig-horse-hold-under-arrows).
+
+::: {#fig-horse-hold-under-arrows .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/horse_hold_under_arrows.jpg">
+  <source src="media/horse_hold_under_arrows.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Horse stand under arrows, their front rank level with the edge of the hill.
+As front riders fall, the riders behind them move up, and the front rank stays level with the hill.
+:::
 
 ::: {#fig-cavalry-squadron-structureless .demo}
 
@@ -1213,8 +1251,10 @@ each man turns to face him on the spot,
 but the formation does not wheel round its centre after him,
 so no man leaves the ground he is fighting on to walk to a new place in the middle of the fight.
 The same goes for riders who push in among its ranks (@fig-cavalry-inside-foot).
-Nor does it turn about for a foe who has got in near its middle, far off its front:
+For a foe who has got in near its middle it does not turn at all, neither about nor by small steps:
 it keeps its heading, and the men within reach of him strike at once.
+When he is dead it still faces the way its ranks face,
+and it stands where the fight left it (@fig-foes-inside-a-block).
 To one among its ranks further out, at the back of a wide line, it does turn.
 Once the block is out of contact,
 it turns its ranks back onto its heading by the amount it turned toward the foe,
@@ -1282,6 +1322,22 @@ Every man turns to the foe where he stands, and the block keeps its lines.
 A brittle cavalry troop charges an infantry block standing on Hold and pushes into its ranks.
 The infantry turns to face the riders,
 but its ranks stay where its men stand rather than wheeling round after them.
+:::
+
+::: {#fig-foes-inside-a-block .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/foes_inside_a_block.jpg">
+  <source src="media/foes_inside_a_block.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Four enemy foot stand at the middle of a block of 120.
+The men beside them cut them down,
+and the block goes on facing the way its ranks face and stands where the fight left it.
 :::
 
 ::: {#fig-absorb-toward-square .demo}
@@ -1734,6 +1790,13 @@ data, not code, so a non-programmer can author a new one. Each profile sets:
   enemy down; a cautious one holds the line instead.
 
 Two doctrines reading the identical battle can commit to different plans.
+An army too large for one line forms up in several, and then the general holds back
+its rear lines instead of a fraction.
+The front line fights, and the lines behind it follow at the distance they started from.
+Once the line in the fight drops below the threshold, or none of it stands, he sends in the next line,
+and the one behind that only when both have lost heart.
+That is how Livy (8.8) has the hastati, principes and triarii fight.
+
 A held-back reserve doesn't just sit inert, either.
 The general tells its officer which unit of the line to follow.
 From then on the officer keeps his place behind that unit by his own eyes, with no new order each time the line goes on.
@@ -2142,8 +2205,8 @@ fast canter ---
 see `docs/SPEED_VERIFICATION.md` for the historical comparison.
 Cavalry's canter, between the trot and the charge, is 6.0 m/s, the
 middle of a horse's 4.4--7.5 m/s canter range.
-Horse in a pursuit stance (chase, sweep routers, cycle charge) canters after a routed
-enemy beyond the sprint range
+Horse sent after a routed enemy canters behind its leader beyond the sprint range.
+Horse in a pursuit stance (chase, sweep routers, cycle charge) does so too
 (an enemy the unit holds as its target, ordered onto or committed on sight by a router sweep,
 keeps the canter as it runs on past that range;
 an enemy a chasing or AI-driven cycle-charging regiment picks out for itself is first seen
@@ -2219,8 +2282,7 @@ or one that arrives after the window has passed) restarts the count at Walk.
 There are only three real paces a move order can choose per unit type (walk, jog
 and sprint; for cavalry, walk, trot and charge --- see the speed table above).
 Cavalry's canter is not on this ladder: a horse takes it by itself only when
-pursuing a routed enemy in a pursuit stance (Chase, Sweep routers or Cycle charge),
-or when pulling back between two cycle charges. Run has no pace of its own: it holds jog
+going after a routed enemy, or when pulling back between two cycle charges. Run has no pace of its own: it holds jog
 speed while still far from the destination and switches to sprint speed
 once inside the same close-range threshold AUTO uses, so it's a distance-gated
 mix of the two rather than a fourth gait.
@@ -2884,7 +2946,9 @@ into different tools:
   lands its impact hit, then peels back to a standoff and charges again, instead of
   grinding in a static melee where the charge bonus is already spent. The charge
   bonus scales with closing speed, so each fresh run lands hard --- but don't cycle
-  into braced spears, where a fast charge backfires. The retire leg rides at a canter,
+  into braced spears, where a fast charge backfires.
+  The blow spends the pace of the charge, so the riders turn about and gather speed again as they ride back.
+  The retire leg rides at a canter,
   so men on foot cannot keep up with it,
   and brakes onto the standoff before wheeling about, and the run back in trots
   until the final sprint (@fig-cycle-charge-flee). Where the riders met the foe's
@@ -2926,7 +2990,7 @@ into different tools:
   it, so it keeps closing on and re-engaging the same fleeing or repositioning
   enemy instead of breaking off. It also presses the approach at a jog (a trot for
   horse) beyond the sprint window (a plain attack conserves stamina at a walk out
-  there), and horse canters once the quarry is routing, so
+  there), and horse canters once the quarry is routing, as it does under any attack order, so
   "relentless" means it actually closes, not just that it never gives up. Use it
   to run down a routing foe rather than let it escape to rally and rejoin the
   fight later (@fig-chase-canter).

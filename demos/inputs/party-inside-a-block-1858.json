@@ -1,0 +1,123 @@
+{
+  "_comment": "120 foot (blue) stand facing up the field with four enemy foot at the middle of their ranks. The men beside the four cut them down within four seconds. When they are dead the block still faces the way its ranks face, and it stands where the fight left it. Before, the block turned its heading to the four by small steps while its ranks stood as they were, so when they were dead the whole block wheeled about its right-hand man to square its ranks with that heading, though nobody had ordered it: on this seed it went 8 m up the field. No steps: nobody gives an order. The expects pin the heading and the place of the block 11 seconds after the fight, and pass on seeds 0 to 4; on main the clip fails them on seeds 0, 1 and 3, and the heading on seed 4.",
+  "seed": "91858",
+  "drill": true,
+  "map": {
+    "terrain": []
+  },
+  "scenario": [
+    {
+      "team": 0,
+      "type": "Infantry",
+      "x": 700,
+      "y": 900,
+      "count": 120,
+      "facing": [
+        0,
+        -1
+      ]
+    },
+    {
+      "team": 1,
+      "type": "Infantry",
+      "x": 700,
+      "y": 900,
+      "count": 4,
+      "facing": [
+        1,
+        0
+      ],
+      "morale": 100.0
+    }
+  ],
+  "camera": [
+    {
+      "tick": 0,
+      "x": 690.0,
+      "y": 860.0,
+      "zoom": 1.4
+    }
+  ],
+  "steps": [],
+  "state": [
+    8,
+    60,
+    90,
+    120,
+    150,
+    180,
+    210,
+    240,
+    270,
+    300,
+    330,
+    360,
+    390,
+    420,
+    450,
+    480,
+    510,
+    540,
+    570,
+    600,
+    630,
+    660,
+    690,
+    720,
+    750,
+    780,
+    810,
+    840,
+    870,
+    900
+  ],
+  "expect": [
+    {
+      "tick": 8,
+      "uid": 0,
+      "field": "position",
+      "value": [
+        700,
+        900
+      ],
+      "tol": 8
+    },
+    {
+      "tick": [
+        300,
+        900
+      ],
+      "uid": 1,
+      "absent": true
+    },
+    {
+      "tick": 900,
+      "uid": 0,
+      "field": "facing",
+      "value": [
+        0,
+        -1
+      ],
+      "tol": 0.05
+    },
+    {
+      "tick": 900,
+      "uid": 0,
+      "field": "position",
+      "min": [
+        630,
+        860
+      ],
+      "max": [
+        720,
+        940
+      ]
+    },
+    {
+      "tick": 900,
+      "uid": 0,
+      "field": "state",
+      "value": "IDLE"
+    }
+  ]
+}

@@ -716,6 +716,8 @@ func _ready() -> void:
 				deployment_gap_m * WorldScaleRef.WU_PER_M, field, spawn_line_ys)
 		field = widened["field"]
 		spawn_line_ys = widened["spawn_lines"]
+	if Replay.mode != Replay.Mode.PLAYBACK:
+		_find_places()   # before the map is published below, since a large army makes the field grow
 
 	# The main menu's "All-Teams Control" button requests all-teams control across the scene
 	# swap the same way ParadeGround does below. Same replay-playback exclusion for the
@@ -785,6 +787,7 @@ func _ready() -> void:
 				order_carriage = parsed.get("orders", {})
 		if not Replay.map.has("orders"):
 			order_carriage = {}   # recorded when every order arrived at once
+		_find_places()   # the recorded field has the room already, and does not grow
 
 	# Sight scale takes the fixed default unless explicitly overridden before _ready.
 	if sight_scale <= 0.0 or not is_finite(sight_scale):
@@ -806,7 +809,9 @@ func _ready() -> void:
 	_fog_overlay.grid_h = _fog_grid_h
 
 	_camera.bounds = field
-	_camera.position = field.position + field.size * 0.5
+	# A field larger than the default can be seen from as much farther off.
+	_camera.zoom_min *= minf(1.0, minf(FIELD.size.x / field.size.x, FIELD.size.y / field.size.y))
+	_camera.position = _middle()
 	# When the demo recorder replays a presentation track, start already framed on the
 	# first keyframe so the smoothing below has nothing to glide in from.
 	if Replay.mode == Replay.Mode.PLAYBACK and Replay.drive_camera and Replay.has_camera_track():
@@ -1075,7 +1080,7 @@ func _draw() -> void:
 	else:
 		draw_rect(field, FIELD_COLOR)
 	draw_rect(field, Color(0.2, 0.25, 0.16), false, 4.0)
-	var mid_y: float = field.get_center().y
+	var mid_y: float = _middle().y
 	draw_line(Vector2(field.position.x, mid_y), Vector2(field.end.x, mid_y),
 		Color(1, 1, 1, 0.08), 2.0)
 	for i in range(_river_textures.size()):
@@ -1096,20 +1101,71 @@ func _draw() -> void:
 		StandingArt.draw(self, GroundField.active.standing)
 
 
-## Deploys the campaign army of `side` as its regiments are, up to CampaignBattle.MAX_UNITS of
-## them, and keeps its roll.
-func _spawn_campaign_army(side: String, team: int, facing: Vector2) -> void:
-	var army: Array = CampaignBattle.pending[side]
+## Where each team's regiments form up (BattleLines.places), in the order of its army. Empty for an
+## army that stands in one line.
+var _places: Array = [[], []]
+
+
+## Finds each army its places, and grows the field to hold them. A staged scenario brings its own.
+func _find_places() -> void:
+	if not scenario.is_empty():
+		return
+	var blocks: Array = [[], []]
+	for team in [0, 1]:
+		if not (team == 1 and drill_mode):
+			blocks[team] = _army_of(team).map(_block_of)
+			_places[team] = BattleLines.places(blocks[team])
+	field = RoomForLines.on(field, spawn_line_ys, _places, blocks)
+
+
+## The middle of the ground the armies meet on. A field that grew behind one army has its centre
+## elsewhere, so an army in several lines goes by the spawn lines.
+func _middle() -> Vector2:
+	if _places == [[], []]:
+		return field.get_center()
+	return Vector2(field.get_center().x, (float(spawn_line_ys[0]) + float(spawn_line_ys[1])) * 0.5)
+
+
+## The loadout entry of each unit that `team` deploys, in the army's order.
+func _army_of(team: int) -> Array:
+	if CustomMatchup.pending():
+		return _matchup_army([CustomMatchup.pending_team_0, CustomMatchup.pending_team_1][team])
+	if CampaignBattle.active and not CampaignBattle.pending.is_empty():
+		return _campaign_army(["attacker", "defender"][team])
+	return _default_loadout()
+
+
+## A loadout entry as BattleLines reads it.
+func _block_of(d: Dictionary) -> Dictionary:
+	var half: float = _line_half_width(d)
+	var horse: bool = bool(d.get("cav", false))
+	var man: float = Unit.CAV_MARK_RADIUS if horse else Unit.MARK_RADIUS
+	var density: float = Unit.spacing_scale_for_mode(d.get("formation", Unit.FORMATION_NORMAL))
+	var files: int = roundi(2.0 * (half - man) / (float(d.get("file_pitch_m", 0.45)) * WorldScaleRef.WU_PER_M * density)) + 1
+	var ranks: int = UnitFormation.ranks_for(d["soldiers"], files)
+	return {"half_width": half, "horse": horse, "light": bool(d.get("ranged", false)), "depth": 2.0 * man
+			+ maxi(0, ranks - 1) * float(d.get("rank_pitch_m", 0.45)) * WorldScaleRef.WU_PER_M * density}
+
+
+## The loadout entries of the regiments that the campaign army of `side` deploys, which are its
+## first CampaignBattle.MAX_UNITS.
+func _campaign_army(side: String) -> Array:
 	var loadout := _default_loadout()
-	var line: Array = army.slice(0, CampaignBattle.MAX_UNITS).map(func(r: Dictionary) -> Dictionary:
+	return CampaignBattle.pending[side].slice(0, CampaignBattle.MAX_UNITS).map(func(r: Dictionary) -> Dictionary:
 			return _loadout_for_type(loadout, r["type"]).merged(
 					{"soldiers": r["count"], "morale": r["morale"], "training": r["training"]}, true))
-	var units: Array[Unit] = _spawn_line(team, facing, float(spawn_line_ys[team]), line)
+
+
+## Deploys the campaign army of `side`, and keeps its roll.
+func _spawn_campaign_army(side: String, team: int, facing: Vector2) -> void:
+	var army: Array = CampaignBattle.pending[side]
+	var units: Array[Unit] = _spawn_line(team, facing, float(spawn_line_ys[team]), _campaign_army(side))
 	_camp_rolls[side] = CampaignRollRef.new(army, units, CampaignBattle.pending.get(
 			"learnt_in_a_fight", CampaignRollRef.CampaignArmyRef.LEARNT_IN_A_FIGHT))
 
 
-## Deploys a unit of each entry of `loadout`, side by side in that order, and returns them.
+## Deploys a unit of each entry of `loadout`, side by side in that order or at the places found for
+## them, and returns them.
 func _spawn_line(team: int, facing: Vector2, y: float, loadout: Array) -> Array[Unit]:
 	# The default loadout: spearmen, infantry, archers, cavalry, cavalry. The archers
 	# skirmish from range — softer in melee, but they soften the line before contact.
@@ -1166,9 +1222,20 @@ func _spawn_line(team: int, facing: Vector2, y: float, loadout: Array) -> Array[
 	var out: Array[Unit] = []
 	for i in range(loadout.size()):
 		var d: Dictionary = loadout[i]
-		out.append(_spawn_unit(d, team, facing, Vector2(start_x + xs[i], y), "%s %d" % [d["name"], i + 1]))
+		var at := Vector2(start_x + xs[i], y)
+		if not _places[team].is_empty():
+			at = _place_on_field(_places[team][i], facing, y)
+		out.append(_spawn_unit(d, team, facing, at, "%s %d" % [d["name"], i + 1]))
+		if not _places[team].is_empty():
+			out[i].line_index = _places[team][i]["line"]
 		_dress_front_on_line(out[i])
 	return out
+
+
+## The point on the field where the front rank of a block at `place` stands, for an army facing
+## `facing` with its spawn line at `y`.
+func _place_on_field(place: Dictionary, facing: Vector2, y: float) -> Vector2:
+	return Vector2(field.get_center().x + place["x"], y - facing.y * place["back"])
 
 
 ## Steps a unit just spawned centred on a point of its spawn line back, against its facing,
@@ -1221,11 +1288,11 @@ func _line_half_width(d: Dictionary) -> float:
 ## footprint on the field rather than the centres alone. Pure -- no Unit/scene
 ## access -- so both the default line spawn and a custom matchup (a variable,
 ## non-cycling roster) share it and it's directly unit-testable.
-func _line_x_offsets(half_widths: Array[float], field_width: float) -> Array[float]:
+func _line_x_offsets(half_widths: Array[float], field_width: float, apart: float = 150.0) -> Array[float]:
 	var count: int = half_widths.size()
 	if count == 0:
 		return []
-	var base_spacing: float = minf(150.0, (field_width - 200.0) / maxf(1.0, count - 1))
+	var base_spacing: float = minf(apart, (field_width - 200.0) / maxf(1.0, count - 1))
 	var gaps: Array[float] = []
 	var raw_center_span: float = 0.0
 	for i in range(count - 1):
@@ -1240,6 +1307,8 @@ func _line_x_offsets(half_widths: Array[float], field_width: float) -> Array[flo
 	# once Normal/Loose made those blocks wider; keeping both would shrink the
 	# standard 5v5 line and overlap neighbours the no-overlap test forbids.
 	if raw_footprint > field_width and raw_center_span > 0.0:
+		if apart > 0.0:
+			return _line_x_offsets(half_widths, field_width, 0.0)   # side by side, before any overlap
 		var target_span: float = maxf(0.0, field_width - outer)
 		var shrink: float = target_span / raw_center_span
 		for i in range(gaps.size()):
@@ -1737,6 +1806,7 @@ func _spawn_scenario(specs: Array) -> void:
 		# on that line like the default line does; any other spec's x/y is the block's centre.
 		if bool(spec.get("front_on_line", false)):
 			_dress_front_on_line(u)
+		u.line_index = int(spec.get("line", u.line_index))
 
 
 ## First default-loadout entry whose "name" matches `type_name` (case-sensitive), or an empty
@@ -1767,49 +1837,49 @@ func _team_factions_are_default() -> bool:
 ## cycle. A roster name Faction doesn't recognize (get_unit_type returns "") is skipped with a
 ## warning rather than spawning something with no known stats.
 func _custom_matchup_scenario(team_0_names: Array, team_1_names: Array) -> Array:
-	var loadout := _default_loadout()
 	var specs: Array = []
 	for team in [0, 1]:
 		var names: Array = team_0_names if team == 0 else team_1_names
 		var facing := Vector2.DOWN if team == 0 else Vector2.UP
 		var y: float = float(spawn_line_ys[team])
-		var dicts: Array[Dictionary] = []
-		var overrides: Array[Dictionary] = []
-		for roster_name in names:
-			var type_name: String = FactionRef.get_unit_type(str(roster_name))
-			var d: Dictionary = _loadout_for_type(loadout, type_name)
-			if d.is_empty():
-				push_warning("[battle] custom matchup roster entry '%s' has no known unit type; skipping." % roster_name)
-				continue
-			dicts.append(d)
-			# The roster name's own subunit override, if it has one -- carried alongside the
-			# resolved dict because the spec built below keys off the loadout TYPE name, which
-			# is exactly the information a many-to-one roster mapping throws away. See
-			# Faction.ROSTER_SUBUNIT_OVERRIDES for why one is needed at all.
-			overrides.append(FactionRef.get_subunit_override(str(roster_name)))
+		var army: Array = _matchup_army(names)
 		var half_widths: Array[float] = []
-		for i in range(dicts.size()):
-			var d_eff: Dictionary = dicts[i].duplicate()
-			if not overrides[i].is_empty():
-				d_eff.merge(overrides[i], true)
-			half_widths.append(_line_half_width(d_eff))
+		half_widths.assign(army.map(_line_half_width))
 		var xs: Array[float] = _line_x_offsets(half_widths, field.size.x)
 		var start_x: float = field.position.x + _line_start_x(half_widths, xs, field.size.x)
-		for i in range(dicts.size()):
+		for i in range(army.size()):
+			var at := Vector2(start_x + xs[i], y)
 			var spec: Dictionary = {
 				"team": team,
-				"type": str(dicts[i]["name"]),
-				"x": start_x + xs[i],
-				"y": y,
+				"type": str(army[i]["name"]),
 				"facing": [facing.x, facing.y],
 				"front_on_line": true,
 			}
-			# merge() WITH overwrite: the roster's keys are new to this spec today, so true and
-			# false agree right now, but a false here would let a later change to the literal
-			# above silently win over the override.
-			spec.merge(overrides[i], true)
+			if not _places[team].is_empty():
+				at = _place_on_field(_places[team][i], facing, y)
+				spec["line"] = _places[team][i]["line"]
+			spec["x"] = at.x
+			spec["y"] = at.y
+			# The roster name's own subunit override goes on top. The spec names the loadout TYPE,
+			# and a many-to-one roster mapping throws the roster name away.
+			spec.merge(army[i]["roster_override"], true)
 			specs.append(spec)
 	return specs
+
+
+## The loadout entries of a custom matchup's roster, each with its roster name's own subunit
+## override applied, and kept under "roster_override" (Faction.ROSTER_SUBUNIT_OVERRIDES).
+func _matchup_army(names: Array) -> Array:
+	var loadout := _default_loadout()
+	var army: Array = []
+	for roster_name in names:
+		var d: Dictionary = _loadout_for_type(loadout, FactionRef.get_unit_type(str(roster_name)))
+		if d.is_empty():
+			push_warning("[battle] custom matchup roster entry '%s' has no known unit type; skipping." % roster_name)
+			continue
+		var override: Dictionary = FactionRef.get_subunit_override(str(roster_name))
+		army.append(d.merged(override, true).merged({"roster_override": override}))
+	return army
 
 
 ## Apply a starting state to a unit (ROUTING for demos/tests). For demo tooling only;

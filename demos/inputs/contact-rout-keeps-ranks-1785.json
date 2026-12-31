@@ -1,5 +1,5 @@
 {
-  "_comment": "A squadron that breaks while still locked with the enemy's horse flees through them without its own men riding through each other. A brittle player squadron (48 horse, morale 1) stands on an empty field facing north-west; 64 enemy horse some 850 wu up that line, their front rank about 120 wu from the player's, charge it on their own (no player input). The fronts meet by tick 240 and stay locked until the squadron breaks, near tick 590, with the enemy still in reach. Each routed man then runs on his own from the enemy he sees (SoldierFlightStep), and the enemy ride after the runners man by man (SoldierPursuitStep). Pinned: it is fighting at tick 540 and routed at 660, still in contact; no two of its men stand within a body radius of each other through the first four seconds of the flight; and by tick 900 it has run some 400 wu north of where it stood.",
+  "_comment": "A squadron that breaks while still locked with the enemy's horse flees through them without its own men riding through each other. A brittle player squadron (48 horse, morale 1) stands on an empty field facing north-west; 64 enemy horse some 850 wu up that line, their front rank about 120 wu from the player's, charge it on their own (no player input). The fronts meet by tick 240 and stay locked until the squadron breaks, between ticks 480 and 660 on seeds 0 to 4, with the enemy still in reach. Each routed man then runs on his own from the enemy he sees (SoldierFlightStep), and the enemy ride after the runners man by man (SoldierPursuitStep). Pinned: it is fighting at tick 480 and routed at 660, still in contact; no two of its men stand within a body radius of each other through the first four seconds of the flight; and by tick 900 it has run some 400 wu north of where it stood.",
   "seed": "17853",
   "map": {
     "field": [
@@ -54,6 +54,7 @@
     10,
     180,
     240,
+    480,
     540,
     660,
     690,
@@ -77,7 +78,7 @@
       "value": true
     },
     {
-      "tick": 540,
+      "tick": 480,
       "uid": 0,
       "field": "state",
       "value": "FIGHTING"

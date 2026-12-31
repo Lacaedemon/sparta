@@ -249,6 +249,7 @@ tools/demo/compare-demos.sh
 tools/demo/dump-state.sh
 tools/demo/melee-penetration.sh
 tools/lib/demo-defect-metrics.sh
+tools/native/build.sh
 website/tools/dump-demo-states.sh
 website/tools/record-demos.sh"
 found_launchers=""

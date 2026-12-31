@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/troop-rides-on-2055.json",
+  "caption": "A troop of horse is sent after three broken swordsmen with a plain attack order. The riders who see the runners ride at them, and the rest canter after them behind their leader. No runner gets away. Before, every rider who saw nobody went on at a walk, and the troop fell far behind its foremost men.",
+  "fixed_fps": 30,
+  "max_frames": 350,
+  "fps": 15,
+  "width": 720
+}

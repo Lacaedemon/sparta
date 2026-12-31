@@ -219,10 +219,14 @@ var _cached_combat_profile: Dictionary = {}
 @export var foot_pursuit: int = SoldierFootPursuit.Mode.FOLLOW
 # The fastest (wu/s) this unit, if foot, follows a rout in its ranks; negative: its jog (RunnerAhead.pace).
 @export var foot_chase_pace: float = -1.0
+# Whether a troop of horse sent at a unit that then breaks rides on after it at the canter, behind its
+# leader and to where he saw his man last (RunnerAhead.rides_on); off, only the pursuit stances canter.
+# In those the troop makes for the rout itself.
+@export var leader_rides_on: bool = true
 # The uids of the enemy units this unit has stood in contact with while they were its target
 # (SoldierFootPursuit.note_contact): under SHORT a foot unit breaks off only a rout it has fought.
 var _fought_uids: PackedInt32Array = PackedInt32Array()
-# The routed unit this foot block follows, and where its leader last saw the runner he goes after (RunnerAhead).
+# The routed unit this unit follows, and where its leader last saw the runner he goes after (RunnerAhead).
 var _runner_uid: int = -1
 var _runner_at: Vector2 = RunnerAhead.NOBODY
 # Whether this unit, if horse, rides a rout down only under an order to (SoldierTakeUp.Mode:
@@ -2255,8 +2259,8 @@ var _front_count: int = -1
 var _front_tick: int = -1
 # Per man, 1 while he still pulls up from his flight after a rally, index-aligned with the bodies
 # (SoldierBodies.pull_up): he slows along his own run at his braking rate until his own speed is
-# under a jog, and from then walks to his place. Filled by _rally for a close-tier unit, emptied by
-# _rout; SoldierMelee.reap trims a dead man's entry.
+# under a jog and he can stop at his place, and from then walks to it. Filled by _rally for a close-tier
+# unit, emptied by _rout; SoldierMelee.reap trims a dead man's entry.
 var _sim_pulling_up: PackedByteArray = PackedByteArray()
 var team_color: Color = Color.WHITE
 # Collision footprint for _separate(); assigned per type in _ready().
@@ -3486,6 +3490,8 @@ func _start_attack_cd(baseline_interval: float) -> void:
 ##   COMMITTED target_enemy too, so the chase branch's committed-target exemption below does
 ##   not reach it: the horse still closes on the committed target, but its pace does not shift
 ##   from the trot to the canter on the tick an unseen quarry breaks. Runs for BOTH teams.
+## - RunnerAhead.mark, for the same reason: the leader of a troop rides on after a runner
+##   (leader_rides_on) only once his side has seen the quarry break. Runs for BOTH teams.
 ## - _think()'s under-fire scan, called on each enemy SHOOTER as u._enemy_is_perceived(self)
 ##   rather than on this unit: a shooter whose own side does not perceive this unit is not
 ##   counted as firing on it, mirroring the ranged-fire branches above, so a volley fog
@@ -4517,6 +4523,7 @@ func _cycle_charge_tick(enemy: Unit, in_contact: bool, delta: float) -> bool:
 			_attack_cd = melee_attack_interval()
 			UnitCombat.strike(self, enemy)
 			_cycle_recharging = true
+			_current_speed = DrawsOff.pace(self, _cycle_back)   # they turn about: the pace of the charge is spent
 		return true
 	# Closing on the foe, out of contact: note the line of the riders' own run (their mean body
 	# velocity), the way they will ride back after the strike. Only here: in contact their bodies
@@ -4828,7 +4835,8 @@ func _is_move_order_in_haste() -> bool:
 ## for the next momentum charge. _move_to's AUTO pace ladder jogs these toward the target
 ## beyond the sprint window instead of the default stamina-conserving walk, since a
 ## walk-pace stern chase never closes on a target fleeing at nearly walk pace, and a horse
-## after a routed quarry canters (canter_speed, _target_routing).
+## after a routed quarry canters (canter_speed, _target_routing). Under a plain attack order horse
+## canters after a rout too, behind its leader (leader_rides_on).
 func _pursuit_stance() -> bool:
 	return order_mode == ORDER_CYCLE_CHARGE \
 			or order_mode == ORDER_CHASE \
@@ -4903,7 +4911,7 @@ func step_past_rock(point: Vector2, extents: Vector2) -> Vector2:
 	# THIS leg's direction, not the block's facing (a pivot, side-step or file march can point anywhere):
 	# terrain_clearance() needs it to know whether the block's width or its depth sweeps across.
 	return PathField.for_unit(self).next_step(position, point, terrain_clearance(point - position, extents),
-			funnel_lane_offset(point, extents), corner_clearance(extents))
+			funnel_lane_offset(point, extents), corner_clearance(extents), extents.x + soldier_body_radius())
 
 
 ## Close on `foe` where he stands now (a rout: on the runner its leader goes after, RunnerAhead), running in once this unit's men are near enough to his
@@ -4955,8 +4963,9 @@ func _order_pace(from: Vector2, point: Vector2, orderly: bool, foe: Unit = null)
 	elif from.distance_squared_to(point) <= charge_distance * charge_distance \
 			or foe != null and ChargeGround.reached(self, point, foe):
 		pace_speed = move_speed  # sprint distance beats under-fire: charge through the kill zone at full speed
-	elif _pursuit_stance() and not orderly and canter_speed > 0.0 and _target_routing():
-		# Horse in a pursuit stance going after a routed quarry canters (canter_speed):
+	elif not orderly and canter_speed > 0.0 \
+			and (_pursuit_stance() and _target_routing() or RunnerAhead.rides_on(self, foe)):
+		# Horse going after a routed quarry, in a pursuit stance or behind its leader, canters (canter_speed):
 		# men in flight run at their flee pace, faster than their own sprint, and riding
 		# broken foot down was the horse's work. Above the under-fire branch, whose jog
 		# would slow the pursuer, the reverse of what that branch is for.
@@ -4967,8 +4976,8 @@ func _order_pace(from: Vector2, point: Vector2, orderly: bool, foe: Unit = null)
 		# Pursuit approach beyond the sprint window: close at the jog (see
 		# _pursuit_stance for which stances and why). An orderly march (a plain
 		# disengage move order) keeps the ordinary walk, and so does a plain no-stance
-		# attack on a fleeing target -- conserving stamina is the default; running a
-		# quarry down is what these stances opt into.
+		# attack on foot after a fleeing target -- conserving stamina is the default; running
+		# a quarry down is what these stances opt into.
 		pace_speed = jog_speed
 	else:
 		pace_speed = walk_speed
@@ -5527,14 +5536,15 @@ func _face_for_action(point: Vector2, delta: float, enemy_unit: Unit = null) -> 
 	if dir.length_squared() < 0.0001:
 		return true
 	var offset: float = absf(angle_difference(facing.angle(), dir.angle()))
-	# A foe who stands near the middle of a foot block, far off its front: the bearing from the
-	# middle of the block to him names no front, and flips from side to side as he shifts a step, so
-	# the block neither turns about nor waits for a turn to strike. It keeps its heading, and the men
-	# within reach of him strike at once. A foe among the ranks further out, at the back of a wide
-	# line, still has a side he stands on, and the block turns to him: one that gives ground before
-	# him would otherwise do it with its back to him, and not get away.
-	if (_engage_turn_target != Vector2.ZERO or offset > ENGAGE_TURN_THRESHOLD) and _in_enemy_contact \
-			and _turns_man_by_man() and _enemy_at_own_middle(enemy_unit):
+	# A foe who stands near the middle of a foot block: the bearing from the middle of the block to
+	# him names no front, and flips from side to side as he shifts a step, so the block turns to him
+	# by neither a wide turn nor a small one, and does not wait to strike. It keeps its heading, and
+	# the men within reach of him strike at once. Turned to him by small steps, its heading would
+	# stand far off its ranks when he is dead, and the whole block would wheel to square with it. A
+	# foe among the ranks further out, at the back of a wide line, still has a side he stands on, and
+	# the block turns to him: one that gives ground before him would otherwise do it with its back to
+	# him, and not get away.
+	if _in_enemy_contact and _turns_man_by_man() and _enemy_at_own_middle(enemy_unit):
 		if _engage_turn_target != Vector2.ZERO:
 			_settle_engage_turn()
 		return true
@@ -13816,8 +13826,8 @@ func _clear_to_rally() -> bool:
 ## fragile morale and rejoins the fightable units -- the inverse of the state/group
 ## changes _rout() made. It can be re-ordered, and can break again, from here.
 ## The unit's grid is laid at once where its men will stop (_reform_where_men_will_stop), and each
-## man pulls up from his run on his own, at his braking rate, until his own speed is under a jog,
-## then walks to his place (SoldierBodies.pull_up).
+## man pulls up from his run on his own, at his braking rate, until his own speed is under a jog
+## and he can stop at his place, then walks to it (SoldierBodies.pull_up).
 func _rally() -> void:
 	state = State.IDLE
 	# Keep whatever nerve the unit steadied to while fleeing, but never below the fragile
@@ -13910,8 +13920,7 @@ func _reform_on(leader: int, stop: Vector2, now: Vector2) -> bool:
 
 
 ## Where each man will come to rest running on along his velocity at his braking rate
-## (SoldierBodies.body_brake_accel_for or decel, the faster): v^2 / (2 a) ahead of him, or where
-## he stands when he is already under a jog, whom the pull-up leaves at once. A man whose run meets
+## (SoldierBodies.body_brake_accel_for or decel, the faster): v^2 / (2 a) ahead of him. A man whose run meets
 ## rock slides on along its face, braking, as the body guard leaves him only the part of his
 ## velocity along it (GrownRock.run_stop).
 func rally_stops() -> PackedVector2Array:
@@ -13923,16 +13932,11 @@ func rally_stops() -> PackedVector2Array:
 	var grown: Array[Rect2] = []
 	if field != null and field.has_block_terrain():
 		grown = field.grown_block_rects(soldier_body_radius())
-	var jog_sq: float = jog_speed * jog_speed
 	out.resize(_sim_soldier_pos.size())
 	for i in range(out.size()):
 		var at: Vector2 = _sim_soldier_pos[i]
 		var v: Vector2 = _sim_body_vel[i] if i < _sim_body_vel.size() else Vector2.ZERO
-		var speed_sq: float = v.length_squared()
-		if speed_sq <= jog_sq:
-			out[i] = at
-			continue
-		out[i] = GrownRock.run_stop(at, v * (sqrt(speed_sq) / (2.0 * rate)), grown)
+		out[i] = GrownRock.run_stop(at, v * (v.length() / (2.0 * rate)), grown)
 	return out
 
 
@@ -14941,6 +14945,7 @@ func to_snapshot_dict() -> Dictionary:
 		"rout_herd_radius": rout_herd_radius,
 		"rally_deal": rally_deal, "rout_reaction_time": rout_reaction_time,
 		"foot_pursuit": foot_pursuit, "foot_chase_pace": foot_chase_pace, "horse_pursuit": horse_pursuit,
+		"leader_rides_on": leader_rides_on,
 		"riders_a_runner": riders_a_runner,
 		"cornered": cornered,
 		"combat_reface_snap_turn": combat_reface_snap_turn,
@@ -15328,6 +15333,7 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	rally_deal = int(d.get("rally_deal", rally_deal))
 	foot_pursuit = int(d.get("foot_pursuit", foot_pursuit))
 	foot_chase_pace = float(d.get("foot_chase_pace", foot_chase_pace))
+	leader_rides_on = bool(d.get("leader_rides_on", leader_rides_on))
 	horse_pursuit = int(d.get("horse_pursuit", horse_pursuit))
 	riders_a_runner = int(d.get("riders_a_runner", riders_a_runner))
 	cornered = int(d.get("cornered", cornered))

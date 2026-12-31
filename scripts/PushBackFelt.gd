@@ -11,6 +11,7 @@ const Crowd = preload("res://scripts/PushBackCrowd.gd")
 
 ## Note in `c` that the men of each pair of `pairs` that `cut` marks stopped short of the other
 ## (cut[k]: pairs[k] of pairs[k + 1]; cut[k + 1]: the other way).
+## native/src/ copies this in C++ (native/README.md): change both together.
 static func _stopped(c: Crowd, pairs: PackedInt32Array, cut: PackedByteArray) -> void:
 	for k in range(0, pairs.size(), 2):
 		for side in range(2):
