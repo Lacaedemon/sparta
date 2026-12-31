@@ -377,6 +377,11 @@ the checkout already matches the pin.
 The headless demo recorder used by the demo-video pipeline -- see
 [`demos/README.md`](../demos/README.md).
 
+## `native/`
+
+Builds the optional C++ library, and checks that a battle is the same with it and without it --
+see [`native/README.md`](../native/README.md).
+
 ## Perturbed melee-outcome delta (`ci/melee-outcome-delta.sh`)
 
 The acceptance check for a change to melee dynamics.

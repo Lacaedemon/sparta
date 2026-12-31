@@ -40,15 +40,23 @@ static func waits_its_turn(unit: Unit) -> bool:
 			and FordTurn.stands_by(unit, unit.move_target)
 
 
+## Whether `unit` rides off from a charge to charge again (Unit._cycle_charge_tick). Its riders come out of
+## the fight mixed, so one can find a comrade before him in the row that is his.
+static func draws_off(unit: Unit) -> bool:
+	return unit._cycle_recharging and unit.state == Unit.State.MOVING and not unit.in_square()
+
+
 ## Who is on his way to his place (1): every man of a block that keeps its files (`by_file`) and
-## walks to places dealt it, marches, or stands with nothing to do. Nobody of a square or a block that keeps its ranks.
+## walks to places dealt it, marches, or stands with nothing to do, and every rider of a troop that draws
+## off for its next charge (draws_off), whichever way it keeps its men. Nobody else of a square or a block
+## that keeps its ranks.
 ## Nor is the leader a rallied block forms on: he stands where he is.
 static func of(unit: Unit, by_file: bool) -> PackedByteArray:
-	if not by_file:
+	if not by_file and not draws_off(unit):
 		return PackedByteArray()
 	var out := PackedByteArray()
 	out.resize(unit.soldiers)
-	out.fill(1 if (unit.has_move_target and unit.state == Unit.State.MOVING) \
+	out.fill(1 if (unit.state == Unit.State.MOVING and (unit.has_move_target or draws_off(unit))) \
 			or to_places_dealt(unit) or stands_about(unit) else 0)
 	var leader: int = unit._sim_riding_back.find(SoldierPursuitStep.LEADS)
 	if leader >= 0 and leader < out.size():

@@ -205,7 +205,35 @@ func _place_unit(u) -> void:
 	_grid.append(new_row)
 
 
+## Fills an empty tray with an army drawn up in several lines: a row for each line, and the
+## units of a line from left to right as they stand. An army in one line is left to
+## _place_unit(), which wraps it at the tray's width.
+func _lay_out_in_lines(units: Array) -> void:
+	var alive: Array = units.filter(func(u): return (
+			u != null and is_instance_valid(u) and u.state != UnitRef.State.DEAD))
+	var rows: int = 1
+	for u in alive:
+		rows = maxi(rows, u.line_index + 1)
+	if rows == 1:
+		return
+	alive.sort_custom(func(a, b): return a.position.x < b.position.x)
+	var grid: Array = []
+	for _row in range(rows):
+		grid.append([])
+	var widest: int = 1
+	for u in alive:
+		var row: Array = grid[maxi(0, u.line_index)]
+		row.append(u)
+		widest = maxi(widest, row.size())
+	for row in grid:
+		row.resize(widest)
+	_grid = grid
+
+
 func sync_units(all_friendly_units: Array) -> void:
+	if get_units_in_tray_order().is_empty():
+		_lay_out_in_lines(all_friendly_units)
+
 	# Prune dead/freed units -- clear their cell (keeps the grid's shape) rather than
 	# removing it the way a variable-length row used to.
 	for r in _grid:

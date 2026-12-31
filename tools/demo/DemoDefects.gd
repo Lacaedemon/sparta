@@ -89,11 +89,16 @@ const WHIPSAW_MIN_SWING_DEG := 10.0
 ## consecutive samples; calibrated on the dense (per-tick) march transcripts the demo
 ## inputs carry. A sub-floor step pauses a run rather than ending it, for as long as the gap
 ## allows: a dump rounds the facing to 0.01 (about 0.57 degrees), so a block on a slow curve
-## shows single steps of that size far apart, now one way and now the other. Sparse transcripts
+## shows single steps of that size far apart, now one way and now the other. A heading that rests
+## on such an edge shows them back to back, so a step no larger than the rounding can make is read
+## off the slot grid's front instead, which the dump writes to 0.0001 (finer_headings). Sparse transcripts
 ## (60-tick samples) never qualify, and a period-2 flip only shows on per-tick samples.
 const FLUTTER_MIN_SWING_DEG := 0.1
 const FLUTTER_MAX_GAP_TICKS := 4
 const FLUTTER_MAX_RUN := 3
+## The largest step (degrees) that rounding alone can put between two facings dumped to 0.01: each is off
+## by up to half of that on both axes.
+const FACING_ROUNDING_DEG := 0.82
 ## A soldier moving faster than this multiple of the unit's own sprint, sustained for
 ## MIN_SUSTAIN consecutive samples, is super-physical (a single-sample spike is a
 ## legitimate knockback/contact impulse and exempt). Read from GaitLimits.gd -- the leaf
@@ -275,6 +280,22 @@ static func facing_reversals(angles: Array, min_swing: float) -> int:
 			reversals += 1
 		prev_step = step
 	return reversals
+
+
+## The headings `angles` (rad), each step between them no larger than the dump's rounding can make replaced
+## by the step the slot grid's front took (`fronts`, rad, NAN where a dump has none), if that is as small.
+## The grid turns with the heading while a block marches, and its front is written much more finely. A
+## larger step of the front is a new deal of the men's places, not a turn, and a front that has not moved
+## at all is held while the heading turns.
+static func finer_headings(angles: Array, fronts: Array, rounding: float = deg_to_rad(FACING_ROUNDING_DEG)) -> Array:
+	var out: Array = angles.slice(0, 1)
+	for i in range(1, angles.size()):
+		var step: float = angle_difference(float(angles[i - 1]), float(angles[i]))
+		var finer: float = angle_difference(float(fronts[i - 1]), float(fronts[i]))
+		if absf(step) <= rounding and finer != 0.0 and absf(finer) <= rounding:   # false for NAN
+			step = finer
+		out.append(float(out[i - 1]) + step)
+	return out
 
 
 ## Longest run of back-to-back facing reversals (each rotation step at least `min_swing`,
@@ -498,7 +519,7 @@ static func analyze(snapshots: Array) -> Dictionary:
 					"moving": [], "routing": [], "rally_halting": [], "counts": [],
 					"formation": [], "frontage": [],
 					"last_reshape_tick": [], "last_redeal_tick": [], "anchor_held": [],
-					"nnd_min": [], "nnd_med": [], "facing_angle": [], "pos": [],
+					"nnd_min": [], "nnd_med": [], "facing_angle": [], "front_angle": [], "pos": [],
 					"edges": [], "follow_rms": [], "follow_far": [], "misslotted": [], "files": [], "deal": [], "pieces": [],
 					"misslot_judged": [], "walking": [], "following_men": [], "drill": [],
 					"front_missing": [], "opened_aside": [], "wading": [],
@@ -540,6 +561,8 @@ static func analyze(snapshots: Array) -> Dictionary:
 			# The direction the grid's front rank faces, which the relations' frame is read by
 			# (DemoRelational.fronted_turns): absent from dumps before the field, read as none.
 			var front_pair: Array = u["motion_ref"].get("slot_grid", {}).get("front", [0.0, 0.0])
+			s["front_angle"].append(atan2(float(front_pair[1]), float(front_pair[0]))
+					if front_pair != [0.0, 0.0] else NAN)
 			var rd: Dictionary = DemoRelational.read(kept[0], kept[1],
 					spacing_now * MISSLOT_SETTLED_FRAC,
 					0.5 * float(u["motion_ref"].get("file_pitch", spacing_now)),
@@ -777,7 +800,8 @@ static func follow_error_mask(s: Dictionary, base_mask: Array = [], casualties: 
 			else:
 				transit_active = false
 		if mask[i] and s.has("follow_rms") and float(s["follow_rms"][i]) > threshold \
-				and (closing_files(s, i, threshold, jog) or closing_up_from_water(s, i, jog)):
+				and (closing_files(s, i, threshold, jog) or closing_up_from_water(s, i, jog) \
+					or stepping_up(s, i, rp, threshold, jog)):
 			mask[i] = false
 
 	return mask
@@ -797,6 +821,29 @@ static func closing_files(s: Dictionary, i: int, slack: float, jog_speed: float)
 				and float(s["follow_far"][i]) <= aside + slack:
 			return true
 	return false
+
+
+## Seconds a man has to see the man before him fall and set off after him (tuned).
+const STEP_UP_NOTICE: float = 1.0
+
+
+## Whether the men at sample `i` may still be stepping up into the places of the fallen: no man is farther
+## from his place than one rank's depth (`rank_pitch`, wu) for each man lost of late, give or take `slack`
+## (wu), and the last loss is no longer ago than the farthest man's walk takes at `jog_speed` (wu/s) and
+## `notice` seconds. Horse stand 6 m deep by rank, so a rider whose front man falls is that far from his new
+## place at once, and rides it in about 2 s. A block astray for longer, or farther, is judged.
+static func stepping_up(s: Dictionary, i: int, rank_pitch: float, slack: float, jog_speed: float,
+		notice: float = STEP_UP_NOTICE) -> bool:
+	if not s.has("counts") or s["counts"].size() <= i or s["follow_far"].size() <= i:
+		return false
+	var far: float = float(s["follow_far"][i])
+	var walk: float = far / maxf(1.0, jog_speed) + notice
+	var lost: int = 0
+	for k in range(i, 0, -1):
+		if float(int(s["ticks"][i]) - int(s["ticks"][k])) / 60.0 > walk:
+			break
+		lost += maxi(0, int(s["counts"][k - 1]) - int(s["counts"][k]))
+	return lost > 0 and far <= rank_pitch * float(lost) + slack
 
 
 ## Whether the men at sample `i` are strung out by a river: some of them are still wading, each at his own
@@ -872,17 +919,20 @@ static func _unit_verdicts(uid: int, s: Dictionary) -> Array:
 	# Facing whipsaw while marching.
 	var moving_angles: Array = []
 	var flutter_angles: Array = []
+	var flutter_fronts: Array = []
 	var flutter_ticks: Array = []
 	for i in range(n):
 		if s["moving"][i]:
 			moving_angles.append(s["facing_angle"][i])
 			if not (bool(s["engaged"][i]) or bool(s["in_enemy_contact"][i])):
 				flutter_angles.append(s["facing_angle"][i])
+				flutter_fronts.append(s["front_angle"][i])
 				flutter_ticks.append(s["ticks"][i])
 	var reversals: int = facing_reversals(moving_angles, deg_to_rad(WHIPSAW_MIN_SWING_DEG))
 	out.append({"uid": uid, "metric": "facing_whipsaw", "pass": reversals <= WHIPSAW_MAX_REVERSALS,
 			"worst": reversals, "threshold": WHIPSAW_MAX_REVERSALS})
-	var flutter: int = longest_flutter_run(flutter_ticks, flutter_angles,
+	var flutter: int = longest_flutter_run(flutter_ticks,
+			finer_headings(flutter_angles, flutter_fronts),
 			deg_to_rad(FLUTTER_MIN_SWING_DEG), FLUTTER_MAX_GAP_TICKS)
 	out.append({"uid": uid, "metric": "facing_flutter", "pass": flutter <= FLUTTER_MAX_RUN,
 			"worst": flutter, "threshold": FLUTTER_MAX_RUN})

@@ -131,6 +131,7 @@ scripts/
     CampaignLevy.gd      The new men each province raises
     CampaignMap.gd       Renders provinces, handles clicks, runs the enemy turn
     CampaignHUD.gd       Turn banner, End Turn, standings, victory overlay
+native/                Optional C++ library that speeds up big battles (see native/README.md)
 data/campaigns/        Campaign map data files (one JSON per campaign) -- add a JSON + a
                        Campaigns.gd row to ship a new campaign
 assets/                CC0 art goes here (see ASSETS.md) -- not required to run

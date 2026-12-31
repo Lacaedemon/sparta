@@ -52,11 +52,13 @@ func _init(p_points: PackedVector2Array, p_cell: float) -> void:
 
 ## The points that stood (when the grid was built) within `within` of `p` along each axis,
 ## and maybe a few more.
+## native/src/ copies this in C++ (native/README.md): change both together.
 func near(p: Vector2, within: float) -> PackedInt32Array:
 	return box(p - Vector2(within, within), p + Vector2(within, within))
 
 ## The points that stood (when the grid was built) in the box from `lo` to `hi`, and maybe a
 ## few more.
+## native/src/ copies this in C++ (native/README.md): change both together.
 func box(lo: Vector2, hi: Vector2) -> PackedInt32Array:
 	var out := PackedInt32Array()
 	var seen: int = 0
