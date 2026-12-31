@@ -1,0 +1,4 @@
+{
+  "skip": true,
+  "reason": "Neither fix shows in a battle a player can order. A turn ordered in one drill after a file double is not on any key yet, so a unit test plays it. The march fix is about rounding: 72 foot who swing to two new marks as they march stand in the same places, to the last digit, before and after, because nobody there is far enough behind to need the extra push."
+}

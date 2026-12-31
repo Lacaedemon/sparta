@@ -10367,6 +10367,9 @@ func quarter_turn_explicatio(dir: int,
 func _arm_combo_step(step: Order) -> bool:
 	match step.type:
 		Order.Type.ABOUT_FACE, Order.Type.QUARTER_TURN:
+			# The turn is the later step, so a re-square the last one left waiting is dropped, as a
+			# drill on its own drops one (_start_atomic_response): it would square this turn away.
+			_resquare_pending = false
 			_arm_in_place_turn(step)
 			return true
 		Order.Type.FRONTAGE:
