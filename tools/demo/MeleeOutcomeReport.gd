@@ -17,7 +17,8 @@ static func markdown(result: Dictionary, config: Dictionary, base: Dictionary,
 	var flagged: Array = rows.filter(func(r: Dictionary) -> bool: return r["flag"])
 	var small: Array = rows.filter(func(r: Dictionary) -> bool:
 			return r["significant"] and not r["flag"] and r["status"] != "not comparable")
-	var blind: Array = tested.filter(func(r: Dictionary) -> bool: return r["min_p"] > result["level"])
+	var blind: Array = tested.filter(func(r: Dictionary) -> bool:
+			return not r["counted"] or r["min_p"] > result["level"])
 	var runs: Array = []
 	for clip in base:
 		runs.append(base[clip].size())
@@ -40,11 +41,13 @@ static func markdown(result: Dictionary, config: Dictionary, base: Dictionary,
 			str(cfg["min_effect"]), str(cfg["min_pp"])])
 	lines.append("")
 	lines.append(("**No flag is not evidence of no effect.** One row must reach p <= %s to be flagged "
-			+ "alone. %d of %d tested rows cannot reach it with any change. The MDS column is the "
+			+ "alone. %d of %d tested rows cannot be flagged alone by any change%s. The MDS column is the "
 			+ "change a row would flag with %s%% power, never below its threshold: smaller changes "
 			+ "are usually missed. %d row(s) are not comparable, because their two sides left "
 			+ "significantly different shares of runs unobserved.") % [
 			str(snappedf(result["level"], 0.000001)), blind.size(), tested.size(),
+			", so the correction counts the other %d" % result["family"] \
+					if result["family"] < result["tested"] else "",
 			str(int(100.0 * float(cfg["power"]))), unlike.size()])
 	lines.append("")
 	if flagged.is_empty():

@@ -49,6 +49,8 @@
 #   MELEE_DELTA_ALPHA       False discovery rate (default 0.05).
 #   MELEE_DELTA_CORRECTION  "bh" (default, Benjamini-Hochberg) or "by" (Benjamini-Yekutieli,
 #                           valid under any dependence between rows, at a power cost).
+#   MELEE_DELTA_FAMILY      "testable" (default: the correction counts only the rows that could be
+#                           flagged) or "all" (it counts every tested row).
 #   MELEE_DELTA_MIN_EFFECT  A row's threshold as a multiple of its own run-to-run spread
 #                           (default 0.5).
 #   MELEE_DELTA_FLOOR_METRES / MELEE_DELTA_FLOOR_MEN
@@ -279,6 +281,7 @@ GODOT_ARGS=(--clips "$COMPARED"
   --seeds-base "$(seq -s, 1 "$K")"
   --seeds-head "$(seq -s, $(( 1 + HEAD_OFFSET )) $(( K + HEAD_OFFSET )))"
   --alpha "${MELEE_DELTA_ALPHA:-0.05}" --correction "${MELEE_DELTA_CORRECTION:-bh}"
+  --family "${MELEE_DELTA_FAMILY:-testable}"
   --min-effect "${MELEE_DELTA_MIN_EFFECT:-0.5}" --floor-ticks "$STEP"
   --floor-metres "${MELEE_DELTA_FLOOR_METRES:-0.1}" --floor-men "${MELEE_DELTA_FLOOR_MEN:-1}"
   --min-runs "${MELEE_DELTA_MIN_RUNS:-4}" --min-pp "${MELEE_DELTA_MIN_PP:-20}" --step "$STEP"

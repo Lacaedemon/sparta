@@ -44,6 +44,8 @@ const UNOBSERVED := ":unobserved"
 ## Defaults for every tunable; each can be overridden through `config`.
 ##   alpha        false discovery rate
 ##   correction   "bh" (Benjamini-Hochberg) or "by" (Benjamini-Yekutieli)
+##   family       which rows the correction counts: "testable" (Gilbert's 2005 step after Tarone:
+##                only the rows that could be flagged, OutcomeStats.testable) or "all"
 ##   min_effect   rank-row threshold as a multiple of the row's run-to-run spread
 ##   floor_*      smallest rank-row threshold per unit: the snapshot cadence for ticks, and
 ##                the measurement resolution for metres and men
@@ -56,6 +58,7 @@ const UNOBSERVED := ":unobserved"
 const DEFAULTS := {
 	"alpha": 0.05,
 	"correction": "bh",
+	"family": "testable",
 	"min_effect": 0.5,
 	"floor_ticks": 5.0,
 	"floor_metres": 0.1,
@@ -140,9 +143,10 @@ static func single_row_level(m: int, config: Dictionary) -> float:
 
 
 ## Compare every clip. `base` and `head` map clip name -> Array of per-run metric
-## dictionaries. Returns {"rows": [...], "tested": int, "level": float} where each row is
+## dictionaries. Returns {"rows": [...], "tested": int, "family": int, "level": float}: how many rows
+## were tested, how many of them the correction counts, and the level one row must reach. Each row is
 ## {clip, metric, kind, unit, n_base, n_head, dropped_base, dropped_head, base, head,
-## never_base, never_head, shift, threshold, p, min_p, mds, mds_unit, status, significant,
+## never_base, never_head, shift, threshold, p, min_p, mds, mds_unit, status, counted, significant,
 ## flag}. status is "tested", "identical", "too few runs" or "not comparable"; base and head
 ## are medians for a rank row and percentages for a proportion row.
 static func compare(base: Dictionary, head: Dictionary, config: Dictionary = {}) -> Dictionary:
@@ -184,15 +188,19 @@ static func compare(base: Dictionary, head: Dictionary, config: Dictionary = {})
 				censor["_parent"] = row
 				rows.append(censor)
 	var tested: Array = rows.filter(func(r: Dictionary) -> bool: return r["status"] == "tested")
-	var p_values: Array = tested.map(func(r: Dictionary) -> float: return r["p"])
+	for r in tested:
+		r["min_p"] = _min_p(r)
+	var counted: Array = _family(tested, cfg)
+	var p_values: Array = counted.map(func(r: Dictionary) -> float: return r["p"])
 	var rejected: Array = OutcomeStats.benjamini_yekutieli(p_values, float(cfg["alpha"])) \
 			if str(cfg["correction"]) == "by" \
 			else OutcomeStats.benjamini_hochberg(p_values, float(cfg["alpha"]))
-	var level: float = single_row_level(tested.size(), cfg)
-	for i in range(tested.size()):
-		var r: Dictionary = tested[i]
+	var level: float = single_row_level(counted.size(), cfg)
+	for i in range(counted.size()):
+		var r: Dictionary = counted[i]
 		r["significant"] = rejected[i]
 		r["flag"] = rejected[i] and absf(r["shift"]) >= r["threshold"]
+		r["counted"] = true
 		_detectable(r, level, cfg)
 	for r in rows:
 		if r.has("_parent") and r["significant"]:
@@ -202,7 +210,18 @@ static func compare(base: Dictionary, head: Dictionary, config: Dictionary = {})
 	for r in rows:
 		for k in ["_b", "_h", "_parent"]:
 			r.erase(k)
-	return {"rows": rows, "tested": tested.size(), "level": level}
+	return {"rows": rows, "tested": tested.size(), "family": counted.size(), "level": level}
+
+
+## The tested rows the correction counts (config's `family`).
+static func _family(tested: Array, cfg: Dictionary) -> Array:
+	if str(cfg["family"]) == "all":
+		return tested
+	var kept: Array = OutcomeStats.testable(
+			tested.map(func(r: Dictionary) -> float: return r["min_p"]),
+			func(k: int) -> float: return single_row_level(k, cfg))
+	return range(tested.size()).filter(func(i: int) -> bool: return kept[i]).map(
+			func(i: int) -> Dictionary: return tested[i])
 
 
 ## Mark a travel_<n> row "not comparable" when its clip's removed_by_<n> row, or that row's
@@ -242,7 +261,7 @@ static func _value_row(clip: String, key: String, b: Dictionary, h: Dictionary,
 		"never_base": bv.count(NEVER), "never_head": hv.count(NEVER),
 		"shift": OutcomeStats.hodges_lehmann(bv, hv), "threshold": threshold(key, bv, cfg),
 		"p": 1.0, "min_p": 1.0, "mds": INF, "mds_unit": metric_unit(key), "status": "tested",
-		"significant": false, "flag": false, "_b": bv, "_h": hv,
+		"counted": false, "significant": false, "flag": false, "_b": bv, "_h": hv,
 	}
 	var min_runs: int = maxi(1, int(cfg["min_runs"]))
 	if bv.size() < min_runs or hv.size() < min_runs:
@@ -265,7 +284,7 @@ static func _proportion_row(clip: String, key: String, x1: int, n1: int, x2: int
 		"base": p1, "head": p2, "never_base": 0, "never_head": 0,
 		"shift": p2 - p1, "threshold": threshold(key, [], cfg),
 		"p": 1.0, "min_p": 1.0, "mds": INF, "mds_unit": "pp", "status": "tested",
-		"significant": false, "flag": false, "_b": [x1, n1], "_h": [x2, n2],
+		"counted": false, "significant": false, "flag": false, "_b": [x1, n1], "_h": [x2, n2],
 	}
 	var min_runs: int = maxi(1, int(cfg["min_runs"]))
 	if n1 < min_runs or n2 < min_runs:
@@ -277,23 +296,30 @@ static func _proportion_row(clip: String, key: String, x1: int, n1: int, x2: int
 	return row
 
 
-## Fill a tested row's smallest attainable p and minimum detectable change at `level`.
+## The smallest p-value a tested row could give, however its pooled values fell to the two sides.
+static func _min_p(r: Dictionary) -> float:
+	if r["kind"] != "proportion":
+		return OutcomeStats.min_attainable_p(r["_b"], r["_h"])
+	var x: int = r["_b"][0] + r["_h"][0]
+	var n1: int = r["_b"][1]
+	var n2: int = r["_h"][1]
+	var all_base: int = mini(x, n1)
+	var all_head: int = mini(x, n2)
+	return minf(OutcomeStats.fisher_p(all_base, n1, x - all_base, n2),
+			OutcomeStats.fisher_p(x - all_head, n1, all_head, n2))
+
+
+## Fill a tested row's minimum detectable change at `level`.
 static func _detectable(r: Dictionary, level: float, cfg: Dictionary) -> void:
 	var power: float = float(cfg["power"])
 	var trials: int = int(cfg["trials"])
 	if r["kind"] == "proportion":
-		var x: int = r["_b"][0] + r["_h"][0]
 		var n1: int = r["_b"][1]
 		var n2: int = r["_h"][1]
-		var all_base: int = mini(x, n1)
-		var all_head: int = mini(x, n2)
-		r["min_p"] = minf(OutcomeStats.fisher_p(all_base, n1, x - all_base, n2),
-				OutcomeStats.fisher_p(x - all_head, n1, all_head, n2))
 		var change: float = OutcomePower.proportion_change(float(r["_b"][0]) / n1, n1, n2, level,
 				power, trials)
 		r["mds"] = maxf(100.0 * change, r["threshold"])
 		return
-	r["min_p"] = OutcomeStats.min_attainable_p(r["_b"], r["_h"])
 	if r["min_p"] > level:
 		r["mds"] = INF
 		return

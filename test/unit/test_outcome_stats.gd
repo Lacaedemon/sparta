@@ -170,3 +170,15 @@ func test_benjamini_yekutieli_divides_by_the_harmonic_number() -> void:
 	# m = 3, H = 1.8333: BY thresholds 0.00909, 0.01818, 0.02727; BH 0.0167, 0.0333, 0.05.
 	assert_eq(OutcomeStats.benjamini_yekutieli([0.03, 0.005, 0.015], 0.05), [false, true, true])
 	assert_eq(OutcomeStats.benjamini_hochberg([0.03, 0.005, 0.015], 0.05), [true, true, true])
+
+
+func _level(k: int) -> float:
+	return 0.05 / k
+
+
+func test_testable_keeps_the_rows_that_can_reach_the_level_among_their_own_number() -> void:
+	# Three rows reach 0.05, more than one, and two reach 0.05 / 2: K is 2.
+	assert_eq(OutcomeStats.testable([0.001, 0.02, 0.03, 0.2], _level), [true, true, false, false])
+	assert_eq(OutcomeStats.testable([0.001, 0.001, 0.001], _level), [true, true, true], "all reach it")
+	assert_eq(OutcomeStats.testable([0.5, 0.9], _level), [false, false], "none can be flagged")
+	assert_eq(OutcomeStats.testable([], _level), [])

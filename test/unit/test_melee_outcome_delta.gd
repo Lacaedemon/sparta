@@ -236,6 +236,38 @@ func test_single_row_level_bh_and_by() -> void:
 			0.005 / OutcomeStats.harmonic(10), 1e-12)
 
 
+## One clip whose first row runs higher on head, beside `rare` rows seen in one run of 16 on one side,
+## which no change could flag among so many.
+func _with_rare_rows(rare: int, config: Dictionary) -> Dictionary:
+	var sides: Array = [[], []]
+	for side in range(2):
+		for i in range(16):
+			var run: Dictionary = {"uid0_break": 10 * i + 45 * side}
+			for k in range(rare):
+				run["uid%d_removed_by_60" % (k + 1)] = 1 if side == 0 and i == k % 16 else 0
+			sides[side].append(run)
+	return MeleeOutcomeDelta.compare({"c": sides[0]}, {"c": sides[1]}, config)
+
+
+func test_rows_that_no_change_could_flag_do_not_count_against_the_others() -> void:
+	var alone: Dictionary = _with_rare_rows(0, {})
+	var p: float = alone["rows"][0]["p"]
+	assert_between(p, 0.05 / 41.0, 0.05, "precondition: small enough alone, too large among 41 rows")
+	var all: Dictionary = _with_rare_rows(40, {"family": "all"})
+	assert_eq([all["tested"], all["family"]], [41, 41])
+	assert_eq(all["rows"].filter(func(r: Dictionary) -> bool: return r["flag"]).size(), 0)
+	var kept: Dictionary = _with_rare_rows(40, {})
+	assert_eq([kept["tested"], kept["family"]], [41, 1])
+	assert_almost_eq(float(kept["level"]), 0.05, 1e-12)
+	var flagged: Array = kept["rows"].filter(func(r: Dictionary) -> bool: return r["flag"])
+	assert_eq(flagged.map(func(r: Dictionary) -> String: return r["metric"]), ["uid0_break"])
+	var left_out: Array = kept["rows"].filter(func(r: Dictionary) -> bool: return not r["counted"])
+	assert_eq(left_out.size(), 40)
+	assert_true(left_out.all(func(r: Dictionary) -> bool: return r["mds"] == INF))
+	assert_string_contains(MeleeOutcomeReport.markdown(kept, {}, {"c": []}),
+			"40 of 41 tested rows cannot be flagged alone by any change, so the correction counts the other 1")
+
+
 func test_metric_units_and_thresholds() -> void:
 	assert_eq(MeleeOutcomeDelta.metric_unit("team_0_men"), "men")
 	assert_eq(MeleeOutcomeDelta.metric_unit("uid3_travel_150"), "metres")

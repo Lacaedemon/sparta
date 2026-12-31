@@ -221,6 +221,21 @@ static func benjamini_yekutieli(p_values: Array, q: float) -> Array:
 	return benjamini_hochberg(p_values, q / harmonic(p_values.size()))
 
 
+## Which rows can be flagged at all, given the smallest p-value each could reach
+## (`min_p_values`): Tarone's step, which Gilbert (2005) puts before Benjamini-Hochberg. With K
+## the smallest number for which no more than K rows can reach `level_for`(K), the level one row must
+## reach on its own among K, those rows are kept. A row's smallest p-value depends only on its pooled
+## values, never on which side they fell, so leaving out the rest does not favour either side.
+static func testable(min_p_values: Array, level_for: Callable) -> Array:
+	var reach: Callable = func(level: float) -> Array:
+		return min_p_values.map(func(p) -> bool: return float(p) <= level)
+	for k in range(1, min_p_values.size() + 1):
+		var kept: Array = reach.call(level_for.call(k))
+		if kept.count(true) <= k:
+			return kept
+	return []
+
+
 ## 1 + 1/2 + ... + 1/m; 1.0 for m <= 1.
 static func harmonic(m: int) -> float:
 	var h: float = 0.0
