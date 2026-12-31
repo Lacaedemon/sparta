@@ -1144,9 +1144,11 @@ var _accel_mps2: float = 0.0
 ## the player.
 func _dynamic_stats(u) -> String:
 	var profile: Dictionary = u.combat_profile()
-	var hp: Vector2 = UnitStats.mean_sd_positive(u._sim_soldier_hp)
+	# Far from every foe a unit has no men of its own to read, and goes at one pace.
+	var far: bool = u.tier == FormationTier.FAR
+	var hp: Vector2 = TierTransition.far_health(u) if far else UnitStats.mean_sd_positive(u._sim_soldier_hp)
 	var mean_mps: float = DistanceLegend.mps_for_world_speed(
-			UnitStats.mean_body_speed(u._sim_body_vel, u._sim_soldier_hp),
+			u.current_speed if far else UnitStats.mean_body_speed(u._sim_body_vel, u._sim_soldier_hp),
 			BattleRef.WORLD_UNITS_PER_METER, BattleRef.SPEED_SCALE)
 	_track_accel(u, mean_mps)
 	var gait: int = u.ordered_gait()
@@ -1160,9 +1162,9 @@ func _dynamic_stats(u) -> String:
 	# or the far tier's single aggregate scalar with no spread. Zero is a real stamina
 	# value, so mean_sd_living reads it while filtering dead bodies awaiting the reap.
 	var stamina: Vector2 = Vector2(u.mean_soldier_stamina(), 0.0) \
-			if u.tier == FormationTier.FAR else UnitStats.mean_sd_living(
+			if far else UnitStats.mean_sd_living(
 					u._sim_soldier_stamina, u._sim_soldier_hp)
-	if u.tier != FormationTier.FAR and u._sim_soldier_stamina.is_empty():
+	if not far and u._sim_soldier_stamina.is_empty():
 		stamina = Vector2(profile["max_stamina"], 0.0)   # bodies not seeded yet
 	return "\n".join([
 		"HP per man: %.0f ±%.0f of %.0f" % [hp.x, hp.y, profile["max_health"]],
