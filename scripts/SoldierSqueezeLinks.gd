@@ -48,8 +48,11 @@ static func build(c: SoldierPushBack.Crowd, pairs: PackedInt32Array, touching: P
 	for i in range(n):
 		if c.down[i] == 1:
 			continue   # felled this tick: his legs push nothing
-		# His whole own step into the rock and the trunks, however far short it began.
-		var into: float = PushBackHold.rock_into(c, i, own_step(c, i))
+		# His whole own step into the rock and the trunks, however far short it began: the rock's faces
+		# read as for the rock alone, the trunks as round bodies, and the more of the two, as a corner's
+		# two faces bear.
+		var own: Vector2 = own_step(c, i)
+		var into: float = maxf(PushBackHold.rock_into(c, i, own), RockFaces.borne(PushBackHold.trunk_ways(c, i), own))
 		if into > PushBackRoundoff.at(c.pos[i]):
 			drive[i] = maxf(drive[i], minf(c.strength[i], c.mass[i] * into / (delta * delta)))
 			frac[i] = into / (into + wide[i])
