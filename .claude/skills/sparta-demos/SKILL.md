@@ -716,6 +716,17 @@ check the selection-commit timing before suspecting the key name or the dispatch
 after a `box` at tick 10 -- the release lands at tick 26, so the command hit an empty
 selection; moved to tick 40.)
 
+## Pin what a `box` selects
+
+A box can also take in a unit you did not mean.
+`Unit.intersects_rect` tests the regiment's position, the middle of its block, its men, and the middle of its raised standard,
+which is drawn above the block and so over the ground of a unit that stands behind it.
+The next order then goes to every unit selected, and a relief became a plain move in two clips that way.
+
+- **Do:** add `{"tick": <box tick + 17 or later>, "selected": [uids]}` to the clip's `expect`
+  when the box stands close to a unit that it must not catch.
+- **Don't:** count on the HUD's "(+1 more)", which nothing checks.
+
 ## A tightly-drawn `box` can silently exclude a unit sitting right at its edge
 
 `DemoInputRecorder._drag`'s interpolated motion steps only reach `from.lerp(to, 15.0/16.0)`

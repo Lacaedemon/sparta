@@ -608,7 +608,7 @@ enough to make the data it checks exist; the analyzer evaluates them offline:
     --script demos/inputs/<name>.json
 ```
 
-Two optional keys widen what an entry can say:
+Three optional keys widen what an entry can say:
 
 - `"tol": N` -- match a number, or each component of an `[x, y]` pair such as `position`,
   within `N` (inclusive) instead of exactly.
@@ -620,6 +620,14 @@ Two optional keys widen what an entry can say:
   range, i.e. that snapshot carries no record for its uid while an earlier one did.
   A uid that never appeared, or any snapshot inside the range with no `units` list,
   fails rather than passing.
+
+- `"selected": [uids]` -- in place of `uid`, `field` and `value`: exactly these units are selected,
+  in whatever order they are named.
+  `[]` says that nothing is selected.
+  A box can catch a unit by the raised standard it carries, which is drawn over the ground behind it,
+  and the next order then goes to that unit as well.
+  Read it at least 17 ticks after a `box` step, which takes that long to close.
+  Only a clip with such an entry has `selected` in its dumps.
 
 Five fields read the men themselves from a FULL dump (`SPARTA_DEMO_STATE_FULL=1`, which CI's
 defect scan uses), each man against the men he follows through the dump's `relations`
