@@ -4,6 +4,7 @@
 #include "crowd.hpp"
 
 #include <godot_cpp/variant/array.hpp>
+#include <godot_cpp/variant/dictionary.hpp>
 
 namespace sparta {
 
@@ -30,6 +31,10 @@ public:
 	// PushBackFelt._scatter's lists, `firsts` being each unit's first man in the crowd, and then its size.
 	godot::Array felt_lists(const godot::Ref<godot::RefCounted> &crowd,
 			const godot::PackedInt32Array &firsts);
+
+	// How often touching and felt_lists have run since the library was loaded: a test's proof that the
+	// scripts call them.
+	godot::Dictionary felt_runs() const;
 
 	// How many men the last pass read off the grid, for SimOps.GRID_CANDIDATE.
 	int64_t candidates() const;

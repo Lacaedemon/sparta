@@ -8,7 +8,15 @@ using namespace godot;
 
 namespace sparta {
 
+namespace {
+
+int64_t touchings = 0;
+int64_t listings = 0;
+
+} // namespace
+
 void SpartaPushBack::touching(const Ref<RefCounted> &crowd, const PackedInt32Array &pairs) {
+	touchings++;
 	Crowd c;
 	c.k = constants;
 	if (!c.load(crowd)) {
@@ -34,6 +42,7 @@ void SpartaPushBack::touching(const Ref<RefCounted> &crowd, const PackedInt32Arr
 }
 
 Array SpartaPushBack::felt_lists(const Ref<RefCounted> &crowd, const PackedInt32Array &firsts) {
+	listings++;
 	const PackedInt32Array group = crowd->get("group");
 	const PackedInt32Array felt_by = crowd->get("felt_by");
 	const int64_t n = group.size();
@@ -63,6 +72,13 @@ Array SpartaPushBack::felt_lists(const Ref<RefCounted> &crowd, const PackedInt32
 		}
 		out.append(men);
 	}
+	return out;
+}
+
+Dictionary SpartaPushBack::felt_runs() const {
+	Dictionary out;
+	out["touching"] = touchings;
+	out["felt_lists"] = listings;
 	return out;
 }
 

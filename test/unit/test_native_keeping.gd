@@ -163,5 +163,6 @@ func test_the_library_ran() -> void:
 		return
 	NativeSim.enabled = true
 	var runs: Dictionary = NativeSim.keeping().runs()
+	runs.merge(NativeSim.push_back().felt_runs())
 	for what: String in runs:
 		assert_gt(runs[what], 0, what)
