@@ -4347,6 +4347,7 @@ func _think(delta: float) -> void:
 								or _sim_soldier_pos[guide].distance_to(current_order.target_pos + post) > guide_reach():
 							break
 						walked_to = current_order.target_pos
+					ordered_facing = Vector2.ZERO
 					has_move_target = false
 					retire_current_order()
 		else:
@@ -5847,7 +5848,8 @@ func _settle_engage_turn() -> void:
 ## at a time, on every tick the block is out of contact and not turning in place
 ## (_bleed_absorbed_fold); an order (_square_fold_for_order) or the rally squares it sooner with
 ## the rest of the fold. Like a snap-absorb, it clears the drill record (_drill_turn_fold).
-## TODO(#1860): a drilled quarter under an absorbed fold loses its one-step re-deal.
+## A drilled quarter under such a turn is thus not dealt again in one step: the block comes round as
+## it marches off, where a re-deal sends its men back to form first and costs it ten seconds.
 func _face_dir(dir: Vector2, absorb: bool = false) -> void:
 	if dir.length_squared() <= 0.0001:
 		return
@@ -8359,7 +8361,8 @@ func stands_unordered() -> bool:
 ## The points the guide (man `guide`) walks: on a march (marches_on_guide), his own post in the
 ## block laid at the order's destination on the leg's front (GuideWheel; unchanged where it does not wheel), where the order's geometry puts
 ## the right-hand file leader, then his post at the end of each queued leg that will march on him
-## too (_rolls_on) with no wheel between, so he walks a route of legs through without halting at each; otherwise
+## too (_rolls_on) with no wheel between, so he walks a route of legs through without halting at each,
+## short of one the men turn about for (NextLeg.needs_a_turn_about), where he halts first; otherwise
 ## guide_path. That he walks on through a leg's end, slowing only for the turn
 ## (SoldierKeepingGuide.step), is the sim's own modelling. Until the order has reached the men
 ## (order_response_delay) he keeps walking what he was walking when it came (_guide_held_route,
@@ -8379,7 +8382,8 @@ func guide_route(guide: int) -> PackedVector2Array:
 	if GuideWay.mark(self) == move_target:
 		route[0] = ComingOut.led_to(self, move_target) + post
 	for k in range(1, orders.size()):
-		if not _rolls_on(orders[k]) or GuideWheel.wheels_between(self, orders[k - 1].target_pos \
+		if not _rolls_on(orders[k]) or (k == 1 and NextLeg.needs_a_turn_about(self)) \
+				or GuideWheel.wheels_between(self, orders[k - 1].target_pos \
 				if k > 1 else move_target, orders[k].target_pos):
 			break
 		route.append(orders[k].target_pos + post)

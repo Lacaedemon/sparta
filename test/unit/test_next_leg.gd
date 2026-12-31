@@ -40,6 +40,7 @@ func _come_to_the_next(u: Unit) -> void:
 func test_foot_turn_about_for_a_leg_back() -> void:
 	var u: Unit = _on_a_way(Vector2(1000, 500))
 	assert_true(NextLeg.goes_back(u), "it must stop before it can go back")
+	assert_true(NextLeg.needs_a_turn_about(u), "and the men must turn")
 	_come_to_the_next(u)
 	assert_true(u.is_order_turning(), "the men turn about first")
 	assert_false(u.has_move_target, "the march waits for them")
@@ -67,6 +68,7 @@ func test_a_thin_line_of_horse_wheels_round_on_the_move() -> void:
 
 func test_a_short_step_back_is_walked_facing_the_old_way() -> void:
 	var u: Unit = _on_a_way(Vector2(1000, 970))
+	assert_false(NextLeg.needs_a_turn_about(u), "a step back needs none")
 	_come_to_the_next(u)
 	assert_false(u.is_order_turning(), "nobody turns for so little")
 	assert_true(u.has_move_target, "the march starts at once")
@@ -80,6 +82,18 @@ func test_a_leg_onward_or_to_the_side_is_the_same_march() -> void:
 		_come_to_the_next(u)
 		assert_false(u.is_order_turning(), "%s: no halt for a drill" % next)
 		assert_true(u.has_move_target, "%s: it marches on" % next)
+
+
+func test_a_spot_given_twice_counts_once() -> void:
+	var u: Unit = _on_a_way(Vector2(1000, 1002))
+	u.append_order(Order.new_move(Vector2(1000, 500)))
+	assert_true(NextLeg.needs_a_turn_about(u), "the leg after the second click goes back")
+
+
+func test_no_march_queued_goes_nowhere() -> void:
+	var u: Unit = _on_a_way(Vector2(1000, 500))
+	u.orders.resize(1)
+	assert_false(NextLeg.goes_back(u), "nothing follows")
 
 
 func test_a_block_told_which_way_to_face_does_not_turn_about() -> void:
@@ -107,13 +121,22 @@ func _there_and_back(type: String, men: int) -> Array:
 	_battle.enqueue_order([u.uid], from + Vector2(0, 100), _battle.ORDER_APPEND_WAYPOINT)
 	var backward := 0.0
 	var before: Vector2 = u.position
+	var turns_from := Vector2.INF
+	var slid := 0.0
 	for t in range(1800):
 		await get_tree().physics_frame
 		backward = maxf(backward, -(u.position - before).dot(u.facing) / TICK)
 		before = u.position
+		if not u.is_order_turning():
+			turns_from = Vector2.INF
+		elif not turns_from.is_finite():
+			turns_from = u.position
+		else:
+			slid = maxf(slid, u.position.distance_to(turns_from))
 		if t > 60 and u.current_order == null:
 			break
 	assert_null(u.current_order, "both legs are done")
+	assert_lt(slid, 1.0, "it stands on the first mark before it turns about")
 	assert_lt(u.position.distance_to(from + Vector2(0, 100)), 10.0, "it stands on the last mark")
 	assert_almost_eq(u.facing.angle_to(Vector2.UP), 0.0, 0.05, "facing the way it came back")
 	return [backward, u]

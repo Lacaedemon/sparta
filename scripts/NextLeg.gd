@@ -14,8 +14,25 @@ class_name NextLeg
 ## Whether the leg after the one `u` is on leads back behind it, so that it must come to a stand on
 ## this one's mark before it can go there.
 static func goes_back(u: Unit) -> bool:
-	return u._has_queued_move_leg() \
-			and UnitManeuver.is_rear_move(u.facing, u.orders[1].target_pos - u.move_target)
+	return UnitManeuver.is_rear_move(u.facing, _way_on(u))
+
+
+## Whether it goes back far enough for the men to turn about: a short step back they walk as they stand.
+static func needs_a_turn_about(u: Unit) -> bool:
+	return goes_back(u) and not UnitManeuver.is_backstep(u.facing, _way_on(u))
+
+
+## The way from the mark `u` is on its way to, to the next one. A spot given twice, the second within
+## the guide's reach of the first, counts once. Zero with no march queued.
+static func _way_on(u: Unit) -> Vector2:
+	var way := Vector2.ZERO
+	for k in range(1, u.orders.size()):
+		if u.orders[k].type != Order.Type.MOVE:
+			break
+		way = u.orders[k].target_pos - u.move_target
+		if way.length() > u.guide_reach():
+			break
+	return way
 
 
 ## Turn `u` about for `order`, the leg it has just come to. True when the turn is under way, and the
