@@ -219,6 +219,7 @@ DEMOS=(
   "riders_round_the_ridge|demos/inputs/riders-round-the-ridge-2074.json|30|800|720|input"
   "rider_carries_the_order|demos/inputs/rider-carries-the-order.json|30|300|720|input"
   "word_along_the_line|demos/inputs/word-along-the-line.json|30|270|720|input"
+  "units_answer_together|demos/inputs/units-answer-together-1732.json|30|450|720|input"
   "word_comes_back|demos/inputs/word-comes-back.json|30|330|720|input"
   "second_line_goes_in|demos/inputs/two-lines-go-in-2489.json|30|950|720|input"
 )
