@@ -1831,14 +1831,14 @@ static func _read_keeper_off_men(unit: Unit, n: int, delta: float) -> void:
 
 
 ## A routed unit's readout of its `n` men: `position` their centroid, `facing` the sum of their
-## facings (kept when they cancel out), and _body_follow_vel the centroid's motion this tick.
+## ways they are to face, however far their bodies have come round (kept when they cancel out), and _body_follow_vel the centroid's motion this tick.
 static func _read_router_off_men(unit: Unit, n: int, delta: float) -> void:
 	unit._step_slots_for_couple_valid = false
 	var centre := Vector2.ZERO
 	var heading := Vector2.ZERO
 	for i in range(n):
 		centre += unit._sim_soldier_pos[i]
-		heading += unit.soldier_facing(i)
+		heading += unit._sim_soldier_facing[i] if i < unit._sim_soldier_facing.size() else unit.facing
 	centre /= float(n)
 	unit._body_follow_vel = (centre - unit.position) / delta if delta > 0.0 else Vector2.ZERO
 	unit.position = centre

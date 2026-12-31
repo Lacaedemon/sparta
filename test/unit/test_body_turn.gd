@@ -84,3 +84,17 @@ func test_a_fallen_man_takes_his_own_body_out() -> void:
 	SoldierMelee.reap(u, null)
 	assert_eq(u._sim_body_facing.size(), 23, "one to a man")
 	assert_does_not_have(Array(u._sim_body_facing), Vector2.LEFT, "his went with him")
+
+
+func test_a_routed_units_heading_is_the_way_its_men_run_and_not_how_they_have_turned() -> void:
+	var u := _make(0, Vector2.ZERO)
+	u.state = Unit.State.ROUTING
+	u.set_all_soldier_facing(Vector2.RIGHT)
+	BodyTurn.step(u, DT)
+	SoldierBodies._read_router_off_men(u, u.soldiers, DT)
+	assert_almost_eq(u.facing.angle(), Vector2.RIGHT.angle(), 0.0001, "the unit heads the way they run")
+	assert_ne(u.soldier_facing(0), Vector2.RIGHT, "while their bodies still come round")
+	u._sim_soldier_facing.resize(20)
+	SoldierBodies._read_router_off_men(u, u.soldiers, DT)
+	assert_almost_eq(u.facing.angle(), Vector2.RIGHT.angle(), 0.0001,
+			"a man told nothing yet counts as heading with his unit")

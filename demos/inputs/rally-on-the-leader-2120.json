@@ -16,7 +16,7 @@
     {"tick": 300, "uid": 1, "field": "state", "value": "ROUTING"},
     {"tick": 420, "uid": 0, "field": "state", "value": "IDLE"},
     {"tick": 420, "uid": 1, "field": "state", "value": "IDLE"},
-    {"tick": 460, "uid": 1, "field": "position", "value": [1767.2, 856.1], "tol": 5.0},
+    {"tick": 460, "uid": 1, "field": "position", "value": [1773.2, 858.3], "tol": 5.0},
     {"tick": 1100, "uid": 1, "field": "position", "value": [1765.2, 853.9], "tol": 5.0}
   ],
   "drill": true,
