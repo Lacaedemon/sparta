@@ -1,6 +1,7 @@
 class_name PushBackBrake
 extends RefCounted
 ## SoldierPushBack's braking: a man pulls up short of the comrade in his way.
+## native/src/ copies this in C++ (native/README.md): change both together.
 
 const Crowd = preload("res://scripts/PushBackCrowd.gd")
 const Grid = preload("res://scripts/PushBackGrid.gd")
