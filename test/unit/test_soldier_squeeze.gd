@@ -130,6 +130,22 @@ func test_a_wedge_of_trunks_or_of_a_trunk_and_the_rock_bears_all_of_a_press_betw
 			assert_almost_eq(got.y, ACCEL - got.z, 1e-3 * ACCEL, "and he passes on the rest")
 
 
+## A man standing between two files driving at him is pressed by both: by each file's push, and each
+## man of one file as his fellow of the other. A man passes no press back into a man who drives
+## into him (SoldierSqueezeLinks), so neither file passes back up itself, nor he into either.
+func test_a_man_between_two_files_is_pressed_by_both_and_they_alike() -> void:
+	var k := 10
+	var men := PressCrowd.file(k, Vector2(0, 0), Vector2(30, 0))
+	men.append(PressCrowd.Man.new(Vector2(0, 0)))
+	men.append_array(PressCrowd.file(k, Vector2(0, 0), Vector2(-30, 0), 1))
+	var c: SoldierPushBack.Crowd
+	for _t in range(300):
+		c = PressCrowd.tick(men)
+	assert_almost_eq(c.compression[k], 2.0 * k * ACCEL, 0.01 * 2.0 * k * ACCEL, "the man between them")
+	for m in range(k):
+		assert_almost_eq(c.compression[k + 1 + m], c.compression[m], 0.01 * c.compression[m] + 1e-3, "man %d from the back of each file" % m)
+
+
 ## The edge of a man's ground holds him as rock does, but it is not a body: a file driving him
 ## against it presses him with its own push only, and the edge adds nothing.
 func test_the_edge_of_his_ground_does_not_press_him() -> void:
