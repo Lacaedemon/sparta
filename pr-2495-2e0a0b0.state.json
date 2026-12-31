@@ -1,0 +1,1622 @@
+{
+  "ticks": [
+    {
+      "fog_terrain": {
+        "active": false,
+        "cell_size": 40.0,
+        "explored_count": 0,
+        "grid_h": 43,
+        "grid_w": 55,
+        "total_cells": 2365,
+        "visible_now_count": 0
+      },
+      "ghosts": [],
+      "hud": {
+        "ctrl_bar_visible": true,
+        "formation_text": "2 x 6 m",
+        "info_text": "Cavalry 1\nType: Cavalry\nCommander: Decurion\nSoldiers: 30 / 30\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 60%\nFormation: 2 x 6 m\nWidth: 6 files\nOrder: Holding position\nHP per man: 140 ±0 of 140\nStamina per man: 120 ±0 of 120\nGait: Auto\nSpeed: 0.0 m/s\nAccel: +0.0 m/s²",
+        "order_mode_text": "",
+        "paused": false,
+        "shown_unit_uid": 0,
+        "stance_text": "Normal"
+      },
+      "tick": 8,
+      "units": [
+        {
+          "anchor_held": false,
+          "blow_beats": 0,
+          "body_overlap_max": 0.0,
+          "compression_max": 0.0,
+          "countermarch_variant": null,
+          "current_order": null,
+          "current_speed": 0.0,
+          "current_speed_mps": 0.0,
+          "delegated_group_id": null,
+          "engaged": false,
+          "explicatio_following": null,
+          "explicatio_waiting": null,
+          "facing": [
+            0.78,
+            -0.62
+          ],
+          "file_pitch": 40.0,
+          "formation": "NORMAL",
+          "formation_label": "2 x 6 m",
+          "frontage": 6,
+          "in_enemy_contact": false,
+          "last_redeal_tick": -1,
+          "last_reshape_tick": -1,
+          "maneuver": "IDLE",
+          "missile_ammo": null,
+          "morale": 100.0,
+          "move_target": null,
+          "name": "Cavalry 1",
+          "order_guard": null,
+          "order_mode": "Normal",
+          "order_phase": null,
+          "position": [
+            500.0,
+            1150.0
+          ],
+          "position_m": [
+            25.0,
+            57.5
+          ],
+          "queue_tail": [],
+          "rally_halting": false,
+          "rank_pitch": 120.0,
+          "rank_relief": true,
+          "requested_move_target": null,
+          "soldier_summary": {
+            "bbox": [
+              500.64,
+              454.46
+            ],
+            "broken_count": 0,
+            "centroid": [
+              500.0,
+              1150.0
+            ],
+            "count": 30,
+            "prone_count": 0
+          },
+          "soldier_summary_m": {
+            "bbox_m": [
+              25.032,
+              22.723
+            ],
+            "centroid_m": [
+              25.0,
+              57.5
+            ]
+          },
+          "soldiers": 30,
+          "soldiers_at_block_terrain_edge": 0,
+          "soldiers_in_block_terrain": 0,
+          "soldiers_wading": 0,
+          "stamina_mean": 120.0,
+          "state": "IDLE",
+          "subcommander_rank": null,
+          "subunit_size": 0,
+          "subunit_structure": "NONE",
+          "target_enemy_uid": null,
+          "team": 0,
+          "tier": "CLOSE",
+          "uid": 0,
+          "under_fire": false,
+          "under_fire_can_reply": false,
+          "visible": true,
+          "weapon": "Spatha"
+        }
+      ]
+    },
+    {
+      "fog_terrain": {
+        "active": false,
+        "cell_size": 40.0,
+        "explored_count": 0,
+        "grid_h": 43,
+        "grid_w": 55,
+        "total_cells": 2365,
+        "visible_now_count": 0
+      },
+      "ghosts": [],
+      "hud": {
+        "ctrl_bar_visible": true,
+        "formation_text": "2 x 6 m",
+        "info_text": "Cavalry 1\nType: Cavalry\nCommander: Decurion\nSoldiers: 30 / 30\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 60%\nFormation: 2 x 6 m\nWidth: 6 files\nOrder: Moving 61 m north-east\nHP per man: 140 ±0 of 140\nStamina per man: 120 ±0 of 120\nGait: Walk (1.7 m/s)\nSpeed: 2.7 m/s\nAccel: +0.1 m/s²",
+        "order_mode_text": "",
+        "paused": false,
+        "shown_unit_uid": 0,
+        "stance_text": "Normal"
+      },
+      "tick": 300,
+      "units": [
+        {
+          "anchor_held": false,
+          "blow_beats": 0,
+          "body_overlap_max": 0.0,
+          "compression_max": 0.0,
+          "countermarch_variant": null,
+          "current_order": "MOVE",
+          "current_speed": 34.0,
+          "current_speed_mps": 1.7,
+          "delegated_group_id": null,
+          "engaged": false,
+          "explicatio_following": null,
+          "explicatio_waiting": null,
+          "facing": [
+            -0.27,
+            -0.96
+          ],
+          "file_pitch": 40.0,
+          "formation": "NORMAL",
+          "formation_label": "2 x 6 m",
+          "frontage": 6,
+          "in_enemy_contact": false,
+          "last_redeal_tick": -1,
+          "last_reshape_tick": -1,
+          "maneuver": "MARCHING",
+          "missile_ammo": null,
+          "morale": 100.0,
+          "move_target": [
+            1450.0,
+            400.0
+          ],
+          "name": "Cavalry 1",
+          "order_guard": "ENGAGED_FRACTION_ABOVE",
+          "order_mode": "Normal",
+          "order_phase": "NONE",
+          "position": [
+            432.93,
+            1077.23
+          ],
+          "position_m": [
+            21.647,
+            53.862
+          ],
+          "queue_tail": [],
+          "rally_halting": false,
+          "rank_pitch": 120.0,
+          "rank_relief": true,
+          "requested_move_target": [
+            1450.0,
+            400.0
+          ],
+          "soldier_summary": {
+            "bbox": [
+              228.86,
+              477.83
+            ],
+            "broken_count": 0,
+            "centroid": [
+              432.55,
+              1076.82
+            ],
+            "count": 30,
+            "prone_count": 0
+          },
+          "soldier_summary_m": {
+            "bbox_m": [
+              11.443,
+              23.892
+            ],
+            "centroid_m": [
+              21.627,
+              53.841
+            ]
+          },
+          "soldiers": 30,
+          "soldiers_at_block_terrain_edge": 0,
+          "soldiers_in_block_terrain": 0,
+          "soldiers_wading": 0,
+          "stamina_mean": 120.0,
+          "state": "MOVING",
+          "subcommander_rank": null,
+          "subunit_size": 0,
+          "subunit_structure": "NONE",
+          "target_enemy_uid": null,
+          "team": 0,
+          "tier": "CLOSE",
+          "uid": 0,
+          "under_fire": false,
+          "under_fire_can_reply": false,
+          "visible": true,
+          "weapon": "Spatha"
+        }
+      ]
+    },
+    {
+      "fog_terrain": {
+        "active": false,
+        "cell_size": 40.0,
+        "explored_count": 0,
+        "grid_h": 43,
+        "grid_w": 55,
+        "total_cells": 2365,
+        "visible_now_count": 0
+      },
+      "ghosts": [],
+      "hud": {
+        "ctrl_bar_visible": true,
+        "formation_text": "2 x 6 m",
+        "info_text": "Cavalry 1\nType: Cavalry\nCommander: Decurion\nSoldiers: 30 / 30\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 60%\nFormation: 2 x 6 m\nWidth: 6 files\nOrder: Moving 59 m north-east\nHP per man: 140 ±0 of 140\nStamina per man: 120 ±0 of 120\nGait: Walk (1.7 m/s)\nSpeed: 1.7 m/s\nAccel: +0.3 m/s²",
+        "order_mode_text": "",
+        "paused": false,
+        "shown_unit_uid": 0,
+        "stance_text": "Normal"
+      },
+      "tick": 600,
+      "units": [
+        {
+          "anchor_held": false,
+          "blow_beats": 0,
+          "body_overlap_max": 0.0,
+          "compression_max": 0.0,
+          "countermarch_variant": null,
+          "current_order": "MOVE",
+          "current_speed": 34.0,
+          "current_speed_mps": 1.7,
+          "delegated_group_id": null,
+          "engaged": false,
+          "explicatio_following": null,
+          "explicatio_waiting": null,
+          "facing": [
+            0.07,
+            -1.0
+          ],
+          "file_pitch": 40.0,
+          "formation": "NORMAL",
+          "formation_label": "2 x 6 m",
+          "frontage": 6,
+          "in_enemy_contact": false,
+          "last_redeal_tick": -1,
+          "last_reshape_tick": -1,
+          "maneuver": "MARCHING",
+          "missile_ammo": null,
+          "morale": 100.0,
+          "move_target": [
+            1450.0,
+            400.0
+          ],
+          "name": "Cavalry 1",
+          "order_guard": "ENGAGED_FRACTION_ABOVE",
+          "order_mode": "Normal",
+          "order_phase": "NONE",
+          "position": [
+            389.24,
+            920.06
+          ],
+          "position_m": [
+            19.462,
+            46.003
+          ],
+          "queue_tail": [],
+          "rally_halting": false,
+          "rank_pitch": 120.0,
+          "rank_relief": true,
+          "requested_move_target": [
+            1450.0,
+            400.0
+          ],
+          "soldier_summary": {
+            "bbox": [
+              233.1,
+              492.49
+            ],
+            "broken_count": 0,
+            "centroid": [
+              389.4,
+              919.54
+            ],
+            "count": 30,
+            "prone_count": 0
+          },
+          "soldier_summary_m": {
+            "bbox_m": [
+              11.655,
+              24.625
+            ],
+            "centroid_m": [
+              19.47,
+              45.977
+            ]
+          },
+          "soldiers": 30,
+          "soldiers_at_block_terrain_edge": 0,
+          "soldiers_in_block_terrain": 0,
+          "soldiers_wading": 0,
+          "stamina_mean": 120.0,
+          "state": "MOVING",
+          "subcommander_rank": null,
+          "subunit_size": 0,
+          "subunit_structure": "NONE",
+          "target_enemy_uid": null,
+          "team": 0,
+          "tier": "CLOSE",
+          "uid": 0,
+          "under_fire": false,
+          "under_fire_can_reply": false,
+          "visible": true,
+          "weapon": "Spatha"
+        }
+      ]
+    },
+    {
+      "fog_terrain": {
+        "active": false,
+        "cell_size": 40.0,
+        "explored_count": 0,
+        "grid_h": 43,
+        "grid_w": 55,
+        "total_cells": 2365,
+        "visible_now_count": 0
+      },
+      "ghosts": [],
+      "hud": {
+        "ctrl_bar_visible": true,
+        "formation_text": "2 x 6 m",
+        "info_text": "Cavalry 1\nType: Cavalry\nCommander: Decurion\nSoldiers: 30 / 30\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 60%\nFormation: 2 x 6 m\nWidth: 6 files\nOrder: Moving 55 m east\nHP per man: 140 ±0 of 140\nStamina per man: 120 ±0 of 120\nGait: Walk (1.7 m/s)\nSpeed: 1.7 m/s\nAccel: +0.0 m/s²",
+        "order_mode_text": "",
+        "paused": false,
+        "shown_unit_uid": 0,
+        "stance_text": "Normal"
+      },
+      "tick": 900,
+      "units": [
+        {
+          "anchor_held": false,
+          "blow_beats": 0,
+          "body_overlap_max": 0.0,
+          "compression_max": 0.0,
+          "countermarch_variant": null,
+          "current_order": "MOVE",
+          "current_speed": 34.0,
+          "current_speed_mps": 1.7,
+          "delegated_group_id": null,
+          "engaged": false,
+          "explicatio_following": null,
+          "explicatio_waiting": null,
+          "facing": [
+            0.07,
+            -1.0
+          ],
+          "file_pitch": 40.0,
+          "formation": "NORMAL",
+          "formation_label": "2 x 6 m",
+          "frontage": 6,
+          "in_enemy_contact": false,
+          "last_redeal_tick": -1,
+          "last_reshape_tick": -1,
+          "maneuver": "MARCHING",
+          "missile_ammo": null,
+          "morale": 100.0,
+          "move_target": [
+            1450.0,
+            400.0
+          ],
+          "name": "Cavalry 1",
+          "order_guard": "ENGAGED_FRACTION_ABOVE",
+          "order_mode": "Normal",
+          "order_phase": "NONE",
+          "position": [
+            400.85,
+            750.51
+          ],
+          "position_m": [
+            20.043,
+            37.525
+          ],
+          "queue_tail": [],
+          "rally_halting": false,
+          "rank_pitch": 120.0,
+          "rank_relief": true,
+          "requested_move_target": [
+            1450.0,
+            400.0
+          ],
+          "soldier_summary": {
+            "bbox": [
+              231.85,
+              492.37
+            ],
+            "broken_count": 0,
+            "centroid": [
+              400.89,
+              749.94
+            ],
+            "count": 30,
+            "prone_count": 0
+          },
+          "soldier_summary_m": {
+            "bbox_m": [
+              11.592,
+              24.619
+            ],
+            "centroid_m": [
+              20.044,
+              37.497
+            ]
+          },
+          "soldiers": 30,
+          "soldiers_at_block_terrain_edge": 0,
+          "soldiers_in_block_terrain": 0,
+          "soldiers_wading": 0,
+          "stamina_mean": 120.0,
+          "state": "MOVING",
+          "subcommander_rank": null,
+          "subunit_size": 0,
+          "subunit_structure": "NONE",
+          "target_enemy_uid": null,
+          "team": 0,
+          "tier": "CLOSE",
+          "uid": 0,
+          "under_fire": false,
+          "under_fire_can_reply": false,
+          "visible": true,
+          "weapon": "Spatha"
+        }
+      ]
+    },
+    {
+      "fog_terrain": {
+        "active": false,
+        "cell_size": 40.0,
+        "explored_count": 0,
+        "grid_h": 43,
+        "grid_w": 55,
+        "total_cells": 2365,
+        "visible_now_count": 0
+      },
+      "ghosts": [],
+      "hud": {
+        "ctrl_bar_visible": true,
+        "formation_text": "2 x 6 m",
+        "info_text": "Cavalry 1\nType: Cavalry\nCommander: Decurion\nSoldiers: 30 / 30\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 60%\nFormation: 2 x 6 m\nWidth: 6 files\nOrder: Moving 53 m east\nHP per man: 140 ±0 of 140\nStamina per man: 120 ±0 of 120\nGait: Walk (1.7 m/s)\nSpeed: 1.7 m/s\nAccel: +0.0 m/s²",
+        "order_mode_text": "",
+        "paused": false,
+        "shown_unit_uid": 0,
+        "stance_text": "Normal"
+      },
+      "tick": 1200,
+      "units": [
+        {
+          "anchor_held": false,
+          "blow_beats": 0,
+          "body_overlap_max": 0.0,
+          "compression_max": 0.0,
+          "countermarch_variant": null,
+          "current_order": "MOVE",
+          "current_speed": 34.0,
+          "current_speed_mps": 1.7,
+          "delegated_group_id": null,
+          "engaged": false,
+          "explicatio_following": null,
+          "explicatio_waiting": null,
+          "facing": [
+            0.07,
+            -1.0
+          ],
+          "file_pitch": 40.0,
+          "formation": "NORMAL",
+          "formation_label": "2 x 6 m",
+          "frontage": 6,
+          "in_enemy_contact": false,
+          "last_redeal_tick": -1,
+          "last_reshape_tick": -1,
+          "maneuver": "MARCHING",
+          "missile_ammo": null,
+          "morale": 100.0,
+          "move_target": [
+            1450.0,
+            400.0
+          ],
+          "name": "Cavalry 1",
+          "order_guard": "ENGAGED_FRACTION_ABOVE",
+          "order_mode": "Normal",
+          "order_phase": "NONE",
+          "position": [
+            412.29,
+            580.9
+          ],
+          "position_m": [
+            20.615,
+            29.045
+          ],
+          "queue_tail": [],
+          "rally_halting": false,
+          "rank_pitch": 120.0,
+          "rank_relief": true,
+          "requested_move_target": [
+            1450.0,
+            400.0
+          ],
+          "soldier_summary": {
+            "bbox": [
+              231.85,
+              492.37
+            ],
+            "broken_count": 0,
+            "centroid": [
+              412.33,
+              580.33
+            ],
+            "count": 30,
+            "prone_count": 0
+          },
+          "soldier_summary_m": {
+            "bbox_m": [
+              11.592,
+              24.619
+            ],
+            "centroid_m": [
+              20.617,
+              29.017
+            ]
+          },
+          "soldiers": 30,
+          "soldiers_at_block_terrain_edge": 0,
+          "soldiers_in_block_terrain": 0,
+          "soldiers_wading": 0,
+          "stamina_mean": 120.0,
+          "state": "MOVING",
+          "subcommander_rank": null,
+          "subunit_size": 0,
+          "subunit_structure": "NONE",
+          "target_enemy_uid": null,
+          "team": 0,
+          "tier": "CLOSE",
+          "uid": 0,
+          "under_fire": false,
+          "under_fire_can_reply": false,
+          "visible": true,
+          "weapon": "Spatha"
+        }
+      ]
+    },
+    {
+      "fog_terrain": {
+        "active": false,
+        "cell_size": 40.0,
+        "explored_count": 0,
+        "grid_h": 43,
+        "grid_w": 55,
+        "total_cells": 2365,
+        "visible_now_count": 0
+      },
+      "ghosts": [],
+      "hud": {
+        "ctrl_bar_visible": true,
+        "formation_text": "2 x 6 m",
+        "info_text": "Cavalry 1\nType: Cavalry\nCommander: Decurion\nSoldiers: 30 / 30\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 60%\nFormation: 2 x 6 m\nWidth: 6 files\nOrder: Moving 51 m east\nHP per man: 140 ±0 of 140\nStamina per man: 120 ±0 of 120\nGait: Walk (1.7 m/s)\nSpeed: 1.7 m/s\nAccel: +0.0 m/s²",
+        "order_mode_text": "",
+        "paused": false,
+        "shown_unit_uid": 0,
+        "stance_text": "Normal"
+      },
+      "tick": 1500,
+      "units": [
+        {
+          "anchor_held": false,
+          "blow_beats": 0,
+          "body_overlap_max": 0.0,
+          "compression_max": 0.0,
+          "countermarch_variant": null,
+          "current_order": "MOVE",
+          "current_speed": 34.0,
+          "current_speed_mps": 1.7,
+          "delegated_group_id": null,
+          "engaged": false,
+          "explicatio_following": null,
+          "explicatio_waiting": null,
+          "facing": [
+            0.07,
+            -1.0
+          ],
+          "file_pitch": 40.0,
+          "formation": "NORMAL",
+          "formation_label": "2 x 6 m",
+          "frontage": 6,
+          "in_enemy_contact": false,
+          "last_redeal_tick": -1,
+          "last_reshape_tick": -1,
+          "maneuver": "MARCHING",
+          "missile_ammo": null,
+          "morale": 100.0,
+          "move_target": [
+            1450.0,
+            400.0
+          ],
+          "name": "Cavalry 1",
+          "order_guard": "ENGAGED_FRACTION_ABOVE",
+          "order_mode": "Normal",
+          "order_phase": "NONE",
+          "position": [
+            423.73,
+            411.29
+          ],
+          "position_m": [
+            21.187,
+            20.564
+          ],
+          "queue_tail": [],
+          "rally_halting": false,
+          "rank_pitch": 120.0,
+          "rank_relief": true,
+          "requested_move_target": [
+            1450.0,
+            400.0
+          ],
+          "soldier_summary": {
+            "bbox": [
+              231.85,
+              492.37
+            ],
+            "broken_count": 0,
+            "centroid": [
+              423.77,
+              410.72
+            ],
+            "count": 30,
+            "prone_count": 0
+          },
+          "soldier_summary_m": {
+            "bbox_m": [
+              11.592,
+              24.619
+            ],
+            "centroid_m": [
+              21.188,
+              20.536
+            ]
+          },
+          "soldiers": 30,
+          "soldiers_at_block_terrain_edge": 0,
+          "soldiers_in_block_terrain": 0,
+          "soldiers_wading": 0,
+          "stamina_mean": 120.0,
+          "state": "MOVING",
+          "subcommander_rank": null,
+          "subunit_size": 0,
+          "subunit_structure": "NONE",
+          "target_enemy_uid": null,
+          "team": 0,
+          "tier": "CLOSE",
+          "uid": 0,
+          "under_fire": false,
+          "under_fire_can_reply": false,
+          "visible": true,
+          "weapon": "Spatha"
+        }
+      ]
+    },
+    {
+      "fog_terrain": {
+        "active": false,
+        "cell_size": 40.0,
+        "explored_count": 0,
+        "grid_h": 43,
+        "grid_w": 55,
+        "total_cells": 2365,
+        "visible_now_count": 0
+      },
+      "ghosts": [],
+      "hud": {
+        "ctrl_bar_visible": true,
+        "formation_text": "2 x 6 m",
+        "info_text": "Cavalry 1\nType: Cavalry\nCommander: Decurion\nSoldiers: 30 / 30\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 60%\nFormation: 2 x 6 m\nWidth: 6 files\nOrder: Moving 51 m east\nHP per man: 140 ±0 of 140\nStamina per man: 120 ±0 of 120\nGait: Walk (1.7 m/s)\nSpeed: 2.2 m/s\nAccel: +1.0 m/s²",
+        "order_mode_text": "",
+        "paused": false,
+        "shown_unit_uid": 0,
+        "stance_text": "Normal"
+      },
+      "tick": 1700,
+      "units": [
+        {
+          "anchor_held": false,
+          "blow_beats": 0,
+          "body_overlap_max": 0.0,
+          "compression_max": 0.0,
+          "countermarch_variant": null,
+          "current_order": "MOVE",
+          "current_speed": 34.0,
+          "current_speed_mps": 1.7,
+          "delegated_group_id": null,
+          "engaged": false,
+          "explicatio_following": null,
+          "explicatio_waiting": null,
+          "facing": [
+            0.46,
+            -0.89
+          ],
+          "file_pitch": 40.0,
+          "formation": "NORMAL",
+          "formation_label": "2 x 6 m",
+          "frontage": 6,
+          "in_enemy_contact": false,
+          "last_redeal_tick": -1,
+          "last_reshape_tick": -1,
+          "maneuver": "MARCHING",
+          "missile_ammo": null,
+          "morale": 100.0,
+          "move_target": [
+            1450.0,
+            400.0
+          ],
+          "name": "Cavalry 1",
+          "order_guard": "ENGAGED_FRACTION_ABOVE",
+          "order_mode": "Normal",
+          "order_phase": "NONE",
+          "position": [
+            440.87,
+            327.04
+          ],
+          "position_m": [
+            22.043,
+            16.352
+          ],
+          "queue_tail": [],
+          "rally_halting": false,
+          "rank_pitch": 120.0,
+          "rank_relief": true,
+          "requested_move_target": [
+            1450.0,
+            400.0
+          ],
+          "soldier_summary": {
+            "bbox": [
+              297.82,
+              510.78
+            ],
+            "broken_count": 0,
+            "centroid": [
+              439.58,
+              325.92
+            ],
+            "count": 30,
+            "prone_count": 0
+          },
+          "soldier_summary_m": {
+            "bbox_m": [
+              14.891,
+              25.539
+            ],
+            "centroid_m": [
+              21.979,
+              16.296
+            ]
+          },
+          "soldiers": 30,
+          "soldiers_at_block_terrain_edge": 0,
+          "soldiers_in_block_terrain": 0,
+          "soldiers_wading": 0,
+          "stamina_mean": 120.0,
+          "state": "MOVING",
+          "subcommander_rank": null,
+          "subunit_size": 0,
+          "subunit_structure": "NONE",
+          "target_enemy_uid": null,
+          "team": 0,
+          "tier": "CLOSE",
+          "uid": 0,
+          "under_fire": false,
+          "under_fire_can_reply": false,
+          "visible": true,
+          "weapon": "Spatha"
+        }
+      ]
+    },
+    {
+      "fog_terrain": {
+        "active": false,
+        "cell_size": 40.0,
+        "explored_count": 0,
+        "grid_h": 43,
+        "grid_w": 55,
+        "total_cells": 2365,
+        "visible_now_count": 0
+      },
+      "ghosts": [],
+      "hud": {
+        "ctrl_bar_visible": true,
+        "formation_text": "2 x 6 m",
+        "info_text": "Cavalry 1\nType: Cavalry\nCommander: Decurion\nSoldiers: 30 / 30\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 60%\nFormation: 2 x 6 m\nWidth: 6 files\nOrder: Moving 45 m east\nHP per man: 140 ±0 of 140\nStamina per man: 120 ±0 of 120\nGait: Walk (1.7 m/s)\nSpeed: 2.8 m/s\nAccel: +0.0 m/s²",
+        "order_mode_text": "",
+        "paused": false,
+        "shown_unit_uid": 0,
+        "stance_text": "Normal"
+      },
+      "tick": 1900,
+      "units": [
+        {
+          "anchor_held": false,
+          "blow_beats": 0,
+          "body_overlap_max": 0.0,
+          "compression_max": 0.0,
+          "countermarch_variant": null,
+          "current_order": "MOVE",
+          "current_speed": 34.0,
+          "current_speed_mps": 1.7,
+          "delegated_group_id": null,
+          "engaged": false,
+          "explicatio_following": null,
+          "explicatio_waiting": null,
+          "facing": [
+            0.98,
+            -0.2
+          ],
+          "file_pitch": 40.0,
+          "formation": "NORMAL",
+          "formation_label": "2 x 6 m",
+          "frontage": 6,
+          "in_enemy_contact": false,
+          "last_redeal_tick": -1,
+          "last_reshape_tick": -1,
+          "maneuver": "MARCHING",
+          "missile_ammo": null,
+          "morale": 100.0,
+          "move_target": [
+            1450.0,
+            400.0
+          ],
+          "name": "Cavalry 1",
+          "order_guard": "ENGAGED_FRACTION_ABOVE",
+          "order_mode": "Normal",
+          "order_phase": "NONE",
+          "position": [
+            545.77,
+            325.72
+          ],
+          "position_m": [
+            27.288,
+            16.286
+          ],
+          "queue_tail": [],
+          "rally_halting": false,
+          "rank_pitch": 120.0,
+          "rank_relief": true,
+          "requested_move_target": [
+            1450.0,
+            400.0
+          ],
+          "soldier_summary": {
+            "bbox": [
+              499.95,
+              374.05
+            ],
+            "broken_count": 0,
+            "centroid": [
+              546.35,
+              325.7
+            ],
+            "count": 30,
+            "prone_count": 0
+          },
+          "soldier_summary_m": {
+            "bbox_m": [
+              24.998,
+              18.703
+            ],
+            "centroid_m": [
+              27.317,
+              16.285
+            ]
+          },
+          "soldiers": 30,
+          "soldiers_at_block_terrain_edge": 0,
+          "soldiers_in_block_terrain": 0,
+          "soldiers_wading": 0,
+          "stamina_mean": 120.0,
+          "state": "MOVING",
+          "subcommander_rank": null,
+          "subunit_size": 0,
+          "subunit_structure": "NONE",
+          "target_enemy_uid": null,
+          "team": 0,
+          "tier": "CLOSE",
+          "uid": 0,
+          "under_fire": false,
+          "under_fire_can_reply": false,
+          "visible": true,
+          "weapon": "Spatha"
+        }
+      ]
+    },
+    {
+      "fog_terrain": {
+        "active": false,
+        "cell_size": 40.0,
+        "explored_count": 0,
+        "grid_h": 43,
+        "grid_w": 55,
+        "total_cells": 2365,
+        "visible_now_count": 0
+      },
+      "ghosts": [],
+      "hud": {
+        "ctrl_bar_visible": true,
+        "formation_text": "2 x 6 m",
+        "info_text": "Cavalry 1\nType: Cavalry\nCommander: Decurion\nSoldiers: 30 / 30\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 60%\nFormation: 2 x 6 m\nWidth: 6 files\nOrder: Moving 40 m east\nHP per man: 140 ±0 of 140\nStamina per man: 120 ±0 of 120\nGait: Walk (1.7 m/s)\nSpeed: 1.7 m/s\nAccel: +0.0 m/s²",
+        "order_mode_text": "",
+        "paused": false,
+        "shown_unit_uid": 0,
+        "stance_text": "Normal"
+      },
+      "tick": 2100,
+      "units": [
+        {
+          "anchor_held": false,
+          "blow_beats": 0,
+          "body_overlap_max": 0.0,
+          "compression_max": 0.0,
+          "countermarch_variant": null,
+          "current_order": "MOVE",
+          "current_speed": 34.0,
+          "current_speed_mps": 1.7,
+          "delegated_group_id": null,
+          "engaged": false,
+          "explicatio_following": null,
+          "explicatio_waiting": null,
+          "facing": [
+            1.0,
+            0.08
+          ],
+          "file_pitch": 40.0,
+          "formation": "NORMAL",
+          "formation_label": "2 x 6 m",
+          "frontage": 6,
+          "in_enemy_contact": false,
+          "last_redeal_tick": -1,
+          "last_reshape_tick": -1,
+          "maneuver": "MARCHING",
+          "missile_ammo": null,
+          "morale": 100.0,
+          "move_target": [
+            1450.0,
+            400.0
+          ],
+          "name": "Cavalry 1",
+          "order_guard": "ENGAGED_FRACTION_ABOVE",
+          "order_mode": "Normal",
+          "order_phase": "NONE",
+          "position": [
+            659.09,
+            334.42
+          ],
+          "position_m": [
+            32.954,
+            16.721
+          ],
+          "queue_tail": [],
+          "rally_halting": false,
+          "rank_pitch": 120.0,
+          "rank_relief": true,
+          "requested_move_target": [
+            1450.0,
+            400.0
+          ],
+          "soldier_summary": {
+            "bbox": [
+              494.89,
+              238.98
+            ],
+            "broken_count": 0,
+            "centroid": [
+              659.65,
+              334.46
+            ],
+            "count": 30,
+            "prone_count": 0
+          },
+          "soldier_summary_m": {
+            "bbox_m": [
+              24.744,
+              11.949
+            ],
+            "centroid_m": [
+              32.983,
+              16.723
+            ]
+          },
+          "soldiers": 30,
+          "soldiers_at_block_terrain_edge": 0,
+          "soldiers_in_block_terrain": 0,
+          "soldiers_wading": 0,
+          "stamina_mean": 120.0,
+          "state": "MOVING",
+          "subcommander_rank": null,
+          "subunit_size": 0,
+          "subunit_structure": "NONE",
+          "target_enemy_uid": null,
+          "team": 0,
+          "tier": "CLOSE",
+          "uid": 0,
+          "under_fire": false,
+          "under_fire_can_reply": false,
+          "visible": true,
+          "weapon": "Spatha"
+        }
+      ]
+    },
+    {
+      "fog_terrain": {
+        "active": false,
+        "cell_size": 40.0,
+        "explored_count": 0,
+        "grid_h": 43,
+        "grid_w": 55,
+        "total_cells": 2365,
+        "visible_now_count": 0
+      },
+      "ghosts": [],
+      "hud": {
+        "ctrl_bar_visible": true,
+        "formation_text": "2 x 6 m",
+        "info_text": "Cavalry 1\nType: Cavalry\nCommander: Decurion\nSoldiers: 30 / 30\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 60%\nFormation: 2 x 6 m\nWidth: 6 files\nOrder: Moving 31 m east\nHP per man: 140 ±0 of 140\nStamina per man: 120 ±0 of 120\nGait: Walk (1.7 m/s)\nSpeed: 1.7 m/s\nAccel: +0.0 m/s²",
+        "order_mode_text": "",
+        "paused": false,
+        "shown_unit_uid": 0,
+        "stance_text": "Normal"
+      },
+      "tick": 2400,
+      "units": [
+        {
+          "anchor_held": false,
+          "blow_beats": 0,
+          "body_overlap_max": 0.0,
+          "compression_max": 0.0,
+          "countermarch_variant": null,
+          "current_order": "MOVE",
+          "current_speed": 34.0,
+          "current_speed_mps": 1.7,
+          "delegated_group_id": null,
+          "engaged": false,
+          "explicatio_following": null,
+          "explicatio_waiting": null,
+          "facing": [
+            1.0,
+            0.08
+          ],
+          "file_pitch": 40.0,
+          "formation": "NORMAL",
+          "formation_label": "2 x 6 m",
+          "frontage": 6,
+          "in_enemy_contact": false,
+          "last_redeal_tick": -1,
+          "last_reshape_tick": -1,
+          "maneuver": "MARCHING",
+          "missile_ammo": null,
+          "morale": 100.0,
+          "move_target": [
+            1450.0,
+            400.0
+          ],
+          "name": "Cavalry 1",
+          "order_guard": "ENGAGED_FRACTION_ABOVE",
+          "order_mode": "Normal",
+          "order_phase": "NONE",
+          "position": [
+            828.52,
+            348.46
+          ],
+          "position_m": [
+            41.426,
+            17.423
+          ],
+          "queue_tail": [],
+          "rally_halting": false,
+          "rank_pitch": 120.0,
+          "rank_relief": true,
+          "requested_move_target": [
+            1450.0,
+            400.0
+          ],
+          "soldier_summary": {
+            "bbox": [
+              494.89,
+              238.98
+            ],
+            "broken_count": 0,
+            "centroid": [
+              829.08,
+              348.51
+            ],
+            "count": 30,
+            "prone_count": 0
+          },
+          "soldier_summary_m": {
+            "bbox_m": [
+              24.744,
+              11.949
+            ],
+            "centroid_m": [
+              41.454,
+              17.426
+            ]
+          },
+          "soldiers": 30,
+          "soldiers_at_block_terrain_edge": 0,
+          "soldiers_in_block_terrain": 0,
+          "soldiers_wading": 0,
+          "stamina_mean": 120.0,
+          "state": "MOVING",
+          "subcommander_rank": null,
+          "subunit_size": 0,
+          "subunit_structure": "NONE",
+          "target_enemy_uid": null,
+          "team": 0,
+          "tier": "CLOSE",
+          "uid": 0,
+          "under_fire": false,
+          "under_fire_can_reply": false,
+          "visible": true,
+          "weapon": "Spatha"
+        }
+      ]
+    },
+    {
+      "fog_terrain": {
+        "active": false,
+        "cell_size": 40.0,
+        "explored_count": 0,
+        "grid_h": 43,
+        "grid_w": 55,
+        "total_cells": 2365,
+        "visible_now_count": 0
+      },
+      "ghosts": [],
+      "hud": {
+        "ctrl_bar_visible": true,
+        "formation_text": "2 x 6 m",
+        "info_text": "Cavalry 1\nType: Cavalry\nCommander: Decurion\nSoldiers: 30 / 30\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 60%\nFormation: 2 x 6 m\nWidth: 6 files\nOrder: Moving 23 m east\nHP per man: 140 ±0 of 140\nStamina per man: 120 ±0 of 120\nGait: Walk (1.7 m/s)\nSpeed: 1.7 m/s\nAccel: +0.0 m/s²",
+        "order_mode_text": "",
+        "paused": false,
+        "shown_unit_uid": 0,
+        "stance_text": "Normal"
+      },
+      "tick": 2700,
+      "units": [
+        {
+          "anchor_held": false,
+          "blow_beats": 0,
+          "body_overlap_max": 0.0,
+          "compression_max": 0.0,
+          "countermarch_variant": null,
+          "current_order": "MOVE",
+          "current_speed": 34.0,
+          "current_speed_mps": 1.7,
+          "delegated_group_id": null,
+          "engaged": false,
+          "explicatio_following": null,
+          "explicatio_waiting": null,
+          "facing": [
+            1.0,
+            0.08
+          ],
+          "file_pitch": 40.0,
+          "formation": "NORMAL",
+          "formation_label": "2 x 6 m",
+          "frontage": 6,
+          "in_enemy_contact": false,
+          "last_redeal_tick": -1,
+          "last_reshape_tick": -1,
+          "maneuver": "MARCHING",
+          "missile_ammo": null,
+          "morale": 100.0,
+          "move_target": [
+            1450.0,
+            400.0
+          ],
+          "name": "Cavalry 1",
+          "order_guard": "ENGAGED_FRACTION_ABOVE",
+          "order_mode": "Normal",
+          "order_phase": "NONE",
+          "position": [
+            997.94,
+            362.51
+          ],
+          "position_m": [
+            49.897,
+            18.126
+          ],
+          "queue_tail": [],
+          "rally_halting": false,
+          "rank_pitch": 120.0,
+          "rank_relief": true,
+          "requested_move_target": [
+            1450.0,
+            400.0
+          ],
+          "soldier_summary": {
+            "bbox": [
+              494.89,
+              238.98
+            ],
+            "broken_count": 0,
+            "centroid": [
+              998.51,
+              362.56
+            ],
+            "count": 30,
+            "prone_count": 0
+          },
+          "soldier_summary_m": {
+            "bbox_m": [
+              24.744,
+              11.949
+            ],
+            "centroid_m": [
+              49.925,
+              18.128
+            ]
+          },
+          "soldiers": 30,
+          "soldiers_at_block_terrain_edge": 0,
+          "soldiers_in_block_terrain": 0,
+          "soldiers_wading": 0,
+          "stamina_mean": 120.0,
+          "state": "MOVING",
+          "subcommander_rank": null,
+          "subunit_size": 0,
+          "subunit_structure": "NONE",
+          "target_enemy_uid": null,
+          "team": 0,
+          "tier": "CLOSE",
+          "uid": 0,
+          "under_fire": false,
+          "under_fire_can_reply": false,
+          "visible": true,
+          "weapon": "Spatha"
+        }
+      ]
+    },
+    {
+      "fog_terrain": {
+        "active": false,
+        "cell_size": 40.0,
+        "explored_count": 0,
+        "grid_h": 43,
+        "grid_w": 55,
+        "total_cells": 2365,
+        "visible_now_count": 0
+      },
+      "ghosts": [],
+      "hud": {
+        "ctrl_bar_visible": true,
+        "formation_text": "2 x 6 m",
+        "info_text": "Cavalry 1\nType: Cavalry\nCommander: Decurion\nSoldiers: 30 / 30\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 60%\nFormation: 2 x 6 m\nWidth: 6 files\nOrder: Moving 14 m east\nHP per man: 140 ±0 of 140\nStamina per man: 120 ±0 of 120\nGait: Walk (1.7 m/s)\nSpeed: 1.7 m/s\nAccel: +0.0 m/s²",
+        "order_mode_text": "",
+        "paused": false,
+        "shown_unit_uid": 0,
+        "stance_text": "Normal"
+      },
+      "tick": 3000,
+      "units": [
+        {
+          "anchor_held": false,
+          "blow_beats": 0,
+          "body_overlap_max": 0.0,
+          "compression_max": 0.0,
+          "countermarch_variant": null,
+          "current_order": "MOVE",
+          "current_speed": 34.0,
+          "current_speed_mps": 1.7,
+          "delegated_group_id": null,
+          "engaged": false,
+          "explicatio_following": null,
+          "explicatio_waiting": null,
+          "facing": [
+            1.0,
+            0.08
+          ],
+          "file_pitch": 40.0,
+          "formation": "NORMAL",
+          "formation_label": "2 x 6 m",
+          "frontage": 6,
+          "in_enemy_contact": false,
+          "last_redeal_tick": -1,
+          "last_reshape_tick": -1,
+          "maneuver": "MARCHING",
+          "missile_ammo": null,
+          "morale": 100.0,
+          "move_target": [
+            1450.0,
+            400.0
+          ],
+          "name": "Cavalry 1",
+          "order_guard": "ENGAGED_FRACTION_ABOVE",
+          "order_mode": "Normal",
+          "order_phase": "NONE",
+          "position": [
+            1167.35,
+            376.56
+          ],
+          "position_m": [
+            58.368,
+            18.828
+          ],
+          "queue_tail": [],
+          "rally_halting": false,
+          "rank_pitch": 120.0,
+          "rank_relief": true,
+          "requested_move_target": [
+            1450.0,
+            400.0
+          ],
+          "soldier_summary": {
+            "bbox": [
+              494.89,
+              238.98
+            ],
+            "broken_count": 0,
+            "centroid": [
+              1167.92,
+              376.61
+            ],
+            "count": 30,
+            "prone_count": 0
+          },
+          "soldier_summary_m": {
+            "bbox_m": [
+              24.744,
+              11.949
+            ],
+            "centroid_m": [
+              58.396,
+              18.83
+            ]
+          },
+          "soldiers": 30,
+          "soldiers_at_block_terrain_edge": 0,
+          "soldiers_in_block_terrain": 0,
+          "soldiers_wading": 0,
+          "stamina_mean": 120.0,
+          "state": "MOVING",
+          "subcommander_rank": null,
+          "subunit_size": 0,
+          "subunit_structure": "NONE",
+          "target_enemy_uid": null,
+          "team": 0,
+          "tier": "CLOSE",
+          "uid": 0,
+          "under_fire": false,
+          "under_fire_can_reply": false,
+          "visible": true,
+          "weapon": "Spatha"
+        }
+      ]
+    },
+    {
+      "fog_terrain": {
+        "active": false,
+        "cell_size": 40.0,
+        "explored_count": 0,
+        "grid_h": 43,
+        "grid_w": 55,
+        "total_cells": 2365,
+        "visible_now_count": 0
+      },
+      "ghosts": [],
+      "hud": {
+        "ctrl_bar_visible": true,
+        "formation_text": "2 x 6 m",
+        "info_text": "Cavalry 1\nType: Cavalry\nCommander: Decurion\nSoldiers: 30 / 30\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 60%\nFormation: 2 x 6 m\nWidth: 6 files\nOrder: Moving 6 m east\nHP per man: 140 ±0 of 140\nStamina per man: 120 ±0 of 120\nGait: Walk (1.7 m/s)\nSpeed: 1.7 m/s\nAccel: +0.0 m/s²",
+        "order_mode_text": "",
+        "paused": false,
+        "shown_unit_uid": 0,
+        "stance_text": "Normal"
+      },
+      "tick": 3300,
+      "units": [
+        {
+          "anchor_held": false,
+          "blow_beats": 0,
+          "body_overlap_max": 0.0,
+          "compression_max": 0.0,
+          "countermarch_variant": null,
+          "current_order": "MOVE",
+          "current_speed": 34.0,
+          "current_speed_mps": 1.7,
+          "delegated_group_id": null,
+          "engaged": false,
+          "explicatio_following": null,
+          "explicatio_waiting": null,
+          "facing": [
+            1.0,
+            0.08
+          ],
+          "file_pitch": 40.0,
+          "formation": "NORMAL",
+          "formation_label": "2 x 6 m",
+          "frontage": 6,
+          "in_enemy_contact": false,
+          "last_redeal_tick": -1,
+          "last_reshape_tick": -1,
+          "maneuver": "MARCHING",
+          "missile_ammo": null,
+          "morale": 100.0,
+          "move_target": [
+            1450.0,
+            400.0
+          ],
+          "name": "Cavalry 1",
+          "order_guard": "ENGAGED_FRACTION_ABOVE",
+          "order_mode": "Normal",
+          "order_phase": "NONE",
+          "position": [
+            1336.76,
+            390.61
+          ],
+          "position_m": [
+            66.838,
+            19.531
+          ],
+          "queue_tail": [],
+          "rally_halting": false,
+          "rank_pitch": 120.0,
+          "rank_relief": true,
+          "requested_move_target": [
+            1450.0,
+            400.0
+          ],
+          "soldier_summary": {
+            "bbox": [
+              494.89,
+              238.98
+            ],
+            "broken_count": 0,
+            "centroid": [
+              1337.33,
+              390.66
+            ],
+            "count": 30,
+            "prone_count": 0
+          },
+          "soldier_summary_m": {
+            "bbox_m": [
+              24.744,
+              11.949
+            ],
+            "centroid_m": [
+              66.866,
+              19.533
+            ]
+          },
+          "soldiers": 30,
+          "soldiers_at_block_terrain_edge": 0,
+          "soldiers_in_block_terrain": 0,
+          "soldiers_wading": 0,
+          "stamina_mean": 120.0,
+          "state": "MOVING",
+          "subcommander_rank": null,
+          "subunit_size": 0,
+          "subunit_structure": "NONE",
+          "target_enemy_uid": null,
+          "team": 0,
+          "tier": "CLOSE",
+          "uid": 0,
+          "under_fire": false,
+          "under_fire_can_reply": false,
+          "visible": true,
+          "weapon": "Spatha"
+        }
+      ]
+    },
+    {
+      "fog_terrain": {
+        "active": false,
+        "cell_size": 40.0,
+        "explored_count": 0,
+        "grid_h": 43,
+        "grid_w": 55,
+        "total_cells": 2365,
+        "visible_now_count": 0
+      },
+      "ghosts": [],
+      "hud": {
+        "ctrl_bar_visible": true,
+        "formation_text": "2 x 6 m",
+        "info_text": "Cavalry 1\nType: Cavalry\nCommander: Decurion\nSoldiers: 30 / 30\nMorale: 100 (berserk)\nFatigue: 0%\nTraining: 60%\nFormation: 2 x 6 m\nWidth: 6 files\nOrder: Arriving\nHP per man: 140 ±0 of 140\nStamina per man: 120 ±0 of 120\nGait: Walk (1.7 m/s)\nSpeed: 0.9 m/s\nAccel: -2.0 m/s²",
+        "order_mode_text": "",
+        "paused": false,
+        "shown_unit_uid": 0,
+        "stance_text": "Normal"
+      },
+      "tick": 3500,
+      "units": [
+        {
+          "anchor_held": false,
+          "blow_beats": 0,
+          "body_overlap_max": 0.0,
+          "compression_max": 0.0,
+          "countermarch_variant": null,
+          "current_order": "MOVE",
+          "current_speed": 17.6,
+          "current_speed_mps": 0.881,
+          "delegated_group_id": null,
+          "engaged": false,
+          "explicatio_following": null,
+          "explicatio_waiting": null,
+          "facing": [
+            1.0,
+            0.08
+          ],
+          "file_pitch": 40.0,
+          "formation": "NORMAL",
+          "formation_label": "2 x 6 m",
+          "frontage": 6,
+          "in_enemy_contact": false,
+          "last_redeal_tick": -1,
+          "last_reshape_tick": -1,
+          "maneuver": "MARCHING",
+          "missile_ammo": null,
+          "morale": 100.0,
+          "move_target": [
+            1450.0,
+            400.0
+          ],
+          "name": "Cavalry 1",
+          "order_guard": "ENGAGED_FRACTION_ABOVE",
+          "order_mode": "Normal",
+          "order_phase": "NONE",
+          "position": [
+            1445.46,
+            399.62
+          ],
+          "position_m": [
+            72.273,
+            19.981
+          ],
+          "queue_tail": [],
+          "rally_halting": false,
+          "rank_pitch": 120.0,
+          "rank_relief": true,
+          "requested_move_target": [
+            1450.0,
+            400.0
+          ],
+          "soldier_summary": {
+            "bbox": [
+              494.88,
+              238.98
+            ],
+            "broken_count": 0,
+            "centroid": [
+              1445.76,
+              399.65
+            ],
+            "count": 30,
+            "prone_count": 0
+          },
+          "soldier_summary_m": {
+            "bbox_m": [
+              24.744,
+              11.949
+            ],
+            "centroid_m": [
+              72.288,
+              19.982
+            ]
+          },
+          "soldiers": 30,
+          "soldiers_at_block_terrain_edge": 0,
+          "soldiers_in_block_terrain": 0,
+          "soldiers_wading": 0,
+          "stamina_mean": 120.0,
+          "state": "MOVING",
+          "subcommander_rank": null,
+          "subunit_size": 0,
+          "subunit_structure": "NONE",
+          "target_enemy_uid": null,
+          "team": 0,
+          "tier": "CLOSE",
+          "uid": 0,
+          "under_fire": false,
+          "under_fire_can_reply": false,
+          "visible": true,
+          "weapon": "Spatha"
+        }
+      ]
+    }
+  ]
+}
