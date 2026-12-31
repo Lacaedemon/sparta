@@ -508,6 +508,9 @@ What the sim builds (`DuplicatioDrill`, `Unit._begin_duplicatio`):
   in the Laconian the file closers hold theirs and the files end beyond them;
   in the Cretan, or Persian, the leader and the closer change places and the files keep their ground.
   Each turns a file to face the other way with its leader at its new head.
+  So with a foe behind the phalanx the Macedonian gives ground and the Laconian gains it.
+  Aelian (28) prefers the Laconian for that reason: the Macedonian looks like flight, the Laconian like a charge.
+  The game's `Unit.countermarch` ends each on that ground.
   Neither 10.20 nor Aelian 29.3 says which the men of an interval perform.
   An interval's men end on stations behind them, facing front, in the order they stood: any of the three, done once, would leave the column facing the rear with its head at the far end, so no man would stand on his own station.
   The face-about reading is none of the three.

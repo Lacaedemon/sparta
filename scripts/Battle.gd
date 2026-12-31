@@ -135,7 +135,7 @@ const ORDER_STANCE_ONLY := -7
 enum RankRelief { LEAVE = 0, ON = 1, OFF = 2 }
 # Sentinel for a countermarch order (exelismos): reverses which end of the block faces the
 # enemy by marching files through and around each other, in one of three historical variants
-# (Unit.CountermarchVariant -- Macedonian/advance, Laconian/withdraw, Choral-Persian/same
+# (Unit.CountermarchVariant -- Macedonian/withdraw, Laconian/advance, Choral-Persian/same
 # ground), carried in the "x" field. Unit.countermarch() creates and installs its own composite
 # order (about-face, then reform, then the variant's march) when the unit stands idle, and
 # no-ops otherwise -- the same refusal contract Unit.wheel() already has. UNLIKE the visual-only
