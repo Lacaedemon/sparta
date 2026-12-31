@@ -1,7 +1,7 @@
 class_name SoldierSqueezePass
 extends RefCounted
 ## How SoldierSqueeze passes force on, read once contact is done: a man passes what he drives with
-## and what presses him, less what his legs hold of the press and what the rock bears
+## and what presses him, less what his legs hold of the press and what the rock and the trunks bear
 ## (SoldierSqueeze.out), across his links (SoldierSqueezeLinks) in their shares, never back along
 ## the force a man passed him. Men are taken after every man passing to them (Kahn's
 ## sort). Two men left passing only to each other, as two men driving head-on, are taken together,

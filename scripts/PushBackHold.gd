@@ -45,9 +45,9 @@ static func _rock(c: Crowd, heat: PackedByteArray) -> void:
 
 ## Hold every body of `c` that `heat` marks as moved off the trunks and boulders of the field, as
 ## _rock holds him off the rock (StandingBodies.held_off), noting each body that held him off this
-## tick and how far from its centre (trunk_by, read by trunk_holds). The trunk's reaction is added
-## to his compression, as the rock's was before SoldierSqueeze read the rock.
-static func _trunks(c: Crowd, delta: float, heat: PackedByteArray) -> void:
+## tick and how far from its centre (trunk_by, read by trunk_holds); what presses him there
+## SoldierSqueeze reads once contact is done (rock_into).
+static func _trunks(c: Crowd, heat: PackedByteArray) -> void:
 	var standing: StandingBodies = GroundField.active.standing if GroundField.active != null else null
 	if standing == null:
 		return
@@ -57,7 +57,6 @@ static func _trunks(c: Crowd, delta: float, heat: PackedByteArray) -> void:
 		# held_off appends each body that holds him off to his own list (a packed array is shared)
 		var q: Vector2 = standing.held_off(c.start[i], c.pos[i], c.radius[i], c.trunk_by[i])
 		if q != c.pos[i]:
-			c.compression[i] += c.mass[i] * c.pos[i].distance_to(q) / (delta * delta)
 			_hold(c, i, q, Vector2.ZERO, heat)
 
 
@@ -174,10 +173,12 @@ static func trunk_holds(c: Crowd, i: int) -> PackedVector2Array:
 ## `press`: `d` is his step, in wu as the answer; each face bears what goes into it, each axis alone,
 ## no more than goes toward its span by a corner (RockFaces.turns), and a corner's two faces, which
 ## push-out ends across one, bear the more of the two. `press`: `d` is a press's way, the answer the
-## share the rock bears as a round body would (RockFaces.toward, borne). It reads no rock_holds.
+## share the rock and the trunks he reaches (trunk_ways) bear together, cast onto the ways from him
+## into each as onto round bodies (RockFaces.toward, borne), so a wedge of them bears all of a press
+## going between them. It reads no rock_holds.
 static func rock_into(c: Crowd, i: int, d: Vector2, press: bool = false) -> float:
 	if c.holds[i] == 0:
-		return 0.0
+		return RockFaces.borne(trunk_ways(c, i), d) if press else 0.0
 	var p: Vector2 = c.pos[i]
 	var rects: Array[Rect2] = c.group_grown[c.group[i]]
 	var f: PackedFloat32Array = c.group_faces[c.group[i]]   # axis, at, low, high, way out
@@ -208,7 +209,7 @@ static func rock_into(c: Crowd, i: int, d: Vector2, press: bool = false) -> floa
 			into = f[e + 3] - p[b] - d[b]
 		bears.append(into)
 	if press:
-		return RockFaces.borne(ins, d)
+		return RockFaces.borne(ins + trunk_ways(c, i), d)
 	var part := Vector2.ZERO   # on each axis, the most of `d` going into a face or corner he reaches
 	for k in range(on.size()):
 		var top: int = k   # alone, or of a corner it makes with face l, the face bearing more
@@ -231,6 +232,22 @@ static func _corner(rects: Array[Rect2], faces: PackedFloat32Array, e: int, g: i
 static func _ends(rects: Array[Rect2], faces: PackedFloat32Array, e: int, end: float) -> bool:
 	return (end == faces[e + 2] and RockFaces.turns(rects, faces, e, end, true)) \
 			or (end == faces[e + 3] and RockFaces.turns(rects, faces, e, end, false))
+
+
+## The way from man `i` of `c` into the centre of each trunk or boulder no further from him than his
+## radius and its own, but for the roundoff in where he stands (PushBackRoundoff.at); a man
+## overlapping one stands against it. As rock_into reads no rock hold, it reads no trunk_by: a man
+## whose own step a trunk stopped is not held off it this tick (_trunks), but his legs still load it.
+static func trunk_ways(c: Crowd, i: int) -> PackedVector2Array:
+	var standing: StandingBodies = GroundField.active.standing if GroundField.active != null else null
+	var p: Vector2 = c.pos[i]
+	var reach: float = c.radius[i] + PushBackRoundoff.at(p)
+	var ways := PackedVector2Array()
+	for body in (standing.near(p, reach + standing.widest()) if standing != null else []):
+		var centre := Vector2(body.x, body.y)
+		if p.distance_to(centre) <= reach + body.z:
+			ways.append((centre - p).normalized())
+	return ways
 
 
 ## Move man `i` of `c` out to `q`, where something holds him off: nothing is added to his

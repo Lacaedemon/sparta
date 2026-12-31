@@ -47,7 +47,7 @@ static func begin(units: Array) -> void:
 	epoch += 1
 
 
-## Note that the rock held man `i` of `u` back by `by` off his own step this tick
+## Note that the rock or a trunk held man `i` of `u` back by `by` off his own step this tick
 ## (Unit._held_off).
 static func held_off(u: Unit, i: int, by: Vector2) -> void:
 	if u._held_off.size() < u._sim_soldier_pos.size():
