@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/taken-in-the-flank-1855.json",
+  "caption": "96 foot (blue) face up the field and 96 enemy foot march into their right flank. The men turn where they stand to face them, and the file on that flank fights as their front rank. Every man with an enemy before him strikes, and after 25 seconds the enemy has lost at least 10 men. Before, the men who could reach the enemy mostly stood by, and he lost next to nobody.",
+  "fixed_fps": 30,
+  "max_frames": 760,
+  "fps": 15,
+  "width": 720
+}

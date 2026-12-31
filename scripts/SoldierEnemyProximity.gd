@@ -98,7 +98,9 @@ static func rebuild(units: Array, frame: int) -> void:
 ## honours (a longer reach lets a soldier strike foes who cannot strike back). Using only
 ## the candidate's reach here would silently drop that soldier from the engaged set the
 ## instant it's the LONGER-reach side, even though it's positioned to strike.
-static func has_enemy_within(pos: Vector2, team: int, self_radius: float, self_reach: float) -> bool:
+## `facing`, when given, counts only a foe before a man who faces that way.
+static func has_enemy_within(pos: Vector2, team: int, self_radius: float, self_reach: float,
+		facing: Vector2 = Vector2.ZERO) -> bool:
 	# Not instrumented: this runs once per candidate soldier, so any counting here -- a SimOps
 	# call or even a local tally reported on both exits -- is paid thousands of times a tick to
 	# measure a scan the grid's own insert count already bounds. See tools/perf/README.md.
@@ -112,7 +114,8 @@ static func has_enemy_within(pos: Vector2, team: int, self_radius: float, self_r
 				if _team[idx] == team:
 					continue
 				var contact: float = self_radius + _radius[idx] + maxf(self_reach, _reach[idx])
-				if pos.distance_squared_to(_pos[idx]) <= contact * contact:
+				if pos.distance_squared_to(_pos[idx]) <= contact * contact \
+						and (facing == Vector2.ZERO or facing.dot(_pos[idx] - pos) > 0.0):
 					return true
 	return false
 

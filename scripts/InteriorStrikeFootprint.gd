@@ -2,11 +2,9 @@ class_name InteriorStrikeFootprint
 ## The region SoldierInteriorStrike calls inside a block: behind its striking set's rearmost
 ## man along Unit.near_front_forward (depths measured from `origin`, the block's position),
 ## and within the grid's rectangle about `centre`, the live men's mean, from `rear` to
-## `depth` along `grid` and `half_width` across it. `grid` is the way the men face along the
-## grid's depth axis (MeleeFrontGeometry.facing_front), the grid's rear rank while the grid's
-## turn off the heading (Unit.grid_fold) is past a quarter-turn, as the striking set is ranked
-## (Unit.near_front_reversed), so `rear` is always
-## behind the strikers. Pure geometry, no RNG.
+## `depth` along `grid` and `half_width` across it. `grid` points out of the side of the grid the men
+## face (MenAhead.quarters), as the striking set is ranked: over a flank the block is as deep as it
+## was wide. So `rear` is always behind the strikers. Pure geometry, no RNG.
 
 var origin := Vector2.ZERO
 var fwd := Vector2.ZERO
@@ -36,12 +34,16 @@ static func of(block: Unit, front: PackedInt32Array) -> InteriorStrikeFootprint:
 	# The rear padding goes behind the striking set, so a set ranked toward the grid's rear rank
 	# (Unit.near_front_reversed) reads the box from that end.
 	box.grid = MeleeFrontGeometry.facing_front(block)
-	box.across = box.grid.orthogonal()
 	var prof: MeleeFrontProfile = MeleeFrontProfile.of(block)
 	var margin: float = block.interior_strike_margin
-	box.rear = -prof.depth - margin
 	box.depth = prof.depth
 	box.half_width = prof.half + margin
+	if MenAhead.over_a_flank(block):
+		box.grid = MeleeFrontGeometry.grid_front(block).rotated(MenAhead.quarters(block) * PI * 0.5)
+		box.depth = prof.half
+		box.half_width = prof.depth + margin
+	box.rear = -box.depth - margin
+	box.across = box.grid.orthogonal()
 	return box
 
 
