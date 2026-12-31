@@ -1,0 +1,4 @@
+{
+  "skip": true,
+  "reason": "These changes are to the checks and recording jobs that run on GitHub, not to the game, so no battle plays differently. The clip comparison reads up to 60 changed clips every 2 ticks where it read 12, the line-break check reads the website's pages, and six jobs record the website's clips where four did."
+}
