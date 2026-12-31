@@ -148,7 +148,9 @@ static func units_on_block_terrain(units: Array, field: PathField) -> Array[Stri
 ## An input script's optional "rosters": how many regiments of each unit the two sides field, by
 ## roster name, as {"Hastati": 10}. Returns {"rosters": [names, names]}, as the custom battle screen
 ## would hand them on, or {"error": String}. Pure, like parse_tier_band.
-static func parse_rosters(raw) -> Dictionary:
+static func parse_rosters(raw, scenario: Array = []) -> Dictionary:
+	if not scenario.is_empty():
+		return {"error": "a script has either a scenario or rosters."}
 	if not raw is Array or raw.size() != 2:
 		return {"error": "rosters must be a list of two armies."}
 	var rosters: Array = []
@@ -237,9 +239,7 @@ func _ready() -> void:
 	_scenario = script.get("scenario", [])
 	# Strict like map: the armies decide WHAT battle the clip shows.
 	if script.has("rosters"):
-		var parsed: Dictionary = parse_rosters(script["rosters"])
-		if not _scenario.is_empty():
-			parsed = {"error": "a script has either a scenario or rosters."}
+		var parsed: Dictionary = parse_rosters(script["rosters"], _scenario)
 		if parsed.has("error"):
 			_fail(2, "[demo-input] %s" % parsed["error"])
 			return

@@ -2186,7 +2186,7 @@ Forty regiments a side at the start of a battle, each army in three lines of foo
 
 A battle of forty regiments a side has about nine thousand men in it, each
 simulated on his own. That is more than today's build can work out in real time, so
-such a battle plays in slow motion, and the picture moves in jerks.
+such a battle plays in slow motion.
 
 ::: {#fig-custom-battle .demo}
 

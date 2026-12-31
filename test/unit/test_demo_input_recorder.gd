@@ -412,6 +412,8 @@ func test_no_block_terrain_names_nobody() -> void:
 func test_rosters_become_the_names_the_custom_battle_screen_would_hand_on() -> void:
 	var result: Dictionary = RecorderScript.parse_rosters([{"Hastati": 2.0, "Velites": 1.0}, {"Hypaspists": 1.0}])
 	assert_eq(result, {"rosters": [["Hastati", "Hastati", "Velites"], ["Hypaspists"]]})
+	assert_true(RecorderScript.parse_rosters([{"Hastati": 1.0}, {"Hypaspists": 1.0}], [{"team": 0}]).has("error"),
+			"a staged scenario would win over them")
 
 
 func test_malformed_rosters_are_rejected() -> void:

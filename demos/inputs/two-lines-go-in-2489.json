@@ -1,0 +1,15 @@
+{
+	"_comment": "Eight Roman blocks are too wide for one line, so they stand in two. The enemy general sends the front four in and has the rear four follow at the distance they started from.",
+	"seed": "2489",
+	"factions": ["Macedon", "Rome"],
+	"rosters": [
+		{"Pezhetairoi Phalanx": 9},
+		{"Hastati": 4, "Principes": 4}
+	],
+	"map": {"terrain": []},
+	"camera": [
+		{"tick": 0, "x": 800, "y": 800, "zoom": 0.55}
+	],
+	"steps": [],
+	"state": [8, 600, 1000, 1400, 1900]
+}
