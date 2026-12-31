@@ -16,14 +16,16 @@ extends RefCounted
 ## in no link.
 
 
-## [drive, src, dst, wgt] for crowd `c`: what each man drives with, and each link's man, the man
-## he passes to, and its share, over the pairs `touching` of settle's `pairs` (each pair whose two
-## men touch, PushBackTouch.touching).
+## [drive, src, dst, wgt, bear] for crowd `c`: what each man drives with, each link's man, the man
+## he passes to, and its share, and what of each man's drive goes into the rock or a trunk, over
+## the pairs `touching` of settle's `pairs` (each pair whose two men touch, PushBackTouch.touching).
 static func build(c: SoldierPushBack.Crowd, pairs: PackedInt32Array, touching: PackedInt32Array,
 		delta: float) -> Array:
 	var n: int = c.pos.size()
 	var drive := PackedFloat32Array()
 	drive.resize(n)
+	var bear := PackedFloat32Array()   # [i]: what of his drive goes into the rock or a trunk
+	bear.resize(n)
 	var src := PackedInt32Array()
 	var dst := PackedInt32Array()
 	var wgt := PackedFloat32Array()
@@ -54,7 +56,8 @@ static func build(c: SoldierPushBack.Crowd, pairs: PackedInt32Array, touching: P
 		var own: Vector2 = own_step(c, i)
 		var into: float = maxf(rock_into(c, i, own), PushBackHold.trunk_into(c, i, own))
 		if into > _roundoff(c, i):
-			drive[i] = maxf(drive[i], minf(c.strength[i], c.mass[i] * into / (delta * delta)))
+			bear[i] = minf(c.strength[i], c.mass[i] * into / (delta * delta))
+			drive[i] = maxf(drive[i], bear[i])
 	var p: SoldierPresses = c.presses
 	for e in range(p.from.size()):   # shares in impulse: only for a man with no share in wu
 		var a: int = p.from[e]
@@ -63,7 +66,7 @@ static func build(c: SoldierPushBack.Crowd, pairs: PackedInt32Array, touching: P
 			src.append(p.from[e])
 			dst.append(p.to[e])
 			wgt.append(p.j[e])
-	return [drive, src, dst, wgt]
+	return [drive, src, dst, wgt, bear]
 
 
 ## How far `d` goes into the rock for man `i` of `c`, each axis alone: each axis bears the most of
@@ -71,9 +74,9 @@ static func build(c: SoldierPushBack.Crowd, pairs: PackedInt32Array, touching: P
 ## roundoff in where he stands, or, inside the rock off every face (on a seam in it too), nearest
 ## him; the faces together the length of those, zero off the rock. On or by a corner of the rock a
 ## face bears no more of `d` than goes on toward its span (_turns), so a step along one face past
-## the corner of another bears nothing on it. With `scale`, `d` is a share of a step `scale` wu
-## long, and the answer is in shares of it too: with `scale` 0 a push with no step, read where he
-## stands, which a face bears whole short of its corner, none of it past the corner, and on the
+## the corner of another bears nothing on it. With `scale` 1, `d` is his step in wu and the answer
+## is in wu; with `scale` 0, `d` is the way a press on him goes, which moves him nowhere, read where
+## he stands: a face bears it whole short of its corner, none of it past the corner, and on the
 ## corner what goes on toward its span. It reads neither rock_holds nor rock_n: a man whose own
 ## step the rock stopped is not held fast, but his legs still load the rock.
 static func rock_into(c: SoldierPushBack.Crowd, i: int, d: Vector2, scale: float = 1.0) -> float:

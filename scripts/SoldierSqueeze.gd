@@ -4,10 +4,12 @@ extends RefCounted
 ## contact is done. A man passes what he drives with and what presses him, less what his legs hold
 ## of the press (as much as the strength his own step does not take), across his links
 ## (SoldierSqueezeLinks) in their shares, never back along the force a man passed him. What he
-## passes to nobody he bears: on rock or a trunk as far as all he pushes with goes into it (his
-## drive along his step, and the press his legs do not hold the way it presses him), or on his
-## legs. So a man driving a little toward the men pressing him on rock loads it as much as one
-## standing still: what he holds and what he drives with change together. A contact presses on
+## passes to nobody he bears: on rock or a trunk, his drive into it as his step put it there and
+## the press his legs do not hold as far as it goes into it the way it presses him, where he
+## stands, and the rest on his legs. So the rock pushes back on a man stepping into it with what he
+## drives into it, and a man driving a little toward the men pressing him on rock, or along its
+## face, loads it as much as one standing still: what he holds and what he drives with change
+## together. A contact presses on
 ## both its men with the larger force passed across it. So a file of k men driven into a man
 ## against rock presses him with k men's push and the rock pushes back with that less his own; two
 ## such files from both sides press him with both. The edge of his ground is no body and bears
@@ -30,6 +32,7 @@ static func solve(c: SoldierPushBack.Crowd, pairs: PackedInt32Array, touching: P
 	var src: PackedInt32Array = links[1]
 	var dst: PackedInt32Array = links[2]
 	var wgt: PackedFloat32Array = links[3]
+	var bear: PackedFloat32Array = links[4]
 	var m: int = src.size()
 	SimOps.add(SimOps.CONTACT_PAIR, pairs.size() / 2 + m)
 	if m == 0 and drive.count(0.0) == n:
@@ -103,14 +106,12 @@ static func solve(c: SoldierPushBack.Crowd, pairs: PackedInt32Array, touching: P
 		for e in outs[i]:
 			kept -= flow[e]
 		if kept > 0.0:
-			# His drive along his step and the press his legs do not hold the way it presses him, as a
-			# share of all he pushes with: no more than one, and nothing where the two cancel.
-			# Read on the rock as a share of his own step, as his drive into it was.
-			var own: Vector2 = SoldierSqueezeLinks.own_step(c, i)
-			var into: Vector2 = (own.normalized() * drive[i]
-					+ way[i].normalized() * (pressed[i] - hold[0])) / hold[1]
-			c.compression[i] += kept * maxf(SoldierSqueezeLinks.rock_into(c, i, into, own.length()),
-					PushBackHold.trunk_into(c, i, into))
+			# The rock or trunk bears back his drive into it as his own step put it there (bear), and
+			# the press his legs do not hold as far as it goes into it the way it presses him, read
+			# where he stands; but no more than he passes to nobody.
+			var w: Vector2 = way[i].normalized()
+			var share: float = maxf(SoldierSqueezeLinks.rock_into(c, i, w, 0.0), PushBackHold.trunk_into(c, i, w))
+			c.compression[i] += minf(kept, bear[i] + (pressed[i] - hold[0]) * share)
 	for e in range(m):   # each contact once, with the larger force passed across it
 		if back[e] < 0 or e < back[e]:
 			var f: float = maxf(flow[e], flow[back[e]] if back[e] >= 0 else 0.0)
