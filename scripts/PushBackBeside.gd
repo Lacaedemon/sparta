@@ -1,6 +1,7 @@
 class_name PushBackBeside
 extends RefCounted
 ## SoldierPushBack's comrades passing beside each other: neither closes on the other's lane.
+## native/src/ copies this in C++ (native/README.md): change both together.
 
 const Crowd = preload("res://scripts/PushBackCrowd.gd")
 

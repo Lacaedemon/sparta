@@ -1,6 +1,7 @@
 class_name PushBackSidestep
 extends RefCounted
 ## SoldierPushBack's sidestep: a man steps out of a comrade's way.
+## native/src/ copies this in C++ (native/README.md): change both together.
 
 const Crowd = preload("res://scripts/PushBackCrowd.gd")
 const Grid = preload("res://scripts/PushBackGrid.gd")
