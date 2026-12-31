@@ -152,6 +152,9 @@ static func within_contact(a: Unit, b: Unit, base: float, dist_sq: float,
 		ra: float = Unit.RADIUS, rb: float = Unit.RADIUS) -> bool:
 	if dist_sq <= base * base:
 		return true
+	# Such a block never takes part in an extension, so its profile need not be read.
+	if not (MeleeFrontProfile.takes_part(a) and MeleeFrontProfile.takes_part(b)):
+		return false
 	var pa: MeleeFrontProfile = MeleeFrontProfile.of(a)
 	var pb: MeleeFrontProfile = MeleeFrontProfile.of(b)
 	var bound: float = base + pa.ext + pb.ext

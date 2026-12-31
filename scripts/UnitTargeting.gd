@@ -188,6 +188,10 @@ static func nearest_enemy_to(u: Unit, center: Vector2, radius: float,
 	var held_d_sq: float = INF
 	var met: Unit = null
 	var met_d_sq: float = INF
+	# Under fog the first foe asked about fills what the side sees this tick, so there every foe is
+	# asked about, as his turn comes. Else only one who can change the pick is.
+	var ask_all: bool = predicate.is_valid() and u.fog_bounds_sight()
+	var radius_sq: float = radius * radius
 	var groups: Array = ["units", "routers"] if include_routing else ["units"]
 	for group in groups:
 		for o in u.get_tree().get_nodes_in_group(group):
@@ -196,25 +200,31 @@ static func nearest_enemy_to(u: Unit, center: Vector2, radius: float,
 				continue
 			if other.state == Unit.State.DEAD:
 				continue
-			if predicate.is_valid() and not predicate.call(other):
+			if ask_all and not predicate.call(other):
 				continue
 			# OPTIMIZATION: Use distance_squared_to instead of distance_to to avoid expensive sqrt
 			var d_sq: float = center.distance_squared_to(other.position)
-			if from_u and d_sq < met_d_sq and from.meets_formed_men(other):
-				met_d_sq = d_sq
-				met = other
-			if d_sq < best_d_sq or (inclusive and best == null and d_sq <= best_d_sq):
-				best_d_sq = d_sq
-				best = other
+			var meets: bool = from_u and d_sq < met_d_sq and from.meets_formed_men(other)
+			var nearer: bool = d_sq < best_d_sq or (inclusive and best == null and d_sq <= best_d_sq)
 			# Once anything inside the radius has qualified, `held` can no longer be returned, so
 			# the contact test is skipped from then on.
 			# A foe one of an archer block's men can already shoot at (MissileReach) counts as well.
-			elif from_u and best == null and d_sq < held_d_sq and d_sq >= radius * radius \
+			var holds: bool = not nearer and from_u and best == null and d_sq < held_d_sq and d_sq >= radius_sq \
 					and (from.in_melee_contact(other, melee_contact_distance(
 						maxf(from.attack_range, other.attack_range), Unit.RADIUS, other), d_sq,
 						melee_contact_attacker_radius(Unit.RADIUS, other))
 						or (from.is_ranged and from.has_missile_ammo()
-						and MissileReach.within(from, other, from.missile_range))):
+						and MissileReach.within(from, other, from.missile_range)))
+			if not (meets or nearer or holds) \
+					or (not ask_all and predicate.is_valid() and not predicate.call(other)):
+				continue
+			if meets:
+				met_d_sq = d_sq
+				met = other
+			if nearer:
+				best_d_sq = d_sq
+				best = other
+			elif holds:
 				held_d_sq = d_sq
 				held = other
 	if met != null:

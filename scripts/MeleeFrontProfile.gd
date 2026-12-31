@@ -58,6 +58,12 @@ static func of(u: Unit) -> MeleeFrontProfile:
 	return p
 
 
+## Whether `u` can take part in an extension (eligible), read off the unit as it stands.
+static func takes_part(u: Unit) -> bool:
+	return u.tier != FormationTier.FAR and not u.is_cavalry and not u.is_ranged \
+			and u.melee_front_line_scale > 0.0
+
+
 func _compute(u: Unit) -> void:
 	_soldiers = u.soldiers
 	_gen = u._file_assignment_gen
@@ -75,8 +81,7 @@ func _compute(u: Unit) -> void:
 	_rank_pitch = u.rank_pitch
 	_cap = u.max_soldiers
 	_spawn_flags = int(u.disciplined) + 2 * u.subunit_structure + 64 * u.subunit_size
-	eligible = u.melee_front_line_scale > 0.0 and not u.is_cavalry and not u.is_ranged \
-			and u.tier != FormationTier.FAR
+	eligible = takes_part(u)
 	var files: int = maxi(1, u.formation_files(u.soldiers))
 	var ranks: int = u.live_rank_count(files)
 	var pitch: float = u.file_pitch_wu() if u.in_square() else u.rank_pitch_wu()   # a square: both
