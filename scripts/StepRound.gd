@@ -48,7 +48,11 @@ static func way(bodies: StandingBodies, pos: Vector2, want: Vector2, r: float, l
 ## speed that carries him into one.
 static func hold(bodies: StandingBodies, unit: Unit, from: PackedVector2Array) -> void:
 	var r: float = unit.soldier_body_radius()
-	for i in range(from.size()):
+	# A man with no body in reach stays where he is, so where C++ finds the others, only they are read.
+	var native: RefCounted = NativeSim.bodies()
+	var near: Variant = range(from.size()) if native == null else native.within(
+			unit._sim_soldier_pos, bodies.ground_within(r + bodies.widest()), from.size())
+	for i: int in near:
 		var p: Vector2 = unit._sim_soldier_pos[i]
 		var q: Vector2 = bodies.held_off(from[i], p, r)
 		if q == p:

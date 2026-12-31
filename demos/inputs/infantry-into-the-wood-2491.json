@@ -1,0 +1,20 @@
+{
+	"_comment": "Fifty-four infantry, nine files wide, march east into the standard battlefield's forest (Battle.TERRAIN, x 200 to 450, y 380 to 580) and halt among its trees. Each man steps for himself: he keeps on the men beside and before him, goes round a trunk in his way, is slowed by the ground under his feet, and comes to a stand on his place. That step is what the optional C++ library (native/README.md) also carries out.",
+	"seed": "24912",
+	"drill": true,
+	"scenario": [
+		{"team": 0, "type": "Infantry", "x": 150, "y": 470, "count": 54, "frontage": 9, "facing": [1, 0]}
+	],
+	"camera": [
+		{"tick": 0, "x": 290, "y": 475, "zoom": 2.0}
+	],
+	"steps": [
+		{"tick": 12, "click": [150, 470]},
+		{"tick": 26, "rmb_click": [400, 470]},
+		{"tick": 40, "click": [560, 330]}
+	],
+	"expect": [
+		{"tick": 8, "uid": 0, "field": "position", "value": [150, 470]}
+	],
+	"state": [8, 240, 480, 720, 960, 1080]
+}

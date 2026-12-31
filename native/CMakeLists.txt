@@ -30,6 +30,7 @@ add_library(sparta_native SHARED
 	src/pairs.cpp
 	src/push_back.cpp
 	src/register_types.cpp
+	src/standoff.cpp
 	src/stop_short.cpp
 )
 target_compile_features(sparta_native PRIVATE cxx_std_17)

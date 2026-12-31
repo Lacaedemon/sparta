@@ -183,6 +183,7 @@ static func push_out_of_rects(point: Vector2, grown: Array[Rect2], max_passes: i
 
 
 ## Whether `p` lies inside `r` or on its edge (Rect2.has_point leaves out the far edges).
+## native/src/ copies this in C++ (native/README.md): change both together.
 static func _on_or_inside(p: Vector2, r: Rect2) -> bool:
 	return p.x >= r.position.x and p.x <= r.end.x and p.y >= r.position.y and p.y <= r.end.y
 
