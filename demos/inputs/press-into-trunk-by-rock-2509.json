@@ -1,0 +1,28 @@
+{
+  "_comment": "A trunk bears the press on a man driven into it, as the rock does (#2509). The field of demo 2096 with an old wood laid over it, its trunks 4.8 m apart: a block of 64 spearmen, 16 wide and 4 deep, holds (Ctrl+H) with its back rank under a rock wall, and a trunk stands 5.5 wu off the wall's face at (749.8, 405.5), behind the middle of that rank; an enemy block of 128 spearmen, 16 wide and 8 deep, charges it through the wood and drives it against the rock and the trunks. Measured 2026-12-31 on Windows with dump-state (state every 4 ticks), seed runs 0 to 4, on this branch's trunk law (523527b3, which reads as this commit's tree) against the squeeze head 5bc4b3be, where a trunk's hold adds the jolt of stopping a man to his compression and the trunk bears no press. Positions, counts and states match at every sample. Compression moves on seed runs 0 and 4: from tick 460 to 584 the deep block's most compressed man bears at most 818.9 against 1674.9 at 5bc4b3be on seed run 0, and from tick 376 to 448 the block on the rock bears at most 301.0 against 1155.8 on seed run 4. Seed runs 1 to 3 differ at no more than one sample past tick 8. The expects pin the start (64 and 128 men), and a ceiling at two ticks: at 508 the deep block bears at most 439 (438.8 the most of the five runs here, 1674.9 on seed run 0 at 5bc4b3be) and at 436 the block on the rock at most 128 (127.1 here, 1133.4 on seed run 4 at 5bc4b3be). Each ceiling is the largest the five runs read on this branch, so 5bc4b3be fails one of them on seed run 0 or 4 and this branch passes both on every run.",
+  "seed": "25090",
+  "map": {
+    "terrain": [
+      {"rect": [600, 370, 320, 30], "type": "hill", "kind": "block"},
+      {"rect": [580, 340, 384, 192], "type": "forest", "kind": "slow", "speed": 0.9, "ground": "woods"}
+    ]
+  },
+  "scenario": [
+    {"team": 0, "type": "Spearmen", "x": 760, "y": 425, "count": 64, "frontage": 16, "facing": [0, 1]},
+    {"team": 1, "type": "Spearmen", "x": 760, "y": 535, "count": 128, "frontage": 16, "facing": [0, -1]}
+  ],
+  "camera": [
+    {"tick": 0, "x": 760.0, "y": 450.0, "zoom": 1.6}
+  ],
+  "steps": [
+    {"tick": 5, "box": {"from": [670, 405], "to": [850, 450]}},
+    {"tick": 24, "key": "H", "ctrl": true}
+  ],
+  "state": [8, 60, 120, 180, 240, 300, 360, 376, 388, 400, 412, 424, 436, 448, 460, 472, 484, 496, 508, 520, 532, 544, 556, 568, 580, 600],
+  "expect": [
+    {"tick": 8, "uid": 0, "field": "soldiers", "value": 64},
+    {"tick": 8, "uid": 1, "field": "soldiers", "value": 128},
+    {"tick": 436, "uid": 0, "field": "compression_max", "max": 128},
+    {"tick": 508, "uid": 1, "field": "compression_max", "max": 439}
+  ]
+}
