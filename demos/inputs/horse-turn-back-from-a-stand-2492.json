@@ -1,0 +1,28 @@
+{
+  "_comment": "Forty-eight horse are sent west over open ground at a body of infantry told to hold its place, with the Cycle charge stance. Their first blow lands within the clip, they turn about, and they ride back east. The troop's own pace after the blow is read, and how far any rider is from his place. all_teams_control keeps the computer commander from ordering anybody. World coordinates; physics ticks (60/s).",
+  "seed": "24920",
+  "all_teams_control": true,
+  "map": {"terrain": [], "field": [2400, 1200]},
+  "scenario": [
+    {"team": 0, "type": "Cavalry", "x": 1500, "y": 600, "count": 48, "frontage": 8, "facing": [-1, 0]},
+    {"team": 1, "type": "Infantry", "x": 700, "y": 600, "count": 120, "frontage": 20, "facing": [1, 0]}
+  ],
+  "camera": [{"tick": 0, "x": 1120, "y": 600, "zoom": 0.62}],
+  "steps": [
+    {"tick": 6, "click": [700, 600]},
+    {"tick": 10, "key": "H", "ctrl": true},
+    {"tick": 18, "click": [1500, 600]},
+    {"tick": 24, "key": "J"},
+    {"tick": 32, "rmb_click": [700, 600]}
+  ],
+  "state": [8, 60, 420, 440, 500, 600, 700, 800, 1000, 1100, 1200],
+  "expect": [
+    {"tick": 8, "uid": 0, "field": "position", "value": [1500, 600], "tol": 2},
+    {"tick": 8, "uid": 1, "field": "position", "value": [700, 600], "tol": 2},
+    {"tick": 60, "uid": 0, "field": "order_mode", "value": "Cycle charge"},
+    {"tick": 420, "uid": 0, "field": "current_speed", "min": 120},
+    {"tick": 440, "uid": 0, "field": "current_speed", "max": 40},
+    {"tick": 440, "uid": 1, "field": "state", "value": "FIGHTING"},
+    {"tick": 1100, "uid": 0, "field": "slot_distance_max", "max": 60}
+  ]
+}
