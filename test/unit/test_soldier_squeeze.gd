@@ -88,6 +88,23 @@ func test_a_man_between_two_files_is_pressed_by_both_and_they_alike() -> void:
 		assert_almost_eq(c.compression[k + 1 + m], c.compression[m], 0.01 * c.compression[m] + 1e-3, "man %d from the back of each file" % m)
 
 
+## The residue of dropping a press link back into a man who drives into him (SoldierSqueezeLinks):
+## man 0 drives passive man 2 into man 1, pinned on the rock, and man 1 steps back into man 2 by
+## twice the roundoff. Man 1's load falls from 150 to 0.412. TODO(#2477): the ring solve, on branch
+## claude/press-squeeze-rings, keeps the press link and ends this jump.
+func test_a_pinned_man_stepping_back_into_the_man_pressing_him_drops_the_press() -> void:
+	for g: float in [0.0, 2.0 * PushBackRoundoff.at(Vector2(40, 40))]:
+		var c := SoldierPushBack.Crowd.new()
+		c.add_group(TOUCH, [Rect2(40, 0, 40, 80)] as Array[Rect2])   # its west face on x = 40
+		for m: Array in [[Vector2(40 - 2.0 * TOUCH, 40), Vector2(0.05, 0), 4.0 * ACCEL], [Vector2(40, 40), Vector2(-g, 0), ACCEL],
+				[Vector2(40 - TOUCH, 40), Vector2.ZERO, ACCEL]]:
+			c.add(m[0] - m[1], m[0], Vector2.ZERO, 1.0, R, m[2], 0, 0, false, c.pos.size() == 1)
+			c.start[c.pos.size() - 1] = m[0]   # contact took his whole step
+		c.presses.note(2, 1, 0.5, 3)
+		SoldierSqueeze.solve(c, PackedInt32Array([0, 2, 2, 1]), PackedInt32Array([0, 1]), DELTA)
+		assert_almost_eq(c.compression[1], 150.0 if g == 0.0 else 0.412, 1e-3, "man 1 stepping back %s" % g)
+
+
 ## The edge of a man's ground holds him as rock does, but it is not a body: a file driving him
 ## against it presses him with its own push only, and the edge adds nothing.
 func test_the_edge_of_his_ground_does_not_press_him() -> void:
