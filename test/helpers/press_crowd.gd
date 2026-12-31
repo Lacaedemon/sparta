@@ -36,8 +36,7 @@ static func tick(men: Array, rocks: Array[Rect2] = [], ground: Rect2 = Rect2()) 
 	for m: Man in men:
 		var v: Vector2 = m.vel.move_toward(m.drive, ACCEL * DELTA)
 		var held: bool = not rocks.is_empty() and not PathField.inside_any_rect(m.pos, rocks)
-		c.add(m.pos, m.pos + v * DELTA, v, 1.0, R, ACCEL, m.team, m.team, m.stops, held, false,
-				PACE, Vector2.ZERO, ACCEL, -1, false, 0.0, m.pressed)
+		c.add(m.pos, m.pos + v * DELTA, v, 1.0, R, ACCEL, m.team, m.team, m.stops, held, false, PACE, Vector2.ZERO, ACCEL, -1, false, 0.0, m.pressed)
 	PushBackSettle.settle(c, DELTA)
 	for k in range(men.size()):
 		men[k].pos = c.pos[k]

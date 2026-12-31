@@ -2,8 +2,8 @@ class_name SoldierSqueeze
 extends RefCounted
 ## The force pressed on each man this soldier tick (SoldierPushBack.Crowd.compression), read once
 ## contact is done (SoldierSqueezePass). The rock and the trunks bear the share of his drive his
-## step put into them, and their share, where he stands, of the press his legs do not hold
-## (PushBackHold.rock_into). The press is cast onto the faces and trunks together, so a wedge of
+## step put into them, and their share, where he stands, of the presses' vector sum past his legs'
+## hold (PushBackHold.rock_into). The press is cast onto the faces and trunks together, so a wedge of
 ## them bears all of a press going between them; the drive takes the larger of the rock's reading of
 ## his step and the trunks' (SoldierSqueezeLinks.build). He passes the rest on, and his legs bear
 ## what he has nobody to pass to. A contact presses on both its men with the
@@ -47,6 +47,6 @@ static func out(c: SoldierPushBack.Crowd, i: int, drive: float, pressed: float, 
 	var spent: float = minf(c.strength[i], c.mass[i] * own.length() / (delta * delta))
 	var held: float = minf(pressed, c.strength[i] - spent)
 	var rock: float = drive * frac
-	if pressed > held:
-		rock += (pressed - held) * PushBackHold.rock_into(c, i, w, true)
+	if way.length() > held:   # the presses push him into it as their vector sum, past his legs' hold
+		rock += (way.length() - held) * PushBackHold.rock_into(c, i, w, true)
 	return Vector3(held, drive + pressed - held - rock, rock)
