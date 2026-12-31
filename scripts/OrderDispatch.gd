@@ -21,27 +21,38 @@ func reading() -> int:
 
 
 ## Send one parcel (OrderParcel.split's shape) out from `team`'s general to each unit it is for.
-## `signalled` is whether a call or a flag can say it. `own` is the team's units still in hand.
-func send(parcel: Dictionary, team: int, signalled: bool, own: Array) -> void:
+## `signals` are the readings of OrderCarriage, a call and a flag, that can say it, the one he would
+## rather use first. `own` is the team's units still in hand.
+func send(parcel: Dictionary, team: int, signals: Array, own: Array) -> void:
 	var bearers: Array = []
 	for uid in parcel["to"]:
-		var bearer: Dictionary = OrderBearer.make(int(uid), _means(signalled), posts[team])
 		var unit: Unit = OrderBearer._found(own, int(uid))
-		if signalled and unit != null and _by_signal():
-			SignalReach.settle(bearer, unit, rules, terrain)
+		var by: int = _means(unit, posts[team], signals)
+		var bearer: Dictionary = OrderBearer.make(int(uid), by, posts[team])
+		if SignalReach.is_signal(by):
+			bearer["wait"] = SignalReach.time_to(by, posts[team], unit.position)
 		bearers.append(bearer)
 	carried.append({"seq": _next_seq, "team": team, "friend": int(parcel.get("friend", -1)),
 			"cmd": parcel["cmd"], "bearers": bearers})
 	_next_seq += 1
 
 
-## A trumpet or a flag that cannot say the order gives way to a rider.
-func _means(signalled: bool) -> int:
-	return OrderCarriage.Reading.RIDER if _by_signal() and not signalled else reading()
-
-
-func _by_signal() -> bool:
-	return reading() == OrderCarriage.Reading.TRUMPET or reading() == OrderCarriage.Reading.FLAG
+## How the order goes from the general at `from` to `unit`. A trumpet or a flag that cannot say it, or
+## does not reach the men, gives way to a rider. A general who uses every means he has takes the first
+## signal that does both, then tells an officer within a shout himself, and sends a rider to the rest.
+func _means(unit: Unit, from: Vector2, signals: Array) -> int:
+	var every: bool = reading() == OrderCarriage.Reading.ALL_MEANS
+	if not every and not SignalReach.is_signal(reading()):
+		return reading()
+	if unit == null:
+		return OrderCarriage.Reading.RIDER
+	for signal_by: int in signals:
+		if (every or signal_by == reading()) \
+				and SignalReach.reaches(signal_by, from, unit.position, rules, terrain):
+			return signal_by
+	if every and OrderBearer.gap_to(from, unit) <= float(rules["shout"]):
+		return OrderCarriage.Reading.WORD_ALONG_LINE
+	return OrderCarriage.Reading.RIDER
 
 
 ## Take every order on by `delta` seconds. Returns those whose men now all have the word, in the order
