@@ -1022,7 +1022,7 @@ The **whole-catalog** counterpart drives `website-demo-diff.yml`'s hash-first pr
 ```
 
 It prints one `HASHCMP<TAB><clip><TAB>SAME|CHANGED|ADDED|REMOVED|UNKNOWN[<TAB>tick<TAB>tier]`
-line per clip (robust against Godot's banner, and always exits 0 -- the verdict is per-line).
+line per clip (Godot's banner does not disturb it, and the command always exits 0 -- the verdict is per-line).
 The CI diff runs this first over both transcript trees: because the every-tick hash stream is a
 strict digest, a clip it calls `SAME` is genuinely unchanged and skips the expensive per-tick
 `jq` field-level compare entirely, so the field analysis runs only for the clips the hash flagged

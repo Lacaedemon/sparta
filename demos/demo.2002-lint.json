@@ -1,0 +1,4 @@
+{
+  "skip": true,
+  "reason": "Only the settings of the checks that run on GitHub change, and three lines of the tools' documentation. No battle plays or looks any different."
+}

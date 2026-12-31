@@ -184,7 +184,7 @@ jobs:
             # The test files extend GutTest, so GUT must be present for the import inside
             # dump-demo-states.sh; reuse the clone the setup action made.
             mkdir -p /tmp/base-tree/addons
-            cp -r /tmp/gut/addons/gut /tmp/base-tree/addons/gut
+            cp -R /tmp/gut/addons/gut /tmp/base-tree/addons/gut
             echo "TREE_DIR=/tmp/base-tree" >> "$GITHUB_ENV"
           else
             echo "TREE_DIR=$GITHUB_WORKSPACE" >> "$GITHUB_ENV"
@@ -336,7 +336,7 @@ jobs:
           git fetch --depth=1 origin "$BASE_SHA"
           git worktree add /tmp/base-tree "$BASE_SHA"
           mkdir -p /tmp/base-tree/addons
-          cp -r /tmp/gut/addons/gut /tmp/base-tree/addons/gut
+          cp -R /tmp/gut/addons/gut /tmp/base-tree/addons/gut
 
       - name: Download every share's status
         # A missing artifact is data here, not an error: the next step names every share
@@ -458,11 +458,11 @@ jobs:
             [ -n "$name" ] || continue
             for side in base pr; do
               if [ -d "/tmp/transcripts-$side/$name" ]; then
-                cp -r "/tmp/transcripts-$side/$name" "/tmp/artifact/transcripts-$side/"
+                cp -R "/tmp/transcripts-$side/$name" "/tmp/artifact/transcripts-$side/"
               fi
             done
           done < /tmp/website-demo-diff.md.changed
-          cp -r /tmp/defect-json /tmp/artifact/
+          cp -R /tmp/defect-json /tmp/artifact/
           # Both files are written unconditionally by the earlier steps, so a missing one
           # is a real failure worth surfacing rather than swallowing.
           cp /tmp/website-demo-diff.md /tmp/hash-verdict.tsv /tmp/incomplete-shards.md /tmp/artifact/
@@ -510,6 +510,7 @@ jobs:
           PR=${{ github.event.pull_request.number }}
           MARKER="<!-- sparta-website-demo-diff -->"
           RUN="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          # shellcheck disable=SC2016  # the backticks are Markdown
           BODY=$(printf '%s\n\n### 🎞️ Website demo snapshot diff\n\n**The demo diff failed on `%s`, so no clips were compared for this head.** See [the run](%s).\n\n<sub>Informational only — not a blocking gate.</sub>' "$MARKER" "${HEAD_SHA:0:8}" "$RUN")
           tools/ci/upsert-pr-comment.sh "${{ github.repository }}" "$PR" "$MARKER" "$BODY" "website demo diff comment"
 
@@ -540,5 +541,6 @@ jobs:
           done
           MARKER="<!-- sparta-website-demo-diff -->"
           RUN="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          # shellcheck disable=SC2016  # the backticks are Markdown
           BODY=$(printf '%s\n\n### 🎞️ Website demo snapshot diff\n\n**The demo diff was cancelled on `%s` (a time limit, a re-run or a manual cancel), so no clips were compared for this head.** See [the run](%s).\n\n<sub>Informational only, not a blocking gate.</sub>' "$MARKER" "${HEAD_SHA:0:8}" "$RUN")
           tools/ci/upsert-pr-comment.sh "${{ github.repository }}" "$PR" "$MARKER" "$BODY" "website demo diff comment"

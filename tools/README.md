@@ -468,7 +468,7 @@ Use `by` when a report gates a decision.
 
 A significant rank row is flagged only when its Hodges-Lehmann shift is also at least its threshold:
 `MELEE_DELTA_MIN_EFFECT` (default 0.5) times that row's own run-to-run spread,
-the robust standard deviation of its base runs (1.4826 times the median absolute deviation, or the sample standard deviation when that is 0).
+the outlier-resistant standard deviation of its base runs (1.4826 times the median absolute deviation, or the sample standard deviation when that is 0).
 The criterion is a standardized effect size of half a standard deviation (Cohen's "medium"), fixed before any validation run.
 The floors are the measurement resolution: the snapshot cadence (5 ticks), 0.1 m (`MELEE_DELTA_FLOOR_METRES`) and 1 man (`MELEE_DELTA_FLOOR_MEN`).
 A removed-by indicator is flagged when significant and at least `MELEE_DELTA_MIN_PP` (default 20) percentage points:
@@ -481,7 +481,7 @@ Each tested row also reports its smallest attainable p-value and its minimum det
 the change a fresh experiment of the row's own run counts would flag alone (at alpha divided by the row count, and by the harmonic number for `by`) with 80% probability,
 and never less than the row's threshold, since a smaller change is never flagged.
 It comes from simulation in `OutcomePower.gd` with a fixed seed.
-For a tick, metre or headcount row it is the normal-model shift in standard deviations times the row's robust spread,
+For a tick, metre or headcount row it is the normal-model shift in standard deviations times the row's outlier-resistant spread,
 so on a heavily tied row the real power is lower and the MDS is a lower bound.
 For a row with "never" in its base runs it is the change in how often the event never happens, in percentage points,
 and for a proportion row the change in percentage points.

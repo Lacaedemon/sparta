@@ -162,7 +162,7 @@ jobs:
           fi
           mkdir -p /tmp/base-tip/addons
           rm -rf /tmp/base-tip/addons/gut
-          cp -r /tmp/gut/addons/gut /tmp/base-tip/addons/gut
+          cp -R /tmp/gut/addons/gut /tmp/base-tip/addons/gut
 
       - name: Import base-tip project
         # The base-tip tree has no primed .godot import cache the way the PR tree does (that
