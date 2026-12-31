@@ -48,16 +48,19 @@ case "${1:-}" in
     ;;
 esac
 
-# Note what it is built from first, so that a source changed while it builds shows as changed.
+# Note what it is built from first, so that a source changed while it builds shows as changed. The
+# library is not used without its note, so a build that stops half way leaves none.
 NOTE="$BUILD/built_from.txt"
 mkdir -p "$BUILD"
-rm -f "$NOTE"
+rm -f "$NOTE" "$ADDON/built_from.txt"
 "$GODOT_BIN" --headless --path "$PROJECT_ROOT" -s tools/native/note_sources.gd
 if [ ! -s "$NOTE" ]; then
   echo "ERROR: could not note what the library is built from." >&2
   exit 1
 fi
 
+# Compile our own files every time: one changed while it was being compiled looks up to date to Make.
+touch "$PROJECT_ROOT"/native/src/*.cpp
 cmake -S "$PROJECT_ROOT/native" -B "$BUILD" -DCMAKE_BUILD_TYPE=Release
 cmake --build "$BUILD" --config Release --parallel
 cp "$NOTE" "$ADDON/built_from.txt"

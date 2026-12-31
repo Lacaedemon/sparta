@@ -112,6 +112,7 @@ func test_a_library_built_from_other_sources_is_not_used() -> void:
 func test_the_note_of_what_was_built_matches_these_sources_and_no_others() -> void:
 	var paths: PackedStringArray = NativeSources.paths()
 	for path: String in ["res://native/src/stop_short.cpp", "res://native/CMakeLists.txt",
+			"res://native/build_profile.json",
 			"res://scripts/PushBackSidestep.gd", "res://scripts/PathField.gd"]:
 		assert_has(paths, path)
 	var now: String = NativeSources.fingerprint()
