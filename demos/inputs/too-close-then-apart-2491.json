@@ -1,0 +1,21 @@
+{
+	"_comment": "Forty-eight infantrymen and forty-eight spearmen of one side are drawn up too close, the end file of one standing among the end file of the other, and march east side by side. The men who stand among the others steer apart from them till each unit has room. That steering is what the optional C++ library (native/README.md) also works out.",
+	"seed": "640177",
+	"drill": true,
+	"map": {"field": [1500, 1000], "terrain": []},
+	"scenario": [
+		{"team": 0, "type": "Infantry", "x": 400, "y": 430, "count": 48, "frontage": 8, "facing": [1, 0]},
+		{"team": 0, "type": "Spearmen", "x": 405, "y": 526, "count": 48, "frontage": 8, "facing": [1, 0]}
+	],
+	"camera": [{"tick": 0, "x": 560, "y": 490, "zoom": 1.2}],
+	"steps": [
+		{"tick": 10, "click": [400, 415]},
+		{"tick": 20, "rmb_click": [860, 430]},
+		{"tick": 30, "click": [405, 545]},
+		{"tick": 40, "rmb_click": [860, 536]}
+	],
+	"state": [8, 60, 120, 240, 360, 480, 600, 720, 840, 960],
+	"expect": [
+		{"tick": 960, "uid": 0, "field": "soldiers", "value": 48}
+	]
+}
