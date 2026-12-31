@@ -155,15 +155,14 @@ func test_a_press_does_not_push_a_man_into_a_trunk() -> void:
 	var c := SoldierPushBack.Crowd.new()
 	c.add_group(9.0, [] as Array[Rect2])
 	var at := Vector2(100.0 - 3.3 - MAN, 0)
-	c.add(at, at + Vector2(2, 0), Vector2(120, 0), 80.0, MAN, 30.0, 0, 0, false, false)
+	c.add(at, at + Vector2(2, 0), Vector2(120, 0), 80.0, MAN, 0.0, 0, 0, false, false)
 	var heat := PackedByteArray([0])
-	PushBackHold._trunks(c, heat)
+	PushBackHold._trunks(c, DT, heat)
 	assert_almost_eq(c.pos[0].x, at.x + 2.0, 0.001, "nobody moved him this pass")
 	heat[0] = 1
-	PushBackHold._trunks(c, heat)
+	PushBackHold._trunks(c, DT, heat)
 	assert_almost_eq(c.pos[0].x, at.x, 0.001, "the trunk holds him")
 	assert_almost_eq(c.vel[0].x, 0.0, 0.001, "and stops him")
-	SoldierSqueeze.solve(c, PackedInt32Array(), PackedInt32Array(), DT)   # his legs load the trunk
 	assert_gt(c.compression[0], 0.0, "he is squeezed against it")
 
 
@@ -177,7 +176,7 @@ func test_a_man_the_trunk_held_off_is_held_fast_into_it() -> void:
 	var at := Vector2(100.0 - 3.3 - MAN, 0)
 	c.add(Vector2(80, -6), Vector2(99, -2), Vector2(120, 0), 80.0, MAN, 0.0, 0, 0, false, false)
 	c.add(at, at, Vector2.ZERO, 80.0, MAN, 0.0, 0, 0, false, false)
-	PushBackHold._trunks(c, PackedByteArray([1, 1]))
+	PushBackHold._trunks(c, DT, PackedByteArray([1, 1]))
 	var into: Vector2 = (Vector2(100, 0) - c.pos[0]).normalized()
 	assert_almost_eq(c.pos[0].distance_to(Vector2(100, 0)), 3.3 + MAN, 0.001, "setup: held off it")
 	assert_eq(c.trunk_by[0].size(), 1, "one trunk held him")
@@ -249,9 +248,9 @@ func test_every_trunk_that_held_a_man_this_tick_is_kept() -> void:
 	var c := SoldierPushBack.Crowd.new()
 	c.add_group(9.0, [] as Array[Rect2])
 	c.add(Vector2(80, 0), Vector2(99, 0), Vector2(120, 0), 80.0, MAN, 0.0, 0, 0, false, false)
-	PushBackHold._trunks(c, PackedByteArray([1]))
+	PushBackHold._trunks(c, DT, PackedByteArray([1]))
 	c.pos[0] = Vector2(199, 0)   # contact carries him on into the second
-	PushBackHold._trunks(c, PackedByteArray([1]))
+	PushBackHold._trunks(c, DT, PackedByteArray([1]))
 	assert_eq(c.trunk_by[0].size(), 2, "both trunks that held him are kept")
 	assert_eq(PushBackHold.trunk_holds(c, 0), PackedVector2Array([Vector2.RIGHT]),
 			"held into the one he stands on, not the one he left")
@@ -270,7 +269,7 @@ func test_a_trunk_that_moves_a_man_nowhere_does_not_hold_him() -> void:
 	var body: Vector3 = GroundField.active.standing.near(at, 20.0)[0]
 	assert_lt(c.pos[0].distance_to(Vector2(1000, 0)), c.radius[0] + body.z,
 			"setup: the roundoff leaves him a hair inside it")
-	PushBackHold._trunks(c, PackedByteArray([1]))
+	PushBackHold._trunks(c, DT, PackedByteArray([1]))
 	assert_eq(c.pos[0], at, "he stands where his step left him")
 	assert_eq(c.trunk_by[0].size(), 0, "no trunk is kept as having held him")
 	assert_eq(PressHolds.of(c, PackedInt32Array(), PackedInt32Array()).first[0], -1, "nor holds him")

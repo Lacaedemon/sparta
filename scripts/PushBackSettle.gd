@@ -75,7 +75,7 @@ static func settle(c: Crowd, delta: float) -> void:
 					heat[i] = 1
 		# The fence before the rock, so the rock's hold is the last word in a pass.
 		PushBackHold._fence(c, heat)
-		PushBackHold._trunks(c, heat)
+		PushBackHold._trunks(c, delta, heat)
 		PushBackHold._rock(c, heat)
 		if heat.find(1) < 0:
 			break   # nothing moved: no pair overlaps any more

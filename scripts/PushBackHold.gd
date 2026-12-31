@@ -45,8 +45,9 @@ static func _rock(c: Crowd, heat: PackedByteArray) -> void:
 
 ## Hold every body of `c` that `heat` marks as moved off the trunks and boulders of the field, as
 ## _rock holds him off the rock (StandingBodies.held_off), noting each body that held him off this
-## tick and how far from its centre (trunk_by, read by trunk_holds).
-static func _trunks(c: Crowd, heat: PackedByteArray) -> void:
+## tick and how far from its centre (trunk_by, read by trunk_holds). The trunk's reaction is added
+## to his compression, as the rock's was before SoldierSqueeze read the rock.
+static func _trunks(c: Crowd, delta: float, heat: PackedByteArray) -> void:
 	var standing: StandingBodies = GroundField.active.standing if GroundField.active != null else null
 	if standing == null:
 		return
@@ -56,6 +57,7 @@ static func _trunks(c: Crowd, heat: PackedByteArray) -> void:
 		# held_off appends each body that holds him off to his own list (a packed array is shared)
 		var q: Vector2 = standing.held_off(c.start[i], c.pos[i], c.radius[i], c.trunk_by[i])
 		if q != c.pos[i]:
+			c.compression[i] += c.mass[i] * c.pos[i].distance_to(q) / (delta * delta)
 			_hold(c, i, q, Vector2.ZERO, heat)
 
 
@@ -229,23 +231,6 @@ static func _corner(rects: Array[Rect2], faces: PackedFloat32Array, e: int, g: i
 static func _ends(rects: Array[Rect2], faces: PackedFloat32Array, e: int, end: float) -> bool:
 	return (end == faces[e + 2] and RockFaces.turns(rects, faces, e, end, true)) \
 			or (end == faces[e + 3] and RockFaces.turns(rects, faces, e, end, false))
-
-
-## How far `d` goes into the trunks and boulders for man `i` of `c`: the most of it going toward the
-## centre of one no further from him than his radius and its own, but for the roundoff in where he
-## stands (PushBackRoundoff.at); a man overlapping one stands against it. As rock_into reads no rock
-## hold, it reads no trunk_by: a man whose own step a trunk stopped is not held off it this tick
-## (_trunks), but his legs still load it.
-static func trunk_into(c: Crowd, i: int, d: Vector2) -> float:
-	var standing: StandingBodies = GroundField.active.standing if GroundField.active != null else null
-	var p: Vector2 = c.pos[i]
-	var reach: float = c.radius[i] + PushBackRoundoff.at(p)
-	var most: float = 0.0
-	for body in (standing.near(p, reach + standing.widest()) if standing != null else []):
-		var centre := Vector2(body.x, body.y)
-		if p.distance_to(centre) <= reach + body.z:
-			most = maxf(most, d.dot((centre - p).normalized()))
-	return most
 
 
 ## Move man `i` of `c` out to `q`, where something holds him off: nothing is added to his
