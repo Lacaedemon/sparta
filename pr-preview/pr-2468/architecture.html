@@ -479,7 +479,7 @@ ul.task-list li input[type="checkbox"] {
     <div>
     <div class="quarto-title-meta-heading">Published</div>
     <div class="quarto-title-meta-contents">
-      <p class="date">Last updated: 2026-12-30</p>
+      <p class="date">Last updated: 2026-12-31</p>
     </div>
   </div>
   
@@ -589,7 +589,21 @@ Table&nbsp;1: Each script and its responsibility.
 <li><strong>Close tier</strong> — full per-soldier simulation, exactly the individual-body collision/combat model described above. Used for formations currently in or near active combat.</li>
 <li><strong>Far tier</strong> — an aggregate record (living count, morale, position, facing) evolved by statistical rules instead of per-soldier physics, for formations far from any fight (reserves, a second echelon). A far tier formation costs the same regardless of how many soldiers it represents, so a handful of aggregate reserve corps can stand in for tens of thousands of soldiers without the per-soldier cost.</li>
 </ul>
-<p>A formation crosses tiers automatically as it nears or leaves combat — promoting to close tier as an enemy closes to strike range, demoting back to far tier once it disengages and falls back.</p>
+<p>A formation crosses tiers automatically as it nears or leaves combat — promoting to close tier as an enemy closes to strike range, demoting back to far tier once it disengages and falls back. A formation that is on the march when it is promoted keeps its way: each soldier comes up moving as the formation moved, and none stops to start again.</p>
+<div id="fig-men-come-up-on-the-move" class="demo quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-men-come-up-on-the-move-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<video class="demo-video" controls="" muted="" loop="" playsinline="" preload="metadata" poster="media/men_come_up_on_the_move.jpg">
+  <source src="media/men_come_up_on_the_move.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-men-come-up-on-the-move-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;1: Thirty horse trot at a company of spearmen. About 35 m off, the troop is promoted from the far tier to the close tier, and its riders keep the trot.
+</figcaption>
+</figure>
+</div>
 <p>Where a far tier formation <em>is</em> within reach of an enemy — running down a broken one, which the tier triggers deliberately ignore, or in a scenario that deliberately tightens the promote/demote band — its attrition resolves through the same casualty, morale, and rout machinery the close tier uses, at aggregate cost: it takes losses, its morale erodes, and it breaks and flees like any other regiment, instead of standing locked until it promotes. See <a href="https://github.com/Lacaedemon/sparta/blob/main/docs/large-scale-simulation-design.md"><code>docs/large-scale-simulation-design.md</code></a> for the full design and the phased build-out.</p>
 <div id="fig-cannae-scale" class="demo quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-fig figure">
@@ -601,7 +615,7 @@ Table&nbsp;1: Each script and its responsibility.
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-cannae-scale-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;1: The engaged close-tier front (fully detailed, individually-simulated soldiers) in the foreground, and the far larger aggregate far-tier reserve force revealed as the camera pulls back.
+Figure&nbsp;2: The engaged close-tier front (fully detailed, individually-simulated soldiers) in the foreground, and the far larger aggregate far-tier reserve force revealed as the camera pulls back.
 </figcaption>
 </figure>
 </div>
