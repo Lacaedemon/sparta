@@ -853,6 +853,9 @@ Facing flutter is the small-amplitude counterpart of whipsaw: a facing that flip
 forth sample after sample, however small each swing, while marching out of contact.
 It fails on more than three reversals in a row, with the samples, and the turns themselves, at most four ticks apart.
 A period-2 flip only shows on per-tick samples, so it needs a per-tick dump to see that.
+`snapped_round` reads how far each man's own body turns between two samples less than 30 ticks apart.
+It fails when any man turns faster than a man on foot can, 360 degrees a second, in a fight or a rout too.
+A clip whose samples lie farther apart is not judged by it, since a man can turn right about between them.
 Run it headless over a dump directory:
 
 ```sh

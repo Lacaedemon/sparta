@@ -202,14 +202,12 @@ func _shield_of(unit, idx: int) -> Shield:
 
 ## Whether soldier `idx` has his shield between himself and an arrow arriving from `origin`.
 ## Parent-local throughout -- `origin` and `_sim_soldier_pos` share the frame `position` is
-## in, never global_position -- and it reads the man's OWN facing and hold angle when the
+## in, never global_position -- and it reads the way the man's OWN body is turned and his hold angle when the
 ## bodies carry them, falling back to the regiment's heading and the shield's rest pose.
 func _shield_covers(unit, idx: int, origin: Vector2, shield: Shield) -> bool:
 	if shield == null:
 		return false
-	var facing: Vector2 = unit.facing
-	if idx < unit._sim_soldier_facing.size():
-		facing = unit._sim_soldier_facing[idx]
+	var facing: Vector2 = BodyTurn.of(unit, idx)
 	var hold: float = unit.shield_rest_angle()
 	if idx < unit._sim_soldier_shield_hold_angle.size():
 		hold = unit._sim_soldier_shield_hold_angle[idx]

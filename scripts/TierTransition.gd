@@ -140,6 +140,7 @@ static func demote(u: Unit) -> void:
 	u._sim_soldier_shield_id = PackedInt32Array()
 	u._sim_soldier_shield_hold_angle = PackedFloat32Array()
 	u._sim_soldier_facing = PackedVector2Array()
+	u._sim_body_facing = PackedVector2Array()
 	u._per_soldier_facing = false
 	# file_major_reform's persistent file assignment goes with every other per-soldier
 	# array: dropped here, lazily rebuilt fresh on promotion (Unit._ensure_file_assignment,
@@ -259,5 +260,6 @@ static func promote(u: Unit, tick: int, battle_seed: int) -> void:
 	u._sim_soldier_shield_hold_angle.resize(n)
 	u._sim_soldier_shield_hold_angle.fill(u.shield_rest_angle())
 	u._sim_soldier_facing = u.soldier_world_facings(n)
+	u._sim_body_facing = u._sim_soldier_facing.duplicate()
 	u._per_soldier_facing = false
 	u._render_dirty = true   # fresh bodies need an initial draw

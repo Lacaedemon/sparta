@@ -39,6 +39,7 @@ DEMOS=(
   "order_outcome_report|demos/inputs/order-outcome-report-1711.json|30|180|640|input"
   "cycle_charge|demos/inputs/cycle-charge-open-ground.json|30|700|640|input"
   "cycle_charge_flee|demos/inputs/cycle-charge-flee.json|30|520|640|input"
+  "men_turn_to_run|demos/inputs/men-turn-to-run-1658.json|30|210|720|input"
   "router_outruns_pursuer|demos/inputs/close-tier-router-outruns-pursuer.json|30|176|640|input"
   "router_runs_from_foes|demos/inputs/router-runs-from-foes-1949.json|30|150|640|input"
   "router_reentry_settle|demos/inputs/router-reentry-settle-1913.json|30|440|640|input"

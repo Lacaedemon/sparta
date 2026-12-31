@@ -162,7 +162,7 @@ func test_close_tier_router_flees_at_flee_speed_as_its_own_men() -> void:
 			all_reads += 1
 			if v.length() > 1.0:
 				worst_facing = maxf(worst_facing,
-						absf(v.normalized().angle_to(router.soldier_facing(i))))
+						absf(v.normalized().angle_to(router._sim_soldier_facing[i])))
 	assert_eq(router.state, Unit.State.ROUTING, "still routing after the build-up")
 	assert_lt(worst_readout, READOUT_EPS,
 			"position is the men's centroid every tick (worst %.4f wu)" % worst_readout)
@@ -170,7 +170,7 @@ func test_close_tier_router_flees_at_flee_speed_as_its_own_men() -> void:
 	assert_gt(free_reads, all_reads / 2, "most readings are of riders touching nobody")
 	assert_lt(worst_kick, ACCEL_SLACK, "no man changes his velocity faster than his own"
 			+ " acceleration (worst %.3f wu/s^2 over it)" % worst_kick)
-	assert_lt(worst_facing, 0.001, "each running man faces the way he runs")
+	assert_lt(worst_facing, 0.001, "each running man is to face the way he runs")
 
 	var start: Vector2 = router.position
 	var start_tick: int = _battle.current_tick()

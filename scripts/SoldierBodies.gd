@@ -184,6 +184,7 @@ static func seed(unit: Unit) -> void:
 	# ring faces outward; every other formation is uniform at the unit heading, the prior
 	# behaviour), with no maneuver active.
 	unit._sim_soldier_facing = unit.soldier_world_facings(unit._sim_soldier_pos.size())
+	unit._sim_body_facing = unit._sim_soldier_facing.duplicate()
 	unit._per_soldier_facing = false
 	# Bodies seeded at rest have taken no march yet: measure the next step's march change
 	# from rest, as from any other standstill, and start their arrival target from the
