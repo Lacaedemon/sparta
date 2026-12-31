@@ -2876,9 +2876,8 @@ func _on_soldier_tick() -> void:
 	# Body contact across every unit's men, once all have stepped: each man stops short of his
 	# comrades, no two bodies overlap, a pressed man pushes back, and each man's compression is
 	# noted (SoldierPushBack). Before the couple, so each regiment follows where its men stand.
-	var wheelers: Dictionary[Unit, PackedVector2Array] = ClearToWheel.bound(units)
+	# It adds to each wheel's order what bodies took of its men's way (ClearToWheel.lost).
 	PushBackUnits.resolve(units, delta)
-	ClearToWheel.lost(wheelers)
 	UnitRef.couple_all_sim_soldiers(units, delta)
 	FriendsGround.take(units)   # the ground each block holds, for the guides of the others
 	# Advance in-flight volleys and land any that arrived this tick (resolved in launch order,

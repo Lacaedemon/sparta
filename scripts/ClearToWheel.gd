@@ -49,7 +49,8 @@ static func bound(units: Array) -> Dictionary[Unit, PackedVector2Array]:
 
 
 ## Add what the men of each wheel lost of this tick's way by being stopped, on the whole, to its order:
-## what comrades take from each other in the ranks cancels out, and what others take does not.
+## what comrades take from each other in the ranks cancels out, and what others take does not. Read
+## man by man against `bound_for`, so before any of them is laid out (PushBackUnits.resolve).
 static func lost(bound_for: Dictionary[Unit, PackedVector2Array]) -> void:
 	for u in bound_for:
 		var short := Vector2.ZERO

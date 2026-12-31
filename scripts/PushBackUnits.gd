@@ -17,11 +17,16 @@ static func resolve(units: Array, delta: float) -> void:
 	if bodies.is_empty():
 		return
 	bodies.sort_custom(func(a: Unit, b: Unit) -> bool: return a.uid < b.uid)
+	var wheelers: Dictionary[Unit, PackedVector2Array] = ClearToWheel.bound(units)
 	var crowd := gather(bodies)
 	PushBackSettle.settle(crowd, delta)
 	PushBackScatter.scatter(bodies, crowd, delta)
 	PushBackFelt._scatter(bodies, crowd)
-	PushBackStruck._land(bodies, crowd)
+	PushBackStruck._land(bodies, crowd)   # reaps only runners, and no runner wheels
+	# What each wheel lost to the bodies that stopped its men, man by man, before crush lays any out.
+	ClearToWheel.lost(wheelers)
+	# Last, as it lays out the men it kills and so closes up every unit's arrays.
+	SoldierCrush.harm_all(bodies, delta)
 
 
 ## The distance under which two men of `unit` touch: two bodies' width, or the tightest pitch the

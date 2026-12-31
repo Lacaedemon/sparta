@@ -92,6 +92,31 @@ func test_each_unit_keeps_its_own_mens_lists_by_index_in_the_unit() -> void:
 			PackedInt32Array()], "the second unit's men, by their index in it, each comrade once")
 
 
+## A man crushed dead in the body contact pass after it noted whom each man felt: the lists close up
+## with him, his own list gone, nobody still feeling him, the others renumbered; so does each way to
+## a place. Three men touching in a line, a foe stepping into the first, whom the least harm kills.
+func test_the_lists_close_up_over_a_man_killed_in_contact() -> void:
+	var a := _unit(1, 3)
+	var b := _unit(2, 1)
+	b.team = 1
+	var touch: float = PushBackUnits.same_unit_touch(a)
+	var foe: float = a.soldier_body_radius() + b.soldier_body_radius()
+	var p := Vector2(500, 500)
+	a._sim_soldier_pos = PackedVector2Array([p, p - Vector2(touch, 0), p - Vector2(2.0 * touch, 0)])
+	a._sim_body_vel = PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
+	a._sim_to_place = PackedVector2Array([Vector2(1, 0), Vector2(2, 0), Vector2(3, 0)])
+	a._sim_soldier_hp[0] = 1e-9   # any harm kills him
+	b._sim_soldier_pos = PackedVector2Array([p + Vector2(foe - 1.0, 0)])
+	b._pos_at_step = PackedVector2Array([p + Vector2(foe + 1.0, 0)])
+	b._sim_body_vel = PackedVector2Array([Vector2(-60.0, 0)])
+	PushBackUnits.resolve([a, b], 1.0 / 60.0)
+	assert_eq(a._sim_soldier_hp.size(), 2, "setup: the man the foe stepped into died and was reaped")
+	assert_eq(a._sim_felt, [PackedInt32Array([1]), PackedInt32Array([0])],
+			"the two left each felt the other, by their new index, and nobody the dead man")
+	assert_eq(a._sim_to_place, PackedVector2Array([Vector2(2, 0), Vector2(3, 0)]),
+			"and each kept his own way to his place")
+
+
 func test_whom_the_men_felt_rides_a_snapshot() -> void:
 	var u := _unit(5, 3)
 	u._sim_felt = [PackedInt32Array([1]), PackedInt32Array([0, 2]), PackedInt32Array()]

@@ -1,6 +1,6 @@
 {
   "input": "demos/inputs/squeeze-column-on-rock-2096.json",
-  "caption": "The press on each man (#2096): a deep enemy block drives a spear block against a rock wall. Each man now passes on the push of his own legs, and what contact took of his step, to the men he drives into; the rock bears what reaches it. The press is no longer the jolt of the bodies' stored speed, so it no longer grows with the square of the file's depth. From tick 384 to 492 the most compressed man of the deep block bears at most 681 units of compression on this seed run, against 1073 before; on the five seed runs at most 918, against 1073.",
+  "caption": "The press on each man (#2096): a deep enemy block drives a spear block against a rock wall. Each man now passes on the push of his own legs, and what contact took of his step, to the men he drives into; the rock bears what reaches it. The press is no longer the jolt of the bodies' stored speed, so it no longer grows with the square of the file's depth. From tick 384 to 492 the most compressed man of the deep block bears at most 681 units of compression on this seed run, against 1073 before; on the five seed runs at most 917 with crush harm, against 1073 before, without crush harm.",
   "fixed_fps": 30,
   "max_frames": 600,
   "fps": 15,
