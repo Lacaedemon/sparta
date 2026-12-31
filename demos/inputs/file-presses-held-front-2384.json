@@ -1,0 +1,39 @@
+{
+  "_comment": "A file leans on a comrade held fast (PushBackLean). Two scenes on one field, both sides commanded by the script. In the first, a small block of 30 infantry in close order (formation 1, TIGHT, its ranks touching) holds with its rear rank against a rock wall, and a block of 120 infantry in close order, ten abreast and twelve deep, attacks it. In the second, 60 infantry in their default order, ten abreast and six deep, march 220 wu up the open field, clear of the fight, and halt. Measured 2026-12-30 on Windows with dump-state (state every 30 ticks to 900, SPARTA_DEMO_STATE_FULL=1) on this branch at f2685cd9 and on its base b1fe4882, seed runs 0 to 4. On seed run 0 the per-tick state hashes of the two trees first part at tick 195. From tick 360 to 480 the most compressed man of the small block (uid 0) bears at most 209.9, 209.9, 209.9, 134.7 and 229.3 units of compression on seed runs 0 to 4, against 90.0, 137.9, 156.0, 76.6 and 128.4 at b1fe4882. At tick 420 on seed run 0 the men bearing the most stand in its rear rank, against the rock face (y 244.5); at b1fe4882 they stand in its second rank (y 262.5). The pin below is the least of the five peaks at f2685cd9. No man of the small block stands inside the rock at any sampled tick on either tree. The counts are bounded by min and max over seed runs 0 to 4 at f2685cd9: at 600 the small block reads 26 to 28 and the large block 118 to 120; at 900 21 to 25 and 112 to 115. The marching block (uid 2) reads MOVING to tick 630 and IDLE from 660 on every seed run on both trees. Its interval_error_max reads at most 0.4 on the march, 0.1 at 660 and 0 from 690; no man stands out of order and its compression_max reads 0 at every sampled tick, on both trees.",
+  "seed": "23842384",
+  "all_teams_control": true,
+  "map": {
+    "field": [1200, 900],
+    "terrain": [{"rect": [420, 180, 360, 60], "type": "hill", "kind": "block"}]
+  },
+  "scenario": [
+    {"team": 0, "type": "Infantry", "x": 600, "y": 258, "count": 30, "facing": [0, 1], "formation": 1},
+    {"team": 1, "type": "Infantry", "x": 600, "y": 420, "count": 120, "frontage": 10, "facing": [0, -1], "formation": 1},
+    {"team": 1, "type": "Infantry", "x": 160, "y": 700, "count": 60, "frontage": 10, "facing": [0, -1]}
+  ],
+  "camera": [{"tick": 0, "x": 440, "y": 465, "zoom": 1.2}],
+  "steps": [
+    {"tick": 4, "click": [600, 258]},
+    {"tick": 8, "key": "H", "ctrl": true},
+    {"tick": 20, "click": [600, 420]},
+    {"tick": 26, "rmb_click": [600, 258]},
+    {"tick": 40, "click": [160, 700]},
+    {"tick": 46, "rmb_click": [160, 480]},
+    {"tick": 52, "click": [900, 750]}
+  ],
+  "state": [60, 360, 390, 420, 450, 480, 600, 660, 690, 900],
+  "expect": [
+    {"tick": 60, "uid": 0, "field": "soldiers", "value": 30},
+    {"tick": [360, 480], "uid": 0, "field": "compression_max", "min": 134.7},
+    {"tick": 600, "uid": 0, "field": "soldiers", "min": 26, "max": 28},
+    {"tick": 600, "uid": 1, "field": "soldiers", "min": 118, "max": 120},
+    {"tick": 900, "uid": 0, "field": "soldiers", "min": 21, "max": 25},
+    {"tick": 900, "uid": 1, "field": "soldiers", "min": 112, "max": 115},
+    {"tick": 900, "uid": 0, "field": "soldiers_in_block_terrain", "value": 0},
+    {"tick": 660, "uid": 2, "field": "state", "value": "IDLE"},
+    {"tick": 690, "uid": 2, "field": "interval_error_max", "value": 0},
+    {"tick": 900, "uid": 2, "field": "interval_error_max", "value": 0},
+    {"tick": 900, "uid": 2, "field": "men_out_of_order", "value": 0},
+    {"tick": 900, "uid": 2, "field": "compression_max", "value": 0}
+  ]
+}
