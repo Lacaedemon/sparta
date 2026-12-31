@@ -30,6 +30,10 @@ fi
 
 LOG="$(mktemp)"
 trap 'rm -f "$LOG"' EXIT
+# shellcheck source=../lib/run-bounded.sh
+. "$SCRIPT_DIR/../lib/run-bounded.sh"
+# shellcheck source=../lib/godot-import-lock.sh
+. "$SCRIPT_DIR/../lib/godot-import-lock.sh"
 # shellcheck source=../lib/isolated-user-dir.sh
 . "$SCRIPT_DIR/../lib/isolated-user-dir.sh"
 isolate_godot_user_dir
@@ -69,7 +73,10 @@ if grep -qF 'sparta_native' "$PRESETS"; then
 fi
 
 # Godot exports an extension only once an import has listed it in .godot/.
-if ! "$GODOT_BIN" --headless --import --path "$PROJECT_ROOT" >"$LOG" 2>&1 \
+# So do not trust the last import, which may be from before the library was put here.
+rm -f "$(godot_import_stamp_path "$PROJECT_ROOT")"
+if ! GODOT_IMPORT_LOG="$LOG" godot_import_project 900 "$GODOT_BIN" "$PROJECT_ROOT" \
+    || ! godot_import_stamped "$PROJECT_ROOT" \
     || ! grep -qF 'sparta_native' "$PROJECT_ROOT/.godot/extension_list.cfg"; then
   cat "$LOG" >&2
   echo "ERROR: Godot does not list the library among its extensions." >&2
