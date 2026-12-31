@@ -34,8 +34,10 @@ Set `SPARTA_NATIVE=0` to run on the scripts alone with the library built.
 | --- | --- |
 | `PushBackPairs._pairs`, which finds each man's neighbours | `src/pairs.cpp` |
 | `PushBackStopShort._stop_short`, by which men stop short of men in their way | `src/stop_short.cpp` and the files it calls |
+| `SoldierBodies._separate_same_unit` and `_standoff_pairs`, by which men of one unit keep apart | `src/standoff.cpp` |
+| Which men stand near rock, trees or boulders (`SoldierBodies`, `StepRound.hold`) | `src/standoff.cpp` |
 
-The rest of the push-back, the men's step and the steering still run in the scripts.
+The rest of the push-back and of the men's step, and the steering, still run in the scripts.
 The export presets leave the library out, and the website does not carry it yet.
 
 ## Rules for the code here
@@ -69,8 +71,9 @@ every man's position on every tick, and his facing, health and the like on every
 It fails if the library did not run.
 
 `test/unit/test_native_push_back.gd` settles sixty made-up crowds both ways and compares them byte for byte.
-The "C++ library" workflow builds the library on Linux and Windows, and runs that test,
-the rest of the push-back tests, and one battle fought both ways.
+`test/unit/test_native_bodies.gd` steps 160 made-up blocks both ways and does the same.
+The "C++ library" workflow builds the library on Linux and Windows, and runs those tests,
+the rest of the push-back's and the men's step's tests, and two battles fought both ways.
 
 ## Move another pass
 

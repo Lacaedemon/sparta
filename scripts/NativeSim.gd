@@ -7,6 +7,7 @@ extends RefCounted
 ## Set this environment variable to 0 to run on the scripts alone with the library built.
 const SWITCH := "SPARTA_NATIVE"
 const PUSH_BACK := &"SpartaPushBack"
+const BODIES := &"SpartaBodies"
 
 ## Whether the library is used where it is built. A test or a benchmark may turn it off.
 static var enabled: bool = OS.get_environment(SWITCH) != "0"
@@ -45,3 +46,8 @@ static func push_back() -> RefCounted:
 	var passes: RefCounted = ClassDB.instantiate(PUSH_BACK)
 	passes.configure(SoldierPushBack.COINCIDENT, SoldierPushBack.ROUNDOFF, SoldierBodies.REST_SPEED)
 	return passes
+
+
+## The C++ passes of the men's own step (native/src/bodies.hpp), or null to run the script's own.
+static func bodies() -> RefCounted:
+	return ClassDB.instantiate(BODIES) if enabled and is_current() else null

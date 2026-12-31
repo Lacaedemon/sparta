@@ -7,6 +7,8 @@ extends RefCounted
 const CPP := "res://native/src"
 const RECIPE: Array[String] = ["res://native/CMakeLists.txt", "res://native/build_profile.json"]
 const SCRIPTS := "res://scripts"
+## The scripts it copies parts of, besides the push-back's (PushBack*.gd).
+const COPIED: Array[String] = ["PathField.gd", "SoldierBodies.gd"]
 const NOTE := "res://addons/sparta_native/built_from.txt"
 
 
@@ -31,7 +33,7 @@ static func paths() -> PackedStringArray:
 	for file: String in DirAccess.get_files_at(CPP):
 		out.append(CPP.path_join(file))
 	for file: String in DirAccess.get_files_at(SCRIPTS):
-		if file.ends_with(".gd") and (file.begins_with("PushBack") or file == "PathField.gd"):
+		if file.ends_with(".gd") and (file.begins_with("PushBack") or file in COPIED):
 			out.append(SCRIPTS.path_join(file))
 	out.sort()
 	return out
