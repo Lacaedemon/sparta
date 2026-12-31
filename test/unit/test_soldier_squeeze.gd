@@ -311,8 +311,8 @@ func test_the_rock_bears_a_step_on_the_faces_of_its_union_whatever_rects_make_it
 ## On a corner of the rock, a slant into it still puts 1/sqrt(2) of his step into the rock with a
 ## trunk beside him; a step into the trunk, the trunk bears it all. A slant into the wedge of a face
 ## and a trunk drives with the larger single reading, 1/sqrt(2) of his step for a square wedge,
-## where a hollow of the rock reads all of it: TODO(#2511), the drive does not read the wedge as the
-## press does (https://github.com/Lacaedemon/sparta/issues/2511).
+## where a hollow of the rock reads all of it.
+## TODO(#2511): read the drive into the wedge as the press reads it.
 func test_a_trunk_beside_him_does_not_change_how_the_rock_reads_his_step() -> void:
 	var s := 0.006   # wu: his step's length, under ACCEL * DELTA^2
 	var full: float = s / (DELTA * DELTA)
@@ -323,7 +323,7 @@ func test_a_trunk_beside_him_does_not_change_how_the_rock_reads_his_step() -> vo
 	for case: Array in [[Vector2(s, s) / rot, full / rot, "a slant into the corner", Vector2.ZERO, west],
 			[Vector2(s, 0), 0.0, "along one face past the other", Vector2.ZERO, west],
 			[Vector2(-s, 0), full, "straight into the trunk", Vector2.ZERO, west],
-			[Vector2(s, -s) / rot, full / rot, "a slant into the wedge of a face and a trunk (#2511)", on_face,
+			[Vector2(s, -s) / rot, full / rot, "a slant into the wedge of a face and a trunk", on_face,
 					on_face - Vector2(0, R + 3.3)]]:
 		_stand([case[4]])
 		var c := SoldierPushBack.Crowd.new()
