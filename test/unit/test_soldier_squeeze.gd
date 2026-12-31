@@ -309,20 +309,24 @@ func test_the_rock_bears_a_step_on_the_faces_of_its_union_whatever_rects_make_it
 ## A trunk he touches does not change how the rock reads his step (SoldierSqueezeLinks.build): the
 ## faces read it as for the rock alone, the trunk as a round body, and the more of the two counts.
 ## On a corner of the rock, a slant into it still puts 1/sqrt(2) of his step into the rock with a
-## trunk beside him; a step into the trunk, the trunk bears it all.
+## trunk beside him; a step into the trunk, the trunk bears it all; and a slant between a face and
+## a trunk goes all into the wedge of them, as into a hollow of the rock (PushBackHold.rock_into).
 func test_a_trunk_beside_him_does_not_change_how_the_rock_reads_his_step() -> void:
 	var s := 0.006   # wu: his step's length, under ACCEL * DELTA^2
 	var full: float = s / (DELTA * DELTA)
 	var rot := sqrt(2.0)
 	var block: Array[Rect2] = [Rect2(0, 0, 40, 40)]
 	var west := Vector2(-(R + 3.3), 0)   # a trunk touching him, west of the corner he stands on
-	for case: Array in [[Vector2(s, s) / rot, full / rot, "a slant into the corner"],
-			[Vector2(s, 0), 0.0, "along one face past the other"],
-			[Vector2(-s, 0), full, "straight into the trunk"]]:
-		_stand([west])
+	var on_face := Vector2(0, 20)   # on the west face, with a trunk touching him from the north
+	for case: Array in [[Vector2(s, s) / rot, full / rot, "a slant into the corner", Vector2.ZERO, west],
+			[Vector2(s, 0), 0.0, "along one face past the other", Vector2.ZERO, west],
+			[Vector2(-s, 0), full, "straight into the trunk", Vector2.ZERO, west],
+			[Vector2(s, -s) / rot, full, "a slant into the wedge of a face and a trunk", on_face,
+					on_face - Vector2(0, R + 3.3)]]:
+		_stand([case[4]])
 		var c := SoldierPushBack.Crowd.new()
 		c.add_group(TOUCH, block)
-		c.add(-case[0], Vector2.ZERO, Vector2.ZERO, 1.0, R, ACCEL, 0, 0, false, true)
+		c.add(case[3] - case[0], case[3], Vector2.ZERO, 1.0, R, ACCEL, 0, 0, false, true)
 		var none := PackedInt32Array()
 		var drive: float = SoldierSqueezeLinks.build(c, none, none, DELTA)[0][0]
 		assert_almost_eq(drive, case[1], full * 1e-3, "%s, a trunk beside him: his drive" % case[2])
