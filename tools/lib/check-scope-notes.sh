@@ -27,10 +27,13 @@ check_scope_paths() {
 # Warn, for each named check that reads committed lines, that it passed over uncommitted edits
 # to files it covers (new files included).
 note_uncommitted_edits() {
-  local repo="$1" check dirty p
+  local repo="$1" check dirty p what
   shift
   for check in "$@"; do
     local -a paths=()
+    what="It checks committed lines"
+    # Only one of the three parts of the Markdown check passes over tracked edits.
+    [ "$check" = markdown ] && what="Its search for spliced list items reads committed lines"
     case "$check" in
       chars) paths=('*.gd' '*.sh') ;;   # its docs half reads the working tree
       comments|units|file_length|markdown)
@@ -39,7 +42,7 @@ note_uncommitted_edits() {
     esac
     dirty="$(git -C "$repo" status --porcelain --untracked-files=all -- "${paths[@]}" | wc -l | tr -d ' ')"
     [ "$dirty" -gt 0 ] || continue
-    warn "$check: $dirty file(s) with uncommitted edits. It checks committed lines, so commit and run it again."
+    warn "$check: $dirty file(s) with uncommitted edits. $what, so commit and run it again."
   done
 }
 

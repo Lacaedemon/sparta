@@ -61,6 +61,10 @@ lacks "once committed there is nothing uncommitted" "$said" "uncommitted"
 has "a new script calls for file_length" "$said" "file_length was not asked for, but this diff calls for it (scripts/New.gd)"
 
 printf 'New text.\n' >> "$repo/docs/a.md"
+# Called directly: the Markdown check itself fetches its scripts from the network.
+said="$(warn() { printf '%s\n' "$1"; }; . "$repo/tools/lib/check-scope-notes.sh"; note_uncommitted_edits "$repo" markdown)"
+has "the Markdown note claims no more than its splice search" "$said" \
+  "markdown: 1 file(s) with uncommitted edits. Its search for spliced list items reads committed lines"
 commit docs
 run comments units chars file_length
 has "a Markdown change calls for markdown" "$said" "markdown was not asked for, but this diff calls for it (docs/a.md)"
