@@ -10,10 +10,6 @@ const ACCEL := PressCrowd.ACCEL
 const PACE := PressCrowd.PACE
 
 
-func after_each() -> void:
-	GroundField.active = null
-
-
 func test_the_press_on_a_man_pinned_against_rock_is_what_the_file_pushes() -> void:
 	var rock: Array[Rect2] = [Rect2(R, -50, 40, 100)]   # he stands at its margin from the start
 	for k in [1, 3, 6, 10, 15]:
@@ -23,8 +19,7 @@ func test_the_press_on_a_man_pinned_against_rock_is_what_the_file_pushes() -> vo
 		for t in range(900):
 			var f: float = PressCrowd.tick(men, rock).compression[k]
 			press += f / 60.0 if t >= 840 else 0.0
-		assert_almost_eq(press, PressCrowd.pinned_compression(k), 0.01 * PressCrowd.pinned_compression(k),
-				"%d men pinning him press him with their push, not more" % k)
+		assert_almost_eq(press, PressCrowd.pinned_compression(k), 0.01 * PressCrowd.pinned_compression(k), "%d men pinning him press him with their push, not more" % k)
 
 
 ## A man's legs hold what presses him with the strength he does not spend driving
@@ -154,8 +149,7 @@ func test_a_pinned_man_stepping_back_into_the_man_pressing_him_drops_the_press()
 	for g: float in [0.0, 2.0 * PushBackRoundoff.at(Vector2(40, 40))]:
 		var c := SoldierPushBack.Crowd.new()
 		c.add_group(TOUCH, [Rect2(40, 0, 40, 80)] as Array[Rect2])   # its west face on x = 40
-		for m: Array in [[Vector2(40 - 2.0 * TOUCH, 40), Vector2(0.05, 0), 4.0 * ACCEL], [Vector2(40, 40), Vector2(-g, 0), ACCEL],
-				[Vector2(40 - TOUCH, 40), Vector2.ZERO, ACCEL]]:
+		for m: Array in [[Vector2(40 - 2.0 * TOUCH, 40), Vector2(0.05, 0), 4.0 * ACCEL], [Vector2(40, 40), Vector2(-g, 0), ACCEL], [Vector2(40 - TOUCH, 40), Vector2.ZERO, ACCEL]]:
 			c.add(m[0] - m[1], m[0], Vector2.ZERO, 1.0, R, m[2], 0, 0, false, c.pos.size() == 1)
 			c.start[c.pos.size() - 1] = m[0]   # contact took his whole step
 		c.presses.note(2, 1, 0.5, 3)
@@ -172,15 +166,13 @@ func test_the_edge_of_his_ground_does_not_press_him() -> void:
 	for _t in range(900):
 		c = PressCrowd.tick(men, [], Rect2(-500, -50, 500, 100))   # he starts at the edge, as for the rock
 	assert_lte(men[10].pos.x, 1e-3, "setup: the edge holds him")
-	assert_almost_eq(c.compression[10], 10.0 * ACCEL, 0.01 * 10.0 * ACCEL,
-			"he is pressed by the file alone")
+	assert_almost_eq(c.compression[10], 10.0 * ACCEL, 0.01 * 10.0 * ACCEL, "he is pressed by the file alone")
 
 
 ## A man running at the back of a man fleeing as fast as he follows is not stopped by him, and
 ## presses him with nothing: a pursuit is no blow.
 func test_a_man_fleeing_as_fast_as_he_is_followed_is_not_pressed() -> void:
-	var men := [PressCrowd.Man.new(Vector2(-TOUCH, 0), Vector2(PACE, 0), false),
-			PressCrowd.Man.new(Vector2.ZERO, Vector2(PACE, 0), false)]
+	var men := [PressCrowd.Man.new(Vector2(-TOUCH, 0), Vector2(PACE, 0), false), PressCrowd.Man.new(Vector2.ZERO, Vector2(PACE, 0), false)]
 	for m in men:
 		m.vel = Vector2(PACE, 0)
 	var most: float = 0.0
@@ -199,8 +191,7 @@ func test_rock_stops_a_felled_man_carried_into_it_and_is_pressed_by_a_standing_o
 		var v := Vector2(60.0, 0)
 		c.add(Vector2.ZERO, v * DELTA, v, 1.0, R, ACCEL, 0, 0, false, true, down, PACE, Vector2.ZERO, ACCEL)
 		PushBackSettle.settle(c, DELTA)
-		assert_almost_eq(c.compression[0], 0.0 if down else ACCEL, 1e-3,
-				"down %s: the rock is pressed with what his legs push into it" % down)
+		assert_almost_eq(c.compression[0], 0.0 if down else ACCEL, 1e-3, "down %s: the rock is pressed with what his legs push into it" % down)
 
 
 ## A man's step into the rock is read on every face he stands against, each axis alone
@@ -218,8 +209,7 @@ func test_the_rock_bears_a_step_into_a_corner_on_both_faces_and_into_one_face_on
 		[Vector2(0, 0), Vector2(-1, 0), slant, full, full, "in the corner, held off one face alone"],
 		[Vector2(0, 0), Vector2(0, 1), slant, full, full, "in the corner, held off the other face alone"],
 		[Vector2(0, 0), Vector2.ZERO, Vector2(0, s), 0.0, 0.0, "in the corner, stepping out along a face"],
-		[Vector2(0, 0), Vector2.ZERO, Vector2(s, s) / sqrt(2.0), full / sqrt(2.0), full / sqrt(2.0),
-				"in the corner, slanting along a face"],
+		[Vector2(0, 0), Vector2.ZERO, Vector2(s, s) / sqrt(2.0), full / sqrt(2.0), full / sqrt(2.0), "in the corner, slanting along a face"],
 		[Vector2(0, 20), Vector2(-1, 0), slant, full / sqrt(2.0), full / sqrt(2.0), "on one face, slanting"],
 		[Vector2(0, 20), Vector2.ZERO, slant, full / sqrt(2.0), full / sqrt(2.0), "on one face, not held"],
 		[Vector2(-5, 20), Vector2(-1, 0), Vector2(s, 0), 0.0, 0.0, "carried off the face it held him off"],
@@ -287,11 +277,9 @@ func test_the_rock_bears_a_step_on_the_faces_of_its_union_whatever_rects_make_it
 		[block, Vector2(0, 0), Vector2(-s, s) / rot, 0.0, "on a corner of the rock: off it past one face"],
 		# Push-out puts him out of a corner of the rock across one face, so its two faces bear as one.
 		[block, Vector2(0, 0), Vector2(s, s) / rot, slant, "on a corner of the rock: into it"],
-		[block, Vector2(0, s / 4.0), Vector2(s, 0), full / 4.0,
-				"by a corner of the rock: into one face as deep as the other lies"],
+		[block, Vector2(0, s / 4.0), Vector2(s, 0), full / 4.0, "by a corner of the rock: into one face as deep as the other lies"],
 		[block, off_corner, Vector2(-s, -s) / rot, 0.0, "just off a corner: into it"],
-		[block, off_corner + Vector2(-1e-4, 0), Vector2(-s, -s) / rot, slant,
-				"just off the south face by a corner: into the corner"],
+		[block, off_corner + Vector2(-1e-4, 0), Vector2(-s, -s) / rot, slant, "just off the south face by a corner: into the corner"],
 	]
 	for case: Array in cases:
 		var c := SoldierPushBack.Crowd.new()
@@ -302,8 +290,7 @@ func test_the_rock_bears_a_step_on_the_faces_of_its_union_whatever_rects_make_it
 		# A float32 position tens of wu out rounds his step by about 1e-4 of itself.
 		assert_almost_eq(drive, case[3], full * 1e-3, "%s: his drive into the rock" % case[4])
 		SoldierSqueeze.solve(c, none, none, DELTA)
-		assert_almost_eq(c.compression[0], case[3], full * 1e-3,
-				"%s: the load the rock bears back" % case[4])
+		assert_almost_eq(c.compression[0], case[3], full * 1e-3, "%s: the load the rock bears back" % case[4])
 
 
 ## A trunk he touches does not change how the rock reads his step (SoldierSqueezeLinks.build): the
@@ -390,8 +377,7 @@ func test_a_press_on_a_man_by_a_corner_of_the_rock_changes_smoothly_with_where_h
 		var most: float = full * (ys[k] - ys[k - 1] + 2.0 * ulp) / R + 4.0 * loads[k] / 8388608.0
 		assert_lte(absf(loads[k] - loads[k - 1]), most, "from y - 40 = %s to %s" % [ys[k - 1], ys[k]])
 	assert_almost_eq(loads[ys.size() - 1], full, 1e-3 * ACCEL, "a body's width from the corner, all of it")
-	assert_almost_eq(_borne(block, Vector2(40, 40 - 2.0 * r), Vector2(0, s), Vector2.RIGHT, 0.0, false).y, 0.0,
-			1e-3 * ACCEL, "off the rock by more than his roundoff, none of it")
+	assert_almost_eq(_borne(block, Vector2(40, 40 - 2.0 * r), Vector2(0, s), Vector2.RIGHT, 0.0, false).y, 0.0, 1e-3 * ACCEL, "off the rock by more than his roundoff, none of it")
 	# A step into the corner is borne on one face, as push-out ends it, with no jump along either face.
 	var d := Vector2(s, s) / sqrt(2.0)
 	for y: float in ys:
@@ -425,12 +411,10 @@ func test_a_felled_man_drives_with_nothing_and_a_press_passes_only_across_a_touc
 	var c := SoldierPushBack.Crowd.new()
 	c.add_group(TOUCH, [Rect2(0, -50, 40, 100)] as Array[Rect2])   # its west face on x = 0
 	c.add(Vector2(-s, 0), Vector2.ZERO, Vector2.ZERO, 1.0, R, ACCEL, 0, 0, false, true)
-	assert_almost_eq(SoldierSqueezeLinks.build(c, none, none, DELTA)[0][0], s / (DELTA * DELTA), 1e-3,
-			"setup: standing, he drives his step into the rock")
+	assert_almost_eq(SoldierSqueezeLinks.build(c, none, none, DELTA)[0][0], s / (DELTA * DELTA), 1e-3, "setup: standing, he drives his step into the rock")
 	c.down[0] = 1   # felled in a pass
 	assert_eq(SoldierSqueezeLinks.build(c, none, none, DELTA)[0][0], 0.0, "felled, he drives with nothing")
-	for case: Array in [[0, 0, none, "parted from him"], [1, 0, PackedInt32Array([0]), "felled, touching him"],
-			[0, 1, PackedInt32Array([0]), "touching a felled man"]]:
+	for case: Array in [[0, 0, none, "parted from him"], [1, 0, PackedInt32Array([0]), "felled, touching him"], [0, 1, PackedInt32Array([0]), "touching a felled man"]]:
 		var p := SoldierPushBack.Crowd.new()
 		p.add_group(TOUCH, [])
 		p.add(Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, 1.0, R, ACCEL, 0, 0, false, false)
@@ -491,8 +475,21 @@ func test_the_rock_bears_no_more_of_a_press_than_the_whole_of_it() -> void:
 		var c := SoldierPushBack.Crowd.new()
 		c.add_group(TOUCH, case[0])
 		c.add(case[1], case[1], Vector2.ZERO, 1.0, R, ACCEL, 0, 0, false, true)
-		assert_almost_eq(PushBackHold.rock_into(c, 0, case[2].normalized(), true), 1.0, 1e-6,
-				"standing at %s, pressed the way %s" % [case[1], case[2]])
+		assert_almost_eq(PushBackHold.rock_into(c, 0, case[2].normalized(), true), 1.0, 1e-6, "standing at %s, pressed the way %s" % [case[1], case[2]])
+
+
+## Two presses on a man on the rock from either side along its face push him into it with only what
+## is left of them together (SoldierSqueeze.out): past his legs' hold, none, whichever side man 0 is.
+func test_two_presses_from_either_side_along_the_face_put_nothing_into_the_rock() -> void:
+	for eps: float in [-1e-4, 0.0, 1e-4]:   # wu: how far south of the face's line man 0 stands
+		var c := SoldierPushBack.Crowd.new()
+		c.add_group(TOUCH, [Rect2(-50, -40, 100, 40)] as Array[Rect2])   # its south face on y = 0
+		for at: Vector2 in [Vector2(-TOUCH, eps), Vector2(TOUCH, 0)]:   # contact took each one's step
+			c.add(at * 1.1, at, Vector2.ZERO, 1.0, R, 10.0 * ACCEL, 0, 0, false, false)
+			c.pos[c.pos.size() - 1] = at * 1.1
+		c.add(Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, 1.0, R, ACCEL, 0, 0, false, true)
+		SoldierSqueeze.solve(c, PackedInt32Array([0, 2, 1, 2]), PackedInt32Array([0, 1]), DELTA)
+		assert_almost_eq(c.compression[2], 20.0 * ACCEL, 1e-2, "man 0 %s wu off the face's line" % eps)
 
 
 ## A man pressed against the rock passes on all the press his legs do not hold, and his drive, to
@@ -525,8 +522,7 @@ func test_a_man_pressed_by_the_rock_passes_on_all_of_it_and_no_load_jumps() -> v
 					if not loads.has(o) or (o.y != j and depths[j] == s):
 						continue
 					var dy: float = ys[i] - ys[o.x]
-					var most: float = got.z * dy / R + ulp + (minf(dy, absf(depths[j]) + g)
-							+ 2.0 * (depths[j] - depths[o.y]) + PushBackRoundoff.at(Vector2(40, 40 + R + R))) / (DELTA * DELTA)
+					var most: float = got.z * dy / R + ulp + (minf(dy, absf(depths[j]) + g) + 2.0 * (depths[j] - depths[o.y]) + PushBackRoundoff.at(Vector2(40, 40 + R + R))) / (DELTA * DELTA)
 					if absf(got.x - loads[o].x) > most or absf(got.y - loads[o].y) > most:
 						bad.append("%s: jumps from %s to %s, more than %s" % [at, loads[o], got, most])
 	assert_eq(bad.size(), 0, "\n".join(bad))

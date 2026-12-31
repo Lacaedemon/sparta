@@ -9,9 +9,8 @@ func _faces(rects: Array[Rect2]) -> Array:
 	var f: PackedFloat32Array = RockFaces.of(rects)
 	var out: Array = []
 	for e in range(0, f.size(), 5):
-		out.append("%d %.1f %.1f %.1f %d" % [f[e], f[e + 1], f[e + 2], f[e + 3], f[e + 4]])
-	out.sort()
-	return out
+		out.append([f[e], f[e + 1], f[e + 2], f[e + 3], f[e + 4]])
+	return _expected(out)
 
 
 func _expected(faces: Array) -> Array:
@@ -27,8 +26,7 @@ func _expected(faces: Array) -> Array:
 func test_a_face_with_two_rects_against_it_is_the_ground_between_and_beyond_them() -> void:
 	var rects: Array[Rect2] = [Rect2(0, 0, 40, 10), Rect2(20, 10, 10, 10), Rect2(0, 10, 10, 10)]
 	assert_eq(_faces(rects), _expected([
-		[0, 0, 0, 10, -1], [0, 40, 0, 10, 1], [1, 0, 0, 40, -1],
-		[1, 10, 10, 20, 1], [1, 10, 30, 40, 1],
+		[0, 0, 0, 10, -1], [0, 40, 0, 10, 1], [1, 0, 0, 40, -1], [1, 10, 10, 20, 1], [1, 10, 30, 40, 1],
 		[0, 20, 10, 20, -1], [0, 30, 10, 20, 1], [1, 20, 20, 30, 1],
 		[0, 0, 10, 20, -1], [0, 10, 10, 20, 1], [1, 20, 0, 10, 1],
 	]))
@@ -37,12 +35,10 @@ func test_a_face_with_two_rects_against_it_is_the_ground_between_and_beyond_them
 ## Four rects round a courtyard, the east listed before the west: the rock has its outer faces
 ## and the four faces of the courtyard, whose way out is into it.
 func test_a_ring_of_rects_has_the_faces_of_its_courtyard_too() -> void:
-	var rects: Array[Rect2] = [Rect2(0, 0, 30, 10), Rect2(20, 10, 10, 10), Rect2(0, 10, 10, 10),
-			Rect2(0, 20, 30, 10)]
+	var rects: Array[Rect2] = [Rect2(0, 0, 30, 10), Rect2(20, 10, 10, 10), Rect2(0, 10, 10, 10), Rect2(0, 20, 30, 10)]
 	assert_eq(_faces(rects), _expected([
 		[0, 0, 0, 10, -1], [0, 30, 0, 10, 1], [1, 0, 0, 30, -1], [1, 10, 10, 20, 1],
-		[0, 20, 10, 20, -1], [0, 30, 10, 20, 1],
-		[0, 0, 10, 20, -1], [0, 10, 10, 20, 1],
+		[0, 20, 10, 20, -1], [0, 30, 10, 20, 1], [0, 0, 10, 20, -1], [0, 10, 10, 20, 1],
 		[0, 0, 20, 30, -1], [0, 30, 20, 30, 1], [1, 20, 10, 20, -1], [1, 30, 0, 30, 1],
 	]))
 
