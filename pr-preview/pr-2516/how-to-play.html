@@ -52,9 +52,9 @@ ul.task-list li input[type="checkbox"] {
 <link href="site_libs/quarto-html/quarto-syntax-highlighting-c93025ad43199b37c97217bfed81a3d5.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
 <script src="site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="site_libs/bootstrap/bootstrap-54e7ad5df77050bfad13d726df3acebb.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
-<link href="site_libs/bootstrap/bootstrap-dark-90844dec286a5b0640a11a8868529adb.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
-<link href="site_libs/bootstrap/bootstrap-54e7ad5df77050bfad13d726df3acebb.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-6dd9052e0f1047143ea2d78c730258fd.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-dark-8ec148bd8e38fde13cd2a17110e8e31b.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="site_libs/bootstrap/bootstrap-6dd9052e0f1047143ea2d78c730258fd.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -1746,7 +1746,7 @@ Figure&nbsp;65: Toggling fog of war mid-battle with F7. Units outside sight rang
 </figcaption>
 </figure>
 </div>
-<p><kbd>F7</kbd> (or <strong>☰ Menu → Fog of war</strong>) switches fog of war on and off. It is off by default, so a battle looks exactly as before until you ask for it. With fog on, each of your units sees a disc around itself — 15 m for foot, 18 m for ranged units (archers and skirmishers), 21 m for cavalry on the default field — and an enemy unit whose center lies outside every one of those discs is not drawn. Your own units are always visible. An enemy you have seen and then lost leaves a <strong>ghost outline</strong> in its team color at the spot and facing it was last seen, fading over the next ten seconds. A standing “FOG OF WAR” indicator sits below the order-mode banner while fog is on. Fog affects what is drawn and leaves ghost markers. It does not alter the retreat boundary, and melee combat already underway is unaffected: a soldier already in melee contact keeps fighting whoever is there, fog or no fog — true whether the fight is close enough to resolve soldier by soldier or has zoomed out to a <a href="./tactics.html#fig-far-tier-missile">far-tier</a> exchange between the two formations as a whole — but that exemption is melee only, not “in weapon range” generally; a unit still at standoff distance, even one well within its own missile range, is a separate case (see below) regardless of tier: a volley re-checks whether the target is still sighted on every exchange, even one it was already trading fire with. The enemy AI’s own <em>decisions</em> honor the same fog you see when picking a FRESH target, though: an AI side can’t engage, or auto-march toward, an enemy none of its own units currently perceives, and reacts on the first AI decision after one of them does — the same visibility rules driving your own view, never an omniscient shortcut. The rule covers YOUR OWN units too, not just the enemy AI, wherever the game would otherwise auto-engage or auto-acquire a fresh target on your behalf. An idle ranged unit of yours holds its fire rather than loosing a volley at an enemy your side has not sighted, even one well within its bow’s reach — and a unit you put on <strong>Support</strong> won’t peel off to fire on, or chase, such an enemy near the ally it’s guarding either. Your own troops can’t newly shoot at, or newly give chase to, what your own fog is hiding from you. The same rule holds from the receiving end: enemy archers whose side has not sighted your unit are not loosing at it, so it doesn’t jog to get clear of that fire, or suffer the morale drain of missile fire it can’t answer. A unit sent against an enemy that then slips out of your side’s sight marches to where that enemy was last seen. If any of your units sees him on the way, it goes for him again. If it comes to the place and sees nobody, it halts there, or goes on with whatever you had told it to do next. Its panel reads “Looking for …” while it is on the way. The enemy’s units do the same with yours (<a href="#fig-where-he-was-last-seen" class="quarto-xref">Figure&nbsp;67</a>). A replay reproduces the initial fog state and every later toggle on playback, exactly as recorded, one made while the battle is paused before its first tick included. Hills block line of sight completely (terrain occlusion), while forests screen vision and attenuate effective sight range. The ground itself carries its own explored/unexplored state, normally driven by your own units’ sight discs and independent of where enemies stand. Unexplored ground (never covered by a friendly sight disc) renders as an opaque dark fill. Ground your units have explored but can no longer see is dimmed. Ground currently inside a friendly sight disc renders normally. The one exception: ground under an enemy you currently see also renders normally, even where it falls just outside every friendly’s own sight-disc test. Seeing that enemy also marks the ground under it explored, so once the enemy moves on that patch stays dimmed rather than going back to the dark unexplored fill. Explored ground never reverts to unexplored, even if every unit marches away from it. For tactical guidance on scouting screens, ghost staleness, and pursuit decisions, see <a href="./tactics.html#fog-of-war">Tactics</a>.</p>
+<p><kbd>F7</kbd> (or <strong>☰ Menu → Fog of war</strong>) switches fog of war on and off. It is off by default, so a battle looks exactly as before until you ask for it. With fog on, each of your units sees a disc around itself — 15 m for foot, 18 m for ranged units (archers and skirmishers), 21 m for cavalry on the default field — and an enemy unit whose center lies outside every one of those discs is not drawn. Your own units are always visible. An enemy you have seen and then lost leaves a <strong>ghost outline</strong> in its team color at the spot and facing it was last seen, fading over the next ten seconds. A standing “FOG OF WAR” indicator sits below the order-mode banner while fog is on. Fog affects what is drawn and leaves ghost markers. It does not alter the retreat boundary, and melee combat already underway is unaffected: a soldier already in melee contact keeps fighting whoever is there, fog or no fog — true whether the fight is close enough to resolve soldier by soldier or has zoomed out to a <a href="./tactics.html#fig-far-tier-missile">far-tier</a> exchange between the two formations as a whole — but that exemption is melee only, not “in weapon range” generally; a unit still at standoff distance, even one well within its own missile range, is a separate case (see below) regardless of tier: a volley re-checks whether the target is still sighted on every exchange, even one it was already trading fire with. The enemy AI’s own <em>decisions</em> honor the same fog you see when picking a FRESH target, though: an AI side can’t engage, or auto-march toward, an enemy none of its own units currently perceives, and reacts on the first AI decision after one of them does — the same visibility rules driving your own view, never an omniscient shortcut. The rule covers YOUR OWN units too, not just the enemy AI, wherever the game would otherwise auto-engage or auto-acquire a fresh target on your behalf. An idle ranged unit of yours holds its fire rather than loosing a volley at an enemy your side has not sighted, even one well within its bow’s reach — and a unit you put on <strong>Support</strong> won’t peel off to fire on, or chase, such an enemy near the ally it’s guarding either. Your own troops can’t newly shoot at, or newly give chase to, what your own fog is hiding from you. The same rule holds from the receiving end: enemy archers whose side has not sighted your unit are not loosing at it, so it doesn’t jog to get clear of that fire, or suffer the morale drain of missile fire it can’t answer. A unit sent against an enemy that then slips out of your side’s sight marches to where that enemy was last seen. If any of your units sees him on the way, it goes for him again. If it comes to the place and sees nobody, it halts there, or goes on with whatever you had told it to do next. Its panel reads “Looking for …” while it is on the way. The enemy’s units do the same with yours (<a href="#fig-where-he-was-last-seen" class="quarto-xref">Figure&nbsp;67</a>). An enemy unit left with nobody in view and nothing to do also goes to look for a unit of yours that its side has lost sight of (<a href="#fig-one-goes-to-look" class="quarto-xref">Figure&nbsp;68</a>). Only the nearest such unit goes, and a place found empty is not searched again until your unit is seen anew. A group you have handed over to its own officers (<kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>0</kbd>-<kbd>9</kbd>) does the same. A replay reproduces the initial fog state and every later toggle on playback, exactly as recorded, one made while the battle is paused before its first tick included. Hills block line of sight completely (terrain occlusion), while forests screen vision and attenuate effective sight range. The ground itself carries its own explored/unexplored state, normally driven by your own units’ sight discs and independent of where enemies stand. Unexplored ground (never covered by a friendly sight disc) renders as an opaque dark fill. Ground your units have explored but can no longer see is dimmed. Ground currently inside a friendly sight disc renders normally. The one exception: ground under an enemy you currently see also renders normally, even where it falls just outside every friendly’s own sight-disc test. Seeing that enemy also marks the ground under it explored, so once the enemy moves on that patch stays dimmed rather than going back to the dark unexplored fill. Explored ground never reverts to unexplored, even if every unit marches away from it. For tactical guidance on scouting screens, ghost staleness, and pursuit decisions, see <a href="./tactics.html#fog-of-war">Tactics</a>.</p>
 <div id="fig-ai-honors-fog" class="demo quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-ai-honors-fog-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
@@ -1774,6 +1774,19 @@ Figure&nbsp;67: Losing sight of a foe under fog of war: the red foot go at the b
 </figcaption>
 </figure>
 </div>
+<div id="fig-one-goes-to-look" class="demo quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-one-goes-to-look-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<video controls="" loop="" muted="" playsinline="" preload="metadata" poster="media/one_goes_to_look.jpg">
+  <source src="media/one_goes_to_look.mp4" type="video/mp4">
+  Your browser does not support the video tag.
+</video>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-one-goes-to-look-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;68: An enemy officer remembers a foe he has lost sight of: while the red archers shoot at two blue foot, the blue horse beyond them walk off out of sight. With the two foot down, the archers march to where the horse were last seen, find nobody and halt.
+</figcaption>
+</figure>
+</div>
 <div id="fig-fog-terrain-occlusion" class="demo quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-fog-terrain-occlusion-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
@@ -1784,7 +1797,7 @@ Figure&nbsp;67: Losing sight of a foe under fog of war: the red foot go at the b
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-fog-terrain-occlusion-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;68: Terrain occlusion under fog of war: enemy units positioned behind hills are occluded until cavalry scouts advance past the shoulder to open an unobstructed line of sight.
+Figure&nbsp;69: Terrain occlusion under fog of war: enemy units positioned behind hills are occluded until cavalry scouts advance past the shoulder to open an unobstructed line of sight.
 </figcaption>
 </figure>
 </div>
@@ -1798,7 +1811,7 @@ Figure&nbsp;68: Terrain occlusion under fog of war: enemy units positioned behin
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-fog-terrain-explored-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;69: The explored/unexplored terrain overlay: the field starts entirely dark, and a marching unit leaves a dimmed trail of explored-but-no-longer-visible ground behind it as it advances into still-unexplored territory.
+Figure&nbsp;70: The explored/unexplored terrain overlay: the field starts entirely dark, and a marching unit leaves a dimmed trail of explored-but-no-longer-visible ground behind it as it advances into still-unexplored territory.
 </figcaption>
 </figure>
 </div>
@@ -1817,7 +1830,7 @@ Figure&nbsp;69: The explored/unexplored terrain overlay: the field starts entire
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-charge-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;70: Cavalry charge: two horse units, each with open ground before it, receive an attack order. They come on at a walk, quicken as they near, and strike at the gallop.
+Figure&nbsp;71: Cavalry charge: two horse units, each with open ground before it, receive an attack order. They come on at a walk, quicken as they near, and strike at the gallop.
 </figcaption>
 </figure>
 </div>
@@ -1843,7 +1856,7 @@ Figure&nbsp;70: Cavalry charge: two horse units, each with open ground before it
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-parade-ground-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;71: Parade Ground: the standard player line, with no enemy on the field. The three foot units are sent forward as one group and keep their line, and the horse follow with an order of their own.
+Figure&nbsp;72: Parade Ground: the standard player line, with no enemy on the field. The three foot units are sent forward as one group and keep their line, and the horse follow with an order of their own.
 </figcaption>
 </figure>
 </div>
@@ -1861,7 +1874,7 @@ Figure&nbsp;71: Parade Ground: the standard player line, with no enemy on the fi
 </video>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-all-teams-control-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;72: All-Teams Control: both the top (team 0) and bottom (team 1) lines box-selected and marched forward in turn, one commanded directly by the player just like the other.
+Figure&nbsp;73: All-Teams Control: both the top (team 0) and bottom (team 1) lines box-selected and marched forward in turn, one commanded directly by the player just like the other.
 </figcaption>
 </figure>
 </div>
@@ -1876,7 +1889,7 @@ Figure&nbsp;72: All-Teams Control: both the top (team 0) and bottom (team 1) lin
 <img src="media/forty-a-side-field.png" class="img-fluid figure-img" width="700">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-forty-a-side-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;73: Forty regiments a side at the start of a battle, each army in three lines of foot with its horse on both wings.
+Figure&nbsp;74: Forty regiments a side at the start of a battle, each army in three lines of foot with its horse on both wings.
 </figcaption>
 </figure>
 </div>
@@ -1887,7 +1900,7 @@ Figure&nbsp;73: Forty regiments a side at the start of a battle, each army in th
 <img src="media/custom-battle-setup.png" class="img-fluid figure-img" width="700">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-custom-battle-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;74: Custom Battle Setup: forty regiments of Rome against forty of Macedon, with how many each side fields of every unit.
+Figure&nbsp;75: Custom Battle Setup: forty regiments of Rome against forty of Macedon, with how many each side fields of every unit.
 </figcaption>
 </figure>
 </div>
@@ -1903,7 +1916,7 @@ Figure&nbsp;74: Custom Battle Setup: forty regiments of Rome against forty of Ma
 <img src="media/faction-identity-hud-sparta.png" class="img-fluid figure-img" width="700">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-faction-formation-sparta-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;75: A Spartan spear block at normal order: the control bar and the info panel both read <em>0.9 m (pyknosis)</em>, and the identity pair sits below the live-state block — <strong>Faction</strong> Sparta (Laconian), with <strong>Doctrine</strong> Phalanx Shock Push (othismos) on the line under it, at the panel’s scroll fold in this 720p frame.
+Figure&nbsp;76: A Spartan spear block at normal order: the control bar and the info panel both read <em>0.9 m (pyknosis)</em>, and the identity pair sits below the live-state block — <strong>Faction</strong> Sparta (Laconian), with <strong>Doctrine</strong> Phalanx Shock Push (othismos) on the line under it, at the panel’s scroll fold in this 720p frame.
 </figcaption>
 </figure>
 </div>
@@ -1913,7 +1926,7 @@ Figure&nbsp;75: A Spartan spear block at normal order: the control bar and the i
 <img src="media/faction-identity-hud-rome.png" class="img-fluid figure-img" width="700">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-faction-formation-rome-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;76: The same battle, a Roman maniple selected instead. Its shield wall reads <em>0.34 m Shield Wall (scuta undique)</em>; the Spartan army in the same clip stands a shield wall of its own, and that one reads <em>phalanx</em> — one stance, two names. <strong>Faction</strong> reads Rome (Latin / Roman), with the Manipular Line Rotation (acies triplex) doctrine on the line below it.
+Figure&nbsp;77: The same battle, a Roman maniple selected instead. Its shield wall reads <em>0.34 m Shield Wall (scuta undique)</em>; the Spartan army in the same clip stands a shield wall of its own, and that one reads <em>phalanx</em> — one stance, two names. <strong>Faction</strong> reads Rome (Latin / Roman), with the Manipular Line Rotation (acies triplex) doctrine on the line below it.
 </figcaption>
 </figure>
 </div>
