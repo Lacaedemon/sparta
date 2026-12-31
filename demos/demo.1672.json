@@ -1,6 +1,6 @@
 {
   "input": "demos/inputs/crush-against-rock-1672.json",
-  "caption": "Crush damage (#1672), live-battle control: a deep infantry block drives a small spear block back against a rock wall. A man is harmed by any sustained push the press passes down to his chest, the faster the harder it is (Hopkins et al. 1993). Through this 15 s clip the most pressed spearman bears at most 859 N, and crush costs the whole spear block 1.54 health in all (a spearman has 100), so blows still do the killing: every man stands where he would with no crush damage, and the casualties match. The spear block routs after the clip ends. Pinned men dying at the cited times are covered by the unit tests.",
+  "caption": "Crush damage (#1672), live-battle control: a deep infantry block drives a small spear block back against a rock wall. A man is harmed by any sustained push the press passes down to his chest, the faster the harder it is (Hopkins et al. 1993). Through this 15 s clip the most pressed spearman bears at most 826 N, and crush costs the whole spear block 1.29 health in all (a spearman has 100), so blows still do the killing: every man stands where he would with no crush damage, and the casualties match. The spear block routs after the clip ends. Pinned men dying at the cited times are covered by the unit tests.",
   "fixed_fps": 30,
   "max_frames": 450,
   "fps": 15,
