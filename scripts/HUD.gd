@@ -79,6 +79,9 @@ var _status: Label
 var _paused_label: Label
 var _order_mode_label: Label
 var _flash_label: Label
+const SLOWMO_TOP := 128.0         # px: the top of the slow-motion sign, one line of toast above it
+const FOG_BELOW_SLOWMO := 24.0    # px from there to the top of the fog sign
+var _from_units := WordsFromUnits.new()   # what units have told the player on the toast now up (hear)
 var _slowmo_label: Label
 var _fog_label: Label   # "FOG OF WAR" indicator, shown while Settings.fog_of_war is on
 # Live index into SLOWMO_PRESETS; 0 = normal speed. Transient UI state, not persisted --
@@ -307,6 +310,7 @@ func _ready() -> void:
 	_flash_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	_flash_label.position = Vector2(-120, 104)
 	_flash_label.custom_minimum_size = Vector2(240, 0)
+	_flash_label.grow_horizontal = Control.GROW_DIRECTION_BOTH   # long words stay in the middle
 	_flash_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_flash_label.add_theme_font_size_override("font_size", 15)
 	_flash_label.add_theme_color_override("font_color", Color(0.55, 0.95, 0.65))
@@ -318,7 +322,7 @@ func _ready() -> void:
 	# current tick speed at a glance, not just at the moment of the keypress.
 	_slowmo_label = Label.new()
 	_slowmo_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	_slowmo_label.position = Vector2(-90, 128)
+	_slowmo_label.position = Vector2(-90, SLOWMO_TOP)
 	_slowmo_label.custom_minimum_size = Vector2(180, 0)
 	_slowmo_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_slowmo_label.add_theme_font_size_override("font_size", 16)
@@ -332,7 +336,7 @@ func _ready() -> void:
 	# Shown/hidden by _sync_fog_label from Settings.changed.
 	_fog_label = Label.new()
 	_fog_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	_fog_label.position = Vector2(-90, _slowmo_label.position.y + 24.0)
+	_fog_label.position = Vector2(-90, _slowmo_label.position.y + FOG_BELOW_SLOWMO)
 	_fog_label.custom_minimum_size = Vector2(180, 0)
 	_fog_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_fog_label.add_theme_font_size_override("font_size", 16)
@@ -1435,14 +1439,27 @@ func set_order_mode(text: String, mode: int = BattleRef.OrderMode.NORMAL) -> voi
 ## form-up distribution cycle. A fresh call supersedes any toast still showing (the newer
 ## text wins, so the older timer's hide is a no-op).
 const FLASH_SECONDS := 1.3
-func flash_message(text: String) -> void:
+func flash_message(text: String, seconds: float = FLASH_SECONDS) -> void:
 	_flash_label.text = text
 	_flash_label.visible = true
+	_make_room_below_toast()
 	# process_always so it ticks while the sim is paused (orders/cycles work paused too);
 	# ignore_time_scale so a toast still hides after FLASH_SECONDS of real time even while
 	# slow-motion is active, rather than lingering up to 10x longer at the slowest preset.
-	var timer := get_tree().create_timer(FLASH_SECONDS, true, false, true)
+	var timer := get_tree().create_timer(seconds, true, false, true)
 	timer.timeout.connect(_hide_flash.bind(text))
+
+
+## Unit `uid`, called `who`, tells the player `what`. While what units have told him is still on the
+## screen, the next one's words join it (WordsFromUnits); each line gives him FLASH_SECONDS more to read.
+func hear(uid: int, who: String, what: String) -> void:
+	var showing: String = _flash_label.text if _flash_label.visible else ""
+	if showing == "" or showing != _from_units.text():
+		_from_units = WordsFromUnits.new()
+		_from_units.beside = showing
+	_from_units.add(uid, who, what)
+	var words: String = _from_units.text()
+	flash_message(words, FLASH_SECONDS * (words.count("\n") + 1))
 
 
 ## Hide the toast unless a newer flash_message() has since replaced its text. Guarded against
@@ -1450,6 +1467,14 @@ func flash_message(text: String) -> void:
 func _hide_flash(text: String) -> void:
 	if is_instance_valid(_flash_label) and _flash_label.text == text:
 		_flash_label.visible = false
+		_make_room_below_toast()
+
+
+## Move the standing signs under the toast down past its lines after the first, and back once it goes.
+func _make_room_below_toast() -> void:
+	var more: int = _flash_label.text.count("\n") if _flash_label.visible else 0
+	_slowmo_label.position.y = SLOWMO_TOP + more * _flash_label.get_line_height()
+	_fog_label.position.y = _slowmo_label.position.y + FOG_BELOW_SLOWMO
 
 
 ## Reflect the current group-order distribution mode on the ctrl bar button --

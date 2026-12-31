@@ -34,8 +34,8 @@ var _battle: Node = null
 class HudStub:
 	var messages: Array = []
 
-	func flash_message(text: String) -> void:
-		messages.append(text)
+	func hear(_uid: int, _who: String, what: String) -> void:
+		messages.append(what)
 
 
 ## Put a HudStub in the battle's HUD slot and return it.
@@ -84,8 +84,8 @@ func test_a_drill_refused_in_close_order_leaves_the_block_as_it_was() -> void:
 	var files: int = UnitFormation.frontage(u)
 	watch_signals(u)
 	u.set_frontage(2 * files, 0.0, HALF_FILE, CENTRE, OUTWARD, LENGTHEN, WALK, TOGETHER, REFUSE)
-	assert_signal_emitted_with_parameters(u, "close_order_refused",
-			[CloseOrderDrill.refusal("The explicatio")])   # the refusal is said
+	assert_signal_emitted_with_parameters(u, "drill_refused",
+			[CloseOrderDrill.refusal("explicatio")])   # the refusal is said
 	assert_push_error_count(0, "a refusal is an expected outcome, said through the signal, not an error")
 	assert_eq(UnitFormation.frontage(u), files, "the width stays")
 	assert_eq(u.formation_mode, Unit.FORMATION_TIGHT, "the order stays")
@@ -95,7 +95,7 @@ func test_a_drill_refused_in_close_order_leaves_the_block_as_it_was() -> void:
 			REFUSE)
 	assert_eq(UnitFormation.frontage(u), files, "the B order is not issued")
 	assert_false(u.explicatio_drill_active(), "no drill from the B order")
-	assert_eq(hud.messages, [CloseOrderDrill.refusal("The explicatio")], "the player is told why")
+	assert_eq(hud.messages, [CloseOrderDrill.refusal("explicatio")], "the player is told why")
 
 
 ## Open then drill, the default: the block takes open order at its old width and its men open
@@ -185,7 +185,7 @@ func test_a_countermarch_through_a_close_block_opens_first_or_is_refused() -> vo
 	var hud: HudStub = _stub_hud()
 	u.countermarch(Unit.CountermarchVariant.CHORAL, REFUSE)
 	assert_push_error_count(0, "a refusal is an expected outcome, said through the signal, not an error")
-	assert_eq(hud.messages, [CloseOrderDrill.refusal("The countermarch")], "the player is told why")
+	assert_eq(hud.messages, [CloseOrderDrill.refusal("countermarch")], "the player is told why")
 	assert_eq(u.countermarch_variant(), -1, "no countermarch")
 	assert_eq(u.formation_mode, Unit.FORMATION_TIGHT, "the order stays")
 	u.countermarch(Unit.CountermarchVariant.CHORAL)
@@ -230,7 +230,7 @@ func test_a_combo_widen_in_close_order_is_refused_under_refuse() -> void:
 		await get_tree().physics_frame
 		waited += 1
 	assert_push_error_count(0, "a refusal is an expected outcome, said through the signal, not an error")
-	assert_eq(hud.messages, [CloseOrderDrill.refusal("The explicatio")], "the player is told why")
+	assert_eq(hud.messages, [CloseOrderDrill.refusal("explicatio")], "the player is told why")
 	assert_eq(UnitFormation.frontage(u), 16, "the turned block stands on its 16 files")
 	assert_eq(u.formation_mode, Unit.FORMATION_TIGHT, "the order stays")
 	assert_false(u.explicatio_drill_active(), "no drill and no opening")

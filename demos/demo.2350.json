@@ -1,0 +1,4 @@
+{
+  "skip": true,
+  "reason": "No battle can show it: men are set up afresh only on the first tick, when there is nothing left over to clear. The change guards later callers, and a unit test covers it."
+}

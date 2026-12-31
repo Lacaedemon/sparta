@@ -22,6 +22,7 @@
   ],
   "state": [20, 130, 145, 160, 200, 215],
   "expect": [
+    {"tick": 130, "selected": [0, 1, 2]},
     {"tick": 145, "uid": 0, "field": "current_order", "value": "RELIEF"},
     {"tick": 145, "uid": 1, "field": "current_order", "value": "RELIEF"},
     {"tick": 145, "uid": 2, "field": "current_order", "value": "RELIEF"},

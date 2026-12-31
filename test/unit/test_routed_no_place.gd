@@ -149,3 +149,23 @@ func test_a_routed_man_waits_on_no_man_of_his_old_file() -> void:
 	c.file[o] = 0
 	assert_true(PushBackLanes._keeps_behind(c, y, o) or PushBackLanes._keeps_behind(c, o, y),
 			"control: with no place but a file, one would wait on the other")
+
+
+## Men set up afresh in place of others of the same number have taken no step yet, and come back from no
+## rout or chase: what the last men's steps left behind does not pass to them (SoldierBodies.seed).
+func test_men_set_up_afresh_take_nothing_over_from_the_last_mens_steps() -> void:
+	var u: Unit = _formed()
+	for reading in ["_pos_at_step", "_vel_at_step", "_pos_before_wheel", "_sim_rounds"]:
+		u.set(reading, _none(MEN))
+	for reading in ["_sim_pulling_up", "_sim_riding_back"]:
+		var each := PackedByteArray()
+		each.resize(MEN)
+		each.fill(1)
+		u.set(reading, each)
+	assert_true(u.shedding_flight(), "setup: the last men slow down from a rout")
+	SoldierBodies.seed(u)
+	for reading in ["_pos_at_step", "_vel_at_step", "_pos_before_wheel", "_sim_rounds",
+			"_sim_pulling_up", "_sim_riding_back"]:
+		assert_eq(u.get(reading).size(), 0, reading)
+	assert_false(u.shedding_flight(), "the new men have no flight to slow down from")
+	assert_false(SoldierPursuitStep.riding_back(u, 0), "nor a chase to ride back from")

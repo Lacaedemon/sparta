@@ -151,6 +151,13 @@ static func seed(unit: Unit) -> void:
 	unit._sim_felt = []
 	unit._sim_compression = PackedFloat32Array()
 	unit._sim_to_place = PackedVector2Array()
+	# Nor have they a step behind them, or a rout or a chase to come back from.
+	unit._pos_at_step = PackedVector2Array()
+	unit._vel_at_step = PackedVector2Array()
+	unit._pos_before_wheel = PackedVector2Array()
+	unit._sim_pulling_up = PackedByteArray()
+	unit._sim_riding_back = PackedByteArray()
+	unit._sim_rounds = PackedVector2Array()
 	unit._sim_body_vel = PackedVector2Array()
 	unit._sim_body_vel.resize(unit._sim_soldier_pos.size())
 	unit._sim_steer = PackedVector2Array()
@@ -184,6 +191,7 @@ static func seed(unit: Unit) -> void:
 	# ring faces outward; every other formation is uniform at the unit heading, the prior
 	# behaviour), with no maneuver active.
 	unit._sim_soldier_facing = unit.soldier_world_facings(unit._sim_soldier_pos.size())
+	unit._sim_body_facing = unit._sim_soldier_facing.duplicate()
 	unit._per_soldier_facing = false
 	# Bodies seeded at rest have taken no march yet: measure the next step's march change
 	# from rest, as from any other standstill, and start their arrival target from the
@@ -1855,14 +1863,14 @@ static func _read_keeper_off_men(unit: Unit, n: int, delta: float) -> void:
 
 
 ## A routed unit's readout of its `n` men: `position` their centroid, `facing` the sum of their
-## facings (kept when they cancel out), and _body_follow_vel the centroid's motion this tick.
+## ways they are to face, however far their bodies have come round (kept when they cancel out), and _body_follow_vel the centroid's motion this tick.
 static func _read_router_off_men(unit: Unit, n: int, delta: float) -> void:
 	unit._step_slots_for_couple_valid = false
 	var centre := Vector2.ZERO
 	var heading := Vector2.ZERO
 	for i in range(n):
 		centre += unit._sim_soldier_pos[i]
-		heading += unit.soldier_facing(i)
+		heading += unit._sim_soldier_facing[i] if i < unit._sim_soldier_facing.size() else unit.facing
 	centre /= float(n)
 	unit._body_follow_vel = (centre - unit.position) / delta if delta > 0.0 else Vector2.ZERO
 	unit.position = centre
