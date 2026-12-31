@@ -33,6 +33,12 @@ tools/check.sh --help          # full usage
 | `links` | Markdown link-check via [lychee](https://github.com/lycheeverse/lychee), if installed. Needs network, so it's **not** in the default set. | `check-links.yml` |
 | `demo_defects` | Deterministic defect scan of THIS diff's changed demo declaration files. A changed `demos/inputs/*.json` script gets a FULL state dump run through the DemoDefects analyzer (the formation defect metrics plus the script's own declared `expect` assertions). A changed `demos/*.defects.json` replay sidecar (see `demos/README.md`'s "Sidecar declarations" section) gets its `expect`/`defect_exemptions` shape validated -- a shape failure fails the check the same way a malformed input script does -- and, when this tree carries `tools/demo/DemoStateSink.gd`, its paired replay (`demos/<name>.json`) additionally gets the same dump-and-analyze pass; on a tree without `DemoStateSink.gd` the sidecar is shape-validated locally only, and the analyzer pass for it runs in CI's sweep instead. Drives a real headless battle per changed script/replay, so **not** in the default set. | `demo-video.yml` |
 
+Under the summary the script says what the run did not look at.
+A check that reads committed lines (`chars`, `comments`, `units`, `file_length`) names uncommitted edits it passed over.
+So does `markdown`, for the one part of it that does (the list-item splices).
+When you name the checks yourself, any default check or `lint` that the diff calls for and you left out is named too.
+Neither note changes the exit status.
+
 Exit status is non-zero if any selected check fails, so it drops straight into a
 pre-push hook or a `&&` chain:
 
