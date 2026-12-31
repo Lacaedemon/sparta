@@ -24,4 +24,4 @@ jobs:
     uses: Morrison-Lab/gha/.github/workflows/check-new-line-breaks.yml@v2
     with:
       # tools/check.sh's `markdown` check reads the same files; keep the two in step.
-      paths: "*.md *.qmd"
+      globs: "*.md *.qmd"

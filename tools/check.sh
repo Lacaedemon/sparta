@@ -1722,7 +1722,7 @@ check_markdown_node() {
 
 # check_markdown_line_breaks <merge-base> -- check-new-line-breaks.yml's check on the
 # lines added since <merge-base> to Markdown files and the website's *.qmd pages. The
-# NLB_* inputs mirror CI's: NLB_GLOBS is the caller's `paths`, and the rest are the
+# NLB_* inputs mirror CI's: NLB_GLOBS is the caller's `globs`, and the rest are the
 # reusable workflow's defaults, which the caller leaves alone. NLB_SCOPE is
 # left at the checker's own default, as in CI: on a clean tree it reads the
 # committed lines, and on a dirty one the working tree, which keeps line numbers and

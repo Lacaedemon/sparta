@@ -62,9 +62,9 @@
 #
 # A side whose transcripts lack the FULL-dump fields (a merge-base predating them)
 # reports "n/a" rather than failing -- absence of data is not a defect, and the
-# comparison self-resolves once both sides carry the schema. Exit code is always 0:
-# like the state diff itself, this is informational; the PR's OWN demo has its real
-# gate in demo-video.yml.
+# comparison self-resolves once both sides carry the schema. A defect never fails the
+# run: like the state diff itself, this is informational; the PR's OWN demo has its real
+# gate in demo-video.yml. Exit code is 1 only when a clip could not be judged at all.
 set -euo pipefail
 
 BASELINE_DIR="${1:?usage: website-demo-defect-delta.sh <baseline-dir> <pr-dir> <changed-list> <out-fragment> [pr-tree] [hash-verdict]}"
