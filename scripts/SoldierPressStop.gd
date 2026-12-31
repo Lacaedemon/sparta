@@ -28,13 +28,52 @@ const STOP_PASSES: int = 16
 ## men touch, PushBackTouch.touching, and no other), but not two men a runner's blow fell on
 ## (`blow[q]`) nor two foes who met (`met[q]`) against each other while each goes as the passes
 ## left him; once the stop changes one, the other stops on him. Who ends held (PressHolds.of) goes
-## to c.held_fast, for each man to feel next tick. Returns looks.
+## to c.held_fast, for each man to feel next tick, and who bore on a comrade held fast to
+## c.held_by (_note_held). Returns looks.
 static func settle(c: SoldierPushBack.Crowd, pairs: PackedInt32Array, touching: PackedInt32Array,
 		blow: PackedByteArray, met: PackedByteArray) -> int:
 	var holds := PressHolds.of(c, pairs, touching)
 	var looks: int = _spread(c, pairs, touching, holds, blow, met, c.vel.duplicate())
 	c.held_fast = holds.flags()
+	_note_held(c, pairs, touching, holds)
 	return looks
+
+
+## Note in `c` (Crowd.held_by) each man of the pairs `touching` of `pairs` whose body bears on a
+## comrade held from in front: the way `holds` has that comrade held, or the way the rock or a
+## trunk held the comrade's own step back off it before he was gathered (Crowd.held_off), by more
+## than the roundoff of where he stands. He felt a comrade who did not give way to him, whom he
+## leans on next tick (PushBackLean). Read off each touching pair alone, as _against reads it.
+static func _note_held(c: SoldierPushBack.Crowd, pairs: PackedInt32Array,
+		touching: PackedInt32Array, holds: PressHolds) -> void:
+	for q in touching:
+		for side in range(2):
+			var i: int = pairs[2 * q + side]
+			var j: int = pairs[2 * q + 1 - side]
+			if c.group[i] != c.group[j] or c.down[i] == 1 or c.down[j] == 1:
+				continue
+			var toward: Vector2 = c.pos[j] - c.pos[i]
+			if _held_toward(c, holds, j, toward):
+				c.held_by.append(i)
+				c.held_by.append(j)
+
+
+## Whether man `j` of `c` is held from going `toward` (any length): held that way in `holds`, or
+## his own step held back off the rock or a trunk that way (_note_held).
+static func _held_toward(c: SoldierPushBack.Crowd, holds: PressHolds, j: int,
+		toward: Vector2) -> bool:
+	var d: float = toward.length()
+	if d <= SoldierPushBack.COINCIDENT:
+		return false
+	if c.held_off[j].dot(toward / d) > PushBackRoundoff.at(c.pos[j]):
+		return true
+	var e: int = holds.first[j]
+	while e >= 0:
+		var w: Vector2 = holds.way[e]
+		e = holds.next[e]
+		if w == PressHolds.ANY_WAY or toward.dot(w) > 0.0:
+			return true
+	return false
 
 
 ## Spread `holds` down the presses of `c` over `touching` (passes alternate direction,

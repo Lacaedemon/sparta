@@ -95,6 +95,11 @@ static func gather(bodies: Array[Unit]) -> Crowd:
 				c.seen[k] = u._vel_at_step[i]
 			if i < u._held_off.size():
 				c.held_off[k] = u._held_off[i]
+			if u._sim_held_against.size() == n:   # whom he felt held fast last tick (PushBackLean)
+				var held := PackedInt32Array()
+				for j in (u._sim_held_against[i] as PackedInt32Array):
+					held.append(first + j)
+				c.held_last[k] = held
 		PushBackOrder._set_leaders(c, u, n, first)
 		PushBackDress._set_dressing(c, u, n, first)
 	PushBackOrder._free_relief(c, bodies)

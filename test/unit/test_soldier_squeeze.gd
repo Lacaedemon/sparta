@@ -46,7 +46,7 @@ func _walking_file(k: int, stops: bool, drive: Vector2) -> Array:
 ## holds him (he steps into it, and stands), press him with their push in every tick, as a file of
 ## runners does, and no body goes into another. A file walking into a front man nothing holds does
 ## not lean on him, as before men leaned: behind one who stands it never feels him held, and behind
-## one who walks on, slower, it keeps its interval, every man touching the next (sparta#2384).
+## one who walks on, slower, it keeps its interval, every man touching the next.
 func test_a_file_walking_into_a_man_held_in_front_presses_him_and_one_who_is_free_it_does_not() -> void:
 	var k := 3
 	var rock: Array[Rect2] = [Rect2(R, -50, 40, 100)]   # he stands at its margin from the start

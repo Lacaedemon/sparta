@@ -12,7 +12,7 @@ const Grid = preload("res://scripts/PushBackGrid.gd")
 ## (Crowd.pace): a man reads the way ahead as far as he needs to pull up from a walk, so a man coming
 ## at him down his lane is seen at the same distance whether he himself has just set off or is
 ## walking. Read for each man who stops short and can brake, whose first comrade does not dress on
-## him (PushBackDress). He reads only the grid cells round the stretch of his heading out to there.
+## him (PushBackDress) and is not one he leans on (PushBackLean). He reads only the grid cells round the stretch of his heading out to there.
 ## `grid` holds every man where he stood when it was built, within `longest` (the longest own move of
 ## any man) of where he began the tick. Notes in `beside` the nearest comrade, out as far, coming the
 ## other way (his own step against the man's heading) down a lane next to his own: not in his way, but
@@ -93,5 +93,5 @@ static func _look_ahead(c: Crowd, delta: float, grid: Grid, longest: float,
 								beside[m] = o
 								next_along = along
 					o = nxt[o]
-		if best >= 0 and c.dresses[best] != m:
+		if best >= 0 and c.dresses[best] != m and not PushBackLean.leans(c, m, best):
 			ahead[m] = best

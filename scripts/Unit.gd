@@ -9070,6 +9070,10 @@ var _sim_pressed: PackedVector2Array = PackedVector2Array()
 # felt nobody yet. A casualty taken off the count (soldiers -=) leaves it too long, and men a merge
 # adds (Unit.absorb) too short, like _sim_compression, until the next push-back.
 var _sim_felt: Array = []
+# Per-soldier those comrades of _sim_felt he felt held fast against him last tick, his body bearing
+# on them the way something held them (SoldierPressStop._note_held): men who did not give way to
+# him, whom he leans on this tick (PushBackLean). Written, saved, closed up and cleared as _sim_felt.
+var _sim_held_against: Array = []
 
 # Per-soldier the seconds he has found a comrade standing on his place since the block's men set off
 # for places dealt them: he presses in and stands clear by turns (StandsClear). Empty while they are
@@ -9816,6 +9820,7 @@ func append_soldier_bodies(other: Unit) -> void:
 	# men no longer one to a man and reads nothing. Men taken off the count before the join leave
 	# those readings as long as the men again, so their size cannot tell the old men's from none.
 	_sim_felt = []
+	_sim_held_against = []
 	_sim_compression = PackedFloat32Array()
 	_sim_held_fast = PackedByteArray()
 	_sim_to_place = PackedVector2Array()
@@ -15000,6 +15005,7 @@ func to_snapshot_dict() -> Dictionary:
 		"sim_dresses_on": _sim_dresses_on.duplicate(),
 		"sim_pressed": _sim_pressed.duplicate(),
 		"sim_felt": _sim_felt.duplicate(true),
+		"sim_held_against": _sim_held_against.duplicate(true),
 		"sim_shut_out": _sim_shut_out.duplicate(),
 		"sim_soldier_stamina": _sim_soldier_stamina.duplicate(),
 		"sim_soldier_facing": _sim_soldier_facing.duplicate(),
@@ -15390,6 +15396,9 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	_sim_felt = []
 	for felt in d.get("sim_felt", []):
 		_sim_felt.append(PackedInt32Array(felt))
+	_sim_held_against = []
+	for held in d.get("sim_held_against", []):
+		_sim_held_against.append(PackedInt32Array(held))
 	_sim_shut_out = PackedFloat32Array(d.get("sim_shut_out", PackedFloat32Array()))
 	_sim_soldier_stamina = (d["sim_soldier_stamina"] as PackedFloat32Array).duplicate()
 	_sim_soldier_facing = (d["sim_soldier_facing"] as PackedVector2Array).duplicate()

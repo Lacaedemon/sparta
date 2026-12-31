@@ -15,8 +15,8 @@ var touch_sq := PackedFloat64Array()
 
 
 ## The men of `pairs` who may stop short of the comrade they are paired with: a man on his feet who
-## stops short (PushBackStopShort._stop) and is not rushing into him (`rush`), with a step of his own
-## to give up. None of that changes while they stop.
+## stops short (PushBackStopShort._stop) and is not rushing into him (`rush`) nor leaning on him
+## (PushBackLean), with a step of his own to give up. None of that changes while they stop.
 func _init(c: Crowd, pairs: PackedInt32Array, rush: PackedInt32Array) -> void:
 	var stops: PackedByteArray = c.stops
 	var team: PackedInt32Array = c.team
@@ -26,7 +26,7 @@ func _init(c: Crowd, pairs: PackedInt32Array, rush: PackedInt32Array) -> void:
 		var i: int = pairs[h]
 		var j: int = pairs[h ^ 1]
 		if stops[i] == 1 and team[i] == team[j] and down[i] == 0 and down[j] == 0 \
-				and rush[i] != j and step[i] != Vector2.ZERO:
+				and rush[i] != j and step[i] != Vector2.ZERO and not PushBackLean.leans(c, i, j):
 			at.append(h)
 			who.append(i)
 			whom.append(j)

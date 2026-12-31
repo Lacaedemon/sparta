@@ -47,6 +47,7 @@ class Man:
 	## as a man of a file waiting his turn in a drill knows his place before he steps off.
 	var waits_for: Vector2 = Vector2.INF
 	var pressed: bool = false   # whether he was held fast last tick (Crowd.in_press)
+	var held := PackedInt32Array()   # the men he felt held fast against him last tick (Crowd.held_last)
 
 	func _init(p: Vector2, d: Vector2 = Vector2.ZERO, s: bool = true) -> void:
 		pos = p
@@ -55,7 +56,7 @@ class Man:
 
 
 ## One tick for `men`: each steps his own velocity toward his drive at ACCEL, as a body step does,
-## then the crowd resolves contact. `rocks`, the drawn block rects, grown by R for the backstop.
+## then the crowd resolves contact, each man remembering whom he felt held fast last tick. `rocks`, the drawn block rects, grown by R for the backstop.
 ## Returns the crowd as resolved (its compression read off it).
 ## `ground`, the ground the men may be pushed about on (no area: none).
 func _tick(men: Array, rocks: Array[Rect2] = [], ground: Rect2 = Rect2()) -> SoldierPushBack.Crowd:
@@ -77,13 +78,20 @@ func _tick(men: Array, rocks: Array[Rect2] = [], ground: Rect2 = Rect2()) -> Sol
 			place = m.waits_for - m.pos
 		var v: Vector2 = m.vel.move_toward(m.drive, ACCEL * DELTA)
 		var held: bool = not rocks.is_empty() and not PathField.inside_any_rect(m.pos, rocks)
-		c.add(m.pos, m.pos + v * DELTA, v, m.mass, R, m.strength, m.team, m.group, m.stops, held,
-				m.down, PACE, place, ACCEL, m.file, false, 0.0, m.pressed)
+		var k: int = c.add(m.pos, m.pos + v * DELTA, v, m.mass, R, m.strength, m.team, m.group,
+				m.stops, held, m.down, PACE, place, ACCEL, m.file, false, 0.0, m.pressed)
+		c.held_last[k] = m.held
 	PushBackSettle.settle(c, DELTA)
 	for k in range(men.size()):
 		men[k].pos = c.pos[k]
 		men[k].vel = c.vel[k]
 		men[k].pressed = not c.held_fast.is_empty() and c.held_fast[k] == 1
+		men[k].held = PackedInt32Array()
+	for q in range(0, c.held_by.size(), 2):
+		var mine: PackedInt32Array = men[c.held_by[q]].held
+		if not mine.has(c.held_by[q + 1]):
+			mine.append(c.held_by[q + 1])
+			men[c.held_by[q]].held = mine
 	return c
 
 

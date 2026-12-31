@@ -8,7 +8,7 @@ const Grid = preload("res://scripts/PushBackGrid.gd")
 
 ## Each man of `c` who stops short gives up the part of his step that would carry him into a
 ## comrade's body, for every comrade pair in `pairs`, but not into the man who dresses on him
-## (PushBackDress); then two men who block each other give way
+## (PushBackDress) nor one he leans on (PushBackLean); then two men who block each other give way
 ## (_give_way), and a man held up with no way round follows his file leader (PushBackFollow).
 ## His step is then the step he took: a man who stopped short of another is no
 ## longer coming on at him, so he pushes back on him (_part).
