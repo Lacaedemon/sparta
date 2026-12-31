@@ -2161,9 +2161,7 @@ var _sim_rounds: PackedVector2Array = PackedVector2Array()
 # before (MarchHeld).
 var _pos_at_step: PackedVector2Array = PackedVector2Array()
 # How far the rock and the trunks held each man back off his own step in this tick's bodies step
-# (SoldierBodies._keep_out_of_terrain, StepRound.hold): emptied by BodyStep.begin, filled out to
-# the men as one is first held, and read by the same tick's push-back (PushBackUnits.gather) as
-# the part of his step that went into what held him.
+# (BodyStep.held_off): emptied by BodyStep.begin, read by the same tick's PushBackUnits.gather.
 var _held_off: PackedVector2Array = PackedVector2Array()
 # Where the men stood before a wheel carried them on its arc this tick (_wheel_from); empty with no
 # wheel. BodyStep.begin takes these for _pos_at_step, so the arc is part of each man's own step.

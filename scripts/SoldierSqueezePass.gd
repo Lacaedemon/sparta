@@ -1,25 +1,25 @@
 class_name SoldierSqueezePass
 extends RefCounted
 ## How SoldierSqueeze passes force on, read once contact is done: a man passes what he drives with
-## and what presses him, less what his legs hold of the press (SoldierSqueeze.out), across his links
-## (SoldierSqueezeLinks) and into the rock or a trunk his step goes into, in their shares, never
-## back along the force a man passed him. Men are taken after every man passing to them (Kahn's
-## sort). Two men left passing only to each other, as two men driving head-on into each other, are
-## taken together, each passing what he has without the other's press, so which of them comes
-## first in the crowd decides nothing. A longer ring is broken at its lowest index; TODO(#2477):
+## and what presses him, less what his legs hold of the press and what the rock or a trunk bears
+## (SoldierSqueeze.out), across his links (SoldierSqueezeLinks) in their shares, never back along
+## the force a man passed him. Men are taken after every man passing to them (Kahn's
+## sort). Two men left passing only to each other, as two men driving head-on, are taken together,
+## each passing what he has without the other's press, so the crowd's order decides nothing. A longer ring is broken at its lowest index; TODO(#2477):
 ## what reaches that man after he is taken is not passed on.
 
 
-## [flow, pressed, way, outs, back] for crowd `c` and its `links` (SoldierSqueezeLinks.build): the
-## force passed across each link, what presses each man and the way it presses him (summed), each
-## man's links out, and each link's reverse link, or -1.
+## [flow, pressed, way, back] for crowd `c` and its `links` (SoldierSqueezeLinks.build): the force
+## passed across each link, what presses each man and the way it presses him (summed), and each
+## link's reverse link, or -1.
 static func run(c: SoldierPushBack.Crowd, links: Array, delta: float) -> Array:
 	var n: int = c.pos.size()
 	var drive: PackedFloat32Array = links[0]
 	var src: PackedInt32Array = links[1]
 	var dst: PackedInt32Array = links[2]
 	var wgt: PackedFloat32Array = links[3]
-	var whole: PackedFloat32Array = links[5].duplicate()   # per man, the rock's or trunk's share and his links'
+	var whole := PackedFloat32Array()   # per man, his links' shares
+	whole.resize(n)
 	var m: int = src.size()
 	var outs: Array[PackedInt32Array] = []   # per man, his links out
 	outs.resize(n)
@@ -63,7 +63,7 @@ static func run(c: SoldierPushBack.Crowd, links: Array, delta: float) -> Array:
 			ring += 1
 		var now := {}   # each link out of these men, and what passes across it
 		for i in men:
-			var given: float = SoldierSqueeze.out(c, i, drive[i], pressed[i], way[i], delta)[1]
+			var given: float = SoldierSqueeze.out(c, i, drive[i], pressed[i], way[i], links[4][i], delta).y
 			for e in outs[i]:
 				now[e] = maxf(0.0, given - (flow[back[e]] if back[e] >= 0 else 0.0)) * wgt[e] / whole[i]
 		for i in men:
@@ -77,7 +77,7 @@ static func run(c: SoldierPushBack.Crowd, links: Array, delta: float) -> Array:
 			waiting[b] -= 1
 			if waiting[b] == 0:
 				ready.append(b)
-	return [flow, pressed, way, outs, back]
+	return [flow, pressed, way, back]
 
 
 ## Two men not yet taken who wait each on the other alone, the lowest such first; none if no two do.

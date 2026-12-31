@@ -56,8 +56,7 @@ extends RefCounted
 ## apart at no more than walking pace (Unit.walk_speed, the slower man's), not thrown clear at once.
 ##
 ## A man's compression is the force pressed on him over the tick by every body touching him and
-## by the rock (not by the edge of his ground), read by SoldierSqueeze from how much of each man's
-## own step contact took away, and written to Unit._sim_compression. A press piles up
+## by the rock, not the edge of his ground (SoldierSqueeze): Unit._sim_compression. A press piles up
 ## from behind: each man passes on what presses him and adds what he drives with, so a file
 ## driven into a standing man presses on him with more than any one man of it could.
 ## Deterministic: units are taken in uid order, their men in index order, and the pairs in the

@@ -6,29 +6,27 @@ extends RefCounted
 ## times it, over delta squared), but never more than his legs push with (Crowd.strength): a press
 ## bears with the push men hold, not the jolt of stopping a run, which is a blow (PushBackStruck).
 ## He drives into the rock or a trunk as far as his step goes into it, and links to each body he
-## drives into, and the rock or trunk, in the share his step went into it, in wu. A man not driving
-## and in no body link links to the men he pressed (Crowd.presses) and still touches, in shares of
-## the impulse parting them. A felled man drives with nothing and is in no link.
+## drives into, in the share his step went into it, in wu. A man in no body link links to the men
+## he pressed (Crowd.presses) and still touches, in shares of the impulse parting them, whether or
+## not he drives into the rock. A felled man drives with nothing and is in no link.
 
 
-## [drive, src, dst, wgt, bear, sink] for crowd `c`: what each man drives with, each link's man,
-## the man he passes to, and its share, what of each man's drive goes into the rock or a trunk, and
-## the share of what he passes that it takes, in the unit of his body links, over the pairs
-## `touching` of settle's `pairs` (each pair whose two men touch, PushBackTouch.touching).
+## [drive, src, dst, wgt, frac] for crowd `c`: what each man drives with, each link's man, the man
+## he passes to, and its share, and the share of each man's drive going into the rock or a trunk,
+## as his step went into it and into bodies, over the pairs `touching` of settle's `pairs` (each
+## pair whose two men touch, PushBackTouch.touching).
 static func build(c: SoldierPushBack.Crowd, pairs: PackedInt32Array, touching: PackedInt32Array,
 		delta: float) -> Array:
 	var n: int = c.pos.size()
 	var drive := PackedFloat32Array()
 	drive.resize(n)
-	var bear := PackedFloat32Array()   # [i]: what of his drive goes into the rock or a trunk
-	bear.resize(n)
-	var sink := PackedFloat32Array()   # [i]: how far his step goes into it, in wu, as wgt is
-	sink.resize(n)
+	var frac := PackedFloat32Array()
+	frac.resize(n)
 	var src := PackedInt32Array()
 	var dst := PackedInt32Array()
 	var wgt := PackedFloat32Array()
-	var body := PackedByteArray()   # [i]: man i has a body link, its share his step into the body
-	body.resize(n)
+	var wide := PackedFloat32Array()   # [i]: how far his step went into bodies, in wu
+	wide.resize(n)
 	var touch := {}   # each touching pair, both ways, as from * n + to
 	for q in touching:
 		touch[pairs[2 * q] * n + pairs[2 * q + 1]] = true
@@ -41,7 +39,7 @@ static func build(c: SoldierPushBack.Crowd, pairs: PackedInt32Array, touching: P
 			var s: float = _into(c, a, b)
 			if s > PushBackRoundoff.at(c.pos[a]):
 				drive[a] = maxf(drive[a], minf(c.strength[a], c.mass[a] * s / (delta * delta)))
-				body[a] = 1
+				wide[a] += s
 				src.append(a)
 				dst.append(b)
 				wgt.append(s)
@@ -52,18 +50,17 @@ static func build(c: SoldierPushBack.Crowd, pairs: PackedInt32Array, touching: P
 		var own: Vector2 = own_step(c, i)
 		var into: float = maxf(PushBackHold.rock_into(c, i, own), PushBackHold.trunk_into(c, i, own))
 		if into > PushBackRoundoff.at(c.pos[i]):
-			bear[i] = minf(c.strength[i], c.mass[i] * into / (delta * delta))
-			drive[i] = maxf(drive[i], bear[i])
-			sink[i] = into
+			drive[i] = maxf(drive[i], minf(c.strength[i], c.mass[i] * into / (delta * delta)))
+			frac[i] = into / (into + wide[i])
 	var p: PushBackPressed.Presses = c.presses
-	for e in range(p.from.size()):   # shares in impulse: only for a man with no share in wu
+	for e in range(p.from.size()):   # shares in impulse: only for a man with no body link
 		var a: int = p.from[e]
 		var b: int = p.to[e]
-		if drive[a] == 0.0 and body[a] == 0 and c.down[a] == 0 and c.down[b] == 0 and touch.has(a * n + b):
+		if wide[a] == 0.0 and c.down[a] == 0 and c.down[b] == 0 and touch.has(a * n + b):
 			src.append(p.from[e])
 			dst.append(p.to[e])
 			wgt.append(p.j[e])
-	return [drive, src, dst, wgt, bear, sink]
+	return [drive, src, dst, wgt, frac]
 
 
 ## How much of man `a`'s own step contact took away toward man `b` of `c`, at most the part of his

@@ -1,8 +1,7 @@
 class_name PushBackPressed
 extends PushBackOut
 ## What contact leaves in the push-back's crowd (PushBackCrowd) as the tick goes on: who is held
-## where (rock_n, fence_n, in_press, held_fast) and who pressed whom (presses): what
-## SoldierPressStop and SoldierSqueeze read.
+## where and who pressed whom (presses): what SoldierPressStop and SoldierSqueeze read.
 
 ## Per axis, the way the rock last held each man off it this tick (-1, 1, or 0 for none;
 ## PushBackHold._rock). Whether it still holds him is PushBackHold.rock_holds.

@@ -10,8 +10,7 @@ var pos := PackedVector2Array()
 ## step he took).
 var step := PackedVector2Array()
 ## How far the rock and the trunks held him back off his own step before he was gathered
-## (Unit._held_off): what of his step went into them, which `step` no longer holds. Zero for a man
-## built by hand, whose step the push-back holds off itself.
+## (Unit._held_off), which `step` no longer holds; zero for a man built by hand.
 var held_off := PackedVector2Array()
 ## His velocity as his own step left it: contact changes it (resolved in place).
 var vel := PackedVector2Array()
