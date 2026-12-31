@@ -4,8 +4,16 @@ class_name DrillRefusal
 ## their places: a unit busy with anything else goes on with that. Pure.
 
 
-## What `u` is busy with, to follow "cannot wheel"; "" when it can drill.
+## What keeps `u` from a drill, to follow "cannot wheel"; "" when it can drill.
 static func why(u: Unit) -> String:
+	var busy: String = busy_with(u)
+	if busy == "" and (u._reform_holding() or u._sim_soldier_facing.is_empty()):
+		return "while forming up"
+	return busy
+
+
+## What `u` is doing instead, whether or not it has its men (MenForADrill); "" when nothing.
+static func busy_with(u: Unit) -> String:
 	if u.state == Unit.State.FIGHTING:
 		return "while fighting"
 	if u.is_order_turning() or u.is_wheeling():
@@ -16,10 +24,6 @@ static func why(u: Unit) -> String:
 		return "while going for a foe"
 	if u.support_target != null:
 		return "while supporting a friend"
-	if u.tier == FormationTier.FAR:   # such a unit is moved as one mass, with no men to turn
-		return "so far from any foe"
-	if u._reform_holding() or u._sim_soldier_facing.is_empty():
-		return "while forming up"
 	return ""
 
 

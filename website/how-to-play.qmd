@@ -796,7 +796,7 @@ so its files have room to pass each other.
 
 All four drills fire from a standstill only: a unit that is marching, fighting, or
 already mid-maneuver carries on, and tells you why it does not drill.
-A unit with no foe within about 30 m does not drill either.
+A unit far from every foe drills just the same.
 While one runs, the info panel reports it
 ("About-facing", "Quarter-turning", "Wheeling", "Countermarching (Macedonian)"), and any
 fresh order cancels the drill where it stands.
@@ -833,6 +833,21 @@ where the line ends up.
 Wheel (circumductio): the line swings 90&deg; about its standing flank file ---
 the near flank holds while the far flank marches a wide arc --- reorienting the
 whole block without breaking its ranks. Wheeled right (C), then back left (Z).
+:::
+
+::: {#fig-drills-far-from-the-foe .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/drills_far_from_the_foe.jpg">
+  <source src="media/drills_far_from_the_foe.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+Drills with the only foe more than 60 m away.
+The spears on the left wheel to the right, while the swords on the right face about and then turn to a flank.
 :::
 
 **Zoom in to see the soldiers.** From the usual overview each regiment is a block of

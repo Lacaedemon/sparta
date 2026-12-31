@@ -70,6 +70,9 @@ static func can_demote(u: Unit, is_reinforce_target: bool = false) -> bool:
 	# REFORM leaf order mechanism. Plain MARCH is aggregate-safe.
 	if u._per_soldier_facing or u._reform_holding():
 		return false
+	# A drill of several parts: its men are on their way to other files or ranks.
+	if MenForADrill.under_way(u):
+		return false
 	# A rallied unit a man of which still pulls up from his flight: he runs on his own, and the
 	# aggregate record has no place to put him on until he has slowed.
 	if u.shedding_flight():
@@ -204,13 +207,14 @@ static func promotion_seed(uid: int, tick: int, battle_seed: int) -> int:
 ## and every body carries the aggregate stamina the far tier kept ticking (Unit.far_stamina;
 ## full for a unit that was never demoted) -- the per-body spread is below the far tier's
 ## resolution, so the reconstruction is uniform.
-static func promote(u: Unit, tick: int, battle_seed: int) -> void:
+## `scatter` is that share of the spacing: 0 for men who are to stand just where they were drawn.
+static func promote(u: Unit, tick: int, battle_seed: int, scatter: float = SCATTER_FRACTION) -> void:
 	u.tier = FormationTier.CLOSE
 	var n: int = u.soldiers
 	var slots: PackedVector2Array = u.soldier_world_slots(n)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = promotion_seed(u.uid, tick, battle_seed)
-	var scatter_r: float = minf(u.file_pitch_wu(), u.rank_pitch_wu()) * SCATTER_FRACTION
+	var scatter_r: float = minf(u.file_pitch_wu(), u.rank_pitch_wu()) * scatter
 	var profile: Dictionary = u.combat_profile()
 	var max_health: float = profile["max_health"]
 	var wound_cap: float = 0.0
