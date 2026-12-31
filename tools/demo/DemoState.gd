@@ -577,7 +577,7 @@ static func soldier_arrays(u: Node) -> Dictionary:
 	for p in u._sim_soldier_pos:
 		positions.append(vec2_pair(p))
 	var facings: Array = []
-	for fdir in u._sim_soldier_facing:
+	for fdir in u._sim_body_facing:
 		facings.append(vec2_pair(fdir))
 	var slots: Array = []
 	for s in u.soldier_world_slots(u.soldiers):

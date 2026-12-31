@@ -88,7 +88,7 @@ static func full_tick_hash(tree: SceneTree, rng_state: int) -> String:
 				u.morale, u._current_speed]))
 		if u.tier != FormationTier.FAR:
 			ctx.update((u._sim_soldier_pos as PackedVector2Array).to_byte_array())
-			ctx.update((u._sim_soldier_facing as PackedVector2Array).to_byte_array())
+			ctx.update((u._sim_body_facing as PackedVector2Array).to_byte_array())
 			ctx.update((u._sim_soldier_hp as PackedFloat32Array).to_byte_array())
 			ctx.update((u._sim_prone as PackedFloat32Array).to_byte_array())
 			ctx.update((u._sim_soldier_stamina as PackedFloat32Array).to_byte_array())

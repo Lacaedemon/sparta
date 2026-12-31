@@ -75,6 +75,26 @@ some for Oropus, and others for Mount Parnes (4.96.7).
 So each man makes up his own mind as he breaks, both how he runs and which refuge he makes for,
 and keeps to it until his unit rallies.
 No source says how many men did which, so the game gives each choice an equal share.
+A man has to turn before he can run (@fig-men-turn-to-run).
+He comes about in half a second on foot, and his horse in one,
+and he starts off before he has come all the way round.
+The same goes whenever a man has to face a new way, to meet a foe on his flank for one:
+until his body has come round he sees, and holds his shield, the way he is still turned.
+
+::: {#fig-men-turn-to-run .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/men_turn_to_run.jpg">
+  <source src="media/men_turn_to_run.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+36 foot and 16 horse, in blue, lose heart as spearmen come against them.
+Each man turns to the way he runs and starts off as he turns.
+:::
 
 Horse ride a rout down rider by rider.
 A rider under an order to pursue
