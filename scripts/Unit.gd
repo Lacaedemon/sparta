@@ -618,6 +618,10 @@ var keep_guide_file: int = -1
 ## Whether a reserve's file is coming up to the guide's right, to whose head he gives the role once
 ## the man stands level with him (SoldierKeepingGuide.give_to_the_right).
 var guide_awaits_right: bool = false
+# Whom each man keeps on, as last worked out (SoldierKeepingPlan.of), and what it was worked out from.
+# Worked out again whenever that differs, so it is not saved.
+var _keeping_plan: Dictionary = {}
+var _keeping_plan_for: Array = []
 ## Whether a block marching on its guide first wheels onto the way it is to go (GuideWheel). False
 ## marches it obliquely, its front kept.
 var guide_wheels: bool = true
@@ -9540,6 +9544,10 @@ func soldier_world_slots(count: int, apply_relief_corridor: bool = true) -> Pack
 	# _formation_angle lets a quarter-turn rotate every soldier's facing without moving the
 	# grid: it cancels the heading rotation here, so the slots (and the men) stay put.
 	var ang: float = facing.angle() + PI * 0.5 + grid_fold()
+	# native/src/ copies the loop below in C++ (native/README.md): change both together.
+	var native: RefCounted = NativeSim.keeping()
+	if native != null:
+		return native.laid_out(slots, _formation_mirror_x, Vector2.RIGHT.rotated(ang), position)
 	for i in range(slots.size()):
 		var slot: Vector2 = slots[i]
 		if _formation_mirror_x:

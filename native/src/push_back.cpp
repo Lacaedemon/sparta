@@ -63,6 +63,8 @@ void SpartaPushBack::_bind_methods() {
 	ClassDB::bind_method(
 			D_METHOD("stop_short", "crowd", "pairs", "delta", "grid", "look", "longest", "rounds"),
 			&SpartaPushBack::stop_short);
+	ClassDB::bind_method(D_METHOD("touching", "crowd", "pairs"), &SpartaPushBack::touching);
+	ClassDB::bind_method(D_METHOD("felt_lists", "crowd", "firsts"), &SpartaPushBack::felt_lists);
 	ClassDB::bind_method(D_METHOD("candidates"), &SpartaPushBack::candidates);
 }
 

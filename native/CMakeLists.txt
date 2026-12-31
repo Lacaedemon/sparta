@@ -26,9 +26,11 @@ FetchContent_MakeAvailable(godot-cpp)
 add_library(sparta_native SHARED
 	src/brake.cpp
 	src/crowd.cpp
+	src/felt.cpp
 	src/follow.cpp
 	src/give_way.cpp
 	src/grid.cpp
+	src/keeping.cpp
 	src/men_step.cpp
 	src/pairs.cpp
 	src/push_back.cpp

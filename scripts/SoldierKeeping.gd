@@ -18,6 +18,7 @@ const NONE := SoldierKeepingPlan.NONE
 ## man whose kept man has no facing, stand where they are. Passed the men's velocities with zero
 ## pitches, it gives the velocity each place moves at, axis by axis. Arrays that do not line up
 ## give an empty result.
+## native/src/ copies this in C++ (native/README.md): change both together.
 static func places(bodies: PackedVector2Array, facings: PackedVector2Array,
 		files: PackedInt32Array, ranks: PackedInt32Array, keeping: Dictionary,
 		file_pitch: float, rank_pitch: float) -> PackedVector2Array:
@@ -28,9 +29,30 @@ static func places(bodies: PackedVector2Array, facings: PackedVector2Array,
 	if facings.size() < n or files.size() != n or ranks.size() != n or leaders.size() != n \
 			or dressers.size() != n:
 		return out
+	var native: RefCounted = NativeSim.keeping()
+	if native != null:
+		native.read_men(facings, files, ranks, leaders, dressers)
+		return native.places(bodies, file_pitch, rank_pitch)
 	out.resize(n)
 	for i in range(n):
 		out[i] = place_of(i, leaders[i], dressers[i], bodies, facings, files, ranks, file_pitch, rank_pitch)
+	return out
+
+
+## The velocity each man's place moves at under `keeping`, from the men's velocities `vels` (places with
+## zero pitches), and none for the guide or a man whose kept man has no facing.
+## native/src/ copies this in C++ (native/README.md): change both together.
+static func carried(vels: PackedVector2Array, facings: PackedVector2Array, files: PackedInt32Array,
+		ranks: PackedInt32Array, keeping: Dictionary) -> PackedVector2Array:
+	var native: RefCounted = NativeSim.keeping()
+	if native != null:
+		native.read_men(facings, files, ranks, keeping["leaders"], keeping["dressers"])
+		return native.carried(vels)
+	var out: PackedVector2Array = places(vels, facings, files, ranks, keeping, 0.0, 0.0)
+	for i in range(out.size()):
+		var ref: int = SoldierKeepingPlan.keeps_on(i, keeping["leaders"], keeping["dressers"])
+		if ref == NONE or facings[ref].is_zero_approx():
+			out[i] = Vector2.ZERO
 	return out
 
 
@@ -111,17 +133,13 @@ static func targets(unit: Unit, n: int, was := PackedVector2Array(), delta: floa
 		sees["dressers"] = line["dressers"]
 	var out: PackedVector2Array = places(bodies, facings, files, ranks, sees,
 			unit.file_pitch_wu(), unit.rank_pitch_wu())
-	var carried: PackedVector2Array = places(vels, facings, files, ranks, sees, 0.0, 0.0)
-	for i in range(carried.size()):
-		var ref: int = SoldierKeepingPlan.keeps_on(i, leaders, sees["dressers"])
-		if ref == NONE or facings[ref].is_zero_approx():
-			carried[i] = Vector2.ZERO
+	var moving: PackedVector2Array = carried(vels, facings, files, ranks, sees)
 	if delta > 0.0 and was.size() == n and was != facings:
 		# The men they keep on turned this tick from `was`: their places swing round with them.
 		var unturned: PackedVector2Array = places(bodies, was, files, ranks, sees,
 				unit.file_pitch_wu(), unit.rank_pitch_wu())
-		for i in range(carried.size()):
-			carried[i] += (out[i] - unturned[i]) / delta
+		for i in range(moving.size()):
+			moving[i] += (out[i] - unturned[i]) / delta
 	if not line.is_empty():
 		out = DressOnTheLine.up_when_open(out, bodies, facings, files, leaders, line, unit.dress_past,
 				float(Array(ranks).max() + 1) * unit.rank_pitch_wu())
@@ -143,7 +161,7 @@ static func targets(unit: Unit, n: int, was := PackedVector2Array(), delta: floa
 	keeping["bodies"] = bodies
 	keeping["vels"] = vels
 	keeping["places"] = out
-	keeping["carried"] = carried
+	keeping["carried"] = moving
 	keeping["passed"] = passed
 	keeping["carry"] = carry
 	keeping["short"] = short

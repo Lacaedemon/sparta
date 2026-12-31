@@ -9,6 +9,7 @@ const SWITCH := "SPARTA_NATIVE"
 const PUSH_BACK := &"SpartaPushBack"
 const BODIES := &"SpartaBodies"
 const STEERING := &"SpartaSteering"
+const KEEPING := &"SpartaKeeping"
 
 ## Whether the library is used where it is built. A test or a benchmark may turn it off.
 static var enabled: bool = OS.get_environment(SWITCH) != "0"
@@ -57,3 +58,9 @@ static func bodies() -> RefCounted:
 ## The C++ pass by which men steer apart (native/src/steering.hpp), or null to run the script's own.
 static func steering() -> RefCounted:
 	return ClassDB.instantiate(STEERING) if enabled and is_current() else null
+
+
+## The C++ passes by which each man reads his place on the men he keeps on (native/src/keeping.hpp), or
+## null to run the scripts' own.
+static func keeping() -> RefCounted:
+	return ClassDB.instantiate(KEEPING) if enabled and is_current() else null

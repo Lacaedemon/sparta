@@ -3,6 +3,8 @@
 
 #include "crowd.hpp"
 
+#include <godot_cpp/variant/array.hpp>
+
 namespace sparta {
 
 class SpartaPushBack : public godot::RefCounted {
@@ -21,6 +23,13 @@ public:
 	void stop_short(const godot::Ref<godot::RefCounted> &crowd, const godot::PackedInt32Array &pairs,
 			double delta, const godot::Ref<godot::RefCounted> &grid, double look, double longest,
 			int rounds);
+
+	// PushBackFelt._touching
+	void touching(const godot::Ref<godot::RefCounted> &crowd, const godot::PackedInt32Array &pairs);
+
+	// PushBackFelt._scatter's lists, `firsts` being each unit's first man in the crowd, and then its size.
+	godot::Array felt_lists(const godot::Ref<godot::RefCounted> &crowd,
+			const godot::PackedInt32Array &firsts);
 
 	// How many men the last pass read off the grid, for SimOps.GRID_CANDIDATE.
 	int64_t candidates() const;
