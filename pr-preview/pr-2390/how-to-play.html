@@ -52,9 +52,9 @@ ul.task-list li input[type="checkbox"] {
 <link href="site_libs/quarto-html/quarto-syntax-highlighting-c93025ad43199b37c97217bfed81a3d5.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
 <script src="site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="site_libs/bootstrap/bootstrap-63327f542796d28427e29bb3ba542cf2.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
-<link href="site_libs/bootstrap/bootstrap-dark-f1620455ee3469612bd983a81cc55867.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
-<link href="site_libs/bootstrap/bootstrap-63327f542796d28427e29bb3ba542cf2.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-6dd9052e0f1047143ea2d78c730258fd.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-dark-8ec148bd8e38fde13cd2a17110e8e31b.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="site_libs/bootstrap/bootstrap-6dd9052e0f1047143ea2d78c730258fd.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -1855,14 +1855,26 @@ Figure&nbsp;71: All-Teams Control: both the top (team 0) and bottom (team 1) lin
 </section>
 <section id="custom-battle" class="level2">
 <h2 class="anchored" data-anchor-id="custom-battle">Custom Battle</h2>
-<p>Select <strong>Custom Battle</strong> from the Main Menu to configure exactly which units face off, instead of the default line. Pick each side’s faction (Sparta, Rome, Carthage, or Macedon) from the dropdown — the roster below repopulates with that faction’s own historically-named units. Use <strong>+ Add Unit</strong> to add more of a faction’s units, or the <strong>✕</strong> next to any entry to remove it, then <strong>⚔ Start Custom Battle</strong> to deploy exactly that matchup. Each roster entry’s historical name (e.g.&nbsp;“Spartan Hoplites”, “Companion Cavalry”) resolves to one of the game’s four real unit types (Spearmen/Infantry/Archers/Cavalry) for its actual stats — the flavor name is presentation, the resolved type is what fights. Start is disabled while either side’s roster is empty, since a one-sided matchup would end the battle immediately.</p>
+<p>Select <strong>Custom Battle</strong> from the Main Menu to configure exactly which units face off, instead of the default line. Pick each side’s faction (Sparta, Rome, Carthage, or Macedon) from the dropdown — the roster below repopulates with that faction’s own historically-named units. Set how many regiments of each unit the side fields, from none to forty, and the line below adds up its regiments and men. Then press <strong>⚔ Start Custom Battle</strong> to deploy exactly that matchup. Each unit’s historical name (e.g.&nbsp;“Spartan Hoplites”, “Companion Cavalry”) resolves to one of the game’s four real unit types (Spearmen/Infantry/Archers/Cavalry) for its actual stats — the flavor name is presentation, the resolved type is what fights. Start is disabled while either side’s roster is empty, since a one-sided matchup would end the battle immediately.</p>
+<p>There is no limit on the army as a whole, so each side can put forty regiments or more on the field at once. An army too large for one line forms up in up to three, with its light foot shared among them and its horse on both wings, and the field grows to hold it. The <a href="#controls">unit card tray</a> then shows a row for each line, and a click on <strong>Line 1</strong> selects the whole front line.</p>
+<div id="fig-forty-a-side" class="demo quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-forty-a-side-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="media/forty-a-side-field.png" class="img-fluid figure-img" width="700">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-forty-a-side-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;72: Forty regiments a side at the start of a battle, each army in three lines of foot with its horse on both wings.
+</figcaption>
+</figure>
+</div>
+<p>A battle of forty regiments a side has about nine thousand men in it, each simulated on his own. That is more than today’s build can work out in real time, so such a battle plays in slow motion, and the picture moves in jerks.</p>
 <div id="fig-custom-battle" class="demo quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-custom-battle-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <img src="media/custom-battle-setup.png" class="img-fluid figure-img" width="700">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-custom-battle-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;72: Custom Battle Setup: picking Sparta vs.&nbsp;Rome, with each side’s roster shown alongside its own faction dropdown.
+Figure&nbsp;73: Custom Battle Setup: forty regiments of Rome against forty of Macedon, with how many each side fields of every unit.
 </figcaption>
 </figure>
 </div>
@@ -1878,7 +1890,7 @@ Figure&nbsp;72: Custom Battle Setup: picking Sparta vs.&nbsp;Rome, with each sid
 <img src="media/faction-identity-hud-sparta.png" class="img-fluid figure-img" width="700">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-faction-formation-sparta-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;73: A Spartan spear block at normal order: the control bar and the info panel both read <em>0.9 m (pyknosis)</em>, and the identity pair sits below the live-state block — <strong>Faction</strong> Sparta (Laconian), with <strong>Doctrine</strong> Phalanx Shock Push (othismos) on the line under it, at the panel’s scroll fold in this 720p frame.
+Figure&nbsp;74: A Spartan spear block at normal order: the control bar and the info panel both read <em>0.9 m (pyknosis)</em>, and the identity pair sits below the live-state block — <strong>Faction</strong> Sparta (Laconian), with <strong>Doctrine</strong> Phalanx Shock Push (othismos) on the line under it, at the panel’s scroll fold in this 720p frame.
 </figcaption>
 </figure>
 </div>
@@ -1888,7 +1900,7 @@ Figure&nbsp;73: A Spartan spear block at normal order: the control bar and the i
 <img src="media/faction-identity-hud-rome.png" class="img-fluid figure-img" width="700">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-faction-formation-rome-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;74: The same battle, a Roman maniple selected instead. Its shield wall reads <em>0.34 m Shield Wall (scuta undique)</em>; the Spartan army in the same clip stands a shield wall of its own, and that one reads <em>phalanx</em> — one stance, two names. <strong>Faction</strong> reads Rome (Latin / Roman), with the Manipular Line Rotation (acies triplex) doctrine on the line below it.
+Figure&nbsp;75: The same battle, a Roman maniple selected instead. Its shield wall reads <em>0.34 m Shield Wall (scuta undique)</em>; the Spartan army in the same clip stands a shield wall of its own, and that one reads <em>phalanx</em> — one stance, two names. <strong>Faction</strong> reads Rome (Latin / Roman), with the Manipular Line Rotation (acies triplex) doctrine on the line below it.
 </figcaption>
 </figure>
 </div>
@@ -1903,7 +1915,7 @@ Figure&nbsp;74: The same battle, a Roman maniple selected instead. Its shield wa
 <li>Click an adjacent province to move, or attack an enemy one if you are at war.</li>
 <li>Press <strong>End Turn</strong> when you are done. Each AI faction takes its turn automatically.</li>
 </ol>
-<p><strong>Armies are made of regiments.</strong> Click one of your armies and the line at the bottom of the map reads it out by type and men, such as “1 Spearmen (140 men), 1 Infantry (120 men)”, with its morale if that is not full. The number on the map is the army’s strength in full regiments, so a regiment at half its men counts for half. A tactical battle deploys those very regiments, understrength and shaken ones as they are, twelve a side at most, and the rest of a larger army stands in reserve.</p>
+<p><strong>Armies are made of regiments.</strong> Click one of your armies and the line at the bottom of the map reads it out by type and men, such as “1 Spearmen (140 men), 1 Infantry (120 men)”, with its morale if that is not full. The number on the map is the army’s strength in full regiments, so a regiment at half its men counts for half. A tactical battle deploys those very regiments, understrength and shaken ones as they are, forty a side at most, and the rest of a larger army stands in reserve.</p>
 <p>What is left of each regiment after a battle goes back to the campaign:</p>
 <ul>
 <li>Men who fell are gone, and a regiment that was destroyed is gone with them.</li>
@@ -1921,7 +1933,7 @@ Figure&nbsp;74: The same battle, a Roman maniple selected instead. Its shield wa
 </ul>
 <p>With <strong>Auto-resolve battles</strong> on, and whenever an AI faction is the one to attack, the battle is settled on the map. It goes by what the regiments on each side are, by figures measured from battles that were played out:</p>
 <ul>
-<li>The regiments stand in line in the order they joined the army, and each fights the foe across from it. All of them take part, not just twelve a side. Spearmen beat every other type, infantry beat archers and cavalry, and cavalry ride down archers.</li>
+<li>The regiments stand in line in the order they joined the army, and each fights the foe across from it. All of them take part, not just forty a side. Spearmen beat every other type, infantry beat archers and cavalry, and cavalry ride down archers.</li>
 <li>Numbers, training and morale all tell. So does a little luck, and men who defend their own ground strike harder.</li>
 <li>A regiment that breaks its foe turns on the next one, and a regiment with several foes upon it soon loses heart. So an army that is beaten at one place often gives way as a whole, with many of its men still alive.</li>
 <li>Those who break and get away come back shaken, just as after a battle you fought yourself.</li>
