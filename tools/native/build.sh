@@ -13,10 +13,15 @@
 #   GODOT_BIN   Godot 4.7 binary (default: godot).
 set -euo pipefail
 
-PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PROJECT_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 GODOT_BIN="${GODOT_BIN:-godot}"
 ADDON="$PROJECT_ROOT/addons/sparta_native"
 BUILD="$PROJECT_ROOT/native/build"
+
+# shellcheck source=../lib/isolated-user-dir.sh
+. "$SCRIPT_DIR/../lib/isolated-user-dir.sh"
+isolate_godot_user_dir
 
 # Godot lists the extensions it loads in .godot/, and brings that list up to date on an import.
 note_in_godot() {
@@ -43,10 +48,18 @@ case "${1:-}" in
     ;;
 esac
 
+# Note what it is built from first, so that a source changed while it builds shows as changed.
+NOTE="$BUILD/built_from.txt"
+mkdir -p "$BUILD"
+rm -f "$NOTE"
+"$GODOT_BIN" --headless --path "$PROJECT_ROOT" -s tools/native/note_sources.gd
+if [ ! -s "$NOTE" ]; then
+  echo "ERROR: could not note what the library is built from." >&2
+  exit 1
+fi
+
 cmake -S "$PROJECT_ROOT/native" -B "$BUILD" -DCMAKE_BUILD_TYPE=Release
 cmake --build "$BUILD" --config Release --parallel
+cp "$NOTE" "$ADDON/built_from.txt"
 note_in_godot
-rm -f "$ADDON/built_from.txt"
-"$GODOT_BIN" --headless --path "$PROJECT_ROOT" -s tools/native/note_sources.gd
-[ -s "$ADDON/built_from.txt" ] || { echo "ERROR: could not note what the library was built from." >&2; exit 1; }
 ls -l "$ADDON"

@@ -1,6 +1,7 @@
 # Builds the optional C++ library (native/README.md) into addons/sparta_native/, where Godot finds it.
 # Run it through tools/native/build.sh.
 cmake_minimum_required(VERSION 3.17)
+set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64" CACHE STRING "One library for either kind of Mac")
 project(sparta_native LANGUAGES CXX)
 
 if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)

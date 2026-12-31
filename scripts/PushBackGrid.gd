@@ -58,6 +58,7 @@ func near(p: Vector2, within: float) -> PackedInt32Array:
 
 ## The points that stood (when the grid was built) in the box from `lo` to `hi`, and maybe a
 ## few more.
+## native/src/ copies this in C++ (native/README.md): change both together.
 func box(lo: Vector2, hi: Vector2) -> PackedInt32Array:
 	var out := PackedInt32Array()
 	var seen: int = 0

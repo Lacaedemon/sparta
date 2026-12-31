@@ -23,7 +23,7 @@ Git ignores both the library and its build tree.
 Restart the editor after a build.
 
 **Build it again after you pull.**
-The build notes which scripts and which C++ it was made from.
+The build notes which scripts, which C++ and which build settings it was made from.
 Where they have changed since, the game says so once, and runs on the scripts until you build again.
 
 Set `SPARTA_NATIVE=0` to run on the scripts alone with the library built.
@@ -39,7 +39,6 @@ The rest of the push-back, the men's step and the steering still run in the scri
 The export presets leave the library out, and the website does not carry it yet.
 
 ## Rules for the code here
-
 
 - **The script is the rule, and the C++ is a copy of it.**
   Change both in the same pull request.

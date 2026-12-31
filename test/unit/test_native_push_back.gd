@@ -104,14 +104,30 @@ func test_a_library_that_was_built_is_loaded() -> void:
 
 
 func test_a_library_built_from_other_sources_is_not_used() -> void:
-	var paths: PackedStringArray = NativeSources.paths()
-	assert_has(paths, "res://native/src/stop_short.cpp")
-	assert_has(paths, "res://scripts/PushBackSidestep.gd")
-	assert_string_contains(NativeSources.fingerprint(),
-			"PushBackSidestep.gd " + FileAccess.get_sha256("res://scripts/PushBackSidestep.gd"))
 	NativeSim._current = false   # as is_current finds it where the note and the sources differ
 	NativeSim.enabled = true
 	assert_null(NativeSim.push_back(), "the scripts' own passes run")
+
+
+func test_the_note_of_what_was_built_matches_these_sources_and_no_others() -> void:
+	var paths: PackedStringArray = NativeSources.paths()
+	for path: String in ["res://native/src/stop_short.cpp", "res://native/CMakeLists.txt",
+			"res://scripts/PushBackSidestep.gd", "res://scripts/PathField.gd"]:
+		assert_has(paths, path)
+	var now: String = NativeSources.fingerprint()
+	var sidestep: String = FileAccess.get_sha256("res://scripts/PushBackSidestep.gd")
+	assert_string_contains(now, sidestep)
+	var note := "user://built_from.txt"
+	assert_false(NativeSources.match_the_build(note), "no note at all")
+	_write(note, now)
+	assert_true(NativeSources.match_the_build(note))
+	_write(note, now.replace(sidestep, "0".repeat(64)))
+	assert_false(NativeSources.match_the_build(note), "one script has changed since")
+	DirAccess.remove_absolute(note)
+
+
+func _write(path: String, text: String) -> void:
+	FileAccess.open(path, FileAccess.WRITE).store_string(text)
 
 
 func test_the_library_settles_every_crowd_as_the_scripts_do() -> void:
