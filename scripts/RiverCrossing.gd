@@ -5,18 +5,16 @@ extends RefCounted
 ## only when some water stops one and not the other. A block with no ford it could pass halts on its own bank: its
 ## officer sees none as he gives the order, or its men stop as the first of them reaches the depth he can wade to.
 
-const MAN_KG := 75.0   # the man whose footing sets how fast a stream may run, without armour
-
-
 ## Close `rivers`' deep water in the live PathField, to the depths the named `limit` of
 ## data/wading.json gives ("" for its default), and to where a man without armour, or his horse under him, would
-## be carried off his feet. `terrain` and `field` are the battle's own.
+## be carried off his feet (WaterUnderfoot.messenger, so the rivers must already lie in the live
+## GroundField). `terrain` and `field` are the battle's own.
 static func lay(rivers: Array[River], terrain: Array, field: Rect2, limit: String) -> void:
 	PathField.active_mounted = null
 	var table: Dictionary = WadingTable.shipped()
 	var depths: Dictionary = table["limits"][limit if limit != "" else table["default_limit"]]
-	var man: Dictionary = Wading.body(false, MAN_KG, 0.0)
-	var horse: Dictionary = Wading.body(true, LoadoutRegistry.mount(LoadoutRegistry.MOUNT_WARHORSE).mass_kg, MAN_KG)
+	var man: Dictionary = WaterUnderfoot.messenger(true)
+	var horse: Dictionary = WaterUnderfoot.messenger(false)
 	var on_foot: Array[Rect2] = []
 	var mounted: Array[Rect2] = []
 	var fords: Array[Dictionary] = []

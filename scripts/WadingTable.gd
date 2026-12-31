@@ -34,7 +34,7 @@ static func parse_table(raw: Dictionary) -> Dictionary:
 	out["drag"] = 0.5 * float(raw["water_density_kg_m3"]) / float(raw["muscle_efficiency"]) \
 			* per_metre * per_metre * per_metre * per_metre
 	# The water's push on a square metre at a metre a second, over the most that a body's feet hold for each
-	# kilogram on them, restated the same way (Wading.pushed_at).
+	# kilogram on them, restated the same way (Wading.footing).
 	out["push"] = out["drag"] * float(raw["muscle_efficiency"]) \
 			/ (float(raw["bottom_hold"]) * GRAVITY_MPS2)
 	for id in BODIES:
