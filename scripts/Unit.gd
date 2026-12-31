@@ -2665,9 +2665,9 @@ func _apply_promoted_stance() -> void:
 
 
 ## Commit the march of a MOVE order just promoted to current, when no march is already in
-## flight. Phase stays NONE -- a queued leg is a plain march, exactly like a Battle-committed
-## plain move; the phased (rear-move) composite is only ever built on a fresh order at the
-## apply site. No-op for every other order kind, an already-marching unit, or a phased order.
+## flight. A leg to the rear opens with the turn a fresh order there would (NextLeg); any other
+## keeps phase NONE and is a plain march, exactly like a Battle-committed plain move.
+## No-op for every other order kind, an already-marching unit, or a phased order.
 ##
 ## Deliberately does NOT reset _move_order_peak_engaged_fraction here: a guarded leg promoted
 ## from behind a busy ATTACK/HOLD order is meant to inherit whatever peak accumulated while it
@@ -2683,6 +2683,8 @@ func _start_promoted_move() -> void:
 	if has_move_target or current_order.phase != Order.Phase.NONE:
 		return
 	_stepped_off = false   # nor on this leg, promoted the tick the last one ended
+	if NextLeg.turns_about(self, current_order):
+		return   # the march is committed once the men have turned
 	_settle_front_for(current_order.target_pos)
 	move_target = current_order.target_pos
 	has_move_target = true
@@ -4278,7 +4280,8 @@ func _think(delta: float) -> void:
 		# 5px it should nearly be stopped; the speed guard keeps a moving unit decelerating instead
 		# of finalizing early and hard-snapping via the "no momentum while stationary" reset
 		# elsewhere in this tick. Intermediate waypoints pop on position alone, so a queued
-		# route rolls through each corner at pace instead of halting leg by leg.
+		# route rolls through each corner at pace instead of halting leg by leg, unless the
+		# next leg goes back the way it came (NextLeg.goes_back).
 		var on_last_leg: bool = not _has_queued_move_leg()
 		# A block keeping on its men marches by its guide (guide_route): the march is done when he
 		# has walked it (SoldierKeepingGuide.arrived), and `position` only reads where the men are.
@@ -4297,7 +4300,8 @@ func _think(delta: float) -> void:
 		# with no positive brake rate (decel <= 0) can never bleed speed, so it finalizes
 		# on position alone -- the pre-braking contract -- instead of hanging on the
 		# speed guard forever.
-		var halts: bool = on_last_leg or mark != move_target   # or short of friends, whatever leg follows
+		# Or short of friends, whatever leg follows, or at a mark it turns about on for the next leg.
+		var halts: bool = on_last_leg or mark != move_target or NextLeg.goes_back(self)
 		var must_stop: bool = halts and arrival_brake_rate() > 0.0
 		var no_nearer: bool = _comes_no_nearer(move_target, delta)
 		# Or the block has come as far as its men can, some held short of their places at the mark
@@ -5083,7 +5087,7 @@ func _move_to(point: Vector2, delta: float, orderly: bool = false, formed_turn: 
 	# the speed from which the unit can still stop exactly at the point -- with a d/delta
 	# ceiling so the target never asks to cross the point in one tick (the same arrive
 	# profile the soldier bodies use for their slots). An orderly march brakes on its
-	# route's LAST leg, or on one that halts short of friends (`halts`), and a brake_arrival
+	# route's LAST leg, or on one that halts short of friends or before the way back (`halts`), and a brake_arrival
 	# combat mover (the caracole pull-back, whose goal is a turn-around point, not a target
 	# to hit) brakes too. Other combat
 	# chases and kiting must charge through at full pace (the strike spends

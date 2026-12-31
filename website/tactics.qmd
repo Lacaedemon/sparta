@@ -2731,8 +2731,9 @@ up speed in the first place.
 
 Arrival works the same way: a unit closing on its ordered point **brakes over
 the final stretch** and comes to rest on the marker, instead of charging to the
-wire and lurching to a halt past it. Only the final stop brakes --- a queued
-waypoint route flows through its corners at pace, and a **charge never slows**:
+wire and lurching to a halt past it. Only the final stop brakes, and a mark the
+unit goes back from (@fig-there-and-back) --- a queued
+waypoint route flows through its other corners at pace, and a **charge never slows**:
 a unit closing on an enemy carries full speed into contact, so braking costs
 you nothing on the attack.
 
@@ -2848,6 +2849,25 @@ Cavalry sent past friends who stand where its wheel would sweep. 30 riders in th
 ranks are ordered to a mark on their left, with 70 infantry standing in front of them
 on that side. The troop does not wheel: each rider turns his horse to the left, and
 the troop rides past the infantry to its mark without touching them.
+:::
+
+**There and back in one order.** Chain a second mark behind the first with **Shift + right-click**, and the unit goes to the first, stops, turns about and marches back.
+Its front is then to the way it goes, so it comes home with its back to whatever it left.
+A next mark ahead or to the side needs no halt: the unit swings onto it as it marches.
+
+::: {#fig-there-and-back .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/there_and_back.jpg">
+  <source src="media/there_and_back.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+There and back in one order. 42 horse and 105 spearmen are each sent up the field with a second mark behind the first.
+Both stop at the first mark, turn about and go back facing the way they go.
 :::
 
 ## Order stances
