@@ -278,8 +278,8 @@ func _pinned_load(block: Array[Rect2], at: Vector2, step: Vector2) -> float:
 ## (SoldierSqueeze.solve): a man pinned against the west face a quarter step from its corner, by a
 ## man driving into him with his whole strength, steps a little along the face away from the
 ## corner or toward it, his step holding less of the press. The rock bears the same share of the
-## rest whichever way he steps: what goes into it along the line from the corner of the rock
-## itself (the margin's corner, R in from each face) to his centre, as a body round the corner
+## rest whichever way he steps: what goes into it along the line from the rock's own corner
+## (R in from the margin's corner on each face) to his centre, as a body round the corner
 ## bears it. Far from the corner that is all of it.
 func test_a_press_into_a_face_by_its_corner_is_borne_whichever_way_he_steps_along_it() -> void:
 	var s := 0.006   # wu: his step along the face, under ACCEL * DELTA^2
@@ -316,7 +316,7 @@ func test_a_press_on_a_man_by_a_corner_of_the_rock_changes_smoothly_with_where_h
 		# a few float32 terms, each rounding by a step of the load / 2^23.
 		var ulp: float = 40.0 / 8388608.0
 		var most: float = full * (ys[k] - ys[k - 1] + 2.0 * ulp) / R + 4.0 * loads[k] / 8388608.0
-		assert_lte(absf(loads[k] - loads[k - 1]), most, "from %s to %s past the corner" % [ys[k - 1], ys[k]])
+		assert_lte(absf(loads[k] - loads[k - 1]), most, "from y - 40 = %s to %s" % [ys[k - 1], ys[k]])
 	assert_almost_eq(loads[ys.size() - 1], ACCEL + full, 1e-3 * ACCEL, "a body's width from the corner, all of it")
 	assert_almost_eq(_pinned_load(block, Vector2(40, 40 - 2.0 * r), Vector2(0, s)), ACCEL, 1e-3 * ACCEL,
 			"off the rock by more than his roundoff, the press alone")
