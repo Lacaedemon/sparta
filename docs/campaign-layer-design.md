@@ -104,7 +104,7 @@ What exists today, exactly. Every symbol below is in the code on `main`.
 - `scripts/campaign/CampaignQuickBattle.gd` -- settles a battle on the map,
   regiment against regiment.
   Its figures were measured from battles that were played out.
-  All regiments of both sides take part, where a played battle deploys only the first twelve.
+  All regiments of both sides take part, where a played battle deploys only the first forty.
 
 - `scripts/campaign/CampaignMap.gd` -- `Node2D` view/controller: renders the
   province polygons, turns clicks into `move_or_attack` calls, runs the
@@ -161,8 +161,10 @@ into `CampaignBattle`:
 - `active = true`,
 
 then swaps to `scenes/Battle.tscn`. `Battle._ready()` reads `pending` and
-deploys each side's first `CampaignBattle.MAX_UNITS` (12) regiments with their
+deploys each side's first `CampaignBattle.MAX_UNITS` (40) regiments with their
 own men, morale and training.
+An army too wide for one line on the field stands in several (`BattleLines`),
+and the field grows to hold it (`RoomForLines`).
 The rest stand in reserve and do not fight.
 
 **Battle → campaign** (`Battle._report_campaign_result`): each side's
