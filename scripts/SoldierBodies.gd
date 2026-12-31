@@ -82,6 +82,11 @@ const MARCH_SHARE_MAX_ACCEL_MULT: float = 1.0
 # whose time to reach from rest at the unit's accel sets how long a body's arrival target
 # takes to move from the standing one to the marching one (advance_march_target_frac).
 const MARCH_TARGET_WALK_FRAC: float = 1.0
+# How much lower the square of a march's speed may read from one step to the next and still count as
+# the same speed, as a share of it. A heading turned in single precision reads up to a few parts in
+# ten million longer or shorter; a real slowing at the gentlest pace change is far above this.
+const SAME_SPEED_SLACK: float = 1e-5
+
 # Defaults for Unit.march_share_from_pitches and Unit.march_share_full_pitches: how far off
 # his own slot, in file pitches, a body takes none of march_accel_budget and all of it
 # (march_share_frac).
@@ -958,10 +963,8 @@ static func carried_on(vel: Vector2, landed: Vector2, gain: float) -> bool:
 ## body_accel keeping pace with the accelerating slot and gains on it little or not at all.
 ## With it he keeps pace on the share and closes on the slot at his full body_accel. The
 ## rate is of the whole velocity vector, so a heading swing counts toward it, but only on a
-## step whose march speed has not dropped: the test compares the squared speeds of this step
-## and the last exactly, with no tolerance, so a swing at what is meant to be an unchanged
-## speed grants the share on a step where rounding leaves the speed equal or higher and none
-## on one where it reads lower by any amount. While the march runs at a steady velocity the
+## step whose march speed has not dropped by more than rounding (SAME_SPEED_SLACK), so a
+## swing at a steady speed grants it on every step. While the march runs at a steady velocity the
 ## share is zero, and step() grants it only to a man well off his slot (march_share_frac), so a block marching
 ## in good order moves exactly as before. That gate matters: without it the share also took
 ## up the small lag kinetic friction leaves a body behind an accelerating march, so every
@@ -978,7 +981,7 @@ static func march_accel_budget(unit: Unit, march_vel: Vector2, body_accel: float
 		delta: float) -> float:
 	if delta <= 0.0:
 		return 0.0
-	if march_vel.length_squared() < unit._body_march_ff_prev.length_squared():
+	if march_vel.length_squared() < unit._body_march_ff_prev.length_squared() * (1.0 - SAME_SPEED_SLACK):
 		return 0.0
 	return minf((march_vel - unit._body_march_ff_prev).length() / delta,
 			body_accel * maxf(unit.march_share_max_accel_mult, 0.0))
