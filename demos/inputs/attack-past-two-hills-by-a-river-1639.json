@@ -1,0 +1,29 @@
+{
+  "_comment": "132 Infantry, 12 files wide, are sent at a small foe who stands beyond two hills, on a map with a river. The gap between the hills is too narrow for the block, so its leader takes the way round the left hill and goes in from there. The river lies far off to the right, across nobody's way. Before, a river anywhere on the map kept the leader from weighing the whole way past several hills. He chose the next corner afresh at every step, first round one hill and then round the other, and the block turned to and fro near (1309, 1164) from tick 900 on without end. The clip is read up to tick 1560, as the block runs in past the hill's corner. all_teams_control keeps the foe where he stands.",
+  "seed": "1639",
+  "all_teams_control": true,
+  "map": {
+    "field": [2100, 1500],
+    "terrain": [
+      {"rect": [1408, 704, 384, 320], "type": "hill", "kind": "block"},
+      {"rect": [1088, 832, 256, 192], "type": "hill", "kind": "block"}
+    ],
+    "rivers": [{"rect": [1860, 0, 200, 1500], "flow": "y", "depth_m": 1.9, "bank_rise_m": 0.2, "bank_run_m": 0.5, "shelf_m": 4.5, "fords": [{"from": 1150, "to": 1300, "depth_m": 0.3}]}]
+  },
+  "scenario": [
+    {"team": 0, "type": "Infantry", "x": 1232, "y": 1240, "count": 132, "frontage": 12, "facing": [0, -1]},
+    {"team": 1, "type": "Infantry", "x": 1270, "y": 718, "count": 60, "frontage": 10, "facing": [0, 1]}
+  ],
+  "camera": [{"tick": 0, "x": 1230, "y": 930, "zoom": 0.72}],
+  "steps": [
+    {"tick": 10, "click": [1232, 1240]},
+    {"tick": 30, "rmb_click": [1270, 718]}
+  ],
+  "state": [60, 180, 300, 420, 540, 600, 660, 780, 900, 1020, 1140, 1260, 1380, 1500, 1560],
+  "expect": [
+    {"tick": 60, "uid": 0, "field": "position", "value": [1232, 1240], "tol": 2},
+    {"tick": 660, "uid": 0, "field": "position", "max": [1060, null]},
+    {"tick": 1020, "uid": 0, "field": "position", "max": [980, 1130]},
+    {"tick": 1500, "uid": 0, "field": "position", "max": [1010, 830]}
+  ]
+}
