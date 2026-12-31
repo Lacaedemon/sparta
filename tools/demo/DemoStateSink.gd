@@ -60,6 +60,8 @@ static func arm_from_env(tag: String) -> DemoStateSink:
 	if sink._dir == "":
 		sink._dir = OS.get_temp_dir().path_join("sparta_demo_state")
 	sink.name = "DemoStateSink_%s" % tag
+	# The end of a battle pauses the tree, and that is when the closing snapshot is due (_close).
+	sink.process_mode = Node.PROCESS_MODE_ALWAYS
 	return sink
 
 

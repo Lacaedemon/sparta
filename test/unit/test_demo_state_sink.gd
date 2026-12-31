@@ -85,6 +85,15 @@ func test_a_battle_that_ends_early_is_marked_and_leaves_no_tick_to_wait_for() ->
 	assert_eq(sink._bit_dumped.size(), 1, "nor a raw-bit one")
 
 
+func test_the_sink_runs_on_when_the_end_of_the_battle_pauses_the_tree() -> void:
+	var sink: Node = _sink_on_a_drill("0,500", "user://sink_test_paused")
+	add_child(sink)
+	get_tree().paused = true
+	assert_true(sink.can_process(), "or it would never see that the battle is over")
+	remove_child(sink)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://sink_test_paused/hash_stream.jsonl"))
+
+
 func test_a_battle_that_ends_after_the_last_tick_writes_nothing_more() -> void:
 	var sink: Node = _sink_on_a_drill("0", "user://sink_test_late")
 	sink._dumped[0] = true
