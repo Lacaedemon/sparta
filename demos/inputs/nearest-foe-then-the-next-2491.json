@@ -1,0 +1,21 @@
+{
+	"_comment": "Sixty infantrymen march east with the order to fight what they meet (march to contact, F3). Two weak foes stand by the way at different distances. The infantry stops for the nearer, and when he is beaten marches on and stops for the next. Every unit looks for its nearest foe on every tick; that search now asks the dear questions only of a foe who can change the pick.",
+	"seed": "318825",
+	"all_teams_control": true,
+	"map": {"field": [1300, 900], "terrain": []},
+	"scenario": [
+		{"team": 0, "type": "Infantry", "x": 420, "y": 450, "count": 60, "frontage": 12, "facing": [1, 0]},
+		{"team": 1, "type": "Infantry", "x": 560, "y": 430, "count": 8, "frontage": 8, "facing": [-1, 0], "morale": 6},
+		{"team": 1, "type": "Spearmen", "x": 740, "y": 480, "count": 10, "frontage": 10, "facing": [-1, 0], "morale": 3}
+	],
+	"camera": [{"tick": 0, "x": 640, "y": 450, "zoom": 1.2}],
+	"steps": [
+		{"tick": 10, "click": [420, 450]},
+		{"tick": 16, "key": "F3"},
+		{"tick": 22, "rmb_click": [900, 450]}
+	],
+	"state": [8, 120, 240, 360, 480, 600, 720, 840, 960, 1080, 1200, 1320],
+	"expect": [
+		{"tick": 8, "uid": 0, "field": "position", "value": [420, 450], "tol": 3}
+	]
+}

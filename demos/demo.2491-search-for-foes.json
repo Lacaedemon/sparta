@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/nearest-foe-then-the-next-2491.json",
+  "caption": "Sixty infantrymen march with the order to fight what they meet. They stop for the nearer of two weak foes, beat him, march on, and stop for the next. Every unit looks for its nearest foe on every tick. That search now does its costly checks only on a foe who could be the one picked. The choices, and the battle, are the same as before.",
+  "fixed_fps": 30,
+  "max_frames": 660,
+  "fps": 15,
+  "width": 720
+}
