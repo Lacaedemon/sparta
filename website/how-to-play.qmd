@@ -796,7 +796,8 @@ so its files have room to pass each other.
 
 All four drills fire from a standstill only: a unit that is marching, fighting, or
 already mid-maneuver carries on, and tells you why it does not drill.
-A unit with no foe within about 30 m does not drill either. While one runs, the info panel reports it
+A unit with no foe within about 30 m does not drill either.
+While one runs, the info panel reports it
 ("About-facing", "Quarter-turning", "Wheeling", "Countermarching (Macedonian)"), and any
 fresh order cancels the drill where it stands.
 
