@@ -984,7 +984,7 @@ func _ask_for_a_plan() -> void:
 	get_tree().paused = true
 	planner.holds_the_battle = true
 	planner.ask(ModelPlan.question(GeneralsBrief.written(
-			1, _ai_perceptible_units(1), terrain, rivers)))
+			1, _ai_perceptible_units(1), terrain, rivers), ArmyInLines.count(_team_units(1))))
 
 
 func _take_up(plan: Dictionary) -> void:

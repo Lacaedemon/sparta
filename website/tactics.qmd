@@ -705,7 +705,7 @@ unit's card to another tray row afterwards re-tags it with the new row, and
 the replay records that too. An army too large for one line starts the battle with its lines already
 tagged, and the enemy general goes by them: he [sends his lines in one at a
 time](#the-general). For your own men the tag
-only sorts the tray, so the layout still behaves as a one-shot arrangement in
+only says which row a unit's card gets when the tray is first filled, so the layout still behaves as a one-shot arrangement in
 play --- and nothing yet models the historical
 system's chief weakness either: a gapped, multi-line formation trades
 frontage flexibility for flank exposure, so a checkerboard-formed army isn't
@@ -1938,6 +1938,7 @@ It needs Claude Code on your computer, signed in with a Claude subscription, and
 The battle waits while he plans, and "Begin without it" starts it at once.
 He is told only what a general would know: his own army, what it can see of yours, and the ground, which his scouts have been over.
 He settles how to fight and what to hold back, and gives no orders once the battle has begun.
+When his army is drawn up in several lines, he settles how many of them go in from the start, and the others are his reserve.
 If no plan comes, the game's own general takes over.
 
 ::: {#fig-stands-by-plan .demo}
@@ -1953,6 +1954,21 @@ If no plan comes, the game's own general takes over.
 
 An enemy general whose plan was to stand and let the player come.
 His three blocks wait until blue reaches them, and then fight.
+:::
+
+::: {#fig-both-lines-go-in .demo}
+
+```{=html}
+<video class="demo-video" controls muted loop playsinline preload="metadata"
+       poster="media/both_lines_go_in.jpg">
+  <source src="media/both_lines_go_in.mp4" type="video/mp4">
+  Your browser can't play this clip --- see the
+  <a href="https://github.com/Lacaedemon/sparta">repository</a> to run the game.
+</video>
+```
+
+An enemy general whose plan was to send both his lines in from the start.
+The swordsmen of his second line march with the spearmen in front, and all four blocks fight.
 :::
 
 ### When it goes round your flank

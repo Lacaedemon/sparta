@@ -403,7 +403,7 @@ instead of by a doctrine profile.
 It is there for a model to plan by, as the next section describes.
 
 - **What it settles** (`scripts/ModelPlan.gd`): what a doctrine settles, and no more.
-  That is one of three plans, the part held back, when it goes in, whether to pursue and to screen,
+  That is one of three plans, the part or the lines held back, when they go in, whether to pursue and to screen,
   and what the officers of the reserve are told beforehand.
   A plan with anything out of range or unknown in it is refused whole.
 
@@ -413,8 +413,11 @@ It is there for a model to plan by, as the next section describes.
 
 - **The replay** holds the plan (`general_plan`), and playing it back fights by it and asks no model.
 
-One limit is known: the reserve is always the last units in the order of battle,
-so a plan says how many to hold back but not which.
+An army in one line holds back the last units in the order of battle,
+so a plan says how many wait but not which.
+An army drawn up in several lines holds back its rear lines (`scripts/ArmyInLines.gd`),
+and its plan says how many lines go in from the start (`lines_first`) in place of a share.
+The lines that wait go in one after another, each when the men in the fight lose heart.
 
 ### A model that plans before the battle
 
