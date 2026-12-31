@@ -26,6 +26,7 @@ func test_samples_that_say_nothing_are_passed_over() -> void:
 	assert_true(DemoTurns.verdict(0, [0, 30], [[EAST], [WEST]], ROUNDING)["pass"], "time enough to turn about")
 	assert_true(DemoTurns.verdict(0, [0, 4], [[EAST, WEST], [WEST]], ROUNDING)["pass"], "a man has fallen")
 	assert_true(DemoTurns.verdict(0, [4, 4], [[EAST], [WEST]], ROUNDING)["pass"], "the same tick twice")
+	assert_true(DemoTurns.verdict(0, [0, 1], [[[0.0, 0.0]], [WEST]], ROUNDING)["pass"], "he had no facing yet")
 
 
 func test_the_clip_check_reads_every_mans_facing() -> void:

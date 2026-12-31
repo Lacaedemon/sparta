@@ -10,11 +10,12 @@ const MOST_IN_A_SECOND := 360.0
 const FARTHEST_SAMPLES := 29
 
 
-## The furthest any man turned between two samples of the men's `facing`, in degrees.
+## The furthest any man turned between two samples of the men's `facing`, in degrees. A man of a unit that
+## starts the clip in flight has no facing ([0, 0]) until the first tick, and is passed over.
 static func furthest(prev: Array, cur: Array) -> float:
 	var most := 0.0
 	for i in range(mini(prev.size(), cur.size())):
-		if prev[i] != cur[i]:
+		if prev[i] != cur[i] and _way(prev[i]) != Vector2.ZERO:
 			most = maxf(most, absf(rad_to_deg(_way(prev[i]).angle_to(_way(cur[i])))))
 	return most
 
