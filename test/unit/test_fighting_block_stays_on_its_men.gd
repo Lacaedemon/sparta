@@ -98,6 +98,31 @@ func test_a_block_that_loses_a_front_man_keeps_its_ground() -> void:
 	assert_almost_eq(u.position, stood, Vector2(0.5, 0.5), "and it stands where it stood")
 
 
+## The file at one end of the front is lost, last man and all: the middle of the front rank moves along
+## it, but nobody left has a new place to go to, and the block goes on by all of them.
+func test_nobody_steps_up_as_the_last_man_of_an_end_file_falls() -> void:
+	var u: Unit = _block(0, 48, false)
+	u.disciplined = true
+	u.file_major_reform_mode = Unit.ReformMode.FILE_MAJOR
+	u.seed_sim_soldiers()
+	var end: float = -INF
+	for p in u._sim_soldier_pos:
+		end = maxf(end, p.x)
+	var file := PackedInt32Array()
+	for i in range(u.soldiers):
+		if u._sim_soldier_pos[i].x > end - 1.0:
+			file.append(i)
+	assert_between(file.size(), 2, 12, "setup: one file")
+	var before: PackedVector2Array = SteppingUp.places(u, u.soldiers)
+	for i in file:
+		u._sim_soldier_hp[i] = 0.0
+	SoldierMelee.reap(u, null)
+	u._couple_transit = PackedByteArray()
+	u._couple_transit_until_tick = -1
+	SteppingUp.note(u, before, file, 1.0)
+	assert_eq(u._couple_transit.count(1), 0)
+
+
 func test_a_block_that_loses_nobody_has_nobody_stepping_up() -> void:
 	var u: Unit = _troop_met_at_one_end()
 	assert_false(SteppingUp.has_fallen(u))

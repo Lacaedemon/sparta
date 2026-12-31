@@ -2264,8 +2264,8 @@ var _front_count: int = -1
 var _front_tick: int = -1
 # Per man, 1 while he still pulls up from his flight after a rally, index-aligned with the bodies
 # (SoldierBodies.pull_up): he slows along his own run at his braking rate until his own speed is
-# under a jog, and from then walks to his place. Filled by _rally for a close-tier unit, emptied by
-# _rout; SoldierMelee.reap trims a dead man's entry.
+# under a jog and he can stop at his place, and from then walks to it. Filled by _rally for a close-tier
+# unit, emptied by _rout; SoldierMelee.reap trims a dead man's entry.
 var _sim_pulling_up: PackedByteArray = PackedByteArray()
 var team_color: Color = Color.WHITE
 # Collision footprint for _separate(); assigned per type in _ready().
@@ -13832,8 +13832,8 @@ func _clear_to_rally() -> bool:
 ## fragile morale and rejoins the fightable units -- the inverse of the state/group
 ## changes _rout() made. It can be re-ordered, and can break again, from here.
 ## The unit's grid is laid at once where its men will stop (_reform_where_men_will_stop), and each
-## man pulls up from his run on his own, at his braking rate, until his own speed is under a jog,
-## then walks to his place (SoldierBodies.pull_up).
+## man pulls up from his run on his own, at his braking rate, until his own speed is under a jog
+## and he can stop at his place, then walks to it (SoldierBodies.pull_up).
 func _rally() -> void:
 	state = State.IDLE
 	# Keep whatever nerve the unit steadied to while fleeing, but never below the fragile
@@ -13926,8 +13926,7 @@ func _reform_on(leader: int, stop: Vector2, now: Vector2) -> bool:
 
 
 ## Where each man will come to rest running on along his velocity at his braking rate
-## (SoldierBodies.body_brake_accel_for or decel, the faster): v^2 / (2 a) ahead of him, or where
-## he stands when he is already under a jog, whom the pull-up leaves at once. A man whose run meets
+## (SoldierBodies.body_brake_accel_for or decel, the faster): v^2 / (2 a) ahead of him. A man whose run meets
 ## rock slides on along its face, braking, as the body guard leaves him only the part of his
 ## velocity along it (GrownRock.run_stop).
 func rally_stops() -> PackedVector2Array:
@@ -13939,16 +13938,11 @@ func rally_stops() -> PackedVector2Array:
 	var grown: Array[Rect2] = []
 	if field != null and field.has_block_terrain():
 		grown = field.grown_block_rects(soldier_body_radius())
-	var jog_sq: float = jog_speed * jog_speed
 	out.resize(_sim_soldier_pos.size())
 	for i in range(out.size()):
 		var at: Vector2 = _sim_soldier_pos[i]
 		var v: Vector2 = _sim_body_vel[i] if i < _sim_body_vel.size() else Vector2.ZERO
-		var speed_sq: float = v.length_squared()
-		if speed_sq <= jog_sq:
-			out[i] = at
-			continue
-		out[i] = GrownRock.run_stop(at, v * (sqrt(speed_sq) / (2.0 * rate)), grown)
+		out[i] = GrownRock.run_stop(at, v * (v.length() / (2.0 * rate)), grown)
 	return out
 
 

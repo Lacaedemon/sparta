@@ -89,20 +89,61 @@ func test_a_rally_lays_the_grid_at_once_and_each_man_pulls_up_on_his_own() -> vo
 	assert_false(u.shedding_flight(), "and nothing is shed any more")
 
 
+## A man down to a jog brakes from his run on until the slotted step can stop him on his place: that
+## step halts him there at whatever speed he has left.
+func test_a_man_near_his_place_brakes_from_his_run_before_he_walks_to_it() -> void:
+	var u := _unit(2)
+	u._rout()
+	u._rally()
+	var pace: float = u.jog_speed * 0.9
+	var room: float = pace * pace / (2.0 * SoldierBodies.body_brake_accel_for(u))
+	u._sim_body_vel[0] = Vector2(0, -pace)
+	u._sim_body_vel[1] = Vector2(0, -pace)
+	u._sim_to_place = PackedVector2Array([Vector2(0, -room * 0.9), Vector2(0, -room * 1.1)])
+	SoldierBodies.pull_up(u, 2, 60.0, TICK)
+	assert_true(u.pulling_up(0), "he would come onto his place too fast to stop on it")
+	assert_false(u.pulling_up(1), "he can stop within the way he has left")
+	u._sim_to_place = PackedVector2Array([Vector2(0, room * 2.0), Vector2.ZERO])
+	SoldierBodies.pull_up(u, 2, 60.0, TICK)
+	assert_true(u.pulling_up(0), "a place behind him is no room to stop in")
+	u._approach_velocity = Vector2(0, -10)
+	SoldierBodies.pull_up(u, 2, 60.0, TICK)
+	assert_false(u.pulling_up(0), "a marching block's place moves on ahead of him")
+
+
+func test_a_rallied_block_comes_to_rest_with_nobody_stopped_dead() -> void:
+	var u := _unit(12)
+	u.rally_on = RallyLeaders.On.ANYWHERE
+	u._rout()
+	for i in range(12):
+		u._sim_body_vel[i] = Vector2(0, -u.jog_speed * 2.0)
+	u._rally()
+	var hardest: float = 0.0
+	for t in range(400):
+		var before: PackedVector2Array = u._sim_body_vel.duplicate()
+		SoldierBodies.step(u, TICK)
+		for i in range(12):
+			hardest = maxf(hardest, before[i].length() - u._sim_body_vel[i].length())
+	assert_false(u.shedding_flight(), "setup: they have come to rest")
+	assert_lt(hardest, u.jog_speed * 0.25, "no man loses a quarter of a jog in one tick")
+
+
 func test_a_rally_lays_the_grid_on_where_each_man_will_stop() -> void:
 	var u := _unit(2)
 	u.rally_on = RallyLeaders.On.ANYWHERE   # no leader to re-form on (test_rally_leaders)
 	u._rout()
 	var fast: float = u.jog_speed * 3.0
 	u._sim_body_vel[0] = Vector2(0, -fast)   # running north
-	u._sim_body_vel[1] = Vector2(u.jog_speed * 0.5, 0)   # already under a jog: stops where he is
+	var slow: float = u.jog_speed * 0.5
+	u._sim_body_vel[1] = Vector2(slow, 0)   # already under a jog: he brakes from that all the same
 	var rate: float = maxf(SoldierBodies.body_brake_accel_for(u), u.decel)
 	var p0: Vector2 = u._sim_soldier_pos[0]
 	var p1: Vector2 = u._sim_soldier_pos[1]
 	var stops: PackedVector2Array = u.rally_stops()
 	assert_almost_eq(stops[0], p0 + Vector2(0, -fast * fast / (2.0 * rate)), Vector2(0.001, 0.001),
 			"the runner stops v^2 / 2a along his run")
-	assert_eq(stops[1], p1, "the walker where he stands")
+	assert_almost_eq(stops[1], p1 + Vector2(slow * slow / (2.0 * rate), 0), Vector2(0.001, 0.001),
+			"and the walker along his walk")
 	u._rally()
 	assert_almost_eq(u.position, (stops[0] + stops[1]) / 2.0, Vector2(0.001, 0.001),
 			"the grid is laid on their stopping points")

@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/horse-straight-off-a-corner-1754.json",
+  "caption": "Twenty horse stand just off the corner of a hill and are sent away from it, west and a little south. They ride straight for their mark. Before, the way read as shut by the hill beside them, so they turned 17 degrees north first and rode north of where they had stood before they came back.",
+  "fixed_fps": 30,
+  "max_frames": 270,
+  "fps": 15,
+  "width": 720
+}
