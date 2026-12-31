@@ -3699,6 +3699,7 @@ Everything else --- who freshly fires, who freshly gives chase, who enters comba
 A unit already sent against a target is held to the same rule.
 Once nobody on its side sees that target any more, it marches to where he was last seen, not to where he is.
 If it sees nobody there, it halts.
+An enemy unit with nothing else to do goes to look where your men were last seen, so a unit that slips away should not wait near that place.
 So you can shake off a pursuer by getting out of his sight, behind a hill or beyond his sight disc, and then changing direction.
 Horse see farther than foot, so a troop can stand off where it watches a block that cannot see it.
 Keep a second unit in sight of a target you mean to run down: what one of your units sees, all of them know.

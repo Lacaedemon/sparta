@@ -481,8 +481,7 @@ var fog_team: int = 0
 # uid), the enemy uids it saw on the last fog pass, whether that pass hid anything (so a
 # switch-off knows to restore every unit), and the ghost-marker layer.
 var _fog_contacts: Dictionary = {}
-## The same table for each other team: team -> table. Written whenever that team's sight is worked out
-## (_ai_perceptible_units), which a unit after a foe asks for every tick.
+## The same table for each other team: team -> table.
 var _others_contacts: Dictionary = {}
 var _fog_seen: Dictionary = {}
 # Which Engine.get_physics_frames() reading _fog_seen's current content actually scanned
@@ -2481,6 +2480,12 @@ func _tick_fog() -> void:
 	_fog_seen_frame = Engine.get_physics_frames()
 	_fog_scan_calls += 1
 	PerceptionRef.record_contacts(_fog_contacts, units, _fog_seen, _tick)
+	LooksForFoes.forget_fallen(_fog_contacts, _tick, units)
+	for team in [0, 1]:
+		if team != fog_team:
+			var table: Dictionary = _others_contacts.get_or_add(team, {})
+			PerceptionRef.record_contacts(table, units, _seen_this_frame(team), _tick)
+			LooksForFoes.forget_fallen(table, _tick, units)
 	for u in units:
 		u.visible = u.team == fog_team or _fog_seen.has(u.uid)
 	if _fog_ghosts != null:
@@ -2587,8 +2592,6 @@ func _ai_perceptible_units(team: int) -> Array:
 	else:
 		seen = PerceptionRef.visible_enemy_uids(team, candidates, terrain, _sight_path_field)
 		_fog_scan_calls += 1
-		if team != fog_team:
-			PerceptionRef.record_contacts(_others_contacts.get_or_add(team, {}), candidates, seen, _tick)
 	var out: Array = []
 	for u in candidates:
 		if u.team == team or seen.has(u.uid):
@@ -2668,6 +2671,11 @@ func ai_team_perceives(team: int, enemy: UnitRef) -> bool:
 		return false
 	if not is_fog_active():
 		return true
+	return _seen_this_frame(team).has(enemy.uid)
+
+
+## The enemy units (uid -> true) that `team` sees this physics frame, worked out once a frame.
+func _seen_this_frame(team: int) -> Dictionary:
 	var frame: int = Engine.get_physics_frames()
 	if _ai_perceives_cache_frame != frame:
 		_ai_perceives_cache = {}
@@ -2678,7 +2686,7 @@ func ai_team_perceives(team: int, enemy: UnitRef) -> bool:
 			if u.team != team:
 				seen[u.uid] = true
 		_ai_perceives_cache[team] = seen
-	return (_ai_perceives_cache[team] as Dictionary).has(enemy.uid)
+	return _ai_perceives_cache[team]
 
 
 ## Advances the persistent explored grid and returns this tick's currently-visible cell
@@ -2765,10 +2773,35 @@ func fog_contacts() -> Dictionary:
 	return _fog_contacts
 
 
+## `team`'s own table of where it last saw each enemy unit (Perception.record_contacts's shape).
+func contacts_of(team: int) -> Dictionary:
+	return _fog_contacts if team == fog_team else _others_contacts.get_or_add(team, {})
+
+
 ## Where `team` last saw the enemy unit `uid`, or Vector2.INF if it never did.
 func last_seen(team: int, uid: int) -> Vector2:
-	var table: Dictionary = _fog_contacts if team == fog_team else _others_contacts.get(team, {})
+	var table: Dictionary = contacts_of(team)
 	return table[uid]["position"] if table.has(uid) else Vector2.INF
+
+
+## Those of `idle`, units of `team` left with nothing to do, that go and look for a foe their side has lost
+## sight of (LooksForFoes) set off. Where orders travel, an officer looks for those his general told him of.
+func _look_for_foes(team: int, idle: Array) -> void:
+	if not is_fog_active() or idle.is_empty():
+		return
+	var knows := func(u: UnitRef, foe: int) -> bool:
+		return team == 0 or _dispatch == null or _officers_view.told.get(u.uid, {}).has(foe)
+	for look: Dictionary in LooksForFoes.sent(idle, contacts_of(team), _seen_this_frame(team), knows, _unit_by_uid):
+		var u: UnitRef = look["unit"]
+		var to: Vector2 = look["place"]
+		_apply_order_cmd({"units": [u.uid], "target": -1, "x": to.x, "y": to.y}, false)
+		if u.current_order != null:
+			u.current_order.target_uid = look["foe"]
+
+
+## Whether `u`, whose own officer has just ordered nothing, has `directive` from nobody and stands idle.
+static func _has_nothing_to_do(u: UnitRef, directive: Dictionary) -> bool:
+	return directive.is_empty() and u.current_order == null and u.state == UnitRef.State.IDLE
 
 
 ## The enemy unit `uid`, if anyone on `team` sees it now; else null.
@@ -4666,6 +4699,7 @@ func _run_enemy_ai() -> void:
 	_standing_instructions.give(decision["reserve_units"], doctrine.get("reserve_instructions", []))
 	_sound_signal(_standing_instructions.sound(team1, known, _in_own_sight), team1)
 	directives = _directives_heard(team1, directives, known)
+	var idle: Array = []
 	for u in team1:
 		var directive: Dictionary = _standing_instructions.acts_on(
 				u, directives.get(u.uid, {}), all_units, _in_own_sight)
@@ -4675,6 +4709,9 @@ func _run_enemy_ai() -> void:
 		var cmd: Dictionary = UnitLeader.decide(u, view, directive, pursue_routers)
 		if not cmd.is_empty():
 			_apply_order_cmd(cmd, false)   # AI-issued: never recorded, never revokes delegation
+		elif _has_nothing_to_do(u, directive):
+			idle.append(u)
+	_look_for_foes(1, idle)
 
 
 ## The enemy's officers in trouble ask their general for help (CallsForHelp), and he answers the pleas that
@@ -4746,6 +4783,7 @@ func _run_player_delegated_ai() -> void:
 	var team0: Array = _team_units(0)
 	_players_officers_ask(team0)
 	var groups: Dictionary = PlayerDelegation.delegated_groups(team0)
+	var idle: Array = []
 	for group_id in groups:
 		var group: Array = groups[group_id]
 		var group_directives: Dictionary = Subcommander.decide_group(group, all_units)
@@ -4754,6 +4792,9 @@ func _run_player_delegated_ai() -> void:
 			var cmd: Dictionary = UnitLeader.decide(u, all_units, directive, true)
 			if not cmd.is_empty():
 				_apply_order_cmd(cmd, false)   # AI-issued: never recorded, never revokes delegation
+			elif _has_nothing_to_do(u, directive):
+				idle.append(u)
+	_look_for_foes(0, idle)
 
 
 func _team_units(team: int) -> Array:

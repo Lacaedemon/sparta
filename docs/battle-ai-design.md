@@ -129,11 +129,10 @@ Deliberately still no formal `CommanderView` type --
 the caller's array remains the interface,
 exactly as it was for the omniscient implementation,
 so this phase really is the swap-not-a-retrofit the design intended.
-Two pieces of the original design sketch remain unbuilt
-and are tracked as follow-ups rather than blocking #588's own acceptance test:
+Two pieces of the original design sketch came later, as follow-ups to #588's own acceptance test:
 commander-scoped narrowing and up-the-chain report propagation
 ([#1625](https://github.com/Lacaedemon/sparta/issues/1625)),
-and the command level's reasoning over a `last_known` stale contact rather than only current perception
+and officers who act on where a foe was last seen, not only on what is in view
 ([#1626](https://github.com/Lacaedemon/sparta/issues/1626)).
 
 **Why #588 spent over two weeks closed:** it was closed mechanically, not
@@ -833,8 +832,10 @@ and leak its position through the order's timing
 a unit sent against a target that has since slipped out of its side's sight
 marches to where that target was last seen (`SoughtFoe`, `Battle.last_seen`).
 It goes for him again once anyone on its side sees him, and halts if it comes there and sees nobody.
-The AI's command level does not yet read that memory
-([#1626](https://github.com/Lacaedemon/sparta/issues/1626)).
+An officer with nothing in view and no word from his general reads that memory too (`LooksForFoes`):
+for each foe his side has lost, the nearest such unit marches to where he was last seen.
+A place found empty is not searched again until that foe is seen anew.
+The general does not weigh remembered foes in his plan.
 Determinism on replay is preserved with fog active --
 met, `test_ai_decisions_replay_identically_with_fog_active`.
 

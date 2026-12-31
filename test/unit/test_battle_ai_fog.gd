@@ -1312,24 +1312,22 @@ func test_fog_team_scan_is_reused_by_a_gate_asking_the_same_team_in_the_same_fra
 	var enemy: Unit = _team_units(1)[0]
 	assert_eq(battle._fog_scan_calls, 0, "no scan has run yet -- no tick has been processed")
 
-	battle._tick_fog()   # the rendering pass' own scan for fog_team
+	battle._tick_fog()   # each side's sight is worked out, and what it saw written down
 
-	assert_eq(battle._fog_scan_calls, 1, "the rendering pass scanned once, as always")
+	assert_eq(battle._fog_scan_calls, 2, "one scan for each side")
 
 	var perceives_own_team: bool = battle.ai_team_perceives(0, enemy)   # asks about fog_team
 
-	assert_eq(battle._fog_scan_calls, 1,
+	assert_eq(battle._fog_scan_calls, 2,
 		"a gate asking about fog_team in the same frame _tick_fog already scanned for " +
 		"reuses that result rather than paying for a second identical scan")
 	assert_false(perceives_own_team,
 		"sanity check: the enemy is ~1050 wu away, well beyond default sight, so the " +
 		"reused result correctly reports it as unperceived")
 
-	battle.ai_team_perceives(1, enemy)   # asks about a DIFFERENT team
+	battle.ai_team_perceives(1, enemy)   # asks about the other side
 
-	assert_eq(battle._fog_scan_calls, 2,
-		"a different team's own ask still pays for its own scan -- only the fog_team " +
-		"duplicate is eliminated, not every scan")
+	assert_eq(battle._fog_scan_calls, 2, "the other side's asks reuse its scan just the same")
 
 
 # --- BUG: restore_snapshot must also clear ai_team_perceives' own cache -------------------

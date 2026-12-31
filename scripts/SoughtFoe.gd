@@ -21,7 +21,9 @@ static func tend(u: Unit) -> void:
 		if found != null:
 			_go_for(u, found)
 	elif _has_lost(u):
-		_go_and_look(u, battle.last_seen(u.team, u.target_enemy.uid))
+		var entry: Dictionary = battle.contacts_of(u.team).get(u.target_enemy.uid, {})
+		_go_and_look(u, entry.get("position", Vector2.INF))
+		entry["sent"] = u.uid   # so no other is sent to look (LooksForFoes)
 
 
 ## Whether `u` is on its way to where a foe it has lost was last seen.
