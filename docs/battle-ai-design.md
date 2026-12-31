@@ -829,11 +829,8 @@ through the same `Unit.fresh_pick_allowed` test every fresh target pick uses,
 so a queued order's "enemy in range" wait condition cannot fire on a hidden enemy
 and leak its position through the order's timing
 ([#1641](https://github.com/Lacaedemon/sparta/issues/1641)).
-**One disclosed exception, left deliberately ungated:**
-once a unit commits to an explicit attack order
-(`target_enemy` set, whether by a player click
-or an AI-issued command that was itself correctly fogged at the moment it was decided),
-A unit sent against a target that has since slipped out of its side's sight
+**A target already given:**
+a unit sent against a target that has since slipped out of its side's sight
 marches to where that target was last seen (`SoughtFoe`, `Battle.last_seen`).
 It goes for him again once anyone on its side sees him, and halts if it comes there and sees nobody.
 The AI's command level does not yet read that memory
