@@ -23,6 +23,21 @@ func test_gd_paths_skips_hidden_directories() -> void:
 		assert_false(".godot" in String(path), "the editor cache holds no source: %s" % path)
 
 
+func test_gd_paths_skips_a_directory_that_godot_is_told_to_ignore() -> void:
+	var root := "user://sweep_ignores"
+	for folder: String in ["kept", "ignored"]:
+		DirAccess.make_dir_recursive_absolute(root.path_join(folder))
+		_write(root.path_join(folder).path_join("a.gd"))
+	_write(root.path_join("ignored/.gdignore"))
+	assert_eq(Sweep.gd_paths(root), [root.path_join("kept/a.gd")])
+	for made: String in ["kept/a.gd", "ignored/a.gd", "ignored/.gdignore", "kept", "ignored", ""]:
+		DirAccess.remove_absolute(root.path_join(made))
+
+
+func _write(path: String) -> void:
+	FileAccess.open(path, FileAccess.WRITE).store_string("extends RefCounted\n")
+
+
 func test_compiles_accepts_a_known_good_script() -> void:
 	assert_true(Sweep.compiles("res://scripts/Unit.gd"), "a healthy script compiles")
 

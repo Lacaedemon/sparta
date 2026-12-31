@@ -123,6 +123,16 @@ func test_line_x_offsets_counts_outer_half_widths_in_the_fit_budget() -> void:
 	assert_lte(right, field_width, "rightmost block stays on the field (right edge %.1f)" % right)
 
 
+func test_line_x_offsets_closes_up_before_blocks_overlap() -> void:
+	# Two wide blocks and eight worn ones fit side by side, but not 150 wu apart.
+	var b := BattleScript.new()
+	autofree(b)
+	var halves: Array[float] = [300.0, 10.0, 10.0, 10.0, 10.0, 10.0, 10.0, 10.0, 10.0, 300.0]
+	var xs: Array[float] = b._line_x_offsets(halves, 1600.0)
+	for i in range(1, halves.size()):
+		assert_gte(xs[i] - xs[i - 1], halves[i] + halves[i - 1], "blocks %d and %d" % [i - 1, i])
+
+
 # --- _custom_matchup_scenario -------------------------------------------------
 
 func test_custom_matchup_scenario_resolves_roster_names_to_real_spawnable_types() -> void:
@@ -271,3 +281,26 @@ func test_a_custom_matchup_block_dresses_its_front_rank_on_its_line() -> void:
 		var line_y: float = float(battle.spawn_line_ys[u.team])
 		assert_almost_eq(u.position.y + u.facing.y * front, line_y, 0.01,
 				"%s's front rank stands on its line" % u.unit_name)
+
+
+# --- Armies too large for one line --------------------------------------------------------
+
+func test_a_large_custom_army_deploys_in_lines_on_a_field_that_holds_it() -> void:
+	var army: Array[String] = []
+	for roster_name in ["Hastati", "Principes", "Triarii", "Velites"]:
+		for _i in range(4):
+			army.append(roster_name)
+	CustomMatchupScript.pending_team_0 = army
+	CustomMatchupScript.pending_team_1 = ["Spartan Hoplites"]
+	var battle: Node = load("res://scenes/Battle.tscn").instantiate()
+	add_child_autofree(battle)
+	var lines: Dictionary = {}
+	for node in get_tree().get_nodes_in_group("units"):
+		var unit: Unit = node as Unit
+		if unit.team == 0:
+			lines[unit.line_index] = lines.get(unit.line_index, 0) + 1
+			assert_true(battle.field.has_point(unit.position))
+		else:
+			assert_eq(unit.max_soldiers, 140)
+			assert_eq(unit.subunit_size, 32, "the Spartans keep their own files")
+	assert_eq(lines, {0: 6, 1: 5, 2: 5})

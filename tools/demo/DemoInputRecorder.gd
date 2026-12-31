@@ -10,6 +10,7 @@ extends Node
 ## This is tooling: nothing in the live game references it, and it changes no simulation
 ## code. It is the counterpart to DemoRunner.gd, which only plays back a saved replay.
 
+const CustomMatchup = preload("res://scripts/CustomMatchup.gd")
 const BATTLE_SCENE := "res://scenes/Battle.tscn"
 # Ticks a press->release drag is spread over, so the live form-up / box-select preview
 # visibly animates rather than snapping in a single frame.
@@ -68,6 +69,9 @@ var _form_up_dist: int = -1
 # (DemoExplicatio.parse); empty leaves SelectionManager's defaults. Set on the live
 # SelectionManager in _start_battle, like _form_up_dist.
 var _explicatio: Dictionary = {}
+# The two armies of a custom battle, by roster name, from the script's optional "rosters" field
+# (parse_rosters). Empty leaves the scenario or the default line to stand.
+var _rosters: Array = []
 # Optional tray-grid seed from the input script's "tray_grid" field (rows of unit uids
 # or nulls) plus the session-only tray_row_order_placement / show_unit_card_tray
 # toggles. Applied after Battle._ready so HUD's tray exists; empty = leave the tray
@@ -141,6 +145,28 @@ static func units_on_block_terrain(units: Array, field: PathField) -> Array[Stri
 	return names
 
 
+## An input script's optional "rosters": how many regiments of each unit the two sides field, by
+## roster name, as {"Hastati": 10}. Returns {"rosters": [names, names]}, as the custom battle screen
+## would hand them on, or {"error": String}. Pure, like parse_tier_band.
+static func parse_rosters(raw) -> Dictionary:
+	if not raw is Array or raw.size() != 2:
+		return {"error": "rosters must be a list of two armies."}
+	var rosters: Array = []
+	for army in raw:
+		if not army is Dictionary or army.is_empty():
+			return {"error": "each army of rosters must be {<roster name>: <count>}."}
+		var names: Array[String] = []
+		for unit_name in army:
+			if Faction.get_unit_type(unit_name) == "":
+				return {"error": "rosters names a unit that no faction has: %s" % unit_name}
+			if not army[unit_name] is float or army[unit_name] < 1.0 or fmod(army[unit_name], 1.0) != 0.0:
+				return {"error": "rosters needs a whole number of %s, 1 or more." % unit_name}
+			for _i in range(int(army[unit_name])):
+				names.append(unit_name)
+		rosters.append(names)
+	return {"rosters": rosters}
+
+
 ## An input script's optional deployment_gap_m, validated by the same rule a campaign
 ## province's is (BattleMap.parse_line_gap_m): {"gap_m": float} or {"error": String}.
 ## Pure, like parse_tier_band, so the strict contract is unit-testable without a tree.
@@ -209,6 +235,15 @@ func _ready() -> void:
 	_schedule(script.get("steps", []))
 	_drill = bool(script.get("drill", false))
 	_scenario = script.get("scenario", [])
+	# Strict like map: the armies decide WHAT battle the clip shows.
+	if script.has("rosters"):
+		var parsed: Dictionary = parse_rosters(script["rosters"])
+		if not _scenario.is_empty():
+			parsed = {"error": "a script has either a scenario or rosters."}
+		if parsed.has("error"):
+			_fail(2, "[demo-input] %s" % parsed["error"])
+			return
+		_rosters = parsed["rosters"]
 	_doctrine = str(script.get("doctrine", ""))
 	# Strict like scenario: the plan decides how the enemy fights in the clip.
 	if script.has("general_plan"):
@@ -344,7 +379,12 @@ func _start_battle() -> void:
 		# Likewise before add_child: Battle's first tier pass runs on the first tick.
 		_battle.promote_range = _promote_range
 		_battle.demote_range = _demote_range
+	if not _rosters.is_empty():
+		CustomMatchup.pending_team_0 = _rosters[0]
+		CustomMatchup.pending_team_1 = _rosters[1]
 	add_child(_battle)
+	if not _rosters.is_empty():
+		CustomMatchup.clear()   # read in the battle's _ready, and not meant for the next battle
 	# Battle._ready spawns synchronously during add_child, so every unit is on the field now.
 	# Print the layout's fingerprint (so a new script can be stamped by copying it) and, when the
 	# script declared one, fail LOUDLY on a mismatch rather than recording a clip whose scripted

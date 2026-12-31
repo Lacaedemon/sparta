@@ -9,7 +9,11 @@ extends RefCounted
 ## it, and as far to its side as he stood. The way does not turn with that unit, so one that swings
 ## round to meet a foe at its side does not swing the reserve out across the field after it.
 ##
-## A foot officer follows foot while there is any in line, since he could not keep up with horse.
+## A unit of a rear line (Unit.line_index) keeps the distance its line stood at, if that is further, so
+## the lines of an army go on one behind the other with the ground between them that they began with.
+##
+## A foot officer follows foot while there is any in line, since he could not keep up with horse. One of a
+## rear line follows no archers either while there are others, since archers go out before a line and back.
 
 const DIRECTIVE := "follow"
 ## The room between the rear of the unit in front and the first rank behind it, where the two blocks are
@@ -69,11 +73,16 @@ static func _hold(at: Vector2) -> Dictionary:
 	return {"type": Subcommander.DIRECTIVE_HOLD_LINE, "x": at.x, "y": at.y}
 
 
-## The unit of `standing` nearest `u`: of the foot, for a foot unit, while there is any.
+## The unit of `standing` nearest `u`: of the foot, for a foot unit, while there is any, and for one of a
+## rear line not of the archers.
 static func _nearest(u: Unit, standing: Array) -> Unit:
-	var foot: Array = standing.filter(func(o: Unit) -> bool: return not o.is_cavalry)
+	var fit: Array = standing
+	for unfit: Callable in [func(o: Unit) -> bool: return o.is_cavalry and not u.is_cavalry,
+			func(o: Unit) -> bool: return o.is_ranged and u.line_index > 0]:
+		var others: Array = fit.filter(func(o: Unit) -> bool: return not unfit.call(o))
+		fit = fit if others.is_empty() else others
 	var best: Unit = null
-	for o: Unit in standing if u.is_cavalry or foot.is_empty() else foot:
+	for o: Unit in fit:
 		if best == null or u.position.distance_squared_to(o.position) \
 				< u.position.distance_squared_to(best.position):
 			best = o
@@ -84,6 +93,8 @@ static func _place_behind(u: Unit, leader: Unit, before: Dictionary, behind: flo
 		room: float) -> Dictionary:
 	var ahead := Vector2(before.get("ahead_x", leader.facing.x), before.get("ahead_y", leader.facing.y))
 	var right := Vector2(-ahead.y, ahead.x)
+	if u.line_index > leader.line_index:
+		behind = maxf(behind, (leader.position - u.position).dot(ahead))
 	return place(u, leader, ahead, (u.position - leader.position).dot(right), behind, room)
 
 

@@ -16,9 +16,9 @@ extends RefCounted
 ## the snapshot and apply the result. Cleared once the campaign consumes the result
 ## (and defensively whenever the main menu loads).
 
-# The most regiments a side can deploy and still fit its line on the field. The rest of a
-# larger army stands in reserve, and shares the army's fate without fighting.
-const MAX_UNITS := 12
+# The most regiments a side has on the field at a time. The rest of a larger army stands in
+# reserve, and shares the army's fate without fighting.
+const MAX_UNITS := 40
 
 # A campaign-launched battle is in progress / awaiting pickup. False for the
 # standalone "Tactical Battle" menu option (which spawns the default loadout).

@@ -2162,21 +2162,38 @@ the other.
 Select **Custom Battle** from the Main Menu to configure exactly which units
 face off, instead of the default line. Pick each side's faction (Sparta, Rome,
 Carthage, or Macedon) from the dropdown --- the roster below repopulates with
-that faction's own historically-named units. Use **+ Add Unit** to add more of
-a faction's units, or the **✕** next to any entry to remove it, then
-**⚔ Start Custom Battle** to deploy exactly that matchup. Each roster entry's
+that faction's own historically-named units. Set how many regiments of each unit
+the side fields, from none to forty, and the line below adds up its regiments and
+men. Then press **⚔ Start Custom Battle** to deploy exactly that matchup. Each unit's
 historical name (e.g. "Spartan Hoplites", "Companion Cavalry") resolves to one
 of the game's four real unit types (Spearmen/Infantry/Archers/Cavalry) for its
 actual stats --- the flavor name is presentation, the resolved type is what
 fights. Start is disabled while either side's roster is empty, since a
 one-sided matchup would end the battle immediately.
 
+There is no limit on the army as a whole, so each side can put forty regiments or
+more on the field at once. An army too large for one line forms up in up to three,
+with its light foot shared among them and its horse on both wings, and the field
+grows to hold it. The [unit card tray](#controls) then shows a
+row for each line, and a click on **Line 1** selects the whole front line.
+
+::: {#fig-forty-a-side .demo}
+
+![](media/forty-a-side-field.png){width="700px"}
+
+Forty regiments a side at the start of a battle, each army in three lines of foot with its horse on both wings.
+:::
+
+A battle of forty regiments a side has about nine thousand men in it, each
+simulated on his own. That is more than today's build can work out in real time, so
+such a battle plays in slow motion, and the picture moves in jerks.
+
 ::: {#fig-custom-battle .demo}
 
 ![](media/custom-battle-setup.png){width="700px"}
 
-Custom Battle Setup: picking Sparta vs. Rome, with each side's roster shown
-alongside its own faction dropdown.
+Custom Battle Setup: forty regiments of Rome against forty of Macedon, with how many
+each side fields of every unit.
 :::
 
 ### Your faction names its own formations
@@ -2253,7 +2270,7 @@ with its morale if that is not full.
 The number on the map is the army's strength in full regiments, so a regiment at half its
 men counts for half.
 A tactical battle deploys those very regiments, understrength and shaken ones as they are,
-twelve a side at most, and the rest of a larger army stands in reserve.
+forty a side at most, and the rest of a larger army stands in reserve.
 
 What is left of each regiment after a battle goes back to the campaign:
 
@@ -2288,7 +2305,7 @@ It goes by what the regiments on each side are, by figures measured from battles
 
 - The regiments stand in line in the order they joined the army, and each fights the foe across
   from it.
-  All of them take part, not just twelve a side.
+  All of them take part, not just forty a side.
   Spearmen beat every other type, infantry beat archers and cavalry, and cavalry ride down archers.
 - Numbers, training and morale all tell.
   So does a little luck, and men who defend their own ground strike harder.

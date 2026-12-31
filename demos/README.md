@@ -243,6 +243,12 @@ script under `demos/inputs/`:
   before the battle spawns, like `drill`/`scenario`/`doctrine` above. See
   `scripts/AllTeamsControl.gd` and `demos/inputs/all-teams-control.json`.
 
+- `rosters` (optional) -- the two armies of a **custom battle**, as the custom battle screen would hand them on:
+  how many regiments of each unit a side fields, by roster name, such as
+  `"rosters": [{"Hastati": 10, "Velites": 3}, {"Hypaspists": 6}]`.
+  The battle deploys them itself, in several lines when an army is too large for one.
+  A name that no faction has, a count that is not a whole number of 1 or more, or a `scenario` beside it fails the recording.
+
 - `factions` (optional) -- the faction each team fights under, one name per team in team order:
   `"factions": ["Sparta", "Rome"]`.
   Names, not enum ints, and matched case-insensitively against `Faction.FACTION_NAMES`
@@ -757,6 +763,8 @@ A re-deal, a reflow or a reshape changes the grid under men who have not yet wal
 That window ends early once the men stand in their places and no longer draw away from them.
 Files close behind a relief faster than men can walk, so men walking back in are forgiven too,
 for as long as the walk takes and no farther off than the opened files had put them (`DemoDefects.closing_files`).
+So are men who step up into the places of the fallen, for as long as that walk takes
+and no farther off than a rank's depth for each man lost (`DemoDefects.stepping_up`).
 `misslotted` is the fraction of men standing behind another man than their own leader
 (the nearest man ahead in their column),
 or in the place of their dressing man as he stands in theirs,

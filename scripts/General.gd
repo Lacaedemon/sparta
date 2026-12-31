@@ -6,7 +6,8 @@ class_name General
 ##   - an army PLAN (which of the doctrine's known plans applies this tick);
 ##   - the team's own (non-reserve) units as one GROUP for a Subcommander, from which WingsSent then
 ##     takes those the general sends round the enemy's flank;
-##   - a RESERVE pool, held back until a legible serialized-state condition releases it;
+##   - a RESERVE pool, held back until a legible serialized-state condition releases it: a share of the
+##     units, or the rear lines of an army drawn up in several (ArmyInLines);
 ##   - the doctrine's ROUT-EXPLOITATION flag, threaded down to UnitLeader.decide.
 ##
 ## Stateless, like UnitLeader (phase 1) and Subcommander (phase 2): one entry point,
@@ -75,6 +76,11 @@ static func decide_army(team_units: Array, all_units: Array, doctrine: Dictionar
 				"pursue_routers": true, "skirmisher_screen": false}
 
 	var roster: Array = _roster(team_units)
+	var threshold: float = float(doctrine.get("reserve_commit_morale_threshold", 0.0))
+	var lines: Dictionary = ArmyInLines.sent_in(roster, should_commit_reserves.bind(threshold))
+	if not lines.is_empty():
+		return _decision(select_plan(roster, all_units, doctrine), lines["in"], lines["back"], doctrine)
+
 	var reserve_fraction: float = float(doctrine.get("reserve_fraction", 0.0))
 	var reserve_uids: Dictionary = _reserve_uids(roster, reserve_fraction)
 
@@ -89,13 +95,14 @@ static func decide_army(team_units: Array, all_units: Array, doctrine: Dictionar
 
 	# Reserves fold into the active line once the line's own morale is legibly in trouble --
 	# see the class doc's note on why this is recomputed each tick rather than sticky.
-	if not reserve_units.is_empty() and should_commit_reserves(
-			active, float(doctrine.get("reserve_commit_morale_threshold", 0.0))):
+	if not reserve_units.is_empty() and should_commit_reserves(active, threshold):
 		active.append_array(reserve_units)
 		reserve_units = []
 
-	var plan: String = select_plan(active, all_units, doctrine)
+	return _decision(select_plan(active, all_units, doctrine), active, reserve_units, doctrine)
 
+
+static func _decision(plan: String, active: Array, reserve_units: Array, doctrine: Dictionary) -> Dictionary:
 	return {
 		"plan": plan,
 		"groups": [active.duplicate()],

@@ -27,11 +27,5 @@
     {"tick": 800, "uid": 1, "field": "state", "value": "IDLE"},
     {"tick": [1200, 1300], "uid": 1, "field": "state", "value": "FIGHTING"},
     {"tick": 1240, "uid": 0, "field": "position", "min": [null, 800]}
-  ],
-  "defect_exemptions": {
-    "follow_error": {
-      "uids": [0],
-      "reason": "While the horse draw off after the strike, riders stand up to 47 wu from their places against 30, and they are back in them when they form up to charge again. On starts 0 to 3 the clip reads 47.0, 39.5, 42.8 and 42.4 (2026-12-25, Linux). The riders' disorder in the turnaround after a charge is tracked in #1804."
-    }
-  }
+  ]
 }

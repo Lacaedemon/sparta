@@ -12,8 +12,14 @@ const Grid = preload("res://scripts/PushBackGrid.gd")
 ## (_give_way), and a man held up with no way round follows his file leader (PushBackFollow).
 ## His step is then the step he took: a man who stopped short of another is no
 ## longer coming on at him, so he pushes back on him (_part).
+## native/src/stop_short.cpp is this same pass in C++, with every script it calls: change both together.
 static func _stop_short(c: Crowd, pairs: PackedInt32Array, delta: float, grid: Grid,
 		look: float, longest: float) -> void:
+	var native: RefCounted = NativeSim.push_back()
+	if native != null:
+		native.stop_short(c, pairs, delta, grid, look, longest, SoldierPushBack.iterations)
+		SimOps.add(SimOps.GRID_CANDIDATE, native.candidates())
+		return
 	var want: PackedVector2Array = c.step.duplicate()   # each man's own step, before any stop
 	var standing: PackedByteArray = PushBackDoubt._standing(c, want, delta)   # on their own places
 	var cut := PackedByteArray()   # [k]: i stopped short of j; [k + 1]: j of i

@@ -11,8 +11,14 @@ const Grid = preload("res://scripts/PushBackGrid.gd")
 ## distance plus twice his reach: the pair is no further apart than the larger of their two spans
 ## (each is at least the sum of half of each), so it is looked up from the man with the larger span
 ## (from the lower index on a tie), out to his span, and a man of a short span reads few cells.
+## native/src/pairs.cpp is this same pass in C++: change both together.
 static func _pairs(c: Crowd, grid: Grid, reach: PackedFloat32Array,
 		span: PackedFloat32Array) -> PackedInt32Array:
+	var native: RefCounted = NativeSim.push_back()
+	if native != null:
+		var found: PackedInt32Array = native.pairs(c, grid, reach, span)
+		SimOps.add(SimOps.GRID_CANDIDATE, native.candidates())
+		return found
 	var out := PackedInt32Array()
 	var seen: int = 0
 	var cell: float = grid.cell
