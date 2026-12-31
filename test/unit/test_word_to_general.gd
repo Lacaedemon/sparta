@@ -166,10 +166,10 @@ func test_a_units_change_to_an_order_reaches_the_player_with_the_rider() -> void
 
 func test_a_drill_the_unit_refuses_reaches_the_player_with_the_rider() -> void:
 	var b: Node = await _far_from_the_player()
-	b.unit_by_uid(0).close_order_refused.emit("Refused")
+	b.unit_by_uid(0).drill_refused.emit("no")
 	assert_eq(b._hud._flash_label.text, "")
 	assert_gt(_ride_out(b), 0)
-	assert_eq(b._hud._flash_label.text, "Refused")
+	assert_eq(b._hud._flash_label.text, "%s: no" % b.unit_by_uid(0).unit_name)
 
 
 func test_the_player_hears_even_if_the_unit_is_handed_over_or_lost_meanwhile() -> void:

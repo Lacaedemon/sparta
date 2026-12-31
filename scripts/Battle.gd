@@ -1509,7 +1509,7 @@ func _on_unit_order_outcome(report: OrderOutcomeReport) -> void:
 	if _dispatch == null or report.unit.is_delegated():
 		_tell_order_outcome(report)
 	elif is_player_commanded(report.unit):
-		_word.send(report.unit.team, report.unit, {"say": report.message()})
+		_send_word(report.unit, report.words())
 	else:
 		_word.send(report.unit.team, report.unit,
 				{"report": [report.requested, report.granted, report.reason]})
@@ -1518,29 +1518,39 @@ func _on_unit_order_outcome(report: OrderOutcomeReport) -> void:
 ## Give `report` to whoever commands the unit, as he hears it.
 func _tell_order_outcome(report: OrderOutcomeReport) -> void:
 	if is_player_commanded(report.unit):
-		if _hud != null:
-			_hud.flash_message(report.message())
+		_hear(report.unit.uid, report.unit.unit_name, report.words())
 		return
 	ai_report_inbox.receive(report)
 
 
-## Say on the HUD why `unit`'s drill was refused in close order (`text`, CloseOrderDrill.refusal),
-## when the player commands it. Called where the refusal is decided: Unit.close_order_refused
-## (through _on_close_order_refused), and enqueue_file_double's own refusal. A B order refused there is never queued, so it is not
-## recorded and replay playback does not say it. A countermarch or a combo step is recorded and
-## refused by the unit as playback applies it (_apply_order_cmd), so playback says that refusal
+## The player hears `what` from unit `uid`, called `who`.
+func _hear(uid: int, who: String, what: String) -> void:
+	if _hud != null:
+		_hud.hear(uid, who, what)
+
+
+## `unit` sends the player a rider who says `what` for it.
+func _send_word(unit: Unit, what: String) -> void:
+	_word.send(unit.team, unit, {"say": what, "who": unit.unit_name})
+
+
+## Tell the player that `unit` does not do the drill he orders, and why (`text`), when he commands it.
+## Called where the refusal is decided: Unit.drill_refused (through _on_drill_refused), and
+## enqueue_file_double's own refusal. A B order refused there is never queued, so it is not
+## recorded and replay playback does not say it. A wheel, a countermarch or a combo step is recorded
+## and refused by the unit as playback applies it (_apply_order_cmd), so playback says that refusal
 ## again. This is meant: playback says what the units did, and a refused B never reached one.
-func _say_close_order_refusal(text: String, unit: Unit) -> void:
-	if _hud != null and is_player_commanded(unit):
-		_hud.flash_message(text)
+func _say_drill_refusal(text: String, unit: Unit) -> void:
+	if is_player_commanded(unit):
+		_hear(unit.uid, unit.unit_name, text)
 
 
 ## `unit` itself refused a drill as the order reached it: where orders travel, its rider says so.
-func _on_close_order_refused(text: String, unit: Unit) -> void:
+func _on_drill_refused(text: String, unit: Unit) -> void:
 	if _dispatch != null and is_player_commanded(unit):
-		_word.send(unit.team, unit, {"say": text})
+		_send_word(unit, text)
 	else:
-		_say_close_order_refusal(text, unit)
+		_say_drill_refusal(text, unit)
 
 
 func _spawn_unit(d: Dictionary, team: int, facing: Vector2, pos: Vector2, unit_label: String) -> Unit:
@@ -1674,7 +1684,7 @@ func _spawn_unit(d: Dictionary, team: int, facing: Vector2, pos: Vector2, unit_l
 	u.field_bounds = field   # so a skirmisher kites without backing off the map
 	u.retreat_bounds = field_with_margin   # a router may flee this far before it escapes
 	u.order_outcome_reported.connect(_on_unit_order_outcome)
-	u.close_order_refused.connect(_on_close_order_refused.bind(u))
+	u.drill_refused.connect(_on_drill_refused.bind(u))
 	_units.add_child(u)
 	# Set after add_child() so _ready() has already established the type's base
 	# separation_radius for set_formation() to scale from, and set soldiers from
@@ -2153,7 +2163,7 @@ func _spawn_from_snapshot(ud: Dictionary) -> Unit:
 	u.facing = ud["facing"]
 	u.position = ud["position"]
 	u.order_outcome_reported.connect(_on_unit_order_outcome)
-	u.close_order_refused.connect(_on_close_order_refused.bind(u))
+	u.drill_refused.connect(_on_drill_refused.bind(u))
 	_units.add_child(u)
 	u.apply_snapshot_dict(ud)
 	if int(ud["state"]) == UnitRef.State.ROUTING:
@@ -2927,12 +2937,13 @@ func _give_order(cmd: Dictionary) -> void:
 	for parcel in OrderParcel.split(cmd, _unit_by_uid, marks):
 		var team: int = _unit_by_uid(int(parcel["to"][0])).team
 		var target: Unit = _unit_by_uid(int(cmd["target"])) if int(cmd["target"]) >= 0 else null
-		var signalled: bool = OrderParcel.can_signal(cmd, target, team)
-		if _dispatch.reading() == OrderCarriage.Reading.TRUMPET:
+		var signals: Array = []
+		if OrderParcel.can_signal(cmd, target, team):
+			signals = [OrderCarriage.Reading.FLAG]
 			# A call speaks to the whole army: it cannot single a unit out.
-			signalled = signalled and _team_units(team).all(
-					func(u: Unit) -> bool: return _uids_contain(cmd["units"], u.uid))
-		_dispatch.send(parcel, team, signalled, _team_units(team))
+			if _team_units(team).all(func(u: Unit) -> bool: return _uids_contain(cmd["units"], u.uid)):
+				signals.push_front(OrderCarriage.Reading.TRUMPET)
+		_dispatch.send(parcel, team, signals, _team_units(team))
 
 
 ## Whether the line `marching` is to keep its front to `dest` (LineFront). Its marks are then read off it.
@@ -2999,8 +3010,7 @@ func _carry_orders(delta: float) -> void:
 	for news in _word.step(delta, _dispatch.posts, order_carriage):
 		var from: Unit = _unit_by_uid(int(news["from"]))
 		if news.has("say"):
-			if _hud != null:
-				_hud.flash_message(news["say"])
+			_hear(int(news["from"]), news["who"], news["say"])
 		elif news.has("ask"):
 			_calls[1].pleas.append(int(news["from"]))
 		elif from != null:   # the inbox holds each unit's latest answer, and a unit that is gone has none
@@ -3046,7 +3056,7 @@ func _directives_heard(units: Array, directives: Dictionary, known: Array) -> Di
 			news[u.uid] = {}
 	for uid in news:
 		_dispatch.send({"cmd": {"units": [uid], "target": -1, "directive": news[uid], "foes": foes},
-				"to": [uid]}, 1, false, units)
+				"to": [uid]}, 1, [], units)
 	return _held_directives.held
 
 
@@ -3059,7 +3069,7 @@ func _sound_signal(uids: Array, units: Array) -> void:
 			_standing_instructions.heard[uid] = true
 		else:
 			_dispatch.send({"cmd": {"units": [uid], "target": -1, "directive": SIGNAL_TO_GO},
-					"to": [uid]}, 1, true, units)
+					"to": [uid]}, 1, [OrderCarriage.Reading.FLAG, OrderCarriage.Reading.TRUMPET], units)
 
 
 ## Whether `u` has `other` in its own sight.
@@ -3326,8 +3336,8 @@ func enqueue_file_double(uids: Array, direction: int,
 				and (direction > 0 or u.explicatio_undoable())
 		var closed: bool = drilled and u.drill_in_close_order(direction)
 		if closed and close_order == CloseOrderDrill.Reading.REFUSE:
-			_say_close_order_refusal(CloseOrderDrill.refusal(
-					"The explicatio" if direction > 0 else "The duplicatio"), u)
+			_say_drill_refusal(CloseOrderDrill.refusal(
+					"explicatio" if direction > 0 else "duplicatio"), u)
 			continue   # refused in close order (CloseOrderDrill)
 		# A block that opens out first does the drill from open order.
 		var start_mode: int = UnitRef.FORMATION_LOOSE if closed else ordered_formation(u)
@@ -4707,7 +4717,7 @@ func _hear_pleas(units: Array, reserve: Array, threshold: float) -> void:
 			calls.hear(uid, answer)
 		else:
 			_dispatch.send({"cmd": {"units": [uid], "target": -1, "directive": {"type": answer}},
-					"to": [uid]}, 1, false, units)
+					"to": [uid]}, 1, [], units)
 	calls.pleas.clear()
 
 
@@ -4719,11 +4729,11 @@ func _players_officers_ask(units: Array) -> void:
 				or (u.is_delegated() and UnitLeader.has_relief_at_hand(u, units))
 	for u: Unit in _calls[0].callers(units, helped):
 		_calls[0].hear(u.uid, CallsForHelp.DIRECTIVE_NO)   # nobody comes until he sends somebody
-		var words: String = "%s: our men are giving way -- send us help" % u.unit_name
+		var words: String = "our men are giving way -- send us help"
 		if _dispatch != null:
-			_word.send(u.team, u, {"say": words})
-		elif _hud != null:
-			_hud.flash_message(words)
+			_send_word(u, words)
+		else:
+			_hear(u.uid, u.unit_name, words)
 
 
 ## Battle AI phase 4 (docs/battle-ai-design.md): player delegation. Mirrors _run_enemy_ai's own
