@@ -133,7 +133,7 @@ Two pieces of the original design sketch remain unbuilt
 and are tracked as follow-ups rather than blocking #588's own acceptance test:
 commander-scoped narrowing and up-the-chain report propagation
 ([#1625](https://github.com/Lacaedemon/sparta/issues/1625)),
-and AI reasoning over a `last_known` stale contact rather than only current perception
+and the command level's reasoning over a `last_known` stale contact rather than only current perception
 ([#1626](https://github.com/Lacaedemon/sparta/issues/1626)).
 
 **Why #588 spent over two weeks closed:** it was closed mechanically, not
@@ -833,18 +833,11 @@ and leak its position through the order's timing
 once a unit commits to an explicit attack order
 (`target_enemy` set, whether by a player click
 or an AI-issued command that was itself correctly fogged at the moment it was decided),
-`Unit._think()`'s own chase-an-explicit-target branch
-keeps closing on that target's current live position every tick
-with no further perception re-check,
-so a unit can keep chasing a target
-that has since slipped out of its side's own current perception.
-Gating this naively would also break off a player's own already-issued attack order
-the instant perception lapses --
-a real design question
-(recall the order, or trust the last position reported?)
-that needs the same last-known-contact memory this design's perception layer does not yet have,
-tracked as [#1626](https://github.com/Lacaedemon/sparta/issues/1626)
-alongside commander-scoped narrowing.
+A unit sent against a target that has since slipped out of its side's sight
+marches to where that target was last seen (`SoughtFoe`, `Battle.last_seen`).
+It goes for him again once anyone on its side sees him, and halts if it comes there and sees nobody.
+The AI's command level does not yet read that memory
+([#1626](https://github.com/Lacaedemon/sparta/issues/1626)).
 Determinism on replay is preserved with fog active --
 met, `test_ai_decisions_replay_identically_with_fog_active`.
 

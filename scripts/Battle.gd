@@ -481,6 +481,9 @@ var fog_team: int = 0
 # uid), the enemy uids it saw on the last fog pass, whether that pass hid anything (so a
 # switch-off knows to restore every unit), and the ghost-marker layer.
 var _fog_contacts: Dictionary = {}
+## The same table for each other team: team -> table. Written whenever that team's sight is worked out
+## (_ai_perceptible_units), which a unit after a foe asks for every tick.
+var _others_contacts: Dictionary = {}
 var _fog_seen: Dictionary = {}
 # Which Engine.get_physics_frames() reading _fog_seen's current content actually scanned
 # for -- _ai_perceptible_units(team) reuses it (for team == fog_team) only when a fresh
@@ -1941,6 +1944,7 @@ func capture_snapshot() -> Dictionary:
 		"units": units,
 		"time_scale": SimClock.pace(),
 		"fog_contacts": _fog_contacts.duplicate(true),
+		"others_contacts": _others_contacts.duplicate(true),
 		"fog_seen": _fog_seen.duplicate(true),
 		"fog_active": _fog_active,
 		"recorded_fog_of_war": _recorded_fog_of_war,
@@ -2020,6 +2024,7 @@ func restore_snapshot(snap: Dictionary) -> void:
 	_keep_recorded_pace()
 	_recorded_fog_of_war = bool(snap.get("recorded_fog_of_war", snap.get("fog_active", false)))
 	_fog_contacts = (snap.get("fog_contacts", {}) as Dictionary).duplicate(true)
+	_others_contacts = (snap.get("others_contacts", {}) as Dictionary).duplicate(true)
 	_fog_seen = (snap.get("fog_seen", {}) as Dictionary).duplicate(true)
 	# Reports name units by reference, and every unit above was freed and respawned; a
 	# restored battle starts with none, as a fresh one does.
@@ -2582,6 +2587,8 @@ func _ai_perceptible_units(team: int) -> Array:
 	else:
 		seen = PerceptionRef.visible_enemy_uids(team, candidates, terrain, _sight_path_field)
 		_fog_scan_calls += 1
+		if team != fog_team:
+			PerceptionRef.record_contacts(_others_contacts.get_or_add(team, {}), candidates, seen, _tick)
 	var out: Array = []
 	for u in candidates:
 		if u.team == team or seen.has(u.uid):
@@ -2756,6 +2763,18 @@ func fog_visible_uids() -> Dictionary:
 ## across toggles.
 func fog_contacts() -> Dictionary:
 	return _fog_contacts
+
+
+## Where `team` last saw the enemy unit `uid`, or Vector2.INF if it never did.
+func last_seen(team: int, uid: int) -> Vector2:
+	var table: Dictionary = _fog_contacts if team == fog_team else _others_contacts.get(team, {})
+	return table[uid]["position"] if table.has(uid) else Vector2.INF
+
+
+## The enemy unit `uid`, if anyone on `team` sees it now; else null.
+func seen_by(team: int, uid: int) -> UnitRef:
+	var foe: UnitRef = _unit_by_uid(uid)
+	return foe if foe != null and ai_team_perceives(team, foe) else null
 
 
 ## Whether fog of war is active in this battle: driven by the recorded fog state

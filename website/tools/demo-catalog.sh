@@ -98,6 +98,7 @@ DEMOS=(
   "call_for_help|demos/inputs/call-for-help-1712.json|30|900|720|input"
   "second_line_own_sight|demos/inputs/second-line-own-sight-2368.json|30|390|720|input"
   "reserve_follows_the_line|demos/inputs/reserve-follows-the-line-2369.json|30|600|720|input"
+  "where_he_was_last_seen|demos/inputs/where-he-was-last-seen-1626.json|30|880|720|input"
   "word_of_a_foe|demos/inputs/word-of-a-foe-1625.json|30|540|720|input"
   "stands_by_plan|demos/inputs/stands-by-plan-2368.json|30|240|720|input"
   "round_the_flank|demos/inputs/round-the-flank-2375.json|60|1440|640|input"
