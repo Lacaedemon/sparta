@@ -11151,9 +11151,11 @@ func _bake_formation_mirror() -> void:
 	if _file_assignment_files > 0 and _sim_soldier_file.size() == count:
 		for i in range(count):
 			_sim_soldier_file[i] = _file_assignment_files - 1 - _sim_soldier_file[i]
-		if keep_guide_file >= 0:   # the guide's file is relabelled with him
-			keep_guide_file = _file_assignment_files - 1 - keep_guide_file
 		note_file_assignment_changed()
+	# The guide's file is relabelled with him, also where the files are filled afresh, mirrored, on
+	# the next query (_fallback_mirror_x).
+	if _file_assignment_files > 0 and keep_guide_file >= 0:
+		keep_guide_file = _file_assignment_files - 1 - keep_guide_file
 	# Relabelled by its own length, like the row pairing below: a pairing a regiment-path loss
 	# has left longer than the headcount is closed up from its cells on the next query
 	# (_ensure_square_slot_assignment), so it has to be in the baked frame by then.

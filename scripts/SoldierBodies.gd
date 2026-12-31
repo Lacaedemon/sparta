@@ -816,7 +816,10 @@ static func step(unit: Unit, delta: float) -> void:
 					var closing: Vector2 = closing_on(keep_bodies[i], step_vel, keep_bodies[other],
 							keep_vels[other], keep_contact)
 					step_vel -= closing
-					new_vel -= closing
+					# The guide's clamp above may have left the two apart: what he keeps is trimmed by
+					# its own way toward that man, so he is never sent back from him.
+					new_vel -= closing if keeper else closing_on(keep_bodies[i], new_vel,
+							keep_bodies[other], keep_vels[other], keep_contact)
 		# Lane follower forward speed cap: prevent sprinting through a friendly body directly ahead in the file lane:
 		elif file_front_neighbor.size() == n:
 			var speed_sq: float = step_vel.length_squared()

@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/guide-halts-on-his-mark-2035.json",
+  "caption": "A block of spearmen marches up the field and to the right, halts, then turns about and comes back to a second mark. The guide, who leads the right-hand file, stops on each mark and his men stop on him. Until now, a man standing close behind the guide as he stopped could send him back the way he came at about 6 cm/s.",
+  "fixed_fps": 30,
+  "max_frames": 960,
+  "fps": 15,
+  "width": 720
+}
