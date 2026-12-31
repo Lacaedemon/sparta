@@ -1,0 +1,26 @@
+{
+  "_comment": "Thirty horse are sent 1220 wu (61 m) north-east, and two hills lie across the way (drill: no foes). The gap between the hills is 150 wu (7.5 m), too narrow for a block of horse that has to turn in it. Their leader weighs both ways as a whole, takes them round the west end of the near hill, and rides along the north of both to his mark. Before, he made for the gap, turned from it to go round, came back to it, and was still riding to and fro south of the hills after a minute. Pinned: they are north of the hills by tick 1700, turn less than half about on the way, and stand near their mark at tick 3500.",
+  "seed": "24931",
+  "drill": true,
+  "map": {"field": [2200, 1700], "terrain": [
+    {"rect": [700, 620, 380, 180], "type": "hill", "kind": "block"},
+    {"rect": [1230, 700, 260, 300], "type": "hill", "kind": "block"}
+  ]},
+  "scenario": [
+    {"team": 0, "type": "Cavalry", "x": 500, "y": 1150, "count": 30, "facing": [0.785, -0.62]}
+  ],
+  "camera": [{"tick": 0, "x": 900, "y": 740, "zoom": 0.62}],
+  "steps": [
+    {"tick": 4, "click": [500, 1150]},
+    {"tick": 20, "rmb_click": [1450, 400]}
+  ],
+  "state": [8, 300, 600, 900, 1200, 1500, 1700, 1900, 2100, 2400, 2700, 3000, 3300, 3500],
+  "expect": [
+    {"tick": 8, "uid": 0, "field": "position", "value": [500, 1150], "tol": 6},
+    {"tick": 900, "uid": 0, "field": "position", "min": [null, 600], "max": [560, 860]},
+    {"tick": 1700, "uid": 0, "field": "position", "max": [560, 460]},
+    {"tick": 2400, "uid": 0, "field": "position", "min": [740, null], "max": [null, 460]},
+    {"tick": 2400, "uid": 0, "field": "facing", "value": [1, 0.08], "tol": 0.15},
+    {"tick": 3500, "uid": 0, "field": "position", "value": [1450, 400], "tol": 40}
+  ]
+}
