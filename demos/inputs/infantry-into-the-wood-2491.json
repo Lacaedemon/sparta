@@ -1,5 +1,5 @@
 {
-	"_comment": "Fifty-four infantry, nine files wide, march east into the standard battlefield's forest (Battle.TERRAIN, x 200 to 450, y 380 to 580) and halt among its trees. Each man steps for himself: he keeps on the men beside and before him, goes round a trunk in his way, is slowed by the ground under his feet, and comes to a stand on his place. That step is what the optional C++ library (native/README.md) also carries out.",
+	"_comment": "Fifty-four infantry, nine files wide, march east into the standard battlefield's forest (Battle.TERRAIN, x 200 to 450, y 380 to 580) and halt among its trees. The men keep their distance from each other, go round a trunk in the way without walking through it, and come to a stand in their places. How they keep apart, and which of them stand near a trunk, is what the optional C++ library (native/README.md) also works out.",
 	"seed": "24912",
 	"drill": true,
 	"scenario": [

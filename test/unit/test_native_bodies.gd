@@ -143,9 +143,15 @@ func _stepped(seed_value: int, native: bool) -> Dictionary:
 	var u: Unit = _block(rng)
 	u._render_dirty = false
 	var first: PackedVector2Array = u._sim_soldier_pos.duplicate()
+	# Compared as they are too: a push added to a man's place loses its last bits to rounding.
+	var engaged := PackedByteArray()
+	engaged.resize(u.soldiers)
+	var pushes: PackedVector2Array = SoldierBodies._separate_same_unit(u, u.soldiers,
+			u.soldier_world_slots(u.soldiers), engaged, DT)
 	for _tick in range(TICKS):
 		SoldierBodies.step(u, DT)
 	var out: Dictionary = {
+		"pushes": pushes.to_byte_array(),
 		"pos": u._sim_soldier_pos.to_byte_array(), "vel": u._sim_body_vel.to_byte_array(),
 		"to_place": u._sim_to_place.to_byte_array(), "facing": u._sim_soldier_facing.to_byte_array(),
 		"stamina": u._sim_soldier_stamina.to_byte_array(), "moved": u._render_dirty,
@@ -163,12 +169,20 @@ func test_the_library_steps_every_block_as_the_script_does() -> void:
 	if not NativeSim.is_built():
 		pending("the C++ library is not built here")
 		return
+	var runs: Dictionary = {}
 	for seed_value in range(BLOCKS):
 		var ours: Dictionary = _stepped(seed_value, false)
+		NativeSim.enabled = true
+		var before: Dictionary = NativeSim.bodies().runs()
 		var theirs: Dictionary = _stepped(seed_value, true)
 		for key: String in ours:
 			assert_true(ours[key] == theirs[key], "block %d: the same %s" % [seed_value, key])
-	assert_not_null(NativeSim.bodies(), "the library was in use")
+		var after: Dictionary = NativeSim.bodies().runs()
+		for pass_name: String in after:
+			runs[pass_name] = runs.get(pass_name, 0) + after[pass_name] - before[pass_name]
+	assert_eq(runs.size(), 6)
+	for pass_name: String in runs:
+		assert_gt(runs[pass_name], 0, "the script had the library do its %s" % pass_name)
 
 
 ## Were the made-up blocks all of men who stand still, or all about the same thing, the test above would

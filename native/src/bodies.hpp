@@ -9,9 +9,6 @@
 
 namespace sparta {
 
-// The rects of a script's array.
-std::vector<Rect2> plain_rects(const godot::TypedArray<Rect2> &rects);
-
 class SpartaBodies : public godot::RefCounted {
 	GDCLASS(SpartaBodies, godot::RefCounted)
 
@@ -48,6 +45,10 @@ public:
 	// The first `n` men who stand in any of `rects` (Rect2.has_point).
 	godot::PackedInt32Array within(const godot::PackedVector2Array &pos,
 			const godot::TypedArray<godot::Rect2> &rects, int n);
+
+	// How often each of these has run since the library was loaded, by name: a test's proof that the
+	// scripts call it.
+	godot::Dictionary runs() const;
 
 protected:
 	static void _bind_methods();

@@ -40,8 +40,7 @@ Vector2 tie_break(int lower, int directions) {
 	return -turned;
 }
 
-} // namespace
-
+// The rects of a script's array.
 std::vector<Rect2> plain_rects(const TypedArray<Rect2> &rects) {
 	std::vector<Rect2> out;
 	for (int r = 0; r < rects.size(); r++) {
@@ -50,9 +49,17 @@ std::vector<Rect2> plain_rects(const TypedArray<Rect2> &rects) {
 	return out;
 }
 
+enum Pass { ANY_OFF_SLOT, SETTLED, STANDOFF, INSIDE, ON_OR_INSIDE, WITHIN, PASSES };
+constexpr const char *PASS_NAMES[PASSES] = { "any_off_slot", "settled", "standoff", "inside",
+	"on_or_inside", "within" };
+int64_t ran[PASSES] = {};
+
+} // namespace
+
 bool SpartaBodies::any_off_slot(const PackedVector2Array &pos, const PackedVector2Array &slots,
 		const PackedFloat32Array &hp, const PackedByteArray &broken, const PackedByteArray &engaged,
 		int n, double off_sq) {
+	ran[ANY_OFF_SLOT]++;
 	ERR_FAIL_COND_V(pos.size() < n, false);
 	const int64_t last = std::min(static_cast<int64_t>(n), slots.size());
 	for (int64_t i = 0; i < last; i++) {
@@ -66,6 +73,7 @@ bool SpartaBodies::any_off_slot(const PackedVector2Array &pos, const PackedVecto
 PackedByteArray SpartaBodies::settled(const PackedVector2Array &pos, const PackedVector2Array &slots,
 		const PackedFloat32Array &hp, const PackedByteArray &broken, const PackedByteArray &engaged,
 		int n, double near_sq) {
+	ran[SETTLED]++;
 	PackedByteArray out;
 	ERR_FAIL_COND_V(pos.size() < n, out);
 	out.resize(n);
@@ -82,6 +90,7 @@ PackedByteArray SpartaBodies::settled(const PackedVector2Array &pos, const Packe
 PackedVector2Array SpartaBodies::standoff(const PackedVector2Array &pos, const PackedVector2Array &vel,
 		const PackedFloat32Array &hp, const PackedByteArray &broken, const PackedByteArray &engaged,
 		const PackedByteArray &settled, const Ref<RefCounted> &off_place, const Dictionary &given) {
+	ran[STANDOFF]++;
 	const int n = static_cast<int>(settled.size());
 	PackedVector2Array out;
 	out.resize(n);
@@ -163,6 +172,7 @@ PackedVector2Array SpartaBodies::standoff(const PackedVector2Array &pos, const P
 }
 
 PackedByteArray SpartaBodies::inside(const PackedVector2Array &pos, const TypedArray<Rect2> &rects) {
+	ran[INSIDE]++;
 	const std::vector<Rect2> all = plain_rects(rects);
 	PackedByteArray out;
 	out.resize(pos.size());
@@ -183,6 +193,7 @@ PackedByteArray SpartaBodies::inside(const PackedVector2Array &pos, const TypedA
 
 PackedInt32Array SpartaBodies::on_or_inside(const PackedVector2Array &pos,
 		const TypedArray<Rect2> &rects, const PackedByteArray &leave_out) {
+	ran[ON_OR_INSIDE]++;
 	const std::vector<Rect2> all = plain_rects(rects);
 	PackedInt32Array out;
 	for (int64_t i = 0; i < pos.size(); i++) {
@@ -203,6 +214,7 @@ PackedInt32Array SpartaBodies::on_or_inside(const PackedVector2Array &pos,
 
 PackedInt32Array SpartaBodies::within(const PackedVector2Array &pos, const TypedArray<Rect2> &rects,
 		int n) {
+	ran[WITHIN]++;
 	const std::vector<Rect2> all = plain_rects(rects);
 	PackedInt32Array out;
 	ERR_FAIL_COND_V(pos.size() < n, out);
@@ -214,7 +226,16 @@ PackedInt32Array SpartaBodies::within(const PackedVector2Array &pos, const Typed
 	return out;
 }
 
+Dictionary SpartaBodies::runs() const {
+	Dictionary out;
+	for (int p = 0; p < PASSES; p++) {
+		out[PASS_NAMES[p]] = ran[p];
+	}
+	return out;
+}
+
 void SpartaBodies::_bind_methods() {
+	ClassDB::bind_method(D_METHOD("runs"), &SpartaBodies::runs);
 	ClassDB::bind_method(
 			D_METHOD("any_off_slot", "pos", "slots", "hp", "broken", "engaged", "n", "off_sq"),
 			&SpartaBodies::any_off_slot);
