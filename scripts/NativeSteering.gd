@@ -15,6 +15,8 @@ static func steer_pairs(pos: PackedVector2Array, ids: PackedInt32Array, units: A
 			"radii": radii, "units": units.size(), "strength": SoldierSteering.STEER_STRENGTH,
 			"band": SoldierSteering.SQRT_SKIP_BAND, "cell": SoldierSpatialHash.CELL_SIZE,
 			"push": SoldierSteering._pair_push, "rule": _rule.bind(units)})
+	if out.is_empty():
+		return PackedVector2Array()
 	SimOps.add(SimOps.GRID_CANDIDATE, out["candidates"])
 	SimOps.add(SimOps.STEER_PAIR, out["pairs"])
 	SimOps.add(SimOps.SQRT_EVAL, out["roots"])

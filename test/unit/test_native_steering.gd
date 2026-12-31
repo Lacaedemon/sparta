@@ -74,9 +74,13 @@ func test_the_library_steers_every_crowd_as_the_script_does() -> void:
 	assert_eq(rules.size(), NativeSteering.Rule.size(), "units that share a push in every way there is")
 
 
-## A second pass in one frame reads the grid of the first, with the library as without it.
+## A second pass in one frame reads the grid of the first, with the library as without it. On a grid
+## of its own it would steer the men otherwise.
 func test_a_second_pass_of_a_frame_keeps_the_first_ones_grid() -> void:
-	var units: Array[Unit] = _crowd(3)
+	if not NativeSim.is_built():
+		pending("the C++ library is not built here")
+		return
+	var units: Array[Unit] = _crowd(0)
 	var out: Array = []
 	for native: bool in [false, true]:
 		var before: PackedVector2Array = units[0]._sim_soldier_pos.duplicate()
@@ -84,6 +88,12 @@ func test_a_second_pass_of_a_frame_keeps_the_first_ones_grid() -> void:
 		for i in range(units[0].soldiers):
 			units[0]._sim_soldier_pos[i] += Vector2(30.0, 0.0)
 		SoldierSteering.accumulate(units, 1)
-		out.append(units.map(func(u: Unit) -> PackedVector2Array: return u._sim_steer.duplicate()))
+		out.append(_steers(units))
+		_steered(units, native)
+		assert_ne(_steers(units), out[-1], "a grid of its own gives another steer")
 		units[0]._sim_soldier_pos = before
 	assert_eq(out[1], out[0])
+
+
+func _steers(units: Array[Unit]) -> Array:
+	return units.map(func(u: Unit) -> PackedByteArray: return u._sim_steer.to_byte_array())

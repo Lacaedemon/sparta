@@ -66,7 +66,7 @@ static func accumulate(units: Array, frame: int) -> void:
 	# Gather steering bodies into parallel arrays, already in global-id order.
 	var spos := PackedVector2Array()
 	var sgids := PackedInt32Array()
-	var sunits: Array[Unit] = []         # the units with a man here, and per entry the index of his
+	var sunits: Array[Unit] = []         # the living units with bodies, and per entry the index of its own
 	var sowners := PackedInt32Array()
 	var sslots := PackedInt32Array() # local index into the owner's _sim_steer
 	var sradii := PackedFloat32Array()
