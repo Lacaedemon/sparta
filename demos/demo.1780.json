@@ -1,0 +1,4 @@
+{
+  "skip": true,
+  "reason": "This change is to the script that compares website clips between a pull request and main (tools/ci/website-demo-defect-delta.sh), not to the game, so no battle plays differently. It judges several changed clips at once, so it can read up to 60 of them every 2 ticks where it read 12."
+}

@@ -51,13 +51,14 @@
 #                          densify_clip below). Unset, every row uses the regular samples.
 #   DEMO_DEFECT_DENSE_STEP Sample spacing in ticks inside that window (default 2).
 #   DEMO_DEFECT_DENSE_MAX_CLIPS
-#                          Most clips densified per run (default 12).
+#                          Most clips densified per run (default 60).
 #   DEMO_DEFECT_DENSE_BUDGET_SEC
 #                          Wall-clock seconds the dense re-dumps may use in total (default
-#                          480). A re-dump simulates the whole clip on both trees, and clip
+#                          900). A re-dump simulates the whole clip on both trees, and clip
 #                          lengths vary about 40x across the catalog, so the clip cap alone
 #                          does not bound the cost. Once either limit is hit, the remaining
 #                          rows use the regular samples and say so.
+#   DEMO_DEFECT_JOBS       Clips judged at once, dense re-dumps included (default: one a core).
 #
 # A side whose transcripts lack the FULL-dump fields (a merge-base predating them)
 # reports "n/a" rather than failing -- absence of data is not a defect, and the
@@ -274,29 +275,27 @@ annotate_metric() {
 # limit stay on the regular samples and say so.
 DENSE_BASE_TREE="${DEMO_DEFECT_DENSE_BASE_TREE:-}"
 DENSE_STEP="${DEMO_DEFECT_DENSE_STEP:-2}"
-DENSE_MAX="${DEMO_DEFECT_DENSE_MAX_CLIPS:-12}"
-DENSE_BUDGET="${DEMO_DEFECT_DENSE_BUDGET_SEC:-480}"
+DENSE_MAX="${DEMO_DEFECT_DENSE_MAX_CLIPS:-60}"
+DENSE_BUDGET="${DEMO_DEFECT_DENSE_BUDGET_SEC:-900}"
+JOBS="${DEMO_DEFECT_JOBS:-$(nproc 2>/dev/null || echo 1)}"
 DENSE_START=$SECONDS
-DENSE_COUNT=0
-DENSE_SKIPPED=0
-DENSE_ROOT=""
-if [ -n "$DENSE_BASE_TREE" ]; then
-  DENSE_ROOT="$(mktemp -d)"
-  trap 'rm -rf "$DENSE_ROOT"; [ -z "${DEMO_DEFECT_JSON_DIR_OWNED:-}" ] || rm -rf "$DEMO_DEFECT_JSON_DIR"' EXIT
-fi
+# Each clip's row, and what became of its dense re-dump, in files numbered in the order of the
+# changed list: clips are judged several at once and end in any order.
+WORK_ROOT="$(mktemp -d)"
+trap 'rm -rf "$WORK_ROOT"; [ -z "${DEMO_DEFECT_JSON_DIR_OWNED:-}" ] || rm -rf "$DEMO_DEFECT_JSON_DIR"' EXIT
 
-# densify_clip <name> <divergence-tick> -- dense-dump <name> on both trees into
-# $DENSE_ROOT/dense-base and $DENSE_ROOT/dense-pr. The PR tree's dumper runs against both
+# densify_clip <name> <divergence-tick> <dir> -- dense-dump <name> on both trees into
+# <dir>/dense-base and <dir>/dense-pr. The PR tree's dumper runs against both
 # checkouts, as the regular dump step does. On failure the dumper's log is printed and
 # the caller falls back to the regular samples.
 densify_clip() {
-  local name="$1" div="$2" side tree log
+  local name="$1" div="$2" dir="$3" side tree log
   for side in base pr; do
     if [ "$side" = base ]; then tree="$DENSE_BASE_TREE"; else tree="$PR_TREE"; fi
-    log="$DENSE_ROOT/$side-$name.log"
+    log="$dir/$side.log"
     if ! SPARTA_DUMP_CLIPS="$name" SPARTA_STATE_DENSE_FROM="$div" SPARTA_STATE_DENSE_STEP="$DENSE_STEP" \
         GODOT_BIN="$GODOT_BIN" "$PR_TREE/website/tools/dump-demo-states.sh" \
-        "$DENSE_ROOT/dense-$side" "$tree" > "$log" 2>&1; then
+        "$dir/dense-$side" "$tree" > "$log" 2>&1; then
       echo "::warning::dense re-dump of '$name' ($side) failed; judging it on the regular samples. Dumper log:" >&2
       cat "$log" >&2
       return 1
@@ -304,27 +303,29 @@ densify_clip() {
   done
 }
 
-ROWS=""
-REGRESSION_COUNT=0
-while IFS= read -r name; do
-  [ -n "$name" ] || continue
-  [ -d "$BASELINE_DIR/$name" ] && [ -d "$PR_DIR/$name" ] || continue
+# judge_clip <n> <name> <may-densify: 1|0> -- judge one changed clip on both sides and write its
+# table row to $WORK_ROOT/<n>.row, "dense" or "skipped" to <n>.dense when its samples were in
+# question, and <n>.regression when it is a candidate regression.
+judge_clip() {
+  local n="$1" name="$2" may="$3" script_src base_dir pr_dir div sampling dir
+  local base_fail pr_fail div_label verdict new_in_pr annotated entry
   script_src="$(demo_clip_script_source "$name" "$PR_TREE")"
   base_dir="$BASELINE_DIR/$name"
   pr_dir="$PR_DIR/$name"
   div="$(divergence_tick "$name")"
   sampling=""
+  dir="$WORK_ROOT/dense-$n"
   if [ -n "$DENSE_BASE_TREE" ] && [ -n "$div" ]; then
-    if [ "$DENSE_COUNT" -ge "$DENSE_MAX" ]; then
-      DENSE_SKIPPED=$((DENSE_SKIPPED + 1))
+    if [ "$may" -eq 0 ]; then
+      echo skipped > "$WORK_ROOT/$n.dense"
       sampling="; 60-tick samples (densify clip cap reached)"
     elif [ $((SECONDS - DENSE_START)) -ge "$DENSE_BUDGET" ]; then
-      DENSE_SKIPPED=$((DENSE_SKIPPED + 1))
+      echo skipped > "$WORK_ROOT/$n.dense"
       sampling="; 60-tick samples (densify time budget spent)"
-    elif densify_clip "$name" "$div"; then
-      base_dir="$DENSE_ROOT/dense-base/$name"
-      pr_dir="$DENSE_ROOT/dense-pr/$name"
-      DENSE_COUNT=$((DENSE_COUNT + 1))
+    elif mkdir -p "$dir" && densify_clip "$name" "$div" "$dir"; then
+      base_dir="$dir/dense-base/$name"
+      pr_dir="$dir/dense-pr/$name"
+      echo dense > "$WORK_ROOT/$n.dense"
       sampling="; ${DENSE_STEP}-tick samples after it"
     else
       sampling="; 60-tick samples (dense re-dump failed)"
@@ -346,18 +347,47 @@ while IFS= read -r name; do
         annotated="$annotated$(annotate_metric "$entry" "$base_dir" "$pr_dir"), "
       done <<<"$new_in_pr"
       verdict="**candidate regression**: ${annotated%, }"
-      REGRESSION_COUNT=$((REGRESSION_COUNT + 1))
+      : > "$WORK_ROOT/$n.regression"
     else
       verdict="$(quiet_verdict "$base_fail" "$pr_fail")"
     fi
   fi
-  ROWS="$ROWS| \`$name\` | $div_label | $base_fail | $pr_fail | $verdict |
-"
+  printf '| `%s` | %s | %s | %s | %s |\n' "$name" "$div_label" "$base_fail" "$pr_fail" "$verdict" \
+    > "$WORK_ROOT/$n.row"
   # Dense dumps are only needed for this row; free the disk before the next clip.
-  if [ -n "$DENSE_ROOT" ]; then
-    rm -rf "$DENSE_ROOT/dense-base/$name" "$DENSE_ROOT/dense-pr/$name"
+  rm -rf "$dir"
+}
+
+# The clip cap goes to the first clips of the list, whatever order they end in.
+N=0
+MAY_DENSIFY=0
+while IFS= read -r name; do
+  [ -n "$name" ] || continue
+  [ -d "$BASELINE_DIR/$name" ] && [ -d "$PR_DIR/$name" ] || continue
+  may=0
+  if [ -n "$(divergence_tick "$name")" ] && [ "$MAY_DENSIFY" -lt "$DENSE_MAX" ]; then
+    may=1
+    MAY_DENSIFY=$((MAY_DENSIFY + 1))
   fi
+  while [ "$(jobs -rp | wc -l)" -ge "$JOBS" ]; do
+    wait -n || true   # a clip that failed leaves no row, which is caught below
+  done
+  judge_clip "$(printf '%04d' "$N")" "$name" "$may" < /dev/null &
+  N=$((N + 1))
 done < "$CHANGED_LIST"
+wait
+
+ROWS="$(cat "$WORK_ROOT"/*.row 2>/dev/null || true)"
+count_of() {
+  find "$WORK_ROOT" -maxdepth 1 -name "$1" | wc -l | tr -d ' '
+}
+REGRESSION_COUNT="$(count_of '*.regression')"
+if [ "$(count_of '*.row')" -ne "$N" ]; then
+  echo "error: $((N - $(count_of '*.row'))) of $N changed clips could not be judged; see the output above" >&2
+  exit 1
+fi
+DENSE_COUNT="$({ cat "$WORK_ROOT"/*.dense 2>/dev/null || true; } | grep -c '^dense$' || true)"
+DENSE_SKIPPED="$({ cat "$WORK_ROOT"/*.dense 2>/dev/null || true; } | grep -c '^skipped$' || true)"
 
 if [ -z "$ROWS" ]; then
   echo "Changed clips had no comparable transcript pairs; no defect delta."
@@ -367,7 +397,7 @@ fi
 {
   printf '\n**Defect delta** (deterministic DemoDefects verdicts on each side, judged by this PR'\''s own analyzer -- a defect firing only on the PR side is a candidate regression; everything else is machine-cleared).\n\n'
   printf 'The **Diverges** column calibrates each row. Both runs are bit-identical up to the divergence tick, so every difference below necessarily developed after it -- the question is how much room it had to develop in. A row that diverges late, with only a few percent of the clip downstream, is reporting a short chaotic tail and is weak evidence about the change; one that diverges early was restructured wholesale, and its delta is far more likely to be real.\n\n'
-  printf '| Demo | Diverges | Merge-base failing | PR failing | Delta |\n|---|---|---|---|---|\n%s' "$ROWS"
+  printf '| Demo | Diverges | Merge-base failing | PR failing | Delta |\n|---|---|---|---|---|\n%s\n' "$ROWS"
   if [ "$REGRESSION_COUNT" -gt 0 ]; then
     printf '\n**%d candidate regression clip(s)** -- review those rows first, weighting each by its Diverges column.\n' "$REGRESSION_COUNT"
   fi

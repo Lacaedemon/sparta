@@ -178,6 +178,60 @@ else
     "$(annotate_metric "overlap (uid5)" base/clip base/clip)"
   unset DEMO_DEFECT_JSON_DIR
 
+  # The delta over a five-clip stub catalog, clips judged several at once: a clip early in the list
+  # takes longest to dump, and "bad" fails on the PR side only.
+  D="$TREE/delta"
+  mkdir -p "$D/tools/ci" "$D/tools/lib" "$D/website/tools"
+  cp "$DELTA" "$D/tools/ci/"
+  cp "$SCRIPT_DIR/../demo-defect-metrics.sh" "$SCRIPT_DIR/../demo-catalog-selection.sh" \
+    "$SCRIPT_DIR/../isolated-user-dir.sh" "$D/tools/lib/"
+  {
+    echo 'DEMOS=('
+    for clip in slow bad c d e; do echo "  \"$clip|demos/inputs/$clip.json|30|100|640|input\""; done
+    echo ')'
+  } > "$D/website/tools/demo-catalog.sh"
+  : > "$D/hash.tsv"
+  for clip in slow bad c d e; do
+    echo "$clip" >> "$D/changed"
+    printf 'HASHCMP\t%s\tCHANGED\t40\n' "$clip" >> "$D/hash.tsv"
+    for side in base pr; do
+      mkdir -p "$D/tx-$side/$clip"
+      : > "$D/tx-$side/$clip/state_00100.json"
+    done
+  done
+  # shellcheck disable=SC2016 # written out for the stub to expand
+  printf '%s\n' '#!/usr/bin/env bash' 'if [ "$SPARTA_DUMP_CLIPS" = "${STUB_BROKEN:-}" ]; then exit 1; fi' \
+    'if [ "$SPARTA_DUMP_CLIPS" = slow ]; then sleep 1; fi' \
+    'mkdir -p "$1/$SPARTA_DUMP_CLIPS"; : > "$1/$SPARTA_DUMP_CLIPS/state_00040.json"' \
+    > "$D/website/tools/dump-demo-states.sh"
+  # shellcheck disable=SC2016 # written out for the stub to expand
+  printf '%s\n' '#!/usr/bin/env bash' 'p=true' \
+    'for a in "$@"; do case "$a" in */*pr/bad) p=false;; esac; done' \
+    'echo "{\"verdicts\":[{\"metric\":\"overlap\",\"uid\":0,\"pass\":$p}]}"' > "$D/godot-stub"
+  chmod +x "$D/website/tools/dump-demo-states.sh" "$D/godot-stub"
+  # run_delta <env assignment>...: the fragment the delta writes for the five clips.
+  run_delta() {
+    env DEMO_DEFECT_DENSE_BASE_TREE="$D" DEMO_DEFECT_JOBS=4 GODOT_BIN="$D/godot-stub" "$@" \
+      bash "$D/tools/ci/website-demo-defect-delta.sh" "$D/tx-base" "$D/tx-pr" "$D/changed" \
+      "$D/out.md" "$D" "$D/hash.tsv" > "$D/log" 2>&1 || cat "$D/log" >&2
+    cat "$D/out.md"
+  }
+  OUT="$(run_delta DEMO_DEFECT_DENSE_MAX_CLIPS=3)"
+  assert_eq "rows keep the order of the changed list, whichever clip ends first" "slow bad c d e" \
+    "$(printf '%s\n' "$OUT" | sed -n 's/^| `\([a-z]*\)`.*/\1/p' | paste -sd ' ' -)"
+  assert_eq "the cap goes to the first clips of the list" "slow bad c" \
+    "$(printf '%s\n' "$OUT" | sed -n 's/^| `\([a-z]*\)`.*2-tick samples.*/\1/p' | paste -sd ' ' -)"
+  assert_eq "the note counts the clips past the cap" "1" \
+    "$(printf '%s\n' "$OUT" | grep -c 'so 3 changed clip(s) were re-dumped.* 2 more were past the limit (3 clips' || true)"
+  assert_eq "the one clip that fails on the PR side alone is counted" "1" \
+    "$(printf '%s\n' "$OUT" | grep -c '^\*\*1 candidate regression clip(s)\*\*' || true)"
+  assert_eq "with room for all, every clip is read closely" "5" \
+    "$(run_delta | grep -c '2-tick samples after it' || true)"
+  assert_eq "a spent budget leaves the rest on the coarse samples" "5" \
+    "$(run_delta DEMO_DEFECT_DENSE_BUDGET_SEC=0 | grep -c 'densify time budget spent' || true)"
+  assert_eq "a clip whose re-dump fails is judged on the coarse samples, and says so" "c" \
+    "$(run_delta STUB_BROKEN=c | sed -n 's/^| `\([a-z]*\)`.*dense re-dump failed.*/\1/p')"
+
   # The website sweep's report over a three-clip stub catalog: the stub analyzer answers by the
   # clip directory it is handed.
   mkdir -p "$TREE/sweep/tools/ci" "$TREE/sweep/tools/lib" "$TREE/sweep/website/tools" "$TREE/sweep/tx"
