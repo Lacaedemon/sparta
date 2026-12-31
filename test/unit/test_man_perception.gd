@@ -56,7 +56,7 @@ func _dress(u: Unit, uid: int, team: int, bodies: PackedVector2Array, body_facin
 	var facings := PackedVector2Array()
 	for _p in bodies:
 		facings.push_back(body_facing)
-	u._sim_soldier_facing = facings
+	u._sim_body_facing = facings
 	u.soldiers = bodies.size()
 
 
@@ -224,7 +224,7 @@ func test_a_caller_can_set_the_arc() -> void:
 func test_the_arc_follows_the_mans_own_facing_not_his_units() -> void:
 	var man := _observer()
 	man.facing = MAN_FACING
-	man._sim_soldier_facing = PackedVector2Array([-MAN_FACING])   # he alone has turned about
+	man._sim_body_facing = PackedVector2Array([-MAN_FACING])   # he alone has turned about
 	var foe := _unit(2, 1, PackedVector2Array([Vector2(0.0, -100.0)]))
 	var t: Vector2 = _perceive(man, [man, foe])["threat"]
 	assert_almost_eq(t.y, -ManWeights.distance_weight(100.0, SIGHT), EPS,
@@ -406,7 +406,7 @@ func test_a_unit_that_regains_bodies_of_the_same_count_is_remeasured() -> void:
 	assert_false(mp._foes.candidates(MAN_POS, SIGHT).has(foe))
 	# Back with one body, as many as before, far from the position it keeps.
 	foe._sim_soldier_pos = PackedVector2Array([Vector2(0.0, 250.0)])
-	foe._sim_soldier_facing = PackedVector2Array([MAN_FACING])
+	foe._sim_body_facing = PackedVector2Array([MAN_FACING])
 	assert_true(mp._foes.candidates(MAN_POS, SIGHT).has(foe))
 	assert_gt(mp._foes.reach_of(foe), 700.0, "its reach was measured again, not kept from before")
 
@@ -418,7 +418,7 @@ func test_a_unit_that_lost_all_its_bodies_is_no_longer_a_candidate() -> void:
 	mp.prepare(1, [man, foe], [], null)
 	assert_true(mp._foes.candidates(MAN_POS, SIGHT).has(foe), "while it has bodies")
 	foe._sim_soldier_pos = PackedVector2Array()
-	foe._sim_soldier_facing = PackedVector2Array()
+	foe._sim_body_facing = PackedVector2Array()
 	assert_false(mp._foes.candidates(MAN_POS, SIGHT).has(foe), "dropped once it has none")
 
 
@@ -460,18 +460,18 @@ func test_a_reap_that_shrinks_the_unit_answers_for_the_man_now_at_the_index() ->
 	assert_eq(mp.perceive(man, 1, 1)["perceived"], 0, "man 1 stands out of sight")
 	# Man 0 falls and the arrays re-pack: index 0 now names the man who stood at index 1.
 	man._sim_soldier_pos = PackedVector2Array([Vector2(0.0, -500.0)])
-	man._sim_soldier_facing = PackedVector2Array([MAN_FACING])
+	man._sim_body_facing = PackedVector2Array([MAN_FACING])
 	assert_eq(mp.perceive(man, 0, 1)["perceived"], 0, "index 0 is answered for the man now there")
 
 
 func test_the_query_writes_nothing_back() -> void:
 	var man := _observer()
 	var foe := _unit(2, 1, PackedVector2Array([Vector2(10.0, 100.0), Vector2(0.0, -40.0)]))
-	var before := [man.position, man.facing, man.state, man._sim_soldier_pos, man._sim_soldier_facing,
-		foe.position, foe.facing, foe.state, foe._sim_soldier_pos, foe._sim_soldier_facing]
+	var before := [man.position, man.facing, man.state, man._sim_soldier_pos, man._sim_body_facing,
+		foe.position, foe.facing, foe.state, foe._sim_soldier_pos, foe._sim_body_facing]
 	_perceive(man, [man, foe])
-	var after := [man.position, man.facing, man.state, man._sim_soldier_pos, man._sim_soldier_facing,
-		foe.position, foe.facing, foe.state, foe._sim_soldier_pos, foe._sim_soldier_facing]
+	var after := [man.position, man.facing, man.state, man._sim_soldier_pos, man._sim_body_facing,
+		foe.position, foe.facing, foe.state, foe._sim_soldier_pos, foe._sim_body_facing]
 	assert_eq(after, before)
 
 
@@ -545,7 +545,7 @@ func test_a_nearer_newcomer_drops_the_cached_nearest_though_its_body_has_not_mov
 	mp.prepare(1, [man, foe], [], null)
 	assert_eq(mp.perceive(man, 0, 1)["nearest_index"], 0)
 	foe._sim_soldier_pos = PackedVector2Array([Vector2(0.0, 30.0), Vector2(0.0, 60.0), Vector2(0.0, 10.0)])
-	foe._sim_soldier_facing = PackedVector2Array([MAN_FACING, MAN_FACING, MAN_FACING])
+	foe._sim_body_facing = PackedVector2Array([MAN_FACING, MAN_FACING, MAN_FACING])
 	assert_eq(mp.perceive(man, 0, 1)["nearest_index"], 2, "the newcomer at 10 is nearer")
 
 
@@ -630,7 +630,7 @@ func test_a_reaped_foe_drops_a_cached_nearest_index() -> void:
 	assert_eq(mp.perceive(man, 0, 1)["nearest_index"], 0, "the foe at 30 is nearest")
 	# The nearest foe falls and the arrays re-pack: index 0 now names the man at 60.
 	foe._sim_soldier_pos = PackedVector2Array([Vector2(0.0, 60.0)])
-	foe._sim_soldier_facing = PackedVector2Array([MAN_FACING])
+	foe._sim_body_facing = PackedVector2Array([MAN_FACING])
 	var r: Dictionary = mp.perceive(man, 0, 1)
 	assert_eq(r["nearest_index"], 0)
 	assert_almost_eq(float(r["nearest_distance"]), 60.0, EPS, "recomputed for the man now there")
@@ -645,7 +645,7 @@ func test_a_unit_that_gains_bodies_mid_frame_is_perceived() -> void:
 	mp.prepare(1, [man, promoted, other], [], null)
 	assert_eq(mp.perceive(other, 0, 1)["perceived"], 0, "first query of the frame: nothing near")
 	promoted._sim_soldier_pos = PackedVector2Array([Vector2(0.0, 80.0)])
-	promoted._sim_soldier_facing = PackedVector2Array([MAN_FACING])
+	promoted._sim_body_facing = PackedVector2Array([MAN_FACING])
 	promoted.position = Vector2(0.0, 80.0)
 	assert_eq(mp.perceive(man, 0, 1)["perceived"], 1, "promoted later in the frame: seen")
 
@@ -662,7 +662,7 @@ func test_the_hash_path_sees_a_unit_that_gains_bodies_mid_frame() -> void:
 	assert_eq(mp.perceive(other, 0, 8)["perceived"], 0, "first query of the frame: nothing near")
 	# Promoted: a body 250 from the man, the unit's position still 1000 away.
 	promoted._sim_soldier_pos = PackedVector2Array([Vector2(0.0, 250.0)])
-	promoted._sim_soldier_facing = PackedVector2Array([MAN_FACING])
+	promoted._sim_body_facing = PackedVector2Array([MAN_FACING])
 	assert_eq(mp.perceive(man, 0, 8)["perceived"], 1, "promoted later in the frame: seen")
 
 
@@ -675,7 +675,7 @@ func test_the_hash_path_remeasures_a_host_that_gains_a_distant_body() -> void:
 	mp.prepare(9, [man, host], [], null)
 	assert_eq(mp.perceive(man, 0, 9)["perceived"], 0, "the host stands far out of sight")
 	host._sim_soldier_pos = PackedVector2Array([Vector2(0.0, 1000.0), Vector2(0.0, 250.0)])
-	host._sim_soldier_facing = PackedVector2Array([MAN_FACING, MAN_FACING])
+	host._sim_body_facing = PackedVector2Array([MAN_FACING, MAN_FACING])
 	assert_eq(mp.perceive(man, 1, 9)["perceived"], 1, "the newcomer at 250 is seen")
 
 
@@ -718,7 +718,7 @@ func test_a_contributing_foe_that_loses_a_body_drops_the_cached_answer() -> void
 	assert_eq(before["perceived"], 3)
 	# One of the far unit's two bodies falls; it is alive and is not the nearest.
 	far._sim_soldier_pos = PackedVector2Array([Vector2(0.0, 220.0)])
-	far._sim_soldier_facing = PackedVector2Array([MAN_FACING])
+	far._sim_body_facing = PackedVector2Array([MAN_FACING])
 	var r: Dictionary = mp.perceive(man, 0, 1)
 	assert_eq(r["perceived"], 2, "a fresh scan finds the bodies that are left")
 	assert_ne(r["threat"], before["threat"])
@@ -746,7 +746,7 @@ func test_an_about_face_with_no_move_drops_the_cached_answer() -> void:
 	var mp := ManPerception.new()
 	mp.prepare(1, [man, foe], [], null)
 	var behind: Vector2 = mp.perceive(man, 0, 1)["threat"]
-	man._sim_soldier_facing = PackedVector2Array([-MAN_FACING])   # he turns about, in place
+	man._sim_body_facing = PackedVector2Array([-MAN_FACING])   # he turns about, in place
 	var ahead: Vector2 = mp.perceive(man, 0, 1)["threat"]
 	assert_gt(ahead.length(), behind.length(), "the foe now in his front arc weighs in full")
 
@@ -780,7 +780,7 @@ func test_a_man_with_no_sight_still_stores_his_facing() -> void:
 	var first: Dictionary = mp.perceive(man, 0, 1)
 	var cached: Dictionary = mp._results[man][0]
 	assert_true(Scan.still_valid(man, 0, cached), "his facing is stored even when he sees nothing")
-	man._sim_soldier_facing = PackedVector2Array([-MAN_FACING])
+	man._sim_body_facing = PackedVector2Array([-MAN_FACING])
 	assert_false(Scan.still_valid(man, 0, cached), "and a turn in place still drops the answer")
 	assert_eq(first["perceived"], 0)
 
@@ -904,5 +904,5 @@ func test_a_host_that_gains_a_distant_body_mid_frame_is_remeasured() -> void:
 	assert_eq(mp.perceive(man, 0, 1)["perceived"], 0, "the host stands far out of sight")
 	# A newcomer is inserted into the host near the man; the host's centre stays put.
 	host._sim_soldier_pos = PackedVector2Array([Vector2(0.0, 1000.0), Vector2(0.0, 250.0)])
-	host._sim_soldier_facing = PackedVector2Array([MAN_FACING, MAN_FACING])
+	host._sim_body_facing = PackedVector2Array([MAN_FACING, MAN_FACING])
 	assert_eq(mp.perceive(man, 1, 1)["perceived"], 1, "the newcomer at 250 is seen")

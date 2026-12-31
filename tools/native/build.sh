@@ -19,6 +19,10 @@ GODOT_BIN="${GODOT_BIN:-godot}"
 ADDON="$PROJECT_ROOT/addons/sparta_native"
 BUILD="$PROJECT_ROOT/native/build"
 
+# shellcheck source=../lib/run-bounded.sh
+. "$SCRIPT_DIR/../lib/run-bounded.sh"
+# shellcheck source=../lib/godot-import-lock.sh
+. "$SCRIPT_DIR/../lib/godot-import-lock.sh"
 # shellcheck source=../lib/isolated-user-dir.sh
 . "$SCRIPT_DIR/../lib/isolated-user-dir.sh"
 isolate_godot_user_dir
@@ -27,7 +31,9 @@ isolate_godot_user_dir
 note_in_godot() {
   local log
   log="$(mktemp)"
-  if ! "$GODOT_BIN" --headless --import --path "$PROJECT_ROOT" >"$log" 2>&1; then
+  rm -f "$(godot_import_stamp_path "$PROJECT_ROOT")"
+  if ! GODOT_IMPORT_LOG="$log" godot_import_project 900 "$GODOT_BIN" "$PROJECT_ROOT" ||
+      ! godot_import_stamped "$PROJECT_ROOT"; then
     cat "$log" >&2
     exit 1
   fi

@@ -57,8 +57,8 @@ func test_set_one_soldier_facing_leaves_the_rest() -> void:
 	var u := _make_unit()
 	u.seed_sim_soldiers()
 	u.set_soldier_facing(2, Vector2.LEFT)
-	assert_true(u.soldier_facing(2).is_equal_approx(Vector2.LEFT), "body 2 took the new facing")
-	assert_true(u.soldier_facing(0).is_equal_approx(Vector2.DOWN), "body 0 keeps the unit heading")
+	assert_true(u._sim_soldier_facing[2].is_equal_approx(Vector2.LEFT), "body 2 took the new facing")
+	assert_true(u._sim_soldier_facing[0].is_equal_approx(Vector2.DOWN), "body 0 keeps the unit heading")
 	assert_true(u._per_soldier_facing, "one set still takes ownership")
 
 
@@ -95,7 +95,7 @@ func test_growth_during_an_owned_maneuver_keeps_alignment() -> void:
 	u.step_sim_soldiers(0.1)
 	assert_eq(u._sim_soldier_facing.size(), u._sim_soldier_pos.size(),
 		"facing stays index-aligned with the bodies after growth")
-	assert_true(u.soldier_facing(0).is_equal_approx(Vector2.UP),
+	assert_true(u._sim_soldier_facing[0].is_equal_approx(Vector2.UP),
 		"an existing body keeps its owned facing")
 	assert_true(u.soldier_facing(25).is_equal_approx(Vector2.DOWN),
 		"a fresh tail body joins at the unit heading")

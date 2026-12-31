@@ -46,6 +46,8 @@ BENCH_TIMEOUT="${SPARTA_BENCHMARK_TIMEOUT:-600}"
 
 # shellcheck source=../lib/run-bounded.sh
 . "$SCRIPT_DIR/../lib/run-bounded.sh"
+# shellcheck source=../lib/godot-import-lock.sh
+. "$SCRIPT_DIR/../lib/godot-import-lock.sh"
 
 if [ "${1:-}" = "-h" ] || [ "${1:-}" = "--help" ]; then
   # Print the usage header: every comment line from line 2 down to `set -euo`.
@@ -71,8 +73,9 @@ esac
 
 OUT_PATH="${SPARTA_BENCHMARK_OUT:-$(mktemp -t sparta_benchmark_XXXXXX.json 2>/dev/null || echo "${TMPDIR:-/tmp}/sparta_benchmark_result.json")}"
 
-# Import once so autoloads / class_name globals (BenchmarkStats) are registered.
-run_bounded "$BENCH_TIMEOUT" "$GODOT_BIN" --headless --import --path "$PROJECT_ROOT" >/dev/null 2>&1 || true
+# Import so autoloads / class_name globals (BenchmarkStats) are registered, unless the last import
+# still holds, and never beside another script's import.
+godot_import_project "$BENCH_TIMEOUT" "$GODOT_BIN" "$PROJECT_ROOT"
 
 export SPARTA_BENCHMARK_SCENARIO="$SCENARIO_RES"
 export SPARTA_BENCHMARK_SCALE="$SCALE"

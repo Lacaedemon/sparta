@@ -183,6 +183,7 @@ static func push_out_of_rects(point: Vector2, grown: Array[Rect2], max_passes: i
 
 
 ## Whether `p` lies inside `r` or on its edge (Rect2.has_point leaves out the far edges).
+## native/src/ copies this in C++ (native/README.md): change both together.
 static func _on_or_inside(p: Vector2, r: Rect2) -> bool:
 	return p.x >= r.position.x and p.x <= r.end.x and p.y >= r.position.y and p.y <= r.end.y
 
@@ -399,8 +400,9 @@ func next_step(from: Vector2, to: Vector2, clearance: float = 0.0, lane_offset: 
 	if not _segment_blocked(from, to, clearance):
 		return to
 	var detour_margin: float = corner_clearance if corner_clearance >= 0.0 else clearance
-	# Past several rocks the whole way is weighed (WayPastRocks). Water has its own crossings.
-	if _block_rects.size() > 1 and closed_water.is_empty():
+	# Past several rocks the whole way is weighed (WayPastRocks). Water across it has its own crossings.
+	if _block_rects.size() > 1 and not closed_water.any(func(deep: Rect2) -> bool:
+			return segment_intersects_rect(from, to, deep.grow(clearance))):
 		var mark: Vector2 = _ways_to(to, detour_margin, least_room if least_room >= 0.0 else clearance) \
 				.next_mark(from, lane_offset)
 		if mark.is_finite():
