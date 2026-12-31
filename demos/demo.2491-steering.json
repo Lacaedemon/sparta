@@ -1,6 +1,6 @@
 {
   "input": "demos/inputs/too-close-then-apart-2491.json",
-  "caption": "Two units of one side are drawn up too close: the end file of spearmen stands among the end file of infantry. In the first moments those men steer apart, and both units then march east side by side. How men steer apart from friends is what this change can now also do in C++. This clip runs on the scripts alone, and the battle is the same bit for bit with the C++ library.",
+  "caption": "Two units of one side are drawn up too close: the end file of spearmen stands among the end file of infantry. The men in each other's way come apart till they only touch, and both units march east, the infantry drawing ahead. This runs the pass that steers men apart from friends, which this change can now also do in C++. What parts them here is mostly the push-back between bodies; the steering's own share is about 4 cm a man at most while they part, too little to see. The clip runs on the scripts alone, and the battle is the same bit for bit with the C++ library.",
   "fixed_fps": 30,
   "max_frames": 480,
   "fps": 15,

@@ -1,5 +1,5 @@
 {
-	"_comment": "Forty-eight infantrymen and forty-eight spearmen of one side are drawn up too close, the end file of one standing among the end file of the other, and march east side by side. The men who stand among the others steer apart from them till each unit has room. That steering is what the optional C++ library (native/README.md) also works out.",
+	"_comment": "Forty-eight infantrymen and forty-eight spearmen of one side are drawn up too close, the end file of one standing among the end file of the other, and march east, the infantry drawing ahead. The men in each other's way come apart till they only touch. That is mostly the push-back between bodies, and the pass that steers men apart from friends adds about 4 cm a man at most while they part. The optional C++ library (native/README.md) also works out that pass.",
 	"seed": "640177",
 	"drill": true,
 	"map": {"field": [1500, 1000], "terrain": []},
