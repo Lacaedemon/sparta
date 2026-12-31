@@ -175,7 +175,9 @@ func test_a_drill_or_a_relief_drops_the_guide_s_path() -> void:
 	# Orders that skip start_order_response: the standalone drills and a relieved unit's retreat.
 	var drills: Array[Callable] = [
 		func(b: Unit) -> void: b.wheel(1),
-		func(b: Unit) -> void: b.countermarch(Unit.CountermarchVariant.CHORAL),
+		func(b: Unit) -> void:
+			b.set_formation(Unit.FORMATION_LOOSE)   # from close order it opens out first, with no order yet
+			b.countermarch(Unit.CountermarchVariant.CHORAL),
 		func(b: Unit) -> void: b.quarter_turn_explicatio(1),
 		func(b: Unit) -> void: UnitRelief.begin(_block(40), b, Order.new_relief(b.uid)),
 	]

@@ -2467,17 +2467,17 @@ With **Reform before move** on, that brief step is taken before the unit steps o
 with it off, the unit marches at once and reforms on arrival, buying speed at the
 price of leading the whole march with its thinnest rank.
 
-This full file-countermarch mechanism is available as its own standalone
+The countermarch is its own standalone
 drill --- see [How to play: Controls](how-to-play.qmd#controls) for the
 Countermarch (exelismos) hotkeys.
 A rear-move order reforms by holding ground;
-the standalone drill runs the full countermarch *deliberately*,
-always bringing a full
-rank forward, and offers a choice of where the whole regiment ends up
-afterward: the same ground (Choral/Persian), withdrawn (Macedonian), or
-advanced (Laconian).
-Use it instead of a rear-move order when you want the full-rank reform without
-also committing to a specific destination.
+in the standalone drill each man goes past the men of his own file,
+so the file leaders end in the new front rank.
+It offers a choice of where the regiment ends up:
+the same ground (Choral/Persian), withdrawn (Macedonian), or advanced (Laconian).
+Use it when you have time and room and want your best men in front.
+A block six men deep needs about 20 seconds in open order, and longer from close order, since it opens out first.
+Until it is done part of the block has its back to each side, and a march order or a fight breaks it off.
 
 ## The centre pivot
 

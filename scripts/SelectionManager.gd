@@ -1496,7 +1496,7 @@ func _issue_wheel(dir: int) -> void:
 
 
 ## Countermarch (exelismos): each selected friendly unit reverses which end of its block
-## faces the enemy by marching files through each other (`variant` = Unit.CountermarchVariant).
+## faces the enemy, each file going round on itself (`variant` = Unit.CountermarchVariant).
 ## UNLIKE the conversio/quarter-turn drills -- which touch only per-soldier facing and stay out
 ## of the replay stream -- a Macedonian/Laconian countermarch moves the regiment (position and
 ## facing), which the sim reads, so it goes through the recorded order path

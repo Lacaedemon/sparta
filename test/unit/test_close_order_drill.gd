@@ -177,11 +177,10 @@ func test_a_same_ground_widen_of_a_marching_block_at_locked_shields_is_reported(
 	assert_eq(u.formation_mode, Unit.FORMATION_TIGHT, "the order stays")
 
 
-## A countermarch that marches men through the block (its rear rank short) is refused in close
+## A countermarch, whose men go through the intervals between the files, is refused in close
 ## order under REFUSE, and opens the block first under the default.
 func test_a_countermarch_through_a_close_block_opens_first_or_is_refused() -> void:
 	var u: Unit = await _stage()
-	assert_true(u.countermarch_crosses(), "precondition: 140 men leave the rear rank short")
 	var hud: HudStub = _stub_hud()
 	u.countermarch(Unit.CountermarchVariant.CHORAL, REFUSE)
 	assert_push_error_count(0, "a refusal is an expected outcome, said through the signal, not an error")

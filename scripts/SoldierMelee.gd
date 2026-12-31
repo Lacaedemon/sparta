@@ -568,6 +568,8 @@ static func reap(unit: Unit, killer: Unit, morale_flank: float = 1.0) -> void:
 				unit._explicatio_word_passed.remove_at(i)   # and whether he had passed the word back
 			if i < unit._duplicatio_returning.size():
 				unit._duplicatio_returning.remove_at(i)   # and whether he went up an interval
+			if unit._exelismos.has("at") and i < unit._exelismos["at"].size():
+				unit._exelismos["at"].remove_at(i)   # and what he was at in a countermarch
 			if i < unit._sim_soldier_facing.size():
 				unit._sim_soldier_facing.remove_at(i)   # and the way he faces
 			if i < unit._sim_body_facing.size():

@@ -1,0 +1,8 @@
+{
+  "input": "demos/inputs/countermarch-exelismos.json",
+  "caption": "Three regiments of spearmen in open order countermarch, each done by its men: every man goes by the man ahead of him in his file, through the interval beside it. Left, Choral (Shift+V): the file leader goes round to where the last man stood and the file follows him, so the block ends on its own ground. Middle, Macedonian (Ctrl+V): the leader faces about where he stands and each man goes past him and stands behind the man before him. Right, Laconian (Ctrl+Shift+V): the leader goes back past his whole file, and each man follows once he has gone by.",
+  "fixed_fps": 30,
+  "max_frames": 742,
+  "fps": 15,
+  "width": 640
+}
