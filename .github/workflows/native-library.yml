@@ -60,10 +60,11 @@ jobs:
             -o -name 'test_soldier_keeping*.gd' -o -name 'test_steps_round_trees.gd' | sort | sed 's|^|res://|' > "$list"
           SPARTA_CHECK_TEST_LIST="$list" tools/check.sh test
 
-      - name: Fight two battles both ways
+      - name: Fight three battles both ways
         run: |
           tools/native/same-battle.sh demos/inputs/ranks-close-up-behind-the-fight-2491.json 480
           tools/native/same-battle.sh demos/inputs/infantry-into-the-wood-2491.json 1080
+          tools/native/same-battle.sh demos/inputs/spears-through-a-gap-2491.json 1440
 
       - name: Keep the library
         uses: actions/upload-artifact@v4

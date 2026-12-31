@@ -119,6 +119,7 @@ static func turn_room(into: Vector2, steer: Vector2, carry: float, room: float, 
 ## for a stand, it is the plain step. It drives the guide's body whenever the block keeps on its
 ## men (SoldierBodies), on a route, walking his own path, or standing. That he turns before he
 ## speeds up is the sim's own modelling.
+## native/src/ copies this in C++ (native/README.md): change both together.
 static func turn_first(vel: Vector2, desired: Vector2, accel: float, delta: float) -> Vector2:
 	var budget: float = accel * delta
 	var speed: float = desired.length()
