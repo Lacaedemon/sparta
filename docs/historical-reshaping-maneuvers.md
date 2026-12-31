@@ -515,7 +515,8 @@ What the sim builds (`DuplicatioDrill`, `Unit._begin_duplicatio`):
   In the Laconian the leader faces about and goes by his whole file, each man follows once the man ahead of him has gone by, and the closer faces about on his own ground.
   In the Choral the leader goes down to the closer's ground, and the file comes up to the front and follows him round.
   The men go back in the interval to the right of their file, halfway to the next one, so the block has to stand in open order.
-  Which side the men pass on is given for the Macedonian and the Laconian; the game uses the same side for the Choral.
+  The sources have the men pass on the right in the Macedonian and the Laconian.
+  The game uses the same side for the Choral.
   Horsemen, squares, single ranks and foot whose men keep no files still do it as one body (an about-face, a reform and a march).
   Neither 10.20 nor Aelian 29.3 says which the men of an interval perform.
   An interval's men end on stations behind them, facing front, in the order they stood: any of the three, done once, would leave the column facing the rear with its head at the far end, so no man would stand on his own station.

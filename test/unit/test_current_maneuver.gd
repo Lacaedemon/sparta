@@ -143,9 +143,11 @@ func test_reports_countermarch_during_the_whole_composite() -> void:
 	var u := _make_unit()
 	u.set_formation(Unit.FORMATION_LOOSE)   # open order: the countermarch begins at once
 	u.countermarch(Unit.CountermarchVariant.CHORAL)
-	assert_true(u.is_order_turning(), "sanity: the drill actually armed its about-face phase")
-	assert_eq(u.current_maneuver(), Unit.Maneuver.COUNTERMARCH,
-		"a countermarch's opening about-face must not read as a bare CONVERSIO")
+	assert_eq(u.current_maneuver(), Unit.Maneuver.COUNTERMARCH, "from the first tick")
+	for _i in range(60):   # past the response beat, with the first men on their way
+		await get_tree().physics_frame
+	assert_true(u.explicatio_drill_active(), "precondition: the men are at it")
+	assert_eq(u.current_maneuver(), Unit.Maneuver.COUNTERMARCH, "and while the men go round")
 
 
 func test_countermarch_outranks_the_bare_about_face_label() -> void:

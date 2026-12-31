@@ -41,7 +41,8 @@ static func turned(unit: Unit) -> PackedByteArray:
 
 ## The countermarch is over, done or broken off: the block fronts the way most of its men face. Each
 ## man keeps his file and his rank in it, so the leaders lead still; the files are counted from the
-## men's own left, so where the block has faced about they are numbered from its other end.
+## men's own left, so where the block has faced about they are numbered from its other end. An
+## explicatio's roles go, as after any half-turn of the block: they belonged to the files it dealt.
 static func end(unit: Unit) -> void:
 	var about: int = 0
 	for f in unit._sim_soldier_facing:
@@ -55,4 +56,5 @@ static func end(unit: Unit) -> void:
 		unit._sim_soldier_file[i] = unit._file_assignment_files - 1 - unit._sim_soldier_file[i]
 	if unit.keep_guide_file >= 0:
 		unit.keep_guide_file = unit._file_assignment_files - 1 - unit.keep_guide_file
+	unit._sim_soldier_role = PackedByteArray()
 	unit.note_file_assignment_changed(DealUnderWay.Then.OVER)

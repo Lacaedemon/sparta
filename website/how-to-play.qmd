@@ -758,8 +758,8 @@ the wheel (a hinge swing on one flank), a countermarch turns each **file** round
 the file fronts the other way and its leader still leads it.
 The file leaders are the best men, so they still meet the enemy first.
 Each man does it by going past the men of his own file, through the interval beside it.
-There are three historical kinds (Asclepiodotus, *Tactica* 10; Aelian, *Tactica Theoria* 27--28),
-and they differ in who goes where:
+Asclepiodotus (*Tactica* 10) and Aelian (*Tactica Theoria* 27--28) describe three kinds.
+They differ in who goes where:
 
 - <kbd>Shift+V</kbd> **Choral/Persian** --- reverses facing on the very ground the unit
   already stands on, the in-place counterpart to the conversio.
