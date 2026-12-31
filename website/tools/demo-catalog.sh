@@ -165,7 +165,7 @@ DEMOS=(
   "each_man_turns|demos/inputs/corner-attack-each-man-turns-1806.json|30|450|720|input"
   "cavalry_inside_foot|demos/inputs/melee-reface-keeps-grid-1792.json|30|300|720|input"
   "foes_inside_a_block|demos/inputs/party-inside-a-block-1858.json|30|450|720|input"
-  "absorb_toward_square|demos/inputs/absorb-against-engage-fold-1868.json|30|550|720|input"
+  "face_front_again|demos/inputs/face-front-again-2506.json|30|350|720|input"
   "near_quarter_redeal|demos/inputs/near-quarter-redeal-1865.json|30|500|720|input"
   "march_start_catch_up|demos/inputs/march-start-catch-up-1880.json|30|160|640|input"
   "cavalry_wheel_past_threshold|demos/inputs/cavalry-wheel-past-threshold-1915.json|30|260|720|input"

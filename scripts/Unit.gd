@@ -2616,6 +2616,7 @@ func set_current_order(order: Order) -> void:
 		q.append(order)
 	orders = q
 	current_order = order
+	FacesFront.forget(self)
 	stands_beside_uid = order.cover_uid if order != null else -1
 	_stepped_off = false   # nobody has moved off on this one yet (MarchHeld)
 	march_front = Vector2.ZERO   # and nothing is said yet of its front (_settle_front_for)
@@ -4244,6 +4245,7 @@ func _think(delta: float) -> void:
 	# without the orderly path's arrival braking -- a charge must carry its speed through
 	# contact.
 	if has_move_target:
+		FacesFront.forget(self)
 		# A resumed march must settle any in-progress engage turn first, the same way the
 		# sibling chase/auto-advance/idle branches already do (see their own comments). This
 		# branch didn't need the guard before MARCH_TO_CONTACT existed -- no other stance
@@ -4415,7 +4417,8 @@ func _think(delta: float) -> void:
 		# (died/routed/left range) while a re-face turn was still running, settle it here so
 		# the soldier-body arrival doesn't stay frozen indefinitely (folding the partial
 		# rotation into _formation_angle so the bodies don't surge when the arrival re-enables).
-		if _engage_turn_target != Vector2.ZERO:
+		# A block that keeps its ground turns to its own front again instead (FacesFront).
+		if not FacesFront.turns_back(self, delta) and _engage_turn_target != Vector2.ZERO:
 			_settle_engage_turn()
 		state = State.IDLE
 
@@ -5476,6 +5479,7 @@ func _flanking_maneuver_reflow(enemy: Unit = null, wrap_files: int = flanking_ma
 ## ENGAGE_TURN_FIGHT_TOLERANCE); the caller withholds the strike while still turning. Reuses
 ## the drill turns' arrival-freeze + _formation_angle-absorb, so the bodies hold their ground.
 func _face_for_action(point: Vector2, delta: float, enemy_unit: Unit = null) -> bool:
+	FacesFront.note(self)
 	# An omnidirectional formation (Square/Schiltron) presents no weak facing, so it never
 	# needs to turn the whole grid to bring a "front" to bear on one specific attacker --
 	# every side already stands ready. Skipping the engage-turn here isn't just an
@@ -6054,7 +6058,8 @@ func _advance_grid_lag(delta: float) -> void:
 	if _resquare_pending and _contact_cleared() and not is_maneuver_turning():
 		_run_waiting_resquare()
 	if not _grid_lag_resquare and _absorbed_fold != 0.0 and delta > 0.0 and not _in_enemy_contact \
-			and not _resquare_pending and not is_maneuver_turning() and not _loosing:
+			and not _resquare_pending and not is_maneuver_turning() and not _loosing \
+			and _front_wait == 0.0:   # men about to face front again do not wheel off it first
 		_give_back_grid_lag()
 		_bleed_absorbed_fold(delta)
 		return
@@ -9375,6 +9380,12 @@ var _per_soldier_facing: bool = false
 # FIGHTING (a re-face for action, not an idle maneuver); a fresh combat re-face is throttled so
 # it does not re-arm every tick.
 var _engage_turn_target: Vector2 = Vector2.ZERO
+# The front a block that keeps its ground stood on when its men turned to a foe, ZERO for none, and for
+# how many seconds since it has stood with no foe to keep it turned (FacesFront).
+var _own_front: Vector2 = Vector2.ZERO
+var _front_wait: float = 0.0
+# How long its officer waits before he has it face front again. The sim's own figure.
+@export var front_again_after: float = 3.0
 var _engage_turn_start_facing: Vector2 = Vector2.ZERO
 # The file count the unit presented just BEFORE the turn was armed, and the enemy it is
 # turning to face -- captured once at arm time so the settle step can reshape the frontage
@@ -13622,6 +13633,7 @@ func _rout() -> void:
 	clear_orders()
 	_reform_on_arrival = false
 	_engage_turn_target = Vector2.ZERO # cancel any engage re-face turn
+	FacesFront.forget(self)
 	_engage_turn_enemy = null
 	# A cycle charge's pull-back and the way back it rides on die with the rout: a rallied unit
 	# drives in afresh, noting its way back off its own next run. Forgotten here, since a router
@@ -14895,6 +14907,7 @@ func to_snapshot_dict() -> Dictionary:
 		"combat_intermixing": _combat_intermixing,
 		"per_soldier_facing": _per_soldier_facing,
 		"engage_turn_target": _engage_turn_target,
+		"own_front": _own_front, "front_wait": _front_wait, "front_again_after": front_again_after,
 		"engage_turn_start_facing": _engage_turn_start_facing,
 		"engage_turn_old_files": _engage_turn_old_files,
 		"reform_on_arrival": _reform_on_arrival,
@@ -15271,6 +15284,9 @@ func apply_snapshot_dict(d: Dictionary) -> void:
 	_combat_intermixing = float(d["combat_intermixing"])
 	_per_soldier_facing = bool(d["per_soldier_facing"])
 	_engage_turn_target = d["engage_turn_target"]
+	_own_front = d.get("own_front", Vector2.ZERO)
+	_front_wait = float(d.get("front_wait", 0.0))
+	front_again_after = float(d.get("front_again_after", front_again_after))
 	_engage_turn_start_facing = d["engage_turn_start_facing"]
 	_engage_turn_old_files = int(d["engage_turn_old_files"])
 	_reform_on_arrival = bool(d["reform_on_arrival"])
