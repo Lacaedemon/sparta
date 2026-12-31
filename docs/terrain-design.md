@@ -350,7 +350,8 @@ The current pushes on the same surface as the drag above, and does three things.
 Adults in tanks lost their feet at 0.6 to 2.1 m²/s in three series of tests
 ([Australian Rainfall and Runoff](https://arr.ga.gov.au/__data/assets/pdf_file/0006/40488/ARR_People_and_Vehicles_stability.pdf)).
 We read that report and Arrighi's paper in search excerpts, not in full.
-Being toppled is not reckoned apart from sliding, though it decides in deep slow water; the table stays inside the tests all the same.
+Being toppled is not reckoned apart from sliding, though it decides in deep slow water.
+The table stays inside the tests all the same.
 No test on horses was found: a horse stands in about 2.4 times the current in 1 m of water, from its weight and our estimate of its drag.
 
 At the Segre Caesar set pack-horses in the river above and below the ford;

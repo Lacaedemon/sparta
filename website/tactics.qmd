@@ -3992,7 +3992,8 @@ A custom map can run a river across the field, dark where it is deep and pale at
   Hold the far bank and let the enemy come to you through the ford.
 - **A river may run fast** --- the whiter its ripples, the faster the water.
   It slows men who wade across it, and leaves them less grip to stand a blow with.
-  In 1 m of water a stream of about 1 m/s, a slow walk, carries a man on foot off his feet; a horse stands in more than twice that.
+  In 1 m of water a stream of about 1 m/s, a slow walk, carries a man on foot off his feet.
+  A horse stands in more than twice that.
   So a ford that is shallow enough can still be closed to your infantry and open to your cavalry (@fig-swift-ford).
 - **Units find the ford** --- order a unit over and it goes the shortest way with a ford in it.
   Where the ford is narrower than its front, drilled infantry fall their outer files back behind the middle,
