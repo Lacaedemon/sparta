@@ -921,6 +921,33 @@ rc=0
 jobs_dump 0 jobs-0 >/dev/null 2>&1 || rc=$?
 assert_eq "no jobs at all is refused" 2 "$rc"
 
+# The close samples: SPARTA_STATE_DENSE_STEP is one gap or a list gone through again and again.
+cat > "$TMP/godot-ticks-stub" <<'EOF'
+#!/usr/bin/env bash
+case " $* " in
+  *" --version "*) echo "4.7.stub"; exit 0 ;;
+  *" --import "*) exit 0 ;;
+esac
+echo "$SPARTA_DEMO_STATE" > "$STUB_TICKS"
+echo '{}' > "$SPARTA_DEMO_STATE_DIR/state_00008.json"
+EOF
+chmod +x "$TMP/godot-ticks-stub"
+# ticks_from <first tick> [<gaps>]: the ticks sampled from there to 200, the end of clip `a`.
+ticks_from() {
+  env GODOT_BIN="$TMP/godot-ticks-stub" STUB_TICKS="$TMP/ticks" SPARTA_DUMP_CLIPS=a \
+    SPARTA_STATE_DENSE_FROM="$1" ${2+SPARTA_STATE_DENSE_STEP="$2"} \
+    bash "$REPO_ROOT/website/tools/dump-demo-states.sh" "$TMP/ticks-out" "$TREE" >"$TMP/ticks.log" 2>&1 || return
+  tr ',' '\n' < "$TMP/ticks" | awk -v from="$1" '$1 >= from' | paste -sd, -
+}
+assert_eq "the gaps come round again and again" "185,186,188,189,192,193,195,196,199,200" "$(ticks_from 185)"
+assert_eq "one gap is used throughout" "185,190,195,200" "$(ticks_from 185 5)"
+assert_eq "a zero-padded gap is read in base ten" "185,193,200" "$(ticks_from 185 08)"
+for bad in 0 2,0 2,,3 ,2 2, x "2 3" ""; do
+  rc=0
+  ticks_from 185 "$bad" >/dev/null || rc=$?
+  assert_eq "gaps of '$bad'" "$([ -z "$bad" ] && echo 0 || echo 2)" "$rc"
+done
+
 if [ "$FAILURES" -ne 0 ]; then
   echo "$FAILURES failure(s)" >&2
   exit 1

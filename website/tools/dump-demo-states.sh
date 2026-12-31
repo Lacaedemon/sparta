@@ -39,8 +39,14 @@
 #                            output is printed when it is done, and after a failure no new
 #                            clip is started.
 #   SPARTA_STATE_TICK_STEP   Tick sampling cadence (default 60 -- once per sim second).
-#   SPARTA_STATE_DENSE_FROM  When set, also sample every SPARTA_STATE_DENSE_STEP ticks
-#                            (default 2) from this tick through the clip's end, on top of
+#   SPARTA_STATE_DENSE_STEP  The gaps in ticks between the close samples: one number, or a
+#                            comma list that is gone through again and again (default
+#                            1,2,1,3). One fixed gap sees nothing of a heading that
+#                            flickers in step with it: at every 2nd tick, a heading that
+#                            changes each tick reads as steady. Keep every gap at 4 or
+#                            less, since DemoDefects drops a flicker over a longer one.
+#   SPARTA_STATE_DENSE_FROM  When set, also take samples SPARTA_STATE_DENSE_STEP apart
+#                            from this tick through the clip's end, on top of
 #                            the regular cadence. The demo diff sets it to a changed clip's
 #                            first divergent tick, so a facing snap that starts and ends
 #                            between two regular samples is still seen by DemoDefects.
@@ -73,20 +79,24 @@ GODOT_BIN="${GODOT_BIN:-godot}"
 DUMP_TIMEOUT="${SPARTA_DUMP_STATE_TIMEOUT:-300}"
 TICK_STEP="${SPARTA_STATE_TICK_STEP:-60}"
 DENSE_FROM="${SPARTA_STATE_DENSE_FROM:-}"
-DENSE_STEP="${SPARTA_STATE_DENSE_STEP:-2}"
+DENSE_STEP="${SPARTA_STATE_DENSE_STEP:-1,2,1,3}"
 case "$DENSE_FROM" in
   *[!0-9]*) echo "SPARTA_STATE_DENSE_FROM must be a tick number, got '$DENSE_FROM'" >&2; exit 2 ;;
 esac
 # Digits only, then read as base 10: a zero-padded value would otherwise be octal, so
 # "08" aborts the arithmetic and "00" is a zero step that never advances the loop.
-case "$DENSE_STEP" in
-  ''|*[!0-9]*) echo "SPARTA_STATE_DENSE_STEP must be a positive tick count, got '$DENSE_STEP'" >&2; exit 2 ;;
-esac
-if [ $(( 10#$DENSE_STEP )) -le 0 ]; then
-  echo "SPARTA_STATE_DENSE_STEP must be a positive tick count, got '$DENSE_STEP'" >&2
+bad_dense_step() {
+  echo "SPARTA_STATE_DENSE_STEP must be a positive tick count or a comma list of them, got '$DENSE_STEP'" >&2
   exit 2
-fi
-DENSE_STEP=$(( 10#$DENSE_STEP ))
+}
+case ",$DENSE_STEP," in
+  *,,*|*[!0-9,]*) bad_dense_step ;;
+esac
+IFS=, read -r -a DENSE_GAPS <<< "$DENSE_STEP"
+for i in "${!DENSE_GAPS[@]}"; do
+  DENSE_GAPS[i]=$(( 10#${DENSE_GAPS[i]} ))
+  [ "${DENSE_GAPS[i]}" -gt 0 ] || bad_dense_step
+done
 ONLY_CLIPS="${SPARTA_DUMP_CLIPS:-}"
 if [ -n "${CI:-}" ]; then
   DUMP_ATTEMPTS="${SPARTA_DUMP_ATTEMPTS:-1}"
@@ -169,7 +179,7 @@ godot_import_once "$DUMP_TIMEOUT" "$GODOT_BIN" "$PROJECT_DIR" "$IMPORT_STAMP"
 
 # The tick list for a clip: 8 (an early sanity sample, past spawn), then every TICK_STEP
 # ticks through the covered range, always including the final covered tick. With
-# DENSE_FROM set, every DENSE_STEP ticks from there through the covered range are added,
+# DENSE_FROM set, samples the DENSE_STEP gaps apart from there through the covered range are added,
 # and the merged list is sorted and de-duplicated.
 tick_list() {
   local fixed_fps="$1" max_frames="$2"
@@ -182,9 +192,11 @@ tick_list() {
   ticks="$ticks,$covered"
   if [ -n "$DENSE_FROM" ]; then
     t=$(( 10#$DENSE_FROM ))
+    local gap=0
     while [ "$t" -lt "$covered" ]; do
       ticks="$ticks,$t"
-      t=$(( t + DENSE_STEP ))
+      t=$(( t + DENSE_GAPS[gap % ${#DENSE_GAPS[@]}] ))
+      gap=$(( gap + 1 ))
     done
     ticks="$(printf '%s\n' "$ticks" | tr ',' '\n' | sort -n -u | paste -sd, -)"
   fi

@@ -1799,6 +1799,60 @@ func test_an_exemption_naming_an_absent_unit_forgives_nothing() -> void:
 			verdicts, {"path_crossing": {"uids": [7], "reason": "typo'd uid"}})
 	assert_false(bool(out[0]["pass"]), "a mistyped uid leaves the clip red, the safe direction")
 
+
+## Whether a heading that goes through `pattern` again and again (B is a degree off A), one letter a tick,
+## reads as fluttering when it is sampled `gaps` ticks apart, whichever letter the first sample meets.
+func _flicker_seen(pattern: String, gaps: Array) -> bool:
+	for start in range(pattern.length()):
+		var ticks: Array = []
+		var angles: Array = []
+		var tick: int = 0
+		while tick < 120:
+			ticks.append(tick)
+			angles.append(deg_to_rad(1.0) if pattern[(tick + start) % pattern.length()] == "B" else 0.0)
+			tick += int(gaps[ticks.size() % gaps.size() - 1])
+		if DemoDefects.longest_flutter_run(ticks, angles, deg_to_rad(DemoDefects.FLUTTER_MIN_SWING_DEG),
+				DemoDefects.FLUTTER_MAX_GAP_TICKS) <= DemoDefects.FLUTTER_MAX_RUN:
+			return false
+	return true
+
+
+func test_the_close_samples_see_a_heading_that_flickers_every_few_ticks() -> void:
+	var dumper: String = FileAccess.get_file_as_string("res://website/tools/dump-demo-states.sh")
+	var found: RegExMatch = RegEx.create_from_string("SPARTA_STATE_DENSE_STEP:-([0-9,]+)}").search(dumper)
+	assert_not_null(found, "the dumper names its close gaps")
+	if found == null:
+		return
+	var gaps: Array = Array(found.get_string(1).split(",")).map(func(gap: String) -> int: return int(gap))
+	for pattern in ["AB", "AAB", "ABB", "AABB", "AAAB", "ABBB", "AAABB", "AABBB", "AAABBB"]:
+		assert_true(_flicker_seen(pattern, gaps), "%s, sampled %s ticks apart" % [pattern, gaps])
+	assert_false(_flicker_seen("AB", [2]), "one gap in step with the flicker sees none of it")
+
+
+func test_with_exemptions_ignored_a_fault_they_cover_fails_and_says_so() -> void:
+	var verdicts: Array = [
+		{"uid": 0, "metric": "path_crossing", "pass": false, "worst": 0.4, "threshold": 0.15},
+		{"uid": 1, "metric": "path_crossing", "pass": true, "worst": 0.0, "threshold": 0.15},
+	]
+	var declared := {"path_crossing": {"uids": [0], "reason": "counter-march"}}
+	assert_eq(DemoDefects.excused(DemoDefects.apply_exemptions(verdicts, declared)), 1,
+			"in force, the exemption excuses the one fault")
+	var out: Array = DemoDefects.apply_exemptions(verdicts, declared, true)
+	assert_false(bool(out[0]["pass"]), "ignored, the fault it covers fails")
+	assert_eq(DemoDefects.excused(out), 0, "and nothing is excused")
+	assert_true(DemoDefects.verdict_line(out[0]).begins_with("FAIL"), "it prints as a failure")
+	assert_true(DemoDefects.verdict_line(out[0]).ends_with("exemption not applied: counter-march"),
+			"and names the exemption left out")
+	assert_false(out[1].has("exempt_ignored"), "a unit it does not name says nothing of it")
+
+
+func test_a_stale_exemption_excuses_nothing() -> void:
+	var verdicts: Array = [
+		{"uid": 0, "metric": "blob", "pass": true, "worst": 9.0, "threshold": 4.5}]
+	assert_eq(DemoDefects.excused(DemoDefects.apply_exemptions(
+			verdicts, {"blob": {"uids": [0], "reason": "old"}})), 0, "the unit passes by itself")
+
+
 func test_expect_ticks_collects_scalars_and_range_ends() -> void:
 	var expects: Array = [
 		{"tick": 60, "uid": 0, "field": "state", "value": "MOVING"},
