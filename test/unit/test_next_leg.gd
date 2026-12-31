@@ -96,6 +96,19 @@ func test_no_march_queued_goes_nowhere() -> void:
 	assert_false(NextLeg.goes_back(u), "nothing follows")
 
 
+func test_an_attack_queued_next_is_no_leg_of_the_way() -> void:
+	var u: Unit = _on_a_way(Vector2(1000, 500))
+	u.orders.insert(1, Order.new_attack(7))
+	assert_false(NextLeg.goes_back(u), "it rolls on to the mark, and the attack decides from there")
+
+
+func test_a_block_in_a_fight_does_not_turn_its_back() -> void:
+	var u: Unit = _on_a_way(Vector2(1000, 500))
+	u.state = Unit.State.FIGHTING
+	assert_false(NextLeg.turns_about(u, u.orders[1]), "its men fight on facing the foe")
+	assert_false(u.is_order_turning(), "and nobody turns")
+
+
 func test_a_block_told_which_way_to_face_does_not_turn_about() -> void:
 	var u: Unit = _on_a_way(Vector2(1000, 500))
 	u.ordered_facing = Vector2.DOWN
