@@ -49,6 +49,13 @@ an automatic yes.
 
 ---
 
+**One design is ruled out here, however well a game does it: places as targets.**
+In Sparta a man's place is who he is in the block: his file, his rank, the leader he follows and the neighbours he dresses on.
+It is never a point in the world that the formation works out and steers him onto.
+Entries below that work the other way say so.
+
+---
+
 ## The shortlist
 
 | Game | Type | Code licence | Art / data licence | Code | Art | Relevance to Sparta |
@@ -58,7 +65,7 @@ an automatic yes.
 | [OpenCiv](https://github.com/RyanGrieb/OpenCiv) | Browser turn-based 4X | **MIT** | per-repo (verify) | ✅ | verify | Medium -- MIT so code is vendorable, but TypeScript/web, turn-based |
 | [C-evo](https://en.wikipedia.org/wiki/C-evo) (original) | Turn-based 4X | source **public domain** | graphics freeware | ✅ | ⛔ | Medium -- pluggable-AI module API; PD source, but Pascal/Delphi |
 | [C-evo: vn971 port](https://github.com/vn971/cevo) | Turn-based 4X | GPL-3.0 | -- | ⛔ | -- | Same design lessons; this port is GPL + archived (Nov 2024) |
-| [TotalWarSimulator](https://github.com/MichelangeloConserva/TotalWarSimulator) | Formation-battle research sim (Python 2D → Unity 3D) | **MIT** (see caveats below) | bundled third-party packs (varied) | ✅ | ⛔ | **Very high** -- a worked 2D→3D conversion of exactly Sparta's battle layer; formation/assignment algorithms |
+| [TotalWarSimulator](https://github.com/MichelangeloConserva/TotalWarSimulator) | Formation-battle research sim (Python 2D → Unity 3D) | **MIT** (see caveats below) | bundled third-party packs (varied) | ✅ | ⛔ | **Very high** -- a worked 2D→3D conversion of exactly Sparta's battle layer; how it gives men their places is ruled out for us |
 | [godot-open-rts](https://github.com/lampe-games/godot-open-rts) | 3D RTS demo in Godot 4 | **MIT** | verify per asset | ✅ | verify | High -- reference implementation of 3D selection, movement, and camera in Sparta's own engine |
 | [Divide et Impera](https://divideetimperamod.com/) | Total-overhaul **mod** for Total War: Rome II | proprietary (built on CA/Sega's game) | proprietary | 🚫 | 🚫 | **High for design only** -- historical realism, supply/population/reform systems, 2000+ unit rosters |
 | [M2TWEOP](https://github.com/EOP-Labs/M2TWEOP-library) | Engine-overhaul **mod framework** for Medieval II: Total War | GPL-3.0 | game data proprietary (CA/Sega) | ⛔ | 🚫 | **High for design only** -- a published schema of a shipped Total War title's runtime state: morale and combat-status ladders, a battle-event taxonomy, an army-plan vocabulary |
@@ -79,8 +86,14 @@ with land battles of hundreds of units, formations, ranged-vs-melee interplay,
 territory, and an economy. Released July 2009; version 28 "Boiorix" (Feb 2026) is
 the first non-alpha build.
 
-- **Design to learn from:** formation handling and how a unit's slot in a
-  formation interacts with steering; large-scale pathfinding and unit movement
+- **Conflicts with our rule on places:** its formation code
+  ([`Formation.js`](https://gitea.wildfiregames.com/0ad/0ad/src/branch/main/binaries/data/mods/public/simulation/components/Formation.js),
+  read again 2026-12-31) is a controller that stands at the middle of its members.
+  `ComputeFormationOffsets` lays out a grid of points round it.
+  `TakeClosestOffset` then gives each man the nearest point still free, and overwrites the row and column he had.
+  This happens again whenever the grid is laid out afresh, as after a turn too large to wheel.
+  So a man there has no lasting file, rank or leader.
+- **Design to learn from:** large-scale pathfinding and unit movement
   (directly relevant to our [collision design pillar](../PLAN.md) and issues
   [#164](https://github.com/Lacaedemon/sparta/issues/164) /
   [#192](https://github.com/Lacaedemon/sparta/issues/192)); how an economy and tech
@@ -150,9 +163,10 @@ over: a **Python/pymunk 2D prototype** (`master`), a **Unity 3D port**
 findings and the ideas adopted are in
 [`3d-conversion-design.md`](3d-conversion-design.md).
 
-- **Design to learn from:** optimal soldier→slot assignment
-  (Hungarian/Jonker-Volgenant) when a formation moves or reshapes, gated by
-  path-turn angle so it doesn't run every frame; arrival-time-normalized
+- **Conflicts with our rule on places:** on a move or a change of shape it matches men to points by the least total distance
+  (Hungarian/Jonker-Volgenant).
+  That is a better solver for the same design as 0 A.D.'s, and the men still keep no file or rank of their own.
+- **Design to learn from:** arrival-time-normalized
   wheeling (outside files speed up, inside files slow, everyone stays
   dressed); unit-carrier-on-a-spline movement with a lag throttle; the
   drag-out ghost-formation preview gesture; and the architectural proof that
@@ -474,6 +488,70 @@ converters, parsers, and reimplementations.
 
 ---
 
+## Small battle projects close to Sparta
+
+Surveyed 2026-12-17, by reading each project's README and not its code.
+What a README claims was not checked, most of these are tiny, and several look written with AI help.
+A repository that states no licence is all rights reserved, so it is design-only for us.
+
+| Project | What it says it is | Stack | Code licence | Code | Relevance to Sparta |
+| --- | --- | --- | --- | :---: | --- |
+| [warstrategy](https://github.com/kiefasf/warstrategy) | Medieval real-time battles, every soldier a body, files and ranks | Godot 4, GDScript, native crowd module | none stated | 🚫 | **Very high, design only** |
+| [Field of Strategy III](https://github.com/jcalixte/fos) | Napoleonic real-time battles with orders sent by courier | TypeScript, PixiJS | none stated | 🚫 | High for the command layer, design only |
+| [Massive Armies](https://github.com/Crunchy000/Battles) | Every soldier simulated, 10,000 and more | JavaScript, WebGPU | none stated | 🚫 | High for scale and rallying, design only |
+| [Legiomachia](https://github.com/reki2000/legiomachia) | Ancient battles between generated soldiers with traits | JavaScript, three.js | **MIT** | ✅ | Medium-high; a port would be a rewrite |
+| [Masendor](https://github.com/remance/Masendor) | Historical battles with leaders and a chain of command | Python, Pygame | **MIT** | ✅ | Medium; a port would be a rewrite |
+| [Fylking](https://github.com/tribbles69/Battle-engine) | Deterministic Total War-like battle, melee man by man | Rust, Bevy | **MIT or Apache-2.0** | ✅ | Low; see the conflict below |
+| [Phalanx Arena](https://github.com/raphaeldoan/Phalanx-Arena) | Ancient battles on a grid after the DBA rules, also a test for language models | Rust, React | **MIT** | ✅ | Low |
+| [NapoleonInConflict](https://github.com/GeneGulanesJr/NapoleonInConflict) | Napoleonic regiments in line, column and square | TypeScript, three.js | none stated | 🚫 | Low |
+| [Warriors-Battle-Simulation](https://github.com/MarcinKozak005/Warriors-Battle-Simulation) | Agent-based model of the battle of Karksi (1600) | Java | none stated | 🚫 | Low; its bibliography is useful |
+| [openwar](https://github.com/gamebytes/openwar) | Real-time tactical war-game platform, Sengoku era | Objective-C, C++ | GPL-3.0 | ⛔ | Low; dormant since 2013 |
+| [Samurai Wars](https://sourceforge.net/projects/samuraiwars/) | The same family as openwar | C++, OpenGL | **MIT** | ✅ | Low; dormant since 2013 |
+| [open-war](https://github.com/wilbefast/open-war) | "Open-source Total War clone" | C++, Ogre3D | GPL-3.0 | ⛔ | Low; stalled after 23 commits |
+
+None of their art was checked, so treat it all as ⛔ until someone does.
+Massive Armies states CC0 or CC-BY for its sounds.
+
+**Worth learning from:**
+
+- *Orders travel with a man* (warstrategy, Field of Strategy III).
+  Sparta has since done this in its own way ([`OrderCarriage.gd`](../scripts/OrderCarriage.gd)).
+- *Routed men rally only beside a leader* (Massive Armies), which Sparta now does too.
+- *A native crowd module tested against a script version*, with the same result on one thread or many (warstrategy).
+- *Every figure in the rules names its source or is marked an estimate* (warstrategy).
+- *Staggered searches for a target, and a time budget for each frame* (Massive Armies).
+- *Men are paired, and one reacts to the death of the other by his own temper* (Legiomachia).
+- *Each battle can be fought by more than one source's account* of the armies (Masendor), as Sparta does with drills.
+
+**What not to take:**
+
+- *Fylking's places.*
+  Each man "has a slot in the ranks and steers to it" round an anchor, and is given a new one on a turn.
+  That is the design ruled out at the top of this page.
+- *Thresholds for a whole group.*
+  In warstrategy a group breaks by a "danger bar", and in Massive Armies an army breaks at a tenth of its strength.
+  Sparta has the same weakness today, since `Unit.morale` is one number for a whole regiment.
+
+---
+
+## Crowd simulation code
+
+These are not games.
+They model many bodies that steer and press, as Sparta's battles do.
+
+| Project | What it gives | Licence | Code |
+| --- | --- | --- | :---: |
+| [RVO2](https://github.com/snape/RVO2) (ORCA) | Each agent steers early to avoid the others | Apache-2.0 | ✅ already [inside Godot](https://github.com/godotengine/godot/tree/master/thirdparty), as `NavigationAgent2D` avoidance |
+| [Menge](https://github.com/MengeCrowdSim/Menge) | A crowd framework with plug-in models of pedestrians | Apache-2.0 | ✅ (C++) |
+| [JuPedSim](https://pypi.org/project/jupedsim/) | Collision-free speed and centrifugal force models | LGPL-3.0 | ⛔ |
+| [Vadere](https://urban-analytics.github.io/dust/docs/ped_sim_review) | A set of models of single pedestrians | LGPL | ⛔ |
+| [PEDSIM](https://github.com/chgloor/pedsim) (libpedsim) | A social force library | LGPL | ⛔ |
+
+RVO2 suits men in open order who go round obstacles.
+It avoids contact and does not model it, so it is the wrong tool for ranks that press shield to shield.
+
+---
+
 ## Others worth a look
 
 The same pattern repeats across the open-source strategy ecosystem -- **GPL code,
@@ -523,13 +601,14 @@ predict a walker's stair speed from his own weight, leg power and the gradient.
   latter even in our own engine -- plus **OpenCiv (MIT)** and the **original
   C-evo (public-domain source)**, which are different engines/languages and
   turn-based, so their design value beats their code value.
+  The small battle projects with a permissive licence are in other languages too.
 - **Art:** the best opportunity is **0 A.D.'s CC-BY-SA 3.0 ancient-warfare
   library** -- bundle-safe with attribution under the [`asset-sources.md`](asset-sources.md)
   rules, but blocked for now by PLAN.md's CC0-only locked decision. If we ever
   relax that to allow CC-BY-SA (as the LPC note already contemplates), 0 A.D. is
   the first place to look.
 - **Highest design value for Sparta specifically:** **0 A.D.** (real-time ancient
-  tactics, formations, collision/pathing -- our core pillar) and **Divide et Impera**
+  tactics and pathing, but not how it gives men their places) and **Divide et Impera**
   (historical realism: supply, population, rosters, believable unit behaviour).
 - **Best source for the layers *above* the physics:** **M2TWEOP**, which is less a
   design to copy than a published schema of what a shipped Total War title tracks.
