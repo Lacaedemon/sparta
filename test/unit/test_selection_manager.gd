@@ -1819,7 +1819,7 @@ func test_issue_turn_explicatio_only_turns_own_team_units() -> void:
 
 ## Shift+Q/E under REFUSE says nothing at the key press: whether the widen after the turn is the
 ## close-order drill depends on the shape the turn leaves, so the refusal is said where the unit
-## decides it (Unit.close_order_refused, said by Battle), not predicted here from the shape before
+## decides it (Unit.drill_refused, said by Battle), not predicted here from the shape before
 ## the turn. The combo is issued as usual.
 func test_issue_turn_explicatio_under_refuse_says_nothing_at_the_key_press() -> void:
 	var sm := _sm()
