@@ -1,7 +1,7 @@
-# Diff-scoped check: flags newly-added Markdown lines packing more than one
-# sentence/clause onto one source line. Only ever flags what a PR itself adds,
-# so it can block while lint-markdown stays advisory against the existing
-# long-line corpus.
+# Diff-scoped check: flags newly-added Markdown lines, and lines of the website's
+# Quarto pages, packing more than one sentence/clause onto one source line. Only
+# ever flags what a PR itself adds, so it can block while lint-markdown stays
+# advisory against the existing long-line corpus.
 #
 # Pinned to the @v2 moving major tag -- the upstream-recommended consumer pin.
 name: Check new markdown lines for missing semantic breaks
@@ -22,3 +22,6 @@ jobs:
     permissions:
       contents: read
     uses: Morrison-Lab/gha/.github/workflows/check-new-line-breaks.yml@v2
+    with:
+      # tools/check.sh's `markdown` check reads the same files; keep the two in step.
+      paths: "*.md *.qmd"
